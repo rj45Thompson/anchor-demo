@@ -1067,6 +1067,11 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function summonModel(k){const g=new THREE.Group(),name={turret:'summoned-turret',treant:'summoned-tree',clone:'shadow-clone'}[k];
   summonSrc[k]||=new Promise(ok=>propLoad(name,{turret:1.15,treant:2.7,clone:2.5}[k],(p,m)=>{if(k==='clone')return ok(bakeClone(p,m));m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});ok(p)}));
   summonSrc[k].then(p=>{const q=p.clone();if(k==='turret')g.userData.body=q;g.add(q);markDirty()});return g}
+ /* rj-tripo-9-projectiles: an arrow or a rocket in flight is props/arrow.glb or props/rocket.glb, centred on the hit point and nosed along +Y
+    (the arrow file is modelled point down, so it is turned over). The pack effect stays round it as the trail. */
+ const shotSrc={};for(const [k,len,flip] of [['arrow',1.15,1],['rocket',.95,0]])shotSrc[k]=new Promise(ok=>propLoad(k,len,(p,m)=>{p.position.y=-len/2;const q=new THREE.Group();q.add(p);if(flip)q.rotation.x=Math.PI;
+  m.traverse(o=>{if(o.isMesh){o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.2}});ok(q)}));
+ function shotModel(k){const g=new THREE.Group();shotSrc[k].then(p=>{g.add(p.clone());markDirty()});return g}
  function voidHead(){const g=new THREE.Group();cloneHead.then(p=>{g.add(p.clone());markDirty()});return g}
 function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P.n<P.list.length)return P.list[P.n++];const m=make();scene.add(m);P.list.push(m);P.n++;return m}
  const shardMat=new THREE.MeshStandardMaterial({color:0x6d28d9,emissive:0x7c3aed,emissiveIntensity:3,metalness:.3,roughness:.2});
@@ -1080,7 +1085,9 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
     // polish shockring-colour: a ring wears the colour its attack sends (Star Slam gold, Event Horizon orange); purple stays the default shock wave
     if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4});continue}
    // UC-SBF11: a projectile IS its pack effect; the boss's hoops and clone heads keep their shape too, because the shape is the tell
-   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
+   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});
+   if(k==='arrow'||k==='rocket'){const m=pooled('shot_'+k,()=>shotModel(k));m.position.set(x,y,z);m.scale.setScalar(sc||1);if(vx||vy||vz)m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize());m.visible=true;continue}   // rj-tripo-9-projectiles
+   if(!(p[11]==='hoop'||p[11]==='clone'))continue;
    // clone-heads: a Void Clone is a shaded horned head that stays upright and faces the player (it was a flat pale hexagon)
    if(p[11]==='clone'){const h=pooled('voidhead',voidHead);h.position.set(x,y,z);h.scale.setScalar(sc||1);h.rotation.set(0,.3*Math.sin(S.t*1.7+x),.08*Math.sin(S.t*2.3+x));h.visible=true;continue}
    const m=pooled('p_'+k+col,()=>new THREE.Mesh(projGeo[k]||projGeo.orb,new THREE.MeshBasicMaterial({color:hdr(col,k==='bolt'?4:3),toneMapped:false})));
