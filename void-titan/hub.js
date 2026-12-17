@@ -86,7 +86,11 @@ export function createHub({view, show, app, sfx, actions, chips = () => ({bet: '
     if ($('#title').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || SKIP_KEY.test(e.code) || e.target.tagName === 'INPUT') return;
     if (!document.body.classList.contains('cin-fly')) { e.preventDefault(); titlePress(); }
   });
-  $('#title').addEventListener('pointerdown', (e) => { if (e.target.closest('#gfx, a')) return; if (e.button === 0 || e.pointerType !== 'mouse') titlePress(); });   // picking Low / High is not a press to play
+  // pt-play-tap: the menu opens on the finished tap (click). Opened on pointerdown, the same tap's click landed on whichever menu button
+  // had just appeared under the finger. A tap that began on the intro flight only skips the flight.
+  let titleTap = false;
+  $('#title').addEventListener('pointerdown', (e) => { titleTap = !document.body.classList.contains('cin-fly') && (e.button === 0 || e.pointerType !== 'mouse'); }, true);
+  $('#title').addEventListener('click', (e) => { const go = titleTap; titleTap = false; if (!go || e.target.closest('#gfx, a')) return; titlePress(); });   // picking Low / High is not a press to play
   $('#bEnter').onclick = titlePress; $('#bContinue').onclick = titlePress;
   // main.js frame calls tick: a gamepad's A or Start on the title
   const pp = {};
