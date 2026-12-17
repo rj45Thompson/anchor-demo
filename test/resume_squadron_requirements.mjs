@@ -196,7 +196,7 @@ for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'd
       got[id] = await pg.evaluate(() => { intro = 0; setPause(true); state = 'play'; clearAll(); waveT = 0; fireT = 0; roll = 0;
         ship.m.position.set(0, -10, 10); keys.d = true; step(.1); keys.d = false; const speed = +(ship.m.position.x / .1).toFixed(0);
         clearAll(); fireT = 0; keys[' '] = true; step(.01); keys[' '] = false;
-        return { speed, rounds: shots.length, dmg: shots[0] && shots[0].dmg, art: ship.m.material.map === TEX[pick] }; });
+        return { speed, rounds: shots.length, dmg: shots[0] && shots[0].dmg, art: ship.m.material.map === TEX['p_' + pick] }; });
     }
     ok(got.player.rounds === 2 && got.ace.rounds === 3 && got.bomber.rounds === 1 && got.bomber.dmg === 3, 'R10', 'each plane fires its own guns', JSON.stringify(got));
     ok(got.ace.speed > got.player.speed && got.player.speed > got.bomber.speed, 'R10', 'each plane flies at its own speed');
@@ -251,6 +251,32 @@ for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'd
     }
     return bad; });
   ok(!st.length, 'R18', `${name}: the rear gun does not sit on any company name`, st.join(' '));
+  await pg.close();
+}
+// R12: space mode swaps in the space ships, enemies, tank and boss, is remembered, and warbirds come back
+for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'desktop']]) {
+  pg = await b.newPage({ viewport: { width: w, height: h }, hasTouch: t2, isMobile: t2 });
+  await pg.goto(`http://127.0.0.1:${srv.address().port}/games/resume-arkanoid.html`);
+  await pg.waitForTimeout(1500);
+  await pg.click('.mode[data-mode=space]'); await pg.waitForTimeout(1200);
+  st = await pg.evaluate(() => ({ p: TEX.p_player.image.src || '', f: TEX.fighter.image.src || '', b: TEX.boss.image.src || '', g: giantTex.image.src || '' }));
+  ok(/space\/lightning/.test(st.p) && /space\/drone/.test(st.f) && /space\/boss/.test(st.b) && /space\/tank/.test(st.g), 'R12', `${name}: SPACE swaps in the space ships, drones, tank and boss`);
+  const go = await pg.locator('#go').boundingBox();
+  ok(go.y + go.height <= h, 'R12', `${name}: START is still on screen with the switch`);
+  await pg.screenshot({ path: path.join(ROOT, `games/squadron-req/space-menu-${name}.png`) });
+  await pg.click('#go');
+  await pg.evaluate(() => { intro = 0; setInterval(() => { lives = 5; inv = 999; }, 50); clearAll(); startWave(13); keys[' '] = true; });
+  await pg.waitForTimeout(6000);
+  await pg.screenshot({ path: path.join(ROOT, `games/squadron-req/space-play-${name}.png`) });
+  if (!t2) {
+    await pg.evaluate(() => { __g.toBoss(); }); await pg.waitForTimeout(8500);
+    ok(await pg.evaluate(() => JSON.stringify(boss.parts.map(p => [p.ox, p.oy])) === JSON.stringify(LOOKS.space.guns)), 'R12', 'the space boss carries its guns on its own mounts');
+    await pg.screenshot({ path: path.join(ROOT, 'games/squadron-req/space-boss.png') });
+  }
+  await pg.reload(); await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(() => look === 'space'), 'R12', `${name}: the choice is remembered`);
+  await pg.click('.mode[data-mode=squadron]'); await pg.waitForTimeout(1000);
+  ok(await pg.evaluate(() => /\/player\.webp/.test(TEX.p_player.image.src || '') && /giant-tank/.test(giantTex.image.src || '')), 'R12', `${name}: WARBIRDS brings the planes back`);
   await pg.close();
 }
 // R11: tanks and guns on the ground attack

@@ -1574,6 +1574,11 @@ els.play.addEventListener("click", () => {
   startSong();
 });
 els.demo.addEventListener("click", () => startDemo());
+// On a phone held sideways the help card waits behind this button, so the stage is what you see (style.css).
+document.getElementById("helpbtn").addEventListener("click", () => {
+  const open = document.body.classList.toggle("helpopen");
+  document.getElementById("helpbtn").textContent = open ? "Close" : "How to play";
+});
 els.tvdelay.addEventListener("change", () => setTvDelay(els.tvdelay.value));
 renderTvDelay();
 els.roadfile.addEventListener("change", () => { loadRoadFile(els.roadfile.files[0]); els.roadfile.value = ""; });

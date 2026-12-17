@@ -56,7 +56,7 @@ export function dressLab({T, camera, scene, place, add, tex, canvas, lit, spill,
   const model = (slot, x, y, z, yaw = 0) => { const m = PROPS_3D[slot]; if (!m || !place) return false; place(m.glb, m.h, x, y, z, yaw + (m.yaw || 0)); return true; };
 
   // the chalkboard, on the back wall across from READ ME
-  if (!model('chalkboard', 6.35, 3.85, HALL.back + 0.3)) add(new T.PlaneGeometry(3.7, 2.31), new T.MeshBasicMaterial({map: tex(chalk(canvas)), color: 0xc4d4c8, fog: false}), 6.35, 5.0, HALL.back + 0.16);
+  if (!model('chalkboard', 6.7, 0, HALL.back + 0.9, -0.25)) add(new T.PlaneGeometry(3.7, 2.31), new T.MeshBasicMaterial({map: tex(chalk(canvas)), color: 0xc4d4c8, fog: false}), 6.35, 5.0, HALL.back + 0.16);
 
   // two Tesla coils in the back corners
   const coils = [];

@@ -152,6 +152,19 @@ try {
   await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 45000, polling: 200 }).catch(() => {});
   await wait(4500);
   check("and player 2 plays the next song on the same phone", await reaches(p2));
+
+  // a fifth person tries to scan in: four is the most, and they are told so
+  const extra = async () => {
+    const c = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+    if (process.env.REAL !== "1") await c.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, fromDisk((p) => "jukebox/phone/" + (p === "/guitar" ? "guitar.html" : p.slice(1))));
+    const p = await c.newPage();
+    await p.goto(url, { waitUntil: "domcontentloaded" });
+    await p.waitForFunction(() => !document.getElementById("pad").hidden || /full/i.test(document.getElementById("joinMsg").textContent), null, { timeout: 25000, polling: 200 }).catch(() => {});
+    return p.evaluate(() => (document.getElementById("pad").hidden ? document.getElementById("joinMsg").textContent : document.getElementById("seatTag").textContent));
+  };
+  const four = await extra(), five = await extra();
+  check("a fourth person gets in as Player 4", four === "Player 4", four);
+  check("a fifth is told the game is full", /game is full/i.test(five), five);
 } finally {
   await browser.close();
 }
