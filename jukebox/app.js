@@ -457,6 +457,11 @@ function guardExits() {
   }
 }
 setInterval(guardExits, 150);
+// the top bar wraps to a second line on some screens: the menu's columns start below it, however tall it is
+{
+  const bar = document.querySelector(".topbar");
+  if (bar && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", `${bar.offsetHeight}px`)).observe(bar);
+}
 window.addEventListener("pagehide", () => { app.running = false; guardExits(); });
 
 // The song time a press is judged at: the clock, less the TV delay (never for the demo,

@@ -578,3 +578,9 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
   .wcard:has(.wslot #qr) > :is(p, h2, .wdots, .wbrand) { display: none; }
   .wslot #qr { width: 156px; height: 156px; }
 }
+
+/* desktop and TV: the mode list and the help card start under the top bar, one line or two */
+@media (min-width: 900px) and (min-height: 521px) {
+  .modes, .infocard { top: max(70px, calc(var(--topbar-h, 62px) + 8px)); }
+  .infocard { max-height: calc(100vh - max(70px, var(--topbar-h, 62px) + 8px) - 90px); }
+}

@@ -22,9 +22,11 @@ Tested: player 1 taps frets before player 2 joins (join) · a double tap on gree
 Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · the laptop sleeps and wakes between songs · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
-- [ ] Menu at 1280x720, the TV size: the top bar lies over the mode list and the help card (menu.browser.mjs fails on it). Done when that size passes.
 - [ ] Menu at 740x360: the Band party card lies over the Play button row (menu.browser.mjs). Done when that size passes.
 - [ ] Credits on a phone (740x360 and upright 390x844): something is drawn over the credits sheet (menu.browser.mjs). Done when both pass; then add menu.browser.mjs to tick.sh.
+- [ ] The help card on the TV covers half the guitarist on the menu. Make it collapsible to its How to play button at every size, closed once someone has played a song.
+- [ ] The help card talks about keys 1 to 5 even when two phones are already joined. With phones in, say what a phone player does.
+- [ ] The keyboard player is cut off behind the mode list at TV size. Move them or the list so all five players are in view.
 - [ ] The singer stands right behind the bassist's guitar neck on the menu and reads as one tangled figure; move one of them so all five band members have their own silhouette.
 - [ ] Menu top bar mixes a metal Back plate and a metal How to play with flat pink and blue pills for part and difficulty; give the part and difficulty switches the slot / slot-on plates.
 - [ ] The pink lane glow on the menu runs off the left edge of the runway and past the green catcher; keep it inside the rails.
@@ -76,6 +78,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - [ ] Menu catchers: with nothing playing the five new catchers all sit dark. Light them one after another on the beat so the menu feels live.
 
 ## Done
+- 12-17 tick 26: the menu at TV size. The top bar wraps to two lines there and the mode list and help card sat on top of it; they now start below it. That menu.browser.mjs check passes.
 - 12-17 play-test fixes (from the producer): Back no longer sits over the singing screen's Stop or over a paused song; Stop asks first for one player too (a demo still stops at once); the whole join code shows on a landscape phone in Band party and Set up > Two of us; player 1 is "You" again after a demo. Each is a check in join.browser.mjs.
 - 12-17 tick 23: new Tripo keyboard player. The robot had no skeleton, so js/keyist.js keeps its keyboard, stands the new player behind it and reaches their hands to the keys on the beat. New couch check.
 - 12-17 tick 22: new Tripo drummer at the kit. The stick and kick-pedal reach (drummer.js) now runs on the new body itself, so the sticks are in their own hands. New couch check.
@@ -129,3 +132,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-17 tick 23: keyboard player swapped to the Tripo player (hands by IK, no clip needed). 3 new rows from the mid-song screen. No relay deploy.
 - 12-17 tick 24: the five play-test findings from the producer (exits, Stop confirm, join code on a phone, the Autoplay name), failing checks first. No relay deploy.
 - 12-17 tick 25 (upgrade): the producer found 5 bugs in solo, singing and exit flows that this gate never touched, while two tests for solo and the menu sat unrun for want of a playwright path. Revived both: solo play (game.browser.mjs) is now in tick.sh; the menu one found 4 real layout bugs, now the top 3 rows, and joins the gate when green. Procedure now starts from the producer's play-test rows. No game changes.
+- 12-17 tick 26: menu columns follow the top bar's real height (the TV-size overlap the revived menu test found). 3 new rows from the TV menu. No relay deploy.
