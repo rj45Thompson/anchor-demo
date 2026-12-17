@@ -20,12 +20,15 @@ const MODELS = {
   pot: 'pot_large',
   mush: 'mushroom_tanTall', mushR: 'mushroom_redGroup', stump: 'stump_round',
   towerFire: 'fire-tower-1', towerWater: 'water-tower-1', towerNature: 'nature-tower-1', towerEarth: 'earth-tower-1', towerLight: 'light-tower-1', towerDark: 'dark-tower-1',
+  towerFire2: 'fire-tower-2', towerFire3: 'fire-tower-3', towerFire4: 'fire-tower-pure', towerWater2: 'water-tower-2', towerWater3: 'water-tower-3', towerWater4: 'water-tower-pure',
+  towerNature2: 'nature-tower-2', towerNature3: 'nature-tower-3', towerNature4: 'nature-tower-pure', towerEarth2: 'earth-tower-2', towerEarth3: 'earth-tower-3', towerEarth4: 'earth-tower-pure',
   troll: 'regen-troll', healer: 'healer', tinman: 'mechanical', imp: 'time-lapse-imp', giant: 'boss-crowned-giant',
 };
 // Tripo exports face +X; everything here expects a model to face +Z.
-const FACES_X = new Set(['towerFire', 'towerWater', 'towerNature', 'towerEarth', 'towerLight', 'towerDark', 'troll', 'healer', 'tinman', 'imp', 'giant']);
-// The single-element towers. Stage 1's model, growing with the tier until stages 2-4 have their own.
-const ELTOWER = { FIRE: ['towerFire', 1.45], WATER: ['towerWater', 1.45], NATURE: ['towerNature', 1.5], EARTH: ['towerEarth', 1.4], LIGHT: ['towerLight', 1.65], DARK: ['towerDark', 1.35] };
+const FACES_X = new Set(Object.keys(MODELS).filter((k) => /^tower[A-Z]/.test(k) && k !== 'towerNature2').concat('troll', 'healer', 'tinman', 'imp', 'giant'));
+// The single-element towers, one model per stage. A stage with no model yet uses the last one there is, grown with the tier.
+const stages = (key, h, n) => Array.from({ length: n }, (_, i) => [i ? key + (i + 1) : key, h]);
+const ELTOWER = { FIRE: stages('towerFire', 1.45, 4), WATER: stages('towerWater', 1.45, 4), NATURE: stages('towerNature', 1.5, 4), EARTH: stages('towerEarth', 1.4, 4), LIGHT: stages('towerLight', 1.65, 1), DARK: stages('towerDark', 1.35, 1) };
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
 // Which owned model stands for which family (towers waiting for their own Meshy model are listed in POLISH.md).
@@ -218,7 +221,7 @@ export class View {
 
   towerModel(type) {
     const def = TOWER[type], g = new THREE.Group();
-    const own = ELTOWER[def.fam];
+    const own = ELTOWER[def.fam]?.[Math.min(def.tier, ELTOWER[def.fam].length) - 1];
     const [body, h] = own || FAMBODY[def.fam] || [def.splash ? 'cannon' : 'tower', def.splash ? 0.82 : 1.45];
     const grow = def.fam === 'ARCHER' || def.fam === 'CANNON' ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.22, 1.38][def.tier - 1];
     const col = EL_COLOR[def.el], plain = def.el === 'composite';
