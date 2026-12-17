@@ -3,6 +3,34 @@ import * as THREE from 'three';
 import {makePlane} from './planes.js';
 import {ENEMY, clockOf} from './rules.js';
 import {HIDDEN} from './guns.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+
+// the modelled 500 lb bomb, as one geometry for the instanced stick: long axis on y, nose up +y, metres
+const BOMB = {length: 2.2, flip: false};
+const bombModel = await (async () => {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const scene = (await loader.loadAsync(new URL('../models/dday-bomb.glb', import.meta.url).href)).scene;
+  scene.updateMatrixWorld(true);
+  let mesh = null;
+  scene.traverse((n) => { if (n.isMesh && !mesh) mesh = n; });
+  const src = mesh.geometry, geo = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(src.attributes)) {
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j);
+    geo.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  if (src.index) geo.setIndex(Array.from(src.index.array));
+  geo.applyMatrix4(mesh.matrixWorld);
+  geo.computeBoundingBox();
+  const size = geo.boundingBox.getSize(new THREE.Vector3()), long = Math.max(size.x, size.y, size.z);
+  if (long === size.x) geo.rotateZ(Math.PI / 2); else if (long === size.z) geo.rotateX(-Math.PI / 2);
+  if (BOMB.flip) geo.rotateX(Math.PI);
+  geo.center();
+  geo.scale(BOMB.length / long, BOMB.length / long, BOMB.length / long);
+  return {geo, material: mesh.material};
+})();
 import {GROUND} from './journey.js';
 
 function blob(inner, outer) {
@@ -103,8 +131,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
   let clock = 0;
   // bombs falling from the box
-  const bombGeo = new THREE.CapsuleGeometry(0.3, 1.7, 4, 10);
-  const bombs = new THREE.InstancedMesh(bombGeo, new THREE.MeshStandardMaterial({color: 0x4b4f2c, roughness: 0.6, metalness: 0.4}), 1024);
+  const bombs = new THREE.InstancedMesh(bombModel.geo, bombModel.material, 1024);
   bombs.frustumCulled = false; bombs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(bombs);
   for (let i = 0; i < 1024; i++) bombs.setMatrixAt(i, HIDDEN);
   let falling = [], fallT = 0, flashT = 0;
