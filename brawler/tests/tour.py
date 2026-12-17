@@ -150,6 +150,7 @@ def tour(name, page):
     check(js('return g.won;'), f'{name}: the last punch on Monsieur Starch wins')
     page.wait_for_function("__suds.mode === 'won'", timeout=15000)
     page.wait_for_timeout(400); shot('19-won')
+    check('Kai' in page.inner_text('#panel').split('took it back')[0], f'{name}: the credits name the fighter you picked')
     check(not errors, f'{name}: no errors on the page: {errors[:3]}')
 
 with sync_playwright() as p:

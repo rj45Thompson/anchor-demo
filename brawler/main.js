@@ -177,6 +177,14 @@ function selectWithPad() {
   if (now === 'pick') { (cards[i] || cards[0]).click(); return; }
   cards[(i < 0 ? 0 : i + (now === 'left' ? -1 : 1) + cards.length) % cards.length].focus();
 }
+// a friend who joins halfway comes in as somebody who is not already on the street
+function joinIn() {
+  const d = C.addPlayer(g, 'dez'), first = g.players[0];
+  d.moves = [...first.moves]; d.special = first.special;
+  const taken = first.look || first.kind;
+  if (taken === 'dez') d.look = 'mags';
+  return d;
+}
 function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = looks[i]; }); }
 
 function begin(players, save, looks) {
@@ -186,7 +194,7 @@ function begin(players, save, looks) {
     C.loadData(g, save);
     g.players = g.players.slice(0, players); g.fighters = [...g.players];
   }
-  if (players === 2 && g.players.length < 2) { const d = C.addPlayer(g, 'dez'); d.moves = [...g.players[0].moves]; d.special = g.players[0].special; }
+  if (players === 2 && g.players.length < 2) joinIn();
   if (looks) dress(looks);
   view.areaId = null;
   buildBars(); resume();
@@ -220,7 +228,7 @@ let confirmNew = false;
 
 // ---- versus ----
 function showVersus() {
-  panel(`<h2>Versus</h2><p>Mags against Dez in the pit. A knockout is a round. First to two.</p>
+  panel(`<h2>Versus</h2><p>One on one in the pit. A knockout is a round. First to two.</p>
     <div class="rows">
       ${couch() ? '<button class="plate red" id="here">On this screen</button>' : ''}
       <button class="plate" id="host">Online, I host</button>
@@ -426,7 +434,7 @@ function showPause() {
       <button class="plate" id="quit">Quit to title</button>
     </div>`, 'wide');
   $('#back').onclick = resume;
-  if ($('#join')) $('#join').onclick = () => { const d = C.addPlayer(g, 'dez'); d.moves = [...g.players[0].moves]; d.special = g.players[0].special; buildBars(); resume(); };
+  if ($('#join')) $('#join').onclick = () => { joinIn(); buildBars(); resume(); };
   $('#how').onclick = () => showHow(showPause);
   $('#mute').onclick = () => { $('#mute').textContent = 'Sound: ' + (A.toggleMute() ? 'off' : 'on'); };
   $('#quit').onclick = () => askLeave(() => { keepRun(); toTitle(); }, showPause);
@@ -502,7 +510,7 @@ function showWon() {
   mode = 'won';
   panel(`<h2>The block is yours</h2><p>Stark is finished. By morning the lights are back on in Nana Bea's window.</p>
     <h2>Credits</h2>
-    <p>Mags${g.players.length > 1 ? ' and Dez' : ''} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
+    <p>${g.players.map(nameOf).join(' and ')} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
     <p class="small">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     ${statsHtml()}
     <div class="rows"><button class="plate red" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
