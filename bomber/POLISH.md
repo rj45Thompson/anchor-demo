@@ -140,7 +140,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [x] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
 - [x] The cherry trees and ground around the board are still placeholder shapes; give them real models. (Trees done; ground still a flat colour.)
 - [x] Charms: bigger pickup moment (name of the charm pops over the fighter).
-- [ ] Fighters have no walk animation beyond a bob; add a waddle.
+- [x] Fighters have no walk animation beyond a bob; add a waddle.
 - [x] Remember music on/off between visits.
 - [ ] TURN relay for players on different networks (needs an account).
 - [ ] Home-page card + thumbnail (site index.html, outside bomber/; needs RJ's OK for this loop).
@@ -590,3 +590,6 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 92 (12-16)
 - Done: the mega flame power-up is the Tripo model, on the board and in the menu legend. All six power-ups are Tripo art now. Frame checked. Not re-run: multiplayer (drawing only).
+
+## Tick 93 (12-16)
+- Done when: the fighters walk instead of sliding. Done: rigged versions of the same four fighters (from the Tripo batch session) with legs and arms swinging while they move; the tanuki's arms stay still because its bomb is part of the hand mesh. Browser check on bone angles plus a frame on WebGPU. Not re-run: multiplayer (drawing only).

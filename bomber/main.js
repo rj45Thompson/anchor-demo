@@ -224,10 +224,13 @@ function buildLevel(v) {
     const label = nameSprite(mate ? `★ ${NAMES[i]}` : NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
     const you = i === me ? nameSprite('▲ YOU', '#ffd166') : null; if (you) root.add(you);
-    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, you, shield, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
+    const limbs = [];   /* the fighters are rigged: legs (and arms, except the tanuki, whose bomb is part of its hand) swing as they walk */
+    m.obj.traverse((o) => { if (!o.isBone) return; const n = o.name.replace(/^mixamorig:?/i, ''), k = { LeftUpLeg: 0.75, RightUpLeg: -0.75, LeftArm: -0.5, RightArm: 0.5 }[n]; if (k && !(i === 0 && /Arm/.test(n))) limbs.push({ b: o, k, rest: o.quaternion.clone() }); });
+    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, you, shield, limbs, stride: 0, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
   }
 }
+const swingQ = new THREE.Quaternion(), swingX = new THREE.Vector3(1, 0, 0);
 function sync(v, dt, now) {
   let cratesMoved = false, stonesMoving = false;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -289,6 +292,8 @@ function sync(v, dt, now) {
     if (d.you && pl.y < 2.5 && d.you.visible) d.label.position.z = 1.75;
     if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 1.6 && mode === 'play'; d.you.position.set(0, 0.35, 0.95 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(1.3, 0.325, 1); }   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
+    d.stride += ((pl.alive && pl.moving ? 1 : 0) - d.stride) * Math.min(1, dt * 10);
+    for (const q of d.limbs) q.b.quaternion.copy(q.rest).multiply(swingQ.setFromAxisAngle(swingX, Math.sin(d.bob) * q.k * d.stride));
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
     if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[i]); d.ko = 1e-4; }
