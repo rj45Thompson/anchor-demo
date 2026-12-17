@@ -1,6 +1,7 @@
 // Saltwater Slam in 3D: four rigged voxel kids (Meshy) in team colours, on a cozy voxel beach.
 // Draws the match core.js is playing; it changes nothing in it.
 import * as T from 'three';
+import {shake as camShake} from '../camkit/camkit.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
@@ -654,7 +655,7 @@ export function render(m, t, dt, cheer, shake, versus) {
   want *= 1 - k;
   camX += (want - camX) * (1 - Math.exp(-(k > 0.99 ? 40 : 4) * dt));
   const up = portrait ? 1 : 0;
-  const jx = shake ? (Math.random() - 0.5) * shake * 0.35 : 0, jy = shake ? (Math.random() - 0.5) * shake * 0.35 : 0;
+  const [jx, jy] = camShake(shake * 0.175, 0.1);
   // while a super slam is in the air the camera drops low and leans in
   low += ((m && m.ball.sup && m.phase === 'rally' ? 1 : 0) - low) * (1 - Math.exp(-7 * dt));
   camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - up * 2.4 - low * 2.6);

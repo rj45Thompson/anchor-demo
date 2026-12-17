@@ -1,7 +1,7 @@
 // arcade-hall: the Tripo furniture of the zones (decor/, the phone's lighter copies in decor/low/). It joins after the machines, one piece
 // at a time as each file arrives. Everything stands outside the walk area (places.js WALK), and nothing tall stands close enough in front
 // of it to hide a player from the camera (which is why the delivered entrance arch is not here: at the door it covered the player or filled the view).
-import {ROOM} from './places.js';
+import {ROOM, HALL} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {loadOnce, stand} from './hall.js';
 
@@ -11,16 +11,16 @@ export const DRESSING = ROOM === 'school' ? [] : [
   {file: 'boss-throne-gate', h: 6.2, x: 0, z: -7.5, flat: 0.45, glow: 0.3},
   {file: 'token-change-machine', h: 1.9, x: -18.92, z: -6.7, glow: 0.35},
   ...[-18.92, -3.3, 3.3].map((x) => ({file: 'zone-divider-pillar', h: 6, x, z: -7.75, glow: 0.6})),
-  {file: 'back-room-doorframe', h: 4.45, x: 26.62, z: -4.68, ry: -Q / 2, glow: 0.3},
+  {file: 'back-room-doorframe', h: 4.45, x: HALL.x - 0.9, z: -3.3, ry: -Q, glow: 0.3},
   {file: 'prize-counter', h: 2.25, x: 20.4, z: 10.0, ry: -Q - 0.25, glow: 0.3},
   {file: 'new-games-hologram', w: 1.62, x: 12.42, z: -6.75, glow: 0.55, holo: true},
-  {file: 'classics-shelf', h: 3.0, x: -28.9, z: 4.85, ry: Q, glow: 0.22},
-  {file: 'vending-duo', h: 2.3, x: 28.85, z: 4.6, ry: -Q, glow: 0.3},
-  {file: 'out-of-order-clutter', w: 1.7, x: 28.3, z: 0.55, ry: -Q + 0.35, glow: 0.18},
+  {file: 'classics-shelf', h: 3.0, x: -(HALL.x - 0.45), z: 4.85, ry: Q, glow: 0.22},
+  {file: 'vending-duo', h: 2.3, x: HALL.x - 0.5, z: 4.6, ry: -Q, glow: 0.3},
+  {file: 'out-of-order-clutter', w: 1.7, x: HALL.x - 1.05, z: 0.55, ry: -Q + 0.35, glow: 0.18},
   {file: 'party-booth', w: 3.5, x: -20.6, z: 9.8, ry: 0.3, glow: 0.22},
-  {file: 'ticket-wheel', h: 3.3, x: -9.0, z: 11.6, ry: 0.3, glow: 0.3},
+  {file: 'ticket-wheel', h: 3.3, x: -13.5, z: 12.4, ry: 0.3, glow: 0.3},
   {file: 'lounge-couch-set', w: 3.6, x: 9.0, z: 10.6, ry: -0.35, glow: 0.25},
-  ...[-23.7, -13.7, 13.7, 23.7].map((x) => ({file: 'ceiling-truss-lights', w: 9.6, x, y: 7.0, z: -4.4, glow: 0.7, hung: true})),
+  ...[-31, -21, -11, 11, 21, 31].map((x) => ({file: 'ceiling-truss-lights', w: 9.6, x, y: 7.0, z: -4.4, glow: 0.7, hung: true})),
 ];
 
 export function dress(V, group, high) {

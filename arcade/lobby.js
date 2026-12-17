@@ -9,7 +9,7 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, PLACED, WALK, ROOM} from './places.js';
+import {walkRound, PLACED, MACHINES, WALK, ROOM, HALL, DOOR} from './places.js';
 import {BOARD} from './school.js';   // where the machines stand and where players may walk
 import {buildHall, createMood} from './hall.js';
 
@@ -259,7 +259,9 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   });
 
   /* ---------------- the frame ---------------- */
-  const eye = new T.Vector3(), look = new T.Vector3(), tp = new T.Vector3();
+  const eye = new T.Vector3(), look = new T.Vector3(), eased = new T.Vector3(1e9, 0, 0), tp = new T.Vector3();
+  const push = {k: 0, s: null, at: null};
+  const pushIn = (s) => { push.s = s; if (s) push.at = s; };
   function frame(dt) {
     if (paused) return;   // lobby-cabs: a game covers the town, so nothing under it is drawn or walked
     dt = Math.min(dt, 0.1); t += dt; V.setStage('void'); V.boss.pivot.visible = false;
@@ -279,7 +281,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     for (const b of avs.values()) {
       if (b !== a) { const k = Math.min(1, dt * 10); b.x += (b.tx - b.x) * k; b.z += (b.tz - b.z) * k; }
       let df = b.tf - b.f; df = Math.atan2(Math.sin(df), Math.cos(df)); b.f += df * Math.min(1, dt * 12);
-      b.holder.position.set(b.x, 0, b.z); if (b.hero) { b.hero.group.rotation.y = b.f + P.yawOff; b.hero.update(dt, t, !!b.m && (b === a || Math.hypot(b.tx - b.x, b.tz - b.z) > 0.05 || b.m)); }
+      b.holder.position.set(b.x, 0, b.z); b.holder.visible = b !== a || push.k < 0.3; if (b.hero) { b.hero.group.rotation.y = b.f + P.yawOff; b.hero.update(dt, t, !!b.m && (b === a || Math.hypot(b.tx - b.x, b.tz - b.z) > 0.05 || b.m)); }
       const mine = pt && pt[2].includes(b.id); b.ring.visible = b === a || !!mine; b.ring.material.color.set(b === a ? 0xf0cd7a : 0x38bdf8);
       // name tag over the head
       tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1;
@@ -307,27 +309,33 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const px = a ? a.x : 0, dz = a ? (a.z - 2.6) * (0.35 + 0.45 * up) : 0, fx = px * (0.3 + 0.55 * up);
     let C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
     cam.fov = 42 + 20 * up;
-    let ex = fx, ez = dz;
+    let ex = fx, ez = dz, lookX = null;
     if (ROOM !== 'school') {
-      // the wide hall: the whole room from the middle of the floor, and the camera comes down and follows as the player walks to a machine or a wing
-      const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
-      const az = a ? a.z : 2.6, w = Math.max(sm((2.3 - az) / 4.5), sm((Math.abs(px) - 3.5) / 7)), bl = (u, v) => u + (v - u) * w;
-      const far = {y: 11.4 + 5.6 * up - 2.6 * short, z: 19.5 + 2 * up - 3.2 * short, ly: 2.6 - 1.2 * up, lz: -3 - 0.8 * up};
-      const near = {y: 7.4 + 3.6 * up - 1.2 * short, z: az + 11.2 + 0.6 * up - 2.6 * short, ly: 2.0 - 0.8 * up, lz: az - 3.2};
-      C = {y: bl(far.y, near.y), z: bl(far.z, near.z), ly: bl(far.ly, near.ly), lz: bl(far.lz, near.lz)};
-      cam.fov = 42 + 20 * up; ez = 0;
-      const lim = Math.max(0, WALK.x - 5 + 3.5 * up); ex = bl(px * 0.3, Math.max(-lim, Math.min(lim, px * 0.92)));
+      // the hall's camera (RJ 12-17 "more zoomed in and theatrical"): low, over the player's shoulder. Walking up to a machine eases it in to frame
+      // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.
+      const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, lp = (u, v, k) => u + (v - u) * k;
+      const az = a ? a.z : 2.6, inWall = (v) => Math.max(1.6 - HALL.x, Math.min(HALL.x - 1.6, v));
+      let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.hypot(px - q.front.x, az - q.front.z); if (d < sd) { sd = d; s = q; } }
+      const byDoor = sm((2.4 - Math.abs(px - DOOR.x)) / 1.6) * sm((DOOR.z + 0.6 - az) / 1.5);   // the lab's door frame stands between: look over it
+      let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up + 1.5 * byDoor - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
+      cam.fov = 42 + 17 * up;
+      const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;
+      if (w) { const fe = [s.x - (px - s.x) * 0.35, s.h * 0.92 + 0.75 * up, s.front.z + 3.5 + 2.7 * up], fl = [s.x + (px - s.x) * 0.12, s.h * (0.62 - 0.12 * up), s.z]; e = e.map((v, i) => lp(v, fe[i], w)); l = l.map((v, i) => lp(v, fl[i], w)); }
+      push.k += ((push.s ? 1 : 0) - push.k) * Math.min(1, dt * 5.5);
+      if (push.k > 0.002 && push.at) { const p = push.at, k = sm(push.k), pe = [p.x, p.h * 0.7, p.z + p.h * 0.5 + 0.55 + 1.3 * up], pl = [p.x, p.h * 0.645, p.z]; e = e.map((v, i) => lp(v, pe[i], k)); l = l.map((v, i) => lp(v, pl[i], k)); }
+      C = {y: e[1], z: Math.min(HALL.front - 1, e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0];
     }
 
     if (board) board.mesh.visible = up < 0.5;   // an upright screen would cut the score board in half
-    eye.set(ORG[0] + mix(ex, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + ez, focus.z + 6.5)); look.set(ORG[0] + mix(ex, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + ez, focus.z - 2));
+    eye.set(ORG[0] + mix(ex, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + ez, focus.z + 6.5)); look.set(ORG[0] + mix(lookX === null ? ex : lookX, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + ez, focus.z - 2));
     shot.k += (shot.to - shot.k) * Math.min(1, dt * 5); if (Math.abs(shot.to - shot.k) < 0.002) shot.k = shot.to;
     if (shot.k > 0 && a) {   // arcade-profile: the eye in front of the hero's face, looking back at it
       const k = shot.k, sx = ORG[0] + a.x + shot.side;
       eye.lerp(tp.set(sx, shot.ey, ORG[2] + a.z + shot.dist), k); look.lerp(tp.set(sx, shot.ly, ORG[2] + a.z), k); cam.fov += (shot.fov - cam.fov) * k;
     }
     cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
-    cam.lookAt(look); cam.updateProjectionMatrix();
+    if (eased.distanceTo(look) > 30) eased.copy(look); else eased.lerp(look, Math.min(1, dt * 7));
+    cam.lookAt(eased); cam.updateProjectionMatrix();
     V.bloom.strength += ((DETAIL === 'low' ? 0 : 0.3) - V.bloom.strength) * Math.min(1, dt * 4);   // phone-speed: LOW draws no bloom (12 full-screen passes)
     V.tickFx(dt); V.draw();
   }
@@ -356,7 +364,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
   // lobby-cabs: stop walking and drawing while a game covers the town
   const pause = (on) => { paused = on; stop(); if (stickEl) { stickId = null; knob.style.transform = ''; } };
-  const api = {onMsg, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, get arrived() { return arrived; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  const api = {onMsg, pushIn, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, get arrived() { return arrived; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

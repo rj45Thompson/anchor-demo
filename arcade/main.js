@@ -14,7 +14,7 @@ import {createAmbience} from '../void-titan/ambience.js';
 import {createLobby} from './lobby.js';
 import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
-import {PLACED, BOSS_ID, START, ROOM, DOOR, SPOTS} from './places.js';
+import {PLACED, MACHINES, BOSS_ID, START, ROOM, DOOR, SPOTS} from './places.js';
 import {INTRO} from './school.js';
 import {createProfile, AVATARS} from './profile.js';
 
@@ -63,7 +63,7 @@ function start() {
   const game = createGameOverlay({
     // the hall stands still and silent under a game, and comes back as it was
     onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
-    onClose() { lobby.pause(false); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
+    onClose() { lobby.pause(false); lobby.pushIn(null); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
   // arcade-profile: your name and avatar (profile.js). A first visit opens on the card; the hall goes online once it is made
   let wentOnline = false;
   // a new profile starts on the Boss Ripper hero you play, else on a random avatar (a lobby of first-timers is not a crowd of one hero)
@@ -83,7 +83,19 @@ function start() {
   const machines = createMachines(view.showcase.THREE, lobby.root, {V: view.showcase, hall: lobby.hall, high: DETAIL === 'high'});
 
   /* ---------------- playing a machine ---------------- */
+  let pushing = false;
   function play(s) {
+    if (leaving || pushing) return;
+    // in the hall the camera pushes into the machine's screen first, then the game starts
+    if (ROOM === 'hall' && !s.cab.door && !(s.cab.broken && coarse)) {
+      pushing = true; auto = null; lobby.halt(); lobby.pushIn(s);
+      if (coarse || s === boss) setTimeout(() => { $('#hubFade').style.opacity = 1; }, 380);
+      setTimeout(() => { pushing = false; start2(s); }, 620);
+      return;
+    }
+    start2(s);
+  }
+  function start2(s) {
     if (leaving) return;
     auto = null; lobby.halt();
     if (ROOM === 'hall' && !s.cab.door && !s.cab.broken) try { localStorage.setItem('arcade.last', s.cab.id); } catch (e) { /* a private window keeps nothing */ }
@@ -126,8 +138,9 @@ function start() {
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
     quake: 'the 1996 shooter', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'slide the tiles'};
   const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
-  for (const s of [DOOR, ...PLACED].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
+  for (const s of [DOOR, ...PLACED, ...MACHINES].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
+    if (ROOM === 'hall' && s.cab.machine) PITCH[s.cab.id] = s.cab.about;
     if (ROOM === 'hall' && PITCH[s.cab.id]) { const d = document.createElement('small'); d.textContent = PITCH[s.cab.id]; el.appendChild(d); }
     el.onclick = () => { menu(false); goCabinet(s); };
     if (ROOM === 'hall' && s.cab.corner) { if (!$('#amBack')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBackHead">Back room</h3><div id="amBack"></div>'); $('#amBack').appendChild(el); continue; }
@@ -236,7 +249,8 @@ function start() {
 
   /* ---------------- in ---------------- */
   const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL']};
-  labels = [boss, DOOR].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s === DOOR ? 0.7 : 0.12)}; });
+  for (const s of MACHINES) sub[s.cab.id] = [s.cab.title, s.cab.sub];
+  labels = [boss, DOOR, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s === DOOR ? 0.7 : 0.12)}; });
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #fsPrompt')];   // fit.js's TAP FOR FULL SCREEN pill too (it sat on the Boss Ripper sign)
   const at = SPOTS.find((s) => s.cab.id === want);
   lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();

@@ -1,5 +1,6 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
 import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, maxHp} from './core.js';
+import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
@@ -885,6 +886,14 @@ export class View {
     }
     if (this.shot) { zoomTo = Math.min(zoomTo, this.shot.zoom); focus = (this.shot.x + focus) / 2; }
     if (this.touch && !tall && !this.shot) focus += 1.25;   // the touch buttons own the right of the screen: the fight sits left of centre
+    let need = 0;   // upright there are only 2.6 m either side of you: stand back far enough to hold whoever is coming for you
+    if (tall && !this.close && !this.shot && up.length) {
+      let near = null, bd = 5.5;
+      for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < bd) { bd = Math.abs(o.x - ps[0].x); near = o; }
+      if (near) { focus = (ps[0].x + near.x) / 2; need = (bd / 2 + 1) / half; }
+    }
+    this.reach = damp(this.reach || dist, Math.max(dist, need), need > (this.reach || 0) ? 5 : 2, dt);
+    if (tall) dist = Math.max(dist, this.reach);
     if (spread > 4) zoomTo = Math.max(zoomTo, 0.85);   // two players far apart both stay in frame
     this.zoom = lerp(this.zoom, zoomTo, 1 - Math.exp(-(zoomTo < this.zoom ? 7 : 2.6) * dt));
     dist *= this.zoom;
@@ -896,7 +905,7 @@ export class View {
     if (!this.area.group.userData.indoors) this.rainStep(dt);
     if (this.rain) this.rain.visible = !this.area.group.userData.indoors;
     this.shake *= Math.exp(-9 * dt);
-    const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
+    const [sx, sy] = camShake(this.shake / 2, 0.16);
     const low = 1 - this.zoom;   // coming in, the camera also drops toward eye level
     this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy, DEPTH / 2 + dist);
     this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy, 1.2);

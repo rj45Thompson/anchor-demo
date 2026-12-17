@@ -1,5 +1,6 @@
 // Stickman Boss Fight - drawing. Reads a fight state (the host's own, or a snapshot from the host)
 // and plays the fx events. Nothing here changes the fight.
+import {shake as camShake} from '../camkit/camkit.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -1287,7 +1288,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   updText(wdt);updWarn(dt)
   // camera follows the team a little and shakes on impacts
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
-  shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
+  shake*=Math.pow(.004,dt);const [sx,sy]=camShake(shake/2,.35);
   cin.frame(S,dt,rdt,{mx,sx,sy,client,sidePad});proj.frame(S,rdt);heroLight.position.x=mx;if(quality||DETAIL==='low')atm.off();else atm.update(S,rdt,cin.state);   // UC-SBF27 5: the director frames inside the side padding the HUD reserves
   {const me=S.h.find(h=>myIds.includes(h.id)),o=me&&heroes.get(me.id);let hp=null;if(o){lensP.set(o.x,(o.y||0)+1.3,0).project(camera);hp=[(lensP.x+1)/2,(lensP.y+1)/2]}lens.frame(rdt,hp)}   // the lens dries; your hero's window first
   renderer.toneMappingExposure=1.05+(flashT>0?.18:0);flashT-=dt;gatedRender()}
