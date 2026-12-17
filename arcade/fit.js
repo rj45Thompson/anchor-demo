@@ -112,7 +112,7 @@
       }
       if (!canFull || d.getElementById('fsPrompt')) return;
       pill = d.createElement('div'); pill.id = 'fsPrompt'; pill.textContent = 'TAP FOR FULL SCREEN';
-      pill.setAttribute('style', 'position:fixed;z-index:2147482999;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 52px);padding:9px 16px;border-radius:999px;background:#120d2ae6;border:2px solid #8b7bd8;color:#fff;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap;pointer-events:none;transition:opacity .6s;box-shadow:0 0 14px #000a');
+      pill.setAttribute('style', 'position:fixed;z-index:2147482999;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 52px);box-sizing:border-box;width:187px;height:34px;overflow:hidden;color:transparent;text-shadow:none;background:url("' + new URL('ui/fullscreen.webp', me ? me.src : location.href).href + '") center/contain no-repeat;font:800 12px/34px system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .6s');
       d.body.appendChild(pill); pillShow(!d.fullscreenElement);
     };
     if (d.body) mk(); else addEventListener('DOMContentLoaded', mk);
