@@ -142,7 +142,7 @@ function readSave() {
 function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 // ---- character select ----
-const ROSTER = [['mags', 'Mags'], ['dez', 'Dez'], ['auditor', 'Kai'], ['karate', 'Vex'], ['pigeon', 'Ren'], ['baker', 'Bear']];
+const ROSTER = [['mags', 'Mags'], ['dez', 'Dez'], ['auditor', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
 function showSelect(players, done, picked = []) {
   mode = 'title';
   const who = players > 1 ? `Player ${picked.length + 1}, pick` : 'Pick';
