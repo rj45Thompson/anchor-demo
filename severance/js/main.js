@@ -1,7 +1,7 @@
 // DON'T MOVE: the page. Renderer, loop, the slash, what is on screen, and dev-mode touches.
 // Camera control is in camera.js, the microphone in mic.js, rules in core.js.
 import * as THREE from 'three';
-import { Game, FLOORS, MAX_HP, cutBy } from './core.js';
+import { Game, FLOORS, KINDS, MAX_HP, cutBy } from './core.js';
 import { World, EYE } from './world.js';
 import { MonsterView, ready as modelsReady } from './monsters.js';
 import { Gore, Lens, loadBlood } from './fx.js';
@@ -381,6 +381,7 @@ function onEvent(ev) {
     case 'wrong': if (ev.screamed) { audio.speak('I heard somebody...'); setTimeout(() => audio.sfx('laugh'), 1500); announce('', 'That is not help.', 2.6); } break;
     case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump', ev.m); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
     case 'jump':
+      if (KINDS[ev.m.kind].boss && !ev.m.t) announce('THE WARDEN', '', 3);
       if (ev.m.from === 'door-l' || ev.m.from === 'door-r') {
         const fr = fightFrame.at(0);
         world.door(fr.pos.clone().addScaledVector(fr.fwd, 3).addScaledVector(fr.right, ev.m.from === 'door-l' ? -2 : 2), true);
@@ -635,7 +636,7 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-Promise.all([modelsReady(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
+Promise.all([modelsReady(), world.loadDoor(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
   if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';
