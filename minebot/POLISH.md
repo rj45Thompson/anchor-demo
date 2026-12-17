@@ -40,3 +40,4 @@
 - 2026-12-16 dr-nothing-after-wave-4. Checked: minebot.test.mjs (includes 48 simulated games), checks/first-minute.py, checks/rules-readable.py. Not checked: the armour offer by eye on a phone, a real player's difficulty.
 - 2026-12-16 Tripo art fitted. Checked: a desktop frame mid-game, minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py. Not checked: frame rate on a real phone.
 - 2026-12-16 Tripo pirates and base fitted. Checked: a desktop frame mid-wave, minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py. Not checked: a real phone.
+- 2026-12-16 the armoured pirates are their own Tripo model. Checked: models load, minebot.test.mjs, checks/first-minute.py. Not checked: wave 6 by eye.

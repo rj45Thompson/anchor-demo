@@ -24,7 +24,7 @@ export async function load() {
     scene.remove(spin); return out;
   };
   const got = {drone: await shoot('mining-drone-you.glb', 16), turret: (await shoot('defence-turret.glb'))[0],
-    pirate: await shoot('pirate-raider.glb', 16), base: (await shoot('base-station.glb'))[0],
+    pirate: await shoot('pirate-raider.glb', 16), armoured: await shoot('armoured-pirate.glb', 16), base: (await shoot('base-station.glb'))[0],
     rocks: [(await shoot('asteroid-small.glb'))[0], (await shoot('asteroid-medium.glb'))[0], (await shoot('asteroid-large.glb'))[0]]};
   r.dispose(); r.forceContextLoss();
   art = got;
