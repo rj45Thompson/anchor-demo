@@ -2218,6 +2218,28 @@ function tickDrag(dt) {
     }
   }
   cam.updateMatrixWorld(); dragView.smoke.update(cam, dt);
+  // RJ 12-16 "use all the VFX packs": tyre smoke and the nitrous flame are the baked effects (vfx/lib); the drawn puffs stay until they load
+  if (dragView.vfx === undefined) {
+    dragView.vfx = null;
+    import('../vfx/lib/fx.js').then(({ loadFx }) => loadFx(THREE, (() => { let n = dragView.smoke.mesh; while (n.parent) n = n.parent; return n; })(), ['fire', 'impact'])).then((f) => { dragView.vfx = { f, smoke: new Map(), nos: null, tail: new THREE.Object3D() }; dragView.smoke.mesh.visible = false; window.HOC.vfx = dragView.vfx; })
+      .catch((e) => console.warn('drag: the effects did not load, the drawn smoke stays: ' + e));
+  }
+  if (dragView.vfx) {
+    const V = dragView.vfx, fwd = toThreeDir(X);
+    for (const i of driven) {
+      const ws = v.wheels[i], on = !r.over && ws.inContact && ws.contactCm && ws.slipping && slideAmount(ws) > 0.2;
+      let w = V.smoke.get(i);
+      if (!w) V.smoke.set(i, w = { at: new THREE.Object3D(), h: null });
+      if (ws.contactCm) { w.at.position.fromArray(toThreePoint(ws.contactCm)); w.at.updateMatrixWorld(); }
+      if (on && !w.h) w.h = V.f.play('smoke', { follow: w.at, scale: 0.8 });
+      else if (!on && w.h) { w.h.stop(); w.h = null; }
+    }
+    const burn = !r.over && r.nos && r.nos.t > 0, pts = driven.map((i) => v.wheels[i].contactCm && toThreePoint(v.wheels[i].contactCm)).filter(Boolean);
+    if (pts.length) { const c = [0, 1, 2].map((k) => pts.reduce((t, q) => t + q[k], 0) / pts.length); V.tail.position.set(c[0] - fwd[0] * 1.35, c[1] + 0.3, c[2] - fwd[2] * 1.35); V.tail.updateMatrixWorld(); }   // between the driven tyres, behind the bumper
+    if (burn && !V.nos) V.nos = V.f.play('fire', { follow: V.tail, scale: 0.55 });
+    else if (!burn && V.nos) { V.nos.stop(); V.nos = null; }
+    V.f.update(Math.min(dt, 0.1), cam);
+  }
   r.throttle += (input.throttle - r.throttle) * Math.min(1, dt * 8);
   const slide = v.wheels.reduce((a, w) => a + slideAmount(w), 0) / v.wheels.length;
   driveSound(audio, { rpm: v.engineRPM, throttle: r.throttle, speedCmS: v.forwardSpeedCmS, slide, gear: v.gear, running: true });
