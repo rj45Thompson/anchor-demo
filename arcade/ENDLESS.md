@@ -38,3 +38,5 @@ Swarmbreak polish (one per tick, top first)
 - [x] Cabinet picture in arcade/cabinet.js matches the new game
 - [x] Drop `prototype`, last. Never touch arcade/places.js. Name and tank boss stay as RJ asked unless RJ says otherwise
 - [x] Tripo models in: grunt, gunner, brute, orb, mine, four prizes, gun, audience (12-16)
+- [x] RJ playtest 12-16: phone camera, easier boss with tells, quiet announcer, recorded sfx, baked vfx, 8 different show sets
+- [ ] RJ playtest 12-16, left: Tripo re-rolls as they land (list sent to lobby master), then a B-game pass on phone screenshots

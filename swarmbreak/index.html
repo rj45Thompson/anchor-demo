@@ -60,7 +60,8 @@ function floorTex() {
   im.src = '../swarmbreak/art/studio-floor.webp';
   return t;
 }
-mesh(new T.PlaneGeometry(AX * 2, AZ * 2), std(0xffffff, {map: floorTex(), roughness: .42, metalness: .55}), 0, 0, 0).rotation.x = -Math.PI / 2;
+const studioTex = floorTex(), floorMat = std(0xffffff, {map: studioTex, roughness: .42, metalness: .55});
+mesh(new T.PlaneGeometry(AX * 2, AZ * 2), floorMat, 0, 0, 0).rotation.x = -Math.PI / 2;
 const wallMat = std(0x262a3d), trimA = lit(0xff2fb3), trimB = lit(0x22e4ff), bulbs = [];
 function wallRun(len, x, z, ry, h) {
   const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; root.add(g);
@@ -89,9 +90,30 @@ function jumbo(a, b) {
   jg.fillStyle = '#ffe14d'; jg.font = 'italic 900 112px sans-serif'; jg.fillText(a, 512, 140, 990);
   jg.fillStyle = '#22e4ff'; jg.font = '800 56px sans-serif'; jg.fillText(b, 512, 220, 990); jt.needsUpdate = true;
 }
-root.add(new T.HemisphereLight(0xb9c8ff, 0x3a1030, 2.1));
+const hemiL = new T.HemisphereLight(0xb9c8ff, 0x3a1030, 2.1), washL = []; root.add(hemiL);
 const sun = new T.DirectionalLight(0xffe2c4, 2.8); sun.position.set(6, 18, 10); root.add(sun);
-for (const [x, c] of [[-10, 0xff2fb3], [10, 0x22e4ff]]) { const p = new T.PointLight(c, 120, 34, 1.5); p.position.set(x, 6, 0); root.add(p); }
+for (const [x, c] of [[-10, 0xff2fb3], [10, 0x22e4ff]]) { const p = new T.PointLight(c, 120, 34, 1.5); p.position.set(x, 6, 0); root.add(p); washL.push(p); }
+/* every room is a different show: its own floor, walls, trim and light */
+const setC = document.createElement('canvas'); setC.width = 1024; setC.height = 660;
+const setG = setC.getContext('2d'), setTex = new T.CanvasTexture(setC); setTex.colorSpace = T.SRGBColorSpace; setTex.anisotropy = 8;
+const fillAll = (c) => { setG.fillStyle = c; setG.fillRect(0, 0, 1024, 660); };
+const checker = (a, b, n) => { for (let x = 0; x * n < 1024; x++) for (let y = 0; y * n < 660; y++) { setG.fillStyle = (x + y) % 2 ? a : b; setG.fillRect(x * n, y * n, n, n); } };
+const THEMES = [
+  {wall: 0x262a3d, a: 0xff2fb3, b: 0x22e4ff, sky: 0xb9c8ff, l: [0xff2fb3, 0x22e4ff], rough: .42, metal: .55},
+  {wall: 0x1d4a2c, a: 0x8dff5a, b: 0xfff3b0, sky: 0xd8ffd0, l: [0x8dff5a, 0xfff3b0], rough: .3, metal: .2, floor() { checker('#1e6b3a', '#e9e4c9', 82); }},
+  {wall: 0x3b0b10, a: 0xffc21a, b: 0xff3b3b, sky: 0xffd9a0, l: [0xff3b3b, 0xffc21a], rough: .95, metal: 0, floor() { fillAll('#7d0f16'); for (let i = 0; i < 9000; i++) { setG.fillStyle = Math.random() < .5 ? '#00000026' : '#ffffff12'; setG.fillRect(Math.random() * 1024, Math.random() * 660, 2, 2); } setG.strokeStyle = '#e0a526'; setG.lineWidth = 16; setG.strokeRect(34, 34, 956, 592); setG.lineWidth = 5; setG.strokeRect(66, 66, 892, 528); }},
+  {wall: 0x0d2352, a: 0xffffff, b: 0xff3b3b, sky: 0xcfe0ff, l: [0x3b82ff, 0xff3b3b], rough: .8, metal: 0, floor() { fillAll('#1553b5'); setG.strokeStyle = '#ffffffcc'; setG.lineWidth = 9; for (const k of [40, 78, 116]) setG.strokeRect(k, k, 1024 - k * 2, 660 - k * 2); setG.fillStyle = '#ffffff30'; setG.font = 'italic 900 150px sans-serif'; setG.textAlign = 'center'; setG.fillText('SWEEPS', 512, 385); }},
+  {wall: 0x24170d, a: 0xffa640, b: 0xff6a2a, sky: 0xffcf9a, l: [0xffa640, 0x7a3bff], rough: .5, metal: .05, floor() { for (let y = 0; y < 660; y += 55) for (let x = -(y % 165); x < 1024; x += 260) { const v = 55 + Math.random() * 40; setG.fillStyle = `rgb(${v + 55},${v},${v * .45})`; setG.fillRect(x, y, 256, 51); setG.fillStyle = '#00000030'; setG.fillRect(x, y + 24, 256, 2); } }},
+  {wall: 0x071a33, a: 0x22e4ff, b: 0x3bff7a, sky: 0xa8e8ff, l: [0x22e4ff, 0x3bff7a], rough: .25, metal: .7, floor() { fillAll('#06101f'); setG.strokeStyle = '#1c6fa844'; setG.lineWidth = 2; for (let x = 0; x < 1024; x += 64) setG.strokeRect(x, 0, 64, 660); for (let i = 0; i < 16; i++) { const h = 90 + Math.random() * 420; setG.fillStyle = i % 2 ? '#22e4ff30' : '#3bff7a30'; setG.fillRect(i * 64 + 10, 630 - h, 44, h); } }},
+  {wall: 0x2b2b2b, a: 0xffe14d, b: 0xff7a2f, sky: 0xd0d0d0, l: [0xff7a2f, 0xffe14d], rough: .95, metal: .1, floor() { fillAll('#4a4a48'); for (let i = 0; i < 14000; i++) { const v = 40 + Math.random() * 70; setG.fillStyle = `rgb(${v},${v},${v})`; setG.fillRect(Math.random() * 1024, Math.random() * 660, 3, 3); } setG.save(); setG.beginPath(); setG.rect(0, 0, 1024, 660); setG.rect(48, 48, 928, 564); setG.clip('evenodd'); fillAll('#e8b800'); setG.fillStyle = '#111'; for (let x = -700; x < 1100; x += 90) { setG.beginPath(); setG.moveTo(x, 0); setG.lineTo(x + 45, 0); setG.lineTo(x + 705, 660); setG.lineTo(x + 660, 660); setG.fill(); } setG.restore(); ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].forEach((c, i) => { setG.fillStyle = c + '55'; setG.fillRect(302 + i * 60, 210, 60, 240); }); }},
+  {wall: 0x0b0906, a: 0xffc21a, b: 0xfff3b0, sky: 0xffe9b0, l: [0xffc21a, 0xff3b3b], rough: .22, metal: .85, floor() { fillAll('#0d0a04'); for (let i = 0; i < 28; i++) { if (i % 2) continue; setG.fillStyle = '#8a6a0e'; setG.beginPath(); setG.moveTo(512, 330); setG.arc(512, 330, 800, i * Math.PI / 14, (i + 1) * Math.PI / 14); setG.fill(); } setG.strokeStyle = '#ffd76a'; setG.lineWidth = 10; setG.beginPath(); setG.arc(512, 330, 230, 0, 7); setG.stroke(); }},
+];
+function setTheme(i) {
+  const t = THEMES[i] || THEMES[0];
+  if (t.floor) { setG.clearRect(0, 0, 1024, 660); t.floor(); setTex.needsUpdate = true; floorMat.map = setTex; } else floorMat.map = studioTex;
+  floorMat.roughness = t.rough; floorMat.metalness = t.metal; floorMat.needsUpdate = true;
+  wallMat.color.set(t.wall); trimA.color.set(t.a); trimB.color.set(t.b); hemiL.color.set(t.sky); washL.forEach((p, k) => p.color.set(t.l[k]));
+}
 
 /* ---- the studio audience: two stands of instanced fans who bounce harder when something blows up ---- */
 const fans = [], N_FANS = 2 * 4 * 17;
@@ -427,10 +449,18 @@ function take(p, it) {
 }
 
 const mines = [], mineGeo = new T.CylinderGeometry(.42, .52, .16, 20), mineMat = std(0x2b2f3a, {metalness: .95, roughness: .3}), eyeGeo = new T.SphereGeometry(.19, 14, 10), eyeMat = lit(0xff2a1a);
+const MINE_SHAPES = [
+  () => [(Math.random() * 2 - 1) * (AX - 1.5), (Math.random() * 2 - 1) * (AZ - 1.5)],
+  () => { const a = Math.random() * 6.283; return [Math.cos(a) * 9.5, Math.sin(a) * 6.2]; },
+  () => [(Math.random() < .5 ? -1 : 1) * (6.5 + Math.random() * .8), (Math.random() * 2 - 1) * (AZ - 1.5)],
+  () => [(Math.random() * 2 - 1) * (AX - 1.5), (Math.random() < .5 ? -1 : 1) * (4.6 + Math.random() * .8)],
+];
 function layMines(n) {
   for (let i = 0; i < n; i++) {
-    let x, z; do { x = (Math.random() * 2 - 1) * (AX - 1.5); z = (Math.random() * 2 - 1) * (AZ - 1.5); }
-    while ((Math.abs(x) < 5.5 && z > -1 && z < 4) || DOORS.some((d) => Math.hypot(x - d.x, z - d.z) < 3.2) || mines.some((m) => Math.hypot(x - m.x, z - m.z) < 2));
+    let x, z, tries = 0;
+    do { [x, z] = MINE_SHAPES[room % 4](); }
+    while (++tries < 300 && ((Math.abs(x) < 5.5 && z > -1 && z < 4) || DOORS.some((d) => Math.hypot(x - d.x, z - d.z) < 3.2) || mines.some((m) => Math.hypot(x - m.x, z - m.z) < 1.5)));
+    if (tries >= 300) continue;
     const g = mineModel(); g.position.set(x, 0, z); root.add(g); mines.push({x, z, g});
   }
 }
@@ -447,7 +477,7 @@ function addFoe(kind, door) {
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
 const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1], bossFor = () => [.35, .58, .8, 1][joined() - 1];
 function startRoom() {
-  const R = ROOMS[room]; queue = [];
+  const R = ROOMS[room]; queue = []; setTheme(room);
   for (const k of ['grunt', 'gunner', 'brute', 'orb']) for (let i = 0, n = Math.round((R[k] || 0) * crowdFor()); i < n; i++) queue.push(k);
   queue.sort(() => Math.random() - .5);
   if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
@@ -609,7 +639,7 @@ function applySnap(n) {
   const show = n.st !== 'play' || n.pz;
   $('#cover').hidden = !show;
   if (show) $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.';
-  if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); say(ROOMS[n.r].name, 2); }
+  if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); say(ROOMS[n.r].name, 2); }
   n.p.forEach(([on, x, z, f, alive, lives, cash, gun], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun}); });
   queue.length = n.left;
   const seen = new Set();
