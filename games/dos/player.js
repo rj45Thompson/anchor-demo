@@ -184,6 +184,9 @@ export function cabinet(g) {
   if (matchMedia('(pointer: coarse)').matches) showPad();
   fit();
 
+  // a second finger gets no click, and the first is usually on the stick: the top buttons answer to the lift
+  addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) e.target.closest?.('#pause, #mute, #full, #close')?.click(); }, true);
+
   // ---------- full screen: Android hides its bars; only there can a page also ask to be turned sideways ----------
   async function goFull() {
     try {
@@ -300,6 +303,7 @@ export function cabinet(g) {
     top.hidden = false;
     if (!pad.hidden && parent !== window) parent.postMessage({arcade: 'ownbar'}, location.origin);
     canvas.focus();
+    if (document.hidden) setPaused(true);   // it finished loading while you were in another app
     setInterval(save, 4000);
     let ran = false;   // DOSBox's prompt is also what runs while a network game is still connecting
     setInterval(async () => { if (!ci || ended || isPaused) return; const at = await ci.getRunningProgram?.(); if (at !== 'DOSBOX') ran = true; else if (!net || ran) over(); }, 2000);

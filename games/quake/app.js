@@ -76,6 +76,7 @@ async function boot() {
   status.hidden = true;
   top.hidden = false;
   if (touch) showPad();
+  if (document.hidden) setPaused(true);   // it finished loading while you were in another app
 }
 
 // keys and mouse as Quake players know them today, then straight into the first level: the hall where you pick skill and episode
@@ -121,6 +122,9 @@ $('mute').addEventListener('click', (e) => {
 });
 addEventListener('pointerdown', () => { if (started && !paused && !ended) window.QuakeSound.resume(); });
 addEventListener('contextmenu', (e) => e.preventDefault());
+
+// a second finger gets no click, and the first is usually on the stick: the top buttons answer to the lift
+addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) e.target.closest?.('#pause, #mute, #full, #close')?.click(); }, true);
 
 // ---------- touch ----------
 const MIN_HOLD = 90;   // the game reads keys once a frame: a quicker tap would be missed

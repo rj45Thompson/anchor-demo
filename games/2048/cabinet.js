@@ -78,6 +78,18 @@
     };
   });
 
+  // the win and game-over cards fade in after 1.2 s: until they can be read, a thumb still swiping does not press their buttons
+  var card = document.querySelector('.game-message'), up = 0;
+  new MutationObserver(function () {
+    var on = /game-(won|over)/.test(card.className);
+    if (on && !up) up = Date.now(); else if (!on) up = 0;
+  }).observe(card, {attributes: true, attributeFilter: ['class']});
+  ['touchend', 'click'].forEach(function (t) {
+    card.addEventListener(t, function (e) {
+      if (up && Date.now() - up < 1900) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+  });
+
   // for the browser check
   window.__2048 = function () {
     var g = window.game2048;

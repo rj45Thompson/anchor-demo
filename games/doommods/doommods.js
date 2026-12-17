@@ -174,6 +174,8 @@ document.addEventListener('fullscreenchange', () => { fullBtn.textContent = docu
 closeBtn.addEventListener('click', () => parent.postMessage({arcade: 'close'}, location.origin));
 addEventListener('message', (e) => { if (e.source === parent && e.origin === location.origin && e.data?.arcade === 'ownbar') closeBtn.hidden = false; });
 
+// a second finger gets no click, and the first is usually on the stick: the top buttons answer to the lift
+addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) e.target.closest?.('#pause, #mute, #full, #close')?.click(); }, true);
 // ---------- pause and sound ----------
 if (muted) muteBtn.textContent = 'SOUND OFF';
 setInterval(() => { if (muted && audio()?.state === 'running') audio().suspend(); }, 400);   // the engine makes its sound when it likes: a remembered SOUND OFF is applied when that appears
@@ -291,6 +293,7 @@ function startEngine(files, args) {
 function up() {
   if (running) return;
   running = true; status.hidden = true; top.hidden = false; canvas.focus();
+  if (document.hidden) setTimeout(() => { if (document.hidden) setPaused(true); }, 500);   // it finished loading while you were in another app
   if (!pad.hidden && parent !== window) parent.postMessage({arcade: 'ownbar'}, location.origin);
 }
 function over() {

@@ -2615,7 +2615,8 @@
    "check": "",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
-   "state": "open"
+   "state": "done",
+   "done_at": "2026-12-17"
   },
   {
    "id": "review-front-page-5",
@@ -2873,6 +2874,44 @@
    "state": "open",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "classics5-card",
+   "title": "2048: a swipe as the win or game-over card fades in presses the invisible Try again",
+   "check": "py -3 polish/week/checks/classics_review5.py card",
+   "state": "done",
+   "red_at": "2026-12-17 08:21",
+   "kind": "bug",
+   "why": "review-classics-5",
+   "done_at": "2026-12-17 08:22"
+  },
+  {
+   "id": "classics5-thumb",
+   "title": "Classics: PAUSE dead while the other thumb is on the stick",
+   "check": "py -3 polish/week/checks/classics_review5.py thumb",
+   "state": "done",
+   "red_at": "2026-12-17 08:21",
+   "kind": "bug",
+   "why": "review-classics-5",
+   "done_at": "2026-12-17 08:22"
+  },
+  {
+   "id": "classics5-away",
+   "title": "Classics: a game that loads while you are in another app starts playing unseen",
+   "check": "py -3 polish/week/checks/classics_review5.py away",
+   "state": "done",
+   "red_at": "2026-12-17 08:22",
+   "kind": "bug",
+   "why": "review-classics-5",
+   "done_at": "2026-12-17 08:23"
+  },
+  {
+   "id": "review-classics-6",
+   "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "state": "open"
   }
  ]
 }
