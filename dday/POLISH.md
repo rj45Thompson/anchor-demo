@@ -95,6 +95,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - The Liberators in the formation are a modelled B-24 (Tripo).
 - Crews bailing out of a lost bomber are modelled airmen under parachutes (Tripo).
 - The real gunsights, at RJ's word: Sperry K-4 in the top and ball turrets (stadia bars that close on the fighter as it nears) and the N-8 ring and dot in the tail, both as lamp light on reflector glass.
+- The storm: from about 100 s the run goes into rain that streams past on the slipstream and runs aft over the turret glass, murk that takes the bomber beside you and gives her back, forked and sheet lightning that silhouettes the formation and the fighters, with recorded thunder arriving after the time sound takes to get there, rain on the aluminium and buffeting; showers again over the city. In the murk only close fighters (and any who are shooting) are boxed, a flash shows them all, and it never flashes more than three times a second (js/weather.js, js/storm.js). (RJ: "it's going to be lightning, rain. You know, you can't see anything")
 
 ## TICK LOG
 
@@ -154,6 +155,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-17: tick stood down: another writer is in dday right now (d7cfee6c, cloud deck). Ball turret interior not tried yet.
 - 2026-12-17: Tripo ball interior tried in six orientations and turned down; the current ball frame stays. Checked: first-person frames. Nothing shipped.
 - 2026-12-17: K-4 and N-8 sights. Checked: frames from all three seats with a 109 at 110 m and 270 m, play.py.
+- 2026-12-17: the storm, at RJ's word. Checked: rules test (weather curve, flash rate, thunder delay, box range), play.py, WebGPU frames read at 92-327 s from each turret including mid-fork and mid-sheet flash, about 57 fps in headless Chrome on this PC. Not checked: how the rain and thunder sound to an ear, frame rate on a weaker GPU, the split screen (no water on its glass), a phone.
 
 ## MESHY CREDITS
 

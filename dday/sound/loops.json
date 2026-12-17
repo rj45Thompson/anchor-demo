@@ -24,6 +24,10 @@
   "flak": {
    "file": "loop-flak.mp3",
    "seconds": 29.0
+  },
+  "rain": {
+   "file": "loop-rain.mp3",
+   "seconds": 20.0
   }
  }
 }

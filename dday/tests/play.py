@@ -191,7 +191,7 @@ with sync_playwright() as p:
     check(page.evaluate('__dday.sound.running'), 'sound is running once the player has clicked')
     page.wait_for_function('(p => p.total > 0 && p.loaded + p.failed.length >= p.total)(__dday.sound.probe())', timeout=30000)
     pr = page.evaluate('__dday.sound.probe()')
-    check(not pr['failed'] and set(pr['loops']) == {'engine', 'guns', 'wind', 'hiss', 'rattle', 'flak'}, f'every recorded take and loop loaded {pr}')
+    check(not pr['failed'] and set(pr['loops']) == {'engine', 'guns', 'wind', 'hiss', 'rattle', 'flak', 'rain'}, f'every recorded take and loop loaded {pr}')
     check(page.evaluate('__dday.sound.level()') > 0.005, 'the engines can be heard')
     check(page.evaluate('(p => p.wind > 0.2 && p.hiss > 0.2 && p.rattle > 0.1 && p.guns < 0.05)(__dday.sound.probe().loops)'), 'wind, radio hiss and the airframe run under the engines')
     page.keyboard.press('KeyM')

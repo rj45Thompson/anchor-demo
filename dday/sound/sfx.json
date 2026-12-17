@@ -87,6 +87,25 @@
    ],
    "max": 2,
    "pitch": 0.03
+  },
+  "thunder.near": {
+   "files": [
+    "thunder-near-1.mp3",
+    "thunder-near-2.mp3",
+    "thunder-near-3.mp3"
+   ],
+   "pitch": 0.06,
+   "max": 3
+  },
+  "thunder.far": {
+   "files": [
+    "thunder-far-1.mp3",
+    "thunder-far-2.mp3",
+    "thunder-far-3.mp3",
+    "thunder-far-4.mp3"
+   ],
+   "pitch": 0.06,
+   "max": 3
   }
  }
 }

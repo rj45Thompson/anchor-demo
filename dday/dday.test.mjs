@@ -315,4 +315,41 @@ q = B.squad.ships[5]; q.state = 'fire'; q.by = 'flak'; q.fate = 'burn';
 shootAt(B, q, 400);
 check(B.phase === 'run' && q.ff === 0, 'a ship already burning from flak cannot be pinned on you');
 
+// the storm (js/weather.js)
+{
+  const {weather, fogDensity, markRange, newLightning, stepLightning, strikeLight} = await import('./js/weather.js');
+  check(weather(20).rain === 0 && weather(20).veil === 0 && weather(20).storm === 0, 'the run opens dry, under the stars');
+  check(weather(190).rain > 0.9 && weather(190).veil > 0.95 && weather(190).storm > 0.9, 'at 190 it is the heart of the storm');
+  check(weather(286).rain > 0.5 && weather(327).rain > 0.5 && weather(306).rain < 0.4, 'over the city it comes in showers');
+  check(weather(372).rain === 0, 'and it has stopped by the drop');
+  let step = 0;
+  for (let t = 0; t < 400; t += 0.1) for (const k of ['rain', 'veil', 'storm']) step = Math.max(step, Math.abs(weather(t + 0.1)[k] - weather(t)[k]));
+  check(step < 0.03, 'the weather has no sudden steps');
+  const see = [];
+  for (let c = 0; c < 120; c += 0.25) see.push(1 - Math.exp(-((50 * fogDensity(1, c)) ** 2)));
+  check(Math.min(...see) < 0.3 && Math.max(...see) > 0.85, 'at the worst the bomber fifty metres off comes out of the murk and goes back into it');
+  check(markRange(fogDensity(1, 3), 0) < 1300 && markRange(fogDensity(1, 3), 0) >= 400, 'in the murk only closer fighters are boxed');
+  check(markRange(fogDensity(1, 3), 0.5) === Infinity && markRange(fogDensity(0, 3), 0) === Infinity, 'lightning and clear air box them all');
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const L = newLightning(rnd), flashes = [], delays = [];
+  let was = 0, rising = false, low = 0, forks = 0, sheets = 0, born = [], heard = 0;
+  for (let t = 0; t < 4000; t += 1 / 60) {
+    const s = stepLightning(L, 1 / 60, 1);
+    if (s) { born.push(t); s.fork ? forks++ : sheets++; delays.push(s.thunderIn); }
+    heard += L.heard.length;
+    const f = L.strike ? strikeLight(L.strike, L.age) : 0;
+    if (f > was + 1e-4) { if (!rising) { rising = true; low = was; } }
+    else if (rising && f < was) { rising = false; if (was - low > 0.1) flashes.push(t); }
+    was = f;
+  }
+  let most = 0;
+  for (let i = 0, j = 0; i < flashes.length; i++) { while (flashes[i] - flashes[j] > 1) j++; most = Math.max(most, i - j + 1); }
+  check(flashes.length > 300 && most <= 3, `never more than three flashes in any second (most seen: ${most})`);
+  check(forks > 100 && sheets > 100, 'there are forks and there are sheet flashes');
+  check(Math.min(...delays) > 1.3 && Math.max(...delays) <= 16 && heard > born.length - 8, 'every strike is heard, after the time sound takes to reach us');
+  const gaps = born.slice(1).map((t, i) => t - born[i]);
+  check(Math.max(...gaps) > 3 * Math.min(...gaps), 'and they come irregularly');
+}
+
 process.exit(bad ? 1 : 0);

@@ -19,6 +19,7 @@ const sound = makeSound(), voice = makeVoice(sound);
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
 import {makeWorld, skyEnvironment} from './world.js';
+import {makeStorm} from './storm.js';
 import {makeMount, makeRounds} from './guns.js';
 
 const $ = (s) => document.querySelector(s);
@@ -33,6 +34,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(54, 1, 0.05, 90000);
 scene.add(camera);
 const world = makeWorld(scene);
+const storm = makeStorm(scene, camera);
 scene.environment = skyEnvironment(renderer);
 scene.environmentIntensity = 0.75;
 await loadModels();
@@ -122,7 +124,7 @@ const color = scenePass.getTextureNode();
 // the gun camera is a second render of the scene: PC only, a phone that ran the game anyway goes without it
 const phone = matchMedia('(pointer:coarse)').matches;
 const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'));
-const framed = color.add(bloom(color, 0.22, 0.28, 1.02));
+const framed = storm.glass(color).add(bloom(color, 0.22, 0.28, 1.02));
 post.outputNode = phone ? framed : guncam.node(framed);
 
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 54, zoom: false, moving: 0, next: null, fps: 0};
@@ -375,7 +377,8 @@ function aimCamera(t) {
 function step(dt) {
   S.t += dt;
   const t = S.t, padFire = gamepad(dt);
-  const night = world.update(t, dt, battle, S.mode);
+  const night = world.update(t, dt, battle, S.mode, storm.flash);
+  storm.update(dt, S, battle, night, sound, combat);
   sound.night(night, S.mode === 'play');
   if (flying()) shake = Math.max(shake, night.buffet * (0.8 + 2.2 * Math.sin(t * 1.7) ** 2));
   if (S.mode !== 'play') voice.step(battle, dt, S, coop.on, []);
@@ -491,7 +494,7 @@ function step(dt) {
   combat.update(battle, S.mode === 'play' ? dt : 0);
   if (S.mode !== 'pause') { hits.update(dt); combat.puffs(dt); fx?.update(dt, camera); }
   combat.point(battle, flying() && S.moving <= 0 && !coop.on);
-  combat.mark(battle, flying() && S.moving <= 0 && !coop.on);
+  combat.mark(battle, flying() && S.moving <= 0 && !coop.on, storm.range);
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
   sight.update(id, battle, S.aim[id], dt, t);
@@ -536,12 +539,13 @@ renderer.setAnimationLoop((now) => {
   if (coop.on && manned && !subject) { coop.render(); return; }
   coop.hideViews();
   guncam.render();
+  storm.frame(dt);
   post.render();
 });
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

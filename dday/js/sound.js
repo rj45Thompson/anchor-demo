@@ -16,7 +16,7 @@ export function makeSound(store = globalThis.localStorage) {
   const url = (f) => new URL(`../sound/${f}`, import.meta.url);
   const get = (f) => fetch(url(f)).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
   const failed = [], buffers = {}, events = {}, loops = {}, live = {}, last = {};
-  let loopMan = null, total = 0, lastPan = 0;
+  let loopMan = null, total = 0, lastPan = 0, rainAt = -1;
   const fetched = Promise.all([get('sfx.json').then((r) => r.json()), get('loops.json').then((r) => r.json())]).then(([m, l]) => {
     Object.assign(events, m.events); loopMan = l;
     const files = [...Object.values(m.events).flatMap((e) => e.files), ...Object.values(l.loops).map((x) => x.file)];
@@ -24,7 +24,7 @@ export function makeSound(store = globalThis.localStorage) {
     return files.map((f) => [f, get(f).then((r) => r.arrayBuffer()).catch((e) => { failed.push(f); console.error('D-Day sound', e); return null; })]);
   }).catch((e) => { failed.push('manifest'); console.error('D-Day sound', e); return []; });
   // what each loop is turned up to while flying; the rest is set by tick()
-  const BED = {wind: 0.55, hiss: 0.6, rattle: 0.22, flak: 0, guns: 0};
+  const BED = {wind: 0.55, hiss: 0.6, rattle: 0.22, flak: 0, guns: 0, rain: 0};
   function startLoop(name) {
     const l = loopMan.loops[name], s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = buffers[l.file]; s.loop = true; s.loopStart = loopMan.pad * 0.6; s.loopEnd = s.loopStart + l.seconds;
@@ -168,6 +168,7 @@ export function makeSound(store = globalThis.localStorage) {
       const t = ctx.currentTime;
       engines.gain.setTargetAtTime(next === 'fly' ? 0.75 : 0.28, t, 0.6);
       music.gain.setTargetAtTime(next === 'music' ? 0.8 : 0, t, next === 'music' ? 0.8 : 0.35);
+      rainAt = -1;
       for (const [n, v] of Object.entries(BED)) loops[n]?.gain.setTargetAtTime(next === 'fly' ? v : 0, t, 0.6);
     },
     // every frame of play: how hurt she is, whether we are over the guns, and whether somebody is hitting us (pan -1 left to 1 right, or null)
@@ -256,14 +257,25 @@ export function makeSound(store = globalThis.localStorage) {
       const t = ctx.currentTime;
       for (let i = 0; i < 4; i++) tone(t + i * 0.45, 3.6, 0.06, 'sine', 1650 - i * 90, 520, sfx, 0.3);
     },
-    // every frame: how much rumble, and thunder when lightning has just struck
+    // every frame: how much rumble
     night(info, flying) {
       if (!ready() || !dread) return;
       dread.gain.setTargetAtTime(flying ? info.dread * 0.75 : 0, ctx.currentTime, 0.8);
-      if (!info.thunder || !flying) return;
-      const t = ctx.currentTime + 0.25 + Math.random() * 1.3, v = info.thunder;
-      burst(t, 0.5, 0.5 * v, 'lowpass', 900, 160);
-      burst(t + 0.12, 1.9, 0.85 * v, 'lowpass', 260, 45);
+    },
+    // every frame: how hard it is raining on the skin, 0..1
+    rain(k) {
+      if (!ready() || !loops.rain) return;
+      const v = scene === 'fly' ? Math.round(k * 40) / 40 : 0;
+      if (v === rainAt) return;
+      rainAt = v;
+      loops.rain.gain.setTargetAtTime(v * 1.5, ctx.currentTime, 0.7);
+    },
+    // thunder reaching the ship: the storm calls this when the sound has had time to travel from the strike
+    thunder(dist, power = 1) {
+      if (!ready() || scene !== 'fly') return;
+      stats.thunder = (stats.thunder || 0) + 1;
+      const near = dist < 1900;
+      take(near ? 'thunder.near' : 'thunder.far', {gain: (near ? 1.5 / (1 + dist / 1500) : 1.6 / (1 + dist / 4500)) * power, lowpass: near ? 0 : 500 + 2500 / (1 + dist / 2500)});
     },
     level() {
       if (!ready()) return 0;

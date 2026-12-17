@@ -196,8 +196,8 @@ export function makeWorld(scene) {
 
   const skyHemi = new THREE.Color(0x6f86c4), underHemi = new THREE.Color(0x232838), cloudHemi = new THREE.Color(0x55617f);
   const seaBounce = new THREE.Color(0x1c2233), cityBounce = new THREE.Color(0x8a5a22);
-  let shown = null, strikeIn = 2.5, strikeT = 9, strikePower = 0;
-  const out = {buffet: 0, thunder: 0, dread: 0, coned: 0};
+  let shown = null;
+  const out = {buffet: 0, clock: 0, dread: 0, coned: 0};
 
   return {
     // a flak burst at p (ship's frame)
@@ -208,7 +208,7 @@ export function makeWorld(scene) {
       b.peak = d2 * (near ? 14 : 5); b.t = 0;
       uFlak.value = Math.min(1.6, uFlak.value + (near ? 1.2 : 0.3));
     },
-    update(t, dt, battle, mode) {
+    update(t, dt, battle, mode, flash = 0) {
       uT.value = t;
       // the clock can jump (next contact, a lull): the sky runs on to meet it in a couple of seconds, and snaps over a big jump
       const clock = !battle || mode === 'title' || mode === 'room' ? 0 : battle.t;
@@ -229,15 +229,9 @@ export function makeWorld(scene) {
       scene.fog.density = 0.000001 + 0.0016 * J.murk;
       scene.fog.color.setRGB(0.016, 0.02, 0.032);
 
-      // lightning: a double flicker, then thunder
-      out.thunder = 0;
-      strikeT += step; strikeIn -= step * (mode === 'play' ? 1 : 0);
-      if (strikeIn <= 0) {
-        strikeIn = J.storm > 0.05 ? (1.5 + Math.random() * 5) / J.storm : 1;
-        if (J.storm > 0.05) { strikeT = 0; strikePower = (0.45 + Math.random() * 0.75) * J.storm; out.thunder = strikePower; }
-      }
-      const flash = strikePower * (Math.exp(-strikeT * 9) + 0.8 * (strikeT > 0.19 ? Math.exp(-(strikeT - 0.19) * 6) : 0));
+      // lightning is the storm's (js/storm.js); this is how much of it is lighting the sky now
       uFlash.value = flash;
+      out.clock = shown;
 
       let coned = 0;
       for (const b of beams) {
@@ -262,9 +256,9 @@ export function makeWorld(scene) {
 
       hemi.color.copy(skyHemi).lerp(cloudHemi, J.murk).lerp(underHemi, J.under);
       hemi.groundColor.copy(seaBounce).lerp(cityBounce, J.city * J.under);
-      hemi.intensity = 1.25 + flash * 5;
-      key.intensity = 2.5 * (1 - 0.82 * J.murk) * (1 - 0.8 * J.under) + flash * 3;
-      scene.environmentIntensity = 0.75 * (1 - 0.6 * Math.max(J.murk, J.under)) + flash * 0.6;
+      hemi.intensity = 1.25 + flash * 0.9;
+      key.intensity = 2.5 * (1 - 0.82 * J.murk) * (1 - 0.8 * J.under) + flash * 0.8;
+      scene.environmentIntensity = 0.75 * (1 - 0.6 * Math.max(J.murk, J.under)) + flash * 0.12;
       for (const b of bursts) {
         b.t += step;
         b.l.intensity = b.t < 1.2 ? b.peak * Math.exp(-b.t * 7) : 0;

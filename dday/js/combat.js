@@ -154,7 +154,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   let trDrawn = 0;
   const shots = [];
   const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
-  let clock = 0;
+  let clock = 0, glintK = 1;
   // bombs falling from the box
   const bombs = new THREE.InstancedMesh(bombModel.geo, bombModel.material, 1024);
   bombs.frustumCulled = false; bombs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(bombs);
@@ -213,6 +213,8 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   };
   return {
     boom, puff,
+    // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
+    veil(skin, glow) { glintK = glow; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = 0.85 * skin; },
     // the play script holds this at 0 or 1 to read a frame; null is the real, intermittent sun
     forceGlint: null,
     glints: () => [...planes].map(([id, g]) => ({id, opacity: g.userData.flash.visible ? g.userData.flash.material.opacity : 0})),
@@ -291,10 +293,10 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         // far off, the exhaust is only a faint ember: he is meant to be hard to find
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
         gl.visible = e.state !== 'down';
-        gl.material.opacity = (0.55 - 0.33 * far) * (0.7 + 0.3 * Math.sin(clock * 9 + e.ph) ** 2);
+        gl.material.opacity = glintK * (0.55 - 0.33 * far) * (0.7 + 0.3 * Math.sin(clock * 9 + e.ph) ** 2);
         gl.scale.setScalar(0.013);
         const fl = g.userData.flash, flash = this.forceGlint ?? glintFlash(clock, e.ph);
-        fl.material.opacity = far * flash;
+        fl.material.opacity = far * flash * glintK;
         fl.visible = fl.material.opacity > 0.02 && e.state !== 'down';
         fl.scale.setScalar(0.05 * (0.55 + 0.45 * flash));
         g.position.fromArray(e.p);
@@ -339,10 +341,12 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       if (jumpers.length || chutes.count) stepChutes(dt);
       smoke.update(dt); fire.update(dt);
     },
-    mark(b, on) {
+    mark(b, on, range = Infinity) {
       let n = 0;
       if (on) for (const e of b.enemies) {
         if (e.state === 'down' || n >= marks.length) continue;
+        // in the murk only the close ones are marked, and anyone who is shooting
+        if (!e.firing && Math.hypot(...e.p) > range) continue;
         p.fromArray(e.p);
         if (v.copy(p).applyMatrix4(camera.matrixWorldInverse).z > -2) continue;
         const d = -v.z;
