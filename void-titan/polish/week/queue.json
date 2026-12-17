@@ -2449,7 +2449,8 @@
    "check": "",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
-   "state": "open"
+   "state": "done",
+   "done_at": "2026-12-17"
   },
   {
    "id": "school-next-below-fold",
@@ -2708,6 +2709,41 @@
    "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "id": "review-bossripper-6",
+   "state": "open"
+  },
+  {
+   "id": "arcade5-thumb",
+   "title": "Arcade on a phone: with a thumb on the walking stick, PLAY, WAVE, MENU and GAMES do nothing under the other thumb",
+   "check": "py -3 polish/week/checks/arcade_hall5.py thumb",
+   "kind": "bug",
+   "state": "done",
+   "red_at": "2026-12-17 05:45",
+   "done_at": "2026-12-17 05:49"
+  },
+  {
+   "id": "arcade5-swap",
+   "title": "Arcade on a phone: a tap on WAVE as a machine comes into reach starts that game",
+   "check": "py -3 polish/week/checks/arcade_hall5.py swap",
+   "kind": "bug",
+   "state": "done",
+   "red_at": "2026-12-17 05:46",
+   "done_at": "2026-12-17 05:50"
+  },
+  {
+   "id": "arcade5-invite",
+   "title": "Arcade: a party invite that arrives while the profile card is open cannot be seen and lapses",
+   "check": "py -3 polish/week/checks/arcade_hall5.py invite",
+   "kind": "bug",
+   "state": "done",
+   "red_at": "2026-12-17 05:46",
+   "done_at": "2026-12-17 05:51"
+  },
+  {
+   "id": "review-arcade-hall-6",
+   "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "state": "open"
   }
  ]

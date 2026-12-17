@@ -58,7 +58,7 @@ function start() {
     // a found fight is Boss Ripper's page: the whole party goes to the same room
     onMatch(room, ch) { leaving = true; location.assign(carry(GAME + '?match=' + encodeURIComponent(room) + '&ch=' + ch)); },
     hub: {onEsc: () => menu(true), onAct: () => { if (!cab) return false; play(cab); return true; }, onFrame, pick,
-      onInvite: () => { if (!game.cab) menu(false); },   // during a game the invite waits for the hall
+      onInvite: () => { if (!game.cab) { menu(false); if (cardUp()) profile.close(false); } },   // during a game the invite waits for the hall
       onLost: (w) => { setNet('offline', w); lobby.note('Offline: ' + w); }}});
   const game = createGameOverlay({
     // the hall stands still and silent under a game, and comes back as it was
@@ -103,13 +103,20 @@ function start() {
   function pick(ray) { const h = ray.intersectObjects(machines.picks, false)[0]; if (!h) return false; goCabinet(h.object.userData.cab); return true; }
   // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
   const finished = (id) => { try { return localStorage.getItem('lab.done.' + id) === '1'; } catch (e) { return false; } };   // a lesson's challenge done on this device (school/lessons/back.js)
+  let playAt = 0;   // when WAVE turned into PLAY on a phone
   function prompt() {
+    if (coarse && cab && $('#hubAct').dataset.st !== 'cabinet') playAt = performance.now();
     const b = $('#hubAct');
     if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' is out of order on phones</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
-  $('#hubAct').onclick = () => { if (cab) play(cab); else lobby.act.emote(); };
+  $('#hubAct').onclick = () => { if (!cab) lobby.act.emote(); else if (performance.now() - playAt > 450) play(cab); };   // a tap meant for WAVE, as a machine came into reach, starts nothing
+  // a browser makes a click only of the first finger down: with a thumb on the walking stick, the other thumb's taps are made clicks here
+  const second = new Map();
+  addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch' || e.isPrimary) return; const b = e.target.closest && e.target.closest('#lobby button, #hubAct'); if (b) second.set(e.pointerId, b); }, true);
+  addEventListener('pointercancel', (e) => second.delete(e.pointerId), true);
+  addEventListener('pointerup', (e) => { const b = second.get(e.pointerId); second.delete(e.pointerId); if (b && !b.disabled && b.contains(document.elementFromPoint(e.clientX, e.clientY))) b.click(); }, true);
 
   // every machine by name (an upright phone sees only the near ones): a press walks there and plays. In the hall each name carries one
   // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)

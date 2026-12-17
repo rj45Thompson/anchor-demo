@@ -18,7 +18,7 @@ def history(pg):
     for how in ('close', 'back'):
         pg.evaluate("""async () => { const P = await import('/arcade/places.js'), s = P.PLACED.find(s => s.cab.id === '2048'); __arcade.lobby.place(s.front.x, s.front.z, 3.14); }""")
         pg.wait_for_function('__arcade.near === "2048"', timeout=30000)
-        pg.click('#hubAct'); pg.wait_for_url('**/play.html*', timeout=30000); pg.wait_for_timeout(4000)
+        pg.wait_for_timeout(700); pg.click('#hubAct'); pg.wait_for_url('**/play.html*', timeout=30000); pg.wait_for_timeout(4000)
         if how == 'close':
             f = pg.frame(url=lambda u: 'play.html' in u) or pg.main_frame
             f.evaluate('document.querySelector("#arcClose").click()'); pg.wait_for_timeout(3500)
