@@ -1736,17 +1736,47 @@
    "id": "review-bomber-minebot-3",
    "title": "FRESH-EYES REVIEW: Bomber and Minebot cabinets (other session owns them: report to RJ, do not edit)",
    "check": "",
-   "state": "open",
+   "state": "blocked",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "owned by another session"
   },
   {
    "id": "sweep-models-3",
    "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "pic-gga-headline",
+   "title": "Generalist agent page: full-screen pill over the headline and BACK over the home link on a phone",
+   "check": "py -3 polish/week/checks/models_sweep3.py gga",
+   "state": "done",
+   "kind": "polish",
+   "why": "",
+   "red_at": "2026-12-16 19:48",
+   "done_at": "2026-12-16 19:49"
+  },
+  {
+   "id": "pic-priorgpt-home",
+   "title": "PriorGPT: BACK sits on All projects and the pill on the intro, on a phone",
+   "check": "py -3 polish/week/checks/models_sweep3.py priorgpt",
+   "state": "done",
+   "kind": "polish",
+   "why": "",
+   "red_at": "2026-12-16 19:48",
+   "done_at": "2026-12-16 19:50"
+  },
+  {
+   "id": "pic-3d-title",
+   "title": "Sample work in 3D: BACK sits on the title and the pill on the filter, on a phone",
+   "check": "py -3 polish/week/checks/models_sweep3.py 3d",
+   "state": "done",
+   "kind": "polish",
+   "why": "",
+   "red_at": "2026-12-16 19:49",
+   "done_at": "2026-12-16 19:50"
   },
   {
    "id": "suds-sfx-recorded",
@@ -2062,6 +2092,14 @@
   {
    "id": "review-front-page-4",
    "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "sweep-models-4",
+   "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
    "state": "open",
    "kind": "review",
