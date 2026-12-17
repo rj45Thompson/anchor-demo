@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage();
+await p.goto('http://localhost:8765/bomber/index.html'); await p.waitForFunction(() => !document.body.classList.contains('booting'), null, { timeout: 90000 });
+await p.touchscreen.tap(838, 200); await p.waitForTimeout(1200);
+const off = () => p.evaluate(() => [...document.querySelectorAll('#menu button.b')].filter((e) => e.offsetParent && (e.getBoundingClientRect().top < 0 || e.getBoundingClientRect().bottom > innerHeight)).map((e) => e.textContent.trim()));
+const say = (n, o) => console.log((o.length ? 'FAIL ' + n + ': off screen: ' + o.join(', ') : 'PASS ' + n + ': every button on screen'));
+say('title', await off()); await p.screenshot({ path: 'short-title.png' });
+await p.evaluate(() => { localStorage.setItem('bakudan.seen', '1'); document.getElementById('mSolo').click(); document.querySelector('.seg[data-key="target"] button[data-v="1"]').click(); document.querySelector('.seg[data-key="cpu"] button[data-v="easy"]').click(); document.getElementById('sGo').click(); });
+await p.waitForTimeout(3000);
+await p.evaluate(() => { const g = window.__bb.g; window.__h = setInterval(() => { if (g.winner !== null) return clearInterval(window.__h); g.t = Math.max(g.t, 3); g.players.forEach((q, i) => { q.alive = i === 0; }); }, 3); });
+await p.waitForFunction(() => !!document.getElementById('cMenu'), null, { timeout: 30000 }); await p.waitForTimeout(1200);
+say('champion', await off()); await p.screenshot({ path: 'short-champ.png' });
+await p.evaluate(() => { document.getElementById('menu').innerHTML = `<div class="panel"><div class="title" style="font-size:44px">退出<small>LEAVE THE MATCH?</small></div><div class="btns" style="margin-top:22px"><button class="b" id="gStay">Keep playing</button><button class="b ghost" id="gLeave">Leave to menu</button></div></div>`; });
+await p.waitForTimeout(900); say('guest: leave the match?', await off());
+await p.evaluate(() => { document.getElementById('menu').innerHTML = `<div class="panel board"><h2>優勝!<small>Kitsune wins the tournament</small></h2>${[0,1,2,3].map((i) => `<div class="rank"><span class="faces"><i data-f="${i}"></i></span><b>Fighter</b><span class="cups"><em></em><em></em><em></em></span></div>`).join('')}<p>Most knockouts: Kitsune (4)</p><div class="btns" style="margin-top:18px"><div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button></div></div>`; });
+await p.waitForTimeout(900); say('guest: champion screen', await off());
+await b.close();

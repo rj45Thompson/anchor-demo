@@ -13,5 +13,7 @@
 | `node modes.mjs` | maps, co-op, team battle, standings, champion screen, rematch |
 | `node couchpad.mjs` | two players on one keyboard; a mocked gamepad in play |
 | `node padmenu.mjs` | a mocked gamepad through the menus and pause |
+| `node shortfit.mjs` | on a phone held sideways (844x390): every button on the title, champion and guest screens is on screen |
+| `node pausefit.mjs after` | same, for the pause menu |
 
 The online ones use public relays and can fail once on relay timing; a real failure fails twice.
