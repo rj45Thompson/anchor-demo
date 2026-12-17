@@ -676,5 +676,17 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   check(p.state === 'block' && p.face === -1, 'you can turn round with your guard up');
 }
 
+{ // Continue puts you back where you were
+  const g = C.newGame({area: 'ledger', x: 31}), back = (d) => { const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(d))); return h; };
+  let h = back(C.saveData(g));
+  check(h.area === 'ledger' && Math.abs(h.players[0].x - 31) < 0.1, 'Continue starts on the street you left, where you stood');
+  const old = C.saveData(g); delete old.area; delete old.x;
+  check(back(old).area === 'spin', 'a save from before this still opens, on the first street');
+  check(back({...C.saveData(g), area: 'nowhere'}).area === 'spin', 'a street that does not exist is not loaded');
+  check(back({...C.saveData(g), area: 'pit'}).area === 'spin', 'nor is the versus pit');
+  check(back({...C.saveData(g), area: 'tower', beaten: []}).area === 'spin', 'nor a street that is still locked');
+  check(back({...C.saveData(g), x: 9999}).players[0].x < C.AREAS.ledger.length, 'and a position off the end of the street is brought back onto it');
+}
+
 console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} passed`);
 process.exit(bad ? 1 : 0);
