@@ -70,7 +70,22 @@
   })();
 
   // ---------- the montage ----------
-  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  // time only passes while the page is in front: the show waits with its song (arcade/quiet.js holds the song)
+  var wait = function (ms) {
+    return new Promise(function (r) {
+      var left = ms;
+      (function t() {
+        var a = performance.now();
+        setTimeout(function () {
+          if (!document.hidden) left -= Math.min(performance.now() - a, 250);
+          if (left <= 0) r(); else t();
+        }, Math.min(left, 100));
+      })();
+    });
+  };
+  document.addEventListener('visibilitychange', function () {   // a phone leaves a video paused after an app switch
+    if (!document.hidden && clip.classList.contains('on') && clip.paused) clip.play().catch(function () {});
+  });
   function showCard(html) { card.innerHTML = html; card.classList.add('show'); }
   function hideCard() { card.classList.remove('show'); }
   function pop() { flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }
@@ -78,7 +93,8 @@
 
   async function playClip(s) {
     clip.src = s.src; clip.currentTime = 0;
-    await new Promise(function (r) { clip.onloadeddata = r; clip.load(); });
+    var ok = await new Promise(function (r) { clip.onloadeddata = function () { r(true); }; clip.onerror = function () { r(false); }; clip.load(); });
+    if (!ok) return;   // a clip that will not download is skipped
     clip.currentTime = s.start;
     $('gname').textContent = s.name; $('scorelbl').textContent = s.label || 'score';
     $('score').style.display = s.scores.length ? '' : 'none';   // no reader for this game: no score shown
