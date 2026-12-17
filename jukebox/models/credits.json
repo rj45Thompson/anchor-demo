@@ -159,5 +159,15 @@
   "source": "https://www.tripo3d.ai",
   "license": "Generated asset",
   "licenseUrl": "https://www.tripo3d.ai/terms"
+ },
+ {
+  "part": "keyboard player",
+  "file": "player_keys.glb",
+  "title": "Rock keyboard player",
+  "author": "Made for this game with Tripo",
+  "authorUrl": "https://www.tripo3d.ai",
+  "source": "https://www.tripo3d.ai",
+  "license": "Generated asset",
+  "licenseUrl": "https://www.tripo3d.ai/terms"
  }
 ]

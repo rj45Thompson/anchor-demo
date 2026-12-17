@@ -17,6 +17,7 @@ import { BACK_RISER, CORRIDOR, DECK, KIT, buildVenue } from "./venue.js";
 import { SING_PANEL, VOCAL_PANEL } from "./scene.js";
 import { createShow } from "./show.js";
 import { createPuppet } from "./puppet.js";
+import { createKeyist } from "./keyist.js";
 
 // Where each character stands, in highway units (a lane is 0.95 wide, the fretboard runs from x = -2.4 to 2.4, the
 // hit line is z = 0 and the chart comes in from -z). `face` turns the character toward the road, in radians about y;
@@ -28,7 +29,7 @@ export const CHARACTERS = {
   singer: { file: "models/band_singer.glb", at: [-3.9, 0, -8], face: 0.55, height: 2.4, high: [-2.3, 0.15] },
   // the drummer sits at the kit: placed from the kit, so the two always agree
   drums: { file: "models/band_drums.glb", body: "models/player_drums.glb", at: null, face: 0, height: 2.15, high: [0, 0] },
-  keys: { file: "models/band_keys.glb", at: [-9.4, 0, -8.6], face: 0.55, height: 2.3, high: [2.3, -0.1] },
+  keys: { file: "models/band_keys.glb", keyist: "models/player_keys.glb", at: [-9.4, 0, -8.6], face: 0.55, height: 2.3, high: [2.3, -0.1] },
 };
 // Where the drummer's stool is, in the kit's own units.
 const SEAT = [0.0, 0, 0.5];
@@ -162,11 +163,16 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
       set(posed);
       if (puppet) puppet.update();
     }
+    let keyist = null;
+    if (spec.keyist) {
+      try { keyist = createKeyist(model, (await load(spec.keyist)).scene, spec.height); keyist.update(0, 120); }
+      catch (e) { console.error(`${part} player:`, e); }
+    }
     scene.add(holder);
     // the colour that answers the player behind the character
     const spot = new THREE.SpotLight(0xffffff, 0, 16, 0.4, 0.7, 1.1);
     scene.add(spot, spot.target);
-    members[part] = { part, spec, holder, model, mixer, action, clip, spot, puppet, height: spec.height, seat: null, home: new THREE.Vector3() };
+    members[part] = { part, spec, holder, model, mixer, action, clip, spot, puppet, keyist, height: spec.height, seat: null, home: new THREE.Vector3() };
   }
 
   // the drummer on the stool behind the kit, both in the kit's frame
@@ -385,6 +391,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         m.action.time = clock.time;
         m.mixer.update(0);
         if (m.puppet && m.holder.visible) m.puppet.update();
+        if (m.keyist && m.holder.visible) m.keyist.update(now, state.bpm);
         const player = m.seat && play ? play.seats.get(m.seat.id) : null;
         const light = lightFor(player, now);
         const [r, g, b] = lightColor(part, light);
@@ -457,7 +464,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         split: state.split, halves: state.split ? state.halves.slice(0, state.split) : [], parts: {} };
       for (const part of PARTS) {
         const m = members[part];
-        out.parts[part] = { body: m.puppet ? "puppet" : "own", time: m.action.time, clip: m.clip.duration, light: m.spot.intensity, seat: m.seat ? m.seat.id : null, seen: m.holder.visible };
+        out.parts[part] = { body: m.puppet ? "puppet" : m.keyist ? "keyist" : "own", time: m.action.time, clip: m.clip.duration, light: m.spot.intensity, seat: m.seat ? m.seat.id : null, seen: m.holder.visible };
       }
       return out;
     },

@@ -28,7 +28,7 @@ function aim(joint, end, target) {
 }
 
 // Two-bone reach: upper and lower bone bend toward `pole` so that `end` lands on `target` (or as near as it can).
-function reach(upper, lower, end, target, pole) {
+export function reach(upper, lower, end, target, pole) {
   const s = at(upper), a = s.distanceTo(at(lower)), b = at(lower).distanceTo(at(end));
   const line = target.clone().sub(s);
   const d = Math.max(Math.abs(a - b) + 1e-4, Math.min(a + b - 1e-4, line.length()));

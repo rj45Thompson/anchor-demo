@@ -21,13 +21,15 @@ Tested: player 1 taps frets before player 2 joins (join) · a double tap on gree
 Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · the laptop sleeps and wakes between songs · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
-- [ ] Band, keys: same with band_keys.glb; the robot may not be a Mixamo rig, in which case it needs a clip from anchor-demo/anim instead.
 - [ ] The singer stands right behind the bassist's guitar neck on the menu and reads as one tangled figure; move one of them so all five band members have their own silhouette.
 - [ ] Menu top bar mixes a metal Back plate and a metal How to play with flat pink and blue pills for part and difficulty; give the part and difficulty switches the slot / slot-on plates.
 - [ ] The pink lane glow on the menu runs off the left edge of the runway and past the green catcher; keep it inside the rails.
 - [ ] Two-player count-in: the 3-2-1 is one digit sitting on the split line, belonging to neither player. Draw it centred over each highway.
 - [ ] A tie still lights Player 1's results row green, as if they won. On a tie, light both rows the same.
 - [ ] The arcade Back button stays top-left over the pause screen, where one click leaves both players' game without asking. Hide it while paused, as it is while playing.
+- [ ] The moon over the stage has two dark blotches and reads as a floating skull or ping-pong ball mid-song. Give it soft craters and a halo, or lose it.
+- [ ] The orange "YOU" tag over your player is a flat rounded pill, the look the UI standard rules out. Use a slot-on plate.
+- [ ] The singer is the only one up there with nothing to play: no mic stand. Add a stand with a mic at their spot.
 - [ ] Tripo props, one per tick, each only if it looks better in the frame: the chrome bridge bar for the hit line (no dependency, try first), drumsticks and the drum throne for the drummer. band_keys.glb goes with the band swap. All in tripo-out/jukebox/.
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
@@ -70,6 +72,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - [ ] Menu catchers: with nothing playing the five new catchers all sit dark. Light them one after another on the beat so the menu feels live.
 
 ## Done
+- 12-17 tick 23: new Tripo keyboard player. The robot had no skeleton, so js/keyist.js keeps its keyboard, stands the new player behind it and reaches their hands to the keys on the beat. New couch check.
 - 12-17 tick 22: new Tripo drummer at the kit. The stick and kick-pedal reach (drummer.js) now runs on the new body itself, so the sticks are in their own hands. New couch check.
 - 12-17 tick 21: new Tripo bassist on stage, same puppet as the guitarist. New checks: the bassist is the new model (couch), and both phones dropping at once come back as the same two players (rejoin).
 - 12-16 tick 19: new Tripo guitarist on stage, fretting and strumming in time. js/puppet.js copies the old model's animated pose onto the new rig every frame, so the existing clip and guitar are reused. New couch check; tick.sh ALL GREEN on a quiet machine.
@@ -118,3 +121,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-16 tick 20 (upgrade): the two repeat time-wasters in ticks 15-19 were red gates from a pinned CPU (other agents) and pushes bouncing off other games' pushes. tick.sh now waits for the CPU before each browser test; ship.sh rebases and retries a refused push up to five times. No game changes.
 - 12-17 tick 21: bassist swapped to the Tripo player; acted out both phones dropping at once and made it a rejoin check. 3 new rows from the menu screenshot. No relay deploy.
 - 12-17 tick 22: drummer swapped to the Tripo player, sticks and pedal reach on the new rig. 3 new rows from the two-player screens. No relay deploy.
+- 12-17 tick 23: keyboard player swapped to the Tripo player (hands by IK, no clip needed). 3 new rows from the mid-song screen. No relay deploy.
