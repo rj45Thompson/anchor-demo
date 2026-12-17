@@ -112,7 +112,7 @@ async function loadCrowd() {
       const b = new T.Box3().setFromObject(m), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = 1.55 / (e.y || 1);
       const fitM = new T.Matrix4().makeScale(sc, sc, sc).multiply(new T.Matrix4().makeTranslation(-c.x, -b.min.y, -c.z));
       const who = fans.map((q, i) => [q, i]).filter(([, i]) => i % 2 === n);
-      m.traverse((o) => { if (!o.isMesh) return; const im = new T.InstancedMesh(o.geometry, o.material, who.length); im.frustumCulled = false; made.push({im, who, base: fitM.clone().multiply(o.matrixWorld)}); });
+      m.traverse((o) => { if (!o.isMesh) return; o.material.metalness = 0; o.material.roughness = .95; o.material.metalnessMap = o.material.roughnessMap = null; o.material.color.multiplyScalar(.55); const im = new T.InstancedMesh(o.geometry, o.material, who.length); im.frustumCulled = false; made.push({im, who, base: fitM.clone().multiply(o.matrixWorld)}); });
     }
     for (const x of made) root.add(x.im);
     crowdModels.push(...made); bodies.visible = heads.visible = false;
@@ -124,7 +124,7 @@ function tickFans(dt) {
   if (crowdModels.length) {
     const rot = new T.Matrix4();
     for (const {im, who, base} of crowdModels) {
-      who.forEach(([f], k) => im.setMatrixAt(k, fanM.makeTranslation(f.x, f.y + bob(f), f.z).multiply(rot.makeRotationY(f.x < 0 ? Math.PI / 2 : -Math.PI / 2)).multiply(base)));
+      who.forEach(([f], k) => im.setMatrixAt(k, fanM.makeTranslation(f.x, f.y + bob(f), f.z).multiply(rot.makeRotationY(f.x < 0 ? 0 : Math.PI)).multiply(base)));
       im.instanceMatrix.needsUpdate = true;
     }
     return;
