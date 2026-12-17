@@ -66,9 +66,11 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
  // UC-SBF32 1: the card at the Pit. It bets on the NEXT fight: pick the boss (its stars set the odds), stake on the five bets, PLACE (the stake leaves
  // the wallet now; a slip already placed is replaced and its stake comes back first), CANCEL MY SLIP (the full stake back), or BACK. onClose: back to the hub.
  const choices = () => BOSSES;   // every boss; a slip on one you do not fight next waits for it (alternate 1b)
+ let drafts = {};   // br5-bets-stakes-kept: what is staked but not placed, per boss, while the card is open
  function setBoss(id) {
+  if (boss) drafts[boss] = rows;
   const def = BOSSES.find(b => b.id === id); if (!def) throw new Error('bets: no boss ' + id);
-  boss = id; stars = def.stars || 1; rows = rowsFor(next(), id);
+  boss = id; stars = def.stars || 1; rows = drafts[id] || rowsFor(next(), id);
   $('#bpEnemy').innerHTML = enemyHtml(); $('#bpTeam').innerHTML = teamHtml(); paint();
   if (!$('#bets').hidden) { hideBackdrop('bets'); showBackdrop('bets'); }   // the betting booth shows this boss beyond its window
  }
@@ -76,7 +78,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
   const p = loadProfile(); if (!p) return false;   // an unreadable profile is already shown (status line); no wallet, no slip
   level = p.level; const sl = next().slip; purse = wallet.get() + (sl ? slipTotal(sl) : 0); closeFn = onClose;
   $('#bpCall').textContent = callLine('open', callN++);
-  show('#bets'); setBoss(want || (sl && sl.boss) || BOSSES[0].id); showBackdrop('bets');
+  show('#bets'); boss = null; drafts = {}; setBoss(want || (sl && sl.boss) || BOSSES[0].id); showBackdrop('bets');
   sfx.play('combo'); roar(0.5, 1.8); return true;
  }
  function closeSlip() { const f = closeFn; closeFn = null; hideBackdrop('bets'); if (f) f(); }   // the backdrop first: it hands the camera back before the hub takes the frame

@@ -2440,7 +2440,8 @@
    "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "id": "review-bossripper-5",
-   "state": "open"
+   "state": "done",
+   "done_at": "2026-12-17 05:29"
   },
   {
    "id": "review-arcade-hall-5",
@@ -2670,6 +2671,44 @@
    "state": "open",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/bossripper_review5.py end",
+   "title": "Boss Ripper: a player mashing attack presses BACK TO MENU the instant the results card appears",
+   "why": "found by review-bossripper-5",
+   "id": "br5-end-tap-guard",
+   "state": "done",
+   "red_at": "2026-12-17 05:15",
+   "done_at": "2026-12-17 05:17"
+  },
+  {
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/bossripper_review5.py sell",
+   "title": "Boss Ripper Armory: one tap on an item you own sells it at a loss",
+   "why": "found by review-bossripper-5",
+   "id": "br5-sell-asks",
+   "state": "done",
+   "red_at": "2026-12-17 05:16",
+   "done_at": "2026-12-17 05:18"
+  },
+  {
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/bossripper_review5.py stakes",
+   "title": "Boss Ripper Pit: stakes not yet placed are wiped by looking at another boss",
+   "why": "found by review-bossripper-5",
+   "id": "br5-bets-stakes-kept",
+   "state": "done",
+   "red_at": "2026-12-17 05:16",
+   "done_at": "2026-12-17 05:18"
+  },
+  {
+   "kind": "review",
+   "check": "",
+   "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "id": "review-bossripper-6",
+   "state": "open"
   }
  ]
 }
