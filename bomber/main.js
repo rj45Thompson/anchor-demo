@@ -146,7 +146,7 @@ const flameMats = [fire(0xd8200c, 0.42), fire(0xff8a18, 0.6), fire(0xfff4c0, 0.8
 const ringGeo = new THREE.RingGeometry(0.38, 0.48, 28);
 function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.2, 0.3, 1); s.renderOrder = 10; return s;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.2, 0.3, 1); s.renderOrder = 10; s.userData.text = txt; return s;
 }
 // An instanced mesh here always keeps its full count and parks unused slots at size 0: r175 compiles the count in on first draw.
 const PARKED = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -206,7 +206,8 @@ function buildLevel(v) {
     const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
     // the same ring again, faint and drawn through everything, so a fighter behind a lantern or a crate is never lost
     const ghost = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: ring.material.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); ghost.rotation.x = -Math.PI / 2; ghost.position.y = 0.035; ghost.renderOrder = 9; root.add(ghost);
-    const label = nameSprite(NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
+    const me = cfg.online ? mySlot : 0, mate = teamed(v) && i !== me && v.teams[i] === v.teams[me];
+    const label = nameSprite(mate ? `★ ${NAMES[i]}` : NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
     scene.add(root); dyn.players.push({ root, m, ring, ghost, label, shield, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });

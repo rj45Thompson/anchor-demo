@@ -482,7 +482,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 71 (12-16)
 - Done when: in a team game you know which character is on your side. Done: your teammate's card says "partner". Browser check over co-op, team battle and free for all. Not re-run: multiplayer (HUD text only).
-- [ ] The partner's name label over the board looks the same as a rival's; mark it too.
+- [x] The partner's name label over the board looks the same as a rival's; mark it too.
 - [ ] In team battle, a knocked-out partner's card gives no nudge that you are alone now.
 - [ ] The feed lines and the how-to panel can overlap on a short desktop window.
 
@@ -491,3 +491,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] Gamepad left/right does not move along a row of selector plates; up/down walks all of them one by one.
 - [ ] No button hints for a controller (A, Start) when one is connected.
 - [ ] A second controller cannot join online games as its own player.
+
+## Tick 73 (12-16)
+- Done when: in a team game you can find your partner on the board without looking at the cards. Done: their name label has a star. Browser check in co-op. Not re-run: multiplayer (label text only).
+- [ ] Your own fighter is hard to find in the first seconds; show a bouncing arrow over you until GO.
+- [ ] Snow Shrine drops petal shapes in white; it should snow.
+- [ ] No separate sound-effects toggle.
