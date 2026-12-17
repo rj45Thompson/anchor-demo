@@ -24,7 +24,7 @@ import { createPuppet } from "./puppet.js";
 // where the band goes on a phone held upright. Every model file and its author is listed in models/credits.json.
 export const CHARACTERS = {
   guitar: { file: "models/band_guitar.glb", body: "models/player_guitar.glb", at: [4.5, 0, -2.8], face: -0.5, height: 2.6, high: [4.1, -0.25] },
-  bass: { file: "models/band_bass.glb", at: [-4.5, 0, -2.8], face: 0.5, height: 2.4, high: [-4.1, 0.25] },
+  bass: { file: "models/band_bass.glb", body: "models/player_bass.glb", at: [-4.5, 0, -2.8], face: 0.5, height: 2.4, high: [-4.1, 0.25] },
   singer: { file: "models/band_singer.glb", at: [-3.9, 0, -8], face: 0.55, height: 2.4, high: [-2.3, 0.15] },
   // the drummer sits at the kit: placed from the kit, so the two always agree
   drums: { file: "models/band_drums.glb", at: null, face: 0, height: 2.15, high: [0, 0] },

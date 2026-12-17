@@ -321,8 +321,27 @@ function breakParts(f) {
     burst(x, y, z, 120); sprite('fire', x, y, z, 7, .7, 0xff7a2f); shake = 1; play('big', .5, 0); say(line, 1.8);
   }
 }
+// a person from models/<file>.glb on the shared mixamorig clips: idle, run and (for the hosts) a wave
+async function makePerson(file, height, fallbackCh) {
+  try {
+    const gl = await V.loader.loadAsync(`../swarmbreak/models/${file}.glb`), m = gl.scene;
+    const [idleC, runC, waveC] = await Promise.all(['idle', 'running', 'big_wave_hello-v6'].map((c) => V.loadClip(c)));
+    const clips = [V.retargetClip(m, idleC, 'idle'), V.retargetClip(m, runC, 'run'), V.retargetClip(m, waveC, 'wave')];
+    m.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(m), sc = height / ((b.max.y - b.min.y) || 1);
+    m.scale.multiplyScalar(sc); m.position.y = -b.min.y * sc;
+    m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    const inner = new T.Group(), g = new T.Group(); inner.add(m); g.add(inner); g.visible = false; root.add(g);
+    const mixer = new T.AnimationMixer(m), [idle, run, wave] = clips.map((c) => mixer.clipAction(c));
+    idle.play(); let cur = idle, emT = 0;
+    const to = (a) => { if (a === cur) return; a.reset().setEffectiveWeight(1).fadeIn(.15).play(); cur.fadeOut(.15); cur = a; };
+    return {g, used: false, h: {group: inner,
+      update(dt, t, moving) { if (emT > 0) emT -= dt; else to(moving ? run : idle); mixer.update(dt); },
+      emote() { to(wave); emT = Math.min(2.4, wave.getClip().duration); }}};
+  } catch (err) { console.error('Smashed TV: ' + file, err); return makeActor(fallbackCh, height / 2); }
+}
 async function loadBossModel(name, height) {
-  const gl = await V.loader.loadAsync(name === 'tank' ? '../swarmbreak/models/tank.glb' : `bosses/${name}.glb`), m = gl.scene, g = new T.Group();
+  const gl = await V.loader.loadAsync(`../swarmbreak/models/${name === 'tank' ? 'tank' : 'boss-champion'}.glb`), m = gl.scene, g = new T.Group();
   m.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(m), s = height / ((b.max.y - b.min.y) || 1); m.scale.multiplyScalar(s); m.position.y = -b.min.y * s;
   g.add(m); g.visible = false; root.add(g); if (name === 'tank') breakable(m);
@@ -828,14 +847,14 @@ jumbo('SMASHED TV', 'live tonight');
 (async () => {
   await Promise.all([loadProps(), loadCrowd(), loadFrame(), loadDoors()]);
   for (let i = 0; i < 4; i++) {
-    const a = await makeActor(PLAYER_CH[i], 1); tint(a.h.group, COLS[i], .22);
+    const a = await makePerson('contestant-' + ['blue', 'red', 'green', 'yellow'][i], 2.1, PLAYER_CH[i]);
     const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .9, depthWrite: false})); ring.position.y = .04; a.g.add(ring);
     const gunM = makeGun(COLS[i]); a.g.add(gunM);
     players.push({i, a, gunM, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0});
   }
   await Promise.all(Object.entries(KINDS).map(([kind, k]) => fillPool(kind, k)));
   for (const [n, h] of [['champion', 5], ['tank', 6.4]]) bosses[n] = await loadBossModel(n, h);
-  for (const [ch, x] of [[8, -10.6], [9, 10.6]]) { const a = await makeActor(ch, 1.35); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
+  for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await makePerson(file, 2.7, ch); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
