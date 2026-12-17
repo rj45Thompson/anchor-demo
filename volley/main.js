@@ -77,7 +77,10 @@ function drawCall(dt) {
   const inK = Math.min(1, call.t * 5), outK = Math.min(1, (2 - call.t) * 5), k = Math.min(inK, outK);
   // upright it drops in over the sky; on a wide screen it drops into the corner, so the ball bouncing away stays visible
   const w = Math.min(W * (portrait ? 0.7 : 0.22), portrait ? 330 : 250), h = w * 0.62;
-  const x = portrait ? (W - w) / 2 : W - w - 10, y = -h + k * (h + (portrait ? H * 0.14 : 66));
+  // it never crosses the pause button, on its way in or out
+  const P = padLayout(), clear = P.pause.x - P.pause.r - 8;
+  const x = Math.min(portrait ? (W - w) / 2 : W - w - 10, clear - w), y = -h + k * (h + (portrait ? H * 0.14 : 12));
+  call.rect = {x, y, w, h};
   g.drawImage(IMG.board, x, y, w, h);
   text('POINT!', x + w / 2, y + h * 0.4, h * 0.42, 'gold', 'center', w * 0.84);
   text(m.teams[call.team].name, x + w / 2, y + h * 0.75, h * 0.2, call.team ? 'coral' : 'aqua', 'center', w * 0.8);
@@ -591,6 +594,11 @@ function hint() {
   return `GET TO THE RING, ${hitKey} TO BUMP`;
 }
 
+let stickAlpha = 1;
+function kidBehind(c) {
+  const me = m.players[m.me || 0];
+  return [0.2, 1.1, 2].some((up) => { const [x, y] = project(me.x, me.y + up, me.z); return Math.hypot(x - c.x, y - c.y) < c.r * 1.15; });
+}
 function drawHud() {
   // in a corner: the big scoreboard is out on the beach
   const sw = Math.min(portrait ? W * 0.82 : W * 0.27, 340), sh = sw * 110 / 520;
@@ -627,7 +635,9 @@ function drawHud() {
     g.globalAlpha = btnTouch.jump !== null ? 0.9 : portrait ? 0.8 : 0.5;
     art(btnTouch.jump !== null ? 'jump-down' : 'jump', P.jump);
     const c = stick.id !== null ? {x: stick.ox, y: stick.oy, r: P.stick.r} : P.stick;
-    g.globalAlpha = stick.id !== null ? 0.8 : 0.5;
+    // when your kid walks in behind the stick, the stick gets out of the way (a thumb anywhere on the left still steers)
+    stickAlpha = kidBehind(c) ? (stick.id !== null ? 0.3 : 0.07) : stick.id !== null ? 0.8 : 0.5;
+    g.globalAlpha = stickAlpha;
     art('stick', c);
     art('knob', {x: c.x + stick.x * c.r * 0.55, y: c.y + stick.y * c.r * 0.55, r: c.r * 0.43});
     g.globalAlpha = 1;
@@ -799,4 +809,10 @@ Promise.all([load(), world.init(document.getElementById('world'))]).then(() => {
 });
 
 // for the play script
-window.__slam = {fx: () => world.fxProbe(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
+window.__slam = {
+  // for the tests
+  look: () => {
+    const me = m.players[m.me || 0], at = (up) => project(me.x, me.y + up, me.z);
+    return {W, H, feet: at(0), head: at(2.2), held: world.heldProbe(m), stickAlpha, call: call && call.rect, pause: padLayout().pause};
+  },
+  fx: () => world.fxProbe(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};

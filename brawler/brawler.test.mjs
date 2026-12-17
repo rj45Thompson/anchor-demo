@@ -666,6 +666,9 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   let turned = false;
   for (let i = 0; i < 180 && !turned; i++) { C.step(g, 1 / 60, [{x: -1, punch: i % 6 < 3}]); turned = p.face === -1; }
   check(turned, 'holding the other way while you mash punch turns you round');
+  ({g, p, e} = setup()); e.x = 16.8;
+  C.step(g, 1 / 60, [{punch: true}]);
+  check(p.state === 'attack' && p.face === -1, 'punching with someone a few steps behind you turns you too');
   ({g, p, e} = setup()); e.x = 26;
   run(g, 0.2, () => ({block: true}));
   check(p.state === 'block' && p.face === 1, 'blocking with nobody close keeps your facing');

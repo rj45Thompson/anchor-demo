@@ -56,6 +56,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Logo, menu planks, panels, touch buttons, joystick and pause are professional art from the Tripo batch; the script that drew the old ones is gone. The bitmap font is unchanged.
 - Painted sky and real sand, from the pictures agent. Sea cubes and court lines are still code-built.
 - Painted sponsor boards, from the pictures agent.
+- Play-test 12-17 fixes: your kid stays on screen, the server holds the ball in their hands, the joystick fades when your kid is behind it, and the POINT! sign keeps clear of pause.
 
 ## WAITING ON RJ
 
@@ -115,3 +116,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 44: UI art from the batch fitted. Checked: unit tests, full play.py, title and menus on PC, controls and pause on phone landscape, title upright. Not checked: a real phone.
 - 2026-12-16 tick 45: checked the pictures agent's sand and sky on the live game: four venue frames and the full play.py against the live site, all passing.
 - 2026-12-16 tick 46: checked the pictures agent's sponsor boards on the live game: four venue frames and the full play.py against the live site, all passing.
+- 2026-12-16 tick 47: four play-test findings fixed, each with a check in play.py on phone landscape and upright. Checked: unit tests, full play.py, a serve frame. Not checked: a real phone.
