@@ -103,8 +103,19 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); $('#mlBack').click(); }
   }, true);
   $('#mlBack').onclick = () => { hideCard('#movelist'); if (mlFromHero) { mlFromHero = false; $('#select').classList.remove('mlover'); return; } openFightSettings(); };
-  $('#pmLeave').onclick = () => { closePause(); toMenu(''); };
-  $('#rotLeave').onclick = () => $('#pmLeave').click();   // br-rotate-dead-end: a phone with rotation locked must still get out
+  // br-run-leave-asks: the bosses beaten in a run on this device live only in app.S, so a way out asks once before it ends the run
+  let asked = null;
+  function askRun(btn) {
+    const lost = app.role === 'local' && !app.training && app.S && !app.S.vs && !(btn.id === 'bLeave' && app.endKind === 'complete')
+      && (app.S.done || []).some((id) => id !== 'colossus');
+    if (!lost || (asked && asked.btn === btn)) return false;
+    const was = btn.textContent; btn.textContent = 'END THE RUN? TAP AGAIN';
+    const a = asked = {btn}; setTimeout(() => { if (btn.textContent === 'END THE RUN? TAP AGAIN') btn.textContent = was; if (asked === a) asked = null; }, 3500);
+    return true;
+  }
+  function leave(btn, go) { if (askRun(btn)) return; if (asked) asked = null; go(); }
+  $('#pmLeave').onclick = () => leave($('#pmLeave'), () => { $('#pmLeave').textContent = 'LEAVE FIGHT'; closePause(); toMenu(''); });
+  $('#rotLeave').onclick = () => { const b = $('#rotLeave'); leave(b, () => { closePause(); toMenu(''); }); };   // br-rotate-dead-end: a phone with rotation locked must still get out
   $('#pause').onclick = togglePause;
   // coming back from Change Hero (or its Back button) in the pause menu
   function afterHeroPick() { if (app.pickFrom === 'pause') { app.pickFrom = null; app.screen = undefined; show(null); app.menuOpen = true; showCard('#pausemenu'); return true; } return false; }
@@ -146,7 +157,8 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   };
   $('#bBoss').onclick = () => { if (app.role === 'guest') app.link.again(); else toSelect(app.S); };
   $('#bChange').onclick = () => { app.pickFrom = null; changeHero(); };
-  $('#bLeave').onclick = () => toMenu('');
+  $('#bLeave').onclick = () => leave($('#bLeave'), () => toMenu(''));
+  $('#bsLeave').onclick = () => leave($('#bsLeave'), () => { $('#bsLeave').textContent = 'LEAVE'; toMenu(''); });
 
   /* ---------------- animated entrances and exits ---------------- */
   function decorate(card) { [...card.querySelectorAll('button')].forEach((b, i) => b.style.setProperty('--i', i)); }
