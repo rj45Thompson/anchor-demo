@@ -75,8 +75,8 @@ const DOORS = [[0, -AZ], [0, AZ], [-AX, 0], [AX, 0]].map(([x, z]) => {
 });
 const jc = document.createElement('canvas'); jc.width = 1024; jc.height = 256; const jg = jc.getContext('2d');
 const jt = new T.CanvasTexture(jc); jt.colorSpace = T.SRGBColorSpace;
-mesh(new T.PlaneGeometry(17, 4.25), new T.MeshBasicMaterial({map: jt}), 0, 4.6, -AZ - 2.2);
-mesh(new T.BoxGeometry(17.6, 4.8, .4), std(0x0d0f18), 0, 4.6, -AZ - 2.5);
+const jumboScreen = mesh(new T.PlaneGeometry(17, 4.25), new T.MeshBasicMaterial({map: jt}), 0, 4.6, -AZ - 2.2);
+const jumboBox = mesh(new T.BoxGeometry(17.6, 4.8, .4), std(0x0d0f18), 0, 4.6, -AZ - 2.5);
 function jumbo(a, b) {
   const gr = jg.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#3b0050'); gr.addColorStop(1, '#00324a');
   jg.fillStyle = gr; jg.fillRect(0, 0, 1024, 256); jg.textAlign = 'center';
@@ -102,6 +102,18 @@ for (const side of [-1, 1]) for (let row = 0; row < 4; row++) {
 }
 root.add(bodies, heads);
 let hype = 0; const fanM = new T.Matrix4(), crowdModels = [];
+async function loadFrame() {
+  try {
+    const m = (await V.loader.loadAsync('../swarmbreak/models/big-screen-frame.glb')).scene, turn = new T.Group(), g = new T.Group();
+    turn.add(m); turn.updateMatrixWorld(true);
+    let b = new T.Box3().setFromObject(turn), e = b.getSize(new T.Vector3());
+    if (e.z > e.x) { turn.rotation.y = -Math.PI / 2; turn.updateMatrixWorld(true); b = new T.Box3().setFromObject(turn); e = b.getSize(new T.Vector3()); }
+    const c = b.getCenter(new T.Vector3());
+    turn.position.set(-c.x, -c.y, -b.max.z); g.add(turn);
+    g.scale.set(20.6 / e.x, 6.3 / e.y, 1.2 / e.z); g.position.set(0, 4.6, jumboScreen.position.z - .06); root.add(g);
+    jumboBox.visible = false;
+  } catch (err) { console.error('Smashed TV: big screen frame', err); }
+}
 async function loadCrowd() {
   if (matchMedia('(pointer:coarse)').matches) return;
   try {
@@ -699,7 +711,7 @@ let last = performance.now();
 jumbo('SMASHED TV', 'live tonight');
 
 (async () => {
-  await Promise.all([loadProps(), loadCrowd()]);
+  await Promise.all([loadProps(), loadCrowd(), loadFrame()]);
   for (let i = 0; i < 4; i++) {
     const a = await makeActor(PLAYER_CH[i], 1); tint(a.h.group, COLS[i], .22);
     const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .9, depthWrite: false})); ring.position.y = .04; a.g.add(ring);
