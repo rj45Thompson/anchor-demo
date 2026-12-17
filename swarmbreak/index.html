@@ -27,7 +27,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 </style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
-<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:14px;padding:10px 22px;text-align:center;pointer-events:none"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
+<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:14px;padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:10px;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
@@ -813,6 +813,7 @@ function hud(dt) {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
   $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}  $${p.cash.toLocaleString('en-US')}<br>${p.lives > 0 ? 'lives ' + p.lives + (D.hits > 1 ? ' <span style="color:#2dff6a">' + '♥'.repeat(Math.max(0, p.hits || 0)) + '</span>' : '') + (p.gun ? ' · ' + p.gun : '') : 'OUT'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
+  $('#bossHp').hidden = !b || state !== 'play'; if (b) $('#bossHp').firstElementChild.style.width = Math.max(0, b.hp / b.max * 100) + '%';
   $('#room').textContent = state !== 'play' ? '' : `Room ${room + 1}/${ROOMS.length}  ·  ` + (b ? `BOSS ${Math.ceil(b.hp / b.max * 100)}%` : `${queue.length + foes.length} left`);
 }
 function sticksUI() {
