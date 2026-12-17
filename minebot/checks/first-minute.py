@@ -11,6 +11,18 @@ class S(socketserver.ThreadingTCPServer):
     daemon_threads = True
     def handle_error(self, *a): pass
 s = S(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=s.serve_forever, daemon=True).start()
+def fresh(pg):
+    pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1200)
+def paused_while_open(pg, press):
+    # play-test 12-17: the base was lost while the words box was still up
+    fresh(pg); press('#start'); pg.wait_for_timeout(600)
+    for opener, what in (('#tellbtn', 'the words box'), ('#add', 'the new-rule picker'), ('.pick >> nth=0', 'a rule picker')):
+        press(opener)
+        a = pg.evaluate('__minebot.w.t'); pg.wait_for_timeout(1500); b = pg.evaluate('__minebot.w.t')
+        if b != a: raise AssertionError(f'the shift ran {b - a:.1f}s while {what} was open')
+        if SHOTS and opener == '#tellbtn': pg.screenshot(path=str(SHOTS / f"paused_{pg.viewport_size['width']}.png"))
+        press('#close'); pg.wait_for_timeout(700)
+        if pg.evaluate('__minebot.w.t') <= b: raise AssertionError(f'the shift did not go on after {what} was closed')
 bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True)
@@ -52,6 +64,11 @@ with sync_playwright() as p:
                 if pg.locator('#cover').is_visible(): raise AssertionError('the press did not start the next shift')
             except Exception as e: why = str(e).splitlines()[0]; bad += 1
         print(('FAIL ' if why else 'ok   ') + f'{name}: pirates arrive, one press teaches the drone, it kills one  {why}', flush=True)
+        for label, fn in (('the shift waits while you type or pick', paused_while_open), ):
+            err = ''
+            try: fn(pg, press)
+            except Exception as e: err = str(e).splitlines()[0]; bad += 1
+            print(('FAIL ' if err else 'ok   ') + f'{name}: {label}  {err}', flush=True)
         c.close()
     b.close()
 sys.exit(1 if bad else 0)

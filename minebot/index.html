@@ -81,7 +81,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 #cover .go{width:min(340px,100%);min-height:58px;font-size:22px;margin-top:6px}
 #best{margin:10px 0 0;font-size:14px;color:#8fa0d6}
 @media(max-height:520px){.card{border-width:10px}.card h2{margin:4px 0;font-size:25px}.card p{font-size:15px;margin:4px auto 8px}#steps{margin:6px 0 8px}#steps img{width:54px}#steps div{font-size:13px}#cover .go{min-height:48px;font-size:18px}#best{display:none}}
-#sheet .card{text-align:left}#sheet h3{margin:0 0 10px;font-size:20px;letter-spacing:.1em;color:#7df3ff}
+#sheet .card{text-align:left}#sheet .card::before{content:"SHIFT PAUSED";display:block;margin-bottom:6px;font-size:12px;letter-spacing:.2em;color:#ffd166}#sheet h3{margin:0 0 10px;font-size:20px;letter-spacing:.1em;color:#7df3ff}
 #opts{display:grid;gap:6px}#opts button{text-align:left;min-height:48px;font-size:17px;letter-spacing:.01em}
 @media(min-height:0px) and (orientation:landscape){#opts{grid-template-columns:1fr 1fr}#sheet .card{width:min(680px,100%)}}
 #close{margin-top:10px;width:100%}
@@ -266,7 +266,7 @@ function watch(dt) {
   if (ups.length > prev.ups) { const t = ups.at(-1); boom('levelup', t.x, t.y, 150); float('UPGRADED', t.x, t.y - 20, '#ffd166', 22); }
   prev.ups = ups.length;
   gunT -= dt;
-  if (running && gunT <= 0) {
+  if (running && $('#sheet').hidden && gunT <= 0) {
     if (d.fire) { gunT = 0.16; boom('muzzle', d.x, d.y, 55); boom('sparks', d.fire.x, d.fire.y, 75); }
     else { const t = w.turrets.find((t) => t.fire); if (t) { gunT = 0.22; boom('sparks', t.fire.x, t.fire.y, 65); } }
   }
@@ -329,7 +329,7 @@ function draw(dt, now) {
     g.fillStyle = '#000a'; g.fillRect(s[0] - 15 * k, s[1] + 21 * k, 30 * k, 4 * k); g.fillStyle = '#ff5a63'; g.fillRect(s[0] - 15 * k, s[1] + 21 * k, 30 * k * Math.max(0, p.hp / p.max), 4 * k);
   }
   for (let i = bits.length - 1; i >= 0; i--) {
-    const b = bits[i]; if (running) b.t += dt * Math.min(2, speed); if (b.t >= b.life) { bits.splice(i, 1); continue; }
+    const b = bits[i]; if (running && $('#sheet').hidden) b.t += dt * Math.min(2, speed); if (b.t >= b.life) { bits.splice(i, 1); continue; }
     const u = b.t / b.life, e = u * u * (3 - 2 * u), dx = b.b.x - b.a.x, dy = b.b.y - b.a.y, L = Math.hypot(dx, dy) || 1, o = Math.sin(u * Math.PI) * b.bend;
     const x = b.a.x + dx * e - dy / L * o, y = b.a.y + dy * e + dx / L * o;
     if (art) sprite(art.rocks[0], x, y, 20 * (1 - u * 0.45)); else { const p = at(x, y); g.fillStyle = '#ffd166'; g.fillRect(p[0] - 3, p[1] - 3, 6, 6); }
@@ -372,7 +372,9 @@ function hud() {
 }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (running && !w.over) {
+  const held = !$('#sheet').hidden;   // the shift waits while the words box or a picker is open
+  if (held) offeredAt += dt * 1000;
+  if (running && !w.over && !held) {
     // the first seconds of an offer run in slow motion, so there is time to read it and press
     const slow = offered && offered.a === 'SHOOT' && now - offeredAt < 6000 ? 0.35 : 1;
     acc += dt * speed * slow; while (acc >= 0.05) { acc -= 0.05; step(w, rules); for (const e of w.events) log = e.msg; if (w.over) break; }
