@@ -177,6 +177,8 @@ export function createSelect3d({ view, sfx, usable }) {
 
     // rj-ui-boss-star-pips: difficulty as carved pip images (ui/pip_on, ui/pip_off), on the info card and under each tile
     const pips = (n) => `<span class="pips" role="img" aria-label="Difficulty ${n} of 5">${'<b class="on"></b>'.repeat(n)}${'<b></b>'.repeat(5 - n)}</span>`;
+    // rj-ui-boss-lock-padlock: a locked tile wears the carved padlock (ui/padlock) and how far the player is from opening it
+    const padlock = () => `<span class="padlock" role="img" aria-label="Locked: ${info.n} of 5 bosses beaten"><b></b>${info.n}/5</span>`;
   function bossText() {
     const d = BOSSES[bSel], st = story && story.bosses && story.bosses[d.id], beaten = info.done.includes(d.id), lockd = d.mega && info.n < 5;
     $('#bname').textContent = (d.mega ? 'MEGA · ' : '') + d.n; $('#bname').style.color = d.laser;
@@ -227,7 +229,7 @@ export function createSelect3d({ view, sfx, usable }) {
       const b = document.createElement('button'), beaten = info.done.includes(d.id), lockd = d.mega && info.n < 5;
       b.className = 'bt' + (beaten ? ' done' : '') + (lockd ? ' lock' : '') + (d.mega ? ' mega' : '');
       b.style.setProperty('--c', d.laser); b.title = d.n; b.tabIndex = -1;
-      b.innerHTML = `<img src="bosses/${d.id}.webp" alt=""><i>${beaten ? '✓' : lockd ? ic('🔒') : pips(d.stars)}</i>`;
+      b.innerHTML = `<img src="bosses/${d.id}.webp" alt=""><i>${beaten ? '✓' : lockd ? padlock() : pips(d.stars)}</i>`;
       b.onclick = () => bossGo(i); box.appendChild(b);
     });
   }
