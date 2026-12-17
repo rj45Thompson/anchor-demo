@@ -176,9 +176,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   // ledge-posts-too-thin: only the two end posts are shared by every stage; the two inner ones are built per stage (buildPlats) so none ends under a ledge
  for(const x of [-ARENA,ARENA])railPost(x);
  // vharaxis-end-pylon-dark: shorter, mid-tone stone instead of near-black metal, so the eye goes to the boss first.  knight-end-posts: the two end pylons stand on the back rail, never on the fight line, so they cannot cover a hero at the walkway's end
- for(const [x,c] of [[-ARENA-.9,'#ff4d5e'],[ARENA+.9,'#ffd23f']]){const pyMat=new THREE.MeshStandardMaterial({color:0x6a5a96,metalness:.2,roughness:.65});const py=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.4,8),pyMat);py.position.set(x,1.2,D_BACK);scene.add(py);
-   /* pylon-flat-candle: a stone plinth under the shaft and a wider capital under the crown, so the end pylon reads as a carved pillar, not a candle (same stone, no glow) */ for(const [w,h,y] of [[.95,.34,.17],[.78,.2,2.5]]){const blk=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),pyMat);blk.position.set(x,y,D_BACK);scene.add(blk)}
-  const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),/* pylon-crown-flat-gold: a lit faceted gem (flat shading, no emissive) instead of one unlit flat colour, so the crown has depth and does not glow */new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.3,flatShading:true}));cr.position.set(x,2.9,D_BACK);cr.scale.y=1.6;scene.add(cr);cr.userData.spin=1;scene.userData.spinners=(scene.userData.spinners||[]).concat(cr)}
+  // rj-tripo-1: the two end pylons are props/end-pylon.glb, placed by propLoad below
  for(const x of [-ARENA*.6,ARENA*.6]){const sup=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.6,40,10),new THREE.MeshStandardMaterial({color:0x0f0a20,metalness:.6,roughness:.6}));sup.position.set(x,-21,-.5);scene.add(sup)}
  {const arena=new Set(scene.children.slice(arena0));mergeStatic(scene,arena,'arena');for(const o of scene.children.slice(arena0))if(arena.has(o)||o.isMesh)freezeStatic(o)}   // D1 + D3: the rail, posts, caps and supports are one mesh per look and never move
  scene.matrixAutoUpdate=!on('root');   // D3: the root no longer forces every object's matrix every frame; anything that moves still has matrixAutoUpdate on
@@ -245,10 +243,8 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
    for(let i=-4;i<=4;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,140,12,1,true),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:Math.abs(i)<2?.03:.12,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,forceSinglePass:true,side:THREE.DoubleSide}));p.position.set(i*34,40,-170-Math.abs(i)*6);g.add(p)}
    const cloud=radial([[0,'rgba(196,182,224,.9)'],[.6,'rgba(186,170,216,.45)'],[1,'rgba(180,164,212,0)']]);
    for(let i=0;i<26;i++){const c=disc(14+Math.random()*16,cloud);c.position.set((Math.random()-.5)*360,-6-Math.random()*10,-90-Math.random()*110);c.scale.y=.38;g.add(c)}return g},
-  throne(){const g=new THREE.Group();const throne=new THREE.Group();const m=flat(0x1b0f33);
-   const seat=new THREE.Mesh(new THREE.BoxGeometry(40,10,20),m);seat.position.y=-6;const back=new THREE.Mesh(new THREE.BoxGeometry(40,80,8),m);back.position.set(0,30,-10);throne.add(seat,back);
-   for(const x of [-26,26]){const sp=new THREE.Mesh(new THREE.ConeGeometry(5,60,4),m);sp.position.set(x,40,-8);throne.add(sp)}
-   const gem=crystal(5,0xc084fc);gem.position.set(0,58,-5);throne.add(gem);throne.position.set(0,-8,-200);g.add(throne);
+   throne(){const g=new THREE.Group();   // rj-tripo-1: the throne behind the last boss is props/throne.glb
+    propLoad('throne',44,(p,m)=>{p.position.set(-24,-6,-85);p.rotation.y=.35;m.traverse(o=>{if(o.isMesh){o.material.fog=false;o.material.color.multiplyScalar(.62)}});g.add(p);p.updateMatrixWorld(true)});
    const shards=[];for(let i=0;i<18;i++){const s=crystal(2+Math.random()*4,i%3?0x43208f:0x7c3aed,i%3?.6:.14);s.position.set((Math.random()-.5)*260,Math.random()*70-5,-110-Math.random()*80);s.userData.r=Math.random()*2;g.add(s);shards.push(s)}
    g.userData.shards=shards;return g},
   doom(){const g=new THREE.Group();const tex=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#3a0a05';c.fillRect(0,0,w,h);for(let i=0;i<90;i++){c.strokeStyle=`rgba(255,${80+Math.random()*120|0},20,${.4+Math.random()*.6})`;c.lineWidth=1+Math.random()*3;c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*40;c.lineTo(x,y)}c.stroke()}});
@@ -409,6 +405,9 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const frostShell=rimShell(new THREE.SphereGeometry(1,48,32),new THREE.Color(.5,.85,1),0);frostShell.scale.set(14,12,6);scene.add(frostShell);
  // one model per boss, loaded the first time it is picked; the void clips everything below y = -8.5
  const models={},loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let curId=null,curGlow=1;
+  // rj-tripo-1: a still prop from props/, scaled to height h and standing on its own base; a load failure is an error in the console
+  const propLoad=(name,h,done)=>loader.load('props/'+name+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),p=new THREE.Group();m.position.y-=box.min.y;p.add(m);p.scale.setScalar(h/(box.max.y-box.min.y));done(p,m);markDirty()},undefined,e=>console.error('prop '+name+' failed to load',e));
+  propLoad('end-pylon',3.3,g=>{for(const x of [-ARENA-.9,ARENA+.9]){const p=g.clone();p.position.set(x,0,D_BACK);scene.add(p);p.updateMatrixWorld(true)}});
  const bodyRig=new BossBody(),bossAnim=globalThis.__sbfBossAnim=new BossAnim(),bossDmg=globalThis.__sbfBossDmg=new BossDamage(),_eyes=[];
  // UC-SBF29: how far the layer moved the boss's head this frame; a sim effect spawned in the boss's space (z < -6, behind the walkway) moves with it
  setBossLeakPoints(()=>{const c=bodyRig.cur;return c?['mouth','handL','handR'].filter(k=>c.anchors.has(k)).map(k=>bodyRig.point(k,new THREE.Vector3())):[]});   // UC-SBF30 2: it leaks from its mouth and hands too
