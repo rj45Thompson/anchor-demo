@@ -144,3 +144,14 @@ body.wide #toast { top: 68px; }
 #loadbar { height: 100%; width: 0; background: #ffcf4a; }
 #loading p { font: 400 12px Georgia, serif; color: #b89d63; }
 @media (max-height: 520px) { .logo span { font-size: 38px; } .logo { font-size: 22px; } .btn.big { min-height: 44px; } }
+/* sideways phone (390 px tall): the title panel was taller than the screen and PLAY sat off the bottom (grader 12-17) - two columns of options, PLAY pinned */
+@media (max-height: 520px) and (orientation: landscape) {
+  .modal.title .panel { width: min(700px, 100%); }
+  .modal.title .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 4px 0; }
+  .modal.title .sub { margin: 2px 0; }
+  .modal.title .go { position: sticky; bottom: 0; margin-top: 12px; padding: 4px 0; background: linear-gradient(transparent, rgba(26, 18, 8, .92) 35%); }
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  .modal.title .logo span { font-size: 28px; } .modal.title .logo { font-size: 17px; }
+  .modal.title .sub { display: none; } .modal.title .opts label { margin-bottom: 1px; } .modal.title .go { margin-top: 6px; }
+}

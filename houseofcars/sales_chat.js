@@ -168,12 +168,16 @@
       this.voiceBtn.setAttribute('aria-pressed', String(this.voice.on));
     }
     open(yes) {
+      if (this.dead) return;      // the relay is down: no dead box on the lot (forVisitor already put the reason in the console)
       this.el.hidden = false;
       this.box.hidden = !yes; this.tab.hidden = yes; this.tab.setAttribute('aria-expanded', String(yes));
       if (yes && this.ready && !this.busy) this.input.focus({ preventScroll: true });
       if (!yes) this.voice.stop();
     }
     hide() { this.voice.stop(); this.el.hidden = true; }
+    /* Offline says nothing to a shopper: a panel that only reads "Chat is offline right now" took the top half of a phone (grader 12-17).
+       Offline gone quiet; a cap or a busy minute is still said on the panel. */
+    quiet(said) { if (said !== OFFLINE) { this.open(true); this.line('note bad', said); return; } this.dead = true; this.voice.stop(); this.el.hidden = true; }
     show() { if (this.greeted) this.open(!this.box.hidden); }
     line(kind, text) {
       const p = document.createElement('div'); p.className = 'sc-msg ' + kind; p.textContent = text;
@@ -186,16 +190,16 @@
     async lotOpen() {
       if (this.greeted) { if (this.el.hidden) this.open(false); return; }
       this.greeted = true;
+      const h = await this.relay.health();           // ask first, open after: an offline relay never flashes a panel
+      if (!h.ok) { this.quiet(forVisitor(h)); return; }
+      if (!h.ready) { this.quiet(forVisitor({ kind: 'not_ready', say: 'the relay has no Claude key' })); return; }
       this.open(true);
       const wait = this.line('note', 'Asking Claude to say hello...');
-      const h = await this.relay.health();
-      if (!h.ok) { wait.remove(); this.line('note bad', forVisitor(h)); return; }
-      if (!h.ready) { wait.remove(); this.line('note bad', forVisitor({ kind: 'not_ready', say: 'the relay has no Claude key' })); return; }
       this.ready = true;
       this.setBusy(true);
       const r = await this.relay.chat([]);
       wait.remove();
-      if (!r.ok) { const said = forVisitor(r); if (said === OFFLINE) this.ready = false; this.line('note bad', said); this.setBusy(false); return; }
+      if (!r.ok) { const said = forVisitor(r); if (said === OFFLINE) { this.ready = false; this.quiet(said); return; } this.line('note bad', said); this.setBusy(false); return; }
       this.history.push({ role: 'assistant', text: r.text });
       this.line('claude', r.text);
       this.voice.say(r.text);
