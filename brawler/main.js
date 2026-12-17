@@ -142,7 +142,7 @@ function readSave() {
 function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 // ---- character select ----
-const ROSTER = [['mags', 'Mags'], ['dez', 'Dez'], ['auditor', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
+const ROSTER = [['mags', 'Mags'], ['dez', 'Dez'], ['kai', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
 function showSelect(players, done, picked = []) {
   mode = 'title';
   const who = players > 1 ? `Player ${picked.length + 1}, pick` : 'Pick';
@@ -156,7 +156,7 @@ function showSelect(players, done, picked = []) {
   });
 }
 // what to call a player: the fighter they picked
-const nameOf = (p) => ROSTER.find(([k]) => k === p.look)?.[1] ?? C.KINDS[p.kind].name;
+const nameOf = (p) => ROSTER.find(([k]) => k === (p.look === 'auditor' ? 'kai' : p.look))?.[1] ?? C.KINDS[p.kind].name;
 // a gamepad, or a phone being one, drives the select screen: left and right move, the first button picks
 let padWas = '';
 function selectWithPad() {
