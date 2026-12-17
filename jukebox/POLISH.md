@@ -17,13 +17,11 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Couch scenarios
-Tested: player 1 taps frets before player 2 joins (join) · a double tap on green (join) · a phone joins mid-song (join) · reload mid-song · 5 s screen lock · tab closed and QR re-scanned mid-song · second song with no refresh · both press Play it again at once · one pauses, the other unpauses · a third person scans in on the results (all rejoin) · one tap on Stop · a stray click on Close mid-song (couch) · the TV page refreshed (rejoin) · TV 200 ms late (couch, LAG_MS=200).
-Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · a fifth person scans · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
+Tested: player 1 taps frets before player 2 joins (join) · a double tap on green (join) · a phone joins mid-song (join) · reload mid-song · 5 s screen lock · tab closed and QR re-scanned mid-song · second song with no refresh · both press Play it again at once · one pauses, the other unpauses · a third person scans in on the results (all rejoin) · one tap on Stop · a stray click on Close mid-song (couch) · the TV page refreshed (rejoin) · a fifth person scans (rejoin) · TV 200 ms late (couch, LAG_MS=200).
+Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
-- [ ] Highway fretboard: fit the Tripo neck (same folder, guitar-neck-highway.glb; a thick block with the fretboard on one face, tiled along the highway). Done when the road is the model, scrolls with the song, gems and catchers sit flush on it, Song Road still bends (or keeps the code-built road there), split screen at 55+ fps.
 - [ ] Band: swap the three Sketchfab players for the Tripo ones (same folder: band_guitar.glb, band_bass.glb, band_drums.glb; mixamorig bones, T-pose, no clips, anchor-demo/anim has clips). Only ships when each one is animated AND holding or playing their instrument on the beat: the instruments come separately, so wait for them for guitar and bass. Never ship an empty-handed or T-posed band member.
-- [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
 - [ ] Count-in, two players: nothing says who is on which side. Put "Player 1, you're left" / "Player 2, you're right" over each highway for the 3 seconds.
@@ -60,7 +58,13 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - [ ] A player who isn't pressing anything gets a red miss flash on every note, so the screen edge stays red for the whole song. After 3 misses in a row with no presses, stop flashing for that player.
 - [ ] The notes are now the plainest thing on the highway beside the new catchers. No Tripo gem is coming (three tries failed): improve the built gem (chrome rim and cap material to match the catchers).
 
+- [ ] Phone menu: the five mode buttons still cover the keys robot and a quarter of the stage. Narrower, or a single "Mode" plate that opens them.
+- [ ] Phone menu: tapping How to play opens the card with the Close button still bottom-right, far from the card. Put Close on the card.
+- [ ] Menu catchers: with nothing playing the five new catchers all sit dark. Light them one after another on the beat so the menu feels live.
+
 ## Done
+- 12-16 tick 18: on a phone held sideways the help card waits behind a How to play button and the TV-delay picker is gone, so the stage and band show. Two checks failed before, pass after; "a fifth person scans in" tested (told the game is full). tick.sh ALL GREEN.
+- 12-16 (not done, on purpose): the Tripo guitar neck has six strings and its own fret wires, against our five lanes and beat-timed fret lines. It would make notes harder to read, so the built fretboard stays.
 - 12-16 tick 17: the five fret catchers are the Tripo model, cap recoloured per lane at load, lighting and sinking on a press, on both highways. New couch-test check that the model is what is drawn; 60 fps split; tick.sh ALL GREEN.
 - 12-16 tick 16: refreshing the TV page no longer kills the phones. The relay has opt-in kept rooms (60 s, reclaimed with a key; other games unchanged) and the game asks for one. Relay e2e ALL PASS with 7 new checks; rejoin test reloads the TV and plays on with the same two phones.
 - 12-16 tick 14: Stop asks "End for both?" before ending a song with more than one player. Couch-test check failed before, passes after; "a third person scans in on the results" tested (works: three highways next song). tick.sh ALL GREEN.
@@ -99,3 +103,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-16 tick 15 (upgrade): each tick was hand-typing push-and-verify and spot-checking one file; tested couch scenarios were not written down. Added tests/ship.sh (push, then wait until every changed served file matches live) and a "Couch scenarios" tested / not-tested list that step 2 draws from. No game changes.
 - 12-16 tick 16: TV refresh keeps the room and both players. Relay deployed (backward compatible), rejoin test extended. Not checked: a refresh in the middle of a running song resumes the song (it does not; the song restarts from the menu).
 - 12-16 tick 17: Tripo fret catchers fitted. First gate run went red across the board for a reason that did not reproduce (each test passed alone and the full gate passed on the rerun). No relay deploy.
+- 12-16 tick 18: landscape-phone menu; couch scenario: fifth person scans. Tripo neck looked at and declined with reason. No relay deploy.
