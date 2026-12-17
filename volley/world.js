@@ -237,22 +237,6 @@ function adBoard(x, text, bg, fg) {
 function buildBeach() {
   shore = new T.Group(); city = new T.Group(); lamps = new T.Group();
   scene.add(shore, city, lamps);
-  // the skyline behind the rooftop
-  const walls = [0xb9c4dc, 0xd9b8b0, 0x9fb0c8, 0xe6d3b0, 0xaab8d0];
-  for (let i = 0; i < 26; i++) {
-    const h = 5 + rnd() * 13, w = 3.2 + rnd() * 2.6, x = -55 + i * 4.4, z = -16 - rnd() * 22;
-    box(city, pick(walls), w, h, 3.5, x, h / 2 - 1, z, false);
-    for (let y = 1.5; y < h - 1.6; y += 1.7) for (let k = -1; k <= 1; k++) box(city, rnd() < 0.25 ? 0xffe28a : 0x5c6e90, 0.55, 0.8, 0.1, x + k * w * 0.28, y, z + 1.78, false);
-  }
-  box(city, 0x8c93a6, 120, 1.2, 1, 0, 0.6, -D - 7.2, false);
-  // strings of bulbs for the night boardwalk
-  const bulbs = [0xffd23c, 0xff7a8a, 0x7ae8ff, 0xb6ff7a];
-  for (const px of [-15, -5, 5, 15]) box(lamps, 0x6a4a2a, 0.22, 7.6, 0.22, px, 3.8, -D - 5.9, false);
-  for (let i = 0; i <= 60; i++) {
-    const x = -15 + i * 0.5, sag = Math.sin(((x + 15) % 10) / 10 * Math.PI) * 1.1;
-    const b = new T.Mesh(CUBE, new T.MeshBasicMaterial({color: bulbs[i % 4], toneMapped: false}));
-    b.scale.setScalar(0.26); b.position.set(x, 7.5 - sag, -D - 5.9); lamps.add(b);
-  }
   const sandTex = canvasTex(256, 256, (g) => {
     const cols = ['#f6d998', '#f2d28d', '#f9e0a6', '#efcc84', '#f7dc9d'];
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.fillStyle = pick(cols); g.fillRect(x * 16, y * 16, 16, 16); }
@@ -284,17 +268,11 @@ function buildBeach() {
   ads.forEach(([t, bg, fg], i) => adBoard((i - 2.5) * 4.35, t, bg, fg));
 
   box(shore, 0xff9fb2, 2.2, 0.08, 1.1, -L - 2.2, 0.05, 2.9, false); box(shore, 0xbff3ee, 2.2, 0.08, 1.1, L + 2.4, 0.05, 2.3, false);
-  box(shore, 0xe94f4f, 0.7, 0.55, 0.5, -L - 1.2, 0.28, 3.6); box(shore, 0xfff6e0, 0.74, 0.16, 0.54, -L - 1.2, 0.62, 3.6);
 
   for (let i = 0; i < 5; i++) {
     const g = new T.Group();
     for (let j = 0; j < 7; j++) { const m = new T.Mesh(CUBE, new T.MeshBasicMaterial({color: 0xfffdf4})); m.scale.set(2 + rnd() * 2, 1.2 + rnd(), 1.5); m.position.set((j - 3) * 1.5, (j > 1 && j < 5 ? 0.8 : 0) + rnd() * 0.5, rnd()); g.add(m); }
     g.position.set(-60 + i * 28, 12 + (i % 2) * 5, -48 - (i % 3) * 6); scene.add(g); clouds.push(g);
-  }
-  for (let i = 0; i < 3; i++) {
-    const gu = new T.Group();
-    for (const s of [-1, 1]) { const w = new T.Mesh(CUBE, new T.MeshBasicMaterial({color: 0xffffff})); w.scale.set(0.8, 0.12, 0.3); w.position.x = s * 0.4; gu.add(w); }
-    scene.add(gu); gulls.push(gu);
   }
 }
 
@@ -387,7 +365,7 @@ function buildCrowd(srcs) {
 }
 
 // the scoreboard frame, the bleachers, the palms and the parasols
-function buildProps(frameSrc, standSrc, palmSrc, parasolSrc) {
+function buildProps(frameSrc, standSrc, palmSrc, parasolSrc, coolerSrc, gullSrc, lampSrc, towerA, towerB) {
   const place = (geo, material, parent, x, y, z, scale, turn = 0) => {
     const o = new T.Mesh(geo, material);
     o.position.set(x, y, z); o.scale.setScalar(scale); o.rotation.y = turn;
@@ -430,6 +408,20 @@ function buildProps(frameSrc, standSrc, palmSrc, parasolSrc) {
     place(palm.geo, palm.material, shore, x, 0, z, h, turn);
   const parasol = meshOf(parasolSrc);
   for (const [x, z, turn] of [[-L - 5, -2.2, 0.6], [L + 5, -2.6, 2.4]]) place(parasol.geo, parasol.material, shore, x, -0.35, z, 3.5, turn);
+  const cooler = meshOf(coolerSrc);
+  place(cooler.geo, cooler.material, shore, -L - 1.4, 0, 3.6, 0.95, 1.2);
+  const gull = meshOf(gullSrc);
+  for (let i = 0; i < 3; i++) { const o = place(gull.geo, gull.material, scene, 0, 8, -15, 1.3); o.castShadow = false; gulls.push(o); }
+  // the night boardwalk: lamp posts whose own paint glows
+  const lamp = meshOf(lampSrc), glow = lamp.material.clone();
+  glow.emissive = new T.Color(0xffffff); glow.emissiveMap = glow.map; glow.emissiveIntensity = 1.1;
+  for (const x of [-15, -7.5, 7.5, 15]) place(lamp.geo, glow, lamps, x, 0, -D - 6.3, 7.6, x * 0.1);
+  // the city rooftop: two towers, repeated at different heights and depths
+  const towers = [meshOf(towerA), meshOf(towerB)].map((t) => { t.geo.computeBoundingBox(); return t; });
+  for (let i = 0; i < 16; i++) {
+    const t = towers[i & 1], h = 9 + rnd() * 12;
+    place(t.geo, t.material, city, -52 + i * 6.9, -1, -14 - rnd() * 20, h, rnd() < 0.5 ? 0 : Math.PI / 2);
+  }
 }
 
 function drawBoard(m) {
@@ -483,8 +475,8 @@ export async function init(canvas) {
     }
   };
   let ballSrc, netSrc, fanSrc, fan2Src, props;
-  [ballSrc, netSrc, fanSrc, fan2Src, ...props] = await Promise.all(['volleyball', 'net-and-posts', 'spectator-man', 'spectator-woman', 'scoreboard-frame', 'bleachers', 'palm-tree', 'parasol', ...KIDS].map(get));
-  models = props.splice(4);
+  [ballSrc, netSrc, fanSrc, fan2Src, ...props] = await Promise.all(['volleyball', 'net-and-posts', 'spectator-man', 'spectator-woman', 'scoreboard-frame', 'bleachers', 'palm-tree', 'parasol', 'cooler', 'seagull', 'boardwalk-lamp-post', 'rooftop-skyscraper-a', 'rooftop-skyscraper-b', ...KIDS].map(get));
+  models = props.splice(9);
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
@@ -626,7 +618,7 @@ export function render(m, t, dt, cheer, shake, versus) {
   clouds.forEach((c, i) => { c.position.x = ((t * (0.7 + i * 0.2) + i * 28) % 140) - 70; });
   gulls.forEach((g, i) => {
     g.position.set(((t * (2.5 + i) + i * 22) % 60) - 30, 8 + i * 1.2 + Math.sin(t * 1.7 + i) * 0.4, -15 - i * 4);
-    g.children[0].rotation.z = -Math.sin(t * 7 + i * 2) * 0.5; g.children[1].rotation.z = Math.sin(t * 7 + i * 2) * 0.5;
+    g.rotation.set(0, -Math.PI / 2, Math.sin(t * 2.2 + i * 2) * 0.18);   // they glide, banking a little
   });
   drawBoard(m);
 
