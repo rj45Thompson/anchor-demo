@@ -581,3 +581,6 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 89 (12-16)
 - Done when: the new art does not cost a phone its frame rate. Found: the Tripo wall was 21k triangles x 52 tiles and the lantern 16k x dozens. Done: simplified to 3.0k and 2.2k triangles (525 KB -> 150 KB), same picture at game size. WebGPU frame checked. Not tried on a real phone.
+
+## Tick 90 (12-16)
+- Loop upgrade (5th tick): new art now arrives as heavy files, so core.test.mjs fails if the wall, lantern or crate model goes over 4,000 triangles (checked against the original 21k wall: it fails with the fix to run).
