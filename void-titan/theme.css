@@ -259,3 +259,15 @@ body #gamemenu:not([hidden]) .in{animation:gmIn .22s ease-out}
 body #gamemenu .in{left:calc(50vw - 320px - 4vw)}}
 body #gamemenu #gmHint{width:100%;max-width:none;box-sizing:border-box;padding:0;text-align:center;margin:4px auto 3px;min-height:1.25em;line-height:1.25;font-size:13px;color:#e9d9ae}
 @media (hover:none),(max-height:519px){body #gamemenu #gmHint{display:none}}
+/* rj-menu-2f: the victory and defeat card wears the painted frame and carved buttons on all its buttons; a defeat keeps its red ground */
+body .card#end .in.mpanel{--pf:44px;--pfb:15px;--bwid:21px;border:var(--pfb) solid transparent!important;border-image:url(ui/panel.webp) 112 / var(--pf) / 0 round!important;border-radius:0!important;background:linear-gradient(180deg,#201b27f0,#0d0a13f2) padding-box!important}
+body .card#end[data-kind=loss] .in.mpanel{background:linear-gradient(180deg,#281417f2,#120809f4) padding-box!important}
+body .card#end .in .mlist button{font-family:var(--disp);font-weight:700;color:var(--fg)!important;text-shadow:0 1px 0 #000a;border-style:solid!important;border-color:transparent!important;border-width:0 var(--bwid)!important;border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% calc(var(--bwid)*1.44) 16% round stretch!important;border-radius:3px!important;background:linear-gradient(180deg,var(--stone-2),var(--ink)) padding-box!important;box-shadow:none!important}
+body .card#end .in .mlist button:is(:hover,:focus-visible,.kf):not(:disabled){border-image-source:url(ui/btn_hover.webp)!important;color:#fff!important;background:linear-gradient(180deg,#3a2c14,#171009) padding-box!important}
+body .card#end .in .mlist button.go{border-image-source:url(ui/btn_hover.webp)!important;background:linear-gradient(180deg,#6d4c1a,#33230c) padding-box!important;color:#fff3d0!important;box-shadow:inset 0 0 0 1px #f0cd7a!important}
+body .card#end .in .mlist button.go:hover:not(:disabled){filter:brightness(1.22)}
+body .card#end .in .mlist button:active:not(:disabled){border-image-source:url(ui/btn_pressed.webp)!important}
+body .card#end .in .mlist button:disabled{filter:grayscale(.85) brightness(.7)}
+@media (max-width:620px),(max-height:700px){body .card#end .in.mpanel{--pf:30px;--pfb:10px;--bwid:15px}}
+@media (max-height:430px){body .card#end .in.mpanel{--pf:22px;--pfb:7px;--bwid:9px}}
+@media (max-width:460px){body .card#end .in.mpanel{--pf:22px;--pfb:7px;padding-left:9px!important;padding-right:9px!important}}

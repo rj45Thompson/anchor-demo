@@ -10,7 +10,7 @@ const PACKAGE_BYTES = 9094045;
 const $ = (id) => document.getElementById(id);
 const intro = $('intro'), status = $('status'), pad = $('pad'), top = $('top'), pausedBox = $('paused'), dpad = $('dpad');
 const coarse = matchMedia('(pointer: coarse)').matches;
-let started = false, running = false, paused = false, muted = false, ended = false, frames = 0, touch = false;
+let started = false, running = false, paused = false, muted = localStorage.getItem('classics.muted') === '1', ended = false, frames = 0, touch = false;
 const held = new Set();   // engine key numbers the page is holding down
 
 function say(text, again) {
@@ -58,7 +58,8 @@ async function boot() {
   started = true;
   intro.hidden = true;
   say('LOADING');
-  window.QuakeSound.start();   // inside the tap, or a phone stays silent
+  window.QuakeSound.start();
+  window.QuakeSound.mute(muted);   // inside the tap, or a phone stays silent
   touch = touch || coarse;
   const [pak] = await Promise.all([install(), ...ENGINE.map((n) => script(`engine/${n}.js`))]);
   COM.memory['id1/pak0.pak'] = pak.buffer;
@@ -110,9 +111,11 @@ $('pause').addEventListener('click', (e) => { e.currentTarget.blur(); setPaused(
 pausedBox.addEventListener('pointerdown', (e) => { e.preventDefault(); setPaused(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 addEventListener('keydown', (e) => { if (paused) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) setPaused(false); } }, true);
+if (muted) $('mute').textContent = 'SOUND OFF';
+if (muted) $('mute').textContent = 'SOUND OFF';
 $('mute').addEventListener('click', (e) => {
   e.currentTarget.blur();
-  muted = !muted;
+  muted = !muted; try { localStorage.setItem('classics.muted', muted ? '1' : ''); } catch {}
   window.QuakeSound.mute(muted);
   e.currentTarget.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
 });
