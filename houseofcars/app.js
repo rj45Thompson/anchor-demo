@@ -393,7 +393,12 @@ const DOME = { horizon: 0x202a38, top: 0x07090c };          // the dome's colour
     col.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  show.scene.add(new THREE.Mesh(g, new THREE.MeshBasicNodeMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false })));
+  const dome = new THREE.Mesh(g, new THREE.MeshBasicNodeMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false }));
+  show.scene.add(dome);
+  new THREE.TextureLoader().load(new URL('./data/art/lot-night-sky.webp', import.meta.url).href, (t) => {   // the city at night (data/art/SOURCES.txt); the gradient stands until it is in
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(-2, 1.25); t.offset.set(0, -0.31);
+    dome.material = new THREE.MeshBasicNodeMaterial({ map: t, side: THREE.BackSide, depthWrite: false });
+  });
 }
 show.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a1410, 0.55));
 const key = new THREE.DirectionalLight(0xffffff, 1.8);
