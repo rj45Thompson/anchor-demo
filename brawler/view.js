@@ -318,6 +318,25 @@ const PAINTED = {spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledg
 const ART_PX = {ledger: 954, tower: 734, pit: 644};   // how wide each painting is, where it is not the full 994: cut at its own repeat
 const INDOORS = ['tower', 'pit'];
 const texLoader = new T.TextureLoader();
+// a painting has no doors of its own for the places you can go into: each gets its name in neon, and its light on the ground
+function neonSign(text, color, x) {
+  const g = new T.Group(), c = hex(color);
+  const tex = canvasTexture(512, 128, (k, w, h) => {
+    k.fillStyle = 'rgba(4,4,8,0.78)'; k.fillRect(10, 18, w - 20, h - 36);
+    k.strokeStyle = c; k.lineWidth = 4; k.shadowColor = c; k.shadowBlur = 16; k.strokeRect(10, 18, w - 20, h - 36);
+    k.font = '700 52px "Arial Narrow", Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.fillStyle = c;
+    for (let i = 0; i < 3; i++) k.fillText(text, w / 2, h / 2 + 2, w - 56);
+    k.shadowBlur = 4; k.fillStyle = 'rgba(255,255,255,0.88)'; k.fillText(text, w / 2, h / 2 + 2, w - 56);
+  });
+  tex.encoding = T.sRGBEncoding;
+  const sign = new T.Mesh(new T.PlaneGeometry(2.6, 0.65), new T.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false, toneMapped: false}));
+  sign.position.set(x, 2.75, -0.38);
+  const pool = new T.Mesh(new T.PlaneGeometry(3, 1.5), new T.MeshBasicMaterial({map: puff(), color, transparent: true, opacity: 0.38, depthWrite: false, blending: T.AdditiveBlending}));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.015, 0.55);
+  g.add(sign, pool);
+  return g;
+}
 const black = new T.MeshBasicMaterial({color: 0x000000, toneMapped: false});
 // a strip of `map` mirrored over its own edge at height `edge`, going `dir` (1 up, -1 down) for `h` metres and fading to black
 function fadeOut(map, W, x, edge, h, dir, v0, v1) {
@@ -354,6 +373,9 @@ function paintedArea(id, L) {
     dark.position.set(x + W / 2, H * 1.62 + 20, -0.45); deep.position.set(x + W / 2, -6.8 - 20, -0.45);
     g.add(dark, deep);
   }
+  const A = AREAS[id];
+  for (const [sid, x] of A.shops || []) g.add(neonSign(SHOP_SIGNS[sid][0], SHOP_SIGNS[sid][1], x));
+  if (A.rest != null) g.add(neonSign(THEMES[id].rest, id === 'ledger' ? 0x3dff6a : 0xffa53a, A.rest));
   weather(g, wallT, W, from, span, LAMPS[name], PX, INDOORS.includes(name));
   return {group: g, sky: ['#05060a', '#0b0a10']};
 }
