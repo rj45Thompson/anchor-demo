@@ -167,7 +167,7 @@ function results() {
   const sh = battle.shame, culprit = sh && coop.on ? ({top: 'The top gunner', tail: 'The tail gunner'}[SEATS[sh.owner]] || 'You') : 'You';
   $('#resTitle').textContent = sh ? 'You shot down your own' : won ? 'Bombs on target' : 'Ship lost';
   $('#resLine').textContent = sh ? `${culprit} shot down ${sh.name}, ${sh.escort ? 'one of our escort fighters' : 'with ten men aboard'}. She came over burning and took your ship with her. Nobody got out.`
-    : won ? 'The beach defences took your load. Set course for home.' : 'She went down ' + mmss(Math.max(0, TARGET_AT - battle.t)) + ' short of the target.';
+    : won ? 'The rail yards are burning behind you. Set course for home.' : 'She went down ' + mmss(Math.max(0, TARGET_AT - battle.t)) + ' short of the target.';
   const rows = [['Fighters shot down', battle.kills], ['Bombers lost', bombersLost(battle)], ['Bf 109G', by('bf109')], ['Fw 190A', by('fw190')], ['Rounds fired', fired], ['Hits', battle.hits],
     ['Accuracy', fired ? (battle.hits / fired * 100).toFixed(1) + '%' : 'no rounds fired'], ['Damage taken', Math.round(battle.damage) + '%']];
   if (coop.on) rows.splice(1, 0, ...coop.gunners.map((g) => [{top: 'Top gunner', tail: 'Tail gunner'}[g.id], g.kills]));
@@ -334,8 +334,8 @@ function aimCamera(t) {
       const u = k / 6.6, d = u * u;
       camera.position.set(-34 - 26 * u, -16 - 120 * d, -26 + 30 * u); camera.lookAt(0, -15 - 135 * d, 8 + 38 * d);
     } else {
-      // then the cloud, lit from underneath as the load arrives
-      camera.position.set(-120, -900, -700); camera.lookAt(0, -1900, 500);
+      // then the city, as the load arrives
+      camera.position.set(-260, -1100, -1300); camera.lookAt(0, -2200, 500);
     }
     return;
   }
@@ -360,7 +360,9 @@ function aimCamera(t) {
 function step(dt) {
   S.t += dt;
   const t = S.t, padFire = gamepad(dt);
-  world.update(t, dt);
+  const night = world.update(t, dt, battle, S.mode);
+  sound.night(night, S.mode === 'play');
+  if (flying()) shake = Math.max(shake, night.buffet * (0.8 + 2.2 * Math.sin(t * 1.7) ** 2));
   if (S.mode !== 'pause') poseSquad(battle.squad, dt);
   drawSquad(S.mode === 'play' ? dt : 0);
   for (const f of friends) for (const p of f.g.userData.spin) p.rotation.z = t * 31;
@@ -417,7 +419,7 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
-      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
+      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
       if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...battle.squad.ships.filter((s) => !s.escort && s.state === 'ok').map((s) => [s.x, s.y, s.z])]);
