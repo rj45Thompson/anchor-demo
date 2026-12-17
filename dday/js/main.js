@@ -9,7 +9,7 @@ import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, forma
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
-import {makeSight} from './sight.js';
+import {makeSight, turnLamp, lampName} from './sight.js';
 
 import {makeCoop, SEATS} from './coop.js';
 import {makeJam} from './jam.js';
@@ -61,7 +61,11 @@ const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 // the baked smoke, sparks and fireballs; without them the game still flies, on its own sprites, and says so
 const fx = await loadFx(THREE, scene, ['fire', 'impact']).catch((e) => { console.error('D-Day: the effects did not load', e); return null; });
-const sight = makeSight($('#sight'), camera);
+const sight = makeSight(camera);
+const lampBtn = $('#lamp'), lampSay = () => { lampBtn.textContent = 'Gunsight lamp: ' + lampName(); };
+lampBtn.onclick = () => { turnLamp(); lampSay(); lampBtn.blur(); };
+addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { turnLamp(); lampSay(); } });
+lampSay();
 const combat = makeCombat(scene, camera, skin, $('#arrow'), fx);
 const hits = makeHits(camera, fx);
 let battle = newBattle();
@@ -507,7 +511,7 @@ function step(dt) {
   combat.mark(battle, flying() && S.moving <= 0 && !coop.on, storm.range);
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
-  sight.update(id, battle, S.aim[id], dt, t);
+  sight.update(id, battle, S.aim[id], dt, t, storm.range, flying() && S.moving <= 0 && !coop.on);
   const fov = S.zoom ? fitFov(30, camera.aspect, 24) : fitFov(54, camera.aspect, 44);   // held upright, 54 degrees tall was only 26 across: you could not find a fighter
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }

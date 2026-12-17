@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {texture, screenUV, vec2, vec4, select, abs} from 'three/tsl';
 import {STATIONS, clampAim, slew, dirOf, newGun, stepGun, GUN} from './rules.js';
 import {makeMount} from './guns.js';
+import {makeSight} from './sight.js';
 import {workJam, dirFrom, PATH, CLUTCH} from './jam.js';
 
 const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
@@ -34,7 +35,8 @@ export function makeCoop(renderer, scene, masked, sound) {
       const mount = makeMount(camera);
       mount.setStation(id);
       mount.spread(0.215);
-      return {id, seat, camera, mount, aim: null, want: null, gun: null, kills: 0, shake: 0, firing: false, masked: false, el: hud.children[seat]};
+      const sight = makeSight(camera);
+      return {id, seat, camera, mount, sight, aim: null, want: null, gun: null, kills: 0, shake: 0, firing: false, masked: false, el: hud.children[seat]};
     });
     api.hideViews();
   }
@@ -144,6 +146,7 @@ export function makeCoop(renderer, scene, masked, sound) {
         }
         g.shake *= Math.exp(-14 * dt);
         g.mount.update(dt, g.gun.heat);
+        g.sight.update(g.id, battle, g.aim, dt, performance.now() / 1000);
         const who = p?.connected ? 'Phone ' + (g.seat + 1) : g === mine ? 'Mouse, Q changes gun' : 'Waiting for a phone';
         const text = g.gun.locked ? jamText(g.gun.jam, p?.connected) : `${st.name} · ${who}`, el = g.el;
         if (el.children[0].textContent !== text) el.children[0].textContent = text;
