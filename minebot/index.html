@@ -10,32 +10,35 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#04050c;color:#e8edff;font:600 16px/1.2 Bahnschrift,"Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif;-webkit-tap-highlight-color:transparent}
-#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,29vw,390px);grid-template-rows:minmax(0,1fr)}
-@media(orientation:portrait){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(270px,37%,400px)}}
+#app{position:fixed;inset:0;--bw:clamp(236px,26vw,350px);--bh:0px}
+@media(orientation:portrait){#app{--bw:0px;--bh:clamp(250px,32%,370px)}}
 [hidden]{display:none!important}
 /* the field */
-#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#04050c;container-type:size}
+#stage{position:absolute;inset:0;overflow:hidden;background:#04050c;container-type:size}
 #cv,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fx{pointer-events:none;mix-blend-mode:screen}
-#hud{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:flex-start;justify-content:flex-end;padding:6px 6px 0 106px;pointer-events:none}
-.stat{border:10px solid transparent;border-image:url(ui/panel.svg) 16 fill;padding:0 3px;min-width:74px;text-align:center}
-.stat i{display:block;font:600 11px/1 inherit;letter-spacing:.14em;color:#7df3ff;font-style:normal;text-transform:uppercase}
-.stat b{display:block;font-size:24px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
+#hud{position:absolute;left:0;right:var(--bw);top:0;display:flex;gap:5px;align-items:center;justify-content:center;padding:6px 6px 0 106px;pointer-events:none}
+.stat{border:7px solid transparent;border-image:url(ui/panel.svg) 16 fill;display:flex;align-items:center;gap:4px;min-height:42px;padding:0 3px 0 0}
+.stat img{width:34px;height:34px;object-fit:contain;flex:none}.stat img:not([src]){display:none}.stat img[src]+span i{display:none}
+.stat>span{display:block;min-width:34px;flex:1}
+.stat i{display:block;font:600 11px/1 inherit;letter-spacing:.1em;color:#7df3ff;font-style:normal;text-transform:uppercase}
+.stat b{display:block;font-size:21px;line-height:1.02;font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
+.stat.money,.stat.wave{text-align:center}.stat.money{min-width:64px;padding:0 3px}.stat.wave{min-width:58px;padding:0 3px}
 .stat.money b{color:#ffd166}.stat small{display:block;font-size:11px;color:#9fb0e6}
 .stat.money.pop b{animation:pop .35s}@keyframes pop{40%{transform:scale(1.28)}}
-.bar{height:7px;margin-top:3px;background:#1a1f42;overflow:hidden}.bar u{display:block;height:100%;background:#39e75f;transform-origin:0 50%;transition:transform .15s}
+.bar{height:6px;margin-top:2px;background:#1a1f42;overflow:hidden}.bar u{display:block;height:100%;background:#39e75f;transform-origin:0 50%;transition:transform .15s}
 .bar.low u{background:#ff5a63}.stat.cargo .bar u{background:#ffd166}
-@media(orientation:portrait){#hud{flex-wrap:wrap;padding-left:104px}.stat{min-width:0;flex:1 1 72px;border-width:8px}.stat b{font-size:20px}}
-#now{position:absolute;left:10px;bottom:8px;right:10px;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-shadow:0 2px 0 #000,0 0 12px #000}
+@media(orientation:portrait){#hud{flex-wrap:wrap;padding-left:104px;justify-content:flex-start}.stat{flex:1 1 80px}}
+#now{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(var(--bh) + 8px);right:calc(var(--bw) + 10px);pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-shadow:0 2px 0 #000,0 0 12px #000}
 #now b{font-size:clamp(26px,7cqmin,46px);line-height:1;letter-spacing:.06em;color:#ffd166;font-weight:700}
 #now b.SHOOT{color:#ff6b6b}#now b.FLEE,#now b.REPAIR{color:#7df3ff}#now b.BUILD,#now b.UPGRADE,#now b.SELL{color:#57f287}
 #why{font-size:15px;color:#cfd9ff}#log{font-size:13px;color:#8fa0d6;max-height:2.4em;overflow:hidden}
-#banner{position:absolute;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0;font-size:clamp(38px,13cqmin,92px);font-weight:700;letter-spacing:.08em;color:#fff;text-shadow:0 4px 0 #000,0 0 26px #ff5a63}
+#banner{position:absolute;left:0;right:var(--bw);top:27%;text-align:center;pointer-events:none;opacity:0;font-size:clamp(38px,13cqmin,92px);font-weight:700;letter-spacing:.08em;color:#fff;text-shadow:0 4px 0 #000,0 0 26px #ff5a63}
 #banner small{display:block;font-size:.34em;letter-spacing:.2em;color:#ffd166;text-shadow:0 2px 0 #000}
 #banner.show{animation:sweep 2.1s cubic-bezier(.2,.8,.2,1)}
 @keyframes sweep{0%{opacity:0;transform:translateX(-14%)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:translateX(9%)}}
 #banner.good{text-shadow:0 4px 0 #000,0 0 26px #39e75f}
-#teach{position:absolute;left:50%;transform:translateX(-50%);bottom:clamp(78px,17cqh,120px);width:min(430px,calc(100% - 20px));border:14px solid transparent;border-image:url(ui/panel.svg) 16 fill;text-align:center;animation:rise .35s}
+#teach{position:absolute;left:calc((100% - var(--bw)) / 2);transform:translateX(-50%);bottom:calc(var(--bh) + clamp(62px,13cqh,110px));width:min(430px,calc(100% - var(--bw) - 20px));border:14px solid transparent;border-image:url(ui/panel.svg) 16 fill;text-align:center;animation:rise .35s}
 @keyframes rise{from{opacity:0;margin-bottom:-24px}}
 #teach span{display:block;font-size:17px;line-height:1.25;color:#ffc2bd;margin:0 2px 8px}
 #teachgo{width:100%;min-height:52px;font-size:21px;animation:beat 1s infinite}
@@ -47,27 +50,30 @@ button:hover{border-image-source:url(ui/btn-hover.svg)}button:active{border-imag
 button:disabled{border-image-source:url(ui/btn-off.svg);color:#777d92;cursor:default}
 button:focus-visible,textarea:focus-visible{outline:2px solid #7df3ff;outline-offset:1px}
 button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{border-image-source:url(ui/go-hover.svg)}button.go:active{border-image-source:url(ui/go-down.svg)}
-/* the drone's brain */
-#brain{display:flex;flex-direction:column;min-width:0;min-height:0;background:#090b1c;border-left:2px solid #2f3768;padding:8px 8px max(8px,env(safe-area-inset-bottom));gap:7px}
-@media(orientation:portrait){#brain{border-left:0;border-top:2px solid #2f3768}}
+/* the drone's brain: cards floating over the field */
+#brain{position:absolute;top:0;bottom:0;right:0;width:var(--bw);display:flex;flex-direction:column;padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) 6px;gap:6px;pointer-events:none}
+#brain>header,#brain>.row,#brain .rule,#brain .none{pointer-events:auto}
+@media(orientation:portrait){#brain{top:auto;left:0;width:auto;height:var(--bh)}}
 #brain header{display:flex;align-items:center;gap:6px}
-#brain h2{margin:0;flex:1;font-size:19px;letter-spacing:.14em;color:#7df3ff;line-height:1}
-#brain h2 small{display:block;margin-top:4px;font-size:12px;letter-spacing:.02em;color:#8fa0d6;font-weight:600}
+#brain h2{margin:0;flex:1;font-size:19px;letter-spacing:.14em;color:#7df3ff;line-height:1;text-shadow:0 2px 0 #000,0 0 10px #000}
+#brain h2 small{display:block;margin-top:4px;font-size:12px;letter-spacing:.02em;color:#b9c6f2;font-weight:600}
 #pause,#speed{min-width:58px;border-width:8px;padding:0 2px;font-size:14px}
-#rules{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2f3768 transparent}
-.rule{display:grid;grid-template-columns:54px minmax(0,1fr) 44px;gap:4px;align-items:center;border:8px solid transparent;border-image:url(ui/panel.svg) 16 fill;transition:filter .2s}
-.rule.fire{border-image-source:url(ui/rule-on.svg);filter:drop-shadow(0 0 5px #39e75f88)}
+#speed{margin-left:auto}
+#rules{flex:0 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2f3768 transparent;pointer-events:auto}
+#brain>.row{margin-top:auto}
+.rule{flex:none;display:grid;grid-template-columns:54px minmax(0,1fr) 42px;gap:4px;align-items:center;border:8px solid transparent;border-image:url(ui/panel.svg) 16 fill;transition:filter .2s}
+.rule.fire{border-image-source:url(ui/rule-on.svg);filter:drop-shadow(0 0 6px #39e75faa)}
 .rule .ico{position:relative;align-self:stretch;display:grid;place-items:center}
 .rule .ico img{width:54px;height:54px;object-fit:contain}.rule .ico img:not([src]){visibility:hidden}
 .rule .ico em{position:absolute;left:-2px;top:-3px;font-style:normal;font-size:13px;color:#8fa0d6}
 .rule .lines{display:flex;flex-direction:column;gap:3px;min-width:0}
-.pick{display:block;width:100%;text-align:left;min-height:38px;border-width:6px;padding:0 2px;letter-spacing:0;line-height:1.1}
-.pick i{display:block;font-style:normal;font-size:10px;letter-spacing:.16em;color:#7df3ff}
-.pick b{display:block;font-size:15px;font-weight:600}
+.pick{display:block;width:100%;text-align:left;min-height:40px;border-width:6px;padding:0 2px;letter-spacing:0;line-height:1.08}
+.pick b{display:block;font-size:16px;font-weight:600}
 .pick[data-k=a] b{color:#ffe08a}
 .mv{display:flex;flex-direction:column;gap:3px}.mv button{border-width:6px;padding:0;min-height:40px;font-size:15px}
 .row{display:flex;gap:6px}.row button{flex:1}
-@media(max-height:520px) and (orientation:landscape){#brain{padding:5px;gap:5px}#brain h2 small{display:none}#brain h2{font-size:15px;letter-spacing:.08em}.rule{grid-template-columns:38px minmax(0,1fr) 36px;border-width:6px;gap:3px}.rule .ico img{width:38px;height:38px}.pick{border-width:5px;min-height:32px}.pick i{display:inline;font-size:9px;letter-spacing:.06em;margin-right:4px}.pick b{display:inline;font-size:13.5px}.mv button{min-height:32px;border-width:5px}button{min-height:40px}#pause,#speed{min-width:48px;border-width:6px;font-size:12px}.stat{border-width:7px;min-width:58px}.stat b{font-size:18px}.stat small{display:none}#why{font-size:13px}#log{display:none}#teach{bottom:52px;border-width:10px}#teach span{font-size:14px;margin-bottom:6px}#teachgo{min-height:44px;font-size:17px}}
+@media(max-height:520px) and (orientation:landscape){#brain{padding-top:5px;gap:5px}#brain h2{display:none}.rule{grid-template-columns:34px minmax(0,1fr) 34px;border-width:6px;gap:3px}.rule .ico img{width:34px;height:34px}.pick{border-width:5px;min-height:38px}.pick b{font-size:15px}.mv button{min-height:38px;border-width:5px}button{min-height:40px}#brain>.row button{border-width:7px;padding:0 2px;font-size:15px;letter-spacing:.03em}#pause,#speed{min-width:58px;border-width:6px;font-size:13px}.stat{border-width:6px;min-height:40px}.stat img{width:28px;height:28px}.stat>span{min-width:28px}.stat b{font-size:17px}.stat.money{min-width:50px}.stat.wave{min-width:50px}.stat small{display:none}#why{font-size:13px}#log{display:none}#teach{bottom:48px;border-width:10px}#teach span{font-size:14px;margin-bottom:6px}#teachgo{min-height:44px;font-size:17px}}
+@media(orientation:portrait){#brain h2 small,#log{display:none}}
 /* cards over the game */
 #cover,#sheet{position:fixed;inset:0;display:grid;place-items:center;padding:14px;z-index:5}
 #cover{background:radial-gradient(#04050c66,#04050ccc)}#sheet{background:#04050cd9}
@@ -95,20 +101,20 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
   <div id="stage">
     <canvas id="cv"></canvas><canvas id="fx"></canvas>
     <div id="hud">
-      <div class="stat money"><i>Money</i><b id="sMoney">$0</b></div>
-      <div class="stat"><i>Wave</i><b id="sWave">0/10</b><small id="sNext"></small></div>
-      <div class="stat cargo"><i>Cargo</i><b id="sCargo">0</b><div class="bar"><u id="bCargo"></u></div></div>
-      <div class="stat"><i>Drone</i><b id="sDrone">100</b><div class="bar"><u id="bDrone"></u></div></div>
-      <div class="stat"><i>Base</i><b id="sBase">100</b><div class="bar"><u id="bBase"></u></div></div>
+      <div class="stat money"><span><b id="sMoney">$0</b></span></div>
+      <div class="stat wave"><span><i>Wave</i><b id="sWave">0/10</b><small id="sNext"></small></span></div>
+      <div class="stat cargo" title="Cargo"><img data-art="rock" alt=""><span><i>Cargo</i><b id="sCargo">0</b><div class="bar"><u id="bCargo"></u></div></span></div>
+      <div class="stat" title="Drone"><img data-art="drone" alt=""><span><i>Drone</i><b id="sDrone">100</b><div class="bar"><u id="bDrone"></u></div></span></div>
+      <div class="stat" title="Base"><img data-art="base" alt=""><span><i>Base</i><b id="sBase">100</b><div class="bar"><u id="bBase"></u></div></span></div>
     </div>
     <div id="banner"></div>
     <div id="now"><b id="act"></b><span id="why"></span><span id="log"></span></div>
     <div id="teach" hidden><span></span><button type="button" class="go" id="teachgo">Teach it to shoot</button></div>
   </div>
   <div id="brain">
-    <header><h2>DRONE BRAIN<small>It does the first rule that fits, from the top.</small></h2><button type="button" id="speed">x1</button><button type="button" id="pause">PAUSE</button></header>
+    <header><h2>DRONE BRAIN<small>The top rule that fits wins.</small></h2><button type="button" id="speed">x1</button><button type="button" id="pause">PAUSE</button></header>
     <div id="rules"></div>
-    <div class="row"><button type="button" id="add">+ NEW RULE</button><button type="button" id="tellbtn" class="go">JUST TELL IT</button></div>
+    <div class="row"><button type="button" id="add">+ RULE</button><button type="button" id="tellbtn" class="go">TELL IT</button></div>
   </div>
 </div>
 <div id="cover"><div class="card">
@@ -129,7 +135,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
 <script type="module">
 import * as Sprites from './sprites.js';
-import {W, H, BASE, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules, describe} from './game.js';
+import {W, H, BASE, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules} from './game.js';
 const $ = (s) => document.querySelector(s), cv = $('#cv'), g = cv.getContext('2d'), stage = $('#stage');
 let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) return r.filter((x) => CONDITIONS[x.c] && ACTIONS[x.a]); } catch (_) {} return STARTER.map((r) => ({...r})); })();
 let w = createWorld(Date.now() % 100000), running = false, speed = 1, log = '', last = performance.now(), acc = 0, endAt = 0, quiet = 0, offered = null, offeredAt = 0;
@@ -139,13 +145,15 @@ function save() { localStorage.setItem('minebot-rules', JSON.stringify(rules)); 
 // the pictures on the rule cards and the start card are the game's own models, once they are photographed
 let icons = null;
 const ICON = {MINE: 'rock', SELL: 'base', SHOOT: 'pirate', FLEE: 'drone', REPAIR: 'base', BUILD: 'turret', UPGRADE: 'turret', IDLE: 'drone'};
+const SHORT_C = {always: 'Always', enemy_near: 'Pirate near', enemy_close: 'Pirate on me', hull_low: 'Hull low', base_hurt: 'Base hurt', cargo_full: 'Cargo full', cargo_some: 'Carrying ore', at_base: 'At base', can_build: 'Turret money', can_upgrade: 'Upgrade money'};
+const SHORT_A = {MINE: 'Mine ore', SELL: 'Sell ore', SHOOT: 'Shoot', FLEE: 'Run home', REPAIR: 'Repair', BUILD: 'Build turret', UPGRADE: 'Upgrade', IDLE: 'Do nothing'};
 function dress() { if (!icons) return; document.querySelectorAll('img[data-art]').forEach((im) => { const u = icons[im.dataset.art]; if (im.getAttribute('src') !== u) im.src = u; }); }
 Sprites.load().then(() => { const a = Sprites.ready(); icons = {rock: a.rocks[2].toDataURL(), base: a.base.toDataURL(), turret: a.turret.toDataURL(), pirate: a.pirate[0].toDataURL(), drone: a.drone[0].toDataURL()}; dress(); })
   .catch((e) => console.warn('minebot: the models did not load, the plain shapes stay', e));
 
 /* ---------------- the brain: rules as cards, choices as big plates ---------------- */
 function drawRules() {
-  $('#rules').innerHTML = rules.map((r, i) => `<div class="rule" data-i="${i}"><span class="ico"><em>${i + 1}</em><img data-art="${ICON[r.a]}" alt=""></span><span class="lines"><button type="button" class="pick" data-k="c"><i>WHEN</i><b>${CONDITIONS[r.c]}</b></button><button type="button" class="pick" data-k="a"><i>DO</i><b>${ACTIONS[r.a]}</b></button></span><span class="mv"><button type="button" data-m="up" aria-label="move up"${i ? '' : ' disabled'}>&#9650;</button><button type="button" data-m="x" aria-label="delete">&times;</button></span></div>`).join('') || '<div class="none">No rules: the drone will do nothing, very peacefully.</div>';
+  $('#rules').innerHTML = rules.map((r, i) => `<div class="rule" data-i="${i}"><span class="ico"><em>${i + 1}</em><img data-art="${ICON[r.a]}" alt=""></span><span class="lines"><button type="button" class="pick" data-k="c" aria-label="when ${CONDITIONS[r.c]}"><b>${SHORT_C[r.c]}</b></button><button type="button" class="pick" data-k="a" aria-label="do: ${ACTIONS[r.a]}"><b>${SHORT_A[r.a]}</b></button></span><span class="mv"><button type="button" data-m="up" aria-label="move up"${i ? '' : ' disabled'}>&#9650;</button><button type="button" data-m="x" aria-label="delete">&times;</button></span></div>`).join('') || '<div class="none">No rules: the drone will do nothing, very peacefully.</div>';
   dress();
 }
 function choose(title, table, current, then) {
@@ -166,6 +174,14 @@ $('#prog').onclick = () => { const r = parseWords($('#words').value); if (!r.len
   rules = programRules(rules, r); save(); drawRules(); $('#say').textContent = "Plain words become rules. Rules you don't mention stay as they are."; $('#sheet').hidden = true; banner('PROGRAMMED', r.length + (r.length > 1 ? ' new rules' : ' new rule'), true); };
 $('#speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('#speed').textContent = 'x' + speed; };
 $('#pause').onclick = () => { if (w.over || !$('#cover').hidden) return; running = !running; $('#pause').textContent = running ? 'PAUSE' : 'PLAY'; };
+
+// with more rules than fit, the list follows the rule that is firing; a finger or wheel on the list takes it back for a while
+let handsOff = 0;
+for (const ev of ['pointerdown', 'touchmove', 'wheel']) $('#rules').addEventListener(ev, () => { handsOff = performance.now() + 5000; }, {passive: true});
+function keepInView(row) {
+  const box = $('#rules'), top = row.offsetTop - box.offsetTop;
+  if (top < box.scrollTop) box.scrollTop = top; else if (top + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + row.offsetHeight - box.clientHeight;
+}
 
 /* ---------------- what the game offers to teach, at the moment it matters ---------------- */
 const has = (a) => rules.some((r) => r.a === a);
@@ -217,9 +233,11 @@ let sw = 0, sh = 0, dpr = 1, k = 1, ox = 0, oy = 0, rot = false;
 function fit() {
   sw = stage.clientWidth; sh = stage.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(sw * dpr); cv.height = Math.round(sh * dpr);
-  rot = sh > sw * 1.08;
-  const top = rot ? 118 : sh < 520 ? 52 : 74, fw = rot ? 372 : 590, fh = rot ? 586 : 370;
-  k = Math.min(sw / fw, (sh - top) / fh); ox = sw / 2; oy = top + (sh - top) / 2;
+  const b = $('#brain').getBoundingClientRect(), up = matchMedia('(orientation:portrait)').matches;
+  const x1 = up ? sw : sw - b.width, y1 = up ? sh - b.height : sh;
+  rot = y1 > x1 * 1.08;
+  const top = up ? 104 : sh < 520 ? 48 : 64, fw = rot ? 372 : 590, fh = rot ? 586 : 370;
+  k = Math.min(x1 / fw, (y1 - top) / fh); ox = x1 / 2; oy = top + (y1 - top) / 2;
   if (fx) fxSize();
 }
 const at = (x, y) => (rot ? [ox - (y - H / 2) * k, oy + (x - W / 2) * k] : [ox + (x - W / 2) * k, oy + (y - H / 2) * k]);
@@ -288,6 +306,7 @@ function watch(dt) {
 
 /* ---------------- drawing ---------------- */
 const space = new Image(); space.src = 'art/space-backdrop.webp';
+const ground = new Image(); ground.src = 'art/asteroid.webp';
 let droneYaw = 0, droneWas = null;
 const frameOf = (list, dx, dy) => { const n = list.length; return list[((Math.round(Math.atan2(dx, dy) / (Math.PI * 2) * n) % n) + n) % n]; };
 function sprite(im, x, y, size) { const p = at(x, y), s = size * k; g.drawImage(im, p[0] - s / 2, p[1] - s / 2, s, s); }
@@ -304,6 +323,8 @@ function draw(dt, now) {
   g.fillStyle = '#ffffff70'; for (let i = 0; i < 70; i++) { const tw = 0.6 + 0.4 * Math.sin(now / 700 + i); g.globalAlpha = tw; g.fillRect((i * 97 + now * 0.004 * (1 + i % 3)) % sw, (i * 173) % sh, 1.5, 1.5); }
   g.globalAlpha = 1;
   if (shake > 0.3) { g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= Math.exp(-7 * dt); }
+  if (ground.naturalWidth) { const p = at(W / 2, H / 2), s = 820 * k; g.save(); g.translate(p[0], p[1]); g.rotate((rot ? Math.PI / 2 : 0) + Math.sin(now / 23000) * 0.06);
+    g.drawImage(ground, -s / 2, -s / 2, s, s); g.restore(); }
   const art = Sprites.ready(), d = w.drone;
   for (let i = 0; i < w.ore.length; i++) { const o = w.ore[i];
     if (art) sprite(art.rocks[o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2], o.x, o.y + Math.sin(now / 900 + o.x) * 2.5, 30 + o.amt * 0.75);
@@ -367,9 +388,10 @@ function hud() {
   if ((o && o.a) !== (offered && offered.a)) { offered = o; offeredAt = performance.now(); if (o) { $('#teach span').textContent = o.why; $('#teachgo').textContent = o.say; } }
   $('#teach').hidden = !o;
   const rows = $('#rules').children; for (let i = 0; i < rows.length; i++) rows[i].classList.toggle('fire', running && i === d.rule);
+  if (running && rows[d.rule]?.classList.contains('rule') && performance.now() > handsOff) keepInView(rows[d.rule]);
   const act = $('#act'), a = running ? d.act : '';
   put(act, a ? DOING[a] : ''); if (act.className !== a) act.className = a;
-  put($('#why'), !running ? '' : (d.rule < 0 || !rules[d.rule]) && stuffed() ? 'Cargo is full and no rule tells it to sell, so it is just floating there.' : d.rule < 0 || !rules[d.rule] ? 'No rule fits, so it is just floating there.' : 'Rule ' + (d.rule + 1) + ': ' + describe(rules[d.rule]));
+  put($('#why'), !running ? '' : (d.rule < 0 || !rules[d.rule]) && stuffed() ? 'Cargo is full and no rule tells it to sell, so it is just floating there.' : d.rule < 0 || !rules[d.rule] ? 'No rule fits, so it is just floating there.' : '');
   put($('#log'), running ? log : '');
 }
 function frame(now) {
