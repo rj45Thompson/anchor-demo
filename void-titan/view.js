@@ -507,13 +507,17 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const headW=()=>boss.pivot.localToWorld(boss.headLocal.clone());
 
  /* weapons, held by the hero models */
+ /* rj-tripo-4-weapons: the scythe and the staff are props/scythe.glb and props/staff.glb, stood along +Y from the hand like the parts below:
+    h = length, y = where the butt sits under the grip, ry = the turn that puts the scythe's blade in the screen plane. One load per kind. */
+ const WPN_GLB={scythe:{h:1.75,y:-.25,ry:0},staff:{h:1.9,y:-.5,ry:0}},wpnSrc=new Map();
+ const wpnModel=kind=>{if(!wpnSrc.has(kind))wpnSrc.set(kind,loader.loadAsync('props/'+kind+'.glb').then(gl=>{const d=WPN_GLB[kind],m=gl.scene,box=new THREE.Box3().setFromObject(m),p=new THREE.Group();m.position.y-=box.min.y;p.add(m);p.scale.setScalar(d.h/(box.max.y-box.min.y));p.position.y=d.y;p.rotation.y=d.ry;m.traverse(n=>{if(n.isMesh)n.castShadow=true});return p}));return wpnSrc.get(kind)};
+ for(const k in WPN_GLB)wpnModel(k);
  function weapon(kind,mat){const g=new THREE.Group(),M=(geo,pos,rot)=>{const m=new THREE.Mesh(geo,mat);if(pos)m.position.set(...pos);if(rot)m.rotation.set(...rot);g.add(m);return m};
   // built along +Y from the hand
+  if(WPN_GLB[kind]){wpnModel(kind).then(p=>{g.add(p.clone());markDirty()});return g}
   if(kind==='blade'||kind==='swordshield')M(new THREE.BoxGeometry(.06,1.25,.02),[0,.62,0]);
-  if(kind==='staff'){M(new THREE.CylinderGeometry(.035,.035,1.7,6),[0,.35,0]);M(new THREE.SphereGeometry(.13,10,8),[0,1.22,0])}
   if(kind==='hammer'){M(new THREE.CylinderGeometry(.04,.04,1.1,6),[0,.5,0]);M(new THREE.BoxGeometry(.5,.28,.28),[0,1.05,0])}
   if(kind==='axe'){M(new THREE.CylinderGeometry(.035,.035,1,6),[0,.45,0]);M(new THREE.BoxGeometry(.38,.42,.04),[.16,.85,0])}
-  if(kind==='scythe'){M(new THREE.CylinderGeometry(.03,.03,1.6,6),[0,.6,0]);M(new THREE.TorusGeometry(.45,.035,6,16,Math.PI*.8),[-.42,1.35,0],[0,0,Math.PI*.15])}
   if(kind==='bow')M(new THREE.TorusGeometry(.6,.03,6,20,Math.PI),[0,0,0],[0,0,-Math.PI/2]);
   if(kind==='gun'){M(new THREE.BoxGeometry(.16,.75,.16),[0,.3,0]);M(new THREE.BoxGeometry(.12,.25,.12),[0,.72,0])}
   if(kind==='lyre'){M(new THREE.TorusGeometry(.28,.03,6,16,Math.PI*1.4),[0,.35,0]);M(new THREE.CylinderGeometry(.01,.01,.5,4),[0,.35,0])}
@@ -524,7 +528,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
     procedural stickmen for Doodle and Sketch; both share springs for follow-through and a Verlet ragdoll for falling down */
  const heroes=new Map();globalThis.__sbfHeroes=heroes;const heroSrc={},HERO_H=2.9,ARMED=new Set(['blade','daggers','hammer','axe','scythe','swordshield']);
  const gore=createGore({scene,camera,heroes,boss,ROSTER,coarse,reduce,headW,puff,onSever:(id,x,y)=>{const me=mineNow.find(m=>m===id),near=!me&&lastS&&lastS.h.some(h=>mineNow.includes(h.id)&&Math.abs(h.x-x)<3);if(me||near)lensAt(x,y,-.3,me?1.3:.8,me?.35:.2,me?3:2)}});globalThis.__sbfGore=gore;
- const saws=createChainsaws({scene,heroes,ROSTER,coarse,puff});globalThis.__sbfSaws=saws;   // gore.js: blood spray, splats, wounds, severed limbs
+ const saws=createChainsaws({scene,heroes,ROSTER,coarse,puff,loader,markDirty});globalThis.__sbfSaws=saws;   // gore.js: blood spray, splats, wounds, severed limbs
  // the pack stores one placeholder skin (#1f1f1f) for every character; each hero gets its own tone (the goblin keeps its green)
  const SKIN={Storm:'#c68642',Blade:'#e0ac69',Frost:'#ffdbac',Ember:'#8d5524',Aegis:'#f1c27d',Lumen:'#5c3a1e',Volt:'#e0ac69',Titan:'#a0663a',Shade:'#f5d0b5',Hawk:'#ffe0bd',Echo:'#7a4a2a',Rivet:'#d29c6b',Zen:'#e8b98f',Tempo:'#f1c27d',Star:'#c68642',Kage:'#ffdbac',Valor:'#8d5524',Brew:'#e0ac69',Rage:'#f3c9a0'};
  function skinTone(m,r){m.traverse(n=>{if(n.isMesh&&n.material.name==='Skin'&&SKIN[r.n]){n.material=n.material.clone();n.material.color.set(SKIN[r.n])}})}
