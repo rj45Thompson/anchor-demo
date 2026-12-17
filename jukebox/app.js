@@ -451,7 +451,7 @@ function feel(seat, ok) {
 // Stop and Band buttons in that corner) there is no way out to hit by accident: the arcade's Close (on its page, same
 // site) and the Back button of this page on its own are put away, and come back on the results and in the menus.
 function guardExits() {
-  const away = app.running || app.duetOpen;
+  const away = app.running || app.duetOpen || !!document.querySelector("details.credits[open]");
   for (const el of [document.getElementById("fsBack"), (() => { try { return window.frameElement?.ownerDocument.getElementById("arcBar"); } catch { return null; } })()]) {
     if (el && (el.style.visibility === "hidden") !== away) el.style.visibility = away ? "hidden" : "";
   }
