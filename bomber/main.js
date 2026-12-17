@@ -390,10 +390,10 @@ function pickMap() {   // -1 is Random: a different stage every round
   let m; do { m = Math.floor(Math.random() * MAPS.length); } while (g && m === g.map); return m;
 }
 const readyBanner = (v) => { const m = MAPS[v.map || 0]; showBanner('はじめ！', `${m.jp} · ${m.name}`, '#ffd166', 1300); };
+const howToLines = () => [matchMedia('(pointer:coarse)').matches ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
 function howTo(asked = false) {   // three lines: by themselves on the first round anyone plays here, and from the pause menu after that
   if (!asked) try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
-  const touch = matchMedia('(pointer:coarse)').matches, el = $('howto');
-  el.innerHTML = [touch ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
+  const el = $('howto'); el.innerHTML = howToLines();
   el.hidden = false; clearTimeout(howTo.t); howTo.t = setTimeout(() => { el.hidden = true; }, 9000);
 }
 let lastT = 0;
@@ -581,9 +581,22 @@ function togglePause() {
   $('pM').onclick = (e) => { toggleMusic(); e.currentTarget.textContent = musicLabel(); };
   $('pS').onclick = (e) => { toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
   $('pG').onclick = (e) => { setSafe((safe + 1) % 3); if (safe === 0) { e.currentTarget.textContent = 'Full graphics - reloading'; location.reload(); } else e.currentTarget.textContent = safe === 1 ? 'Effects off (tap again if still dark)' : 'Simple graphics on'; };
-  $('pH').onclick = () => { togglePause(); howTo(true); };
+  $('pH').onclick = () => {   /* read it paused: the round waits until you come back */
+    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:34px">遊び方<small>HOW TO PLAY</small></div><div class="helplines">${howToLines()}</div><div class="btns" style="margin-top:14px"><button class="b" id="hOk">Got it</button></div></div>`;
+    $('hOk').onclick = () => { paused = false; togglePause(); };
+  };
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
+/* The page's BACK button (arcade/fit.js) leaves at once. During a match a stray tap must not end the game: pause and ask first. */
+let leaving = false;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('#fsBack'); if (!b || leaving || mode !== 'play') return;
+  e.stopPropagation(); e.preventDefault();
+  if (!paused && !(net && !isHost)) paused = true;
+  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">退出<small>LEAVE THE MATCH?</small></div><div class="btns" style="margin-top:22px"><button class="b" id="xStay">Keep playing</button><button class="b ghost" id="xLeave">Leave</button></div></div>`;
+  $('xStay').onclick = () => { paused = false; menu.innerHTML = ''; };
+  $('xLeave').onclick = () => { leaving = true; leaveNet(); b.click(); setTimeout(() => { leaving = false; clearDyn(); mainMenu(); }, 700); };
+}, true);
 function leaveNet() { if (cfg.online) { for (const k of Object.keys(picks)) delete picks[k]; try { Object.assign(picks, JSON.parse(localStorage.getItem('bakudan.pick')) || {}); } catch { /* storage blocked */ } } try { net?.leave(); } catch { /* already gone */ } net = null; cfg.online = false; for (const k of Object.keys(remote)) delete remote[k]; }
 function onlineMenu() {
   menu.innerHTML = `<div class="panel"><div class="title" style="font-size:52px">オンライン<small>ONLINE</small></div><div class="sub">No server: browsers connect directly. One person hosts and shares the 4-letter code.</div>

@@ -165,10 +165,14 @@ export function step(g, input) {
   }
   // sudden death
   if (g.t > ROUND) g.order ??= stoneOrder(g.grid);
+  const contest = new Set(g.players.filter((p) => p.alive).map((p) => p.team)).size > 1;
   while (g.t > ROUND && (g.stones || 0) < g.order.length && (g.stones || 0) <= (g.t - ROUND) / STONE_EVERY) {
     const [x, y] = g.order[g.stones || 0]; g.stones = (g.stones || 0) + 1; g.grid[y][x] = 3;
     g.bombs = g.bombs.filter((b) => Math.round(b.x) !== x || Math.round(b.y) !== y); g.items = g.items.filter((i) => i.x !== x || i.y !== y);
-    for (const p of g.players) if (p.alive) {   // crushed only if most of you is on the tile; an overlapping shoulder is pushed clear
+    // everyone left runs to the same last tile: one stone must not end them all, or no round is ever won. Most knockouts survives it.
+    const up = g.players.filter((p) => p.alive), under = up.filter((p) => Math.round(p.x) === x && Math.round(p.y) === y);
+    const spared = contest && under.length && under.length === up.length ? under.sort((a, b) => b.kills - a.kills || ((a.id + g.seed) & 3) - ((b.id + g.seed) & 3))[0] : null;
+    for (const p of g.players) if (p.alive && p !== spared) {   // crushed only if most of you is on the tile; an overlapping shoulder is pushed clear
       if (Math.round(p.x) === x && Math.round(p.y) === y) { p.alive = false; p.dead = g.t; g.events.push({ e: 'die', id: p.id, by: -1, x: p.x, y: p.y }); }
       else if (Math.abs(p.x - x) < 0.5 + R && Math.abs(p.y - y) < 0.5 + R) { p.x = Math.round(p.x); p.y = Math.round(p.y); }
     }

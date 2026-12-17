@@ -153,4 +153,21 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   for (let n = 0; n < 625; n++) { const p = { 0: n % 5 - 1, 1: (n / 5 | 0) % 5 - 1, 2: (n / 25 | 0) % 5 - 1, 3: (n / 125 | 0) - 1 }; eq([...castFor(p, [0, 1, 2, 3])].sort(), [0, 1, 2, 3]); }
 }
 
+// 25. a match must be able to end after you are knocked out: CPUs that all shelter on the last tile are not all crushed by one stone
+{
+  const { makeGame, step, botInput, DT } = await import('./core.js');
+  let draws = 0;
+  for (let s = 1; s <= 40; s++) {
+    const g = makeGame(s, 4, { map: s % 5 }); g.players[0].alive = false;
+    const memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0, easy: true }));
+    while (g.winner === null && g.t < 240) {
+      const inp = {}; for (const p of g.players) if (p.id && p.alive) { memos[p.id].cool -= DT; inp[p.id] = botInput(g, p, memos[p.id]); }
+      step(g, inp);
+    }
+    if (g.winner === null) throw new Error('round never ended, seed ' + s);
+    if (g.winner < 0) draws++;
+  }
+  if (draws > 8) throw new Error(`${draws} of 40 CPU-only finishes were draws`);
+}
+
 console.log('core ok');
