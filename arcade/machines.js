@@ -2,7 +2,7 @@
 // models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
-import {PLACED, MACHINES, cabinetAt, BOSS_ID, DOOR} from './places.js';
+import {PLACED, MACHINES, POSTER, cabinetAt, BOSS_ID, DOOR} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
 
@@ -68,6 +68,17 @@ export function createMachines(T, root, {V, hall, high}) {
     }).catch((e) => console.error('arcade hall: ' + s.cab.model + ' did not load', e));
   }
   for (const s of MACHINES) { const b = new T.Mesh(new T.BoxGeometry(s.r * 1.5, s.h, s.r * 1.6), pickMat); b.position.set(s.x, s.h / 2, s.z); b.rotation.y = s.yaw; b.userData.cab = s; b.visible = false; picks.push(b); root.add(b); }
+  // the recruitment poster (ui/we-want-you.webp), framed, on two posts
+  if (POSTER) {
+    const g = new T.Group(); g.position.set(POSTER.x, 0, POSTER.z); g.rotation.y = POSTER.yaw; root.add(g);
+    const w = 1.62, hh = w * 4 / 3, y = 0.62 + hh / 2, wood = new T.MeshStandardMaterial({color: 0x2a1a10, roughness: 0.55, metalness: 0.2});
+    const box = (bw, bh, bd, x, by, z, m) => { const b = new T.Mesh(new T.BoxGeometry(bw, bh, bd), m); b.position.set(x, by, z); g.add(b); };
+    box(w + 0.14, hh + 0.14, 0.07, 0, y, -0.04, wood);
+    for (const k of [-1, 1]) { box(0.09, 0.66, 0.09, k * w * 0.4, 0.33, -0.04, wood); box(0.12, 0.05, 0.55, k * w * 0.4, 0.025, -0.04, wood); }
+    const mat = new T.MeshBasicMaterial({color: 0x8d7a58, fog: false}), face = new T.Mesh(new T.PlaneGeometry(w, hh), mat); face.position.set(0, y, 0.002); g.add(face);
+    new T.TextureLoader().load(new URL('./ui/we-want-you.webp', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; mat.color.setScalar(0.92); mat.needsUpdate = true; });
+    const hit = new T.Mesh(new T.BoxGeometry(w + 0.2, hh + 0.7, 0.4), pickMat); hit.position.set(0, (hh + 0.7) / 2, 0); hit.userData.cab = POSTER; hit.visible = false; g.add(hit); picks.push(hit);
+  }
   // the door: a click or tap on its frame walks there and goes through
   const dh = new T.Mesh(new T.BoxGeometry(2.2, DOOR.h, 0.9), pickMat); dh.position.set(DOOR.x, DOOR.h / 2, DOOR.z); dh.rotation.y = DOOR.yaw; dh.userData.cab = DOOR; dh.visible = false; picks.push(dh); root.add(dh);
   // phone-speed: the screen backs, lit edges and floor glows of every machine, one draw each (merge.js); the live screens and names stay apart

@@ -238,3 +238,17 @@ body.pf #fsHint{left:12px!important;transform:none!important;top:max(8px,env(saf
 body:not(.desk) #lStick{width:clamp(124px,30vmin,150px);height:clamp(124px,30vmin,150px);left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 38px)}
 body:not(.desk) #lStick::before{content:'';position:absolute;inset:-22px;border-radius:50%}
 @media (orientation:portrait){body:not(.desk) #lobby #hubAct{max-width:calc(100vw - 206px);right:max(12px,env(safe-area-inset-right))}}
+
+/* the recruitment poster's card */
+#posterCard{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#05030fd9;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
+#posterCard[hidden]{display:none}
+#posterCard .pcin{display:flex;gap:22px;align-items:center;max-width:min(860px,100%);max-height:100%}
+#posterCard img{display:block;height:min(84dvh,640px);width:auto;box-shadow:0 0 0 5px #2a1a10,0 14px 40px #000c;pointer-events:none}
+#posterCard .pctx{display:flex;flex-direction:column;gap:12px;color:#f3e7c8;font-family:var(--body);min-width:0;max-width:330px}
+#posterCard h2{margin:0;font:900 clamp(24px,5.4vmin,38px)/1.05 var(--disp);letter-spacing:.04em;color:#fff3c4}
+#posterCard p{margin:0;font-size:15px;line-height:1.4}
+#posterCard .pcb{display:grid;place-items:center;box-sizing:border-box;min-height:48px;border:8px solid transparent;border-image:url(ui/plate.svg) 12 fill;background:none;color:#fff;font:800 14px var(--disp);letter-spacing:.1em;text-decoration:none;cursor:pointer;padding:0 10px;border-radius:0}
+#posterCard .pcb.go{border-image-source:url(ui/plate-gold.svg);color:#fff3c4}
+#posterCard .pcb.go:hover{border-image-source:url(ui/plate-gold-hover.svg)}
+#posterCard .pcb.go:active{border-image-source:url(ui/plate-gold-down.svg)}
+@media (orientation:portrait){#posterCard .pcin{flex-direction:column;gap:14px}#posterCard img{height:min(52dvh,520px)}#posterCard .pctx{max-width:340px;text-align:center}}

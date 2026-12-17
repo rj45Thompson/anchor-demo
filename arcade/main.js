@@ -84,7 +84,24 @@ function start() {
 
   /* ---------------- playing a machine ---------------- */
   let pushing = false;
+  // the recruitment poster's card: the poster large, and the way to send a game in (a new issue on the site's repository, its form filled in)
+  function poster(open) {
+    let box = $('#posterCard');
+    if (!box) {
+      const body = ['Name of your game:', '', 'Link to play it:', '', 'How many players (1, 2-4, online):', '', 'Phone, PC or both:', '', 'Anything else we should know:', ''].join('\n');
+      const url = 'https://github.com/rj45Thompson/anchor-demo/issues/new?title=' + encodeURIComponent('Game for the arcade: ') + '&body=' + encodeURIComponent(body);
+      box = document.createElement('div'); box.id = 'posterCard'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Send in your game');
+      box.innerHTML = '<div class="pcin"><img alt="We want you to put your game in the arcade. Multiplayer unlocked." src="' + HERE + 'ui/we-want-you.webp"><div class="pctx"><h2>Got a game?<br>Send it in.</h2><p>If it runs in a browser it can have a cabinet here. Tell us what it is and where to play it.</p><a class="pcb go" target="_blank" rel="noopener"><span>SEND IN MY GAME</span></a><button type="button" class="pcb">NOT NOW</button></div></div>';
+      box.querySelector('a').href = url;
+      box.querySelector('button').onclick = () => poster(false);
+      box.addEventListener('pointerdown', (e) => { if (e.target === box) poster(false); });
+      addEventListener('keydown', (e) => { if (box.hidden) return; e.stopImmediatePropagation(); if (e.code === 'Escape') poster(false); }, true);
+      document.body.appendChild(box);
+    }
+    box.hidden = !open; if (open) { auto = null; lobby.halt(); sfx.play('ui_click'); }
+  }
   function play(s) {
+    if (s.cab.poster) { poster(true); return; }
     if (leaving || pushing) return;
     // in the hall the camera pushes into the machine's screen first, then the game starts
     if (ROOM === 'hall' && !s.cab.door && !(s.cab.broken && coarse)) {
@@ -111,7 +128,7 @@ function start() {
       location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM === 'school' ? '&room=school' : ''))); }
     else game.open(s.cab);
   }
-  function goCabinet(s) { if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
+  function goCabinet(s) { if (s.cab.poster) { poster(true); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
   function pick(ray) { const h = ray.intersectObjects(machines.picks, false)[0]; if (!h) return false; goCabinet(h.object.userData.cab); return true; }
   // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
   const finished = (id) => { try { return localStorage.getItem('lab.done.' + id) === '1'; } catch (e) { return false; } };   // a lesson's challenge done on this device (school/lessons/back.js)
@@ -120,7 +137,7 @@ function start() {
     if (coarse && cab && $('#hubAct').dataset.st !== 'cabinet') playAt = performance.now();
     const b = $('#hubAct');
     if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' is out of order on phones</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
-    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
   $('#hubAct').onclick = () => { if (!cab) lobby.act.emote(); else if (performance.now() - playAt > 450) play(cab); };   // a tap meant for WAVE, as a machine came into reach, starts nothing
