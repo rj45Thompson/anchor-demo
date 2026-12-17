@@ -121,7 +121,7 @@ export function buildHall(V, root, {high}) {
   for (const s of [-1, 1]) { const strip = add(new T.PlaneGeometry(0.09, 12), lit(CYAN), s * 3.0, 0.012, 5.6); strip.rotation.x = -Math.PI / 2; const g = spill(1.0, 12.6, CYAN, s * 3.0, 0.014, 5.6, 0, 0.25); g.rotation.x = -Math.PI / 2; }
 
   let labTick = null, live = null;
-  if (ROOM === 'school') { live = new T.Group(); live.name = 'lab-live'; labTick = dressLab({T, camera: V.camera, scene: V.scene, place: (file, h, x, y, z, yaw) => loadOnce(V, new URL('./models/' + file, import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('lab prop ' + file + ' did not load', e)), add, tex, canvas, lit, spill, live, high, HALL}); }
+  if (ROOM === 'school') { live = new T.Group(); live.name = 'lab-live'; labTick = dressLab({T, load: (file) => loadOnce(V, new URL('./models/' + file, import.meta.url).href), camera: V.camera, scene: V.scene, place: (file, h, x, y, z, yaw) => loadOnce(V, new URL('./models/' + file, import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('lab prop ' + file + ' did not load', e)), add, tex, canvas, lit, spill, live, high, HALL}); }
   mergeStatic(T, group, [group]);
   // the hall's modelled decor (decor/): a real frame round the school door. Each simply joins when it arrives
   if (ROOM === 'hall') {

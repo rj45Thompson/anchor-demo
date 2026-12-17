@@ -206,10 +206,11 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true}));sp.position.set(x,y,z);sp.scale.set(s,s*.6,1);nebulae.push(sp);scene.add(sp)};const nebulae=[];
 
  /* stages: every boss fights in its own place (UC-SBF6 step 8); title and boss select use the void (step 8a) */
- const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0},backW:{value:.62}},
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0},backW:{value:.62},skyMap:{value:null},skyAmt:{value:0}},
   vertexShader:'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt,backW;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/backW,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
+  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt,backW,skyAmt;uniform sampler2D skyMap;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));if(skyAmt>0.){vec2 q=vec2(atan(vp.x,-vp.z)*.477465+.5,clamp((y+.06)/.62,0.,1.));c=mix(c,texture2D(skyMap,q).rgb,skyAmt*(1.-smoothstep(.72,1.,q.y))*smoothstep(-.14,-.04,y));}c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/backW,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
  sky.renderOrder=-10;scene.add(sky);scene.background=null;
+ new THREE.TextureLoader().load(new URL('./art/sky-dome.webp',import.meta.url).href,t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;const U=sky.material.uniforms;U.skyMap.value=t;U.skyAmt.value=stageId==='void'?1:0;markDirty()});   // the void's painted storm sky (art/SOURCES.txt)
  const canvasTex=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
  // forceSinglePass on every see-through double-sided material in this game (all glows or flat cards: one pass draws the same picture): three.js
  // otherwise draws them back-then-front, flagging the material for a rebuild twice per draw, every frame (measured 2026-12-10)
@@ -247,7 +248,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
     propLoad('throne',44,(p,m)=>{p.position.set(-24,-6,-85);p.rotation.y=.35;m.traverse(o=>{if(o.isMesh){o.material.fog=false;o.material.color.multiplyScalar(.62)}});g.add(p);p.updateMatrixWorld(true)});
    const shards=[];for(let i=0;i<18;i++){const s=crystal(2+Math.random()*4,i%3?0x43208f:0x7c3aed,i%3?.6:.14);s.position.set((Math.random()-.5)*260,Math.random()*70-5,-110-Math.random()*80);s.userData.r=Math.random()*2;g.add(s);shards.push(s)}
    g.userData.shards=shards;return g},
-  doom(){const g=new THREE.Group();const tex=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#3a0a05';c.fillRect(0,0,w,h);for(let i=0;i<90;i++){c.strokeStyle=`rgba(255,${80+Math.random()*120|0},20,${.4+Math.random()*.6})`;c.lineWidth=1+Math.random()*3;c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*40;c.lineTo(x,y)}c.stroke()}});
+  doom(){const g=new THREE.Group();const tex=new THREE.TextureLoader().load(new URL('./art/planet-backdrop.webp',import.meta.url).href,()=>markDirty());tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;
    const planet=new THREE.Mesh(new THREE.SphereGeometry(60,48,32),new THREE.MeshBasicMaterial({map:tex,fog:false}));planet.position.set(70,10,-230);g.add(planet);g.userData.spin=planet;
    const rim=disc(78,radial([[0,'rgba(0,0,0,0)'],[.74,'rgba(0,0,0,0)'],[.78,'rgba(255,90,30,.7)'],[1,'rgba(255,60,20,0)']]));rim.position.set(70,10,-235);g.add(rim);
    const chunk=flat(0x1a0503);for(let i=0;i<14;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(2+Math.random()*5,0),chunk);r.position.set(-140+Math.random()*120,Math.random()*60,-120-Math.random()*60);g.add(r)}return g},
@@ -265,7 +266,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
  const decos={};let stageId=null;
  function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;STAGE_RIM.value=heroRim(id);STAGE_DARK.value=heroDark(id);markDirty();
-  const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
+  const U=sky.material.uniforms;U.skyAmt.value=id==='void'&&U.skyMap.value?1:0;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
   // seraph-silhouette: a stage whose boss is as pale as its sky (STAGES back) darkens the sky directly behind the boss
   U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;U.backW.value=T.backW??.62;scene.fog.color.set(T.fog);   // seraph-pale-on-pale: backW is how wide the dark sky behind the boss reaches, so a wide boss's wing tips stand on it
   hemi.color.set(T.hemi[0]);hemi.groundColor.set(T.hemi[1]);rimL.color.set(T.rim[0]);rimR.color.set(T.rim[1]);voidGlow.color.set(T.rim[0]);

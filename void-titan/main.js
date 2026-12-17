@@ -37,7 +37,7 @@ const view=createView($('#view'));
 view.loaded.then(()=>$('#load').remove()).catch(e=>{const l=$('#load'),b=document.createElement('button');console.error('boss model',e);l.textContent='The boss could not load. Check your connection. ';b.type='button';b.textContent='Try again';b.style.cssText='min-height:40px;padding:0 16px;margin-left:8px;font:inherit;color:#fff;background:#3a160a;border:1px solid #f0b429;border-radius:8px;cursor:pointer';b.onclick=()=>location.reload();l.append(b);l.style.zIndex=99});
 
 /* ---------------- app state ---------------- */
-const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},sendT:0,fxOut:[],paused:false,picks:[],mode:null,acc:0,mod:null,modC:null};
+const app={joinTok:0,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},sendT:0,fxOut:[],paused:false,picks:[],mode:null,acc:0,mod:null,modC:null};
 // app.mod: the mod this fight runs, {mod,id} (checked), or null; app.modC: it compiled (mods.js compileMod), for names and buttons on this screen
 // app.local: [{slot, heroId, ch}] players on THIS device
 
@@ -112,6 +112,7 @@ function show(id){menus.swap(id);ms.leave(id);s3.screen(id);if(id==='#title'||id
 function landScreen(){app.screen=undefined;const s=app.role==='guest'?app.snap:app.S?snapshot(app.S):null;if(!s){if(app.role==='guest')show('#loadcard');else show(null);return}$('#select').hidden=true;syncScreens(s)}
 const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
 // the card between two screens while something is awaited (a room, a match, the lobby): never the title or a half-built screen
+$('#lcCancel').onclick=()=>{app.joinTok++;toMenu('')};   // br-loadcard-cancel: the card has a way out, and a room that answers afterwards is closed
 function wait(t){$('#lcT').textContent=t;$('#lcS').textContent='';show('#loadcard')}
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function toMenu(msg){view.endIntro();shop.close();delete document.body.dataset.room;$('#bsRoom').hidden=true;if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
@@ -152,8 +153,9 @@ const guestHandlers={
   // the room's mod, whoever made the room: checked here too; one this page refuses is said, never played under its name
   if(m.mod){const v=validateMod(m.mod.mod);if(!v.ok)throw new Error('the room runs a mod this page refuses: '+v.errors.slice(0,3).join('; '));setMod({mod:v.mod,id:m.mod.id})}else setMod(null)}};
 async function startGuest(roomId,ch,create=false){status((create?'Opening room ':'Joining room ')+roomId+'…');
- try{const link=await net.join(roomId,{ch,create,mod:create?app.mod:null,name:save.data.name||''},guestHandlers);becomeGuest(link,ch);return true}
- catch(e){setMod(null);home(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
+ const tok=++app.joinTok;
+ try{const link=await net.join(roomId,{ch,create,mod:create?app.mod:null,name:save.data.name||''},guestHandlers);if(tok!==app.joinTok){link.close();return false}becomeGuest(link,ch);return true}
+ catch(e){if(tok!==app.joinTok)return false;setMod(null);home(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
 function becomeGuest(link,ch){app.link=link;app.role='guest';app.screen=undefined;app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
  $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();landScreen();goFull();status('')}
 
@@ -206,7 +208,8 @@ $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK'
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('OPENING ROOM…');app.mode='room';await startGuest(net.code4(),ch,true)});
 $('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');$('#hsWhy').textContent='Type the 4-letter room code';$('#code').focus();return}pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+c+'…');app.mode='room';await startGuest(c,ch)})};
 $('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('FINDING A FIGHT…');app.mode='quick';
- try{becomeGuest(await net.quickPlay({ch,name:save.data.name||''},guestHandlers,status),ch)}catch(e){home(e.message)}});
+ const tok=++app.joinTok;
+ try{const link=await net.quickPlay({ch,name:save.data.name||''},guestHandlers,t=>{if(tok===app.joinTok)status(t)});if(tok!==app.joinTok){link.close();return}becomeGuest(link,ch)}catch(e){if(tok===app.joinTok)home(e.message)}});
 $('#invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+app.link.room;try{await navigator.clipboard.writeText(url);view.warn('INVITE LINK COPIED',url)}catch(_){view.warn('ROOM '+app.link.room,url)}};
 function changeHero(){app.pickPhase=app.role==='guest'?app.snap&&app.snap.ph:app.S&&app.S.phase;pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h)setHeroCh(app.S,h,ch)}
@@ -326,7 +329,6 @@ function buildBossGrid(s){$('#bsVersus').hidden=!(app.role==='guest'&&hostOf(s))
  app.gridKey=JSON.stringify(done)}
 $('#bsFight').onclick=()=>s3.bosses.fight();
 $('#bsHero').onclick=()=>{app.pickFrom=null;changeHero()};
-$('#bsLeave').onclick=()=>toMenu('');
 // which card shows follows the fight's phase, for every role
 // the room strip on the boss select: the code to tell a friend, who is here
 function roomStrip(s){const on=app.mode==='room'&&!!(app.link&&app.link.room);$('#bsRoom').hidden=!on;if(!on){delete document.body.dataset.room;return}document.body.dataset.room=app.link.room;
@@ -432,7 +434,7 @@ if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSce
 // going back out (RJ 12-14). Escape on the screens that had no way out of their own: the mirror's hero select (it went back AND opened the
 // pause sheet), the Armory and the Versus setup. Capture phase, so nothing else acts on the same press.
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;
- const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':!$('#vres').hidden?'#vrLeave':null,el=b&&document.querySelector(b);
+ const b=!$('#loadcard').hidden?'#lcCancel':!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':!$('#vres').hidden?'#vrLeave':null,el=b&&document.querySelector(b);
  if(el&&el.offsetParent!==null&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
 // the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu.
 // The Escape starts at the body, as a real key does: a handler that takes it stops the rest (sent to window, all of them ran)

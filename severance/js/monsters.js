@@ -6,6 +6,9 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
 import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 
+// nothing of them comes closer to the lens than this, in metres along the floor
+const LENS = 0.72;
+const nudge = { x: 0, z: 0 };
 // where the soles and the fallen rest: the top of the floor ribs
 const GROUND = 0.03;
 let clips = null;
@@ -80,6 +83,15 @@ const TRAIL = { lArm: ['lArm', 'lFore', 'lHand'], lFore: ['lFore', 'lHand'], rAr
   lUp: ['lUp', 'lLeg', 'lFoot'], lLeg: ['lLeg', 'lFoot'], rUp: ['rUp', 'rLeg', 'rFoot'], rLeg: ['rLeg', 'rFoot'], head: ['head'] };
 
 class Part {
+  keepIn(world, camera) {
+    for (let i = 0; i < this.p.length; i++) {
+      const p = this.p[i], q = this.q[i];
+      world.push(p.x, p.z, this.r, nudge);
+      p.x += nudge.x; p.z += nudge.z; q.x += nudge.x; q.z += nudge.z;
+      if (p.y > 2.8) { p.y = 2.8; q.y = 2.8; }
+      clearOfLens(p, q, camera, 0.5);
+    }
+  }
   constructor(scene, holder, bones, size, vel) {
     this.scene = scene; this.mesh = holder; this.bones = bones; this.t = 0; this.rest = false;
     scene.add(holder);
@@ -97,9 +109,10 @@ class Part {
     this.acc = 0; this.landed = false;
   }
   get position() { return this.p[0]; }
-  update(dt, fx) {
+  update(dt, fx, camera) {
     this.t += dt;
     if (this.rest) return;
+    if (fx) this.keepIn(fx.world, camera);
     this.acc = Math.min(this.acc + dt, 0.05);
     const h = 1 / 120, P = this.p, Q = this.q, floor = GROUND + this.r;
     let speed = 0;
@@ -155,6 +168,17 @@ class Part {
     this.mesh.traverse((o) => { if (o.isSkinnedMesh) { o.geometry.dispose(); o.material.dispose(); o.skeleton.dispose(); } });
   }
 }
+
+function clearOfLens(p, q, camera, min) {
+  if (!camera) return false;
+  const c = camera.position, dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, d = Math.hypot(dx, dy, dz);
+  if (d >= min || d < 1e-6) return false;
+  const k = (min - d) / d;
+  p.x += dx * k; p.z += dz * k; p.y += dy * k * 0.3;
+  if (q) { q.x += dx * k; q.z += dz * k; q.y += dy * k * 0.3; }
+  return true;
+}
+const HOLD = ['head', 'headTop', 'neck', 'chest', 'hips', 'lArm', 'lFore', 'lHand', 'rArm', 'rFore', 'rHand', 'lUp', 'lLeg', 'lFoot', 'rUp', 'rLeg', 'rFoot'];
 
 export class MonsterView {
   constructor(scene, mon, frame, fx) {
@@ -223,17 +247,75 @@ export class MonsterView {
     const { pos, fwd, right } = this.frame.at(0);
     const at = (f, r) => pos.clone().addScaledVector(fwd, f).addScaledVector(right, r);
     switch (mon.from) {
-      case 'door-l': return at(3.1, -1.75);
-      case 'door-r': return at(3.1, 1.75);
-      case 'side-l': return at(2.0, -1.8);
-      case 'side-r': return at(2.0, 1.8);
-      case 'ceiling': return at(2.6, mon.lane * 0.5).setY(3.1);
-      case 'low': return at(2.4, mon.lane * 0.6).setY(-this.def.height * 0.95);
+      // they start inside the corridor: against the wall, under the ceiling, flat on the floor. never inside the stone
+      case 'door-l': return this.inside(at(3.1, -1.05));
+      case 'door-r': return this.inside(at(3.1, 1.05));
+      case 'side-l': return this.inside(at(2.3, -1.05));
+      case 'side-r': return this.inside(at(2.3, 1.05));
+      case 'ceiling': return this.inside(at(2.6, mon.lane * 0.5)).setY(Math.max(0.25, 2.75 - this.def.height));
+      case 'low': return this.inside(at(2.6, mon.lane * 0.6));
       case 'face': return at(0.92, 0);
       // it lies beyond the end of the creep, so it is in front of you the whole way
       case 'sleep': return this.frame.at(Math.min(mon.ahead || 4.6, this.frame.room)).pos.clone().addScaledVector(right, mon.lane * 1.25);
       default: return this.frame.at(Math.min(10, this.frame.room)).pos.clone().addScaledVector(right, mon.lane * 0.6);
     }
+  }
+
+  inside(v) {
+    this.fx.world.push(v.x, v.z, 0.35 * this.size, nudge);
+    v.x += nudge.x; v.z += nudge.z;
+    return v;
+  }
+
+  // after the take has posed it: move the whole body so no part is in a wall, then so no part is in the lens
+  keepClear(camera) {
+    const world = this.fx.world, p = V();
+    for (let pass = 0; pass < 2; pass++) {
+      this.root.updateMatrixWorld(true);
+      let x0 = 0, x1 = 0, z0 = 0, z1 = 0;
+      for (const k of HOLD) {
+        const b = this.b[k];
+        if (!b || this.cutBones.includes(b)) continue;
+        b.getWorldPosition(p);
+        world.push(p.x, p.z, 0.07 * this.size, nudge);
+        if (nudge.x < x0) x0 = nudge.x; if (nudge.x > x1) x1 = nudge.x;
+        if (nudge.z < z0) z0 = nudge.z; if (nudge.z > z1) z1 = nudge.z;
+      }
+      if (!x0 && !x1 && !z0 && !z1) break;
+      this.root.position.x += x0 + x1; this.root.position.z += z0 + z1;
+    }
+    // the lens: back off along the line from it, by however much the nearest hand or head is over the line
+    const c = camera.position;
+    let ax = this.root.position.x - c.x, az = this.root.position.z - c.z;
+    let L = Math.hypot(ax, az);
+    if (L < 0.05) { ax = -camera.matrixWorld.elements[8]; az = -camera.matrixWorld.elements[10]; L = Math.hypot(ax, az) || 1; }
+    ax /= L; az /= L;
+    const min = LENS + 0.1 * this.size;
+    this.root.updateMatrixWorld(true);
+    let back = 0;
+    for (const k of HOLD) {
+      const b = this.b[k];
+      if (!b || this.cutBones.includes(b)) continue;
+      b.getWorldPosition(p);
+      const depth = (p.x - c.x) * ax + (p.z - c.z) * az;
+      if (min - depth > back) back = min - depth;
+    }
+    if (back > 0) { this.root.position.x += ax * back; this.root.position.z += az * back; this.root.updateMatrixWorld(true); }
+  }
+
+  // the same for one that has gone to physics: every point of it
+  holdRagdoll(camera) {
+    const a = this.actor, x = a.x, px = a.px, world = this.fx.world, p = V(), q = V();
+    let moved = false;
+    for (let i = 0; i < x.length; i += 3) {
+      p.set(x[i], x[i + 1], x[i + 2]); q.set(px[i], px[i + 1], px[i + 2]);
+      world.push(p.x, p.z, 0.08 * this.size, nudge);
+      if (nudge.x || nudge.z) { p.x += nudge.x; p.z += nudge.z; q.x = p.x; q.z = p.z; moved = true; }
+      if (p.y > 2.85) { p.y = 2.85; q.y = 2.85; moved = true; }
+      if (clearOfLens(p, q, camera, LENS)) moved = true;
+      x[i] = p.x; x[i + 1] = p.y; x[i + 2] = p.z; px[i] = q.x; px[i + 1] = q.y; px[i + 2] = q.z;
+    }
+    if (moved) a._bonesFromPoints(a.ref);
   }
 
   place(mon, camera, dt, enc) {
@@ -251,8 +333,8 @@ export class MonsterView {
       this.pos.copy(this.spawnAt).addScaledVector(fwd, Math.max(0, mon.t - 0.9) * 2.6);
     } else {
       const goal = pos.clone().addScaledVector(fwd, 1.08).addScaledVector(right, mon.lane * 0.28);
-      // one that was asleep has to get off the floor before it can come at you
-      const u = mon.from === 'sleep' ? Math.max(0, (mon.u - 0.42) / 0.58) : mon.u, e = u * u * (1.6 - 0.6 * u);
+      // one that was asleep, or flat on the floor, has to get up before it can come at you
+      const u = mon.from === 'sleep' || mon.from === 'low' ? Math.max(0, (mon.u - 0.42) / 0.58) : mon.u, e = u * u * (1.6 - 0.6 * u);
       if (mon.from === 'dark' && this.frame.room > 2.5) {
         const d = Math.min(10, this.frame.room) * (1 - e) + 1.08 * e;
         this.pos.copy(this.frame.at(d).pos).addScaledVector(right, mon.lane * 0.6 * (1 - e) + mon.lane * 0.28 * e);
@@ -264,7 +346,7 @@ export class MonsterView {
         const k = 1 - Math.pow(1 - mon.t / 0.38, 3);
         const out = this.spawnAt.clone().lerp(goal, 0.34); out.y = 0;
         this.pos.lerpVectors(this.spawnAt, out, k);
-      } else if (mon.from === 'ceiling' || mon.from === 'low') this.pos.y *= Math.max(0, 1 - (u + 0.1) * 6);
+      } else if (mon.from === 'ceiling') this.pos.y *= Math.max(0, 1 - (u + 0.1) * 6);
       if (mon.state === 'strike') { this.pos.addScaledVector(fwd, -0.3 * Math.min(1, mon.t / 0.9)); lean = mon.crawling ? 0 : 0.12; }
     }
     if (this.held && this.lurch) this.pos.lerp(camera.position.clone().setY(this.pos.y), 0.22 * this.lurch);
@@ -278,9 +360,10 @@ export class MonsterView {
   }
 
   update(mon, camera, dt, enc) {
-    for (const p of this.parts) p.update(dt, this.fx);
+    for (const p of this.parts) p.update(dt, this.fx, camera);
     if (this.rag) {
       this.actor.update(dt);
+      this.holdRagdoll(camera);
       for (const bone of this.cutBones) bone.scale.setScalar(0.001);
       this.deadT += dt; return;
     }
@@ -303,6 +386,7 @@ export class MonsterView {
     if (this.held && this.track) this.track.speed = 0.04;
     this.actor.update(dt);
     this.pose(mon, camera, enc);
+    this.keepClear(camera);
     for (const bone of this.cutBones) bone.scale.setScalar(0.001);
   }
 
@@ -321,6 +405,10 @@ export class MonsterView {
         const part = ['leg_l', 'leg_r', 'shoulder_l', 'shoulder_r', 'head'][Math.random() * 5 | 0];
         this.actor.hit({ part, dir: { x: Math.random() - 0.5, y: 0.7, z: Math.random() - 0.5 }, power: 0.16 + Math.random() * 0.14 });
       }
+      return;
+    }
+    if (mon.from === 'low' && !this.up) {
+      this.up = this.play('getup_front', 2.3, { again: true, fade: 0 });
       return;
     }
     if (mon.from === 'sleep' && !this.up) {

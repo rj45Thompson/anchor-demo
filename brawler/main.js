@@ -507,6 +507,7 @@ function handle(events) {
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
     if (e.type === 'parry') banner('Counter');
+    if (e.type === 'pickup' && !grabKnown) { grabKnown = true; localStorage.setItem('suds.grabTip', '1'); }
     // the counter is the best move in the game: said once, the first time someone blocks without timing it
     if (e.type === 'block' && !events.some((v) => v.type === 'parry') && g.players.some((q) => q.id === e.id) && !localStorage.getItem('suds.counterTip')) {
       localStorage.setItem('suds.counterTip', '1');
@@ -560,12 +561,22 @@ function hud(dt) {
   const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
   if (busy) place = null;
   const pr = $('#prompt');
-  pr.hidden = !place;
-  if (place) {
-    const text = (place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
+  const lift = !place && mode === 'play' && canTeachGrab();
+  pr.hidden = !place && !lift;
+  if (place || lift) {
+    const text = lift ? (touchy ? 'GRAB picks it up' : 'Pick it up  [I]') : (place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
     if (pr.textContent !== text) pr.textContent = text;
   }
   $('[data-pad=special]').hidden = false;
+}
+
+// until somebody has picked something up once, standing next to a thing says how
+let grabKnown = !!localStorage.getItem('suds.grabTip');
+function canTeachGrab() {
+  if (grabKnown) return false;
+  const p = g.players[net?.role === 'guest' ? 1 : 0];
+  if (!p || p.hold || p.held != null || !['idle', 'walk'].includes(p.state)) return false;
+  return g.objects.some((o) => Math.hypot(o.x - p.x, (o.z - p.z) * 1.2) < 1.15);
 }
 
 // ---- loop ----

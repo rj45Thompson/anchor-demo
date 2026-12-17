@@ -46,7 +46,7 @@ function chalk(canvas) {
 }
 
 // add(geo, mat, x, y, z, ry) puts a still mesh in the room (it is merged later); `live` is a group that is never merged, for what moves
-export function dressLab({T, camera, scene, place, add, tex, canvas, lit, spill, live, high, HALL}) {
+export function dressLab({T, load, camera, scene, place, add, tex, canvas, lit, spill, live, high, HALL}) {
   const iron = new T.MeshStandardMaterial({color: 0x26302d, roughness: 0.45, metalness: 0.8});
   const copper = new T.MeshStandardMaterial({color: 0xb8692f, roughness: 0.35, metalness: 0.9, emissive: 0x3a1500});
   const wood = new T.MeshStandardMaterial({color: 0x3b2a18, roughness: 0.85});
@@ -127,8 +127,29 @@ export function dressLab({T, camera, scene, place, add, tex, canvas, lit, spill,
     }
   }
 
+  // the host (RJ 12-16: a mad scientist in the lab), left of Blueprint. Idles, waves when you arrive and now and then after. Its wave clip
+  // walks off after 4.5 s, so only that much is played before fading back to idle
+  let host = null, hostLast = null;
+  if (load) load('scientist-host.glb').then((got) => {
+    const o = got.scene, b = new T.Box3().setFromObject(o, true), k = 2.25 / (b.max.y - b.min.y);
+    const h = new T.Group(); o.scale.multiplyScalar(k); o.position.y = -b.min.y * k; o.traverse((n) => { if (n.isMesh) { n.frustumCulled = false; n.castShadow = high; } });
+    h.add(o); h.position.set(-2.05, 0, -2.75); h.rotation.y = 0.32; live.add(h);
+    const mix = new T.AnimationMixer(o), clip = (name) => { const c = got.animations.find((a) => a.name === name); if (!c) throw new Error('the host has no "' + name + '" clip'); return mix.clipAction(c); };
+    host = {mix, idle: clip('idle'), wave: clip('wave'), waving: false, at: null, next: null};
+    host.wave.setLoop(T.LoopOnce, 1); host.idle.play();
+    globalThis.__labHost = host;
+  }).catch((e) => console.error('lab: the host did not load', e));
+  const hostTick = (t) => {
+    const dt = Math.min(0.1, hostLast === null ? 0.016 : Math.max(0, t - hostLast)); hostLast = t;
+    if (host.next === null) host.next = t + 1.2;
+    if (!host.waving && t > host.next) { host.waving = true; host.at = t; host.wave.reset().play(); host.idle.crossFadeTo(host.wave, 0.35, false); }
+    else if (host.waving && t - host.at > 4.1) { host.waving = false; host.next = t + 22; host.idle.enabled = true; host.idle.reset().play(); host.wave.crossFadeTo(host.idle, 0.4, false); }
+    host.mix.update(dt);
+  };
+
   let next = 0;
   return (t) => {
+    if (host) hostTick(t);
     if (fx) {
       fx.update(Math.min(0.1, last === null ? 0.016 : Math.max(0, t - last)), camera); last = t;
       if (t > nextBolt) { nextBolt = t + 3 + Math.random() * 3; const c = coils[Math.random() < 0.5 ? 0 : 1]; fx.play('discharge', {position: live.localToWorld(new T.Vector3(c.x, c.y, c.z)), scale: 2.4}); }
