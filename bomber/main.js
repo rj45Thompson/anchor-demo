@@ -79,14 +79,15 @@ function buildStatics() {   // the border walls stand ON the grid's solid edge t
 }
 const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling petals or snow
   { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, tree: 0xffffff, petals: [0xff86b3, 0xffabc9] },
-  { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, tree: 0x9fe08a, petals: [0xa6e06a, 0xd9f7a0] },
-  { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, tree: 0xdfeaff, petals: [0xffffff, 0xdcecff] },
+  { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, tree: 0xffffff, petals: [0xa6e06a, 0xd9f7a0] },
+  { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, tree: 0xffffff, petals: [0xffffff, 0xdcecff] },
   { sky: 0x2a1208, ground: 0x3a2412, floor: 0xffd9a8, tree: 0xffb070, petals: [0xff9a3d, 0xffc46a] },
   { sky: 0x080c24, ground: 0x16203f, floor: 0xb9c4ea, tree: 0xb0a2ff, petals: [0xb9a8ff, 0xded4ff] },
 ];
 let theme = THEMES[0];
 const treeMats = new Set();
-const tintTrees = () => { for (const m of treeMats) m.color.set(theme.tree); };
+const groves = {};   // one set of trees per kind; the map decides which is showing
+const tintTrees = () => { for (const m of treeMats) m.color.set(theme.tree); const kind = theme === THEMES[1] ? 'bamboo' : theme === THEMES[2] ? 'snow' : 'tree'; for (const k in groves) groves[k].visible = k === kind; };
 function applyTheme(map) {
   theme = THEMES[map] || THEMES[0];
   scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground); floor.material.color.set(theme.floor);
@@ -102,14 +103,14 @@ function applyTheme(map) {
       const t = gltf.scene.clone(), k = 5.3 * sc / size.y; t.scale.setScalar(k); t.position.set(x, -box.min.y * k, z); t.rotation.y = turn; scene.add(t);
     }
   }, undefined, (e) => console.error('torii.glb', e));
-  loader.load(new URL('./models/tree.glb', import.meta.url).href, (gltf) => {
-    const box = new THREE.Box3().setFromObject(gltf.scene), k = 6.4 / (box.max.y - box.min.y);
-    gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; treeMats.add(m); });
+  for (const [kind, file, tall] of [['tree', 'tree', 6.4], ['bamboo', 'tree-bamboo', 6.2], ['snow', 'tree-snow', 6.4]]) loader.load(new URL(`./models/${file}.glb`, import.meta.url).href, (gltf) => {
+    const box = new THREE.Box3().setFromObject(gltf.scene), k = tall / (box.max.y - box.min.y), grove = groves[kind] = new THREE.Group();
+    gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; if (kind === 'tree') treeMats.add(m); });
     [[-11, -5], [11.5, -2], [-12, 5], [12, 7], [-7, -11], [8, -11]].forEach(([x, z], i) => {
-      const t = gltf.scene.clone(); t.scale.setScalar(k * (0.9 + (i % 3) * 0.12)); t.position.set(x, -box.min.y * k, z); t.rotation.y = i * 2.1; scene.add(t);
+      const t = gltf.scene.clone(); t.scale.setScalar(k * (0.9 + (i % 3) * 0.12)); t.position.set(x, -box.min.y * k, z); t.rotation.y = i * 2.1; grove.add(t);
     });
-    tintTrees();
-  }, undefined, (e) => console.error('tree.glb', e));
+    scene.add(grove); tintTrees();
+  }, undefined, (e) => console.error(file + '.glb', e));
 })();
 
 /* ---------------------------------------------------------------------------------------- particles */
