@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { Interior } from './interior.js';
 import { Water } from './wet.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const CELL = 4, WALL_H = 3, EYE = 1.6;
 
@@ -210,7 +212,56 @@ export class World {
     }
     path.add(new THREE.LineCurve3(prev, pts[pts.length - 1].clone()));
     this.curve = path; this.length = path.getLength();
+    if (kit && this.doorModel) this.boneDoors(g, walls, plan);
     this.scene.add(g);
+  }
+
+  // the Tripo bone door, in the wall wherever something is going to come out of one
+  boneDoors(g, walls, plan) {
+    const wanted = [];
+    for (const b of plan.beats) {
+      if (b.scare === 'door' || b.scare === 'fakeout') wanted.push([b.at + 3.4, b.at % 2 ? -1 : 1]);
+      for (const m of b.fight || []) if (m.from === 'door-l' || m.from === 'door-r') wanted.push([b.at + 3.1, m.from === 'door-l' ? -1 : 1]);
+    }
+    for (const [s, side] of wanted) {
+      const f = this.frameAt(s), p = f.pos.clone().addScaledVector(f.right, side * 2);
+      let best = null, bd = 2.3, at = null;
+      for (const w of walls) {
+        const nx = Math.sin(w.ry), nz = Math.cos(w.ry);
+        if ((f.pos.x - w.x) * nx + (f.pos.z - w.z) * nz <= 0) continue;
+        const along = Math.max(-1.05, Math.min(1.05, (p.x - w.x) * nz - (p.z - w.z) * nx));
+        const q = new THREE.Vector3(w.x + nz * along, 0, w.z - nx * along), d = q.distanceTo(p);
+        if (d < bd) { bd = d; best = w; at = q; }
+      }
+      if (!best || this.doors.some((d) => d.pos.distanceTo(at) < 2)) continue;
+      const door = new THREE.Group();
+      door.position.set(at.x + Math.sin(best.ry) * 0.52, 0, at.z + Math.cos(best.ry) * 0.52);
+      door.rotation.y = best.ry;
+      const body = this.doorModel.clone();
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.15), this.mat.void);
+      hole.position.set(0, 1.08, -0.1); hole.userData.ownGeo = true;
+      door.add(hole, body);
+      g.add(door);
+      this.doors.push({ pos: door.position.clone(), pivot: body, bone: true, open: 0, target: 0, speed: 3 });
+    }
+  }
+
+  async loadDoor() {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    try {
+      const gltf = await loader.loadAsync('models/bone-door.glb');
+      const inner = gltf.scene, box = new THREE.Box3().setFromObject(inner, true), s = 2.5 / (box.max.y - box.min.y);
+      inner.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = o.receiveShadow = this.max;
+        o.material.roughness = 0.38; o.material.roughnessMap = null; o.material.metalness = 0.06; o.material.metalnessMap = null;
+      });
+      // the file faces +X; in the wall it faces +Z
+      inner.scale.setScalar(s); inner.rotation.y = -Math.PI / 2;
+      this.doorModel = new THREE.Group();
+      this.doorModel.add(inner);
+    } catch (e) { console.warn('no bone door', e); }
   }
 
   addDoor(g, x, z, ry) {
@@ -253,7 +304,9 @@ export class World {
     this.interior.update(t, this.camera);
     for (const d of this.doors) {
       d.open += (d.target - d.open) * Math.min(1, dt * d.speed);
-      d.pivot.rotation.y = -d.open * 1.75;
+      // a bone door is already ajar: when something is behind it, it shudders
+      if (d.bone) d.pivot.rotation.z = Math.sin(t * 37) * 0.035 * d.open * Math.max(0, 1 - d.open);
+      else d.pivot.rotation.y = -d.open * 1.75;
     }
     if (this.blackout > 0) this.blackout -= dt;
     const calm = this.reduce;

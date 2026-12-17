@@ -248,6 +248,25 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   ok('level 1 has three holds, one in a fight', holds.length === 3 && holds.some((b) => b.fight));
 }
 
+// ---- the Cantor and the Warden ----
+{
+  let a = beat({ at: 0, fight: [{ kind: 'cantor', from: 'dark', after: 0, reach: 10 }] }, { mic: true });
+  run(a, 2);
+  const quiet = a.monsters[0].u;
+  a = beat({ at: 0, fight: [{ kind: 'cantor', from: 'dark', after: 0, reach: 10 }] }, { mic: true });
+  run(a, 2, 0, 0.6);
+  ok('the Cantor comes much faster while it can hear you', a.monsters[0].u > quiet * 2.2, quiet + ' ' + a.monsters[0].u);
+  a = beat({ at: 0, fight: [{ kind: 'warden', from: 'dark', after: 0, reach: 1 }] });
+  run(a, 2.6);
+  ok('the Warden bites and is still there', a.hp === MAX_HP - 1 && a.monsters[0].state === 'coming' && a.phase === 'fight');
+  a = beat({ at: 0, fight: [{ kind: 'warden', from: 'dark', after: 0, reach: 999 }], freeze: { after: 1, hold: 1.5, again: 1 } });
+  run(a, 16);
+  ok('it makes you hold still twice', a.stats.held === 2 && a.freeze.done);
+  const last = FLOORS[2].beats[FLOORS[2].beats.length - 1];
+  ok('it is the last fight of the pit', last.fight?.[0].kind === 'warden');
+  ok('the Cantor is in the cellar and the pit', [1, 2].every((f) => FLOORS[f].beats.some((b) => (b.fight || []).some((x) => x.kind === 'cantor'))));
+}
+
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 
 for (const b of bad) console.log('FAIL ' + b);

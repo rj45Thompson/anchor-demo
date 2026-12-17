@@ -132,12 +132,18 @@ export class Game {
   // moved or made a sound while they were holding still in the middle of a fight
   caught(cause) {
     const f = this.freeze;
-    f.on = false; f.done = true;
+    this.endFreeze();
     this.stats.taken++;
     this.emit('taken', {});
     this.hp -= 1;
     this.bite(null, cause);
     for (const x of this.monsters) if (x.state === 'coming') x.u = Math.max(0, x.u - 0.2);
+  }
+
+  endFreeze() {
+    const f = this.freeze;
+    f.on = false;
+    if (f.again > 0) { f.again--; f.after = this.phaseT + 4; } else f.done = true;
   }
 
   updateFreeze(dt) {
@@ -155,7 +161,7 @@ export class Game {
     if (f.give >= GIVE) { this.caught(this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return true; }
     f.t += dt;
     this.bait(f, f.t / f.hold);
-    if (f.t >= f.hold) { f.on = false; f.done = true; this.stats.held++; this.emit('held'); }
+    if (f.t >= f.hold) { this.endFreeze(); this.stats.held++; this.emit('held'); }
     return true;
   }
 
@@ -233,7 +239,7 @@ export class Game {
   startBeat(b) {
     this.beat++;
     this.monsters = [];
-    this.freeze = b.fight && b.freeze ? { after: b.freeze.after, hold: b.freeze.hold, on: false, done: false } : null;
+    this.freeze = b.fight && b.freeze ? { after: b.freeze.after, hold: b.freeze.hold, again: b.freeze.again || 0, on: false, done: false } : null;
     if (b.scare) {
       this.hold = b.scare === 'blackout' || b.scare === 'fakeout' || b.scare === 'repeat' ? 2.8 : 2;
       this.emit('scare', { kind: b.scare });
@@ -294,11 +300,15 @@ export class Game {
     if (mon.mode !== 'fight' || mon.state === 'dead') return;
     if (mon.stagger > 0) { mon.stagger -= dt; return; }
     if (mon.state === 'coming') {
-      const hunt = KINDS[mon.kind].hunts && this.motion > 0.5 ? KINDS[mon.kind].hunts : 1;
+      const k = KINDS[mon.kind];
+      const hunt = k.hears ? (this.noise > NOISE_LIMIT ? k.hears : 0.75) : k.hunts && this.motion > 0.5 ? k.hunts : 1;
       mon.u = Math.min(1, mon.u + dt / mon.reach * (mon.crawling ? 0.5 : 1) * hunt);
       if (mon.u >= 1) { mon.state = 'strike'; mon.t = 0; this.emit('lunge', { m: mon }); }
     } else if (mon.state === 'strike' && mon.t >= WINDUP * this.ease) {
-      mon.state = 'dead'; mon.t = 0; mon.vanish = true;
+      if (KINDS[mon.kind].boss) {
+        // it does not spend itself on one bite: it throws you off and comes again
+        mon.state = 'coming'; mon.t = 0; mon.u = 0.3; mon.stagger = 0.9;
+      } else { mon.state = 'dead'; mon.t = 0; mon.vanish = true; }
       this.bite(mon);
     }
   }
