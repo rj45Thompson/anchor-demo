@@ -22,10 +22,10 @@ const icon = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' +
  *  controls.js TouchPad, phones PhonePad's A/B/Y. */
 const HOWTO_ROWS = Object.freeze({
   // BOMBER_UC.md: one tool a beat (no tool swap); the bombs, B's grab and its defuse are the RAID's
-  keys: 'WASD move, Space place / fire / bomb, R turn, F grab bomb (hold: defuse), 1-4 shop',
-  mouse: 'Click place / fire / bomb, right click turn or grab a bomb (hold: defuse), the buttons below: shop, ready',
+  keys: 'WASD move, Space place / fire / bomb, R turn, F grab bomb (hold: defuse), Tab / Q walk out, 1-4 shop',
+  mouse: 'Click place / fire / bomb, right click turn or grab a bomb (hold: defuse), the buttons below: shop, ready, leave the castle',
   touch: 'Stick move, A place / fire / bomb, B turn or grab bomb (hold: defuse), Y ready, or in battle leave the castle / man the guns; pinch to zoom',
-  phone: 'Scan the code, A joins; A place / fire / bomb, B turn or grab bomb (hold: defuse), Y ready',
+  phone: 'Scan the code, A joins; A place / fire / bomb, B turn or grab bomb (hold: defuse), Y ready or leave the castle',
 });
 
 /** A how-to row: the keys row from the bindings now when the page passes them (s.keysHowto), the others as written. */

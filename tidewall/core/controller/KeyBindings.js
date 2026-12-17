@@ -182,7 +182,7 @@ export class KeyBindings {
     const L = (a) => this.label(0, a);
     // BOMBER_UC.md: one tool a beat, no tool to swap (the swap key is the no-bomb rules' sword alone, ?bombs=0)
     return this.moveWord(0) + ' move, ' + L('confirm') + ' place / fire / bomb, ' + L('rotate') + ' turn, ' + L('grab')
-      + ' grab bomb (hold: defuse), 1-4 shop';
+      + ' grab bomb (hold: defuse), ' + L('swap') + ' walk out, 1-4 shop';   // POLISH_UC.md UC-PL61 step 1
   }
 
   /** One line of the CONTROLS page for a cluster, from its keys now. enterReadies: Enter is also player 1's READY (input.js). */
