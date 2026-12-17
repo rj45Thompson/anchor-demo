@@ -235,6 +235,8 @@ h3 a:hover{color:var(--accent)}
 .links a.go{display:inline-flex;align-items:center;min-height:36px;padding:7px 12px;border-radius:8px;background:var(--accent);color:#0B1219;
   font-weight:600;text-decoration:none}
 .links a.go:hover{background:#F6A05E}
+.links .pcnote{display:none;font-size:14px;color:var(--muted)}
+@media (pointer:coarse){ .links a.go{min-height:40px} .links a.go.pcplay{display:none} .links .pcnote{display:inline} .links{gap:2px 16px} .links a{display:inline-flex;align-items:center;min-height:40px} }
 
 /* u2ue's lead card: a picture of the idea beside what it is and what it measured */
 .card.lead{grid-column:1/-1;flex-direction:row;border-color:color-mix(in srgb,var(--c-u2ue) 48%,var(--line));
@@ -821,7 +823,7 @@ h3 a:hover{color:var(--accent)}
         <p class="line">A 3D space game where AI pilots fly, trade, fight and talk, over a knowledge store you can watch reason.</p>
         <p class="more">The game shows its controls before you fly; type help in its terminal for the rest.</p>
         <ul class="tags"><li>WebGL</li><li>Game AI</li><li>3D</li></ul>
-        <p class="links"><a class="go" href="arcade/?at=starfighter">Play Star Fighter</a><a href="https://github.com/rj45Thompson/starfighter" rel="noopener">Source</a></p>
+        <p class="links"><a class="go pcplay" href="arcade/?at=starfighter">Play Star Fighter</a><span class="pcnote">Play it on a computer</span><a href="https://github.com/rj45Thompson/starfighter" rel="noopener">Source</a></p>
       </div>
     </article>
   </div>
@@ -842,7 +844,7 @@ h3 a:hover{color:var(--accent)}
         <p class="line">A knowledge engine with no neural weights over 66.4 million facts, running in your browser. Every answer carries a measured confidence and the sources behind it, and it refuses when the evidence runs out.</p>
         <p class="more">Its confidence curve was checked on held-out facts: 0.20 percentage points calibration error. It is being rebuilt with real entity identity; this build runs on the previous version of this site.</p>
         <ul class="tags"><li>Knowledge graph</li><li>Calibration</li><li>JavaScript</li></ul>
-        <p class="links"><a class="go" href="engine.html#think">Ask it a question</a><a href="engine.html#law">The anchor law</a><a href="WHITEPAPER.html">The whitepaper</a></p>
+        <p class="links"><a class="go" href="engine.html#think">Ask it a question</a><a href="engine.html#law">The anchor law</a><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/WHITEPAPER.md" rel="noopener">The whitepaper</a></p>
       </div>
     </article>
     <article id="gatefly" class="card" data-node="Gate fly-through">
@@ -1046,7 +1048,7 @@ h3 a:hover{color:var(--accent)}
       <h3 id="h-docs-research"><i></i>AI research</h3>
       <p>The knowledge engine's written record, and the public papers and data.</p>
       <ul class="docs">
-        <li><a class="docrow" href="WHITEPAPER.html"><span class="kind">Paper</span><b>Verified knowledge extraction from language models</b><span class="d">The engine's whitepaper: what was measured, and the corrections it makes to its own earlier claims.</span></a></li>
+        <li><a class="docrow" href="https://github.com/rj45Thompson/anchor-demo/blob/main/WHITEPAPER.md" rel="noopener"><span class="kind">Paper</span><b>Verified knowledge extraction from language models</b><span class="d">The engine's whitepaper: what was measured, and the corrections it makes to its own earlier claims.</span></a></li>
         <li><a class="docrow" href="engine.html#law"><span class="kind">Finding</span><b>The anchor law</b><span class="d">How much more to believe a fact when a second, unrelated source says it too, measured over 66.4 million facts.</span></a></li>
         <li><a class="docrow" href="engine.html#papers"><span class="kind">Index</span><b>Papers and data</b><span class="d">The engine's written record: the typeset paper with its DOI, and the datasets and source it refers to.</span></a></li>
         <li><a class="docrow" href="vecscope/README.md"><span class="kind">Finding</span><b>What vecscope draws, and what it only presents</b><span class="d">The split between measured activations and presentation choices, with the discarded fraction printed for every projection and a random-basis control that hides 99.9 percent.</span></a></li>

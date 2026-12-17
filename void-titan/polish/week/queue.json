@@ -1728,7 +1728,7 @@
    "id": "review-front-page-3",
    "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -2034,6 +2034,38 @@
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "state": "open"
+  },
+  {
+   "id": "fp-whitepaper-404",
+   "title": "The whitepaper link on the front page is a 404",
+   "check": "py -3 polish/week/checks/front_review3.py paper",
+   "state": "done",
+   "red_at": "2026-12-16 19:16",
+   "done_at": "2026-12-16 19:17"
+  },
+  {
+   "id": "fp-pc-only-play",
+   "title": "Play Star Fighter on a phone leads to a PC-only refusal",
+   "check": "py -3 polish/week/checks/front_review3.py pconly",
+   "state": "done",
+   "red_at": "2026-12-16 19:17",
+   "done_at": "2026-12-16 19:18"
+  },
+  {
+   "id": "fp-card-link-taps",
+   "title": "Links under the front page cards are 22 px tall under a finger",
+   "check": "py -3 polish/week/checks/front_review3.py taps",
+   "state": "done",
+   "red_at": "2026-12-16 19:17",
+   "done_at": "2026-12-16 19:19"
+  },
+  {
+   "id": "review-front-page-4",
+   "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]
 }
