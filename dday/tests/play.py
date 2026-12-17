@@ -54,6 +54,100 @@ def diff(a, b, box=None, bright=None):
     return ImageStat.Stat(d).mean[0]
 
 
+def jam(page):
+    # the tail guns have just jammed: the film, the line, a fumble, the wait, and clearing it by real keys and by the real mouse
+    g = '__dday.S.guns.tail'
+    page.wait_for_function('!document.querySelector("#jam").hidden', timeout=5000)
+    check('GUN JAMMED' in page.inner_text('#jam'), 'a jam puts the gearbox up, on a plate')
+    page.wait_for_function("""[...document.querySelectorAll('#calls p')].some(p => p.textContent.includes("It's fucking jammed!"))""", timeout=5000)
+    check(True, "and the gunner says it: It's fucking jammed!")
+    check(page.evaluate('__dday.voice.stats.played.includes("jam")'), 'with a crewman from the 1944 film shouting on the headset under it')
+    page.wait_for_function('(v => v.readyState >= 2 && !v.paused && v.currentTime > 1)(document.querySelector("#jam video"))', timeout=15000)
+    check(True, 'with the film of a gunner on the malfunction range running')
+    page.screenshot(path=str(OUT / '04b-jammed.png'))
+    page.wait_for_timeout(5500)
+    n0 = page.evaluate(g + '.ammo')
+    page.keyboard.down('Space')
+    page.wait_for_timeout(700)
+    page.keyboard.up('Space')
+    check(page.evaluate(f'{g}.locked && {g}.heat < 0.2 && {g}.ammo === {n0}'), 'waiting does not fix it: cold, and it still will not fire')
+    page.keyboard.down('ShiftLeft')
+    page.wait_for_timeout(450)
+    page.keyboard.press('KeyS')
+    page.wait_for_timeout(450)
+    check(page.evaluate(g + '.jam.step') == 1, 'Shift is the clutch and S takes the lever out of gear')
+    page.screenshot(path=str(OUT / '04c-jam-lever.png'))
+    page.keyboard.up('ShiftLeft')
+    page.wait_for_timeout(600)
+    page.keyboard.press('KeyD')
+    page.wait_for_timeout(250)
+    check(page.evaluate(f'{g}.jam.step === 0 && __dday.sound.stats.jam.grind === 1') and 'grinding' in page.inner_text('#jam p').lower(), 'a fumble: the lever without the clutch grinds and loses the step')
+    page.screenshot(path=str(OUT / '04d-jam-grind.png'))
+    page.keyboard.press('Digit2')
+    page.wait_for_timeout(1500)
+    check(page.evaluate('__dday.S.station === "top" && document.querySelector("#jam").hidden'), 'he can leave a jammed gun for another')
+    page.keyboard.press('Digit3')
+    page.wait_for_timeout(1500)
+    check(page.evaluate(f'{g}.locked && !document.querySelector("#jam").hidden'), 'and the jam is waiting when he comes back')
+    page.keyboard.down('ShiftLeft')
+    page.wait_for_timeout(450)
+    for k in ['KeyS', 'KeyD', 'KeyS']:
+        page.keyboard.press(k)
+        page.wait_for_timeout(420)
+    check(page.evaluate(g + '.jam.step') == 3 and 'clutch out' in page.inner_text('#jam p').lower(), 'out of gear, across the gate, down into clear')
+    page.screenshot(path=str(OUT / '04e-jam-clutch-out.png'))
+    check(page.evaluate(g + '.locked'), 'and it is not clear until the clutch is out')
+    page.keyboard.up('ShiftLeft')
+    page.wait_for_function(f'!{g}.locked', timeout=5000)
+    page.wait_for_timeout(300)
+    check(page.evaluate('document.querySelector("#jam").hidden && __dday.sound.stats.jam.clack === 1'), 'clutch out: a clack, and the plate is gone')
+    page.keyboard.down('Space')
+    page.wait_for_timeout(700)
+    page.keyboard.up('Space')
+    check(page.evaluate(g + '.ammo') < n0, 'and the guns fire again')
+    # the same with the mouse: right button for the clutch, the mouse itself for the lever
+    page.evaluate(g + '.locked = true; ' + g + '.heat = 1')
+    page.wait_for_timeout(500)
+    a0 = page.evaluate('({...__dday.S.want.tail})')
+    page.mouse.move(640, 360)
+    page.wait_for_timeout(200)
+    a0 = page.evaluate('({...__dday.S.want.tail})')
+    page.mouse.down(button='right')
+    page.wait_for_timeout(450)
+    x, y = 640, 360
+    for dx, dy in [(0, 1), (1, 0), (0, 1)]:
+        for _ in range(4):
+            x += dx * 20
+            y += dy * 20
+            page.mouse.move(x, y)
+            page.wait_for_timeout(40)
+        page.wait_for_timeout(450)
+    st = page.evaluate(g + '.jam.step')
+    a1 = page.evaluate('({...__dday.S.want.tail})')
+    page.mouse.up(button='right')
+    check(st == 3, f'the right button is a clutch too, and the mouse drags the lever through the gate ({st})')
+    check(abs(a1['az'] - a0['az']) < 0.02 and abs(a1['el'] - a0['el']) < 0.02, 'and the guns hold still while he does it')
+    page.wait_for_function(f'!{g}.locked', timeout=5000)
+    check(True, 'let go, and they are clear')
+    # and on a gamepad: left trigger and left stick
+    page.evaluate("""() => { window.__gp = {axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false}))};
+      window.__gpWas = navigator.getGamepads.bind(navigator); navigator.getGamepads = () => [__gp];
+      __dday.S.guns.tail.locked = true; }""")
+    page.wait_for_timeout(400)
+    page.evaluate('__gp.buttons[6].pressed = true')
+    page.wait_for_timeout(450)
+    for x, y in [(0, 1), (1, 0), (0, 1)]:
+        page.evaluate('a => { __gp.axes[0] = a[0]; __gp.axes[1] = a[1]; }', [x, y])
+        page.wait_for_timeout(250)
+        page.evaluate('__gp.axes[0] = 0; __gp.axes[1] = 0')
+        page.wait_for_timeout(300)
+    page.evaluate('__gp.buttons[6].pressed = false')
+    page.wait_for_function(f'!{g}.locked', timeout=5000)
+    check(True, 'a gamepad clears it: left trigger for the clutch, left stick for the lever')
+    page.evaluate('navigator.getGamepads = __gpWas')
+    page.wait_for_timeout(300)
+
+
 def feel(page):
     # being hit, the smoke and the glint, each read off the picture the player gets; the battle is held still for it
     check(page.evaluate('__dday.hits.count') > 0, 'fighters firing on us punch hits into the turret')
@@ -285,7 +379,8 @@ with sync_playwright() as p:
     hot = page.evaluate('__dday.S.guns[__dday.S.station].locked')
     page.screenshot(path=str(OUT / '04-overheated.png'))
     page.keyboard.up('Space')
-    check(hot, 'a long burst overheats the barrels')
+    check(hot, 'a long burst overheats the barrels and jams the guns')
+    jam(page)
     check(page.evaluate(OURS_SAFE), 'none of that firing was into our own box')
 
     # a fighter wave: put the sight on the nearest bandit and hold the trigger until one falls
@@ -624,6 +719,20 @@ with sync_playwright() as p:
     cp.wait_for_timeout(500)
     cp.evaluate('__pads.get(1).buttons[3].pressed = false')
     check(cp.evaluate('__dday.coop.gunners.map(g => g.id).join()') == 'top,tail', 'two gunners: and back up to the tail')
+    cp.evaluate('__dday.coop.gunners[1].gun.locked = true')
+    cp.wait_for_timeout(500)
+    check('JAMMED' in cp.inner_text('#coopHud'), 'two gunners: a jammed gun says so on that gunner\'s plate')
+    cp.evaluate('__pads.get(1).buttons[0].pressed = true')
+    cp.wait_for_timeout(500)
+    for x, y in [(0, 1), (1, 0), (0, 1)]:
+        cp.evaluate('a => { const p = __pads.get(1); p.axes[0] = a[0]; p.axes[1] = a[1]; }', [x, y])
+        cp.wait_for_timeout(300)
+        cp.evaluate('__pads.get(1).axes[0] = 0; __pads.get(1).axes[1] = 0')
+        cp.wait_for_timeout(350)
+    cp.screenshot(path=str(OUT / '17-split-jam.png'))
+    cp.evaluate('__pads.get(1).buttons[0].pressed = false')
+    cp.wait_for_function('!__dday.coop.gunners[1].gun.locked', timeout=5000)
+    check(True, 'two gunners: FIRE as the clutch and the stick as the lever clears it')
     cp.evaluate('''__dday.battle.wave = 99; __dday.battle.enemies.push({id: 901, kind: 'bf109', hp: 12, p: [0, 120, 900], v: [0, 0, 0.001], state: 'run', passes: 1, aim: [0, 120, 900], t: 0, firing: false, ph: 0});
       Object.assign(__dday.coop.gunners[0].want, {az: 0, el: 0.2}); Object.assign(__dday.coop.gunners[0].aim, {az: 0, el: 0.2});''')
     cp.wait_for_timeout(700)
@@ -700,6 +809,30 @@ with sync_playwright() as p:
         check(m.evaluate('__dday.S.guns[__dday.S.station].ammo') < n0, f'{name}: holding FIRE fires')
         buzzed = m.evaluate('(() => { const got = []; navigator.vibrate = (ms) => (got.push(ms), true); __dday.hits.hit([0, 0, -100], 0.9); return got; })()')
         check(len(buzzed) == 1 and buzzed[0] > 150, f'{name}: a hard hit on the ship buzzes the phone {buzzed}')
+        m.evaluate('__dday.battle.damage = 0; __dday.S.guns[__dday.S.station].locked = true')
+        m.wait_for_timeout(1200)
+        cb = m.locator('#jam .clutch').bounding_box()
+        gb = m.locator('#jam svg').bounding_box()
+        check(cb['x'] >= 0 and cb['x'] + cb['width'] <= size[0] and cb['y'] + cb['height'] <= size[1], f'{name}: a jam brings a CLUTCH plate on screen')
+        c0 = {'x': cb['x'] + cb['width'] / 2, 'y': cb['y'] + cb['height'] / 2, 'id': 1}
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [c0]})
+        m.wait_for_timeout(500)
+        m.screenshot(path=str(OUT / f'06-{name}-jam.png'))
+        gx, gy = gb['x'] + gb['width'] / 2, gb['y'] + gb['height'] / 2
+        for dx, dy in [(0, 1), (1, 0), (0, 1)]:
+            f = {'x': gx, 'y': gy, 'id': 2}
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [c0, f]})
+            m.wait_for_timeout(80)
+            moved = {'x': gx + dx * 34, 'y': gy + dy * 34, 'id': 2}
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [c0, moved]})
+            m.wait_for_timeout(120)
+            # CDP lifts the points a touchEnd names: the thumb on the gate, not the one on the clutch
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': [moved]})
+            m.wait_for_timeout(450)
+        step = m.evaluate('__dday.S.guns[__dday.S.station].jam?.step')
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        m.wait_for_timeout(900)
+        check(step == 3 and not m.evaluate('__dday.S.guns[__dday.S.station].locked'), f'{name}: and two fingers clear it ({step})')
         m.tap('#tPause')
         m.wait_for_timeout(400)
         check(m.evaluate('__dday.S.mode') == 'pause', f'{name}: PAUSE pauses')

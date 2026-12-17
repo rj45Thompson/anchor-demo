@@ -11,6 +11,7 @@ import {makeGunCam} from './guncam.js';
 import {makeSight} from './sight.js';
 
 import {makeCoop, SEATS} from './coop.js';
+import {makeJam} from './jam.js';
 import {makeNewsreel} from './newsreel.js';
 import {makeOfficer} from './officer.js';
 const officer = makeOfficer();
@@ -239,12 +240,12 @@ canvas.addEventListener('mousedown', (e) => {
   if (S.mode !== 'play' || document.body.classList.contains('touch')) return;
   if (!document.pointerLockElement) lock();
   if (e.button === 0) S.firing = S.moving <= 0;
-  if (e.button === 2) S.zoom = true;
+  if (e.button === 2) S.zoom = !jam.active;
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) S.firing = false; if (e.button === 2) S.zoom = false; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => {
-  if (S.mode !== 'play' || S.moving > 0) return;
+  if (S.mode !== 'play' || S.moving > 0 || jam.takesMouse) return;
   if (!document.pointerLockElement && !(e.buttons & 1)) return;
   const k = 0.0021 * (S.zoom ? 0.5 : 1), w = S.want[S.station];
   if (coop.on) { coop.mouseAim(e.movementX * k, e.movementY * k); return; }
@@ -292,7 +293,7 @@ function gamepad(dt) {
   if (S.mode === 'play') {
     const ax = (i) => (Math.abs(p.axes[i] || 0) > 0.14 ? p.axes[i] : 0);
     const w = S.want[S.station];
-    if (S.moving <= 0) Object.assign(w, clampAim(STATIONS[S.station], w.az + (ax(2) || ax(0)) * 2.2 * dt, w.el - (ax(3) || ax(1)) * 1.6 * dt));
+    if (S.moving <= 0) Object.assign(w, clampAim(STATIONS[S.station], w.az + (ax(2) || (jam.active ? 0 : ax(0))) * 2.2 * dt, w.el - (ax(3) || (jam.active ? 0 : ax(1))) * 1.6 * dt));
     const i = ORDER.indexOf(S.station);
     if (hit(4)) moveTo(ORDER[(i + 2) % 3]);
     if (hit(5)) moveTo(ORDER[(i + 1) % 3]);
@@ -321,7 +322,8 @@ const flying = () => S.mode === 'play' && battle.phase === 'run';
 // the cut-out: the mount will not fire while its sight line runs into our own wing, tail or fuselage
 const sightLine = new THREE.Raycaster();
 sightLine.near = 1.6; sightLine.far = 45;
-const coop = makeCoop(renderer, scene, masked);
+const coop = makeCoop(renderer, scene, masked, sound);
+const jam = makeJam({S, sound, flying, coopOn: () => coop.on, gun: () => S.guns[S.station]});
 function skip() {
   const to = flying() ? skipTo(battle) : null;
   if (to !== null) battle.t = to;
@@ -395,7 +397,7 @@ function step(dt) {
   $('#fade').style.opacity = S.moving > 0 ? Math.sin(Math.min(1, S.moving / 0.7) * Math.PI) : 0;
 
   const id = S.station, st = STATIONS[id], g = S.guns[id];
-  if (S.mode === 'play' && S.moving <= 0) {
+  if (S.mode === 'play' && S.moving <= 0 && !jam.active) {
     const kx = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
     const ky = (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) - (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0);
     if (kx || ky) { const w = S.want[id]; Object.assign(w, clampAim(st, w.az + kx * 1.9 * dt, w.el + ky * 1.3 * dt)); }
@@ -407,6 +409,7 @@ function step(dt) {
   S.masked = trigger && masked();
   const fired = stepGun(g, trigger && !S.masked, dt);
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
+  jam.update(dt, trigger || (!coop.on && S.firing));
   camera.visible = true;
   aimCamera(t);
   camera.updateMatrixWorld();
@@ -430,7 +433,7 @@ function step(dt) {
     const ev = stepBattle(battle, dt);
     stepLull(battle, dt);
     $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
-    const crewSaid = stepCrew(crew, battle, ev, g);
+    const crewSaid = stepCrew(crew, battle, ev, coop.on ? coop.gunners.find((q) => q.gun.locked && !q.gun.called)?.gun || {} : g);
     for (const c of crewSaid.concat(voice.step(battle, dt, S, coop.on, crewSaid.concat(ev.filter((e) => e.type === 'say'))))) call(c.who, c.text);
     for (let i = said.length - 1; i >= 0; i--) {
       said[i].t -= dt;
@@ -509,7 +512,7 @@ const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
 function hud(g, a) {
   gauges({...instruments(battle.t, battle.damage), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
-  put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
+  put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? '' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
 }
 
 function resize() {

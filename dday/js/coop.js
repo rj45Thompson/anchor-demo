@@ -4,11 +4,20 @@ import * as THREE from 'three';
 import {texture, screenUV, vec2, vec4, select, abs} from 'three/tsl';
 import {STATIONS, clampAim, slew, dirOf, newGun, stepGun, GUN} from './rules.js';
 import {makeMount} from './guns.js';
+import {workJam, dirFrom, PATH, CLUTCH} from './jam.js';
 
 const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
 export const SEATS = ['top', 'tail'];
 
-export function makeCoop(renderer, scene, masked) {
+// what a gunner with a jammed gun is told, in the few words his plate has room for
+function jamText(m, phone) {
+  if (!m || m.pedal < CLUTCH.in && m.step < PATH.length) return `JAMMED · hold ${phone ? 'FIRE' : 'SHIFT'}`;
+  if (m.step >= PATH.length) return `JAMMED · let go of ${phone ? 'FIRE' : 'SHIFT'}`;
+  const d = PATH[m.step].dir;
+  return `JAMMED · ${phone ? 'stick ' + d : {down: 'S', right: 'D'}[d]}`;
+}
+
+export function makeCoop(renderer, scene, masked, sound) {
   let phones = null, on = false, gunners = [], post = null, targets = null;
   const dir = new THREE.Vector3(), muzzle = new THREE.Vector3(), v = new THREE.Vector3();
   const hud = document.querySelector('#coopHud');
@@ -89,17 +98,32 @@ export function makeCoop(renderer, scene, masked) {
         if (change && !g.held3 && flying) api.swap(g);
         g.held3 = change;
         const st = STATIONS[g.id];
-        let trigger = false;
+        let trigger = false, clutch = false, lx = 0, ly = 0;
         if (p?.connected) {
           const ax = (i) => (Math.abs(p.axes[i] || 0) > 0.12 ? p.axes[i] : 0);
-          const x = ax(0) || ax(2), y = ax(1) || ax(3);
+          let x = ax(0) || ax(2), y = ax(1) || ax(3);
+          // jammed: FIRE is the clutch, and while it is down the stick is the lever
+          clutch = g.gun.locked && [0, 1, 2, 5, 7].some((b) => p.buttons[b]?.pressed);
+          if (clutch) { lx = x; ly = y; x = y = 0; }
           Object.assign(g.want, clampAim(st, g.want.az + x * Math.abs(x) * 2.4 * dt, g.want.el - y * Math.abs(y) * 1.7 * dt));
           trigger = [0, 1, 2, 5, 7].some((b) => p.buttons[b]?.pressed);
         } else if (g === mine) {
-          const kx = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
-          const ky = (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) - (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0);
+          let kx = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
+          let ky = (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) - (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0);
+          if (g.gun.locked) {
+            clutch = held.has('ShiftLeft') || held.has('ShiftRight');
+            lx = kx; ly = -ky; kx = ky = 0;
+          }
           if (kx || ky) Object.assign(g.want, clampAim(st, g.want.az + kx * 1.9 * dt, g.want.el + ky * 1.3 * dt));
           trigger = mouseFire;
+        }
+        if (!g.gun.locked) g.armed = true;
+        else if (flying) {
+          if (Math.max(Math.abs(lx), Math.abs(ly)) < 0.3) g.armed = true;
+          const dir = g.armed ? dirFrom(lx, ly, 0.6) : null;
+          if (dir) g.armed = false;
+          if (workJam(g.gun, clutch, dir, dt, sound)) api.buzz(200, g.seat);
+          else if (g.gun.jam.last === 'grind' && dir) api.buzz(120, g.seat);
         }
         g.aim = clampAim(st, ...Object.values(slew(g.aim, g.want, st.slew, dt)));
         g.firing = trigger && flying;
@@ -121,7 +145,7 @@ export function makeCoop(renderer, scene, masked) {
         g.shake *= Math.exp(-14 * dt);
         g.mount.update(dt, g.gun.heat);
         const who = p?.connected ? 'Phone ' + (g.seat + 1) : g === mine ? 'Mouse, Q changes gun' : 'Waiting for a phone';
-        const text = `${st.name} · ${who}`, el = g.el;
+        const text = g.gun.locked ? jamText(g.gun.jam, p?.connected) : `${st.name} · ${who}`, el = g.el;
         if (el.children[0].textContent !== text) el.children[0].textContent = text;
         const count = `${String(g.gun.ammo).padStart(4, '0')} rounds · ${g.kills} down`;
         if (el.children[1].textContent !== count) el.children[1].textContent = count;

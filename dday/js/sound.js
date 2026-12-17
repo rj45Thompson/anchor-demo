@@ -10,7 +10,7 @@ export function makeSound(store = globalThis.localStorage) {
     if (s >= 0) step = s;
   } catch { /* storage is shut: sound starts on, at normal */ }
   const gainNow = () => (muted ? 0 : STEPS[step][1]);
-  const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, hurt: 0, bars: 0, clips: 0};
+  const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, hurt: 0, bars: 0, clips: 0, jam: {}};
   const clips = {};
   // recorded takes and loops: fetched with the page, decoded once there is a context
   const url = (f) => new URL(`../sound/${f}`, import.meta.url);
@@ -77,6 +77,15 @@ export function makeSound(store = globalThis.localStorage) {
       fetch(new URL(`../sound/${n}.ogg`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then((b) => ctx.decodeAudioData(b)).then((b) => { clips[n] = b; }).catch((e) => console.error('D-Day sound ' + n + ' did not load', e));
   }
+  // the jam's gearbox: recordings (CREDITS.md). [file, gain, rate]
+  const JAM = {clutch: [['clutch', 0.7, 0.85]], gate: [['gate', 0.5, 0.8]], out: [['out', 0.9, 0.82]], in: [['in', 1, 0.8]],
+    grind: [['grind', 1.1, 0.72]], clack: [['in', 1.25, 0.6], ['out', 0.8, 0.55]], dead: [['gate', 0.8, 0.5], ['clutch', 0.6, 0.6]]};
+  const jamBufs = {};
+  function loadJam() {
+    for (const n of new Set(Object.values(JAM).flat().map((x) => x[0])))
+      fetch(url(`jam-${n}.mp3`)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((b) => ctx.decodeAudioData(b)).then((b) => { jamBufs[n] = b; }).catch((e) => console.error('D-Day sound jam-' + n + ' did not load', e));
+  }
   function blast(t, gain, muffle, name) {
     const buf = clips[name || 'bombBlast-' + (1 + Math.floor(Math.random() * 3))];
     if (!buf) return;
@@ -107,6 +116,7 @@ export function makeSound(store = globalThis.localStorage) {
     dread = ctx.createGain(); dread.gain.value = 0; rs.connect(rf); rf.connect(dread); dread.connect(sfx); rs.start();
     timer = setInterval(schedule, 200);
     loadClips();
+    loadJam();
     loadTakes();
   }
 
@@ -227,6 +237,20 @@ export function makeSound(store = globalThis.localStorage) {
         take('flak.near', {gain: 1, pan: pan * 0.7});
         strikes(pan, 2 + Math.floor(Math.random() * 3), 0.1 + Math.random() * 0.12);
       } else take('flak.far', {gain: 0.6 / (1 + dist / 600), pan: pan * 0.6, delay: Math.min(1.2, dist / 700), lowpass: 700 + 5000 / (1 + dist / 200)});
+    },
+    jam(kind) {
+      stats.jam[kind] = (stats.jam[kind] || 0) + 1;
+      if (!ready()) return;
+      for (const [n, gain, rate] of JAM[kind]) {
+        if (!jamBufs[n]) continue;
+        const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
+        s.buffer = jamBufs[n]; s.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
+        g.gain.value = gain;
+        if (kind === 'grind') { g.gain.setValueAtTime(gain, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6); }
+        s.connect(g); g.connect(sfx); s.start(t);
+        if (kind === 'grind') s.stop(t + 0.62);
+      }
+      if (kind === 'clack') take('thump', {gain: 0.8, rate: 0.8});
     },
     radio() {
       if (!ready()) return;

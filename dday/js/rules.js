@@ -33,7 +33,7 @@ export function dirOf(az, el) {
   return [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
 }
 
-export const GUN = {rate: 13, speed: 880, heatShot: 0.011, cool: 0.2, coolLocked: 0.26, unlockAt: 0.35, tracerEvery: 2};
+export const GUN = {rate: 13, speed: 880, heatShot: 0.011, cool: 0.2, coolLocked: 0.26, clearHeat: 0.55, tracerEvery: 2};
 
 export const newGun = (ammo) => ({ammo, heat: 0, locked: false, t: 0, shots: 0});
 
@@ -50,8 +50,12 @@ export function stepGun(g, firing, dt) {
     }
   } else g.t = Math.max(0, g.t - dt);
   if (!firing || g.locked || g.ammo <= 0) g.heat = Math.max(0, g.heat - (g.locked ? GUN.coolLocked : GUN.cool) * dt);
-  if (g.locked && g.heat <= GUN.unlockAt) g.locked = false;
   return n;
+}
+
+// an overheated mount is jammed (locked), and stays jammed however cold it gets, until somebody clears it (jam.js)
+export function clearJam(g) {
+  Object.assign(g, {locked: false, jam: null, called: false, heat: Math.min(g.heat, GUN.clearHeat), t: 0.12});
 }
 
 // the combat box around our ship (we are at 0,0,0; nose to -z). kind is a key in planes.js.
@@ -293,7 +297,8 @@ const FIRED_ON = [['WAIST', 'Son of a bitch, {}!'], ['TAIL', "He's shooting the 
   ['BALL', 'Fuck, he got close. {}!'], ['WAIST', 'Somebody get that cocksucker, {}!'], ['TOP', 'Christ almighty, {}!'], ['TAIL', 'Get him off us! {}, get him the fuck off us!']];
 export const FIRED_GAP = 11;
 
-export function newCrew() { return {at: 0, hurt: 0, kills: 0, hot: false, lastKill: -99, swore: -99, swears: 0}; }
+export function newCrew() { return {at: 0, hurt: 0, kills: 0, lastKill: -99, swore: -99, swears: 0}; }
+export const JAMMED = "It's fucking jammed!";
 
 // what the crew says this frame: [{who, text}]. ev is stepBattle's events, gun the mount being manned.
 export function stepCrew(c, b, ev, gun) {
@@ -315,8 +320,8 @@ export function stepCrew(c, b, ev, gun) {
     out.push({who, text: text[0].toUpperCase() + text.slice(1)});
     c.swore = b.t;
   }
-  if (gun.locked && !c.hot) out.push({who: 'ENGINEER', text: 'Ease off, your barrels are cooking. Short bursts.'});
-  c.hot = gun.locked;
+  // once a jam: the man on that gun, not again for coming back to it
+  if (gun.locked && !gun.called && b.phase === 'run') { gun.called = true; out.push({who: 'GUNNER', text: JAMMED}); }
   return out;
 }
 

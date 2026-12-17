@@ -19,5 +19,6 @@
 {"id": "half-roll", "file": "half-roll.mp3", "who": "TOP", "text": "He's coming in at a half roll.", "key": "hitting"},
 {"id": "no-yelling", "file": "no-yelling.mp3", "who": "PILOT", "text": "Don't yell on that intercom.", "key": "yell"},
 {"id": "oxygen", "file": "oxygen.mp3", "who": "PILOT", "text": "Pilot to crew. Ten thousand foot, on oxygen.", "key": "start"},
+{"id": "jam", "file": "jam.mp3", "who": "GUNNER", "text": "Come on!", "key": "jam"},
 {"id": "youve-got-it", "file": "youve-got-it.mp3", "who": "PILOT", "text": "Pilot to bombardier. Okay, Vin, you've got it.", "key": "bombrun"}
 ]

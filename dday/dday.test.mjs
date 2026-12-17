@@ -1,4 +1,6 @@
 import {journey, GROUND} from './js/journey.js';
+import {newMini, leverMove, stepMini, workJam, dirFrom, PATH, CLUTCH} from './js/jam.js';
+import {clearJam} from './js/rules.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
 import {newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
@@ -28,9 +30,53 @@ for (const fps of [30, 60, 144]) {
   while (!g.locked && t < 30) { stepGun(g, true, 1 / fps); t += 1 / fps; }
   check(g.locked && t > 6 && t < 8, `${fps} fps: a held trigger overheats in about 7 s (${t.toFixed(1)})`);
   check(stepGun(g, true, 1 / fps) === 0, `${fps} fps: hot barrels do not fire`);
-  t = 0;
-  while (g.locked && t < 30) { stepGun(g, false, 1 / fps); t += 1 / fps; }
-  check(t > 2 && t < 3, `${fps} fps: they cool enough to fire again in about 2.5 s (${t.toFixed(1)})`);
+  for (t = 0; t < 40; t += 1 / fps) stepGun(g, false, 1 / fps);
+  check(g.locked && g.heat === 0 && stepGun(g, true, 1 / fps) === 0, `${fps} fps: it is jammed: stone cold, it still does not fire`);
+  clearJam(g);
+  let n = 0;
+  for (t = 0; t < 1; t += 1 / fps) n += stepGun(g, true, 1 / fps);
+  check(!g.locked && n > 5, `${fps} fps: cleared, it fires again`);
+}
+{
+  const hot = {...newGun(100), heat: 1, locked: true}; clearJam(hot);
+  check(hot.heat === GUN.clearHeat && !hot.jam && !hot.called, 'a gun cleared hot keeps some of its heat');
+}
+
+// ---- clearing a jam: clutch, lever, gate, clutch
+{
+  const hold = (m, held, secs) => { const out = []; for (let t = 0; t < secs; t += 1 / 60) { const r = stepMini(m, held, 1 / 60); if (r) out.push(r); } return out; };
+  let m = newMini();
+  check(leverMove(m, 'down') === 'grind' && m.step === 0, 'the lever with the clutch up grinds');
+  hold(m, true, 0.1);
+  hold(m, false, 1);
+  check(hold(m, true, 0.5).includes('floor') && m.pedal === 1, 'holding the clutch puts it on the floor');
+  check(leverMove(m, 'right') === 'block' && m.step === 0, 'the gate does not let the lever across while it is in gear');
+  check(leverMove(m, 'down') === 'notch' && m.step === 1, 'down: out of gear');
+  check(leverMove(m, 'right') === 'busy' && m.step === 1, 'the lever takes a moment to travel');
+  hold(m, true, CLUTCH.throw + 0.05);
+  check(leverMove(m, 'right') === 'notch' && m.step === 2, 'right: across the gate');
+  hold(m, false, 0.6);
+  check(leverMove(m, 'down') === 'grind' && m.step === 1, 'letting the clutch up and pushing on grinds, and costs a step');
+  hold(m, true, 0.6);
+  check(leverMove(m, 'right') === 'notch', 'clutch in again, across again');
+  hold(m, true, 0.3);
+  check(leverMove(m, 'down') === 'notch' && m.step === PATH.length, 'down: into clear');
+  check(!hold(m, true, 2).includes('clear'), 'nothing is clear until the clutch comes out');
+  check(hold(m, false, 0.5).includes('clear'), 'clutch out: clear');
+  m = newMini();
+  check(!hold(m, false, 3).length, 'pumping nothing clears nothing');
+  // a competent pair of hands: a third of a second to see and do each thing
+  const sounds = [], snd = {jam: (k) => sounds.push(k)}, jg = {...newGun(500), heat: 1, locked: true};
+  let t = 0, next = 0.6, i = 0, done = false;
+  while (!done && t < 10) {
+    let dir = null;
+    if (t >= next && i < PATH.length && jg.jam?.pedal >= CLUTCH.in) { dir = PATH[i++].dir; next = t + 0.45; }
+    done = workJam(jg, i < PATH.length || t < next, dir, 1 / 60, snd);
+    t += 1 / 60;
+  }
+  check(done && !jg.locked && t > 1.5 && t < 3, `a competent gunner clears it in two to three seconds (${t.toFixed(1)})`);
+  check(['clutch', 'out', 'gate', 'in', 'clack'].every((k) => sounds.includes(k)), 'and it sounds like a gearbox, ending in the clack');
+  check(dirFrom(3, 80, 55) === 'down' && dirFrom(70, -20, 55) === 'right' && dirFrom(20, 20, 55) === null, 'a drag becomes a lever move once it has gone far enough one way');
 }
 let g = newGun(10), n = 0;
 for (let i = 0; i < 300; i++) n += stepGun(g, true, 1 / 60);
@@ -95,6 +141,7 @@ check(mmss(360) === '6:00' && mmss(59.2) === '1:00' && mmss(9) === '0:09', 'the 
 B = newBattle();
 let crew = newCrew(), said = [];
 const cool = {locked: false};
+const jammed = {locked: true};
 for (let t = 0; t < 370; t += 1 / 30) { said.push(...stepCrew(crew, B, stepBattle(B, 1 / 30), cool)); B.damage = 0; }
 check(said[0]?.who === 'PILOT', 'the pilot speaks first');
 const called = (w) => said.filter((s) => new RegExp('^' + w.call.replace(/[.]/g, '\\.').replace('{}', "[a-z]+ o'clock( high| low)?") + '$', 'i').test(s.text));
@@ -116,7 +163,9 @@ check(stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double kill')), '
 B.t = 60; B.kills = 3; B.downed.push('fw190');
 check(!stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double')), 'a later kill is not');
 crew = newCrew(); B = newBattle();
-check(stepCrew(crew, B, [], {locked: true}).some((s) => s.who === 'ENGINEER') && !stepCrew(crew, B, [], {locked: true}).length, 'hot barrels are called once');
+check(stepCrew(crew, B, [], jammed).some((s) => s.text === "It's fucking jammed!") && !stepCrew(crew, B, [], jammed).length, 'a jam is called once, in his words');
+clearJam(jammed); jammed.locked = true;
+check(stepCrew(crew, B, [], jammed).some((s) => s.text === "It's fucking jammed!"), 'and called again the next time it jams');
 
 // ---- under fire they swear, not constantly
 B = newBattle(); crew = newCrew(); B.t = 100; crew.at = 99;
