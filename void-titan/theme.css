@@ -335,3 +335,10 @@ body .ctl .sp.super.ready{--ring:var(--gold)}
 body .ctl .sp:is(.on,:active){--plate:url(ui/round_pressed.webp)}
 body .ctl .sp.nomana,body .ctl .sp:disabled{--plate:url(ui/round_off.webp);border-color:transparent}
 body .ctl .sp .cd{inset:9%}
+
+/* rj-ui-touch-stick-knob + rj-ui-touch-jump-label (UI_STANDARD): the knob is a small carved boss from the round plate, pressed while a thumb is on it, and JUMP sits on the carved button plate. No glow on the ring when pushed up: the hover plates say it. */
+body .stick i{background:url(ui/round_hover.webp) center/56% 56% no-repeat,url(ui/round.webp) center/100% 100% no-repeat,radial-gradient(circle at 42% 36%,#6b552c,#241b0c 62%,#0d0a05);box-shadow:0 2px 5px #000a}
+body .stick.held i{background:url(ui/round_pressed.webp) center/52% 52% no-repeat,url(ui/round_pressed.webp) center/100% 100% no-repeat,radial-gradient(circle at 42% 36%,#4d3d1f,#171107 62%,#080603);box-shadow:0 1px 2px #000c}
+body .stick.up{border-color:transparent;box-shadow:none}
+body .stick b{box-sizing:border-box;min-height:19px;padding:3px 0 2px;color:var(--fg);text-shadow:0 1px 0 #000a;border-style:solid;border-color:transparent;border-width:0 10px;border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% 14.4px 16% round stretch;border-radius:3px;background:linear-gradient(180deg,var(--stone-2),var(--ink)) padding-box;box-shadow:none}
+body .stick.up b{border-image-source:url(ui/btn_hover.webp);color:var(--gold)}

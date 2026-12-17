@@ -105,6 +105,8 @@ class Walker:
         return have == want
 
     def click(self, sel, what=None):
+        # br5-end-tap-guard: the results cards take no presses for their first 0.9 s, so wait like a player before pressing one of theirs
+        if self.pg.evaluate("s=>{try{return !!document.querySelector(s)?.closest('#end,#vres')}catch(_){return false}}", sel): self.pg.wait_for_timeout(1000)
         try:
             self.pg.click(sel, timeout=int(os.environ.get("MF_CLICK_MS", "3000")))
         except Exception as e:
