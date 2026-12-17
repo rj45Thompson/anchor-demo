@@ -91,7 +91,11 @@ export const DOOR = (() => {
   const to = ROOM === 'school' ? {id: 'arcade', title: 'ARCADE', sub: 'BACK TO THE HALL', href: '../arcade/?at=school', color: 0xff2fb3}
     : {id: 'school', title: 'SCHOOL', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
   const x = ZONED ? -5.2 : -3.0, z = ZONED ? 5.5 : 5.4, yaw = 0.3, h = 2.7, d = 0.85;
-  return {cab: {...to, door: true, released: '', url: to.href}, x, z, yaw, h, front: {x: +(x + Math.sin(yaw) * d).toFixed(2), z: +(z + Math.cos(yaw) * d).toFixed(2)}};
+  const front = {x: +(x + Math.sin(yaw) * d).toFixed(2), z: +(z + Math.cos(yaw) * d).toFixed(2)};
+  // arrive: where a player coming back through it appears: open floor on the room's side of the frame (on `front` the frame hid half the avatar, and
+  // that close to the camera the rest was off the bottom of a phone). The door is in reach from there too (also)
+  const arrive = {x: +(front.x + 1.75).toFixed(2), z: +(front.z - 1.9).toFixed(2)};
+  return {cab: {...to, door: true, released: '', url: to.href}, x, z, yaw, h, front, arrive, also: arrive};
 })();
 export const SPOTS = [...PLACED, DOOR];
 // left to right as a player at the door reads the horseshoe: the angle round the middle of the room

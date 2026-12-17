@@ -179,7 +179,7 @@ function start() {
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'amLast'; $('#amList').before(b); }
     b.textContent = 'PLAY AGAIN: ' + s.cab.title; b.onclick = () => { menu(false); goCabinet(s); };
   }
-  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
+  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = $('#amAll').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
@@ -197,6 +197,7 @@ function start() {
     $('#siTitle').textContent = INTRO.title; $('#siKnown').textContent = INTRO.known; $('#siUnknown').textContent = INTRO.unknown; $('#siHere').textContent = INTRO.here;
     const show = (on) => { box.hidden = !on; if (on) { lobby.halt(); $('#siGo').focus(); } else { try { sessionStorage.setItem('school-intro', '1'); } catch (_) {} } };
     $('#siGo').onclick = () => show(false); $('#siOpen').onclick = () => show(true);
+    $('#siStart').addEventListener('click', () => show(false));   // going straight to lesson 1 is having read it too
     addEventListener('keydown', (e) => { if (introOpen() && (e.code === 'Escape' || e.code === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); show(false); } }, true);
     show(!seen() || q.has('intro'));
   }
@@ -231,7 +232,7 @@ function start() {
   labels = [boss, DOOR].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s === DOOR ? 0.7 : 0.12)}; });
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #fsPrompt')];   // fit.js's TAP FOR FULL SCREEN pill too (it sat on the Boss Ripper sign)
   const at = SPOTS.find((s) => s.cab.id === want);
-  lobby.enterLocal(profile.pick, at ? {x: at.front.x, z: at.front.z, f: Math.PI} : START); profile.chip();
+  lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();
   const askProfile = ROOM === 'hall' && (!profile.made || q.has('profile'));
   for (const k of ['at', 'profile']) if (q.has(k)) { q.delete(k); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
   prompt(); requestAnimationFrame(frame);

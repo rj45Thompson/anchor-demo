@@ -139,7 +139,11 @@ with sync_playwright() as p:
                 want_src = {'2048': '/games/2048/', 'dragrace': '/dragrace/', 'emberreach': 'rj45thompson.github.io/starfighter/remix/'}[gid]
                 ok(want_src in src, f'{tag}: {gid} opens {src}')
                 if touch: ok(pg.evaluate("document.querySelectorAll('canvas').length") == 0, f'{tag}: the phone keeps the hall\'s renderer under {gid}')
-                pg.wait_for_timeout(700); press('#arcClose')
+                pg.wait_for_timeout(700)
+                # play-test 12-17: CLOSE sat on games' own top-left buttons (Quake's MENU, Tidewall's SETTINGS) and threw the player out
+                g = pg.evaluate("(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]};return {c:r('#arcClose'),f:r('#arcGame iframe')}})()")
+                ok(g['c'][2] <= g['f'][0] or g['c'][3] <= g['f'][1], f'{tag}: CLOSE lies over the picture of {gid}: {g}')
+                press('#arcClose')
                 if touch: pg.wait_for_url(lambda u: 'play.html' not in u, timeout=10000)
                 hall(pg, f'{tag}: CLOSE leaves {gid} for the hall', gid)
                 ok(pg.evaluate("!document.querySelector('#arcGame iframe')"), f'{tag}: {gid} is still up after CLOSE')

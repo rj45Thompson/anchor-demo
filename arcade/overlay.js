@@ -10,6 +10,10 @@ const CSS = `
 #arcClose{pointer-events:auto;font:800 13px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#120d2a;border:2px solid #8b7bd8;border-radius:12px;padding:0 14px;min-width:44px;height:44px;opacity:.45;transition:opacity .12s;cursor:pointer;white-space:nowrap;touch-action:manipulation}
 #arcClose:hover,#arcClose:active,#arcClose:focus-visible{opacity:1}
 #arcStage{display:none!important}
+/* CLOSE has a strip of its own beside the game (a phone on its side, a desktop) or above it (an upright phone): laid over the picture it sat on games' own MENU and SETTINGS */
+#arcGame:not(.ownbar) iframe{left:calc(env(safe-area-inset-left) + 52px);width:calc(100% - env(safe-area-inset-left) - 52px)}
+@media (orientation:landscape){#arcBar{left:calc(env(safe-area-inset-left) + 4px)}#arcClose{padding:0;width:44px;font-size:0!important}#arcClose::before{content:'\\2715';font-size:19px}}
+@media (orientation:portrait){#arcBar{top:calc(env(safe-area-inset-top) + 2px)}#arcGame:not(.ownbar) iframe{left:0;width:100%;top:calc(env(safe-area-inset-top) + 48px);height:calc(100% - env(safe-area-inset-top) - 48px)}}
 @media (max-width:500px){#arcStage i{display:none}#arcBar{letter-spacing:.02em}}
 #arcStage{color:#1b1230;background:#ffd166;border-radius:6px;padding:2px 8px;font-size:11px;margin-left:6px}
 #arcSplash{position:absolute;left:50%;top:60px;transform:translateX(-50%);pointer-events:none;z-index:2;background:#ffd166;color:#1b1230;border-radius:12px;padding:10px 20px;font:900 17px system-ui,sans-serif;letter-spacing:.08em;text-align:center;white-space:nowrap;box-shadow:0 6px 30px #000a;animation:arcSplash 3.5s forwards}
@@ -18,7 +22,7 @@ const CSS = `
 #arcGame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:block}
 #arcGame.ownbar iframe{left:env(safe-area-inset-left);top:env(safe-area-inset-top);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #arcGame.ownbar #arcBar{display:none}`;
-const HTML = `<div id="arcBar"><button type="button" id="arcClose">&#10005; CLOSE</button><span><span id="arcName"></span><b id="arcStage" hidden>PRE-ALPHA</b></span></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
+const HTML = `<div id="arcBar"><button type="button" id="arcClose" aria-label="Close">&#10005; CLOSE</button><span><span id="arcName"></span><b id="arcStage" hidden>PRE-ALPHA</b></span></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
 
 const LEAVE_MS = 1500;
 

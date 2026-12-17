@@ -29,5 +29,29 @@ with sync_playwright() as p:
     ok(not pg.locator('#amLast').count(), 'nothing is offered before a game has been played')
     pg.evaluate("localStorage.setItem('arcade.last', 'tidewall')"); games()
     ok(pg.locator('#amLast').is_visible() and 'TIDEWALL' in pg.inner_text('#amLast').upper(), 'the last game played is offered first')
+    # play-test 12-17: RESUME floated over the cards once the list was scrolled, and the tap meant for a card closed the list
+    for w, h in ((412, 915), (915, 412)):
+        pg.set_viewport_size({'width': w, 'height': h}); games()
+        n = pg.evaluate("""(()=>{const out=[];let seen=0;const S=[document.querySelector('#amAll'),document.querySelector('#arcMenu .in')],P=S.find(e=>e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(getComputedStyle(e).overflowY));
+            if(!P)return {seen:0,out:['the list does not scroll']};
+            for(let y=0;y<=P.scrollHeight-P.clientHeight+60;y+=60){P.scrollTop=y;const v=P.getBoundingClientRect();
+              for(const c of P.querySelectorAll('button[data-cab]')){const r=c.getBoundingClientRect();
+                for(const py of [r.top+8,r.top+r.height/2,r.bottom-8]){const px=r.left+r.width/2;
+                  if(py<Math.max(0,v.top)+1||py>Math.min(innerHeight,v.bottom)-1)continue; seen++;
+                  const e=document.elementFromPoint(px,py);if(!e||!c.contains(e))out.push(c.dataset.cab+' under '+(e&&(e.id||e.tagName))+' at scroll '+y)}}}
+            return {seen,out:out.slice(0,5)}})()""")
+        ok(n['seen'] > 40 and not n['out'], f'{w}x{h}: every card that shows can be tapped, at any scroll {n}')
+        pg.evaluate("document.querySelector('#amResume').click()"); pg.wait_for_timeout(300)
+        r = pg.evaluate("(()=>{const r=document.querySelector('#home').getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [Math.round(r.width),Math.round(r.height),!!e&&e.id==='home',r.left>=0]})()")
+        ok(r[0] >= 44 and r[1] >= 44 and r[2] and r[3], f'{w}x{h}: the home icon is a 44x44 tap target {r}')
+        ok(pg.evaluate("[...document.querySelectorAll('#lobby .ltop > *')].every(e=>{const r=e.getBoundingClientRect();return !r.width||r.left>=0&&r.right<=innerWidth+1})"), f'{w}x{h}: everything in the top bar is on the screen')
+    # play-test 12-17: a first visit on an iPhone drew the Add to Home Screen line over ENTER THE ARCADE
+    for w, h in ((915, 412), (412, 915)):
+        c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
+        q = c.new_page(); q.goto(f'http://127.0.0.1:{s.server_address[1]}/arcade/?offline')
+        q.wait_for_function("!document.querySelector('#profile').hidden && !!document.querySelector('#fsHint')", timeout=90000); q.wait_for_timeout(900)
+        o = q.evaluate("(()=>{const a=document.querySelector('#fsHint').getBoundingClientRect(),b=document.querySelector('#pfGo').getBoundingClientRect();return a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom})()")
+        ok(o, f'{w}x{h} iPhone, first visit: the full-screen hint is clear of ENTER THE ARCADE')
+        c.close()
     b.close()
 sys.exit(1 if bad else 0)

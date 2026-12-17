@@ -56,6 +56,7 @@ ok(new Set(SCHOOL.map((c) => c.id)).size === SCHOOL.length && !SCHOOL.some((c) =
 ok(!CABINETS.some((c) => c.id === 'shatterbelt'), 'Shatterbelt is not in the arcade list: it is the school\'s Blueprint machine');
 ok(!inBlock(DOOR.front.x, DOOR.front.z) && cabinetAt(DOOR.front.x, DOOR.front.z)?.cab.door === true, 'the door can be stood in front of and is in reach there');
 ok(list.every((s) => Math.hypot(s.front.x - DOOR.front.x, s.front.z - DOOR.front.z) > 1.9) && list.every((s) => Math.hypot(s.x - DOOR.x, s.z - DOOR.z) > 1.8), 'the door does not stand on or beside a machine');
+ok(DOOR.arrive && !inBlock(DOOR.arrive.x, DOOR.arrive.z) && cabinetAt(DOOR.arrive.x, DOOR.arrive.z)?.cab.door === true && DOOR.arrive.x - DOOR.front.x >= 0.9, 'coming back through the door you appear beside its frame, not in it, and still in its reach');
 ok(DOOR.cab.id === 'school' && DOOR.cab.href === '../school/', 'the hall\'s door is marked SCHOOL and leads to school/');
 const words = [INTRO.known, INTRO.unknown, INTRO.here].join(' ').split(/\s+/).length;
 ok(words >= 60 && words <= 90, 'the school\'s intro is 60 to 90 words (' + words + ')');

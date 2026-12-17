@@ -99,7 +99,8 @@ body:not(.desk) .card.lobby .ltop button{min-height:44px}body:not(.desk) .card.l
 /* an upright phone's top strip: small plain buttons, so the player's name keeps its room */
 @media (max-width:560px){body .card.lobby .ltop button{border-image:none;border:1px solid #6b5326;border-radius:6px;background:#1d1824;padding:3px 7px;min-width:0;letter-spacing:.04em}.card.lobby .ltop{right:max(10px,env(safe-area-inset-right))}.card.lobby #lName{min-width:70px}}
 #load{position:fixed;inset:0;display:grid;place-items:center;font:700 18px var(--disp);z-index:40;background:#05030f;text-align:center;padding:20px}#load a{color:#ffd166}#load ul{list-style:none;padding:0;columns:2;font-size:15px}
-#arcMenu.games .in>:is(#stChat,#amSound,#amGfx,details:not(#amAll),p),#arcMenu.games #amAll>summary{display:none}#arcMenu.games .in>.row:has(#amResume){position:sticky;top:0;z-index:1}
+#arcMenu.games .in>:is(#stChat,#amSound,#amGfx,details:not(#amAll),p),#arcMenu.games #amAll>summary{display:none}#arcMenu.games .in{display:flex;flex-direction:column;overflow:hidden}#arcMenu.games .in>*{flex:none}#arcMenu.games .in>#amAll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:500px){#arcMenu.games .in>:is(.kick,h2){display:none}#arcMenu.games .in>.row:has(#amResume){margin:2px 0 6px}}   /* RESUME stands above the list, which scrolls by itself: stuck over it, it took the taps meant for the cards */
 #arcMenu{z-index:20}#arcMenu .in{max-width:420px}#arcMenu .row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}#arcMenu .row>span{font:700 12px var(--disp);letter-spacing:.14em;color:#a9a3d6;min-width:84px;text-align:right}
 #arcMenu button[aria-pressed=true]{background:#8b5cf6;border-color:#fff}#arcMenu a{color:#ffd166;font:700 14px var(--disp)}#arcMenu details{color:#a9a3d6;font:500 12px var(--body)}#arcMenu details ul{max-height:30vh;overflow:auto;list-style:none;padding:0;margin:6px 0}
 /* fs2: lobby panels are small cards, never a screen. The invite is a compact card above the buttons with a close X; the party card folds on a phone; chat and party never sit on each other */
@@ -220,3 +221,8 @@ body:not(.desk) .card.lobby .lhelp *{display:none}
 #amList button small,#amBack button small{display:block;margin-top:3px;font:500 11.5px/1.25 system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:.78}
 #amBack{display:grid;gap:8px;opacity:.7}#amBackHead{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;opacity:.7}
 #amLast{display:block;width:100%;margin:8px 0 10px}
+
+/* play-test 12-17: the Add to Home Screen line (fit.js) stays off ENTER THE ARCADE, and the home icon is a whole thumb wide */
+body.pf #fsHint{left:12px!important;transform:none!important;top:max(8px,env(safe-area-inset-top))!important;bottom:auto!important;max-width:min(300px,34vw)!important}
+@media (orientation:portrait){body.pf #fsHint{max-width:min(330px,calc(100vw - 48px))!important}}
+@media (pointer:coarse){body #lobby .ltop #home{display:inline-flex!important;align-items:center;justify-content:center;flex:none;box-sizing:border-box;min-width:44px;min-height:44px}}
