@@ -83,16 +83,8 @@ html.touchui #dset[hidden]{display:none}
 }
 `;
 
-// upright: the page asks for the phone on its side (#rotate); a player who stays upright says so once and it is kept
-const UP_KEY = 'dragrace.upright';
-function uprightOption() {
-  const r = document.getElementById('rotate'); if (!r) return;
-  let on = false; try { on = localStorage.getItem(UP_KEY) === '1'; } catch (e) { on = false; }
-  const st = document.createElement('style'); st.textContent = 'html.upright #rotate{display:none!important}#rup{margin-top:20px;min-height:56px;min-width:200px;font:800 16px system-ui,sans-serif;color:#fff;background:#f25827;border:2px solid #ffb38f;border-radius:14px;padding:0 20px}'; document.head.appendChild(st);
-  const b = document.createElement('button'); b.id = 'rup'; b.type = 'button'; b.textContent = 'Play upright anyway';
-  b.onclick = () => { document.documentElement.classList.add('upright'); try { localStorage.setItem(UP_KEY, '1'); } catch (e) { /* this visit */ } window.dispatchEvent(new Event('resize')); };
-  r.appendChild(b); if (on) document.documentElement.classList.add('upright');
-}
+// it plays held upright too (2026-12-17): the layout above has its own portrait places, and no turn-your-phone wall
+function uprightOption() { document.documentElement.classList.add('upright'); }
 const PILLS = ['mute', 'radio', 'motion', 'dcam', 'dbox', 'rain'];
 
 /** hooks: { garage(): open the garage, how(): show the controls card } */
