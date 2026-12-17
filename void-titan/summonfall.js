@@ -11,6 +11,9 @@ import {expired} from './summonends.js';
 
 const REST = {clone: 2.2, treant: 2.4, turret: 2}, OUT = .4, CAP = 8;
 
+// rj-ragdoll-turret-open-shells: the model is hollow, so the far wall of a cut piece is seen from behind; it draws as bare gunmetal, no texture, no glow
+const INSIDE = new THREE.MeshStandardMaterial({color: 0x454951, emissive: 0x15171b, metalness: .5, roughness: .6, side: THREE.BackSide});
+
 function pieces(src) {
   // the turret's triangles sorted into a 2 x 3 x 2 grid of cells: each cell that holds any becomes one loose piece, centred on itself
   src.updateMatrixWorld(true);
@@ -26,12 +29,13 @@ function pieces(src) {
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(...tri);
     }
+    const front = o.material.clone(); front.side = THREE.FrontSide;   // rj-ragdoll-turret-open-shells: the skin draws outward only; INSIDE draws what a cut opens
     for (const a of cells.values()) {
       const m = a.length / 5, pos = new Float32Array(m * 3), uv = new Float32Array(m * 2), geo = new THREE.BufferGeometry();
       for (let i = 0; i < m; i++) { pos.set(a.slice(i * 5, i * 5 + 3), i * 3); uv.set(a.slice(i * 5 + 3, i * 5 + 5), i * 2); }
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       geo.computeBoundingBox(); const mid = geo.boundingBox.getCenter(new THREE.Vector3()); geo.translate(-mid.x, -mid.y, -mid.z); geo.computeVertexNormals();
-      out.push({geo, mid, mat: o.material});
+      out.push({geo, mid, mat: front});
     }
   });
   if (!out.length) throw new Error('summoned-turret.glb gave no pieces');
@@ -80,6 +84,7 @@ export function createSummonFalls({scene, loader, ready, floor, box, puff, coars
     const root = new THREE.Group(), turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.ry), bits = [];
     for (const p of turretParts) {
       const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; m.position.copy(p.mid).applyQuaternion(turn); m.quaternion.copy(turn);
+      m.add(new THREE.Mesh(p.geo, INSIDE));
       const out = m.position.clone(); out.y = 0;
       bits.push({m, vel: new THREE.Vector3(out.x * 4.5 + (Math.random() - .5), 1.4 + m.position.y * 2.6 + Math.random(), out.z * 3 + (Math.random() - .5) * .8), spin: new THREE.Vector3().randomDirection().multiplyScalar(5 + Math.random() * 5)});
       m.position.x += x; m.position.z += .5; root.add(m);
