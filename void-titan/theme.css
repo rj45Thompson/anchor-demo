@@ -355,3 +355,10 @@ body .card #bsRoom button:is(:hover,:focus-visible,.kf){border-image-source:url(
 body .card #bsRoom button:active{border-image-source:url(ui/btn_pressed.webp)!important}
 /* rj-ui-boss-signature-chips (UI_STANDARD): the two signature move names on CHOOSE YOUR BOSS are small carved cards, the boss colour as an inner line */
 body .card #bsig span{border:5px solid transparent!important;border-image:url(ui/card.webp) 48 / 5px / 0 stretch!important;border-radius:4px!important;padding:0 5px!important;color:var(--fg);text-shadow:0 1px 0 #000a;background:linear-gradient(180deg,#1d1826f2,#0e0b15f2) padding-box!important;box-shadow:inset 0 -1px 0 0 var(--c)}
+
+/* rj-ui-boss-star-pips: boss difficulty in carved pips */
+#bosssel .pips{display:flex;gap:2px;width:100%}
+#bosssel .pips b{display:block;flex:0 1 auto;width:19px;min-width:0;aspect-ratio:1;background:url(ui/pip_off.webp) center/contain no-repeat}
+#bosssel .pips b.on{background-image:url(ui/pip_on.webp)}
+#bosssel #bthumbs .pips{gap:0;justify-content:center;margin-top:1px}
+#bosssel #bthumbs .bt i:has(.pips){display:block;width:100%;min-width:0}#bosssel #bthumbs .pips b{flex:1 1 0;width:auto;max-width:10px}

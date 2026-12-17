@@ -175,10 +175,12 @@ export function createSelect3d({ view, sfx, usable }) {
   const open = (id) => { const d = BOSSES.find((b) => b.id === id); return !(info.done.includes(id)) && !(d.mega && info.n < 5); };
   const sigs = (id) => Object.values(BOSS_ATTACKS).filter((a) => a.sig === id).map((a) => a.n);
 
+    // rj-ui-boss-star-pips: difficulty as carved pip images (ui/pip_on, ui/pip_off), on the info card and under each tile
+    const pips = (n) => `<span class="pips" role="img" aria-label="Difficulty ${n} of 5">${'<b class="on"></b>'.repeat(n)}${'<b></b>'.repeat(5 - n)}</span>`;
   function bossText() {
     const d = BOSSES[bSel], st = story && story.bosses && story.bosses[d.id], beaten = info.done.includes(d.id), lockd = d.mega && info.n < 5;
     $('#bname').textContent = (d.mega ? 'MEGA · ' : '') + d.n; $('#bname').style.color = d.laser;
-    $('#bstars').textContent = '★'.repeat(d.stars) + '☆'.repeat(5 - d.stars);
+    $('#bstars').innerHTML = pips(d.stars);
     $('#btitle').textContent = st ? st.title : '';
     $('#bstory').textContent = st ? st.backstory : d.tip;
     $('#bsig').innerHTML = '<b>SIGNATURE MOVES</b>' + sigs(d.id).map((n) => `<span>${esc(n)}</span>`).join('');
@@ -225,7 +227,7 @@ export function createSelect3d({ view, sfx, usable }) {
       const b = document.createElement('button'), beaten = info.done.includes(d.id), lockd = d.mega && info.n < 5;
       b.className = 'bt' + (beaten ? ' done' : '') + (lockd ? ' lock' : '') + (d.mega ? ' mega' : '');
       b.style.setProperty('--c', d.laser); b.title = d.n; b.tabIndex = -1;
-      b.innerHTML = `<img src="bosses/${d.id}.webp" alt=""><i>${beaten ? '✓' : lockd ? ic('🔒') : '★'.repeat(d.stars)}</i>`;
+      b.innerHTML = `<img src="bosses/${d.id}.webp" alt=""><i>${beaten ? '✓' : lockd ? ic('🔒') : pips(d.stars)}</i>`;
       b.onclick = () => bossGo(i); box.appendChild(b);
     });
   }
