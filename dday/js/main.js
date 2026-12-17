@@ -16,6 +16,9 @@ import {makeJam} from './jam.js';
 import {makeNewsreel} from './newsreel.js';
 import {makeMission} from './mission.js';
 import {makePanic} from './panic.js';
+import {makeTraitor} from './traitor.js';
+import {makeChatter} from './chatter.js';
+import {makeKillcam} from './killcam.js';
 import {makeOfficer} from './officer.js';
 const officer = makeOfficer();
 import {makeVoice} from './voice.js';
@@ -166,9 +169,12 @@ function start() {
   if (fresh) cine.intro();
 }
 const panic = makePanic(sound);
+const chatter = makeChatter(sound, TARGET_AT);
+const killcam = makeKillcam(scene, camera, () => coop.on || !!document.querySelector('#cut.on'));
 const reel = makeNewsreel({S, sound, lock, start, pause});
-const mission = makeMission({S, start, leave: () => { reset(); toTitle(); }});
-const manTheGuns = () => { if (S.mode === 'brief' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else start(); };
+const mission = makeMission({S, start, sound, battle: () => battle, leave: () => { reset(); toTitle(); }});
+const traitor = makeTraitor({S, sound, retry: () => { if (mission.on) { S.mode = 'results'; mission.again(); } else { S.mode = 'results'; start(); } }});
+const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else start(); };
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause'; S.firing = false;
@@ -434,6 +440,7 @@ function step(dt) {
   jam.update(dt, trigger || (!coop.on && S.firing));
   camera.visible = true;
   aimCamera(t);
+  killcam.frame(dt, battle, S);
   camera.updateMatrixWorld();
   if (fired) {
     mount.fired(); sound.gun(); shake = 1; recoil = 1;
@@ -466,7 +473,7 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
-      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near, panOf(e.p)); if (e.near) { jolt = 1; panic.near(); shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
+      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near, panOf(e.p)); if (e.near) { jolt = 1; panic.near(); chatter.flak(); shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
       if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...battle.squad.ships.filter((s) => !s.escort && s.state === 'ok').map((s) => [s.x, s.y, s.z])]);
@@ -530,6 +537,8 @@ function step(dt) {
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
   officer(battle, S.mode, dt);
   panic.update(dt, battle, S.mode);
+  chatter.update(dt, battle, S);
+  traitor.update(dt, battle, S.mode, S.firing && S.masked);
   mission.update(battle, S.mode, dt);
   hud(g, S.aim[id]);
 }
@@ -565,6 +574,7 @@ renderer.setAnimationLoop((now) => {
   // the mount hangs off the camera and belongs to the gunner's view only
   const manned = battle.phase === 'run' || (battle.phase === 'shot' && battle.phaseT < SHOT_CUT);
   for (const c of camera.children) c.visible = S.mode !== 'title' && S.mode !== 'room' && manned && !subject;
+  killcam.hide();
   if (cine.render()) return;
   if (coop.on && manned && !subject) { coop.render(); return; }
   coop.hideViews();
@@ -575,7 +585,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
