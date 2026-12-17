@@ -468,7 +468,7 @@ function showPause() {
     return;
   }
   mode = 'pause';
-  panel(`<h2>Time out</h2><p>Score <b>${(g.score || 0).toLocaleString('en-US')}</b></p>${statsHtml()}
+  panel(`<h2>Time out</h2><p>Score <b>${(g.score || 0).toLocaleString('en-US')}</b></p>${!g.versus ? `<p class="small">Looking for Wren. ${cluesFound().length ? 'Found so far: ' + cluesFound().join(', ') + '.' : 'No clues yet.'}</p>` : ''}${statsHtml()}
     <div class="rows">
       <button class="plate red" id="back">Back to it</button>
       ${g.players.length === 1 && !g.versus && couch() ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
@@ -551,7 +551,7 @@ function showOver() {
 }
 function showWon() {
   mode = 'won';
-  panel(`<h2>The block is yours</h2><p>Stark is finished. By morning the lights are back on in Nana Bea's window.</p>
+  panel(`<h2>Wren is home</h2><p>Stark is finished. You found Wren on the top floor, sitting in his chair with her arms folded. She had already worked the lock. By morning the lights are back on in Nana Bea's window, and the till is counted.</p>
     <h2>Credits</h2>
     <p>${g.players.map(nameOf).join(' and ')} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
     <p class="small">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
@@ -579,6 +579,13 @@ const BOSS_LINE = {
   auditor: 'The Auditor has Wren\'s name on a list, and a floor of the tower beside it.',
   starch: 'Silas Stark: "Your sister was never the point. The block was."',
 };
+// a clue of Wren's is left by each gang leader you beat, and kept in the pause menu
+const CLUES = {
+  bigcoo: ["Wren's scarf", "Wren's scarf, in the back of the van. The trail goes on through Meat Row."],
+  crumb: ["Wren's bus pass", "Wren's bus pass, dropped in the cold room. The trail goes up through Ledger Row."],
+  auditor: ['The list: top floor', "A list with Wren's name on it, and \"top floor\" beside it. Stark's tower."],
+};
+const cluesFound = () => Object.keys(CLUES).filter((k) => g.beaten.includes(k)).map((k) => CLUES[k][0]);
 let trailT = 0, told = new Set();
 function trail(text) { const t = $('#trail'); if (t.textContent === text && t.classList.contains('on')) return; t.textContent = text; t.classList.add('on'); trailT = 5.5; }
 let bannerT = 0;
@@ -592,7 +599,7 @@ function handle(events) {
     if (e.type === 'area') { banner(C.AREAS[e.id].name); if (!told.has(e.id) && TRAIL[e.id] && !g.versus) { told.add(e.id); trail(TRAIL[e.id]); } }
     if (e.type === 'quip') say(e.text, e.id, e.x, e.z);
     if (e.type === 'boss') { banner(C.KINDS[e.kind].name); if (BOSS_LINE[e.kind]) trail(BOSS_LINE[e.kind]); }
-    if (e.type === 'boss-down') { banner(C.KINDS[e.kind].name + ' is down. You feel tougher'); writeSave(); }
+    if (e.type === 'boss-down') { banner(C.KINDS[e.kind].name + ' is down. You feel tougher'); if (CLUES[e.kind]) trail('You found ' + CLUES[e.kind][1][0].toLowerCase() + CLUES[e.kind][1].slice(1)); writeSave(); }
     if (e.type === 'locked') banner('Locked. Beat all three gang leaders first');
     if (e.type === 'tired') banner('Too hurt for that. Eat something');
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);

@@ -108,10 +108,14 @@ def tour(name, page):
         page.wait_for_timeout(2300)
         check(js(f"return g.fighters.some(f => f.kind === '{boss}');") and page.is_visible('#boss'), f'{name}: {boss} comes out in {area} with a health bar')
         shot(f'16-{area}-{boss}')
+        check(any(w in page.inner_text('#trail') for w in ('van', 'cold room', 'list', 'sister')), f'{name}: {boss} steps out with a line about Wren')
         js(f'''g.players[0].x = {LANDMARK[area]}; g.players[0].inv = 999;'''); page.wait_for_timeout(1400); shot(f'16b-{area}-landmark')
         js(f'''const b = g.fighters.find(f => f.kind === '{boss}'); b.state = 'idle'; b.inv = 0; C.damage(g, b, 1e6, 1, 5, true, p); window.__ev = g.events.slice();''')
         check(js(f"return g.beaten.includes('{boss}');"), f'{name}: {boss} goes down')
         page.wait_for_timeout(400)
+    click('#pauseBtn')
+    check('scarf' in page.inner_text('#panel') and 'bus pass' in page.inner_text('#panel'), f'{name}: the pause menu keeps the clues found')
+    click('#back')
     # rest, save, continue
     scene('spin', 8); js('p.z = 0.6; p.inv = 999; p.hp = 30; g.money = 321;'); page.wait_for_timeout(500)
     click('#prompt')
@@ -150,6 +154,7 @@ def tour(name, page):
     check(js('return g.won;'), f'{name}: the last punch on Monsieur Starch wins')
     page.wait_for_function("__suds.mode === 'won'", timeout=15000)
     page.wait_for_timeout(400); shot('19-won')
+    check('Wren is home' in page.inner_text('#panel'), f'{name}: the ending brings Wren home')
     check('Kai' in page.inner_text('#panel').split('took it back')[0], f'{name}: the credits name the fighter you picked')
     check(not errors, f'{name}: no errors on the page: {errors[:3]}')
 
