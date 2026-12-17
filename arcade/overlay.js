@@ -30,8 +30,8 @@ const CSS = `
 #arcBar{left:50%!important;top:env(safe-area-inset-top)!important;transform:translateX(-50%)}
 #arcClose{opacity:.85}
 #arcGame.away #arcClose{display:none}
-#arcGame.away #arcTab{display:block;pointer-events:auto;box-sizing:border-box;width:64px;height:18px;margin:0;padding:0;border:0;background:transparent;position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#arcTab::before{content:'';position:absolute;left:12px;right:12px;top:4px;height:4px;background:#fff;opacity:.38;box-shadow:0 0 0 1px #0009}
+#arcGame.away #arcTab{display:block;pointer-events:auto;box-sizing:border-box;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:0;position:fixed;z-index:4;opacity:.5;background:url(${new URL('./ui/tab.svg', import.meta.url).href}) center/28px no-repeat transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#arcGame.away #arcBar{transform:none}
 }`;
 const HTML = `<div id="arcBar"><button type="button" id="arcTab" aria-label="Show the close button"></button><button type="button" id="arcClose" aria-label="Close">&#10005; CLOSE</button><span><span id="arcName"></span><b id="arcStage" hidden>PRE-ALPHA</b></span></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
 
@@ -42,7 +42,16 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
   const root = document.createElement('div'); root.id = 'arcGame'; root.hidden = true; root.innerHTML = HTML; document.body.appendChild(root);
   const el = (id) => root.querySelector('#' + id);
   let cab = null, splashT = 0, awayT = 0;
-  const show = () => { root.classList.remove('away'); clearTimeout(awayT); awayT = setTimeout(() => root.classList.add('away'), 3200); };
+  const show = () => { root.classList.remove('away'); clearTimeout(awayT); awayT = setTimeout(() => { root.classList.add('away'); put(); }, 3200); };
+  // the tab stands where none of the game's own buttons are, and moves if one appears under it
+  function put() {
+    if (!cab || !root.classList.contains('away') || !window.arcFit?.spot) return;
+    const f = root.querySelector('iframe:not([data-leaving])'), t = el('arcTab'); let doc = null, b = null;
+    try { doc = f && f.contentDocument; b = f && f.getBoundingClientRect(); } catch { /* another site's game */ }
+    const [x, y] = window.arcFit.spot(doc || document, doc ? b.left : 0, doc ? b.top : 0, t);
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+  }
+  setInterval(put, 700);
   // a phone's Back button closes the game, not the page under it
   const back = createBackGuard({isOpen: () => !!cab, close: () => close(), hist: history});
   addEventListener('popstate', () => back.pop());
