@@ -213,7 +213,7 @@ export class Game {
     if (f.give >= GIVE) { this.caught(this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return true; }
     f.t += dt;
     this.bait(f, f.t / f.hold);
-    if (f.t >= f.hold) { this.endFreeze(); this.stats.held++; this.emit('held'); }
+    if (f.t >= f.hold && !bad) { this.endFreeze(); this.stats.held++; this.emit('held'); }
     return true;
   }
 
@@ -296,6 +296,7 @@ export class Game {
     if (b.dark) {
       // the lights are out. they only move while your torch is off them
       this.phase = 'dark'; this.phaseT = 0; this.enc = { dark: true };
+      this.freeze = b.freeze ? { after: b.freeze.after, hold: b.freeze.hold, again: b.freeze.again || 0, on: false, done: false } : null;
       const kinds = Object.keys(KINDS).filter((k) => KINDS[k].small && !KINDS[k].swarm);
       let after = 1.4;
       for (let k = 0; k < b.dark.n; k++) {
@@ -307,7 +308,8 @@ export class Game {
       return;
     }
     if (b.spiders) {
-      this.phase = 'fight'; this.phaseT = 0; this.freeze = null; this.nips = 0;
+      this.phase = 'fight'; this.phaseT = 0; this.nips = 0;
+      this.freeze = b.freeze ? { after: b.freeze.after, hold: b.freeze.hold, again: b.freeze.again || 0, on: false, done: false } : null;
       const f = KINDS.spider.froms;
       for (let k = 0; k < b.spiders; k++) this.spawn(m('spider', f[this.rand() * f.length | 0], 0.3 + this.rand() * 2.6, 4.6 + this.rand() * 4.2));
       this.emit('fight');
@@ -439,7 +441,7 @@ export class Game {
     this.listen(dt);
     if (this.recover > 0) this.recover -= dt;
     for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] -= dt;
-    if (this.phase === 'fight' && this.updateFreeze(dt)) return;
+    if ((this.phase === 'fight' || this.phase === 'dark') && this.updateFreeze(dt)) return;
     const beats = this.plan.beats;
     const ph = this.phase;
     if (ph === 'walk') {
@@ -470,7 +472,7 @@ export class Game {
         if (e.give >= GIVE) { this.take(mon, this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return; }
         e.t += dt;
         this.bait(e, e.t / e.hold);
-        if (e.t >= e.hold) {
+        if (e.t >= e.hold && !bad) {
           this.stats.held++;
           if (this.rand() < 0.5) { mon.state = 'leave'; mon.t = 0; this.emit('leaves', { m: mon }); }
           else { mon.state = 'opening'; mon.t = 0; this.emit('opening', { m: mon }); }

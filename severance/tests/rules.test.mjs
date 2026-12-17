@@ -371,6 +371,53 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   ok('a circle during a hold is moving', q.freeze.on && q.ring() === 'taken' && q.lastCause === 'moved');
 }
 
+// ---- don't move, every way in ----
+{
+  const still = () => beat({ at: 0, still: { kind: 'flayed', hold: 4 } }, { mic: true });
+  let q = still(); run(q, 9);
+  ok('still: hold it and you live', q.hp === MAX_HP && q.stats.held === 1);
+  q = still(); run(q, 1.5, 1, 0); run(q, 7);
+  ok('still: moving inside the first second of grace is forgiven', q.hp === MAX_HP);
+  q = still(); run(q, 3); run(q, 0.45, 1, 0);
+  ok('still: move in the middle and it takes you', q.lastCause === 'moved' && q.hp === MAX_HP - 2);
+  q = still(); run(q, 3); run(q, 0.2, 1, 0); run(q, 7);
+  ok('still: a twitch shorter than a quarter second is forgiven', q.hp === MAX_HP);
+  q = still();
+  for (let k = 0; k < 600 && !(q.enc && q.enc.t > 3.9); k++) run(q, 0.02);
+  run(q, 0.5, 1, 0);
+  ok('still: moving as the clock runs out still counts', q.lastCause === 'moved' && q.hp === MAX_HP - 2);
+  q = still(); run(q, 3); run(q, 0.45, 0, 0.6);
+  ok('still: a sound is IT HEARD YOU', q.lastCause === 'heard');
+
+  q = beat({ at: 0, spiders: 12, freeze: { after: 4, hold: 3 } });
+  for (const z of q.monsters) z.reach = 1e9;
+  run(q, 5.2);
+  ok('swarm: a hold can land in the middle of spiders', q.freeze.on);
+  const us = q.monsters.map((z) => z.u).join();
+  run(q, 1.5);
+  ok('swarm: and the spiders hold too', q.monsters.map((z) => z.u).join() === us);
+  run(q, 0.5, 1, 0);
+  ok('swarm: move and they have you', q.lastCause === 'moved' && q.hp === MAX_HP - 2);
+
+  q = beat({ at: 0, dark: { n: 3 }, freeze: { after: 6, hold: 3 } });
+  for (let k = 0; k < 500 && !q.freeze?.on; k++) { for (const z of q.monsters) z.reach = 1e9; run(q, 0.02); }
+  ok('dark: a hold can come while the lights are out', q.phase === 'dark' && q.freeze.on);
+  run(q, 1.5); run(q, 0.45, 1, 0);
+  ok('dark: waving the torch then is moving', q.lastCause === 'moved');
+  q = beat({ at: 0, dark: { n: 3 }, freeze: { after: 6, hold: 3 } });
+  for (let k = 0; k < 900 && !q.freeze?.done; k++) { for (const z of q.monsters) z.reach = 1e9; run(q, 0.02); }
+  ok('dark: hold still through it and the dark goes on', q.freeze.done && q.phase === 'dark' && q.hp === MAX_HP);
+
+  const boss = () => beat({ at: 0, fight: [{ kind: 'warden', from: 'dark', after: 0, reach: 999 }], freeze: { after: 2, hold: 2, again: 1 } });
+  q = boss(); run(q, 20);
+  ok('warden: both holds survived', q.stats.held === 2 && q.hp === MAX_HP && q.freeze.done);
+  q = boss();
+  for (let k = 0; k < 2000 && !(q.freeze.on && q.stats.held === 1 && q.freeze.grace <= 0); k++) run(q, 0.02);
+  run(q, 0.5, 1, 0);
+  ok('warden: move in the second and it has you, and it is still standing', q.lastCause === 'moved' && q.monsters[0].state !== 'dead' && q.freeze.done);
+  ok('the levels use it: a hold among spiders and one in the dark', FLOORS.some((f) => f.beats.some((b) => b.spiders && b.freeze)) && FLOORS.some((f) => f.beats.some((b) => b.dark && b.freeze)));
+}
+
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 
 for (const b of bad) console.log('FAIL ' + b);

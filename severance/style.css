@@ -78,3 +78,7 @@ body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #cfc6b0; 
 #tut-pic { flex: 1 1 auto; min-height: 0; max-width: min(94vw, 680px); object-fit: contain; border: 2px solid #3a0a0c; }
 .tut .ways { gap: 4px 10px; }
 .tut .ways .btn { min-width: 150px; font-size: clamp(15px, 2vmin + 7px, 21px); border-width: 13px 18px 15px 16px; }
+
+/* the two slides */
+#how-line { font-weight: 700; font-size: clamp(17px, 4.6vmin, 27px); line-height: 1.2; max-width: 800px; text-shadow: 2px 2px 0 #000; }
+#how-pic { flex: 1 1 auto; min-height: 0; max-width: min(94vw, 720px); object-fit: contain; border: 2px solid #3a0a0c; }

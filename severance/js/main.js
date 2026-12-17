@@ -9,6 +9,8 @@ import { SpiderView } from './spiders.js';
 const VIEW = { any: SmallView, spider: SpiderView };
 import { Torch } from './flashlight.js';
 import { Weapons } from './weapons.js';
+import { Words } from './words.js';
+const words = new Words();
 import { isCircle, Bend } from './gesture.js';
 const viewFor = (m, frame) => new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, m, frame, gore);
 import { Gore, Lens, loadBlood } from './fx.js';
@@ -141,7 +143,7 @@ function setPause(on) {
 function toTitle() {
   state = 'title'; tutNext = false; game = null; api.game = null;
   clearViews();
-  gore.clear(); lens.clear();
+  gore.clear(); lens.clear(); words.clear();
   world.build(FLOORS[0]);
   hooks.leave();
   mic.stop();
@@ -302,7 +304,32 @@ $('opt-quality').onclick = () => { store.set('quality', MAX ? 'light' : 'max'); 
 $('play').onclick = () => { way = 'camera'; state = 'warn'; show('warn'); };
 $('play-swipe').onclick = () => { torch.ask(); way = 'swipe'; state = 'warn'; show('warn'); };
 $('warn-back').onclick = () => toTitle();
+// the rule of the game, in two slides. once before the first game, and from the menu
+const SLIDES = [
+  ['ui/tut-hold.webp', 'When you see this, take your finger off and be quiet.', 'A monster stopped right in front of you, under the words DON\u2019T MOVE'],
+  ['ui/tut-moved.webp', 'Move and it takes you. Hold still and it leaves.', 'The screen after moving, under the words YOU MOVED'],
+];
+let slide = 0, afterSlides = null;
+function showSlide(i) {
+  slide = i;
+  $('how-pic').src = SLIDES[i][0]; $('how-pic').alt = SLIDES[i][2];
+  $('how-line').textContent = SLIDES[i][1];
+  $('how-go').textContent = i ? 'Got it' : 'Next';
+  state = 'how'; show('how');
+}
+function endSlides() {
+  store.set('dmtut', true);
+  const go = afterSlides; afterSlides = null;
+  go ? go() : toTitle();
+}
+$('how-go').onclick = () => (slide + 1 < SLIDES.length ? showSlide(slide + 1) : endSlides());
+$('how-skip').onclick = () => endSlides();
+$('opt-how').onclick = () => { afterSlides = null; showSlide(0); };
 $('warn-go').onclick = () => {
+  if (!store.get('dmtut', false)) { afterSlides = begin; return showSlide(0); }
+  begin();
+};
+const begin = () => {
   if (way === 'swipe') {
     if (touchDevice && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     return newGame('dev');
@@ -394,6 +421,7 @@ const SCARES = {
   },
 };
 
+const SLAM = { moved: 'you-moved', heard: 'it-heard-you', reached: 'it-reached-you', spiders: 'they-got-on-you' };
 const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED YOU', spiders: 'THEY GOT ON YOU' };
 let squishT = 0;
 let baitNow = 0, lurchT = 0;
@@ -512,7 +540,7 @@ function onEvent(ev) {
     case 'bite':
       audio.sfx('bite');
       lens.hit(W, Hpx, gore.blood);
-      announce(CAUSE[ev.cause] || '', '', 2.2);
+      if (SLAM[ev.cause]) { banner = null; words.slam(SLAM[ev.cause]); }
       shake = 0.24;
       world.blackout = Math.max(world.blackout, 0.55);
       navigator.vibrate?.([180, 60, 260]);
@@ -542,23 +570,24 @@ function drawHud(dt) {
       g.restore();
     }
     const ph = game.phase, e = game.enc, y = Hpx * 0.2;
-    if (ph === 'fight' && game.freeze?.on) {
-      if (baitNow > 0) text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
-      else {
-        text("DON'T MOVE", W / 2, y, u * 15, '#c4141b', W * 0.9);
-        text(mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
-      }
+    words.draw(g, W, Hpx, state === 'play' ? dt : 0, u, text);
+    for (let i = 0; i < MAX_HP; i++) {
+      // the hearts again, on top of the letterbox
+      g.fillStyle = i < game.hp ? '#9d0a0d' : 'rgba(207,198,176,.13)';
+      g.save(); g.translate(18 + i * u * 3.6, 18); g.rotate(-0.12); g.fillRect(0, 0, u * 1.7, u * 6.4); g.restore();
+    }
+    const hush = mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '';
+    if ((ph === 'fight' || ph === 'dark') && game.freeze?.on) {
+      if (baitNow > 0) words.hold('now');
+      else words.hold('dont-move', game.freeze.grace > 0 ? 1 : 1 - game.freeze.t / game.freeze.hold, hush);
     } else if (ph === 'still' && e) {
       const mon = game.monsters.find((m) => m.id === e.id);
-      if (mon.state === 'staring' && baitNow > 0) text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
-      else if (mon.state === 'staring') {
-        text("DON'T MOVE", W / 2, y, u * 15, '#c4141b', W * 0.9);
-        text(mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
-        g.fillStyle = 'rgba(217,207,184,.35)'; g.fillRect(W * 0.3, y + u * 10, W * 0.4 * (1 - e.t / e.hold), u * 0.8);
-      } else if (mon.state === 'opening') text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
+      if (mon.state === 'staring' && baitNow > 0) words.hold('now');
+      else if (mon.state === 'staring') words.hold('dont-move', 1 - e.t / e.hold, hush);
+      else if (mon.state === 'opening') words.hold('now');
       else if (mon.state === 'leave') text('...', W / 2, y, u * 12, '#8d8472', W * 0.9);
     } else if (ph === 'creep' && e) {
-      if (e.look === 'looking') text('FREEZE', W / 2, y, u * 17, '#c4141b', W * 0.9);
+      if (e.look === 'looking') words.hold('freeze');
       else if (e.look === 'turning') text('...', W / 2, y, u * 17, '#d9cfb8', W * 0.9);
       else {
         text('IT IS ASLEEP', W / 2, y, u * 10, '#d9cfb8', W * 0.9);
@@ -726,7 +755,7 @@ function tick(real, now) {
 
 const api = {
   game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene, mic, text,
-  show, announce, newGame, setPause, toTitle, stroke, tick, torch, weapons, throwRing,
+  show, announce, newGame, setPause, toTitle, stroke, tick, torch, weapons, throwRing, words,
   playSwipe: () => { way = 'swipe'; torch.ask(); newGame('dev'); },
   get state() { return state; }, set state(v) { state = v; },
   get mode() { return mode; }, get views() { return views; }, get bodies() { return bodies; }, get eyes() { return eyes; },

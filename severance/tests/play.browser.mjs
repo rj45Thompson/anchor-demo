@@ -69,6 +69,7 @@ async function swipe(p, zone) {
 const mon = (p) => p.evaluate(() => { const m = window.__sev.game.monsters[0]; return m && { state: m.state, hp: m.hp, lost: m.lost, crawling: m.crawling }; });
 try {
   let page = await browser.newPage({ viewport: { width: 1100, height: 640 } });
+  await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -331,6 +332,7 @@ try {
   // ---------- phone, landscape, real touches ----------
   let ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
   page = await ctx.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   const errs2 = [];
   page.on('pageerror', (e) => errs2.push(String(e)));
   await page.goto(base + '?dev');
@@ -361,6 +363,7 @@ try {
   // ---------- swipe play is on the menu for everyone: no ?dev, a phone, real touches ----------
   ctx = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
   page = await ctx.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await page.goto(base);
   ok('no ?dev: the game loads', await until(page, () => window.__sev?.ready, null, 90000));
   ok('no ?dev: Play with swipe is on the menu beside Play with camera', await page.evaluate(() => {
@@ -390,6 +393,7 @@ try {
   // ---------- the shapes, with a real finger ----------
   ctx = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
   page = await ctx.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await page.goto(base);
   await until(page, () => window.__sev?.ready, null, 90000);
   await page.tap('#play-swipe'); await page.tap('#warn-go'); await wait(page, 900);
@@ -416,8 +420,34 @@ try {
   }
   await ctx.close();
 
+  // ---------- the two slides ----------
+  ctx = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  page = await ctx.newPage();
+  await page.goto(base);
+  await until(page, () => window.__sev?.ready, null, 90000);
+  await page.tap('#play-swipe'); await page.tap('#warn-go');
+  ok("the first game starts with the don't-move rule, slide one", await page.evaluate(() => window.__sev.state === 'how') && await until(page, () => document.getElementById('how-pic').naturalWidth > 100, null, 10000));
+  await wait(page, 400);
+  await page.screenshot({ path: join(shots, '25-slide-1.png') });
+  await page.tap('#how-go');
+  ok('slide two', await page.locator('#how-line').textContent().then((t) => /Move and it takes you/.test(t)));
+  await wait(page, 500);
+  await page.screenshot({ path: join(shots, '26-slide-2.png') });
+  await page.tap('#how-go');
+  ok('then the game', await until(page, () => window.__sev.state === 'play' && window.__sev.mode === 'dev', null, 6000));
+  await page.evaluate(() => window.__sev.toTitle());
+  await page.tap('#play-swipe'); await page.tap('#warn-go');
+  ok('and never again by itself', await until(page, () => window.__sev.state === 'play', null, 6000));
+  await page.evaluate(() => window.__sev.toTitle());
+  await page.tap('#opt-how');
+  ok('but How to play brings it back, and Skip leaves', await page.evaluate(() => window.__sev.state === 'how'));
+  await page.tap('#how-skip');
+  ok('back to the menu', await page.evaluate(() => window.__sev.state === 'title'));
+  await ctx.close();
+
   // ---------- the camera button still asks for the camera, without ?dev too ----------
   page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+  await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await page.goto(base);
   await until(page, () => window.__sev?.ready, null, 90000);
   await page.click('#play');
