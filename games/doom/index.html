@@ -31,7 +31,7 @@ cabinet({
   pad: {
     buttons: [{label: 'FIRE', keys: [KEY.ctrl], cls: 'big'}, {label: 'USE', keys: [KEY.space]}, {label: 'WEAPON', keys: [], cycle: [51, 52, 53, 49, 50]},
       {label: 'STRAFE ▶', keys: [KEY.period]}, {label: '◀ STRAFE', keys: [KEY.comma]}, {label: 'RUN', keys: [KEY.shift], toggle: true}, {label: 'MAP', keys: [KEY.tab]}],
-    menu: [{label: 'MENU', keys: [KEY.esc]}, {label: 'OK', keys: [KEY.enter]}, {label: 'Y', keys: [89]}],
+    menu: [{label: 'MENU', keys: [KEY.esc]}, {label: 'OK', keys: [KEY.enter], pre: 48}, {label: 'Y', keys: [89]}],
   },
 });
 </script>

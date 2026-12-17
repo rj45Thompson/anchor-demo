@@ -2154,9 +2154,9 @@
    "title": "FRESH-EYES REVIEW: Broke Astro Miner Simulator (starfighter repo remix/): humour, difficulty, laser, camera, menus, sound",
    "check": "",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "why": "owned by another session",
    "id": "review-astro-miner-4",
-   "state": "open"
+   "state": "blocked"
   },
   {
    "id": "classics-paused-buttons",
@@ -2180,7 +2180,8 @@
    "check": "",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
-   "state": "open"
+   "state": "done",
+   "done_at": "2026-12-17 01:48"
   },
   {
    "id": "fp-whitepaper-404",
@@ -2463,6 +2464,34 @@
    "state": "open",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "classics-doom-save-phone",
+   "title": "On a phone Doom can not save: an empty slot wants a typed name",
+   "check": "py -3 polish/week/checks/classics_review4.py save",
+   "kind": "bug",
+   "why": "review-classics-4",
+   "state": "done",
+   "red_at": "2026-12-17 01:48",
+   "done_at": "2026-12-17 01:50"
+  },
+  {
+   "id": "classics-mods-engine-hang",
+   "title": "Doom Mods sits on STARTING for ever if its engine file fails to download",
+   "check": "py -3 polish/week/checks/classics_review4.py mods",
+   "kind": "bug",
+   "why": "review-classics-4",
+   "state": "done",
+   "red_at": "2026-12-17 01:49",
+   "done_at": "2026-12-17 01:50"
+  },
+  {
+   "id": "review-classics-5",
+   "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "state": "open"
   }
  ]
 }

@@ -273,6 +273,13 @@ function startEngine(files, args) {
     winResized: fit, showConsole() {}, captureMouse() {},
     hideConsole() { up(); },   // the engine calls this when it has a picture
     softExit: () => over(),
+    onAbort() {   // its .wasm or .data did not arrive, or the engine fell over
+      if (!running) return failed();
+      ended = true; releaseAll();
+      const again = el('button', {type: 'button', id: 'again'}, 'PLAY AGAIN');
+      again.addEventListener('click', () => location.reload());
+      status.hidden = false; status.replaceChildren('The game stopped. ', again);
+    },
   };
   Object.defineProperty(document, 'title', {set() {}, get: () => 'DOOM MODS'});
   const s = el('script', {src: HERE + 'engine/index.js'});

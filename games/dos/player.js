@@ -97,6 +97,16 @@ export function cabinet(g) {
       e.preventDefault();
       if (isPaused) return;
       if (spec.toggle) { locked = !locked; b.classList.toggle('on', locked); (locked ? press : release)(spec.keys[0]); return; }
+      if (spec.pre) {   // Doom will not save under an empty name and a phone cannot type one: a 0 first, which its menus and its game ignore
+        b.classList.add('on');
+        press(spec.pre);
+        setTimeout(() => { release(spec.pre); setTimeout(() => {
+          if (isPaused) return b.classList.remove('on');
+          spec.keys.forEach(press);
+          setTimeout(() => { spec.keys.forEach(release); b.classList.remove('on'); }, MIN_HOLD);
+        }, 80); }, MIN_HOLD);
+        return;
+      }
       b.setPointerCapture(e.pointerId);
       off();
       held = spec.cycle ? [spec.cycle[at++ % spec.cycle.length]] : spec.keys;
