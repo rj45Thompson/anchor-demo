@@ -6,7 +6,6 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
-5. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
 6. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
 7. The browser tests fail now and then when the local test server runs out of sockets (ERR_NO_BUFFER_SPACE, CONNECTION_REFUSED on a sound file): serve with keep-alive, or share one server for all three shapes.
 
@@ -72,6 +71,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Walking up to something you can pick up says how (I on a keyboard, GRAB on a phone), until you have done it once.
 - On a phone held upright a third of the screen was flat grey above and below the street; the paintings now carry on into the dark.
 - On the painted streets the shops and rest spots were invisible. Lucky Noodle, Iron Lung Gym, Back Room Dojo, Nana Bea's and the Street Clinic now have a neon sign and a pool of light where you stand.
+- Mother Iron held the baguette across her face, and a carried bin covered yours. Weapons point at the enemy until swung; big things are carried low and come up to be thrown.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -143,3 +143,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 12-16 22:43 pick-up prompt; seen on the keyboard, the phone wording not looked at.
 - 12-16 23:54 grey bands on upright phones; looked at on five levels in headless Chrome, not on a real phone.
 - 12-17 00:44 neon signs for shops and rest spots; looked at on three levels.
+- 12-17 01:44 held things off the face; looked at close up, idle and mid-swing.
