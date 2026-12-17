@@ -1,6 +1,6 @@
 // arcade-hall: the room round the machines: the carpet, the walls, the neon, the signs, the props and the light worn while the hall is on
 // screen. The machines themselves are machines.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
-import {HALL, PLACED, BOSS_ID, ROOM, DOOR} from './places.js';
+import {HALL, PLACED, BOSS_ID, ROOM, DOOR, WALK, ZONES, zoneOf} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {mergeStatic} from './merge.js';
 import {LAB_NEON, labFloor, labWall, dressLab} from '../school/lab.js';   // the school room is a mad scientist's lab
@@ -9,10 +9,8 @@ import {LAB_NEON, labFloor, labWall, dressLab} from '../school/lab.js';   // the
 export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
 // the props: model, height, place, turn. Only arcade machines; they stand against the walls, outside where players walk
 export const PROPS = ROOM === 'school' ? [] : [   // the school is a classroom, not a games floor: no claw machines
-  ['claw', 3.1, -6.3, -5.5, 0.35], ['claw', 3.1, 6.3, -5.5, -0.35],
-  ['claw', 3.1, -9.4, -4.2, 1.25], ['pinball', 2.5, -9.3, -1.3, Math.PI], ['pinball', 2.5, -9.3, 1.0, Math.PI],
-  ['claw', 3.1, 9.4, -4.2, -1.25], ['pinball', 2.5, 9.3, -1.3, 0], ['pinball', 2.5, 9.3, 1.0, 0],
-  ['hockey', 2.4, -9.2, 4.8, 0.2], ['hockey', 2.4, 9.2, 4.8, -0.2],
+  // the side walls in front of the last machines, and two hockey tables on the open front floor
+  ...[-1, 1].flatMap((s) => [['claw', 3.1, s * (HALL.x - 1.4), 8.6, -s * 1.25], ['pinball', 2.5, s * (HALL.x - 1.5), 11.6, s < 0 ? Math.PI : 0], ['pinball', 2.5, s * (HALL.x - 1.5), 14, s < 0 ? Math.PI : 0], ['hockey', 2.4, s * 15, 9.4, -s * 0.2]]),
 ];
 
 // one download and one parse a file, with the game's own loader (meshopt); no import of three here: node tests load lobby.js, which loads this
@@ -80,9 +78,10 @@ export function buildHall(V, root, {high}) {
     add(new T.BoxGeometry(W, 0.06, 0.06), lit(c), 0, y, HALL.back + 0.12); spill(W * 1.1, 1.3, c, 0, y, HALL.back + 0.08, 0, 0.22);
     for (const s of [-1, 1]) { add(new T.BoxGeometry(0.06, 0.06, D), lit(c), s * (HALL.x - 0.12), y, midZ); spill(D * 1.1, 1.3, c, s * (HALL.x - 0.08), y, midZ, -s * Math.PI / 2, 0.22); }
   }
+  const backTubes = ROOM === 'school' ? [3.3, 6.5, 9.7] : Array.from({length: Math.floor((HALL.x - 2.7) / 3.25)}, (_, i) => +(5.925 + i * 3.25).toFixed(3));   // in the hall: one between each pair of machines
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 7; i++) { const z = HALL.back + 2.2 + i * 3, c = i % 2 ? CYAN : PINK; add(new T.BoxGeometry(0.07, 5.4, 0.07), lit(c), s * (HALL.x - 0.1), 4.4, z); spill(1.7, 6.4, c, s * (HALL.x - 0.06), 4.4, z, -s * Math.PI / 2, 0.28); }
-    for (const x of [3.3, 6.5, 9.7]) { const c = x === 6.5 ? CYAN : VIO; add(new T.BoxGeometry(0.07, 4.6, 0.07), lit(c), s * x, 4, HALL.back + 0.1); spill(1.9, 5.6, c, s * x, 4, HALL.back + 0.06, 0, 0.3); }
+    for (let i = 0; i < (ROOM === 'school' ? 7 : 10); i++) { const z = HALL.back + 2.2 + i * 3, c = i % 2 ? CYAN : PINK; add(new T.BoxGeometry(0.07, 5.4, 0.07), lit(c), s * (HALL.x - 0.1), 4.4, z); spill(1.7, 6.4, c, s * (HALL.x - 0.06), 4.4, z, -s * Math.PI / 2, 0.28); }
+    for (const [n, x] of backTubes.entries()) { const c = n % 2 ? CYAN : VIO; add(new T.BoxGeometry(0.07, 4.6, 0.07), lit(c), s * x, 4, HALL.back + 0.1); spill(1.9, 5.6, c, s * x, 4, HALL.back + 0.06, 0, 0.3); }
   }
 
   /* signs: neon lettering */
@@ -91,8 +90,26 @@ export function buildHall(V, root, {high}) {
     g.shadowColor = c; g.shadowBlur = 46; g.strokeStyle = c; g.lineWidth = 16; for (let i = 0; i < 2; i++) g.strokeText(text, cw / 2, ch / 2, cw - 90);
     g.shadowBlur = 8; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeText(text, cw / 2, ch / 2, cw - 90);
   }))});
-  spill(13, 5, VIO, 0, 6.3, HALL.back + 0.14, 0, 0.3);
-  add(new T.PlaneGeometry(8.4, 2.1), ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, 6.55, HALL.back + 0.2);
+  const big = ROOM === 'school' ? [8.4, 2.1, 6.55] : [10.4, 2.6, 7.75];
+  spill(13, 5, VIO, 0, big[2] - 0.25, HALL.back + 0.14, 0, 0.3);
+  add(new T.PlaneGeometry(big[0], big[1]), ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, big[2], HALL.back + 0.2);
+  // the zones: a neon name on the wall over each group of machines (and on the side wall where a zone goes round the corner)
+  if (ROOM === 'hall') {
+    const hue = {featured: GOLD, party: PINK, classic: GOLD, new: CYAN, back: VIO}, names = {featured: 'FEATURED', ...ZONES}, groups = {};
+    for (const s of PLACED) (groups[zoneOf(s.cab)] ||= []).push(s);
+    for (const [z, all] of Object.entries(groups)) {
+      const onBack = all.filter((s) => Math.abs(s.yaw) < 1), side = all.filter((s) => Math.abs(s.yaw) >= 1);
+      if (onBack.length) {
+        const xs = onBack.map((s) => s.x), w = Math.min(7.6, Math.max(5.6, Math.max(...xs) - Math.min(...xs) + 2)), x = Math.min(HALL.x - w / 2 - 0.3, Math.max(w / 2 - HALL.x + 0.3, (Math.min(...xs) + Math.max(...xs)) / 2));
+        if (z === 'featured') { add(new T.PlaneGeometry(5.6, 1.5), sign(names[z], hue[z], 5.6, 1.5, 165), 0, 0.03, onBack[0].z + 2.95).rotation.x = -Math.PI / 2; continue; }   // in the carpet before the dais: Boss Ripper's own label hangs where a wall sign would be
+        add(new T.PlaneGeometry(w, w / 4), sign(names[z], hue[z], w, w / 4, 150), x, 4.55, HALL.back + 0.2); spill(w * 1.5, 4, hue[z], x, 4.3, HALL.back + 0.14, 0, 0.3);
+      }
+      if (side.length) {
+        const sd = Math.sign(side[0].x), zs = side.map((s) => s.z), mz = (Math.min(...zs) + Math.max(...zs)) / 2 + (z === 'back' ? 0.6 : 0);
+        add(new T.PlaneGeometry(6.4, 1.6), sign(names[z], hue[z], 6.4, 1.6, 150), sd * (HALL.x - 0.2), 4.55, mz, -sd * Math.PI / 2);
+      }
+    }
+  }
 
   /* the door to the other room: a lit frame with the name over it, standing where the left wing meets the entrance */
   const dc = '#' + DOOR.cab.color.toString(16).padStart(6, '0'), dg = new T.Group(); dg.position.set(DOOR.x, 0, DOOR.z); dg.rotation.y = DOOR.yaw; group.add(dg);
@@ -108,7 +125,7 @@ export function buildHall(V, root, {high}) {
   /* Boss Ripper's dais: two steps, a ring of light, two beams from above */
   const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
   const stone = new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.35, metalness: 0.6});
-  for (const [r, y] of [[2.05, 0.05], [1.7, 0.12]]) {
+  for (const [r, y] of ROOM === 'school' ? [[2.05, 0.05], [1.7, 0.12]] : []) {   // in the hall the dais is modelled (decor/champion-dais.glb)
     add(new T.CylinderGeometry(r, r + 0.06, y > 0.1 ? 0.24 : 0.1, 48), stone, boss.x, y, boss.z);
     const ring = add(new T.TorusGeometry(r, 0.03, 6, 64), lit(GOLD), boss.x, y > 0.1 ? 0.25 : 0.11, boss.z); ring.rotation.x = Math.PI / 2;
   }
@@ -118,6 +135,7 @@ export function buildHall(V, root, {high}) {
   if (high) for (const s of [-1, 1]) { const b = add(new T.PlaneGeometry(2.2, 9), new T.MeshBasicMaterial({map: beam, color: s < 0 ? '#ff7a2f' : '#ff2fb3', transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, fog: false}), boss.x + s * 1.9, 4.4, boss.z - 0.9); b.rotation.z = s * 0.34; b.userData.keep = true; beams.push(b); }
 
   /* the edge of the floor players walk on: a thin lit strip in the carpet */
+  if (ROOM === 'hall') { const w = WALK.x * 2, z = WALK.z0 - 0.25, strip = add(new T.PlaneGeometry(w, 0.09), lit(CYAN), 0, 0.012, z); strip.rotation.x = -Math.PI / 2; const g = spill(w * 1.03, 1.0, CYAN, 0, 0.014, z, 0, 0.25); g.rotation.x = -Math.PI / 2; }
   for (const s of [-1, 1]) { const strip = add(new T.PlaneGeometry(0.09, 12), lit(CYAN), s * 3.0, 0.012, 5.6); strip.rotation.x = -Math.PI / 2; const g = spill(1.0, 12.6, CYAN, s * 3.0, 0.014, 5.6, 0, 0.25); g.rotation.x = -Math.PI / 2; }
 
   let labTick = null, live = null;
@@ -130,7 +148,11 @@ export function buildHall(V, root, {high}) {
       const o = stand(T, got.scene, h, x, z, ry + (probe.x < probe.z ? Math.PI / 2 : 0) + turn, high); o.position.y = y; group.add(o);
     }).catch((e) => console.error('arcade hall: ' + file + ' did not load', e));
     put('arcade-door.glb', DOOR.h + 0.45, DOOR.x, 0, DOOR.z, DOOR.yaw);
-    put('neon-wall-piece.glb', 2.7, 6.35, 3.75, HALL.back + 0.45, 0);
+    loadOnce(V, new URL('./decor/champion-dais.glb', import.meta.url).href).then((got) => {
+      const o = stand(T, got.scene, 0.3, boss.x, boss.z, -Math.PI / 2, high), b = new T.Box3().setFromObject(o.children[0]), k = 4.5 / (b.max.x - b.min.x);
+      o.scale.set(k, 1, k); o.position.y = 0.0; group.add(o);
+    }).catch((e) => console.error('arcade hall: champion-dais.glb did not load', e));
+    put('neon-wall-piece.glb', 2.7, 6.9, 6.0, HALL.back + 0.45, 0);
   }
   if (live) group.add(live);   // after the merge: the arcs and bubbles move   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
   return {group, sign, spill, lit, tick(t) { if (labTick) labTick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
@@ -167,7 +189,7 @@ export function createMood(V, ORG) {
       key.color.set(0xfff0e0); key.intensity = 1.5;
       fill.color.set(lab ? 0x8dff6a : 0xff6ad5); fill.intensity = 0.8;
       key.position.set(ORG[0] - 5, ORG[1] + 13, ORG[2] + 12); key.target.position.set(ORG[0], ORG[1], ORG[2] - 2); key.target.updateMatrixWorld();
-      scene.fog.color.set(lab ? 0x04100b : 0x0b0718); scene.fog.near = 30; scene.fog.far = 90;
+      scene.fog.color.set(lab ? 0x04100b : 0x0b0718); scene.fog.near = lab ? 30 : 44; scene.fog.far = lab ? 90 : 120;
     },
     off() {
       if (!saved) return;
