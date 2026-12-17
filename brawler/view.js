@@ -318,6 +318,18 @@ const PAINTED = {spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledg
 const ART_PX = {ledger: 954, tower: 734, pit: 644};   // how wide each painting is, where it is not the full 994: cut at its own repeat
 const INDOORS = ['tower', 'pit'];
 const texLoader = new T.TextureLoader();
+// each painting is fetched once and kept. They are all asked for at the start, so a street is not black when you walk into it
+const paintings = new Map();
+function painting(name, part) {
+  const key = `${name}-${part}`;
+  let t = paintings.get(key);
+  if (!t) {
+    t = texLoader.load(new URL(`art/${key}.jpg`, import.meta.url).href, undefined, undefined, (e) => { paintings.delete(key); console.error(`Suds & Thunder: ${key}.jpg did not load`, e); });
+    t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    paintings.set(key, t);
+  }
+  return t;
+}
 // a painting has no doors of its own for the places you can go into: each gets its name in neon, and its light on the ground
 function neonSign(text, color, x) {
   const g = new T.Group(), c = hex(color);
@@ -352,12 +364,7 @@ function fadeOut(map, W, x, edge, h, dir, v0, v1) {
 }
 function paintedArea(id, L) {
   const g = new T.Group(), name = PAINTED[id], PX = ART_PX[name] || 994, W = 11.9 * PX / 1144, span = L + 60, from = -30;
-  const tex = (part) => {
-    const t = texLoader.load(new URL(`art/${name}-${part}.jpg`, import.meta.url).href, undefined, undefined, (e) => console.error(`Suds & Thunder: ${name}-${part}.jpg did not load`, e));
-    t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-    return t;
-  };
-  const wallT = tex('wall'), groundT = tex('ground');
+  const wallT = painting(name, 'wall'), groundT = painting(name, 'ground');
   // the art is cut so its right edge runs on into its left: the copies simply butt up
   for (let x = from, i = 0; x < from + span; x += W, i++) {
     const wall = new T.Mesh(new T.PlaneGeometry(W, W * 512 / PX), new T.MeshBasicMaterial({map: wallT, side: T.DoubleSide, toneMapped: false}));
@@ -590,6 +597,7 @@ export class View {
     this.loadEffects();
     this.camX = null; this.shake = 0; this.v = new T.Vector3();
     this.close = false; this.shot = null; this.zoom = 1; this.lookX = null;
+    for (const name of new Set(Object.values(PAINTED))) { painting(name, 'wall'); painting(name, 'ground'); }
     this.debris = new Debris(matchMedia('(pointer: coarse)').matches ? 700 : 2600);
     this.loose = new T.InstancedMesh(cube(), new T.MeshLambertMaterial(), this.debris.cap);
     this.loose.frustumCulled = false; this.loose.castShadow = true; this.loose.receiveShadow = true;

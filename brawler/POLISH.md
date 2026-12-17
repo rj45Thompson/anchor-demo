@@ -80,6 +80,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - On a phone, player 1 started a Versus round under the joystick. The fighters start closer in, and the stick is see-through until a thumb is on it.
 - Close-up's strike buttons were 34 px and covered the street name on a phone. They are 46 px, in two rows along the bottom between the stick and the pads.
 - The ending thanked Mags whoever you had played as, and a friend joining Dez came in as a second Dez. Credits use the picked names; a joiner takes a fighter who is free.
+- Walking into a street for the first time showed black until its painting downloaded (1.5 s on a slow link). The paintings are fetched at the title; the same walk takes 60 ms.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
