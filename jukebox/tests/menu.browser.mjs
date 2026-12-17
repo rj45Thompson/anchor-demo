@@ -74,7 +74,7 @@ for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]])
   // The results' two buttons are on the screen without scrolling.
   await page.evaluate(() => { document.querySelector("#parts [data-part=guitar]").click(); document.querySelectorAll("#modes button")[0].click(); document.getElementById("maction").click(); });
   await page.waitForFunction(() => window.jukebox.running && window.jukebox.audio.now() > 0.3, null, { timeout: 60000, polling: 250 });
-  await page.evaluate(() => document.getElementById("quit").click());
+  await page.evaluate(() => { const b = document.getElementById("quit"); b.click(); if (window.jukebox.running) b.click(); });
   await page.waitForTimeout(1800);
   const below = await page.evaluate(() => ["again", "back"].filter((id) => document.getElementById(id).getBoundingClientRect().bottom > innerHeight));
   checks.push([`${width}x${height}: results buttons are on the screen`, below.length === 0, below.join(",")]);
@@ -110,7 +110,7 @@ for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]])
       await page.waitForFunction(() => window.jukebox.running && window.jukebox.audio.now() > 0.3, null, { timeout: 60000, polling: 250 });
       await page.waitForTimeout(1500);
       checks.push([`${part} plays without errors`, errors.length === before, [...new Set(errors.slice(before))].join(" | ")]);
-      await page.evaluate(() => document.getElementById("quit").click());
+      await page.evaluate(() => { const b = document.getElementById("quit"); b.click(); if (window.jukebox.running) b.click(); });
       await page.evaluate(() => document.getElementById("back").click());
     }
   }

@@ -72,6 +72,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - [ ] Menu catchers: with nothing playing the five new catchers all sit dark. Light them one after another on the beat so the menu feels live.
 
 ## Done
+- 12-17 play-test fixes (from the producer): Back no longer sits over the singing screen's Stop or over a paused song; Stop asks first for one player too (a demo still stops at once); the whole join code shows on a landscape phone in Band party and Set up > Two of us; player 1 is "You" again after a demo. Each is a check in join.browser.mjs.
 - 12-17 tick 23: new Tripo keyboard player. The robot had no skeleton, so js/keyist.js keeps its keyboard, stands the new player behind it and reaches their hands to the keys on the beat. New couch check.
 - 12-17 tick 22: new Tripo drummer at the kit. The stick and kick-pedal reach (drummer.js) now runs on the new body itself, so the sticks are in their own hands. New couch check.
 - 12-17 tick 21: new Tripo bassist on stage, same puppet as the guitarist. New checks: the bassist is the new model (couch), and both phones dropping at once come back as the same two players (rejoin).
@@ -122,3 +123,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-17 tick 21: bassist swapped to the Tripo player; acted out both phones dropping at once and made it a rejoin check. 3 new rows from the menu screenshot. No relay deploy.
 - 12-17 tick 22: drummer swapped to the Tripo player, sticks and pedal reach on the new rig. 3 new rows from the two-player screens. No relay deploy.
 - 12-17 tick 23: keyboard player swapped to the Tripo player (hands by IK, no clip needed). 3 new rows from the mid-song screen. No relay deploy.
+- 12-17 tick 24: the five play-test findings from the producer (exits, Stop confirm, join code on a phone, the Autoplay name), failing checks first. No relay deploy.
