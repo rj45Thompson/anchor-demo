@@ -878,8 +878,8 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
     reaction the way the hit went, and a real ragdoll (ragdoll.js) on a heavy, a launch or the kill; the shield-bearer drops its shield */
  const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA,dirty:markDirty});globalThis.__sbfMinions=mobs;
  // the minions' real bodies: each model keeps its own walk and run; stance, swing and flinch are retargeted from the clip library
-  if(stage)for(const k of ['grunt','shield'])loader.load(modelUrl('minions/'+k+'.glb'),g=>{const own=n=>g.animations.find(c=>c.name===n);
-   Promise.all(['combat_stance-v6','right_hand_sword_slash-v6','hit_reaction-v6'].map(loadClip)).then(([st,sl,hi])=>mobs.setSkin(k,{scene:g.scene,clips:{run:own('Running'),walk:own('Walking'),
+  if(stage)for(const k of ['grunt','shield'])loader.load(modelUrl('minions/'+k+'.glb'),g=>{/* rj-tripo-3-minions: the bodies carry no clips; walk and run are each kind's own earlier clips, kept in clips/ and retargeted like the rest */
+   Promise.all(['combat_stance-v6','right_hand_sword_slash-v6','hit_reaction-v6','minion_'+k+'_run-v1','minion_'+k+'_walk-v1'].map(loadClip)).then(([st,sl,hi,ru,wa])=>mobs.setSkin(k,{scene:g.scene,clips:{run:retargetClip(g.scene,ru,'run'),walk:retargetClip(g.scene,wa,'walk'),
      idle:retargetClip(g.scene,st,'idle'),strike:retargetClip(g.scene,sl,'strike'),hit:retargetClip(g.scene,hi,'hit')}})).catch(e=>console.error('minion clips failed',e))},
    undefined,e=>console.error('minion model failed to load: '+k,e));
  function drawMobs(list,dt,hs){if(!dt&&!(list&&list.length)){mobs.clear();return}mobs.draw(list,dt,hs)}

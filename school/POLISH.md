@@ -10,6 +10,7 @@
 - [ ] school-test-flake - school.py sometimes fails once and passes on a rerun. It now prints the exception and the line. One failure was ERR_NO_BUFFER_SPACE (the PC short of sockets with many agents running) - done when the next bare desktop failure has been read and its cause fixed or named
 
 ## DONE
+- [x] lab-host - RJ's mad scientist stands left of Blueprint, idling, and waves when you walk in (arcade/models/scientist-host.glb)
 - [x] lab-chalkboard - the chalkboard is the Tripo rolling board, standing in the back right corner
 - [x] lab-props - the Tesla coils, the benches and the flasks are the Tripo models, named in school/props.js (the chalkboard is still drawn)
 - [x] vfx-swap (coils) - the Tesla coils spark with the professional effects from vfx/lib (tesla, plus a discharge every few seconds); the code-drawn arcs show only if the effects fail to load
@@ -34,7 +35,6 @@
 - [ ] lesson-slider-plate - the memory slider is the browser's default control - done when it is a lab gauge
 
 ## WAITING ON RJ
-- [ ] lab-host - waiting for Meshy credits (12-16: the 120 held for the scientist host are going to Severance Package first) - done when an original rigged scientist stands by Blueprint and waves
 
 ## FOR OTHER LANES
 
@@ -60,3 +60,4 @@
 - 2026-12-16 slots for the Tripo props: school/props.js names a .glb per prop (coil, flask, bench, chalkboard) and that prop is the model; all null today, so nothing looks different. Checked: school.py, layout.mjs, arcade.test.mjs, hall.py, and a trial run with an existing model in the coil slot (loaded, no errors). Not checked: the real models' size and facing.
 - 2026-12-16 Tripo props fitted. Checked: frames at three sizes without errors (desktop read full size), school.py, layout.mjs, arcade.test.mjs, hall.py. Not checked: frame rate on a real phone.
 - 2026-12-16 Tripo chalkboard fitted; every lab prop is a real model now. Checked: frames at three sizes without errors, school.py, layout.mjs, arcade.test.mjs, hall.py. Not checked: a real phone.
+- 2026-12-16 the scientist host. Checked: frames at three sizes without errors, school.py, layout.mjs, arcade.test.mjs, hall.py. Not checked: a real phone's frame rate. Not built yet: saying a line about the machine you are nearest.
