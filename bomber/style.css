@@ -263,3 +263,10 @@ body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
 .card .w{display:flex;gap:1px;align-self:center}
 .card .w img{width:11px;height:11px}
 @media (max-width:640px),(pointer:coarse) and (orientation:landscape),(pointer:fine) and (max-height:520px){.card .w img{width:8px;height:8px}}
+/* the menu legend shows the actual charms: renders of the models that drop in the game */
+.legend div:nth-child(-n+5) i{color:transparent;width:36px;height:36px}
+.legend div:nth-child(1) i{background-image:url(ui/charm-bomb.png)}
+.legend div:nth-child(2) i{background-image:url(ui/charm-fire.png)}
+.legend div:nth-child(3) i{background-image:url(ui/charm-speed.png)}
+.legend div:nth-child(4) i{background-image:url(ui/charm-kick.png)}
+.legend div:nth-child(5) i{background-image:url(ui/charm-shield.png)}

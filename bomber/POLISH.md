@@ -288,7 +288,7 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 - Done when: someone who cannot read kanji can tell their bombs, flame length and speed. Done: drawn icons with numbers on the player cards (kick and shield icons appear when owned). Frame checked. Not re-run: multiplayer (HUD drawing only).
 - [ ] Your own stats are the ones that matter; make your card a little larger than the CPUs'.
 - [ ] A stat that just went up should flash on the card.
-- [ ] The charm legend on the menu uses the kanji chips; use these same icons so the two match.
+- [x] The charm legend on the menu uses the kanji chips; use these same icons so the two match.
 
 ## Tick 43 (12-16)
 - Done when: you can see who won from the board alone. Done: the winning fighter, or both of a winning team, hops until the next round. Frame checked mid-hop. Not re-run: multiplayer (drawing only).
@@ -576,7 +576,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 88 (12-16)
 - Done when: nothing big on the board is a placeholder shape. Done: Tripo border wall (instanced), Tripo stone lantern, and Tripo models for extra bomb, flame, speed, kick and shield. All load with no errors on WebGPU; frame checked. Not re-run: multiplayer (drawing only).
 - [ ] Mega flame has no Tripo model yet.
-- [ ] The menu's charm legend still shows kanji chips; use pictures of the new charms.
+- [x] The menu's charm legend still shows kanji chips; use pictures of the new charms.
 - [x] Check frame rate on a phone with the new models (more triangles in walls and lanterns). (Triangles checked and cut; not measured on a real phone.)
 
 ## Tick 89 (12-16)
@@ -584,3 +584,6 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 90 (12-16)
 - Loop upgrade (5th tick): new art now arrives as heavy files, so core.test.mjs fails if the wall, lantern or crate model goes over 4,000 triangles (checked against the original 21k wall: it fails with the fix to run).
+
+## Tick 91 (12-16)
+- Done when: the menu shows you what the power-ups look like. Done: the legend uses renders of the five Tripo charm models (mega flame keeps its chip until it has a model). Frame checked, no missing art. Not re-run: multiplayer (CSS only).
