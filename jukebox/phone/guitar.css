@@ -22,7 +22,7 @@ button { font: inherit; color: var(--fg); background: var(--key); border: 2px so
 #seatTag { font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--key); }
 #controls { position: absolute; inset: 0; touch-action: none; }
 #rotate { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: var(--bg); font-size: 20px; z-index: 5; }
-@media (orientation: portrait) { #pad:not([hidden]) #rotate { display: flex; } }
+/* held upright it plays too (the layout is at the end of this file): a phone with rotation locked never goes sideways */
 .key { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--key); border: 2px solid var(--line);
   font-weight: 700; touch-action: none; }
 .key.on { background: var(--keyOn); transform: scale(.94); }
@@ -183,3 +183,11 @@ body.beating .neck .pulse { animation: beat var(--beat, 500ms) ease-out infinite
 .neck .ouch { position: absolute; inset: -3px; border-radius: 20px; opacity: 0; pointer-events: none; will-change: opacity;
   border: 5px solid #ff2436; box-shadow: inset 0 0 40px 6px rgba(255,36,54,.6); }
 @media (prefers-reduced-motion: reduce) { .fret .lit, .neck .ouch { display: none; } }
+
+/* Held upright: star power and pause in a row, the five frets tall under both thumbs. */
+@media (orientation: portrait) {
+  .neck { left: 2%; right: 2%; top: 38%; bottom: calc(env(safe-area-inset-bottom) + 2.5%); gap: 1.6%; padding: 1.6%; }
+  .gbtn.star { left: 3%; top: calc(env(safe-area-inset-top) + 54px); width: 62%; bottom: auto; height: 17%; }
+  .gbtn.pause { left: auto; right: 3%; bottom: auto; top: calc(env(safe-area-inset-top) + 54px); width: 29%; height: 17%; }
+  .fret small { font-size: 9px; letter-spacing: 0; }
+}
