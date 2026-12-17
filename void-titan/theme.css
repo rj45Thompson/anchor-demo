@@ -313,3 +313,15 @@ body #bossbar .bar::after{content:'';position:absolute;z-index:1;pointer-events:
 body .tag.me,body .tag.cpu{border-style:solid;border-color:transparent;border-image:url(ui/btn.webp) 23 112 22 112 / 2px 6px stretch;border-radius:2px;box-shadow:none}
 body .tag.me{border-width:0 5px;padding:1px 0;background:linear-gradient(var(--hc),var(--hc)) 50% calc(100% - 2px)/100% 2px no-repeat padding-box,linear-gradient(180deg,#26202ed9,#0b0910d9) padding-box}
 body .tag.cpu{border-width:0 4px;padding:0;border-image-width:1.5px 4px;background:linear-gradient(180deg,#26202eb8,#0b0910b8) padding-box}
+
+/* rj-ui-touch-attack-plates (UI_STANDARD): LIGHT, MED, HEAVY wear the round carved plate (ui/round*.webp, build_art.py) and the move stick its ring. Same boxes and hit areas. */
+body .ctl .btn.atk{position:relative;border-color:transparent;background:url(ui/round.webp) center/100% 100% no-repeat border-box;text-shadow:0 1px 0 #000,0 0 3px #000}
+body .ctl .btn.atk::after{content:'';position:absolute;inset:11%;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--c);opacity:.75;pointer-events:none}
+body .ctl .btn.atk.hvy::after{box-shadow:inset 0 0 0 1.5px #f87171}
+body .ctl .btn.atk.med::after{box-shadow:inset 0 0 0 1.5px #cbd5e1}
+@media (hover:hover){body .ctl .btn.atk:hover:not(:disabled){background-image:url(ui/round_hover.webp)}}
+body .ctl .btn.atk:is(.on,:active):not(:disabled){background-image:url(ui/round_pressed.webp)}
+body .ctl .btn.atk:disabled{background-image:url(ui/round_off.webp)}
+body .stick{border-color:transparent}
+body .stick::before{content:'';position:absolute;inset:-2px;border-radius:50%;background:url(ui/round.webp) center/100% 100% no-repeat;-webkit-mask:radial-gradient(closest-side,transparent 85.5%,#000 87%);mask:radial-gradient(closest-side,transparent 85.5%,#000 87%);pointer-events:none}
+body .stick.up::before{background-image:url(ui/round_hover.webp)}
