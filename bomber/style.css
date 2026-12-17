@@ -248,3 +248,4 @@ body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
 .pill.roster img{width:28px;height:28px;opacity:.28;filter:grayscale(1)}
 .pill.roster img.in{opacity:1;filter:none}
 .pill.roster span{flex-basis:100%;font-size:12px}
+#mSound,#mSfx,#pM,#pS{min-height:36px}

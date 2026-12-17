@@ -8,6 +8,10 @@ export const duck = (on) => { if (on !== ducked) { ducked = on; setMusic(); } };
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); });   // silent in a background tab
 try { musicOn = localStorage.getItem('bakudan.music') !== 'off'; } catch { /* storage blocked: music starts on */ }
 const bufs = {}, last = {};
+let sfxOn = true;
+try { sfxOn = localStorage.getItem('bakudan.sfx') !== 'off'; } catch { /* storage blocked: effects start on */ }
+export const sfxLabel = () => (sfxOn ? 'Sounds: on' : 'Sounds: off');
+export const toggleSfx = () => { sfxOn = !sfxOn; try { localStorage.setItem('bakudan.sfx', sfxOn ? 'on' : 'off'); } catch { /* storage blocked */ } };
 const ext = new Audio().canPlayType('audio/ogg; codecs="opus"') && new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
 async function load(name) {
   const url = new URL(`sfx/${name}.${ext}`, import.meta.url), r = await fetch(url);
@@ -23,7 +27,7 @@ export function startAudio() {
   load('music').then((b) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(musicGain); s.start(); }).catch((e) => console.error(e));
 }
 function play(name) {
-  const b = bufs[name]; if (!ac || !b || ac.state !== 'running') return;
+  const b = bufs[name]; if (!sfxOn || !ac || !b || ac.state !== 'running') return;
   const t = ac.currentTime; if (t - (last[name] ?? -1) < 0.06) return; last[name] = t;   // a chain of bombs is one bang, not six on top of each other
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = name === 'win' || name === 'item' ? 1 : 0.94 + Math.random() * 0.12;
   g.gain.value = VOL[name]; s.connect(g); g.connect(master); s.start();
