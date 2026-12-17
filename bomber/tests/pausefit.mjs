@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage();
+await p.goto('http://localhost:8765/bomber/index.html'); await p.waitForFunction(() => !document.body.classList.contains('booting'), null, { timeout: 90000 });
+await p.touchscreen.tap(838, 200); await p.waitForTimeout(700);
+await p.evaluate(() => { localStorage.setItem('bakudan.seen', '1'); document.getElementById('mSolo').click(); document.getElementById('sGo').click(); }); await p.waitForTimeout(3000);
+await p.tap('#pauseBtn'); await p.waitForTimeout(1200);
+const out = await p.evaluate(() => [...document.querySelectorAll('#menu button')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight; }).map((e) => e.textContent));
+console.log((out.length ? 'FAIL off screen without scrolling: ' + out.join(', ') : 'PASS every pause button is on screen'));
+await p.screenshot({ path: `pausefit-${process.argv[2]}.png` }); await b.close();

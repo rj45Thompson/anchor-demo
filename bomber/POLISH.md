@@ -532,6 +532,13 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 79 (12-16)
 - Done when: on a phone held sideways you can rematch after winning a tournament without hunting for the button. Found: all three champion buttons were off screen at 844x390. Done: compact layout with the buttons in a row. Title screen measured fine. Not re-run: multiplayer (CSS only).
-- [ ] The guest's champion screen has a "Waiting for the host" plate as well; check it at 844x390.
+- [x] The guest's champion screen has a "Waiting for the host" plate as well; check it at 844x390.
 - [ ] The round standings on a landscape phone cover the bomb button's side; check they do not block the next round's first tap.
-- [ ] The "Leave the match?" panel for guests on a landscape phone; check it.
+- [x] The "Leave the match?" panel for guests on a landscape phone; check it.
+
+## Tick 80 (12-16)
+- Checked at 844x390, no change needed: guest "Leave the match?" and the guest champion screen.
+- Loop upgrade (5th tick): the two off-screen-button bugs were only visible on a sideways phone, so those checks are now in bomber/tests/ (shortfit.mjs, pausefit.mjs).
+- [ ] Explosions far from you are as loud as ones next to you.
+- [ ] No haptic buzz on a phone when you are knocked out.
+- [ ] Moon Courtyard has no moon in the sky.
