@@ -507,6 +507,7 @@ function handle(events) {
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
     if (e.type === 'parry') banner('Counter');
+    if (e.type === 'ko' && (C.KINDS[e.kind].boss || g.versus)) { slowT = 1.5; banner('K.O.'); }
     if (e.type === 'pickup' && !grabKnown) { grabKnown = true; localStorage.setItem('suds.grabTip', '1'); }
     // the counter is the best move in the game: said once, the first time someone blocks without timing it
     if (e.type === 'block' && !events.some((v) => v.type === 'parry') && g.players.some((q) => q.id === e.id) && !localStorage.getItem('suds.counterTip')) {
@@ -580,6 +581,7 @@ function canTeachGrab() {
 }
 
 // ---- loop ----
+let slowT = 0;   // the blow that finishes a boss, or a round, is watched in slow motion
 const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : g.area;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -588,12 +590,14 @@ function frame(now) {
   if (net?.role === 'guest' && mode !== 'title') { guestFrame(dt, now); return; }
   // with a friend connected the street does not stop for a menu
   const running = mode === 'play' || mode === 'over' || mode === 'won' || (net?.role === 'host' && net.room.joined && (mode === 'pause' || mode === 'shop'));
+  const sdt = slowT > 0.25 ? dt * 0.28 : slowT > 0 ? dt * (1 - 2.88 * slowT) : dt;   // and eases back up to speed
   if (running) {
+    slowT = Math.max(0, slowT - dt);
     time += dt;
     const inputs = mode === 'play' ? g.players.map((_, i) => readPlayer(i)) : [];
-    const n = Math.ceil(dt / (1 / 60));
+    const n = Math.ceil(sdt / (1 / 60));
     for (let i = 0; i < n; i++) {
-      C.step(g, dt / n, inputs);
+      C.step(g, sdt / n, inputs);
       if (g.events.length) { view.events(g); A.sfx(g.events); handle(g.events); if (net) outEvents.push(...g.events); }
     }
     taps.forEach((t) => t.clear()); touch.tapped.clear();
@@ -601,7 +605,7 @@ function frame(now) {
   } else if (mode === 'title') time += dt;
   A.music(songFor());
   A.weather(running && view.raining, time % 17 < 0.3);
-  view.draw(g, running ? dt : 0, time);
+  view.draw(g, running ? sdt : 0, time);
   hud(running ? dt : 0);
 }
 
