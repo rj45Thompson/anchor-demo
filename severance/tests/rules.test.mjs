@@ -155,7 +155,7 @@ while (g.phase !== 'won' && g.phase !== 'dead' && ticks < 2e6) {
   if (g.phase === 'descend') g.descend();
   if (ticks % 25 === 0) {
     const t = g.monsters.find((x) => x.mode === 'fight' && (x.state === 'coming' || x.state === 'strike'));
-    if (t && g.phase === 'fight') { t.cool = 0; g.slash(t.id, t.kind === 'gaunt' ? ['head', 'torso'] : ['head']); }
+    if (t && (g.phase === 'fight' || g.phase === 'dark')) { t.cool = 0; g.slash(t.id, t.kind === 'gaunt' ? ['head', 'torso'] : ['head']); }
   }
   for (const v of g.drain()) { seen.add(v.type === 'scare' ? v.kind : v.type); if (v.type === 'floor') floors.push(v.floor); }
 }
@@ -265,6 +265,44 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   const last = FLOORS[2].beats[FLOORS[2].beats.length - 1];
   ok('it is the last fight of the pit', last.fight?.[0].kind === 'warden');
   ok('the Cantor is in the cellar and the pit', [1, 2].every((f) => FLOORS[f].beats.some((b) => (b.fight || []).some((x) => x.kind === 'cantor'))));
+}
+
+// ---- the small ones ----
+{
+  const sig = (seed) => new Game({ seed }).plan.beats.filter((b) => b.swarm).map((b) => Math.round(b.at) + b.fight.map((x) => x.kind + x.from).join()).join('|');
+  const all = [1, 2, 3, 4, 5, 6, 7, 8].map(sig);
+  ok('there are swarms of small ones between the set pieces', all.filter(Boolean).length >= 6, all.join(' / '));
+  ok('and they are not the same twice', new Set(all).size >= 6);
+  const a = new Game({ seed: 4 }), sw = a.plan.beats.filter((b) => b.swarm);
+  ok('they come in twos and threes', sw.every((b) => b.fight.length >= 2 && b.fight.length <= 3));
+  ok('each from somewhere that kind can come from', sw.every((b) => b.fight.every((x) => KINDS[x.kind].small && KINDS[x.kind].froms.includes(x.from))));
+  ok('the set pieces are all still there, in order', JSON.stringify(a.plan.beats.filter((b) => !b.swarm)) === JSON.stringify(FLOORS[0].beats));
+  ok('and the plan is still in walking order', a.plan.beats.every((b, k, l) => !k || b.at >= l[k - 1].at));
+  for (const kind of ['skitter', 'infant', 'worm', 'crawler']) {
+    const q = beat({ at: 0, fight: [{ kind, from: 'dark', after: 0, reach: 6 }] }, { strict: true });
+    run(q, 0.3);
+    ok('one cut ends a ' + kind, q.slash(q.monsters[0].id, ['torso']) === 'kill');
+  }
+  const d = beat({ at: 0, fight: [{ kind: 'skitter', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 3 } });
+  run(d, 2.4);
+  ok("don't move holds for the small ones too", d.freeze.on && (run(d, 0.7, 1, 0), d.lastCause === 'moved'));
+}
+
+// ---- the dark ----
+{
+  let q = beat({ at: 0, dark: { n: 3 } });
+  ok('a dark stretch starts with small ones waiting', q.phase === 'dark' && q.monsters.length === 3 && q.monsters.every((x) => KINDS[x.kind].small));
+  run(q, 6);
+  let x = q.monsters[0], u0 = x.u;
+  ok('they come while the torch is off them', x.state === 'coming' && u0 > 0.2);
+  x.lit = true; run(q, 1);
+  ok('and stop dead while it is on them', x.u === u0);
+  run(q, 0.7);
+  ok('held in the light long enough, one bolts back', x.u < u0 - 0.2);
+  for (const mon of q.monsters) { mon.cool = 0; mon.state = 'coming'; q.slash(mon.id, ['torso']); }
+  run(q, 0.2);
+  ok('cut them all and the lights come back', q.phase === 'clear' && q.drain().some((e) => e.type === 'lights'));
+  ok('each level has a dark stretch', FLOORS.every((f) => f.beats.some((b) => b.dark)));
 }
 
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);

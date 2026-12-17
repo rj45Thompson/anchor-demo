@@ -74,8 +74,19 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(base + '?dev');
   ok('the Meshy bodies load', await until(page, () => window.__sev?.ready, null, 90000));
+  const places = await page.evaluate(async () => {
+    const api = window.__sev, out = [];
+    const { FLOORS } = await import('./js/floors.js');
+    for (const f of FLOORS) {
+      api.world.build(f);
+      out.push([...new Set([...api.world.cellTheme.values()])].join('+') + ':' + api.world.zones.props.length);
+    }
+    api.world.build(FLOORS[0]);
+    return out;
+  });
+  ok('each level is its own places, with props', places.map((s) => s.split(':')[0]).join(' ') === 'ward+flesh brick+rust hive+bone+throne' && places.every((s) => +s.split(':')[1] > 3), places.join('  '));
   ok('the bone door is in the wall where things come out of one', await page.evaluate(() => window.__sev.world.doors.filter((d) => d.bone).length >= 1));
-  ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length === 7));
+  ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length >= 7));
   ok('quality is max by default', await page.evaluate(() => window.__sev.world.max === true));
   await wait(page, 1200);
   await page.screenshot({ path: join(shots, '01-title.png') });
@@ -129,6 +140,35 @@ try {
   await wait(page, 1500);
   await page.screenshot({ path: join(shots, '03-flayed-close.png') });
 
+  for (const kind of ['skitter', 'infant', 'worm', 'crawler']) {
+    await page.evaluate(() => { const api = window.__sev; api.game.monsters = []; for (const v of api.views.values()) v.dispose(); api.views.clear(); });
+    await stage(page, fight(kind), 8);
+    await until(page, (k) => window.__sev.game.monsters[0]?.kind === k && window.__sev.game.monsters[0].state === 'coming' && window.__sev.views.size === 1, kind);
+    await freezeAt(page, 0.6);
+    await wait(page, 500);
+    await page.evaluate(() => { const g = window.__sev.game, m = g.monsters[0]; m.cool = 0; g.recover = 0; g.slash(m.id, ['torso']); });
+    ok(`one cut and the ${kind} is a ragdoll`, await until(page, () => [...window.__sev.views.values(), ...window.__sev.bodies].some((v) => v.dead && v.rag), null, 6000));
+  }
+  await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; g.stats.kills = 0; g.stats.limbs = 0; g.stats.heads = 0; for (const v of api.views.values()) v.dispose(); api.views.clear(); for (const v of api.bodies) v.dispose(); api.bodies.length = 0; });
+  await stage(page, fight());
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
+  await stage(page, { dark: { n: 2 } }, 10);
+  ok('the lights go out and the torch comes up', await until(page, () => window.__sev.game.phase === 'dark' && window.__sev.world.dark && window.__sev.torch.k > 0.8, null, 9000));
+  await until(page, () => window.__sev.game.monsters.every((m) => m.state !== 'pending'), null, 15000);
+  await page.evaluate(() => { for (const m of window.__sev.game.monsters) { m.u = 0.5; m.reach = 1e9; } });
+  await wait(page, 700);
+  ok('something caught in the beam is lit', await until(page, () => {
+    const api = window.__sev, m = api.game.monsters[0], v = api.views.get(m.id);
+    if (!v || !v.root.visible) return false;
+    const q = v.root.position.clone(); q.y += 0.4; q.project(api.camera);
+    api.torch.want.set(q.x, q.y);
+    return m.lit === true;
+  }, null, 8000));
+  await page.evaluate(() => { const g = window.__sev.game; for (const m of g.monsters) { m.cool = 0; g.recover = 0; g.slash(m.id, ['torso']); } });
+  ok('with them down the lights come back', await until(page, () => !window.__sev.world.dark, null, 9000));
+  await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; g.enc = null; g.phase = 'walk'; g.hold = 0; g.stats.kills = 0; g.stats.limbs = 0; g.stats.heads = 0; for (const v of api.views.values()) v.dispose(); api.views.clear(); for (const v of api.bodies) v.dispose(); api.bodies.length = 0; });
+  await stage(page, fight());
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
   // step 2 and 3: the slash, and what it takes off
   await freezeAt(page, 0.74);
   await wait(page, 900);

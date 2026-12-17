@@ -17,18 +17,23 @@ export const KINDS = {
   hollow: { model: 'hollow', hp: 5, height: 1.74, hunts: 2.3 },      // drawn by movement: flail and it comes this much faster
   gaunt: { model: 'gaunt', hp: 6, height: 2.08, ribbed: true },      // the body feels nothing: take its limbs or its head
   cantor: { model: 'cantor', hp: 6, height: 2.1, hears: 2.4 },       // hunts sound: fast while it hears you, slow in silence
-  warden: { model: 'warden', hp: 18, height: 2.5, boss: true },      // the last one. a bite does not end it, and it makes you hold still
+  warden: { model: 'warden', hp: 18, height: 2.5, boss: true },
+  // the small ones: one good cut ends them, but they are quick and they do not come alone
+  infant: { model: 'infant', hp: 2, height: 0.95, small: true, froms: ['behind', 'low', 'side-l', 'side-r'] },
+  skitter: { model: 'skitter', hp: 2, length: 0.8, small: true, rig: 'any', froms: ['behind', 'vent', 'dark'] },
+  crawler: { model: 'crawler', hp: 2, length: 1.0, small: true, rig: 'any', froms: ['ceiling'] },
+  worm: { model: 'worm', hp: 2, length: 1.1, small: true, rig: 'any', froms: ['vent', 'behind'] },      // the last one. a bite does not end it, and it makes you hold still
 };
 
 export const FLOORS = [
   {
-    number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF',
+    number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF', zones: [[10, 'ward'], [99, 'flesh']],
     beats: [
       { at: 3, scare: 'breath' },
       { at: 7, fight: [m('flayed', 'dark', 1.2, 6.0)] },
       { at: 14, scare: 'door' },
       { at: 19, still: { kind: 'flayed', hold: 4.2 } },
-      { at: 26, scare: 'eyes' },
+      { at: 26, dark: { n: 3 } },
       { at: 31, fight: [m('flayed', 'door-l', 0.3, 4.8)], freeze: { after: 1.7, hold: 3.4 } },
       { at: 38, scare: 'repeat' },
       { at: 43, creep: { kind: 'flayed', length: 7 } },
@@ -38,12 +43,13 @@ export const FLOORS = [
     ],
   },
   {
-    number: 2, name: 'THE CELLAR', path: 'FFFRFFFFLFFFLFFFFRFFFF',
+    number: 2, name: 'THE CELLAR', path: 'FFFRFFFFLFFFLFFFFRFFFF', zones: [[11, 'brick'], [99, 'rust']],
     beats: [
       { at: 5, scare: 'whisper' },
       { at: 10, fight: [m('hollow', 'ceiling', 0.3, 3.2), m('bloated', 'dark', 2.6, 4.6)] },
       { at: 19, scream: { kind: 'gaunt' } },
       { at: 27, fight: [m('bloated', 'door-r', 0.2, 3.6), m('cantor', 'dark', 2.2, 4.8)] },
+      { at: 32, dark: { n: 4 } },
       { at: 36, scare: 'fakeout' },
       { at: 42, still: { kind: 'gaunt', hold: 5.2 } },
       { at: 50, scare: 'figure' },
@@ -53,14 +59,14 @@ export const FLOORS = [
     ],
   },
   {
-    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFFFFFF',
+    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFFFFFF', zones: [[10, 'hive'], [22, 'bone'], [99, 'throne']],
     beats: [
       { at: 5, scare: 'eyes' },
       { at: 11, fight: [m('gaunt', 'door-l', 0.2, 3.0), m('hollow', 'door-r', 1.4, 2.8)] },
       { at: 21, still: { kind: 'hollow', hold: 6 } },
       { at: 29, fight: [m('hollow', 'ceiling', 0.1, 2.6), m('flayed', 'low', 1.4, 2.8), m('cantor', 'dark', 3.0, 4.2)] },
       { at: 41, scream: { kind: 'flayed' } },
-      { at: 49, scare: 'repeat' },
+      { at: 49, dark: { n: 5 } },
       { at: 55, creep: { kind: 'gaunt', length: 10 } },
       { at: 69, scare: 'blackout' },
       { at: 76, still: { kind: 'bloated', hold: 6.5 } },

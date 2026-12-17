@@ -365,6 +365,7 @@ def walk_solo(br, url, errors):
     w.click("#bAgain"); s = w.expect("next boss select", {"phase": "select"}, cards=["bosssel"])
     if not s["done"]: raise Fail("[solo] the beaten boss is not recorded")
     w.shot("bosssel_beaten")
+    w.click("#bsLeave"); pg.wait_for_timeout(500); w.expect("a run with a boss beaten: the first LEAVE only asks", {"phase": "select"}, cards=["bosssel"])
     w.click("#bsLeave"); w.at_gate("leave the next boss select back to the hub")
     # UC-SBF32 1: a slip placed at the Pit and cancelled returns the whole stake; the next one rides the next fight against its boss
     c0 = pg.evaluate("__sbf.wallet.get()"); w.bet_at_pit(); w.casino_slip(); w.expect("the card again", {}, cards=["bets"])
@@ -385,6 +386,7 @@ def walk_solo(br, url, errors):
     picked = pg.evaluate("(()=>{const A=__sbf.app;return A.S.heroes.filter(h=>A.myIds.includes(h.id)).reduce((a,h)=>a+(h.cn||0),0)})()")   # the fight's own pickups are banked too
     if not last or last["staked"] != 20 or not last["won"] or now != w.stake0 - 20 + picked + last["payout"] + last["pouch"] or last["after"] != now: raise Fail(f"[solo] bets: wallet {w.stake0} -> {now}, pickups {picked}, settlement {last}")
     if pg.evaluate("document.querySelector('#bpFin')&&document.querySelector('#bpFin').textContent") != str(now): raise Fail("[solo] bets: the results card does not show the purse " + str(now))
+    w.click("#bLeave"); pg.wait_for_timeout(500); w.expect("victory with the run going: the first BACK TO MENU only asks", {"phase": "end"}, cards=["end"])
     w.click("#bLeave"); w.at_gate("back to the hub from victory")
     # 6. the Mega Boss: summary, unlocks, new run, title
     w.start_solo_fight()

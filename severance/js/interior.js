@@ -113,18 +113,18 @@ export class Interior {
     return !!this.kit;
   }
 
-  // walls: [{ x, z, ry }] on corridor edges; cells: [[cx, cz]] in walking order
-  build(walls, cells) {
+  // walls: [{ x, z, ry, theme }] on corridor edges; cells: [[cx, cz, theme]] in walking order. `extra`: other places' surfaces
+  build(walls, cells, isKit = () => true, extra = []) {
     for (const s of this.sets) { this.scene.remove(s.mesh); s.mesh.dispose(); }
     this.sets = [];
     if (!this.kit) return;
     const places = { wall: [], floor: [], ceil: [], arch: [], backWall: [], backFloor: [], backCeil: [] };
     const m = (x, y, z, ry) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
-    for (const w of walls) { places.wall.push(m(w.x, -0.02, w.z, w.ry)); places.backWall.push(m(w.x, 0, w.z, w.ry)); }
+    for (const w of walls) if (isKit(w.theme)) { places.wall.push(m(w.x, -0.02, w.z, w.ry)); places.backWall.push(m(w.x, 0, w.z, w.ry)); }
     const done = new Set();
     for (let i = 0; i < cells.length; i++) {
-      const [cx, cz] = cells[i], key = cx + ',' + cz;
-      if (!done.has(key)) {
+      const [cx, cz, theme] = cells[i], key = cx + ',' + cz;
+      if (!done.has(key) && isKit(theme)) {
         done.add(key);
         const turn = ((cx * 7 + cz * 13) & 3) * Math.PI / 2;
         places.floor.push(m(cx * CELL, 0, cz * CELL, turn));
@@ -132,7 +132,8 @@ export class Interior {
         places.backFloor.push(m(cx * CELL, 0, cz * CELL, turn));
         places.backCeil.push(m(cx * CELL, 0, cz * CELL, turn));
       }
-      if (i) {
+      // a rib arch wherever the ribs are, and one as the way through from one place to the next
+      if (i && (isKit(theme) || isKit(cells[i - 1][2]) || theme !== cells[i - 1][2])) {
         const [px, pz] = cells[i - 1];
         places.arch.push(m((cx + px) / 2 * CELL, -0.02, (cz + pz) / 2 * CELL, px === cx ? 0 : Math.PI / 2));
       }
@@ -146,6 +147,7 @@ export class Interior {
       this.scene.add(mesh);
       this.sets.push({ name, mesh, list, pos: list.map((x) => new THREE.Vector3().setFromMatrixPosition(x)) });
     }
+    this.sets.push(...extra);
     this.at.set(1e9, 0, 0);
   }
 

@@ -196,12 +196,13 @@ export class Gore {
     const j = d.userData.job;
     d.userData.job = null;
     d.visible = true;
-    const set = this.world.interior.sets.find((s) => s.name === j.kind);
-    if (!set) return;
-    let best = -1, bd = 1e9;
-    for (let i = 0; i < set.pos.length; i++) {
-      const q = set.pos[i], k = (q.x - j.point.x) ** 2 + (q.z - j.point.z) ** 2;
-      if (k < bd) { bd = k; best = i; }
+    let set = null, best = -1, bd = 1e9;
+    for (const s of this.world.interior.sets) {
+      if (s.name !== j.kind) continue;
+      for (let i = 0; i < s.pos.length; i++) {
+        const q = s.pos[i], k = (q.x - j.point.x) ** 2 + (q.z - j.point.z) ** 2;
+        if (k < bd) { bd = k; best = i; set = s; }
+      }
     }
     if (best < 0) return;
     const m = set.list[best], src = set.mesh.geometry;

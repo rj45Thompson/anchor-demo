@@ -14,7 +14,8 @@ const load = async (name) => {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
-const [skyTex, cityTex] = await Promise.all([load('sky-night.jpg'), load('city.jpg')]);
+const [skyTex, cityTex, deckTex, seaTex] = await Promise.all([load('sky-night.jpg'), load('city.jpg'), load('cloud-deck.webp'), load('sea.webp')]);
+for (const t of [deckTex, seaTex]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
 skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;
 cityTex.anisotropy = 8;
 
@@ -59,7 +60,7 @@ export function makeWorld(scene) {
     const lit = mx_fractal_noise_float(vec3(at.add(vec2(sun.x, sun.z).mul(0.06)), seed), 3, 2.1, 0.52, 1).mul(0.5).add(0.5);
     const view = normalize(positionWorld.sub(cameraPosition));
     const sh = smoothstep(-0.08, 0.1, n.sub(lit));
-    let c = mix(vec3(0.010, 0.014, 0.028), vec3(0.15, 0.185, 0.28), sh);
+    let c = mix(vec3(0.010, 0.014, 0.028), vec3(0.15, 0.185, 0.28), sh).mul(texture(deckTex, at.mul(0.62)).r.mul(1.55).add(0.2));   // the billows are a picture (art/SOURCES.txt)
     c = c.add(vec3(0.32, 0.4, 0.62).mul(pow(max(dot(view, sun), 0), 7).mul(0.3)));
     // lightning inside the layer lights it from within, in patches
     c = c.add(vec3(0.55, 0.62, 0.9).mul(uFlash.mul(pow(n, 2)).mul(2.2)));
@@ -98,7 +99,8 @@ export function makeWorld(scene) {
     const w = mx_fractal_noise_float(vec3(at, uT.mul(0.03)), 4, 2.3, 0.55, 1);
     const r = vec3(view.x, abs(view.y), view.z);
     const glint = pow(max(dot(normalize(r.add(vec3(w, 0, w).mul(0.08))), sun), 0), 40);
-    const sea = mix(vec3(0.002, 0.004, 0.009), vec3(0.010, 0.018, 0.034), w.mul(0.5).add(0.5)).add(vec3(0.6, 0.72, 1.0).mul(glint.mul(0.8).mul(float(1).sub(uUnder))));
+    const swell = texture(seaTex, at.mul(0.23)).r.mul(1.3).add(0.35);   // the swell is a picture (art/SOURCES.txt)
+    const sea = mix(vec3(0.002, 0.004, 0.009), vec3(0.010, 0.018, 0.034), w.mul(0.5).add(0.5)).mul(swell).add(vec3(0.6, 0.72, 1.0).mul(glint.mul(0.8).mul(float(1).sub(uUnder))));
 
     // the city's own frame: its middle is under the aiming point when the clock reaches the drop
     const q = vec2(positionWorld.x, positionWorld.z.sub(500).sub(uRun.sub(360).mul(SPEED)));

@@ -1,5 +1,5 @@
 // The chainsaw upgrade, drawn and heard (RJ 12-10). The rules are in sim.js / moba.js (SAW); this file only reads the snapshot:
-//   h.items includes 'saw'  the hero carries a stylised procedural chainsaw at its right hand (the hand's own weapon is hidden)
+//   h.items includes 'saw'  the hero carries a chainsaw (props/chainsaw.glb) at its right hand (the hand's own weapon is hidden)
 //   h.sawR (rev 0..1)       the chain runs at that speed, the saw shakes harder, smoke puffs from the exhaust, and three LOOPS sound:
 //                           the 2-stroke engine and the electric whine rise in pitch with the rev (the gatling spin-up), and when the
 //                           trigger is let go the rev coasts down in the sim, so their pitch sinks on its own (the spin-down)
@@ -9,10 +9,7 @@ import * as THREE from 'three';
 import {sfx} from './sfx.js';
 
 const TEETH = 36, BAR = 1.0, BX0 = .14, BR = .065;   // chain path: two runs along the bar, a round nose and a round sprocket
-const STEEL = new THREE.MeshStandardMaterial({color: '#aab2bd', metalness: .9, roughness: .25});
 const DARK = new THREE.MeshStandardMaterial({color: '#20242b', metalness: .7, roughness: .35});
-const BODY = new THREE.MeshStandardMaterial({color: '#f26b0f', metalness: .25, roughness: .45});
-const BLACK = new THREE.MeshStandardMaterial({color: '#111214', metalness: .1, roughness: .7});
 const TOOTH = new THREE.BoxGeometry(.04, .03, .05);
 const L = 2 * BAR + 2 * Math.PI * BR;
 // a point on the chain loop at distance s, and its tangent angle
@@ -24,22 +21,26 @@ function chainAt(s, out) {
   s -= BAR; const a = -Math.PI / 2 - s / BR; out.set(BX0 + Math.cos(a) * BR, Math.sin(a) * BR, 0); return a - Math.PI / 2;
 }
 
-// the saw, grip at the origin, bar along +X
-export function makeChainsaw(col) {
-  const g = new THREE.Group(), add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
-  const stripe = new THREE.MeshStandardMaterial({color: col, metalness: .3, roughness: .4});
-  add(new THREE.BoxGeometry(.44, .3, .22), BODY, -.08, 0, 0);
-  add(new THREE.BoxGeometry(.45, .06, .225), stripe, -.08, .07, 0);
-  add(new THREE.TorusGeometry(.14, .028, 6, 14, Math.PI), BLACK, -.1, .15, 0);                 // the top bow handle
-  add(new THREE.BoxGeometry(.2, .07, .08), BLACK, -.36, -.03, 0);                              // the rear grip
-  for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(.03, .2, .24), DARK, -.2 + i * .06, .02, 0);   // cylinder fins
-  add(new THREE.CylinderGeometry(.035, .045, .1, 8), DARK, -.22, .12, -.13, Math.PI / 2);      // the exhaust
-  add(new THREE.BoxGeometry(BAR + .02, .12, .03), STEEL, BX0 + BAR / 2, 0, 0);                  // the bar
-  add(new THREE.CylinderGeometry(BR, BR, .03, 14), STEEL, BX0 + BAR, 0, 0, Math.PI / 2);       // its nose
-  const chain = new THREE.InstancedMesh(TOOTH, DARK, TEETH); chain.castShadow = true; chain.frustumCulled = false; g.add(chain);
+// the saw, grip at the origin, bar along +X. rj-tripo-4-weapons: the body and bar are props/chainsaw.glb, fitted from the rear grip
+// (x = -.46) to the bar's nose (x = 1.21); the running chain and its blur are drawn over the bar only while the saw revs.
+const SAW_FIT = {x0: -.46, len: 1.67, y: 0, ry: Math.PI};
+let sawSrc = null;
+function sawModel(loader) {
+  return sawSrc ||= loader.loadAsync('props/chainsaw.glb').then((gl) => {
+    const m = gl.scene, p = new THREE.Group(), turn = new THREE.Group(); turn.add(m); turn.rotation.y = SAW_FIT.ry; p.add(turn);
+    const box = new THREE.Box3().setFromObject(turn), s = SAW_FIT.len / (box.max.x - box.min.x);
+    p.scale.setScalar(s); p.position.set(SAW_FIT.x0 - box.min.x * s, SAW_FIT.y - (box.min.y + box.max.y) / 2 * s, 0);
+    m.traverse((n) => { if (n.isMesh) n.castShadow = true; });
+    return p;
+  });
+}
+export function makeChainsaw(loader, markDirty) {
+  const g = new THREE.Group();
+  sawModel(loader).then((p) => { g.add(p.clone()); markDirty(); });
+  const chain = new THREE.InstancedMesh(TOOTH, DARK, TEETH); chain.castShadow = true; chain.frustumCulled = false; chain.visible = false; g.add(chain);
   // the motion blur of a chain at speed: a pale sheath over the bar's edge that shows as the rev climbs
   const blurMat = new THREE.MeshBasicMaterial({color: '#cfd6df', transparent: true, opacity: 0, depthWrite: false});
-  const blur = add(new THREE.BoxGeometry(BAR + .14, .17, .055), blurMat, BX0 + BAR / 2, 0, 0); blur.castShadow = false;
+  const blur = new THREE.Mesh(new THREE.BoxGeometry(BAR + .14, .17, .055), blurMat); blur.position.set(BX0 + BAR / 2, 0, 0); g.add(blur);
   const exhaust = new THREE.Object3D(); exhaust.position.set(-.22, .12, -.2); g.add(exhaust);
   const tip = new THREE.Object3D(); tip.position.set(BX0 + BAR * .7, 0, 0); g.add(tip);
   g.userData = {chain, blurMat, exhaust, tip, s: 0};
@@ -49,7 +50,7 @@ export function makeChainsaw(col) {
 const _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _one = new THREE.Vector3(1, 1, 1);
 function setChain(g, s) { const {chain} = g.userData; for (let i = 0; i < TEETH; i++) { const a = chainAt(s + i * L / TEETH, _p); _q.setFromEuler(_e.set(0, 0, a)); chain.setMatrixAt(i, _m.compose(_p, _q, _one)); } chain.instanceMatrix.needsUpdate = true; }
 
-export function createChainsaws({scene, heroes, ROSTER, coarse, puff}) {
+export function createChainsaws({scene, heroes, ROSTER, coarse, puff, loader, markDirty}) {
   const saws = new Map();   // hero id -> {g, snd, puffT}
   const _h = new THREE.Vector3(), _t = new THREE.Vector3();
   function drop(id) { const s = saws.get(id); if (!s) return; scene.remove(s.g); for (const k in s.snd) s.snd[k].stop(.05); if (s.hid) s.hid.visible = true; saws.delete(id); }
@@ -66,7 +67,7 @@ export function createChainsaws({scene, heroes, ROSTER, coarse, puff}) {
       const o = heroes.get(h.id); if (!o || !o.ready && !o.stick) continue;
       seen.add(h.id);
       let s = saws.get(h.id);
-      if (!s) { s = {g: makeChainsaw(ROSTER[h.ch].col), snd: null, puffT: 0, hid: null}; scene.add(s.g); saws.set(h.id, s); }
+      if (!s) { s = {g: makeChainsaw(loader, markDirty), snd: null, puffT: 0, hid: null}; scene.add(s.g); saws.set(h.id, s); }
       // the hand's own weapon goes away while it holds the saw
       const own = o.wpnR || (o.stick && o.stick.wpn); if (own && own.visible) { own.visible = false; s.hid = own; }
       const g = s.g, f = h.face || 1, rev = h.sawR || 0, cut = !!h.sawC, U = g.userData;
@@ -79,7 +80,7 @@ export function createChainsaws({scene, heroes, ROSTER, coarse, puff}) {
       g.position.set(_h.x + (Math.random() - .5) * shake, _h.y + (Math.random() - .5) * shake, _h.z + .12);
       g.rotation.set(0, cut ? -f * .35 : 0, s.aim * f);
       g.scale.set(f * 1.35, 1.35, 1.35);   // read at gameplay distance: a little over half the hero's height
-      U.s -= dt * (.6 + rev * 14); setChain(g, U.s);
+      U.chain.visible = rev > 0; U.s -= dt * (.6 + rev * 14); setChain(g, U.s);
       U.blurMat.opacity = Math.min(.55, rev * .6);
       if (rev > 0 && (s.puffT -= dt) <= 0 && puff) { s.puffT = .3 - rev * .1; U.exhaust.getWorldPosition(_t); puff(_t.x, _t.y, _t.z, .6 + rev); }
       // sound: who is heard (phones: your own heroes only)

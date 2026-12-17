@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Interior } from './interior.js';
 import { Water } from './wet.js';
+import { Zones, THEMES, themeOf } from './zones.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -103,6 +104,9 @@ export class World {
     this.interior = new Interior(scene, max);
     this.mat = materials();
     this.water = new Water(scene, max, this.interior.time);
+    this.zones = new Zones(scene, max, this.interior.time);
+    this.hemi = scene.children.find((o) => o.isHemisphereLight);
+    this.theme = THEMES.flesh; this.cellTheme = new Map();
     this.group = null;
     this.doors = [];
     this.fixtures = []; this.solids = [];
@@ -141,6 +145,7 @@ export class World {
     scene.add(this.under);
     this.flashLevel = 1; this.flashTarget = 1; this.blackout = 0; this.reduce = false;
     this.near = 99; this.nearPos = new THREE.Vector3(); this.clamp = 1;
+    this.tint = new THREE.Color();
   }
 
   build(plan) {
@@ -152,9 +157,12 @@ export class World {
     this.doors = []; this.fixtures = []; this.solids = []; this.obstacles = [];
     const { cells, keys } = layout(plan.path);
     this.keys = keys;
+    this.cellTheme = new Map();
+    cells.forEach((c, i) => { const k = c[0] + ',' + c[1]; if (!this.cellTheme.has(k)) this.cellTheme.set(k, themeOf(plan, i)); c[2] = this.cellTheme.get(k); });
     this.arches = [];
     for (let i = 1; i < cells.length; i++) {
-      const [ax, az] = cells[i - 1], [bx, bz] = cells[i];
+      const [ax, az, at] = cells[i - 1], [bx, bz, bt] = cells[i];
+      if (!THEMES[at].kit && !THEMES[bt].kit && at === bt) continue;
       this.arches.push({ x: (ax + bx) / 2 * CELL, z: (az + bz) / 2 * CELL, along: ax === bx ? 'z' : 'x' });
     }
     const M = this.mat;
@@ -182,7 +190,7 @@ export class World {
         const wx = x + dx * CELL / 2, wz = z + dz * CELL / 2;
         const inset = kit ? 0.43 : 0;
         plane(CELL, WALL_H, M.wall, wx - dx * inset, WALL_H / 2, wz - dz * inset, 0, ry).visible = !kit;
-        walls.push({ x: wx, z: wz, ry });
+        walls.push({ x: wx, z: wz, ry, theme: this.cellTheme.get(key) });
         const r = rand();
         const off = kit ? 0.46 : 0.03, inx = -dx * off, inz = -dz * off;
         if (r < 0.42) { if (!kit) this.addDoor(g, wx + inx, wz + inz, ry); }
@@ -202,7 +210,7 @@ export class World {
         this.fixtures.push({ mesh: tube, phase: rand() * 100 });
       }
     }
-    this.interior.build(walls, cells);
+    this.interior.build(walls, cells, (t) => !!THEMES[t].kit, kit ? this.zones.surfaces(walls, cells) : []);
     const pts = cells.map(([a, b]) => new THREE.Vector3(a * CELL, 0, b * CELL));
     // soften the corners so the walk turns instead of snapping
     const path = new THREE.CurvePath();
@@ -219,6 +227,7 @@ export class World {
     path.add(new THREE.LineCurve3(prev, pts[pts.length - 1].clone()));
     this.curve = path; this.length = path.getLength();
     if (kit && this.doorModel) this.boneDoors(g, walls, plan);
+    if (kit) this.zones.furnish(g, plan, walls, cells, this, rand);
     this.scene.add(g);
   }
 
@@ -351,6 +360,17 @@ export class World {
 
   update(dt, t) {
     this.interior.update(t, this.camera);
+    this.zones.update(this.camera);
+    // the air and the light belong to the place you are standing in
+    const here = THEMES[this.cellTheme.get(Math.round(this.camera.position.x / CELL) + ',' + Math.round(this.camera.position.z / CELL))] || this.theme;
+    this.theme = here;
+    const mix = Math.min(1, dt * 2.5);
+    this.scene.fog.color.lerp(this.tint.setHex(this.dark ? 0x000000 : here.fog), mix);
+    this.scene.background.copy(this.scene.fog.color);
+    this.scene.fog.density += (here.density - this.scene.fog.density) * mix;
+    this.flash.color.lerp(this.tint.setHex(here.light), mix);
+    this.spill.color.copy(this.flash.color);
+    if (this.hemi) { this.hemi.color.lerp(this.tint.setHex(here.air), mix); this.hemi.intensity += ((this.dark ? 0.012 : 0.22) - this.hemi.intensity) * mix; }
     for (const d of this.doors) {
       d.open += (d.target - d.open) * Math.min(1, dt * d.speed);
       // a bone door is already ajar: when something is behind it, it shudders
@@ -367,7 +387,8 @@ export class World {
     this.clamp += (want - this.clamp) * Math.min(1, dt * 10);
     this.flash.intensity = (this.interior.kit ? 115 : 90) * this.flashLevel * this.clamp;
     this.water.update(dt, t, this.camera, !!this.interior.kit, this.flashLevel * Math.max(0.25, this.clamp));
-    this.spill.intensity = 4.5 * this.flashLevel * Math.max(0.2, this.clamp);
+    this.spill.intensity = (this.dark ? 0.15 : 4.5) * this.flashLevel * Math.max(0.2, this.clamp);
+    if (this.dark) { this.flash.intensity = 85 * this.flashLevel * Math.max(0.35, this.clamp); this.under.intensity *= 0.1; this.scene.fog.density += (0.19 - this.scene.fog.density) * mix * 2; }
     if (this.near < 4 && this.blackout <= 0) {
       this.under.position.copy(this.nearPos).lerp(this.camera.position, 0.38);
       this.under.position.y = 0.45;

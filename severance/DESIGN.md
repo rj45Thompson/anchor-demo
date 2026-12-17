@@ -7,6 +7,7 @@ A horror game played with your body. You walk down through three levels by flash
 - DON'T MOVE: it appears at arm's length. Move or make a sound and it takes you. Hold, and it either sniffs and leaves or turns away and gives you an opening.
 - CREEP: one is asleep. Move slowly and silently to get past. FREEZE when its head turns.
 - SCREAM FOR HELP: a sign and a timer. Yell. Sometimes help comes; sometimes it is the wrong thing that heard you. Without a microphone this is a fight.
+- THE LIGHTS ARE OUT: a stretch on every level. Wave the torch (finger, phone tilt, mouse, or your hand on camera). The small ones only move while the beam is off them, and you can only cut what it is on.
 - IT CAN HEAR YOU: screaming, or keeping up noise, on the walk brings one out.
 - IT REPEATS YOU: a yell caught in a silent moment (memory only) is played back later from the dark.
 - Five hits and it has you. Dying restarts the level.
@@ -22,6 +23,8 @@ A horror game played with your body. You walk down through three levels by flash
 - `js/core.js` rules and slash geometry, no DOM (tested in Node)
 - `js/body.js` pose landmarks to slashes and a movement level, no DOM (tested in Node)
 - `js/monsters.js` the Tripo creatures: motion capture and active ragdoll from the shared `../anim/`, dismemberment by skin weights, loose limbs, the stump cap
+- `js/zones.js` the places a level is made of (ward, cellar brick, boiler rust, hive, ossuary, ribs): surfaces from `tex/` (SDXL, baked by `tools/make-textures.py`), light, fog and Tripo props from `models/props/`
+- `js/small.js` the small fast ones that are not people-shaped; swarms of them are dealt between the set pieces, differently every game (`withSwarms` in `core.js`)
 - `js/wet.js` the wet look: sheen on the flesh, reflecting puddles, drips
 - `js/world.js` the walk, light, fog; `js/interior.js` the Meshy wall section and rib archway, instanced along it, wet and breathing; `js/fx.js` blood and the lens
 - `js/camera.js` camera play; `js/pose.js` MediaPipe Pose Landmarker (Google, Apache 2.0); `js/mic.js` microphone

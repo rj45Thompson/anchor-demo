@@ -514,7 +514,10 @@ export function buildScenery(THREE, opts) {
   const sx = T.clamp(x, STRIP_X0, STRIP_X1), dStrip = T.length(T.vec2(x.sub(sx), z));
   const inField = T.smoothstep(FIELDS.from_m[0], FIELDS.from_m[1], dStrip);
   const grassMaterial = keep(hazed(new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 }), haze));
-  grassMaterial.colorNode = T.mix(grassCol.mul(stripe), fieldCol, inField).mul(blades).mul(mid);
+  const turfOn = T.uniform(0), turf = keep(new THREE.TextureLoader().load(new URL('./data/art/grass.webp', import.meta.url).href, () => { turfOn.value = 1; }));   // data/art/SOURCES.txt
+  turf.wrapS = turf.wrapT = THREE.RepeatWrapping; turf.anisotropy = o.anisotropy;
+  const leaf = T.mix(T.float(1), T.texture(turf, p.div(2.6)).r.mul(2), turfOn.mul(T.float(1).sub(inField)));
+  grassMaterial.colorNode = T.mix(grassCol.mul(stripe), fieldCol, inField).mul(blades).mul(mid).mul(leaf);
   grassMaterial.roughnessNode = T.float(0.86).add(blades.g.mul(0.08));
   grassMaterial.name = 'scenery-grass';
 
