@@ -28,6 +28,7 @@ A horror game played with your body. You walk down through three levels by flash
 - `js/spiders.js` spider swarms: a thinned Tripo model, one swipe takes every one it crosses, four reaching you cost a heart
 - `js/wet.js` the wet look: sheen on the flesh, reflecting puddles, drips
 - `js/world.js` the walk, light, fog; `js/interior.js` the Meshy wall section and rib archway, instanced along it, wet and breathing; `js/fx.js` blood and the lens
+- `js/camtutor.js` the camera setup walk-through (first time, and from the menu)
 - `js/camera.js` camera play; `js/pose.js` MediaPipe Pose Landmarker (Google, Apache 2.0); `js/mic.js` microphone
 - `fx/blood.webp` the blood: one atlas baked by `tools/make-blood.py` from fluid flipbooks in a purchased VFX pack (raw pack files are never committed)
 - `js/audio.js` all sound, synthesized; `js/main.js` loop, HUD, screens, dev input

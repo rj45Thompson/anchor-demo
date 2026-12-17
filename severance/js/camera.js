@@ -1,6 +1,7 @@
 // Camera play: the permission screen, a one-gesture calibration, and your arms as the blades.
 import { PoseCamera, explain } from './pose.js';
 import { Body, Calibrator, read } from './body.js';
+import { CamTutor } from './camtutor.js';
 
 const TAU = Math.PI * 2;
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
@@ -50,7 +51,37 @@ export function install(api) {
   $('calib-back').onclick = () => api.toTitle();
   $('recal').onclick = () => { api.game.paused = true; api.audio.suspend(false); calibrate(true); };
 
+  const tutor = new CamTutor(api, {
+    source: () => source,
+    picture: (g, x, y, w, h, a) => picture(g, x, y, w, h, a),
+    async start() {
+      if (api.touchDevice && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      try {
+        if (!(await cam.start())) return 'The camera did not start.';
+        await api.mic.start();
+        source = cam;
+        awake();
+        return null;
+      } catch (e) {
+        console.warn('camera:', e);
+        return explain(e);
+      }
+    },
+    play(result) {
+      api.store.set('camtut', true);
+      midGame = false;
+      ready(result);
+    },
+    swipe() {
+      hooks.leave();
+      api.mic.stop();
+      api.playSwipe();
+    },
+  });
+  api.camTutor = tutor;
+
   hooks.leave = () => {
+    tutor.close();
     cam.stop();
     source = null; body = null; cal = null;
     wake?.release?.().catch(() => {}); wake = null;
@@ -60,9 +91,10 @@ export function install(api) {
   api.motion = () => (api.mode === 'camera' && body ? body.motion : null);
 
   hooks.frame = (dt, now) => {
-    if (!source || (api.mode !== 'camera' && api.state !== 'calib')) return;
+    if (!source || (api.mode !== 'camera' && api.state !== 'calib' && api.state !== 'camtut')) return;
     const fdt = source.poll(now);
     if (!fdt) return;
+    if (api.state === 'camtut') { tutor.frame(source, fdt); return; }
     if (api.state === 'calib' && cal) {
       const done = cal.update(read(source.lm, source.aspect), fdt);
       if (done) ready(done);
@@ -97,6 +129,7 @@ export function install(api) {
   }
 
   hooks.hud = (g, W, H, u, T) => {
+    if (api.state === 'camtut') { tutor.draw(g, W, H, u); return; }
     if (!source) return;
     const asp = source.aspect;
     if (api.state === 'calib' && cal) {

@@ -31,6 +31,7 @@
     <button class="btn small" id="opt-sound">Sound: on</button>
     <button class="btn small" id="opt-flash">Flashing: full</button>
     <button class="btn small" id="opt-quality">Quality: max</button>
+    <button class="btn small" id="opt-camtut">Camera setup</button>
   </div>
   <p class="fine"><a href="../">anchor-demo</a> &middot; creatures made with Tripo, walls with Meshy &middot; three.js (MIT) &middot; body tracking by MediaPipe (Google, Apache 2.0) &middot; sound cut from the Sonniss GDC 2019 bundle and Kenney (CC0)<br>Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217)</p>
 </div>
@@ -59,6 +60,20 @@
     <button class="btn" id="cam-go">Turn on the camera</button>
     <p id="cam-err" role="status"></p>
     <button class="btn" id="cam-back">Back</button>
+  </div>
+</div>
+
+<div id="tut" class="screen tut" hidden>
+  <div class="tut-top">
+    <p id="tut-num" class="tut-num"></p>
+    <h2 id="tut-head"></h2>
+    <p id="tut-line"></p>
+  </div>
+  <img id="tut-pic" alt="A phone propped up facing someone standing a couple of steps back" hidden>
+  <div class="ways">
+    <button class="btn" id="tut-go"></button>
+    <button class="btn" id="tut-swipe">Use swipe instead</button>
+    <button class="btn" id="tut-back">Back</button>
   </div>
 </div>
 
