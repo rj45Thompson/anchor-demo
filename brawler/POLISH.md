@@ -92,6 +92,7 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - RJ 12-17: a boss faced away, punched at nothing, and the player still took the hit. Bosses and gangs keep turning to the nearest player until the blow lands, and an enemy blow reaches only as far as the fist or foot does in the clip (measured: it was 0.2 to 1.2 m longer). Rule checks for every boss and gang fighter, from both sides.
 - RJ 12-17 (somebody's sister has been abducted): a new game opens with four painted panels and a line each, skippable. Wren, the player's little sister, is taken in a van by Stark's crews; the four streets are the trail.
 - Story, part two: walking onto each street says where Wren's trail has got to, and each boss steps out with a line about her (Big Cole drove the van, Mother Iron kept her in the cold room, the Auditor has her on a list, Stark says she was never the point).
+- Story, parts three and four: Big Cole, Mother Iron and the Auditor each leave something of Wren's (her scarf, her bus pass, a list with top floor beside her name), kept in the pause menu. The ending is Wren on the top floor, having already worked the lock.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
