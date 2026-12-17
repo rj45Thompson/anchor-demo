@@ -2180,14 +2180,16 @@ function tickDrag(dt) {
   // past the line the car shuts down: off the gas, coasting on its own READ idle brake and engine braking, and only below 30 km/h
   // the brake (AUTHORED): a brake press at speed is a FULL brake in Unreal's reverse-as-brake model, the wheels locked (no ABS) and
   // the tyre smoke filled the screen (11-06)
-  const shut = finished && v.forwardSpeedCmS * 0.036 < 30;
+  const fouled = run.foul && !!r.over;                                  // a red light: the run is over, the car rolls to a stop
+  if (fouled) raw.throttle = 0;
+  const shut = (finished || fouled) && v.forwardSpeedCmS * 0.036 < 30;
   if (r.selfDrive) { raw.brake = 0; raw.steering = 0; if (!r.clutchMode && run.green === null) raw.throttle = 0; }   // UC-45 AUTO: the visitor's keys do not drive (the house driver sets the gas)
   // design review 12-16: a stranger sat at a green light for 75 s. Three seconds of green with no gas says what to press
   if (raw.throttle > 0.1 || r.selfDrive) r.gassed = true;
   { const idle = run.green !== null && !r.gassed && !finished && !r.over;
     if (idle && r.idleAt === undefined) r.idleAt = performance.now();
     $('dnudge').hidden = !(idle && performance.now() - r.idleAt > 3000); }
-  const input = { throttle: finished ? 0 : raw.throttle, brake: finished ? (shut ? 1 : 0) : raw.brake, steering: raw.steering, handbrake: 0, transmission: 'manual' };
+  const input = { throttle: finished ? 0 : raw.throttle, brake: finished || fouled ? (shut ? 1 : 0) : raw.brake, steering: raw.steering, handbrake: 0, transmission: 'manual' };
   if (r.clutchMode) { input.clutch = r.pedal.depth; input.gear = r.gate.gear; input.road = r.road; input.antiStall = r.antiStall; }   // UC-40 the wet or dry curve   // UC-34 (chaos_vehicle.js A11)
   if (GAR) GAR.tick(r, dt);                                           // the nitrous (dragrace/garage_ui.js)
   // shift-fun: how fast the revs climb in this gear (for the time windows), and a perfect shift's kick on top of the nitrous
@@ -2214,6 +2216,7 @@ function tickDrag(dt) {
     }
     r.now += STEP; acc -= STEP; stepped += STEP;
   }
+  if (run.foul && !r.over) { r.slipShown = true; showFail(r, 'Red light: gone before the green'); }   // UC-22.5 a red light is said as the car leaves, not a quarter mile later
   // UC-44.4 an upshift heard: the sim's gear went up this frame (the crack as loud as the revs it left)
   if (v.trans.target > r.fxGear && r.fxGear >= 1) crack(audio, r.fxRpm01);
   r.fxGear = v.trans.target; r.fxRpm01 = v.engineRPM / c.engine.maxRPM;
