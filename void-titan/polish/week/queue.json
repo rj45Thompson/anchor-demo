@@ -2208,10 +2208,37 @@
    "done_at": "2026-12-16 19:19"
   },
   {
+   "id": "fp-map-same-node",
+   "title": "A map node tapped a second time does nothing (same #hash)",
+   "check": "py -3 polish/week/checks/front_review4.py map",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 02:15",
+   "done_at": "2026-12-17 02:19"
+  },
+  {
+   "id": "fp-filter-empty-enter",
+   "title": "Enter in an empty filter leaves the page for the first Highlight",
+   "check": "py -3 polish/week/checks/front_review4.py enter",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 02:15",
+   "done_at": "2026-12-17 02:20"
+  },
+  {
+   "id": "fp-vecscope-md",
+   "title": "The two vecscope document links serve raw .md (a phone downloads it)",
+   "check": "py -3 polish/week/checks/front_review4.py md",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 02:15",
+   "done_at": "2026-12-17 02:21"
+  },
+  {
    "id": "review-front-page-4",
    "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -2492,6 +2519,14 @@
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "state": "open"
+  },
+  {
+   "id": "review-front-page-5",
+   "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]
 }
