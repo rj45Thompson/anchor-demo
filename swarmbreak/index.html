@@ -249,7 +249,7 @@ const KINDS = {
 const pools = {grunt: [], gunner: [], brute: [], orb: []}, bosses = {};
 // props from models/*.glb, each scaled so its longest side is `size` metres; a prop that failed to load keeps its old built-in shape
 const PROPS = {};
-const PROP_FILES = {orb: ['orb-enemy', 1.45], mine: ['mine', 1.05], gun: ['contestant-gun', 1.15], GOLD: ['prize-gold-bars', 1.05], CASH: ['prize-cash', 1], 'NEW TV': ['prize-new-tv', 1.1], TOASTER: ['prize-toaster', .95],
+const PROP_FILES = {orb: ['orb-enemy', 1.45], mine: ['mine', 1.05], gun: ['contestant-gun', .9], GOLD: ['prize-gold-bars', 1.05], CASH: ['prize-cash', 1], 'NEW TV': ['prize-new-tv', 1.1], TOASTER: ['prize-toaster', .95],
   SPREAD: ['pickup-spread-gun', 1.25], ROCKETS: ['pickup-rocket-launcher', 1.35], RING: ['pickup-buzzsaw-ring', 1.15], SPEED: ['pickup-running-shoes', 1.1], SHIELD: ['pickup-riot-shield', 1.2], BOMB: ['pickup-bomb', 1.1], rocket: ['projectile-rocket', 1]};
 function loadProps() {
   return Promise.all(Object.entries(PROP_FILES).map(async ([k, [f, size]]) => {
@@ -363,8 +363,8 @@ function makeGun(color) {
   if (PROPS.gun) {
     const pivot = new T.Group(), g = new T.Group(), m = PROPS.gun.clone();
     if (PROPS.gun.userData.long === 'x') m.rotation.y = -Math.PI / 2;
-    g.add(m); mesh(new T.TorusGeometry(.13, .03, 8, 20), lit(color), 0, 0, .6, g);
-    g.position.set(-.38, 1.3, .7); pivot.add(g); return pivot;
+    g.add(m); mesh(new T.TorusGeometry(.1, .025, 8, 20), lit(color), 0, 0, .47, g);
+    g.position.set(-.3, 1.2, .46); pivot.add(g); return pivot;
   }
   const g = new T.Group(), steel = std(0x59606f, {metalness: .95, roughness: .25}), glow = lit(color);
   mesh(new T.BoxGeometry(.2, .27, .72), steel, 0, 0, 0, g);
@@ -728,7 +728,7 @@ function update(dt, pads) {
     if (!p.alive) { if (p.lives > 0 && (p.wait -= dt) <= 0) respawn(p); continue; }
     const c = readInput(p, pads), sp = p.fast > 0 ? 11.5 : 7.6;
     p.x = Math.max(-AX + .5, Math.min(AX - .5, p.x + c.mx * sp * dt)); p.z = Math.max(-AZ + .5, Math.min(AZ - .5, p.z + c.mz * sp * dt));
-    p.cd -= dt; p.inv -= dt; p.kick = Math.max(0, (p.kick || 0) - dt * 2.5); p.gunM.rotation.y = p.f; p.gunM.children[0].position.z = .7 - p.kick; p.gunM.children[0].scale.setScalar(p.gun ? 1.75 : 1.4); p.fast -= dt; if (p.gun && (p.gunT -= dt) <= 0) p.gun = null;
+    p.cd -= dt; p.inv -= dt; p.kick = Math.max(0, (p.kick || 0) - dt * 2.5); p.gunM.rotation.y = p.f; p.gunM.children[0].position.z = .46 - p.kick; p.gunM.children[0].scale.setScalar(p.gun ? 1.75 : 1.4); p.fast -= dt; if (p.gun && (p.gunT -= dt) <= 0) p.gun = null;
     if (c.ax || c.az) { p.f = Math.atan2(c.ax, c.az); if (p.cd <= 0) shoot(p, p.f); } else if (c.mx || c.mz) p.f = Math.atan2(c.mx, c.mz);
     p.a.g.visible = p.inv <= 0 || p.inv > 3 || (clock * 10 & 1) === 1;
     p.a.g.position.set(p.x, 0, p.z); p.a.h.group.rotation.y = p.f; p.a.h.update(dt, clock, !!(c.mx || c.mz));
