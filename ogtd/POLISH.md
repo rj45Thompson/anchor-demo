@@ -20,7 +20,7 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 - [x] Step 5c: online by 4-letter room code (`online.html`), two devices, race or versus. The host's device runs the match; a friend who drops gets their lane back and the match waits for them. Test: `tests/online.browser.mjs`, same arguments as the couch test.
 
 ## New models in (Tripo)
-- [x] Single-element towers use their own models: all four stages for Fire, Water, Nature and Earth; Light and Dark reuse stage 1's, scaled up, until theirs exist.
+- [x] All 144 tower states use Tripo models (pair and trio tiers 2-3 stand on a plinth), plus the six guardians, spawn portal, arrow, building scaffold and scenery. Only the board and early enemies load up front; the rest load when first needed (`LAZY` in `render/scene.js`). Models were shrunk with gltf-transform (512 px textures).
 - [x] Regen, Healer, Mechanical, Time-lapse and the Boss have their own rigged models, walking on `anim/` mocap.
 - [x] Enemies ragdoll when killed (6 at once, 4 on a phone, bosses and guardians always); flyers tumble.
 
