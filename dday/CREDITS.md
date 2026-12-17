@@ -26,3 +26,5 @@
 - The Spitfire Mk IX model was generated for this game with [Tripo](https://www.tripo3d.ai).
 - The B-24 Liberator and the 500 lb bomb models were generated for this game with [Tripo](https://www.tripo3d.ai).
 - The gunner in the top turret (the cutscenes) was generated for this game with [Tripo](https://www.tripo3d.ai).
+
+- Real mission mode (`js/mission.js`): the history, quotes and film used are listed with their sources in `SOURCES.md`.

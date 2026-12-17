@@ -14,6 +14,7 @@ import {makeSight, turnLamp, lampName} from './sight.js';
 import {makeCoop, SEATS} from './coop.js';
 import {makeJam} from './jam.js';
 import {makeNewsreel} from './newsreel.js';
+import {makeMission} from './mission.js';
 import {makeOfficer} from './officer.js';
 const officer = makeOfficer();
 import {makeVoice} from './voice.js';
@@ -164,7 +165,8 @@ function start() {
   if (fresh) cine.intro();
 }
 const reel = makeNewsreel({S, sound, lock, start, pause});
-const manTheGuns = () => (S.mode === 'title' ? reel.play() : start());
+const mission = makeMission({S, start, leave: () => { reset(); toTitle(); }});
+const manTheGuns = () => { if (S.mode === 'brief' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else start(); };
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause'; S.firing = false;
@@ -469,7 +471,7 @@ function step(dt) {
         if (e.big) { blastT = Math.max(blastT, 0.35 + 0.65 * near); coop.buzz(420); }
       }
       if (e.type === 'lost') combat.boom([3, 0, -2], 14);
-      if (e.type === 'end') cine.victory(results) || results();
+      if (e.type === 'end') (!mission.on && cine.victory(results)) || results();
     }
     blastT = Math.max(0, blastT - dt * 1.3);
     $('#blast').style.opacity = (blastT * blastT).toFixed(2);
@@ -516,6 +518,7 @@ function step(dt) {
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
   officer(battle, S.mode, dt);
+  mission.update(battle, S.mode, dt);
   hud(g, S.aim[id]);
 }
 
