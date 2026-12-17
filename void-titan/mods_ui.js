@@ -43,7 +43,7 @@ export class ModRelay {
   async call(path, init) {
     if (!this.base) return {ok: false, kind: 'no_relay', say: 'Shared mods are not available right now. Built-in and saved mods still play.'};
     let res;
-    try { res = await fetch(this.base + path, init); } catch (e) { return {ok: false, say: 'The mod relay could not be reached: ' + e.message + '.'}; }
+    try { res = await fetch(this.base + path, init); } catch (e) { return {ok: false, say: 'Shared mods could not be reached. Check your connection and try again.'}; }
     let body;
     try { body = await res.json(); } catch (e) { return {ok: false, say: 'The mod relay answered ' + res.status + ' with something that is not JSON.'}; }
     if (!body || typeof body.ok !== 'boolean') return {ok: false, say: 'The mod relay answered ' + res.status + ' without saying whether it worked.'};

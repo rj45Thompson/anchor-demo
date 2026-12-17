@@ -60,7 +60,7 @@
     async call(path, init) {
       if (!this.base || !this.site) return { ok: false, say: 'This page names no relay or site (data-relay, data-site on the living-page.js tag), so the assistant cannot start.' };
       let res;
-      try { res = await fetch(this.base + path, init); } catch (e) { return { ok: false, say: 'The assistant could not be reached: ' + e.message + '.' }; }
+      try { res = await fetch(this.base + path, init); } catch (e) { return { ok: false, say: 'The assistant could not be reached. Check your connection and try again.' }; }
       let body;
       try { body = await res.json(); } catch (e) { return { ok: false, say: 'The relay answered ' + res.status + ' with something that is not JSON.' }; }
       if (!body || typeof body.ok !== 'boolean') return { ok: false, say: 'The relay answered ' + res.status + ' without saying whether it worked.' };

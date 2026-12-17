@@ -131,7 +131,9 @@ try {
   $('#write').disabled = false;
   ask();
 } catch (e) {
-  $('#phrase').textContent = 'The plays did not download (' + e.message + '). Check your connection and reload.';
+  console.error(e);
+  const b = document.createElement('button'); b.textContent = 'Try again'; b.style.cssText = 'display:block;margin:10px auto 0;min-height:40px'; b.onclick = () => location.reload();
+  $('#phrase').replaceChildren('The plays did not download. Check your connection.', b);
 }
 </script>
 </body>

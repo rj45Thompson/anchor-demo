@@ -1903,7 +1903,7 @@
    "id": "sweep-words-3",
    "title": "SWEEP: ALL player-facing text in every game and doc: AI-sounding prose, jokes that do not land, confusing names, inconsistent names",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -2199,6 +2199,41 @@
   {
    "id": "sweep-menus-4",
    "title": "SWEEP: EVERY menu and screen in every game: confusing, ornate, inconsistent or AI-looking UI; one consistent style; plain words",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "words-juke-song-load",
+   "title": "Juke Box: a song that will not download prints Failed to fetch, with no way to retry",
+   "check": "py -3 polish/week/checks/words_load3.py juke",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 21:50",
+   "done_at": "2026-12-16 21:56"
+  },
+  {
+   "id": "words-school-load",
+   "title": "School lessons: a failed download prints (Failed to fetch) and says reload with no button",
+   "check": "py -3 polish/week/checks/words_load3.py school",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 21:51",
+   "done_at": "2026-12-16 21:55"
+  },
+  {
+   "id": "words-bot-offline",
+   "title": "Options bot chat (and the House of Cars chat, Boss Ripper mods): offline prints Failed to fetch",
+   "check": "py -3 polish/week/checks/words_load3.py bot",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 21:51",
+   "done_at": "2026-12-16 21:55"
+  },
+  {
+   "id": "sweep-words-4",
+   "title": "SWEEP: ALL player-facing text in every game and doc: AI-sounding prose, jokes that do not land, confusing names, inconsistent names",
    "check": "",
    "state": "open",
    "kind": "review",
