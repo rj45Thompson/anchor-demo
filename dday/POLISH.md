@@ -1,5 +1,7 @@
 # D-DAY: build and polish list
 
+- 2026-12-17, RJ: "I don't like D-day reticle I want a 3d real one" and "whatever used in [Il-] 2, I want that." Done: the sight is an object on the mount (js/sight.js), reticle worked out per pixel on the tilted glass from the guns' line (collimated). No flat reticle or flat lead ring; lead is a faint mark in the glass. Lamp night/day/dim in Pause and on B. Check: games-polish/burndown-tools/camsight.mjs.
+
 Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
