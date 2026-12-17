@@ -26,11 +26,27 @@ const me = {x: 0, y: 0, a: 0, cd: 0, inv: 0};
 let foes = [], shots = [], bits = [], state = 'menu', score = 0, mult = 1, lives = 3, bombs = 3, t = 0, spawnT = 0, shake = 0;
 let best = +localStorage.getItem('undertow-best') || 0;
 const KINDS = {
-  drifter: {col: '#4df3ff', r: 16, sp: 120, hp: 1, pts: 50, sides: 4},
-  hunter: {col: '#ff3b6b', r: 15, sp: 230, hp: 1, pts: 100, sides: 3},
-  dodger: {col: '#7dff4d', r: 16, sp: 280, hp: 1, pts: 200, sides: 5},
-  well: {col: '#ffb020', r: 34, sp: 25, hp: 18, pts: 1500, sides: 12},
+  drifter: {col: '#4df3ff', r: 16, sp: 120, hp: 1, pts: 50, sides: 4, art: 'drifter', spin: 1.2},
+  hunter: {col: '#ff3b6b', r: 15, sp: 230, hp: 1, pts: 100, sides: 3, art: 'hunter'},
+  dodger: {col: '#7dff4d', r: 16, sp: 280, hp: 1, pts: 200, sides: 5, art: 'dodger', spin: 1.8},
+  well: {col: '#ffb020', r: 34, sp: 25, hp: 18, pts: 1500, sides: 12, art: 'gravity-well', spin: .6},
 };
+// Top-down renders of the models in assets/models/ (nose up). Until one has loaded, the outline shape is drawn instead.
+const art = {};
+for (const n of ['player-ship', 'drifter', 'hunter', 'dodger', 'gravity-well']) { const im = new Image(); im.onload = () => { art[n] = im; }; im.src = `assets/${n}.webp`; }
+function sprite(im, x, y, size, a) { g.save(); g.translate(x, y); g.rotate(a); g.globalCompositeOperation = 'source-over'; g.drawImage(im, -size / 2, -size / 2, size, size); g.restore(); }
+const foeSize = (f) => f.k.r * (f.kind === 'well' ? 2.9 : 3.5);
+const foeAngle = (f) => f.k.spin ? f.t * f.k.spin : (f.vx || f.vy ? Math.atan2(f.vy, f.vx) : Math.atan2(me.y - f.y, me.x - f.x)) + 1.5708;
+// A destroyed model breaks into wedges of itself that keep their speed, spin and fall away.
+let shards = [];
+function shatter(im, x, y, size, a, n, vx, vy, force) {
+  if (!im) return;
+  const turn = Math.random() * 6.283;
+  for (let i = 0; i < n && shards.length < 420; i++) {
+    const a0 = turn + i * 6.283 / n, a1 = a0 + 6.283 / n, out = a + (a0 + a1) / 2, s = force * (.55 + Math.random() * .75), t = .7 + Math.random() * .6;
+    shards.push({im, x, y, size, a, a0, a1, vx: vx * .5 + Math.cos(out) * s, vy: vy * .5 + Math.sin(out) * s, va: (Math.random() - .5) * 14, t, life: t});
+  }
+}
 const N = 40, M = 26, grid = [];
 for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) grid.push({hx: (i / N - .5) * AW, hy: (j / M - .5) * AH, x: (i / N - .5) * AW, y: (j / M - .5) * AH, vx: 0, vy: 0});
 function ripple(x, y, f, rad) { for (const p of grid) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad && d > 1) { const k = f * (1 - d / rad) / d; p.vx += dx * k; p.vy += dy * k; } } }
@@ -40,19 +56,19 @@ function spawn(kind) {
   const k = KINDS[kind]; foes.push({kind, k, x, y, vx: 0, vy: 0, hp: k.hp, t: Math.random() * 9, born: .7});
 }
 function kill(f) {
-  f.dead = true; score += f.k.pts * mult; mult = Math.min(10, mult + .1);
+  f.dead = true; shatter(art[f.k.art], f.x, f.y, foeSize(f), foeAngle(f), f.kind === 'well' ? 14 : 6, f.vx, f.vy, f.kind === 'well' ? 420 : 250); score += f.k.pts * mult; mult = Math.min(10, mult + .1);
   burst(f.x, f.y, f.k.col, f.kind === 'well' ? 160 : 28); ripple(f.x, f.y, f.kind === 'well' ? 1400 : 420, f.kind === 'well' ? 520 : 230);
   shake = Math.max(shake, f.kind === 'well' ? 16 : 4); play(f.kind === 'well' ? 'big' : 'boom', .22, 100);
 }
 function bomb() { if (state !== 'play' || bombs < 1) return; bombs--; for (const f of foes) kill(f); foes = []; ripple(me.x, me.y, 2600, 900); shake = 22; }
 function hurt() {
-  burst(me.x, me.y, '#fff', 220); ripple(me.x, me.y, 2200, 800); shake = 26; foes = []; mult = 1; lives--; me.inv = 2; me.x = me.y = 0;
+  burst(me.x, me.y, '#fff', 220); shatter(art['player-ship'], me.x, me.y, 66, me.a + 1.5708, 10, 0, 0, 380); ripple(me.x, me.y, 2200, 800); shake = 26; foes = []; mult = 1; lives--; me.inv = 2; me.x = me.y = 0;
   if (lives < 1) {
     state = 'over'; play('over', .4, 0); best = Math.max(best, Math.round(score)); localStorage.setItem('undertow-best', best);
     $('#msg').textContent = `Pulled under after ${Math.round(t)} seconds. Score ${Math.round(score)}. Best ${best}.`; $('#go').textContent = 'Play again'; $('#cover').hidden = false;
   }
 }
-function start() { foes = []; shots = []; Object.assign(me, {x: 0, y: 0, inv: 1.5}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; state = 'play'; $('#cover').hidden = true; $('#go').blur(); }
+function start() { foes = []; shots = []; shards = []; Object.assign(me, {x: 0, y: 0, inv: 1.5}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; state = 'play'; $('#cover').hidden = true; $('#go').blur(); }
 $('#go').onclick = start;
 const keys = new Set(), mouse = {x: 1, y: 0, down: false}, sticks = {l: null, r: null};
 addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) bomb(); } if (e.code === 'KeyM') muted = !muted; keys.add(e.code); });
@@ -123,6 +139,8 @@ function frame(now) {
   for (const p of grid) { p.vx = (p.vx + (p.hx - p.x) * 40 * dt) * damp; p.vy = (p.vy + (p.hy - p.y) * 40 * dt) * damp; p.x += p.vx * dt; p.y += p.vy * dt; }
   for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= damp; b.vy *= damp; }
   bits = bits.filter((b) => b.t > 0); shake *= Math.exp(-7 * dt);
+  for (const p of shards) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; const q = Math.exp(-2.2 * dt); p.vx *= q; p.vy *= q; p.va *= q; }
+  shards = shards.filter((p) => p.t > 0);
   cx += (me.x * .75 - cx) * Math.min(1, 6 * dt); cy += (me.y * .75 - cy) * Math.min(1, 6 * dt);
   g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W / 2 + (Math.random() - .5) * shake, H / 2 + (Math.random() - .5) * shake); g.scale(S, S); g.translate(-cx, -cy);
@@ -135,12 +153,28 @@ function frame(now) {
   g.globalAlpha = 1; g.strokeStyle = '#fff6a0'; g.lineWidth = 3.5; g.beginPath();
   for (const s of shots) { g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .018, s.y - s.vy * .018); }
   g.stroke();
-  for (const f of foes) { g.save(); if (f.born > 0) g.globalAlpha = .3; poly(f.x, f.y, f.k.r * (1 + Math.max(0, f.born) * 2), f.k.sides, f.t * 2, f.k.col, 2.6); if (f.kind === 'well') poly(f.x, f.y, f.k.r * (.45 + .12 * Math.sin(f.t * 6)), 8, -f.t * 3, '#fff', 2); g.restore(); }
-  if (state === 'play' && (me.inv <= 0 || (now / 90 & 1))) { poly(me.x, me.y, 18, 3, me.a, '#fff', 2.8); poly(me.x, me.y, 9, 3, me.a + 3.1416, '#4df3ff', 2); }
+  for (const p of shards) {
+    const k = p.t / p.life, h = p.size / 2, sc = .55 + .45 * k;
+    g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(sc, sc); g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, k * 1.8);
+    const am = (p.a0 + p.a1) / 2, ox = -Math.cos(am) * h * .3, oy = -Math.sin(am) * h * .3;
+    g.translate(ox, oy); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, h * 1.42, p.a0, p.a1); g.closePath(); g.clip();
+    g.drawImage(p.im, -h, -h, p.size, p.size); g.restore();
+  }
+  for (const f of foes) {
+    const im = art[f.k.art];
+    g.save(); if (f.born > 0) g.globalAlpha = .3;
+    if (im) sprite(im, f.x, f.y, foeSize(f) * (1 + Math.max(0, f.born) * 2) * (f.kind === 'well' ? 1 + .04 * Math.sin(f.t * 6) : 1), foeAngle(f));
+    else poly(f.x, f.y, f.k.r * (1 + Math.max(0, f.born) * 2), f.k.sides, f.t * 2, f.k.col, 2.6);
+    g.restore();
+  }
+  if (state === 'play' && (me.inv <= 0 || (now / 90 & 1))) {
+    if (art['player-ship']) sprite(art['player-ship'], me.x, me.y, 66, me.a + 1.5708);
+    else { poly(me.x, me.y, 18, 3, me.a, '#fff', 2.8); poly(me.x, me.y, 9, 3, me.a + 3.1416, '#4df3ff', 2); }
+  }
   g.restore();
   if (state === 'play') { g.fillStyle = '#eef'; g.font = '700 17px system-ui'; g.fillText(`${Math.round(score)}   x${mult.toFixed(1)}   ships ${lives}   bombs ${bombs}`, 12, 24); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__undertow = {me, mouse, start, bomb, get foes() { return foes; }, get state() { return state; }, get score() { return score; }, get lives() { return lives; }, scr: (x, y) => [(x - cx) * S + W / 2, (y - cy) * S + H / 2]};
+window.__undertow = {me, mouse, start, bomb, spawn, kill, hurt, art, get shards() { return shards; }, get foes() { return foes; }, get state() { return state; }, get score() { return score; }, get lives() { return lives; }, scr: (x, y) => [(x - cx) * S + W / 2, (y - cy) * S + H / 2]};
 </script></body></html>

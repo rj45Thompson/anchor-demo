@@ -74,6 +74,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(base + '?dev');
   ok('the Meshy bodies load', await until(page, () => window.__sev?.ready, null, 90000));
+  ok('the bone door is in the wall where things come out of one', await page.evaluate(() => window.__sev.world.doors.filter((d) => d.bone).length >= 1));
   ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length === 7));
   ok('quality is max by default', await page.evaluate(() => window.__sev.world.max === true));
   await wait(page, 1200);
@@ -90,7 +91,7 @@ try {
   await freezeAt(page, 0.45);
   await wait(page, 4200);
   await page.screenshot({ path: join(shots, '02-flayed-far.png') });
-  for (const kind of ['hollow', 'bloated', 'gaunt', 'flayed']) {
+  for (const kind of ['hollow', 'bloated', 'gaunt', 'cantor', 'warden', 'flayed']) {
     await stage(page, fight(kind));
     await until(page, (k) => window.__sev.game.monsters[0]?.kind === k && window.__sev.game.monsters[0].state === 'coming', kind);
     await freezeAt(page, 0.8);

@@ -309,3 +309,7 @@ body #bossbar .bar{overflow:visible;border-color:transparent;border-radius:1px;b
 body #bossbar .bar i{box-shadow:inset 0 2px 0 #ffffff2e,inset 0 -3px 0 #0000004d}
 body #bossbar .bar::after{content:'';position:absolute;z-index:1;pointer-events:none;box-sizing:border-box;inset:calc(-1px - var(--rail)) calc(-1px - var(--cap));border-style:solid;border-color:transparent;border-width:var(--rail) var(--cap);border-image:url(ui/btn.webp) 23 112 22 112 stretch}
 @media (max-height:470px),(max-width:560px){body #bossbar .bar{--cap:12px;--rail:2px}}
+/* hero-nametags-plates: the two boxed name tags over the fighters (your own, and a CPU ally's) wear the carved plate with its brass end caps; the side padding became the caps, so each tag is the size it was. Your hero's colour is a line above the bottom rail. */
+body .tag.me,body .tag.cpu{border-style:solid;border-color:transparent;border-image:url(ui/btn.webp) 23 112 22 112 / 2px 6px stretch;border-radius:2px;box-shadow:none}
+body .tag.me{border-width:0 5px;padding:1px 0;background:linear-gradient(var(--hc),var(--hc)) 50% calc(100% - 2px)/100% 2px no-repeat padding-box,linear-gradient(180deg,#26202ed9,#0b0910d9) padding-box}
+body .tag.cpu{border-width:0 4px;padding:0;border-image-width:1.5px 4px;background:linear-gradient(180deg,#26202eb8,#0b0910b8) padding-box}

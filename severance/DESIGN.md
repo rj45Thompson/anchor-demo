@@ -21,13 +21,13 @@ A horror game played with your body. You walk down through three levels by flash
 - `js/floors.js` the levels as data: walks, encounters, scares
 - `js/core.js` rules and slash geometry, no DOM (tested in Node)
 - `js/body.js` pose landmarks to slashes and a movement level, no DOM (tested in Node)
-- `js/monsters.js` the Tripo creatures (the Husk, the Listener, the Gravid, the Reliquary): motion capture and active ragdoll from the shared `../anim/`, dismemberment by skin weights, loose limbs
+- `js/monsters.js` the Tripo creatures: motion capture and active ragdoll from the shared `../anim/`, dismemberment by skin weights, loose limbs, the stump cap
 - `js/wet.js` the wet look: sheen on the flesh, reflecting puddles, drips
 - `js/world.js` the walk, light, fog; `js/interior.js` the Meshy wall section and rib archway, instanced along it, wet and breathing; `js/fx.js` blood and the lens
 - `js/camera.js` camera play; `js/pose.js` MediaPipe Pose Landmarker (Google, Apache 2.0); `js/mic.js` microphone
 - `fx/blood.webp` the blood: one atlas baked by `tools/make-blood.py` from fluid flipbooks in a purchased VFX pack (raw pack files are never committed)
 - `js/audio.js` all sound, synthesized; `js/main.js` loop, HUD, screens, dev input
-- `models/` four Tripo creatures (rigged in Tripo, Mixamo bone names) and two Meshy interior pieces, meshopt + webp
+- `models/` six Tripo creatures (rigged in Tripo, Mixamo bone names; the Cantor hunts sound, the Warden is the last fight), a Tripo bone door and stump cap, and two Meshy interior pieces, meshopt + webp
 - `ui/` plates and logo, drawn by `tools/make-ui.mjs`
 
 ## Tests

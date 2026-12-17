@@ -270,3 +270,4 @@ body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
 .legend div:nth-child(3) i{background-image:url(ui/charm-speed.png)}
 .legend div:nth-child(4) i{background-image:url(ui/charm-kick.png)}
 .legend div:nth-child(5) i{background-image:url(ui/charm-shield.png)}
+.legend div:nth-child(6) i{color:transparent;width:36px;height:36px;background-image:url(ui/charm-megafire.png)}

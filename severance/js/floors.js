@@ -16,6 +16,8 @@ export const KINDS = {
   bloated: { model: 'bloated', hp: 8, height: 1.84, bursts: true },  // bursts when it dies: the lens goes red
   hollow: { model: 'hollow', hp: 5, height: 1.74, hunts: 2.3 },      // drawn by movement: flail and it comes this much faster
   gaunt: { model: 'gaunt', hp: 6, height: 2.08, ribbed: true },      // the body feels nothing: take its limbs or its head
+  cantor: { model: 'cantor', hp: 6, height: 2.1, hears: 2.4 },       // hunts sound: fast while it hears you, slow in silence
+  warden: { model: 'warden', hp: 18, height: 2.5, boss: true },      // the last one. a bite does not end it, and it makes you hold still
 };
 
 export const FLOORS = [
@@ -41,7 +43,7 @@ export const FLOORS = [
       { at: 5, scare: 'whisper' },
       { at: 10, fight: [m('hollow', 'ceiling', 0.3, 3.2), m('bloated', 'dark', 2.6, 4.6)] },
       { at: 19, scream: { kind: 'gaunt' } },
-      { at: 27, fight: [m('bloated', 'door-r', 0.2, 3.6), m('hollow', 'low', 2.2, 3.0)] },
+      { at: 27, fight: [m('bloated', 'door-r', 0.2, 3.6), m('cantor', 'dark', 2.2, 4.8)] },
       { at: 36, scare: 'fakeout' },
       { at: 42, still: { kind: 'gaunt', hold: 5.2 } },
       { at: 50, scare: 'figure' },
@@ -51,18 +53,19 @@ export const FLOORS = [
     ],
   },
   {
-    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFF',
+    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFFFFFF',
     beats: [
       { at: 5, scare: 'eyes' },
       { at: 11, fight: [m('gaunt', 'door-l', 0.2, 3.0), m('hollow', 'door-r', 1.4, 2.8)] },
       { at: 21, still: { kind: 'hollow', hold: 6 } },
-      { at: 29, fight: [m('hollow', 'ceiling', 0.1, 2.6), m('flayed', 'low', 1.4, 2.8), m('gaunt', 'dark', 3.0, 3.4)] },
+      { at: 29, fight: [m('hollow', 'ceiling', 0.1, 2.6), m('flayed', 'low', 1.4, 2.8), m('cantor', 'dark', 3.0, 4.2)] },
       { at: 41, scream: { kind: 'flayed' } },
       { at: 49, scare: 'repeat' },
       { at: 55, creep: { kind: 'gaunt', length: 10 } },
       { at: 69, scare: 'blackout' },
       { at: 76, still: { kind: 'bloated', hold: 6.5 } },
       { at: 88, fight: [m('flayed', 'side-l', 0.1, 2.8), m('gaunt', 'side-r', 1.5, 2.8), m('hollow', 'ceiling', 3.0, 2.4), m('bloated', 'dark', 4.4, 3.2)] },
+      { at: 99, fight: [m('warden', 'dark', 1.8, 13)], freeze: { after: 4.5, hold: 3.4, again: 1 } },
     ],
   },
 ];

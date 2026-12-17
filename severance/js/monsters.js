@@ -15,6 +15,8 @@ export const MODELS = {
   bloated: 'models/the-gravid.glb',
   hollow: 'models/the-listener.glb',
   gaunt: 'models/the-reliquary.glb',
+  cantor: 'models/the-cantor.glb',
+  warden: 'models/the-warden-boss.glb',
 };
 
 const loader = new GLTFLoader();
@@ -27,6 +29,7 @@ export async function ready() {
   await Promise.all(Object.entries(MODELS).map(async ([k, url]) => {
     try { loaded.set(k, await loader.loadAsync(url)); } catch (e) { console.info('no body for', k, 'yet'); }
   }));
+  await loadStump();
   clips = await all;
   if (!loaded.size) throw new Error('no monster models could be loaded');
 }
@@ -50,34 +53,25 @@ const CAPS = [
   ['lLeg', 'lUp', 'lLeg', 0.1], ['lLeg', 'lLeg', 'lFoot', 0.085], ['rLeg', 'rUp', 'rLeg', 0.1], ['rLeg', 'rLeg', 'rFoot', 0.085],
 ];
 
-let meatMat = null;
-function meat() {
-  if (meatMat) return meatMat;
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = '#3d0103'; g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 420; i++) {
-    g.fillStyle = ['#7a0509', '#560205', '#9b1a14', '#240001', '#b86b4a'][Math.random() * (i < 30 ? 5 : 4) | 0];
-    g.beginPath(); g.ellipse(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 9, 1 + Math.random() * 4, Math.random() * 3, 0, 7); g.fill();
-  }
-  g.fillStyle = '#cfc3a6'; g.beginPath(); g.arc(64, 64, 17, 0, 7); g.fill();
-  g.fillStyle = '#4a0a06'; g.beginPath(); g.arc(64, 64, 8, 0, 7); g.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  meatMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.22, metalness: 0.1, side: THREE.DoubleSide, emissive: 0x160000 });
-  return meatMat;
+// what closes a cut: a Tripo cross-section of alien flesh, its wet face turned along `normal` (world space)
+let stumpModel = null;
+async function loadStump() {
+  const gltf = await loader.loadAsync('models/cut-stump-cap.glb');
+  const inner = gltf.scene, box = new THREE.Box3().setFromObject(inner, true), c = box.getCenter(V()), s = box.getSize(V());
+  inner.position.sub(c);
+  inner.traverse((o) => { if (o.isMesh) { o.material.roughness = Math.min(o.material.roughness, 0.35); o.material.roughnessMap = null; o.material.metalness = 0.05; o.material.metalnessMap = null; } });
+  stumpModel = new THREE.Group();
+  stumpModel.add(inner);
+  stumpModel.scale.setScalar(2.3 / Math.max(s.y, s.z));
 }
-// a lumpy disc of muscle with bone in the middle, to close a cut
-function cap(radius) {
-  const geo = new THREE.SphereGeometry(radius, 18, 8);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const k = 0.82 + Math.random() * 0.36;
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) * 0.42 * k, p.getZ(i) * k);
-  }
-  geo.computeVertexNormals();
-  const uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / radius * 0.45 + 0.5, p.getZ(i) / radius * 0.45 + 0.5);
-  return new THREE.Mesh(geo, meat());
+const FACE = new THREE.Vector3(1, 0, 0);
+function cap(radius, normal) {
+  const out = new THREE.Group(), m = stumpModel.clone();
+  m.scale.multiplyScalar(radius);
+  out.add(m);
+  if (normal && normal.lengthSq() > 1e-10) out.quaternion.setFromUnitVectors(FACE, normal.clone().normalize());
+  out.rotateX(Math.random() * 6.28);
+  return out;
 }
 
 // ---- a piece that has come off: its own skin and bones, loose. A verlet point on each joint, so an arm folds at the
@@ -456,7 +450,9 @@ export class MonsterView {
       top = chain[0];
       if (top) {
         piece.holder.updateMatrixWorld(true);
-        const end = cap((zone === 'head' ? 0.065 : /Leg/.test(zone) ? 0.08 : 0.055) * this.size);
+        const to = top.getWorldPosition(V());
+        const back = chain[1] ? to.clone().sub(chain[1].getWorldPosition(V())) : new THREE.Vector3(0, -1, 0);
+        const end = cap((zone === 'head' ? 0.065 : /Leg/.test(zone) ? 0.08 : 0.055) * this.size, back);
         this.scene.add(end);
         end.position.copy(top.getWorldPosition(V()));
         end.updateMatrixWorld(true);
@@ -466,8 +462,9 @@ export class MonsterView {
         this.parts.push(new Part(this.scene, piece.holder, chain, this.size, vel));
       }
     }
-    const stump = cap((zone === 'head' ? 0.07 : /Leg/.test(zone) ? 0.085 : 0.058) * this.size);
     const parent = best.parent;
+    const stump = cap((zone === 'head' ? 0.07 : /Leg/.test(zone) ? 0.085 : 0.058) * this.size,
+      zone === 'head' ? new THREE.Vector3(0, 1, 0) : joint.clone().sub(parent.getWorldPosition(V())));
     this.scene.add(stump);
     stump.position.copy(joint);
     stump.updateMatrixWorld(true);

@@ -575,7 +575,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 88 (12-16)
 - Done when: nothing big on the board is a placeholder shape. Done: Tripo border wall (instanced), Tripo stone lantern, and Tripo models for extra bomb, flame, speed, kick and shield. All load with no errors on WebGPU; frame checked. Not re-run: multiplayer (drawing only).
-- [ ] Mega flame has no Tripo model yet.
+- [x] Mega flame has no Tripo model yet.
 - [x] The menu's charm legend still shows kanji chips; use pictures of the new charms.
 - [x] Check frame rate on a phone with the new models (more triangles in walls and lanterns). (Triangles checked and cut; not measured on a real phone.)
 
@@ -587,3 +587,6 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 91 (12-16)
 - Done when: the menu shows you what the power-ups look like. Done: the legend uses renders of the five Tripo charm models (mega flame keeps its chip until it has a model). Frame checked, no missing art. Not re-run: multiplayer (CSS only).
+
+## Tick 92 (12-16)
+- Done: the mega flame power-up is the Tripo model, on the board and in the menu legend. All six power-ups are Tripo art now. Frame checked. Not re-run: multiplayer (drawing only).
