@@ -66,6 +66,8 @@ export function buildDressing(THREE, toThree, spline, dress, gates, gateGround, 
     body.setMatrixAt(k, m4.makeTranslation(x, y + POST.h / 200, z)); band.setMatrixAt(k, m4.makeTranslation(x, y + POST.band_at / 100, z));
   });
   body.castShadow = true; root.add(body, band);
+  const plain = { posts: [body, band], postAt: dress.posts.map((p) => toThree(p.at)), gantry: [], gates: [] };   // what dress_models.js stands the models over
+  root.userData.plain = plain;
   // a gantry over every gate: two pillars past the gate's ends and a beam with the lot's name on it, both faces
   const steel = new THREE.MeshStandardNodeMaterial({ color: 0x24272c, roughness: 0.4, metalness: 0.7 });
   const banner = canvasTex(THREE, 1024, 128, (g, w, h) => { g.fillStyle = '#0d0f12'; g.fillRect(0, 0, w, h); g.fillStyle = '#f25827'; g.fillRect(0, h - 10, w, 10); g.font = '800 70px "Open Sans", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fefefe'; g.fillText('HOUSE OF CARS', w / 2, 88); });
@@ -78,14 +80,15 @@ export function buildDressing(THREE, toThree, spline, dress, gates, gateGround, 
     const ends = [-1, 1].map((sgn) => [g0[0] + ux * span * sgn, g0[1] + uy * span * sgn, g0[2]]);
     for (const e of ends) {
       const pil = new THREE.Mesh(new THREE.BoxGeometry(GANTRY.pillar / 100, GANTRY.h / 100, GANTRY.pillar / 100), steel);
-      const [x, y, z] = toThree(e); pil.position.set(x, y + GANTRY.h / 200, z); pil.castShadow = true; root.add(pil);
+      const [x, y, z] = toThree(e); pil.position.set(x, y + GANTRY.h / 200, z); pil.castShadow = true; root.add(pil); plain.gantry.push(pil);
     }
     const mid = toThree([g0[0], g0[1], g0[2] + GANTRY.h - GANTRY.beam / 2]), len = 2 * span / 100;
     const beam = new THREE.Mesh(new THREE.BoxGeometry(len, GANTRY.beam / 100, GANTRY.beam / 100), steel);
-    beam.position.set(...mid); beam.rotation.y = -Math.atan2(uy, ux); beam.castShadow = true; root.add(beam);
+    beam.position.set(...mid); beam.rotation.y = -Math.atan2(uy, ux); beam.castShadow = true; root.add(beam); plain.gantry.push(beam);
+    plain.gates.push({ ground: g0, rot: -Math.atan2(uy, ux), span: span / 100 });
     for (const flip of [0, Math.PI]) {
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(len * 0.7, 14), GANTRY.banner_h / 100), bannerMat);
-      sign.position.set(mid[0], mid[1] - (GANTRY.beam + GANTRY.banner_h) / 200, mid[2]); sign.rotation.y = -Math.atan2(uy, ux) + flip; root.add(sign);
+      sign.position.set(mid[0], mid[1] - (GANTRY.beam + GANTRY.banner_h) / 200, mid[2]); sign.rotation.y = -Math.atan2(uy, ux) + flip; root.add(sign); plain.gantry.push(sign);
     }
   });
   root.userData.counts = { lines: 2, kerbs, posts: dress.posts.length, gantries: gates.length };

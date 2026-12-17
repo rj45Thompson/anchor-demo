@@ -19,7 +19,8 @@ import { makeAudio, driveSound, silence, blip, loadSfx, sfx, grind, crack } from
 import { engineOf } from './engine_voice.js';                                  // UC-50.2 the engine's voice from its listing's engine line
 import { Radio } from './radio.js';                                                       // UC-27: the car radio
 import { makeWalker, stepWalker, facing, EYE_M } from './walk.js';                        // UC-28: walking the lot
-import { buildDressing } from './dress.js';                                                // UC-33: kerbs, lines, posts, gantries
+import { buildDressing } from './dress.js';
+import { dressModels, standMaker } from './dress_models.js';                               // the modelled posts, gantries and sign stands                                                // UC-33: kerbs, lines, posts, gantries
 import { makeSpeedFx, stepSpeedFx } from './speedfx.js';                                   // UC-33: the view widens with speed, a shake when fast
 import { buildTach, updateTach, popCountdown, lapBanner, readRecord, writeRecord, buildMinimap, drawMinimap } from './hud.js';
 import { makeSkids, clearSkids, laySkids, slideAmount } from './effects.js';
@@ -635,6 +636,7 @@ await fontsReady;                                         // the panels below ar
 const lotOwn = lotOwnBytes.then(() => Promise.all(lotOwnUrls(SHOW).map(loadGlb)));
 lotOwn.then(() => { modelQ.lotOwnIn = true; pumpDownloads(); });   // a part that fails fails the lot itself: buildCar awaits the same promise
 loadStage(ONLY.on ? 'open' : 'build');                                       // UC-48: the bytes are in or coming; the stands and the cars are built
+const signStands = [];                                  // the slides with a sign and no pedestal: their stand is a model once it is in
 for (let i = 0; i < (ONLY.on ? 0 : LOT.length); i++) {
   const def = LOT[i];
   const a = (i / LOT.length) * Math.PI * 2;
@@ -685,6 +687,7 @@ for (let i = 0; i < (ONLY.on ? 0 : LOT.length); i++) {
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.12, 0.9), plinthMaterial(0x14161a, PAL.accent));   // UC-44.3 (fx.js): dark, its front edge lit
     tint(plinth.material.emissive, LIGHT.RIM_DIM);
     plinth.position.set(0, 0.06, 0); stand.add(plinth);
+    signStands.push({ stand, plinth, tints });
   }
   show.scene.add(stand);
   tint(panel.material.color, LIGHT.SIGN_DIM);
@@ -1247,6 +1250,7 @@ function prepareTrack() {                               // once: the physics mod
     trackView.line = AI.buildRacingLine(await fetchJson('road_spline.json'), TRACK);   // the road's own spline (READ), as the sim drives it
     trackView.dressing = await timed('track: dressing', '', async () => buildDressing(THREE, toThreePoint, await fetchJson('road_spline.json'), await fetchJson('track_dress.json'), TRACK.gates, trackView.gateGroundUe, renderer.getMaxAnisotropy()));
     trackView.scene.add(trackView.dressing);                // UC-33.2 / 33.3
+    await timed('track: dressing models', '', () => dressModels(THREE, toThreePoint, trackView.dressing, renderer.getMaxAnisotropy()));
     await Promise.all(['cars.json', 'physics.json', 'chaos_unexported.json'].map(fetchJson));
     window.HOC.trackPreloaded = true;
   })();
@@ -2917,6 +2921,18 @@ await warmLot();                                         // UC-30: behind the lo
 loadStage('open');                                       // UC-48: 100 % is the lot ready
 lotFocus.active = true;                                  // GFX 11-08: the warm-up drew every piece in every pass; from here the reflection follows the view
 mark('lot warmed');
+loadingDone().then(async () => {                         // behind the lot, warmed like a car for sale's model before it shows
+  if (!signStands.length) return;
+  const make = await standMaker(THREE), models = signStands.map(make), all = new THREE.Group();
+  all.name = 'sign-stands'; all.add(...models);
+  await warmModel(all);
+  signStands.forEach((s, i) => {
+    const m = models[i], c = m.material.color;
+    s.tints.push([c, c.clone(), LIGHT.SIGN_DIM]);
+    s.stand.add(m); s.plinth.visible = false;
+  });
+  window.HOC.signStands = models;
+}).catch((e) => console.warn('lot: the sign stand model did not load, the plinths stay', e));
 loadingDone().then(() => { mark('lot open'); modelQ.open = true; pumpModels(); if (BACKEND !== 'WebGPU') gpuNotice().catch((e) => reportError(e)); if (onLot) window.dispatchEvent(new CustomEvent('hoc:lot-open')); });   // the sales chat (sales_chat.js) greets once the lot is open (a race or the strip opened by a link: when the visitor reaches the lot)   // UC-20.3: closes now, or when a player says; UC-31 then the notice, once the lot is in view
 }
 // UC-7.2a: the page lowers its own resolution when frames run steadily slow AND fewer pixels make them quicker (perf.js
