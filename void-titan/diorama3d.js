@@ -47,7 +47,7 @@ export function createDiorama3d({ view, name, org, files, P, clips, lights, extr
       const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3));
       dust = new T.Points(pg, new T.PointsMaterial({ color: 0xffd9a0, size: 0.07, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); dust.frustumCulled = false; root.add(dust);
       lamps = lights.map(l => { const L = new T.PointLight(l.color, l.i, l.d, 1.6); L.position.set(...l.p); root.add(L); L.userData.i = l.i; L.userData.f = l.f; return L; });
-      if (extras) ex = extras({ T, V, root, dio, P, org });
+      if (extras) ex = extras({ T, V, view, root, dio, P, org });
       layout();
       // warm the shaders now, while the screen is opening (show() warms it if it was closed again before the models arrived)
       if (open) await warm(); else cold = true;

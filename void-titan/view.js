@@ -1188,7 +1188,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
  const atm=createAtmos({renderer,scene,camera,composer,grade,sky,coarse,reduce,STAGES,mists,key,hemi,rimL,rimR,fill,heroLight,voidGlow,voidClip,ROSTER});
  // intro-disc-vs-hud: the pixel height the intro's top lane takes (boss bar, then the name card under it, cinema.js placeCard), so the disc hangs under it
  const introLane=()=>{const bar=document.getElementById('bossbar'),card=document.querySelector('#cinema .cinCard');let y=bar?bar.getBoundingClientRect().bottom:0;if(card&&card.textContent){y+=6+card.offsetHeight;if(document.getElementById('cinema').classList.contains('showName'))y=Math.max(y,card.getBoundingClientRect().bottom)}return y};   // intro-disc-name-overlap-vharaxis-800: the card can sit lower than the bar (index.html pins it at top:106px on short screens), so the lane ends at the card's real bottom
- const proj=createProjector({scene,camera,lane:introLane,deck,W,D_FRONT,D_BACK,coarse,reduce});globalThis.__sbfProjector=proj;
+ const proj=createProjector({scene,camera,lane:introLane,deck,W,D_FRONT,D_BACK,coarse,reduce,loader,prewarm:()=>markDirty()});globalThis.__sbfProjector=proj;
  // the title flight's hero crew (cinema.js beat 'crew'): showcase heroes made once when the flight asks, prewarmed, dropped when it ends
  let crew=null;
  function loadCrew(ids){return Promise.all(ids.map(ch=>showcaseHero(ch))).then(list=>{crew=list.map((h,k)=>{const holder=new THREE.Group();holder.add(h.group);holder.visible=false;scene.add(holder);return {ch:ids[k],h,holder}});

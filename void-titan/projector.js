@@ -43,7 +43,7 @@ const LINE_F='uniform float uAmt;varying vec2 vU;void main(){float c=vU.x*2.-1.;
 const glowMat=(frag,u)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:GLOW_V,fragmentShader:frag,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,forceSinglePass:true,side:THREE.DoubleSide,fog:false});
 
 export function createProjector(c){
- const {scene,camera,lane,deck,W,D_FRONT,D_BACK,coarse,reduce}=c;
+ const {scene,camera,lane,deck,W,D_FRONT,D_BACK,coarse,reduce,loader,prewarm}=c;
  const mat=deck.material[2];   // the walkway's top face: view.js gives it the grid as map + emissiveMap
  const baseTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=4;const g=cv.getContext('2d');g.fillStyle='#120b26';g.fillRect(0,0,4,4);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t})();   // the deck's plain fill, no grid
 
@@ -80,7 +80,10 @@ export function createProjector(c){
  const topP=new THREE.Mesh(new THREE.CircleGeometry(R*1.02,56),dark);topP.rotation.x=-Math.PI/2;topP.position.y=.16;spinOuter.add(topP);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(R,.27,14,72),bronze);rim.rotation.x=Math.PI/2;spinOuter.add(rim);
  const hub=new THREE.Mesh(new THREE.CylinderGeometry(R*.34,R*.46,.5,40),dark);hub.position.y=.02;spinOuter.add(hub);
- for(let i=0;i<8;i++){const a=i/8*Math.PI*2,l=new THREE.Mesh(new THREE.BoxGeometry(.34,.34,.62),bronze);l.position.set(Math.cos(a)*(R+.16),0,Math.sin(a)*(R+.16));l.rotation.y=-a+Math.PI/2;spinOuter.add(l)}
+ const body=[topP,rim,hub];for(let i=0;i<8;i++){const a=i/8*Math.PI*2,l=new THREE.Mesh(new THREE.BoxGeometry(.34,.34,.62),bronze);l.position.set(Math.cos(a)*(R+.16),0,Math.sin(a)*(R+.16));l.rotation.y=-a+Math.PI/2;spinOuter.add(l);body.push(l)}
+ // rj-tripo-8b: the disc's body is props/projector-ring.glb; the circuit underside, the lens and the light stay. Fetched with the view, long before a fight starts.
+ loader.load('props/projector-ring.glb',gl=>{const m=gl.scene,b=new THREE.Box3().setFromObject(m),n=b.getSize(new THREE.Vector3()),ct=b.getCenter(new THREE.Vector3()),p=new THREE.Group();m.position.copy(ct).negate();p.add(m);p.scale.setScalar(2*RIM/Math.max(n.x,n.z));p.position.y=-.05+n.y*p.scale.x/2;m.traverse(q=>{if(q.isMesh){q.material.emissive.set(0xffffff);q.material.emissiveMap=q.material.map;q.material.emissiveIntensity=.55}});   // its underside sits just above the circuit plate, which stays in view
+  spinOuter.add(p);for(const o of body)spinOuter.remove(o);prewarm(rig)},undefined,e=>console.error('prop projector-ring failed to load',e));
  const glowCol=new THREE.Color(.45,2.2,2.7);
  const lensMat=new THREE.MeshBasicMaterial({color:glowCol.clone().multiplyScalar(.1),toneMapped:false});
  const lens=new THREE.Mesh(new THREE.CircleGeometry(R*.27,40),lensMat);lens.rotation.x=Math.PI/2;lens.position.y=-.28;spinInner.add(lens);
