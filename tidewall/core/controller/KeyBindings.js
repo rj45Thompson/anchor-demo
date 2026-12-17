@@ -194,6 +194,6 @@ export class KeyBindings {
     const buy = DEFAULT_KEYS[seat].buy.map((k) => keyName(k[0]));
     return move + ' move, ' + L('confirm') + ' place/fire/drop bomb, ' + L('rotate') + ' rotate, '
       + L('drop') + ' drop bomb, ' + L('grab') + ' pick up (hold: defuse), ' + buy[0] + '-' + buy[3].replace(/^Numpad /, '') + ' buy, '
-      + fixed('trap') + ' trap, ' + ready + ' ready, ' + L('fast') + ' fast, ' + fixed('start') + ' pause, ' + fixed('back') + ' back';
+      + fixed('trap') + ' trap, ' + ready + ' ready, ' + L('swap') + ' leave the castle / man the guns, ' /* POLISH_UC.md UC-PL60 step 1 */ + L('fast') + ' fast, ' + fixed('start') + ' pause, ' + fixed('back') + ' back';
   }
 }
