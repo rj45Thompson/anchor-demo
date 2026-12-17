@@ -376,16 +376,18 @@ function drawBoard(m) {
   boardTex.needsUpdate = true;
 }
 
-function buildBall() {
-  const tex = canvasTex(256, 128, (g) => {
-    g.fillStyle = '#fffae8'; g.fillRect(0, 0, 256, 128);
-    ['#e94f4f', '#2f7fd0', '#ffcc33'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 85, 0, 42, 128); });
-  });
-  ball = new T.Mesh(new T.SphereGeometry(BALL_R * 1.25, 14, 10), new T.MeshLambertMaterial({map: tex, flatShading: true, emissive: 0x2a2410}));
-  ball.castShadow = true;
+function buildBall(src) {
+  // the volleyball model, re-centred (its pivot is at the bottom) and sized to the ball the rules play with
+  const model = src.scene, box3 = new T.Box3().setFromObject(model), size = box3.getSize(new T.Vector3());
+  const k = BALL_R * 2.5 / Math.max(size.x, size.y, size.z);
+  model.scale.multiplyScalar(k);
+  model.position.sub(box3.getCenter(new T.Vector3()).multiplyScalar(k));
+  model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  ball = new T.Group();
+  ball.add(model);
   // an ink line around it, so it reads against the crowd and the scoreboard
-  const ink = new T.Mesh(ball.geometry, new T.MeshBasicMaterial({color: 0x26160e, side: T.BackSide}));
-  ink.scale.setScalar(1.17); ball.add(ink);
+  const ink = new T.Mesh(new T.SphereGeometry(BALL_R * 1.25, 24, 16), new T.MeshBasicMaterial({color: 0x26160e, side: T.BackSide}));
+  ink.scale.setScalar(1.15); ball.add(ink);
   ballGlow = new T.Mesh(new T.SphereGeometry(BALL_R * 2.1, 16, 12), new T.MeshBasicMaterial({color: 0xffcc33, transparent: true, opacity: 0.35, depthWrite: false}));
   ball.add(ballGlow);
   ballShadow = new T.Mesh(new T.CircleGeometry(0.34, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.4, depthWrite: false}));
@@ -405,7 +407,8 @@ export async function init(canvas) {
       }
     }
   };
-  models = await Promise.all(KIDS.map(get));
+  let ballSrc;
+  [ballSrc, ...models] = await Promise.all(['volleyball', ...KIDS].map(get));
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
@@ -418,7 +421,7 @@ export async function init(canvas) {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, {left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 45});
   scene.add(sun);
-  buildBeach(); buildBall(); setVenue(0);
+  buildBeach(); buildBall(ballSrc); setVenue(0);
   // the effects come in behind the title: a match is playable before they arrive
   loadFx(T, scene, ['fire', 'impact']).then((f) => { fx = f; }, (e) => console.warn('Saltwater Slam: the effects did not load', e));
 }

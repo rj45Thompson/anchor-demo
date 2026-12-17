@@ -10,6 +10,8 @@ import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
 import {makeCoop, SEATS} from './coop.js';
 import {makeNewsreel} from './newsreel.js';
+import {makeOfficer} from './officer.js';
+const officer = makeOfficer();
 const sound = makeSound();
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
@@ -484,6 +486,7 @@ function step(dt) {
   const fov = S.zoom ? 30 : 54;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
+  officer(battle, S.mode, dt);
   hud(g, S.aim[id]);
 }
 

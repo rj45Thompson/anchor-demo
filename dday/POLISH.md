@@ -84,6 +84,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - Being hit is seen and felt: each burst punches holes of light into the turret frame on the side the fire came from, with sparks, a jolt of the sight as big as the hit, and a buzz in a phone. (RJ: "When you get shot, there's no feeling")
 - More smoke: baked puffs where rounds strike a fighter, a string of them behind him as he is hit and as he goes down, and a baked fireball when he blows up. (RJ: "Maybe we could put some more puffs of smoke")
 - Distant fighters glint now and then: a half-second flash off the canopy every few seconds (about a tenth of the time), and the exhaust glow is faint at range so they stay hard to find. (RJ: "maybe the odd glint where the plane is")
+- Orders: a small plate of real briefing film (Memphis Belle, 1944, public domain) pops up with an officer giving the order, at the start of the run, when the flak begins and on the bomb run; it takes no input and leaves by itself (js/officer.js). (RJ: "I want a pop up an old officer giving orders")
 
 ## TICK LOG
 
