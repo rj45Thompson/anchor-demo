@@ -421,6 +421,7 @@ export class View {
     const many = g.creeps.length > 70;
     this.frame = (this.frame || 0) + 1;
     for (const c of g.creeps) {
+      if (c.dead) continue; // killed between two steps: its body (if any) is already with the ragdolls
       seen.add(c.id);
       let e = this.creeps.get(c.id);
       if (!e) { e = this.creepModel(c); this.scene.add(e.obj); this.creeps.set(c.id, e); }
