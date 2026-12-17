@@ -22,6 +22,7 @@ A horror game played with your body. You walk down through three levels by flash
 - `js/core.js` rules and slash geometry, no DOM (tested in Node)
 - `js/body.js` pose landmarks to slashes and a movement level, no DOM (tested in Node)
 - `js/monsters.js` the Tripo creatures: motion capture and active ragdoll from the shared `../anim/`, dismemberment by skin weights, loose limbs, the stump cap
+- `js/zones.js` the places a level is made of (ward, cellar brick, boiler rust, hive, ossuary, ribs): surfaces from `tex/` (SDXL, baked by `tools/make-textures.py`), light, fog and Tripo props from `models/props/`
 - `js/wet.js` the wet look: sheen on the flesh, reflecting puddles, drips
 - `js/world.js` the walk, light, fog; `js/interior.js` the Meshy wall section and rib archway, instanced along it, wet and breathing; `js/fx.js` blood and the lens
 - `js/camera.js` camera play; `js/pose.js` MediaPipe Pose Landmarker (Google, Apache 2.0); `js/mic.js` microphone

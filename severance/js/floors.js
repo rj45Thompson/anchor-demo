@@ -22,7 +22,7 @@ export const KINDS = {
 
 export const FLOORS = [
   {
-    number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF',
+    number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF', zones: [[10, 'ward'], [99, 'flesh']],
     beats: [
       { at: 3, scare: 'breath' },
       { at: 7, fight: [m('flayed', 'dark', 1.2, 6.0)] },
@@ -38,7 +38,7 @@ export const FLOORS = [
     ],
   },
   {
-    number: 2, name: 'THE CELLAR', path: 'FFFRFFFFLFFFLFFFFRFFFF',
+    number: 2, name: 'THE CELLAR', path: 'FFFRFFFFLFFFLFFFFRFFFF', zones: [[11, 'brick'], [99, 'rust']],
     beats: [
       { at: 5, scare: 'whisper' },
       { at: 10, fight: [m('hollow', 'ceiling', 0.3, 3.2), m('bloated', 'dark', 2.6, 4.6)] },
@@ -53,7 +53,7 @@ export const FLOORS = [
     ],
   },
   {
-    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFFFFFF',
+    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFFFFFF', zones: [[10, 'hive'], [22, 'bone'], [99, 'throne']],
     beats: [
       { at: 5, scare: 'eyes' },
       { at: 11, fight: [m('gaunt', 'door-l', 0.2, 3.0), m('hollow', 'door-r', 1.4, 2.8)] },

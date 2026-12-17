@@ -636,7 +636,7 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-Promise.all([modelsReady(), world.loadDoor(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
+Promise.all([modelsReady(), world.loadDoor(), world.zones.load(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
   if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';

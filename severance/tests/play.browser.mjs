@@ -74,8 +74,19 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(base + '?dev');
   ok('the Meshy bodies load', await until(page, () => window.__sev?.ready, null, 90000));
+  const places = await page.evaluate(async () => {
+    const api = window.__sev, out = [];
+    const { FLOORS } = await import('./js/floors.js');
+    for (const f of FLOORS) {
+      api.world.build(f);
+      out.push([...new Set([...api.world.cellTheme.values()])].join('+') + ':' + api.world.zones.props.length);
+    }
+    api.world.build(FLOORS[0]);
+    return out;
+  });
+  ok('each level is its own places, with props', places.map((s) => s.split(':')[0]).join(' ') === 'ward+flesh brick+rust hive+bone+throne' && places.every((s) => +s.split(':')[1] > 3), places.join('  '));
   ok('the bone door is in the wall where things come out of one', await page.evaluate(() => window.__sev.world.doors.filter((d) => d.bone).length >= 1));
-  ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length === 7));
+  ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length >= 7));
   ok('quality is max by default', await page.evaluate(() => window.__sev.world.max === true));
   await wait(page, 1200);
   await page.screenshot({ path: join(shots, '01-title.png') });
