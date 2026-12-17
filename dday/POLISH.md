@@ -87,6 +87,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - Orders: a small plate of real briefing film (Memphis Belle, 1944, public domain) pops up with an officer giving the order, at the start of the run, when the flak begins and on the bomb run; it takes no input and leaves by itself (js/officer.js). (RJ: "I want a pop up an old officer giving orders")
 - Recorded sound: metal strikes when our rounds hit, bullets through our own skin with a thump (panned to the side the fire comes from, and after a near flak burst), the .50s in eight takes over wartime film audio of waist guns, B-17 engines from the Memphis Belle soundtrack, flak, and loops of wind, airframe rattle, radio hiss and distant flak (`sound/`, rebuilt by `sound/recipe.py` and `sound/loops.py`).
 - Crew voices and the right gun, at RJ's word: interphone lines in the crew's own recorded voices from the Memphis Belle film (clock calls only for a fighter who is really there, kills, chutes, a ship going down, an engine alight), through a headset (mic clicks, 300-3000 Hz, compression, static); when no fighter can be reached from the mount manned, a call names the gun and its plate lights, with a Roger on arrival; swearing on the call plates; the white glow over the ball turret's sight (the cabin lamp mirrored in its glass) is gone.
+- The Spitfires are a modelled Mk IX (Tripo) in place of the code-built one.
 
 ## TICK LOG
 
@@ -139,6 +140,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16 hit feel, smoke, glint. Checked: play.py green, with frames read for holes on the correct side, a smoke puff drawn by WebGPU and a glint at 1.5 km on and off; vibration checked with a stub on both phone sizes. Not checked: vibration in a real hand (iPhone Safari has no vibration), frame rate on a weaker GPU.
 - 2026-12-16: recorded sound effects and ambience, at RJ's word (no feeling when shot; weird sound on a hit). Checked: rules test, play.py (all takes and loops decode, loops run, hits on them and on us fire, mute, volume), waveforms and spectrograms of the takes. Not checked: how any of it sounds to an ear, the pan on headphones, a phone.
 - 2026-12-16: crew voices, switch-gun calls, swearing, ball glass. Checked: rules test (reach, call spacing, clip matches clock and height), play.py (top, ball and tail calls with their plates, a nine o'clock recording played, pause, mute), ball frames with fighters below read before the glass fix and one after, every recording read back by whisper. Not checked: how any of it sounds to an ear. Piper voices for swearing were tried and not shipped (they read calmly, an octave under the crew's shouting).
+- 2026-12-16: Tripo Spitfire in; Tripo .50 tried in first person and turned down (reads as a chrome blaster). Checked: close frames, play.py.
 
 ## MESHY CREDITS
 

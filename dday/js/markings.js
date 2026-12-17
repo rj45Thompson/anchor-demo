@@ -23,6 +23,9 @@ const cross = () => texture(256, 256, (g) => {
   const bar = (w, l, color) => { g.fillStyle = color; g.fillRect(128 - l / 2, 128 - w / 2, l, w); g.fillRect(128 - w / 2, 128 - l / 2, w, l); };
   bar(104, 244, '#e6e3d6'); bar(56, 232, '#121314');
 });
+const roundel = () => texture(256, 256, (g) => {
+  for (const [r, c] of [[124, '#23386e'], [84, '#e6e3d6'], [42, '#a8322b']]) { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); }
+});
 const stripes = () => texture(512, 64, (g) => {
   for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#e6e3d6' : '#141517'; g.fillRect(i * 512 / 5, 0, 512 / 5 + 1, 64); }
 });
@@ -70,7 +73,7 @@ export function paintMarkings(kind, root, span) {
     const map = cross();
     for (const side of [-1, 1]) for (const above of [true, false]) wing(map, 0.35, side, above, (c) => c.len * 0.5, (c) => c.len * 0.5);
     flank(map, span * 0.085, span * 0.085);
-  } else {
+  } else if (kind !== 'spitfire') {   // the Spitfire's roundels are already in its paint
     const map = star(), k = kind === 'b17' ? 0.5 : 0.56;
     wing(map, 0.35, -1, true, (c) => c.len * k * 2, (c) => c.len * k);
     wing(map, 0.35, 1, false, (c) => c.len * k * 2, (c) => c.len * k);
@@ -80,6 +83,6 @@ export function paintMarkings(kind, root, span) {
       for (const side of [-1, 1]) for (const above of [true, false]) wing(band, 0.215, side, above, () => span * 0.16, (c) => c.len * 1.15);
     }
   }
-  root.add(...out);
+  if (out.length) root.add(...out);
   return out.length;
 }

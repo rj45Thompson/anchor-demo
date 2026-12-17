@@ -518,7 +518,7 @@ let subject = null;
 function inspect(kind) {
   if (subject) scene.remove(subject);
   subject = null;
-  if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : 2.4); scene.add(subject); }
+  if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : kind === 'spitfire' ? 2.1 : 2.4); scene.add(subject); }
 }
 let prev = performance.now();
 renderer.setAnimationLoop((now) => {
