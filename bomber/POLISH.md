@@ -161,7 +161,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [x] Name labels sit on the fighters' faces since they lean back; lift them clear of the head.
 - [x] Petals that drift close to the camera draw as big white balls; keep them small and pink.
 - [x] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
-- [ ] The round clock sits on the top wall of the board; give it its own space.
+- [x] The round clock sits on the top wall of the board; give it its own space.
 
 ## TOP: UI standard (12-16) - every button and panel is an image made for this game
 RJ: "not using any AI presets ... use images for all the buttons". One set per tick, ahead of other rows, with before/after frames on PC and phone. Standard: C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md
@@ -624,3 +624,6 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 100 (12-17)
 - Sound variance: bombs, crates, stones, bomb drops, kicks and knockouts have five recordings each (CC0), never the same twice running. tests/takes.mjs passes. That proves they load and play; nobody has listened to them yet.
 - Loop improvement (every 5th row): "nothing to do" runs only looked for new art. Each run now reads the open rows at the top of the procedure file as well, which is where the play-test and review rows were waiting.
+
+## Tick 101 (12-17)
+- Round clock: top right corner on screens 1260 px and wider, off the board's wall. Checked at 1280x720, 1440x900, 1920x1080. Phones and narrow windows unchanged.

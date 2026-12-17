@@ -56,6 +56,7 @@ const CSS=`
 #shop .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #shop .it{display:grid;grid-template-columns:26px 1fr;gap:1px 6px;align-items:start;padding:6px}
 #shop .it .ic{grid-row:span 2;font-size:20px;line-height:1.1}#shop .it .pr{color:#fde047;font-weight:700}#shop .it .pr.no{color:#f87171}#shop .it .gap{display:block;color:#e9e4ff;font-weight:700;white-space:nowrap}
+@container (max-width:300px){#shop .items{grid-template-columns:minmax(0,1fr)}}/* pt-armory-text: two columns in a narrow panel are too thin for a name or "need 30 more" */
 #shop .it small{grid-column:1/-1}#shop .it.own{border-color:#86efac;background:#12301f;cursor:default}#shop .it.dim{cursor:default}
 #shop .it:hover:not(.own):not(.dim){border-color:#fde047}#shop .it .tg{font:700 8px var(--disp);color:#0b0620;background:#fde047;border-radius:4px;padding:0 4px;margin-left:4px}
 #shop .row2{display:flex;justify-content:flex-end;margin-top:8px;gap:8px;flex:none}
