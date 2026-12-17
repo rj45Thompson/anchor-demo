@@ -44,7 +44,7 @@ for key, (word, kind) in WORDS.items():
     if only and key != only: continue
     cu = bpy.data.curves.new(key, 'FONT'); cu.body = word; cu.font = font
     cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_character = 1.16
-    cu.extrude = 0.14; cu.bevel_depth = 0.02; cu.bevel_resolution = 3; cu.offset = -0.022
+    cu.extrude = 0.14; cu.bevel_depth = 0.02; cu.bevel_resolution = 3; cu.offset = -0.022 if key != 'waking' else -0.006
     ob = bpy.data.objects.new(key, cu); sc.collection.objects.link(ob)
     ob.rotation_euler = (math.radians(-14), 0, 0)
     cu.materials.append(mats[kind])
