@@ -30,7 +30,7 @@ with sync_playwright() as p:
         pg.goto(f'http://127.0.0.1:{PORT}/brawler/')
         pg.wait_for_function('window.__suds && !document.body.classList.contains("booting")', timeout=30000)
         press = pg.click if slow == 1 else pg.tap
-        press('#two'); press('[data-pick=mags]'); press('[data-pick=dez]')
+        press('#two'); press('[data-pick=mags]'); press('[data-pick=dez]'); pg.wait_for_timeout(300); pg.evaluate("() => document.querySelector('#skip')?.click()")
         pg.wait_for_timeout(500)
         pg.evaluate(SETUP)
         pg.wait_for_timeout(9000)

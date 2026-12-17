@@ -63,7 +63,7 @@ def tour(name, page):
     ehp = lambda: js('const e = g.fighters.find(f => f.team === 1); return e ? e.hp : -1;')
     full = lambda: js("return C.KINDS.baker.hp;")
 
-    click('#one'); click('[data-pick=kai]')
+    click('#one'); click('[data-pick=kai]'); page.wait_for_timeout(300); page.evaluate("() => document.querySelector('#skip')?.click()"); page.wait_for_timeout(300)
     check(page.inner_text('#bars b').strip().upper() == 'KAI', f'{name}: the health bar names the fighter you picked')
     # slice 2: moves and objects
     scene(); dummy(1.0); act('grab', 350)

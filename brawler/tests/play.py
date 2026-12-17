@@ -85,9 +85,14 @@ def play(name, page):
         for step in ('__pad.axes[0] = 1', '__pad.axes[0] = 0', '__pad.axes[0] = -1', '__pad.axes[0] = 0', '__pad.buttons[0].pressed = true'):
             page.evaluate('() => { ' + step + ' }'); page.wait_for_timeout(250)
         page.evaluate('() => { __pad.buttons[0].pressed = false; }')
-        page.wait_for_timeout(500); check(page.evaluate('__suds.mode') == 'play', f'{name}: a gamepad picks the fighter and the game starts')
+        page.wait_for_timeout(500)
     else: pad.click('[data-pick=mags]')
     page.wait_for_timeout(600)
+    check(page.is_visible('#story') and 'Wren' in page.inner_text('#story'), f'{name}: a new game opens with the story' + (' (the gamepad picked the fighter)' if name == 'pc' else ''))
+    page.screenshot(path=f'{OUT}/{name}-1c-story.png')
+    page.keyboard.press('Enter') if name == 'pc' else page.tap('#story'); page.wait_for_timeout(300)
+    check('2 / 4' in page.inner_text('#story'), f'{name}: a tap goes on to the next panel')
+    page.evaluate("() => document.querySelector('#skip').click()"); page.wait_for_timeout(500)
     check(page.evaluate(STATE)['mode'] == 'play', f'{name}: New game starts the game')
     x0 = page.evaluate(STATE)['x']
     pad.move(1, 0); page.wait_for_timeout(900)

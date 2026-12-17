@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.tap('#versus'); pg.wait_for_timeout(300)
     check(not pg.query_selector('#here') and pg.is_visible('#host'), 'versus on a phone offers online only')
     pg.tap('#back'); pg.wait_for_timeout(300)
-    pg.tap('#one'); pg.tap('[data-pick=mags]'); pg.wait_for_timeout(800)
+    pg.tap('#one'); pg.tap('[data-pick=mags]'); pg.wait_for_timeout(500); pg.evaluate("() => document.querySelector('#skip')?.click()"); pg.wait_for_timeout(500)
     pg.tap('#pauseBtn'); pg.wait_for_timeout(300)
     check(not pg.query_selector('#join'), 'nor Player 2 joins in the pause menu')
     pg.tap('#back'); pg.wait_for_timeout(300)
