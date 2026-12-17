@@ -82,3 +82,15 @@ body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #cfc6b0; 
 /* the two slides */
 #how-line { font-weight: 700; font-size: clamp(17px, 4.6vmin, 27px); line-height: 1.2; max-width: 800px; text-shadow: 2px 2px 0 #000; }
 #how-pic { flex: 1 1 auto; min-height: 0; max-width: min(94vw, 720px); object-fit: contain; border: 2px solid #3a0a0c; }
+
+/* loading, and links that are buttons */
+#loadbar { width: min(470px, 80vw); height: 6px; flex: none; background: #1a0a0a; border: 1px solid #3a0a0c; overflow: hidden; }
+#loadbar i { display: block; height: 100%; background: #9d0a0d; transform-origin: left; transform: scaleX(.08); transition: transform .3s; animation: loadpulse 1.2s ease-in-out infinite; }
+@keyframes loadpulse { 50% { opacity: .45; } }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; }
+@media (max-height: 520px) and (orientation: landscape) {
+  #over .panel ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
+  #over .panel, #pause .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  #over .panel > :not(.btn), #pause .panel > :not(.btn) { grid-column: 1 / -1; }
+  #over .panel .btn, #pause .panel .btn { min-width: 0; width: 100%; }
+}

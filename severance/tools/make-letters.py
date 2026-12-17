@@ -5,6 +5,7 @@ a = sys.argv[sys.argv.index('--') + 1:]
 out, tex = a[0], a[1]
 only = a[2] if len(a) > 2 else None
 WORDS = {'dont-move': ("DON'T MOVE", 'blood'), 'freeze': ('FREEZE', 'blood'), 'now': ('NOW', 'bone'), 'you-moved': ('YOU MOVED', 'blood'),
+         'waking': ("IT'S WAKING UP", 'bone'), 'leaving': ("IT'S LEAVING", 'bone'), 'above-you': ('ABOVE YOU', 'blood'),
          'it-heard-you': ('IT HEARD YOU', 'blood'), 'it-reached-you': ('IT REACHED YOU', 'blood'), 'they-got-on-you': ('THEY GOT ON YOU', 'blood')}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene

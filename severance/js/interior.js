@@ -117,7 +117,7 @@ export class Interior {
   build(walls, cells, isKit = () => true, extra = []) {
     for (const s of this.sets) { this.scene.remove(s.mesh); s.mesh.dispose(); }
     this.sets = [];
-    if (!this.kit) return;
+    if (!this.kit) { this.sets.push(...extra); this.at.set(1e9, 0, 0); return; }
     const places = { wall: [], floor: [], ceil: [], arch: [], backWall: [], backFloor: [], backCeil: [] };
     const m = (x, y, z, ry) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
     for (const w of walls) if (isKit(w.theme)) { places.wall.push(m(w.x, -0.02, w.z, w.ry)); places.backWall.push(m(w.x, 0, w.z, w.ry)); }

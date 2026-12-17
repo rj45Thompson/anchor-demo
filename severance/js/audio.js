@@ -2,7 +2,13 @@
 // and played by the shared runtime in audio/sound.js. This file only decides which event plays when.
 import { Sound } from '../../audio/sound.js';
 
-const snd = new Sound(new URL('../sfx/', import.meta.url), { unlock: false });
+// its two hundred takes are not needed to press Play: main.js calls start() once the game can
+class LaterSound extends Sound {
+  load(manifest) { return new Promise((done) => { this._go = () => done(super.load(manifest)); }); }
+  start() { this._go?.(); this._go = null; }
+}
+const snd = new LaterSound(new URL('../sfx/', import.meta.url), { unlock: false });
+export function start() { snd.start(); }
 let enabled = true, lastSfx = 0, mood = null, timer = null, nextBeat = 0, nextCreak = 0, fear = 0, duckUntil = 0;
 let look = () => null;          // main.js hands over { camera, views, game } so sounds come from where things are
 const nextVoice = new Map();

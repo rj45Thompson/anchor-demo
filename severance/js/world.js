@@ -174,7 +174,7 @@ export class World {
     let seed = plan.number * 97 + 13;
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const done = new Set();
-    const kit = !!this.interior.kit, walls = [];
+    const kit = !!this.interior.kit || Object.keys(this.zones.surf).length > 0, walls = [];
     for (const [cx, cz] of cells) {
       const key = cx + ',' + cz;
       if (done.has(key)) continue;

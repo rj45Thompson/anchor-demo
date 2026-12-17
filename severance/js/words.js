@@ -1,6 +1,6 @@
 // The big moments, in real lettering (ui/words/, rendered in Blender by tools/make-letters.py) and staged: the picture
 // letterboxes, the word slams in and then beats like a pulse.
-const KEYS = ['dont-move', 'freeze', 'now', 'you-moved', 'it-heard-you', 'it-reached-you', 'they-got-on-you'];
+const KEYS = ['dont-move', 'freeze', 'now', 'waking', 'leaving', 'above-you', 'you-moved', 'it-heard-you', 'it-reached-you', 'they-got-on-you'];
 const out = (k) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 
 export class Words {

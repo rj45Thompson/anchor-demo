@@ -38,7 +38,12 @@ export class Zones {
     this.surf = {}; this.models = {}; this.props = [];
   }
 
-  async load() {
+  // one place's walls, floor and ceiling
+  surfacesFor(key) {
+    this.asked ||= new Map();
+    const th = THEMES[key];
+    if (!th.tex) return Promise.resolve();
+    if (this.asked.has(key)) return this.asked.get(key);
     const tl = new THREE.TextureLoader();
     const tex = async (name, srgb, rx, ry) => {
       const t = await tl.loadAsync(`tex/${name}.webp`);
@@ -46,33 +51,37 @@ export class Zones {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
       return t;
     };
-    const jobs = [];
-    for (const [key, th] of Object.entries(THEMES)) {
-      if (!th.tex) continue;
-      for (const [part, rx, ry, disp] of [['wall', 2, 1.5, 0.11], ['floor', 2, 2, 0.045], ['ceil', 2, 2, 0.09]]) {
-        const base = `${th.tex}-${part}`;
-        jobs.push(Promise.all([tex(base, true, rx, ry), tex(base + '-n', false, rx, ry), tex(base + '-h', false, 1, 1)]).then(([map, normalMap, h]) => {
-          const mat = new THREE.MeshStandardMaterial({ map, normalMap, roughness: th.rough, metalness: th.tex === 'rust' ? 0.35 : 0.04,
-            displacementMap: h, displacementScale: disp });
-          // the height map tiles with the picture
-          h.repeat.set(rx, ry);
-          if (this.max) {
-            mat.onBeforeCompile = (shader) => { shader.uniforms.uTime = this.time; wetten(shader, true); };
-            mat.customProgramCacheKey = () => 'zone';
-          }
-          const geo = part === 'wall' ? new THREE.PlaneGeometry(CELL, WALL_H + 0.04, this.max ? 96 : 40, this.max ? 72 : 30).translate(0, WALL_H / 2, 0.36)
-            : new THREE.PlaneGeometry(CELL, CELL, this.max ? 64 : 24, this.max ? 64 : 24);
-          if (part === 'floor') geo.rotateX(-Math.PI / 2).translate(0, -0.012, 0);
-          if (part === 'ceil') geo.rotateX(Math.PI / 2).translate(0, WALL_H + 0.01, 0);
-          (this.surf[key] ||= {})[part] = { geo, mat };
-        }));
-      }
+    const jobs = [], got = {};
+    for (const [part, rx, ry, disp] of [['wall', 2, 1.5, 0.11], ['floor', 2, 2, 0.045], ['ceil', 2, 2, 0.09]]) {
+      const base = `${th.tex}-${part}`;
+      jobs.push(Promise.all([tex(base, true, rx, ry), tex(base + '-n', false, rx, ry), tex(base + '-h', false, rx, ry)]).then(([map, normalMap, h]) => {
+        const mat = new THREE.MeshStandardMaterial({ map, normalMap, roughness: th.rough, metalness: th.tex === 'rust' ? 0.35 : 0.04,
+          displacementMap: h, displacementScale: disp });
+        if (this.max) {
+          mat.onBeforeCompile = (shader) => { shader.uniforms.uTime = this.time; wetten(shader, true); };
+          mat.customProgramCacheKey = () => 'zone';
+        }
+        const geo = part === 'wall' ? new THREE.PlaneGeometry(CELL, WALL_H + 0.04, this.max ? 96 : 40, this.max ? 72 : 30).translate(0, WALL_H / 2, 0.36)
+          : new THREE.PlaneGeometry(CELL, CELL, this.max ? 64 : 24, this.max ? 64 : 24);
+        if (part === 'floor') geo.rotateX(-Math.PI / 2).translate(0, -0.012, 0);
+        if (part === 'ceil') geo.rotateX(Math.PI / 2).translate(0, WALL_H + 0.01, 0);
+        got[part] = { geo, mat };
+      }));
     }
-    const names = new Set();
-    for (const th of Object.values(THEMES)) for (const list of [th.floor, th.ceil, th.wall || []]) for (const [n] of list) names.add(n);
-    for (const n of names) jobs.push(loader.loadAsync(`models/props/${n}.glb`).then((g) => { this.models[n] = g.scene; }));
-    const res = await Promise.allSettled(jobs);
-    for (const r of res) if (r.status === 'rejected') console.warn('zone asset:', r.reason);
+    const p = Promise.all(jobs).then(() => { this.surf[key] = got; }, (e) => { console.warn('walls for', key, e); this.surf[key] = {}; });
+    this.asked.set(key, p);
+    return p;
+  }
+
+  // one place's furniture
+  propsFor(key) {
+    this.askedProp ||= new Map();
+    const th = THEMES[key], names = new Set();
+    for (const list of [th.floor, th.ceil, th.wall || []]) for (const [n] of list) names.add(n);
+    return Promise.all([...names].map((n) => {
+      if (!this.askedProp.has(n)) this.askedProp.set(n, loader.loadAsync(`models/props/${n}.glb`).then((g) => { this.models[n] = g.scene; }, (e) => console.warn('prop', n, e)));
+      return this.askedProp.get(n);
+    }));
   }
 
   // cells: [[cx, cz, theme]], walls: [{ x, z, ry, theme }]. returns the instanced sets for interior.js to cull

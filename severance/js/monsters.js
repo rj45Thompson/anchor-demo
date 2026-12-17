@@ -34,13 +34,22 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const loaded = new Map();
 export const getLoaded = (k) => loaded.get(k);
 
-// Loads every body that exists. A kind whose file is not there yet wears the first one that is.
-export async function ready() {
-  const all = loadClips(clipUrl('horror'), clipUrl('fight'), clipUrl('move'));
-  await Promise.all(Object.entries(MODELS).map(async ([k, url]) => {
-    try { loaded.set(k, await loader.loadAsync(url)); } catch (e) { console.info('no body for', k, 'yet'); }
+// Bodies load when they are asked for: need(['flayed']) before the first one, the rest behind the game.
+const asked = new Map();
+export function need(keys) {
+  return Promise.all(keys.map((k) => {
+    if (!asked.has(k)) asked.set(k, loader.loadAsync(MODELS[k]).then((g) => { loaded.set(k, g); }, (e) => { console.warn('no body for', k, e); }));
+    return asked.get(k);
   }));
-  await loadStump();
+}
+export const have = (k) => loaded.has(k);
+let stumpAsked = null;
+export function needStump() { return (stumpAsked ||= loadStump().catch((e) => console.warn('no stump', e))); }
+
+// what the very first fight needs: the mocap and one body
+export async function ready(keys = ['flayed']) {
+  const all = loadClips(clipUrl('horror'), clipUrl('fight'), clipUrl('move'));
+  await need(keys);
   clips = await all;
   if (!loaded.size) throw new Error('no monster models could be loaded');
 }
@@ -77,7 +86,9 @@ async function loadStump() {
 }
 const FACE = new THREE.Vector3(1, 0, 0);
 function cap(radius, normal) {
-  const out = new THREE.Group(), m = stumpModel.clone();
+  const out = new THREE.Group();
+  if (!stumpModel) return out;
+  const m = stumpModel.clone();
   m.scale.multiplyScalar(radius);
   out.add(m);
   if (normal && normal.lengthSq() > 1e-10) out.quaternion.setFromUnitVectors(FACE, normal.clone().normalize());

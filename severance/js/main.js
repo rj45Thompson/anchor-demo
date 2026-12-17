@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { Game, FLOORS, KINDS, MAX_HP, cutBy, segSeg } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady } from './monsters.js';
+import { MonsterView, ready as modelsReady, need, have, needStump } from './monsters.js';
+import { THEMES } from './zones.js';
 import { SmallView } from './small.js';
 import { SpiderView } from './spiders.js';
 const VIEW = { any: SmallView, spider: SpiderView };
@@ -75,7 +76,17 @@ let tutNext = false;
 let state = 'title', game = null, mode = 'dev', way = 'camera';   // mode 'dev' is swipe play: on the menu for everyone
 let views = new Map(), bodies = [], fightFrame = null, figure = null, eyes = null;
 let slowT = 0;
-let lookLow = 0;
+let lookLow = 0, lookUp = 0;
+// something is coming at you along the ceiling
+function overhead() {
+  if (!game) return null;
+  for (const m of game.monsters) {
+    if (m.from !== 'ceiling' || KINDS[m.kind].swarm || m.state !== 'coming') continue;
+    const v = views.get(m.id);
+    if (v && v.root.visible && v.root.position.y > 1.3) return v;
+  }
+  return null;
+}
 let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
 let banner = null, overTimer = 0, downTimer = 0;
 const dev = { down: false, speed: 0, noise: 0, noiseHeld: 0, noiseT: 0, last: null };
@@ -474,6 +485,12 @@ function onEvent(ev) {
     case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump', ev.m); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
     case 'jump':
       if (KINDS[ev.m.kind].swarm) break;
+      if (ev.m.from === 'ceiling') {
+        // claws on the ceiling, over your head, before it is anywhere near
+        audio.sfx('turning', ev.m);
+        setTimeout(() => audio.sfx('door'), 450);
+        navigator.vibrate?.([40, 70, 40, 70, 60]);
+      }
       if (KINDS[ev.m.kind].boss && !ev.m.t) announce('THE WARDEN', '', 3);
       if (ev.m.from === 'door-l' || ev.m.from === 'door-r') {
         const fr = fightFrame.at(0);
@@ -585,16 +602,18 @@ function drawHud(dt) {
       if (mon.state === 'staring' && baitNow > 0) words.hold('now');
       else if (mon.state === 'staring') words.hold('dont-move', 1 - e.t / e.hold, hush);
       else if (mon.state === 'opening') words.hold('now');
-      else if (mon.state === 'leave') text('...', W / 2, y, u * 12, '#8d8472', W * 0.9);
+      else if (mon.state === 'leave') words.hold('leaving');
     } else if (ph === 'creep' && e) {
       if (e.look === 'looking') words.hold('freeze');
-      else if (e.look === 'turning') text('...', W / 2, y, u * 17, '#d9cfb8', W * 0.9);
+      else if (e.look === 'turning') words.hold('waking');
       else {
         text('IT IS ASLEEP', W / 2, y, u * 10, '#d9cfb8', W * 0.9);
         text(mode === 'camera' ? 'creep: move slowly, make no sound' : 'hold the screen to creep. let go to freeze', W / 2, y + u * 6.5, u * 3.6, '#8d8472', W * 0.9);
       }
-      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, y + u * 10, W * 0.5, u * 1.3);
-      g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, y + u * 10, W * 0.5 * e.p, u * 1.3);
+      // with a word up, the bar drops to the foot of the screen, clear of the lettering
+      const by = e.look === 'asleep' ? y + u * 10 : Hpx * 0.885;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, by, W * 0.5, u * 1.3);
+      g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, by, W * 0.5 * e.p, u * 1.3);
     } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
       text('swipe across it to cut', W / 2, W < Hpx ? Hpx * 0.14 : Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
     } else if (ph === 'scream' && e) {
@@ -608,6 +627,8 @@ function drawHud(dt) {
       if (ph === 'still' || ph === 'creep') meter(16, my - u * 7, mw, u * 1.5, sensed.motion, ph === 'creep' && e && e.look !== 'looking' ? 0.72 : 0.34, 'MOVEMENT', u);
       if (game.mic) meter(16, my, mw, u * 1.5, sensed.noise, ph === 'scream' ? 0.78 : 0.38, 'SOUND', u);
     }
+    if (state === 'play' && overhead()) words.hold('above-you');
+    if (state === 'play' && api.waiting) text('...loading what is next', W / 2, Hpx * 0.93, u * 3.6, '#8d8472', W * 0.8);
     hooks.hud(g, W, Hpx, u, T);
     if (state === 'play' && (ph === 'fight' || ph === 'dark') && !game.freeze?.on) weapons.hud(g, W, Hpx, u, game, mode);
   }
@@ -663,7 +684,16 @@ function moveCamera(dt) {
     low = Math.max(low, Math.min(0.42, Math.atan2(1.15, Math.max(1.2, d)) * 0.62));
   }
   lookLow += (low - lookLow) * Math.min(1, dt * 4);
-  camera.lookAt(camera.position.x + look.x, eye - (creeping ? 0.16 : 0.03) - Math.max(lookDown, lookLow) + fall * 0.9, camera.position.z + look.z);
+  // and one on the ceiling is above it: the head tips back far enough to see it coming
+  const above = overhead();
+  let up = 0;
+  if (above) {
+    const d = Math.hypot(above.root.position.x - camera.position.x, above.root.position.z - camera.position.z);
+    up = Math.min(0.5, Math.atan2(above.root.position.y - eye, Math.max(1.5, d)) * 0.85);
+    lookLow *= 0.5;
+  }
+  lookUp += (up - lookUp) * Math.min(1, dt * 3.5);
+  camera.lookAt(camera.position.x + look.x, eye - (creeping ? 0.16 : 0.03) - Math.max(lookDown, lookLow) + Math.tan(lookUp) + fall * 0.9, camera.position.z + look.z);
   camera.rotateZ(fall * 0.5);
   if (shake > 0.002) {
     const s2 = reduce ? shake * 0.35 : shake;
@@ -695,7 +725,8 @@ function tick(real, now) {
   }
   if (game && state === 'play') {
     sensed = senses(real);
-    if (!api.hold?.()) game.step(dt);
+    api.waiting = !arrived();
+    if (!api.hold?.() && !api.waiting) game.step(dt);
   }
   if (game) {
     for (const ev of game.drain()) onEvent(ev);
@@ -766,14 +797,64 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-Promise.all([modelsReady(), torch.load(), weapons.load(), world.loadDoor(), world.zones.load(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
-  if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
+// ---- loading. Play needs very little: the walk's first walls and one body. The rest arrives behind the game, in the
+// order it will be wanted, and if the player ever outruns it the walk waits a moment for it.
+const bar = $('loadbar').firstElementChild;
+let progress = 0;
+function track(promises) {
+  let done = 0;
+  return Promise.all(promises.map((q) => q.then((v) => {
+    progress = ++done / promises.length;
+    bar.style.transform = `scaleX(${0.08 + 0.92 * progress})`;
+    if (!api.ready) $('play').textContent = $('play-swipe').textContent = 'Loading ' + Math.round(progress * 100) + '%';
+    return v;
+  })));
+}
+function refresh() {
+  // new walls or furniture have arrived: put them up, unless something is happening right now
+  if (!game || game.phase === 'walk' || game.phase === 'clear') world.build(game ? game.plan : FLOORS[0]);
+  else setTimeout(refresh, 700);
+}
+async function theRest() {
+  const Z = world.zones;
+  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => gore.ready()), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
+  refresh();
+  audio.start();
+  await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'infant', 'worm', 'crawler', 'hollow'])]);
+  refresh();
+  await Promise.all([Z.surfacesFor('brick'), Z.surfacesFor('rust'), Z.propsFor('brick'), Z.propsFor('rust'), need(['bloated', 'gaunt', 'cantor'])]);
+  await Promise.all([Z.surfacesFor('hive'), Z.surfacesFor('bone'), Z.propsFor('hive'), Z.propsFor('bone'), Z.propsFor('throne'), need(['warden'])]);
+  refresh();
+  api.loaded = true;
+}
+// is what the next stretch needs here yet?
+const SMALL = Object.keys(KINDS).filter((k) => KINDS[k].small && !KINDS[k].swarm);
+function arrived() {
+  if (api.loaded || !game) return true;
+  if (game.phase !== 'walk') return true;
+  const at = game.s + 6, f = world.frameAt(Math.min(world.length, at)).pos;
+  const theme = world.cellTheme.get(Math.round(f.x / 4) + ',' + Math.round(f.z / 4));
+  if (theme && (THEMES[theme].kit ? !world.interior.kit : !world.zones.surf[theme])) return false;
+  const b = game.plan.beats[game.beat];
+  if (!b || b.at - game.s > 1.5) return true;
+  const kinds = new Set((b.fight || []).map((x) => x.kind));
+  for (const x of [b.still, b.creep, b.scream]) if (x) kinds.add(x.kind);
+  if (b.dark) SMALL.forEach((k) => kinds.add(k));
+  if (b.spiders) { kinds.add('spider'); if (!have('spiderBone') || !have('spiderSac')) return false; }
+  for (const k of kinds) if (!have(KINDS[k].model)) return false;
+  return true;
+}
+track([modelsReady(), world.zones.surfacesFor('ward'), new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = 'ui/logo.png'; })]).then(() => {
+  world.build(game ? game.plan : FLOORS[0]);
+  api.ready = true;
+  $('loadbar').hidden = true;
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';
   $('play-swipe').textContent = 'Play with swipe';
-  api.ready = true;
+  theRest().catch((e) => console.error(e));
 }).catch((e) => {
   console.error(e);
+  $('loadbar').hidden = true;
   $('play').textContent = 'Could not load. Refresh.';
   $('play-swipe').hidden = true;
 });

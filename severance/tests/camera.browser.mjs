@@ -54,7 +54,7 @@ try {
   page.on('request', (q) => { if (q.method() !== 'GET') uploads.push(q.method() + ' ' + q.url()); });
   await page.addInitScript(() => { try { localStorage.setItem('severance.camtut', 'true'); localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await page.goto(base);
-  ok('the game loads', await until(page, () => window.__sev?.ready && window.__sev.cameraMode, null, 90000));
+  ok('the game loads', await until(page, () => window.__sev?.loaded && window.__sev.cameraMode, null, 90000));
   await page.click('#play');
   await page.click('#warn-go');
   ok('the permission screen says nothing is saved or uploaded', await page.getByText('Nothing is saved or uploaded').isVisible());

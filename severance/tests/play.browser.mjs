@@ -74,7 +74,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(base + '?dev');
-  ok('the Meshy bodies load', await until(page, () => window.__sev?.ready, null, 90000));
+  ok('the Meshy bodies load', await until(page, () => window.__sev?.loaded, null, 90000));
   const places = await page.evaluate(async () => {
     const api = window.__sev, out = [];
     const { FLOORS } = await import('./js/floors.js');
@@ -336,7 +336,7 @@ try {
   const errs2 = [];
   page.on('pageerror', (e) => errs2.push(String(e)));
   await page.goto(base + '?dev');
-  ok('phone: the bodies load', await until(page, () => window.__sev?.ready, null, 90000));
+  ok('phone: the bodies load', await until(page, () => window.__sev?.loaded, null, 90000));
   ok('phone: quality is max by default too', await page.evaluate(() => window.__sev.world.max === true && window.__sev.world.flash.castShadow));
   await wait(page, 800);
   await page.screenshot({ path: join(shots, '20-phone-title.png') });
@@ -365,7 +365,7 @@ try {
   page = await ctx.newPage();
   await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await page.goto(base);
-  ok('no ?dev: the game loads', await until(page, () => window.__sev?.ready, null, 90000));
+  ok('no ?dev: the game loads', await until(page, () => window.__sev?.loaded, null, 90000));
   ok('no ?dev: Play with swipe is on the menu beside Play with camera', await page.evaluate(() => {
     const a = document.getElementById('play').getBoundingClientRect(), b = document.getElementById('play-swipe').getBoundingClientRect();
     return b.width > 100 && Math.abs(a.top - b.top) < 4 && b.bottom < innerHeight;
@@ -395,7 +395,7 @@ try {
   page = await ctx.newPage();
   await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await page.goto(base);
-  await until(page, () => window.__sev?.ready, null, 90000);
+  await until(page, () => window.__sev?.loaded, null, 90000);
   await page.tap('#play-swipe'); await page.tap('#warn-go'); await wait(page, 900);
   {
     const cd = await ctx.newCDPSession(page);
@@ -424,7 +424,7 @@ try {
   ctx = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
   page = await ctx.newPage();
   await page.goto(base);
-  await until(page, () => window.__sev?.ready, null, 90000);
+  await until(page, () => window.__sev?.loaded, null, 90000);
   await page.tap('#play-swipe'); await page.tap('#warn-go');
   ok("the first game starts with the don't-move rule, slide one", await page.evaluate(() => window.__sev.state === 'how') && await until(page, () => document.getElementById('how-pic').naturalWidth > 100, null, 10000));
   await wait(page, 400);
@@ -445,11 +445,61 @@ try {
   ok('back to the menu', await page.evaluate(() => window.__sev.state === 'title'));
   await ctx.close();
 
+  // ---------- what the 12-17 play-test found ----------
+  ctx = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  page = await ctx.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
+  {
+    let release;
+    const held = new Promise((r) => { release = r; });
+    // everything a later level needs is kept back: Play must not wait for any of it
+    await page.route(/(the-warden|the-cantor|rust-|hive-|bone-|sfx\/.*\.(wav|mp3|ogg|m4a))/, async (route) => { await held; route.continue(); });
+    await page.goto(base);
+    ok('Play can be pressed without the later levels or the sounds', await until(page, () => window.__sev?.ready && !document.getElementById('play-swipe').disabled && !window.__sev.loaded, null, 60000));
+    release();
+    ok('and they arrive behind it', await until(page, () => window.__sev.loaded === true, null, 90000));
+  }
+  ok('the menu has a way back to the arcade', await page.locator('#arcade-title').isVisible());
+  await page.tap('#play-swipe'); await page.tap('#warn-go');
+  await wait(page, 900);
+  await page.tap('#pausebtn');
+  ok('so does pause, on screen', await page.evaluate(() => { const r = document.getElementById('arcade-pause').getBoundingClientRect(); return r.height > 30 && r.bottom <= innerHeight && r.top >= 0; }));
+  await page.tap('#resume');
+  await stage(page, { fight: [{ kind: 'crawler', from: 'ceiling', after: 0.3, reach: 5 }] }, 9);
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
+  await freezeAt(page, 0.45);
+  await wait(page, 1500);
+  await page.screenshot({ path: join(shots, '27-above-you.png') });
+  const seen = await page.evaluate(() => {
+    const api = window.__sev, v = [...api.views.values()][0], q = v.root.position.clone(); q.y -= 0.25; q.project(api.camera);
+    return { key: api.words.key, x: +q.x.toFixed(2), y: +q.y.toFixed(2) };
+  });
+  ok('a ceiling crawler is announced', seen.key === 'above-you', JSON.stringify(seen));
+  ok('and you can see it on the ceiling half way in', Math.abs(seen.x) < 1 && Math.abs(seen.y) < 1, JSON.stringify(seen));
+  await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; for (const v of api.views.values()) v.dispose(); api.views.clear(); });
+  await stage(page, { creep: { kind: 'flayed', length: 6 } }, 16);
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'asleep');
+  await page.evaluate(() => { const e = window.__sev.game.enc; e.next = 9999; e.look = 'turning'; e.t = 0.2; window.__keep = setInterval(() => { e.t = Math.min(e.t, 0.5); }, 30); });
+  ok('the sleeper stirring is lettering, not three blocks', await until(page, () => window.__sev.words.key === 'waking' && window.__sev.words.img.waking.naturalWidth > 100, null, 8000));
+  await page.evaluate(() => { clearInterval(window.__keep); const e = window.__sev.game.enc; e.look = 'looking'; e.t = 0; e.p = 0.5; });
+  const bar = await page.evaluate(async () => {
+    const api = window.__sev, c = document.getElementById('lens').getContext('2d'), k = c.canvas.width / innerWidth, calls = [], orig = c.fillRect.bind(c);
+    c.fillRect = (x, y, w, h) => { if (c.fillStyle === '#d9cfb8' && w > innerWidth * 0.2 && h < 12) calls.push(y); orig(x, y, w, h); };
+    await new Promise((r) => setTimeout(r, 400));
+    c.fillRect = orig;
+    return { ys: [...new Set(calls.map((y) => Math.round(y / innerHeight * 100)))], key: api.words.key };
+  });
+  ok('the creep bar is below the FREEZE lettering', bar.ys.length > 0 && bar.ys.every((y) => y > 80), JSON.stringify(bar));
+  await page.evaluate(() => { const g = window.__sev.game; g.enc = null; g.monsters = []; g.phase = 'dead'; g.hp = 0; g.emit('dead', {}); });
+  ok('and game over has the arcade button, on screen', await page.locator('#over').waitFor({ state: 'visible', timeout: 15000 }).then(() => page.evaluate(() => { const r = document.getElementById('arcade-over').getBoundingClientRect(); return r.height > 30 && r.bottom <= innerHeight && r.top >= 0; }), () => false));
+  await page.screenshot({ path: join(shots, '28-over.png') });
+  await ctx.close();
+
   // ---------- the camera button still asks for the camera, without ?dev too ----------
   page = await browser.newPage({ viewport: { width: 900, height: 640 } });
   await page.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await page.goto(base);
-  await until(page, () => window.__sev?.ready, null, 90000);
+  await until(page, () => window.__sev?.loaded, null, 90000);
   await page.click('#play');
   await page.click('#warn-go');
   ok('the first time, playing with the camera opens the setup', await page.locator('#tut-head').filter({ hasText: 'TURN ON THE CAMERA' }).isVisible());

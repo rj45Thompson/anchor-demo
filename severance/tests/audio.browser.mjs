@@ -27,9 +27,10 @@ try {
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
+  await p.addInitScript(() => { try { localStorage.setItem('severance.dmtut', 'true'); } catch {} });
   await p.goto(base + 'severance/?dev&v=' + Date.now());
   const until = (fn, arg, ms = 60000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
-  ok('game loads', await until(() => window.__sev?.ready, null, 120000));
+  ok('game loads', await until(() => window.__sev?.loaded, null, 120000));
   ok('every clip downloads and decodes before any touch', await until(() => { const s = window.__sev.audio.probe(); return s.total > 0 && s.loaded === s.total; }));
   let s = await p.evaluate(() => window.__sev.audio.probe());
   ok('no failed files', s.failed.length === 0, `${s.loaded}/${s.total}, failed ${s.failed}`);

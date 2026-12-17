@@ -7,6 +7,7 @@
 <meta name="description" content="A horror game played with your body. Slash what comes at you. When it says don't move, don't.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/core.js"><link rel="modulepreload" href="js/floors.js"><link rel="modulepreload" href="js/world.js"><link rel="modulepreload" href="js/interior.js"><link rel="modulepreload" href="js/zones.js"><link rel="modulepreload" href="js/wet.js"><link rel="modulepreload" href="js/fx.js"><link rel="modulepreload" href="js/monsters.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/mic.js"><link rel="modulepreload" href="../anim/anim.js"><link rel="modulepreload" href="../audio/sound.js">
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
@@ -26,6 +27,7 @@
     <button class="btn" id="play" disabled>Loading</button>
     <button class="btn" id="play-swipe" disabled>Loading</button>
   </div>
+  <div id="loadbar"><i></i></div>
   <div class="opts">
     <button class="btn small" id="opt-blood">Blood: red</button>
     <button class="btn small" id="opt-sound">Sound: on</button>
@@ -33,6 +35,7 @@
     <button class="btn small" id="opt-quality">Quality: max</button>
     <button class="btn small" id="opt-camtut">Camera setup</button>
     <button class="btn small" id="opt-how">How to play</button>
+    <a class="btn small" id="arcade-title" href="../arcade/">Arcade</a>
   </div>
   <p class="fine"><a href="../">anchor-demo</a> &middot; creatures made with Tripo, walls with Meshy &middot; three.js (MIT) &middot; body tracking by MediaPipe (Google, Apache 2.0) &middot; sound cut from the Sonniss GDC 2019 bundle and Kenney (CC0)<br>Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217)</p>
 </div>
@@ -104,6 +107,7 @@
     <button class="btn" id="opt-sound2">Sound: on</button>
     <button class="btn" id="opt-flash2">Flashing: full</button>
     <button class="btn" id="quit">Quit</button>
+    <a class="btn" id="arcade-pause" href="../arcade/">Back to the arcade</a>
   </div>
 </div>
 
@@ -122,6 +126,7 @@
     <ul id="over-stats"></ul>
     <button class="btn" id="again">Try again</button>
     <button class="btn" id="home">Main menu</button>
+    <a class="btn" id="arcade-over" href="../arcade/">Back to the arcade</a>
   </div>
 </div>
 
