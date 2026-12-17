@@ -53,6 +53,9 @@ export class PieceDealer {
   /** The piece the player holds now (not consumed until take). */
   get current() { return this._bag[this._next]; }
 
+  /** The piece after the one held, or null when it opens the next bag. Read only: the card's NEXT (POLISH design-next-piece). */
+  get upcoming() { return this._next + 1 < this._bagLen ? this._bag[this._next + 1] : null; }
+
   take() {
     this._next++; this._placedThisMap++;
     if (this._next >= this._bagLen) this._refill();

@@ -682,6 +682,9 @@ export class Units {
         e.reticle.rotation.y = seconds * 1.5; e.reticle.scale.setScalar(1 + Math.sin(seconds * 6) * 0.06);
       }
       e.at.copy(e.g.position);
+      // POLISH pt1217-hero-on-ghost: while this player's piece or cannon ghost is up, the figure is not drawn (it covered the square being placed on)
+      const placing = (m.phase === Phase.Cannons || m.phase === Phase.Repair) && !!this.ghosts[s].shown;
+      e.fig.root.visible = !placing; if (placing) e.shadow.visible = false;
     }
   }
 

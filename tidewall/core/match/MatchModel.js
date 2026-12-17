@@ -172,6 +172,7 @@ export class MatchModel {
   get events() { return this._events; }
   player(slot) { return this._players[slot]; }
   heldShapeId(slot) { return this._dealers[slot].current; }
+  nextShapeId(slot) { return this._dealers[slot].upcoming; }
   get cannons() { return this._cannons; }
   get ships() { return this._ships; }
   get grunts() { return this._grunts; }

@@ -366,7 +366,17 @@ export class Hud {
       if (pl.sword) this.text(bombs ? 'BOMBS' : 'SWORD OUT', mid, row, fs * 0.72, 'rgba(255,255,255,0.85)', 'left', 800, false);
       else {                                                                // UC-PL10 step 4: the shape is named for what it is
         this.text('PIECE', mid, row, fs * 0.62, 'rgba(255,255,255,0.85)', 'left', 800, false);
-        this.piece(shape.rotated(ctl.ghostOf(s).quarterTurns), mid + this.textWidth('PIECE', fs * 0.62) + fs * 0.6, row, fs * 0.55, col);
+        const px0 = mid + this.textWidth('PIECE', fs * 0.62) + fs * 0.6;
+        this.piece(shape.rotated(ctl.ghostOf(s).quarterTurns), px0, row, fs * 0.55, col);
+        // design-next-piece: what comes after it, so a gap can be left for it (the last piece of a bag shows none)
+        const nid = m.nextShapeId(s), ns = nid === null ? null : m.catalog.byId(nid);
+        (this.nextShown ||= {})[s] = ns ? nid : null;
+        if (ns) {
+          const wide = (cells) => Math.max(...cells.map((q) => q.x)) - Math.min(...cells.map((q) => q.x)) + 1;
+          const nx0 = px0 + wide(shape.rotated(ctl.ghostOf(s).quarterTurns)) * fs * 0.55 + fs * 0.55, sq = fs * 0.38;
+          this.text('NEXT', nx0, row, fs * 0.56, 'rgba(255,255,255,0.6)', 'left', 800, false);
+          this.piece(ns.rotated(0), nx0 + this.textWidth('NEXT', fs * 0.56) + fs * 0.35, row, sq, 'rgba(255,255,255,0.4)');
+        }
       }
     } else if (m.phase === Phase.Claim) {
       this.text(pl.claimedCastle !== 0 ? 'HOME CHOSEN' : 'PICK A CASTLE', mid, row, fs * 0.72, 'rgba(255,255,255,0.85)', 'left', 800, false);

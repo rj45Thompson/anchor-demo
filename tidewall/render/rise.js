@@ -126,7 +126,7 @@ export class RiseView {
   retarget(secured) {
     const g = this.grid, w = this.w, now = this.now;
     const want = this.terr ? ringOf(g, this.terr, secured.map((e) => e.castle)) : new Set();
-    const wall = (s) => g.occupantAt(s % w, Math.floor(s / w)) === Occupant.Wall;
+    const wall = (s) => this.board.occAt(s % w, Math.floor(s / w)) === Occupant.Wall;
     for (const s of [...this.pending.keys()]) {
       if (!wall(s)) this.pending.set(s, now);                        // 5a: broken while it waited to unravel: at once
       else if (want.has(s)) this.pending.delete(s);                  // closed again before it fell: it stays

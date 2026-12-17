@@ -19,6 +19,10 @@
 }}
 </script>
 <link rel="stylesheet" href="app/style.css">
+<script>
+// the arcade's shared Back button (arcade/fit.js), on the site only; style.css shows it on the title and join screens
+if (/\/anchor-demo\/tidewall\/|^\/tidewall\//.test(location.pathname)) { var fitjs = document.createElement('script'); fitjs.src = '../arcade/fit.js'; document.head.appendChild(fitjs); }
+</script>
 </head>
 <body class="booting">
 <canvas id="view"></canvas>

@@ -90,7 +90,8 @@ export class CoachArrow {
     const el = this.el;
     if (!target) { el.hidden = true; return; }
     if (target.say !== this.text) { this.text = target.say; this.say.textContent = target.say; }
-    const W = window.innerWidth, H = window.innerHeight, x = Math.min(W - 80, Math.max(80, target.x)), y = Math.min(H - 60, Math.max(90, target.y));
+    el.hidden = false;
+    const W = window.innerWidth, H = window.innerHeight, half = Math.max(80, el.offsetWidth / 2 + 6), x = Math.min(W - half, Math.max(half, target.x)), y = Math.min(H - 60, Math.max(90, target.y));
     // under the top banners the arrow stands BELOW the target and points up, so its words never cover "CHOOSE YOUR HOME CASTLE"
     const below = y < 260;
     if (below !== this.below) { this.below = below; el.classList.toggle('below', below); this.arrow.textContent = below ? '▲' : '▼'; }

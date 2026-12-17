@@ -441,12 +441,30 @@ export class Board {
     return swept;
   }
 
+  /** POLISH pt1217-lost-walls-look-closed: the rules rebuild the home ring on the tick a round is lost. While the loss is on screen those
+   *  squares are drawn as they were, open, with a red mark; `cells` null draws the real walls again. View only. */
+  setBreach(cells) {
+    if (cells === this.breachCells) return;
+    this.breachCells = cells;
+    const w = this.w;
+    for (const i of this.breach || []) this.seen.occ[i] = 255;
+    this.breach = cells && cells.length ? new Set(cells.map((c) => c.y * w + c.x)) : null;
+    for (const i of this.breach || []) { this.seen.occ[i] = 255; this.dropAt[i] = -1e9; }
+    if (this.breachMark) { this.scene.remove(this.breachMark); this.breachMark.geometry.dispose(); this.breachMark = null; }
+    if (!this.breach) return;
+    const geo = mergeGeometries([...this.breach].map((i) => new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2)
+      .translate((i % w) + 0.5, this.groundAtPoint((i % w) + 0.5, Math.floor(i / w) + 0.5) + 0.07, Math.floor(i / w) + 0.5)));
+    this.breachMark = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff3b24, transparent: true, opacity: 0.6, depthWrite: false }));
+    this.breachMark.renderOrder = 3; this.scene.add(this.breachMark);
+  }
+  occAt(x, y) { return this.breach && this.breach.has(y * this.w + x) ? Occupant.Empty : this.grid.occupantAt(x, y); }
+
   /** Compare the board with what is drawn; rebuild what changed. Returns true when the walls changed (the territory too). */
   sync(dt, force = false) {
     const g = this.grid, w = this.w, h = this.h, s = this.seen;
     let walls = force, props = force;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x, o = g.occupantAt(x, y), ow = g.ownerAt(x, y), hp = g.healthAt(x, y), t = g.terrainAt(x, y);
+      const i = y * w + x, o = this.occAt(x, y), ow = g.ownerAt(x, y), hp = g.healthAt(x, y), t = g.terrainAt(x, y);
       if (o !== s.occ[i] || ow !== s.own[i] || hp !== s.hp[i] || t !== s.ter[i]) {
         if (o === Occupant.Wall || s.occ[i] === Occupant.Wall) walls = true;
         if (o === Occupant.Rubble) { if (s.occ[i] === Occupant.Wall) this.rubbleOwner[i] = s.own[i] < 4 ? s.own[i] : -1; }   // the rules forget the owner
@@ -455,7 +473,7 @@ export class Board {
         s.occ[i] = o; s.own[i] = ow; s.hp[i] = hp; s.ter[i] = t;
       }
     }
-    if (walls) { this.drawWalls(); this.territory = EnclosureRules.map(g); }
+    if (walls) { this.drawWalls(); this.territory = EnclosureRules.map(this.breach ? Object.create(g, { occupantAt: { value: (x, y) => this.occAt(x, y) } }) : g); }
     else if (this.now <= this.dropUntil + 0.05) this.drawWalls();     // blocks still falling or settling: redrawn every frame (UC-L3)
     if (props || this.flying.size) this.drawProps();                // UC-V4 step 1: a thrown block in the air
     this.drawTerritory(dt);
@@ -479,7 +497,7 @@ export class Board {
     const top = new Float32Array(w * h);
     let k = 0, ks = 0, kb = 0, kp = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (g.occupantAt(x, y) !== Occupant.Wall) continue;
+      if (this.occAt(x, y) !== Occupant.Wall) continue;
       const ow = g.ownerAt(x, y), hp = g.healthAt(x, y), gy = this.groundAt(x, y), own = ow < 4 ? this.colourOf(ow) : NEUTRAL_WALL;
       const metal = hp > this.rules.wallHealth;
       const { fall, squash } = this.dropOf(x, y);                      // the drop (UC-L3): 0 and 1 once the block has settled
@@ -536,11 +554,11 @@ export class Board {
    *  wall flies none. */
   drawPennants(top) {
     const g = this.grid, w = this.w, h = this.h, run = new Int32Array(w * h).fill(-1), m = new THREE.Matrix4(), c = new THREE.Color();
-    const wallOf = (x, y, ow) => g.in(x, y) && g.occupantAt(x, y) === Occupant.Wall && g.ownerAt(x, y) === ow;
+    const wallOf = (x, y, ow) => g.in(x, y) && this.occAt(x, y) === Occupant.Wall && g.ownerAt(x, y) === ow;
     let n = 0, runs = 0;
     for (let y0 = 0; y0 < h; y0++) for (let x0 = 0; x0 < w; x0++) {
       const ow = g.ownerAt(x0, y0);
-      if (run[y0 * w + x0] >= 0 || g.occupantAt(x0, y0) !== Occupant.Wall || ow >= 4) continue;
+      if (run[y0 * w + x0] >= 0 || this.occAt(x0, y0) !== Occupant.Wall || ow >= 4) continue;
       const cells = [y0 * w + x0]; run[y0 * w + x0] = runs;
       for (let i = 0; i < cells.length; i++) {                       // the run: 4-joined squares of this owner's wall
         const x = cells[i] % w, y = (cells[i] / w) | 0;
@@ -755,7 +773,7 @@ export class Board {
     const put = (k, v) => { if (d[k] !== v) { d[k] = v; changed = true; } };   // the fill is uploaded only when a byte of it changed
     for (let y = 0; y < this.h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x, r = t ? t.regionAt(x, y) : 0, owner = r > 0 ? t.mainOwner(r) : -1;
-      if (owner >= 0 && g.occupantAt(x, y) !== Occupant.Wall) {
+      if (owner >= 0 && this.occAt(x, y) !== Occupant.Wall) {
         const c = this.colourOf(owner);
         put(i * 4, c.r * 255 | 0); put(i * 4 + 1, c.g * 255 | 0); put(i * 4 + 2, c.b * 255 | 0); put(i * 4 + 3, 44);                      // P07: a light wash, the lawn shows through (at 150 the yard read as a pool)
       } else put(i * 4 + 3, 0);

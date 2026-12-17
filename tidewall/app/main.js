@@ -653,6 +653,7 @@ class Game {
     // with the bar, the strip and #ui hidden by a style the first 5 s ran at most 35 ms a frame; the bar alone hidden, 53 ms; the strip
     // alone hidden, 105 ms).
     // .warmed is the frame after, so the hint strip's opacity fade does not run as they come in.
+    document.body.classList.toggle('onmenu', this.menu.screen === Screen.Title || this.menu.screen === Screen.Setup);
     const warming = this.preparing !== false && this.menu.holding, inPlay = this.menu.screen === Screen.Playing || warming;
     const body = document.body.classList;
     if (warming) body.add('warming'); else if (body.contains('warming')) { body.remove('warming'); body.add('warmed'); } else body.remove('warmed');
@@ -679,6 +680,7 @@ class Game {
       && core.EnclosureRules.enclosedCastleIds(this.model.grid).includes(this.model.player(0).claimedCastle);
     this.hint.set(hinting && !afoot && !said ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
     this.coach.set(hinting && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
+    if (playing && !hinting && !warming) this.openWallHint(seconds, inPlay);
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     this.renderer.hud.hintBottom = this.hint.covering ? this.hint.el.getBoundingClientRect().bottom : 0;   // UC-PL38
@@ -776,6 +778,26 @@ class Game {
       settingsButton: this.settingsOffered, settings: this.settingsView(),
       infoButton: this.infoOffered, info: this.menu.infoOpen && !this.sw.attract ? { page: this.menu.infoPage } : null,
     });
+  }
+
+  /** POLISH pt1217-repair-no-hint-r2: after the first round, a REPAIR that starts with this player's ring open says so and points at the
+   *  gap; a lost round points at where the wall was open. Looked at five times a second. */
+  openWallHint(seconds, inPlay) {
+    const m = this.model, slot = this.mouseSlot, breach = this.renderer.breach;
+    if (breach && (m.phase === core.Phase.Score || m.phase === core.Phase.Decide)) {
+      const mine = breach.filter((c) => c.slot === slot), c = (mine.length ? mine : breach)[0];
+      if (c) { const p = this.renderer.screenOfCell(c.x, c.y); this.coach.set({ x: p.x, y: p.y - 18, say: 'Your wall was open here' }); return; }
+    }
+    if (!(inPlay && m.phase === core.Phase.Repair && this.menu.screen === Screen.Playing)) return;
+    if (!this.wallLook || seconds - this.wallLook.at > 0.2 || seconds < this.wallLook.at) {
+      const me = m.player(slot), home = m.grid.castles.find((k) => k.id === me.claimedCastle);
+      this.wallLook = { at: seconds, open: !!home && me.heroAt === null && m.playersWithoutACastle().includes(slot), gap: null };
+      if (this.wallLook.open) this.wallLook.gap = core.findWallGap(m.grid, home) || { x: home.cells[0].x, y: home.cells[0].y, closes: false };
+    }
+    if (!this.wallLook.open) return;
+    this.hint.set('Repair', this.controls.showsTouch, false, (a) => this.keyBindings.label(0, a), [{ id: 'ring', say: 'Your wall is open: close it or lose the round', done: false }]);
+    const g = this.wallLook.gap, p = this.renderer.screenOfCell(g.x, g.y);
+    this.coach.set({ x: p.x, y: p.y - 18, say: g.closes ? 'Close the wall here' : 'Build the wall here' });
   }
 
   /** UC-PL15: where the first round's arrow stands, for the first goal of the phase not yet done: { x, y, say } or null. */

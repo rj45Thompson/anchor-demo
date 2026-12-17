@@ -264,3 +264,7 @@ body.warmed .abar, body.warmed .hint, body.warmed .tpad { transition: none !impo
   #ui .infoopen { left: auto; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); }
 }
 @media (pointer: coarse) { #ui .setopen { justify-content: center; } #ui .setopen .sk { display: none; } }
+
+/* POLISH pt1217-no-back: the arcade's Back button (arcade/fit.js) stands on the title and join screens only, with SETTINGS beside it */
+body:not(.onmenu) #fsBack { display: none !important; }
+body.onmenu:has(#fsBack) #ui .setopen:not(.infoopen) { left: calc(max(8px, env(safe-area-inset-left)) + 95px); }

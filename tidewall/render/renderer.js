@@ -24,7 +24,7 @@ import { uniform, pass, mrt, output, emissive, normalView, vec3, vec4, float, uv
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import BloomNode from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
-import { Phase, Occupant, WallBroken, CannonDestroyed, ShipSunk, BombExploded, Screen, LoopClosed, ShipSpawned, ShipKind } from '../core/index.js';
+import { Phase, Occupant, LifeLost, RingBuilt, WallBroken, CannonDestroyed, ShipSunk, BombExploded, Screen, LoopClosed, ShipSpawned, ShipKind } from '../core/index.js';
 import { GAME_TITLE } from '../app/title.js';
 import { Board, BoardLook } from './board.js';
 import { Units, gruntFigure, shipModel } from './units.js';
@@ -548,6 +548,10 @@ class Renderer {
       // the steep top-down angle for building, and for the RAID's grid walk (BOMBER_UC.md step 1: the camera comes down to the land)
       const building = m.phase === Phase.Repair || m.onBeach;
       this.fx.uTime.value = seconds;
+      // a lost round: what the free ring filled in IS the breach (MatchModel._replayHome); kept open on screen through SCORE and the fate card
+      if (view.events.some((e) => e instanceof LifeLost)) this.breach = view.events.filter((e) => e instanceof RingBuilt).flatMap((e) => e.cells.map((c) => ({ x: c.x, y: c.y, slot: e.slot })));
+      if (this.breach && m.phase !== Phase.Score && m.phase !== Phase.Decide) this.breach = null;
+      this.board.setBreach(this.breach || null);
       this.board.events(view.events);
       this.board.update(dt, seconds, this.rig.k);
       this.units.events(view.events);
