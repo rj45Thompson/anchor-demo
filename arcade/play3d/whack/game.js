@@ -1,0 +1,68 @@
+// Whack a mole. START, then tap the moles as they pop up out of the Tripo cabinet's six holes. They come faster as the clock runs down.
+import {T, model, stage, button, beep, jingle, say, best, ready, loop} from '../common.js';
+const {r, scene, cam} = stage({fov: 40}); r.localClippingEnabled = true;
+const H = 1.6;
+const [cab, mole] = await Promise.all([model('whack-cabinet', H, {h: true}), model('mole', 0.36, {h: true})]);
+scene.add(cab); cab.updateMatrixWorld(true);
+cab.traverse((n) => { if (n.isMesh) { n.receiveShadow = true; n.material.side = T.DoubleSide; } });
+const ray = new T.Raycaster();
+const holes = [];
+for (const [row, z] of [[0, -0.064], [1, 0.32]]) for (const [col, x] of [[0, -0.338], [1, 0], [2, 0.338]]) {
+  ray.set(new T.Vector3(x + 0.135, 2.5, z), new T.Vector3(0, -1, 0));
+  const top = ray.intersectObject(cab, true)[0]?.point.y ?? H * 0.52;
+  const o = mole.clone(true), plane = new T.Plane(new T.Vector3(0, 1, 0), -(top - 0.004));
+  o.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); n.material.clippingPlanes = [plane]; n.castShadow = true; } });
+  o.visible = false; scene.add(o);
+  holes.push({x, z, top, o, k: 0, up: false, t: 0, hit: 0, key: [['KeyQ', 'KeyW', 'KeyE'], ['KeyA', 'KeyS', 'KeyD']][row][col]});
+}
+// stars that fly out of a bonk
+const stars = [], sc = document.createElement('canvas'); sc.width = sc.height = 64;
+{ const g = sc.getContext('2d'); g.translate(32, 32); g.fillStyle = '#ffe14d'; g.shadowColor = '#ff9a00'; g.shadowBlur = 10; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, R = i % 2 ? 11 : 26; g.lineTo(Math.cos(a) * R, Math.sin(a) * R); } g.fill(); }
+const starMat = new T.SpriteMaterial({map: new T.CanvasTexture(sc), depthTest: false});
+let state = 'idle', time = 40, score = 0, combo = 0, next = 0, shake = 0;
+const $ = (s) => document.querySelector(s);
+const go = button('#go', () => { if (state === 'play') return; state = 'play'; time = 40; score = 0; combo = 0; next = 0.4; $('#score').textContent = '0'; go.hidden = true; say('BONK THEM!', 1200); jingle(); }, 'Space');
+function bonk(h) {
+  if (state !== 'play') return;
+  if (h && h.up && h.k > 0.25 && !h.hit) {
+    h.hit = 0.001; h.up = false; combo++; score += combo >= 10 ? 30 : combo >= 5 ? 20 : 10; $('#score').textContent = score; shake = 0.05;
+    beep(520, 0.09, 'square', 0.07, 0, -260); beep(160, 0.16, 'triangle', 0.09);
+    if (combo === 5 || combo === 10) say(combo === 5 ? 'x2!' : 'x3!', 900);
+    for (let i = 0; i < 5; i++) { const s = new T.Sprite(starMat); s.scale.setScalar(0.11); s.position.set(h.x, h.top + 0.3, h.z + 0.1); s.renderOrder = 9; scene.add(s); stars.push({s, t: 0, v: new T.Vector3((Math.random() - 0.5) * 1.6, 0.6 + Math.random(), (Math.random() - 0.3))}); }
+  } else { combo = 0; beep(110, 0.1, 'sawtooth', 0.03); }
+}
+addEventListener('pointerdown', (e) => {
+  if (e.target.id !== 'c') return;
+  // the hole nearest the finger on the screen, if it is near at all
+  let bestH = null, bd = Math.min(innerWidth, innerHeight) * 0.14;
+  const v = new T.Vector3();
+  for (const h of holes) { v.set(h.x, h.top + 0.15, h.z).project(cam); const d = Math.hypot((v.x + 1) / 2 * innerWidth - e.clientX, (1 - v.y) / 2 * innerHeight - e.clientY); if (d < bd) { bd = d; bestH = h; } }
+  bonk(bestH);
+});
+addEventListener('keydown', (e) => { if (e.repeat) return; const h = holes.find((h) => h.key === e.code); if (h) bonk(h); });
+loop((dt) => {
+  if (state === 'play') {
+    time -= dt; next -= dt;
+    const hard = 1 - time / 40;
+    if (next <= 0) { const free = holes.filter((h) => !h.up && h.k < 0.02 && !h.hit); if (free.length) { const h = free[Math.floor(Math.random() * free.length)]; h.up = true; h.t = 1.25 - 0.65 * hard; beep(330, 0.08, 'sine', 0.03, 0, 220); } next = (0.85 - 0.5 * hard) * (0.6 + Math.random() * 0.8); }
+    for (const h of holes) if (h.up && (h.t -= dt) <= 0) { h.up = false; combo = 0; }
+    if (time <= 0) { time = 0; state = 'over'; holes.forEach((h) => { h.up = false; }); const b = best('whack', score); say(score >= b ? 'NEW BEST: ' + score : 'TIME! ' + score + '  (best ' + b + ')', 0); jingle(); setTimeout(() => { go.textContent = 'AGAIN'; go.hidden = false; }, 1200); }
+  }
+  $('#time').textContent = Math.ceil(time);
+  for (const h of holes) {
+    if (h.hit) { h.hit += dt; h.k = Math.max(0, h.k - dt * 3.2); if (h.hit > 0.55 && h.k <= 0) h.hit = 0; }
+    else h.k += ((h.up ? 1 : 0) - h.k) * Math.min(1, dt * (h.up ? 16 : 11));
+    h.o.visible = h.k > 0.01;
+    const squash = h.hit ? Math.sin(Math.min(1, h.hit * 5) * Math.PI) * 0.35 : 0, pop = h.up ? Math.sin(Math.min(1, h.k) * Math.PI) * 0.12 : 0;
+    h.o.scale.set(1 + squash - pop * 0.5, 1 - squash + pop, 1 + squash - pop * 0.5);
+    h.o.position.set(h.x, h.top - 0.41 + h.k * 0.36, h.z);
+  }
+  for (let i = stars.length - 1; i >= 0; i--) { const p = stars[i]; p.t += dt; p.v.y -= 4 * dt; p.s.position.addScaledVector(p.v, dt); p.s.scale.setScalar(0.11 * (1 - p.t / 0.6)); if (p.t > 0.6) { scene.remove(p.s); stars.splice(i, 1); } }
+  shake *= Math.exp(-dt * 12);
+  const up = Math.max(0, Math.min(1, (1.3 - cam.aspect) / 0.8)), D = 1.75 + 1.35 * up;
+  cam.position.set((Math.random() - 0.5) * shake, 1.95 + 0.55 * up + (Math.random() - 0.5) * shake, 0.3 + D);
+  cam.lookAt(0, 0.95, 0.05);
+  r.render(scene, cam);
+});
+window.__game = {holes, bonk, get state() { return state; }, get score() { return score; }};
+ready(); say('WHACK A MOLE', 1500);
