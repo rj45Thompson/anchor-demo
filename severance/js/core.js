@@ -91,9 +91,34 @@ export class Game {
     this.start(floor);
   }
 
+  // between the set pieces, small ones: where, when, how many, which and from where are different every time
+  withSwarms(plan) {
+    const beats = plan.beats.map((b) => b), out = [], kinds = Object.keys(KINDS).filter((k) => KINDS[k].small);
+    let since = 1;
+    for (let i = 0; i < beats.length; i++) {
+      const b = beats[i], prev = i ? beats[i - 1] : { at: 0 };
+      const end = prev.creep ? prev.at + prev.creep.length : prev.at;
+      const gap = b.at - end;
+      since++;
+      if (i && gap >= 4.5 && since >= 2 && this.rand() < 0.75) {
+        since = 0;
+        const n = this.rand() < 0.45 ? 3 : 2, swarm = [];
+        let after = 0.2;
+        for (let k = 0; k < n; k++) {
+          const kind = kinds[this.rand() * kinds.length | 0], f = KINDS[kind].froms;
+          swarm.push(m(kind, f[this.rand() * f.length | 0], after, 2.6 + this.rand() * 1.6));
+          after += 0.35 + this.rand() * 1.1;
+        }
+        out.push({ at: end + gap * (0.3 + this.rand() * 0.45), fight: swarm, swarm: true });
+      }
+      out.push(b);
+    }
+    return Object.assign({}, plan, { beats: out });
+  }
+
   start(floor) {
     this.floor = floor;
-    this.plan = FLOORS[floor];
+    this.plan = this.withSwarms(FLOORS[floor]);
     this.s = 0; this.beat = 0;
     this.phase = 'walk'; this.phaseT = 0; this.hold = 0;
     this.monsters = []; this.enc = null; this.freeze = null; this.recover = 0;
@@ -181,7 +206,9 @@ export class Game {
     if (!mon || mon.state === 'pending' || mon.state === 'dead' || mon.state === 'leave' || mon.cool > 0) return 'no';
     if (mon.mode === 'still') { if (mon.state !== 'opening') { this.take(mon, 'moved'); return 'taken'; } mon.mode = 'fight'; this.phase = 'fight'; }
     if (mon.mode === 'sleep') { this.wake(mon); return 'woke'; }
-    const body = this.strict && zones.every((z) => z === 'torso');
+    const small = KINDS[mon.kind].small;
+    if (small && KINDS[mon.kind].rig === 'any') zones = ['torso'];
+    const body = !small && this.strict && zones.every((z) => z === 'torso');
     mon.cool = body ? 0.6 : 0.16;
     let dmg = 0;
     const severed = [];
@@ -193,7 +220,7 @@ export class Game {
       this.stats.limbs++;
       if (z === 'lLeg' || z === 'rLeg') mon.crawling = true;
     }
-    mon.hp -= dmg + Math.max(0, severed.length - 1);
+    mon.hp -= small ? mon.hp : dmg + Math.max(0, severed.length - 1);
     if (mon.hp <= 0) {
       if (zones.includes('head') && !mon.lost.head) { mon.lost.head = true; severed.push('head'); this.stats.heads++; }
       mon.state = 'dead'; mon.t = 0;

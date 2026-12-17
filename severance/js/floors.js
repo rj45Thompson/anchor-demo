@@ -17,12 +17,17 @@ export const KINDS = {
   hollow: { model: 'hollow', hp: 5, height: 1.74, hunts: 2.3 },      // drawn by movement: flail and it comes this much faster
   gaunt: { model: 'gaunt', hp: 6, height: 2.08, ribbed: true },      // the body feels nothing: take its limbs or its head
   cantor: { model: 'cantor', hp: 6, height: 2.1, hears: 2.4 },       // hunts sound: fast while it hears you, slow in silence
-  warden: { model: 'warden', hp: 18, height: 2.5, boss: true },      // the last one. a bite does not end it, and it makes you hold still
+  warden: { model: 'warden', hp: 18, height: 2.5, boss: true },
+  // the small ones: one good cut ends them, but they are quick and they do not come alone
+  infant: { model: 'infant', hp: 2, height: 0.95, small: true, froms: ['behind', 'low', 'side-l', 'side-r'] },
+  skitter: { model: 'skitter', hp: 2, length: 0.8, small: true, rig: 'any', froms: ['behind', 'vent', 'dark'] },
+  crawler: { model: 'crawler', hp: 2, length: 1.0, small: true, rig: 'any', froms: ['ceiling'] },
+  worm: { model: 'worm', hp: 2, length: 1.1, small: true, rig: 'any', froms: ['vent', 'behind'] },      // the last one. a bite does not end it, and it makes you hold still
 };
 
 export const FLOORS = [
   {
-    number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF',
+    number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF', zones: [[10, 'ward'], [99, 'flesh']],
     beats: [
       { at: 3, scare: 'breath' },
       { at: 7, fight: [m('flayed', 'dark', 1.2, 6.0)] },
@@ -38,7 +43,7 @@ export const FLOORS = [
     ],
   },
   {
-    number: 2, name: 'THE CELLAR', path: 'FFFRFFFFLFFFLFFFFRFFFF',
+    number: 2, name: 'THE CELLAR', path: 'FFFRFFFFLFFFLFFFFRFFFF', zones: [[11, 'brick'], [99, 'rust']],
     beats: [
       { at: 5, scare: 'whisper' },
       { at: 10, fight: [m('hollow', 'ceiling', 0.3, 3.2), m('bloated', 'dark', 2.6, 4.6)] },
@@ -53,7 +58,7 @@ export const FLOORS = [
     ],
   },
   {
-    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFFFFFF',
+    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFFFFFF', zones: [[10, 'hive'], [22, 'bone'], [99, 'throne']],
     beats: [
       { at: 5, scare: 'eyes' },
       { at: 11, fight: [m('gaunt', 'door-l', 0.2, 3.0), m('hollow', 'door-r', 1.4, 2.8)] },

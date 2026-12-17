@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { Game, FLOORS, KINDS, MAX_HP, cutBy } from './core.js';
 import { World, EYE } from './world.js';
 import { MonsterView, ready as modelsReady } from './monsters.js';
+import { SmallView } from './small.js';
+const viewFor = (m, frame) => new (KINDS[m.kind].rig === 'any' ? SmallView : MonsterView)(scene, m, frame, gore);
 import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
 import * as audio from './audio.js';
@@ -65,6 +67,7 @@ addEventListener('resize', resize);
 let state = 'title', game = null, mode = 'dev', way = 'camera';   // mode 'dev' is swipe play: on the menu for everyone
 let views = new Map(), bodies = [], fightFrame = null, figure = null, eyes = null;
 let slowT = 0;
+let lookLow = 0;
 let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
 let banner = null, overTimer = 0, downTimer = 0;
 const dev = { down: false, speed: 0, noise: 0, noiseHeld: 0, noiseT: 0, last: null };
@@ -541,7 +544,14 @@ function moveCamera(dt) {
   let watch = 0;
   for (const v of views.values()) if (v.rag && v.deadT < 2.6) watch = Math.max(watch, Math.sin(Math.min(1, v.deadT / 2.6) * Math.PI) * 0.42);
   lookDown += (watch - lookDown) * Math.min(1, dt * 4);
-  camera.lookAt(camera.position.x + look.x, eye - (creeping ? 0.16 : 0.03) - lookDown + fall * 0.9, camera.position.z + look.z);
+  // small ones come in under the line of sight: the head drops to find them
+  let low = 0;
+  for (const v of views.values()) if (v.def.small && !v.dead && v.root.visible && v.root.position.y < 1.4) {
+    const d = Math.hypot(v.root.position.x - camera.position.x, v.root.position.z - camera.position.z);
+    low = Math.max(low, Math.min(0.42, Math.atan2(1.15, Math.max(1.2, d)) * 0.62));
+  }
+  lookLow += (low - lookLow) * Math.min(1, dt * 4);
+  camera.lookAt(camera.position.x + look.x, eye - (creeping ? 0.16 : 0.03) - Math.max(lookDown, lookLow) + fall * 0.9, camera.position.z + look.z);
   camera.rotateZ(fall * 0.5);
   if (shake > 0.002) {
     const s2 = reduce ? shake * 0.35 : shake;
@@ -591,7 +601,7 @@ function tick(real, now) {
     world.update(dt, T);
     gore.update(dt);
     if (game && fightFrame) {
-      for (const m of game.monsters) if (!views.has(m.id)) views.set(m.id, new MonsterView(scene, m, fightFrame, gore));
+      for (const m of game.monsters) if (!views.has(m.id)) views.set(m.id, viewFor(m, fightFrame));
     }
     for (const [id, v] of views) {
       const m = game && game.monsters.find((x) => x.id === id);
@@ -636,7 +646,7 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-Promise.all([modelsReady(), world.loadDoor(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
+Promise.all([modelsReady(), world.loadDoor(), world.zones.load(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
   if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';

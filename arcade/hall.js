@@ -53,13 +53,20 @@ export function buildHall(V, root, {high}) {
   const ct = tex(ROOM === 'school' ? labFloor(canvas, high ? 1024 : 512) : carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
   const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: 0.1, roughness: 0.95, color: 0xb4aed0}), 0, 0, midZ);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = high;
+  if (ROOM !== 'school') { const im = new Image();   // the printed carpet (SOURCES.txt), into the same texture; the drawn one stands until it is in
+    im.onload = () => { ct.image.getContext('2d').drawImage(im, 0, 0, ct.image.width, ct.image.height); ct.needsUpdate = true; };
+    im.src = new URL('./arcade-carpet.webp', import.meta.url).href; }
 
   /* the walls: dark upright panels, a skirting, a chrome rail */
   const panel = ROOM === 'school' ? labWall(canvas) : canvas(256, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#07050f'); gr.addColorStop(1, '#1d1438'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = '#0004'; g.fillRect(0, 0, 10, h); g.fillStyle = '#ffffff12'; g.fillRect(10, 0, 3, h);
   });
-  const wall = (len) => new T.MeshStandardMaterial({map: tex(panel, [len / 2.2, 1]), roughness: 0.7, metalness: 0.15});
+  const walls = [], wall = (len) => { const m = new T.MeshStandardMaterial({map: tex(panel, [len / 2.2, 1]), roughness: 0.7, metalness: 0.15}); walls.push([m, len]); return m; };
+  if (ROOM !== 'school') new T.TextureLoader().load(new URL('./hall-walls-and-ceiling.webp', import.meta.url).href, (t) => {   // painted acoustic panels (SOURCES.txt); the gradient stands until it is in
+    t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping;
+    for (const [m, len] of walls) { m.map.dispose(); m.map = t.clone(); m.map.repeat.set(len / 5.3, TALL / 5.3); m.map.needsUpdate = true; m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.55; m.needsUpdate = true; }
+  });
   add(new T.PlaneGeometry(W, TALL), wall(W), 0, TALL / 2, HALL.back);
   add(new T.PlaneGeometry(D, TALL), wall(D), -HALL.x, TALL / 2, midZ, Math.PI / 2);
   add(new T.PlaneGeometry(D, TALL), wall(D), HALL.x, TALL / 2, midZ, -Math.PI / 2);

@@ -10,6 +10,9 @@ document.querySelector('main').prepend(b);
 if (parent !== window) addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.repeat) b.click(); });
 // a finished challenge is remembered on this device, so the lab can say so at its machine
 const dots = document.querySelector('#dots');
+// on a phone on its side "Next one" comes up below the fold, and a right answer looks like nothing happened: bring it on screen
+const nextBtn = document.querySelector('#next');
+if (nextBtn) new MutationObserver(() => { if (!nextBtn.hidden) nextBtn.scrollIntoView({block: 'nearest'}); }).observe(nextBtn, {attributes: true, attributeFilter: ['hidden']});
 if (dots) new MutationObserver(() => {
   if ([...dots.children].every((d) => d.classList.contains('on'))) try { localStorage.setItem('lab.done.' + id, '1'); } catch (e) { /* a private window keeps nothing */ }
 }).observe(dots, {subtree: true, attributes: true, attributeFilter: ['class']});

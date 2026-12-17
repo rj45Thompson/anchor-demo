@@ -7,10 +7,10 @@ import { KINDS } from './floors.js';
 import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 
 // nothing of them comes closer to the lens than this, in metres along the floor
-const LENS = 0.72;
+export const LENS = 0.72;
 const nudge = { x: 0, z: 0 };
 // where the soles and the fallen rest: the top of the floor ribs
-const GROUND = 0.03;
+export const GROUND = 0.03;
 let clips = null;
 
 export const MODELS = {
@@ -20,11 +20,16 @@ export const MODELS = {
   gaunt: 'models/the-reliquary-v2.glb',
   cantor: 'models/the-cantor.glb',
   warden: 'models/the-warden-boss.glb',
+  infant: 'models/hunched-infant.glb',
+  skitter: 'models/skitterer.glb',
+  crawler: 'models/ceiling-crawler.glb',
+  worm: 'models/vent-worm.glb',
 };
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const loaded = new Map();
+export const getLoaded = (k) => loaded.get(k);
 
 // Loads every body that exists. A kind whose file is not there yet wears the first one that is.
 export async function ready() {
@@ -417,6 +422,11 @@ export class MonsterView {
       return;
     }
     if (this.up && this.up.t < lie.duration * SLEEP.up && mon.u < 0.55) return;
+    if (this.def.small && (s === 'coming' || s === 'strike')) {
+      // the little one comes on all fours, far too fast
+      this.play('crawl', s === 'strike' ? 3.2 : pace('crawl', 1.6, 3.6));
+      return;
+    }
     if (s === 'strike') {
       if (mon.crawling) this.play('crawl', 2);
       else if (this.track?.clip.name !== 'hook_right') this.play('hook_right', 1, { hitIn: 1.05, fade: 0.16 });
