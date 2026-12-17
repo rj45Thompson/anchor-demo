@@ -70,6 +70,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Pickups and weapons are back, on Tripo models: pipe and baguette to swing, bins, barrels, crates and planters to carry and throw. Smashed crates and barrels drop food that heals.
 - Ledger Row, Stark Tower and the Pit are painted (pictures from the Tripo batch session). The two indoor ones keep the reflections and lose the rain and lightning.
 - Walking up to something you can pick up says how (I on a keyboard, GRAB on a phone), until you have done it once.
+- On a phone held upright a third of the screen was flat grey above and below the street; the paintings now carry on into the dark.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -139,3 +140,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 12-16 21:44 pickups, weapons, food. Checked on film strips and 290 rule checks; not checked with a real controller.
 - 12-16 22:35 last three level paintings in; each looked at in game at two spots.
 - 12-16 22:43 pick-up prompt; seen on the keyboard, the phone wording not looked at.
+- 12-16 23:54 grey bands on upright phones; looked at on five levels in headless Chrome, not on a real phone.
