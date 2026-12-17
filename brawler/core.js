@@ -400,6 +400,21 @@ function enrage(g, f) {
   g.events.push({type: 'phase', kind: f.kind, id: f.id});
 }
 
+// How far a blow really goes. The numbers in MOVES are what a player's blow gets (a friendly margin); an enemy's has to look right:
+// these are measured from the clips, how far the fist or foot gets (metres, at the enemy's own size). The body being hit adds a little.
+const SEEN = {
+  presser: {cross: 1.07, kick: 1.11, upper: 0.72}, bigcoo: {cross: 1.5, kick: 1.27}, crumb: {swing: 2.51, kick: 1.47}, auditor: {kick: 1.34, cross: 1.21}, starch: {cross: 1.36},
+  baker: {jab: 0.95, upper: 0.65, kick: 1.07}, karate: {kick: 1.05, cross: 1.0}, pigeon: {jab: 0.88, kick: 1.05},
+};
+const BODY = 0.4;      // how far in front of its middle the body being hit starts
+const APART = 1.25;    // fighters are held a body apart (spaceStep, 1.1 m), and a blow has to be able to land from there
+export function reachOf(f, move) {
+  const m = MOVES[move], full = m.reach * KINDS[f.kind].size;
+  if (f.team !== 1 || m.dash || m.both || move === 'jumpkick') return full;   // the ones that carry the body in, or hit all round, do reach
+  const seen = SEEN[f.kind]?.[move];
+  return Math.min(full, Math.max(APART, seen != null ? seen + BODY : full * 0.75));
+}
+
 function power(f, m) {
   if (!f.stats) return KINDS[f.kind].dmg;
   return f.stats[m.stat] / 10;
@@ -415,7 +430,7 @@ function doHits(g, f) {
       && (o.x - f.x) * f.face > -0.3 && (o.x - f.x) * f.face < m.reach * size + 0.4 && Math.abs(o.z - f.z) < 1.25).length >= 2;
   }
   const sweep = f.move === 'kick' && f.team !== 1 && f.sweep;
-  const reach = m.reach * size + (sweep ? 0.4 : 0);
+  const reach = reachOf(f, f.move) + (sweep ? 0.4 : 0);
   const str = f.stats ? f.stats.strength / 10 : 1;
   for (const o of g.fighters) {
     if (o === f || o.team === f.team || f.hits.includes(o.id)) continue;
@@ -567,10 +582,10 @@ function think(g, f, dt) {
   if (goal) {
     const m = MOVES[goal.move];
     const long = goal.move === 'charge' || goal.move === 'cling';
-    const want = (long ? 4.2 : m.reach * k.size * 0.78);
+    const want = (long ? 4.2 : reachOf(f, goal.move) * 0.78);
     tx = target.x + side * want; tz = target.z;
     goal.patience -= dt;
-    const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : m.reach * k.size * 0.95);
+    const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : reachOf(f, goal.move) * 0.95);
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
     if (inRange && target.state !== 'down' && target.inv <= 0 && crowd < 2) {
       f.face = dx < 0 ? -1 : 1; f.goal = null;
@@ -614,6 +629,12 @@ function fighterStep(g, f, dt) {
           v.vy = 6.5; v.thrownBy = f.id; v.thrownHits = [v.id];
           g.events.push({type: 'throw', x: f.x, z: f.z});
         }
+      }
+      // until the blow lands they keep turning to whoever is nearest, so stepping round them in the wind-up does not make them swing at nothing
+      if (f.team === 1 && f.t < m.a && f.move !== 'jumpkick' && !m.both) {
+        let near = null, nd = 1e9;
+        for (const p of g.players) { if (p.state === 'ko' || p.away) continue; const d = Math.abs(p.x - f.x); if (d < nd) { nd = d; near = p; } }
+        if (near && Math.abs(near.x - f.x) > 0.05) f.face = near.x < f.x ? -1 : 1;
       }
       if (m.dash && f.t >= m.a && f.t <= m.b) f.x += f.face * m.dash * dt;
       if (f.move === 'slam') f.y = f.t < m.a ? Math.sin(f.t / m.a * Math.PI) * 2.1 : 0;

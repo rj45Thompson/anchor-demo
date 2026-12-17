@@ -700,5 +700,51 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   check(back({...C.saveData(g), x: 9999}).players[0].x < C.AREAS.ledger.length, 'and a position off the end of the street is brought back onto it');
 }
 
+{ // enemies and bosses: they turn to you before the blow, and a blow only lands where the fist or foot visibly gets to
+  const TRY = [['presser', 'cross'], ['presser', 'kick'], ['presser', 'upper'], ['bigcoo', 'cross'], ['bigcoo', 'kick'], ['crumb', 'swing'], ['crumb', 'kick'],
+    ['auditor', 'kick'], ['auditor', 'cross'], ['starch', 'cross'], ['baker', 'jab'], ['karate', 'kick'], ['pigeon', 'jab']];
+  const arena = (kind, move, gap, side) => {
+    const g = C.newGame({area: 'yards'}), p = g.players[0];
+    g.spawnT = 0; p.x = 30;
+    for (let i = 0; i < 600 && !g.fighters.some((f) => f.team === 1); i++) C.step(g, 1 / 60, [{}]);
+    const e = g.fighters.find((f) => f.team === 1);
+    g.fighters = [p, e]; g.objects = []; g.spawnT = 1e9; g.lock = null;
+    Object.assign(e, {kind, hp: 1e6, max: 1e6, x: 20, z: 2.4, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', t: 0, move: null, inv: 0, frozen: false, think: 99, face: -side, goal: {move, patience: 9}, limbs: {armR: 999, armL: 999, legR: 999, legL: 999}});
+    Object.assign(p, {x: 20 + side * gap, z: 2.4, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', t: 0, move: null, face: -side, inv: 0, hp: 1e6, hold: null, buffer: null});
+    return {g, p, e};
+  };
+  const step = (g) => C.step(g, 1 / 60, [{}]);
+  const cases = [];
+  for (const [kind, move] of TRY) {
+    const m = C.MOVES[move], rule = m.reach * C.KINDS[kind].size;
+    // 1. you step round them during the wind-up: they have to be facing you when the blow comes
+    for (const side of [-1, 1]) {
+      const {g, p, e} = arena(kind, move, 0.9, side);
+      for (let i = 0; i < 120 && e.state !== 'attack'; i++) step(g);
+      p.x = e.x - side * 0.9;   // now behind them
+      let faced = null;
+      for (let i = 0; i < 90 && e.state === 'attack'; i++) { step(g); if (faced === null && e.t >= m.a) faced = (p.x - e.x) * e.face > 0; }
+      cases.push([`${kind} ${move}: stepping round them in the wind-up, they are facing you when it lands (from the ${side < 0 ? 'left' : 'right'})`, faced === true]);
+    }
+    // 2. out past where the fist or foot gets to, it must not hit
+    const far = arena(kind, move, 0.9, 1), seen = C.reachOf(far.e, move);
+    if (seen < rule - 0.15) {   // (where the rules and the picture agree there is nothing to hold back)
+      for (let i = 0; i < 120 && far.e.state !== 'attack'; i++) step(far.g);
+      far.p.x = far.e.x + seen + 0.1;
+      const hp0 = far.p.hp;
+      for (let i = 0; i < 90 && far.e.state === 'attack'; i++) step(far.g);
+      cases.push([`${kind} ${move}: a blow that visibly falls short does not hit (${rule.toFixed(2)} m on paper, ${seen.toFixed(2)} m in the picture)`, far.p.hp === hp0]);
+    }
+    // 3. and close enough for the fist to touch, it does
+    const near = arena(kind, move, 0.9, 1);
+    for (let i = 0; i < 120 && near.e.state !== 'attack'; i++) step(near.g);
+    near.p.x = near.e.x + 0.8;
+    const hp1 = near.p.hp;
+    for (let i = 0; i < 90 && near.e.state === 'attack'; i++) step(near.g);
+    cases.push([`${kind} ${move}: a blow that reaches them does hit`, near.p.hp < hp1]);
+  }
+  for (const [what, ok] of cases) check(ok, what);
+}
+
 console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} passed`);
 process.exit(bad ? 1 : 0);

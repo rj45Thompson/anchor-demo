@@ -18,6 +18,10 @@ with sync_playwright() as p:
     pg = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True).new_page()
     url = f'http://127.0.0.1:{srv.server_port}/brawler/'
     def ready(): pg.wait_for_function('window.__suds && !document.body.classList.contains("booting")', timeout=40000)
+    def tap_back():   # on a phone the arcade's BACK tucks itself into a tab after a few seconds; a tap on the tab brings it out
+        if not pg.is_visible('#fsBack'):
+            pg.tap('#fsTab'); pg.wait_for_timeout(300)
+        pg.tap('#fsBack')
     pg.goto(url); ready()
     check(not pg.query_selector('#two'), 'a phone on its own is not offered 2 players here')
     pg.tap('#versus'); pg.wait_for_timeout(300)
@@ -28,7 +32,7 @@ with sync_playwright() as p:
     check(not pg.query_selector('#join'), 'nor Player 2 joins in the pause menu')
     pg.tap('#back'); pg.wait_for_timeout(300)
     pg.evaluate('__suds.g.money = 123')
-    pg.tap('#fsBack'); pg.wait_for_timeout(500)
+    tap_back(); pg.wait_for_timeout(500)
     check(pg.url == url, 'BACK during a fight does not leave at once')
     check(pg.is_visible('#leave'), 'it asks first')
     pg.tap('#back'); pg.wait_for_timeout(400)
@@ -42,7 +46,7 @@ with sync_playwright() as p:
     pg.tap('#cont'); pg.wait_for_timeout(700)
     check(pg.evaluate('__suds.g.money') == 123, 'Continue has the cash you left with')
     pg.evaluate('__suds.g.money = 456')
-    pg.tap('#fsBack'); pg.wait_for_timeout(400)
+    tap_back(); pg.wait_for_timeout(400)
     with pg.expect_navigation(timeout=15000):
         pg.tap('#leave')
     pg.goto(url); ready()
