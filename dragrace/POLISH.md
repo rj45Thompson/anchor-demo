@@ -12,6 +12,8 @@
 - [ ] back-chip-strip - the arcade's rounded BACK chip is the last preset on the result screen's top row - done when the strip draws its own back plate
 
 ## DONE
+- [x] back-over-got-it - on a phone the arcade's BACK lay over the graphics note's Got it, so it could not be pressed; the note starts under BACK now (dragrace/load_check.py presses it)
+- [x] roadside-trees - real trees (two Tripo models) stand along both walls of the strip; the far forest is unchanged
 - [x] track-models - the light poles down the strip and the gantry over the finish line are the Tripo models (dragrace/models/)
 - [x] start-lights-model - the start tree is the Tripo two-column model (dragrace/models/), with the run's own bulbs and glow on it; the plain post shows only if it fails to load
 - [x] vfx-swap - nitrous fires a flame from the back of the car and tyre smoke is the baked effect from vfx/lib (the drawn puffs stay only if it fails to load); dragrace/vfx_check.py plays it
@@ -35,3 +37,5 @@
 - 2026-12-16 vfx-swap. Checked: vfx_check.py (effects load, nitrous flame, no page errors; frame read), dragrace.test, story.test, first_race.py. Not checked: tyre smoke by eye during a real wheelspin, a phone, sparks and dust (this strip has no contact or off-track).
 - 2026-12-16 Tripo start lights fitted. Checked: a desktop frame at the green, dragrace.test, story.test, first_race.py. Not checked: a phone.
 - 2026-12-16 Tripo poles and finish gantry. Checked: models load, a mid-run frame (poles), dragrace.test, story.test, first_race.py. Not checked: the gantry by eye, frame rate with the poles, a phone. Not fitted: the barrier (the walls carry the DRAG STRIP lettering), the coupe (a player car needs its own physics file).
+- 2026-12-16 Tripo roadside trees. Checked: a mid-run frame, dragrace.test, story.test, first_race.py. Not checked: frame rate on a phone.
+- 2026-12-16 back-over-got-it. Checked: load_check.py (failed on main before the fix), dragrace.test, story.test. Not checked: a real phone.

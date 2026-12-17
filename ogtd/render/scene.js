@@ -10,38 +10,48 @@ import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 const U = 1 / 160; // world units -> scene units (one tower tile = 1)
 const touch = matchMedia('(pointer: coarse)').matches;
 
+// Loaded before the game starts: the board, the two basic towers and the enemies of the first waves.
 const MODELS = {
-  castle: 'castle', cannon: 'cannon', tower: 'tower', goblin: 'goblin', knight: 'knight', kite: 'kite', bomb: 'bomb', barrel: 'barrel',
-  treasure: 'treasure', oak: 'oak', bush: 'bush', rockS: 'rock_small', rockL: 'rock_large', houseA: 'house_a', houseB: 'house_b',
-  hollow: 'hollow', gaunt: 'gaunt', bloated: 'bloated', flayed: 'flayed',
-  grass: 'ground_grass', straight: 'ground_pathStraight', bend: 'ground_pathBend', ring: 'statue_ring', obelisk: 'statue_obelisk', head: 'statue_head', rockTall: 'rock_tallA',
-  boulder: 'rock_largeA', stone: 'stone_smallA', log: 'log', campfire: 'campfire_stones', treeS: 'tree_small', treeOak: 'tree_oak',
-  pineA: 'tree_pineRoundA', pineC: 'tree_pineRoundC', treeD: 'tree_default', treeT: 'tree_detailed', bushK: 'plant_bushDetailed',
-  pot: 'pot_large',
-  mush: 'mushroom_tanTall', mushR: 'mushroom_redGroup', stump: 'stump_round',
-  towerFire: 'fire-tower-1', towerWater: 'water-tower-1', towerNature: 'nature-tower-1', towerEarth: 'earth-tower-1', towerLight: 'light-tower-1', towerDark: 'dark-tower-1',
-  towerFire2: 'fire-tower-2', towerFire3: 'fire-tower-3', towerFire4: 'fire-tower-pure', towerWater2: 'water-tower-2', towerWater3: 'water-tower-3', towerWater4: 'water-tower-pure',
-  towerNature2: 'nature-tower-2', towerNature3: 'nature-tower-3', towerNature4: 'nature-tower-pure', towerEarth2: 'earth-tower-2', towerEarth3: 'earth-tower-3', towerEarth4: 'earth-tower-pure',
+  castle: 'castle', cannon: 'cannon', tower: 'tower', goblin: 'goblin', knight: 'knight', kite: 'kite', bomb: 'bomb',
+  rockS: 'rock_small', rockL: 'rock_large', houseA: 'house_a', houseB: 'house_b',
+  grass: 'ground_grass', straight: 'ground_pathStraight', bend: 'ground_pathBend', stone: 'stone_smallA', log: 'log',
+};
+// Loaded when first needed, so a phone downloads only the towers and enemies it actually sees. Until a model has
+// arrived something from MODELS stands in for it.
+const LAZY = {
+  hollow: 'hollow', bloated: 'bloated', flayed: 'flayed',
   troll: 'regen-troll', healer: 'healer', tinman: 'mechanical', imp: 'time-lapse-imp', giant: 'boss-crowned-giant',
+  portal: 'spawn-portal', shrine: 'guardian-shrine', arrow: 'arrow-projectile', scaffold: 'building-scaffold', plinth2: 'tier-2-plinth', plinth3: 'tier-3-plinth',
+  broadleaf: 'broadleaf-trees', pine: 'pine-trees', bushes: 'bushes-and-mushrooms', rocks: 'maze-rocks', stump: 'stump-and-log', campfire: 'campfire-and-pot', obelisk: 'old-statues',
 };
-// Tripo exports face +X; everything here expects a model to face +Z.
-const FACES_X = new Set(Object.keys(MODELS).filter((k) => /^tower[A-Z]/.test(k) && k !== 'towerNature2').concat('troll', 'healer', 'tinman', 'imp', 'giant'));
-// The single-element towers, one model per stage. A stage with no model yet uses the last one there is, grown with the tier.
-const stages = (key, h, n) => Array.from({ length: n }, (_, i) => [i ? key + (i + 1) : key, h]);
-const ELTOWER = { FIRE: stages('towerFire', 1.45, 4), WATER: stages('towerWater', 1.45, 4), NATURE: stages('towerNature', 1.5, 4), EARTH: stages('towerEarth', 1.4, 4), LIGHT: stages('towerLight', 1.65, 1), DARK: stages('towerDark', 1.35, 1) };
-const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
+// Tripo exports face +X; everything here expects a model to face +Z. (The retextured watchtowers and cannons keep the old models' axes.)
+const FACES_X = new Set(['troll', 'healer', 'tinman', 'imp', 'giant', 'portal', 'shrine']);
 
-// Which owned model stands for which family (towers waiting for their own Meshy model are listed in POLISH.md).
-const ELPROP = { fire: 'campfire', water: 'pot', nature: 'treeS', earth: 'rockTall', light: 'obelisk', dark: 'mush' };
-const FAMBODY = {
-  ARCHER: ['tower', 1.45], CANNON: ['cannon', 0.82], FIRE: ['cannon', 0.82], WATER: ['cannon', 0.82], NATURE: ['oak', 1.5], EARTH: ['cannon', 0.82],
-  LIGHT: ['obelisk', 1.6], DARK: ['tower', 1.5], PRISM: ['tower', 1.9],
-  'WATER+DARK': ['pot', 1.0], 'EARTH+DARK': ['barrel', 1.05], 'NATURE+DARK': ['mushR', 1.0], 'WATER+EARTH': ['boulder', 0.95],
-  'FIRE+EARTH+LIGHT': ['treasure', 0.85], 'FIRE+NATURE+EARTH': ['stump', 0.8], 'NATURE+EARTH+DARK': ['treeT', 1.4], 'FIRE+NATURE+LIGHT': ['bushK', 0.95],
-  'NATURE+EARTH': ['head', 1.15], 'NATURE+LIGHT': ['treeT', 1.45], 'FIRE+NATURE': ['bushK', 0.95], 'WATER+NATURE+EARTH': ['treeD', 1.45],
-  'WATER+EARTH+DARK': ['cannon', 0.86], 'WATER+NATURE+DARK': ['pot', 1.05],
-};
-const RECIPE_EL = (fam) => fam.split('+').map((s) => s.toLowerCase()).filter((e) => e in ELPROP);
+const ELS = ['fire', 'water', 'nature', 'earth', 'light', 'dark'];
+// Tower family -> [model key, height] per stage. The six elements have a model for each of their four stages.
+const OWN = {};
+const HEIGHT = { fire: 1.45, water: 1.45, nature: 1.5, earth: 1.4, light: 1.65, dark: 1.35 };
+for (const e of ELS) {
+  OWN[e.toUpperCase()] = ['1', '2', '3', 'pure'].map((st) => {
+    const key = `tower:${e}:${st}`; LAZY[key] = `${e}-tower-${st}`;
+    if (key !== 'tower:nature:2') FACES_X.add(key);
+    return [key, HEIGHT[e]];
+  });
+  LAZY[`watch:${e}`] = `watchtower-${e}-texture`; LAZY[`drum:${e}`] = `drum-cannon-${e}-texture`;
+  LAZY[`guardian:${e}`] = `${e}-guardian`; FACES_X.add(`guardian:${e}`);
+}
+// Every pair and trio of elements has one model; tiers 2 and 3 stand on a plinth.
+for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) {
+  const sets = [[ELS[a], ELS[b]]];
+  for (let c = b + 1; c < 6; c++) sets.push([ELS[a], ELS[b], ELS[c]]);
+  for (const set of sets) {
+    const fam = set.join('+').toUpperCase(), key = 'tower:' + fam;
+    LAZY[key] = set.join('-') + '-tower'; FACES_X.add(key); OWN[fam] = [[key, 1.5]];
+  }
+}
+LAZY['tower:PRISM'] = 'prism-tower'; FACES_X.add('tower:PRISM'); OWN.PRISM = [['tower:PRISM', 1.9]];
+const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'obelisk', 'shrine', 'portal'];
+const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
 export class View {
   constructor(canvas, overlay) {
@@ -64,25 +74,39 @@ export class View {
     this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.v = new THREE.Vector3(); this.inset = { top: 0, bottom: 0, left: 0, right: 0 };
     this.cols = 10; this.rows = 17; this.sel = null; this.ghost = null; this.flash = new Map();
-    this.portraits = new Map();
+    this.portraits = new Map(); this.provisional = new Map(); this.stamp = 0;
   }
 
   async load(onProgress) {
-    const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+    this.lib.ver = 0; this.lib.pending = new Map();
     const keys = Object.keys(MODELS); let done = 0;
     await Promise.all(keys.map(async (k) => {
-      const g = await loader.loadAsync(new URL(`../assets/models/${MODELS[k]}.glb`, import.meta.url).href);
-      let skinned = false;
-      g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = !touch; if (o.isSkinnedMesh) { o.frustumCulled = false; skinned = true; } } });
-      let scene = g.scene;
-      if (FACES_X.has(k)) { scene.rotation.y = -Math.PI / 2; scene = new THREE.Group().add(g.scene); }
-      scene.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(scene, true);
-      this.lib[k] = { scene, clips: g.animations, box, skinned };
+      await this.loadOne(k, MODELS[k]);
       onProgress(++done / keys.length);
     }));
     // motion capture for walking and for the ragdolls; without it the game still plays
     this.lib.mocap = await loadClips(clipUrl('move')).catch((e) => { console.warn(e); return null; });
+  }
+
+  async loadOne(k, file) {
+    if (!this.loader) { this.loader = new GLTFLoader(); this.loader.setMeshoptDecoder(MeshoptDecoder); }
+    const g = await this.loader.loadAsync(new URL(`../assets/models/${file}.glb`, import.meta.url).href);
+    let skinned = false;
+    g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = !touch; if (o.isSkinnedMesh) { o.frustumCulled = false; skinned = true; } } });
+    let scene = g.scene;
+    if (FACES_X.has(k)) { scene.rotation.y = -Math.PI / 2; scene = new THREE.Group().add(g.scene); }
+    if (k === 'arrow') { scene.rotation.y = Math.PI; scene = new THREE.Group().add(g.scene); } // its tip points -X; shots fly along +X
+    scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(scene, true);
+    this.lib[k] = { scene, clips: g.animations, box, skinned };
+    this.lib.ver++;
+  }
+
+  // True if the model is here; otherwise starts fetching it (once) and returns false.
+  want(k) {
+    if (this.lib[k]) return true;
+    if (!this.lib.pending.has(k)) this.lib.pending.set(k, this.loadOne(k, LAZY[k]).catch((e) => console.warn('model', k, e)));
+    return false;
   }
 
   // A copy of a model, standing on y=0, centred, scaled to a height (or to a width with {width}).
@@ -107,7 +131,7 @@ export class View {
   }
 
   setBoard(b) {
-    this.b = b;
+    this.b = b; this.drawnVer = -1;
     this.board.clear();
     this.cols = b.cols; this.rows = b.rows;
     const path = new Set(b.path || []);
@@ -155,23 +179,59 @@ export class View {
     };
     const castle = put('castle', 2.3, b.castle[0], b.castle[1] + 0.35, Math.PI, { max: 2.9 });
     this.castle = castle;
-    this.portal = put('ring', 1.5, b.portal[0], b.portal[1] - 0.55, 0, { max: 1.6 });
-    // scenery around the board: owned trees, rocks and houses, placed by a fixed pattern
-    const deco = [['pineA', 1.7], ['treeD', 1.6], ['pineC', 1.9], ['rockL', 0.8], ['oak', 2.2], ['bush', 0.6], ['treeT', 1.8], ['rockS', 0.45], ['bushK', 0.55], ['treeOak', 1.9]];
+    put('houseA', 1.5, -2.6, b.rows * 0.3, 0.7, { max: 2.2 });
+    put('houseB', 1.5, b.cols + 1.7, b.rows * 0.66, -0.9, { max: 2.2 });
+    put('houseA', 1.4, b.cols + 1.9, b.rows * 0.18, -1.9, { max: 2.2 });
+    this.scenery = new Set([...SCENERY, 'rockS']); // what still has to be placed
+    for (const k of [...SCENERY, 'scaffold', 'arrow', 'troll', 'healer', 'tinman', 'imp', 'giant']) this.want(k); // in the background: the game does not wait for these
+    this.decorate();
+  }
+
+  // Trees, rocks and the spawn portal go in as their models arrive. One instanced mesh per model: there are a lot of trees.
+  decorate() {
+    const b = this.b, spots = {};
+    const add = (k, size, x, z, ry, max = 2.6) => (spots[k] ||= []).push({ size, x, z, ry, max });
+    add('portal', 1.5, b.portal[0], b.portal[1] - 0.55, 0, 1.6);
+    add('shrine', 0.9, -2.2, b.rows * 0.72, 0.5, 2);
+    add('campfire', 0.55, -1.6, b.rows * 0.42, 0.3, 1);
+    add('obelisk', 1.7, b.cols + 1.3, b.rows * 0.42, -0.5, 1);
+    add('obelisk', 1.5, -1.5, b.rows * 0.06, 0.8, 1);
+    add('stump', 0.7, b.cols + 1.2, b.rows * 0.9, 2.2, 1.3);
+    add('stump', 0.65, -1.4, b.rows * 0.93, -0.7, 1.2);
+    const deco = [['pine', 1.8], ['broadleaf', 1.7], ['pine', 2], ['rocks', 0.75], ['broadleaf', 2.1], ['bushes', 0.6], ['broadleaf', 1.8], ['rockS', 0.45], ['bushes', 0.55], ['pine', 1.9]];
+    const taken = Object.values(spots).flat();
     let i = 0;
     for (let z = -5; z < b.rows + 5; z++) for (let x = -5; x < b.cols + 5; x++) {
       const dx = x < 0 ? -x : x >= b.cols ? x - b.cols + 1 : 0, dz = z < 0 ? -z : z >= b.rows ? z - b.rows + 1 : 0;
       const d = Math.max(dx, dz); if (!d) continue;
       const h = Math.abs(Math.sin(x * 127.1 + z * 311.7) * 43758.5453) % 1;
-      if (h > (d === 1 ? 0.34 : 0.5)) continue;
+      if (h > (d === 1 ? 0.3 : touch ? 0.36 : 0.46)) continue;
       if (z < 0 && Math.abs(x - b.portal[0]) < 2 && z > -3) continue;
       if (z >= b.rows && Math.abs(x - b.castle[0]) < 3 && z < b.rows + 3) continue;
       const [k, s] = deco[(i++ * 7) % deco.length];
-      put(k, d === 1 ? s * 0.7 : s, x + (h - 0.2), z + h * 0.6, h * 20, { max: 2.6 });
+      const px = x + (h - 0.2), pz = z + h * 0.6;
+      if (taken.some((t) => (t.x - px) ** 2 + (t.z - pz) ** 2 < 1)) continue;
+      add(k, d === 1 ? s * 0.7 : s, px, pz, h * 20);
     }
-    put('houseA', 1.5, -2.6, b.rows * 0.3, 0.7, { max: 2.2 });
-    put('houseB', 1.5, b.cols + 1.7, b.rows * 0.66, -0.9, { max: 2.2 });
-    put('houseA', 1.4, b.cols + 1.9, b.rows * 0.18, -1.9, { max: 2.2 });
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    for (const [k, list] of Object.entries(spots)) {
+      if (!this.lib[k] || !this.scenery.delete(k)) continue;
+      const src = this.lib[k], dim = src.box.getSize(new THREE.Vector3()), c = src.box.getCenter(new THREE.Vector3());
+      src.scene.updateMatrixWorld(true);
+      src.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const im = new THREE.InstancedMesh(o.geometry, o.material, list.length);
+        im.castShadow = im.receiveShadow = !touch;
+        list.forEach((p, n) => {
+          const sc = Math.min(p.size / dim.y, p.max / Math.max(dim.x, dim.z));
+          m.compose(new THREE.Vector3(p.x + 0.5 - b.cols / 2, 0, p.z + 0.5 - b.rows / 2), q.setFromAxisAngle(up, p.ry), new THREE.Vector3(sc, sc, sc));
+          m.multiply(new THREE.Matrix4().makeTranslation(-c.x, -src.box.min.y, -c.z)).multiply(o.matrixWorld);
+          im.setMatrixAt(n, m);
+        });
+        im.computeBoundingSphere();
+        this.board.add(im);
+      });
+    }
   }
 
   resize(w, h, inset) {
@@ -221,24 +281,41 @@ export class View {
 
   towerModel(type) {
     const def = TOWER[type], g = new THREE.Group();
-    const own = ELTOWER[def.fam]?.[Math.min(def.tier, ELTOWER[def.fam].length) - 1];
-    const [body, h] = own || FAMBODY[def.fam] || [def.splash ? 'cannon' : 'tower', def.splash ? 0.82 : 1.45];
-    const grow = def.fam === 'ARCHER' || def.fam === 'CANNON' ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.22, 1.38][def.tier - 1];
-    const col = EL_COLOR[def.el], plain = def.el === 'composite';
-    const main = this.make(body, h * grow, { max: 1.0 * grow, tint: plain || own ? null : col, amount: 0.42 });
+    const plain = def.el === 'composite', basic = def.fam === 'ARCHER' || def.fam === 'CANNON';
+    const grow = basic ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.22, 1.38][def.tier - 1];
+    let [body, h] = def.fam === 'ARCHER' ? ['tower', 1.45] : def.fam === 'CANNON' ? ['cannon', 0.82] : def.splash ? ['cannon', 0.82] : ['tower', 1.45];
+    let want = null, base = null;
+    if (basic) { if (!plain) want = [(def.fam === 'ARCHER' ? 'watch:' : 'drum:') + def.el, h]; }
+    else if (OWN[def.fam]) {
+      want = OWN[def.fam][Math.min(def.tier, OWN[def.fam].length) - 1];
+      if (OWN[def.fam].length === 1 && def.tier > 1) base = 'plinth' + Math.min(3, def.tier);
+    }
+    let own = false, turns = body === 'cannon';
+    if (want) {
+      if (this.want(want[0])) { [body, h] = want; own = true; turns = basic && def.fam === 'CANNON'; }
+      else g.userData.partial = true;
+    }
+    let lift = 0;
+    if (base) {
+      if (this.want(base)) {
+        const p = this.make(base, 1.05, { width: true });
+        p.scale.y = Math.min(1, (def.tier > 2 ? 0.5 : 0.38) / p.userData.height);
+        g.add(p);
+        p.updateMatrixWorld(true);
+        const hit = new THREE.Raycaster(new THREE.Vector3(0.03, 5, 0.03), new THREE.Vector3(0, -1, 0)).intersectObject(p, true)[0];
+        lift = (hit ? hit.point.y : p.userData.height * p.scale.y * 0.75) - 0.02;
+      } else g.userData.partial = true;
+    }
+    const size = base ? h * (1 + (grow - 1) * 0.4) : h * grow;
+    const main = this.make(body, size, { max: base ? 0.86 : 1.0 * grow, tint: plain || own ? null : EL_COLOR[def.el], amount: 0.42 });
+    main.position.y = lift;
     main.name = 'body'; g.add(main);
-    g.userData.turns = body === 'cannon'; g.userData.front = !!own; g.userData.height = main.userData.height;
-    let els = own ? [] : def.fam === 'ARCHER' || def.fam === 'CANNON' ? (plain ? [] : [def.el]) : def.fam === 'PRISM' ? Object.keys(ELPROP) : RECIPE_EL(def.fam);
-    els.forEach((e, i) => {
-      const a = els.length === 1 ? 0.8 : i / els.length * Math.PI * 2 + 0.8;
-      const p = this.make(ELPROP[e], e === 'fire' ? 0.22 : 0.42, { max: 0.34, tint: EL_COLOR[e], amount: 0.6 });
-      p.position.set(Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4); g.add(p);
-    });
+    g.userData.turns = turns; g.userData.front = own && !basic; g.userData.height = lift + main.userData.height;
     return g;
   }
 
   creepModel(c) {
-    let key = 'goblin', h = 0.62, tint = EL_COLOR[c.armor], amount = c.armor === 'composite' ? 0 : 0.3;
+    let key = 'goblin', h = 0.62, tint = EL_COLOR[c.armor], amount = c.armor === 'composite' ? 0 : 0.3, later = null;
     const a = c.ability;
     if (c.fly) { key = 'kite'; h = 0.7; }
     else if (c.kind === 'guardian') { key = c.element === 'dark' || c.element === 'earth' ? 'bloated' : 'knight'; h = 1.35; amount = 0.55; }
@@ -252,6 +329,11 @@ export class View {
     else if (a === 'fast') { key = 'goblin'; h = 0.55; }
     else if (a === 'regen') { key = 'troll'; h = 0.82; amount = 0.08; }
     else if (c.armor === 'earth' || c.armor === 'light' || c.armor === 'dark') { key = 'knight'; h = 0.72; }
+    if (c.kind === 'guardian' && !c.fly && ELS.includes(c.element)) {
+      if (this.want(`guardian:${c.element}`)) { key = `guardian:${c.element}`; amount = 0; } else { later = `guardian:${c.element}`; key = 'knight'; }
+    } else if (!this.lib[key] && !this.want(key)) { // still on its way: something already loaded walks in its place
+      later = key; key = key === 'hollow' || key === 'imp' || key === 'troll' ? 'goblin' : 'knight'; amount = 0.45;
+    }
     h *= 1.18;
     const size = c.fly ? 0.95 : h, opts = { max: 1.5, width: c.fly, tint: amount ? tint : null, amount };
     const g = this.make(key, size, opts);
@@ -270,7 +352,7 @@ export class View {
       const clip = clips.find((k) => (a === 'fast' ? /run/i : /walk/i).test(k.name)) || clips[0];
       const act = mixer.clipAction(clip); act.play(); act.time = (c.id * 0.37) % clip.duration;
     }
-    return { obj: g, mixer, actor, key, size, opts, fly: !!c.fly, big: c.kind === 'boss' || c.kind === 'guardian', height: g.userData.height, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.42 };
+    return { obj: g, mixer, actor, later, key, size, opts, fly: !!c.fly, big: c.kind === 'boss' || c.kind === 'guardian', height: g.userData.height, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.42 };
   }
 
   actor(root) {
@@ -341,7 +423,12 @@ export class View {
 
   shotModel(s) {
     const def = TOWER[s.type];
-    if (def.fam === 'ARCHER') { const g = new THREE.Group(), m = this.make('log', 0.42, { width: 0.42, tint: EL_COLOR[s.el], amount: 0.5 }); m.scale.set(1, 0.3, 0.3); g.add(m); g.userData.arrow = true; return g; }
+    if (def.fam === 'ARCHER') {
+      const g = new THREE.Group();
+      if (this.want('arrow')) g.add(this.make('arrow', 0.5, { width: 0.5, tint: s.el === 'composite' ? null : EL_COLOR[s.el], amount: 0.3 }));
+      else { const m = this.make('log', 0.42, { width: 0.42, tint: EL_COLOR[s.el], amount: 0.5 }); m.scale.set(1, 0.3, 0.3); g.add(m); }
+      g.userData.arrow = true; return g;
+    }
     if (def.splash) return this.make('bomb', 0.28, { tint: s.el === 'composite' ? null : EL_COLOR[s.el], amount: 0.5 });
     return this.make('stone', 0.22, { width: 0.26, tint: EL_COLOR[s.el], amount: 0.75 });
   }
@@ -349,6 +436,8 @@ export class View {
   // A small picture of a tower for the menus, rendered from its own model.
   portrait(type) {
     if (this.portraits.has(type)) return this.portraits.get(type);
+    const waiting = this.provisional.get(type);
+    if (waiting && waiting.ver === this.lib.ver) return waiting.url;
     const size = 160, rt = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace });
     const sc = new THREE.Scene();
     sc.add(new THREE.HemisphereLight('#fff6e0', '#4a5a3a', 2));
@@ -365,9 +454,14 @@ export class View {
     const cv = document.createElement('canvas'); cv.width = cv.height = size;
     const img = new ImageData(size, size);
     for (let y = 0; y < size; y++) img.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
+    if (m.userData.partial) { const n = ++this.stamp; img.data.set([n & 255, n >> 8 & 255, 7, 6], 0); } // a mark, so this exact picture can be found and replaced
     cv.getContext('2d').putImageData(img, 0, 0);
     const url = cv.toDataURL();
-    this.portraits.set(type, url);
+    if (m.userData.partial) this.provisional.set(type, { url, ver: this.lib.ver, shown: (waiting ? waiting.shown : []).concat(url) });
+    else {
+      this.portraits.set(type, url);
+      if (waiting) { this.provisional.delete(type); for (const im of document.querySelectorAll('img')) if (waiting.shown.includes(im.getAttribute('src'))) im.src = url; }
+    }
     return url;
   }
 
@@ -395,13 +489,18 @@ export class View {
   }
 
   sync(g, dt, speed) {
+    const fresh = this.seenVer !== this.lib.ver; // a model arrived since the last frame
+    if (fresh) {
+      this.seenVer = this.lib.ver;
+      for (const type of [...this.provisional.keys()]) this.portrait(type);
+    }
     // towers
     const seen = new Set();
     for (const t of g.towers) {
       seen.add(t.id);
       let e = this.towers.get(t.id);
-      if (!e || e.type !== t.type) {
-        if (e) this.scene.remove(e.obj);
+      if (!e || e.type !== t.type || (fresh && e.obj.userData.partial)) {
+        if (e) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); }
         const obj = this.towerModel(t.type);
         if (t.clone) obj.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.6; } });
         const [x, z] = this.toScene(t.x, t.y); obj.position.set(x, 0, z);
@@ -409,6 +508,10 @@ export class View {
         e = { obj, type: t.type, body: obj.getObjectByName('body'), yaw: 0 };
         this.towers.set(t.id, e);
       }
+      if (t.busy > 0 && !e.scaffold && this.want('scaffold')) {
+        e.scaffold = this.make('scaffold', e.obj.userData.height * 0.85 + 0.2, { max: 1.08 });
+        e.scaffold.position.copy(e.obj.position); this.scene.add(e.scaffold);
+      } else if (t.busy <= 0 && e.scaffold) { this.scene.remove(e.scaffold); e.scaffold = null; }
       const grow = t.busy > 0 ? 0.55 + 0.45 * (1 - t.busy) : 1;
       const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6);
       e.obj.scale.set(grow * (1 + kick * 0.05), grow * (1 - kick * 0.08), grow * (1 + kick * 0.05));
@@ -418,7 +521,7 @@ export class View {
         e.yaw += d * Math.min(1, dt * 12); e.body.rotation.y = e.yaw;
       } else if (e.obj.userData.front) e.body.rotation.y = this.wide ? -Math.PI / 2 : 0;
     }
-    for (const [id, e] of this.towers) if (!seen.has(id)) { this.scene.remove(e.obj); this.towers.delete(id); }
+    for (const [id, e] of this.towers) if (!seen.has(id)) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); this.towers.delete(id); }
     // creeps
     seen.clear();
     const many = g.creeps.length > 70;
@@ -427,8 +530,13 @@ export class View {
       if (c.dead) continue; // killed between two steps: its body (if any) is already with the ragdolls
       seen.add(c.id);
       let e = this.creeps.get(c.id);
-      if (!e) { e = this.creepModel(c); this.scene.add(e.obj); this.creeps.set(c.id, e); }
       const lying = this.fallen.length && this.fallen.find((f) => f.id === c.id);
+      if (e && e.later && fresh && !lying && this.lib[e.later]) { // its own model has arrived
+        const was = e; this.scene.remove(was.obj);
+        e = this.creepModel(c); Object.assign(e, { x: was.x, z: was.z, ry: was.ry }); e.obj.rotation.y = was.obj.rotation.y;
+        this.scene.add(e.obj); this.creeps.set(c.id, e);
+      }
+      if (!e) { e = this.creepModel(c); this.scene.add(e.obj); this.creeps.set(c.id, e); }
       if (lying) { if (c.down <= 0) this.rise(c.id); else continue; }
       let [x, z] = this.toScene(c.x, c.y);
       if (e.x !== null) {
@@ -466,6 +574,7 @@ export class View {
   }
 
   draw(g, ui) {
+    if (this.scenery?.size && this.drawnVer !== this.lib.ver) { this.drawnVer = this.lib.ver; this.decorate(); }
     this.r.render(this.scene, this.cam);
     const x = this.ctx;
     x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -535,7 +644,7 @@ export class View {
   }
 
   reset() {
-    for (const m of [this.towers, this.creeps]) { for (const e of m.values()) this.scene.remove(e.obj); m.clear(); }
+    for (const m of [this.towers, this.creeps]) { for (const e of m.values()) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); } m.clear(); }
     for (const o of this.shots.values()) this.scene.remove(o);
     for (const f of this.fallen) this.scene.remove(f.obj);
     this.fallen = [];

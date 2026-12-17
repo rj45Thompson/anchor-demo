@@ -314,10 +314,12 @@ function landmark(g, id, x) {
 const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit: 10};
 
 // streets that have their painted level art (generated in Meshy): the wall behind the fighters and the ground they stand on
-const PAINTED = {spin: 'meat-row', market: 'meat-row', yards: 'docks'};
+const PAINTED = {spin: 'meat-row', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
+const ART_PX = {ledger: 954, tower: 734, pit: 644};   // how wide each painting is, where it is not the full 994: cut at its own repeat
+const INDOORS = ['tower', 'pit'];
 const texLoader = new T.TextureLoader();
 function paintedArea(id, L) {
-  const g = new T.Group(), name = PAINTED[id], W = 11.9 * 994 / 1144, span = L + 60, from = -30;
+  const g = new T.Group(), name = PAINTED[id], PX = ART_PX[name] || 994, W = 11.9 * PX / 1144, span = L + 60, from = -30;
   const tex = (part) => {
     const t = texLoader.load(new URL(`art/${name}-${part}.jpg`, import.meta.url).href, undefined, undefined, (e) => console.error(`Suds & Thunder: ${name}-${part}.jpg did not load`, e));
     t.encoding = T.sRGBEncoding; t.anisotropy = 4;
@@ -326,18 +328,18 @@ function paintedArea(id, L) {
   const wallT = tex('wall'), groundT = tex('ground');
   // the art is cut so its right edge runs on into its left: the copies simply butt up
   for (let x = from, i = 0; x < from + span; x += W, i++) {
-    const wall = new T.Mesh(new T.PlaneGeometry(W, W * 512 / 994), new T.MeshBasicMaterial({map: wallT, side: T.DoubleSide, toneMapped: false}));
-    wall.position.set(x + W / 2, W * 512 / 994 / 2, -0.45);
+    const wall = new T.Mesh(new T.PlaneGeometry(W, W * 512 / PX), new T.MeshBasicMaterial({map: wallT, side: T.DoubleSide, toneMapped: false}));
+    wall.position.set(x + W / 2, W * 512 / PX / 2, -0.45);
     // the pavement is painted too: it hangs below the wall as one backdrop, and the fighters stand in front of it
     const floor = new T.Mesh(new T.PlaneGeometry(W, 4.2), new T.MeshBasicMaterial({map: groundT, side: T.DoubleSide, toneMapped: false}));
     floor.position.set(x + W / 2, -2.1, -0.45);
     g.add(wall, floor);
     for (let up = 1; up < 3; up++) {   // the building carries on upward, for tall screens
-      const more = new T.Mesh(new T.PlaneGeometry(W, W * 512 / 994), new T.MeshBasicMaterial({color: 0x07070b}));
-      more.position.set(x + W / 2, W * 512 / 994 * (up + 0.5), -0.45); g.add(more);
+      const more = new T.Mesh(new T.PlaneGeometry(W, W * 512 / PX), new T.MeshBasicMaterial({color: 0x07070b}));
+      more.position.set(x + W / 2, W * 512 / PX * (up + 0.5), -0.45); g.add(more);
     }
   }
-  weather(g, wallT, W, from, span, LAMPS[name]);
+  weather(g, wallT, W, from, span, LAMPS[name], PX, INDOORS.includes(name));
   return {group: g, sky: ['#05060a', '#0b0a10']};
 }
 
@@ -354,9 +356,14 @@ function puff() {
 const LAMPS = {
   'meat-row': [[0.29, 3.6, 0xff4f9d, 1], [0.43, 3.7, 0x35e6ff, 0.7], [0.74, 3.2, 0xffa53a, 1], [0.94, 3.7, 0xff3fc2, 0.9]],
   docks: [[0.78, 4.3, 0x35e6ff, 0.8], [0.78, 2.9, 0xffa53a, 1]],
+  ledger: [[0.09, 3.6, 0xffb03a, 0.8], [0.25, 3.4, 0x3dff6a, 0.7], [0.60, 3.6, 0xff9a3a, 0.8], [0.82, 3.6, 0xff9a3a, 0.7]],
+  tower: [[0.25, 4.4, 0xffdc9a, 0.55], [0.75, 4.4, 0xffdc9a, 0.55]],
+  pit: [[0.03, 3.3, 0xff2a20, 0.9], [0.51, 3.3, 0xff2a20, 0.9]],
 };
-function weather(g, wallT, W, from, span, lamps) {
-  const H = W * 512 / 994, tick = [], clock = {value: 0};
+const name_steam = (indoors) => indoors ? [] : [0.18, 0.62];
+function weather(g, wallT, W, from, span, lamps, PX, indoors) {
+  g.userData.indoors = indoors;
+  const H = W * 512 / PX, tick = [], clock = {value: 0};
   const phone = matchMedia('(pointer: coarse)').matches;
   // the painting again, upside down in the water, moving with the ripples
   const wet = new T.ShaderMaterial({transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
@@ -378,7 +385,7 @@ function weather(g, wallT, W, from, span, lamps) {
     m.position.set(x + W / 2, -0.28 - 1.7, -0.43);
     g.add(m);
     for (const [u, h, color, power] of lamps) {
-      const lx = x + W * ((u * 1144 / 994) % 1);
+      const lx = x + W * (PX === 994 ? (u * 1144 / 994) % 1 : u);
       const mat = new T.MeshBasicMaterial({map: puff(), color, transparent: true, opacity: 0.2 * power, depthWrite: false, blending: T.AdditiveBlending});
       const ray = new T.Mesh(new T.PlaneGeometry(2.6, h * 2.4), mat);
       ray.position.set(lx, h * 0.55, 0.15); ray.rotation.z = -0.16;
@@ -393,7 +400,7 @@ function weather(g, wallT, W, from, span, lamps) {
       });
     }
     // two gutters to a copy, breathing steam
-    for (const u of [0.18, 0.62]) {
+    for (const u of name_steam(indoors)) {
       const gx = x + W * u;
       for (let k = 0; k < (phone ? 4 : 7); k++) {
         const sp = new T.Sprite(new T.SpriteMaterial({map: puff(), color: 0xb9c2cf, transparent: true, opacity: 0, depthWrite: false}));
@@ -418,7 +425,7 @@ function weather(g, wallT, W, from, span, lamps) {
   // drops landing: rings that open on the wet ground
   const ringTex = canvasTexture(64, 64, (c) => { c.strokeStyle = 'rgba(210,225,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(32, 32, 27, 0, 7); c.stroke(); });
   const rings = [];
-  for (let k = 0; k < (phone ? 14 : 46); k++) {
+  for (let k = 0; k < (indoors ? 0 : phone ? 14 : 46); k++) {
     const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map: ringTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending}));
     m.rotation.x = -Math.PI / 2; g.add(m); rings.push({m, off: Math.random(), dx: Math.random(), dz: Math.random(), cycle: -1});
   }
@@ -436,7 +443,7 @@ function weather(g, wallT, W, from, span, lamps) {
       r.m.material.opacity = (1 - a) * 0.34;
     }
     const s = t % 17;
-    flash.material.opacity = s < 0.09 || (s > 0.22 && s < 0.3) ? 0.2 : s < 0.6 ? Math.max(0, 0.07 - s * 0.12) : 0;
+    flash.material.opacity = indoors ? 0 : s < 0.09 || (s > 0.22 && s < 0.3) ? 0.2 : s < 0.6 ? Math.max(0, 0.07 - s * 0.12) : 0;
   };
 }
 
@@ -630,7 +637,8 @@ export class View {
     this.cam.fov = w < h ? 46 : 30;
     this.cam.updateProjectionMatrix();
   }
-  get raining() { return !!this.area?.group.userData.weather; }
+  get wet() { return !!this.area?.group.userData.weather; }
+  get raining() { return this.wet && !this.area.group.userData.indoors; }
   // the shared effects (vfx/lib); the game plays on without them until they have loaded
   loadEffects() {
     loadFx(T, this.scene, ['impact']).then((fx) => { this.fx = fx; })
@@ -717,7 +725,7 @@ export class View {
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
       p.shadow.visible = p.actor.state !== 'ragdoll';
       if (f.away) p.root.visible = false;
-      for (const m of p.mirror) m.visible = this.raining;
+      for (const m of p.mirror) m.visible = this.wet;
       if (f.player >= 0) {   // a ring of light under each player, so you find yourself at a glance
         if (!p.ring) {
           p.ring = new T.Mesh(geo('ring', () => new T.RingGeometry(0.5, 0.64, 48)), new T.MeshBasicMaterial({color: f.player ? 0xff2d6f : 0x22e4ff, transparent: true, depthWrite: false, blending: T.AdditiveBlending}));
@@ -834,7 +842,8 @@ export class View {
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
     this.rim.position.set(this.camX + 6, 4, 2); this.rim.target.position.set(this.camX, 1, 2);
-    this.rainStep(dt);
+    if (!this.area.group.userData.indoors) this.rainStep(dt);
+    if (this.rain) this.rain.visible = !this.area.group.userData.indoors;
     this.shake *= Math.exp(-9 * dt);
     const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
     const low = 1 - this.zoom;   // coming in, the camera also drops toward eye level

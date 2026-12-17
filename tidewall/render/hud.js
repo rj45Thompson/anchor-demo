@@ -377,7 +377,10 @@ export class Hud {
       // CPU has the guns (REMIX_UC RX12)
       const word = pl.heroAt === null ? 'NO HERO' : 'FIRE ' + pl.fire + (pl.ticksPerCell < m.rules.heroTicksPerCell ? '  SPEED +' + (m.rules.heroTicksPerCell - pl.ticksPerCell) : '')
         + (m.phase === Phase.Battle ? '  CPU ON THE GUNS' : '');
-      this.text(word, mid, row, fs * 0.66, 'rgba(255,255,255,0.85)', 'left', 800, false);
+      // POLISH_UC.md UC-PL57 step 1: shrunk to fit, or with CPU ON THE GUNS it ran out of the card and over the bomb count
+      let px = fs * 0.66; const room = w - (mid - x) - 12 - hand, tw = this.textWidth(word, px);
+      if (tw > room) px *= room / tw;
+      this.text(word, mid, row, px, 'rgba(255,255,255,0.85)', 'left', 800, false);
     }
     if (!p.connected) {
       this.panel(x, y, w, h, 12, 'rgba(20,20,26,0.72)');

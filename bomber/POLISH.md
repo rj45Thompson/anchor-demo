@@ -140,7 +140,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [x] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
 - [x] The cherry trees and ground around the board are still placeholder shapes; give them real models. (Trees done; ground still a flat colour.)
 - [x] Charms: bigger pickup moment (name of the charm pops over the fighter).
-- [ ] Fighters have no walk animation beyond a bob; add a waddle.
+- [x] Fighters have no walk animation beyond a bob; add a waddle.
 - [x] Remember music on/off between visits.
 - [ ] TURN relay for players on different networks (needs an account).
 - [ ] Home-page card + thumbnail (site index.html, outside bomber/; needs RJ's OK for this loop).
@@ -561,7 +561,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 85 (12-16)
 - Done when: the trees around the board look like cherry trees. Done: Tripo blossom tree (BB-05, from the Tripo batch session) replaces the code-built trees, tinted per map. Frames on Sakura and Snow Shrine; loads with no errors. Not re-run: multiplayer (scenery only).
 - Art source now: finished Tripo models arrive in C:/Users/r_jay/.claude/games-polish/tripo-out/bakudan/.
-- [ ] Snow Shrine wants a snow-laden tree and Bamboo Crossroads wants bamboo; a tint does not do it. Ask the Tripo batch.
+- [x] Snow Shrine wants a snow-laden tree and Bamboo Crossroads wants bamboo; a tint does not do it. Ask the Tripo batch.
 - [ ] The ground outside the board is a flat colour.
 
 ## Tick 86 (12-16)
@@ -590,3 +590,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 92 (12-16)
 - Done: the mega flame power-up is the Tripo model, on the board and in the menu legend. All six power-ups are Tripo art now. Frame checked. Not re-run: multiplayer (drawing only).
+
+## Tick 93 (12-16)
+- Done when: the fighters walk instead of sliding. Done: rigged versions of the same four fighters (from the Tripo batch session) with legs and arms swinging while they move; the tanuki's arms stay still because its bomb is part of the hand mesh. Browser check on bone angles plus a frame on WebGPU. Not re-run: multiplayer (drawing only).
+
+## Tick 94 (12-16)
+- Done when: each map looks like its name. Done: Tripo bamboo around Bamboo Crossroads and snow-laden pines around Snow Shrine; cherry trees elsewhere. Frames checked on both. Not re-run: multiplayer (scenery only).

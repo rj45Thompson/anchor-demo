@@ -5,6 +5,9 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 ## NEXT
 
 1. Try the Tripo parachutist (tripo-out/dday/parachutist.glb) in place of the dome parachutes when a bomber goes down; look at a frame before shipping.
+- Try the Tripo ball turret interior (tripo-out/dday/ball-turret-interior.glb) as the ball's frame, camera inside it; look at it in first person before shipping.
+- Try the Tripo top turret dome (tripo-out/dday/top-turret-dome.glb) as the top turret's frame; look at it in first person before shipping.
+- Try the Tripo tail position (tripo-out/dday/tail-gun-position.glb, modelled from outside) as the tail gunner's glazing; look at it in first person before shipping.
 
 ## WAITING ON RJ
 
@@ -89,6 +92,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - Crew voices and the right gun, at RJ's word: interphone lines in the crew's own recorded voices from the Memphis Belle film (clock calls only for a fighter who is really there, kills, chutes, a ship going down, an engine alight), through a headset (mic clicks, 300-3000 Hz, compression, static); when no fighter can be reached from the mount manned, a call names the gun and its plate lights, with a Roger on arrival; swearing on the call plates; the white glow over the ball turret's sight (the cabin lamp mirrored in its glass) is gone.
 - The Spitfires are a modelled Mk IX (Tripo) in place of the code-built one.
 - The stick that falls at the drop is a modelled 500 lb bomb (Tripo).
+- The Liberators in the formation are a modelled B-24 (Tripo).
 
 ## TICK LOG
 
@@ -143,6 +147,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: crew voices, switch-gun calls, swearing, ball glass. Checked: rules test (reach, call spacing, clip matches clock and height), play.py (top, ball and tail calls with their plates, a nine o'clock recording played, pause, mute), ball frames with fighters below read before the glass fix and one after, every recording read back by whisper. Not checked: how any of it sounds to an ear. Piper voices for swearing were tried and not shipped (they read calmly, an octave under the crew's shouting).
 - 2026-12-16: Tripo Spitfire in; Tripo .50 tried in first person and turned down (reads as a chrome blaster). Checked: close frames, play.py.
 - 2026-12-16: Tripo bomb in. Checked: the drop shot read, play.py. Not checked: which end is the nose up close.
+- 2026-12-16: Tripo B-24 in (second roll). Checked: close frames for shape and heading, play.py. P-51, P-38 and the .50 need an image to start from.
 
 ## MESHY CREDITS
 

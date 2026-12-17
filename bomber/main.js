@@ -79,14 +79,15 @@ function buildStatics() {   // the border walls stand ON the grid's solid edge t
 }
 const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling petals or snow
   { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, tree: 0xffffff, petals: [0xff86b3, 0xffabc9] },
-  { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, tree: 0x9fe08a, petals: [0xa6e06a, 0xd9f7a0] },
-  { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, tree: 0xdfeaff, petals: [0xffffff, 0xdcecff] },
+  { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, tree: 0xffffff, petals: [0xa6e06a, 0xd9f7a0] },
+  { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, tree: 0xffffff, petals: [0xffffff, 0xdcecff] },
   { sky: 0x2a1208, ground: 0x3a2412, floor: 0xffd9a8, tree: 0xffb070, petals: [0xff9a3d, 0xffc46a] },
   { sky: 0x080c24, ground: 0x16203f, floor: 0xb9c4ea, tree: 0xb0a2ff, petals: [0xb9a8ff, 0xded4ff] },
 ];
 let theme = THEMES[0];
 const treeMats = new Set();
-const tintTrees = () => { for (const m of treeMats) m.color.set(theme.tree); };
+const groves = {};   // one set of trees per kind; the map decides which is showing
+const tintTrees = () => { for (const m of treeMats) m.color.set(theme.tree); const kind = theme === THEMES[1] ? 'bamboo' : theme === THEMES[2] ? 'snow' : 'tree'; for (const k in groves) groves[k].visible = k === kind; };
 function applyTheme(map) {
   theme = THEMES[map] || THEMES[0];
   scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground); floor.material.color.set(theme.floor);
@@ -102,14 +103,14 @@ function applyTheme(map) {
       const t = gltf.scene.clone(), k = 5.3 * sc / size.y; t.scale.setScalar(k); t.position.set(x, -box.min.y * k, z); t.rotation.y = turn; scene.add(t);
     }
   }, undefined, (e) => console.error('torii.glb', e));
-  loader.load(new URL('./models/tree.glb', import.meta.url).href, (gltf) => {
-    const box = new THREE.Box3().setFromObject(gltf.scene), k = 6.4 / (box.max.y - box.min.y);
-    gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; treeMats.add(m); });
+  for (const [kind, file, tall] of [['tree', 'tree', 6.4], ['bamboo', 'tree-bamboo', 6.2], ['snow', 'tree-snow', 6.4]]) loader.load(new URL(`./models/${file}.glb`, import.meta.url).href, (gltf) => {
+    const box = new THREE.Box3().setFromObject(gltf.scene), k = tall / (box.max.y - box.min.y), grove = groves[kind] = new THREE.Group();
+    gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; if (kind === 'tree') treeMats.add(m); });
     [[-11, -5], [11.5, -2], [-12, 5], [12, 7], [-7, -11], [8, -11]].forEach(([x, z], i) => {
-      const t = gltf.scene.clone(); t.scale.setScalar(k * (0.9 + (i % 3) * 0.12)); t.position.set(x, -box.min.y * k, z); t.rotation.y = i * 2.1; scene.add(t);
+      const t = gltf.scene.clone(); t.scale.setScalar(k * (0.9 + (i % 3) * 0.12)); t.position.set(x, -box.min.y * k, z); t.rotation.y = i * 2.1; grove.add(t);
     });
-    tintTrees();
-  }, undefined, (e) => console.error('tree.glb', e));
+    scene.add(grove); tintTrees();
+  }, undefined, (e) => console.error(file + '.glb', e));
 })();
 
 /* ---------------------------------------------------------------------------------------- particles */
@@ -224,10 +225,13 @@ function buildLevel(v) {
     const label = nameSprite(mate ? `★ ${NAMES[i]}` : NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
     const you = i === me ? nameSprite('▲ YOU', '#ffd166') : null; if (you) root.add(you);
-    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, you, shield, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
+    const limbs = [];   /* the fighters are rigged: legs (and arms, except the tanuki, whose bomb is part of its hand) swing as they walk */
+    m.obj.traverse((o) => { if (!o.isBone) return; const n = o.name.replace(/^mixamorig:?/i, ''), k = { LeftUpLeg: 0.75, RightUpLeg: -0.75, LeftArm: -0.5, RightArm: 0.5 }[n]; if (k && !(i === 0 && /Arm/.test(n))) limbs.push({ b: o, k, rest: o.quaternion.clone() }); });
+    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, you, shield, limbs, stride: 0, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
   }
 }
+const swingQ = new THREE.Quaternion(), swingX = new THREE.Vector3(1, 0, 0);
 function sync(v, dt, now) {
   let cratesMoved = false, stonesMoving = false;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -289,6 +293,8 @@ function sync(v, dt, now) {
     if (d.you && pl.y < 2.5 && d.you.visible) d.label.position.z = 1.75;
     if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 1.6 && mode === 'play'; d.you.position.set(0, 0.35, 0.95 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(1.3, 0.325, 1); }   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
+    d.stride += ((pl.alive && pl.moving ? 1 : 0) - d.stride) * Math.min(1, dt * 10);
+    for (const q of d.limbs) q.b.quaternion.copy(q.rest).multiply(swingQ.setFromAxisAngle(swingX, Math.sin(d.bob) * q.k * d.stride));
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
     if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[i]); d.ko = 1e-4; }

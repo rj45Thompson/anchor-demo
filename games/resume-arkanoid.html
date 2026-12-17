@@ -300,7 +300,7 @@ function toggleSound(){
 const LOOKS = {
   squadron: { p_player: 'player', p_ace: 'ace', p_bomber: 'bomber', fighter: 'fighter', ace: 'ace', bomber: 'bomber', boss: 'boss', giant: 'giant-tank',
     guns: [[-.213, -.061], [-.128, -.115], [.128, -.115], [.213, -.061]] },
-  space: { p_player: 'space/lightning', p_ace: 'space/fury', p_bomber: 'space/hammer', fighter: 'space/drone', ace: 'space/drone', bomber: 'space/drone', boss: 'space/boss', giant: 'space/tank',
+  space: { p_player: 'space/lightning', p_ace: 'space/fury', p_bomber: 'space/hammer', fighter: 'space/drone', ace: 'space/interceptor', bomber: 'space/gunship', boss: 'space/boss', giant: 'space/tank',
     guns: [[-.303, -.32], [-.187, -.42], [.187, -.42], [.303, -.32]] },
 };
 for(const id of ['player', 'ace', 'bomber']) TEX['p_' + id] = new THREE.CanvasTexture(standIn('plane', '#cfd8e3', '#38bdf8'));
@@ -633,6 +633,7 @@ function hurt(){
   lives--; inv = SHIPS[pick].mercy; power = Math.max(1, power - 1); hud(); boom(ship.m.position.x, ship.m.position.y, 1.6);
   if(lives <= 0){ ship.m.visible = ship.s.visible = false; end(false); }
 }
+const dropTex = new THREE.TextureLoader().load('./assets/squadron/power-up.webp');   // a supply crate under a parachute, seen from above
 function downFoe(f, i){
   if(f.part && !f.part.hull){
     const h = foes.find(o => o.part && o.part.hull);
@@ -645,7 +646,7 @@ function downFoe(f, i){
   }
   boom(f.m.position.x, f.m.position.y, f.kind === 'bomber' ? 3.5 : 1.5);
   if(f.kind === 'ace' || f.kind === 'bomber'){
-    const m = sprite(glowTex, 2.2, 11, 0x5dff9b, true); m.position.copy(f.m.position); drops.push({ m });
+    const m = sprite(dropTex, 2.2, 11); m.position.copy(f.m.position); drops.push({ m });
   }
   kill(f); foes.splice(i, 1); kills++; hud();
 }

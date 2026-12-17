@@ -8,7 +8,7 @@ import {mergeStatic} from './merge.js';
 // where each model's own screen and name board are, as shares of its height: [width, height, centre y, z, lean back in radians]
 export const FIT = {
   retro: {screen: [0.374, 0.292, 0.703, 0.1, 0], name: [0.44, 0.138, 0.94, 0.268, 0]},
-  neon: {screen: [0.335, 0.388, 0.605, 0.008, -0.297], name: [0.39, 0.122, 0.936, 0.03, 0]},
+  neon: {screen: [0.335, 0.30, 0.66, 0.17, -0.22], name: [0.39, 0.122, 0.936, 0.235, 0]},
   boss: {screen: [0.274, 0.19, 0.592, 0.038, -0.273], name: [0.36, 0.113, 0.848, 0.124, -0.03]},
 };
 const NEAR = 7.5;
