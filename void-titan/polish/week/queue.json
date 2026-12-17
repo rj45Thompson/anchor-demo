@@ -1,6 +1,33 @@
 {
  "items": [
   {
+   "id": "menu-teach-back",
+   "title": "phone: BACK sits on the teaching page link home, full-screen pill on its text",
+   "check": "py -3 polish/week/checks/menus_sweep4.py teach",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 04:17",
+   "done_at": "2026-12-17 04:18"
+  },
+  {
+   "id": "menu-blueprint-back",
+   "title": "phone: BACK covers Blueprint View All projects link, full-screen pill on the page",
+   "check": "py -3 polish/week/checks/menus_sweep4.py blueprint",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 04:17",
+   "done_at": "2026-12-17 04:19"
+  },
+  {
+   "id": "menu-casement-back",
+   "title": "phone: BACK covers Casement Sheet view buttons, full-screen pill on the sheet text",
+   "check": "py -3 polish/week/checks/menus_sweep4.py casement",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 04:18",
+   "done_at": "2026-12-17 04:20"
+  },
+  {
    "id": "party-after-leave",
    "title": "Check before publishing: online test saw the party still two after both players left (likely the rejoin ticket)",
    "check": "",
@@ -2344,7 +2371,7 @@
    "id": "sweep-menus-4",
    "title": "SWEEP: EVERY menu and screen in every game: confusing, ornate, inconsistent or AI-looking UI; one consistent style; plain words",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -2602,6 +2629,14 @@
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "id": "sweep-sound-5",
+   "state": "open"
+  },
+  {
+   "id": "sweep-menus-5",
+   "title": "SWEEP: EVERY menu and screen in every game: confusing, ornate, inconsistent or AI-looking UI; one consistent style; plain words",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "state": "open"
   }
  ]
