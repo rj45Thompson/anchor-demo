@@ -12,6 +12,7 @@
 - [ ] back-chip-strip - the arcade's rounded BACK chip is the last preset on the result screen's top row - done when the strip draws its own back plate
 
 ## DONE
+- [x] track-models - the light poles down the strip and the gantry over the finish line are the Tripo models (dragrace/models/)
 - [x] start-lights-model - the start tree is the Tripo two-column model (dragrace/models/), with the run's own bulbs and glow on it; the plain post shows only if it fails to load
 - [x] vfx-swap - nitrous fires a flame from the back of the car and tyre smoke is the baked effect from vfx/lib (the drawn puffs stay only if it fails to load); dragrace/vfx_check.py plays it
 - [x] dr-loss-says-why - a lost race says what cost it: early shifts, late shifts, a slow start, or a quicker car
@@ -33,3 +34,4 @@
 - 2026-12-16 dr-loss-says-why and dr-idle-at-green. Checked: dragrace.test, story.test, first_race.py (win, loss with its reason, the green-light prompt). Not checked: the phone wording on a device.
 - 2026-12-16 vfx-swap. Checked: vfx_check.py (effects load, nitrous flame, no page errors; frame read), dragrace.test, story.test, first_race.py. Not checked: tyre smoke by eye during a real wheelspin, a phone, sparks and dust (this strip has no contact or off-track).
 - 2026-12-16 Tripo start lights fitted. Checked: a desktop frame at the green, dragrace.test, story.test, first_race.py. Not checked: a phone.
+- 2026-12-16 Tripo poles and finish gantry. Checked: models load, a mid-run frame (poles), dragrace.test, story.test, first_race.py. Not checked: the gantry by eye, frame rate with the poles, a phone. Not fitted: the barrier (the walls carry the DRAG STRIP lettering), the coupe (a player car needs its own physics file).

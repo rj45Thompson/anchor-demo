@@ -9,6 +9,7 @@ import {paintMarkings} from './markings.js';
 // the kinds that have a modelled airframe (models/, Meshy). span in metres sets the scale; yaw turns the file's nose to -z.
 const MODELLED = {
   b17: {file: 'dday-b17.glb', span: 31.6, yaw: -Math.PI / 2},
+  spitfire: {file: 'dday-spitfire.glb', span: 11.2, yaw: -Math.PI / 2},
   p47: {file: 'dday-escort-fighter.glb', span: 12.4, yaw: -Math.PI / 2},
   bf109: {file: 'dday-enemy-fighter-a.glb', span: 9.9, yaw: -Math.PI / 2},
   fw190: {file: 'dday-enemy-fighter-b.glb', span: 10.5, yaw: -Math.PI / 2},
