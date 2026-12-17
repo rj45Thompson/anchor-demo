@@ -271,3 +271,8 @@ body .card#end .in .mlist button:disabled{filter:grayscale(.85) brightness(.7)}
 @media (max-width:620px),(max-height:700px){body .card#end .in.mpanel{--pf:30px;--pfb:10px;--bwid:15px}}
 @media (max-height:430px){body .card#end .in.mpanel{--pf:22px;--pfb:7px;--bwid:9px}}
 @media (max-width:460px){body .card#end .in.mpanel{--pf:22px;--pfb:7px;padding-left:9px!important;padding-right:9px!important}}
+/* rj-menu-2g: the main menu's close X is a painted plate from the same set, 40 x 40 to the finger; the glyph is in the art, the name is the aria-label */
+body #gamemenu #gmClose{width:40px;height:40px!important;min-height:40px!important;top:6px;color:transparent!important;font-size:0!important;text-shadow:none!important;border:0!important;border-radius:3px!important;background:url(ui/close.webp) center/100% 100% no-repeat!important;box-shadow:0 1px 4px #000a!important}
+body #gamemenu #gmClose:is(:hover,:focus-visible,.kf):not(:disabled){background-image:url(ui/close_hover.webp)!important}
+body #gamemenu #gmClose:active:not(:disabled){background-image:url(ui/close_pressed.webp)!important}
+body #gamemenu #gmClose:disabled{filter:grayscale(.85) brightness(.7)}

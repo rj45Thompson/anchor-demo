@@ -63,6 +63,30 @@ btn = Image.fromarray(np.concatenate([np.asarray(btn)[:, :CAP], np.asarray(btn)[
 w = btn.width
 save(btn, "btn.webp", w); save(hover(btn), "btn_hover.webp", w); save(pressed(btn), "btn_pressed.webp", w)
 print(f"theme.css button slice: 23 {CAP} 22 {CAP} (bars end at y 21 and start at y 117 of {btn.height})")
+# rj-menu-2g: the square close plate. The card's four scroll corners joined into one brass frame, dark stone inside, and a bevelled brass X.
+def close_plate(card, lit=False):
+    from PIL import ImageDraw
+    N, K = 160, 80
+    c = card.resize((440, round(card.height * 440 / card.width)), Image.LANCZOS); W, H = c.size
+    im = Image.new("RGBA", (N, N))
+    for sx, sy, dx, dy in ((0, 0, 0, 0), (W - K, 0, K, 0), (0, H - K, 0, K), (W - K, H - K, K, K)): im.paste(c.crop((sx, sy, sx + K, sy + K)), (dx, dy))
+    g = np.linspace(0, 1, N)[:, None, None]; top, bot = ((58, 44, 20), (23, 16, 9)) if lit else ((38, 33, 44), (13, 10, 19))
+    face = np.broadcast_to(np.array(top) * (1 - g) + np.array(bot) * g, (N, N, 3))
+    ground = Image.fromarray(np.dstack([face, np.full((N, N), 255)]).astype(np.uint8), "RGBA")
+    m = Image.new("L", (N, N)); ImageDraw.Draw(m).rectangle((10, 10, N - 11, N - 11), fill=255)
+    base = Image.new("RGBA", (N, N)); base.paste(ground, (0, 0), m); im = Image.alpha_composite(base, im)
+    def cross(width, fill, off=0):
+        l = Image.new("RGBA", (N * 4, N * 4)); d = ImageDraw.Draw(l); a, b = 51 * 4, 109 * 4
+        for p0, p1 in (((a, a), (b, b)), ((a, b), (b, a))):
+            q = [(x, y + off * 4) for x, y in (p0, p1)]; d.line(q, fill=fill, width=width * 4)
+            for x, y in q: r = width * 2; d.ellipse((x - r, y - r, x + r, y + r), fill=fill)
+        return l.resize((N, N), Image.LANCZOS)
+    for layer in (cross(25, (0, 0, 0, 215), 2), cross(17, (255, 222, 140, 255) if lit else (214, 172, 92, 255)), cross(7, (255, 246, 210, 255) if lit else (246, 222, 158, 255), -2)):
+        im = Image.alpha_composite(im, layer)
+    return im
+save(close_plate(card_full), "close.webp", 160)
+save(close_plate(hover(card_full), lit=True), "close_hover.webp", 160)
+save(pressed(close_plate(card_full)), "close_pressed.webp", 160)
 save(key(SRC / "banner_0.png"), "banner.webp", 560)
 save(key(SRC / "divider_0.png"), "divider.webp", 640)
 print(json.dumps({"panel": panel.size, "card": card.size, "btn": btn.size}))
