@@ -90,15 +90,16 @@ function applyTheme(map) {
   scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground); floor.material.color.set(theme.floor);
   tintTrees();
 }
-(function buildSet() {   // torii gates and cherry trees behind the board
-  const red = new THREE.MeshStandardMaterial({ color: 0xd8342a, roughness: 0.5 }), blk = new THREE.MeshStandardMaterial({ color: 0x1c1418 });
-  for (const [x, z, s] of [[-12, -13, 1.3], [0, -17, 1.8], [13, -12, 1.2]]) {
-    const gr = new THREE.Group(); for (const dx of [-1.6, 1.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 5, 12), red); c.position.set(dx, 2.5, 0); gr.add(c); }
-    const top = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, 0.5), blk); top.position.y = 5.1; const mid = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 0.3), red); mid.position.y = 4.1; gr.add(top, mid);
-    gr.position.set(x, 0, z); gr.scale.setScalar(s); gr.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(gr);
-  }
+(function buildSet() {   // torii gates and cherry trees around the board
   // the cherry trees are a Tripo model (models/tree.glb), tinted per map
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  loader.load(new URL('./models/torii.glb', import.meta.url).href, (gltf) => {   // the gates behind the board, also from Tripo
+    const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3()), turn = size.z > size.x ? Math.PI / 2 : 0;
+    gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; });
+    for (const [x, z, sc] of [[-12, -13, 1.3], [0, -17, 1.8], [13, -12, 1.2]]) {
+      const t = gltf.scene.clone(), k = 5.3 * sc / size.y; t.scale.setScalar(k); t.position.set(x, -box.min.y * k, z); t.rotation.y = turn; scene.add(t);
+    }
+  }, undefined, (e) => console.error('torii.glb', e));
   loader.load(new URL('./models/tree.glb', import.meta.url).href, (gltf) => {
     const box = new THREE.Box3().setFromObject(gltf.scene), k = 6.4 / (box.max.y - box.min.y);
     gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; treeMats.add(m); });

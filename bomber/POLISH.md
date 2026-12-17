@@ -266,7 +266,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 ## Loop rule (12-16): Master-Child loop
 Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the procedure file and this list between rows. Still code-built, to be replaced with Meshy models (credits are cleared through the producer first, about 38 each):
 - [x] meshy-1 cherry trees around the board (faceted blobs; one model, plus bamboo and snow variants by tint or a second model).
-- [ ] meshy-2 torii gates behind the board (cylinders and boxes).
+- [x] meshy-2 torii gates behind the board (cylinders and boxes).
 - [ ] meshy-3 border wall segment (boxes with red caps), instanced.
 - [ ] meshy-4 the six omamori charm pickups (procedural; one Meshy amulet with the six faces as decals would cost one model).
 - [x] meshy-5 sudden-death falling stone (a box; could reuse the lantern model at no cost).
@@ -563,3 +563,8 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Art source now: finished Tripo models arrive in C:/Users/r_jay/.claude/games-polish/tripo-out/bakudan/.
 - [ ] Snow Shrine wants a snow-laden tree and Bamboo Crossroads wants bamboo; a tint does not do it. Ask the Tripo batch.
 - [ ] The ground outside the board is a flat colour.
+
+## Tick 86 (12-16)
+- Done when: the gates behind the board look like torii gates. Done: Tripo torii (BB-06) replaces the code-built ones. Loads with no errors on WebGPU, frame checked. Not re-run: multiplayer (scenery only).
+- [ ] On WebGPU the explosion sparks still bloom into white columns; compare against the WebGL frame and tone them down.
+- [ ] The border wall is the last big code-built piece; Tripo wall block is being re-rolled.
