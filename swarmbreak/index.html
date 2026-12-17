@@ -37,6 +37,8 @@ Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="g
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
+import {Sound} from '../audio/sound.js';
+import {loadFx} from '../vfx/lib/fx.js';
 const $ = (s) => document.querySelector(s);
 const view = createView($('#view'), {stage: false}), V = view.showcase, T = V.THREE, cam = V.camera;
 const root = new T.Group(); V.scene.add(root);
@@ -173,10 +175,12 @@ const snd = {}; let muted = localStorage.getItem('swarmbreak-muted') === '1', bl
 for (const [k, f] of Object.entries({shot: 'cannonOwn', boom: 'bombBlast-1', boom2: 'bombBlast-2', boom3: 'bombBlast-3', big: 'bigBombBlast', over: 'gameOver', get: 'itemBought', music: 'musicBattle'})) snd[k] = new Audio(new URL(`../tidewall/assets/sound/${f}.ogg`, document.baseURI).href);
 snd.music.loop = true; snd.music.volume = .22;
 const lastPlay = {};
-function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; const a = snd[k === 'boom' ? ['boom', 'boom2', 'boom3'][blastAt++ % 3] : k].cloneNode(); a.volume = vol; a.play().catch(() => {}); }
+const sfx = new Sound(new URL('../swarmbreak/sfx/', document.baseURI));
+sfx.setEnabled(!muted);
+function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; sfx.play(k); }
 const hush = () => window.speechSynthesis && speechSynthesis.cancel();
 function setMuted(v) {
-  muted = v; localStorage.setItem('swarmbreak-muted', v ? '1' : '0'); $('#mute').textContent = v ? 'SOUND OFF' : 'SOUND ON';
+  muted = v; sfx.setEnabled(!v); localStorage.setItem('swarmbreak-muted', v ? '1' : '0'); $('#mute').textContent = v ? 'SOUND OFF' : 'SOUND ON';
   if (v) { snd.music.pause(); hush(); } else if (state === 'play' && !paused) snd.music.play().catch(() => {});
 }
 $('#mute').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
@@ -203,7 +207,11 @@ function sprite(kind, x, y, z, size, life, color = 0xffffff) {
   const list = VFX[kind], m = new T.Sprite(new T.SpriteMaterial({map: list[Math.floor(Math.random() * list.length)], color, blending: T.AdditiveBlending, depthWrite: false, transparent: true, rotation: Math.random() * 6.28}));
   m.position.set(x, y, z); m.scale.setScalar(size); root.add(m); fxs.push({m, t: life, life, size});
 }
+let lib = null; const fxAt = new T.Vector3();
+loadFx(T, root, ['fire', 'impact', 'reward']).then((x) => { lib = x; }).catch((e) => console.error('Smashed TV: effects', e));
+function boomFx(name, x, y, z, scale) { if (!lib) return false; lib.play(name, {position: fxAt.set(x, y, z).clone(), scale}); return true; }
 function tickFx(dt) {
+  lib?.update(dt, cam);
   for (let i = fxs.length - 1; i >= 0; i--) { const e = fxs[i]; e.t -= dt; const k = Math.max(0, e.t / e.life); e.m.material.opacity = k; e.m.scale.setScalar(e.size * (1.6 - .6 * k)); if (e.t <= 0) { root.remove(e.m); e.m.material.dispose(); fxs.splice(i, 1); } }
 }
 
@@ -360,6 +368,7 @@ const boltMats = COLS.map(lit), orbMat = lit(0xff7a2f);
 function shoot(p, a) {
   p.cd = p.gun === 'ROCKETS' ? .28 : p.gun === 'RING' ? .34 : .105; play('shot', .1, 130);
   p.kick = .16;
+  boomFx('muzzle', p.x + Math.sin(a) * 2 - Math.cos(a) * .38, 1.36, p.z + Math.cos(a) * 2 + Math.sin(a) * .38, p.gun ? 1.1 : .75) ||
   sprite('flash', p.x + Math.sin(a) * 2.2 - Math.cos(a) * .38, 1.36, p.z + Math.cos(a) * 2.2 + Math.sin(a) * .38, p.gun ? 2.1 : 1.4, .09, 0xffc36b);
   const n = p.gun === 'SPREAD' ? 7 : p.gun === 'RING' ? 16 : 1, step = p.gun === 'RING' ? Math.PI / 8 : .13;
   for (let i = 0; i < n; i++) {
@@ -409,7 +418,7 @@ function dropItem() {
   items.push({g, kind, cash: prize ? v : 0, t: 9});
 }
 function take(p, it) {
-  play('get', .35, 0);
+  play('get', .35, 0); boomFx('pickup', p.x, 1.2, p.z, 1.4);
   if (it.cash) { p.cash += it.cash; say(`${it.kind}!  +$${it.cash.toLocaleString('en-US')}`, 1); }
   else if (it.kind === 'SPEED') { p.fast = 9; say('SPEED!', 1); }
   else if (it.kind === 'SHIELD') { p.inv = 8; say('SHIELD!', 1); }
@@ -426,7 +435,7 @@ function layMines(n) {
   }
 }
 function popMine(i) {
-  const m = mines.splice(i, 1)[0]; root.remove(m.g); burst(m.x, .6, m.z, 40); sprite('fire', m.x, 1, m.z, 5, .5, 0xff7a2f); shake = Math.max(shake, .35); play('boom', .35, 60);
+  const m = mines.splice(i, 1)[0]; root.remove(m.g); boomFx('explosion', m.x, .8, m.z, 2.2) || sprite('fire', m.x, 1, m.z, 5, .5, 0xff7a2f); shake = Math.max(shake, .35); play('boom', .35, 60);
 }
 function addFoe(kind, door) {
   const k = KINDS[kind], a = pools[kind].find((x) => !x.used); if (!a) return false;
@@ -661,8 +670,8 @@ function update(dt, pads) {
     const s = shots[i], q = s.m.position; s.t -= dt; q.x += s.vx * dt; q.z += s.vz * dt;
     let gone = s.t <= 0 || Math.abs(q.x) > AX + 1 || Math.abs(q.z) > AZ + 1;
     for (const f of foes) if (f.hp > 0 && (f.x - q.x) ** 2 + (f.z - q.z) ** 2 < (f.r + .15) ** 2) {
-      f.hp--; f.by = s.p; gone = true; burst(q.x, 1, q.z, 3, 0xffe14d);
-      if (s.boom) { burst(q.x, 1, q.z, 30); sprite('fire', q.x, 1.2, q.z, 5.5, .5, 0xff7a2f); shake = Math.max(shake, .25); for (const o of foes) if ((o.x - q.x) ** 2 + (o.z - q.z) ** 2 < 9) { o.hp -= 6; o.by = s.p; } }
+      f.hp--; f.by = s.p; gone = true; boomFx('sparks', q.x, 1.1, q.z, 1) || burst(q.x, 1, q.z, 3, 0xffe14d);
+      if (s.boom) { boomFx('explosion', q.x, 1.1, q.z, 2.4) || sprite('fire', q.x, 1.2, q.z, 5.5, .5, 0xff7a2f); shake = Math.max(shake, .25); for (const o of foes) if ((o.x - q.x) ** 2 + (o.z - q.z) ** 2 < 9) { o.hp -= 6; o.by = s.p; } }
       break;
     }
     if (!gone) { const mi = mines.findIndex((m) => (m.x - q.x) ** 2 + (m.z - q.z) ** 2 < .4); if (mi >= 0) { popMine(mi); s.p.cash += 250; gone = true; } }
@@ -680,7 +689,8 @@ function update(dt, pads) {
     const f = foes[i];
     if (f.hp <= 0) {
       if (f.by) f.by.cash += f.pts;
-      burst(f.x, 1, f.z, f.boss ? 220 : 16); sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : f.kind === 'grunt' ? 2.4 : 4, f.boss ? 1 : .42, 0xff7a2f);
+      burst(f.x, 1, f.z, f.boss ? 220 : 16); boomFx(f.boss ? 'explosion' : 'explosion-small', f.x, 1.2, f.z, f.boss ? 5 : f.kind === 'grunt' ? 1.2 : 2) || sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : f.kind === 'grunt' ? 2.4 : 4, f.boss ? 1 : .42, 0xff7a2f);
+      if (!f.boss && f.kind !== 'orb') boomFx('blood', f.x, 1.2, f.z, 1.3);
       if (f.kind === 'orb') for (let k = 0; k < 6; k++) enemyFire(f, k * Math.PI / 3 + f.wob, 7);
       shake = Math.max(shake, f.boss ? 1.2 : .12); play(f.boss ? 'big' : 'boom', .3, 110);
       if (f.boss) { f.boss.g.visible = false; tell.visible = false; } else { f.a.used = false; f.a.g.visible = false; }
@@ -710,7 +720,7 @@ function update(dt, pads) {
     }
   }
   if (!queue.length && !foes.length) {
-    if (!clearT) { if (room === ROOMS.length - 1) return end(true); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
+    if (!clearT) { if (room === ROOMS.length - 1) return end(true); play('cheer', .4, 0); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
     clearT += dt;
     if (clearT > 1.2 && exitDoor && live.some((p) => Math.hypot(p.x - exitDoor.x, p.z - exitDoor.z) < 1.7)) trans = {t: 0, d: exitDoor, swapped: false};
   }
