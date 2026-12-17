@@ -233,6 +233,7 @@ function adBoard(x, text, bg, fg) {
   });
   const m = new T.Mesh(new T.PlaneGeometry(4.2, 0.95), new T.MeshBasicMaterial({map: tex}));
   m.position.set(x, 0.5, -D - 1.6); scene.add(m);
+  return m;
 }
 
 function buildBeach() {
@@ -294,7 +295,14 @@ function buildBeach() {
   boardTex = canvasTex(512, 256, () => {});
 
   const ads = [['MOCHI COLA', '#fff6e0', '#e63946'], ['CLAM JAM', '#ffe066', '#1d6fb8'], ['GULL AIR', '#bff3ee', '#26160e'], ['NOODLE HUT', '#ff9fb2', '#5a1020'], ['SUN GOO', '#fff6e0', '#e07a10'], ['CRAB MART', '#c9f29b', '#1f5c22']];
-  ads.forEach(([t, bg, fg], i) => adBoard((i - 2.5) * 4.35, t, bg, fg));
+  const boards = ads.map(([t, bg, fg], i) => adBoard((i - 2.5) * 4.35, t, bg, fg));
+  new T.TextureLoader().load(new URL('./art/sponsor-boards-6-on-one-sheet.webp', import.meta.url).href, (sheet) => {   // painted boards; the lettered ones stand until they are in
+    sheet.colorSpace = T.SRGBColorSpace; sheet.anisotropy = 8;
+    boards.forEach((m, i) => {
+      const t = sheet.clone(); t.repeat.set(1, 1 / 6); t.offset.set(0, (5 - i) / 6); t.needsUpdate = true;
+      m.material.map.dispose(); m.material.map = t;
+    });
+  });
 
   box(shore, 0xff9fb2, 2.2, 0.08, 1.1, -L - 2.2, 0.05, 2.9, false); box(shore, 0xbff3ee, 2.2, 0.08, 1.1, L + 2.4, 0.05, 2.3, false);
 
