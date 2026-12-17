@@ -209,7 +209,8 @@ function buildLevel(v) {
     const me = cfg.online ? mySlot : 0, mate = teamed(v) && i !== me && v.teams[i] === v.teams[me];
     const label = nameSprite(mate ? `★ ${NAMES[i]}` : NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
-    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, shield, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
+    const you = i === me ? nameSprite('▲ YOU', '#ffd166') : null; if (you) root.add(you);
+    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, you, shield, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
   }
 }
@@ -270,7 +271,8 @@ function sync(v, dt, now) {
     if (d.m.mixer) { d.m.mixer.update(dt); if (d.m.walk) d.m.walk.paused = !pl.moving; }
     const tail = d.m.obj.getObjectByName('tail'); if (tail) tail.rotation.y = Math.sin(now * 6) * 0.4;
     let under = 0; for (let j = 0; j < i; j++) { const o = v.players[j]; if (o.alive && Math.abs(o.x - pl.x) < 1.1 && Math.abs(o.y - pl.y) < 0.6) under++; }
-    d.label.position.y = 1.78 + under * 0.27;   // fighters on one tile: their names stack instead of printing over each other
+    d.label.position.y = 1.78 + under * 0.27;
+    if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 1.6 && mode === 'play'; d.you.position.set(0, 0.35, 0.95 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(1.3, 0.325, 1); }   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;

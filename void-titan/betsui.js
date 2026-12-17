@@ -39,7 +39,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
  // ---- the PLACE YOUR BETS card ----
  function rowHtml(r, i) {
   const def = PIT_STAKES[r.type], list = paramList(r.type), m = multiplier(r.type, r.param, stars, level);
-  return `<div class="bprow" data-i="${i}" data-t="${r.type}"><div class="bn"><b>${def.name}</b><small>${esc(def.text)}</small></div>
+  return `<div class="bprow${r.stake > 0 ? ' on' : ''}" data-i="${i}" data-t="${r.type}"><div class="bn"><b>${def.name}</b><small>${esc(def.text)}</small></div>
    <div class="bq">${list ? `<button data-a="prev" aria-label="smaller">&#8249;</button><span>${r.param}${def.unit}</span><button data-a="next" aria-label="bigger">&#8250;</button>` : ''}</div>
    <div class="bo">x${m.toFixed(2).replace(/0$/, '')}</div>
    <div class="bs"><button data-a="minus" aria-label="less">&minus;</button><span class="bv">${r.stake}</span><button data-a="plus" aria-label="more">+</button><button data-a="max" class="mx">MAX</button></div></div>`;

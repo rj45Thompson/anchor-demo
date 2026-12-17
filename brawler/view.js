@@ -292,25 +292,24 @@ const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit:
 const PAINTED = {spin: 'meat-row', market: 'meat-row', yards: 'docks'};
 const texLoader = new T.TextureLoader();
 function paintedArea(id, L) {
-  const g = new T.Group(), name = PAINTED[id], W = 11.9, span = L + 60, from = -30;
+  const g = new T.Group(), name = PAINTED[id], W = 11.9 * 994 / 1144, span = L + 60, from = -30;
   const tex = (part) => {
     const t = texLoader.load(new URL(`art/${name}-${part}.jpg`, import.meta.url).href, undefined, undefined, (e) => console.error(`Suds & Thunder: ${name}-${part}.jpg did not load`, e));
     t.encoding = T.sRGBEncoding; t.anisotropy = 4;
     return t;
   };
   const wallT = tex('wall'), groundT = tex('ground');
-  // every other copy is mirrored, so the joins do not show
+  // the art is cut so its right edge runs on into its left: the copies simply butt up
   for (let x = from, i = 0; x < from + span; x += W, i++) {
-    const wall = new T.Mesh(new T.PlaneGeometry(W, W * 512 / 1144), new T.MeshBasicMaterial({map: wallT, side: T.DoubleSide, toneMapped: false}));
-    wall.position.set(x + W / 2, W * 512 / 1144 / 2, -0.45);
+    const wall = new T.Mesh(new T.PlaneGeometry(W, W * 512 / 994), new T.MeshBasicMaterial({map: wallT, side: T.DoubleSide, toneMapped: false}));
+    wall.position.set(x + W / 2, W * 512 / 994 / 2, -0.45);
     // the pavement is painted too: it hangs below the wall as one backdrop, and the fighters stand in front of it
     const floor = new T.Mesh(new T.PlaneGeometry(W, 4.2), new T.MeshBasicMaterial({map: groundT, side: T.DoubleSide, toneMapped: false}));
     floor.position.set(x + W / 2, -2.1, -0.45);
-    if (i % 2) { wall.rotation.y = Math.PI; floor.rotation.y = Math.PI; }
     g.add(wall, floor);
     for (let up = 1; up < 3; up++) {   // the building carries on upward, for tall screens
-      const more = new T.Mesh(new T.PlaneGeometry(W, W * 512 / 1144), new T.MeshBasicMaterial({color: 0x07070b}));
-      more.position.set(x + W / 2, W * 512 / 1144 * (up + 0.5), -0.45); g.add(more);
+      const more = new T.Mesh(new T.PlaneGeometry(W, W * 512 / 994), new T.MeshBasicMaterial({color: 0x07070b}));
+      more.position.set(x + W / 2, W * 512 / 994 * (up + 0.5), -0.45); g.add(more);
     }
   }
   weather(g, wallT, W, from, span, LAMPS[name]);
@@ -332,7 +331,7 @@ const LAMPS = {
   docks: [[0.78, 4.3, 0x35e6ff, 0.8], [0.78, 2.9, 0xffa53a, 1]],
 };
 function weather(g, wallT, W, from, span, lamps) {
-  const H = W * 512 / 1144, tick = [], clock = {value: 0};
+  const H = W * 512 / 994, tick = [], clock = {value: 0};
   const phone = matchMedia('(pointer: coarse)').matches;
   // the painting again, upside down in the water, moving with the ripples
   const wet = new T.ShaderMaterial({transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
@@ -351,10 +350,10 @@ function weather(g, wallT, W, from, span, lamps) {
       }`});
   for (let x = from, i = 0; x < from + span; x += W, i++) {
     const m = new T.Mesh(new T.PlaneGeometry(W, 3.4), wet);
-    m.position.set(x + W / 2, -0.28 - 1.7, -0.43); if (i % 2) m.rotation.y = Math.PI;
+    m.position.set(x + W / 2, -0.28 - 1.7, -0.43);
     g.add(m);
     for (const [u, h, color, power] of lamps) {
-      const lx = x + W * (i % 2 ? 1 - u : u);
+      const lx = x + W * ((u * 1144 / 994) % 1);
       const mat = new T.MeshBasicMaterial({map: puff(), color, transparent: true, opacity: 0.2 * power, depthWrite: false, blending: T.AdditiveBlending});
       const ray = new T.Mesh(new T.PlaneGeometry(2.6, h * 2.4), mat);
       ray.position.set(lx, h * 0.55, 0.15); ray.rotation.z = -0.16;

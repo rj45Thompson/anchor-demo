@@ -494,6 +494,13 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 73 (12-16)
 - Done when: in a team game you can find your partner on the board without looking at the cards. Done: their name label has a star. Browser check in co-op. Not re-run: multiplayer (label text only).
-- [ ] Your own fighter is hard to find in the first seconds; show a bouncing arrow over you until GO.
+- [x] Your own fighter is hard to find in the first seconds; show a bouncing arrow over you until GO.
+- [ ] Snow Shrine drops petal shapes in white; it should snow.
+- [ ] No separate sound-effects toggle.
+
+## Tick 74 (12-16)
+- Done when: at the start of a round you know which fighter is you. Done: a bobbing "YOU" under your fighter for the first 1.6 s (below, because the top spawns are under the player cards). Frame checked plus browser check. Not re-run: multiplayer (label only).
+- Note for ticks: check main.js with `node --input-type=module --check < main.js`; plain `node --check` passed a file with a mid-line comment that broke it.
+- [ ] Name labels of fighters on the top row are hidden under the player cards; drop them below the fighter there.
 - [ ] Snow Shrine drops petal shapes in white; it should snow.
 - [ ] No separate sound-effects toggle.
