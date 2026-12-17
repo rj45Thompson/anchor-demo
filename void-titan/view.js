@@ -146,7 +146,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   for(const m of [body,lid]){m.castShadow=m.receiveShadow=true;g.add(m)}
   platSlabs.push({g,x0,x1,y,mats:[rock],lip:coping,trim:null,stone:true,a:1})}
  function buildPlats(list,id){const g=new THREE.Group();g.visible=false;scene.add(g);
-  for(const [x0,x1,y] of list){if(id==='knight'){buildLedge(g,x0,x1,y);continue}if(LEDGES[id]){platSlabs.push(buildSkinnedLedge(THREE,mergeGeometries,g,LEDGES[id],x0,x1,y));continue}const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
+  for(const [x0,x1,y] of list){if(id==='knight'){buildLedge(g,x0,x1,y);continue}if(LEDGES[id]){platSlabs.push({...buildSkinnedLedge(THREE,mergeGeometries,g,LEDGES[id],x0,x1,y),skin:LEDGES[id]});continue}const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
    const top=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45});platTops.push(top);
    const side=deck.material[0].clone(),face=platFace.clone(),T=.5;for(const q of [side,face,top])q.transparent=true;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,face,side]);mergeFaces(m.geometry,m.material);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
    // a bright lip along the front and both ends so the standing surface reads at a glance against a busy boss (first look: too dark and thin)
@@ -407,6 +407,19 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const models={},loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let curId=null,curGlow=1;
   // rj-tripo-1: a still prop from props/, scaled to height h and standing on its own base; a load failure is an error in the console
   const propLoad=(name,h,done)=>loader.load('props/'+name+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),p=new THREE.Group();m.position.y-=box.min.y;p.add(m);p.scale.setScalar(h/(box.max.y-box.min.y));done(p,m);markDirty()},undefined,e=>console.error('prop '+name+' failed to load',e));
+  // rj-tripo-2-ledges: the rock under each stage ledge is props/floating-ledge.glb, tinted by the stage's cap colour. The walking cap and
+  // sim.js PLATS stay as they were; each ledge owns its material so it still goes see-through with anyone under it.
+  propLoad('floating-ledge',1,(p,m)=>{const b=new THREE.Box3().setFromObject(m),n=b.getSize(new THREE.Vector3());
+   for(const L of platSlabs){if(!L.skin)continue;const w=L.x1-L.x0,h=Math.min(1.02,w*.27),q=p.clone(),r=new THREE.Group();let mat=null;
+    q.traverse(o=>{if(!o.isMesh)return;if(!mat){mat=o.material.clone();mat.transparent=true;mat.color.lerp(new THREE.Color(L.skin.cap[0]),.68);mat.emissive.set(L.skin.cap[0]);mat.emissiveMap=mat.map;mat.emissiveIntensity=.12}o.material=mat;o.castShadow=o.receiveShadow=true});
+    q.rotation.y=Math.PI/2;r.add(q);r.scale.set((w+.3)/n.z,h/n.y,2.3/n.x);r.position.set((L.x0+L.x1)/2,L.y-.09-h,0);
+    for(const o of L.g.children)if(o.material===L.mats[0])o.visible=false;L.mats=[mat];L.a=1;L.g.add(r);r.updateMatrixWorld(true)}});
+  // rj-tripo-2-ledges: the back rail is props/parapet-section.glb, one instanced draw, deep enough to enclose the old box rail and its top line
+  propLoad('parapet-section',1,(p,m)=>{p.updateMatrixWorld(true);let src=null;m.traverse(o=>{if(o.isMesh)src=o});
+   const n=new THREE.Box3().setFromObject(p).getSize(new THREE.Vector3()),N=Math.round(W/2.6),len=W/N,im=new THREE.InstancedMesh(src.geometry,src.material.clone(),N);
+   im.material.color.lerp(new THREE.Color(0x6a5a96),.45);im.receiveShadow=true;const fit=new THREE.Matrix4();
+   for(let i=0;i<N;i++){fit.makeTranslation(-W/2+(i+.5)*len,0,D_BACK).multiply(new THREE.Matrix4().makeScale(len/n.z,.62/n.y,.42/n.x)).multiply(new THREE.Matrix4().makeRotationY(Math.PI/2)).multiply(src.matrixWorld);im.setMatrixAt(i,fit)}
+   im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();scene.add(im);im.updateMatrixWorld(true)});
   propLoad('end-pylon',3.3,g=>{for(const x of [-ARENA-.9,ARENA+.9]){const p=g.clone();p.position.set(x,0,D_BACK);scene.add(p);p.updateMatrixWorld(true)}});
  const bodyRig=new BossBody(),bossAnim=globalThis.__sbfBossAnim=new BossAnim(),bossDmg=globalThis.__sbfBossDmg=new BossDamage(),_eyes=[];
  // UC-SBF29: how far the layer moved the boss's head this frame; a sim effect spawned in the boss's space (z < -6, behind the walkway) moves with it
