@@ -1550,9 +1550,12 @@ function buildDragStrip(scene) {
   grass.material = scenery.grassMaterial; g.add(scenery.group);
   // the asphalt: a fine noise of the page's own, tiled every 4 m (fx.js groundDetail is the landscape's, and 11-06 it went white
   // this far from the track's own ground)
-  const grain = document.createElement('canvas'); grain.width = grain.height = 256;
-  { const c = grain.getContext('2d'), im = c.createImageData(256, 256); for (let i = 0; i < 256 * 256; i++) { const n = 38 + Math.random() * 22; im.data.set([n, n + 1, n + 3, 255], 4 * i); } c.putImageData(im, 0, 0); }
+  const grain = document.createElement('canvas'); grain.width = grain.height = 512;
+  { const c = grain.getContext('2d'), im = c.createImageData(512, 512); for (let i = 0; i < 512 * 512; i++) { const n = 38 + Math.random() * 22; im.data.set([n, n + 1, n + 3, 255], 4 * i); } c.putImageData(im, 0, 0); }
   const gt = new THREE.CanvasTexture(grain); gt.colorSpace = THREE.SRGBColorSpace; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set((END + behind) / 4, W / 4); gt.anisotropy = 8;
+  { const photo = new Image();                                 // the aggregate (data/art/SOURCES.txt); the noise stands until it is in
+    photo.onload = () => { grain.getContext('2d').drawImage(photo, 0, 0, 512, 512); gt.needsUpdate = true; };
+    photo.src = new URL('./data/art/asphalt.webp', import.meta.url).href; }
   const asphalt = new THREE.Mesh(new THREE.PlaneGeometry(END + behind, W), new THREE.MeshStandardNodeMaterial({ map: gt, roughness: 0.88, metalness: 0 }));
   asphalt.rotation.x = -Math.PI / 2; asphalt.position.set((END - behind) / 2, 0, 0); asphalt.receiveShadow = true; g.add(asphalt);
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(110, W), mat(0x47494c, 0.8));   // the launch pad: the first 100 m, lighter
