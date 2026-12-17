@@ -5,7 +5,8 @@ import {GUN} from './rules.js';
 const steel = new THREE.MeshStandardMaterial({color: 0x2b2d2c, roughness: 0.42, metalness: 0.85});
 const frameMat = new THREE.MeshStandardMaterial({color: 0x454a2e, roughness: 0.7, metalness: 0.35});
 const brass = new THREE.MeshStandardMaterial({color: 0xb58a3a, roughness: 0.35, metalness: 0.9});
-const glass = new THREE.MeshStandardMaterial({color: 0xa9c4c0, transparent: true, opacity: 0.07, roughness: 0.08, metalness: 0.4, depthWrite: false, side: THREE.DoubleSide});
+// unlit: a shiny one mirrors the cabin lamp as a white glow just above the sight, which reads as a fighter and hides the real ones
+const glass = new THREE.MeshBasicMaterial({color: 0xa9c4c0, transparent: true, opacity: 0.03, depthWrite: false, side: THREE.DoubleSide});
 
 function flashTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;

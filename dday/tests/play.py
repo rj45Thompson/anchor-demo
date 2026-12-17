@@ -330,13 +330,69 @@ with sync_playwright() as p:
     page.wait_for_timeout(5000)
     page.screenshot(path=str(OUT / '11-flak.png'))
 
-    page.evaluate('__dday.battle.wave = 1; __dday.battle.enemies.length = 0; __dday.battle.t = 25')
+    page.evaluate('__dday.battle.wave = 1; __dday.battle.enemies.length = 0; __dday.battle.lull = 0; __dday.battle.t = 25')
     page.wait_for_timeout(600)
     page.screenshot(path=str(OUT / '10b-skip.png'))
     check(page.locator('#skip').is_visible(), 'a clear sky offers NEXT CONTACT')
     page.keyboard.press('KeyN')
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.battle.t > 50 && __dday.battle.t < 56'), 'N skips to just before the next wave')
+
+    # fighters out of this mount's reach: somebody says which gun, and its plate lights
+    page.keyboard.press('Digit1')
+    page.wait_for_timeout(1300)
+    page.evaluate('''() => {
+      window.__calls = [];
+      window.__ear = new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.tagName === 'P') __calls.push(n.textContent); });
+      __ear.observe(document.querySelector('#calls'), {childList: true});
+      __dday.voice.sender.wait = 0; __dday.voice.sender.told = null;
+      window.__at = [0, 800, -700];
+      window.__pin = setInterval(() => { const b = __dday.battle; b.wave = 99; b.damage = 0; b.lull = 0; b.enemies.length = 0;
+        if (__at) b.enemies.push({id: 950, kind: 'bf109', hp: 99, p: [...__at], v: [0.01, 0, 0], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 0, prey: null}); }, 15);
+    }''')
+    page.wait_for_function('__calls.some(t => /top gun|top turret/i.test(t))', timeout=15000)
+    check(page.evaluate('[...document.querySelectorAll("#stations button.call")].map(b => b.dataset.st).join()') == 'top', 'a fighter above a ball gunner: get to the top gun, and the TOP plate lights')
+    page.wait_for_timeout(2500)
+    check(page.evaluate('__calls.filter(t => /top gun|top turret/i.test(t)).length') == 1, 'and it is said once, not every frame')
+    page.screenshot(path=str(OUT / '10c-get-to-the-top.png'))
+    page.keyboard.press('Digit2')
+    page.wait_for_function('__calls.some(t => t.includes("Roger"))', timeout=10000)
+    check(page.evaluate('!document.querySelector("#stations button.call")'), 'he goes, gets a Roger, and the plate goes out')
+    page.evaluate('__calls.length = 0; __at = [300, -800, 100]; __dday.voice.sender.wait = 0')
+    page.wait_for_function('__calls.some(t => /underneath|under us|ball turret/i.test(t))', timeout=15000)
+    check(page.evaluate('document.querySelector("#stations button.call")?.dataset.st') == 'ball', 'one underneath a top gunner: switch to the ball')
+    page.keyboard.press('Digit1')
+    page.wait_for_timeout(1300)
+    page.evaluate('__calls.length = 0; __at = [0, 500, 900]; __dday.voice.sender.wait = 0')
+    page.wait_for_function('__calls.some(t => /rear gunner|to the tail|the tail guns/i.test(t))', timeout=15000)
+    check(page.evaluate('document.querySelector("#stations button.call")?.dataset.st') == 'tail', 'high behind a ball gunner: switch to rear gunner')
+    page.keyboard.press('Digit3')
+    page.wait_for_timeout(1500)
+    page.evaluate('__at = null')
+    page.wait_for_timeout(400)
+    page.evaluate('clearInterval(__pin); __ear.disconnect()')
+
+    # the crew's recordings, through the headset
+    page.wait_for_function('__dday.voice.loaded() === __dday.voice.clips.length && __dday.voice.loaded() > 15', timeout=20000)
+    check(page.evaluate('__dday.voice.state') == 'running', 'the interphone recordings are loaded and the headset is live')
+    page.evaluate('''() => { window.__n0 = __dday.voice.stats.played.length;
+      window.__pin = setInterval(() => { const b = __dday.battle; b.wave = 99; b.damage = 0; b.lull = 0; b.enemies.length = 0;
+        b.enemies.push({id: 951, kind: 'fw190', hp: 99, p: [-900, 0, 0], v: [0.01, 0, 0], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 0, prey: null}); }, 15);
+    }''')
+    page.wait_for_function('__dday.voice.stats.played.slice(__n0).includes("nine")', timeout=30000)
+    check(page.evaluate('[...document.querySelectorAll("#calls p")].some(p => /nine o.clock, coming around/i.test(p.textContent))'), "a fighter at nine o'clock is called nine o'clock, out loud and on the plate")
+    page.keyboard.press('KeyP')
+    page.wait_for_timeout(500)
+    check(page.evaluate('__dday.voice.state') == 'suspended', 'pause holds the voices')
+    page.click('#resume')
+    page.wait_for_timeout(500)
+    check(page.evaluate('__dday.voice.state') == 'running', 'and they come back with the guns')
+    page.keyboard.press('KeyM')
+    page.evaluate('window.__n1 = __dday.voice.stats.played.length')
+    page.wait_for_timeout(3500)
+    check(page.evaluate('__dday.voice.stats.played.length === __n1'), 'muted, nobody keys a mic')
+    page.keyboard.press('KeyM')
+    page.evaluate('clearInterval(__pin); __dday.battle.enemies.length = 0')
 
     # a hurt ship: an engine alight, seen from the ball turret
     page.keyboard.press('Digit1')

@@ -96,13 +96,13 @@ export const FLAK = {from: 208, perSec: [2, 8], nearChance: 0.0125, hit: [3, 6]}
 export const FALL_TIME = 11, LOST_TIME = 5;
 
 export const WAVES = [
-  {t: 5, kind: 'bf109', n: 3, az: 0, el: 22, call: "Bandits, twelve o'clock high"},
-  {t: 55, kind: 'fw190', n: 3, az: 95, el: 6, call: "Focke-Wulfs, three o'clock"},
-  {t: 98, kind: 'bf109', n: 3, az: -85, el: -34, call: 'Coming up under us, nine o\'clock low'},
-  {t: 142, kind: 'fw190', n: 4, az: 180, el: 10, call: "Four on our tail, six o'clock"},
-  {t: 190, kind: 'bf109', n: 4, az: 35, el: -55, call: 'Low, one o\'clock, climbing at us'},
-  {t: 238, kind: 'fw190', n: 5, az: -30, el: 38, call: "Five of them, eleven o'clock high"},
-  {t: 288, kind: 'bf109', n: 5, az: 165, el: -18, call: "Last lot, six o'clock low"},
+  {t: 5, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
+  {t: 55, kind: 'fw190', n: 3, az: 95, el: 6, call: 'Focke-Wulfs, {}. Son of a bitch'},
+  {t: 98, kind: 'bf109', n: 3, az: -85, el: -34, call: 'Coming up under us, {}'},
+  {t: 142, kind: 'fw190', n: 4, az: 180, el: 10, call: 'Four of the bastards on our tail, {}'},
+  {t: 190, kind: 'bf109', n: 4, az: 35, el: -55, call: 'Shit. {}, climbing at us'},
+  {t: 238, kind: 'fw190', n: 5, az: -30, el: 38, call: 'Five of them, {}. Jesus Christ'},
+  {t: 288, kind: 'bf109', n: 5, az: 165, el: -18, call: 'Here come the last of the sons of bitches, {}'},
 ];
 
 export function makeRandom(seed) {
@@ -151,7 +151,8 @@ export function stepBattle(b, dt) {
   while (b.phase !== 'shot' && b.wave < WAVES.length && b.t >= WAVES[b.wave].t) {
     const w = WAVES[b.wave++];
     for (let i = 0; i < w.n; i++) launch(b, w, i);
-    ev.push({type: 'wave', call: w.call});
+    // the call gives the clock the leader is really at
+    ev.push({type: 'wave', call: waveCall(w, b.enemies[b.enemies.length - w.n].p)});
   }
   for (let i = b.enemies.length - 1; i >= 0; i--) {
     const e = b.enemies[i];
@@ -236,6 +237,10 @@ export function clockOf(p) {
   return `${words[h]} o'clock${el > 12 * D2R ? ' high' : el < -12 * D2R ? ' low' : ''}`;
 }
 
+export function waveCall(w, p) {
+  return w.call.replace('{}', clockOf(p)).replace(/(^|\. )[a-z]/g, (m) => m.toUpperCase());
+}
+
 // ---- the instruments and the crew on the interphone
 
 export function instruments(t, damage) {
@@ -276,14 +281,19 @@ const SCHEDULE = [
 ].sort((a, b) => a[0] - b[0]);
 const WAVE_WHO = ['TOP', 'WAIST', 'BALL', 'TAIL', 'BALL', 'PILOT', 'TAIL'];
 const HURT = [
-  [25, 'WAIST', "We're taking hits back here."],
-  [50, 'PILOT', 'Number three is streaming oil. Get those fighters off us.'],
-  [75, 'PILOT', "She won't take much more of this."],
+  [25, 'WAIST', "Shit, we're taking hits back here."],
+  [50, 'PILOT', 'Number three is streaming oil. Get those bastards off us!'],
+  [75, 'PILOT', "Jesus Christ. She won't take much more of this."],
 ];
 const KILLS = ['Got him! {} going down', 'Scratch one {}', '{} is on fire, he is finished', 'You got him. {} breaking up', 'That {} is out of it'];
 const NAMES = {bf109: 'one-oh-nine', fw190: 'Focke-Wulf'};
 
-export function newCrew() { return {at: 0, hurt: 0, kills: 0, hot: false, lastKill: -99}; }
+// under fire they swear, and say where it is coming from
+const FIRED_ON = [['WAIST', 'Son of a bitch, {}!'], ['TAIL', "He's shooting the shit out of us, {}!"], ['RADIO', 'Goddammit, {}! Kill that bastard!'],
+  ['BALL', 'Fuck, he got close. {}!'], ['WAIST', 'Somebody get that cocksucker, {}!'], ['TOP', 'Christ almighty, {}!'], ['TAIL', 'Get him off us! {}, get him the fuck off us!']];
+export const FIRED_GAP = 11;
+
+export function newCrew() { return {at: 0, hurt: 0, kills: 0, hot: false, lastKill: -99, swore: -99, swears: 0}; }
 
 // what the crew says this frame: [{who, text}]. ev is stepBattle's events, gun the mount being manned.
 export function stepCrew(c, b, ev, gun) {
@@ -299,9 +309,56 @@ export function stepCrew(c, b, ev, gun) {
   }
   if (ev.some((e) => e.type === 'lost')) out.push({who: 'PILOT', text: "We've had it. Everybody out, bail out!"});
   while (c.hurt < HURT.length && b.phase === 'run' && b.damage >= HURT[c.hurt][0]) { const [, who, text] = HURT[c.hurt++]; out.push({who, text}); }
+  const at = b.phase === 'run' && b.t - c.swore >= FIRED_GAP && b.enemies.filter((e) => e.firing && e.prey == null).sort((x, y) => len3(x.p) - len3(y.p))[0];
+  if (at && !out.length) {
+    const [who, line] = FIRED_ON[c.swears++ % FIRED_ON.length], text = line.replace('{}', clockOf(at.p));
+    out.push({who, text: text[0].toUpperCase() + text.slice(1)});
+    c.swore = b.t;
+  }
   if (gun.locked && !c.hot) out.push({who: 'ENGINEER', text: 'Ease off, your barrels are cooking. Short bursts.'});
   c.hot = gun.locked;
   return out;
+}
+
+// ---- sending the gunner to the right gun. When no fighter coming in can be reached from the mount he is on, somebody tells him
+// which one can, and that position's plate is lit until he goes or it stops mattering.
+export const SEND = {range: 1500, hold: 1.2, gap: 15, slack: 6 * D2R};
+const SEND_LINES = {
+  top: ['Get to the top gun!', "They're above us. Get your ass up to the top gun!", "Son of a bitch, they're up top. Top turret, now!"],
+  ball: ["They're going underneath, switch to the ball!", "They're under us, goddammit. Get in the ball!", "Shit, they're coming up underneath. Ball turret!"],
+  tail: ['Switch to rear gunner! Switch to rear gunner!', "They're on our ass. Get back to the tail guns!", 'Goddammit, they are behind us. Switch to the tail!'],
+};
+const SEND_WHO = {top: 'PILOT', ball: 'WAIST', tail: 'PILOT'};
+
+export function canReach(id, p) {
+  const st = STATIONS[id], d = p.map((c, k) => c - st.pivot[k]);
+  const az = Math.atan2(d[0], -d[2]), el = Math.atan2(d[1], Math.hypot(d[0], d[2])), c = clampAim(st, az, el);
+  return Math.abs(wrap(c.az - az)) * Math.cos(el) < SEND.slack && Math.abs(c.el - el) < SEND.slack;
+}
+
+export function newSender() { return {blind: 0, wait: 0, to: null, told: null, n: 0}; }
+
+// one frame. s.to is the position to light up (or null). Returns a call {who, text, key} when somebody speaks.
+export function stepSender(s, b, dt, station) {
+  s.wait = Math.max(0, s.wait - dt);
+  if (b.phase !== 'run') { s.blind = 0; s.to = s.told = null; return null; }
+  if (s.told && station === s.told) { s.blind = 0; s.to = s.told = null; return {who: 'PILOT', text: 'Roger.', key: 'roger'}; }
+  const live = b.enemies.filter((e) => e.state === 'run' && e.prey == null && len3(e.p) < SEND.range);
+  if (!live.length || live.some((e) => canReach(station, e.p))) { s.blind = 0; s.to = null; return null; }
+  s.blind += dt;
+  if (s.blind < SEND.hold) return null;
+  let best = null, most = 0;
+  // the tail first: where it and a turret reach the same fighters, the fin is in the turret's way
+  for (const id of ['tail', 'top', 'ball']) {
+    if (id === station) continue;
+    const n = live.filter((e) => canReach(id, e.p)).length;
+    if (n > most) { most = n; best = id; }
+  }
+  s.to = best;
+  if (!best || s.wait > 0) return null;
+  s.wait = SEND.gap; s.told = best;
+  const lines = SEND_LINES[best];
+  return {who: SEND_WHO[best], text: lines[s.n++ % lines.length], key: 'to-' + best};
 }
 
 // ---- the box around us: our squadmates can be shot down, by them and by you
@@ -353,7 +410,7 @@ const who = (s) => s.name.toUpperCase();
 const say = (ev, w, text) => ev.push({type: 'say', who: w, text});
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 const HIT_LINES = ['This is {}. We are hit! We are hit!', '{} here. They got our number two, the co-pilot is dead.', 'This is {}, we have wounded. There is blood everywhere up here.'];
-const FIRE_LINES = ['We are on fire! The wing is on fire!', 'It is in the cockpit, I cannot see, I cannot see!', 'Fire in the bomb bay. God, the bombs are still in her!'];
+const FIRE_LINES = ['We are on fire! Jesus, the wing is on fire!', 'It is in the cockpit, I cannot see, I cannot fucking see!', 'Fire in the bomb bay. Oh shit, the bombs are still in her!'];
 const FALL_LINES = ['{} is falling out of formation. Come on. Get out of there.', '{} is going down. Jump, for God\'s sake, jump!', 'There goes {}. She is in a spin, they are pinned in there.'];
 const BOOM_LINES = ['{} just blew up. There is nothing left of her.', '{} is gone. Ten men. Just gone.', 'Oh God, {}. She came apart. I knew those boys.'];
 
@@ -499,9 +556,9 @@ export function strikeFriend(b, a, c, owner = 0) {
   const F = s.escort ? SQUAD.ffEscort : SQUAD.ff, n = ++s.ff;
   s.ffT = 0;
   if (s.ffSaid < 1 && n >= F.warn) { s.ffSaid = 1; say(ev, 'PILOT', `Check your fire! Check your fire! That's ${s.name}, that's one of ours!`); }
-  if (s.ffSaid < 2 && n >= F.angry) { s.ffSaid = 2; say(ev, who(s), 'You are hitting us! Cease fire, damn you, cease fire!'); }
+  if (s.ffSaid < 2 && n >= F.angry) { s.ffSaid = 2; say(ev, who(s), 'You are hitting us, you stupid son of a bitch! Cease fire!'); }
   if (s.state === 'ok' && n >= F.smoke) { s.state = 'hit'; s.by = 'you'; s.t = 0; say(ev, who(s), 'We\'re on your side! You\'ve killed our waist gunner!'); }
-  if (s.state === 'hit' && n >= F.fire) { s.state = 'fire'; s.t = 0; say(ev, who(s), 'We\'re burning! For the love of God, stop shooting!'); }
+  if (s.state === 'hit' && n >= F.fire) { s.state = 'fire'; s.t = 0; say(ev, who(s), 'We\'re burning! For fuck\'s sake, stop shooting!'); }
   if (n >= F.kill) {
     b.phase = 'shot'; b.phaseT = 0;
     b.shame = {id: s.id, name: s.name, escort: s.escort, owner, from: [...s.pos]};

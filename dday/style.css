@@ -36,6 +36,9 @@ body[data-mode=play] #hud, body[data-mode=pause] #hud { display: block; }
 #stName { position: absolute; top: 18px; left: 0; right: 0; text-align: center; font: 22px var(--stencil); letter-spacing: .28em; color: var(--paper); text-shadow: 0 2px 0 #000c; }
 #stations { position: absolute; left: 18px; bottom: 44px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
 #stations button { font-size: 15px; border-width: 12px; border-image-width: 12px; padding: 0 8px; min-width: 132px; text-align: left; }
+#stations button.call { border-image-source: url(art/btn-hover.png); color: #fff3cf; animation: callplate .9s ease-in-out infinite; }
+@keyframes callplate { 50% { border-image-source: url(art/btn-press.png); color: var(--amber); filter: drop-shadow(0 0 7px #ffb03a); } }
+@media (max-height: 700px) { body:not(.touch) #calls p:nth-last-child(n+3) { display: none; } body:not(.touch) #calls p { font-size: 13px; border-width: 9px; border-image-width: 9px; } }
 #stations b { font-weight: 400; color: var(--amber); margin-right: 6px; }
 #gauges { position: absolute; right: 14px; bottom: 34px; width: min(440px, 35vw); aspect-ratio: 560 / 236; }
 #gunMsg { position: absolute; left: 0; right: 0; top: 64%; text-align: center; font: 24px var(--stencil); letter-spacing: .16em; color: #ff5b3d; text-shadow: 0 2px 0 #000c; }

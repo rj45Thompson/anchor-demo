@@ -12,7 +12,8 @@ import {makeCoop, SEATS} from './coop.js';
 import {makeNewsreel} from './newsreel.js';
 import {makeOfficer} from './officer.js';
 const officer = makeOfficer();
-const sound = makeSound();
+import {makeVoice} from './voice.js';
+const sound = makeSound(), voice = makeVoice(sound);
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
 import {makeWorld, skyEnvironment} from './world.js';
@@ -374,6 +375,7 @@ function step(dt) {
   const night = world.update(t, dt, battle, S.mode);
   sound.night(night, S.mode === 'play');
   if (flying()) shake = Math.max(shake, night.buffet * (0.8 + 2.2 * Math.sin(t * 1.7) ** 2));
+  if (S.mode !== 'play') voice.step(battle, dt, S, coop.on, []);
   if (S.mode !== 'pause') poseSquad(battle.squad, dt);
   drawSquad(S.mode === 'play' ? dt : 0);
   for (const f of friends) for (const p of f.g.userData.spin) p.rotation.z = t * 31;
@@ -422,7 +424,8 @@ function step(dt) {
     const ev = stepBattle(battle, dt);
     stepLull(battle, dt);
     $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
-    for (const c of stepCrew(crew, battle, ev, g)) call(c.who, c.text);
+    const crewSaid = stepCrew(crew, battle, ev, g);
+    for (const c of crewSaid.concat(voice.step(battle, dt, S, coop.on, crewSaid.concat(ev.filter((e) => e.type === 'say'))))) call(c.who, c.text);
     for (let i = said.length - 1; i >= 0; i--) {
       said[i].t -= dt;
       said[i].p.classList.toggle('old', said[i].t < 0.5);
@@ -535,7 +538,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {combat, hits, fx, coop, guncam, sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

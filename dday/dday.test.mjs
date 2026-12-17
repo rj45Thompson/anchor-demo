@@ -1,6 +1,6 @@
 import {journey, GROUND} from './js/journey.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
-import {LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
+import {newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -97,8 +97,9 @@ let crew = newCrew(), said = [];
 const cool = {locked: false};
 for (let t = 0; t < 370; t += 1 / 30) { said.push(...stepCrew(crew, B, stepBattle(B, 1 / 30), cool)); B.damage = 0; }
 check(said[0]?.who === 'PILOT', 'the pilot speaks first');
-for (const w of WAVES) check(said.filter((s) => s.text === w.call).length === 1, `called once: ${w.call}`);
-check(said.find((s) => s.text === WAVES[0].call).who === 'TOP' && said.find((s) => s.text === WAVES[3].call).who === 'TAIL', 'the gunner who can see them calls them');
+const called = (w) => said.filter((s) => new RegExp('^' + w.call.replace(/[.]/g, '\\.').replace('{}', "[a-z]+ o'clock( high| low)?") + '$', 'i').test(s.text));
+for (const w of WAVES) check(called(w).length === 1, `called once: ${w.call}`);
+check(called(WAVES[0])[0].who === 'TOP' && called(WAVES[3])[0].who === 'TAIL', 'the gunner who can see them calls them');
 check(said.some((s) => s.text.startsWith('Bombs away')), 'the bombardier calls the drop');
 B = newBattle(); crew = newCrew();
 B.damage = 55;
@@ -116,6 +117,58 @@ B.t = 60; B.kills = 3; B.downed.push('fw190');
 check(!stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double')), 'a later kill is not');
 crew = newCrew(); B = newBattle();
 check(stepCrew(crew, B, [], {locked: true}).some((s) => s.who === 'ENGINEER') && !stepCrew(crew, B, [], {locked: true}).length, 'hot barrels are called once');
+
+// ---- under fire they swear, not constantly
+B = newBattle(); crew = newCrew(); B.t = 100; crew.at = 99;
+B.enemies.push({state: 'run', firing: true, p: [0, -300, 600]});
+said = stepCrew(crew, B, [], cool);
+check(said.length === 1 && said[0].text === "Son of a bitch, six o'clock low!", 'under fire a man swears and says where from');
+B.t += FIRED_GAP - 1;
+check(!stepCrew(crew, B, [], cool).length, 'and holds his tongue for a while');
+B.t += 2;
+check(stepCrew(crew, B, [], cool).length === 1, 'then another does');
+
+// ---- sent to the right gun
+check(canReach('top', [0, 600, -600]) && !canReach('ball', [0, 600, -600]), 'the top reaches what is high and the ball does not');
+check(canReach('ball', [300, -700, 0]) && !canReach('top', [300, -700, 0]) && !canReach('tail', [300, -700, 0]), 'only the ball reaches what is underneath');
+check(canReach('tail', [0, 60, 800]) && !canReach('tail', [0, 60, -800]), 'the tail reaches astern and not ahead');
+const foe = (p) => ({state: 'run', firing: false, p, prey: null});
+let sd = newSender(), calls = [];
+const spin = (b, st, secs) => { const out = []; for (let t = 0; t < secs; t += 0.1) { const c = stepSender(sd, b, 0.1, st); if (c) out.push(c); } return out; };
+B = newBattle(); B.enemies = [foe([0, 800, -700])];
+check(!spin(B, 'ball', SEND.hold - 0.3).length && sd.to === null, 'nobody says anything for the first second');
+calls = spin(B, 'ball', 1);
+check(calls.length === 1 && calls[0].key === 'to-top' && calls[0].text === 'Get to the top gun!' && sd.to === 'top', 'a fighter above a ball gunner: get to the top gun, and the top plate lights');
+check(!spin(B, 'ball', SEND.gap - 2).length && sd.to === 'top', 'it is not said again straight away, the plate stays lit');
+check(spin(B, 'ball', 3).length === 1, 'it is said again if he still has not gone');
+calls = spin(B, 'top', 1);
+check(calls.length === 1 && calls[0].key === 'roger' && sd.to === null, 'he goes, he gets a Roger, the plate goes out');
+sd = newSender(); B.enemies = [foe([200, -800, 100])];
+check(spin(B, 'top', 2)[0]?.key === 'to-ball', 'underneath a top gunner: switch to the ball');
+sd = newSender(); B.enemies = [foe([0, 250, 900])];
+check(!spin(B, 'tail', 4).length && sd.to === null, 'a gunner who can reach them is left alone');
+sd = newSender(); B.enemies = [foe([0, 400, 900]), foe([60, 420, 950])];
+check(spin(B, 'ball', 2)[0]?.key === 'to-tail', 'high behind a ball gunner: switch to rear gunner');
+sd = newSender(); B.enemies = [foe([0, 800, -700]), foe([0, -800, -700])];
+check(!spin(B, 'ball', 4).length, 'if even one is in reach, nobody sends him away');
+sd = newSender(); B.enemies = [foe([0, 1800, -1800])];
+check(!spin(B, 'ball', 4).length, 'fighters still a long way out are not worth a call');
+sd = newSender(); B.enemies = [foe([0, 800, -700])]; spin(B, 'ball', 2);
+B.enemies = [];
+spin(B, 'ball', 0.5);
+check(sd.to === null, 'the plate goes out when they are gone');
+
+// ---- the recordings: a clock call is only played for a fighter who is really there
+import('./js/voice.js');
+const {clipFor} = await import('./js/voice.js');
+const {readFileSync, existsSync} = await import('node:fs');
+const clips = JSON.parse(readFileSync(new URL('./voice/clips.json', import.meta.url)));
+check(clips.length >= 15 && clips.every((c) => c.text && c.who && existsSync(new URL('./voice/' + c.file, import.meta.url))), `every recording in the list is in the folder (${clips.length})`);
+check(clipFor(clips, [0, 500, 900])?.id === 'six-high', "a fighter high astern is called six o'clock up");
+check(clipFor(clips, [0, -500, 900]) === null, 'nobody calls "six o\'clock up" for one low astern');
+check(clipFor(clips, [-900, 0, 0])?.hour === 9 && clipFor(clips, [900, 0, 0])?.hour === 3, "nine o'clock is nine and three is three");
+check(clipFor(clips, [500, 600, -860])?.id === 'one-high' && clipFor(clips, [500, 0, -860]) === null, "one o'clock high, and only when he is high");
+check(clipFor(clips, [860, 0, 500]) === null, "four o'clock has no recording, so it goes unvoiced");
 
 // ---- flak and the two endings
 B = newBattle();
