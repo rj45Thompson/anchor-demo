@@ -26,12 +26,12 @@ export function startAudio() {
   for (const n of NAMES) load(n).catch((e) => console.error(e));
   load('music').then((b) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(musicGain); s.start(); }).catch((e) => console.error(e));
 }
-function play(name) {
+function play(name, level = 1) {
   const b = bufs[name]; if (!sfxOn || !ac || !b || ac.state !== 'running') return;
   const t = ac.currentTime; if (t - (last[name] ?? -1) < 0.06) return; last[name] = t;   // a chain of bombs is one bang, not six on top of each other
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = name === 'win' || name === 'item' ? 1 : 0.94 + Math.random() * 0.12;
-  g.gain.value = VOL[name]; s.connect(g); g.connect(master); s.start();
+  g.gain.value = VOL[name] * level; s.connect(g); g.connect(master); s.start();
 }
-export const sfx = Object.fromEntries(NAMES.map((n) => [n, () => play(n)]));
+export const sfx = Object.fromEntries(NAMES.map((n) => [n, (level) => play(n, level)]));
 export const musicLabel = () => (musicOn ? 'Music: on' : 'Music: off');
 export const toggleMusic = () => { musicOn = !musicOn; try { localStorage.setItem('bakudan.music', musicOn ? 'on' : 'off'); } catch { /* storage blocked */ } setMusic(); return musicOn; };

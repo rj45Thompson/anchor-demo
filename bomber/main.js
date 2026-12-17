@@ -425,6 +425,7 @@ function koLine(e) {
   if (e.by >= 0 && e.by !== e.id) kos[e.by]++;
   const me = cfg.online ? mySlot : 0, n = (i) => (i === me ? 'You' : NAMES[i]);
   const text = e.by === undefined ? '' : e.by < 0 ? `${n(e.id)} got crushed` : e.by === e.id ? (e.id === me ? 'Your own bomb got you' : `${NAMES[e.id]} blew themself up`) : e.id === me ? `${NAMES[e.by]}'s bomb got you` : e.by === me ? `You got ${NAMES[e.id]}!` : `${NAMES[e.by]} got ${NAMES[e.id]}`;
+  if (e.id === me && matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(180);   /* a buzz when it is you */
   if (text) feedLine(text, e.id === me ? '#ff5a7a' : '#ffd166');
 }
 function feedLine(text, color) {
@@ -433,7 +434,7 @@ function feedLine(text, color) {
 }
 function handleEvents(evs) {
   for (const e of evs || []) {
-    if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(); }
+    if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); const ear = view?.players[cfg.online ? mySlot : 0]; sfx.boom(ear?.alive ? Math.max(0.35, 1 - Math.hypot(ear.x - e.x, ear.y - e.y) / 16) : 0.7); }
     else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
     else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[e.id]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }

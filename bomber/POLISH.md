@@ -510,7 +510,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Loop upgrade (5th tick): the browser checks that gate releases lived only in a temp folder; they are in bomber/tests/ now with how to run them.
 - [x] Snow Shrine drops petal shapes in white; it should snow.
 - [x] No separate sound-effects toggle.
-- [ ] Explosions far from you are as loud as ones next to you.
+- [x] Explosions far from you are as loud as ones next to you.
 
 ## Tick 76 (12-16)
 - Done when: it snows on Snow Shrine. Done: round flakes on Snow Shrine, petals everywhere else. Browser check counts both on two maps. Not re-run: multiplayer (scenery only).
@@ -521,8 +521,8 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 77 (12-16)
 - Done when: you can have music without bangs, or bangs without music. Done: "Sounds: on/off" on the title screen and in the pause menu, remembered. Browser check 3/3; multiplayer 18/18.
 - [x] The pause menu has five plates now; on a landscape phone it may need to scroll.
-- [ ] Explosions far from you are as loud as ones next to you.
-- [ ] No haptic buzz on a phone when you are knocked out.
+- [x] Explosions far from you are as loud as ones next to you.
+- [x] No haptic buzz on a phone when you are knocked out.
 
 ## Tick 78 (12-16)
 - Done when: on a phone held sideways you can see every pause button. Found: "Quit to menu" and "Sounds" were off screen at 844x390. Done: two columns on short screens. Measured plus frame. Not re-run: multiplayer (CSS only).
@@ -539,6 +539,12 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 80 (12-16)
 - Checked at 844x390, no change needed: guest "Leave the match?" and the guest champion screen.
 - Loop upgrade (5th tick): the two off-screen-button bugs were only visible on a sideways phone, so those checks are now in bomber/tests/ (shortfit.mjs, pausefit.mjs).
-- [ ] Explosions far from you are as loud as ones next to you.
-- [ ] No haptic buzz on a phone when you are knocked out.
+- [x] Explosions far from you are as loud as ones next to you.
+- [x] No haptic buzz on a phone when you are knocked out.
 - [ ] Moon Courtyard has no moon in the sky.
+
+## Tick 81 (12-16)
+- Done when: you can hear whether a bang was near you and feel it when it gets you. Done: explosions fade with distance from your fighter; a phone buzzes on your own knockout only. Browser check measures both. Not tried on a real phone (iPhones do not support web vibration). Not re-run: multiplayer (sound only).
+- [ ] Moon Courtyard has no moon in the sky.
+- [ ] The crate-break sound plays at full volume for crates across the board.
+- [ ] When three bombs chain, the camera shake stacks to the maximum at once; ramp it.
