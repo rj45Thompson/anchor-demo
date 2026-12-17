@@ -347,10 +347,13 @@ async function makePerson(file, height, fallbackCh) {
 }
 async function loadBossModel(name, height) {
   const gl = await V.loader.loadAsync(`../swarmbreak/models/${name === 'tank' ? 'tank' : 'boss-champion'}.glb`), m = gl.scene, g = new T.Group();
+  // his own baked run walks him away from where the game says he is, so he runs on the shared in-place clip like everyone else
+  const walk = name === 'tank' ? gl.animations[0] : V.retargetClip(m, await V.loadClip('running'), 'run');
   m.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(m), s = height / ((b.max.y - b.min.y) || 1); m.scale.multiplyScalar(s); m.position.y = -b.min.y * s;
+  m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });   // skinned bounds are wrong: without this he vanishes from some camera angles
   g.add(m); g.visible = false; root.add(g); if (name === 'tank') breakable(m);
-  const mixer = new T.AnimationMixer(m); if (gl.animations[0]) mixer.clipAction(gl.animations[0]).play();
+  const mixer = new T.AnimationMixer(m); if (walk) mixer.clipAction(walk).play();
   return {g, mixer};
 }
 
@@ -842,12 +845,16 @@ function phoneCam(dt, ox, oz) {
   const bf = foes.find((f) => f.boss);
   if (bf && rig.boss !== bf.boss) { rig.boss = bf.boss; rig.intro = 2.6; }
   if (!bf) { rig.boss = null; rig.intro = 0; }
-  else { tx += (bf.x - tx) * .3; tz += (bf.z - tz) * .3; }
+  let spanX = 0, spanZ = 0;
+  if (bf) { spanX = Math.abs(bf.x - tx) / 2; spanZ = Math.abs(bf.z - tz) / 2; tx += (bf.x - tx) * .5; tz += (bf.z - tz) * .5; }
   const tall = cam.aspect < 1, k = 1 - Math.exp(-4.5 * dt);
-  rig.x += (Math.max(-AX + 6.5, Math.min(AX - 6.5, tx)) - rig.x) * k; rig.z += (Math.max(-AZ + 3.6, Math.min(AZ - 2.6, tz)) - rig.z) * k;
+  if (bf) { rig.x += (tx - rig.x) * k; rig.z += (tz - rig.z) * k; }   // with a boss on, the middle of the two of you, wherever that is
+  else { rig.x += (Math.max(-AX + 6.5, Math.min(AX - 6.5, tx)) - rig.x) * k; rig.z += (Math.max(-AZ + 3.6, Math.min(AZ - 2.6, tz)) - rig.z) * k; }
   rig.punch = Math.max(rig.punch * Math.exp(-2.6 * dt), Math.min(1, Math.max(0, shake - .25) * 1.6));
   const half = Math.tan(cam.fov * Math.PI / 360);
   let dist = Math.min((tall ? 8 : 12.6) / (half * cam.aspect), 21) * (1 - .15 * rig.punch) * (bf ? 1.14 : 1);
+  if (bf) dist = Math.min(32, Math.max(dist, (spanX + 4.5) / (half * cam.aspect), (spanZ + 4) / (half * .72)));
+  rig.dist = rig.dist ? rig.dist + (dist - rig.dist) * k : dist; dist = rig.dist;
   let px = rig.x, pz = rig.z, yaw = 0, el = .72, ly = .6;
   if (bf && rig.intro > 0) {
     rig.intro -= dt;

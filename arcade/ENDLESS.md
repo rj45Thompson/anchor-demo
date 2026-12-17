@@ -42,5 +42,5 @@ Swarmbreak polish (one per tick, top first)
 - [x] RJ playtest 12-16: Tripo contestants, hosts, first boss, audience, pickups
 - [x] B-game pass on phone screenshots
 - [x] RJ playtest 12-17: Easy / Normal / Hard (Easy on phones), hit points, health drops, longer boss tells, retry at the room you died in
-- [ ] Phone: the boss can be off-screen while the camera follows the player; keep both in frame
+- [x] Phone: camera keeps the boss in frame; first boss was running away from his own hitbox
 - [x] Play-test 12-17: phone pause button, back to the arcade, no score farming, first load 15 s -> 7 s
