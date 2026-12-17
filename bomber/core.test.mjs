@@ -131,4 +131,12 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
     if (s.winner === null && !bad.length) bad.push(tag + ': round never ended');
   }
   assert.deepEqual(bad, [], 'soak over ' + games + ' matches'); }
+// 23. models that are drawn once per tile stay light enough for a phone
+{ const { readFileSync } = await import('node:fs'), over = [];
+  for (const [name, max] of [['wall', 4000], ['pillar', 4000], ['crate', 4000]]) {
+    const b = readFileSync(new URL(`./models/${name}.glb`, import.meta.url)), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+    let tris = 0; for (const m of j.meshes) for (const p of m.primitives) tris += j.accessors[p.indices].count / 3;
+    if (tris > max) over.push(`${name}.glb has ${Math.round(tris)} triangles; it is drawn dozens of times a frame, keep it under ${max} (gltf-transform optimize --simplify)`);
+  }
+  assert.deepEqual(over, [], 'per-tile triangle budget'); }
 console.log('core ok');
