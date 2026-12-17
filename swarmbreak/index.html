@@ -351,6 +351,18 @@ function enemyFire(f, a, speed = 9) {
 
 const PICKS = [['SPREAD', 0xff2fb3], ['ROCKETS', 0xff7a2f], ['RING', 0x22e4ff], ['SPEED', 0x3bff7a], ['SHIELD', 0xb98bff], ['BOMB', 0xff3b3b]];
 const PRIZES = [['GOLD', 5000], ['CASH', 2500], ['NEW TV', 10000], ['TOASTER', 1500]];
+// weapon pickups say what they are
+const tagMats = {};
+function tag(kind, color) {
+  if (!tagMats[kind]) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+    x.font = 'italic 900 42px sans-serif'; x.textAlign = 'center'; x.lineWidth = 8; x.lineJoin = 'round';
+    x.strokeStyle = '#000c'; x.strokeText(kind, 128, 48, 244); x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.fillText(kind, 128, 48, 244);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+    tagMats[kind] = new T.SpriteMaterial({map: t, depthTest: false, transparent: true});
+  }
+  const sp = new T.Sprite(tagMats[kind]); sp.scale.set(2.6, .65, 1); sp.position.y = 1.25; sp.renderOrder = 5; return sp;
+}
 function prizeMesh(kind, color) {
   const g = new T.Group();
   if (PROPS[kind]) { g.add(PROPS[kind].clone()); return g; }
@@ -358,7 +370,7 @@ function prizeMesh(kind, color) {
   else if (kind === 'CASH') for (let i = 0; i < 4; i++) mesh(new T.BoxGeometry(.85, .12, .45), std(0x2fbf5a, {metalness: .1, emissive: 0x0b4a20}), 0, i * .14, 0, g);
   else if (kind === 'NEW TV') { mesh(new T.BoxGeometry(1, .78, .6), std(0x6b3b1f), 0, .1, 0, g); mesh(new T.PlaneGeometry(.78, .56), lit(0x8fe9ff), 0, .1, .31, g); }
   else if (kind === 'TOASTER') { mesh(new T.BoxGeometry(.85, .55, .5), std(0xdfe6ee, {metalness: 1, roughness: .15}), 0, 0, 0, g); mesh(new T.BoxGeometry(.3, .25, .3), std(0xc98a3a), 0, .38, 0, g); }
-  else { mesh(new T.IcosahedronGeometry(.48, 1), std(color, {emissive: color, emissiveIntensity: 1.3}), 0, .15, 0, g); const r = mesh(new T.TorusGeometry(.72, .06, 8, 36), lit(color), 0, .15, 0, g); r.rotation.x = Math.PI / 2.4; }
+  else { mesh(new T.IcosahedronGeometry(.48, 1), std(color, {emissive: color, emissiveIntensity: 1.3}), 0, .15, 0, g); const r = mesh(new T.TorusGeometry(.72, .06, 8, 36), lit(color), 0, .15, 0, g); r.rotation.x = Math.PI / 2.4; g.add(tag(kind, color)); }
   return g;
 }
 function dropItem() {

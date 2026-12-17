@@ -3,16 +3,12 @@
 ## DOING
 
 ## NEXT
-- [ ] up-rules-below-fold - on an upright phone "Program it" and the words box are at or under the bottom edge while the shift runs - you scroll away from the game to play it - done when a rule can be changed with the field still in view
 - [ ] no-sound - mining, selling, a wave arriving and a kill are silent - it feels dead - done when each has a short sound and there is a mute
-- [ ] end-card-shows-field - the loss card drops over the field instantly - you never see the base fall - done when the last second plays before the card
-- [ ] desk-empty-space - at 1280x720 the bottom fifth of the screen is empty while the field is 640 px wide - done when the field uses the height
 - [ ] fs-pill-over-cover - on a sideways phone TAP FOR FULL SCREEN lies over the top of the start card - it crowds the first thing you read - done when the pill and the start card do not touch at 915x412
-- [ ] hud-wraps-up - on an upright phone the numbers wrap and Cargo and Kills drop to a second line - done when the six numbers sit in two even rows or one
-- [ ] subtitle-long - on a sideways phone the tagline wraps to leave "else." alone on a line - done when it fits without an orphan
-- [ ] rule-number-float - with a rule stacked, its number floats between the two halves and the if/then reading is implied - done when the halves are labelled when and do
 
 ## DONE
+- [x] full-redesign - RJ 12-16 "It's extremely AA sloppy. So let's redesign it". The field fills the screen (standing on its end on an upright phone), rules are cards with the game's own models as icons and plate pickers, "just tell it" is a sheet, vfx/lib effects on mining, selling, shooting, kills and base hits, shake and floating money, and a first minute that offers each lesson when it matters. Took up-rules-below-fold, end-card-shows-field, desk-empty-space, hud-wraps-up, subtitle-long and rule-number-float with it
+- [x] in-the-lab - RJ 12-16 "put that time I asteroid game to the lab": the cabinet is a station in school/, gone from the hall; old cabinet links land there
 - [x] pirates-model - the pirates and the base are the Tripo models too; armoured pirates wear a white ring
 - [x] ore-is-dots - the asteroids, the drone and the turrets are the Tripo models (minebot/models/), photographed once at load and drawn as sprites; the plain shapes show only if they fail to load
 - [x] dr-nothing-after-wave-4 - waves 6 and 7 bring armoured pirates and there is a new rule to answer them, "upgrade a turret", offered when they appear. The usual five rules win 14 of 24 seeded games now (22 of 24 before), and 24 of 24 with the upgrade rule; minebot.test.mjs holds that
@@ -41,3 +37,4 @@
 - 2026-12-16 Tripo art fitted. Checked: a desktop frame mid-game, minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py. Not checked: frame rate on a real phone.
 - 2026-12-16 Tripo pirates and base fitted. Checked: a desktop frame mid-wave, minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py. Not checked: a real phone.
 - 2026-12-16 the armoured pirates are their own Tripo model. Checked: models load, minebot.test.mjs, checks/first-minute.py. Not checked: wave 6 by eye.
+- 2026-12-16 in-the-lab and full-redesign. Checked: minebot.test.mjs, checks/first-minute.py (now also: field and rules on one screen, field over half of it, three sizes), checks/rules-readable.py (now measures the rule plates), arcade.test.mjs, tests/layout.mjs, tests/school.py, tests/hall.py, tests/games-list.py; frames at 1280x720, 915x412, 412x915. Not checked: a real phone, a full ten-wave win by hand, frame rate with effects on a real phone.
