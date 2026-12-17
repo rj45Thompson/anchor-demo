@@ -512,7 +512,8 @@ export class Board {
         const moss = Math.min(1, wet / 9) * (0.6 + v * 0.5);
         if (moss > 0) c.lerp(MOSS, 0.55 * Math.min(1, moss));
         this.walls.set(k, m, c);
-        c.copy(C.wallTop).multiplyScalar(0.94 + v * 0.08).lerp(own, CAP_OWNER).multiplyScalar(dim);
+        // POLISH_UC.md UC-PL66 step 1 (P21): the tops are what the camera sees; at +-4 % a whole wall read as one stamped block
+        c.setRGB(1.0 + (v - 0.5) * 0.08, 1.0, 1.0 - (v - 0.5) * 0.12).multiply(C.wallTop).multiplyScalar(0.83 + v * 0.27).lerp(own, CAP_OWNER).multiplyScalar(dim);
         this.caps.set(k, m, c);
         k++;
       }
