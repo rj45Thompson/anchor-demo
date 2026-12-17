@@ -2847,7 +2847,7 @@ function quarterBoard(r, s) {
     if (s.foul || s.quarter_s === null) { msg(s.foul ? 'A red light does not go on the board.' : ''); return; }
     if (!qualifies(rows, house, true, s.quarter_s)) { msg(s.quarter_s < house.score ? '' : 'Beat ' + HOUSE_NAME + '’s ' + house.score.toFixed(3) + ' s: every shift on the light.'); return; }
     msg('You made the top ten.'); $('dbform').hidden = false;
-    const box = $('dbname'); box.value = lastName(); box.focus(); box.select();
+    const box = $('dbname'); box.value = lastName(); if (!COARSE.matches) { box.focus({ preventScroll: true }); box.select(); }   // the slip stays at its verdict; a phone's keyboard waits for a tap
     $('dbform').onsubmit = (e) => {
       e.preventDefault();
       const c = checkName(box.value); if (!c.ok) { msg(c.why); return; }
