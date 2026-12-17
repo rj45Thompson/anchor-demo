@@ -132,23 +132,23 @@ export class HudViewModel {
     return sb;
   }
 
-  /** The short reason a ghost shows at itself when confirm would be refused (UC-P1, PLAY_FIXES_AND_LOOK_SPEC.md: "water", "wall
-   *  here", "castle", ...). `ghost` is MatchController.ghostOf's Ghost (kind, result, bad); `grid` names what stands on the first
+  /** The short reason a ghost shows at itself when confirm would be refused (UC-P1, PLAY_FIXES_AND_LOOK_SPEC.md: "water", "already a
+   *  wall", "castle", ...). `ghost` is MatchController.ghostOf's Ghost (kind, result, bad); `grid` names what stands on the first
    *  outlined square. '' when the ghost is legal. Port-own (the private model's ghost said nothing). */
   static ghostWords(ghost, grid) {
     if (ghost.legal || ghost.kind === null) return '';
     const b = ghost.bad.length > 0 ? ghost.bad[0] : null, on = b !== null && grid.in(b.x, b.y);
     const thing = () => {
       switch (on ? grid.occupantAt(b.x, b.y) : -1) {
-        case Occupant.Wall: return 'wall here';
+        case Occupant.Wall: return 'already a wall';     // POLISH_UC.md UC-PL58 step 1: "wall here" read as an instruction
         case Occupant.Castle: return 'castle';
-        case Occupant.Cannon: return 'cannon here';
+        case Occupant.Cannon: return 'already a cannon';
         case Occupant.Graveyard: return 'ruined castle';
         case Occupant.RockSmall: case Occupant.RockLarge: return 'rock';
         case Occupant.Tree: return 'tree';
         case Occupant.House: return 'house';
         case Occupant.Pit: return 'burning pit';
-        case Occupant.Kite: return 'kite here';
+        case Occupant.Kite: return 'already a kite';
         default: return 'blocked';
       }
     };
