@@ -1,4 +1,4 @@
-// Lots of spiders (Tripo, thinned to a few thousand triangles). They come off the walls, the floor and the ceiling, one
+// Lots of spiders (three Tripo models of about four thousand triangles). They come off the walls, the floor and the ceiling, one
 // swipe goes through as many as it crosses, and each one either bursts flat or flips over and curls up its legs.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -7,11 +7,11 @@ import { getLoaded, GROUND, LENS } from './monsters.js';
 
 const V = () => new THREE.Vector3();
 const nudge = { x: 0, z: 0 };
-let proto = null;
+const KIN = ['spider', 'spiderBone', 'spiderSac'], protos = new Map();
 
-function prepare(def) {
-  if (proto) return proto;
-  const gltf = getLoaded(def.model);
+function prepare(def, key) {
+  if (protos.has(key)) return protos.get(key);
+  const gltf = getLoaded(key);
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
   const box = new THREE.Box3(), p = V();
@@ -23,7 +23,8 @@ function prepare(def) {
     o.material.roughness = 0.4; o.material.roughnessMap = null; o.material.metalness = 0.05; o.material.metalnessMap = null;
   });
   const s = box.getSize(V());
-  proto = { gltf, box, k: def.length / Math.max(0.001, s.x, s.y, s.z) };
+  const proto = { gltf, box, k: def.length / Math.max(0.001, s.x, s.y, s.z) };
+  protos.set(key, proto);
   return proto;
 }
 
@@ -31,7 +32,7 @@ export class SpiderView {
   constructor(scene, mon, frame, fx) {
     this.id = mon.id; this.kind = mon.kind; this.def = KINDS[mon.kind];
     this.scene = scene; this.frame = frame; this.fx = fx;
-    const P = prepare(this.def);
+    const P = prepare(this.def, KIN[mon.id % KIN.length]);
     this.root = new THREE.Group(); this.tilt = new THREE.Group();
     this.body = cloneSkinned(P.gltf.scene);
     const k = P.k * (0.75 + Math.random() * 0.55);
