@@ -4,11 +4,11 @@
 
 ## NEXT
 - [ ] sound-recordings - RJ 12-16: "we have a bunch of really terrible hand-generated sounds in this game, and I want them replaced with all AAA sounds". Here that is the engine, the tyre squeal and the wind (synthesised in houseofcars/audio.js; the UI and grind sounds are already recordings) - waiting for source recordings: find.py --usable has no tyre screech and no steady wind loop - done when all three play professional recordings
-- [ ] keys-line-mid-run - "Wait for the green" stays in the key hints after the launch, in second gear - stale text while driving - done when the hint drops that part once the light is green
-- [ ] slip-shift-recap - the result card pays for "1 perfect shift" but never says how each shift went - a player who wants to get better has nothing to go on - done when the card shows the run's grades in order
-- [ ] slip-land-short - on a sideways phone the result card shows the winner and nothing else without scrolling, so the cash you won is hidden - done when the winnings are visible on arrival at 915x412
-- [ ] slip-buttons-cut - at 1280x720 Try the clutch and Not yet are cut off by the bottom of the card - done when they are whole without scrolling
-- [ ] back-chip-strip - the arcade's rounded BACK chip is the last preset on the result screen's top row - done when the strip draws its own back plate
+- [x] keys-line-mid-run - "Wait for the green" stays in the key hints after the launch, in second gear - stale text while driving - done when the hint drops that part once the light is green
+- [x] slip-shift-recap - the result card pays for "1 perfect shift" but never says how each shift went - a player who wants to get better has nothing to go on - done when the card shows the run's grades in order
+- [x] slip-land-short - on a sideways phone the result card shows the winner and nothing else without scrolling, so the cash you won is hidden - done when the winnings are visible on arrival at 915x412
+- [x] slip-buttons-cut - at 1280x720 Try the clutch and Not yet are cut off by the bottom of the card - done when they are whole without scrolling
+- [x] back-chip-strip - the arcade's rounded BACK chip is the last preset on the result screen's top row - done when the strip draws its own back plate
 
 ## DONE
 - [x] slop-pass - every button and panel on the strip is the slip's plate set, MENU is a word (no gear emoji), and the times and BOG / SPIN read at 11 px or more on a phone; the slop filter says PASS
