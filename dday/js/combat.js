@@ -6,6 +6,31 @@ import {HIDDEN} from './guns.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
+// an airman under his parachute, modelled, as one geometry for the instanced jumpers: upright on y, metres
+const chuteModel = await (async () => {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const scene = (await loader.loadAsync(new URL('../models/dday-parachutist.glb', import.meta.url).href)).scene;
+  scene.updateMatrixWorld(true);
+  let mesh = null;
+  scene.traverse((n) => { if (n.isMesh && !mesh) mesh = n; });
+  const src = mesh.geometry, geo = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(src.attributes)) {
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j);
+    geo.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  if (src.index) geo.setIndex(Array.from(src.index.array));
+  geo.applyMatrix4(mesh.matrixWorld);
+  geo.center();
+  geo.computeBoundingBox();
+  const k = 9.5 / (geo.boundingBox.max.y - geo.boundingBox.min.y);
+  geo.scale(k, k, k);
+  const material = mesh.material;
+  if (material.emissive) { material.emissive.set(0x3a3830); material.emissiveMap = material.map; }
+  return {geo, material};
+})();
+
 // the modelled 500 lb bomb, as one geometry for the instanced stick: long axis on y, nose up +y, metres
 const BOMB = {length: 2.2, flip: false};
 const bombModel = await (async () => {
@@ -137,8 +162,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   let falling = [], fallT = 0, flashT = 0;
   const up = new THREE.Vector3(0, 1, 0);
   // parachutes out of a ship going down: they lose the formation's speed and drop behind
-  const canopyGeo = new THREE.SphereGeometry(2.6, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.42);
-  const chutes = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({color: 0xf1ead6, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x4a4436}), 1024);
+  const chutes = new THREE.InstancedMesh(chuteModel.geo, chuteModel.material, 1024);
   chutes.frustumCulled = false; chutes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(chutes);
   for (let i = 0; i < 1024; i++) chutes.setMatrixAt(i, HIDDEN);
   let jumpers = [];
