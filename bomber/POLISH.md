@@ -566,5 +566,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 86 (12-16)
 - Done when: the gates behind the board look like torii gates. Done: Tripo torii (BB-06) replaces the code-built ones. Loads with no errors on WebGPU, frame checked. Not re-run: multiplayer (scenery only).
-- [ ] On WebGPU the explosion sparks still bloom into white columns; compare against the WebGL frame and tone them down.
+- [x] On WebGPU the explosion sparks still bloom into white columns; compare against the WebGL frame and tone them down.
 - [ ] The border wall is the last big code-built piece; Tripo wall block is being re-rolled.
+
+## Tick 87 (12-16)
+- Done when: on WebGPU an explosion looks like fire, not a white bar. Done: additive fire at 0.3 strength, orange core and lighter bloom on WebGPU only. Before/after frames on the real GPU. Not re-run: multiplayer (drawing only).
+- Note: check anything with bloom or additive blending on real WebGPU (`--use-angle=d3d11 --headless=new`); the software renderer is WebGL and hides it.

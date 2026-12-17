@@ -24,7 +24,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2b1840); scene.fog = new THREE.Fog(0x2b1840, 28, 60);
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
 const scenePass = pass(scene, camera), sceneColor = scenePass.getTextureNode('output');
-const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, 0.36, 0.3, 0.88));
+const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, BACKEND === 'WebGPU' ? 0.14 : 0.36, 0.3, BACKEND === 'WebGPU' ? 0.97 : 0.88));
 let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
@@ -112,6 +112,7 @@ function applyTheme(map) {
 
 /* ---------------------------------------------------------------------------------------- particles */
 const dotTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(0.4, '#fffa'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 64, 64);
+const GLOW = BACKEND === 'WebGPU' ? 0.3 : 1;   // WebGPU adds light in linear space: the same additive fire reads far brighter there
 const petalTex = tex((g, w, h) => {   // one petal: a notched teardrop
   g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 60); g.bezierCurveTo(2, 40, 6, 6, 25, 6); g.lineTo(32, 16); g.lineTo(39, 6); g.bezierCurveTo(58, 6, 62, 40, 32, 60); g.fill();
 }, 64, 64);
@@ -119,7 +120,7 @@ class Particles {   // instanced quads turned to the camera (WebGPU draws a poin
   constructor(n, blending, size, map = dotTex) {
     this.spin = map === petalTex; this.q = new THREE.Quaternion(); this.z = new THREE.Vector3(0, 0, 1);
     this.n = n; this.size = size; this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n); this.grav = new Float32Array(n); this.i = 0;
-    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending }), n);
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending, opacity: blending === THREE.AdditiveBlending ? GLOW : 1 }), n);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); scene.add(this.mesh);
     for (let k = 0; k < n; k++) { this.pos[k * 3 + 1] = -99; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(k, this.m); this.mesh.setColorAt(k, this.c); }
   }
@@ -151,9 +152,9 @@ function puff(x, z, c) {   // coloured flecks, no glow: additive ones stacked in
 const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [] };
 let crateSet = null, pillarSet = null, stoneSet = null;
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
-const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity: opacity * GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(0.96, 0.96);
-const flameMats = [fire(0xd8200c, 0.42), fire(0xff8a18, 0.6), fire(0xfff4c0, 0.8)];
+const flameMats = [fire(0xd8200c, 0.42), fire(0xff8a18, 0.6), fire(BACKEND === 'WebGPU' ? 0xff9a20 : 0xfff4c0, 0.8)];
 const ringGeo = new THREE.RingGeometry(0.38, 0.48, 28);
 function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
@@ -258,7 +259,7 @@ function sync(v, dt, now) {
     }
     const s = Math.min(1, f.t / 0.5), [rim, body, core] = o.userData.parts, wob = (q) => 1 + Math.sin(now * q + f.x * 2 + f.y) * 0.12;
     rim.scale.set(0.9 * s * wob(23), 1.15 * s * wob(31), 0.9 * s * wob(27)); body.scale.set(0.7 * s * wob(37), 0.95 * s * wob(29), 0.7 * s * wob(41)); core.scale.setScalar(0.42 * s * s * wob(47));
-    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = 0.75 * s;
+    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = 0.75 * GLOW * s;
     if (Math.random() < 0.4) { const p = WORLD(f.x, f.y); sparks.emit(p.x, 0.5, p.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0xffa040, 4); }
   }
   for (const [k, o] of dyn.flames) if (!fseen.has(k)) { scene.remove(o); o.userData.flash.material.dispose(); dyn.flames.delete(k); }
