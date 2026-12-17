@@ -276,3 +276,14 @@ body #gamemenu #gmClose{width:40px;height:40px!important;min-height:40px!importa
 body #gamemenu #gmClose:is(:hover,:focus-visible,.kf):not(:disabled){background-image:url(ui/close_hover.webp)!important}
 body #gamemenu #gmClose:active:not(:disabled){background-image:url(ui/close_pressed.webp)!important}
 body #gamemenu #gmClose:disabled{filter:grayscale(.85) brightness(.7)}
+/* rj-hud-plates: in a fight MENU, the tutorial card and its SKIP wear the menus' painted plates; every outer size and position is what it was */
+body #pause,body #tutor #tuSkip{--bwid:10px;box-sizing:border-box;color:var(--fg)!important;text-shadow:0 1px 0 #000a;border-style:solid!important;border-color:transparent!important;border-width:0 var(--bwid)!important;border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% calc(var(--bwid)*1.44) 16% round stretch!important;border-radius:3px!important;background:linear-gradient(180deg,var(--stone-2),var(--ink)) padding-box!important;box-shadow:none!important}
+body #pause{width:64px;height:48px;padding:0!important;letter-spacing:.06em}
+body #tutor #tuSkip{--bwid:6px;width:54px;height:26px;padding:0 0 0 .15em!important}
+body :is(#pause,#tutor #tuSkip):is(:hover,:focus-visible,.kf){border-image-source:url(ui/btn_hover.webp)!important;color:#fff!important;background:linear-gradient(180deg,#3a2c14,#171009) padding-box!important}
+body :is(#pause,#tutor #tuSkip):active{border-image-source:url(ui/btn_pressed.webp)!important;background:linear-gradient(180deg,#110c06,#21190b) padding-box!important}
+body #tutor{border:8px solid transparent!important;border-image:url(ui/card.webp) 48 / 8px / 0 stretch!important;border-radius:3px!important;padding:1px 6px 2px;background:linear-gradient(180deg,#201b27e6,#0d0a13e6) padding-box!important;color:var(--fg)}
+body #tutor small{color:#e2bd6c}
+body #tutor #tuSkip{right:2px;top:0}
+body #tutor.ok{border-image-source:url(ui/card_own.webp)!important;background:linear-gradient(180deg,#14271ae6,#08120be6) padding-box!important}
+@media (max-height:430px){body #tutor{border-width:6px!important;border-image-width:6px!important;padding:0 6px 1px}body #tutor #tuSkip{right:4px;top:2px}}
