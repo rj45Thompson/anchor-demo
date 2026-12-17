@@ -915,15 +915,17 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
     let step=-1;for(let n=0;n<10;n++){const hit=placed.find(p=>Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<(p.th+th)/2);if(!hit)break;const gap=(hit.th+th)/2+1;const up=on(x,hit.y-gap);if(up&&(up.id==='face'||up.id==='chest')){x=x<(up.r.left+up.r.right)/2?up.r.left-w/2-2:up.r.right+w/2+2;continue}if(step<0&&up)step=1;y=hit.y+step*gap;const b=on(x,y);if(b&&(b.id==='face'||b.id==='chest'))x=x<(b.r.left+b.r.right)/2?b.r.left-w/2-2:b.r.right+w/2+2}   // tags-overlap-800: the step is the two tags' own heights, not a fixed line (a 17 px own tag over a 12 px CPU tag overlapped by 4 px)
    placed.push({x,y,w,th,o,me:o.tag.classList.contains('me')});o.tag._sx=x;o.tag._sy=y;o.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}}
  // TEAM VERSUS (versus.js): hero ids that are out of play right now are hidden (the hero keeps its model for the respawn); a glowing pad under each respawning hero
- const vsPads=[];let vsHid=new Set();
- function vsFrame(S){const V=S.vs,gone=new Set(V?V.h.filter(v=>v[7]||v[9]).map(v=>v[0]):[]);
+ const vsPads=[];let vsHid=new Set(),vsPerch=null;
+  // rj-tripo-8: the perch body is props/versus-respawn-perch.glb; fetched on the first versus frame, well before anyone is rung out
+  const loadPerch=()=>{vsPerch={m:null};loader.load('props/versus-respawn-perch.glb',gl=>{const m=gl.scene,b=new THREE.Box3().setFromObject(m),n=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),p=new THREE.Group();m.position.set(-c.x,-b.min.y,-c.z);p.add(m);p.scale.setScalar(2.05/n.x);m.traverse(q=>{if(q.isMesh){q.material.emissive.set(0xffffff);q.material.emissiveMap=q.material.map;q.material.emissiveIntensity=.3}});p.position.y=-.93*n.y*2.05/n.x;vsPerch.m=p;for(const g of vsPads)g.add(p.clone());markDirty()},undefined,e=>console.error('prop versus-respawn-perch failed to load',e))};
+ function vsFrame(S){const V=S.vs;if(V&&!vsPerch)loadPerch();const gone=new Set(V?V.h.filter(v=>v[7]||v[9]).map(v=>v[0]):[]);
   for(const id of vsHid)if(!gone.has(id)){const o=heroes.get(id);if(o){o.g.visible=true;o.shadow.visible=true;o.tag.style.display=''}}
   for(const id of gone){const o=heroes.get(id);if(o){o.g.visible=false;o.shadow.visible=false;o.tag.style.display='none'}}
   vsHid=gone;
   // versus-ghost: the respawn perch is a piece of broken stone like the ledges, with a thin ring in the team's colour - not a flat blue disc
-  const pads=V?V.pads:[];while(vsPads.length<pads.length){const g=new THREE.Group(),rock=new THREE.MeshStandardMaterial({color:0x6d6478,roughness:.9,flatShading:true}),ring=new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.9});
-   const top=new THREE.Mesh(new THREE.CylinderGeometry(.92,.8,.16,9),rock),under=new THREE.Mesh(new THREE.ConeGeometry(.74,.75,7),rock),rim=new THREE.Mesh(new THREE.TorusGeometry(.93,.035,6,36),ring);
-   top.position.y=-.08;under.position.y=-.52;under.rotation.x=Math.PI;rim.rotation.x=Math.PI/2;rim.position.y=-.02;g.add(top,under,rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
+  const pads=V?V.pads:[];while(vsPads.length<pads.length){const g=new THREE.Group(),ring=new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.9});
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(1.05,.035,6,36),ring);if(vsPerch.m)g.add(vsPerch.m.clone());
+   rim.rotation.x=Math.PI/2;rim.position.y=-.06;g.add(rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
   vsPads.forEach((g,i)=>{g.visible=i<pads.length;if(!g.visible)return;const [x,y]=pads[i];g.position.set(x,y,0);
    const h=S.h.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),t=V.h.find(v=>v[0]===h.id);if(t)g.userData.ring.color.set(t[1]?'#38bdf8':'#ff4d5e')})}
  function drawHero(h,o,dt,clock,mine,all,ids){o.t+=dt;const r=ROSTER[h.ch];
