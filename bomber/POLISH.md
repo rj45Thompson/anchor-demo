@@ -19,7 +19,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 
 ## Open
 - [x] Meshy models 2-7: kitsune, neko, usagi, bomb, crate, stone lantern. Pipeline (RJ's Chrome, signed in; the Meshy MCP has no key): Image tool (Nano Banana, 1 image, 3 credits) -> Image to 3D (35) -> Texture (10) -> download GLB -> `npx @gltf-transform/cli@4 optimize in.glb out.glb --simplify true --simplify-ratio 0.012 --simplify-error 0.02 --texture-compress webp --texture-size 512 --compress meshopt` -> add the key to `models/manifest.json`.
-- [ ] Charm models (6) - the procedural omamori read well; only replace if the Meshy ones are clearly better.
+- [x] Charm models (6) - replaced with Tripo models (mega flame still the old one).
 - [ ] Site: card on `index.html` and a thumbnail in `thumbs/`.
 - [ ] Look at the real tanuki next to the stand-ins up close (facing, colour, ring, label); explosion reads as a flat orange band, give it depth (cross-shaped arms with rounded ends, brighter core).
 - [ ] Sudden death (closing walls) so a stalemate between careful players ends.
@@ -267,8 +267,8 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the procedure file and this list between rows. Still code-built, to be replaced with Meshy models (credits are cleared through the producer first, about 38 each):
 - [x] meshy-1 cherry trees around the board (faceted blobs; one model, plus bamboo and snow variants by tint or a second model).
 - [x] meshy-2 torii gates behind the board (cylinders and boxes).
-- [ ] meshy-3 border wall segment (boxes with red caps), instanced.
-- [ ] meshy-4 the six omamori charm pickups (procedural; one Meshy amulet with the six faces as decals would cost one model).
+- [x] meshy-3 border wall segment (boxes with red caps), instanced.
+- [x] meshy-4 the six omamori charm pickups (procedural; one Meshy amulet with the six faces as decals would cost one model).
 - [x] meshy-5 sudden-death falling stone (a box; could reuse the lantern model at no cost).
 
 ## Tick 40 (12-16)
@@ -567,8 +567,14 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 86 (12-16)
 - Done when: the gates behind the board look like torii gates. Done: Tripo torii (BB-06) replaces the code-built ones. Loads with no errors on WebGPU, frame checked. Not re-run: multiplayer (scenery only).
 - [x] On WebGPU the explosion sparks still bloom into white columns; compare against the WebGL frame and tone them down.
-- [ ] The border wall is the last big code-built piece; Tripo wall block is being re-rolled.
+- [x] The border wall is the last big code-built piece; Tripo wall block is being re-rolled.
 
 ## Tick 87 (12-16)
 - Done when: on WebGPU an explosion looks like fire, not a white bar. Done: additive fire at 0.3 strength, orange core and lighter bloom on WebGPU only. Before/after frames on the real GPU. Not re-run: multiplayer (drawing only).
 - Note: check anything with bloom or additive blending on real WebGPU (`--use-angle=d3d11 --headless=new`); the software renderer is WebGL and hides it.
+
+## Tick 88 (12-16)
+- Done when: nothing big on the board is a placeholder shape. Done: Tripo border wall (instanced), Tripo stone lantern, and Tripo models for extra bomb, flame, speed, kick and shield. All load with no errors on WebGPU; frame checked. Not re-run: multiplayer (drawing only).
+- [ ] Mega flame has no Tripo model yet.
+- [ ] The menu's charm legend still shows kanji chips; use pictures of the new charms.
+- [ ] Check frame rate on a phone with the new models (more triangles in walls and lanterns).

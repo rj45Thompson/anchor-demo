@@ -69,8 +69,10 @@ const wallMat = new THREE.MeshStandardMaterial({ map: tex((g, w, h) => { g.fillS
 const capMat = new THREE.MeshStandardMaterial({ color: 0xc0302a, roughness: 0.4 });
 const statics = new THREE.Group(); scene.add(statics);
 function buildStatics() {   // the border walls stand ON the grid's solid edge tiles; two instanced draws for all of them
-  if (statics.children.length) return;
-  const edge = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!x || !y || x === W - 1 || y === H - 1) edge.push(WORLD(x, y));
+  if (statics.children.length || wallSet) return;
+  const cells = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!x || !y || x === W - 1 || y === H - 1) cells.push([x, y]);
+  if (hasModel('wall')) { wallSet = tileSet('wall', cells.length); wallSet.set(cells, () => 0); return; }
+  const edge = cells.map(([x, y]) => WORLD(x, y));
   const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1), wallMat, edge.length), caps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), capMat, edge.length), m = new THREE.Matrix4();
   edge.forEach((p, i) => { walls.setMatrixAt(i, m.makeTranslation(p.x, 0.35, p.z)); caps.setMatrixAt(i, m.makeTranslation(p.x, 0.74, p.z)); });
   walls.castShadow = walls.receiveShadow = caps.castShadow = true; walls.frustumCulled = caps.frustumCulled = false; statics.add(walls, caps);
@@ -150,7 +152,7 @@ function puff(x, z, c) {   // coloured flecks, no glow: additive ones stacked in
 
 /* ---------------------------------------------------------------------------------------- dynamic objects */
 const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [] };
-let crateSet = null, pillarSet = null, stoneSet = null;
+let crateSet = null, pillarSet = null, stoneSet = null, wallSet = null;
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
 const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity: opacity * GLOW, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(0.96, 0.96);
