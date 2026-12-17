@@ -144,6 +144,11 @@ if (!adult()) {
 }
 const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
 const load = async () => {
+  const {loadingClip} = await import('./js/loading.js');
+  const clip = loadingClip();
+  try { await loadGame(); clip.loaded(); } catch (e) { clip.drop(); throw e; }
+};
+const loadGame = async () => {
   // before the game makes any texture: make sure this browser can put pictures on the GPU
   const {ensureImageUploads} = await import('./js/images.js');
   const uploads = await ensureImageUploads();
