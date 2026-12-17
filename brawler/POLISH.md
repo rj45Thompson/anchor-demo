@@ -6,18 +6,17 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
-1. The painted wall repeats mirrored every 12 m and the doubled neon sign gives it away: offset or flip less obviously.
-2. Ledger Row and Stark Tower look unfinished next to the painted levels (waiting on the credit OK).
-3. Versus in the Pit has no painted level (waiting on the credit OK).
-4. On a landscape phone the right-hand buttons cover whoever is fighting at the right edge: keep the fight clear of them.
-5. A boss health bar on a phone sits on the pavement between the fighters: move it to the top.
-6. The select screen cannot be driven by a gamepad or a phone pad.
-7. How to play still describes shops and cans that the belt brawler no longer has: rewrite it for what is in the game.
-8. A counter is the best move in the game and nothing teaches it: show it once on the first blocked hit.
-9. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
-10. The genre, the rest: pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
-11. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
-12. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
+1. Ledger Row and Stark Tower look unfinished next to the painted levels (waiting on the credit OK).
+2. Versus in the Pit has no painted level (waiting on the credit OK).
+3. On a landscape phone the right-hand buttons cover whoever is fighting at the right edge: keep the fight clear of them.
+4. A boss health bar on a phone sits on the pavement between the fighters: move it to the top.
+5. The select screen cannot be driven by a gamepad or a phone pad.
+6. How to play still describes shops and cans that the belt brawler no longer has: rewrite it for what is in the game.
+7. A counter is the best move in the game and nothing teaches it: show it once on the first blocked hit.
+8. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
+9. The genre, the rest: pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
+10. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
+11. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -65,6 +64,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - On a phone held sideways the camera stands closer, so the fighters are about a third bigger. f8f9c0d9
 - The health bar, stats, shop and versus score use the name of the fighter that was picked. a1e6078b
 - A ring of light under each player, cyan for one and pink for two. 23a2aeb6
+- The painted walls and pavements tile with a crossfaded join instead of a mirror, so no doubled signs. 11106edf
 
 ## WAITING ON RJ
 - OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
@@ -121,3 +121,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 phone play-through. Walked title, select, four levels, a boss, pause and game over at 915x412 and wrote ten rows; fixed the tiny fighters. 284 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 picked fighter name. Checked: tour.py now picks Kai and reads the bar on all three screens, 284 rule checks, play.py, online.py. Not checked: the versus score line by eye.
 - 2026-12-16 player rings. Checked: frame in game, 284 rule checks, play.py, tour.py, online.py. Not checked: two rings side by side by eye.
+- 2026-12-16 painted join. Checked: a frame across a join on Meat Row, 284 rule checks, play.py, tour.py (one rerun after the local test server dropped a request), online.py. Not checked: the Docks join by eye.
