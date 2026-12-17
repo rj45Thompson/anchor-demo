@@ -271,6 +271,14 @@ body .card#end .in .mlist button:disabled{filter:grayscale(.85) brightness(.7)}
 @media (max-width:620px),(max-height:700px){body .card#end .in.mpanel{--pf:30px;--pfb:10px;--bwid:15px}}
 @media (max-height:430px){body .card#end .in.mpanel{--pf:22px;--pfb:7px;--bwid:9px}}
 @media (max-width:460px){body .card#end .in.mpanel{--pf:22px;--pfb:7px;padding-left:9px!important;padding-right:9px!important}}
+/* rj-menu-2h: the reward is painted too - gold totals and LEVEL UP on the card plate, the XP bars in a trough with the brass knot ends */
+body .card#end #endXp i,body .card#end .lvpill{border:6px solid transparent!important;border-image:url(ui/card.webp) 48 / 6px / 0 stretch!important;border-radius:3px!important;background:linear-gradient(180deg,#1d1826f2,#0e0b15f2) padding-box!important;box-shadow:none!important}
+body .card#end #endXp i{padding:0 .5em!important}
+body .card#end .lvpill{border-image-source:url(ui/card_hover.webp)!important;background:linear-gradient(180deg,#6d4c1a,#33230c) padding-box!important;color:#fff3d0!important;border-width:5px!important;border-image-width:5px!important;padding:0!important;letter-spacing:0!important;text-shadow:0 1px 0 #000a}
+body .card#end #endBar .trk,body .card#end .hb .hk{box-sizing:border-box!important;height:16px!important;border-style:solid!important;border-color:transparent!important;border-width:3px 13px!important;border-image:url(ui/btn.webp) 23 112 22 112 / 3px 13px / 0 stretch!important;border-radius:2px!important;background:#07050b padding-box!important;box-shadow:none!important}
+body .card#end #endBar.rolling .trk{border-image-source:url(ui/btn_hover.webp)!important}
+body .card#end #endFill,body .card#end .hb .hk u{border-radius:0!important}
+@media (max-height:430px){body .card#end #endXp i,body .card#end .lvpill{border-width:4px!important;border-image-width:4px!important}body .card#end #endBar .trk,body .card#end .hb .hk{height:13px!important;border-width:2px 11px!important;border-image-width:2px 11px!important}}
 /* rj-menu-2g: the main menu's close X is a painted plate from the same set, 40 x 40 to the finger; the glyph is in the art, the name is the aria-label */
 body #gamemenu #gmClose{width:40px;height:40px!important;min-height:40px!important;top:6px;color:transparent!important;font-size:0!important;text-shadow:none!important;border:0!important;border-radius:3px!important;background:url(ui/close.webp) center/100% 100% no-repeat!important;box-shadow:0 1px 4px #000a!important}
 body #gamemenu #gmClose:is(:hover,:focus-visible,.kf):not(:disabled){background-image:url(ui/close_hover.webp)!important}
