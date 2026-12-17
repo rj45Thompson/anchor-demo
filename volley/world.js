@@ -224,28 +224,6 @@ function poseRig(r, p, m, t, dt) {
 }
 
 // ---------- the beach, out of cubes ----------
-function palm(x, z, h, lean) {
-  const g = new T.Group(); g.position.set(x, 0, z);
-  let px = 0;
-  for (let i = 0; i < h; i++) { px = Math.round(lean * i * i / h * 2) / 4; box(g, i % 2 ? 0x8a5a2b : 0xa9743c, 0.5, 0.52, 0.5, px, 0.25 + i * 0.5, 0); }
-  const ty = h * 0.5 + 0.2;
-  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.75, 0.75], [-0.75, 0.75], [0.75, -0.75], [-0.75, -0.75]])
-    for (let i = 1; i <= 6; i++) box(g, i % 2 ? 0x3fae4a : 0x58c95c, 0.55, 0.28, 0.55, px + dx * i * 0.42, ty + (i < 3 ? 0.2 : 0.2 - (i - 2) * 0.22), dz * i * 0.42);
-  box(g, 0x7a4a1e, 0.38, 0.38, 0.38, px + 0.35, ty - 0.25, 0.3); box(g, 0x7a4a1e, 0.38, 0.38, 0.38, px - 0.3, ty - 0.3, 0.35);
-  shore.add(g);
-}
-function umbrella(x, z, a, b) {
-  const g = new T.Group(); g.position.set(x, 0, z);
-  box(g, 0xfff6e0, 0.16, 2.6, 0.16, 0, 1.3, 0);
-  for (let lvl = 0; lvl < 4; lvl++) {
-    const n = 7 - lvl * 2;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      if (i > 0 && i < n - 1 && j > 0 && j < n - 1 && lvl < 3) continue;
-      box(g, (i + j + lvl) % 2 ? b : a, 0.46, 0.26, 0.46, (i - (n - 1) / 2) * 0.46, 2.35 + lvl * 0.26, (j - (n - 1) / 2) * 0.46);
-    }
-  }
-  shore.add(g);
-}
 function adBoard(x, text, bg, fg) {
   const tex = canvasTex(256, 64, (g) => {
     g.fillStyle = bg; g.fillRect(0, 0, 256, 64);
@@ -300,21 +278,11 @@ function buildBeach() {
   const floor = new T.Mesh(new T.PlaneGeometry(L * 2, D * 2), new T.MeshBasicMaterial({color: 0xfff4c8, transparent: true, opacity: 0.28, depthWrite: false}));
   floor.rotation.x = -Math.PI / 2; floor.position.y = 0.012; scene.add(floor);
 
-  // the scoreboard stands behind the net, as part of the beach
   boardTex = canvasTex(512, 256, () => {});
-  box(scene, 0xe8637a, 5.6, 3.1, 0.6, 0, 5.15, -D - 5.4);
-  box(scene, 0xc94a63, 0.5, 3.7, 0.5, -2, 1.85, -D - 5.4); box(scene, 0xc94a63, 0.5, 3.7, 0.5, 2, 1.85, -D - 5.4);
-  const face = new T.Mesh(new T.PlaneGeometry(5.1, 2.6), new T.MeshBasicMaterial({map: boardTex, toneMapped: false}));
-  face.position.set(0, 5.15, -D - 5.08); scene.add(face);
 
   const ads = [['MOCHI COLA', '#fff6e0', '#e63946'], ['CLAM JAM', '#ffe066', '#1d6fb8'], ['GULL AIR', '#bff3ee', '#26160e'], ['NOODLE HUT', '#ff9fb2', '#5a1020'], ['SUN GOO', '#fff6e0', '#e07a10'], ['CRAB MART', '#c9f29b', '#1f5c22']];
   ads.forEach(([t, bg, fg], i) => adBoard((i - 2.5) * 4.35, t, bg, fg));
 
-  // the stand the crowd sits on; the people are added by buildCrowd
-  for (let row = 0; row < 3; row++) box(scene, row % 2 ? 0xb8824a : 0xa9743c, 38, 0.6 + row * 0.75, 0.95, 0, (0.6 + row * 0.75) / 2, -D - 2.3 - row * 0.95);
-
-  palm(-L - 3.2, -D - 0.6, 11, 0.5); palm(L + 3.2, -D - 0.9, 12, -0.55); palm(-L - 6, D - 1, 9, -0.3); palm(L + 6, D - 2, 10, 0.35);
-  umbrella(-L - 5, -2.2, 0xe94f4f, 0xfff6e0); umbrella(L + 5, -2.6, 0x2f7fd0, 0xffcc33);
   box(shore, 0xff9fb2, 2.2, 0.08, 1.1, -L - 2.2, 0.05, 2.9, false); box(shore, 0xbff3ee, 2.2, 0.08, 1.1, L + 2.4, 0.05, 2.3, false);
   box(shore, 0xe94f4f, 0.7, 0.55, 0.5, -L - 1.2, 0.28, 3.6); box(shore, 0xfff6e0, 0.74, 0.16, 0.54, -L - 1.2, 0.62, 3.6);
 
@@ -418,6 +386,52 @@ function buildCrowd(srcs) {
   crowdData = groups;
 }
 
+// the scoreboard frame, the bleachers, the palms and the parasols
+function buildProps(frameSrc, standSrc, palmSrc, parasolSrc) {
+  const place = (geo, material, parent, x, y, z, scale, turn = 0) => {
+    const o = new T.Mesh(geo, material);
+    o.position.set(x, y, z); o.scale.setScalar(scale); o.rotation.y = turn;
+    o.castShadow = true; o.receiveShadow = true;
+    parent.add(o); return o;
+  };
+  // the frame faces +x as it comes; its opening takes the live score
+  const frame = meshOf(frameSrc); frame.geo.rotateY(-Math.PI / 2);
+  const k = 6.8, fz = -D - 5.4, fy = 5.15 - 0.45 * k;
+  place(frame.geo, frame.material, scene, 0, fy, fz, k);
+  const face = new T.Mesh(new T.PlaneGeometry(5.05, 2.2), new T.MeshBasicMaterial({map: boardTex, toneMapped: false}));
+  face.position.set(0, 5.15, fz + 0.62); scene.add(face);
+
+  // bleachers side by side behind the ads, without their awning; the crowd then stands on whatever step is under them
+  const stand = meshOf(standSrc); stand.geo.rotateY(-Math.PI / 2);
+  const flat = stand.geo.toNonIndexed(), pos = flat.attributes.position, keep = [];
+  for (let t = 0; t < pos.count; t += 3) if ((pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3 < 0.745) keep.push(t, t + 1, t + 2);
+  const seats = new T.BufferGeometry();
+  for (const [name, a] of Object.entries(flat.attributes)) {
+    const out = new Float32Array(keep.length * a.itemSize);
+    keep.forEach((v, i) => { for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a.array[v * a.itemSize + j]; });
+    seats.setAttribute(name, new T.BufferAttribute(out, a.itemSize));
+  }
+  const n = 8, w = 38 / n, sc = w / 0.9, stands = new T.Group();
+  for (let i = 0; i < n; i++) {
+    const o = place(seats, stand.material, stands, -19 + w * (i + 0.5), 0, -D - 3.25, sc);
+    o.scale.y = sc * 0.68;
+  }
+  scene.add(stands);
+  stands.updateMatrixWorld(true);
+  const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
+  for (const group of crowdData) for (const q of group) {
+    ray.set(new T.Vector3(q.x, 9, q.z), down);
+    const hit = ray.intersectObject(stands, true)[0];
+    if (hit) q.y = hit.point.y;
+  }
+
+  const palm = meshOf(palmSrc);
+  for (const [x, z, h, turn] of [[-L - 3.2, -D - 0.6, 6.6, 0.4], [L + 3.2, -D - 0.9, 7.2, 2.5], [-L - 6, D - 1, 5.6, 1.4], [L + 6, D - 2, 6, 3.6]])
+    place(palm.geo, palm.material, shore, x, 0, z, h, turn);
+  const parasol = meshOf(parasolSrc);
+  for (const [x, z, turn] of [[-L - 5, -2.2, 0.6], [L + 5, -2.6, 2.4]]) place(parasol.geo, parasol.material, shore, x, -0.35, z, 3.5, turn);
+}
+
 function drawBoard(m) {
   const s = m ? `${m.score[0]}|${m.score[1]}|${m.teams[0].id}|${m.teams[1].id}` : 'none';
   if (s === boardText) return;
@@ -468,8 +482,9 @@ export async function init(canvas) {
       }
     }
   };
-  let ballSrc, netSrc, fanSrc, fan2Src;
-  [ballSrc, netSrc, fanSrc, fan2Src, ...models] = await Promise.all(['volleyball', 'net-and-posts', 'spectator-man', 'spectator-woman', ...KIDS].map(get));
+  let ballSrc, netSrc, fanSrc, fan2Src, props;
+  [ballSrc, netSrc, fanSrc, fan2Src, ...props] = await Promise.all(['volleyball', 'net-and-posts', 'spectator-man', 'spectator-woman', 'scoreboard-frame', 'bleachers', 'palm-tree', 'parasol', ...KIDS].map(get));
+  models = props.splice(4);
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
@@ -482,7 +497,7 @@ export async function init(canvas) {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, {left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 45});
   scene.add(sun);
-  buildBeach(); buildNet(netSrc); buildCrowd([fanSrc, fan2Src]); buildBall(ballSrc); setVenue(0);
+  buildBeach(); buildNet(netSrc); buildCrowd([fanSrc, fan2Src]); buildProps(...props); buildBall(ballSrc); setVenue(0);
   // the effects come in behind the title: a match is playable before they arrive
   loadFx(T, scene, ['fire', 'impact']).then((f) => { fx = f; }, (e) => console.warn('Saltwater Slam: the effects did not load', e));
 }

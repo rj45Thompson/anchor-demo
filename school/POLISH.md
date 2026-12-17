@@ -3,7 +3,6 @@
 ## DOING
 
 ## NEXT
-- [ ] lab-props-meshy - the Tesla coils, flasks and benches are shapes built in code, which is scaffolding under the Master-Child rule - replace with Meshy models, after credits are free and the producer says yes - done when every prop in the room is a Meshy model and the phone frame rate holds
 - [ ] lesson-blueprint - the Blueprint machine drops you beside a graph of a game's code. It is also where Shatterbelt lives (the front page and school.py both expect the machine to open Shatterbelt beside its graph), so its lesson has to sit in front of that page without replacing it - done when a first challenge (make one box light up by jumping) can be finished and Shatterbelt is still one press away
 - [ ] lab-upright-props - on an upright phone none of the coils, flasks or chalkboard is in frame, only tiles and the sign - half the players miss the lab - done when a coil or flask is visible in the 412x915 opening frame
 - [ ] lab-door - the door back to the arcade is still a pink neon pane and the Blueprint dais has arcade gold rings - reads as leftover arcade - done when both belong to the lab
@@ -11,6 +10,7 @@
 - [ ] school-test-flake - school.py sometimes fails once and passes on a rerun. It now prints the exception and the line. One failure was ERR_NO_BUFFER_SPACE (the PC short of sockets with many agents running) - done when the next bare desktop failure has been read and its cause fixed or named
 
 ## DONE
+- [x] lab-props - the Tesla coils, the benches and the flasks are the Tripo models, named in school/props.js (the chalkboard is still drawn)
 - [x] vfx-swap (coils) - the Tesla coils spark with the professional effects from vfx/lib (tesla, plus a discharge every few seconds); the code-drawn arcs show only if the effects fail to load
 - [x] dr-start-here, dr-next-lesson, dr-progress - the welcome card has START LESSON 1, and a finished challenge says how many of the 8 are done and offers the next lesson; school/tests/done-mark.py plays it (design review 12-16, 12/24)
 - [x] lesson-done-mark - finish a lesson's challenge and its machine says FINISHED when you walk up to it; school/tests/done-mark.py plays it
@@ -57,3 +57,4 @@
 - 2026-12-16 design review (12/24) and its top three, one path through the lab. Checked: done-mark.py, engine.py, lessons.py, school.py, layout.mjs, arcade.test.mjs. Not checked: a phone tap on the new buttons, a real teenager.
 - 2026-12-16 vfx-swap on the coils. Checked: frames at three sizes without errors, school.py, layout.mjs, arcade.test.mjs, hall.py. Not checked: flask smoke and machine glow (not done), phone frame rate.
 - 2026-12-16 slots for the Tripo props: school/props.js names a .glb per prop (coil, flask, bench, chalkboard) and that prop is the model; all null today, so nothing looks different. Checked: school.py, layout.mjs, arcade.test.mjs, hall.py, and a trial run with an existing model in the coil slot (loaded, no errors). Not checked: the real models' size and facing.
+- 2026-12-16 Tripo props fitted. Checked: frames at three sizes without errors (desktop read full size), school.py, layout.mjs, arcade.test.mjs, hall.py. Not checked: frame rate on a real phone.
