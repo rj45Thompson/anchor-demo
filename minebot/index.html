@@ -115,10 +115,20 @@ function draw() {
   const art = Sprites.ready();
   if (art) for (const o of w.ore) { const s = 22 + o.amt * 0.55, im = art.rocks[o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2]; g.drawImage(im, o.x - s / 2, o.y - s / 2, s, s); }
   else for (const o of w.ore) { g.fillStyle = '#8a7a5a'; g.beginPath(); g.arc(o.x, o.y, 5 + o.amt / 6, 0, 7); g.fill(); g.fillStyle = '#ffd166'; g.fillRect(o.x - 2, o.y - 2, 4, 4); }
-  g.strokeStyle = '#7df3ff'; g.lineWidth = 3; g.beginPath(); g.arc(BASE.x, BASE.y, BASE.r, 0, 7); g.stroke(); g.fillStyle = '#7df3ff22'; g.fill();
-  g.fillStyle = '#7df3ff'; g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillText('BASE', BASE.x, BASE.y + 3);
+  g.strokeStyle = '#7df3ff'; g.lineWidth = art ? 1.5 : 3; g.beginPath(); g.arc(BASE.x, BASE.y, BASE.r + (art ? 8 : 0), 0, 7); g.stroke(); g.fillStyle = art ? '#7df3ff14' : '#7df3ff22'; g.fill();
+  if (art) g.drawImage(art.base, BASE.x - 36, BASE.y - 39, 72, 72);
+  else { g.fillStyle = '#7df3ff'; g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillText('BASE', BASE.x, BASE.y + 3); }
   for (const t of w.turrets) { if (art) { if (t.up) { g.strokeStyle = '#ffd166'; g.lineWidth = 1.5; g.beginPath(); g.arc(t.x, t.y, 17, 0, 7); g.stroke(); } g.drawImage(art.turret, t.x - 17, t.y - 19, 34, 34); } else { g.fillStyle = '#39e75f'; g.fillRect(t.x - 5, t.y - 5, 10, 10); } if (t.fire) { g.strokeStyle = '#39e75f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.fire.x, t.fire.y); g.stroke(); } }
-  for (const p of w.pirates) { g.fillStyle = '#ff4d5e'; g.beginPath(); g.moveTo(p.x, p.y - 8); g.lineTo(p.x + 7, p.y + 6); g.lineTo(p.x - 7, p.y + 6); g.fill(); if (p.armour) { g.closePath(); g.strokeStyle = '#e8f4ff'; g.lineWidth = 2; g.stroke(); } g.fillStyle = '#400'; g.fillRect(p.x - 8, p.y + 9, 16, 2); g.fillStyle = '#ff9b9b'; g.fillRect(p.x - 8, p.y + 9, 16 * Math.max(0, p.hp / p.max), 2); }
+  for (const p of w.pirates) {
+    if (art) {
+      const n = art.pirate.length, to = Math.hypot(p.x - w.drone.x, p.y - w.drone.y) < Math.hypot(p.x - BASE.x, p.y - BASE.y) - 10 ? w.drone : BASE;
+      const f = ((Math.round(Math.atan2(to.x - p.x, to.y - p.y) / (Math.PI * 2) * n) % n) + n) % n;
+      if (p.armour) { g.strokeStyle = '#e8f4ff'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, 17, 0, 7); g.stroke(); }
+      g.drawImage(art.pirate[f], p.x - 18, p.y - 20, 36, 36);
+      g.fillStyle = '#400'; g.fillRect(p.x - 10, p.y + 16, 20, 2); g.fillStyle = '#ff9b9b'; g.fillRect(p.x - 10, p.y + 16, 20 * Math.max(0, p.hp / p.max), 2);
+      continue;
+    }
+    g.fillStyle = '#ff4d5e'; g.beginPath(); g.moveTo(p.x, p.y - 8); g.lineTo(p.x + 7, p.y + 6); g.lineTo(p.x - 7, p.y + 6); g.fill(); if (p.armour) { g.closePath(); g.strokeStyle = '#e8f4ff'; g.lineWidth = 2; g.stroke(); } g.fillStyle = '#400'; g.fillRect(p.x - 8, p.y + 9, 16, 2); g.fillStyle = '#ff9b9b'; g.fillRect(p.x - 8, p.y + 9, 16 * Math.max(0, p.hp / p.max), 2); }
   const d = w.drone; if (d.fire) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.fire.x, d.fire.y); g.stroke(); }
   if (droneWas && Math.hypot(d.x - droneWas.x, d.y - droneWas.y) > 0.3) droneYaw = Math.atan2(d.x - droneWas.x, d.y - droneWas.y);
   droneWas = {x: d.x, y: d.y};

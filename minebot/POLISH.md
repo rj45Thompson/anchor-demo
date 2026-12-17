@@ -3,7 +3,6 @@
 ## DOING
 
 ## NEXT
-- [ ] pirates-model - the pirates are the last red triangles on the field - waiting for their Tripo model - done when they are drawn from it like the drone
 - [ ] up-rules-below-fold - on an upright phone "Program it" and the words box are at or under the bottom edge while the shift runs - you scroll away from the game to play it - done when a rule can be changed with the field still in view
 - [ ] no-sound - mining, selling, a wave arriving and a kill are silent - it feels dead - done when each has a short sound and there is a mute
 - [ ] end-card-shows-field - the loss card drops over the field instantly - you never see the base fall - done when the last second plays before the card
@@ -14,6 +13,7 @@
 - [ ] rule-number-float - with a rule stacked, its number floats between the two halves and the if/then reading is implied - done when the halves are labelled when and do
 
 ## DONE
+- [x] pirates-model - the pirates and the base are the Tripo models too; armoured pirates wear a white ring
 - [x] ore-is-dots - the asteroids, the drone and the turrets are the Tripo models (minebot/models/), photographed once at load and drawn as sprites; the plain shapes show only if they fail to load
 - [x] dr-nothing-after-wave-4 - waves 6 and 7 bring armoured pirates and there is a new rule to answer them, "upgrade a turret", offered when they appear. The usual five rules win 14 of 24 seeded games now (22 of 24 before), and 24 of 24 with the upgrade rule; minebot.test.mjs holds that
 - [x] dr-loss-says-why - a loss names what was missing (no shooting, no turrets, or no running home) and one press adds that rule and starts again; first-minute.py plays it on both phone sizes
@@ -39,3 +39,4 @@
 - 2026-12-16 dr-loss-says-why. Checked: minebot.test.mjs, checks/first-minute.py (loses with the starter rules on two phone sizes, presses the fix), checks/rules-readable.py; an upright loss frame read. Not checked: a real device.
 - 2026-12-16 dr-nothing-after-wave-4. Checked: minebot.test.mjs (includes 48 simulated games), checks/first-minute.py, checks/rules-readable.py. Not checked: the armour offer by eye on a phone, a real player's difficulty.
 - 2026-12-16 Tripo art fitted. Checked: a desktop frame mid-game, minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py. Not checked: frame rate on a real phone.
+- 2026-12-16 Tripo pirates and base fitted. Checked: a desktop frame mid-wave, minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py. Not checked: a real phone.
