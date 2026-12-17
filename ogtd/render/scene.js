@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { TOWER, rangeOf } from '../rules/sim.js';
 import { EL_COLOR, EL_MARK } from '../app/text.js';
+import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 
 const U = 1 / 160; // world units -> scene units (one tower tile = 1)
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -18,7 +19,14 @@ const MODELS = {
   pineA: 'tree_pineRoundA', pineC: 'tree_pineRoundC', treeD: 'tree_default', treeT: 'tree_detailed', bushK: 'plant_bushDetailed',
   pot: 'pot_large',
   mush: 'mushroom_tanTall', mushR: 'mushroom_redGroup', stump: 'stump_round',
+  towerFire: 'fire-tower-1', towerWater: 'water-tower-1', towerNature: 'nature-tower-1', towerEarth: 'earth-tower-1', towerLight: 'light-tower-1', towerDark: 'dark-tower-1',
+  troll: 'regen-troll', healer: 'healer', tinman: 'mechanical', imp: 'time-lapse-imp', giant: 'boss-crowned-giant',
 };
+// Tripo exports face +X; everything here expects a model to face +Z.
+const FACES_X = new Set(['towerFire', 'towerWater', 'towerNature', 'towerEarth', 'towerLight', 'towerDark', 'troll', 'healer', 'tinman', 'imp', 'giant']);
+// The single-element towers. Stage 1's model, growing with the tier until stages 2-4 have their own.
+const ELTOWER = { FIRE: ['towerFire', 1.45], WATER: ['towerWater', 1.45], NATURE: ['towerNature', 1.5], EARTH: ['towerEarth', 1.4], LIGHT: ['towerLight', 1.65], DARK: ['towerDark', 1.35] };
+const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
 // Which owned model stands for which family (towers waiting for their own Meshy model are listed in POLISH.md).
 const ELPROP = { fire: 'campfire', water: 'pot', nature: 'treeS', earth: 'rockTall', light: 'obelisk', dark: 'mush' };
@@ -49,7 +57,7 @@ export class View {
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
     this.scene.add(sun);
     this.lib = {}; this.towers = new Map(); this.creeps = new Map(); this.shots = new Map(); this.areas = new Map();
-    this.fx = []; this.board = new THREE.Group(); this.scene.add(this.board);
+    this.fx = []; this.fallen = []; this.board = new THREE.Group(); this.scene.add(this.board);
     this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.v = new THREE.Vector3(); this.inset = { top: 0, bottom: 0, left: 0, right: 0 };
     this.cols = 10; this.rows = 17; this.sel = null; this.ghost = null; this.flash = new Map();
@@ -61,17 +69,23 @@ export class View {
     const keys = Object.keys(MODELS); let done = 0;
     await Promise.all(keys.map(async (k) => {
       const g = await loader.loadAsync(new URL(`../assets/models/${MODELS[k]}.glb`, import.meta.url).href);
-      g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = !touch; if (o.isSkinnedMesh) o.frustumCulled = false; } });
-      const box = new THREE.Box3().setFromObject(g.scene, true);
-      this.lib[k] = { scene: g.scene, clips: g.animations, box };
+      let skinned = false;
+      g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = !touch; if (o.isSkinnedMesh) { o.frustumCulled = false; skinned = true; } } });
+      let scene = g.scene;
+      if (FACES_X.has(k)) { scene.rotation.y = -Math.PI / 2; scene = new THREE.Group().add(g.scene); }
+      scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(scene, true);
+      this.lib[k] = { scene, clips: g.animations, box, skinned };
       onProgress(++done / keys.length);
     }));
+    // motion capture for walking and for the ragdolls; without it the game still plays
+    this.lib.mocap = await loadClips(clipUrl('move')).catch((e) => { console.warn(e); return null; });
   }
 
   // A copy of a model, standing on y=0, centred, scaled to a height (or to a width with {width}).
   make(key, size, opts = {}) {
     const src = this.lib[key];
-    const inner = src.clips.length ? cloneSkinned(src.scene) : src.scene.clone(true);
+    const inner = src.clips.length || src.skinned ? cloneSkinned(src.scene) : src.scene.clone(true);
     const b = src.box, dim = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
     const s = opts.width ? size / Math.max(dim.x, dim.z) : Math.min(size / dim.y, (opts.max || 1.15) / Math.max(dim.x, dim.z));
     inner.position.set(-c.x * s, -b.min.y * s, -c.z * s); inner.scale.multiplyScalar(s);
@@ -204,13 +218,14 @@ export class View {
 
   towerModel(type) {
     const def = TOWER[type], g = new THREE.Group();
-    const [body, h] = FAMBODY[def.fam] || [def.splash ? 'cannon' : 'tower', def.splash ? 0.82 : 1.45];
+    const own = ELTOWER[def.fam];
+    const [body, h] = own || FAMBODY[def.fam] || [def.splash ? 'cannon' : 'tower', def.splash ? 0.82 : 1.45];
     const grow = def.fam === 'ARCHER' || def.fam === 'CANNON' ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.22, 1.38][def.tier - 1];
     const col = EL_COLOR[def.el], plain = def.el === 'composite';
-    const main = this.make(body, h * grow, { max: 1.0 * grow, tint: plain ? null : col, amount: 0.42 });
+    const main = this.make(body, h * grow, { max: 1.0 * grow, tint: plain || own ? null : col, amount: 0.42 });
     main.name = 'body'; g.add(main);
-    g.userData.turns = body === 'cannon'; g.userData.height = main.userData.height;
-    let els = def.fam === 'ARCHER' || def.fam === 'CANNON' ? (plain ? [] : [def.el]) : def.fam === 'PRISM' ? Object.keys(ELPROP) : RECIPE_EL(def.fam);
+    g.userData.turns = body === 'cannon'; g.userData.front = !!own; g.userData.height = main.userData.height;
+    let els = own ? [] : def.fam === 'ARCHER' || def.fam === 'CANNON' ? (plain ? [] : [def.el]) : def.fam === 'PRISM' ? Object.keys(ELPROP) : RECIPE_EL(def.fam);
     els.forEach((e, i) => {
       const a = els.length === 1 ? 0.8 : i / els.length * Math.PI * 2 + 0.8;
       const p = this.make(ELPROP[e], e === 'fire' ? 0.22 : 0.42, { max: 0.34, tint: EL_COLOR[e], amount: 0.6 });
@@ -224,19 +239,26 @@ export class View {
     const a = c.ability;
     if (c.fly) { key = 'kite'; h = 0.7; }
     else if (c.kind === 'guardian') { key = c.element === 'dark' || c.element === 'earth' ? 'bloated' : 'knight'; h = 1.35; amount = 0.55; }
-    else if (c.kind === 'boss') { key = 'knight'; h = 1.05; amount = 0.45; tint = '#7b2e8f'; }
+    else if (c.kind === 'boss') { key = 'giant'; h = 1.2; amount = 0.08; }
     else if (a === 'undead') { key = 'hollow'; h = 0.8; }
     else if (a === 'bulky') { key = 'bloated'; h = 1.15; }
     else if (a === 'vengeance') { key = 'flayed'; h = 0.8; }
-    else if (a === 'timelapse') { key = 'gaunt'; h = 0.85; }
-    else if (a === 'healer') { key = 'knight'; h = 0.75; amount = 0.45; }
-    else if (a === 'mechanical') { key = 'knight'; h = 0.78; amount = 0.55; }
+    else if (a === 'timelapse') { key = 'imp'; h = 0.82; amount = 0.08; }
+    else if (a === 'healer') { key = 'healer'; h = 0.82; amount = 0.08; }
+    else if (a === 'mechanical') { key = 'tinman'; h = 0.8; amount = 0.08; }
     else if (a === 'fast') { key = 'goblin'; h = 0.55; }
-    else if (a === 'regen') { key = 'goblin'; h = 0.72; amount = 0.5; }
+    else if (a === 'regen') { key = 'troll'; h = 0.82; amount = 0.08; }
     else if (c.armor === 'earth' || c.armor === 'light' || c.armor === 'dark') { key = 'knight'; h = 0.72; }
     h *= 1.18;
-    const g = this.make(key, c.fly ? 0.95 : h, { max: 1.5, width: c.fly, tint: amount ? tint : null, amount });
+    const size = c.fly ? 0.95 : h, opts = { max: 1.5, width: c.fly, tint: amount ? tint : null, amount };
+    const g = this.make(key, size, opts);
     if (c.fly) g.userData.height = Math.min(g.userData.height, 0.9);
+    // models that come with a skeleton and no clips of their own walk on motion capture
+    let actor = null;
+    if (this.lib[key].skinned && !this.lib[key].clips.length && this.lib.mocap) {
+      actor = this.actor(g);
+      if (actor) { const clip = a === 'fast' ? 'run' : 'walk'; actor.play(clip, { from: (c.id * 0.37) % 1 }); actor.clip = clip; actor.update(1 / 60); }
+    }
     if (c.kind === 'image') g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.45; } });
     const clips = this.lib[key].clips;
     let mixer = null;
@@ -245,7 +267,73 @@ export class View {
       const clip = clips.find((k) => (a === 'fast' ? /run/i : /walk/i).test(k.name)) || clips[0];
       const act = mixer.clipAction(clip); act.play(); act.time = (c.id * 0.37) % clip.duration;
     }
-    return { obj: g, mixer, height: g.userData.height, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.42 };
+    return { obj: g, mixer, actor, key, size, opts, fly: !!c.fly, big: c.kind === 'boss' || c.kind === 'guardian', height: g.userData.height, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.42 };
+  }
+
+  actor(root) {
+    try {
+      const a = new Actor(THREE, root, this.lib.mocap, { fists: 0.4 });
+      a.gravity = 9.81 * Math.sqrt(a.size / 0.85);
+      return a;
+    } catch (e) { console.warn(e.message); return null; }
+  }
+
+  // An enemy goes down: its body is handed to physics, thrown away from the nearest tower. revivable = it may stand up again.
+  fall(id, g, revivable) {
+    const e = this.creeps.get(id);
+    const lying = this.fallen.find((f) => f.id === id);
+    if (lying) { if (!revivable) { lying.owned = false; this.scene.remove(e?.obj); this.creeps.delete(id); this.flash.delete(id); } return; }
+    if (!e || e.x === null || !this.lib.mocap) return;
+    if (!e.big && this.fallen.reduce((n, f) => n + !f.big, 0) >= FALLEN) return;
+    const p = e.obj.position;
+    let dx = -Math.sin(e.ry), dz = -Math.cos(e.ry), best = 1e9;
+    for (const t of g.towers) {
+      const [tx, tz] = this.toScene(t.x, t.y), d = (p.x - tx) ** 2 + (p.z - tz) ** 2;
+      if (d < best && d > 1e-4) { best = d; dx = (p.x - tx) / Math.sqrt(d); dz = (p.z - tz) / Math.sqrt(d); }
+    }
+    let obj = e.obj, actor = e.actor;
+    if (e.fly) { if (revivable) return; this.fallen.push({ id, obj, actor: null, big: false, t: 0, vx: dx * 1.2, vy: 1.2, vz: dz * 1.2 }); this.creeps.delete(id); this.flash.delete(id); return; }
+    if (!actor) {
+      if (!this.lib[e.key].skinned) return;
+      obj = this.make(e.key, e.size, e.opts);
+      actor = this.actor(obj);
+      if (!actor) return;
+      obj.position.copy(p); obj.rotation.y = e.obj.rotation.y;
+      actor.play('walk', { from: (id * 0.37) % 1 }); actor.update(1 / 60);
+      this.scene.add(obj);
+    }
+    obj.scale.setScalar(1);
+    actor.knockout({ part: e.big ? 'body' : 'jaw', dir: { x: dx, y: 0.25, z: dz }, power: e.big ? 0.7 : 0.95 });
+    this.fallen.push({ id, obj, actor, big: e.big, owned: revivable, t: 0, src: e });
+    if (revivable) { if (obj !== e.obj) e.obj.visible = false; }
+    else { if (obj !== e.obj) this.scene.remove(e.obj); this.creeps.delete(id); this.flash.delete(id); }
+  }
+
+  rise(id) {
+    const i = this.fallen.findIndex((f) => f.id === id);
+    if (i < 0) return;
+    const [f] = this.fallen.splice(i, 1), e = this.creeps.get(id);
+    if (!e || f.obj !== e.obj) this.scene.remove(f.obj);
+    else { f.actor.reset(); f.actor.play(f.actor.clip || 'walk'); f.actor.update(1 / 60); }
+    if (e) e.obj.visible = true;
+  }
+
+  stepFallen(dt) {
+    for (let i = this.fallen.length - 1; i >= 0; i--) {
+      const f = this.fallen[i];
+      f.t += dt;
+      if (!f.actor) { // a kite: it drops and tumbles
+        f.vy -= 7 * dt; f.obj.position.x += f.vx * dt; f.obj.position.z += f.vz * dt;
+        f.obj.position.y = Math.max(0, f.obj.position.y + f.vy * dt);
+        if (f.obj.position.y > 0) { f.obj.rotation.x += 6 * dt; f.obj.rotation.z += 4 * dt; }
+        if (f.t > 2) { this.scene.remove(f.obj); this.fallen.splice(i, 1); }
+        continue;
+      }
+      if (f.owned) { if (this.creeps.has(f.id)) { if (dt > 0) f.actor.update(dt); continue; } f.owned = false; }
+      if (f.t < 2.4 || f.t - dt <= 0) { if (dt > 0) f.actor.update(dt); }
+      else f.obj.position.y -= dt * 0.55; // settled: it sinks into the ground
+      if (f.t > 3.7) { this.scene.remove(f.obj); this.fallen.splice(i, 1); }
+    }
   }
 
   shotModel(s) {
@@ -291,6 +379,8 @@ export class View {
 
   event(ev, g) {
     const now = performance.now();
+    if (ev.e === 'die' || ev.e === 'down') this.fall(ev.id, g, ev.e === 'down');
+    else if (ev.e === 'rise') this.rise(ev.id);
     if (ev.e === 'die' && ev.gold > 0) this.fx.push({ k: 'text', x: ev.x, y: ev.y, s: '+' + ev.gold, c: '#ffd34d', t: now, life: 900 });
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
@@ -323,7 +413,7 @@ export class View {
         const want = Math.atan2(Math.cos(t.face), Math.sin(t.face));
         let d = want - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         e.yaw += d * Math.min(1, dt * 12); e.body.rotation.y = e.yaw;
-      }
+      } else if (e.obj.userData.front) e.body.rotation.y = this.wide ? -Math.PI / 2 : 0;
     }
     for (const [id, e] of this.towers) if (!seen.has(id)) { this.scene.remove(e.obj); this.towers.delete(id); }
     // creeps
@@ -334,6 +424,8 @@ export class View {
       seen.add(c.id);
       let e = this.creeps.get(c.id);
       if (!e) { e = this.creepModel(c); this.scene.add(e.obj); this.creeps.set(c.id, e); }
+      const lying = this.fallen.length && this.fallen.find((f) => f.id === c.id);
+      if (lying) { if (c.down <= 0) this.rise(c.id); else continue; }
       let [x, z] = this.toScene(c.x, c.y);
       if (e.x !== null) {
         const dx = x - e.x, dz = z - e.z;
@@ -345,10 +437,15 @@ export class View {
       e.obj.rotation.y += Math.atan2(Math.sin(e.ry - e.obj.rotation.y), Math.cos(e.ry - e.obj.rotation.y)) * Math.min(1, dt * 14);
       e.obj.rotation.x = c.down > 0 ? -1.35 : 0;
       if (e.mixer && c.down <= 0 && (!many || (c.id + this.frame) % 2 === 0)) e.mixer.update(dt * speed * (many ? 2 : 1) * Math.max(0.15, c.speed / 300));
+      if (e.actor && c.down <= 0 && (!many || (c.id + this.frame) % 2 === 0)) {
+        const natural = (this.lib.mocap[e.actor.clip].speed || 1) * e.actor.size;
+        e.actor.update(dt * speed * (many ? 2 : 1) * Math.min(2.2, Math.max(0.35, c.speed * U / natural)));
+      }
       const fl = this.flash.get(c.id);
       if (fl) { const k = 1 - (performance.now() - fl) / 140; e.obj.scale.setScalar(k > 0 ? 1 + k * 0.12 : 1); if (k <= 0) this.flash.delete(c.id); }
     }
     for (const [id, e] of this.creeps) if (!seen.has(id)) { this.scene.remove(e.obj); this.creeps.delete(id); this.flash.delete(id); }
+    this.stepFallen(dt * speed);
     // shots
     seen.clear();
     for (const s of g.shots) {
@@ -436,6 +533,8 @@ export class View {
   reset() {
     for (const m of [this.towers, this.creeps]) { for (const e of m.values()) this.scene.remove(e.obj); m.clear(); }
     for (const o of this.shots.values()) this.scene.remove(o);
+    for (const f of this.fallen) this.scene.remove(f.obj);
+    this.fallen = [];
     this.shots.clear(); this.fx = []; this.flash.clear(); this.setGhost(null);
   }
 }

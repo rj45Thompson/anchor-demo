@@ -19,6 +19,11 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 - [x] Step 5b: versus with sending (MP-04..MP-09): maze lanes, 65 gold, 25 lives, income 20 every 10 s, the source's first 12 enemies with their costs, incomes, unlock times and stock; a leak steals a life. Ours, not the source's: towers cost a fifth, enemy health is the source's x70, an element pick every 90 s. Higher tiers and the finishers are not in.
 - [x] Step 5c: online by 4-letter room code (`online.html`), two devices, race or versus. The host's device runs the match; a friend who drops gets their lane back and the match waits for them. Test: `tests/online.browser.mjs`, same arguments as the couch test.
 
+## New models in (Tripo)
+- [x] Single-element towers use their own six models (stages 2-4 reuse stage 1's, scaled up, until theirs exist).
+- [x] Regen, Healer, Mechanical, Time-lapse and the Boss have their own rigged models, walking on `anim/` mocap.
+- [x] Enemies ragdoll when killed (6 at once, 4 on a phone, bosses and guardians always); flyers tumble.
+
 ## Waiting for Meshy credits (borrowing an owned model until then)
 | Needs | Borrowing now |
 |---|---|
@@ -26,11 +31,6 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 | Element Drum Cannons x6 (retexture) | `cannon.glb` tinted |
 | Single-element towers, 24 stages | cannon, tower, oak or a Kenney obelisk, tinted, with element props |
 | 15 pair and 20 trio tower families, PRISM tower | owned body per family, tinted, one prop per element in the recipe |
-| Regen enemy (little troll with a leaf) | goblin tinted |
-| Healer enemy (mushroom cleric) | knight tinted |
-| Mechanical enemy (wind-up tin soldier) | knight tinted |
-| Time-lapse enemy (clockwork imp) | gaunt |
-| Boss (crowned giant) | knight, bigger, tinted |
 | Six element guardians | knight or bloated, big, tinted |
 | Spawn portal | Kenney stone ring |
 | Arrow projectile | Kenney log, thinned |
