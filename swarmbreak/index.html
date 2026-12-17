@@ -33,7 +33,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><p><button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><p><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
@@ -113,11 +113,18 @@ function tickFans(dt) {
 const hosts = [];
 
 /* ---- sound + announcer ---- */
-const snd = {}; let muted = false;
-for (const [k, f] of Object.entries({shot: 'cannonOwn', boom: 'bombBlast-1', big: 'bigBombBlast', over: 'gameOver', get: 'itemBought', music: 'musicBattle'})) snd[k] = new Audio(new URL(`../tidewall/assets/sound/${f}.ogg`, document.baseURI).href);
+const snd = {}; let muted = localStorage.getItem('swarmbreak-muted') === '1', blastAt = 0;
+for (const [k, f] of Object.entries({shot: 'cannonOwn', boom: 'bombBlast-1', boom2: 'bombBlast-2', boom3: 'bombBlast-3', big: 'bigBombBlast', over: 'gameOver', get: 'itemBought', music: 'musicBattle'})) snd[k] = new Audio(new URL(`../tidewall/assets/sound/${f}.ogg`, document.baseURI).href);
 snd.music.loop = true; snd.music.volume = .22;
 const lastPlay = {};
-function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; const a = snd[k].cloneNode(); a.volume = vol; a.play().catch(() => {}); }
+function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; const a = snd[k === 'boom' ? ['boom', 'boom2', 'boom3'][blastAt++ % 3] : k].cloneNode(); a.volume = vol; a.play().catch(() => {}); }
+const hush = () => window.speechSynthesis && speechSynthesis.cancel();
+function setMuted(v) {
+  muted = v; localStorage.setItem('swarmbreak-muted', v ? '1' : '0'); $('#mute').textContent = v ? 'SOUND OFF' : 'SOUND ON';
+  if (v) { snd.music.pause(); hush(); } else if (state === 'play' && !paused) snd.music.play().catch(() => {});
+}
+$('#mute').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+$('#mute').onclick = (e) => { setMuted(!muted); e.currentTarget.blur(); };
 let sayT = 0;
 let spokeAt = -1e9;
 function say(t, s = 1.8) {
@@ -376,7 +383,7 @@ function start() {
 let paused = false;
 function pause() {
   if (state !== 'play' || paused) return;
-  paused = true; snd.music.pause(); keys.clear(); mouse.down = false; sticks.l = sticks.r = null;
+  paused = true; snd.music.pause(); hush(); keys.clear(); mouse.down = false; sticks.l = sticks.r = null;
   $('#msg').textContent = `Paused in room ${room + 1}.`; $('#go').textContent = 'Resume'; $('#cover').hidden = false;
 }
 function resume() {
@@ -391,7 +398,7 @@ $('#go').onclick = () => paused ? resume() : cont > 0 ? carryOn() : start();
 /* ---- input: keyboard+mouse, touch sticks, up to 4 gamepads ---- */
 const keys = new Set(), mouse = {x: 0, y: 0, down: false}, sticks = {l: null, r: null};
 let touchSeen = false;
-addEventListener('keydown', (e) => { keys.add(e.code); if (e.code === 'KeyM') { muted = !muted; if (muted) snd.music.pause(); else if (state === 'play') snd.music.play().catch(() => {}); } if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (state === 'play' && /^(Key[WASD]|Arrow)/.test(e.code)) join('keys'); });
+addEventListener('keydown', (e) => { keys.add(e.code); if (e.code === 'KeyM' && !e.repeat) setMuted(!muted); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (state === 'play' && /^(Key[WASD]|Arrow)/.test(e.code)) join('keys'); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 addEventListener('pointerdown', (e) => {
@@ -653,6 +660,6 @@ jumbo('SMASHED TV', 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch((e) => { console.error(e); $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {mines, players, foes, items, start, join, ROOMS, T, cam, get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {mines, players, foes, items, start, join, ROOMS, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>
