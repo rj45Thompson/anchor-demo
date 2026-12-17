@@ -235,7 +235,7 @@ function start() {
   addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
 
   /* ---------------- in ---------------- */
-  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], school: ['SCHOOL ▶', 'HOW LLMS WRITE CODE'], arcade: ['◀ ARCADE', 'BACK TO THE HALL']};
+  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL']};
   labels = [boss, DOOR].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s === DOOR ? 0.7 : 0.12)}; });
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #fsPrompt')];   // fit.js's TAP FOR FULL SCREEN pill too (it sat on the Boss Ripper sign)
   const at = SPOTS.find((s) => s.cab.id === want);
@@ -245,7 +245,7 @@ function start() {
   prompt(); requestAnimationFrame(frame);
   function online() {
     wentOnline = true;
-    if (mode === 'off' || ROOM === 'school') setNet('off', ROOM === 'school' ? 'the school is a quiet room' : 'offline mode');
+    if (mode === 'off' || ROOM === 'school') setNet('off', ROOM === 'school' ? 'the lab is a quiet room' : 'offline mode');
     else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => { setNet('offline', e.message); lobby.note('Offline: ' + e.message); }); }
   }
   if (askProfile) { setNet('off', 'make your profile first'); profile.open(); } else online();

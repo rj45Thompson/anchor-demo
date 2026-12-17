@@ -57,7 +57,7 @@ ok(!CABINETS.some((c) => c.id === 'shatterbelt'), 'Shatterbelt is not in the arc
 ok(!inBlock(DOOR.front.x, DOOR.front.z) && cabinetAt(DOOR.front.x, DOOR.front.z)?.cab.door === true, 'the door can be stood in front of and is in reach there');
 ok(list.every((s) => Math.hypot(s.front.x - DOOR.front.x, s.front.z - DOOR.front.z) > 1.9) && list.every((s) => Math.hypot(s.x - DOOR.x, s.z - DOOR.z) > 1.8), 'the door does not stand on or beside a machine');
 ok(DOOR.arrive && !inBlock(DOOR.arrive.x, DOOR.arrive.z) && cabinetAt(DOOR.arrive.x, DOOR.arrive.z)?.cab.door === true && DOOR.arrive.x - DOOR.front.x >= 0.9, 'coming back through the door you appear beside its frame, not in it, and still in its reach');
-ok(DOOR.cab.id === 'school' && DOOR.cab.href === '../school/', 'the hall\'s door is marked SCHOOL and leads to school/');
+ok(DOOR.cab.id === 'school' && DOOR.cab.href === '../school/' && DOOR.cab.title === 'MAD SCIENTIST LAB FOR WORLD DOMINATION', 'the hall\'s door is marked as the Mad Scientist Lab and leads to school/');
 const words = [INTRO.known, INTRO.unknown, INTRO.here].join(' ').split(/\s+/).length;
 ok(words >= 60 && words <= 90, 'the school\'s intro is 60 to 90 words (' + words + ')');
 ok(/next token/i.test(INTRO.known) && /do not know/i.test(INTRO.unknown) && /young/i.test(INTRO.unknown), 'the intro says what is known, what is not, and that the field is young');
