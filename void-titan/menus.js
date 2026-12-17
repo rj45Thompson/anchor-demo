@@ -238,7 +238,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     else if (rotPaused) { rotPaused = false; if (!isOpen()) app.paused = false; }
     $('#rotNote').hidden = app.role === 'local';
   }
-  const rotMq = matchMedia('(orientation:portrait) and (pointer:coarse)'); let rotPaused = false;
+  const rotMq = matchMedia('not all') /* nothing waits for the phone to turn: the fight plays upright */; let rotPaused = false;
   // everything a fight leaves behind on the way to the title
   function reset() {
     rotPaused = false; closePause(); app.menuOpen = false; app.paused = false; if (app.pitReset) app.pitReset(); app.pickFrom = null; app.endKind = null;

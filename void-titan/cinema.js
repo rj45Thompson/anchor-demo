@@ -168,10 +168,10 @@ export function createCinema(c){
    for(const p of S.p||[])if(p[10]==='boss')area(p[1],1.5)}
   const tV=Math.tan(camera.fov*Math.PI/360),tX=tV*camera.aspect,pad=o.sidePad??5.2;
   // UC-SBF27 5: on a touch screen the side controls take the screen edges, so the side margin grows with the side padding
-  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):CAMCFG.margin,mB=coarse?(innerHeight<=SHORT_H?CAMCFG.margin:.16):CAMCFG.margin;   // portrait: the game asks to turn sideways; the side controls are not at the frame's sides there
+  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):CAMCFG.margin,mB=coarse?(innerHeight<=SHORT_H?CAMCFG.margin:.16):CAMCFG.margin;   // portrait: the controls are under the fight, not at the frame's sides
   const bounds=V?{x0:-V.bx,x1:V.bx,y0:V.bb,y1:V.bt}:{x0:-(ARENA+pad+3),x1:ARENA+pad+3,y0:-1.6,y1:Infinity};   // UC-SBF27 3: the blast zones; a boss fight: the walkway's span, never below the deck
   // UC-SBF27 1a: one fighter zooms in less
-  const dMin=CAM.z*(n<=1?CAMCFG.dSoloFrac:CAMCFG.dMinFrac),dMax=V?CAMCFG.dFarVs:Math.min(CAMCFG.dFar,CAM.z*CAMCFG.dMaxFrac);   // versus has no boss behind the plane to lose in the fog
+  const dMin=CAM.z*(n<=1?CAMCFG.dSoloFrac:CAMCFG.dMinFrac),dMax=(V?CAMCFG.dFarVs:Math.min(CAMCFG.dFar,CAM.z*CAMCFG.dMaxFrac))*(camera.aspect<1?Math.min(2,1/Math.sqrt(camera.aspect)):1);   // versus has no boss behind the plane to lose in the fog
   // the lead: a low-passed share of the group's velocity (a flip of the stick does not jerk the frame)
   const mv=n?vx/n:0,want=Math.abs(mv)<CAMCFG.leadDead?0:Math.max(-CAMCFG.leadMax,Math.min(CAMCFG.leadMax,(mv-Math.sign(mv)*CAMCFG.leadDead)*CAMCFG.lead));leadX+=(want-leadX)*(1-Math.exp(-CAMCFG.leadRate*rdt));   // a melee's back-and-forth (under leadDead) does not swing the frame
   if(!rig.live)rig.reset({cx:o.mx,cy:CAM.y+SLOPE*CAM.z,d:CAM.z});   // the first frame starts from the fixed camera and glides
