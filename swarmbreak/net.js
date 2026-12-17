@@ -7,7 +7,7 @@ export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)
 // two tabs on one machine, for tests: the same messages over a BroadcastChannel
 function localRoom(code) {
   const ch = new BroadcastChannel('smashed-' + code), me = Math.random().toString(36).slice(2), on = {}, seen = new Set();
-  const room = {onPeerJoin: null, onPeerLeave: null,
+  const room = {selfId: me, onPeerJoin: null, onPeerLeave: null,
     makeAction(name) { return {set onMessage(fn) { on[name] = fn; }, send(data, opt) { ch.postMessage({kind: 'msg', name, data, from: me, to: opt?.target}); return Promise.resolve(); }}; }};
   ch.onmessage = ({data: m}) => {
     if (m.to && m.to !== me) return;
@@ -20,9 +20,9 @@ function localRoom(code) {
 
 export async function openRoom(code, host) {
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && new URLSearchParams(location.search).get('net') === 'local';
-  let room;
-  if (local) room = localRoom(code);
-  else room = (await import(TRYSTERO)).joinRoom({appId: 'anchor-demo-smashed-tv'}, 'tv-' + code);
+  let room, selfId;
+  if (local) { room = localRoom(code); selfId = room.selfId; }
+  else room = (await import(TRYSTERO).then((m) => { selfId = m.selfId; return m; })).joinRoom({appId: 'anchor-demo-smashed-tv'}, 'tv-' + code);
   const peers = new Map();   // host: guest id -> {input, at}
   let hostId = null, snap = null;
   const hi = room.makeAction('hi'), inp = room.makeAction('inp'), sn = room.makeAction('snap');
@@ -32,6 +32,6 @@ export async function openRoom(code, host) {
   sn.onMessage = (d, meta) => { if (!host && meta.peerId === hostId) snap = d; };
   room.onPeerJoin = (id) => { if (host && peers.size < 3) { peers.set(id, {input: null, at: 0}); send(hi, {}, id); } };
   room.onPeerLeave = (id) => { peers.delete(id); if (id === hostId) { hostId = null; snap = {gone: true}; } };
-  return {host, peers, get hostId() { return hostId; }, take() { const s = snap; snap = null; return s; },
+  return {host, peers, selfId, get hostId() { return hostId; }, take() { const s = snap; snap = null; return s; },
     sendInput(d) { if (hostId) send(inp, d, hostId); }, sendSnap(d) { for (const id of peers.keys()) send(sn, d, id); }};
 }
