@@ -162,7 +162,8 @@ export function makeCine(o) {
 
   function setTurret(az, el) {
     gunHolder.quaternion.copy(aimQuat(az, el));
-    manYaw.rotation.set(0, -az, 0);
+    // he and his seat tip with the guns, about the same pivot, so his hands stay on the grips
+    manYaw.rotation.set(el, -az, 0, 'YXZ');
   }
 
   function begin(name, def, then) {
