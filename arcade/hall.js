@@ -130,6 +130,7 @@ export function buildHall(V, root, {high}) {
       const o = stand(T, got.scene, h, x, z, ry + (probe.x < probe.z ? Math.PI / 2 : 0) + turn, high); o.position.y = y; group.add(o);
     }).catch((e) => console.error('arcade hall: ' + file + ' did not load', e));
     put('arcade-door.glb', DOOR.h + 0.45, DOOR.x, 0, DOOR.z, DOOR.yaw);
+    put('neon-wall-piece.glb', 2.7, 6.35, 3.75, HALL.back + 0.45, 0);
   }
   if (live) group.add(live);   // after the merge: the arcs and bubbles move   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
   return {group, sign, spill, lit, tick(t) { if (labTick) labTick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
