@@ -569,13 +569,26 @@ function tickContinue(dt, pads) {
   $('#go').textContent = ROOMS[room].boss ? 'Try the boss again' : `Try room ${room + 1} again`;
   return cont > 0;
 }
+// the win gets a moment before the menu comes back: confetti, the crowd, the hosts
+function celebrate(total) {
+  play('cheer', .5, 0); shake = 1; for (const h of hosts) h.emote();
+  jumbo('SEASON CHAMPIONS', `$${total.toLocaleString('en-US')}`);
+  let n = 0;
+  const pop = () => {
+    if (state !== 'over') return;
+    for (const c of [0xff2fb3, 0x22e4ff, 0xffe14d, 0x3bff7a]) burst((Math.random() * 2 - 1) * AX * .8, 3 + Math.random() * 2, (Math.random() * 2 - 1) * AZ * .7, 26, c);
+    shake = Math.max(shake, .5);
+    if (++n < 9) setTimeout(pop, 420); else $('#cover').hidden = false;
+  };
+  pop();
+}
 function end(won) {
   cont = won ? 0 : Infinity; $('#tally').hidden = true; $('#over').hidden = won || room === 0;
   state = 'over'; endT = 0; snd.music.pause(); play(won ? 'big' : 'over', .5, 0);
   const total = players.reduce((s, p) => s + (p.dev !== null ? p.cash : 0), 0);
   best = Math.max(best, total); localStorage.setItem('swarmbreak-best', best);
   $('#msg').textContent = (won ? 'You survived the whole season.' : `Cancelled in room ${room + 1}.`) + ` Winnings $${total.toLocaleString('en-US')}. Best $${best.toLocaleString('en-US')}.`;
-  $('#go').textContent = 'Play again'; $('#cover').hidden = false;
+  $('#go').textContent = 'Play again'; if (won) celebrate(total); else $('#cover').hidden = false;
 }
 function start() {
   clearField(); room = 0; cont = 0; $('#over').hidden = true;
