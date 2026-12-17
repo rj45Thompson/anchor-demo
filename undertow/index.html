@@ -131,6 +131,7 @@ function poly(x, y, r, n, a, col, w) {
   g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(x + Math.cos(a + i * 6.283 / n) * r, y + Math.sin(a + i * 6.283 / n) * r); g.closePath();
   g.strokeStyle = col; g.globalAlpha = .22; g.lineWidth = w * 4; g.stroke(); g.globalAlpha = 1; g.lineWidth = w; g.stroke();
 }
+const back = new Image(); back.src = 'art/backdrop.webp';
 let prev = performance.now();
 function frame(now) {
   const dt = Math.min(.033, (now - prev) / 1000); prev = now;
@@ -144,6 +145,7 @@ function frame(now) {
   cx += (me.x * .75 - cx) * Math.min(1, 6 * dt); cy += (me.y * .75 - cy) * Math.min(1, 6 * dt);
   g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W / 2 + (Math.random() - .5) * shake, H / 2 + (Math.random() - .5) * shake); g.scale(S, S); g.translate(-cx, -cy);
+  if (back.naturalWidth) g.drawImage(back, cx * .35 - 1100, cy * .35 - 1100, 2200, 2200);
   g.globalCompositeOperation = 'lighter';
   g.strokeStyle = '#2b3fd855'; g.lineWidth = 1.4; g.beginPath();
   for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = grid[i * (M + 1) + j]; if (j) { const q = grid[i * (M + 1) + j - 1]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } if (i) { const q = grid[(i - 1) * (M + 1) + j]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } }
