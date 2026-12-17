@@ -192,18 +192,24 @@ function tileSet(key, max) {
     },
   };
 }
-const warn = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.88, 0.88).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.3, depthWrite: false }), W * H);
+/* drawn over the props: the camera is tilted, and a crate or lantern in front of a tile would otherwise hide that it is about to explode */
+const warnTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.beginPath(); x.roundRect(4, 4, 56, 56, 12); x.fillStyle = 'rgba(255,255,255,.3)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const warn = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2414, map: warnTex, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }), W * H);
+warn.renderOrder = 6;
 warn.frustumCulled = false; for (let i = 0; i < W * H; i++) warn.setMatrixAt(i, PARKED); scene.add(warn);
 const warnM = new THREE.Matrix4();
 function drawWarn(v, now) {
   const seen = new Set();
   for (const b of v.bombs) if (b.range) for (const [x, y] of blastCells(v.grid, b)) seen.add(y * W + x);
+  for (const f of v.flames) seen.add(f.y * W + f.x);   // and the tiles that are on fire right now
   if (v.winner === null && (v.t || 0) > ROUND - 1.5) {   // and where the next sudden-death stones will land
     let n = 0; for (const [x, y] of SPIRAL) { if (v.grid[y][x] === 3 || v.grid[y][x] === 1) continue; seen.add(y * W + x); if (++n === 3) break; }
   }
   let i = 0; for (const k of seen) { const p = WORLD(k % W, Math.floor(k / W)); warn.setMatrixAt(i++, warnM.makeTranslation(p.x, 0.03, p.z)); }
   for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
-  warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.26 + Math.sin(now * 7) * 0.09;
+  warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.5 + Math.sin(now * 7) * 0.15;
 }
 // The name of a charm, popping up over whoever just took it.
 const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Survive one blast', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
@@ -390,10 +396,10 @@ function pickMap() {   // -1 is Random: a different stage every round
   let m; do { m = Math.floor(Math.random() * MAPS.length); } while (g && m === g.map); return m;
 }
 const readyBanner = (v) => { const m = MAPS[v.map || 0]; showBanner('はじめ！', `${m.jp} · ${m.name}`, '#ffd166', 1300); };
+const howToLines = () => [matchMedia('(pointer:coarse)').matches ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
 function howTo(asked = false) {   // three lines: by themselves on the first round anyone plays here, and from the pause menu after that
   if (!asked) try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
-  const touch = matchMedia('(pointer:coarse)').matches, el = $('howto');
-  el.innerHTML = [touch ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
+  const el = $('howto'); el.innerHTML = howToLines();
   el.hidden = false; clearTimeout(howTo.t); howTo.t = setTimeout(() => { el.hidden = true; }, 9000);
 }
 let lastT = 0;
@@ -581,9 +587,22 @@ function togglePause() {
   $('pM').onclick = (e) => { toggleMusic(); e.currentTarget.textContent = musicLabel(); };
   $('pS').onclick = (e) => { toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
   $('pG').onclick = (e) => { setSafe((safe + 1) % 3); if (safe === 0) { e.currentTarget.textContent = 'Full graphics - reloading'; location.reload(); } else e.currentTarget.textContent = safe === 1 ? 'Effects off (tap again if still dark)' : 'Simple graphics on'; };
-  $('pH').onclick = () => { togglePause(); howTo(true); };
+  $('pH').onclick = () => {   /* read it paused: the round waits until you come back */
+    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:34px">遊び方<small>HOW TO PLAY</small></div><div class="helplines">${howToLines()}</div><div class="btns" style="margin-top:14px"><button class="b" id="hOk">Got it</button></div></div>`;
+    $('hOk').onclick = () => { paused = false; togglePause(); };
+  };
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
+/* The page's BACK button (arcade/fit.js) leaves at once. During a match a stray tap must not end the game: pause and ask first. */
+let leaving = false;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('#fsBack'); if (!b || leaving || mode !== 'play') return;
+  e.stopPropagation(); e.preventDefault();
+  if (!paused && !(net && !isHost)) paused = true;
+  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">退出<small>LEAVE THE MATCH?</small></div><div class="btns" style="margin-top:22px"><button class="b" id="xStay">Keep playing</button><button class="b ghost" id="xLeave">Leave</button></div></div>`;
+  $('xStay').onclick = () => { paused = false; menu.innerHTML = ''; };
+  $('xLeave').onclick = () => { leaving = true; leaveNet(); b.click(); setTimeout(() => { leaving = false; clearDyn(); mainMenu(); }, 700); };
+}, true);
 function leaveNet() { if (cfg.online) { for (const k of Object.keys(picks)) delete picks[k]; try { Object.assign(picks, JSON.parse(localStorage.getItem('bakudan.pick')) || {}); } catch { /* storage blocked */ } } try { net?.leave(); } catch { /* already gone */ } net = null; cfg.online = false; for (const k of Object.keys(remote)) delete remote[k]; }
 function onlineMenu() {
   menu.innerHTML = `<div class="panel"><div class="title" style="font-size:52px">オンライン<small>ONLINE</small></div><div class="sub">No server: browsers connect directly. One person hosts and shares the 4-letter code.</div>

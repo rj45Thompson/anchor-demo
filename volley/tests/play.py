@@ -230,6 +230,56 @@ def sounds_load():
         check(not got['silent'], f"{name}: every moment in the game has a sound that plays {got['silent']}")
         br.close()
 
+def play_test_fixes():
+    """From the 12-17 play-test: kid always in frame, ball in the server's hands, stick out of the way, POINT! clear of pause."""
+    for name, vp in (('landscape', {'width': 915, 'height': 412}), ('upright', {'width': 412, 'height': 915})):
+        print(f'--- play-test fixes, {name}', flush=True)
+        with sync_playwright() as pw:
+            br = pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True,
+                                    args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
+            page = br.new_context(viewport=vp, has_touch=True, is_mobile=True).new_page()
+            page.add_init_script('window.__slamTest = true')
+            page.goto(URL)
+            page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+            def tap(label):
+                b = next(x for x in page.evaluate('window.__slam.buttons()') if x['label'] == label)
+                page.touchscreen.tap(b['x'] + b['w'] / 2, b['y'] + b['h'] / 2)
+                time.sleep(0.5)
+            tap('PLAY'); tap('QUICK MATCH'); tap('EASY')
+            time.sleep(3.2)
+            held = page.evaluate('window.__slam.look().held')
+            check(held and held['fromHands'] < 0.45 and held['height'] < 1.45, f"{name}: the ball waits in the server's hands, below the face {held}")
+            bad_at = []
+            spots = [('back left', -9.5, 4.0, 7, False), ('back far', -10.5, -4.0, 8.5, False), ('at the net', -0.8, 0, -9, False), ('they serve', -6, 3.5, 9.7, True)]
+            for label, x, z, bx, serve in spots:
+                for i in range(14):
+                    page.evaluate("""(a) => { const m = window.__slam.m, p = m.players[0];
+                      Object.assign(p, {x: a[0], z: a[1], y: 0, vx: 0, vz: 0, vy: 0, state: 'idle'});
+                      m.phase = 'point'; m.phaseT = 0; m.winner = -1;
+                      Object.assign(m.ball, {held: false, tossed: false, x: a[2], y: 3, z: 0, vx: 0, vy: 0.3, vz: 0}); }""", [x, z, bx])
+                    time.sleep(0.12)
+                    if i < 2: continue
+                    l = page.evaluate('window.__slam.look()')
+                    ok = all(0 <= px <= l['W'] and 0 <= py <= l['H'] for px, py in (l['feet'], l['head']))
+                    if not ok: bad_at.append((label, [round(v) for v in l['feet']], [round(v) for v in l['head']]))
+                if label == 'back left' and name == 'landscape':
+                    a = page.evaluate('window.__slam.look().stickAlpha')
+                    check(a <= 0.1, f'{name}: with your kid at the back left, the joystick fades out of the way ({a})')
+            check(not bad_at, f'{name}: your kid is on screen wherever the ball goes {bad_at[:3]}')
+            page.evaluate("""() => { const m = window.__slam.m; m.events.push({type: 'point', team: 1, why: 'in', rally: 3}); }""")
+            hits, seen = [], 0
+            for i in range(30):
+                l = page.evaluate('window.__slam.look()')
+                c, q = l['call'], l['pause']
+                if c:
+                    seen += 1
+                    if c['x'] < q['x'] + q['r'] and c['x'] + c['w'] > q['x'] - q['r'] and c['y'] < q['y'] + q['r'] and c['y'] + c['h'] > q['y'] - q['r']:
+                        hits.append(c)
+                page.evaluate('() => { window.__slam.m.phaseT = 0; }')
+                time.sleep(0.07)
+            check(seen > 5 and not hits, f'{name}: the POINT! sign never crosses the pause button (seen {seen}, overlaps {hits[:2]})')
+            br.close()
+
 def whole_match():
     """A full match to the end, the computer playing all four at high speed: the score is a legal result, the result screen comes up, REMATCH starts again."""
     name = 'whole match'
@@ -276,6 +326,7 @@ play('upright', {'width': 412, 'height': 915}, True)
 dropped_requests()
 cup_is_safe()
 sounds_load()
+play_test_fixes()
 whole_match()
 print('frames in', OUT)
 print('all ok' if not bad else f'{len(bad)} FAILED')

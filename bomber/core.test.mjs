@@ -153,4 +153,36 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   for (let n = 0; n < 625; n++) { const p = { 0: n % 5 - 1, 1: (n / 5 | 0) % 5 - 1, 2: (n / 25 | 0) % 5 - 1, 3: (n / 125 | 0) - 1 }; eq([...castFor(p, [0, 1, 2, 3])].sort(), [0, 1, 2, 3]); }
 }
 
+// 25. a match must be able to end after you are knocked out: CPUs that all shelter on the last tile are not all crushed by one stone
+{
+  const { makeGame, step, botInput, DT } = await import('./core.js');
+  let draws = 0;
+  for (let s = 1; s <= 40; s++) {
+    const g = makeGame(s, 4, { map: s % 5 }); g.players[0].alive = false;
+    const memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0, easy: true }));
+    while (g.winner === null && g.t < 240) {
+      const inp = {}; for (const p of g.players) if (p.id && p.alive) { memos[p.id].cool -= DT; inp[p.id] = botInput(g, p, memos[p.id]); }
+      step(g, inp);
+    }
+    if (g.winner === null) throw new Error('round never ended, seed ' + s);
+    if (g.winner < 0) draws++;
+  }
+  if (draws > 8) throw new Error(`${draws} of 40 CPU-only finishes were draws`);
+}
+
+// 26. your first bomb, dropped where you spawn, always leaves a tile you can run to that the blast does not cover
+{
+  const { makeGame, blastCells, MAPS } = await import('./core.js');
+  for (let map = 0; map < MAPS.length; map++) for (let s = 1; s <= 400; s++) {
+    const g = makeGame(s, 4, { map });
+    for (const p of g.players) {
+      const hot = new Set(blastCells(g.grid, { x: p.x, y: p.y, range: p.range }).map(String)), seen = new Set([String([p.x, p.y])]), q = [[p.x, p.y]];
+      let out = false;
+      for (const [x, y] of q) { if (!hot.has(String([x, y]))) { out = true; break; }
+        for (const c of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (g.grid[c[1]]?.[c[0]] === 0 && !seen.has(String(c))) { seen.add(String(c)); q.push(c); } }
+      if (!out) throw new Error(`trapped spawn: map ${map} seed ${s} player ${p.id}`);
+    }
+  }
+}
+
 console.log('core ok');
