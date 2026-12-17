@@ -123,13 +123,13 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
   <div id="tell" hidden><h3>SAY IT IN YOUR OWN WORDS</h3>
     <textarea id="words" placeholder="Mine ore. When my cargo is full, sell it. Run home when I'm hurt, shoot pirates that are near, and build turrets when I can afford them."></textarea>
     <div class="row"><button type="button" class="go" id="prog">Program it</button><button type="button" id="reset">Starter rules</button></div>
-    <div id="say">Plain words become rules, and you can change them after.</div></div>
+    <div id="say">Plain words become rules. Rules you don't mention stay as they are.</div></div>
   <button type="button" id="close">BACK TO THE SHIFT</button>
 </div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
 <script type="module">
 import * as Sprites from './sprites.js';
-import {W, H, BASE, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, describe} from './game.js';
+import {W, H, BASE, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules, describe} from './game.js';
 const $ = (s) => document.querySelector(s), cv = $('#cv'), g = cv.getContext('2d'), stage = $('#stage');
 let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) return r.filter((x) => CONDITIONS[x.c] && ACTIONS[x.a]); } catch (_) {} return STARTER.map((r) => ({...r})); })();
 let w = createWorld(Date.now() % 100000), running = false, speed = 1, log = '', last = performance.now(), acc = 0, endAt = 0, quiet = 0, offered = null, offeredAt = 0;
@@ -163,7 +163,7 @@ $('#sheet').onclick = (e) => { if (e.target.id === 'sheet') $('#sheet').hidden =
 addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#sheet').hidden = true; });
 $('#reset').onclick = () => { rules = STARTER.map((r) => ({...r})); save(); drawRules(); $('#sheet').hidden = true; };
 $('#prog').onclick = () => { const r = parseWords($('#words').value); if (!r.length) { $('#say').textContent = "I couldn't turn that into rules. Try: \"shoot pirates when they are near, sell when full, then mine\"."; return; }
-  rules = r; save(); drawRules(); $('#say').textContent = 'Plain words become rules, and you can change them after.'; $('#sheet').hidden = true; banner('PROGRAMMED', r.length + (r.length > 1 ? ' new rules' : ' new rule'), true); };
+  rules = programRules(rules, r); save(); drawRules(); $('#say').textContent = "Plain words become rules. Rules you don't mention stay as they are."; $('#sheet').hidden = true; banner('PROGRAMMED', r.length + (r.length > 1 ? ' new rules' : ' new rule'), true); };
 $('#speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('#speed').textContent = 'x' + speed; };
 $('#pause').onclick = () => { if (w.over || !$('#cover').hidden) return; running = !running; $('#pause').textContent = running ? 'PAUSE' : 'PLAY'; };
 

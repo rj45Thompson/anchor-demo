@@ -23,6 +23,11 @@ def paused_while_open(pg, press):
         if SHOTS and opener == '#tellbtn': pg.screenshot(path=str(SHOTS / f"paused_{pg.viewport_size['width']}.png"))
         press('#close'); pg.wait_for_timeout(700)
         if pg.evaluate('__minebot.w.t') <= b: raise AssertionError(f'the shift did not go on after {what} was closed')
+def sentence_keeps_rules(pg, press):
+    # play-test 12-17: this sentence left one rule, shoot; mine and sell were gone
+    fresh(pg); press('#start'); press('#tellbtn'); pg.fill('#words', 'shoot pirates and mine rocks'); press('#prog')
+    got = pg.evaluate("__minebot.rules.map(r => r.c + ':' + r.a).join(' ')")
+    if got != 'enemy_near:SHOOT cargo_full:SELL always:MINE': raise AssertionError('"shoot pirates and mine rocks" left the drone with: ' + got)
 bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True)
@@ -64,7 +69,7 @@ with sync_playwright() as p:
                 if pg.locator('#cover').is_visible(): raise AssertionError('the press did not start the next shift')
             except Exception as e: why = str(e).splitlines()[0]; bad += 1
         print(('FAIL ' if why else 'ok   ') + f'{name}: pirates arrive, one press teaches the drone, it kills one  {why}', flush=True)
-        for label, fn in (('the shift waits while you type or pick', paused_while_open), ):
+        for label, fn in (('the shift waits while you type or pick', paused_while_open), ('a sentence with "and" keeps both halves and the sell rule', sentence_keeps_rules), ):
             err = ''
             try: fn(pg, press)
             except Exception as e: err = str(e).splitlines()[0]; bad += 1

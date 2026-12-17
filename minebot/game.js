@@ -144,13 +144,26 @@ const ACT = [[/\bupgrade\w*/, 'UPGRADE'], [/\b(sell|deliver|haul|unload|drop ?of
 const COND = [[/\b(on top|touching|very close|right next|adjacent|point.?blank)\b/, 'enemy_close'], [/\b(low (on )?(health|hull)|hurt|damaged|below half|dying|wounded|almost dead)\b/, 'hull_low'],
   [/\bbase\b.*\b(hurt|damaged|attack|under|low)\b|\bwhen the base\b/, 'base_hurt'], [/\b(full|loaded|packed|is full)\b/, 'cargo_full'], [/\b(carrying|have ore|got ore|holding)\b/, 'cargo_some'],
   [/\b(afford|rich|have money|enough money|cash|can buy)\b/, 'can_build'], [/\b(at (the )?base|at home|docked|home)\b/, 'at_base'], [/\b(pirate|enemy|enemies|attack|danger|threat|nearby|near|close|incoming|raid)\w*/, 'enemy_near']];
+// "shoot pirates and mine rocks" is two orders, "when I am hurt and a pirate is near, run" is one: cut at "and" only between two different actions
+function firstAct(s) {
+  let act = null, at = 1e9;
+  for (const [re, a] of ACT) { const m = s.match(re); if (m && m.index < at) { at = m.index; act = a; } }
+  return act;
+}
+function orders(part) {
+  const out = [];
+  for (const bit of part.split(/\band\b|\balso\b|\bplus\b|&/)) {
+    const last = out.length - 1, a = firstAct(bit), was = last < 0 ? null : firstAct(out[last]);
+    if (last < 0 || (a && was && a !== was)) out.push(bit); else out[last] += ' and ' + bit;
+  }
+  return out;
+}
 export function parseWords(text) {
   const out = [];
   let carry = '';   // a clause with no action ("when my cargo is full,") lends its words to the next one ("sell it")
-  for (const raw of String(text || '').toLowerCase().split(/[.;!\n]+|,|\bthen\b|\band then\b|\bbut\b/)) {
+  for (const raw of String(text || '').toLowerCase().split(/[.;!\n]+|,|\bthen\b|\band then\b|\bbut\b/).flatMap(orders)) {
     const part = raw.trim(); if (!part) continue;
-    let act = null, at = 1e9;
-    for (const [re, a] of ACT) { const m = part.match(re); if (m && m.index < at) { at = m.index; act = a; } }
+    let act = firstAct(part);
     if (!act) { carry += part + ' '; continue; }
     const s = carry + part; carry = '';
     let cond = 'always';
@@ -162,5 +175,9 @@ export function parseWords(text) {
   }
   // the specific rules go first, the catch-all ones last, otherwise "mine" would always win
   return out.map((r, i) => ({r, i})).sort((x, y) => (x.r.c === 'always') - (y.r.c === 'always') || x.i - y.i).map((x) => x.r);
+}
+// a sentence changes the jobs it talks about; the rules for every other job stay
+export function programRules(old, told) {
+  return [...told, ...old.filter((r) => !told.some((t) => t.a === r.a))].map((r) => ({...r})).sort((x, y) => (x.c === 'always') - (y.c === 'always'));
 }
 export const describe = (r) => (r.c === 'always' ? 'Always' : 'When ' + CONDITIONS[r.c]) + ', ' + ACTIONS[r.a];
