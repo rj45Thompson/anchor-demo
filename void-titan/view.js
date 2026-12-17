@@ -1047,6 +1047,23 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   star:new THREE.OctahedronGeometry(.18,0),wave:new THREE.TorusGeometry(.9,.09,6,24,Math.PI),shock:new THREE.BoxGeometry(.35,1.1,2.2),shard:new THREE.OctahedronGeometry(.55,0)};
  // rj-tripo-3b-dummy-clone: a Void Clone's head is props/clone-head.glb, about .8 of the projectile's units tall and centred on the hit point
  const cloneHead=new Promise(ok=>propLoad('clone-head',.8,(p,m)=>{p.position.y=-.4;p.rotation.y=-Math.PI/2;m.traverse(o=>{if(o.isMesh){o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});ok(p)}));
+ /* rj-tripo-6-summons: the three summons are props/summoned-turret.glb, summoned-tree.glb and shadow-clone.glb, at the height of the shapes they
+    replaced. The clone arrives as a T-pose rig and never animates, so its arms are lowered once and the pose is baked into still geometry. */
+ function bakeClone(p,m){p.updateMatrixWorld(true);const skins=[];m.traverse(o=>{if(o.isSkinnedMesh)skins.push(o)});if(!skins.length)throw new Error('shadow-clone.glb has no skin');
+  const bones=skins[0].skeleton.bones,bone=re=>{const b=bones.find(o=>re.test(o.name));if(!b)throw new Error('shadow-clone.glb has no bone '+re);return b};
+  for(const s of ['Left','Right']){const a=bone(new RegExp(s+'Arm$')),f=bone(new RegExp(s+'ForeArm$')),d=f.getWorldPosition(new THREE.Vector3()).sub(a.getWorldPosition(new THREE.Vector3())).normalize();
+   const to=new THREE.Vector3(d.x,0,d.z).normalize().multiplyScalar(.42);to.y=-.91;const q=new THREE.Quaternion().setFromUnitVectors(d,to.normalize()).multiply(a.getWorldQuaternion(new THREE.Quaternion()));
+   a.quaternion.copy(a.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));p.updateMatrixWorld(true)}
+  const out=new THREE.Group(),v=new THREE.Vector3();
+  for(const o of skins){o.skeleton.update();const src=o.geometry.attributes.position,pos=new Float32Array(src.count*3);
+   for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i);o.applyBoneTransform(i,v);v.applyMatrix4(o.matrixWorld);v.toArray(pos,i*3)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));if(o.geometry.attributes.uv)g.setAttribute('uv',o.geometry.attributes.uv);g.setIndex(o.geometry.index);g.computeVertexNormals();
+   const mt=o.material.clone();mt.color.lerp(new THREE.Color('#f43f5e'),.6);mt.emissive.set('#f43f5e');mt.emissiveMap=null;mt.emissiveIntensity=.28;mt.transparent=true;mt.opacity=.84;out.add(new THREE.Mesh(g,mt))}
+  const box=new THREE.Box3().setFromObject(out),k=2.5/(box.max.y-box.min.y),c=box.getCenter(new THREE.Vector3());out.scale.setScalar(k);out.position.set(-c.x*k,-box.min.y*k,-c.z*k);return out}
+ const summonSrc={};
+ function summonModel(k){const g=new THREE.Group(),name={turret:'summoned-turret',treant:'summoned-tree',clone:'shadow-clone'}[k];
+  summonSrc[k]||=new Promise(ok=>propLoad(name,{turret:1.15,treant:2.7,clone:2.5}[k],(p,m)=>{if(k==='clone')return ok(bakeClone(p,m));m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});ok(p)}));
+  summonSrc[k].then(p=>{const q=p.clone();if(k==='turret')g.userData.body=q;g.add(q);markDirty()});return g}
  function voidHead(){const g=new THREE.Group();cloneHead.then(p=>{g.add(p.clone());markDirty()});return g}
 function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P.n<P.list.length)return P.list[P.n++];const m=make();scene.add(m);P.list.push(m);P.n++;return m}
  const shardMat=new THREE.MeshStandardMaterial({color:0x6d28d9,emissive:0x7c3aed,emissiveIntensity:3,metalness:.3,roughness:.2});
@@ -1072,13 +1089,10 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    else{const m=pooled('zone'+k,()=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(1,3),new THREE.MeshBasicMaterial({color:hdr(col||'#86efac',1.4),transparent:true,opacity:.3,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));q.rotation.x=-Math.PI/2;return q});
     m.position.set(x,.06,0);m.scale.set(w,1,1);m.material.opacity=(.2+.12*Math.sin(S.t*6))*Math.min(1,t);m.visible=true}}
   for(const s of S.m){const [k,x,t,own]=s;const owner=S.h.find(h=>h.id===own),col=owner?ROSTER[owner.ch].col:'#fff';
-   if(k==='turret'){const m=pooled('turret',()=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,.5,8),new THREE.MeshStandardMaterial({color:0x444455,metalness:.8})));const b=new THREE.Mesh(new THREE.BoxGeometry(.14,.7,.14),new THREE.MeshBasicMaterial({color:hdr('#fb923c'),toneMapped:false}));b.position.y=.45;b.rotation.x=-.6;g.add(b);return g});m.position.set(x,.25,.5);m.visible=true}
-   if(k==='treant'){const m=pooled('treant',()=>{const g=new THREE.Group(),bark=new THREE.MeshStandardMaterial({color:'#4a3320',roughness:1,flatShading:true}),leaf=['#2f5d23','#3f7a2c','#57922f'].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true}));g.scale.setScalar(.42);
-     const limb=(r0,r1,len,px,py,rz)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,len,6),bark);b.position.set(px,py,0);b.rotation.z=rz;g.add(b)};limb(.3,.7,3.4,0,1.7,0);limb(.12,.24,2,-.75,3.2,.75);limb(.12,.24,2,.75,3.4,-.75);limb(.1,.2,1.6,-.2,4,.25);
-     const bush=new THREE.DodecahedronGeometry(1,0);for(const [px,py,pz,r,c] of [[0,5,0,1.25,1],[-1.4,4.1,.2,.85,0],[1.45,4.35,-.1,.9,0],[-.7,5.6,.3,.75,2],[.8,5.5,.2,.8,2],[.1,4.2,.7,.8,1]]){const l=new THREE.Mesh(bush,leaf[c]);l.position.set(px,py,pz);l.scale.set(r,r*.78,r);l.rotation.set(px,py,pz);g.add(l)}return g});
+   if(k==='turret'){const m=pooled('turret',()=>summonModel('turret'));if(owner&&m.userData.at!==own+':'+x){m.userData.at=own+':'+x;m.userData.face=Math.sign(x-owner.x)||owner.face||1}if(m.userData.body)m.userData.body.rotation.y=(m.userData.face||1)*Math.PI/2;m.position.set(x,0,.5);m.visible=true}
+   if(k==='treant'){const m=pooled('treant',()=>summonModel('treant'));
     m.position.set(x,0,-1.2);m.rotation.z=Math.sin(S.t*5)*.12;m.visible=true}
-   if(k==='clone'){const m=pooled('clone',()=>{const g=new THREE.Group(),mt=new THREE.MeshBasicMaterial({color:hdr('#f43f5e',1.2),toneMapped:false,transparent:true,opacity:.6});const b=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,1.6,6),mt);b.position.y=1.2;g.add(b);const hd=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),mt);hd.position.y=2.25;g.add(hd);
-     for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.1,6),mt);l.position.set(s*.2,.5,0);l.rotation.z=s*.3;g.add(l);const a=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1,6),mt);a.position.set(s*.35,1.6,0);a.rotation.z=s*1.2;g.add(a)}return g});
+   if(k==='clone'){const m=pooled('clone',()=>summonModel('clone'));
     m.position.set(x+Math.sin(S.t*9+x)*.4,Math.abs(Math.sin(S.t*7+x))*.8,.6);m.rotation.y=S.t*12;m.visible=true}}
   for(const k in pools){const P=pools[k];for(let i=P.n;i<P.list.length;i++)P.list[i].visible=false}}
 
