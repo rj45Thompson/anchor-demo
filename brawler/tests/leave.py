@@ -53,6 +53,12 @@ with sync_playwright() as p:
     pg.tap('#pauseBtn'); pg.wait_for_timeout(300); pg.tap('#join'); pg.wait_for_timeout(700)
     check(pg.evaluate('__suds.g.players[1].look') == 'mags', 'a friend joining Dez is not a second Dez')
     check('Mags' in pg.inner_text('#bars') or 'MAGS' in pg.inner_text('#bars'), 'and the health bar has their name')
+    danger = "document.body.classList.contains('danger')"
+    pg.evaluate("for (const q of __suds.g.players) q.inv = 999; __suds.g.players[0].hp = 10"); pg.wait_for_timeout(500)
+    check(pg.evaluate(danger), 'nearly out of health, the edges of the screen go red')
+    pg.screenshot(path=os.environ.get('SHOT', os.path.join(ROOT, 'brawler', 'tests', '.danger.png'))) if os.environ.get('SHOT') else None
+    pg.evaluate("__suds.g.players[0].hp = 100"); pg.wait_for_timeout(500)
+    check(not pg.evaluate(danger), 'and stop when you have eaten')
     b.close()
 srv.shutdown()
 raise SystemExit(1 if bad else 0)

@@ -566,6 +566,9 @@ function hud(dt) {
     b.querySelector('u').style.transform = `scaleX(${Math.min(1, k + (p.grey || 0) / C.maxHp(p))})`;
     b.classList.toggle('low', k < 0.3);
   });
+  // one combo from going down: the edges of the screen say so, because nobody watches a health bar mid-fight
+  const mine = net?.role === 'guest' ? g.players.slice(1) : g.players;
+  document.body.classList.toggle('danger', mode === 'play' && mine.some((p) => p.state !== 'ko' && !p.away && p.hp < C.maxHp(p) * 0.25));
   $('#money b').textContent = g.money;
   $('#place').textContent = g.versus ? `${nameOf(g.players[0])} ${g.versus.wins[0]} : ${g.versus.wins[1]} ${nameOf(g.players[1])}` : C.AREAS[g.area].name;
   $('#money').hidden = !!g.versus;
