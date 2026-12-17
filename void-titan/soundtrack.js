@@ -7,7 +7,7 @@ import {heart,lowHpLevel} from './heartbeat.js';
 const BY_PHASE=[0,.35,.65,1];
 export function intensityFor(b){return b.state==='intro'?.12:BY_PHASE[Math.min(3,Math.max(1,b.phase||1))]}
 
-export function createSoundtrack({sfx,music,rumble,VOICE,ROSTER,voiceKey,BANK,pausedEl=()=>false,beat=heart,turned=()=>!!globalThis.matchMedia?.('(orientation:portrait) and (pointer:coarse)').matches}){
+export function createSoundtrack({sfx,music,rumble,VOICE,ROSTER,voiceKey,BANK,pausedEl=()=>false,beat=heart,turned=()=>false}){
  const prev={},warned={};let lastJump=-1e9;
  const voice=(h,kind)=>{const v=VOICE[ROSTER[h.ch].n],key=v&&voiceKey(v.g,kind);if(key&&BANK[key])sfx.play(key,{rate:v.p})};
  // which hero each pad drives: main.js sends every pad to hero 0 when one player is local, pad i to local hero i when two are

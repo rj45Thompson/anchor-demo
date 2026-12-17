@@ -3,7 +3,7 @@
 export function makeSound(store = globalThis.localStorage) {
   let ctx = null, master, sfx, amb, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
   const STEPS = [['quiet', 0.35], ['normal', 0.9], ['loud', 1.35]];
-  let step = 1, dread = null, wasThunder = false;
+  let step = 1, dread = null, wasThunder = false, muffle = null, engineSrc = null;
   try {
     muted = store.getItem('dday.muted') === '1';
     const s = STEPS.findIndex(([n]) => n === store.getItem('dday.volume'));
@@ -31,6 +31,7 @@ export function makeSound(store = globalThis.localStorage) {
     g.gain.value = name === 'engine' ? 1 : 0;
     s.connect(g); g.connect(name === 'engine' ? engines : name === 'guns' ? sfx : amb); s.start(0, s.loopStart);
     loops[name] = g;
+    if (name === 'engine') engineSrc = s;
     if (scene === 'fly' && BED[name]) g.gain.setTargetAtTime(BED[name], ctx.currentTime, 0.6);
   }
   function loadTakes() {
@@ -103,13 +104,14 @@ export function makeSound(store = globalThis.localStorage) {
     const comp = ctx.createDynamicsCompressor();
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
     master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
-    sfx = ctx.createGain(); sfx.connect(master);
-    amb = ctx.createGain(); amb.connect(master);
+    muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; muffle.connect(master);
+    sfx = ctx.createGain(); sfx.connect(muffle);
+    amb = ctx.createGain(); amb.connect(muffle);
     music = ctx.createGain(); music.gain.value = 0; music.connect(master);
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    engines = ctx.createGain(); engines.gain.value = 0; engines.connect(master);
+    engines = ctx.createGain(); engines.gain.value = 0; engines.connect(muffle);
     // the night's rumble: low noise that swells as the raid goes down into the storm and the guns
     const rs = ctx.createBufferSource(); rs.buffer = noise; rs.loop = true; rs.playbackRate.value = 0.35;
     const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 95; rf.Q.value = 0.9;
@@ -158,6 +160,20 @@ export function makeSound(store = globalThis.localStorage) {
   return {
     stats,
     get muted() { return muted; },
+    get ctx() { return ctx; },
+    get dry() { return master; },
+    deafen() {
+      if (!muffle) return;
+      const f = muffle.frequency, t = ctx.currentTime;
+      f.cancelScheduledValues(t); f.setValueAtTime(520, t); f.setValueAtTime(520, t + 0.5); f.exponentialRampToValueAtTime(20000, t + 2.8);
+    },
+    // hurt engines drag flat, and past half they miss
+    engine(damage, t) {
+      if (!engineSrc) return;
+      const k = Math.min(1, damage / 100);
+      engineSrc.playbackRate.value = 1 - 0.2 * k;
+      loops.engine.gain.value = k > 0.5 && Math.sin(t * 6.3) + Math.sin(t * 10.7) > 1.5 - k ? 0.45 : 1;
+    },
     get volume() { return STEPS[step][0]; },
     nextVolume() {
       step = (step + 1) % STEPS.length;

@@ -14,6 +14,8 @@ import {makeSight, turnLamp, lampName} from './sight.js';
 import {makeCoop, SEATS} from './coop.js';
 import {makeJam} from './jam.js';
 import {makeNewsreel} from './newsreel.js';
+import {makeMission} from './mission.js';
+import {makePanic} from './panic.js';
 import {makeOfficer} from './officer.js';
 const officer = makeOfficer();
 import {makeVoice} from './voice.js';
@@ -163,8 +165,10 @@ function start() {
   lock();
   if (fresh) cine.intro();
 }
+const panic = makePanic(sound);
 const reel = makeNewsreel({S, sound, lock, start, pause});
-const manTheGuns = () => (S.mode === 'title' ? reel.play() : start());
+const mission = makeMission({S, start, leave: () => { reset(); toTitle(); }});
+const manTheGuns = () => { if (S.mode === 'brief' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else start(); };
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause'; S.firing = false;
@@ -315,7 +319,9 @@ function gamepad(dt) {
 
 // ---- the frame
 const v = new THREE.Vector3(), dir = new THREE.Vector3(), muzzle = new THREE.Vector3();
-let shake = 0;
+let shake = 0, recoil = 0, jolt = 0;
+const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const aimM = new THREE.Matrix4(), aimE = new THREE.Euler();
 // a red wash on the edge of the screen the hits are coming from
 const hurtV = new THREE.Vector3();
 let hurtT = 0;
@@ -382,7 +388,12 @@ function aimCamera(t) {
   camera.position.set(px, py, pz);
   const j = shake * 0.0022, [jx, jy, jr] = hits.kick();
   const [sx, sy] = camShake(j / 2, 0.016);
-  camera.rotation.set(el + sx + jx, -az + sy + jy, jr, 'YXZ');
+  // a man holding on in a moving aeroplane: the view sways, the guns punch it, a near burst throws it
+  const h = lessMotion.matches ? 0 : S.mode === 'play' ? 1 : 0, kickUp = lessMotion.matches ? recoil * 0.001 : recoil * 0.0042;
+  const hx = h * (0.0032 * Math.sin(t * 1.73) + 0.0021 * Math.sin(t * 4.1 + 1) + jolt * 0.02 * Math.sin(t * 23));
+  const hy = h * (0.0036 * Math.sin(t * 1.31 + 2) + 0.0017 * Math.sin(t * 3.3) + jolt * 0.016 * Math.sin(t * 19 + 1));
+  const hz = h * (0.0055 * Math.sin(t * 1.07) + recoil * 0.0022 * Math.sin(t * 61) + jolt * 0.034 * Math.sin(t * 31));
+  camera.rotation.set(el + sx + jx + hx + kickUp, -az + sy + jy + hy, jr + hz, 'YXZ');
 }
 
 const cine = makeCine({S, scene, camera, scenePass, post, world, own, friends, fighters, combat, rounds, sound, fx, guncam, coop, setStation, pause, lock, storm, battle: () => battle});
@@ -425,18 +436,20 @@ function step(dt) {
   aimCamera(t);
   camera.updateMatrixWorld();
   if (fired) {
-    mount.fired(); sound.gun(); shake = 1;
+    mount.fired(); sound.gun(); shake = 1; recoil = 1;
+    // the rounds leave along the guns' line, whatever the gunner's head is doing
+    aimM.makeRotationFromEuler(aimE.set(S.aim[id].el, -S.aim[id].az, 0, 'YXZ')).setPosition(camera.position);
     for (let n = 0; n < fired; n++) {
       for (const s of [-1, 1]) {
         muzzle.set(s * 0.335, -0.235, -1.8).applyMatrix4(camera.matrixWorld);
         // both guns converge on the sight line 320 m out, with a little scatter
-        v.set((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7, -620).applyMatrix4(camera.matrixWorld);
+        v.set((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7, -620).applyMatrix4(aimM);
         dir.subVectors(v, muzzle).normalize();
         rounds.spawn(muzzle, dir, (g.shots + n) % GUN.tracerEvery === 0);
       }
     }
   }
-  shake *= Math.exp(-14 * dt);
+  shake *= Math.exp(-14 * dt); recoil *= Math.exp(-17 * dt); jolt *= Math.exp(-3.1 * dt);
   mount.update(dt, g.heat);
   rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
   if (S.mode === 'play') {
@@ -453,7 +466,7 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
-      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near, panOf(e.p)); if (e.near) { shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
+      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near, panOf(e.p)); if (e.near) { jolt = 1; panic.near(); shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
       if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...battle.squad.ships.filter((s) => !s.escort && s.state === 'ok').map((s) => [s.x, s.y, s.z])]);
@@ -469,7 +482,7 @@ function step(dt) {
         if (e.big) { blastT = Math.max(blastT, 0.35 + 0.65 * near); coop.buzz(420); }
       }
       if (e.type === 'lost') combat.boom([3, 0, -2], 14);
-      if (e.type === 'end') cine.victory(results) || results();
+      if (e.type === 'end') (!mission.on && cine.victory(results)) || results();
     }
     blastT = Math.max(0, blastT - dt * 1.3);
     $('#blast').style.opacity = (blastT * blastT).toFixed(2);
@@ -516,6 +529,8 @@ function step(dt) {
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
   officer(battle, S.mode, dt);
+  panic.update(dt, battle, S.mode);
+  mission.update(battle, S.mode, dt);
   hud(g, S.aim[id]);
 }
 
@@ -560,7 +575,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

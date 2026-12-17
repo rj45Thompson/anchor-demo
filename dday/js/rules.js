@@ -33,7 +33,7 @@ export function dirOf(az, el) {
   return [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
 }
 
-export const GUN = {rate: 13, speed: 880, heatShot: 0.011, cool: 0.2, coolLocked: 0.26, clearHeat: 0.55, tracerEvery: 2};
+export const GUN = {rate: 13, speed: 880, heatShot: 0.011, cool: 0.2, coolLocked: 0.26, clearHeat: 0.55, tracerEvery: 5};
 
 export const newGun = (ammo) => ({ammo, heat: 0, locked: false, t: 0, shots: 0});
 
