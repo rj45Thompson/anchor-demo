@@ -140,6 +140,18 @@ try {
   await wait(page, 1500);
   await page.screenshot({ path: join(shots, '03-flayed-close.png') });
 
+  for (const kind of ['skitter', 'infant', 'worm', 'crawler']) {
+    await page.evaluate(() => { const api = window.__sev; api.game.monsters = []; for (const v of api.views.values()) v.dispose(); api.views.clear(); });
+    await stage(page, fight(kind), 8);
+    await until(page, (k) => window.__sev.game.monsters[0]?.kind === k && window.__sev.game.monsters[0].state === 'coming' && window.__sev.views.size === 1, kind);
+    await freezeAt(page, 0.6);
+    await wait(page, 500);
+    await page.evaluate(() => { const g = window.__sev.game, m = g.monsters[0]; m.cool = 0; g.recover = 0; g.slash(m.id, ['torso']); });
+    ok(`one cut and the ${kind} is a ragdoll`, await until(page, () => [...window.__sev.views.values(), ...window.__sev.bodies].some((v) => v.dead && v.rag), null, 6000));
+  }
+  await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; g.stats.kills = 0; g.stats.limbs = 0; g.stats.heads = 0; for (const v of api.views.values()) v.dispose(); api.views.clear(); for (const v of api.bodies) v.dispose(); api.bodies.length = 0; });
+  await stage(page, fight());
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
   // step 2 and 3: the slash, and what it takes off
   await freezeAt(page, 0.74);
   await wait(page, 900);

@@ -17,7 +17,12 @@ export const KINDS = {
   hollow: { model: 'hollow', hp: 5, height: 1.74, hunts: 2.3 },      // drawn by movement: flail and it comes this much faster
   gaunt: { model: 'gaunt', hp: 6, height: 2.08, ribbed: true },      // the body feels nothing: take its limbs or its head
   cantor: { model: 'cantor', hp: 6, height: 2.1, hears: 2.4 },       // hunts sound: fast while it hears you, slow in silence
-  warden: { model: 'warden', hp: 18, height: 2.5, boss: true },      // the last one. a bite does not end it, and it makes you hold still
+  warden: { model: 'warden', hp: 18, height: 2.5, boss: true },
+  // the small ones: one good cut ends them, but they are quick and they do not come alone
+  infant: { model: 'infant', hp: 2, height: 0.95, small: true, froms: ['behind', 'low', 'side-l', 'side-r'] },
+  skitter: { model: 'skitter', hp: 2, length: 0.8, small: true, rig: 'any', froms: ['behind', 'vent', 'dark'] },
+  crawler: { model: 'crawler', hp: 2, length: 1.0, small: true, rig: 'any', froms: ['ceiling'] },
+  worm: { model: 'worm', hp: 2, length: 1.1, small: true, rig: 'any', froms: ['vent', 'behind'] },      // the last one. a bite does not end it, and it makes you hold still
 };
 
 export const FLOORS = [
