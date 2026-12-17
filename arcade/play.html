@@ -15,6 +15,7 @@
 import {createGameOverlay} from './overlay.js';
 import {CABINETS} from './room.js';
 import {SCHOOL} from './school.js';
+import {MACHINES3D} from './play3d/list.js';
 const q = new URLSearchParams(location.search), school = q.get('room') === 'school', id = q.get('g');
 // games of the front page with no machine of their own play here too
 const EXTRA = [
@@ -22,7 +23,7 @@ const EXTRA = [
   {id: 'pong', title: 'BLUEPRINT PONG', url: '../blueprint/city/#pong', keepEsc: true},
   {id: 'bpasteroids', title: 'BLUEPRINT ASTEROIDS', url: '../blueprint/city/#asteroids', keepEsc: true},
 ];
-const c = (school ? SCHOOL : [...CABINETS, ...EXTRA]).find((x) => x.id === id);
+const c = (school ? SCHOOL : [...CABINETS, ...MACHINES3D, ...EXTRA]).find((x) => x.id === id);
 q.delete('g'); q.delete('room'); if (c && !EXTRA.includes(c)) q.set('at', c.id);
 // back to the hall's own history entry when that is where we came from (a second entry per game made Back reload the hall once per game played)
 const back = () => {

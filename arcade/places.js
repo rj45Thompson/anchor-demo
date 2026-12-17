@@ -5,6 +5,7 @@
 // there stands in the hall too.
 import {CABINETS} from '../arcade/room.js';
 import {SCHOOL} from '../arcade/school.js';
+import {MACHINES3D} from '../arcade/play3d/list.js';
 
 // which room this page is: the hall, or the school (its page says so before this loads). The same code builds both.
 export const ROOM = globalThis.ARCADE_ROOM === 'school' ? 'school' : 'hall';
@@ -96,12 +97,15 @@ export const DOOR = (() => {
   const arrive = {x: +(front.x + 1.75).toFixed(2), z: +(front.z - 1.9).toFixed(2)};
   return {cab: {...to, door: true, released: '', url: to.href}, x, z, yaw, h, front, arrive, also: arrive};
 })();
-export const SPOTS = [...PLACED, DOOR];
+// the working machines on the floor (play3d/list.js), each played from just in front of it
+export const MACHINES = ROOM === 'school' ? [] : MACHINES3D.map((c) => { const d = c.r + 0.6, a = c.yaw + (c.x < 0 ? 0.8 : -0.8); return {cab: c, x: c.x, z: c.z, yaw: c.yaw, h: c.h, r: c.r, front: {x: +(c.x + Math.sin(a) * d).toFixed(2), z: +(c.z + Math.cos(a) * d).toFixed(2)}}; });
+export const SPOTS = [...PLACED, ...MACHINES, DOOR];
 // left to right as a player at the door reads the horseshoe: the angle round the middle of the room
 export const around = (s) => Math.atan2(s.x, 2 - s.z);
 
 export const inBlock = (x, z) => Math.abs(x) > halfAt(z) + 1e-9 || z < WALK.z0 - 1e-9 || z > WALK.z1 + 1e-9;
 export function walkRound(from, to) {
+  for (const m of MACHINES) { const dx = to.x - m.x, dz = to.z - m.z, d = Math.hypot(dx, dz); if (d < m.r) to = d < 1e-6 ? {x: m.x, z: m.z + m.r} : {x: m.x + dx / d * m.r, z: m.z + dz / d * m.r}; }   // round a machine on the floor, never through it
   if (!inBlock(to.x, to.z)) return to;
   const z = clamp(to.z, WALK.z0, WALK.z1), h = halfAt(z); return {x: clamp(to.x, -h, h), z};
 }

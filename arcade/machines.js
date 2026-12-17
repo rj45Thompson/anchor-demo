@@ -2,7 +2,7 @@
 // models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
-import {PLACED, cabinetAt, BOSS_ID, DOOR} from './places.js';
+import {PLACED, MACHINES, cabinetAt, BOSS_ID, DOOR} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
 
@@ -50,6 +50,24 @@ export function createMachines(T, root, {V, hall, high}) {
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; hit.visible = false; g.add(hit); picks.push(hit);   // a ray still finds it; it is never drawn
     screens.push({id: s.cab.id, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw, tex, x: s.x, kind, g, h});
   }
+  // the working machines: their Tripo cabinets come in one by one after everything else, so they never hold the hall up
+  const p3 = (n) => loadOnce(V, new URL('./play3d/models/' + n + '.glb', import.meta.url).href);
+  function standMachines() {
+    for (const s of MACHINES) p3(s.cab.model).then(async (got) => {
+      const g = new T.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = s.yaw; root.add(g);
+      const body = stand(T, got.scene, s.h, 0, 0, 0, high);
+      body.traverse((n) => { if (n.isMesh && n.material.map && !n.material.emissiveMap) { n.material.emissiveMap = n.material.map; n.material.emissive.set(0xffffff); n.material.emissiveIntensity = 0.22; n.material.needsUpdate = true; } });
+      g.add(body);
+      const pool = new T.Mesh(new T.PlaneGeometry(s.r * 3, s.r * 3), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false}));
+      pool.rotation.x = -Math.PI / 2; pool.position.y = 0.02; g.add(pool);
+      if (s.cab.id === 'claw') {   // prizes in the case and the claw over them
+        const put = (n, size, x, y, z, ry) => p3(n).then((m) => { const o = stand(T, m.scene, size, x, z, ry, high); o.position.y = y; g.add(o); });
+        const fl = s.h * 0.41;
+        await Promise.all([put('plush-bear', 0.34, -0.22, fl, -0.15, 0.4), put('plush-duck', 0.3, 0.24, fl, -0.2, -0.5), put('plush-octopus', 0.25, 0.2, fl, 0.2, 0.2), put('plush-axolotl', 0.31, -0.02, fl, -0.3, 0), put('claw-head', 0.5, 0.05, s.h * 0.59, 0, 0)]);
+      }
+    }).catch((e) => console.error('arcade hall: ' + s.cab.model + ' did not load', e));
+  }
+  for (const s of MACHINES) { const b = new T.Mesh(new T.BoxGeometry(s.r * 1.5, s.h, s.r * 1.6), pickMat); b.position.set(s.x, s.h / 2, s.z); b.rotation.y = s.yaw; b.userData.cab = s; b.visible = false; picks.push(b); root.add(b); }
   // the door: a click or tap on its frame walks there and goes through
   const dh = new T.Mesh(new T.BoxGeometry(2.2, DOOR.h, 0.9), pickMat); dh.position.set(DOOR.x, DOOR.h / 2, DOOR.z); dh.rotation.y = DOOR.yaw; dh.userData.cab = DOOR; dh.visible = false; picks.push(dh); root.add(dh);
   // phone-speed: the screen backs, lit edges and floor glows of every machine, one draw each (merge.js); the live screens and names stay apart
@@ -65,7 +83,7 @@ export function createMachines(T, root, {V, hall, high}) {
     m.g.add(body); models.push(m.id);
   }));
   let ready = false;
-  loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; dress(V, hall.group, high); }, (e) => console.error('arcade hall: a model failed to load', e));
+  loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; dress(V, hall.group, high); standMachines(); }, (e) => console.error('arcade hall: a model failed to load', e));
   let wait = 0, clock = 0;
   return {
     picks, at: cabinetAt,

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Claw Machine - The Arcade</title>
+<link rel="icon" href="data:,"><script src="../../fit.js"></script><script src="../../quiet.js"></script>
+<link rel="stylesheet" href="../machine.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<div class="plate" id="left">TIME <b id="time">30</b></div>
+<div class="plate" id="right">PRIZES <b id="won">0</b></div>
+<div id="say"></div>
+<div id="stick"><i></i></div>
+<button class="small" id="view" type="button">SIDE VIEW</button>
+<button class="big" id="drop" type="button">DROP</button>
+<div id="help">WASD or arrows move the claw &#183; Space drops it &#183; C looks from the side</div>
+<div id="loading">CLAW MACHINE<u><i id="loadbar"></i></u></div>
+<script type="module" src="./claw.js"></script>
+</body></html>

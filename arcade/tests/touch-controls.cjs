@@ -16,7 +16,7 @@ const srv = http.createServer((q, s) => {
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const SZ = {land: {vp: {width: 852, height: 393}, ins: {top: 0, left: 59, bottom: 21, right: 59}}, port: {vp: {width: 393, height: 852}, ins: {top: 59, left: 0, bottom: 34, right: 0}}};
 // game -> the element inside it that must receive a thumb (null: the game reads the whole screen, so only "it reaches the game" is checked)
-const GAMES = {bomber: '#stickZone', brawler: '#stickZone', swarmbreak: null, undertow: null, volley: null};
+const GAMES = {claw: '#stick', bomber: '#stickZone', brawler: '#stickZone', swarmbreak: null, undertow: null, volley: null};
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 (async () => {
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));

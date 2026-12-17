@@ -1,0 +1,74 @@
+// What the arcade's working machines (play3d/*/) share: the 3D view, the Tripo model loader, a thumb stick and big buttons, sounds, the message line.
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+export {T};
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const bar = document.querySelector('#loadbar'); let wanted = 0, got = 0;
+// a model from play3d/models/, scaled so its largest side (or, with {h}, its height) is `size`, centred on x and z, standing on y 0
+export async function model(name, size, {h = false} = {}) {
+  wanted++;
+  const g = await loader.loadAsync(new URL('./models/' + name + '.glb', import.meta.url).href);
+  got++; if (bar) bar.style.width = (100 * got / wanted) + '%';
+  const m = g.scene, b = new T.Box3().setFromObject(m), s = b.getSize(new T.Vector3()), k = size / (h ? s.y : Math.max(s.x, s.y, s.z));
+  m.scale.multiplyScalar(k); m.position.set(-(b.max.x + b.min.x) / 2 * k, -b.min.y * k, -(b.max.z + b.min.z) / 2 * k);
+  const o = new T.Group(); o.add(m); o.userData.size = s.multiplyScalar(k);
+  return o;
+}
+export function stage({fov = 40, bg = 0x0b0718} = {}) {
+  const r = new T.WebGLRenderer({antialias: true, canvas: document.querySelector('#c')});
+  const low = matchMedia('(pointer:coarse)').matches;
+  r.setPixelRatio(Math.min(devicePixelRatio, low ? 1.75 : 2)); r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = !low; r.shadowMap.type = T.PCFSoftShadowMap;
+  const scene = new T.Scene(); scene.background = new T.Color(bg);
+  scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+  const key = new T.DirectionalLight(0xfff0e0, 2.2); key.position.set(-2, 5, 4); key.castShadow = !low; key.shadow.mapSize.set(1024, 1024); scene.add(key);
+  const pink = new T.PointLight(0xff2fb3, 6, 9); pink.position.set(2.2, 2.4, 2); const cyan = new T.PointLight(0x22e4ff, 6, 9); cyan.position.set(-2.2, 2.4, 2); scene.add(pink, cyan);
+  new T.TextureLoader().load(new URL('../hall-walls-and-ceiling.webp', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; scene.background = t; scene.backgroundIntensity = 0.45; });
+  const cam = new T.PerspectiveCamera(fov, 1, 0.05, 60);
+  const fit = () => { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+  addEventListener('resize', fit); fit();
+  return {r, scene, cam, key};
+}
+// the thumb stick (touch and mouse) and the keys, as one vector: x right, y towards the player
+export function stick() {
+  const v = {x: 0, y: 0}, keys = {}, el = document.querySelector('#stick'), knob = el && el.querySelector('i');
+  let id = null;
+  const set = (e) => { const b = el.getBoundingClientRect(), R = b.width / 2; let x = (e.clientX - b.left - R) / R, y = (e.clientY - b.top - R) / R; const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; }
+    v.x = Math.abs(x) > 0.12 ? x : 0; v.y = Math.abs(y) > 0.12 ? y : 0; knob.style.transform = `translate(${x * R * 0.55}px,${y * R * 0.55}px)`; };
+  const off = (e) => { if (e && e.pointerId !== id) return; id = null; v.x = v.y = 0; knob.style.transform = ''; };
+  if (el) {
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; try { el.setPointerCapture(id); } catch (_) {} set(e); });
+    el.addEventListener('pointermove', (e) => { if (e.pointerId === id) set(e); });
+    for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, off);
+  }
+  const K = {KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0]};
+  addEventListener('keydown', (e) => { if (K[e.code]) { keys[e.code] = 1; e.preventDefault(); } });
+  addEventListener('keyup', (e) => { delete keys[e.code]; });
+  addEventListener('blur', () => { for (const k in keys) delete keys[k]; off(); });
+  return () => { let x = v.x, y = v.y; for (const k in keys) { x += K[k][0]; y += K[k][1]; } return {x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y))}; };
+}
+// a big button: fires on press (not release), so a second thumb works while the first holds the stick
+export function button(sel, fn, code) {
+  const b = document.querySelector(sel);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('down'); fn(); });
+  for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(k, () => b.classList.remove('down'));
+  if (code) addEventListener('keydown', (e) => { if (e.code === code && !e.repeat) { e.preventDefault(); fn(); } });
+  return b;
+}
+let ac = null;
+addEventListener('pointerdown', () => { if (!ac) try { ac = new AudioContext(); } catch (_) {} else if (ac.state === 'suspended') ac.resume(); }, true);
+addEventListener('keydown', () => { if (!ac) try { ac = new AudioContext(); } catch (_) {} }, true);
+export function beep(f, dur = 0.12, type = 'square', vol = 0.05, when = 0, slide = 0) {
+  if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(f + slide, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+export const jingle = () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.22, 'triangle', 0.09, i * 0.11));
+export function say(text, ms = 1800) {
+  const el = document.querySelector('#say'); el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(say.t); if (ms) say.t = setTimeout(() => el.classList.remove('on'), ms);
+}
+export const best = (id, v) => { const k = 'arcade.best.' + id; let b = 0; try { b = +localStorage.getItem(k) || 0; if (v > b) { b = v; localStorage.setItem(k, String(v)); } } catch (_) {} return b; };
+export function ready() { document.querySelector('#loading')?.remove(); document.body.classList.add('ready'); }
+export function loop(fn) { let last = performance.now(); const f = (now) => { requestAnimationFrame(f); const dt = Math.min(0.05, (now - last) / 1000); last = now; fn(dt, now / 1000); }; requestAnimationFrame(f); }

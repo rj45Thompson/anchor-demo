@@ -9,7 +9,7 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, PLACED, WALK, ROOM, HALL, DOOR} from './places.js';
+import {walkRound, PLACED, MACHINES, WALK, ROOM, HALL, DOOR} from './places.js';
 import {BOARD} from './school.js';   // where the machines stand and where players may walk
 import {buildHall, createMood} from './hall.js';
 
@@ -315,7 +315,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.
       const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, lp = (u, v, k) => u + (v - u) * k;
       const az = a ? a.z : 2.6, inWall = (v) => Math.max(1.6 - HALL.x, Math.min(HALL.x - 1.6, v));
-      let s = null, sd = 1e9; for (const q of PLACED) { const d = Math.hypot(px - q.front.x, az - q.front.z); if (d < sd) { sd = d; s = q; } }
+      let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.hypot(px - q.front.x, az - q.front.z); if (d < sd) { sd = d; s = q; } }
       const byDoor = sm((2.4 - Math.abs(px - DOOR.x)) / 1.6) * sm((DOOR.z + 0.6 - az) / 1.5);   // the lab's door frame stands between: look over it
       let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up + 1.5 * byDoor - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
       cam.fov = 42 + 17 * up;
