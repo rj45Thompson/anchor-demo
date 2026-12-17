@@ -192,7 +192,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 
 ## Tick 28 (12-16)
 - Done: ui-3, player cards, fighter badges and the clock are art plates; team modes use red and blue plates; your own card has a brass one. Frames on 1280x720 (free for all) and 915x412 touch (co-op); pause 8/8. Not re-run: multiplayer (no netcode or menu change).
-- [ ] The win count on a player card is a tiny dot until you win a round; show empty stars up to the tournament target.
+- [x] The win count on a player card is a tiny dot until you win a round; show empty stars up to the tournament target.
 - [ ] A knocked-out fighter's card only goes grey; stamp it KO.
 - [ ] On a phone the bomb button shows nothing about how many bombs you have left; put the count on it.
 
@@ -554,3 +554,6 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 83 (12-16)
 - Done when: a chain of bombs does not throw the picture around. Done: shake builds with each bang and tops out at 0.75 instead of 1. Browser check over six bangs. Not re-run: multiplayer (camera only).
+
+## Tick 84 (12-16)
+- Done when: during a round you can see how many wins everyone has and needs. Done: each player card shows one star per win needed, filled as they are won. Browser check plus frame. Not re-run: multiplayer (HUD only).

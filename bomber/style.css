@@ -260,3 +260,6 @@ body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
   .panel.board:has(#cMenu) p{margin-top:4px;font-size:10px}
   .btns:has(#cMenu){grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:10px !important}
   .btns:has(#cMenu) button.b{min-height:38px;font-size:13px;border-width:13px;border-image-width:13px;margin:-4px 0;padding:0 2px;letter-spacing:.02em}}
+.card .w{display:flex;gap:1px;align-self:center}
+.card .w img{width:11px;height:11px}
+@media (max-width:640px),(pointer:coarse) and (orientation:landscape),(pointer:fine) and (max-height:520px){.card .w img{width:8px;height:8px}}
