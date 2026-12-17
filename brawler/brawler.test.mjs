@@ -637,5 +637,41 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   check(!g.objects.length && g.coins.some((c) => c.heal === 25), 'a smashed crate has food in it');
   C.setBelt(false); }
 
+{ // turning round: you face whoever you are fighting
+  const setup = () => {
+    const g = C.newGame({area: 'yards'}), p = g.players[0];
+    g.spawnT = 0; p.x = 30;
+    for (let i = 0; i < 600 && !g.fighters.some((f) => f.team === 1); i++) C.step(g, 1 / 60, [{}]);
+    const e = g.fighters.find((f) => f.team === 1);
+    g.fighters = [p, e]; g.objects = []; g.spawnT = 1e9;
+    Object.assign(e, {hp: 9999, frozen: true, x: 18.6, z: 2.4, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', t: 0, move: null, inv: 0});
+    Object.assign(p, {x: 20, z: 2.4, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', t: 0, move: null, face: 1, inv: 0, buffer: null});
+    return {g, p, e};
+  };
+  const run = (g, secs, inp) => { for (let i = 0; i < secs * 60; i++) C.step(g, 1 / 60, [inp(i)]); };
+  let {g, p, e} = setup();
+  run(g, 0.5, () => ({}));
+  check(p.face === -1, 'standing still with someone behind you, you turn to face them');
+  ({g, p, e} = setup()); e.x = 14;
+  run(g, 0.5, () => ({}));
+  check(p.face === 1, 'somebody far off does not turn you round');
+  ({g, p, e} = setup());
+  C.step(g, 1 / 60, [{punch: true}]);
+  check(p.state === 'attack' && p.face === -1, 'punching with someone behind you turns you onto them');
+  ({g, p, e} = setup());
+  const near = g.fighters.push({...e, id: 9999, x: 21.3, hits: null, goal: null}) && g.fighters[2];
+  C.step(g, 1 / 60, [{punch: true}]);
+  check(p.face === 1, 'with someone in front of you too, you keep hitting the one you are facing');
+  C.step(g, 1 / 60, [{}]);
+  let turned = false;
+  for (let i = 0; i < 180 && !turned; i++) { C.step(g, 1 / 60, [{x: -1, punch: i % 6 < 3}]); turned = p.face === -1; }
+  check(turned, 'holding the other way while you mash punch turns you round');
+  ({g, p, e} = setup()); e.x = 26;
+  run(g, 0.2, () => ({block: true}));
+  check(p.state === 'block' && p.face === 1, 'blocking with nobody close keeps your facing');
+  run(g, 0.2, () => ({block: true, x: -1}));
+  check(p.state === 'block' && p.face === -1, 'you can turn round with your guard up');
+}
+
 console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} passed`);
 process.exit(bad ? 1 : 0);

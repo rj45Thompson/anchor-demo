@@ -96,7 +96,7 @@ function reflect(model) {
 
 function buildPuppet(kind, cast, clips) {
   const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group();
-  turn.rotation.y = Math.PI / 2;   // the models face +Z, the game's fighters face +X
+  turn.rotation.y = OWN[kind] ? 0 : Math.PI / 2;   // the game's fighters face +X: the Tripo models already do, the older ones face +Z
   turn.add(model); root.add(turn);
   const mats = [];
   model.traverse((o) => {

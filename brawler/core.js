@@ -458,6 +458,22 @@ function nearestGrab(g, f) {
   return best;
 }
 
+// which way a player turns: the way they are pushing, and if they are not pushing, to whoever is close behind them
+// (never away from somebody who is close in front)
+function turn(g, f, inp, range, deep) {
+  if (Math.abs(inp.x || 0) > 0.15) { f.face = inp.x < 0 ? -1 : 1; return; }
+  if (f.held != null) return;
+  let behind = false;
+  for (const o of g.fighters) {
+    if (o.team === f.team || o.away || ['ko', 'down', 'held'].includes(o.state)) continue;
+    const ahead = (o.x - f.x) * f.face;
+    if (Math.abs(ahead) > range || Math.abs(o.z - f.z) > deep) continue;
+    if (ahead >= -0.2) return;
+    behind = true;
+  }
+  if (behind) f.face = -f.face;
+}
+
 function act(g, f, inp) {
   const pressed = (k) => inp[k] && !f.prev[k];
   for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18};
@@ -470,6 +486,7 @@ function act(g, f, inp) {
   if (!free(f)) return;
   const b = f.buffer; f.buffer = null;
   if (b) {
+    if (b.k !== 'grab') turn(g, f, inp, 2.4, 0.8);
     if (b.k === 'jump' && legs(f)) { set(f, 'jump'); f.vy = legs(f) === 2 ? 9.6 : 7.4; g.events.push({type: 'jump', x: f.x, z: f.z}); return; }
     if (f.held != null) {   // holding a person: any attack throws them
       startMove(g, f, 'hurl'); return;
@@ -498,13 +515,13 @@ function act(g, f, inp) {
       g.events.push({type: 'tired', x: f.x, z: f.z});
     }
   }
-  if (inp.block && !f.hold && f.held == null) { if (f.state !== 'block') set(f, 'block'); f.vx = f.vz = 0; return; }
+  if (inp.block && !f.hold && f.held == null) { turn(g, f, inp, 2.4, 0.8); if (f.state !== 'block') set(f, 'block'); f.vx = f.vz = 0; return; }
   let x = inp.x || 0, z = inp.z || 0;
   const len = Math.hypot(x, z);
   if (len > 1) { x /= len; z /= len; }
   const sp = KINDS[f.kind].speed * walkFactor(f) * (1 + (f.stats.agility - 10) * 0.025) * (f.held != null ? 0.55 : f.hold ? 0.85 : 1);
   f.vx = x * sp; f.vz = z * sp * 0.75;
-  if (Math.abs(x) > 0.15) f.face = x < 0 ? -1 : 1;
+  if (len > 0.15) { if (Math.abs(x) > 0.15) f.face = x < 0 ? -1 : 1; } else turn(g, f, inp, 3.6, 1.5);
   const want = len > 0.15 ? 'walk' : 'idle';
   if (f.state !== want) set(f, want);
 }
