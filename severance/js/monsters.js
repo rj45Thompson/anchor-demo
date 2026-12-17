@@ -13,8 +13,8 @@ let clips = null;
 export const MODELS = {
   flayed: 'models/the-husk.glb',
   bloated: 'models/the-gravid.glb',
-  hollow: 'models/the-listener.glb',
-  gaunt: 'models/the-reliquary.glb',
+  hollow: 'models/the-listener-v2.glb',
+  gaunt: 'models/the-reliquary-v2.glb',
   cantor: 'models/the-cantor.glb',
   warden: 'models/the-warden-boss.glb',
 };
