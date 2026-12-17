@@ -152,7 +152,7 @@ with sync_playwright() as p:
 
     # old links
     c, pg, errs = page(1280, 720, False)
-    for path, want in (('karaoke/', '/jukebox/'), ('karaoke/?x=1', 'mode=duet'), ('arcade/play.html?g=shatterbelt&room=', '/school/')):
+    for path, want in (('karaoke/', '/jukebox/'), ('karaoke/?x=1', 'mode=duet'), ('arcade/play.html?g=shatterbelt&room=', '/school/'), ('arcade/?at=minebot', '/school/'), ('arcade/play.html?g=minebot', 'g=minebot&room=school')):
         pg.goto(BASE + path); pg.wait_for_timeout(1500); ok(want in pg.url, f'{path} lands at {pg.url}, wanted {want}')
     pg.goto(BASE + 'jukebox/?mode=duet'); pg.wait_for_timeout(3000)
     ok(pg.evaluate("!!document.querySelector('#duet')&&!document.querySelector('#duet').hidden"), 'the Duet mode does not open from ?mode=duet')

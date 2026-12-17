@@ -21,7 +21,10 @@ Tested: player 1 taps frets before player 2 joins (join) · a double tap on gree
 Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
-- [ ] Band: swap the Sketchfab players for the Tripo ones, one member per tick, guitarist first (tripo-out/jukebox/: band_guitar.glb + guitar.glb, band_bass.glb + bass.glb, band_drums.glb + drumstick.glb, band_keys.glb). Players are mixamorig, T-pose, no clips (anchor-demo/anim has clips); instruments have the neck along +Y, headstock up, meshopt. A member only ships animated AND holding or playing their instrument on the beat, judged from frames on the TV and in split screen at 55+ fps. Never ship an empty-handed or T-posed member.
+- [ ] Band, bassist: give the bass member `body: "models/player_bass.glb"` (tripo-out/jukebox/band_bass.glb) the way the guitarist is done (js/puppet.js copies the pose; check instrument.js still puts the bass in their hands). Look at frames, 55+ fps in split.
+- [ ] Band, drummer: same with band_drums.glb; drummer.js finds hands and sticks by bone name, so check the sticks and the stool. drumstick.glb and drum-stool.glb after.
+- [ ] Band, keys: same with band_keys.glb; the robot may not be a Mixamo rig, in which case it needs a clip from anchor-demo/anim instead.
+- [ ] tick.sh goes red from stutter when other agents load the machine (seen 12-16: the same build froze 2 s with and without a change). Wait for CPU under 60% before the browser tests, and say so when it cannot.
 - [ ] Tripo props, one per tick, each only if it looks better in the frame: the chrome bridge bar for the hit line (no dependency, try first), drumsticks and the drum throne for the drummer. band_keys.glb goes with the band swap. All in tripo-out/jukebox/.
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
@@ -64,6 +67,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - [ ] Menu catchers: with nothing playing the five new catchers all sit dark. Light them one after another on the beat so the menu feels live.
 
 ## Done
+- 12-16 tick 19: new Tripo guitarist on stage, fretting and strumming in time. js/puppet.js copies the old model's animated pose onto the new rig every frame, so the existing clip and guitar are reused. New couch check; tick.sh ALL GREEN on a quiet machine.
 - 12-16 tick 18: on a phone held sideways the help card waits behind a How to play button and the TV-delay picker is gone, so the stage and band show. Two checks failed before, pass after; "a fifth person scans in" tested (told the game is full). tick.sh ALL GREEN.
 - 12-16 (not done, on purpose): the Tripo guitar neck has six strings and its own fret wires, against our five lanes and beat-timed fret lines. It would make notes harder to read, so the built fretboard stays.
 - 12-16 tick 17: the five fret catchers are the Tripo model, cap recoloured per lane at load, lighting and sinking on a press, on both highways. New couch-test check that the model is what is drawn; 60 fps split; tick.sh ALL GREEN.
@@ -105,3 +109,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-16 tick 16: TV refresh keeps the room and both players. Relay deployed (backward compatible), rejoin test extended. Not checked: a refresh in the middle of a running song resumes the song (it does not; the song restarts from the menu).
 - 12-16 tick 17: Tripo fret catchers fitted. First gate run went red across the board for a reason that did not reproduce (each test passed alone and the full gate passed on the rerun). No relay deploy.
 - 12-16 tick 18: landscape-phone menu; couch scenario: fifth person scans. Tripo neck looked at and declined with reason. No relay deploy.
+- 12-16 tick 19: guitarist swapped to the Tripo player via puppet.js. The gate was red twice from machine load (A/B: it froze worse without the change), green once the CPU was free. No relay deploy.

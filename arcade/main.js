@@ -28,9 +28,9 @@ const carry = (url) => { const u = new URL(url); for (const [k, v] of keep) u.se
 // links that are Boss Ripper's, not the hall's: a room invite, or one of its screens
 const SCREENS = ['gate', 'party', 'training', 'theatre', 'versus', 'armory', 'pit', 'mirror', 'notice', 'workshop', 'shrine'];
 const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('at')] || q.get('at');
-// Shatterbelt is the school's Blueprint machine now (RJ 12-15): the old cabinet link goes there
+// Shatterbelt is the school's Blueprint machine now (RJ 12-15) and Minebot stands in the school too (RJ 12-16): the old cabinet links go there
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
-  : ROOM === 'hall' && want === 'shatterbelt' ? new URL('../school/?at=blueprint', import.meta.url).href : null;
+  : ROOM === 'hall' && {shatterbelt: 1, minebot: 1}[want] ? new URL('../school/?at=' + (want === 'minebot' ? 'minebot' : 'blueprint'), import.meta.url).href : null;
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
 function start() {
@@ -112,7 +112,7 @@ function start() {
   // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)
   const PITCH = {bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
     dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show', bomber: 'drop bombs, trap your friends',
-    doommods: 'Doom with free mods', minebot: 'write the rules, watch your drone obey them', emberreach: 'mine rocks, buy planets, dodge rent', dragrace: 'a quarter mile: launch, shift, win cash',
+    doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
     quake: 'the 1996 shooter', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'slide the tiles'};
   const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
