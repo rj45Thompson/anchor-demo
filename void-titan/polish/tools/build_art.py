@@ -63,6 +63,32 @@ btn = Image.fromarray(np.concatenate([np.asarray(btn)[:, :CAP], np.asarray(btn)[
 w = btn.width
 save(btn, "btn.webp", w); save(hover(btn), "btn_hover.webp", w); save(pressed(btn), "btn_pressed.webp", w)
 print(f"theme.css button slice: 23 {CAP} 22 {CAP} (bars end at y 21 and start at y 117 of {btn.height})")
+# rj-ui-touch-attack-plates: the round plate for the touch attack buttons. The straight run of the button's own top bar (brass + cyan trace) is bent
+# round a circle, tiled a whole number of times so there is no seam; dark stone inside, clear outside. Same hover / pressed treatment as the plate.
+def round_plate(btn, size=192, ss=3):
+    bar = np.asarray(btn.crop((CAP, 0, CAP + MID[1] - MID[0], 22))).astype(np.float32)
+    bh, bw = bar.shape[:2]
+    S = size * ss; R = S / 2; T = S * .125
+    y, x = np.mgrid[0:S, 0:S].astype(np.float32) + .5 - R
+    d = np.hypot(x, y); v = np.clip((R - d) / T * bh, 0, bh - 1).astype(int)
+    reps = max(1, round(2 * np.pi * (R - T / 2) / (bw * T / bh)))
+    u = (((np.arctan2(x, -y) / (2 * np.pi)) % 1) * reps * bw).astype(int) % bw
+    out = bar[v, u].copy()
+    inside = d < R - T * .9
+    k = np.clip(d / (R - T), 0, 1)[..., None]
+    stone = np.array([30, 25, 36], np.float32) * (1 - k) + np.array([10, 8, 14], np.float32) * k
+    ring_a = out[..., 3:4] / 255
+    under = (d < R - T * .2)[..., None]
+    out[..., :3] = np.where(under, out[..., :3] * ring_a + stone * (1 - ring_a), out[..., :3])
+    out[..., 3] = np.where(under[..., 0], np.maximum(out[..., 3], 218), out[..., 3])
+    out[..., :3] = np.where(inside[..., None], stone, out[..., :3]); out[..., 3] = np.where(inside, 205, out[..., 3])
+    out[..., 3] = np.where(d > R, 0, out[..., 3])
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
+rnd_full = round_plate(btn)
+def disabled(im):
+    a = np.asarray(im).astype(np.float32); g = a[..., :3].mean(axis=2, keepdims=True); a[..., :3] = g * .55
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+for suf, im in (("", rnd_full), ("_hover", hover(rnd_full)), ("_pressed", pressed(rnd_full)), ("_off", disabled(rnd_full))): save(im, f"round{suf}.webp", 192)
 # rj-menu-2g: the square close plate. The card's four scroll corners joined into one brass frame, dark stone inside, and a bevelled brass X.
 def close_plate(card, lit=False):
     from PIL import ImageDraw
