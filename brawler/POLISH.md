@@ -8,7 +8,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 
 STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the player's little sister, taken in a van by Stark's crews; the streets are the trail to the tower). In order:
  s1. DONE the opener: four painted panels, skippable.
- s2. A line on each street's banner as you walk in that moves the trail on ("They came through here." ...), and on each boss intro.
+ s2. DONE a line on each street's banner as you walk in that moves the trail on ("They came through here." ...), and on each boss intro.
  s3. A clue picked up on each street (Wren's scarf, her bus pass, ...), shown in the pause menu.
  s4. The ending pays it off: Wren at the top of Stark's tower, and the credits name her.
 
