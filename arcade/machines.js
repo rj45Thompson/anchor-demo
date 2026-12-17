@@ -4,6 +4,7 @@ import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
 import {PLACED, cabinetAt, BOSS_ID, DOOR} from './places.js';
 import {mergeStatic} from './merge.js';
+import {dress} from './dressing.js';
 
 // where each model's own screen and name board are, as shares of its height: [width, height, centre y, z, lean back in radians]
 export const FIT = {
@@ -65,7 +66,7 @@ export function createMachines(T, root, {V, hall, high}) {
     m.g.add(body); models.push(m.id);
   }));
   let ready = false;
-  loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; }, (e) => console.error('arcade hall: a model failed to load', e));
+  loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; dress(V, hall.group, high); }, (e) => console.error('arcade hall: a model failed to load', e));
   let wait = 0, clock = 0;
   return {
     picks, at: cabinetAt,
