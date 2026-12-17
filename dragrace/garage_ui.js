@@ -10,7 +10,7 @@ const CSS = `
 #ggarage i{font-style:normal;color:#ffd27a;margin-left:6px}#ggarage[hidden],body.dragover #ggarage,body:has(#dstart[hidden]) #ggarage{display:none}
 html.touchui #ggarage{display:none}
 #dgarage{position:fixed;inset:0;z-index:2147482100;display:flex;justify-content:flex-end;background:rgba(0,0,0,.35);font-family:'Open Sans',system-ui,sans-serif;color:#e8ecef}
-#dgarage[hidden]{display:none}
+#dgarage[hidden]{display:none}body:has(#dgarage:not([hidden])) #fsBack{display:none!important}
 #dgarage .gp{width:min(600px,100%);height:100%;display:flex;flex-direction:column;background:rgba(14,16,20,.97);border-left:1px solid rgba(255,255,255,.2);box-sizing:border-box}
 #dgarage .gh{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.14)}
 #dgarage .gh h2{margin:0;font-size:16px;letter-spacing:.14em;color:#ffb38f;flex:1}#dgarage .gcash{font:800 20px 'Open Sans',system-ui,sans-serif;color:#7dffa6}

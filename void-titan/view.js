@@ -560,9 +560,9 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   // Hawk: "Elves Archer" by Nilux on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
   Hawk:{file:'heroes/hawk.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Idle',run:'Running',jump:'Regular_Jump',slash:'Archery_Shot',punch:'Archery_Shot',shoot:'Archery_Shot',cast:'Archery_Aim_with_Lateral_Scan',hit:'Hit_Reaction_with_Bow',roll:'Running',super:'Archery_Shot_2'}},
-  // Shade: "Hooded Merchant in Purple Robe" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09; holds the game's scythe
-  Shade:{file:'heroes/shade.meshy.glb',bones:MIXAMO_BONES,stripRoot:true,
-   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Charged_Spell_Cast',cast:'Charged_Spell_Cast',hit:'Hit_Reaction',roll:'Running',super:'mage_soell_cast_3'}},
+  // rj-tripo-5-heroes: Shade, a hooded rogue in a purple leather coat made in Tripo and rigged there (30k, 16k on low), playing the library clips; holds the game's scythe
+  Shade:{file:'heroes/shade.tripo.glb',bones:MIXAMO_BONES,
+   clipFiles:{idle:'combat_stance-v6',run:'running',jump:'regular_jump-v6',slash:'right_hand_sword_slash-v6',punch:'right_hand_sword_slash-v6',shoot:'charged_spell_cast-v6',cast:'charged_spell_cast-v6',hit:'hit_reaction-v6',roll:'running',super:'mage_soell_cast_3-v6'}},
   // Titan: "Dwarf Hammer Warrior" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
   Titan:{file:'heroes/titan.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Basic_Jump'}},

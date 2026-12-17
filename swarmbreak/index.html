@@ -158,15 +158,14 @@ async function loadDoors() {
   } catch (err) { console.error('Smashed TV: studio doors', err); }
 }
 async function loadCrowd() {
-  if (matchMedia('(pointer:coarse)').matches) return;
   try {
     const made = [];
-    for (const [n, f] of ['spectator-a', 'spectator-b'].entries()) {
+    for (const [n, f] of ['spectator-cheer-a', 'spectator-cheer-b', 'spectator-cheer-c'].entries()) {
       const m = (await V.loader.loadAsync(`../swarmbreak/models/${f}.glb`)).scene;
       m.updateMatrixWorld(true);
       const b = new T.Box3().setFromObject(m), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = 1.55 / (e.y || 1);
       const fitM = new T.Matrix4().makeScale(sc, sc, sc).multiply(new T.Matrix4().makeTranslation(-c.x, -b.min.y, -c.z));
-      const who = fans.map((q, i) => [q, i]).filter(([, i]) => i % 2 === n);
+      const who = fans.map((q, i) => [q, i]).filter(([, i]) => i % 3 === n);
       m.traverse((o) => { if (!o.isMesh) return; o.material.metalness = 0; o.material.roughness = .95; o.material.metalnessMap = o.material.roughnessMap = null; o.material.color.multiplyScalar(.55); const im = new T.InstancedMesh(o.geometry, o.material, who.length); im.frustumCulled = false; made.push({im, who, base: fitM.clone().multiply(o.matrixWorld)}); });
     }
     for (const x of made) root.add(x.im);
@@ -179,7 +178,7 @@ function tickFans(dt) {
   if (crowdModels.length) {
     const rot = new T.Matrix4();
     for (const {im, who, base} of crowdModels) {
-      who.forEach(([f], k) => im.setMatrixAt(k, fanM.makeTranslation(f.x, f.y + bob(f), f.z).multiply(rot.makeRotationY(f.x < 0 ? 0 : Math.PI)).multiply(base)));
+      who.forEach(([f], k) => im.setMatrixAt(k, fanM.makeTranslation(f.x, f.y + bob(f), f.z).multiply(rot.makeRotationY(f.x < 0 ? Math.PI / 2 : -Math.PI / 2)).multiply(base)));
       im.instanceMatrix.needsUpdate = true;
     }
     return;
@@ -249,7 +248,8 @@ const KINDS = {
 const pools = {grunt: [], gunner: [], brute: [], orb: []}, bosses = {};
 // props from models/*.glb, each scaled so its longest side is `size` metres; a prop that failed to load keeps its old built-in shape
 const PROPS = {};
-const PROP_FILES = {orb: ['orb-enemy', 1.45], mine: ['mine', 1.05], gun: ['contestant-gun', 1.15], GOLD: ['prize-gold-bars', 1.05], CASH: ['prize-cash', 1], 'NEW TV': ['prize-new-tv', 1.1], TOASTER: ['prize-toaster', .95]};
+const PROP_FILES = {orb: ['orb-enemy', 1.45], mine: ['mine', 1.05], gun: ['contestant-gun', 1.15], GOLD: ['prize-gold-bars', 1.05], CASH: ['prize-cash', 1], 'NEW TV': ['prize-new-tv', 1.1], TOASTER: ['prize-toaster', .95],
+  SPREAD: ['pickup-spread-gun', 1.25], ROCKETS: ['pickup-rocket-launcher', 1.35], RING: ['pickup-buzzsaw-ring', 1.15], SPEED: ['pickup-running-shoes', 1.1], SHIELD: ['pickup-riot-shield', 1.2], BOMB: ['pickup-bomb', 1.1], rocket: ['projectile-rocket', 1]};
 function loadProps() {
   return Promise.all(Object.entries(PROP_FILES).map(async ([k, [f, size]]) => {
     try {
@@ -321,8 +321,27 @@ function breakParts(f) {
     burst(x, y, z, 120); sprite('fire', x, y, z, 7, .7, 0xff7a2f); shake = 1; play('big', .5, 0); say(line, 1.8);
   }
 }
+// a person from models/<file>.glb on the shared mixamorig clips: idle, run and (for the hosts) a wave
+async function makePerson(file, height, fallbackCh) {
+  try {
+    const gl = await V.loader.loadAsync(`../swarmbreak/models/${file}.glb`), m = gl.scene;
+    const [idleC, runC, waveC] = await Promise.all(['idle', 'running', 'big_wave_hello-v6'].map((c) => V.loadClip(c)));
+    const clips = [V.retargetClip(m, idleC, 'idle'), V.retargetClip(m, runC, 'run'), V.retargetClip(m, waveC, 'wave')];
+    m.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(m), sc = height / ((b.max.y - b.min.y) || 1);
+    m.scale.multiplyScalar(sc); m.position.y = -b.min.y * sc;
+    m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    const inner = new T.Group(), g = new T.Group(); inner.add(m); g.add(inner); g.visible = false; root.add(g);
+    const mixer = new T.AnimationMixer(m), [idle, run, wave] = clips.map((c) => mixer.clipAction(c));
+    idle.play(); let cur = idle, emT = 0;
+    const to = (a) => { if (a === cur) return; a.reset().setEffectiveWeight(1).fadeIn(.15).play(); cur.fadeOut(.15); cur = a; };
+    return {g, used: false, h: {group: inner,
+      update(dt, t, moving) { if (emT > 0) emT -= dt; else to(moving ? run : idle); mixer.update(dt); },
+      emote() { to(wave); emT = Math.min(2.4, wave.getClip().duration); }}};
+  } catch (err) { console.error('Smashed TV: ' + file, err); return makeActor(fallbackCh, height / 2); }
+}
 async function loadBossModel(name, height) {
-  const gl = await V.loader.loadAsync(name === 'tank' ? '../swarmbreak/models/tank.glb' : `bosses/${name}.glb`), m = gl.scene, g = new T.Group();
+  const gl = await V.loader.loadAsync(`../swarmbreak/models/${name === 'tank' ? 'tank' : 'boss-champion'}.glb`), m = gl.scene, g = new T.Group();
   m.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(m), s = height / ((b.max.y - b.min.y) || 1); m.scale.multiplyScalar(s); m.position.y = -b.min.y * s;
   g.add(m); g.visible = false; root.add(g); if (name === 'tank') breakable(m);
@@ -394,7 +413,8 @@ function shoot(p, a) {
   sprite('flash', p.x + Math.sin(a) * 2.2 - Math.cos(a) * .38, 1.36, p.z + Math.cos(a) * 2.2 + Math.sin(a) * .38, p.gun ? 2.1 : 1.4, .09, 0xffc36b);
   const n = p.gun === 'SPREAD' ? 7 : p.gun === 'RING' ? 16 : 1, step = p.gun === 'RING' ? Math.PI / 8 : .13;
   for (let i = 0; i < n; i++) {
-    const d = a + (i - (n - 1) / 2) * step, m = mesh(p.gun === 'ROCKETS' ? rocketGeo : boltGeo, boltMats[p.i], p.x + Math.sin(d) * .7, 1.05, p.z + Math.cos(d) * .7);
+    const d = a + (i - (n - 1) / 2) * step, m = p.gun === 'ROCKETS' && PROPS.rocket ? PROPS.rocket.clone() : mesh(p.gun === 'ROCKETS' ? rocketGeo : boltGeo, boltMats[p.i], 0, 0, 0);
+    m.position.set(p.x + Math.sin(d) * .7, 1.05, p.z + Math.cos(d) * .7); root.add(m);
     m.rotation.y = d; shots.push({m, p, vx: Math.sin(d) * 30, vz: Math.cos(d) * 30, t: 1.1, boom: p.gun === 'ROCKETS'});
   }
 }
@@ -426,7 +446,7 @@ function tag(kind, color) {
 }
 function prizeMesh(kind, color) {
   const g = new T.Group();
-  if (PROPS[kind]) { g.add(PROPS[kind].clone()); return g; }
+  if (PROPS[kind]) { g.add(PROPS[kind].clone()); if (PICKS.some((q) => q[0] === kind)) g.add(tag(kind, color)); return g; }
   if (kind === 'GOLD') for (const [x, y] of [[-.25, 0], [.25, 0], [0, .24]]) mesh(new T.BoxGeometry(.46, .22, .8), std(0xffc21a, {metalness: 1, roughness: .2, emissive: 0x6a4a00}), x, y, 0, g);
   else if (kind === 'CASH') for (let i = 0; i < 4; i++) mesh(new T.BoxGeometry(.85, .12, .45), std(0x2fbf5a, {metalness: .1, emissive: 0x0b4a20}), 0, i * .14, 0, g);
   else if (kind === 'NEW TV') { mesh(new T.BoxGeometry(1, .78, .6), std(0x6b3b1f), 0, .1, 0, g); mesh(new T.PlaneGeometry(.78, .56), lit(0x8fe9ff), 0, .1, .31, g); }
@@ -827,14 +847,14 @@ jumbo('SMASHED TV', 'live tonight');
 (async () => {
   await Promise.all([loadProps(), loadCrowd(), loadFrame(), loadDoors()]);
   for (let i = 0; i < 4; i++) {
-    const a = await makeActor(PLAYER_CH[i], 1); tint(a.h.group, COLS[i], .22);
+    const a = await makePerson('contestant-' + ['blue', 'red', 'green', 'yellow'][i], 2.1, PLAYER_CH[i]);
     const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .9, depthWrite: false})); ring.position.y = .04; a.g.add(ring);
     const gunM = makeGun(COLS[i]); a.g.add(gunM);
     players.push({i, a, gunM, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0});
   }
   await Promise.all(Object.entries(KINDS).map(([kind, k]) => fillPool(kind, k)));
   for (const [n, h] of [['champion', 5], ['tank', 6.4]]) bosses[n] = await loadBossModel(n, h);
-  for (const [ch, x] of [[8, -10.6], [9, 10.6]]) { const a = await makeActor(ch, 1.35); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
+  for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await makePerson(file, 2.7, ch); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }

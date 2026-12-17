@@ -86,7 +86,7 @@ export function lookOf(s) {
 const WAKE = new THREE.Color(1, 1, 1).lerp(new THREE.Color(0xff3a1f), 0.3);
 const SINK_PITCH = 1.25, SINK_ROLL = 0.5, SINK_DEPTH = 1.6;       // AUTHORED: radians the bow dips and the hull rolls, squares it goes down
 const SINK_FOAM_EVERY = 0.14;                                    // AUTHORED: seconds between foam rings round a sinking ship
-const CASTLE_MARGIN = 0.8, CANNON_WIDTH = 0.92;                 // castle: footprint + margin; cannon: width per square of its size
+const CASTLE_MARGIN = 0.8, CANNON_WIDTH = 0.76;                 // castle: footprint + margin; cannon: width per square of its size (POLISH_UC.md UC-PL62 step 1: at 0.92 a turning barrel buried itself in the keep's towers, which overhang 0.4 of a square)
 const SLASH_SPEED = 2.2;                                         // AUTHORED: the 1.5 s slash clip played in about 0.7 s, a quick swing
 const RUN_FROM = 2.5;                                            // squares per second above which a hero runs instead of walking
 const STALE_TICKS = GameRules.TicksPerSecond;                    // AUTHORED: an event older than a second when it is shown starts no effect
