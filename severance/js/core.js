@@ -5,6 +5,7 @@ export { FLOORS, KINDS };
 export const MAX_HP = 5;
 export const WALK_SPEED = 1.7;       // metres a second
 export const WINDUP = 1.15;          // at arm's length it takes this long to get you
+export const NIPS = 4;               // this many spiders reaching you cost one heart
 export const DAMAGE = { head: 4, torso: 2, lArm: 1, rArm: 1, lLeg: 1, rLeg: 1 };
 
 // stillness and silence. motion and noise both arrive as 0..1.
@@ -93,7 +94,7 @@ export class Game {
 
   // between the set pieces, small ones: where, when, how many, which and from where are different every time
   withSwarms(plan) {
-    const beats = plan.beats.map((b) => b), out = [], kinds = Object.keys(KINDS).filter((k) => KINDS[k].small);
+    const beats = plan.beats.map((b) => b), out = [], kinds = Object.keys(KINDS).filter((k) => KINDS[k].small && !KINDS[k].swarm);
     let since = 1;
     for (let i = 0; i < beats.length; i++) {
       const b = beats[i], prev = i ? beats[i - 1] : { at: 0 };
@@ -147,6 +148,7 @@ export class Game {
   miss() {
     if (!this.strict || this.paused || this.phase !== 'fight' || this.recover > 0 || this.freeze?.on) return false;
     let any = false;
+    if (this.monsters.some((x) => KINDS[x.kind].swarm && x.state !== 'dead')) return false;   // spiders are for flailing at
     for (const x of this.monsters) if (x.state === 'coming') { x.u = Math.min(1, x.u + 0.12); any = true; }
     if (!any && !this.monsters.some((x) => x.state === 'strike')) return false;
     this.recover = 0.7;
@@ -269,7 +271,7 @@ export class Game {
     if (b.dark) {
       // the lights are out. they only move while your torch is off them
       this.phase = 'dark'; this.phaseT = 0; this.enc = { dark: true };
-      const kinds = Object.keys(KINDS).filter((k) => KINDS[k].small);
+      const kinds = Object.keys(KINDS).filter((k) => KINDS[k].small && !KINDS[k].swarm);
       let after = 1.4;
       for (let k = 0; k < b.dark.n; k++) {
         const kind = kinds[this.rand() * kinds.length | 0], f = KINDS[kind].froms;
@@ -277,6 +279,14 @@ export class Game {
         after += 0.8 + this.rand() * 1.6;
       }
       this.emit('dark');
+      return;
+    }
+    if (b.spiders) {
+      this.phase = 'fight'; this.phaseT = 0; this.freeze = null; this.nips = 0;
+      const f = KINDS.spider.froms;
+      for (let k = 0; k < b.spiders; k++) this.spawn(m('spider', f[this.rand() * f.length | 0], 0.3 + this.rand() * 2.6, 4.6 + this.rand() * 4.2));
+      this.emit('fight');
+      this.emit('spiders', { n: b.spiders });
       return;
     }
     this.freeze = b.fight && b.freeze ? { after: b.freeze.after, hold: b.freeze.hold, again: b.freeze.again || 0, on: false, done: false } : null;
@@ -354,6 +364,12 @@ export class Game {
       const hunt = k.hears ? (this.noise > NOISE_LIMIT ? k.hears : 0.75) : k.hunts && this.motion > 0.5 ? k.hunts : 1;
       mon.u = Math.min(1, mon.u + dt / mon.reach * (mon.crawling ? 0.5 : 1) * hunt);
       if (mon.u >= 1) { mon.state = 'strike'; mon.t = 0; this.emit('lunge', { m: mon }); }
+    } else if (mon.state === 'strike' && KINDS[mon.kind].swarm) {
+      if (mon.t >= 0.45 * this.ease) {
+        mon.state = 'dead'; mon.t = 0; mon.vanish = true;
+        this.emit('nip', { m: mon });
+        if (++this.nips % NIPS === 0) this.bite(mon, 'spiders');
+      }
     } else if (mon.state === 'strike' && mon.t >= WINDUP * this.ease) {
       if (KINDS[mon.kind].boss) {
         // it does not spend itself on one bite: it throws you off and comes again

@@ -169,6 +169,22 @@ try {
   await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; g.enc = null; g.phase = 'walk'; g.hold = 0; g.stats.kills = 0; g.stats.limbs = 0; g.stats.heads = 0; for (const v of api.views.values()) v.dispose(); api.views.clear(); for (const v of api.bodies) v.dispose(); api.bodies.length = 0; });
   await stage(page, fight());
   await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
+  await page.evaluate(() => { const api = window.__sev; api.game.monsters = []; for (const v of api.views.values()) v.dispose(); api.views.clear(); });
+  await stage(page, { spiders: 14 }, 9);
+  ok('a swarm of spiders comes', await until(page, () => window.__sev.game.monsters.length === 14 && window.__sev.game.monsters.every((m) => m.state !== 'pending') && window.__sev.views.size === 14, null, 15000));
+  const felled = await page.evaluate(() => {
+    const api = window.__sev, g = api.game;
+    for (const m of g.monsters) { m.u = 0.85; m.reach = 1e9; m.cool = 0; }
+    api.tick(0.03, performance.now());
+    const before = g.stats.kills;
+    for (let y = 0.3; y < 1; y += 0.06) api.stroke([0, innerHeight * y], [innerWidth, innerHeight * y], 0.3);
+    return g.stats.kills - before;
+  });
+  ok('one sweep of the blade takes a lot of them', felled >= 8, String(felled));
+  ok('and they splat or curl up, then are gone', await until(page, () => [...window.__sev.views.values()].every((v) => !v.def.swarm || !v.dead), null, 12000));
+  await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; g.enc = null; g.phase = 'walk'; g.hold = 0; g.stats.kills = 0; g.stats.limbs = 0; g.stats.heads = 0; api.gore.clear(); api.lens.clear(); for (const v of api.views.values()) v.dispose(); api.views.clear(); for (const v of api.bodies) v.dispose(); api.bodies.length = 0; });
+  await stage(page, fight());
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
   // step 2 and 3: the slash, and what it takes off
   await freezeAt(page, 0.74);
   await wait(page, 900);

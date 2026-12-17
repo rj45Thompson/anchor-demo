@@ -305,6 +305,27 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   ok('each level has a dark stretch', FLOORS.every((f) => f.beats.some((b) => b.dark)));
 }
 
+// ---- spiders ----
+{
+  let q = beat({ at: 0, spiders: 12 }, { strict: true });
+  ok('a spider beat is a lot of them at once', q.phase === 'fight' && q.monsters.length === 12 && q.monsters.every((x) => x.kind === 'spider'));
+  run(q, 3.2);
+  ok('flailing at them costs nothing', !q.miss());
+  let x = q.monsters.find((z) => z.state === 'coming');
+  ok('one touch of the blade ends one', q.slash(x.id, ['torso']) === 'kill');
+  const reach = (n) => { let k = 0; for (const z of q.monsters) if (z.state === 'coming' && k < n) { z.u = 1; k++; } run(q, 0.8); };
+  for (const z of q.monsters) z.reach = 1e9;
+  reach(3);
+  ok('three of them reaching you cost nothing', q.hp === MAX_HP);
+  reach(1);
+  ok('the fourth costs a heart, and says why', q.hp === MAX_HP - 1 && q.lastCause === 'spiders');
+  for (const z of q.monsters) if (z.state !== 'dead') { z.cool = 0; z.state = 'coming'; q.slash(z.id, ['torso']); }
+  run(q, 0.2);
+  ok('clear them and you walk on', q.phase === 'clear');
+  ok('every level has spiders in it', FLOORS.every((f) => f.beats.some((b) => b.spiders)));
+  ok('and they are never dealt into the other little swarms or the dark', [1, 2, 3, 4, 5].every((seed) => new Game({ seed }).plan.beats.every((b) => !(b.fight || []).some((z) => z.kind === 'spider'))));
+}
+
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 
 for (const b of bad) console.log('FAIL ' + b);

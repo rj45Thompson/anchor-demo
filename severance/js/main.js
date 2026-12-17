@@ -1,12 +1,14 @@
 // DON'T MOVE: the page. Renderer, loop, the slash, what is on screen, and dev-mode touches.
 // Camera control is in camera.js, the microphone in mic.js, rules in core.js.
 import * as THREE from 'three';
-import { Game, FLOORS, KINDS, MAX_HP, cutBy } from './core.js';
+import { Game, FLOORS, KINDS, MAX_HP, cutBy, segSeg } from './core.js';
 import { World, EYE } from './world.js';
 import { MonsterView, ready as modelsReady } from './monsters.js';
 import { SmallView } from './small.js';
+import { SpiderView } from './spiders.js';
+const VIEW = { any: SmallView, spider: SpiderView };
 import { Torch } from './flashlight.js';
-const viewFor = (m, frame) => new (KINDS[m.kind].rig === 'any' ? SmallView : MonsterView)(scene, m, frame, gore);
+const viewFor = (m, frame) => new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, m, frame, gore);
 import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
 import * as audio from './audio.js';
@@ -161,7 +163,23 @@ function stroke(a, b, assist) {
   const targets = [];
   // in the dark you can only cut what the torch is on
   for (const v of views.values()) if (game.phase !== 'dark' || game.monsters.find((x) => x.id === v.id)?.lit) v.targets(targets, camera, W, Hpx);
-  const hit = cutBy(a, b, targets, assist);
+  // spiders: the blade goes through every one it crosses
+  let felled = 0;
+  for (const t of targets) {
+    if (!t.swarm || segSeg(a, b, t.a, t.b).d > t.r * (1.25 + assist)) continue;
+    const v = views.get(t.id);
+    v.impulse.set(b[0] - a[0], a[1] - b[1], 0).normalize().applyQuaternion(camera.quaternion);
+    if (game.slash(t.id, ['torso']) === 'kill') felled++;
+  }
+  if (felled) {
+    swing.touched = true;
+    swing.felled = (swing.felled || 0) + felled;
+    if (swing.felled > 1) announce('', 'x' + swing.felled, 0.9, '#c4141b');
+    shake = Math.max(shake, 0.02 + 0.008 * felled);
+    navigator.vibrate?.(18 + felled * 6);
+    return 'kill';
+  }
+  const hit = cutBy(a, b, targets.filter((t) => !t.swarm), assist);
   if (!hit) return null;
   swing.touched = true;
   const v = views.get(hit.id), mon = game.monsters.find((x) => x.id === hit.id);
@@ -178,7 +196,7 @@ function stroke(a, b, assist) {
 
 function wound(ev) {
   const v = views.get(ev.m.id);
-  if (!v) return;
+  if (!v || KINDS[ev.m.kind].swarm) return;   // a spider does its own bursting
   const at = v.cutAt || v.root.position.clone().setY(1.3);
   const dir = (v.cutDir || new THREE.Vector3(0, 0.3, 1)).clone();
   const out = dir.clone().addScaledVector(camera.position.clone().sub(at).normalize(), 0.55);
@@ -360,7 +378,8 @@ const SCARES = {
   },
 };
 
-const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED YOU' };
+const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED YOU', spiders: 'THEY GOT ON YOU' };
+let squishT = 0;
 let baitNow = 0, lurchT = 0;
 const torch = new Torch({ camera, stage, world, dark: () => state === 'play' && game && game.phase === 'dark' });
 const HEARD = ['I heard somebody...', 'I heard somebody scream.', 'Was that you?', 'I can hear you.'];
@@ -387,6 +406,7 @@ function onEvent(ev) {
     case 'wrong': if (ev.screamed) { audio.speak('I heard somebody...'); setTimeout(() => audio.sfx('laugh'), 1500); announce('', 'That is not help.', 2.6); } break;
     case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump', ev.m); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
     case 'jump':
+      if (KINDS[ev.m.kind].swarm) break;
       if (KINDS[ev.m.kind].boss && !ev.m.t) announce('THE WARDEN', '', 3);
       if (ev.m.from === 'door-l' || ev.m.from === 'door-r') {
         const fr = fightFrame.at(0);
@@ -396,7 +416,9 @@ function onEvent(ev) {
       shake = Math.max(shake, 0.085);
       navigator.vibrate?.(110);
       break;
-    case 'lunge': audio.sfx('groan', ev.m); break;
+    case 'lunge': if (!KINDS[ev.m.kind].swarm) audio.sfx('groan', ev.m); break;
+    case 'spiders': announce('SPIDERS', mode === 'camera' ? 'swat them' : 'swipe through as many as you can', 2.6); audio.sfx('jump'); break;
+    case 'nip': shake = Math.max(shake, 0.035); navigator.vibrate?.(30); break;
     case 'turning': audio.sfx('turning', ev.m); break;
     case 'wake': {
       audio.sfx('wake', ev.m);
@@ -430,6 +452,7 @@ function onEvent(ev) {
       if (game.strict && ev.zones.every((z) => z === 'torso') && ++bodyCuts === 2) announce('', 'the body barely feels it. take the head', 2.6, '#d9cfb8');
       break;
     case 'kill': {
+      if (KINDS[ev.m.kind].swarm) { if (T - squishT > 0.09) { squishT = T; audio.sfx('cut', ev); } break; }
       wound(ev); audio.sfx('die', ev.m);
       const v = views.get(ev.m.id);
       if (v && v.def.bursts) {
@@ -528,7 +551,8 @@ function drawHud(dt) {
 function threatYaw(forward) {
   if (!game) return 0;
   let best = null;
-  for (const m of game.monsters) if (['coming', 'strike', 'staring', 'opening', 'asleep'].includes(m.state) && (!best || m.u > best.u)) best = m;
+  for (const m of game.monsters) if (!KINDS[m.kind].swarm && ['coming', 'strike', 'staring', 'opening', 'asleep'].includes(m.state) && (!best || m.u > best.u)) best = m;
+  if (!best && game.monsters.some((m) => KINDS[m.kind].swarm && m.state !== 'dead')) return 0;   // a swarm fills the corridor: look down the middle of it
   const v = best && views.get(best.id);
   if (!v || !v.root.visible) return game.phase === 'fight' ? lookYaw : 0;
   const dx = v.root.position.x - camera.position.x, dz = v.root.position.z - camera.position.z;
@@ -606,7 +630,7 @@ function tick(real, now) {
     moveCamera(dt);
     world.near = 99;
     for (const v of views.values()) {
-      if (v.dead || !v.root.visible) continue;
+      if (v.dead || !v.root.visible || v.def.swarm) continue;
       const d = v.root.position.distanceTo(camera.position) - 0.6;
       if (d < world.near) { world.near = d; world.nearPos.copy(v.root.position); }
     }

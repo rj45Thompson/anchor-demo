@@ -22,7 +22,9 @@ export const KINDS = {
   infant: { model: 'infant', hp: 2, height: 0.95, small: true, froms: ['behind', 'low', 'side-l', 'side-r'] },
   skitter: { model: 'skitter', hp: 2, length: 0.8, small: true, rig: 'any', froms: ['behind', 'vent', 'dark'] },
   crawler: { model: 'crawler', hp: 2, length: 1.0, small: true, rig: 'any', froms: ['ceiling'] },
-  worm: { model: 'worm', hp: 2, length: 1.1, small: true, rig: 'any', froms: ['vent', 'behind'] },      // the last one. a bite does not end it, and it makes you hold still
+  worm: { model: 'worm', hp: 2, length: 1.1, small: true, rig: 'any', froms: ['vent', 'behind'] },
+  // the easy ones, by the dozen. one swipe takes every one it crosses, and it takes several reaching you to cost a heart
+  spider: { model: 'spider', hp: 1, length: 0.66, small: true, swarm: true, rig: 'spider', froms: ['floor', 'floor', 'wall', 'wall', 'ceiling'] },      // the last one. a bite does not end it, and it makes you hold still
 };
 
 export const FLOORS = [
@@ -31,6 +33,7 @@ export const FLOORS = [
     beats: [
       { at: 3, scare: 'breath' },
       { at: 7, fight: [m('flayed', 'dark', 1.2, 6.0)] },
+      { at: 11, spiders: 10 },
       { at: 14, scare: 'door' },
       { at: 19, still: { kind: 'flayed', hold: 4.2 } },
       { at: 26, dark: { n: 3 } },
@@ -47,6 +50,7 @@ export const FLOORS = [
     beats: [
       { at: 5, scare: 'whisper' },
       { at: 10, fight: [m('hollow', 'ceiling', 0.3, 3.2), m('bloated', 'dark', 2.6, 4.6)] },
+      { at: 15, spiders: 14 },
       { at: 19, scream: { kind: 'gaunt' } },
       { at: 27, fight: [m('bloated', 'door-r', 0.2, 3.6), m('cantor', 'dark', 2.2, 4.8)] },
       { at: 32, dark: { n: 4 } },
@@ -55,6 +59,7 @@ export const FLOORS = [
       { at: 50, scare: 'figure' },
       { at: 56, creep: { kind: 'bloated', length: 9 } },
       { at: 69, scare: 'repeat' },
+      { at: 72, spiders: 16 },
       { at: 75, fight: [m('flayed', 'side-l', 0.2, 3.2), m('hollow', 'door-r', 1.8, 3.0), m('bloated', 'dark', 3.6, 3.8)] },
     ],
   },
@@ -63,6 +68,7 @@ export const FLOORS = [
     beats: [
       { at: 5, scare: 'eyes' },
       { at: 11, fight: [m('gaunt', 'door-l', 0.2, 3.0), m('hollow', 'door-r', 1.4, 2.8)] },
+      { at: 17, spiders: 16 },
       { at: 21, still: { kind: 'hollow', hold: 6 } },
       { at: 29, fight: [m('hollow', 'ceiling', 0.1, 2.6), m('flayed', 'low', 1.4, 2.8), m('cantor', 'dark', 3.0, 4.2)] },
       { at: 41, scream: { kind: 'flayed' } },
@@ -71,6 +77,7 @@ export const FLOORS = [
       { at: 69, scare: 'blackout' },
       { at: 76, still: { kind: 'bloated', hold: 6.5 } },
       { at: 88, fight: [m('flayed', 'side-l', 0.1, 2.8), m('gaunt', 'side-r', 1.5, 2.8), m('hollow', 'ceiling', 3.0, 2.4), m('bloated', 'dark', 4.4, 3.2)] },
+      { at: 93, spiders: 18 },
       { at: 99, fight: [m('warden', 'dark', 1.8, 13)], freeze: { after: 4.5, hold: 3.4, again: 1 } },
     ],
   },
