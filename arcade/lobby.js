@@ -2,7 +2,7 @@
 // move live, waves, chats, gathers a party by walking up to someone, and searches for a fight together (the fight itself is Boss Ripper's
 // page, void-titan/). The rules live on the server (void-titan/server/lobby.js, Lobby Durable Object); this file draws and sends.
 // It draws inside the game's renderer and scene (void-titan/view.js) through view.showcase.setHook.
-//   keys: WASD / arrows walk (or click the floor), E play or wave, F invite the nearest player, Y join an invite, Q search, Esc menu
+//   keys: WASD / arrows walk (a phone has a thumb stick), E play or wave, F invite the nearest player, Y join an invite, Q search, Esc menu
 import {ROSTER, MAX_HEROES} from '../void-titan/sim.js';
 import {SHARD_CAP, STREET} from '../void-titan/server/lobby.js';
 import {save, fastestStore} from '../void-titan/save.js';   // the player's name and the fastest-kill board live in the save
@@ -13,7 +13,7 @@ import {walkRound, PLACED, WALK, ROOM} from './places.js';
 import {BOARD} from './school.js';   // where the machines stand and where players may walk
 import {buildHall, createMood} from './hall.js';
 
-// lobby-run-anim: walk speed follows how far the stick is pushed (keys and a floor tap are a full push)
+// lobby-run-anim: walk speed follows how far the stick is pushed (keys are a full push)
 export const walkSpeed = (push) => SPEED * Math.min(1, Math.max(0, push));
 // lobby-camera-phone: a short or narrow screen pulls the camera back, 1 at a desktop size up to 1.45 on a phone
 export const camPull = (w, h) => 1 + 0.45 * Math.max(Math.min(1, (560 - h) / 160), Math.min(1, (900 - w) / 300), 0);
@@ -245,13 +245,17 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     stickEl.addEventListener('pointermove', (e) => {if (e.pointerId === stickId) set(e)});
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(ev, off);
   }
-  // click / tap the floor to walk there
-  const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3(), ndc = new T.Vector2();
+  // a press on a machine plays it. A press on the floor moves nobody (RJ 12-17 "Get rid of click to walk"): it points at the way that does
+  const ray = new T.Raycaster(), ndc = new T.Vector2(); let nudgeT = 0;
+  function nudge() {
+    const el = document.body.classList.contains('desk') ? $('#lobby .lhelp') : stickEl; if (!el) return;
+    el.classList.remove('gone', 'nudge'); void el.offsetWidth; el.classList.add('nudge'); clearTimeout(nudgeT); nudgeT = setTimeout(() => el.classList.remove('nudge'), 1400);
+  }
   addEventListener('pointerdown', (e) => {
     if (paused || !open || shot.to > 0 || $('#lobby').hidden || e.target.id !== 'view') return;   // not while the profile card is up
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
     if (hub.pick(ray)) return;   // a click on a machine walks there and plays it
-    if (ray.ray.intersectPlane(plane, hit)) { const to = {x: hit.x - ORG[0], z: hit.z - ORG[2]}; target = walkRound(me() || to, to); }
+    nudge();
   });
 
   /* ---------------- the frame ---------------- */
