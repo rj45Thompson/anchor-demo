@@ -354,11 +354,12 @@ function guestSnap(s) {
 
 
 function showHow(back) {
+  const fight = `<p><b>Fight.</b> Three punches in a row end in an uppercut. Kick in the air for a jump kick. Knock them up and you can hit them again before they land.</p>
+    <p><b>Counter.</b> Block just as a punch comes and they reel. Your next hit is a heavy one.</p>
+    <p><b>Special.</b> It costs health. Land hits to win that health back; get hit first and it is gone.</p>`;
   panel(touchy ? `<h2>How to play</h2>
-    <p>Walk with the stick. The sewn buttons punch, kick, jump, block and grab.</p>
-    <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold.</p>
-    <p>Kick in mid-air for a jump kick. Three punches in a row end in an uppercut.</p>
-    <p>Spend your cash on Meat Row. Rest and save at Nana's, the first street.</p>
+    <p><b>Move</b> with the stick. The buttons punch, kick, jump, block and grab. The lightning is your special. <b>Close-up</b> gives you a button for every strike.</p>
+    ${fight}
     <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     <button class="plate" id="back">Back</button>`
   : `<h2>How to play</h2>
@@ -370,9 +371,9 @@ function showHow(back) {
       <span>Jump</span><b>Space</b><span>Player 2</span><b>R-Shift or Num 0</b>
       <span>Grab</span><b>I</b><span>Player 2</span><b>; or Num 5</b>
       <span>Special</span><b>U</b><span>Player 2</span><b>' or Num 4</b>
-      <span>Enter shop</span><b>E</b><span>Pause</span><b>Esc</b>
+      <span>Close-up</span><b>C, then 1 to 7</b><span>Pause</span><b>Esc</b>
     </div>
-    <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold. Alone, the arrows walk too. Gamepads work.</p>
+    ${fight}
     <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     <button class="plate" id="back">Back</button>`, 'wide');
   $('#back').onclick = back;
@@ -486,6 +487,11 @@ function handle(events) {
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
     if (e.type === 'parry') banner('Counter');
+    // the counter is the best move in the game: said once, the first time someone blocks without timing it
+    if (e.type === 'block' && !events.some((v) => v.type === 'parry') && g.players.some((q) => q.id === e.id) && !localStorage.getItem('suds.counterTip')) {
+      localStorage.setItem('suds.counterTip', '1');
+      banner('Block just as the punch comes to counter');
+    }
     if (e.type === 'phase') banner(C.KINDS[e.kind].name + ' is done playing');
     if (e.type === 'go') banner('GO  \u25B6');
     if (e.type === 'rank') banner(`Rank ${e.rank}  \u00B7  ${e.score.toLocaleString('en-US')}`);
