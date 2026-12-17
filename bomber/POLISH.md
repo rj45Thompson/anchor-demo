@@ -138,7 +138,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Open (reloaded 12-16)
 - [x] Show where a bomb will reach (faint blast preview on the floor while the fuse burns).
 - [x] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
-- [ ] The cherry trees and ground around the board are still placeholder shapes; give them real models.
+- [x] The cherry trees and ground around the board are still placeholder shapes; give them real models. (Trees done; ground still a flat colour.)
 - [x] Charms: bigger pickup moment (name of the charm pops over the fighter).
 - [ ] Fighters have no walk animation beyond a bob; add a waddle.
 - [x] Remember music on/off between visits.
@@ -211,7 +211,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 
 ## Tick 31 (12-16)
 - Done: qa-3, petals are pink petal shapes that turn as they fall, spawned beside and behind the board. qa-4, "WebGPU" is off the title card. Checked close-up frames; modes 12/12, no page errors.
-- [ ] The cherry tree crowns are faceted blobs that fill both top corners; petals get lost against them. Real tree models or smoother crowns.
+- [x] The cherry tree crowns are faceted blobs that fill both top corners; petals get lost against them. Real tree models or smoother crowns.
 - [x] Snow Shrine should drop round snowflakes; it now gets petal shapes in white.
 - [ ] Menu footer text is 11px at 55% opacity; either make it readable or drop it.
 
@@ -265,7 +265,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 
 ## Loop rule (12-16): Master-Child loop
 Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the procedure file and this list between rows. Still code-built, to be replaced with Meshy models (credits are cleared through the producer first, about 38 each):
-- [ ] meshy-1 cherry trees around the board (faceted blobs; one model, plus bamboo and snow variants by tint or a second model).
+- [x] meshy-1 cherry trees around the board (faceted blobs; one model, plus bamboo and snow variants by tint or a second model).
 - [ ] meshy-2 torii gates behind the board (cylinders and boxes).
 - [ ] meshy-3 border wall segment (boxes with red caps), instanced.
 - [ ] meshy-4 the six omamori charm pickups (procedural; one Meshy amulet with the six faces as decals would cost one model).
@@ -557,3 +557,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 84 (12-16)
 - Done when: during a round you can see how many wins everyone has and needs. Done: each player card shows one star per win needed, filled as they are won. Browser check plus frame. Not re-run: multiplayer (HUD only).
+
+## Tick 85 (12-16)
+- Done when: the trees around the board look like cherry trees. Done: Tripo blossom tree (BB-05, from the Tripo batch session) replaces the code-built trees, tinted per map. Frames on Sakura and Snow Shrine; loads with no errors. Not re-run: multiplayer (scenery only).
+- Art source now: finished Tripo models arrive in C:/Users/r_jay/.claude/games-polish/tripo-out/bakudan/.
+- [ ] Snow Shrine wants a snow-laden tree and Bamboo Crossroads wants bamboo; a tint does not do it. Ask the Tripo batch.
+- [ ] The ground outside the board is a flat colour.

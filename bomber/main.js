@@ -1,5 +1,7 @@
 // Bakudan Bash: level 1 of a Bomberman-style game. core.js holds the rules, models.js the look, net.js the online part.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, MAPS, SPIRAL } from './core.js';
@@ -74,17 +76,19 @@ function buildStatics() {   // the border walls stand ON the grid's solid edge t
   walls.castShadow = walls.receiveShadow = caps.castShadow = true; walls.frustumCulled = caps.frustumCulled = false; statics.add(walls, caps);
 }
 const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling petals or snow
-  { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, leaf: 0xffb6d0, glow: 0x401828, petals: [0xff86b3, 0xffabc9] },
-  { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, leaf: 0x6fbf5a, glow: 0x10300c, petals: [0xa6e06a, 0xd9f7a0] },
-  { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, leaf: 0xf2f7ff, glow: 0x3a4660, petals: [0xffffff, 0xdcecff] },
-  { sky: 0x2a1208, ground: 0x3a2412, floor: 0xffd9a8, leaf: 0xff9a4a, glow: 0x4a1c06, petals: [0xff9a3d, 0xffc46a] },
-  { sky: 0x080c24, ground: 0x16203f, floor: 0xb9c4ea, leaf: 0x9b8cff, glow: 0x1c1450, petals: [0xb9a8ff, 0xded4ff] },
+  { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, tree: 0xffffff, petals: [0xff86b3, 0xffabc9] },
+  { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, tree: 0x9fe08a, petals: [0xa6e06a, 0xd9f7a0] },
+  { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, tree: 0xdfeaff, petals: [0xffffff, 0xdcecff] },
+  { sky: 0x2a1208, ground: 0x3a2412, floor: 0xffd9a8, tree: 0xffb070, petals: [0xff9a3d, 0xffc46a] },
+  { sky: 0x080c24, ground: 0x16203f, floor: 0xb9c4ea, tree: 0xb0a2ff, petals: [0xb9a8ff, 0xded4ff] },
 ];
-let theme = THEMES[0], foliage = null;
+let theme = THEMES[0];
+const treeMats = new Set();
+const tintTrees = () => { for (const m of treeMats) m.color.set(theme.tree); };
 function applyTheme(map) {
   theme = THEMES[map] || THEMES[0];
   scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground); floor.material.color.set(theme.floor);
-  if (foliage) { foliage.color.set(theme.leaf); foliage.emissive.set(theme.glow); }
+  tintTrees();
 }
 (function buildSet() {   // torii gates and cherry trees behind the board
   const red = new THREE.MeshStandardMaterial({ color: 0xd8342a, roughness: 0.5 }), blk = new THREE.MeshStandardMaterial({ color: 0x1c1418 });
@@ -93,11 +97,16 @@ function applyTheme(map) {
     const top = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, 0.5), blk); top.position.y = 5.1; const mid = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 0.3), red); mid.position.y = 4.1; gr.add(top, mid);
     gr.position.set(x, 0, z); gr.scale.setScalar(s); gr.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(gr);
   }
-  const trunk = new THREE.MeshStandardMaterial({ color: 0x4a2c20 }), bl = new THREE.MeshStandardMaterial({ color: 0xffb6d0, roughness: 0.8, emissive: 0x401828, emissiveIntensity: 0.4 }); foliage = bl;
-  for (const [x, z] of [[-11, -5], [11.5, -2], [-12, 5], [12, 7], [-7, -11], [8, -11]]) {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 3, 8), trunk); t.position.set(x, 1.5, z); t.castShadow = true; scene.add(t);
-    for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + (i % 3) * 0.3, 1), bl); b.position.set(x + Math.sin(i * 2) * 1.3, 3.6 + (i % 3) * 0.5, z + Math.cos(i * 2.4) * 1.2); b.castShadow = true; scene.add(b); }
-  }
+  // the cherry trees are a Tripo model (models/tree.glb), tinted per map
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  loader.load(new URL('./models/tree.glb', import.meta.url).href, (gltf) => {
+    const box = new THREE.Box3().setFromObject(gltf.scene), k = 6.4 / (box.max.y - box.min.y);
+    gltf.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; const m = o.material; m.metalness = 0; m.metalnessMap = null; m.normalMap = null; treeMats.add(m); });
+    [[-11, -5], [11.5, -2], [-12, 5], [12, 7], [-7, -11], [8, -11]].forEach(([x, z], i) => {
+      const t = gltf.scene.clone(); t.scale.setScalar(k * (0.9 + (i % 3) * 0.12)); t.position.set(x, -box.min.y * k, z); t.rotation.y = i * 2.1; scene.add(t);
+    });
+    tintTrees();
+  }, undefined, (e) => console.error('tree.glb', e));
 })();
 
 /* ---------------------------------------------------------------------------------------- particles */
