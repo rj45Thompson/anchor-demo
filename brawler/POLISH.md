@@ -8,14 +8,12 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 
 1. Ledger Row and Stark Tower look unfinished next to the painted levels (waiting on the credit OK).
 2. Versus in the Pit has no painted level (waiting on the credit OK).
-3. On a landscape phone the right-hand buttons cover whoever is fighting at the right edge: keep the fight clear of them.
-4. The select screen cannot be driven by a gamepad or a phone pad.
-5. How to play still describes shops and cans that the belt brawler no longer has: rewrite it for what is in the game.
-6. A counter is the best move in the game and nothing teaches it: show it once on the first blocked hit.
-7. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
-8. The genre, the rest: pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
-9. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
-10. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
+3. The select screen cannot be driven by a gamepad or a phone pad.
+4. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
+5. The genre, the rest: pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
+6. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
+7. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
+8. The browser tests fail now and then when the local test server runs out of sockets (ERR_NO_BUFFER_SPACE, CONNECTION_REFUSED on a sound file): serve with keep-alive, or share one server for all three shapes.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -65,6 +63,8 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - A ring of light under each player, cyan for one and pink for two. 23a2aeb6
 - The painted walls and pavements tile with a crossfaded join instead of a mirror, so no doubled signs. 11106edf
 - On a phone held sideways the boss health bar is at the top of the screen. f4cdc346
+- How to play rewritten for the belt brawler, and the first untimed block shows a one-time tip about countering. 6338d817
+- On a phone held sideways the camera keeps the fight left of centre, clear of the touch buttons. 21d13444
 
 ## WAITING ON RJ
 - OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
@@ -123,3 +123,5 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 player rings. Checked: frame in game, 284 rule checks, play.py, tour.py, online.py. Not checked: two rings side by side by eye.
 - 2026-12-16 painted join. Checked: a frame across a join on Meat Row, 284 rule checks, play.py, tour.py (one rerun after the local test server dropped a request), online.py. Not checked: the Docks join by eye.
 - 2026-12-16 boss bar on phones. Checked: a boss on PC, landscape and upright in one frame, 284 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
+- 2026-12-16 how to play and the counter tip. Checked: 284 rule checks, play.py, tour.py (one rerun after a socket error in the test server), online.py. Not checked: the How to play panel by eye on an upright phone.
+- 2026-12-16 fight clear of the touch buttons. Checked: a boss fight on all three screens in one frame, 284 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
