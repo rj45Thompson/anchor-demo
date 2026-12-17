@@ -118,6 +118,21 @@ async function loadFrame() {
     jumboBox.visible = false;
   } catch (err) { console.error('Smashed TV: big screen frame', err); }
 }
+// a studio doorway behind the back and side doors (the front one stays flat, or it would hide the floor)
+async function loadDoors() {
+  try {
+    const m = (await V.loader.loadAsync('../swarmbreak/models/studio-wall-with-door.glb')).scene, turn = new T.Group(), one = new T.Group();
+    turn.add(m); turn.updateMatrixWorld(true);
+    let b = new T.Box3().setFromObject(turn), e = b.getSize(new T.Vector3());
+    if (e.z > e.x) { turn.rotation.y = -Math.PI / 2; turn.updateMatrixWorld(true); b = new T.Box3().setFromObject(turn); e = b.getSize(new T.Vector3()); }
+    const c = b.getCenter(new T.Vector3());
+    turn.position.set(-c.x, -b.min.y, -c.z); one.add(turn);
+    for (const [x, z, ry] of [[0, -AZ - .6, 0], [-AX - .6, 0, Math.PI / 2], [AX + .6, 0, -Math.PI / 2]]) {
+      const g = new T.Group(), fitted = one.clone(); fitted.scale.set(5 / e.x, 2.7 / e.y, .8 / e.z);
+      g.add(fitted); g.position.set(x, 0, z); g.rotation.y = ry; root.add(g);
+    }
+  } catch (err) { console.error('Smashed TV: studio doors', err); }
+}
 async function loadCrowd() {
   if (matchMedia('(pointer:coarse)').matches) return;
   try {
@@ -727,7 +742,7 @@ let last = performance.now();
 jumbo('SMASHED TV', 'live tonight');
 
 (async () => {
-  await Promise.all([loadProps(), loadCrowd(), loadFrame()]);
+  await Promise.all([loadProps(), loadCrowd(), loadFrame(), loadDoors()]);
   for (let i = 0; i < 4; i++) {
     const a = await makeActor(PLAYER_CH[i], 1); tint(a.h.group, COLS[i], .22);
     const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .9, depthWrite: false})); ring.position.y = .04; a.g.add(ring);
