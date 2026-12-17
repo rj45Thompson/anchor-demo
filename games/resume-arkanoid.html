@@ -169,47 +169,30 @@ const H = 32; let W = 24;                       // the playfield, world units; W
 const cam = new THREE.OrthographicCamera(-12, 12, 16, -16, 0.1, 100); cam.position.z = 50;
 
 /* ---- the planet: one shader. Ocean, reefs, islands with lit relief, cloud shadows. No textures. */
-const groundU = { uT: { value: 0 }, uScroll: { value: 0 }, uAspect: { value: 1 }, uDark: { value: 0 }, uOrbit: { value: 0 } };
+const groundU = { uT: { value: 0 }, uScroll: { value: 0 }, uAspect: { value: 1 }, uDark: { value: 0 }, uOrbit: { value: 0 }, uSea: { value: null }, uMask: { value: null } };
+/* the ground is a looping picture of Tripo islands rendered from above, with a matching land mask */
+for(const [key, file] of [['uSea', 'sea.webp'], ['uMask', 'land-mask.png']]){
+  const tx = new THREE.TextureLoader().load('./assets/squadron/' + file);
+  tx.wrapS = THREE.MirroredRepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
+  groundU[key].value = tx;
+}
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: groundU, depthWrite: false,
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.999,1.); }',
-  fragmentShader: `precision highp float; varying vec2 vUv; uniform float uT,uScroll,uAspect,uDark,uOrbit;
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform float uT,uScroll,uAspect,uDark,uOrbit; uniform sampler2D uSea,uMask;
+  vec2 map(vec2 p){ return vec2(p.x/10.+.5, p.y/20.); }
   float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
   float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*ns(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
-  float land(vec2 p){ return fbm(p*.55 + 1.7*vec2(fbm(p*.3),fbm(p*.3+7.))); }
+  float land(vec2 p){ return texture2D(uMask, map(p)).r; }
   void main(){
     vec2 sc=vec2((vUv.x-.5)*uAspect, vUv.y-.5);
     float R=mix(3., .36*min(1.,uAspect), uOrbit), r=length(sc);
     float z=sqrt(max(R*R-r*r,0.))/R;
     vec2 wp=sc/mix(1., .35+.65*z, uOrbit)*mix(1., .42/R, uOrbit);
     vec2 p=(wp+vec2(0,.5))*5.; p.y+=uScroll;
-    float h=land(p), sea=.56; vec3 c;
-    if(h<sea){
-      float d=smoothstep(sea-.2,sea,h);
-      c=mix(vec3(.012,.07,.16),vec3(.03,.27,.38),d);
-      c=mix(c,vec3(.12,.58,.58),smoothstep(.78,1.,d));
-      float w=ns(p*vec2(16.,42.)+vec2(uT*.25,uT*.1))*ns(p*vec2(23.,61.)-vec2(uT*.2,0));
-      c+=smoothstep(.5,.75,w)*.07;
-      float foam=smoothstep(sea-.018,sea,h)*(.6+.4*sin(uT*2.+h*400.));
-      c=mix(c,vec3(.9,.96,.95),foam*.8);
-    }else{
-      float e=.01; vec3 n=normalize(vec3(h-land(p+vec2(e,0)),h-land(p+vec2(0,e)),e*.55));
-      float t=(h-sea)/.3;
-      c=mix(vec3(.78,.7,.5),vec3(.2,.38,.12),smoothstep(.03,.12,t));
-      c=mix(c,vec3(.07,.2,.07),smoothstep(.2,.55,t+ns(p*7.)*.25));
-      c=mix(c,vec3(.42,.37,.31),smoothstep(.6,.9,t));
-      c*=.78+.34*ns(p*22.);
-      float wood=smoothstep(.1,.18,t)*(1.-smoothstep(.55,.75,t))*smoothstep(.3,.5,ns(p*3.+11.));
-      vec2 tp=p*26., ti=floor(tp), tf=fract(tp)-.5;
-      vec2 jt=(vec2(h21(ti),h21(ti+3.7))-.5)*.4; float tr=.2+.13*h21(ti+9.1);
-      float crown=1.-smoothstep(tr*.75,tr,length(tf-jt));
-      float shade=1.-smoothstep(tr*.7,tr*1.05,length(tf-jt-vec2(.16,-.16)));
-      c*=1.-.5*shade*wood*(1.-crown);
-      c=mix(c,mix(vec3(.05,.17,.04),vec3(.19,.36,.09),h21(ti+5.3))*(1.15-1.2*dot(tf-jt,vec2(.7,-.7))),crown*wood);
-      c*=.42+.95*max(dot(n,normalize(vec3(-.6,.55,.58))),0.);
-    }
+    vec3 c=texture2D(uSea, map(p)).rgb;
     vec2 q=vec2((vUv.x-.5)*uAspect, vUv.y)*2.2; q.y+=uScroll*.75;
     c*=1.-.38*smoothstep(.55,.75,fbm(q+vec2(.25,-.2)));
     c=mix(c,vec3(.93,.95,.98),.55*smoothstep(.6,.82,fbm(q)));
@@ -479,7 +462,7 @@ function nameFlight(r){
 }
 /* Ground guns stand on land and ride it. The shader's own land() is run on a strip of points to find the islands. */
 const GROUND_SPEED = .24 * H / 5, PROBE_N = 48;
-const probeU = { uY: { value: 0 }, uAspect: groundU.uAspect };
+const probeU = { uY: { value: 0 }, uAspect: groundU.uAspect, uMask: groundU.uMask };
 const probeRT = new THREE.WebGLRenderTarget(PROBE_N, 1), probeScene = new THREE.Scene();
 { const f = ground.material.fragmentShader;
   probeScene.add(new THREE.Mesh(ground.geometry, new THREE.ShaderMaterial({ uniforms: probeU, vertexShader: ground.material.vertexShader,
@@ -804,7 +787,7 @@ function step(dt){
     const q = spawnQ.splice(i, 1)[0], K = KIND[q.kind];
     if(K.ground){
       const xs = inlandXs(18).filter(x => !foes.some(o => o.kind === 'turret' && Math.hypot(o.m.position.x - x, o.m.position.y - 18) < 2.8));   // never on top of another gun
-      if(!xs.length){ q.tries = (q.tries || 0) + 1; if(q.tries < 8){ q.at = t + .8; spawnQ.push(q); } continue; }
+      if(!xs.length){ q.tries = (q.tries || 0) + 1; if(q.tries < 28){ q.at = t + .8; spawnQ.push(q); } continue; }
       const x = xs[Math.floor(Math.random() * xs.length)]; q.path = u => [x, 18 - u * GROUND_SPEED];
     }
     const tagged = q.kind === 'letter' || q.kind === 'tank';

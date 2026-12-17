@@ -81,6 +81,7 @@ The Earth is terrible."
 - [x] r3g full desktop run watched (title to win, 6 min, no errors); worst thing fixed: the rear tank gun sat on the company name, and hull hit flashes washed the text out (checks added for all 17 jobs)
 - [x] r3h full phone run with Hammer watched (title to win, no errors); worst thing fixed: the achievement line was pale on a pale deck, now has a soft see-through shade behind it
 - [x] art: airstrip and ships are Tripo models rendered top-down (from the Tripo batch session, 12-16); islands/sea art to come from them
+- [x] art: sea and islands are Tripo models rendered top-down, looping, with a land mask so guns and airstrips stay on the islands (12-16)
 - [ ] r3i the bug list and both full runs are clean. Next real step is r3 (space art), which waits for RJ. Until then: bugs RJ or a playthrough turns up, nothing invented
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 - [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this
