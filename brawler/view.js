@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {KINDS, MOVES, AREAS, DEPTH, maxHp} from './core.js';
+import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, maxHp} from './core.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
@@ -60,13 +60,14 @@ const lookOf = (l) => l === 'auditor' ? 'kai' : l;   // Kai used to share the Au
 export async function loadCast(onProgress) {
   const L = new T.GLTFLoader();
   L.setMeshoptDecoder(window.MeshoptDecoder);
-  const out = {}, kinds = Object.keys(CAST);
+  const out = {}, kinds = Object.keys(CAST), loose = loadProps();
   let done = 0;
   await Promise.all(kinds.map(async (kind) => {
     const g = await L.loadAsync(new URL(OWN[kind] || `../void-titan/heroes/${CAST[kind]}.meshy.glb`, import.meta.url).href);
     out[kind] = g.scene;
     onProgress(++done, kinds.length);
   }));
+  await loose;
   return out;
 }
 
@@ -153,7 +154,27 @@ function animate(p, f, dt) {
 }
 
 
+// the street's loose things, modelled: how big each is (they come one unit tall, standing on their base)
+const PROP_SIZE = {crate: 0.78, barrel: 0.95, can: 0.9, planter: 0.72, pipe: 0.95, baguette: 0.8, food: 0.34};
+let props = null;
+async function loadProps() {
+  const L = new T.GLTFLoader();
+  L.setMeshoptDecoder(window.MeshoptDecoder);
+  const out = {};
+  await Promise.all(Object.keys(PROP_SIZE).map(async (k) => {
+    out[k] = (await L.loadAsync(new URL(`models/props/${k}.glb`, import.meta.url).href)).scene;
+  }));
+  props = out;
+}
+function propModel(kind) {
+  const g = new T.Group(), m = props[kind].clone();
+  m.scale.multiplyScalar(PROP_SIZE[kind]); m.position.multiplyScalar(PROP_SIZE[kind]);
+  m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  g.add(m);
+  return g;
+}
 function buildObject(kind) {
+  if (props?.[kind]) return propModel(kind);
   const vox = objectVoxels(kind), alive = new Uint8Array(vox.count).fill(1), skin = new Uint8Array(vox.count).fill(1);
   const g = new T.Group(), mesh = new T.InstancedMesh(cube(), objMat, vox.count);
   mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
@@ -670,7 +691,7 @@ export class View {
       if (e.type === 'slam' && this.fx) this.fx.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.5});
       if (e.type === 'hit') { if (!this.fx) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
       if (e.type === 'block') { this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
-      if (e.type === 'break') { if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
+      if (e.type === 'break') { if (props?.[e.kind]) this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.2}); else if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
       if (e.type === 'thud') this.shake = Math.max(this.shake, 0.12);
     }
@@ -734,6 +755,31 @@ export class View {
       }
       m.position.set(o.x, o.y || 0, o.z);
       if (o.vx !== undefined) m.rotation.z -= o.vx * dt * 0.9;
+      else if (OBJECT_KINDS[o.kind].swing && props?.[o.kind]) { m.rotation.z = -Math.PI / 2; m.position.x -= PROP_SIZE[o.kind] / 2; m.position.y = 0.07; }
+    }
+    for (const f of g.fighters) {   // and what people are carrying, in their hands
+      const p = f.hold && props?.[f.hold.kind] && this.puppets.get(f.id);
+      if (!p || f.away) continue;
+      const id = 'hold' + f.id; seen.add(id);
+      let m = this.objs.get(id);
+      if (m && m.userData.kind !== f.hold.kind) { this.scene.remove(m); m = null; }
+      if (!m) { m = buildObject(f.hold.kind); m.userData.kind = f.hold.kind; this.objs.set(id, m); this.scene.add(m); }
+      p.root.updateMatrixWorld(true);
+      const b = p.actor.bones, size = KINDS[f.kind].size;
+      b.RightHand.getWorldPosition(m.position);
+      m.scale.setScalar(size);
+      if (OBJECT_KINDS[f.hold.kind].swing) {
+        const d = m.position.clone().sub(b.RightForeArm.getWorldPosition(new T.Vector3())).normalize();
+        d.y += 0.9;
+        m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+        m.position.addScaledVector(d, -0.14);
+      } else {   // the big things take both arms
+        m.position.add(b.LeftHand.getWorldPosition(new T.Vector3())).multiplyScalar(0.5);
+        m.position.y -= PROP_SIZE[f.hold.kind] * 0.3;
+        m.position.x += f.face * 0.12;
+        m.rotation.set(0, 0, 0);
+      }
+      m.visible = p.root.visible;
     }
     for (const [id, m] of this.objs) if (!seen.has(id)) { this.scene.remove(m); this.objs.delete(id); }
     seen.clear();
@@ -742,7 +788,8 @@ export class View {
       let m = this.coins.get(c.id);
       if (!m) {
         m = new T.Group();
-        if (c.heal) {   // a dumpling
+        if (c.heal && props) m.add(propModel('food'));
+        else if (c.heal) {   // a dumpling
           part(m, ball(), 0xfff1d0, [0.25, 0.19, 0.2], [0, 0.06, 0], 0.02);
           part(m, cone(), 0xfff1d0, [0.11, 0.17, 0.09], [0, 0.29, 0], 0.016);
         } else part(m, tube(), 0xffd23f, [0.19, 0.06, 0.19], [0, 0, 0], 0.02).rotation.x = Math.PI / 2;

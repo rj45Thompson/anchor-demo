@@ -627,5 +627,15 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   let threw = false; try { C.loadData(h, {nope: 1}); } catch { threw = true; }
   check(threw, 'a save that is not ours is refused'); }
 
+{ C.setBelt(true);
+  const g = C.newGame({area: 'market'}), p = g.players[0];
+  check(g.objects.length === C.AREAS.market.objects.length, 'the belt street has its crates and weapons on it');
+  const box = g.objects.find((o) => o.kind === 'crate');
+  g.spawnT = 1e9; g.objects = [box]; box.hp = 1; p.x = box.x - 1; p.z = box.z; p.face = 1;
+  C.step(g, 1 / 60, [{punch: true}]);
+  for (let i = 0; i < 40 && g.objects.length; i++) C.step(g, 1 / 60, [{}]);
+  check(!g.objects.length && g.coins.some((c) => c.heal === 25), 'a smashed crate has food in it');
+  C.setBelt(false); }
+
 console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} passed`);
 process.exit(bad ? 1 : 0);
