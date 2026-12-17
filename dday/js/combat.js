@@ -343,6 +343,18 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     },
     mark(b, on, range = Infinity) {
       let n = 0;
+      // the nearest man coming in wears a ring where the rounds have to go to meet him
+      let ring = document.getElementById('leadmark');
+      if (!ring) { ring = document.createElement('i'); ring.id = 'leadmark'; ring.hidden = true; marks[0].parentElement.appendChild(ring); }
+      let tgt = null, td = 1300;
+      if (on) for (const e of b.enemies) { const d = Math.hypot(...e.p); if (e.state === 'run' && d < td && (e.firing || d <= range)) { td = d; tgt = e; } }
+      if (tgt) {
+        p.fromArray(tgt.p.map((x, k) => x + tgt.v[k] * td / 880));
+        const behind = v.copy(p).applyMatrix4(camera.matrixWorldInverse).z > -2;
+        p.project(camera);
+        ring.hidden = behind || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
+        ring.style.transform = `translate(${(p.x + 1) / 2 * innerWidth}px, ${(1 - p.y) / 2 * innerHeight}px)`;
+      } else ring.hidden = true;
       if (on) for (const e of b.enemies) {
         if (e.state === 'down' || n >= marks.length) continue;
         // in the murk only the close ones are marked, and anyone who is shooting

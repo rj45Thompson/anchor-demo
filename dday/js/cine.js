@@ -234,7 +234,7 @@ export function makeCine(o) {
     };
     const m = V(), d = V();
     return {
-      len: 10.4, open: true, text: '5/6 June 1944 · Over the Channel',
+      len: 10.4, rate: 2.6, open: true, text: 'Keep her flying until the bombs drop',
       shot(t, dt) {
         const [az, el] = aimAt(t);
         setTurret(az, el);
@@ -433,9 +433,10 @@ export function makeCine(o) {
       const down = !!pad && [0, 1, 2, 3, 9].some((i) => pad.buttons[i]?.pressed);
       if (down && !padWas && armed()) { padWas = down; finish(); return false; }
       padWas = down;
-      if (!run.hold) run.t += dt;
+      const rdt = dt * (run.rate || 1);
+      if (!run.hold) run.t += rdt;
       if (run.t >= run.len) { finish(); return S.mode !== 'play'; }
-      pose(run.hold ? 0 : dt);
+      pose(run.hold ? 0 : rdt);
       const w = run.world;
       const shown = w ? w.battle : battle, night = world.update(S.t + run.t, dt, shown, w ? w.mode : 'cine', storm.flash);
       storm.update(dt, {mode: 'cine'}, shown, night, sound, combat);

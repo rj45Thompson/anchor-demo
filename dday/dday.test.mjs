@@ -261,10 +261,10 @@ check(engineFires(75)[0].fire && engineFires(95).length === 3, 'it catches fire,
 
 // ---- skipping the quiet
 B = newBattle(); B.t = 30; B.wave = 1;
-check(skipTo(B) === WAVES[1].t - 3, 'a clear sky skips to just before the next wave');
+check(skipTo(B) === WAVES[1].t - 1, 'a clear sky skips to just before the next wave');
 B.enemies.push({state: 'run'});
 check(skipTo(B) === null, 'no skipping while a bandit is flying');
-B.enemies = [{state: 'down'}]; B.t = WAVES[1].t - 7;
+B.enemies = [{state: 'down'}]; B.t = WAVES[1].t - 3;
 check(skipTo(B) === null, 'no skipping when the next wave is moments away');
 B = newBattle(); B.t = 196; B.wave = 5;
 check(skipTo(B) === FLAK.from, 'the skip stops where the flak starts');
@@ -276,7 +276,7 @@ B = newBattle(); B.t = 60; B.wave = 2;
 for (let t = 0; t < LULL - 1; t += 0.5) stepLull(B, 0.5);
 check(B.t === 60, 'a short clear spell is left alone');
 stepLull(B, 1.5);
-check(B.t === WAVES[2].t - 3, 'a long one runs on to just before the next wave');
+check(B.t === WAVES[2].t - 1, 'a long one runs on to just before the next wave');
 B = newBattle(); B.t = 60; B.wave = 2; B.enemies.push({state: 'run'});
 for (let t = 0; t < 30; t++) stepLull(B, 1);
 check(B.t === 60, 'the clock never jumps while a bandit is up');

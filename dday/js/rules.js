@@ -100,7 +100,7 @@ export const FLAK = {from: 208, perSec: [2, 8], nearChance: 0.0125, hit: [3, 6]}
 export const FALL_TIME = 11, LOST_TIME = 5;
 
 export const WAVES = [
-  {t: 5, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
+  {t: 2.5, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
   {t: 55, kind: 'fw190', n: 3, az: 95, el: 6, call: 'Focke-Wulfs, {}. Son of a bitch'},
   {t: 98, kind: 'bf109', n: 3, az: -85, el: -34, call: 'Coming up under us, {}'},
   {t: 142, kind: 'fw190', n: 4, az: 180, el: 10, call: 'Four of the bastards on our tail, {}'},
@@ -115,9 +115,11 @@ export function makeRandom(seed) {
 }
 
 // a clear sky does not stay clear for long: after this many seconds with nobody to shoot, the clock runs on to the next contact
-export const LULL = 9;
+export const LULL = 6;
+// somebody to shoot at: not falling, and not on his way home for good
+const inTheFight = (e) => e.state !== 'down' && !(e.state === 'away' && e.passes <= 1 && len3(e.p) > 1300);
 export function stepLull(b, dt) {
-  b.lull = b.phase === 'run' && !b.enemies.some((e) => e.state !== 'down') ? b.lull + dt : 0;
+  b.lull = b.phase === 'run' && !b.enemies.some(inTheFight) ? b.lull + dt : 0;
   if (b.lull < LULL) return;
   const to = skipTo(b);
   if (to !== null) { b.t = to; b.lull = 0; }
@@ -200,9 +202,9 @@ export function stepBattle(b, dt) {
 // while the sky is clear the gunner may skip ahead. Where to, or null if there is nothing to skip:
 // never past the next wave's approach, and never past the start of the flak.
 export function skipTo(b) {
-  if (b.phase !== 'run' || b.t < 5 || b.t >= FLAK.from || b.enemies.some((e) => e.state !== 'down')) return null;
-  const wave = WAVES[b.wave], to = Math.min(wave ? wave.t - 3 : FLAK.from, FLAK.from);
-  return to - b.t > 6 ? to : null;
+  if (b.phase !== 'run' || b.t < 5 || b.t >= FLAK.from || b.enemies.some(inTheFight)) return null;
+  const wave = WAVES[b.wave], to = Math.min(wave ? wave.t - 1 : FLAK.from, FLAK.from);
+  return to - b.t > 3 ? to : null;
 }
 
 function flak(b, dt, ev) {
