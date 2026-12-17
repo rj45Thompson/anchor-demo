@@ -9,7 +9,6 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 4. WAITING on an AAA source: UI art (logo, planks, board, scoreboard plank, buoys, stick, bitmap font) was drawn by tests/make_ui.py; replace with art from a professional tool.
 5. WAITING on an AAA source: sand texture, sea cubes, sky, clouds, gulls and court lines are code-built in world.js; replace with Meshy models and professional textures.
 6. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti is drawn in code; replace with professional art and effects.
-7. WAITING on the Tripo batch: a second spectator (woman, being re-rolled) to mix into the crowd.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -55,6 +54,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Hits, digs, dives, landings and super slams use effects baked from the professional VFX packs; the code-drawn particles are gone.
 - The ball is a real volleyball model (Tripo, SS-01), re-centred and sized to the ball the rules use.
 - The crowd is the Tripo voxel spectator, simplified and drawn about a hundred times in different clothes; the net and posts are the Tripo model.
+- The crowd is a mix of both Tripo spectators, man and woman, each in different clothes.
 
 ## WAITING ON RJ
 
@@ -108,3 +108,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 38: vfx row: dust, sparks, stars and a small explosion from vfx/lib, in the 3D scene. No splash: the ball never reaches the sea. Checked: unit tests, full play.py with a new check that effects load and fire, four frames. Not checked: frame rate on a real phone.
 - 2026-12-16 tick 39: Tripo volleyball fitted in place of the code-built sphere. Checked: unit tests, full play.py, a frame on the court. Not checked: a real phone.
 - 2026-12-16 tick 40: Tripo spectator and net fitted. Checked: unit tests, full play.py, frames on the court. Not checked: frame rate on a real phone.
+- 2026-12-16 tick 41: second Tripo spectator mixed into the crowd. Checked: unit tests, full play.py, a frame on the court. Not checked: frame rate on a real phone.
