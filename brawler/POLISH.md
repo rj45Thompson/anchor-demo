@@ -70,6 +70,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Mags has her own model from the Tripo batch (ST-01), in place of the stand-in; the rest of the cast follows the same way: copy the glb into brawler/models/ and add it to OWN in view.js. d09c0a24
 - Six more fighters on their own Tripo models: Dez, Nok (new on the select screen), Dock Rat, Butcher, Suit and Silas Stark. Still stand-ins: Enforcer, Big Cole, Mother Iron, The Auditor (and Kai on select). cb5b909d
 - A heavy hit drew a white dashed pixel box in the air; hits now throw sparks and slams kick up dust.
+- Enforcer, Big Cole, Mother Iron and The Auditor have their own Tripo bodies: every gang fighter and boss is now his or her own character. Kai split off from the Auditor model so the player pick is unchanged.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -135,3 +136,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 Mags. Checked: guard and roundhouse frames in game, 288 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 the cast. Checked: the select screen with the new models, 288 rule checks, fps.py, play.py, tour.py, online.py. Not checked: each new fighter mid-fight by eye, load time on mobile data.
 - 12-16 20:45 hit effects: pixel art out, sparks and dust in; checked on a film strip.
+- 12-16 21:19 last four Tripo fighters in; each looked at in a fight on the street.
