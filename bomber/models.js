@@ -6,9 +6,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export const COLORS = [0xff6f91, 0x59e6ff, 0xffd166, 0x9be564];
 export const CSS = ['#ff6f91', '#59e6ff', '#ffd166', '#9be564'];
-export const KEYS = ['tanuki', 'kitsune', 'neko', 'usagi', 'bomb', 'crate', 'pillar', 'i_bomb', 'i_fire', 'i_speed', 'i_kick', 'i_shield', 'i_megafire'];
+export const KEYS = ['tanuki', 'kitsune', 'neko', 'usagi', 'bomb', 'crate', 'pillar', 'wall', 'i_bomb', 'i_fire', 'i_speed', 'i_kick', 'i_shield', 'i_megafire'];
 // how tall each loaded model should stand, in tiles
-const HEIGHT = { tanuki: 1.0, kitsune: 1.0, neko: 1.0, usagi: 1.05, bomb: 1.08, crate: 0.95, pillar: 1.15, i_bomb: 0.6, i_fire: 0.6, i_speed: 0.6, i_kick: 0.6, i_shield: 0.6, i_megafire: 0.6 };
+const HEIGHT = { tanuki: 1.0, kitsune: 1.0, neko: 1.0, usagi: 1.05, bomb: 1.08, crate: 0.95, pillar: 1.15, wall: 0.78, i_bomb: 0.6, i_fire: 0.6, i_speed: 0.6, i_kick: 0.6, i_shield: 0.6, i_megafire: 0.6 };
 const loaded = {};   // key -> {scene, clips}
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0, ...o });
 const mesh = (g, m, s = [1, 1, 1], p = [0, 0, 0]) => { const x = new THREE.Mesh(g, m); x.scale.set(...s); x.position.set(...p); x.castShadow = true; x.receiveShadow = true; return x; };
@@ -23,7 +23,10 @@ export async function loadModels(onProgress) {
       if (!have.includes(k)) throw 0;
       const gltf = await loader.loadAsync(new URL(`./models/${k}.glb`, import.meta.url).href);
       const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3()), s = (HEIGHT[k] || 1) / (size.y || 1);
-      const wrap = new THREE.Group(); gltf.scene.scale.setScalar(s); gltf.scene.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
+      // a wall block fills its tile; a lantern fills most of one, so it reads as solid; a charm fits by its longest side, however flat it is
+      const foot = { wall: 1, pillar: 0.9 }[k], u = k.startsWith('i_') ? (HEIGHT[k] || 0.6) / Math.max(size.x, size.y, size.z) : s;
+      const sx = foot ? foot / size.x : u, sz = foot ? foot / size.z : u;
+      const wrap = new THREE.Group(); gltf.scene.scale.set(sx, u, sz); gltf.scene.position.set(-(box.min.x + box.max.x) / 2 * sx, -box.min.y * u, -(box.min.z + box.max.z) / 2 * sz);
       gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
         // Meshy exports every surface as metal; with nothing to reflect, metal renders black
         const m = o.material; if (m && 'metalness' in m) { m.metalness = 0; m.metalnessMap = null;

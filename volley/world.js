@@ -10,7 +10,7 @@ import {L, D, NET, BALL_R, whenAt} from './core.js';
 let renderer, scene, camera, W = 1, H = 1, portrait = false, wide = false;
 let fx = null, fxFired = {};
 let ball, ballGlow, ballShadow, marker, rigs = [], rigKey = null, models = null;
-let crowd = [], crowdParts = [], crowdData = [], water = null, waterData = [], clouds = [], gulls = [];
+let crowd = null, crowdData = [], water = null, waterData = [], clouds = [], gulls = [];
 let boardTex = null, boardText = '';
 let shore, city, lamps, hemi, sunLight, sandMat, venue = -1, skies = [], waterTints = [];
 
@@ -300,20 +300,6 @@ function buildBeach() {
   const floor = new T.Mesh(new T.PlaneGeometry(L * 2, D * 2), new T.MeshBasicMaterial({color: 0xfff4c8, transparent: true, opacity: 0.28, depthWrite: false}));
   floor.rotation.x = -Math.PI / 2; floor.position.y = 0.012; scene.add(floor);
 
-  for (const s of [-1, 1]) {
-    box(scene, 0xa9743c, 0.26, NET + 0.3, 0.26, 0, (NET + 0.3) / 2, s * (D + 0.45));
-    box(scene, 0xe94f4f, 0.42, 0.42, 0.42, 0, NET + 0.5, s * (D + 0.45));
-  }
-  const mesh = canvasTex(512, 64, (g) => {
-    g.strokeStyle = 'rgba(58,33,18,.8)'; g.lineWidth = 3; g.beginPath();
-    for (let x = 0; x <= 512; x += 16) { g.moveTo(x, 0); g.lineTo(x, 64); }
-    for (let y = 0; y <= 64; y += 16) { g.moveTo(0, y); g.lineTo(512, y); }
-    g.stroke();
-  });
-  const net = new T.Mesh(new T.PlaneGeometry(D * 2 + 0.9, 1.05), new T.MeshBasicMaterial({map: mesh, transparent: true, side: T.DoubleSide, depthWrite: false}));
-  net.rotation.y = Math.PI / 2; net.position.set(0, NET - 0.525, 0); scene.add(net);
-  box(scene, 0xfffae8, 0.12, 0.14, D * 2 + 0.9, 0, NET, 0, false);
-
   // the scoreboard stands behind the net, as part of the beach
   boardTex = canvasTex(512, 256, () => {});
   box(scene, 0xe8637a, 5.6, 3.1, 0.6, 0, 5.15, -D - 5.4);
@@ -324,21 +310,8 @@ function buildBeach() {
   const ads = [['MOCHI COLA', '#fff6e0', '#e63946'], ['CLAM JAM', '#ffe066', '#1d6fb8'], ['GULL AIR', '#bff3ee', '#26160e'], ['NOODLE HUT', '#ff9fb2', '#5a1020'], ['SUN GOO', '#fff6e0', '#e07a10'], ['CRAB MART', '#c9f29b', '#1f5c22']];
   ads.forEach(([t, bg, fg], i) => adBoard((i - 2.5) * 4.35, t, bg, fg));
 
-  // the crowd: rows of little cube people on a stand
-  const per = 34, crowdRows = 3, count = per * crowdRows;
-  crowdParts = [[0.6, 0.55, 0.45, 0, 0.28, 0], [0.62, 0.58, 0.55, 0, 0.86, 0], [0.66, 0.22, 0.6, 0, 1.23, -0.02], [0.09, 0.14, 0.04, -0.14, 0.9, 0.29], [0.09, 0.14, 0.04, 0.14, 0.9, 0.29]];
-  crowd = crowdParts.map(() => { const im = new T.InstancedMesh(CUBE, new T.MeshLambertMaterial(), count); im.frustumCulled = false; scene.add(im); return im; });
-  const shirts = [0xe94f4f, 0xffcc33, 0x2f7fd0, 0x58c95c, 0xff8a3d, 0xfff6e0, 0xe8637a, 0x9b7be0];
-  const skins = [0xf6c9a0, 0xe0a070, 0xb87850, 0xffdcc0, 0x8d5a38];
-  const hairs = [0x2b1a12, 0x5a3416, 0xe8b020, 0xc0392b, 0x141414, 0xf4f1de];
-  for (let row = 0; row < crowdRows; row++) {
-    box(scene, row % 2 ? 0xb8824a : 0xa9743c, 38, 0.6 + row * 0.75, 0.95, 0, (0.6 + row * 0.75) / 2, -D - 2.3 - row * 0.95);
-    for (let k = 0; k < per; k++) {
-      const n = row * per + k, x = (k - per / 2) * 1.07 + (row % 2) * 0.5;
-      crowdData.push({x, y: 0.6 + row * 0.75, z: -D - 2.3 - row * 0.95, k: rnd() * 6, hop: 0.6 + rnd() * 0.7});
-      [pick(shirts), pick(skins), pick(hairs), 0x26160e, 0x26160e].forEach((col, q) => crowd[q].setColorAt(n, c.set(col)));
-    }
-  }
+  // the stand the crowd sits on; the people are added by buildCrowd
+  for (let row = 0; row < 3; row++) box(scene, row % 2 ? 0xb8824a : 0xa9743c, 38, 0.6 + row * 0.75, 0.95, 0, (0.6 + row * 0.75) / 2, -D - 2.3 - row * 0.95);
 
   palm(-L - 3.2, -D - 0.6, 11, 0.5); palm(L + 3.2, -D - 0.9, 12, -0.55); palm(-L - 6, D - 1, 9, -0.3); palm(L + 6, D - 2, 10, 0.35);
   umbrella(-L - 5, -2.2, 0xe94f4f, 0xfff6e0); umbrella(L + 5, -2.6, 0x2f7fd0, 0xffcc33);
@@ -355,6 +328,87 @@ function buildBeach() {
     for (const s of [-1, 1]) { const w = new T.Mesh(CUBE, new T.MeshBasicMaterial({color: 0xffffff})); w.scale.set(0.8, 0.12, 0.3); w.position.x = s * 0.4; gu.add(w); }
     scene.add(gu); gulls.push(gu);
   }
+}
+
+// a model's first mesh as plain float geometry, with its node transforms baked in
+function meshOf(src) {
+  let mesh = null;
+  src.scene.updateMatrixWorld(true);
+  src.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+  const geo = new T.BufferGeometry();
+  for (const [name, a] of Object.entries(mesh.geometry.attributes)) {
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
+    geo.setAttribute(name, new T.BufferAttribute(out, a.itemSize));
+  }
+  if (mesh.geometry.index) geo.setIndex(Array.from(mesh.geometry.index.array));
+  geo.applyMatrix4(mesh.matrixWorld);
+  return {geo, material: mesh.material};
+}
+
+// The net model is short and square. Its posts go to our post positions, and its net panel is laid four times between them.
+function buildNet(src) {
+  const {geo, material} = meshOf(src);
+  const flat = geo.toNonIndexed(), pos = flat.attributes.position;
+  const inner = 0.325, postAt = 0.41, k = NET / 0.8, edge = D + 0.45 - (postAt - inner) * k;
+  const pick = (want) => {
+    const keep = [];
+    for (let t = 0; t < pos.count; t += 3) {
+      const z = (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3;
+      const y = (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3;
+      // a post is anything out at the ends, plus the caps (which lean in over the net) and anything below the net
+      if ((Math.abs(z) >= inner || y > 0.822 || (Math.abs(z) > 0.262 && (y > 0.77 || y < 0.49))) === want) keep.push(t, t + 1, t + 2);
+    }
+    const g = new T.BufferGeometry();
+    for (const [name, a] of Object.entries(flat.attributes)) {
+      const out = new Float32Array(keep.length * a.itemSize);
+      keep.forEach((v, i) => { for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a.array[v * a.itemSize + j]; });
+      g.setAttribute(name, new T.BufferAttribute(out, a.itemSize));
+    }
+    return g;
+  };
+  const posts = pick(true), pp = posts.attributes.position;
+  for (let i = 0; i < pp.count; i++) {
+    const z = pp.getZ(i), sign = Math.sign(z);
+    pp.setXYZ(i, pp.getX(i) * k, pp.getY(i) * k, sign * (edge + (Math.abs(z) - inner) * k));
+  }
+  const mat = material.clone(); mat.side = T.DoubleSide;
+  const p = new T.Mesh(posts, mat); p.castShadow = true; scene.add(p);
+  const panel = pick(false), n = 4, w = edge * 2 / n;
+  panel.scale(k, k, w / (inner * 2));
+  const see = material.clone(); see.side = T.DoubleSide; see.transparent = true; see.opacity = 0.78;
+  for (let i = 0; i < n; i++) {
+    const seg = new T.Mesh(panel, see); seg.position.z = -edge + w * (i + 0.5); seg.castShadow = true; scene.add(seg);
+  }
+}
+
+// One spectator model, drawn a hundred times; each gets their own clothes by turning the hue of the blues and greens.
+function buildCrowd(src) {
+  const {geo, material} = meshOf(src);
+  geo.rotateY(-Math.PI / 2);
+  const per = 34, rows = 3, count = per * rows, hue = new Float32Array(count);
+  const mat = material.clone();
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float aHue;\nvarying float vHue;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHue = aHue;');
+    sh.fragmentShader = 'varying float vHue;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec3 c = diffuseColor.rgb;
+        float cloth = smoothstep(1.15, 1.5, max(c.g, c.b) / max(c.r, 0.004));
+        vec3 ax = vec3(0.57735);
+        vec3 turned = c * cos(vHue) + cross(ax, c) * sin(vHue) + ax * dot(ax, c) * (1.0 - cos(vHue));
+        diffuseColor.rgb = mix(c, max(turned, vec3(0.0)), cloth);
+      }`);
+  };
+  mat.customProgramCacheKey = () => 'crowd';
+  crowd = new T.InstancedMesh(geo, mat, count);
+  crowd.frustumCulled = false;
+  for (let row = 0; row < rows; row++) for (let j = 0; j < per; j++) {
+    hue[row * per + j] = rnd() * Math.PI * 2;
+    crowdData.push({x: (j - per / 2) * 1.07 + (row % 2) * 0.5, y: 0.6 + row * 0.75, z: -D - 2.3 - row * 0.95,
+      k: rnd() * 6, hop: 0.6 + rnd() * 0.7, size: 1.32 + rnd() * 0.22, turn: (rnd() - 0.5) * 0.7});
+  }
+  geo.setAttribute('aHue', new T.InstancedBufferAttribute(hue, 1));
+  scene.add(crowd);
 }
 
 function drawBoard(m) {
@@ -407,8 +461,8 @@ export async function init(canvas) {
       }
     }
   };
-  let ballSrc;
-  [ballSrc, ...models] = await Promise.all(['volleyball', ...KIDS].map(get));
+  let ballSrc, netSrc, fanSrc;
+  [ballSrc, netSrc, fanSrc, ...models] = await Promise.all(['volleyball', 'net-and-posts', 'spectator-man', ...KIDS].map(get));
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
@@ -421,7 +475,7 @@ export async function init(canvas) {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, {left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 45});
   scene.add(sun);
-  buildBeach(); buildBall(ballSrc); setVenue(0);
+  buildBeach(); buildNet(netSrc); buildCrowd(fanSrc); buildBall(ballSrc); setVenue(0);
   // the effects come in behind the title: a match is playable before they arrive
   loadFx(T, scene, ['fire', 'impact']).then((f) => { fx = f; }, (e) => console.warn('Saltwater Slam: the effects did not load', e));
 }
@@ -539,13 +593,12 @@ export function render(m, t, dt, cheer, shake, versus) {
   water.instanceMatrix.needsUpdate = true;
   crowdData.forEach((q, i) => {
     const bob = Math.abs(Math.sin(t * (cheer > 0 ? 7 : 1.8) * q.hop + q.k)) * (cheer > 0 ? 0.5 : 0.07);
-    crowdParts.forEach(([w, h, d, x, y, z], j) => {
-      dummy.position.set(q.x + x, q.y + bob + y, q.z + z);
-      dummy.scale.set(w, h, d); dummy.updateMatrix();
-      crowd[j].setMatrixAt(i, dummy.matrix);
-    });
+    dummy.position.set(q.x, q.y + bob, q.z); dummy.rotation.set(0, q.turn, 0); dummy.scale.setScalar(q.size);
+    dummy.updateMatrix();
+    crowd.setMatrixAt(i, dummy.matrix);
   });
-  for (const c of crowd) c.instanceMatrix.needsUpdate = true;
+  crowd.instanceMatrix.needsUpdate = true;
+  dummy.rotation.set(0, 0, 0);
   clouds.forEach((c, i) => { c.position.x = ((t * (0.7 + i * 0.2) + i * 28) % 140) - 70; });
   gulls.forEach((g, i) => {
     g.position.set(((t * (2.5 + i) + i * 22) % 60) - 30, 8 + i * 1.2 + Math.sin(t * 1.7 + i) * 0.4, -15 - i * 4);

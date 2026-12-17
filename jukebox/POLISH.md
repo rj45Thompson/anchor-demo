@@ -22,6 +22,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 
 ## Next
 - [ ] Fret catcher buttons: replace the code-built receptors with the Tripo model (C:/Users/r_jay/.claude/games-polish/tripo-out/jukebox/fret-catcher-button.glb; meshopt, needs setMeshoptDecoder; pivot bottom-centre; tint the cap per lane). Done when all five catchers are the model in their lane colours, still sink and light on a press, on both highways in split screen, at 55+ fps. Note gem and fretboard are coming in the same folder.
+- [ ] Highway fretboard: fit the Tripo neck (same folder, guitar-neck-highway.glb; a thick block with the fretboard on one face, tiled along the highway). Done when the road is the model, scrolls with the song, gems and catchers sit flush on it, Song Road still bends (or keeps the code-built road there), split screen at 55+ fps.
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
