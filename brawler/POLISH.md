@@ -93,6 +93,7 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - RJ 12-17 (somebody's sister has been abducted): a new game opens with four painted panels and a line each, skippable. Wren, the player's little sister, is taken in a van by Stark's crews; the four streets are the trail.
 - Story, part two: walking onto each street says where Wren's trail has got to, and each boss steps out with a line about her (Big Cole drove the van, Mother Iron kept her in the cold room, the Auditor has her on a list, Stark says she was never the point).
 - Story, parts three and four: Big Cole, Mother Iron and the Auditor each leave something of Wren's (her scarf, her bus pass, a list with top floor beside her name), kept in the pause menu. The ending is Wren on the top floor, having already worked the lock.
+- RJ 12-17 (close-up lost something): the close-up is much closer (the fighter fills the screen like the first jab demo), and on PC the fighters and bosses upgrade after the game starts to full quality bodies (80k triangles, 2048 px textures, from the original rigs) in place of the light ones (40k, 1024 px). Phones keep the light ones.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
