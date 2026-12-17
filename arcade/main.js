@@ -63,7 +63,7 @@ function start() {
   const game = createGameOverlay({
     // the hall stands still and silent under a game, and comes back as it was
     onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
-    onClose() { lobby.pause(false); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
+    onClose() { lobby.pause(false); lobby.pushIn(null); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
   // arcade-profile: your name and avatar (profile.js). A first visit opens on the card; the hall goes online once it is made
   let wentOnline = false;
   // a new profile starts on the Boss Ripper hero you play, else on a random avatar (a lobby of first-timers is not a crowd of one hero)
@@ -83,7 +83,19 @@ function start() {
   const machines = createMachines(view.showcase.THREE, lobby.root, {V: view.showcase, hall: lobby.hall, high: DETAIL === 'high'});
 
   /* ---------------- playing a machine ---------------- */
+  let pushing = false;
   function play(s) {
+    if (leaving || pushing) return;
+    // in the hall the camera pushes into the machine's screen first, then the game starts
+    if (ROOM === 'hall' && !s.cab.door && !(s.cab.broken && coarse)) {
+      pushing = true; auto = null; lobby.halt(); lobby.pushIn(s);
+      if (coarse || s === boss) setTimeout(() => { $('#hubFade').style.opacity = 1; }, 380);
+      setTimeout(() => { pushing = false; start2(s); }, 620);
+      return;
+    }
+    start2(s);
+  }
+  function start2(s) {
     if (leaving) return;
     auto = null; lobby.halt();
     if (ROOM === 'hall' && !s.cab.door && !s.cab.broken) try { localStorage.setItem('arcade.last', s.cab.id); } catch (e) { /* a private window keeps nothing */ }

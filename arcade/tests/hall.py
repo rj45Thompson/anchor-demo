@@ -75,7 +75,7 @@ with sync_playwright() as p:
             total = sum(got.values())
             ok(total < TOWN[tag] - 1e6, f'{tag}: the lobby downloads {total / 1e6:.1f} MB, the town was {TOWN[tag] / 1e6:.1f} MB')
             seen = pg.evaluate(SEEN)
-            ok(len(seen) >= (5 if tag == 'upright' else 10), f'{tag}: machines on screen at the door: {len(seen)} {seen}')
+            ok(len(seen) >= (3 if tag == 'upright' else 5) and 'bossripper' in seen, f'{tag}: machines on screen at the door (the camera is close since RJ 12-17 "more zoomed in"): {len(seen)} {seen}')
             ms = pg.evaluate(FRAMES)
             ok(ms < 17.5, f'{tag}: median frame {ms:.1f} ms')
             if SHOTS: pg.screenshot(path=str(SHOTS / f'{tag}_hall.png'))

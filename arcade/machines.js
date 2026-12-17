@@ -6,11 +6,12 @@ import {PLACED, cabinetAt, BOSS_ID, DOOR} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
 
-// where each model's own screen and name board are, as shares of its height: [width, height, centre y, z, lean back in radians]
+// where each model's own screen glass and name panel are, measured off the models: [width, height, centre y, z of the surface, lean, centre x],
+// lengths as shares of the model's height. The picture lies on that surface, inside the model's own bezel: nothing hangs in front of the body
 export const FIT = {
-  retro: {screen: [0.374, 0.292, 0.703, 0.1, 0], name: [0.44, 0.138, 0.94, 0.268, 0]},
-  neon: {screen: [0.335, 0.30, 0.66, 0.17, -0.22], name: [0.39, 0.122, 0.936, 0.235, 0]},
-  boss: {screen: [0.274, 0.19, 0.592, 0.038, -0.273], name: [0.36, 0.113, 0.848, 0.124, -0.03]},
+  retro: {screen: [0.256, 0.192, 0.645, 0.019, -0.277, -0.007], name: [0.302, 0.094, 0.923, 0.055, 0.055, -0.004]},
+  neon: {screen: [0.276, 0.207, 0.645, 0.017, -0.337, 0], name: [0.318, 0.077, 0.924, 0.045, 0, 0]},
+  boss: {screen: [0.258, 0.19, 0.596, 0.034, -0.283, 0.001], name: [0.286, 0.104, 0.853, 0.119, -0.07, 0]},
 };
 const NEAR = 7.5;
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -24,9 +25,9 @@ export function createMachines(T, root, {V, hall, high}) {
   for (const s of PLACED) {
     const boss = s.cab.id === BOSS_ID, kind = boss ? 'boss' : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, up = boss ? 0.24 : 0;
     const g = new T.Group(); g.position.set(s.x, up, s.z); g.rotation.y = s.yaw; root.add(g);
-    const face = ([w, hh, y, z, lean], map, pad) => {
-      const back = new T.Mesh(new T.PlaneGeometry(w * h + pad, hh * h + pad), dark); back.position.set(0, y * h, z * h); back.rotation.x = lean; g.add(back);
-      const m = new T.Mesh(new T.PlaneGeometry(w * h, hh * h), new T.MeshBasicMaterial({map, fog: false})); m.position.set(0, y * h, z * h + 0.012); m.rotation.x = lean; g.add(m); return m;
+    const face = ([w, hh, y, z, lean, x], map, pad) => {
+      const back = new T.Mesh(new T.PlaneGeometry(w * h + pad, hh * h + pad), dark); back.position.set(x * h, y * h, z * h); back.rotation.x = lean; g.add(back);
+      const m = new T.Mesh(new T.PlaneGeometry(w * h, hh * h), new T.MeshBasicMaterial({map, fog: false})); m.position.set(x * h, y * h, z * h + 0.008); m.rotation.x = lean; g.add(m); return m;
     };
     // the live screen keeps its 4:3 picture: a taller glass gets the game's name above and below it
     const art = screenDraw(s.cab), paint = !s.cab.broken ? art : (c) => {
@@ -41,11 +42,9 @@ export function createMachines(T, root, {V, hall, high}) {
       c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('INSERT COIN', 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
     };
     const tex = canvasTex(T, 256, H, (c) => draw(c, 0));
-    const scr = face(F.screen, tex, 0.07), name = face(F.name, marqueeTex(T, s.cab), 0.05);
-    // the machine's own colour: lit edges down the front and a pool of light on the carpet
-    const edge = new T.MeshBasicMaterial({color: new T.Color(s.cab.color).multiplyScalar(s.cab.broken ? 0.18 : 1.4), fog: false});
+    const scr = face(F.screen, tex, 0.02), name = face(F.name, marqueeTex(T, s.cab), 0.01);
+    // the machine's own colour: a pool of light on the carpet
     if (s.cab.broken) name.material.color.setScalar(0.4);
-    for (const k of [-1, 1]) { const e = new T.Mesh(new T.BoxGeometry(0.035, h * 0.36, 0.035), edge); e.position.set(k * (boss ? 0.268 : 0.236) * h, h * 0.22, (kind === 'retro' ? 0.2 : 0.21) * h); g.add(e); }
     const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: s.cab.broken ? 0.06 : boss ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
     pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (boss ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; hit.visible = false; g.add(hit); picks.push(hit);   // a ray still finds it; it is never drawn

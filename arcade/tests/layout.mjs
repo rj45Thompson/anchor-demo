@@ -19,6 +19,8 @@ for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) 
 for (const s of list) ok(inBlock(s.x, s.z) && Math.abs(s.x) < HALL.x - 1 && s.z > HALL.back + DEPTH * s.h / 2, s.cab.id + ': stands outside the walk area and inside the walls');
 const boss = list.find((s) => s.cab.id === BOSS_ID);
 ok(boss && boss.x === 0 && list.every((s) => s === boss || s.h < boss.h), 'Boss Ripper stands in the middle and is the biggest');
+// RJ 12-17 "Make the games laid out so the screens show": every machine faces the floor and the camera
+ok(list.every((s) => s.yaw === 0 && s.z === boss.z), 'every machine stands in the back row, facing the player and the camera: ' + list.filter((s) => s.yaw !== 0 || s.z !== boss.z).map((s) => s.cab.id).join(' '));
 // RJ 12-16 "They are very crowded": neighbours stand at least twice as far apart as in the old horseshoe (1.66 m), centre to centre
 for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const d = Math.hypot(list[i].x - list[j].x, list[i].z - list[j].z); ok(d >= 3.2, 'at least 3.2 m between machines: ' + list[i].cab.id + '/' + list[j].cab.id + ' ' + d.toFixed(2)); }
 ok(WALK.x <= STREET.x && WALK.z0 >= STREET.z0 && WALK.z1 <= STREET.z1, 'the whole walk area is inside what the live lobby server allows');
