@@ -62,7 +62,7 @@ export function cabinet(g) {
   document.body.append(stage, pad, top, turn, status, paused, start);
   top.hidden = true;
 
-  let ci = null, ac = null, gain = null, soundAt = 0, isPaused = false, muted = false, frames = 0, soundSamples = 0, soundPeak = 0, ended = false, net = null;
+  let ci = null, ac = null, gain = null, soundAt = 0, isPaused = false, muted = localStorage.getItem('classics.muted') === '1', frames = 0, soundSamples = 0, soundPeak = 0, ended = false, net = null;
   const down = new Map();   // key number -> how many sources hold it
   const unlock = [];        // puts each toggle button (RUN, AUTO) back to off
   const log = [];           // the last keys sent, for the browser check
@@ -198,9 +198,11 @@ export function cabinet(g) {
   pauseBtn.addEventListener('click', () => { pauseBtn.blur(); setPaused(!isPaused); });
   paused.addEventListener('pointerdown', (e) => { e.preventDefault(); setPaused(false); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+  if (muted) muteBtn.textContent = 'SOUND OFF';
   muteBtn.addEventListener('click', () => {
     muteBtn.blur();
     muted = !muted;
+    try { localStorage.setItem('classics.muted', muted ? '1' : ''); } catch {}
     if (gain) gain.gain.value = muted ? 0 : 1;
     muteBtn.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
   });
@@ -252,7 +254,7 @@ export function cabinet(g) {
     status.hidden = false;
     status.textContent = 'LOADING';
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) { ac = new Ctx(); gain = ac.createGain(); gain.connect(ac.destination); ac.resume(); }   // inside the tap, or a phone stays silent
+    if (Ctx) { ac = new Ctx(); gain = ac.createGain(); gain.gain.value = muted ? 0 : 1; gain.connect(ac.destination); ac.resume(); }   // inside the tap, or a phone stays silent
     await new Promise((ok, no) => {
       const s = el('script', {src: HERE + 'emulators.js'});
       s.onload = ok; s.onerror = () => no(new Error('emulator did not load'));

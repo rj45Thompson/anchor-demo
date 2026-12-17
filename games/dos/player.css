@@ -92,3 +92,7 @@ button:focus-visible{outline:2px solid #59e6ff;outline-offset:1px}
 /* how to get playing, on a phone: one line along the top of the picture until the first MENU or OK */
 #how{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));max-width:calc(100vw - 2 * 176px);padding:6px 10px;background:#05030aee;color:#ffd166;font:700 12.5px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}
 @media (orientation:portrait){#how{top:48px;max-width:calc(100vw - 24px)}}
+/* paused: SOUND, FULL SCREEN and CLOSE stay above the veil; the game's own keys do not, so a tap on them resumes */
+body:has(#paused:not([hidden])) #top{z-index:4}
+body:has(#paused:not([hidden])) #menu{z-index:4;pointer-events:none}
+body:has(#paused:not([hidden])) #menu :is(#full,#close){pointer-events:auto}
