@@ -175,23 +175,24 @@ const H = 32; let W = 24;                       // the playfield, world units; W
 const cam = new THREE.OrthographicCamera(-12, 12, 16, -16, 0.1, 100); cam.position.z = 50;
 
 /* ---- the planet: one shader. Ocean, reefs, islands with lit relief, cloud shadows. No textures. */
-const groundU = { uT: { value: 0 }, uScroll: { value: 0 }, uAspect: { value: 1 }, uDark: { value: 0 }, uOrbit: { value: 0 }, uSea: { value: null }, uMask: { value: null } };
+const groundU = { uT: { value: 0 }, uScroll: { value: 0 }, uAspect: { value: 1 }, uDark: { value: 0 }, uOrbit: { value: 0 }, uSea: { value: null }, uMask: { value: null }, uCloud: { value: null } };
 /* the ground is a looping picture of Tripo islands rendered from above, with a matching land mask */
-for(const [key, file] of [['uSea', 'sea.webp'], ['uMask', 'land-mask.png']]){
+for(const [key, file] of [['uSea', 'sea.webp'], ['uMask', 'land-mask.png'], ['uCloud', 'clouds.webp']]){
   const tx = new THREE.TextureLoader().load('./assets/squadron/' + file);
-  tx.wrapS = THREE.MirroredRepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
+  tx.wrapS = key === 'uCloud' ? THREE.RepeatWrapping : THREE.MirroredRepeatWrapping; tx.wrapT = THREE.RepeatWrapping;
   groundU[key].value = tx;
 }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: groundU, depthWrite: false,
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.999,1.); }',
-  fragmentShader: `precision highp float; varying vec2 vUv; uniform float uT,uScroll,uAspect,uDark,uOrbit; uniform sampler2D uSea,uMask;
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform float uT,uScroll,uAspect,uDark,uOrbit; uniform sampler2D uSea,uMask,uCloud;
   vec2 map(vec2 p){ return vec2(p.x/10.+.5, p.y/20.); }
   float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
   float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*ns(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
   float land(vec2 p){ return texture2D(uMask, map(p)).r; }
+  float cloud(vec2 q){ return smoothstep(.08,.6,texture2D(uCloud,q*.42).r)*smoothstep(.45,.68,fbm(q*.55)); }
   void main(){
     vec2 sc=vec2((vUv.x-.5)*uAspect, vUv.y-.5);
     float R=mix(3., .36*min(1.,uAspect), uOrbit), r=length(sc);
@@ -200,8 +201,8 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMat
     vec2 p=(wp+vec2(0,.5))*5.; p.y+=uScroll;
     vec3 c=texture2D(uSea, map(p)).rgb;
     vec2 q=vec2((vUv.x-.5)*uAspect, vUv.y)*2.2; q.y+=uScroll*.75;
-    c*=1.-.38*smoothstep(.55,.75,fbm(q+vec2(.25,-.2)));
-    c=mix(c,vec3(.93,.95,.98),.55*smoothstep(.6,.82,fbm(q)));
+    c*=1.-.38*cloud(q+vec2(.14,-.11));
+    c=mix(c,vec3(.58,.63,.7)+.42*texture2D(uCloud,q*.42).r,.78*cloud(q));
     c*=1.-uDark*.62; c=mix(c,c*vec3(1.25,.6,.55),uDark);
     c*=1.-.35*pow(length(vUv-.5)*1.25,2.);
     if(uOrbit>.001){
