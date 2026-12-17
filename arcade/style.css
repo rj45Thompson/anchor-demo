@@ -214,7 +214,7 @@ body #lobby .ltop.ltop #lMe:hover{border-image-source:url(ui/plate-hover.svg)!im
 body #lobby .ltop.ltop #lMe:active{border-image-source:url(ui/plate-down.svg)!important}
 /* a touch screen has no keys to name: the walking hint is its own sentence there (with the key caps hidden the desktop one read "press · menu") */
 body:not(.desk) .card.lobby .lhelp{font-size:0}
-body:not(.desk) .card.lobby .lhelp::after{content:"Drag the stick or tap the floor to walk \b7  walk up to a machine and tap PLAY";font-size:13px}
+body:not(.desk) .card.lobby .lhelp::after{content:"Drag the stick to walk \b7  walk up to a machine and tap PLAY";font-size:13px}
 body:not(.desk) .card.lobby .lhelp *{display:none}
 
 /* the games list: a line under each name saying what the game is */
@@ -226,3 +226,11 @@ body:not(.desk) .card.lobby .lhelp *{display:none}
 body.pf #fsHint{left:12px!important;transform:none!important;top:max(8px,env(safe-area-inset-top))!important;bottom:auto!important;max-width:min(300px,34vw)!important}
 @media (orientation:portrait){body.pf #fsHint{max-width:min(330px,calc(100vw - 48px))!important}}
 @media (pointer:coarse){body #lobby .ltop #home{display:inline-flex!important;align-items:center;justify-content:center;flex:none;box-sizing:border-box;min-width:44px;min-height:44px}}
+
+/* the walking stick is the only way to move on a phone (no click-to-walk): a ring with four arrows and the word MOVE */
+#lStick{background:url(ui/stick.svg) center/contain no-repeat;border:0;opacity:.85}
+#lStick i{width:38%;height:38%;margin:-19% 0 0 -19%}
+#lStick.nudge{animation:stickNudge .7s ease-in-out 2}
+@keyframes stickNudge{50%{transform:scale(1.18);opacity:1}}
+#lobby .lhelp.nudge{opacity:1!important;visibility:visible!important;animation:helpNudge .7s ease-in-out 2}
+@keyframes helpNudge{50%{filter:brightness(1.9)}}
