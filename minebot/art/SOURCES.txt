@@ -1,1 +1,2 @@
 space-backdrop.webp: generated locally with Stable Diffusion XL base 1.0 (stabilityai/stable-diffusion-xl-base-1.0, licence CreativeML Open RAIL++-M, outputs free to use), seed 52, darkened, webp. No third-party image. Prompt: deep space astrophotography, faint teal and violet nebula wisps, sparse small stars, very dark black sky, low contrast, evenly spread, fills the frame
+asteroid.webp: a render (three.js, warm key light, teal rim, transparent) of 'Riven Asteroid', Meshy community model, CC0. Meshy_AI_Riven_Asteroid_20260802_texture_remesh_tri.glb

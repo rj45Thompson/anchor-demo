@@ -126,6 +126,8 @@ export function createTutorial() {
 export function readLearn(raw) { return raw ? JSON.parse(raw) : {}; }   // a broken value throws: the caller shows it, never resets it silently
 // aaa-tutorial-first-fight: in a local first fight the boss and the CPU specials wait while MOVE and JUMP are learned, LESSON_MAX seconds at most
 export const LESSON_STEPS = 2, LESSON_MAX = 20;
+// pt-first-boss-phone: no damage until MOVE and JUMP are done, however long that takes (lessonOn's cap only lets the attacks start)
+export const safeOn = (role, tut) => role === 'local' && !!tut && tut.index < LESSON_STEPS;
 export const lessonOn = (role, tut, t) => role === 'local' && !!tut && tut.index < LESSON_STEPS && t < LESSON_MAX;
 
 export const MOB_HINT = 'Break the guard with light hits';
@@ -153,13 +155,13 @@ export function createLearn({app, slots, view, $, coarse}) {
   const placeHint = () => { const p = $('#party').getBoundingClientRect(), under = tutor.hidden ? p : tutor.getBoundingClientRect(); mobEl.style.left = p.left + 'px'; mobEl.style.width = p.width + 'px'; mobEl.style.top = (under.bottom + 6) + 'px'; };
   const hideHint = () => { mobEl.hidden = true; markEl.hidden = true; };
   let cur = null, prevDown = {}, mobT = 0, mobKey = null;
-  const endFight = () => { if (cur && cur.started && cur.tut) mark('tut'); cur = null; prevDown = {}; };   // leaving or finishing a fight with the prompts up counts as having seen them
+  const endFight = () => { if (cur && cur.started && cur.tut) mark('tut'); if (app.S) app.S.lesson = app.S.safe = app.S.rookie = false; cur = null; prevDown = {}; };   // leaving or finishing a fight with the prompts up counts as having seen them
   tutor.querySelector('#tuSkip').addEventListener('click', () => { mark('tut'); if (cur) cur.tut = null; tutor.hidden = true; });
   function teach(dt, snap) {
     const key = app.S || app.link, play = !!snap && snap.ph === 'play' && (app.role === 'local' || app.role === 'guest') && !app.training;
     if (cur && cur.key !== key) endFight();
     if (!play) { if (cur && cur.started) endFight(); tutor.hidden = true; hideHint(); return; }
-    if (!cur) cur = {key, tut: store().tut ? null : createTutorial(), started: false, revives: 0, lessonT: 0};
+    if (!cur) cur = {key, tut: store().tut ? null : createTutorial(), started: false, revives: 0, lessonT: 0, rookie: !store().tut};
     for (const h of snap.h) { if (prevDown[h.id] && !h.down) cur.revives++; prevDown[h.id] = !!h.down; }
     // the dark intro film runs first; prompts start once the boss is up
     if (cur.tut && snap.b.state !== 'intro' && !app.menuOpen) {
@@ -175,7 +177,7 @@ export function createLearn({app, slots, view, $, coarse}) {
       }
     } else tutor.hidden = true;
     if (snap.b.state !== 'intro' && !app.menuOpen && !app.paused) cur.lessonT += dt;   // the cap counts fight time only
-    if (app.role === 'local' && app.S) app.S.lesson = lessonOn(app.role, cur.tut, cur.lessonT);
+    if (app.role === 'local' && app.S) { app.S.lesson = lessonOn(app.role, cur.tut, cur.lessonT); app.S.safe = safeOn(app.role, cur.tut); app.S.rookie = cur.rookie; }
     // first shield-bearer of the profile: a one-line hint over it while its guard is up
     if (!store().mob) {
       const {any, at: m} = hintBearer(snap.mb);
