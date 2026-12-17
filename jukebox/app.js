@@ -1403,14 +1403,27 @@ async function boot() {
     const { PhonePad } = await import(/* webpackIgnore: true */ `${RELAY}/phonepad-host.js`);
     // Each phone's buttons carry their fret's colour name (js/input.js PAD_LABELS).
     // The phone guitar (the relay's guitar.html) where the relay has it; a relay without it gets the plain pad,
-    // which plays the same game (the same buttons).
+    // which plays the same game (the same buttons). The room is kept: if this page is refreshed it takes the same
+    // room back, and the phones already in it carry on in their seats.
+    const openRoom = async (layout) => {
+      const options = { relay: RELAY, layout, seats: SEATS, labels: PAD_LABELS, keep: true };
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem("jukebox.room")); } catch { /* no storage: a fresh room */ }
+      let pads = null;
+      if (saved && saved.code && saved.key) {
+        try { pads = await PhonePad.start({ ...options, resume: saved }); } catch (e) { console.info("the last room is gone, opening a new one:", e.message); }
+      }
+      pads ||= await PhonePad.start(options);
+      try { if (pads.key) sessionStorage.setItem("jukebox.room", JSON.stringify({ code: pads.code, key: pads.key })); } catch { /* a refresh will ask for a new scan */ }
+      return pads;
+    };
     try {
-      app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "guitar", seats: SEATS, labels: PAD_LABELS }));
+      app.pads = latchPresses(await openRoom("guitar"));
       app.padLayout = "guitar";
     } catch (e) {
       if (!/layout/.test(e.message)) throw e;
       if (navigator.__phonepad) delete navigator.__phonepad;
-      app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "pad", seats: SEATS, labels: PAD_LABELS }));
+      app.pads = latchPresses(await openRoom("pad"));
       app.padLayout = "pad";
     }
     app.pads.drawQR(els.qr, 8);

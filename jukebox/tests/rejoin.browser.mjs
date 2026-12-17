@@ -138,6 +138,20 @@ try {
   await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 30000, polling: 200 }).catch(() => {});
   const three = await game.evaluate(() => ({ running: window.jukebox.running, split: window.jukebox.split }));
   check("a third phone that scans in on the results plays the next song: three highways", three.running && JSON.stringify(three.split) === "[1,2,3]", JSON.stringify(three));
+
+  // someone refreshes the TV: same room, same phones, same players, nobody scans anything
+  const before = await game.evaluate(() => window.jukebox.pads.code);
+  await game.reload();
+  await game.waitForFunction(() => window.jukebox?.pads?.code && window.jukebox.bundle && window.jukebox.backend && window.jukebox.stage, null, { timeout: 90000, polling: 250 });
+  const after = await game.evaluate(() => window.jukebox.pads.code);
+  check("a refreshed TV page takes the same room back", after === before, `${before} -> ${after}`);
+  await game.waitForFunction(() => [1, 2].every((s) => window.jukebox.known.has(s)), null, { timeout: 20000, polling: 200 }).catch(() => {});
+  check("both phones are back as players 1 and 2 without scanning again", await game.evaluate(() => [1, 2].every((s) => window.jukebox.known.has(s))));
+  await game.evaluate(() => [...document.querySelectorAll("#modes button")].find((b) => b.textContent === "Band party").click());
+  await game.evaluate(() => document.getElementById("maction").click());
+  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 45000, polling: 200 }).catch(() => {});
+  await wait(4500);
+  check("and player 2 plays the next song on the same phone", await reaches(p2));
 } finally {
   await browser.close();
 }

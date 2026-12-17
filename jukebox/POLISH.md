@@ -17,11 +17,10 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Couch scenarios
-Tested: player 1 taps frets before player 2 joins (join) · a double tap on green (join) · a phone joins mid-song (join) · reload mid-song · 5 s screen lock · tab closed and QR re-scanned mid-song · second song with no refresh · both press Play it again at once · one pauses, the other unpauses · a third person scans in on the results (all rejoin) · one tap on Stop · a stray click on Close mid-song (couch) · TV 200 ms late (couch, LAG_MS=200).
-Not tested yet: the TV page refreshed mid-song · a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · a fifth person scans · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
+Tested: player 1 taps frets before player 2 joins (join) · a double tap on green (join) · a phone joins mid-song (join) · reload mid-song · 5 s screen lock · tab closed and QR re-scanned mid-song · second song with no refresh · both press Play it again at once · one pauses, the other unpauses · a third person scans in on the results (all rejoin) · one tap on Stop · a stray click on Close mid-song (couch) · the TV page refreshed (rejoin) · TV 200 ms late (couch, LAG_MS=200).
+Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · a fifth person scans · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
-- [ ] If the TV page is refreshed, both phones are dead ("The game has closed") and both must scan again. Keep the room code across a refresh so the phones just come back.
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
@@ -51,7 +50,12 @@ Not tested yet: the TV page refreshed mid-song · a phone call covers one phone 
 - [ ] Menu at 1280x720: the info card's top edge runs into the Set up and Credits buttons. Start it below the top bar.
 - [ ] UI standard (parked until last by the producer's order; RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
 
+- [ ] After a TV refresh the setup wizard opens again although both phones are already in. If players are already joined, open on the menu with them listed.
+- [ ] A phone left in a room whose TV was closed for good waits a minute saying "The TV is reloading...". Give it a "Leave" button.
+- [ ] The relay holds a dropped phone's seat for 30 s; a phone call often lasts longer. Hold seats for the length of a song at least (5 min) for kept rooms.
+
 ## Done
+- 12-16 tick 16: refreshing the TV page no longer kills the phones. The relay has opt-in kept rooms (60 s, reclaimed with a key; other games unchanged) and the game asks for one. Relay e2e ALL PASS with 7 new checks; rejoin test reloads the TV and plays on with the same two phones.
 - 12-16 tick 14: Stop asks "End for both?" before ending a song with more than one player. Couch-test check failed before, passes after; "a third person scans in on the results" tested (works: three highways next song). tick.sh ALL GREEN.
 - 12-16 tick 13: Back and the arcade's Close are put away while a song plays (one stray click used to end it for both) and return on pause, results and menus. Couch-test check failed before, passes after; "both hit Play it again at once" tested (already one song). tick.sh ALL GREEN.
 - 12-16 tick 12: score and streak are big, on a plate beside each player's highway, off the stage sign (TV and landscape phone). New check failed before (34 px at the top), passes after; couch scenario "one pauses, the other unpauses" added to the rejoin test (already worked). tick.sh ALL GREEN.
@@ -86,3 +90,4 @@ Not tested yet: the TV page refreshed mid-song · a phone call covers one phone 
 - 12-16 tick 13: no accidental exit mid-song. Couch scenario: simultaneous rematch press. No relay deploy.
 - 12-16 tick 14: two-press Stop for multiplayer; couch scenario: late scan on the results. Next re-ranked, TV-refresh first. No relay deploy.
 - 12-16 tick 15 (upgrade): each tick was hand-typing push-and-verify and spot-checking one file; tested couch scenarios were not written down. Added tests/ship.sh (push, then wait until every changed served file matches live) and a "Couch scenarios" tested / not-tested list that step 2 draws from. No game changes.
+- 12-16 tick 16: TV refresh keeps the room and both players. Relay deployed (backward compatible), rejoin test extended. Not checked: a refresh in the middle of a running song resumes the song (it does not; the song restarts from the menu).
