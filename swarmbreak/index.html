@@ -427,7 +427,7 @@ function hurtFlash(p) {
 }
 function down(p) {
   if (p.inv > 0 || !p.alive) return;
-  hurtFlash(p);
+  hurtFlash(p); p.streak = 0;
   if ((p.hits = (p.hits || 1) - 1) > 0) { p.inv = 1.6; burst(p.x, 1.2, p.z, 24, COLS[p.i]); shake = Math.max(shake, .3); play('boom', .25, 120); return; }
   p.alive = false; p.lives--; p.wait = 1.6; p.a.g.visible = false; burst(p.x, 1, p.z, 60, COLS[p.i]); shake = .6; play('boom', .4, 0);
 }
@@ -774,6 +774,7 @@ function update(dt, pads) {
   const live = players.filter((p) => p.alive);
   if (players.every((p) => p.dev === null || (!p.alive && p.lives <= 0))) return end(false);
 
+  if (queue.length && !foes.length) spawnT = Math.min(spawnT, .35);   // an empty floor does not wait for its next lot
   if (queue.length && (spawnT -= dt) <= 0) {
     const door = DOORS[Math.floor(Math.random() * 4)], n = queue[0] === 'grunt' ? 7 : 2;
     for (let i = 0; i < n && queue.length; i++) { if (!addFoe(queue[0], door)) { queue.push(queue.shift()); break; } queue.shift(); }
@@ -804,7 +805,11 @@ function update(dt, pads) {
   for (let i = foes.length - 1; i >= 0; i--) {
     const f = foes[i];
     if (f.hp <= 0) {
-      if (f.by) f.by.cash += f.pts;
+      if (f.by) {   // ratings: every 25 kills without being hit, the winnings go up a multiple, to five
+        const was = 1 + Math.min(4, Math.floor((f.by.streak || 0) / 25)), now = 1 + Math.min(4, Math.floor((f.by.streak = (f.by.streak || 0) + 1) / 25));
+        f.by.cash += f.pts * was;
+        if (now > was) say(`RATINGS x${now}`, 1.2);
+      }
       burst(f.x, 1, f.z, f.boss ? 220 : 16); boomFx(f.boss ? 'explosion' : 'explosion-small', f.x, 1.2, f.z, f.boss ? 5 : f.kind === 'grunt' ? 1.2 : 2) || sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : f.kind === 'grunt' ? 2.4 : 4, f.boss ? 1 : .42, 0xff7a2f);
       if (!f.boss && f.kind !== 'orb') boomFx('blood', f.x, 1.2, f.z, 1.3);
       if (f.kind === 'orb') for (let k = 0; k < 6; k++) enemyFire(f, k * Math.PI / 3 + f.wob, 7);
@@ -825,7 +830,7 @@ function update(dt, pads) {
         f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = ang; f.boss.mixer.update(dt);
         f.boss.g.updateMatrixWorld(true); if (f.boss === bosses.tank) breakParts(f);
       } else {
-        const keep = f.kind === 'gunner' && d < 7 ? -.4 : 1;
+        const keep = f.kind === 'gunner' && d < 7 && (queue.length || foes.length > 5) ? -.4 : 1;   // the last few come to you: nobody chases a gunner round the set
         f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt;
         f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z));
         for (let j = i - 1; j >= 0 && j > i - 10; j--) { const o = foes[j], bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz; if (q < .7 && q > 1e-6 && !o.boss) { f.x += bx * dt * 4; f.z += bz * dt * 4; o.x -= bx * dt * 4; o.z -= bz * dt * 4; } }
