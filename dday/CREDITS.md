@@ -25,3 +25,4 @@
 - Gearbox sounds for clearing a jam (`sound/jam-*.mp3`), shared with House of Cars in this repo: lever and gear sounds from "Some sounds" by Ziph (CC0, [OpenGameArt](https://opengameart.org/node/166538)), gate and clutch from Kenney's Interface Sounds (CC0, [OpenGameArt](https://opengameart.org/content/interface-sounds)), the grind from Airborne Sound's Tools in the Sonniss #GameAudioGDC 2019 bundle (royalty-free for use in games).
 - The Spitfire Mk IX model was generated for this game with [Tripo](https://www.tripo3d.ai).
 - The B-24 Liberator and the 500 lb bomb models were generated for this game with [Tripo](https://www.tripo3d.ai).
+- The gunner in the top turret (the cutscenes) was generated for this game with [Tripo](https://www.tripo3d.ai).

@@ -191,7 +191,7 @@ export function makeStorm(scene, camera) {
       const rough = this.veil * (0.5 + 1.4 * Math.max(0, Math.sin(clock * 0.83) * Math.sin(clock * 0.29 + 1)));
       night.buffet = Math.max(night.buffet, rough + shock);
       sound.rain(playing ? W.rain : 0);
-      gunner = run && battle.phase === 'run';
+      gunner = run && battle.phase === 'run' && S.mode !== 'cine';
     },
     // before the frame is drawn: what the glass needs to know about where the gunner is looking
     frame(dt) {

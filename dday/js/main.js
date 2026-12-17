@@ -22,6 +22,7 @@ import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
 import {makeWorld, skyEnvironment} from './world.js';
 import {makeStorm} from './storm.js';
 import {makeMount, makeRounds} from './guns.js';
+import {makeCine} from './cine.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
@@ -141,7 +142,7 @@ function setStation(id) {
   for (const b of document.querySelectorAll('#stations button')) b.classList.toggle('on', b.dataset.st === id);
 }
 function moveTo(id) {
-  if (id === S.station || S.moving > 0 || S.mode !== 'play') return;
+  if (id === S.station || S.moving > 0 || S.mode !== 'play' || cine.swap(id)) return;
   S.next = id; S.moving = 0.7; S.firing = false;
 }
 setStation('ball');
@@ -149,11 +150,13 @@ setStation('ball');
 // ---- input
 const lock = () => { if (document.body.classList.contains('touch')) return; const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); };
 function start() {
+  const fresh = S.mode === 'title';
   if (S.mode === 'title' || S.mode === 'results') { reset(); if (coop.on) coop.start(); }
   S.mode = 'play';
   document.body.dataset.mode = 'play';
   sound.wake(); sound.mood('fly');
   lock();
+  if (fresh) cine.intro();
 }
 const reel = makeNewsreel({S, sound, lock, start, pause});
 const manTheGuns = () => (S.mode === 'title' ? reel.play() : start());
@@ -224,7 +227,7 @@ $('#two').onclick = async () => {
     $('#seats').textContent = 'Phone controllers are offline right now. Check your connection and try again.';
   }
 };
-$('#coopGo').onclick = () => { reset(); coop.start(); S.mode = 'play'; document.body.dataset.mode = 'play'; sound.wake(); sound.mood('fly'); lock(); };
+$('#coopGo').onclick = () => { reset(); coop.start(); S.mode = 'play'; document.body.dataset.mode = 'play'; sound.wake(); sound.mood('fly'); lock(); cine.intro(); };
 $('#coopBack').onclick = () => { coop.close(); toTitle(); };
 $('#again').onclick = start;
 $('#resQuit').onclick = () => { reset(); toTitle(); };
@@ -376,7 +379,9 @@ function aimCamera(t) {
   camera.rotation.set(el + (Math.random() - 0.5) * j + jx, -az + (Math.random() - 0.5) * j + jy, jr, 'YXZ');
 }
 
+const cine = makeCine({S, scene, camera, scenePass, post, world, own, friends, fighters, combat, rounds, sound, fx, guncam, coop, setStation, pause, lock, storm, battle: () => battle});
 function step(dt) {
+  if (cine.frame(dt)) return;
   S.t += dt;
   const t = S.t, padFire = gamepad(dt);
   const night = world.update(t, dt, battle, S.mode, storm.flash);
@@ -458,7 +463,7 @@ function step(dt) {
         if (e.big) { blastT = Math.max(blastT, 0.35 + 0.65 * near); coop.buzz(420); }
       }
       if (e.type === 'lost') combat.boom([3, 0, -2], 14);
-      if (e.type === 'end') results();
+      if (e.type === 'end') cine.victory(results) || results();
     }
     blastT = Math.max(0, blastT - dt * 1.3);
     $('#blast').style.opacity = (blastT * blastT).toFixed(2);
@@ -539,6 +544,7 @@ renderer.setAnimationLoop((now) => {
   // the mount hangs off the camera and belongs to the gunner's view only
   const manned = battle.phase === 'run' || (battle.phase === 'shot' && battle.phaseT < SHOT_CUT);
   for (const c of camera.children) c.visible = S.mode !== 'title' && S.mode !== 'room' && manned && !subject;
+  if (cine.render()) return;
   if (coop.on && manned && !subject) { coop.render(); return; }
   coop.hideViews();
   guncam.render();
@@ -548,7 +554,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

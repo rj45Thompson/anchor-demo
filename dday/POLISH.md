@@ -41,6 +41,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 ## DONE
 
 - 2026-12-17 gun jams, at RJ's word: overheated barrels jam the mount until it is cleared on a clutch and gear lever (Shift or right mouse for the clutch; S, D, S or the mouse for the lever), with the 1943 malfunction-range film and "It's fucking jammed!" over a real crewman's shout.
+- Cutscenes (js/cine.js), at RJ's word: a 10 s intro from the title (past the formation, onto our top turret with the gunner in it under a glass dome, round behind him and into the first-person view), a 1 s camera move between guns on 1/2/3, the dive into the storm, the reveal over the city, the first fighter followed down, and the formation turning for home before the report. The battle is frozen under them, any click or key skips, two-gunner mode gets only the intro, `?nocine` turns them off.
 - Night raid, part 2: the run goes down through the overcast in a lightning storm and comes out over a dark city of lights (NASA night photograph), with searchlights that hunt for the ship, flak that lights the dark, a rumble and thunder, and the load burning on the city at the drop. All of it driven by the run clock (js/journey.js).
 - Newsreel: MAN THE GUNS plays 22 s of real combat film first (Memphis Belle, 1944, National Archives, public domain: flak, fighters, a B-17 spinning down), skipped by a click, Space, Enter or Esc; the clock holds, FLY IT AGAIN goes straight in, `?noclip` turns it off.
 - Night raid, part 1: a photographed night sky with stars, the Milky Way and a low moon over a moonlit overcast; aircraft lit by the moon; title and copy moved to 5/6 June 1944.
@@ -158,6 +159,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-17: K-4 and N-8 sights. Checked: frames from all three seats with a 109 at 110 m and 270 m, play.py.
 - 2026-12-17: the storm, at RJ's word. Checked: rules test (weather curve, flash rate, thunder delay, box range), play.py, WebGPU frames read at 92-327 s from each turret including mid-fork and mid-sheet flash, about 57 fps in headless Chrome on this PC. Not checked: how the rain and thunder sound to an ear, frame rate on a weaker GPU, the split screen (no water on its glass), a phone.
 - 2026-12-17 gun jams and the clutch mini game. Checked: rules test, play.py green on main with the storm and gunsights in (jam, film, line, fumble, clear by keys, mouse and gamepad, two-gunner pad, two fingers on both phone sizes, guns fire again), frames read. Not checked: how it sounds to an ear, a real gamepad, a real phone.
+- 2026-12-17: cutscenes. Checked: rules test, play.py green (intro plays with the battle held and skips, state identical after a mid-run segue, gun change, city + click skip, first kill, turn for home before the report), frames of all six read plus the gunner close. Not checked: a gamepad skip, Esc by a real keyboard, frame rate on a weaker GPU.
 
 ## MESHY CREDITS
 
