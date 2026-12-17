@@ -1601,11 +1601,11 @@ function buildDragStrip(scene) {
   // the tree: a post between the lanes behind the start line; each lamp an unlit and a lit material, swapped by the run
   const tree = new THREE.Group(); tree.position.set(5, 0, 0); g.add(tree);          // just past the start line, facing the cars, as on a strip
   const pole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.4, 0.5), mat(0x15171a, 0.6)); pole.position.y = 1.7; tree.add(pole);
-  const lamps = {}, off = new THREE.MeshStandardNodeMaterial({ color: 0x1b1b1b, roughness: 0.3 });
+  const lamps = {}, treeBody = [pole], off = new THREE.MeshStandardNodeMaterial({ color: 0x1b1b1b, roughness: 0.3 });
   const lamp = (name, y, color, r) => {
     const on = glowMaterial(color, 7), list = [];
     for (const z of [-0.42, 0.42]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), off); m.position.set(-0.12, y, z); tree.add(m); list.push(m); }
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.2, r * 2.6, 1.4), mat(0x0d0e10, 0.5)); housing.position.set(0, y, 0); tree.add(housing);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.2, r * 2.6, 1.4), mat(0x0d0e10, 0.5)); housing.position.set(0, y, 0); tree.add(housing); treeBody.push(housing);
     // UC-44.4 the lamp's glow in the haze (drag_fx.js HALO): a soft sprite in front of each bulb, shown only while the bulb is lit
     const halo = haloMaterial(THREE, color), halos = [-0.42, 0.42].map((z) => { const h = new THREE.Sprite(halo.material); h.position.set(-0.14 - r, y, z); h.visible = false; h.renderOrder = 4; tree.add(h); return h; });
     lamps[name] = { list, on, off, halos, halo, r };
@@ -1617,7 +1617,16 @@ function buildDragStrip(scene) {
   // the roads and the grass (the rain and the scenery re-material them), the shafts and the scenery (already a few draws)
   // UC-44.4 the tyre smoke: one pool, one draw call, as many puffs as the page's quality allows (drag_fx.js SMOKE)
   const smoke = buildSmoke(THREE, { quality: GFX_Q }); g.add(smoke.mesh);
-  batchStatic(THREE, g, { keep: [scenery.group, shafts.mesh, grass, asphalt, pad, smoke.mesh, ...Object.values(lamps).flatMap((L) => [...L.list, ...L.halos])] });
+  batchStatic(THREE, g, { keep: [scenery.group, shafts.mesh, grass, asphalt, pad, smoke.mesh, ...treeBody, ...Object.values(lamps).flatMap((L) => [...L.list, ...L.halos])] });
+  // the tree's body is the modelled start lights (dragrace/models/); the bulbs and their glow stay the run's own. The plain post shows only if it fails to load
+  import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../dragrace/models/christmas-tree-start-lights.glb', import.meta.url).href)).then((got) => {
+    const o = got.scene, b0 = new THREE.Box3().setFromObject(o), size = b0.getSize(new THREE.Vector3()), k = 3.75 / size.y;
+    o.scale.setScalar(k); if (size.x > size.z) o.rotation.y = Math.PI / 2;      // its two columns stand across the lanes
+    o.updateMatrixWorld(true);
+    const b1 = new THREE.Box3().setFromObject(o), c = b1.getCenter(new THREE.Vector3());
+    o.position.set(-c.x + 0.05, -b1.min.y, -c.z);
+    tree.add(o); treeBody.forEach((m) => { m.visible = false; }); window.HOC.treeModel = o;
+  }).catch((e) => console.warn('drag: the start-lights model did not load, the plain post stays', e));
   scene.add(g);
   // the halos' size and strength for the day (drag_fx.js haloLook): wider and brighter in the rain, set at the start of a run
   const halo = (rain) => { const H = haloLook(rain); for (const L of Object.values(lamps)) { L.halo.strength.value = H.strength; for (const h of L.halos) h.scale.setScalar(H.size * L.r / 0.15); } };
