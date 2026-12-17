@@ -89,7 +89,7 @@ export const PLACED = streetCabinets();   // the room as built: the one set of p
 // the door to the other room, at the front left of the floor: a frame you walk up to like a machine. Its front is on the walk area.
 export const DOOR = (() => {
   const to = ROOM === 'school' ? {id: 'arcade', title: 'ARCADE', sub: 'BACK TO THE HALL', href: '../arcade/?at=school', color: 0xff2fb3}
-    : {id: 'school', title: 'SCHOOL', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
+    : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
   const x = ZONED ? -5.2 : -3.0, z = ZONED ? 5.5 : 5.4, yaw = 0.3, h = 2.7, d = 0.85;
   const front = {x: +(x + Math.sin(yaw) * d).toFixed(2), z: +(z + Math.cos(yaw) * d).toFixed(2)};
   // arrive: where a player coming back through it appears: open floor on the room's side of the frame (on `front` the frame hid half the avatar, and

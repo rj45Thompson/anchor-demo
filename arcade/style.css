@@ -234,3 +234,7 @@ body.pf #fsHint{left:12px!important;transform:none!important;top:max(8px,env(saf
 @keyframes stickNudge{50%{transform:scale(1.18);opacity:1}}
 #lobby .lhelp.nudge{opacity:1!important;visibility:visible!important;animation:helpNudge .7s ease-in-out 2}
 @keyframes helpNudge{50%{filter:brightness(1.9)}}
+/* RJ 12-17 "I couldnt press the dpad": the stick is bigger, stands clear of the home bar and the browser's own bottom bar, and takes a thumb that lands beside it; the PLAY plate keeps off it */
+body:not(.desk) #lStick{width:clamp(124px,30vmin,150px);height:clamp(124px,30vmin,150px);left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 38px)}
+body:not(.desk) #lStick::before{content:'';position:absolute;inset:-22px;border-radius:50%}
+@media (orientation:portrait){body:not(.desk) #lobby #hubAct{max-width:calc(100vw - 206px);right:max(12px,env(safe-area-inset-right))}}

@@ -142,7 +142,12 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(700)
                 # play-test 12-17: CLOSE sat on games' own top-left buttons (Quake's MENU, Tidewall's SETTINGS) and threw the player out
                 g = pg.evaluate("(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]};return {c:r('#arcClose'),f:r('#arcGame iframe')}})()")
-                ok(g['c'][2] <= g['f'][0] or g['c'][3] <= g['f'][1], f'{tag}: CLOSE lies over the picture of {gid}: {g}')
+                if touch:   # RJ 12-17: nothing of the arcade's stays over a game or takes a strip of it; CLOSE comes back from a tab at the top edge
+                    pg.wait_for_timeout(3000)
+                    ok(not pg.is_visible('#arcClose'), f'{tag}: CLOSE is still on the screen 3.7 s into {gid}')
+                    ok(pg.evaluate("(()=>{const b=document.querySelector('#arcGame iframe').getBoundingClientRect();return b.left<2&&b.top<2&&b.width>innerWidth-4&&b.height>innerHeight-4})()"), f'{tag}: {gid} does not have the whole screen')
+                    press('#arcTab'); pg.wait_for_selector('#arcClose', state='visible', timeout=3000)
+                else: ok(g['c'][2] <= g['f'][0] or g['c'][3] <= g['f'][1], f'{tag}: CLOSE lies over the picture of {gid}: {g}')
                 press('#arcClose')
                 if touch: pg.wait_for_url(lambda u: 'play.html' not in u, timeout=10000)
                 hall(pg, f'{tag}: CLOSE leaves {gid} for the hall', gid)

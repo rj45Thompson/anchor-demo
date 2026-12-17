@@ -86,7 +86,7 @@
   function pillShow(on) {
     if (!pill) return;
     pill.style.display = on ? 'block' : 'none';
-    if (on) { pill.style.opacity = '1'; clearTimeout(pillShow.t); pillShow.t = setTimeout(function () { pill.style.opacity = '.55'; }, 6000); }
+    if (on) { pill.style.opacity = '1'; clearTimeout(pillShow.t); pillShow.t = setTimeout(function () { pill.style.display = 'none'; }, 4000); }
   }
   function ask() {
     if (!canFull || d.fullscreenElement) return;
@@ -138,6 +138,15 @@
   }
 
   if ((inFrame && !(shellWin && window.parent === shellWin)) || (me && me.dataset.back === 'none')) return;
+  // on a touch screen the Back button does not stay over the game (RJ 12-17): after a moment it is a small tab at the top edge, a tap brings it back
+  function tuck(b) {
+    if (!touchy || (me && me.dataset.page !== undefined)) return;
+    var t = d.createElement('div'), n = 0; t.id = 'fsTab'; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Show the back button');
+    t.setAttribute('style', 'display:none;position:fixed;z-index:2147483000;left:50%;transform:translateX(-50%);top:env(safe-area-inset-top);width:64px;height:18px;background:linear-gradient(#ffffff61,#ffffff61) center 4px/40px 4px no-repeat;touch-action:manipulation;-webkit-tap-highlight-color:transparent');
+    var show = function () { t.style.display = 'none'; b.style.display = ''; clearTimeout(n); n = setTimeout(function () { if (getComputedStyle(b).display === 'none') return; b.style.display = 'none'; t.style.display = 'block'; }, 3500); };
+    ['pointerup', 'touchend'].forEach(function (k) { addEventListener(k, function (e) { if (e.target === t) { e.preventDefault(); setTimeout(show, 60); } }, {capture: true, passive: false}); });   // on the window, first: games stop these events
+    d.body.appendChild(t); show();
+  }
   function back() {
     if (d.body.querySelector('#fsBack')) return;
     var b = d.createElement('button');
@@ -148,7 +157,7 @@
       try { if (history.length > 1 && d.referrer && new URL(d.referrer).origin === location.origin) { history.back(); return; } } catch (x) {}
       location.href = home;
     });
-    d.body.appendChild(b);
+    d.body.appendChild(b); tuck(b);
     ['-hover', '-down'].forEach(function (s) { new Image().src = art(s); });
     if (me && me.dataset.page !== undefined) de.classList.add('fsPage');
   }

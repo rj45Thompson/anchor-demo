@@ -145,7 +145,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const nm = $('#lName').value || save.data.name || ('Hunter' + Math.floor(100 + Math.random() * 900));
     $('#lName').value = nm; if (save.data.name !== nm.slice(0, 14)) { save.data.name = nm.slice(0, 14); save.save('name'); }
     const a = avatar(LOCAL_ID); a.name = nm; a.party = 0; dress(a, c); a.x = a.tx = at.x; a.z = a.tz = at.z; a.f = a.tf = at.f || 0;
-    $('#lShard').textContent = ROOM === 'school' ? 'SCHOOL' : 'ARCADE'; open = true; attach(); ui();
+    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : 'ARCADE'; open = true; attach(); ui();
     return a;
   }
   // UC-HUB 1a: dial the lobby server; the local hero keeps walking meanwhile. Resolves the link, or throws (the hub stays local).
@@ -168,7 +168,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const a = me(), at = a ? {x: a.x, z: a.z, f: a.tf} : {x: 0, z: 0, f: 0}; pendId = null; carry = null;
     avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
     const l = avatar(LOCAL_ID); l.name = $('#lName').value; dress(l, ch); l.x = l.tx = at.x; l.z = l.tz = at.z; l.f = l.tf = at.f;
-    $('#lShard').textContent = ROOM === 'school' ? 'SCHOOL' : 'ARCADE'; ui(); hub.onLost(why);
+    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : 'ARCADE'; ui(); hub.onLost(why);
   }
   function leave() { $('#lNote').textContent = ''; noteT = 0; open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
   const send = (m) => link && link.send(m);

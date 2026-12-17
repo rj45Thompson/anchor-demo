@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="../arcade/fit.js" data-back="none" data-shell></script>
-<title>The School - how language models write code</title>
-<meta name="description" content="A second room of the arcade: machines that show a game beside its own logic, GPT-2 attention heads, and nets you can fly through.">
+<title>Mad Scientist Lab for World Domination - how language models write code</title>
+<meta name="description" content="The Mad Scientist Lab for World Domination, a second room of the arcade: machines that show a game beside its own logic, GPT-2 attention heads, and nets you can fly through.">
 <link rel="icon" href="data:,">
 <script src="../arcade/quiet.js"></script>
 <script>window.ARCADE_ROOM = 'school';</script>
@@ -20,13 +20,13 @@
 <link rel="stylesheet" href="../arcade/style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="../school/school.css">
 </head>
 <body>
-<canvas id="view" aria-label="The school"></canvas>
+<canvas id="view" aria-label="Mad Scientist Lab for World Domination"></canvas>
 <!-- what the game's renderer writes to in a fight; the hall has none -->
 <div hidden><div id="bossbar"><div id="bossname"></div></div><div id="party"></div><div id="coinhud"></div><div id="warn"></div><div id="warn2"></div></div>
 <div id="hubFade"></div>
 <div class="card lobby offline" id="lobby"><div id="lStick" aria-label="walk"><i></i></div>
   <div id="lTags" hidden></div><div id="hubLabels"></div>
-  <div class="lp ltop"><!--home-link--><a id="home" href="../" title="All projects: back to the front page">&larr; All projects</a><!--/home-link--><a id="toArcade" href="../arcade/?at=school" title="Back to the arcade hall">&larr; ARCADE</a><b id="lShard">SCHOOL</b><button type="button" id="siOpen" title="What is known and what is not">INTRO</button><span id="hubChip" class="off">OFFLINE</span><span id="lCount"></span><button id="lMe" type="button" title="Your profile: name and avatar"><img id="lMePic" alt=""><span id="lMeName"></span></button><button id="hubGames" aria-label="All games">GAMES</button><button id="hubMenu" aria-label="Menu">MENU</button></div>
+  <div class="lp ltop"><!--home-link--><a id="home" href="../" title="All projects: back to the front page">&larr; All projects</a><!--/home-link--><a id="toArcade" href="../arcade/?at=school" title="Back to the arcade hall">&larr; ARCADE</a><b id="lShard">THE LAB</b><button type="button" id="siOpen" title="What is known and what is not">INTRO</button><span id="hubChip" class="off">OFFLINE</span><span id="lCount"></span><button id="lMe" type="button" title="Your profile: name and avatar"><img id="lMePic" alt=""><span id="lMeName"></span></button><button id="hubGames" aria-label="All games">GAMES</button><button id="hubMenu" aria-label="Menu">MENU</button></div>
   <button id="hubAct" hidden></button>
   <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
     <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
@@ -37,7 +37,7 @@
   <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys to walk · walk to a machine and press <kbd>E</kbd> · <kbd>Esc</kbd> menu</div>
 </div>
 <div class="card menu" id="arcMenu" hidden><div class="in mpanel panel">
-  <div class="kick">THE SCHOOL</div><h2>MENU</h2>
+  <div class="kick">MAD SCIENTIST LAB FOR WORLD DOMINATION</div><h2>MENU</h2>
   <div class="row"><button class="go" id="amResume">RESUME</button><button id="amProfile">PROFILE</button></div>
   <details id="amAll"><summary>ALL MACHINES</summary><div id="amList"></div></details>
   <div class="row" id="stChat"><span>CHAT</span><button data-v="1">ON</button><button data-v="0">OFF</button></div>
@@ -48,16 +48,16 @@
 </div></div>
 <div class="card prof" id="profile" hidden role="dialog" aria-modal="true" aria-labelledby="pfTitle" data-enter="SAVE PROFILE"><div class="pfin">
   <button id="pfClose" type="button" aria-label="Close (keep your profile as it was)" hidden>✕</button>
-  <div class="kick">THE SCHOOL</div><h2 id="pfTitle">CREATE YOUR PROFILE</h2>
+  <div class="kick">MAD SCIENTIST LAB FOR WORLD DOMINATION</div><h2 id="pfTitle">CREATE YOUR PROFILE</h2>
   <p class="pfsub">Pick the avatar other players see you as. It is only your look: it changes nothing in any game.</p>
   <div class="pfme"><img id="pfPic" alt=""><div class="pfwho"><b id="pfHero"></b><small id="pfRole"></small>
     <label for="lName">YOUR NAME</label><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false"></div></div>
-  <div class="pfbar"><span>AVATAR</span><button id="pfDice" type="button" title="Pick one at random">🎲 RANDOM</button></div>
+  <div class="pfbar"><span>AVATAR</span><button id="pfDice" type="button" title="Pick one at random">RANDOM</button></div>
   <div class="pfgrid" id="pfGrid" role="listbox" aria-label="Avatars"></div>
   <button class="go" id="pfGo" type="button">SAVE PROFILE</button>
 </div></div>
 <div class="card" id="schoolIntro" role="dialog" aria-labelledby="siTitle" hidden><div class="in panel">
-  <div class="kick">THE SCHOOL</div><h2 id="siTitle"></h2>
+  <div class="kick">MAD SCIENTIST LAB FOR WORLD DOMINATION</div><h2 id="siTitle"></h2>
   <p><b>What we know.</b> <span id="siKnown"></span></p>
   <p><b>What we do not know.</b> <span id="siUnknown"></span></p>
   <p><b>What is here.</b> <span id="siHere"></span></p>

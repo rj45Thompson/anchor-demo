@@ -21,8 +21,19 @@ const CSS = `
 @keyframes arcSplash{0%,80%{opacity:1}100%{opacity:0}}
 #arcGame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:block}
 #arcGame.ownbar iframe{left:env(safe-area-inset-left);top:env(safe-area-inset-top);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-#arcGame.ownbar #arcBar{display:none}`;
-const HTML = `<div id="arcBar"><button type="button" id="arcClose" aria-label="Close">&#10005; CLOSE</button><span><span id="arcName"></span><b id="arcStage" hidden>PRE-ALPHA</b></span></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
+#arcGame.ownbar #arcBar{display:none}
+#arcTab{display:none}
+/* a touch screen (RJ 12-17 "a button got stuck on top and took up screen space", "I couldnt press the dpad"): the game gets the whole safe area, no strip.
+   CLOSE shows for a moment at the top middle, then goes away to a small tab there; a tap on the tab brings it back. */
+@media (pointer:coarse){
+#arcGame:not(.ownbar) iframe{left:env(safe-area-inset-left)!important;top:env(safe-area-inset-top)!important;width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right))!important;height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important}
+#arcBar{left:50%!important;top:env(safe-area-inset-top)!important;transform:translateX(-50%)}
+#arcClose{opacity:.85}
+#arcGame.away #arcClose{display:none}
+#arcGame.away #arcTab{display:block;pointer-events:auto;box-sizing:border-box;width:64px;height:18px;margin:0;padding:0;border:0;background:transparent;position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#arcTab::before{content:'';position:absolute;left:12px;right:12px;top:4px;height:4px;background:#fff;opacity:.38;box-shadow:0 0 0 1px #0009}
+}`;
+const HTML = `<div id="arcBar"><button type="button" id="arcTab" aria-label="Show the close button"></button><button type="button" id="arcClose" aria-label="Close">&#10005; CLOSE</button><span><span id="arcName"></span><b id="arcStage" hidden>PRE-ALPHA</b></span></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
 
 const LEAVE_MS = 1500;
 
@@ -30,7 +41,8 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = document.createElement('div'); root.id = 'arcGame'; root.hidden = true; root.innerHTML = HTML; document.body.appendChild(root);
   const el = (id) => root.querySelector('#' + id);
-  let cab = null, splashT = 0;
+  let cab = null, splashT = 0, awayT = 0;
+  const show = () => { root.classList.remove('away'); clearTimeout(awayT); awayT = setTimeout(() => root.classList.add('away'), 3200); };
   // a phone's Back button closes the game, not the page under it
   const back = createBackGuard({isOpen: () => !!cab, close: () => close(), hist: history});
   addEventListener('popstate', () => back.pop());
@@ -52,7 +64,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
       f.focus();
     });
     root.appendChild(f);
-    root.hidden = false;
+    root.hidden = false; show();
     // opened by a tap: the game takes the whole screen, address bar and all (a refusal changes nothing)
     try { (window.arcFit ? window.arcFit.full(root) : root.requestFullscreen?.({navigationUI: 'hide'})?.catch(() => {})); } catch { /* no full screen here */ }
     back.sync();
@@ -78,6 +90,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     Promise.race([done, new Promise((r) => setTimeout(r, LEAVE_MS))]).catch((e) => console.warn('leave', e)).then(() => f.remove());
   }
   el('arcClose').addEventListener('click', close);
+  el('arcTab').addEventListener('pointerup', (e) => { e.preventDefault(); setTimeout(show, 60); });   // after the tap is over, or its click would land on CLOSE
   // a game with a CLOSE of its own (the DOS player on a touch screen) may have this bar's room for its picture
   addEventListener('message', (e) => {
     const f = root.querySelector('iframe:not([data-leaving])');
