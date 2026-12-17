@@ -169,9 +169,11 @@ $('#pause').onclick = () => { if (w.over || !$('#cover').hidden) return; running
 
 /* ---------------- what the game offers to teach, at the moment it matters ---------------- */
 const has = (a) => rules.some((r) => r.a === a);
+const stuffed = () => w.drone.cargo >= 10 - 1e-6 && !has('SELL');
 function offer() {
   if (!running || w.over) return null;
   if (w.pirates.length && !has('SHOOT')) return {c: 'enemy_near', a: 'SHOOT', why: 'Pirates! Your drone has no idea what to do about them.', say: 'Teach it to shoot'};
+  if (stuffed()) return {c: 'cargo_full', a: 'SELL', why: 'Its cargo is full and no rule tells it to sell the ore.', say: 'Teach it to sell'};
   if (performance.now() < quiet) return null;
   if (w.pirates.length && w.turrets.length && w.pirates.some((p) => p.armour) && !has('UPGRADE')) return {c: 'can_upgrade', a: 'UPGRADE', why: 'Armour! Your turrets barely scratch these. Upgraded ones cut straight through.', say: 'Teach it to upgrade'};
   if (w.wave >= 1 && w.kills >= 2 && w.money >= 60 && !has('BUILD')) return {c: 'can_build', a: 'BUILD', why: 'You can afford a gun turret. It will shoot pirates while you mine.', say: 'Teach it to build turrets'};
@@ -367,7 +369,7 @@ function hud() {
   const rows = $('#rules').children; for (let i = 0; i < rows.length; i++) rows[i].classList.toggle('fire', running && i === d.rule);
   const act = $('#act'), a = running ? d.act : '';
   put(act, a ? DOING[a] : ''); if (act.className !== a) act.className = a;
-  put($('#why'), !running ? '' : d.rule < 0 || !rules[d.rule] ? 'No rule fits, so it is just floating there.' : 'Rule ' + (d.rule + 1) + ': ' + describe(rules[d.rule]));
+  put($('#why'), !running ? '' : (d.rule < 0 || !rules[d.rule]) && stuffed() ? 'Cargo is full and no rule tells it to sell, so it is just floating there.' : d.rule < 0 || !rules[d.rule] ? 'No rule fits, so it is just floating there.' : 'Rule ' + (d.rule + 1) + ': ' + describe(rules[d.rule]));
   put($('#log'), running ? log : '');
 }
 function frame(now) {

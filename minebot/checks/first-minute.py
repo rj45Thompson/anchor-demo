@@ -28,6 +28,17 @@ def sentence_keeps_rules(pg, press):
     fresh(pg); press('#start'); press('#tellbtn'); pg.fill('#words', 'shoot pirates and mine rocks'); press('#prog')
     got = pg.evaluate("__minebot.rules.map(r => r.c + ':' + r.a).join(' ')")
     if got != 'enemy_near:SHOOT cargo_full:SELL always:MINE': raise AssertionError('"shoot pirates and mine rocks" left the drone with: ' + got)
+def full_says_why(pg, press):
+    # play-test 12-17: sell rule deleted, the drone filled up and floated with no word about selling
+    fresh(pg); press('#start'); press('.rule >> nth=0 >> [data-m=x]')
+    pg.evaluate('__minebot.w.nextWave = 1e9; __minebot.w.drone.cargo = 10'); pg.wait_for_timeout(700)
+    why = pg.inner_text('#why').lower()
+    if 'full' not in why or 'sell' not in why: raise AssertionError('full cargo with no sell rule says only: ' + why)
+    if not pg.locator('#teachgo').is_visible() or 'sell' not in pg.inner_text('#teachgo').lower(): raise AssertionError('no one-tap sell rule is offered')
+    if SHOTS: pg.screenshot(path=str(SHOTS / f"full_{pg.viewport_size['width']}.png"))
+    press('#teachgo')
+    if not pg.evaluate("__minebot.rules.some(r => r.c === 'cargo_full' && r.a === 'SELL')"): raise AssertionError('the press did not add the sell rule')
+    pg.wait_for_function('__minebot.w.money > 0', timeout=15000)
 bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True)
@@ -69,7 +80,7 @@ with sync_playwright() as p:
                 if pg.locator('#cover').is_visible(): raise AssertionError('the press did not start the next shift')
             except Exception as e: why = str(e).splitlines()[0]; bad += 1
         print(('FAIL ' if why else 'ok   ') + f'{name}: pirates arrive, one press teaches the drone, it kills one  {why}', flush=True)
-        for label, fn in (('the shift waits while you type or pick', paused_while_open), ('a sentence with "and" keeps both halves and the sell rule', sentence_keeps_rules), ):
+        for label, fn in (('the shift waits while you type or pick', paused_while_open), ('a sentence with "and" keeps both halves and the sell rule', sentence_keeps_rules), ('full cargo with no sell rule says so, one press fixes it', full_says_why), ):
             err = ''
             try: fn(pg, press)
             except Exception as e: err = str(e).splitlines()[0]; bad += 1
