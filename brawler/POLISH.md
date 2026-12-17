@@ -8,7 +8,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 
 STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the player's little sister, taken in a van by Stark's crews; the streets are the trail to the tower). In order:
  s1. DONE the opener: four painted panels, skippable.
- s2. A line on each street's banner as you walk in that moves the trail on ("They came through here." ...), and on each boss intro.
+ s2. DONE a line on each street's banner as you walk in that moves the trail on ("They came through here." ...), and on each boss intro.
  s3. A clue picked up on each street (Wren's scarf, her bus pass, ...), shown in the pause menu.
  s4. The ending pays it off: Wren at the top of Stark's tower, and the credits name her.
 
@@ -91,6 +91,7 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - Being one combo from going down had no warning beyond a small bar in the corner. The screen edges pulse red under a quarter health, and stop when you eat.
 - RJ 12-17: a boss faced away, punched at nothing, and the player still took the hit. Bosses and gangs keep turning to the nearest player until the blow lands, and an enemy blow reaches only as far as the fist or foot does in the clip (measured: it was 0.2 to 1.2 m longer). Rule checks for every boss and gang fighter, from both sides.
 - RJ 12-17 (somebody's sister has been abducted): a new game opens with four painted panels and a line each, skippable. Wren, the player's little sister, is taken in a van by Stark's crews; the four streets are the trail.
+- Story, part two: walking onto each street says where Wren's trail has got to, and each boss steps out with a line about her (Big Cole drove the van, Mother Iron kept her in the cold room, the Auditor has her on a list, Stark says she was never the point).
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).

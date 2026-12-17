@@ -229,7 +229,7 @@ function showOpener(done) {
 function begin(players, save, looks, told) {
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
   if (!save && looks && !told && !net) { showOpener(() => begin(players, null, looks, true)); return; }
-  g = C.newGame({seed: Date.now() & 0x7fffffff});
+  g = C.newGame({seed: Date.now() & 0x7fffffff}); told = new Set();
   if (save) {
     C.loadData(g, save);
     g.players = g.players.slice(0, players); g.fighters = [...g.players];
@@ -239,6 +239,7 @@ function begin(players, save, looks, told) {
   view.areaId = null;
   buildBars(); resume();
   banner(C.AREAS[g.area].name);
+  if (TRAIL[g.area]) { told.add(g.area); trail(TRAIL[g.area]); }
 }
 
 // a second player on this screen needs something to press: a keyboard has keys for them, a phone alone does not
@@ -564,6 +565,22 @@ function showWon() {
 function buildBars() {
   $('#bars').innerHTML = g.players.map((p) => `<div class="bar"><b>${nameOf(p)}</b><div class="meter"><u></u><i></i></div></div>`).join('');
 }
+// Wren's trail: a line on walking into each street, and one as each boss steps out. A street's line is said once a run
+const TRAIL = {
+  spin: 'Tyre marks run out of Spin Street, toward the docks.',
+  yards: 'A dock rat saw the van. Big Cole\'s crew is making sure nobody else asks.',
+  market: 'They brought her through Meat Row. Mother Iron\'s people sell what they see.',
+  ledger: 'The trail climbs through Ledger Row. The Auditor keeps books on everyone who passes.',
+  tower: 'Stark\'s tower. Wren is somewhere above you.',
+};
+const BOSS_LINE = {
+  bigcoo: 'Big Cole drove the van. He is not going to tell you where.',
+  crumb: 'Mother Iron kept Wren in her cold room for a night.',
+  auditor: 'The Auditor has Wren\'s name on a list, and a floor of the tower beside it.',
+  starch: 'Silas Stark: "Your sister was never the point. The block was."',
+};
+let trailT = 0, told = new Set();
+function trail(text) { const t = $('#trail'); if (t.textContent === text && t.classList.contains('on')) return; t.textContent = text; t.classList.add('on'); trailT = 5.5; }
 let bannerT = 0;
 function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 2.2; }
 function say(text, id, x, z, secs = 2.1) {
@@ -572,9 +589,9 @@ function say(text, id, x, z, secs = 2.1) {
 }
 function handle(events) {
   for (const e of events) {
-    if (e.type === 'area') banner(C.AREAS[e.id].name);
+    if (e.type === 'area') { banner(C.AREAS[e.id].name); if (!told.has(e.id) && TRAIL[e.id] && !g.versus) { told.add(e.id); trail(TRAIL[e.id]); } }
     if (e.type === 'quip') say(e.text, e.id, e.x, e.z);
-    if (e.type === 'boss') banner(C.KINDS[e.kind].name);
+    if (e.type === 'boss') { banner(C.KINDS[e.kind].name); if (BOSS_LINE[e.kind]) trail(BOSS_LINE[e.kind]); }
     if (e.type === 'boss-down') { banner(C.KINDS[e.kind].name + ' is down. You feel tougher'); writeSave(); }
     if (e.type === 'locked') banner('Locked. Beat all three gang leaders first');
     if (e.type === 'tired') banner('Too hurt for that. Eat something');
@@ -599,6 +616,7 @@ function handle(events) {
 }
 function hud(dt) {
   if (bannerT > 0 && (bannerT -= dt) <= 0) $('#banner').classList.remove('on');
+  if (trailT > 0 && (trailT -= dt) <= 0) $('#trail').classList.remove('on');
   const bars = $('#bars').children;
   g.players.forEach((p, i) => {
     const b = bars[i]; if (!b) return;
