@@ -325,3 +325,13 @@ body .ctl .btn.atk:disabled{background-image:url(ui/round_off.webp)}
 body .stick{border-color:transparent}
 body .stick::before{content:'';position:absolute;inset:-2px;border-radius:50%;background:url(ui/round.webp) center/100% 100% no-repeat;-webkit-mask:radial-gradient(closest-side,transparent 85.5%,#000 87%);mask:radial-gradient(closest-side,transparent 85.5%,#000 87%);pointer-events:none}
 body .stick.up::before{background-image:url(ui/round_hover.webp)}
+
+/* rj-ui-touch-ability-plates (UI_STANDARD): the three ability discs wear the same round carved plate. The hero colour is the inner ring (dim while cooling, full when ready, no glow) and the cooldown sweep turns inside the brass. */
+body .ctl .sp{--plate:url(ui/round.webp);--ring:color-mix(in srgb,var(--c) 38%,transparent);border-color:transparent;box-shadow:none;background:radial-gradient(closest-side,transparent 77%,var(--ring) 78.5%,var(--ring) 82%,transparent 83.5%) center/100% 100% no-repeat border-box,var(--plate) center/100% 100% no-repeat border-box}
+body .ctl .sp.ready{--ring:var(--c);border-color:transparent;box-shadow:none}
+body .ctl .sp.super,body .ctl .sp.super.ready{--plate:url(ui/round_hover.webp);--ring:color-mix(in srgb,var(--gold) 38%,transparent);border-color:transparent;background:radial-gradient(closest-side,transparent 77%,var(--ring) 78.5%,var(--ring) 82%,transparent 83.5%) center/100% 100% no-repeat border-box,var(--plate) center/100% 100% no-repeat border-box}
+body .ctl .sp.super.ready{--ring:var(--gold)}
+@media (hover:hover){body .ctl .sp:hover{--plate:url(ui/round_hover.webp)}}
+body .ctl .sp:is(.on,:active){--plate:url(ui/round_pressed.webp)}
+body .ctl .sp.nomana,body .ctl .sp:disabled{--plate:url(ui/round_off.webp);border-color:transparent}
+body .ctl .sp .cd{inset:9%}
