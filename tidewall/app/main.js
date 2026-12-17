@@ -683,6 +683,7 @@ class Game {
     this.coach.set(hinting && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     if (playing && !hinting && !warming) this.openWallHint(seconds, inPlay);
     if (playing && !warming && inPlay) this.ashoreHint();
+    this.salvageSay(seconds, playing && !warming && inPlay);
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     this.renderer.hud.hintBottom = this.hint.covering ? this.hint.el.getBoundingClientRect().bottom : 0;   // UC-PL38
@@ -717,7 +718,7 @@ class Game {
       this.touchpad.el.querySelector('.tb-b').style.visibility = act.phase === 'Claim' ? 'hidden' : '';   // UC-PL50: picking a castle takes A alone
       this.touchpad.setCaptions({ confirm: PLACE_ACTION.label(act).toUpperCase(),
                                   rotate: act.phase === 'Raid' ? (act.carrying ? 'THROW' : 'GRAB') : act.phase === 'Repair' ? 'TURN' : act.phase === 'Battle' && act.full ? 'KITE' : act.phase === 'Cannons' && act.full ? 'SWITCH' : '',   // UC-PL37   // UC-PL32
-                                  ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : bombs && act.battle ? (act.onFoot ? 'GUNS' : this.model.onBeach && this.model.grunts.some((g) => g.alive) ? 'ASHORE' : 'LEAVE') : '' });   // UC-PL29
+                                  ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : bombs && act.battle ? (act.onFoot ? 'GUNS' : this.model.onBeach && this.model.grunts.some((g) => g.alive) ? 'ASHORE' : 'BOMB') : '' });   // UC-PL29
     }
     if (bar) {
       this.bar.setCompact(touch);
@@ -809,6 +810,30 @@ class Game {
     const touch = this.controls.showsTouch;
     this.hint.set('Battle', touch, false, (a) => this.keyBindings.label(0, a), [{ id: 'ashore', say: 'Raiders ashore! ' + (touch ? 'Tap ASHORE' : 'Press ' + this.keyBindings.label(0, 'swap')) + ' to go bomb them', done: false }]);
     this.coach.set(null);
+  }
+
+  /** P37: what bombing is for, while ashore (the seconds banked so far), and where those seconds went when REPAIR starts. */
+  salvageSay(seconds, inPlay) {
+    const m = this.model, slot = this.mouseSlot, TPS = 30;
+    let el = this.salvageEl;
+    if (!el) { el = this.salvageEl = document.createElement('div'); el.className = 'salvage'; el.hidden = true; document.body.appendChild(el); }
+    let text = '';
+    if (inPlay && m.options.bombs && this.menu.screen === Screen.Playing) {
+      if (m.phase !== core.Phase.Repair) this.salvageAt = null;
+      if ((m.phase === core.Phase.Battle || m.phase === core.Phase.Raid) && m.afoot(slot)) {
+        const got = Math.round(m.salvage / TPS);
+        text = got ? 'SALVAGE  +' + got + ' s to build your walls' + (got >= 15 ? '  (full)' : '') : 'Bomb raiders +3 s, rubble and trees +1 s: more time to build';
+      } else if (m.phase === core.Phase.Repair && m.salvageLast > 0) {
+        if (this.salvageAt === null || this.salvageAt === undefined) this.salvageAt = seconds;
+        if (seconds - this.salvageAt < 6) text = 'SALVAGE  +' + Math.round(m.salvageLast / TPS) + ' s to build: your bombing paid for it';
+      }
+    }
+    if (text !== this.salvageText) {
+      const grew = text.startsWith('SALVAGE') && m.phase !== core.Phase.Repair;
+      this.salvageText = text; el.textContent = text; el.hidden = !text;
+      if (grew && el.animate) el.animate([{ transform: 'translateX(-50%) scale(1.25)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 320, easing: 'ease-out' });
+    }
+    if (text) { const h = this.hint.covering ? this.hint.el.getBoundingClientRect().bottom : this.renderer.hudBarHeight(); el.style.top = Math.round(h + 6) + 'px'; }
   }
 
   /** UC-PL15: where the first round's arrow stands, for the first goal of the phase not yet done: { x, y, say } or null. */

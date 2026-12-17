@@ -90,6 +90,7 @@ export class MatchModel {
     this._grace = false;           // REPAIR's last-piece grace is running
     this._holdNoSpawn = false;     // this BATTLE replays the round to clear the sea before the map changes: no new wave
     this.gunsFirst = 0;   // P36: slots (bits) that keep their guns when raiders land, until they choose to go ashore (a host sets it)
+    this.salvage = 0; this.salvageLast = 0;   // P37: ticks earned by bombing ashore, added to the next REPAIR's clock (and what the last one got)
     this._sortie = 0; this._raided = false;   // WALK_UC.md UC-W1: the slots that left their castle (bits); raiders seen this beach fight
     this._shore = false;           // REMIX_UC.md RX10: a shore fight is on inside the BATTLE (bombs on): the heroes are on the beach
     this._continuesUsed = 0;       // "Fight Again" taken: each one is MORE FIREPOWER
@@ -187,6 +188,11 @@ export class MatchModel {
   get powerUps() { return this._bw === null ? [] : this._bw.powerUps; }
   get fires() { return this._bw === null ? [] : this._bw.fires; }
   /** The heroes are on the beach: the RAID, or the BATTLE with a shore fight on (REMIX_UC.md RX10). Always false with bombs off. */
+  /** P37: what a person's own bombs destroy while they are ashore is time for the next REPAIR: `seconds`, to 15 in all. */
+  earnSalvage(slot, seconds) {
+    if (slot < 0 || !(this.gunsFirst >> slot & 1) || !this.afoot(slot)) return;
+    this.salvage = Math.min(15 * GameRules.TicksPerSecond, this.salvage + seconds * GameRules.TicksPerSecond);
+  }
   /** P36: this slot is driving its hero now (in the BATTLE a gunsFirst slot drives it only after it chose to go ashore). */
   afoot(slot) {
     return this.onBeach && this._players[slot].heroAt !== null
@@ -301,6 +307,7 @@ export class MatchModel {
 
   _enter(phase, ticks) {
     if ((this.phase === Phase.Raid || this._shore) && phase !== Phase.Raid) { this._bw.raidEnd(); this._shore = false; }   // BOMBER_UC.md step 14: the heroes leave the board
+    if (phase === Phase.Repair) { ticks += this.salvage; this.salvageLast = this.salvage; this.salvage = 0; }   // P37
     this.phase = phase; this.phaseTicksLeft = ticks; this._sortie = 0;
     for (const p of this._players) { p.ready = false; p.sword = false; }     // REQ-HERO-02: every phase starts with the tool in hand
     this._events.push(new PhaseChanged(this.tick, phase, this.round, ticks));

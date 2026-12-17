@@ -511,6 +511,7 @@ export class BombWorld {
       if (!gr.alive || !keys.has(gr.at.y * w + gr.at.x)) continue;
       gr.alive = false; killed = true;
       if (owner >= 0) {
+        m.earnSalvage(owner, 3);
         m._players[owner].score = add32(m._players[owner].score, r.pointsBombKill);
         m.teamScore = add32(m.teamScore, r.pointsBombKill);
       }
@@ -612,6 +613,7 @@ export class BombWorld {
   /** A soft block broken by a blast (step 8): open ground now; a small rock or a house pays as a cannon ball's does; it may hide a
    *  power-up (step 10). */
   _breakSoft(cell, o, owner) {
+    this.m.earnSalvage(owner, 1);
     const m = this.m, g = m.grid, r = this.rules;
     g.clearCell(cell.x, cell.y);
     const points = o === Occupant.RockSmall ? r.pointsSmallRock : o === Occupant.House ? r.pointsHouseDestroyed : 0;

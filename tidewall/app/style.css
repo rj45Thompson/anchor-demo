@@ -268,3 +268,7 @@ body.warmed .abar, body.warmed .hint, body.warmed .tpad { transition: none !impo
 /* POLISH pt1217-no-back: the arcade's Back button (arcade/fit.js) stands on the title and join screens only, with SETTINGS beside it */
 body:not(.onmenu) #fsBack { display: none !important; }
 body.onmenu:has(#fsBack) #ui .setopen:not(.infoopen) { left: calc(max(8px, env(safe-area-inset-left)) + 95px); }
+
+/* P37: what bombing ashore has earned */
+.salvage { position: fixed; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; padding: 5px 12px; background: rgba(46, 28, 14, 0.9); border: 2px solid #c99a3d; border-radius: 6px; color: #ffe29a; font: 700 12px "Trebuchet MS", system-ui, sans-serif; letter-spacing: 0.03em; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.salvage[hidden] { display: none; }
