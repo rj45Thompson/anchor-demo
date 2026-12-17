@@ -1,0 +1,47 @@
+# Leaving a run on a phone: BACK and Quit to title ask first, and Continue is there afterwards.
+#   py -3 brawler/tests/leave.py
+import http.server, functools, os, threading
+from playwright.sync_api import sync_playwright
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+assert srv.server_port != 8799
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+bad = []
+def check(ok, what):
+    print('ok  ' if ok else 'FAIL', what)
+    if not ok: bad.append(what)
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--ignore-gpu-blocklist', '--use-angle=d3d11'])
+    pg = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True).new_page()
+    url = f'http://127.0.0.1:{srv.server_port}/brawler/'
+    def ready(): pg.wait_for_function('window.__suds && !document.body.classList.contains("booting")', timeout=40000)
+    pg.goto(url); ready()
+    pg.tap('#one'); pg.tap('[data-pick=mags]'); pg.wait_for_timeout(800)
+    pg.evaluate('__suds.g.money = 123')
+    pg.tap('#fsBack'); pg.wait_for_timeout(500)
+    check(pg.url == url, 'BACK during a fight does not leave at once')
+    check(pg.is_visible('#leave'), 'it asks first')
+    pg.tap('#back'); pg.wait_for_timeout(400)
+    check(pg.evaluate('__suds.mode') == 'play' if pg.evaluate('typeof __suds.mode') == 'string' else not pg.is_visible('#leave'), 'Keep playing goes back to the fight')
+    check(pg.evaluate('__suds.g.money') == 123, 'and it is the same run')
+    pg.tap('#pauseBtn'); pg.wait_for_timeout(400)
+    pg.tap('#quit'); pg.wait_for_timeout(400)
+    check(pg.is_visible('#leave'), 'Quit to title asks first')
+    pg.tap('#leave'); pg.wait_for_timeout(600)
+    check(pg.is_visible('#cont'), 'after quitting, Continue is on the title')
+    pg.tap('#cont'); pg.wait_for_timeout(700)
+    check(pg.evaluate('__suds.g.money') == 123, 'Continue has the cash you left with')
+    pg.evaluate('__suds.g.money = 456')
+    pg.tap('#fsBack'); pg.wait_for_timeout(400)
+    with pg.expect_navigation(timeout=15000):
+        pg.tap('#leave')
+    pg.goto(url); ready()
+    check(pg.is_visible('#cont'), 'after leaving with BACK, Continue is on the title')
+    pg.tap('#cont'); pg.wait_for_timeout(700)
+    check(pg.evaluate('__suds.g.money') == 456, 'and it has the cash from then')
+    b.close()
+srv.shutdown()
+raise SystemExit(1 if bad else 0)

@@ -61,7 +61,14 @@ body.wide #bar { right: auto; width: 520px; }
 #sheet { position: fixed; left: 2px; right: 2px; bottom: calc(2px + env(safe-area-inset-bottom)); padding: 0 2px 2px; z-index: 5; border-image-width: 13px; border-width: 13px; }
 #sheet.up { bottom: auto; top: calc(122px + env(safe-area-inset-top)); }
 #sheet .road { color: #ffb36b; }
-body.wide #sheet { left: auto; right: 8px; bottom: 8px; width: 390px; }
+body.wide #sheet { left: auto; right: 8px; bottom: 8px; width: min(390px, 45%); }
+body.wide #sheet.left { left: 8px; right: auto; }
+#hint { position: absolute; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 92%; pointer-events: none !important; text-align: center;
+  font: 700 14px Cinzel, Georgia, serif; color: #ffe9a8; text-shadow: 0 1px 2px #000;
+  border: solid transparent; border-width: 9px 24px; border-image: url(assets/ui/btn.webp) 34 62 fill / 9px 24px stretch; box-shadow: inset 0 0 0 100px rgba(26, 17, 6, .95); background-clip: padding-box;
+  animation: hint 1.3s ease-in-out infinite alternate; }
+body.wide #hint { bottom: calc(8px + env(safe-area-inset-bottom)); left: auto; right: 12px; transform: none; max-width: 40%; }
+@keyframes hint { to { filter: brightness(1.45) drop-shadow(0 0 6px #ffd34d); } }
 #sheet h3 { font-size: 15px; color: #ffe9a8; margin: 0 48px 2px 2px; min-height: 22px; }
 #sheet .close { position: absolute; right: -8px; top: -10px; min-height: 40px; z-index: 2; font-family: Georgia, serif; }
 #sheet .info p { font: 400 12px/1.3 Georgia, serif; color: #e8d5a4; margin-top: 2px; }
@@ -101,6 +108,10 @@ body.wide .modal.title { align-items: center; }
 .extra summary { font-size: 11px; color: #c9a864; cursor: pointer; padding: 6px; }
 .go { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
 .go.col { flex-direction: column; }
+.go.menurow { flex-wrap: wrap; margin: 4px 0 2px; gap: 6px; }
+.go.menurow .btn.big { flex: 1 1 100%; }
+.go.menurow .btn:not(.big) { flex: 1 1 140px; }
+.modal .btn.arcade { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); min-height: 44px; box-shadow: inset 0 0 0 100px #2b1c0a; }
 .credits { font: 400 8.5px/1.3 Georgia, serif; color: #8d7a50; margin-top: 10px; user-select: text; }
 .credits a { color: #b89d63; }
 .elgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }

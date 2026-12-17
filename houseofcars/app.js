@@ -86,17 +86,35 @@ const PAL = { accent: CSSV('--accent'), soft: CSSV('--accent-soft'), ink: CSSV('
 // renderer starts and the data arrives instead of waiting on the font)
 const fontsReady = Promise.all(['800 88px "Open Sans"', '700 32px "Open Sans"', '600 40px "Open Sans"'].map((f) => document.fonts.load(f)));
 const jsonCache = new Map();                            // each data file is fetched once (the track preloads them behind the lot)
+// a file that does not come down (a dropped line, a 503 from the host) is asked for twice more before anybody is told; a 404 is not
+const httpError = (path, r) => Object.assign(new Error(path + ': HTTP ' + r.status), { permanent: r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429 });
+const again = (what, left = 2) => what().catch((e) => {
+  if (!left || (e && e.permanent)) throw e;
+  return new Promise((res) => setTimeout(res, left === 2 ? 700 : 2000)).then(() => again(what, left - 1));
+});
 const fetchJson = (f) => {
-  if (!jsonCache.has(f)) jsonCache.set(f, fetch('data/' + f).then((r) => { if (!r.ok) throw new Error('data/' + f + ': ' + r.status); return r.json(); }));
+  if (!jsonCache.has(f)) {
+    const got = again(() => fetch('data/' + f).then((r) => { if (!r.ok) throw httpError('data/' + f, r); return r.json(); }));
+    jsonCache.set(f, got); got.catch(() => { if (jsonCache.get(f) === got) jsonCache.delete(f); });
+  }
   return jsonCache.get(f);
 };
 // UC-44.1 every data file the lot awaits below, asked for at once, now: the lot used to ask in four rounds, each after the one before
 // had arrived and after the renderer had started (on a 70 ms line, four round trips in a row). The same promises are awaited below
-for (const f of ['showroom.json', 'track.json', 'timetrial_rules.json', 'camera.json', 'input.json', 'listings.json', 'models.json', 'glb_bytes.json', 'ghosts/index.json',
-  'scores.json', 'sale_specs.json', 'reviews.json', 'recalls.json', 'colours.json', 'photos.json', 'dragy.json']) fetchJson(f);
-const fetchBin = (f) => fetch('data/' + f).then((r) => { if (!r.ok) throw new Error('data/' + f + ': ' + r.status); return r.arrayBuffer(); });
+const firstFiles = Promise.all(['showroom.json', 'track.json', 'timetrial_rules.json', 'camera.json', 'input.json', 'listings.json', 'models.json', 'glb_bytes.json', 'ghosts/index.json',
+  'scores.json', 'sale_specs.json', 'reviews.json', 'recalls.json', 'colours.json', 'photos.json', 'dragy.json'].map(fetchJson));
+const fetchBin = (f) => again(() => fetch('data/' + f).then((r) => { if (!r.ok) throw httpError('data/' + f, r); return r.arrayBuffer(); }));
 const canvas = $('view');
 const ONLY = dragOnly(location.search);             // ?drag=only: no lot is built; the strip opens at the end of this file
+// a file the page cannot open without, still missing after its retries: said, with Try again, never the loading screen for ever
+let lotIsOpen = false;
+function lotFailed(e) {
+  console.error(e);
+  if (lotIsOpen) return;
+  if (window.HOC_LOADING && window.HOC_LOADING.game) window.HOC_LOADING.game.stop();
+  showLoadFail(e, () => location.reload(), ONLY.on ? null : { title: 'The lot did not finish loading', text: 'A file did not come down, probably the connection. Check it and try again.' });
+}
+firstFiles.catch(lotFailed);
 // the garage: cash, cars and upgrades (dragrace/garage_ui.js) - the drag race alone, not the story's strip, which keeps its fixed cars
 const GAR = ONLY.on && !ONLY.story && !ONLY.vs ? createGarage({ drive: (key, o) => startDrag({ name: key, sim: true, drivable: true }, o), race: () => race }) : null;
 const loader = new GLTFLoader();
@@ -141,8 +159,8 @@ function glbBytes(url, bar = true) {
   if (size === undefined) throw new Error(url + ' is not in data/glb_bytes.json: run py tools/glb_sizes.py');
   if (!bytesCache.has(url)) {
     mark('glb asked', url);
-    bytesCache.set(url, fetch(url).then(async (r) => {
-      if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
+    bytesCache.set(url, again(() => fetch(url).then(async (r) => {
+      if (!r.ok) throw httpError(url, r);
       const reader = r.body.getReader(), parts = [];
       let got = 0;
       for (;;) {
@@ -155,7 +173,7 @@ function glbBytes(url, bar = true) {
       for (let o = 0, k = 0; k < parts.length; o += parts[k].length, k++) buf.set(parts[k], o);
       mark('glb fetched', url);
       return buf.buffer;
-    }));
+    })));
   }
   const got = bytesCache.get(url); got.catch(() => { if (bytesCache.get(url) === got) bytesCache.delete(url); });
   return got;
@@ -639,7 +657,7 @@ await fontsReady;                                         // the panels below ar
 // UC-44.1 the lot's own cars' parts, every file at once (buildCar below asks for a car's parts one after another, each once the one
 // before has arrived and been unpacked; their bytes were asked for at the top: lotOwnBytes); the cars for sale only once these are in
 const lotOwn = lotOwnBytes.then(() => Promise.all(lotOwnUrls(SHOW).map(loadGlb)));
-lotOwn.then(() => { modelQ.lotOwnIn = true; pumpDownloads(); });   // a part that fails fails the lot itself: buildCar awaits the same promise
+lotOwn.then(() => { modelQ.lotOwnIn = true; pumpDownloads(); }, lotFailed);   // a part that fails fails the lot itself: buildCar awaits the same promise
 loadStage(ONLY.on ? 'open' : 'build');                                       // UC-48: the bytes are in or coming; the stands and the cars are built
 const signStands = [];                                  // the slides with a sign and no pedestal: their stand is a model once it is in
 for (let i = 0; i < (ONLY.on ? 0 : LOT.length); i++) {
@@ -844,9 +862,10 @@ function renderCard() {
   const sale = d.kind === 'listing' || d.kind === 'unlisted';
   const saleDrive = d.kind === 'listing' && modelOf(d.listing.key) && SIMS.has(d.listing.key);
   const drivable = sale ? !!saleDrive : s.car ? s.car.drivable : s.def.kind === 'drive';
-  $('drive').disabled = !drivable;
+  const sign = !sale && !s.car && s.def.kind !== 'drive';             // a sign (the opening screen): TEST DRIVE goes to a car you can drive
+  $('drive').disabled = !drivable && !sign;
   $('drive').textContent = sale && !saleDrive ? 'FOR SALE' : sale ? 'DRAG RACE' : s.car && !s.car.drivable ? 'SHOWROOM ONLY' : 'TEST DRIVE';
-  $('drive').title = drivable ? 'Race the Time Trial lap in ' + (s.car ? s.car.name : show.lastCar) : 'This car is a static mesh in Unreal: nothing to drive';
+  $('drive').title = sign ? 'Go to a car you can drive' : drivable ? 'Race the Time Trial lap in ' + (s.car ? s.car.name : show.lastCar) : 'This car is a static mesh in Unreal: nothing to drive';
   $('pos').textContent = (show.index + 1) + ' / ' + show.slides.length;
   card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
 }
@@ -868,6 +887,7 @@ $('next').onclick = () => select(show.index + 1);
 $('drive').onclick = () => {
   const s = show.slides[show.index];
   if (s.def.kind === 'listing') { startDrag({ name: s.def.listing.key, sim: true, drivable: true }).catch((e) => reportError(e)); return; }   // UC-23.1: a car for sale races the strip
+  if (!s.car && s.def.kind !== 'drive') { select(show.slides.findIndex((x) => x.car && x.car.drivable)); return; }
   startRace(s.car ? s.car : carEntry(show.lastCar));
 };
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1263,6 +1283,10 @@ function prepareTrack() {                               // once: the physics mod
   return trackReady;
 }
 async function startRace(entry) {
+  hideLoadFail();
+  try { await startRaceRun(entry); } catch (e) { console.error(e); showLoadFail(e, () => startRace(entry), { title: 'The track did not load', text: 'A file for the lap did not come down, probably the connection. Check it and try again.' }); }
+}
+async function startRaceRun(entry) {
   onLot = false; if (window.HOC_SALES) window.HOC_SALES.hide();                      // not over a race (its corner is the minimap's)
   loadingShow('Rolling the car out to the track…', entry.name);   // UC-20: the car's own listing photo, and the game
   await prepareTrack();
@@ -2938,6 +2962,7 @@ if (KIOSK) {
 if (!ONLY.on) {
 await warmLot();                                         // UC-30: behind the loading screen
 loadStage('open');                                       // UC-48: 100 % is the lot ready
+lotIsOpen = true;
 lotFocus.active = true;                                  // GFX 11-08: the warm-up drew every piece in every pass; from here the reflection follows the view
 mark('lot warmed');
 loadingDone().then(async () => {                         // behind the lot, warmed like a car for sale's model before it shows

@@ -28,11 +28,11 @@ export function failWords(err) {
 
 /** the loading screen is covered by a plain error and one Try again button; retry() runs the load again (the loading screen shows
  *  itself again there) */
-export function showLoadFail(err, retry) {
+export function showLoadFail(err, retry, words) {
   css();
   let el = document.getElementById('lerr');
   if (!el) { el = document.createElement('div'); el.id = 'lerr'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive'); document.body.appendChild(el); }
-  const w = failWords(err);
+  const w = Object.assign(failWords(err), words || {});
   el.innerHTML = '<div class="box"><b></b><p></p><small></small><button type="button" id="lretry">Try again</button></div>';
   el.querySelector('b').textContent = w.title; el.querySelector('p').textContent = w.text; el.querySelector('small').textContent = w.detail;
   el.hidden = false;

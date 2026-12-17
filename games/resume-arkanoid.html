@@ -82,6 +82,10 @@
   #modes{display:flex;justify-content:center;margin:2px 0}
   .btn.mode{margin:2px 3px;font-size:12px;padding:0 6px}
   .btn.mode.on{border-image-source:url(assets/squadron/ui/red.png)}
+  /* a phone on its side: the whole menu, START included, fits without scrolling */
+  @media (max-height:520px){ #start .card{padding:8px 16px} #start .eyebrow,#start .card p{display:none} #start .card h1{font-size:22px;margin:0 0 2px}
+    #ships{margin:3px 0} .ship{border-width:6px 8px} .ship img{height:34px} .ship small{display:none} #modes .btn.mode{margin:0 3px}
+    #start .btn{margin:2px 3px} #start .btn.go{padding:2px 38px;font-size:16px} }
 </style>
 <body data-s="menu">
 <canvas id="c"></canvas>
@@ -278,17 +282,18 @@ let smokeT = 0;
 /* ---- sound: the recorded CC0 files the game already shipped */
 let muted = (() => { try { return localStorage.getItem('bx_sound') !== 'on'; } catch(e){ return true; } })();
 const snd = {}, last = {};
+const EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? '.ogg' : '.mp3';   // Safari on an iPhone does not decode Ogg Vorbis
 function play(name, vol){
   if(muted || document.hidden) return;
   const now = performance.now(); if(now - (last[name] || 0) < 70) return; last[name] = now;
-  const a = (snd[name] = snd[name] || new Audio('./assets/audio/' + name + '.ogg')).cloneNode();
+  const a = (snd[name] = snd[name] || new Audio('./assets/audio/' + name + EXT)).cloneNode();
   a.volume = vol || .35; a.play().catch(() => {});
 }
 let music = null, musicName = '';
 function setMusic(name){
   if(music && musicName === name){ if(!muted && !document.hidden) music.play().catch(() => {}); else music.pause(); return; }
   if(music) music.pause();
-  musicName = name; music = new Audio('./assets/audio/' + name + '.ogg'); music.loop = true; music.volume = .28;
+  musicName = name; music = new Audio('./assets/audio/' + name + EXT); music.loop = true; music.volume = .28;
   if(!muted && !document.hidden) music.play().catch(() => {});
 }
 function soundLabels(){ ['sndBtn', 'sndBtn2', 'sndBtn3'].forEach(i => $(i).textContent = muted ? 'Sound: OFF' : 'Sound: ON'); }
@@ -429,10 +434,12 @@ function creditTex(r){
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 16;
   const wrap = (text, font, max) => { g.font = font; const out = ['']; for(const w of text.split(/\s+/)){
     const t2 = out[out.length - 1] ? out[out.length - 1] + ' ' + w : w; if(g.measureText(t2).width > max && out[out.length - 1]) out.push(w); else out[out.length - 1] = t2; } return out; };
+  const low = innerHeight < 520, nf = low ? 60 : 76, df = low ? 52 : 36;   // a phone on its side gets bigger small print
   const F = '"Segoe UI", Arial, sans-serif', blocks = [
-    { font: '900 76px ' + F, lh: 78, color: 'rgba(255,255,255,.82)', lines: wrap(r[0].toUpperCase(), '900 76px ' + F, 600) },
+    { font: '900 ' + nf + 'px ' + F, lh: nf + 2, color: 'rgba(255,255,255,.82)', lines: wrap(r[0].toUpperCase(), '900 ' + nf + 'px ' + F, 600) },
     { font: '700 46px ' + F, lh: 66, color: 'rgba(255,217,135,.85)', lines: [r[1]] },
-    { font: '600 36px ' + F, lh: 44, color: 'rgba(255,255,255,.72)', lines: wrap(r[2], '600 36px ' + F, 590) } ];
+    { font: '600 ' + df + 'px ' + F, lh: Math.round(df * (low ? 1.06 : 1.22)), color: 'rgba(255,255,255,.8)', lines: wrap(r[2], '600 ' + df + 'px ' + F, 608) } ];
+  g.fontSize = df;
   let y = (512 - blocks.reduce((n, b) => n + b.lh * b.lines.length, 0)) / 2;
   // a soft see-through shade behind the words, so they read on the pale deck
   const th = blocks.reduce((n, b) => n + b.lh * b.lines.length, 0);
@@ -830,7 +837,7 @@ function step(dt){
       m.scale.set(q.part.hull ? q.part.w / .92 : q.part.w, q.part.hull ? q.part.h / .92 : q.part.h, 1);
       m.position.z = m.renderOrder = q.part.hull ? 1 : 1.6;
       f.part = q.part; f.block = { w: q.part.w, h: q.part.h }; f.hp = q.part.hp; f.safe = q.part.hull ? 8 : 2.6; f.cool = 3 + Math.random() * 2.5;
-      if(q.part.hull){ f.l = sprite(q.part.label, 1, 1.4); f.l.scale.set(q.part.w * 1.22, q.part.w * 1.22 * .8, 1); }
+      if(q.part.hull){ f.l = sprite(q.part.label, 1, 1.4); { const lw = q.part.w * (innerHeight < 520 ? 1.3 : 1.08); f.l.scale.set(lw, lw * .8, 1); f.l.userData.smallPx = (innerHeight < 520 ? 52 : 36) / 640 * lw * innerHeight / H; } }
     }
     if(q.block){ m.scale.set(q.block.w, q.block.h, 1); f.block = q.block; f.hp = 9; f.safe = q.block.lock + 1.6; f.cool = 3.5 + Math.random() * 4; }
     if(!K.ground && q.kind !== 'tank'){ f.s = sprite(TEX.fighter, K.size * (q.scale || 1) * .9, 2, 0x000000); f.s.material.opacity = .26; }
@@ -944,7 +951,7 @@ function tick(now){
     groundU.uT.value += dt; groundU.uScroll.value = scroll;
     if(state === 'play'){
       if(intro > 0){ intro = Math.max(0, intro - raw); const k = ease(intro / INTRO);
-        ship.m.position.y = -11 - k * 14; ship.s.position.set(1.4, ship.m.position.y - 2.2, 3); inv = 1.5; }
+        ship.m.position.y = -11 - k * 1.6; /* already in frame on the first frame of a run */ ship.s.position.set(1.4, ship.m.position.y - 2.2, 3); inv = 1.5; }
       else step(dt);
     }
     for(let i = fx.length - 1; i >= 0; i--){
@@ -981,6 +988,10 @@ $('aboutBtn').onclick = () => { $('start').classList.add('hide'); $('about').cla
 $('aboutBack').onclick = () => { $('about').classList.add('hide'); $('start').classList.remove('hide'); };
 soundLabels(); requestAnimationFrame(tick);
 setLook(look);
+// BACK in the middle of a run pauses first; a second tap leaves
+document.addEventListener('click', e => {
+  if(state === 'play' && e.target.closest && e.target.closest('#fsBack')){ e.preventDefault(); e.stopImmediatePropagation(); setPause(true); }
+}, true);
 window.__g = {
   get state(){ return state; }, get wave(){ return wave; }, get boss(){ return boss; }, get foes(){ return foes.length; },
   breakGun(){ if(boss && boss.parts.length) boss.parts[0].hp = 1; },

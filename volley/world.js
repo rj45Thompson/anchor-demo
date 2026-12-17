@@ -8,7 +8,15 @@ import {loadFx} from '../vfx/lib/fx.js';
 import {L, D, NET, BALL_R, whenAt} from './core.js';
 
 let renderer, scene, camera, W = 1, H = 1, portrait = false, wide = false;
-let fx = null, fxFired = {};
+let fx = null, fxFired = {}, heldAt = null;
+// for the tests: where the ball is drawn against the server's hands
+export function heldProbe(m) {
+  const r = rigs[m.server];
+  if (!r || !m.ball.held) return null;
+  const hand = (side) => r.bones[B(side + 'Hand')].getWorldPosition(new T.Vector3());
+  const mid = hand('Left').add(hand('Right')).multiplyScalar(0.5);
+  return {fromHands: ball.position.distanceTo(mid), height: ball.position.y};
+}
 let ball, ballGlow, ballShadow, marker, rigs = [], rigKey = null, models = null;
 let crowd = null, crowdData = [], water = null, waterData = [], clouds = [], gulls = [];
 let boardTex = null, boardText = '';
@@ -175,6 +183,8 @@ function poseRig(r, p, m, t, dt) {
     if (Math.abs(p.x) < 1.7 && m.poss !== p.team) aL = aR = [[0.55, 0.85, 0.15], [0.15, 1, 0.15]];
     else { tiltX = -0.22; aR = [[0.6, 0.75, -0.45], [0.2, 1, -0.35]]; aL = [[0.5, 0.75, 0.45], [0.15, 1, 0.4]]; }
     lL = [[0.15, -0.75, 0.6], [0.05, -0.75, -0.65]]; lR = [[0.15, -0.95, -0.25], [0.05, -0.55, -0.85]];
+  } else if (m.phase === 'serve' && p.i === m.server && m.ball.held) {
+    aL = aR = [[0.3, -0.55, 0.8], [-0.35, 0.05, 0.95]]; snap = 30;
   } else if (p.state === 'run') running = true;
   else {
     const b = Math.sin(tt * 2.6);
@@ -545,6 +555,30 @@ export function resize(w, h, dpr, up) {
   camera.aspect = w / h;
   fitCamera();
 }
+// the lens for this frame: the base fit, opened up for the start-of-match shot and for keeping your kid in view
+let lensKey = '';
+function lens() {
+  const k = introFov * introFov * (3 - 2 * introFov), key = [W, H, wide, k.toFixed(3), zoom.toFixed(3)].join();
+  if (key === lensKey) return;
+  lensKey = key;
+  fitCamera();
+  const tan = Math.tan(camera.fov * Math.PI / 360);
+  camera.fov = 2 * Math.atan(tan * (1 + 0.85 * k) * zoom) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+// whatever the ball is doing, the kid you control stays on screen: the lens opens as far as that needs, and closes again slowly
+function keepKidInFrame(m, dt) {
+  const me = m && m.phase !== 'over' && m.players[m.me || 0];
+  if (!me || me.human === null) { if (zoom !== 1) { zoom = 1; lens(); } return; }
+  const worst = () => Math.max(...[[me.x - 0.6, me.y], [me.x + 0.6, me.y], [me.x, me.y + 2.4]].map(([x, y]) => {
+    v3.set(x, y, me.z).project(camera);
+    return Math.max(Math.abs(v3.x) / 0.93, Math.abs(v3.y) / 0.97);
+  }));
+  let need = worst();
+  zoom = Math.max(1, zoom * Math.max(need, Math.exp(-0.8 * dt)));
+  for (let i = 0; i < 4; i++) { lens(); need = worst(); if (need <= 1.001 || zoom >= 3) break; zoom = Math.min(3, zoom * need); }
+  lens();
+}
 function fitCamera() {
   // a close camera that scrolls with the ball; two people against each other need the whole court
   const half = wide ? (portrait ? 8.5 : 12.6) : (portrait ? 5.3 : 9.3), dist = 24;
@@ -596,7 +630,7 @@ export function project(x, y, z) {
   return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H];
 }
 
-let camX = 0, low = 0, introKey = null, introT = 9, introFov = 0;
+let camX = 0, low = 0, zoom = 1, introKey = null, introT = 9, introFov = 0;
 const dummy = new T.Object3D();
 export function render(m, t, dt, cheer, shake, versus) {
   if (versus !== wide) { wide = versus; fitCamera(); }
@@ -605,12 +639,8 @@ export function render(m, t, dt, cheer, shake, versus) {
   introT += m && m.hold ? 0 : dt;   // the opening shot waits while a card is up
   const open = m && m.phase !== 'over' ? 1 - Math.min(1, Math.max(0, (introT - 1.5) / 0.9)) : 0;
   const k = open * open * (3 - 2 * open);
-  if (k !== introFov) {
-    introFov = k; fitCamera();
-    const tan = Math.tan(camera.fov * Math.PI / 360);
-    camera.fov = 2 * Math.atan(tan * (1 + 0.85 * k)) * 180 / Math.PI;
-    camera.updateProjectionMatrix();
-  }
+  introFov = k;
+  lens();
   setVenue(m && m.venue || 0);
   let want = 0;
   if (m && !wide) {
@@ -634,6 +664,7 @@ export function render(m, t, dt, cheer, shake, versus) {
     camera.lookAt(0, portrait ? -1.3 : 1.75, 4);
   }
   camera.updateMatrixWorld();
+  keepKidInFrame(m, dt);
   if (fx) fx.update(dt, camera);
 
   waterData.forEach((q, i) => {
@@ -673,13 +704,18 @@ export function render(m, t, dt, cheer, shake, versus) {
       if (m.phase === 'over') rigs[i].root.visible = rigs[i].shadow.visible = q.team === m.winner;
     });
     if (m.phase === 'over') ball.visible = ballShadow.visible = false;
+    if (m.ball.held) {
+      const r = rigs[m.server], hand = (side) => { const h = r.bones[B(side + 'Hand')]; h.updateWorldMatrix(true, false); return h.getWorldPosition(new T.Vector3()); };
+      const fwd = new T.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw));
+      heldAt = hand('Left').add(hand('Right')).multiplyScalar(0.5).addScaledVector(fwd, BALL_R * 0.9);
+    } else heldAt = null;
     const b = m.ball;
-    ball.position.set(b.x, b.y, b.z);
+    if (heldAt) ball.position.copy(heldAt); else ball.position.set(b.x, b.y, b.z);
     if (!b.held) { ball.rotation.z += b.spin * dt * 0.5; ball.rotation.x += dt * 2; }
     ballGlow.visible = b.perfect || b.sup;
     ballGlow.material.color.set(b.sup ? 0xff6a10 : 0xffcc33);
     ballGlow.material.opacity = 0.28 + 0.2 * Math.sin(t * 12);
-    ballShadow.position.set(b.x, 0.025, b.z);
+    ballShadow.position.set(ball.position.x, 0.025, ball.position.z);
     const k = 1 + b.y * 0.05; ballShadow.scale.set(k, k, 1);
     ballShadow.material.opacity = Math.max(0.15, 0.45 - b.y * 0.03);
     const w = !b.held && !b.tossed && m.phase === 'rally' && whenAt(b, BALL_R);

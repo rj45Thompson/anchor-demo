@@ -603,3 +603,17 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 96 (12-17) - RJ: "You should pick your dude before the game"
 - Done when: every player chooses their fighter before a match, in solo, couch and online. Done: picker with renders of the four models on the setup screen (two rows on couch), in the host lobby and on a friend's waiting screen; taken fighters greyed out; solo/couch picks remembered. `castFor` in core (test 24), seat -> fighter table synced in snapshots. Checked with tests/pick.mjs (incl. two browsers online) and multiplayer e2e 18/18 locally.
+
+## Tick 97 (12-17) - producer's play-test, 5 rows
+- pt1217-endless-draw: CPUs all shelter on the last tile and one stone crushed them all (reproduced: 162 of 200 Easy rounds drew). A stone can no longer take everyone left; most knockouts survives. Now 0/200 Easy, 32/200 Normal (all bomb trades). Core test 25.
+- pt1217-help-unpauses: How to play opens inside the pause, "Got it" goes back to it.
+- pt1217-back-one-tap: BACK during a match pauses and asks (intercepted in main.js, fit.js untouched).
+- pt1217-results-under-bomb: touch controls hide while the result card is up.
+- pt1217-start-below-fold: Start/Back stick to the bottom on short screens, side by side; title subtitle no longer under the Solo button.
+- Checked: tests/playtest-1217.mjs at 915x412 touch (11/11), core tests, multiplayer e2e 18/18 locally.
+
+## Tick 98 (12-17) - design review rows
+- dr-blast-preview: the warning tiles were drawn on the floor and hidden behind crates and lanterns by the camera tilt. Now outlined, drawn over the props, and lit while the flames live. KO line already names whose bomb. Frames checked before and during, WebGPU.
+- dr-first-bomb-trap: already fixed, 0 of 40,000 spawns trapped on current core; core test 26 keeps it that way.
+- dr-slow-round: already met, median CPU-only round 55.9 s over 300 seeds (target < 75).
+- Not re-run: multiplayer (drawing and tests only).

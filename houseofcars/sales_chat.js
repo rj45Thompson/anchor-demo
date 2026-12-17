@@ -22,6 +22,17 @@
   const RELAY = document.currentScript && document.currentScript.dataset.relay;
   const HERE = document.currentScript ? document.currentScript.src : location.href;   // voices.js sits beside this file
 
+  /* What a visitor is told when the relay says no. A cap, a declined question and a busy minute are about them, and are said; anything
+     else (a refused key, a missing model, a relay that cannot be reached) is the owner's to fix: the visitor gets one plain line and
+     the real reason goes to the console. */
+  const OFFLINE = 'Chat is offline right now.';
+  function forVisitor(r) {
+    console.warn('sales_chat.js:', r.kind || 'relay', r.say);
+    if (r.kind === 'cap' || r.kind === 'refusal') return r.say;
+    if (r.kind === 'busy') return 'Claude is busy right now. Try again in a moment.';
+    return OFFLINE;
+  }
+
   /* ------------------------------------------------------------------------------------------------- RelayClient */
   class RelayClient {
     /* Every outcome is { ok:true, ... } or { ok:false, say } where say is a sentence for the panel. */
@@ -178,13 +189,13 @@
       this.open(true);
       const wait = this.line('note', 'Asking Claude to say hello...');
       const h = await this.relay.health();
-      if (!h.ok) { wait.remove(); this.line('note bad', h.say); return; }
-      if (!h.ready) { wait.remove(); this.line('note bad', 'The sales assistant is not switched on yet: the relay has no Claude key.'); return; }
+      if (!h.ok) { wait.remove(); this.line('note bad', forVisitor(h)); return; }
+      if (!h.ready) { wait.remove(); this.line('note bad', forVisitor({ kind: 'not_ready', say: 'the relay has no Claude key' })); return; }
       this.ready = true;
       this.setBusy(true);
       const r = await this.relay.chat([]);
       wait.remove();
-      if (!r.ok) { this.line('note bad', r.say); this.setBusy(false); return; }
+      if (!r.ok) { const said = forVisitor(r); if (said === OFFLINE) this.ready = false; this.line('note bad', said); this.setBusy(false); return; }
       this.history.push({ role: 'assistant', text: r.text });
       this.line('claude', r.text);
       this.voice.say(r.text);
@@ -207,7 +218,7 @@
       wait.remove();
       if (!r.ok) {
         this.history.pop();                      // an unanswered question is not sent again as history
-        this.line('note bad', r.say);
+        this.line('note bad', forVisitor(r));
         this.input.value = q;                    // back in the box, to send again
       } else {
         // an action with no words is kept as what it did, so the history never holds an empty turn (the relay refuses one)
