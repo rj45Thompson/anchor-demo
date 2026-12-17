@@ -6,6 +6,12 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
+STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the player's little sister, taken in a van by Stark's crews; the streets are the trail to the tower). In order:
+ s1. DONE the opener: four painted panels, skippable.
+ s2. A line on each street's banner as you walk in that moves the trail on ("They came through here." ...), and on each boss intro.
+ s3. A clue picked up on each street (Wren's scarf, her bus pass, ...), shown in the pause menu.
+ s4. The ending pays it off: Wren at the top of Stark's tower, and the credits name her.
+
 6. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
 7. The browser tests fail now and then when the local test server runs out of sockets (ERR_NO_BUFFER_SPACE, CONNECTION_REFUSED on a sound file): serve with keep-alive, or share one server for all three shapes.
 
@@ -83,6 +89,8 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Walking into a street for the first time showed black until its painting downloaded (1.5 s on a slow link). The paintings are fetched at the title; the same walk takes 60 ms.
 - Continue always started on Spin Street, however far you had got. The save keeps your street and where you stood; older saves still open.
 - Being one combo from going down had no warning beyond a small bar in the corner. The screen edges pulse red under a quarter health, and stop when you eat.
+- RJ 12-17: a boss faced away, punched at nothing, and the player still took the hit. Bosses and gangs keep turning to the nearest player until the blow lands, and an enemy blow reaches only as far as the fist or foot does in the clip (measured: it was 0.2 to 1.2 m longer). Rule checks for every boss and gang fighter, from both sides.
+- RJ 12-17 (somebody's sister has been abducted): a new game opens with four painted panels and a line each, skippable. Wren, the player's little sister, is taken in a van by Stark's crews; the four streets are the trail.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).

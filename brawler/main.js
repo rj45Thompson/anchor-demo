@@ -188,8 +188,47 @@ function joinIn() {
 }
 function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = looks[i]; }); }
 
-function begin(players, save, looks) {
+// ---- the opening: four painted panels, a line each. Wren is taken; the streets are the trail to the man who took her ----
+const STORY = [
+  {art: 'spin', line: "Spin Street, after closing. Nana Bea's window is still lit, and your little sister Wren is counting the till."},
+  {art: 'meat-row', line: 'Silas Stark wanted the block. The block said no. So his crews came, with matches, and with a van.'},
+  {art: 'docks', line: 'By the time the fire trucks came, the van was gone. So was Wren. Somebody on the docks saw which way it went.'},
+  {art: 'tower', line: "Stark's tower is at the end of that road. Three gang leaders stand in the way. Go and get her back."},
+];
+function showOpener(done) {
+  mode = 'title'; $('#hud').hidden = true; $('#touch').hidden = true; $('#screen').hidden = true;
+  const el = document.createElement('div'); el.id = 'story';
+  el.innerHTML = '<div class="art"></div><div class="said"><p></p><small></small></div><button class="plate" id="skip">Skip</button>';
+  document.body.appendChild(el);
+  const art = el.querySelector('.art'), line = el.querySelector('p'), count = el.querySelector('small');
+  let i = -1, timer = 0, over = false, pad = [...(navigator.getGamepads?.() || [])].some((q) => q?.buttons[0]?.pressed);   // the press that picked the fighter is not one for this
+  const end = () => { if (over) return; over = true; clearTimeout(timer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
+  const next = () => {
+    if (over) return;
+    if (++i >= STORY.length) { end(); return; }
+    art.style.backgroundImage = `url(art/${STORY[i].art}-wall.jpg)`;
+    art.classList.remove('pan'); void art.offsetWidth; art.classList.add('pan');
+    line.textContent = STORY[i].line; count.textContent = `${i + 1} / ${STORY.length}`;
+    clearTimeout(timer); timer = setTimeout(next, 7000);
+  };
+  const key = (e) => {
+    if (!['Enter', 'Space', 'Escape', 'KeyE', 'KeyJ'].includes(e.code)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.code === 'Escape') end(); else next();
+  };
+  addEventListener('keydown', key, true);
+  el.addEventListener('click', (e) => { if (e.target.closest('#skip')) end(); else next(); });
+  const poll = setInterval(() => {   // a gamepad: its first button goes on, start skips the lot
+    const gp = [...(navigator.getGamepads?.() || [])].find(Boolean), now = !!gp && !!gp.buttons[0]?.pressed, start = !!gp && !!gp.buttons[9]?.pressed;
+    if (start) end(); else if (now && !pad) next();
+    pad = now;
+  }, 90);
+  next();
+}
+
+function begin(players, save, looks, told) {
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
+  if (!save && looks && !told && !net) { showOpener(() => begin(players, null, looks, true)); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff});
   if (save) {
     C.loadData(g, save);
