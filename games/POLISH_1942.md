@@ -75,7 +75,7 @@ The Earth is terrible."
 - [x] r3b measured on a phone over 36 runs each, same non-dodging player: hull lost per job 0.9 / 1.2 / 1.0 and kills per job 20.6 / 20.6 / 19.8 for Lightning / Fury / Hammer. None clearly best, all finishable with the per-job repair; no tuning needed
 - [x] r3c the boss's four destructible guns sit on the guns painted on the Meshy art (check added)
 - [x] r3d on a phone all four boss guns stay within reach through the whole sway (check added, nothing to fix)
-- [ ] r3 is what is left: space ships and high-tech tanks need Meshy art; waits for RJ to free the credits
+- [x] r3 space version (RJ 12-16 chose Tripo): WARBIRDS / SPACE switch on the title; three space ships, drone enemies, a high-tech giant tank and a mothership boss, all Tripo models rendered from above
 - [x] r3e tank guns change with the career: aimed (jobs 1-6), three-way fans (7-12), slow rings (13-17); difficulty re-measured, unchanged
 - [x] r3f escort fighters wait until the job text has been up to read (check: none in the first eight seconds, all 17 jobs)
 - [x] r3g full desktop run watched (title to win, 6 min, no errors); worst thing fixed: the rear tank gun sat on the company name, and hull hit flashes washed the text out (checks added for all 17 jobs)
@@ -83,7 +83,7 @@ The Earth is terrible."
 - [x] art: airstrip and ships are Tripo models rendered top-down (from the Tripo batch session, 12-16); islands/sea art to come from them
 - [x] art: sea and islands are Tripo models rendered top-down, looping, with a land mask so guns and airstrips stay on the islands (12-16)
 - [ ] r3i the bug list and both full runs are clean. Next real step is r3 (space art), which waits for RJ. Until then: bugs RJ or a playthrough turns up, nothing invented
-- [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
+- [x] r3 space version (RJ 12-16 chose Tripo): WARBIRDS / SPACE switch on the title; three space ships, drone enemies, a high-tech giant tank and a mothership boss, all Tripo models rendered from above
 - [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this
 Rows from the AAA plan and older are parked unless RJ brings them back.
 

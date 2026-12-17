@@ -79,6 +79,9 @@
   .ship b{font:700 12px Georgia,"Times New Roman",serif;letter-spacing:.08em}
   .ship small{font-size:10px;line-height:1.2;opacity:.8}
   .ship:focus-visible b{text-decoration:underline}
+  #modes{display:flex;justify-content:center;margin:2px 0}
+  .btn.mode{margin:2px 3px;font-size:12px;padding:0 6px}
+  .btn.mode.on{border-image-source:url(assets/squadron/ui/red.png)}
 </style>
 <body data-s="menu">
 <canvas id="c"></canvas>
@@ -100,6 +103,9 @@
   <p>30 years, 17 jobs, one squadron each. Something big is waiting at the end.</p>
   <p class="muted"><span class="kb-only">WASD / arrows move &middot; space or click shoots &middot; Shift rolls over bullets &middot; Esc pauses</span>
      <span class="touch-only">Drag to fly and shoot &middot; ROLL dodges bullets</span></p>
+  <div id="modes" role="radiogroup" aria-label="Pick the look">
+    <button class="btn mode" data-mode="squadron" role="radio">WARBIRDS</button><button class="btn mode" data-mode="space" role="radio">SPACE</button>
+  </div>
   <div id="ships" role="radiogroup" aria-label="Pick your plane">
     <button class="ship" data-ship="player" role="radio"><img src="assets/squadron/player.webp" alt=""><b>LIGHTNING</b><small>twin guns, balanced</small></button>
     <button class="ship" data-ship="ace" role="radio"><img src="assets/squadron/ace.webp" alt=""><b>FURY</b><small>fast, wide spread</small></button>
@@ -290,6 +296,28 @@ function toggleSound(){
   soundLabels(); if(muted){ if(music) music.pause(); } else if(state === 'play') setMusic(musicName || 'combat');
 }
 
+/* ---- two looks for the same game: warbirds, or high-tech space ships (Tripo models rendered from above). */
+const LOOKS = {
+  squadron: { p_player: 'player', p_ace: 'ace', p_bomber: 'bomber', fighter: 'fighter', ace: 'ace', bomber: 'bomber', boss: 'boss', giant: 'giant-tank',
+    guns: [[-.213, -.061], [-.128, -.115], [.128, -.115], [.213, -.061]] },
+  space: { p_player: 'space/lightning', p_ace: 'space/fury', p_bomber: 'space/hammer', fighter: 'space/drone', ace: 'space/drone', bomber: 'space/drone', boss: 'space/boss', giant: 'space/tank',
+    guns: [[-.303, -.32], [-.187, -.42], [.187, -.42], [.303, -.32]] },
+};
+for(const id of ['player', 'ace', 'bomber']) TEX['p_' + id] = new THREE.CanvasTexture(standIn('plane', '#cfd8e3', '#38bdf8'));
+let look = (() => { try { return LOOKS[localStorage.getItem('rs_look')] ? localStorage.getItem('rs_look') : 'squadron'; } catch(e){ return 'squadron'; } })();
+const lookReq = {};
+function setLook(id){
+  look = id; try { localStorage.setItem('rs_look', id); } catch(e){}
+  const L = LOOKS[id];
+  for(const key of ['p_player', 'p_ace', 'p_bomber', 'fighter', 'ace', 'bomber', 'boss', 'giant']){
+    const im = new Image(), tex = key === 'giant' ? giantTex : TEX[key], n = lookReq[key] = (lookReq[key] || 0) + 1;
+    im.onload = () => { if(lookReq[key] !== n) return; tex.dispose(); tex.image = im; tex.needsUpdate = true; };
+    im.src = './assets/squadron/' + L[key] + '.webp';
+  }
+  document.querySelectorAll('.ship').forEach(b => b.querySelector('img').src = 'assets/squadron/' + L['p_' + b.dataset.ship] + '.webp');
+  document.querySelectorAll('.mode').forEach(b => { const on = b.dataset.mode === id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+}
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => { b.blur(); setLook(b.dataset.mode); }));
 /* ---- the three planes. Same run, different guns: lanes are [x offset, angle]. */
 const SHIPS = {
   player: { vx: 21, vy: 19, every: .12, dmg: 1, size: 3.9, mercy: 1.8, lanes: [[[-.45, 0], [.45, 0]], [[-.7, -.07], [0, 0], [.7, .07]], [[-.9, -.12], [-.35, 0], [.35, 0], [.9, .12]]] },
@@ -300,7 +328,7 @@ let pick = (() => { try { return SHIPS[localStorage.getItem('rs_ship')] ? localS
 function choose(id){
   pick = id; try { localStorage.setItem('rs_ship', id); } catch(e){}
   document.querySelectorAll('.ship').forEach(b => { const on = b.dataset.ship === id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  if(ship){ ship.m.material.map = ship.s.material.map = TEX[id]; ship.m.material.needsUpdate = ship.s.material.needsUpdate = true; }
+  if(ship){ ship.m.material.map = ship.s.material.map = TEX['p_' + id]; ship.m.material.needsUpdate = ship.s.material.needsUpdate = true; }
 }
 document.querySelectorAll('.ship').forEach(b => b.addEventListener('click', () => { b.blur(); choose(b.dataset.ship); }));
 document.querySelectorAll('.ship').forEach(b => { const on = b.dataset.ship === pick; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
@@ -633,7 +661,7 @@ function startBoss(){
   enemyShots.forEach(kill); enemyShots.length = 0;   // the close-up is only theatre if nothing can hit you during it
   boss = { m: sprite(TEX.boss, 4, 7), t: 0, hp: 900, max: 900, phase: 0, fire: 0, dying: 0, parts: [] };
   boss.s = sprite(softShadow(TEX.boss), 4, 2, 0x000000); boss.s.material.opacity = .35;
-  boss.parts = [[-.213, -.061], [-.128, -.115], [.128, -.115], [.213, -.061]].map(([ox, oy]) => ({ m: sprite(TEX.turret, 2, 8), ox, oy, hp: 45, flash: 0 }));
+  boss.parts = LOOKS[look].guns.map(([ox, oy]) => ({ m: sprite(TEX.turret, 2, 8), ox, oy, hp: 45, flash: 0 }));
   $('warn').classList.add('on'); play('warp', .5); setMusic('musicBattle');
 }
 function runBoss(dt){
@@ -949,6 +977,7 @@ $('pauseBtn').onclick = e => { e.currentTarget.blur(); setPause(state === 'play'
 $('aboutBtn').onclick = () => { $('start').classList.add('hide'); $('about').classList.remove('hide'); };
 $('aboutBack').onclick = () => { $('about').classList.add('hide'); $('start').classList.remove('hide'); };
 soundLabels(); requestAnimationFrame(tick);
+setLook(look);
 window.__g = {
   get state(){ return state; }, get wave(){ return wave; }, get boss(){ return boss; }, get foes(){ return foes.length; },
   breakGun(){ if(boss && boss.parts.length) boss.parts[0].hp = 1; },
