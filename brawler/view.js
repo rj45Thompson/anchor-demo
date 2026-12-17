@@ -314,10 +314,23 @@ function landmark(g, id, x) {
 const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit: 10};
 
 // streets that have their painted level art (generated in Meshy): the wall behind the fighters and the ground they stand on
-const PAINTED = {spin: 'meat-row', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
+const PAINTED = {spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
 const ART_PX = {ledger: 954, tower: 734, pit: 644};   // how wide each painting is, where it is not the full 994: cut at its own repeat
 const INDOORS = ['tower', 'pit'];
 const texLoader = new T.TextureLoader();
+const black = new T.MeshBasicMaterial({color: 0x000000, toneMapped: false});
+// a strip of `map` mirrored over its own edge at height `edge`, going `dir` (1 up, -1 down) for `h` metres and fading to black
+function fadeOut(map, W, x, edge, h, dir, v0, v1) {
+  const geo = new T.PlaneGeometry(W, h, 1, 6), pos = geo.attributes.position, uv = geo.attributes.uv, col = [];
+  for (let i = 0; i < pos.count; i++) {
+    const far = 0.5 + dir * pos.getY(i) / h, k = (1 - far) ** 2.2;
+    uv.setY(i, v0 + (v1 - v0) * far); col.push(k, k, k);
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  const m = new T.Mesh(geo, new T.MeshBasicMaterial({map, vertexColors: true, side: T.DoubleSide, toneMapped: false}));
+  m.position.set(x + W / 2, edge + dir * h / 2, -0.45);
+  return m;
+}
 function paintedArea(id, L) {
   const g = new T.Group(), name = PAINTED[id], PX = ART_PX[name] || 994, W = 11.9 * PX / 1144, span = L + 60, from = -30;
   const tex = (part) => {
@@ -334,10 +347,12 @@ function paintedArea(id, L) {
     const floor = new T.Mesh(new T.PlaneGeometry(W, 4.2), new T.MeshBasicMaterial({map: groundT, side: T.DoubleSide, toneMapped: false}));
     floor.position.set(x + W / 2, -2.1, -0.45);
     g.add(wall, floor);
-    for (let up = 1; up < 3; up++) {   // the building carries on upward, for tall screens
-      const more = new T.Mesh(new T.PlaneGeometry(W, W * 512 / PX), new T.MeshBasicMaterial({color: 0x07070b}));
-      more.position.set(x + W / 2, W * 512 / PX * (up + 0.5), -0.45); g.add(more);
-    }
+    // past the painting's top and bottom it carries on, mirrored, into the dark: a phone held upright sees a lot of both
+    const H = W * 512 / PX;
+    g.add(fadeOut(wallT, W, x, H, H * 0.62, 1, 1, 0.38), fadeOut(groundT, W, x, -4.2, 2.6, -1, 0, 1));
+    const dark = new T.Mesh(new T.PlaneGeometry(W, 40), black), deep = new T.Mesh(new T.PlaneGeometry(W, 40), black);
+    dark.position.set(x + W / 2, H * 1.62 + 20, -0.45); deep.position.set(x + W / 2, -6.8 - 20, -0.45);
+    g.add(dark, deep);
   }
   weather(g, wallT, W, from, span, LAMPS[name], PX, INDOORS.includes(name));
   return {group: g, sky: ['#05060a', '#0b0a10']};
@@ -354,6 +369,7 @@ function puff() {
 }
 // where the light comes from on one copy of the painting: how far across (0..1), how high (m), colour, strength
 const LAMPS = {
+  spin: [[0.226, 2.6, 0x35e6ff, 0.7], [0.504, 2.8, 0xff4f9d, 0.9], [0.782, 2.8, 0xff4f9d, 1]],
   'meat-row': [[0.29, 3.6, 0xff4f9d, 1], [0.43, 3.7, 0x35e6ff, 0.7], [0.74, 3.2, 0xffa53a, 1], [0.94, 3.7, 0xff3fc2, 0.9]],
   docks: [[0.78, 4.3, 0x35e6ff, 0.8], [0.78, 2.9, 0xffa53a, 1]],
   ledger: [[0.09, 3.6, 0xffb03a, 0.8], [0.25, 3.4, 0x3dff6a, 0.7], [0.60, 3.6, 0xff9a3a, 0.8], [0.82, 3.6, 0xff9a3a, 0.7]],

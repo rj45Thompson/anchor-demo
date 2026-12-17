@@ -132,7 +132,7 @@ export class View {
 
   /** The painted ground (assets/art/SOURCES.txt): laid by world position, so it runs across the tiles; the kit's flat colour stands until it loads. */
   paintGround(mat) {
-    const file = mat.name === 'grass' ? 'grass-ground.webp' : null;
+    const file = { grass: 'grass-ground.webp', dirt: 'road.webp' }[mat.name];
     if (!file) return;
     this.groundTex ||= {};
     const e = this.groundTex[file] ||= { u: { value: null }, on: { value: 0 } };
