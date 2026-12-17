@@ -432,10 +432,11 @@ function feedLine(text, color) {
   const feed = $('kofeed'), line = document.createElement('div'); line.textContent = text; line.style.color = color;
   feed.appendChild(line); while (feed.children.length > 3) feed.firstChild.remove(); setTimeout(() => line.remove(), 3500);
 }
+const loudness = (e) => { const ear = view?.players[cfg.online ? mySlot : 0]; return ear?.alive ? Math.max(0.35, 1 - Math.hypot(ear.x - e.x, ear.y - e.y) / 16) : 0.7; };
 function handleEvents(evs) {
   for (const e of evs || []) {
-    if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); const ear = view?.players[cfg.online ? mySlot : 0]; sfx.boom(ear?.alive ? Math.max(0.35, 1 - Math.hypot(ear.x - e.x, ear.y - e.y) / 16) : 0.7); }
-    else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
+    if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); }
+    else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
     else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[e.id]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
   }

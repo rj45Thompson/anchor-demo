@@ -546,5 +546,8 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 81 (12-16)
 - Done when: you can hear whether a bang was near you and feel it when it gets you. Done: explosions fade with distance from your fighter; a phone buzzes on your own knockout only. Browser check measures both. Not tried on a real phone (iPhones do not support web vibration). Not re-run: multiplayer (sound only).
 - [ ] Moon Courtyard has no moon in the sky.
-- [ ] The crate-break sound plays at full volume for crates across the board.
+- [x] The crate-break sound plays at full volume for crates across the board.
 - [ ] When three bombs chain, the camera shake stacks to the maximum at once; ramp it.
+
+## Tick 82 (12-16)
+- Done when: a crate breaking across the board does not sound like one breaking next to you. Done: crate sounds use the same distance fade as explosions. Browser check measures it. Not re-run: multiplayer (sound only).
