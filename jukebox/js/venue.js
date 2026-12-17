@@ -78,6 +78,10 @@ export async function buildVenue(load) {
   // the ground the crowd stands on
   const ground = box(140, 0.2, 110, 0, -DECK.drop - 0.1, -34, std({ color: 0x0b0c14, roughness: 1 }));
   root.add(ground);
+  if (typeof Image === "function") new THREE.TextureLoader().load(new URL("../art/venue-ground.webp", import.meta.url).href, (t) => {   // trodden festival grass (art/SOURCES.txt)
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(46, 36); t.anisotropy = 4;
+    Object.assign(ground.material, { map: t, needsUpdate: true }); ground.material.color.set(0xffffff);
+  });
 
   const w = DECK.outer - DECK.inner, d = DECK.front - DECK.back, zm = (DECK.front + DECK.back) / 2;
   for (const s of [-1, 1]) {
