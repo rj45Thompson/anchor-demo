@@ -596,3 +596,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 94 (12-16)
 - Done when: each map looks like its name. Done: Tripo bamboo around Bamboo Crossroads and snow-laden pines around Snow Shrine; cherry trees elsewhere. Frames checked on both. Not re-run: multiplayer (scenery only).
+
+## Tick 95 (12-17) - RJ: "can't see anything in the level, can't play it at all" + lights on/off as a feature
+- Done when: a player whose level draws black ends up able to see it, nobody else loses graphics, and Lights out is a match option. Done: the game samples its own frame; two dark looks in a row drop to no shadows/post, two more to unlit materials, remembered in `bakudan.safe`; pause menu has "Can't see the level?". Checked with a forced black level, plus 5 maps x WebGPU and WebGL 2 with no false trigger. Lights out: 5.5 s dark out of every 11 s from 6 s in, synced to guests; multiplayer e2e 18/18 locally.
+- Not reproduced: Chrome and Brave on RJ's RTX 2080 forced to OpenGL draw fine. Root cause unknown; waiting on RJ to say whether it is fixed on the machine where it happens.

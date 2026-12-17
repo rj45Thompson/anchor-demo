@@ -370,7 +370,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden 
 
 /* ---------------------------------------------------------------------------------------- game flow */
 let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
-const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3, cpu: 'normal' };
+const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3, cpu: 'normal', lights: 'on' };
 try {   // the last map, mode and tournament length you picked
   if (!localStorage.getItem('bakudan.match') && !localStorage.getItem('bakudan.seen')) localStorage.setItem('bakudan.match', JSON.stringify({ cpu: 'easy' }));   // a first visit starts against Easy CPUs
   const s = JSON.parse(localStorage.getItem('bakudan.match') || '{}');
@@ -378,6 +378,7 @@ try {   // the last map, mode and tournament length you picked
   if (['ffa', 'coop', 'teams'].includes(s.rules)) cfg.rules = s.rules;
   if ([1, 3, 5].includes(s.target)) cfg.target = s.target;
   if (['easy', 'normal'].includes(s.cpu)) cfg.cpu = s.cpu;
+  if (['on', 'out'].includes(s.lights)) cfg.lights = s.lights;
 } catch { /* nothing saved, or storage blocked */ }
 const TEAMS = { ffa: [0, 1, 2, 3], coop: [0, 0, 1, 1], teams: [0, 1, 1, 0] };
 const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM_COLOR = [0xff5a7a, 0x4aa8ff], TEAM_CSS = ['#ff5a7a', '#4aa8ff'], TEAM_NAME = ['Red team', 'Blue team'];
@@ -402,7 +403,7 @@ function bell(v) {   // the moment the clock runs out, for the host and for gues
   lastT = t;
 }
 function newRound() {
-  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; readyBanner(g); howTo();
 }
@@ -475,12 +476,12 @@ function handleEvents(evs) {
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[e.id]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
   }
 }
-const encode = () => ({ r: round, m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
+const encode = () => ({ r: round, m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, dk: +!!g.dark, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
   p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0)]),
   b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2), b.range]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
 function decode(s) {
   const grid = []; for (let y = 0; y < H; y++) grid.push([...s.w.slice(y * W, y * W + W)].map(Number));
-  return { grid, t: s.t, map: s.m, teams: [...s.tm].map(Number), target: s.tg, champ: !!s.ch, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
+  return { grid, t: s.t, map: s.m, teams: [...s.tm].map(Number), target: s.tg, champ: !!s.ch, dark: !!s.dk, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
     bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3], range: a[4] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
 }
 let lastSnap = 0;
@@ -520,12 +521,12 @@ $('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch
 }
 function optionsHtml() {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}</div>`;
+  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}<label>Lights</label>${seg('lights', [['on', 'Lights on'], ['out', 'Lights out']])}</div>`;
 }
 function wireOptions() {
   menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
-    const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' || k === 'cpu' ? b.dataset.v : +b.dataset.v;
-    try { localStorage.setItem('bakudan.match', JSON.stringify({ map: cfg.map, rules: cfg.rules, target: cfg.target, cpu: cfg.cpu })); } catch { /* storage blocked */ }
+    const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' || k === 'cpu' || k === 'lights' ? b.dataset.v : +b.dataset.v;
+    try { localStorage.setItem('bakudan.match', JSON.stringify({ map: cfg.map, rules: cfg.rules, target: cfg.target, cpu: cfg.cpu, lights: cfg.lights })); } catch { /* storage blocked */ }
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: Math.max(0, cfg.map) }); buildLevel(g); view = g; }
   }; });
@@ -546,9 +547,10 @@ function togglePause() {
     return;
   }
   paused = !paused; if (!paused) { menu.innerHTML = ''; return; }
-  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b alt" id="pH">How to play</button><button class="b ghost" id="pM">${musicLabel()}</button><button class="b ghost" id="pS">${sfxLabel()}</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
+  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b alt" id="pH">How to play</button><button class="b ghost" id="pM">${musicLabel()}</button><button class="b ghost" id="pS">${sfxLabel()}</button><button class="b ghost" id="pG">Can't see the level?</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
   $('pM').onclick = (e) => { toggleMusic(); e.currentTarget.textContent = musicLabel(); };
   $('pS').onclick = (e) => { toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
+  $('pG').onclick = (e) => { setSafe((safe + 1) % 3); if (safe === 0) { e.currentTarget.textContent = 'Full graphics - reloading'; location.reload(); } else e.currentTarget.textContent = safe === 1 ? 'Effects off (tap again if still dark)' : 'Simple graphics on'; };
   $('pH').onclick = () => { togglePause(); howTo(true); };
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
@@ -605,6 +607,48 @@ function padMenu() {
   Object.assign(padWas, now);
 }
 
+/* ---- if the level draws black on this GPU: 0 = full graphics, 1 = no shadows or post effects, 2 = unlit materials. Found by looking at our own picture. */
+let safe = 0, darkLooks = 0, lookAt_ = 0;
+try { safe = Math.min(2, +localStorage.getItem('bakudan.safe') || 0); } catch { /* storage blocked */ }
+const unlit = new Map();
+function makeUnlit() {
+  scene.traverse((o) => {
+    const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || !m.isMeshStandardMaterial) return;
+    let b = unlit.get(m.uuid);
+    if (!b) { b = new THREE.MeshBasicMaterial({ map: m.map, color: m.color, transparent: m.transparent, opacity: m.opacity, side: m.side }); unlit.set(m.uuid, b); }
+    o.material = b;
+  });
+}
+function setSafe(n) {
+  safe = n; darkLooks = 0;
+  try { localStorage.setItem('bakudan.safe', String(n)); } catch { /* storage blocked */ }
+  renderer.shadowMap.enabled = n === 0; sun.castShadow = n === 0;
+  scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
+}
+if (safe) setSafe(safe);
+const probe = document.createElement('canvas'); probe.width = 48; probe.height = 32;
+const probeCtx = probe.getContext('2d', { willReadFrequently: true });
+function lookAtPicture(nowMs) {   // right after a frame is drawn: is the middle of the board nearly all black?
+  if (safe >= 2 || mode !== 'play' || menu.innerHTML || nowMs < lookAt_ || window.__bbNoDraw) return;
+  lookAt_ = nowMs + 900;
+  try {
+    probeCtx.drawImage(canvas, canvas.width * 0.28, canvas.height * 0.38, canvas.width * 0.44, canvas.height * 0.4, 0, 0, 48, 32);
+    const d = probeCtx.getImageData(0, 0, 48, 32).data; let dark = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 75) dark++;
+    darkLooks = dark > 48 * 32 * 0.72 ? darkLooks + 1 : 0;
+  } catch { return; }
+  if (darkLooks >= 2) { setSafe(safe + 1); lookAt_ = nowMs + 1800; feedLine(safe === 1 ? 'The level was drawing dark. Turning effects off.' : 'Switched to simple graphics so you can see.', '#ffd166'); }
+}
+// Lights out: after a few seconds the lights go off for a while, come back, and go again. You play it from memory.
+function lights(v) {
+  let b = 1;
+  if (v && v.dark && mode === 'play' && v.winner === null && !paused) {
+    const t = (v.t || 0) - 6, u = t % 11;
+    if (t >= 0 && u < 5.5) b = u < 0.5 ? (Math.floor(u * 14) % 2 ? 0.7 : 0.12) : u > 5 ? (Math.floor(u * 14) % 2 ? 0.6 : 0.1) : 0.045;
+  }
+  const f = b === 1 ? '' : `brightness(${b})`; if (canvas.style.filter !== f) canvas.style.filter = f;
+}
+
 /* ---------------------------------------------------------------------------------------- main loop */
 let last = performance.now(), hudT = 0, sendT = 0, inT = 0, lastInp = '';
 function frame(nowMs) {
@@ -622,7 +666,10 @@ function frame(nowMs) {
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
   warm.intensity = 26 + Math.sin(now * 3) * 3;
-  if (!window.__bbNoDraw) post.render(); requestAnimationFrame(frame);   // the online test runs three games at once and skips the drawing
+  if (safe === 2) makeUnlit();
+  if (!window.__bbNoDraw) { if (safe) renderer.render(scene, camera); else post.render(); lookAtPicture(nowMs); }   /* the online test runs three games at once and skips the drawing */
+  lights(view);
+  requestAnimationFrame(frame);
 }
 (async () => {   // the title screen shows the level behind the menu
   try { await loadModels(); } catch { /* stand-ins */ }
