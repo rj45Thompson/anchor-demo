@@ -8,8 +8,10 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, extname, normalize } from "node:path";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+const require = createRequire(process.env.PW ? join(process.env.PW, "x.js") : import.meta.url);
+let chromium;
+try { ({ chromium } = require("playwright-core")); } catch { ({ chromium } = require("playwright")); }
+const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const root = process.env.JUKE_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SHOT_DIR = process.argv[2] || null;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary" };
@@ -20,7 +22,7 @@ const server = createServer(async (req, res) => {
   catch { res.writeHead(404); res.end("not found"); }
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const browser = await chromium.launch({ args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--autoplay-policy=no-user-gesture-required"] });
+const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--autoplay-policy=no-user-gesture-required"] });
 const checks = [], errors = [];
 for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]]) {
   const touch = width < 900;

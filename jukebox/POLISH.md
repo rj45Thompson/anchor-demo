@@ -9,6 +9,7 @@ D:/_phonepad-guitar) and must match.
 Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 
 ## How a tick runs
+0. Read the top of C:/Users/r_jay/.claude/games-polish/jukebox-polish-loop.md first: open "From play-test" rows from the producer come before anything here.
 1. Look: `node jukebox/tests/tour.browser.mjs <dir>` and READ the screenshots: TV 00-09, phone-sized game 10-12 and 14, the phone guitar 13. New problems become rows.
 2. Act out one thing that happens on a real couch and is not in "Couch scenarios" below, as checks in a browser test. Screens looking right has not been what broke; this has. A failure is the next row, above everything. Add it to the list below.
 3. Build the top Next row. Write its "done when" first, as one sentence a player could check. A bug row is closed only with a check that failed before the fix.
@@ -21,6 +22,9 @@ Tested: player 1 taps frets before player 2 joins (join) · a double tap on gree
 Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · the laptop sleeps and wakes between songs · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
+- [ ] Menu at 1280x720, the TV size: the top bar lies over the mode list and the help card (menu.browser.mjs fails on it). Done when that size passes.
+- [ ] Menu at 740x360: the Band party card lies over the Play button row (menu.browser.mjs). Done when that size passes.
+- [ ] Credits on a phone (740x360 and upright 390x844): something is drawn over the credits sheet (menu.browser.mjs). Done when both pass; then add menu.browser.mjs to tick.sh.
 - [ ] The singer stands right behind the bassist's guitar neck on the menu and reads as one tangled figure; move one of them so all five band members have their own silhouette.
 - [ ] Menu top bar mixes a metal Back plate and a metal How to play with flat pink and blue pills for part and difficulty; give the part and difficulty switches the slot / slot-on plates.
 - [ ] The pink lane glow on the menu runs off the left edge of the runway and past the green catcher; keep it inside the rails.
@@ -124,3 +128,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-17 tick 22: drummer swapped to the Tripo player, sticks and pedal reach on the new rig. 3 new rows from the two-player screens. No relay deploy.
 - 12-17 tick 23: keyboard player swapped to the Tripo player (hands by IK, no clip needed). 3 new rows from the mid-song screen. No relay deploy.
 - 12-17 tick 24: the five play-test findings from the producer (exits, Stop confirm, join code on a phone, the Autoplay name), failing checks first. No relay deploy.
+- 12-17 tick 25 (upgrade): the producer found 5 bugs in solo, singing and exit flows that this gate never touched, while two tests for solo and the menu sat unrun for want of a playwright path. Revived both: solo play (game.browser.mjs) is now in tick.sh; the menu one found 4 real layout bugs, now the top 3 rows, and joins the gate when green. Procedure now starts from the producer's play-test rows. No game changes.
