@@ -36,4 +36,4 @@ Swarmbreak polish (one per tick, top first)
 - [x] Online co-op for up to 4 by invite link (swarmbreak/net.js, borrowed from brawler/)
 - [x] Lobby party starts Smashed TV together (no link to send)
 - [x] Cabinet picture in arcade/cabinet.js matches the new game
-- [ ] Drop `prototype`, last. Never touch arcade/places.js. Name and tank boss stay as RJ asked unless RJ says otherwise
+- [x] Drop `prototype`, last. Never touch arcade/places.js. Name and tank boss stay as RJ asked unless RJ says otherwise
