@@ -2406,7 +2406,7 @@
    "id": "sweep-words-4",
    "title": "SWEEP: ALL player-facing text in every game and doc: AI-sounding prose, jokes that do not land, confusing names, inconsistent names",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -2638,6 +2638,38 @@
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "state": "open"
+  },
+  {
+   "id": "suds-p2-key-names",
+   "title": "Suds How to play: player 2's keys read as stray punctuation (', or Num 1')",
+   "check": "py -3 polish/week/checks/words_suds.py keys",
+   "state": "done",
+   "red_at": "2026-12-17 04:50",
+   "done_at": "2026-12-17 04:51"
+  },
+  {
+   "id": "suds-code-card-words",
+   "title": "Suds host card: 'They pick 2 players, online and type it in' is garbled",
+   "check": "py -3 polish/week/checks/words_suds.py code",
+   "state": "done",
+   "red_at": "2026-12-17 04:50",
+   "done_at": "2026-12-17 04:51"
+  },
+  {
+   "id": "suds-broke-ko-words",
+   "title": "Suds knock-out card says a third of your cash is gone when you have none, and never how much",
+   "check": "py -3 polish/week/checks/words_suds.py broke",
+   "state": "done",
+   "red_at": "2026-12-17 04:50",
+   "done_at": "2026-12-17 04:52"
+  },
+  {
+   "id": "sweep-words-5",
+   "title": "SWEEP: ALL player-facing text in every game and doc: AI-sounding prose, jokes that do not land, confusing names, inconsistent names",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]
 }

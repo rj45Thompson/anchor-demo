@@ -321,7 +321,7 @@ async function loadNet() {
 async function hostRoom(versus = false) {
   const N = await loadNet(); if (!N) return;
   const code = new URLSearchParams(location.search).get('code') || N.newCode(), save = versus ? null : readSave();
-  panel(`<h2>Your code</h2><h1>${code}</h1><p>Read it to your friend. They pick 2 players, online and type it in.</p>
+  panel(`<h2>Your code</h2><h1>${code}</h1><p>Read it to your friend. They press <b>2 PLAYERS, ONLINE</b>, then type it in.</p>
     <div class="rows">
       <button class="plate red" id="go" disabled>Waiting for your friend</button>
       <button class="plate" id="back">Cancel</button>
@@ -388,12 +388,12 @@ function showHow(back) {
   : `<h2>How to play</h2>
     <div class="keys">
       <span>Walk</span><b>W A S D</b><span>Player 2</span><b>Arrows</b>
-      <span>Punch</span><b>J</b><span>Player 2</span><b>, or Num 1</b>
-      <span>Kick</span><b>K</b><span>Player 2</span><b>. or Num 2</b>
-      <span>Block</span><b>L</b><span>Player 2</span><b>/ or Num 3</b>
+      <span>Punch</span><b>J</b><span>Player 2</span><b>Comma or Num 1</b>
+      <span>Kick</span><b>K</b><span>Player 2</span><b>Period or Num 2</b>
+      <span>Block</span><b>L</b><span>Player 2</span><b>Slash or Num 3</b>
       <span>Jump</span><b>Space</b><span>Player 2</span><b>R-Shift or Num 0</b>
-      <span>Grab</span><b>I</b><span>Player 2</span><b>; or Num 5</b>
-      <span>Special</span><b>U</b><span>Player 2</span><b>' or Num 4</b>
+      <span>Grab</span><b>I</b><span>Player 2</span><b>Semicolon or Num 5</b>
+      <span>Special</span><b>U</b><span>Player 2</span><b>Apostrophe or Num 4</b>
       <span>Close-up</span><b>C, then 1 to 7</b><span>Pause</span><b>Esc</b>
     </div>
     ${fight}
@@ -494,7 +494,8 @@ $('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(
 
 function showOver() {
   mode = 'over';
-  panel(`<h2>You went down</h2><p>Nana dragged you off the street. A third of your cash is gone.</p>
+  const cost = Math.floor(g.money / 3);   // what revive() takes
+  panel(`<h2>You went down</h2><p>Nana dragged you off the street.${cost ? ` Patching you up costs $${cost}.` : ''}</p>
     <button class="plate red" id="again">Get back up</button>`);
   $('#again').onclick = () => { C.revive(g); view.areaId = null; resume(); };
 }
