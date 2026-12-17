@@ -149,8 +149,14 @@ export class World {
       this.group.traverse((o) => { if (o.isMesh && o.userData.own) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } else if (o.isMesh && o.userData.ownGeo) o.geometry.dispose(); });
     }
     const g = (this.group = new THREE.Group());
-    this.doors = []; this.fixtures = []; this.solids = [];
+    this.doors = []; this.fixtures = []; this.solids = []; this.obstacles = [];
     const { cells, keys } = layout(plan.path);
+    this.keys = keys;
+    this.arches = [];
+    for (let i = 1; i < cells.length; i++) {
+      const [ax, az] = cells[i - 1], [bx, bz] = cells[i];
+      this.arches.push({ x: (ax + bx) / 2 * CELL, z: (az + bz) / 2 * CELL, along: ax === bx ? 'z' : 'x' });
+    }
     const M = this.mat;
     const plane = (w, h, mat, x, y, z, rx, ry) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -243,6 +249,8 @@ export class World {
       door.add(hole, body);
       g.add(door);
       this.doors.push({ pos: door.position.clone(), pivot: body, bone: true, open: 0, target: 0, speed: 3 });
+      // the frame stands proud of the wall: keep bodies off it
+      for (const k of [-0.6, 0, 0.6]) this.obstacles.push({ x: door.position.x + Math.cos(best.ry) * k, z: door.position.z - Math.sin(best.ry) * k, r: 0.3 });
     }
   }
 
@@ -282,6 +290,47 @@ export class World {
     door.traverse((o) => { if (o.isMesh) o.userData.ownGeo = true; });
     g.add(door);
     this.doors.push({ pos: new THREE.Vector3(x, 0, z), pivot, open: 0, target: 0, speed: 3 });
+  }
+
+  // How far (dx, dz) a ball of radius r at (x, z) has to move to be inside the corridor: clear of the walls, the rib
+  // archways and anything standing on the floor. Bodies, ragdolls and loose limbs are all held in with this.
+  push(x, z, r, out) {
+    let nx = x, nz = z;
+    const inset = 0.46 + r, has = (i, j) => this.keys.has(i + ',' + j);
+    let cx = Math.round(x / CELL), cz = Math.round(z / CELL);
+    if (!has(cx, cz)) {
+      let bd = 1e9, bx = x, bz = z;
+      for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) {
+        if (!has(i, j)) continue;
+        const qx = Math.max(i * CELL - 2 + inset, Math.min(i * CELL + 2 - inset, x)), qz = Math.max(j * CELL - 2 + inset, Math.min(j * CELL + 2 - inset, z));
+        const d = (qx - x) ** 2 + (qz - z) ** 2;
+        if (d < bd) { bd = d; bx = qx; bz = qz; }
+      }
+      nx = bx; nz = bz;
+      cx = Math.round(nx / CELL); cz = Math.round(nz / CELL);
+    }
+    const x0 = cx * CELL, z0 = cz * CELL;
+    if (!has(cx - 1, cz)) nx = Math.max(nx, x0 - 2 + inset);
+    if (!has(cx + 1, cz)) nx = Math.min(nx, x0 + 2 - inset);
+    if (!has(cx, cz - 1)) nz = Math.max(nz, z0 - 2 + inset);
+    if (!has(cx, cz + 1)) nz = Math.min(nz, z0 + 2 - inset);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      if (has(cx + sx, cz + sz) || !has(cx + sx, cz) || !has(cx, cz + sz)) continue;
+      const ix = 2 - sx * (nx - x0), iz = 2 - sz * (nz - z0);
+      if (ix < inset && iz < inset) { if (inset - ix < inset - iz) nx = x0 + sx * (2 - inset); else nz = z0 + sz * (2 - inset); }
+    }
+    if (this.interior.kit) for (const a of this.arches) {
+      const al = a.along === 'z' ? nz - a.z : nx - a.x, lat = a.along === 'z' ? nx - a.x : nz - a.z;
+      if (Math.abs(al) > 0.42 + r || Math.abs(lat) > 2.2) continue;
+      const lim = Math.max(0.05, 1.3 - r), c = Math.max(-lim, Math.min(lim, lat));
+      if (a.along === 'z') nx = a.x + c; else nz = a.z + c;
+    }
+    for (const o of this.obstacles) {
+      const dx = nx - o.x, dz = nz - o.z, d = Math.hypot(dx, dz), m = o.r + r;
+      if (d < m) { const k = m / (d || 1e-6); nx = o.x + (d ? dx * k : m); nz = o.z + dz * k; }
+    }
+    out.x = nx - x; out.z = nz - z;
+    return out;
   }
 
   // where the walk is at `s` metres: position on the floor, forward and right unit vectors

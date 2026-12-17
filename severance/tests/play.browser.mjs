@@ -103,6 +103,28 @@ try {
     }, kind);
     ok(kind + ' faces you as it comes', f > 0.6, f.toFixed(2));
   }
+  for (const from of ['door-l', 'side-r', 'ceiling', 'low']) {
+    await stage(page, { fight: [{ kind: 'warden', from, after: 0, reach: 1.6 }] }, 8);
+    const r = await page.evaluate(() => new Promise((done) => {
+      const api = window.__sev, t0 = performance.now(), out = { lens: 99, wall: 0 }, n = { x: 0, z: 0 };
+      const look = () => {
+        api.game.hp = 5;
+        for (const v of api.views.values()) if (v.root.visible && !v.dead) for (const b of Object.values(v.b)) {
+          if (!b) continue;
+          const q = b.getWorldPosition(api.camera.position.clone());
+          out.lens = Math.min(out.lens, q.distanceTo(api.camera.position));
+          api.world.push(q.x, q.z, 0, n);
+          out.wall = Math.max(out.wall, Math.hypot(n.x, n.z));
+        }
+        if (performance.now() - t0 < 3000) requestAnimationFrame(look); else done(out);
+      };
+      requestAnimationFrame(look);
+    }));
+    ok(`the biggest of them, out of ${from}: never in the lens, never in a wall`, r.lens > 0.6 && r.wall < 0.15, JSON.stringify(r));
+    await page.evaluate(() => { const api = window.__sev; api.game.monsters = []; api.game.phase = 'walk'; for (const v of api.views.values()) v.dispose(); api.views.clear(); });
+  }
+  await stage(page, fight());
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
   await freezeAt(page, 0.93);
   await wait(page, 1500);
   await page.screenshot({ path: join(shots, '03-flayed-close.png') });
