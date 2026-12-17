@@ -10,6 +10,7 @@ import {paintMarkings} from './markings.js';
 const MODELLED = {
   b17: {file: 'dday-b17.glb', span: 31.6, yaw: -Math.PI / 2},
   spitfire: {file: 'dday-spitfire.glb', span: 11.2, yaw: -Math.PI / 2},
+  b24: {file: 'dday-b24.glb', span: 33.5, yaw: Math.PI / 2},
   p47: {file: 'dday-escort-fighter.glb', span: 12.4, yaw: -Math.PI / 2},
   bf109: {file: 'dday-enemy-fighter-a.glb', span: 9.9, yaw: -Math.PI / 2},
   fw190: {file: 'dday-enemy-fighter-b.glb', span: 10.5, yaw: -Math.PI / 2},
@@ -17,7 +18,7 @@ const MODELLED = {
 const models = new Map();
 // The modelled propellers cannot turn, so they come off: every triangle of blade ahead of the cowling and outside the spinner is dropped.
 function removeProps(kind, root, span) {
-  const b17 = kind === 'b17', spinner = b17 ? 0.34 : kind === 'bf109' ? 0.3 : kind === 'p47' ? 0.3 : 0.34;
+  const b17 = kind === 'b17' || kind === 'b24', spinner = b17 ? 0.34 : kind === 'bf109' ? 0.3 : kind === 'p47' ? 0.3 : 0.34;
   const slab = b17 ? 0.62 : kind === 'p47' ? 0.62 : 0.68;
   const found = findHubs(kind, root, span), v = new THREE.Vector3();
   root.traverse((n) => {
@@ -50,7 +51,7 @@ function findHubs(kind, root, span) {
     const a = n.geometry.attributes.position;
     for (let i = 0; i < a.count; i++) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld).clone());
   });
-  const engines = kind === 'b17' ? [-7.6, -4.0, 4.0, 7.6] : [0], reach = kind === 'b17' ? 1.55 : span * 0.17, r = kind === 'b17' ? 1.77 : kind === 'bf109' ? 1.5 : 1.7;
+  const engines = kind === 'b17' ? [-7.6, -4.0, 4.0, 7.6] : kind === 'b24' ? [-8.2, -4.3, 4.3, 8.2] : [0], reach = kind === 'b17' || kind === 'b24' ? 1.55 : span * 0.17, r = kind === 'b17' || kind === 'b24' ? 1.77 : kind === 'bf109' ? 1.5 : 1.7;
   return engines.map((x0) => {
     const near = pts.filter((q) => Math.abs(q.x - x0) < reach);
     const front = near.reduce((z, q) => Math.min(z, q.z), Infinity);

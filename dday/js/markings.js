@@ -74,10 +74,10 @@ export function paintMarkings(kind, root, span) {
     for (const side of [-1, 1]) for (const above of [true, false]) wing(map, 0.35, side, above, (c) => c.len * 0.5, (c) => c.len * 0.5);
     flank(map, span * 0.085, span * 0.085);
   } else if (kind !== 'spitfire') {   // the Spitfire's roundels are already in its paint
-    const map = star(), k = kind === 'b17' ? 0.5 : 0.56;
+    const map = star(), k = (kind === 'b17' || kind === 'b24') ? 0.5 : 0.56;
     wing(map, 0.35, -1, true, (c) => c.len * k * 2, (c) => c.len * k);
     wing(map, 0.35, 1, false, (c) => c.len * k * 2, (c) => c.len * k);
-    flank(map, span * (kind === 'b17' ? 0.11 : 0.16), span * (kind === 'b17' ? 0.055 : 0.08));
+    flank(map, span * ((kind === 'b17' || kind === 'b24') ? 0.11 : 0.16), span * ((kind === 'b17' || kind === 'b24') ? 0.055 : 0.08));
     if (kind === 'p47') {
       const band = stripes();
       for (const side of [-1, 1]) for (const above of [true, false]) wing(band, 0.215, side, above, () => span * 0.16, (c) => c.len * 1.15);
