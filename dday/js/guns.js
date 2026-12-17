@@ -69,11 +69,27 @@ function bar(a, b, r, mat) {
 }
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+// one tongue of flame, muzzle at the bottom of the picture
+function tongueTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 3; i++) {
+    const w = [58, 36, 17][i], h = [250, 205, 140][i];
+    const gr = g.createLinearGradient(0, 256, 0, 256 - h);
+    gr.addColorStop(0, ['rgba(255,150,40,.75)', 'rgba(255,215,130,.9)', 'rgba(255,255,240,1)'][i]); gr.addColorStop(0.55, ['rgba(255,100,20,.45)', 'rgba(255,170,70,.55)', 'rgba(255,235,180,.7)'][i]); gr.addColorStop(1, 'rgba(255,70,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(64, 256);
+    g.bezierCurveTo(64 - w * 1.2, 256 - h * 0.35, 64 - w * 0.55, 256 - h * 0.7, 64, 256 - h);
+    g.bezierCurveTo(64 + w * 0.55, 256 - h * 0.7, 64 + w * 1.2, 256 - h * 0.35, 64, 256);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 // the mount, in the camera's own frame (looking down -z), so it turns with the turret
 export function makeMount(camera) {
   const flashMap = flashTexture(), root = new THREE.Group();
   camera.add(root);
-  const guns = [], flashes = [];
+  const guns = [], flashes = [], tongues = [], lights = [], tongueMap = tongueTexture();
   const sleeveMat = new THREE.MeshStandardMaterial({color: 0x3a3d3b, roughness: 0.4, metalness: 0.88, alphaMap: jacketTexture(), alphaTest: 0.5, side: THREE.DoubleSide});
   for (const s of [-1, 1]) {
     const g = new THREE.Group(); g.position.set(s * 0.335, -0.235, -0.5);
@@ -84,6 +100,13 @@ export function makeMount(camera) {
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 10), barrelMat); tube.rotation.x = Math.PI / 2; tube.position.z = -1.02; g.add(tube);
     const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0}));
     f.position.set(0, 0, -1.33); f.scale.setScalar(0.55); g.add(f); flashes.push(f);
+    // three crossed tongues of flame out of the muzzle, and the light they throw back on the guns
+    const fire = new THREE.Group(); fire.position.set(0, 0, -1.25);
+    const tm = new THREE.MeshBasicMaterial({map: tongueMap, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0, fog: false});
+    const tg = new THREE.PlaneGeometry(0.3, 0.75); tg.translate(0, 0.36, 0); tg.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(tg, tm); m.rotation.z = i * Math.PI / 3; fire.add(m); }
+    g.add(fire); tongues.push(fire);
+    const lt = new THREE.PointLight(0xffa445, 0, 3.2, 1.6); lt.position.set(-s * 0.1, 0.1, -1.0); g.add(lt); lights.push(lt);
     // the belt climbing into the feed
     for (let i = 0; i < 11; i++) {
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), brass);
@@ -133,8 +156,15 @@ export function makeMount(camera) {
       for (let i = 0; i < 2; i++) {
         kick[i] *= Math.exp(-26 * dt);
         guns[i].position.z = -0.5 + kick[i] * 0.045;
-        flashes[i].material.opacity = kick[i] > 0.45 ? kick[i] : 0;
+        const lit = kick[i] > 0.42 ? kick[i] : 0, odd = Math.sin((flip + 1) * (12.9898 + i * 4.1)) * 43758.5453, r = odd - Math.floor(odd);
+        flashes[i].material.opacity = lit;
         flashes[i].material.rotation = flip * 1.7 + i;
+        flashes[i].scale.setScalar(0.34 + r * 0.42);
+        // no two shots alike: length, width and roll
+        tongues[i].children[0].material.opacity = lit;
+        tongues[i].scale.set(0.75 + r * 0.6, 0.75 + r * 0.6, 0.7 + r * 0.9);
+        tongues[i].rotation.z = r * 6.28;
+        lights[i].intensity = lit * (2.2 + r * 2.5);
       }
       barrelMat.emissive.setRGB(heat * heat * 2.2, heat * heat * 0.32, heat ** 4 * 0.05);
     },
@@ -166,20 +196,26 @@ export function makeRounds(scene, max = 1024) {
     live,
     spawn(origin, dir, tracer, owner = 0) {
       if (live.length >= max) live.shift();
-      live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), life: 1.6, age: 0, tracer, owner});
+      live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), v: dir.clone().multiplyScalar(GUN.speed), life: 1.6, age: 0, tracer, owner, burn: 520 + Math.random() * 330});
     },
     update(dt, hit) {
       let n = 0;
       const before = this.drawn || 0;
       for (let i = live.length - 1; i >= 0; i--) {
         const b = live[i];
-        b.prev.copy(b.p); b.p.addScaledVector(b.d, GUN.speed * dt); b.life -= dt; b.age += dt;
+        // drag takes the speed off and gravity bends it down: a long burst droops
+        b.prev.copy(b.p); b.v.multiplyScalar(Math.exp(-0.42 * dt)); b.v.y -= 9.81 * dt;
+        b.p.addScaledVector(b.v, dt); b.d.copy(b.v).normalize(); b.life -= dt; b.age += dt;
         if (b.life <= 0 || (hit && hit(b))) { live.splice(i, 1); continue; }
       }
       for (const b of live) {
         if (!b.tracer) continue;
         // thin lines that burn out with range, so a long burst does not pile up into a ball in the middle of the sight
-        const flown = b.age * GUN.speed, wide = (1 + Math.min(0.8, flown / 300)) * Math.max(0, 1 - Math.max(0, flown - 380) / 420);
+        // the compound lights a little way out of the barrel, burns, gutters and goes out, each round at its own range
+        const flown = b.age * GUN.speed, left = (b.burn - flown) / 140;
+        if (flown < 22 || left <= 0) continue;
+        const gutter = left < 1 ? left * (0.65 + 0.35 * Math.sin(flown * 0.23 + b.burn)) : 1;
+        const wide = (1 + Math.min(0.8, flown / 300)) * gutter;
         q.setFromUnitVectors(fwd, b.d);
         // the streak trails behind the bullet, and never reaches back past the muzzle
         s.set(wide, wide, Math.min(1, Math.max(0.08, flown / 34)));
