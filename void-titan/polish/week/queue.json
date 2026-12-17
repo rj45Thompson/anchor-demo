@@ -1995,9 +1995,10 @@
    "id": "review-school-4",
    "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16"
   },
   {
    "id": "juke-keys-behind-setup",
@@ -2303,6 +2304,44 @@
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "state": "open"
+  },
+  {
+   "id": "school-next-below-fold",
+   "title": "Lessons: on a phone on its side, Next appears below the fold after a right answer",
+   "check": "py -3 polish/week/checks/school_review4.py next",
+   "state": "done",
+   "kind": "bug",
+   "why": "Bug detective at 844x390: Next one at 463 px on a 390 px screen",
+   "red_at": "2026-12-16 23:46",
+   "done_at": "2026-12-16 23:48"
+  },
+  {
+   "id": "school-robot-offscreen",
+   "title": "Teach the robot: on a phone the robot runs off screen",
+   "check": "py -3 polish/week/checks/school_review4.py board",
+   "state": "done",
+   "kind": "bug",
+   "why": "the rules are under the board, so by the time you tap one the board is scrolled away",
+   "red_at": "2026-12-16 23:47",
+   "done_at": "2026-12-16 23:49"
+  },
+  {
+   "id": "school-word-map-missing",
+   "title": "The word map: pairs are measured \"on the map above\" but the words are not on it",
+   "check": "py -3 polish/week/checks/school_review4.py puppy",
+   "state": "done",
+   "kind": "bug",
+   "why": "puppy is never drawn; kitten, pizza, bus only after winning",
+   "red_at": "2026-12-16 23:47",
+   "done_at": "2026-12-16 23:49"
+  },
+  {
+   "id": "review-school-5",
+   "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]
 }

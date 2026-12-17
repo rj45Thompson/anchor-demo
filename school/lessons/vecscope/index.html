@@ -72,7 +72,7 @@
 const $ = (s) => document.querySelector(s);
 // a hand-placed toy map: animals top left, food top right, things you ride at the bottom
 const WORDS = {dog: [16, 20], cat: [30, 13], horse: [15, 36], soup: [72, 14], cake: [86, 25], bread: [70, 34], car: [38, 78], train: [56, 88], bike: [34, 92]};
-const AT = {kitten: [33, 28], puppy: [28, 30], pizza: [84, 43], bus: [55, 72]};
+const AT = {kitten: [33, 28], puppy: [27, 38], pizza: [84, 43], bus: [55, 72]};
 const SPOTS = {animals: [33, 28], food: [84, 46], rides: [61, 70]};
 const ROUNDS = [{word: 'kitten', want: 'animals'}, {word: 'pizza', want: 'food'}, {word: 'bus', want: 'rides'}];
 let round = 0;
@@ -105,6 +105,12 @@ function tap(b, id) {
 $('#next').onclick = ask;
 for (const b of document.querySelectorAll('[data-pair]')) b.onclick = () => {
   const [a, z] = b.dataset.pair.split(','), d = Math.round(Math.hypot(AT[a][0] - AT[z][0], AT[a][1] - AT[z][1]));
+  // both words go on the map they are being measured on
+  for (const x of $('#map').querySelectorAll('b.pair')) x.remove();
+  for (const w of [a, z]) {
+    if ([...$('#map').querySelectorAll('b')].some((x) => x.textContent === w)) continue;
+    const e = document.createElement('b'); e.className = 'pair'; e.textContent = w; e.style.cssText = 'left:' + AT[w][0] + '%;top:' + AT[w][1] + '%;color:#ffb020;pointer-events:none'; $('#map').append(e);
+  }
   $('#far').textContent = a + ' is ' + d + ' steps from ' + z + '. ' + (d < 15 ? 'Next-door neighbours.' : d < 55 ? 'Same town, different street.' : 'Other side of the map.');
 };
 ask();
