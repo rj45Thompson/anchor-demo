@@ -353,3 +353,5 @@ body .card #bsRoom{border:8px solid transparent!important;border-image:url(ui/ca
 body .card #bsRoom button{font-family:var(--disp);font-weight:700;color:var(--fg)!important;border-style:solid!important;border-color:transparent!important;border-width:0 9px!important;border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% 13px 16% round stretch!important;border-radius:3px!important;background:linear-gradient(180deg,var(--stone-2),var(--ink)) padding-box!important;box-shadow:none!important}
 body .card #bsRoom button:is(:hover,:focus-visible,.kf){border-image-source:url(ui/btn_hover.webp)!important}
 body .card #bsRoom button:active{border-image-source:url(ui/btn_pressed.webp)!important}
+/* rj-ui-boss-signature-chips (UI_STANDARD): the two signature move names on CHOOSE YOUR BOSS are small carved cards, the boss colour as an inner line */
+body .card #bsig span{border:5px solid transparent!important;border-image:url(ui/card.webp) 48 / 5px / 0 stretch!important;border-radius:4px!important;padding:0 5px!important;color:var(--fg);text-shadow:0 1px 0 #000a;background:linear-gradient(180deg,#1d1826f2,#0e0b15f2) padding-box!important;box-shadow:inset 0 -1px 0 0 var(--c)}
