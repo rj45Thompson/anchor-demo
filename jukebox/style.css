@@ -558,3 +558,14 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
   body:not(.riding):not(.singing) .hudrow { top: auto; bottom: 6px; transform: none; }
   body:not(.riding):not(.singing) .card { border-width: 10px; padding: 0 6px; }
 }
+
+/* ---- The menu on a phone held sideways: help behind a button, no TV delay (there is no TV). ---- */
+.helpbtn { display: none; }
+@media (pointer: coarse) and (hover: none) { #tvdelay { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body:not(.helpopen):has(#mslot:empty) #infocard { display: none; }
+  body:has(#mslot:empty) #join:not([hidden]) .helpbtn { display: block; position: fixed; z-index: 6; right: max(10px, env(safe-area-inset-right)); bottom: 12px;
+    border-style: solid; border-color: transparent; border-width: 12px; border-image: url(ui/btn.png) 32 fill / 12px; border-radius: 0; background: #10152a padding-box;
+    color: #e8ecff; padding: 0 10px; min-height: 46px; font: 400 16px/1 Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; letter-spacing: .1em; text-transform: uppercase; pointer-events: auto; }
+  body:has(#mslot:empty) #join:not([hidden]) .helpbtn:active { border-image-source: url(ui/btn-press.png); }
+}

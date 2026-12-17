@@ -132,6 +132,15 @@ try {
     return { back: b.right <= card.left || b.bottom <= card.top, offer: !p || getComputedStyle(p).display === "none", card: [Math.round(card.left), Math.round(card.top), Math.round(card.width)], fits: card.right <= innerWidth };
   });
   check("landscape phone: Back and the full-screen offer are not drawn over the setup", clear.back && clear.offer && clear.fits, JSON.stringify(clear));
+  // the menu on that phone: the stage is not under the help panel, help opens from a button, no TV delay picker
+  await sp.locator("#wizard button", { hasText: "Skip to the menu" }).tap();
+  await wait(700);
+  const seen = (sel) => sp.evaluate((s) => { const el = document.querySelector(s); if (!el) return false; const c = getComputedStyle(el), r = el.getBoundingClientRect(); return c.display !== "none" && c.visibility !== "hidden" && r.width > 4; }, sel);
+  const closed = { card: await seen("#infocard"), help: await seen("#helpbtn"), delay: await seen("#tvdelay") };
+  check("landscape phone menu: help is behind a How to play button, no TV delay picker", !closed.card && closed.help && !closed.delay, JSON.stringify(closed));
+  let opened = false;
+  if (closed.help) { await sp.locator("#helpbtn").tap(); await wait(300); opened = await seen("#infocard"); }
+  check("and the button opens the help", opened);
   check("no page errors", errors.length === 0, errors.join(" | "));
 } finally {
   await browser.close();

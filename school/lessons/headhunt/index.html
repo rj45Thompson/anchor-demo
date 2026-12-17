@@ -128,7 +128,9 @@ try {
   chips($('#play'), 1, undefined, (i) => { at = i; play(); });
   play();
 } catch (e) {
-  $('#ask').textContent = 'GPT-2 did not download (' + e.message + '). Check your connection and reload.';
+  console.error(e);
+  const b = document.createElement('button'); b.textContent = 'Try again'; b.style.cssText = 'display:block;margin:10px auto 0;min-height:40px'; b.onclick = () => location.reload();
+  $('#ask').replaceChildren('GPT-2 did not download. Check your connection.', b);
 }
 </script>
 </body>

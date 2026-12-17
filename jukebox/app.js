@@ -1319,6 +1319,7 @@ function availableSongs(list) { return list.filter((m) => !m.waiting); }
 async function loadBundle(id) {
   const entry = app.music.find((m) => m.id === id) || app.music[0];
   const token = (app.loadToken = (app.loadToken || 0) + 1);
+  document.getElementById("songfail")?.remove();
   app.bundle = null;
   renderSeats();
   els.songsel.value = entry.id;
@@ -1353,6 +1354,20 @@ async function loadBundle(id) {
   }
 }
 
+function songFailed() {
+  // the song pill is hidden below 1400 px, so this says it on its own
+  document.getElementById("songfail")?.remove();
+  const box = document.createElement("div"), b = document.createElement("button");
+  box.id = "songfail";
+  box.setAttribute("role", "alert");
+  box.style.cssText = "position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;gap:12px;align-items:center;width:max-content;max-width:94vw;padding:8px 12px;border-radius:12px;background:#2a0f1e;border:1px solid #ff4fd8;color:#fff;font:15px system-ui;pointer-events:auto";
+  b.textContent = "Try again";
+  b.style.cssText = "min-height:40px;padding:0 14px;border-radius:10px";
+  b.onclick = () => location.reload();
+  box.append("The song did not download. Check your connection.", b);
+  document.body.append(box);
+}
+
 async function boot() {
   show("join");
   // the Duet screen first: it needs neither the recordings nor the 3D stage.
@@ -1377,7 +1392,8 @@ async function boot() {
     app.level = LEVELS[saved] ? saved : "medium";
     await loadBundle(song);
   } catch (e) {
-    els.songline.textContent = `The song did not load: ${e.message}`;
+    console.error("song:", e);
+    songFailed();
     return;
   }
 
@@ -1558,6 +1574,11 @@ els.play.addEventListener("click", () => {
   startSong();
 });
 els.demo.addEventListener("click", () => startDemo());
+// On a phone held sideways the help card waits behind this button, so the stage is what you see (style.css).
+document.getElementById("helpbtn").addEventListener("click", () => {
+  const open = document.body.classList.toggle("helpopen");
+  document.getElementById("helpbtn").textContent = open ? "Close" : "How to play";
+});
 els.tvdelay.addEventListener("change", () => setTvDelay(els.tvdelay.value));
 renderTvDelay();
 els.roadfile.addEventListener("change", () => { loadRoadFile(els.roadfile.files[0]); els.roadfile.value = ""; });
@@ -1603,7 +1624,7 @@ els.parts.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-part]");
   if (b && !app.running) setPart(b.dataset.part);
 });
-els.songsel.addEventListener("change", () => { if (!app.running) loadBundle(els.songsel.value).catch((e) => { els.songline.textContent = `The song did not load: ${e.message}`; }); });
+els.songsel.addEventListener("change", () => { if (!app.running) loadBundle(els.songsel.value).catch((e) => { console.error("song:", e); songFailed(); }); });
 els.levels.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-level]");
   if (b && !app.running) setLevel(b.dataset.level);
