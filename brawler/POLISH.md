@@ -75,6 +75,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Beating a boss felt like beating anyone. The finishing blow (and the end of a versus round) now plays in slow motion with a K.O. card.
 - RJ 12-17: "your character doesn't face the enemy, there doesn't seem to be a way to turn". Two causes: the Tripo models face +X and were given the old models' quarter turn, and you could only turn by walking. Both fixed. When a model changes, look at a punch thrown each way.
 - Still from RJ's facing report: mashing punch with an enemy a few steps behind you kept you punching the other way. Punches now turn you from the same distance as standing still.
+- BACK and Quit to title threw the run away in one tap. Both ask first now, and leaving saves cash, moves and bosses beaten for Continue.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
