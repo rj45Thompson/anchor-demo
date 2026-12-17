@@ -1,5 +1,6 @@
 // Bakudan Bash: level 1 of a Bomberman-style game. core.js holds the rules, models.js the look, net.js the online part.
 import * as THREE from 'three';
+import {shake as camShake} from '../camkit/camkit.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { pass } from 'three/tsl';
@@ -720,7 +721,7 @@ function frame(nowMs) {
   fx?.update(dt, camera);
   popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); snow.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
-  camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
+  const sk = camShake(sh / 2, 0.14); camera.position.set(b.x + sk[0], b.y + sk[1], b.z + sk[2]); camera.lookAt(camera.userData.look);
   warm.intensity = 26 + Math.sin(now * 3) * 3;
   if (safe === 2) makeUnlit();
   if (!window.__bbNoDraw) { if (safe) renderer.render(scene, camera); else post.render(); lookAtPicture(nowMs); }   /* the online test runs three games at once and skips the drawing */

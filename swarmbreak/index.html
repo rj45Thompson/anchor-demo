@@ -38,6 +38,7 @@ Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="side
 <div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="voice" style="background:#2b2f3a;font-size:15px;padding:11px 20px"></button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
+import {shake as camShake} from '../camkit/camkit.js';
 import {createView} from '../void-titan/view.js';
 import {Sound} from '../audio/sound.js';
 import {loadFx} from '../vfx/lib/fx.js';
@@ -887,8 +888,8 @@ function phoneCam(dt, ox, oz) {
     const u = Math.max(0, rig.intro / 2.6), e = u * u * (3 - 2 * u);
     px += (bf.x - px) * e; pz += (bf.z - pz) * e; yaw = .95 * e; el -= .3 * e; dist *= 1 - .38 * e; ly += 2.4 * e;
   }
-  const flat = Math.cos(el) * dist, j = () => (Math.random() - .5) * shake;
-  cam.position.set(px + ox + Math.sin(yaw) * flat + j(), Math.sin(el) * dist, pz + oz + Math.cos(yaw) * flat + j());
+  const flat = Math.cos(el) * dist, sk = camShake(shake / 2, .3);
+  cam.position.set(px + ox + Math.sin(yaw) * flat + sk[0], Math.sin(el) * dist, pz + oz + Math.cos(yaw) * flat + sk[2]);
   cam.lookAt(px + ox, ly, pz + oz);
 }
 V.setHook((dt) => {
@@ -912,7 +913,7 @@ V.setHook((dt) => {
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
   const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + (innerHeight < 500 ? 1.9 : 4.6)) / half);
   if (state === 'play' && (matchMedia('(pointer:coarse)').matches || innerHeight < 500)) phoneCam(dt, ox, oz);
-  else { cam.position.set(ox + (Math.random() - .5) * shake, dist * .84, oz + dist * .56 + (Math.random() - .5) * shake); cam.lookAt(ox, 0, oz - .8); }
+  else { const sk = camShake(shake / 2, .3); cam.position.set(ox + sk[0], dist * .84, oz + dist * .56 + sk[2]); cam.lookAt(ox, 0, oz - .8); }
   hud(dt); sticksUI();
   $('#pauseBtn').hidden = state !== 'play' || paused || !(touchSeen || matchMedia('(pointer:coarse)').matches) || !!(net && !net.host);
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage

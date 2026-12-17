@@ -1188,6 +1188,17 @@ function startParty() {
   return startSong();
 }
 
+// iPhone Safari starts a page's audio only from inside a tap. Song Road decodes and starts its song after a download,
+// too late for that tap, and the ride sat there silent with no notes. So a tap makes its context, and any tap wakes it.
+for (const type of ["touchend", "pointerup", "click", "keydown"]) document.addEventListener(type, () => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || app.paused) return;
+  app.roadCtx = app.roadCtx || new AC();
+  for (const c of [app.roadCtx, app.running && app.audio && app.audio.context]) {
+    if (c && c.state !== "running" && c.state !== "closed") c.resume().catch(() => {});
+  }
+}, true);
+
 // ---------------------------------------------------------------- Song Road
 // A song file chosen or dropped: decoded by the browser, charted and turned into a road
 // (js/songfile.js), then ridden. The file never leaves the device.

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {loadFx} from '../../vfx/lib/fx.js';
+import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
@@ -376,7 +377,8 @@ function aimCamera(t) {
   [px, py, pz] = st.pivot;
   camera.position.set(px, py, pz);
   const j = shake * 0.0022, [jx, jy, jr] = hits.kick();
-  camera.rotation.set(el + (Math.random() - 0.5) * j + jx, -az + (Math.random() - 0.5) * j + jy, jr, 'YXZ');
+  const [sx, sy] = camShake(j / 2, 0.016);
+  camera.rotation.set(el + sx + jx, -az + sy + jy, jr, 'YXZ');
 }
 
 const cine = makeCine({S, scene, camera, scenePass, post, world, own, friends, fighters, combat, rounds, sound, fx, guncam, coop, setStation, pause, lock, storm, battle: () => battle});
@@ -506,7 +508,7 @@ function step(dt) {
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
   sight.update(id, battle, S.aim[id], dt, t);
-  const fov = S.zoom ? 30 : 54;
+  const fov = S.zoom ? fitFov(30, camera.aspect, 24) : fitFov(54, camera.aspect, 44);   // held upright, 54 degrees tall was only 26 across: you could not find a fighter
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
   officer(battle, S.mode, dt);
