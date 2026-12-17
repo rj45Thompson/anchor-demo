@@ -1,5 +1,6 @@
 // The school room dressed as a mad scientist's lab (RJ 12-16). Only the school builds any of this: arcade/hall.js calls it when
 // ROOM === 'school'. All of it is drawn here (canvas textures and plain geometry), no downloads. No import of three: node tests load hall.js.
+import {PROPS_3D} from './props.js';
 export const LAB_NEON = {PINK: '#7dff4f', CYAN: '#36f5c5', GOLD: '#ffb020', VIO: '#a46bff'};
 
 // the floor: worn lab tiles, a few cracked, one or two stained with something that glows
@@ -45,25 +46,29 @@ function chalk(canvas) {
 }
 
 // add(geo, mat, x, y, z, ry) puts a still mesh in the room (it is merged later); `live` is a group that is never merged, for what moves
-export function dressLab({T, camera, scene, add, tex, canvas, lit, spill, live, high, HALL}) {
+export function dressLab({T, camera, scene, place, add, tex, canvas, lit, spill, live, high, HALL}) {
   const iron = new T.MeshStandardMaterial({color: 0x26302d, roughness: 0.45, metalness: 0.8});
   const copper = new T.MeshStandardMaterial({color: 0xb8692f, roughness: 0.35, metalness: 0.9, emissive: 0x3a1500});
   const wood = new T.MeshStandardMaterial({color: 0x3b2a18, roughness: 0.85});
   const liquid = (c) => new T.MeshBasicMaterial({color: c, transparent: true, opacity: 0.82, fog: false});
   const glass = new T.MeshBasicMaterial({color: 0xbfffe8, transparent: true, opacity: 0.16, depthWrite: false, fog: false});
+  // a prop with a model in school/props.js is that model; without one it is the stand-in drawn below. true: the model took the place
+  const model = (slot, x, y, z, yaw = 0) => { const m = PROPS_3D[slot]; if (!m || !place) return false; place(m.glb, m.h, x, y, z, yaw + (m.yaw || 0)); return true; };
 
   // the chalkboard, on the back wall across from READ ME
-  add(new T.PlaneGeometry(3.7, 2.31), new T.MeshBasicMaterial({map: tex(chalk(canvas)), color: 0xc4d4c8, fog: false}), 6.35, 5.0, HALL.back + 0.16);
+  if (!model('chalkboard', 6.35, 3.85, HALL.back + 0.3)) add(new T.PlaneGeometry(3.7, 2.31), new T.MeshBasicMaterial({map: tex(chalk(canvas)), color: 0xc4d4c8, fog: false}), 6.35, 5.0, HALL.back + 0.16);
 
   // two Tesla coils in the back corners
   const coils = [];
   for (const s of [-1, 1]) {
     const x = s * 9.15, z = -5.5;
-    add(new T.CylinderGeometry(0.75, 0.95, 0.7, 24), iron, x, 0.35, z);
-    add(new T.CylinderGeometry(0.3, 0.34, 4.4, 20), copper, x, 2.9, z);
-    for (let i = 0; i < (high ? 14 : 7); i++) { const r = add(new T.TorusGeometry(0.4, 0.05, 6, 24), copper, x, 1.0 + i * (high ? 0.28 : 0.58), z); r.rotation.x = Math.PI / 2; }
-    const top = add(new T.TorusGeometry(0.72, 0.3, 12, 32), iron, x, 5.3, z); top.rotation.x = Math.PI / 2;
-    add(new T.SphereGeometry(0.42, 20, 12), lit('#c9a6ff'), x, 5.55, z);
+    if (!model('coil', x, 0, z)) {
+      add(new T.CylinderGeometry(0.75, 0.95, 0.7, 24), iron, x, 0.35, z);
+      add(new T.CylinderGeometry(0.3, 0.34, 4.4, 20), copper, x, 2.9, z);
+      for (let i = 0; i < (high ? 14 : 7); i++) { const r = add(new T.TorusGeometry(0.4, 0.05, 6, 24), copper, x, 1.0 + i * (high ? 0.28 : 0.58), z); r.rotation.x = Math.PI / 2; }
+      const top = add(new T.TorusGeometry(0.72, 0.3, 12, 32), iron, x, 5.3, z); top.rotation.x = Math.PI / 2;
+      add(new T.SphereGeometry(0.42, 20, 12), lit('#c9a6ff'), x, 5.55, z);
+    }
     spill(4.6, 4.6, LAB_NEON.VIO, x, 5.4, HALL.back + 0.1, 0, 0.5);
     coils.push({x, y: 5.55, z});
   }
@@ -98,14 +103,17 @@ export function dressLab({T, camera, scene, add, tex, canvas, lit, spill, live, 
   const bub = new T.SphereGeometry(0.055, 8, 6), bubMat = new T.MeshBasicMaterial({color: 0xf2fff0, transparent: true, opacity: 0.85, fog: false});
   for (const s of [-1, 1]) {
     const x = s * (HALL.x - 0.75);
-    add(new T.BoxGeometry(1.25, 0.14, 7.6), wood, x, 1.2, 0.6);
-    for (const z of [-2.9, 0.6, 4.1]) add(new T.BoxGeometry(1.1, 1.14, 0.16), iron, x, 0.57, z);
+    if (!model('bench', x, 0, 0.6, s * -Math.PI / 2)) {
+      add(new T.BoxGeometry(1.25, 0.14, 7.6), wood, x, 1.2, 0.6);
+      for (const z of [-2.9, 0.6, 4.1]) add(new T.BoxGeometry(1.1, 1.14, 0.16), iron, x, 0.57, z);
+    }
     [-2.3, -0.4, 1.6, 3.5].forEach((z, i) => {
       const c = cols[(i + (s > 0 ? 1 : 0)) % 4], h = 0.75 + (i % 2) * 0.35, base = 1.27;
+      spill(2.4, 2.9, c, s * (HALL.x - 0.07), base + 0.9, z, -s * Math.PI / 2, 0.42);
+      if (model('flask', x, base, z)) return;
       add(new T.CylinderGeometry(0.16, 0.5, h, 20), liquid(c), x, base + h / 2, z);
       add(new T.CylinderGeometry(0.13, 0.57, h + 0.28, 20, 1, true), glass, x, base + (h + 0.28) / 2, z);
       add(new T.CylinderGeometry(0.13, 0.13, 0.6, 14, 1, true), glass, x, base + h + 0.55, z);
-      spill(2.4, 2.9, c, s * (HALL.x - 0.07), base + 0.9, z, -s * Math.PI / 2, 0.42);
       for (let b = 0; b < (high ? 5 : 2); b++) {
         const m = new T.Mesh(bub, bubMat); live.add(m);
         bubbles.push({m, x, z, y0: base + 0.1, top: h + 0.75, p: Math.random(), v: 0.22 + Math.random() * 0.3});
