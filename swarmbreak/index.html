@@ -27,20 +27,24 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 </style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
-<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:14px;padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:10px;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><div id="hud"></div><div id="room"></div><div id="say"></div>
+<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:14px;padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:10px;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:12px;background:#000a;border:2px solid #fff6;font-size:18px">&#10074;&#10074;</button><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
 Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><button id="over" hidden style="background:#2b2f3a;font-size:14px;padding:9px 18px;margin-top:8px">Start over from room 1</button>
-<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="voice" style="background:#2b2f3a;font-size:15px;padding:11px 20px"></button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
+<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="voice" style="background:#2b2f3a;font-size:15px;padding:11px 20px"></button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
 import {Sound} from '../audio/sound.js';
 import {loadFx} from '../vfx/lib/fx.js';
 const $ = (s) => document.querySelector(s);
+// createView also starts fetching Boss Ripper's own props and effects, which this game does not need to begin: hold them until it can be played
+let releaseLater; const later = new Promise((r) => { releaseLater = r; });
+{ const real = window.fetch.bind(window);
+  window.fetch = (q, o) => /\/void-titan\/(props|fx)\//.test(new URL(q?.url || q, document.baseURI).pathname) ? later.then(() => real(q, o)) : real(q, o); }
 const view = createView($('#view'), {stage: false}), V = view.showcase, T = V.THREE, cam = V.camera;
 const root = new T.Group(); V.scene.add(root);
 const AX = 14, AZ = 9, DOOR_W = 3.4;   // half sizes of the arena floor, metres
@@ -251,8 +255,8 @@ const pools = {grunt: [], gunner: [], brute: [], orb: []}, bosses = {};
 const PROPS = {};
 const PROP_FILES = {orb: ['orb-enemy', 1.45], mine: ['mine', 1.05], gun: ['contestant-gun', .9], GOLD: ['prize-gold-bars', 1.05], CASH: ['prize-cash', 1], 'NEW TV': ['prize-new-tv', 1.1], TOASTER: ['prize-toaster', .95],
   SPREAD: ['pickup-spread-gun', 1.25], ROCKETS: ['pickup-rocket-launcher', 1.35], RING: ['pickup-buzzsaw-ring', 1.15], SPEED: ['pickup-running-shoes', 1.1], SHIELD: ['pickup-riot-shield', 1.2], BOMB: ['pickup-bomb', 1.1], rocket: ['projectile-rocket', 1]};
-function loadProps() {
-  return Promise.all(Object.entries(PROP_FILES).map(async ([k, [f, size]]) => {
+function loadProps(want) {
+  return Promise.all(Object.entries(PROP_FILES).filter(([k]) => want(k)).map(async ([k, [f, size]]) => {
     try {
       const m = (await V.loader.loadAsync(`../swarmbreak/models/${f}.glb`)).scene, g = new T.Group();
       m.updateMatrixWorld(true);
@@ -523,11 +527,16 @@ function addFoe(kind, door) {
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
 const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
+let bossDue = false;
+function placeBoss() {
+  const R = ROOMS[room], b = bossDue && bosses[R.boss]; if (!b) return;
+  bossDue = false; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
+}
 function startRoom() {
   const R = ROOMS[room]; queue = []; setTheme(room);
   for (const k of ['grunt', 'gunner', 'brute', 'orb']) for (let i = 0, n = Math.round((R[k] || 0) * crowdFor()); i < n; i++) queue.push(k);
   queue.sort(() => Math.random() - .5);
-  if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
+  bossDue = !!R.boss; placeBoss();
   if (room > 0 && !R.boss) layMines(3 + room * 2);
   cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) p.cash0 = p.cash; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2, !!R.boss);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
@@ -546,7 +555,7 @@ function tally() {
 }
 function carryOn() {
   cont = 0; $('#over').hidden = true; clearField(); state = 'play'; trans = null; $('#cover').hidden = true; $('#go').blur();
-  for (const p of players) if (p.dev !== null) { respawn(p); p.lives = 5; }
+  for (const p of players) if (p.dev !== null) { respawn(p); p.lives = 5; p.cash = p.cash0 || 0; }
   startRoom();
   if (!muted) snd.music.play().catch(() => {});
 }
@@ -585,6 +594,8 @@ function resume() {
 }
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('#pauseBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+$('#pauseBtn').onclick = (e) => { e.currentTarget.blur(); pause(); };
 if (matchMedia('(pointer: coarse)').matches) $('#msg').innerHTML = 'The deadliest game show on television.<br>Left thumb runs, right thumb shoots.<br>Grab weapons and prizes. Clear the room, then follow the arrow.';
 $('#go').onclick = () => paused ? resume() : cont > 0 ? carryOn() : start();
 
@@ -800,7 +811,8 @@ function update(dt, pads) {
       for (const p of live) if ((p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.r + .35) ** 2) down(p);
     }
   }
-  if (!queue.length && !foes.length) {
+  if (bossDue) placeBoss();
+  if (!queue.length && !foes.length && !bossDue) {
     if (!clearT) { if (room === ROOMS.length - 1) return end(true); play('cheer', .4, 0); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
     clearT += dt;
     if (clearT > 1.2 && exitDoor && live.some((p) => Math.hypot(p.x - exitDoor.x, p.z - exitDoor.z) < 1.7)) trans = {t: 0, d: exitDoor, swapped: false};
@@ -869,6 +881,7 @@ V.setHook((dt) => {
   if (state === 'play' && (matchMedia('(pointer:coarse)').matches || innerHeight < 500)) phoneCam(dt, ox, oz);
   else { cam.position.set(ox + (Math.random() - .5) * shake, dist * .84, oz + dist * .56 + (Math.random() - .5) * shake); cam.lookAt(ox, 0, oz - .8); }
   hud(dt); sticksUI();
+  $('#pauseBtn').hidden = state !== 'play' || paused || !(touchSeen || matchMedia('(pointer:coarse)').matches) || !!(net && !net.host);
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
   V.draw();
 });
@@ -877,16 +890,25 @@ let last = performance.now();
 jumbo('SMASHED TV', 'live tonight');
 
 (async () => {
-  await Promise.all([loadProps(), loadCrowd(), loadFrame(), loadDoors()]);
-  for (let i = 0; i < 4; i++) {
-    const a = await makePerson('contestant-' + ['blue', 'red', 'green', 'yellow'][i], 2.1, PLAYER_CH[i]);
+  bodies.visible = heads.visible = false;
+  let done = 0; const step = (job) => job.then((v) => { $('#go').textContent = `Loading the studio… ${Math.round(++done / 7 * 100)}%`; return v; });
+  // needed to start room 1: the props, the four contestants and the first thugs
+  await step(loadProps((k) => k === 'gun' || k === 'orb'));
+  const made = await Promise.all([0, 1, 2, 3].map((i) => step(makePerson('contestant-' + ['blue', 'red', 'green', 'yellow'][i], 2.1, PLAYER_CH[i]))));
+  made.forEach((a, i) => {
     const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .9, depthWrite: false})); ring.position.y = .04; a.g.add(ring);
     const gunM = makeGun(COLS[i]); a.g.add(gunM);
     players.push({i, a, gunM, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0});
-  }
-  await Promise.all(Object.entries(KINDS).map(([kind, k]) => fillPool(kind, k)));
-  for (const [n, h] of [['champion', 5], ['tank', 6.4]]) bosses[n] = await loadBossModel(n, h);
-  for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await makePerson(file, 2.7, ch); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
+  });
+  await Promise.all([step(fillPool('grunt', KINDS.grunt)), step(fillPool('orb', KINDS.orb))]);
+  // everything else arrives while they read the title card and play the first room
+  (async () => {
+    await Promise.all([loadProps((k) => k !== 'gun' && k !== 'orb'), loadFrame(), loadDoors(), loadCrowd().then(() => { if (!crowdModels.length) bodies.visible = heads.visible = true; }), fillPool('gunner', KINDS.gunner)]);
+    await Promise.all([fillPool('brute', KINDS.brute), loadBossModel('champion', 5).then((m) => { bosses.champion = m; })]);
+    for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await makePerson(file, 2.7, ch); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
+    bosses.tank = await loadBossModel('tank', 6.4);
+    releaseLater();
+  })().catch((e) => { console.error('Smashed TV: late load', e); releaseLater(); });
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }

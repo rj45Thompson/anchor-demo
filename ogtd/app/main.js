@@ -47,6 +47,7 @@ function title() {
   $('#hud').hidden = true; closeSheet();
   layout();
   const m = openModal('title');
+  arcadeLink(modal.wrap);
   m.append(el('h1', 'logo', '<span>OG</span> Tower Defense'));
   m.append(el('p', 'sub', RELEASE.waves ? `First playable: ${RELEASE.waves} waves, the Watchtower line.` : 'Build, combine the six elements, hold the castle for 55 waves.'));
   const box = el('div', 'opts');
@@ -83,6 +84,13 @@ function title() {
   go.append(two);
   m.append(go);
   m.append(el('p', 'credits', 'Models: Tripo, Meshy; motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217); Kenney Nature Kit (CC0); "Medieval Tower" by farooq.smurf, "Oak Tree" by mapletree, "Low Poly Trees &amp; Nature Pack" by anastasita.3d, "Free Pack - Rocks Stylized" by polyone, "Round Bomb" by rectus, "Old wooden Barrel" by aarav.sharma2310, "FREE Low Poly Medieval Village" by wErTT (all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, Sketchfab). Sound: CC0. Font: Cinzel (OFL).'));
+}
+
+// On the title only, and not when the arcade is showing this page in its own frame (it has its own close button).
+function arcadeLink(wrap) {
+  try { if (window.parent !== window && !window.top.__arcShell) return; } catch { return; }
+  const a = el('a', 'btn arcade', 'Arcade'); a.href = '../arcade/';
+  wrap.append(a);
 }
 
 function start(saved) {
@@ -138,12 +146,12 @@ function menu() {
   const was = paused; paused = true;
   const m = openModal('menu');
   m.append(el('h2', '', 'Paused'));
-  m.append(el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
-  const row = el('div', 'go col');
+  const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
+  const row = el('div', 'go menurow');
   row.append(btn('Resume', () => { closeModal(); paused = was; }, 'big'));
   row.append(btn(snd.muted ? 'Sound: off' : 'Sound: on', () => { const off = snd.toggleMute(); row.children[1].textContent = off ? 'Sound: off' : 'Sound: on'; }));
   row.append(btn('Quit to title', () => { paused = false; title(); }));
-  m.append(row);
+  m.append(row, help);
 }
 
 function armourTable() {
@@ -178,7 +186,8 @@ function buildHud() {
   <div id="bar">
     <button class="btn" id="bElems"></button>
     <button class="btn" id="bSpeed"></button>
-  </div>`;
+  </div>
+  <div id="hint" hidden>${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the grass to build a tower</div>`;
   $('#bMenu').onclick = () => { snd.unlock(); menu(); };
   $('#bCall').onclick = () => { snd.unlock(); snd.play('tap'); cmd({ c: 'call' }); };
   $('#bElems').onclick = () => { snd.unlock(); snd.play('tap'); elementPicker(); };
@@ -187,6 +196,8 @@ function buildHud() {
 
 function hud() {
   if (!g) return;
+  const hide = g.towers.length > 0 || !!sel || !!modal || !!armed || g.phase === 'lost';
+  if ($('#hint').hidden !== hide) $('#hint').hidden = hide;
   const nextN = g.phase === 'break' ? g.wave + 1 : g.wave;
   const info = S.waveInfo(g, Math.max(1, nextN));
   const left = g.phase === 'wave' ? g.creeps.filter((c) => c.kind !== 'guardian').length + Object.values(g.live).reduce((s, w) => s + w.left, 0) : 0;
@@ -256,7 +267,9 @@ function sheet() {
   const keep = sh.querySelector('.cards'), scroll = keep ? keep.scrollLeft : 0;
   sh.hidden = false; sh.innerHTML = '';
   const [ox, oy] = sel.kind === 'cell' ? cellCenter(sel.cx, sel.cy) : [t.x, t.y];
-  sh.classList.toggle('up', !view.wide && view.screen(ox, oy)[1] > view.h * 0.52);
+  const [px, py] = view.screen(ox, oy);
+  sh.classList.toggle('up', !view.wide && py > view.h * 0.52);
+  sh.classList.toggle('left', view.wide && px > view.w / 2);
   const close = btn('✕', closeSheet, 'icon close'); close.setAttribute('aria-label', 'Close');
   if (sel.kind === 'cell') {
     const list = choices();

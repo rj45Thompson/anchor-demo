@@ -50,6 +50,9 @@ for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) {
   }
 }
 LAZY['tower:PRISM'] = 'prism-tower'; FACES_X.add('tower:PRISM'); OWN.PRISM = [['tower:PRISM', 1.9]];
+// Models with a barrel, horn or nozzle turn to their target. The number is the way it points in the model, as an angle from +X towards +Z.
+const AIM = { cannon: Math.PI, 'tower:EARTH+LIGHT+DARK': Math.PI / 2, 'tower:WATER+NATURE+LIGHT': -2.56, 'tower:NATURE+LIGHT+DARK': -Math.PI / 2, 'tower:FIRE+EARTH+DARK': 0.29 };
+for (const e of ELS) AIM['drum:' + e] = Math.PI;
 const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'obelisk', 'shrine', 'portal'];
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
@@ -323,9 +326,9 @@ export class View {
       want = OWN[def.fam][Math.min(def.tier, OWN[def.fam].length) - 1];
       if (OWN[def.fam].length === 1 && def.tier > 1) base = 'plinth' + Math.min(3, def.tier);
     }
-    let own = false, turns = body === 'cannon';
+    let own = false;
     if (want) {
-      if (this.want(want[0])) { [body, h] = want; own = true; turns = basic && def.fam === 'CANNON'; }
+      if (this.want(want[0])) { [body, h] = want; own = true; }
       else g.userData.partial = true;
     }
     let lift = 0;
@@ -343,7 +346,7 @@ export class View {
     const main = this.make(body, size, { max: base ? 0.86 : 1.0 * grow, tint: plain || own ? null : EL_COLOR[def.el], amount: 0.42 });
     main.position.y = lift;
     main.name = 'body'; g.add(main);
-    g.userData.turns = turns; g.userData.front = own && !basic; g.userData.height = lift + main.userData.height;
+    g.userData.aim = AIM[body]; g.userData.front = own && !basic && !(body in AIM); g.userData.height = lift + main.userData.height;
     return g;
   }
 
@@ -548,8 +551,8 @@ export class View {
       const grow = t.busy > 0 ? 0.55 + 0.45 * (1 - t.busy) : 1;
       const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6);
       e.obj.scale.set(grow * (1 + kick * 0.05), grow * (1 - kick * 0.08), grow * (1 + kick * 0.05));
-      if (e.obj.userData.turns) {
-        const want = Math.atan2(Math.cos(t.face), Math.sin(t.face));
+      if (e.obj.userData.aim !== undefined) {
+        const want = e.obj.userData.aim - t.face;
         let d = want - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         e.yaw += d * Math.min(1, dt * 12); e.body.rotation.y = e.yaw;
       } else if (e.obj.userData.front) e.body.rotation.y = this.wide ? -Math.PI / 2 : 0;

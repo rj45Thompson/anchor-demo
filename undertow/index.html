@@ -14,16 +14,43 @@ canvas{display:block}
 #go.again{background-image:url(art/again.webp)}
 #go.again:hover,#go.again:focus-visible{background-image:url(art/again-hover.webp)}
 #go.again:active{background-image:url(art/again-down.webp)}
+.b{position:fixed;z-index:3;box-sizing:border-box;padding:0;border:0;border-radius:0;color:transparent;font-size:12px;background:center/contain no-repeat;cursor:pointer;outline:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.b[hidden]{display:none}
+.b:focus-visible{filter:brightness(1.3)}
+.b.sm{width:104px;height:48px}
+.b.lg{position:static;width:184px;height:84px}
+.pause{background-image:url(art/pause.webp)}.pause:active{background-image:url(art/pause-down.webp)}
+.resume{background-image:url(art/resume.webp)}.resume:active{background-image:url(art/resume-down.webp)}
+.snd{background-image:url(art/sound-on.webp)}.snd:active{background-image:url(art/sound-on-down.webp)}
+.snd.off{background-image:url(art/sound-off.webp)}.snd.off:active{background-image:url(art/sound-off-down.webp)}
+.arcade{background-image:url(art/arcade.webp)}.arcade:active{background-image:url(art/arcade-down.webp)}
+.bomb{background-image:url(art/bomb.webp)}.bomb:active{background-image:url(art/bomb-down.webp)}
+.bomb:disabled{filter:grayscale(1) brightness(.6)}
+#bPause{top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right))}
+#bSound{top:max(6px,env(safe-area-inset-top));right:calc(max(6px,env(safe-area-inset-right)) + 110px)}
+#bBomb{left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:128px;height:59px;touch-action:none}
+#bHome{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
+#pause{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#02030ab8}
+#pause[hidden]{display:none}
+#pause h2{margin:0;font-size:30px;letter-spacing:6px;color:#4df3ff;text-shadow:0 0 24px #4df3ff}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span></p><button id="go">Play</button></div>
+<button class="b sm snd" id="bSound">Sound</button>
+<button class="b sm pause" id="bPause" hidden>Pause</button>
+<button class="b bomb" id="bBomb" hidden>Bomb</button>
+<div id="pause" hidden><h2>PAUSED</h2><button class="b lg resume" id="bResume">Resume</button><button class="b lg snd" id="bSound2">Sound</button><button class="b lg arcade" id="bArcade">Arcade</button></div>
+<div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span></p><button id="go">Play</button><button class="b sm arcade" id="bHome">Arcade</button></div>
 <script>
 const $ = (s) => document.querySelector(s), c = $('#c'), g = c.getContext('2d');
-if (matchMedia('(pointer:coarse)').matches) $('#how').textContent = 'Left thumb moves, right thumb fires. Tap with two fingers for a bomb.';
+const touch = matchMedia('(pointer:coarse)').matches;
+if (touch) $('#how').textContent = 'Left thumb moves, right thumb fires. For a bomb, hit BOMB or tap with both thumbs at once.';
 let W, H, S; const AW = 1400, AH = 900;
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; c.style.width = W + 'px'; c.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0); S = Math.max(W / AW, H / AH) * (W < H ? .8 : 1.15); }
 addEventListener('resize', size); size();
 const snd = {}; let muted = false;
+try { muted = localStorage.getItem('undertow-muted') === '1'; } catch { /* private mode */ }
+function setMuted(v) { muted = v; try { localStorage.setItem('undertow-muted', v ? '1' : '0'); } catch { /* private mode */ } for (const b of document.querySelectorAll('.snd')) { b.classList.toggle('off', v); b.textContent = v ? 'Sound off' : 'Sound on'; } }
+setMuted(muted);
 for (const [k, f] of Object.entries({shot: 'bombThrown', boom: 'bombBlast-2', big: 'bigBombBlast', over: 'gameOver'})) snd[k] = new Audio(`../tidewall/assets/sound/${f}.ogg`);
 const last = {};
 function play(k, v, gap) { const n = performance.now(); if (muted || n - (last[k] || 0) < gap) return; last[k] = n; const a = snd[k].cloneNode(); a.volume = v; a.play().catch(() => {}); }
@@ -75,20 +102,48 @@ function hurt() {
 }
 function start() { foes = []; shots = []; shards = []; Object.assign(me, {x: 0, y: 0, inv: 1.5}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; state = 'play'; $('#cover').hidden = true; $('#go').blur(); }
 $('#go').onclick = start;
+function pause(on) {
+  if (on ? state !== 'play' : state !== 'paused') return;
+  state = on ? 'paused' : 'play';
+  keys.clear(); mouse.down = false; sticks.l = sticks.r = null; pair = null;
+  $('#pause').hidden = !on;
+}
+function toArcade() { location.href = '../arcade/'; }
+// inside the arcade's own frame the arcade has a close button already, and a link would open the hall inside itself
+let framed = false; try { framed = window.parent !== window && !window.top.__arcShell; } catch { framed = true; }
+$('#bHome').hidden = $('#bArcade').hidden = framed;
+$('#bHome').onclick = $('#bArcade').onclick = toArcade;
+$('#bPause').onclick = () => { pause(true); $('#bPause').blur(); };
+$('#bResume').onclick = () => { pause(false); $('#bResume').blur(); };
+for (const b of document.querySelectorAll('.snd')) b.onclick = () => { setMuted(!muted); b.blur(); };
+// pointerdown, not click: the bomb has to go off while the other thumb is still steering
+$('#bBomb').addEventListener('pointerdown', (e) => { e.preventDefault(); bomb(); });
+$('#bBomb').addEventListener('click', (e) => { if (e.detail === 0) bomb(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 const keys = new Set(), mouse = {x: 1, y: 0, down: false}, sticks = {l: null, r: null};
-addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) bomb(); } if (e.code === 'KeyM') muted = !muted; keys.add(e.code); });
+let pair = null; // both thumbs down together, so far without dragging: letting go quickly is a bomb
+addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) bomb(); } if (e.code === 'KeyM' && !e.repeat) setMuted(!muted); if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) pause(state === 'play'); keys.add(e.code); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 c.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'touch') { mouse.down = true; return; }
+  if (state !== 'play') return;
   const k = e.clientX < W / 2 ? 'l' : 'r'; if (sticks[k]) return bomb();
-  sticks[k] = {id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0}; c.setPointerCapture(e.pointerId);
+  const now = performance.now(), other = sticks[k === 'l' ? 'r' : 'l'];
+  sticks[k] = {id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, t0: now, far: 0};
+  if (other && now - other.t0 < 180 && other.far < 16) pair = {t: now};
+  c.setPointerCapture(e.pointerId);
 });
 addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'touch') { mouse.x = e.clientX; mouse.y = e.clientY; return; }
-  for (const s of Object.values(sticks)) if (s && s.id === e.pointerId) { s.x = Math.max(-1, Math.min(1, (e.clientX - s.x0) / 55)); s.y = Math.max(-1, Math.min(1, (e.clientY - s.y0) / 55)); }
+  for (const s of Object.values(sticks)) if (s && s.id === e.pointerId) { s.x = Math.max(-1, Math.min(1, (e.clientX - s.x0) / 55)); s.y = Math.max(-1, Math.min(1, (e.clientY - s.y0) / 55)); s.far = Math.max(s.far, Math.hypot(e.clientX - s.x0, e.clientY - s.y0)); if (s.far >= 16) pair = null; }
 });
-const up = (e) => { if (e.pointerType !== 'touch') mouse.down = false; else for (const k of ['l', 'r']) if (sticks[k]?.id === e.pointerId) sticks[k] = null; };
+const up = (e) => {
+  if (e.pointerType !== 'touch') { mouse.down = false; return; }
+  for (const k of ['l', 'r']) if (sticks[k]?.id === e.pointerId) sticks[k] = null;
+  if (e.type === 'pointercancel') pair = null;
+  if (pair && !sticks.l && !sticks.r) { if (performance.now() - pair.t < 450) bomb(); pair = null; }
+};
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 let cx = 0, cy = 0;
 function update(dt) {
@@ -136,6 +191,29 @@ function poly(x, y, r, n, a, col, w) {
   g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(x + Math.cos(a + i * 6.283 / n) * r, y + Math.sin(a + i * 6.283 / n) * r); g.closePath();
   g.strokeStyle = col; g.globalAlpha = .22; g.lineWidth = w * 4; g.stroke(); g.globalAlpha = 1; g.lineWidth = w; g.stroke();
 }
+function drawSticks() {
+  for (const k of ['l', 'r']) {
+    const s = sticks[k], col = k === 'l' ? '77,243,255' : '225,43,255';
+    const x = s ? s.x0 : k === 'l' ? 112 : W - 112, y = s ? s.y0 : H - 104, a = s ? .85 : .34;
+    let nx = s ? s.x : 0, ny = s ? s.y : 0; const l = Math.hypot(nx, ny); if (l > 1) { nx /= l; ny /= l; }
+    g.save();
+    g.shadowColor = `rgb(${col})`; g.shadowBlur = 16; g.lineWidth = 2.5;
+    g.strokeStyle = `rgba(${col},${a})`; g.fillStyle = `rgba(${col},${a * .12})`;
+    g.beginPath(); g.arc(x, y, 62, 0, 6.2832); g.fill(); g.stroke();
+    g.fillStyle = `rgba(${col},${a * .6})`;
+    g.beginPath(); g.arc(x + nx * 55, y + ny * 55, 27, 0, 6.2832); g.fill(); g.stroke();
+    if (!s) { g.shadowBlur = 0; g.fillStyle = 'rgba(238,238,255,.72)'; g.font = '700 12px system-ui'; g.textAlign = 'center'; g.fillText(k === 'l' ? 'MOVE' : 'FIRE', x, y + 4); }
+    g.restore();
+  }
+}
+let hudSig = '';
+function hudButtons() {
+  const live = state === 'play', sig = [state, bombs, muted].join();
+  if (sig === hudSig) return;
+  hudSig = sig;
+  $('#bPause').hidden = !live; $('#bBomb').hidden = !live || !touch; $('#bBomb').disabled = bombs < 1;
+  $('#bSound').hidden = state === 'paused';
+}
 const back = new Image(); back.src = 'art/backdrop.webp';
 let prev = performance.now();
 function frame(now) {
@@ -174,14 +252,16 @@ function frame(now) {
     else poly(f.x, f.y, f.k.r * (1 + Math.max(0, f.born) * 2), f.k.sides, f.t * 2, f.k.col, 2.6);
     g.restore();
   }
-  if (state === 'play' && (me.inv <= 0 || (now / 90 & 1))) {
+  if ((state === 'play' || state === 'paused') && (me.inv <= 0 || (now / 90 & 1))) {
     if (art['player-ship']) sprite(art['player-ship'], me.x, me.y, 66, me.a + 1.5708);
     else { poly(me.x, me.y, 18, 3, me.a, '#fff', 2.8); poly(me.x, me.y, 9, 3, me.a + 3.1416, '#4df3ff', 2); }
   }
   g.restore();
-  if (state === 'play') { g.fillStyle = '#eef'; g.font = '700 17px system-ui'; g.fillText(`${Math.round(score)}   x${mult.toFixed(1)}   ships ${lives}   bombs ${bombs}`, 12, 24); }
+  if (state === 'play' || state === 'paused') { g.fillStyle = '#eef'; g.font = '700 17px system-ui'; g.fillText(`${Math.round(score)}   x${mult.toFixed(1)}   ships ${lives}   bombs ${bombs}`, 12, W < 640 ? 76 : 24); }
+  if (touch && state === 'play') drawSticks();
+  hudButtons();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__undertow = {me, mouse, start, bomb, spawn, kill, hurt, art, get shards() { return shards; }, get foes() { return foes; }, get state() { return state; }, get score() { return score; }, get lives() { return lives; }, scr: (x, y) => [(x - cx) * S + W / 2, (y - cy) * S + H / 2]};
+window.__undertow = {me, mouse, sticks, start, bomb, pause, get bombs() { return bombs; }, get muted() { return muted; }, spawn, kill, hurt, art, get shards() { return shards; }, get foes() { return foes; }, get state() { return state; }, get score() { return score; }, get lives() { return lives; }, scr: (x, y) => [(x - cx) * S + W / 2, (y - cy) * S + H / 2]};
 </script></body></html>

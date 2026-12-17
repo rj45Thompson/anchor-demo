@@ -279,6 +279,23 @@ for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'd
   ok(await pg.evaluate(() => /\/player\.webp/.test(TEX.p_player.image.src || '') && /giant-tank/.test(giantTex.image.src || '')), 'R12', `${name}: WARBIRDS brings the planes back`);
   await pg.close();
 }
+// play-test 12-17: landscape START, plane in frame at once, readable landscape text, BACK asks first
+pg = await b.newPage({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true });
+await pg.goto(`http://127.0.0.1:${srv.address().port}/games/resume-arkanoid.html`);
+await pg.waitForTimeout(1500);
+{ const go = await pg.locator('#go').boundingBox();
+  ok(go && go.y >= 0 && go.y + go.height <= 412, 'R4', 'landscape phone: START is fully on screen without scrolling', go && Math.round(go.y + go.height) + ' of 412'); }
+await pg.click('#go'); await wait(pg, 120);
+st = await pg.evaluate(() => ({ bottom: +(ship.m.position.y - ship.m.scale.y / 2).toFixed(1), intro: intro > 0 }));
+ok(st.intro && st.bottom > -16, 'R4', 'the whole plane is in frame on the first frames of a run', JSON.stringify(st));
+st = await pg.evaluate(() => { intro = 0; inv = 999; const bad = []; let min = 1e9; setPause(true); state = 'play';
+  for (let i = 0; i < 17; i++) { clearAll(); boss = null; startWave(i); for (let k = 0; k < 6; k++) { waveT = 0; inv = 999; step(.04); }
+    const h = foes.find(f => f.part && f.part.hull); min = Math.min(min, h.l.userData.smallPx); }
+  return +min.toFixed(1); });
+ok(st >= 11, 'R18', 'landscape phone: the job description draws at least 11 px tall', st + ' px');
+st = await pg.evaluate(() => { state = 'play'; document.body.dataset.s = 'play'; const u = location.href; document.querySelector('#fsBack').click(); return { state, same: u === location.href }; });
+ok(st.state === 'paused' && st.same, 'R15', 'BACK in the middle of a run pauses instead of leaving', JSON.stringify(st));
+await pg.close();
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);
