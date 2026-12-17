@@ -617,3 +617,6 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - dr-first-bomb-trap: already fixed, 0 of 40,000 spawns trapped on current core; core test 26 keeps it that way.
 - dr-slow-round: already met, median CPU-only round 55.9 s over 300 seeds (target < 75).
 - Not re-run: multiplayer (drawing and tests only).
+
+## Tick 99 (12-17)
+- vfx-swap: explosions, stone landings, knockouts and charm pickups play the baked effects from vfx/lib; the old flame glow is turned down under them. Sparks stand in if the library does not load. Frames checked on WebGPU and WebGL 2; no console errors. Not re-run: multiplayer (drawing only).

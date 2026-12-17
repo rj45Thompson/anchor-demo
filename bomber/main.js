@@ -160,7 +160,11 @@ function petalTick(dt) {   // they fall beside and behind the board, never over 
   const side = Math.random() < 0.7, sx = Math.random() < 0.5 ? -1 : 1;
   const snowing = theme === THEMES[2];   // Snow Shrine gets round flakes, the others get petals
   if (Math.random() < dt * (snowing ? 26 : 14)) (snowing ? snow : petals).emit(side ? sx * (9 + Math.random() * 6) : (Math.random() - 0.5) * 30, 5 + Math.random() * 3, side ? (Math.random() - 0.6) * 18 : -9 - Math.random() * 6, (Math.random() - 0.5) * 0.3, -0.5 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
-function boomFx(x, z) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(0.75, shake + 0.35 * (1 - shake)); }   /* a chain of bangs builds up; it does not slam to the limit */
+/* the baked effects from the purchased packs (vfx/lib); until they arrive, or if they never do, the plain sparks stand in */
+let fx = null;
+import('../vfx/lib/fx.js').then((m) => m.loadFx(THREE, scene, ['fire', 'impact', 'reward'])).then((x) => { fx = x; flameMats.forEach((m, i) => { m.opacity *= [0.55, 0.3, 0.08][i]; }); /* the fireballs carry the blast now; the old glow only tints under them */ }).catch((e) => console.warn('effects', e));
+const fxAt = (name, x, y, z, scale, gain = 1) => { if (fx && safe < 2 && !window.__bbNoDraw) fx.play(name, { position: new THREE.Vector3(x, y, z), scale, gain }); };
+function boomFx(x, z) { fxAt('explosion', x, 0.6, z, 1.15, 0.75); for (let i = 0; i < (fx ? 14 : 40); i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(0.75, shake + 0.35 * (1 - shake)); }   /* a chain of bangs builds up; it does not slam to the limit */
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
 function puff(x, z, c) {   // coloured flecks, no glow: additive ones stacked into a white cloud that hid whoever was standing there
   for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283; debris.emit(x, 0.6, z, Math.cos(a) * 3, 1.5 + Math.random() * 3.5, Math.sin(a) * 3, 0.8, c, 9); }
@@ -262,7 +266,7 @@ function sync(v, dt, now) {
     if (v.grid[y][x] === 3) {   // a sudden-death stone drops in from above: the same Meshy lantern as the ones that were always there
       let q = dyn.stones.get(k);
       if (!q) { q = [x, y, 7]; dyn.stones.set(k, q); stonesMoving = true; }
-      if (q[2] > 0) { stonesMoving = true; q[2] = Math.max(0, q[2] - dt * 26); if (q[2] === 0) { const p = WORLD(x, y); puff(p.x, p.z, 0xcbb8a0); shake = Math.min(1, shake + 0.2); } }
+      if (q[2] > 0) { stonesMoving = true; q[2] = Math.max(0, q[2] - dt * 26); if (q[2] === 0) { const p = WORLD(x, y); puff(p.x, p.z, 0xcbb8a0); fxAt('dust', p.x, 0.3, p.z, 0.6); shake = Math.min(1, shake + 0.2); } }
     }
   }
   if (stonesMoving) stoneSet.set([...dyn.stones.values()], () => 0);
@@ -280,6 +284,7 @@ function sync(v, dt, now) {
   for (const f of v.flames) {
     const k = f.x + ',' + f.y; fseen.add(k); let o = dyn.flames.get(k);
     if (!o) {
+      { const p = WORLD(f.x, f.y); fxAt('explosion-small', p.x, 0.5, p.z, 0.6, 0.6); }
       o = new THREE.Group(); o.userData.parts = flameMats.map((mat) => { const q = new THREE.Mesh(flameGeo, mat); o.add(q); return q; });
       const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ color: 0xc8440c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
       const p = WORLD(f.x, f.y); o.position.set(p.x, 0.45, p.z); scene.add(o); dyn.flames.set(k, o);
@@ -318,7 +323,7 @@ function sync(v, dt, now) {
     for (const q of d.limbs) q.b.quaternion.copy(q.rest).multiply(swingQ.setFromAxisAngle(swingX, Math.sin(d.bob) * q.k * d.stride));
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
-    if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[cast[i]]); d.ko = 1e-4; }
+    if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[cast[i]]); fxAt('dust', p.x, 0.4, p.z, 0.75); d.ko = 1e-4; }
     d.alive = pl.alive; if (pl.alive) d.ko = 0;
     if (pl.alive && v.winner !== null && v.winner >= 0 && (v.teams ? v.teams[i] === v.teams[v.winner] : i === v.winner)) {   // the winners hop until the next round
       const hop = Math.abs(Math.sin(now * 5.5 + i)); d.root.position.y = hop * 0.8; d.m.obj.scale.set(1.08 - hop * 0.14, 0.9 + hop * 0.22, 1.08 - hop * 0.14); d.m.obj.rotation.set(-0.5, Math.sin(now * 2.7 + i) * 0.5, 0, 'XYZ');
@@ -482,7 +487,7 @@ const loudness = (e) => { const ear = view?.players[cfg.online ? mySlot : 0]; re
 function handleEvents(evs) {
   for (const e of evs || []) {
     if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); }
-    else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
+    else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }
     else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[cast[e.id]]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
   }
@@ -712,6 +717,7 @@ function frame(nowMs) {
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   padMenu(); duck(paused); $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
+  fx?.update(dt, camera);
   popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); snow.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
@@ -728,4 +734,4 @@ function frame(nowMs) {
   const invite = (new URLSearchParams(location.search).get('join') || '').toUpperCase();   // opened from a friend's invite link
   if (/^[A-Z]{4}$/.test(invite)) { history.replaceState(null, '', location.pathname); onlineMenu(); $('oCode').value = invite; joinRoom(invite, true); }   // used once: a refresh is a normal visit
 })();
-window.__bb = { backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
+window.__bb = { get fx() { return fx; }, backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
