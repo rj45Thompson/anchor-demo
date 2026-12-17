@@ -193,6 +193,9 @@ function begin(players, save, looks) {
   banner(C.AREAS[g.area].name);
 }
 
+// a second player on this screen needs something to press: a keyboard has keys for them, a phone alone does not
+const couch = () => !touchy || [...(navigator.getGamepads?.() || [])].some(Boolean);
+addEventListener('gamepadconnected', () => { if (mode === 'title' && $('#one')) showTitle(); });
 function showTitle() {
   mode = 'title'; $('#hud').hidden = true;
   const save = readSave();
@@ -201,7 +204,7 @@ function showTitle() {
     <div class="rows">
       ${save ? '<button class="plate red" id="cont">Continue</button>' : ''}
       <button class="plate ${save ? '' : 'red'}" id="one">New game</button>
-      <div class="two"><button class="plate" id="two">2 players, here</button><button class="plate" id="online">2 players, online</button></div>
+      <div class="two">${couch() ? '<button class="plate" id="two">2 players, here</button>' : ''}<button class="plate" id="online">2 players, online</button></div>
       <div class="two"><button class="plate" id="versus">Versus</button><button class="plate" id="phones">Phones as pads</button></div>
       <button class="plate" id="how">How to play</button>
     </div>`, 'title');
@@ -209,7 +212,7 @@ function showTitle() {
   $('#phones').onclick = showPhones;
   if (save) $('#cont').onclick = () => begin(1, save);
   $('#one').onclick = () => { if (save && !confirmNew) { confirmNew = true; $('#one').textContent = 'Erase the save and start?'; } else { confirmNew = false; localStorage.removeItem(SAVE_KEY); begin(1, null); } };
-  $('#two').onclick = () => begin(2, save);
+  if ($('#two')) $('#two').onclick = () => begin(2, save);
   $('#how').onclick = () => showHow(showTitle);
   $('#online').onclick = () => showOnline();
 }
@@ -219,12 +222,12 @@ let confirmNew = false;
 function showVersus() {
   panel(`<h2>Versus</h2><p>Mags against Dez in the pit. A knockout is a round. First to two.</p>
     <div class="rows">
-      <button class="plate red" id="here">On this screen</button>
+      ${couch() ? '<button class="plate red" id="here">On this screen</button>' : ''}
       <button class="plate" id="host">Online, I host</button>
       <button class="plate" id="joinv">Online, I have a code</button>
       <button class="plate" id="back">Back</button>
     </div>`);
-  $('#here').onclick = () => beginVersus();
+  if ($('#here')) $('#here').onclick = () => beginVersus();
   $('#host').onclick = () => hostRoom(true);
   $('#joinv').onclick = () => showOnline();
   $('#back').onclick = showTitle;
@@ -418,7 +421,7 @@ function showPause() {
   panel(`<h2>Time out</h2><p>Score <b>${(g.score || 0).toLocaleString('en-US')}</b></p>${statsHtml()}
     <div class="rows">
       <button class="plate red" id="back">Back to it</button>
-      ${g.players.length === 1 && !g.versus ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
+      ${g.players.length === 1 && !g.versus && couch() ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
       <div class="two"><button class="plate" id="how">How to play</button><button class="plate" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button></div>
       <button class="plate" id="quit">Quit to title</button>
     </div>`, 'wide');

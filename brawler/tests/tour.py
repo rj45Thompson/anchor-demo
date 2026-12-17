@@ -122,6 +122,7 @@ def tour(name, page):
     click('#cont')
     check(js('return g.money === 321;'), f'{name}: Continue brings the quarters back')
     # slice 6: two players
+    js("navigator.getGamepads = () => [{buttons: [], axes: [0, 0]}]")   # on a phone, player 2 is only offered with a controller
     click('#pauseBtn'); click('#join')
     check(js('return g.players.length === 2;'), f'{name}: player 2 joins from the pause menu')
     scene(); js('g.players[1].x = p.x + 7; g.players[1].z = 3;'); page.wait_for_timeout(900)
