@@ -170,4 +170,19 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   if (draws > 8) throw new Error(`${draws} of 40 CPU-only finishes were draws`);
 }
 
+// 26. your first bomb, dropped where you spawn, always leaves a tile you can run to that the blast does not cover
+{
+  const { makeGame, blastCells, MAPS } = await import('./core.js');
+  for (let map = 0; map < MAPS.length; map++) for (let s = 1; s <= 400; s++) {
+    const g = makeGame(s, 4, { map });
+    for (const p of g.players) {
+      const hot = new Set(blastCells(g.grid, { x: p.x, y: p.y, range: p.range }).map(String)), seen = new Set([String([p.x, p.y])]), q = [[p.x, p.y]];
+      let out = false;
+      for (const [x, y] of q) { if (!hot.has(String([x, y]))) { out = true; break; }
+        for (const c of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (g.grid[c[1]]?.[c[0]] === 0 && !seen.has(String(c))) { seen.add(String(c)); q.push(c); } }
+      if (!out) throw new Error(`trapped spawn: map ${map} seed ${s} player ${p.id}`);
+    }
+  }
+}
+
 console.log('core ok');

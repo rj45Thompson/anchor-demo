@@ -611,3 +611,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - pt1217-results-under-bomb: touch controls hide while the result card is up.
 - pt1217-start-below-fold: Start/Back stick to the bottom on short screens, side by side; title subtitle no longer under the Solo button.
 - Checked: tests/playtest-1217.mjs at 915x412 touch (11/11), core tests, multiplayer e2e 18/18 locally.
+
+## Tick 98 (12-17) - design review rows
+- dr-blast-preview: the warning tiles were drawn on the floor and hidden behind crates and lanterns by the camera tilt. Now outlined, drawn over the props, and lit while the flames live. KO line already names whose bomb. Frames checked before and during, WebGPU.
+- dr-first-bomb-trap: already fixed, 0 of 40,000 spawns trapped on current core; core test 26 keeps it that way.
+- dr-slow-round: already met, median CPU-only round 55.9 s over 300 seeds (target < 75).
+- Not re-run: multiplayer (drawing and tests only).
