@@ -501,6 +501,13 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 74 (12-16)
 - Done when: at the start of a round you know which fighter is you. Done: a bobbing "YOU" under your fighter for the first 1.6 s (below, because the top spawns are under the player cards). Frame checked plus browser check. Not re-run: multiplayer (label only).
 - Note for ticks: check main.js with `node --input-type=module --check < main.js`; plain `node --check` passed a file with a mid-line comment that broke it.
-- [ ] Name labels of fighters on the top row are hidden under the player cards; drop them below the fighter there.
+- [x] Name labels of fighters on the top row are hidden under the player cards; drop them below the fighter there.
 - [ ] Snow Shrine drops petal shapes in white; it should snow.
 - [ ] No separate sound-effects toggle.
+
+## Tick 75 (12-16)
+- Done when: you can read the names of the fighters who spawn at the top. Done: on the far rows names sit below the fighter. Frame checked. Not re-run: multiplayer (label position only).
+- Loop upgrade (5th tick): the browser checks that gate releases lived only in a temp folder; they are in bomber/tests/ now with how to run them.
+- [ ] Snow Shrine drops petal shapes in white; it should snow.
+- [ ] No separate sound-effects toggle.
+- [ ] Explosions far from you are as loud as ones next to you.
