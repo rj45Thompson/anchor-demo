@@ -297,7 +297,8 @@ export class Hud {
       this.ctx.globalAlpha = a;
       // POLISH_UC.md UC-PL5: a ribbon in the top third, so the castle stays in sight under it
       // UC-PL22, UC-PL38 step 1: below the hint strip while it is up (hintBottom, main.js), however many lines it wrapped to
-      const bs = Math.max(22, u * 3.8) * pop, by = Math.max(H * 0.22, 108, (this.hintBottom || 0) + 8 + bs * 0.8);
+      // UC-PL56 step 1: capped, or at 1080p it is a 110 px slab over the castle the player is about to work in
+      const bs = Math.min(46 * this.s, Math.max(22, u * 3.8)) * pop, by = Math.max(H * 0.19, 108, (this.hintBottom || 0) + 8 + bs * 0.8);
       this.bannerTop = by - bs * 0.8;
       this.ctx.font = '900 ' + bs + 'px sans-serif';
       const rw = Math.min(W - 16, Math.max(this.ctx.measureText(hud.banner).width, this.ctx.measureText(hud.subtitle || '').width * 0.45) + bs * 2);
