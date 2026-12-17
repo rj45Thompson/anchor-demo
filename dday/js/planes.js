@@ -17,21 +17,29 @@ const MODELLED = {
 };
 const models = new Map();
 // The modelled propellers cannot turn, so they come off: every triangle of blade ahead of the cowling and outside the spinner is dropped.
+// Measured off each file from the front and from above (the generators do not put engines where the drawings do). x: the engines.
+// Ahead of the cowling everything outside `spinner` is blade, for `slab` metres; further back, to `back`, only what reaches past `cowl`.
+const PROPS = {
+  b17: {hub: {0: [-10.6, -1.08, -5.35]}, x: [-10.9, -7.5, -3.7, 3.6, 7.8], slabs: [1.15, 0.55, 0.55, 0.55, 0.55], spinner: 0.34, slab: 0.55, back: 1.5, cowl: 0.92},
+  b24: {x: [-11.6, -6.2, 6.2, 11.9], spinner: 1.02, slab: 0.3, back: 1.5, cowl: 1.05},
+  spitfire: {x: [0], spinner: 0.48, slab: 1.25, back: 2.3, cowl: 0.8},
+  p47: {x: [0], spinner: 0.3, slab: 0.62, back: 1.2, cowl: 0.95},
+  bf109: {x: [0], spinner: 0.3, slab: 0.7, back: 1.25, cowl: 0.66},
+  fw190: {x: [0], spinner: 0.34, slab: 0.68, back: 1.2, cowl: 0.9},
+};
 function removeProps(kind, root, span) {
-  const b17 = kind === 'b17' || kind === 'b24', spinner = b17 ? 0.34 : kind === 'bf109' ? 0.3 : kind === 'p47' ? 0.3 : 0.34;
-  const slab = b17 ? 0.62 : kind === 'p47' ? 0.62 : 0.68;
-  const found = findHubs(kind, root, span), v = new THREE.Vector3();
+  const P = PROPS[kind];
+  if (!P) return;
+  const found = findHubs(kind, root, span).map((h, e) => (P.hub?.[e] ? [...P.hub[e], h[3]] : h)), v = new THREE.Vector3();
   root.traverse((n) => {
     if (!n.isMesh) return;
     const geo = n.geometry, a = geo.attributes.position, idx = geo.index, keep = [];
     const blade = new Uint8Array(a.count);
     for (let i = 0; i < a.count; i++) {
       v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld);
-      for (const [x, y, z, r] of found) {
-        const d = Math.hypot(v.x - x, v.y - y);
-        // right at the front everything outside the spinner is blade; further back only what reaches past the cowling
-        const ahead = v.z - (z - 0.12);
-        if (d < r + 0.45 && ((ahead < slab && d > spinner) || (b17 && ahead < 1.25 && d > 0.8 && d < r + 0.2))) { blade[i] = 1; break; }
+      for (const [e, [x, y, z, r]] of found.entries()) {
+        const d = Math.hypot(v.x - x, v.y - y), ahead = v.z - (z - 0.12);
+        if (d < r + 0.6 && ((ahead < (P.slabs ? P.slabs[e] : P.slab) && d > P.spinner) || (ahead < P.back && d > P.cowl))) { blade[i] = 1; break; }
       }
     }
     const at = (i) => (idx ? idx.getX(i) : i), count = idx ? idx.count : a.count;
@@ -51,7 +59,8 @@ function findHubs(kind, root, span) {
     const a = n.geometry.attributes.position;
     for (let i = 0; i < a.count; i++) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld).clone());
   });
-  const engines = kind === 'b17' ? [-7.6, -4.0, 4.0, 7.6] : kind === 'b24' ? [-8.2, -4.3, 4.3, 8.2] : [0], reach = kind === 'b17' || kind === 'b24' ? 1.55 : span * 0.17, r = kind === 'b17' || kind === 'b24' ? 1.77 : kind === 'bf109' ? 1.5 : 1.7;
+  const four = kind === 'b17' || kind === 'b24';
+  const engines = PROPS[kind].x, reach = four ? 1.55 : span * 0.17, r = four ? 2.3 : kind === 'bf109' ? 1.6 : 1.8;
   return engines.map((x0) => {
     const near = pts.filter((q) => Math.abs(q.x - x0) < reach);
     const front = near.reduce((z, q) => Math.min(z, q.z), Infinity);

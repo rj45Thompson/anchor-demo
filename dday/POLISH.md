@@ -101,6 +101,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - The storm: from about 100 s the run goes into rain that streams past on the slipstream and runs aft over the turret glass, murk that takes the bomber beside you and gives her back, forked and sheet lightning that silhouettes the formation and the fighters, with recorded thunder arriving after the time sound takes to get there, rain on the aluminium and buffeting; showers again over the city. In the murk only close fighters (and any who are shooting) are boxed, a flash shows them all, and it never flashes more than three times a second (js/weather.js, js/storm.js). (RJ: "it's going to be lightning, rain. You know, you can't see anything")
 - Play-test 12-17: the goal card clears the crew calls, gun buttons are thumb-sized on a phone, the fighter label stays on screen in portrait, and a phone is told "Tap to skip".
 - In the intro the gunner tips with his guns, hands on the grips.
+- Propellers off every modelled aircraft, at RJ's word: the cut now uses engine positions measured off each file.
 
 ## TICK LOG
 
@@ -167,6 +168,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-17: gunner's hands. Checked: three intro frames read, play.py.
 - 2026-12-17: Tripo top dome tried in six orientations and turned down (opaque glazing). Nothing shipped.
 - 2026-12-17: Tripo tail glazing tried in six orientations and turned down. Nothing shipped; NEXT is empty.
+- 2026-12-17: props off all six modelled types. Checked: front and top views of each, play.py.
 
 ## MESHY CREDITS
 
