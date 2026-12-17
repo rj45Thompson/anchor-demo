@@ -82,6 +82,7 @@ export class Game {
     // strict (swipe play, where aiming is easy): a miss costs, and a cut to the body barely slows it
     this.strict = strict;
     this.recover = 0; this.freeze = null; this.lastCause = null;
+    this.cd = { ring: 0, stab: 0 };
     this.mic = mic;
     this.hp = MAX_HP;
     this.stats = { kills: 0, limbs: 0, heads: 0, held: 0, crept: 0, taken: 0, heard: 0, time: 0 };
@@ -156,6 +157,30 @@ export class Game {
     return true;
   }
 
+  // A circle: the ring goes out. Everything small dies, everything big is thrown back and stunned.
+  ring() {
+    if (this.paused || OVER.includes(this.phase) || this.cd.ring > 0) return 'no';
+    if (this.freeze?.on) { if (this.freeze.grace > 0) return 'no'; this.caught('moved'); return 'taken'; }
+    const live = this.monsters.filter((x) => (x.state === 'coming' || x.state === 'strike') && (this.phase !== 'dark' || x.lit));
+    if (!live.length || (this.phase !== 'fight' && this.phase !== 'dark')) return 'no';
+    this.cd.ring = 7;
+    let kills = 0;
+    for (const x of live) {
+      if (KINDS[x.kind].small) { x.cool = 0; this.recover = 0; if (this.slash(x.id, ['torso']) === 'kill') kills++; }
+      else { x.state = 'coming'; x.t = 0; x.u = Math.max(0, x.u - 0.3); x.stagger = 1.6; }
+    }
+    this.emit('ring', { kills });
+    return 'ring';
+  }
+
+  // A tap: the spike, into whatever is under the finger. It goes through ribs, and it goes deep.
+  stab(id, zones) {
+    if (this.cd.stab > 0) return 'no';
+    const r = this.slash(id, zones, 6);
+    if (r === 'hit' || r === 'kill') this.cd.stab = 3.5;
+    return r;
+  }
+
   // moved or made a sound while they were holding still in the middle of a fight
   caught(cause) {
     const f = this.freeze;
@@ -200,7 +225,7 @@ export class Game {
   }
 
   // A blade crossed these zones of this monster.
-  slash(id, zones) {
+  slash(id, zones, stab = 0) {
     if (this.paused || OVER.includes(this.phase)) return 'no';
     if (this.freeze?.on) { if (this.freeze.grace > 0) return 'no'; this.caught('moved'); return 'taken'; }
     if (this.recover > 0) return 'no';
@@ -222,7 +247,7 @@ export class Game {
       this.stats.limbs++;
       if (z === 'lLeg' || z === 'rLeg') mon.crawling = true;
     }
-    mon.hp -= small ? mon.hp : dmg + Math.max(0, severed.length - 1);
+    mon.hp -= small ? mon.hp : stab || dmg + Math.max(0, severed.length - 1);
     if (mon.hp <= 0) {
       if (zones.includes('head') && !mon.lost.head) { mon.lost.head = true; severed.push('head'); this.stats.heads++; }
       mon.state = 'dead'; mon.t = 0;
@@ -413,6 +438,7 @@ export class Game {
     this.stats.time += dt;
     this.listen(dt);
     if (this.recover > 0) this.recover -= dt;
+    for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] -= dt;
     if (this.phase === 'fight' && this.updateFreeze(dt)) return;
     const beats = this.plan.beats;
     const ph = this.phase;

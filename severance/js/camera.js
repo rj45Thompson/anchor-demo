@@ -2,6 +2,7 @@
 import { PoseCamera, explain } from './pose.js';
 import { Body, Calibrator, read } from './body.js';
 import { CamTutor } from './camtutor.js';
+import { isCircle } from './gesture.js';
 
 const TAU = Math.PI * 2;
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
@@ -10,6 +11,8 @@ export function install(api) {
   const { $, hooks } = api;
   const video = $('cam');
   let source = null, body = null, cal = null, wake = null, midGame = false;
+  const trails = [[], []];
+  let clock = 0;
   const cam = new PoseCamera(video);
 
   async function awake() {
@@ -104,7 +107,15 @@ export function install(api) {
     const { W, H } = api.size;
     const strokes = body.update(source.lm, source.aspect, fdt, W, H);
     // while it is DON'T MOVE or the sleeper is there, a fast arm is movement, not a weapon
-    const armed = api.game.phase === 'fight' || api.game.monsters.some((m) => m.state === 'opening');
+    const armed = api.game.phase === 'fight' || api.game.phase === 'dark' || api.game.monsters.some((m) => m.state === 'opening');
+    // a hand drawing a circle in the air throws the ring
+    clock += fdt;
+    for (let i = 0; i < 2; i++) {
+      const t = trails[i], h = body.hands[i];
+      if (h) t.push([h[0], h[1], clock]);
+      while (t.length && clock - t[0][2] > 1.3) t.shift();
+      if (armed && t.length > 9 && isCircle(t, Math.min(W, H) * 0.22) && api.throwRing()) trails[0].length = trails[1].length = 0;
+    }
     if (armed) for (const s of strokes) api.stroke(s.a, s.b, 0.55);
   };
 

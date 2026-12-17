@@ -8,6 +8,8 @@ import { SmallView } from './small.js';
 import { SpiderView } from './spiders.js';
 const VIEW = { any: SmallView, spider: SpiderView };
 import { Torch } from './flashlight.js';
+import { Weapons } from './weapons.js';
+import { isCircle, Bend } from './gesture.js';
 const viewFor = (m, frame) => new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, m, frame, gore);
 import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
@@ -161,6 +163,7 @@ function stroke(a, b, assist) {
   swing.t = T;
   if (T - lastSwing > 0.25) { lastSwing = T; audio.sfx('swing'); }
   lens.blade(a, b);
+  weapons.use('blade', a, b);
   const targets = [];
   // in the dark you can only cut what the torch is on
   for (const v of views.values()) if (game.phase !== 'dark' || game.monsters.find((x) => x.id === v.id)?.lit) v.targets(targets, camera, W, Hpx);
@@ -225,17 +228,27 @@ function wound(ev) {
 {
   stage.addEventListener('pointerdown', (e) => {
     if (mode !== 'dev' || state !== 'play') return;
+    bend.reset(); drawn = [[e.clientX, e.clientY]]; downAt = [e.clientX, e.clientY, e.timeStamp];
     dev.down = true; dev.touched = 0.5; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
     try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
   stage.addEventListener('pointermove', (e) => {
     if (!dev.down || !dev.last) return;
+    if (drawn.length < 400) drawn.push([e.clientX, e.clientY]);
+    const curving = bend.add(e.clientX, e.clientY);
     const [x, y, t] = dev.last, dx = e.clientX - x, dy = e.clientY - y, dt = Math.max(8, e.timeStamp - t) / 1000;
     const d = Math.hypot(dx, dy);
     if (d < 6) return;
     dev.speed = d / dt / Math.min(W, Hpx);
     dev.last = [e.clientX, e.clientY, e.timeStamp];
-    if (state === 'play' && mode === 'dev' && dev.speed > 0.9 && game && game.phase !== 'creep') stroke([x, y], [e.clientX, e.clientY], touchDevice ? 0.5 : 0.2);
+    if (state === 'play' && mode === 'dev' && dev.speed > 0.9 && game && game.phase !== 'creep' && !curving) stroke([x, y], [e.clientX, e.clientY], touchDevice ? 0.5 : 0.2);
+  });
+  stage.addEventListener('pointerup', (e) => {
+    if (mode !== 'dev' || state !== 'play' || !game || !downAt) return;
+    const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+    if (isCircle(drawn, Math.min(W, Hpx) * 0.16)) throwRing();
+    else if (drawn.length < 6 && moved < 16 && e.timeStamp - downAt[2] < 300) stabAt(e.clientX, e.clientY);
+    drawn = []; downAt = null;
   });
   const up = () => { dev.down = false; dev.last = null; dev.speed = 0; endSwing(); };
   stage.addEventListener('pointerup', up);
@@ -385,6 +398,29 @@ const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED 
 let squishT = 0;
 let baitNow = 0, lurchT = 0;
 const torch = new Torch({ camera, stage, world, dark: () => state === 'play' && game && game.phase === 'dark' });
+const weapons = new Weapons({ camera, renderer });
+const bend = new Bend();
+let drawn = [], downAt = null;
+function throwRing() {
+  const r = game.ring();
+  if (r === 'no') return false;
+  if (swing) swing.touched = true;
+  if (r === 'ring') weapons.use('ring');
+  return true;
+}
+function stabAt(x, y) {
+  if (game.phase === 'creep') return;
+  const targets = [];
+  for (const v of views.values()) if (game.phase !== 'dark' || game.monsters.find((q) => q.id === v.id)?.lit) v.targets(targets, camera, W, Hpx);
+  const hit = cutBy([x, y], [x + 1, y + 1], targets, touchDevice ? 0.7 : 0.35);
+  if (!hit || game.cd.stab > 0) return;
+  const v = views.get(hit.id), t = targets.find((q) => q.id === hit.id && q.zone === hit.zones[0]);
+  v.cutAt = t.wa.clone().lerp(t.wb, 0.5);
+  v.cutDir = camera.getWorldDirection(new THREE.Vector3()); v.cutScreen = null;
+  v.impulse.copy(v.cutDir).multiplyScalar(3);
+  const r = game.stab(hit.id, hit.zones.slice(0, 1));
+  if (r !== 'no') weapons.use('spike', [x, y]);
+}
 const HEARD = ['I heard somebody...', 'I heard somebody scream.', 'Was that you?', 'I can hear you.'];
 function onEvent(ev) {
   switch (ev.type) {
@@ -420,7 +456,14 @@ function onEvent(ev) {
       navigator.vibrate?.(110);
       break;
     case 'lunge': if (!KINDS[ev.m.kind].swarm) audio.sfx('groan', ev.m); break;
-    case 'spiders': announce('SPIDERS', mode === 'camera' ? 'swat them' : 'swipe through as many as you can', 2.6); audio.sfx('jump'); break;
+    case 'spiders': announce('SPIDERS', mode === 'camera' ? 'swat them, or draw a circle with your hand' : 'swipe through them, or draw a circle', 2.6); audio.sfx('jump'); break;
+    case 'ring':
+      audio.sfx('burst');
+      shake = Math.max(shake, 0.11);
+      navigator.vibrate?.(140);
+      for (const x of game.monsters) { const v = views.get(x.id); if (v && !v.dead && v.root.visible && !KINDS[x.kind].swarm) { gore.spray(v.root.position.clone().setY(1.1), new THREE.Vector3(0, 0.6, 0), 120, 1); v.flinch?.(['torso'], camera.getWorldDirection(new THREE.Vector3())); } }
+      announce('', ev.kills > 1 ? 'x' + ev.kills : 'BACK', 1.1, '#c4141b');
+      break;
     case 'nip': shake = Math.max(shake, 0.035); navigator.vibrate?.(30); break;
     case 'turning': audio.sfx('turning', ev.m); break;
     case 'wake': {
@@ -537,6 +580,7 @@ function drawHud(dt) {
       if (game.mic) meter(16, my, mw, u * 1.5, sensed.noise, ph === 'scream' ? 0.78 : 0.38, 'SOUND', u);
     }
     hooks.hud(g, W, Hpx, u, T);
+    if (state === 'play' && (ph === 'fight' || ph === 'dark') && !game.freeze?.on) weapons.hud(g, W, Hpx, u, game, mode);
   }
   if (banner) {
     banner.t += dt;
@@ -638,6 +682,7 @@ function tick(real, now) {
       if (d < world.near) { world.near = d; world.nearPos.copy(v.root.position); }
     }
     if (world.dark && (!game || game.phase !== 'dark')) world.dark = false;
+    weapons.update(dt);
     torch.update(dt, !!world.dark, mode === 'camera' ? api.cameraMode?.body?.hands : null);
     if (game && game.phase === 'dark') for (const m of game.monsters) {
       const v = views.get(m.id);
@@ -681,7 +726,7 @@ function tick(real, now) {
 
 const api = {
   game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene, mic, text,
-  show, announce, newGame, setPause, toTitle, stroke, tick, torch,
+  show, announce, newGame, setPause, toTitle, stroke, tick, torch, weapons, throwRing,
   playSwipe: () => { way = 'swipe'; torch.ask(); newGame('dev'); },
   get state() { return state; }, set state(v) { state = v; },
   get mode() { return mode; }, get views() { return views; }, get bodies() { return bodies; }, get eyes() { return eyes; },
@@ -692,7 +737,7 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-Promise.all([modelsReady(), torch.load(), world.loadDoor(), world.zones.load(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
+Promise.all([modelsReady(), torch.load(), weapons.load(), world.loadDoor(), world.zones.load(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
   if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';

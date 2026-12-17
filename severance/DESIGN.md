@@ -10,6 +10,7 @@ A horror game played with your body. You walk down through three levels by flash
 - THE LIGHTS ARE OUT: a stretch on every level. Wave the torch (finger, phone tilt, mouse, or your hand on camera). The small ones only move while the beam is off them, and you can only cut what it is on.
 - IT CAN HEAR YOU: screaming, or keeping up noise, on the walk brings one out.
 - IT REPEATS YOU: a yell caught in a silent moment (memory only) is played back later from the dark.
+- Weapons: a swipe slices. Draw a circle to throw the ring (kills everything small, throws the big ones back; 7 s). Tap to drive the spike in (6 damage, through ribs; 3.5 s; swipe play only, a camera cannot see a tap).
 - Five hits and it has you. Dying restarts the level.
 
 ## Ways to play

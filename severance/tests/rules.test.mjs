@@ -1,3 +1,4 @@
+import { isCircle, Bend } from '../js/gesture.js';
 // node severance/tests/rules.test.mjs
 import { Game, FLOORS, KINDS, MAX_HP, WINDUP, segSeg, cutBy, rng } from '../js/core.js';
 import { Body, Calibrator, read } from '../js/body.js';
@@ -324,6 +325,50 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   ok('clear them and you walk on', q.phase === 'clear');
   ok('every level has spiders in it', FLOORS.every((f) => f.beats.some((b) => b.spiders)));
   ok('and they are never dealt into the other little swarms or the dark', [1, 2, 3, 4, 5].every((seed) => new Game({ seed }).plan.beats.every((b) => !(b.fight || []).some((z) => z.kind === 'spider'))));
+}
+
+// ---- the shapes, and what they do ----
+{
+  const arc = (from, to, rx, ry, wob = 0, n = 40) => Array.from({ length: n }, (_, k) => { const a = from + (to - from) * k / (n - 1), w = 1 + wob * Math.sin(a * 3); return [400 + Math.cos(a) * rx * w, 220 + Math.sin(a) * ry * w]; });
+  const line = (x0, y0, x1, y1) => Array.from({ length: 24 }, (_, k) => [x0 + (x1 - x0) * k / 23, y0 + (y1 - y0) * k / 23]);
+  const TAU = Math.PI * 2;
+  ok('a circle is a circle', isCircle(arc(0, TAU, 120, 120), 60));
+  ok('either way round', isCircle(arc(TAU, 0, 120, 120), 60));
+  ok('a fat wobbly oval is a circle', isCircle(arc(1, 1 + TAU, 190, 110, 0.12), 60));
+  ok('one that does not quite close is a circle', isCircle(arc(0, TAU * 0.84, 120, 120), 60));
+  ok('a slice is not', !isCircle(line(100, 200, 800, 230), 60));
+  ok('a half circle is not', !isCircle(arc(0, Math.PI, 120, 120), 60));
+  ok('sawing left and right is not', !isCircle([...line(100, 100, 700, 180), ...line(700, 180, 100, 260), ...line(100, 260, 700, 340)], 60));
+  ok('a V is not', !isCircle([...line(200, 100, 400, 340), ...line(400, 340, 600, 100)], 60));
+  ok('a tiny scribble is not', !isCircle(arc(0, TAU, 14, 14), 60));
+  const bends = (pts) => { const b = new Bend(); let r = false; for (const [x, y] of pts) r = b.add(x, y); return r; };
+  ok('a straight slice never counts as bending', !bends(line(100, 200, 800, 230)));
+  ok('nor does sawing', !bends([...line(100, 100, 700, 110), ...line(700, 110, 100, 120), ...line(100, 120, 700, 130)]));
+  ok('a circle does, early on', bends(arc(0, TAU * 0.45, 120, 120)));
+
+  let q = beat({ at: 0, spiders: 15 });
+  run(q, 3.2);
+  ok('the ring clears a swarm', q.ring() === 'ring' && q.monsters.every((x) => x.state === 'dead'));
+  ok('and then has to come back', q.cd.ring > 6);
+  q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 6 }] });
+  run(q, 4);
+  let x = q.monsters[0], u0 = x.u;
+  q.ring();
+  ok('a big one is thrown back and stunned, not killed', x.state === 'coming' && x.u < u0 - 0.25 && x.stagger > 1.4 && x.hp === 7);
+  ok('it does nothing while it recharges', q.ring() === 'no');
+  q = beat({ at: 0, fight: [{ kind: 'gaunt', from: 'dark', after: 0, reach: 6 }] }, { strict: true });
+  run(q, 0.5);
+  x = q.monsters[0];
+  ok('a stab goes through ribs a slice cannot', q.stab(x.id, ['torso']) === 'kill');
+  q = beat({ at: 0, fight: [{ kind: 'warden', from: 'dark', after: 0, reach: 60 }] }, { strict: true });
+  run(q, 0.5);
+  x = q.monsters[0];
+  ok('a stab takes six', q.stab(x.id, ['torso']) === 'hit' && x.hp === KINDS.warden.hp - 6);
+  run(q, 1);
+  ok('and then has to come back', q.stab(x.id, ['torso']) === 'no');
+  q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 30 }], freeze: { after: 1, hold: 4 } });
+  run(q, 2.6);
+  ok('a circle during a hold is moving', q.freeze.on && q.ring() === 'taken' && q.lastCause === 'moved');
 }
 
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);

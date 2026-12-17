@@ -387,6 +387,35 @@ try {
   ok('no ?dev: a finger swipe cuts', await until(page, () => window.__sev.game.monsters[0].hp < 7, null, 6000), JSON.stringify(await mon(page)));
   await ctx.close();
 
+  // ---------- the shapes, with a real finger ----------
+  ctx = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  page = await ctx.newPage();
+  await page.goto(base);
+  await until(page, () => window.__sev?.ready, null, 90000);
+  await page.tap('#play-swipe'); await page.tap('#warn-go'); await wait(page, 900);
+  {
+    const cd = await ctx.newCDPSession(page);
+    const tc = (type, p) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: p[0], y: p[1] }] });
+    ok('the three weapons load', await page.evaluate(() => Object.keys(window.__sev.weapons.model).length === 3));
+    await stage(page, { spiders: 14 }, 9);
+    await until(page, () => window.__sev.game.monsters.length === 14 && window.__sev.game.monsters.every((m) => m.state !== 'pending'), null, 15000);
+    await page.evaluate(() => { for (const m of window.__sev.game.monsters) { m.u = 0.5; m.reach = 1e9; } });
+    await wait(page, 500);
+    await tc('touchStart', [600, 210]);
+    for (let k = 1; k <= 30; k++) { const a = k / 30 * Math.PI * 2; await tc('touchMove', [450 + Math.cos(a) * 150, 210 + Math.sin(a) * 140]); await wait(page, 18); }
+    await tc('touchEnd');
+    ok('drawing a circle throws the ring and clears the spiders', await until(page, () => window.__sev.game.cd.ring > 0 && window.__sev.game.monsters.every((m) => m.state === 'dead'), null, 4000), await page.evaluate(() => JSON.stringify(window.__sev.game.cd)));
+    await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; for (const v of api.views.values()) v.dispose(); api.views.clear(); });
+    await stage(page, fight('warden'), 14);
+    await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
+    await freezeAt(page, 0.85);
+    await wait(page, 2500);
+    const at = await page.evaluate(() => { const api = window.__sev, v = [...api.views.values()][0], t = v.targets([], api.camera, innerWidth, innerHeight).find((q) => q.zone === 'torso'); return [(t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2]; });
+    await tc('touchStart', at); await wait(page, 60); await tc('touchEnd');
+    ok('a tap drives the spike in', await until(page, () => window.__sev.game.monsters[0].hp === 12 && window.__sev.game.cd.stab > 0, null, 4000), JSON.stringify(await mon(page)));
+  }
+  await ctx.close();
+
   // ---------- the camera button still asks for the camera, without ?dev too ----------
   page = await browser.newPage({ viewport: { width: 900, height: 640 } });
   await page.goto(base);
