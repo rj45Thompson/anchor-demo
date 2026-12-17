@@ -1,10 +1,10 @@
-// RJ 12-14 "just arcade games and be a better arcade": every cabinet of the arcade's own list stands in the hall's horseshoe, can be walked
+// RJ 12-14 "just arcade games and be a better arcade", 12-16 "bigger more space for games": every cabinet of the arcade's own list stands in the hall's zones, can be walked
 // to, blocks nothing, has a screen drawn by the shared code, and each Meshy model has a light phone version and a richer PC one.
 import {readFileSync, existsSync, statSync} from 'node:fs';
 import {CABINETS} from '../room.js';
 import {SCREENS} from '../cabinet.js';
 import {STREET} from '../../void-titan/server/lobby.js';
-import {streetCabinets, cabinetAt, walkRound, inBlock, around, BOSS_ID, START, HALL, DEPTH, WIDTH, DOOR, ROOM} from '../places.js';
+import {streetCabinets, cabinetAt, walkRound, inBlock, zoneOf, ZONES, WALK, BOSS_ID, START, HALL, DEPTH, WIDTH, DOOR, ROOM} from '../places.js';
 import {SCHOOL, INTRO} from '../school.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 const list = streetCabinets();
@@ -19,10 +19,20 @@ for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) 
 for (const s of list) ok(inBlock(s.x, s.z) && Math.abs(s.x) < HALL.x - 1 && s.z > HALL.back + DEPTH * s.h / 2, s.cab.id + ': stands outside the walk area and inside the walls');
 const boss = list.find((s) => s.cab.id === BOSS_ID);
 ok(boss && boss.x === 0 && list.every((s) => s === boss || s.h < boss.h), 'Boss Ripper stands in the middle and is the biggest');
-const row = list.filter((s) => s !== boss && !s.cab.broken && !s.cab.corner).sort((a, b) => around(a) - around(b));
-// RJ 12-16 "put some shitty games in the corner": a corner machine stands farther round the horseshoe than every other machine
-{ const all = list.filter((s) => s !== boss && !s.cab.broken).sort((a, b) => around(a) - around(b)), far = (s) => Math.abs(all.indexOf(s) - (all.length - 1) / 2), cor = all.filter((s) => s.cab.corner); ok(cor.length > 0 && cor.every((c) => all.every((s) => s.cab.corner || far(s) <= far(c) + 1e-9)), 'the corner machines (2048) stand at the far end of the row'); }
-{ const far = (s) => Math.abs(row.indexOf(s) - (row.length - 1) / 2); const fin = row.filter((s) => !s.cab.prototype), pro = row.filter((s) => s.cab.prototype); ok(pro.length > 0 && Math.max(...fin.map(far)) <= Math.min(...pro.map(far)) + 1e-9, 'the finished games stand nearer the middle of the horseshoe than every prototype'); }
+// RJ 12-16 "They are very crowded": neighbours stand at least twice as far apart as in the old horseshoe (1.66 m), centre to centre
+for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const d = Math.hypot(list[i].x - list[j].x, list[i].z - list[j].z); ok(d >= 3.2, 'at least 3.2 m between machines: ' + list[i].cab.id + '/' + list[j].cab.id + ' ' + d.toFixed(2)); }
+ok(WALK.x <= STREET.x && WALK.z0 >= STREET.z0 && WALK.z1 <= STREET.z1, 'the whole walk area is inside what the live lobby server allows');
+// RJ 12-16 "put some shitty games in the corner": a corner machine (2048) stands in a back corner, past every machine of the back row, and the out-of-order one beside it
+{ const cor = list.filter((s) => s.cab.corner), open = list.filter((s) => !s.cab.corner && !s.cab.broken && s.yaw === 0); ok(cor.length > 0 && cor.every((c) => c.z < WALK.z0 && open.every((s) => Math.sign(s.x) !== Math.sign(c.x) || Math.abs(s.x) < Math.abs(c.x))), 'the corner machines (2048) stand in a back corner');
+  ok(list.filter((s) => s.cab.broken).every((b) => cor.some((c) => Math.hypot(b.x - c.x, b.z - c.z) < 5)), 'the out-of-order machines stand in the back room with 2048'); }
+// the zones: every machine is in one, each stays together on its own side, and inside a zone the finished games stand before the prototypes (RJ 12-15: best nearest the middle)
+{ const rest = list.filter((s) => s !== boss), zs = new Set(rest.map((s) => zoneOf(s.cab)));
+  ok(rest.every((s) => zoneOf(s.cab) in ZONES) && Object.keys(ZONES).every((z) => zs.has(z)), 'every machine is in a zone and every zone has a machine');
+  for (const z of zs) { const g = rest.filter((s) => zoneOf(s.cab) === z); ok(new Set(g.map((s) => Math.sign(s.x))).size === 1, z + ': the zone is on one side of the hall');
+    if (z === 'back') continue;
+    const far = (s) => Math.abs(s.yaw) < 0.1 ? Math.abs(s.x) : 100 + Math.abs(s.yaw) * 10, fin = g.filter((s) => !s.cab.prototype), pro = g.filter((s) => s.cab.prototype);
+    ok(!fin.length || !pro.length || Math.max(...fin.map(far)) < Math.min(...pro.map(far)), z + ': the finished games stand nearer the middle than the prototypes'); }
+}
 // a straight walk (what a click does) from the door to every cabinet arrives, and never passes through a machine
 for (const goal of list.map((s) => ({...s.front, n: s.cab.id}))) {
   let p = {x: START.x, z: START.z}, inside = 0;

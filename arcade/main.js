@@ -28,9 +28,9 @@ const carry = (url) => { const u = new URL(url); for (const [k, v] of keep) u.se
 // links that are Boss Ripper's, not the hall's: a room invite, or one of its screens
 const SCREENS = ['gate', 'party', 'training', 'theatre', 'versus', 'armory', 'pit', 'mirror', 'notice', 'workshop', 'shrine'];
 const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('at')] || q.get('at');
-// Shatterbelt is the school's Blueprint machine now (RJ 12-15): the old cabinet link goes there
+// Shatterbelt is the school's Blueprint machine now (RJ 12-15) and Minebot stands in the school too (RJ 12-16): the old cabinet links go there
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
-  : ROOM === 'hall' && want === 'shatterbelt' ? new URL('../school/?at=blueprint', import.meta.url).href : null;
+  : ROOM === 'hall' && {shatterbelt: 1, minebot: 1}[want] ? new URL('../school/?at=' + (want === 'minebot' ? 'minebot' : 'blueprint'), import.meta.url).href : null;
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
 function start() {
@@ -93,7 +93,10 @@ function start() {
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(new URL(s.cab.href, HERE).href)), 260);
     } else if (s === boss && ROOM === 'hall') {   // its own page: a short fade, then this one unloads
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(GAME + '?play')), 260);
-    } else if (coarse) { leaving = true; location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM === 'school' ? '&room=school' : ''))); }
+    } else if (coarse) { leaving = true;
+      // the game's page comes back to this entry with Back (play.html), so it names the machine to stand at
+      try { sessionStorage.setItem('arcade.from', s.cab.id); const u = new URLSearchParams(location.search); u.set('at', s.cab.id); history.replaceState(null, '', location.pathname + '?' + u); } catch (e) { /* a private window: the game's page replaces itself instead */ }
+      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM === 'school' ? '&room=school' : ''))); }
     else game.open(s.cab);
   }
   function goCabinet(s) { if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
@@ -112,7 +115,7 @@ function start() {
   // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)
   const PITCH = {bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
     dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show', bomber: 'drop bombs, trap your friends',
-    doommods: 'Doom with free mods', minebot: 'write the rules, watch your drone obey them', emberreach: 'mine rocks, buy planets, dodge rent', dragrace: 'a quarter mile: launch, shift, win cash',
+    doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
     quake: 'the 1996 shooter', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'slide the tiles'};
   const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
@@ -180,9 +183,10 @@ function start() {
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
-  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden, close: () => menu(false), hist: history});
+  const cardUp = () => profile.isOpen() && profile.made;   // a first visit has nothing to go back to
+  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden || cardUp(), close: () => { if (!$('#arcMenu').hidden) menu(false); else profile.close(false); }, hist: history});
   addEventListener('popstate', () => back.pop());
-  new MutationObserver(() => back.sync()).observe($('#arcMenu'), {attributes: true, attributeFilter: ['hidden']});
+  for (const el of [$('#arcMenu'), $('#profile')]) if (el) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
   const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving && !introOpen() && !profile.isOpen()) lobby.key(e, down); };
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
 
@@ -211,6 +215,7 @@ function start() {
     if (game.cab) return;
     for (const g of navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []) {
       if (profile.isOpen()) { pad.a = !!(g.buttons[0] && g.buttons[0].pressed); profile.gamepad(g); continue; }   // the A that says DONE is not a press in the hall
+      if (introOpen()) { const a = !!(g.buttons[0] && g.buttons[0].pressed); if (a && !pad.a) $('#siGo').click(); pad.a = a; continue; }   // nor the A that shuts the welcome card
       const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9);
       if ($('#arcMenu').hidden) { if (x || z || pad.mv) { lobby.setPad(x, z); pad.mv = !!(x || z); } if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
       else if (st && !pad.s || B(1)) menu(false);

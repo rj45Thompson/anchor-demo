@@ -123,6 +123,7 @@ function tryRule(btn, id) {
   place();
   for (const b of $('#rules').children) { b.disabled = true; b.classList.remove('wrong'); }
   $('#said').textContent = 'Running your rule…';
+  $('#board').scrollIntoView({block: 'nearest'});   // the rules are under the board: on a phone it had scrolled away
   const tick = () => {
     if (mine !== run) return;
     if (bot.x === bot.flag[0] && bot.y === bot.flag[1]) return won(btn, steps);

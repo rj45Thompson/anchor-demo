@@ -32,6 +32,7 @@ function setVenue(n) {
     g.fillStyle = s; g.fillRect(0, 0, 4, 256);
   });
   scene.background = skies[n];
+  for (const c of clouds) c.visible = !(n === 0 && skies[0]?.image.width === 1024);
   sandMat.color.set(v.sand);
   water.visible = !v.city;
   if (v.sea) {   // the first two colours are the foam along the shore, the other four the open water
@@ -243,6 +244,30 @@ function buildBeach() {
   });
   sandTex.magFilter = T.NearestFilter; sandTex.wrapS = sandTex.wrapT = T.RepeatWrapping; sandTex.repeat.set(20, 7);
   sandMat = new T.MeshLambertMaterial({map: sandTex});
+  new T.TextureLoader().load(new URL('./art/sand.webp', import.meta.url).href, (t) => {   // art/SOURCES.txt; the blocks stand until it loads
+    t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(17, 6);
+    sandMat.map = t; sandMat.needsUpdate = true; sandTex.dispose();
+  });
+  // the painted summer sky over the beach, in place of the box clouds
+  const img = new Image();
+  img.onload = () => {
+    const paint = canvasTex(1024, 512, (g) => {
+      const v = VENUES[0], s = g.createLinearGradient(0, 0, 0, 512);
+      v.sky.forEach((c, i) => s.addColorStop([0, 0.55, 1][i], c));
+      g.fillStyle = s; g.fillRect(0, 0, 1024, 512);
+      const band = document.createElement('canvas'); band.width = 1024; band.height = 170;
+      const b = band.getContext('2d');
+      b.drawImage(img, 0, img.height * 0.12, img.width, img.height * 0.66, 0, 0, 1024, 170);
+      b.globalCompositeOperation = 'destination-in';
+      const f = b.createLinearGradient(0, 0, 0, 170); f.addColorStop(0, '#000'); f.addColorStop(0.72, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)');
+      b.fillStyle = f; b.fillRect(0, 0, 1024, 170);
+      g.drawImage(band, 0, 0);
+    });
+    skies[0]?.dispose(); skies[0] = paint;
+    if (venue === 0) scene.background = paint;
+    for (const c of clouds) c.visible = venue !== 0;
+  };
+  img.src = new URL('./art/sky-with-clouds.webp', import.meta.url).href;
   const sand = new T.Mesh(new T.PlaneGeometry(130, 46), sandMat);
   sand.rotation.x = -Math.PI / 2; sand.position.z = -D - 7 + 23; sand.receiveShadow = true; scene.add(sand);
 

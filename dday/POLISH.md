@@ -4,10 +4,9 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. Try the Tripo parachutist (tripo-out/dday/parachutist.glb) in place of the dome parachutes when a bomber goes down; look at a frame before shipping.
-- Try the Tripo ball turret interior (tripo-out/dday/ball-turret-interior.glb) as the ball's frame, camera inside it; look at it in first person before shipping.
-- Try the Tripo top turret dome (tripo-out/dday/top-turret-dome.glb) as the top turret's frame; look at it in first person before shipping.
-- Try the Tripo tail position (tripo-out/dday/tail-gun-position.glb, modelled from outside) as the tail gunner's glazing; look at it in first person before shipping.
+1. - Try the Tripo ball turret interior (tripo-out/dday/ball-turret-interior.glb) as the ball's frame, camera inside it; look at it in first person before shipping.
+2. - Try the Tripo top turret dome (tripo-out/dday/top-turret-dome.glb) as the top turret's frame; look at it in first person before shipping.
+3. - Try the Tripo tail position (tripo-out/dday/tail-gun-position.glb, modelled from outside) as the tail gunner's glazing; look at it in first person before shipping.
 
 ## WAITING ON RJ
 
@@ -93,6 +92,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - The Spitfires are a modelled Mk IX (Tripo) in place of the code-built one.
 - The stick that falls at the drop is a modelled 500 lb bomb (Tripo).
 - The Liberators in the formation are a modelled B-24 (Tripo).
+- Crews bailing out of a lost bomber are modelled airmen under parachutes (Tripo).
 
 ## TICK LOG
 
@@ -148,6 +148,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: Tripo Spitfire in; Tripo .50 tried in first person and turned down (reads as a chrome blaster). Checked: close frames, play.py.
 - 2026-12-16: Tripo bomb in. Checked: the drop shot read, play.py. Not checked: which end is the nose up close.
 - 2026-12-16: Tripo B-24 in (second roll). Checked: close frames for shape and heading, play.py. P-51, P-38 and the .50 need an image to start from.
+- 2026-12-16: Tripo parachutist in. Checked: a frame with three in the air, play.py.
 
 ## MESHY CREDITS
 

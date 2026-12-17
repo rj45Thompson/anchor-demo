@@ -3,153 +3,396 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="../arcade/fit.js"></script>
+<script src="../arcade/fit.js" data-home="../school/?at=minebot"></script>
 <title>That Time I Had to Program an AI to Mine an Asteroid</title>
 <meta name="description" content="You are not allowed to fly the drone. Teach it with rules or plain words, and keep re-teaching it as the pirates get smarter. Mine the asteroid, make the money.">
 <link rel="icon" href="data:,">
 <style>
-*{box-sizing:border-box}html,body{margin:0;background:#06060f;color:#dfe6ff;font:14px/1.35 system-ui,sans-serif}
-#app{display:grid;grid-template-columns:minmax(0,640px) minmax(280px,1fr);gap:12px;max-width:1080px;margin:0 auto;padding:10px}
-@media(max-width:820px){#app{grid-template-columns:1fr}}
-h1{margin:0 0 6px;font:800 17px/1.2 system-ui;color:#ffd166}h1 small{display:block;color:#8fa0d6;font-weight:500;font-size:12px}
-@media(max-width:1270px){h1{padding-left:96px;min-height:50px}}   /* the arcade's BACK button stands in this corner */
-#stage{position:relative}canvas{width:100%;height:auto;aspect-ratio:8/5;display:block;background:#05050c;border:2px solid #2f3768}
-#hud{display:flex;gap:14px;flex-wrap:wrap;margin:6px 2px;font-weight:700}#hud b{color:#ffd166}#hud .bad{color:#ff6b6b}
-#log{height:96px;overflow:auto;border:12px solid transparent;border-image:url(ui/log.svg) 16 fill;padding:0 4px;color:#9fb0e6;font-size:12.5px}
-#log div:first-child{color:#fff}
-.panel{border:14px solid transparent;border-image:url(ui/panel.svg) 16 fill;padding:0}.panel h2{margin:0 0 6px;font:700 13px system-ui;letter-spacing:.06em;color:#7df3ff;text-transform:uppercase}
-.rule{display:grid;grid-template-columns:22px 1fr 1fr auto;gap:4px;align-items:center;padding:0;border:5px solid transparent;margin-bottom:3px}
-.rule.fire{border-image:url(ui/rule-on.svg) 14 fill}.rule .n{color:#7d89b8;text-align:center}
-select,button,textarea{font:inherit;color:#fff;border:7px solid transparent;border-radius:0;background:none;border-image:url(ui/btn.svg) 14 fill;padding:0 4px;min-width:0;min-height:32px;outline:none}
-button{cursor:pointer;font-weight:600;letter-spacing:.02em}button:hover,select:hover{border-image-source:url(ui/btn-hover.svg)}button:active{border-image-source:url(ui/btn-down.svg);padding:1px 3px 0 5px}
-button:disabled,select:disabled{border-image-source:url(ui/btn-off.svg);color:#777d92;cursor:default}
-button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #7df3ff;outline-offset:1px}
-select option{background:#1c2142}
-select{appearance:none;-webkit-appearance:none;border-width:7px 15px 7px 7px;border-image:url(ui/sel.svg) 14 24 14 14 fill;padding:0 1px;text-overflow:ellipsis}select:hover{border-image-source:url(ui/sel-hover.svg)}
-button.go{color:#1b1230;font-weight:800;border-image-source:url(ui/go.svg);padding:0 8px}button.go:hover{border-image-source:url(ui/go-hover.svg)}button.go:active{border-image-source:url(ui/go-down.svg)}
-.mv{display:flex;gap:2px}.mv button{border-width:6px;padding:0 2px;min-width:28px}
-@media(pointer:coarse){select,button{min-height:40px}.mv button{min-width:34px}}textarea{width:100%;height:76px;resize:vertical}
-.row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#why{margin-top:6px;color:#9fb0e6;font-size:12.5px;min-height:34px}
-#cover{position:absolute;inset:0;display:grid;place-items:center;background:#05050ce6;text-align:center;padding:18px}
-#cover h2{margin:0 0 8px;font:800 22px/1.2 system-ui;color:#ffd166}#cover p{margin:4px auto 12px;max-width:440px;color:#b8c4f0}#cover[hidden]{display:none}
-#rules{container-type:inline-size}
-@container (max-width:430px){.rule{grid-template-columns:18px minmax(0,1fr) auto}.rule .n{grid-row:span 2}.rule select{grid-column:2}.rule .mv{grid-column:3;grid-row:1 / span 2;flex-direction:column}}   /* a narrow panel: the two halves of a rule stack, so both can be read */
-#teach{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 0 6px;padding:6px 4px;color:#ffb4ad;font-weight:600}#teach[hidden]{display:none}#teach button{flex:none}
-@media(min-width:821px) and (pointer:fine){#left{position:sticky;top:0;align-self:start}}   /* the battle stays in view while you scroll your rules and type */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#04050c;color:#e8edff;font:600 16px/1.2 Bahnschrift,"Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,29vw,390px);grid-template-rows:minmax(0,1fr)}
+@media(orientation:portrait){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(270px,37%,400px)}}
+[hidden]{display:none!important}
+/* the field */
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#04050c;container-type:size}
+#cv,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none;mix-blend-mode:screen}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:flex-start;justify-content:flex-end;padding:6px 6px 0 106px;pointer-events:none}
+.stat{border:10px solid transparent;border-image:url(ui/panel.svg) 16 fill;padding:0 3px;min-width:74px;text-align:center}
+.stat i{display:block;font:600 11px/1 inherit;letter-spacing:.14em;color:#7df3ff;font-style:normal;text-transform:uppercase}
+.stat b{display:block;font-size:24px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
+.stat.money b{color:#ffd166}.stat small{display:block;font-size:11px;color:#9fb0e6}
+.stat.money.pop b{animation:pop .35s}@keyframes pop{40%{transform:scale(1.28)}}
+.bar{height:7px;margin-top:3px;background:#1a1f42;overflow:hidden}.bar u{display:block;height:100%;background:#39e75f;transform-origin:0 50%;transition:transform .15s}
+.bar.low u{background:#ff5a63}.stat.cargo .bar u{background:#ffd166}
+@media(orientation:portrait){#hud{flex-wrap:wrap;padding-left:104px}.stat{min-width:0;flex:1 1 72px;border-width:8px}.stat b{font-size:20px}}
+#now{position:absolute;left:10px;bottom:8px;right:10px;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-shadow:0 2px 0 #000,0 0 12px #000}
+#now b{font-size:clamp(26px,7cqmin,46px);line-height:1;letter-spacing:.06em;color:#ffd166;font-weight:700}
+#now b.SHOOT{color:#ff6b6b}#now b.FLEE,#now b.REPAIR{color:#7df3ff}#now b.BUILD,#now b.UPGRADE,#now b.SELL{color:#57f287}
+#why{font-size:15px;color:#cfd9ff}#log{font-size:13px;color:#8fa0d6;max-height:2.4em;overflow:hidden}
+#banner{position:absolute;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0;font-size:clamp(38px,13cqmin,92px);font-weight:700;letter-spacing:.08em;color:#fff;text-shadow:0 4px 0 #000,0 0 26px #ff5a63}
+#banner small{display:block;font-size:.34em;letter-spacing:.2em;color:#ffd166;text-shadow:0 2px 0 #000}
+#banner.show{animation:sweep 2.1s cubic-bezier(.2,.8,.2,1)}
+@keyframes sweep{0%{opacity:0;transform:translateX(-14%)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:translateX(9%)}}
+#banner.good{text-shadow:0 4px 0 #000,0 0 26px #39e75f}
+#teach{position:absolute;left:50%;transform:translateX(-50%);bottom:clamp(78px,17cqh,120px);width:min(430px,calc(100% - 20px));border:14px solid transparent;border-image:url(ui/panel.svg) 16 fill;text-align:center;animation:rise .35s}
+@keyframes rise{from{opacity:0;margin-bottom:-24px}}
+#teach span{display:block;font-size:17px;line-height:1.25;color:#ffc2bd;margin:0 2px 8px}
+#teachgo{width:100%;min-height:52px;font-size:21px;animation:beat 1s infinite}
+@keyframes beat{50%{filter:brightness(1.22)}}
+/* image buttons */
+button,textarea{font:inherit;color:#fff;border:9px solid transparent;border-radius:0;background:none;border-image:url(ui/btn.svg) 14 fill;padding:0 6px;min-width:0;min-height:44px;outline:none}
+button{cursor:pointer;font-weight:700;letter-spacing:.06em;touch-action:manipulation}
+button:hover{border-image-source:url(ui/btn-hover.svg)}button:active{border-image-source:url(ui/btn-down.svg);transform:translateY(1px)}
+button:disabled{border-image-source:url(ui/btn-off.svg);color:#777d92;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid #7df3ff;outline-offset:1px}
+button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{border-image-source:url(ui/go-hover.svg)}button.go:active{border-image-source:url(ui/go-down.svg)}
+/* the drone's brain */
+#brain{display:flex;flex-direction:column;min-width:0;min-height:0;background:#090b1c;border-left:2px solid #2f3768;padding:8px 8px max(8px,env(safe-area-inset-bottom));gap:7px}
+@media(orientation:portrait){#brain{border-left:0;border-top:2px solid #2f3768}}
+#brain header{display:flex;align-items:center;gap:6px}
+#brain h2{margin:0;flex:1;font-size:19px;letter-spacing:.14em;color:#7df3ff;line-height:1}
+#brain h2 small{display:block;margin-top:4px;font-size:12px;letter-spacing:.02em;color:#8fa0d6;font-weight:600}
+#pause,#speed{min-width:58px;border-width:8px;padding:0 2px;font-size:14px}
+#rules{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2f3768 transparent}
+.rule{display:grid;grid-template-columns:54px minmax(0,1fr) 44px;gap:4px;align-items:center;border:8px solid transparent;border-image:url(ui/panel.svg) 16 fill;transition:filter .2s}
+.rule.fire{border-image-source:url(ui/rule-on.svg);filter:drop-shadow(0 0 5px #39e75f88)}
+.rule .ico{position:relative;align-self:stretch;display:grid;place-items:center}
+.rule .ico img{width:54px;height:54px;object-fit:contain}.rule .ico img:not([src]){visibility:hidden}
+.rule .ico em{position:absolute;left:-2px;top:-3px;font-style:normal;font-size:13px;color:#8fa0d6}
+.rule .lines{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pick{display:block;width:100%;text-align:left;min-height:38px;border-width:6px;padding:0 2px;letter-spacing:0;line-height:1.1}
+.pick i{display:block;font-style:normal;font-size:10px;letter-spacing:.16em;color:#7df3ff}
+.pick b{display:block;font-size:15px;font-weight:600}
+.pick[data-k=a] b{color:#ffe08a}
+.mv{display:flex;flex-direction:column;gap:3px}.mv button{border-width:6px;padding:0;min-height:40px;font-size:15px}
+.row{display:flex;gap:6px}.row button{flex:1}
+@media(max-height:520px) and (orientation:landscape){#brain{padding:5px;gap:5px}#brain h2 small{display:none}#brain h2{font-size:15px;letter-spacing:.08em}.rule{grid-template-columns:38px minmax(0,1fr) 36px;border-width:6px;gap:3px}.rule .ico img{width:38px;height:38px}.pick{border-width:5px;min-height:32px}.pick i{display:inline;font-size:9px;letter-spacing:.06em;margin-right:4px}.pick b{display:inline;font-size:13.5px}.mv button{min-height:32px;border-width:5px}button{min-height:40px}#pause,#speed{min-width:48px;border-width:6px;font-size:12px}.stat{border-width:7px;min-width:58px}.stat b{font-size:18px}.stat small{display:none}#why{font-size:13px}#log{display:none}#teach{bottom:52px;border-width:10px}#teach span{font-size:14px;margin-bottom:6px}#teachgo{min-height:44px;font-size:17px}}
+/* cards over the game */
+#cover,#sheet{position:fixed;inset:0;display:grid;place-items:center;padding:14px;z-index:5}
+#cover{background:radial-gradient(#04050c66,#04050ccc)}#sheet{background:#04050cd9}
+.card{width:min(520px,100%);max-height:100%;overflow-y:auto;border:16px solid transparent;border-image:url(ui/panel.svg) 16 fill;text-align:center;padding:6px 8px}
+.card h1{margin:0;font-size:15px;letter-spacing:.14em;color:#7df3ff;text-transform:uppercase;font-weight:600}
+.card h2{margin:8px 0;font-size:clamp(28px,6vmin,42px);line-height:1.02;color:#ffd166;letter-spacing:.03em}
+.card p{margin:6px auto 14px;max-width:440px;color:#cfd9ff;font-size:18px;line-height:1.3}
+#steps{display:flex;gap:8px;justify-content:center;margin:12px 0 16px}
+#steps div{flex:1;max-width:150px;font-size:15px;line-height:1.15;color:#cfd9ff}
+#steps img{display:block;width:min(86px,100%);aspect-ratio:1;margin:0 auto 4px;object-fit:contain}#steps img:not([src]){visibility:hidden}
+#cover .go{width:min(340px,100%);min-height:58px;font-size:22px;margin-top:6px}
+#best{margin:10px 0 0;font-size:14px;color:#8fa0d6}
+@media(max-height:520px){.card{border-width:10px}.card h2{margin:4px 0;font-size:25px}.card p{font-size:15px;margin:4px auto 8px}#steps{margin:6px 0 8px}#steps img{width:54px}#steps div{font-size:13px}#cover .go{min-height:48px;font-size:18px}#best{display:none}}
+#sheet .card{text-align:left}#sheet h3{margin:0 0 10px;font-size:20px;letter-spacing:.1em;color:#7df3ff}
+#opts{display:grid;gap:6px}#opts button{text-align:left;min-height:48px;font-size:17px;letter-spacing:.01em}
+@media(min-height:0px) and (orientation:landscape){#opts{grid-template-columns:1fr 1fr}#sheet .card{width:min(680px,100%)}}
+#close{margin-top:10px;width:100%}
+#tell textarea{width:100%;height:112px;resize:none;padding:4px;font-size:17px}
+#tell .row{margin-top:8px}#say{margin-top:8px;color:#9fb0e6;font-size:15px}
+.none{color:#ff9b9b;padding:8px}
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="left">
-    <h1>That Time I Had to Program an AI to Mine an Asteroid<small>You may not fly the drone. You may only tell it what to do, and then watch it do something else.</small></h1>
-    <div id="stage"><canvas id="cv" width="640" height="400"></canvas>
-      <div id="cover"><div><h2>Shift starts now</h2><p>Your drone mines ore and sells it at the base for money. Pirates arrive in waves. Your first rules are, charitably, naive: re-teach the drone while it works. Ten waves and the contract is yours.</p><button class="go" id="fix" hidden></button> <button class="go" id="start">START THE SHIFT</button><p id="best"></p></div></div>
+  <div id="stage">
+    <canvas id="cv"></canvas><canvas id="fx"></canvas>
+    <div id="hud">
+      <div class="stat money"><i>Money</i><b id="sMoney">$0</b></div>
+      <div class="stat"><i>Wave</i><b id="sWave">0/10</b><small id="sNext"></small></div>
+      <div class="stat cargo"><i>Cargo</i><b id="sCargo">0</b><div class="bar"><u id="bCargo"></u></div></div>
+      <div class="stat"><i>Drone</i><b id="sDrone">100</b><div class="bar"><u id="bDrone"></u></div></div>
+      <div class="stat"><i>Base</i><b id="sBase">100</b><div class="bar"><u id="bBase"></u></div></div>
     </div>
-    <div id="hud"></div><div id="teach" hidden><span></span><button type="button" class="go" id="teachgo">Teach it to shoot</button></div><div id="log"></div>
+    <div id="banner"></div>
+    <div id="now"><b id="act"></b><span id="why"></span><span id="log"></span></div>
+    <div id="teach" hidden><span></span><button type="button" class="go" id="teachgo">Teach it to shoot</button></div>
   </div>
-  <div>
-    <div class="panel"><h2>Your AI: first rule that fits wins</h2><div id="rules"></div>
-      <div class="row"><button id="add">+ rule</button><button id="reset">starter rules</button></div><div id="why"></div></div>
-    <div class="panel" style="margin-top:10px"><h2>Or just tell it</h2>
-      <textarea id="words" placeholder="Mine ore. When my cargo is full, sell it. Run home when I'm hurt, shoot pirates that are near, and build turrets when I can afford them."></textarea>
-      <div class="row"><button class="go" id="prog">Program it</button><button id="speed">speed x1</button><button id="pause">pause</button></div>
-      <div id="say" style="margin-top:6px;color:#9fb0e6;font-size:12.5px">Plain words become rules above, and you can edit them.</div></div>
+  <div id="brain">
+    <header><h2>DRONE BRAIN<small>It does the first rule that fits, from the top.</small></h2><button type="button" id="speed">x1</button><button type="button" id="pause">PAUSE</button></header>
+    <div id="rules"></div>
+    <div class="row"><button type="button" id="add">+ NEW RULE</button><button type="button" id="tellbtn" class="go">JUST TELL IT</button></div>
   </div>
 </div>
+<div id="cover"><div class="card">
+  <h1>That Time I Had to Program an AI to Mine an Asteroid</h1>
+  <h2 id="cTitle">You can't fly it. You can only teach it.</h2>
+  <div id="steps"><div><img data-art="rock" alt="">It mines and gets you paid</div><div><img data-art="pirate" alt="">Pirates come for your base</div><div><img data-art="turret" alt="">You teach it to fight back</div></div>
+  <p id="cText" hidden></p>
+  <button class="go" id="fix" hidden></button> <button class="go" id="start">START THE SHIFT</button><p id="best"></p>
+</div></div>
+<div id="sheet" hidden><div class="card">
+  <div id="choose"><h3 id="sheetTitle"></h3><div id="opts"></div></div>
+  <div id="tell" hidden><h3>SAY IT IN YOUR OWN WORDS</h3>
+    <textarea id="words" placeholder="Mine ore. When my cargo is full, sell it. Run home when I'm hurt, shoot pirates that are near, and build turrets when I can afford them."></textarea>
+    <div class="row"><button type="button" class="go" id="prog">Program it</button><button type="button" id="reset">Starter rules</button></div>
+    <div id="say">Plain words become rules, and you can change them after.</div></div>
+  <button type="button" id="close">BACK TO THE SHIFT</button>
+</div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
 <script type="module">
 import * as Sprites from './sprites.js';
-Sprites.load().catch((e) => console.warn('minebot: the models did not load, the plain shapes stay', e));
-let droneYaw = 0, droneWas = null;
 import {W, H, BASE, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, describe} from './game.js';
-const $ = (s) => document.querySelector(s), cv = $('#cv'), g = cv.getContext('2d');
+const $ = (s) => document.querySelector(s), cv = $('#cv'), g = cv.getContext('2d'), stage = $('#stage');
 let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) return r.filter((x) => CONDITIONS[x.c] && ACTIONS[x.a]); } catch (_) {} return STARTER.map((r) => ({...r})); })();
-let w = createWorld(Date.now() % 100000), running = false, speed = 1, log = [], last = performance.now(), acc = 0;
+let w = createWorld(Date.now() % 100000), running = false, speed = 1, log = '', last = performance.now(), acc = 0, endAt = 0, quiet = 0, offered = null, offeredAt = 0;
 const best = () => +localStorage.getItem('minebot-best') || 0;
-const opts = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('');
 function save() { localStorage.setItem('minebot-rules', JSON.stringify(rules)); }
+
+// the pictures on the rule cards and the start card are the game's own models, once they are photographed
+let icons = null;
+const ICON = {MINE: 'rock', SELL: 'base', SHOOT: 'pirate', FLEE: 'drone', REPAIR: 'base', BUILD: 'turret', UPGRADE: 'turret', IDLE: 'drone'};
+function dress() { if (!icons) return; document.querySelectorAll('img[data-art]').forEach((im) => { const u = icons[im.dataset.art]; if (im.getAttribute('src') !== u) im.src = u; }); }
+Sprites.load().then(() => { const a = Sprites.ready(); icons = {rock: a.rocks[2].toDataURL(), base: a.base.toDataURL(), turret: a.turret.toDataURL(), pirate: a.pirate[0].toDataURL(), drone: a.drone[0].toDataURL()}; dress(); })
+  .catch((e) => console.warn('minebot: the models did not load, the plain shapes stay', e));
+
+/* ---------------- the brain: rules as cards, choices as big plates ---------------- */
 function drawRules() {
-  $('#rules').innerHTML = rules.map((r, i) => `<div class="rule" data-i="${i}"><span class="n">${i + 1}</span><select data-k="c">${opts(CONDITIONS, r.c)}</select><select data-k="a">${opts(ACTIONS, r.a)}</select><span class="mv"><button data-m="up" aria-label="up">&uarr;</button><button data-m="dn" aria-label="down">&darr;</button><button data-m="x" aria-label="delete">&times;</button></span></div>`).join('') || '<div style="color:#ff9b9b">No rules: the drone will do nothing, very peacefully.</div>';
+  $('#rules').innerHTML = rules.map((r, i) => `<div class="rule" data-i="${i}"><span class="ico"><em>${i + 1}</em><img data-art="${ICON[r.a]}" alt=""></span><span class="lines"><button type="button" class="pick" data-k="c"><i>WHEN</i><b>${CONDITIONS[r.c]}</b></button><button type="button" class="pick" data-k="a"><i>DO</i><b>${ACTIONS[r.a]}</b></button></span><span class="mv"><button type="button" data-m="up" aria-label="move up"${i ? '' : ' disabled'}>&#9650;</button><button type="button" data-m="x" aria-label="delete">&times;</button></span></div>`).join('') || '<div class="none">No rules: the drone will do nothing, very peacefully.</div>';
+  dress();
 }
-$('#rules').onchange = (e) => { const row = e.target.closest('.rule'); if (!row) return; rules[+row.dataset.i][e.target.dataset.k] = e.target.value; save(); };
-$('#rules').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.closest('.rule').dataset.i, m = b.dataset.m;
-  if (m === 'x') rules.splice(i, 1); else { const j = i + (m === 'up' ? -1 : 1); if (j < 0 || j >= rules.length) return; [rules[i], rules[j]] = [rules[j], rules[i]]; } save(); drawRules(); };
-// what the game offers to teach, at the moment it matters
+function choose(title, table, current, then) {
+  $('#tell').hidden = true; $('#choose').hidden = false; $('#sheet').hidden = false; $('#sheetTitle').textContent = title;
+  $('#opts').replaceChildren(...Object.entries(table).map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = k; if (k === current) b.className = 'go'; b.onclick = () => { $('#sheet').hidden = true; then(k); }; return b; }));
+}
+$('#rules').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.closest('.rule').dataset.i, r = rules[i], k = b.dataset.k, m = b.dataset.m;
+  if (k) { choose(k === 'c' ? 'WHEN...' : 'THEN DO...', k === 'c' ? CONDITIONS : ACTIONS, r[k], (v) => { r[k] = v; save(); drawRules(); }); return; }
+  if (m === 'x') rules.splice(i, 1); else if (i > 0) [rules[i], rules[i - 1]] = [rules[i - 1], rules[i]]; save(); drawRules(); };
+$('#add').onclick = () => choose('NEW RULE: WHEN...', CONDITIONS, null, (c) => choose('...THEN DO', ACTIONS, null, (a) => {
+  const at = rules.findIndex((r) => r.c === 'always'); rules.splice(c === 'always' || at < 0 ? rules.length : at, 0, {c, a}); save(); drawRules(); }));
+$('#tellbtn').onclick = () => { $('#choose').hidden = true; $('#tell').hidden = false; $('#sheet').hidden = false; };
+$('#close').onclick = () => { $('#sheet').hidden = true; };
+$('#sheet').onclick = (e) => { if (e.target.id === 'sheet') $('#sheet').hidden = true; };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#sheet').hidden = true; });
+$('#reset').onclick = () => { rules = STARTER.map((r) => ({...r})); save(); drawRules(); $('#sheet').hidden = true; };
+$('#prog').onclick = () => { const r = parseWords($('#words').value); if (!r.length) { $('#say').textContent = "I couldn't turn that into rules. Try: \"shoot pirates when they are near, sell when full, then mine\"."; return; }
+  rules = r; save(); drawRules(); $('#say').textContent = 'Plain words become rules, and you can change them after.'; $('#sheet').hidden = true; banner('PROGRAMMED', r.length + (r.length > 1 ? ' new rules' : ' new rule'), true); };
+$('#speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('#speed').textContent = 'x' + speed; };
+$('#pause').onclick = () => { if (w.over || !$('#cover').hidden) return; running = !running; $('#pause').textContent = running ? 'PAUSE' : 'PLAY'; };
+
+/* ---------------- what the game offers to teach, at the moment it matters ---------------- */
+const has = (a) => rules.some((r) => r.a === a);
 function offer() {
-  if (!running || !w.pirates.length) return null;
-  if (!rules.some((r) => r.a === 'SHOOT')) return {c: 'enemy_near', a: 'SHOOT', why: 'Pirates! Your drone has no rule for them, so it will keep mining while they take the base.', say: 'Teach it to shoot'};
-  if (w.turrets.length && w.pirates.some((p) => p.armour) && !rules.some((r) => r.a === 'UPGRADE')) return {c: 'can_upgrade', a: 'UPGRADE', why: 'Armour! Your turrets barely scratch the outlined pirates. An upgraded turret cuts straight through.', say: 'Teach it to upgrade'};
+  if (!running || w.over) return null;
+  if (w.pirates.length && !has('SHOOT')) return {c: 'enemy_near', a: 'SHOOT', why: 'Pirates! Your drone has no idea what to do about them.', say: 'Teach it to shoot'};
+  if (performance.now() < quiet) return null;
+  if (w.pirates.length && w.turrets.length && w.pirates.some((p) => p.armour) && !has('UPGRADE')) return {c: 'can_upgrade', a: 'UPGRADE', why: 'Armour! Your turrets barely scratch these. Upgraded ones cut straight through.', say: 'Teach it to upgrade'};
+  if (w.wave >= 1 && w.kills >= 2 && w.money >= 60 && !has('BUILD')) return {c: 'can_build', a: 'BUILD', why: 'You can afford a gun turret. It will shoot pirates while you mine.', say: 'Teach it to build turrets'};
+  if (w.wave >= 2 && w.drone.hull < 45 && !has('FLEE') && !has('REPAIR')) return {c: 'hull_low', a: 'FLEE', why: 'It is getting wrecked and it has not occurred to it to leave.', say: 'Teach it to run home'};
   return null;
 }
-$('#teachgo').onclick = () => { const o = offer(); if (!o) return; const at = rules.findIndex((r) => r.c === 'always'); rules.splice(o.a === 'SHOOT' || at < 0 ? 0 : at, 0, {c: o.c, a: o.a}); save(); drawRules(); };
-$('#add').onclick = () => { rules.push({c: 'enemy_near', a: 'SHOOT'}); save(); drawRules(); };
-$('#reset').onclick = () => { rules = STARTER.map((r) => ({...r})); save(); drawRules(); };
-$('#prog').onclick = () => { const r = parseWords($('#words').value); if (!r.length) { $('#say').textContent = "I couldn't turn that into rules. Try: \"shoot pirates when they are near, sell when full, then mine\"."; return; }
-  rules = r; save(); drawRules(); $('#say').textContent = 'Programmed ' + r.length + ' rule' + (r.length > 1 ? 's' : '') + '. Read them above and fix anything the drone will misunderstand.'; };
-$('#speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('#speed').textContent = 'speed x' + speed; };
-$('#pause').onclick = () => { running = !running; $('#pause').textContent = running ? 'pause' : 'resume'; };
-// a loss says what was missing, and offers that one rule
+function learn(c, a) {
+  const at = rules.findIndex((r) => r.c === 'always');
+  rules.splice(a === 'SHOOT' || a === 'FLEE' || at < 0 ? 0 : at, 0, {c, a}); save(); drawRules();
+}
+$('#teachgo').onclick = () => { const o = offered; if (!o || rules.some((r) => r.a === o.a)) return; learn(o.c, o.a); quiet = performance.now() + 7000; banner('LESSON LEARNED', ACTIONS[o.a], true); };
+
+/* ---------------- a loss says what was missing, and offers that one rule ---------------- */
 const LESSONS = [
   {a: 'SHOOT', c: 'enemy_near', why: 'Your drone had no rule for pirates, so it mined while they took the base.', say: 'Teach it to shoot and go again'},
   {a: 'BUILD', c: 'can_build', why: 'You never told it to build turrets, so the base had nothing shooting back.', say: 'Teach it to build and go again'},
   {a: 'UPGRADE', c: 'can_upgrade', after: 6, why: 'The armoured pirates walked through your turrets, and you never told it to upgrade them.', say: 'Teach it to upgrade and go again'},
   {a: 'FLEE', c: 'hull_low', why: 'It never runs home when it is hurt, so it kept getting destroyed with its cargo.', say: 'Teach it to run and go again'},
 ];
-function lesson() { return LESSONS.find((l) => w.wave >= (l.after || 0) && !rules.some((r) => r.a === l.a)); }
-$('#fix').onclick = () => { const l = lesson(); if (l) { const at = rules.findIndex((r) => r.c === 'always'); rules.splice((l.a === 'BUILD' || l.a === 'UPGRADE') && at >= 0 ? at : 0, 0, {c: l.c, a: l.a}); save(); drawRules(); } begin(); };
-function begin() { $('#fix').hidden = true; w = createWorld(Date.now() % 100000); log = []; running = true; $('#cover').hidden = true; $('#pause').textContent = 'pause'; }
-$('#start').onclick = begin;
-function cover(title, text) { running = false; $('#cover').hidden = false; $('#cover h2').textContent = title; $('#cover p').textContent = text; $('#start').textContent = 'ANOTHER SHIFT'; $('#best').textContent = 'Best this device: $' + best(); }
-$('#best').textContent = best() ? 'Best on this device: $' + best() : '';
-
-function hud() {
-  const d = w.drone, t = Math.max(0, w.nextWave - w.t);
-  $('#hud').innerHTML = `<span>Money <b>$${Math.floor(w.money)}</b></span><span>Wave <b>${w.wave}/${WAVES}</b>${w.wave < WAVES ? ' (next ' + Math.ceil(t) + 's)' : ''}</span><span>Drone <b class="${d.hull < 40 ? 'bad' : ''}">${Math.max(0, Math.round(d.hull))}</b></span><span>Base <b class="${w.base.hull < 40 ? 'bad' : ''}">${Math.max(0, Math.round(w.base.hull))}</b></span><span>Cargo <b>${Math.round(d.cargo)}/10</b></span><span>Kills <b>${w.kills}</b></span>`;
-  const o = offer(); $('#teach').hidden = !o; if (o && $('#teachgo').textContent !== o.say) { $('#teach span').textContent = o.why; $('#teachgo').textContent = o.say; }
-  document.querySelectorAll('.rule').forEach((el, i) => el.classList.toggle('fire', i === d.rule));
-  $('#why').textContent = d.rule < 0 ? 'No rule fits right now, so the drone is just floating there.' : 'Doing rule ' + (d.rule + 1) + ': ' + describe(rules[d.rule]) + '.';
+function lesson() { return LESSONS.find((l) => w.wave >= (l.after || 0) && !has(l.a)); }
+$('#fix').onclick = () => { const l = lesson(); if (l) learn(l.c, l.a); begin(); };
+function begin() {
+  w = createWorld(Date.now() % 100000); if (!best()) w.nextWave = 7;   // a first shift meets its pirates fast
+  log = ''; running = true; endAt = 0; quiet = 0; track(); bits.length = floats.length = 0; shake = 0;
+  $('#cover').hidden = true; $('#sheet').hidden = true; $('#pause').textContent = 'PAUSE'; banner('SHIFT ONE', 'mine. sell. survive ' + WAVES + ' waves', true);
 }
-const space = new Image(); space.src = 'art/space-backdrop.webp';
-function draw() {
-  g.fillStyle = '#05050c'; g.fillRect(0, 0, W, H);
-  if (space.naturalWidth) g.drawImage(space, 0, 0, W, W);
-  g.fillStyle = '#ffffff55'; for (let i = 0; i < 60; i++) g.fillRect((i * 97) % W, (i * 53) % H, 1.5, 1.5);
-  const art = Sprites.ready();
-  if (art) for (const o of w.ore) { const s = 22 + o.amt * 0.55, im = art.rocks[o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2]; g.drawImage(im, o.x - s / 2, o.y - s / 2, s, s); }
-  else for (const o of w.ore) { g.fillStyle = '#8a7a5a'; g.beginPath(); g.arc(o.x, o.y, 5 + o.amt / 6, 0, 7); g.fill(); g.fillStyle = '#ffd166'; g.fillRect(o.x - 2, o.y - 2, 4, 4); }
-  g.strokeStyle = '#7df3ff'; g.lineWidth = art ? 1.5 : 3; g.beginPath(); g.arc(BASE.x, BASE.y, BASE.r + (art ? 8 : 0), 0, 7); g.stroke(); g.fillStyle = art ? '#7df3ff14' : '#7df3ff22'; g.fill();
-  if (art) g.drawImage(art.base, BASE.x - 36, BASE.y - 39, 72, 72);
-  else { g.fillStyle = '#7df3ff'; g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillText('BASE', BASE.x, BASE.y + 3); }
-  for (const t of w.turrets) { if (art) { if (t.up) { g.strokeStyle = '#ffd166'; g.lineWidth = 1.5; g.beginPath(); g.arc(t.x, t.y, 17, 0, 7); g.stroke(); } g.drawImage(art.turret, t.x - 17, t.y - 19, 34, 34); } else { g.fillStyle = '#39e75f'; g.fillRect(t.x - 5, t.y - 5, 10, 10); } if (t.fire) { g.strokeStyle = '#39e75f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.fire.x, t.fire.y); g.stroke(); } }
+$('#start').onclick = begin;
+function cover(title, text) {
+  running = false; $('#cover').hidden = false; $('#sheet').hidden = true; $('#steps').hidden = true; $('#cTitle').textContent = title; $('#cText').hidden = false; $('#cText').textContent = text;
+  $('#start').textContent = 'ANOTHER SHIFT'; $('#best').textContent = 'Best on this device: $' + best();
+}
+$('#best').textContent = best() ? 'Best on this device: $' + best() : '';
+let bannerN = 0;
+function banner(big, small, good) {
+  const b = $('#banner'); b.textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; b.appendChild(s); }
+  b.classList.remove('show'); b.classList.toggle('good', !!good); void b.offsetWidth; b.classList.add('show'); bannerN++;
+}
+
+/* ---------------- the view: the field fills the stage, and stands on its end on an upright phone ---------------- */
+let sw = 0, sh = 0, dpr = 1, k = 1, ox = 0, oy = 0, rot = false;
+function fit() {
+  sw = stage.clientWidth; sh = stage.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(sw * dpr); cv.height = Math.round(sh * dpr);
+  rot = sh > sw * 1.08;
+  const top = rot ? 118 : sh < 520 ? 52 : 74, fw = rot ? 372 : 590, fh = rot ? 586 : 370;
+  k = Math.min(sw / fw, (sh - top) / fh); ox = sw / 2; oy = top + (sh - top) / 2;
+  if (fx) fxSize();
+}
+const at = (x, y) => (rot ? [ox - (y - H / 2) * k, oy + (x - W / 2) * k] : [ox + (x - W / 2) * k, oy + (y - H / 2) * k]);
+
+/* ---------------- effects from the shared library (vfx/lib), over the field ---------------- */
+let fx = null, fxR = null, fxS = null, fxC = null;
+function fxSize() { fxR.setPixelRatio(Math.min(1.5, dpr)); fxR.setSize(sw, sh, false); Object.assign(fxC, {left: 0, right: sw, top: sh, bottom: 0}); fxC.updateProjectionMatrix(); }
+(async () => {
+  try {
+    const [T, {loadFx}] = await Promise.all([import('three'), import('../vfx/lib/fx.js')]);
+    fxR = new T.WebGLRenderer({canvas: $('#fx'), antialias: false}); fxR.setClearColor(0x000000, 1);
+    fxS = new T.Scene(); fxC = new T.OrthographicCamera(0, 1, 1, 0, -2000, 2000); fxC.position.z = 500;
+    fx = await loadFx(T, fxS, ['fire', 'impact', 'reward', 'shock']); fxSize();
+  } catch (e) { fx = null; $('#fx').hidden = true; console.warn('minebot: no effects', e); }
+})();
+function boom(name, x, y, size) { if (!fx) return; const p = at(x, y); try { fx.play(name, {position: {x: p[0], y: sh - p[1], z: 0}, scale: size * k / 2}); } catch (e) {} }
+
+/* ---------------- juice: what changed since the last frame becomes motion ---------------- */
+const bits = [], floats = [];
+let prev = null, shake = 0, sellAcc = 0, sellT = 0, mineT = 0, gunT = 0, hurtT = 0;
+function track() { prev = {p: new Map(w.pirates.map((p) => [p, {hp: p.hp, x: p.x, y: p.y, flash: 0}])), cargo: w.drone.cargo, sold: w.sold, turrets: w.turrets.length, ups: 0, base: w.base.hull, deaths: w.deaths, wave: w.wave, x: w.drone.x, y: w.drone.y, over: w.over, money: w.money}; }
+track();
+const nearestOre = () => w.ore.reduce((b, o) => (!b || Math.hypot(o.x - w.drone.x, o.y - w.drone.y) < Math.hypot(b.x - w.drone.x, b.y - w.drone.y) ? o : b), null);
+function float(text, x, y, color, size = 26) { floats.push({text, x, y, color, size, t: 0}); }
+function watch(dt) {
+  const d = w.drone, seen = new Map();
   for (const p of w.pirates) {
+    const was = prev.p.get(p);
+    if (!was) boom('discharge', p.x, p.y, 70);
+    seen.set(p, {hp: p.hp, x: p.x, y: p.y, flash: Math.max(0, was ? (p.hp < was.hp ? 0.12 : was.flash - dt) : 0)});
+  }
+  for (const [p, was] of prev.p) if (!seen.has(p) && p.hp <= 0) { boom('explosion', p.x, p.y, 120); float('+$6', p.x, p.y, '#ffd166', 30); shake = Math.max(shake, 5); }
+  prev.p = seen;
+  mineT -= dt;
+  if (running && d.cargo > prev.cargo + 1e-6 && mineT <= 0) { mineT = 0.16; const o = nearestOre(); if (o) { bits.push({a: {x: o.x + (Math.random() - 0.5) * 20, y: o.y + (Math.random() - 0.5) * 20}, b: d, t: 0, life: 0.5, bend: (Math.random() - 0.5) * 70}); if (Math.random() < 0.5) boom('sparks', o.x, o.y, 55); } }
+  prev.cargo = d.cargo;
+  if (w.sold > prev.sold) {
+    sellAcc += (w.sold - prev.sold) * 10; sellT += dt;
+    if (mineT <= 0) { mineT = 0.11; bits.push({a: {x: d.x, y: d.y}, b: BASE, t: 0, life: 0.55, bend: (Math.random() - 0.5) * 110}); }
+  }
+  if (sellAcc >= 1 && (sellT > 0.45 || w.sold === prev.sold)) { float('+$' + Math.round(sellAcc), BASE.x, BASE.y - 26, '#57f287', 32); boom('pickup', BASE.x, BASE.y, 110); sellAcc = 0; sellT = 0; const m = $('.money'); m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
+  prev.sold = w.sold;
+  if (w.turrets.length > prev.turrets) { const t = w.turrets.at(-1); boom('levelup', t.x, t.y, 130); float('TURRET ONLINE', t.x, t.y - 20, '#57f287', 22); }
+  prev.turrets = w.turrets.length;
+  const ups = w.turrets.filter((t) => t.up);
+  if (ups.length > prev.ups) { const t = ups.at(-1); boom('levelup', t.x, t.y, 150); float('UPGRADED', t.x, t.y - 20, '#ffd166', 22); }
+  prev.ups = ups.length;
+  gunT -= dt;
+  if (running && gunT <= 0) {
+    if (d.fire) { gunT = 0.16; boom('muzzle', d.x, d.y, 55); boom('sparks', d.fire.x, d.fire.y, 75); }
+    else { const t = w.turrets.find((t) => t.fire); if (t) { gunT = 0.22; boom('sparks', t.fire.x, t.fire.y, 65); } }
+  }
+  hurtT -= dt;
+  if (w.base.hull < prev.base - 1e-6) { shake = Math.max(shake, 7); if (hurtT <= 0) { hurtT = 0.45; boom('explosion-small', BASE.x + (Math.random() - 0.5) * 44, BASE.y + (Math.random() - 0.5) * 36, 80); } }
+  prev.base = w.base.hull;
+  if (w.deaths > prev.deaths) { boom('explosion', prev.x, prev.y, 170); float('DRONE DOWN', prev.x, prev.y, '#ff6b6b', 28); shake = 14; }
+  prev.deaths = w.deaths; prev.x = d.x; prev.y = d.y;
+  if (w.wave > prev.wave) banner('WAVE ' + w.wave, w.wave === WAVES ? 'last one' : w.wave === 6 ? 'they bought armour' : 'pirates incoming');
+  prev.wave = w.wave;
+  if (w.over && !prev.over) {
+    if (w.over === 'won') { banner('CONTRACT COMPLETE', 'all ' + WAVES + ' waves', true); for (let i = 0; i < 7; i++) setTimeout(() => boom('levelup', 120 + Math.random() * 400, 60 + Math.random() * 280, 200), i * 260); }
+    else { banner('BASE LOST'); boom('explosion', BASE.x, BASE.y, 330); setTimeout(() => boom('explosion', BASE.x + 20, BASE.y - 15, 230), 350); shake = 26; }
+  }
+  prev.over = w.over;
+}
+
+/* ---------------- drawing ---------------- */
+const space = new Image(); space.src = 'art/space-backdrop.webp';
+let droneYaw = 0, droneWas = null;
+const frameOf = (list, dx, dy) => { const n = list.length; return list[((Math.round(Math.atan2(dx, dy) / (Math.PI * 2) * n) % n) + n) % n]; };
+function sprite(im, x, y, size) { const p = at(x, y), s = size * k; g.drawImage(im, p[0] - s / 2, p[1] - s / 2, s, s); }
+function ring(x, y, r, frac, color, width) { const p = at(x, y); g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(p[0], p[1], r * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); g.stroke(); }
+function beam(a, b, color) {
+  const p = at(a.x, a.y), q = at(b.x, b.y); g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.strokeStyle = color;
+  for (const [wd, al] of [[9, 0.16], [4.5, 0.35], [1.8, 1]]) { g.globalAlpha = al * (0.8 + Math.random() * 0.2); g.lineWidth = wd * k; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
+  g.restore();
+}
+function draw(dt, now) {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#04050c'; g.fillRect(0, 0, sw, sh);
+  if (space.naturalWidth) { const s = Math.max(sw, sh) * 1.12, t = now / 9000; g.drawImage(space, (sw - s) / 2 + Math.sin(t) * sw * 0.035, (sh - s) / 2 + Math.cos(t * 0.8) * sh * 0.035, s, s); }
+  g.fillStyle = '#ffffff70'; for (let i = 0; i < 70; i++) { const tw = 0.6 + 0.4 * Math.sin(now / 700 + i); g.globalAlpha = tw; g.fillRect((i * 97 + now * 0.004 * (1 + i % 3)) % sw, (i * 173) % sh, 1.5, 1.5); }
+  g.globalAlpha = 1;
+  if (shake > 0.3) { g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= Math.exp(-7 * dt); }
+  const art = Sprites.ready(), d = w.drone;
+  for (let i = 0; i < w.ore.length; i++) { const o = w.ore[i];
+    if (art) sprite(art.rocks[o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2], o.x, o.y + Math.sin(now / 900 + o.x) * 2.5, 30 + o.amt * 0.75);
+    else { const p = at(o.x, o.y); g.fillStyle = '#8a7a5a'; g.beginPath(); g.arc(p[0], p[1], (5 + o.amt / 6) * k, 0, 7); g.fill(); }
+  }
+  const bp = at(BASE.x, BASE.y);
+  g.fillStyle = '#7df3ff12'; g.beginPath(); g.arc(bp[0], bp[1], (BASE.r + 15) * k, 0, 7); g.fill();
+  if (art) sprite(art.base, BASE.x, BASE.y - 3, 96);
+  else { g.fillStyle = '#7df3ff'; g.beginPath(); g.arc(bp[0], bp[1], BASE.r * k, 0, 7); g.fill(); }
+  ring(BASE.x, BASE.y, BASE.r + 19, 1, '#7df3ff22', 3 * k);
+  if (w.base.hull > 0) ring(BASE.x, BASE.y, BASE.r + 19, w.base.hull / 100, w.base.hull < 40 ? '#ff5a63' : '#7df3ff', 3 * k);
+  for (const t of w.turrets) {
+    if (t.up) ring(t.x, t.y, 20, 1, '#ffd166', 1.8 * k);
+    if (art) sprite(art.turret, t.x, t.y - 2, 44); else { const p = at(t.x, t.y); g.fillStyle = '#39e75f'; g.fillRect(p[0] - 5 * k, p[1] - 5 * k, 10 * k, 10 * k); }
+    if (t.fire) beam(t, t.fire, t.up ? '#ffd166' : '#39e75f');
+  }
+  for (const p of w.pirates) {
+    const s = at(p.x, p.y), to = Math.hypot(p.x - d.x, p.y - d.y) < Math.hypot(p.x - BASE.x, p.y - BASE.y) - 10 ? d : BASE, q = at(to.x, to.y);
+    if (p.armour) ring(p.x, p.y, 23, 1, '#e8f4ffcc', 1.6 * k);
     if (art) {
-      const n = art.pirate.length, to = Math.hypot(p.x - w.drone.x, p.y - w.drone.y) < Math.hypot(p.x - BASE.x, p.y - BASE.y) - 10 ? w.drone : BASE;
-      const f = ((Math.round(Math.atan2(to.x - p.x, to.y - p.y) / (Math.PI * 2) * n) % n) + n) % n;
-      if (p.armour) { g.strokeStyle = '#e8f4ff'; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, 17, 0, 7); g.stroke(); }
-      const sz = p.armour ? 42 : 36; g.drawImage((p.armour ? art.armoured : art.pirate)[f], p.x - sz / 2, p.y - sz / 2 - 2, sz, sz);
-      g.fillStyle = '#400'; g.fillRect(p.x - 10, p.y + 16, 20, 2); g.fillStyle = '#ff9b9b'; g.fillRect(p.x - 10, p.y + 16, 20 * Math.max(0, p.hp / p.max), 2);
-      continue;
-    }
-    g.fillStyle = '#ff4d5e'; g.beginPath(); g.moveTo(p.x, p.y - 8); g.lineTo(p.x + 7, p.y + 6); g.lineTo(p.x - 7, p.y + 6); g.fill(); if (p.armour) { g.closePath(); g.strokeStyle = '#e8f4ff'; g.lineWidth = 2; g.stroke(); } g.fillStyle = '#400'; g.fillRect(p.x - 8, p.y + 9, 16, 2); g.fillStyle = '#ff9b9b'; g.fillRect(p.x - 8, p.y + 9, 16 * Math.max(0, p.hp / p.max), 2); }
-  const d = w.drone; if (d.fire) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.fire.x, d.fire.y); g.stroke(); }
-  if (droneWas && Math.hypot(d.x - droneWas.x, d.y - droneWas.y) > 0.3) droneYaw = Math.atan2(d.x - droneWas.x, d.y - droneWas.y);
-  droneWas = {x: d.x, y: d.y};
-  if (art) { const n = art.drone.length, f = ((Math.round(droneYaw / (Math.PI * 2) * n) % n) + n) % n; g.drawImage(art.drone[f], d.x - 19, d.y - 21, 38, 38); }
-  else { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(d.x, d.y, 7, 0, 7); g.fill(); g.fillStyle = '#1b1230'; g.fillRect(d.x - 3, d.y - 1, 6, 2); }
-  g.fillStyle = '#fff'; g.font = '10px system-ui'; g.textAlign = 'left'; g.fillText(d.act, d.x + 10, d.y - 8);
+      const im = frameOf(p.armour ? art.armoured : art.pirate, q[0] - s[0], q[1] - s[1]), size = p.armour ? 56 : 48;
+      sprite(im, p.x, p.y, size);
+      const f = prev.p.get(p); if (f && f.flash > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; sprite(im, p.x, p.y, size); g.restore(); }
+    } else { g.fillStyle = '#ff4d5e'; g.beginPath(); g.arc(s[0], s[1], 9 * k, 0, 7); g.fill(); }
+    g.fillStyle = '#000a'; g.fillRect(s[0] - 15 * k, s[1] + 21 * k, 30 * k, 4 * k); g.fillStyle = '#ff5a63'; g.fillRect(s[0] - 15 * k, s[1] + 21 * k, 30 * k * Math.max(0, p.hp / p.max), 4 * k);
+  }
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const b = bits[i]; if (running) b.t += dt * Math.min(2, speed); if (b.t >= b.life) { bits.splice(i, 1); continue; }
+    const u = b.t / b.life, e = u * u * (3 - 2 * u), dx = b.b.x - b.a.x, dy = b.b.y - b.a.y, L = Math.hypot(dx, dy) || 1, o = Math.sin(u * Math.PI) * b.bend;
+    const x = b.a.x + dx * e - dy / L * o, y = b.a.y + dy * e + dx / L * o;
+    if (art) sprite(art.rocks[0], x, y, 20 * (1 - u * 0.45)); else { const p = at(x, y); g.fillStyle = '#ffd166'; g.fillRect(p[0] - 3, p[1] - 3, 6, 6); }
+  }
+  if (d.fire) beam(d, d.fire, '#ffd166');
+  const dp = at(d.x, d.y);
+  if (droneWas && Math.hypot(dp[0] - droneWas[0], dp[1] - droneWas[1]) > 0.3) droneYaw = Math.atan2(dp[0] - droneWas[0], dp[1] - droneWas[1]);
+  droneWas = dp;
+  ring(d.x, d.y, 29, 1, '#ffd16622', 2.5 * k);
+  if (d.hull > 0) ring(d.x, d.y, 29, d.hull / 100, d.hull < 40 ? '#ff5a63' : '#ffd166', 2.5 * k);
+  if (art) sprite(frameOf(art.drone, Math.sin(droneYaw), Math.cos(droneYaw)), d.x, d.y + Math.sin(now / 380) * 2, 54);
+  else { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(dp[0], dp[1], 9 * k, 0, 7); g.fill(); }
+  g.textAlign = 'center'; g.lineJoin = 'round';
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i]; f.t += dt; if (f.t > 1.3) { floats.splice(i, 1); continue; }
+    const p = at(f.x, f.y), pop = f.t < 0.15 ? 0.7 + f.t * 3 : 1.15 - Math.min(0.15, f.t - 0.15), y = p[1] - 24 - f.t * 46;
+    g.globalAlpha = f.t > 0.9 ? (1.3 - f.t) / 0.4 : 1; g.font = `700 ${Math.round(f.size * pop * Math.max(0.8, Math.min(1.35, k)))}px Bahnschrift,"Roboto Condensed",sans-serif-condensed,sans-serif`;
+    g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(f.text, p[0], y); g.fillStyle = f.color; g.fillText(f.text, p[0], y);
+  }
+  g.globalAlpha = 1;
+}
+
+/* ---------------- the numbers, and what it is doing now ---------------- */
+const DOING = {MINE: 'MINING', SELL: 'SELLING', SHOOT: 'FIGHTING', FLEE: 'RUNNING HOME', REPAIR: 'REPAIRING', BUILD: 'BUILDING', UPGRADE: 'UPGRADING', IDLE: 'DOING NOTHING'};
+const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+function hud() {
+  const d = w.drone, t = Math.max(0, w.nextWave - w.t), bar = (id, v, low) => { const u = $(id); u.style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; u.parentNode.classList.toggle('low', !!low); };
+  put($('#sMoney'), '$' + Math.floor(w.money)); put($('#sWave'), w.wave + '/' + WAVES); put($('#sNext'), w.wave < WAVES && running ? 'next in ' + Math.ceil(t) + 's' : '');
+  put($('#sCargo'), Math.round(d.cargo) + '/10'); bar('#bCargo', d.cargo / 10);
+  put($('#sDrone'), String(Math.max(0, Math.round(d.hull)))); bar('#bDrone', d.hull / 100, d.hull < 40);
+  put($('#sBase'), String(Math.max(0, Math.round(w.base.hull)))); bar('#bBase', w.base.hull / 100, w.base.hull < 40);
+  const o = offer();
+  if ((o && o.a) !== (offered && offered.a)) { offered = o; offeredAt = performance.now(); if (o) { $('#teach span').textContent = o.why; $('#teachgo').textContent = o.say; } }
+  $('#teach').hidden = !o;
+  const rows = $('#rules').children; for (let i = 0; i < rows.length; i++) rows[i].classList.toggle('fire', running && i === d.rule);
+  const act = $('#act'), a = running ? d.act : '';
+  put(act, a ? DOING[a] : ''); if (act.className !== a) act.className = a;
+  put($('#why'), !running ? '' : d.rule < 0 || !rules[d.rule] ? 'No rule fits, so it is just floating there.' : 'Rule ' + (d.rule + 1) + ': ' + describe(rules[d.rule]));
+  put($('#log'), running ? log : '');
 }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (running && !w.over) { acc += dt * speed; while (acc >= 0.05) { acc -= 0.05; step(w, rules); for (const e of w.events) { log.unshift(e.msg); log.length = Math.min(log.length, 30); } if (w.over) break; } }
-  if (w.over && running) { const sc = Math.floor(w.earned); if (sc > best()) localStorage.setItem('minebot-best', sc);
-    const l = w.over === 'won' ? null : lesson();
-    cover(w.over === 'won' ? 'Contract complete' : 'Base lost', (w.over === 'won' ? 'You survived all ' + WAVES + ' waves. You earned $' + sc + '.' : 'The pirates took the base on wave ' + w.wave + '. ' + (l ? l.why : 'You had the right rules in there somewhere: try moving shooting higher up.') + ' You earned $' + sc + '.'));
-    $('#fix').hidden = !l; if (l) $('#fix').textContent = l.say; }
-  $('#log').innerHTML = log.map((m) => '<div>' + m.replace(/[<>&]/g, '') + '</div>').join('') || '<div>Waiting for the first pirates. Teach the drone something useful.</div>';
-  hud(); draw();
+  if (running && !w.over) {
+    // the first seconds of an offer run in slow motion, so there is time to read it and press
+    const slow = offered && offered.a === 'SHOOT' && now - offeredAt < 6000 ? 0.35 : 1;
+    acc += dt * speed * slow; while (acc >= 0.05) { acc -= 0.05; step(w, rules); for (const e of w.events) log = e.msg; if (w.over) break; }
+  }
+  watch(dt);
+  if (w.over && running) {
+    if (!endAt) endAt = now + 1700;   // the last second plays before the card
+    else if (now >= endAt) {
+      const sc = Math.floor(w.earned); if (sc > best()) localStorage.setItem('minebot-best', sc);
+      const l = w.over === 'won' ? null : lesson();
+      cover(w.over === 'won' ? 'Contract complete' : 'Base lost', (w.over === 'won' ? 'You survived all ' + WAVES + ' waves. You earned $' + sc + '.' : 'The pirates took the base on wave ' + w.wave + '. ' + (l ? l.why : 'You had the right rules in there somewhere: try moving shooting higher up.') + ' You earned $' + sc + '.'));
+      $('#fix').hidden = !l; if (l) $('#fix').textContent = l.say;
+    }
+  }
+  hud(); draw(dt, now);
+  if (fx) { fx.update(dt, fxC); fxR.render(fxS, fxC); }
 }
-drawRules(); requestAnimationFrame(frame);
-window.__minebot = {get art() { return Sprites.ready(); }, get w() { return w; }, get rules() { return rules; }, begin};
+new ResizeObserver(fit).observe(stage);
+fit(); drawRules(); requestAnimationFrame(frame);
+window.__minebot = {get art() { return Sprites.ready(); }, get w() { return w; }, get rules() { return rules; }, get fx() { return fx; }, begin};
 </script>
 </body>
 </html>

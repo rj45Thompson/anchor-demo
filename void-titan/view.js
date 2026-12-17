@@ -35,7 +35,7 @@ import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): th
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V,STRINGS,STR_DIR} from './sim.js';
 import {LEDGES,buildSkinnedLedge,underLedge,ledgeFade} from './ledges.js';
-import {buildDummy} from './dummy.js';
+
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
 import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';   // UC-SBF30: five damage levels on the boss's own surface   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -206,10 +206,11 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true}));sp.position.set(x,y,z);sp.scale.set(s,s*.6,1);nebulae.push(sp);scene.add(sp)};const nebulae=[];
 
  /* stages: every boss fights in its own place (UC-SBF6 step 8); title and boss select use the void (step 8a) */
- const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0},backW:{value:.62}},
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0},backW:{value:.62},skyMap:{value:null},skyAmt:{value:0}},
   vertexShader:'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt,backW;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/backW,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
+  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt,backW,skyAmt;uniform sampler2D skyMap;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));if(skyAmt>0.){vec2 q=vec2(atan(vp.x,-vp.z)*.477465+.5,clamp((y+.06)/.62,0.,1.));c=mix(c,texture2D(skyMap,q).rgb,skyAmt*(1.-smoothstep(.72,1.,q.y))*smoothstep(-.14,-.04,y));}c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/backW,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
  sky.renderOrder=-10;scene.add(sky);scene.background=null;
+ new THREE.TextureLoader().load(new URL('./art/sky-dome.webp',import.meta.url).href,t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;const U=sky.material.uniforms;U.skyMap.value=t;U.skyAmt.value=stageId==='void'?1:0;markDirty()});   // the void's painted storm sky (art/SOURCES.txt)
  const canvasTex=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
  // forceSinglePass on every see-through double-sided material in this game (all glows or flat cards: one pass draws the same picture): three.js
  // otherwise draws them back-then-front, flagging the material for a rebuild twice per draw, every frame (measured 2026-12-10)
@@ -247,7 +248,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
     propLoad('throne',44,(p,m)=>{p.position.set(-24,-6,-85);p.rotation.y=.35;m.traverse(o=>{if(o.isMesh){o.material.fog=false;o.material.color.multiplyScalar(.62)}});g.add(p);p.updateMatrixWorld(true)});
    const shards=[];for(let i=0;i<18;i++){const s=crystal(2+Math.random()*4,i%3?0x43208f:0x7c3aed,i%3?.6:.14);s.position.set((Math.random()-.5)*260,Math.random()*70-5,-110-Math.random()*80);s.userData.r=Math.random()*2;g.add(s);shards.push(s)}
    g.userData.shards=shards;return g},
-  doom(){const g=new THREE.Group();const tex=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#3a0a05';c.fillRect(0,0,w,h);for(let i=0;i<90;i++){c.strokeStyle=`rgba(255,${80+Math.random()*120|0},20,${.4+Math.random()*.6})`;c.lineWidth=1+Math.random()*3;c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*40;c.lineTo(x,y)}c.stroke()}});
+  doom(){const g=new THREE.Group();const tex=new THREE.TextureLoader().load(new URL('./art/planet-backdrop.webp',import.meta.url).href,()=>markDirty());tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;
    const planet=new THREE.Mesh(new THREE.SphereGeometry(60,48,32),new THREE.MeshBasicMaterial({map:tex,fog:false}));planet.position.set(70,10,-230);g.add(planet);g.userData.spin=planet;
    const rim=disc(78,radial([[0,'rgba(0,0,0,0)'],[.74,'rgba(0,0,0,0)'],[.78,'rgba(255,90,30,.7)'],[1,'rgba(255,60,20,0)']]));rim.position.set(70,10,-235);g.add(rim);
    const chunk=flat(0x1a0503);for(let i=0;i<14;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(2+Math.random()*5,0),chunk);r.position.set(-140+Math.random()*120,Math.random()*60,-120-Math.random()*60);g.add(r)}return g},
@@ -265,7 +266,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
  const decos={};let stageId=null;
  function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;STAGE_RIM.value=heroRim(id);STAGE_DARK.value=heroDark(id);markDirty();
-  const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
+  const U=sky.material.uniforms;U.skyAmt.value=id==='void'&&U.skyMap.value?1:0;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
   // seraph-silhouette: a stage whose boss is as pale as its sky (STAGES back) darkens the sky directly behind the boss
   U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;U.backW.value=T.backW??.62;scene.fog.color.set(T.fog);   // seraph-pale-on-pale: backW is how wide the dark sky behind the boss reaches, so a wide boss's wing tips stand on it
   hemi.color.set(T.hemi[0]);hemi.groundColor.set(T.hemi[1]);rimL.color.set(T.rim[0]);rimR.color.set(T.rim[1]);voidGlow.color.set(T.rim[0]);
@@ -396,7 +397,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  /* boss */
  const boss={pivot:new THREE.Group(),mats:[],ready:false,headLocal:new THREE.Vector3(0,HEAD_Y,0)};
  // arena-props: in the training room the pivot holds the practice dummy instead of the boss model
- let dummy=null;function showDummy(on,b){if(!on&&!dummy)return;if(!dummy){dummy=buildDummy(THREE,bossDef(b.id).h*.41);boss.pivot.add(dummy);markDirty()}
+ let dummy=null;function showDummy(on,b){if(!on&&!dummy)return;if(!dummy){dummy=new THREE.Group();boss.pivot.add(dummy);/* rj-tripo-3b-dummy-clone: the practice dummy is props/training-dummy.glb, its crown where the old sack head was */const head=bossDef(b.id).h*.41;propLoad('training-dummy',17.5,(p,m)=>{p.position.set(0,head+1.6-17.5,0);p.rotation.y=-Math.PI/2;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});dummy.add(p)})}
   const M=models[curId];if(M&&M.m)M.m.visible=!on;dummy.visible=on;if(on)dummy.rotation.z=Math.sin(clock*34)*(b.flash||0)*.06}
  const bossRoot=new THREE.Group();bossRoot.position.set(0,0,BOSS_Z);bossRoot.renderOrder=0;bossRoot.add(boss.pivot);scene.add(bossRoot);
  const aura=new THREE.PointLight(0xa855f7,0,40);aura.position.set(0,10,-12);scene.add(aura);
@@ -506,13 +507,17 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const headW=()=>boss.pivot.localToWorld(boss.headLocal.clone());
 
  /* weapons, held by the hero models */
+ /* rj-tripo-4-weapons: the scythe and the staff are props/scythe.glb and props/staff.glb, stood along +Y from the hand like the parts below:
+    h = length, y = where the butt sits under the grip, ry = the turn that puts the scythe's blade in the screen plane. One load per kind. */
+ const WPN_GLB={scythe:{h:1.75,y:-.25,ry:0},staff:{h:1.9,y:-.5,ry:0}},wpnSrc=new Map();
+ const wpnModel=kind=>{if(!wpnSrc.has(kind))wpnSrc.set(kind,loader.loadAsync('props/'+kind+'.glb').then(gl=>{const d=WPN_GLB[kind],m=gl.scene,box=new THREE.Box3().setFromObject(m),p=new THREE.Group();m.position.y-=box.min.y;p.add(m);p.scale.setScalar(d.h/(box.max.y-box.min.y));p.position.y=d.y;p.rotation.y=d.ry;m.traverse(n=>{if(n.isMesh)n.castShadow=true});return p}));return wpnSrc.get(kind)};
+ for(const k in WPN_GLB)wpnModel(k);
  function weapon(kind,mat){const g=new THREE.Group(),M=(geo,pos,rot)=>{const m=new THREE.Mesh(geo,mat);if(pos)m.position.set(...pos);if(rot)m.rotation.set(...rot);g.add(m);return m};
   // built along +Y from the hand
+  if(WPN_GLB[kind]){wpnModel(kind).then(p=>{g.add(p.clone());markDirty()});return g}
   if(kind==='blade'||kind==='swordshield')M(new THREE.BoxGeometry(.06,1.25,.02),[0,.62,0]);
-  if(kind==='staff'){M(new THREE.CylinderGeometry(.035,.035,1.7,6),[0,.35,0]);M(new THREE.SphereGeometry(.13,10,8),[0,1.22,0])}
   if(kind==='hammer'){M(new THREE.CylinderGeometry(.04,.04,1.1,6),[0,.5,0]);M(new THREE.BoxGeometry(.5,.28,.28),[0,1.05,0])}
   if(kind==='axe'){M(new THREE.CylinderGeometry(.035,.035,1,6),[0,.45,0]);M(new THREE.BoxGeometry(.38,.42,.04),[.16,.85,0])}
-  if(kind==='scythe'){M(new THREE.CylinderGeometry(.03,.03,1.6,6),[0,.6,0]);M(new THREE.TorusGeometry(.45,.035,6,16,Math.PI*.8),[-.42,1.35,0],[0,0,Math.PI*.15])}
   if(kind==='bow')M(new THREE.TorusGeometry(.6,.03,6,20,Math.PI),[0,0,0],[0,0,-Math.PI/2]);
   if(kind==='gun'){M(new THREE.BoxGeometry(.16,.75,.16),[0,.3,0]);M(new THREE.BoxGeometry(.12,.25,.12),[0,.72,0])}
   if(kind==='lyre'){M(new THREE.TorusGeometry(.28,.03,6,16,Math.PI*1.4),[0,.35,0]);M(new THREE.CylinderGeometry(.01,.01,.5,4),[0,.35,0])}
@@ -523,7 +528,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
     procedural stickmen for Doodle and Sketch; both share springs for follow-through and a Verlet ragdoll for falling down */
  const heroes=new Map();globalThis.__sbfHeroes=heroes;const heroSrc={},HERO_H=2.9,ARMED=new Set(['blade','daggers','hammer','axe','scythe','swordshield']);
  const gore=createGore({scene,camera,heroes,boss,ROSTER,coarse,reduce,headW,puff,onSever:(id,x,y)=>{const me=mineNow.find(m=>m===id),near=!me&&lastS&&lastS.h.some(h=>mineNow.includes(h.id)&&Math.abs(h.x-x)<3);if(me||near)lensAt(x,y,-.3,me?1.3:.8,me?.35:.2,me?3:2)}});globalThis.__sbfGore=gore;
- const saws=createChainsaws({scene,heroes,ROSTER,coarse,puff});globalThis.__sbfSaws=saws;   // gore.js: blood spray, splats, wounds, severed limbs
+ const saws=createChainsaws({scene,heroes,ROSTER,coarse,puff,loader,markDirty});globalThis.__sbfSaws=saws;   // gore.js: blood spray, splats, wounds, severed limbs
  // the pack stores one placeholder skin (#1f1f1f) for every character; each hero gets its own tone (the goblin keeps its green)
  const SKIN={Storm:'#c68642',Blade:'#e0ac69',Frost:'#ffdbac',Ember:'#8d5524',Aegis:'#f1c27d',Lumen:'#5c3a1e',Volt:'#e0ac69',Titan:'#a0663a',Shade:'#f5d0b5',Hawk:'#ffe0bd',Echo:'#7a4a2a',Rivet:'#d29c6b',Zen:'#e8b98f',Tempo:'#f1c27d',Star:'#c68642',Kage:'#ffdbac',Valor:'#8d5524',Brew:'#e0ac69',Rage:'#f3c9a0'};
  function skinTone(m,r){m.traverse(n=>{if(n.isMesh&&n.material.name==='Skin'&&SKIN[r.n]){n.material=n.material.clone();n.material.color.set(SKIN[r.n])}})}
@@ -1040,18 +1045,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  const projGeo={orb:new THREE.SphereGeometry(.16,10,8),bolt:new THREE.SphereGeometry(.32,12,10),lance:new THREE.ConeGeometry(.12,.9,6),fire:new THREE.SphereGeometry(.26,12,10),arrow:new THREE.BoxGeometry(.04,.7,.04),
   bullet:new THREE.SphereGeometry(.09,6,6),note:new THREE.OctahedronGeometry(.2,0),flask:new THREE.SphereGeometry(.18,10,8),rocket:new THREE.CylinderGeometry(.09,.09,.6,8),comet:new THREE.IcosahedronGeometry(.28,0),
   star:new THREE.OctahedronGeometry(.18,0),wave:new THREE.TorusGeometry(.9,.09,6,24,Math.PI),shock:new THREE.BoxGeometry(.35,1.1,2.2),shard:new THREE.OctahedronGeometry(.55,0)};
- // clone-heads: skull, jaw, two crown horns and two plain (not glowing) eyes, in the projectile's own .28 units
-function voidHead(){const g=new THREE.Group(),lit=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.25,flatShading:true,emissive:c,emissiveIntensity:.12});
- const skin=lit('#4b2587'),bone=lit('#c7b3e6'),eye=new THREE.MeshBasicMaterial({color:'#ff4fc4'}),hole=new THREE.MeshBasicMaterial({color:'#0d0218'});
- const part=(geo,mat,x,y,z,rz=0)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);q.rotation.z=rz;g.add(q);return q};
- part(new THREE.IcosahedronGeometry(.25,1),skin,0,.02,0).scale.set(1,.95,.85);
- part(new THREE.ConeGeometry(.17,.24,5),skin,0,-.23,.02,Math.PI);
- for(const s of [-1,1]){part(new THREE.ConeGeometry(.07,.38,5),bone,s*.21,.27,0,-s*.6);part(new THREE.ConeGeometry(.045,.22,5),bone,s*.29,.05,0,-s*1.35);
-  part(new THREE.SphereGeometry(.07,8,6),hole,s*.1,.03,.19,s*.45).scale.set(1.35,.7,1);part(new THREE.SphereGeometry(.045,8,6),eye,s*.095,.02,.232,s*.45).scale.set(1.5,.42,1);
-  part(new THREE.BoxGeometry(.17,.045,.06),skin,s*.1,.09,.215,s*.45);part(new THREE.ConeGeometry(.018,.08,4),bone,s*.045,-.155,.2,Math.PI)}
- part(new THREE.BoxGeometry(.15,.045,.03),hole,0,-.13,.195);
- part(new THREE.ConeGeometry(.05,.24,5),bone,0,.33,0);
- return g}
+ // rj-tripo-3b-dummy-clone: a Void Clone's head is props/clone-head.glb, about .8 of the projectile's units tall and centred on the hit point
+ const cloneHead=new Promise(ok=>propLoad('clone-head',.8,(p,m)=>{p.position.y=-.4;p.rotation.y=-Math.PI/2;m.traverse(o=>{if(o.isMesh){o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});ok(p)}));
+ function voidHead(){const g=new THREE.Group();cloneHead.then(p=>{g.add(p.clone());markDirty()});return g}
 function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P.n<P.list.length)return P.list[P.n++];const m=make();scene.add(m);P.list.push(m);P.n++;return m}
  const shardMat=new THREE.MeshStandardMaterial({color:0x6d28d9,emissive:0x7c3aed,emissiveIntensity:3,metalness:.3,roughness:.2});
  function drawProjs(S,dt,client){

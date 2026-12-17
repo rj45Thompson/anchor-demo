@@ -65,6 +65,10 @@ const floorTex = tex((g, w, h) => {
 }, W * 64, H * 64);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ color: 0x20381f, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
+new THREE.TextureLoader().load(new URL('./art/outer-ground.webp', import.meta.url).href, (t) => {   // the garden floor round the board (art/SOURCES.txt); each map's ground colour tints it
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(17, 17); t.anisotropy = 8;
+  ground.material.map = t; ground.material.needsUpdate = true; ground.material.color.set(theme.ground).multiplyScalar(2.6);
+});
 const wallMat = new THREE.MeshStandardMaterial({ map: tex((g, w, h) => { g.fillStyle = '#5a4a5e'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#6a5a70' : '#4e4054'; g.fillRect(x * 64, y * 64 + 24, 62, 62); } }, 256, 256), roughness: 0.85 });
 const capMat = new THREE.MeshStandardMaterial({ color: 0xc0302a, roughness: 0.4 });
 const statics = new THREE.Group(); scene.add(statics);
@@ -90,7 +94,7 @@ const groves = {};   // one set of trees per kind; the map decides which is show
 const tintTrees = () => { for (const m of treeMats) m.color.set(theme.tree); const kind = theme === THEMES[1] ? 'bamboo' : theme === THEMES[2] ? 'snow' : 'tree'; for (const k in groves) groves[k].visible = k === kind; };
 function applyTheme(map) {
   theme = THEMES[map] || THEMES[0];
-  scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground); floor.material.color.set(theme.floor);
+  scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground).multiplyScalar(ground.material.map ? 2.6 : 1); floor.material.color.set(theme.floor);
   tintTrees();
 }
 (function buildSet() {   // torii gates and cherry trees around the board
