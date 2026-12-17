@@ -33,7 +33,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><p><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><p><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="voice" style="background:#2b2f3a;font-size:15px;padding:11px 20px"></button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
@@ -182,11 +182,15 @@ function setMuted(v) {
 $('#mute').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
 $('#mute').onclick = (e) => { setMuted(!muted); e.currentTarget.blur(); };
 let sayT = 0;
-let spokeAt = -1e9;
-function say(t, s = 1.8) {
+let spokeAt = -1e9, voiceOn = localStorage.getItem('swarmbreak-voice') !== '0';
+const goodVoice = () => { const all = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)); return all.find((v) => /natural|neural|premium|enhanced/i.test(v.name)) || all.find((v) => /Google US English|Samantha|Daniel/i.test(v.name)) || null; };
+const voiceLabel = () => { $('#voice').textContent = voiceOn ? 'ANNOUNCER ON' : 'ANNOUNCER OFF'; };
+voiceLabel();
+$('#voice').onclick = (e) => { voiceOn = !voiceOn; localStorage.setItem('swarmbreak-voice', voiceOn ? '1' : '0'); if (!voiceOn) hush(); voiceLabel(); e.currentTarget.blur(); };
+function say(t, s = 1.8, spoken = false) {
   $('#say').textContent = t; $('#say').style.opacity = 1; sayT = s;
   const n = performance.now();
-  if (!muted && window.speechSynthesis && n - spokeAt > 2200) { spokeAt = n; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase().replace(/[+$][\d,]*/g, '')); u.lang = 'en-US'; u.rate = 1.15; u.pitch = 1.15; speechSynthesis.speak(u); }
+  if (spoken && voiceOn && !muted && window.speechSynthesis && n - spokeAt > 12000) { spokeAt = n; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase()); const v = goodVoice(); if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.volume = .7; speechSynthesis.speak(u); }
   if (s >= 1.8) for (const h of hosts) h.emote();
 }
 
@@ -301,9 +305,9 @@ const players = [], foes = [], shots = [], enemyShots = [], items = [], sparks =
 let room = 0, queue = [], spawnT = 0, state = 'menu', shake = 0, clearT = 0, itemT = 3, clock = 0;
 const ROOMS = [
   {name: 'WARM-UP', grunt: 70}, {name: 'THE GREEN ROOM', grunt: 100, gunner: 8, orb: 12}, {name: 'PRIME TIME', grunt: 130, gunner: 12, brute: 3, orb: 20},
-  {name: 'SWEEPS WEEK', grunt: 80, gunner: 8, boss: 'champion', hp: 700},
+  {name: 'SWEEPS WEEK', grunt: 80, gunner: 8, boss: 'champion', hp: 400},
   {name: 'LATE SHOW', grunt: 160, gunner: 16, brute: 5, orb: 26}, {name: 'RATINGS WAR', grunt: 190, gunner: 22, brute: 7, orb: 32},
-  {name: 'CANCELLED', grunt: 220, gunner: 26, brute: 10, orb: 40}, {name: 'SERIES FINALE', grunt: 140, gunner: 16, boss: 'tank', hp: 1500},
+  {name: 'CANCELLED', grunt: 220, gunner: 26, brute: 10, orb: 40}, {name: 'SERIES FINALE', grunt: 140, gunner: 16, boss: 'tank', hp: 950},
 ];
 function makeGun(color) {
   if (PROPS.gun) {
@@ -362,6 +366,13 @@ function shoot(p, a) {
     const d = a + (i - (n - 1) / 2) * step, m = mesh(p.gun === 'ROCKETS' ? rocketGeo : boltGeo, boltMats[p.i], p.x + Math.sin(d) * .7, 1.05, p.z + Math.cos(d) * .7);
     m.rotation.y = d; shots.push({m, p, vx: Math.sin(d) * 30, vz: Math.cos(d) * 30, t: 1.1, boom: p.gun === 'ROCKETS'});
   }
+}
+// the fan on the floor that shows where a boss volley will land, drawn for the second before it fires
+const tellMat = new T.MeshBasicMaterial({color: 0xff2a1a, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide});
+const tell = mesh(new T.BufferGeometry(), tellMat, 0, .06, 0); tell.visible = false; tell.frustumCulled = false;
+function showTell(f, width, left) {
+  if (tell.userData.w !== width) { tell.geometry.dispose(); tell.geometry = new T.CircleGeometry(16, 28, -Math.PI / 2 - width / 2, width).rotateX(-Math.PI / 2); tell.userData.w = width; }
+  tell.visible = true; tell.position.set(f.x, .06, f.z); tell.rotation.y = f.aim; tellMat.opacity = .16 + .3 * (1 - left / .9) * (.7 + .3 * Math.sin(clock * 18));
 }
 function enemyFire(f, a, speed = 9) {
   const m = mesh(orbGeo, orbMat, f.x + Math.sin(a) * f.r, 1.05, f.z + Math.cos(a) * f.r);
@@ -432,10 +443,11 @@ function startRoom() {
   queue.sort(() => Math.random() - .5);
   if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
   if (room > 0 && !R.boss) layMines(3 + room * 2);
-  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) p.cash0 = p.cash; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
+  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) p.cash0 = p.cash; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2, !!R.boss);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
 }
 function clearField() {
+  tell.visible = false;
   for (const f of foes) { if (f.a) { f.a.used = false; f.a.g.visible = false; } if (f.boss) f.boss.g.visible = false; }
   for (const l of [shots, enemyShots, items]) { for (const o of l) root.remove(o.m || o.g); l.length = 0; }
   foes.length = 0;
@@ -671,7 +683,7 @@ function update(dt, pads) {
       burst(f.x, 1, f.z, f.boss ? 220 : 16); sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : f.kind === 'grunt' ? 2.4 : 4, f.boss ? 1 : .42, 0xff7a2f);
       if (f.kind === 'orb') for (let k = 0; k < 6; k++) enemyFire(f, k * Math.PI / 3 + f.wob, 7);
       shake = Math.max(shake, f.boss ? 1.2 : .12); play(f.boss ? 'big' : 'boom', .3, 110);
-      if (f.boss) f.boss.g.visible = false; else { f.a.used = false; f.a.g.visible = false; }
+      if (f.boss) { f.boss.g.visible = false; tell.visible = false; } else { f.a.used = false; f.a.g.visible = false; }
       foes.splice(i, 1); continue;
     }
     let t = null, td = 1e9; for (const p of live) { const d = (p.x - f.x) ** 2 + (p.z - f.z) ** 2; if (d < td) { td = d; t = p; } }
@@ -680,7 +692,10 @@ function update(dt, pads) {
       const dx = t.x - f.x, dz = t.z - f.z, d = Math.sqrt(td) || 1, ang = Math.atan2(dx, dz);
       if (f.boss) {
         f.x += (Math.sin(f.wob * .5) * (AX - 4) - f.x) * dt; f.z += (-AZ + 3.5 + (Math.sin(f.wob * .31) + 1) * 4 - f.z) * dt;
-        if ((f.cd -= dt) <= 0) { const rage = f.hp < f.max * .4, n = Math.round((rage ? 18 : 11) * crowdFor()); for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * (rage ? .35 : .2), rage ? 10 : 8); f.cd = rage ? 1.3 : 1.9; }
+        { const rage = f.hp < f.max * .4, n = Math.max(3, Math.round((rage ? 10 : 7) * crowdFor())), gap = rage ? .3 : .24;
+          f.cd -= dt;
+          if (f.cd <= .9) { f.aim ??= ang; showTell(f, n * gap, Math.max(0, f.cd)); }
+          if (f.cd <= 0) { for (let k = 0; k < n; k++) enemyFire(f, f.aim + (k - (n - 1) / 2) * gap, rage ? 7.5 : 6.2); f.cd = rage ? 2.3 : 3; f.aim = null; tell.visible = false; } }
         f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = ang; f.boss.mixer.update(dt);
         f.boss.g.updateMatrixWorld(true); if (f.boss === bosses.tank) breakParts(f);
       } else {
@@ -712,6 +727,33 @@ function hud(dt) {
 function sticksUI() {
   for (const k of ['l', 'r']) { const s = sticks[k], e = $('#s' + k); e.style.display = s ? 'block' : 'none'; if (s) { e.style.left = s.x0 + 'px'; e.style.top = s.y0 + 'px'; e.firstElementChild.style.transform = `translate(${s.x * 36}px,${s.y * 36}px)`; } }
 }
+/* ---- the phone camera: close, low and angled on the player, pushing in on big hits and swinging round a boss as he enters ---- */
+const rig = {x: 0, z: 1.5, punch: 0, intro: 0, boss: null};
+function phoneCam(dt, ox, oz) {
+  const mine = players.filter((p) => p.alive && (!net || net.host ? p.dev !== null && !String(p.dev).startsWith('net:') : p.dev === 'me'));
+  const who = mine.length ? mine : players.filter((p) => p.alive);
+  let tx = 0, tz = 0;
+  if (who.length) { for (const p of who) { tx += p.x / who.length; tz += p.z / who.length; } }
+  if (exitDoor && arrow.visible) { tx += (exitDoor.x - tx) * .35; tz += (exitDoor.z - tz) * .35; }
+  const bf = foes.find((f) => f.boss);
+  if (bf && rig.boss !== bf.boss) { rig.boss = bf.boss; rig.intro = 2.6; }
+  if (!bf) { rig.boss = null; rig.intro = 0; }
+  else { tx += (bf.x - tx) * .3; tz += (bf.z - tz) * .3; }
+  const tall = cam.aspect < 1, k = 1 - Math.exp(-4.5 * dt);
+  rig.x += (Math.max(-AX + 6.5, Math.min(AX - 6.5, tx)) - rig.x) * k; rig.z += (Math.max(-AZ + 3.6, Math.min(AZ - 2.6, tz)) - rig.z) * k;
+  rig.punch = Math.max(rig.punch * Math.exp(-2.6 * dt), Math.min(1, Math.max(0, shake - .25) * 1.6));
+  const half = Math.tan(cam.fov * Math.PI / 360);
+  let dist = Math.min((tall ? 8 : 12.6) / (half * cam.aspect), 21) * (1 - .15 * rig.punch) * (bf ? 1.14 : 1);
+  let px = rig.x, pz = rig.z, yaw = 0, el = .72, ly = .6;
+  if (bf && rig.intro > 0) {
+    rig.intro -= dt;
+    const u = Math.max(0, rig.intro / 2.6), e = u * u * (3 - 2 * u);
+    px += (bf.x - px) * e; pz += (bf.z - pz) * e; yaw = .95 * e; el -= .3 * e; dist *= 1 - .38 * e; ly += 2.4 * e;
+  }
+  const flat = Math.cos(el) * dist, j = () => (Math.random() - .5) * shake;
+  cam.position.set(px + ox + Math.sin(yaw) * flat + j(), Math.sin(el) * dist, pz + oz + Math.cos(yaw) * flat + j());
+  cam.lookAt(px + ox, ly, pz + oz);
+}
 V.setHook((dt) => {
   dt = Math.min(dt, .05);
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
@@ -732,7 +774,8 @@ V.setHook((dt) => {
   shake *= Math.exp(-7 * dt);
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
   const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + (innerHeight < 500 ? 1.9 : 4.6)) / half);
-  cam.position.set(ox + (Math.random() - .5) * shake, dist * .84, oz + dist * .56 + (Math.random() - .5) * shake); cam.lookAt(ox, 0, oz - .8);
+  if (state === 'play' && (matchMedia('(pointer:coarse)').matches || innerHeight < 500)) phoneCam(dt, ox, oz);
+  else { cam.position.set(ox + (Math.random() - .5) * shake, dist * .84, oz + dist * .56 + (Math.random() - .5) * shake); cam.lookAt(ox, 0, oz - .8); }
   hud(dt); sticksUI();
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
   V.draw();
