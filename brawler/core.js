@@ -409,16 +409,23 @@ function doHits(g, f) {
   const m = MOVES[f.move];
   if (f.t < m.a || f.t > m.b) return;
   const size = KINDS[f.kind].size;
-  const reach = m.reach * size;
+  // a player's kick with two or more in front is a sweep: a little longer and wider, and everybody it touches goes down (leaders stand)
+  if (f.move === 'kick' && f.team !== 1 && !f.hits.length) {
+    f.sweep = g.fighters.filter((o) => o.team !== f.team && o.state !== 'ko' && o.state !== 'down' && !o.away
+      && (o.x - f.x) * f.face > -0.3 && (o.x - f.x) * f.face < m.reach * size + 0.4 && Math.abs(o.z - f.z) < 1.25).length >= 2;
+  }
+  const sweep = f.move === 'kick' && f.team !== 1 && f.sweep;
+  const reach = m.reach * size + (sweep ? 0.4 : 0);
   const str = f.stats ? f.stats.strength / 10 : 1;
   for (const o of g.fighters) {
     if (o === f || o.team === f.team || f.hits.includes(o.id)) continue;
     const dx = o.x - f.x, ahead = dx * f.face;
     if (m.both ? Math.abs(dx) > reach : (ahead < -0.3 || ahead > reach)) continue;
-    if (Math.abs(o.z - f.z) > (m.wide ? 1.6 : 0.75) * Math.max(1, size * 0.9)) continue;
+    if (Math.abs(o.z - f.z) > (m.wide ? 1.6 : sweep ? 1.25 : 0.75) * Math.max(1, size * 0.9)) continue;
     if (o.y > 1.7 && f.move !== 'upper') continue;
     const dir = m.both ? (dx < 0 ? -1 : 1) : f.face;
-    const landed = damage(g, o, m.dmg * power(f, m), dir, m.kb * str, m.down, f);
+    const floor = sweep && !KINDS[o.kind].boss;
+    const landed = damage(g, o, m.dmg * power(f, m), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
     if (f.state !== 'attack') return;   // the blow was turned away and they are reeling
     if (landed) {
       f.hits.push(o.id);

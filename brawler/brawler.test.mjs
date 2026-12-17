@@ -22,6 +22,18 @@ function addEnemy(g, kind, x, z = 2) {
 }
 const hold = (f) => { f.frozen = true; };
 
+// a kick into a crowd clears it (the third man)
+{ const {g, p, e} = setup('pigeon', 1.0); hold(e);
+  const b = addEnemy(g, 'pigeon', 21.3, 2.9), c = addEnemy(g, 'pigeon', 21.6, 1.2); hold(b); hold(c);
+  p.face = 1;
+  const heavy = new Set(press(g, 'kick', 0.7).filter((v) => v.type === 'hit' && v.heavy).map((v) => v.id));
+  check(heavy.size === 3, 'one kick with three in front of you puts all three on the ground'); }
+{ const {g, p, e} = setup('pigeon', 1.0); hold(e); p.face = 1;
+  const ev = press(g, 'kick', 0.7).filter((v) => v.type === 'hit');
+  check(ev.length === 1 && !ev[0].heavy, 'the same kick at one man alone is an ordinary kick'); }
+{ const {g, p, e} = setup('bigcoo', 1.2); hold(e); const b = addEnemy(g, 'pigeon', 21.3, 2.6); hold(b); p.face = 1;
+  press(g, 'kick', 0.7);
+  check(e.state !== 'down', 'a sweep does not put a leader on the ground'); }
 // walking
 { const g = C.newGame(); g.spawnT = 1e9; const p = g.players[0], x = p.x;
   run(g, 1, {x: 1}); check(p.x > x + 3 && p.state === 'walk', 'holding right walks right');

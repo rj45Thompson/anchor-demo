@@ -18,6 +18,7 @@ let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
 const says = [];
+const warns = [];   // the marks over anybody winding up
 let pip = null;   // whoever was last hit, and for how much longer their health shows
 // online co-op: null, or {role: 'host' | 'guest', room, N}. N is net.js
 let phones = null;   // phones as controllers: the PhonePad room, once it is open
@@ -387,6 +388,7 @@ function guestSnap(s) {
 function showHow(back) {
   const fight = `<p><b>Fight.</b> Three punches in a row end in an uppercut. Kick in the air for a jump kick. Knock them up and you can hit them again before they land.</p>
     <p><b>Counter.</b> Block just as a punch comes and they reel. Your next hit is a heavy one.</p>
+    <p><b>Outnumbered?</b> Kick with two or more in front of you and it takes all of them off their feet.</p>
     <p><b>Special.</b> It costs health. Land hits to win that health back; get hit first and it is gone.</p>`;
   panel(touchy ? `<h2>How to play</h2>
     <p><b>Move</b> with the stick. The buttons punch, kick, jump, block and grab. The lightning is your special. <b>Close-up</b> gives you a button for every strike.</p>
@@ -592,6 +594,18 @@ function hud(dt) {
       $('#pip').style.left = at.x + 'px'; $('#pip').style.top = at.y + 'px';
       $('#pip i').style.transform = `scaleX(${Math.max(0, f.hp / C.maxHp(f))})`;
     }
+  }
+  {   // somebody winding up at you wears a mark: white can be blocked, red has to be got out of the way of
+    const coming = mode === 'play' ? g.fighters.filter((f) => f.team === 1 && f.state === 'attack' && C.MOVES[f.move] && f.t < C.MOVES[f.move].a + 0.04
+      && g.players.some((q) => q.state !== 'ko' && Math.abs(q.x - f.x) < (f.move === 'charge' || f.move === 'cling' ? 6 : 3.2))) : [];
+    while (warns.length < coming.length) { const el = document.createElement('b'); el.className = 'warn'; el.textContent = '!'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); warns.push(el); }
+    warns.forEach((el, i) => {
+      const f = coming[i]; el.hidden = !f;
+      if (!f) return;
+      const at = view.screen(f.x, f.y + 2.35 * C.KINDS[f.kind].size, f.z);
+      el.classList.toggle('hard', f.move === 'charge' || f.move === 'slam');
+      el.style.left = at.x + 'px'; el.style.top = Math.max(64, at.y) + 'px';
+    });
   }
   place = null;
   if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;

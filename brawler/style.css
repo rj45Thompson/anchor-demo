@@ -140,3 +140,11 @@ body.danger::after { animation: danger 1.15s ease-in-out infinite; }
 
 /* on a phone held sideways the boss's health is at the top: at the bottom it lies across the fight */
 @media (pointer: coarse) and (orientation: landscape) { #boss { bottom: auto; top: 6px; width: min(300px, 34vw); } }
+
+/* the mark over somebody winding up (design-warn) */
+.warn { position: fixed; z-index: 4; pointer-events: none; transform: translate(-50%, -100%) rotate(-7deg);
+  font: 900 38px/1 Impact, 'Arial Black', sans-serif; color: #fff; -webkit-text-stroke: 3px #12070a; paint-order: stroke fill;
+  text-shadow: 0 0 14px rgba(120, 220, 255, .95); animation: warnpop .18s ease-out; }
+.warn.hard { color: #ff3b30; text-shadow: 0 0 16px rgba(255, 70, 40, 1); }
+.warn[hidden] { display: none; }
+@keyframes warnpop { from { scale: 1.8; opacity: 0; } }
