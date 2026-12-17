@@ -1,6 +1,6 @@
 // learn.js: frame data read from the sim, the move list for every hero, the tutorial order, the stored once-per-profile flag.
 import {ROSTER,newState,addHero,step,pickBoss,attackData,RANGED,ACTION_SPEED} from './sim.js';
-import {frameRows,moveListHtml,createTutorial,TUT_STEPS,readLearn,LABELS,MOB_HINT,hintBearer,tutorDanger,lessonOn,LESSON_MAX} from './learn.js';
+import {frameRows,moveListHtml,createTutorial,TUT_STEPS,readLearn,LABELS,MOB_HINT,hintBearer,tutorDanger,lessonOn,safeOn,LESSON_MAX} from './learn.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL learn:',m)}};
 const DT=1/60;
 // UC-SBF26 3d measured: the frames the move list shows for Storm's LIGHT and HEAVY are the steps the sim really takes (within one frame: the act clock adds 1/60 steps, which can land a hair under the end)
@@ -55,5 +55,5 @@ ok(/guard/i.test(MOB_HINT)&&/light/i.test(MOB_HINT),'the shield hint names the r
 {const at=i=>({index:i});
  ok(lessonOn('local',at(0),0)&&lessonOn('local',at(1),19),'MOVE and JUMP hold the fight');
  ok(!lessonOn('local',at(2),5),'from DROP on, the fight is on');ok(!lessonOn('local',null,0),'skipped or returning: no lesson');
- ok(!lessonOn('guest',at(0),0),'online: no lesson');ok(!lessonOn('local',at(0),LESSON_MAX),'a player who never moves is attacked after LESSON_MAX')}
+ ok(!lessonOn('guest',at(0),0),'online: no lesson');ok(!lessonOn('local',at(0),LESSON_MAX),'a player who never moves is attacked after LESSON_MAX');ok(safeOn('local',at(0))&&safeOn('local',at(1)),'pt-first-boss-phone: MOVE and JUMP unfinished = no damage');ok(!safeOn('local',at(2))&&!safeOn('local',null)&&!safeOn('guest',at(0)),'pt-first-boss-phone: from DROP on, skipped, or online: damage as usual')}
 if(!fails)console.log('PASS learn: frame data = attackData for every hero, move list per hero, tutorial order and finish, stored flags');
