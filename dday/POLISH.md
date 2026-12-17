@@ -4,6 +4,9 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
+1. Try the Tripo 500 lb bomb (tripo-out/dday/500-lb-bomb.glb) in place of the capsule bombs; look at the drop shot before shipping.
+2. Try the Tripo parachutist (tripo-out/dday/parachutist.glb) in place of the dome parachutes when a bomber goes down; look at a frame before shipping.
+
 
 
 ## WAITING ON RJ
