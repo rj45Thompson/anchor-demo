@@ -126,10 +126,11 @@ class Particles {   // instanced quads turned to the camera (WebGPU draws a poin
     this.dirtyC = false; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
-const fuseSparks = new Particles(240, THREE.NormalBlending, 0.05), sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.13, petalTex);
+const fuseSparks = new Particles(240, THREE.NormalBlending, 0.05), sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.13, petalTex), snow = new Particles(160, THREE.NormalBlending, 0.075);
 function petalTick(dt) {   // they fall beside and behind the board, never over the tiles you are reading
   const side = Math.random() < 0.7, sx = Math.random() < 0.5 ? -1 : 1;
-  if (Math.random() < dt * 14) petals.emit(side ? sx * (9 + Math.random() * 6) : (Math.random() - 0.5) * 30, 5 + Math.random() * 3, side ? (Math.random() - 0.6) * 18 : -9 - Math.random() * 6, (Math.random() - 0.5) * 0.3, -0.5 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
+  const snowing = theme === THEMES[2];   // Snow Shrine gets round flakes, the others get petals
+  if (Math.random() < dt * (snowing ? 26 : 14)) (snowing ? snow : petals).emit(side ? sx * (9 + Math.random() * 6) : (Math.random() - 0.5) * 30, 5 + Math.random() * 3, side ? (Math.random() - 0.6) * 18 : -9 - Math.random() * 6, (Math.random() - 0.5) * 0.3, -0.5 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
 function boomFx(x, z) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(1, shake + 0.35); }
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
 function puff(x, z, c) {   // coloured flecks, no glow: additive ones stacked into a white cloud that hid whoever was standing there
@@ -579,7 +580,7 @@ function frame(nowMs) {
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   padMenu(); duck(paused); $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
-  popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
+  popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); snow.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
   warm.intensity = 26 + Math.sin(now * 3) * 3;
