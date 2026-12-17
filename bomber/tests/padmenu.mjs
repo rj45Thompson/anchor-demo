@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const p = await b.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.addInitScript(() => { window.__bbNoDraw = true; window.__pad = null; navigator.getGamepads = () => [window.__pad]; });
+const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
+await p.goto('http://localhost:8765/bomber/index.html'); await p.waitForFunction(() => !document.body.classList.contains('booting'), null, { timeout: 90000 });
+const press = async (i) => { for (const on of [true, false]) { await p.evaluate(([i, on]) => { window.__pad = { axes: [0, 0], buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: k === i && on })) }; }, [i, on]); await p.waitForTimeout(450); } };
+await press(13); ok(await p.evaluate(() => document.activeElement?.id === 'mSolo'), 'D-pad down highlights Solo');
+await press(0); ok(await p.evaluate(() => !!document.getElementById('sGo')), 'A opens the setup screen');
+for (let k = 0; k < 25 && !(await p.evaluate(() => document.activeElement?.id === 'sGo')); k++) await press(13);
+await press(0); ok(await p.evaluate(() => document.getElementById('menu').innerHTML === '' && !!window.__bb.g), 'D-pad to Start, A: the match begins');
+await press(9); ok(await p.evaluate(() => !!document.getElementById('pR')), 'the Start button pauses');
+await press(9); ok(await p.evaluate(() => document.getElementById('menu').innerHTML === ''), 'and unpauses');
+console.log(errs.join('; ') || 'no page errors'); await b.close();

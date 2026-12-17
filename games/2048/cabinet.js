@@ -13,7 +13,8 @@
   addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, true);
 
   // a recorded tile click (sources in sfx/SOURCES.md), pitched by what the move earned
-  var ac = null, muted = false, played = 0, tile = null, button = document.querySelector('.sound');
+  var ac = null, muted = localStorage.getItem('classics.muted') === '1', played = 0, tile = null, button = document.querySelector('.sound');
+  if (muted) button.textContent = 'Sound off';
   function wake() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!ac && Ctx) {
@@ -37,7 +38,7 @@
     s.start();
     played++;
   }
-  button.addEventListener('click', function () { muted = !muted; button.textContent = muted ? 'Sound off' : 'Sound on'; button.blur(); });
+  button.addEventListener('click', function () { muted = !muted; try { localStorage.setItem('classics.muted', muted ? '1' : ''); } catch (e) {} button.textContent = muted ? 'Sound off' : 'Sound on'; button.blur(); });
 
   // full screen, for phones: the browser's own bars go away (hidden where a browser cannot)
   var full = document.getElementById('full');

@@ -212,7 +212,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 ## Tick 31 (12-16)
 - Done: qa-3, petals are pink petal shapes that turn as they fall, spawned beside and behind the board. qa-4, "WebGPU" is off the title card. Checked close-up frames; modes 12/12, no page errors.
 - [ ] The cherry tree crowns are faceted blobs that fill both top corners; petals get lost against them. Real tree models or smoother crowns.
-- [ ] Snow Shrine should drop round snowflakes; it now gets petal shapes in white.
+- [x] Snow Shrine should drop round snowflakes; it now gets petal shapes in white.
 - [ ] Menu footer text is 11px at 55% opacity; either make it readable or drop it.
 
 ## Tick 32 (12-16)
@@ -404,7 +404,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 58 (12-16)
 - Done when: you can turn the music off mid-game and can see whether it is on. Done: music toggle in the pause menu; both buttons read "Music: on" or "Music: off". Browser check; multiplayer 18/18.
-- [ ] Sound effects have no separate toggle.
+- [x] Sound effects have no separate toggle.
 - [x] The music keeps playing while the game is paused; duck it.
 - [x] The music keeps playing when the tab is in the background; pause it.
 
@@ -494,6 +494,32 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 73 (12-16)
 - Done when: in a team game you can find your partner on the board without looking at the cards. Done: their name label has a star. Browser check in co-op. Not re-run: multiplayer (label text only).
-- [ ] Your own fighter is hard to find in the first seconds; show a bouncing arrow over you until GO.
-- [ ] Snow Shrine drops petal shapes in white; it should snow.
-- [ ] No separate sound-effects toggle.
+- [x] Your own fighter is hard to find in the first seconds; show a bouncing arrow over you until GO.
+- [x] Snow Shrine drops petal shapes in white; it should snow.
+- [x] No separate sound-effects toggle.
+
+## Tick 74 (12-16)
+- Done when: at the start of a round you know which fighter is you. Done: a bobbing "YOU" under your fighter for the first 1.6 s (below, because the top spawns are under the player cards). Frame checked plus browser check. Not re-run: multiplayer (label only).
+- Note for ticks: check main.js with `node --input-type=module --check < main.js`; plain `node --check` passed a file with a mid-line comment that broke it.
+- [x] Name labels of fighters on the top row are hidden under the player cards; drop them below the fighter there.
+- [x] Snow Shrine drops petal shapes in white; it should snow.
+- [x] No separate sound-effects toggle.
+
+## Tick 75 (12-16)
+- Done when: you can read the names of the fighters who spawn at the top. Done: on the far rows names sit below the fighter. Frame checked. Not re-run: multiplayer (label position only).
+- Loop upgrade (5th tick): the browser checks that gate releases lived only in a temp folder; they are in bomber/tests/ now with how to run them.
+- [x] Snow Shrine drops petal shapes in white; it should snow.
+- [x] No separate sound-effects toggle.
+- [ ] Explosions far from you are as loud as ones next to you.
+
+## Tick 76 (12-16)
+- Done when: it snows on Snow Shrine. Done: round flakes on Snow Shrine, petals everywhere else. Browser check counts both on two maps. Not re-run: multiplayer (scenery only).
+- [ ] Moon Courtyard has no moon in the sky.
+- [ ] Lantern Maze could have warm light pooling under the lanterns.
+- [x] No separate sound-effects toggle.
+
+## Tick 77 (12-16)
+- Done when: you can have music without bangs, or bangs without music. Done: "Sounds: on/off" on the title screen and in the pause menu, remembered. Browser check 3/3; multiplayer 18/18.
+- [ ] The pause menu has five plates now; on a landscape phone it may need to scroll.
+- [ ] Explosions far from you are as loud as ones next to you.
+- [ ] No haptic buzz on a phone when you are knocked out.

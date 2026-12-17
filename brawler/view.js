@@ -773,6 +773,7 @@ export class View {
       focus = near ? (ps[0].x + near.x) / 2 : ps[0].x;
     }
     if (this.shot) { zoomTo = Math.min(zoomTo, this.shot.zoom); focus = (this.shot.x + focus) / 2; }
+    if (this.touch && !tall && !this.shot) focus += 1.25;   // the touch buttons own the right of the screen: the fight sits left of centre
     if (spread > 4) zoomTo = Math.max(zoomTo, 0.85);   // two players far apart both stay in frame
     this.zoom = lerp(this.zoom, zoomTo, 1 - Math.exp(-(zoomTo < this.zoom ? 7 : 2.6) * dt));
     dist *= this.zoom;

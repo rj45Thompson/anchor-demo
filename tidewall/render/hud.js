@@ -631,7 +631,8 @@ export class Hud {
         this.hit({ kind: 'letter', dir: 1 }, x, y + bs * 0.575, x + bs, y + bs * 1.45);
       }
     }
-    if (Math.sin(seconds * 4) > -0.4) this.text('CLICK OR PRESS A FOR THE NEXT LETTER, START TO SAVE', W / 2, H * 0.48 + bs * 1.7, Math.max(13, u * 1.9), 'rgba(255,255,255,0.75)', 'center', 700);
+    this.initialsPrompt = matchMedia('(pointer: coarse)').matches ? 'ARROWS CHANGE THE LETTER. TAP OUTSIDE FOR THE NEXT; THE LAST ONE SAVES' : 'CLICK OR PRESS A FOR THE NEXT LETTER, START TO SAVE';   // POLISH_UC.md UC-PL49
+    if (Math.sin(seconds * 4) > -0.4) this.text(this.initialsPrompt, W / 2, H * 0.48 + bs * 1.7, Math.max(13, u * 1.9), 'rgba(255,255,255,0.75)', 'center', 700);
   }
 
   drawScores(menu) {

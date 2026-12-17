@@ -4,7 +4,7 @@ import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, MAPS, SPIRAL } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
-import { startAudio, sfx, toggleMusic, musicLabel, duck } from './audio.js';
+import { startAudio, sfx, toggleMusic, musicLabel, duck, sfxLabel, toggleSfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view'), menu = $('menu'), hud = $('hud'), banner = $('banner');
@@ -126,10 +126,11 @@ class Particles {   // instanced quads turned to the camera (WebGPU draws a poin
     this.dirtyC = false; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
-const fuseSparks = new Particles(240, THREE.NormalBlending, 0.05), sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.13, petalTex);
+const fuseSparks = new Particles(240, THREE.NormalBlending, 0.05), sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.13, petalTex), snow = new Particles(160, THREE.NormalBlending, 0.075);
 function petalTick(dt) {   // they fall beside and behind the board, never over the tiles you are reading
   const side = Math.random() < 0.7, sx = Math.random() < 0.5 ? -1 : 1;
-  if (Math.random() < dt * 14) petals.emit(side ? sx * (9 + Math.random() * 6) : (Math.random() - 0.5) * 30, 5 + Math.random() * 3, side ? (Math.random() - 0.6) * 18 : -9 - Math.random() * 6, (Math.random() - 0.5) * 0.3, -0.5 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
+  const snowing = theme === THEMES[2];   // Snow Shrine gets round flakes, the others get petals
+  if (Math.random() < dt * (snowing ? 26 : 14)) (snowing ? snow : petals).emit(side ? sx * (9 + Math.random() * 6) : (Math.random() - 0.5) * 30, 5 + Math.random() * 3, side ? (Math.random() - 0.6) * 18 : -9 - Math.random() * 6, (Math.random() - 0.5) * 0.3, -0.5 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
 function boomFx(x, z) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(1, shake + 0.35); }
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
 function puff(x, z, c) {   // coloured flecks, no glow: additive ones stacked into a white cloud that hid whoever was standing there
@@ -209,7 +210,8 @@ function buildLevel(v) {
     const me = cfg.online ? mySlot : 0, mate = teamed(v) && i !== me && v.teams[i] === v.teams[me];
     const label = nameSprite(mate ? `★ ${NAMES[i]}` : NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
-    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, shield, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
+    const you = i === me ? nameSprite('▲ YOU', '#ffd166') : null; if (you) root.add(you);
+    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, you, shield, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
   }
 }
@@ -270,7 +272,9 @@ function sync(v, dt, now) {
     if (d.m.mixer) { d.m.mixer.update(dt); if (d.m.walk) d.m.walk.paused = !pl.moving; }
     const tail = d.m.obj.getObjectByName('tail'); if (tail) tail.rotation.y = Math.sin(now * 6) * 0.4;
     let under = 0; for (let j = 0; j < i; j++) { const o = v.players[j]; if (o.alive && Math.abs(o.x - pl.x) < 1.1 && Math.abs(o.y - pl.y) < 0.6) under++; }
-    d.label.position.y = 1.78 + under * 0.27;   // fighters on one tile: their names stack instead of printing over each other
+    if (pl.y < 2.5) d.label.position.set(0, 0.2 - under * 0.27, 1.0); else d.label.position.set(0, 1.78 + under * 0.27, -0.62);   /* the far rows are under the player cards: names go below the fighter there */
+    if (d.you && pl.y < 2.5 && d.you.visible) d.label.position.z = 1.75;
+    if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 1.6 && mode === 'play'; d.you.position.set(0, 0.35, 0.95 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(1.3, 0.325, 1); }   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
@@ -471,11 +475,12 @@ function mainMenu() {
   kos.fill(0); mode = 'menu'; paused = false; banner.classList.remove('on'); hud.innerHTML = ''; hud.dataset.n = '';
   menu.innerHTML = `<div class="panel"><div class="title">爆弾バッシュ<small>BAKUDAN BASH</small></div>
   <div class="sub">Smash crates. Grab omamori charms. Be the last one standing.</div>
-  <div class="btns"><button class="b" id="mSolo">Solo - you vs 3 CPU</button><button class="b alt2" id="mCouch">Couch - 2 players + 2 CPU</button><button class="b alt" id="mOnline">Online - play with friends</button><button class="b ghost" id="mSound">${musicLabel()}</button></div>
+  <div class="btns"><button class="b" id="mSolo">Solo - you vs 3 CPU</button><button class="b alt2" id="mCouch">Couch - 2 players + 2 CPU</button><button class="b alt" id="mOnline">Online - play with friends</button><button class="b ghost" id="mSound">${musicLabel()}</button><button class="b ghost" id="mSfx">${sfxLabel()}</button></div>
   <div class="legend">${[['爆', '#ff8a5a', 'More bombs'], ['炎', '#ffb23c', 'Longer flame'], ['速', '#5ad6ff', 'Speed up'], ['蹴', '#9a8aff', 'Kick bombs'], ['守', '#ffe08a', 'Shield'], ['極', '#ff5a7a', 'Mega flame']].map(([k, c, t]) => `<div><i style="--k:${c}">${k}</i>${t}</div>`).join('')}</div>
   <div class="keys"><b>WASD</b> / <b>arrows</b> move · <b>Space</b> / <b>Enter</b> bomb · <b>Esc</b> pause<br>Couch: P1 <b>WASD + Space</b> · P2 <b>arrows + Enter</b> · gamepads and phone buttons work</div>
   <div class="foot" style="justify-content:center"><span>An original game · Anchor Demo Arcade</span></div></div>`;
-$('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = (e) => { startAudio(); toggleMusic(); e.currentTarget.textContent = musicLabel(); };
+$('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSfx').onclick = (e) => { startAudio(); toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
+  $('mSound').onclick = (e) => { startAudio(); toggleMusic(); e.currentTarget.textContent = musicLabel(); };
 }
 function optionsHtml() {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -505,8 +510,9 @@ function togglePause() {
     return;
   }
   paused = !paused; if (!paused) { menu.innerHTML = ''; return; }
-  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b alt" id="pH">How to play</button><button class="b ghost" id="pM">${musicLabel()}</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
+  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b alt" id="pH">How to play</button><button class="b ghost" id="pM">${musicLabel()}</button><button class="b ghost" id="pS">${sfxLabel()}</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
   $('pM').onclick = (e) => { toggleMusic(); e.currentTarget.textContent = musicLabel(); };
+  $('pS').onclick = (e) => { toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
   $('pH').onclick = () => { togglePause(); howTo(true); };
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
@@ -576,7 +582,7 @@ function frame(nowMs) {
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   padMenu(); duck(paused); $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
-  popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
+  popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); snow.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
   warm.intensity = 26 + Math.sin(now * 3) * 3;

@@ -80,6 +80,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - Friendly fire: rounds hit our own bombers and escorts. A few get "Check your fire!"; keep on and she smokes, burns, comes over into our ship and the run is lost, filmed, with YOU SHOT DOWN YOUR OWN on the report (and which gunner, in two-gunner mode).
 - Tracers that show (they had never rendered: three r175 freezes instance matrices at 1000 instances or fewer), the static propellers cut off the modelled aircraft, and a start-up check that uploads pictures as pixels when the browser blocks GPU image copies (black sky and black aircraft in Brave).
 - Age gate: the first thing on a new device is YOU MUST BE 18 OR OVER TO PLAY, naming strong language and war violence, with I AM 18 OR OVER and LEAVE plates; nothing loads until it is answered and the answer is remembered. (RJ: "you have to be over 18 to play")
+- Loading film: while the game loads, 5.75 s of real Memphis Belle footage (1944, public domain) loops muted, a B-17 crewman smoking beside his bomber; SKIP or Space drops it, and a film that will not play is dropped by itself. (RJ: "show a guy smoking, like right before, while it's loading")
 
 ## TICK LOG
 
@@ -128,6 +129,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: tracers, propellers off, Brave fix. Checked: full play.py, frames read, the black-sky bug reproduced with image copies stubbed out and seen fixed on WebGPU. Not checked: on the machine and Brave profile where it was reported.
 - 2026-12-16 age gate. Checked: play.py green (shows, nothing loads before it, remembered, LEAVE to the arcade, phone gate then PC ONLY card), frames read at 1280x720 and 915x412. Not checked: a real phone.
 - 2026-12-16: night raid part 2, the journey. Checked: rules test (journey phases, no steps, altimeter), play.py, frames at stars, cloud, break-out, city from each turret and the drop. Not checked: the rumble and thunder by ear, frame rate on a weak GPU, a phone in hand.
+- 2026-12-16 loading film. Checked: play.py green (plays muted and looping, hands over to the title, SKIP before the game is ready, film missing), frame read. Not checked: a slow real connection.
 
 ## MESHY CREDITS
 
