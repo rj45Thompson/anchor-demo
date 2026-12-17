@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="../arcade/fit.js" data-back="none"></script>
 <title>D-Day: Gunner</title>
-<meta name="description" content="D-Day: one night bomb run over France from the gun turrets of a B-17 Flying Fortress. PC only, drawn with WebGPU.">
+<meta name="description" content="D-Day: one night bomb run over France from the gun turrets of a B-17 Flying Fortress. Best on a PC, plays on a phone too.">
 <meta property="og:title" content="D-Day: Gunner">
-<meta property="og:description" content="5/6 June 1944. One night raid from the turrets of a B-17. PC only.">
+<meta property="og:description" content="5/6 June 1944. One night raid from the turrets of a B-17.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Special+Elite&display=swap">
@@ -165,7 +165,7 @@ const block = (why, anyway = true) => {
   if (why) document.getElementById('pcWhy').textContent = why;
   document.getElementById('pcOnly').hidden = false;
 };
-if (phone) block();
+if (phone) run();   // a phone goes straight in: drag to aim, hold Fire
 else if (!navigator.gpu || !await navigator.gpu.requestAdapter().catch(() => null)) block('D-Day draws with WebGPU, and this browser is not offering it. Use an up to date Chrome or Edge on a PC, with graphics acceleration switched on in the browser settings.');
 else load().catch((e) => { console.error(e); block('D-Day did not load: ' + e.message + '.', false); });
 </script>
