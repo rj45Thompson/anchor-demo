@@ -1617,7 +1617,7 @@ function buildDragStrip(scene) {
   // the roads and the grass (the rain and the scenery re-material them), the shafts and the scenery (already a few draws)
   // UC-44.4 the tyre smoke: one pool, one draw call, as many puffs as the page's quality allows (drag_fx.js SMOKE)
   const smoke = buildSmoke(THREE, { quality: GFX_Q }); g.add(smoke.mesh);
-  batchStatic(THREE, g, { keep: [scenery.group, shafts.mesh, grass, asphalt, pad, smoke.mesh, ...treeBody, ...Object.values(lamps).flatMap((L) => [...L.list, ...L.halos])] });
+  batchStatic(THREE, g, { keep: [scenery.group, shafts.mesh, grass, asphalt, pad, smoke.mesh, poles, heads, ...treeBody, ...Object.values(lamps).flatMap((L) => [...L.list, ...L.halos])] });
   // the tree's body is the modelled start lights (dragrace/models/); the bulbs and their glow stay the run's own. The plain post shows only if it fails to load
   import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../dragrace/models/christmas-tree-start-lights.glb', import.meta.url).href)).then((got) => {
     const o = got.scene, b0 = new THREE.Box3().setFromObject(o), size = b0.getSize(new THREE.Vector3()), k = 3.75 / size.y;
@@ -1628,6 +1628,22 @@ function buildDragStrip(scene) {
     tree.add(o); treeBody.forEach((m) => { m.visible = false; }); window.HOC.treeModel = o;
   }).catch((e) => console.warn('drag: the start-lights model did not load, the plain post stays', e));
   scene.add(g);
+  // the finish gantry over the quarter-mile line and the light poles down both sides are models (dragrace/models/); the plain poles show only if theirs fails
+  import('three/addons/libs/meshopt_decoder.module.js').then(async ({ MeshoptDecoder }) => {
+    const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), get = (f) => L.loadAsync(new URL('../dragrace/models/' + f, import.meta.url).href).then((r) => r.scene);
+    const fit = (o, k) => { const h = new THREE.Group(); o.scale.setScalar(k); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b.min.y, -c.z); h.add(o); return h; };
+    const [gantry, pole1] = await Promise.all([get('finish-gantry.glb'), get('track-light-pole.glb')]);
+    let size = new THREE.Box3().setFromObject(gantry).getSize(new THREE.Vector3());
+    const across = fit(gantry, (2 * STRIP.wall_y_m + 3) / Math.max(size.x, size.z));
+    if (size.x > size.z) across.rotation.y = Math.PI / 2;
+    across.position.x = Q; scene.add(across);
+    size = new THREE.Box3().setFromObject(pole1).getSize(new THREE.Vector3());
+    const one = fit(pole1, STRIP.pole_h_m / size.y);
+    for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) {
+      const p = one.clone(true); p.position.set(i * STRIP.pole_every_m, 0, side * STRIP.pole_y_m); p.rotation.y = side < 0 ? 0 : Math.PI; scene.add(p);
+    }
+    poles.visible = false; heads.visible = false; window.HOC.trackModels = { gantry: across };
+  }).catch((e) => console.warn('drag: the gantry and pole models did not load', e));
   // the halos' size and strength for the day (drag_fx.js haloLook): wider and brighter in the rain, set at the start of a run
   const halo = (rain) => { const H = haloLook(rain); for (const L of Object.values(lamps)) { L.halo.strength.value = H.strength; for (const h of L.halos) h.scale.setScalar(H.size * L.r / 0.15); } };
   // the smoke, the glows and the lamps' lit material are not drawn until the run needs them, so the warm-up would never build them: shown
