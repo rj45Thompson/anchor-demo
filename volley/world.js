@@ -275,6 +275,10 @@ function buildBeach() {
   const cols = 48, rows = 16, cell = 2.2;
   water = new T.InstancedMesh(CUBE, new T.MeshLambertMaterial(), cols * rows);
   water.frustumCulled = false;
+  new T.TextureLoader().load(new URL('./art/sea.webp', import.meta.url).href, (t) => {   // ripple light on the cubes; each cube keeps its own colour
+    t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    water.material.map = t; water.material.needsUpdate = true;
+  });
   const c = new T.Color();
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     waterData.push({x: (i - cols / 2) * cell, z: -D - 8 - j * cell, k: rnd() * 6});
