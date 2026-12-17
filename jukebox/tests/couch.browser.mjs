@@ -277,6 +277,7 @@ try {
       check("the fret catchers are the 3D model", mid.stats && mid.stats.catchers === "model");
       check("the guitarist is played by the new model", mid.stats && mid.stats.parts.guitar.body === "puppet");
       check("the bassist is played by the new model", mid.stats && mid.stats.parts.bass.body === "puppet");
+      check("the drummer is played by the new model", mid.stats && mid.stats.parts.drums.body === "puppet");
       check("the page is in split-screen mode", /\bsplit\b/.test(mid.body), mid.body);
       await shot(game.page(), "4-two-highways.png");
     }

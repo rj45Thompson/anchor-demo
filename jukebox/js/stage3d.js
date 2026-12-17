@@ -27,7 +27,7 @@ export const CHARACTERS = {
   bass: { file: "models/band_bass.glb", body: "models/player_bass.glb", at: [-4.5, 0, -2.8], face: 0.5, height: 2.4, high: [-4.1, 0.25] },
   singer: { file: "models/band_singer.glb", at: [-3.9, 0, -8], face: 0.55, height: 2.4, high: [-2.3, 0.15] },
   // the drummer sits at the kit: placed from the kit, so the two always agree
-  drums: { file: "models/band_drums.glb", at: null, face: 0, height: 2.15, high: [0, 0] },
+  drums: { file: "models/band_drums.glb", body: "models/player_drums.glb", at: null, face: 0, height: 2.15, high: [0, 0] },
   keys: { file: "models/band_keys.glb", at: [-9.4, 0, -8.6], face: 0.55, height: 2.3, high: [2.3, -0.1] },
 };
 // Where the drummer's stool is, in the kit's own units.
@@ -189,7 +189,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     venue.post.scale.y = Math.max(0.1, venue.stool.position.y);
     venue.post.position.set(local.x, venue.stool.position.y / 2, local.z);
   }
-  const drummer = createDrummer(drums, venue.kitUnits);
+  const drummer = createDrummer(drums.puppet ? { model: drums.puppet.root, holder: drums.holder } : drums, venue.kitUnits);
   scene.add(...drummer.meshes);
 
   const bass = createHeldCopy(members.guitar, members.bass);
