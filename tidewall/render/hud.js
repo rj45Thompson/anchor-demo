@@ -344,7 +344,7 @@ export class Hud {
     const mid = x + 22, row = y + h * 0.68;
     // why the last command was refused, or that the player fell, takes the line: it is what they need to read now
     let status = p.fell ? 'NO CASTLE INSIDE YOUR WALLS' : fresh ? note.text : p.lastMessage;
-    if (pl.heroAt !== null && /^reloading$/i.test(status)) status = '';   // POLISH_UC.md UC-PL43 step 1: on foot that is the CPU gunner's refused shot
+    if ((pl.heroAt !== null || ctl.isBot(s)) && /^reloading$/i.test(status)) status = '';   // POLISH_UC.md UC-PL43 step 1: on foot that is the CPU gunner's refused shot; UC-PL59 step 1: a bot's is noise
     (this.statusShown || (this.statusShown = []))[s] = status;
     // BOMBER_UC.md: the hero is on foot in the RAID, and on the beach inside the BATTLE when it has a hero (REMIX_UC RX10)
     const beach = m.phase === Phase.Raid || (m.onBeach && pl.heroAt !== null), onFoot = bombs && beach;
