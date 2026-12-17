@@ -52,9 +52,11 @@ function paint(mesh, vox, skin, shown) {
 }
 
 // Who plays whom: rigged characters from Meshy (void-titan/heroes/, the ones this site already owns).
-export const CAST = {coach: null, mags: 'kage', dez: 'storm', pigeon: 'echo', baker: 'rage', karate: 'volt', presser: 'shade', bigcoo: 'rivet', crumb: 'brew', auditor: 'zen', starch: 'tempo'};
+export const CAST = {kai: 'zen', coach: null, mags: 'kage', dez: 'storm', pigeon: 'echo', baker: 'rage', karate: 'volt', presser: 'shade', bigcoo: 'rivet', crumb: 'brew', auditor: 'zen', starch: 'tempo'};
 // the fighters made for this game so far; everyone else is still played by a stand-in from void-titan/heroes/
-const OWN = {mags: 'models/mags.glb', dez: 'models/dez.glb', coach: 'models/coach.glb', pigeon: 'models/dock-rat.glb', baker: 'models/butcher.glb', karate: 'models/suit.glb', starch: 'models/stark.glb'};
+const OWN = {mags: 'models/mags.glb', dez: 'models/dez.glb', coach: 'models/coach.glb', pigeon: 'models/dock-rat.glb', baker: 'models/butcher.glb', karate: 'models/suit.glb', starch: 'models/stark.glb', presser: 'models/enforcer.glb', bigcoo: 'models/big-cole.glb', crumb: 'models/mother-iron.glb', auditor: 'models/auditor.glb'};
+const BUILD = {bigcoo: 0.75};   // Big Cole is short in the leg, and fighters are scaled by the leg: without this he towers
+const lookOf = (l) => l === 'auditor' ? 'kai' : l;   // Kai used to share the Auditor's body, and old saves still say so
 export async function loadCast(onProgress) {
   const L = new T.GLTFLoader();
   L.setMeshoptDecoder(window.MeshoptDecoder);
@@ -102,7 +104,7 @@ function buildPuppet(kind, cast, clips) {
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
   });
   const actor = new Actor(T, root, clips);
-  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size, holding: null, held: null, was: null, clip: null, stateT: 0};
+  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0};
   p.mirror.forEach((m) => mats.push(m.material));
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(1 / p.scale); root.add(sh); p.shadow = sh;
@@ -680,7 +682,7 @@ export class View {
     for (const f of g.fighters) {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
-      const look = f.look || f.kind;
+      const look = lookOf(f.look) || f.kind;
       if (p && p.kind !== look) { dropPuppet(this.scene, p); p = null; }
       if (!p) { p = buildPuppet(look, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
