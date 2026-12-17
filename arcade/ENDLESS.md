@@ -37,3 +37,4 @@ Swarmbreak polish (one per tick, top first)
 - [x] Lobby party starts Smashed TV together (no link to send)
 - [x] Cabinet picture in arcade/cabinet.js matches the new game
 - [x] Drop `prototype`, last. Never touch arcade/places.js. Name and tank boss stay as RJ asked unless RJ says otherwise
+- [x] Tripo models in: grunt, gunner, brute, orb, mine, four prizes, gun, audience (12-16)
