@@ -22,6 +22,7 @@ const ROLE_NAME = { TANK: 'TANK', HEAL: 'HEALER', SUP: 'SUPPORT', DPS: 'DAMAGE' 
 
 // ring geometry for the hero select (world units: the deck is 28 wide, hero height 2.9)
 const HR = { R: 7.2, STEP: 0.47, Z0: 1.4, SHOW: 3.3 };
+const STAND = 0.41;   // rj-tripo-8: height of the pedestal's top, where the hero's feet go
 
 export function createSelect3d({ view, sfx, usable }) {
   const V = view.showcase, T = V.THREE, scene = V.scene, cam = V.camera;
@@ -44,15 +45,25 @@ export function createSelect3d({ view, sfx, usable }) {
   const slots = ROSTER.map((r, ch) => {
     const holder = new T.Group();
     const col = new T.Color(r.col);
-    const base = new T.Mesh(new T.CylinderGeometry(1.0, 1.15, 0.22, 40), new T.MeshStandardMaterial({ color: 0x15102b, metalness: 0.8, roughness: 0.35 }));
-    base.position.y = 0.11; base.receiveShadow = true; holder.add(base);
+
     const rim = new T.Mesh(new T.TorusGeometry(1.02, 0.045, 8, 64), new T.MeshBasicMaterial({ color: col.clone(), toneMapped: false }));
-    rim.rotation.x = Math.PI / 2; rim.position.y = 0.23; holder.add(rim);
-    const disc = new T.Mesh(new T.CircleGeometry(0.98, 40), new T.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.25), toneMapped: false }));
-    disc.rotation.x = -Math.PI / 2; disc.position.y = 0.221; holder.add(disc);
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.05; rim.scale.setScalar(1.24); holder.add(rim);
+    const disc = new T.Mesh(new T.CircleGeometry(0.74, 40), new T.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.25), toneMapped: false }));
+    disc.rotation.x = -Math.PI / 2; disc.position.y = STAND + 0.005; holder.add(disc);
     ring.add(holder);
-    return { ch, r, holder, rim, disc, hero: null, loading: false, mats: [], meshes: [], dark: null, k: 0, lockedNow: null };
+    return { ch, r, holder, rim, disc, stone: [], hero: null, loading: false, mats: [], meshes: [], dark: null, k: 0, lockedNow: null };
   });
+  // rj-tripo-8: each hero stands on props/hero-select-pedestal.glb, dimmed with its hero; the hero's colour is the inlay on top and a ring round the foot.
+  V.loader.load('props/hero-select-pedestal.glb', (gl) => {
+    const m = gl.scene, b = new T.Box3().setFromObject(m), n = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3());
+    m.position.set(-c.x, -b.min.y, -c.z);
+    for (const s of slots) {
+      const p = new T.Group(), q = m.clone(); p.add(q); p.scale.set(2.45 / n.x, 0.47 / n.y, 2.45 / n.z);
+      q.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); o.receiveShadow = true; s.stone.push({ m: o.material, base: o.material.color.clone() }); });
+      s.holder.add(p);
+    }
+    view.prewarm(slots.map((s) => s.holder), false).catch((e) => console.error('select3d: pedestal shader warm-up failed', e));
+  }, undefined, (e) => console.error('select3d: prop hero-select-pedestal failed to load', e));
   // The spot stays in the scene at intensity 0 off the hero screen: three.js keys every material's shader on the number of lights,
   // so hiding it rebuilt every shader in the scene at each screen change (a 2 s freeze, measured).
   const SPOT_I = 260, spot = new T.SpotLight(0xffffff, 0, 26, 0.5, 0.7, 2); scene.add(spot, spot.target);
@@ -64,7 +75,7 @@ export function createSelect3d({ view, sfx, usable }) {
     if (s.hero || s.loading) return s.p;
     s.loading = true;
     return s.p = V.showcaseHero(s.ch).then((h) => {
-      s.hero = h; h.group.position.y = 0.22; h.group.rotation.y = s.r.stick ? -1.1 : 0; s.holder.add(h.group);
+      s.hero = h; h.group.position.y = STAND; h.group.rotation.y = s.r.stick ? -1.1 : 0; s.holder.add(h.group);
       const seen = new Set();
       h.group.traverse((n) => { if (n.isMesh) { s.meshes.push(n); n.userData.orig = n.material; if (!seen.has(n.material)) { seen.add(n.material); s.mats.push(n.material); n.material.userData.base = n.material.color.clone(); } } });
       s.lockedNow = null;
@@ -97,6 +108,7 @@ export function createSelect3d({ view, sfx, usable }) {
       s.k = k;
       s.rim.material.color.set(s.r.col).multiplyScalar(0.25 + 1.6 * near);
       s.disc.material.color.set(s.r.col).multiplyScalar(0.06 + 0.4 * near);
+      for (const p of s.stone) p.m.color.copy(p.base).multiplyScalar(k);
       if (s.hero) {
         look3(s, k);
         s.hero.update(dt, t);
