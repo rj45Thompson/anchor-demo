@@ -81,6 +81,9 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - Tracers that show (they had never rendered: three r175 freezes instance matrices at 1000 instances or fewer), the static propellers cut off the modelled aircraft, and a start-up check that uploads pictures as pixels when the browser blocks GPU image copies (black sky and black aircraft in Brave).
 - Age gate: the first thing on a new device is YOU MUST BE 18 OR OVER TO PLAY, naming strong language and war violence, with I AM 18 OR OVER and LEAVE plates; nothing loads until it is answered and the answer is remembered. (RJ: "you have to be over 18 to play")
 - Loading film: while the game loads, 5.75 s of real Memphis Belle footage (1944, public domain) loops muted, a B-17 crewman smoking beside his bomber; SKIP or Space drops it, and a film that will not play is dropped by itself. (RJ: "show a guy smoking, like right before, while it's loading")
+- Being hit is seen and felt: each burst punches holes of light into the turret frame on the side the fire came from, with sparks, a jolt of the sight as big as the hit, and a buzz in a phone. (RJ: "When you get shot, there's no feeling")
+- More smoke: baked puffs where rounds strike a fighter, a string of them behind him as he is hit and as he goes down, and a baked fireball when he blows up. (RJ: "Maybe we could put some more puffs of smoke")
+- Distant fighters glint now and then: a half-second flash off the canopy every few seconds (about a tenth of the time), and the exhaust glow is faint at range so they stay hard to find. (RJ: "maybe the odd glint where the plane is")
 
 ## TICK LOG
 
@@ -130,6 +133,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16 age gate. Checked: play.py green (shows, nothing loads before it, remembered, LEAVE to the arcade, phone gate then PC ONLY card), frames read at 1280x720 and 915x412. Not checked: a real phone.
 - 2026-12-16: night raid part 2, the journey. Checked: rules test (journey phases, no steps, altimeter), play.py, frames at stars, cloud, break-out, city from each turret and the drop. Not checked: the rumble and thunder by ear, frame rate on a weak GPU, a phone in hand.
 - 2026-12-16 loading film. Checked: play.py green (plays muted and looping, hands over to the title, SKIP before the game is ready, film missing), frame read. Not checked: a slow real connection.
+- 2026-12-16 hit feel, smoke, glint. Checked: play.py green, with frames read for holes on the correct side, a smoke puff drawn by WebGPU and a glint at 1.5 km on and off; vibration checked with a stub on both phone sizes. Not checked: vibration in a real hand (iPhone Safari has no vibration), frame rate on a weaker GPU.
 
 ## MESHY CREDITS
 

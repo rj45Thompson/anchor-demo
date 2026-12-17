@@ -41,11 +41,42 @@ function particles(scene, n, map, additive) {
   };
 }
 
-export function makeCombat(scene, camera, skin, arrowEl) {
+// sun off a canopy comes in flashes, half a second every few seconds, each fighter on his own beat
+export function glintFlash(t, ph) {
+  const period = 2.6 + (ph * 0.618 % 1) * 2.4, x = (t + ph * 1.7) % period;
+  return x < 0.55 ? Math.sin(Math.PI * x / 0.55) ** 2 : 0;
+}
+
+function glintTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 34);
+  gr.addColorStop(0, 'rgba(255,250,230,1)'); gr.addColorStop(0.2, 'rgba(255,228,170,.55)'); gr.addColorStop(1, 'rgba(255,200,120,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.translate(64, 64);
+  for (let i = 0; i < 4; i++) {
+    g.rotate(Math.PI / 2);
+    g.fillStyle = 'rgba(255,240,200,.8)';
+    g.beginPath(); g.moveTo(0, -3); g.lineTo(62, 0); g.lineTo(0, 3); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const planes = new Map();
+  // puffs of baked smoke: each is left where it was made and carried back on the slipstream
+  const trails = [];
+  let puffGap = 0;
+  function puff(at, scale, emit = 0.45) {
+    if (!fx || trails.length >= 70) return;
+    const o = new THREE.Object3D();
+    o.position.fromArray(at);
+    trails.push({o, h: fx.play('smoke', {follow: o, scale, gain: 1.5}), t: 0, emit});
+  }
   const smoke = particles(scene, 420, blob('rgba(40,36,34,.95)', 'rgba(40,36,34,0)'), false);
   const fire = particles(scene, 260, blob('rgba(255,210,130,1)', 'rgba(255,90,10,0)'), true);
   const glintMap = blob('rgba(255,190,120,1)', 'rgba(255,80,20,0)');
+  const flashMap = glintTexture();
   const geo = new THREE.BoxGeometry(0.11, 0.11, 7);
   const tr = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 1024);
   tr.frustumCulled = false; tr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(tr);
@@ -103,6 +134,8 @@ export function makeCombat(scene, camera, skin, arrowEl) {
     }
   }
   const boom = (at, size) => {
+    fx?.play('explosion', {position: new THREE.Vector3().fromArray(at), scale: size * 1.2});
+    if (size >= 9) for (let i = 0; i < 4; i++) puff(at.map((c) => c + (Math.random() - 0.5) * size), size * 0.9, 0.7);
     p.fromArray(at);
     for (let i = 0; i < 14; i++) {
       v.randomDirection().multiplyScalar(size * (0.6 + Math.random() * 1.4));
@@ -111,7 +144,19 @@ export function makeCombat(scene, camera, skin, arrowEl) {
     }
   };
   return {
-    boom,
+    boom, puff,
+    // the play script holds this at 0 or 1 to read a frame; null is the real, intermittent sun
+    forceGlint: null,
+    glints: () => [...planes].map(([id, g]) => ({id, opacity: g.userData.flash.visible ? g.userData.flash.material.opacity : 0})),
+    puffs(dt) {
+      puffGap -= dt;
+      for (let i = trails.length - 1; i >= 0; i--) {
+        const q = trails[i], was = q.t;
+        q.t += dt; q.o.position.z += 42 * dt;
+        if (was < q.emit && q.t >= q.emit) q.h.stop();
+        if (q.t > q.emit + 3) { q.h.stop(true); trails.splice(i, 1); }
+      }
+    },
     flak(at, near) {
       p.fromArray(at);
       const s = near ? 11 : 26;
@@ -137,7 +182,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
         fire.add(p, v.set(0, 0.5, 26), 0.32, 1.6, 3.6, 1);
       }
     },
-    clear() { falling = []; shots.length = 0; jumpers = []; for (const im of [bombs, chutes]) { for (let i = 0; i < 1024; i++) im.setMatrixAt(i, HIDDEN); im.instanceMatrix.needsUpdate = true; } },
+    clear() { for (const q of trails.splice(0)) q.h.stop(true); falling = []; shots.length = 0; jumpers = []; for (const im of [bombs, chutes]) { for (let i = 0; i < 1024; i++) im.setMatrixAt(i, HIDDEN); im.instanceMatrix.needsUpdate = true; } },
     chute(at) { if (jumpers.length < 48) jumpers.push({x: at[0], y: at[1], z: at[2], t: 0, ph: Math.random() * 7}); },
     // one of ours in trouble: smoke streaming back from her, and flame once she is alight
     burn(at, alight, dt, small) {
@@ -152,6 +197,8 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       }
     },
     spark(at) {
+      fx?.play('sparks', {position: new THREE.Vector3().fromArray(at), scale: 3});
+      if (puffGap <= 0) { puffGap = 0.12; puff(at, 11); }
       p.fromArray(at);
       v.randomDirection().multiplyScalar(20);
       fire.add(p, v, 0.22, 2, 9, 1);
@@ -168,15 +215,25 @@ export function makeCombat(scene, camera, skin, arrowEl) {
           const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false}));
           s.position.set(0, -0.3, -3.2);
           g.add(s); g.userData.glint = s;
+          // and now and then the light catches his canopy
+          const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false, opacity: 0}));
+          g.add(f); g.userData.flash = f;
         }
+        // far off, the exhaust is only a faint ember: he is meant to be hard to find
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
         gl.visible = e.state !== 'down';
-        gl.material.opacity = (0.55 + 0.45 * far) * (0.7 + 0.3 * Math.sin(clock * 9 + e.ph) ** 2);
-        gl.scale.setScalar(0.013 + 0.013 * far);
+        gl.material.opacity = (0.55 - 0.33 * far) * (0.7 + 0.3 * Math.sin(clock * 9 + e.ph) ** 2);
+        gl.scale.setScalar(0.013);
+        const fl = g.userData.flash, flash = this.forceGlint ?? glintFlash(clock, e.ph);
+        fl.material.opacity = far * flash;
+        fl.visible = fl.material.opacity > 0.02 && e.state !== 'down';
+        fl.scale.setScalar(0.05 * (0.55 + 0.45 * flash));
         g.position.fromArray(e.p);
         v.fromArray(e.v);
         if (v.lengthSq() > 1) g.lookAt(p.copy(g.position).sub(v));
         if (e.state === 'down') g.rotateZ(e.fallT * 3.2);
+        // the flash sits a little toward the eye, or his own airframe hides it
+        if (fl.visible) { g.updateMatrixWorld(); fl.position.copy(g.worldToLocal(camera.getWorldPosition(p))).setLength(14); }
         for (const s of g.userData.spin) s.rotation.z = clock * 40;
         const hurt = e.state === 'down' ? 1 : 1 - e.hp / ENEMY.hp[e.kind];
         g.userData.puff -= dt;
@@ -185,6 +242,11 @@ export function makeCombat(scene, camera, skin, arrowEl) {
           // the air streams past toward the tail, so smoke is left behind
           smoke.add(g.position, p.set(0, 0, 60), e.state === 'down' ? 2.6 : 1.4, 3, e.state === 'down' ? 26 : 13, 0.5 + hurt * 0.4);
           if (e.state === 'down') fire.add(g.position, p.set(0, 0, 40), 0.45, 5, 12, 1);
+        }
+        g.userData.cloud = (g.userData.cloud || 0) - dt;
+        if (hurt > 0 && g.userData.cloud <= 0 && dt > 0) {
+          g.userData.cloud = e.state === 'down' ? 0.16 : 0.5 - 0.25 * hurt;
+          puff(e.p, e.state === 'down' ? 22 : 10 + 6 * hurt);
         }
         if (e.firing && dt > 0 && Math.random() < dt * 22 && shots.length < 240) {
           const from = g.position.clone(), prey = e.prey != null && b.squad.ships.find((x) => x.id === e.prey);

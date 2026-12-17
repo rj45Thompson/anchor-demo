@@ -1,6 +1,8 @@
 // D-Day: one bomb run, from a gunner's seat. This file owns the loop, the input and the screens.
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
+import {loadFx} from '../../vfx/lib/fx.js';
+import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT} from './rules.js';
 import {makeGauges} from './gauges.js';
@@ -47,7 +49,10 @@ const fighters = escorts().map((e) => {
 
 const mount = makeMount(camera);
 const rounds = makeRounds(scene);
-const combat = makeCombat(scene, camera, skin, $('#arrow'));
+// the baked smoke, sparks and fireballs; without them the game still flies, on its own sprites, and says so
+const fx = await loadFx(THREE, scene, ['fire', 'impact']).catch((e) => { console.error('D-Day: the effects did not load', e); return null; });
+const combat = makeCombat(scene, camera, skin, $('#arrow'), fx);
+const hits = makeHits(camera, fx);
 let battle = newBattle();
 // our squadmates, drawn where the rules say they are: burning, falling, gone
 function drawSquad(dt) {
@@ -79,7 +84,7 @@ function reset() {
     const [az, el] = STATIONS[id].home;
     S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
   }
-  rounds.live.length = 0; guncam.reset(); combat.clear(); combat.update(battle, 0); setStation('ball');
+  rounds.live.length = 0; guncam.reset(); combat.clear(); hits.clear(); combat.update(battle, 0); setStation('ball');
   own.visible = true; own.position.set(0, 0, 0); own.rotation.set(0, 0, 0);
 }
 const A = [0, 0, 0], B = [0, 0, 0];
@@ -353,8 +358,8 @@ function aimCamera(t) {
   if (camera.view?.enabled) camera.clearViewOffset();
   [px, py, pz] = st.pivot;
   camera.position.set(px, py, pz);
-  const j = shake * 0.0022;
-  camera.rotation.set(el + (Math.random() - 0.5) * j, -az + (Math.random() - 0.5) * j, 0, 'YXZ');
+  const j = shake * 0.0022, [jx, jy, jr] = hits.kick();
+  camera.rotation.set(el + (Math.random() - 0.5) * j + jx, -az + (Math.random() - 0.5) * j + jy, jr, 'YXZ');
 }
 
 function step(dt) {
@@ -460,12 +465,18 @@ function step(dt) {
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
     hitT -= dt; hurtT -= dt;
-    let shooter = null;
-    for (const e of battle.enemies) if (e.firing && (!shooter || Math.hypot(...e.p) < Math.hypot(...shooter.p))) shooter = e;
+    let shooter = null, atUs = null;
+    for (const e of battle.enemies) {
+      if (!e.firing) continue;
+      if (!shooter || Math.hypot(...e.p) < Math.hypot(...shooter.p)) shooter = e;
+      if (e.prey == null && (!atUs || Math.hypot(...e.p) < Math.hypot(...atUs.p))) atUs = e;
+    }
+    if (flying() && !coop.on) hits.watch(battle.damage, ev.find((e) => e.type === 'flak' && e.near)?.p || atUs?.p);
     if (shooter && hurtT < 0.2) { hurtFrom(shooter.p); if (coop.on) coop.buzz(110); }
     $('#hurt').style.opacity = battle.phase === 'run' ? Math.max(0, hurtT / 0.55).toFixed(2) : 0;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
+  if (S.mode !== 'pause') { hits.update(dt); combat.puffs(dt); fx?.update(dt, camera); }
   combat.point(battle, flying() && S.moving <= 0 && !coop.on);
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
@@ -515,7 +526,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {coop, guncam, sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {combat, hits, fx, coop, guncam, sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

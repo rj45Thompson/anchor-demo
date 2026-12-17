@@ -1,5 +1,5 @@
 # Plays D-Day in headless system Chrome (WebGPU) and saves frames to look at.  py -3 dday/tests/play.py <frames-folder>
-import functools, http.server, pathlib, sys, tempfile, threading
+import functools, http.server, io, pathlib, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -43,6 +43,70 @@ def check(ok, what):
     print('ok  ' if ok else 'FAIL', what, flush=True)
     if not ok:
         bad.append(what)
+
+
+def diff(a, b, box=None, bright=None):
+    from PIL import Image, ImageChops, ImageStat
+    x, y = (Image.open(io.BytesIO(k)).convert('L').crop(box) for k in (a, b))
+    d = ImageChops.subtract(y, x)
+    if bright:
+        return sum(d.histogram()[bright:])
+    return ImageStat.Stat(d).mean[0]
+
+
+def feel(page):
+    # being hit, the smoke and the glint, each read off the picture the player gets; the battle is held still for it
+    check(page.evaluate('__dday.hits.count') > 0, 'fighters firing on us punch hits into the turret')
+    page.evaluate('__dday.S.mode = "look"; __dday.battle.enemies.length = 0; __dday.battle.wave = 99; __dday.hits.clear(); __dday.combat.clear(); __dday.aimAt(0.7, 0.45)')
+    page.wait_for_timeout(2500)
+    a0 = page.screenshot()
+    page.wait_for_timeout(300)
+    a = page.screenshot()
+    seen = page.evaluate("""() => { const c = __dday.camera, p = c.position.clone().set(-400, 0, -100).applyMatrix4(c.matrixWorld);
+      __dday.hits.hit(p.toArray(), 1); return __dday.hits.last; }""")
+    kick = page.evaluate('new Promise(r => setTimeout(() => r(__dday.hits.kick()), 20))')
+    page.wait_for_timeout(60)
+    b = page.screenshot(path=str(OUT / '07b-hit-from-the-left.png'))
+    L, R = (0, 280, 420, 720), (860, 0, 1280, 480)
+    # the sky twinkles, so each side is measured against two frames with no hit in them
+    left, right = diff(a, b, L, 90) - diff(a0, a, L, 90), max(0, diff(a, b, R, 90) - diff(a0, a, R, 90))
+    check(abs(abs(seen['angle']) - 3.1416) < 0.15 and left > 400 and left > 4 * right, f'fire from the left punches holes of light into the left of the frame ({left} bright px left, {right} right)')
+    check(sum(map(abs, kick)) > 0.001 and seen['amp'] > 0.03, f'and jolts the sight ({seen["amp"]:.3f} rad for a full hit)')
+    soft = page.evaluate('(__dday.hits.clear(), __dday.hits.hit([0, 500, 0], 0.2), __dday.hits.last.amp)')
+    check(soft < seen['amp'] / 2, 'a single round jolts it far less')
+    page.evaluate('__dday.hits.clear(); __dday.aimAt(0.7, 0.45)')
+    page.wait_for_timeout(2500)
+    a = page.screenshot()
+    page.wait_for_timeout(900)
+    a2 = page.screenshot()
+    page.evaluate("""() => { const c = __dday.camera; window.__puff = c.position.clone().set(0, 0, -110).applyMatrix4(c.matrixWorld); __dday.combat.puff(__puff.toArray(), 22, 4); }""")
+    page.wait_for_timeout(1500)
+    at = page.evaluate('(() => { const q = __puff.clone(); q.z += 42 * 1.4; q.project(__dday.camera); return [(q.x + 1) * 640, (1 - q.y) * 360]; })()')
+    b = page.screenshot(path=str(OUT / '07c-smoke-puff.png'))
+    x, y = min(1200, max(80, int(at[0]))), min(640, max(80, int(at[1])))
+    box = (x - 70, y - 70, x + 70, y + 70)
+    from PIL import Image, ImageStat
+    lum = lambda k: ImageStat.Stat(Image.open(io.BytesIO(k)).convert('L').crop(box)).mean[0]
+    still, puffed = abs(lum(a2) - lum(a)), abs(lum(b) - lum(a2))
+    check(puffed > still + 2, f'a baked smoke puff is drawn by WebGPU ({puffed:.1f} against {still:.1f} for an empty sky)')
+    page.evaluate('__dday.combat.clear()')
+    page.evaluate("""() => { const c = __dday.camera, q = c.position.clone().set(90, 40, -1500).applyMatrix4(c.matrixWorld);
+      __dday.combat.forceGlint = 0;
+      __dday.battle.enemies.push({id: 950, kind: 'bf109', hp: 12, p: q.toArray(), v: [3, 0, 0], state: 'run', passes: 1, aim: [0, 0, 0], t: 0, firing: false, ph: 0}); }""")
+    page.wait_for_timeout(2500)
+    a = page.screenshot(path=str(OUT / '07d-glint-off.png'))
+    at = page.evaluate("""() => { const c = __dday.camera, q = c.position.clone().fromArray(__dday.battle.enemies[0].p).project(c); __dday.combat.forceGlint = 1; return [(q.x + 1) * 640, (1 - q.y) * 360]; }""")
+    page.wait_for_timeout(500)
+    b = page.screenshot(path=str(OUT / '07e-glint-on.png'))
+    box = (int(at[0]) - 40, int(at[1]) - 40, int(at[0]) + 40, int(at[1]) + 40)
+    lit = diff(a, b, box, 60)
+    check(lit > 25, f'a fighter 1.5 km off glints where he is ({lit} px brighter)')
+    share = page.evaluate("""async () => { const {glintFlash} = await import('./js/combat.js'); let lit = 0;
+      for (let ph = 0; ph < 7; ph += 0.5) for (let t = 0; t < 120; t += 0.02) lit += glintFlash(t, ph) > 0.2;
+      return lit / (14 * 6000); }""")
+    check(0.04 < share < 0.2, f'and only now and then: he shows for {share:.0%} of the time')
+    page.evaluate('__dday.combat.forceGlint = null; __dday.battle.enemies.length = 0; __dday.combat.clear(); __dday.S.mode = "play"')
+    page.wait_for_timeout(400)
 
 
 with sync_playwright() as p:
@@ -248,6 +312,8 @@ with sync_playwright() as p:
     page.evaluate('clearInterval(__track); __dday.fire(false); __dday.aimAt(2.9, 0.2)')
     page.wait_for_timeout(700)
     page.screenshot(path=str(OUT / '10-arrow.png'))
+
+    feel(page)
 
     # flak over the coast
     page.evaluate('__dday.battle.wave = 99; __dday.battle.enemies.length = 0; __dday.battle.t = 318; __dday.battle.damage = 10; __dday.aimAt(2.4, 0.3)')
@@ -565,6 +631,8 @@ with sync_playwright() as p:
         m.screenshot(path=str(OUT / f'06-{name}-firing.png'))
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         check(m.evaluate('__dday.S.guns.ball.ammo') < n0, f'{name}: holding FIRE fires')
+        buzzed = m.evaluate('(() => { const got = []; navigator.vibrate = (ms) => (got.push(ms), true); __dday.hits.hit([0, 0, -100], 0.9); return got; })()')
+        check(len(buzzed) == 1 and buzzed[0] > 150, f'{name}: a hard hit on the ship buzzes the phone {buzzed}')
         m.tap('#tPause')
         m.wait_for_timeout(400)
         check(m.evaluate('__dday.S.mode') == 'pause', f'{name}: PAUSE pauses')
