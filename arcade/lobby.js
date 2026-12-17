@@ -55,9 +55,9 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function build() {
     if (built) return; built = true;
     hall = buildHall(V, root, {high: DETAIL === 'high'}); mood = createMood(V, ORG);
-    board = signBoard(3.4, 2.1, -6.4, 5.0, -6.4); root.add(board.mesh); board.refresh = ROOM === 'school' ? () => board.set(BOARD) : () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    board = ROOM === 'school' ? signBoard(3.4, 2.1, -6.4, 5.0, -6.4) : signBoard(3.4, 2.1, -7.1, 7.1, -8.0); root.add(board.mesh); board.refresh = ROOM === 'school' ? () => board.set(BOARD) : () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
     const warm = new T.PointLight(0x22e4ff, 45, 30, 1.4), cool = new T.PointLight(0xff2fb3, 45, 26, 1.4);   // neon from both wings
-    warm.position.set(-6, 5, -1); cool.position.set(6, 5, -1); root.add(warm, cool);
+    const wing = ROOM === 'school' ? 6 : 15; warm.position.set(-wing, 5, -1); cool.position.set(wing, 5, -1); if (ROOM !== 'school') for (const l of [warm, cool]) { l.distance = 48; l.intensity = 75; } root.add(warm, cool);
   }
 
   /* ---------------- players ---------------- */
@@ -301,11 +301,22 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     // the whole horseshoe from the door on a wide screen; higher and close behind the player on an upright one
     const up = Math.max(0, Math.min(1, (1.5 - cam.aspect) / 0.9)), short = innerHeight < 500 ? 1 - up : 0;
     const px = a ? a.x : 0, dz = a ? (a.z - 2.6) * (0.35 + 0.45 * up) : 0, fx = px * (0.3 + 0.55 * up);
-    const C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
+    let C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
     cam.fov = 42 + 20 * up;
+    let ex = fx, ez = dz;
+    if (ROOM !== 'school') {
+      // the wide hall: the whole room from the middle of the floor, and the camera comes down and follows as the player walks to a machine or a wing
+      const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+      const az = a ? a.z : 2.6, w = Math.max(sm((2.3 - az) / 4.5), sm((Math.abs(px) - 3.5) / 7)), bl = (u, v) => u + (v - u) * w;
+      const far = {y: 11.4 + 5.6 * up - 2.6 * short, z: 19.5 + 2 * up - 3.2 * short, ly: 2.6 - 1.2 * up, lz: -3 - 0.8 * up};
+      const near = {y: 7.4 + 3.6 * up - 1.2 * short, z: az + 11.2 + 0.6 * up - 2.6 * short, ly: 2.0 - 0.8 * up, lz: az - 3.2};
+      C = {y: bl(far.y, near.y), z: bl(far.z, near.z), ly: bl(far.ly, near.ly), lz: bl(far.lz, near.lz)};
+      cam.fov = 42 + 20 * up; ez = 0;
+      const lim = Math.max(0, WALK.x - 5 + 3.5 * up); ex = bl(px * 0.3, Math.max(-lim, Math.min(lim, px * 0.92)));
+    }
 
     if (board) board.mesh.visible = up < 0.5;   // an upright screen would cut the score board in half
-    eye.set(ORG[0] + mix(fx, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + dz, focus.z + 6.5)); look.set(ORG[0] + mix(fx, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + dz, focus.z - 2));
+    eye.set(ORG[0] + mix(ex, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + ez, focus.z + 6.5)); look.set(ORG[0] + mix(ex, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + ez, focus.z - 2));
     shot.k += (shot.to - shot.k) * Math.min(1, dt * 5); if (Math.abs(shot.to - shot.k) < 0.002) shot.k = shot.to;
     if (shot.k > 0 && a) {   // arcade-profile: the eye in front of the hero's face, looking back at it
       const k = shot.k, sx = ORG[0] + a.x + shot.side;
