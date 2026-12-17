@@ -486,7 +486,7 @@ function act(g, f, inp) {
   if (!free(f)) return;
   const b = f.buffer; f.buffer = null;
   if (b) {
-    if (b.k !== 'grab') turn(g, f, inp, 2.4, 0.8);
+    if (b.k !== 'grab') turn(g, f, inp, 3.6, 1.5);
     if (b.k === 'jump' && legs(f)) { set(f, 'jump'); f.vy = legs(f) === 2 ? 9.6 : 7.4; g.events.push({type: 'jump', x: f.x, z: f.z}); return; }
     if (f.held != null) {   // holding a person: any attack throws them
       startMove(g, f, 'hurl'); return;
