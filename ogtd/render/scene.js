@@ -130,6 +130,30 @@ export class View {
     });
   }
 
+  /** The painted ground (assets/art/SOURCES.txt): laid by world position, so it runs across the tiles; the kit's flat colour stands until it loads. */
+  paintGround(mat) {
+    const file = mat.name === 'grass' ? 'grass-ground.webp' : null;
+    if (!file) return;
+    this.groundTex ||= {};
+    const e = this.groundTex[file] ||= { u: { value: null }, on: { value: 0 } };
+    if (!e.u.value) {
+      e.u.value = new THREE.TextureLoader().load(new URL('../assets/art/' + file, import.meta.url).href, () => { e.on.value = 1; });
+      Object.assign(e.u.value, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
+    }
+    mat.onBeforeCompile = (s) => {
+      s.uniforms.uGround = e.u; s.uniforms.uGroundOn = e.on;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGround;').replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 gp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          gp = instanceMatrix * gp;
+        #endif
+        vGround = (modelMatrix * gp).xz * 0.45;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGround; uniform sampler2D uGround; uniform float uGroundOn;').replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uGround, vGround).rgb, uGroundOn);`);
+    };
+    mat.customProgramCacheKey = () => file;
+  }
+
   setBoard(b) {
     this.b = b; this.drawnVer = -1;
     this.board.clear();
@@ -144,6 +168,7 @@ export class View {
         geo.translate(-c.x, -box.max.y, -c.z); geo.scale(1 / dim.x, 1, 1 / dim.z);
         const mat = o.material.clone();
         if (tint) mat.color.multiply(new THREE.Color(tint(mat)));
+        this.paintGround(mat);
         const im = new THREE.InstancedMesh(geo, mat, cells.length);
         im.receiveShadow = !touch;
         const m = new THREE.Matrix4(), col = new THREE.Color();
