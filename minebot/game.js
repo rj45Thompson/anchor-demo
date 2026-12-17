@@ -92,6 +92,7 @@ export function step(w, rules, dt = 0.05) {
   }
   // the drone follows its first doable rule
   const i = decide(w, rules); d.rule = i; d.act = i < 0 ? 'IDLE' : rules[i].a;
+  (w.spent || (w.spent = {}))[d.act] = (w.spent[d.act] || 0) + dt;   // for the end card: what the shift was spent on
   const home = dist(d, BASE) < BASE.r + 6;
   if (d.act === 'MINE') {
     const o = nearest(d, w.ore);

@@ -28,7 +28,7 @@ const naive = end(STARTER), smart = end(GOOD);
 check(naive.over === 'lost', 'the starter rules lose to the pirates (the game needs reprogramming): ' + naive.over + ' wave ' + naive.wave);
 check(smart.earned > naive.earned, 'a defended, repairing AI earns more: ' + Math.round(smart.earned) + ' vs ' + Math.round(naive.earned));
 check(smart.over !== 'lost', 'a sensible AI holds the base: ' + smart.over + ' wave ' + smart.wave + ' base ' + Math.round(smart.base.hull));
-// the second act (design review 12-16): waves 6-7 bring armour, and upgrading the turrets is the answer to it
+// the second act (design review 12-16): waves 6 to 10 bring armour, and upgrading the turrets is the answer to it
 const five = 'When my cargo is full, sell it. Run home when I am hurt, shoot pirates that are near, build turrets when I can afford them, ';
 const wins = (text) => { let n = 0; for (let s = 1; s <= 24; s++) n += run(parseWords(text), FIRST_WAVE + WAVE_LEN * WAVES + 60, s).over === 'won'; return n; };
 const plain = wins(five + 'mine ore.'), upg = wins(five + 'upgrade turrets when I can afford them, mine ore.');
