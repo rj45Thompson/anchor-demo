@@ -12,7 +12,7 @@ const touch = matchMedia('(pointer: coarse)').matches;
 
 // Loaded before the game starts: the board, the two basic towers and the enemies of the first waves.
 const MODELS = {
-  castle: 'castle', cannon: 'cannon', tower: 'tower', goblin: 'goblin', knight: 'knight', kite: 'kite', bomb: 'bomb',
+  castle: 'castle_bare', cannon: 'cannon', tower: 'tower', goblin: 'goblin', knight: 'knight', kite: 'kite', bomb: 'bomb',
   rockS: 'rock_small', rockL: 'rock_large', houseA: 'house_a', houseB: 'house_b',
   grass: 'ground_grass', straight: 'ground_pathStraight', bend: 'ground_pathBend', stone: 'stone_smallA', log: 'log',
 };
@@ -168,16 +168,24 @@ export class View {
     for (let z = -M; z < b.rows + M; z++) for (let x = -M; x < b.cols + M; x++) {
       const inside = x >= 0 && z >= 0 && x < b.cols && z < b.rows;
       if (!inside) { out.push([x, z, (x + z) & 1 ? 0.68 : 0.72]); continue; }
-      if (path.has(x + ',' + z)) laneTile(x, z); else grass.push([x, z, (x + z) & 1 ? 0.9 : 1]);
+      const gate = b.kind !== 'maze' && x === b.castle[0] && z === b.castle[1]; // the road runs on up to the castle door
+      if (path.has(x + ',' + z) || gate) laneTile(x, z); else grass.push([x, z, (x + z) & 1 ? 0.9 : 1]);
     }
     tileMesh('grass', grass.concat(out));
+    // the road tiles are sunk a little below the grass and have no end walls: without ground under them the sky shows through
+    this.underlay ||= new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#5a3f28', roughness: 1 }));
+    this.underlay.scale.set(b.cols + 2 * M, 1, b.rows + 2 * M); this.underlay.position.y = -0.12;
+    this.board.add(this.underlay);
     if (straight.length) tileMesh('straight', straight);
     if (bend.length) tileMesh('bend', bend);
 
     const put = (key, size, x, z, ry = 0, opts = {}) => {
       const o = this.make(key, size, opts); o.position.set(x + 0.5 - b.cols / 2, 0, z + 0.5 - b.rows / 2); o.rotation.y = ry; this.board.add(o); return o;
     };
-    const castle = put('castle', 2.3, b.castle[0], b.castle[1] + 0.35, Math.PI, { max: 2.9 });
+    // No lawn of its own (that clipped the road and the board). Set back so its walls stay off the squares you can build on,
+    // and a little into the ground so the foot of the walls is buried.
+    const castle = put('castle', 1.83, b.castle[0], b.castle[1] + 1.12, Math.PI, { max: 1.95 });
+    castle.position.y = -0.17;
     this.castle = castle;
     put('houseA', 1.5, -2.6, b.rows * 0.3, 0.7, { max: 2.2 });
     put('houseB', 1.5, b.cols + 1.7, b.rows * 0.66, -0.9, { max: 2.2 });
@@ -191,7 +199,7 @@ export class View {
   decorate() {
     const b = this.b, spots = {};
     const add = (k, size, x, z, ry, max = 2.6) => (spots[k] ||= []).push({ size, x, z, ry, max });
-    add('portal', 1.5, b.portal[0], b.portal[1] - 0.55, 0, 1.6);
+    add('portal', 1.5, b.portal[0], b.portal[1] - 0.92, 0, 1.6); // clear of the first row, where towers go
     add('shrine', 0.9, -2.2, b.rows * 0.72, 0.5, 2);
     add('campfire', 0.55, -1.6, b.rows * 0.42, 0.3, 1);
     add('obelisk', 1.7, b.cols + 1.3, b.rows * 0.42, -0.5, 1);
