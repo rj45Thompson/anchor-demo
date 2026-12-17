@@ -17,13 +17,15 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Couch scenarios
-Tested: player 1 taps frets before player 2 joins (join) · a double tap on green (join) · a phone joins mid-song (join) · reload mid-song · 5 s screen lock · tab closed and QR re-scanned mid-song · second song with no refresh · both press Play it again at once · one pauses, the other unpauses · a third person scans in on the results (all rejoin) · one tap on Stop · a stray click on Close mid-song (couch) · the TV page refreshed (rejoin) · a fifth person scans (rejoin) · TV 200 ms late (couch, LAG_MS=200).
-Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
+Tested: player 1 taps frets before player 2 joins (join) · a double tap on green (join) · a phone joins mid-song (join) · reload mid-song · 5 s screen lock · tab closed and QR re-scanned mid-song · second song with no refresh · both press Play it again at once · one pauses, the other unpauses · a third person scans in on the results (all rejoin) · one tap on Stop · a stray click on Close mid-song (couch) · the TV page refreshed (rejoin) · a fifth person scans (rejoin) · both phones drop at once (rejoin) · TV 200 ms late (couch, LAG_MS=200).
+Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · the laptop sleeps and wakes between songs · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
-- [ ] Band, bassist: give the bass member `body: "models/player_bass.glb"` (tripo-out/jukebox/band_bass.glb) the way the guitarist is done (js/puppet.js copies the pose; check instrument.js still puts the bass in their hands). Look at frames, 55+ fps in split.
 - [ ] Band, drummer: same with band_drums.glb; drummer.js finds hands and sticks by bone name, so check the sticks and the stool. drumstick.glb and drum-stool.glb after.
 - [ ] Band, keys: same with band_keys.glb; the robot may not be a Mixamo rig, in which case it needs a clip from anchor-demo/anim instead.
+- [ ] The singer stands right behind the bassist's guitar neck on the menu and reads as one tangled figure; move one of them so all five band members have their own silhouette.
+- [ ] Menu top bar mixes a metal Back plate and a metal How to play with flat pink and blue pills for part and difficulty; give the part and difficulty switches the slot / slot-on plates.
+- [ ] The pink lane glow on the menu runs off the left edge of the runway and past the green catcher; keep it inside the rails.
 - [ ] Tripo props, one per tick, each only if it looks better in the frame: the chrome bridge bar for the hit line (no dependency, try first), drumsticks and the drum throne for the drummer. band_keys.glb goes with the band swap. All in tripo-out/jukebox/.
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
@@ -66,6 +68,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - [ ] Menu catchers: with nothing playing the five new catchers all sit dark. Light them one after another on the beat so the menu feels live.
 
 ## Done
+- 12-17 tick 21: new Tripo bassist on stage, same puppet as the guitarist. New checks: the bassist is the new model (couch), and both phones dropping at once come back as the same two players (rejoin).
 - 12-16 tick 19: new Tripo guitarist on stage, fretting and strumming in time. js/puppet.js copies the old model's animated pose onto the new rig every frame, so the existing clip and guitar are reused. New couch check; tick.sh ALL GREEN on a quiet machine.
 - 12-16 tick 18: on a phone held sideways the help card waits behind a How to play button and the TV-delay picker is gone, so the stage and band show. Two checks failed before, pass after; "a fifth person scans in" tested (told the game is full). tick.sh ALL GREEN.
 - 12-16 (not done, on purpose): the Tripo guitar neck has six strings and its own fret wires, against our five lanes and beat-timed fret lines. It would make notes harder to read, so the built fretboard stays.
@@ -110,3 +113,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-16 tick 18: landscape-phone menu; couch scenario: fifth person scans. Tripo neck looked at and declined with reason. No relay deploy.
 - 12-16 tick 19: guitarist swapped to the Tripo player via puppet.js. The gate was red twice from machine load (A/B: it froze worse without the change), green once the CPU was free. No relay deploy.
 - 12-16 tick 20 (upgrade): the two repeat time-wasters in ticks 15-19 were red gates from a pinned CPU (other agents) and pushes bouncing off other games' pushes. tick.sh now waits for the CPU before each browser test; ship.sh rebases and retries a refused push up to five times. No game changes.
+- 12-17 tick 21: bassist swapped to the Tripo player; acted out both phones dropping at once and made it a rejoin check. 3 new rows from the menu screenshot. No relay deploy.

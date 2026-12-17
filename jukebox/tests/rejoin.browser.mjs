@@ -153,6 +153,13 @@ try {
   await wait(4500);
   check("and player 2 plays the next song on the same phone", await reaches(p2));
 
+  // both phones drop at the same moment (the Wi-Fi blinks) and come back
+  await Promise.all([p1.reload(), p2.reload()]);
+  await Promise.all([p1, p2].map((p) => p.waitForFunction(() => !document.getElementById("pad").hidden, null, { timeout: 25000, polling: 200 }).catch(() => {})));
+  const seatsBack = await Promise.all([p1, p2].map((p) => p.evaluate(() => document.getElementById("seatTag").textContent)));
+  check("both phones dropping at once come back as the same two players", seatsBack.join() === "Player 1,Player 2", seatsBack.join());
+  check("and the song they were in still hears them", await reaches(p2));
+
   // a fifth person tries to scan in: four is the most, and they are told so
   const extra = async () => {
     const c = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
