@@ -486,7 +486,7 @@ function applySnap(n) {
   $('#cover').hidden = !show;
   if (show) $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.';
   if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); say(ROOMS[n.r].name, 2); }
-  n.p.forEach(([on, x, z, f, alive, lives, cash, gun], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (i ? 'them' : 'me') : null, to: {x, z}, f, alive, lives, cash, gun}); });
+  n.p.forEach(([on, x, z, f, alive, lives, cash, gun], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun}); });
   queue.length = n.left;
   const seen = new Set();
   foes.length = 0;
