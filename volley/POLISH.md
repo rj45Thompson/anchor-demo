@@ -3,9 +3,8 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. WAITING on an AAA source: UI art (logo, planks, board, scoreboard plank, buoys, stick, bitmap font) was drawn by tests/make_ui.py; replace with art from a professional tool.
-2. WAITING on an AAA source: sand texture, sea cubes, sky, clouds and court lines are code-built in world.js; needs professional textures (the Tripo MCP has no image generator).
-3. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti is drawn in code; replace with professional art and effects.
+1. WAITING on an AAA source: sand texture, sea cubes, sky, clouds and court lines are code-built in world.js; needs professional textures (the Tripo MCP has no image generator).
+2. WAITING on an AAA source: the six ad boards (coming from the Tripo batch after Dec 18), the arcade cabinet picture and the confetti are still drawn in code.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -54,6 +53,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - The crowd is a mix of both Tripo spectators, man and woman, each in different clothes.
 - The scoreboard frame, bleachers, palm trees and parasols are the Tripo models. The batch's boy and girl players were not used: they are adult-proportioned, and the look RJ chose is the big-headed kids.
 - Rooftop skyscrapers, boardwalk lamp posts, the cooler and the seagulls are the Tripo models. That is every 3D model on the list.
+- Logo, menu planks, panels, touch buttons, joystick and pause are professional art from the Tripo batch; the script that drew the old ones is gone. The bitmap font is unchanged.
 
 ## WAITING ON RJ
 
@@ -110,3 +110,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 41: second Tripo spectator mixed into the crowd. Checked: unit tests, full play.py, a frame on the court. Not checked: frame rate on a real phone.
 - 2026-12-16 tick 42: Tripo props fitted (scoreboard frame, bleachers, palms, parasols); kept the existing kids. Checked: unit tests, full play.py, a frame on the court. Not checked: frame rate on a real phone.
 - 2026-12-16 tick 43: last Tripo scenery fitted. Checked: unit tests, full play.py, a frame of each of the four venues. Not checked: frame rate on a real phone.
+- 2026-12-16 tick 44: UI art from the batch fitted. Checked: unit tests, full play.py, title and menus on PC, controls and pause on phone landscape, title upright. Not checked: a real phone.
