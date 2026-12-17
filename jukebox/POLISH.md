@@ -21,6 +21,7 @@ Tested: player 1 taps frets before player 2 joins (join) · a double tap on gree
 Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · a fifth person scans · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
+- [ ] Fret catcher buttons: replace the code-built receptors with the Tripo model (C:/Users/r_jay/.claude/games-polish/tripo-out/jukebox/fret-catcher-button.glb; meshopt, needs setMeshoptDecoder; pivot bottom-centre; tint the cap per lane). Done when all five catchers are the model in their lane colours, still sink and light on a press, on both highways in split screen, at 55+ fps. Note gem and fretboard are coming in the same folder.
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
