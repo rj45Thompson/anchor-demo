@@ -382,33 +382,40 @@ function buildNet(src) {
   }
 }
 
-// One spectator model, drawn a hundred times; each gets their own clothes by turning the hue of the blues and greens.
-function buildCrowd(src) {
-  const {geo, material} = meshOf(src);
-  geo.rotateY(-Math.PI / 2);
-  const per = 34, rows = 3, count = per * rows, hue = new Float32Array(count);
-  const mat = material.clone();
-  mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = 'attribute float aHue;\nvarying float vHue;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHue = aHue;');
-    sh.fragmentShader = 'varying float vHue;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      {
-        vec3 c = diffuseColor.rgb;
-        float cloth = smoothstep(1.15, 1.5, max(c.g, c.b) / max(c.r, 0.004));
-        vec3 ax = vec3(0.57735);
-        vec3 turned = c * cos(vHue) + cross(ax, c) * sin(vHue) + ax * dot(ax, c) * (1.0 - cos(vHue));
-        diffuseColor.rgb = mix(c, max(turned, vec3(0.0)), cloth);
-      }`);
-  };
-  mat.customProgramCacheKey = () => 'crowd';
-  crowd = new T.InstancedMesh(geo, mat, count);
-  crowd.frustumCulled = false;
+// Two spectator models, drawn a hundred times between them; each gets their own clothes by turning the hue of what they are wearing.
+const CLOTH = [
+  'smoothstep(1.15, 1.5, max(c.g, c.b) / max(c.r, 0.004))',                                 // his: the blues and greens
+  'smoothstep(0.55, 0.65, c.g / max(c.r, 0.004)) * (1.0 - smoothstep(0.25, 0.4, c.b / max(c.g, 0.004)))',   // hers: the yellows
+];
+function buildCrowd(srcs) {
+  const per = 34, rows = 3, groups = srcs.map(() => []);
   for (let row = 0; row < rows; row++) for (let j = 0; j < per; j++) {
-    hue[row * per + j] = rnd() * Math.PI * 2;
-    crowdData.push({x: (j - per / 2) * 1.07 + (row % 2) * 0.5, y: 0.6 + row * 0.75, z: -D - 2.3 - row * 0.95,
+    groups[rnd() < 0.5 ? 0 : 1].push({x: (j - per / 2) * 1.07 + (row % 2) * 0.5, y: 0.6 + row * 0.75, z: -D - 2.3 - row * 0.95,
       k: rnd() * 6, hop: 0.6 + rnd() * 0.7, size: 1.32 + rnd() * 0.22, turn: (rnd() - 0.5) * 0.7});
   }
-  geo.setAttribute('aHue', new T.InstancedBufferAttribute(hue, 1));
-  scene.add(crowd);
+  crowd = srcs.map((src, n) => {
+    const {geo, material} = meshOf(src);
+    geo.rotateY(-Math.PI / 2);
+    const mat = material.clone();
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'attribute float aHue;\nvarying float vHue;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHue = aHue;');
+      sh.fragmentShader = 'varying float vHue;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          vec3 c = diffuseColor.rgb;
+          float cloth = ${CLOTH[n]};
+          vec3 ax = vec3(0.57735);
+          vec3 turned = c * cos(vHue) + cross(ax, c) * sin(vHue) + ax * dot(ax, c) * (1.0 - cos(vHue));
+          diffuseColor.rgb = mix(c, max(turned, vec3(0.0)), cloth);
+        }`);
+    };
+    mat.customProgramCacheKey = () => 'crowd' + n;
+    geo.setAttribute('aHue', new T.InstancedBufferAttribute(Float32Array.from(groups[n], () => rnd() * Math.PI * 2), 1));
+    const mesh = new T.InstancedMesh(geo, mat, groups[n].length);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  });
+  crowdData = groups;
 }
 
 function drawBoard(m) {
@@ -461,8 +468,8 @@ export async function init(canvas) {
       }
     }
   };
-  let ballSrc, netSrc, fanSrc;
-  [ballSrc, netSrc, fanSrc, ...models] = await Promise.all(['volleyball', 'net-and-posts', 'spectator-man', ...KIDS].map(get));
+  let ballSrc, netSrc, fanSrc, fan2Src;
+  [ballSrc, netSrc, fanSrc, fan2Src, ...models] = await Promise.all(['volleyball', 'net-and-posts', 'spectator-man', 'spectator-woman', ...KIDS].map(get));
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
@@ -475,7 +482,7 @@ export async function init(canvas) {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, {left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 45});
   scene.add(sun);
-  buildBeach(); buildNet(netSrc); buildCrowd(fanSrc); buildBall(ballSrc); setVenue(0);
+  buildBeach(); buildNet(netSrc); buildCrowd([fanSrc, fan2Src]); buildBall(ballSrc); setVenue(0);
   // the effects come in behind the title: a match is playable before they arrive
   loadFx(T, scene, ['fire', 'impact']).then((f) => { fx = f; }, (e) => console.warn('Saltwater Slam: the effects did not load', e));
 }
@@ -591,13 +598,15 @@ export function render(m, t, dt, cheer, shake, versus) {
     water.setMatrixAt(i, dummy.matrix);
   });
   water.instanceMatrix.needsUpdate = true;
-  crowdData.forEach((q, i) => {
-    const bob = Math.abs(Math.sin(t * (cheer > 0 ? 7 : 1.8) * q.hop + q.k)) * (cheer > 0 ? 0.5 : 0.07);
-    dummy.position.set(q.x, q.y + bob, q.z); dummy.rotation.set(0, q.turn, 0); dummy.scale.setScalar(q.size);
-    dummy.updateMatrix();
-    crowd.setMatrixAt(i, dummy.matrix);
+  crowd.forEach((mesh, n) => {
+    crowdData[n].forEach((q, i) => {
+      const bob = Math.abs(Math.sin(t * (cheer > 0 ? 7 : 1.8) * q.hop + q.k)) * (cheer > 0 ? 0.5 : 0.07);
+      dummy.position.set(q.x, q.y + bob, q.z); dummy.rotation.set(0, q.turn, 0); dummy.scale.setScalar(q.size);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
   });
-  crowd.instanceMatrix.needsUpdate = true;
   dummy.rotation.set(0, 0, 0);
   clouds.forEach((c, i) => { c.position.x = ((t * (0.7 + i * 0.2) + i * 28) % 140) - 70; });
   gulls.forEach((g, i) => {
