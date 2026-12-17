@@ -85,6 +85,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - More smoke: baked puffs where rounds strike a fighter, a string of them behind him as he is hit and as he goes down, and a baked fireball when he blows up. (RJ: "Maybe we could put some more puffs of smoke")
 - Distant fighters glint now and then: a half-second flash off the canopy every few seconds (about a tenth of the time), and the exhaust glow is faint at range so they stay hard to find. (RJ: "maybe the odd glint where the plane is")
 - Orders: a small plate of real briefing film (Memphis Belle, 1944, public domain) pops up with an officer giving the order, at the start of the run, when the flak begins and on the bomb run; it takes no input and leaves by itself (js/officer.js). (RJ: "I want a pop up an old officer giving orders")
+- Recorded sound: metal strikes when our rounds hit, bullets through our own skin with a thump (panned to the side the fire comes from, and after a near flak burst), the .50s in eight takes over wartime film audio of waist guns, B-17 engines from the Memphis Belle soundtrack, flak, and loops of wind, airframe rattle, radio hiss and distant flak (`sound/`, rebuilt by `sound/recipe.py` and `sound/loops.py`).
 
 ## TICK LOG
 
@@ -135,6 +136,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: night raid part 2, the journey. Checked: rules test (journey phases, no steps, altimeter), play.py, frames at stars, cloud, break-out, city from each turret and the drop. Not checked: the rumble and thunder by ear, frame rate on a weak GPU, a phone in hand.
 - 2026-12-16 loading film. Checked: play.py green (plays muted and looping, hands over to the title, SKIP before the game is ready, film missing), frame read. Not checked: a slow real connection.
 - 2026-12-16 hit feel, smoke, glint. Checked: play.py green, with frames read for holes on the correct side, a smoke puff drawn by WebGPU and a glint at 1.5 km on and off; vibration checked with a stub on both phone sizes. Not checked: vibration in a real hand (iPhone Safari has no vibration), frame rate on a weaker GPU.
+- 2026-12-16: recorded sound effects and ambience, at RJ's word (no feeling when shot; weird sound on a hit). Checked: rules test, play.py (all takes and loops decode, loops run, hits on them and on us fire, mute, volume), waveforms and spectrograms of the takes. Not checked: how any of it sounds to an ear, the pan on headphones, a phone.
 
 ## MESHY CREDITS
 

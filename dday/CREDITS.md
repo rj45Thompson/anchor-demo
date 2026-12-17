@@ -4,7 +4,13 @@
 - Fonts: [Black Ops One](https://fonts.google.com/specimen/Black+Ops+One) and [Special Elite](https://fonts.google.com/specimen/Special+Elite), served by Google Fonts under their open licences.
 - The B-17, P-47, Bf 109 and Fw 190 models were generated for this game with [Meshy](https://www.meshy.ai). The other aircraft, turrets, sky and UI plates are made in code for this game.
 - History, from public sources: National WWII Museum, [D-Day: The Air Campaign](https://www.nationalww2museum.org/war/topics/d-day-and-normandy-campaign); National Museum of the US Air Force fact sheets on the B-17G and the Sperry ball turret, [nationalmuseum.af.mil](https://www.nationalmuseum.af.mil); Imperial War Museum on the invasion stripes, [iwm.org.uk](https://www.iwm.org.uk).
-- Explosion and flak sounds: CC0 recordings from the owner's asset library (`sound/`).
+- Explosion sounds: CC0 recordings from the owner's asset library (`sound/*.ogg`).
+- Sound effects and ambience (`sound/*.mp3`), short cut clips, filtered and loudness-matched; each file's sources are listed in `sound/CREDITS.md` and `sound/recipe.py`:
+  - B-17 engines in flight (`loop-engine`): 30 s of the soundtrack of *The Memphis Belle: A Story of a Flying Fortress* (William Wyler, USAAF, 1944), US government work, National Archives copy ARC 38755 at [archive.org/details/gov.archives.arc.38755](https://archive.org/details/gov.archives.arc.38755), marked CC0 1.0 there.
+  - .50 calibre fire (`loop-guns`, and a layer in `gun-*`): 10 s of waist-gun fire from the soundtrack of *Target for Today* (USAAF film unit, 1944), US government work, at [archive.org/details/TargetForToday1944VideoAudioUpgrade](https://archive.org/details/TargetForToday1944VideoAudioUpgrade), marked Public Domain Mark 1.0 there.
+  - Aircraft going down (`dying-*`): two 5 s passes from *Flexible Aerial Gunnery: Making a Gunner* (TF 1-760, US Army Air Forces training film, 1943, National Archives 6981975), at [archive.org/details/TF1-760](https://archive.org/details/TF1-760), marked Public Domain Mark 1.0 there.
+  - Bullet strikes, metal, flak (M101 105 mm howitzer, distant), wind and radio static: the Sonniss #GameAudioGDC 2019 bundle, royalty-free for use in games.
+  - Gunshot layers and some metal and body impacts: CC0 recordings (OpenGameArt, Kenney) from the owner's asset library.
 - City at night (`art/city.jpg`): NASA photograph ISS035-E-017335, Paris from the International Space Station, 7 April 2013, public domain ([images.nasa.gov](https://images.nasa.gov/details/iss035e017335)), scaled to 3072 px.
 - Sky: graded and combined from [Qwantani Moonrise (Pure Sky)](https://polyhaven.com/a/qwantani_moonrise_puresky) and [Qwantani Night (Pure Sky)](https://polyhaven.com/a/qwantani_night_puresky) from Poly Haven, CC0 (`art/sky-night.jpg`, 4096 px).
 - Smoke puffs, impact sparks and explosion particles: the shared effect library in `../vfx/lib/` (see its CREDITS.md).
