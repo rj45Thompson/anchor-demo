@@ -73,6 +73,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - On the painted streets the shops and rest spots were invisible. Lucky Noodle, Iron Lung Gym, Back Room Dojo, Nana Bea's and the Street Clinic now have a neon sign and a pool of light where you stand.
 - Mother Iron held the baguette across her face, and a carried bin covered yours. Weapons point at the enemy until swung; big things are carried low and come up to be thrown.
 - Beating a boss felt like beating anyone. The finishing blow (and the end of a versus round) now plays in slow motion with a K.O. card.
+- RJ 12-17: "your character doesn't face the enemy, there doesn't seem to be a way to turn". Two causes: the Tripo models face +X and were given the old models' quarter turn, and you could only turn by walking. Both fixed. When a model changes, look at a punch thrown each way.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -146,3 +147,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 12-17 00:44 neon signs for shops and rest spots; looked at on three levels.
 - 12-17 01:44 held things off the face; looked at close up, idle and mid-swing.
 - 12-17 02:44 slow-motion K.O.; filmed on Big Cole, the versus one not looked at.
+- 12-17 03:02 facing bug from RJ; seven new rule checks, every fighter looked at facing another.
