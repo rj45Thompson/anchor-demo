@@ -267,6 +267,27 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   ok('the Cantor is in the cellar and the pit', [1, 2].every((f) => FLOORS[f].beats.some((b) => (b.fight || []).some((x) => x.kind === 'cantor'))));
 }
 
+// ---- the small ones ----
+{
+  const sig = (seed) => new Game({ seed }).plan.beats.filter((b) => b.swarm).map((b) => Math.round(b.at) + b.fight.map((x) => x.kind + x.from).join()).join('|');
+  const all = [1, 2, 3, 4, 5, 6, 7, 8].map(sig);
+  ok('there are swarms of small ones between the set pieces', all.filter(Boolean).length >= 6, all.join(' / '));
+  ok('and they are not the same twice', new Set(all).size >= 6);
+  const a = new Game({ seed: 4 }), sw = a.plan.beats.filter((b) => b.swarm);
+  ok('they come in twos and threes', sw.every((b) => b.fight.length >= 2 && b.fight.length <= 3));
+  ok('each from somewhere that kind can come from', sw.every((b) => b.fight.every((x) => KINDS[x.kind].small && KINDS[x.kind].froms.includes(x.from))));
+  ok('the set pieces are all still there, in order', JSON.stringify(a.plan.beats.filter((b) => !b.swarm)) === JSON.stringify(FLOORS[0].beats));
+  ok('and the plan is still in walking order', a.plan.beats.every((b, k, l) => !k || b.at >= l[k - 1].at));
+  for (const kind of ['skitter', 'infant', 'worm', 'crawler']) {
+    const q = beat({ at: 0, fight: [{ kind, from: 'dark', after: 0, reach: 6 }] }, { strict: true });
+    run(q, 0.3);
+    ok('one cut ends a ' + kind, q.slash(q.monsters[0].id, ['torso']) === 'kill');
+  }
+  const d = beat({ at: 0, fight: [{ kind: 'skitter', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 3 } });
+  run(d, 2.4);
+  ok("don't move holds for the small ones too", d.freeze.on && (run(d, 0.7, 1, 0), d.lastCause === 'moved'));
+}
+
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 
 for (const b of bad) console.log('FAIL ' + b);
