@@ -109,8 +109,10 @@ function hud() {
   document.querySelectorAll('.rule').forEach((el, i) => el.classList.toggle('fire', i === d.rule));
   $('#why').textContent = d.rule < 0 ? 'No rule fits right now, so the drone is just floating there.' : 'Doing rule ' + (d.rule + 1) + ': ' + describe(rules[d.rule]) + '.';
 }
+const space = new Image(); space.src = 'art/space-backdrop.webp';
 function draw() {
   g.fillStyle = '#05050c'; g.fillRect(0, 0, W, H);
+  if (space.naturalWidth) g.drawImage(space, 0, 0, W, W);
   g.fillStyle = '#ffffff55'; for (let i = 0; i < 60; i++) g.fillRect((i * 97) % W, (i * 53) % H, 1.5, 1.5);
   const art = Sprites.ready();
   if (art) for (const o of w.ore) { const s = 22 + o.amt * 0.55, im = art.rocks[o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2]; g.drawImage(im, o.x - s / 2, o.y - s / 2, s, s); }
