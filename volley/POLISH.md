@@ -3,8 +3,8 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. WAITING on an AAA source: the six ad boards (coming from the Tripo batch after Dec 18), the arcade cabinet picture and the confetti are still drawn in code.
-2. WAITING on an AAA source: the sea cubes and court lines are still code-built in world.js.
+1. WAITING on an AAA source: the sea cubes and court lines are still code-built in world.js.
+2. WAITING on an AAA source: the arcade cabinet picture and the confetti are still drawn in code.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -55,6 +55,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Rooftop skyscrapers, boardwalk lamp posts, the cooler and the seagulls are the Tripo models. That is every 3D model on the list.
 - Logo, menu planks, panels, touch buttons, joystick and pause are professional art from the Tripo batch; the script that drew the old ones is gone. The bitmap font is unchanged.
 - Painted sky and real sand, from the pictures agent. Sea cubes and court lines are still code-built.
+- Painted sponsor boards, from the pictures agent.
 
 ## WAITING ON RJ
 
@@ -113,3 +114,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 43: last Tripo scenery fitted. Checked: unit tests, full play.py, a frame of each of the four venues. Not checked: frame rate on a real phone.
 - 2026-12-16 tick 44: UI art from the batch fitted. Checked: unit tests, full play.py, title and menus on PC, controls and pause on phone landscape, title upright. Not checked: a real phone.
 - 2026-12-16 tick 45: checked the pictures agent's sand and sky on the live game: four venue frames and the full play.py against the live site, all passing.
+- 2026-12-16 tick 46: checked the pictures agent's sponsor boards on the live game: four venue frames and the full play.py against the live site, all passing.

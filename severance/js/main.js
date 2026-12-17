@@ -67,6 +67,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 
+let tutNext = false;
 let state = 'title', game = null, mode = 'dev', way = 'camera';   // mode 'dev' is swipe play: on the menu for everyone
 let views = new Map(), bodies = [], fightFrame = null, figure = null, eyes = null;
 let slowT = 0;
@@ -136,7 +137,7 @@ function setPause(on) {
 }
 
 function toTitle() {
-  state = 'title'; game = null; api.game = null;
+  state = 'title'; tutNext = false; game = null; api.game = null;
   clearViews();
   gore.clear(); lens.clear();
   world.build(FLOORS[0]);
@@ -293,9 +294,11 @@ $('warn-go').onclick = () => {
     if (touchDevice && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     return newGame('dev');
   }
+  if (api.camTutor && (tutNext || !store.get('camtut', false))) { tutNext = false; return api.camTutor.open(); }
   state = 'needcam'; show('needcam');
 };
 $('cam-back').onclick = () => toTitle();
+$('opt-camtut').onclick = () => { way = 'camera'; tutNext = true; state = 'warn'; show('warn'); };
 $('resume').onclick = () => setPause(false);
 $('pausebtn').onclick = () => setPause(true);
 $('quit').onclick = () => toTitle();
@@ -671,7 +674,7 @@ function tick(real, now) {
   renderer.render(scene, camera);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, Hpx);
-  if (state === 'calib') { hooks.hud(g, W, Hpx, Math.min(W, Hpx) / 100, T); return; }
+  if (state === 'calib' || state === 'camtut') { hooks.hud(g, W, Hpx, Math.min(W, Hpx) / 100, T); lens.draw(g, W, Hpx, real, T, MAX_HP); return; }
   lens.draw(g, W, Hpx, frozen ? 0 : real, T, game ? game.hp : MAX_HP);
   drawHud(frozen ? 0 : real);
 }
@@ -679,6 +682,7 @@ function tick(real, now) {
 const api = {
   game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene, mic, text,
   show, announce, newGame, setPause, toTitle, stroke, tick, torch,
+  playSwipe: () => { way = 'swipe'; torch.ask(); newGame('dev'); },
   get state() { return state; }, set state(v) { state = v; },
   get mode() { return mode; }, get views() { return views; }, get bodies() { return bodies; }, get eyes() { return eyes; },
   get size() { return { W, H: Hpx }; },

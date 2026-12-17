@@ -52,6 +52,7 @@ try {
   const errors = [], uploads = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('request', (q) => { if (q.method() !== 'GET') uploads.push(q.method() + ' ' + q.url()); });
+  await page.addInitScript(() => { try { localStorage.setItem('severance.camtut', 'true'); } catch {} });
   await page.goto(base);
   ok('the game loads', await until(page, () => window.__sev?.ready && window.__sev.cameraMode, null, 90000));
   await page.click('#play');

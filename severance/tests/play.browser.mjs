@@ -393,8 +393,9 @@ try {
   await until(page, () => window.__sev?.ready, null, 90000);
   await page.click('#play');
   await page.click('#warn-go');
-  ok('without ?dev, playing asks for the camera', await page.getByText('It needs to see you').isVisible());
-  ok('and says what happens to the picture and the microphone', await page.getByText('Nothing is saved or uploaded').isVisible());
+  ok('the first time, playing with the camera opens the setup', await page.locator('#tut-head').filter({ hasText: 'TURN ON THE CAMERA' }).isVisible());
+  ok('and says the picture stays on the phone', await page.getByText('The picture never leaves it').isVisible());
+  ok('with a way out to swipe', await page.getByText('Use swipe instead').isVisible());
   await wait(page, 400);
   await page.screenshot({ path: join(shots, '30-needs-camera.png') });
   ok('and nothing is running', await page.evaluate(() => window.__sev.game === null));

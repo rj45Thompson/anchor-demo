@@ -24,7 +24,9 @@ export const MODELS = {
   skitter: 'models/skitterer.glb',
   crawler: 'models/ceiling-crawler.glb',
   worm: 'models/vent-worm.glb',
-  spider: 'models/spider.glb',
+  spider: 'models/spider-rivet.glb',
+  spiderBone: 'models/spider-bone.glb',
+  spiderSac: 'models/spider-sac.glb',
 };
 
 const loader = new GLTFLoader();

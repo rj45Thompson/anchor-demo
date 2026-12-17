@@ -33,7 +33,8 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><p><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="voice" style="background:#2b2f3a;font-size:15px;padding:11px 20px"></button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><button id="over" hidden style="background:#2b2f3a;font-size:14px;padding:9px 18px;margin-top:8px">Start over from room 1</button>
+<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="voice" style="background:#2b2f3a;font-size:15px;padding:11px 20px"></button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
@@ -387,15 +388,33 @@ function stepTrans(dt) {
   if (trans.t >= 1) trans = null;
 }
 let best = +localStorage.getItem('swarmbreak-best') || 0;
+// hits: how many a player takes before losing a life. tell: seconds of warning before a boss volley. heal: seconds between health drops.
+const DIFFS = {
+  easy:   {hits: 4, crowd: .55, adds: .2,  boss: .3,  volley: .55, speed: .68, cd: 4.6, tell: 1.6, heal: 5},
+  normal: {hits: 3, crowd: .8,  adds: .45, boss: .55, volley: .75, speed: .82, cd: 3.7, tell: 1.25, heal: 7},
+  hard:   {hits: 1, crowd: 1,   adds: 1,   boss: 1,   volley: 1,   speed: 1,   cd: 3,   tell: .9,  heal: 0},
+};
+let diff = localStorage.getItem('swarmbreak-diff');
+if (!DIFFS[diff]) diff = matchMedia('(pointer:coarse)').matches ? 'easy' : 'normal';
+let D = DIFFS[diff], healT = 0;
+function pickDiff(k) {
+  diff = k; D = DIFFS[k]; localStorage.setItem('swarmbreak-diff', k);
+  for (const b of document.querySelectorAll('#diffs button')) b.style.cssText = `font-size:14px;padding:9px 16px;background:${b.dataset.d === k ? '#ffe14d' : '#2b2f3a'};color:${b.dataset.d === k ? '#111' : '#fff'}`;
+  for (const p of players) p.hits = Math.min(p.hits || D.hits, D.hits);
+}
+pickDiff(diff);
+$('#diffs').onclick = (e) => { if (e.target.dataset.d) { pickDiff(e.target.dataset.d); e.target.blur(); } };
+$('#over').onclick = () => { cont = 0; start(); };
 function join(dev) {
   if (net && !net.host) return null;
   let p = players.find((q) => q.dev === dev); if (p) return p;
   p = players.find((q) => q.dev === null); if (!p) return null;
   p.dev = dev; respawn(p); p.lives = 5; p.cash = 0; say(`PLAYER ${p.i + 1} JOINS THE SHOW`, 1.4); return p;
 }
-function respawn(p) { Object.assign(p, {x: (p.i - 1.5) * 2, z: 1.5, alive: true, inv: 2.5, wait: 0, gun: null, gunT: 0, fast: 0}); }
+function respawn(p) { Object.assign(p, {hits: D.hits, x: (p.i - 1.5) * 2, z: 1.5, alive: true, inv: 2.5, wait: 0, gun: null, gunT: 0, fast: 0}); }
 function down(p) {
   if (p.inv > 0 || !p.alive) return;
+  if ((p.hits = (p.hits || 1) - 1) > 0) { p.inv = 1.6; burst(p.x, 1.2, p.z, 24, COLS[p.i]); shake = Math.max(shake, .3); play('boom', .25, 120); return; }
   p.alive = false; p.lives--; p.wait = 1.6; p.a.g.visible = false; burst(p.x, 1, p.z, 60, COLS[p.i]); shake = .6; play('boom', .4, 0);
 }
 
@@ -423,13 +442,20 @@ const tellMat = new T.MeshBasicMaterial({color: 0xff2a1a, transparent: true, opa
 const tell = mesh(new T.BufferGeometry(), tellMat, 0, .06, 0); tell.visible = false; tell.frustumCulled = false;
 function showTell(f, width, left) {
   if (tell.userData.w !== width) { tell.geometry.dispose(); tell.geometry = new T.CircleGeometry(16, 28, -Math.PI / 2 - width / 2, width).rotateX(-Math.PI / 2); tell.userData.w = width; }
-  tell.visible = true; tell.position.set(f.x, .06, f.z); tell.rotation.y = f.aim; tellMat.opacity = .16 + .3 * (1 - left / .9) * (.7 + .3 * Math.sin(clock * 18));
+  tell.visible = true; tell.position.set(f.x, .06, f.z); tell.rotation.y = f.aim; tellMat.opacity = .16 + .3 * (1 - left / D.tell) * (.7 + .3 * Math.sin(clock * 18));
 }
 function enemyFire(f, a, speed = 9) {
   const m = mesh(orbGeo, orbMat, f.x + Math.sin(a) * f.r, 1.05, f.z + Math.cos(a) * f.r);
   enemyShots.push({m, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed});
 }
 
+function dropHealth() {
+  const g = new T.Group(), m = std(0x2dff6a, {emissive: 0x16c24a, emissiveIntensity: 1.2, metalness: .2});
+  mesh(new T.BoxGeometry(.9, .3, .3), m, 0, .15, 0, g); mesh(new T.BoxGeometry(.3, .9, .3), m, 0, .15, 0, g); g.add(tag('HEALTH', 0x2dff6a));
+  const who = players.filter((p) => p.alive)[0], a = Math.random() * 6.283;
+  g.position.set(Math.max(-AX + 1, Math.min(AX - 1, (who?.x || 0) + Math.cos(a) * 4)), .6, Math.max(-AZ + 1, Math.min(AZ - 1, (who?.z || 0) + Math.sin(a) * 3))); root.add(g);
+  items.push({g, kind: 'HEALTH', cash: 0, t: 9});
+}
 const PICKS = [['SPREAD', 0xff2fb3], ['ROCKETS', 0xff7a2f], ['RING', 0x22e4ff], ['SPEED', 0x3bff7a], ['SHIELD', 0xb98bff], ['BOMB', 0xff3b3b]];
 const PRIZES = [['GOLD', 5000], ['CASH', 2500], ['NEW TV', 10000], ['TOASTER', 1500]];
 // weapon pickups say what they are
@@ -461,6 +487,7 @@ function dropItem() {
 }
 function take(p, it) {
   play('get', .35, 0); boomFx('pickup', p.x, 1.2, p.z, 1.4);
+  if (it.kind === 'HEALTH') { p.hits = D.hits; return; }
   if (it.cash) { p.cash += it.cash; say(`${it.kind}!  +$${it.cash.toLocaleString('en-US')}`, 1); }
   else if (it.kind === 'SPEED') { p.fast = 9; say('SPEED!', 1); }
   else if (it.kind === 'SHIELD') { p.inv = 8; say('SHIELD!', 1); }
@@ -495,7 +522,7 @@ function addFoe(kind, door) {
   return true;
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
-const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1], bossFor = () => [.35, .58, .8, 1][joined() - 1];
+const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
 function startRoom() {
   const R = ROOMS[room]; queue = []; setTheme(room);
   for (const k of ['grunt', 'gunner', 'brute', 'orb']) for (let i = 0, n = Math.round((R[k] || 0) * crowdFor()); i < n; i++) queue.push(k);
@@ -512,13 +539,13 @@ function clearField() {
   foes.length = 0;
   for (const m of mines) root.remove(m.g); mines.length = 0;
 }
-let cont = 0;
+let cont = 0, endT = 0;
 function tally() {
   const rows = players.filter((p) => p.dev !== null).map((p) => `<div style="color:#${COLS[p.i].toString(16).padStart(6, '0')}">P${p.i + 1}  +$${(p.cash - (p.cash0 || 0)).toLocaleString('en-US')}</div>`);
   $('#tally').innerHTML = '<div style="color:#ffe14d">THIS ROOM\'S WINNINGS</div>' + rows.join(''); $('#tally').hidden = false;
 }
 function carryOn() {
-  cont = 0; clearField(); state = 'play'; trans = null; $('#cover').hidden = true; $('#go').blur();
+  cont = 0; $('#over').hidden = true; clearField(); state = 'play'; trans = null; $('#cover').hidden = true; $('#go').blur();
   for (const p of players) if (p.dev !== null) { respawn(p); p.lives = 5; }
   startRoom();
   if (!muted) snd.music.play().catch(() => {});
@@ -526,20 +553,20 @@ function carryOn() {
 function tickContinue(dt, pads) {
   if (cont <= 0) return false;
   cont -= dt;
-  if (cont < 9 && pads.some((x) => x && (x.buttons[0]?.pressed || x.buttons[9]?.pressed))) { carryOn(); return true; }
-  $('#go').textContent = cont > 0 ? `Continue?  ${Math.ceil(cont)}` : 'Play again';
+  if ((endT += dt) > 1 && pads.some((x) => x && (x.buttons[0]?.pressed || x.buttons[9]?.pressed))) { carryOn(); return true; }
+  $('#go').textContent = ROOMS[room].boss ? 'Try the boss again' : `Try room ${room + 1} again`;
   return cont > 0;
 }
 function end(won) {
-  cont = won ? 0 : 10; $('#tally').hidden = true;
-  state = 'over'; snd.music.pause(); play(won ? 'big' : 'over', .5, 0);
+  cont = won ? 0 : Infinity; $('#tally').hidden = true; $('#over').hidden = won;
+  state = 'over'; endT = 0; snd.music.pause(); play(won ? 'big' : 'over', .5, 0);
   const total = players.reduce((s, p) => s + (p.dev !== null ? p.cash : 0), 0);
   best = Math.max(best, total); localStorage.setItem('swarmbreak-best', best);
   $('#msg').textContent = (won ? 'You survived the whole season.' : `Cancelled in room ${room + 1}.`) + ` Winnings $${total.toLocaleString('en-US')}. Best $${best.toLocaleString('en-US')}.`;
   $('#go').textContent = 'Play again'; $('#cover').hidden = false;
 }
 function start() {
-  clearField(); room = 0; cont = 0;
+  clearField(); room = 0; cont = 0; $('#over').hidden = true;
   for (const p of players) { p.dev = null; p.alive = false; p.lives = 0; p.cash = 0; p.a.g.visible = false; }
   state = 'play'; trans = null; exitDoor = null; arrow.visible = false; $('#cover').hidden = true; $('#go').blur();
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].findIndex((g) => g) : -1;
@@ -682,7 +709,8 @@ function applySnap(n) {
   const keep = new Map(n.it.map(([kind, x, z]) => [kind + x + '/' + z, [kind, x, z]]).concat(n.m.map(([x, z]) => ['mine' + x + '/' + z, ['', x, z]])));
   for (const [key, [kind, x, z]] of keep) if (!ghostItems.has(key)) {
     let g;
-    if (kind) g = prizeMesh(kind, (PICKS.find((q) => q[0] === kind) || [0, 0xffffff])[1]);
+    if (kind === 'HEALTH') g = tag('HEALTH', 0x2dff6a);
+    else if (kind) g = prizeMesh(kind, (PICKS.find((q) => q[0] === kind) || [0, 0xffffff])[1]);
     else g = mineModel();
     g.position.set(x, kind ? .7 : 0, z); root.add(g); ghostItems.set(key, g);
   }
@@ -715,6 +743,7 @@ function update(dt, pads) {
     spawnT = Math.max(.55, 1.5 - room * .12);
   }
   if ((itemT -= dt) <= 0 && items.length < 5) { dropItem(); itemT = 2.6; }
+  if (D.heal && (healT -= dt) <= 0) { healT = D.heal * (foes.some((f) => f.boss) ? 1 : 2); if (live.some((p) => p.hits < D.hits) && !items.some((i) => i.kind === 'HEALTH')) dropHealth(); }
 
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i], q = s.m.position; s.t -= dt; q.x += s.vx * dt; q.z += s.vz * dt;
@@ -752,10 +781,10 @@ function update(dt, pads) {
       const dx = t.x - f.x, dz = t.z - f.z, d = Math.sqrt(td) || 1, ang = Math.atan2(dx, dz);
       if (f.boss) {
         f.x += (Math.sin(f.wob * .5) * (AX - 4) - f.x) * dt; f.z += (-AZ + 3.5 + (Math.sin(f.wob * .31) + 1) * 4 - f.z) * dt;
-        { const rage = f.hp < f.max * .4, n = Math.max(3, Math.round((rage ? 10 : 7) * crowdFor())), gap = rage ? .3 : .24;
+        { const rage = f.hp < f.max * .4, n = Math.max(3, Math.round((rage ? 10 : 7) * D.volley)), gap = rage ? .3 : .24;
           f.cd -= dt;
-          if (f.cd <= .9) { f.aim ??= ang; showTell(f, n * gap, Math.max(0, f.cd)); }
-          if (f.cd <= 0) { for (let k = 0; k < n; k++) enemyFire(f, f.aim + (k - (n - 1) / 2) * gap, rage ? 7.5 : 6.2); f.cd = rage ? 2.3 : 3; f.aim = null; tell.visible = false; } }
+          if (f.cd <= D.tell) { f.aim ??= ang; showTell(f, n * gap, Math.max(0, f.cd)); }
+          if (f.cd <= 0) { for (let k = 0; k < n; k++) enemyFire(f, f.aim + (k - (n - 1) / 2) * gap, (rage ? 7.5 : 6.2) * D.speed); f.cd = D.cd * (rage ? .8 : 1); f.aim = null; tell.visible = false; } }
         f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = ang; f.boss.mixer.update(dt);
         f.boss.g.updateMatrixWorld(true); if (f.boss === bosses.tank) breakParts(f);
       } else {
@@ -763,7 +792,7 @@ function update(dt, pads) {
         f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt;
         f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z));
         for (let j = i - 1; j >= 0 && j > i - 10; j--) { const o = foes[j], bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz; if (q < .7 && q > 1e-6 && !o.boss) { f.x += bx * dt * 4; f.z += bz * dt * 4; o.x -= bx * dt * 4; o.z -= bz * dt * 4; } }
-        if (f.k.shoot && (f.cd -= dt) <= 0) { const n = f.kind === 'brute' ? 5 : 1; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * .28); f.cd = f.k.shoot; }
+        if (f.k.shoot && (f.cd -= dt) <= 0) { const n = f.kind === 'brute' ? 5 : 1; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * .28, 9 * D.speed); f.cd = f.k.shoot / D.speed; }
         f.a.g.position.set(f.x, 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt, clock, true);
       }
       for (const p of live) if ((p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.r + .35) ** 2) down(p);
@@ -780,7 +809,7 @@ let hudT = 0;
 function hud(dt) {
   if ((hudT -= dt) > 0) return; hudT = .15;
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}  $${p.cash.toLocaleString('en-US')}<br>${p.lives > 0 ? 'lives ' + p.lives + (p.gun ? ' · ' + p.gun : '') : 'OUT'}`}</div>`).join('');
+  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}  $${p.cash.toLocaleString('en-US')}<br>${p.lives > 0 ? 'lives ' + p.lives + (D.hits > 1 ? ' <span style="color:#2dff6a">' + '♥'.repeat(Math.max(0, p.hits || 0)) + '</span>' : '') + (p.gun ? ' · ' + p.gun : '') : 'OUT'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
   $('#room').textContent = state !== 'play' ? '' : `Room ${room + 1}/${ROOMS.length}  ·  ` + (b ? `BOSS ${Math.ceil(b.hp / b.max * 100)}%` : `${queue.length + foes.length} left`);
 }

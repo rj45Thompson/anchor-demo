@@ -66,3 +66,15 @@ body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #cfc6b0; 
   .panel .quote { display: none; }
   .btn, .btn.small { border-width: 10px 17px 12px 15px; font-size: 15px; }
 }
+
+/* the camera setup */
+.tut { justify-content: space-between; }
+.tut.live { pointer-events: none; }
+.tut.live .btn { pointer-events: auto; }
+.tut-top { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tut h2 { font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif-condensed, sans-serif; font-weight: 400; letter-spacing: .06em; color: #c4141b; font-size: clamp(30px, 8vmin, 58px); line-height: 1; text-shadow: 0 3px 0 #000; }
+.tut p#tut-line { font-weight: 700; font-size: clamp(16px, 4.2vmin, 24px); line-height: 1.25; max-width: 760px; text-shadow: 2px 2px 0 #000; }
+.tut .tut-num { font-size: 12px; letter-spacing: .3em; color: #8d8472; }
+#tut-pic { flex: 1 1 auto; min-height: 0; max-width: min(94vw, 680px); object-fit: contain; border: 2px solid #3a0a0c; }
+.tut .ways { gap: 4px 10px; }
+.tut .ways .btn { min-width: 150px; font-size: clamp(15px, 2vmin + 7px, 21px); border-width: 13px 18px 15px 16px; }

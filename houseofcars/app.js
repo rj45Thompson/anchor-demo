@@ -1839,16 +1839,16 @@ function ftueLines(r) {
     L.push(['GAS', coarse ? 'the pedal: hold it' : 'hold W, the up arrow or Space', coarse ? 'dgas' : null]);
     L.push(['SHIFT', coarse ? 'the up and down buttons' : 'E or Shift up, Q down', null]);
   }
-  L.push(['START', 'press it (or Space), then go on the green', 'dstart']);
+  L.push(['START', coarse ? 'press it, then go on the green' : 'press it (or Space), then go on the green', 'dstart']);
   return L;
 }
-function showFtue(r) {
+function showFtue(r, asked = false) {
   const el = $('dftue');
   if (!r || r.kind !== 'drag' || r.online) return;
   const L = ftueLines(r);
   $('dftuel').innerHTML = L.map(([k, w]) => '<li><b>' + esc(k) + '</b>' + esc(w) + '</li>').join('');
   for (const [, , id] of L) if (id && $(id)) $(id).classList.add('ftue-ring');
-  el.hidden = matchMedia('(pointer:coarse)').matches;
+  el.hidden = !asked && matchMedia('(pointer:coarse)').matches; el.classList.toggle('asked', asked); if (asked) document.body.appendChild(el);   // out of the HUD's stacking, over the notices   // a phone gets the card when it asks (the menu's HOW TO DRIVE)
   const tr = $('dtrac').getBoundingClientRect(), tw = $('dtracw').getBoundingClientRect();   // under the traction bar and its word, clear of both (11-09: it sat on them)
   el.style.top = Math.round(Math.max(96, tr.height ? tr.bottom : 0, tw.height ? tw.bottom : 0) + 8) + 'px'; ftueOn = true;   // a phone: the rings and the controls' own line under START (#dkeys); a card there would sit on START
 }
@@ -2121,8 +2121,10 @@ function dragRerun() {
   if (race && race.kind === 'drag') startDrag(race.entry, { rematch: true, test: !!(race.garage && race.garage.test), upg: race.garage && race.garage.upg }).catch((e) => reportError(e));   // UC-38: the same rival
 }
 function fmt(s, d = 3) { return s === null || s === undefined ? '--' : s.toFixed(d); }
+const coveredBy = () => ['dset', 'dgarage', 'dftue'].some((id) => { const e = $(id); return e && !e.hidden && (id !== 'dftue' || e.classList.contains('asked')); }) || getComputedStyle($('rotate')).display !== 'none';
 function tickDrag(dt) {
   const r = race, v = r.v, c = v.cfg, run = r.run;
+  if (r.armed && !r.over && !run.done && !r.online && !r.bot && coveredBy()) { touch.throttle = false; return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS
   if (online || liveTest || noteUntil) syncLive();                    // UC-53 the lobby's line follows the run (painted only on a change)
   coachTick(r);                                                       // UC-51.1
   document.body.classList.toggle('tachbig', !COARSE.matches || (running(r) && $('dkeys').hidden));   // UC-51.3 a phone: in the run, once the controls' line is gone
@@ -2972,7 +2974,7 @@ if (ONLY.story) document.head.insertAdjacentHTML('beforeend', '<style>#dslip but
 if (ONLY.on) {
   const explicit = new URLSearchParams(location.search).has('car');   // a link to one car (?car=): that car as a free test drive
   const key = pickCar(explicit || !GAR ? ONLY.car : GAR.current(), (k) => SIMS.has(k) && !!modelOf(k));
-  initTouch({ garage: () => GAR && GAR.open(), how: () => { if (race && race.kind === 'drag') $('dkeys').hidden = false; } });   // a phone: bigger controls and the settings sheet (dragrace/touch.js)
+  initTouch({ garage: () => GAR && GAR.open(), how: () => { if (race && race.kind === 'drag') showFtue(race, true); } });   // a phone: bigger controls and the settings sheet (dragrace/touch.js)
   gfxNotice(BACKEND, !navigator.gpu ? 'this browser has no WebGPU' : 'WebGPU would not start here');   // dragrace/LOAD_FAILURE_NOTE.md 2
   startDrag({ name: key, sim: true, drivable: true }, GAR && explicit ? { test: true, upg: Garage.emptyUpg() } : {});
 }
