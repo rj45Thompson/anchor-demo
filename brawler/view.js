@@ -816,10 +816,15 @@ export class View {
       m.scale.setScalar(size);
       if (OBJECT_KINDS[f.hold.kind].swing) {
         const d = m.position.clone().sub(b.RightForeArm.getWorldPosition(new T.Vector3())).normalize();
-        d.y += 0.9;
+        if (f.state === 'attack') d.y += 0.9; else d.set(f.face, -0.3, 0.25);   // at the ready it points at them, clear of the face
         m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
         m.position.addScaledVector(d, -0.14);
-      } else {   // the big things take both arms
+      } else if (f.state !== 'attack') {   // a big thing is carried low in front, and only comes up to be thrown
+        b.Hips.getWorldPosition(m.position);
+        m.position.x += f.face * 0.46 * size; m.position.z += 0.12;
+        m.position.y -= PROP_SIZE[f.hold.kind] * size * 0.5;
+        m.rotation.set(0, 0, 0);
+      } else {
         m.position.add(b.LeftHand.getWorldPosition(new T.Vector3())).multiplyScalar(0.5);
         m.position.y -= PROP_SIZE[f.hold.kind] * 0.3;
         m.position.x += f.face * 0.12;
