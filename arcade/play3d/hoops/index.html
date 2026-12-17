@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hoops - The Arcade</title>
+<link rel="icon" href="data:,"><script src="../../fit.js"></script><script src="../../quiet.js"></script>
+<link rel="stylesheet" href="../machine.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<div class="plate" id="left">TIME <b id="time">45</b></div>
+<div class="plate" id="right">SCORE <b id="score">0</b></div>
+<div id="say"></div>
+<button class="big" id="go" type="button" hidden>AGAIN</button>
+<div id="help">Drag up and let go to shoot &#183; keys: arrows aim, hold Space for power</div>
+<div id="loading">Hoops<u><i id="loadbar"></i></u></div>
+<script type="module" src="./game.js"></script>
+</body></html>

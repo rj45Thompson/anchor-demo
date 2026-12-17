@@ -65,6 +65,31 @@
     }).catch(function () {});
   }
   var api = window.arcFit = {full: full, size: size};
+  // where a 44px tab can stand without lying on one of the page's own controls: the first free place from a short list, the top middle first.
+  // doc: the page whose controls count; dx, dy: where that page's corner is on this screen; skip: the tab itself
+  api.spot = function (doc, dx, dy, skip) {
+    var W = innerWidth, H = innerHeight, busy = [], w = doc.defaultView;
+    var els = doc.querySelectorAll('button,a[href],input,select,textarea,summary,[role=button],[onclick],.btn,[class*=btn],[class*=button],[id*=btn]');
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i], b = e.getBoundingClientRect();
+      if (e === skip || e.id === 'fsBack' || e.id === 'fsPrompt' || !b.width || !b.height || (b.width > W * 0.9 && b.height > H * 0.6)) continue;
+      var c = w.getComputedStyle(e);
+      if (c.visibility === 'hidden' || c.display === 'none' || c.pointerEvents === 'none' || +c.opacity === 0) continue;
+      var on = doc.elementFromPoint(Math.min(Math.max(b.left + b.width / 2, 0), w.innerWidth - 1), Math.min(Math.max(b.top + b.height / 2, 0), w.innerHeight - 1));
+      if (on && on !== e && !e.contains(on) && on !== skip) continue;   // under a menu or a card: it cannot be pressed now
+      busy.push([b.left + dx - 6, b.top + dy - 6, b.right + dx + 6, b.bottom + dy + 6]);
+    }
+    var cs = getComputedStyle(document.documentElement), top = parseFloat(cs.getPropertyValue('--fs-sat')) || 0;
+    var at = [[W / 2 - 22, top], [W * 0.3 - 22, top], [W * 0.7 - 22, top], [0, H * 0.3], [W - 44, H * 0.3], [0, H * 0.45], [W - 44, H * 0.45], [0, top], [W - 44, top], [0, H * 0.18], [W - 44, H * 0.18]];
+    for (var gy = 0; gy < H - 44; gy += 46) { at.push([0, gy], [W - 44, gy]); } for (var gx = 0; gx < W - 44; gx += 46) at.push([gx, top], [gx, H - 44]);
+    for (var k = 0; k < at.length; k++) {
+      var x = at[k][0], y = at[k][1], free = true;
+      for (var j = 0; j < busy.length && free; j++) { var r = busy[j]; if (x < r[2] && x + 44 > r[0] && y < r[3] && y + 44 > r[1]) free = false; }
+      if (free) return [Math.round(x), Math.round(y)];
+    }
+    return [0, Math.round(H * 0.3)];
+  };
+  (d.head || de).appendChild((function () { var s = d.createElement('style'); s.textContent = ':root{--fs-sat:env(safe-area-inset-top)}'; return s; })());
 
   if (shellWin) {
     // inside the shell every request for full screen is the shell's, so it outlives this page; a tap here asks, as on a page of its own
@@ -142,8 +167,10 @@
   function tuck(b) {
     if (!touchy || (me && me.dataset.page !== undefined)) return;
     var t = d.createElement('div'), n = 0; t.id = 'fsTab'; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Show the back button');
-    t.setAttribute('style', 'display:none;position:fixed;z-index:2147483000;left:50%;transform:translateX(-50%);top:env(safe-area-inset-top);width:64px;height:18px;background:linear-gradient(#ffffff61,#ffffff61) center 4px/40px 4px no-repeat;touch-action:manipulation;-webkit-tap-highlight-color:transparent');
-    var show = function () { t.style.display = 'none'; b.style.display = ''; clearTimeout(n); n = setTimeout(function () { if (getComputedStyle(b).display === 'none') return; b.style.display = 'none'; t.style.display = 'block'; }, 3500); };
+    t.setAttribute('style', 'display:none;position:fixed;z-index:2147483000;left:0;top:0;width:44px;height:44px;background:url("' + new URL('ui/tab.svg', mySrc).href + '") center/28px no-repeat;opacity:.5;touch-action:manipulation;-webkit-tap-highlight-color:transparent');
+    var put = function () { if (t.style.display === 'none') return; var p = api.spot(d, 0, 0, t); t.style.left = p[0] + 'px'; t.style.top = p[1] + 'px'; };
+    setInterval(put, 700);
+    var show = function () { t.style.display = 'none'; b.style.display = ''; clearTimeout(n); n = setTimeout(function () { if (getComputedStyle(b).display === 'none') return; b.style.display = 'none'; t.style.display = 'block'; put(); }, 3500); };
     ['pointerup', 'touchend'].forEach(function (k) { addEventListener(k, function (e) { if (e.target === t) { e.preventDefault(); setTimeout(show, 60); } }, {capture: true, passive: false}); });   // on the window, first: games stop these events
     d.body.appendChild(t); show();
   }

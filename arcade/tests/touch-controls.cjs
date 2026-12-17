@@ -32,7 +32,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
     await pg.waitForFunction('window.__arcade && window.__arcade.lobby.me', null, {timeout: 120000});
     await pg.evaluate(() => { const p = document.querySelector('#profile'); if (p && !p.hidden) document.querySelector('#pfGo').click(); });
     await pg.waitForTimeout(5000);
-    for (const [k, tag] of [['land', 'sideways'], ['port', 'turned upright'], ['land', 'turned back sideways']]) {
+    for (const [k, tag] of process.env.TABS_ONLY ? [] : [['land', 'sideways'], ['port', 'turned upright'], ['land', 'turned back sideways']]) {
       await turn(k);
       for (const [where, x, z] of [['at the start', 0, 2.6], ['at the lab door', null, null]]) {
         await pg.evaluate(async ([x, z]) => { const P = await import(new URL('../arcade/places.js', document.baseURI)); const at = x === null ? P.DOOR.arrive : {x, z}; window.__arcade.lobby.place(at.x, at.z, 0); }, [x, z]);
@@ -50,7 +50,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
         ok((mid - before) * dir > 0.3, `lobby ${tag}, ${where}: a real thumb drag walks (${before.toFixed(2)} -> ${mid.toFixed(2)})`);
       }
     }
-    for (const [id, own] of Object.entries(GAMES)) for (const k of ['land', 'port']) {
+    for (const [id, own] of process.env.TABS_ONLY ? [] : Object.entries(GAMES)) for (const k of ['land', 'port']) {
       await turn(k);
       await pg.goto(BASE + 'arcade/play.html?g=' + id);
       await pg.waitForSelector('#arcGame iframe', {timeout: 20000});
@@ -71,6 +71,33 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
       if (own) ok(r.zone, `${id} ${k}: the game's stick area ${own} is there`);
       await pg.locator('#arcTab').tap(); await pg.waitForTimeout(400);
       ok(await pg.locator('#arcClose').isVisible(), `${id} ${k}: the tab at the top brings CLOSE back`);
+    }
+    // the little tab that brings Back or CLOSE back: a thumb's size, and on none of the page's own buttons (it lay on Pause, AUTO, MENU and Motion)
+    const HOMES = [['resume squadron', 'games/resume-arkanoid.html', 'port'], ['drag race', 'dragrace/', 'land'], ['drag race', 'dragrace/', 'port'], ['house of cars', process.env.HOC || 'houseofcars/', 'land']];
+    for (const [name, url, k] of HOMES) {
+      await turn(k);
+      await pg.goto(BASE + url);
+      await pg.waitForTimeout(8500);
+      const look = () => pg.evaluate(() => {
+        const t = document.querySelector('#fsTab'); if (!t || getComputedStyle(t).display === 'none') return null;
+        const b = t.getBoundingClientRect(), on = [];
+        for (const e of document.querySelectorAll('button,a[href],input,select,[role=button]')) {
+          const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+          if (e === t || e.id === 'fsBack' || !r.width || c.visibility === 'hidden' || c.pointerEvents === 'none') continue;
+          const hit = document.elementFromPoint(Math.min(Math.max(r.left + r.width / 2, 0), innerWidth - 1), Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1));
+          if (hit && hit !== t && hit !== e && !e.contains(hit)) continue;
+          if (b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) on.push(e.id || e.textContent.trim().slice(0, 30) || e.tagName);
+        }
+        return {w: b.width, h: b.height, x: b.left, y: b.top, on};
+      });
+      let a = await look();
+      if (!a) { console.log(`ok   ${name} ${k}: the page hides Back itself, so there is no tab`); continue; }
+      ok(a.w >= 44 && a.h >= 44, `${name} ${k}: the Back tab is a thumb's size (${a.w}x${a.h})`);
+      ok(!a.on.length, `${name} ${k}: the Back tab lies on none of the page's buttons ${a.on.join(' | ')}`);
+      await pg.evaluate(([x, y]) => { const n = document.createElement('button'); n.id = 'lateBtn'; n.textContent = 'LATE'; n.style.cssText = `position:fixed;z-index:2147482000;left:${x}px;top:${y}px;width:44px;height:44px`; document.body.appendChild(n); }, [a.x, a.y]);
+      for (let w = 0; w < 12 && (await look())?.on.includes('lateBtn'); w++) await pg.waitForTimeout(700);
+      a = await look();
+      ok(a && !a.on.includes('lateBtn'), `${name} ${k}: the tab moves off a button that appears under it`);
     }
   } finally { await br.close(); srv.close(); }
   console.log(bad ? `FAIL touch controls (${bad})` : 'ok   touch controls: all');
