@@ -7,6 +7,7 @@ A horror game played with your body. You walk down through three levels by flash
 - DON'T MOVE: it appears at arm's length. Move or make a sound and it takes you. Hold, and it either sniffs and leaves or turns away and gives you an opening.
 - CREEP: one is asleep. Move slowly and silently to get past. FREEZE when its head turns.
 - SCREAM FOR HELP: a sign and a timer. Yell. Sometimes help comes; sometimes it is the wrong thing that heard you. Without a microphone this is a fight.
+- THE LIGHTS ARE OUT: a stretch on every level. Wave the torch (finger, phone tilt, mouse, or your hand on camera). The small ones only move while the beam is off them, and you can only cut what it is on.
 - IT CAN HEAR YOU: screaming, or keeping up noise, on the walk brings one out.
 - IT REPEATS YOU: a yell caught in a silent moment (memory only) is played back later from the dark.
 - Five hits and it has you. Dying restarts the level.

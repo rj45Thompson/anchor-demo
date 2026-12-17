@@ -152,6 +152,23 @@ try {
   await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; g.stats.kills = 0; g.stats.limbs = 0; g.stats.heads = 0; for (const v of api.views.values()) v.dispose(); api.views.clear(); for (const v of api.bodies) v.dispose(); api.bodies.length = 0; });
   await stage(page, fight());
   await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
+  await stage(page, { dark: { n: 2 } }, 10);
+  ok('the lights go out and the torch comes up', await until(page, () => window.__sev.game.phase === 'dark' && window.__sev.world.dark && window.__sev.torch.k > 0.8, null, 9000));
+  await until(page, () => window.__sev.game.monsters.every((m) => m.state !== 'pending'), null, 15000);
+  await page.evaluate(() => { for (const m of window.__sev.game.monsters) { m.u = 0.5; m.reach = 1e9; } });
+  await wait(page, 700);
+  ok('something caught in the beam is lit', await until(page, () => {
+    const api = window.__sev, m = api.game.monsters[0], v = api.views.get(m.id);
+    if (!v || !v.root.visible) return false;
+    const q = v.root.position.clone(); q.y += 0.4; q.project(api.camera);
+    api.torch.want.set(q.x, q.y);
+    return m.lit === true;
+  }, null, 8000));
+  await page.evaluate(() => { const g = window.__sev.game; for (const m of g.monsters) { m.cool = 0; g.recover = 0; g.slash(m.id, ['torso']); } });
+  ok('with them down the lights come back', await until(page, () => !window.__sev.world.dark, null, 9000));
+  await page.evaluate(() => { const api = window.__sev, g = api.game; g.monsters = []; g.enc = null; g.phase = 'walk'; g.hold = 0; g.stats.kills = 0; g.stats.limbs = 0; g.stats.heads = 0; for (const v of api.views.values()) v.dispose(); api.views.clear(); for (const v of api.bodies) v.dispose(); api.bodies.length = 0; });
+  await stage(page, fight());
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
   // step 2 and 3: the slash, and what it takes off
   await freezeAt(page, 0.74);
   await wait(page, 900);

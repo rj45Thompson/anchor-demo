@@ -365,12 +365,12 @@ export class World {
     const here = THEMES[this.cellTheme.get(Math.round(this.camera.position.x / CELL) + ',' + Math.round(this.camera.position.z / CELL))] || this.theme;
     this.theme = here;
     const mix = Math.min(1, dt * 2.5);
-    this.scene.fog.color.lerp(this.tint.setHex(here.fog), mix);
+    this.scene.fog.color.lerp(this.tint.setHex(this.dark ? 0x000000 : here.fog), mix);
     this.scene.background.copy(this.scene.fog.color);
     this.scene.fog.density += (here.density - this.scene.fog.density) * mix;
     this.flash.color.lerp(this.tint.setHex(here.light), mix);
     this.spill.color.copy(this.flash.color);
-    if (this.hemi) this.hemi.color.lerp(this.tint.setHex(here.air), mix);
+    if (this.hemi) { this.hemi.color.lerp(this.tint.setHex(here.air), mix); this.hemi.intensity += ((this.dark ? 0.012 : 0.22) - this.hemi.intensity) * mix; }
     for (const d of this.doors) {
       d.open += (d.target - d.open) * Math.min(1, dt * d.speed);
       // a bone door is already ajar: when something is behind it, it shudders
@@ -387,7 +387,8 @@ export class World {
     this.clamp += (want - this.clamp) * Math.min(1, dt * 10);
     this.flash.intensity = (this.interior.kit ? 115 : 90) * this.flashLevel * this.clamp;
     this.water.update(dt, t, this.camera, !!this.interior.kit, this.flashLevel * Math.max(0.25, this.clamp));
-    this.spill.intensity = 4.5 * this.flashLevel * Math.max(0.2, this.clamp);
+    this.spill.intensity = (this.dark ? 0.15 : 4.5) * this.flashLevel * Math.max(0.2, this.clamp);
+    if (this.dark) { this.flash.intensity = 85 * this.flashLevel * Math.max(0.35, this.clamp); this.under.intensity *= 0.1; this.scene.fog.density += (0.19 - this.scene.fog.density) * mix * 2; }
     if (this.near < 4 && this.blackout <= 0) {
       this.under.position.copy(this.nearPos).lerp(this.camera.position, 0.38);
       this.under.position.y = 0.45;

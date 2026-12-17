@@ -52,7 +52,11 @@ function floorTex() {
   for (let x = 0; x < 16; x++) for (let y = 0; y < 10; y++) { const v = 26 + Math.random() * 16; g.fillStyle = `rgb(${v},${v},${v + 14})`; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 62); g.fillStyle = '#ffffff0a'; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 5); }
   g.strokeStyle = '#ff2fb366'; g.lineWidth = 7; g.beginPath(); g.arc(512, 330, 190, 0, 7); g.stroke();
   g.fillStyle = '#ffe14d22'; g.font = 'italic 900 120px sans-serif'; g.textAlign = 'center'; g.fillText('SMASHED TV', 512, 372);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  const im = new Image();   // the stage floor (art/SOURCES.txt); the drawn one stands until it is in
+  im.onload = () => { g.drawImage(im, 0, 0, 1024, 660); t.needsUpdate = true; };
+  im.src = '../swarmbreak/art/studio-floor.webp';
+  return t;
 }
 mesh(new T.PlaneGeometry(AX * 2, AZ * 2), std(0xffffff, {map: floorTex(), roughness: .42, metalness: .55}), 0, 0, 0).rotation.x = -Math.PI / 2;
 const wallMat = std(0x262a3d), trimA = lit(0xff2fb3), trimB = lit(0x22e4ff), bulbs = [];

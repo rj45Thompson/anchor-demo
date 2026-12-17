@@ -191,7 +191,7 @@ export class SmallView {
     }
     this.root.visible = true;
     this.clock += dt;
-    if (this.held) dt *= 0.05;
+    if (this.held || mon.lit) dt *= 0.05;
     this.place(mon, camera, dt);
     if (this.action) this.action.timeScale = mon.state === 'strike' ? 2.4 : 1.7;
     this.mixer.update(dt);

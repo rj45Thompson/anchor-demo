@@ -754,7 +754,7 @@ function drumHits() { return app.written?.parts?.drums || null; }
 function starsFor(accuracy) {
   return accuracy >= 0.98 ? 5 : accuracy >= 0.9 ? 4 : accuracy >= 0.75 ? 3 : accuracy >= 0.5 ? 2 : 1;
 }
-function showVerdict(rows) {
+function showVerdict(rows, stoppedAt = null) {
   const top = rows[0], line = headline(rows);
   document.getElementById("resulttitle").textContent = line.title;
   const sub = document.getElementById("resultsub");
@@ -771,10 +771,11 @@ function showVerdict(rows) {
   if (isBest) try { localStorage.setItem(key, String(top.score)); } catch {}
   els.verdict.hidden = false;
   const starHtml = [1, 2, 3, 4, 5].map((i) => `<i class="${i <= stars ? "on" : ""}" style="--d:${i * 0.12}s">&#9733;</i>`).join("");
-  const bestLine = isBest ? (best ? "New personal best!" : "First score on this machine")
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const bestLine = stoppedAt !== null ? `Stopped at ${clock(stoppedAt)} of ${clock(app.song.duration)}. Play to the end for stars.` : isBest ? (best ? "New personal best!" : "First score on this machine")
     : best ? `Personal best ${best.toLocaleString()}` : "";
-  els.verdict.innerHTML = `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>
-    <div class="grade">${grade}</div>
+  els.verdict.innerHTML = `${stoppedAt !== null ? "" : `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>
+    <div class="grade">${grade}</div>`}
     <div class="big"><span class="count">0</span> <small></small></div>
     <p class="best">${bestLine}</p>`;
   const lvl = LEVELS[app.song.level];
@@ -794,9 +795,12 @@ function finishSong() {
   if (!app.running) return;
   app.running = false;
   cancelAnimationFrame(app.raf);
+  // a grade is for the song, so one stopped early gets none
+  const at = app.audio ? app.audio.now() : 0;
+  const stoppedAt = !app.live && at < app.song.duration - 3 ? Math.max(0, at) : null;
   if (app.vocalSeat !== null) finishVocals(app.vocalState, app.play, app.vocalSeat);
   if (app.audio) app.audio.stop();
-  showVerdict(summary(app.play));
+  showVerdict(summary(app.play), stoppedAt);
   if (app.audio && app.audio.sfx) app.audio.sfx("roar");
   els.scoreboard.replaceChildren();
   summary(app.play).forEach((row, i) => {
@@ -1211,7 +1215,7 @@ async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) 
 }
 
 function startRoad() {
-  if (!app.track || !app.backend || app.running) return;
+  if (!app.track || !app.backend || app.running || app.duetOpen) return;
   app.demo = false;
   app.track.active = true;
   app.keyboardIn = true;
@@ -1522,9 +1526,11 @@ function touchFret(e) {
     e.preventDefault();
     app.keyboardIn = true;
     app.touches.set(e.pointerId, lane);
-  } else {
-    app.touches.delete(e.pointerId);
+  } else if (!app.touches.delete(e.pointerId)) {
+    return;
   }
+  // judged now, like a key: a quick tap can be down and up again before the next frame
+  if (app.audio.now() >= 0) pumpKeyboard(judgeTime(app.audio.now()));
 }
 for (const type of ["pointerdown", "pointerup", "pointercancel"]) {
   document.addEventListener(type, touchFret, { passive: false });

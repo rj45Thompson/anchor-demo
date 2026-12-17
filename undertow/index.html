@@ -8,7 +8,12 @@ canvas{display:block}
 #cover[hidden]{display:none}
 #cover h1{font-size:clamp(32px,7vw,70px);margin:0;letter-spacing:5px;color:#4df3ff;text-shadow:0 0 30px #4df3ff}
 #cover p{max-width:520px;line-height:1.5}
-button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;background:#e12bff;color:#fff;cursor:pointer}
+#go{width:184px;height:84px;padding:0;border:0;overflow:hidden;font-size:18px;color:transparent;background:url(art/play.webp) center/contain no-repeat;cursor:pointer;outline:0;-webkit-tap-highlight-color:transparent}
+#go:hover,#go:focus-visible{background-image:url(art/play-hover.webp)}
+#go:active{background-image:url(art/play-down.webp)}
+#go.again{background-image:url(art/again.webp)}
+#go.again:hover,#go.again:focus-visible{background-image:url(art/again-hover.webp)}
+#go.again:active{background-image:url(art/again-down.webp)}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span></p><button id="go">Play</button></div>
@@ -65,7 +70,7 @@ function hurt() {
   burst(me.x, me.y, '#fff', 220); shatter(art['player-ship'], me.x, me.y, 66, me.a + 1.5708, 10, 0, 0, 380); ripple(me.x, me.y, 2200, 800); shake = 26; foes = []; mult = 1; lives--; me.inv = 2; me.x = me.y = 0;
   if (lives < 1) {
     state = 'over'; play('over', .4, 0); best = Math.max(best, Math.round(score)); localStorage.setItem('undertow-best', best);
-    $('#msg').textContent = `Pulled under after ${Math.round(t)} seconds. Score ${Math.round(score)}. Best ${best}.`; $('#go').textContent = 'Play again'; $('#cover').hidden = false;
+    $('#msg').textContent = `Pulled under after ${Math.round(t)} seconds. Score ${Math.round(score)}. Best ${best}.`; $('#go').textContent = 'Play again'; $('#go').classList.add('again'); $('#cover').hidden = false;
   }
 }
 function start() { foes = []; shots = []; shards = []; Object.assign(me, {x: 0, y: 0, inv: 1.5}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; state = 'play'; $('#cover').hidden = true; $('#go').blur(); }

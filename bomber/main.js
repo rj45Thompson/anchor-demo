@@ -63,6 +63,17 @@ const floorTex = tex((g, w, h) => {
     g.strokeStyle = '#4a3a22'; g.lineWidth = 3; g.strokeRect(x * s + 1.5, y * s + 1.5, s - 3, s - 3);
   }
 }, W * 64, H * 64);
+{ const im = new Image();   // spring grass with fallen petals (art/SOURCES.txt), under the same squares and lines
+  im.onload = () => {
+    const g = floorTex.image.getContext('2d'), s = 64;
+    for (let y = 0; y < H * s; y += 256) for (let x = 0; x < W * s; x += 256) g.drawImage(im, x, y, 256, 256);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!((x + y) % 2)) { g.fillStyle = 'rgba(40,70,10,.11)'; g.fillRect(x * s, y * s, s, s); }
+      g.strokeStyle = 'rgba(74,58,34,.55)'; g.lineWidth = 2; g.strokeRect(x * s + 1, y * s + 1, s - 2, s - 2);
+    }
+    floorTex.needsUpdate = true;
+  };
+  im.src = new URL('./art/arena-floor.webp', import.meta.url).href; }
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ color: 0x20381f, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
 new THREE.TextureLoader().load(new URL('./art/outer-ground.webp', import.meta.url).href, (t) => {   // the garden floor round the board (art/SOURCES.txt); each map's ground colour tints it
