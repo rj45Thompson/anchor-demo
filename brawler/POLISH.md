@@ -72,6 +72,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - On a phone held upright a third of the screen was flat grey above and below the street; the paintings now carry on into the dark.
 - On the painted streets the shops and rest spots were invisible. Lucky Noodle, Iron Lung Gym, Back Room Dojo, Nana Bea's and the Street Clinic now have a neon sign and a pool of light where you stand.
 - Mother Iron held the baguette across her face, and a carried bin covered yours. Weapons point at the enemy until swung; big things are carried low and come up to be thrown.
+- Beating a boss felt like beating anyone. The finishing blow (and the end of a versus round) now plays in slow motion with a K.O. card.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -144,3 +145,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 12-16 23:54 grey bands on upright phones; looked at on five levels in headless Chrome, not on a real phone.
 - 12-17 00:44 neon signs for shops and rest spots; looked at on three levels.
 - 12-17 01:44 held things off the face; looked at close up, idle and mid-swing.
+- 12-17 02:44 slow-motion K.O.; filmed on Big Cole, the versus one not looked at.
