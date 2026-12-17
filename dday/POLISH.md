@@ -94,6 +94,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - The stick that falls at the drop is a modelled 500 lb bomb (Tripo).
 - The Liberators in the formation are a modelled B-24 (Tripo).
 - Crews bailing out of a lost bomber are modelled airmen under parachutes (Tripo).
+- The real gunsights, at RJ's word: Sperry K-4 in the top and ball turrets (stadia bars that close on the fighter as it nears) and the N-8 ring and dot in the tail, both as lamp light on reflector glass.
 
 ## TICK LOG
 
@@ -152,6 +153,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: Tripo parachutist in. Checked: a frame with three in the air, play.py.
 - 2026-12-17: tick stood down: another writer is in dday right now (d7cfee6c, cloud deck). Ball turret interior not tried yet.
 - 2026-12-17: Tripo ball interior tried in six orientations and turned down; the current ball frame stays. Checked: first-person frames. Nothing shipped.
+- 2026-12-17: K-4 and N-8 sights. Checked: frames from all three seats with a 109 at 110 m and 270 m, play.py.
 
 ## MESHY CREDITS
 

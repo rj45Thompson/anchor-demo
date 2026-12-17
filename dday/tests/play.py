@@ -211,6 +211,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
 
     check(page.evaluate('__dday.S.station') == 'top', 'a run opens in the top turret, facing the first bandits')
+    check(page.evaluate('__dday.sight.kind') == 'k4', 'the top turret carries the Sperry K-4 sight')
     page.wait_for_function('__dday.battle.enemies.length > 0', timeout=30000)
     page.wait_for_timeout(2500)
     check(page.locator('.bandit:not([hidden])').count() > 0, 'the fighters in view are marked, so they can be found at night')

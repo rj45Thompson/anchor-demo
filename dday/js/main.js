@@ -8,6 +8,8 @@ import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, forma
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
+import {makeSight} from './sight.js';
+
 import {makeCoop, SEATS} from './coop.js';
 import {makeNewsreel} from './newsreel.js';
 import {makeOfficer} from './officer.js';
@@ -54,6 +56,7 @@ const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 // the baked smoke, sparks and fireballs; without them the game still flies, on its own sprites, and says so
 const fx = await loadFx(THREE, scene, ['fire', 'impact']).catch((e) => { console.error('D-Day: the effects did not load', e); return null; });
+const sight = makeSight($('#sight'), camera);
 const combat = makeCombat(scene, camera, skin, $('#arrow'), fx);
 const hits = makeHits(camera, fx);
 let battle = newBattle();
@@ -491,7 +494,7 @@ function step(dt) {
   combat.mark(battle, flying() && S.moving <= 0 && !coop.on);
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
-  $('#sight').classList.toggle('hit', hitT > 0);
+  sight.update(id, battle, S.aim[id], dt, t);
   const fov = S.zoom ? 30 : 54;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
@@ -538,7 +541,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
