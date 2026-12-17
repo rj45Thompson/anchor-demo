@@ -14,7 +14,8 @@ const load = async (name) => {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
-const [skyTex, cityTex] = await Promise.all([load('sky-night.jpg'), load('city.jpg')]);
+const [skyTex, cityTex, deckTex] = await Promise.all([load('sky-night.jpg'), load('city.jpg'), load('cloud-deck.webp')]);
+deckTex.colorSpace = THREE.NoColorSpace; deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping; deckTex.anisotropy = 8;
 skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;
 cityTex.anisotropy = 8;
 
@@ -59,7 +60,7 @@ export function makeWorld(scene) {
     const lit = mx_fractal_noise_float(vec3(at.add(vec2(sun.x, sun.z).mul(0.06)), seed), 3, 2.1, 0.52, 1).mul(0.5).add(0.5);
     const view = normalize(positionWorld.sub(cameraPosition));
     const sh = smoothstep(-0.08, 0.1, n.sub(lit));
-    let c = mix(vec3(0.010, 0.014, 0.028), vec3(0.15, 0.185, 0.28), sh);
+    let c = mix(vec3(0.010, 0.014, 0.028), vec3(0.15, 0.185, 0.28), sh).mul(texture(deckTex, at.mul(0.62)).r.mul(1.55).add(0.2));   // the billows are a picture (art/SOURCES.txt)
     c = c.add(vec3(0.32, 0.4, 0.62).mul(pow(max(dot(view, sun), 0), 7).mul(0.3)));
     // lightning inside the layer lights it from within, in patches
     c = c.add(vec3(0.55, 0.62, 0.9).mul(uFlash.mul(pow(n, 2)).mul(2.2)));
