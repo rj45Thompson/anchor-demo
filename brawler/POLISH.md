@@ -6,6 +6,12 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
+RJ 12-17, POLISH ORDERS (relayed by lobby master): "it looks great but has a ton of bugs, some models are not as good as others, the close-up lost something, make the characters large like Final Fight". In order:
+ p1. DONE close-up: much closer (zoom 0.34) and full-quality bodies on PC (models/hq, 80k triangles, 2048 px, built from tripo-out/_raw/ST-*-rig). Phones keep the light ones.
+ p2. Model consistency: all fighters, gangs and bosses side by side at the same scale and light, then fix the worst (scale, facing, material, a re-roll request to the Tripo session; about 9k credits, keep 3k). Started: the camera crops a lineup, so pin it wide first (view.shot = null each tick and a wider dist). So far Mags, Dock Rat, Butcher, Suit and Enforcer look consistent; the bosses are not yet compared.
+ p3. Bug hunt: every level with every fighter, on phone and PC.
+ p4. Final Fight feel: characters LARGE on screen (keep the camera as it is, no 3/4 camera), more enemies at once with crowd pacing, Final Fight HUD (name, portrait, big health bar for you at the top, and a bar for whoever you last hit), free movement on the street in all directions. Prior art: Final Fight, Streets of Rage 4, Double Dragon.
+
 STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the player's little sister, taken in a van by Stark's crews; the streets are the trail to the tower). In order:
  s1. DONE the opener: four painted panels, skippable.
  s2. DONE a line on each street's banner as you walk in that moves the trail on ("They came through here." ...), and on each boss intro.
