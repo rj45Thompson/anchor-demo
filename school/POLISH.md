@@ -56,3 +56,4 @@
 - 2026-12-16 lesson-done-mark. Checked: done-mark.py, engine.py, lessons.py, school.py, layout.mjs, arcade.test.mjs. Not checked: a phone, a real device.
 - 2026-12-16 design review (12/24) and its top three, one path through the lab. Checked: done-mark.py, engine.py, lessons.py, school.py, layout.mjs, arcade.test.mjs. Not checked: a phone tap on the new buttons, a real teenager.
 - 2026-12-16 vfx-swap on the coils. Checked: frames at three sizes without errors, school.py, layout.mjs, arcade.test.mjs, hall.py. Not checked: flask smoke and machine glow (not done), phone frame rate.
+- 2026-12-16 slots for the Tripo props: school/props.js names a .glb per prop (coil, flask, bench, chalkboard) and that prop is the model; all null today, so nothing looks different. Checked: school.py, layout.mjs, arcade.test.mjs, hall.py, and a trial run with an existing model in the coil slot (loaded, no errors). Not checked: the real models' size and facing.
