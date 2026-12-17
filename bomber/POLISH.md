@@ -620,3 +620,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 99 (12-17)
 - vfx-swap: explosions, stone landings, knockouts and charm pickups play the baked effects from vfx/lib; the old flame glow is turned down under them. Sparks stand in if the library does not load. Frames checked on WebGPU and WebGL 2; no console errors. Not re-run: multiplayer (drawing only).
+
+## Tick 100 (12-17)
+- Sound variance: bombs, crates, stones, bomb drops, kicks and knockouts have five recordings each (CC0), never the same twice running. tests/takes.mjs passes. That proves they load and play; nobody has listened to them yet.
+- Loop improvement (every 5th row): "nothing to do" runs only looked for new art. Each run now reads the open rows at the top of the procedure file as well, which is where the play-test and review rows were waiting.

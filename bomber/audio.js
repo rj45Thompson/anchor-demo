@@ -1,6 +1,9 @@
 // Recorded sound and music (sfx/SOURCES.md), nothing synthesized. Starts on the first key or tap (browsers need one).
 // A file that fails to load is silent and says so in the console; there is no made-up stand-in.
 const NAMES = ['drop', 'boom', 'crate', 'item', 'kick', 'shield', 'die', 'win', 'stone', 'gong'];
+const TAKES = { boom: 5, crate: 5, stone: 5, drop: 5, kick: 5, die: 5 };   // heard often: several recordings each, never the same one twice running
+const lastTake = {};
+export const probe = { loaded: {}, played: {} };
 const VOL = { drop: 0.5, boom: 0.75, crate: 0.4, item: 0.55, kick: 0.5, shield: 0.6, die: 0.6, win: 0.7, stone: 0.5, gong: 0.8 };
 let ac = null, master = null, musicGain = null, musicOn = true, ducked = false;
 const setMusic = () => { if (musicGain) musicGain.gain.value = musicOn ? (ducked ? 0.08 : 0.28) : 0; };
@@ -13,10 +16,15 @@ try { sfxOn = localStorage.getItem('bakudan.sfx') !== 'off'; } catch { /* storag
 export const sfxLabel = () => (sfxOn ? 'Sounds: on' : 'Sounds: off');
 export const toggleSfx = () => { sfxOn = !sfxOn; try { localStorage.setItem('bakudan.sfx', sfxOn ? 'on' : 'off'); } catch { /* storage blocked */ } };
 const ext = new Audio().canPlayType('audio/ogg; codecs="opus"') && new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
-async function load(name) {
-  const url = new URL(`sfx/${name}.${ext}`, import.meta.url), r = await fetch(url);
+async function fetchSound(path) {
+  const url = new URL(path, import.meta.url), r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return (bufs[name] = await ac.decodeAudioData(await r.arrayBuffer()));
+  return ac.decodeAudioData(await r.arrayBuffer());
+}
+async function load(name) {
+  if (!TAKES[name]) return (bufs[name] = await fetchSound(`sfx/${name}.${ext}`));
+  bufs[name] = await Promise.all(Array.from({ length: TAKES[name] }, (_, i) => fetchSound(`sfx/takes/${name}-${i + 1}.mp3`)));
+  probe.loaded[name] = bufs[name].length; return bufs[name];
 }
 export function startAudio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
@@ -27,8 +35,9 @@ export function startAudio() {
   load('music').then((b) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(musicGain); s.start(); }).catch((e) => console.error(e));
 }
 function play(name, level = 1) {
-  const b = bufs[name]; if (!sfxOn || !ac || !b || ac.state !== 'running') return;
+  let b = bufs[name]; if (!sfxOn || !ac || !b || ac.state !== 'running') return;
   const t = ac.currentTime; if (t - (last[name] ?? -1) < 0.06) return; last[name] = t;   // a chain of bombs is one bang, not six on top of each other
+  if (Array.isArray(b)) { let i = Math.floor(Math.random() * (b.length - 1)); if (i >= (lastTake[name] ?? b.length - 1)) i++; lastTake[name] = i; (probe.played[name] ??= []).push(i); if (probe.played[name].length > 60) probe.played[name].shift(); b = b[i]; }
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = name === 'win' || name === 'item' ? 1 : 0.94 + Math.random() * 0.12;
   g.gain.value = VOL[name] * level; s.connect(g); g.connect(master); s.start();
 }

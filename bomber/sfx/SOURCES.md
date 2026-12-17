@@ -8,3 +8,5 @@ All recordings; nothing is synthesized. Each has a .ogg and a .mp3 (Safari).
 | music | `tidewall/assets/sound/musicBattle.ogg`, "Fast fight (looped)" by xcvg | CC0, https://opengameart.org/content/fast-fight-battle-music-looped; see `tidewall/ASSETS.md` |
 
 | gong | `tidewall/assets/sound/ceaseFire.ogg` (impactBell_heavy, Kenney Impact Sounds) | CC0, https://kenney.nl; see `tidewall/ASSETS.md` |
+
+`boom`, `crate`, `stone`, `drop`, `kick` and `die` now play from `takes/` (five cuts each, CC0; `takes/CREDITS.md`, rebuild with `tools/sfx_recipe.py`). The single files of those six above are no longer loaded.
