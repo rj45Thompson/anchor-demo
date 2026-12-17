@@ -72,6 +72,20 @@ export async function loadCast(onProgress) {
   return out;
 }
 
+// The fighters the player sees close up: once the game is running, a full-quality body (80k triangles, 2048 px textures) replaces
+// the light one, a fighter at a time. Phones keep the light ones, and the street never waits for these.
+export async function upgradeCast(view) {
+  const L = new T.GLTFLoader();
+  L.setMeshoptDecoder(window.MeshoptDecoder);
+  for (const kind of Object.keys(OWN)) {
+    try {
+      const g = await L.loadAsync(new URL(OWN[kind].replace('models/', 'models/hq/'), import.meta.url).href);
+      view.cast[kind] = g.scene;
+      for (const [id, p] of [...view.puppets]) if (p.kind === kind) { dropPuppet(view.scene, p); view.puppets.delete(id); }   // they are built again, from the new body, on the next frame
+    } catch (e) { console.warn('Suds & Thunder: the full-quality ' + kind + ' did not load; keeping the light one', e); }
+  }
+}
+
 // the fighter again, upside down under the pavement: the same skeleton, flipped about the ground in the shader
 function reflect(model) {
   const out = [], skins = [];
@@ -879,7 +893,7 @@ export class View {
     if (f) this.shot.x = f.x;
     let zoomTo = this.touch && !tall ? 0.76 : 1, focus = cx;   // a phone on its side stands closer, or the fighters are tiny
     if (this.close) {   // close-up: on player one and whoever is nearest to them
-      zoomTo = 0.55;
+      zoomTo = 0.34;   // RJ 12-17: the first close-up filled the screen with the fighter
       let near = null, bd = 4;
       for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < bd) { bd = Math.abs(o.x - ps[0].x); near = o; }
       focus = near ? (ps[0].x + near.x) / 2 : ps[0].x;

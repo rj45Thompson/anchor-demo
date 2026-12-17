@@ -1,6 +1,6 @@
 // Suds & Thunder: the loop, the input, the HUD and the menus.
 import * as C from './core.js';
-import {View, loadCast} from './view.js';
+import {View, loadCast, upgradeCast} from './view.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
 import * as A from './audio.js';
 
@@ -14,6 +14,7 @@ try {
     loadCast((n, of) => { $('#boot').textContent = `LOADING ${Math.round(n / of * 100)}%`; })]);
 } catch (e) { window.bootFail(); throw e; }
 const view = new View($('#view'), clips, cast);
+if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
 let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
