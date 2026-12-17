@@ -1,6 +1,7 @@
 // DON'T MOVE: the page. Renderer, loop, the slash, what is on screen, and dev-mode touches.
 // Camera control is in camera.js, the microphone in mic.js, rules in core.js.
 import * as THREE from 'three';
+import {shake as camShake} from '../../camkit/camkit.js';
 import { Game, FLOORS, KINDS, MAX_HP, cutBy, segSeg } from './core.js';
 import { World, EYE } from './world.js';
 import { MonsterView, ready as modelsReady, need, have, needStump } from './monsters.js';
@@ -696,8 +697,8 @@ function moveCamera(dt) {
   camera.lookAt(camera.position.x + look.x, eye - (creeping ? 0.16 : 0.03) - Math.max(lookDown, lookLow) + Math.tan(lookUp) + fall * 0.9, camera.position.z + look.z);
   camera.rotateZ(fall * 0.5);
   if (shake > 0.002) {
-    const s2 = reduce ? shake * 0.35 : shake;
-    camera.rotateX((Math.random() - 0.5) * s2); camera.rotateY((Math.random() - 0.5) * s2);
+    const sk = camShake(shake / 2, 0.06);
+    camera.rotateX(sk[0]); camera.rotateY(sk[1]);
     shake *= Math.exp(-dt * 6.5);
   }
 }
