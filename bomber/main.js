@@ -4,7 +4,7 @@ import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, MAPS, SPIRAL } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
-import { startAudio, sfx, toggleMusic, musicLabel, duck } from './audio.js';
+import { startAudio, sfx, toggleMusic, musicLabel, duck, sfxLabel, toggleSfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view'), menu = $('menu'), hud = $('hud'), banner = $('banner');
@@ -475,11 +475,12 @@ function mainMenu() {
   kos.fill(0); mode = 'menu'; paused = false; banner.classList.remove('on'); hud.innerHTML = ''; hud.dataset.n = '';
   menu.innerHTML = `<div class="panel"><div class="title">爆弾バッシュ<small>BAKUDAN BASH</small></div>
   <div class="sub">Smash crates. Grab omamori charms. Be the last one standing.</div>
-  <div class="btns"><button class="b" id="mSolo">Solo - you vs 3 CPU</button><button class="b alt2" id="mCouch">Couch - 2 players + 2 CPU</button><button class="b alt" id="mOnline">Online - play with friends</button><button class="b ghost" id="mSound">${musicLabel()}</button></div>
+  <div class="btns"><button class="b" id="mSolo">Solo - you vs 3 CPU</button><button class="b alt2" id="mCouch">Couch - 2 players + 2 CPU</button><button class="b alt" id="mOnline">Online - play with friends</button><button class="b ghost" id="mSound">${musicLabel()}</button><button class="b ghost" id="mSfx">${sfxLabel()}</button></div>
   <div class="legend">${[['爆', '#ff8a5a', 'More bombs'], ['炎', '#ffb23c', 'Longer flame'], ['速', '#5ad6ff', 'Speed up'], ['蹴', '#9a8aff', 'Kick bombs'], ['守', '#ffe08a', 'Shield'], ['極', '#ff5a7a', 'Mega flame']].map(([k, c, t]) => `<div><i style="--k:${c}">${k}</i>${t}</div>`).join('')}</div>
   <div class="keys"><b>WASD</b> / <b>arrows</b> move · <b>Space</b> / <b>Enter</b> bomb · <b>Esc</b> pause<br>Couch: P1 <b>WASD + Space</b> · P2 <b>arrows + Enter</b> · gamepads and phone buttons work</div>
   <div class="foot" style="justify-content:center"><span>An original game · Anchor Demo Arcade</span></div></div>`;
-$('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = (e) => { startAudio(); toggleMusic(); e.currentTarget.textContent = musicLabel(); };
+$('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSfx').onclick = (e) => { startAudio(); toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
+  $('mSound').onclick = (e) => { startAudio(); toggleMusic(); e.currentTarget.textContent = musicLabel(); };
 }
 function optionsHtml() {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -509,8 +510,9 @@ function togglePause() {
     return;
   }
   paused = !paused; if (!paused) { menu.innerHTML = ''; return; }
-  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b alt" id="pH">How to play</button><button class="b ghost" id="pM">${musicLabel()}</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
+  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b alt" id="pH">How to play</button><button class="b ghost" id="pM">${musicLabel()}</button><button class="b ghost" id="pS">${sfxLabel()}</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
   $('pM').onclick = (e) => { toggleMusic(); e.currentTarget.textContent = musicLabel(); };
+  $('pS').onclick = (e) => { toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
   $('pH').onclick = () => { togglePause(); howTo(true); };
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
