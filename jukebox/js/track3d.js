@@ -47,6 +47,34 @@ function boardTexture() {
   return tex;
 }
 
+// The catcher model's cap is red in its texture: a copy of that texture with the red pixels in a lane's colour (the
+// chrome left alone), and a second one that is black except the cap, so only the cap lights up when the fret is held.
+function laneTextures(map, rgb) {
+  const src = map.image, size = 512;
+  const make = () => Object.assign(document.createElement("canvas"), { width: size, height: size });
+  const a = make(), b = make(), ga = a.getContext("2d", { willReadFrequently: true }), gb = b.getContext("2d");
+  ga.drawImage(src, 0, 0, size, size);
+  const img = ga.getImageData(0, 0, size, size), lit = gb.createImageData(size, size), d = img.data, e = lit.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], bl = d[i + 2], max = Math.max(r, g, bl), min = Math.min(r, g, bl);
+    const k = r === max && max > 0 ? Math.min(1, Math.max(0, ((max - min) / max - 0.18) / 0.22)) : 0;
+    const tone = max / 255 * 1.12, shine = min / 255 * 0.55;
+    for (let c = 0; c < 3; c++) {
+      const v = Math.min(255, (rgb[c] * tone + shine * (1 - rgb[c])) * 255);
+      d[i + c] = d[i + c] * (1 - k) + v * k;
+      e[i + c] = rgb[c] * 255 * k;
+    }
+    e[i + 3] = 255;
+  }
+  ga.putImageData(img, 0, 0); gb.putImageData(lit, 0, 0);
+  return [a, b].map((canvas) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace; t.flipY = map.flipY; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.channel = map.channel;
+    map.updateMatrix(); t.offset.copy(map.offset); t.repeat.copy(map.repeat); t.rotation = map.rotation;
+    return t;
+  });
+}
+
 // A long thing along the road that can follow Song Road's hills: a box cut into pieces down z.
 function ribbon(width, height, x, y, material, pieces = 56) {
   const geo = new THREE.BoxGeometry(width, height, Z0 - Z1, 1, 1, pieces).translate(x, y, (Z0 + Z1) / 2);
@@ -148,9 +176,38 @@ export function createTrack() {
     return col.setRGB(c[0] * (1 - w) + GOLD[0] * w, c[1] * (1 - w) + GOLD[1] * w, c[2] * (1 - w) + GOLD[2] * w, THREE.SRGBColorSpace).multiplyScalar(k);
   };
   let drawn = { gems: 0, sparks: 0 };
+  let catchers = null;   // the modelled fret catchers, once useCatcher has them; until then the built ones above
 
   return {
     group,
+    // Puts the catcher model (models/fret_catcher.glb, a loaded glTF scene) on the five frets, in the lane colours.
+    useCatcher(model) {
+      let source = null;
+      model.updateMatrixWorld(true);
+      model.traverse((o) => { if (!source && o.isMesh) source = o; });
+      if (!source || !source.material.map) throw new Error("the catcher model has no textured mesh");
+      catchers = receptors.map(({ collar, button }, l) => {
+        const [map, glow] = laneTextures(source.material.map, LANE_COLORS[l]);
+        const material = source.material.clone();
+        material.map = map;
+        material.emissive = new THREE.Color(1, 1, 1);
+        material.emissiveMap = glow;
+        material.emissiveIntensity = 0.25;
+        const mesh = source.clone();
+        mesh.material = material;
+        mesh.receiveShadow = true;
+        const holder = new THREE.Group();
+        const fit = new THREE.Group();
+        fit.add(mesh);
+        source.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
+        holder.add(fit);
+        holder.position.set(laneX(l, LANES), 0.005, 0);
+        group.add(holder);
+        group.remove(collar, button);
+        return { holder, material };
+      });
+    },
+    get catchers() { return catchers ? "model" : "built"; },
     // state: { song, gems, now, held, settled, effects, starLit, bend, lanes (false while only a singer plays) }
     update({ song, gems = [], now = 0, held = new Set(), settled = null, effects = [], starLit = false, bend = null, lanes = true }) {
       const at = (z) => (bend ? bend(z) : [0, 0]);
@@ -169,6 +226,12 @@ export function createTrack() {
       flush(frets, n);
 
       bar.visible = lanes;
+      if (catchers) catchers.forEach(({ holder, material }, l) => {
+        const down = held.has(l);
+        holder.visible = lanes;
+        material.emissiveIntensity = down ? 1.5 : 0.25;
+        holder.scale.set(0.84, down ? 0.4 : 0.52, 0.84);
+      });
       receptors.forEach(({ collar, button }, l) => {
         const down = held.has(l);
         collar.visible = button.visible = lanes;

@@ -119,5 +119,15 @@
   "license": "CC0 (public domain)",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
   "read_from": "https://www.meshy.ai/posts/cheering-woman-joyful-leap-01a23271-d50d-7525-aefd-9feea42933f6, 2026-12-14: CC0 on the model page; mesh simplified and textures shrunk here"
+ },
+ {
+  "part": "fret catchers",
+  "file": "fret_catcher.glb",
+  "title": "Fret catcher button",
+  "author": "Made for this game with Tripo",
+  "authorUrl": "https://www.tripo3d.ai",
+  "source": "https://www.tripo3d.ai",
+  "license": "Generated asset",
+  "licenseUrl": "https://www.tripo3d.ai/terms"
  }
 ]
