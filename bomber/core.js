@@ -23,6 +23,15 @@ export const MAPS = [
   { name: 'Lantern Maze', jp: '灯籠迷路', density: 0.68, pillar: (x, y) => (x % 2 === 0 && y % 2 === 0) || (y === 6 && (x === 3 || x === 11)) || (x === 7 && (y === 3 || y === 9)), clear: () => false },
   { name: 'Moon Courtyard', jp: '月の庭', density: 0.82, pillar: (x, y) => x % 2 === 0 && y % 2 === 0 && !(x >= 6 && x <= 8 && y >= 4 && y <= 8), clear: (x, y) => Math.abs(x - 7) <= 2 && Math.abs(y - 6) <= 2 },
 ];
+// Who plays which fighter. People with a pick get it (first seat wins a clash), other people and then the CPUs take what is left,
+// their own seat's fighter first.
+export function castFor(picks = {}, humans = [0]) {
+  const out = [-1, -1, -1, -1], free = (c) => !out.includes(c);
+  for (const s of humans) { const c = picks[s]; if (c >= 0 && c < 4 && Number.isInteger(c) && free(c)) out[s] = c; }
+  for (const s of [...humans, 0, 1, 2, 3]) if (out[s] < 0) out[s] = free(s) ? s : [0, 1, 2, 3].find(free);
+  return out;
+}
+
 export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3] } = {}) {
   const rnd = rng(seed), grid = [], M = MAPS[map] || MAPS[0];
   for (let y = 0; y < H; y++) { grid.push([]); for (let x = 0; x < W; x++) {

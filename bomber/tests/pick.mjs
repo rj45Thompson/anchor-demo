@@ -1,0 +1,43 @@
+import { chromium } from 'playwright-core';
+const URL_ = process.argv[2] || 'http://localhost:8765/bomber/';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--headless=new', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
+const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
+const open = async (vp = { width: 1000, height: 760 }) => {
+  const c = await b.newContext({ viewport: vp }); const p = await c.newPage();
+  await p.addInitScript(() => localStorage.setItem('bakudan.seen', '1'));
+  await p.goto(URL_); await p.waitForFunction(() => !document.body.classList.contains('booting'), null, { timeout: 90000 }); return p;
+};
+const names = (p) => p.evaluate(() => [...document.querySelectorAll('#hud .card .n')].map((x) => x.textContent).join(', '));
+const btn = (p, f, seat) => p.locator(`.dudes button[data-f="${f}"][data-seat="${seat}"]`);
+let p = await open();
+await p.click('#mSolo'); await btn(p, 3, 0).click();
+await p.mouse.move(5, 750); await p.waitForTimeout(900); await p.screenshot({ path: 'pick-solo.png' });
+await p.click('#sGo'); await p.waitForTimeout(3000);
+let n = await names(p); ok(n.startsWith('Usagi (P1)') && ['Tanuki', 'Kitsune', 'Neko'].every((x) => n.includes(x)), 'solo: picked Usagi and is Usagi, others fill in: ' + n);
+await p.reload(); await p.waitForFunction(() => !document.body.classList.contains('booting'), null, { timeout: 90000 });
+await p.click('#mSolo'); ok(await btn(p, 3, 0).evaluate((e) => e.classList.contains('on')), 'the pick is remembered next visit');
+await p.click('#sBack'); await p.click('#mCouch');
+await btn(p, 2, 0).click(); ok(await btn(p, 2, 1).isDisabled(), "couch: P2 cannot take P1's fighter");
+await btn(p, 1, 1).click(); await p.click('#sGo'); await p.waitForTimeout(3000);
+n = await names(p); ok(n.startsWith('Neko (P1), Kitsune (P2)'), 'couch: ' + n);
+await p.context().close();
+// small phone, landscape: the picker fits and Start is reachable
+p = await open({ width: 740, height: 360 }); await p.click('#mSolo'); await p.waitForTimeout(700); await p.screenshot({ path: 'pick-phone.png' });
+await p.click('#sGo'); ok(true, 'phone landscape: Start is still reachable'); await p.context().close();
+// online
+const h = await open(); await h.click('#mOnline'); await h.click('#oHost');
+await h.waitForSelector('.roomcode', { timeout: 30000 }); const code = (await h.textContent('.roomcode')).trim();
+const g = await open(); await g.evaluate(() => { window.__bbNoDraw = true; }); await h.evaluate(() => { window.__bbNoDraw = true; });
+await g.click('#mOnline'); await g.locator('#oCode').pressSequentially(code, { delay: 60 }); await g.click('#oJoin');
+ok(await g.waitForSelector('#oPick .dudes', { timeout: 60000 }).then(() => true, () => false), 'online: the friend gets a fighter picker');
+await btn(h, 3, 0).click();
+ok(await g.waitForFunction(() => document.querySelector('#oPick .dudes button[data-f="3"]')?.disabled, null, { timeout: 15000, polling: 300 }).then(() => true, () => false), "online: the host's pick is greyed out for the friend");
+await btn(g, 2, 1).click();
+ok(await h.waitForFunction(() => document.querySelector('#lPick .dudes button[data-f="2"]')?.disabled, null, { timeout: 15000, polling: 300 }).then(() => true, () => false), "online: the friend's pick is greyed out for the host");
+await h.click('#lGo');
+await g.waitForFunction(() => document.querySelectorAll('#hud .card .n').length === 4 && document.getElementById('menu').innerHTML === '', null, { timeout: 30000, polling: 300 }).catch(() => {});
+await g.waitForTimeout(2500);
+const [hn, gn] = [await names(h), await names(g)];
+ok(hn.startsWith('Usagi (you), Neko'), 'online, host screen: ' + hn);
+ok(gn.startsWith('Usagi, Neko (you)'), 'online, friend screen: ' + gn);
+await b.close();

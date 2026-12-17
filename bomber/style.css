@@ -271,3 +271,17 @@ body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
 .legend div:nth-child(4) i{background-image:url(ui/charm-kick.png)}
 .legend div:nth-child(5) i{background-image:url(ui/charm-shield.png)}
 .legend div:nth-child(6) i{color:transparent;width:36px;height:36px;background-image:url(ui/charm-megafire.png)}
+
+/* pick your fighter */
+.picklabel{display:block;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:12px 0 6px;text-align:left}
+.dudes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.dudes button{font:inherit;font-weight:800;font-size:12px;color:#e8d9c4;text-shadow:0 2px 0 #0008;cursor:pointer;min-width:0;padding:0;background:none;border:10px solid transparent;border-image:url(ui/btn-ghost.svg) 34 fill / 10px stretch;touch-action:manipulation}
+.dudes button img{display:block;width:100%;max-width:92px;height:auto;aspect-ratio:1;margin:0 auto;transition:transform .12s}
+.dudes button span{display:block;overflow:hidden}
+.dudes button:hover,.dudes button:focus-visible{outline:none;border-image-source:url(ui/btn-ghost-hover.svg);color:#fff}
+.dudes button.on{color:#fff;border-image-source:url(ui/btn-red.svg)}
+.dudes button.on img{transform:scale(1.1) translateY(-2px)}
+.dudes button:disabled{cursor:default;border-image-source:url(ui/btn-ghost-off.svg);color:#9b97a0}
+.dudes button:disabled img{filter:grayscale(1) brightness(.6)}
+#oPick:not(:empty){margin-top:4px}
+@media (max-height:520px){.picklabel{margin:4px 0 3px}.dudes button{border-width:6px;border-image-width:6px}.dudes button img{max-width:56px}.dudes button span{display:none}}
