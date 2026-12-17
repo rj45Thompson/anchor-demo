@@ -693,6 +693,16 @@ export class View {
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
       p.shadow.visible = p.actor.state !== 'ragdoll';
       for (const m of p.mirror) m.visible = this.raining;
+      if (f.player >= 0) {   // a ring of light under each player, so you find yourself at a glance
+        if (!p.ring) {
+          p.ring = new T.Mesh(geo('ring', () => new T.RingGeometry(0.5, 0.64, 48)), new T.MeshBasicMaterial({color: f.player ? 0xff2d6f : 0x22e4ff, transparent: true, depthWrite: false, blending: T.AdditiveBlending}));
+          p.ring.rotation.x = -Math.PI / 2; p.root.add(p.ring); p.mats.push(p.ring.material);
+        }
+        p.ring.position.y = (0.03 - f.y) / (size * p.scale);
+        p.ring.scale.setScalar((1 + Math.sin(time * 3) * 0.04) / p.scale);
+        p.ring.material.opacity = 0.75;
+        p.ring.visible = !['down', 'ko'].includes(f.state);
+      }
       const fl = f.flash > 0 ? 0.75 : 0;
       for (const m of p.mats) m.emissive?.setRGB(fl * 0.35, fl * 0.12, fl * 0.1);
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(f.team === 0 && f.inv > 0 && f.state !== 'getup' && Math.floor(time * 10) % 3 === 0);
