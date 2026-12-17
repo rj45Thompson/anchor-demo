@@ -23,7 +23,6 @@ HEROES = [  # hero, model title, author (None = not recorded), where the name wa
     ("Ember", "stylized fire sorceress", "xvjtbknxgzurrofefz", "view.js HERO_ART"),
     ("Zen", "Flowing Sunset Shaolin Monk", None, "view.js HERO_ART, NIGHT 20:52"),
     ("Hawk", "Elves Archer", "Nilux", "view.js HERO_ART"),
-    ("Shade", "Hooded Merchant in Purple Robe", None, "view.js HERO_ART, NIGHT 21:12"),
     ("Titan", "Dwarf Hammer Warrior", None, "view.js HERO_ART, NIGHT 21:22"),
     ("Storm", "Shaolin man", None, "view.js HERO_ART, NIGHT 21:40"),
     ("Volt", "Dark Hooded Assassin Figure", None, "view.js HERO_ART, NIGHT 21:55"),
@@ -66,6 +65,7 @@ def main():
     doc = {
         "_about": "Built by polish/tools/build_credits.py from the project's own records; null author = " + NOT_RECORDED,
         "heroes": [{"hero": h, "model": m, "author": a, "licence": "CC0", "via": "Meshy community", "read": r, **({} if a else {"why": NOT_RECORDED})} for h, m, a, r in HEROES]
+                  + [{"hero": "Shade", "model": "generated for this game with Tripo and rigged there", "author": None, "licence": None, "via": None, "read": "view.js HERO_ART, rj-tripo-5-heroes", "why": "no third-party model"}]   # rj-tripo-5-heroes
                   + [{"hero": h, "model": "drawn by the game (stickman)", "author": None, "licence": None, "via": None, "read": "view.js stickmen", "why": "no model"} for h in ("Doodle", "Sketch")],
         "bosses": [{"boss": b, "author": a, "licence": "CC0", "via": "Meshy community", "read": r, **({} if a else {"why": NOT_RECORDED})} for b, a, r in BOSSES],
         "shop": [{"what": "Weapon shop (cutaway bullet armory)", "author": "bitstyler", "licence": "CC0", "via": "Meshy community", "read": "NIGHT 23:20"},

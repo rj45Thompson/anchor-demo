@@ -51,15 +51,6 @@
    "read": "view.js HERO_ART"
   },
   {
-   "hero": "Shade",
-   "model": "Hooded Merchant in Purple Robe",
-   "author": null,
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "view.js HERO_ART, NIGHT 21:12",
-   "why": "author not recorded when the model was taken (CC0, Meshy community)"
-  },
-  {
    "hero": "Titan",
    "model": "Dwarf Hammer Warrior",
    "author": null,
@@ -166,6 +157,15 @@
    "licence": "CC0",
    "via": "Meshy community",
    "read": "hero_queue.json"
+  },
+  {
+   "hero": "Shade",
+   "model": "generated for this game with Tripo and rigged there",
+   "author": null,
+   "licence": null,
+   "via": null,
+   "read": "view.js HERO_ART, rj-tripo-5-heroes",
+   "why": "no third-party model"
   },
   {
    "hero": "Doodle",
