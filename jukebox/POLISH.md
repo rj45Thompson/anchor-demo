@@ -22,6 +22,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 
 ## Next
 - [ ] Highway fretboard: fit the Tripo neck (same folder, guitar-neck-highway.glb; a thick block with the fretboard on one face, tiled along the highway). Done when the road is the model, scrolls with the song, gems and catchers sit flush on it, Song Road still bends (or keeps the code-built road there), split screen at 55+ fps.
+- [ ] Band: swap the three Sketchfab players for the Tripo ones (same folder: band_guitar.glb, band_bass.glb, band_drums.glb; mixamorig bones, T-pose, no clips, anchor-demo/anim has clips). Only ships when each one is animated AND holding or playing their instrument on the beat: the instruments come separately, so wait for them for guitar and bass. Never ship an empty-handed or T-posed band member.
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
@@ -57,7 +58,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 
 - [ ] The green fret catcher's cap reads pale next to the other four at 1280x720. Push the green so all five are equally strong.
 - [ ] A player who isn't pressing anything gets a red miss flash on every note, so the screen edge stays red for the whole song. After 3 misses in a row with no presses, stop flashing for that player.
-- [ ] The notes are now the plainest thing on the highway beside the new catchers. Match them (the Tripo note gem is being re-rolled in the same folder; fit it when it lands).
+- [ ] The notes are now the plainest thing on the highway beside the new catchers. No Tripo gem is coming (three tries failed): improve the built gem (chrome rim and cap material to match the catchers).
 
 ## Done
 - 12-16 tick 17: the five fret catchers are the Tripo model, cap recoloured per lane at load, lighting and sinking on a press, on both highways. New couch-test check that the model is what is drawn; 60 fps split; tick.sh ALL GREEN.
