@@ -8,7 +8,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 
 1. Ledger Row and Stark Tower look unfinished next to the painted levels (waiting on the credit OK).
 2. Versus in the Pit has no painted level (waiting on the credit OK).
-3. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
+3. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on the producer, who is making it in the Tripo batch and will send the files; no Meshy credits for this. Take the next row meanwhile.
 4. The genre, the rest: pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
 5. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
 6. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
@@ -68,7 +68,6 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - A mouse cursor from the screen capture retouched out of the Meat Row and Docks walls. 673de016
 
 ## WAITING ON RJ
-- OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
 
 ## FOR OTHER LANES
