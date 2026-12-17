@@ -16,13 +16,14 @@ import { createMountains, createTrack } from "./track3d.js";
 import { BACK_RISER, CORRIDOR, DECK, KIT, buildVenue } from "./venue.js";
 import { SING_PANEL, VOCAL_PANEL } from "./scene.js";
 import { createShow } from "./show.js";
+import { createPuppet } from "./puppet.js";
 
 // Where each character stands, in highway units (a lane is 0.95 wide, the fretboard runs from x = -2.4 to 2.4, the
 // hit line is z = 0 and the chart comes in from -z). `face` turns the character toward the road, in radians about y;
 // `height` is how tall the whole model (instrument included) is scaled to. `high` is its place on the back riser,
 // where the band goes on a phone held upright. Every model file and its author is listed in models/credits.json.
 export const CHARACTERS = {
-  guitar: { file: "models/band_guitar.glb", at: [4.5, 0, -2.8], face: -0.5, height: 2.6, high: [4.1, -0.25] },
+  guitar: { file: "models/band_guitar.glb", body: "models/player_guitar.glb", at: [4.5, 0, -2.8], face: -0.5, height: 2.6, high: [4.1, -0.25] },
   bass: { file: "models/band_bass.glb", at: [-4.5, 0, -2.8], face: 0.5, height: 2.4, high: [-4.1, 0.25] },
   singer: { file: "models/band_singer.glb", at: [-3.9, 0, -8], face: 0.55, height: 2.4, high: [-2.3, 0.15] },
   // the drummer sits at the kit: placed from the kit, so the two always agree
@@ -135,6 +136,9 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     model.traverse((o) => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
     });
+    // the pose the file was rigged in, before the animation moves anything: a puppet body is measured against it
+    const bones = [];
+    model.traverse((o) => { if (o.isBone) bones.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
     const mixer = new THREE.AnimationMixer(model);
     const action = mixer.clipAction(clip);
     action.play();
@@ -142,11 +146,27 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     const holder = new THREE.Group();
     holder.add(model);
     fitModel(model, spec.height);
+    // a member with a `body` is played by that model, moved by this one's animation and keeping its instrument
+    let puppet = null;
+    if (spec.body) {
+      const posed = bones.map(([o]) => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
+      const set = (list) => { for (const [o, p, q, s] of list) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); } holder.updateMatrixWorld(true); };
+      try {
+        const body = (await load(spec.body)).scene;
+        set(bones);
+        puppet = createPuppet(model, body);
+        model.traverse((o) => { if (o.isSkinnedMesh) o.visible = false; });
+      } catch (e) {
+        console.error(`${part} player:`, e);
+      }
+      set(posed);
+      if (puppet) puppet.update();
+    }
     scene.add(holder);
     // the colour that answers the player behind the character
     const spot = new THREE.SpotLight(0xffffff, 0, 16, 0.4, 0.7, 1.1);
     scene.add(spot, spot.target);
-    members[part] = { part, spec, holder, model, mixer, action, clip, spot, height: spec.height, seat: null, home: new THREE.Vector3() };
+    members[part] = { part, spec, holder, model, mixer, action, clip, spot, puppet, height: spec.height, seat: null, home: new THREE.Vector3() };
   }
 
   // the drummer on the stool behind the kit, both in the kit's frame
@@ -364,6 +384,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         const clock = loopClock(now, state.bpm, m.clip.duration);
         m.action.time = clock.time;
         m.mixer.update(0);
+        if (m.puppet && m.holder.visible) m.puppet.update();
         const player = m.seat && play ? play.seats.get(m.seat.id) : null;
         const light = lightFor(player, now);
         const [r, g, b] = lightColor(part, light);
@@ -436,7 +457,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         split: state.split, halves: state.split ? state.halves.slice(0, state.split) : [], parts: {} };
       for (const part of PARTS) {
         const m = members[part];
-        out.parts[part] = { time: m.action.time, clip: m.clip.duration, light: m.spot.intensity, seat: m.seat ? m.seat.id : null, seen: m.holder.visible };
+        out.parts[part] = { body: m.puppet ? "puppet" : "own", time: m.action.time, clip: m.clip.duration, light: m.spot.intensity, seat: m.seat ? m.seat.id : null, seen: m.holder.visible };
       }
       return out;
     },
