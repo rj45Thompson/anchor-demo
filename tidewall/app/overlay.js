@@ -119,7 +119,7 @@ export class HintStrip {
     if (text && text !== this.text) {
       const [say, how] = text.split('|');
       this.el.innerHTML = '<b>' + esc(say) + '</b><span>' + esc(how) + '</span>' + (goals.length ? '<span class="goals">'
-        + goals.map((g) => '<span class="goal' + (g.done ? ' done' : '') + '" data-goal="' + esc(g.id) + '">' + (g.done ? '✓' : '○') + ' ' + esc(g.say)
+        + goals.map((g) => '<span class="goal' + (g.done ? ' done' : '') + '" data-goal="' + esc(g.id) + '">' + (g.done ? '✓' : '○') + (g.say === say ? '' : ' ' + esc(g.say))   // POLISH_UC.md UC-PL51: the headline is not said twice
           + (g.count ? ' <i>' + esc(g.count) + '</i>' : '') + '</span>').join('') + '</span>' : '');
     }
     if (text) this.text = text;
