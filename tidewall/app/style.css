@@ -162,6 +162,8 @@ body.warmed .abar, body.warmed .hint, body.warmed .tpad { transition: none !impo
 .abar.compact .abr1 .ab .ak { display: none; }
 .abar.compact .abr1 .ab .at { font-size: 9px; }
 .abar.compact .abscore { padding: 3px 7px; font-size: 12px; min-height: 36px; }
+/* POLISH_UC.md UC-PL55: on a touch screen the pill sat on the stick; the score is top right and on the card already */
+.abar.compact .abscore { display: none; }
 .abar.compact .abr1 { gap: 4px; }
 /* the touch buttons say what they do in the bomb rule set */
 .tb[data-cap]::after { content: attr(data-cap); position: absolute; left: 0; right: 0; bottom: 8%; font: 800 9px/1 var(--font); letter-spacing: 0.08em; text-align: center; }
