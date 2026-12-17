@@ -272,7 +272,11 @@ export class Hud {
     let lx = W - 18;
     this.text('SCORE ' + hud.teamScore, lx, barH / 2, fs, UI.gold, 'right');
     this.font(fs); lx -= this.ctx.measureText('SCORE ' + hud.teamScore).width + 26;
-    for (let i = 0; i < lives; i++) { this.shield(lx - i * (fs * 1.2), barH / 2, fs * 0.5); }
+    // POLISH_UC.md UC-PL53 step 1: where the shields would run under the phase chip (a narrow phone), they stand under the score
+    let ly = barH / 2;
+    if (lives > 0 && lx - (lives - 1) * fs * 1.2 - fs * 0.5 < W / 2 + chipW0 / 2 + 3) { lx = W - 18 - fs * 0.5; ly = barH + fs * 0.45; }
+    this.livesShown = { left: lx - (lives - 1) * fs * 1.2 - fs * 0.5, y: ly, chipRight: W / 2 + chipW0 / 2, barH };
+    for (let i = 0; i < lives; i++) { this.shield(lx - i * (fs * 1.2), ly, fs * 0.5); }
     // phase chip and the timer ring
     const word = PHASE_WORD[hud.phase];
     if (word === undefined) throw new Error('hud.js: no word for phase ' + hud.phase);
