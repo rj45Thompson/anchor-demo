@@ -183,7 +183,7 @@ export function createShop({app,slots,press,$,view}){
    if(b.left+b.width/2<W/2)l=Math.max(l,b.right);else r=Math.min(r,b.left)});
   const n=ibar.childElementCount,room=r-l-12;st.setProperty('--ib',Math.max(36,Math.min(46,Math.floor((room-(n-1)*6)/n)))+'px');st.left=(l+r)/2+'px';st.maxWidth=room+'px'}
  /* ---- called every frame by main.js with the newest snapshot ---- */
- function sync(s,dt){snap=s;if(isOpen&&s.ph!=='select')setOpen(false);open.hidden=s.ph!=='select';if(s.ph==='select'){const n=mine().reduce((a,x)=>a+talentsPending(x.h.lv,x.h.tal).length,0);const g=Math.floor(mine().reduce((a,x)=>a+x.h.gold,0));const label='SHOP & TALENTS · '+g+'g'+(n?' · '+n+' TALENT'+(n>1?'S':'')+' WAITING':'');if(open.textContent!==label)open.textContent=label}
+ function sync(s,dt){snap=s;if(isOpen&&s.ph!=='select')setOpen(false);open.hidden=s.ph!=='select';if(s.ph==='select'){const n=mine().reduce((a,x)=>a+talentsPending(x.h.lv,x.h.tal).length,0);const g=Math.floor(mine().reduce((a,x)=>a+x.h.gold,0));const label='SHOP & TALENTS · '+g+' GOLD'+(n?' · '+n+' TALENT'+(n>1?'S':'')+' WAITING':'');if(open.textContent!==label)open.textContent=label}
   t10-=dt||.016;if(t10>0&&!isOpen)return;t10=.1;
   if(isOpen){tickShop();return}
   const m=mine();

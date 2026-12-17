@@ -326,7 +326,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
 function buildBossGrid(s){$('#bsVersus').hidden=!(app.role==='guest'&&hostOf(s));const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
  const ever=save.data.profile.beaten.filter(id=>id!=='colossus').length;   // every boss this device has ever beaten (the save), next to this run's count
  const slipBoss=(nextOf(save.data).slip||{}).boss;   // UC-SBF32 2: boss select opens on the boss your slip names
- s3.bosses.set({done,n,last:save.data.picks.boss,seed:slipBoss&&!done.includes(slipBoss)?slipBoss:null,sub:(n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`)+` Career: ${ever} of 5 ever beaten.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
+ s3.bosses.set({done,n,last:save.data.picks.boss,seed:slipBoss&&!done.includes(slipBoss)?slipBoss:null,sub:(n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`)+(ever!==Math.min(n,5)?` Career: ${ever} of 5 ever beaten.`:'')+(app.role==='guest'?' Anyone in the room can pick.':'')},
   id=>{save.data.picks.boss=id;save.save('boss pick');view.loadBoss(id,true);app.beginFight(id,()=>{if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)})});
  app.gridKey=JSON.stringify(done)}
 $('#bsFight').onclick=()=>s3.bosses.fight();

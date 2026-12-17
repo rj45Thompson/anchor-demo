@@ -112,7 +112,25 @@ export class BossBody{
    const need=Math.max(0,S0.distanceTo(goal)-.97*reach);lunge=Math.min(need,.3*reach)*w;
    if(lunge>1e-4){const hp0=B.Hips.parent.worldToLocal(B.Hips.getWorldPosition(_c).addScaledVector(fwd,lunge));B.Hips.position.copy(hp0);B.Hips.updateMatrixWorld(true)}
    const S1=A.arm.getWorldPosition(V()),handRest=A.hand.getWorldPosition(V()),T=handRest.lerp(goal,w*lim(c.id,s,'reach'));ik(A,S1,T,_d.copy(right).multiplyScalar(A.s).addScaledVector(up,-.6).addScaledVector(fwd,-.8))}
+  if(dying)this.limp(c,dt,up,fwd);else c.rag=0;
   st.lunge=lunge;R.updateWorldMatrix(false,true)}
+
+ /* burn-down 12-17, the boss ragdolls when it is beaten: every joint from the spine out is a damped pendulum that lets go a beat after
+    the one before it, so the body folds, the head drops and the arms fall and swing before they hang. View only; the sim still sinks it. */
+ limp(c,dt,up,fwd){const B=c.bones,t=c.rag=(c.rag||0)+Math.min(dt,.05),down=V().set(0,-1,0);
+  const bow=V().copy(up).multiplyScalar(.45).addScaledVector(fwd,.9).normalize(),nod=V().copy(down).multiplyScalar(.55).addScaledVector(fwd,.85).normalize();
+  const fall=(bone,child,to,amount,delay,freq,damp)=>{if(!bone)return;const u=t-delay;if(u<=0)return;
+   const w=amount*(1-Math.exp(-damp*u)*(Math.cos(freq*u)+damp/freq*Math.sin(freq*u)));
+   bone.updateWorldMatrix(true,true);
+   const d=child?child.getWorldPosition(V()).sub(bone.getWorldPosition(V())).normalize():V().set(0,1,0).applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()));
+   const turn=new THREE.Quaternion().setFromUnitVectors(d,to),part=new THREE.Quaternion().slerp(turn,Math.min(1.12,w));
+   const world=bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(part),par=bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+   bone.quaternion.copy(par.multiply(world));bone.updateWorldMatrix(false,true)};
+  fall(B.Low,B.Head,bow,.42,0,3.2,1.5);
+  fall(B.Chest,B.Head,bow,.4,.12,3.6,1.5);
+  fall(B.Head,null,nod,.62,.28,4.6,1.3);
+  for(const [s,a] of [['-1',.05],['1',.2]]){const A=c.arms[s];
+   fall(A.arm,A.fore,down,.97,a,4.4,1.25);fall(A.fore,A.hand,down,.93,a+.16,5.6,1.15)}}
 
  /* where the acting hand goes, in world units, from the sim's [kind, side, phase, u, x, y] */
  armGoal(body,S0,reach,right,up,fwd,side,clock,rear=1){const [k,,ph,u,x,y]=body,floor=V().set(x,.4,0);

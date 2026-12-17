@@ -44,7 +44,10 @@ export function createCinema(c){
  const seenList=()=>(store(SEEN_BOSS)||'').split(',').filter(Boolean);
  function startIntro(id){
   const def=bossDef(id),sb=story&&story.bosses&&story.bosses[id],seen=seenList();
-  intro={id,t:0,lines:sb?sb.intro:[],canSkip:seen.includes(id),skipped:false,title:sb?sb.title:''};
+  // design-remembered (Hades): from the second visit on, a boss's first line is that he knows you
+  const tk='tries.'+id,tries=(+store(tk)||(seen.includes(id)?1:0))+1;store(tk,tries);
+  const again=['','','Back again.','Back again. That makes three.','Back again. You do not learn.'][Math.min(tries,4)];
+  intro={id,t:0,lines:sb?(again?[again,...sb.intro.slice(1)]:sb.intro):[],canSkip:seen.includes(id),skipped:false,title:sb?sb.title:''};
   if(!seen.includes(id)){seen.push(id);store(SEEN_BOSS,seen.join(','))}
   el.kick.textContent=intro.title;el.name.textContent=(def.mega?'MEGA BOSS · ':'')+def.n.toUpperCase();el.hint.textContent=intro.canSkip?'TAP OR PRESS ANY KEY TO SKIP':'';
   root.classList.add('cinOn')}

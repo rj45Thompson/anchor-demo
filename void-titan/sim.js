@@ -678,7 +678,7 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
  const tgt=targetable(S)[0];b.yaw+=((tgt?Math.atan2(tgt.x,22)*.55:0)-b.yaw)*Math.min(1,dt*2);
  b.lean+=(b.leanT-b.lean)*Math.min(1,dt*(b.leanT>b.lean?10:3));
  if(b.state==='intro'){const u=Math.min(1,b.st/3.2);b.rise=b.rest-30*Math.pow(1-u,3);if(Math.random()<.3)fx(S,'b',(Math.random()-.5)*16,.2,-10,'#8b5cf6',2,10,.8);if(u>=1){b.state='idle';b.st=0;b.next=1.2;fx(S,'s','roar');fx(S,'k',.8,0)}return}
- if(b.state==='dying'){b.rise-=dt*(2+b.st*6);b.lean=Math.sin(b.st*30)*.04;if(Math.random()<.5){const H=head(S);fx(S,'b',H.x+(Math.random()-.5)*12,Math.max(1,H.y-Math.random()*16),H.z+4,Math.random()<.5?'#e879f9':'#38bdf8',6,12,.9)}
+ if(b.state==='dying'){b.rise-=dt*(b.st<1.7?.7:2+(b.st-1.7)*10);b.lean=Math.sin(b.st*30)*.04;if(Math.random()<.5){const H=head(S);fx(S,'b',H.x+(Math.random()-.5)*12,Math.max(1,H.y-Math.random()*16),H.z+4,Math.random()<.5?'#e879f9':'#38bdf8',6,12,.9)}
   if(b.st>4.2&&S.phase==='play'&&S.mod&&S.mod.r.bossRush){if(!S.done.includes(b.id))S.done.push(b.id);const nx=rushNext(S);if(nx){S.phase='select';pickBoss(S,nx);fx(S,'s','victory');return}}
   if(b.st>4.2&&S.phase==='play'){S.phase='end';S.win=true;fx(S,'s','victory');S.heroes.forEach((h,i)=>{if(!h.down)fx(S,'vo',h.id,'win',.6+i*.5)});if(!S.done.includes(b.id))S.done.push(b.id);if(b.def&&b.def.mega)S.complete=true}return}
  if(b.fz.freeze>0||b.fz.tstop>0){b.beam=null;b.tele=null;b.eye=0;b.st-=dt;S.heroes.forEach(h=>h.pull=0);return}   // frozen: no attack moves, no pull

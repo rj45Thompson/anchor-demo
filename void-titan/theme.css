@@ -367,3 +367,6 @@ body .card #bsig span{border:5px solid transparent!important;border-image:url(ui
 #bosssel #bthumbs .bt i:has(.padlock){display:block;width:100%;min-width:0}
 #bosssel #bthumbs .padlock{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:1px;font:700 10px/1 system-ui,sans-serif;font-style:normal;letter-spacing:.04em;color:#e6c67e;text-shadow:0 1px 1px #000}
 #bosssel #bthumbs .padlock b{display:block;width:16px;height:16px;flex:none;background:url(ui/padlock.webp) center/contain no-repeat}
+
+/* touch-cooldown-number-on-the-icon: while a special cools down, its seconds have the disc to themselves */
+body .sp:has(.t:not(:empty)) > span{opacity:.14}
