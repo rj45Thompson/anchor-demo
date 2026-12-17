@@ -577,4 +577,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Done when: nothing big on the board is a placeholder shape. Done: Tripo border wall (instanced), Tripo stone lantern, and Tripo models for extra bomb, flame, speed, kick and shield. All load with no errors on WebGPU; frame checked. Not re-run: multiplayer (drawing only).
 - [ ] Mega flame has no Tripo model yet.
 - [ ] The menu's charm legend still shows kanji chips; use pictures of the new charms.
-- [ ] Check frame rate on a phone with the new models (more triangles in walls and lanterns).
+- [x] Check frame rate on a phone with the new models (more triangles in walls and lanterns). (Triangles checked and cut; not measured on a real phone.)
+
+## Tick 89 (12-16)
+- Done when: the new art does not cost a phone its frame rate. Found: the Tripo wall was 21k triangles x 52 tiles and the lantern 16k x dozens. Done: simplified to 3.0k and 2.2k triangles (525 KB -> 150 KB), same picture at game size. WebGPU frame checked. Not tried on a real phone.

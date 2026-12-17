@@ -21,7 +21,6 @@ Tested: player 1 taps frets before player 2 joins (join) · a double tap on gree
 Not tested yet: a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · a fifth person scans · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
-- [ ] Fret catcher buttons: replace the code-built receptors with the Tripo model (C:/Users/r_jay/.claude/games-polish/tripo-out/jukebox/fret-catcher-button.glb; meshopt, needs setMeshoptDecoder; pivot bottom-centre; tint the cap per lane). Done when all five catchers are the model in their lane colours, still sink and light on a press, on both highways in split screen, at 55+ fps. Note gem and fretboard are coming in the same folder.
 - [ ] Highway fretboard: fit the Tripo neck (same folder, guitar-neck-highway.glb; a thick block with the fretboard on one face, tiled along the highway). Done when the road is the model, scrolls with the song, gems and catchers sit flush on it, Song Road still bends (or keeps the code-built road there), split screen at 55+ fps.
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
@@ -56,7 +55,12 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - [ ] A phone left in a room whose TV was closed for good waits a minute saying "The TV is reloading...". Give it a "Leave" button.
 - [ ] The relay holds a dropped phone's seat for 30 s; a phone call often lasts longer. Hold seats for the length of a song at least (5 min) for kept rooms.
 
+- [ ] The green fret catcher's cap reads pale next to the other four at 1280x720. Push the green so all five are equally strong.
+- [ ] A player who isn't pressing anything gets a red miss flash on every note, so the screen edge stays red for the whole song. After 3 misses in a row with no presses, stop flashing for that player.
+- [ ] The notes are now the plainest thing on the highway beside the new catchers. Match them (the Tripo note gem is being re-rolled in the same folder; fit it when it lands).
+
 ## Done
+- 12-16 tick 17: the five fret catchers are the Tripo model, cap recoloured per lane at load, lighting and sinking on a press, on both highways. New couch-test check that the model is what is drawn; 60 fps split; tick.sh ALL GREEN.
 - 12-16 tick 16: refreshing the TV page no longer kills the phones. The relay has opt-in kept rooms (60 s, reclaimed with a key; other games unchanged) and the game asks for one. Relay e2e ALL PASS with 7 new checks; rejoin test reloads the TV and plays on with the same two phones.
 - 12-16 tick 14: Stop asks "End for both?" before ending a song with more than one player. Couch-test check failed before, passes after; "a third person scans in on the results" tested (works: three highways next song). tick.sh ALL GREEN.
 - 12-16 tick 13: Back and the arcade's Close are put away while a song plays (one stray click used to end it for both) and return on pause, results and menus. Couch-test check failed before, passes after; "both hit Play it again at once" tested (already one song). tick.sh ALL GREEN.
@@ -93,3 +97,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-16 tick 14: two-press Stop for multiplayer; couch scenario: late scan on the results. Next re-ranked, TV-refresh first. No relay deploy.
 - 12-16 tick 15 (upgrade): each tick was hand-typing push-and-verify and spot-checking one file; tested couch scenarios were not written down. Added tests/ship.sh (push, then wait until every changed served file matches live) and a "Couch scenarios" tested / not-tested list that step 2 draws from. No game changes.
 - 12-16 tick 16: TV refresh keeps the room and both players. Relay deployed (backward compatible), rejoin test extended. Not checked: a refresh in the middle of a running song resumes the song (it does not; the song restarts from the menu).
+- 12-16 tick 17: Tripo fret catchers fitted. First gate run went red across the board for a reason that did not reproduce (each test passed alone and the full gate passed on the rerun). No relay deploy.

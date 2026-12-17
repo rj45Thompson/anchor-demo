@@ -610,7 +610,7 @@ export class View {
   get raining() { return !!this.area?.group.userData.weather; }
   // the shared effects (vfx/lib); the game plays on without them until they have loaded
   loadEffects() {
-    loadFx(T, this.scene, ['pixel', 'impact']).then((fx) => { this.fx = fx; })
+    loadFx(T, this.scene, ['impact']).then((fx) => { this.fx = fx; })
       .catch((e) => console.error('Suds & Thunder: the hit effects did not load', e));
   }
   setArea(id) {
@@ -663,9 +663,9 @@ export class View {
       }
       if (e.type === 'hit' && this.fx) {
         const position = new T.Vector3(e.x, e.y, e.z + 0.35);
-        this.fx.play('px-hit', {position, scale: e.heavy ? 1.5 : 0.8});   // no cartoon stars: this street is serious
+        this.fx.play('sparks', {position, scale: e.heavy ? 1.25 : 0.7});   // no cartoon stars, no pixel art: this street is serious
       }
-      if (e.type === 'slam' && this.fx) this.fx.play('px-explosion', {position: new T.Vector3(e.x, 0.5, e.z), scale: 1.4});
+      if (e.type === 'slam' && this.fx) this.fx.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.5});
       if (e.type === 'hit') { if (!this.fx) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
       if (e.type === 'block') { this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
       if (e.type === 'break') { if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
