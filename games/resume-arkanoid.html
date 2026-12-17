@@ -735,6 +735,7 @@ function banner(text){
 
 /* ---- input */
 const keys = {}; let drag = null, mouseFire = false;
+const fingers = new Map();   // every touch on the field: when the flying thumb lifts, one still down takes over
 function doRoll(){ if(state === 'play' && roll <= 0 && rollCool <= 0){ roll = .9; rollCool = 3.2; play('warp', .2); } }
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
@@ -743,17 +744,24 @@ addEventListener('keydown', e => {
   if((k === 'escape' || k === 'p') && !e.repeat) setPause(state === 'play');
   if(k === 'm' && !e.repeat) toggleSound();
   if(k === 'enter' && !e.repeat && !e.target.closest('button,a') &&
-     ((state === 'menu' && !$('start').classList.contains('hide')) || (state === 'over' && !$('end').classList.contains('hide')))) reset();
+     ((state === 'menu' && !$('start').classList.contains('hide')) || (state === 'over' && !$('end').classList.contains('hide') && performance.now() > endReady))) reset();
 });
+/* a thumb still fighting when the end card appears must not press anything on it */
+let endReady = 0;
+new MutationObserver(() => { const up = !$('end').classList.contains('hide'); if(up && !endReady) endReady = performance.now() + 900; if(!up) endReady = 0; }).observe($('end'), { attributes: true, attributeFilter: ['class'] });
+$('end').addEventListener('click', e => { if(performance.now() < endReady){ e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-addEventListener('blur', () => { for(const k in keys) keys[k] = false; mouseFire = false; drag = null; setPause(true); });   // another window has the player: the run waits
+addEventListener('blur', () => { for(const k in keys) keys[k] = false; mouseFire = false; drag = null; fingers.clear(); setPause(true); });   // another window has the player: the run waits
 const cv = $('c');
 cv.addEventListener('pointerdown', e => {
   if(e.pointerType === 'mouse'){ if(e.button === 2) doRoll(); else mouseFire = true; }
-  else if(!drag){ drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); }
-  else doRoll();
+  else {
+    fingers.set(e.pointerId, { id: e.pointerId, x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId);
+    if(!drag) drag = { ...fingers.get(e.pointerId) }; else doRoll();
+  }
 });
 cv.addEventListener('pointermove', e => {
+  const fg = fingers.get(e.pointerId); if(fg){ fg.x = e.clientX; fg.y = e.clientY; }
   if(drag && e.pointerId === drag.id && state !== 'play'){ drag.x = e.clientX; drag.y = e.clientY; }   // a finger that wanders while paused does not move the plane later
   if(drag && e.pointerId === drag.id && state === 'play'){
     const k = H / innerHeight * 1.25;
@@ -761,7 +769,7 @@ cv.addEventListener('pointermove', e => {
     drag.x = e.clientX; drag.y = e.clientY;
   }
 });
-const up = e => { if(e.pointerType === 'mouse') mouseFire = false; else if(drag && e.pointerId === drag.id) drag = null; };
+const up = e => { if(e.pointerType === 'mouse') mouseFire = false; else { fingers.delete(e.pointerId); if(drag && e.pointerId === drag.id){ const n = fingers.values().next().value; drag = n ? { ...n } : null; } } };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 $('rollBtn').addEventListener('pointerdown', e => { e.preventDefault(); doRoll(); });
@@ -951,7 +959,7 @@ function tick(now){
     groundU.uT.value += dt; groundU.uScroll.value = scroll;
     if(state === 'play'){
       if(intro > 0){ intro = Math.max(0, intro - raw); const k = ease(intro / INTRO);
-        ship.m.position.y = -11 - k * 1.6; /* already in frame on the first frame of a run */ ship.s.position.set(1.4, ship.m.position.y - 2.2, 3); inv = 1.5; }
+        ship.m.position.y = -11 - k * 1.6; /* already in frame on the first frame of a run */ ship.m.position.x = Math.max(-W / 2 + 1.3, Math.min(W / 2 - 1.3, ship.m.position.x)); ship.s.position.set(ship.m.position.x + 1.4, ship.m.position.y - 2.2, 3); inv = 1.5; }
       else step(dt);
     }
     for(let i = fx.length - 1; i >= 0; i--){
