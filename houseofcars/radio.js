@@ -31,6 +31,7 @@ export class Radio {
     this.audio = audio; this.onChange = onChange || (() => {});
     this.index = -1;                                        // -1: off
     this.talkTimer = 0; this.el = null; this.at = {};
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && this.station && this.station.style === 'talk' && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); });
   }
   get station() { return this.index < 0 ? null : STATIONS[this.index]; }
   next() { this.tune(this.index + 1 >= STATIONS.length ? -1 : this.index + 1); }
@@ -70,12 +71,13 @@ export class Radio {
     if (typeof speechSynthesis === 'undefined' || !speechSynthesis.getVoices) return 'This device has no speech voice for the talk station.';
     let n = 0;
     const say = () => {
-      if (this.station && this.station.style === 'talk' && !this.audio.muted) {
+      if (this.station && this.station.style === 'talk' && !this.audio.muted && !document.hidden) {
         const u = new SpeechSynthesisUtterance(TALK[n % TALK.length]); n++;
         const v = bestVoice(speechSynthesis.getVoices());
         if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-CA';   // none yet (Chrome fills the list late): the device's default English
         u.rate = 1.05; u.pitch = 0.9; u.volume = 0.9;
-        u.onend = () => { this.talkTimer = setTimeout(say, 1800); };
+        u.onend = u.onerror = () => { clearTimeout(this.talkTimer);
+          if (!this.station || this.station.style !== 'talk') return; this.talkTimer = setTimeout(say, 1800); };
         speechSynthesis.speak(u);
       } else this.talkTimer = setTimeout(say, 1500);
     };

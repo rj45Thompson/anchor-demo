@@ -2272,9 +2272,10 @@
    "id": "sweep-music-4",
    "title": "SWEEP: EVERY piece of music and song in every game: synthesized or AI-made music out; list real, legal recordings to replace it (RJ must approve downloads)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-17 03:17"
   },
   {
    "id": "smashed-mute",
@@ -2553,6 +2554,30 @@
    "state": "open",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "music-smashed-guest",
+   "title": "Smashed TV: a player who joins a friend's show hears no music at all",
+   "check": "py -3 polish/week/checks/music_sweep4.py guest",
+   "state": "done",
+   "red_at": "2026-12-17 03:16",
+   "done_at": "2026-12-17 03:17"
+  },
+  {
+   "id": "music-talk-away",
+   "title": "House of Cars: the talk radio keeps reading out loud after you switch apps",
+   "check": "py -3 polish/week/checks/music_sweep4.py talk",
+   "state": "done",
+   "red_at": "2026-12-17 03:16",
+   "done_at": "2026-12-17 03:17"
+  },
+  {
+   "id": "sweep-music-5",
+   "title": "SWEEP: EVERY piece of music and song in every game: synthesized or AI-made music out; list real, legal recordings to replace it (RJ must approve downloads)",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "state": "open"
   }
  ]
 }

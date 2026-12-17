@@ -667,7 +667,7 @@ let gs = null, gRoom = -1;
 function guestFrame(dt, pads) {
   clock += dt;
   const got = net.take();
-  if (got?.gone) { gs = null; $('#cover').hidden = false; $('#msg').textContent = 'The host left the show.'; $('#go').disabled = false; $('#go').textContent = 'Back to the start'; $('#go').onclick = () => { location.search = ''; }; return; }
+  if (got?.gone) { gs = null; snd.music.pause(); $('#cover').hidden = false; $('#msg').textContent = 'The host left the show.'; $('#go').disabled = false; $('#go').textContent = 'Back to the start'; $('#go').onclick = () => { location.search = ''; }; return; }
   if (got) applySnap(got);
   if (!gs) return;
   const k = 1 - Math.exp(-16 * dt);
@@ -684,6 +684,8 @@ function guestFrame(dt, pads) {
 function applySnap(n) {
   gs = n; state = n.st === 'play' ? 'play' : 'over'; room = n.r;
   const show = n.st !== 'play' || n.pz;
+  const tune = !show && !muted && !document.hidden;   // a guest hears what the host's show is doing
+  if (!tune) snd.music.pause(); else if (snd.music.paused) snd.music.play().catch(() => {});
   $('#cover').hidden = !show;
   if (show) $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.';
   if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); say(ROOMS[n.r].name, 2); }
