@@ -35,7 +35,7 @@ import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): th
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V,STRINGS,STR_DIR} from './sim.js';
 import {LEDGES,buildSkinnedLedge,underLedge,ledgeFade} from './ledges.js';
-import {buildDummy} from './dummy.js';
+
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
 import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';   // UC-SBF30: five damage levels on the boss's own surface   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -396,7 +396,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  /* boss */
  const boss={pivot:new THREE.Group(),mats:[],ready:false,headLocal:new THREE.Vector3(0,HEAD_Y,0)};
  // arena-props: in the training room the pivot holds the practice dummy instead of the boss model
- let dummy=null;function showDummy(on,b){if(!on&&!dummy)return;if(!dummy){dummy=buildDummy(THREE,bossDef(b.id).h*.41);boss.pivot.add(dummy);markDirty()}
+ let dummy=null;function showDummy(on,b){if(!on&&!dummy)return;if(!dummy){dummy=new THREE.Group();boss.pivot.add(dummy);/* rj-tripo-3b-dummy-clone: the practice dummy is props/training-dummy.glb, its crown where the old sack head was */const head=bossDef(b.id).h*.41;propLoad('training-dummy',17.5,(p,m)=>{p.position.set(0,head+1.6-17.5,0);p.rotation.y=-Math.PI/2;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});dummy.add(p)})}
   const M=models[curId];if(M&&M.m)M.m.visible=!on;dummy.visible=on;if(on)dummy.rotation.z=Math.sin(clock*34)*(b.flash||0)*.06}
  const bossRoot=new THREE.Group();bossRoot.position.set(0,0,BOSS_Z);bossRoot.renderOrder=0;bossRoot.add(boss.pivot);scene.add(bossRoot);
  const aura=new THREE.PointLight(0xa855f7,0,40);aura.position.set(0,10,-12);scene.add(aura);
@@ -1040,18 +1040,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  const projGeo={orb:new THREE.SphereGeometry(.16,10,8),bolt:new THREE.SphereGeometry(.32,12,10),lance:new THREE.ConeGeometry(.12,.9,6),fire:new THREE.SphereGeometry(.26,12,10),arrow:new THREE.BoxGeometry(.04,.7,.04),
   bullet:new THREE.SphereGeometry(.09,6,6),note:new THREE.OctahedronGeometry(.2,0),flask:new THREE.SphereGeometry(.18,10,8),rocket:new THREE.CylinderGeometry(.09,.09,.6,8),comet:new THREE.IcosahedronGeometry(.28,0),
   star:new THREE.OctahedronGeometry(.18,0),wave:new THREE.TorusGeometry(.9,.09,6,24,Math.PI),shock:new THREE.BoxGeometry(.35,1.1,2.2),shard:new THREE.OctahedronGeometry(.55,0)};
- // clone-heads: skull, jaw, two crown horns and two plain (not glowing) eyes, in the projectile's own .28 units
-function voidHead(){const g=new THREE.Group(),lit=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.25,flatShading:true,emissive:c,emissiveIntensity:.12});
- const skin=lit('#4b2587'),bone=lit('#c7b3e6'),eye=new THREE.MeshBasicMaterial({color:'#ff4fc4'}),hole=new THREE.MeshBasicMaterial({color:'#0d0218'});
- const part=(geo,mat,x,y,z,rz=0)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);q.rotation.z=rz;g.add(q);return q};
- part(new THREE.IcosahedronGeometry(.25,1),skin,0,.02,0).scale.set(1,.95,.85);
- part(new THREE.ConeGeometry(.17,.24,5),skin,0,-.23,.02,Math.PI);
- for(const s of [-1,1]){part(new THREE.ConeGeometry(.07,.38,5),bone,s*.21,.27,0,-s*.6);part(new THREE.ConeGeometry(.045,.22,5),bone,s*.29,.05,0,-s*1.35);
-  part(new THREE.SphereGeometry(.07,8,6),hole,s*.1,.03,.19,s*.45).scale.set(1.35,.7,1);part(new THREE.SphereGeometry(.045,8,6),eye,s*.095,.02,.232,s*.45).scale.set(1.5,.42,1);
-  part(new THREE.BoxGeometry(.17,.045,.06),skin,s*.1,.09,.215,s*.45);part(new THREE.ConeGeometry(.018,.08,4),bone,s*.045,-.155,.2,Math.PI)}
- part(new THREE.BoxGeometry(.15,.045,.03),hole,0,-.13,.195);
- part(new THREE.ConeGeometry(.05,.24,5),bone,0,.33,0);
- return g}
+ // rj-tripo-3b-dummy-clone: a Void Clone's head is props/clone-head.glb, about .8 of the projectile's units tall and centred on the hit point
+ const cloneHead=new Promise(ok=>propLoad('clone-head',.8,(p,m)=>{p.position.y=-.4;p.rotation.y=-Math.PI/2;m.traverse(o=>{if(o.isMesh){o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});ok(p)}));
+ function voidHead(){const g=new THREE.Group();cloneHead.then(p=>{g.add(p.clone());markDirty()});return g}
 function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P.n<P.list.length)return P.list[P.n++];const m=make();scene.add(m);P.list.push(m);P.n++;return m}
  const shardMat=new THREE.MeshStandardMaterial({color:0x6d28d9,emissive:0x7c3aed,emissiveIntensity:3,metalness:.3,roughness:.2});
  function drawProjs(S,dt,client){
