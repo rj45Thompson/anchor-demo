@@ -2229,6 +2229,7 @@ function tickDrag(dt) {
   setLamp(dragView, 'prestage', T.prestage); setLamp(dragView, 'stage', T.stage);
   setLamp(dragView, 'a1', T.ambers >= 1 && !T.green); setLamp(dragView, 'a2', T.ambers >= 2 && !T.green); setLamp(dragView, 'a3', T.ambers >= 3 && !T.green);
   setLamp(dragView, 'green', T.green); setLamp(dragView, 'red', T.red);
+  document.body.classList.toggle('dgreen', !!T.green || run.green !== null);
   document.querySelectorAll('#dtree i').forEach((el) => { const k = el.dataset.l; el.classList.toggle('on', k === 'prestage' ? T.prestage : k === 'stage' ? T.stage : k === 'green' ? T.green : k === 'red' ? T.red : T.ambers >= +k.slice(1) && !T.green); });
   // the times as they come
   const s = Drag.slip(run);
@@ -2762,8 +2763,13 @@ function lossWhy(r, s) {
 function verdictHTML(r, s) {
   const res = dragResult(r, s), W = autoWords(r, verdictWords(res, r.online ? r.online.name : r.opp && r.opp.rival ? r.opp.rival.name : null));
   if (!W.head) return '';
+  // design-vs-best (Trackmania's finish delta): against this car's best on this device, read before sellHTML saves this run
+  const was = readDragBest(r.entry.name), d = was === null || s.quarter_s === null ? null : s.quarter_s - was;
+  const pb = s.foul || r.selfDrive || s.quarter_s === null ? '' : '<p class="pb ' + (d === null || d < 0 ? 'up' : 'off') + '">' +
+    (d === null ? 'First time on the board for this car' : d < 0 ? 'NEW BEST by ' + fmt(-d, 2) + ' s' : fmt(d, 2) + ' s off your best ' + fmt(was, 2)) + '</p>';
+  const gr = (s.shifts || []).map((x) => '<span class="g-' + x.grade.toLowerCase() + '">' + x.from + '→' + (x.from + 1) + ' ' + x.grade.toLowerCase() + '</span>').join('');
   return '<div class="verdict v-' + res.kind + '"><b>' + esc(W.head) + '</b><span>' + esc(W.line) + '</span><p>' + fmt(s.quarter_s) + ' s @ ' + Math.round(s.quarter_kmh) + ' km/h · reaction ' +
-    (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s) + '</p>' + (W.note ? '<p class="hs">' + esc(W.note) + '</p>' : '') + (res.kind === 'lose' && !r.selfDrive ? '<p class="why">' + esc(lossWhy(r, s)) + '</p>' : '') + '</div>';
+    (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s) + '</p>' + pb + '<div class="grades">' + (gr || '<span>no shifts</span>') + '</div>' + (W.note ? '<p class="hs">' + esc(W.note) + '</p>' : '') + (res.kind === 'lose' && !r.selfDrive ? '<p class="why">' + esc(lossWhy(r, s)) + '</p>' : '') + '</div>';
 }
 // UC-56 a clean run (the line reached, no red light, the visitor driving): counted for this gearbox. After a clean paddle run the slip
 // offers the clutch until it is taken or put off (56.2); the clean clutch run that ends anti-stall says so (56.4). '' when nothing
@@ -2786,7 +2792,6 @@ function showDragSlip(r) {
   const ownQ = own(q), own8 = own(e8), ownZ = own(z);
   const row = (label, you, sim, owners) => '<tr><th>' + label + '</th><td>' + you + '</td><td>' + sim + '</td><td>' + owners + '</td></tr>';
   const kmh = (x) => (x === null || x === undefined ? '' : ' @ ' + Math.round(x) + ' km/h');
-  const grades = s.shifts.map((x) => '<span class="g-' + x.grade.toLowerCase() + '">' + x.from + '→' + (x.from + 1) + ' ' + x.grade.toLowerCase() + '</span>').join('');
   r.over = 'slip'; document.body.classList.add('dragover');            // UC-22.5 the slip alone, RACE AGAIN on top of it
   const novice = noviceRun(r, s);                                      // UC-56.2 / 56.4
   $('dslip').innerHTML = '<div class="slipgo"><button class="act go" id="drerun">RACE AGAIN<small>R</small></button>' + (ONLY.on ? '' : '<button class="act" id="dlot">Lot<small>Esc</small></button>') + '</div>' +
@@ -2798,7 +2803,6 @@ function showDragSlip(r) {
     row('0-100 km/h', fmt(s.kmh100_standing_s, 2), fmt(b.kmh100_standing_s, 2), ownZ ? fmt(ownZ.median_s, 2) : '--') +   // from a standstill, as Dragy's board times it
     row('1/8 mile', fmt(s.eighth_s) + kmh(s.eighth_kmh), fmt(b.eighth_s) + kmh(b.eighth_kmh), own8 ? fmt(own8.median_s, 2) + kmh(own8.median_trap_kmh) : '--') +
     row('1/4 mile', fmt(s.quarter_s) + kmh(s.quarter_kmh), fmt(b.quarter_s) + kmh(b.quarter_kmh), ownQ ? fmt(ownQ.median_s, 2) + kmh(ownQ.median_trap_kmh) : '--') + '</table>' +
-    '<div class="grades">' + (grades || '<span>no shifts</span>') + '</div>' +
     '<div id="dboard"></div>' +
     '<p class="dimp">Sim: the same car and physics, every shift at its best point (from the car\'s own torque curve and gear ratios). Dragy owners: the median of the runs ' +
     'Dragy users uploaded that list no mods' + (dg ? ' (<a href="' + esc(dg.board) + '" target="_blank" rel="noopener">their leaderboard</a>)' : '') + '. 0-100 from a standstill, as Dragy times it; 60 ft, 1/8 and 1/4 from 1 ft of roll-out, as a strip times them (Dragy does not say which its 1/4 uses).</p>' +
