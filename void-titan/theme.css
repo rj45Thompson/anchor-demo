@@ -295,3 +295,12 @@ body #tutor small{color:#e2bd6c}
 body #tutor #tuSkip{right:2px;top:0}
 body #tutor.ok{border-image-source:url(ui/card_own.webp)!important;background:linear-gradient(180deg,#14271ae6,#08120be6) padding-box!important}
 @media (max-height:430px){body #tutor{border-width:6px!important;border-image-width:6px!important;padding:0 6px 1px}body #tutor #tuSkip{right:4px;top:2px}}
+/* rj-hud-plates-2: the party cards wear the painted card frame and the gold counter the carved plate, so the fight's top row is one set; outer sizes unchanged. Low health is an outline on top of the frame, a level up takes the lit frame. */
+body #party .pf{border-image:url(ui/card.webp) 48 / 6px / 0 stretch;border-radius:3px}
+body #party .pf.me{border-image-width:8px}
+body #party .pf.cpuc{border-image-width:4px}
+body #party .pf.lvup{border-image-source:url(ui/card_hover.webp)}
+body #party .pf.low{outline:2px solid #e0242c;outline-offset:-2px}
+body #coinhud .cpill{box-sizing:border-box;padding:4px 5px 4px 1px;border-style:solid;border-color:transparent;border-width:0 8px;border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% 12px 16% stretch;border-radius:3px;background:linear-gradient(180deg,var(--stone-2),var(--ink)) padding-box;text-shadow:0 1px 0 #000a}
+body #coinhud .cpill i{box-shadow:0 1px 0 #000a}
+@media (max-height:470px){body #party .pf.me{border-image-width:7px}body #party .pf.cpuc{border-image-width:3px}body #coinhud .cpill{padding:3px 4px 3px 1px;border-width:0 6px;border-image-width:16.7% 9px 16%}}
