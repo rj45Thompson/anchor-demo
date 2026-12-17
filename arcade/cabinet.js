@@ -431,9 +431,9 @@ export function marqueeTex(THREE, c) {
   return canvasTex(THREE, 512, 160, (g, w, h) => {
     g.fillStyle = hex(c.color); g.fillRect(0, 0, w, h);
     g.fillStyle = '#0d0920'; g.fillRect(9, 9, w - 18, h - 18);
-    const words = c.title.split(' ');
-    let lines = [c.title];
-    if (c.title.length > 10 && words.length > 1) { const k = Math.ceil(words.length / 2); lines = [words.slice(0, k).join(' '), words.slice(k).join(' ')]; }
+    const name = c.sign || c.title, words = name.split(' ');   // sign: a shorter name for the marquee, where the title is a sentence
+    let lines = [name];
+    if (name.length > 10 && words.length > 1) { const k = Math.ceil(words.length / 2); lines = [words.slice(0, k).join(' '), words.slice(k).join(' ')]; }
     const size = lines.length > 1 ? 68 : 92;
     lines.forEach((ln, i) => label(g, ln, w / 2, h / 2 + 4 + (i - (lines.length - 1) / 2) * 66, size, '#fff', w - 36));
   });

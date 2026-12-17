@@ -36,6 +36,17 @@ with sync_playwright() as p:
         ok(pg.locator('#dots i.on').count() == 3, f'{tag}: the challenge can be finished')
         press(pg.locator('#pull'))
         ok('I am missing a fact' in pg.inner_text('#trail'), f'{tag}: with the fact pulled out it says it does not know')
+        # play-test 12-17: the Knowledge Engine has no way back of its own
+        press(pg.locator('a.btn[href*="engine.html"]'))
+        try:
+            pg.wait_for_selector('#toLesson', timeout=5000)
+            ok(pg.url.endswith('school/lessons/engine/'), f'{tag}: the engine opens with the lesson still under it')
+            if SHOTS: pg.wait_for_timeout(2500); pg.screenshot(path=str(SHOTS / f'lesson3_{tag}_3.png'))
+            press(pg.locator('#toLesson'))
+            ok(not pg.locator('#demoView').count() and pg.locator('#dots i.on').count() == 3, f'{tag}: one tap is back in the lesson, where it was left')
+        except Exception as e:
+            ok(False, f'{tag}: the Knowledge Engine has no way back to the lesson ({pg.url}) {str(e)[:120]}')
+            pg.goto(BASE + 'school/lessons/engine/')
         ok(pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{tag}: nothing runs off the side')
         for href in pg.eval_on_selector_all('main a', "a => a.map(x => x.href)"):
             if href.startswith(BASE):

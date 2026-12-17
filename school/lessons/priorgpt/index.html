@@ -39,6 +39,7 @@ input[type=range]{width:100%;height:44px;accent-color:#7dff4f}
     <div class="row" id="choices"></div>
     <div id="said" aria-live="polite"></div>
     <div id="bars"></div>
+    <p id="won" hidden></p>
     <div class="row" style="margin-top:12px"><button id="next" hidden>Next one</button></div>
     <div id="dots"><i></i><i></i><i></i></div>
   </section>
@@ -62,7 +63,9 @@ input[type=range]{width:100%;height:44px;accent-color:#7dff4f}
   <section>
     <h2><b>4</b>See the real one</h2>
     <p>PriorGPT is a real (tiny) GPT trained on the same plays, running in your browser. You can fly through it, feed it letters, and make it show you which lines it learned an answer from.</p>
-    <div class="row"><a class="btn" href="../../../priorgpt/">Open PriorGPT</a></div>
+    <div class="row"><a class="btn" href="../../../priorgpt/" data-inside>Open PriorGPT (19 MB)</a></div>
+    <p class="small" id="flyHow">It is a 19 MB download, so wifi is best. To fly: drag, scroll, or use W A S D.</p>
+    <script>if (matchMedia('(pointer:coarse)').matches) document.querySelector('#flyHow').textContent = 'It is a 19 MB download, so wifi is best. To fly: drag with one finger to look round, pinch to zoom.';</script>
   </section>
 
   <section>
@@ -109,7 +112,7 @@ function answer(b, p, all) {
   $('#dots').children[round].classList.add('on');
   round++;
   if (round < ROUNDS.length) { $('#next').hidden = false; }
-  else { $('#said').textContent += ' That is the whole trick: you just did a language model\'s job three times.'; }
+  else { $('#won').textContent = 'That is the whole trick: you just did a language model\'s job three times.'; $('#won').hidden = false; }
 }
 $('#next').onclick = ask;
 let run = 0;

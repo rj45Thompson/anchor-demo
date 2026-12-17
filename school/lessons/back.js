@@ -29,3 +29,32 @@ if (dots) new MutationObserver(() => {
   const a = document.createElement('a'); a.className = 'btn'; a.href = next ? '../' + next[0] + '/' : '../../'; a.textContent = next ? 'Next lesson: ' + next[1] : 'Back to the lab';
   box.append(p, a); dots.after(box);
 }).observe(dots, {subtree: true, attributes: true, attributeFilter: ['class']});
+
+// a demo with no way back of its own (data-inside: PriorGPT, the Knowledge Engine) opens over its lesson, under a plate that closes it again.
+// The plate has a strip to itself, so it covers none of the demo's controls; the lesson under it stays as it was left.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[data-inside]');
+  if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  const v = document.createElement('div'); v.id = 'demoView';
+  v.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#050b08';
+  const out = document.createElement('button'); out.type = 'button'; out.id = 'toLesson'; out.textContent = 'Back to the lesson';
+  out.style.cssText = 'align-self:flex-start;flex:none;min-height:46px;border-width:7px;font-size:15px;margin:max(2px,env(safe-area-inset-top)) 0 2px max(6px,env(safe-area-inset-left))';
+  const f = document.createElement('iframe'); f.title = a.textContent; f.src = a.href;
+  f.allow = 'fullscreen; gamepad; autoplay; clipboard-write';
+  f.style.cssText = 'flex:1;min-height:0;width:100%;border:0;display:block';
+  const esc = (k) => { if (k.key === 'Escape' && !k.repeat) { k.stopImmediatePropagation(); close(); } };
+  const close = () => { v.remove(); removeEventListener('keydown', esc, true); a.focus({preventScroll: true}); };
+  out.onclick = close; addEventListener('keydown', esc, true);
+  f.addEventListener('load', () => {
+    try {
+      f.contentWindow.addEventListener('keydown', esc);
+      // the demo's own "All projects" would load the front page inside this strip: it is the way back too
+      f.contentDocument.addEventListener('click', (c) => {
+        const l = c.target.closest && c.target.closest('a[href]');
+        if (l && /^All projects|All projects$/.test(l.textContent.replace(/[^A-Za-z ]/g, '').trim())) { c.preventDefault(); close(); }
+      }, true);
+    } catch (x) { /* not this site's page */ }
+  });
+  v.append(out, f); document.body.append(v); out.focus({preventScroll: true});
+});

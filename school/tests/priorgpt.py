@@ -35,6 +35,20 @@ with sync_playwright() as p:
                 pg.locator('#try').scroll_into_view_if_needed(); pg.wait_for_timeout(400); pg.screenshot(path=str(SHOTS / f'lesson_{tag}_1.png'))
             if n < 2: press(pg.locator('#next'))
         ok(pg.locator('#dots i.on').count() == 3, f'{tag}: the challenge can be finished')
+        # play-test 12-17: the closing line used to be added to the sentence that introduces the chart, so it stood between the colon and the bars
+        ok('whole trick' not in pg.inner_text('#said'), f'{tag}: nothing comes between the answer line and its chart')
+        ok(pg.evaluate("(()=>{const w=document.querySelector('#won'),b=document.querySelector('#bars');return !!w&&w.textContent.includes('whole trick')&&!!(b.compareDocumentPosition(w)&4)&&!w.hidden})()"), f'{tag}: the closing line comes after the chart')
+        # play-test 12-17: the real demo has no way back of its own, and pulls 19 MB
+        demo = pg.locator('a.btn[href$="/priorgpt/"]').last
+        ok('19 MB' in demo.inner_text(), f'{tag}: the button says how big the demo is before it loads')
+        press(demo)
+        pg.wait_for_selector('#toLesson', timeout=5000)
+        ok(pg.url.endswith('school/lessons/priorgpt/'), f'{tag}: the demo opens with the lesson still under it')
+        g = pg.evaluate("(()=>{const b=document.querySelector('#toLesson').getBoundingClientRect(),f=document.querySelector('#demoView iframe').getBoundingClientRect();return [b.width>=44&&b.height>=44,b.bottom<=f.top+1,f.height>innerHeight*.7]})()")
+        ok(all(g), f'{tag}: the way back is a real button above the demo, not over it {g}')
+        if SHOTS: pg.wait_for_timeout(2500); pg.screenshot(path=str(SHOTS / f'lesson_{tag}_3.png'))
+        press(pg.locator('#toLesson'))
+        ok(not pg.locator('#demoView').count() and pg.locator('#dots i.on').count() == 3, f'{tag}: one tap is back in the lesson, where it was left')
         pg.locator('#mem').fill('6'); press(pg.locator('#write')); pg.wait_for_timeout(3500)
         ok(len(pg.inner_text('#out')) > 120, f'{tag}: the machine writes')
         if SHOTS: pg.locator('#out').scroll_into_view_if_needed(); pg.wait_for_timeout(400); pg.screenshot(path=str(SHOTS / f'lesson_{tag}_2.png'))

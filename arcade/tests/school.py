@@ -40,6 +40,8 @@ ok(len(ids) >= 6 and ids[0] == 'blueprint', f'the school list: {ids}')
 for u in urls:
     path = ROOT / 'arcade' / u.split('#')[0].split('?')[0]
     ok((path / 'index.html' if path.is_dir() or u.split('#')[0].endswith('/') else path).exists(), f'a school machine opens a page that is not there: {u}')
+for t, sign in re.findall(r"title: '([^']+)',(?: sign: '([^']+)',)?", school.split('export const INTRO')[0]):
+    ok(len(sign or t) <= 16, f'a marquee cannot be read on a phone at {len(sign or t)} letters: {sign or t!r} (give the machine a short sign)')
 home = (ROOT / 'index.html').read_text(encoding='utf-8')
 ok('href="school/"' in home[home.index('<main'):], "the site's front page does not link the school")
 ok('school/?at=blueprint' in home, "the front page does not link Shatterbelt's Blueprint")
@@ -141,6 +143,9 @@ with sync_playwright() as p:
             back = pg.evaluate("import('../arcade/places.js').then(m=>m.DOOR.front)")
             pg.evaluate(f"__arcade.lobby.place({back['x']},{back['z']},Math.PI)"); pg.wait_for_function("__arcade.near==='arcade'", timeout=5000)
             press('#hubAct'); pg.wait_for_url('**/arcade/**', timeout=15000); room(pg, f'{tag}: the door leads back to the hall', 'school')
+            # play-test 12-17: the avatar came back standing in the door frame, half hidden by it
+            off = pg.evaluate("import('../arcade/places.js').then(m=>{const p=__arcade.lobby.pos||null,d=m.DOOR;return {a:d.arrive||null,f:d.front}})")
+            ok(off['a'] and abs(off['a']['x'] - off['f']['x']) >= 0.9, f'{tag}: back from the school the avatar stands clear of the door frame: {off}')
             pg.goto(BASE + 'school/?offline'); room(pg, f'{tag}: school again')
             press('#toArcade'); pg.wait_for_url('**/arcade/**', timeout=15000); room(pg, f'{tag}: the ARCADE button leads back to the hall')
         except Exception as e:
@@ -150,6 +155,13 @@ with sync_playwright() as p:
         ok(not errs, f'{tag}: page errors {errs[:3]}')
         c.close()
 
+    # play-test 12-17: START LESSON 1 did not mark the welcome card seen, so Back to the lab asked for lesson 1 again
+    c, pg, errs = page(915, 412, True)
+    pg.goto(BASE + 'school/?offline'); room(pg, 'a fresh visit')
+    pg.locator('#siStart').tap(); pg.wait_for_url('**/lessons/priorgpt/**', timeout=15000)
+    pg.wait_for_selector('#toLab'); pg.locator('#toLab').tap(); pg.wait_for_url(lambda u: 'lessons' not in u, timeout=15000)
+    room(pg, 'back from lesson 1'); ok(pg.evaluate("document.querySelector('#schoolIntro').hidden"), 'the welcome card is back after START LESSON 1 and Back to the lab')
+    c.close()
     # old links
     c, pg, errs = page(1280, 720, False)
     for path, want in (('karaoke/', '/jukebox/'), ('karaoke/?x=1', 'mode=duet'), ('arcade/play.html?g=shatterbelt&room=', '/school/'), ('arcade/?at=minebot', '/school/'), ('arcade/play.html?g=minebot', 'g=minebot&room=school')):
