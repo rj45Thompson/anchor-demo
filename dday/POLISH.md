@@ -5,6 +5,9 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 ## NEXT
 
 1. Try the Tripo parachutist (tripo-out/dday/parachutist.glb) in place of the dome parachutes when a bomber goes down; look at a frame before shipping.
+- Try the Tripo ball turret interior (tripo-out/dday/ball-turret-interior.glb) as the ball's frame, camera inside it; look at it in first person before shipping.
+- Try the Tripo top turret dome (tripo-out/dday/top-turret-dome.glb) as the top turret's frame; look at it in first person before shipping.
+- Try the Tripo tail position (tripo-out/dday/tail-gun-position.glb, modelled from outside) as the tail gunner's glazing; look at it in first person before shipping.
 
 ## WAITING ON RJ
 

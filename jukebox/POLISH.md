@@ -22,6 +22,7 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 
 ## Next
 - [ ] Band: swap the three Sketchfab players for the Tripo ones (same folder: band_guitar.glb, band_bass.glb, band_drums.glb; mixamorig bones, T-pose, no clips, anchor-demo/anim has clips). Only ships when each one is animated AND holding or playing their instrument on the beat: the instruments come separately, so wait for them for guitar and bass. Never ship an empty-handed or T-posed band member.
+- [ ] Tripo props, one per tick, each only if it looks better in the frame: the chrome bridge bar for the hit line (no dependency, try first), drumsticks and the drum throne for the drummer. band_keys.glb goes with the band swap. All in tripo-out/jukebox/.
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
 - [ ] Count-in, two players: nothing says who is on which side. Put "Player 1, you're left" / "Player 2, you're right" over each highway for the 3 seconds.
