@@ -4,7 +4,6 @@
 
 ## NEXT
 - [ ] sound-recordings - RJ 12-16: "we have a bunch of really terrible hand-generated sounds in this game, and I want them replaced with all AAA sounds". Here that is the engine, the tyre squeal and the wind (synthesised in houseofcars/audio.js; the UI and grind sounds are already recordings) - waiting for source recordings: find.py --usable has no tyre screech and no steady wind loop - done when all three play professional recordings
-- [ ] ui-plates-top - the top row (Phone pad, Sound on, Radio off, Motion on, Camera, Clutch off, Rain on, BACK) is dark pill buttons - same UI standard - done when they are image plates on PC and phone
 - [ ] keys-line-mid-run - "Wait for the green" stays in the key hints after the launch, in second gear - stale text while driving - done when the hint drops that part once the light is green
 - [ ] slip-shift-recap - the result card pays for "1 perfect shift" but never says how each shift went - a player who wants to get better has nothing to go on - done when the card shows the run's grades in order
 - [ ] slip-land-short - on a sideways phone the result card shows the winner and nothing else without scrolling, so the cash you won is hidden - done when the winnings are visible on arrival at 915x412
@@ -12,6 +11,7 @@
 - [ ] back-chip-strip - the arcade's rounded BACK chip is the last preset on the result screen's top row - done when the strip draws its own back plate
 
 ## DONE
+- [x] slop-pass - every button and panel on the strip is the slip's plate set, MENU is a word (no gear emoji), and the times and BOG / SPIN read at 11 px or more on a phone; the slop filter says PASS
 - [x] back-over-got-it - on a phone the arcade's BACK lay over the graphics note's Got it, so it could not be pressed; the note starts under BACK now (dragrace/load_check.py presses it)
 - [x] roadside-trees - real trees (two Tripo models) stand along both walls of the strip; the far forest is unchanged
 - [x] track-models - the light poles down the strip and the gantry over the finish line are the Tripo models (dragrace/models/)

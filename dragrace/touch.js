@@ -23,8 +23,7 @@ html.touchui header>button.pill,html.touchui header>span.pill{display:none!impor
 html.touchui #dhow{display:none!important}
 #dgear{display:none}
 html.touchui #dgear{display:flex;align-items:center;justify-content:center;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));width:${THUMB}px;height:${THUMB}px;padding:0;border-radius:16px;
-  background:rgba(14,16,20,.88);border:2px solid rgba(255,255,255,.35);color:#fff;font:800 26px/1 system-ui,sans-serif;touch-action:manipulation}
-html.touchui #dgear small{position:absolute;bottom:3px;font:800 9px/1 'Open Sans',system-ui,sans-serif;letter-spacing:.08em;opacity:.8}
+  background:rgba(14,16,20,.88);border:2px solid rgba(255,255,255,.35);color:#fff;font:800 13px/1 'Open Sans',system-ui,sans-serif;letter-spacing:.02em;touch-action:manipulation}
 html.touchui #dgear:active{background:var(--accent)}
 html.touchui #auto{top:calc(8px + env(safe-area-inset-top,0px))!important;left:calc(${THUMB + 16}px + env(safe-area-inset-left,0px))!important;min-height:${THUMB}px;min-width:${THUMB + 24}px;padding:0 18px!important;font-size:16px!important;border-radius:16px;z-index:60}
 html.touchui #dset{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:8px}
@@ -102,7 +101,7 @@ export function initTouch(hooks) {
   root.classList.add('touchui'); uprightOption();
   const st = document.createElement('style'); st.id = 'touchcss'; st.textContent = CSS; document.head.appendChild(st);
   const gear = document.createElement('button');
-  gear.id = 'dgear'; gear.type = 'button'; gear.setAttribute('aria-label', 'Settings'); gear.innerHTML = '&#9881;<small>MENU</small>';
+  gear.id = 'dgear'; gear.type = 'button'; gear.setAttribute('aria-label', 'Settings'); gear.textContent = 'MENU';
   const set = document.createElement('div');
   set.id = 'dset'; set.hidden = true; set.setAttribute('role', 'dialog'); set.setAttribute('aria-label', 'Settings');
   set.innerHTML = '<div class="box"><h2>Settings</h2><div class="rows"></div><div class="row2"><b>CONTROL SIZE</b><div class="seg">' +

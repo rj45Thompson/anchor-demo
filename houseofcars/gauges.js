@@ -132,7 +132,7 @@ export function compactSpec(spec) {
     .concat(texts.map((t) => [t.x - t.size * 1.1, t.y - t.size, t.x + t.size * 1.1, t.y + t.size * 0.35]));
   const x = Math.max(0, Math.min(...boxes.map((b) => b[0]))), y = Math.max(0, Math.min(...boxes.map((b) => b[1])));
   const view = [x, y, Math.min(spec.w, Math.max(...boxes.map((b) => b[2]))) - x, Math.min(spec.h, Math.max(...boxes.map((b) => b[3]))) - y].map(Math.round);
-  return { ...spec, dials, texts, view };
+  return { ...spec, dials: dials.map(({ label, ...d }) => d), texts, view };   // no dial names: at this size they cannot be read
 }
 
 /** the cluster as one SVG: spec from data/clusters.json (READ facts, AUTHORED drawing) */
