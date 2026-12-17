@@ -364,9 +364,17 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.ad
   const dirs = (k) => { for (const d of 'udlr') vkeys.delete(d); if (k) vkeys.add(k); };
   const end = (e) => { if (e && e.pointerId !== id) return; id = null; axis = null; dirs(null); stick.classList.remove('on'); stick.style.left = stick.style.top = ''; knob.style.transform = ''; };
   const place = () => { stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; };
-  zone.addEventListener('pointerdown', (e) => { if (id !== null) return; startAudio(); id = e.pointerId; ox = e.clientX; oy = e.clientY; place(); stick.classList.add('on'); try { zone.setPointerCapture(id); } catch { /* already gone */ } e.preventDefault(); });
-  zone.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== id) return;
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    startAudio(); id = e.pointerId;
+    // a press on the pad where it is drawn is a d-pad press (it used to do nothing until the thumb slid); anywhere else the stick comes to the thumb
+    const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, on = Math.hypot(e.clientX - cx, e.clientY - cy) < r.width * .62;
+    ox = on ? cx : e.clientX; oy = on ? cy : e.clientY;
+    place(); stick.classList.add('on'); try { zone.setPointerCapture(id); } catch { /* already gone */ } e.preventDefault();
+    if (on) aim(e);
+  });
+  zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) aim(e); });
+  function aim(e) {
     let dx = e.clientX - ox, dy = e.clientY - oy; const len = Math.hypot(dx, dy);
     if (len > REACH) { ox += dx * (1 - REACH / len); oy += dy * (1 - REACH / len); dx *= REACH / len; dy *= REACH / len; place(); }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -374,7 +382,7 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.ad
     const ax = Math.abs(dx), ay = Math.abs(dy);
     if (axis === 'x' ? ay > ax * 1.2 : axis === 'y' ? ax > ay * 1.2 : true) axis = ax >= ay ? 'x' : 'y';   // no flicker on the diagonal
     dirs(axis === 'x' ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
-  });
+  }
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, end);
   addEventListener('blur', () => { end(); bombUp(); });
 })();
