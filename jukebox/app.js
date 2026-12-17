@@ -810,6 +810,7 @@ function finishSong() {
   if (app.audio) app.audio.stop();
   showVerdict(summary(app.play), stoppedAt);
   if (app.audio && app.audio.sfx) app.audio.sfx("roar");
+  if (!app.demo) markVeteran(true);
   els.scoreboard.replaceChildren();
   summary(app.play).forEach((row, i) => {
     const li = document.createElement("li");
@@ -1589,6 +1590,12 @@ els.play.addEventListener("click", () => {
 });
 els.demo.addEventListener("click", () => startDemo());
 // On a phone held sideways the help card waits behind this button, so the stage is what you see (style.css).
+// Once a song has been played here, the menu's help waits behind its button instead of standing over the band.
+function markVeteran(save) {
+  document.body.classList.add("veteran");
+  if (save) try { localStorage.setItem("jukebox.played", "1"); } catch (e) { console.warn("could not remember that a song was played:", e.message); }
+}
+try { if (localStorage.getItem("jukebox.played")) markVeteran(false); } catch { /* storage is off: the help just stays open */ }
 document.getElementById("helpbtn").addEventListener("click", () => {
   const open = document.body.classList.toggle("helpopen");
   document.getElementById("helpbtn").textContent = open ? "Close" : "How to play";

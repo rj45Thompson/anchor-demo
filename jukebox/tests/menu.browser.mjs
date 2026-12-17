@@ -83,6 +83,18 @@ for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]])
   if (SHOT_DIR) await page.screenshot({ path: join(SHOT_DIR, `results_${width}x${height}.png`), timeout: 180000 });
   await page.evaluate(() => document.getElementById("back").click());
   if (width === 1280) {
+    const help = await page.evaluate(async () => {
+      const seen = (id) => document.getElementById(id).getClientRects().length > 0;
+      const wait = () => new Promise((r) => setTimeout(r, 300));
+      document.querySelectorAll("#modes button")[0].click();
+      await wait();
+      const out = { card: seen("infocard"), button: seen("helpbtn") };
+      if (out.button) { document.getElementById("helpbtn").click(); await wait(); out.opens = seen("infocard"); document.getElementById("helpbtn").click(); await wait(); out.closes = !seen("infocard"); }
+      return out;
+    });
+    checks.push(["on a TV, after a song has been played, help is behind How to play and off the guitarist", !help.card && help.button && help.opens && help.closes, JSON.stringify(help)]);
+  }
+  if (width === 1280) {
     const songs = await page.evaluate(() => ({
       duet: [...document.querySelectorAll("#duet [data-id=song] option")].map((o) => o.textContent),
       band: [...document.querySelectorAll("#songsel option")].map((o) => o.value),

@@ -585,3 +585,13 @@ body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* 
   .modes, .infocard { top: max(70px, calc(var(--topbar-h, 62px) + 8px)); }
   .infocard { max-height: calc(100vh - max(70px, var(--topbar-h, 62px) + 8px) - 90px); }
 }
+
+/* desktop and TV, after a first song: help behind the same button as on a phone */
+@media (min-width: 900px) and (min-height: 521px) {
+  body.veteran:not(.helpopen):has(#mslot:empty) #infocard { display: none; }
+  body.veteran:has(#mslot:empty) #join:not([hidden]) .helpbtn { display: block; position: fixed; z-index: 6; right: 16px; bottom: 18px;
+    border-style: solid; border-color: transparent; border-width: 12px; border-image: url(ui/btn.png) 32 fill / 12px; border-radius: 0; background: #10152a padding-box;
+    color: #e8ecff; padding: 0 12px; min-height: 50px; font: 400 17px/1 Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; letter-spacing: .1em; text-transform: uppercase; pointer-events: auto; cursor: pointer; }
+  body.veteran:has(#mslot:empty) #join:not([hidden]) .helpbtn:hover { border-image-source: url(ui/btn-hover.png); }
+  body.veteran:has(#mslot:empty) #join:not([hidden]) .helpbtn:active { border-image-source: url(ui/btn-press.png); }
+}
