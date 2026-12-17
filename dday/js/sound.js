@@ -1,7 +1,7 @@
-// D-Day's sound. Explosions and flak are recorded clips (sound/, CC0); the engines, the .50s, the interphone and the march are still
-// synthesised here and are waiting for recordings.
+// D-Day's sound. Engines, guns, strikes, flak and the ambience are recordings (sound/, sources in CREDITS.md and sound/CREDITS.md):
+// one-shots in several takes from sound/sfx.json, loops from sound/loops.json. Only the march, the bomb whistle and the dread are synthesised.
 export function makeSound(store = globalThis.localStorage) {
-  let ctx = null, master, sfx, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
+  let ctx = null, master, sfx, amb, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
   const STEPS = [['quiet', 0.35], ['normal', 0.9], ['loud', 1.35]];
   let step = 1, dread = null, wasThunder = false;
   try {
@@ -10,8 +10,68 @@ export function makeSound(store = globalThis.localStorage) {
     if (s >= 0) step = s;
   } catch { /* storage is shut: sound starts on, at normal */ }
   const gainNow = () => (muted ? 0 : STEPS[step][1]);
-  const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, bars: 0, clips: 0};
+  const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, hurt: 0, bars: 0, clips: 0};
   const clips = {};
+  // recorded takes and loops: fetched with the page, decoded once there is a context
+  const url = (f) => new URL(`../sound/${f}`, import.meta.url);
+  const get = (f) => fetch(url(f)).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
+  const failed = [], buffers = {}, events = {}, loops = {}, live = {}, last = {};
+  let loopMan = null, total = 0, lastPan = 0;
+  const fetched = Promise.all([get('sfx.json').then((r) => r.json()), get('loops.json').then((r) => r.json())]).then(([m, l]) => {
+    Object.assign(events, m.events); loopMan = l;
+    const files = [...Object.values(m.events).flatMap((e) => e.files), ...Object.values(l.loops).map((x) => x.file)];
+    total = files.length;
+    return files.map((f) => [f, get(f).then((r) => r.arrayBuffer()).catch((e) => { failed.push(f); console.error('D-Day sound', e); return null; })]);
+  }).catch((e) => { failed.push('manifest'); console.error('D-Day sound', e); return []; });
+  // what each loop is turned up to while flying; the rest is set by tick()
+  const BED = {wind: 0.55, hiss: 0.6, rattle: 0.22, flak: 0, guns: 0};
+  function startLoop(name) {
+    const l = loopMan.loops[name], s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = buffers[l.file]; s.loop = true; s.loopStart = loopMan.pad * 0.6; s.loopEnd = s.loopStart + l.seconds;
+    g.gain.value = name === 'engine' ? 1 : 0;
+    s.connect(g); g.connect(name === 'engine' ? engines : name === 'guns' ? sfx : amb); s.start(0, s.loopStart);
+    loops[name] = g;
+    if (scene === 'fly' && BED[name]) g.gain.setTargetAtTime(BED[name], ctx.currentTime, 0.6);
+  }
+  function loadTakes() {
+    fetched.then((list) => {
+      for (const [f, data] of list) data.then((b) => b && ctx.decodeAudioData(b)).then((b) => {
+        if (!b) return;
+        buffers[f] = b;
+        const name = Object.keys(loopMan.loops).find((k) => loopMan.loops[k].file === f);
+        if (name) startLoop(name);
+      }).catch((e) => { failed.push(f); console.error('D-Day sound ' + f + ' did not decode', e); });
+    });
+  }
+  // one take of a recorded event: never the same twice running, pitch and level a little different each time
+  function take(name, {gain = 1, pan = 0, delay = 0, lowpass = 0, rate = 1} = {}) {
+    const ev = events[name];
+    if (!ev) return;
+    let i = Math.floor(Math.random() * ev.files.length);
+    if (i === last[name]) i = (i + 1) % ev.files.length;
+    last[name] = i;
+    const buf = buffers[ev.files[i]];
+    if (!buf) return;
+    const playing = (live[name] ||= []);
+    while (playing.length >= (ev.max ?? 4)) { try { playing.shift().stop(); } catch { /* already over */ } }
+    stats.clips++;
+    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * (ev.pitch ?? 0.05));
+    const g = ctx.createGain(); g.gain.value = gain * 10 ** ((Math.random() * 2 - 1) * 1.5 / 20);
+    s.connect(g);
+    let out = g;
+    if (lowpass) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass; out.connect(f); out = f; }
+    if (pan) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, pan)); out.connect(p); out = p; }
+    out.connect(sfx);
+    s.onended = () => { const k = playing.indexOf(s); if (k >= 0) playing.splice(k, 1); out.disconnect(); };
+    playing.push(s);
+    s.start(ctx.currentTime + delay);
+  }
+  let hitAt = 0, strikeIn = 0.15;
+  function strikes(pan, n, delay = 0) {
+    stats.hurt++; lastPan = pan;
+    take('thump', {gain: 0.85, pan: pan * 0.5, delay});
+    for (let i = 0; i < n; i++) take('hurt', {gain: i ? 0.6 : 0.85, pan: pan + (Math.random() - 0.5) * 0.3, delay: delay + i * (0.06 + Math.random() * 0.07)});
+  }
   function loadClips() {
     for (const n of ['bombBlast-1', 'bombBlast-2', 'bombBlast-3', 'bigBombBlast'])
       fetch(new URL(`../sound/${n}.ogg`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -35,26 +95,19 @@ export function makeSound(store = globalThis.localStorage) {
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
     master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
     sfx = ctx.createGain(); sfx.connect(master);
+    amb = ctx.createGain(); amb.connect(master);
     music = ctx.createGain(); music.gain.value = 0; music.connect(master);
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     engines = ctx.createGain(); engines.gain.value = 0; engines.connect(master);
-    const low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 340; low.connect(engines);
-    // four engines, never quite in step: the beat between them is the sound of a heavy bomber
-    for (const f of [52.0, 52.9, 54.1, 55.3]) {
-      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
-      const g = ctx.createGain(); g.gain.value = 0.075; o.connect(g); g.connect(low); o.start();
-    }
-    const air = ctx.createBufferSource(); air.buffer = noise; air.loop = true;
-    const ab = ctx.createBiquadFilter(); ab.type = 'bandpass'; ab.frequency.value = 620; ab.Q.value = 0.5;
-    const ag = ctx.createGain(); ag.gain.value = 0.05; air.connect(ab); ab.connect(ag); ag.connect(engines); air.start();
     // the night's rumble: low noise that swells as the raid goes down into the storm and the guns
     const rs = ctx.createBufferSource(); rs.buffer = noise; rs.loop = true; rs.playbackRate.value = 0.35;
     const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 95; rf.Q.value = 0.9;
     dread = ctx.createGain(); dread.gain.value = 0; rs.connect(rf); rf.connect(dread); dread.connect(sfx); rs.start();
     timer = setInterval(schedule, 200);
     loadClips();
+    loadTakes();
   }
 
   function burst(t, dur, gain, type, f0, f1, dest = sfx) {
@@ -115,6 +168,21 @@ export function makeSound(store = globalThis.localStorage) {
       const t = ctx.currentTime;
       engines.gain.setTargetAtTime(next === 'fly' ? 0.75 : 0.28, t, 0.6);
       music.gain.setTargetAtTime(next === 'music' ? 0.8 : 0, t, next === 'music' ? 0.8 : 0.35);
+      for (const [n, v] of Object.entries(BED)) loops[n]?.gain.setTargetAtTime(next === 'fly' ? v : 0, t, 0.6);
+    },
+    // every frame of play: how hurt she is, whether we are over the guns, and whether somebody is hitting us (pan -1 left to 1 right, or null)
+    tick(dt, {damage = 0, flak = false, running = true, pan = null}) {
+      if (!ready() || scene !== 'fly') return;
+      const t = ctx.currentTime;
+      loops.rattle?.gain.setTargetAtTime(running ? BED.rattle + damage / 100 * 0.75 : 0, t, 0.5);
+      loops.flak?.gain.setTargetAtTime(running && flak ? 0.8 : 0, t, running ? 2.5 : 0.8);
+      if (!running || pan === null) { strikeIn = Math.min(0.15, strikeIn + dt); return; }
+      if ((strikeIn -= dt) > 0) return;
+      strikeIn = 0.22 + Math.random() * 0.5;
+      strikes(pan, 1 + Math.floor(Math.random() * 3));
+    },
+    probe() {
+      return {total, loaded: Object.keys(buffers).length, failed: [...failed], lastPan, loops: Object.fromEntries(Object.entries(loops).map(([k, g]) => [k, +g.gain.value.toFixed(3)]))};
     },
     toggle() {
       muted = !muted;
@@ -126,13 +194,24 @@ export function makeSound(store = globalThis.localStorage) {
       if (!ready()) return;
       stats.gun++;
       const t = ctx.currentTime;
-      burst(t, 0.11, 0.5, 'lowpass', 3200, 240);
-      tone(t, 0.09, 0.3, 'square', 145, 52);
+      take('gun', {gain: 0.75});
+      // the film's own guns roar under the shots for as long as the trigger is down
+      const g = loops.guns?.gain;
+      if (g) { g.cancelScheduledValues(t); g.setTargetAtTime(0.42, t, 0.03); g.setTargetAtTime(0, t + 0.17, 0.07); }
     },
-    hit() {
+    // our rounds going into an aeroplane, dist metres away
+    hit(dist = 300, pan = 0, kill = false) {
       if (!ready()) return;
       stats.hit++;
-      tone(ctx.currentTime, 0.12, 0.11, 'triangle', 1900, 900);
+      const t = ctx.currentTime;
+      if (!kill && t - hitAt < 0.07) return;
+      hitAt = t;
+      const v = 0.3 + 0.55 / (1 + dist / 350);
+      take('hit', {gain: v, pan: pan * 0.7});
+      if (kill) {
+        take('hit', {gain: v, pan: pan * 0.7, delay: 0.09, rate: 0.85});
+        take('flak.far', {gain: v * 0.9, pan: pan * 0.7, delay: Math.min(0.5, dist / 1500)});
+      }
     },
     boom(dist) {
       if (!ready()) return;
@@ -140,26 +219,23 @@ export function makeSound(store = globalThis.localStorage) {
       const t = ctx.currentTime + Math.min(1.2, dist / 900), v = 0.75 / (1 + dist / 500);
       blast(t, v * 1.5, 900 + 9000 / (1 + dist / 120));
     },
-    flak(dist, near) {
+    flak(dist, near, pan = 0) {
       if (!ready()) return;
       stats.flak++;
-      const t = ctx.currentTime + Math.min(1.2, dist / 700), v = near ? 0.9 : 0.34 / (1 + dist / 600);
-      blast(t, v * (near ? 1.4 : 1.9), near ? 7000 : 700 + 5000 / (1 + dist / 200));
+      if (near) {
+        take('flak.near', {gain: 1, pan: pan * 0.7});
+        strikes(pan, 2 + Math.floor(Math.random() * 3), 0.1 + Math.random() * 0.12);
+      } else take('flak.far', {gain: 0.6 / (1 + dist / 600), pan: pan * 0.6, delay: Math.min(1.2, dist / 700), lowpass: 700 + 5000 / (1 + dist / 200)});
     },
     radio() {
       if (!ready()) return;
       stats.radio++;
-      const t = ctx.currentTime;
-      burst(t, 0.07, 0.14, 'bandpass', 2400, 1500);
-      burst(t + 0.09, 0.3, 0.045, 'bandpass', 1700, 1400);
+      take('radio');
     },
-    // one of ours going down: her engines winding up into a scream and away
+    // one of ours going down, engines and all
     dying() {
       if (!ready()) return;
-      const t = ctx.currentTime;
-      tone(t, 6.5, 0.11, 'sawtooth', 430, 70, sfx, 1.6);
-      tone(t + 0.2, 6.2, 0.08, 'sawtooth', 455, 66, sfx, 1.9);
-      burst(t, 5.5, 0.07, 'bandpass', 1300, 260);
+      take('dying', {gain: 0.8});
     },
     // you have killed them: a low drone and a heart going
     dread() {

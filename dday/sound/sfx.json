@@ -1,0 +1,92 @@
+{
+ "events": {
+  "hit": {
+   "files": [
+    "hit-1.mp3",
+    "hit-2.mp3",
+    "hit-3.mp3",
+    "hit-4.mp3",
+    "hit-5.mp3",
+    "hit-6.mp3",
+    "hit-7.mp3"
+   ],
+   "max": 5,
+   "pitch": 0.07
+  },
+  "hurt": {
+   "files": [
+    "hurt-1.mp3",
+    "hurt-2.mp3",
+    "hurt-3.mp3",
+    "hurt-4.mp3",
+    "hurt-5.mp3",
+    "hurt-6.mp3",
+    "hurt-7.mp3",
+    "hurt-8.mp3"
+   ],
+   "max": 6,
+   "pitch": 0.08
+  },
+  "thump": {
+   "files": [
+    "thump-1.mp3",
+    "thump-2.mp3",
+    "thump-3.mp3"
+   ],
+   "max": 3,
+   "pitch": 0.08
+  },
+  "gun": {
+   "files": [
+    "gun-1.mp3",
+    "gun-2.mp3",
+    "gun-3.mp3",
+    "gun-4.mp3",
+    "gun-5.mp3",
+    "gun-6.mp3",
+    "gun-7.mp3",
+    "gun-8.mp3"
+   ],
+   "max": 5,
+   "pitch": 0.045
+  },
+  "flak.near": {
+   "files": [
+    "flak-near-1.mp3",
+    "flak-near-2.mp3",
+    "flak-near-3.mp3",
+    "flak-near-4.mp3"
+   ],
+   "max": 3,
+   "pitch": 0.06
+  },
+  "flak.far": {
+   "files": [
+    "flak-far-1.mp3",
+    "flak-far-2.mp3",
+    "flak-far-3.mp3",
+    "flak-far-4.mp3",
+    "flak-far-5.mp3"
+   ],
+   "max": 4,
+   "pitch": 0.08
+  },
+  "radio": {
+   "files": [
+    "radio-1.mp3",
+    "radio-2.mp3",
+    "radio-3.mp3"
+   ],
+   "max": 2,
+   "pitch": 0.04
+  },
+  "dying": {
+   "files": [
+    "dying-1.mp3",
+    "dying-2.mp3"
+   ],
+   "max": 2,
+   "pitch": 0.03
+  }
+ }
+}

@@ -4,7 +4,7 @@ import {pass} from 'three/tsl';
 import {loadFx} from '../../vfx/lib/fx.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -91,20 +91,22 @@ function reset() {
   rounds.live.length = 0; guncam.reset(); combat.clear(); hits.clear(); combat.update(battle, 0); setStation('top');
   own.visible = true; own.position.set(0, 0, 0); own.rotation.set(0, 0, 0);
 }
-const A = [0, 0, 0], B = [0, 0, 0];
+const A = [0, 0, 0], B = [0, 0, 0], earV = new THREE.Vector3();
+// which ear a thing at p is nearer: -1 hard left, 1 hard right
+const panOf = (p) => { earV.fromArray(p).applyMatrix4(camera.matrixWorldInverse); return earV.x / (earV.length() || 1); };
 function roundHits(r) {
   const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
   if (!h) {
     const f = strikeFriend(battle, A, B, r.owner);
     if (!f) return false;
     combat.spark(f.p);
-    sound.hit();
+    sound.hit(Math.hypot(...f.p), panOf(f.p));
     return true;
   }
   guncam.hitOn(h.id, battle);
   if (h.kill) { combat.boom(h.p, 9); if (coop.on) { coop.credit(r.owner); coop.buzz(260, r.owner); } }
   else combat.spark(h.p);
-  sound.hit();
+  sound.hit(Math.hypot(...h.p), panOf(h.p), h.kill);
   hitT = 0.12;
   return true;
 }
@@ -428,7 +430,7 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
-      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
+      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near, panOf(e.p)); if (e.near) { shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
       if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...battle.squad.ships.filter((s) => !s.escort && s.state === 'ok').map((s) => [s.x, s.y, s.z])]);
@@ -476,6 +478,7 @@ function step(dt) {
       if (e.prey == null && (!atUs || Math.hypot(...e.p) < Math.hypot(...atUs.p))) atUs = e;
     }
     if (flying() && !coop.on) hits.watch(battle.damage, ev.find((e) => e.type === 'flak' && e.near)?.p || atUs?.p);
+    sound.tick(dt, {damage: battle.damage, flak: battle.t >= FLAK.from, running: battle.phase === 'run', pan: atUs ? panOf(atUs.p) : null});
     if (shooter && hurtT < 0.2) { hurtFrom(shooter.p); if (coop.on) coop.buzz(110); }
     $('#hurt').style.opacity = battle.phase === 'run' ? Math.max(0, hurtT / 0.55).toFixed(2) : 0;
   }

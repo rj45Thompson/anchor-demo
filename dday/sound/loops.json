@@ -1,0 +1,29 @@
+{
+ "pad": 0.25,
+ "loops": {
+  "engine": {
+   "file": "loop-engine.mp3",
+   "seconds": 27.5
+  },
+  "guns": {
+   "file": "loop-guns.mp3",
+   "seconds": 8.39997
+  },
+  "wind": {
+   "file": "loop-wind.mp3",
+   "seconds": 15.0
+  },
+  "hiss": {
+   "file": "loop-hiss.mp3",
+   "seconds": 1.7
+  },
+  "rattle": {
+   "file": "loop-rattle.mp3",
+   "seconds": 13.0
+  },
+  "flak": {
+   "file": "loop-flak.mp3",
+   "seconds": 29.0
+  }
+ }
+}
