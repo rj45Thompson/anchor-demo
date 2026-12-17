@@ -314,7 +314,7 @@ function landmark(g, id, x) {
 const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit: 10};
 
 // streets that have their painted level art (generated in Meshy): the wall behind the fighters and the ground they stand on
-const PAINTED = {spin: 'meat-row', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
+const PAINTED = {spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
 const ART_PX = {ledger: 954, tower: 734, pit: 644};   // how wide each painting is, where it is not the full 994: cut at its own repeat
 const INDOORS = ['tower', 'pit'];
 const texLoader = new T.TextureLoader();
@@ -354,6 +354,7 @@ function puff() {
 }
 // where the light comes from on one copy of the painting: how far across (0..1), how high (m), colour, strength
 const LAMPS = {
+  spin: [[0.226, 2.6, 0x35e6ff, 0.7], [0.504, 2.8, 0xff4f9d, 0.9], [0.782, 2.8, 0xff4f9d, 1]],
   'meat-row': [[0.29, 3.6, 0xff4f9d, 1], [0.43, 3.7, 0x35e6ff, 0.7], [0.74, 3.2, 0xffa53a, 1], [0.94, 3.7, 0xff3fc2, 0.9]],
   docks: [[0.78, 4.3, 0x35e6ff, 0.8], [0.78, 2.9, 0xffa53a, 1]],
   ledger: [[0.09, 3.6, 0xffb03a, 0.8], [0.25, 3.4, 0x3dff6a, 0.7], [0.60, 3.6, 0xff9a3a, 0.8], [0.82, 3.6, 0xff9a3a, 0.7]],
