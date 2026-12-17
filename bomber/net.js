@@ -15,6 +15,8 @@ export async function openRoom(code, host, h) {
   const hi = act('hi', host ? null : (d, id) => { if (d.full) h.onFull?.(); else if (d.slot != null) { hostId = id; mySlot = d.slot; h.onWelcome?.(d.slot); } });
   const inp = act('inp', host ? (d, id) => { const s = slots.get(id); if (s != null) h.onInput?.(s, d); } : null);
   const snap = act('snap', host ? null : (d) => h.onSnap?.(d));
+  const pk = act('pick', host ? (d, id) => { const s = slots.get(id); if (s != null) h.onPick?.(s, d.c); } : null);
+  const lob = act('lobby', host ? null : (d, id) => { if (id === hostId) h.onLobby?.(d.cast); });
   if (host) {
     room.onPeerJoin = (id) => {
       const used = new Set(slots.values()); let s = 1; while (used.has(s) && s < 4) s++;
@@ -25,6 +27,8 @@ export async function openRoom(code, host, h) {
   } else room.onPeerLeave = (id) => { if (id === hostId) h.onHostGone?.(); };
   return {
     selfId, get slot() { return mySlot; }, peers: () => slots.size,
+    sendPick: (c) => { if (!host) send(pk, { c }); },
+    sendLobby: (cast) => { if (host && slots.size) send(lob, { cast }); },
     sendInput: (d) => { if (!host) send(inp, d); },
     sendSnap: (d) => { if (host && slots.size) send(snap, d); },
     leave: () => room.leave(),

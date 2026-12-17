@@ -139,4 +139,18 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
     if (tris > max) over.push(`${name}.glb has ${Math.round(tris)} triangles; it is drawn dozens of times a frame, keep it under ${max} (gltf-transform optimize --simplify)`);
   }
   assert.deepEqual(over, [], 'per-tile triangle budget'); }
+
+// 24. picking a fighter: everyone who asks gets theirs, clashes go to the first seat, and all four are always in the game
+{
+  const { castFor } = await import('./core.js');
+  const eq = (a, b) => { if (String(a) !== String(b)) throw new Error(`cast ${a} !== ${b}`); };
+  eq(castFor(), [0, 1, 2, 3]);
+  for (let c = 0; c < 4; c++) if (castFor({ 0: c })[0] !== c) throw new Error('solo pick ' + c);
+  eq(castFor({ 0: 3, 1: 0 }, [0, 1]).slice(0, 2), [3, 0]);
+  if (castFor({ 0: 2, 1: 2 }, [0, 1])[1] === 2) throw new Error('two people got the same fighter');
+  if (castFor({ 0: 1 }, [0, 1])[1] === 1) throw new Error('an undecided friend kept a taken fighter');
+  eq(castFor({ 2: 0 }, [0, 2]), [1, 0, 2, 3].map((x, i) => (i === 2 ? 0 : castFor({ 2: 0 }, [0, 2])[i])));
+  for (let n = 0; n < 625; n++) { const p = { 0: n % 5 - 1, 1: (n / 5 | 0) % 5 - 1, 2: (n / 25 | 0) % 5 - 1, 3: (n / 125 | 0) - 1 }; eq([...castFor(p, [0, 1, 2, 3])].sort(), [0, 1, 2, 3]); }
+}
+
 console.log('core ok');

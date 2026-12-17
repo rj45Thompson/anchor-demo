@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, MAPS, SPIRAL } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, castFor, MAPS, SPIRAL } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic, musicLabel, duck, sfxLabel, toggleSfx } from './audio.js';
 
@@ -232,18 +232,18 @@ function buildLevel(v) {
   const stonework = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) stonework.push([x, y]);
   pillarSet.set(stonework, () => 0);
   for (let i = 0; i < 4; i++) {
-    const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
+    const m = make(KEY_NAME[cast[i]]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[cast[i]], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
     // the same ring again, faint and drawn through everything, so a fighter behind a lantern or a crate is never lost
     const ghost = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: ring.material.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); ghost.rotation.x = -Math.PI / 2; ghost.position.y = 0.035; ghost.renderOrder = 9; root.add(ghost);
     const me = cfg.online ? mySlot : 0, mate = teamed(v) && i !== me && v.teams[i] === v.teams[me];
-    const label = nameSprite(mate ? `★ ${NAMES[i]}` : NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
+    const label = nameSprite(mate ? `★ ${NAMES[cast[i]]}` : NAMES[cast[i]], CSS[cast[i]]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
     const you = i === me ? nameSprite('▲ YOU', '#ffd166') : null; if (you) root.add(you);
     const limbs = [];   /* the fighters are rigged: legs (and arms, except the tanuki, whose bomb is part of its hand) swing as they walk */
-    m.obj.traverse((o) => { if (!o.isBone) return; const n = o.name.replace(/^mixamorig:?/i, ''), k = { LeftUpLeg: 0.75, RightUpLeg: -0.75, LeftArm: -0.5, RightArm: 0.5 }[n]; if (k && !(i === 0 && /Arm/.test(n))) limbs.push({ b: o, k, rest: o.quaternion.clone() }); });
+    m.obj.traverse((o) => { if (!o.isBone) return; const n = o.name.replace(/^mixamorig:?/i, ''), k = { LeftUpLeg: 0.75, RightUpLeg: -0.75, LeftArm: -0.5, RightArm: 0.5 }[n]; if (k && !(cast[i] === 0 && /Arm/.test(n))) limbs.push({ b: o, k, rest: o.quaternion.clone() }); });
     scene.add(root); dyn.players.push({ root, m, ring, ghost, label, you, shield, limbs, stride: 0, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
-    m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
+    m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[cast[i]]); } });
   }
 }
 const swingQ = new THREE.Quaternion(), swingX = new THREE.Vector3(1, 0, 0);
@@ -312,7 +312,7 @@ function sync(v, dt, now) {
     for (const q of d.limbs) q.b.quaternion.copy(q.rest).multiply(swingQ.setFromAxisAngle(swingX, Math.sin(d.bob) * q.k * d.stride));
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
-    if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[i]); d.ko = 1e-4; }
+    if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[cast[i]]); d.ko = 1e-4; }
     d.alive = pl.alive; if (pl.alive) d.ko = 0;
     if (pl.alive && v.winner !== null && v.winner >= 0 && (v.teams ? v.teams[i] === v.teams[v.winner] : i === v.winner)) {   // the winners hop until the next round
       const hop = Math.abs(Math.sin(now * 5.5 + i)); d.root.position.y = hop * 0.8; d.m.obj.scale.set(1.08 - hop * 0.14, 0.9 + hop * 0.22, 1.08 - hop * 0.14); d.m.obj.rotation.set(-0.5, Math.sin(now * 2.7 + i) * 0.5, 0, 'XYZ');
@@ -402,7 +402,12 @@ function bell(v) {   // the moment the clock runs out, for the host and for gues
   if (mode === 'play' && v && v.winner === null && lastT < ROUND && t >= ROUND) { showBanner('突然死', 'SUDDEN DEATH', '#ff5a7a', 2200); sfx.gong(); shake = 0.7; }
   lastT = t;
 }
+/* who is playing which fighter: cast[seat] = fighter. Settled when a match starts and kept until the next one. */
+let cast = [0, 1, 2, 3], here = [0];
+const picks = {};
+const humans = () => (cfg.online ? here : cfg.couch ? [0, 1] : [0]);
 function newRound() {
+  if (round === 0) cast = castFor(picks, humans());
   tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; readyBanner(g); howTo();
@@ -441,11 +446,11 @@ function showStandings(v) {
   if (!over) return;
   banner.classList.remove('on');
   const w = v.winner, team = teamed(v), target = v.target || 3;
-  const who = w < 0 ? 'Draw' : team ? TEAM_NAME[v.teams[w]] : NAMES[w], col = w < 0 ? '#ffffff' : team ? TEAM_CSS[v.teams[w]] : CSS[w];
-  const sides = team ? [0, 1].map((t) => ({ ids: [0, 1, 2, 3].filter((i) => v.teams[i] === t), name: TEAM_NAME[t], c: TEAM_CSS[t] })) : [0, 1, 2, 3].map((i) => ({ ids: [i], name: NAMES[i], c: CSS[i] }));
-  const rows = sides.map((s) => { const n = v.players[s.ids[0]].wins || 0; return `<div class="rank${w >= 0 && s.ids.includes(w) ? ' won' : ''}" style="--c:${s.c}"><span class="faces">${s.ids.map((i) => `<i data-f="${i}">${'狸狐猫兎'[i]}</i>`).join('')}</span><b>${s.name}</b><span class="cups">${Array.from({ length: target }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span></div>`; }).join('');
+  const who = w < 0 ? 'Draw' : team ? TEAM_NAME[v.teams[w]] : NAMES[cast[w]], col = w < 0 ? '#ffffff' : team ? TEAM_CSS[v.teams[w]] : CSS[cast[w]];
+  const sides = team ? [0, 1].map((t) => ({ ids: [0, 1, 2, 3].filter((i) => v.teams[i] === t), name: TEAM_NAME[t], c: TEAM_CSS[t] })) : [0, 1, 2, 3].map((i) => ({ ids: [i], name: NAMES[cast[i]], c: CSS[cast[i]] }));
+  const rows = sides.map((s) => { const n = v.players[s.ids[0]].wins || 0; return `<div class="rank${w >= 0 && s.ids.includes(w) ? ' won' : ''}" style="--c:${s.c}"><span class="faces">${s.ids.map((i) => `<i data-f="${cast[i]}">${'狸狐猫兎'[cast[i]]}</i>`).join('')}</span><b>${s.name}</b><span class="cups">${Array.from({ length: target }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span></div>`; }).join('');
   if (!champ) { board.innerHTML = `<div class="panel board"><h2 style="color:${col}">${w < 0 ? '引き分け' : who + ' の勝ち!'}<small>${w < 0 ? 'Draw - everyone went boom' : who + ' takes the round'}</small></h2>${rows}<p${target > 1 && sides.some((q) => (v.players[q.ids[0]].wins || 0) === target - 1) ? ' class="point">Match point: ' + sides.filter((q) => (v.players[q.ids[0]].wins || 0) === target - 1).map((q) => q.name).join(' & ') : '>First to ' + target}</p></div>`; return; }
-  const best = Math.max(...kos), stat = best ? `<p>Most knockouts: ${kos.map((n, i) => (n === best ? NAMES[i] : '')).filter(Boolean).join(' & ')} (${best})</p>` : '';
+  const best = Math.max(...kos), stat = best ? `<p>Most knockouts: ${kos.map((n, i) => (n === best ? NAMES[cast[i]] : '')).filter(Boolean).join(' & ')} (${best})</p>` : '';
   const harder = isHost && !cfg.online && cfg.cpu === 'easy' ? `<button class="b alt" id="cHard">Try Normal CPUs</button>` : '';
   const mine = isHost ? `<button class="b" id="cAgain">Rematch</button>${harder}<button class="b ghost" id="cMenu">Menu</button>` : `<div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button>`;
   menu.innerHTML = `<div class="panel board"><h2 style="color:${col}">優勝!<small>${who} wins the tournament</small></h2>${rows}${stat}<div class="btns" style="margin-top:18px">${mine}</div></div>`;
@@ -458,8 +463,8 @@ function showStandings(v) {
 const kos = [0, 0, 0, 0];   // knockouts of others, this tournament
 function koLine(e) {
   if (e.by >= 0 && e.by !== e.id) kos[e.by]++;
-  const me = cfg.online ? mySlot : 0, n = (i) => (i === me ? 'You' : NAMES[i]);
-  const text = e.by === undefined ? '' : e.by < 0 ? `${n(e.id)} got crushed` : e.by === e.id ? (e.id === me ? 'Your own bomb got you' : `${NAMES[e.id]} blew themself up`) : e.id === me ? `${NAMES[e.by]}'s bomb got you` : e.by === me ? `You got ${NAMES[e.id]}!` : `${NAMES[e.by]} got ${NAMES[e.id]}`;
+  const me = cfg.online ? mySlot : 0, n = (i) => (i === me ? 'You' : NAMES[cast[i]]);
+  const text = e.by === undefined ? '' : e.by < 0 ? `${n(e.id)} got crushed` : e.by === e.id ? (e.id === me ? 'Your own bomb got you' : `${NAMES[cast[e.id]]} blew themself up`) : e.id === me ? `${NAMES[cast[e.by]]}'s bomb got you` : e.by === me ? `You got ${NAMES[cast[e.id]]}!` : `${NAMES[cast[e.by]]} got ${NAMES[cast[e.id]]}`;
   if (e.id === me && matchMedia('(pointer:coarse)').matches) navigator.vibrate?.(180);   /* a buzz when it is you */
   if (text) feedLine(text, e.id === me ? '#ff5a7a' : '#ffd166');
 }
@@ -473,10 +478,10 @@ function handleEvents(evs) {
     if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); }
     else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
     else if (e.e === 'stone') sfx.stone();
-    else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[e.id]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
+    else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[cast[e.id]]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
   }
 }
-const encode = () => ({ r: round, m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, dk: +!!g.dark, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
+const encode = () => ({ r: round, cs: cast.join(''), m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, dk: +!!g.dark, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
   p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0)]),
   b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2), b.range]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
 function decode(s) {
@@ -488,6 +493,7 @@ let lastSnap = 0;
 function onSnap(s) {
   lastSnap = performance.now();
   if (mode !== 'play') { mode = 'play'; paused = false; menu.innerHTML = ''; }
+  if (s.cs) cast = [...s.cs].map(Number);
   const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); readyBanner(v); howTo(); }
   const prev = view?.winner; view = v; handleEvents(s.ev);
   if (v.winner !== null && prev === null) sfx.win();
@@ -502,7 +508,7 @@ const labelFor = (i, v) => {
 const ic = (k, label) => `<img class="ic" src="ui/ic-${k}.svg" alt="${label}" title="${label}">`;
 function drawHud() {
   const v = view; if (!v) return;
-  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}${teamed(v) ? ' team' + v.teams[i] : ''}" data-f="${i}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i, v)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
+  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}${teamed(v) ? ' team' + v.teams[i] : ''}" data-f="${cast[i]}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[cast[i]]}"><div class="badge">${'狸狐猫兎'[cast[i]]}</div><div><div class="n">${NAMES[cast[i]]}${labelFor(i, v)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
   const left = Math.ceil(ROUND - (v.t || 0)), ck = $('clock'); ck.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '突然死  SUDDEN DEATH'; ck.classList.toggle('hot', left <= 15);
   v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); const stats = `${ic('bomb', 'Bombs')}${p.maxBombs}${ic('fire', 'Flame length')}${p.mega ? 'MAX' : p.range}${ic('speed', 'Speed')}${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ic('kick', 'Can kick bombs') : ''}${p.shield ? ic('shield', 'Shield') : ''}`, se = c.querySelector('.s'); if (se.dataset.v !== stats) { se.dataset.v = stats; se.innerHTML = stats; } const won = p.wins || 0, stars = Array.from({ length: v.target || 3 }, (_, n) => `<img src="ui/star-${n < won ? 'on' : 'off'}.svg" alt="${n < won ? 'won' : 'to win'}">`).join(''), we = c.querySelector('.w'); if (we.dataset.v !== stars) { we.dataset.v = stars; we.innerHTML = stars; } });
 }
@@ -532,10 +538,34 @@ function wireOptions() {
   }; });
 }
 function setupMenu(o) {
-  menu.innerHTML = `<div class="panel setup"><div class="title" style="font-size:40px">${o.couch ? 'COUCH' : 'SOLO'}<small>SET UP THE MATCH</small></div>${optionsHtml()}
+  menu.innerHTML = `<div class="panel setup"><div class="title" style="font-size:40px">${o.couch ? 'COUCH' : 'SOLO'}<small>SET UP THE MATCH</small></div><div id="sPick"></div>${optionsHtml()}
   <div class="sub hint">Co-op: ${o.couch ? 'both players' : 'you and a CPU partner'} against two CPUs. Team battle: ${o.couch ? 'P1 and P2 on opposite sides, each with a CPU' : 'two against two, you with a CPU partner'}.</div>
   <div class="btns"><button class="b" id="sGo">Start</button><button class="b ghost" id="sBack">Back</button></div></div>`;
   wireOptions(); $('sGo').onclick = () => start(o); $('sBack').onclick = mainMenu;
+  const draw = () => {
+    const c = castFor(picks, o.couch ? [0, 1] : [0]);
+    $('sPick').innerHTML = o.couch ? pickHtml('Player 1', 0, c, [0, 1]) + pickHtml('Player 2', 1, c, [0, 1]) : pickHtml('Pick your fighter', 0, c, [0]);
+    wirePick($('sPick'), (seat, f) => { picks[seat] = f; if (o.couch) picks[1 - seat] = castFor(picks, [seat, 1 - seat])[1 - seat]; savePicks(); draw(); });
+  };
+  draw();
+}
+try { const q = JSON.parse(localStorage.getItem('bakudan.pick')) || {}; for (const k of [0, 1]) if ([0, 1, 2, 3].includes(q[k])) picks[k] = q[k]; } catch { /* storage blocked */ }
+const savePicks = () => { if (cfg.online) return; try { localStorage.setItem('bakudan.pick', JSON.stringify(picks)); } catch { /* storage blocked */ } };
+function pickHtml(label, seat, c, people) {   // the four fighters; one somebody else is already playing is greyed out
+  return `<label class="picklabel">${label}</label><div class="dudes">${NAMES.map((n, f) => { const owner = people.find((x) => x !== seat && c[x] === f);
+    return `<button type="button" data-seat="${seat}" data-f="${f}" class="${c[seat] === f ? 'on' : ''}" ${owner !== undefined ? 'disabled' : ''}><img src="ui/face-${f}.png" alt=""><span>${n}</span></button>`; }).join('')}</div>`;
+}
+function wirePick(el, fn) { el.querySelectorAll('.dudes button').forEach((b) => { b.onclick = () => { sfx.place?.(); fn(+b.dataset.seat, +b.dataset.f); }; }); }
+function lobbyChanged() {   // host: settle who has whom, show it, tell the friends
+  const c = castFor(picks, here); showRoster(here, c);
+  const el = $('lPick'); if (el) { el.innerHTML = pickHtml('Pick your fighter', 0, c, here); wirePick(el, (seat, f) => { picks[0] = f; lobbyChanged(); }); }
+  net?.sendLobby?.({ c, here });
+}
+function guestLobby(d) {
+  const el = $('oPick'); if (!el || !d) return;
+  el.innerHTML = pickHtml('Pick your fighter', mySlot, d.c, d.here);
+  wirePick(el, (seat, f) => net?.sendPick(f));
+  $('oMsg').textContent = `Joined as ${NAMES[d.c[mySlot]]}. Waiting for the host to start…`;
 }
 function start(o) { startAudio(); Object.assign(cfg, o); wins.fill(0); round = 0; mySlot = 0; menu.innerHTML = ''; mode = 'play'; isHost = true; paused = false; newRound(); }
 function togglePause() {
@@ -554,21 +584,22 @@ function togglePause() {
   $('pH').onclick = () => { togglePause(); howTo(true); };
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
-function leaveNet() { try { net?.leave(); } catch { /* already gone */ } net = null; cfg.online = false; for (const k of Object.keys(remote)) delete remote[k]; }
+function leaveNet() { if (cfg.online) { for (const k of Object.keys(picks)) delete picks[k]; try { Object.assign(picks, JSON.parse(localStorage.getItem('bakudan.pick')) || {}); } catch { /* storage blocked */ } } try { net?.leave(); } catch { /* already gone */ } net = null; cfg.online = false; for (const k of Object.keys(remote)) delete remote[k]; }
 function onlineMenu() {
   menu.innerHTML = `<div class="panel"><div class="title" style="font-size:52px">オンライン<small>ONLINE</small></div><div class="sub">No server: browsers connect directly. One person hosts and shares the 4-letter code.</div>
-  <div class="btns"><button class="b" id="oHost">Host a room</button><input class="code" id="oCode" maxlength="4" placeholder="CODE"><button class="b alt" id="oJoin">Join with code</button><button class="b ghost" id="oBack">Back</button></div><div class="sub" id="oMsg"></div></div>`;
+  <div class="btns"><button class="b" id="oHost">Host a room</button><input class="code" id="oCode" maxlength="4" placeholder="CODE"><button class="b alt" id="oJoin">Join with code</button><button class="b ghost" id="oBack">Back</button></div><div class="sub" id="oMsg"></div><div id="oPick"></div></div>`;
   $('oBack').onclick = mainMenu; $('oHost').onclick = hostRoom; $('oJoin').onclick = () => joinRoom($('oCode').value.trim().toUpperCase());
 }
 async function hostRoom() {
   const msg = $('oMsg'); msg.textContent = 'Opening a room…'; startAudio();
   try {
     const { openRoom, newCode } = await import('./net.js'); const code = newCode();
-    net = await openRoom(code, true, { onRoster: showRoster, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
+    for (const k of Object.keys(picks)) if (k !== '0') delete picks[k];
+    net = await openRoom(code, true, { onRoster: (r) => { for (const k of Object.keys(picks)) if (!r.includes(+k)) delete picks[k]; here = r; lobbyChanged(); }, onPick: (seat, f) => { if (mode === 'play' || here.some((x) => x !== seat && picks[x] === f)) return; picks[seat] = f; lobbyChanged(); }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
-    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill roster" id="lobbyRoster"></div>
+    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill roster" id="lobbyRoster"></div><div id="lPick"></div>
     <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b alt" id="lLink">Copy invite link</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
-    showRoster([0]);
+    here = [0]; lobbyChanged();
     $('lLink').onclick = async (e) => {
       const b = e.currentTarget, url = `${location.origin}${location.pathname}?join=${code}`;
       try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Bakudan Bash', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'Link copied - send it to a friend'; }
@@ -577,15 +608,15 @@ async function hostRoom() {
     wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
   } catch (e) { msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
 }
-function showRoster(here) {   // who is in the room: a lit badge per person, a faded one per seat a CPU will take
+function showRoster(here, c = cast) {   // who is in the room: a lit badge per person, a faded one per seat a CPU will take
   const el = $('lobbyRoster'); if (!el) return;
-  el.innerHTML = `${[0, 1, 2, 3].map((i) => `<img src="ui/badge-${i}.svg" alt="${NAMES[i]}${here.includes(i) ? '' : ' (CPU)'}" class="${here.includes(i) ? 'in' : ''}">`).join('')}<span>${here.length} of 4 here: ${here.map((i) => (i ? NAMES[i] : 'You')).join(', ')}</span>`;
+  el.innerHTML = `${[0, 1, 2, 3].map((i) => `<img src="ui/badge-${c[i]}.svg" alt="${NAMES[c[i]]}${here.includes(i) ? '' : ' (CPU)'}" class="${here.includes(i) ? 'in' : ''}">`).join('')}<span>${here.length} of 4 here: ${here.map((i) => (i ? NAMES[c[i]] : 'You')).join(', ')}</span>`;
 }
 async function joinRoom(code, invited = false) {
   const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio();
   try {
     const { openRoom } = await import('./net.js'); let done = false;
-    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
+    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[cast[s]]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onLobby: guestLobby, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
     setTimeout(() => { if (!done && net) { msg.textContent = invited ? 'That game may have ended. Ask your friend for a new link, or host one yourself.' : 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
   } catch (e) { msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
 }
