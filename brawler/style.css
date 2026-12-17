@@ -86,6 +86,10 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 #banner { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); text-align: center; font-size: clamp(19px, 3.2vw, 36px); line-height: 1.05; text-transform: uppercase; letter-spacing: .06em; color: #ff2d6f; pointer-events: none; opacity: 0; transition: opacity .25s; z-index: 6;
   border-style: solid; border-width: 24px 30px; border-image: url(ui/ticket.png) 40 34 fill / 24px 30px stretch; }
 #banner.on { opacity: 1; }
+/* the trail: one plain line under the street's name that says where Wren's trail has got to */
+#trail { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); width: max-content; max-width: min(640px, calc(100% - 28px)); padding: 8px 14px; text-align: center; font-size: clamp(15px, 2.3vw, 22px); line-height: 1.3; color: #eceef6; background: rgba(4, 4, 9, .8); border-left: 3px solid #ff2d6f; pointer-events: none; opacity: 0; transition: opacity .4s; z-index: 6; }
+#trail.on { opacity: 1; }
+@media (pointer: coarse) and (orientation: landscape) { #trail { top: 40%; } }
 body::after { content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; box-shadow: inset 0 0 14vmin 3vmin rgba(215, 12, 30, .72); transition: opacity .35s; }
 body.danger::after { animation: danger 1.15s ease-in-out infinite; }
 @keyframes danger { 0%, 100% { opacity: .38; } 14% { opacity: .95; } 28% { opacity: .5; } 42% { opacity: .85; } }

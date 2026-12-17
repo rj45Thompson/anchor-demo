@@ -94,6 +94,7 @@ def play(name, page):
     check('2 / 4' in page.inner_text('#story'), f'{name}: a tap goes on to the next panel')
     page.evaluate("() => document.querySelector('#skip').click()"); page.wait_for_timeout(500)
     check(page.evaluate(STATE)['mode'] == 'play', f'{name}: New game starts the game')
+    check('docks' in page.inner_text('#trail').lower(), f'{name}: walking onto Spin Street says where the trail goes')
     x0 = page.evaluate(STATE)['x']
     pad.move(1, 0); page.wait_for_timeout(900)
     page.screenshot(path=f'{OUT}/{name}-2-walk.png')
