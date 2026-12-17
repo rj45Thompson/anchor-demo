@@ -7,6 +7,7 @@ import * as THREE from "three/webgpu";
 import { pass, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { PARTS, beatPulse, castBand, lightColor, lightFor, loopClock } from "./band.js";
 import { createHeldCopy } from "./instrument.js";
@@ -101,6 +102,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   scene.add(key, key.target, rim, fill);
 
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const load = (file) => new Promise((resolve, reject) => {
     loader.load(new URL(`../${file}`, import.meta.url).href, resolve, undefined,
       (e) => reject(new Error(`${file} did not load: ${e && e.message ? e.message : e}`)));
@@ -110,6 +112,8 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   scene.add(venue.root);
   const track = createTrack();
   scene.add(track.group);
+  // the fret catchers are a model; if it cannot load, the built ones stay and the reason is in the console
+  try { track.useCatcher((await load("models/fret_catcher.glb")).scene); } catch (e) { console.error("fret catchers:", e); }
   const show = createShow();
   scene.add(show.sky, show.fx);
   let sound = null;
@@ -428,7 +432,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     get portrait() { return portrait; },
     // What the last frame drew, for the browser test.
     stats() {
-      const out = { backend: backendName, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawnAt: state.drawnAt, track: track.drawn,
+      const out = { catchers: track.catchers, backend: backendName, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawnAt: state.drawnAt, track: track.drawn,
         split: state.split, halves: state.split ? state.halves.slice(0, state.split) : [], parts: {} };
       for (const part of PARTS) {
         const m = members[part];
