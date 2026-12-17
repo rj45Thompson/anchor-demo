@@ -24,7 +24,7 @@ const HOWTO_ROWS = Object.freeze({
   // BOMBER_UC.md: one tool a beat (no tool swap); the bombs, B's grab and its defuse are the RAID's
   keys: 'WASD move, Space place / fire / bomb, R turn, F grab bomb (hold: defuse), 1-4 shop',
   mouse: 'Click place / fire / bomb, right click turn or grab a bomb (hold: defuse), the buttons below: shop, ready',
-  touch: 'Stick move, A place / fire / bomb, B turn or grab bomb (hold: defuse), Y ready; pinch to zoom',
+  touch: 'Stick move, A place / fire / bomb, B turn or grab bomb (hold: defuse), Y ready, or in battle leave the castle / man the guns; pinch to zoom',
   phone: 'Scan the code, A joins; A place / fire / bomb, B turn or grab bomb (hold: defuse), Y ready',
 });
 
@@ -234,7 +234,7 @@ export class Overlay {
     const tabs = INFO_PAGES.map((t, i) => '<span class="itab' + (i === page ? ' sel' : '') + '" data-info="page:' + i + '">' + esc(t) + '</span>').join('');
     let body;
     if (page === 0) {
-      const lines = [...this.keyHelp(), (s.phonesAllowed ? 'Gamepads and phones' : 'Gamepads') + ': stick or d-pad move, A place/fire, B rotate/back, Y ready, X held fast, START pause',
+      const lines = [...this.keyHelp(), (s.phonesAllowed ? 'Gamepads and phones' : 'Gamepads') + ': stick or d-pad move, A place/fire, B rotate/back, Y ready or (in battle) leave the castle / man the guns, X held fast, START pause',
         'Depth charge: on foot in BATTLE, throw a bomb into the sea by a ship to hit it',
         // the how-to rows past the keys (both clusters are listed in full above): the mouse or touch, and phones where they can join
         ...howtoDevices(s.phonesAllowed ? 'both' : 'local', s.touchFirst).filter((k) => k !== 'keys').map((k) => HOWTO_LABEL[k] + ': ' + howtoRow(k, s))];

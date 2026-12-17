@@ -266,6 +266,19 @@ export class Game {
   startBeat(b) {
     this.beat++;
     this.monsters = [];
+    if (b.dark) {
+      // the lights are out. they only move while your torch is off them
+      this.phase = 'dark'; this.phaseT = 0; this.enc = { dark: true };
+      const kinds = Object.keys(KINDS).filter((k) => KINDS[k].small);
+      let after = 1.4;
+      for (let k = 0; k < b.dark.n; k++) {
+        const kind = kinds[this.rand() * kinds.length | 0], f = KINDS[kind].froms;
+        this.spawn(m(kind, f[this.rand() * f.length | 0], after, 6 + this.rand() * 3), { lit: false, heat: 0 });
+        after += 0.8 + this.rand() * 1.6;
+      }
+      this.emit('dark');
+      return;
+    }
     this.freeze = b.fight && b.freeze ? { after: b.freeze.after, hold: b.freeze.hold, again: b.freeze.again || 0, on: false, done: false } : null;
     if (b.scare) {
       this.hold = b.scare === 'blackout' || b.scare === 'fakeout' || b.scare === 'repeat' ? 2.8 : 2;
@@ -326,6 +339,16 @@ export class Game {
     mon.t += dt;
     if (mon.mode !== 'fight' || mon.state === 'dead') return;
     if (mon.stagger > 0) { mon.stagger -= dt; return; }
+    if (this.phase === 'dark' && (mon.state === 'coming' || mon.state === 'strike')) {
+      if (mon.lit) {
+        // caught in the beam it locks up. hold it there long enough and it bolts back
+        mon.heat += dt;
+        if (mon.heat > 1.5) { mon.heat = 0; mon.u = Math.max(0, mon.u - 0.3); mon.state = 'coming'; mon.t = 0; mon.stagger = 0.5; this.emit('recoil', { m: mon }); }
+        else if (mon.state === 'strike') mon.t = Math.max(0, mon.t - dt);
+        return;
+      }
+      mon.heat = Math.max(0, mon.heat - dt * 0.5);
+    }
     if (mon.state === 'coming') {
       const k = KINDS[mon.kind];
       const hunt = k.hears ? (this.noise > NOISE_LIMIT ? k.hears : 0.75) : k.hunts && this.motion > 0.5 ? k.hunts : 1;
@@ -389,7 +412,10 @@ export class Game {
       this.updateMonster(mon, dt);
       if (this.phase === 'dead') return;
     }
-    if (this.phase === 'fight') {
+    if (this.phase === 'dark') {
+      this.phaseT += dt;
+      if (this.monsters.every((x) => x.state === 'dead')) { this.phase = 'clear'; this.phaseT = 0; this.enc = null; this.emit('lights'); }
+    } else if (this.phase === 'fight') {
       this.phaseT += dt;
       if (this.monsters.every((x) => x.state === 'dead')) { this.phase = 'clear'; this.phaseT = 0; this.emit('clear'); }
     } else if (this.phase === 'still') {

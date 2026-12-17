@@ -5,6 +5,7 @@ import { Game, FLOORS, KINDS, MAX_HP, cutBy } from './core.js';
 import { World, EYE } from './world.js';
 import { MonsterView, ready as modelsReady } from './monsters.js';
 import { SmallView } from './small.js';
+import { Torch } from './flashlight.js';
 const viewFor = (m, frame) => new (KINDS[m.kind].rig === 'any' ? SmallView : MonsterView)(scene, m, frame, gore);
 import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
@@ -158,7 +159,8 @@ function stroke(a, b, assist) {
   if (T - lastSwing > 0.25) { lastSwing = T; audio.sfx('swing'); }
   lens.blade(a, b);
   const targets = [];
-  for (const v of views.values()) v.targets(targets, camera, W, Hpx);
+  // in the dark you can only cut what the torch is on
+  for (const v of views.values()) if (game.phase !== 'dark' || game.monsters.find((x) => x.id === v.id)?.lit) v.targets(targets, camera, W, Hpx);
   const hit = cutBy(a, b, targets, assist);
   if (!hit) return null;
   swing.touched = true;
@@ -266,7 +268,7 @@ paintOptions();
 $('opt-quality').onclick = () => { store.set('quality', MAX ? 'light' : 'max'); location.reload(); };
 
 $('play').onclick = () => { way = 'camera'; state = 'warn'; show('warn'); };
-$('play-swipe').onclick = () => { way = 'swipe'; state = 'warn'; show('warn'); };
+$('play-swipe').onclick = () => { torch.ask(); way = 'swipe'; state = 'warn'; show('warn'); };
 $('warn-back').onclick = () => toTitle();
 $('warn-go').onclick = () => {
   if (way === 'swipe') {
@@ -360,6 +362,7 @@ const SCARES = {
 
 const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED YOU' };
 let baitNow = 0, lurchT = 0;
+const torch = new Torch({ camera, stage, world, dark: () => state === 'play' && game && game.phase === 'dark' });
 const HEARD = ['I heard somebody...', 'I heard somebody scream.', 'Was that you?', 'I can hear you.'];
 function onEvent(ev) {
   switch (ev.type) {
@@ -405,6 +408,15 @@ function onEvent(ev) {
     case 'leaves': audio.sfx('sniff', ev.m); break;
     case 'opening': audio.sfx('sniff', ev.m); break;
     case 'crept': announce('', 'It did not hear you.', 2.6, '#d9cfb8'); break;
+    case 'dark':
+      retireViews();
+      fightFrame = frameFor(game.s);
+      world.dark = true;
+      audio.hush(2); audio.sfx('blackout'); audio.setMood('fight');
+      announce('THE LIGHTS ARE OUT', mode === 'camera' ? 'find them with your hand' : touchDevice ? 'drag or tilt the torch. they stop in the light' : 'move the mouse. they stop in the light', 4, '#d9cfb8');
+      break;
+    case 'recoil': audio.sfx('groan', ev.m); break;
+    case 'lights': world.dark = false; audio.setMood('calm'); break;
     case 'taken': lens.dark = 1.4; break;
     case 'freeze': audio.hush(3.6); audio.sfx('jump'); break;
     case 'held': audio.sfx('sniff'); break;
@@ -598,6 +610,12 @@ function tick(real, now) {
       const d = v.root.position.distanceTo(camera.position) - 0.6;
       if (d < world.near) { world.near = d; world.nearPos.copy(v.root.position); }
     }
+    if (world.dark && (!game || game.phase !== 'dark')) world.dark = false;
+    torch.update(dt, !!world.dark, mode === 'camera' ? api.cameraMode?.body?.hands : null);
+    if (game && game.phase === 'dark') for (const m of game.monsters) {
+      const v = views.get(m.id);
+      m.lit = !!(v && !v.dead && v.root.visible && torch.lights(v.root.position.clone().setY(v.root.position.y + 0.4)));
+    }
     world.update(dt, T);
     gore.update(dt);
     if (game && fightFrame) {
@@ -636,7 +654,7 @@ function tick(real, now) {
 
 const api = {
   game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene, mic, text,
-  show, announce, newGame, setPause, toTitle, stroke, tick,
+  show, announce, newGame, setPause, toTitle, stroke, tick, torch,
   get state() { return state; }, set state(v) { state = v; },
   get mode() { return mode; }, get views() { return views; }, get bodies() { return bodies; }, get eyes() { return eyes; },
   get size() { return { W, H: Hpx }; },
@@ -646,7 +664,7 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-Promise.all([modelsReady(), world.loadDoor(), world.zones.load(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
+Promise.all([modelsReady(), torch.load(), world.loadDoor(), world.zones.load(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
   if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';

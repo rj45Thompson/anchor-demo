@@ -13,11 +13,14 @@
   var touchy = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
   var shellWin = null; try { if (inFrame && window.top.__arcShell) shellWin = window.top; } catch (e) { /* framed by another site */ }
   var css = d.createElement('style');
+  // the Back button is a picture (ui/back*.webp: a steel plate made with SDXL 1.0, the word baked in); its text is kept, unseen, for readers and tests
+  function art(state) { return new URL('ui/back' + state + '.webp', me ? me.src : location.href).href; }
   css.textContent = ':root{--fs-w:100vw;--fs-h:100vh;--fs-h:100dvh}' +
-    '#fsBack{position:fixed;z-index:2147483000;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));min-width:44px;height:44px;padding:0 14px;' +
-    'font:800 13px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#120d2a;border:2px solid #8b7bd8;border-radius:12px;opacity:.45;cursor:pointer;' +
+    '#fsBack{position:fixed;z-index:2147483000;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));box-sizing:border-box;width:87px;min-width:44px;height:44px;margin:0;padding:0;overflow:hidden;' +
+    '-webkit-appearance:none;appearance:none;font:800 13px/1 system-ui,sans-serif;color:transparent;text-shadow:none;background:transparent url("' + art('') + '") center/contain no-repeat;border:0;border-radius:0;box-shadow:none;outline:0;opacity:.45;cursor:pointer;' +
     'touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .12s}' +
-    '#fsBack:hover,#fsBack:active,#fsBack:focus-visible{opacity:1}';
+    '#fsBack:hover,#fsBack:focus-visible{opacity:1;background-image:url("' + art('-hover') + '")}' +
+    '#fsBack:active{opacity:1;background-image:url("' + art('-down') + '")}';
   // <script data-page>: a page that is read or set up first. Its top line starts under the Back button and the full-screen pill stays off it.
   if (me && me.dataset.page !== undefined) css.textContent += 'html.fsPage{padding-top:calc(env(safe-area-inset-top) + 56px)}#fsPrompt{display:none!important}';
   (d.head || de).appendChild(css);
@@ -145,6 +148,7 @@
       location.href = home;
     });
     d.body.appendChild(b);
+    ['-hover', '-down'].forEach(function (s) { new Image().src = art(s); });
     if (me && me.dataset.page !== undefined) de.classList.add('fsPage');
   }
   if (d.body) back(); else addEventListener('DOMContentLoaded', back);

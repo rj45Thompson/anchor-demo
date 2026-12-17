@@ -155,7 +155,7 @@ while (g.phase !== 'won' && g.phase !== 'dead' && ticks < 2e6) {
   if (g.phase === 'descend') g.descend();
   if (ticks % 25 === 0) {
     const t = g.monsters.find((x) => x.mode === 'fight' && (x.state === 'coming' || x.state === 'strike'));
-    if (t && g.phase === 'fight') { t.cool = 0; g.slash(t.id, t.kind === 'gaunt' ? ['head', 'torso'] : ['head']); }
+    if (t && (g.phase === 'fight' || g.phase === 'dark')) { t.cool = 0; g.slash(t.id, t.kind === 'gaunt' ? ['head', 'torso'] : ['head']); }
   }
   for (const v of g.drain()) { seen.add(v.type === 'scare' ? v.kind : v.type); if (v.type === 'floor') floors.push(v.floor); }
 }
@@ -286,6 +286,23 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   const d = beat({ at: 0, fight: [{ kind: 'skitter', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 3 } });
   run(d, 2.4);
   ok("don't move holds for the small ones too", d.freeze.on && (run(d, 0.7, 1, 0), d.lastCause === 'moved'));
+}
+
+// ---- the dark ----
+{
+  let q = beat({ at: 0, dark: { n: 3 } });
+  ok('a dark stretch starts with small ones waiting', q.phase === 'dark' && q.monsters.length === 3 && q.monsters.every((x) => KINDS[x.kind].small));
+  run(q, 6);
+  let x = q.monsters[0], u0 = x.u;
+  ok('they come while the torch is off them', x.state === 'coming' && u0 > 0.2);
+  x.lit = true; run(q, 1);
+  ok('and stop dead while it is on them', x.u === u0);
+  run(q, 0.7);
+  ok('held in the light long enough, one bolts back', x.u < u0 - 0.2);
+  for (const mon of q.monsters) { mon.cool = 0; mon.state = 'coming'; q.slash(mon.id, ['torso']); }
+  run(q, 0.2);
+  ok('cut them all and the lights come back', q.phase === 'clear' && q.drain().some((e) => e.type === 'lights'));
+  ok('each level has a dark stretch', FLOORS.every((f) => f.beats.some((b) => b.dark)));
 }
 
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);

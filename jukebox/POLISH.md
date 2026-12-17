@@ -24,7 +24,6 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - [ ] Band, bassist: give the bass member `body: "models/player_bass.glb"` (tripo-out/jukebox/band_bass.glb) the way the guitarist is done (js/puppet.js copies the pose; check instrument.js still puts the bass in their hands). Look at frames, 55+ fps in split.
 - [ ] Band, drummer: same with band_drums.glb; drummer.js finds hands and sticks by bone name, so check the sticks and the stool. drumstick.glb and drum-stool.glb after.
 - [ ] Band, keys: same with band_keys.glb; the robot may not be a Mixamo rig, in which case it needs a clip from anchor-demo/anim instead.
-- [ ] tick.sh goes red from stutter when other agents load the machine (seen 12-16: the same build froze 2 s with and without a change). Wait for CPU under 60% before the browser tests, and say so when it cannot.
 - [ ] Tripo props, one per tick, each only if it looks better in the frame: the chrome bridge bar for the hit line (no dependency, try first), drumsticks and the drum throne for the drummer. band_keys.glb goes with the band swap. All in tripo-out/jukebox/.
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
@@ -110,3 +109,4 @@ Not tested yet: a phone call covers one phone for a minute (longer than the 30 s
 - 12-16 tick 17: Tripo fret catchers fitted. First gate run went red across the board for a reason that did not reproduce (each test passed alone and the full gate passed on the rerun). No relay deploy.
 - 12-16 tick 18: landscape-phone menu; couch scenario: fifth person scans. Tripo neck looked at and declined with reason. No relay deploy.
 - 12-16 tick 19: guitarist swapped to the Tripo player via puppet.js. The gate was red twice from machine load (A/B: it froze worse without the change), green once the CPU was free. No relay deploy.
+- 12-16 tick 20 (upgrade): the two repeat time-wasters in ticks 15-19 were red gates from a pinned CPU (other agents) and pushes bouncing off other games' pushes. tick.sh now waits for the CPU before each browser test; ship.sh rebases and retries a refused push up to five times. No game changes.
