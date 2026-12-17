@@ -72,6 +72,10 @@ html.touchui #dset[hidden]{display:none}
   html.touchui body.dragmode #dnos{position:fixed;width:var(--nos);height:var(--nos)}
   html.touchui body.dragmode:not(.clutchmode) #dnos{left:calc(10px + var(--pk)*1.3 + 8px);bottom:calc(12px + env(safe-area-inset-bottom,0px))}
   html.touchui body.dragmode.clutchmode #dnos{left:calc(10px + var(--pk) + 8px);bottom:calc(var(--gate) + 28px + env(safe-area-inset-bottom,0px))}
+  html.touchui body.dragmode{--ledt:calc(100px + env(safe-area-inset-top,0px))}   /* under MENU, AUTO, BACK and the full-screen ask: the shift lights are what the player is told to watch */
+  html.touchui body.dragmode #dleds{top:var(--ledt)}
+  html.touchui body.dragmode #dtrac{top:calc(var(--ledt) + clamp(14px,3.6vmin,34px) + 10px)}
+  html.touchui body.dragmode #dpanel{top:calc(var(--ledt) + clamp(14px,3.6vmin,34px) + 10px + clamp(20px,3.2vmin,30px) + 30px)}
   html.touchui body.dragmode #dtree{top:76px}
   html.touchui body.dragmode.hascluster #dcluster{left:auto;right:10px;width:calc(100vw - var(--pk)*1.1 - 30px);bottom:calc(var(--gate) + 24px + env(safe-area-inset-bottom,0px))}
   html.touchui body.dragmode:not(.clutchmode).hascluster #dcluster{bottom:calc(var(--pk)*1.9 + 36px);left:0;right:0;margin:0 auto;transform:none;width:min(calc(100vw - 20px),440px)}
