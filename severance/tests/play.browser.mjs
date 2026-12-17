@@ -90,6 +90,18 @@ try {
   await freezeAt(page, 0.45);
   await wait(page, 4200);
   await page.screenshot({ path: join(shots, '02-flayed-far.png') });
+  for (const kind of ['hollow', 'bloated', 'gaunt', 'flayed']) {
+    await stage(page, fight(kind));
+    await until(page, (k) => window.__sev.game.monsters[0]?.kind === k && window.__sev.game.monsters[0].state === 'coming', kind);
+    await freezeAt(page, 0.8);
+    await wait(page, 700);
+    const f = await page.evaluate((k) => {
+      const api = window.__sev, v = api.views.get(api.game.monsters[0].id), at = (n) => v.b[n].getWorldPosition(api.camera.position.clone());
+      const fwd = at('lUp').sub(at('rUp')).cross(api.camera.up).setY(0).normalize();
+      return fwd.dot(api.camera.position.clone().sub(v.root.position).setY(0).normalize());
+    }, kind);
+    ok(kind + ' faces you as it comes', f > 0.6, f.toFixed(2));
+  }
   await freezeAt(page, 0.93);
   await wait(page, 1500);
   await page.screenshot({ path: join(shots, '03-flayed-close.png') });

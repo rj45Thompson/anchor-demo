@@ -52,9 +52,9 @@ function paint(mesh, vox, skin, shown) {
 }
 
 // Who plays whom: rigged characters from Meshy (void-titan/heroes/, the ones this site already owns).
-export const CAST = {mags: 'kage', dez: 'storm', pigeon: 'echo', baker: 'rage', karate: 'volt', presser: 'shade', bigcoo: 'rivet', crumb: 'brew', auditor: 'zen', starch: 'tempo'};
+export const CAST = {coach: null, mags: 'kage', dez: 'storm', pigeon: 'echo', baker: 'rage', karate: 'volt', presser: 'shade', bigcoo: 'rivet', crumb: 'brew', auditor: 'zen', starch: 'tempo'};
 // the fighters made for this game so far; everyone else is still played by a stand-in from void-titan/heroes/
-const OWN = {mags: 'models/mags.glb'};
+const OWN = {mags: 'models/mags.glb', dez: 'models/dez.glb', coach: 'models/coach.glb', pigeon: 'models/dock-rat.glb', baker: 'models/butcher.glb', karate: 'models/suit.glb', starch: 'models/stark.glb'};
 export async function loadCast(onProgress) {
   const L = new T.GLTFLoader();
   L.setMeshoptDecoder(window.MeshoptDecoder);

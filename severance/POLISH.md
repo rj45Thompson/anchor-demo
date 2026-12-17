@@ -1,8 +1,8 @@
 # DON'T MOVE polish list
 
 ## Next
-- [ ] Giger creatures from Meshy: specced below, ready to run. Waiting for credits (26 in the account on 12-16, reserved).
-- [ ] Giger props from Meshy: specced below, same wait.
+- [x] Giger creatures: the Husk, the Listener, the Gravid and the Reliquary are in (made in Tripo, 12-16). Cantor and Warden are not made yet (DM-05, DM-06 in `../TRIPO_LIST.md`).
+- [ ] Giger props (stump cap, bone door, cocoon, watcher mask): DM-07 to DM-10 in `../TRIPO_LIST.md`, made by the Tripo batch session.
 - TV + phone mode. Blocked: the PhonePad relay accepts phone sockets only from its own address (`allowedPhone` in its `rules.js`; checked against the deployed relay, a phone socket from github.io gets 403).
 - Performance pass on a real mid-range phone (max quality now also draws a puddle reflection).
 

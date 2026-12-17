@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Game, FLOORS, MAX_HP, cutBy } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady, setHide } from './monsters.js';
+import { MonsterView, ready as modelsReady } from './monsters.js';
 import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
 import * as audio from './audio.js';
@@ -636,7 +636,7 @@ resize();
 toTitle();
 requestAnimationFrame(frame);
 Promise.all([modelsReady(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
-  if (world.interior.kit) { world.build(game ? game.plan : FLOORS[0]); setHide(world.interior.kit.wall.mat.map); }
+  if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';
   $('play-swipe').textContent = 'Play with swipe';
