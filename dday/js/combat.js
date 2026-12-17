@@ -379,7 +379,10 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       if (!behind && Math.abs(p.x) < 0.85 && Math.abs(p.y) < 0.8) { el.hidden = true; return; }
       const a = Math.atan2(v.y, v.x), r = Math.min(innerWidth * share, innerHeight) * 0.33;
       el.hidden = false;
-      el.style.transform = `translate(-50%, -50%) translate(${Math.cos(a) * r}px, ${-Math.sin(a) * r}px)`;
+      // kept whole on the screen: a narrow phone would otherwise cut the label off, or put it under the FIRE plate
+      const half = el.lastElementChild.offsetWidth / 2 + 6, mid = innerWidth * cx, edge = document.body.classList.contains('touch') ? 130 : 6;
+      const dx = Math.min(innerWidth - edge - half - mid, Math.max(half - mid, Math.cos(a) * r));
+      el.style.transform = `translate(-50%, -50%) translate(${dx}px, ${-Math.sin(a) * r}px)`;
       el.firstElementChild.style.transform = `rotate(${-a}rad)`;
       const t = `${clockOf(best.p)} · ${Math.round(bd / 10) * 10} m`;
       if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;

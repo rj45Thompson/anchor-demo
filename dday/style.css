@@ -75,7 +75,7 @@ body.touch #calls p { font-size: 11px; }
 body.touch #calls p:not(:last-child) { display: none; }
 body.touch #stName { font-size: 13px; top: 12px; }
 body.touch #stations { bottom: 10px; left: 10px; }
-body.touch #stations button { min-width: 0; font-size: 11px; border-width: 9px; border-image-width: 9px; }
+body.touch #stations button { min-width: 104px; min-height: 46px; font-size: 13px; border-width: 9px; border-image-width: 9px; }
 body.touch #gauges { right: 8px; bottom: 8px; width: min(300px, 40vw); }
 @media (max-height: 560px) {
   .card { gap: 8px; border-width: 16px; border-image-width: 16px; padding: 4px 10px; }
@@ -133,10 +133,10 @@ body.coop #skip { top: auto; bottom: 110px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pair .btn { font-size: 15px; }
 body.coop #calls { top: auto; bottom: 112px; width: min(380px, 34vw); }
-#goal { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); width: min(560px, 80vw); border: 14px solid transparent; border-image: url(art/panel.png) 34 fill / 14px; padding: 3px 8px; text-align: center; font-size: 18px; line-height: 1.4; color: var(--paper); }
+#goal { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(420px, 31vw); border: 14px solid transparent; border-image: url(art/panel.png) 34 fill / 14px; padding: 3px 8px; text-align: center; font-size: 18px; line-height: 1.4; color: var(--paper); }
 #goal[hidden] { display: none; }
 body.cine #goal { display: none; }
-body.touch #goal { font-size: 12px; top: 16%; }
+body.touch #goal { font-size: 12px; top: 16%; width: min(300px, 38vw); }
 #blast { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 50%, #ffd28ab3, #ff7a1a40 55%, #ff7a1a00 85%); mix-blend-mode: screen; }
 #dread { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 62% 66% at 50% 50%, #0000 38%, #2a0300d9 100%); }
 #shame { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: min(720px, 90vw); border: 22px solid transparent; border-image: url(art/panel.png) 34 fill / 22px; padding: 6px 12px; text-align: center; font: 40px/1.15 var(--stencil); letter-spacing: .12em; color: #ff5b3d; text-shadow: 0 3px 0 #000c; }
