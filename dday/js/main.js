@@ -15,6 +15,7 @@ import {makeCoop, SEATS} from './coop.js';
 import {makeJam} from './jam.js';
 import {makeNewsreel} from './newsreel.js';
 import {makeMission} from './mission.js';
+import {makePanic} from './panic.js';
 import {makeOfficer} from './officer.js';
 const officer = makeOfficer();
 import {makeVoice} from './voice.js';
@@ -164,6 +165,7 @@ function start() {
   lock();
   if (fresh) cine.intro();
 }
+const panic = makePanic(sound);
 const reel = makeNewsreel({S, sound, lock, start, pause});
 const mission = makeMission({S, start, leave: () => { reset(); toTitle(); }});
 const manTheGuns = () => { if (S.mode === 'brief' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else start(); };
@@ -464,7 +466,7 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
-      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near, panOf(e.p)); if (e.near) { jolt = 1; shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
+      if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near, panOf(e.p)); if (e.near) { jolt = 1; panic.near(); shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
       if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...battle.squad.ships.filter((s) => !s.escort && s.state === 'ok').map((s) => [s.x, s.y, s.z])]);
@@ -527,6 +529,7 @@ function step(dt) {
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
   officer(battle, S.mode, dt);
+  panic.update(dt, battle, S.mode);
   mission.update(battle, S.mode, dt);
   hud(g, S.aim[id]);
 }
@@ -572,7 +575,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

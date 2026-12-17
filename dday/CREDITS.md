@@ -28,3 +28,5 @@
 - The gunner in the top turret (the cutscenes) was generated for this game with [Tripo](https://www.tripo3d.ai).
 
 - Real mission mode (`js/mission.js`): the history, quotes and film used are listed with their sources in `SOURCES.md`.
+
+- Men crying out under fire (`sound/man-1.wav`, `man-2.wav`): cut from Articulated Sounds *Fight Vocalizations* in the Sonniss #GameAudioGDC 2019 bundle (royalty-free for use in games). The shouting on the interphone under fire is the Memphis Belle voice clips above, driven and overlapped in the page; the howl of aircraft going down and the ringing after a close burst are synthesised in the page (`js/panic.js`).
