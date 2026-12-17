@@ -56,7 +56,11 @@ button.go{color:#1b1230;font-weight:800;border-image-source:url(ui/go.svg);paddi
       <div id="say" style="margin-top:6px;color:#9fb0e6;font-size:12.5px">Plain words become rules above, and you can edit them.</div></div>
   </div>
 </div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
 <script type="module">
+import * as Sprites from './sprites.js';
+Sprites.load().catch((e) => console.warn('minebot: the models did not load, the plain shapes stay', e));
+let droneYaw = 0, droneWas = null;
 import {W, H, BASE, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, describe} from './game.js';
 const $ = (s) => document.querySelector(s), cv = $('#cv'), g = cv.getContext('2d');
 let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) return r.filter((x) => CONDITIONS[x.c] && ACTIONS[x.a]); } catch (_) {} return STARTER.map((r) => ({...r})); })();
@@ -108,13 +112,18 @@ function hud() {
 function draw() {
   g.fillStyle = '#05050c'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#ffffff55'; for (let i = 0; i < 60; i++) g.fillRect((i * 97) % W, (i * 53) % H, 1.5, 1.5);
-  for (const o of w.ore) { g.fillStyle = '#8a7a5a'; g.beginPath(); g.arc(o.x, o.y, 5 + o.amt / 6, 0, 7); g.fill(); g.fillStyle = '#ffd166'; g.fillRect(o.x - 2, o.y - 2, 4, 4); }
+  const art = Sprites.ready();
+  if (art) for (const o of w.ore) { const s = 22 + o.amt * 0.55, im = art.rocks[o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2]; g.drawImage(im, o.x - s / 2, o.y - s / 2, s, s); }
+  else for (const o of w.ore) { g.fillStyle = '#8a7a5a'; g.beginPath(); g.arc(o.x, o.y, 5 + o.amt / 6, 0, 7); g.fill(); g.fillStyle = '#ffd166'; g.fillRect(o.x - 2, o.y - 2, 4, 4); }
   g.strokeStyle = '#7df3ff'; g.lineWidth = 3; g.beginPath(); g.arc(BASE.x, BASE.y, BASE.r, 0, 7); g.stroke(); g.fillStyle = '#7df3ff22'; g.fill();
   g.fillStyle = '#7df3ff'; g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillText('BASE', BASE.x, BASE.y + 3);
-  for (const t of w.turrets) { g.fillStyle = '#39e75f'; g.fillRect(t.x - 5, t.y - 5, 10, 10); if (t.fire) { g.strokeStyle = '#39e75f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.fire.x, t.fire.y); g.stroke(); } }
+  for (const t of w.turrets) { if (art) { if (t.up) { g.strokeStyle = '#ffd166'; g.lineWidth = 1.5; g.beginPath(); g.arc(t.x, t.y, 17, 0, 7); g.stroke(); } g.drawImage(art.turret, t.x - 17, t.y - 19, 34, 34); } else { g.fillStyle = '#39e75f'; g.fillRect(t.x - 5, t.y - 5, 10, 10); } if (t.fire) { g.strokeStyle = '#39e75f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.fire.x, t.fire.y); g.stroke(); } }
   for (const p of w.pirates) { g.fillStyle = '#ff4d5e'; g.beginPath(); g.moveTo(p.x, p.y - 8); g.lineTo(p.x + 7, p.y + 6); g.lineTo(p.x - 7, p.y + 6); g.fill(); if (p.armour) { g.closePath(); g.strokeStyle = '#e8f4ff'; g.lineWidth = 2; g.stroke(); } g.fillStyle = '#400'; g.fillRect(p.x - 8, p.y + 9, 16, 2); g.fillStyle = '#ff9b9b'; g.fillRect(p.x - 8, p.y + 9, 16 * Math.max(0, p.hp / p.max), 2); }
   const d = w.drone; if (d.fire) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.fire.x, d.fire.y); g.stroke(); }
-  g.fillStyle = '#ffd166'; g.beginPath(); g.arc(d.x, d.y, 7, 0, 7); g.fill(); g.fillStyle = '#1b1230'; g.fillRect(d.x - 3, d.y - 1, 6, 2);
+  if (droneWas && Math.hypot(d.x - droneWas.x, d.y - droneWas.y) > 0.3) droneYaw = Math.atan2(d.x - droneWas.x, d.y - droneWas.y);
+  droneWas = {x: d.x, y: d.y};
+  if (art) { const n = art.drone.length, f = ((Math.round(droneYaw / (Math.PI * 2) * n) % n) + n) % n; g.drawImage(art.drone[f], d.x - 19, d.y - 21, 38, 38); }
+  else { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(d.x, d.y, 7, 0, 7); g.fill(); g.fillStyle = '#1b1230'; g.fillRect(d.x - 3, d.y - 1, 6, 2); }
   g.fillStyle = '#fff'; g.font = '10px system-ui'; g.textAlign = 'left'; g.fillText(d.act, d.x + 10, d.y - 8);
 }
 function frame(now) {
@@ -128,7 +137,7 @@ function frame(now) {
   hud(); draw();
 }
 drawRules(); requestAnimationFrame(frame);
-window.__minebot = {get w() { return w; }, get rules() { return rules; }, begin};
+window.__minebot = {get art() { return Sprites.ready(); }, get w() { return w; }, get rules() { return rules; }, begin};
 </script>
 </body>
 </html>
