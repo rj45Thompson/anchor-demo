@@ -323,7 +323,7 @@ try {
   await game.waitForFunction(() => window.jukebox.paused === true, null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("a phone's Start pauses the song", await game.evaluate(() => window.jukebox.paused === true));
   await wait(250);
-  check("paused: the arcade's Close is there to leave by", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility !== "hidden"));
+  check("paused: the arcade's Close stays away, so one tap cannot throw the song away", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden"));
   const bKey = await keyAt(phones[1], "B");
   await phones[1].touchscreen.tap(...bKey);
   await game.waitForFunction(() => window.jukebox.paused === false, null, { timeout: 5000, polling: 100 }).catch(() => {});
@@ -351,7 +351,9 @@ try {
       const set = await game.evaluate(() => Math.round(window.jukebox.tvDelay * 1000));
       check("one press sets it", set === got, `${set} ms`);
     }
-  } else check("no TV delay hint when the presses were on time", hint === null, JSON.stringify(hint));
+  // the test's presses cross a real relay, so on a busy machine they can truly land a few frames late; the exact
+  // threshold is unit-tested (tvdelay.test.mjs), and here only a TV-sized delay would be wrong
+  } else check("no TV-sized delay is offered when the presses were on time", hint === null || Number((hint.text.match(/(\d+) ms/) || [])[1]) < 90, JSON.stringify(hint));
   if (!uncorrected) {
     const won = await game.evaluate(() => ({ title: document.getElementById("resulttitle").textContent, sub: document.getElementById("resultsub").textContent }));
     check("the results say who won, and by how much", won.title === "Player 1 wins!" && /^by [\d,]+ points$/.test(won.sub), JSON.stringify(won));

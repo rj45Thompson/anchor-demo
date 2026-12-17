@@ -69,7 +69,7 @@ try {
   await ph.g.evaluate(() => document.getElementById("maction").click());
   await ph.g.waitForFunction(() => window.jukebox.running, null, { timeout: 40000 });
   await ph.g.waitForTimeout(8000); await ph.shot("12-phone-midsong");
-  await ph.g.evaluate(() => document.getElementById("quit").click());
+  await ph.g.evaluate(() => { const b = document.getElementById("quit"); b.click(); if (window.jukebox.running) b.click(); });
   await ph.g.waitForTimeout(2600); await ph.shot("14-phone-results");
 } finally { await b.close(); }
 console.log(`tour: ${taken.length} screens in ${OUT}; page errors: ${errors.length ? errors.join(" | ") : "none"}`);

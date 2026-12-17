@@ -4,6 +4,8 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
+0. In the intro the gunner's hands do not follow the guns when the barrels pitch up (js/cine.js, GUNNER hook); keep his arms on the grips.
+
 1. 2. - Try the Tripo top turret dome (tripo-out/dday/top-turret-dome.glb) as the top turret's frame; look at it in first person before shipping.
 3. - Try the Tripo tail position (tripo-out/dday/tail-gun-position.glb, modelled from outside) as the tail gunner's glazing; look at it in first person before shipping.
 
@@ -98,6 +100,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - Crews bailing out of a lost bomber are modelled airmen under parachutes (Tripo).
 - The real gunsights, at RJ's word: Sperry K-4 in the top and ball turrets (stadia bars that close on the fighter as it nears) and the N-8 ring and dot in the tail, both as lamp light on reflector glass.
 - The storm: from about 100 s the run goes into rain that streams past on the slipstream and runs aft over the turret glass, murk that takes the bomber beside you and gives her back, forked and sheet lightning that silhouettes the formation and the fighters, with recorded thunder arriving after the time sound takes to get there, rain on the aluminium and buffeting; showers again over the city. In the murk only close fighters (and any who are shooting) are boxed, a flash shows them all, and it never flashes more than three times a second (js/weather.js, js/storm.js). (RJ: "it's going to be lightning, rain. You know, you can't see anything")
+- Play-test 12-17: the goal card clears the crew calls, gun buttons are thumb-sized on a phone, the fighter label stays on screen in portrait, and a phone is told "Tap to skip".
 
 ## TICK LOG
 
@@ -160,6 +163,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-17: the storm, at RJ's word. Checked: rules test (weather curve, flash rate, thunder delay, box range), play.py, WebGPU frames read at 92-327 s from each turret including mid-fork and mid-sheet flash, about 57 fps in headless Chrome on this PC. Not checked: how the rain and thunder sound to an ear, frame rate on a weaker GPU, the split screen (no water on its glass), a phone.
 - 2026-12-17 gun jams and the clutch mini game. Checked: rules test, play.py green on main with the storm and gunsights in (jam, film, line, fumble, clear by keys, mouse and gamepad, two-gunner pad, two fingers on both phone sizes, guns fire again), frames read. Not checked: how it sounds to an ear, a real gamepad, a real phone.
 - 2026-12-17: cutscenes. Checked: rules test, play.py green (intro plays with the battle held and skips, state identical after a mid-run segue, gun change, city + click skip, first kill, turn for home before the report), frames of all six read plus the gunner close. Not checked: a gamepad skip, Esc by a real keyboard, frame rate on a weaker GPU.
+- 2026-12-17: the four play-test rows. Checked: play.py incl. button height at both phone sizes. Not checked: a real phone.
 
 ## MESHY CREDITS
 

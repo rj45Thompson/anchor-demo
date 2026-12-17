@@ -857,6 +857,8 @@ with sync_playwright() as p:
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         check(m.evaluate('__dday.S.want[__dday.S.station].az') > a0 + 0.1, f'{name}: a finger drag swings the guns')
         fb = m.locator('#tFire').bounding_box()
+        hs = m.evaluate('[...document.querySelectorAll("#stations button")].map(b => Math.round(b.getBoundingClientRect().height))')
+        check(min(hs) >= 44, f'{name}: the gun buttons are big enough for a thumb {hs}')
         n0 = m.evaluate('__dday.S.guns[__dday.S.station].ammo')
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': fb['x'] + fb['width'] / 2, 'y': fb['y'] + fb['height'] / 2}]})
         m.wait_for_timeout(900)

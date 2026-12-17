@@ -569,3 +569,12 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
     color: #e8ecff; padding: 0 10px; min-height: 46px; font: 400 16px/1 Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; letter-spacing: .1em; text-transform: uppercase; pointer-events: auto; }
   body:has(#mslot:empty) #join:not([hidden]) .helpbtn:active { border-image-source: url(ui/btn-press.png); }
 }
+
+/* A phone held sideways: the join code is the point of these two screens, so all of it shows without scrolling */
+@media (orientation: landscape) and (max-height: 520px) {
+  .infocard:has(#mslot #qr) { top: 62px; max-height: calc(100vh - 70px); padding: 8px 12px; }
+  .infocard:has(#mslot #qr) :is(.kicker, h2:not(#mslot h2), #mbody) { display: none; }
+  #mslot #qr { width: 150px; height: 150px; }
+  .wcard:has(.wslot #qr) > :is(p, h2, .wdots, .wbrand) { display: none; }
+  .wslot #qr { width: 156px; height: 156px; }
+}

@@ -141,6 +141,55 @@ try {
   let opened = false;
   if (closed.help) { await sp.locator("#helpbtn").tap(); await wait(300); opened = await seen("#infocard"); }
   check("and the button opens the help", opened);
+  // the producer's play-test, 12-17, on the same phone
+  if (opened) { await sp.locator("#helpbtn").tap(); await wait(300); }
+  await sp.waitForFunction(() => window.jukebox.bundle && window.jukebox.backend && window.jukebox.stage, null, { timeout: 90000, polling: 250 });
+  const press = (sel) => sp.evaluate((s) => document.querySelector(s).click(), sel);
+  const mode = async (name) => { await sp.locator("#modes button", { hasText: name }).evaluate((b) => b.click()); await wait(700); };
+  const running = (on) => sp.waitForFunction((v) => window.jukebox.running === v, on, { timeout: 40000, polling: 200 }).then(() => true, () => false);
+  const backShown = async () => { await wait(450); return seen("#fsBack"); };
+  const qrWhole = () => sp.evaluate(() => {
+    const el = document.getElementById("qr"), r = el.getBoundingClientRect();
+    const at = [[0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]].map(([x, y]) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y) === el);
+    return { ok: r.width >= 110 && at.every(Boolean), box: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], corners: at };
+  });
+  await mode("Band party");
+  await sp.waitForTimeout(1500);
+  let qr = await qrWhole();
+  check("landscape phone: the whole join code shows in Band party without scrolling", qr.ok, JSON.stringify(qr));
+  await mode("Watch a demo");
+  await press("#maction");
+  if (await running(true)) { await wait(1200); await press("#quit"); }
+  check("one tap on Stop ends a demo", await running(false));
+  await wait(2500);
+  await press("#back"); await wait(600);
+  await sp.locator("button:visible", { hasText: "Set up" }).first().evaluate((b) => b.click()); await wait(500);
+  await sp.locator("#wizard button", { hasText: "Two of us" }).evaluate((b) => b.click()); await wait(1500);
+  const names = await sp.locator("#wizard").innerText();
+  check("after a demo, player 1 is not named Autoplay", !/autoplay/i.test(names), names.replace(/\s+/g, " ").slice(0, 300));
+  qr = await qrWhole();
+  check("landscape phone: the whole join code shows in Set up > Two of us", qr.ok, JSON.stringify(qr));
+  await sp.evaluate(() => window.jukebox.wizard.close());
+  await wait(500);
+  await mode("Join the band");
+  await press("#maction");
+  const soloOn = await running(true);
+  await wait(1000);
+  await press("#quit"); await wait(500);
+  const asked = await sp.evaluate(() => ({ running: window.jukebox.running, label: document.getElementById("quit").textContent }));
+  check("one tap on Stop does not end a solo song; it asks first", soloOn && asked.running && /end song/i.test(asked.label), JSON.stringify(asked));
+  if (asked.running) {
+    await press("#pausebtn");
+    check("Back is not there to throw a paused song away", !(await backShown()));
+    await press("#quit2");
+  }
+  await running(false);
+  check("Back is back on the results", await backShown());
+  await wait(2500);
+  await press("#back"); await wait(600);
+  await sp.locator('#parts button[data-part="vocals"]').evaluate((b) => b.click()); await wait(400);
+  await press("#maction"); await wait(900);
+  check("Back is not drawn over the singing screen's Stop", !(await backShown()));
   check("no page errors", errors.length === 0, errors.join(" | "));
 } finally {
   await browser.close();

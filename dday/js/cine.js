@@ -109,7 +109,7 @@ export function makeCine(o) {
   document.head.append(css);
   const ui = document.createElement('div');
   ui.id = 'seg';
-  ui.innerHTML = '<i></i><i></i><p></p><b>Any key to skip</b>';
+  ui.innerHTML = '<i></i><i></i><p></p><b>' + (matchMedia('(pointer:coarse)').matches ? 'Tap to skip' : 'Any key to skip') + '</b>';
   document.body.append(ui);
   const [barA, barB, caption, hint] = ui.children;
 

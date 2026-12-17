@@ -100,6 +100,7 @@ function show(which) {
   document.body.dataset.screen = which;
   if (which === "join" && app.stage) app.stage.setRoad(false);
   if (which !== "play") { els.roadmap.hidden = true; document.body.classList.remove("riding", "starlit", "split"); }
+  guardExits();   // at once, not at the next tick of its timer: Back must not be tappable for even a moment
 }
 
 // ---------------------------------------------------------------- seats
@@ -446,10 +447,11 @@ function feel(seat, ok) {
   setTimeout(() => el.remove(), 420);
 }
 
-// While a song plays there is no way out to hit by accident: the arcade's Close (on its page, same site) and the
-// Back button of this page on its own are put away, and come back on pause, on the results and in the menus.
+// While a song is on (paused too: the pause menu has its own way out) and on the singing screen (which has its own
+// Stop and Band buttons in that corner) there is no way out to hit by accident: the arcade's Close (on its page, same
+// site) and the Back button of this page on its own are put away, and come back on the results and in the menus.
 function guardExits() {
-  const away = app.running && !app.paused;
+  const away = app.running || app.duetOpen;
   for (const el of [document.getElementById("fsBack"), (() => { try { return window.frameElement?.ownerDocument.getElementById("arcBar"); } catch { return null; } })()]) {
     if (el && (el.style.visibility === "hidden") !== away) el.style.visibility = away ? "hidden" : "";
   }
@@ -1635,14 +1637,14 @@ els.levels.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-level]");
   if (b && !app.running) setLevel(b.dataset.level);
 });
-// Stop ends the song for everyone, so with more than one player it asks first: the button reads "End for both?"
-// for three seconds, and a second press does it.
+// Stop sits beside Pause and ends the song for everyone, so it asks first: the button reads "End song?" (or "End for
+// both?") for three seconds, and a second press does it. A demo has nothing to lose and stops at once.
 let stopAsk = 0;
 function disarmStop() { clearTimeout(stopAsk); stopAsk = 0; els.quit.textContent = "Stop"; }
 els.quit.addEventListener("click", () => {
   const players = app.play ? app.play.seats.size : 1;
-  if (players > 1 && !stopAsk) {
-    els.quit.textContent = players === 2 ? "End for both?" : "End for all?";
+  if (!app.demo && !stopAsk) {
+    els.quit.textContent = players < 2 ? "End song?" : players === 2 ? "End for both?" : "End for all?";
     stopAsk = setTimeout(disarmStop, 3000);
     return;
   }
@@ -1662,7 +1664,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && app
 els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong()));
 els.ytopen.addEventListener("click", openYouTube);
 els.ytplay.addEventListener("click", playYouTube);
-els.back.addEventListener("click", () => { show("join"); renderSeats(); });
+els.back.addEventListener("click", () => { app.demo = false; show("join"); renderSeats(); });
 $("creditclose").addEventListener("click", () => { document.querySelector("details.credits").open = false; });
 els.usemic.addEventListener("change", () => { if (els.usemic.checked) openMic(); });
 
