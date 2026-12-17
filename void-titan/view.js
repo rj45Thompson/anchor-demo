@@ -231,15 +231,15 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
    skyLayer({z:-192,top:'#a85848',base:'#d98055',h:46,arch:44,seed:11});
    skyLayer({z:-172,top:'#6e3036',base:'#a9563f',h:36,arch:58,seed:23});
    skyLayer({z:-150,top:'#321620',base:'#6a3130',h:25,arch:80,seed:5});
+    /* rj-tripo-7-stage: two ruined arches, props/arch.glb, stand in front of the painted skyline */ propLoad('arch',1,(p,m)=>{scenery(m,0x9a5a4a);for(const [x,z,h,r] of [[-78,-126,44,.35],[84,-134,50,-.35]]){const q=p.clone();q.scale.multiplyScalar(h);q.position.set(x,-12,z);q.rotation.y=r-Math.PI/2;g.add(q);q.updateMatrixWorld(true)}});
    return g},
   citadel(){const g=new THREE.Group();/* knight-moon-pulls-eye: a dimmer, smaller moon with no soft halo (nothing glows), pushed toward the edge so the boss head is the focal point */ const moon=disc(12,radial([[0,'#aebbd0'],[.9,'#8d9bb3'],[.96,'rgba(141,155,179,.5)'],[1,'rgba(141,155,179,0)']]));moon.position.set(88,74,-210);g.add(moon);
-   const tw=(x,z,h,w)=>{const t=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),flat(0x0b1430));t.position.set(x,h/2-14,z);g.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(w*.8,w*1.6,4),flat(0x0b1430));r.position.set(x,h-14+w*.8,z);r.rotation.y=Math.PI/4;g.add(r);
-    // knight-tower-slits-bright: slits a quiet grey-violet (nothing shines unless it burns); knight-sky-slabs: pointed slit windows in one column, high on the dark part of the tower (a diagonal of bright squares read as loose slabs in the haze)
-    const a=w*.055,b=w*.2,sh=new THREE.Shape();sh.moveTo(-a,-b);sh.lineTo(a,-b);sh.lineTo(a,b*.55);sh.lineTo(0,b);sh.lineTo(-a,b*.55);const slit=new THREE.ShapeGeometry(sh);
-    for(let k=0;k<3;k++){const win=new THREE.Mesh(slit,flat(0x4a4a5c));win.position.set(x,h*.86-14-k*w*.62,z+w/2+.1);g.add(win)}};
-   [[-90,-150,60,9],[-60,-170,85,11],[-30,-185,50,8],[25,-180,70,10],[70,-160,95,12],[105,-140,55,9],[-120,-130,40,8]].forEach(a=>tw(...a));
-   const wall=new THREE.Mesh(new THREE.BoxGeometry(320,22,6),flat(0x0a1128));wall.position.set(0,-4,-150);g.add(wall);return g},
-  heaven(){const g=new THREE.Group();const halo=new THREE.Mesh(new THREE.TorusGeometry(40,1.6,12,96),flat(0xfff1b8,.85));halo.position.set(0,52,-190);g.add(halo);g.userData.spin=halo;
+   /* rj-tripo-7-stage: the skyline is props/city-backdrop-tower.glb and props/city-backdrop-wall.glb, flat-lit and tinted night blue so it stays behind the fight */
+    propLoad('city-backdrop-tower',1,(p,m)=>{scenery(m,0x3d5288);for(const [x,z,h,w] of [[-90,-150,60,9],[-60,-170,85,11],[-30,-185,50,8],[25,-180,70,10],[70,-160,95,12],[105,-140,55,9],[-120,-130,40,8]]){const q=p.clone();q.scale.multiplyScalar(h+w*1.6);q.position.set(x,-14,z);g.add(q);q.updateMatrixWorld(true)}});
+    propLoad('city-backdrop-wall',1,(p,m)=>{scenery(m,0x2b3c6c);const n=new THREE.Box3().setFromObject(p).getSize(new THREE.Vector3()),turn=n.z>n.x,len=Math.max(n.x,n.z),H=22,N=Math.ceil(320/(len*H));for(let i=0;i<N;i++){const q=p.clone(),r=new THREE.Group();if(turn)q.rotation.y=Math.PI/2;r.add(q);r.scale.set(320/N/len,H,H);r.position.set(-160+(i+.5)*320/N,-15,-146);g.add(r);r.updateMatrixWorld(true)}});
+    return g},
+   heaven(){const g=new THREE.Group();   // rj-tripo-7-stage: the gate behind the Seraph is props/heaven-gate.glb
+   propLoad('heaven-gate',118,(p,m)=>{scenery(m,0xcfc3a0);p.position.set(0,-12,-178);p.rotation.y=-Math.PI/2;g.add(p);p.updateMatrixWorld(true);p.position.x-=new THREE.Box3().setFromObject(p).getCenter(new THREE.Vector3()).x;p.updateMatrixWorld(true)});
    const glow=disc(60,radial([[0,'rgba(255,250,220,.25)'],[.5,'rgba(255,236,170,.1)'],[1,'rgba(255,236,170,0)']]));glow.position.set(0,52,-195);g.add(glow);
    for(let i=-4;i<=4;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,140,12,1,true),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:Math.abs(i)<2?.03:.12,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,forceSinglePass:true,side:THREE.DoubleSide}));p.position.set(i*34,40,-170-Math.abs(i)*6);g.add(p)}
    const cloud=radial([[0,'rgba(196,182,224,.9)'],[.6,'rgba(186,170,216,.45)'],[1,'rgba(180,164,212,0)']]);
@@ -251,8 +251,8 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   doom(){const g=new THREE.Group();const tex=new THREE.TextureLoader().load(new URL('./art/planet-backdrop.webp',import.meta.url).href,()=>markDirty());tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;
    const planet=new THREE.Mesh(new THREE.SphereGeometry(60,48,32),new THREE.MeshBasicMaterial({map:tex,fog:false}));planet.position.set(70,10,-230);g.add(planet);g.userData.spin=planet;
    const rim=disc(78,radial([[0,'rgba(0,0,0,0)'],[.74,'rgba(0,0,0,0)'],[.78,'rgba(255,90,30,.7)'],[1,'rgba(255,60,20,0)']]));rim.position.set(70,10,-235);g.add(rim);
-   const chunk=flat(0x1a0503);for(let i=0;i<14;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(2+Math.random()*5,0),chunk);r.position.set(-140+Math.random()*120,Math.random()*60,-120-Math.random()*60);g.add(r)}return g},
-  hole(){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.SphereGeometry(18,32,16),flat(0x000000));core.position.set(0,45,-210);g.add(core);
+   /* rj-tripo-7-stage: the drifting rock is props/rubble-chunk.glb */ propLoad('rubble-chunk',1,(p,m)=>{scenery(m,0x6e2a22);for(let i=0;i<14;i++){const q=p.clone();q.scale.multiplyScalar(4+Math.random()*9);q.position.set(-140+Math.random()*120,Math.random()*60,-120-Math.random()*60);q.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);g.add(q);q.updateMatrixWorld(true)}});return g},
+   hole(){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.SphereGeometry(18,32,16),flat(0x000000));core.position.set(0,45,-210);g.add(core);
    const disk=new THREE.Mesh(new THREE.RingGeometry(22,62,96),new THREE.MeshBasicMaterial({map:radial([[0,'rgba(0,0,0,0)'],[.33,'rgba(0,0,0,0)'],[.36,'#fff3c4'],[.5,'#ff9a3c'],[.75,'rgba(200,40,120,.6)'],[1,'rgba(80,20,120,0)']]),fog:false,transparent:true,forceSinglePass:true,side:THREE.DoubleSide,depthWrite:false}));
    disk.position.copy(core.position);disk.rotation.x=-1.25;g.add(disk);g.userData.spin=disk;
    const lens=disc(30,radial([[0,'rgba(0,0,0,0)'],[.58,'rgba(0,0,0,0)'],[.62,'rgba(255,220,160,.9)'],[.7,'rgba(255,160,80,.2)'],[1,'rgba(0,0,0,0)']]));lens.position.set(0,45,-205);g.add(lens);return g}};
@@ -407,6 +407,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  // one model per boss, loaded the first time it is picked; the void clips everything below y = -8.5
  const models={},loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let curId=null,curGlow=1;
   // rj-tripo-1: a still prop from props/, scaled to height h and standing on its own base; a load failure is an error in the console
+  /* rj-tripo-7-stage: far scenery is drawn unlit and without fog, its own texture times the stage tint */ const scenery=(m,tint)=>m.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshBasicMaterial({map:o.material.map,color:tint,fog:false})});
   const propLoad=(name,h,done)=>loader.load('props/'+name+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),p=new THREE.Group();m.position.y-=box.min.y;p.add(m);p.scale.setScalar(h/(box.max.y-box.min.y));done(p,m);markDirty()},undefined,e=>console.error('prop '+name+' failed to load',e));
   // rj-tripo-2-ledges: the rock under each stage ledge is props/floating-ledge.glb, tinted by the stage's cap colour. The walking cap and
   // sim.js PLATS stay as they were; each ledge owns its material so it still goes see-through with anyone under it.
