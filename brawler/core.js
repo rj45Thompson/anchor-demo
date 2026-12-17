@@ -194,7 +194,7 @@ export function newGame(opts = {}) {
 function newRound(g) {
   const A = AREAS.pit;
   g.players.forEach((p, i) => {
-    Object.assign(p, {x: i ? 13.5 : 6.5, z: 2.3, y: 0, vx: 0, vz: 0, vy: 0, face: i ? -1 : 1, hold: null, held: null, by: null, thrownBy: null, inv: 1, hp: maxHp(p), limbs: freshLimbs(p)});
+    Object.assign(p, {x: i ? 11.7 : 8.3, z: 2.3, y: 0, vx: 0, vz: 0, vy: 0, face: i ? -1 : 1, hold: null, held: null, by: null, thrownBy: null, inv: 1, hp: maxHp(p), limbs: freshLimbs(p)});
     set(p, 'idle');
   });
   g.objects = A.objects.map(([kind, x, z]) => ({id: g.nextId++, kind, x, z, hp: OBJECT_KINDS[kind].hp}));

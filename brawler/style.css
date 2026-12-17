@@ -102,6 +102,8 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 #touch { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
 #stickZone { position: absolute; left: 0; bottom: 0; width: 46%; height: 68%; pointer-events: auto; touch-action: none; }
 #stick { position: absolute; left: calc(26px + env(safe-area-inset-left)); bottom: 26px; width: 138px; height: 138px; background: url(ui/stick-base.png) center / 100% 100%; }
+#stick { opacity: .42; transition: opacity .2s; }   /* a fighter can stand under it: it is only solid while a thumb is on it */
+#stickZone:active #stick { opacity: 1; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; background: url(ui/stick-knob.png) center / 100% 100%; }
 #pads { position: absolute; right: calc(10px + env(safe-area-inset-right)); bottom: 12px; width: 246px; height: 232px; }
 #pads .pad { position: absolute; width: 74px; height: 74px; pointer-events: auto; }
