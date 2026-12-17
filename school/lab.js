@@ -103,7 +103,8 @@ export function dressLab({T, camera, scene, place, add, tex, canvas, lit, spill,
   const bub = new T.SphereGeometry(0.055, 8, 6), bubMat = new T.MeshBasicMaterial({color: 0xf2fff0, transparent: true, opacity: 0.85, fog: false});
   for (const s of [-1, 1]) {
     const x = s * (HALL.x - 0.75);
-    if (!model('bench', x, 0, 0.6, s * -Math.PI / 2)) {
+    if (PROPS_3D.bench && place) { for (const bz of [-2.3, -0.4, 1.6, 3.5]) model('bench', x, 0, bz, s * -Math.PI / 2); }   // the model is one bench: four down each wall, a flask set on each
+    else {
       add(new T.BoxGeometry(1.25, 0.14, 7.6), wood, x, 1.2, 0.6);
       for (const z of [-2.9, 0.6, 4.1]) add(new T.BoxGeometry(1.1, 1.14, 0.16), iron, x, 0.57, z);
     }
