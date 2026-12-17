@@ -426,8 +426,29 @@ function showPause() {
   if ($('#join')) $('#join').onclick = () => { const d = C.addPlayer(g, 'dez'); d.moves = [...g.players[0].moves]; d.special = g.players[0].special; buildBars(); resume(); };
   $('#how').onclick = () => showHow(showPause);
   $('#mute').onclick = () => { $('#mute').textContent = 'Sound: ' + (A.toggleMute() ? 'off' : 'on'); };
-  $('#quit').onclick = () => toTitle();
+  $('#quit').onclick = () => askLeave(() => { keepRun(); toTitle(); }, showPause);
 }
+
+// leaving never costs a run: it asks first, and what you have is saved for Continue
+const inRun = () => ['play', 'pause', 'shop', 'over'].includes(mode);
+function keepRun() { if (inRun() && net?.role !== 'guest') writeSave(); }
+function askLeave(go, stay) {
+  mode = 'pause';
+  const lost = g.versus ? 'This match ends here.' : net?.role === 'guest' ? 'It is your friend\'s game, and it carries on without you.' : 'Your cash, your moves and the bosses you have beaten are saved. Continue picks them up.';
+  panel(`<h2>Leave the fight?</h2><p>${lost}</p>
+    <div class="rows"><button class="plate red" id="back">Keep playing</button><button class="plate" id="leave">Leave</button></div>`);
+  $('#back').onclick = stay;
+  $('#leave').onclick = go;
+}
+// the arcade's BACK button is on screen all through a fight
+let leaving = false;
+addEventListener('click', (e) => {
+  const b = e.target.closest?.('#fsBack');
+  if (!b || leaving || !inRun() || $('#leave')) { if (b && $('#leave') && !leaving) e.stopPropagation(); return; }
+  e.stopPropagation(); e.preventDefault();
+  askLeave(() => { keepRun(); leaving = true; b.click(); }, resume);
+}, true);
+addEventListener('pagehide', keepRun);
 
 function showShop(id, buyer = 0, msg = '') {
   mode = 'shop';
