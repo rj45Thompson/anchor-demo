@@ -53,13 +53,15 @@ function paint(mesh, vox, skin, shown) {
 
 // Who plays whom: rigged characters from Meshy (void-titan/heroes/, the ones this site already owns).
 export const CAST = {mags: 'kage', dez: 'storm', pigeon: 'echo', baker: 'rage', karate: 'volt', presser: 'shade', bigcoo: 'rivet', crumb: 'brew', auditor: 'zen', starch: 'tempo'};
+// the fighters made for this game so far; everyone else is still played by a stand-in from void-titan/heroes/
+const OWN = {mags: 'models/mags.glb'};
 export async function loadCast(onProgress) {
   const L = new T.GLTFLoader();
   L.setMeshoptDecoder(window.MeshoptDecoder);
   const out = {}, kinds = Object.keys(CAST);
   let done = 0;
   await Promise.all(kinds.map(async (kind) => {
-    const g = await L.loadAsync(new URL(`../void-titan/heroes/${CAST[kind]}.meshy.glb`, import.meta.url).href);
+    const g = await L.loadAsync(new URL(OWN[kind] || `../void-titan/heroes/${CAST[kind]}.meshy.glb`, import.meta.url).href);
     out[kind] = g.scene;
     onProgress(++done, kinds.length);
   }));

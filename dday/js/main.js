@@ -86,7 +86,9 @@ function reset() {
     const [az, el] = STATIONS[id].home;
     S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
   }
-  rounds.live.length = 0; guncam.reset(); combat.clear(); hits.clear(); combat.update(battle, 0); setStation('ball');
+  // the first bandits come from twelve o'clock high, so a run opens in the top turret, looking at them
+  S.aim.top = {az: 0, el: 21 * D2R}; S.want.top = {az: 0, el: 21 * D2R};
+  rounds.live.length = 0; guncam.reset(); combat.clear(); hits.clear(); combat.update(battle, 0); setStation('top');
   own.visible = true; own.position.set(0, 0, 0); own.rotation.set(0, 0, 0);
 }
 const A = [0, 0, 0], B = [0, 0, 0];
@@ -404,7 +406,7 @@ function step(dt) {
       for (const s of [-1, 1]) {
         muzzle.set(s * 0.335, -0.235, -1.8).applyMatrix4(camera.matrixWorld);
         // both guns converge on the sight line 320 m out, with a little scatter
-        v.set((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, -320).applyMatrix4(camera.matrixWorld);
+        v.set((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7, -620).applyMatrix4(camera.matrixWorld);
         dir.subVectors(v, muzzle).normalize();
         rounds.spawn(muzzle, dir, (g.shots + n) % GUN.tracerEvery === 0);
       }
@@ -480,6 +482,7 @@ function step(dt) {
   combat.update(battle, S.mode === 'play' ? dt : 0);
   if (S.mode !== 'pause') { hits.update(dt); combat.puffs(dt); fx?.update(dt, camera); }
   combat.point(battle, flying() && S.moving <= 0 && !coop.on);
+  combat.mark(battle, flying() && S.moving <= 0 && !coop.on);
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
   $('#sight').classList.toggle('hit', hitT > 0);

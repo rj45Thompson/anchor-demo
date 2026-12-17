@@ -75,6 +75,23 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   }
   const smoke = particles(scene, 420, blob('rgba(40,36,34,.95)', 'rgba(40,36,34,0)'), false);
   const fire = particles(scene, 260, blob('rgba(255,210,130,1)', 'rgba(255,90,10,0)'), true);
+  // red corners round every fighter in view: at night a black aeroplane on a black sky cannot be found without them
+  const marks = Array.from({length: 8}, () => {
+    const d = document.createElement('div');
+    d.className = 'bandit'; d.hidden = true; d.innerHTML = '<i></i><i></i><i></i><i></i><span></span>';
+    arrowEl.parentElement.appendChild(d);
+    return d;
+  });
+  // and their skins give off a little light of their own, enough to read as aeroplanes up close
+  const lit = new Map();
+  const litSkin = (mat) => {
+    if (!lit.has(mat)) {
+      const c = mat.clone();
+      if (c.emissive && !c.transparent) { c.emissive.set(0x7f92b8); c.emissiveMap = c.map || null; c.emissiveIntensity = 0.85; }
+      lit.set(mat, c);
+    }
+    return lit.get(mat);
+  };
   const glintMap = blob('rgba(255,190,120,1)', 'rgba(255,80,20,0)');
   const flashMap = glintTexture();
   const geo = new THREE.BoxGeometry(0.11, 0.11, 7);
@@ -211,6 +228,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         let g = planes.get(e.id);
         if (!g) {
           g = makePlane(e.kind, skin); scene.add(g); planes.set(e.id, g); g.userData.puff = 0;
+          g.traverse((n) => { if (n.isMesh) n.material = litSkin(n.material); });
           // exhaust flame: what gives a fighter away in the dark, and through cloud
           const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false}));
           s.position.set(0, -0.3, -3.2);
@@ -269,6 +287,25 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       if (falling.length) stepBombs(dt);
       if (jumpers.length || chutes.count) stepChutes(dt);
       smoke.update(dt); fire.update(dt);
+    },
+    mark(b, on) {
+      let n = 0;
+      if (on) for (const e of b.enemies) {
+        if (e.state === 'down' || n >= marks.length) continue;
+        p.fromArray(e.p);
+        if (v.copy(p).applyMatrix4(camera.matrixWorldInverse).z > -2) continue;
+        const d = -v.z;
+        p.project(camera);
+        if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) continue;
+        const size = Math.min(230, Math.max(34, 13 / d * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.25));
+        const el = marks[n++];
+        el.hidden = false;
+        el.style.width = size + 'px'; el.style.height = size * 0.7 + 'px';
+        el.style.transform = `translate(${(p.x + 1) / 2 * innerWidth - size / 2}px, ${(1 - p.y) / 2 * innerHeight - size * 0.35}px)`;
+        const t = Math.round(Math.hypot(...e.p) / 10) * 10 + ' m';
+        if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;
+      }
+      for (let i = n; i < marks.length; i++) marks[i].hidden = true;
     },
     // an arrow round the sight toward the nearest fighter, while he is out of the gunner's view
     point(b, on, cam = camera, el = arrowEl, cx = 0.5, share = 1) {

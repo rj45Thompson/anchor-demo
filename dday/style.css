@@ -137,3 +137,13 @@ body.touch #goal { font-size: 12px; top: 16%; }
 #blast { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 50%, #ffd28ab3, #ff7a1a40 55%, #ff7a1a00 85%); mix-blend-mode: screen; }
 #dread { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 62% 66% at 50% 50%, #0000 38%, #2a0300d9 100%); }
 #shame { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: min(720px, 90vw); border: 22px solid transparent; border-image: url(art/panel.png) 34 fill / 22px; padding: 6px 12px; text-align: center; font: 40px/1.15 var(--stencil); letter-spacing: .12em; color: #ff5b3d; text-shadow: 0 3px 0 #000c; }
+
+.bandit { position: absolute; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 0 3px #ff2a10); }
+.bandit[hidden] { display: none; }
+.bandit i { position: absolute; width: 24%; height: 30%; max-width: 26px; max-height: 20px; border: 0 solid #ff3b22; }
+.bandit i:nth-child(1) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
+.bandit i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+.bandit i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
+.bandit i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+.bandit span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; font-size: 12px; letter-spacing: .08em; color: #ff9a8a; text-shadow: 0 1px 0 #000; white-space: nowrap; }
+body.cine .bandit, body.coop .bandit { display: none; }
