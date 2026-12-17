@@ -131,6 +131,22 @@ def kind(k, idle, jump, lunge, hurt, die):
     ev(k + '.hurt', hurt, gain=0.7, pitch=0.07, bus='voice', verb=0.3, max=2, lufs=-17)
     ev(k + '.die', die, gain=0.9, pitch=0.045, bus='voice', verb=0.5, max=2, lufs=-16)
 
+# the Cantor: organ pipes of bone for a throat. Long held notes with air through them.
+kind('cantor',
+  idle=[[L('scream', 2.3, 1.6, pitch=-14, lp=2600, fade=(0.35, 0.5)), L('hiss', 0, 1.5, gain=-10, pitch=-6)], [L('scream', 1.0, 1.7, pitch=-17, lp=2200, rev=True, fade=(0.3, 0.45))], [L('groan', 0, 1.24, pitch=4, lp=3000, fade=(0.25, 0.4)), L('scream', 2.6, 1.2, gain=-5, pitch=-12, fade=(0.3, 0.4))], [L('pain', 0.03, 0.5, pitch=-13, rev=True, fade=(0.2, 0.2)), L('hiss', 0.2, 1.3, gain=-9, pitch=-8)]],
+  jump=[[L('scream', 0.1, 0.9, pitch=-7, fade=(0.02, 0.25))], [L('scream', 2.2, 1.1, pitch=-9, fade=(0.02, 0.3))], [L('ashley', 0.03, 0.55, pitch=-9), L('hiss', 0, 0.9, gain=-8)], [L('scream', 1.2, 1.0, pitch=-6, fade=(0.02, 0.25))]],
+  lunge=[[L('scream', 0.1, 0.9, pitch=-4, fade=(0.01, 0.2)), L('scream', 2.2, 0.9, gain=-6, pitch=-11)], [L('ashley', 0.03, 0.55, pitch=-7), L('scream', 1.2, 1.1, gain=-4, pitch=-10)], [L('scream', 2.5, 0.85, pitch=-5, fade=(0.02, 0.25))], [L('scream', 1.0, 1.2, pitch=-8, fade=(0.02, 0.3)), L('beastS', 0.26, 1.0, gain=-9, pitch=-6)]],
+  hurt=[[L('pain', 0.03, 0.5, pitch=-9)], [L('ashley', 0.03, 0.55, pitch=-11)], [L('scream', 2.2, 0.6, pitch=-9, fade=(0.01, 0.2))], [L('pain', 0.03, 0.5, pitch=-12), L('hiss', 0, 0.6, gain=-9)]],
+  die=[[L('scream', 1.0, 2.0, pitch=-13, fade=(0.02, 0.9)), L('hiss', 0, 1.5, gain=-8, pitch=-7)], [L('scream', 2.2, 1.4, pitch=-15, fade=(0.02, 0.8))], [L('pain', 0.03, 0.5, pitch=-15), L('groan', 0.1, 1.1, pitch=-6, delay=0.3)], [L('scream', 0.1, 1.0, pitch=-16, fade=(0.02, 0.6)), L('gurgle', 0.03, 1.3, gain=-10, delay=0.4)]])
+
+# the Warden: grown out of the wall. Huge, low, bone under it.
+kind('warden',
+  idle=[[L('beast', 0.76, 1.3, pitch=-11, lp=2200), L('bones', 0.03, 1.05, gain=-12, pitch=-9)], [L('beastS', 1.2, 1.8, pitch=-13, lp=2000)], [L('groan', 0, 1.24, pitch=-13, lp=2400), L('gurgle', 1.7, 1.15, gain=-12, pitch=-11)], [L('beast', 4.10, 0.85, pitch=-10), L('branch', 0.06, 0.62, gain=-12, pitch=-11, delay=0.3)]],
+  jump=[[L('beast', 2.2, 1.2, pitch=-8), L('headbutt', 5.35, 0.38, gain=-6, pitch=-6)], [L('beast', 3.0, 0.98, pitch=-9)], [L('beastS', 0.26, 1.3, pitch=-10), L('bones', 0.03, 1.0, gain=-10, pitch=-7)], [L('david', 0.02, 1.2, pitch=-15)]],
+  lunge=[[L('beast', 0.29, 0.35, pitch=-7), L('beast', 4.10, 0.85, delay=0.3, pitch=-8)], [L('beast', 2.2, 1.2, pitch=-7), L('branch', 0.06, 0.6, gain=-9, pitch=-9)], [L('david', 0.02, 1.2, pitch=-13), L('beastS', 0.26, 1.2, gain=-4, pitch=-9)], [L('beast', 3.0, 0.98, pitch=-6), L('gurgle', 0.03, 1.0, gain=-11, pitch=-9)]],
+  hurt=[[L('beast', 0.29, 0.34, pitch=-12)], [L('groan', 0.2, 1.0, pitch=-11)], [L('david', 0.02, 0.7, pitch=-14)], [L('beastS', 0.26, 0.8, pitch=-11), L('bones', 0.03, 0.6, gain=-9, pitch=-8)]],
+  die=[[L('beast', 2.2, 1.2, pitch=-14), L('bones', 0.03, 1.05, gain=-7, pitch=-10, delay=0.6)], [L('beastS', 1.2, 1.8, pitch=-16), L('branch', 0.06, 0.62, gain=-8, pitch=-12, delay=0.8)], [L('groan', 0, 1.24, pitch=-16), L('gurgle', 1.7, 1.15, gain=-9, pitch=-12, delay=0.5)], [L('david', 0.3, 1.1, pitch=-16), L('beast', 4.10, 0.85, gain=-3, pitch=-13, delay=0.5)]])
+
 # flayed: a man with the skin gone. Raw, chest voice.
 kind('flayed',
   idle=[[L('groan', 0, 1.24, pitch=-2)], [L('hiss', 0, 1.5, pitch=-3)], [L('beastS', 0.26, 1.3, pitch=-3)], [L('groan', 0.2, 1.0, pitch=-5), L('hiss', 0.3, 1.0, gain=-10)]],

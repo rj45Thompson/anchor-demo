@@ -12,7 +12,10 @@ export function start() { snd.start(); }
 let enabled = true, lastSfx = 0, mood = null, timer = null, nextBeat = 0, nextCreak = 0, fear = 0, duckUntil = 0;
 let look = () => null;          // main.js hands over { camera, views, game } so sounds come from where things are
 const nextVoice = new Map();
+import { heartGap } from './heart.js';
 const KINDS = ['flayed', 'bloated', 'hollow', 'gaunt'];
+// the two that are not cut from anybody else: they have their own takes, and nobody borrows them
+const OWN = ['cantor', 'warden'];
 const ROOM = { calm: 'room.calm', fight: 'room.fight', boss: 'room.fight' };
 
 function where(m) {
@@ -21,7 +24,7 @@ function where(m) {
   const p = v.root.position;
   return [p.x, p.y + 1.4, p.z];
 }
-const kindOf = (m) => (m && KINDS.includes(m.kind) ? m.kind : KINDS[(Math.random() * KINDS.length) | 0]);
+const kindOf = (m) => (m && (KINDS.includes(m.kind) || OWN.includes(m.kind)) ? m.kind : KINDS[(Math.random() * KINDS.length) | 0]);
 function play(name, opts) {
   const h = snd.play(name, opts);
   // the microphone only keeps what it hears while the game is silent, so this counts to the end of the clip
@@ -80,7 +83,9 @@ function tick() {
   if (mood && now >= duckUntil) {
     if (now >= nextBeat && (mood !== 'calm' || fear > 0.45)) {
       snd.play('heart', { gain: mood === 'calm' ? 0.55 : 1 });
-      nextBeat = now + (mood === 'boss' ? 0.66 : mood === 'fight' ? 0.82 : 1.15) * (1 - fear * 0.25);
+      let near = 0;
+      if (w && w.game && !w.game.paused) for (const m of w.game.monsters) if (m.state === 'coming' && m.mode === 'fight' && m.u > near) near = m.u;
+      nextBeat = now + heartGap(mood, fear, near);
     }
     if (now >= nextCreak) {
       if (nextCreak && w && w.camera) {

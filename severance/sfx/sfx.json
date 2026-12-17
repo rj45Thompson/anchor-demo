@@ -125,6 +125,136 @@
    "gain": 1.0,
    "pitch": 0.04
   },
+  "cantor.idle": {
+   "files": [
+    "cantor-idle-1.mp3",
+    "cantor-idle-2.mp3",
+    "cantor-idle-3.mp3",
+    "cantor-idle-4.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.06,
+   "bus": "voice",
+   "verb": 0.35,
+   "max": 2
+  },
+  "cantor.jump": {
+   "files": [
+    "cantor-jump-1.mp3",
+    "cantor-jump-2.mp3",
+    "cantor-jump-3.mp3",
+    "cantor-jump-4.mp3"
+   ],
+   "gain": 0.95,
+   "pitch": 0.045,
+   "bus": "voice",
+   "verb": 0.45,
+   "max": 2
+  },
+  "cantor.lunge": {
+   "files": [
+    "cantor-lunge-1.mp3",
+    "cantor-lunge-2.mp3",
+    "cantor-lunge-3.mp3",
+    "cantor-lunge-4.mp3"
+   ],
+   "gain": 0.9,
+   "pitch": 0.055,
+   "bus": "voice",
+   "verb": 0.3,
+   "max": 2
+  },
+  "cantor.hurt": {
+   "files": [
+    "cantor-hurt-1.mp3",
+    "cantor-hurt-2.mp3",
+    "cantor-hurt-3.mp3",
+    "cantor-hurt-4.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.07,
+   "bus": "voice",
+   "verb": 0.3,
+   "max": 2
+  },
+  "cantor.die": {
+   "files": [
+    "cantor-die-1.mp3",
+    "cantor-die-2.mp3",
+    "cantor-die-3.mp3",
+    "cantor-die-4.mp3"
+   ],
+   "gain": 0.9,
+   "pitch": 0.045,
+   "bus": "voice",
+   "verb": 0.5,
+   "max": 2
+  },
+  "warden.idle": {
+   "files": [
+    "warden-idle-1.mp3",
+    "warden-idle-2.mp3",
+    "warden-idle-3.mp3",
+    "warden-idle-4.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.06,
+   "bus": "voice",
+   "verb": 0.35,
+   "max": 2
+  },
+  "warden.jump": {
+   "files": [
+    "warden-jump-1.mp3",
+    "warden-jump-2.mp3",
+    "warden-jump-3.mp3",
+    "warden-jump-4.mp3"
+   ],
+   "gain": 0.95,
+   "pitch": 0.045,
+   "bus": "voice",
+   "verb": 0.45,
+   "max": 2
+  },
+  "warden.lunge": {
+   "files": [
+    "warden-lunge-1.mp3",
+    "warden-lunge-2.mp3",
+    "warden-lunge-3.mp3",
+    "warden-lunge-4.mp3"
+   ],
+   "gain": 0.9,
+   "pitch": 0.055,
+   "bus": "voice",
+   "verb": 0.3,
+   "max": 2
+  },
+  "warden.hurt": {
+   "files": [
+    "warden-hurt-1.mp3",
+    "warden-hurt-2.mp3",
+    "warden-hurt-3.mp3",
+    "warden-hurt-4.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.07,
+   "bus": "voice",
+   "verb": 0.3,
+   "max": 2
+  },
+  "warden.die": {
+   "files": [
+    "warden-die-1.mp3",
+    "warden-die-2.mp3",
+    "warden-die-3.mp3",
+    "warden-die-4.mp3"
+   ],
+   "gain": 0.9,
+   "pitch": 0.045,
+   "bus": "voice",
+   "verb": 0.5,
+   "max": 2
+  },
   "flayed.idle": {
    "files": [
     "flayed-idle-1.mp3",

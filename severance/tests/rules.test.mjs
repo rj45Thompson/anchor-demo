@@ -249,6 +249,24 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   ok('level 1 has three holds, one in a fight', holds.length === 3 && holds.some((b) => b.fight));
 }
 
+// ---- their voices are their own ----
+{
+  const fs = await import('node:fs');
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+  const sfx = read('../sfx/sfx.json'), audio = read('../js/audio.js');
+  for (const k of ['cantor', 'warden']) {
+    ok('the ' + k + ' has takes of its own for all five voices', ['idle', 'jump', 'lunge', 'hurt', 'die'].every((w) => sfx.includes(k + '.' + w) || sfx.includes(k + '-' + w)));
+    ok('and audio.js plays them instead of somebody else\'s', new RegExp("OWN = \\[[^\\]]*'" + k + "'").test(audio));
+  }
+}
+// ---- the heart quickens as the nearest one closes ----
+{
+  const { heartGap } = await import('../js/heart.js');
+  ok('with nothing coming the heart keeps its old time', Math.abs(heartGap('fight', 0, 0) - 0.82) < 1e-9);
+  ok('halfway over it is quicker', heartGap('fight', 0, 0.5) < 0.78);
+  ok('at arm\'s length it is racing', heartGap('fight', 0, 0.95) < 0.45);
+  ok('and it never goes faster than a heart can', heartGap('boss', 1, 1) >= 0.34);
+}
 // ---- the Cantor and the Warden ----
 {
   let a = beat({ at: 0, fight: [{ kind: 'cantor', from: 'dark', after: 0, reach: 10 }] }, { mic: true });

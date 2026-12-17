@@ -65,6 +65,46 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | bite-2.mp3 | 1.40 | -17.6 | -1.4 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE David, Man, Anger Fight Grunt Special Power 03.wav; Sonniss GDC 2019: Federico Soler Fernández - Effective Trailer Booms/Boom 005.wav; Sonniss GDC 2019: Sound Spark LLC – Gore/Melee_Deep_Wound_05.wav |
 | bite-3.mp3 | 1.46 | -20.4 | -1.8 | Sonniss GDC 2019: 344 Audio - Low Frequency Elements/Explosive Hit 10 Filtered, Low End.wav; Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE Joshua, Man, Pain Hurt Grunt Big 03.wav; Sonniss GDC 2019: Sound Spark LLC – Gore/Attack_Gore_Flesh_Rip_01.wav |
 | bite-4.mp3 | 1.30 | -17.3 | -1.6 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE David, Man, Anger Fight Grunt Special Power 03.wav; Sonniss GDC 2019: Matt Script - You Me & Debris/wood_breaking_cracking_snapping_breaking_peeling_bones_break_snap_crack_13.wav; Sonniss GDC 2019: PMSFX - BLOODBATH/PM_BB_DESIGNED_CINEMATIC_CHOPS_25.wav |
+| cantor-idle-1.mp3 | 2.64 | -20.0 | -13.0 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Subject B Hiss (1).wav |
+| cantor-idle-2.mp3 | 4.54 | -20.0 | -13.5 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-idle-3.mp3 | 1.68 | -20.0 | -7.8 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Groan Pitched Down (6).wav |
+| cantor-idle-4.mp3 | 2.06 | -20.0 | -7.9 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Pain_20.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Subject B Hiss (1).wav |
+| cantor-jump-1.mp3 | 1.35 | -15.0 | -6.7 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-jump-2.mp3 | 1.85 | -15.0 | -10.1 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-jump-3.mp3 | 0.93 | -15.0 | -3.0 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE Ashley, Woman, Anger Fight Grunt Big 02.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Subject B Hiss (1).wav |
+| cantor-jump-4.mp3 | 1.41 | -15.0 | -8.4 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-lunge-1.mp3 | 1.70 | -16.0 | -5.3 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-lunge-2.mp3 | 1.96 | -16.0 | -4.7 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE Ashley, Woman, Anger Fight Grunt Big 02.wav; Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-lunge-3.mp3 | 1.13 | -16.0 | -11.5 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-lunge-4.mp3 | 1.90 | -16.0 | -8.2 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav; Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Small - Short 7.wav |
+| cantor-hurt-1.mp3 | 0.84 | -17.0 | -6.7 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Pain_20.wav |
+| cantor-hurt-2.mp3 | 1.04 | -17.0 | -4.8 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE Ashley, Woman, Anger Fight Grunt Big 02.wav |
+| cantor-hurt-3.mp3 | 1.01 | -17.0 | -12.0 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-hurt-4.mp3 | 1.00 | -17.0 | -5.2 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Pain_20.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Subject B Hiss (1).wav |
+| cantor-die-1.mp3 | 4.21 | -16.0 | -7.7 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Subject B Hiss (1).wav |
+| cantor-die-2.mp3 | 2.96 | -16.0 | -10.4 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav |
+| cantor-die-3.mp3 | 1.86 | -16.6 | -2.2 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Pain_20.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Groan Pitched Down (6).wav |
+| cantor-die-4.mp3 | 2.50 | -16.0 | -5.7 | Sonniss GDC 2019: AudioDesire - Voice Pack One - Emma/VO_001_Female_Scream_High_03.wav; Sonniss GDC 2019: Eiravaein Works - Unfathomed/Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav |
+| warden-idle-1.mp3 | 2.45 | -20.0 | -4.2 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav; Sonniss GDC 2019: Matt Script - You Me & Debris/wood_breaking_cracking_snapping_breaking_peeling_bones_break_snap_crack_13.wav |
+| warden-idle-2.mp3 | 3.80 | -20.2 | -2.2 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Small - Short 7.wav |
+| warden-idle-3.mp3 | 2.63 | -20.3 | -2.2 | Sonniss GDC 2019: Eiravaein Works - Unfathomed/Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Groan Pitched Down (6).wav |
+| warden-idle-4.mp3 | 1.51 | -20.0 | -5.6 | Sonniss GDC 2019: BlueZone - Wood Sound Effects/Bluezone_BC0254_wood_crushing_branches_001_001.wav; Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav |
+| warden-jump-1.mp3 | 1.90 | -16.2 | -1.5 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav; Sonniss GDC 2019: Rock The Speakerbox - Melee/MELEE - DESIGNED - HEADBUTT Crack.wav |
+| warden-jump-2.mp3 | 1.65 | -15.3 | -2.2 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav |
+| warden-jump-3.mp3 | 2.32 | -17.1 | -2.0 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Small - Short 7.wav; Sonniss GDC 2019: Matt Script - You Me & Debris/wood_breaking_cracking_snapping_breaking_peeling_bones_break_snap_crack_13.wav |
+| warden-jump-4.mp3 | 2.85 | -15.4 | -1.8 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE David, Man, Anger Fight Grunt Special Power 03.wav |
+| warden-lunge-1.mp3 | 1.65 | -16.1 | -2.2 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav |
+| warden-lunge-2.mp3 | 1.80 | -16.1 | -1.9 | Sonniss GDC 2019: BlueZone - Wood Sound Effects/Bluezone_BC0254_wood_crushing_branches_001_001.wav; Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav |
+| warden-lunge-3.mp3 | 2.54 | -16.1 | -2.0 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE David, Man, Anger Fight Grunt Special Power 03.wav; Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Small - Short 7.wav |
+| warden-lunge-4.mp3 | 1.68 | -16.1 | -2.2 | Sonniss GDC 2019: Eiravaein Works - Unfathomed/Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav; Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav |
+| warden-hurt-1.mp3 | 0.68 | -17.8 | -2.2 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav |
+| warden-hurt-2.mp3 | 1.89 | -17.2 | -2.1 | Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Groan Pitched Down (6).wav |
+| warden-hurt-3.mp3 | 1.57 | -17.0 | -4.1 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE David, Man, Anger Fight Grunt Special Power 03.wav |
+| warden-hurt-4.mp3 | 1.51 | -18.3 | -2.1 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Small - Short 7.wav; Sonniss GDC 2019: Matt Script - You Me & Debris/wood_breaking_cracking_snapping_breaking_peeling_bones_break_snap_crack_13.wav |
+| warden-die-1.mp3 | 2.69 | -16.3 | -2.2 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav; Sonniss GDC 2019: Matt Script - You Me & Debris/wood_breaking_cracking_snapping_breaking_peeling_bones_break_snap_crack_13.wav |
+| warden-die-2.mp3 | 4.53 | -17.9 | -2.1 | Sonniss GDC 2019: BlueZone - Wood Sound Effects/Bluezone_BC0254_wood_crushing_branches_001_001.wav; Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Small - Short 7.wav |
+| warden-die-3.mp3 | 3.12 | -17.0 | -2.1 | Sonniss GDC 2019: Eiravaein Works - Unfathomed/Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav; Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Groan Pitched Down (6).wav |
+| warden-die-4.mp3 | 2.77 | -16.1 | -2.2 | Sonniss GDC 2019: Articulated Sounds - Fight Vocalizations/EMOTE David, Man, Anger Fight Grunt Special Power 03.wav; Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav |
 | flayed-idle-1.mp3 | 1.39 | -20.4 | -2.5 | Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Groan Pitched Down (6).wav |
 | flayed-idle-2.mp3 | 1.78 | -20.0 | -5.9 | Sonniss GDC 2019: Glitchedtones - Zombie/Zombie Subject B Hiss (1).wav |
 | flayed-idle-3.mp3 | 1.55 | -20.2 | -2.2 | Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Small - Short 7.wav |

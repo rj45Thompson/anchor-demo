@@ -122,7 +122,7 @@ export class SmallView {
     if (mon.from === 'behind') {
       const near = world.zones.props.filter((q) => q.floor).map((q) => ({ q, a: (q.x - pos.x) * fwd.x + (q.z - pos.z) * fwd.z, d: Math.hypot(q.x - pos.x, q.z - pos.z) }))
         .filter((c) => c.a > 1.6 && c.d < 7.5).sort((x, y) => x.d - y.d)[0];
-      if (near) return new THREE.Vector3(near.q.x + fwd.x * 0.55, 0, near.q.z + fwd.z * 0.55);
+      if (near) { const d = Math.max(0.55, (near.q.o.userData.radius || 0) + this.def.length * 0.6); return new THREE.Vector3(near.q.x + fwd.x * d, 0, near.q.z + fwd.z * d); }
       v = at(deep, side * 1.25);
     } else if (mon.from === 'vent' || mon.from === 'side-l' || mon.from === 'side-r') v = at(deep, (mon.from === 'side-l' ? -1 : mon.from === 'side-r' ? 1 : side) * 1.3);
     else if (mon.from === 'ceiling') v = at(deep + 1.5, mon.lane * 0.8);
@@ -157,6 +157,12 @@ export class SmallView {
 
   keepClear(camera) {
     const p = V(), world = this.fx.world, c = camera.position;
+    // round the furniture, by the size of the piece as drawn (the walking obstacles are smaller than the models)
+    for (let pass = 0; pass < 3; pass++) for (const q of world.zones.props) {
+      if (!q.floor) continue;
+      const dx = this.root.position.x - q.x, dz = this.root.position.z - q.z, d = Math.hypot(dx, dz), m = (q.o.userData.radius || 0) + this.def.length * 0.45;
+      if (d < m && this.root.position.y < q.h) { const k = m / (d || 1e-6); this.root.position.x = q.x + (d ? dx * k : m); this.root.position.z = q.z + dz * k; }
+    }
     for (let pass = 0; pass < 2; pass++) {
       this.root.updateMatrixWorld(true);
       let x0 = 0, x1 = 0, z0 = 0, z1 = 0;
