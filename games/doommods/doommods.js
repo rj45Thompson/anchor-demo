@@ -65,7 +65,7 @@ const pad = el('div', {id: 'pad', hidden: ''}, dpad, buttons, menu);
 document.body.append(stage, pad, top, turn, status, paused, intro);
 top.hidden = true; stage.hidden = true;
 
-let running = false, isPaused = false, ended = false, muted = false;
+let running = false, isPaused = false, ended = false, muted = localStorage.getItem('classics.muted') === '1';
 const down = new Map(), sent = [], unlock = [];
 function fire(type, name, target) {
   const [code, kc] = KEYS[name];
@@ -175,6 +175,8 @@ closeBtn.addEventListener('click', () => parent.postMessage({arcade: 'close'}, l
 addEventListener('message', (e) => { if (e.source === parent && e.origin === location.origin && e.data?.arcade === 'ownbar') closeBtn.hidden = false; });
 
 // ---------- pause and sound ----------
+if (muted) muteBtn.textContent = 'SOUND OFF';
+setInterval(() => { if (muted && audio()?.state === 'running') audio().suspend(); }, 400);   // the engine makes its sound when it likes: a remembered SOUND OFF is applied when that appears
 const audio = () => window.Module?.SDL2?.audioContext || null;
 function setVeil(p) {
   isPaused = p; paused.hidden = !p;
@@ -191,7 +193,7 @@ paused.addEventListener('pointerdown', (e) => { e.preventDefault(); setPaused(fa
 addEventListener('keydown', (e) => { if (isPaused && e.isTrusted && e.code !== 'Pause') { e.preventDefault(); if (e.repeat) e.stopImmediatePropagation(); else setPaused(false); } }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 muteBtn.addEventListener('click', () => {
-  muteBtn.blur(); muted = !muted;
+  muteBtn.blur(); muted = !muted; try { localStorage.setItem('classics.muted', muted ? '1' : ''); } catch {}
   const a = audio();
   if (a) muted ? a.suspend() : (!isPaused && a.resume());
   muteBtn.textContent = muted ? 'SOUND OFF' : 'SOUND ON';

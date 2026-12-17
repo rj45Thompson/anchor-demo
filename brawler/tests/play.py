@@ -80,7 +80,13 @@ def play(name, page):
     pad.click('#one')
     page.wait_for_selector('[data-pick]', timeout=15000)
     page.screenshot(path=f'{OUT}/{name}-1b-select.png')
-    pad.click('[data-pick=mags]')
+    if name == 'pc':   # picked with a gamepad: right once, back left once, then the first button
+        page.evaluate('''() => { window.__pad = {axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false}))}; navigator.getGamepads = () => [window.__pad]; }''')
+        for step in ('__pad.axes[0] = 1', '__pad.axes[0] = 0', '__pad.axes[0] = -1', '__pad.axes[0] = 0', '__pad.buttons[0].pressed = true'):
+            page.evaluate('() => { ' + step + ' }'); page.wait_for_timeout(250)
+        page.evaluate('() => { __pad.buttons[0].pressed = false; }')
+        page.wait_for_timeout(500); check(page.evaluate('__suds.mode') == 'play', f'{name}: a gamepad picks the fighter and the game starts')
+    else: pad.click('[data-pick=mags]')
     page.wait_for_timeout(600)
     check(page.evaluate(STATE)['mode'] == 'play', f'{name}: New game starts the game')
     x0 = page.evaluate(STATE)['x']

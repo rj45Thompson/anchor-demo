@@ -157,6 +157,26 @@ function showSelect(players, done, picked = []) {
 }
 // what to call a player: the fighter they picked
 const nameOf = (p) => ROSTER.find(([k]) => k === p.look)?.[1] ?? C.KINDS[p.kind].name;
+// a gamepad, or a phone being one, drives the select screen: left and right move, the first button picks
+let padWas = '';
+function selectWithPad() {
+  const cards = [...document.querySelectorAll('[data-pick]')];
+  if (!cards.length || $('#screen').hidden) { padWas = ''; return; }
+  let now = '';
+  for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
+    if (!gp) continue;
+    if (gp.axes[0] < -0.5 || gp.buttons[14]?.pressed) now = 'left';
+    else if (gp.axes[0] > 0.5 || gp.buttons[15]?.pressed) now = 'right';
+    else if (gp.buttons[0]?.pressed) now = 'pick';
+    if (now) break;
+  }
+  if (now === padWas) return;
+  padWas = now;
+  if (!now) return;
+  const i = cards.indexOf(document.activeElement);
+  if (now === 'pick') { (cards[i] || cards[0]).click(); return; }
+  cards[(i < 0 ? 0 : i + (now === 'left' ? -1 : 1) + cards.length) % cards.length].focus();
+}
 function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = looks[i]; }); }
 
 function begin(players, save, looks) {
@@ -553,6 +573,7 @@ const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighter
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  selectWithPad();
   if (net?.role === 'guest' && mode !== 'title') { guestFrame(dt, now); return; }
   // with a friend connected the street does not stop for a menu
   const running = mode === 'play' || mode === 'over' || mode === 'won' || (net?.role === 'host' && net.room.joined && (mode === 'pause' || mode === 'shop'));

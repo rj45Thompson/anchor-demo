@@ -10,11 +10,15 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 
 ## How a tick runs
 1. Look: `node jukebox/tests/tour.browser.mjs <dir>` and READ the screenshots: TV 00-09, phone-sized game 10-12 and 14, the phone guitar 13. New problems become rows.
-2. Act out one thing that happens on a real couch and has no test yet (someone joins late, a phone dies, two people press Play at once, a second song without refreshing, someone pauses while the other is playing). Screens looking right has not been what broke; this has. A failure is the next row, above everything.
+2. Act out one thing that happens on a real couch and is not in "Couch scenarios" below, as checks in a browser test. Screens looking right has not been what broke; this has. A failure is the next row, above everything. Add it to the list below.
 3. Build the top Next row. Write its "done when" first, as one sentence a player could check. A bug row is closed only with a check that failed before the fix.
 4. Check: `bash jukebox/tests/tick.sh` must end ALL GREEN. AAA gate: would the frame pass in a trailer?
-5. Ship at once, confirm the live files match, and for a fix to joining or the phones run its test again with `REAL=1`. Move the row to Done, add a Tick log line.
+5. Move the row to Done, add a Tick log line, then ship with `bash jukebox/tests/ship.sh "message"`: it pushes and waits until every changed file on the site matches. For a fix to joining or the phones, run its test again with `REAL=1`. Phone guitar files also need the relay deployed.
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
+
+## Couch scenarios
+Tested: player 1 taps frets before player 2 joins (join) · a double tap on green (join) · a phone joins mid-song (join) · reload mid-song · 5 s screen lock · tab closed and QR re-scanned mid-song · second song with no refresh · both press Play it again at once · one pauses, the other unpauses · a third person scans in on the results (all rejoin) · one tap on Stop · a stray click on Close mid-song (couch) · TV 200 ms late (couch, LAG_MS=200).
+Not tested yet: the TV page refreshed mid-song · a phone call covers one phone for a minute (longer than the 30 s seat hold) · both phones drop at once · the laptop sleeps and wakes between songs · a fifth person scans · someone changes song or difficulty from a phone · the Wi-Fi drops the direct link but not the relay.
 
 ## Next
 - [ ] If the TV page is refreshed, both phones are dead ("The game has closed") and both must scan again. Keep the room code across a refresh so the phones just come back.
@@ -81,3 +85,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 12: big score/streak by each highway; pause-by-one, resume-by-the-other tested. tour frames read at 1280x720 and 915x412. Not checked: 3-4 player split, upright phone. No relay deploy.
 - 12-16 tick 13: no accidental exit mid-song. Couch scenario: simultaneous rematch press. No relay deploy.
 - 12-16 tick 14: two-press Stop for multiplayer; couch scenario: late scan on the results. Next re-ranked, TV-refresh first. No relay deploy.
+- 12-16 tick 15 (upgrade): each tick was hand-typing push-and-verify and spot-checking one file; tested couch scenarios were not written down. Added tests/ship.sh (push, then wait until every changed served file matches live) and a "Couch scenarios" tested / not-tested list that step 2 draws from. No game changes.
