@@ -30,6 +30,7 @@ import {floorTells,dodgeCue,VIEW_TELLS,ORDERS,contactWeight,HOLD,flailFor,flailW
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
 import {setFinale,finaleRule} from './goremeter.js';   // UC-SBF24: the finale's gore boost
 import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
+import {createSummonFalls} from './summonfall.js';   // rj-ragdoll-summons
 import {createMinions} from './minions.js';   // UC-SBF31: the minions you beat up, and their ragdolls
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
@@ -1063,9 +1064,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));if(o.geometry.attributes.uv)g.setAttribute('uv',o.geometry.attributes.uv);g.setIndex(o.geometry.index);g.computeVertexNormals();
    const mt=o.material.clone();mt.color.lerp(new THREE.Color('#f43f5e'),.6);mt.emissive.set('#f43f5e');mt.emissiveMap=null;mt.emissiveIntensity=.28;mt.transparent=true;mt.opacity=.84;out.add(new THREE.Mesh(g,mt))}
   const box=new THREE.Box3().setFromObject(out),k=2.5/(box.max.y-box.min.y),c=box.getCenter(new THREE.Vector3());out.scale.setScalar(k);out.position.set(-c.x*k,-box.min.y*k,-c.z*k);return out}
- const summonSrc={};
+ const summonSrc={},summonReady={};
  function summonModel(k){const g=new THREE.Group(),name={turret:'summoned-turret',treant:'summoned-tree',clone:'shadow-clone'}[k];
-  summonSrc[k]||=new Promise(ok=>propLoad(name,{turret:1.15,treant:2.7,clone:2.5}[k],(p,m)=>{if(k==='clone')return ok(bakeClone(p,m));m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});ok(p)}));
+  summonSrc[k]||=new Promise(ok=>propLoad(name,{turret:1.15,treant:2.7,clone:2.5}[k],(p,m)=>{if(k==='clone')return ok(bakeClone(p,m));m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material.emissive.set(0xffffff);o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.12}});summonReady[k]=p;ok(p)}));
   summonSrc[k].then(p=>{const q=p.clone();if(k==='turret')g.userData.body=q;g.add(q);markDirty()});return g}
  /* rj-tripo-9-projectiles: an arrow or a rocket in flight is props/arrow.glb or props/rocket.glb, centred on the hit point and nosed along +Y
     (the arrow file is modelled point down, so it is turned over; props/flask.glb is not nosed, it tumbles). The pack effect stays round it as the trail. */
@@ -1075,7 +1076,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function voidHead(){const g=new THREE.Group();cloneHead.then(p=>{g.add(p.clone());markDirty()});return g}
 function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P.n<P.list.length)return P.list[P.n++];const m=make();scene.add(m);P.list.push(m);P.n++;return m}
  const shardMat=new THREE.MeshStandardMaterial({color:0x6d28d9,emissive:0x7c3aed,emissiveIntensity:3,metalness:.3,roughness:.2});
- function drawProjs(S,dt,client){
+ const summonFalls=createSummonFalls({scene,loader,ready:summonReady,floor:ragFloor,box:[-ARENA-1,ARENA+1,-3.8,3],puff,coarse,dirty:markDirty,
+  tint:mt=>{mt.color.lerp(new THREE.Color('#f43f5e'),.6);mt.emissive.set('#f43f5e');mt.emissiveMap=null;mt.emissiveIntensity=.28;mt.transparent=true;mt.opacity=.84}});globalThis.__sbfFalls=summonFalls;
+ function drawProjs(S,dt,client){const summonsNow=[];
   for(const k in pools)pools[k].n=0;
   for(const p of S.p){let [k,x,y,z,col,vx,vy,vz,t,sc]=p;
    if(client){p[1]+=vx*dt;p[2]+=vy*dt;p[3]+=vz*dt;if(k==='shard'){p[8]+=dt;const fall=1.25;if(p[8]>fall-.45)p[2]=22*(1-Math.min(1,(p[8]-(fall-.45))/.45))+.5}x=p[1];y=p[2];z=p[3];t=p[8]}
@@ -1099,12 +1102,13 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
     m.position.set(x,2,0);m.scale.set(w*.6,1+.05*Math.sin(S.t*14),1);m.material.opacity=.14*Math.min(1,t);m.visible=true}
    else{const m=pooled('zone'+k,()=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(1,3),new THREE.MeshBasicMaterial({color:hdr(col||'#86efac',1.4),transparent:true,opacity:.3,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));q.rotation.x=-Math.PI/2;return q});
     m.position.set(x,.06,0);m.scale.set(w,1,1);m.material.opacity=(.2+.12*Math.sin(S.t*6))*Math.min(1,t);m.visible=true}}
-  for(const s of S.m){const [k,x,t,own]=s;const owner=S.h.find(h=>h.id===own),col=owner?ROSTER[owner.ch].col:'#fff';
-   if(k==='turret'){const m=pooled('turret',()=>summonModel('turret'));if(owner&&m.userData.at!==own+':'+x){m.userData.at=own+':'+x;m.userData.face=Math.sign(x-owner.x)||owner.face||1}if(m.userData.body)m.userData.body.rotation.y=(m.userData.face||1)*Math.PI/2;m.position.set(x,0,.5);m.visible=true}
+  for(const s of S.m){const [k,x,t,own]=s;const owner=S.h.find(h=>h.id===own),col=owner?ROSTER[owner.ch].col:'#fff',seen={k,x,t,own,px:x,py:0,pz:.6,ry:0};summonsNow.push(seen);
+   if(k==='turret'){const m=pooled('turret',()=>summonModel('turret'));if(owner&&m.userData.at!==own+':'+x){m.userData.at=own+':'+x;m.userData.face=Math.sign(x-owner.x)||owner.face||1}if(m.userData.body)m.userData.body.rotation.y=(m.userData.face||1)*Math.PI/2;m.position.set(x,0,.5);m.visible=true;seen.ry=(m.userData.face||1)*Math.PI/2}
    if(k==='treant'){const m=pooled('treant',()=>summonModel('treant'));
     m.position.set(x,0,-1.2);m.rotation.z=Math.sin(S.t*5)*.12;m.visible=true}
    if(k==='clone'){const m=pooled('clone',()=>summonModel('clone'));
-    m.position.set(x+Math.sin(S.t*9+x)*.4,Math.abs(Math.sin(S.t*7+x))*.8,.6);m.rotation.y=S.t*12;m.visible=true}}
+    m.position.set(x+Math.sin(S.t*9+x)*.4,Math.abs(Math.sin(S.t*7+x))*.8,.6);m.rotation.y=S.t*12;m.visible=true;seen.px=m.position.x;seen.py=m.position.y}}
+  summonFalls.frame(summonsNow,dt,S.ph==='play');
   for(const k in pools){const P=pools[k];for(let i=P.n;i<P.list.length;i++)P.list[i].visible=false}}
 
  /* UC-SBF11: the pack effects that live with the fight's state (fx/fx.json "map" names each one) */
