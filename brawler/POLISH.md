@@ -90,6 +90,7 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - Continue always started on Spin Street, however far you had got. The save keeps your street and where you stood; older saves still open.
 - Being one combo from going down had no warning beyond a small bar in the corner. The screen edges pulse red under a quarter health, and stop when you eat.
 - RJ 12-17: a boss faced away, punched at nothing, and the player still took the hit. Bosses and gangs keep turning to the nearest player until the blow lands, and an enemy blow reaches only as far as the fist or foot does in the clip (measured: it was 0.2 to 1.2 m longer). Rule checks for every boss and gang fighter, from both sides.
+- RJ 12-17 (somebody's sister has been abducted): a new game opens with four painted panels and a line each, skippable. Wren, the player's little sister, is taken in a van by Stark's crews; the four streets are the trail.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
