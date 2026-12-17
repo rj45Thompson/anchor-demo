@@ -2519,12 +2519,40 @@
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
   {
+   "id": "drag5-menu-thumb",
+   "title": "Drag Race phone: MENU does nothing while the other thumb holds the gas",
+   "check": "py -3 polish/week/checks/drag_review5.py thumb",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 07:15",
+   "done_at": "2026-12-17 07:20"
+  },
+  {
+   "id": "drag5-auto-menu-runs-on",
+   "title": "Drag Race phone: an AUTO run drives on behind MENU and the garage",
+   "check": "py -3 polish/week/checks/drag_review5.py auto",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 07:16",
+   "done_at": "2026-12-17 07:19"
+  },
+  {
+   "id": "drag5-phone-back",
+   "title": "Drag Race phone: Back with MENU or the garage open leaves the game",
+   "check": "py -3 polish/week/checks/drag_review5.py back",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-17 07:16",
+   "done_at": "2026-12-17 07:19"
+  },
+  {
    "id": "review-drag-race-5",
    "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-17 07:20"
   },
   {
    "id": "sq4-blur",
@@ -2801,6 +2829,14 @@
   {
    "id": "review-juke-box-6",
    "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-drag-race-6",
+   "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
    "check": "",
    "state": "open",
    "kind": "review",

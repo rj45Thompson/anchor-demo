@@ -3,6 +3,7 @@
 // layout is untouched. Every size is AUTHORED against the screens the owner plays on (844x390, 915x360, 740x360 on their side, 412x800
 // upright); dragrace/hud_check.py measures them in a browser (each control at least THUMB px each way, clear of the others, the middle of
 // the screen and both cars kept free).
+import { createBackGuard } from '../void-titan/backkey.js';
 export const SIZES = { S: 0.85, M: 1, L: 1.2 };
 export const SIZE_KEY = 'dragrace.cs';
 export const THUMB = 56;   // px, the least a control is, each way (the owner: "super small and hard to move")
@@ -119,6 +120,12 @@ export function initTouch(hooks) {
   const open = () => { sync(); set.hidden = false; };
   const close = () => { set.hidden = true; };
   gear.addEventListener('click', open);
+  gear.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); open(); });   // a second finger gets no click: the other thumb is on the gas
+  // the phone's Back shuts the garage or this sheet; with neither open it leaves as before
+  const garage = () => document.querySelector('#dgarage:not([hidden])');
+  const back = createBackGuard({ isOpen: () => !set.hidden || !!garage(), close: () => { const g = garage(); if (g) g.querySelector('[data-close]').click(); else close(); }, hist: history });
+  addEventListener('popstate', back.pop);
+  new MutationObserver(back.sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   set.addEventListener('click', (e) => { if (e.target === set) close(); });
   set.addEventListener('keydown', (e) => e.stopPropagation());
   for (const b of set.querySelectorAll('[data-cs]')) b.addEventListener('click', () => setSize(b.dataset.cs));

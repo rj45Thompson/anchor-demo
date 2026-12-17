@@ -2152,7 +2152,7 @@ function fmt(s, d = 3) { return s === null || s === undefined ? '--' : s.toFixed
 const coveredBy = () => ['dset', 'dgarage', 'dftue'].some((id) => { const e = $(id); return e && !e.hidden && (id !== 'dftue' || e.classList.contains('asked')); }) || getComputedStyle($('rotate')).display !== 'none';
 function tickDrag(dt) {
   const r = race, v = r.v, c = v.cfg, run = r.run;
-  if (r.armed && !r.over && !run.done && !r.online && !r.bot && coveredBy()) { touch.throttle = false; return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS
+  if (r.armed && !r.over && !run.done && !r.online && (!r.bot || r.selfDrive) && coveredBy()) { touch.throttle = false; return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS
   if (online || liveTest || noteUntil) syncLive();                    // UC-53 the lobby's line follows the run (painted only on a change)
   coachTick(r);                                                       // UC-51.1
   document.body.classList.toggle('tachbig', !COARSE.matches || (running(r) && $('dkeys').hidden));   // UC-51.3 a phone: in the run, once the controls' line is gone
