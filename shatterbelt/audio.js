@@ -15,6 +15,9 @@ const FILES = {
 };
 const MUSIC = '../games/assets/audio/arcade.ogg'; // shared with Résumé Breakout
 
+// Safari on an iPhone does not decode Ogg Vorbis: it gets the mp3 copy of the same file
+const forThisBrowser = (url) => new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? url : url.replace(/\.ogg$/, '.mp3');
+
 const TAKES = { rock: ['rock', 'rock_2', 'rock_3'] }; // a sound with several recordings takes them in turn
 const MAX_VOICES = 6; // per sound: a held fire button must not stack up dozens of copies
 
@@ -44,6 +47,7 @@ export class Sound {
     this.musicGain.gain.value = this.musicOn ? 0.32 : 0;
     this.musicGain.connect(this.master);
     const load = async (name, url) => {
+      url = forThisBrowser(url);
       try {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);

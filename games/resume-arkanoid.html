@@ -282,17 +282,18 @@ let smokeT = 0;
 /* ---- sound: the recorded CC0 files the game already shipped */
 let muted = (() => { try { return localStorage.getItem('bx_sound') !== 'on'; } catch(e){ return true; } })();
 const snd = {}, last = {};
+const EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? '.ogg' : '.mp3';   // Safari on an iPhone does not decode Ogg Vorbis
 function play(name, vol){
   if(muted || document.hidden) return;
   const now = performance.now(); if(now - (last[name] || 0) < 70) return; last[name] = now;
-  const a = (snd[name] = snd[name] || new Audio('./assets/audio/' + name + '.ogg')).cloneNode();
+  const a = (snd[name] = snd[name] || new Audio('./assets/audio/' + name + EXT)).cloneNode();
   a.volume = vol || .35; a.play().catch(() => {});
 }
 let music = null, musicName = '';
 function setMusic(name){
   if(music && musicName === name){ if(!muted && !document.hidden) music.play().catch(() => {}); else music.pause(); return; }
   if(music) music.pause();
-  musicName = name; music = new Audio('./assets/audio/' + name + '.ogg'); music.loop = true; music.volume = .28;
+  musicName = name; music = new Audio('./assets/audio/' + name + EXT); music.loop = true; music.volume = .28;
   if(!muted && !document.hidden) music.play().catch(() => {});
 }
 function soundLabels(){ ['sndBtn', 'sndBtn2', 'sndBtn3'].forEach(i => $(i).textContent = muted ? 'Sound: OFF' : 'Sound: ON'); }
