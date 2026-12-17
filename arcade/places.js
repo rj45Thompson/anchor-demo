@@ -1,8 +1,8 @@
-// arcade-hall (RJ 12-14 "the main lobby should contain just arcade games and be a better arcade"): where the machines of arcade/room.js
-// stand in the hall, which one is in reach, and how far a walker may go. A horseshoe: Boss Ripper in the middle of the back, bigger; the
-// others newest first from the front of the left wing, along the back, to the front of the right wing, turned to face into the room.
-// The walk area is the inside of the horseshoe, one plain rectangle, so there is nothing to walk round. No THREE, no DOM: node checks it
-// (arcade/tests/layout.mjs). The list is read from the arcade, never copied: a cabinet added there stands in the hall too.
+// arcade-hall: where the machines of arcade/room.js stand, which one is in reach, and how far a walker may go. Two rooms use this file:
+// the arcade hall is wide and laid out in zones (RJ 12-16 "bigger more space for games. They are very crowded"), the school keeps its
+// horseshoe. In both the walk area is one plain rectangle (or a flared one) with every machine outside it, so there is nothing to walk
+// round. No THREE, no DOM: node checks it (arcade/tests/layout.mjs). The list is read from the arcade, never copied: a cabinet added
+// there stands in the hall too.
 import {CABINETS} from '../arcade/room.js';
 import {SCHOOL} from '../arcade/school.js';
 
@@ -10,22 +10,59 @@ import {SCHOOL} from '../arcade/school.js';
 export const ROOM = globalThis.ARCADE_ROOM === 'school' ? 'school' : 'hall';
 export const BOSS_ID = ROOM === 'school' ? 'blueprint' : 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
 export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share of its height (the widest and deepest of the three models)
-// the walk area: narrow at the back, opening towards the door with the wings (x widens past z = zf); z1 = server/lobby.js STREET.z1
-export const WALK = {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
+
+// ---- the hall's zones. A cabinet's zone is its own `zone` field, else this list, else NEW GAMES; broken and corner ones are the back room.
+export const ZONES = {party: 'PARTY', classic: 'CLASSICS', new: 'NEW GAMES', back: 'BACK ROOM'};
+const ZONE_OF = {bomber: 'party', swarmbreak: 'party', brawler: 'party', volley: 'party', jukebox: 'party',
+  doom: 'classic', quake: 'classic', tyrian: 'classic', jazz: 'classic', omf: 'classic'};
+export const zoneOf = (c) => c.id === 'bossripper' ? 'featured' : c.broken || c.corner ? 'back' : c.zone || ZONE_OF[c.id] || 'new';
+// each side of the hall, from the middle outwards: a row along the back wall (NB places), the back corner, then down the side wall.
+// Left of Boss Ripper: PARTY, then CLASSICS round the corner. Right: NEW GAMES along the back, the BACK ROOM in the corner; new games
+// that no longer fit on the back wall go on down the right wall after it. The hall grows a place wider as games are added.
+const X0 = 4.3, GAPX = 3.25, ROW_Z = -6.2, WALL_Z = [-1.75, 1.5, 4.75], MAX_BACK = 9;
+export function zoned(list) {
+  const rest = list.filter((c) => c.id !== 'bossripper'), of = (z) => rest.filter((c) => zoneOf(c) === z);
+  const left = [...of('party'), ...of('classic')], fresh = rest.filter((c) => !['party', 'classic', 'back'].includes(zoneOf(c)));
+  const back = [...of('back').filter((c) => c.corner), ...of('back').filter((c) => !c.corner)];
+  const per = 1 + WALL_Z.length;
+  const nb = Math.max(5, left.length - per, fresh.length, fresh.length + back.length - per);
+  if (nb > MAX_BACK) throw new Error('places: the hall is full (' + rest.length + ' machines): add places');
+  const right = [...fresh, ...Array(nb - fresh.length).fill(null), ...back];
+  const last = X0 + GAPX * (nb - 1), wall = last + 4.05;
+  const place = (i, s) => {
+    if (i < nb) return {x: +(s * (X0 + GAPX * i)).toFixed(2), z: ROW_Z, yaw: 0, k: -s * 0.87};
+    if (i === nb) return {x: +(s * (last + 3.3)).toFixed(2), z: -5.15, yaw: -s * Math.PI / 4, k: 0.45};
+    return {x: +(s * wall).toFixed(2), z: WALL_Z[i - nb - 1], yaw: -s * Math.PI / 2, k: 0.5};
+  };
+  const spots = new Map();
+  left.forEach((c, i) => spots.set(c, place(i, -1)));
+  right.forEach((c, i) => { if (c) spots.set(c, place(i, 1)); });
+  return {nb, wall, spots, walk: {x: +(wall - 1.5).toFixed(2), zf: 0, slope: 0, z0: -4.7, z1: 6.5}};
+}
+const ZONED = ROOM === 'school' ? null : zoned(CABINETS);
+// the walk area; z1 = server/lobby.js STREET.z1. The school's is narrow at the back, opening towards the door (x widens past z = zf)
+export const WALK = ZONED ? ZONED.walk : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
 export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
 export const START = {x: 0, z: 2.6, f: Math.PI};     // inside the door, facing Boss Ripper
-export const HALL = {x: 10.6, back: -6.6, front: 15};   // the walls
-const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16], ...(ROOM === 'school' ? [] : [[5.6, -3.95, 0.4]])], WING_X = 5.15, WING_Z = -2.3, WING_STEP = ROOM === 'school' ? 2.1 : 1.6, WING_FLARE = 0.27, WING_YAW = 0.64;
+export const HALL = ZONED ? {x: +(ZONED.wall + 1.5).toFixed(2), back: -8.2, front: 22} : {x: 10.6, back: -6.6, front: 15};   // the walls
+const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.3, WING_STEP = 2.1, WING_FLARE = 0.27, WING_YAW = 0.64;
 
-// RJ 12-16 "maybe we can make the lobby bigger and just put some shitty games in the corner": the back row has a third place each side,
-// and a corner machine stands off the row against the left wall by the door (where the out-of-order one stands on the right)
-const wingSlots = Math.max(0, Math.floor((WALK.z1 - 0.8 - WING_Z) / WING_STEP) + 1);   // wing places whose front is still on the walk area
+const wingSlots = Math.max(0, Math.floor((6.5 - 0.8 - WING_Z) / WING_STEP) + 1);   // wing places whose front is still on the walk area
 export const sideCap = () => BACK.length + wingSlots;
 const CORNER = [{x: -8.05, z: 7.1, yaw: 1.45}];
 
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bossId = BOSS_ID) {
   const boss = list.find((c) => c.id === bossId);
   if (!boss) throw new Error('places: the list has no ' + bossId + ' cabinet');
+  if (bossId === 'bossripper') {
+    const L = zoned(list);
+    const stood = (c) => {
+      const {k, ...p} = L.spots.get(c), d = DEPTH * CAB_H / 2 + 0.75, fx = p.x + Math.sin(p.yaw) * d + Math.cos(p.yaw) * k, fz = p.z + Math.cos(p.yaw) * d - Math.sin(p.yaw) * k;
+      return {cab: c, ...p, h: CAB_H, front: {x: +clamp(fx, -L.walk.x, L.walk.x).toFixed(2), z: +clamp(fz, L.walk.z0, L.walk.z1).toFixed(2)}};
+    };
+    return [{cab: boss, x: 0, z: ROW_Z, yaw: 0, h: BOSS_H, front: {x: -0.9, z: -4.2}, also: {x: 0, z: -4.2}}, ...list.filter((c) => c !== boss).map(stood)];
+  }
   const rest = list.filter((c) => c !== boss && !c.broken && !c.corner), corner = list.filter((c) => c !== boss && !c.broken && c.corner);
   const nl = Math.ceil(rest.length / 2), nr = rest.length - nl;
   if (nl > sideCap() || corner.length > CORNER.length) throw new Error('places: the hall is full (' + rest.length + ' machines in the row, room for ' + 2 * sideCap() + '; ' + corner.length + ' in the corner): add places');
@@ -53,13 +90,13 @@ export const PLACED = streetCabinets();   // the room as built: the one set of p
 export const DOOR = (() => {
   const to = ROOM === 'school' ? {id: 'arcade', title: 'ARCADE', sub: 'BACK TO THE HALL', href: '../arcade/?at=school', color: 0xff2fb3}
     : {id: 'school', title: 'SCHOOL', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
-  const x = -3.0, z = 5.4, yaw = 0.3, h = 2.7, d = 0.85;
+  const x = ZONED ? -5.2 : -3.0, z = ZONED ? 5.5 : 5.4, yaw = 0.3, h = 2.7, d = 0.85;
   return {cab: {...to, door: true, released: '', url: to.href}, x, z, yaw, h, front: {x: +(x + Math.sin(yaw) * d).toFixed(2), z: +(z + Math.cos(yaw) * d).toFixed(2)}};
 })();
 export const SPOTS = [...PLACED, DOOR];
 // left to right as a player at the door reads the horseshoe: the angle round the middle of the room
 export const around = (s) => Math.atan2(s.x, 2 - s.z);
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
 export const inBlock = (x, z) => Math.abs(x) > halfAt(z) + 1e-9 || z < WALK.z0 - 1e-9 || z > WALK.z1 + 1e-9;
 export function walkRound(from, to) {
   if (!inBlock(to.x, to.z)) return to;

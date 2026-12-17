@@ -1,4 +1,4 @@
-# Both halves of both starter rules can be read at every size: the chosen words fit inside their dropdowns.
+# Both halves of both starter rules can be read at every size: the chosen words fit inside their plates, nothing clipped or cut off.
 #   py -3 minebot/checks/rules-readable.py [screenshot-folder]
 import functools, http.server, pathlib, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
@@ -17,9 +17,10 @@ with sync_playwright() as p:
     for name, w, h, t in (('desk', 1280, 720, False), ('land', 915, 412, True), ('up', 412, 915, True)):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=t, is_mobile=t); pg = c.new_page()
         pg.goto('http://127.0.0.1:%d/minebot/' % s.server_address[1]); pg.wait_for_timeout(1500)
-        cut = pg.evaluate("""()=>[...document.querySelectorAll('.rule select')].map(e=>{const st=getComputedStyle(e), x=document.createElement('canvas').getContext('2d');
-          x.font=st.font; const t=e.options[e.selectedIndex].text, room=e.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight)-14;
-          return {t, need:Math.round(x.measureText(t).width), room:Math.round(room)}}).filter(r=>r.need>r.room)""")
+        cut = pg.evaluate("""()=>{const all=[...document.querySelectorAll('.rule .pick')];
+          if(all.length<4) return [{t:'fewer than four rule halves on the page', n:all.length}];
+          return all.map(e=>{const b=e.querySelector('b'), r=b.getBoundingClientRect(), p=e.getBoundingClientRect();
+            return {t:b.textContent, ok:b.textContent.length>3 && r.width>0 && r.left>=p.left-1 && r.right<=p.right+1 && r.top>=p.top-1 && r.bottom<=p.bottom+1 && e.scrollWidth<=e.clientWidth+1 && getComputedStyle(b).textOverflow!='ellipsis'}}).filter(x=>!x.ok)}""")
         print(('ok   ' if not cut else 'FAIL ') + f'{name}: every rule reads in full {cut or ""}'); bad += bool(cut)
         if SHOTS: pg.screenshot(path=str(SHOTS / f'rules_{name}.png'))
         c.close()

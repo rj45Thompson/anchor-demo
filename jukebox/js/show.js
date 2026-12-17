@@ -31,7 +31,23 @@ function skyTexture() {
   g.fillStyle = "#f3efff"; g.beginPath(); g.arc(mx, my, 17, 0, 7); g.fill();
   g.fillStyle = "rgba(150,140,200,.35)";
   for (const [dx, dy, r] of [[-5, -3, 4.5], [6, 4, 3.5], [1, 8, 2.5]]) { g.beginPath(); g.arc(mx + dx, my + dy, r, 0, 7); g.fill(); }
-  return texture(c);
+  const t = texture(c);
+  if (typeof Image === "function") {                   // the festival field round the horizon (art/SOURCES.txt), feathered into the night
+    const img = new Image();
+    img.onload = () => {
+      const w = 1024, h = 512, band = canvas(w, h), b = band.getContext("2d");
+      b.drawImage(img, 0, 0, w, h);
+      b.globalCompositeOperation = "destination-in";
+      const fade = b.createLinearGradient(0, 0, 0, h);
+      for (const [at, a] of [[0, 0], [0.3, 1], [0.78, 1], [1, 0]]) fade.addColorStop(at, `rgba(0,0,0,${a})`);
+      b.fillStyle = fade; b.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = "lighten";
+      for (let x = 0; x < 2048; x += w) g.drawImage(band, x, 290);
+      t.needsUpdate = true;
+    };
+    img.src = new URL("../art/venue-sky-and-ground.webp", import.meta.url).href;
+  }
+  return t;
 }
 function beamTexture() {      // bright at the root, gone at the tip, soft across
   const c = canvas(32, 256), g = c.getContext("2d");
