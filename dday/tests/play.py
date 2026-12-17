@@ -17,7 +17,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{server.server_address[1]}/dday/'
-URL = BASE + '?noclip'
+URL = BASE + '?noclip&nocine'
 bad = []
 OURS_SAFE = '__dday.battle.phase === "run" && !__dday.battle.shame && __dday.battle.squad.ships.every(s => s.by !== "you")'
 # keep a mount's sight on one of our own aircraft (window.__on), with cool guns, and pull the trigger while window.__shoot is set
@@ -614,12 +614,68 @@ with sync_playwright() as p:
     check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
     page.close()
 
+    # the segues: the intro plays and skips, and a segue in the middle of a run leaves the run exactly as it was
+    sp = b.new_page(viewport={'width': 1280, 'height': 720})
+    serr = []
+    sp.on('pageerror', lambda e: serr.append(str(e)))
+    sp.goto(BASE + '?noclip')
+    sp.wait_for_function('window.__dday', timeout=60000)
+    sp.wait_for_timeout(2000)
+    sp.click('#go')
+    sp.wait_for_function('__dday.cine.name === "intro" && __dday.cine.t > 2.5', timeout=30000)
+    sp.screenshot(path=str(OUT / '20a-intro.png'))
+    check(sp.evaluate('__dday.S.mode === "cine" && __dday.battle.t === 0 && __dday.battle.enemies.length === 0'), 'segues: the run opens on the intro, with the battle held')
+    check(sp.evaluate('getComputedStyle(document.querySelector("#gauges")).visibility === "hidden" && getComputedStyle(document.querySelector("#sight")).visibility === "hidden"'), 'segues: no instruments or sight over the film')
+    sp.keyboard.press('Space')
+    sp.wait_for_timeout(900)
+    check(sp.evaluate('!__dday.cine.on && __dday.S.mode === "play" && __dday.battle.t > 0'), 'segues: a key skips the intro and the run starts')
+    check(sp.evaluate('__dday.S.station === "top" && __dday.S.guns.top.ammo === 1100'), 'segues: at the top guns, and the key that skipped fired nothing')
+    check(sp.evaluate('getComputedStyle(document.querySelector("#gauges")).visibility === "visible"'), 'segues: the instruments come back')
+    SNAP = 'JSON.stringify([__dday.battle, __dday.S.station, __dday.S.aim, __dday.S.want, __dday.S.guns, __dday.S.t])'
+    sp.evaluate("""() => { const b = __dday.battle; b.wave = 99; b.t = 151; b.damage = 23;
+      b.enemies.push({id: 960, kind: 'bf109', hp: 7, p: [300, 400, -1500], v: [0, 0, 180], state: 'run', passes: 2, aim: [0, 0, 0], t: 0, firing: false, ph: 1, prey: null}); }""")
+    sp.wait_for_function('__dday.cine.name === "storm"', timeout=15000)
+    before = sp.evaluate(SNAP)
+    sp.wait_for_timeout(1800)
+    sp.screenshot(path=str(OUT / '20b-into-the-storm.png'))
+    check(sp.evaluate(SNAP) == before, 'segues: while one plays no clock runs, nobody moves and nothing is hurt')
+    after = sp.evaluate('(__dday.cine.finish(), ' + SNAP + ')')
+    check(after == before, 'segues: and afterwards the run is exactly as it was: battle, gun, aim, ammo, fighters, timers')
+    sp.wait_for_timeout(500)
+    sp.evaluate('__dday.battle.enemies.length = 0; __dday.battle.damage = 0')
+    sp.keyboard.press('Digit1')
+    sp.wait_for_function('__dday.cine.name === "swap"', timeout=5000)
+    check(sp.evaluate('__dday.S.station') == 'ball', 'segues: changing guns is a camera move')
+    sp.wait_for_function('!__dday.cine.on && __dday.S.mode === "play"', timeout=15000)
+    check(True, 'segues: and it ends by itself at the new guns')
+    sp.evaluate('__dday.battle.t = 226.5')
+    sp.wait_for_function('__dday.cine.name === "city"', timeout=15000)
+    check(True, 'segues: the city gets its reveal')
+    sp.wait_for_timeout(700)
+    sp.mouse.click(640, 360)
+    sp.wait_for_function('!__dday.cine.on', timeout=5000)
+    check(True, 'segues: and a click skips it')
+    sp.wait_for_timeout(400)
+    sp.evaluate("""() => { const b = __dday.battle; b.damage = 0; b.kills++; b.downed.push('fw190');
+      b.enemies.push({id: 961, kind: 'fw190', hp: 0, p: [-260, 70, -240], v: [120, -10, 90], state: 'down', fallT: 0, passes: 1, aim: [0, 0, 0], t: 0, firing: false, ph: 1}); }""")
+    sp.wait_for_function('__dday.cine.name === "kill"', timeout=15000)
+    check(True, 'segues: the first fighter down is followed down')
+    sp.wait_for_function('!__dday.cine.on', timeout=30000)
+    sp.wait_for_timeout(400)
+    sp.evaluate('__dday.battle.damage = 0; __dday.battle.enemies.length = 0; __dday.battle.t = 359.7')
+    sp.wait_for_function('__dday.cine.name === "victory"', timeout=60000)
+    check(sp.evaluate('__dday.S.mode === "cine" && __dday.battle.phase === "won"'), 'segues: the turn for home comes after the bombs and before the report')
+    sp.wait_for_function('__dday.S.mode === "results"', timeout=30000)
+    check(sp.inner_text('#resTitle').upper() == 'BOMBS ON TARGET', 'segues: and the report follows it')
+    check(not serr, 'segues: no errors ' + ' | '.join(serr[:3]))
+    sp.close()
+
     # the newsreel: real film before the run, the clock held, skippable by key and by click
     fp = b.new_page(viewport={'width': 1280, 'height': 720})
     ferr = []
     fp.on('pageerror', lambda e: ferr.append(str(e)))
     fp.on('console', lambda m: ferr.append(m.text) if m.type == 'error' else None)
-    fp.goto(BASE)
+    fp.goto(BASE + '?nocine')
     seen = fp.wait_for_function('(v => v && v.currentTime > 1.6 && [v.muted, v.loop, v.paused].join())(document.querySelector("#smoke video"))', timeout=30000).json_value()
     fp.screenshot(path=str(OUT / '00-loading-smoke.png'))
     check(seen == 'true,true,false', 'loading: a muted looping film of an airman smoking plays while the game loads')
@@ -667,7 +723,7 @@ with sync_playwright() as p:
     fp = b.new_page(viewport={'width': 1280, 'height': 720})
     fp.route('**/video/raid.mp4', lambda r: r.abort())
     fp.route('**/video/smoke.mp4', lambda r: r.abort())
-    fp.goto(BASE)
+    fp.goto(BASE + '?nocine')
     fp.wait_for_function('window.__dday && !document.querySelector("#smoke")', timeout=60000)
     check(fp.locator('#go').is_visible(), 'loading: with that film missing the title comes up anyway')
     fp.wait_for_timeout(1500)
