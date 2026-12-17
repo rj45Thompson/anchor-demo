@@ -637,6 +637,7 @@ html body.dragmode #fsBack{border:solid transparent!important;border-width:6px 1
   iv = setInterval(function () { n--; t.textContent = n; if (n <= 0) { clearInterval(iv); location.href = '../'; } }, 1000);
   document.getElementById('bravestay').onclick = function () { clearInterval(iv); el.hidden = true; }; }); })();</script>
 <style>/* held upright on a phone: the header fits and clears the notch, and the lot's buttons are thumb size (UI_PLACEMENT.md) */
+@media (pointer:fine){html.dragonly #dhow{left:114px}html.dragonly #ggarage{left:184px}}
 @media (pointer:coarse){body:not(.dragmode) #prev,body:not(.dragmode) #next,body:not(.dragmode) #drive,body:not(.dragmode) #walk{min-width:44px;min-height:44px}button.sw{width:28px!important;height:28px!important}}
 @media (pointer:coarse) and (orientation:portrait){body:not(.inrun) header{padding-top:env(safe-area-inset-top);gap:6px}body:not(.inrun) header #renderer,body:not(.inrun) header #quality{display:none!important}body:not(.inrun) header #mute,body:not(.inrun) header #motion{min-height:36px}body:not(.inrun) #salechat{top:calc(env(safe-area-inset-top) + 92px)!important}}
 </style>
