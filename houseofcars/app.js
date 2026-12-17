@@ -37,7 +37,7 @@ import { createGarage } from '../dragrace/garage_ui.js';
 import { initTouch } from '../dragrace/touch.js';
 import { showLoadFail, hideLoadFail, gfxNotice, hideGfx } from '../dragrace/strip.js';
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
-import { STRIP, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
+import { STRIP, TREE_ROW, roadsideTree, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
 import { pickRival, easeFirstWin, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
 import { clusterSVG, bindCluster, powerReserve, compactSpec } from './gauges.js';                          // UC-36: each car's own cluster
@@ -1683,10 +1683,14 @@ function buildDragStrip(scene) {
     Promise.all(['roadside-tree-a.glb', 'roadside-tree-b.glb'].map(get)).then((both) => {
       const kinds = both.map((t) => fit(t, 1 / new THREE.Box3().setFromObject(t).getSize(new THREE.Vector3()).y));
       const far = GFX_Q === 'low' ? 320 : 520;
-      for (let x = 20, i = 0; x < far; x += 46, i++) for (const side of [-1, 1]) {
-        const o = kinds[(i + (side > 0 ? 1 : 0)) % 2].clone(true), h = 7.5 + ((i * 7 + (side > 0 ? 3 : 0)) % 5); o.scale.setScalar(h);
-        o.position.set(x + (side > 0 ? 19 : 0), 0, side * (21 + (i % 3) * 3)); o.rotation.y = i * 2.3 + side; scene.add(o);
+      const crowns = kinds.map((k) => { const b = new THREE.Box3().setFromObject(k); return Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)); });   // of the unit-high tree, whichever way it is turned
+      const planted = [];
+      for (let i = 0; TREE_ROW.from_m + i * TREE_ROW.every_m < far; i++) for (const side of [-1, 1]) {
+        const kind = (i + (side > 0 ? 1 : 0)) % 2, o = kinds[kind].clone(true), h = 7.5 + ((i * 7 + (side > 0 ? 3 : 0)) % 5); o.scale.setScalar(h);
+        const at = roadsideTree(side, i, crowns[kind] * h);
+        o.position.set(at.x, 0, at.z); o.rotation.y = i * 2.3 + side; scene.add(o); planted.push(o);
       }
+      window.HOC.roadsideTrees = planted;
     }).catch((e) => console.warn('drag: the tree model did not load', e));
   }).catch((e) => console.warn('drag: the gantry and pole models did not load', e));
   // the halos' size and strength for the day (drag_fx.js haloLook): wider and brighter in the rain, set at the start of a run

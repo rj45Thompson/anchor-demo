@@ -39,6 +39,32 @@ check('index.html: every dragonly rule starts html.dragonly (nothing changes wit
 for (const [what, sel] of [['dealership title', 'header h1'], ['lot', '#showroom'], ['sales chat', '#salechat'], ['Lot button', '#back']])
   check('index.html: ' + what + ' hidden', sels.includes('html.dragonly ' + sel));
 
+// play-test 12-17: a roadside tree stood on the trackside camera (24 m out), and 2-3 s of every run was filmed from inside its leaves.
+// Every frame of a run, raced and alone, on a PC and both ways a phone is held: the camera is in no crown, and no crown is between it and the car
+{
+  const C = await import(pathToFileURL(join(root, 'houseofcars/drag_cam.js')));
+  const trees = [];
+  for (let i = 0; C.TREE_ROW.from_m + i * C.TREE_ROW.every_m < 520; i++) for (const side of [-1, 1]) for (const crown of [3, 6, 9]) trees.push({ ...C.roadsideTree(side, i, crown), r: crown, side });
+  let inside = null, between = null, frames = 0;
+  for (const aspect of [16 / 9, 915 / 412, 412 / 915]) for (const raced of [false, true]) {
+    const dir = C.makeDirector();
+    for (let d = 0, t = 0; d < 520; d += 1.5, t += 1 / 30) {
+      const car = { c: [d * 100, -600, 70], len: 540, halfWidth: 100, height: 155 };
+      C.stepDirector(dir, { left: d > 0.3, distM: d, carX: car.c[0], quarterX: 40234 }, 1 / 30);
+      const f = C.framing(dir, car, { laneY: -600, quarterX: 40234, aspect, other: raced ? { ...car, c: [car.c[0] + 400, 600, 70] } : undefined });
+      const e = [f.eye[0] / 100, f.eye[1] / 100], c = [d, -6]; frames++;
+      for (const q of trees) {
+        if (!inside && Math.hypot(e[0] - q.x, e[1] - q.z) < q.r) inside = C.shotId(dir) + ' at ' + d + ' m, tree at ' + q.x + ', ' + q.z;
+        const vx = c[0] - e[0], vz = c[1] - e[1], u = Math.max(0, Math.min(1, ((q.x - e[0]) * vx + (q.z - e[1]) * vz) / (vx * vx + vz * vz || 1)));
+        if (!between && q.side < 0 && Math.hypot(e[0] + u * vx - q.x, e[1] + u * vz - q.z) < q.r) between = C.shotId(dir) + ' at ' + d + ' m, tree at ' + q.x + ', ' + q.z;
+      }
+    }
+  }
+  check('filmed run: the camera is never inside a roadside tree' + (inside ? ' (' + inside + ')' : ''), frames > 1000 && !inside);
+  check('filmed run: no roadside tree stands between the camera and the car' + (between ? ' (' + between + ')' : ''), !between);
+  check('app.js: the roadside trees are planted where roadsideTree says', /const at = roadsideTree\(side, i, crowns\[kind\] \* h\);\s*o\.position\.set\(at\.x, 0, at\.z\)/.test(read('houseofcars/app.js')));
+}
+
 // app.js wiring
 const app = read('houseofcars/app.js');
 check('app.js: opens straight on the strip', /if \(ONLY\.on\) \{[\s\S]*?startDrag\(\{ name: key/.test(app));

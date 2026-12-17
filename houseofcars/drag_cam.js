@@ -18,6 +18,15 @@ export const STRIP = {
   pole_h_m: 10,
 };
 
+// the roadside trees' row (app.js buildDragStrip plants them). side: -1 the cameras' side, 1 the far side; i: the tree's place in its
+// row; crownM: the reach of its crown from its trunk (m). On the cameras' side the whole crown stands behind the furthest stand
+// (play-test 12-17: a tree at 24 m out stood on the trackside camera, and the run was filmed from inside its leaves)
+export const TREE_ROW = { from_m: 20, every_m: 46, out_m: 21, step_m: 3, cam_clear_m: 2 };
+export function roadsideTree(side, i, crownM) {
+  const out = (side < 0 ? Math.max(TREE_ROW.out_m, STAND.y_m + TREE_ROW.cam_clear_m + crownM) : TREE_ROW.out_m) + (i % 3) * TREE_ROW.step_m;
+  return { x: TREE_ROW.from_m + i * TREE_ROW.every_m + (side > 0 ? 19 : 0), z: side * out };
+}
+
 // the shots, in the order a run plays them. `to_m`: the car's distance down the strip (m from where it staged) at which the next
 // shot takes over. The director only moves forward through this list, so a car that rolls back never cuts back.
 export const SHOTS = [
