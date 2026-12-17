@@ -24,6 +24,7 @@ canvas{display:block;width:100vw;height:100vh}
 button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;background:#ff2fb3;color:#fff;cursor:pointer}
 @media (pointer:coarse){#hud{justify-content:flex-end;right:8px;gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
 @media (pointer:fine) and (min-width:1000px){#hud{justify-content:flex-start;left:8px;right:8px;flex-wrap:nowrap}#hud div:nth-child(3){margin-left:auto}}
+@media (pointer:coarse) and (orientation:portrait){#sideways{display:block !important}}
 </style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
@@ -33,7 +34,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><button id="over" hidden style="background:#2b2f3a;font-size:14px;padding:9px 18px;margin-top:8px">Start over from room 1</button>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="sideways" style="display:none;margin:0 0 12px;color:#22e4ff;font-size:14px">Turn your phone sideways for the best view</div><button id="go" disabled>Loading the studio…</button><button id="over" hidden style="background:#2b2f3a;font-size:14px;padding:9px 18px;margin-top:8px">Start over from room 1</button>
 <div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="voice" style="background:#2b2f3a;font-size:15px;padding:11px 20px"></button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
