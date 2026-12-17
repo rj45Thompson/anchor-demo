@@ -9,12 +9,13 @@
 (function () {
   'use strict';
   if (window.arcFit) return;
-  var d = document, de = d.documentElement, me = d.currentScript, inFrame = window.parent !== window;
+  var d = document, de = d.documentElement, me = d.currentScript, mySrc = me ? me.src : location.href,   // read now: a later <base href> moves me.src
+    inFrame = window.parent !== window;
   var touchy = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
   var shellWin = null; try { if (inFrame && window.top.__arcShell) shellWin = window.top; } catch (e) { /* framed by another site */ }
   var css = d.createElement('style');
   // the Back button is a picture (ui/back*.webp: a steel plate made with SDXL 1.0, the word baked in); its text is kept, unseen, for readers and tests
-  function art(state) { return new URL('ui/back' + state + '.webp', me ? me.src : location.href).href; }
+  function art(state) { return new URL('ui/back' + state + '.webp', mySrc).href; }
   css.textContent = ':root{--fs-w:100vw;--fs-h:100vh;--fs-h:100dvh}' +
     '#fsBack{position:fixed;z-index:2147483000;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));box-sizing:border-box;width:87px;min-width:44px;height:44px;margin:0;padding:0;overflow:hidden;' +
     '-webkit-appearance:none;appearance:none;font:800 13px/1 system-ui,sans-serif;color:transparent;text-shadow:none;background:transparent url("' + art('') + '") center/contain no-repeat;border:0;border-radius:0;box-shadow:none;outline:0;opacity:.45;cursor:pointer;' +
@@ -41,7 +42,7 @@
   }
   if (!d.querySelector('link[rel="manifest"]')) {
     var lk = d.createElement('link'); lk.rel = 'manifest';
-    lk.href = (me && me.dataset.manifest) ? new URL(me.dataset.manifest, me.src).href : new URL('manifest.webmanifest', me ? me.src : location.href).href;
+    lk.href = (me && me.dataset.manifest) ? new URL(me.dataset.manifest, mySrc).href : new URL('manifest.webmanifest', mySrc).href;
     (d.head || de).appendChild(lk);
   }
   meta('theme-color', '#120d2a'); meta('mobile-web-app-capable', 'yes'); meta('apple-mobile-web-app-capable', 'yes');
@@ -75,7 +76,7 @@
     addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href]');
       if (!a || a.target) return;
-      var u = new URL(a.href), root = new URL('../', me.src).pathname;
+      var u = new URL(a.href), root = new URL('../', mySrc).pathname;
       if (u.origin !== location.origin || u.pathname === root || u.pathname === root + 'index.html') a.target = '_top';
     }, true);
   }
@@ -112,7 +113,7 @@
       }
       if (!canFull || d.getElementById('fsPrompt')) return;
       pill = d.createElement('div'); pill.id = 'fsPrompt'; pill.textContent = 'TAP FOR FULL SCREEN';
-      pill.setAttribute('style', 'position:fixed;z-index:2147482999;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 52px);box-sizing:border-box;width:187px;height:34px;overflow:hidden;color:transparent;text-shadow:none;background:url("' + new URL('ui/fullscreen.webp', me ? me.src : location.href).href + '") center/contain no-repeat;font:800 12px/34px system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .6s');
+      pill.setAttribute('style', 'position:fixed;z-index:2147482999;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 52px);box-sizing:border-box;width:187px;height:34px;overflow:hidden;color:transparent;text-shadow:none;background:url("' + new URL('ui/fullscreen.webp', mySrc).href + '") center/contain no-repeat;font:800 12px/34px system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .6s');
       d.body.appendChild(pill); pillShow(!d.fullscreenElement);
     };
     if (d.body) mk(); else addEventListener('DOMContentLoaded', mk);
@@ -143,7 +144,7 @@
     b.id = 'fsBack'; b.type = 'button'; b.setAttribute('aria-label', 'Back'); b.textContent = '\u2190 BACK';
     b.addEventListener('click', function (e) {
       e.stopPropagation();
-      var home = new URL((me && me.dataset.home) || './', me ? me.src : location.href).href;
+      var home = new URL((me && me.dataset.home) || './', mySrc).href;
       try { if (history.length > 1 && d.referrer && new URL(d.referrer).origin === location.origin) { history.back(); return; } } catch (x) {}
       location.href = home;
     });

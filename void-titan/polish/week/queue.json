@@ -2243,10 +2243,28 @@
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
   {
+   "id": "pic-arcade-fullscreen-plate",
+   "title": "Arcade: the TAP FOR FULL SCREEN plate is invisible on a phone (fit.js resolves its picture against the page <base>, 404)",
+   "check": "py -3 polish/week/checks/models_sweep4.py arcade",
+   "state": "done",
+   "kind": "bug",
+   "why": "sweep-models-4",
+   "red_at": "2026-12-17 02:50",
+   "done_at": "2026-12-17 02:51"
+  },
+  {
+   "id": "pic-deck-memes-blurry",
+   "title": "Blueprint deck: captain_meme.gif is shown at 5.3x its pixels, nuke_blueprints.gif at 3.2x, thatescalated.jpg at 2x",
+   "check": "",
+   "state": "blocked",
+   "kind": "polish",
+   "why": "sharper copies are a download, shrinking the slides is RJ taste"
+  },
+  {
    "id": "sweep-models-4",
    "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -2523,6 +2541,14 @@
   {
    "id": "review-front-page-5",
    "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "sweep-models-5",
+   "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
    "state": "open",
    "kind": "review",
