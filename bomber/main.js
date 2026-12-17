@@ -192,18 +192,24 @@ function tileSet(key, max) {
     },
   };
 }
-const warn = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.88, 0.88).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.3, depthWrite: false }), W * H);
+/* drawn over the props: the camera is tilted, and a crate or lantern in front of a tile would otherwise hide that it is about to explode */
+const warnTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.beginPath(); x.roundRect(4, 4, 56, 56, 12); x.fillStyle = 'rgba(255,255,255,.3)'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const warn = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2414, map: warnTex, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }), W * H);
+warn.renderOrder = 6;
 warn.frustumCulled = false; for (let i = 0; i < W * H; i++) warn.setMatrixAt(i, PARKED); scene.add(warn);
 const warnM = new THREE.Matrix4();
 function drawWarn(v, now) {
   const seen = new Set();
   for (const b of v.bombs) if (b.range) for (const [x, y] of blastCells(v.grid, b)) seen.add(y * W + x);
+  for (const f of v.flames) seen.add(f.y * W + f.x);   // and the tiles that are on fire right now
   if (v.winner === null && (v.t || 0) > ROUND - 1.5) {   // and where the next sudden-death stones will land
     let n = 0; for (const [x, y] of SPIRAL) { if (v.grid[y][x] === 3 || v.grid[y][x] === 1) continue; seen.add(y * W + x); if (++n === 3) break; }
   }
   let i = 0; for (const k of seen) { const p = WORLD(k % W, Math.floor(k / W)); warn.setMatrixAt(i++, warnM.makeTranslation(p.x, 0.03, p.z)); }
   for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
-  warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.26 + Math.sin(now * 7) * 0.09;
+  warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.5 + Math.sin(now * 7) * 0.15;
 }
 // The name of a charm, popping up over whoever just took it.
 const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Survive one blast', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
