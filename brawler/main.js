@@ -88,7 +88,7 @@ addEventListener('pointerdown', () => A.unlock(), true);
 addEventListener('resize', () => view.resize());
 
 function setClose(on) {
-  view.close = on;
+  view.close = on; $('#keyhints').style.display = on ? 'none' : '';
   $('#strikes').hidden = !on;
   $('#closeBtn').textContent = on ? 'Wide' : 'Close-up';
 }

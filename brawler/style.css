@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 #top { position: absolute; right: max(72px, calc(env(safe-area-inset-right) + 72px)); top: max(8px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 #place { font-size: clamp(12px, 1.8vw, 17px); text-transform: uppercase; letter-spacing: .08em; text-shadow: 2px 2px 0 #14101c; }
 #money { display: flex; align-items: center; gap: 7px; font-size: 22px; text-shadow: 2px 2px 0 #14101c; }
-#money img { width: 28px; height: 28px; }
+#money img { width: 28px; height: 28px; image-rendering: pixelated; }
 #boss { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(460px, 56vw); text-align: center; }
 #boss b { display: block; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; text-shadow: 2px 2px 0 #14101c; }
 #pauseBtn { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 52px; height: 52px; pointer-events: auto; }

@@ -6,6 +6,7 @@ import {Debris} from './debris.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact} from '../anim/anim.js';
 import {loadFx} from '../vfx/lib/fx.js';
+import {coinSprites} from '../void-titan/coinsprite.js';   // RJ 12-17: the same spinning pixel coin as the Boss Ripper fight
 const T = window.THREE;
 
 const ramp = (() => {
@@ -857,20 +858,31 @@ export class View {
     }
     for (const [id, m] of this.objs) if (!seen.has(id)) { this.scene.remove(m); this.objs.delete(id); }
     seen.clear();
+    if (!this.coinSpr) { this.coinSpr = coinSprites(T, {R: 0.28, max: 200, fly: 0.24}); this.scene.add(this.coinSpr.mesh); this.scene.add(this.coinSpr.stars); this.coinState = new Map(); }
+    const cs = this.coinSpr; cs.begin(this.cam); let nc = 0;
     for (const c of g.coins) {
       seen.add(c.id);
+      if (!c.heal) {   // quarters: Boss Ripper's spinning pixel coin, always facing the camera
+        let st = this.coinState.get(c.id);
+        if (!st) { st = {id: c.id, ph: (c.id * 2.399) % 6.283, fly: -1, rest: false, sc: 1}; this.coinState.set(c.id, st); }
+        st.dx = c.x; st.dy = c.y + 0.12; st.z = c.z;
+        if (nc < 200) cs.put(nc++, st, dt, time);
+        continue;
+      }
       let m = this.coins.get(c.id);
       if (!m) {
         m = new T.Group();
-        if (c.heal && props) m.add(propModel('food'));
-        else if (c.heal) {   // a dumpling
+        if (props) m.add(propModel('food'));
+        else {   // a dumpling
           part(m, ball(), 0xfff1d0, [0.25, 0.19, 0.2], [0, 0.06, 0], 0.02);
           part(m, cone(), 0xfff1d0, [0.11, 0.17, 0.09], [0, 0.29, 0], 0.016);
-        } else part(m, tube(), 0xffd23f, [0.19, 0.06, 0.19], [0, 0, 0], 0.02).rotation.x = Math.PI / 2;
+        }
         this.coins.set(c.id, m); this.scene.add(m);
       }
       m.position.set(c.x, c.y + 0.12, c.z); m.rotation.y = time * 6 + c.id;
     }
+    cs.end(nc, dt);
+    for (const id of this.coinState.keys()) if (!seen.has(id)) this.coinState.delete(id);
     for (const [id, m] of this.coins) if (!seen.has(id)) { this.scene.remove(m); this.coins.delete(id); }
     for (const s of this.sparks) {
       s.t += dt; s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.vx *= Math.exp(-7 * dt); s.vy *= Math.exp(-7 * dt);

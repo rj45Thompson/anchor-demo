@@ -58,12 +58,13 @@ export function starStrip() {
 // an unlit pixel material that shows frame aFrame (a per-instance attribute) of a horizontal strip of `frames` cells
 function stripMaterial(THREE, canvas, frames, key) {
  const tex = new THREE.CanvasTexture(canvas);
- tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
+ tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace; else tex.encoding = THREE.sRGBEncoding;   // r128 games (Suds & Thunder) have no colorSpace
+ const UVN = +THREE.REVISION < 151 ? 'vUv' : 'vMapUv';   // the map's uv varying was renamed in r151
  const mat = new THREE.MeshBasicMaterial({map: tex, alphaTest: .5, fog: false});
  mat.onBeforeCompile = sh => {
   const v0 = sh.vertexShader;
   sh.vertexShader = v0.replace('#include <common>', '#include <common>\nattribute float aFrame;')
-   .replace('#include <uv_vertex>', `#include <uv_vertex>\n\tvMapUv.x = (vMapUv.x + aFrame) / ${frames}.0;`);
+   .replace('#include <uv_vertex>', `#include <uv_vertex>\n\t${UVN}.x = (${UVN}.x + aFrame) / ${frames}.0;`);
   if (sh.vertexShader.split('aFrame').length !== 3) throw new Error('coinsprite: the three.js basic shader no longer has <common>/<uv_vertex> to hook the frame into')};
  mat.customProgramCacheKey = () => key;
  return mat}
