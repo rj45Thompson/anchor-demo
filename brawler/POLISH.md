@@ -190,3 +190,4 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - Trap: a CSS id #story is the opener, so the title buttons use #mstory; tests reload to the PRESS START screen first.
 - RJ 12-17 (via lobby master): Suds & Thunder is to be ported to Unreal 5.7 and brought back to the web. Keep anim/state.js data-driven: states, transitions, blend times and notifies as JSON (anim/graphs/<name>.json), so Unreal's state machine can be exported into the same format. Plan: games-polish/BURNDOWN.md row 22.
 - DONE 5 Dez re-rolled by the Tripo session (clean gloves); installed as models/dez.glb and models/hq/dez.glb.
+- DONE 12-17 jump kick went the wrong way after turning in the air: act() ignored the stick while in the jump state, so face stayed the take-off way. Check: tests/jumpkick.mjs

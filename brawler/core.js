@@ -504,6 +504,7 @@ function act(g, f, inp) {
   const pressed = (k) => inp[k] && !f.prev[k];
   for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18};
   if (inp.move && inp.move !== f.prev.move && MOVES[inp.move]) f.buffer = {k: 'move', move: inp.move, t: 0.25};
+  if (f.state === 'jump' && Math.abs(inp.x || 0) > 0.15) f.face = inp.x < 0 ? -1 : 1;   // steering in the air turns you, so the jump kick goes where the stick points
   if (f.state === 'jump' && f.buffer && (f.buffer.k === 'kick' || f.buffer.k === 'punch')) {
     f.buffer = null; set(f, 'attack', 'jumpkick'); f.vx = f.face * 5.5;
     g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id});
