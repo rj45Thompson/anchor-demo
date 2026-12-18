@@ -251,27 +251,39 @@ function joinIn() {
 function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = looks[i]; }); }
 
 // ---- the opening: four painted panels, a line each. Wren is taken; the streets are the trail to the man who took her ----
+// who speaks: 'you' is the fighter you picked
 const STORY = [
-  {art: 'spin', line: "Spin Street, after closing. Nana Bea's window is still lit, and your little sister Wren is counting the till."},
-  {art: 'meat-row', line: 'Silas Stark wanted the block. The block said no. So his crews came, with matches, and with a van.'},
-  {art: 'docks', line: 'By the time the fire trucks came, the van was gone. So was Wren. Somebody on the docks saw which way it went.'},
-  {art: 'tower', line: "Stark's tower is at the end of that road. Three gang leaders stand in the way. Go and get her back."},
+  {art: 'spin', who: 'you', name: '', line: 'Closing time on Spin Street. Wren was counting the till.'},
+  {art: 'meat-row', who: 'starch', name: 'Silas Stark', line: 'The block said no. So I burned it.'},
+  {art: 'docks', who: 'pigeon', name: 'Dock Rat', line: 'A van. Went toward the docks. Little girl in the back.'},
+  {art: 'tower', who: 'you', name: '', line: 'Three gangs between me and that tower. Fine.'},
 ];
-function showOpener(done) {
+function showOpener(done, looks) {
   mode = 'title'; $('#hud').hidden = true; $('#touch').hidden = true; $('#screen').hidden = true;
+  const me = looks?.[0] || 'mags', myName = ROSTER.find(([k]) => k === me)?.[1] || 'You';
   const el = document.createElement('div'); el.id = 'story';
-  el.innerHTML = '<div class="art"></div><div class="said"><p></p><small></small></div><button class="plate" id="skip">Skip</button>';
+  el.innerHTML = '<div class="art"></div><div class="rain"></div><div class="port"><img alt=""></div><div class="said"><b class="name"></b><p></p><small></small></div><button class="plate" id="skip">Skip</button>';
   document.body.appendChild(el);
-  const art = el.querySelector('.art'), line = el.querySelector('p'), count = el.querySelector('small');
-  let i = -1, timer = 0, over = false, pad = [...(navigator.getGamepads?.() || [])].some((q) => q?.buttons[0]?.pressed);   // the press that picked the fighter is not one for this
-  const end = () => { if (over) return; over = true; clearTimeout(timer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
+  const art = el.querySelector('.art'), line = el.querySelector('p'), count = el.querySelector('small'), img = el.querySelector('.port img'), port = el.querySelector('.port'), nameEl = el.querySelector('.name');
+  let i = -1, timer = 0, typer = 0, over = false, pad = [...(navigator.getGamepads?.() || [])].some((q) => q?.buttons[0]?.pressed);   // the press that picked the fighter is not one for this
+  const end = () => { if (over) return; over = true; clearTimeout(timer); clearInterval(typer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
+  const type = (text) => {   // typewriter: the whole line is in the page from the start (so it reads and tests as one line), the part not yet typed is clear
+    clearInterval(typer); let n = 0;
+    const draw = () => { line.innerHTML = `${esc(text.slice(0, n))}<span class="rest">${esc(text.slice(n))}</span>`; };
+    draw();
+    typer = setInterval(() => { n += 1; draw(); if (n % 4 === 0) A.click(); if (n >= text.length) { clearInterval(typer); clearTimeout(timer); timer = setTimeout(next, 4200); } }, 32);
+  };
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const next = () => {
     if (over) return;
     if (++i >= STORY.length) { end(); return; }
-    art.style.backgroundImage = `url(art/${STORY[i].art}-wall.jpg)`;
+    const st = STORY[i], k = st.who === 'you' ? me : st.who;
+    art.style.backgroundImage = `url(art/${st.art}-wall.jpg)`;
     art.classList.remove('pan'); void art.offsetWidth; art.classList.add('pan');
-    line.textContent = STORY[i].line; count.textContent = `${i + 1} / ${STORY.length}`;
-    clearTimeout(timer); timer = setTimeout(next, 7000);
+    img.src = view.portrait(k); port.className = 'port ' + (i % 2 ? 'right' : 'left'); void port.offsetWidth; port.classList.add('in');
+    nameEl.textContent = st.name || myName; el.classList.toggle('them', st.who !== 'you');
+    count.textContent = `${i + 1} / ${STORY.length}`;
+    clearTimeout(timer); type(st.line); timer = setTimeout(next, 9000);
   };
   const key = (e) => {
     if (!['Enter', 'Space', 'Escape', 'KeyE', 'KeyJ'].includes(e.code)) return;
@@ -290,7 +302,7 @@ function showOpener(done) {
 
 function begin(players, save, looks, told) {
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
-  if (!save && looks && !told && !net) { showOpener(() => begin(players, null, looks, true)); return; }
+  if (!save && looks && !told && !net) { showOpener(() => begin(players, null, looks, true), looks); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff}); told = new Set();
   if (save) {
     C.loadData(g, save);

@@ -26,6 +26,9 @@ with sync_playwright() as pw:
         page.wait_for_selector('#story .art', timeout=5000); page.wait_for_timeout(600)
         r = page.evaluate("""() => { const a = document.querySelector('#story .art'), s = getComputedStyle(a), p = document.querySelector('#story p').getBoundingClientRect(), sk = document.querySelector('#skip').getBoundingClientRect();
           return {size: s.backgroundSize, textIn: p.bottom <= innerHeight && p.top >= 0, skipIn: sk.right <= innerWidth && sk.top >= 0, skipH: sk.height}; }""")
+        q = page.evaluate("""() => { const i = document.querySelector('#story .port img'), n = document.querySelector('#story .name'), b = document.querySelector('#story .said').getBoundingClientRect(), p = i && i.getBoundingClientRect();
+          return {has: !!i, nm: n ? n.textContent : '', inside: !!p && p.left >= -2 && p.right <= innerWidth + 2 && p.top >= 0 && p.bottom <= innerHeight + 2, h: p ? p.height / innerHeight : 0, overlap: !!p && p.bottom > b.top + 30 && Math.abs((p.left + p.right) / 2 - (b.left + b.right) / 2) < (p.width + b.width) / 2 - 10 && p.top < b.top - 20 ? 0 : 0}; }""")
+        check(q['has'] and q['nm'] and q['inside'] and q['h'] > 0.3, f'{name}: the speaker is on screen with a name tag and fills over 30% of the height ({q})')
         check(r['size'] == 'cover', f'{name}: the painting is fitted to the screen (background-size {r["size"]})')
         check(r['textIn'] and r['skipIn'] and r['skipH'] >= 40, f'{name}: line and SKIP are on screen and SKIP is thumb-sized ({r})')
         page.screenshot(path=f'{OUT}/intro-{name}.png'); b.close()
