@@ -114,6 +114,13 @@ export const KINDS = {
   starch:  {name: 'Silas Stark', hp: 640, speed: 3.9, size: 1.5, team: 1, dmg: 0.62, coins: [250, 250], wait: [0.7, 1.3], block: 0.2, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge']},
 };
 
+// how each kind fights, beyond the moves it knows: where it waits, how fast it circles, how much it guards, and whether it backs off after a blow
+const AI = {
+  pigeon:  {circle: 3.8, wobble: 1.8, speed: 0.85, guard: 0, retreat: 0},   // swarms and circles wide, from every side
+  baker:   {circle: 1.7, wobble: 0.3, speed: 0.5, guard: 0, retreat: 0},    // slow, crowds you and stays on top of you
+  karate:  {circle: 5.2, wobble: 0.6, speed: 0.75, guard: 0, retreat: 1.1}, // keeps its distance, jumps in, backs off after a blow
+  presser: {circle: 2.6, wobble: 0.5, speed: 0.55, guard: 0.28, retreat: 0},// holds a guard and counters
+};
 export const QUIPS = {
   pigeon: ['This is not over.', 'They will come for you.', 'You should have stayed home.', 'Walk away while you can.', 'Docks belong to us.'],
   baker: ['She will hear about this.', 'You hit hard.', 'Meat Row never forgets.', 'Stay off this street.', 'Next time, bring more.'],
@@ -181,6 +188,8 @@ function makeFighter(g, kind, x, z) {
   if (k.weapon) f.hold = {kind: k.weapon, hp: 9999};
   return f;
 }
+
+export function spawnForTest(g, kind, x, z) { const f = makeFighter(g, kind, x, z); g.fighters.push(f); return f; }
 
 export function newGame(opts = {}) {
   const g = {seed: opts.seed ?? 12345, nextId: 1, t: 0, area: null, fighters: [], objects: [], coins: [], flying: [], events: [],
@@ -578,7 +587,8 @@ function think(g, f, dt) {
     f.goal = {move, patience: 3.5};
     // until the first leader falls only two come in at once; the rest circle and wait their turn
     if (!g.beaten.length && !k.boss && g.fighters.filter((o) => o !== f && o.team === 1 && (o.state === 'attack' || (o.goal && o.goal.move))).length >= 2) f.goal = null;
-    if (target.state === 'attack' && Math.abs(dx) < 2.2 && rand(g) < k.block) { f.goal = {block: 0.7}; }
+    if (target.state === 'attack' && Math.abs(dx) < 2.2 && rand(g) < k.block + (AI[f.kind]?.guard || 0)) { f.goal = {block: 0.7}; }
+    else if (rand(g) < (AI[f.kind]?.guard || 0) * 0.35) { f.goal = {block: 0.5}; }
   }
   const goal = f.goal;
   if (goal && goal.block) {
@@ -600,17 +610,19 @@ function think(g, f, dt) {
     if (inRange && target.state !== 'down' && target.inv <= 0 && crowd < 2) {
       f.face = dx < 0 ? -1 : 1; f.goal = null;
       if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = 8.5; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
-      else startMove(g, f, goal.move);
+      else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; }
       return;
     }
     if (goal.patience <= 0) f.goal = null;
   } else {   // circling while waiting for the next go
-    tx = target.x + side * (2.6 + (f.id % 3) * 0.5); tz = clamp(target.z + Math.sin(g.t * 0.9 + f.id) * 1.2, 0.3, DEPTH);
+    const ai = AI[f.kind] || {circle: 2.6, wobble: 1.2, speed: 0.6, retreat: 0};
+    tx = target.x + side * (ai.circle + (f.id % 3) * 0.4) * (f.retreatT > 0 ? 1.5 : 1); tz = clamp(target.z + Math.sin(g.t * 0.9 + f.id) * ai.wobble * 1.3, 0.3, DEPTH);
+    if (f.retreatT > 0) f.retreatT -= dt;
   }
   const mx = tx - f.x, mz = tz - f.z, d = Math.hypot(mx, mz);
   f.face = dx < 0 ? -1 : 1;
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
-  const sp = k.speed * walkFactor(f) * (goal ? 1 : 0.6) * (f.enraged ? 1.2 : 1);
+  const sp = k.speed * walkFactor(f) * (goal ? 1 : (AI[f.kind]?.speed ?? 0.6)) * (f.enraged ? 1.2 : 1);
   f.vx = mx / d * sp; f.vz = mz / d * sp * 0.8;
   if (f.state !== 'walk') set(f, 'walk');
 }
