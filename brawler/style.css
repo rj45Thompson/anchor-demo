@@ -232,3 +232,11 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #fade.on { opacity: 1; }
 #trail .tp { height: 74px; width: auto; vertical-align: middle; margin-right: 10px; }
 #trail b { color: #ff6b9a; font-family: "Chakra Petch", sans-serif; letter-spacing: .08em; text-transform: uppercase; margin-right: 6px; }
+
+/* the foe bar: top centre, name over a wide bar, in the game's font */
+#foe { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(340px, 36vw); text-align: center; }
+#foe b { display: block; font-weight: 700; font-size: clamp(15px, 2.2vw, 22px); letter-spacing: .14em; color: #fff8e7; text-shadow: 2px 2px 0 #14101c, 0 0 10px #ff2d6f; }
+#foe .meter { height: 18px; border-width: 3px; }
+#foe .meter i { background: #ff5a5f; border-bottom-color: #a3282c; }
+#foe .meter u { background: #f3d36b; }
+@media (orientation: portrait) { #foe { top: 54px; width: min(300px, 64vw); } }

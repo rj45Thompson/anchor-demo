@@ -756,12 +756,14 @@ function hud(dt) {
     s.el.style.top = Math.max(s.el.offsetHeight + 56, at.y) + 'px';
   }
   {
+    // Final Fight: whoever you hit last has a big bar at the top with their name (bosses keep the one along the bottom)
     const f = pip && g.fighters.find((o) => o.id === pip.id), show = f && f.state !== 'ko' && !C.KINDS[f.kind].boss && (pip.t -= dt) > 0;
-    $('#pip').hidden = !show;
+    $('#foe').hidden = !show;
     if (show) {
-      const at = view.screen(f.x, f.y + 2.05 * C.KINDS[f.kind].size, f.z);
-      $('#pip').style.left = at.x + 'px'; $('#pip').style.top = at.y + 'px';
-      $('#pip i').style.transform = `scaleX(${Math.max(0, f.hp / C.maxHp(f))})`;
+      const nm = C.KINDS[f.kind].name.toUpperCase();
+      if ($('#foe b').textContent !== nm) $('#foe b').textContent = nm;
+      const k = Math.max(0, f.hp / C.maxHp(f));
+      $('#foe i').style.transform = `scaleX(${k})`; $('#foe u').style.transform = `scaleX(${Math.min(1, k + 0.12)})`;
     }
   }
   {   // somebody winding up at you wears a mark: white can be blocked, red has to be got out of the way of
