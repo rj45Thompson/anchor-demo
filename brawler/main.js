@@ -261,12 +261,12 @@ function showTitle() {
   $('#versus').onclick = showVersus;
   $('#phones').onclick = showPhones;
   if (save) $('#cont').onclick = () => begin(1, save);
-  $('#one').onclick = () => { if (save && !confirmNew) { confirmNew = true; $('#one').textContent = 'Erase the save and start?'; } else { confirmNew = false; localStorage.removeItem(SAVE_KEY); begin(1, null); } };
+  // New game always opens the fighter pick; an old run is only thrown away once a fighter is chosen
+  $('#one').onclick = () => showSelect(1, (picked) => { localStorage.removeItem(SAVE_KEY); begin(1, null, picked); });
   if ($('#two')) $('#two').onclick = () => begin(2, save);
   $('#how').onclick = () => showHow(showTitle);
   $('#online').onclick = () => showOnline();
 }
-let confirmNew = false;
 
 // ---- versus ----
 function showVersus() {
