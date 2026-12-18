@@ -125,7 +125,7 @@ export const QUIPS = {
 };
 
 export const AREAS = {
-  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3,
+  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, doors: [['laundry', 25.4, 2]],
            objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
   yards:  {name: 'The Docks', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
            objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
@@ -136,6 +136,7 @@ export const AREAS = {
            objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
   tower:  {name: 'Stark Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
            objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
+  laundry: {name: "Nana Bea's Back Room", length: 15, inside: true, rest: 9, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 25.4]], objects: [['crate', 6, 0.8], ['barrel', 12, 0.6]]},
   pit:    {name: 'The Pit', length: 20, gang: [], max: 0, total: 0,
            objects: [['barrel', 3, 0.6], ['pipe', 10, 0.8], ['barrel', 17, 0.6], ['crate', 10, 3.6]]},
 };
@@ -285,6 +286,7 @@ export function rest(g) {
 export function placeAt(g, p) {
   const A = AREAS[g.area];
   if (A.rest != null && Math.abs(p.x - A.rest) < 1.3 && p.z < 1.3) return {type: 'rest'};
+  for (const [to, x, at] of A.doors || []) if (Math.abs(p.x - x) < 1.4 && p.z < 1.6) return {type: 'door', to, at, back: !!A.inside};
   for (const [id, x] of A.shops || []) if (Math.abs(p.x - x) < 1.5 && p.z < 1.3) return {type: 'shop', id};
   return null;
 }

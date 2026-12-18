@@ -223,6 +223,7 @@ const THEMES = {
   pit:    {sky: ['#0d0306', '#3a070d'], walls: [0x2e1417, 0x1f1a1d, 0x35171a, 0x221b1f], walk: 0x1c1416, road: 0x0f0a0b, lit: '#d0453a', neon: ['#ff3b30', '#ffb020'], signs: ['NO RULES', 'THE PIT', 'BETS', 'EXIT']},
   tower:  {sky: ['#07030f', '#2b0b45'], walls: [0x241838, 0x30203f, 0x1d1230, 0x35264a], walk: 0x1a1623, road: 0x120d1c, lit: '#c47ae0', neon: ['#b23bff', '#ff2d6f'], signs: ['STARK', 'PRIVATE', 'VAULT', 'NO ENTRY', 'STARK'], tall: true},
 };
+THEMES.laundry = {...THEMES.pit, rest: 'BACK ROOM'};   // the room behind Nana Bea's: the Pit's painting, her resting spot
 const SHOP_SIGNS = {dumpling: ['LUCKY NOODLE', 0xff3b30], gym: ['IRON LUNG GYM', 0x22e4ff], books: ['BACK ROOM DOJO', 0xb23bff]};
 
 function seeded(n) { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
@@ -335,7 +336,7 @@ function landmark(g, id, x) {
 const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit: 10};
 
 // streets that have their painted level art (generated in Meshy): the wall behind the fighters and the ground they stand on
-const PAINTED = {spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
+const PAINTED = {laundry: 'pit', spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
 const ART_PX = {ledger: 954, tower: 734, pit: 644};   // how wide each painting is, where it is not the full 994: cut at its own repeat
 const INDOORS = ['tower', 'pit'];
 const texLoader = new T.TextureLoader();
@@ -404,6 +405,7 @@ function paintedArea(id, L) {
   const A = AREAS[id];
   for (const [sid, x] of A.shops || []) g.add(neonSign(SHOP_SIGNS[sid][0], SHOP_SIGNS[sid][1], x));
   if (A.rest != null) g.add(neonSign(THEMES[id].rest, id === 'ledger' ? 0x3dff6a : 0xffa53a, A.rest));
+  for (const [to, x] of A.doors || []) g.add(neonSign(A.inside ? 'STREET' : 'BACK ROOM', 0x22e4ff, x));   // a door you can walk through
   weather(g, wallT, W, from, span, LAMPS[name], PX, INDOORS.includes(name));
   return {group: g, sky: ['#05060a', '#0b0a10']};
 }

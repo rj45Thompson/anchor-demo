@@ -475,6 +475,7 @@ async function hostRoom(versus = false) {
         const q = g.players[1]; if (!q || mode !== 'play' && mode !== 'shop' && mode !== 'pause') return;
         const before = g.events; g.events = [];
         if (d.what === 'rest') { C.rest(g); writeSave(); }
+        if (d.what === 'door' && C.AREAS[d.to]) goDoor(d.to, d.at);
         if (d.what === 'buy' && C.SHOPS[d.shop]?.items.some((it) => it.id === d.item)) {
           const r = C.buy(g, q, d.shop, d.item);
           if (r === 'known') q.special = d.item;
@@ -617,7 +618,13 @@ function showShop(id, buyer = 0, msg = '') {
   $('#back').onclick = resume;
 }
 
+// a door: a short fade, then the same fighters are in the next room (or back out on the street by the door they used)
+function goDoor(to, at) {
+  const f = $('#fade'); f.classList.add('on');
+  setTimeout(() => { C.enterArea(g, to, at + 2.4); view.areaId = null; banner(C.AREAS[to].name); setTimeout(() => f.classList.remove('on'), 80); }, 230);
+}
 function usePlace() {
+  if (place.type === 'door') { if (net?.role === 'guest') net.room.ask({what: 'door', to: place.to, at: place.at}); else goDoor(place.to, place.at); return; }
   if (place.type === 'shop') { showShop(place.id); return; }
   if (net?.role === 'guest') { net.room.ask({what: 'rest'}); banner('Rested and saved'); return; }
   g.events = []; C.rest(g); A.sfx(g.events); writeSave();
@@ -763,7 +770,7 @@ function hud(dt) {
   const lift = !place && mode === 'play' && canTeachGrab();
   pr.hidden = !place && !lift;
   if (place || lift) {
-    const text = lift ? (touchy ? 'GRAB picks it up' : 'Pick it up  [I]') : (place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
+    const text = lift ? (touchy ? 'GRAB picks it up' : 'Pick it up  [I]') : (place.type === 'door' ? (place.back ? 'Back out to the street' : 'Go in') : place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
     if (pr.textContent !== text) pr.textContent = text;
   }
   $('[data-pad=special]').hidden = false;
@@ -780,7 +787,7 @@ function canTeachGrab() {
 
 // ---- loop ----
 let slowT = 0;   // the blow that finishes a boss, or a round, is watched in slow motion
-const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : g.area;
+const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : C.AREAS[g.area].inside ? 'spin' : g.area;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
