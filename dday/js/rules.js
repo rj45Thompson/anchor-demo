@@ -301,6 +301,12 @@ export const FIRED_GAP = 11;
 
 export function newCrew() { return {at: 0, hurt: 0, kills: 0, lastKill: -99, swore: -99, swears: 0}; }
 export const JAMMED = "It's fucking jammed!";
+// a different one each time until all have been heard (no-repeat bag)
+const JAMMED_LINES = [JAMMED, "Goddamn it, the gun's jammed!", "Jammed! Fucking thing's seized up!", "Shit! Shit! She's jammed solid!", "The fucking gun's jammed! Clear it, clear it!", "Son of a bitch, it's jammed!"];
+export function jammedLine(c) {
+  if (!c.jamBag?.length) c.jamBag = JAMMED_LINES.slice().sort(() => Math.random() - 0.5).filter((l) => l !== c.jamLast);
+  return (c.jamLast = c.jamBag.pop());
+}
 
 // what the crew says this frame: [{who, text}]. ev is stepBattle's events, gun the mount being manned.
 export function stepCrew(c, b, ev, gun) {
@@ -323,7 +329,7 @@ export function stepCrew(c, b, ev, gun) {
     c.swore = b.t;
   }
   // once a jam: the man on that gun, not again for coming back to it
-  if (gun.locked && !gun.called && b.phase === 'run') { gun.called = true; out.push({who: 'GUNNER', text: JAMMED}); }
+  if (gun.locked && !gun.called && b.phase === 'run') { gun.called = true; out.push({who: 'GUNNER', text: jammedLine(c)}); }
   return out;
 }
 
