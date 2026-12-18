@@ -147,6 +147,8 @@ function lunge(f) {
 }
 const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r', foreR: 'shoulder_r', upperL: 'shoulder_l', foreL: 'shoulder_l', thighR: 'leg_r', shinR: 'leg_r', thighL: 'leg_l', shinL: 'leg_l'};
 // the clip that goes with what the rules say the fighter is doing
+// how fast each travelling clip carries the body (m/s, measured from the capture, anim/clips)
+const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
@@ -162,8 +164,11 @@ function animate(p, f, dt) {
       p.clip = null;
     }
   } else if (a.state !== 'ragdoll') {
-    const want = s === 'walk' ? (f.vx * f.face < -0.2 ? 'retreat' : 'advance') : s === 'block' ? 'block_high' : s === 'jump' ? 'jump' : 'guard';
-    if (p.clip !== want) { p.clip = want; a.play(want, {fade: s === 'hurt' ? 0.25 : 0.18}); }
+    // locomotion locked to the ground: the walk or run clip is played at the rate that makes its stride match how fast the body really moves
+    const v = Math.hypot(f.vx, f.vz), run = v > 2.3;
+    const want = s === 'walk' ? (f.vx * f.face < -0.2 ? 'retreat' : run ? 'run' : 'walk') : s === 'block' ? 'block_high' : s === 'jump' ? 'jump' : 'guard';
+    if (p.clip !== want) { p.clip = want; p.track = a.play(want, {fade: s === 'hurt' ? 0.25 : 0.18}); }
+    if (s === 'walk' && p.track) { const cs = CLIP_SPEED[want]; if (cs) p.track.speed = Math.min(2.2, Math.max(0.35, v / cs * (window.__strideK || 1))); }
   } else if (['idle', 'walk'].includes(s)) { a.reset(); p.clip = null; }
   p.was = s;
   a.update(dt);
