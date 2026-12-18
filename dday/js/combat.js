@@ -1,5 +1,6 @@
 // The fighters on screen: their aircraft, their fire, smoke, fireballs and the arrow that points at the nearest one.
 import * as THREE from 'three';
+import {uniform, color as tslColor, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat} from 'three/tsl';
 import {makePlane} from './planes.js';
 import {ENEMY, clockOf} from './rules.js';
 import {HIDDEN} from './guns.js';
@@ -137,10 +138,15 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   });
   // and their skins give off a little light of their own, enough to read as aeroplanes up close
   const lit = new Map();
+  const skinK = uniform(0.85), rimK = uniform(0.35), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
   const litSkin = (mat) => {
     if (!lit.has(mat)) {
       const c = mat.clone();
-      if (c.emissive && !c.transparent) { c.emissive.set(0x7f92b8); c.emissiveMap = c.map || null; c.emissiveIntensity = 0.85; }
+      if (c.emissive && !c.transparent) {
+        c.emissive.set(0x7f92b8); c.emissiveMap = c.map || null; c.emissiveIntensity = 0.85;
+        // moon and starlight on the skin: one shared rim (fresnel) for every fighter, brighter as the reticle nears one, no lights per plane
+        if (!c.map) c.emissiveNode = tslColor(0x7f92b8).mul(skinK).add(tslColor(0xbcd2ff).mul(pow(tslFloat(1).sub(saturate(dot(normalView, positionViewDirection))), 3)).mul(rimK));
+      }
       lit.set(mat, c);
     }
     return lit.get(mat);
@@ -214,7 +220,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   return {
     boom, puff,
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
-    veil(skin, glow) { glintK = glow; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = 0.85 * skin; },
+    veil(skin, glow) { glintK = glow; skinK.value = 0.85 * skin; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = 0.85 * skin; },
     // the play script holds this at 0 or 1 to read a frame; null is the real, intermittent sun
     forceGlint: null,
     glints: () => [...planes].map(([id, g]) => ({id, opacity: g.userData.flash.visible ? g.userData.flash.material.opacity : 0})),
@@ -327,7 +333,11 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           fire.add(from, p.fromArray(e.v), 0.09, 4, 7, 1);
         }
       }
-      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); planes.delete(id); }
+      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); g.userData.glint?.material.dispose(); g.userData.flash?.material.dispose(); planes.delete(id); }
+      // the rim brightens as the reticle nears a fighter (visual only)
+      camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
+      for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
+      rimK.value += ((0.35 + 1.1 * near) * glintK - rimK.value) * Math.min(1, dt * 8 + 0.02);
       let n = 0;
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];
