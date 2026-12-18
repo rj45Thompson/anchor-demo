@@ -1,5 +1,6 @@
 // Suds & Thunder: the rules without a browser. node brawler/brawler.test.mjs
 import * as C from './core.js';
+import {BARKS} from './barks.js';
 
 let bad = 0, n = 0;
 const check = (c, what) => { n++; if (!c) { bad++; console.log('FAIL ' + what); } else console.log('ok   ' + what); };
@@ -80,7 +81,7 @@ const hold = (f) => { f.frozen = true; };
 { const {g, p, e} = setup(); hold(e); e.hp = 1;
   const ev = press(g, 'punch', 0.5);
   check(e.state === 'ko', 'zero health is a knockout');
-  check(ev.some((v) => v.type === 'quip' && C.QUIPS.pigeon.includes(v.text)), 'a beaten pigeon says a line');
+  check(ev.some((v) => v.type === 'quip' && BARKS.pigeon.ko.includes(v.text)), 'a beaten pigeon says a line');
   check(g.coins.length > 0, 'a beaten pigeon drops quarters');
   p.x = e.x; run(g, 3, {}); p.x = g.coins[0]?.x ?? p.x;
   for (let i = 0; i < 40 && g.coins.length; i++) { p.x = g.coins[0].x; p.z = g.coins[0].z; run(g, 0.2); }

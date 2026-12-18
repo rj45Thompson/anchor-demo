@@ -1,3 +1,4 @@
+import {pick, nameFor} from './barks.js';
 // Suds & Thunder: the rules, no DOM. x runs along the street in metres, z is depth (0 back wall .. DEPTH front), y is height.
 // step(game, dt, inputs) advances the game; what happened this step is in game.events for sound and effects.
 
@@ -176,6 +177,7 @@ function makeFighter(g, kind, x, z) {
     state: 'idle', t: 0, move: null, hits: null, combo: 0, comboT: 0, inv: 0, flash: 0, hold: null, held: null, by: null,
     stats: k.team ? null : freshStats(), moves: [], special: null, prev: {}, think: 0, goal: null, buffer: null, player: -1, kills: 0};
   f.hp = maxHp(f); f.limbs = freshLimbs(f); f.wear = 0; f.struck = 0;
+  if (k.team && !k.boss) f.name = nameFor(g, kind);
   if (k.weapon) f.hold = {kind: k.weapon, hp: 9999};
   return f;
 }
@@ -294,7 +296,13 @@ export function placeAt(g, p) {
 const free = (f) => f.state === 'idle' || f.state === 'walk' || f.state === 'block';
 function set(f, state, move = null) { if (state !== 'down') f.bounced = false; f.state = state; f.t = 0; f.move = move; f.hits = move ? [] : null; }
 
+function bark(g, f, moment, odds) {   // a line now and then, never from the same mouth twice in 3.5 s
+  if (!f.team || g.t - (f.barkAt ?? -9) < 3.5 || rand(g) > odds) return;
+  const text = pick(g, f.kind, moment, () => rand(g)); if (!text) return;
+  f.barkAt = g.t; g.events.push({type: 'quip', text, x: f.x, z: f.z, id: f.id, kind: f.kind});
+}
 function startMove(g, f, move) {
+  bark(g, f, 'taunt', 0.16);
   set(f, 'attack', move);
   f.vx = f.vz = 0;
   g.events.push({type: 'swing', move, x: f.x, z: f.z, id: f.id});
@@ -358,8 +366,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
       const n = k.coins[0] + Math.floor(rand(g) * (k.coins[1] - k.coins[0] + 1));
       const parts = Math.min(n, 8);
       for (let i = 0; i < parts; i++) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 6, vz: (rand(g) - 0.5) * 3, vy: 4 + rand(g) * 3, value: Math.floor(n / parts) + (i < n % parts ? 1 : 0), t: 0});
-      const q = QUIPS[f.kind];
-      g.events.push({type: 'quip', text: q[Math.floor(rand(g) * q.length)], x: f.x, z: f.z, id: f.id, kind: f.kind});
+      g.events.push({type: 'quip', text: pick(g, f.kind, 'ko', () => rand(g)) || 'Ugh.', x: f.x, z: f.z, id: f.id, kind: f.kind});
       if (!k.boss) {
         g.progress[g.area] = (g.progress[g.area] || 0) + 1;
         if (++g.downs % 3 === 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1.2, vx: 0, vz: 0.6, vy: 5, value: 0, heal: 30, t: 0});
@@ -383,7 +390,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (!blocking) wearLimb(g, f, amount, from?.state === 'attack' ? from.move : null, dir);
   if (armoured) return true;
   if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = 5.2; f.by = null; }
-  else { set(f, 'hurt'); f.vx = dir * kb; f.face = -dir; }
+  else { set(f, 'hurt'); f.vx = dir * kb; f.face = -dir; bark(g, f, 'pain', 0.14); }
   return true;
 }
 

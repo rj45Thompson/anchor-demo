@@ -760,7 +760,7 @@ function hud(dt) {
     const f = pip && g.fighters.find((o) => o.id === pip.id), show = f && f.state !== 'ko' && !C.KINDS[f.kind].boss && (pip.t -= dt) > 0;
     $('#foe').hidden = !show;
     if (show) {
-      const nm = C.KINDS[f.kind].name.toUpperCase();
+      const nm = (f.name ? f.name + ' \u00B7 ' : '') + C.KINDS[f.kind].name.toUpperCase();
       if ($('#foe b').textContent !== nm) $('#foe b').textContent = nm;
       const k = Math.max(0, f.hp / C.maxHp(f));
       $('#foe i').style.transform = `scaleX(${k})`; $('#foe u').style.transform = `scaleX(${Math.min(1, k + 0.12)})`;
