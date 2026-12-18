@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The loops as LangGraph graphs: 3D fly-through</title>
+<meta name="description" content="Fly through each agent loop as a LangGraph graph in WebGPU. Every step explained.">
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#0B1219;--panel:#121C26;--line:#2E4052;--fg:#F4F2EC;--soft:#C9D3DC;--muted:#A9B7C4;--accent:#F08A3C;--blue:#7FB2E5;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font:15px/1.5 'IBM Plex Sans',system-ui,sans-serif}
+a{color:var(--blue)}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;padding:2px 7px;border-radius:6px;background:rgba(11,18,25,.7);border:1px solid var(--line);color:var(--soft);transform:translate(-50%,-50%)}
+.lb.cur{border-color:var(--accent);color:var(--fg);background:rgba(16,26,36,.95);font-weight:600}
+#top{position:fixed;left:12px;right:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#top>*{pointer-events:auto}
+#top nav{font-size:13px;color:var(--muted);margin-right:8px}
+button{background:rgba(18,28,38,.92);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+button.on{border-color:var(--accent);color:var(--accent)}
+#panel{position:fixed;left:12px;bottom:12px;width:min(470px,calc(100vw - 24px));max-height:52vh;overflow:auto;background:rgba(18,28,38,.94);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+#panel h2{margin:0;font:600 18px/1.25 'Space Grotesk',system-ui,sans-serif}
+#panel .n{color:var(--muted);font-size:12px;margin-bottom:4px}
+#panel h3{margin:10px 0 0;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:600}
+#panel p{margin:2px 0 0;color:var(--soft)}
+.ctl{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.ctl label{color:var(--muted);font-size:12px}
+#ov{position:fixed;inset:0;background:rgba(5,9,13,.86);display:none;overflow:auto;padding:30px 18px}
+#ov.show{display:block}#ov .in{max-width:900px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px}
+#ov h2{margin:0 0 6px;font:600 22px 'Space Grotesk',system-ui,sans-serif}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.box{margin-top:12px;border-left:3px solid var(--accent);padding:8px 14px;background:rgba(240,138,60,.07)}
+#nogpu{position:fixed;right:12px;top:52px;max-width:340px;background:rgba(18,28,38,.94);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;display:none;font-size:13px}
+</style></head><body>
+<canvas id="c" aria-label="3D fly-through of the selected loop"></canvas>
+<div id="labels"></div>
+<div id="top"><nav><a href="../../">All projects</a> &middot; <a href="../">The harness</a> &middot; <a href="../loops/">The loops</a></nav><span id="tabs"></span><button id="ovbtn">What is best, and why</button></div>
+<div id="nogpu">WebGPU is off or missing in this browser, so the 3D view cannot draw. The step-by-step explanations below still work. Try a current Chrome or Edge with WebGPU enabled.</div>
+<div id="panel" role="region" aria-live="polite">
+ <div class="n" id="pn"></div><h2 id="pt"></h2>
+ <h3>What happens</h3><p id="pw"></p><h3>Why it is here</h3><p id="py"></p><h3>Then</h3><p id="px"></p>
+ <div class="ctl"><button id="prev">&larr; Back</button><button id="play">Play</button><button id="next">Next &rarr;</button><button id="view">Overview</button>
+ <label>Speed <input id="spd" type="range" min="2" max="14" value="7"></label></div>
+ <p style="font-size:12px;color:var(--muted);margin-top:8px">Drag to orbit, wheel to zoom, &larr; &rarr; to step, space to play. Amber dashed curves loop back. The steps are stubs: this shows each loop's shape, not a measured run.</p>
+</div>
+<div id="ov"><div class="in"><h2>What is best, and why</h2>
+<p style="color:var(--muted);margin:0 0 10px">No loop is best in general. The wrong one wastes money or lets bad work through, so the choice is the job.</p>
+<table><tr><th>Job</th><th>Best loop</th><th>Why</th></tr>
+<tr><td>Nothing specific, make it nicer</td><td><b>Polish</b></td><td>One verified change per tick, measured before and after. The dial (0 bugs only, 0.3 default, 1 invent) caps the risk.</td></tr>
+<tr><td>Several games at once, talk to one agent</td><td><b>Master-Child</b></td><td>The only loop built for parallel work. A master unsticks children and plays their games, and takes new ideas mid-run.</td></tr>
+<tr><td>A known bug list</td><td><b>Bugfix</b> (Senior Dev when large)</td><td>The list ending is the finish line; each bug is re-checked before the fix. Senior Dev adds parallel patch prep.</td></tr>
+<tr><td>A fixed list, you are away</td><td><b>Autonomous worker</b></td><td>The task list lives in a file, so it survives running out of memory; blockers are recorded instead of stopping.</td></tr>
+<tr><td>Long unattended run, do not trust self-grading</td><td><b>Autobot</b></td><td>The gate is code: the driver measures, refuses bad steps and ledgers cost. Needs measurements wired up first.</td></tr>
+<tr><td>Before any check-in</td><td><b>Light</b></td><td>Cheap (plain Python) and it catches decoration tests by switching a guard off and demanding red. Best value per cost.</td></tr>
+<tr><td>A system where a silent wrong answer is costly</td><td><b>Heavy</b></td><td>Starts at requirements and breaks every decision. Slow and overkill for prototypes.</td></tr>
+<tr><td>Move to another engine</td><td><b>Port</b></td><td>Runs both engines on the same rules and compares numbers (383 of 383 on the reference port).</td></tr>
+<tr><td>Combine two games</td><td><b>Remix</b></td><td>Scores whether they gel on five dials; "these don't gel" is an allowed answer.</td></tr>
+<tr><td>Self-checking research</td><td><b>Ultimate</b></td><td>Runs the others as stages on a timer, wakes the AI only on change. Biggest and most complicated; many stages are still ideas.</td></tr></table>
+<div class="box"><b>Best default stack:</b> Master-Child or Polish to do the work, with Light as the gate before every check-in. Use Heavy and Ultimate only when being wrong costs more than the slowness. <b>Caveat:</b> the loops page says there is no evidence yet that choosing a loop automatically works well, and the graphs here are stubs, so this ranking is judgement from each loop's design, not a measured result.</div>
+<p><button id="ovx">Close</button></p></div></div>
+<script>
+const G={
+ "master_child": {
+  "nodes": [
+   "__start__",
+   "master_dispatch",
+   "child_pick",
+   "define_done",
+   "look_before",
+   "build",
+   "play",
+   "compare",
+   "ship",
+   "gate",
+   "master_check",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "master_dispatch",
+    "c": false
+   },
+   {
+    "s": "build",
+    "t": "play",
+    "c": false
+   },
+   {
+    "s": "child_pick",
+    "t": "define_done",
+    "c": false
+   },
+   {
+    "s": "compare",
+    "t": "ship",
+    "c": false
+   },
+   {
+    "s": "define_done",
+    "t": "look_before",
+    "c": false
+   },
+   {
+    "s": "gate",
+    "t": "master_check",
+    "c": false
+   },
+   {
+    "s": "look_before",
+    "t": "build",
+    "c": false
+   },
+   {
+    "s": "master_check",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "master_check",
+    "t": "child_pick",
+    "c": true
+   },
+   {
+    "s": "master_dispatch",
+    "t": "child_pick",
+    "c": false
+   },
+   {
+    "s": "play",
+    "t": "compare",
+    "c": false
+   },
+   {
+    "s": "ship",
+    "t": "gate",
+    "c": false
+   }
+  ]
+ },
+ "port": {
+  "nodes": [
+   "__start__",
+   "write_use_cases",
+   "chain_stages",
+   "extract_engine_free_model",
+   "price_job",
+   "run_engine_A",
+   "run_engine_B",
+   "compare_numbers",
+   "fix_divergence",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "write_use_cases",
+    "c": false
+   },
+   {
+    "s": "chain_stages",
+    "t": "extract_engine_free_model",
+    "c": false
+   },
+   {
+    "s": "compare_numbers",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "compare_numbers",
+    "t": "fix_divergence",
+    "c": true
+   },
+   {
+    "s": "extract_engine_free_model",
+    "t": "price_job",
+    "c": false
+   },
+   {
+    "s": "fix_divergence",
+    "t": "run_engine_B",
+    "c": false
+   },
+   {
+    "s": "price_job",
+    "t": "run_engine_A",
+    "c": false
+   },
+   {
+    "s": "run_engine_A",
+    "t": "run_engine_B",
+    "c": false
+   },
+   {
+    "s": "run_engine_B",
+    "t": "compare_numbers",
+    "c": false
+   },
+   {
+    "s": "write_use_cases",
+    "t": "chain_stages",
+    "c": false
+   }
+  ]
+ },
+ "remix": {
+  "nodes": [
+   "__start__",
+   "sort_requirements_keep_bend_drop",
+   "write_seams",
+   "test_each_seam",
+   "rerun_kept_requirements",
+   "designer_scores_gel",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "sort_requirements_keep_bend_drop",
+    "c": false
+   },
+   {
+    "s": "designer_scores_gel",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "designer_scores_gel",
+    "t": "write_seams",
+    "c": true
+   },
+   {
+    "s": "rerun_kept_requirements",
+    "t": "designer_scores_gel",
+    "c": false
+   },
+   {
+    "s": "sort_requirements_keep_bend_drop",
+    "t": "write_seams",
+    "c": false
+   },
+   {
+    "s": "test_each_seam",
+    "t": "rerun_kept_requirements",
+    "c": false
+   },
+   {
+    "s": "write_seams",
+    "t": "test_each_seam",
+    "c": false
+   }
+  ]
+ },
+ "polish": {
+  "nodes": [
+   "__start__",
+   "pick",
+   "measure_before",
+   "improve_one",
+   "look_at_result",
+   "measure_after",
+   "add_backlog_items",
+   "gate",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "pick",
+    "c": false
+   },
+   {
+    "s": "add_backlog_items",
+    "t": "gate",
+    "c": false
+   },
+   {
+    "s": "gate",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "gate",
+    "t": "pick",
+    "c": true
+   },
+   {
+    "s": "improve_one",
+    "t": "look_at_result",
+    "c": false
+   },
+   {
+    "s": "look_at_result",
+    "t": "measure_after",
+    "c": false
+   },
+   {
+    "s": "measure_after",
+    "t": "add_backlog_items",
+    "c": false
+   },
+   {
+    "s": "measure_before",
+    "t": "improve_one",
+    "c": false
+   },
+   {
+    "s": "pick",
+    "t": "measure_before",
+    "c": false
+   }
+  ]
+ },
+ "bugfix": {
+  "nodes": [
+   "__start__",
+   "pick",
+   "recheck_bug_real",
+   "fix",
+   "test",
+   "commit",
+   "mark_done_or_reopen",
+   "gate",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "pick",
+    "c": false
+   },
+   {
+    "s": "commit",
+    "t": "mark_done_or_reopen",
+    "c": false
+   },
+   {
+    "s": "fix",
+    "t": "test",
+    "c": false
+   },
+   {
+    "s": "gate",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "gate",
+    "t": "pick",
+    "c": true
+   },
+   {
+    "s": "mark_done_or_reopen",
+    "t": "gate",
+    "c": false
+   },
+   {
+    "s": "pick",
+    "t": "recheck_bug_real",
+    "c": false
+   },
+   {
+    "s": "recheck_bug_real",
+    "t": "fix",
+    "c": false
+   },
+   {
+    "s": "test",
+    "t": "commit",
+    "c": false
+   }
+  ]
+ },
+ "autonomous": {
+  "nodes": [
+   "__start__",
+   "pick",
+   "read_TASKS_md",
+   "do_item",
+   "verify_observable",
+   "record_blocker_or_done",
+   "gate",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "pick",
+    "c": false
+   },
+   {
+    "s": "do_item",
+    "t": "verify_observable",
+    "c": false
+   },
+   {
+    "s": "gate",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "gate",
+    "t": "pick",
+    "c": true
+   },
+   {
+    "s": "pick",
+    "t": "read_TASKS_md",
+    "c": false
+   },
+   {
+    "s": "read_TASKS_md",
+    "t": "do_item",
+    "c": false
+   },
+   {
+    "s": "record_blocker_or_done",
+    "t": "gate",
+    "c": false
+   },
+   {
+    "s": "verify_observable",
+    "t": "record_blocker_or_done",
+    "c": false
+   }
+  ]
+ },
+ "autobot": {
+  "nodes": [
+   "__start__",
+   "pick",
+   "driver_measure",
+   "ai_make_change",
+   "ai_look_at_artifact",
+   "driver_gate_ledger_cost",
+   "alternate_product_tooling",
+   "gate",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "pick",
+    "c": false
+   },
+   {
+    "s": "ai_look_at_artifact",
+    "t": "driver_gate_ledger_cost",
+    "c": false
+   },
+   {
+    "s": "ai_make_change",
+    "t": "ai_look_at_artifact",
+    "c": false
+   },
+   {
+    "s": "alternate_product_tooling",
+    "t": "gate",
+    "c": false
+   },
+   {
+    "s": "driver_gate_ledger_cost",
+    "t": "alternate_product_tooling",
+    "c": false
+   },
+   {
+    "s": "driver_measure",
+    "t": "ai_make_change",
+    "c": false
+   },
+   {
+    "s": "gate",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "gate",
+    "t": "pick",
+    "c": true
+   },
+   {
+    "s": "pick",
+    "t": "driver_measure",
+    "c": false
+   }
+  ]
+ },
+ "light": {
+  "nodes": [
+   "__start__",
+   "pick",
+   "run_checks_print_ran",
+   "switch_off_guard",
+   "demand_test_red",
+   "restore_guard",
+   "gate",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "pick",
+    "c": false
+   },
+   {
+    "s": "demand_test_red",
+    "t": "restore_guard",
+    "c": false
+   },
+   {
+    "s": "gate",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "gate",
+    "t": "pick",
+    "c": true
+   },
+   {
+    "s": "pick",
+    "t": "run_checks_print_ran",
+    "c": false
+   },
+   {
+    "s": "restore_guard",
+    "t": "gate",
+    "c": false
+   },
+   {
+    "s": "run_checks_print_ran",
+    "t": "switch_off_guard",
+    "c": false
+   },
+   {
+    "s": "switch_off_guard",
+    "t": "demand_test_red",
+    "c": false
+   }
+  ]
+ },
+ "heavy": {
+  "nodes": [
+   "__start__",
+   "pick",
+   "ask_owner_find_holes",
+   "write_use_cases",
+   "build_req_code_test_graph",
+   "mutate_every_decision",
+   "own_test_catches",
+   "gate",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "pick",
+    "c": false
+   },
+   {
+    "s": "ask_owner_find_holes",
+    "t": "write_use_cases",
+    "c": false
+   },
+   {
+    "s": "build_req_code_test_graph",
+    "t": "mutate_every_decision",
+    "c": false
+   },
+   {
+    "s": "gate",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "gate",
+    "t": "pick",
+    "c": true
+   },
+   {
+    "s": "mutate_every_decision",
+    "t": "own_test_catches",
+    "c": false
+   },
+   {
+    "s": "own_test_catches",
+    "t": "gate",
+    "c": false
+   },
+   {
+    "s": "pick",
+    "t": "ask_owner_find_holes",
+    "c": false
+   },
+   {
+    "s": "write_use_cases",
+    "t": "build_req_code_test_graph",
+    "c": false
+   }
+  ]
+ },
+ "ultimate": {
+  "nodes": [
+   "__start__",
+   "pick",
+   "light_stage",
+   "heavy_stage",
+   "folding",
+   "prior_art_check",
+   "stats_integrity",
+   "gap_cycle_new_check",
+   "gate",
+   "__end__"
+  ],
+  "edges": [
+   {
+    "s": "__start__",
+    "t": "pick",
+    "c": false
+   },
+   {
+    "s": "folding",
+    "t": "prior_art_check",
+    "c": false
+   },
+   {
+    "s": "gap_cycle_new_check",
+    "t": "gate",
+    "c": false
+   },
+   {
+    "s": "gate",
+    "t": "__end__",
+    "c": true
+   },
+   {
+    "s": "gate",
+    "t": "pick",
+    "c": true
+   },
+   {
+    "s": "heavy_stage",
+    "t": "folding",
+    "c": false
+   },
+   {
+    "s": "light_stage",
+    "t": "heavy_stage",
+    "c": false
+   },
+   {
+    "s": "pick",
+    "t": "light_stage",
+    "c": false
+   },
+   {
+    "s": "prior_art_check",
+    "t": "stats_integrity",
+    "c": false
+   },
+   {
+    "s": "stats_integrity",
+    "t": "gap_cycle_new_check",
+    "c": false
+   }
+  ]
+ }
+};
+const NAMES={master_child:"Master-Child",port:"Port",remix:"Remix",polish:"Polish",bugfix:"Bugfix",autonomous:"Autonomous worker",autobot:"Autobot",light:"Light",heavy:"Heavy",ultimate:"Ultimate"};
+const COMMON={
+ __start__:["The graph is entered here. LangGraph passes the starting state (the backlog, the done list, the tick counter) to the first node.","Every StateGraph needs one entry edge. State is what makes the loop resumable: each node reads it and returns only what it changed."],
+ __end__:["The loop stops and returns the final state: what was done, what was blocked, and the log of every step.","A loop that cannot end is a runaway. Ending is a decision the gate makes, never an accident."],
+ pick:["Take the next item off the backlog and make it the one thing this pass is about.","One item at a time keeps every change small enough to measure and to undo."],
+ gate:["Decide whether this pass held. If it did, record the item as done and look at what remains. A conditional edge then loops back to pick, or ends.","The gate is what makes this a loop and not a script. In the real loops it is a test, a before-and-after measurement or a mutation check. Here it is a stub that always passes."]
+};
+const E={
+master_child:{
+ master_dispatch:["The master agent starts one child agent per game and hands each its lane.","One agent per game means no two writers touch the same files, and you only talk to the master."],
+ child_pick:["A child picks one item from its game's backlog.","Small, single items are what make the later play-and-compare step honest."],
+ define_done:["The child writes down what done means for this item, in terms it can check by looking.","If done is not written before the build, the child will grade itself against whatever it happened to make."],
+ look_before:["Look at the game as it is now: a screenshot or a play session.","The before picture is what the after picture is compared with. Without it, polish cannot be told from drift."],
+ build:["Make the change.","This is the only step that changes the game; everything around it exists to check this one."],
+ play:["Actually play the game, not just run the code.","A game can pass every test and still feel wrong. Playing is the check no test replaces."],
+ compare:["Compare after against before and against the written definition of done.","This is the child's own gate: it must see the improvement, not assume it."],
+ ship:["Ship the change to the live build.","Shipping each item separately keeps the live site always working and every change easy to roll back."],
+ master_check:["Every 15 minutes the master checks each child, passes on new instructions, unsticks the ones that are stuck and plays their games to find what they missed.","Children grade their own work. The master is the second pair of eyes, and the one place a new idea can enter mid-run."]},
+port:{
+ write_use_cases:["Write every requirement of the original game as a use case step.","If the requirements are not written down first, the port can only copy what someone remembered."],
+ chain_stages:["Chain the use cases so every stage is carried by a use case.","A stage with nothing under it is a hole you can see before reading any code."],
+ extract_engine_free_model:["Pull the game's rules out into a model with no engine in it, with seams where an engine plugs in.","Rules that do not know about Unity or Unreal can be run on both and compared."],
+ price_job:["Price the job before starting it.","A port can be much bigger than it looks; the price is the chance to say no."],
+ run_engine_A:["Run the rules in the original engine and record the answers.","This is the reference: the right answer already exists and runs."],
+ run_engine_B:["Run the same rules in the new engine.","Same inputs, different engine. Any difference is a port bug, not a design choice."],
+ compare_numbers:["Compare the two engines' answers as numbers. On the reference port, 383 of 383 rule results agree.","Numbers either match or they do not. This is the gate, and it cannot be argued with."],
+ fix_divergence:["If any result differs, fix the new engine's side and run it again.","The loop returns to engine B, never past the compare, so a port cannot ship with an unexplained difference."]},
+remix:{
+ sort_requirements_keep_bend_drop:["Take the requirements of game A and game B and sort each one: keep it, bend it, or drop it on purpose.","Dropping a requirement deliberately is different from losing it by accident."],
+ write_seams:["Write the seams as requirements of their own: what one game hands the other, and when.","The seam is where two games break. Making it a requirement means it can be tested."],
+ test_each_seam:["Give each seam a test.","A seam without a test is a guess about how the games connect."],
+ rerun_kept_requirements:["After each seam is built, re-run every requirement that was kept.","Joining games must not quietly break what each did on its own."],
+ designer_scores_gel:["A separate game-designer agent, not the one writing code, plays it and scores five dials from 0 to 5: Feeds, Hands, Pace, Feeling, Choice. Default to ship is 20 of 30, and Feeds cannot be under 3.","The author cannot grade the result fairly. \"These don't gel\" is an allowed answer, and a low score sends the loop back to the seams."]},
+polish:{
+ measure_before:["Measure the thing about to be improved: a number, a log line, a screenshot.","A change you cannot compare with a before is a guess."],
+ improve_one:["Make exactly one improvement, picked at the dial setting: 0 fixes bugs only, 0.3 (default) picks up small things skipped when a feature was rushed, 1 invents features.","One change per tick keeps it verified and reversible, and the dial limits how bold a tick may be."],
+ look_at_result:["Look at the result with eyes, not only metrics.","Polish is about feel, and a number can improve while the game gets worse."],
+ measure_after:["Take the same measurement again.","Same measurement before and after is what turns a feeling into a verified gain."],
+ add_backlog_items:["Add whatever new things this pass revealed to the backlog.","The backlog feeds itself, so the loop always has a next item."]},
+bugfix:{
+ recheck_bug_real:["Re-check that the bug is still real before touching anything.","Lists go stale. Fixing a bug that is already gone is how new bugs get in."],
+ fix:["Fix it.","The smallest change that removes the cause."],
+ test:["Test it, in the real running thing where possible.","A fix that was never run is a hope. Senior Dev has helpers prepare patches in parallel while one session tests."],
+ commit:["Commit the fix on its own.","One bug, one commit makes any single fix revertible. Senior Dev commits in waves."],
+ mark_done_or_reopen:["Mark the bug done, or reopen it if the test failed.","The list ending is the finish line, so its state has to be honest."]},
+autonomous:{
+ read_TASKS_md:["Read the task list from the file TASKS.md.","The list lives in a file, not in memory, so it survives running out of context mid-job."],
+ do_item:["Do the next item.","Item by item, with no stopping to ask permission."],
+ verify_observable:["Check the item against something observable that was named before starting.","Done means a named observable changed, not that the agent says so."],
+ record_blocker_or_done:["Record the item as done, or write the blocker down and move on.","A blocker is information, not a reason to halt. It is reported once, at the end."]},
+autobot:{
+ driver_measure:["The driver script, which is code, runs the measurements.","The model does not get to grade itself. The measurement is taken by something that cannot be talked round."],
+ ai_make_change:["The AI makes one change.","Its job is narrow: change, not judge."],
+ ai_look_at_artifact:["The AI looks at the real result, not only the numbers.","Numbers can be gamed; looking at the artifact catches what they miss."],
+ driver_gate_ledger_cost:["The driver gates the step: it runs the instruments, refuses bad steps on exit codes and logs the cost.","This is the gate as code. A bad step is refused by a program, not argued over."],
+ alternate_product_tooling:["Alternate: one click improves the product, the next improves the loop's own tools.","A loop that never improves its own tools stalls at the quality of its instruments."]},
+light:{
+ run_checks_print_ran:["Run the checks; every test prints that it ran and whether it held.","A test that does not say it ran can be silently skipped and still look green."],
+ switch_off_guard:["Switch off a guard in the code on purpose.","This asks the real question: would anyone notice if this were broken?"],
+ demand_test_red:["Demand that a test turns red.","If nothing turns red, the test was decoration. It is cheap: plain Python, no tokens for most runs."],
+ restore_guard:["Put the guard back.","The loop must leave the code exactly as it found it."]},
+heavy:{
+ ask_owner_find_holes:["Start at the requirements: ask the owner and find the holes.","In a large system the costly mistakes are the requirements nobody wrote."],
+ write_use_cases:["Write the holes as use cases.","Use cases turn vague wishes into steps that can be linked to code."],
+ build_req_code_test_graph:["Build a graph linking each requirement to the code that serves it and the test that proves it.","The graph is the record. A requirement with no test, or code with no requirement, shows up as a gap."],
+ mutate_every_decision:["Break every decision in the code, every way.","Mutation shows which parts of the code are actually guarded."],
+ own_test_catches:["Demand that the requirement's own test catches each break.","Another requirement's test catching it does not count. This is slow, so use it where a silent wrong answer costs real money or trust."]},
+ultimate:{
+ light_stage:["Run the light checks.","The cheapest layer goes first."],
+ heavy_stage:["Run the heavy break-testing.","The expensive layer runs after the cheap one has passed."],
+ folding:["Fold in what was learned: keep knowledge from one run or one case and reuse it where it fits.","Learning is only kept where it fits, so it does not turn into superstition."],
+ prior_art_check:["Check whether the idea already exists.","Saves re-inventing, and tests claims against what others measured."],
+ stats_integrity:["Check the statistics for integrity.","A loop that watches itself must also check that its own numbers are honest."],
+ gap_cycle_new_check:["Run a gap cycle: a gap only closes when there is a new check that would catch it next time.","Fixing a gap without a new check lets it return."]}
+};
+const NS={master_child:"One master, many children, one per game, looped until the backlog is empty.",port:"Move a game to another engine and prove nothing was lost.",remix:"Join two games and score whether they gel.",polish:"One verified improvement per tick, from a backlog.",bugfix:"Work down a bug list, one bug at a time.",autonomous:"A file-backed task list, finished item by item.",autobot:"The loop as code: a driver measures, the AI only changes and looks.",light:"Check the checks: break a guard and demand red.",heavy:"Requirements to graph to mutation: the requirement's own test must catch it.",ultimate:"The others as stages on a timer."};
+function label(n){return n.replace("__start__","START").replace("__end__","END").replace(/_/g," ");}
+function info(loop,n){return (E[loop]&&E[loop][n])||COMMON[n]||(n==="gate"?COMMON.gate:["Step "+label(n)+".",""]);}
+/* ---------- math ---------- */
+const v3={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+ dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+ norm:a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]},lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+function persp(fy,a,n,f){const t=1/Math.tan(fy/2);return[t/a,0,0,0,0,t,0,0,0,0,f/(n-f),-1,0,0,f*n/(n-f),0];}
+function look(e,t,u){const z=v3.norm(v3.sub(e,t)),x=v3.norm(v3.cross(u,z)),y=v3.cross(z,x);
+ return{m:[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-v3.dot(x,e),-v3.dot(y,e),-v3.dot(z,e),1],r:x,u:y};}
+function mul(a,b){const o=new Array(16).fill(0);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+/* ---------- graph layout ---------- */
+let cur="polish",path=[],P={},EDGES=[],idx=0,prevIdx=0,trans=1,playing=false,overview=false,acc=0;
+function order(g){const o=[],seen=new Set();let n="__start__";
+ while(n&&!seen.has(n)){seen.add(n);o.push(n);const f=g.edges.filter(e=>e.s===n).find(e=>!seen.has(e.t));n=f?f.t:null;}
+ g.nodes.forEach(n=>{if(!seen.has(n))o.push(n);});return o;}
+function bez(a,b,c,t){const u=1-t;return[u*u*a[0]+2*u*t*b[0]+t*t*c[0],u*u*a[1]+2*u*t*b[1]+t*t*c[1],u*u*a[2]+2*u*t*b[2]+t*t*c[2]];}
+function layout(){const g=G[cur];path=order(g);const N=path.length;P={};
+ path.forEach((n,i)=>{const a=i*0.62,r=7+Math.sin(i*1.3)*0.6;P[n]=[Math.cos(a)*r,(i-(N-1)/2)*1.25,Math.sin(a)*r];});
+ EDGES=[];g.edges.forEach(e=>{const a=P[e.s],b=P[e.t];if(!a||!b)return;const si=path.indexOf(e.s),ti=path.indexOf(e.t);
+  const back=ti<=si,far=Math.abs(ti-si)>1;let ctrl=v3.mul(v3.add(a,b),.5);
+  if(back||far){const m=v3.mul(v3.add(a,b),.5),rad=Math.hypot(m[0],m[2])||1,push=back?9:5;ctrl=[m[0]/rad*(rad+push),m[1],m[2]/rad*(rad+push)];}
+  const len=Math.hypot(...v3.sub(a,b))+(back||far?8:0),n=Math.max(12,Math.round(len*3.2)),pts=[];
+  for(let k=0;k<=n;k++)pts.push(bez(a,ctrl,b,k/n));EDGES.push({s:e.s,t:e.t,back,pts});});}
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id),labels=$("labels");let lbEls={};
+function mkLabels(){labels.innerHTML="";lbEls={};path.forEach(n=>{const d=document.createElement("div");d.className="lb";d.textContent=label(n);labels.appendChild(d);lbEls[n]=d;});}
+function panel(){const n=path[idx],[w,y]=info(cur,n),outs=G[cur].edges.filter(e=>e.s===n).map(e=>label(e.t));
+ $("pn").textContent=NAMES[cur]+" loop, step "+(idx+1)+" of "+path.length+" - "+NS[cur];
+ $("pt").textContent=label(n);$("pw").textContent=w;$("py").textContent=y||"";
+ $("px").textContent=outs.length>1?"Conditional edge: "+outs.join(" or ")+", depending on the gate.":(outs[0]?"Goes on to "+outs[0]+".":"The loop ends.");}
+function go(i){prevIdx=idx;idx=(i+path.length)%path.length;trans=0;panel();}
+function setLoop(k){cur=k;layout();mkLabels();idx=0;prevIdx=0;trans=1;panel();[...$("tabs").children].forEach(b=>b.classList.toggle("on",b.dataset.k===k));}
+Object.keys(G).forEach(k=>{const b=document.createElement("button");b.textContent=NAMES[k];b.dataset.k=k;b.onclick=()=>setLoop(k);$("tabs").appendChild(b);});
+$("next").onclick=()=>go(idx+1);$("prev").onclick=()=>go(idx-1);
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"Pause":"Play";};
+$("view").onclick=()=>{overview=!overview;$("view").classList.toggle("on",overview);$("view").textContent=overview?"Follow":"Overview";};
+$("ovbtn").onclick=()=>$("ov").classList.add("show");$("ovx").onclick=()=>$("ov").classList.remove("show");
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(idx+1);else if(e.key==="ArrowLeft")go(idx-1);else if(e.key===" "&&e.target.tagName!=="BUTTON"){e.preventDefault();$("play").click();}else if(e.key==="Escape")$("ov").classList.remove("show");});
+let yaw=0,pitch=.35,zoom=1,drag=null;const cv=$("c");
+cv.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;pitch=Math.max(-1.2,Math.min(1.3,pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];});
+cv.addEventListener("pointerup",()=>drag=null);cv.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.35,Math.min(3,zoom*Math.exp(e.deltaY*.001)));},{passive:false});
+/* ---------- WebGPU ---------- */
+const WGSL=`
+struct U{vp:mat4x4<f32>,right:vec4<f32>,up:vec4<f32>,p:vec4<f32>};
+@group(0)@binding(0) var<uniform> u:U;
+struct V{@builtin(position) pos:vec4<f32>,@location(0) uv:vec2<f32>,@location(1) col:vec3<f32>,@location(2) kind:f32};
+@vertex fn vs(@builtin(vertex_index) vi:u32,@location(0) p:vec3<f32>,@location(1) s:f32,@location(2) c:vec3<f32>,@location(3) k:f32)->V{
+ let q=vec2<f32>(f32(vi&1u),f32(vi>>1u))*2.0-1.0;
+ let w=p+(u.right.xyz*q.x+u.up.xyz*q.y)*s;
+ var o:V;o.pos=u.vp*vec4<f32>(w,1.0);o.uv=q;o.col=c;o.kind=k;return o;}
+@fragment fn fs(v:V)->@location(0) vec4<f32>{
+ var a:f32;
+ if(v.kind<0.5){let d=dot(v.uv,v.uv);a=exp(-d*5.0)*(1.0-smoothstep(0.8,1.0,sqrt(d)));}
+ else{let d=max(abs(v.uv.x),abs(v.uv.y));
+  let core=(1.0-smoothstep(0.52,0.58,d))*0.22;
+  let rim=exp(-pow((d-0.56)*16.0,2.0))*1.1;
+  let halo=exp(-max(d-0.56,0.0)*5.0)*0.28*step(0.56,d);
+  a=(core+rim+halo)*(1.0-smoothstep(0.82,1.0,d));}
+ return vec4<f32>(v.col*a,1.0);}`;
+const MAXI=9000,F=8;let gpu=null;
+async function initGPU(){
+ if(!navigator.gpu)throw new Error("no webgpu");
+ const ad=await navigator.gpu.requestAdapter({powerPreference:"high-performance"});if(!ad)throw new Error("no adapter");
+ const dev=await ad.requestDevice(),ctx=cv.getContext("webgpu"),fmt=navigator.gpu.getPreferredCanvasFormat();
+ ctx.configure({device:dev,format:fmt,alphaMode:"opaque"});
+ const sm=dev.createShaderModule({code:WGSL}),add={color:{srcFactor:"one",dstFactor:"one",operation:"add"},alpha:{srcFactor:"one",dstFactor:"one",operation:"add"}};
+ const pipe=dev.createRenderPipeline({layout:"auto",vertex:{module:sm,entryPoint:"vs",buffers:[{arrayStride:32,stepMode:"instance",attributes:[{shaderLocation:0,offset:0,format:"float32x3"},{shaderLocation:1,offset:12,format:"float32"},{shaderLocation:2,offset:16,format:"float32x3"},{shaderLocation:3,offset:28,format:"float32"}]}]},
+  fragment:{module:sm,entryPoint:"fs",targets:[{format:fmt,blend:add}]},primitive:{topology:"triangle-strip"}});
+ const ub=dev.createBuffer({size:112,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),ib=dev.createBuffer({size:MAXI*32,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
+ const bg=dev.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:ub}}]});
+ gpu={dev,ctx,pipe,ub,ib,bg};}
+/* stars */
+const STARS=[];{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<700;i++){const a=r()*6.283,b=Math.acos(2*r()-1),d=45+r()*40;STARS.push([d*Math.sin(b)*Math.cos(a),d*Math.cos(b),d*Math.sin(b)*Math.sin(a),.25+r()*.5,r()]);}}
+const inst=new Float32Array(MAXI*F);let ni=0;
+function put(p,s,c,k){if(ni>=MAXI)return;const o=ni*F;inst[o]=p[0];inst[o+1]=p[1];inst[o+2]=p[2];inst[o+3]=s;inst[o+4]=c[0];inst[o+5]=c[1];inst[o+6]=c[2];inst[o+7]=k;ni++;}
+let eye=[0,0,20],tgt=[0,0,0],T=0,last=performance.now();
+const ORG=[.94,.54,.24],BLU=[.5,.7,.9],DIM=[.28,.36,.45],AMB=[.72,.54,.19];
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+ if(trans<1)trans=Math.min(1,trans+dt/Math.max(.5,1.6-($("spd").value/10)));
+ if(playing){acc+=dt;if(acc>20/ +$("spd").value){acc=0;go(idx+1);}}
+ const cn=path[idx],cp=P[cn]||[0,0,0],rad=Math.hypot(cp[0],cp[2])||1,out=[cp[0]/rad,0,cp[2]/rad];
+ const base=Math.atan2(out[2],out[0])+yaw+(overview?T*.12:0)+(playing&&!overview?Math.sin(T*.2)*.25:0),dist=(overview?30:9)*zoom;
+ const center=overview?[0,0,0]:cp;
+ const want=[center[0]+Math.cos(base)*Math.cos(pitch)*dist,center[1]+Math.sin(overview?Math.max(pitch,.7):pitch)*dist+(overview?0:1.5),center[2]+Math.sin(base)*Math.cos(pitch)*dist];
+ const k=1-Math.exp(-dt*3.2);eye=v3.lerp(eye,want,k);tgt=v3.lerp(tgt,center,k);
+ const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(W*dpr),ph=Math.round(H*dpr);
+ if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
+ const L=look(eye,tgt,[0,1,0]),VP=mul(persp(1.05,W/H,.1,300),L.m);
+ /* instances */
+ ni=0;STARS.forEach(s=>{const tw=.6+.4*Math.sin(T*1.5+s[4]*30);put([s[0]+eye[0]*0,s[1],s[2]],.5,[s[3]*tw*.5,s[3]*tw*.6,s[3]*tw*.8],0);});
+ const ease=trans*trans*(3-2*trans);
+ EDGES.forEach(e=>{const hot=e.s===cn,col=e.back?AMB:BLU,m=hot?1.2:.45;
+  e.pts.forEach((p,i)=>{if(e.back&&((i>>1)&1))return;const c=hot?ORG:col;put(p,hot?.13:.09,[c[0]*m,c[1]*m,c[2]*m],0);});
+  const ph=(((T*.25+e.pts[3][0]*.07)%1)+1)%1,pi=Math.floor(ph*(e.pts.length-1));put(e.pts[pi],.2,[.9,.9,.8],0);});
+ path.forEach((n,i)=>{const isCur=i===idx,seen=i<idx,pulse=isCur?1+.08*Math.sin(T*4):1;
+  const c=isCur?ORG:seen?AMB:DIM,m=isCur?1.6:seen?.8:.6;put(P[n],(isCur?1.25:.9)*pulse,[c[0]*m,c[1]*m,c[2]*m],1);});
+ if(trans<1){const a=P[path[prevIdx]],b=P[path[idx]],e=EDGES.find(x=>x.s===path[prevIdx]&&x.t===path[idx]);
+  const pt=e?e.pts[Math.min(e.pts.length-1,Math.floor(ease*(e.pts.length-1)))]:v3.lerp(a,b,ease);
+  put(pt,.9,[1.2,.8,.4],0);put(pt,.35,[1.5,1.4,1.2],0);}
+ /* labels */
+ path.forEach(n=>{const el=lbEls[n];if(!el)return;const p=P[n],c=[VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15]];
+  if(c[2]<=0.1){el.style.display="none";return;}el.style.display="";
+  el.style.left=((c[0]/c[2]*.5+.5)*W)+"px";el.style.top=((1-(c[1]/c[2]*.5+.5))*H+(n===cn?34:26))+"px";
+  el.classList.toggle("cur",n===cn);el.style.opacity=n===cn?1:Math.max(.25,Math.min(1,1.4-Math.hypot(...v3.sub(P[n],eye))/30));});
+ if(gpu){const u=new Float32Array(28);u.set(VP,0);u.set([L.r[0],L.r[1],L.r[2],0],16);u.set([L.u[0],L.u[1],L.u[2],0],20);u.set([T,W/H,0,0],24);
+  gpu.dev.queue.writeBuffer(gpu.ub,0,u);gpu.dev.queue.writeBuffer(gpu.ib,0,inst.buffer,0,ni*32);
+  const enc=gpu.dev.createCommandEncoder(),pass=enc.beginRenderPass({colorAttachments:[{view:gpu.ctx.getCurrentTexture().createView(),clearValue:{r:.043,g:.071,b:.098,a:1},loadOp:"clear",storeOp:"store"}]});
+  pass.setPipeline(gpu.pipe);pass.setBindGroup(0,gpu.bg);pass.setVertexBuffer(0,gpu.ib);pass.draw(4,ni);pass.end();gpu.dev.queue.submit([enc.finish()]);}
+ requestAnimationFrame(frame);}
+setLoop(cur);
+initGPU().catch(e=>{$("nogpu").style.display="block";console.warn(e);}).finally(()=>requestAnimationFrame(frame));
+</script></body></html>
