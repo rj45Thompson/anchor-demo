@@ -594,6 +594,14 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     page.screenshot(path=str(OUT / '19a-check-your-fire.png'))
     check(page.evaluate('__dday.battle.phase') == 'run', 'a few rounds into one of ours get an angry call and nothing worse')
+    # sustained fire into our own side ends it with the traitor card (traitor.js: 70 hits on our ships); the filmed shot-down ending needs a rarer single kill
+    page.evaluate('window.__shoot = true')
+    page.wait_for_function('__dday.S.mode === "traitor"', timeout=60000)
+    page.evaluate('window.__shoot = false; __dday.fire(false)')
+    page.wait_for_timeout(3600)
+    page.screenshot(path=str(OUT / '19d-traitor.png'))
+    check(page.locator('#traitor').is_visible() and 'traitor' in page.inner_text('#traitor').lower() and page.locator('#traitor .btn').is_visible(), 'keep firing into a squadmate and one of your own crew ends it, with TRY AGAIN')
+    page.evaluate('clearInterval(__hold)')
     # keep shooting from here and the traitor ending (70 hits on our side, traitor.js) comes before the filmed one, so put her one round from the kill
     page.evaluate('() => { const s = __dday.battle.squad.ships.find(x => x.id === window.__on); s.ff = s.escort ? 44 : 134; }')
     page.evaluate('window.__shoot = true')
