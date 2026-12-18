@@ -253,7 +253,7 @@ function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = loo
 // ---- the opening: four painted panels, a line each. Wren is taken; the streets are the trail to the man who took her ----
 // who speaks: 'you' is the fighter you picked
 const STORY = [
-  {art: 'spin', who: 'you', name: '', line: 'Closing time on Spin Street. Wren was counting the till.'},
+  {art: 'spin', who: 'wren', name: 'Wren', line: "Till's counted. Go on, I'll lock up."},
   {art: 'meat-row', who: 'starch', name: 'Silas Stark', line: 'The block said no. So I burned it.'},
   {art: 'docks', who: 'pigeon', name: 'Dock Rat', line: 'A van. Went toward the docks. Little girl in the back.'},
   {art: 'tower', who: 'you', name: '', line: 'Three gangs between me and that tower. Fine.'},
@@ -278,7 +278,7 @@ function showOpener(done, looks) {
     if (over) return;
     if (++i >= STORY.length) { end(); return; }
     const st = STORY[i], k = st.who === 'you' ? me : st.who;
-    art.style.backgroundImage = `url(art/${st.art}-wall.jpg)`;
+    art.style.backgroundImage = `url(art/intro/${st.art}.${st.art === 'spin' || st.art === 'tower' ? 'webp' : 'jpg'})`;
     art.classList.remove('pan'); void art.offsetWidth; art.classList.add('pan');
     img.src = view.portrait(k); port.className = 'port ' + (i % 2 ? 'right' : 'left'); void port.offsetWidth; port.classList.add('in');
     nameEl.textContent = st.name || myName; el.classList.toggle('them', st.who !== 'you');
@@ -633,7 +633,8 @@ function showShop(id, buyer = 0, msg = '') {
 // a door: a short fade, then the same fighters are in the next room (or back out on the street by the door they used)
 function goDoor(to, at) {
   const f = $('#fade'); f.classList.add('on');
-  setTimeout(() => { C.enterArea(g, to, at + 2.4); view.areaId = null; banner(C.AREAS[to].name); setTimeout(() => f.classList.remove('on'), 80); }, 230);
+  setTimeout(() => { C.enterArea(g, to, at + 2.4); view.areaId = null; banner(C.AREAS[to].name); setTimeout(() => f.classList.remove('on'), 80);
+    if (to === 'laundry') { const t = $('#trail'); t.innerHTML = `<img class="tp" alt="" src="${view.portrait('nana')}"><span><b>Nana Bea</b> Sit. Rest. Then bring my girl home.</span>`; t.classList.add('on'); trailT = 6; } }, 230);
 }
 function usePlace() {
   if (place.type === 'door') { if (net?.role === 'guest') net.room.ask({what: 'door', to: place.to, at: place.at}); else goDoor(place.to, place.at); return; }

@@ -88,7 +88,7 @@ def play(name, page):
         page.wait_for_timeout(500)
     else: pad.click('[data-pick=mags]')
     page.wait_for_timeout(600)
-    check(page.is_visible('#story') and 'Wren' in page.inner_text('#story'), f'{name}: a new game opens with the story' + (' (the gamepad picked the fighter)' if name == 'pc' else ''))
+    check(page.is_visible('#story') and 'wren' in page.inner_text('#story').lower(), f'{name}: a new game opens with the story' + (' (the gamepad picked the fighter)' if name == 'pc' else ''))
     page.screenshot(path=f'{OUT}/{name}-1c-story.png')
     page.keyboard.press('Enter') if name == 'pc' else page.tap('#story'); page.wait_for_timeout(300)
     check('2 / 4' in page.inner_text('#story'), f'{name}: a tap goes on to the next panel')

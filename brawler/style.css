@@ -228,3 +228,5 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #keyhints p { display: flex; gap: 3px; margin: 0; }
 #fade { position: fixed; inset: 0; z-index: 25; background: #05050a; opacity: 0; pointer-events: none; transition: opacity .22s; }
 #fade.on { opacity: 1; }
+#trail .tp { height: 74px; width: auto; vertical-align: middle; margin-right: 10px; }
+#trail b { color: #ff6b9a; font-family: Impact, 'Arial Black', sans-serif; letter-spacing: .08em; text-transform: uppercase; margin-right: 6px; }
