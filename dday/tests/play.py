@@ -594,6 +594,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     page.screenshot(path=str(OUT / '19a-check-your-fire.png'))
     check(page.evaluate('__dday.battle.phase') == 'run', 'a few rounds into one of ours get an angry call and nothing worse')
+    # keep shooting from here and the traitor ending (70 hits on our side, traitor.js) comes before the filmed one, so put her one round from the kill
+    page.evaluate('() => { const s = __dday.battle.squad.ships.find(x => x.id === window.__on); s.ff = s.escort ? 44 : 134; }')
     page.evaluate('window.__shoot = true')
     page.wait_for_function('__dday.battle.phase === "shot"', timeout=60000)
     name = page.evaluate('__dday.battle.shame.name')
