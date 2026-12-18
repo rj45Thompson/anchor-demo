@@ -23,8 +23,8 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome')
     for name, (kw, want) in SHAPES.items():
         page = b.new_context(**kw).new_page()
-        page.goto(URL); page.wait_for_selector('#one', timeout=30000)
-        page.click('#one'); page.click('[data-pick="mags"]')
+        page.goto(URL); page.wait_for_selector('#start', timeout=30000)
+        page.click('#start'); page.click('#mstory'); page.click('#p1'); page.click('[data-pick="mags"]')
         page.wait_for_selector('.art', timeout=5000); page.keyboard.press('Escape')
         for _ in range(4):
             try: page.click('text=SKIP', timeout=800)

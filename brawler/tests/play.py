@@ -77,7 +77,7 @@ def play(name, page):
     page.wait_for_timeout(900)
     page.screenshot(path=f'{OUT}/{name}-1-title.png')
     pad = Keys(page) if name == 'pc' else Touch(page)
-    pad.click('#one')
+    pad.click('#start'); pad.click('#mstory'); pad.click('#p1')
     page.wait_for_selector('[data-pick]', timeout=15000)
     page.screenshot(path=f'{OUT}/{name}-1b-select.png')
     if name == 'pc':   # picked with a gamepad: right once, back left once, then the first button

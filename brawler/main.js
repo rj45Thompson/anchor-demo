@@ -72,6 +72,7 @@ addEventListener('keydown', (e) => {
   if (/^(Arrow|Space|Slash|Quote)/.test(e.code) && mode === 'play') e.preventDefault();
   if (e.repeat) return;
   held.add(e.code);
+  if (mode === 'play') usedKey(e.code);
   taps.forEach((t) => t.add(e.code));
   if (e.code === 'KeyC' && mode === 'play') setClose(!view.close);
   if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -130,8 +131,28 @@ function panel(html, cls = '') {
   $('#touch').hidden = true; $('#prompt').hidden = true;
   if (!touchy) p.querySelector('button:not(:disabled)')?.focus();
 }
+// keys on screen for PC players: each one fades the first time you press it, and stays gone on later runs
+const HINTS = [['move', 'WASD', 'Move', ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']], ['punch', 'J', 'Punch', ['KeyJ']], ['kick', 'K', 'Kick', ['KeyK']],
+  ['block', 'L', 'Block', ['KeyL']], ['grab', 'I', 'Grab', ['KeyI']], ['jump', 'Space', 'Jump', ['Space']], ['pause', 'Esc', 'Pause', ['Escape', 'KeyP']]];
+let hintsUsed = new Set(JSON.parse(localStorage.getItem('suds.keysUsed') || '[]'));
+function buildHints() {
+  const box = $('#keyhints'); box.innerHTML = '';
+  if (touchy) { box.hidden = true; return; }
+  for (const [id, caps, label] of HINTS) {
+    if (hintsUsed.has(id)) continue;
+    const d = document.createElement('div'); d.dataset.hint = id;
+    d.innerHTML = `<p>${id === 'move' ? caps.split('').map((k) => `<kbd>${k}</kbd>`).join('') : `<kbd>${caps}</kbd>`}</p><span>${label}</span>`;
+    box.appendChild(d);
+  }
+  box.hidden = !box.children.length;
+}
+function usedKey(code) {
+  const h = HINTS.find((x) => x[3].includes(code)); if (!h || hintsUsed.has(h[0])) return;
+  hintsUsed.add(h[0]); localStorage.setItem('suds.keysUsed', JSON.stringify([...hintsUsed]));
+  const el = $(`#keyhints [data-hint="${h[0]}"]`); if (el) { el.classList.add('used'); setTimeout(() => { el.remove(); if (!$('#keyhints').children.length) $('#keyhints').hidden = true; }, 1300); }
+}
 function resume() {
-  mode = 'play'; $('#screen').hidden = true; $('#touch').hidden = !touchy; $('#hud').hidden = false;
+  mode = 'play'; $('#screen').hidden = true; if (!$('#keyhints').children.length && !$('#keyhints').dataset.built) { $('#keyhints').dataset.built = 1; buildHints(); } $('#keyhints').style.display = view.close ? 'none' : ''; $('#touch').hidden = !touchy; $('#hud').hidden = false;
   document.activeElement?.blur?.();
   held.clear();
 }
@@ -143,41 +164,81 @@ function readSave() {
 }
 function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
-// ---- character select ----
+// ---- character select: the one you are looking at is big on the left, the roster is on the right ----
 const ROSTER = [['mags', 'Mags'], ['dez', 'Dez'], ['kai', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
+const BLURB = {mags: 'Quick on her feet, red gloves, a short fuse.', dez: 'Orange hoodie, heavy hands. Takes one and gives two.', kai: 'Orange robes. Patient, then very sudden.',
+  karate: 'Grey suit. Kicks first and does not talk.', coach: 'Trainer\'s jacket. Reads you, then counters.', baker: 'Butcher\'s apron. Slow, huge, unmoved.'};
 function showSelect(players, done, picked = []) {
   mode = 'title';
-  const who = players > 1 ? `Player ${picked.length + 1}, pick` : 'Pick';
-  panel(`<h2>${who} your fighter</h2>
-    <div class="roster">${ROSTER.map(([k, n]) => `<button data-pick="${k}" class="${picked.includes(k) ? 'taken' : ''}"><img alt="" src="${view.portrait(k)}"><b>${n}</b></button>`).join('')}</div>
-    <div class="rows"><button class="plate" id="back">Back</button></div>`, 'wide');
-  $('#back').onclick = showTitle;
-  document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => {
-    const next = [...picked, b.dataset.pick];
-    if (next.length < players) showSelect(players, done, next); else done(next);
+  const who = players > 1 ? `Player ${picked.length + 1}: pick your fighter` : 'Pick your fighter';
+  let at = Math.max(0, ROSTER.findIndex(([k]) => !picked.includes(k)));
+  panel(`<h2>${who}</h2>
+    <div class="select"><div class="pv"><img id="bigimg" alt=""><b id="bigname"></b><p id="bigblurb"></p></div>
+    <div class="roster">${ROSTER.map(([k, n]) => `<button data-pick="${k}" class="${picked.includes(k) ? 'taken' : ''}" ${picked.includes(k) ? 'disabled' : ''}><img alt="" src="${view.portrait(k)}"><b>${n}</b></button>`).join('')}</div></div>
+    <div class="rows two"><button class="plate" id="back">Back</button><button class="plate lg red" id="fight">Fight</button></div>`, 'wide select');
+  const cards = [...document.querySelectorAll('[data-pick]')];
+  const show = (i) => {
+    at = i; const [k, n] = ROSTER[i];
+    $('#bigimg').src = view.portrait(k); $('#bigname').textContent = n; $('#bigblurb').textContent = BLURB[k];
+    cards.forEach((c, j) => c.classList.toggle('on', j === i));
+    $('#fight').textContent = `Fight as ${n}`;
+  };
+  const pick = (i) => { const next = [...picked, ROSTER[i][0]]; if (next.length < players) showSelect(players, done, next); else done(next); };
+  cards.forEach((c, i) => {
+    c.addEventListener('focus', () => show(i)); c.addEventListener('mouseenter', () => show(i));
+    c.onclick = () => { const split = $('.pv').offsetParent !== null; if (!split || at === i || !touchy) pick(i); else show(i); };
   });
+  $('#fight').onclick = () => pick(at);
+  $('#back').onclick = showTitle;
+  show(at); if (!touchy) cards[at].focus();
 }
 // what to call a player: the fighter they picked
 const nameOf = (p) => ROSTER.find(([k]) => k === (p.look === 'auditor' ? 'kai' : p.look))?.[1] ?? C.KINDS[p.kind].name;
-// a gamepad, or a phone being one, drives the select screen: left and right move, the first button picks
+// keyboard and gamepad move around any menu: the arrows (or W A S D), the d-pad or the stick go to the nearest button in that direction; the first button or Enter picks
+function moveFocus(dx, dy) {
+  const btns = [...document.querySelectorAll('#panel button:not(:disabled), #panel input')].filter((b) => b.offsetParent);
+  if (!btns.length) return;
+  const cur = btns.indexOf(document.activeElement);
+  if (cur < 0) { btns[0].focus(); return; }
+  const r = btns[cur].getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bs = 1e9;
+  btns.forEach((b, i) => {
+    if (i === cur) return;
+    const q = b.getBoundingClientRect(), ox = q.left + q.width / 2 - cx, oy = q.top + q.height / 2 - cy;
+    const along = ox * dx + oy * dy, across = Math.abs(ox * dy) + Math.abs(oy * dx);
+    if (along <= 2) return;
+    const sc = along + across * 2.2;
+    if (sc < bs) { bs = sc; best = b; }
+  });
+  (best || btns[cur]).focus();
+}
+addEventListener('keydown', (e) => {
+  if (mode !== 'title' && mode !== 'pause' && mode !== 'won' && mode !== 'over' && mode !== 'shop') return;
+  if ($('#screen').hidden) return;
+  if ($('#start')) { if (!/^(Meta|Control|Alt|Shift|F\d)/.test(e.code)) { e.preventDefault(); $('#start').click(); } return; }
+  if (document.activeElement?.tagName === 'INPUT' && !/^Arrow(Up|Down)/.test(e.code)) return;
+  const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1]}[e.code];
+  if (d) { e.preventDefault(); moveFocus(...d); }
+}, true);
 let padWas = '';
 function selectWithPad() {
-  const cards = [...document.querySelectorAll('[data-pick]')];
-  if (!cards.length || $('#screen').hidden) { padWas = ''; return; }
+  if ($('#screen').hidden) { padWas = ''; return; }
   let now = '';
   for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
     if (!gp) continue;
     if (gp.axes[0] < -0.5 || gp.buttons[14]?.pressed) now = 'left';
     else if (gp.axes[0] > 0.5 || gp.buttons[15]?.pressed) now = 'right';
-    else if (gp.buttons[0]?.pressed) now = 'pick';
+    else if (gp.axes[1] < -0.5 || gp.buttons[12]?.pressed) now = 'up';
+    else if (gp.axes[1] > 0.5 || gp.buttons[13]?.pressed) now = 'down';
+    else if (gp.buttons.some((b) => b?.pressed)) now = 'pick';
     if (now) break;
   }
   if (now === padWas) return;
   padWas = now;
   if (!now) return;
-  const i = cards.indexOf(document.activeElement);
-  if (now === 'pick') { (cards[i] || cards[0]).click(); return; }
-  cards[(i < 0 ? 0 : i + (now === 'left' ? -1 : 1) + cards.length) % cards.length].focus();
+  if ($('#start')) { $('#start').click(); return; }
+  if (now === 'pick') { document.activeElement?.click?.(); return; }
+  moveFocus(...{left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1]}[now]);
 }
 // a friend who joins halfway comes in as somebody who is not already on the street
 function joinIn() {
@@ -245,27 +306,55 @@ function begin(players, save, looks, told) {
 
 // a second player on this screen needs something to press: a keyboard has keys for them, a phone alone does not
 const couch = () => !touchy || [...(navigator.getGamepads?.() || [])].some(Boolean);
-addEventListener('gamepadconnected', () => { if (mode === 'title' && $('#one')) showTitle(); });
-function showTitle() {
+addEventListener('gamepadconnected', () => { if (mode === 'title' && $('#mstory')) showTitle(true); });
+let pressedOnce = false;
+const LOGO = '<img class="logo" src="ui/logo.png" alt="Suds &amp; Thunder">';
+// the title: a painted logo and PRESS START; any key, tap or pad button goes on to the modes
+function showTitle(pressed) {
   mode = 'title'; $('#hud').hidden = true;
+  if (!pressed && !pressedOnce) {
+    panel(`${LOGO}<button class="start" id="start">${touchy ? 'Tap to start' : 'Press start'}</button><p class="tag">Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>`, 'title press');
+    $('#start').onclick = () => { pressedOnce = true; showTitle(true); };
+    $('#screen').onclick = (e) => { if (e.target.id !== 'start') $('#start')?.click(); };
+    return;
+  }
+  pressedOnce = true; $('#screen').onclick = null;
   const save = readSave();
-  panel(`<h1>SUDS <span>&amp; THUNDER</span></h1>
-    <p>Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>
-    <div class="rows">
-      ${save ? '<button class="plate red" id="cont">Continue</button>' : ''}
-      <button class="plate ${save ? '' : 'red'}" id="one">New game</button>
-      <div class="two">${couch() ? '<button class="plate" id="two">2 players, here</button>' : ''}<button class="plate" id="online">2 players, online</button></div>
-      <div class="two"><button class="plate" id="versus">Versus</button><button class="plate" id="phones">Phones as pads</button></div>
-      <button class="plate" id="how">How to play</button>
-    </div>`, 'title');
+  const where = save ? `${nameOf({look: save.players[0].look, kind: save.players[0].kind})}, ${C.AREAS[save.area]?.name || 'Spin Street'}` : '';
+  panel(`${LOGO}<div class="menu">
+      ${save ? `<button class="plate lg red" id="cont">Continue<small>${where}</small></button>` : ''}
+      <button class="plate lg ${save ? '' : 'red'}" id="mstory">Story<small>${save ? 'A new run' : 'Find Wren'}</small></button>
+      <button class="plate lg" id="versus">Versus<small>One on one in the pit</small></button>
+      <button class="plate lg" id="online">Online<small>Play with a friend, a code each</small></button>
+      <button class="plate lg" id="options">Options<small>Controls, sound, phones as pads</small></button>
+    </div>`, 'title menu');
+  if (save) $('#cont').onclick = () => showCount(save);
+  $('#mstory').onclick = () => showCount(null);
   $('#versus').onclick = showVersus;
-  $('#phones').onclick = showPhones;
-  if (save) $('#cont').onclick = () => begin(1, save);
-  // New game always opens the fighter pick; an old run is only thrown away once a fighter is chosen
-  $('#one').onclick = () => showSelect(1, (picked) => { localStorage.removeItem(SAVE_KEY); begin(1, null, picked); });
-  if ($('#two')) $('#two').onclick = () => begin(2, save);
-  $('#how').onclick = () => showHow(showTitle);
   $('#online').onclick = () => showOnline();
+  $('#options').onclick = showOptions;
+}
+// New story: the old run is only thrown away once a fighter is chosen
+function newStory(n) { showSelect(n, (picked) => { localStorage.removeItem(SAVE_KEY); begin(n, null, picked); }); }
+function showCount(save) {
+  panel(`<h2>${save ? 'Continue' : 'Story'}: how many?</h2><div class="rows">
+      <button class="plate lg red" id="p1">One player</button>
+      ${couch() ? '<button class="plate lg" id="p2">Two players, here<small>Player two uses the arrow keys or a pad</small></button>' : ''}
+      <button class="plate" id="back">Back</button></div>`, 'menu2');
+  $('#p1').onclick = () => (save ? begin(1, save) : newStory(1));
+  if ($('#p2')) $('#p2').onclick = () => (save ? begin(2, save) : newStory(2));
+  $('#back').onclick = () => showTitle(true);
+}
+function showOptions() {
+  panel(`<h2>Options</h2><div class="rows">
+      <button class="plate lg" id="how">Controls and how to play</button>
+      <button class="plate lg" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button>
+      <button class="plate lg" id="phones">Phones as pads</button>
+      <button class="plate" id="back">Back</button></div>`, 'menu2');
+  $('#how').onclick = () => showHow(showOptions);
+  $('#mute').onclick = () => { A.toggleMute?.(); showOptions(); };
+  $('#phones').onclick = showPhones;
+  $('#back').onclick = () => showTitle(true);
 }
 
 // ---- versus ----
@@ -308,7 +397,7 @@ async function showPhones() {
       <div class="two"><button class="plate red" id="pcoop" disabled>Co-op</button><button class="plate red" id="pvs" disabled>Versus</button></div>
       <button class="plate" id="back">Back</button>
     </div><div class="msg"></div>`);
-  $('#back').onclick = () => { closePhones(); showTitle(); };
+  $('#back').onclick = () => { closePhones(); showOptions(); };
   $('#pcoop').onclick = () => begin(2, readSave());
   $('#pvs').onclick = () => beginVersus();
   const seated = () => {
@@ -436,16 +525,10 @@ function showHow(back) {
     ${fight}
     <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     <button class="plate" id="back">Back</button>`
-  : `<h2>How to play</h2>
-    <div class="keys">
-      <span>Walk</span><b>W A S D</b><span>Player 2</span><b>Arrows</b>
-      <span>Punch</span><b>J</b><span>Player 2</span><b>Comma or Num 1</b>
-      <span>Kick</span><b>K</b><span>Player 2</span><b>Period or Num 2</b>
-      <span>Block</span><b>L</b><span>Player 2</span><b>Slash or Num 3</b>
-      <span>Jump</span><b>Space</b><span>Player 2</span><b>R-Shift or Num 0</b>
-      <span>Grab</span><b>I</b><span>Player 2</span><b>Semicolon or Num 5</b>
-      <span>Special</span><b>U</b><span>Player 2</span><b>Apostrophe or Num 4</b>
-      <span>Close-up</span><b>C, then 1 to 7</b><span>Pause</span><b>Esc</b>
+  : `<h2>Controls</h2>
+    <div class="keytable"><span></span><i>Player 1</i><i>Player 2</i>
+      ${[['Walk', 'W A S D', 'Arrows'], ['Punch', 'J', ', or Num 1'], ['Kick', 'K', '. or Num 2'], ['Block', 'L', '/ or Num 3'], ['Jump', 'Space', 'R-Shift or Num 0'], ['Grab', 'I', '; or Num 5'], ['Special', 'U', "' or Num 4"], ['Close-up', 'C, then 1 to 7', ''], ['Pause', 'Esc', '']]
+        .map(([n, a, b2]) => `<span>${n}</span><em>${a.split(/ (?=[WASD]\b)| or /).length && a.startsWith('W A') ? 'WASD'.split('').map((k) => `<kbd>${k}</kbd>`).join('') : `<kbd>${a}</kbd>`}</em><em>${b2 ? (b2 === 'Arrows' ? '<kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd>' : b2.split(' or ').map((k) => `<kbd>${k.trim()}</kbd>`).join(' or ')) : ''}</em>`).join('')}
     </div>
     ${fight}
     <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
@@ -469,7 +552,7 @@ function showPause() {
     return;
   }
   mode = 'pause';
-  panel(`<h2>Time out</h2><p>Score <b>${(g.score || 0).toLocaleString('en-US')}</b></p>${!g.versus ? `<p class="small">Looking for Wren. ${cluesFound().length ? 'Found so far: ' + cluesFound().join(', ') + '.' : 'No clues yet.'}</p>` : ''}${statsHtml()}
+  panel(`<h2>Paused</h2><p>Score <b>${(g.score || 0).toLocaleString('en-US')}</b></p>${!g.versus ? `<p class="small">Looking for Wren. ${cluesFound().length ? 'Found so far: ' + cluesFound().join(', ') + '.' : 'No clues yet.'}</p>` : ''}${statsHtml()}
     <div class="rows">
       <button class="plate red" id="back">Back to it</button>
       ${g.players.length === 1 && !g.versus && couch() ? '<button class="plate" id="join">Player 2 joins</button>' : ''}

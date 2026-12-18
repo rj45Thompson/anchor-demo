@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1040, 'height': 680})
     pg.goto(f'http://127.0.0.1:{PORT}/brawler/')
     pg.wait_for_function('window.__suds && !document.body.classList.contains("booting")', timeout=30000)
-    pg.click('#one'); pg.click('[data-pick=mags]'); pg.wait_for_timeout(300); pg.evaluate("() => document.querySelector('#skip')?.click()"); pg.wait_for_timeout(400)
+    pg.click('#start'); pg.click('#mstory'); pg.click('#p1'); pg.click('[data-pick=mags]'); pg.wait_for_timeout(300); pg.evaluate("() => document.querySelector('#skip')?.click()"); pg.wait_for_timeout(400)
     pg.evaluate(CLOCK); pg.wait_for_timeout(300)
     pg.evaluate('() => __tick(100)')
     pg.evaluate('''() => { const g = __suds.g, C = __suds.core, p = g.players[0];

@@ -23,12 +23,12 @@ with sync_playwright() as pw:
         for saved in (False, True):
             ctx = b.new_context(**kw); page = ctx.new_page(); errs = []
             page.on('pageerror', lambda e: errs.append(str(e)))
-            page.goto(URL); page.wait_for_selector('#one', timeout=30000)
+            page.goto(URL); page.wait_for_selector('#start', timeout=30000)
             if saved:   # a returning player: finish a pick, store the run, come back to the title
-                page.click('#one'); page.click('[data-pick="mags"]'); page.wait_for_timeout(500)
+                page.click('#start'); page.click('#mstory'); page.click('#p1'); page.click('[data-pick="mags"]'); page.wait_for_timeout(500)
                 page.evaluate("() => localStorage.setItem('suds.save.v1', JSON.stringify(__suds.core.saveData(__suds.g)))")
-                page.goto(URL); page.wait_for_selector('#one', timeout=30000)
-            page.click('#one')
+                page.goto(URL); page.wait_for_selector('#start', timeout=30000)
+            page.click('#start'); page.click('#mstory'); page.click('#p1')
             try: page.wait_for_selector('[data-pick]', timeout=5000)
             except Exception: pass
             picks = page.eval_on_selector_all('[data-pick]', 'els => els.map(e => e.dataset.pick)')

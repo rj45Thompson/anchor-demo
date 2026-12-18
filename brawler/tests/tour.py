@@ -63,7 +63,7 @@ def tour(name, page):
     ehp = lambda: js('const e = g.fighters.find(f => f.team === 1); return e ? e.hp : -1;')
     full = lambda: js("return C.KINDS.baker.hp;")
 
-    click('#one'); click('[data-pick=kai]'); page.wait_for_timeout(300); page.evaluate("() => document.querySelector('#skip')?.click()"); page.wait_for_timeout(300)
+    click('#start'); click('#mstory'); click('#p1'); click('[data-pick=kai]'); page.wait_for_timeout(300); page.evaluate("() => document.querySelector('#skip')?.click()"); page.wait_for_timeout(300)
     check(page.inner_text('#bars b').strip().upper() == 'KAI', f'{name}: the health bar names the fighter you picked')
     # slice 2: moves and objects
     scene(); dummy(1.0); act('grab', 350)
@@ -122,8 +122,8 @@ def tour(name, page):
     check(js('return p.hp === C.maxHp(p);') and '321' in page.evaluate("localStorage.getItem('suds.save.v1') || ''"), f"{name}: Nana's heals and saves")
     page.reload(); page.wait_for_function('window.__suds && !document.body.classList.contains("booting")', timeout=30000)
     page.wait_for_timeout(700)
-    check(page.is_visible('#cont'), f'{name}: the title offers Continue after a reload')
-    click('#cont')
+    click('#start'); check(page.is_visible('#cont'), f'{name}: the title offers Continue after a reload')
+    click('#cont'); click('#p1')
     check(js('return g.money === 321;'), f'{name}: Continue brings the quarters back')
     # slice 6: two players
     js("navigator.getGamepads = () => [{buttons: [], axes: [0, 0]}]")   # on a phone, player 2 is only offered with a controller
