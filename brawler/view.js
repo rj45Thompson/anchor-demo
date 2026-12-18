@@ -905,12 +905,13 @@ export class View {
     const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length, spread = Math.max(...ps.map((p) => p.x)) - Math.min(...ps.map((p) => p.x));
     const L = AREAS[g.area].length, tall = this.cam.aspect < 1;
     const half = Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect;
-    let dist = tall ? 13.5 : 9.6;   // RJ 12-17: the fighters should be large on the screen, like Final Fight
+    const solo = ps.length === 1 && !g.versus;   // RJ 12-18: alone, stand as close as is sensible; two players and online stay wide
+    let dist = tall ? (solo ? 12 : 13.5) : (solo ? 8.0 : 9.6);   // RJ 12-17: the fighters should be large on the screen, like Final Fight
     dist = Math.max(dist, (spread / 2 + 1.8) / half);
     if (this.shot && (this.shot.t -= dt) <= 0) this.shot = null;
     const f = this.shot && g.fighters.find((o) => o.id === this.shot.id);
     if (f) this.shot.x = f.x;
-    let zoomTo = this.touch && !tall ? 0.8 : 1, focus = cx;   // a phone on its side stands closer, or the fighters are tiny
+    let zoomTo = this.touch && !tall ? (solo ? 0.76 : 0.8) : 1, focus = cx;   // a phone on its side stands closer, or the fighters are tiny
     if (this.close) {   // close-up: on player one and whoever is nearest to them
       zoomTo = 0.34;   // RJ 12-17: the first close-up filled the screen with the fighter
       let near = null, bd = 4;

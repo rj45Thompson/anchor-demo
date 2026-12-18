@@ -18,7 +18,7 @@ def check(ok, what):
 SHAPES = {'pc': dict(viewport={'width': 1280, 'height': 720}),
           'land': dict(viewport={'width': 915, 'height': 412}, is_mobile=True, has_touch=True)}
 # RJ 12-17: the fighters are large on the screen, like Final Fight. A 1.8 m fighter must stand at least 32% of the screen tall (PC) / 36% (phone on its side).
-SHAPES = {'pc': (dict(viewport={'width': 1280, 'height': 720}), 0.32), 'land': (dict(viewport={'width': 915, 'height': 412}, is_mobile=True, has_touch=True), 0.36)}
+SHAPES = {'pc': (dict(viewport={'width': 1280, 'height': 720}), 0.37), 'land': (dict(viewport={'width': 915, 'height': 412}, is_mobile=True, has_touch=True), 0.43)}
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome')
     for name, (kw, want) in SHAPES.items():
