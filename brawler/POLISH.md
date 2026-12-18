@@ -175,3 +175,16 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - 12-17 02:44 slow-motion K.O.; filmed on Big Cole, the versus one not looked at.
 - 12-17 03:02 facing bug from RJ; seven new rule checks, every fighter looked at facing another.
 - 12-17 03:44 punch turn range; found filming a real fight, held by a rule check.
+
+## 12-17 polish session (new agent, worktree anchor-demo-suds)
+- DONE 1 New game always opens the fighter pick (a saved run is only erased once you pick). Check: tests/pickfighter.py
+- DONE 2 Larger fighters: PC 32% / phone 41% of screen height. Check: tests/size.py (the old worktree's phone value made phones smaller, so it was redone)
+- DONE 3 Front end: painted logo (ui/make_title.py), PRESS START, Story/Versus/Online/Options, big character select, keycap controls, arrows/WASD/d-pad menu navigation. Fighters differ only by skin, so the select shows a line of text, no stat bars.
+- DONE 4 PC key hints, fading once used (tests/keyhints.py)
+- DONE 6 Quarters are Boss Ripper's pixel coin (void-titan/coinsprite.js made r128-safe; tests/coin.py)
+- DONE 7 step 1 (stride-matched run/walk): planted foot 4.2 -> 1.8 u/s (tests/footslide.py). NOT DONE: blend space, layers, foot-lock IK (ANIM_SYSTEM_RESEARCH.md steps 2 to 4). Trap: easing the player's start/stop in core.js broke tests/bots.mjs balance (blocker 12/40 -> 2/40); do it only with bots re-tuned.
+- DONE 8 Spin Street door into Nana Bea's back room and back (tests/doors.py). Only one door; the room reuses the Pit painting.
+- WAITING 5 Dez's forward glove is a melted lump in the model; re-roll requested from the Tripo session.
+- 9 tests/allfighters.py: every fighter on PC and phone plays, punches, kicks, grabs and uses the door with no errors. Weakest models by eye (thumbnail lineup): Dock Rat (grey hood and mask smear), The Auditor (dark on dark, flat), Dez's hand.
+- TODO: more doors (Meat Row, Ledger Row), interior with its own painting, test shapes: footslide up the street was not measured (the body did not move in the harness).
+- Trap: a CSS id #story is the opener, so the title buttons use #mstory; tests reload to the PRESS START screen first.
