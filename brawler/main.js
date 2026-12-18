@@ -10,6 +10,7 @@ const touchy = matchMedia('(pointer: coarse)').matches;
 C.setBelt(true);
 let clips, cast;
 try {
+  await Promise.all([document.fonts.load('700 20px "Chakra Petch"'), document.fonts.load('500 20px "Chakra Petch"')]);   // the game's own font before anything is drawn, so no system font ever flashes
   [clips, cast] = await Promise.all([loadClips(clipUrl('fight'), clipUrl('move')),
     loadCast((n, of) => { $('#boot').textContent = `LOADING ${Math.round(n / of * 100)}%`; })]);
 } catch (e) { window.bootFail(); throw e; }

@@ -250,7 +250,7 @@ function signBoard(text, w, color) {   // a neon sign: dark box, lit tube round 
     g.fillStyle = '#07070b'; g.fillRect(0, 0, cw, ch);
     g.shadowColor = color; g.shadowBlur = 16; g.strokeStyle = color; g.lineWidth = 4; g.strokeRect(9, 9, cw - 18, ch - 18);
     let px = 58; g.textAlign = 'center'; g.textBaseline = 'middle';
-    do { g.font = `900 ${px}px "Arial Black", Impact, sans-serif`; px -= 2; } while (g.measureText(text).width > cw - 56 && px > 16);
+    do { g.font = `900 ${px}px "Chakra Petch", sans-serif`; px -= 2; } while (g.measureText(text).width > cw - 56 && px > 16);
     g.fillStyle = color; g.fillText(text, cw / 2, ch / 2 + 3); g.fillText(text, cw / 2, ch / 2 + 3);
     g.shadowBlur = 4; g.globalAlpha = 0.55; g.fillStyle = '#ffffff'; g.fillText(text, cw / 2, ch / 2 + 3);
   });
@@ -358,7 +358,7 @@ function neonSign(text, color, x) {
   const tex = canvasTexture(512, 128, (k, w, h) => {
     k.fillStyle = 'rgba(4,4,8,0.78)'; k.fillRect(10, 18, w - 20, h - 36);
     k.strokeStyle = c; k.lineWidth = 4; k.shadowColor = c; k.shadowBlur = 16; k.strokeRect(10, 18, w - 20, h - 36);
-    k.font = '700 52px "Arial Narrow", Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.font = '700 52px "Chakra Petch", sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
     k.fillStyle = c;
     for (let i = 0; i < 3; i++) k.fillText(text, w / 2, h / 2 + 2, w - 56);
     k.shadowBlur = 4; k.fillStyle = 'rgba(255,255,255,0.88)'; k.fillText(text, w / 2, h / 2 + 2, w - 56);
@@ -586,7 +586,7 @@ function buildArea(id) {
       c.fillStyle = '#07070b'; c.fillRect(0, 0, w, h); c.strokeStyle = th.neon[1]; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10);
       c.fillStyle = th.neon[1]; c.textAlign = 'center'; c.textBaseline = 'middle';
       const txt = AREAS[to].name.toUpperCase(), words = txt.split(' ');
-      c.font = '900 30px "Arial Black", Impact, sans-serif';
+      c.font = '900 30px "Chakra Petch", sans-serif';
       c.fillText(dir > 0 ? words[0] + '  ▶' : '◀  ' + words[0], w / 2, 32, w - 24); c.fillText(words.slice(1).join(' '), w / 2, 67, w - 24);
     });
     const p = new T.Mesh(new T.PlaneGeometry(2.3, 0.86), new T.MeshBasicMaterial({map: tex, side: T.DoubleSide}));
