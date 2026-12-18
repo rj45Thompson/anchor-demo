@@ -262,10 +262,30 @@ canvas.addEventListener('mousedown', (e) => {
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) S.firing = false; if (e.button === 2) S.zoom = false; });
 addEventListener('contextmenu', (e) => e.preventDefault());
+// search assist (not aim assist): while hunting, not firing, the look slows down as a fighter comes within a cone of the reticle, and the view
+// drifts a touch toward the nearest one. Fast turns stay fast when nothing is near; hits still need the player's aim. H toggles it, ?noassist starts it off.
+let assistOn = !location.search.includes('noassist') && localStorage.getItem('dday-assist') !== '0';
+addEventListener('keydown', (e) => { if (e.code === 'KeyH' && S.mode === 'play') { assistOn = !assistOn; try { localStorage.setItem('dday-assist', assistOn ? '1' : '0'); } catch {} } });
+const ASSIST_CONE = 0.42;
+let threat = null;
+function assistScan() {
+  threat = null;
+  if (!assistOn || S.firing || S.mode !== 'play' || battle.phase !== 'run' || coop.on) return;
+  const st = S.station, pivot = STATIONS[st].pivot, a = S.aim[st];
+  let best = 9;
+  for (const e of battle.enemies) {
+    if (e.state === 'down') continue;
+    const q = e.p.map((c, i) => c - pivot[i]), az = Math.atan2(q[0], -q[2]), el = Math.atan2(q[1], Math.hypot(q[0], q[2]));
+    const da = Math.atan2(Math.sin(az - a.az), Math.cos(az - a.az)), de = el - a.el, d = Math.hypot(da, de);
+    if (d < best) { best = d; threat = {az, el, da, de, d}; }
+  }
+  if (best > ASSIST_CONE) threat = null;
+}
+const assistK = () => (threat ? 0.4 + 0.6 * Math.min(1, threat.d / ASSIST_CONE) ** 1.5 : 1);
 addEventListener('mousemove', (e) => {
   if (S.mode !== 'play' || S.moving > 0 || jam.takesMouse) return;
   if (!document.pointerLockElement && !(e.buttons & 1)) return;
-  const k = 0.0021 * (S.zoom ? 0.5 : 1), w = S.want[S.station];
+  assistScan(); const k = 0.0021 * (S.zoom ? 0.5 : 1) * assistK(), w = S.want[S.station];
   if (coop.on) { coop.mouseAim(e.movementX * k, e.movementY * k); return; }
   Object.assign(w, clampAim(STATIONS[S.station], w.az + e.movementX * k, w.el - e.movementY * k));
 });
@@ -435,6 +455,8 @@ function step(dt) {
   if (coop.on) coop.step(dt, flying(), S.firing, held, rounds, sound);
   const trigger = !coop.on && flying() && (S.firing || padFire) && S.moving <= 0;
   S.masked = trigger && masked();
+  assistScan();
+  if (threat && threat.d > 0.04) { const w = S.want[id], pull = Math.min(1, dt * 1.2) * 0.25; Object.assign(w, clampAim(st, w.az + threat.da * pull, w.el + threat.de * pull)); }   // a gentle drift toward him while searching
   const wasLocked = g.locked;
   const fired = stepGun(g, trigger && !S.masked, dt);
   if (g.locked && !wasLocked) { shake = 9; jolt = Math.max(jolt, 0.7); recoil = 1.6; sound.jam('grind'); sound.boom(18); }   // the gun seizes: a kick, a rattle, a clank
@@ -588,7 +610,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
