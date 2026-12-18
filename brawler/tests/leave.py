@@ -57,7 +57,7 @@ with sync_playwright() as p:
     pg.evaluate("navigator.getGamepads = () => [{buttons: [], axes: [0, 0]}]; __suds.g.players[0].look = 'dez'")
     pg.tap('#pauseBtn'); pg.wait_for_timeout(300); pg.tap('#join'); pg.wait_for_timeout(700)
     check(pg.evaluate('__suds.g.players[1].look') == 'mags', 'a friend joining Dez is not a second Dez')
-    check('Mags' in pg.inner_text('#bars') or 'MAGS' in pg.inner_text('#bars'), 'and the health bar has their name')
+    check('SUDS' in pg.inner_text('#bars').upper(), 'and the health bar has their name')
     danger = "document.body.classList.contains('danger')"
     pg.evaluate("for (const q of __suds.g.players) q.inv = 999; __suds.g.players[0].hp = 10"); pg.wait_for_timeout(500)
     check(pg.evaluate(danger), 'nearly out of health, the edges of the screen go red')

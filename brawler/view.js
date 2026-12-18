@@ -121,6 +121,7 @@ function buildPuppet(kind, cast, clips) {
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
   });
   const actor = new Actor(T, root, clips);
+  if (kind === 'mags') actor.armOut = 0.26;   // RJ 12-18: her arms went through her chest and bib
   const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0};
   p.mirror.forEach((m) => mats.push(m.material));
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false}));

@@ -102,8 +102,8 @@ export const OBJECT_KINDS = {
 };
 
 export const KINDS = {
-  mags:    {name: 'Mags', hp: 120, speed: 4.3, size: 1, team: 0},
-  dez:     {name: 'Dez', hp: 130, speed: 4.1, size: 1.03, team: 0},
+  mags:    {name: 'Suds', hp: 120, speed: 4.3, size: 1, team: 0},
+  dez:     {name: 'Thunder', hp: 130, speed: 4.1, size: 1.03, team: 0},
   pigeon:  {name: 'Dock Rat', hp: 34, speed: 3.3, size: 0.95, team: 1, dmg: 0.45, coins: [2, 4], wait: [0.7, 1.5], block: 0.08, moves: ['jab', 'jab', 'kick']},
   baker:   {name: 'Butcher', hp: 60, speed: 2.5, size: 1.08, team: 1, dmg: 0.55, coins: [4, 7], wait: [1.0, 2.0], block: 0.18, moves: ['jab', 'upper', 'kick']},
   karate:  {name: 'Suit', hp: 54, speed: 4.0, size: 1.0, team: 1, dmg: 0.5, coins: [5, 9], wait: [0.8, 1.6], block: 0.12, moves: ['kick', 'kick', 'cross', 'jumpkick']},

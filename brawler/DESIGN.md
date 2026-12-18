@@ -7,8 +7,8 @@ Monsieur Starch, a dry-cleaning baron, stole the Golden Washboard off the wall o
 her grandchildren away from his tower. Beat the three gang leaders, ride the lift up Starch Tower, bring the washboard home.
 
 ## Heroes
-- **Mags** (player 1): runs the washers. Teal overalls, yellow rubber gloves, red bandana. Quick hands.
-- **Dez** (player 2): runs the deliveries. Orange hoodie, striped cap, big sneakers. Big feet.
+- **Suds** (player 1, id `mags` in code and saves): Wren's big sister and Nana Bea's granddaughter, runs the washers. Teal overalls, yellow rubber gloves, red bandana. Quick hands.
+- **Thunder** (player 2, id `dez` in code and saves): boxer from the Iron Lung Gym who owes Nana Bea ten years of ironing. Orange hoodie, striped cap, big sneakers. Big feet.
 
 ## Town map
 ```

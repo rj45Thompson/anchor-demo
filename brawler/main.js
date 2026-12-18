@@ -57,7 +57,7 @@ function readPlayer(i) {
     for (const a of ACTS) inp[a] ||= touch.down.has(a) || touch.tapped.has(a);
   }
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
-  // with phones in the room, the first phone is Mags and the second is Dez
+  // with phones in the room, the first phone is Suds and the second is Thunder
   const gp = phones ? pads.find((q) => q.seat === i) : pads[i];
   if (gp) {
     const b = (n) => !!gp.buttons[n]?.pressed;
@@ -166,8 +166,8 @@ function readSave() {
 function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 // ---- character select: the one you are looking at is big on the left, the roster is on the right ----
-const ROSTER = [['mags', 'Mags'], ['dez', 'Dez'], ['kai', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
-const BLURB = {mags: 'Quick on her feet, red gloves, a short fuse.', dez: 'Orange hoodie, heavy hands. Takes one and gives two.', kai: 'Orange robes. Patient, then very sudden.',
+const ROSTER = [['mags', 'Suds'], ['dez', 'Thunder'], ['kai', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
+const BLURB = {mags: "Wren's big sister, Nana Bea's granddaughter. Quick hands, a short fuse.", dez: 'Boxer from the Iron Lung Gym. Owes Nana Bea ten years of ironing. Takes one, gives two.', kai: 'Orange robes. Patient, then very sudden.',
   karate: 'Grey suit. Kicks first and does not talk.', coach: 'Trainer\'s jacket. Reads you, then counters.', baker: 'Butcher\'s apron. Slow, huge, unmoved.'};
 function showSelect(players, done, picked = []) {
   mode = 'title';
@@ -416,7 +416,7 @@ async function showPhones() {
   const seated = () => {
     if (!phones || !$('#seats')) return;
     const n = [...phones.pads.values()].filter((q) => q.connected).length;
-    $('#seats').textContent = n ? `${n} phone${n > 1 ? 's' : ''} in. First is Mags, second is Dez.` : 'Scan the code with a phone camera.';
+    $('#seats').textContent = n ? `${n} phone${n > 1 ? 's' : ''} in. First is Suds, second is Thunder.` : 'Scan the code with a phone camera.';
     $('#pcoop').disabled = $('#pvs').disabled = !n;
   };
   try {
@@ -508,7 +508,7 @@ async function joinRoom(code) {
   $('#back').onclick = () => { leaveNet(); showOnline(); };
   try {
     const room = await N.openRoom(code, false, {
-      onWelcome: () => { const h = $('#panel h2'); if (h) { h.textContent = 'You are in'; $('#panel p').textContent = 'You are Dez. Waiting for the host to start.'; } },
+      onWelcome: () => { const h = $('#panel h2'); if (h) { h.textContent = 'You are in'; $('#panel p').textContent = 'You are Thunder. Waiting for the host to start.'; } },
       onFull: () => { leaveNet(); showOnline('That game already has two players.'); },
       onHostGone: () => toTitle('The host left the game'),
       onSnap: guestSnap,
@@ -635,7 +635,7 @@ function showShop(id, buyer = 0, msg = '') {
 function goDoor(to, at) {
   const f = $('#fade'); f.classList.add('on');
   setTimeout(() => { C.enterArea(g, to, at + 2.4); view.areaId = null; banner(C.AREAS[to].name); setTimeout(() => f.classList.remove('on'), 80);
-    if (to === 'laundry') { const t = $('#trail'); t.innerHTML = `<img class="tp" alt="" src="${view.portrait('nana')}"><span><b>Nana Bea</b> Sit. Rest. Then bring my girl home.</span>`; t.classList.add('on'); trailT = 6; } }, 230);
+    if (to === 'laundry') { const t = $('#trail'); t.innerHTML = `<img class="tp" alt="" src="${view.portrait('nana')}"><span><b>Nana Bea</b> Sit. Rest. Then bring Wren home. Thunder owes me ten years of ironing: he walks with you.</span>`; t.classList.add('on'); trailT = 6; } }, 230);
 }
 function usePlace() {
   if (place.type === 'door') { if (net?.role === 'guest') net.room.ask({what: 'door', to: place.to, at: place.at}); else goDoor(place.to, place.at); return; }
@@ -682,7 +682,7 @@ const BOSS_LINE = {
   bigcoo: 'Big Cole drove the van. He is not going to tell you where.',
   crumb: 'Mother Iron kept Wren in her cold room for a night.',
   auditor: 'The Auditor has Wren\'s name on a list, and a floor of the tower beside it.',
-  starch: 'Silas Stark: "Your sister was never the point. The block was."',
+  starch: 'Silas Stark: "Wren was never the point. The block was."',
 };
 // a clue of Wren's is left by each gang leader you beat, and kept in the pause menu
 const CLUES = {

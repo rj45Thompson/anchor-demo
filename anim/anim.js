@@ -382,6 +382,7 @@ export class Actor {
       q.copy(this.Qc).multiply(W[j]).multiply(this.align[j]).multiply(this.Qci).multiply(this.bindQ[j]);
       W[j].copy(q);                                // now: this rig's bone, in root space
     }
+    if (this.armOut) this._armsOut(W);
     this._applyRootSpace(W);
     if (this.spineNode) this.spineNode.position.copy(this.spineRest);
     for (const f of this.fingers) f.o.quaternion.copy(f.rest).multiply(q.setFromAxisAngle(f.axis, f.curl * this.fists));
@@ -389,6 +390,17 @@ export class Actor {
       .addScaledVector(ax.fwd, P[2] * this.leg + this.hips0.dot(ax.fwd))
       .addScaledVector(ax.up, this.floor0 + this.ankle + P[1] * this.leg);
     this.hipNode.position.copy(hip.applyMatrix4(this.hipParentInv));
+  }
+
+  // swing both upper arms away from the body by armOut radians (about the facing axis, whichever way is outward for each side): for a model whose arms pass through its own chest
+  _armsOut(W) {
+    const q = this._q2, v = this._v2 || (this._v2 = new this.T.Vector3());
+    for (const [name, side] of [['LeftArm', 1], ['RightArm', -1]]) {
+      const j = BONES.indexOf(name); if (j < 0 || !this.bindQ[j]) continue;
+      q.setFromAxisAngle(this.ax.fwd, this.armOut); v.copy(this.ax.up).negate().applyQuaternion(q);
+      if (v.dot(this.ax.left) * side < 0) q.setFromAxisAngle(this.ax.fwd, -this.armOut);
+      W[j].premultiply(q);
+    }
   }
 
   _applyRootSpace(W) {

@@ -193,3 +193,12 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - DONE 12-17 jump kick went the wrong way after turning in the air: act() ignored the stick while in the jump state, so face stayed the take-off way. Check: tests/jumpkick.mjs
 - 12-18 wired: Wren (opens the intro) and Nana Bea (speaks on entering the back room) models from tripo-out; intro uses the new 1536x768 backdrops (art/intro/ spin, tower, docks, meat-row). NOT wired: the new walls as the in-game street art (ART_PX per painting and light positions are tuned to the old 994 px walls; swapping needs a re-tune), the Pit/ledger backdrops. Trap: PC close-up loads models/hq/<name>.glb, so every new model needs a copy there or a 404 shows up in the play check.
 - 12-18 row 23: (a) enemies facing backwards does NOT reproduce in the sim (tests/facing.mjs, 5 streets x 3 seeds, worst 0.08 s) so no fix; if RJ sees it, get a screen recording: it would be a view-side problem. (g) alone the camera stands closer (tests/size.py). (b) top bar with the enemy's name (tests/foebar.py). (c) 223 barks, bags with no repeat, names for the gang (barks.js, tests/barks.mjs). (d) per-kind AI traits (AI table in core.js, tests/ai.mjs). Not done: e, e2, f (need a design note to RJ first).
+
+## The story (12-18, agreed with RJ), so intro, Nana Bea, Stark and the ending all say the same thing
+1. Suds is Nana Bea's granddaughter. She runs the washers at Nana Bea's laundromat on Spin Street (the "Suds" of the sign). Wren is her kid sister, who counts the till.
+2. Silas Stark wanted the block for his tower. The block said no, so his crews burned it and took Wren in a van.
+3. Thunder is a boxer from the Iron Lung Gym on Meat Row. For ten years Nana Bea ironed his fight shorts for free, and he was on the street the night the van came. He walks with Suds to settle it.
+4. The streets are the trail: docks, Meat Row, Ledger Row, then Stark's tower. Each leader leaves a clue of Wren's.
+5. Stark says it was never about Wren; it was about the block. Suds says the block is Wren.
+6. The ending: Wren on the top floor in Stark's chair, arms folded, lock already picked. Nana Bea's window is lit again and the till is counted.
+7. Title = the two fighters: Suds and Thunder. In code the ids stay `mags` and `dez` so old saves keep working; only the display names changed.
