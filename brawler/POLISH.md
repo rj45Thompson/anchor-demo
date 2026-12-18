@@ -188,3 +188,4 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - 9 tests/allfighters.py: every fighter on PC and phone plays, punches, kicks, grabs and uses the door with no errors. Weakest models by eye (thumbnail lineup): Dock Rat (grey hood and mask smear), The Auditor (dark on dark, flat), Dez's hand.
 - TODO: more doors (Meat Row, Ledger Row), interior with its own painting, test shapes: footslide up the street was not measured (the body did not move in the harness).
 - Trap: a CSS id #story is the opener, so the title buttons use #mstory; tests reload to the PRESS START screen first.
+- RJ 12-17 (via lobby master): Suds & Thunder is to be ported to Unreal 5.7 and brought back to the web. Keep anim/state.js data-driven: states, transitions, blend times and notifies as JSON (anim/graphs/<name>.json), so Unreal's state machine can be exported into the same format. Plan: games-polish/BURNDOWN.md row 22.
