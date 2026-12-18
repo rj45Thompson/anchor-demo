@@ -19,17 +19,18 @@ URL = f'http://127.0.0.1:{server.server_address[1]}/dday/?noclip&nocine'
 INIT = """
 localStorage['dday-18'] = '1';
 window.__c = {src: 0, srcEnded: 0, gain: 0, filt: 0, timeouts: 0, intervals: 0, listeners: 0};
+const ae = EventTarget.prototype.addEventListener;
 const AC = window.AudioContext || window.webkitAudioContext;
 if (AC) {
   const P = AC.prototype;
-  const cs = P.createBufferSource; P.createBufferSource = function () { const s = cs.call(this); __c.src++; s.addEventListener('ended', () => __c.srcEnded++); return s; };
+  const cs = P.createBufferSource; P.createBufferSource = function () { const s = cs.call(this); __c.src++; ae.call(s, 'ended', () => __c.srcEnded++); return s; };
   const cg = P.createGain; P.createGain = function () { __c.gain++; return cg.call(this); };
   const cf = P.createBiquadFilter; P.createBiquadFilter = function () { __c.filt++; return cf.call(this); };
 }
 const st = window.setTimeout, si = window.setInterval;
 window.setTimeout = function (f, t, ...a) { __c.timeouts++; return st(f, t, ...a); };
 window.setInterval = function (f, t, ...a) { __c.intervals++; return si(f, t, ...a); };
-const ae = EventTarget.prototype.addEventListener, re = EventTarget.prototype.removeEventListener;
+const re = EventTarget.prototype.removeEventListener;
 EventTarget.prototype.addEventListener = function (...a) { __c.listeners++; return ae.apply(this, a); };
 EventTarget.prototype.removeEventListener = function (...a) { __c.listeners--; return re.apply(this, a); };
 """
