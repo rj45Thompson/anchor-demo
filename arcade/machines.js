@@ -2,7 +2,7 @@
 // models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
-import {PLACED, MACHINES, POSTER, cabinetAt, BOSS_ID, DOOR} from './places.js';
+import {PLACED, MACHINES, POSTER, COIN, cabinetAt, BOSS_ID, DOOR} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
 
@@ -79,6 +79,7 @@ export function createMachines(T, root, {V, hall, high}) {
     new T.TextureLoader().load(new URL('./ui/we-want-you.webp', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; mat.color.setScalar(0.92); mat.needsUpdate = true; });
     const hit = new T.Mesh(new T.BoxGeometry(w + 0.2, hh + 0.7, 0.4), pickMat); hit.position.set(0, (hh + 0.7) / 2, 0); hit.userData.cab = POSTER; hit.visible = false; g.add(hit); picks.push(hit);
   }
+  if (COIN) { const hit = new T.Mesh(new T.BoxGeometry(2.0, COIN.h + 0.6, 1.4), pickMat); hit.position.set(COIN.x, (COIN.h + 0.6) / 2, COIN.z); hit.userData.cab = COIN; hit.visible = false; picks.push(hit); root.add(hit); }
   // the door: a click or tap on its frame walks there and goes through
   const dh = new T.Mesh(new T.BoxGeometry(2.2, DOOR.h, 0.9), pickMat); dh.position.set(DOOR.x, DOOR.h / 2, DOOR.z); dh.rotation.y = DOOR.yaw; dh.userData.cab = DOOR; dh.visible = false; picks.push(dh); root.add(dh);
   // phone-speed: the screen backs, lit edges and floor glows of every machine, one draw each (merge.js); the live screens and names stay apart
