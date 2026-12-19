@@ -31,7 +31,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","whomp","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -415,6 +415,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="arcade/play.html?g=dragstory" data-card="houseofcars"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Night Quarter drag story</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=tidewall" data-card="tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=ogtd" data-card="ogtd"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">OG Tower Defense</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=whomp" data-card="whomp"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Whomp Hollow</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=severance" data-card="severance"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Don't Move</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=bomber" data-card="bomber"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Bakudan Bash</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=brawler" data-card="brawler"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Suds &amp; Thunder</span></a></li>
@@ -782,6 +783,17 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Four difficulties, a shorter 30-wave game, extra rules, and a two-player mode.</p>
         <ul class="tags"><li>three.js</li><li>Tower defence</li><li>Two players</li></ul>
         <p class="links"><a class="go" href="arcade/?at=ogtd">Play OG Tower Defense</a></p>
+      </div>
+    </article>
+    <article id="whomp" class="card" data-node="Whomp Hollow">
+      <a class="shot" href="arcade/?at=whomp" tabindex="-1" aria-hidden="true"><img src="thumbs/whomp.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=whomp">Whomp Hollow</a></h3>
+        <p class="line">Whack-a-mole with your hands: whomp the moles, leave the thistle-backs alone. Up to four players side by side.</p>
+        <p class="more">Uses your camera; video stays on your device. No camera? Play by touch.</p>
+        <ul class="tags"><li>Camera</li><li>Whack-a-mole</li><li>1-4 players</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=whomp">Play Whomp Hollow</a></p>
       </div>
     </article>
     <article id="severance" class="card" data-node="Don't Move">

@@ -270,6 +270,8 @@ export const SCREENS = {
   },
   // the game's own screenshot (thumbs/ogtd.jpg)
   ogtd(g, t) { ogtdPic(g, t); },
+  // the game's own title screen (thumbs/whomp.jpg)
+  whomp(g, t) { whompPic(g, t); },
   // the game's own title screen (thumbs/severance.jpg)
   severance(g, t) { severancePic(g, t); },
   bomber(g, t) {
@@ -437,6 +439,7 @@ const pic = (src) => (g, t) => {
 };
 const ogtdPic = pic('../thumbs/ogtd.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
+const whompPic = pic('../thumbs/whomp.jpg');
 
 // what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
 export function screenDraw(c) {
