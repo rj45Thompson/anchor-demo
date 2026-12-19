@@ -165,12 +165,14 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const bombs = new THREE.InstancedMesh(bombModel.geo, bombModel.material, 1024);
   bombs.frustumCulled = false; bombs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(bombs);
   for (let i = 0; i < 1024; i++) bombs.setMatrixAt(i, HIDDEN);
+  bombs.count = 240; bombs.visible = false;   // only 240 are ever used: the rest were drawn, hidden, 22M triangles a frame
   let falling = [], fallT = 0, flashT = 0;
   const up = new THREE.Vector3(0, 1, 0);
   // parachutes out of a ship going down: they lose the formation's speed and drop behind
   const chutes = new THREE.InstancedMesh(chuteModel.geo, chuteModel.material, 1024);
   chutes.frustumCulled = false; chutes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(chutes);
   for (let i = 0; i < 1024; i++) chutes.setMatrixAt(i, HIDDEN);
+  chutes.count = 48; chutes.visible = false;
   let jumpers = [];
   function stepChutes(dt) {
     let n = 0;
@@ -182,7 +184,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       m.compose(p, q, v.setScalar(0.15 + 0.85 * open)); chutes.setMatrixAt(n++, m);
     }
     for (let i = n; i < 48; i++) chutes.setMatrixAt(i, HIDDEN);
-    chutes.instanceMatrix.needsUpdate = true;
+    chutes.instanceMatrix.needsUpdate = true; chutes.visible = n > 0;
   }
   function stepBombs(dt) {
     fallT += dt;
@@ -195,7 +197,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       q.setFromUnitVectors(up, v); m.compose(p, q, one); bombs.setMatrixAt(n++, m);
     }
     for (let i = n; i < 240; i++) bombs.setMatrixAt(i, HIDDEN);
-    bombs.instanceMatrix.needsUpdate = true;
+    bombs.instanceMatrix.needsUpdate = true; bombs.visible = n > 0;
     // near the end of the shot the first sticks land: on the city (world.js burns the ground under these)
     if (fallT > 7.2) {
       flashT -= dt;
@@ -258,7 +260,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         fire.add(p, v.set(0, 0.5, 26), 0.32, 1.6, 3.6, 1);
       }
     },
-    clear() { for (const q of trails.splice(0)) q.h.stop(true); falling = []; shots.length = 0; jumpers = []; for (const im of [bombs, chutes]) { for (let i = 0; i < 1024; i++) im.setMatrixAt(i, HIDDEN); im.instanceMatrix.needsUpdate = true; } },
+    clear() { bombs.visible = chutes.visible = false; for (const q of trails.splice(0)) q.h.stop(true); falling = []; shots.length = 0; jumpers = []; for (const im of [bombs, chutes]) { for (let i = 0; i < 1024; i++) im.setMatrixAt(i, HIDDEN); im.instanceMatrix.needsUpdate = true; } },
     chute(at) { if (jumpers.length < 48) jumpers.push({x: at[0], y: at[1], z: at[2], t: 0, ph: Math.random() * 7}); },
     // one of ours in trouble: smoke streaming back from her, and flame once she is alight
     burn(at, alight, dt, small) {
@@ -348,7 +350,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       for (let i = n; i < trDrawn; i++) tr.setMatrixAt(i, HIDDEN);
       trDrawn = n; tr.instanceMatrix.needsUpdate = true;
       if (falling.length) stepBombs(dt);
-      if (jumpers.length || chutes.count) stepChutes(dt);
+      if (jumpers.length || chutes.visible) stepChutes(dt);
       smoke.update(dt); fire.update(dt);
     },
     mark(b, on, range = Infinity) {
