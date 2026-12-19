@@ -46,12 +46,15 @@ export function createCoins({sfx, onClose = () => {}}) {
     const W = 360, H = 480; g.clearRect(0, 0, W, H); g.fillStyle = '#0d0a18'; g.fillRect(0, 0, W, H);
     const sx = f.shake * 5; g.save(); g.translate(sx, 0);
     g.fillStyle = '#34415a'; g.fillRect(50, 40, 260, 400); g.fillStyle = '#242d40'; g.fillRect(50, 40, 260, 36); g.fillRect(50, 404, 260, 36);
-    g.fillStyle = '#0a0d14'; g.fillRect(80, 84, 200, 40); g.fillStyle = '#7dffb0'; g.font = '700 20px monospace'; g.textAlign = 'center';
-    g.fillText(f.ev === 'pay' ? 'THANK YOU' : f.ev.startsWith('think') ? 'THINKING...' : f.ev.startsWith('out') ? 'NOPE' : 'INSERT BILL', 180, 112);
+    const tk = running ? balance() + f.tokens - paid : balance();   // the display shows the bill status and the token count
+    g.fillStyle = '#0a0d14'; g.fillRect(70, 80, 220, 52); g.strokeStyle = '#2f6b4a'; g.lineWidth = 2; g.strokeRect(70, 80, 220, 52); g.fillStyle = '#7dffb0'; g.textAlign = 'center';
+    g.font = '700 15px monospace'; g.fillText(f.ev === 'pay' ? 'THANK YOU' : f.ev.startsWith('think') ? 'THINKING...' : f.ev.startsWith('out') ? 'NOPE' : 'INSERT BILL', 180, 101);
+    g.font = '700 22px monospace'; g.fillText('TOKENS ' + tk, 180, 124);
     g.fillStyle = '#0a0d14'; g.fillRect(100, 182, 160, 14);   // the slot
-    g.fillStyle = f.sign ? 'rgba(255,70,60,' + f.sign + ')' : '#3a1210'; g.fillRect(70, 226, 220, 54); g.fillStyle = f.sign > 0.5 ? '#fff' : '#7a3a36'; g.font = '700 17px Georgia'; g.fillText('NO REAL MONEY HERE', 180, 259);
-    g.fillStyle = '#0a0d14'; g.fillRect(110, 330, 140, 60);   // the tray
-    for (let i = 0; i < f.tokens; i++) { const y = 372 - i * 4; g.fillStyle = '#f2c94c'; g.beginPath(); g.ellipse(145 + i * 36, y, 17, 9, 0, 0, 7); g.fill(); g.strokeStyle = '#7a5c0a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#7a5c0a'; g.font = '700 11px Georgia'; g.fillText('T', 145 + i * 36, y + 4); }
+    g.fillStyle = '#140606'; g.fillRect(56, 214, 248, 78); g.strokeStyle = f.sign ? 'rgba(255,80,70,' + (0.4 + 0.6 * f.sign) + ')' : '#5a2a26'; g.lineWidth = 4; g.strokeRect(56, 214, 248, 78);
+    g.fillStyle = f.sign > 0.5 ? '#fff4d6' : '#c9b48a'; g.font = '700 21px Georgia'; g.fillText('NO REAL', 180, 245); g.fillText('MONEY HERE', 180, 275);
+    g.fillStyle = '#0a0d14'; g.fillRect(100, 316, 160, 84); g.strokeStyle = '#c9a23a'; g.lineWidth = 3; g.strokeRect(100, 316, 160, 84); g.fillStyle = '#c9b48a'; g.font = '700 12px Georgia'; g.fillText('TOKEN TRAY', 180, 332);   // the tray: tokens land here
+    for (let i = 0; i < f.tokens; i++) { const y = 378 - i * 4; g.fillStyle = '#f2c94c'; g.beginPath(); g.ellipse(135 + i * 45, y, 17, 9, 0, 0, 7); g.fill(); g.strokeStyle = '#7a5c0a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#7a5c0a'; g.font = '700 11px Georgia'; g.fillText('T', 135 + i * 45, y + 4); }
     g.restore();
     // the bill: a flat green card; 0 = hanging out in front of the slot, 1 = swallowed
     const bw = 120, bh = 56, x = 180 - bw / 2 + sx, y = 134 + f.bill * 70;
