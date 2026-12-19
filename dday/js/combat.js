@@ -394,6 +394,8 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       const dx = Math.min(innerWidth - edge - half - mid, Math.max(half - mid, Math.cos(a) * r));
       el.style.transform = `translate(-50%, -50%) translate(${dx}px, ${-Math.sin(a) * r}px)`;
       el.firstElementChild.style.transform = `rotate(${-a}rad)`;
+      el.dataset.t = bd < 350 ? 'near' : bd < 800 ? 'mid' : 'far';   // threat colour by range
+      el.style.setProperty('--k', (1 - Math.min(1, bd / 1400)).toFixed(2));   // the range tick: longer as he closes
       const t = `${clockOf(best.p)} · ${Math.round(bd / 10) * 10} m`;
       if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;
     },

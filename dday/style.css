@@ -49,8 +49,15 @@ body[data-mode=play] #hud, body[data-mode=pause] #hud { display: block; }
 #calls p { border: 12px solid transparent; border-image: url(art/panel.png) 34 fill / 12px; padding: 1px 6px 3px; font-size: 15px; line-height: 1.35; transition: opacity .45s; }
 #calls p.old { opacity: 0; }
 #calls b { display: block; font: 12px var(--stencil); letter-spacing: .22em; color: var(--amber); margin-bottom: 2px; }
-.arrow { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 4px; }
-.arrow i { width: 42px; height: 30px; background: #ff4a2a; clip-path: polygon(0 0, 100% 50%, 0 100%, 28% 50%); }
+.arrow { z-index: 30; position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 3px; animation: arrow-in .35s ease-out; --k: 0; }
+.arrow i { width: 58px; height: 34px; background: url(art/arrow-far.png) center / contain no-repeat; }
+.arrow[data-t="mid"] i { background-image: url(art/arrow-mid.png); }
+.arrow[data-t="near"] i { background-image: url(art/arrow-near.png); animation: arrow-pulse .5s ease-in-out infinite alternate; }
+.arrow span::after { content: ''; display: block; height: 3px; margin: 3px auto 0; width: calc(var(--k) * 100%); background: #d9c27a; box-shadow: 0 0 0 1px #000a; }
+.arrow[data-t="mid"] span::after { background: #ff962a; } .arrow[data-t="near"] span::after { background: #ff3a24; }
+@keyframes arrow-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes arrow-pulse { from { opacity: .72; filter: brightness(.9); } to { opacity: 1; filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .arrow, .arrow i { animation: none !important; } }
 .arrow span { font-size: 13px; letter-spacing: .08em; color: #ffd7c8; text-shadow: 0 1px 0 #000, 0 0 6px #000; white-space: nowrap; }
 
 body[data-mode=results] #results { display: flex; justify-content: center; }
