@@ -321,12 +321,14 @@ function begin(players, save, looks, told) {
 const couch = () => !touchy || [...(navigator.getGamepads?.() || [])].some(Boolean);
 addEventListener('gamepadconnected', () => { if (mode === 'title' && $('#mstory')) showTitle(true); });
 let pressedOnce = false;
+// key art around the title: the two fighters and the man they are after, over the laundromat
+function keyArt() { return `<img class="kv kvl" alt="" src="${view.portrait('mags')}"><img class="kv kvr" alt="" src="${view.portrait('starch')}"><img class="kv kvm" alt="" src="${view.portrait('dez')}">`; }
 const LOGO = '<img class="logo" src="ui/logo.png" alt="Suds &amp; Thunder">';
 // the title: a painted logo and PRESS START; any key, tap or pad button goes on to the modes
 function showTitle(pressed) {
   mode = 'title'; $('#hud').hidden = true;
   if (!pressed && !pressedOnce) {
-    panel(`${LOGO}<button class="start" id="start">${touchy ? 'Tap to start' : 'Press start'}</button><p class="tag">Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>`, 'title press');
+    panel(`${keyArt()}${LOGO}<button class="start" id="start">${touchy ? 'Tap to start' : 'Press start'}</button><p class="tag">Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>`, 'title press');
     $('#start').onclick = () => { pressedOnce = true; showTitle(true); };
     $('#screen').onclick = (e) => { if (e.target.id !== 'start') $('#start')?.click(); };
     return;
@@ -334,12 +336,12 @@ function showTitle(pressed) {
   pressedOnce = true; $('#screen').onclick = null;
   const save = readSave();
   const where = save ? `${nameOf({look: save.players[0].look, kind: save.players[0].kind})}, ${C.AREAS[save.area]?.name || 'Spin Street'}` : '';
-  panel(`${LOGO}<div class="menu">
-      ${save ? `<button class="plate lg red" id="cont">Continue<small>${where}</small></button>` : ''}
-      <button class="plate lg ${save ? '' : 'red'}" id="mstory">Story<small>${save ? 'A new run' : 'Find Wren'}</small></button>
-      <button class="plate lg" id="versus">Versus<small>One on one in the pit</small></button>
-      <button class="plate lg" id="online">Online<small>Play with a friend, a code each</small></button>
-      <button class="plate lg" id="options">Options<small>Controls, sound, phones as pads</small></button>
+  panel(`${keyArt()}${LOGO}<div class="menu">
+      ${save ? `<button class="plate lg red" id="cont" data-ico="cont">Continue<small>${where}</small></button>` : ''}
+      <button class="plate lg ${save ? '' : 'red'}" id="mstory" data-ico="story">Story<small>${save ? 'A new run' : 'Find Wren'}</small></button>
+      <button class="plate lg" id="versus" data-ico="versus">Versus<small>One on one in the pit</small></button>
+      <button class="plate lg" id="online" data-ico="online">Online<small>A friend, a code each</small></button>
+      <button class="plate lg" id="options" data-ico="options">Options<small>Controls, sound, phones</small></button>
     </div>`, 'title menu');
   if (save) $('#cont').onclick = () => showCount(save);
   $('#mstory').onclick = () => showCount(null);

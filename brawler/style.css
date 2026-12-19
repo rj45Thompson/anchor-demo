@@ -193,8 +193,8 @@ body.danger::after { animation: danger 1.15s ease-in-out infinite; }
 .plate.lg small { font: 700 11.5px "Chakra Petch", sans-serif; letter-spacing: .04em; text-transform: none; opacity: .85; text-shadow: 1px 1px 0 #14101c; }
 .plate:focus-visible, .roster button:focus-visible { filter: brightness(1.25); outline: 3px solid #ffc43d; outline-offset: 2px; }
 @media (min-width: 560px) and (max-height: 520px) {   /* a phone on its side: logo on the left, menu on the right */
-  #screen.title.menu #panel { flex-direction: row; width: min(880px, 100%); gap: 22px; }
-  #screen.title.menu #panel .logo { width: min(40vw, 70vh); flex: none; }
+  #screen.title.menu #panel { flex-direction: row; width: min(640px, 100%); gap: 18px; }
+  #screen.title.menu #panel .logo { width: min(30vw, 62vh); flex: none; }
   #screen.title.menu #panel .menu { flex: 1; gap: 5px; }
   .plate.lg { min-height: 44px; font-size: 16px; border-width: 14px 20px; border-image-width: 14px 20px; padding-bottom: 2px; }
   .plate.lg small { display: none; }
@@ -240,3 +240,20 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #foe .meter i { background: #ff5a5f; border-bottom-color: #a3282c; }
 #foe .meter u { background: #f3d36b; }
 @media (orientation: portrait) { #foe { top: 54px; width: min(300px, 64vw); } }
+
+/* key art: the laundromat painting, rain over it, Suds and Thunder on one side and Stark on the other, big */
+#screen.title { background: linear-gradient(rgba(5, 3, 12, .55), rgba(5, 3, 12, .8)), url(art/intro/spin.webp) center / cover #05050a; }
+#screen.title::before { content: ''; position: absolute; inset: -20% 0; pointer-events: none; opacity: .3; background: repeating-linear-gradient(104deg, transparent 0 22px, rgba(180, 210, 255, .22) 22px 23px, transparent 23px 61px); animation: storyrain .5s linear infinite; }
+.kv { position: fixed; bottom: 0; height: min(86vh, 640px); width: auto; z-index: -1; pointer-events: none; filter: drop-shadow(0 0 28px rgba(0, 0, 0, .85)); }
+.kvl { left: max(1%, 2vw); } .kvm { left: calc(max(1%, 2vw) + min(15vw, 150px)); height: min(78vh, 580px); opacity: .95; } .kvr { right: max(1%, 2vw); }
+@media (orientation: portrait) { .kv { height: 38vh; } .kvl { left: -3%; } .kvm { left: 26%; height: 34vh; } .kvr { right: -3%; } }
+@media (max-height: 520px) { .kv { height: 74vh; } .kvm { display: none; } }
+.plate[data-ico] { position: relative; padding-left: 58px; justify-content: flex-start; text-align: left; align-items: flex-start; }
+.plate[data-ico] { flex-direction: column; justify-content: center; }
+.plate[data-ico]::before { content: ''; position: absolute; left: 14px; top: 50%; width: 30px; height: 30px; margin-top: -15px; background: center / contain no-repeat; }
+.plate[data-ico=cont]::before { background-image: url(ui/ico-cont.svg); } .plate[data-ico=story]::before { background-image: url(ui/ico-story.svg); }
+.plate[data-ico=versus]::before { background-image: url(ui/ico-versus.svg); } .plate[data-ico=online]::before { background-image: url(ui/ico-online.svg); }
+.plate[data-ico=options]::before { background-image: url(ui/ico-options.svg); }
+.plate.lg small { font-size: 14px; opacity: 1; color: #d9dbe4; letter-spacing: .02em; }
+.plate.lg:hover::after, .plate.lg:focus-visible::after { content: ''; position: absolute; right: 10px; top: 50%; margin-top: -9px; border: 9px solid transparent; border-left: 14px solid #ffc43d; border-right: 0; }
+@media (max-height: 520px) { .plate[data-ico] { padding-left: 50px; } .plate[data-ico]::before { width: 24px; height: 24px; margin-top: -12px; left: 12px; } .plate.lg small { display: block; font-size: 11px; } }
