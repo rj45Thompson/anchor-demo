@@ -574,7 +574,7 @@ function showPause() {
       ${g.players.length === 1 && !g.versus && couch() ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
       <div class="two"><button class="plate" id="how">How to play</button><button class="plate" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button></div>
       <button class="plate" id="quit">Quit to title</button>
-    </div>`, 'wide');
+    </div>`, 'wide menu2');
   $('#back').onclick = resume;
   if ($('#join')) $('#join').onclick = () => { joinIn(); buildBars(); resume(); };
   $('#how').onclick = () => showHow(showPause);
