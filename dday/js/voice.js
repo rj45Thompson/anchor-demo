@@ -104,7 +104,7 @@ export function makeVoice(sound) {
       for (const c of said) {
         const t = c.text || '';
         // the jam's line keeps its own words on the plate; the recording under it is a real crewman shouting
-        if (/fucking jammed/.test(t)) { const clip = byKey('jam'); if (clip) { playing = null; play(clip); } continue; }
+        if (/jammed/.test(t)) { const clip = byKey('jam'); if (clip) { playing = null; play(clip); } continue; }
         if (/son of a bitch|shooting the shit|Goddammit, \w+ o'clock|he got close|cocksucker|Christ almighty|the fuck off us/i.test(t) && ++swears % 3 === 2) yellAt = clock + 2.6;
         const key = /^Pilot to crew\. Test your guns/.test(t) ? 'start' : /^Bombardier has the ship/.test(t) ? 'bombrun' : /^(Got him|Scratch one|You got him)|is on fire, he is finished|is out of it/.test(t) ? 'kill' : /I see a chute/.test(t) ? 'chute' : /bail out!|is (falling|going down)|There goes/i.test(t) ? 'falling' : null;
         const clip = key && clock - (spoken[key] || -99) > 5 && byKey(key);
