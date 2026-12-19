@@ -22,6 +22,7 @@ export const CABINETS = [
   {id: 'dday', prototype: true, released: '2026-12-16', title: 'D-DAY', url: '../dday/', keepEsc: true, about: 'PC only · one bomb run as a B-17 gunner', color: 0xd9a441, body: 0x2a2416},
   {id: 'undertow', prototype: true, released: '2026-12-16', title: 'NEON UNDERTOW', url: '../undertow/', keepEsc: true, color: 0x4df3ff, body: 0x0a1038},
   {id: 'swarmbreak', released: '2026-12-16', title: 'SMASHED TV', url: '../swarmbreak/', keepEsc: true, color: 0xff5a1f, body: 0x3a1206},
+  {id: 'ogtd', prototype: true, released: '2026-12-17', title: 'OG TOWER DEFENSE', url: '../ogtd/', keepEsc: true, about: 'combine six elements · 55 waves · 1 or 2 players', color: 0xe0a82e, body: 0x2a1c08},
   {id: 'dragrace', prototype: true, released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', prototype: true, released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, about: 'solo, band party or Duet mode', color: 0xec4899, body: 0x3b1030},
   // classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.

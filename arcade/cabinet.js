@@ -268,6 +268,8 @@ export const SCREENS = {
     label(g, 'OMF 2097', 128, 32, 36, '#c084fc');
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // the game's own screenshot (thumbs/ogtd.jpg)
+  ogtd(g, t) { ogtdPic(g, t); },
   bomber(g, t) {
     g.fillStyle = '#2b1840'; g.fillRect(0, 0, 256, 192);
     for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) { g.fillStyle = (x + y) % 2 ? '#b9c98a' : '#a9bb7a'; g.fillRect(24 + x * 30, 30 + y * 26, 30, 26); }
@@ -421,6 +423,17 @@ export const SCREENS = {
     label(g, 'PRESS PLAY', 128, 56, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
 };
+
+// a cabinet whose screen is the game's own picture (a screenshot of it, thumbs/), cover-fitted, with the usual prompt under it
+const PICS = {};
+const pic = (src) => (g, t) => {
+  const im = PICS[src] || (PICS[src] = Object.assign(new Image(), {src}));
+  g.fillStyle = '#0d0920'; g.fillRect(0, 0, 256, 192);
+  if (im.complete && im.naturalWidth) { const sw = Math.min(im.naturalWidth, im.naturalHeight * 4 / 3), sh = sw * 3 / 4; g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, 0, 0, 256, 192); }
+  g.fillStyle = 'rgba(13,9,32,0.7)'; g.fillRect(0, 158, 256, 34);
+  label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+};
+const ogtdPic = pic('../thumbs/ogtd.jpg');
 
 // what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
 export function screenDraw(c) {

@@ -31,7 +31,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -414,6 +414,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="arcade/?at=jukebox" data-card="jukebox"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Juke Box Legend</span></a></li>
           <li class="leaf"><a class="row" href="arcade/play.html?g=dragstory" data-card="houseofcars"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Night Quarter drag story</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=tidewall" data-card="tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=ogtd" data-card="ogtd"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">OG Tower Defense</span></a></li>
           <li class="leaf"><a class="row" href="school/?at=blueprint" data-card="shatterbelt"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Shatterbelt</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=bossripper" data-card="voidtitan"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">BossRipperPro</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=breakout" data-card="breakout"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Résumé Squadron</span></a></li>
@@ -760,6 +761,17 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Join with a phone by scanning the code on the join screen, or play on the keyboard or a gamepad. Its rules were ported from an Unreal Engine game and replayed against it tick for tick.</p>
         <ul class="tags"><li>WebGPU</li><li>Unreal Engine port</li><li>Couch co-op</li></ul>
         <p class="links"><a class="go" href="arcade/?at=tidewall">Play Tidewall</a><a href="phonepad/">PhonePad, the phone controller</a></p>
+      </div>
+    </article>
+    <article id="ogtd" class="card" data-node="OG Tower Defense">
+      <a class="shot" href="arcade/?at=ogtd" tabindex="-1" aria-hidden="true"><img src="thumbs/ogtd.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=ogtd">OG Tower Defense</a></h3>
+        <p class="line">Build towers, combine the six elements, and hold the castle for 55 waves, on a road or in a maze you build yourself.</p>
+        <p class="more">Four difficulties, a shorter 30-wave game, extra rules, and a two-player mode.</p>
+        <ul class="tags"><li>three.js</li><li>Tower defence</li><li>Two players</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=ogtd">Play OG Tower Defense</a></p>
       </div>
     </article>
     <article id="shatterbelt" class="card" data-node="Shatterbelt">
