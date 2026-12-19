@@ -786,7 +786,7 @@ with sync_playwright() as p:
     cp.evaluate('__pads.get(1).buttons[0].pressed = false')
     cp.wait_for_function('!__dday.coop.gunners[1].gun.locked', timeout=5000)
     check(True, 'two gunners: FIRE as the clutch and the stick as the lever clears it')
-    cp.evaluate('''__dday.battle.wave = 99; __dday.battle.enemies.push({id: 901, kind: 'bf109', hp: 12, p: [0, 120, 900], v: [0, 0, 0.001], state: 'run', passes: 1, aim: [0, 120, 900], t: 0, firing: false, ph: 0});
+    cp.evaluate('''__dday.battle.wave = 99; __dday.battle.enemies.length = 0; __dday.battle.enemies.push({id: 901, kind: 'bf109', hp: 12, p: [0, 120, 900], v: [0, 0, 0.001], state: 'run', passes: 1, aim: [0, 120, 900], t: 0, firing: false, ph: 0});
       Object.assign(__dday.coop.gunners[0].want, {az: 0, el: 0.2}); Object.assign(__dday.coop.gunners[0].aim, {az: 0, el: 0.2});''')
     cp.wait_for_timeout(700)
     cp.screenshot(path=str(OUT / '17-split-arrows.png'))
