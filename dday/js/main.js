@@ -459,7 +459,7 @@ function step(dt) {
   if (threat && threat.d > 0.04) { const w = S.want[id], pull = Math.min(1, dt * 1.2) * 0.25; Object.assign(w, clampAim(st, w.az + threat.da * pull, w.el + threat.de * pull)); }   // a gentle drift toward him while searching
   const wasLocked = g.locked;
   const fired = stepGun(g, trigger && !S.masked, dt);
-  if (g.locked && !wasLocked) { shake = 9; jolt = Math.max(jolt, 0.7); recoil = 1.6; sound.jam('grind'); sound.boom(18); }   // the gun seizes: a kick, a rattle, a clank
+  if (g.locked && !wasLocked) { shake = 9; jolt = Math.max(jolt, 0.7); recoil = 1.6; sound.boom(18); }   // the gun seizes: a kick, a rattle, a clank
   if (g.locked && !jam.active && flying()) shake = Math.max(shake, 0.6 + 0.4 * Math.sin(t * 70));   // and it rattles while it sits there
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
   jam.update(dt, trigger || (!coop.on && S.firing));
