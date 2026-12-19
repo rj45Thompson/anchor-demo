@@ -93,7 +93,7 @@ export function makeCoop(renderer, scene, masked, sound) {
       for (const g of gunners) if (on && (seat === null || g.seat === seat)) pad(g.seat)?.vibrationActuator?.playEffect('dual-rumble', {duration: ms});
     },
     credit(owner) { if (gunners[owner]) gunners[owner].kills++; },
-    step(dt, flying, mouseFire, held, rounds, sound) {
+    step(dt, flying, mouseFire, held, rounds, sound, battle) {
       const mine = api.mouseSeat();
       for (const g of gunners) {
         const p = pad(g.seat), change = p?.connected ? !!p.buttons[3]?.pressed : g === mine && held.has('KeyQ');

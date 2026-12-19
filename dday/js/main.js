@@ -452,7 +452,7 @@ function step(dt) {
   }
   Object.assign(S.aim[id], clampAim(st, ...Object.values(slew(S.aim[id], S.want[id], st.slew, dt))));
 
-  if (coop.on) coop.step(dt, flying(), S.firing, held, rounds, sound);
+  if (coop.on) coop.step(dt, flying(), S.firing, held, rounds, sound, battle);
   const trigger = !coop.on && flying() && (S.firing || padFire) && S.moving <= 0;
   S.masked = trigger && masked();
   assistScan();
