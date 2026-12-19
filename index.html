@@ -31,7 +31,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -416,6 +416,15 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="arcade/?at=tidewall" data-card="tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=ogtd" data-card="ogtd"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">OG Tower Defense</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=severance" data-card="severance"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Don't Move</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=bomber" data-card="bomber"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Bakudan Bash</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=brawler" data-card="brawler"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Suds &amp; Thunder</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=volley" data-card="volley"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Saltwater Slam</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=dday" data-card="dday"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">D-Day</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=undertow" data-card="undertow"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Neon Undertow</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=swarmbreak" data-card="swarmbreak"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Smashed TV</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=dragrace" data-card="dragrace"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Drag Race</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=emberreach" data-card="emberreach"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Broke Astro Miner</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=doommods" data-card="doommods"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Doom Mods</span></a></li>
           <li class="leaf"><a class="row" href="school/?at=blueprint" data-card="shatterbelt"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Shatterbelt</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=bossripper" data-card="voidtitan"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">BossRipperPro</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=breakout" data-card="breakout"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Résumé Squadron</span></a></li>
@@ -784,6 +793,105 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Play with your camera or with swipes; blood, sound and flashing can be turned down.</p>
         <ul class="tags"><li>three.js</li><li>Horror</li><li>Camera or swipe</li></ul>
         <p class="links"><a class="go" href="arcade/?at=severance">Play Don't Move</a></p>
+      </div>
+    </article>
+    <article id="bomber" class="card" data-node="Bakudan Bash">
+      <a class="shot" href="arcade/?at=bomber" tabindex="-1" aria-hidden="true"><img src="thumbs/bomber.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=bomber">Bakudan Bash</a></h3>
+        <p class="line">Bomberman-style arena: drop bombs, blow up crates, grab power-ups and be the last one standing.</p>
+        <p class="more">Solo against computer players, couch play for two, or online with friends.</p>
+        <ul class="tags"><li>Arcade</li><li>Up to four players</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=bomber">Play Bakudan Bash</a></p>
+      </div>
+    </article>
+    <article id="brawler" class="card" data-node="Suds &amp; Thunder">
+      <a class="shot" href="arcade/?at=brawler" tabindex="-1" aria-hidden="true"><img src="thumbs/brawler.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=brawler">Suds &amp; Thunder</a></h3>
+        <p class="line">A neon street brawler: three gangs hold the block between you and the exit, with ragdoll physics.</p>
+        <p class="more">Fight your way along the block and see how far you get.</p>
+        <ul class="tags"><li>three.js</li><li>Brawler</li><li>Two players</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=brawler">Play Suds &amp; Thunder</a></p>
+      </div>
+    </article>
+    <article id="volley" class="card" data-node="Saltwater Slam">
+      <a class="shot" href="arcade/?at=volley" tabindex="-1" aria-hidden="true"><img src="thumbs/volley.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=volley">Saltwater Slam</a></h3>
+        <p class="line">Beach volleyball with blocky players on a sunny sand court: serve, set, spike and win the set.</p>
+        <p class="more">Play against the computer or a friend, with a how-to-play screen to start.</p>
+        <ul class="tags"><li>three.js</li><li>Sports</li><li>Two players</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=volley">Play Saltwater Slam</a></p>
+      </div>
+    </article>
+    <article id="dday" class="card" data-node="D-Day">
+      <a class="shot" href="arcade/?at=dday" tabindex="-1" aria-hidden="true"><img src="thumbs/dday.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=dday">D-Day</a></h3>
+        <p class="line">One night raid in June 1944: you man the guns of a B-17 Flying Fortress and something is out there in the dark.</p>
+        <p class="more">Play the story mission, the Black Thursday mission, or with a second gunner. PC only, with an age gate.</p>
+        <ul class="tags"><li>three.js</li><li>Gunner</li><li>PC only</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=dday">Play D-Day</a></p>
+      </div>
+    </article>
+    <article id="undertow" class="card" data-node="Neon Undertow">
+      <a class="shot" href="arcade/?at=undertow" tabindex="-1" aria-hidden="true"><img src="thumbs/undertow.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=undertow">Neon Undertow</a></h3>
+        <p class="line">A neon shooter where everything wants you and gravity pulls your bullets and the grid: a ten-minute run.</p>
+        <p class="more">Move with WASD, aim and fire with the mouse, and drop a bomb with Space.</p>
+        <ul class="tags"><li>Arcade</li><li>Shooter</li><li>Neon</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=undertow">Play Neon Undertow</a></p>
+      </div>
+    </article>
+    <article id="swarmbreak" class="card" data-node="Smashed TV">
+      <a class="shot" href="arcade/?at=swarmbreak" tabindex="-1" aria-hidden="true"><img src="thumbs/swarmbreak.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=swarmbreak">Smashed TV</a></h3>
+        <p class="line">The deadliest game show on television: up to four players clear a swarm of enemies in a bright arena.</p>
+        <p class="more">Keyboard or phone thumb sticks, three difficulty levels, and online play with friends.</p>
+        <ul class="tags"><li>Arcade</li><li>Shooter</li><li>Up to four players</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=swarmbreak">Play Smashed TV</a></p>
+      </div>
+    </article>
+    <article id="dragrace" class="card" data-node="Drag Race">
+      <a class="shot" href="arcade/?at=dragrace" tabindex="-1" aria-hidden="true"><img src="thumbs/dragrace.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=dragrace">Drag Race</a></h3>
+        <p class="line">A quarter mile: launch on the green, shift at the right moment and win cash to upgrade your car.</p>
+        <p class="more">Race the ghost, tune a garage, and drive with the keyboard or your phone.</p>
+        <ul class="tags"><li>three.js</li><li>Racing</li><li>Phone pad</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=dragrace">Play Drag Race</a></p>
+      </div>
+    </article>
+    <article id="emberreach" class="card" data-node="Broke Astro Miner">
+      <a class="shot" href="arcade/?at=emberreach" tabindex="-1" aria-hidden="true"><img src="thumbs/emberreach.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=emberreach">Broke Astro Miner</a></h3>
+        <p class="line">Mine rocks, buy planets, dodge the rent: mine, claim and win by holding 4 of the 7 worlds for 2 minutes.</p>
+        <p class="more">Upgrade shield, energy, speed and cargo; play alone or online.</p>
+        <ul class="tags"><li>Arcade</li><li>Space</li><li>Online</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=emberreach">Play Broke Astro Miner</a></p>
+      </div>
+    </article>
+    <article id="doommods" class="card" data-node="Doom Mods">
+      <a class="shot" href="arcade/?at=doommods" tabindex="-1" aria-hidden="true"><img src="thumbs/doommods.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=doommods">Doom Mods</a></h3>
+        <p class="line">Doom with free mods: the Freedoom game running in your browser, with a mod picked at the start.</p>
+        <p class="more">Violent. Pick a mod, press play; no multiplayer in this engine build.</p>
+        <ul class="tags"><li>Doom</li><li>Mods</li><li>Violent</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=doommods">Play Doom Mods</a></p>
       </div>
     </article>
     <article id="shatterbelt" class="card" data-node="Shatterbelt">
