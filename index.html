@@ -31,7 +31,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -415,6 +415,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="arcade/play.html?g=dragstory" data-card="houseofcars"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Night Quarter drag story</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=tidewall" data-card="tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=ogtd" data-card="ogtd"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">OG Tower Defense</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=severance" data-card="severance"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Don't Move</span></a></li>
           <li class="leaf"><a class="row" href="school/?at=blueprint" data-card="shatterbelt"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Shatterbelt</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=bossripper" data-card="voidtitan"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">BossRipperPro</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=breakout" data-card="breakout"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Résumé Squadron</span></a></li>
@@ -772,6 +773,17 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Four difficulties, a shorter 30-wave game, extra rules, and a two-player mode.</p>
         <ul class="tags"><li>three.js</li><li>Tower defence</li><li>Two players</li></ul>
         <p class="links"><a class="go" href="arcade/?at=ogtd">Play OG Tower Defense</a></p>
+      </div>
+    </article>
+    <article id="severance" class="card" data-node="Don't Move">
+      <a class="shot" href="arcade/?at=severance" tabindex="-1" aria-hidden="true"><img src="thumbs/severance.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=severance">Don't Move</a></h3>
+        <p class="line">A horror game: something is in the hallway with you and it can see you move. Freeze, hold your breath, and get out.</p>
+        <p class="more">Play with your camera or with swipes; blood, sound and flashing can be turned down.</p>
+        <ul class="tags"><li>three.js</li><li>Horror</li><li>Camera or swipe</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=severance">Play Don't Move</a></p>
       </div>
     </article>
     <article id="shatterbelt" class="card" data-node="Shatterbelt">

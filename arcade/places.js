@@ -20,7 +20,7 @@ export const zoneOf = (c) => c.id === 'bossripper' ? 'featured' : c.broken || c.
 // one row along the back wall, every machine facing the floor and the camera (RJ 12-17 "Make the games laid out so the screens show").
 // Left of Boss Ripper: PARTY, then CLASSICS. Right: NEW GAMES, the BACK ROOM at the far end. Only a side that has outgrown its ten places
 // goes on round the corner and down the side wall, so a game added later never breaks the hall.
-const X0 = 4.3, GAPX = 3.25, ROW_Z = -6.2, WALL_Z = [-1.75, 1.5, 4.75], MAX_BACK = 10;
+const X0 = 3.2, GAPX = 3.21, ROW_Z = -6.2, WALL_Z = [-1.75, 1.5, 4.75], MAX_BACK = 11;
 export function zoned(list) {
   const rest = list.filter((c) => c.id !== 'bossripper'), of = (z) => rest.filter((c) => zoneOf(c) === z);
   const left = [...of('party'), ...of('classic')], fresh = rest.filter((c) => !['party', 'classic', 'back'].includes(zoneOf(c)));
@@ -28,7 +28,7 @@ export function zoned(list) {
   const per = 1 + WALL_Z.length, nb = Math.min(MAX_BACK, Math.max(5, left.length, fresh.length + back.length));
   if (Math.max(left.length, fresh.length + back.length) > nb + per) throw new Error('places: the hall is full (' + rest.length + ' machines): add places');
   const right = [...fresh, ...Array(Math.max(0, nb - fresh.length - back.length)).fill(null), ...back];
-  const last = X0 + GAPX * (nb - 1), wall = last + (Math.max(left.length, right.length) > nb ? 4.05 : 2.95);
+  const last = X0 + GAPX * (nb - 1), wall = last + (Math.max(left.length, right.length) > nb ? 4.05 : 2.2);
   const place = (i, s) => {
     if (i < nb) return {x: +(s * (X0 + GAPX * i)).toFixed(2), z: ROW_Z, yaw: 0, k: -s * 0.87};
     if (i === nb) return {x: +(s * (last + 3.3)).toFixed(2), z: -5.15, yaw: -s * Math.PI / 4, k: 0.45};

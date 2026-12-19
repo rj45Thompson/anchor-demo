@@ -270,6 +270,8 @@ export const SCREENS = {
   },
   // the game's own screenshot (thumbs/ogtd.jpg)
   ogtd(g, t) { ogtdPic(g, t); },
+  // the game's own title screen (thumbs/severance.jpg)
+  severance(g, t) { severancePic(g, t); },
   bomber(g, t) {
     g.fillStyle = '#2b1840'; g.fillRect(0, 0, 256, 192);
     for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) { g.fillStyle = (x + y) % 2 ? '#b9c98a' : '#a9bb7a'; g.fillRect(24 + x * 30, 30 + y * 26, 30, 26); }
@@ -434,6 +436,7 @@ const pic = (src) => (g, t) => {
   label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
 };
 const ogtdPic = pic('../thumbs/ogtd.jpg');
+const severancePic = pic('../thumbs/severance.jpg');
 
 // what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
 export function screenDraw(c) {
