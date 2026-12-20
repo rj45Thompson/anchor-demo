@@ -15,6 +15,7 @@ import {createLobby} from './lobby.js';
 import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
 import {createCoins} from './coins.js';
+import {createClaw} from './clawgame.js';
 import {PLACED, MACHINES, BOSS_ID, START, ROOM, DOOR, SPOTS} from './places.js';
 import {INTRO} from './school.js';
 import {createProfile, AVATARS} from './profile.js';
@@ -87,6 +88,8 @@ function start() {
   let pushing = false;
   // the recruitment poster's card: the poster large, and the way to send a game in (a new issue on the site's repository, its form filled in)
   const coins = createCoins({sfx, onClose: () => prompt()});
+  let clawAt = null;   // the claw machine in reach: its popup is the token tension game (clawgame.js); the free 3D claw stays one button away
+  const claw = createClaw({sfx, onClose: () => prompt(), onFree: () => { if (clawAt) start2(clawAt); }});
   function poster(open) {
     let box = $('#posterCard');
     if (!box) {
@@ -105,6 +108,7 @@ function start() {
   function play(s) {
     if (s.cab.poster) { poster(true); return; }
     if (s.cab.coin) { auto = null; lobby.halt(); coins.open(); return; }
+    if (s.cab.id === 'claw' && ROOM === 'hall') { auto = null; lobby.halt(); clawAt = s; claw.open(); return; }
     if (leaving || pushing) return;
     // in the hall the camera pushes into the machine's screen first, then the game starts
     if (ROOM === 'hall' && !s.cab.door && !(s.cab.broken && coarse)) {
@@ -140,7 +144,7 @@ function start() {
     if (coarse && cab && $('#hubAct').dataset.st !== 'cabinet') playAt = performance.now();
     const b = $('#hubAct');
     if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' is out of order on phones</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
-    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : 'PLAY ') + escH(cab.cab.id === 'claw' && ROOM === 'hall' ? 'CLAW' : cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'claw' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
   $('#hubAct').onclick = () => { if (!cab) lobby.act.emote(); else if (performance.now() - playAt > 450) play(cab); };   // a tap meant for WAVE, as a machine came into reach, starts nothing

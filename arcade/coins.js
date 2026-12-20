@@ -42,25 +42,26 @@ export function createCoins({sfx, onClose = () => {}}) {
     box.addEventListener('pointerdown', (e) => { if (e.target === box) close(); });
     addEventListener('keydown', (e) => { if (box.hidden) return; e.stopImmediatePropagation(); if (e.code === 'Escape') close(); else if ((e.code === 'KeyE' || e.code === 'Enter') && !running) start(); }, true);
   }
+  const feeder = new Image(); feeder.onload = () => { if (box && !box.hidden && !running) draw(last.ev ? last : frame(0)); }; feeder.src = new URL('./decor/bill-feeder.png', import.meta.url).href;
   function draw(f) {
     const W = 360, H = 480; g.clearRect(0, 0, W, H); g.fillStyle = '#0d0a18'; g.fillRect(0, 0, W, H);
     const sx = f.shake * 5; g.save(); g.translate(sx, 0);
-    g.fillStyle = '#34415a'; g.fillRect(50, 40, 260, 400); g.fillStyle = '#242d40'; g.fillRect(50, 40, 260, 36); g.fillRect(50, 404, 260, 36);
+    if (feeder.complete && feeder.naturalWidth) g.drawImage(feeder, 62, 4, 236, 314);   // the Tripo bill feeder (decor/bill-feeder.png, rendered from bill-feeder.glb)
+    else { g.fillStyle = '#34415a'; g.fillRect(62, 4, 236, 314); }
     const tk = running ? balance() + f.tokens - paid : balance();   // the display shows the bill status and the token count
-    g.fillStyle = '#0a0d14'; g.fillRect(70, 80, 220, 52); g.strokeStyle = '#2f6b4a'; g.lineWidth = 2; g.strokeRect(70, 80, 220, 52); g.fillStyle = '#7dffb0'; g.textAlign = 'center';
-    g.font = '700 15px monospace'; g.fillText(f.ev === 'pay' ? 'THANK YOU' : f.ev.startsWith('think') ? 'THINKING...' : f.ev.startsWith('out') ? 'NOPE' : 'INSERT BILL', 180, 101);
-    g.font = '700 22px monospace'; g.fillText('TOKENS ' + tk, 180, 124);
-    g.fillStyle = '#0a0d14'; g.fillRect(100, 182, 160, 14);   // the slot
-    g.fillStyle = '#140606'; g.fillRect(56, 214, 248, 78); g.strokeStyle = f.sign ? 'rgba(255,80,70,' + (0.4 + 0.6 * f.sign) + ')' : '#5a2a26'; g.lineWidth = 4; g.strokeRect(56, 214, 248, 78);
-    g.fillStyle = f.sign > 0.5 ? '#fff4d6' : '#c9b48a'; g.font = '700 21px Georgia'; g.fillText('NO REAL', 180, 245); g.fillText('MONEY HERE', 180, 275);
-    g.fillStyle = '#0a0d14'; g.fillRect(100, 316, 160, 84); g.strokeStyle = '#c9a23a'; g.lineWidth = 3; g.strokeRect(100, 316, 160, 84); g.fillStyle = '#c9b48a'; g.font = '700 12px Georgia'; g.fillText('TOKEN TRAY', 180, 332);   // the tray: tokens land here
-    for (let i = 0; i < f.tokens; i++) { const y = 378 - i * 4; g.fillStyle = '#f2c94c'; g.beginPath(); g.ellipse(135 + i * 45, y, 17, 9, 0, 0, 7); g.fill(); g.strokeStyle = '#7a5c0a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#7a5c0a'; g.font = '700 11px Georgia'; g.fillText('T', 135 + i * 45, y + 4); }
+    g.fillStyle = '#0a0d14'; g.fillRect(40, 324, 280, 46); g.strokeStyle = '#2f6b4a'; g.lineWidth = 2; g.strokeRect(40, 324, 280, 46); g.fillStyle = '#7dffb0'; g.textAlign = 'center';
+    g.font = '700 14px monospace'; g.fillText(f.ev === 'pay' ? 'THANK YOU' : f.ev.startsWith('think') ? 'THINKING...' : f.ev.startsWith('out') ? 'NOPE' : 'INSERT BILL', 180, 342);
+    g.font = '700 20px monospace'; g.fillText('TOKENS ' + tk, 180, 363);
+    g.fillStyle = '#140606'; g.fillRect(24, 376, 312, 50); g.strokeStyle = f.sign ? 'rgba(255,80,70,' + (0.4 + 0.6 * f.sign) + ')' : '#5a2a26'; g.lineWidth = 4; g.strokeRect(24, 376, 312, 50);
+    g.fillStyle = f.sign > 0.5 ? '#fff4d6' : '#c9b48a'; g.font = '700 22px Georgia'; g.fillText('NO REAL MONEY HERE', 180, 409);
+    g.fillStyle = '#0a0d14'; g.fillRect(70, 432, 220, 40); g.strokeStyle = '#c9a23a'; g.lineWidth = 3; g.strokeRect(70, 432, 220, 40); g.fillStyle = '#c9b48a'; g.font = '700 10px Georgia'; g.textAlign = 'left'; g.fillText('TOKEN TRAY', 76, 444); g.textAlign = 'center';   // the tray: tokens land here
+    for (let i = 0; i < f.tokens; i++) { const y = 458 - i * 3; g.fillStyle = '#f2c94c'; g.beginPath(); g.ellipse(120 + i * 60, y, 20, 9, 0, 0, 7); g.fill(); g.strokeStyle = '#7a5c0a'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#7a5c0a'; g.font = '700 11px Georgia'; g.fillText('T', 120 + i * 60, y + 4); }
     g.restore();
-    // the bill: a flat green card; 0 = hanging out in front of the slot, 1 = swallowed
-    const bw = 120, bh = 56, x = 180 - bw / 2 + sx, y = 134 + f.bill * 70;
-    g.save(); g.beginPath(); g.rect(0, 0, W, 196 + 4); g.clip();
+    // the bill: a flat green card; 0 = hanging out in front of the mouth, 1 = swallowed
+    const bw = 76, bh = 34, x = 180 - bw / 2 + sx, y = 66 + f.bill * 34;
+    g.save(); g.beginPath(); g.rect(0, 0, W, 102); g.clip();
     g.translate(x + bw / 2, y + bh / 2); g.rotate(-0.08 * (1 - f.bill)); g.fillStyle = '#7fb27a'; g.fillRect(-bw / 2, -bh / 2, bw, bh); g.strokeStyle = '#2e5a33'; g.lineWidth = 3; g.strokeRect(-bw / 2 + 4, -bh / 2 + 4, bw - 8, bh - 8);
-    g.fillStyle = '#1f4724'; g.font = '700 22px Georgia'; g.fillText('1 FAKE', 0, 2); g.font = '700 9px Georgia'; g.fillText('NOT LEGAL TENDER', 0, 18); g.restore();
+    g.fillStyle = '#1f4724'; g.font = '700 15px Georgia'; g.fillText('1 FAKE', 0, 2); g.font = '700 6px Georgia'; g.fillText('NOT LEGAL TENDER', 0, 12); g.restore();
   }
   function loop(now) {
     const t = (now - t0) / 1000, f = frame(t); draw(f);
