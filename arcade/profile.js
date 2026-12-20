@@ -5,6 +5,7 @@
 // It is kept in the save as picks.avatar (an index into ROSTER) and name; the top bar's chip and the menu open the card again.
 //   keys on the card: arrows move, Enter / Space picks and enters, Esc closes (once a profile exists). A gamepad: stick moves, A enters.
 import {ROSTER} from '../void-titan/sim.js';
+const hasSecret = () => { try { return JSON.parse(localStorage.getItem('anchor-arcade-unlocks-v1') || '{}').secretPrize === true; } catch (e) { return false; } };   // same key as claw.js UNLOCKS_KEY (not imported: profile.js stays light)
 
 export const AVATARS = ROSTER.map((r, i) => (r.stick ? -1 : i)).filter((i) => i >= 0);   // the Meshy heroes, not the drawn stick figures
 export const avatarImg = (ch) => new URL('./avatars/' + ROSTER[ch].n.toLowerCase() + '.webp', import.meta.url).href;
@@ -41,8 +42,9 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
   // the top bar's chip: your portrait and your name
   function chip() {
     const c = isAvatar(save.data.picks.avatar) ? save.data.picks.avatar : pick;
-    $('#lMePic').src = avatarImg(c); $('#lMeName').textContent = cleanName(name.value) || save.data.name || 'Player';
+    $('#lMePic').src = avatarImg(c); $('#lMeName').textContent = (hasSecret() ? '\u2605 ' : '') + (cleanName(name.value) || save.data.name || 'Player');   // the star: the claw's secret prize was won on this device (claw.js)
   }
+  addEventListener('arcade-unlock', () => chip());
   function choose(ch, live) {
     if (!isAvatar(ch)) return; pick = ch; paint();
     if (live) { lobby.setHero(ch, true); if (sfx) sfx.play('ui_click'); tiles.get(ch).focus({preventScroll: false}); }

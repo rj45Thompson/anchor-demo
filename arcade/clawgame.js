@@ -63,7 +63,7 @@ export function createClaw({sfx, onClose = () => {}, onFree = null}) {
       if (t < T[0]) st.y = ease(t / T[0]);
       else if (t < T[0] + T[1]) { st.y = 1; st.closed = ease((t - T[0]) / T[1]); if (!played) { played = true; sfx.play('reel_stop'); } }
       else if (t < T[0] + T[1] + T[2]) { st.closed = 1; const u = ease((t - T[0] - T[1]) / T[2]); st.y = 1 - u; if (r.result !== 'win' && r.result !== 'miss' && u > 0.5) { st.held = null; if (played === true) { played = 2; sfx.play('ui_back'); } } if (r.result === 'miss') st.held = null; }
-      else { st = {y: 0, closed: 0, held: r.prize}; res = r; busy = false; $('#clawGo').disabled = false; say(MSG[r.result] + (r.unlocked ? ' A shiny star prize: UNLOCKED, kept on this device.' : r.result === 'win' ? ' ' + r.prize.name + ' is yours (a fake one).' : '')); if (r.result === 'win') sfx.play('coin'); draw(); return; }
+      else { st = {y: 0, closed: 0, held: r.prize}; res = r; busy = false; $('#clawGo').disabled = false; say(MSG[r.result] + (r.unlocked ? ' UNLOCKED: a star now sits by your name, kept on this device.' : r.result === 'win' ? ' ' + r.prize.name + ' is yours (a fake one).' : '')); if (r.result === 'win') sfx.play(r.unlocked ? 'reel_stop' : 'coin'); if (r.unlocked) dispatchEvent(new Event('arcade-unlock')); draw(); return; }
       draw(); raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
