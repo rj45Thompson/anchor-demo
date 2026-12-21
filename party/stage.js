@@ -22,6 +22,13 @@ export class Stage {
     if (g.animations.length) { const mx = new T.AnimationMixer(o); (this.mixers = this.mixers || []).push(mx); w.userData.act = {}; g.animations.forEach((a) => { w.userData.act[a.name] = mx.clipAction(a); }); w.userData.mixer = mx;
       w.play = (n, ts = 1) => { const a = w.userData.act[n]; if (!a) return; if (w.userData.cur !== n) { Object.values(w.userData.act).forEach((x) => x.fadeOut(.15)); a.reset().fadeIn(.15).play(); w.userData.cur = n; } a.timeScale = ts; }; w.play(w.userData.act.idle ? 'idle' : Object.keys(w.userData.act)[0]); }
     return w; }
+  // voxel sprite from ascii rows ('X' filled) in the XY plane, depth d, with a dark outline slab behind. returns group; g.userData.fill = filled meshes
+  voxel(rows, color, u = .4, out = 0xf2eaff, d = .5) { const g = new T.Group(), H = rows.length, W = rows[0].length, fill = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (rows[y][x] !== 'X') continue; const px = (x - (W - 1) / 2) * u, py = ((H - 1) / 2 - y) * u; fill.push(this.box(u * .96, u * .96, d, color, px, py, 0, g));
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H || rows[yy][xx] !== 'X') { const o = this.box(u * (dx ? .22 : 1), u * (dy ? .22 : 1), d * .9, out, px + dx * u * .6, py - dy * u * .6, -.02, g); } } }
+    g.rotation.x = -(this.fit.tilt || .95); g.userData.fill = fill; g.setColor = (c) => fill.forEach((m) => (m.material = this.mat(c))); this.root.add(g); return g; }
+  // like model() but sized by its longest side and laid along x
+  modelLen(name, len) { const w = this.model(name, 1); if (!w) return null; const z = w.userData.size, L = Math.max(z.x, z.y, z.z), k = len / L; w.scale.setScalar(k); if (z.z === L) w.rotation.y = Math.PI / 2; else if (z.y === L) w.rotation.z = Math.PI / 2; return w; }
   mat(c) { return this.mats[c] || (this.mats[c] = new T.MeshLambertMaterial({ color: c })); }
   box(w, h, d, c, x = 0, y = 0, z = 0, parent = this.root) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), this.mat(c)); m.position.set(x, y, z); parent.add(m); return m; }
   // code-made backdrop: sky gradient, voxel checker ground, hills and clouds. theme = [skyTop, skyBottom, groundA, groundB]
