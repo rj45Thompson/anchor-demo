@@ -33,6 +33,7 @@ const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('
 // Shatterbelt is the school's Blueprint machine now (RJ 12-15) and Minebot stands in the school too (RJ 12-16): the old cabinet links go there
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
   : ROOM === 'hall' && want === 'quake' ? new URL('../quake/?at=quake', import.meta.url).href   // the Quake cabinet stands in the Quake room now (RJ 12-21)
+  : ROOM === 'hall' && (want === 'popstack' || want === 'gembrawl') ? new URL('../puzzle/?at=' + want, import.meta.url).href   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
   : ROOM === 'hall' && {shatterbelt: 1, minebot: 1}[want] ? new URL('../school/?at=' + (want === 'minebot' ? 'minebot' : 'blueprint'), import.meta.url).href : null;
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
@@ -161,7 +162,7 @@ function start() {
     dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show', bomber: 'drop bombs, trap your friends',
     doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', ogtd: 'build, combine elements, hold the castle', severance: 'it hears you breathe: hold still', whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device', dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
-    quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'slide the tiles'};
+    quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'slide the tiles'};
   const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
   for (const s of [...DOORS, ...PLACED, ...MACHINES].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
@@ -273,9 +274,9 @@ function start() {
   addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
 
   /* ---------------- in ---------------- */
-  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET']};
+  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS']};
   for (const s of MACHINES) sub[s.cab.id] = [s.cab.title, s.cab.sub];
-  labels = [boss, ...DOORS, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s.cab.door ? 0.7 : 0.12)}; });
+  labels = [boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s.cab.door ? 0.7 : 0.12)}; });
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #fsPrompt')];   // fit.js's TAP FOR FULL SCREEN pill too (it sat on the Boss Ripper sign)
   const at = SPOTS.find((s) => s.cab.id === want);
   lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();
@@ -284,7 +285,7 @@ function start() {
   prompt(); requestAnimationFrame(frame);
   function online() {
     wentOnline = true;
-    if (mode === 'off' || ROOM !== 'hall') setNet('off', ROOM === 'school' ? 'the lab is a quiet room' : ROOM === 'quake' ? 'the Quake room is a quiet room' : 'offline mode');
+    if (mode === 'off' || ROOM !== 'hall') setNet('off', ROOM === 'school' ? 'the lab is a quiet room' : ROOM === 'quake' ? 'the Quake room is a quiet room' : ROOM === 'puzzle' ? 'the Puzzle room is a quiet room' : 'offline mode');
     else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => { setNet('offline', e.message); lobby.note('Offline: ' + e.message); }); }
   }
   if (askProfile) { setNet('off', 'make your profile first'); profile.open(); } else online();

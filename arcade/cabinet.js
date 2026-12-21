@@ -270,6 +270,9 @@ export const SCREENS = {
   },
   // the game's own screenshot (thumbs/ogtd.jpg)
   ogtd(g, t) { ogtdPic(g, t); },
+  // the Puzzle room's games: their own screenshots (thumbs/popstack.jpg, gembrawl.jpg)
+  popstack(g, t) { popstackPic(g, t); },
+  gembrawl(g, t) { gembrawlPic(g, t); },
   // the game's own title screen (thumbs/whomp.jpg)
   whomp(g, t) { whompPic(g, t); },
   // the game's own title screen (thumbs/severance.jpg)
@@ -440,6 +443,8 @@ const pic = (src) => (g, t) => {
 const ogtdPic = pic('../thumbs/ogtd.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
 const whompPic = pic('../thumbs/whomp.jpg');
+const popstackPic = pic('../thumbs/popstack.jpg');
+const gembrawlPic = pic('../thumbs/gembrawl.jpg');
 
 // what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
 export function screenDraw(c) {

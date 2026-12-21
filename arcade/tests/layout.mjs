@@ -10,7 +10,7 @@ import {QUAKE_ROOM} from '../quakeroom.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 const list = streetCabinets();
 // the Quake cabinet stands in the Quake room (arcade/quakeroom.js), the rest of the arcade's list in the hall (RJ 12-21)
-const HALLERS = CABINETS.filter((c) => c.id !== 'quake');
+const HALLERS = CABINETS.filter((c) => c.id !== 'quake' && c.id !== 'popstack' && c.id !== 'gembrawl');   // the puzzle cabinets stand in the Puzzle room (arcade/puzzleroom.js)
 ok(list.length === HALLERS.length && HALLERS.every((c) => list.some((s) => s.cab === c)), 'every cabinet of arcade/room.js but Quake stands in the hall');
 ok(!list.some((s) => s.cab.id === 'quake') && QUAKE_ROOM.length === 1 && QUAKE_ROOM[0] === CABINETS.find((c) => c.id === 'quake'), 'the Quake cabinet stands in the Quake room, not the hall');
 for (const s of list) {
