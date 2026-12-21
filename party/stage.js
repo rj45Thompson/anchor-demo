@@ -1,5 +1,10 @@
 // Voxel stage: one three.js scene, flat-colour boxes, fitted camera, particles, shake. Uses global THREE (../three.min.js).
-const T = globalThis.THREE;
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
+import { shake as camShake } from '../camkit/camkit.js';
+globalThis.THREE = T; // the game modules build with THREE.Group
 export class Stage {
   constructor(canvas) {
     this.canvas = canvas; this.r = new T.WebGLRenderer({ canvas, antialias: true }); this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -9,6 +14,14 @@ export class Stage {
     this.shake = 0; this.theme = undefined; this.parts = []; this.t = 0; this.mats = {}; this.root = new T.Group(); this.scene.add(this.root);
     this.resize(); addEventListener('resize', () => this.resize());
   }
+  // models: preload(names) once per game, then model(name, height) returns a normalised clone (feet on y=0, +Z front) or null if it failed
+  async preload(names) { this.mod = this.mod || {}; this.loader = this.loader || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    await Promise.all(names.filter((n) => !(n in this.mod)).map((n) => new Promise((ok) => this.loader.load(`shared/models/${n}.glb`, (g) => { this.mod[n] = g; ok(); }, undefined, () => { this.mod[n] = null; ok(); })))); }
+  model(name, h = 1) { const g = this.mod && this.mod[name]; if (!g) return null; const o = skClone(g.scene), b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), k = h / (sz.y || 1);
+    const w = new T.Group(); o.scale.setScalar(k); o.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k); w.add(o); this.root.add(w); w.userData.size = sz.clone().multiplyScalar(k);
+    if (g.animations.length) { const mx = new T.AnimationMixer(o); (this.mixers = this.mixers || []).push(mx); w.userData.act = {}; g.animations.forEach((a) => { w.userData.act[a.name] = mx.clipAction(a); }); w.userData.mixer = mx;
+      w.play = (n, ts = 1) => { const a = w.userData.act[n]; if (!a) return; if (w.userData.cur !== n) { Object.values(w.userData.act).forEach((x) => x.fadeOut(.15)); a.reset().fadeIn(.15).play(); w.userData.cur = n; } a.timeScale = ts; }; w.play(w.userData.act.idle ? 'idle' : Object.keys(w.userData.act)[0]); }
+    return w; }
   mat(c) { return this.mats[c] || (this.mats[c] = new T.MeshLambertMaterial({ color: c })); }
   box(w, h, d, c, x = 0, y = 0, z = 0, parent = this.root) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), this.mat(c)); m.position.set(x, y, z); parent.add(m); return m; }
   // code-made backdrop: sky gradient, voxel checker ground, hills and clouds. theme = [skyTop, skyBottom, groundA, groundB]
@@ -17,24 +30,19 @@ export class Stage {
     for (let i = -9; i <= 9; i++) for (let j = -6; j <= 6; j++) this.box(2, .3, 2, (i + j) & 1 ? th[2] : th[3], i * 2, -.75, j * 2, gp);
     let k = 7; const rr = () => (k = (k * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 14; i++) { const hh = 2 + rr() * 5, x2 = -26 + i * 4 + rr() * 2; this.box(3 + rr() * 3, hh, 3, 0x2f2060 + (i % 3) * 0x0a0a0a, x2, hh / 2 - .5, -16 - rr() * 4, gp); }
     for (let i = 0; i < 6; i++) { const cx = -18 + i * 7 + rr() * 3, cy = 9 + rr() * 5; this.box(4, .9, 1.6, 0xffe9d0, cx, cy, -14, gp); this.box(2.4, .9, 1.4, 0xffe9d0, cx + 1, cy + .8, -14, gp); } }
-  clear() { while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; this.backdrop(this.theme); }
+  clear() { this.mixers = []; while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; this.backdrop(this.theme); }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.place();
   }
   place() { // distance so a fit.w x fit.h footprint fits the view in portrait and landscape
     const f = this.fit, a = this.cam.aspect, vf = this.cam.fov * Math.PI / 180, th = f.tilt;
     const needH = (f.h * Math.sin(th) + 1.6) / 2 / Math.tan(vf / 2), needW = (f.w / 2) / (a * Math.tan(vf / 2));
-    const D = Math.max(needH, needW) * 1.1; this.cam.position.set(0, f.cy + D * Math.sin(th), D * Math.cos(th)); this.cam.lookAt(0, f.cy, 0);
+    const D = Math.max(needH, needW) * 1.1; this.base = [0, f.cy + D * Math.sin(th), D * Math.cos(th)]; this.cam.position.set(...this.base); this.cam.lookAt(0, f.cy, 0);
   }
   burst(x, y, z, color, n = 10, sp = 4) { for (let i = 0; i < n; i++) { const m = this.box(0.18, 0.18, 0.18, color, x, y, z); this.parts.push({ m, vx: (Math.random() - .5) * sp, vy: Math.random() * sp + 1, vz: (Math.random() - .5) * sp, life: .6 + Math.random() * .4 }); } }
   frame(dt) {
     this.t += dt; for (let i = this.parts.length - 1; i >= 0; i--) { const p = this.parts[i]; p.life -= dt; p.vy -= 12 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.scale.setScalar(Math.max(.05, p.life * 1.6)); if (p.life <= 0) { this.root.remove(p.m); this.parts.splice(i, 1); } }
-    this.shake = Math.max(0, this.shake - dt * 3); this.root.position.set((Math.random() - .5) * this.shake * .5, (Math.random() - .5) * this.shake * .5, 0);
+    this.mixers && this.mixers.forEach((m) => m.update(dt)); this.shake = Math.max(0, this.shake - dt * 3); const o = camShake(this.shake * .35, .7); this.cam.position.set(this.base[0] + o[0], this.base[1] + o[1], this.base[2] + o[2]); this.cam.lookAt(0, this.fit.cy, 0);
     this.r.render(this.scene, this.cam);
   }
 }
-// text on a plane (canvas texture); set(text,color) only redraws when changed
-export function label(S, w, h, parent) { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'), tex = new T.CanvasTexture(c);
-  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true })); (parent || S.root).add(m); let last = '';
-  m.set = (txt, col = '#fff7e0', bg) => { const k = txt + col + bg; if (k === last) return; last = k; x.clearRect(0, 0, c.width, c.height); if (bg) { x.fillStyle = '#20123a'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = bg; x.fillRect(8, 8, c.width - 16, c.height - 16); }
-    x.fillStyle = col; x.font = `700 ${Math.floor(c.height * .62)}px PartyFace, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, c.width / 2, c.height / 2 + 4); tex.needsUpdate = true; }; return m; }

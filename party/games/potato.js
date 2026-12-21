@@ -1,7 +1,7 @@
 // Hot Potato Hop: the bomb hops from player to player. Tap to throw it on; hold to hop (immune, but you tire). Last one standing.
 import { rng } from '../framework.js';
 export default {
-  id: 'potato', name: 'HOT POTATO HOP', rule: 'THROW THE BOMB. HOP TO DODGE!', controls: 'TAP = THROW / HOLD = HOP', secs: 60, theme: [0x3a1a2a, 0xff7a3a, 0x5a3a4a, 0x4d3041], fit: { w: 11.5, h: 10, cy: 0 },
+  models: ['player-pillar', 'bomb', 'platform-plinth'], id: 'potato', name: 'HOT POTATO HOP', rule: 'THROW THE BOMB. HOP TO DODGE!', controls: 'TAP = THROW / HOLD = HOP', secs: 60, theme: [0x3a1a2a, 0xff7a3a, 0x5a3a4a, 0x4d3041], fit: { w: 11.5, h: 10, cy: 0 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, alive: [1, 1, 1, 1], holder: 0, fuse: 5, cd: 0.4, hop: [0, 0, 0, 0], sta: [1, 1, 1, 1], order: 0, ev: [], dir: 1 };
     c.holder = Math.floor(r() * 4); c.fuse = 4 + r() * 3;
     const nxt = (from, d) => { for (let k = 1; k < 4; k++) { const j = ((from + d * k) % 4 + 4) % 4; if (c.alive[j] && c.hop[j] <= 0) return j; } return -1; };
@@ -16,8 +16,8 @@ export default {
       return { h: c.fuse < 1.6 + r() * .5 && c.sta[i] > .3 && r() < .3 }; };
     return c; },
   build(S, core, COL) { const v = { p: [], bomb: null }; S.box(11, .4, 11, 0x3a2a66, 0, -.4, 0); S.box(9, .3, 9, 0x4a3a86, 0, -.15, 0);
-    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, g = new THREE.Group(); S.box(1.5, 1.7, 1.5, COL[i], 0, .9, 0, g); S.box(1.7, .3, 1.7, 0xffffff, 0, 1.85, 0, g); S.box(.3, .3, .3, 0x111111, -.35, 1.2, .76, g); S.box(.3, .3, .3, 0x111111, .35, 1.2, .76, g); g.position.set(Math.cos(a) * 3.6, 0, Math.sin(a) * 3.6); g.rotation.y = Math.atan2(-g.position.x, -g.position.z); S.root.add(g); v.p.push(g); }
-    const b = new THREE.Group(); S.box(.9, .9, .9, 0x161622, 0, 0, 0, b); S.box(.2, .5, .2, 0xff9b2f, 0, .7, 0, b); S.root.add(b); v.bomb = b; return v; },
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; let g = S.model('player-pillar', 2.2); if (g) { S.box(1.9, .25, 1.9, COL[i], 0, .05, 0, g); } else { g = new THREE.Group(); S.box(1.5, 1.7, 1.5, COL[i], 0, .9, 0, g); S.box(1.7, .3, 1.7, 0xffffff, 0, 1.85, 0, g); S.box(.3, .3, .3, 0x111111, -.35, 1.2, .76, g); S.box(.3, .3, .3, 0x111111, .35, 1.2, .76, g); S.root.add(g); } g.position.set(Math.cos(a) * 3.6, 0, Math.sin(a) * 3.6); g.rotation.y = Math.atan2(-g.position.x, -g.position.z); S.root.add(g); v.p.push(g); }
+    let b = S.model('bomb', 1.1); if (!b) { b = new THREE.Group(); S.box(.9, .9, .9, 0x161622, 0, 0, 0, b); S.box(.2, .5, .2, 0xff9b2f, 0, .7, 0, b); S.root.add(b); } v.bomb = b; return v; },
   update(S, core, v) { for (let i = 0; i < 4; i++) { const g = v.p[i]; g.visible = !!core.alive[i]; g.position.y = core.hop[i] ? 1.6 + Math.sin(S.t * 14) * .3 : 0; g.scale.y = 1 - (1 - core.sta[i]) * .25; }
     const h = v.p[core.holder].position; v.bomb.position.x += (h.x * .6 - v.bomb.position.x) * .35; v.bomb.position.z += (h.z * .6 - v.bomb.position.z) * .35; v.bomb.position.y = 2.6 + Math.sin(S.t * 10) * .1; const s = 1 + Math.max(0, 1.5 - core.fuse) * .18 * Math.sin(S.t * 30); v.bomb.scale.setScalar(s); v.bomb.visible = !core.done;
     for (const [k, i] of core.ev.splice(0)) { const p = v.p[i].position; if (k === 'boom') { S.shake = 1.6; S.burst(p.x, 1.2, p.z, 0xff9b2f, 40, 9); S.burst(p.x, 1.2, p.z, 0xffffff, 12, 6); } else if (k === 'hit') S.burst(p.x, 2, p.z, 0xffffff, 6); } }

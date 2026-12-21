@@ -1,7 +1,8 @@
 // Sprint Sprout: mash the button, sprouts race a 100 m lane. Headless core + view.
 import { rng } from '../framework.js';
+const SPR = ['red', 'blue', 'yellow', 'green'];
 export default {
-  id: 'sprint', name: 'SPRINT SPROUT', rule: 'MASH THE BUTTON TO RUN!', controls: 'TAP FAST', secs: 20, theme: [0x4aa8ff, 0xcfeeff, 0x7acb5b, 0x6bbd5b], fit: { w: 14.6, h: 8.2, cy: 0 },
+  models: SPR.map((c) => 'sprout-' + c), id: 'sprint', name: 'SPRINT SPROUT', rule: 'MASH THE BUTTON TO RUN!', controls: 'TAP FAST', secs: 20, theme: [0x4aa8ff, 0xcfeeff, 0x7acb5b, 0x6bbd5b], fit: { w: 14.6, h: 8.2, cy: 0 },
   make(seed) {
     const c = { score: [0, 0, 0, 0], done: false, t: 0, spd: [0, 0, 0, 0], fin: [-1, -1, -1, -1], press: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;
@@ -14,8 +15,8 @@ export default {
   build(S, core, COL) { const v = { sp: [], x0: -5.4 };
     S.box(15, .4, 8.6, 0x3a2a66, 0, -.3, 0);
     for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 2; S.box(13, .2, 1.7, 0x6bbd5b + (i % 2) * 0x050505, 0.5, -.05, z); S.box(.3, .5, 1.7, 0xffffff, 7, .1, z); S.box(.3, .5, 1.7, 0xffffff, -6, .1, z);
-      const g = new THREE.Group(); S.box(.9, .7, .9, COL[i], 0, .5, 0, g); S.box(.35, .5, .35, 0x6bbd5b, 0, 1.1, 0, g); S.box(.7, .3, .7, 0x2fa04a, .1, 1.45, 0, g); S.root.add(g); v.sp.push(g); }
+      let g = S.model('sprout-' + SPR[i], 1.6); if (g) g.rotation.y = Math.PI / 2; else { g = new THREE.Group(); S.box(.9, .7, .9, COL[i], 0, .5, 0, g); S.root.add(g); } v.sp.push(g); }
     return v; },
-  update(S, core, v, dt) { for (let i = 0; i < 4; i++) { const g = v.sp[i], x = -5.6 + core.score[i] / 100 * 12.4; g.position.set(Math.min(6.8, x), Math.abs(Math.sin(S.t * (6 + core.spd[i]))) * (.15 + core.spd[i] * .04), (i - 1.5) * 2); g.rotation.z = -core.spd[i] * .015; }
+  update(S, core, v, dt) { for (let i = 0; i < 4; i++) { const g = v.sp[i], x = -5.6 + core.score[i] / 100 * 12.4; g.position.set(Math.min(6.8, x), g.play ? 0 : Math.abs(Math.sin(S.t * (6 + core.spd[i]))) * (.15 + core.spd[i] * .04), (i - 1.5) * 2); if (g.play) g.play(core.spd[i] > .5 ? 'run' : 'idle', .6 + core.spd[i] * .25); else g.rotation.z = -core.spd[i] * .015; }
     for (const [k, i] of core.ev.splice(0)) { if (k === 'step') S.burst(v.sp[i].position.x - .5, .2, v.sp[i].position.z, 0xcbb98a, 2, 2); if (k === 'fin') { S.shake = 1; S.burst(v.sp[i].position.x, 1, v.sp[i].position.z, 0xffd23a, 24, 6); } } }
 };

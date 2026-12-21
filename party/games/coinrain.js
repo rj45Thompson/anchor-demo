@@ -1,7 +1,7 @@
 // Coin Rain: slide under falling coins, dodge bombs. Same seeded rain in every lane (fair).
 import { rng } from '../framework.js';
 export default {
-  id: 'coinrain', name: 'COIN RAIN', rule: 'CATCH COINS. DODGE BOMBS!', controls: 'TILT / SLIDE', secs: 30, theme: [0x1b1450, 0x6a4ac4, 0x3a2a7a, 0x33256b], fit: { w: 14.6, h: 8, cy: 2.2 },
+  models: ['coin-cart', 'pickup-coin', 'pickup-bomb'], id: 'coinrain', name: 'COIN RAIN', rule: 'CATCH COINS. DODGE BOMBS!', controls: 'TILT / SLIDE', secs: 30, theme: [0x1b1450, 0x6a4ac4, 0x3a2a7a, 0x33256b], fit: { w: 14.6, h: 8, cy: 2.2 },
   make(seed) { const r = rng(seed), items = []; for (let t = 0.8; t < 29; t += 0.32 + r() * 0.3) items.push({ t, x: r() * 2 - 1, bomb: r() < 0.24, big: r() < .12 });
     const c = { score: [0, 0, 0, 0], done: false, t: 0, px: [0, 0, 0, 0], stun: [0, 0, 0, 0], items, got: items.map(() => [0, 0, 0, 0]), ev: [], FALL: 2.2 };
     c.pos = (it, t) => 1 - (t - it.t) / c.FALL; // 1 top -> 0 catch line
@@ -14,8 +14,8 @@ export default {
     return c; },
   build(S, core, COL) { const v = { cart: [], it: [] };
     for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; S.box(3.2, .2, 8, 0x3a2a66 + i * 0x040404, x, -.1, 0); S.box(3.2, 7.4, .2, 0x2c1b52, x, 3.6, -4); S.box(3.2, .5, .3, COL[i], x, .1, 3.9);
-      const g = new THREE.Group(); S.box(1.1, .5, 1, COL[i], 0, .3, 0, g); S.box(1.2, .15, 1.1, 0xffffff, 0, .62, 0, g); S.root.add(g); g.position.set(x, 0, 3); v.cart.push(g); }
-    core.items.forEach((it) => { const meshes = []; for (let i = 0; i < 4; i++) { const m = it.bomb ? S.box(.7, .7, .7, 0x222233) : S.box(it.big ? .85 : .6, it.big ? .85 : .6, .18, it.big ? 0xff9b2f : 0xffd23a); m.visible = false; meshes.push(m); } v.it.push(meshes); });
+      let g = S.model('coin-cart', 1.3); if (!g) { g = new THREE.Group(); S.box(1.1, .5, 1, COL[i], 0, .3, 0, g); S.box(1.2, .15, 1.1, 0xffffff, 0, .62, 0, g); S.root.add(g); } g.position.set(x, 0, 3); v.cart.push(g); }
+    core.items.forEach((it) => { const meshes = []; for (let i = 0; i < 4; i++) { const m = it.bomb ? (S.model('pickup-bomb', .8) || S.box(.7, .7, .7, 0x222233)) : (S.model('pickup-coin', it.big ? 1 : .7) || S.box(it.big ? .85 : .6, it.big ? .85 : .6, .18, it.big ? 0xff9b2f : 0xffd23a)); m.visible = false; meshes.push(m); } v.it.push(meshes); });
     return v; },
   update(S, core, v) { const t = core.t;
     for (let i = 0; i < 4; i++) { const x0 = (i - 1.5) * 3.6, g = v.cart[i]; g.position.x = x0 + core.px[i] * 1.2; g.rotation.z = core.stun[i] > 0 ? Math.sin(S.t * 40) * .3 : 0; }
