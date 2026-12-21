@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ring Roll</title>
+<style>
+html,body{margin:0;height:100%;background:#14100c;overflow:hidden;font-family:"Impact","Haettenschweiler","Arial Narrow Bold",sans-serif;color:#e8dcc0;touch-action:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%}
+.btn{font:inherit;font-size:clamp(18px,5vw,26px);letter-spacing:.08em;color:#14100c;padding:14px 26px;border:0;cursor:pointer;min-width:130px;min-height:48px;background:transparent;border-image:var(--plate) 14 fill/14px;image-rendering:pixelated}
+.btn:active{border-image-source:var(--platedn);transform:translateY(2px)}
+.btn.alt{color:#e8dcc0;border-image-source:var(--plateq)}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,16,12,.9);text-align:center}
+#menu[hidden],#pause[hidden]{display:none}
+#menu h1{font-weight:400;font-size:clamp(40px,12vw,84px);margin:0;letter-spacing:.05em;text-shadow:3px 3px 0 #b3441f}
+#menu p{margin:0 18px;font:600 clamp(13px,3.6vw,17px) system-ui,sans-serif;max-width:30em;color:#cdbf9d}
+#pause{position:fixed;top:max(8px,env(safe-area-inset-top));right:8px;min-width:48px;padding:8px 14px;font-size:20px}
+
+</style></head><body>
+<canvas id="c"></canvas>
+<button class="btn alt" id="pause" hidden>II</button>
+<div id="menu"><h1>RING ROLL</h1><p>Roll it underhand, like at the bowling alley: start low, swing up and let go below your chest. A harder swing lands higher on the board, a straighter one nearer the middle. Nine balls each, up to four players.</p>
+<button class="btn" id="cam">PLAY WITH CAMERA</button><button class="btn alt" id="touch">TOUCH, 1 PLAYER</button><p id="best"></p></div>
+<script type="module" src="main.js"></script>
+</body></html>
