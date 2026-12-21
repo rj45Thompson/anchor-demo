@@ -139,4 +139,4 @@ function update(dt) {
 function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - (lastT || t)) / 1000); lastT = t; update(dt); draw(dt); }
 fetch('wordlist.json').then(r => r.json()).then(j => { L = j; });
 resize(); build(); requestAnimationFrame(frame);
-window.__word = { start, cfg, get G() { return G; }, submit, get level() { return levelNo; }, set level(v) { levelNo = v; }, info() { return { W, H, dpr, geo, pts: nodes.map(nodePos), chars: nodes.map(n => n.ch), path: path.slice(), word: curWord(), flies: flies.length, ghost: !!ghost, over, paused, btn: btn() }; } };
+window.__word = { act, start, cfg, get G() { return G; }, submit, get level() { return levelNo; }, set level(v) { levelNo = v; }, info() { return { W, H, dpr, geo, pts: nodes.map(nodePos), chars: nodes.map(n => n.ch), path: path.slice(), word: curWord(), flies: flies.length, ghost: !!ghost, over, paused, btn: btn() }; } };
