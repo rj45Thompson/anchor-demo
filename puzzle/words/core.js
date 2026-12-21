@@ -1,0 +1,42 @@
+// Word Wheel core: engine-free crossword + letter-wheel rules. Word list: Princeton WordNet 3.0 (permissive licence).
+(function (root) {
+  function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  const canMake = (w, letters) => { const c = {}; for (const l of letters) c[l] = (c[l] || 0) + 1; for (const ch of w) { if (!c[ch]) return false; c[ch]--; } return true; };
+  function makeLevel(seed, list, size) { size = size || 6; const rnd = rng(Math.imul(seed + 1, 2654435761) >>> 0), common = list.common, valid = new Set(list.valid);
+    const srcs = common.filter(w => w.length === size); let tries = 0;
+    while (tries++ < 400) { const src = srcs[Math.floor(rnd() * srcs.length)], letters = src.split('');
+      const subs = common.filter(w => w.length >= 3 && canMake(w, letters)); if (subs.length < 10) continue;
+      const placed = layout(src, subs, rnd); if (placed.length < 6) continue;
+      const cset = new Set(common), bonus = list.valid.filter(w => w.length >= 3 && canMake(w, letters) && !placed.some(p => p.w === w) && (cset.has(w) || (w.length >= 4 && /[aeiouy]/.test(w) && !/^[^aeiouy]{3}/.test(w))));
+      for (let i = letters.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [letters[i], letters[j]] = [letters[j], letters[i]]; }
+      const W = Math.max(...placed.map(p => p.x + (p.dir === 'h' ? p.w.length : 1))), H = Math.max(...placed.map(p => p.y + (p.dir === 'v' ? p.w.length : 1)));
+      return { letters, words: placed, bonus, w: W, h: H, seed }; }
+    throw new Error('no level'); }
+  function layout(src, subs, rnd) { const pool = [...new Set(subs)].sort((a, b) => b.length - a.length || (rnd() - .5)); const cells = new Map(), out = [], K = (x, y) => x + ',' + y;
+    const put = (w, x, y, dir) => { out.push({ w, x, y, dir }); for (let i = 0; i < w.length; i++) cells.set(K(dir === 'h' ? x + i : x, dir === 'h' ? y : y + i), w[i]); };
+    const ok = (w, x, y, dir) => { let touch = 0; const dx = dir === 'h' ? 1 : 0, dy = dir === 'h' ? 0 : 1;
+      if (cells.has(K(x - dx, y - dy)) || cells.has(K(x + dx * w.length, y + dy * w.length))) return false;
+      for (let i = 0; i < w.length; i++) { const cx = x + dx * i, cy = y + dy * i, c = cells.get(K(cx, cy));
+        if (c) { if (c !== w[i]) return false; touch++; } else if (cells.has(K(cx + dy, cy + dx)) || cells.has(K(cx - dy, cy - dx))) return false; }
+      return touch === 1 || (touch === 0 && false); };
+    put(src, 0, 0, 'h');
+    for (const w of pool) { if (out.length >= 10) break; if (out.some(p => p.w === w) || w === src) continue; let done = false;
+      for (const p of [...out]) { if (done) break; for (let i = 0; i < p.w.length && !done; i++) for (let j = 0; j < w.length && !done; j++) if (p.w[i] === w[j]) {
+        const dir = p.dir === 'h' ? 'v' : 'h', x = p.dir === 'h' ? p.x + i : p.x - j, y = p.dir === 'h' ? p.y - j : p.y + i; if (x < 0 || y < 0) continue;
+        if (ok(w, x, y, dir)) { put(w, x, y, dir); done = true; } } } }
+    return out; }
+  function newGame(n, seed, list, size) { const lv = makeLevel(seed, list, size); const g = { lv, n, scores: new Array(n).fill(0), found: {}, bonusFound: {}, revealed: {}, over: false, winner: -1, log: [], valid: new Set(list.valid), tick: 0 };
+    return g; }
+  function submit(g, pi, word) { word = word.toLowerCase(); if (g.over) return { kind: 'over' }; if (word.length < 3) return { kind: 'short' }; if (!canMake(word, g.lv.letters)) return { kind: 'bad' };
+    const slot = g.lv.words.find(p => p.w === word);
+    if (slot) { if (g.found[word] !== undefined) return { kind: 'dup', by: g.found[word] }; g.found[word] = pi; const pts = word.length * 10; g.scores[pi] += pts; g.log.push({ pi, word, pts });
+      if (g.lv.words.every(p => g.found[p.w] !== undefined)) { g.over = true; const m = Math.max(...g.scores); g.winner = g.scores.filter(s => s === m).length > 1 ? -1 : g.scores.indexOf(m); } return { kind: 'word', pts, slot }; }
+    if (g.lv.bonus.includes(word)) { if (g.bonusFound[word] !== undefined) return { kind: 'dup', by: g.bonusFound[word] }; g.bonusFound[word] = pi; g.scores[pi] += 5; return { kind: 'bonus', pts: 5 }; }
+    return { kind: 'bad' }; }
+  function hint(g, pi) { const slot = g.lv.words.find(p => g.found[p.w] === undefined); if (!slot) return null; const k = g.revealed[slot.w] || 0; if (k >= slot.w.length - 1) return null; g.revealed[slot.w] = k + 1; g.scores[pi] = Math.max(0, g.scores[pi] - 5); return { slot, count: k + 1 }; }
+  function cellsOf(g) { const m = {}; for (const p of g.lv.words) for (let i = 0; i < p.w.length; i++) { const x = p.dir === 'h' ? p.x + i : p.x, y = p.dir === 'h' ? p.y : p.y + i, k = x + ',' + y; m[k] = m[k] || { x, y, ch: p.w[i], shown: false }; if (g.found[p.w] !== undefined || i < (g.revealed[p.w] || 0)) m[k].shown = true; } return m; }
+  // AI: every `delay` ticks finds a random unfound word (never bonus); level 1..5
+  function aiAct(g, pi, level, rnd) { const delay = [0, 360, 240, 160, 100, 60][Math.max(1, Math.min(5, level))]; if (g.tick % delay) return null; const left = g.lv.words.filter(p => g.found[p.w] === undefined); if (!left.length) return null; const w = left[Math.floor(rnd() * left.length)].w; return submit(g, pi, w); }
+  const api = { makeLevel, newGame, submit, hint, cellsOf, aiAct, canMake, rng };
+  if (typeof module !== 'undefined') module.exports = api; else root.WordCore = api;
+})(this);
