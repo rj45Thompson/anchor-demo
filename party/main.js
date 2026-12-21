@@ -50,5 +50,5 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (view) mod.update(S, core, view, dt); S.frame(dt);
   if (mode === 'idle' || mode === 'champ') S.root.rotation.y = Math.sin(S.t * .3) * .2; else S.root.rotation.y = 0; }
 requestAnimationFrame(loop);
-window.__party = { get mode() { return mode; }, get core() { return core; }, start: (n) => { humans = n || 1; $('b5').click(); }, skip: () => { tmr = 3; }, GAMES };
+window.__party = { get phones() { return phones; }, get pads() { return pads; }, get mode() { return mode; }, get core() { return core; }, start: (n) => { humans = n || 1; $('b5').click(); }, skip: () => { tmr = 3; }, GAMES };
 addEventListener('error', (e) => console.error('ERR', e.message));
