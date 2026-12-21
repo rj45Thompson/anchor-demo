@@ -1,0 +1,61 @@
+import { T, createStage, roundedBox, box, faceTex, fighter, poseFighter, FIGHTERS } from '../shared/stage.js';
+const C = GemCore, $ = (i) => document.getElementById(i), RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+const PAL = [0xff7a8a, 0x5fd8a8, 0x66b6ff, 0xffd166];
+let cfg = { hu: 1, ai: 1, lv: 2 }, G = null, humans = [], over = null, paused = false, phones = null, acc = 0, last = 0, flash = 0, camShake = 0, boards = [];
+const KEYMAP = [{ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rot', ArrowDown: 'down', Space: 'hard', KeyZ: 'rotccw' }, { KeyA: 'left', KeyD: 'right', KeyW: 'rot', KeyS: 'down', KeyF: 'hard' }];
+const st = createStage($('c')), { ren, scene, cam } = st;
+const FACE = [faceTex(false), faceTex(true)], faceMats = FACE.map(t => new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+const BLOCK = roundedBox(.92, .92, .92, .16), PLANE = new T.PlaneGeometry(.74, .74), CRASH = new T.SphereGeometry(.44, 20, 14);
+const numTex = {}; const num = (n) => numTex[n] || (numTex[n] = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = '800 44px sans-serif'; g.textAlign = 'center'; g.fillText(n, 32, 48); return new T.CanvasTexture(c); })());
+function makeBoard(i) { const root = new T.Group(), p = G.players[i]; const back = box(6.5, 12.6, .6, 0xfff6ea, .3); back.position.set(0, 6.0, -.7); back.receiveShadow = true; const frame = box(7.1, 13.2, .5, 0xe9a9b8, .4); frame.position.set(0, 6.0, -1.05);
+  const ledge = box(7.3, .7, 1.4, 0xd9a073, .3); ledge.position.set(0, -.2, .1); root.add(back, frame, ledge);
+  const clipB = new T.Plane(new T.Vector3(0, 1, 0), 0), clipT = new T.Plane(new T.Vector3(0, -1, 0), 12.2); const ch = fighter(i, faceMats); ch.position.set(-1.4, 12.9, -.3); ch.scale.setScalar(.85); root.add(ch);
+  const nxt = new T.Group(); nxt.position.set(2.2, 13.3, 0); root.add(nxt); scene.add(root); boards.push({ root, ch, clipB, clipT, cells: new Map(), pws: new Map(), nxt, nxtKey: null, mood: 0, moodT: 0, shake: 0, p, i, baseX: 0 }); }
+function gemMesh(b, g, x, y) { let m = b.cells.get(g); if (!m) { const gr = new T.Group(), col = PAL[g.t]; let mat;
+    if (g.k === 'crash') { mat = new T.MeshStandardMaterial({ color: col, roughness: .15, emissive: col, emissiveIntensity: .9 }); const o = new T.Mesh(CRASH, mat); gr.add(o); const s = st.sprite(0xffffff, 1.6); s.material.depthTest = false; gr.add(s); gr.userData.star = s; }
+    else if (g.k === 'counter') { mat = new T.MeshStandardMaterial({ color: 0xb9b3cf, roughness: .8 }); gr.add(new T.Mesh(BLOCK, mat)); const f = new T.Mesh(PLANE, new T.MeshBasicMaterial({ map: num(g.cd), transparent: true })); f.position.z = .47; gr.add(f); gr.userData.numMesh = f; gr.userData.cd = g.cd; }
+    else { mat = new T.MeshStandardMaterial({ color: col, roughness: .35, emissive: col, emissiveIntensity: .12 }); const c = new T.Mesh(BLOCK, mat); c.castShadow = true; const f = new T.Mesh(PLANE, faceMats[0]); f.position.z = .47; gr.add(c, f); gr.userData.face = f; }
+    mat.clippingPlanes = [b.clipB, b.clipT]; gr.position.set(x, y + 4, 0); b.root.add(gr); b.cells.set(g, gr); m = gr; gr.userData.mat = mat; } return m; }
+function sync(b) { const p = b.p, seen = new Set(); b.clipB.constant = -b.root.position.y; b.clipT.constant = b.root.position.y + 12.2; const t = performance.now();
+  const put = (g, x, y, lerp) => { seen.add(g); const m = gemMesh(b, g, x - 2.5, y + .5); m.position.x += (x - 2.5 - m.position.x) * .5; m.position.y += (y + .5 - m.position.y) * lerp; m.visible = true;
+    if (g.k === 'counter' && m.userData.cd !== g.cd) { m.userData.cd = g.cd; m.userData.numMesh.material.map = num(g.cd); m.userData.numMesh.material.needsUpdate = true; } if (g.k === 'crash') m.userData.star.scale.setScalar(1.3 + Math.sin(t * .01) * .25);
+    if (g.pw) m.visible = false; if (m.userData.face) m.userData.face.material = faceMats[0]; return m; };
+  for (let y = 0; y < C.ROWS; y++) for (let x = 0; x < C.COLS; x++) { const g = p.grid[y][x]; if (g) put(g, x, y, .6); }
+  if (p.piece) for (const [x, y, g] of C.cells(p.piece)) if (y < C.ROWS) put(g, x, y, .8);
+  // power gems: one big glossy block per group
+  const groups = {}; for (let y = 0; y < C.ROWS; y++) for (let x = 0; x < C.COLS; x++) { const g = p.grid[y][x]; if (g && g.pw) { const k = g.pw + ':' + g.t, o = groups[k] || (groups[k] = { x0: 9, x1: -1, y0: 99, y1: -1, t: g.t }); o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y); } }
+  const pseen = new Set(); for (const k in groups) { const o = groups[k], sig = [o.x0, o.x1, o.y0, o.y1, o.t].join(); pseen.add(sig); if (!b.pws.has(sig)) { const w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1, mat = new T.MeshStandardMaterial({ color: PAL[o.t], roughness: .12, metalness: .2, emissive: PAL[o.t], emissiveIntensity: .35, clippingPlanes: [b.clipB, b.clipT] }); const m = new T.Mesh(roundedBox(w - .06, h - .06, .96, .22), mat); m.castShadow = true;
+      const f = new T.Mesh(new T.PlaneGeometry(Math.min(w, h) * .6, Math.min(w, h) * .6), faceMats[1]); f.position.z = .5; m.add(f); m.position.set((o.x0 + o.x1) / 2 - 2.5, (o.y0 + o.y1) / 2 + .5, 0); b.root.add(m); b.pws.set(sig, m); } }
+  for (const [s, m] of b.pws) if (!pseen.has(s)) { b.root.remove(m); b.pws.delete(s); }
+  for (const [g, m] of b.cells) if (!seen.has(g)) { if (g.k !== 'crash' || true) { b.root.remove(m); b.cells.delete(g); } }
+  // next preview
+  const key = p.next[0].t + '' + p.next[1].t + p.next[0].k + p.next[1].k; if (b.nxtKey !== key) { b.nxtKey = key; b.nxt.clear(); p.next.forEach((g, j) => { const m = new T.Mesh(BLOCK, new T.MeshStandardMaterial({ color: PAL[g.t], emissive: PAL[g.t], emissiveIntensity: g.k === 'crash' ? .9 : .15 })); m.scale.setScalar(g.k === 'crash' ? .5 : .55); m.position.set(j * .6, 0, 0); b.nxt.add(m); }); }
+  b.moodT > 0 && b.moodT--; if (!b.moodT) b.mood = 0; poseFighter(b.ch, !p.alive ? 3 : b.mood, t, b.i, faceMats, 12.9);
+  if (b.shake > 0) { b.shake--; b.root.position.x = b.baseX + (Math.random() - .5) * .35; } else b.root.position.x = b.baseX;
+  if (p.incoming >= 6 && !b.warn) { b.warn = true; } }
+function layout() { const n = G.players.length, port = innerHeight > innerWidth * 1.05, cols = n === 1 ? 1 : (port && n > 2 ? 2 : n), rows = Math.ceil(n / cols), bw = 8.4, bh = 17.4;
+  boards.forEach((b, i) => { b.baseX = ((i % cols) - (cols - 1) / 2) * bw; b.root.position.set(b.baseX, -Math.floor(i / cols) * bh + (rows - 1) * bh / 2 - 8, 0); });
+  const W = cols * bw, H = rows * bh, a = innerWidth / innerHeight, fov = cam.fov * Math.PI / 180, dh = H / 2 / Math.tan(fov / 2), dw = W / 2 / (Math.tan(fov / 2) * a), d = Math.max(dh, dw) * 1.04; cam.aspect = a; cam.position.set(0, 0, d); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight, false); }
+function seg(id, vals, key) { const el = $(id); el.innerHTML = ''; vals.forEach(v => { const b = document.createElement('button'); b.className = 'opt' + (cfg[key] === v ? ' on' : ''); b.textContent = v; b.onclick = () => { cfg[key] = v; if (key !== 'lv' && cfg.hu + cfg.ai > 4) { if (key === 'hu') cfg.ai = 4 - cfg.hu; else cfg.hu = 4 - cfg.ai; } if (cfg.hu + cfg.ai < 2) cfg.ai = 1; build(); }; el.appendChild(b); }); }
+function build() { seg('hu', [1, 2, 3, 4], 'hu'); seg('ai', [0, 1, 2, 3], 'ai'); seg('lv', [1, 2, 3, 4, 5], 'lv'); }
+function start() { for (const b of boards) scene.remove(b.root); boards = []; st.reset(); const n = cfg.hu + cfg.ai; G = C.newGame(n, (Date.now() & 0xffff) || 7); humans = []; for (let i = 0; i < cfg.hu; i++) humans.push(i); for (let i = 0; i < n; i++) makeBoard(i); layout(); over = null; paused = false; flash = 0;
+  $('menu').hidden = true; $('menubtn').style.display = 'block'; $('over').hidden = true; }
+$('start').onclick = start; $('over').onclick = start; $('menubtn').onclick = () => { $('menu').hidden = false; paused = true; };
+addEventListener('keydown', (e) => { if (!G) return; for (let i = 0; i < 2; i++) { const k = KEYMAP[i][e.code]; if (k) { const pi = cfg.hu === 1 ? 0 : i; if (humans.includes(pi)) { C.input(G.players[pi], k); e.preventDefault(); } } } if (e.code === 'Enter' && over) start(); });
+let drag = null; const colPx = () => { const b = boards[0], v1 = new T.Vector3(b.root.position.x - 3, 0, 0).project(cam), v2 = new T.Vector3(b.root.position.x + 3, 0, 0).project(cam); return Math.abs(v2.x - v1.x) * .5 * innerWidth / 6; };
+const cv = ren.domElement; cv.addEventListener('pointerdown', (e) => { if (over) return start(); if (!G || paused) return; drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, col: 0 }; });
+cv.addEventListener('pointermove', (e) => { if (!drag) return; const p = G.players[0], cp = colPx(), dc = Math.round((e.clientX - drag.x) / cp); if (dc !== drag.col) { const dir = dc > drag.col ? 'right' : 'left'; for (let k = 0; k < Math.abs(dc - drag.col); k++) C.input(p, dir); drag.col = dc; drag.moved = true; } if ((e.clientY - drag.y) > cp * 1.4 && !drag.hard) { drag.hard = true; C.input(p, 'hard'); } });
+addEventListener('pointerup', () => { if (drag && !drag.moved && !drag.hard && G) C.input(G.players[0], 'rot'); drag = null; });
+const edge = {}; function readPad(pads, i) { const gp = pads.find(q => q.seat === i); if (!gp) return; const b = n => !!gp.buttons[n]?.pressed, m = { left: b(14), right: b(15), rot: b(12) || b(0), hard: b(1) || b(13) }; for (const k in m) { const key = i + k; if (m[k] && !edge[key]) C.input(G.players[i], k); edge[key] = m[k]; } }
+function stepAll() { const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  G.players.forEach((p, i) => { if (i >= humans.length) { const k = C.aiAct(p, cfg.lv); if (k) C.input(p, k); } else readPad(pads, i); });
+  C.step(G);
+  G.players.forEach((p, i) => { const b = boards[i]; for (const ev of p.events) {
+    if (ev.type === 'clear') { b.mood = 1; b.moodT = 45; for (const k of ev.cells) st.emit(new T.Vector3(b.root.position.x + k % 10 - 2.5, b.root.position.y + Math.floor(k / 10) + .5, 1), PAL[Math.floor(Math.random() * 4)], 3, .25, 30, .5);
+      const big = ev.chain > 1 || ev.power || ev.n >= 6; if (big) { const t = C.target(G, i); if (t >= 0) { const F = FIGHTERS[i % 4], lvl = Math.min(3, ev.chain + (ev.power ? 1 : 0)), tb = boards[t]; st.spell(b.root.position.clone().add(b.ch.position), tb.root.position.clone().add(new T.Vector3(0, 6, 1)), F.kind, lvl, F.col, () => { tb.shake = 8 + lvl * 6; tb.mood = 2; tb.moodT = 30; camShake = lvl * 3; if (lvl >= 3) flash = .5; }); label(b, (ev.chain > 1 ? 'x' + ev.chain + ' ' : '') + F.spell); } } }
+    if (ev.type === 'rocks') b.shake = 6; } });
+  if (G.over && !over) { over = { w: G.winner }; $('over').hidden = false; $('overt').textContent = G.winner < 0 ? 'DRAW' : (G.winner < humans.length ? 'PLAYER ' + (G.winner + 1) : 'RIVAL ' + (G.winner + 1)) + ' WINS'; $('menubtn').style.display = 'none'; } }
+function label(b, txt) { const el = document.createElement('div'); el.className = 'pop'; el.textContent = txt; const v = b.root.position.clone().add(new T.Vector3(0, 8, 1)).project(cam); el.style.left = (v.x * .5 + .5) * innerWidth + 'px'; el.style.top = (-v.y * .5 + .5) * innerHeight + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 900); }
+function frame(now) { requestAnimationFrame(frame); if (G) { if (!paused && !over) { acc += Math.min(100, now - (last || now)); while (acc >= 16.67) { acc -= 16.67; stepAll(); } } last = now; boards.forEach(sync); st.step(); layout(); if (camShake > 0) { cam.position.x += (Math.random() - .5) * camShake * .05; camShake -= .3; } $('flash').style.opacity = flash; flash = Math.max(0, flash - .03); } ren.render(scene, cam); }
+$('phones').onclick = async () => { try { if (!phones) { const { PhonePad } = await import(RELAY + '/phonepad-host.js'); phones = await PhonePad.start({ relay: RELAY, layout: 'pad', seats: 4, labels: { b0: 'Rotate', b1: 'Drop' } }); } phones.drawQR($('qr'), 5); $('qrbox').hidden = false; $('qrcode').textContent = phones.code; cfg.hu = Math.max(cfg.hu, 2); build(); } catch (e) { $('phones').textContent = 'PHONES OFFLINE'; } };
+addEventListener('resize', () => G && layout()); build(); requestAnimationFrame(frame); window.__pop = { start, cfg, get G() { return G; } };
