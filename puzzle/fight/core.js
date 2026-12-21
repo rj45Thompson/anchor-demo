@@ -1,16 +1,16 @@
 // Gem Brawl core: engine-free falling-gem-pair puzzle rules. Original mechanics-only design.
 (function (root) {
-  const COLS = 6, ROWS = 12, NCOL = 4, SPAWNX = 2, SPAWNY = 11;
+  const COLS = 6, ROWS = 12, NCOL = 4, SPAWNX = 3, SPAWNY = 11;
   function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
   const gem = (t, k) => ({ t, k: k || 'n', cd: 0, pw: 0 });
   function newPlayer(seed, id) { const p = { id, rnd: rng(seed), grid: [], piece: null, next: null, alive: true, pend: 0, incoming: 0, carry: 0, chain: 0, score: 0, pieces: 0, tick: 0, phase: 'fall', delay: 0, events: [], dmgDealt: 0, drop: false };
     for (let r = 0; r < ROWS; r++) p.grid.push(new Array(COLS).fill(null)); p.next = rollPair(p); spawn(p); return p; }
   function rollPair(p) { const crash = p.rnd() < .18; const a = Math.floor(p.rnd() * NCOL), b = Math.floor(p.rnd() * NCOL); return [gem(a, crash ? 'crash' : 'n'), gem(b, !crash && p.rnd() < .12 ? 'crash' : 'n')]; }
   const off = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-  const cells = (pc) => [[pc.x, pc.y, pc.a], [pc.x + off[pc.rot][0], pc.y + off[pc.rot][1], pc.b]];
+  const cells = (pc) => pc.b ? [[pc.x, pc.y, pc.a], [pc.x + off[pc.rot][0], pc.y + off[pc.rot][1], pc.b]] : [[pc.x, pc.y, pc.a]];
   const free = (p, x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS + 1 && (y >= ROWS || !p.grid[y][x]);
   const fits = (p, pc) => cells(pc).every(([x, y]) => x >= 0 && x < COLS && y >= 0 && (y >= ROWS || !p.grid[y][x]));
-  function spawn(p) { const [a, b] = p.next; p.next = rollPair(p); p.piece = { x: SPAWNX, y: SPAWNY, rot: 0, a, b }; p.pieces++; p.acc = 0;
+  function spawn(p) { const [a, b] = p.next; p.next = (p.pieces + 2) % 25 === 0 ? [{ t: 0, k: 'diamond', cd: 0, pw: 0 }, null] : rollPair(p); p.piece = { x: SPAWNX, y: SPAWNY, rot: 0, a, b }; p.pieces++; p.acc = 0;
     if (!fits(p, p.piece)) { p.alive = false; p.events.push({ type: 'dead' }); } }
   function tryMove(p, dx) { const q = { ...p.piece, x: p.piece.x + dx }; if (fits(p, q)) { p.piece = q; return true; } return false; }
   function rotate(p, d) { const pc = p.piece; let q = { ...pc, rot: (pc.rot + d + 4) % 4 }; if (fits(p, q)) { p.piece = q; return true; }
@@ -18,7 +18,10 @@
   function input(p, k) { if (!p.alive || p.phase !== 'fall' || !p.piece) return false; if (k === 'left') return tryMove(p, -1); if (k === 'right') return tryMove(p, 1);
     if (k === 'rot' || k === 'swap') return rotate(p, 1); if (k === 'rotccw') return rotate(p, -1); if (k === 'down') { p.drop = true; return true; } if (k === 'hard') { while (fall1(p)); lock(p); return true; } return false; }
   function fall1(p) { const q = { ...p.piece, y: p.piece.y - 1 }; if (fits(p, q)) { p.piece = q; return true; } return false; }
-  function lock(p) { for (const [x, y, g] of cells(p.piece)) if (y < ROWS) p.grid[y][x] = g; p.piece = null; p.phase = 'settle'; p.delay = 4; p.chain = 0; p.events.push({ type: 'lock' }); }
+  function lock(p) { for (const [x, y, g] of cells(p.piece)) if (y < ROWS) { if (g.k === 'diamond') { diamond(p, x, y); continue; } p.grid[y][x] = g; } p.piece = null; p.phase = 'settle'; p.delay = 4; p.chain = 0; p.events.push({ type: 'lock' }); }
+  // diamond (every 25th piece): clears every gem of the colour it lands on; sends half the damage of a normal clear
+  function diamond(p, x, y) { const below = y > 0 ? p.grid[y - 1][x] : null; if (!below || below.t < 0) return; const tc = below.t, cl = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const g = p.grid[r][c]; if (g && g.t === tc) cl.push(r * 10 + c); }
+    for (const k of cl) p.grid[Math.floor(k / 10)][k % 10] = null; const dmg = Math.floor(cl.length / 2); p.score += dmg * 10; if (p.out) p.out.dmg += dmg; p.events.push({ type: 'clear', n: cl.length, chain: 1, dmg, cells: cl, diamond: true, power: false }); }
   function settle(p) { let moved = false; for (let x = 0; x < COLS; x++) { let w = 0; for (let y = 0; y < ROWS; y++) { const g = p.grid[y][x]; if (g) { if (y !== w) { p.grid[w][x] = g; p.grid[y][x] = null; moved = true; } w++; } } } return moved; }
   function powerize(p) { // clear flags then mark maximal same-colour rectangles >= 2x2 of normal gems
     for (const row of p.grid) for (const g of row) if (g) g.pw = 0;
@@ -39,7 +42,7 @@
   function damageOf(p, clear) { let n = 0; const pws = new Map(); for (const k of clear) { const x = k % 10, y = Math.floor(k / 10), g = p.grid[y][x]; n++; if (g.pw) pws.set(g.pw, (pws.get(g.pw) || 0) + 1); } let bonus = 0; for (const [, a] of pws) bonus += a * (a - 3 > 0 ? a - 3 : 1) ; return n + bonus; }
   function resolveStep(p, out) { powerize(p); const clear = crashes(p); if (!clear.size) return false;
     p.chain++; const base = damageOf(p, clear), dmg = base * p.chain; p.score += dmg * 10;
-    const adj = new Set(); for (const k of clear) { const x = k % 10, y = Math.floor(k / 10); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && p.grid[ny][nx] && p.grid[ny][nx].k === 'counter') adj.add(ny * 10 + nx); } }
+    const adj = new Set(); for (const k of clear) { const x = k % 10, y = Math.floor(k / 10); if (p.grid[y][x].k !== 'crash') continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && p.grid[ny][nx] && p.grid[ny][nx].k === 'counter') adj.add(ny * 10 + nx); } }
     for (const k of clear) p.grid[Math.floor(k / 10)][k % 10] = null; for (const k of adj) p.grid[Math.floor(k / 10)][k % 10] = null;
     p.events.push({ type: 'clear', n: clear.size, chain: p.chain, dmg, cells: [...clear], power: dmg > clear.size * p.chain }); out.dmg += dmg; return true; }
   function receive(p) { // drop pending rows as counter gems from the top
