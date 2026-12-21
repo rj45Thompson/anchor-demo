@@ -14,7 +14,8 @@ export const STONE = {floor: '#2c2926', wall: '#37332f'};   // flat dark stone c
 // the poster wall: real pictures of the site (thumbs/), each a flat quad in an iron frame. {file, x, y, z, yaw}
 export const POSTERS = [
   {file: 'quake', x: -3.6, y: 3.7, z: -6.55, yaw: 0, w: 2.7}, {file: 'doommods', x: 3.6, y: 3.7, z: -6.55, yaw: 0, w: 2.7},
-  {file: 'tidewall', x: -7.3, y: 3.2, z: -6.55, yaw: 0, w: 2.3}, {file: 'whomp', x: 7.3, y: 3.2, z: -6.55, yaw: 0, w: 2.3},
+  {file: 'tidewall', x: -7.3, y: 3.2, z: -6.55, yaw: 0, w: 2.3},
+  // restore when whomp/ is rebuilt: {file: 'whomp', x: 7.3, y: 3.2, z: -6.55, yaw: 0, w: 2.3},
   {file: 'dday', x: -10.5, y: 3.2, z: -2.2, yaw: Math.PI / 2, w: 2.3}, {file: 'undertow', x: -10.5, y: 3.2, z: 1.6, yaw: Math.PI / 2, w: 2.3},
   {file: 'brawler', x: 10.5, y: 3.2, z: -2.2, yaw: -Math.PI / 2, w: 2.3}, {file: 'swarmbreak', x: 10.5, y: 3.2, z: 1.6, yaw: -Math.PI / 2, w: 2.3},
 ];
