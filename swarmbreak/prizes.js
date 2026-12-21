@@ -56,6 +56,8 @@ export const PRIZE_LIST = [
   ['crown', 'ROYAL CROWN', 8500, P('M8 46 L6 18 L20 30 L32 12 L44 30 L58 18 L56 46Z', '#ffd23f') + C(32, 12, 3, '#ff3b8a') + C(6, 18, 3, '#9be9ff') + C(58, 18, 3, '#9be9ff')],
   ['motorbike', 'MOTORBIKE', 7500, wheel(14, 44) + wheel(50, 44) + P('M18 40 L28 24 H40 L48 36 L52 38 V44H20Z', '#ff8a3b') + L('M40 24 L46 14 H54', '#2a1840', 4)],
   ['yacht', 'LUXURY YACHT', 48000, P('M4 40 H60 L52 54 H14Z', '#fff') + R(20, 28, 24, 12, '#e5eaf2', 3) + R(24, 32, 5, 4, '#35c9ff') + R(34, 32, 5, 4, '#35c9ff') + R(30, 16, 4, 12, '#8f98a8') + P('M4 40 H60 V44 H6Z', '#2f8fe0')],
+  ['suitcase', 'SUITCASE OF CASH', 6000, R(8, 20, 48, 34, '#8a5a2b', 5) + R(24, 12, 16, 8, '#5a3a1a', 3) + R(8, 34, 48, 4, '#ffd23f') + R(28, 30, 8, 10, '#ffd23f', 2)],
+  ['vault', 'BANK VAULT', 24000, C(32, 32, 26, '#2f8f9d') + C(32, 32, 17, '#45bccb') + C(32, 32, 5, '#ffd23f') + L('M32 32 V20 M32 32 H44 M32 32 L22 42', '#ffd23f', 3)],
   ['ufo', 'FLYING SAUCER', 35000, E(32, 34, 26, 9, '#aab2c0') + P('M20 30 Q32 6 44 30Z', '#9be9ff') + C(16, 36, 2.5, '#ffd23f') + C(32, 40, 2.5, '#ffd23f') + C(48, 36, 2.5, '#ffd23f')],
 ];
 

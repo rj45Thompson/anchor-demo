@@ -178,7 +178,7 @@ async function loadCrowd() {
       const b = new T.Box3().setFromObject(m), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = 1.55 / (e.y || 1);
       const fitM = new T.Matrix4().makeScale(sc, sc, sc).multiply(new T.Matrix4().makeTranslation(-c.x, -b.min.y, -c.z));
       const who = fans.map((q, i) => [q, i]).filter(([, i]) => i % 3 === n);
-      m.traverse((o) => { if (!o.isMesh) return; o.material.metalness = 0; o.material.roughness = .95; o.material.metalnessMap = o.material.roughnessMap = null; o.material.color.multiplyScalar(.55); const im = new T.InstancedMesh(o.geometry, o.material, who.length); im.frustumCulled = false; made.push({im, who, base: fitM.clone().multiply(o.matrixWorld)}); });
+      m.traverse((o) => { if (!o.isMesh) return; o.material.metalness = 0; o.material.roughness = .95; o.material.metalnessMap = o.material.roughnessMap = o.material.normalMap = null; o.material.color.multiplyScalar(.55); const im = new T.InstancedMesh(o.geometry, o.material, who.length); im.frustumCulled = false; made.push({im, who, base: fitM.clone().multiply(o.matrixWorld)}); });
     }
     for (const x of made) root.add(x.im);
     crowdModels.push(...made); bodies.visible = heads.visible = false;
@@ -271,11 +271,13 @@ const pools = {grunt: [], gunner: [], brute: [], orb: []}, bosses = {};
 // props from models/*.glb, each scaled so its longest side is `size` metres; a prop that failed to load keeps its old built-in shape
 const PROPS = {};
 const PROP_FILES = {orb: ['orb-enemy', 1.45], mine: ['mine', 1.05], gun: ['contestant-gun', .9], GOLD: ['prize-gold-bars', 1.05], CASH: ['prize-cash', 1], 'NEW TV': ['prize-new-tv', 1.1], TOASTER: ['prize-toaster', .95],
-  SPREAD: ['pickup-spread-gun', 1.25], ROCKETS: ['pickup-rocket-launcher', 1.35], RING: ['pickup-buzzsaw-ring', 1.15], SPEED: ['pickup-running-shoes', 1.1], SHIELD: ['pickup-riot-shield', 1.2], BOMB: ['pickup-bomb', 1.1], rocket: ['projectile-rocket', 1], ARROW: ['exit-arrow', 3]};
+  SPREAD: ['pickup-spread-gun', 1.25], ROCKETS: ['pickup-rocket-launcher', 1.35], RING: ['pickup-buzzsaw-ring', 1.15], SPEED: ['pickup-running-shoes', 1.1], SHIELD: ['pickup-riot-shield', 1.2], BOMB: ['pickup-bomb', 1.1], rocket: ['projectile-rocket', 1], ARROW: ['exit-arrow', 3],
+  jetski: ['prize-jetski', 1.7], trophy: ['prize-trophy', 1.5], sportscar: ['prize-car', 1.9], suitcase: ['prize-suitcase', 1.4], vaultkey: ['prize-golden-key', 1.4], vault: ['prize-vault', 1.9], vcr: ['prize-vcr', 1.5], theatre: ['prize-home-theatre', 1.8]};
 function loadProps(want) {
   return Promise.all(Object.entries(PROP_FILES).filter(([k]) => want(k)).map(async ([k, [f, size]]) => {
     try {
       const m = (await V.loader.loadAsync(`../swarmbreak/models/${f}.glb`)).scene, g = new T.Group();
+      if (prizeInfo(k)) m.traverse((o) => { if (o.isMesh) { const old = o.material; o.material = new T.MeshStandardMaterial({map: old.map, emissiveMap: old.map, emissive: 0xffffff, emissiveIntensity: .3, roughness: .5, metalness: .1}); o.frustumCulled = false; } });   // the Tripo material (metal, normal map) draws nothing on this set: a plain lit one does
       m.updateMatrixWorld(true);
       const b = new T.Box3().setFromObject(m), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = size / (Math.max(e.x, e.y, e.z) || 1);
       m.scale.multiplyScalar(sc); m.position.set(-c.x * sc, -c.y * sc, -c.z * sc); g.add(m); g.userData.long = e.x > e.z ? 'x' : 'z'; PROPS[k] = g; if (k === 'ARROW') swapArrow();
@@ -524,6 +526,7 @@ const PRIZE_NAMES = {GOLD: 'GOLD BARS', CASH: 'BAG OF CASH', 'NEW TV': 'NEW TV',
 const prizeName = (k) => PRIZE_NAMES[k] || prizeInfo(k)?.[1] || k;
 function prizeMesh(kind, color) {
   const g = new T.Group();
+  if (prizeInfo(kind) && PROPS[kind]) { g.add(PROPS[kind].clone()); if (!ROOMS[room]?.prize) g.add(at(tag(kind, prizeInfo(kind)[2] >= 15000 ? 0xffe14d : 0xffffff, prizeName(kind)), 0, -.8, 0)); return g; }
   if (prizeInfo(kind)) { const big = prizeInfo(kind)[2] >= 15000; g.add(cardSprite(kind, big ? 2.5 : 2)); if (!ROOMS[room]?.prize) g.add(at(tag(kind, big ? 0xffe14d : 0xffffff, prizeName(kind)), 0, -.8, 0)); return g; }
   if (POWER_ICONS[kind]) { g.add(cardSprite(kind, 2)); g.add(at(tag(kind, POWER_ICONS[kind][1], POWER_ICONS[kind][0]), 0, -.55, 0)); return g; }
   if (PROPS[kind]) { g.add(PROPS[kind].clone()); if (PICKS.some((q) => q[0] === kind)) g.add(tag(kind, color)); return g; }
@@ -1103,6 +1106,6 @@ jumbo('SMASHED TV', 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch((e) => { console.error(e); $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {mines, players, foes, items, start, join, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>
