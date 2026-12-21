@@ -516,6 +516,10 @@ function turn(g, f, inp, range, deep) {
   if (behind) f.face = -f.face;
 }
 
+// controls option A, the combo builder: what one PUNCH chains. Classic is jab, straight, uppercut.
+export const CLASSIC_CHAIN = ['jab', 'cross', 'upper'];
+export const CHAIN_BLOWS = [['jab', 'Jab'], ['cross', 'Straight'], ['hook', 'Hook'], ['upper', 'Uppercut'], ['front', 'Front kick']];
+export function setChain(f, names) { const ok = CHAIN_BLOWS.map((b) => b[0]).filter((n) => names.includes(n)); f.chainSet = ok.length ? ok : null; f.combo = 0; }
 function act(g, f, inp) {
   const pressed = (k) => inp[k] && !f.prev[k];
   for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18};
@@ -536,9 +540,9 @@ function act(g, f, inp) {
     }
     if (b.k === 'punch') {
       if (f.hold) { startMove(g, f, OBJECT_KINDS[f.hold.kind].swing ? 'swing' : 'toss'); return; }
-      const chain = f.comboT > 0 ? f.combo : 0;
-      startMove(g, f, usable(f, ['jab', 'cross', 'upper'][chain]));
-      f.combo = (chain + 1) % 3; f.comboT = 0.75; return;
+      const seq = f.chainSet || CLASSIC_CHAIN, chain = f.comboT > 0 ? f.combo % seq.length : 0;
+      startMove(g, f, usable(f, seq[chain]));
+      f.combo = (chain + 1) % seq.length; f.comboT = 0.75; return;
     }
     if (b.k === 'move') { startMove(g, f, usable(f, b.move)); return; }
     if (b.k === 'kick') { startMove(g, f, f.hold ? 'toss' : usable(f, 'kick')); return; }
