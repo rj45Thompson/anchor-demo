@@ -1,20 +1,21 @@
-import { T, createStage, roundedBox, box, faceTex, fighter, poseFighter, FIGHTERS } from '../shared/stage.js';
+import { T, createStage, roundedBox, box, faceTex, fighter, poseFighter, FIGHTERS, upgradeFighter, preloadModels, models } from '../shared/stage.js';
+import { initUI, buildMenu, Sfx, bindUnlock } from '../shared/ui.js';
+initUI(); bindUnlock();
 const C = WordCore, $ = (i) => document.getElementById(i), PAL = [0xff7a8a, 0x5fd8a8, 0x66b6ff, 0xffd166];
 let cfg = { ai: 1, lv: 2, sz: 6 }, L = null, G = null, rnd = null, bd = null, wheel = null, path = [], typed = '', over = false, paused = false, acc = 0, last = 0, racers = [], camShake = 0;
 const st = createStage($('c')), { ren, scene, cam } = st, cv = ren.domElement;
 const FACE = [faceTex(false), faceTex(true)], faceMats = FACE.map(t => new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
 const lt = {}; const letter = (ch, col) => { const k = ch + col; if (lt[k]) return lt[k]; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = col; g.font = '800 92px "Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch.toUpperCase(), 64, 72); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return lt[k] = t; };
 const TILE = roundedBox(.92, .92, .5, .16), PL = new T.PlaneGeometry(.8, .8);
-function seg(id, vals, key) { const el = $(id); el.innerHTML = ''; vals.forEach(v => { const b = document.createElement('button'); b.className = 'opt' + (cfg[key] === v ? ' on' : ''); b.textContent = v; b.onclick = () => { cfg[key] = v; build(); }; el.appendChild(b); }); }
-function build() { seg('ai', [1, 2, 3], 'ai'); seg('lv', [1, 2, 3, 4, 5], 'lv'); seg('sz', [6, 7], 'sz'); }
-function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; e.style.top = (innerHeight * .12) + 'px'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 900); }
-function start() { if (bd) scene.remove(bd.root); if (wheel) scene.remove(wheel.root); racers.forEach(r => scene.remove(r.ch)); racers = []; st.reset();
+function build() { buildMenu($('menu'), { title: 'WORD WHEEL', sub: 'Swipe letters. Fill the crossword. Beat the rivals.', cfg, onStart: start, options: [{ label: 'RIVALS', key: 'ai', vals: [1, 2, 3] }, { label: 'RIVAL SKILL', key: 'lv', vals: [1, 2, 3, 4, 5] }, { label: 'WHEEL LETTERS', key: 'sz', vals: [6, 7] }], hint: 'Swipe through letters, or type and press Enter. Space mixes. Tab = hint (-5).' }); }
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; e.style.top = (innerHeight * .2) + 'px'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 900); }
+async function start() { if (!models.ready) await Promise.race([preloadModels(), new Promise(r => setTimeout(r, 7000))]); if (bd) scene.remove(bd.root); if (wheel) scene.remove(wheel.root); racers.forEach(r => scene.remove(r.ch)); racers = []; st.reset();
   const seed = (Date.now() & 0xffff) || 7; G = C.newGame(1 + cfg.ai, seed, L, cfg.sz); rnd = C.rng(seed ^ 77); path = []; typed = ''; over = false; paused = false;
   bd = { root: new T.Group(), tiles: new Map() }; scene.add(bd.root); const lv = G.lv;
   for (const k of Object.keys(C.cellsOf(G))) { const [x, y] = k.split(',').map(Number); const m = new T.Mesh(TILE, new T.MeshStandardMaterial({ color: 0xfff6ea, roughness: .5 })); m.castShadow = true; const f = new T.Mesh(PL, new T.MeshBasicMaterial({ transparent: true })); f.position.z = .26; m.add(f); m.position.set(x + .5 - lv.w / 2, -y - .5 + lv.h / 2, 0); bd.root.add(m); bd.tiles.set(k, { m, f, shown: false }); }
   wheel = { root: new T.Group(), tiles: [] }; scene.add(wheel.root); const plate = box(8, 8, .4, 0xe9a9b8, .6); plate.position.z = -.4; wheel.root.add(plate); const disc = new T.Mesh(new T.CylinderGeometry(3.7, 3.7, .2, 40), new T.MeshStandardMaterial({ color: 0xfff6ea })); disc.rotation.x = Math.PI / 2; disc.position.z = -.15; wheel.root.add(disc);
-  placeLetters(); for (let i = 0; i <= cfg.ai; i++) { const ch = fighter(i, faceMats); ch.scale.setScalar(.55); scene.add(ch); racers.push({ ch, mood: 0, moodT: 0 }); }
-  $('menu').hidden = true; $('over').hidden = true; layout(); score(); }
+  placeLetters(); for (let i = 0; i <= cfg.ai; i++) { const ch = fighter(i, faceMats); ch.scale.setScalar(.55); scene.add(ch); upgradeFighter(ch, i); racers.push({ ch, mood: 0, moodT: 0 }); }
+  $('menu').hidden = true; $('over').hidden = true; $('pause').style.display = 'block'; layout(); score(); }
 function placeLetters() { for (const t of wheel.tiles) wheel.root.remove(t.m); wheel.tiles = []; const n = G.lv.letters.length;
   G.lv.letters.forEach((ch, i) => { const a = i / n * Math.PI * 2 + Math.PI / 2, mat = new T.MeshStandardMaterial({ color: PAL[i % 4], roughness: .35, emissive: PAL[i % 4], emissiveIntensity: .1 }), m = new T.Mesh(TILE, mat); m.scale.setScalar(1.25); const f = new T.Mesh(PL, new T.MeshBasicMaterial({ map: letter(ch, '#3a2748'), transparent: true })); f.position.z = .26; m.add(f); m.position.set(Math.cos(a) * 2.6, Math.sin(a) * 2.6, .2); m.castShadow = true; wheel.root.add(m); wheel.tiles.push({ m, ch, mat, i }); }); }
 function layout() { const a = innerWidth / innerHeight, port = a < 1.1, lv = G.lv, bw = Math.max(lv.w, 6), bh = lv.h;
@@ -24,16 +25,16 @@ function layout() { const a = innerWidth / innerHeight, port = a < 1.1, lv = G.l
   cam.aspect = a; cam.position.set(0, port ? -2.2 : 0, d); cam.lookAt(0, port ? -2.2 : 0, 0); cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight, false);
   const s = new T.Vector3(wheel.root.position.x - 4.4, wheel.root.position.y - 4, 0).project(cam), s2 = new T.Vector3(wheel.root.position.x + 4.4, wheel.root.position.y - 4, 0).project(cam);
   const by = (-s.y * .5 + .5) * innerHeight; $('shuf').style.left = ((s.x * .5 + .5) * innerWidth + 4) + 'px'; $('hintb').style.left = ((s2.x * .5 + .5) * innerWidth - 60) + 'px'; $('shuf').style.top = $('hintb').style.top = Math.min(by - 6, innerHeight - 52) + 'px'; $('cur').style.top = '30px'; }
-function score() { $('score').innerHTML = G.scores.map((s, i) => '<span>' + (i ? 'RIVAL ' + i : 'YOU') + ' ' + s + '</span>').join(''); }
+function score() { $('hud').style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:auto;display:flex;justify-content:space-around;padding:10px 70px 0 70px'; $('hud').innerHTML = G.scores.map((s, i) => '<div class="tag" style="position:static;transform:none">' + (i ? 'RIVAL ' + i : 'YOU') + '<b>' + s + '</b></div>').join(''); }
 function curWord() { return path.length ? path.map(i => wheel.tiles[i].ch).join('') : typed; }
 function show() { $('cur').textContent = curWord().toUpperCase(); wheel.tiles.forEach((t, i) => { const on = path.includes(i); t.mat.emissiveIntensity = on ? .9 : .1; t.m.scale.setScalar(on ? 1.4 : 1.25); }); }
-function submit(pi, w) { const r = C.submit(G, pi, w); const rc = racers[pi];
+function submit(pi, w) { const r = C.submit(G, pi, w); const rc = racers[pi]; if (r.kind === 'word') Sfx.word(); else if (r.kind === 'bonus') Sfx.clear(4); else if (pi === 0) Sfx.bad();
   if (r.kind === 'word') { reveal(); rc.mood = 1; rc.moodT = 60; const F = FIGHTERS[pi % 4], from = rc.ch.position.clone(), s = r.slot, tx = s.x + (s.dir === 'h' ? s.w.length / 2 : .5) - G.lv.w / 2, ty = -s.y - (s.dir === 'v' ? s.w.length / 2 : .5) + G.lv.h / 2, to = new T.Vector3(tx, ty, 1).add(bd.root.position); st.spell(from, to, F.kind, Math.min(3, Math.floor(r.pts / 20)), F.col, () => { camShake = 2; });
     if (pi === 0) toast(w.toUpperCase() + '  +' + r.pts); } else if (pi === 0) toast(r.kind === 'bonus' ? 'BONUS ' + w.toUpperCase() + ' +5' : r.kind === 'dup' ? (r.by === 0 ? 'ALREADY FOUND' : 'RIVAL GOT IT FIRST') : r.kind === 'short' ? 'TOO SHORT' : 'NOT A WORD');
-  score(); if (G.over) { over = true; $('over').hidden = false; $('overt').textContent = G.winner === 0 ? 'YOU WIN!' : G.winner < 0 ? 'TIE' : 'RIVAL ' + G.winner + ' WINS'; } return r; }
+  score(); if (G.over) { over = true; $('over').hidden = false; $('overt').textContent = G.winner === 0 ? 'YOU WIN!' : G.winner < 0 ? 'TIE' : 'RIVAL ' + G.winner + ' WINS'; $('pause').style.display = 'none'; (G.winner === 0 ? Sfx.win : Sfx.lose)(); } return r; }
 function reveal() { const cells = C.cellsOf(G); for (const k in cells) { const t = bd.tiles.get(k), c = cells[k]; if (c.shown && !t.shown) { t.shown = true; t.f.material.map = letter(c.ch, '#3a2748'); t.f.material.needsUpdate = true; t.m.material.color.setHex(PAL[(c.ch.charCodeAt(0)) % 4]); t.m.material.emissive = new T.Color(PAL[c.ch.charCodeAt(0) % 4]); t.m.material.emissiveIntensity = .25; t.pop = 1; } } }
-$('start').onclick = start; $('over').onclick = start; $('menub').onclick = () => { $('menu').hidden = false; paused = true; };
-$('shuf').onclick = () => { if (!G) return; const a = G.lv.letters; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } path = []; placeLetters(); show(); };
+$('again').onclick = start; $('pause').onclick = () => { $('menu').hidden = false; paused = true; };
+$('shuf').onclick = () => { Sfx.rot(); if (!G) return; const a = G.lv.letters; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } path = []; placeLetters(); show(); };
 $('hintb').onclick = () => { if (!G || over) return; const h = C.hint(G, 0); if (h) { reveal(); score(); toast('HINT  -5'); } };
 addEventListener('keydown', (e) => { if (!G || over) { if (e.code === 'Enter' && over) start(); return; } if (/^Key[A-Z]$/.test(e.code)) { typed += e.code[3].toLowerCase(); show(); } else if (e.code === 'Backspace') { typed = typed.slice(0, -1); show(); } else if (e.code === 'Enter') { if (typed) submit(0, typed); typed = ''; show(); } else if (e.code === 'Space') { e.preventDefault(); $('shuf').onclick(); } else if (e.code === 'Tab') { e.preventDefault(); $('hintb').onclick(); } });
 const v3 = new T.Vector3(); function hit(x, y) { let best = -1, bd2 = 1e9; wheel.tiles.forEach((t, i) => { t.m.getWorldPosition(v3); v3.project(cam); const sx = (v3.x * .5 + .5) * innerWidth, sy = (-v3.y * .5 + .5) * innerHeight, d = Math.hypot(sx - x, sy - y); if (d < bd2) { bd2 = d; best = i; } });
@@ -48,4 +49,4 @@ function frame(now) { requestAnimationFrame(frame); if (G) { if (!paused && !ove
   ren.render(scene, cam); }
 addEventListener('resize', () => G && layout());
 fetch('wordlist.json').then(r => r.json()).then(j => { L = j; }); build(); requestAnimationFrame(frame);
-$('start').addEventListener('click', () => {}, { once: true }); window.__word = { start, cfg, get G() { return G; }, submit };
+window.__word = { start, cfg, get G() { return G; }, submit };

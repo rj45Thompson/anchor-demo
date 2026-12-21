@@ -1,0 +1,21 @@
+@font-face{font-family:"PuzzleSans";src:url(fonts/ChakraPetch-700.woff2) format("woff2");font-weight:700;font-display:block}
+:root{--ink:#2a1840;--cream:#fff6ea}
+html,body{font-family:"PuzzleSans",sans-serif;font-weight:700}
+button{font-family:"PuzzleSans",sans-serif;font-weight:700}
+.plate{border:0;background:none;color:var(--cream);cursor:pointer;border-style:solid;border-width:18px;border-image:var(--plate) 24 fill/18px stretch;image-rendering:pixelated;padding:0 6px;min-height:56px;min-width:56px;letter-spacing:1px;text-shadow:0 2px 0 var(--ink);font-size:18px;position:relative}
+.plate:active,.plate.down{border-image:var(--plate-down) 24 fill/18px stretch;padding-top:4px}
+.plate.on{border-image:var(--plate-on) 24 fill/18px stretch;color:var(--ink);text-shadow:none}
+.plate.big{font-size:30px;min-height:84px;border-width:22px;border-image:var(--plate-big) 24 fill/22px stretch}
+.plate.big:active{border-image:var(--plate-big-down) 24 fill/22px stretch;padding-top:5px}
+.plate.sm{min-height:44px;min-width:44px;font-size:14px;border-width:12px;border-image-width:12px}
+.plates{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.title{font-size:46px;color:#ffd24a;text-shadow:0 4px 0 var(--ink),0 0 18px #ff8ad9;margin:0 0 6px;text-align:center;letter-spacing:2px}
+.stack{display:flex;flex-direction:column;gap:14px;align-items:center;width:min(92vw,380px)}
+.lbl{color:var(--cream);text-shadow:0 2px 0 var(--ink);font-size:15px;text-align:center;letter-spacing:1px}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-50%);text-align:center;color:var(--cream);text-shadow:0 2px 0 var(--ink);font-size:13px;line-height:1.15;white-space:nowrap}
+.tag b{display:block;font-size:24px;color:#ffd24a}
+.tag .ch{color:#ff8ad9;min-height:14px}.tag .rk{color:#d8d2ee;min-height:14px}
+.pop{position:fixed;transform:translate(-50%,-50%);font-family:"PuzzleSans",sans-serif;font-weight:700;font-size:30px;color:#fff;text-shadow:0 3px 0 #b0388a,0 0 14px #ff8ad9;pointer-events:none;z-index:4;animation:pp .9s ease-out forwards;white-space:nowrap}
+.pop.big{font-size:46px}
+@keyframes pp{from{transform:translate(-50%,-30%) scale(.6)}30%{transform:translate(-50%,-80%) scale(1.25)}to{transform:translate(-50%,-160%) scale(1);opacity:0}}

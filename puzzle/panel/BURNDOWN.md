@@ -11,3 +11,4 @@
 - [ ] B10 Tripo fighters/blocks swapped in (waiting on Tripo session)
 - [ ] B11 RJ 12-21: must be AAA 3D, cute+cozy AND cool: big spells (v1: orb projectile per combo/chain, impact shake+flash). Next: per-fighter named spells, baked VFX sprite sheets, Tripo fighters.
 - [ ] B12 faces on blocks are small at 4-up; fighters lack legs/hands detail until Tripo models land
+- [x] 12-21 grader FIX FIRST round: plate-image UI + PuzzleSans font, 1P-4P plates + Options, score/chain/rocks tags per board, 56px pause/RAISE, duel layout fills phone (you big, rival mini), synth sfx + win/lose stingers, chain 3+ shake+flash+big pop, Tripo fighters and gems swapped in (shared/stage.js preloadModels). Still open: sprite-sheet VFX
