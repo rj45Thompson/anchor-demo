@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { layoutBoards, preloadModels, gemClone, upgradeFighter, models, fighter as stageFighter, poseFighter, FIGHTERS } from '../shared/stage.js';
+import { createStage, layoutBoards, preloadModels, gemClone, upgradeFighter, models, fighter as stageFighter, poseFighter, FIGHTERS } from '../shared/stage.js';
 import { initUI, buildMenu, Sfx, bindUnlock } from '../shared/ui.js';
 initUI(); bindUnlock();
 const C = PanelCore, $ = (i) => document.getElementById(i);
@@ -8,14 +8,7 @@ const PAL = [0xff7a8a, 0x5fd8a8, 0x66b6ff, 0xffd166, 0xb892ff];
 let cfg = { hu: 1, ai: 1, lv: 2 }, G = null, humans = [], over = null, paused = false, phones = null, acc = 0, last = 0, flash = 0, camShake = 0;
 const KEYMAP = [{ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyZ: 'swap', Space: 'swap', KeyX: 'raise' }, { KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyF: 'swap', KeyG: 'raise' }];
 // ---- renderer / scene ----
-const ren = new T.WebGLRenderer({ antialias: true, canvas: $('c') }); ren.setPixelRatio(Math.min(2, devicePixelRatio || 1)); ren.localClippingEnabled = true; ren.outputColorSpace = T.SRGBColorSpace; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = .95;
-ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, .1, 200);
-function sky() { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#ffc9de'); gr.addColorStop(.5, '#ffe3c9'); gr.addColorStop(1, '#c9e7ff'); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
-scene.background = sky();
-scene.add(new T.HemisphereLight(0xfff4ee, 0xd9b8ff, .8));
-const sun = new T.DirectionalLight(0xfff0dd, 2.0); sun.position.set(-6, 14, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); sun.shadow.bias = -.0004; scene.add(sun);
-const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+const st = createStage($('c')), { ren, scene, cam } = st;
 const faceTex = (happy) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#3a2748'; g.lineWidth = 7; g.strokeStyle = '#3a2748'; g.lineCap = 'round';
   if (happy) { for (const x of [38, 90]) { g.beginPath(); g.arc(x, 56, 11, Math.PI, 0); g.stroke(); } } else for (const x of [40, 88]) { g.beginPath(); g.ellipse(x, 54, 8, 12, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 3, 49, 3.4, 0, 7); g.fill(); g.fillStyle = '#3a2748'; }
   g.beginPath(); g.arc(64, 78, happy ? 12 : 7, .1 * Math.PI, .9 * Math.PI); g.stroke(); g.fillStyle = 'rgba(255,120,150,.55)'; for (const x of [22, 106]) { g.beginPath(); g.ellipse(x, 76, 11, 7, 0, 0, 7); g.fill(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
@@ -30,9 +23,8 @@ function mk(f) { return f; }
 function box(w, h, d, col, r = .12) { return new T.Mesh(roundedBox(w, h, d, Math.min(r, w / 2.2, h / 2.2, d / 2.2)), new T.MeshStandardMaterial({ color: col, roughness: .5 })); }
 const fighter = (k) => stageFighter(k, faceMats);
 // ---- boards ----
-let boards = [], parts = [], shots = [];
-const pool = []; const sprite = (col, s) => { const m = pool.pop() || new T.Sprite(new T.SpriteMaterial({ map: glowTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true })); m.material.color.set(col); m.scale.set(s, s, 1); m.visible = true; scene.add(m); return m; };
-function clear() { $('hud').innerHTML = ''; for (const b of boards) scene.remove(b.root); for (const p of parts) { scene.remove(p.s); pool.push(p.s); } parts = []; for (const s of shots) { scene.remove(s.s); pool.push(s.s); } shots = []; boards = []; }
+let boards = [];
+function clear() { st.backdrop(Math.floor(Math.random() * 4)); $('hud').innerHTML = ''; for (const b of boards) scene.remove(b.root); st.reset(); boards = []; }
 function makeBoard(i) { const root = new T.Group(), p = G.players[i];
   const back = box(6.5, 12.6, .6, 0xfff6ea, .3); back.position.set(0, 6.0, -.7); back.receiveShadow = true; root.add(back);
   const frame = box(7.1, 13.2, .5, 0xe9a9b8, .4); frame.position.set(0, 6.0, -1.05); frame.castShadow = true; root.add(frame);
@@ -75,13 +67,9 @@ ren.domElement.addEventListener('pointermove', (e) => { if (!drag || drag.done) 
 addEventListener('pointerup', () => { drag = null; });
 const edge = {}; function readPad(pads, i) { const gp = pads.find(q => q.seat === i); if (!gp) return; const b = n => !!gp.buttons[n]?.pressed, m = { left: b(14), right: b(15), up: b(12), down: b(13), swap: b(0), raise: b(1) }; for (const k in m) { const key = i + k; if (m[k] && !edge[key]) C.input(G.players[i], k); edge[key] = m[k]; } }
 // ---- vfx ----
-function burst(b, cells, col) { for (const k of cells) { const r = Math.floor(k / 10), c = k % 10, p = b.p; for (let n = 0; n < 4; n++) { const s = sprite(n % 2 ? 0xffffff : col, .5 + Math.random() * .4); s.position.set(b.root.position.x + c - 2.5, b.root.position.y + r - .5 + p.scroll, 1); parts.push({ s, v: new T.Vector3((Math.random() - .5) * .25, Math.random() * .25 + .05, Math.random() * .1), t: 30 }); } } }
-function spell(from, to, level) { const a = boards[from], z = boards[to], col = level >= 3 ? 0xff5ad9 : level === 2 ? 0xffb347 : 0x7be0ff, s = sprite(col, 1.6 + level * .9); s.position.copy(a.root.position).add(a.ch.position); shots.push({ s, a: s.position.clone(), b: z.root.position.clone().add(new T.Vector3(0, 7, 1)), t: 0, col, level, to }); }
-function stepVfx() { for (const p of parts) { p.s.position.add(p.v); p.v.y -= .012; p.t--; p.s.material.opacity = p.t / 30; if (p.t <= 0) { scene.remove(p.s); pool.push(p.s); } } parts = parts.filter(p => p.t > 0);
-  for (const h of shots) { h.t += 1 / 32; const e = Math.min(1, h.t); h.s.position.lerpVectors(h.a, h.b, e); h.s.position.y += Math.sin(e * Math.PI) * 3; h.s.position.z = 2;
-    if (h.t % .09 < 1 / 32) { const tr = sprite(h.col, h.s.scale.x * .7); tr.position.copy(h.s.position); parts.push({ s: tr, v: new T.Vector3(0, 0, 0), t: 14 }); }
-    if (e >= 1) { h.done = true; const z = boards[h.to]; z.shake = 8 + h.level * 6; z.mood = 2; z.moodT = 30; camShake = h.level * 3; flash = h.level >= 3 ? .5 : 0; for (let n = 0; n < 14 + h.level * 14; n++) { const s = sprite(n % 3 ? h.col : 0xffffff, .6 + Math.random() * .8); s.position.copy(h.b); parts.push({ s, v: new T.Vector3((Math.random() - .5) * .6, (Math.random() - .3) * .5, Math.random() * .3), t: 34 }); } scene.remove(h.s); pool.push(h.s); } }
-  shots = shots.filter(h => !h.done); }
+function burst(b, cells, col) { for (const k of cells) { const r = Math.floor(k / 10), c = k % 10; st.emit(new T.Vector3(b.root.position.x + c - 2.5, b.root.position.y + r - .5 + b.p.scroll, 1), col, 3, .25, 30, .5); } }
+function spell(from, to, level) { const a = boards[from], z = boards[to], F = FIGHTERS[from % 4]; st.spell(a.root.position.clone().add(a.ch.position), z.root.position.clone().add(new T.Vector3(0, 7, 1)), F.kind, level, F.col, () => { z.shake = 8 + level * 6; z.mood = 2; z.moodT = 30; camShake = level * 3; flash = level >= 3 ? .5 : 0; Sfx.hit(); }); }
+function stepVfx() { st.step(); }
 // ---- loop ----
 function stepAll() { const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   G.players.forEach((p, i) => { if (i >= humans.length) { const k = C.aiAct(p, cfg.lv); if (k) C.input(p, k); } else readPad(pads, i); });
