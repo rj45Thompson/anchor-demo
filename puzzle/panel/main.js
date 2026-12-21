@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { createStage, layoutBoards, preloadModels, gemClone, upgradeFighter, models, fighter as stageFighter, poseFighter, FIGHTERS } from '../shared/stage.js';
+import { propFit, createStage, layoutBoards, preloadModels, gemClone, upgradeFighter, models, fighter as stageFighter, poseFighter, FIGHTERS } from '../shared/stage.js';
 import { initUI, buildMenu, Sfx, bindUnlock } from '../shared/ui.js';
 initUI(); bindUnlock();
 const C = PanelCore, $ = (i) => document.getElementById(i);
@@ -42,8 +42,8 @@ function sync(b) { const p = b.p, seen = new Set(); b.root.updateMatrixWorld(tru
       const clr = k.st === 3; const u = clr ? 1 - k.tm / C.CLEAR : 0; { const ud = m.userData; if (ud.pst === 2 && k.st === 0) ud.sq = 1; ud.pst = k.st; ud.sq = (ud.sq || 0) * .84; const mv = Math.min(.25, Math.abs(tx - m.position.x) * .25), fl = k.st === 2 ? .12 : 0; if (clr) m.scale.setScalar(Math.max(.05, 1 + Math.sin(u * 9) * .06 - u * .5)); else m.scale.set(1 + ud.sq * .16 + mv, 1 - ud.sq * .22 + fl, 1 + ud.sq * .1); } if (!m.userData.mat.model) { m.userData.mat.emissiveIntensity = clr ? .9 : (r === 0 ? 0 : .12); m.userData.mat.color.setHex(PAL[k.t]).multiplyScalar(r === 0 ? .55 : 1); } else m.userData.mat.model.visible = true;
       if (!m.userData.mat.model) { m.userData.face.material = faceMats[clr ? 1 : 0]; m.userData.face.visible = r > 0; } else if (r === 0) m.scale.setScalar(.8); }
   for (const [k, m] of b.cells) if (!seen.has(k)) { b.root.remove(m); b.cells.delete(k); }
-  const rs = new Set(); for (const id in p.garb) { const q = p.garb[id]; rs.add(id); let m = b.rocks.get(id); if (!m || m.userData.h !== q.h) { if (m) b.root.remove(m); const mt = rockMat.clone(); mt.clippingPlanes = [b.clipB, b.clipT]; m = new T.Mesh(ROCKG(q.w, q.h), mt); m.userData.h = q.h; m.castShadow = true; b.root.add(m); b.rocks.set(id, m);
-      const cr = new T.Mesh(new T.PlaneGeometry(q.w * .8, .12), new T.MeshBasicMaterial({ color: 0x8a82a8 })); cr.position.z = .49; m.add(cr); }
+  const rs = new Set(); for (const id in p.garb) { const q = p.garb[id]; rs.add(id); let m = b.rocks.get(id); if (!m || m.userData.h !== q.h) { if (m) b.root.remove(m); const mt = rockMat.clone(); mt.clippingPlanes = [b.clipB, b.clipT]; m = propFit('garbage-bar', q.w - .06, q.h - .06, .96, [b.clipB, b.clipT]) || new T.Mesh(ROCKG(q.w, q.h), mt); m.userData.h = q.h; m.castShadow = true; b.root.add(m); b.rocks.set(id, m);
+      const cr = new T.Mesh(new T.PlaneGeometry(q.w * .8, .12), new T.MeshBasicMaterial({ color: 0x8a82a8 })); cr.position.z = .49; if (!models.props['garbage-bar']) m.add(cr); }
     m.position.set(q.x + q.w / 2 - 3, q.y - 1 + q.h / 2 + p.scroll, 0); }
   for (const [id, m] of b.rocks) if (!rs.has(id)) { b.root.remove(m); b.rocks.delete(id); }
   const tp = b.root.localToWorld(new T.Vector3(b.tagX === undefined ? 1.6 : b.tagX, 13.3, 0)).project(cam); b.tag.style.left = (tp.x * .5 + .5) * innerWidth + 'px'; b.tag.style.top = (-tp.y * .5 + .5) * innerHeight + 'px'; const inc = p.incoming.reduce((a, q) => a + q.w * q.h, 0);
