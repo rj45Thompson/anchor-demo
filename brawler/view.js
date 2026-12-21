@@ -5,6 +5,8 @@ import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, 
 import {Debris} from './debris.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact} from '../anim/anim.js';
+import {Machine} from '../anim/state.js';
+const GRAPH = await (await fetch(new URL('../anim/graphs/fighter.json', import.meta.url))).json();
 import {loadFx} from '../vfx/lib/fx.js';
 import {coinSprites} from '../void-titan/coinsprite.js';   // RJ 12-17: the same spinning pixel coin as the Boss Ripper fight
 const T = window.THREE;
@@ -150,7 +152,7 @@ const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r'
 // the clip that goes with what the rules say the fighter is doing
 // how fast each travelling clip carries the body (m/s, measured from the capture, anim/clips)
 // the jump capture (CMU 16_01) in seconds: push-off, touch-down and the end of the recovery; flight in the rules is 2 * 9.6 / 26 s
-const JUMP_TAKEOFF = 0.68, JUMP_LAND = 1.4, JUMP_END = 1.75, JUMP_VY = 9.6, JUMP_G = 26;
+const JUMP_VY = 9.6, JUMP_G = 26;
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -159,32 +161,20 @@ function animate(p, f, dt) {
   if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
-    if (fresh && a.state === 'ragdoll') { a.getUp(); p.clip = null; }
+    if (fresh && a.state === 'ragdoll') { a.getUp(); p.clip = null; if (p.sm) p.sm.state = null; }
   } else if (s === 'attack') {
     if (fresh || p.was !== 'attack') {
       const m = MOVES[f.move];
       a.play(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
-      p.clip = null;
+      p.clip = null; if (p.sm) p.sm.state = null;
     }
   } else if (a.state !== 'ragdoll') {
-    // locomotion locked to the ground: the walk or run clip is played at the rate that makes its stride match how fast the body really moves
-    const v = Math.hypot(f.vx, f.vz), run = v > 2.3;
-    p.landT = Math.max(0, (p.landT || 0) - dt);
-    if (p.was === 'jump' && s !== 'jump' && s !== 'attack') p.landT = 0.24;   // touched down: the knees take it
-    let want = s === 'walk' ? (f.vx * f.face < -0.2 ? 'retreat' : run ? 'run' : 'walk') : s === 'block' ? 'block_high' : s === 'jump' ? 'jump' : 'guard';
-    if (p.landT > 0 && (s === 'idle' || s === 'walk')) want = 'land';
-    if (p.clip !== want) {
-      p.clip = want;
-      if (want === 'jump') p.track = a.play('jump', {fade: 0.07, from: JUMP_TAKEOFF, speed: 0});
-      else if (want === 'land') p.track = a.play('jump', {fade: 0.05, from: JUMP_LAND, speed: (JUMP_END - JUMP_LAND) / 0.24});
-      else p.track = a.play(want, {fade: s === 'hurt' ? 0.25 : 0.18});
-    }
-    if (want === 'jump' && p.track) {   // the capture is fitted to the real arc: push-off at the start, the top at the top, touch-down on landing
-      const T = 2 * (JUMP_VY / JUMP_G) * (f.vy0 ? f.vy0 / JUMP_VY : 1);
-      p.track.t = JUMP_TAKEOFF + Math.min(1, f.t / Math.max(0.3, T)) * (JUMP_LAND - JUMP_TAKEOFF);
-    }
-    if (s === 'walk' && p.track && want !== 'land') { const cs = CLIP_SPEED[want]; if (cs) p.track.speed = Math.min(2.2, Math.max(0.35, v / cs * (window.__strideK || 1))); }
-  } else if (['idle', 'walk'].includes(s)) { a.reset(); p.clip = null; }
+    // the state machine (anim/state.js, graph in anim/graphs/fighter.json) owns standing, walking, running, blocking and jumping
+    const sp = Math.hypot(f.vx, f.vz);
+    const mode = s === 'walk' ? 'walk' : s === 'block' ? 'block' : s === 'jump' ? 'jump' : s === 'hurt' ? 'hurt' : 'idle';
+    (p.sm ||= new Machine(a, GRAPH)).update(dt, {mode, speed: sp, back: s === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 2 * (f.vy0 || JUMP_VY) / JUMP_G});
+    p.clip = p.sm.state;
+  } else if (['idle', 'walk'].includes(s)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;
   a.update(dt);
 }

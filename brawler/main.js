@@ -154,6 +154,7 @@ function usedKey(code) {
   const el = $(`#keyhints [data-hint="${h[0]}"]`); if (el) { el.classList.add('used'); setTimeout(() => { el.remove(); if (!$('#keyhints').children.length) $('#keyhints').hidden = true; }, 1300); }
 }
 function resume() {
+  if (g) applyChain();
   mode = 'play'; $('#screen').hidden = true; if (!$('#keyhints').children.length && !$('#keyhints').dataset.built) { $('#keyhints').dataset.built = 1; buildHints(); } $('#keyhints').style.display = view.close ? 'none' : ''; $('#touch').hidden = !touchy; $('#hud').hidden = false;
   document.activeElement?.blur?.();
   held.clear();
@@ -365,12 +366,30 @@ function showOptions() {
   panel(`<h2>Options</h2><div class="rows">
       <button class="plate lg" id="how">Controls and how to play</button>
       <button class="plate lg" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button>
+      <button class="plate lg" id="chain">Combo builder<small>Choose what one punch button chains</small></button>
       <button class="plate lg" id="phones">Phones as pads</button>
       <button class="plate" id="back">Back</button></div>`, 'menu2');
   $('#how').onclick = () => showHow(showOptions);
   $('#mute').onclick = () => { A.toggleMute?.(); showOptions(); };
+  $('#chain').onclick = () => showChain();
   $('#phones').onclick = showPhones;
   $('#back').onclick = () => showTitle(true);
+}
+// controls option A, the combo builder: switch blows on and one PUNCH chains them in this order. Classic (jab, straight, uppercut) is what you get until you change it.
+const chainNames = () => { try { const s = JSON.parse(localStorage.getItem('suds.chain')); if (Array.isArray(s) && s.length) return s; } catch (e) { /* none saved */ } return C.CLASSIC_CHAIN; };
+function applyChain() { const names = chainNames(); for (const p of g.players) C.setChain(p, names); }
+function showChain(back = showOptions) {
+  const on = chainNames();
+  panel(`<h2>Combo builder</h2><p>One punch button plays the blows you switch on, in this order. Classic is Jab, Straight, Uppercut.</p><div class="rows">
+    ${C.CHAIN_BLOWS.map(([k, n]) => `<button class="plate lg ${on.includes(k) ? 'red' : ''}" data-blow="${k}">${n}<small>${on.includes(k) ? 'ON' : 'off'}</small></button>`).join('')}
+    <button class="plate" id="classic">Back to classic</button><button class="plate" id="back">Back</button></div>`, 'menu2');
+  document.querySelectorAll('[data-blow]').forEach((b) => b.onclick = () => {
+    const k = b.dataset.blow, cur = chainNames().filter((n) => n !== k), next = on.includes(k) ? cur : [...cur, k];
+    if (next.length) localStorage.setItem('suds.chain', JSON.stringify(C.CHAIN_BLOWS.map((x) => x[0]).filter((n) => next.includes(n))));
+    showChain(back);
+  });
+  $('#classic').onclick = () => { localStorage.removeItem('suds.chain'); showChain(back); };
+  $('#back').onclick = () => back();
 }
 
 // ---- versus ----

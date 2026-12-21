@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         try: page.click('text=SKIP', timeout=700)
         except Exception: pass
     page.wait_for_function("() => __suds.mode === 'play'", timeout=8000); page.wait_for_timeout(500)
-    page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.t = 9; }); g.spawnT = 1e9; window.__j = []; const q = () => { const f = __suds.g.players[0], p = __suds.view.puppets.get(f.id); if (p && p.track) window.__j.push([f.state, f.t, f.y, p.track.t, p.clip]); requestAnimationFrame(q); }; q(); }")
+    page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.t = 9; }); g.spawnT = 1e9; window.__j = []; const q = () => { const f = __suds.g.players[0], p = __suds.view.puppets.get(f.id); if (p && p.sm && p.sm.base) window.__j.push([f.state, f.t, f.y, p.sm.base.t, p.sm.state]); requestAnimationFrame(q); }; q(); }")
     page.keyboard.down('Space'); page.wait_for_timeout(60); page.keyboard.up('Space'); page.wait_for_timeout(1500)
     rec = page.evaluate("() => window.__j")
     air = [r for r in rec if r[0] == 'jump']
