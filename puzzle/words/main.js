@@ -33,7 +33,7 @@ function layout() {
   if (port) { R = Math.min(W * .44, (H - top) * .27); cx = W / 2; cy = H - R - Math.max(20, H * .03); bx = 10; by = top + 8; bw = W - 20; bh = cy - R - 74 - by; }
   else { R = Math.min(H * .38, W * .2); cx = W - R - Math.max(24, W * .06); cy = H / 2 + top / 2; bx = 16; by = top + 8; bw = cx - R - 40 - bx; bh = H - by - 16; }
   const rr = R * .68, sp = 2 * rr * Math.sin(Math.PI / n), lr = Math.min(R * .24, sp * .42);
-  geo = { cx, cy, R, rr, sp, lr, hit: Math.min(sp * .6, lr * 1.4), leave: R * 1.75, top, bx, by, bw, bh, n, cs: 40, gap: 4, ox: 0, oy: 0 };
+  geo = { cx, cy, R, rr, sp, lr, hit: Math.min(sp * .42, lr * 1.25), leave: R * 1.75, top, bx, by, bw, bh, n, cs: 40, gap: 4, ox: 0, oy: 0 };
   if (G) { const lv = G.lv, gap = 4, cs = Math.max(18, Math.min(56, (bw - gap * (lv.w - 1)) / lv.w, (bh - gap * (lv.h - 1)) / lv.h)); geo.cs = cs; geo.ox = bx + (bw - (lv.w * cs + (lv.w - 1) * gap)) / 2; geo.oy = by + Math.max(0, Math.min(14, (bh - (lv.h * cs + (lv.h - 1) * gap)) / 2)); }
 }
 const slotAng = (i, n) => -Math.PI / 2 + i / n * Math.PI * 2;
@@ -76,7 +76,7 @@ function burst(x, y, n, col) { for (let i = 0; i < n; i++) { const a = Math.rand
 const curWord = () => path.length ? path.map(i => nodes[i].ch).join('') : typed;
 
 // ---------- input ----------
-function nodeAt(x, y) { let b = -1, bd = geo.hit; for (let i = 0; i < nodes.length; i++) { const p = nodePos(nodes[i]), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; b = i; } } return b; }
+function nodeAt(x, y) { let b = -1, bd = geo.hit; const last = path.length ? nodePos(nodes[path[path.length - 1]]) : null, dl = last ? Math.hypot(last.x - x, last.y - y) : 1e9; for (let i = 0; i < nodes.length; i++) { const p = nodePos(nodes[i]), d = Math.hypot(p.x - x, p.y - y); if (d < bd && (path.includes(i) || d < dl - geo.sp * .1)) { bd = d; b = i; } } return b; }
 function walk(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(d / (geo.lr * .35))); for (let s = 1; s <= steps; s++) { const i = nodeAt(x0 + (x1 - x0) * s / steps, y0 + (y1 - y0) * s / steps); if (i < 0) continue; const k = path.indexOf(i); if (k < 0) { path.push(i); nodes[i].sc = 1.5; S.tick(path.length - 1); bubble.pop = 1; } else if (k === path.length - 2) { path.pop(); S.back(); bubble.pop = .6; } } }
 const btn = () => ({ shuf: { x: geo.cx, y: geo.cy, r: geo.R * .26 }, hint: { x: Math.max(46, geo.cx - geo.R + 26), y: geo.cy - geo.R - 36, r: Math.max(26, geo.R * .17) }, mute: { x: W - 28, y: 28, r: 20 }, menu: { x: 28, y: 28, r: 22 } });
 function buttonAt(x, y) { const b = btn(); for (const k in b) if (Math.hypot(x - b[k].x, y - b[k].y) <= b[k].r + 6) return k; return null; }
