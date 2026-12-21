@@ -125,12 +125,16 @@ def _zai(messages: list[dict], opts: dict) -> str:
         detail = e.read().decode(errors="replace")[:300]
         if e.code in (408, 429) or e.code >= 500:
             raise Fault(f"z.ai HTTP {e.code}: {detail}") from e
+        if e.code in (400, 451):
+            raise Terminal(f"z.ai HTTP {e.code}: {detail}") from e
         # 401/403 are configuration, not capacity. A second provider will not
         # fix a missing key, but the chain should still continue past it.
         raise Fault(f"z.ai HTTP {e.code} (configuration): {detail}") from e
     except urllib.error.URLError as e:
         raise Fault(f"z.ai unreachable: {e.reason}") from e
     try:
+        if payload["choices"][0].get("finish_reason") in ("sensitive", "content_filter"):
+            raise Terminal("z.ai stopped on its content policy")
         text = payload["choices"][0]["message"].get("content") or ""
     except (KeyError, IndexError):
         raise Fault(f"z.ai returned no choices: {json.dumps(payload)[:300]}")
@@ -284,6 +288,9 @@ def main() -> int:
         text, attempts = route(messages, task=args.task, providers=providers,
                                opts={"max_tokens": args.max_tokens},
                                trace_path=args.trace)
+    except Terminal as e:
+        print(f"stopped, not retried elsewhere: {e}", file=sys.stderr)
+        return 3
     except Fault as e:
         print(f"all providers failed: {e}", file=sys.stderr)
         return 1

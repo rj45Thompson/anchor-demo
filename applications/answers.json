@@ -8,21 +8,49 @@
     "country": "Canada"
   },
   "rules": [
-    { "match": "authoriz(ed|ation) to work in Canada|legally (entitled|authorized) to work in Canada|eligible to work in Canada", "value": "Yes" },
-    { "match": "authoriz(ed|ation) to work in the (United States|US|U\\.S\\.)|legally authorized to work in the (United States|US)", "value": "No" },
-    { "match": "(require|need).{0,40}(visa )?sponsorship", "value": "Yes" },
-    { "match": "will you now or in the future require", "value": "Yes" },
-    { "match": "^.{0,40}(current )?(city|location|where are you based)", "value": "Alberta, Canada" },
-    { "match": "linkedin", "value": "https://www.linkedin.com/in/r-j-thompson-9531588" },
-    { "match": "github|portfolio|personal website|website", "value": "https://rj45thompson.github.io/anchor-demo" },
-    { "match": "how did you hear|referr?ed by|source", "value": "Company job board" },
-    { "match": "pronouns", "value": "He/him" },
-    { "match": "have you (ever )?(previously )?(worked|been employed).{0,30}(at|for|with)", "value": "No" },
-    { "match": "are you (currently )?an? (employee|contractor)", "value": "No" },
-    { "match": "(18 years|age of majority|legal working age)", "value": "Yes" },
-    { "match": "gender", "value": "Decline To Self Identify" },
-    { "match": "hispanic|latino|ethnicit|\\brace\\b", "value": "Decline To Self Identify" },
-    { "match": "veteran", "value": "I don't wish to answer" },
-    { "match": "disability", "value": "I do not want to answer" }
+    {
+      "match": "authoriz(ed|ation) to work in Canada|legally (entitled|authorized) to work in Canada|eligible to work in Canada",
+      "value": "Yes"
+    },
+    {
+      "match": "authoriz(ed|ation) to work in the (United States|US|U\\.S\\.)|legally authorized to work in the (United States|US)",
+      "value": "No"
+    },
+    {
+      "match": "^.{0,40}(current )?(city|location|where are you based)",
+      "value": "Alberta, Canada"
+    },
+    {
+      "match": "linkedin",
+      "value": "https://www.linkedin.com/in/r-j-thompson-9531588"
+    },
+    {
+      "match": "github|portfolio|personal website|website",
+      "value": "https://rj45thompson.github.io/anchor-demo"
+    },
+    {
+      "match": "how did you hear|referr?ed by|source",
+      "value": "Company job board"
+    },
+    {
+      "match": "(18 years|age of majority|legal working age)",
+      "value": "Yes"
+    },
+    {
+      "match": "gender",
+      "value": "Decline To Self Identify"
+    },
+    {
+      "match": "hispanic|latino|ethnicit|\\brace\\b",
+      "value": "Decline To Self Identify"
+    },
+    {
+      "match": "veteran",
+      "value": "I don't wish to answer"
+    },
+    {
+      "match": "disability",
+      "value": "I do not want to answer"
+    }
   ]
 }

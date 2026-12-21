@@ -224,7 +224,7 @@ def tool_collect(args: dict) -> str:
             url = urls.get(fmt)
             if not url:
                 continue
-            dest = os.path.join(out, f"{name}.{fmt}")
+            dest = os.path.join(out, f"{name}{'-refined' if j.get('refine_status') == 'SUCCEEDED' else ''}.{fmt}")
             if os.path.exists(dest) and os.path.getsize(dest) > 0:
                 if dest not in files:
                     files.append(dest)
