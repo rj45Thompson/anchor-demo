@@ -476,7 +476,7 @@ function step(dt) {
   jam.update(dt, trigger || (!coop.on && S.firing));
   camera.visible = true;
   aimCamera(t);
-  killcam.frame(dt, battle, S);
+  combat.cut = !!killcam.frame(dt, battle, S);
   camera.updateMatrixWorld();
   if (fired) {
     mount.fired(); sound.gun(); shake = 1; recoil = 1;

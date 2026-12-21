@@ -1,6 +1,6 @@
 // The fighters on screen: their aircraft, their fire, smoke, fireballs and the arrow that points at the nearest one.
 import * as THREE from 'three';
-import {uniform, color as tslColor, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat} from 'three/tsl';
+import {uniform, color as tslColor, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
 import {makePlane} from './planes.js';
 import {ENEMY, clockOf} from './rules.js';
 import {HIDDEN} from './guns.js';
@@ -116,6 +116,27 @@ function glintTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+
+// the cockpit glass: the models carry the frame and struts but no pane, so a shared dome of glass goes over each pilot. Shown only to the
+// cutscene and kill-cam cameras (combat.cut); the gunner's own view never has glass in it. One geometry and two materials for every fighter.
+const CANOPY = {bf109: {z: -0.4, y: 0.1, hx: 0.3, hy: 0.52, hz: 0.55}, fw190: {z: -0.42, y: 0.66, hx: 0.33, hy: 0.47, hz: 0.6}};
+const domeGeo = new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+function crackTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3; g.lineCap = 'round';
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const star = (x, y, n, len) => { for (let i = 0; i < n; i++) { let a = rnd() * 6.283, px = x, py = y; for (let k = 0; k < 5; k++) { const l = len * (0.5 + rnd() * 0.6); g.beginPath(); g.moveTo(px, py); px += Math.cos(a) * l; py += Math.sin(a) * l; g.lineTo(px, py); g.stroke(); a += (rnd() - 0.5) * 0.7; } } };
+  star(110, 120, 9, 22); star(170, 70, 5, 16);
+  g.beginPath(); g.arc(110, 120, 14, 0, 7); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const fresnel = () => pow(tslFloat(1).sub(saturate(dot(normalView, positionViewDirection))), 3);
+const glassMat = new THREE.MeshStandardNodeMaterial({color: 0xaec8d4, roughness: 0.04, metalness: 0.0, transparent: true, depthWrite: false, side: THREE.DoubleSide});
+glassMat.opacityNode = tslFloat(0.15).add(fresnel().mul(0.75));      // clear straight on, a mirror at the edge: the sky and the glints show in it
+glassMat.envMapIntensity = 1.6;
+const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide});
+{ const tx = crackTexture(); crackMat.colorNode = tslColor(0xdfeaf0); crackMat.opacityNode = tslTexture(tx, uv().mul(tslFloat(2.2))).a.mul(0.95); }
+
 export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const planes = new Map();
   // puffs of baked smoke: each is left where it was made and carried back on the slipstream
@@ -137,6 +158,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     return d;
   });
   // and their skins give off a little light of their own, enough to read as aeroplanes up close
+  let cut = false;   // a cutscene or kill-cam camera is looking: the cockpit glass shows
   const lit = new Map();
   const skinK = uniform(0.85), rimK = uniform(0.35), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
   const litSkin = (mat) => {
@@ -221,6 +243,8 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   };
   return {
     boom, puff,
+    set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
+    get cut() { return cut; },
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
     veil(skin, glow) { glintK = glow; skinK.value = 0.85 * skin; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = 0.85 * skin; },
     // the play script holds this at 0 or 1 to read a frame; null is the real, intermittent sun
@@ -297,6 +321,13 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           // and now and then the light catches his canopy
           const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false, opacity: 0}));
           g.add(f); g.userData.flash = f;
+          const cp = CANOPY[e.kind];
+          if (cp) {
+            for (const [key, mat, k] of [['glass', glassMat, 1], ['crack', crackMat, 1.012]]) {
+              const m = new THREE.Mesh(domeGeo, mat); m.position.set(0, cp.y, cp.z); m.scale.set(cp.hx * k, cp.hy * k, cp.hz * k); m.renderOrder = 7; m.visible = false; m.frustumCulled = false;
+              g.add(m); g.userData[key] = m;
+            }
+          }
         }
         // far off, the exhaust is only a faint ember: he is meant to be hard to find
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
@@ -315,6 +346,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         if (fl.visible) { g.updateMatrixWorld(); fl.position.copy(g.worldToLocal(camera.getWorldPosition(p))).setLength(14); }
         for (const s of g.userData.spin) s.rotation.z = clock * 40;
         const hurt = e.state === 'down' ? 1 : 1 - e.hp / ENEMY.hp[e.kind];
+        if (g.userData.glass) { g.userData.glass.visible = cut; g.userData.crack.visible = cut && hurt > 0.45; }
         g.userData.puff -= dt;
         if (hurt > 0.3 && g.userData.puff <= 0 && dt > 0) {
           g.userData.puff = e.state === 'down' ? 0.035 : 0.09;
