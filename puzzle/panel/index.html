@@ -1,13 +1,13 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Pop Stack</title>
+<title>Pop Stack</title><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#2b2140;color:#fff7e6;font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+html,body{margin:0;height:100%;background:#ffd9e6;color:#fff7e6;font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,33,64,.94);z-index:5}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,201,222,.55);z-index:5}
 #menu[hidden],#qrbox[hidden]{display:none}
-.card{background:#3b2d59;border:4px solid #fff7e6;box-shadow:6px 6px 0 #14102a;padding:16px 18px;width:min(92vw,380px)}
+.card{background:#6b3f7a;border:4px solid #fff7e6;box-shadow:6px 6px 0 #14102a;padding:16px 18px;width:min(92vw,380px)}
 h1{margin:0 0 4px;font-size:34px;letter-spacing:1px;color:#ffd24a;text-shadow:3px 3px 0 #14102a}
 p.sub{margin:0 0 12px;opacity:.8;font-size:14px}
 .row{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-weight:700}
@@ -21,9 +21,11 @@ p.sub{margin:0 0 12px;opacity:.8;font-size:14px}
 #qrbox{margin-top:10px;text-align:center}
 #raise{position:fixed;right:6px;bottom:6px;width:64px;height:40px;opacity:.88;background:#4aa8ff;border:3px solid #fff7e6;box-shadow:0 4px 0 #14102a;color:#fff;font:800 14px inherit;z-index:3;display:none}
 #menubtn{position:fixed;left:6px;bottom:6px;width:40px;height:32px;opacity:.88;background:#241a3d;border:3px solid #fff7e6;color:#fff7e6;font:800 14px inherit;z-index:3;display:none}
-</style></head><body>
+#over{display:flex}#over[hidden]{display:none}.pop{position:fixed;transform:translate(-50%,-50%);font:800 26px "Trebuchet MS",sans-serif;color:#fff;text-shadow:0 3px 0 #b0388a,0 0 14px #ff8ad9;pointer-events:none;z-index:3;animation:pp .9s ease-out forwards}@keyframes pp{from{transform:translate(-50%,-30%) scale(.6)}30%{transform:translate(-50%,-80%) scale(1.2)}to{transform:translate(-50%,-160%) scale(1);opacity:0}}</style></head><body>
 <canvas id="c"></canvas>
 <button id="menubtn">II</button><button id="raise">RAISE</button>
+<div id="flash" style="position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2"></div>
+<div id="over" hidden style="position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;background:rgba(80,40,90,.55);z-index:4;color:#fff7e6"><h1 id="overt" style="font-size:40px;text-align:center"></h1><div>tap to play again</div></div>
 <div id="menu"><div class="card">
 <h1>POP STACK</h1><p class="sub">Swap blocks. Match three. Chains drop rocks on rivals.</p>
 <div class="row">Humans here<b id="hu"></b></div>
@@ -34,7 +36,7 @@ p.sub{margin:0 0 12px;opacity:.8;font-size:14px}
 <div id="qrbox" hidden><canvas id="qr" style="position:static;width:132px;height:132px;display:inline-block"></canvas><div id="qrcode" style="font-weight:800;letter-spacing:4px"></div></div>
 <div id="hint">P1 arrows + Z swap, X raise. P2 WASD + F swap, G raise. On a phone: drag a block sideways to swap.</div>
 </div></div>
+<script type="importmap">{"imports":{"three":"../shared/vendor/build/three.module.min.js"}}</script>
 <script src="core.js"></script>
-<script src="voxel.js"></script>
-<script src="main.js"></script>
+<script type="module" src="main.js"></script>
 </body></html>
