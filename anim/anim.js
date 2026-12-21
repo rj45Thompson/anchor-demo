@@ -644,7 +644,7 @@ export class Actor {
       if (dt > 0 && !this.settled) this._simulate(Math.min(dt, 1 / 20));
       this._bonesFromPoints(this.ref);
     } else {
-      if (this._animate(dt)) this._writePose();
+      if (this._animate(dt)) { this._writePose(); this._footLock(); }
       this._readPoints(this.tgt);
       if (this.physics) {
         if (dt > 0) this._simulate(Math.min(dt, 1 / 20));
@@ -654,6 +654,43 @@ export class Actor {
       if (dt > 0) { this.tgtPrev.set(this.tgt); this._lastDt = dt; this._haveTargets = true; }
     }
     for (const e of this._events) e();
+  }
+
+  /**
+   * Foot lock: while a foot is on the ground it is pinned where it landed and the leg is solved to it (two-bone IK, the knee keeps its bend plane),
+   * so the body travels over a planted foot instead of skating. Set actor.footLock = true while walking or running. Fades in and out with the foot's height.
+   */
+  _footLock() {
+    if (!this.footLock) { if (this._fl) this._fl = null; return; }
+    const T = this.T, fl = this._fl || (this._fl = {}), root = this.root;
+    root.updateWorldMatrix(true, true);
+    const sc = root.matrixWorld.getMaxScaleOnAxis(), size = this.leg * sc, floor = new T.Vector3().setFromMatrixPosition(root.matrixWorld).y + this.ankle * sc;
+    for (const side of ['Left', 'Right']) {
+      const th = this.bones[side + 'UpLeg'], sh = this.bones[side + 'Leg'], ft = this.bones[side + 'Foot'];
+      if (!th || !sh || !ft) continue;
+      const A = new T.Vector3().setFromMatrixPosition(th.matrixWorld), B = new T.Vector3().setFromMatrixPosition(sh.matrixWorld), C = new T.Vector3().setFromMatrixPosition(ft.matrixWorld);
+      const h = C.y - floor, st = fl[side] || (fl[side] = {pin: null});
+      if (h > 0.09 * size) { st.pin = null; continue; }
+      if (!st.pin) st.pin = C.clone();
+      const w = smooth(Math.min(1, (0.09 * size - Math.max(0, h)) / (0.05 * size)));
+      const tgt = C.clone().lerp(new T.Vector3(st.pin.x, C.y, st.pin.z), w);
+      const l1 = A.distanceTo(B), l2 = B.distanceTo(C), reach = (l1 + l2) * 0.985;
+      if (A.distanceTo(tgt) > reach || Math.hypot(st.pin.x - C.x, st.pin.z - C.z) > (globalThis.__relK || 0.8) * size) { st.pin = null; continue; }   // out of reach: let the foot go
+      const footQ = ft.getWorldQuaternion(new T.Quaternion());
+      const d = Math.max(Math.abs(l1 - l2) + 1e-4, A.distanceTo(tgt)), u = tgt.clone().sub(A).normalize();
+      const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+      const bend = B.clone().sub(A); bend.addScaledVector(u, -bend.dot(u));
+      if (bend.lengthSq() < 1e-8) continue;
+      const nB = A.clone().addScaledVector(u, a).addScaledVector(bend.normalize(), hh);
+      const turn = (bone, from, to) => {
+        const q = new T.Quaternion().setFromUnitVectors(from.clone().normalize(), to.clone().normalize()), wq = bone.getWorldQuaternion(new T.Quaternion()), pq = bone.parent.getWorldQuaternion(new T.Quaternion());
+        bone.quaternion.copy(pq.invert().multiply(q.multiply(wq))); bone.updateWorldMatrix(false, true);
+      };
+      turn(th, B.clone().sub(A), nB.clone().sub(A));
+      const B2 = new T.Vector3().setFromMatrixPosition(sh.matrixWorld), C2 = new T.Vector3().setFromMatrixPosition(ft.matrixWorld);
+      turn(sh, C2.sub(B2), tgt.clone().sub(B2));
+      ft.quaternion.copy(sh.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQ)); ft.updateWorldMatrix(false, true);
+    }
   }
 
   _calm() {

@@ -46,7 +46,7 @@ export class Machine {
     }
     if (this.tr.back) { this.tr = {}; this.tr[W.clip] = this.base = a.play(W.clip, {fade: st.blend, speed: 0}); }
     const w = clamp((v - W.speed) / (R.speed - W.speed), 0, 1);   // 0 = walk, 1 = run
-    const stride = (1 - w) * W.speed * W.duration + w * R.speed * R.duration;
+    const stride = ((1 - w) * W.speed * W.duration + w * R.speed * R.duration) * (globalThis.__strideK || st.strideScale || 1);
     this.phase = (this.phase + Math.max(0.15, v) / stride * dt) % 1;
     if (this.age < st.settle) { for (const k of Object.values(this.tr)) k.t = this.phase * k.clip.duration; return; }   // the entry fade finishes first
     const live = (name) => a.tracks.find((k) => k.clip.name === name);

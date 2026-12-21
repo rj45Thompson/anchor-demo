@@ -20,7 +20,7 @@ SHAPES = {'pc': dict(viewport={'width': 1280, 'height': 720}),
 # RJ 12-17: "his feet were sliding". A fighter walking at full speed must plant a foot and carry the body over it: while one foot is on the ground it
 # must hardly move in the world. Reports the mean planted-foot speed (units/s) walking right, left (backwards) and up the street.
 K = os.environ.get('K')
-LIMIT = float(os.environ.get('SLIDE_LIMIT', '2.0'))
+LIMIT = float(os.environ.get('SLIDE_LIMIT', '0.5'))
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome')
     page = b.new_context(viewport={'width': 1000, 'height': 600}).new_page()
@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.hp = 0; f.state = 'ko'; }); g.players[0].x = 6; g.players[0].z = 1.5; }")
     page.evaluate("""() => { window.__fs = {rec: []}; const p = () => __suds.view.puppets.get(__suds.g.players[0].id); const V = __suds.view.cam.position.constructor; const a = new V();
       const step = () => { const q = p(); if (q && window.__fs.on) { const B = q.actor.bones, L = new V(), R = new V(); B.LeftFoot.getWorldPosition(L); B.RightFoot.getWorldPosition(R); window.__fs.rec.push([performance.now() / 1000, L.x, L.y, L.z, R.x, R.y, R.z, __suds.g.players[0].x, __suds.g.players[0].z]); } requestAnimationFrame(step); }; step(); }""")
-    if K: page.evaluate(f'() => window.__strideK = {K}')
+    if K: page.evaluate(f'() => {{ window.__strideK = {K}; }}')
     for name, key, rev in (('right', 'KeyD', False), ('left (backwards)', 'KeyA', True), ('up the street', 'KeyS', False)):
         page.evaluate("() => { __suds.g.players[0].x = 12; __suds.g.players[0].z = 1.5; __suds.g.players[0].face = 1; window.__fs.rec = []; }")
         page.keyboard.down(key); page.wait_for_timeout(700); page.evaluate("() => { window.__fs.on = true; window.__fs.rec = []; }"); page.wait_for_timeout(1500)
