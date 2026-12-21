@@ -4,7 +4,7 @@ import {HALL, PLACED, BOSS_ID, ROOM, SMALL, DOORS, WALK, ZONES, zoneOf} from './
 import {DETAIL} from '../void-titan/detail.js';
 import {mergeStatic} from './merge.js';
 import {LAB_NEON, labFloor, labWall, dressLab} from '../school/lab.js';   // the school room is a mad scientist's lab
-import {QUAKE_NEON, STONE, dressQuake, PIECES} from './quakeroom.js';
+import {QUAKE_NEON, STONE, dressQuake, PIECES, SHELL_BACK, SHELL_DOWN} from './quakeroom.js';
 import {PUZZLE_NEON, PASTEL, dressPuzzle, PIECES as PUZZLE_PIECES} from './puzzleroom.js';   // the Puzzle room is light and pastel   // the Quake room is dark stone and torches
 
 // CC0 Meshy community models (credits.json), shrunk; models/low/ holds the phone's lighter ones
@@ -54,7 +54,8 @@ export function buildHall(V, root, {high}) {
   /* the floor: carpet that glows a little, as under black light */
   const flat = (c) => canvas(8, 8, (g) => { g.fillStyle = c; g.fillRect(0, 0, 8, 8); });   // one plain colour: the Quake room's stone
   const ct = tex(ROOM === 'puzzle' ? flat(PASTEL.floor) : ROOM === 'quake' ? flat(STONE.floor) : ROOM === 'school' ? labFloor(canvas, high ? 1024 : 512) : carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
-  const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: ROOM === 'puzzle' ? 0.04 : ROOM === 'quake' ? 0.03 : 0.1, roughness: 0.95, color: ROOM === 'quake' || ROOM === 'puzzle' ? 0xffffff : 0xb4aed0}), 0, 0, midZ);
+  const QB = ROOM === 'quake' ? SHELL_BACK : 0;   // the Quake room: the flat wall and floor stand behind its Tripo stone panels and flagstones (quakeroom.js)
+  const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: ROOM === 'puzzle' ? 0.04 : ROOM === 'quake' ? 0.03 : 0.1, roughness: 0.95, color: ROOM === 'quake' || ROOM === 'puzzle' ? 0xffffff : 0xb4aed0}), 0, ROOM === 'quake' ? -SHELL_DOWN : 0, midZ);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = high;
   if (ROOM === 'hall') { const im = new Image();   // the printed carpet (SOURCES.txt), into the same texture; the drawn one stands until it is in
     im.onload = () => { ct.image.getContext('2d').drawImage(im, 0, 0, ct.image.width, ct.image.height); ct.needsUpdate = true; };
@@ -70,9 +71,9 @@ export function buildHall(V, root, {high}) {
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping;
     for (const [m, len] of walls) { m.map.dispose(); m.map = t.clone(); m.map.repeat.set(len / 5.3, TALL / 5.3); m.map.needsUpdate = true; m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.55; m.needsUpdate = true; }
   });
-  add(new T.PlaneGeometry(W, TALL), wall(W), 0, TALL / 2, HALL.back);
-  add(new T.PlaneGeometry(D, TALL), wall(D), -HALL.x, TALL / 2, midZ, Math.PI / 2);
-  add(new T.PlaneGeometry(D, TALL), wall(D), HALL.x, TALL / 2, midZ, -Math.PI / 2);
+  add(new T.PlaneGeometry(W, TALL), wall(W), 0, TALL / 2, HALL.back - QB);
+  add(new T.PlaneGeometry(D, TALL), wall(D), -HALL.x - QB, TALL / 2, midZ, Math.PI / 2);
+  add(new T.PlaneGeometry(D, TALL), wall(D), HALL.x + QB, TALL / 2, midZ, -Math.PI / 2);
   const chrome = new T.MeshStandardMaterial({color: 0x8d86b8, roughness: 0.25, metalness: 0.9});
   for (const y of [0.08, 1.25]) {
     add(new T.BoxGeometry(W, y < 1 ? 0.16 : 0.07, 0.08), chrome, 0, y, HALL.back + 0.05);
@@ -153,8 +154,9 @@ export function buildHall(V, root, {high}) {
   let labTick = null, live = null;
   if (ROOM === 'school') { live = new T.Group(); live.name = 'lab-live'; labTick = dressLab({T, load: (file) => loadOnce(V, new URL('./models/' + file, import.meta.url).href), camera: V.camera, scene: V.scene, place: (file, h, x, y, z, yaw) => loadOnce(V, new URL('./models/' + file, import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('lab prop ' + file + ' did not load', e)), add, tex, canvas, lit, spill, live, high, HALL}); }
   if (ROOM === 'quake') { live = new T.Group(); live.name = 'quake-live';
-    const place = (file, h, x, y, z, yaw) => loadOnce(V, new URL('./decor/' + file + '.glb', import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('quake room: ' + file + ' did not load', e));
-    labTick = dressQuake({T, place, add, tex, canvas, spill, live, high, HALL, camera: V.camera, scene: V.scene, loadFlame: () => import('../vfx/lib/fx.js').then(({loadFx}) => loadFx(T, V.scene, ['fire']))});
+    const decorUrl = (file) => new URL('./decor/' + (DETAIL === 'low' ? 'low/' : '') + file + '.glb', import.meta.url).href;   // the phone's lighter copies are in decor/low/
+    const place = (file, h, x, y, z, yaw) => loadOnce(V, decorUrl(file)).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('quake room: ' + file + ' did not load', e));
+    labTick = dressQuake({T, place, load: (file) => loadOnce(V, decorUrl(file)).then((got) => got.scene), door: DOORS[0], add, tex, canvas, spill, live, high, HALL, camera: V.camera, scene: V.scene, loadFlame: () => import('../vfx/lib/fx.js').then(({loadFx}) => loadFx(T, V.scene, ['fire']))});
     for (const [file, h, x, z, yaw] of PIECES) place(file, h, x, 0, z, yaw);
   }
   if (ROOM === 'puzzle') { live = new T.Group(); live.name = 'puzzle-live';
