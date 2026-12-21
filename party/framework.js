@@ -58,10 +58,12 @@ export class Sfx {
 export const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
 export async function startPhones(labels) { const { PhonePad } = await import(RELAY + '/phonepad-host.js'); return PhonePad.start({ relay: RELAY, layout: 'pad', seats: SEATS, labels }); }
 
+// Latch: counts presses between frames, consumed once per frame, so a quick tap (or several) between two slow frames is never lost.
+export class Latch { constructor() { this.n = [0, 0, 0, 0]; } press(i) { this.n[i]++; } take(i) { const v = this.n[i]; this.n[i] = 0; return v; } }
 // Input hub: keyboard (P1 arrows/space, P2 WASD/F, P3 IJKL/H, P4 numpad), touch pad on this screen for seat 0, gamepads (phones).
 export class Pads {
   constructor() { this.s = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0, _p: false })); this.keys = new Set(); this.humans = 1; this.seatsLive = new Set([0]);
-    this.latch = [false, false, false, false]; const ACT = ['Space', 'KeyF', 'KeyH', 'Numpad0']; addEventListener('keydown', (e) => { const li = ACT.indexOf(e.code); if (li >= 0 && !this.keys.has(e.code)) this.latch[li] = true; this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', (e) => this.keys.delete(e.code)); }
+    this.L = new Latch(); const ACT = ['Space', 'KeyF', 'KeyH', 'Numpad0']; addEventListener('keydown', (e) => { const li = ACT.indexOf(e.code); if (li >= 0 && !this.keys.has(e.code)) this.L.press(li); this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', (e) => this.keys.delete(e.code)); }
   read() {
     const K = (c) => this.keys.has(c), maps = [['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'], ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyF'], ['KeyJ', 'KeyL', 'KeyI', 'KeyK', 'KeyH'], ['Numpad4', 'Numpad6', 'Numpad8', 'Numpad5', 'Numpad0']];
     const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
@@ -71,7 +73,7 @@ export class Pads {
       if (gp) { this.seatsLive.add(i); const b = (n) => !!(gp.buttons[n] && gp.buttons[n].pressed); x = x || (b(15) ? 1 : 0) - (b(14) ? 1 : 0) || (Math.abs(gp.axes[0]) > .2 ? gp.axes[0] : 0); y = y || (b(13) ? 1 : 0) - (b(12) ? 1 : 0) || (Math.abs(gp.axes[1]) > .2 ? gp.axes[1] : 0); h = h || b(0) || b(1); }
       s.tx = gp ? (Math.abs(gp.axes[2]) > .04 ? gp.axes[2] : 0) : 0; s.ty = gp ? (Math.abs(gp.axes[3]) > .04 ? gp.axes[3] : 0) : 0; s.shake = !!(gp && gp.buttons[16] && gp.buttons[16].pressed);
       if (this.touch && i === 0) { x = x || this.touch.x; y = y || this.touch.y; h = h || this.touch.h; }
-      const lt = this.latch[i]; this.latch[i] = false; s.a = (h && !s._p) || lt; s._p = h; s.h = h || lt; s.x = x; s.y = y;
+      const ln = this.L.take(i), edge = h && !s._p ? 1 : 0, nn = Math.max(ln, edge); s.n = nn; s.a = nn > 0; s._p = h; s.h = h || nn > 0; s.x = x; s.y = y;
     }
     return this.s;
   }
