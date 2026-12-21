@@ -1,0 +1,4 @@
+/* the Puzzle room: the hall's page with its own bar. Chat, party and invites are the hall's: not here, the room is quiet. */
+#lobby #lChat,#lobby .lparty,#lobby #lInvite,#lobby #lInviteBox,#lobby #lCount{display:none!important}
+#toArcade{font:800 12px var(--disp);letter-spacing:.08em;color:#6a1b4d;background:#ffe3f1;border:1px solid #ff6fa5;border-radius:6px;padding:6px 10px;min-height:30px;text-decoration:none;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
+#toArcade:hover{border-color:#6a1b4d;color:#000}

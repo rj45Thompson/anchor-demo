@@ -6,12 +6,13 @@
 import {CABINETS} from '../arcade/room.js';
 import {SCHOOL} from '../arcade/school.js';
 import {QUAKE_ROOM} from '../arcade/quakeroom.js';
+import {PUZZLE_ROOM} from '../arcade/puzzleroom.js';
 import {MACHINES3D} from '../arcade/play3d/list.js';
 
 // which room this page is: the hall, or the school (its page says so before this loads). The same code builds both.
-export const ROOM = globalThis.ARCADE_ROOM === 'school' ? 'school' : globalThis.ARCADE_ROOM === 'quake' ? 'quake' : 'hall';
+export const ROOM = globalThis.ARCADE_ROOM === 'school' ? 'school' : globalThis.ARCADE_ROOM === 'quake' ? 'quake' : globalThis.ARCADE_ROOM === 'puzzle' ? 'puzzle' : 'hall';
 export const SMALL = ROOM !== 'hall';   // the school and the Quake room are small rooms with one big machine at the back (RJ 12-21: the Quake room)
-export const BOSS_ID = ROOM === 'school' ? 'blueprint' : ROOM === 'quake' ? 'quake' : 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
+export const BOSS_ID = ROOM === 'school' ? 'blueprint' : ROOM === 'quake' ? 'quake' : ROOM === 'puzzle' ? PUZZLE_ROOM[0].id : 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
 export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share of its height (the widest and deepest of the three models)
 
 // ---- the hall's zones. A cabinet's zone is its own `zone` field, else this list, else NEW GAMES; broken and corner ones are the back room.
@@ -42,7 +43,7 @@ export function zoned(list) {
   return {nb, wall, spots, walk: {x: +(wall - 1.5).toFixed(2), zf: 0, slope: 0, z0: -4.7, z1: 6.5}};
 }
 // the Quake cabinet stands in its own room now, not in the hall's CLASSICS (RJ 12-21)
-const HALL_LIST = CABINETS.filter((c) => c.id !== 'quake');
+const HALL_LIST = CABINETS.filter((c) => c.id !== 'quake' && !PUZZLE_ROOM.includes(c));   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
 const ZONED = SMALL ? null : zoned(HALL_LIST);
 // the walk area; z1 = server/lobby.js STREET.z1. The school's is narrow at the back, opening towards the door (x widens past z = zf)
 export const WALK = ZONED ? ZONED.walk : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
@@ -55,8 +56,9 @@ const wingSlots = Math.max(0, Math.floor((6.5 - 0.8 - WING_Z) / WING_STEP) + 1);
 export const sideCap = () => BACK.length + wingSlots;
 const CORNER = [{x: -8.05, z: 7.1, yaw: 1.45}];
 
+const PUZZLE_GAP = 4.6;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'quake' ? QUAKE_ROOM : HALL_LIST, bossId = BOSS_ID) {
+export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'quake' ? QUAKE_ROOM : ROOM === 'puzzle' ? PUZZLE_ROOM : HALL_LIST, bossId = BOSS_ID) {
   const boss = list.find((c) => c.id === bossId);
   if (!boss) throw new Error('places: the list has no ' + bossId + ' cabinet');
   if (bossId === 'bossripper') {
@@ -85,6 +87,8 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'qua
     const d = DEPTH * h / 2 + 0.75, k = (p.x > 0 ? -1 : 1) * (WIDTH * h / 2 + 0.1);
     return {cab, ...p, h, front: {x: +(p.x + Math.sin(p.yaw) * d + Math.cos(p.yaw) * k).toFixed(2), z: +Math.max(WALK.z0, p.z + Math.cos(p.yaw) * d - Math.sin(p.yaw) * k).toFixed(2)}};
   };
+  // the Puzzle room: every cabinet the same size in one row along the back wall, space between them (no big middle machine)
+  if (ROOM === 'puzzle') return list.map((c, i) => at(c, {x: +((i - (list.length - 1) / 2) * PUZZLE_GAP).toFixed(2), z: -4.5, yaw: 0}, CAB_H));
   // out of order: off the row, against the right wall by the door
   const broken = list.filter((c) => c.broken).map((c, i) => at(c, {x: 8.05 + i * 0.45, z: 7.1 + i * 1.6, yaw: -1.45}, CAB_H));
   return [{...at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), also: {x: 0, z: -2.9}}, ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...corner.map((c, i) => at(c, CORNER[i], CAB_H)), ...broken];
@@ -103,12 +107,15 @@ const BACK_TO_HALL = {id: 'arcade', title: 'ARCADE', sub: 'BACK TO THE HALL', co
 export const DOOR = (() => {
   const to = ROOM === 'school' ? {...BACK_TO_HALL, href: '../arcade/?at=school'}
     : ROOM === 'quake' ? {...BACK_TO_HALL, href: '../arcade/?at=quakeroom', color: 0xe8801f}
+    : ROOM === 'puzzle' ? {...BACK_TO_HALL, href: '../arcade/?at=puzzleroom', color: 0xff6fa5}
     : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
   return mkDoor(to, ZONED ? -5.2 : -3.0, ZONED ? 5.5 : 5.4, 0.3, 1);
 })();
 // the hall's second door, the Quake room's, at the front right
 export const QUAKE_DOOR = ROOM === 'hall' ? mkDoor({id: 'quakeroom', title: 'QUAKE ROOM', sub: 'STONE, TORCHES, ONE GREAT CABINET', href: '../quake/', color: 0xe8801f}, 5.2, 5.5, -0.3, -1) : null;
-export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR] : [DOOR];
+// the third, the Puzzle room's, at the front middle
+export const PUZZLE_DOOR = ROOM === 'hall' ? mkDoor({id: 'puzzleroom', title: 'PUZZLE ROOM', sub: 'BRIGHT, CUTE BRAIN GAMES', href: '../puzzle/', color: 0xff6fa5}, 0, 5.5, 0, 1) : null;
+export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR, PUZZLE_DOOR] : [DOOR];
 // the working machines on the floor (play3d/list.js), each played from just in front of it
 export const MACHINES = SMALL ? [] : MACHINES3D.map((c) => { const d = c.r + 0.6, a = c.yaw + (c.x < 0 ? 0.8 : -0.8); return {cab: c, x: c.x, z: c.z, yaw: c.yaw, h: c.h, r: c.r, front: {x: +(c.x + Math.sin(a) * d).toFixed(2), z: +(c.z + Math.cos(a) * d).toFixed(2)}}; });
 // RJ 12-17 "Show the arcade where we want YOU (war poster) to put your game in the arcade": a poster on a stand, right of where you walk in

@@ -31,6 +31,11 @@ export const CABINETS = [
   // the mod platform's first cabinet: Dwasm on Freedoom with a mod picked at the start (the shareware DOOM beside it stays unmodded)
   {id: 'doommods', released: '2026-12-15', title: 'DOOM MODS', url: '../games/doommods/', keepEsc: true, color: 0xf97316, body: 0x2a1408, about: 'Freedoom and free mods · violent'},
   {id: 'doom', released: '1993-12-10', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
+  // the Puzzle room's cabinets (RJ 12-21): they stand in arcade/puzzleroom.js, not in the hall
+  {id: 'popstack', released: '2026-12-21', title: 'POP STACK', url: '../puzzle/panel/', keepEsc: true, about: 'swap blocks, chain them, rocks fall on rivals · 1-4 players', color: 0xff6fa5, body: 0x5a2a6a},
+  {id: 'gembrawl', released: '2026-12-21', title: 'GEM BRAWL', url: '../puzzle/fight/', keepEsc: true, about: 'drop gems, crash them, cast spells on rivals · 1-4 players', color: 0x7c5cff, body: 0x2a1a5a},
+  // Word Wheel is being redone (12-21): when its page is final, uncomment this row (and remove the space after the brace) and the one in arcade/puzzleroom.js (and the card in index.html)
+  //   { id: 'wordwheel', released: '2026-12-21', title: 'WORD WHEEL', url: '../puzzle/words/', keepEsc: true, about: 'swipe letters, fill the crossword, beat the rivals', color: 0xffc93d, body: 0x5a3a10},
   {id: 'quake', released: '1996-06-22', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
   {id: '2048', corner: true, released: '2014-03-09', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
   {id: 'tyrian', released: '1995-07-01', title: 'TYRIAN', url: '../games/tyrian/', keepEsc: true, color: 0x38bdf8, body: 0x0b2538, about: 'shareware episode · Epic MegaGames'},
