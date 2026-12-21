@@ -31,7 +31,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","whomp","popstack","gembrawl","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","popstack","gembrawl","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -415,7 +415,8 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="arcade/play.html?g=dragstory" data-card="houseofcars"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Night Quarter drag story</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=tidewall" data-card="tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=ogtd" data-card="ogtd"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">OG Tower Defense</span></a></li>
-          <li class="leaf"><a class="row" href="arcade/?at=whomp" data-card="whomp"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Whomp Hollow</span></a></li>
+          <!-- restore when whomp/ is rebuilt -->
+          <!-- <li class="leaf"><a class="row" href="arcade/?at=whomp" data-card="whomp"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Whomp Hollow</span></a></li> -->
           <li class="leaf"><a class="row" href="arcade/?at=popstack" data-card="popstack"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Pop Stack</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=gembrawl" data-card="gembrawl"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Gem Brawl</span></a></li>
           <!-- Word Wheel (puzzle/words/): add its row here when the page is final -->
@@ -788,6 +789,7 @@ h3 a:hover{color:var(--accent)}
         <p class="links"><a class="go" href="arcade/?at=ogtd">Play OG Tower Defense</a></p>
       </div>
     </article>
+    <!-- restore when whomp/ is rebuilt
     <article id="whomp" class="card" data-node="Whomp Hollow">
       <a class="shot" href="arcade/?at=whomp" tabindex="-1" aria-hidden="true"><img src="thumbs/whomp.jpg" width="640" height="400" loading="lazy" alt=""></a>
       <div class="body">
@@ -799,6 +801,7 @@ h3 a:hover{color:var(--accent)}
         <p class="links"><a class="go" href="arcade/?at=whomp">Play Whomp Hollow</a></p>
       </div>
     </article>
+    -->
     <article id="popstack" class="card" data-node="Pop Stack">
       <a class="shot" href="arcade/?at=popstack" tabindex="-1" aria-hidden="true"><img src="thumbs/popstack.jpg" width="640" height="400" loading="lazy" alt=""></a>
       <div class="body">

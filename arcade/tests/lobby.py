@@ -38,7 +38,7 @@ CARDS = "[...document.querySelectorAll('.card')].filter(c=>!c.hidden&&c.id!=='ro
 
 # ---------- the files ----------
 room = (ROOT / 'arcade/room.js').read_text(encoding='utf-8')
-ids = re.findall(r"\{id: '([^']+)'", room)
+ids = re.findall(r"(?m)^\s*\{id: '([^']+)'", room)   # line-start only: a commented-out cabinet (whomp, 12-21) is not a cabinet
 ids = [i for i in ids if i not in ('quake', 'popstack', 'gembrawl')]   # Quake stands in the Quake room now (RJ 12-21; arcade/tests/quake-room.py)
 for want in ('bossripper', 'emberreach', 'starfighter', 'jukebox', 'tidewall', 'breakout', 'dragrace', 'doom', '2048', 'tyrian', 'jazz', 'omf'):
     ok(want in ids, f'the arcade has no cabinet for {want}')
