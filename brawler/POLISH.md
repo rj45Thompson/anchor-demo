@@ -204,3 +204,4 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 7. Title = the two fighters: Suds and Thunder. In code the ids stay `mags` and `dez` so old saves keep working; only the display names changed.
 - 12-21 Upper/lower layers: Actor.playLayer (arms/chest/head over the legs); walk while throwing a hand blow, guard-walk while blocking at 30% speed; tests/bots+duel balance holds.
 - 12-21 Foot-lock IK (Actor._footLock, two-bone, pins a planted foot) + stride scale 0.8 in fighter.json: planted foot 1.8 -> 0.2 u/s (footslide limit now 0.5). Kick clips / Suds arm check still open.
+- 12-21 Street walls: spin, meat-row, docks now use the 1536x768 pictures (ART_PX 1181/1210/1573, lamp positions re-measured from the pictures).

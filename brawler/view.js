@@ -348,7 +348,7 @@ const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit:
 
 // streets that have their painted level art (generated in Meshy): the wall behind the fighters and the ground they stand on
 const PAINTED = {laundry: 'pit', spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
-const ART_PX = {ledger: 954, tower: 734, pit: 644};   // how wide each painting is, where it is not the full 994: cut at its own repeat
+const ART_PX = {ledger: 954, tower: 734, pit: 644, spin: 1181, 'meat-row': 1210, docks: 1573};   // (spin, meat-row, docks: the 1536x768 pictures, 12-21)   // how wide each painting is, where it is not the full 994: cut at its own repeat
 const INDOORS = ['tower', 'pit'];
 const texLoader = new T.TextureLoader();
 // each painting is fetched once and kept. They are all asked for at the start, so a street is not black when you walk into it
@@ -432,9 +432,9 @@ function puff() {
 }
 // where the light comes from on one copy of the painting: how far across (0..1), how high (m), colour, strength
 const LAMPS = {
-  spin: [[0.226, 2.6, 0x35e6ff, 0.7], [0.504, 2.8, 0xff4f9d, 0.9], [0.782, 2.8, 0xff4f9d, 1]],
-  'meat-row': [[0.29, 3.6, 0xff4f9d, 1], [0.43, 3.7, 0x35e6ff, 0.7], [0.74, 3.2, 0xffa53a, 1], [0.94, 3.7, 0xff3fc2, 0.9]],
-  docks: [[0.78, 4.3, 0x35e6ff, 0.8], [0.78, 2.9, 0xffa53a, 1]],
+  spin: [[0.702, 3.8, 0x35e6ff, 0.9], [0.537, 3.7, 0xff4f9d, 0.7], [0.826, 3.7, 0xff4f9d, 0.7], [0.297, 4.9, 0xff4f9d, 0.8], [0.650, 1.8, 0x6fd8ff, 0.8], [0.134, 2.6, 0xff3030, 0.5]],
+  'meat-row': [[0.264, 1.9, 0xff4f9d, 1], [0.099, 4.3, 0xff4f9d, 0.8], [0.639, 2.6, 0xffa53a, 1], [0.787, 1.1, 0xffa53a, 0.9], [0.96, 3.6, 0x35e6ff, 0.9], [0.045, 4.9, 0xffa53a, 0.6]],
+  docks: [[0.297, 3.5, 0xffa53a, 1], [0.713, 3.5, 0xffa53a, 1], [0.522, 2.2, 0x35e6ff, 0.8], [0.901, 2.3, 0xffa53a, 0.7]],
   ledger: [[0.09, 3.6, 0xffb03a, 0.8], [0.25, 3.4, 0x3dff6a, 0.7], [0.60, 3.6, 0xff9a3a, 0.8], [0.82, 3.6, 0xff9a3a, 0.7]],
   tower: [[0.25, 4.4, 0xffdc9a, 0.55], [0.75, 4.4, 0xffdc9a, 0.55]],
   pit: [[0.03, 3.3, 0xff2a20, 0.9], [0.51, 3.3, 0xff2a20, 0.9]],
