@@ -93,13 +93,20 @@ def layout(br, tag, w, h, touch):   # the meters up, in each phase: sizes, overl
     ok(dial[0] >= 0 and dial[2] <= w and dial[1] >= 0, f'{tag}: wheel inside the screen')
     if w > h: ok(dial[0] > w * 0.5, f'{tag}: the wheel stays in the right column, the cabinet view is free')
     c.close()
+def first_visit(br, tag, w, h, touch):   # empty storage: 3 FREE TOKENS shown, the pile spread, before the first grab
+    c = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); pg = c.new_page()
+    pg.goto(URL); pg.wait_for_function('window.__claw && window.__claw.api', timeout=60000); pg.wait_for_timeout(1500)
+    ok(pg.evaluate("+localStorage.getItem('anchor-arcade-tokens-v1')") == 3, f'{tag}: first visit holds 3 free tokens')
+    ok('FREE TOKENS' in pg.evaluate("document.querySelector('#say').textContent"), f'{tag}: FREE TOKENS message shown')
+    pg.screenshot(path=str(OUT / f'claw-first-visit-{tag}.png')); c.close()
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'])
+    first_visit(br, 'pc', 1280, 720, False); first_visit(br, 'phone', 412, 915, True)
     for tag, name, w, h, touch, cols, tw in (('pc', 'pc', 1280, 720, False, 6, 320), ('phone', 'phone', 412, 915, True, 8, 180), ('phone-landscape', 'phone-landscape', 915, 412, True, 6, 300)):
         layout(br, tag, w, h, touch)
         fr = play(br, tag, w, h, touch, True)
         if len(fr) > 36: step = len(fr) / 36; fr = [fr[int(i * step)] for i in range(36)]
-        sheet(fr, OUT / f'claw-skill-{name}-sheet.png', cols, tw)
+        sheet(fr, OUT / f'claw-skill2-{name}-sheet.png', cols, tw)
     fr = play(br, 'phone-miss', 412, 915, True, False); 
     br.close()
 print('claw-feel ok' if not bad else f'{len(bad)} failed'); sys.exit(1 if bad else 0)

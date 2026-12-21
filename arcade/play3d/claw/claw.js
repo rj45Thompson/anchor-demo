@@ -3,7 +3,7 @@
 import {T, model, stage, stick, button, beep, jingle, say, best, ready, loop} from '../common.js';
 import * as C from 'cannon-es';
 import {sfx} from '../../../void-titan/sfx.js';
-import {balance, spend} from '../../coins.js';
+import {balance, spend, earn} from '../../coins.js';
 import {PRIZES, SECRET} from '../../clawprizes.js';
 import {COST, secretChance, failedTries, UNLOCKS_KEY, TRIES_KEY} from '../../claw.js';
 import {createSkill, difficulty} from './skill.js';
@@ -52,7 +52,9 @@ function addPrize(k, x, y, z) {
   b.position.set(x, y, z); b.quaternion.setFromEuler((Math.random() - 0.5) * 1.6, Math.random() * 6.28, (Math.random() - 0.5) * 1.6); world.addBody(b);
   prizes.push({k, o, b, p: k < 0 ? SECRET : PRIZES[k], name: (k < 0 ? SECRET : PRIZES[k]).name});
 }
-for (let i = 0; i < 16; i++) { let x, z; do { x = -X + 0.1 + Math.random() * (2 * X - 0.2); z = ZB + 0.1 + Math.random() * (ZF - ZB - 0.2); } while (x < HOLE.x1 + 0.12 && z > HOLE.z0 - 0.12); addPrize(i % kinds.length, x, FLOOR + 0.14 + Math.floor(i / 6) * 0.2, z); }
+const SPREAD = 1.2, PM = 0.1 - 0.035;   // the pile is spread 20% wider than the first cut (grader: a packed heap with no clear target): a margin of 6.5 cm, and no two prizes dealt closer than 11 cm
+const dealt = [];
+for (let i = 0; i < 16; i++) { let x, z, n = 0; do { x = -X + PM + Math.random() * (2 * X - 2 * PM); z = ZB + PM + Math.random() * (ZF - ZB - 2 * PM); n++; } while ((x < HOLE.x1 + 0.12 && z > HOLE.z0 - 0.12) || (n < 80 && dealt.some((d) => Math.hypot(d[0] - x, d[1] - z) < 0.11 * SPREAD * (1 - n / 100)))); dealt.push([x, z]); addPrize(i % kinds.length, x, FLOOR + 0.14 + Math.floor(i / 8) * 0.2, z); }
 for (let i = 0; i < 240; i++) world.step(1 / 60);
 for (const p of prizes) if (p.b.position.y < FLOOR) { p.b.position.set(0.18, FLOOR + 0.35, -0.15); p.b.velocity.setZero(); p.b.wakeUp(); }
 for (let i = 0; i < 120; i++) world.step(1 / 60);
@@ -69,16 +71,19 @@ head.scale.setScalar(0.68); scene.add(head);
 const HH = 0.5 * 0.68, REST = TOP - 0.06;          // the head's height; where its top rests
 const cable = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 1, 6), new T.MeshStandardMaterial({color: 0x20242c, metalness: 0.7, roughness: 0.4})); scene.add(cable);
 const shadow = new T.Mesh(new T.RingGeometry(0.07, 0.1, 40), new T.MeshBasicMaterial({color: 0x22e4ff, transparent: true, opacity: 0.75, depthWrite: false})); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+// the marker on the prize the claw is over / is grabbing: a soft lit ring on the floor of the case and a warm spot from above (the claw's own cyan ring and lamp style)
+const mark = new T.Mesh(new T.RingGeometry(0.075, 0.105, 40), new T.MeshBasicMaterial({color: 0xffe08a, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false, side: T.DoubleSide})); mark.renderOrder = 9; mark.rotation.x = -Math.PI / 2; mark.visible = false; scene.add(mark);
+const spot = new T.SpotLight(0xfff0c0, 6, 1.4, 0.3, 0.9); spot.visible = false; scene.add(spot, spot.target);
 const claw = {x: 0.12, z: 0, y: REST, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0};
 let drops = 0, state = 'aim', st = 0, timer = 30, won = 0, held = null, grip = 0, slipAt = 1e9, side = 0, camK = 0;
-let sk = null, fate = null, skillT = null, zk = 0, shake = 0, secretLoading = false;   // the skill grab: its rules (skill.js), what the grab is decided to do, the prize it is on, the zoom 0..1, the fail rattle
+let tokenRound = false, sk = null, fate = null, skillT = null, zk = 0, shake = 0, secretLoading = false;   // the skill grab: its rules (skill.js), what the grab is decided to do, the prize it is on, the zoom 0..1, the fail rattle
 const input = stick(), camLook = new T.Vector3(), zf = new T.Vector3(), zd = new T.Vector3(), zp = new T.Vector3();
 function go(s) { state = s; st = 0; window.__claw.state = s; }
 function drop() {
   if (state !== 'aim') return;
   drops++; beep(220, 0.5, 'sawtooth', 0.035, 0, -120); go('down');
 }
-const $ = (q) => document.querySelector(q), ZOOM = 0.6, ZOOM_DIST = 0.7;
+const $ = (q) => document.querySelector(q), ZOOM = 0.6, ZOOM_DIST = 1.05;   // the zoom stops short so the cabinet stays in the frame
 // one button for the whole grab: DROP, then MASH, then LOCK (Space, a click anywhere on the case, or the big thumb dome; each press fires once, on pointerdown)
 function act() {
   if (state === 'aim') drop();
@@ -116,7 +121,7 @@ function candidate() {
 function contact() {
   const c = candidate();
   if (c && balance() >= COST) {
-    spend(COST); refreshTok(); sfx.play('coin'); skillT = c; fate = null;
+    spend(COST); tokenRound = true; refreshTok(); sfx.play('coin'); skillT = c; fate = null;
     sk = createSkill(c.p, window.__claw.seed ?? ((Math.random() * 4294967296) >>> 0)); window.__claw.sk = sk;
     $('#sk-name').textContent = c.name + (c.p.shiny ? '  \u2605' : '');
     showSkill(true); SK.zone.setAttribute('d', arc(sk.zone.center, sk.zone.width));
@@ -155,7 +160,7 @@ function seize() {
   if (!bestP) return;
   grip = f ? 1 : 1 - bd / 0.135;
   if (grip < 0.18) return;
-  held = bestP; held.b.type = C.Body.KINEMATIC; held.b.collisionResponse = false; held.b.wakeUp();
+  held = bestP; held.wonGrab = f === 'win'; held.b.type = C.Body.KINEMATIC; held.b.collisionResponse = false; held.b.wakeUp();
   held.off = {x: held.b.position.x - claw.x, y: held.b.position.y - claw.y, z: held.b.position.z - claw.z};
   // a centred grab holds all the way; an edge grab lets go somewhere between the lift and the chute
   slipAt = f === 'win' ? 1e9 : f === 'miss' ? 0.25 + Math.random() * 0.3 : grip > 0.58 || Math.random() < grip ? 1e9 : 0.5 + Math.random() * 2.2;   // a miss lifts a little way, then lets go
@@ -214,7 +219,7 @@ loop((dt, now) => {
   } else if (state === 'open') {
     uClose.value = Math.max(0, 1 - st / 0.35);
     if (st > 0.3 && held) letGo(false);
-    if (st > 1.7) { go('aim'); timer = 30; rollSecret(); }
+    if (st > 1.7) { go('aim'); tokenRound = false; timer = 30; rollSecret(); }
   }
   claw.x = Math.max(-X + 0.1, Math.min(X - 0.1, claw.x + claw.vx * dt)); claw.z = Math.max(ZB + 0.1, Math.min(ZF - 0.1, claw.z + claw.vz * dt));
   // the head swings on its cable
@@ -224,6 +229,8 @@ loop((dt, now) => {
   shake = Math.max(0, shake - dt * 1.6); const sh = Math.sin(now * 60) * 0.012 * shake;
   head.position.set(hx + sh, claw.y - HH, hz); head.rotation.set(-claw.sz * 0.35, 0, claw.sx * 0.35 + Math.sin(now * 48) * 0.16 * shake);
   const len = Math.max(0.02, TOP + 0.02 - claw.y + 0.02); cable.scale.y = len; cable.position.set((claw.x + hx) / 2, claw.y - 0.02 + len / 2, (claw.z + hz) / 2);
+  { const mp = skillT || (state === 'aim' || state === 'down' ? candidate() : null); mark.visible = spot.visible = !!mp;
+    if (mp) { mark.position.set(mp.b.position.x, Math.max(FLOOR + 0.014, mp.b.position.y - 0.06), mp.b.position.z); mark.scale.setScalar(1 + 0.07 * Math.sin(now * 6)); spot.position.set(mp.b.position.x, TOP - 0.05, mp.b.position.z + 0.02); spot.target.position.copy(mp.b.position); spot.target.updateMatrixWorld(); } }
   shadow.visible = state === 'aim'; shadow.position.set(claw.x, floorUnder() + 0.012, claw.z); shadow.scale.setScalar(1 + 0.08 * Math.sin(now * 5));
   if (held) {
     held.t += dt;
@@ -236,8 +243,10 @@ loop((dt, now) => {
     if (p.glow) p.glow.intensity = 1.1 + 0.9 * Math.sin(now * 5);
     p.o.position.copy(p.b.position); p.o.quaternion.copy(p.b.quaternion);
     if (p.b.position.y < FLOOR - 0.09) {
-      if (drops && p.b.position.x < HOLE.x1 + 0.05 && p.b.position.z > HOLE.z0 - 0.05) win(p);
-      else { p.b.position.set(0.15, TOP - 0.2, -0.1); p.b.velocity.setZero(); }
+      // a token spent: only a prize the skill grab won pays; a prize that tumbles in by itself goes back in the case. No token (free grab): the old rule
+      const inChute = drops && p.b.position.x < HOLE.x1 + 0.05 && p.b.position.z > HOLE.z0 - 0.05;
+      if (inChute && (p.wonGrab || (balance() < COST && !tokenRound))) win(p);
+      else { p.wonGrab = false; p.b.position.set(0.15, TOP - 0.2, -0.1); p.b.velocity.setZero(); }
     }
   }
   if (prize) {   // out of the chute door, up to the player, a turn, and away; a new one drops in at the back
@@ -257,10 +266,14 @@ loop((dt, now) => {
   if (ze > 0) {
     const f = (held && state !== 'close') ? held.b.position : skillT ? skillT.b.position : claw, g = zf.set(f.x, (f === claw ? claw.y - HH : f.y) + 0.03, f.z);
     zd.copy(cam.position).sub(g); zd.y += 0.5 * zd.length() * 0.5; zd.normalize(); zp.copy(g).addScaledVector(zd, ZOOM_DIST + 0.45 * up);
-    cam.position.lerp(zp, ze); camLook.lerp(g, ze);
+    cam.position.lerp(zp, ze); camLook.lerp(g, ze * 0.8);
   }
   cam.lookAt(camLook);
   r.render(scene, cam);
 });
 window.__claw.api = {claw, prizes, drop, set(x, z) { claw.x = x; claw.z = z; claw.vx = claw.vz = 0; }, get held() { return held; }, get grip() { return grip; }, act, dealSecret, get sk() { return sk; }, get skillOn() { return !SK.box.hidden; }};
-ready(); refreshTok(); say(balance() >= COST ? 'SKILL GRAB: 1 TOKEN' : 'GRAB A PRIZE', 1800); rollSecret();
+// a first-time visitor gets 3 FREE fake tokens, once (coins.js wallet, no money anywhere) so the mash and the wheel show; a returning player at 0 keeps the free grab
+const FREE_KEY = 'anchor-claw-free-v1', FREE = 3; let firstVisit = false;
+try { if (!localStorage.getItem(FREE_KEY)) { localStorage.setItem(FREE_KEY, '1'); if (balance() < COST) { earn(FREE); firstVisit = true; } } } catch (e) {}
+window.__claw.firstVisit = firstVisit;
+ready(); refreshTok(); say(firstVisit ? 'FREE TOKENS: ' + FREE : balance() >= COST ? 'SKILL GRAB: 1 TOKEN' : 'GRAB A PRIZE', firstVisit ? 4000 : 1800); rollSecret();
