@@ -17,7 +17,7 @@ export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share o
 
 // ---- the hall's zones. A cabinet's zone is its own `zone` field, else this list, else NEW GAMES; broken and corner ones are the back room.
 export const ZONES = {party: 'PARTY', classic: 'CLASSICS', new: 'NEW GAMES', back: 'BACK ROOM'};
-const ZONE_OF = {bomber: 'party', swarmbreak: 'party', brawler: 'party', volley: 'party', jukebox: 'party',
+const ZONE_OF = {ringroll: 'party', bomber: 'party', swarmbreak: 'party', brawler: 'party', volley: 'party', jukebox: 'party',
   doom: 'classic', quake: 'classic', tyrian: 'classic', jazz: 'classic', omf: 'classic'};
 export const zoneOf = (c) => c.id === 'bossripper' ? 'featured' : c.broken || c.corner ? 'back' : c.zone || ZONE_OF[c.id] || 'new';
 // one row along the back wall, every machine facing the floor and the camera (RJ 12-17 "Make the games laid out so the screens show").

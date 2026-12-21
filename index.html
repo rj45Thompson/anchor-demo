@@ -31,7 +31,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","popstack","gembrawl","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","ringroll","popstack","gembrawl","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -420,6 +420,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="arcade/?at=popstack" data-card="popstack"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Pop Stack</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=gembrawl" data-card="gembrawl"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Gem Brawl</span></a></li>
           <!-- Word Wheel (puzzle/words/): add its row here when the page is final -->
+          <li class="leaf"><a class="row" href="arcade/?at=ringroll" data-card="ringroll"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Ring Roll</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=severance" data-card="severance"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Don't Move</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=bomber" data-card="bomber"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Bakudan Bash</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=brawler" data-card="brawler"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Suds &amp; Thunder</span></a></li>
@@ -825,6 +826,17 @@ h3 a:hover{color:var(--accent)}
       </div>
     </article>
     <!-- Word Wheel (puzzle/words/): its card goes here when the page is final -->
+    <article id="ringroll" class="card" data-node="Ring Roll">
+      <a class="shot" href="arcade/?at=ringroll" tabindex="-1" aria-hidden="true"><img src="thumbs/ringroll.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="arcade/?at=ringroll">Ring Roll</a></h3>
+        <p class="line">Skee-ball with your camera: roll the ball underhand and aim for the 100 ring. Up to four players, nine balls each.</p>
+        <p class="more">Uses your camera; video stays on your device. No camera? Play by touch.</p>
+        <ul class="tags"><li>Camera</li><li>Skee-ball</li><li>1-4 players</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=ringroll">Play Ring Roll</a></p>
+      </div>
+    </article>
     <article id="severance" class="card" data-node="Don't Move">
       <a class="shot" href="arcade/?at=severance" tabindex="-1" aria-hidden="true"><img src="thumbs/severance.jpg" width="640" height="400" loading="lazy" alt=""></a>
       <div class="body">

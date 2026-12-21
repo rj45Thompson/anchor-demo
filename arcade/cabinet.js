@@ -275,6 +275,8 @@ export const SCREENS = {
   gembrawl(g, t) { gembrawlPic(g, t); },
   // the game's own title screen (thumbs/whomp.jpg)
   whomp(g, t) { whompPic(g, t); },
+  // the game's own screenshot (thumbs/ringroll.jpg)
+  ringroll(g, t) { ringrollPic(g, t); },
   // the game's own title screen (thumbs/severance.jpg)
   severance(g, t) { severancePic(g, t); },
   bomber(g, t) {
@@ -441,6 +443,7 @@ const pic = (src) => (g, t) => {
   label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
 };
 const ogtdPic = pic('../thumbs/ogtd.jpg');
+const ringrollPic = pic('../thumbs/ringroll.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
 const whompPic = pic('../thumbs/whomp.jpg');
 const popstackPic = pic('../thumbs/popstack.jpg');
