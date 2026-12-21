@@ -33,7 +33,7 @@ with sync_playwright() as p:
             f = fr[0]; f.wait_for_function('window.__claw && window.__claw.api', timeout=20000)
             ok(f.evaluate("document.querySelector('#drop')!==null"), tag + ': DROP button is there')
             f.evaluate("(()=>{const a=__claw.api,q=a.prizes[0];a.set(q.b.position.x,q.b.position.z)})()"); f.evaluate("__claw.api.drop()"); f.wait_for_timeout(1500)
-            ok(f.evaluate("__claw.state") in ('down', 'close', 'up', 'carry'), tag + ': DROP sends the claw down')
+            ok(f.evaluate("__claw.state") in ('down', 'mash', 'wheel', 'close', 'up', 'carry'), tag + ': DROP sends the claw down (a first visit has 3 free tokens, so it goes into the mash)')
         ok(not errs, tag + ': no page errors ' + str(errs[:2]))
         c.close()
     br.close()
