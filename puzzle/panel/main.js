@@ -54,7 +54,7 @@ function sync(b) { const p = b.p, seen = new Set(); b.root.updateMatrixWorld(tru
   b.cur.visible = p.alive; b.cur.position.set(p.cur.x - 2 , p.cur.y - 1 + .5 + p.scroll, 0); b.cur.scale.setScalar(1 + Math.sin(performance.now() * .008) * .03);
   b.moodT > 0 && b.moodT--; if (!b.moodT) b.mood = 0; poseFighter(b.ch, !p.alive ? 3 : b.mood, performance.now(), b.i, faceMats, 12.9); if (b.shake > 0) { b.shake--; b.root.position.x = b.baseX + (Math.random() - .5) * .35; } else b.root.position.x = b.baseX; }
 // ---- layout ----
-function layout() { layoutBoards(ren, cam, boards, { bw: 7.3, bh: 17.4, tilt: .44, duelH: 20.8, duelCy: -.5 }); }
+function layout() { layoutBoards(ren, cam, boards, { bw: 7.3, bh: 17.4, miniY: 3.0, tilt: .44, duelH: 20.8, duelCy: -.5 }); }
 // ---- input / menu ----
 function fixCfg() { cfg.ai = Math.max(cfg.ai, 2 - cfg.hu); if (cfg.hu + cfg.ai > 4) cfg.ai = 4 - cfg.hu; }
 function build() { fixCfg(); buildMenu($('menu'), { title: 'POP STACK', sub: 'Swap blocks. Chain them. Rocks fall on rivals.', cfg, onStart: start, fix: fixCfg, players: [1, 2, 3, 4], options: [{ label: 'RIVALS', key: 'ai', vals: [0, 1, 2, 3] }, { label: 'RIVAL SKILL', key: 'lv', vals: [1, 2, 3, 4, 5] }], hint: 'P1 arrows + Z swap, X raise. P2 WASD + F, G. Phone: drag a block sideways.' }); const ph = document.createElement('button'); ph.className = 'plate sm'; ph.textContent = 'PHONES AS PADS'; ph.onclick = openPhones; $('menu').firstChild.appendChild(ph); const q = document.createElement('canvas'); q.id = 'qr'; q.style.display = 'none'; $('menu').firstChild.appendChild(q); }
