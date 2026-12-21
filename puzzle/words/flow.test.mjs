@@ -1,0 +1,9 @@
+// Flow regression: solo level completes -> overlay -> NEXT LEVEL advances; rival scores only after the grace period; shuffle keeps the letters.
+const [pw, url] = process.argv.slice(2); const { chromium } = await import(pw.startsWith('file:') ? pw : 'file:///' + pw);
+const b = await chromium.launch({ channel: 'chrome' }); const p = await (await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); let bad = 0; const ck = (o, m) => { console.log((o ? 'ok   ' : 'FAIL ') + m); if (!o) bad++; };
+await p.goto(url); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.evaluate(() => { __word.cfg.ai = 1; __word.cfg.lv = 5; }); await p.click('#menu button.big'); await p.waitForFunction(() => __word.G && !__word.info().paused);
+const letters0 = await p.evaluate(() => __word.info().chars.slice().sort().join('')); await p.keyboard.press('Space'); await p.waitForTimeout(900); ck(await p.evaluate(() => __word.info().chars.slice().sort().join('')) === letters0, 'shuffle keeps the same letters');
+await p.waitForTimeout(3000); ck((await p.evaluate(() => __word.G.scores[1])) === 0, 'rival silent in the first seconds');
+await p.evaluate(() => { for (const w of __word.G.lv.words) __word.submit(0, w.w); }); await p.waitForFunction(() => __word.info().over); ck(await p.evaluate(() => __word.G.winner) === 0, 'finishing the board wins the level');
+await p.waitForSelector('#over:not([hidden])', { timeout: 6000 }); ck((await p.textContent('#next')).includes('NEXT LEVEL 2'), 'next level offered'); await p.click('#next'); await p.waitForFunction(() => __word.level === 2 && !__word.info().over); ck(await p.evaluate(() => __word.G.lv.letters.length) >= 5, 'level 2 starts');
+ck(errs.length === 0, 'no page errors ' + errs.join('|')); await b.close(); process.exit(bad ? 1 : 0);

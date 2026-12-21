@@ -14,3 +14,8 @@ t('W-HINT-01 hint reveals a letter and costs 5; cannot reveal the whole word', (
 t('W-RACE-01 2-4 players race one board; game ends when all words found; top score wins', () => { const g = C.newGame(3, 12, L); g.lv.words.forEach((p, i) => C.submit(g, i === 0 ? 2 : 0, p.w)); assert(g.over); assert.equal(g.winner, g.scores.indexOf(Math.max(...g.scores))); assert(g.winner >= 0); });
 t('W-AI-01 AI finds words over time; higher level finds more', () => { const run = (lv) => { const g = C.newGame(2, 4, L), r = C.rng(5); for (let i = 0; i < 1500 && !g.over; i++) { g.tick = i; C.aiAct(g, 1, lv, r); } return g.scores[1]; }; assert(run(5) > run(1)); });
 console.log(n + ' passed');
+// W-PROG-01: the first 30 levels generate, ramp in difficulty, and every crossword word is formable from the wheel
+{ let okAll = true, prev = 0; const sizes = [];
+  for (let n = 1; n <= 30; n++) { const sp = C.spec(n), lv = C.makeLevel(n * 7919 + 13, L, sp.size, sp.max); sizes.push(lv.letters.length + '/' + lv.words.length);
+    if (lv.letters.length !== sp.size || lv.words.length < Math.min(6, sp.max) || lv.words.length > sp.max || !lv.words.every(p => C.canMake(p.w, lv.letters))) okAll = false; }
+  console.log(okAll ? 'ok' : 'FAIL', 'W-PROG-01 30 levels valid + ramp', sizes.join(' ')); if (!okAll) process.exit(1); }

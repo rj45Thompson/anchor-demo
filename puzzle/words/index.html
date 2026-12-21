@@ -4,20 +4,15 @@
 <link rel="preload" href="../shared/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/ui.css">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#ffd9e6;color:#fff6ea;overflow:hidden;touch-action:none;user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#menu,#over{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(120,60,140,.55);z-index:5}
-#menu[hidden],#over[hidden],#qrbox[hidden]{display:none}
-#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2}
-#pause{position:fixed;left:12px;top:12px;z-index:4;display:none}
-#raise{position:fixed;right:12px;bottom:12px;z-index:5;display:none;width:84px}
-#cur{position:fixed;left:50%;top:70px;transform:translateX(-50%);font-size:34px;letter-spacing:6px;color:#fff;text-shadow:0 3px 0 #b0388a,0 0 12px #ff8ad9;pointer-events:none;z-index:3;white-space:nowrap}#toast{position:fixed;left:50%;transform:translateX(-50%);font-size:24px;color:#fff;text-shadow:0 3px 0 #b0388a;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s}#shuf,#hintb{position:fixed;z-index:4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#3b1f4f;color:#fff6ea;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
+#menu,#over{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(42,24,64,.78);z-index:5}
+#menu[hidden],#over[hidden]{display:none}
+#hud{display:none}
 </style></head><body>
-<canvas id="c"></canvas><div id="flash"></div>
-<div id="hud"></div><div id="cur"></div><div id="toast"></div><button class="plate sm" id="shuf">MIX</button><button class="plate sm" id="hintb">HINT</button>
-<button class="plate sm hudbtn" id="pause" aria-label="pause">II</button>
-<div id="over" hidden><div class="title" id="overt"></div><button class="plate big" id="again" style="width:min(80vw,300px)">AGAIN</button></div>
+<canvas id="c"></canvas>
+<div id="over" hidden><div class="title" id="overt"></div><div class="lbl" id="overs"></div><button class="plate big" id="next" style="width:min(80vw,300px)">NEXT LEVEL</button><button class="plate sm" id="again">REPLAY</button></div>
 <div id="menu"></div>
 <script type="importmap">{"imports":{"three":"../shared/vendor/build/three.module.min.js","three/addons/":"../shared/vendor/jsm/"}}</script>
 <script src="core.js"></script><script type="module" src="main.js"></script>
