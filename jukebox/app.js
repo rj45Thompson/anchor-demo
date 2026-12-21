@@ -1384,7 +1384,7 @@ function songFailed() {
   const box = document.createElement("div"), b = document.createElement("button");
   box.id = "songfail";
   box.setAttribute("role", "alert");
-  box.style.cssText = "position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;gap:12px;align-items:center;width:max-content;max-width:94vw;padding:8px 12px;border-radius:12px;background:#2a0f1e;border:1px solid #ff4fd8;color:#fff;font:15px system-ui;pointer-events:auto";
+  box.style.cssText = "position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;gap:12px;align-items:center;width:max-content;max-width:94vw;padding:8px 12px;border-radius:12px;background:#2a0f1e;border:1px solid #ff4fd8;color:#fff;font:15px Chakra Petch,sans-serif;pointer-events:auto";
   b.textContent = "Try again";
   b.style.cssText = "min-height:40px;padding:0 14px;border-radius:10px";
   b.onclick = () => location.reload();

@@ -110,7 +110,7 @@ export class Weapons {
       g.fillStyle = 'rgba(8,4,4,.66)'; g.fillRect(x0, y, size, size);
       g.strokeStyle = ready ? '#9d0a0d' : '#3d3a34'; g.lineWidth = 2; g.strokeRect(x0, y, size, size);
       if (this.icon[n]) g.drawImage(this.icon[n], x0 + size * 0.06, y, size * 0.88, size * 0.88);
-      g.font = `400 ${u * (label.length > 8 ? 2.5 : 3)}px Impact, "Arial Narrow Bold", sans-serif`;
+      g.font = `400 ${u * (label.length > 8 ? 2.5 : 3)}px Chakra Petch,sans-serif`;
       g.textAlign = 'center'; g.fillStyle = '#d9cfb8';
       g.fillText(label.toUpperCase(), x0 + size / 2, y + size - u * 0.9, size - 4);
       if (!ready) { g.globalAlpha = 0.6; g.fillStyle = '#000'; g.fillRect(x0, y, size, size * Math.min(1, left / full)); }

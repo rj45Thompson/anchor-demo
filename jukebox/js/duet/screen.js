@@ -539,7 +539,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
       g.shadowBlur = 0;
       // the tag sits left of the dot; a second voice's tag sits right of it
       const text = `${v.tag} ${noteName(v.midi)}${way}`;
-      g.font = "bold 15px system-ui, sans-serif";
+      g.font = "bold 15px Chakra Petch,sans-serif";
       const width = Math.min(g.measureText(text).width + 14, nowX - 22);
       const x = i ? nowX + 18 : nowX - 18 - width;
       g.fillStyle = "#06040fee";
@@ -595,7 +595,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
     g.fillStyle = harmony ? "rgba(43,33,8,.82)" : "rgba(10,7,26,.78)";
     g.fillRect(0, 0, w, h);
 
-    g.font = "11px system-ui, sans-serif";
+    g.font = "11px Chakra Petch,sans-serif";
     for (let m = Math.ceil(app.range.min); m <= app.range.max; m++) {
       const y = laneY(m);
       g.strokeStyle = m % 12 === 0 ? "#4a3d7d" : "#241c44";
@@ -636,7 +636,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
       g.restore();
       if (n.syl && x1 - x0 > 10) {
         g.fillStyle = missed ? "#7d7499" : "#f4f0ff";
-        g.font = "bold 13px system-ui, sans-serif";
+        g.font = "bold 13px Chakra Petch,sans-serif";
         g.fillText(n.syl, x0 + 3, y - 11);
       }
     });
@@ -664,7 +664,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
       g.fillStyle = p.color;
       g.shadowColor = p.color;
       g.shadowBlur = 16;
-      g.font = `800 ${p.size}px system-ui, sans-serif`;
+      g.font = `800 ${p.size}px Chakra Petch,sans-serif`;
       g.fillText(p.text, p.x * w, p.y * h - age * 24);
     }
     g.shadowBlur = 0;
@@ -673,7 +673,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
     const toFirst = (app.song.notes[0].start - t) / beat();
     if (app.playing && toFirst > 0 && toFirst <= app.song.beats) {
       g.fillStyle = "#f4f0ff";
-      g.font = `800 ${Math.min(110, h * 0.4)}px system-ui, sans-serif`;
+      g.font = `800 ${Math.min(110, h * 0.4)}px Chakra Petch,sans-serif`;
       g.fillText(String(Math.ceil(toFirst)), w * 0.62, h * 0.36);
     }
     g.textAlign = "left";

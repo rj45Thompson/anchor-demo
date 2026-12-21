@@ -449,7 +449,7 @@ function drawLane(now) {
   const hitY = h * 0.8;
   if (!run) {
     g.fillStyle = color("--dim");
-    g.font = "600 18px system-ui, sans-serif";
+    g.font = "600 18px Chakra Petch,sans-serif";
     g.textAlign = "center";
     g.fillText("Chords come down here.", w / 2, h * 0.45);
     g.fillText("Strum each one as it reaches the line.", w / 2, h * 0.45 + 26);
@@ -483,7 +483,7 @@ function drawLane(now) {
     g.fill();
     g.globalAlpha = 1;
     g.fillStyle = i === cur || e.state !== "due" ? color("--accent-ink") : color("--fg");
-    g.font = `800 ${Math.min(40, Math.max(18, (bottom - top) * 0.5))}px system-ui, sans-serif`;
+    g.font = `800 ${Math.min(40, Math.max(18, (bottom - top) * 0.5))}px Chakra Petch,sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "bottom";
     g.fillText(e.chord, w / 2, bottom - 6);
@@ -492,7 +492,7 @@ function drawLane(now) {
   if (t < run.events[0].time) {
     const left = Math.ceil((run.events[0].time - t) / run.spb);
     g.fillStyle = color("--fg");
-    g.font = "800 44px system-ui, sans-serif";
+    g.font = "800 44px Chakra Petch,sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(String(Math.max(1, left)), w / 2, h * 0.35);
@@ -506,7 +506,7 @@ function drawHitLine(g, w, y, color) {
   g.moveTo(w * 0.06, y);
   g.lineTo(w * 0.94, y);
   g.stroke();
-  g.font = "700 11px system-ui, sans-serif";
+  g.font = "700 11px Chakra Petch,sans-serif";
   g.textAlign = "left";
   g.textBaseline = "top";
   const label = "STRUM HERE";

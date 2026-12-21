@@ -42,7 +42,7 @@ export async function loadModels(onProgress) {
 function glyphTexture(ch, bg, fg = '#fff') {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff8'; g.lineWidth = 6; g.strokeRect(6, 6, 116, 116);
-  g.fillStyle = fg; g.font = '900 86px "Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 70);
+  g.fillStyle = fg; g.font = '900 86px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 70);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const ITEM_GLYPH = { bomb: ['爆', '#2c2c3a'], fire: ['炎', '#e8512a'], speed: ['速', '#2a9de8'], kick: ['蹴', '#8a4ad8'], shield: ['守', '#e8b82a'], megafire: ['極', '#d8266a'] };

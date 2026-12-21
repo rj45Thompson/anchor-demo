@@ -101,9 +101,9 @@ function show(id) {
 function announce(big, small, life = 2.6, color = '#9d0a0d') { banner = { big, small, t: 0, life, color }; }
 function text(s, x, y, size, color, max) {
   g.textAlign = 'center';
-  g.font = `400 ${size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`;
+  g.font = `400 ${size}px Chakra Petch,sans-serif`;
   const w = g.measureText(s).width;
-  if (w > max) { size *= max / w; g.font = `400 ${size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`; }
+  if (w > max) { size *= max / w; g.font = `400 ${size}px Chakra Petch,sans-serif`; }
   g.lineJoin = 'round'; g.lineWidth = size * 0.14; g.strokeStyle = 'rgba(0,0,0,.88)'; g.fillStyle = color;
   g.strokeText(s, x, y); g.fillText(s, x, y);
 }
@@ -575,7 +575,7 @@ function meter(x, y, w, h, v, limit, label, u) {
   g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x, y, w, h);
   g.fillStyle = v > limit ? '#c4141b' : '#8d8f86'; g.fillRect(x, y, w * Math.min(1, v), h);
   g.fillStyle = 'rgba(217,207,184,.8)'; g.fillRect(x + w * limit, y - 2, 2, h + 4);
-  g.textAlign = 'left'; g.font = `400 ${u * 2.6}px Impact, sans-serif`; g.fillStyle = '#8d8472'; g.fillText(label, x, y - u * 0.8);
+  g.textAlign = 'left'; g.font = `400 ${u * 2.6}px Chakra Petch,sans-serif`; g.fillStyle = '#8d8472'; g.fillText(label, x, y - u * 0.8);
 }
 let sensed = { motion: 0, noise: 0 };
 function drawHud(dt) {
