@@ -2,7 +2,8 @@ import { SEATS, COLORS, NAMES, Match, rank, pickRandom, rng, Sfx, Pads, startPho
 import { Stage } from './stage.js';
 import sprint from './games/sprint.js'; import coin from './games/coinrain.js'; import echo from './games/echotiles.js'; import potato from './games/potato.js'; import red from './games/redlight.js';
 import maths from './games/quickmaths.js'; import clash from './games/colorclash.js'; import cake from './games/cakestack.js'; import balloon from './games/balloon.js'; import hurdle from './games/hurdle.js';
-export const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, balloon, hurdle];
+import rps from './games/rps.js'; import heart from './games/heartbeat.js'; import swim from './games/swim.js'; import pit from './games/pitstop.js'; import limbo from './games/limbo.js';
+export const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, balloon, hurdle, rps, heart, swim, pit, limbo];
 const $ = (id) => document.getElementById(id), sfx = new Sfx(), pads = new Pads(), S = new Stage($('c')), COL = [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84];
 let humans = 1, match = null, mode = 'idle', core = null, mod = null, view = null, tmr = 0, phones = null, lastBig = '', seed = Date.now() % 100000, single = false;
 // plates: chunky voxel-bevel bitmaps drawn once (no CSS gradients, no rounded corners)
