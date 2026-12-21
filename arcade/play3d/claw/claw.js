@@ -2,10 +2,14 @@
 // bad grip slips on the way. The prizes are rigid bodies; one that falls through the hole at the front left comes out of the chute.
 import {T, model, stage, stick, button, beep, jingle, say, best, ready, loop} from '../common.js';
 import * as C from 'cannon-es';
+import {sfx} from '../../../void-titan/sfx.js';
+import {balance, spend} from '../../coins.js';
+import {PRIZES, SECRET} from '../../clawprizes.js';
+import {COST, secretChance, failedTries, UNLOCKS_KEY, TRIES_KEY} from '../../claw.js';
+import {createSkill, difficulty} from './skill.js';
 const {r, scene, cam} = stage({fov: 40});
 const H = 2;                                      // the cabinet's height, metres
-const NAMES = {'plush-bear': 'TEDDY', 'plush-duck': 'DUCK', 'plush-octopus': 'OCTOPUS', 'plush-axolotl': 'AXOLOTL'};
-const [cab, head, ...kinds] = await Promise.all([model('claw-cabinet', H, {h: true}), model('claw-head', 0.5, {h: true}), ...Object.keys(NAMES).map((n) => model(n, 0.21))]);
+const [cab, head, ...kinds] = await Promise.all([model('claw-cabinet', H, {h: true}), model('claw-head', 0.5, {h: true}), ...PRIZES.map((p) => model('../../decor/' + p.model.replace('.glb', ''), 0.2))]);   // the Tripo prizes (arcade/decor/prize-*.glb), the same eight the 2D machine named
 scene.add(cab); cab.updateMatrixWorld(true);
 cab.traverse((n) => { if (n.isMesh) { n.receiveShadow = true; n.material.side = T.DoubleSide; } });
 // the inside of the case, read off the model
@@ -38,14 +42,15 @@ const lipM = new T.MeshPhysicalMaterial({color: 0x8ff3ff, transparent: true, opa
 for (const [w, d, x, z] of [[0.012, ZF - HOLE.z0, HOLE.x1, (ZF + HOLE.z0) / 2], [HOLE.x1 + X, 0.012, (HOLE.x1 - X) / 2, HOLE.z0]]) { const m = new T.Mesh(new T.BoxGeometry(w, LIP * 2, d), lipM); m.position.set(x, FLOOR + LIP, z); scene.add(m); }
 const dark = new T.Mesh(new T.PlaneGeometry(HOLE.x1 + X, ZF - HOLE.z0), new T.MeshBasicMaterial({color: 0x07030a})); dark.rotation.x = -Math.PI / 2; dark.position.set((HOLE.x1 - X) / 2, FLOOR + 0.004, (ZF + HOLE.z0) / 2); scene.add(dark);
 const prizes = [];
+let secretSrc = null;   // the shiny one's model, loaded the first time one is dealt in
 function addPrize(k, x, y, z) {
-  const src = kinds[k], o = new T.Group(), m = src.clone(true), s = src.userData.size;
+  const src = k < 0 ? secretSrc : kinds[k], o = new T.Group(), m = src.clone(true), s = src.userData.size;
   m.position.y = -s.y / 2; o.add(m); o.traverse((n) => { if (n.isMesh) n.castShadow = true; }); scene.add(o);
   const b = new C.Body({mass: 0.25, material: mat, linearDamping: 0.12, angularDamping: 0.35, sleepSpeedLimit: 0.04});
   const R = Math.min(s.x, s.y, s.z) * 0.5 + 0.012;
   b.addShape(new C.Sphere(R), new C.Vec3(0, -s.y / 2 + R, 0)); b.addShape(new C.Sphere(R * 0.82), new C.Vec3(0, s.y / 2 - R * 0.82, 0));
   b.position.set(x, y, z); b.quaternion.setFromEuler((Math.random() - 0.5) * 1.6, Math.random() * 6.28, (Math.random() - 0.5) * 1.6); world.addBody(b);
-  prizes.push({k, o, b, name: Object.values(NAMES)[k]});
+  prizes.push({k, o, b, p: k < 0 ? SECRET : PRIZES[k], name: (k < 0 ? SECRET : PRIZES[k]).name});
 }
 for (let i = 0; i < 16; i++) { let x, z; do { x = -X + 0.1 + Math.random() * (2 * X - 0.2); z = ZB + 0.1 + Math.random() * (ZF - ZB - 0.2); } while (x < HOLE.x1 + 0.12 && z > HOLE.z0 - 0.12); addPrize(i % kinds.length, x, FLOOR + 0.14 + Math.floor(i / 6) * 0.2, z); }
 for (let i = 0; i < 240; i++) world.step(1 / 60);
@@ -66,30 +71,94 @@ const cable = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 1, 6), new T.MeshS
 const shadow = new T.Mesh(new T.RingGeometry(0.07, 0.1, 40), new T.MeshBasicMaterial({color: 0x22e4ff, transparent: true, opacity: 0.75, depthWrite: false})); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 const claw = {x: 0.12, z: 0, y: REST, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0};
 let drops = 0, state = 'aim', st = 0, timer = 30, won = 0, held = null, grip = 0, slipAt = 1e9, side = 0, camK = 0;
-const input = stick();
+let sk = null, fate = null, skillT = null, zk = 0, shake = 0, secretLoading = false;   // the skill grab: its rules (skill.js), what the grab is decided to do, the prize it is on, the zoom 0..1, the fail rattle
+const input = stick(), camLook = new T.Vector3(), zf = new T.Vector3(), zd = new T.Vector3(), zp = new T.Vector3();
 function go(s) { state = s; st = 0; window.__claw.state = s; }
 function drop() {
   if (state !== 'aim') return;
   drops++; beep(220, 0.5, 'sawtooth', 0.035, 0, -120); go('down');
 }
-button('#drop', drop, 'Space');
+const $ = (q) => document.querySelector(q), ZOOM = 0.6, ZOOM_DIST = 0.7;
+// one button for the whole grab: DROP, then MASH, then LOCK (Space, a click anywhere on the case, or the big thumb dome; each press fires once, on pointerdown)
+function act() {
+  if (state === 'aim') drop();
+  else if (state === 'mash' || state === 'wheel') {
+    const was = sk.phase; sk.press(); pulse('#drop');
+    if (was === 'mash') { sfx.play('ui_click'); popMash(); }
+    else if (was === 'wheel' && sk.armed) sfx.play('ui_click');
+    window.__claw.presses = (window.__claw.presses || 0) + 1;
+  }
+}
+button('#drop', act, 'Space');
+$('#c').addEventListener('pointerdown', (e) => { if (state === 'mash' || state === 'wheel') { e.preventDefault(); act(); } });
 const vb = button('#view', () => { side = 1 - side; vb.textContent = side ? 'FRONT VIEW' : 'SIDE VIEW'; beep(600, 0.06); }, 'KeyC');
 const tip = () => claw.y - HH + 0.04;
+const store = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+const SK = {box: $('#skill'), say: $('#sk-say'), name: $('#sk-name'), fill: $('#sk-fill'), mark: $('#sk-mark'), mash: $('#sk-mash'), wheel: $('#sk-wheel'), needle: $('#sk-needle'), zone: $('#sk-zone'), tok: $('#tokn')};
+const pulse = (q) => { const b = $(q); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); };
+function popMash() { SK.fill.classList.remove('pop'); void SK.fill.offsetWidth; SK.fill.classList.add('pop'); }
+const refreshTok = () => { SK.tok.textContent = balance(); };
+// the dial's gold arc, from the zone (turns -> an SVG arc round the dial, radius 95, 0 turns = straight up)
+function arc(c, w) { const P = (t) => { const a = t * 2 * Math.PI; return (120 + 95 * Math.sin(a)).toFixed(2) + ' ' + (120 - 95 * Math.cos(a)).toFixed(2); }; return 'M' + P(c - w / 2) + 'A95 95 0 ' + (w > 0.5 ? 1 : 0) + ' 1 ' + P(c + w / 2); }
+function showSkill(on) { SK.box.hidden = !on; document.body.classList.toggle('skill', on); }
+function setPhaseUI() {
+  const m = state === 'mash', w = state === 'wheel';
+  SK.mash.hidden = !m; SK.wheel.hidden = !w; SK.box.dataset.phase = state;
+  $('#drop').textContent = m ? 'MASH' : w ? 'LOCK' : 'DROP';
+  SK.say.textContent = m ? 'MASH THE BUTTON!' : w ? (sk.armed ? 'STOP IN THE GOLD!' : 'GET READY') : '';
+}
+// the grab is on a prize: take a token, zoom in, and the skill phases run until the grip is decided
+function candidate() {
+  let bp = null, bd = 0.135;
+  for (const p of prizes) { const d = Math.hypot(p.b.position.x - claw.x, p.b.position.z - claw.z); if (d < bd && Math.abs(p.b.position.y - tip()) < 0.32) { bd = d; bp = p; } }
+  return bp;
+}
+function contact() {
+  const c = candidate();
+  if (c && balance() >= COST) {
+    spend(COST); refreshTok(); sfx.play('coin'); skillT = c; fate = null;
+    sk = createSkill(c.p, window.__claw.seed ?? ((Math.random() * 4294967296) >>> 0)); window.__claw.sk = sk;
+    $('#sk-name').textContent = c.name + (c.p.shiny ? '  \u2605' : '');
+    showSkill(true); SK.zone.setAttribute('d', arc(sk.zone.center, sk.zone.width));
+    say(c.name, 900); go('mash'); setPhaseUI();   // the meter is up while the camera glides in, so the first presses already count
+  } else { if (c) say('NO TOKEN: FREE GRAB', 1400); go('close'); beep(140, 0.18, 'square', 0.06); }
+}
+function endSkill() {   // the phases are over: the claw closes on what they decided
+  fate = sk.result; const win = fate === 'win';
+  const f = (+localStorage.getItem(TRIES_KEY) || failedTries());
+  store(TRIES_KEY, win ? 0 : f + 1);
+  say(win ? 'GRIP LOCKED!' : fate === 'weak' ? 'TOO WEAK!' : 'MISSED THE SPOT!', 1500);
+  sfx.play(win ? 'ui_unlock' : 'ui_back'); if (!win) sfx.play('reel_stop');
+  SK.say.textContent = win ? 'GRIP LOCKED!' : fate === 'weak' ? 'TOO WEAK!' : 'MISSED!'; SK.mash.hidden = fate !== 'weak'; SK.wheel.hidden = fate === 'weak';
+  if (!win) shake = 1;
+  go('result');
+}
+async function dealSecret() {   // the shiny prize, rarely: more often after every failed grab (claw.js secretChance)
+  if (secretLoading || prizes.some((p) => p.k < 0)) return; secretLoading = true;
+  try { if (!secretSrc) secretSrc = await model('../../decor/secret-prize', 0.22);
+    addPrize(-1, 0.18 + Math.random() * 0.08, TOP - 0.2, -0.2);
+    const p = prizes[prizes.length - 1]; const lt = new T.PointLight(0xffe08a, 1.2, 0.5); p.o.add(lt); p.glow = lt; say('SOMETHING SHINY IN THE CASE', 1800); } catch (e) { console.error(e); }
+  secretLoading = false;
+}
+const rollSecret = (rng = Math.random) => { if (rng() < secretChance(failedTries())) dealSecret(); };
 function floorUnder() {   // the top of the highest prize under the claw, or the floor
   let y = FLOOR + 0.02;
   for (const p of prizes) { const d = Math.hypot(p.b.position.x - claw.x, p.b.position.z - claw.z); if (d < 0.085) y = Math.max(y, p.b.position.y - 0.02); }
   return y;
 }
 function seize() {
+  const f = fate, tgt = skillT; fate = null; skillT = null;
+  if (f === 'weak') { beep(150, 0.25, 'square', 0.05); return; }   // the grip never built up: the prongs close on nothing
   let bestP = null, bd = 0.135;
   for (const p of prizes) { const d = Math.hypot(p.b.position.x - claw.x, p.b.position.z - claw.z), dy = p.b.position.y - tip(); if (d < bd && dy > -0.16 && dy < 0.17) { bd = d; bestP = p; } }
+  if (f && tgt && prizes.includes(tgt)) { bestP = tgt; bd = Math.min(bd, Math.hypot(tgt.b.position.x - claw.x, tgt.b.position.z - claw.z)); }   // a locked grip takes the prize it was played for
   if (!bestP) return;
-  grip = 1 - bd / 0.135;
+  grip = f ? 1 : 1 - bd / 0.135;
   if (grip < 0.18) return;
   held = bestP; held.b.type = C.Body.KINEMATIC; held.b.collisionResponse = false; held.b.wakeUp();
   held.off = {x: held.b.position.x - claw.x, y: held.b.position.y - claw.y, z: held.b.position.z - claw.z};
   // a centred grab holds all the way; an edge grab lets go somewhere between the lift and the chute
-  slipAt = grip > 0.58 || Math.random() < grip ? 1e9 : 0.5 + Math.random() * 2.2;
+  slipAt = f === 'win' ? 1e9 : f === 'miss' ? 0.25 + Math.random() * 0.3 : grip > 0.58 || Math.random() < grip ? 1e9 : 0.5 + Math.random() * 2.2;   // a miss lifts a little way, then lets go
   held.t = 0; beep(880, 0.1, 'triangle', 0.06);
 }
 function letGo(slip) {
@@ -101,8 +170,10 @@ function letGo(slip) {
 }
 let prize = null;   // the one just won, shown coming out of the chute
 function win(p) {
+  if (p.k < 0) { store(UNLOCKS_KEY, JSON.stringify({...(() => { try { return JSON.parse(localStorage.getItem(UNLOCKS_KEY) || '{}'); } catch (e) { return {}; } })(), secretPrize: true})); store(TRIES_KEY, 0); window.__claw.secretWon = true; }
+  sfx.play(p.k < 0 ? 'victory' : 'ui_unlock');
   won++; window.__claw.won = won; document.querySelector('#won').textContent = won; best('claw', won);
-  say('YOU WON THE ' + p.name + '!', 2600); jingle();
+  say(p.k < 0 ? 'YOU WON THE SECRET STAR!' : 'YOU WON THE ' + p.name + '!', 2600); jingle();
   world.removeBody(p.b); prizes.splice(prizes.indexOf(p), 1);
   if (prize) scene.remove(prize.o);
   prize = {o: p.o, t: 0, k: p.k};
@@ -118,7 +189,18 @@ loop((dt, now) => {
   claw.vx += (tx - claw.vx) * Math.min(1, dt * 9); claw.vz += (tz - claw.vz) * Math.min(1, dt * 9);
   if (state === 'down') {
     claw.y -= 0.42 * dt;
-    if (tip() <= floorUnder() || claw.y - HH < FLOOR - 0.01) { go('close'); beep(140, 0.18, 'square', 0.06); }
+    if (tip() <= floorUnder() || claw.y - HH < FLOOR - 0.01) contact();
+  } else if (state === 'mash' || state === 'wheel') {
+    const wasArmed = sk.armed, nd = sk.needle;
+    sk.tick(dt);
+    if (sk.result) endSkill();
+    else if (state === 'mash' && sk.phase === 'wheel') { go('wheel'); setPhaseUI(); sfx.play('ui_confirm'); }
+    else if (state === 'wheel') {
+      if (!wasArmed && sk.armed) { setPhaseUI(); sfx.play('reel_stop'); }
+      else if (sk.armed && Math.floor(sk.needle * 12) !== Math.floor(nd * 12)) sfx.play('reel_tick');
+    }
+  } else if (state === 'result') {
+    if (st > 0.75) { showSkill(false); $('#drop').textContent = 'DROP'; go('close'); }
   } else if (state === 'close') {
     uClose.value = Math.min(1, st / 0.6);
     if (st > 0.75) { seize(); go('up'); }
@@ -132,14 +214,15 @@ loop((dt, now) => {
   } else if (state === 'open') {
     uClose.value = Math.max(0, 1 - st / 0.35);
     if (st > 0.3 && held) letGo(false);
-    if (st > 1.7) { go('aim'); timer = 30; }
+    if (st > 1.7) { go('aim'); timer = 30; rollSecret(); }
   }
   claw.x = Math.max(-X + 0.1, Math.min(X - 0.1, claw.x + claw.vx * dt)); claw.z = Math.max(ZB + 0.1, Math.min(ZF - 0.1, claw.z + claw.vz * dt));
   // the head swings on its cable
   claw.svx += (-claw.sx * 38 - claw.svx * 2.4 - claw.vx * 3.2) * dt; claw.svz += (-claw.sz * 38 - claw.svz * 2.4 - claw.vz * 3.2) * dt;
   claw.sx += claw.svx * dt; claw.sz += claw.svz * dt;
   const hx = claw.x + claw.sx * 0.12, hz = claw.z + claw.sz * 0.12;
-  head.position.set(hx, claw.y - HH, hz); head.rotation.set(-claw.sz * 0.35, 0, claw.sx * 0.35);
+  shake = Math.max(0, shake - dt * 1.6); const sh = Math.sin(now * 60) * 0.012 * shake;
+  head.position.set(hx + sh, claw.y - HH, hz); head.rotation.set(-claw.sz * 0.35, 0, claw.sx * 0.35 + Math.sin(now * 48) * 0.16 * shake);
   const len = Math.max(0.02, TOP + 0.02 - claw.y + 0.02); cable.scale.y = len; cable.position.set((claw.x + hx) / 2, claw.y - 0.02 + len / 2, (claw.z + hz) / 2);
   shadow.visible = state === 'aim'; shadow.position.set(claw.x, floorUnder() + 0.012, claw.z); shadow.scale.setScalar(1 + 0.08 * Math.sin(now * 5));
   if (held) {
@@ -150,6 +233,7 @@ loop((dt, now) => {
   }
   world.step(1 / 60, dt, 3);
   for (const p of [...prizes]) {
+    if (p.glow) p.glow.intensity = 1.1 + 0.9 * Math.sin(now * 5);
     p.o.position.copy(p.b.position); p.o.quaternion.copy(p.b.quaternion);
     if (p.b.position.y < FLOOR - 0.09) {
       if (drops && p.b.position.x < HOLE.x1 + 0.05 && p.b.position.z > HOLE.z0 - 0.05) win(p);
@@ -160,13 +244,23 @@ loop((dt, now) => {
     prize.t += dt; const u = Math.min(1, prize.t / 0.9), e = 1 - Math.pow(1 - u, 3);
     prize.o.position.set(-0.22 * (1 - e * 0.6), 0.34 + e * 0.62, 0.42 + e * 0.75);
     prize.o.quaternion.setFromEuler(new T.Euler(0, prize.t * 2.2, 0)); prize.o.scale.setScalar(1 + e * 0.9);
-    if (prize.t > 3) { scene.remove(prize.o); addPrize(prize.k, 0.2, TOP - 0.18, -0.18); prize = null; }
+    if (prize.t > 3) { scene.remove(prize.o); if (prize.k >= 0) addPrize(prize.k, 0.2, TOP - 0.18, -0.18); prize = null; }
   }
+  if (sk && !SK.box.hidden) { SK.fill.style.clipPath = 'inset(0 ' + ((1 - sk.level) * 100).toFixed(1) + '% 0 0)'; SK.mark.style.left = (4.05 + 91.9 * sk.target).toFixed(1) + '%'; SK.needle.style.transform = 'rotate(' + (sk.needle * 360).toFixed(1) + 'deg)'; SK.wheel.style.opacity = sk.phase === 'wheel' && !sk.armed ? 0.55 : 1; }
   document.querySelector('#time').textContent = state === 'aim' ? Math.ceil(timer) : '--';
   camK += (side - camK) * Math.min(1, dt * 5);
   const up = Math.max(0, Math.min(1, (1.2 - cam.aspect) / 0.7)), D = 1.72 + 1.15 * up, a = camK * 1.18, cy = 1.5 + 0.1 * up;
-  cam.position.set(Math.sin(a) * D, cy + 0.42, Math.cos(a) * D); cam.lookAt(0, 1.2 - 0.25 * up, 0);
+  // the zoom on the grab: the camera glides in toward the prize over ZOOM s (eased, no roll, no change of lens) and back out once it is lifted
+  zk = Math.max(0, Math.min(1, zk + (['mash', 'wheel', 'result', 'close'].includes(state) ? dt / ZOOM : -dt / ZOOM)));
+  const ze = zk * zk * (3 - 2 * zk);
+  cam.position.set(Math.sin(a) * D, cy + 0.42, Math.cos(a) * D); camLook.set(0, 1.2 - 0.25 * up, 0);
+  if (ze > 0) {
+    const f = (held && state !== 'close') ? held.b.position : skillT ? skillT.b.position : claw, g = zf.set(f.x, (f === claw ? claw.y - HH : f.y) + 0.03, f.z);
+    zd.copy(cam.position).sub(g); zd.y += 0.5 * zd.length() * 0.5; zd.normalize(); zp.copy(g).addScaledVector(zd, ZOOM_DIST + 0.45 * up);
+    cam.position.lerp(zp, ze); camLook.lerp(g, ze);
+  }
+  cam.lookAt(camLook);
   r.render(scene, cam);
 });
-window.__claw.api = {claw, prizes, drop, set(x, z) { claw.x = x; claw.z = z; claw.vx = claw.vz = 0; }, get held() { return held; }, get grip() { return grip; }};
-ready(); say('GRAB A PRIZE', 1800);
+window.__claw.api = {claw, prizes, drop, set(x, z) { claw.x = x; claw.z = z; claw.vx = claw.vz = 0; }, get held() { return held; }, get grip() { return grip; }, act, dealSecret, get sk() { return sk; }, get skillOn() { return !SK.box.hidden; }};
+ready(); refreshTok(); say(balance() >= COST ? 'SKILL GRAB: 1 TOKEN' : 'GRAB A PRIZE', 1800); rollSecret();
