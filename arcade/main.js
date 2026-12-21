@@ -34,7 +34,7 @@ const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('
 // Shatterbelt is the school's Blueprint machine now (RJ 12-15) and Minebot stands in the school too (RJ 12-16): the old cabinet links go there
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
   : ROOM === 'hall' && want === 'quake' ? new URL('../quake/?at=quake', import.meta.url).href   // the Quake cabinet stands in the Quake room now (RJ 12-21)
-  : ROOM === 'hall' && (want === 'popstack' || want === 'gembrawl') ? new URL('../puzzle/?at=' + want, import.meta.url).href   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
+  : ROOM === 'hall' && (want === 'popstack' || want === 'gembrawl' || want === 'wordwheel') ? new URL('../puzzle/?at=' + want, import.meta.url).href   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
   : ROOM === 'hall' && {shatterbelt: 1, minebot: 1}[want] ? new URL('../school/?at=' + (want === 'minebot' ? 'minebot' : 'blueprint'), import.meta.url).href : null;
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
@@ -284,7 +284,7 @@ function start() {
   addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
 
   /* ---------------- in ---------------- */
-  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS']};
+  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS'], wordwheel: ['★ WORD WHEEL', 'SWIPE LETTERS, BEAT RIVALS']};
   for (const s of MACHINES) sub[s.cab.id] = [s.cab.title, s.cab.sub];
   labels = [boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s.cab.door ? 0.7 : 0.12)}; });
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #fsPrompt')];   // fit.js's TAP FOR FULL SCREEN pill too (it sat on the Boss Ripper sign)

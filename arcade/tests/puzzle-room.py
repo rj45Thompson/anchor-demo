@@ -24,7 +24,7 @@ def ok(c, m):
     if not c: bad.append(m); print('FAIL ' + m, flush=True)
 
 # ---------- the files ----------
-for f in ('puzzle/index.html', 'puzzle/room.css', 'arcade/puzzleroom.js', 'thumbs/popstack.jpg', 'thumbs/gembrawl.jpg', 'puzzle/panel/index.html', 'puzzle/fight/index.html', 'puzzle/shared/models/gem-red.glb', 'puzzle/shared/models/fighter-bunny.glb'):
+for f in ('puzzle/index.html', 'puzzle/room.css', 'arcade/puzzleroom.js', 'thumbs/popstack.jpg', 'thumbs/gembrawl.jpg', 'thumbs/wordwheel.jpg', 'puzzle/words/index.html', 'puzzle/panel/index.html', 'puzzle/fight/index.html', 'puzzle/shared/models/gem-red.glb', 'puzzle/shared/models/fighter-bunny.glb'):
     ok((ROOT / f).exists(), f'missing {f}')
 ok("ARCADE_ROOM = 'puzzle'" in (ROOT / 'puzzle/index.html').read_text(encoding='utf-8'), 'the room page does not say which room it is')
 ok('hockey' not in (ROOT / 'arcade/puzzleroom.js').read_text(encoding='utf-8').lower().split('export const puzzle_ids')[1].split('\n')[0], 'air hockey is not in the Puzzle room')
@@ -55,7 +55,7 @@ with sync_playwright() as p:
         try:
             pg.goto(BASE + 'arcade/?offline'); room(pg, f'{tag}: the hall'); pg.wait_for_function('__arcade.hall.ready', timeout=30000)
             ids = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>s.cab.id))")
-            ok('popstack' not in ids and 'gembrawl' not in ids and 'doom' in ids, f'{tag}: the hall no longer stands the puzzle cabinets: {ids}')
+            ok('popstack' not in ids and 'gembrawl' not in ids and 'wordwheel' not in ids and 'doom' in ids, f'{tag}: the hall no longer stands the puzzle cabinets: {ids}')
             P = pg.evaluate("import('../arcade/places.js').then(m=>({s:m.DOOR.front,q:m.QUAKE_DOOR.front,p:m.PUZZLE_DOOR.front}))")
             for k, nm in (('s', 'school'), ('q', 'quakeroom')):
                 pg.evaluate(f"__arcade.lobby.place({P[k]['x']},{P[k]['z']},Math.PI)"); pg.wait_for_function(f"__arcade.near==='{nm}'", timeout=5000)
@@ -68,8 +68,8 @@ with sync_playwright() as p:
             room(pg, f'{tag}: the Puzzle room'); pg.wait_for_function('__arcade.hall.ready', timeout=30000)
             pg.wait_for_timeout(2500); shot(pg, f'puzzle-room-{tag}')
             ids = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>s.cab.id))")
-            ok(ids == ['popstack', 'gembrawl'], f'{tag}: the Puzzle room stands {ids}')
-            for i, (cid, path) in enumerate((('popstack', '/puzzle/panel/'), ('gembrawl', '/puzzle/fight/'))):
+            ok(ids == ['popstack', 'gembrawl', 'wordwheel'], f'{tag}: the Puzzle room stands {ids}')
+            for i, (cid, path) in enumerate((('popstack', '/puzzle/panel/'), ('gembrawl', '/puzzle/fight/'), ('wordwheel', '/puzzle/words/'))):
                 q = pg.evaluate(f"import('../arcade/places.js').then(m=>m.PLACED[{i}].front)")
                 pg.evaluate(f"__arcade.lobby.place({q['x']},{q['z']},Math.PI)"); pg.wait_for_function(f"__arcade.near==='{cid}'", timeout=5000)
                 shot(pg, f'puzzle-cabinet-{cid}-{tag}')

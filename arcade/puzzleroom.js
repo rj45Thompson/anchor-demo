@@ -4,8 +4,8 @@
 // Air hockey is NOT here (it goes to the party zone). No import of three: node tests load places.js, which loads this.
 import {CABINETS} from './room.js';
 
-// the cabinets are the arcade's own rows (room.js), so their links, titles and cards stay one thing. WORD WHEEL: add 'wordwheel' here when its row in room.js is uncommented.
-export const PUZZLE_IDS = ['popstack', 'gembrawl' /* , 'wordwheel' */];
+// the cabinets are the arcade's own rows (room.js), so their links, titles and cards stay one thing. Word Wheel joined on 12-21.
+export const PUZZLE_IDS = ['popstack', 'gembrawl', 'wordwheel'];
 export const PUZZLE_ROOM = CABINETS.filter((c) => PUZZLE_IDS.includes(c.id));
 export const PUZZLE_NEON = {PINK: '#ff2f8a', CYAN: '#5fd4ff', GOLD: '#ffc93d', VIO: '#a98bff'};   // candy tubes on pastel walls
 export const PUZZLE_BOARD = ['PUZZLE ROOM', 'Swap, drop, chain, win', 'Walk up to a cabinet', 'Posters: the games'];
@@ -13,7 +13,7 @@ export const PASTEL = {floor: '#9fe3d0', wall: '#e98cc4', skirt: '#ffb3d9'};   /
 
 // the poster wall: real pictures of the games (thumbs/), each a flat quad in a candy frame. {file, x, y, z, yaw, w}
 export const POSTERS = [
-  {file: 'popstack', x: -7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8}, {file: 'gembrawl', x: 7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8},
+  {file: 'wordwheel', x: 0, y: 5.2, z: -6.55, yaw: 0, w: 2.8}, {file: 'popstack', x: -7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8}, {file: 'gembrawl', x: 7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8},
   {file: 'popstack-menu', x: -10.5, y: 3.4, z: -2.2, yaw: Math.PI / 2, w: 2.4}, {file: 'gembrawl-menu', x: 10.5, y: 3.4, z: -2.2, yaw: -Math.PI / 2, w: 2.4},
 ];
 // the Tripo pieces already in the site: the fighters and gems of the games themselves (puzzle/shared/models/). file (no .glb), height, x, z, yaw
