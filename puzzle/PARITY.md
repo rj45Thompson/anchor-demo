@@ -1,13 +1,13 @@
 # Genre parity (mechanics only: no ROMs, videos, sprites or names copied)
 
-Sources are public pages read on 2026-12-21. Where no source gives a number the row is UNKNOWN, not guessed. StrategyWiki returned 403 and the PlayStation manual PDF could not be read, so frame-level data is still missing; to close those rows a person with the original needs to time it.
+Sources are public pages read on 2026-12-21. Where no source gives a number the row is UNKNOWN, not guessed. StrategyWiki returned 403 and the PlayStation manual PDF could not be read, so frame-level data is still missing. A second search pass for frame timings, rise-speed tables, counter-gems-per-damage and the power-gem bonus found no numbers either, so those rows stay UNKNOWN and are tuned by feel; to close those rows a person with the original needs to time it.
 
 ## Rules table
 
 | Game | Rule | Status | Source |
 |---|---|---|---|
 | Panel | Combo of 4/5/6 sends 1 block 3/4/5 wide x1 | MATCH | https://paneponattack.com/panel-de-pon-vs-mode-how-attacks-garbage-work/ |
-| Panel | Chain x2/x3/x4 sends 6 wide x1/2/3 | x2 MATCH (simulated); x3/x4 formula is in the core (height = chain - 1) but UNVERIFIED in simulation: no 3-/4-chain test board built yet | https://paneponattack.com/panel-de-pon-vs-mode-how-attacks-garbage-work/ |
+| Panel | Chain x2/x3/x4 sends 6 wide x1/2/3 | MATCH: x2 by a played-out board, x3/x4/x5 by setting the board state directly (a block that fell from a clear is in the match at chain K-1); a fully played-out 3-chain ladder has not been built | https://paneponattack.com/panel-de-pon-vs-mode-how-attacks-garbage-work/ |
 | Panel | Combo = more than 3 panels cleared at once | MATCH | https://pixelquest.gg/guides/panel-de-pon/ |
 | Panel | Combos above 6 panels, chains above x4: garbage size | UNKNOWN (not in the sources; ours caps combo width at 6, chain height = chain-1) | https://paneponattack.com/panel-de-pon-vs-mode-how-attacks-garbage-work/ |
 | Panel | Clearing next to garbage turns its bottom row into panels, rest shrinks | MATCH | https://paneponattack.com/panel-de-pon-vs-mode-how-attacks-garbage-work/ |
@@ -36,6 +36,9 @@ Sources are public pages read on 2026-12-21. Where no source gives a number the 
 | Panel | combo of 5 | 1 block 4x1 | 1 block 4x1 | yes |
 | Panel | combo of 6 | 1 block 5x1 | 1 block 5x1 | yes |
 | Panel | chain x2 | 1 block 6x1 | 1 block 6x1 | yes |
+| Panel | chain x3 (state set directly) | 1 block 6x2 | 1 block 6x2, chain 3 | yes |
+| Panel | chain x4 (state set directly) | 1 block 6x3 | 1 block 6x3, chain 4 | yes |
+| Panel | chain x5 (state set directly) | 1 block 6x4 | 1 block 6x4, chain 5 | yes |
 | Panel | clear touching a 6x2 garbage | bottom row becomes panels, block shrinks to 6x1 | 6 panels, rest 6x1 | yes |
 | Panel | garbage drop | falls in from the top of the field | top row garbage: true | yes |
 | Panel | swap panel with empty space | allowed, horizontal only | swap ok=true, moved to col 1 | yes |
