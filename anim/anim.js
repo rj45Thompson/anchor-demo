@@ -9,6 +9,7 @@ export const BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
 const BI = Object.fromEntries(BONES.map((b, i) => [b, i]));
 const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 0, 17, 18];
 const MIRROR = BONES.map((b) => BI[b.startsWith('Left') ? 'Right' + b.slice(4) : b.startsWith('Right') ? 'Left' + b.slice(5) : b]);
+const LAYER_MASK = BONES.map((b) => /Hips|Leg|Foot/.test(b) ? 0 : b === 'Spine' ? 0.5 : 1);
 const N = BONES.length, POSE = 3 + N * 4;
 
 // ---------------------------------------------------------------- clips
@@ -338,18 +339,51 @@ export class Actor {
   /** Name of the clip on top, or null. */
   get playing() { const t = this.tracks[this.tracks.length - 1]; return t && t.clip.name || null; }
 
+  // advance one track: the wind-up is time-warped so the fist lands on the clip's contact time
+  _step(k, dt) {
+    const c = k.clip.contact, hitting = c != null && k.t < c;
+    let step = dt * k.speed * (hitting ? k.windup : 1);
+    if (hitting && k.t + step > c) { const used = (c - k.t) / (k.speed * k.windup); step = c - k.t + (dt - used) * k.speed; }
+    k.t += step; k.age += dt;
+  }
+
+  /**
+   * An upper-body layer over whatever the legs are doing (walk while punching, block while moving). Hips and legs stay with the base,
+   * the spine takes half, chest/arms/head take all. opts as for play(), plus hold (true: stays until stopLayer), out (fade-out s, 0.12).
+   */
+  playLayer(name, opts = {}) {
+    const clip = this.clips[name];
+    if (!clip) throw new Error('anim: no clip called ' + name);
+    const k = { clip, t: opts.from ?? 0, speed: opts.speed ?? 1, mirror: !!opts.mirror, fade: opts.fade ?? 0.08, age: 0, out: opts.out ?? 0.12, hold: !!opts.hold,
+      onHit: opts.onHit, onEnd: opts.onEnd, hitDone: false, ended: false, windup: 1, leaving: 0, name };
+    if (opts.hitIn && clip.contact != null) k.windup = Math.max(0.02, clip.contact - k.t) / (opts.hitIn * k.speed);
+    (this.layers ||= []).push(k);
+    return k;
+  }
+  /** Let the layer go (fades out). Without a name, all of them. */
+  stopLayer(name) { for (const k of this.layers || []) if (!name || k.name === name) k.hold = false, k.ended = true; }
+  get layered() { return (this.layers || []).length > 0; }
+
+  _applyLayers(dt) {
+    const L = this.layers; if (!L || !L.length) return;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const k = L[i];
+      this._step(k, dt);
+      if (!k.hitDone && k.clip.contact != null && k.t >= k.clip.contact - 1e-6) { k.hitDone = true; if (k.onHit) this._events.push(() => k.onHit(this, k.clip)); }
+      const over = !k.clip.loop && !k.hold && k.t >= k.clip.duration;
+      if ((over || k.ended) && !k.leaving) { k.leaving = 1; if (k.onEnd && over) this._events.push(() => k.onEnd(this)); }
+      if (k.leaving) { k.leaving -= dt / Math.max(0.01, k.out); if (k.leaving <= 0) { L.splice(i, 1); continue; } }
+      let w = smooth(Math.min(1, k.age / Math.max(0.01, k.fade)));
+      if (k.leaving) w *= smooth(Math.max(0, k.leaving));
+      const S = sample(k.clip, k.t, this._tmp, k.mirror);
+      for (let j = 0; j < N; j++) { const m = LAYER_MASK[j] * w; if (m > 0) nlerp(this.pose, 3 + j * 4, this.pose, 3 + j * 4, S, 3 + j * 4, m); }
+    }
+  }
+
   _animate(dt) {
     const tr = this.tracks;
     if (!tr.length) return false;
-    for (const k of tr) {
-      const c = k.clip.contact, hitting = c != null && k.t < c;
-      let step = dt * k.speed * (hitting ? k.windup : 1);
-      if (hitting && k.t + step > c) {           // land on time, then recover at normal speed
-        const used = (c - k.t) / (k.speed * k.windup);
-        step = c - k.t + (dt - used) * k.speed;
-      }
-      k.t += step; k.age += dt;
-    }
+    for (const k of tr) this._step(k, dt);
     let top = tr.length - 1;
     while (top > 0 && !(tr[top].age >= tr[top].fade)) top--;
     if (top > 0) tr.splice(0, top);
@@ -359,6 +393,7 @@ export class Actor {
       for (let c = 0; c < 3; c++) this.pose[c] += (S[c] - this.pose[c]) * w;
       for (let j = 0; j < N; j++) nlerp(this.pose, 3 + j * 4, this.pose, 3 + j * 4, S, 3 + j * 4, w);
     }
+    this._applyLayers(dt);
     const last = tr[tr.length - 1];
     if (!last.hitDone && last.clip.contact != null && last.t >= last.clip.contact - 1e-6) {
       last.hitDone = true;

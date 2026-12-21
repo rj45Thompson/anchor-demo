@@ -202,3 +202,4 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 5. Stark says it was never about Wren; it was about the block. Suds says the block is Wren.
 6. The ending: Wren on the top floor in Stark's chair, arms folded, lock already picked. Nana Bea's window is lit again and the till is counted.
 7. Title = the two fighters: Suds and Thunder. In code the ids stay `mags` and `dez` so old saves keep working; only the display names changed.
+- 12-21 Upper/lower layers: Actor.playLayer (arms/chest/head over the legs); walk while throwing a hand blow, guard-walk while blocking at 30% speed; tests/bots+duel balance holds.

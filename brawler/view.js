@@ -140,6 +140,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // What each state and each move of the rules looks like: a motion-capture clip from anim/.
 const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
+const LAYERED = ['jab', 'cross', 'hook', 'upper', 'body'];   // hand blows ride on the arms while the legs keep walking
 // how far (metres) the body drives into each strike, out and back again around the moment it lands
 const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, front: 0.2, headbutt: 0.3, swing: 0.26};
 function lunge(f) {
@@ -162,17 +163,22 @@ function animate(p, f, dt) {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
     if (fresh && a.state === 'ragdoll') { a.getUp(); p.clip = null; if (p.sm) p.sm.state = null; }
-  } else if (s === 'attack') {
+  } else if (s === 'attack' && !(LAYERED.includes(f.move) && (fresh ? f.steer > 0.3 : p.layer))) {
+    if (a.layered) a.stopLayer();
     if (fresh || p.was !== 'attack') {
       const m = MOVES[f.move];
       a.play(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
       p.clip = null; if (p.sm) p.sm.state = null;
     }
   } else if (a.state !== 'ragdoll') {
-    // the state machine (anim/state.js, graph in anim/graphs/fighter.json) owns standing, walking, running, blocking and jumping
-    const sp = Math.hypot(f.vx, f.vz);
-    const mode = s === 'walk' ? 'walk' : s === 'block' ? 'block' : s === 'jump' ? 'jump' : s === 'hurt' ? 'hurt' : 'idle';
-    (p.sm ||= new Machine(a, GRAPH)).update(dt, {mode, speed: sp, back: s === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 2 * (f.vy0 || JUMP_VY) / JUMP_G});
+    // the state machine (anim/state.js, graph in anim/graphs/fighter.json) owns the legs; arms ride on top as a layer (walk while punching, block while moving)
+    const sp = Math.hypot(f.vx, f.vz), moving = sp > 0.4;
+    const mode = (s === 'walk' || (moving && (s === 'block' || s === 'attack'))) ? 'walk' : s === 'block' ? 'block' : s === 'jump' ? 'jump' : s === 'hurt' ? 'hurt' : 'idle';
+    if (s === 'attack' && (fresh || !p.layer)) { const m = MOVES[f.move]; p.layer = a.playLayer(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); }
+    else if (s === 'block' && moving && !p.guard) p.guard = a.playLayer('block_high', {hold: true, fade: 0.1});
+    if (s !== 'attack' && p.layer) { p.layer = null; }
+    if (!(s === 'block' && moving) && p.guard) { a.stopLayer('block_high'); p.guard = null; }
+    (p.sm ||= new Machine(a, GRAPH)).update(dt, {mode, speed: sp, back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 2 * (f.vy0 || JUMP_VY) / JUMP_G});
     p.clip = p.sm.state;
   } else if (['idle', 'walk'].includes(s)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;

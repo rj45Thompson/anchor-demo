@@ -310,6 +310,7 @@ function bark(g, f, moment, odds) {   // a line now and then, never from the sam
   const text = pick(g, f.kind, moment, () => rand(g)); if (!text) return;
   f.barkAt = g.t; g.events.push({type: 'quip', text, x: f.x, z: f.z, id: f.id, kind: f.kind});
 }
+const LAYER_WALK = 0.3;   // a guard-walk or a punch-and-step moves at this share of walking speed
 function startMove(g, f, move) {
   bark(g, f, 'taunt', 0.16);
   set(f, 'attack', move);
@@ -530,6 +531,11 @@ function act(g, f, inp) {
     g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id});
     return;
   }
+  f.steer = Math.hypot(inp.x || 0, inp.z || 0);
+  if (f.state === 'attack' && ['jab', 'cross', 'hook', 'upper', 'body'].includes(f.move) && !f.hold && f.held == null) {   // hands only: the feet keep walking under a punch (upper/lower layers)
+    const len = Math.hypot(inp.x || 0, inp.z || 0) || 1, k = Math.min(1, len) / len, sp = KINDS[f.kind].speed * walkFactor(f) * LAYER_WALK;
+    f.vx = (inp.x || 0) * k * sp; f.vz = (inp.z || 0) * k * sp * 0.75;
+  }
   if (!free(f)) return;
   const b = f.buffer; f.buffer = null;
   if (b) {
@@ -562,7 +568,7 @@ function act(g, f, inp) {
       g.events.push({type: 'tired', x: f.x, z: f.z});
     }
   }
-  if (inp.block && !f.hold && f.held == null) { turn(g, f, inp, 2.4, 0.8); if (f.state !== 'block') set(f, 'block'); f.vx = f.vz = 0; return; }
+  if (inp.block && !f.hold && f.held == null) { turn(g, f, inp, 2.4, 0.8); if (f.state !== 'block') set(f, 'block'); { const l = Math.hypot(inp.x || 0, inp.z || 0) || 1, k = Math.min(1, l) / l, sp = KINDS[f.kind].speed * walkFactor(f) * LAYER_WALK; f.vx = (inp.x || 0) * k * sp; f.vz = (inp.z || 0) * k * sp * 0.75; } return; }
   let x = inp.x || 0, z = inp.z || 0;
   const len = Math.hypot(x, z);
   if (len > 1) { x /= len; z /= len; }
