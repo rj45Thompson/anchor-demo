@@ -158,7 +158,7 @@ const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
-  p.stateT = f.t;
+  p.stateT = f.t; a.footLock = false;
   if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
@@ -179,7 +179,7 @@ function animate(p, f, dt) {
     if (s !== 'attack' && p.layer) { p.layer = null; }
     if (!(s === 'block' && moving) && p.guard) { a.stopLayer('block_high'); p.guard = null; }
     (p.sm ||= new Machine(a, GRAPH)).update(dt, {mode, speed: sp, back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 2 * (f.vy0 || JUMP_VY) / JUMP_G});
-    p.clip = p.sm.state;
+    p.clip = p.sm.state; a.footLock = p.clip === 'loco';
   } else if (['idle', 'walk'].includes(s)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;
   a.update(dt);
