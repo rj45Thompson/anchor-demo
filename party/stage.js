@@ -6,19 +6,25 @@ export class Stage {
     this.scene = new T.Scene(); this.scene.background = new T.Color(0x20123a);
     this.cam = new T.PerspectiveCamera(40, 1, 0.1, 200); this.fit = { w: 14, h: 8, cy: 0, tilt: 0.9 };
     this.scene.add(new T.HemisphereLight(0xfff1d8, 0x3a2a66, 1.05)); const d = new T.DirectionalLight(0xffffff, 0.9); d.position.set(-6, 14, 8); this.scene.add(d);
-    this.shake = 0; this.parts = []; this.t = 0; this.mats = {}; this.root = new T.Group(); this.scene.add(this.root);
+    this.shake = 0; this.theme = undefined; this.parts = []; this.t = 0; this.mats = {}; this.root = new T.Group(); this.scene.add(this.root);
     this.resize(); addEventListener('resize', () => this.resize());
   }
   mat(c) { return this.mats[c] || (this.mats[c] = new T.MeshLambertMaterial({ color: c })); }
   box(w, h, d, c, x = 0, y = 0, z = 0, parent = this.root) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), this.mat(c)); m.position.set(x, y, z); parent.add(m); return m; }
-  clear() { while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; }
+  // code-made backdrop: sky gradient, voxel checker ground, hills and clouds. theme = [skyTop, skyBottom, groundA, groundB]
+  backdrop(th = [0x2a1b5c, 0xff8a5c, 0x4a3a86, 0x433379]) { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), h = (n) => '#' + n.toString(16).padStart(6, '0'); const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, h(th[0])); g.addColorStop(.62, h(th[1])); g.addColorStop(1, h(th[1])); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+    const tex = new T.CanvasTexture(c); this.scene.background = tex; const gp = new T.Group(); this.root.add(gp);
+    for (let i = -9; i <= 9; i++) for (let j = -6; j <= 6; j++) this.box(2, .3, 2, (i + j) & 1 ? th[2] : th[3], i * 2, -.75, j * 2, gp);
+    let k = 7; const rr = () => (k = (k * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 14; i++) { const hh = 2 + rr() * 5, x2 = -26 + i * 4 + rr() * 2; this.box(3 + rr() * 3, hh, 3, 0x2f2060 + (i % 3) * 0x0a0a0a, x2, hh / 2 - .5, -16 - rr() * 4, gp); }
+    for (let i = 0; i < 6; i++) { const cx = -18 + i * 7 + rr() * 3, cy = 9 + rr() * 5; this.box(4, .9, 1.6, 0xffe9d0, cx, cy, -14, gp); this.box(2.4, .9, 1.4, 0xffe9d0, cx + 1, cy + .8, -14, gp); } }
+  clear() { while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; this.backdrop(this.theme); }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.place();
   }
   place() { // distance so a fit.w x fit.h footprint fits the view in portrait and landscape
     const f = this.fit, a = this.cam.aspect, vf = this.cam.fov * Math.PI / 180, th = f.tilt;
-    const needH = (f.h * Math.sin(th) + 2) / 2 / Math.tan(vf / 2), needW = (f.w / 2) / (a * Math.tan(vf / 2));
-    const D = Math.max(needH, needW) * 1.04; this.cam.position.set(0, f.cy + D * Math.sin(th), D * Math.cos(th)); this.cam.lookAt(0, f.cy, 0);
+    const needH = (f.h * Math.sin(th) + 1.6) / 2 / Math.tan(vf / 2), needW = (f.w / 2) / (a * Math.tan(vf / 2));
+    const D = Math.max(needH, needW) * 1.1; this.cam.position.set(0, f.cy + D * Math.sin(th), D * Math.cos(th)); this.cam.lookAt(0, f.cy, 0);
   }
   burst(x, y, z, color, n = 10, sp = 4) { for (let i = 0; i < n; i++) { const m = this.box(0.18, 0.18, 0.18, color, x, y, z); this.parts.push({ m, vx: (Math.random() - .5) * sp, vy: Math.random() * sp + 1, vz: (Math.random() - .5) * sp, life: .6 + Math.random() * .4 }); } }
   frame(dt) {

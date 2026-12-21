@@ -1,7 +1,7 @@
 // Sprint Sprout: mash the button, sprouts race a 100 m lane. Headless core + view.
 import { rng } from '../framework.js';
 export default {
-  id: 'sprint', name: 'SPRINT SPROUT', rule: 'MASH THE BUTTON TO RUN!', controls: 'TAP FAST', secs: 20, fit: { w: 15, h: 11, cy: 0 },
+  id: 'sprint', name: 'SPRINT SPROUT', rule: 'MASH THE BUTTON TO RUN!', controls: 'TAP FAST', secs: 20, theme: [0x4aa8ff, 0xcfeeff, 0x7acb5b, 0x6bbd5b], fit: { w: 14.6, h: 8.2, cy: 0 },
   make(seed) {
     const c = { score: [0, 0, 0, 0], done: false, t: 0, spd: [0, 0, 0, 0], fin: [-1, -1, -1, -1], press: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;

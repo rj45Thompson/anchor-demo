@@ -1,7 +1,7 @@
 // Red Light Race: hold to run on green, let go on red. Moving on red sends you back.
 import { rng } from '../framework.js';
 export default {
-  id: 'redlight', name: 'RED LIGHT RACE', rule: 'HOLD TO RUN. FREEZE ON RED!', controls: 'HOLD = RUN', secs: 30, fit: { w: 15, h: 11, cy: 0 },
+  id: 'redlight', name: 'RED LIGHT RACE', rule: 'HOLD TO RUN. FREEZE ON RED!', controls: 'HOLD = RUN', secs: 30, theme: [0xff9a4a, 0xffe2a0, 0xc9a36b, 0xbd9760], fit: { w: 14.6, h: 8.4, cy: 0 },
   make(seed) { const r = rng(seed), sched = []; let t = 1.2; while (t < 40) { const g = 1.4 + r() * 2.2, rd = 1 + r() * 1.3; sched.push([t, t + g, t + g + rd]); t += g + rd; }
     const c = { score: [0, 0, 0, 0], done: false, t: 0, red: false, warn: false, froze: [0, 0, 0, 0], ev: [], sched, redSince: 0 };
     c.light = (t) => { for (const [a, b, e] of sched) { if (t >= a && t < b) return b - t < .45 ? 'warn' : 'green'; if (t >= b && t < e) return 'red'; } return 'green'; };
@@ -15,6 +15,7 @@ export default {
       const g = new THREE.Group(); S.box(.9, 1, .9, COL[i], 0, .6, 0, g); S.box(.7, .5, .7, 0xffe0b0, 0, 1.4, 0, g); S.root.add(g); v.p.push(g); }
     v.lamp = S.box(1.6, 1.6, 1.6, 0x33dd55, 7.1, 3.2, -3.2); S.box(.3, 3.2, .3, 0x888899, 7.1, 1.6, -3.2); return v; },
   update(S, core, v) { for (let i = 0; i < 4; i++) { const g = v.p[i]; g.position.set(-6 + core.score[i] / 40 * 12, core.froze[i] > 0 ? 0 : Math.abs(Math.sin(S.t * 12)) * .1 * 0, (i - 1.5) * 2.05); g.rotation.z = core.froze[i] > 0 ? Math.sin(S.t * 50) * .25 : 0; }
+    const bd = document.getElementById('lightband'); if (bd) { bd.style.display = 'flex'; bd.style.background = core.red ? '#ff2a2a' : core.warn ? '#ffd23a' : '#33dd55'; bd.textContent = core.red ? 'STOP' : core.warn ? 'WAIT' : 'GO'; }
     v.lamp.material = S.mat(core.red ? 0xff2a2a : core.warn ? 0xffd23a : 0x33dd55); v.lamp.scale.setScalar(core.red ? 1.15 : 1);
     for (const [k, i] of core.ev.splice(0)) if (k === 'bad') { S.shake = .8; S.burst(v.p[i].position.x, 1, v.p[i].position.z, 0xff3322, 14); } }
 };

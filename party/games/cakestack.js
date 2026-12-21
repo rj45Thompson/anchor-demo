@@ -1,5 +1,5 @@
 import { rng } from '../framework.js';
-export default { id: 'cake', name: 'CAKE STACK', rule: 'DROP EACH LAYER ON THE LAST ONE!', controls: 'TAP TO DROP', secs: 30, fit: { w: 15, h: 13, cy: 3 },
+export default { id: 'cake', name: 'CAKE STACK', rule: 'DROP EACH LAYER ON THE LAST ONE!', controls: 'TAP TO DROP', secs: 30, theme: [0xffb0c8, 0xfff0d8, 0xf0c8a0, 0xe8bd94], fit: { w: 14.8, h: 10, cy: 3.6 },
   make(seed) { const c = { score: [0, 0, 0, 0], done: false, t: 0, w: [1.6, 1.6, 1.6, 1.6], cx: [0, 0, 0, 0], n: [0, 0, 0, 0], dead: [0, 0, 0, 0], ph: [0, 1.3, 2.6, 3.9], ev: [], x: [0, 0, 0, 0] };
     c.sp = (i) => 1.6 + c.n[i] * .22; c.step = (dt, inp) => { if (c.done) return; c.t += dt;
       for (let i = 0; i < 4; i++) { if (c.dead[i]) continue; c.ph[i] += dt * c.sp(i); c.x[i] = Math.sin(c.ph[i]) * 1.5;
