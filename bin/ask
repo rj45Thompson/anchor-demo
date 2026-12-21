@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# One word, one prompt, whichever model is up.
+#
+#   ask "what is a navmesh"
+#   ask --task hard "derive the cost of a 7% frame win"
+#   cat notes.txt | ask "summarise this" -
+#   ask --probe                  # which providers are up right now
+#
+# Routes through tools/agent_router.py: GLM first when a key is configured,
+# the local Llama otherwise, with retry and a circuit breaker between them.
+set -euo pipefail
+# Resolve through symlinks so this works from /usr/local/bin too.
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+HERE="$(cd "$(dirname "$SELF")/.." && pwd)"
+exec python3 "$HERE/tools/agent_router.py" "$@"
