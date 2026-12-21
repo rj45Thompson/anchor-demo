@@ -126,6 +126,7 @@ for (const b of document.querySelectorAll('#strikes [data-move]')) b.addEventLis
 
 // ---- panels ----
 function panel(html, cls = '') {
+  if (!/title|select|menu2/.test(cls)) cls = (cls + ' menu2').trim();   // every screen but the title and the select wears the same look
   $('#screen').hidden = false; $('#screen').className = cls;
   const p = $('#panel'); p.className = cls.includes('wide') ? 'wide' : ''; p.innerHTML = html;
   p.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => A.click()));

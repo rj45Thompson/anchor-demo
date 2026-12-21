@@ -270,3 +270,7 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #screen.menu2 #panel { width: min(520px, 100%); }
 #screen.menu2 .keytable, #screen.menu2 p { text-shadow: 1px 1px 0 #000; }
 #screen.menu2 #panel.wide { width: min(780px, 100%); }
+
+#screen.menu2 .plate:focus-visible, #screen.select .plate:focus-visible { outline: 3px solid #ffc43d; outline-offset: 3px; filter: brightness(1.25); }
+#screen.menu2 #panel.wide .items, #screen.menu2 #panel .statgrid { text-shadow: 1px 1px 0 #000; }
+#screen.menu2 #panel > p, #screen.menu2 #panel .small { background: rgba(5, 3, 12, .55); padding: 4px 8px; }
