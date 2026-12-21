@@ -288,7 +288,7 @@ def main() -> int:
             url = urls.get(fmt)
             if not url:
                 continue
-            dest = os.path.join(a.out, f"{name}.{fmt}")
+            dest = os.path.join(a.out, f"{name}{'-refined' if j.get('refine_status') == 'SUCCEEDED' else ''}.{fmt}")
             if os.path.exists(dest) and os.path.getsize(dest) > 0:
                 files.append(dest)
                 continue

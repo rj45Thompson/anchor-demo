@@ -1,5 +1,5 @@
 # Builds R.J.'s resumes from his own 2026-11-04 two-page resume (Google Drive).
-# Rules, set after an employer flagged an earlier version as AI-written:
+# Style rules:
 #   his wording, his dates, his entries; no em dashes; no rhetorical asides;
 #   no invented "against your qualification list" section; bullets verb-first.
 # Ground truth for dates is RJ_Thompson_Resume_Games_2page (2026-11-04).pdf.
