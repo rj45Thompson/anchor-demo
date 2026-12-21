@@ -16,7 +16,7 @@ export const MOVES = {
   hook:    {a: 0.15, b: 0.27, dur: 0.50, dmg: 11, reach: 1.3,  stat: 'punch', kb: 3},
   body:    {a: 0.11, b: 0.22, dur: 0.38, dmg: 8,  reach: 1.3,  stat: 'punch', kb: 2},
   front:   {a: 0.18, b: 0.30, dur: 0.52, dmg: 11, reach: 1.6,  stat: 'kick',  kb: 6},
-  jumpkick:{a: 0.06, b: 0.60, dur: 0.70, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
+  jumpkick:{a: 0.2, b: 0.60, dur: 0.70, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
   swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},
   toss:    {a: 0.18, b: 0.19, dur: 0.42, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
   hurl:    {a: 0.30, b: 0.31, dur: 0.58, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
