@@ -1,6 +1,7 @@
 // The theatrical segues: the intro, the move between guns, into the cloud, out over the city, the first fighter down and the turn for home.
 // A segue has its own camera and, where aircraft have to move, its own copies of them. While one plays S.mode is 'cine' and main.js's step
 // returns before anything of the battle runs, so afterwards the run is exactly as it was. Any click or key skips. ?nocine turns them all off.
+import {glassMat} from './combat.js';
 import * as THREE from 'three';
 import {STATIONS, dirOf} from './rules.js';
 import {makeMount} from './guns.js';
@@ -77,12 +78,23 @@ function glassShip(own) {
     if (!clear.length) continue;
     const part = (list) => { const q = new THREE.BufferGeometry(); for (const [k, b] of Object.entries(g.attributes)) q.setAttribute(k, b); q.setIndex(list); q.computeBoundingSphere(); return q; };
     const mat = n.material.clone();
-    Object.assign(mat, {transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide});
+    Object.assign(mat, {transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide});
     const dome = new THREE.Mesh(part(clear), mat);
     dome.renderOrder = 6;
     n.geometry = part(solid);
     n.add(dome);
   }
+  // the pane itself: the model has the frame painted on and nothing in it. A reflective dome of glass and three thin ribs over the man in the turret
+  const cx = 0, cy = GLASS.y - 0.05, cz = (GLASS.z[0] + GLASS.z[1]) / 2, rz = (GLASS.z[1] - GLASS.z[0]) / 2;
+  const pane = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), glassMat);
+  pane.position.set(cx, cy, cz); pane.scale.set(GLASS.x, 0.78, rz); pane.renderOrder = 7;
+  const rib = new THREE.MeshStandardMaterial({color: 0x30341f, roughness: 0.5, metalness: 0.7});
+  for (let i = 0; i < 3; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 6, 28, Math.PI), rib);
+    r.rotation.y = i * Math.PI / 3; pane.add(r);
+  }
+  const base = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 32), rib); base.rotation.x = Math.PI / 2; pane.add(base);
+  ship.add(pane);
   return ship;
 }
 
