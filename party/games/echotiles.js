@@ -1,0 +1,25 @@
+// Echo Tiles: watch the colour pattern, then repeat it on your own four pads. One slip and you sit the round out.
+import { rng } from '../framework.js';
+const DIR = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1); // left right up down
+export default {
+  id: 'echo', name: 'ECHO TILES', rule: 'COPY THE PATTERN!', controls: 'ARROWS / D-PAD', secs: 40, fit: { w: 15, h: 11, cy: 0 },
+  make(seed) { const r = rng(seed), seq = Array.from({ length: 12 }, () => Math.floor(r() * 4));
+    const c = { score: [0, 0, 0, 0], done: false, t: 0, L: 3, phase: 'show', pt: 0, pos: [0, 0, 0, 0], out: [false, false, false, false], idle: [1, 1, 1, 1], lit: -1, litT: [0, 0, 0, 0, 0], seq, ev: [] };
+    const next = () => { c.L++; c.phase = 'show'; c.pt = 0; c.pos = [0, 0, 0, 0]; c.out = [false, false, false, false]; if (c.L > 12) c.done = true; };
+    c.step = (dt, inp) => { if (c.done) return; c.t += dt; c.pt += dt;
+      if (c.phase === 'show') { const k = Math.floor(c.pt / .6); c.lit = k < c.L && (c.pt % .6) < .42 ? seq[k] : -1; if (c.pt > c.L * .6 + .4) { c.phase = 'play'; c.pt = 0; c.lit = -1; } }
+      else { for (let i = 0; i < 4; i++) { const d = DIR(inp[i]), was = c.idle[i]; c.idle[i] = d < 0 ? 1 : 0; if (d < 0 || !was || c.out[i] || c.pos[i] >= c.L) continue;
+          if (d === seq[c.pos[i]]) { c.pos[i]++; c.ev.push(['good', i, d]); if (c.pos[i] === c.L) { const first = !c.out.some((o, j) => j !== i && c.pos[j] >= c.L); c.score[i] += c.L + (first ? 2 : 0); c.ev.push(['pop', i, d]); } } else { c.out[i] = true; c.ev.push(['bad', i, d]); } }
+        if (c.pt > 3 + c.L * 0.9 || [0, 1, 2, 3].every((i) => c.out[i] || c.pos[i] >= c.L)) next(); }
+      if (c.t >= 40) c.done = true; };
+    c.bot = (i, t, r) => { if (c.phase !== 'play') return { x: 0, y: 0 }; const wait = 0.55 + i * 0.07; c._b = c._b || [0, 0, 0, 0]; c._pp = c._pp || [-1, -1, -1, -1];
+      if (c._pp[i] !== c.pos[i] + c.L * 100) { c._pp[i] = c.pos[i] + c.L * 100; c._b[i] = t + wait * (.5 + r()); }
+      if (t < c._b[i] || c.pos[i] >= c.L || c.out[i]) return { x: 0, y: 0 }; if (Math.floor(t * 30) % 2) return { x: 0, y: 0 };
+      let d = seq[c.pos[i]]; if (r() < 0.04 + 0.012 * c.L) d = (d + 1) % 4; return [{ x: -1 }, { x: 1 }, { y: -1 }, { y: 1 }][d]; };
+    return c; },
+  build(S, core, COL) { const v = { pad: [] }; const PC = [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84], O = [[-1.1, 0], [1.1, 0], [0, -1.1], [0, 1.1]];
+    for (let i = 0; i < 4; i++) { const cx = (i - 1.5) * 3.7; S.box(3.4, .3, 4.4, 0x3a2a66, cx, -.2, 0); S.box(3.4, .5, .3, COL[i], cx, 0, 2.3); const row = [];
+      O.forEach((o, d) => { row.push(S.box(1, .35, 1, PC[d], cx + o[0], 0.1, o[1] * .85 - .2)); }); v.pad.push(row); } return v; },
+  update(S, core, v) { for (let i = 0; i < 4; i++) for (let d = 0; d < 4; d++) { const m = v.pad[i][d], on = core.phase === 'show' && core.lit === d; m.scale.y = on ? 2.4 : 1; m.material = S.mat(on ? 0xffffff : [0xaa3a28, 0x1f6ab3, 0xb39a2a, 0x2a9a5c][d]); }
+    for (const [k, i, d] of core.ev.splice(0)) { const x = (i - 1.5) * 3.7 + [[-1.1, 0], [1.1, 0], [0, -1.1], [0, 1.1]][d][0]; const m = v.pad[i][d]; if (k !== 'pop') { m.scale.y = 3; m.material = S.mat(k === 'bad' ? 0xff2222 : 0xffffff); } S.burst(x, .5, 0, k === 'bad' ? 0xff3322 : 0xffffff, k === 'pop' ? 20 : 5); if (k === 'bad') S.shake = .6; } }
+};

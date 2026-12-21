@@ -1,0 +1,21 @@
+// Sprint Sprout: mash the button, sprouts race a 100 m lane. Headless core + view.
+import { rng } from '../framework.js';
+export default {
+  id: 'sprint', name: 'SPRINT SPROUT', rule: 'MASH THE BUTTON TO RUN!', controls: 'TAP FAST', secs: 20, fit: { w: 15, h: 11, cy: 0 },
+  make(seed) {
+    const c = { score: [0, 0, 0, 0], done: false, t: 0, spd: [0, 0, 0, 0], fin: [-1, -1, -1, -1], press: [0, 0, 0, 0], ev: [] };
+    c.step = (dt, inp) => { if (c.done) return; c.t += dt;
+      for (let i = 0; i < 4; i++) { if (c.fin[i] >= 0) continue; if (inp[i].a) { c.spd[i] = Math.min(14, c.spd[i] + 1.9); c.press[i]++; c.ev.push(['step', i]); }
+        c.spd[i] *= Math.pow(0.18, dt); c.score[i] += c.spd[i] * dt; if (c.score[i] >= 100) { c.fin[i] = c.t; c.score[i] = 100 + (20 - c.t); c.ev.push(['fin', i]); } }
+      if (c.t >= 20 || c.fin.some((f) => f >= 0)) c.done = true; };
+    c.bot = (i, t, r) => { const rate = 4.2 + (i * 1.3 % 2.2); c._n = c._n || [0, 0, 0, 0]; c._n[i] += rate / 30 * (0.6 + r() * 0.8); if (c._n[i] >= 1) { c._n[i] -= 1; return { a: true }; } return {}; };
+    return c;
+  },
+  build(S, core, COL) { const v = { sp: [], x0: -5.4 };
+    S.box(15, .4, 8.6, 0x3a2a66, 0, -.3, 0);
+    for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 2; S.box(13, .2, 1.7, 0x6bbd5b + (i % 2) * 0x050505, 0.5, -.05, z); S.box(.3, .5, 1.7, 0xffffff, 7, .1, z); S.box(.3, .5, 1.7, 0xffffff, -6, .1, z);
+      const g = new THREE.Group(); S.box(.9, .7, .9, COL[i], 0, .5, 0, g); S.box(.35, .5, .35, 0x6bbd5b, 0, 1.1, 0, g); S.box(.7, .3, .7, 0x2fa04a, .1, 1.45, 0, g); S.root.add(g); v.sp.push(g); }
+    return v; },
+  update(S, core, v, dt) { for (let i = 0; i < 4; i++) { const g = v.sp[i], x = -5.6 + core.score[i] / 100 * 12.4; g.position.set(Math.min(6.8, x), Math.abs(Math.sin(S.t * (6 + core.spd[i]))) * (.15 + core.spd[i] * .04), (i - 1.5) * 2); g.rotation.z = -core.spd[i] * .015; }
+    for (const [k, i] of core.ev.splice(0)) { if (k === 'step') S.burst(v.sp[i].position.x - .5, .2, v.sp[i].position.z, 0xcbb98a, 2, 2); if (k === 'fin') { S.shake = 1; S.burst(v.sp[i].position.x, 1, v.sp[i].position.z, 0xffd23a, 24, 6); } } }
+};

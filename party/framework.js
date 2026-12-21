@@ -1,0 +1,77 @@
+// Party framework: 4 seats, countdown, 3 s instruction card, timer, scoring, podium, bots, restart, tokens hook, phones as pads.
+// A minigame module = { id, name, rule, controls, secs, make(seed,n) -> core }.  core (headless, deterministic):
+//   core.step(dt, inputs)   inputs[i] = { a:bool(just pressed), h:bool(held), x:-1..1, y:-1..1 }  (bots write the same shape via core.bot(i,rng,t))
+//   core.score[i] (number), core.done (bool), core.state (plain data for render), core.bot(i,t,rng)
+export function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+export const SEATS = 4;
+export const COLORS = ['#ff5a3c', '#2f9bff', '#ffd23a', '#3ddc84'];
+export const NAMES = ['RED', 'BLUE', 'GOLD', 'LIME'];
+
+// pure: placements from scores (ties share a rank), points 4/3/2/1 by rank
+export function rank(scores) {
+  const o = scores.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  const place = []; o.forEach(([s, i], k) => { place[i] = k && s === o[k - 1][0] ? place[o[k - 1][1]] : k; });
+  return place;
+}
+export const pointsFor = (place) => place.map((p) => 4 - p);
+
+// Match: a series of rounds with totals; champion = most points, tie -> most raw score.
+export class Match {
+  constructor(list, rounds) { this.list = list; this.rounds = rounds; this.i = 0; this.total = [0, 0, 0, 0]; this.raw = [0, 0, 0, 0]; this.history = []; }
+  get current() { return this.list[this.i]; }
+  get finished() { return this.i >= this.rounds; }
+  record(scores) {
+    const pl = rank(scores), pts = pointsFor(pl);
+    pts.forEach((p, k) => { this.total[k] += p; this.raw[k] += scores[k]; });
+    this.history.push({ id: this.current.id, scores: scores.slice(), pts }); this.i++; return pts;
+  }
+  champion() { const b = Math.max(...this.total); const c = [0, 1, 2, 3].filter((k) => this.total[k] === b); return c.sort((x, y) => this.raw[y] - this.raw[x])[0]; }
+}
+// pick n distinct games (repeat only if the list is short), seeded
+export function pickRandom(all, n, seed) { const r = rng(seed), a = all.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } const out = []; for (let i = 0; i < n; i++) out.push(a[i % a.length]); return out; }
+
+// Headless runner used by tests and bots-only play: runs a core to its end.
+export function simulate(mod, { seed = 1, humans = 0, dt = 1 / 30, maxT = 90 } = {}) {
+  const r = rng(seed + 7), core = mod.make(seed, SEATS); let t = 0;
+  const inp = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0 }));
+  while (!core.done && t < maxT) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0 }, i < humans ? {} : core.bot(i, t, r)); core.step(dt, inp); t += dt; }
+  return { scores: core.score.slice(), t, done: core.done, core };
+}
+
+// ---- sound: small synth (own, original; replaced by clips when the sound session delivers them) ----
+export class Sfx {
+  constructor() { this.ctx = null; this.on = true; addEventListener('pointerdown', () => this.unlock(), { capture: true, passive: true }); addEventListener('keydown', () => this.unlock(), { capture: true }); }
+  unlock() { if (!this.ctx) { const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (AC) this.ctx = new AC(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
+  tone(f, d = 0.12, type = 'square', v = 0.08, slide = 0, at = 0) {
+    if (!this.on || !this.ctx) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + 0.02);
+  }
+  play(n) {
+    const T = (...a) => this.tone(...a);
+    ({ tick: () => T(660, .06, 'square', .06), go: () => { T(523, .1); T(784, .25, 'square', .09, 0, .1); }, hit: () => T(300, .1, 'triangle', .1, -150), good: () => { T(660, .07); T(990, .1, 'square', .07, 0, .07); },
+      bad: () => T(200, .25, 'sawtooth', .08, -120), pop: () => T(880, .08, 'sine', .1, 200), win: () => [523, 659, 784, 1046].forEach((f, i) => T(f, .2, 'square', .08, 0, i * .12)), end: () => T(440, .3, 'triangle', .1, -200), step: () => T(180, .04, 'triangle', .05) }[n] || (() => {}))();
+  }
+}
+
+// ---- phones as pads: the same PhonePad relay the other games use; each phone is an ordinary standard-layout gamepad ----
+export const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+export async function startPhones(labels) { const { PhonePad } = await import(RELAY + '/phonepad-host.js'); return PhonePad.start({ relay: RELAY, layout: 'pad', seats: SEATS, labels }); }
+
+// Input hub: keyboard (P1 arrows/space, P2 WASD/F, P3 IJKL/H, P4 numpad), touch pad on this screen for seat 0, gamepads (phones).
+export class Pads {
+  constructor() { this.s = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0, _p: false })); this.keys = new Set(); this.humans = 1; this.seatsLive = new Set([0]);
+    addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', (e) => this.keys.delete(e.code)); }
+  read() {
+    const K = (c) => this.keys.has(c), maps = [['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'], ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyF'], ['KeyJ', 'KeyL', 'KeyI', 'KeyK', 'KeyH'], ['Numpad4', 'Numpad6', 'Numpad8', 'Numpad5', 'Numpad0']];
+    const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    for (let i = 0; i < 4; i++) {
+      const m = maps[i], s = this.s[i]; let x = (K(m[1]) ? 1 : 0) - (K(m[0]) ? 1 : 0), y = (K(m[3]) ? 1 : 0) - (K(m[2]) ? 1 : 0), h = K(m[4]);
+      const gp = gps.find((g) => g.seat === i || (g.seat === undefined && g.index === i && false));
+      if (gp) { this.seatsLive.add(i); const b = (n) => !!(gp.buttons[n] && gp.buttons[n].pressed); x = x || (b(15) ? 1 : 0) - (b(14) ? 1 : 0) || (Math.abs(gp.axes[0]) > .2 ? gp.axes[0] : 0); y = y || (b(13) ? 1 : 0) - (b(12) ? 1 : 0) || (Math.abs(gp.axes[1]) > .2 ? gp.axes[1] : 0); h = h || b(0) || b(1); }
+      if (this.touch && i === 0) { x = x || this.touch.x; y = y || this.touch.y; h = h || this.touch.h; }
+      s.a = h && !s._p; s._p = h; s.h = h; s.x = x; s.y = y;
+    }
+    return this.s;
+  }
+}
