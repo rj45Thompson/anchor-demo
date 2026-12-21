@@ -1,0 +1,11 @@
+# Pop Stack burn-down (slop + sense list; tick when fixed and re-checked live at phone size)
+- [ ] B1 header gap: big empty band between fighter and board on tall phones; centre the board+header block
+- [ ] B2 fighter tiny vs board; scale with board
+- [ ] B3 score label floats far from the fighter; align under it
+- [ ] B4 incoming-rock warning is unclear; show rock icons with count
+- [ ] B5 cursor is hard to see on small boards in 4-up
+- [ ] B6 404 on first load (find it)
+- [ ] B7 no sound yet; add own synth sfx (swap, clear, chain, rock)
+- [ ] B8 menu needs a real title graphic and fighter picks
+- [ ] B9 swap/clear animation: blocks teleport; add slide tween
+- [ ] B10 Tripo fighters/blocks swapped in (waiting on Tripo session)
