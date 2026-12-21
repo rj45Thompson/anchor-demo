@@ -131,7 +131,7 @@ function crackTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const fresnel = () => pow(tslFloat(1).sub(saturate(dot(normalView, positionViewDirection))), 3);
-const glassMat = new THREE.MeshStandardNodeMaterial({color: 0xaec8d4, roughness: 0.04, metalness: 0.0, transparent: true, depthWrite: false, side: THREE.DoubleSide});
+export const glassMat = new THREE.MeshStandardNodeMaterial({color: 0xaec8d4, roughness: 0.04, metalness: 0.0, transparent: true, depthWrite: false, side: THREE.DoubleSide});
 glassMat.opacityNode = tslFloat(0.15).add(fresnel().mul(0.75));      // clear straight on, a mirror at the edge: the sky and the glints show in it
 glassMat.envMapIntensity = 1.6;
 const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide});
