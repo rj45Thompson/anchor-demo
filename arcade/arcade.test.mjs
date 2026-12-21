@@ -11,6 +11,17 @@ const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const inside = (p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.minZ && p.z <= BOUNDS.maxZ;
 
+// the guest a first-time player walks in as (guest.js): "Adjective Animal", fits the 14-letter name, and nothing rude on the lists
+import {GUEST_ADJ, GUEST_ANIMAL, guestName, isGuestName} from './guest.js';
+{
+  const rude = /(ass|sex|damn|hell|shit|fuck|crap|poo|butt|nazi|drug|kill|die|dead|gay|fat|stupid|dumb|ugly|hate|porn|nude)/i;
+  const all = [...GUEST_ADJ, ...GUEST_ANIMAL];
+  check(all.every((w) => /^[A-Z][a-z]+$/.test(w)) && !all.some((w) => rude.test(w)), 'guest names: plain cute words, none rude');
+  let longest = 0, n = 0; for (const a of GUEST_ADJ) for (const m of GUEST_ANIMAL) { const nm = a + ' ' + m; if (nm.length <= 14) n++; longest = Math.max(longest, nm.length); }
+  check(n >= 150, 'guest names: most pairs fit in 14 letters (' + n + ' of ' + GUEST_ADJ.length * GUEST_ANIMAL.length + ')');
+  check(Array.from({length: 300}, () => guestName()).every((nm) => nm.length <= 14 && isGuestName(nm)), 'guest names: every name made fits 14 letters');
+  check(isGuestName('Hunter539') && !isGuestName('Tester') && !isGuestName('Rob'), 'guest names: the old Hunter123 and a made profile are told apart');
+}
 // whomp removed from the expected list: restore when whomp/ is rebuilt (re-add 'whomp' after 'doom')
 check(CABINETS.map((c) => c.id).join(' ') === 'popstack gembrawl swarmbreak bomber doommods bossripper 2048 quake tyrian omf jazz doom ringroll severance ogtd brawler volley dday undertow emberreach dragrace jukebox tidewall breakout starfighter', 'every game has a cabinet: the finished games first, the prototypes last, each newest first');
 check(CABINETS.every((c) => /^\d{4}-\d\d-\d\d$/.test(c.released)) && CABINETS.every((c, i) => !i || (!!CABINETS[i - 1].prototype === !!c.prototype ? CABINETS[i - 1].released >= c.released : !c.prototype === false) && CABINETS[i - 1].x < c.x), 'every cabinet has its release date and stands newest at the left to oldest at the right, the prototypes after the finished games');

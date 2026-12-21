@@ -2,7 +2,7 @@
 // models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
-import {PLACED, MACHINES, POSTER, COIN, cabinetAt, BOSS_ID, DOORS, ROOM} from './places.js';
+import {PLACED, MACHINES, POSTER, BOARD, COIN, cabinetAt, BOSS_ID, DOORS, ROOM} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
 
@@ -78,6 +78,21 @@ export function createMachines(T, root, {V, hall, high}) {
     const mat = new T.MeshBasicMaterial({color: 0x8d7a58, fog: false}), face = new T.Mesh(new T.PlaneGeometry(w, hh), mat); face.position.set(0, y, 0.002); g.add(face);
     new T.TextureLoader().load(new URL('./ui/we-want-you.webp', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; mat.color.setScalar(0.92); mat.needsUpdate = true; });
     const hit = new T.Mesh(new T.BoxGeometry(w + 0.2, hh + 0.7, 0.4), pickMat); hit.position.set(0, (hh + 0.7) / 2, 0); hit.userData.cab = POSTER; hit.visible = false; g.add(hit); picks.push(hit);
+  }
+  // the profile board: a framed sign on two posts, its text drawn here (guests make their profile from it)
+  if (BOARD) {
+    const g = new T.Group(); g.position.set(BOARD.x, 0, BOARD.z); g.rotation.y = BOARD.yaw; root.add(g);
+    const w = 1.5, hh = 1.0, y = 1.25, wood = new T.MeshStandardMaterial({color: 0x2a1a10, roughness: 0.55, metalness: 0.2});
+    const box = (bw, bh, bd, x, by, z, m) => { const b = new T.Mesh(new T.BoxGeometry(bw, bh, bd), m); b.position.set(x, by, z); g.add(b); };
+    box(w + 0.14, hh + 0.14, 0.07, 0, y, -0.04, wood);
+    for (const k of [-1, 1]) { box(0.09, y - 0.3, 0.09, k * w * 0.4, (y - 0.3) / 2, -0.04, wood); box(0.12, 0.05, 0.55, k * w * 0.4, 0.025, -0.04, wood); }
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 256; const c = cv.getContext('2d');
+    c.fillStyle = '#1a1230'; c.fillRect(0, 0, 384, 256); c.strokeStyle = '#f0cd7a'; c.lineWidth = 6; c.strokeRect(10, 10, 364, 236);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#f0cd7a'; c.font = '900 44px system-ui, sans-serif'; c.fillText('PROFILE', 192, 62); c.fillText('BOARD', 192, 112);
+    c.fillStyle = '#fff'; c.font = '700 24px system-ui, sans-serif'; c.fillText('YOUR NAME + AVATAR', 192, 168); c.fillStyle = '#ff9bd6'; c.fillText('TAP TO MAKE ONE', 192, 206);
+    const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+    const face = new T.Mesh(new T.PlaneGeometry(w, hh), new T.MeshBasicMaterial({map: tex, fog: false})); face.position.set(0, y, 0.002); g.add(face);
+    const hit = new T.Mesh(new T.BoxGeometry(w + 0.2, hh + 0.9, 0.4), pickMat); hit.position.set(0, (hh + 0.9) / 2 + 0.4, 0); hit.userData.cab = BOARD; hit.visible = false; g.add(hit); picks.push(hit);
   }
   if (COIN) { const hit = new T.Mesh(new T.BoxGeometry(2.0, COIN.h + 0.6, 1.4), pickMat); hit.position.set(COIN.x, (COIN.h + 0.6) / 2, COIN.z); hit.userData.cab = COIN; hit.visible = false; picks.push(hit); root.add(hit); }
   // the door: a click or tap on its frame walks there and goes through

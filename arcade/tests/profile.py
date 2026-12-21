@@ -1,5 +1,5 @@
-# arcade-profile (RJ 12-15 "when you start the lobby, let's create your profile. Select your avatar"): a first visit to the hall opens on
-# CREATE YOUR PROFILE with every Meshy hero to pick from; a pick changes the player's hero in the hall at once; ENTER saves name and avatar;
+# arcade-profile (RJ 12-15 "when you start the lobby, let's create your profile. Select your avatar"): MAKE YOUR PROFILE has every Meshy
+# hero to pick from (a first visit is a guest and is NOT shown it, marketing 12-21: arcade/tests/guest.py; the top bar's chip opens it here); a pick changes the player's hero in the hall at once; ENTER saves name and avatar;
 # the next visit goes straight in with that avatar; the top bar's chip opens the card again, and closing it without DONE keeps the old one.
 # Checked at a desktop, an upright phone and a phone held sideways, offline (no server needed).
 #   py -3 arcade/tests/profile.py [screenshot-folder]
@@ -42,11 +42,11 @@ with sync_playwright() as p:
         pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")
         try:
             pg.goto(BASE + 'arcade/?offline'); pg.wait_for_function('window.__arcade&&__arcade.timing.ms!==null', timeout=60000)
-            ok(pg.evaluate(OPEN), f'{tag}: a first visit opens on the profile card')
+            ok(not pg.evaluate(OPEN), f'{tag}: a first visit does not open the profile card (a guest walks in)')
+            pg.click('#lMe'); pg.wait_for_function(OPEN, timeout=5000)
             n = pg.evaluate("document.querySelectorAll('#pfGrid .pftile').length")
             ok(n == 20, f'{tag}: every Meshy hero is an avatar ({n})')
             ok(pg.evaluate("[...document.querySelectorAll('#pfGrid img')].every(i=>i.getAttribute('src').includes('/avatars/'))"), f'{tag}: every tile has its portrait')
-            ok(pg.evaluate("__arcade.net") == 'off', f'{tag}: the hall waits for the profile before it goes online')
             # every tile is whole (a short grid once squashed its rows) and inside the card's scroller
             ok(pg.evaluate("[...document.querySelectorAll('.pftile')].every(t=>{const r=t.getBoundingClientRect();return r.height>=r.width*1.2})"), f'{tag}: the tiles keep their 4:5 shape')
             want = pg.evaluate("(()=>{const t=[...document.querySelectorAll('.pftile')].find(t=>t.getAttribute('aria-selected')!=='true');return +t.dataset.ch})()")

@@ -1,4 +1,6 @@
-// arcade-profile: who you are in the arcade. A first visit to the hall opens on CREATE YOUR PROFILE: a name and one of the Meshy heroes as
+// arcade-profile: who you are in the arcade. A first visit walks in at once as a GUEST (a cute random name, a random hero: guest.js, nothing
+// sent anywhere); MAKE YOUR PROFILE is offered later from the hall's profile board and the menu (marketing 12-21: a form at the door lost phone
+// players). The card: a name and one of the Meshy heroes as
 // your avatar (RJ 12-15: "when you start the lobby, let's create your profile. Select your avatar"; "it's not an avatar that matters,
 // it's just your profile"). The avatar is only your look in the halls: other players walk beside it and it changes nothing in any game
 // (Boss Ripper keeps its own hero pick, and a hero locked there stays locked there). Every Meshy hero can be picked here.
@@ -51,13 +53,15 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
   }
   let made = isAvatar(save.data.picks.avatar);
   const isOpen = () => !box.hidden;
+  let guest = null;   // what the player walks as before a profile exists: {pick, name}; closing the card puts it back
   function open() {
     if (isOpen()) return;
     pick = isAvatar(save.data.picks.avatar) ? save.data.picks.avatar : pick;
     name.value = cleanName(name.value) || save.data.name || '';
-    $('#pfTitle').textContent = made ? 'YOUR PROFILE' : 'CREATE YOUR PROFILE';
-    $('#pfGo').textContent = made ? 'DONE' : box.dataset.enter || 'ENTER THE ARCADE';
-    $('#pfClose').hidden = !made;
+    if (!made) guest = {pick, name: name.value};
+    $('#pfTitle').textContent = made ? 'YOUR PROFILE' : 'MAKE YOUR PROFILE';
+    $('#pfGo').textContent = made ? 'DONE' : box.dataset.enter || 'SAVE MY PROFILE';
+    $('#pfClose').hidden = false;
     box.hidden = false; lobby.halt(); paint(); onShot(true);
     requestAnimationFrame(() => { const t = tiles.get(pick); if (t) t.scrollIntoView({block: 'nearest'}); (made ? t : $('#pfGo')).focus({preventScroll: true}); });
   }
@@ -65,17 +69,18 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
     if (!isOpen()) return;
     if (!keep) {   // closed without DONE: back to the profile as it was saved
       if (isAvatar(save.data.picks.avatar) && save.data.picks.avatar !== pick) { pick = save.data.picks.avatar; lobby.setHero(pick); }
-      name.value = save.data.name || name.value;
+      else if (!made && guest) { pick = guest.pick; lobby.setHero(pick); }
+      name.value = made ? save.data.name || name.value : guest ? guest.name : name.value;
     }
     box.hidden = true; onShot(false); paint(); onClose(keep);
   }
   function done() {
     const v = cleanName(name.value) || save.data.name || ('Player' + Math.floor(100 + Math.random() * 900));
     name.value = v;
-    const was = {n: save.data.name, a: save.data.picks.avatar};
+    const was = {n: save.data.name, a: save.data.picks.avatar}, wasMade = made;
     save.data.name = v; save.data.picks.avatar = pick;
-    if (was.n !== v || was.a !== pick) save.save('profile');
-    if (was.n !== v) lobby.setName(v);
+    if (was.n !== v || was.a !== pick || !wasMade) save.save('profile');
+    if (was.n !== v || !wasMade) lobby.setName(v);
     lobby.setHero(pick);
     if (sfx) sfx.play('ui_confirm');
     made = true; close(true);
@@ -84,7 +89,7 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
   $('#pfClose').onclick = () => close(false);
   $('#pfDice').onclick = () => { let c = pick; while (c === pick && AVATARS.length > 1) c = AVATARS[Math.floor(Math.random() * AVATARS.length)]; choose(c, true); };
   name.addEventListener('input', chip);
-  name.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done(); } else if (e.key === 'Escape' && made) { e.preventDefault(); close(false); } });
+  name.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done(); } else if (e.key === 'Escape') { e.preventDefault(); close(false); } });
   // arrows move across the grid as it is laid out (the column count is read from the page, so a phone's 4 and a desktop's 5 both work)
   function step(dx, dy) {
     const list = [...tiles.keys()], i = list.indexOf(pick), cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length);
@@ -96,7 +101,7 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
     const k = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
     if (k) { e.preventDefault(); e.stopImmediatePropagation(); step(...k); }
     else if (e.key === 'Enter' && e.target.id !== 'pfClose' && e.target.id !== 'pfDice') { e.preventDefault(); e.stopImmediatePropagation(); done(); }
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (made) close(false); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(false); }
     else e.stopImmediatePropagation();   // the hall's own keys (walk, E, F, Esc menu) wait while the card is up
   }, true);
   // a gamepad: the stick steps (one step a push), A enters, B closes
@@ -104,7 +109,7 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
   function gamepad(g) {
     const x = g.axes[0] || 0, y = g.axes[1] || 0, moved = Math.abs(x) > 0.5 || Math.abs(y) > 0.5, A = !!(g.buttons[0] && g.buttons[0].pressed), B = !!(g.buttons[1] && g.buttons[1].pressed);
     if (moved && !pad.m) step(Math.abs(x) > Math.abs(y) ? Math.sign(x) : 0, Math.abs(y) >= Math.abs(x) ? Math.sign(y) : 0);
-    if (A && !pad.a) done(); if (B && !pad.b && made) close(false);
+    if (A && !pad.a) done(); if (B && !pad.b) close(false);
     pad.m = moved; pad.a = A; pad.b = B;
   }
   paint();

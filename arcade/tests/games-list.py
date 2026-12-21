@@ -49,9 +49,11 @@ with sync_playwright() as p:
     for w, h in ((915, 412), (412, 915)):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
         q = c.new_page(); q.goto(f'http://127.0.0.1:{s.server_address[1]}/arcade/?offline')
-        q.wait_for_function("!document.querySelector('#profile').hidden && !!document.querySelector('#fsHint')", timeout=90000); q.wait_for_timeout(900)
+        q.wait_for_function("window.__arcade&&__arcade.timing.ms!==null&&!!document.querySelector('#fsHint')", timeout=90000); q.wait_for_timeout(900)
+        ok(q.evaluate("document.querySelector('#profile').hidden"), f'{w}x{h} iPhone, first visit: no profile card at the door (a guest walks in)')
+        q.click('#lMe'); q.wait_for_function("!document.querySelector('#profile').hidden", timeout=5000); q.wait_for_timeout(600)   # the card, opened later (12-21: no longer the first screen)
         o = q.evaluate("(()=>{const a=document.querySelector('#fsHint').getBoundingClientRect(),b=document.querySelector('#pfGo').getBoundingClientRect();return a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom})()")
-        ok(o, f'{w}x{h} iPhone, first visit: the full-screen hint is clear of ENTER THE ARCADE')
+        ok(o, f'{w}x{h} iPhone, the full-screen hint is clear of the profile card button')
         c.close()
     b.close()
 sys.exit(1 if bad else 0)

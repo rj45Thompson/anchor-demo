@@ -16,7 +16,8 @@ import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
 import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
-import {PLACED, MACHINES, BOSS_ID, START, ROOM, DOOR, DOORS, SPOTS} from './places.js';
+import {PLACED, MACHINES, BOSS_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
+import {guestName} from './guest.js';
 import {INTRO} from './school.js';
 import {createProfile, AVATARS} from './profile.js';
 
@@ -71,10 +72,16 @@ function start() {
   // arcade-profile: your name and avatar (profile.js). A first visit opens on the card; the hall goes online once it is made
   let wentOnline = false;
   // a new profile starts on the Boss Ripper hero you play, else on a random avatar (a lobby of first-timers is not a crowd of one hero)
-  const bossPick = save.data.picks.hero, firstLook = Number.isInteger(bossPick) && ROSTER[bossPick] && !ROSTER[bossPick].stick ? bossPick : AVATARS[Math.floor(Math.random() * AVATARS.length)];
+  const bossPick = save.data.picks.hero, seenGuest = (() => { try { return JSON.parse(sessionStorage.getItem('arcade.guest')); } catch (e) { return null; } })(),   // the guest hero stays the same from room to room of one visit
+    firstLook = seenGuest && AVATARS.includes(seenGuest.a) ? seenGuest.a : Number.isInteger(bossPick) && ROSTER[bossPick] && !ROSTER[bossPick].stick ? bossPick : AVATARS[Math.floor(Math.random() * AVATARS.length)];
   const profile = createProfile({save, lobby, sfx, first: firstLook,
     onShot(on) { document.body.classList.toggle('pf', on); lobby.setShot(on ? shotFor() : {to: 0}); },
-    onClose() { prompt(); if (!wentOnline) online(); }});
+    onClose() { boardText(); prompt(); if (!wentOnline) online(); }});
+  // the profile board and the menu row say MAKE YOUR PROFILE to a guest and YOUR PROFILE to anyone who has one
+  function boardText() {
+    if (BOARD) BOARD.cab.title = profile.made ? 'YOUR PROFILE' : 'MAKE YOUR PROFILE';
+    const b = $('#amProfile'); if (b) b.textContent = profile.made ? 'PROFILE' : 'MAKE YOUR PROFILE';
+  }
   // where the camera stands while the card is up: the hero beside the side panel on a wide screen, above the sheet on an upright one
   function shotFor() {
     const W = innerWidth, H = innerHeight;
@@ -109,6 +116,7 @@ function start() {
   }
   function play(s) {
     if (s.cab.poster) { poster(true); return; }
+    if (s.cab.board) { auto = null; lobby.halt(); profile.open(); return; }
     if (s.cab.coin) { auto = null; lobby.halt(); coins.open(); return; }
     if (s.cab.id === 'hoops' && ROOM === 'hall') { auto = null; lobby.halt(); hoopsAt = s; hoops.open(); return; }
     if (leaving || pushing) return;
@@ -137,7 +145,7 @@ function start() {
       location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + ROOM : ''))); }
     else game.open(s.cab);
   }
-  function goCabinet(s) { if (s.cab.poster) { poster(true); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
+  function goCabinet(s) { if (s.cab.poster) { poster(true); return; } if (s.cab.board && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
   function pick(ray) { const h = ray.intersectObjects(machines.picks, false)[0]; if (!h) return false; goCabinet(h.object.userData.cab); return true; }
   // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
   const finished = (id) => { try { return localStorage.getItem('lab.done.' + id) === '1'; } catch (e) { return false; } };   // a lesson's challenge done on this device (school/lessons/back.js)
@@ -146,7 +154,7 @@ function start() {
     if (coarse && cab && $('#hubAct').dataset.st !== 'cabinet') playAt = performance.now();
     const b = $('#hubAct');
     if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' is out of order on phones</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
-    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'hoops' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : cab.cab.board ? 'OPEN ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'hoops' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
   $('#hubAct').onclick = () => { if (!cab) lobby.act.emote(); else if (performance.now() - playAt > 450) play(cab); };   // a tap meant for WAVE, as a machine came into reach, starts nothing
@@ -231,7 +239,7 @@ function start() {
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
-  const cardUp = () => profile.isOpen() && profile.made;   // a first visit has nothing to go back to
+  const cardUp = () => profile.isOpen();   // a guest can always go back to being a guest
   const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden || cardUp(), close: () => { if (!$('#arcMenu').hidden) menu(false); else profile.close(false); }, hist: history});
   addEventListener('popstate', () => back.pop());
   for (const el of [$('#arcMenu'), $('#profile')]) if (el) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
@@ -281,8 +289,14 @@ function start() {
   labels = [boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s.cab.door ? 0.7 : 0.12)}; });
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #fsPrompt')];   // fit.js's TAP FOR FULL SCREEN pill too (it sat on the Boss Ripper sign)
   const at = SPOTS.find((s) => s.cab.id === want);
+  if (!profile.made) {   // a guest: a cute name unless this device already has one, kept on this device only
+    const had = save.data.name && !/^Hunter\d{3}$/.test(save.data.name) ? save.data.name : '';
+    $('#lName').value = had || guestName();
+    try { sessionStorage.setItem('arcade.guest', JSON.stringify({a: profile.pick})); } catch (e) { /* private window: a new hero per page */ }
+  }
+  boardText();
   lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();
-  const askProfile = ROOM === 'hall' && (!profile.made || q.has('profile'));
+  const askProfile = ROOM === 'hall' && q.has('profile');   // only a link that asks for it; a first visit walks in as a guest
   for (const k of ['at', 'profile']) if (q.has(k)) { q.delete(k); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
   prompt(); requestAnimationFrame(frame);
   function online() {

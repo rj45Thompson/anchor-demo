@@ -122,13 +122,16 @@ export const MACHINES = SMALL ? [] : MACHINES3D.map((c) => { const d = c.r + 0.6
 export const POSTER = SMALL ? null : {cab: {id: 'poster', poster: true, title: 'THE POSTER', sub: 'PUT YOUR GAME IN THE ARCADE', released: ''}, x: 2.75, z: -1.1, yaw: -0.16, h: 3.0, r: 0.8, front: {x: 1.95, z: 0.15}};
 // RJ 12-19 (BURNDOWN 28d): the satire token machine, the Tripo model on the back wall; you walk up and feed it a bill (coins.js)
 export const COIN = SMALL ? null : {cab: {id: 'coins', coin: true, title: 'THE MACHINE', sub: 'NO REAL MONEY HERE', released: ''}, x: -18.92, z: -6.7, yaw: 0, h: 1.9, r: 0.9, front: {x: -18.92, z: -4.9}};
-export const SPOTS = [...PLACED, ...MACHINES, ...(POSTER ? [POSTER] : []), ...(COIN ? [COIN] : []), ...DOORS];
+// RJ/marketing 12-21: nobody meets a profile form at the door any more; a new player walks in as a guest and the profile is offered here, on a
+// board left of the entrance (the poster's mirror). main.js opens the profile card from it; it needs no server and no art file.
+export const BOARD = SMALL ? null : {cab: {id: 'profileboard', board: true, title: 'MAKE YOUR PROFILE', sub: 'PICK A NAME AND AN AVATAR', released: ''}, x: -2.75, z: -1.1, yaw: 0.16, h: 2.2, r: 0.7, front: {x: -1.95, z: 0.15}};
+export const SPOTS = [...PLACED, ...MACHINES, ...(POSTER ? [POSTER] : []), ...(BOARD ? [BOARD] : []), ...(COIN ? [COIN] : []), ...DOORS];
 // left to right as a player at the door reads the horseshoe: the angle round the middle of the room
 export const around = (s) => Math.atan2(s.x, 2 - s.z);
 
 export const inBlock = (x, z) => Math.abs(x) > halfAt(z) + 1e-9 || z < WALK.z0 - 1e-9 || z > WALK.z1 + 1e-9;
 export function walkRound(from, to) {
-  for (const m of POSTER ? [...MACHINES, POSTER, COIN] : MACHINES) { const dx = to.x - m.x, dz = to.z - m.z, d = Math.hypot(dx, dz); if (d < m.r) to = d < 1e-6 ? {x: m.x, z: m.z + m.r} : {x: m.x + dx / d * m.r, z: m.z + dz / d * m.r}; }   // round a machine on the floor, never through it
+  for (const m of POSTER ? [...MACHINES, POSTER, BOARD, COIN] : MACHINES) { const dx = to.x - m.x, dz = to.z - m.z, d = Math.hypot(dx, dz); if (d < m.r) to = d < 1e-6 ? {x: m.x, z: m.z + m.r} : {x: m.x + dx / d * m.r, z: m.z + dz / d * m.r}; }   // round a machine on the floor, never through it
   if (!inBlock(to.x, to.z)) return to;
   const z = clamp(to.z, WALK.z0, WALK.z1), h = halfAt(z); return {x: clamp(to.x, -h, h), z};
 }
