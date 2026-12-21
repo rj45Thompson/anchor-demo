@@ -61,6 +61,8 @@ def jam(page):
     check('GUN JAMMED' in page.inner_text('#jam'), 'a jam puts the gearbox up, on a plate')
     page.wait_for_function("""[...document.querySelectorAll('#calls p')].some(p => /jammed/i.test(p.textContent) && p.textContent.startsWith('GUNNER'))""", timeout=5000)
     check(True, "and the gunner swears it is jammed (one of several lines)")
+    try: page.wait_for_function('__dday.voice.stats.played.includes("jam")', timeout=8000)
+    except Exception: pass
     check(page.evaluate('__dday.voice.stats.played.includes("jam")'), 'with a crewman from the 1944 film shouting on the headset under it')
     page.wait_for_function('(v => v.readyState >= 2 && !v.paused && v.currentTime > 1)(document.querySelector("#jam video"))', timeout=15000)
     check(True, 'with the film of a gunner on the malfunction range running')
