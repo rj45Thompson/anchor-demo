@@ -9,8 +9,9 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, PLACED, MACHINES, WALK, ROOM, HALL, DOOR} from './places.js';
-import {BOARD} from './school.js';   // where the machines stand and where players may walk
+import {walkRound, PLACED, MACHINES, WALK, ROOM, HALL, DOORS} from './places.js';
+import {BOARD} from './school.js';
+import {QUAKE_BOARD} from './quakeroom.js';   // where the machines stand and where players may walk
 import {buildHall, createMood} from './hall.js';
 
 // lobby-run-anim: walk speed follows how far the stick is pushed (keys are a full push)
@@ -55,9 +56,9 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function build() {
     if (built) return; built = true;
     hall = buildHall(V, root, {high: DETAIL === 'high'}); mood = createMood(V, ORG);
-    board = ROOM === 'school' ? signBoard(3.4, 2.1, -6.4, 5.0, -6.4) : signBoard(3.4, 2.1, -7.1, 7.1, -8.0); root.add(board.mesh); board.refresh = ROOM === 'school' ? () => board.set(BOARD) : () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
-    const warm = new T.PointLight(0x22e4ff, 45, 30, 1.4), cool = new T.PointLight(0xff2fb3, 45, 26, 1.4);   // neon from both wings
-    const wing = ROOM === 'school' ? 6 : 15; warm.position.set(-wing, 5, -1); cool.position.set(wing, 5, -1); if (ROOM !== 'school') for (const l of [warm, cool]) { l.distance = 48; l.intensity = 75; } root.add(warm, cool);
+    board = ROOM !== 'hall' ? signBoard(3.4, 2.1, -6.4, 5.0, -6.4) : signBoard(3.4, 2.1, -7.1, 7.1, -8.0); root.add(board.mesh); board.refresh = ROOM !== 'hall' ? () => board.set(ROOM === 'quake' ? QUAKE_BOARD : BOARD) : () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    const warm = new T.PointLight(ROOM === 'quake' ? 0xffb070 : 0x22e4ff, 45, 30, 1.4), cool = new T.PointLight(ROOM === 'quake' ? 0xb8c8e8 : 0xff2fb3, 45, 26, 1.4);   // neon from both wings
+    const wing = ROOM !== 'hall' ? 6 : 15; warm.position.set(-wing, 5, -1); cool.position.set(wing, 5, -1); if (ROOM === 'hall') for (const l of [warm, cool]) { l.distance = 48; l.intensity = 75; } root.add(warm, cool);
   }
 
   /* ---------------- players ---------------- */
@@ -145,7 +146,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const nm = $('#lName').value || save.data.name || ('Hunter' + Math.floor(100 + Math.random() * 900));
     $('#lName').value = nm; if (save.data.name !== nm.slice(0, 14)) { save.data.name = nm.slice(0, 14); save.save('name'); }
     const a = avatar(LOCAL_ID); a.name = nm; a.party = 0; dress(a, c); a.x = a.tx = at.x; a.z = a.tz = at.z; a.f = a.tf = at.f || 0;
-    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : 'ARCADE'; open = true; attach(); ui();
+    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : ROOM === 'quake' ? 'THE QUAKE ROOM' : 'ARCADE'; open = true; attach(); ui();
     return a;
   }
   // UC-HUB 1a: dial the lobby server; the local hero keeps walking meanwhile. Resolves the link, or throws (the hub stays local).
@@ -168,7 +169,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const a = me(), at = a ? {x: a.x, z: a.z, f: a.tf} : {x: 0, z: 0, f: 0}; pendId = null; carry = null;
     avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
     const l = avatar(LOCAL_ID); l.name = $('#lName').value; dress(l, ch); l.x = l.tx = at.x; l.z = l.tz = at.z; l.f = l.tf = at.f;
-    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : 'ARCADE'; ui(); hub.onLost(why);
+    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : ROOM === 'quake' ? 'THE QUAKE ROOM' : 'ARCADE'; ui(); hub.onLost(why);
   }
   function leave() { $('#lNote').textContent = ''; noteT = 0; open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
   const send = (m) => link && link.send(m);
@@ -310,13 +311,13 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     let C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
     cam.fov = 42 + 20 * up;
     let ex = fx, ez = dz, lookX = null;
-    if (ROOM !== 'school') {
+    if (ROOM === 'hall') {
       // the hall's camera (RJ 12-17 "more zoomed in and theatrical"): low, over the player's shoulder. Walking up to a machine eases it in to frame
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.
       const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, lp = (u, v, k) => u + (v - u) * k;
       const az = a ? a.z : 2.6, inWall = (v) => Math.max(1.6 - HALL.x, Math.min(HALL.x - 1.6, v));
       let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.hypot(px - q.front.x, az - q.front.z); if (d < sd) { sd = d; s = q; } }
-      const byDoor = sm((2.4 - Math.abs(px - DOOR.x)) / 1.6) * sm((DOOR.z + 0.6 - az) / 1.5);   // the lab's door frame stands between: look over it
+      const byDoor = Math.max(...DOORS.map((D) => sm((2.4 - Math.abs(px - D.x)) / 1.6) * sm((D.z + 0.6 - az) / 1.5)));   // the lab's door frame stands between: look over it
       let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up + 1.5 * byDoor - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
       cam.fov = 42 + 17 * up;
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;

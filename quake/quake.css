@@ -1,0 +1,4 @@
+/* the Quake room: the hall's page with its own bar. Chat, party and invites are the hall's: not here, the room is quiet. */
+#lobby #lChat,#lobby .lparty,#lobby #lInvite,#lobby #lInviteBox,#lobby #lCount{display:none!important}
+#toArcade{font:800 12px var(--disp);letter-spacing:.08em;color:#ffe2c2;background:#2a1608;border:1px solid #e8801f;border-radius:6px;padding:6px 10px;min-height:30px;text-decoration:none;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
+#toArcade:hover{border-color:#fff;color:#fff}

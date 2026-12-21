@@ -5,11 +5,13 @@
 // there stands in the hall too.
 import {CABINETS} from '../arcade/room.js';
 import {SCHOOL} from '../arcade/school.js';
+import {QUAKE_ROOM} from '../arcade/quakeroom.js';
 import {MACHINES3D} from '../arcade/play3d/list.js';
 
 // which room this page is: the hall, or the school (its page says so before this loads). The same code builds both.
-export const ROOM = globalThis.ARCADE_ROOM === 'school' ? 'school' : 'hall';
-export const BOSS_ID = ROOM === 'school' ? 'blueprint' : 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
+export const ROOM = globalThis.ARCADE_ROOM === 'school' ? 'school' : globalThis.ARCADE_ROOM === 'quake' ? 'quake' : 'hall';
+export const SMALL = ROOM !== 'hall';   // the school and the Quake room are small rooms with one big machine at the back (RJ 12-21: the Quake room)
+export const BOSS_ID = ROOM === 'school' ? 'blueprint' : ROOM === 'quake' ? 'quake' : 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
 export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share of its height (the widest and deepest of the three models)
 
 // ---- the hall's zones. A cabinet's zone is its own `zone` field, else this list, else NEW GAMES; broken and corner ones are the back room.
@@ -39,7 +41,9 @@ export function zoned(list) {
   right.forEach((c, i) => { if (c) spots.set(c, place(i, 1)); });
   return {nb, wall, spots, walk: {x: +(wall - 1.5).toFixed(2), zf: 0, slope: 0, z0: -4.7, z1: 6.5}};
 }
-const ZONED = ROOM === 'school' ? null : zoned(CABINETS);
+// the Quake cabinet stands in its own room now, not in the hall's CLASSICS (RJ 12-21)
+const HALL_LIST = CABINETS.filter((c) => c.id !== 'quake');
+const ZONED = SMALL ? null : zoned(HALL_LIST);
 // the walk area; z1 = server/lobby.js STREET.z1. The school's is narrow at the back, opening towards the door (x widens past z = zf)
 export const WALK = ZONED ? ZONED.walk : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
 export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
@@ -52,7 +56,7 @@ export const sideCap = () => BACK.length + wingSlots;
 const CORNER = [{x: -8.05, z: 7.1, yaw: 1.45}];
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bossId = BOSS_ID) {
+export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'quake' ? QUAKE_ROOM : HALL_LIST, bossId = BOSS_ID) {
   const boss = list.find((c) => c.id === bossId);
   if (!boss) throw new Error('places: the list has no ' + bossId + ' cabinet');
   if (bossId === 'bossripper') {
@@ -86,24 +90,32 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bos
   return [{...at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), also: {x: 0, z: -2.9}}, ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...corner.map((c, i) => at(c, CORNER[i], CAB_H)), ...broken];
 }
 export const PLACED = streetCabinets();   // the room as built: the one set of places everything points at
-// the door to the other room, at the front left of the floor: a frame you walk up to like a machine. Its front is on the walk area.
-export const DOOR = (() => {
-  const to = ROOM === 'school' ? {id: 'arcade', title: 'ARCADE', sub: 'BACK TO THE HALL', href: '../arcade/?at=school', color: 0xff2fb3}
-    : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
-  const x = ZONED ? -5.2 : -3.0, z = ZONED ? 5.5 : 5.4, yaw = 0.3, h = 2.7, d = 0.85;
-  const front = {x: +(x + Math.sin(yaw) * d).toFixed(2), z: +(z + Math.cos(yaw) * d).toFixed(2)};
+// the door to the other room: a frame you walk up to like a machine. Its front is on the walk area. The hall has two (the school at the front
+// left, the Quake room at the front right, its mirror); the school and the Quake room have one back to the hall.
+const mkDoor = (to, x, z, yaw, side) => {
+  const h = 2.7, d = 0.85, front = {x: +(x + Math.sin(yaw) * d).toFixed(2), z: +(z + Math.cos(yaw) * d).toFixed(2)};
   // arrive: where a player coming back through it appears: open floor on the room's side of the frame (on `front` the frame hid half the avatar, and
   // that close to the camera the rest was off the bottom of a phone). The door is in reach from there too (also)
-  const arrive = {x: +(front.x + 1.75).toFixed(2), z: +(front.z - 1.9).toFixed(2)};
+  const arrive = {x: +(front.x + side * 1.75).toFixed(2), z: +(front.z - 1.9).toFixed(2)};
   return {cab: {...to, door: true, released: '', url: to.href}, x, z, yaw, h, front, arrive, also: arrive};
+};
+const BACK_TO_HALL = {id: 'arcade', title: 'ARCADE', sub: 'BACK TO THE HALL', color: 0xff2fb3};
+export const DOOR = (() => {
+  const to = ROOM === 'school' ? {...BACK_TO_HALL, href: '../arcade/?at=school'}
+    : ROOM === 'quake' ? {...BACK_TO_HALL, href: '../arcade/?at=quakeroom', color: 0xe8801f}
+    : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
+  return mkDoor(to, ZONED ? -5.2 : -3.0, ZONED ? 5.5 : 5.4, 0.3, 1);
 })();
+// the hall's second door, the Quake room's, at the front right
+export const QUAKE_DOOR = ROOM === 'hall' ? mkDoor({id: 'quakeroom', title: 'QUAKE ROOM', sub: 'STONE, TORCHES, ONE GREAT CABINET', href: '../quake/', color: 0xe8801f}, 5.2, 5.5, -0.3, -1) : null;
+export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR] : [DOOR];
 // the working machines on the floor (play3d/list.js), each played from just in front of it
-export const MACHINES = ROOM === 'school' ? [] : MACHINES3D.map((c) => { const d = c.r + 0.6, a = c.yaw + (c.x < 0 ? 0.8 : -0.8); return {cab: c, x: c.x, z: c.z, yaw: c.yaw, h: c.h, r: c.r, front: {x: +(c.x + Math.sin(a) * d).toFixed(2), z: +(c.z + Math.cos(a) * d).toFixed(2)}}; });
+export const MACHINES = SMALL ? [] : MACHINES3D.map((c) => { const d = c.r + 0.6, a = c.yaw + (c.x < 0 ? 0.8 : -0.8); return {cab: c, x: c.x, z: c.z, yaw: c.yaw, h: c.h, r: c.r, front: {x: +(c.x + Math.sin(a) * d).toFixed(2), z: +(c.z + Math.cos(a) * d).toFixed(2)}}; });
 // RJ 12-17 "Show the arcade where we want YOU (war poster) to put your game in the arcade": a poster on a stand, right of where you walk in
-export const POSTER = ROOM === 'school' ? null : {cab: {id: 'poster', poster: true, title: 'THE POSTER', sub: 'PUT YOUR GAME IN THE ARCADE', released: ''}, x: 2.75, z: -1.1, yaw: -0.16, h: 3.0, r: 0.8, front: {x: 1.95, z: 0.15}};
+export const POSTER = SMALL ? null : {cab: {id: 'poster', poster: true, title: 'THE POSTER', sub: 'PUT YOUR GAME IN THE ARCADE', released: ''}, x: 2.75, z: -1.1, yaw: -0.16, h: 3.0, r: 0.8, front: {x: 1.95, z: 0.15}};
 // RJ 12-19 (BURNDOWN 28d): the satire token machine, the Tripo model on the back wall; you walk up and feed it a bill (coins.js)
-export const COIN = ROOM === 'school' ? null : {cab: {id: 'coins', coin: true, title: 'THE MACHINE', sub: 'NO REAL MONEY HERE', released: ''}, x: -18.92, z: -6.7, yaw: 0, h: 1.9, r: 0.9, front: {x: -18.92, z: -4.9}};
-export const SPOTS = [...PLACED, ...MACHINES, ...(POSTER ? [POSTER] : []), ...(COIN ? [COIN] : []), DOOR];
+export const COIN = SMALL ? null : {cab: {id: 'coins', coin: true, title: 'THE MACHINE', sub: 'NO REAL MONEY HERE', released: ''}, x: -18.92, z: -6.7, yaw: 0, h: 1.9, r: 0.9, front: {x: -18.92, z: -4.9}};
+export const SPOTS = [...PLACED, ...MACHINES, ...(POSTER ? [POSTER] : []), ...(COIN ? [COIN] : []), ...DOORS];
 // left to right as a player at the door reads the horseshoe: the angle round the middle of the room
 export const around = (s) => Math.atan2(s.x, 2 - s.z);
 

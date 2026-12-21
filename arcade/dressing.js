@@ -1,13 +1,13 @@
 // arcade-hall: the Tripo furniture of the zones (decor/, the phone's lighter copies in decor/low/). It joins after the machines, one piece
 // at a time as each file arrives. Everything stands outside the walk area (places.js WALK), and nothing tall stands close enough in front
 // of it to hide a player from the camera (which is why the delivered entrance arch is not here: at the door it covered the player or filled the view).
-import {ROOM, HALL} from './places.js';
+import {SMALL, HALL} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {loadOnce, stand} from './hall.js';
 
 const Q = Math.PI / 2;
 // file, size in metres ({h} height or {w} width), x, z, turn; y: off the floor; flat: depth squeezed to this share; glow: how much of its paint it gives off
-export const DRESSING = ROOM === 'school' ? [] : [
+export const DRESSING = SMALL ? [] : [
   {file: 'boss-throne-gate', h: 6.2, x: 0, z: -7.5, flat: 0.45, glow: 0.3},
   {file: 'token-change-machine', h: 1.9, x: -18.92, z: -6.7, glow: 0.35},
   ...[-18.92, -3.3, 3.3].map((x) => ({file: 'zone-divider-pillar', h: 6, x, z: -7.75, glow: 0.6})),
