@@ -79,7 +79,8 @@ export function dressQuake({T, place, load, add, tex, canvas, spill, live, high,
   const tw = HALL.x * 2 / 4, td = (HALL.front - HALL.back) / 4, TD = 0.16, tiles = [];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) tiles.push({x: -HALL.x + tw * (i + 0.5), z: HALL.back + td * (j + 0.5)});
   load('quake-floor').then((src) => { for (const t of tiles) {
-    const o = block(T, src, {w: tw + 0.06, h: td + 0.06, d: TD}); glow(o, 0.1); o.traverse((n) => { if (n.isMesh) n.material.color.setScalar(0.6); });   // darker: the room is lit by torches o.rotation.x = -Math.PI / 2;   // face up
+    const o = block(T, src, {w: tw + 0.06, h: td + 0.06, d: TD}); glow(o, 0.1); o.rotation.x = -Math.PI / 2;   // face up
+    o.traverse((n) => { if (n.isMesh) n.material.color.setScalar(0.6); });   // darker: the room is lit by torches
     const g = new T.Group(); g.add(o); g.position.set(t.x, 0.03 - TD, t.z + td / 2 + 0.03); live.add(g);
   } }).catch((e) => console.error('quake room: the floor did not load', e));
   // banners on the walls, the arch round the door back to the hall
