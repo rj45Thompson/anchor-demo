@@ -6,9 +6,13 @@ import {SCREENS} from '../cabinet.js';
 import {STREET} from '../../void-titan/server/lobby.js';
 import {streetCabinets, cabinetAt, walkRound, inBlock, zoneOf, ZONES, WALK, BOSS_ID, START, HALL, DEPTH, WIDTH, DOOR, ROOM} from '../places.js';
 import {SCHOOL, INTRO} from '../school.js';
+import {QUAKE_ROOM} from '../quakeroom.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 const list = streetCabinets();
-ok(list.length === CABINETS.length && CABINETS.every((c) => list.some((s) => s.cab === c)), 'every cabinet of arcade/room.js stands in the hall');
+// the Quake cabinet stands in the Quake room (arcade/quakeroom.js), the rest of the arcade's list in the hall (RJ 12-21)
+const HALLERS = CABINETS.filter((c) => c.id !== 'quake');
+ok(list.length === HALLERS.length && HALLERS.every((c) => list.some((s) => s.cab === c)), 'every cabinet of arcade/room.js but Quake stands in the hall');
+ok(!list.some((s) => s.cab.id === 'quake') && QUAKE_ROOM.length === 1 && QUAKE_ROOM[0] === CABINETS.find((c) => c.id === 'quake'), 'the Quake cabinet stands in the Quake room, not the hall');
 for (const s of list) {
   ok(typeof SCREENS[s.cab.id] === 'function', s.cab.id + ': has a screen in arcade/cabinet.js');
   const f = s.front;

@@ -1,14 +1,15 @@
 // arcade-hall: the room round the machines: the carpet, the walls, the neon, the signs, the props and the light worn while the hall is on
 // screen. The machines themselves are machines.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
-import {HALL, PLACED, BOSS_ID, ROOM, DOOR, WALK, ZONES, zoneOf} from './places.js';
+import {HALL, PLACED, BOSS_ID, ROOM, SMALL, DOORS, WALK, ZONES, zoneOf} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {mergeStatic} from './merge.js';
 import {LAB_NEON, labFloor, labWall, dressLab} from '../school/lab.js';   // the school room is a mad scientist's lab
+import {QUAKE_NEON, STONE, dressQuake, PIECES} from './quakeroom.js';   // the Quake room is dark stone and torches
 
 // CC0 Meshy community models (credits.json), shrunk; models/low/ holds the phone's lighter ones
 export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
 // the props: model, height, place, turn. Only arcade machines; they stand against the walls, outside where players walk
-export const PROPS = ROOM === 'school' ? [] : [   // the school is a classroom, not a games floor: no claw machines
+export const PROPS = SMALL ? [] : [   // the school is a classroom, not a games floor: no claw machines
   // the side walls in front of the last machines, and two hockey tables on the open front floor
   ...[-1, 1].flatMap((s) => [['pinball', 2.5, s * (HALL.x - 1.5), 11.6, s < 0 ? Math.PI : 0], ['pinball', 2.5, s * (HALL.x - 1.5), 14, s < 0 ? Math.PI : 0], ['hockey', 2.4, s * 15, 9.4, -s * 0.2]]),
 ];
@@ -50,20 +51,21 @@ export function buildHall(V, root, {high}) {
   const W = HALL.x * 2, D = HALL.front - HALL.back, midZ = (HALL.front + HALL.back) / 2, TALL = 16;
 
   /* the floor: carpet that glows a little, as under black light */
-  const ct = tex(ROOM === 'school' ? labFloor(canvas, high ? 1024 : 512) : carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
-  const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: 0.1, roughness: 0.95, color: 0xb4aed0}), 0, 0, midZ);
+  const flat = (c) => canvas(8, 8, (g) => { g.fillStyle = c; g.fillRect(0, 0, 8, 8); });   // one plain colour: the Quake room's stone
+  const ct = tex(ROOM === 'quake' ? flat(STONE.floor) : ROOM === 'school' ? labFloor(canvas, high ? 1024 : 512) : carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
+  const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: ROOM === 'quake' ? 0.03 : 0.1, roughness: 0.95, color: ROOM === 'quake' ? 0xffffff : 0xb4aed0}), 0, 0, midZ);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = high;
-  if (ROOM !== 'school') { const im = new Image();   // the printed carpet (SOURCES.txt), into the same texture; the drawn one stands until it is in
+  if (ROOM === 'hall') { const im = new Image();   // the printed carpet (SOURCES.txt), into the same texture; the drawn one stands until it is in
     im.onload = () => { ct.image.getContext('2d').drawImage(im, 0, 0, ct.image.width, ct.image.height); ct.needsUpdate = true; };
     im.src = new URL('./arcade-carpet.webp', import.meta.url).href; }
 
   /* the walls: dark upright panels, a skirting, a chrome rail */
-  const panel = ROOM === 'school' ? labWall(canvas) : canvas(256, 512, (g, w, h) => {
+  const panel = ROOM === 'quake' ? flat(STONE.wall) : ROOM === 'school' ? labWall(canvas) : canvas(256, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#07050f'); gr.addColorStop(1, '#1d1438'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = '#0004'; g.fillRect(0, 0, 10, h); g.fillStyle = '#ffffff12'; g.fillRect(10, 0, 3, h);
   });
   const walls = [], wall = (len) => { const m = new T.MeshStandardMaterial({map: tex(panel, [len / 2.2, 1]), roughness: 0.7, metalness: 0.15}); walls.push([m, len]); return m; };
-  if (ROOM !== 'school') new T.TextureLoader().load(new URL('./hall-walls-and-ceiling.webp', import.meta.url).href, (t) => {   // painted acoustic panels (SOURCES.txt); the gradient stands until it is in
+  if (ROOM === 'hall') new T.TextureLoader().load(new URL('./hall-walls-and-ceiling.webp', import.meta.url).href, (t) => {   // painted acoustic panels (SOURCES.txt); the gradient stands until it is in
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping;
     for (const [m, len] of walls) { m.map.dispose(); m.map = t.clone(); m.map.repeat.set(len / 5.3, TALL / 5.3); m.map.needsUpdate = true; m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.55; m.needsUpdate = true; }
   });
@@ -80,13 +82,13 @@ export function buildHall(V, root, {high}) {
   const soft = tex(canvas(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.4, '#fff6'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
   const lit = (c) => new T.MeshBasicMaterial({color: new T.Color(c).multiplyScalar(1.5), fog: false});
   const spill = (w, h, c, x, y, z, ry = 0, o = 0.35) => add(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: soft, color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false}), x, y, z, ry);
-  const {PINK, CYAN, GOLD, VIO} = ROOM === 'school' ? LAB_NEON : {PINK: '#ff2fb3', CYAN: '#22e4ff', GOLD: '#ffc53d', VIO: '#8b5cff'};
-  for (const [y, c] of [[1.42, VIO], [7.9, PINK], [8.25, CYAN]]) {
+  const {PINK, CYAN, GOLD, VIO} = ROOM === 'quake' ? QUAKE_NEON : ROOM === 'school' ? LAB_NEON : {PINK: '#ff2fb3', CYAN: '#22e4ff', GOLD: '#ffc53d', VIO: '#8b5cff'};
+  for (const [y, c] of ROOM === 'quake' ? [[1.42, VIO]] : [[1.42, VIO], [7.9, PINK], [8.25, CYAN]]) {
     add(new T.BoxGeometry(W, 0.06, 0.06), lit(c), 0, y, HALL.back + 0.12); spill(W * 1.1, 1.3, c, 0, y, HALL.back + 0.08, 0, 0.22);
     for (const s of [-1, 1]) { add(new T.BoxGeometry(0.06, 0.06, D), lit(c), s * (HALL.x - 0.12), y, midZ); spill(D * 1.1, 1.3, c, s * (HALL.x - 0.08), y, midZ, -s * Math.PI / 2, 0.22); }
   }
-  const backTubes = ROOM === 'school' ? [3.3, 6.5, 9.7] : Array.from({length: Math.floor((HALL.x - 2.7) / 3.25)}, (_, i) => +(5.925 + i * 3.25).toFixed(3));   // in the hall: one between each pair of machines
-  for (const s of [-1, 1]) {
+  const backTubes = SMALL ? [3.3, 6.5, 9.7] : Array.from({length: Math.floor((HALL.x - 2.7) / 3.25)}, (_, i) => +(5.925 + i * 3.25).toFixed(3));   // in the hall: one between each pair of machines
+  if (ROOM !== 'quake') for (const s of [-1, 1]) {
     for (let i = 0; i < (ROOM === 'school' ? 7 : 10); i++) { const z = HALL.back + 2.2 + i * 3, c = i % 2 ? CYAN : PINK; add(new T.BoxGeometry(0.07, 5.4, 0.07), lit(c), s * (HALL.x - 0.1), 4.4, z); spill(1.7, 6.4, c, s * (HALL.x - 0.06), 4.4, z, -s * Math.PI / 2, 0.28); }
     for (const [n, x] of backTubes.entries()) { const c = n % 2 ? CYAN : VIO; add(new T.BoxGeometry(0.07, 4.6, 0.07), lit(c), s * x, 4, HALL.back + 0.1); spill(1.9, 5.6, c, s * x, 4, HALL.back + 0.06, 0, 0.3); }
   }
@@ -97,9 +99,9 @@ export function buildHall(V, root, {high}) {
     g.shadowColor = c; g.shadowBlur = 46; g.strokeStyle = c; g.lineWidth = 16; for (let i = 0; i < 2; i++) g.strokeText(text, cw / 2, ch / 2, cw - 90);
     g.shadowBlur = 8; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeText(text, cw / 2, ch / 2, cw - 90);
   }))});
-  const big = ROOM === 'school' ? [8.4, 2.1, 6.55] : [10.4, 2.6, 7.75];
+  const big = SMALL ? [8.4, 2.1, 6.55] : [10.4, 2.6, 7.75];
   spill(13, 5, VIO, 0, big[2] - 0.25, HALL.back + 0.14, 0, 0.3);
-  add(new T.PlaneGeometry(big[0], big[1]), ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, big[2], HALL.back + 0.2);
+  add(new T.PlaneGeometry(big[0], big[1]), ROOM === 'quake' ? sign('QUAKE', QUAKE_NEON.PINK, 8.4, 2.1, 205) : ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, big[2], HALL.back + 0.2);
   // the zones: a neon name on the wall over each group of machines (and on the side wall where a zone goes round the corner)
   if (ROOM === 'hall') {
     const hue = {featured: GOLD, party: PINK, classic: GOLD, new: CYAN, back: VIO}, names = {featured: 'FEATURED', ...ZONES}, groups = {};
@@ -119,20 +121,22 @@ export function buildHall(V, root, {high}) {
   }
 
   /* the door to the other room: a lit frame with the name over it, standing where the left wing meets the entrance */
-  const dc = '#' + DOOR.cab.color.toString(16).padStart(6, '0'), dg = new T.Group(); dg.position.set(DOOR.x, 0, DOOR.z); dg.rotation.y = DOOR.yaw; group.add(dg);
-  const dadd = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); dg.add(m); return m; };
-  const frameMat = new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.4, metalness: 0.6});
-  for (const k of [-1, 1]) { dadd(new T.BoxGeometry(0.2, DOOR.h, 0.3), frameMat, k * 0.9, DOOR.h / 2, 0); dadd(new T.BoxGeometry(0.05, DOOR.h, 0.05), lit(dc), k * 0.78, DOOR.h / 2, 0.14); }
-  dadd(new T.BoxGeometry(2.0, 0.22, 0.3), frameMat, 0, DOOR.h, 0); dadd(new T.BoxGeometry(1.56, 0.05, 0.05), lit(dc), 0, DOOR.h - 0.14, 0.14);
-  const way = tex(canvas(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, dc); gr.addColorStop(1, '#05030e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
-  // the doorway glows like a portal and lets the hall show through (an opaque pane read as a flat blue box in the foreground: lobby review 12-15)
-  dadd(new T.PlaneGeometry(1.56, DOOR.h - 0.2), new T.MeshBasicMaterial({map: way, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, fog: false}), 0, (DOOR.h - 0.2) / 2, -0.02);
-  const mat = dadd(new T.PlaneGeometry(1.7, 1.2), new T.MeshBasicMaterial({map: soft, color: dc, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false}), 0, 0.03, 0.55); mat.rotation.x = -Math.PI / 2;
+  for (const DOOR of DOORS) {
+    const dc = '#' + DOOR.cab.color.toString(16).padStart(6, '0'), dg = new T.Group(); dg.position.set(DOOR.x, 0, DOOR.z); dg.rotation.y = DOOR.yaw; group.add(dg);
+    const dadd = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); dg.add(m); return m; };
+    const frameMat = new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.4, metalness: 0.6});
+    for (const k of [-1, 1]) { dadd(new T.BoxGeometry(0.2, DOOR.h, 0.3), frameMat, k * 0.9, DOOR.h / 2, 0); dadd(new T.BoxGeometry(0.05, DOOR.h, 0.05), lit(dc), k * 0.78, DOOR.h / 2, 0.14); }
+    dadd(new T.BoxGeometry(2.0, 0.22, 0.3), frameMat, 0, DOOR.h, 0); dadd(new T.BoxGeometry(1.56, 0.05, 0.05), lit(dc), 0, DOOR.h - 0.14, 0.14);
+    const way = tex(canvas(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, dc); gr.addColorStop(1, '#05030e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
+    // the doorway glows like a portal and lets the hall show through (an opaque pane read as a flat blue box in the foreground: lobby review 12-15)
+    dadd(new T.PlaneGeometry(1.56, DOOR.h - 0.2), new T.MeshBasicMaterial({map: way, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, fog: false}), 0, (DOOR.h - 0.2) / 2, -0.02);
+    const mat = dadd(new T.PlaneGeometry(1.7, 1.2), new T.MeshBasicMaterial({map: soft, color: dc, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false}), 0, 0.03, 0.55); mat.rotation.x = -Math.PI / 2;
+  }
 
   /* Boss Ripper's dais: two steps, a ring of light, two beams from above */
   const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
-  const stone = new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.35, metalness: 0.6});
-  for (const [r, y] of ROOM === 'school' ? [[2.05, 0.05], [1.7, 0.12]] : []) {   // in the hall the dais is modelled (decor/champion-dais.glb)
+  const stone = new T.MeshStandardMaterial({color: ROOM === 'quake' ? 0x2a2622 : 0x1b1326, roughness: 0.35, metalness: 0.6});
+  for (const [r, y] of SMALL ? [[2.05, 0.05], [1.7, 0.12]] : []) {   // in the hall the dais is modelled (decor/champion-dais.glb)
     add(new T.CylinderGeometry(r, r + 0.06, y > 0.1 ? 0.24 : 0.1, 48), stone, boss.x, y, boss.z);
     const ring = add(new T.TorusGeometry(r, 0.03, 6, 64), lit(GOLD), boss.x, y > 0.1 ? 0.25 : 0.11, boss.z); ring.rotation.x = Math.PI / 2;
   }
@@ -147,6 +151,11 @@ export function buildHall(V, root, {high}) {
 
   let labTick = null, live = null;
   if (ROOM === 'school') { live = new T.Group(); live.name = 'lab-live'; labTick = dressLab({T, load: (file) => loadOnce(V, new URL('./models/' + file, import.meta.url).href), camera: V.camera, scene: V.scene, place: (file, h, x, y, z, yaw) => loadOnce(V, new URL('./models/' + file, import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('lab prop ' + file + ' did not load', e)), add, tex, canvas, lit, spill, live, high, HALL}); }
+  if (ROOM === 'quake') { live = new T.Group(); live.name = 'quake-live';
+    const place = (file, h, x, y, z, yaw) => loadOnce(V, new URL('./decor/' + file + '.glb', import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('quake room: ' + file + ' did not load', e));
+    labTick = dressQuake({T, place, add, tex, canvas, spill, live, high, HALL, camera: V.camera, scene: V.scene, loadFlame: () => import('../vfx/lib/fx.js').then(({loadFx}) => loadFx(T, V.scene, ['fire']))});
+    for (const [file, h, x, z, yaw] of PIECES) place(file, h, x, 0, z, yaw);
+  }
   mergeStatic(T, group, [group]);
   // the hall's modelled decor (decor/): a real frame round the school door. Each simply joins when it arrives
   if (ROOM === 'hall') {
@@ -154,7 +163,7 @@ export function buildHall(V, root, {high}) {
       const probe = new T.Box3().setFromObject(got.scene).getSize(new T.Vector3());
       const o = stand(T, got.scene, h, x, z, ry + (probe.x < probe.z ? Math.PI / 2 : 0) + turn, high); o.position.y = y; group.add(o);
     }).catch((e) => console.error('arcade hall: ' + file + ' did not load', e));
-    put('arcade-door.glb', DOOR.h + 0.45, DOOR.x, 0, DOOR.z, DOOR.yaw);
+    for (const D of DOORS) put('arcade-door.glb', D.h + 0.45, D.x, 0, D.z, D.yaw);
     loadOnce(V, new URL('./decor/champion-dais.glb', import.meta.url).href).then((got) => {
       const o = stand(T, got.scene, 0.3, boss.x, boss.z, -Math.PI / 2, high), b = new T.Box3().setFromObject(o.children[0]), k = 4.5 / (b.max.x - b.min.x);
       o.scale.set(k, 1, k); o.position.y = 0.0; group.add(o);
@@ -191,12 +200,12 @@ export function createMood(V, ORG) {
   return {
     wear() {
       if (!saved) saved = snap();
-      const lab = ROOM === 'school';
-      hemi.color.set(lab ? 0xa8ffd0 : 0x9d8cff); hemi.groundColor.set(lab ? 0x10301c : 0x35123a); hemi.intensity = 1.0;
+      const lab = ROOM === 'school', cave = ROOM === 'quake';
+      hemi.color.set(lab ? 0xa8ffd0 : cave ? 0xd0ccc8 : 0x9d8cff); hemi.groundColor.set(lab ? 0x10301c : cave ? 0x1c1a18 : 0x35123a); hemi.intensity = cave ? 1.3 : 1.0;
       key.color.set(0xfff0e0); key.intensity = 1.5;
-      fill.color.set(lab ? 0x8dff6a : 0xff6ad5); fill.intensity = 0.8;
+      fill.color.set(lab ? 0x8dff6a : cave ? 0xffb070 : 0xff6ad5); fill.intensity = 0.8;
       key.position.set(ORG[0] - 5, ORG[1] + 13, ORG[2] + 12); key.target.position.set(ORG[0], ORG[1], ORG[2] - 2); key.target.updateMatrixWorld();
-      scene.fog.color.set(lab ? 0x04100b : 0x0b0718); scene.fog.near = lab ? 30 : 44; scene.fog.far = lab ? 90 : 120;
+      scene.fog.color.set(lab ? 0x04100b : cave ? 0x0d0805 : 0x0b0718); scene.fog.near = lab || cave ? 30 : 44; scene.fog.far = lab || cave ? 90 : 120;
     },
     off() {
       if (!saved) return;
