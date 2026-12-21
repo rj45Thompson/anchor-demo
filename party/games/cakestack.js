@@ -1,0 +1,15 @@
+import { rng } from '../framework.js';
+export default { id: 'cake', name: 'CAKE STACK', rule: 'DROP EACH LAYER ON THE LAST ONE!', controls: 'TAP TO DROP', secs: 30, fit: { w: 15, h: 13, cy: 3 },
+  make(seed) { const c = { score: [0, 0, 0, 0], done: false, t: 0, w: [1.6, 1.6, 1.6, 1.6], cx: [0, 0, 0, 0], n: [0, 0, 0, 0], dead: [0, 0, 0, 0], ph: [0, 1.3, 2.6, 3.9], ev: [], x: [0, 0, 0, 0] };
+    c.sp = (i) => 1.6 + c.n[i] * .22; c.step = (dt, inp) => { if (c.done) return; c.t += dt;
+      for (let i = 0; i < 4; i++) { if (c.dead[i]) continue; c.ph[i] += dt * c.sp(i); c.x[i] = Math.sin(c.ph[i]) * 1.5;
+        if (inp[i].a) { const off = c.x[i] - c.cx[i]; if (Math.abs(off) >= c.w[i]) { c.dead[i] = 1; c.ev.push(['bad', i]); continue; } const perfect = Math.abs(off) < .07; if (!perfect) { c.w[i] -= Math.abs(off); c.cx[i] += off / 2; } else c.cx[i] = c.x[i]; c.n[i]++; c.score[i] += perfect ? 3 : 1; c.ev.push([perfect ? 'pop' : 'good', i, c.n[i]]); } }
+      if (c.t >= 30 || c.dead.every(Boolean)) c.done = true; };
+    c.bot = (i, t, r) => { if (c.dead[i]) return {}; const off = Math.abs(c.x[i] - c.cx[i]), tol = .05 + (3 - i) * .06; return off < tol && Math.floor(t * 30) % 2 === 0 && r() < .9 ? { a: true } : {}; };
+    return c; },
+  build(S, core, COL) { const v = { slab: [], st: [], n: [0, 0, 0, 0] }; for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.7; S.box(3.2, .4, 3, COL[i], x, -.2, 0); v.slab.push(S.box(1, .5, 2, 0xfff1c4, x, 1, 0)); v.st.push([]); } return v; },
+  update(S, core, v) { for (let i = 0; i < 4; i++) { const x0 = (i - 1.5) * 3.7, s = v.slab[i], top = .4 + core.n[i] * .5; s.visible = !core.dead[i]; s.scale.x = core.w[i]; s.position.set(x0 + core.x[i], top + 2, 0);
+      while (v.n[i] < core.n[i]) { const k = v.n[i]++; v.st[i].push(S.box(1, .5, 2, [0xff9bb5, 0xfff1c4, 0xc98a5a][k % 3], x0 + core.cx[i], .4 + k * .5 - .1, 0)); v.st[i][k].scale.x = core.w[i]; }
+      if (core.n[i] > 8) S.root.children.length; }
+    for (const [k, i, n] of core.ev.splice(0)) { const x = (i - 1.5) * 3.7 + core.cx[i]; if (k === 'bad') { S.shake = 1; S.burst(x, 2, 0, 0xff3322, 16); } else S.burst(x, .5 + (n || 0) * .5, 1, k === 'pop' ? 0xffd23a : 0xffffff, k === 'pop' ? 14 : 4, 3); } }
+};
