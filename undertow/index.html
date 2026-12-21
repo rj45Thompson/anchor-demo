@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Neon Undertow</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#02030a;font:600 15px system-ui,sans-serif;color:#eef;touch-action:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#02030a;font:600 15px Chakra Petch,sans-serif;color:#eef;touch-action:none;user-select:none}
 canvas{display:block}
 #cover{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#02030ac0;text-align:center;padding:20px}
 #cover[hidden]{display:none}
@@ -33,7 +33,7 @@ canvas{display:block}
 #pause{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#02030ab8}
 #pause[hidden]{display:none}
 #pause h2{margin:0;font-size:30px;letter-spacing:6px;color:#4df3ff;text-shadow:0 0 24px #4df3ff}
-</style></head><body>
+</style><link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}</style></head><body>
 <canvas id="c"></canvas>
 <button class="b sm snd" id="bSound">Sound</button>
 <button class="b sm pause" id="bPause" hidden>Pause</button>
@@ -202,7 +202,7 @@ function drawSticks() {
     g.beginPath(); g.arc(x, y, 62, 0, 6.2832); g.fill(); g.stroke();
     g.fillStyle = `rgba(${col},${a * .6})`;
     g.beginPath(); g.arc(x + nx * 55, y + ny * 55, 27, 0, 6.2832); g.fill(); g.stroke();
-    if (!s) { g.shadowBlur = 0; g.fillStyle = 'rgba(238,238,255,.72)'; g.font = '700 12px system-ui'; g.textAlign = 'center'; g.fillText(k === 'l' ? 'MOVE' : 'FIRE', x, y + 4); }
+    if (!s) { g.shadowBlur = 0; g.fillStyle = 'rgba(238,238,255,.72)'; g.font = '700 12px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.fillText(k === 'l' ? 'MOVE' : 'FIRE', x, y + 4); }
     g.restore();
   }
 }
@@ -257,7 +257,7 @@ function frame(now) {
     else { poly(me.x, me.y, 18, 3, me.a, '#fff', 2.8); poly(me.x, me.y, 9, 3, me.a + 3.1416, '#4df3ff', 2); }
   }
   g.restore();
-  if (state === 'play' || state === 'paused') { g.fillStyle = '#eef'; g.font = '700 17px system-ui'; g.fillText(`${Math.round(score)}   x${mult.toFixed(1)}   ships ${lives}   bombs ${bombs}`, 12, W < 640 ? 76 : 24); }
+  if (state === 'play' || state === 'paused') { g.fillStyle = '#eef'; g.font = '700 17px Chakra Petch,sans-serif'; g.fillText(`${Math.round(score)}   x${mult.toFixed(1)}   ships ${lives}   bombs ${bombs}`, 12, W < 640 ? 76 : 24); }
   if (touch && state === 'play') drawSticks();
   hudButtons();
   requestAnimationFrame(frame);

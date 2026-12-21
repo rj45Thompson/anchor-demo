@@ -240,7 +240,7 @@ function adBoard(x, text, bg, fg) {
   const tex = canvasTex(256, 64, (g) => {
     g.fillStyle = bg; g.fillRect(0, 0, 256, 64);
     g.strokeStyle = '#3a2112'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 58);
-    g.fillStyle = fg; g.font = '400 38px Impact, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 35, 232);
+    g.fillStyle = fg; g.font = '400 38px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 35, 232);
   });
   const m = new T.Mesh(new T.PlaneGeometry(4.2, 0.95), new T.MeshBasicMaterial({map: tex}));
   m.position.set(x, 0.5, -D - 1.6); scene.add(m);
@@ -481,11 +481,11 @@ function drawBoard(m) {
   g.strokeStyle = '#ffcc33'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 246);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (m) {
-    g.font = '400 176px Impact, "Arial Narrow", sans-serif';
+    g.font = '400 176px Chakra Petch,sans-serif';
     g.fillStyle = m.teams[0].top; g.fillText(m.score[0], 132, 112);
     g.fillStyle = m.teams[1].top === '#1f2a44' ? m.teams[1].trim : m.teams[1].top; g.fillText(m.score[1], 380, 112);
     g.fillStyle = '#fff6e0'; g.fillRect(232, 108, 48, 18);
-    g.font = '400 42px Impact, "Arial Narrow", sans-serif';
+    g.font = '400 42px Chakra Petch,sans-serif';
     g.fillText(m.teams[0].name, 132, 222, 228); g.fillText(m.teams[1].name, 380, 222, 228);
   }
   boardTex.needsUpdate = true;

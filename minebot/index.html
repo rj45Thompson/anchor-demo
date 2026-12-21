@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#04050c;color:#e8edff;font:600 16px/1.2 Bahnschrift,"Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#04050c;color:#e8edff;font:600 16px/1.2 Chakra Petch,sans-serif;-webkit-tap-highlight-color:transparent}
 #app{position:fixed;inset:0;--bw:clamp(236px,26vw,350px);--bh:0px}
 @media(orientation:portrait){#app{--bw:0px;--bh:clamp(250px,32%,370px)}}
 [hidden]{display:none!important}
@@ -98,7 +98,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 .none{color:#ff9b9b;padding:8px}
 </style>
 <script src="../gameui/touch.js" data-thumb="#speed,#pause,#add,#tellbtn"></script>
-</head>
+<link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}</style></head>
 <body>
 <div id="app">
   <div id="stage">
@@ -377,7 +377,7 @@ function draw(dt, now) {
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t += dt; if (f.t > 1.3) { floats.splice(i, 1); continue; }
     const p = at(f.x, f.y), pop = f.t < 0.15 ? 0.7 + f.t * 3 : 1.15 - Math.min(0.15, f.t - 0.15), y = p[1] - 24 - f.t * 46;
-    g.globalAlpha = f.t > 0.9 ? (1.3 - f.t) / 0.4 : 1; g.font = `700 ${Math.round(f.size * pop * Math.max(0.8, Math.min(1.35, k)))}px Bahnschrift,"Roboto Condensed",sans-serif-condensed,sans-serif`;
+    g.globalAlpha = f.t > 0.9 ? (1.3 - f.t) / 0.4 : 1; g.font = `700 ${Math.round(f.size * pop * Math.max(0.8, Math.min(1.35, k)))}px Chakra Petch,sans-serif`;
     g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(f.text, p[0], y); g.fillStyle = f.color; g.fillText(f.text, p[0], y);
   }
   g.globalAlpha = 1;

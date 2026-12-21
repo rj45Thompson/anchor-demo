@@ -9,7 +9,7 @@
 }}
 </script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#05060a;font:700 15px system-ui,sans-serif;color:#eef;touch-action:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060a;font:700 15px Chakra Petch,sans-serif;color:#eef;touch-action:none;user-select:none}
 canvas{display:block;width:100vw;height:100vh}
 #hud{position:fixed;left:0;right:0;top:6px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none}
 #hud div{background:#000a;border:2px solid;border-radius:10px;padding:4px 10px;min-width:120px;text-align:center;font-size:13px}
@@ -21,12 +21,12 @@ canvas{display:block;width:100vw;height:100vh}
 #cover[hidden]{display:none}
 #cover h1{font-size:clamp(36px,8vw,84px);margin:0;letter-spacing:4px;font-style:italic;color:#ffe14d;text-shadow:0 0 30px #ff2fb3,5px 5px 0 #b0006a}
 #cover p{max-width:600px;line-height:1.55;font-weight:600}
-button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;background:#ff2fb3;color:#fff;cursor:pointer}
+button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999px;border:0;background:#ff2fb3;color:#fff;cursor:pointer}
 @media (pointer:coarse){#hud{justify-content:flex-end;right:8px;gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
 @media (pointer:fine) and (min-width:1000px){#hud{justify-content:flex-start;left:8px;right:8px;flex-wrap:nowrap}#hud div:nth-child(3){margin-left:auto}}
 @media (pointer:coarse) and (orientation:portrait){#sideways{display:block !important}}
 </style><script src="../gameui/touch.js" data-top="#pauseBtn"></script>
-</head><body>
+<link rel="preload" href="ui/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="ui/fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-700.woff2) format('woff2')}</style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
 <div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:14px;padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:10px;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:12px;background:#000a;border:2px solid #fff6;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
@@ -61,7 +61,7 @@ function floorTex() {
   g.fillStyle = '#12131c'; g.fillRect(0, 0, 1024, 660);
   for (let x = 0; x < 16; x++) for (let y = 0; y < 10; y++) { const v = 26 + Math.random() * 16; g.fillStyle = `rgb(${v},${v},${v + 14})`; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 62); g.fillStyle = '#ffffff0a'; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 5); }
   g.strokeStyle = '#ff2fb366'; g.lineWidth = 7; g.beginPath(); g.arc(512, 330, 190, 0, 7); g.stroke();
-  g.fillStyle = '#ffe14d22'; g.font = 'italic 900 120px sans-serif'; g.textAlign = 'center'; g.fillText('SMASHED TV', 512, 372);
+  g.fillStyle = '#ffe14d22'; g.font = 'italic 900 120px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.fillText('SMASHED TV', 512, 372);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   const im = new Image();   // the stage floor (art/SOURCES.txt); the drawn one stands until it is in
   im.onload = () => { g.drawImage(im, 0, 0, 1024, 660); t.needsUpdate = true; };
@@ -95,8 +95,8 @@ const jumboBox = mesh(new T.BoxGeometry(17.6, 4.8, .4), std(0x0d0f18), 0, 4.6, -
 function jumbo(a, b) {
   const gr = jg.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#3b0050'); gr.addColorStop(1, '#00324a');
   jg.fillStyle = gr; jg.fillRect(0, 0, 1024, 256); jg.textAlign = 'center';
-  jg.fillStyle = '#ffe14d'; jg.font = 'italic 900 112px sans-serif'; jg.fillText(a, 512, 140, 990);
-  jg.fillStyle = '#22e4ff'; jg.font = '800 56px sans-serif'; jg.fillText(b, 512, 220, 990); jt.needsUpdate = true;
+  jg.fillStyle = '#ffe14d'; jg.font = 'italic 900 112px Chakra Petch,sans-serif'; jg.fillText(a, 512, 140, 990);
+  jg.fillStyle = '#22e4ff'; jg.font = '800 56px Chakra Petch,sans-serif'; jg.fillText(b, 512, 220, 990); jt.needsUpdate = true;
 }
 const hemiL = new T.HemisphereLight(0xb9c8ff, 0x3a1030, 2.1), washL = []; root.add(hemiL);
 const sun = new T.DirectionalLight(0xffe2c4, 2.8); sun.position.set(6, 18, 10); root.add(sun);
@@ -110,7 +110,7 @@ const THEMES = [
   {wall: 0x262a3d, a: 0xff2fb3, b: 0x22e4ff, sky: 0xb9c8ff, l: [0xff2fb3, 0x22e4ff], rough: .42, metal: .55},
   {wall: 0x1d4a2c, a: 0x8dff5a, b: 0xfff3b0, sky: 0xd8ffd0, l: [0x8dff5a, 0xfff3b0], rough: .3, metal: .2, floor() { checker('#1e6b3a', '#e9e4c9', 82); }},
   {wall: 0x3b0b10, a: 0xffc21a, b: 0xff3b3b, sky: 0xffd9a0, l: [0xff3b3b, 0xffc21a], rough: .95, metal: 0, floor() { fillAll('#7d0f16'); for (let i = 0; i < 9000; i++) { setG.fillStyle = Math.random() < .5 ? '#00000026' : '#ffffff12'; setG.fillRect(Math.random() * 1024, Math.random() * 660, 2, 2); } setG.strokeStyle = '#e0a526'; setG.lineWidth = 16; setG.strokeRect(34, 34, 956, 592); setG.lineWidth = 5; setG.strokeRect(66, 66, 892, 528); }},
-  {wall: 0x0d2352, a: 0xffffff, b: 0xff3b3b, sky: 0xcfe0ff, l: [0x3b82ff, 0xff3b3b], rough: .8, metal: 0, floor() { fillAll('#1553b5'); setG.strokeStyle = '#ffffffcc'; setG.lineWidth = 9; for (const k of [40, 78, 116]) setG.strokeRect(k, k, 1024 - k * 2, 660 - k * 2); setG.fillStyle = '#ffffff30'; setG.font = 'italic 900 150px sans-serif'; setG.textAlign = 'center'; setG.fillText('SWEEPS', 512, 385); }},
+  {wall: 0x0d2352, a: 0xffffff, b: 0xff3b3b, sky: 0xcfe0ff, l: [0x3b82ff, 0xff3b3b], rough: .8, metal: 0, floor() { fillAll('#1553b5'); setG.strokeStyle = '#ffffffcc'; setG.lineWidth = 9; for (const k of [40, 78, 116]) setG.strokeRect(k, k, 1024 - k * 2, 660 - k * 2); setG.fillStyle = '#ffffff30'; setG.font = 'italic 900 150px Chakra Petch,sans-serif'; setG.textAlign = 'center'; setG.fillText('SWEEPS', 512, 385); }},
   {wall: 0x24170d, a: 0xffa640, b: 0xff6a2a, sky: 0xffcf9a, l: [0xffa640, 0x7a3bff], rough: .5, metal: .05, floor() { for (let y = 0; y < 660; y += 55) for (let x = -(y % 165); x < 1024; x += 260) { const v = 55 + Math.random() * 40; setG.fillStyle = `rgb(${v + 55},${v},${v * .45})`; setG.fillRect(x, y, 256, 51); setG.fillStyle = '#00000030'; setG.fillRect(x, y + 24, 256, 2); } }},
   {wall: 0x071a33, a: 0x22e4ff, b: 0x3bff7a, sky: 0xa8e8ff, l: [0x22e4ff, 0x3bff7a], rough: .25, metal: .7, floor() { fillAll('#06101f'); setG.strokeStyle = '#1c6fa844'; setG.lineWidth = 2; for (let x = 0; x < 1024; x += 64) setG.strokeRect(x, 0, 64, 660); for (let i = 0; i < 16; i++) { const h = 90 + Math.random() * 420; setG.fillStyle = i % 2 ? '#22e4ff30' : '#3bff7a30'; setG.fillRect(i * 64 + 10, 630 - h, 44, h); } }},
   {wall: 0x2b2b2b, a: 0xffe14d, b: 0xff7a2f, sky: 0xd0d0d0, l: [0xff7a2f, 0xffe14d], rough: .95, metal: .1, floor() { fillAll('#4a4a48'); for (let i = 0; i < 14000; i++) { const v = 40 + Math.random() * 70; setG.fillStyle = `rgb(${v},${v},${v})`; setG.fillRect(Math.random() * 1024, Math.random() * 660, 3, 3); } setG.save(); setG.beginPath(); setG.rect(0, 0, 1024, 660); setG.rect(48, 48, 928, 564); setG.clip('evenodd'); fillAll('#e8b800'); setG.fillStyle = '#111'; for (let x = -700; x < 1100; x += 90) { setG.beginPath(); setG.moveTo(x, 0); setG.lineTo(x + 45, 0); setG.lineTo(x + 705, 660); setG.lineTo(x + 660, 660); setG.fill(); } setG.restore(); ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].forEach((c, i) => { setG.fillStyle = c + '55'; setG.fillRect(302 + i * 60, 210, 60, 240); }); }},
@@ -491,7 +491,7 @@ const tagMats = {};
 function tag(kind, color) {
   if (!tagMats[kind]) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-    x.font = 'italic 900 42px sans-serif'; x.textAlign = 'center'; x.lineWidth = 8; x.lineJoin = 'round';
+    x.font = 'italic 900 42px Chakra Petch,sans-serif'; x.textAlign = 'center'; x.lineWidth = 8; x.lineJoin = 'round';
     x.strokeStyle = '#000c'; x.strokeText(kind, 128, 48, 244); x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.fillText(kind, 128, 48, 244);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
     tagMats[kind] = new T.SpriteMaterial({map: t, depthTest: false, transparent: true});
