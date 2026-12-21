@@ -4,13 +4,18 @@
 #   no invented "against your qualification list" section; bullets verb-first.
 # Ground truth for dates is RJ_Thompson_Resume_Games_2page (2026-11-04).pdf.
 import os
+import sys
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.units import inch
 from reportlab.lib import colors
 from reportlab.pdfgen import canvas
 from reportlab.lib.utils import simpleSplit
 
-OUTDIR = os.path.dirname(os.path.abspath(__file__))
+# "--bc" lists the British Columbia home and writes to the directory given after it,
+# so the published set keeps one location.
+BC = "--bc" in sys.argv
+LOCATION = "British Columbia" if BC else "Alberta"
+OUTDIR = sys.argv[sys.argv.index("--bc") + 1] if BC else os.path.dirname(os.path.abspath(__file__))
 W, H = LETTER
 L, R = 0.75*inch, W - 0.75*inch
 INK   = colors.HexColor("#111111")
@@ -182,7 +187,7 @@ def build(key, v):
     c.setFont("Helvetica-Bold", 17); c.setFillColor(INK); c.drawString(L, st["y"], "R.J. THOMPSON")
     c.setFont("Helvetica", 9.2); c.setFillColor(MUTED); c.drawRightString(R, st["y"], v["role"]); st["y"] -= 13
     c.setFont("Helvetica", 8.5); c.setFillColor(INK)
-    c.drawString(L, st["y"], "236-518-2711  |  RJ45Thompson@gmail.com  |  Alberta, Canada"); st["y"] -= 10.2
+    c.drawString(L, st["y"], "236-518-2711  |  RJ45Thompson@gmail.com  |  " + LOCATION + ", Canada"); st["y"] -= 10.2
     c.drawString(L, st["y"], "linkedin.com/in/r-j-thompson-9531588  |  github.com/rj45Thompson  |  rj45thompson.github.io/anchor-demo"); st["y"] -= 10.2
     c.drawString(L, st["y"], "Canadian citizen, no sponsorship needed. Open to remote, relocation or contract."); st["y"] -= 6
     c.setStrokeColor(HEADC); c.setLineWidth(1.0); c.line(L, st["y"], R, st["y"]); st["y"] -= 12
