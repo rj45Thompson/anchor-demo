@@ -9,10 +9,10 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, PLACED, MACHINES, WALK, ROOM, HALL, DOORS} from './places.js';
+import {walkRound, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA} from './places.js';
 import {BOARD} from './school.js';
 import {QUAKE_BOARD} from './quakeroom.js';
-import {PUZZLE_BOARD} from './puzzleroom.js';   // where the machines stand and where players may walk
+import {PUZZLE_BOARD, CAMERA_BOARD} from './puzzleroom.js';   // where the machines stand and where players may walk
 import {buildHall, createMood} from './hall.js';
 
 // lobby-run-anim: walk speed follows how far the stick is pushed (keys are a full push)
@@ -57,7 +57,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function build() {
     if (built) return; built = true;
     hall = buildHall(V, root, {high: DETAIL === 'high'}); mood = createMood(V, ORG);
-    board = ROOM !== 'hall' ? signBoard(3.4, 2.1, -6.4, 5.0, -6.4) : signBoard(3.4, 2.1, -7.1, 7.1, -8.0); root.add(board.mesh); board.refresh = ROOM !== 'hall' ? () => board.set(ROOM === 'puzzle' ? PUZZLE_BOARD : ROOM === 'quake' ? QUAKE_BOARD : BOARD) : () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    board = ROOM !== 'hall' ? signBoard(3.4, 2.1, -6.4, 5.0, -6.4) : signBoard(3.4, 2.1, -7.1, 7.1, -8.0); root.add(board.mesh); board.refresh = ROOM !== 'hall' ? () => board.set(ROOM === 'puzzle' ? (CAMERA ? CAMERA_BOARD : PUZZLE_BOARD) : ROOM === 'quake' ? QUAKE_BOARD : BOARD) : () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
     const warm = new T.PointLight(ROOM === 'puzzle' ? 0xffd9f0 : ROOM === 'quake' ? 0xffb070 : 0x22e4ff, ROOM === 'puzzle' ? 8 : 45, 30, 1.4), cool = new T.PointLight(ROOM === 'puzzle' ? 0xd9ecff : ROOM === 'quake' ? 0xb8c8e8 : 0xff2fb3, ROOM === 'puzzle' ? 8 : 45, 26, 1.4);   // neon from both wings
     const wing = ROOM !== 'hall' ? 6 : 15; warm.position.set(-wing, 5, -1); cool.position.set(wing, 5, -1); if (ROOM === 'hall') for (const l of [warm, cool]) { l.distance = 48; l.intensity = 75; } root.add(warm, cool);
   }
@@ -147,7 +147,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const nm = $('#lName').value || save.data.name || ('Hunter' + Math.floor(100 + Math.random() * 900));
     $('#lName').value = nm; if (save.data.name !== nm.slice(0, 14)) { save.data.name = nm.slice(0, 14); save.save('name'); }
     const a = avatar(LOCAL_ID); a.name = nm; a.party = 0; dress(a, c); a.x = a.tx = at.x; a.z = a.tz = at.z; a.f = a.tf = at.f || 0;
-    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : ROOM === 'quake' ? 'THE QUAKE ROOM' : ROOM === 'puzzle' ? 'THE PUZZLE ROOM' : 'ARCADE'; open = true; attach(); ui();
+    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : ROOM === 'quake' ? 'THE QUAKE ROOM' : ROOM === 'puzzle' ? (CAMERA ? 'THE CAMERA ROOM' : 'THE PUZZLE ROOM') : 'ARCADE'; open = true; attach(); ui();
     return a;
   }
   // UC-HUB 1a: dial the lobby server; the local hero keeps walking meanwhile. Resolves the link, or throws (the hub stays local).
@@ -170,7 +170,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const a = me(), at = a ? {x: a.x, z: a.z, f: a.tf} : {x: 0, z: 0, f: 0}; pendId = null; carry = null;
     avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
     const l = avatar(LOCAL_ID); l.name = $('#lName').value; dress(l, ch); l.x = l.tx = at.x; l.z = l.tz = at.z; l.f = l.tf = at.f;
-    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : ROOM === 'quake' ? 'THE QUAKE ROOM' : ROOM === 'puzzle' ? 'THE PUZZLE ROOM' : 'ARCADE'; ui(); hub.onLost(why);
+    $('#lShard').textContent = ROOM === 'school' ? 'THE LAB' : ROOM === 'quake' ? 'THE QUAKE ROOM' : ROOM === 'puzzle' ? (CAMERA ? 'THE CAMERA ROOM' : 'THE PUZZLE ROOM') : 'ARCADE'; ui(); hub.onLost(why);
   }
   function leave() { $('#lNote').textContent = ''; noteT = 0; open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
   const send = (m) => link && link.send(m);
