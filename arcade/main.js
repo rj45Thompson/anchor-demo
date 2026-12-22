@@ -167,7 +167,7 @@ function start() {
   // every machine by name (an upright phone sees only the near ones): a press walks there and plays. In the hall each name carries one
   // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)
   const PITCH = {bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
-    dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show', bomber: 'drop bombs, trap your friends',
+    dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show, bots fill your seats', bomber: 'drop bombs, trap your friends',
     doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', ogtd: 'build, combine elements, hold the castle', severance: 'it hears you breathe: hold still', ringroll: 'camera skee-ball: roll underhand, up to four players', 
     // restore when whomp/ is rebuilt: whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device',
     dragrace: 'a quarter mile: launch, shift, win cash',
