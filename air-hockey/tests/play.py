@@ -1,0 +1,87 @@
+# py -3 air-hockey/tests/play.py  (headless system Chrome; one browser at a time)
+import sys, re, os, urllib.request; sys.path.insert(0, os.path.dirname(__file__))
+from _common import *
+from playwright.sync_api import sync_playwright
+fails = []
+def ok(c, m):
+    print(('ok   ' if c else 'FAIL ') + m); (None if c else fails.append(m))
+srv, port = serve(); BASE = f'http://127.0.0.1:{port}/air-hockey/index.html'
+def page(b, w, h, touch=False, perms=None, fake_cam=False):
+    c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch, device_scale_factor=1, permissions=perms or [])
+    p = c.new_page(); errs = []; p.errs = errs
+    p.on('pageerror', lambda e: errs.append(str(e)[:200])); p.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' and '404' not in m.text else None)
+    return c, p
+def ready(p, q):
+    p.goto(f'{BASE}?{q}'); p.wait_for_function('window.__ahReady', timeout=30000)
+
+# 0) every glb / image / sound the manifest names exists (200)
+src = open(os.path.join(ROOT, 'air-hockey', 'assets.js'), encoding='utf8').read()
+urls = sorted(set(re.findall(r"'((?:models|art)/[^']+)'", src))) + ['sfx/sfx.json', 'howto.txt', 'fonts/PixelOperator-Bold.ttf', 'ui/plate.svg', 'ui/ring.svg']
+bad = [u for u in urls if urllib.request.urlopen(f'http://127.0.0.1:{port}/air-hockey/{u}').status != 200]
+ok(not bad and len(urls) > 20, f'manifest urls all 200 ({len(urls)} files)')
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=CHROME, args=ARGS)
+    # 1) PC 1280x720: 1 keyboard human + 3 bots
+    c, p = page(b, 1280, 720); ready(p, 'seed=5'); p.wait_for_timeout(300)
+    ok(p.is_visible('#cover') and p.inner_text('#how').count('?') >= 3, 'cover shows the how-to card')
+    p.click('#m1'); p.wait_for_timeout(400)
+    ok(p.evaluate('window.__ah.mode') == 'one' and p.evaluate('window.__ah.human()') == [True, False, False, False], 'PC: 1 keyboard human + 3 bots')
+    u0 = p.evaluate('window.__ah.S.pads[0].u'); p.keyboard.down('ArrowRight'); p.wait_for_timeout(500); p.keyboard.up('ArrowRight')
+    ok(p.evaluate('window.__ah.S.pads[0].u') > u0 + 5, 'keyboard moves seat 1 paddle')
+    ok(p.evaluate('window.__ah.S.pads[1].tu !== undefined'), 'bots run the other seats')
+    ok(p.evaluate('window.__ah.fast(20) > 5') , 'match runs')
+    ok(not p.errs, 'PC: no page errors ' + str(p.errs[:2])); c.close()
+    # 2) attract: bots only, to the end
+    c, p = page(b, 1280, 720); ready(p, 'seed=7&mute=1'); p.click('#mb'); p.wait_for_timeout(300)
+    ok(p.evaluate('window.__ah.human()') == [False] * 4, 'attract has no humans')
+    p.evaluate('window.__ah.fast(400)'); p.wait_for_timeout(400)
+    ok(p.evaluate('window.__ahDone === true') and p.is_visible('#over'), 'attract match runs to the end and shows the result')
+    ok(not p.errs, 'attract: 0 page errors ' + str(p.errs[:2])); c.close()
+    # 3) phones: touch emulation at both orientations, real touch events on the pad
+    for (w, h, name) in [(412, 915, 'portrait'), (915, 412, 'landscape')]:
+        c, p = page(b, w, h, touch=True); ready(p, 'seed=9&mute=1'); p.touchscreen.tap(w // 2, h // 2 if False else int(p.locator('#m1').bounding_box()['y'] + 20)) if False else p.tap('#m1'); p.wait_for_timeout(500)
+        ok(p.evaluate('window.__ah.mode') == 'one' and p.is_visible('#pad'), f'{name}: one-phone start, pad visible')
+        r = p.locator('#pad').bounding_box(); ok(r['width'] >= 200 and r['height'] >= 200, f"{name}: pad is big ({int(r['width'])}x{int(r['height'])})")
+        cdp = c.new_cdp_session(p)
+        def tch(t, x, y): cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y}] if t != 'touchEnd' else []})
+        tch('touchStart', r['x'] + 20, r['y'] + r['height'] - 20); p.wait_for_timeout(120); tch('touchMove', r['x'] + r['width'] - 20, r['y'] + r['height'] - 20)
+        p.wait_for_timeout(80); t = p.evaluate('window.__ah.inp[0]'); ok(t is not None and t['x'] > 80, f"{name}: touch drag far right -> target x {t and round(t['x'])} (no smoothing: target = finger)")
+        p.wait_for_timeout(700); ok(p.evaluate('window.__ah.S.pads[0].u') > 70, f"{name}: paddle follows the finger")
+        tch('touchMove', r['x'] + 20, r['y'] + 20); p.wait_for_timeout(80); t = p.evaluate('window.__ah.inp[0]'); v = p.evaluate('window.__ah.S.R.zone')
+        ok(t['y'] <= v + 0.01 and t['x'] < 20, f"{name}: finger at far top-left is clamped to own side (target y {t['y']:.1f} <= zone {v})"); tch('touchEnd', 0, 0)
+        ok(not p.errs, f'{name}: 0 page errors ' + str(p.errs[:2])); c.close()
+    # 4) phone pad relay path with a fake relay host script (never the real relay)
+    c, p = page(b, 1280, 720); ready(p, f'seed=4&mute=1&relay=http://127.0.0.1:{port}/air-hockey/tests/fakerelay'); p.click('#mp'); p.wait_for_selector('#join:not([hidden])', timeout=5000)
+    ok(p.inner_text('#code') == 'TEST', 'phones: join code shown'); p.click('#jgo'); p.wait_for_timeout(300)
+    p.evaluate('window.__fakePad.axes[0]=1'); u0 = p.evaluate('window.__ah.S.pads[1].u'); p.wait_for_timeout(600)
+    ok(p.evaluate('window.__ah.human()')[1] and p.evaluate('window.__ah.S.pads[1].u') != u0, 'fake phone pad a[0] moves seat 2')
+    p.evaluate('window.__fakePad.axes[0]=0; window.__fakePad.buttons[0].pressed=true'); p.wait_for_timeout(200)
+    ok(p.evaluate('window.__ah.S.picks[1]') >= 0, 'phone button picks a freeze target'); ok(not p.errs, 'phones: 0 page errors ' + str(p.errs[:2])); c.close()
+    b.close()
+    # 5) camera with a fake camera stream (the page uses fake landmarks; the browser flags prove getUserMedia works with the fake device)
+    b = pw.chromium.launch(executable_path=CHROME, args=ARGS + ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
+    c, p = page(b, 412, 915, touch=True, perms=['camera']); p.add_init_script("""
+      window.__hand = [0.7, 0.4]; const XS = 0.5, S = 0.07;
+      window.__pose = (now) => { const st = window.__setup, spec = { x: XS, y: 0.42, s: S };
+        if (st && st.step === 'test' && st.tests[0] && !st.tests[0].done) { const m = st.tests[0].move.id, T = now / 1000;
+          if (m === 'raise') { spec.lw = [XS - 0.08, 0.2]; spec.rw = [XS + 0.08, 0.2]; } if (m === 'left') spec.lw = [XS - 0.2, 0.5]; if (m === 'right') spec.rw = [XS + 0.2, 0.5];
+          if (m === 'swing') { spec.rw = [XS + 0.1, 0.25 + 0.4 * (0.5 + 0.5 * Math.sin(T * 14))]; spec.lw = [XS - 0.1, 0.6]; } }
+        else spec.rw = window.__hand; return [spec]; };""")
+    ready(p, 'seed=6&fake=1&mute=1'); cam_ok = p.evaluate("navigator.mediaDevices.getUserMedia({video:true}).then(s=>s.getTracks().length>0).catch(()=>false)")
+    ok(cam_ok, 'Chromium fake camera device available'); p.tap('#mc')
+    p.wait_for_function("window.__setup && (window.__setup.step==='place'||window.__setup.step==='allow')", timeout=5000)
+    if p.evaluate("window.__setup.step==='allow'"): p.click('#cs-go'); p.wait_for_timeout(300)
+    p.click('#cs-go'); p.wait_for_function("window.__setup.step==='test'", timeout=10000); p.wait_for_function("window.__setup.step==='ready'", timeout=60000); p.click('#cs-go'); p.wait_for_timeout(500)
+    ok(p.evaluate('window.__ah.mode') == 'camera' and p.evaluate('window.__ah.S.pads[0].mag'), 'camera: match starts, seat 1 has the magnetic paddle')
+    p.evaluate('window.__hand=[0.85,0.4]'); p.wait_for_timeout(1200); ur = p.evaluate('window.__ah.S.pads[0].u'); p.evaluate('window.__hand=[0.2,0.4]'); p.wait_for_timeout(1200); ul = p.evaluate('window.__ah.S.pads[0].u')
+    ok(ur > ul + 15, f'camera: hand position steers the paddle (right u={ur:.0f} left u={ul:.0f})')
+    ok(not p.errs, 'camera: 0 page errors ' + str(p.errs[:2])); c.close(); b.close()
+    # 6) camera denied -> falls back cleanly to the cover
+    b = pw.chromium.launch(executable_path=CHROME, args=ARGS)
+    c, p = page(b, 412, 915, touch=True); ready(p, 'seed=6&mute=1'); p.tap('#mc'); p.wait_for_function("window.__setup", timeout=5000)
+    if p.evaluate("window.__setup.step==='allow'"): p.click('#cs-go'); p.wait_for_timeout(1500)
+    ok(p.is_visible('#cs'), 'camera denied: setup stays up with a message'); txt = p.inner_text('#cs p'); ok(len(txt) > 10, 'camera denied: says why (' + txt[:50] + ')')
+    p.click('#cs-alt'); p.wait_for_timeout(300); ok(p.is_visible('#cover') and p.inner_text('#msg') != '', 'camera denied: back to the cover with a hint')
+    p.tap('#m1'); p.wait_for_timeout(400); ok(p.evaluate('window.__ah.mode') == 'one', 'camera denied: 1 PLAYER still starts'); ok(not p.errs, 'denied: 0 page errors ' + str(p.errs[:2])); c.close(); b.close()
+print('\nFAILED: ' + '; '.join(fails) if fails else '\nALL PASS'); sys.exit(1 if fails else 0)

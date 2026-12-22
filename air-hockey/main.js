@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.
 const COLORS = ['#e0703f', '#4aa3b5', '#e8c04a', '#8bb35a'], PU_NAME = { multi: 'MORE PUCKS', shield: 'SHIELD WALL', freeze: 'FREEZE', big: 'GIANT PADDLE', magnet: 'MAGNET', heart: 'EXTRA LIFE', star: 'STAR' };
 const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer:fine)').matches;
 const LOW = TOUCH || Math.min(innerWidth, innerHeight) < 520;
-const RELAY = Q.get('relay') || 'https://phonepad-relay.tami-play.workers.dev';
+const relayQ = Q.get('relay'), RELAY = relayQ && /^http:\/\/(127\.0\.0\.1|localhost):\d+(\/|$)/.test(relayQ) ? relayQ.replace(/\/$/, '') : 'https://phonepad-relay.tami-play.workers.dev';   // only a local test relay may replace the real one
 const t3 = (x, y) => [x - 50, 50 - y];                       // table world (x right, y up the page from seat 0) -> three (x, z)
 let S = null, mode = 'cover', human = [false, false, false, false], names = [], skills = [], hub = null, lock = null, setup = null, phones = null, camTarget = null;
 let scene, camera, renderer, objs = null, thumbs = {}, mats = {}, models = {}, shakeAmt = 0, flash = 0, toastT = 0, fastForward = false, last = performance.now(), over = false;
@@ -170,7 +170,7 @@ function buildInputs(dt) {
     else tg = stickTarget(S, s, axes[s][0], axes[s][1], dt);
     inp[s] = { x: tg.x, y: tg.y, pick: picks[s] };
   }
-  return inp;
+  window.__ah && (window.__ah.inp = inp); return inp;
 }
 
 // ---------------------------------------------------------------- events from state changes (core is headless: no event stream)
@@ -215,7 +215,7 @@ async function openJoin() {
 function openCamera() {
   if (!setup) setup = new CamSetup({ players: 1, source: Q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE KEYBOARD OR TOUCH',
     onReady: (h, l) => { hub = h; lock = l; startMatch('camera'); }, onCancel: () => { $('cover').hidden = false; $('msg').textContent = 'No camera. 1 PLAYER works with keys, mouse or touch.'; } });
-  $('cover').hidden = true; setup.open();
+  window.__setup = setup; $('cover').hidden = true; setup.open();
 }
 function camRead(now) {
   const p = hub.poll(now)[0]; if (!p || !lock) return; const c = cursor(p, lock, 0), useL = p.rw.v < 0.35 && p.lw.v >= 0.35, h = useL ? c.l : c.r; camTarget = cameraTarget(0, h.x, 1 - h.y);
