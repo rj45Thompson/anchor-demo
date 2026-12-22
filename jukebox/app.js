@@ -675,13 +675,13 @@ async function startSong(live = null) {
   if (!activeSeats().length) return;
   // The 3D stage loads after the menu is up. Building it takes seconds of the page's
   // time, so a song started before it is ready would freeze for those seconds mid-song
-  // (and the split screen needs it): wait for it first, at most 25 s.
+  // (and the split screen needs it): wait for it first, at most 4 s.
   if (!app.bandDone && app.bandReady && !live) {
     app.starting = true;
     const label = els.maction.textContent;
     els.maction.textContent = "Setting up the stage...";
     els.maction.disabled = true;
-    await Promise.race([app.bandReady, new Promise((r) => setTimeout(r, 25000))]);
+    await Promise.race([app.bandReady, new Promise((r) => setTimeout(r, 4000))]);   // 4G: PLAY waits 4 s for the stage at most, the song starts without it
     app.starting = false;
     els.maction.textContent = label;
     renderMenu();
@@ -1417,7 +1417,7 @@ async function boot() {
     app.part = PART_LIST.includes(savedPart) ? savedPart : "guitar";
     for (const b of els.parts.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.part === app.part));
     app.level = LEVELS[saved] ? saved : "medium";
-    await loadBundle(song);
+    await loadBundle(song || "rock-city-ransom");   // first visit: the lightest song (0.9 MB), so PLAY is ready on a slow line
   } catch (e) {
     console.error("song:", e);
     songFailed();
