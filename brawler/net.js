@@ -2,6 +2,8 @@
 // The host's browser runs the game. The guest sends what they are pressing and draws what the host sends back.
 // Imported only when someone opens the Online menu, so the game never waits on the CDN.
 const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
+// three busy public relays instead of the library's long default list (one dead relay used to leave the host waiting for ever)
+const RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ABC[b % ABC.length]).join('');
 
@@ -23,11 +25,11 @@ function localRoom(code) {
 // h: onGuest() / onGuestGone() / onInput(input) / onAsk(request) for the host; onWelcome() / onSnap(snapshot) / onFull() / onHostGone() for the guest
 export async function openRoom(code, host, h) {
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && new URLSearchParams(location.search).get('net') === 'local';
-  let room;
+  let room, T = null;
   if (local) room = localRoom(code);
   else {
-    const {joinRoom} = await import(TRYSTERO);
-    room = joinRoom({appId: 'anchor-demo-suds-and-thunder'}, 'st-' + code);
+    T = await import(TRYSTERO);
+    room = T.joinRoom({appId: 'anchor-demo-suds-and-thunder', relayConfig: {urls: RELAYS, redundancy: 3}, relayUrls: RELAYS, relayRedundancy: 3}, 'st-' + code);
   }
   const act = (name, on) => { const a = room.makeAction(name); a.onMessage = (data, meta) => on?.(data, meta.peerId); return a; };
   const send = (a, data, target) => a.send(data, target ? {target} : undefined).catch((e) => console.warn('Suds & Thunder online: a message was not sent', e));
@@ -48,6 +50,7 @@ export async function openRoom(code, host, h) {
   };
   return {
     get joined() { return !!peer; },
+    relayOk: () => !T || Object.values(T.getRelaySockets?.() || {}).some((w) => w.readyState === 1),
     sendInput: (d) => { if (!host && peer) send(inp, d, peer); },
     ask: (d) => { if (!host && peer) send(ask, d, peer); },
     sendSnap: (d) => { if (host && peer) send(snap, d, peer); },

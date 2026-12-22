@@ -171,7 +171,7 @@ function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.string
 const ROSTER = [['mags', 'Suds'], ['dez', 'Thunder'], ['kai', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
 const BLURB = {mags: "Wren's big sister, Nana Bea's granddaughter. Quick hands, a short fuse.", dez: 'Boxer from the Iron Lung Gym. Owes Nana Bea ten years of ironing. Takes one, gives two.', kai: 'Orange robes. Patient, then very sudden.',
   karate: 'Grey suit. Kicks first and does not talk.', coach: 'Trainer\'s jacket. Reads you, then counters.', baker: 'Butcher\'s apron. Slow, huge, unmoved.'};
-function showSelect(players, done, picked = []) {
+function showSelect(players, done, picked = [], from = showTitle) {
   mode = 'title';
   const who = players > 1 ? `Player ${picked.length + 1}: pick your fighter` : 'Pick your fighter';
   let at = Math.max(0, ROSTER.findIndex(([k]) => !picked.includes(k)));
@@ -186,13 +186,13 @@ function showSelect(players, done, picked = []) {
     cards.forEach((c, j) => c.classList.toggle('on', j === i));
     $('#fight').textContent = `Fight as ${n}`;
   };
-  const pick = (i) => { const next = [...picked, ROSTER[i][0]]; if (next.length < players) showSelect(players, done, next); else done(next); };
+  const pick = (i) => { const next = [...picked, ROSTER[i][0]]; if (next.length < players) showSelect(players, done, next, from); else done(next); };
   cards.forEach((c, i) => {
     c.addEventListener('focus', () => show(i)); c.addEventListener('mouseenter', () => show(i));
     c.onclick = () => { const split = $('.pv').offsetParent !== null; if (!split || at === i || !touchy) pick(i); else show(i); };
   });
   $('#fight').onclick = () => pick(at);
-  $('#back').onclick = showTitle;
+  $('#back').onclick = () => from();
   show(at); if (!touchy) cards[at].focus();
 }
 // what to call a player: the fighter they picked
@@ -352,7 +352,7 @@ function showTitle(pressed) {
   $('#options').onclick = showOptions;
 }
 // New story: the old run is only thrown away once a fighter is chosen
-function newStory(n) { showSelect(n, (picked) => { localStorage.removeItem(SAVE_KEY); begin(n, null, picked); }); }
+function newStory(n) { showSelect(n, (picked) => { localStorage.removeItem(SAVE_KEY); begin(n, null, picked); }, [], () => showCount(null)); }
 function showCount(save) {
   panel(`<h2>${save ? 'Continue' : 'Story'}: how many?</h2><div class="rows">
       <button class="plate lg red" id="p1">One player</button>
@@ -492,6 +492,15 @@ async function loadNet() {
   try { return await import('./net.js'); }
   catch (e) { console.error('Suds & Thunder: the online part did not load', e); showOnline('Online play could not load. Check your connection and try again.'); return null; }
 }
+// 8 s after opening a room: if no relay has answered nobody can ever find us, so say so and offer a retry instead of waiting for ever
+function watchRelays(N, room, retry, extra) {
+  setTimeout(() => {
+    if (!net || net.room !== room || room.joined || room.relayOk()) return;
+    const m = $('#panel .msg'); if (!m) return;
+    m.innerHTML = 'The matchmaking relays are not answering. Check your connection, then try again.<br><button class="plate red" id="retry">Retry</button>';
+    $('#retry').onclick = retry; extra?.();
+  }, 8000);
+}
 async function hostRoom(versus = false) {
   const N = await loadNet(); if (!N) return;
   const code = new URLSearchParams(location.search).get('code') || N.newCode(), save = versus ? null : readSave();
@@ -520,6 +529,7 @@ async function hostRoom(versus = false) {
       },
     });
     net = {role: 'host', room, N};
+    watchRelays(N, room, () => { leaveNet(); hostRoom(versus); }, () => { const b = $('#go'); if (b) { b.disabled = false; b.textContent = 'Retry'; b.onclick = () => { leaveNet(); hostRoom(versus); }; } });
     $('#go').onclick = () => { if (net?.room.joined) { if (versus) beginVersus(); else begin(2, save); } };
   } catch (e) { console.error('Suds & Thunder: could not open a room', e); showOnline('Could not open a room. Check your connection and try again.'); }
 }
@@ -536,6 +546,7 @@ async function joinRoom(code) {
       onSnap: guestSnap,
     });
     net = {role: 'guest', room, N};
+    watchRelays(N, room, () => { leaveNet(); joinRoom(code); }, null);
   } catch (e) { console.error('Suds & Thunder: could not join the room', e); showOnline('Could not join. Check the code and your connection.'); }
 }
 function guestSnap(s) {

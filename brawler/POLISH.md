@@ -205,3 +205,4 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - 12-21 Upper/lower layers: Actor.playLayer (arms/chest/head over the legs); walk while throwing a hand blow, guard-walk while blocking at 30% speed; tests/bots+duel balance holds.
 - 12-21 Foot-lock IK (Actor._footLock, two-bone, pins a planted foot) + stride scale 0.8 in fighter.json: planted foot 1.8 -> 0.2 u/s (footslide limit now 0.5). Kick clips / Suds arm check still open.
 - 12-21 Street walls: spin, meat-row, docks now use the 1536x768 pictures (ART_PX 1181/1210/1573, lamp positions re-measured from the pictures).
+- 12-21 G-suds-1: online uses 3 relays and shows Retry after 8 s of dead relays (tests/relaydown.py); +12 px between menu plates; Back from the fighter pick returns to the player-count screen; phone FEEL TEST tests/feeltouch.py (844x390, notch, real touch): foe bar moved clear of the shared back arrow. Seen but open: a bark can sit under the CLOSE-UP button.
