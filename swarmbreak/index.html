@@ -542,6 +542,7 @@ const PH_COL = [0xffc21a, 0xff7a2f, 0xff2a1a], PH_NAME = ['', 'PHASE 2', 'FINAL 
 const tgEdge = new T.MeshBasicMaterial({color: 0xff2a1a, transparent: true, opacity: .75, depthWrite: false, side: T.DoubleSide}), tgFill = new T.MeshBasicMaterial({color: 0xff2a1a, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide});
 const tgDisc = new T.CircleGeometry(1, 44).rotateX(-Math.PI / 2), tgRim = new T.RingGeometry(.95, 1, 56).rotateX(-Math.PI / 2), tgLane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5);
 const decals = [];
+let atkId = 0;
 // kind: 'disc' (radius sx, fills in over dur), 'lane' (width sx, length sz, fills along its length), 'wave' (a ring that races outward and fades)
 function decal(kind, x, z, sx, sz, ang, dur, col) {
   const g = new T.Group(); g.position.set(x, .07, z); g.rotation.y = ang; root.add(g);
@@ -570,7 +571,7 @@ function bossGlow(f, k, hex) {
 function bossHitPlayers(x, z, r) { for (const p of players) if (p.alive && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) down(p); }
 function startAtk(f, tgt, ang, live) {
   const kind = f.bk, ph = f.ph, pool = BOSS_ATK[kind].slice(0, 2 + ph).filter((t) => t !== f.last && (t !== 'summon' || foes.length < 22));
-  const type = pool[Math.floor(Math.random() * pool.length)], tel = type === 'volley' ? D.tell : Math.max(.75, Math.min(1, D.tell * .8)), a = f.atk = {type, stage: 'tel', t: 0, tel, aim: ang, dec: []};
+  const type = pool[Math.floor(Math.random() * pool.length)], tel = type === 'volley' ? D.tell : Math.max(.75, Math.min(1, D.tell * .8)), a = f.atk = {id: ++atkId, type, stage: 'tel', t: 0, tel, aim: ang, dec: []};
   if (type === 'volley') { const rage = ph > 0; a.n = Math.max(3, Math.round((rage ? 10 : 7) * D.volley)); a.gap = rage ? .3 : .24; }
   else if (type === 'charge') a.dec.push(decal('lane', f.x, f.z, f.r * 1.9, 26, ang, tel));
   else if (type === 'slam') { a.R = f.r + 3.4; a.dec.push(decal('disc', f.x, f.z, a.R, 0, 0, tel)); }
@@ -963,6 +964,13 @@ async function goOnline(code, host = !code) {
   } else { $('#go').disabled = true; $('#go').textContent = 'Waiting for the host…'; $('#link').textContent = 'Room ' + code; }
 }
 $('#online').onclick = () => goOnline().catch((e) => { console.error(e); $('#link').textContent = 'Online play could not start. Check your connection.'; });
+// boss telegraph state for guests: [phase, hit flash, attack | 0]; attack = [id, type, stage, t, tel, aim, R, cone width, ...spot x,z]
+const ATK_T = ['volley', 'charge', 'slam', 'summon', 'shells'], ATK_S = ['tel', 'go', 'rec'];
+function bossSnap() {
+  const f = foes.find((q) => q.boss && q.bk); if (!f) return 0;
+  const a = f.atk, r2 = (v) => Math.round(v * 100) / 100;
+  return [f.ph || 0, r2(f.hitF || 0), a ? [a.id, ATK_T.indexOf(a.type), ATK_S.indexOf(a.stage), r2(a.t), r2(a.tel), r2(a.aim), r2(a.R || 0), a.n ? r2(a.n * a.gap) : 0, ...(a.spots || []).flatMap(([x, z]) => [r2(x), r2(z)])] : 0];
+}
 function snapshot() {
   const r2 = (v) => Math.round(v * 100) / 100;
   return {md: mode, st: state, pz: paused, r: room, x: exitDoor ? DOORS.indexOf(exitDoor) : -1, cut: cut.uCut.value.toArray(), left: queue.length,
@@ -970,6 +978,7 @@ function snapshot() {
     f: foes.map((f) => [f.id ??= ++fid, f.kind || Object.keys(bosses).find((k) => bosses[k] === f.boss), r2(f.x), r2(f.z), f.hp, f.max || 0]),
     s: shots.map((b) => [r2(b.m.position.x), r2(b.m.position.z), r2(b.m.rotation.y), b.p.i]),
     e: enemyShots.map((b) => [r2(b.m.position.x), r2(b.m.position.z)]),
+    bs: bossSnap(),
     it: items.map((i) => [i.kind, r2(i.g.position.x), r2(i.g.position.z)]), m: mines.map((m) => [r2(m.x), r2(m.z)])};
 }
 function hostNet(dt) {
@@ -978,8 +987,47 @@ function hostNet(dt) {
   if ((netT -= dt) <= 0 && net.peers.size) { netT = .066; net.sendSnap(snapshot()); }
 }
 let gs = null, gRoom = -1;
+// guest side of the boss fight: the same floor decals, wind-up glow and phase banner, driven by the host's attack state (progress is interpolated locally between snapshots)
+const gb = {ph: -1, id: 0, a: null, dec: [], t: 0, cone: 0};
+function guestAtkEnd() { for (const d of gb.dec) killDecal(d); gb.dec = []; gb.a = null; gb.id = 0; tell.visible = false; }
+function guestBoss(b, f) {
+  if (!b || !f) { if (gb.a || gb.dec.length) guestAtkEnd(); gb.ph = -1; if (f?.boss) { f.boss.g.scale.setScalar(1); bossGlow(f, 0, 0); } return; }
+  const [ph, hf, a] = b; f.hitF = hf;
+  if (gb.ph >= 0 && ph > gb.ph) { f.bk ||= Object.keys(bosses).find((k) => bosses[k] === f.boss); say(BOSS_LINES[f.bk]?.[ph] || '', 2.4, true); pop(PH_NAME[ph], '#' + PH_COL[ph].toString(16).padStart(6, '0')); flash('#ff2a1a', .35); shake = Math.max(shake, 1); burst(f.x, 2, f.z, 90, PH_COL[ph]); sprite('flash', f.x, 2.5, f.z, 12, .6, PH_COL[ph]); decal('wave', f.x, f.z, 9, 0, 0, .6, PH_COL[ph]); }
+  gb.ph = ph; f.ph = ph;
+  if (!a) { if (gb.a || gb.dec.length) guestAtkEnd(); return; }
+  const [id, ti, si, t, tel, aim, R, cone] = a, type = ATK_T[ti], stage = ATK_S[si], spots = []; for (let i = 8; i + 1 < a.length; i += 2) spots.push([a[i], a[i + 1]]);
+  if (id !== gb.id) {   // a new attack: draw its floor warning at the progress the host reports
+    guestAtkEnd(); gb.id = id; gb.a = {type, stage, tel, aim, R, spots}; gb.t = t; gb.cone = cone;
+    if (stage === 'tel') {
+      if (type === 'charge') gb.dec.push(decal('lane', f.x, f.z, f.r * 1.9, 26, aim, tel));
+      else if (type === 'slam') gb.dec.push(decal('disc', f.x, f.z, R, 0, 0, tel));
+      else if (type === 'summon') gb.dec.push(decal('disc', f.x, f.z, f.r + 2.2, 0, 0, tel, 0xffc21a));
+      else if (type === 'shells') for (const [x, z] of spots) gb.dec.push(decal('disc', x, z, 2.1, 0, 0, tel));
+      for (const d of gb.dec) d.t = t;
+    }
+  } else {
+    const o = gb.a;
+    if (o.stage === 'tel' && stage !== 'tel') {   // the wind-up ended: the floor warning goes and the blow lands
+      for (const d of gb.dec) killDecal(d); gb.dec = [];
+      if (type === 'slam') { decal('wave', f.x, f.z, R * 1.1, 0, 0, .45); burst(f.x, .4, f.z, 60, 0xb59a73); shake = Math.max(shake, .9); }
+      else if (type === 'shells') for (const [x, z] of spots) { decal('wave', x, z, 2.6, 0, 0, .35); burst(x, .4, z, 24, 0xb59a73); }
+      tell.visible = false;
+    }
+    o.stage = stage; if (Math.abs(gb.t - t) > .08) gb.t = t; for (const d of gb.dec) if (Math.abs(d.t - t) > .08) d.t = t;
+  }
+}
+function guestBossLook(f, dt) {
+  const a = gb.a; if (!f?.boss) return;
+  if (a?.stage === 'tel') gb.t += dt;
+  const ph = Math.max(0, gb.ph), k = a?.stage === 'tel' ? Math.min(1, gb.t / a.tel) : 0, swell = 1 + .015 * Math.sin(clock * 3) + k * .07 * (.6 + .4 * Math.sin(clock * 24)) + (f.hitF || 0) * .25;
+  f.boss.g.scale.setScalar(swell);
+  bossGlow(f, [.05, .12, .2][ph] + k * .4 * (.6 + .4 * Math.sin(clock * 22)) + (f.hitF || 0) * 3, f.hitF > 0 ? 0xffffff : k > 0 ? 0xff2a1a : PH_COL[ph]);
+  if (a && a.stage !== 'rec' && (a.type === 'charge' || a.type === 'volley')) f.boss.g.rotation.y = a.aim;
+  if (a?.type === 'volley' && a.stage === 'tel') { f.aim = a.aim; showTell(f, gb.cone, a.tel - gb.t); } else tell.visible = false;
+}
 function guestFrame(dt, pads) {
-  clock += dt;
+  clock += dt; tickDecals(dt);
   const got = net.take();
   if (got?.gone) { gs = null; snd.music.pause(); $('#cover').hidden = false; $('#msg').textContent = 'The host left the show.'; $('#go').disabled = false; $('#go').textContent = 'Back to the start'; $('#go').onclick = () => { location.search = ''; }; return; }
   if (got) applySnap(got);
@@ -989,6 +1037,7 @@ function guestFrame(dt, pads) {
   for (const f of foes) { const dx = f.to.x - f.x, dz = f.to.z - f.z; if (dx * dx + dz * dz > .0004) f.ang = Math.atan2(dx, dz); f.x += dx * k; f.z += dz * k;
     if (f.boss) { f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = f.ang || 0; f.boss.mixer.update(dt); f.boss.g.updateMatrixWorld(true); cut.uInv.value.copy(f.boss.g.matrixWorld).invert(); }
     else { f.a.g.position.set(f.x, KINDS[f.kind]?.hover ? KINDS[f.kind].hover + Math.sin(clock * 3 + f.id) * .25 : 0, f.z); f.a.h.group.rotation.y = f.ang || 0; f.a.h.update(dt, clock, true); } }
+  guestBossLook(foes.find((q) => q.boss), dt);
   if ((netT -= dt) <= 0) {
     netT = .05;
     const pad = pads.findIndex((g) => g), mine = players.find((p) => p.dev === 'me');
@@ -1013,13 +1062,14 @@ function applySnap(n) {
     seen.add(id);
     let f = ghosts.get(id);
     if (!f) {
-      if (bosses[kind]) f = {boss: bosses[kind], x, z};
+      if (bosses[kind]) f = {boss: bosses[kind], x, z, r: 2.3, bk: kind};
       else { const a = pools[kind]?.find((q) => !q.used); if (!a) continue; a.used = true; f = {kind, a, x, z}; }
       ghosts.set(id, f);
     }
     f.to = {x, z}; f.hp = hp; f.max = max; (f.boss || f.a).g.visible = true; foes.push(f);
   }
   for (const [id, f] of ghosts) if (!seen.has(id)) { burst(f.x, 1, f.z, f.boss ? 220 : 14); sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : 2.6, .45, 0xff7a2f); if (f.boss) f.boss.g.visible = false; else { f.a.used = false; f.a.g.visible = false; } ghosts.delete(id); }
+  guestBoss(n.bs || null, foes.find((q) => q.boss));
   cut.uCut.value.fromArray(n.cut);
   const all = n.s.map(([x, z, ry, i]) => [x, z, ry, boltGeo, boltMats[i]]).concat(n.e.map(([x, z]) => [x, z, 0, orbGeo, orbMat]));
   while (ghostShots.length < all.length) ghostShots.push(mesh(boltGeo, orbMat, 0, 1.05, 0));
@@ -1260,6 +1310,6 @@ jumbo('SMASHED TV', 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch((e) => { console.error(e); $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>
