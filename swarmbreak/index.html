@@ -266,7 +266,7 @@ function setMuted(v) {
 $('#mute').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
 $('#mute').onclick = (e) => { setMuted(!muted); e.currentTarget.blur(); };
 let sayT = 0;
-let spokeAt = -1e9, voiceOn = localStorage.getItem('swarmbreak-voice') !== '0';
+let lastSpoken = '', spokeAt = -1e9, voiceOn = localStorage.getItem('swarmbreak-voice') !== '0';
 const goodVoice = () => { const all = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)); return all.find((v) => /natural|neural|premium|enhanced/i.test(v.name)) || all.find((v) => /Google US English|Samantha|Daniel/i.test(v.name)) || null; };
 const voiceLabel = () => { $('#voice').textContent = voiceOn ? 'ANNOUNCER ON' : 'ANNOUNCER OFF'; };
 voiceLabel();
@@ -274,7 +274,8 @@ $('#voice').onclick = (e) => { voiceOn = !voiceOn; localStorage.setItem('swarmbr
 function say(t, s = 1.8, spoken = false) {
   $('#say').textContent = t; $('#say').style.opacity = 1; sayT = s;
   const n = performance.now();
-  if (spoken && voiceOn && !muted && window.speechSynthesis && n - spokeAt > 12000) { spokeAt = n; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase()); const v = goodVoice(); if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.volume = .7; speechSynthesis.speak(u); }
+  // the announcer talks only for a boss phase line, only while the show is on screen and running, never the same line twice in a row
+  if (spoken && voiceOn && !muted && window.speechSynthesis && state === 'play' && !paused && document.visibilityState === 'visible' && t !== lastSpoken && n - spokeAt > 12000) { spokeAt = n; lastSpoken = t; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase()); const v = goodVoice(); if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.volume = .7; speechSynthesis.speak(u); }
   if (s >= 1.8) for (const h of hosts) h.emote();
 }
 
@@ -774,7 +775,7 @@ function startRoom() {
   queue.sort(() => Math.random() - .5);
   bossDue = !!R.boss; placeBoss();
   if (room > 0 && !R.boss && !R.prize) layMines(3 + room * 2);
-  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2, !!R.boss);
+  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
 }
 function clearField() {
