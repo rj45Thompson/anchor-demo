@@ -22,6 +22,8 @@ async function withRetry(name, get) {
   }
 }
 async function load() {
+  // the court's painted words (world.js canvas text) are drawn once: the own font must be in before that, never a system face baked in
+  await Promise.all(['500', '700'].map((w) => document.fonts.load(w + ' 38px "Chakra Petch"'))).catch(() => {});
   const url = (f) => new URL('./ui/' + f, import.meta.url);
   await Promise.all(NAMES.map((n) => withRetry(n + '.png', () => new Promise((ok, no) => {
     const im = new Image();
