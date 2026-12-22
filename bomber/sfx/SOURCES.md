@@ -10,3 +10,5 @@ All recordings; nothing is synthesized. Each has a .ogg and a .mp3 (Safari).
 | gong | `tidewall/assets/sound/ceaseFire.ogg` (impactBell_heavy, Kenney Impact Sounds) | CC0, https://kenney.nl; see `tidewall/ASSETS.md` |
 
 `boom`, `crate`, `stone`, `drop`, `kick` and `die` now play from `takes/` (five cuts each, CC0; `takes/CREDITS.md`, rebuild with `tools/sfx_recipe.py`). The single files of those six above are no longer loaded.
+
+`takes/fuse-*`, `blast-*`, `pickup-*`, `champion-1`, `round-1` (added 12-22): cut and layered from Sonniss #GameAudioGDC 2019 recordings and CC0 Kenney / OpenGameArt clips; every source file is listed in `takes/CREDITS-blast.md`. Rebuild with `tools/sfx_recipe_blast.py`. Played by `audio.js` once `main.js` calls `sfx.fuse()`, `sfx.blast()`, `sfx.pickup()`, `sfx.champion()` (see audio-review/bakudan-hooks.patch).
