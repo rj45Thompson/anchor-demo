@@ -20,12 +20,12 @@ Recommendations (core.mjs not changed): (1) in a match with humans, seat bots at
 
 | run | median ms | p95 ms |
 |---|---|---|
-| phone 412x915 dpr2 tier0 throttle4.0x | 17.5 | 34.6 |
-| phone 412x915 dpr2 tier1 throttle4.0x | 34.9 | 52.9 |
-| phone 412x915 dpr2 tier2 throttle4.0x | 34.8 | 52.0 |
-| phone 412x915 dpr2 tier0 no throttle | 17.5 | 18.2 |
-| phone 412x915 dpr2 tier1 no throttle | 17.5 | 18.1 |
-| phone 412x915 dpr2 tier2 no throttle | 17.4 | 18.1 |
-| pc 1280x720 tier1 no throttle | 17.5 | 18.1 |
+| phone 412x915 dpr2 tier0 throttle4.0x | 17.5 | 35.0 |
+| phone 412x915 dpr2 tier1 throttle4.0x | 34.9 | 53.3 |
+| phone 412x915 dpr2 tier2 throttle4.0x | 34.9 | 53.8 |
+| phone 412x915 dpr2 tier0 no throttle | 17.5 | 18.1 |
+| phone 412x915 dpr2 tier1 no throttle | 17.5 | 18.2 |
+| phone 412x915 dpr2 tier2 no throttle | 17.5 | 18.2 |
+| pc 1280x720 tier1 no throttle | 17.5 | 18.2 |
 | pc 1280x720 tier2 no throttle | 17.5 | 18.1 |
-| phone AUTO from tier2 throttle4.0x (final tier) | 17.9 | 52.5 |
+| phone AUTO from tier2 throttle4.0x (final tier) | 18.0 | 52.3 |

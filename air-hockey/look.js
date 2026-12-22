@@ -48,7 +48,7 @@ export class Look {
   cabinet() {                                                      // the real table model: heavy dark cabinet, rim, legs; the playfield is drawn over its baked top
     const t = this.clone('table'); if (!t) return; const inner = t.children[0]; t.scale.set(1, 1, 1);
     const sz = t.userData.size; const wrap = new THREE.Group(); wrap.add(t); wrap.scale.set(TB.sx * 0.8822 / sz.x, TB.sy * 0.5115 / sz.y, TB.sz * 0.9998 / sz.z); wrap.position.y = FLOOR_Y + 0.3 + 0; wrap.position.y = -TB.surf * TB.sy - 0.25;
-    t.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.color.setRGB(0.13, 0.14, 0.2); c.material.envMap = this.env; c.material.envMapIntensity = 1.1; c.material.roughness = 0.38; c.material.metalness = 0.4; c.castShadow = true; c.receiveShadow = true; } });
+    t.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.color.setRGB(0.13, 0.14, 0.2); c.material.envMap = this.env; c.material.envMapIntensity = 0.6; c.material.roughness = 0.45; c.material.metalness = 0.4; c.castShadow = true; c.receiveShadow = true; } });
     this.scene.add(wrap); this.cab = wrap;
   }
   surface() {
@@ -102,7 +102,7 @@ export class Look {
   }
   burst(x, y, z, n, col, spd = 22, up = 12) {
     const c = new THREE.Color(col); for (let i = 0; i < n; i++) { const p = this.sp[this.spi++ % this.NS], a = Math.random() * 6.283, v = spd * (0.3 + Math.random());
-      p.l = 0.35 + Math.random() * 0.4; p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = Math.random() * up; p.c = [c.r * 1.4, c.g * 1.4, c.b * 1.4]; }
+      p.l = 0.35 + Math.random() * 0.4; p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = Math.random() * up; p.c = [c.r * 0.9, c.g * 0.9, c.b * 0.9]; }
   }
   hit(tx, ty, power, seat, wall) {                                  // a puck contact: flash ring + sparks, in the toucher's colour
     const [x, z] = this.t3(tx, ty), col = seat >= 0 ? this.COLORS[seat] : '#cfe6ff', f = this.flash[this.fi++ % this.flash.length]; f.l = 1; f.k = 6 + power * 12; f.m.visible = true; f.m.position.set(x, 0.2, z); f.m.material.color.set(col);
@@ -151,7 +151,7 @@ export class Look {
     this.t = t; const R = this.RULES;
     for (let s = 0; s < 4; s++) {
       const st = this.seat[s], alive = S ? S.alive[s] : true, gh = S && alive ? S.goalHalf(s) : 0; this.led[s] = Math.max(0, this.led[s] - dt * 1.6); const pulse = 0.55 + 0.25 * Math.sin(t * 2.2 + s * 1.7) + this.led[s] * 0.9;
-      st.slot.scale.x = st.led.scale.x = st.tray.scale.x = Math.max(0.001, 2 * gh); st.slot.visible = st.tray.visible = st.led.visible = alive; st.ledMat.opacity = alive ? Math.min(1.4, pulse) : 0.1; st.rim.material.opacity = (alive ? 0.35 : 0.08) + this.led[s] * 0.8;
+      st.slot.scale.x = st.led.scale.x = st.tray.scale.x = Math.max(0.001, 2 * gh); st.slot.visible = st.tray.visible = st.led.visible = alive; st.ledMat.opacity = alive ? Math.min(1.4, pulse) : 0.1; st.rim.material.opacity = (alive ? 0.22 : 0.06) + this.led[s] * 0.8;
       const seg = [[-50, -gh], [gh, 50]]; st.rails.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; });
       this.seatLights[s].intensity = (alive ? 32 : 6) + this.led[s] * 260;
     }
@@ -165,7 +165,7 @@ export class Look {
     // puck trail: the last 16 positions of each puck, in the colour of the last seat to touch it
     if (S) { const T = this.trail.geometry.attributes, tp = T.position.array, tc = T.col.array, ts = T.sz.array; S.pucks.forEach((q, i) => { if (i > 3) return; let h = this.th.get(q); if (!h) { h = []; this.th.set(q, h); } const [x, z] = this.t3(q.x, q.y); if (!h.length || Math.hypot(h[0][0] - x, h[0][1] - z) > 0.7) { h.unshift([x, z]); if (h.length > 16) h.pop(); }
         const c = new THREE.Color(q.last >= 0 ? this.COLORS[q.last] : '#cfe6ff'), sp = Math.min(1, Math.hypot(q.vx, q.vy) / 70);
-        for (let j = 0; j < 16; j++) { const k = i * 16 + j, e = h[j]; if (e) { tp[k * 3] = e[0]; tp[k * 3 + 1] = 0.8; tp[k * 3 + 2] = e[1]; const a = (1 - j / 16) * sp * 0.38; tc[k * 3] = c.r * a; tc[k * 3 + 1] = c.g * a; tc[k * 3 + 2] = c.b * a; ts[k] = 2.4 * (1 - j / 22); } else { tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; } } });
+        for (let j = 0; j < 16; j++) { const k = i * 16 + j, e = h[j]; if (e) { tp[k * 3] = e[0]; tp[k * 3 + 1] = 0.8; tp[k * 3 + 2] = e[1]; const a = (1 - j / 16) * sp * 0.22; tc[k * 3] = c.r * a; tc[k * 3 + 1] = c.g * a; tc[k * 3 + 2] = c.b * a; ts[k] = 1.8 * (1 - j / 22); } else { tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; } } });
       for (let i = S.pucks.length; i < 4; i++) for (let j = 0; j < 16; j++) { const k = i * 16 + j; tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; }
       for (const q of [...this.th.keys()]) if (!S.pucks.includes(q)) this.th.delete(q); T.position.needsUpdate = T.col.needsUpdate = T.sz.needsUpdate = true; }
   }
@@ -186,7 +186,7 @@ export class Look {
     const r = this.renderer, t0 = performance.now(); this.place(dt);
     if (this.tier >= 1 && this.mir.visible) this.mirrorPass();
     r.setRenderTarget(null); r.render(this.scene, this.camera);
-    if (this.tier >= 1 && this.glowOn) { this.glowPass(); this.gq.material = this.comp; this.comp.uniforms.t.value = this.ga.texture; this.comp.uniforms.k.value = this.tier >= 2 ? 1.25 : 1.0; const ao = r.autoClear; r.autoClear = false; r.render(this.gs, this.gc); r.autoClear = ao; }
+    if (this.tier >= 1 && this.glowOn) { this.glowPass(); this.gq.material = this.comp; this.comp.uniforms.t.value = this.ga.texture; this.comp.uniforms.k.value = this.tier >= 2 ? 0.7 : 0.55; const ao = r.autoClear; r.autoClear = false; r.render(this.gs, this.gc); r.autoClear = ao; }
     this.cpu = performance.now() - t0;
   }
   tick(frameMs) {                                                  // adaptive quality: the median of 90 frame times above BUDGET drops one tier (never back up)
