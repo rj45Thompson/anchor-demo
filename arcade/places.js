@@ -118,7 +118,7 @@ export const QUAKE_DOOR = ROOM === 'hall' ? mkDoor({id: 'quakeroom', title: 'QUA
 export const CAMERA_DOOR = ROOM === 'hall' ? mkDoor({id: 'cameraroom', title: 'CAMERA ROOM', sub: 'YOUR HANDS ARE THE CONTROLLER', href: '../camera/', color: 0xa855f7}, -10.4, 5.5, 0.3, 1) : null;
 // the third, the Puzzle room's, at the front middle
 export const PUZZLE_DOOR = ROOM === 'hall' ? mkDoor({id: 'puzzleroom', title: 'PUZZLE ROOM', sub: 'BRIGHT, CUTE BRAIN GAMES', href: '../puzzle/', color: 0xff6fa5}, 0, 5.5, 0, 1) : null;
-export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR, PUZZLE_DOOR] : [DOOR];
+export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR, PUZZLE_DOOR, CAMERA_DOOR] : [DOOR];
 // the working machines on the floor (play3d/list.js), each played from just in front of it
 export const MACHINES = SMALL ? [] : MACHINES3D.map((c) => { const d = c.r + 0.6, a = c.yaw + (c.x < 0 ? 0.8 : -0.8); return {cab: c, x: c.x, z: c.z, yaw: c.yaw, h: c.h, r: c.r, front: {x: +(c.x + Math.sin(a) * d).toFixed(2), z: +(c.z + Math.cos(a) * d).toFixed(2)}}; });
 // RJ 12-17 "Show the arcade where we want YOU (war poster) to put your game in the arcade": a poster on a stand, right of where you walk in
