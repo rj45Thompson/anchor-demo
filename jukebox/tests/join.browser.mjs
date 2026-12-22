@@ -147,7 +147,15 @@ try {
   const press = (sel) => sp.evaluate((s) => document.querySelector(s).click(), sel);
   const mode = async (name) => { await sp.locator("#modes button", { hasText: name }).evaluate((b) => b.click()); await wait(700); };
   const running = (on) => sp.waitForFunction((v) => window.jukebox.running === v, on, { timeout: 40000, polling: 200 }).then(() => true, () => false);
-  const backShown = async () => { await wait(450); return seen("#fsBack"); };
+  // On a phone the shared Back chip tucks itself into a small tab at the top edge after a few seconds (arcade/fit.js, RJ 12-17), so "the way out is there"
+  // means the chip is drawn, or the tab is and one tap on it brings the chip. A song or the singing screen hides the chip itself (visibility), so the tap gets nothing.
+  const backShown = async () => {
+    await wait(450);
+    if (await seen("#fsBack")) return true;
+    if (!(await seen("#fsTab"))) return false;
+    await sp.locator("#fsTab").click(); await wait(450);
+    return seen("#fsBack");
+  };
   const qrWhole = () => sp.evaluate(() => {
     const el = document.getElementById("qr"), r = el.getBoundingClientRect();
     const at = [[0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]].map(([x, y]) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y) === el);
