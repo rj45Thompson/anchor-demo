@@ -9,9 +9,9 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 W, H, DPR = (int(x) for x in sys.argv[1:4]) if len(sys.argv) > 3 else (915, 412, 1)
 SETTINGS = [s.split('+') for s in (sys.argv[4:] or ['base'])]
-MEASURE = """async () => { const r = __dday.renderer, pf = __dday.prof || {frames: 0, step: 0, render: 0}; const f0 = pf.frames, s0 = pf.step, r0 = pf.render; let n = 0, t0 = performance.now();
+MEASURE = """async () => { const r = __dday.renderer, pf = __dday.prof || {frames: 0, step: 0, render: 0}; const f0 = pf.frames, s0 = pf.step, r0 = pf.render, m0 = pf.mark || 0; let n = 0, t0 = performance.now();
   await new Promise(res => { const f = () => { n++; if (performance.now() - t0 < 6000) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
-  const fr = pf.frames - f0 || 1; return {fps: +(n / ((performance.now() - t0) / 1000)).toFixed(1), stepMs: +((pf.step - s0) / fr).toFixed(2), renderMs: +((pf.render - r0) / fr).toFixed(2), items: r.info.render.calls, tris: r.info.render.triangles}; }"""
+  const fr = pf.frames - f0 || 1; return {fps: +(n / ((performance.now() - t0) / 1000)).toFixed(1), stepMs: +((pf.step - s0) / fr).toFixed(2), renderMs: +((pf.render - r0) / fr).toFixed(2), markMs: +(((pf.mark || 0) - m0) / fr).toFixed(2), items: r.info.render.calls, tris: r.info.render.triangles}; }"""
 HIDE = {'noplanes': 'for (const f of __dday.friends) f.g.visible = false; for (const f of __dday.fighters) f.g.visible = false; __dday.battle.enemies.length = 0;',
         'nofire': '__dday.rounds.live.length = 0;'}
 with sync_playwright() as p:

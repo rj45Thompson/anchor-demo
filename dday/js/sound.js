@@ -2,7 +2,8 @@
 // one-shots in several takes from sound/sfx.json, loops from sound/loops.json. Only the march, the bomb whistle and the dread are synthesised.
 export function makeSound(store = globalThis.localStorage) {
   let ctx = null, master, sfx, amb, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
-  const STEPS = [['quiet', 0.35], ['normal', 0.9], ['loud', 1.35]];
+  // trimmed 6 dB (audio review: play peaked at -2.5 dBFS, RMS -20 dB, against a -26 dB target across the arcade)
+  const STEPS = [['quiet', 0.175], ['normal', 0.45], ['loud', 0.68]];
   let step = 1, dread = null, wasThunder = false, muffle = null, engineSrc = null;
   try {
     muted = store.getItem('dday.muted') === '1';

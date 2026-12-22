@@ -191,6 +191,12 @@ function start() {
   if (fresh) cine.intro();
 }
 const restart = makeRestart({S, battle: () => battle, call});
+// a hidden tab is silent and the run stands by; coming back resumes the sound (the game itself waits on the standing-by card)
+document.addEventListener('visibilitychange', () => {
+  const c = sound.ctx;
+  if (document.hidden) { if (S.mode === 'play') pause(); c?.suspend?.(); voice.hold(true); }
+  else if (S.mode !== 'pause') { c?.resume?.(); voice.hold(false); }
+});
 const panic = makePanic(sound);
 const chatter = makeChatter(sound, TARGET_AT);
 const killcam = makeKillcam(scene, camera, () => coop.on || !!document.querySelector('#cut.on'));
@@ -588,7 +594,9 @@ function step(dt) {
   combat.update(battle, S.mode === 'play' ? dt : 0);
   if (S.mode !== 'pause') { hits.update(dt); combat.puffs(dt); fx?.update(dt, camera); }
   combat.point(battle, flying() && S.moving <= 0 && !coop.on);
+  const pm = performance.now();
   combat.mark(battle, flying() && S.moving <= 0 && !coop.on, storm.range);
+  prof.mark += performance.now() - pm;
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
   sight.update(id, battle, S.aim[id], dt, t, storm.range, flying() && S.moving <= 0 && !coop.on);
@@ -644,7 +652,7 @@ function adaptResolution(ms) {
   else return;
   if (renderer.getPixelRatio() !== PR[drs.i]) { renderer.setPixelRatio(PR[drs.i]); resize(); }
 }
-const prof = {step: 0, render: 0, frames: 0};   // CPU ms in the game step and in the render submit; read by tests/prof.py
+const prof = {step: 0, render: 0, frames: 0, mark: 0};   // CPU ms in the game step and in the render submit; read by tests/prof.py
 let prev = performance.now();
 renderer.setAnimationLoop((now) => {
   if (now - prev < 400) adaptResolution(now - prev);

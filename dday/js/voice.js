@@ -3,7 +3,7 @@
 // and takes only mute and volume from sound.js. A call with no recording that fits it is text on the plates and nothing else.
 import {newSender, stepSender, clockOf, SEND} from './rules.js';
 
-const LOUD = {quiet: 0.35, normal: 0.9, loud: 1.35};
+const LOUD = {quiet: 0.175, normal: 0.45, loud: 0.68};   // trimmed 6 dB with the rest of the sound
 const SPOT = {range: 1500, gap: 6.5, same: 16};
 const HOURS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
@@ -86,6 +86,7 @@ export function makeVoice(sound) {
     stats,
     get sender() { return sender; },
     get state() { return ctx?.state || 'off'; },
+    hold(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()); },   // a hidden tab: the headset goes quiet too
     get clips() { return clips; },
     loaded: () => bufs.size,
     // one frame. Returns the calls to put on the plates: [{who, text}]. said: the text calls the rules made this frame.
