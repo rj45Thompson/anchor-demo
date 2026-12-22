@@ -620,7 +620,8 @@ function onEvent(ev) {
     case 'freeze': audio.hush(3.6); audio.sfx('freeze_cue'); break;
     case 'held': audio.sfx('sniff'); goT = 1.1; goBeep(); break;
     case 'bait':
-      if (ev.kind === 'now') { baitNow = 0.75; audio.sfx('turning'); }
+      // tricks come from the monster alone (a head turning, a lurch): the game's own words and strike sound never lie
+      if (ev.kind === 'turn') audio.sfx('turning', ev.m);
       else { lurchT = 0.55; audio.sfx('jump'); shake = Math.max(shake, 0.07); navigator.vibrate?.(90); }
       break;
     case 'miss': announce('', 'missed. it heard that', 1.1, '#8d8472'); break;
@@ -683,12 +684,10 @@ function drawHud(dt) {
     }
     const hush = mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '';
     if ((ph === 'fight' || ph === 'dark') && game.freeze?.on) {
-      if (baitNow > 0) words.hold('now');
-      else words.hold('dont-move', game.freeze.grace > 0 ? 1 : 1 - game.freeze.t / game.freeze.hold, hush);
+      words.hold('dont-move', game.freeze.grace > 0 ? 1 : 1 - game.freeze.t / game.freeze.hold, hush);
     } else if (ph === 'still' && e) {
       const mon = game.monsters.find((m) => m.id === e.id);
-      if (mon.state === 'staring' && baitNow > 0) words.hold('now');
-      else if (mon.state === 'staring') words.hold('dont-move', 1 - e.t / e.hold, hush);
+      if (mon.state === 'staring') words.hold('dont-move', 1 - e.t / e.hold, hush);
       else if (mon.state === 'opening') words.hold('now');
       else if (mon.state === 'leave') words.hold('leaving');
     } else if (ph === 'creep' && e) {
