@@ -1,6 +1,6 @@
 import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
 import * as T from 'three';
-import { propFit, createStage, layoutBoards, preloadModels, gemClone, upgradeFighter, models, fighter as stageFighter, poseFighter, FIGHTERS } from '../shared/stage.js';
+import { blob, propFit, createStage, layoutBoards, preloadModels, gemClone, upgradeFighter, models, fighter as stageFighter, poseFighter, FIGHTERS } from '../shared/stage.js';
 import { initUI, alertBoard, buildMenu, Sfx, bindUnlock } from '../shared/ui.js';
 initUI(); bindUnlock();
 const C = PanelCore, $ = (i) => document.getElementById(i);
@@ -33,7 +33,7 @@ function makeBoard(i) { const root = new T.Group(), p = G.players[i];
   const ledge = box(7.3, .7, 1.4, 0xd9a073, .3); ledge.position.set(0, -.55, .1); ledge.castShadow = true; root.add(ledge);
   const clipB = new T.Plane(new T.Vector3(0, 1, 0), 0), clipT = new T.Plane(new T.Vector3(0, -1, 0), 12);
   { const glass = new T.Mesh(new T.PlaneGeometry(6.3, 12.4), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .06, depthWrite: false })); glass.position.set(0, 6.2, .6); root.add(glass); for (const sx of [-3.3, 3.3]) { const pl = box(.45, 12.9, 1.3, 0xe9a9b8, .2); pl.position.set(sx, 6.2, .1); pl.castShadow = true; root.add(pl); } const floor = box(7.6, .5, 2.6, 0xc98f63, .22); floor.position.set(0, -.85, .2); floor.receiveShadow = true; root.add(floor); }
-  const ch = fighter(i); ch.position.set(-1.4, 12.9, -.3); ch.scale.setScalar(.85); root.add(ch); upgradeFighter(ch, i);
+  const ch = fighter(i); ch.position.set(-1.4, 12.9, -.3); ch.scale.setScalar(.85); root.add(ch); { const bl = blob(2.6); bl.position.set(ch.position.x, 12.35, ch.position.z + .1); root.add(bl); } upgradeFighter(ch, i);
   const garbRoot = new T.Group(); root.add(garbRoot); scene.add(root);
   const tag = document.createElement('div'); tag.className = 'tag'; $('hud').appendChild(tag); boards.push({ tag, root, ch, clipB, clipT, cells: new Map(), rocks: new Map(), mood: 0, moodT: 0, shake: 0, p, i }); }
 function cellMesh(b, cell, r, c) { let m = b.cells.get(cell); if (!m) { const t = cell.t, gc = gemClone(t, [b.clipB, b.clipT]); const mat = mats[t].clone(); mat.clippingPlanes = [b.clipB, b.clipT]; const cube = new T.Mesh(BLOCK, mat); cube.castShadow = true; const face = new T.Mesh(PLANE, faceMats[0]); face.position.z = .48; const gr = new T.Group(); if (gc) { gr.add(gc); gr.userData = { cube: gc, face: { material: null, visible: false }, mat: { color: new T.Color(), emissiveIntensity: 0, model: gc } }; } else { gr.add(cube, face); gr.userData = { cube, face, mat }; } faceMats[0].clippingPlanes = faceMats[1].clippingPlanes = null; b.root.add(gr); gr.position.set(c - 2.5, r - 1 + .5 - 1, 0); m = gr; b.cells.set(cell, gr); } return m; }
