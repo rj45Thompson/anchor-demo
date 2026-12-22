@@ -21,7 +21,7 @@ export const LOOK = {
 export const isSprite = (c) => !!(c.type && LOOK[c.type]);
 
 export class Monsters {
-  constructor(touch) { this.touch = touch; this.mats = {}; this.ready = false; this.meta = null; this.img = null; }
+  constructor(touch) { this.touch = touch; this.mats = {}; this.ready = false; this.meta = null; this.img = null; this.shadowTex = this.blob(); }
   url(n) { return new URL(`../assets/monsters/${n}`, import.meta.url).href; }
   async load() {
     try {
@@ -37,7 +37,6 @@ export class Monsters {
       }
       this.flashMats = {};
       for (const [id, m] of Object.entries(this.mats)) this.flashMats[id] = new THREE.SpriteMaterial({ map: m.map, color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: 0.3 });
-      this.shadowTex = this.blob();
       this.ready = true;
     } catch (e) { console.warn('monster sheet', e.message); }
   }

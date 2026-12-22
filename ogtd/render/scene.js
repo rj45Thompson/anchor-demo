@@ -57,6 +57,7 @@ LAZY['tower:PRISM'] = 'prism-tower'; FACES_X.add('tower:PRISM'); OWN.PRISM = [['
 const AIM = { cannon: Math.PI, 'tower:EARTH+LIGHT+DARK': Math.PI / 2, 'tower:WATER+NATURE+LIGHT': -2.56, 'tower:NATURE+LIGHT+DARK': -Math.PI / 2, 'tower:FIRE+EARTH+DARK': 0.29 };
 for (const e of ELS) AIM['drum:' + e] = Math.PI;
 const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'obelisk', 'shrine', 'portal'];
+const TOWER_SCALE = 1.35;   // towers read bigger on the lawn; the tiles, ranges and rings stay as they were
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
 export class View {
@@ -358,6 +359,17 @@ export class View {
     return g;
   }
 
+  // A flat decal under a tower so it stands out on the grass: a soft contact shadow, a plate in the tower's element colour (a ring, a faint fill and a glow ring).
+  baseDecal(obj, type) {
+    const def = TOWER[type], col = new THREE.Color(def.el === 'composite' ? '#e0b860' : EL_COLOR[def.el]), up = 0.03;
+    const flat = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = 2; m.name = 'decal'; return m; };
+    const basic = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...o });
+    obj.add(flat(new THREE.PlaneGeometry(1.6, 1.6), basic({ map: this.mon.shadowTex, opacity: 0.95 }), 0.012));
+    obj.add(flat(new THREE.CircleGeometry(0.43, 36), basic({ color: col, opacity: 0.3 }), up));
+    obj.add(flat(new THREE.RingGeometry(0.37, 0.45, 36), basic({ color: col, opacity: 0.95 }), up + 0.004));
+    obj.add(flat(new THREE.RingGeometry(0.45, 0.62, 36), basic({ color: col, opacity: 0.2, blending: THREE.AdditiveBlending }), up + 0.006));
+  }
+
   creepModel(c) {
     if (isSprite(c) && this.mon.ready) {
       const obj = this.mon.make(c);
@@ -593,6 +605,7 @@ export class View {
       if (!e || e.type !== t.type || (fresh && e.obj.userData.partial)) {
         if (e) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); }
         const obj = this.towerModel(t.type);
+        this.baseDecal(obj, t.type);
         if (t.clone) obj.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.6; } });
         const [x, z] = this.toScene(t.x, t.y); obj.position.set(x, 0, z);
         this.scene.add(obj);
@@ -605,7 +618,7 @@ export class View {
       } else if (t.busy <= 0 && e.scaffold) { this.scene.remove(e.scaffold); e.scaffold = null; }
       const grow = t.busy > 0 ? 0.55 + 0.45 * (1 - t.busy) : 1;
       const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6);
-      e.obj.scale.set(grow * (1 + kick * 0.05), grow * (1 - kick * 0.08), grow * (1 + kick * 0.05));
+      e.obj.scale.set(TOWER_SCALE * grow * (1 + kick * 0.05), TOWER_SCALE * grow * (1 - kick * 0.08), TOWER_SCALE * grow * (1 + kick * 0.05));
       if (e.obj.userData.aim !== undefined) {
         const want = e.obj.userData.aim - t.face;
         let d = want - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -706,10 +719,10 @@ export class View {
       const def = TOWER[t.type], e = this.towers.get(t.id);
       const [px, py] = this.screen(t.x, t.y + 62);
       const n = def.tier;
-      x.font = '700 9px system-ui';
+      x.font = '700 12px system-ui';
       for (let i = 0; i < n; i++) {
-        const cx = px + (i - (n - 1) / 2) * 9;
-        x.fillStyle = '#1c140a'; x.fillText('◆', cx, py + 1);
+        const cx = px + (i - (n - 1) / 2) * 12;
+        x.fillStyle = '#1c140a'; x.fillText('◆', cx, py + 1.5); x.fillText('◆', cx + 0.8, py + 1);
         x.fillStyle = EL_COLOR[def.el]; x.fillText('◆', cx, py);
       }
       if (t.busy > 0) { x.fillStyle = 'rgba(20,14,6,.75)'; x.fillRect(px - 16, py + 7, 32, 5); x.fillStyle = '#ffd34d'; x.fillRect(px - 15, py + 8, 30 * (1 - t.busy), 3); }
