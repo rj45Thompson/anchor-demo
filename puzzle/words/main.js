@@ -2,6 +2,8 @@
 import { initUI, buildMenu, bindUnlock } from '../shared/ui.js';
 import { T, models, preloadModels } from '../shared/stage.js';
 import { openRoom, newCode } from './net.js';
+import { Words as S, music } from '../../audio/puzzle/api.js';
+import { Sound } from '../../audio/sound.js';
 initUI(); bindUnlock();
 let me = 0, mode = 'solo', net = null, humans = 0; const nameOf = (i) => i === me ? 'YOU' : (i < 1 + humans || (mode === 'guest' && i < (G.n - (G.ai || 0)))) ? 'FRIEND ' + i : 'RIVAL ' + i;
 const C = WordCore, $ = (i) => document.getElementById(i), cv = $('c'), g = cv.getContext('2d');
@@ -10,20 +12,12 @@ const store = { get: (k, d) => { try { const v = localStorage.getItem('ww_' + k)
 let cfg = { ai: 1, lv: 2 }, L = null, G = null, rnd = null, levelNo = store.get('level', 1), over = false, paused = true, acc = 0, lastT = 0;
 let W = 0, H = 0, dpr = 1, port = true, geo = null, typed = '';
 let nodes = [], path = [], finger = null, ptr = null, downBtn = null, ghost = null, bubble = { shake: 0, tint: 0, label: '', pop: 0 }, flies = [], parts = [], pops = [], cellFx = new Map(), shuf = { t: 1 }, bonusBump = 0, banner = null, shakeCam = 0, avatars = [], moodT = [];
-let muted = store.get('mute', false);
+let muted = store.get('mute', false); Sound.setMuted(muted);
 
 // ---------- sound (own, tiny) ----------
 let ac = null, mg = null; const A = () => { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); mg = ac.createGain(); mg.gain.value = muted ? 0 : 1; mg.connect(ac.destination); } return ac; };
 function tone(f, d, type = 'triangle', v = .18, slide = 0, t0 = 0) { try { const a = A(), o = a.createOscillator(), gn = a.createGain(), t = a.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d); gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(v, t + .008); gn.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(gn).connect(mg); o.start(t); o.stop(t + d + .02); } catch (e) { } }
 const PENT = [0, 2, 4, 7, 9], note = (k, base = 261.6) => base * Math.pow(2, (PENT[((k % 5) + 5) % 5] + 12 * Math.floor(k / 5)) / 12);
-const S = {
-  tick(k) { tone(note(k, 330), .09, 'triangle', .16); }, back() { tone(220, .06, 'triangle', .1); },
-  word(n) { for (let i = 0; i < 3; i++) tone(note(i * 2 + n, 392), .16, 'triangle', .16, 0, i * .07); }, land(i) { tone(note(i + 3, 523), .1, 'sine', .12); },
-  bonus() { [0, 2, 4, 5].forEach((k, i) => tone(note(k + 4, 523), .14, 'sine', .14, 0, i * .06)); }, bad() { tone(150, .2, 'square', .09, -50); }, dup() { tone(330, .08, 'triangle', .12); tone(330, .08, 'triangle', .12, 0, .1); },
-  shuffle() { for (let i = 0; i < 6; i++) tone(300 + i * 70, .06, 'sine', .07, 0, i * .04); }, hint() { tone(880, .25, 'sine', .14, -300); },
-  win() { [0, 2, 4, 7].forEach((k, i) => tone(note(k + 5, 392), .3, 'triangle', .2, 0, i * .12)); }, lose() { [3, 2, 1, 0].forEach((k, i) => tone(note(k, 196), .3, 'sawtooth', .1, 0, i * .15)); }
-};
-let musicOn = false; function music() { if (musicOn) return; musicOn = true; let step = 0; const seq = [0, 2, 4, 2, 5, 4, 2, 1]; setInterval(() => { if (!ac || muted || paused || document.hidden) return; step++; const k = seq[step % seq.length] + (Math.floor(step / 16) % 2) * 2; tone(note(k, 196), .9, 'sine', .035); if (step % 2 === 0) tone(note(k + 5, 196), .5, 'triangle', .018, 0, .15); }, 420); }
 
 // ---------- geometry ----------
 const ease = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, easeOutBack = (t) => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -51,7 +45,7 @@ function fallbackAv(k) { const c = document.createElement('canvas'); c.width = c
 async function loadAvatars() { if (avatars.length) return; try { await Promise.race([preloadModels(), new Promise(r => setTimeout(r, 6000))]); const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(192, 192, false); r.setClearColor(0, 0); r.outputColorSpace = T.SRGBColorSpace;
     for (let k = 0; k < 4; k++) { const gl = models.fighters[k]; if (!gl) { avatars.push(fallbackAv(k)); continue; } const c = document.createElement('canvas'); c.width = c.height = 192; const sc = new T.Scene(), m = gl.scene; sc.add(m, new T.HemisphereLight(0xffffff, 0x9a7ab0, 2.4)); const dl = new T.DirectionalLight(0xffffff, 2); dl.position.set(2, 4, 5); sc.add(dl); const b = new T.Box3().setFromObject(m), ctr = b.getCenter(new T.Vector3()), sz = b.getSize(new T.Vector3()), cam = new T.PerspectiveCamera(26, 1, .1, 300); cam.position.set(ctr.x, ctr.y + sz.y * .06, ctr.z + Math.max(sz.y, sz.x) * 2.7); cam.lookAt(ctr); r.render(sc, cam); c.getContext('2d').drawImage(r.domElement, 0, 0, 192, 192); sc.remove(m); avatars.push(c); } r.dispose(); } catch (e) { avatars = [0, 1, 2, 3].map(fallbackAv); } }
 async function start(gp) {
-  if (!L) await new Promise(r => { const t = setInterval(() => L && (clearInterval(t), r()), 30); }); await loadAvatars(); music(); A(); if (ac.state === 'suspended') ac.resume();
+  if (!L) await new Promise(r => { const t = setInterval(() => L && (clearInterval(t), r()), 30); }); await loadAvatars(); music('play'); A(); if (ac.state === 'suspended') ac.resume();
   if (gp) levelNo = gp.levelNo; const sp = C.spec(levelNo), seed = levelNo * 7919 + 13; G = C.newGame(gp ? gp.n : 1 + humans + cfg.ai, seed, L, sp.size, sp.max); G.ai = cfg.ai; if (net && mode === 'host') net.sendCfg({ n: G.n, levelNo, ai: cfg.ai }); rnd = C.rng(seed ^ 77); path = []; finger = null; ptr = null; downBtn = null; ghost = null; flies = []; parts = []; pops = []; cellFx.clear(); over = false; paused = false; typed = ''; bubble.tint = 0; moodT = G.scores.map(() => 0); acc = 0; if (!gp && (levelNo - 1) % 5 === 0) setTimeout(() => { banner = { t: 0, text: 'CHAPTER ' + (Math.floor((levelNo - 1) / 5) + 1) + ': ' + CHAPTERS[chapterOf(levelNo)][0] }; }, 400);
   const n = G.lv.letters.length; nodes = G.lv.letters.map((ch, i) => ({ ch, i, ang: slotAng(i, n), fromAng: slotAng(i, n), sc: 1, col: PAL[i % 4] })); shuf.t = 1; layout(); $('menu').hidden = true; $('over').hidden = true; banner = { t: 0, text: 'LEVEL ' + levelNo }; }
 function shuffle() { if (!G || over || paused) return; if (ptr !== null && !downBtn) cancelGesture(); const n = nodes.length, chars = nodes.map(x => x.ch);
@@ -85,7 +79,7 @@ cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (ptr !== null
   ptr = e.pointerId; downBtn = null; try { cv.setPointerCapture(e.pointerId); } catch (x) { } typed = ''; path = [i]; nodes[i].sc = 1.5; S.tick(0); finger = p; bubble.tint = 0; bubble.label = ''; bubble.pop = 1; ghost = null; });
 cv.addEventListener('pointermove', (e) => { if (e.pointerId !== ptr || downBtn || !finger) return; e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [], list = evs.length ? evs : [e]; for (const ev of list) { const p = pos(ev); walk(finger.x, finger.y, p.x, p.y); finger = p; if (Math.hypot(p.x - geo.cx, p.y - geo.cy) > geo.leave) { cancelGesture(true); return; } } });
 function endPtr(e, cancel) { if (e.pointerId !== ptr) return; const bt = downBtn; ptr = null; downBtn = null; try { cv.releasePointerCapture(e.pointerId); } catch (x) { } const p = pos(e);
-  if (bt) { if (!cancel && bt !== 'none' && buttonAt(p.x, p.y) === bt) { if (bt === 'shuf') shuffle(); else if (bt === 'hint') hintDo(); else if (bt === 'mute') { muted = !muted; store.set('mute', muted); if (mg) mg.gain.value = muted ? 0 : 1; } else if (bt === 'menu') { paused = true; build(); $('menu').hidden = false; } } return; }
+  if (bt) { if (!cancel && bt !== 'none' && buttonAt(p.x, p.y) === bt) { if (bt === 'shuf') shuffle(); else if (bt === 'hint') hintDo(); else if (bt === 'mute') { muted = !muted; store.set('mute', muted); if (mg) mg.gain.value = muted ? 0 : 1; Sound.setMuted(muted); music('play'); } else if (bt === 'menu') { paused = true; build(); $('menu').hidden = false; } } return; }
   if (cancel) { cancelGesture(); return; } if (path.length) { const w = curWord(), pts = path.map(i => nodePos(nodes[i])); path = []; finger = null; const r = act(w); ghost = { pts, a: r.kind === 'word' || r.kind === 'bonus' ? .55 : 1 }; } }
 cv.addEventListener('pointerup', (e) => endPtr(e, false)); cv.addEventListener('pointercancel', (e) => endPtr(e, true)); cv.addEventListener('lostpointercapture', (e) => { if (e.pointerId === ptr) endPtr(e, true); });
 function cancelGesture(keepPtr) { if (path.length) ghost = { pts: path.map(i => nodePos(nodes[i])).concat(finger ? [finger] : []), a: 1 }; path = []; finger = null; if (keepPtr) downBtn = 'none'; else { ptr = null; downBtn = null; } }

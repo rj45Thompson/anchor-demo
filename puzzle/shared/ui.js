@@ -11,16 +11,9 @@ export function initUI() { const r = document.documentElement.style, u = (d) => 
 // player-count icon: n little cube faces on a plate-sized bitmap
 export function countIcon(n) { const c = document.createElement('canvas'); c.width = 80; c.height = 28; const g = c.getContext('2d'), cols = ['#ff7a8a', '#5fd8a8', '#66b6ff', '#ffd166'];
   for (let i = 0; i < n; i++) { const x = 40 - n * 10 + i * 20 + 1; g.fillStyle = '#2a1840'; g.fillRect(x, 4, 18, 18); g.fillStyle = cols[i]; g.fillRect(x + 2, 6, 14, 14); g.fillStyle = '#2a1840'; g.fillRect(x + 5, 10, 2, 4); g.fillRect(x + 11, 10, 2, 4); g.fillRect(x + 7, 16, 4, 1); } return c.toDataURL(); }
-let ac = null, vol = 1, comp = null; const A = () => ac || (ac = new (window.AudioContext || window.webkitAudioContext)()); const OUT = () => { const a = A(); if (!comp) { comp = a.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.connect(a.destination); } return comp; };
-function tone(f, d, type = 'sine', v = .2, slide = 0, t0 = 0) { try { const a = A(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d); g.gain.setValueAtTime(v * vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(OUT()); o.start(t); o.stop(t + d + .02); } catch (e) {} }
-export const Sfx = { unlock() { try { A().resume(); } catch (e) {} },
-  move() { tone(520, .04, 'square', .05); }, swap() { tone(440, .07, 'triangle', .18, 220); }, rot() { tone(620, .05, 'square', .07); }, drop() { tone(150, .1, 'sine', .3, -60); },
-  clear(n = 3) { for (let i = 0; i < Math.min(5, n - 1); i++) tone(520 * Math.pow(1.122, i * 2), .12, 'triangle', .18, 0, i * .05); },
-  chain(c) { for (let i = 0; i < 3 + c; i++) tone(440 * Math.pow(1.122, i * 2 + c), .16, 'square', .12, 0, i * .06); tone(110, .3, 'sine', .35, -40); },
-  spell(l = 1) { tone(300, .4, 'sawtooth', .12, 900 * l); tone(150, .5, 'sine', .3, 500 * l); }, hit() { tone(90, .25, 'sawtooth', .3, -50); tone(60, .35, 'sine', .35); },
-  rocks() { tone(110, .18, 'square', .22, -50); tone(80, .22, 'sine', .3); }, word() { tone(660, .1, 'triangle', .2); tone(880, .16, 'triangle', .2, 0, .08); }, bad() { tone(160, .18, 'square', .12, -40); },
-  warn() { tone(880, .12, 'square', .13); tone(660, .18, 'square', .13, 0, .13); tone(1320, .08, 'triangle', .08, 0, .3); }, beat(mine) { if (mine) { tone(70, .12, 'sine', .45, -20); tone(60, .14, 'sine', .4, -15, .17); } else { tone(900, .03, 'square', .045); tone(700, .03, 'square', .04, 0, .09); } },
-  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', .25, 0, i * .12)); }, lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'sawtooth', .16, 0, i * .16)); } };
+// sound now comes from recordings: see audio/puzzle/api.js (Sfx has the same methods as before, plus music())
+import { Sfx, music } from '../../audio/puzzle/api.js';
+export { Sfx, music };
 export function bindUnlock() { for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Sfx.unlock(), { once: true }); }
 // the setup screen shared by all three games: PLAY, 1P-4P plates, Options
 export function buildMenu(el, o) { // o: {title, sub, cfg, onStart, options:[{label,key,vals}], players:[1,2,3,4] | null}
@@ -42,7 +35,7 @@ export function alertBoard(b, n, danger, mine, tick, x, y) {
   const d = b.show || 0; if (d !== b.incD) { b.incEl.innerHTML = d ? '<span>INCOMING</span>' + '<i></i>'.repeat(Math.min(12, d)) : ''; b.incD = d; }
   const z = mine ? 1.45 : .8; b.incEl.classList.toggle('mine', !!mine); b.incEl.style.zoom = z; b.incEl.style.left = x / z + 'px'; b.incEl.style.top = y / z + 'px'; b.incEl.classList.toggle('new', b.incT > 0); b.incT > 0 && b.incT--;
   b.incEl.style.display = d ? 'flex' : 'none';
-  const hot = danger >= .72; b.tag && b.tag.classList.toggle('hot', hot);
+  const hot = danger >= .72; b.tag && b.tag.classList.toggle('hot', hot); if (mine && b.p && b.p.alive && hot !== !!b.hotM) { b.hotM = hot; music(hot ? 'danger' : 'play'); }
   if (hot && (mine || tick % 2 === 0) && tick % (danger >= .85 ? 28 : 46) === 0) Sfx.beat(mine);
 }
 
