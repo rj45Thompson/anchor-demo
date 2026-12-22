@@ -9,6 +9,7 @@ import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 import { Monsters, isSprite, LOOK } from './monsters.js';
 import { BOSSES, kindNames } from '../rules/threat.js';
 import * as snd from '../app/sound.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const U = 1 / 160; // world units -> scene units (one tower tile = 1)
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -25,8 +26,17 @@ const LAZY = {
   hollow: 'hollow', bloated: 'bloated', flayed: 'flayed',
   troll: 'regen-troll', healer: 'healer', tinman: 'mechanical', imp: 'time-lapse-imp', giant: 'boss-crowned-giant',
   portal: 'spawn-portal', shrine: 'guardian-shrine', arrow: 'arrow-projectile', scaffold: 'building-scaffold', plinth2: 'tier-2-plinth', plinth3: 'tier-3-plinth',
-  broadleaf: 'broadleaf-trees', pine: 'pine-trees', bushes: 'bushes-and-mushrooms', rocks: 'maze-rocks', stump: 'stump-and-log', campfire: 'campfire-and-pot', obelisk: 'old-statues',
+  broadleaf: 'broadleaf-trees', pine: 'pine-trees', bushes: 'bushes-and-mushrooms', rocks: 'maze-rocks',
+  pine_lo: 'low/pine-trees', bushes_lo: 'low/bushes-and-mushrooms', rocks_lo: 'low/maze-rocks', stump: 'stump-and-log', campfire: 'campfire-and-pot', obelisk: 'old-statues',
 };
+// The Tripo monsters (assets/models/monsters/, made on the owner's account, static, +Z front): type -> file, height in tiles, and whether it is dark metal (gets an env map).
+// Phones load the low copies (about 2k triangles) and draw at most MAX3D of them at once; everything else, and the two bosses with no model yet, is the painted sprite.
+const M3D = {
+  runner: ['zippit', 1.05], brute: ['bumble', 1.2, true], flyer: ['puff', 0.95], medic: ['mender', 1.25], splitter: ['blobbo', 1.05], mini: ['miniblob', 0.75],
+  burrower: ['digger', 0.95], warden: ['shellback', 1.1], bossBrute: ['boss-gorgon-bruiser', 2.4, true], bossQueen: ['boss-brood-queen', 2.4], bossWyrm: ['boss-storm-wyrm', 2.3],
+};
+const MAX3D = touch ? 12 : 90;
+for (const [t, [f]] of Object.entries(M3D)) LAZY['m3:' + t] = (touch ? 'monsters/low/' : 'monsters/') + f;
 // Tripo exports face +X; everything here expects a model to face +Z. (The retextured watchtowers and cannons keep the old models' axes.)
 const FACES_X = new Set(['troll', 'healer', 'tinman', 'imp', 'giant', 'portal', 'shrine']);
 
@@ -56,7 +66,9 @@ LAZY['tower:PRISM'] = 'prism-tower'; FACES_X.add('tower:PRISM'); OWN.PRISM = [['
 // Models with a barrel, horn or nozzle turn to their target. The number is the way it points in the model, as an angle from +X towards +Z.
 const AIM = { cannon: Math.PI, 'tower:EARTH+LIGHT+DARK': Math.PI / 2, 'tower:WATER+NATURE+LIGHT': -2.56, 'tower:NATURE+LIGHT+DARK': -Math.PI / 2, 'tower:FIRE+EARTH+DARK': 0.29 };
 for (const e of ELS) AIM['drum:' + e] = Math.PI;
-const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'obelisk', 'shrine', 'portal'];
+const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'obelisk', 'shrine', 'portal', 'pine_lo', 'bushes_lo', 'rocks_lo'];
+// the far ring of props uses simplified copies (gltf-transform simplify, assets/models/low/): about 40% of the triangles, same look from there
+const LOW = { pine: 'pine_lo', bushes: 'bushes_lo', rocks: 'rocks_lo' };
 const TOWER_SCALE = 1.35;   // towers read bigger on the lawn; the tiles, ranges and rings stay as they were
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
@@ -82,6 +94,7 @@ export class View {
     this.v = new THREE.Vector3(); this.inset = { top: 0, bottom: 0, left: 0, right: 0 };
     this.cols = 10; this.rows = 17; this.sel = null; this.ghost = null; this.flash = new Map();
     this.portraits = new Map(); this.provisional = new Map(); this.stamp = 0;
+    this.decor = []; this.decorStale = false;
     this.mon = new Monsters(touch); this.pops = []; this.shakeAmp = 0; this.shakeT = 0; this.right = new THREE.Vector3(1, 0, 0);
   }
 
@@ -164,7 +177,7 @@ export class View {
   }
 
   setBoard(b) {
-    this.b = b; this.drawnVer = -1;
+    this.b = b; this.drawnVer = -1; this.decor = [];
     this.board.clear();
     this.cols = b.cols; this.rows = b.rows;
     const path = new Set(b.path || []);
@@ -247,17 +260,27 @@ export class View {
       const dx = x < 0 ? -x : x >= b.cols ? x - b.cols + 1 : 0, dz = z < 0 ? -z : z >= b.rows ? z - b.rows + 1 : 0;
       const d = Math.max(dx, dz); if (!d) continue;
       const h = Math.abs(Math.sin(x * 127.1 + z * 311.7) * 43758.5453) % 1;
-      if (h > (d === 1 ? 0.3 : touch ? 0.36 : 0.46)) continue;
+      if (h > (d === 1 ? 0.3 : touch ? 0.3 : 0.46)) continue;
       if (z < 0 && Math.abs(x - b.portal[0]) < 2 && z > -3) continue;
       if (z >= b.rows && Math.abs(x - b.castle[0]) < 3 && z < b.rows + 3) continue;
-      const [k, s] = deco[(i++ * 7) % deco.length];
+      let [k, s] = deco[(i++ * 7) % deco.length];
+      if (d >= 3 && k === 'broadleaf') k = 'pine';           // the 4k-triangle tree groups stay in the near ring only
+      if ((touch || d >= 2) && LOW[k]) k = LOW[k];
+      if (touch && d >= 3 && (k === 'pine' || k === 'broadleaf')) continue;   // phones: the far ring keeps the small things, not the 2-4k-triangle tree groups
       const px = x + (h - 0.2), pz = z + h * 0.6;
       if (taken.some((t) => (t.x - px) ** 2 + (t.z - pz) ** 2 < 1)) continue;
       add(k, d === 1 ? s * 0.7 : s, px, pz, h * 20);
     }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-    for (const [k, list] of Object.entries(spots)) {
+    this.cam.updateMatrixWorld(); this.cam.updateProjectionMatrix();
+    const pv = new THREE.Vector3(), seen = (p, sc, dimY) => {       // is any part of this prop on screen (with a margin for its shadow)?
+      for (const y of [0, dimY * sc]) { pv.set(p.x + 0.5 - b.cols / 2, y, p.z + 0.5 - b.rows / 2).project(this.cam); if (pv.x > -1.25 && pv.x < 1.25 && pv.y > -1.3 && pv.y < 1.3) return true; }
+      return false;
+    };
+    for (const [k, all] of Object.entries(spots)) {
       if (!this.lib[k] || !this.scenery.delete(k)) continue;
+      const list = all.filter((p) => { const sd = this.lib[k].box.getSize(new THREE.Vector3()); return seen(p, Math.min(p.size / sd.y, p.max / Math.max(sd.x, sd.z)), sd.y); });
+      if (!list.length) continue;
       const src = this.lib[k], dim = src.box.getSize(new THREE.Vector3()), c = src.box.getCenter(new THREE.Vector3());
       src.scene.updateMatrixWorld(true);
       src.scene.traverse((o) => {
@@ -271,7 +294,7 @@ export class View {
           im.setMatrixAt(n, m);
         });
         im.computeBoundingSphere();
-        this.board.add(im);
+        this.board.add(im); this.decor.push(im);
       });
     }
   }
@@ -309,6 +332,7 @@ export class View {
     }
     cam.setViewOffset(w, h, (box.x0 + box.x1) / 2 - (inset.left + aw / 2), (box.y0 + box.y1) / 2 - (inset.top + ah / 2), w, h);
     cam.updateProjectionMatrix();
+    this.decorStale = true;
   }
 
   toScene(wx, wy) { return [wx * U - this.cols / 2, wy * U - this.rows / 2]; }
@@ -370,12 +394,29 @@ export class View {
     obj.add(flat(new THREE.RingGeometry(0.45, 0.62, 36), basic({ color: col, opacity: 0.2, blending: THREE.AdditiveBlending }), up + 0.006));
   }
 
+  // A Tripo monster, if its model has arrived and the on-screen budget allows; otherwise null (the sprite stands in and swaps when the model lands).
+  model3d(c) {
+    const spec = M3D[c.type]; if (!spec || (touch && c.type === 'flyer')) return null;   // the Puff's fur does not simplify below ~7.6k triangles: phones keep its sprite
+    const key = 'm3:' + c.type;
+    if (!this.want(key)) return null;
+    let n = 0; for (const q of this.creeps.values()) if (q.m3d) n++;
+    if (n >= MAX3D) return null;
+    const size = spec[1] * (c.rank === 'elite' ? 1.25 : 1);
+    const g = this.make(key, size, { max: 2.2, tint: '#ffffff', amount: 0 });   // tint at 0 only clones the materials, so each monster can flash on its own
+    const mats = [];
+    if (spec[2] && !this.env) { const pm = new THREE.PMREMGenerator(this.r); this.env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
+    g.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { mats.push(m); if (spec[2]) { m.envMap = this.env; m.envMapIntensity = 1.25; m.needsUpdate = true; } } });
+    return { obj: g, mixer: null, actor: null, later: null, key, size, opts: null, fly: !!c.fly, big: c.rank !== 'wave', m3d: true, mats, dive: 0, phase: (c.id * 0.37) % 6.28, height: g.userData.height, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.3 };
+  }
+
   creepModel(c) {
+    const m3 = this.model3d(c);
+    if (m3) return m3;
     if (isSprite(c) && this.mon.ready) {
       const obj = this.mon.make(c);
       if (obj) {
         obj.userData.flash.material = obj.userData.flash.material.clone();
-        return { obj, mixer: null, actor: null, later: null, key: 'sprite', size: obj.userData.size, opts: null, fly: !!c.fly, big: c.rank !== 'wave', sprite: true, face: 1, dive: 0, height: obj.userData.size, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.3 };
+        return { obj, mixer: null, actor: null, later: M3D[c.type] ? 'm3:' + c.type : null, key: 'sprite', size: obj.userData.size, opts: null, fly: !!c.fly, big: c.rank !== 'wave', sprite: true, face: 1, dive: 0, height: obj.userData.size, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.3 };
       }
     }
     let key = 'goblin', h = 0.62, tint = EL_COLOR[c.armor], amount = c.armor === 'composite' ? 0 : 0.3, later = null;
@@ -429,7 +470,8 @@ export class View {
   // An enemy goes down: its body is handed to physics, thrown away from the nearest tower. revivable = it may stand up again.
   fall(id, g, revivable) {
     const e = this.creeps.get(id);
-    if (e && e.sprite) { if (revivable) return; this.pops.push({ obj: e.obj, t: 0, big: e.big }); this.creeps.delete(id); this.flash.delete(id); return; }
+    if (e && (e.sprite || e.m3d)) { if (revivable) return; this.pops.push({ obj: e.obj, t: 0, big: e.big, mats: e.mats });
+      if (e.mats) for (const m of e.mats) m.emissive.set('#ffffff'); this.creeps.delete(id); this.flash.delete(id); return; }
     const lying = this.fallen.find((f) => f.id === id);
     if (lying) { if (!revivable) { lying.owned = false; this.scene.remove(e?.obj); this.creeps.delete(id); this.flash.delete(id); } return; }
     if (!e || e.x === null || !this.lib.mocap) return;
@@ -471,7 +513,7 @@ export class View {
     for (let i = this.pops.length - 1; i >= 0; i--) {
       const p = this.pops[i]; p.t += dt;
       const k = Math.min(1, p.t / (p.big ? 0.5 : 0.26));
-      p.obj.scale.set(1 + k * 0.7, Math.max(0.02, 1 - k * k), 1 + k * 0.7); p.obj.userData.flash.material.opacity = (1 - k) * 0.9;
+      p.obj.scale.set(1 + k * 0.7, Math.max(0.02, 1 - k * k), 1 + k * 0.7); if (p.obj.userData.flash) p.obj.userData.flash.material.opacity = (1 - k) * 0.9; else if (p.mats) for (const m of p.mats) m.emissiveIntensity = (1 - k) * 0.8;
       if (k >= 1) { this.scene.remove(p.obj); this.pops.splice(i, 1); }
     }
     for (let i = this.fallen.length - 1; i >= 0; i--) {
@@ -574,6 +616,21 @@ export class View {
     if (this.fx.length > 220) this.fx.splice(0, this.fx.length - 220);
   }
 
+  // code-driven life for a static model: hop, squash and stretch, a white hit flash, sinking when a Digger dives
+  animate3d(e, c, t) {
+    const L = LOOK[c.type], now = performance.now();
+    e.dive += ((c.hidden ? 1 : 0) - e.dive) * 0.25;
+    const ph = e.phase + t / Math.max(0.08, L.hop) * Math.max(0.3, Math.min(3, c.speed / 300 / Math.max(0.3, c.spd || 1))) * Math.PI, s = Math.sin(ph), hop = Math.abs(s);
+    const fl = this.flash.get(c.id), fk = fl ? Math.max(0, 1 - (now - fl) / 170) : 0; if (fl && !fk) this.flash.delete(c.id);
+    const rk = c.rank === 'elite' ? 1.0 : 1;
+    let sx = 1 + L.sq * s * 0.5, sy = 1 - L.sq * s * 0.5 + L.sq * 0.4 * hop;
+    if (fk > 0) { sx *= 1 + 0.16 * fk; sy *= 1 - 0.12 * fk; }
+    if (e.dive > 0.01) { sy *= 1 - 0.45 * e.dive; sx *= 1 + 0.1 * e.dive; }
+    e.obj.scale.set(sx * rk, sy * rk, sx * rk);
+    e.obj.position.y += hop * L.bob * e.size * (c.down > 0 ? 0 : 1) - e.dive * e.height * 0.55;
+    for (const m of e.mats) { m.emissive.set('#ffffff'); m.emissiveIntensity = fk * (c.rank === 'boss' ? 0.22 : 0.55); }
+  }
+
   shake(amp, ms) { if (amp >= this.shakeAmp * (1 - (performance.now() - this.shakeT0) / (this.shakeMs || 1))) { this.shakeAmp = amp; this.shakeMs = ms; this.shakeT0 = performance.now(); } }
 
   // The wave banner: the game's own banner plate, the wave number and what is coming. Boss waves show the boss's portrait.
@@ -668,6 +725,7 @@ export class View {
         const natural = (this.lib.mocap[e.actor.clip].speed || 1) * e.actor.size;
         e.actor.update(dt * speed * (many ? 2 : 1) * Math.min(2.2, Math.max(0.35, c.speed * U / natural)));
       }
+      if (e.m3d) { this.animate3d(e, c, g.t, dt); continue; }
       const fl = this.flash.get(c.id);
       if (fl) { const k = 1 - (performance.now() - fl) / 140; e.obj.scale.setScalar(k > 0 ? 1 + k * 0.12 : 1); if (k <= 0) this.flash.delete(c.id); }
     }
@@ -689,6 +747,11 @@ export class View {
   }
 
   draw(g, ui) {
+    if (this.decorStale && this.b) {      // the camera moved (resize, rotation): place the props again, only those that can be seen
+      this.decorStale = false;
+      for (const im of this.decor) { this.board.remove(im); im.dispose(); }
+      this.decor = []; this.scenery = new Set([...SCENERY, 'rockS']); this.drawnVer = -1;
+    }
     if (this.scenery?.size && this.drawnVer !== this.lib.ver) { this.drawnVer = this.lib.ver; this.decorate(); }
     this.r.render(this.scene, this.cam);
     const lifeK = this.shakeAmp ? 1 - (performance.now() - this.shakeT0) / this.shakeMs : 0;

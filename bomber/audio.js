@@ -1,10 +1,10 @@
 // Recorded sound and music (sfx/SOURCES.md), nothing synthesized. Starts on the first key or tap (browsers need one).
 // A file that fails to load is silent and says so in the console; there is no made-up stand-in.
-const NAMES = ['drop', 'boom', 'crate', 'item', 'kick', 'shield', 'die', 'win', 'stone', 'gong'];
-const TAKES = { boom: 5, crate: 5, stone: 5, drop: 5, kick: 5, die: 5 };   // heard often: several recordings each, never the same one twice running
+const NAMES = ['drop', 'boom', 'crate', 'item', 'kick', 'shield', 'die', 'win', 'stone', 'gong', 'fuse', 'blast', 'pickup', 'champion', 'round'];
+const TAKES = { boom: 5, crate: 5, stone: 5, drop: 5, kick: 5, die: 5, fuse: 3, blast: 5, pickup: 3, champion: 1, round: 1 };   // heard often: several recordings each, never the same one twice running
 const lastTake = {};
 export const probe = { loaded: {}, played: {} };
-const VOL = { drop: 0.5, boom: 0.75, crate: 0.4, item: 0.55, kick: 0.5, shield: 0.6, die: 0.6, win: 0.7, stone: 0.5, gong: 0.8 };
+const VOL = { drop: 0.5, boom: 0.75, crate: 0.4, item: 0.55, kick: 0.5, shield: 0.6, die: 0.6, win: 0.7, stone: 0.5, gong: 0.8, fuse: 0.35, blast: 0.5, pickup: 0.45, champion: 0.7, round: 0.6 };
 let ac = null, master = null, musicGain = null, musicOn = true, ducked = false;
 const setMusic = () => { if (musicGain) musicGain.gain.value = musicOn ? (ducked ? 0.08 : 0.28) : 0; };
 export const duck = (on) => { if (on !== ducked) { ducked = on; setMusic(); } };   // quieter while the game is paused

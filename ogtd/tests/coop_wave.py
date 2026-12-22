@@ -33,7 +33,7 @@ SHOW="""async ()=>{
   kinds.forEach((t,i)=>{const boss=t.startsWith('boss');const c=S.spawnCreep(g,{wave:1,armor:'composite',hp:1000,type:t,rank:boss?'boss':'wave',fly:t==='flyer'||t==='bossWyrm',shield:t==='warden'?500:0,aura:t==='medic',spd:1});
     c.stunUntil=1e9;c.shield=t==='warden'?400:0;c.shieldMax=t==='warden'?500:0;const p=pts[(i*2+1)%pts.length];c.x=p[0]+(i%2?40:-40);c.y=p[1];});
   return kinds.length}"""
-PERF="""()=>new Promise(res=>{const d=[];let l=performance.now(),n=0;const f=t=>{d.push(t-l);l=t;if(++n<150)requestAnimationFrame(f);else{d.shift();d.sort((a,b)=>a-b);const v=__coop.view;res({p50:d[d>>1],p95:d[Math.floor(d.length*.95)],max:d[d.length-1],calls:v.r.info.render.calls,tris:v.r.info.render.triangles,creeps:__coop.c.g.creeps.length,sprites:[...v.creeps.values()].filter(e=>e.sprite).length,wave:__coop.c.g.wave,towers:__coop.c.g.towers.length,lives:__coop.c.g.lives})}};requestAnimationFrame(f)})"""
+PERF="""()=>new Promise(res=>{const d=[];let l=performance.now(),n=0;const f=t=>{d.push(t-l);l=t;if(++n<150)requestAnimationFrame(f);else{d.shift();d.sort((a,b)=>a-b);const v=__coop.view;res({p50:d[d>>1],p95:d[Math.floor(d.length*.95)],max:d[d.length-1],calls:v.r.info.render.calls,tris:v.r.info.render.triangles,creeps:__coop.c.g.creeps.length,sprites:[...v.creeps.values()].filter(e=>e.sprite||e.m3d).length,m3d:[...v.creeps.values()].filter(e=>e.m3d).length,wave:__coop.c.g.wave,towers:__coop.c.g.towers.length,lives:__coop.c.g.lives})}};requestAnimationFrame(f)})"""
 quick='--quick' in sys.argv
 def scene(tag,w,h,mobile,seats,wave,towers,run_ms):
     with coop(w,h,mobile) as pg:
@@ -50,7 +50,9 @@ def scene(tag,w,h,mobile,seats,wave,towers,run_ms):
         return r
 with coop(1280,720) as pg:
     start(pg,1);pg.evaluate(SHOW);pg.wait_for_timeout(700)
-    ok('showcase: 13 monsters drawn as painted sprites',pg.evaluate("[...__coop.view.creeps.values()].filter(e=>e.sprite).length")==13)
+    pg.wait_for_timeout(2500)
+    print('     showcase: sprites',pg.evaluate("[...__coop.view.creeps.values()].filter(e=>e.sprite).length"),'3D models',pg.evaluate("[...__coop.view.creeps.values()].filter(e=>e.m3d).length"))
+    ok('showcase: 13 monsters drawn (Tripo models where made, painted sprites for the rest)',pg.evaluate("[...__coop.view.creeps.values()].filter(e=>e.sprite||e.m3d).length")==13)
     pg.screenshot(path=SHOTS+'/ogtd_monsters_sheet.png')
     ok('showcase: no page errors',not pg.errs,pg.errs[:2])
 for tag,wave,w,h,m in (('banner_boss10',10,1280,720,False),('banner_elite25_phone',25,844,390,True),('banner_wave8_portrait',8,390,844,True)):
