@@ -2,7 +2,7 @@
 // Hold = guard (a swing that lands on a guard bounces back and stuns the attacker), but guarding tires you. Last one standing.
 import { rng } from '../framework.js';
 export default {
-  hitstop: true, models: ['player-pillar', 'pillow', 'platform-plinth'], id: 'pillow', name: 'PILLOW ROYALE', rule: 'SWING AT THE NEXT PLAYER. GUARD TO BOUNCE HITS!', controls: 'TAP = SWING / HOLD = GUARD', secs: 45, theme: [0x3a2a6a, 0xffb6d9, 0x6a4a9a, 0x5a3f8a], fit: { w: 9.3, h: 8.9, cy: 1.3 },
+  hitstop: true, models: ['player-pillar', 'pillow', 'platform-plinth'], id: 'pillow', name: 'PILLOW ROYALE', rule: 'SWING AT THE NEXT PLAYER. GUARD TO BOUNCE HITS!', controls: 'TAP = SWING / HOLD = GUARD', secs: 45, theme: [0x3a2a6a, 0xffb6d9, 0x6a4a9a, 0x5a3f8a], fit: { w: 8.2, h: 7.7, cy: 1.2 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, hp: [5, 5, 5, 5], alive: [1, 1, 1, 1], hits: [0, 0, 0, 0], sw: [0, 0, 0, 0], tg: [-1, -1, -1, -1], stun: [0, 0, 0, 0], grd: [0, 0, 0, 0], sta: [1, 1, 1, 1], cd: [0, 0, 0, 0], order: 0, ev: [] };
     const nxt = (from, d) => { for (let k = 1; k < 4; k++) { const j = ((from + d * k) % 4 + 4) % 4; if (c.alive[j]) return j; } return -1; };
     const sc = () => { for (let i = 0; i < 4; i++) c.score[i] = c.alive[i] ? 50 + c.hp[i] * 10 + c.hits[i] * 3 : c.order0?.[i] ?? c.score[i]; };

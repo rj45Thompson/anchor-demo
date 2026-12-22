@@ -1,7 +1,7 @@
 import { rng } from '../framework.js';
 const DIR = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1);
 const tint = (g) => { g.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); }); g.userData.tint = (c) => g.traverse((o) => { if (o.isMesh && o.material.color) o.material.color.set(c); }); return g; };
-export default { hitstop: true, models: ['whack-mole'], id: 'whack', name: 'WHACK-A-MOLE ARENA', rule: 'HIT THE MOLE IN ITS HOLE. SPARE THE BOMBS!', controls: 'ARROWS = FOUR HOLES', secs: 30, theme: [0x6ac0ff, 0xcff0c0, 0x7a5a3a, 0x6f5136], fit: { w: 14.4, h: 5, cy: 0.7 },
+export default { hitstop: true, models: ['whack-mole'], id: 'whack', name: 'WHACK-A-MOLE ARENA', rule: 'HIT THE MOLE IN ITS HOLE. SPARE THE BOMBS!', controls: 'ARROWS = FOUR HOLES', secs: 30, theme: [0x6ac0ff, 0xcff0c0, 0x7a5a3a, 0x6f5136], fit: { w: 14, h: 4.8, cy: 0.7 },
   make(seed) { const r = rng(seed), ev = []; for (let t = 1; t < 29; t += .5 + r() * .6) ev.push({ t, h: Math.floor(r() * 4), kind: r() < .18 ? 'bomb' : r() < .15 ? 'gold' : 'mole' });
     const c = { score: [0, 0, 0, 0], done: false, t: 0, mol: ev, hit: ev.map(() => [0, 0, 0, 0]), idle: [1, 1, 1, 1], lock: [0, 0, 0, 0], ev: [], UP: 1.1 };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { c.lock[i] = Math.max(0, c.lock[i] - dt); const d = DIR(inp[i]), was = c.idle[i]; c.idle[i] = d < 0 ? 1 : 0; if (d < 0 || !was || c.lock[i] > 0) continue;
