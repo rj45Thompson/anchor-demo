@@ -124,6 +124,13 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
   const el = $('#pitcall'); el.textContent = callLine(kind, callN++); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   sfx.play('combo'); if (kind === 'string' || kind === 'throw') roar(0.35, 1.0);
  }
+ // juice: a big streak banner at 10 / 25 / 50 / 80 hits (G45-5), over and above the announcer line
+ function streakBanner(n) {
+  let el = $('#streak');
+  if (!el) { el = document.createElement('div'); el.id = 'streak'; document.body.append(el); }
+  el.textContent = n + ' HIT STRING'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  sfx.play('combo'); roar(0.5, 1.4);
+ }
  function clearDrops() { for (const d of drops) d.el.remove(); drops = []; }
  function throwIn(kind, s) {
   const me = s.h.filter(h => app.myIds.includes(h.id) && !h.down), tx = (me.length ? me[Math.floor(Math.random() * me.length)].x : 0) + (Math.random() * 6 - 3);
@@ -170,6 +177,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
   for (const e of ev) {
    if (e === 'hit' && !firstBlood) { firstBlood = true; say('first'); }
    else if (e === 'string' && tracker.combo % 15 === 0) say('string');
+   if (e === 'string' && [10, 25, 50, 80].includes(tracker.combo)) streakBanner(tracker.combo);
    else if (e === 'team') say('team');
   }
   const b = s.b, share = b.hp / b.max;
