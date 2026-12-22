@@ -92,3 +92,6 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
   #join .cta { height: 62px; }
 }
 @media (max-height: 380px) { #join .modes { gap: 4px; bottom: 74px; } #join .modes button { min-height: 36px; height: 36px; font-size: 13px; } #join .cta, #pickbtn { height: 50px; } }
+
+/* 12-22 phone sideways: How to play sits under OPTIONS, so it no longer covers the song's next arrow */
+@media (max-height: 460px) { body:has(#mslot:empty) #join:not([hidden]) .helpbtn, body.veteran:has(#mslot:empty) #join:not([hidden]) .helpbtn { bottom: auto; top: 66px; right: max(10px, env(safe-area-inset-right)); } }
