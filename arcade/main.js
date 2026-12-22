@@ -20,6 +20,9 @@ import {CAMERA, PLACED, MACHINES, BOSS_ID, START, ROOM, DOOR, DOORS, SPOTS, BOAR
 import {guestName} from './guest.js';
 import {INTRO} from './school.js';
 import {createProfile, AVATARS} from './profile.js';
+import {createGreeter} from './greeter.js';
+import {CABINETS} from './room.js';
+import {MACHINES3D} from './play3d/list.js';
 
 const $ = (s) => document.querySelector(s);
 const coarse = matchMedia('(pointer:coarse)').matches; if (!coarse) document.body.classList.add('desk');
@@ -294,6 +297,11 @@ function start() {
     const had = save.data.name && !/^Hunter\d{3}$/.test(save.data.name) ? save.data.name : '';
     $('#lName').value = had || guestName();
     try { sessionStorage.setItem('arcade.guest', JSON.stringify({a: profile.pick})); } catch (e) { /* private window: a new hero per page */ }
+  }
+  // Token, the automated greeter at the door (greeter.js): only in the hall. A pick walks to the cabinet, or to the door of the room it is in.
+  if (ROOM === 'hall') {
+    const titles = Object.fromEntries([...CABINETS, ...MACHINES3D].map((c) => [c.id, c.title]));
+    createGreeter({find: (id) => SPOTS.find((s) => s.cab.id === id) || null, walk: goCabinet, title: (id) => titles[id] || id, note: (t) => lobby.note(t)});
   }
   boardText();
   lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();

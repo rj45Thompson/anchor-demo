@@ -1,0 +1,15 @@
+{
+  // The lobby greeter's inbox (worker.js). No secrets and no API keys: a KV list, read with `node games-polish/lobby-inbox.mjs`.
+  // Deploy with the Cloudflare login already on the PC:  wrangler deploy
+  "name": "lobby-inbox",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-18",
+  "observability": { "enabled": true },
+  "kv_namespaces": [{ "binding": "INBOX", "id": "1c0bfd20b4974c7d8c203be806465158" }],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://rj45thompson.github.io",
+    "PER_VISITOR_PER_MINUTE": "1",
+    "PER_VISITOR_PER_DAY": "5",
+    "SITE_PER_DAY": "100"
+  }
+}

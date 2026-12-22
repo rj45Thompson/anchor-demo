@@ -1,0 +1,78 @@
+// The lobby greeter's brain: pre-written questions and picks, no DOM, no network, no AI. node arcade/tests/greeter.test.mjs checks it.
+// Every line a visitor reads is written here by a person. The greeter says plainly that it is automated.
+import {PUZZLE_IDS, CAMERA_IDS} from './puzzleroom.js';
+
+export const NAME = 'TOKEN';
+export const HELLO = "Hi! I'm Token, the arcade's automated greeter. I can help you pick a game, or take a message for the developer.";
+export const AUTOMATED = "I'm a set of pre-written answers, not a person. This is not a live chat.";
+export const MESSAGE_NOTE = 'Your message goes to the developer, who reads them later. Nobody answers here, so there is no reply. Please don\'t send personal details.';
+
+// the questions, asked one at a time. Each answer is a few taps, never typing.
+export const QUESTIONS = [
+  {key: 'who', ask: 'Who is playing?', options: [{v: 'solo', label: 'JUST ME'}, {v: 'friends', label: 'ME AND FRIENDS'}]},
+  {key: 'mood', ask: 'What are you in the mood for?', options: [{v: 'scary', label: 'SCARY'}, {v: 'funny', label: 'FUNNY'}, {v: 'puzzle', label: 'PUZZLE'}, {v: 'any', label: 'SURPRISE ME'}]},
+  {key: 'device', ask: 'What are you playing on?', options: [{v: 'phone', label: 'PHONE'}, {v: 'pc', label: 'PC'}]},
+];
+
+// the games a visitor can be sent to. mood: what it feels like. solo / friends: plays well that way. phone: false = keyboard or mouse only.
+// line: one sentence, in plain words, on why it fits. A game missing from here is never offered.
+export const GAMES = {
+  popstack:   {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Swap blocks, chain them, and drop rocks on your rivals.'},
+  gembrawl:   {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Drop gems, crash them, and cast spells on the other player.'},
+  wordwheel:  {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Swipe letters to fill the crossword before your rivals do.'},
+  '2048':     {mood: ['puzzle'], solo: 1, friends: 0, phone: 1, line: 'Slide stones together until you reach 2048. Calm and quick.'},
+  tidewall:   {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Build a castle wall, then man the cannons.'},
+  ogtd:       {mood: ['puzzle', 'any'], solo: 1, friends: 1, phone: 1, line: 'Combine six elements to hold the castle for 55 waves. Co-op for up to four.'},
+  severance:  {mood: ['scary'], solo: 1, friends: 0, phone: 1, line: "Something is listening for you. Hold still. Plays alone."},
+  doom:       {mood: ['scary'], solo: 1, friends: 0, phone: 0, line: 'The 1993 shooter, on keyboard. Violent.'},
+  quake:      {mood: ['scary'], solo: 1, friends: 0, phone: 0, line: 'The 1996 shooter in its own stone room. Violent.'},
+  ringroll:   {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Skee-ball with your own hands in front of the camera. Up to four players.'},
+  whomp:      {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Whack moles with your hands. Up to four players side by side.'},
+  grabnight:  {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'A claw machine night: grab prizes, steal them from your friends.'},
+  rimriot:    {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Shoot hoops with your hands in front of the camera. Up to four players.'},
+  airhockey:  {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Air hockey for up to four. Bots fill the empty seats.'},
+  bomber:     {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Drop bombs and trap your friends.'},
+  swarmbreak: {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Survive a murderous game show. Bots fill your seats.'},
+  brawler:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Punch your way across town, alone or together.'},
+  volley:     {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Beach volleyball with a friend or the computer.'},
+  jukebox:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'A rhythm game, solo or a whole band on your phones.'},
+  claw:       {mood: ['funny'], solo: 1, friends: 0, phone: 1, line: 'The free claw machine on the floor. Grab a prize.'},
+  whack:      {mood: ['funny'], solo: 1, friends: 0, phone: 1, line: 'Whack-a-mole in 40 seconds, right here on the floor.'},
+  hoops:      {mood: ['any'], solo: 1, friends: 0, phone: 1, line: 'Sink as many hoops as you can in 45 seconds.'},
+  skee:       {mood: ['any'], solo: 1, friends: 0, phone: 1, line: 'Nine balls, roll for 100.'},
+  bossripper: {mood: ['any'], solo: 1, friends: 1, phone: 1, line: 'Fight giant bosses alone or with up to five friends.'},
+  dragrace:   {mood: ['any'], solo: 1, friends: 0, phone: 1, line: 'A quarter mile: launch, shift, win cash.'},
+  undertow:   {mood: ['any'], solo: 1, friends: 0, phone: 1, line: 'A twin-stick shooter with gravity wells.'},
+  omf:        {mood: ['any'], solo: 1, friends: 1, phone: 0, line: 'The 1994 robot fighter. Two players on one keyboard.'},
+  jazz:       {mood: ['any'], solo: 1, friends: 0, phone: 0, line: 'The 1994 rabbit platformer, keyboard only.'},
+  tyrian:     {mood: ['any'], solo: 1, friends: 0, phone: 0, line: 'The 1995 vertical shooter, keyboard only.'},
+};
+
+// where a game stands: in the hall, or behind one of its doors. A pick behind a door sends the visitor to the door.
+export const roomOf = (id) => PUZZLE_IDS.includes(id) ? 'puzzleroom' : CAMERA_IDS.includes(id) ? 'cameraroom' : id === 'quake' ? 'quakeroom' : 'hall';
+export const ROOM_NAME = {puzzleroom: 'the Puzzle Room', cameraroom: 'the Camera Room', quakeroom: 'the Quake Room'};
+
+/* answers {who, mood, device} -> up to 3 picks [{id, line, room, note}], best first. Always at least one: when nothing fits, the rules relax in a
+   fixed order (first the crowd, then the mood) and `note` says which ('crowd' | 'mood'), so the screen can be honest. At most one pick from
+   each room behind a door, so three picks are three kinds of thing. Same answers, same picks: no randomness. */
+export function pick(a, count = 3, avail = () => true) {
+  const want = a.mood || 'any', crowd = a.who === 'friends' ? 'friends' : 'solo', phone = a.device === 'phone';
+  const rank = (id, relax) => {
+    const g = GAMES[id];
+    if (phone && !g.phone) return -1;
+    if (!g[crowd] && relax < 1) return -1;
+    const hit = want === 'any' ? (g.mood.includes('any') ? 3 : 1) : g.mood.includes(want) ? 3 : 0;
+    if (relax < 2 && want !== 'any' && !hit) return -1;
+    return hit * 10 + (g[crowd] ? 5 : 0) + (crowd === 'friends' && g.friends ? 1 : 0);
+  };
+  const ids = Object.keys(GAMES).filter(avail);
+  for (const relax of [0, 1, 2]) {
+    const sorted = ids.map((id, i) => ({id, r: rank(id, relax), i})).filter((x) => x.r >= 0).sort((x, y) => y.r - x.r || x.i - y.i);
+    const got = [], rooms = new Set();
+    for (const x of sorted) { const room = roomOf(x.id); if (room !== 'hall' && rooms.has(room)) continue; if (room !== 'hall') rooms.add(room); got.push(x); if (got.length === count) break; }
+    if (got.length) return got.map((x) => ({id: x.id, line: GAMES[x.id].line, room: roomOf(x.id), note: relax === 1 ? 'crowd' : relax === 2 ? 'mood' : ''}));
+  }
+  return [];
+}
+
+export const CAMERA_NOTE = 'Camera games ask to use your camera. The video stays on your device.';

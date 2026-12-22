@@ -1,0 +1,100 @@
+// the lobby greeter in a real browser, at 390x844, 915x412 and a PC: node arcade/tests/greeter.mjs [outdir]
+// The live site's address is answered from this checkout (so the page looks like the real one); the inbox relay is answered by a stand-in here,
+// except with LIVE=1, which sends one real message to the real relay and prints its text for lobby-inbox.mjs to find.
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const {chromium} = await import(process.env.PLAYWRIGHT || 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = process.argv[2] || 'D:/_greet_out';
+const BASE = 'https://rj45thompson.github.io/anchor-demo/', INBOX = 'https://lobby-inbox.tami-play.workers.dev/msg';
+const T = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav'};
+fs.mkdirSync(OUT, {recursive: true});
+let bad = 0;
+const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
+const SIZES = [{n: 'phone-390x844', w: 390, h: 844, touch: true}, {n: 'phone-915x412', w: 915, h: 412, touch: true}, {n: 'pc-1280x720', w: 1280, h: 720, touch: false}];
+
+const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+async function ctxFor(s, sent) {
+  const ctx = await browser.newContext({viewport: {width: s.w, height: s.h}, hasTouch: s.touch, isMobile: s.touch, deviceScaleFactor: 1});
+  await ctx.route(BASE + '**', async (r) => {
+    let u = decodeURIComponent(new URL(r.request().url()).pathname.replace('/anchor-demo', '')), f = path.join(ROOT, u);
+    if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+    if (!fs.existsSync(f)) return r.fulfill({status: 404, body: ''});
+    r.fulfill({status: 200, contentType: T[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f)});
+  });
+  if (!process.env.LIVE) await ctx.route(INBOX, async (r) => {
+    const req = r.request(); sent.push(req.postDataJSON());
+    r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': 'https://rj45thompson.github.io'}, body: JSON.stringify({ok: true})});
+  });
+  return ctx;
+}
+const rect = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e || e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') return null; const r = e.getBoundingClientRect(); return {l: r.left, t: r.top, r: r.right, b: r.bottom}; }, sel);
+const hit = (a, b) => a && b && a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+const within = (a, w, h) => a.l >= -1 && a.t >= -1 && a.r <= w + 1 && a.b <= h + 1;
+
+for (const s of SIZES) {
+  console.log('--- ' + s.n);
+  const sent = [], ctx = await ctxFor(s, sent), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(90000);
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(BASE + 'arcade/?inbox=live', {waitUntil: 'domcontentloaded'});   // a test browser sends nothing unless asked (the relay is answered by a stand-in below)
+  await p.waitForSelector('#grTab', {timeout: 60000});
+  await p.waitForFunction(() => !document.querySelector('#load'), null, {timeout: 90000}).catch(() => {});
+  // a first visit: Token says hi by itself, nothing is focused, and the walking stick / action button are not covered
+  await p.waitForSelector('#grPanel:not([hidden])', {timeout: 8000});
+  check(await p.evaluate(() => !document.querySelector('#grPanel').contains(document.activeElement)), 'first greeting: nothing steals the keyboard focus');
+  check(/automated/i.test(await p.textContent('#grBody')), 'the greeting says it is automated');
+  const panel = await rect(p, '#grPanel'), stick = await rect(p, '#lStick'), act = await rect(p, '#hubAct'), tab = await rect(p, '#grTab');
+  check(within(panel, s.w, s.h), 'the panel is on screen');
+  check(!hit(panel, stick) && !hit(panel, act), 'the panel does not cover the walking stick or the action button');
+  check(!hit(tab, stick) && !hit(tab, act) && within(tab, s.w, s.h), 'the small button is on screen and covers neither');
+  await p.screenshot({path: path.join(OUT, s.n + '-1-hello.png')});
+  // the three questions and the picks
+  await p.click('text=HELP ME PICK A GAME'); await p.click('text=ME AND FRIENDS'); await p.click('text=FUNNY'); await p.click('#grBody >> text=PC');
+  await p.waitForSelector('.gpick');
+  const n = await p.locator('.gpick').count(); check(n >= 1 && n <= 3, 'it offers 1 to 3 picks (' + n + ')');
+  const pr = await rect(p, '#grPanel'); check(within(pr, s.w, s.h) && !hit(pr, stick) && !hit(pr, act), 'the picks panel is on screen and uncovered');
+  await p.screenshot({path: path.join(OUT, s.n + '-2-picks.png')});
+  // a pick walks the player there
+  const before = await p.evaluate(() => ({...window.__arcade.lobby.pos?.() }) ).catch(() => ({}));
+  await p.locator('.gpick button').first().click();
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'taking a pick closes the panel');
+  await p.waitForTimeout(600);
+  check(await p.evaluate(() => !!window.__arcade.lobby.target), 'the player is walking towards it');
+  await p.evaluate(() => window.__arcade.lobby.halt());   // stop here: arriving at a door would leave the page
+  // the message: honest words, a honeypot nobody sees, the text is sent as data
+  await p.click('#grTab'); await p.click('text=TELL THE DEVELOPER SOMETHING');
+  check(/not a live chat/i.test(await p.textContent('#grBody')) && /personal details/i.test(await p.textContent('#grBody')), 'the message screen says: not a live chat, no personal details');
+  check(await p.evaluate(() => { const h = document.querySelector('#grWebsite'); const r = h.getBoundingClientRect(); return r.right < 0 || r.width <= 1; }), 'the honeypot is out of sight');
+  await p.fill('#grText', '"><img src=x onerror=window.__pwned=1> hello <b>there</b>'); await p.fill('#grNick', 'Sam');
+  await p.screenshot({path: path.join(OUT, s.n + '-3-message.png')});
+  await p.click('#grBody button.go:has-text("SEND")'); await p.waitForFunction(() => /Sent|test browser/.test((document.querySelector('.gsay') || {}).textContent || ''), null, {timeout: 20000}).catch(async () => { console.log('BODY: ' + (await p.evaluate(() => document.querySelector('#grBody').innerHTML)).slice(0, 700)); });
+  const say = await p.textContent('.gsay');
+  if (!process.env.LIVE) { check(sent.length === 1 && sent[0].name === 'Sam' && sent[0].website === '' && sent[0].text.includes('onerror'), 'one message went out with the nickname and an empty honeypot'); check(/Sent/.test(say), 'the visitor is told it was sent'); }
+  check(await p.evaluate(() => !window.__pwned && !document.querySelector('#greeter img[src="x"], #grBody b')), 'markup in the visitor text did nothing');
+  await p.screenshot({path: path.join(OUT, s.n + '-4-sent.png')});
+  // Esc closes, and it is remembered: a reload does not greet again, but the button is still there
+  await p.keyboard.press('Escape'); check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'Esc closes it');
+  await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'dismissed once: it does not open itself again');
+  check(await rect(p, '#grTab') !== null, 'the small button is still there');
+  check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
+  await ctx.close();
+}
+{ // a device marked known (?known=1) is never greeted, and the button is just the face
+  const sent = [], ctx = await ctxFor(SIZES[2], sent), p = await ctx.newPage();
+  await p.goto(BASE + 'arcade/?known=1', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden && document.querySelector('#grTab').classList.contains('known')), 'a known device is not greeted, and its button is small');
+  await p.screenshot({path: path.join(OUT, 'pc-known.png')});
+  await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'and it stays known on the next visit without the link');
+  await ctx.close();
+}
+{ // a player who has played here before is not greeted either
+  const sent = [], ctx = await ctxFor(SIZES[2], sent), p = await ctx.newPage();
+  await p.addInitScript(() => localStorage.setItem('arcade.last', 'airhockey'));
+  await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'a returning player is not greeted');
+  await ctx.close();
+}
+await browser.close();
+console.log(bad ? bad + ' FAILED' : 'all ok'); process.exit(bad ? 1 : 0);
