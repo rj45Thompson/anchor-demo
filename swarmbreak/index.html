@@ -14,7 +14,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05060a;font:700 15px 
 canvas{display:block;width:100vw;height:100vh}
 #hud{position:fixed;left:0;right:0;top:6px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none}
 #hud div{background:#000a;border:2px solid;border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);padding:4px 10px;min-width:120px;text-align:center;font-size:13px}
-#room{position:fixed;left:10px;bottom:8px;text-shadow:0 1px 3px #000;pointer-events:none}
+#room{position:fixed;left:50%;top:6px;transform:translateX(-50%);padding:5px 22px;border:10px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font:800 13px Cinzel,serif;letter-spacing:.1em;color:#ffe9a8;white-space:nowrap;pointer-events:none;z-index:1}
+#room:empty{display:none}
+.pip{display:inline-block;width:9px;height:9px;margin:0 1.5px;background:#2a2a35;border:1px solid #fff5;vertical-align:-1px}.pip.on{background:#2dff6a;border-color:#fff}
+#bossHp{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(44vw,460px);height:34px;box-sizing:border-box;border:9px solid transparent;border-image:url(../swarmbreak/ui/bar-frame.svg) 12 fill;pointer-events:none;overflow:hidden}
+#bossHp i{display:block;height:100%;background:url(../swarmbreak/ui/bar-fill.svg) left center/auto 100% repeat-x;transition:width .2s}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;mix-blend-mode:screen}
 #pop{position:fixed;left:0;right:0;top:40%;text-align:center;font:900 italic clamp(30px,7vw,84px) Chakra Petch,sans-serif;letter-spacing:3px;pointer-events:none;opacity:0;z-index:2;text-shadow:0 0 26px #000,4px 4px 0 #000a}
 #pop.go{animation:popin 1.05s cubic-bezier(.2,1.6,.4,1) both}
@@ -51,7 +55,7 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 <link rel="preload" href="ui/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="ui/fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-700.woff2) format('woff2')}</style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
-<div id="turn"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#ffe14d" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="44" height="80" rx="7" transform="rotate(-90 60 54) translate(0 0)" opacity=".35"/><rect x="38" y="20" width="44" height="80" rx="7"/><path d="M96 28a34 34 0 0 1 8 22M104 50l-9-1M104 50l4-8"/></svg><div>TURN YOUR PHONE SIDEWAYS</div></div><div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:0;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
+<div id="turn"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#ffe14d" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="44" height="80" rx="7" transform="rotate(-90 60 54) translate(0 0)" opacity=".35"/><rect x="38" y="20" width="44" height="80" rx="7"/><path d="M96 28a34 34 0 0 1 8 22M104 50l-9-1M104 50l4-8"/></svg><div>TURN YOUR PHONE SIDEWAYS</div></div><div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden><i></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
@@ -307,13 +311,13 @@ const ringGeo = new T.RingGeometry(.62, .86, 40).rotateX(-Math.PI / 2);
 const LOD_LO = (() => { const q = new URLSearchParams(location.search).get('lod'); return q ? q === 'lo' : (matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 700); })();
 const LOD_BIG = new Set(['prize-jetski', 'prize-trophy', 'prize-car', 'prize-suitcase', 'prize-golden-key', 'prize-vault', 'prize-vcr', 'prize-home-theatre']);
 const KINDS = {
-  grunt:  {url: '../swarmbreak/models/grunt.glb', clip: 'running', n: 34, h: 2, hp: 1, speed: 4.3, r: .5, pts: 100},
-  gunner: {url: '../swarmbreak/models/gunner.glb', clip: 'running', n: 8, h: 2.3, hp: 4, speed: 2.6, r: .55, pts: 500, shoot: 2.1},
-  brute:  {url: '../swarmbreak/models/brute.glb', clip: 'running', n: 5, h: 3.3, hp: 26, speed: 2.1, r: .95, pts: 2000, shoot: 3},
+  grunt:  {url: '../swarmbreak/models/grunt.glb', clip: 'running', n: 34, h: 2, w: 1, hp: 1, speed: 4.3, r: .5, pts: 100},
+  gunner: {url: '../swarmbreak/models/gunner.glb', clip: 'running', n: 8, h: 2.5, w: .88, hp: 4, speed: 2.6, r: .55, pts: 500, shoot: 2.1},
+  brute:  {url: '../swarmbreak/models/brute.glb', clip: 'running', n: 5, h: 3.3, w: 1.4, hp: 26, speed: 2.1, r: .95, pts: 2000, shoot: 3},
   orb:    {n: 12, hp: 2, speed: 3.2, r: .6, pts: 800},
   drone:  {url: '../swarmbreak/models/camera-drone.glb', n: LOD_LO ? 5 : 8, h: 1.2, hp: 3, speed: 3.6, r: .6, pts: 700, shoot: 2.6, hover: 2.3},
-  sprinter: {url: '../swarmbreak/models/stagehand-sprinter.glb', n: LOD_LO ? 8 : 14, h: 2.1, hp: 2, speed: 6.6, r: .5, pts: 300},
-  mascot: {url: '../swarmbreak/models/mascot-tank.glb', n: LOD_LO ? 2 : 3, h: 3.9, hp: 36, speed: 1.9, r: 1.15, pts: 4000, shoot: 3.2},
+  sprinter: {url: '../swarmbreak/models/stagehand-sprinter.glb', n: LOD_LO ? 8 : 14, h: 2.35, w: .78, hp: 2, speed: 6.6, r: .5, pts: 300},
+  mascot: {url: '../swarmbreak/models/mascot-tank.glb', n: LOD_LO ? 2 : 3, h: 3.9, w: 1.15, hp: 36, speed: 1.9, r: 1.15, pts: 4000, shoot: 3.2},
 };
 const pools = {grunt: [], gunner: [], brute: [], orb: [], drone: [], sprinter: [], mascot: []}, bosses = {};
 // props from models/*.glb, each scaled so its longest side is `size` metres; a prop that failed to load keeps its old built-in shape
@@ -360,9 +364,18 @@ async function fillPool(kind, k) {
     let mixer = null; if (clip) { mixer = new T.AnimationMixer(m); const a = mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
     const v = VARIANTS[n % VARIANTS.length];   // a crowd of types, not clones: tint + build per body, from the same model
     if (v.c) tintMul(m, v.c);
-    m.scale.x *= v.s[0]; m.scale.y *= v.s[1]; m.scale.z *= v.s[2]; m.position.y *= v.s[1];
-    pools[kind].push({g, used: false, h: {group: inner, update(dt) { mixer?.update(dt); }}});
+    m.scale.x *= v.s[0] * (k.w || 1); m.scale.y *= v.s[1]; m.scale.z *= v.s[2] * (k.w || 1); m.position.y *= v.s[1];
+    pools[kind].push({g, used: false, vi: n, h: {group: inner, update(dt) { mixer?.update(dt); }}});
   }
+}
+// each type carries its own prop from the models we already have, so a pile reads by silhouette: brute = riot shield, gunner = rocket launcher on the shoulder,
+// sprinter = bomb backpack, some grunts = a big spiked-ring hat. [prop key, size m, x, y, z, rot y]
+const KIND_PROP = {brute: ['SHIELD', 1.7, -.75, 1.7, .55, 0], gunner: ['ROCKETS', 1.5, .55, 1.85, 0, 0], sprinter: ['BOMB', .75, 0, 1.45, -.38, 0], grunt: ['RING', .8, 0, 2.05, 0, 0, 1]};
+function dress(kind, a) {   // idempotent: props may finish loading after the pool was built
+  const kp = KIND_PROP[kind]; if (!kp || a.dressed || !PROPS[kp[0]]) return; a.dressed = true;
+  if (kp[6] && !(a.vi % 3 === 1)) return;   // only a third of the grunts wear the hat
+  const m = PROPS[kp[0]].clone(), box = new T.Box3().setFromObject(m), e = box.getSize(new T.Vector3()), sc = kp[1] / (Math.max(e.x, e.y, e.z) || 1);
+  m.scale.multiplyScalar(sc); m.position.set(kp[2], kp[3], kp[4]); m.rotation.y = kp[5]; m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }); a.h.group.add(m);
 }
 const VARIANTS = [{c: 0, s: [1, 1, 1]}, {c: 0xff9a7a, s: [1.14, 1.06, 1.14]}, {c: 0x86b0ff, s: [.9, .96, .9]}, {c: 0xb6f08a, s: [1.04, 1.12, .96]}];
 function tintMul(o, hex) {   // multiply the colour of each material on this one clone (materials are cloned so the other variants keep theirs)
@@ -767,7 +780,7 @@ function popMine(i) {
 }
 function addFoe(kind, door) {
   const k = KINDS[kind], a = pools[kind].find((x) => !x.used); if (!a) return false;
-  a.used = true; a.g.visible = true;
+  a.used = true; a.g.visible = true; dress(kind, a);
   const s = (Math.random() - .5) * (DOOR_W - 1);
   foes.push({kind, k, a, r: k.r, hp: k.hp, pts: k.pts, x: door.x + (door.x ? 0 : s), z: door.z + (door.z ? 0 : s), cd: 1 + Math.random() * 2, wob: Math.random() * 9});
   return true;
@@ -787,7 +800,7 @@ function startRoom() {
   queue.sort(() => Math.random() - .5);
   bossDue = !!R.boss; placeBoss();
   if (room > 0 && !R.boss && !R.prize) layMines(3 + room * 2);
-  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
+  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`);   // the big screen says the room's name once; no second banner over the floor
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
 }
 function clearField() {
@@ -1064,7 +1077,7 @@ function applySnap(n) {
   if (!tune) snd.music.pause(); else if (snd.music.paused) snd.music.play().catch(() => {});
   $('#cover').hidden = !show;
   if (show) $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.';
-  if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); say(ROOMS[n.r].name, 2); }
+  if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); }
   if (DIFFS[n.d]) D = DIFFS[n.d];
   n.p.forEach(([on, x, z, f, alive, lives, cash, gun, hits], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun, hits}); });
   queue.length = n.left;
@@ -1075,7 +1088,7 @@ function applySnap(n) {
     let f = ghosts.get(id);
     if (!f) {
       if (bosses[kind]) f = {boss: bosses[kind], x, z, r: 2.8, bk: kind};
-      else { const a = pools[kind]?.find((q) => !q.used); if (!a) continue; a.used = true; f = {kind, a, x, z}; }
+      else { const a = pools[kind]?.find((q) => !q.used); if (!a) continue; a.used = true; dress(kind, a); f = {kind, a, x, z}; }
       ghosts.set(id, f);
     }
     f.to = {x, z}; f.hp = hp; f.max = max; (f.boss || f.a).g.visible = true; foes.push(f);
@@ -1188,9 +1201,11 @@ function update(dt, pads) {
         bossAI(f, t, ang, dt, live); if (f.boss === bosses.tank) breakParts(f);
       } else {
         const keep = f.kind === 'gunner' && d < 7 && (queue.length || foes.length > 5) ? -.4 : 1;   // the last few come to you: nobody chases a gunner round the set
-        f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt;
+        if (d > f.r + .25 || keep < 0) { f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt; }   // they close to arm's length and ring the player; the touch still hurts
         f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z));
-        for (let j = i - 1; j >= 0 && j > i - 10; j--) { const o = foes[j], bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz; if (q < .7 && q > 1e-6 && !o.boss) { f.x += bx * dt * 4; f.z += bz * dt * 4; o.x -= bx * dt * 4; o.z -= bz * dt * 4; } }
+        // spread out: a foe is pushed from every neighbour closer than the two bodies' reach, and (near its target) drifts a little sideways, so they ring the player instead of stacking
+        for (let j = foes.length - 1; j >= 0; j--) { const o = foes[j]; if (j === i || o.boss) continue; const bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz, md = (f.r + o.r) * 1.15; if (q < md * md && q > 1e-6) { const dd = Math.sqrt(q), push = (md - dd) * .5 * Math.min(1, dt * 24); f.x += bx / dd * push; f.z += bz / dd * push; o.x -= bx / dd * push; o.z -= bz / dd * push; } }
+        if (d < 5 && d > f.r + .9) { const side = (f.id ?? (f.id = ++fid)) % 2 ? 1 : -1, sw = .35 * f.k.speed * dt * Math.min(1, (5 - d) / 3); f.x += -dz / d * sw * side; f.z += dx / d * sw * side; }
         if (f.k.shoot && (f.cd -= dt) <= 0) { const n = f.kind === 'brute' ? 5 : f.kind === 'mascot' ? 7 : 1; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * .28, 9 * D.speed); f.cd = f.k.shoot / D.speed; }
         f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt * (animState(f, d < f.r + 1.4, dt) === 'attack' ? 1.5 : 1), clock, true);
       }
@@ -1209,7 +1224,7 @@ let hudT = 0;
 function hud(dt) {
   if ((hudT -= dt) > 0) return; hudT = .15;
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? 'lives ' + p.lives + (D.hits > 1 ? ' <span style="color:#2dff6a">' + '♥'.repeat(Math.max(0, p.hits || 0)) + '</span>' : '') + (p.gun ? ' · ' + p.gun : '') + (p.x2 > 0 ? ' · x2' : '') + (p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
+  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? 'lives ' + p.lives + (D.hits > 1 ? ' · hp ' + Array.from({length: D.hits}, (_, i) => `<b class="pip${i < (p.hits || 0) ? ' on' : ''}"></b>`).join('') : '') + (p.gun ? ' · ' + p.gun : '') + (p.x2 > 0 ? ' · x2' : '') + (p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
   $('#bossHp').hidden = !b || state !== 'play'; if (b) $('#bossHp').firstElementChild.style.width = Math.max(0, b.hp / b.max * 100) + '%';
   $('#room').textContent = state !== 'play' ? '' : `Room ${room + 1}/${ROOMS.length}  ·  ` + (prizeT > 0 ? `GRAB IT ALL ${Math.ceil(prizeT)}s` : b ? `BOSS ${Math.ceil(b.hp / b.max * 100)}%` : `${queue.length + foes.length} left`);
@@ -1285,12 +1300,19 @@ V.setHook((dt) => {
   const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + (innerHeight < 500 ? 1.9 : 4.6)) / half);
   if (state === 'play' && (matchMedia('(pointer:coarse)').matches || innerHeight < 500)) phoneCam(dt, ox, oz);
   else {
-    // closer than the whole floor: fewer players = closer; the view leans toward the action so doors and threats at the edges stay reachable
-    const zoom = state === 'play' ? [.7, .76, .82, .88][joined() - 1] : 1, live = players.filter((p) => p.alive && p.dev !== null);
-    let tx = 0, tz = 0; if (state === 'play' && live.length) { for (const p of live) { tx += p.x / live.length; tz += p.z / live.length; } }
-    const bf = state === 'play' && foes.find((f) => f.boss); if (bf) { tx += (bf.x - tx) * .45; tz += (bf.z - tz) * .45; }
-    rig.x += (Math.max(-AX * .4, Math.min(AX * .4, tx * .55)) - rig.x) * (1 - Math.exp(-3 * dt)); rig.z += (Math.max(-AZ * .4, Math.min(AZ * .4, tz * .55)) - rig.z) * (1 - Math.exp(-3 * dt));
-    const d2 = dist * zoom, sk = camShake(shake / 2, .3); cam.position.set(ox + rig.x + sk[0], d2 * .84, oz + rig.z + d2 * .56 + sk[2]); cam.lookAt(ox + rig.x, 0, oz + rig.z - .8);
+    // closer than the whole floor, fitted to the action: every seat and the boss stay in frame, with a margin for the arena edge
+    const live = players.filter((p) => p.alive && p.dev !== null), pts = state === 'play' ? live.map((p) => [p.x, p.z]) : [], bf = state === 'play' && foes.find((f) => f.boss);
+    if (bf) pts.push([bf.x, bf.z]);
+    let cx = 0, cz = 0, need = 0;
+    if (pts.length) {
+      const x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0])), z0 = Math.min(...pts.map((q) => q[1])), z1 = Math.max(...pts.map((q) => q[1]));
+      cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; need = Math.max(((x1 - x0) / 2 + 6.5) / (half * cam.aspect), ((z1 - z0) / 2 + 5.5) / (half * .72));
+    }
+    const target = state === 'play' ? Math.min(dist, Math.max(dist * .62, need)) : dist, kk = 1 - Math.exp(-3 * dt);
+    rig.dd = rig.dd ? rig.dd + (target - rig.dd) * kk : target;
+    const lean = 1 - rig.dd / dist, reach = (AX * .9) * lean, reachZ = (AZ * .9) * lean;
+    rig.x += (Math.max(-reach, Math.min(reach, cx)) - rig.x) * kk; rig.z += (Math.max(-reachZ, Math.min(reachZ, cz)) - rig.z) * kk;
+    const d2 = rig.dd, sk = camShake(shake / 2, .3); cam.position.set(ox + rig.x + sk[0], d2 * .84, oz + rig.z + d2 * .56 + sk[2]); cam.lookAt(ox + rig.x, 0, oz + rig.z - .8);
   }
   if (kick > .004) { const d = cam.getWorldDirection(new T.Vector3()); cam.position.addScaledVector(d, kick * 1.8); }
   hud(dt); sticksUI();
@@ -1329,6 +1351,6 @@ jumbo('SMASHED TV', 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, get gl() { return V.composer.renderer; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>

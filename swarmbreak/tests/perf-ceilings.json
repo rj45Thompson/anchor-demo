@@ -1,0 +1,19 @@
+{
+ "_note": "ceilings = measured 2026-12-22 (1280x720, calls/tris per frame incl. post passes) + ~12%; before this round: crowd-1 209/2.76M, crowd-4 248/2.97M, boss-1 200/2.05M, boss-4 195/2.04M. Most triangles are the studio set + audience, not the foes.",
+ "crowd-1": {
+  "calls": 275,
+  "tris": 3450000
+ },
+ "crowd-4": {
+  "calls": 290,
+  "tris": 3600000
+ },
+ "boss-1": {
+  "calls": 195,
+  "tris": 2400000
+ },
+ "boss-4": {
+  "calls": 195,
+  "tris": 2400000
+ }
+}
