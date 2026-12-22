@@ -23,7 +23,7 @@ const oneLine = (s) => s.normalize('NFKC').replace(/[\r\n\t]+/g, ' ').replace(HI
 /* body -> {ok:true, text, name} | {ok:false, kind:'invalid', why} | {ok:false, kind:'spam'} (the honeypot) */
 export function readMessage(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return {ok: false, kind: 'invalid', why: 'Send the message as {"text": "..."}.'};
-  for (const k of Object.keys(body)) if (!['text', 'name', 'website'].includes(k)) return {ok: false, kind: 'invalid', why: 'Unknown field.'};
+  for (const k of Object.keys(body)) if (!['text', 'name', 'website', 'game', 'dev', 'scr'].includes(k)) return {ok: false, kind: 'invalid', why: 'Unknown field.'};
   if (body.website !== undefined && body.website !== null && body.website !== '') return {ok: false, kind: 'spam'};
   if (typeof body.text !== 'string') return {ok: false, kind: 'invalid', why: 'Write your message in the box.'};
   if (body.text.length > LIMITS.maxChars * 4) return {ok: false, kind: 'invalid', why: 'That is too long. Keep it under ' + LIMITS.maxChars + ' characters.'};
@@ -39,8 +39,12 @@ export function readMessage(body) {
     name = oneLine(body.name).replace(/[^A-Za-z0-9 _.'-]/g, '').trim().slice(0, LIMITS.nameMax).trim();
     if (URLISH.test(name) || EMAILISH.test(name) || PHONEISH.test(name)) name = '';
   }
-  if (new TextEncoder().encode(JSON.stringify({t: 0, n: name, x: text})).length > LIMITS.maxBytes) return {ok: false, kind: 'invalid', why: 'That is too long. Keep it under ' + LIMITS.maxChars + ' characters.'};
-  return {ok: true, text, name};
+  // what the visitor was looking at: which game, phone or PC, and the screen size. Each is checked against a tight shape and dropped if it is not.
+  const game = typeof body.game === 'string' && /^[a-z0-9]{2,24}$/.test(body.game) ? body.game : '';
+  const dev = body.dev === 'phone' || body.dev === 'pc' ? body.dev : '';
+  const scr = typeof body.scr === 'string' && /^\d{3,4}x\d{3,4}$/.test(body.scr) ? body.scr : '';
+  if (new TextEncoder().encode(JSON.stringify({t: 0, n: name, x: text, g: game, d: dev, s: scr})).length > LIMITS.maxBytes) return {ok: false, kind: 'invalid', why: 'That is too long. Keep it under ' + LIMITS.maxChars + ' characters.'};
+  return {ok: true, text, name, game, dev, scr};
 }
 
 /* counts so far -> {ok:true} | {ok:false, why, say}. minute: this visitor's messages in the last minute; visitorToday / siteToday: today (UTC) */

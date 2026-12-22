@@ -2,10 +2,11 @@
 // Every line a visitor reads is written here by a person. The greeter says plainly that it is automated.
 import {PUZZLE_IDS, CAMERA_IDS} from './puzzleroom.js';
 
-export const NAME = 'TOKEN';
-export const HELLO = "Hi! I'm Token, the arcade's automated greeter. I can help you pick a game, or take a message for the developer.";
+export const NAME = 'LOBBY MASTER';
+export const HELLO = "Hello, welcome to the arcade! I'm the Lobby Master, an automated helper. Tell me anything you don't like about any game, and we'll try to upgrade it automatically.";
 export const AUTOMATED = "I'm a set of pre-written answers, not a person. This is not a live chat.";
-export const MESSAGE_NOTE = 'Your message goes to the developer, who reads them later. Nobody answers here, so there is no reply. Please don\'t send personal details.';
+export const COMMENT_NOTE = "Comments are read by an automated system and the developer. Nobody answers here, so there is no reply. Please don't send personal details.";
+export const THANKS = "Thanks! Small fixes we try right away. Bigger ideas need the creator's OK first.";
 
 // the questions, asked one at a time. Each answer is a few taps, never typing.
 export const QUESTIONS = [

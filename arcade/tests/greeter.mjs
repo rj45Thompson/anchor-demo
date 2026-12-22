@@ -62,20 +62,20 @@ for (const s of SIZES) {
   check(await p.evaluate(() => !!window.__arcade.lobby.target), 'the player is walking towards it');
   await p.evaluate(() => window.__arcade.lobby.halt());   // stop here: arriving at a door would leave the page
   // the message: honest words, a honeypot nobody sees, the text is sent as data
-  await p.click('#grTab'); await p.click('text=TELL THE DEVELOPER SOMETHING');
-  check(/not a live chat/i.test(await p.textContent('#grBody')) && /personal details/i.test(await p.textContent('#grBody')), 'the message screen says: not a live chat, no personal details');
+  await p.click('#grTab'); await p.click("text=TELL US WHAT YOU DON'T LIKE");
+  check(/not a live chat/i.test(await p.textContent('#grBody')) && /automated system/i.test(await p.textContent('#grBody')) && /personal details/i.test(await p.textContent('#grBody')), 'the comment screen says: automated system, not a live chat, no personal details');
   check(await p.evaluate(() => { const h = document.querySelector('#grWebsite'); const r = h.getBoundingClientRect(); return r.right < 0 || r.width <= 1; }), 'the honeypot is out of sight');
-  await p.fill('#grText', '"><img src=x onerror=window.__pwned=1> hello <b>there</b>'); await p.fill('#grNick', 'Sam');
+  await p.selectOption('#grGame', 'airhockey'); await p.fill('#grText', '"><img src=x onerror=window.__pwned=1> hello <b>there</b>'); await p.fill('#grNick', 'Sam');
   await p.screenshot({path: path.join(OUT, s.n + '-3-message.png')});
-  await p.click('#grBody button.go:has-text("SEND")'); await p.waitForFunction(() => /Sent|test browser/.test((document.querySelector('.gsay') || {}).textContent || ''), null, {timeout: 20000}).catch(async () => { console.log('BODY: ' + (await p.evaluate(() => document.querySelector('#grBody').innerHTML)).slice(0, 700)); });
+  await p.click('#grBody button.go:has-text("SEND")'); await p.waitForFunction(() => /Thanks|test browser/.test((document.querySelector('.gsay') || {}).textContent || ''), null, {timeout: 20000}).catch(async () => { console.log('BODY: ' + (await p.evaluate(() => document.querySelector('#grBody').innerHTML)).slice(0, 700)); });
   const say = await p.textContent('.gsay');
-  if (!process.env.LIVE) { check(sent.length === 1 && sent[0].name === 'Sam' && sent[0].website === '' && sent[0].text.includes('onerror'), 'one message went out with the nickname and an empty honeypot'); check(/Sent/.test(say), 'the visitor is told it was sent'); }
+  if (!process.env.LIVE) { check(sent.length === 1 && sent[0].name === 'Sam' && sent[0].website === '' && sent[0].game === 'airhockey' && sent[0].dev === (s.touch ? 'phone' : 'pc') && sent[0].scr === s.w + 'x' + s.h && sent[0].text.includes('onerror'), 'one comment went out: nickname, game, device, screen size, empty honeypot'); check(say.startsWith('Thanks!') && /creator's OK/.test(say), 'the visitor gets the agreed thanks'); }
   check(await p.evaluate(() => !window.__pwned && !document.querySelector('#greeter img[src="x"], #grBody b')), 'markup in the visitor text did nothing');
   await p.screenshot({path: path.join(OUT, s.n + '-4-sent.png')});
   // Esc closes, and it is remembered: a reload does not greet again, but the button is still there
   await p.keyboard.press('Escape'); check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'Esc closes it');
   await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
-  check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'dismissed once: it does not open itself again');
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'closed once in this visit: it stays closed');
   check(await rect(p, '#grTab') !== null, 'the small button is still there');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await ctx.close();
@@ -89,11 +89,13 @@ for (const s of SIZES) {
   check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'and it stays known on the next visit without the link');
   await ctx.close();
 }
-{ // a player who has played here before is not greeted either
-  const sent = [], ctx = await ctxFor(SIZES[2], sent), p = await ctx.newPage();
+{ // a player who has played here before is greeted too, and the comment box offers the game they last played
+  const sent = [], ctx = await ctxFor(SIZES[2], sent), p = await ctx.newPage(); p.setDefaultTimeout(90000);
   await p.addInitScript(() => localStorage.setItem('arcade.last', 'airhockey'));
-  await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
-  check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'a returning player is not greeted');
+  await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grPanel:not([hidden])');
+  check(true, 'a returning player is greeted when they enter');
+  await p.click("text=TELL US WHAT YOU DON'T LIKE");
+  check(await p.inputValue('#grGame') === 'airhockey', 'the comment box is about the game they last played');
   await ctx.close();
 }
 await browser.close();

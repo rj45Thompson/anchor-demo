@@ -1,6 +1,6 @@
 /* worker.js - the lobby greeter's inbox. One route that takes a short message from the arcade page and keeps it for 30 days in a KV list.
  *
- *   POST /msg   {text, name?, website?}  -> {ok:true} | {ok:false, kind:'invalid'|'cap'|'origin'|'route', say}
+ *   POST /msg   {text, name?, game?, dev?, scr?, website?}  -> {ok:true} | {ok:false, kind:'invalid'|'cap'|'origin'|'route', say}
  *   GET  /health                         -> {ok:true}
  *
  * Nothing here posts anywhere or runs anything: the words are cleaned (rules.js), stored as data, and read later by a person with
@@ -56,7 +56,7 @@ export async function receive(req, env, cors, now = Date.now()) {
   const day = R.dayOf(now), who = await visitorOf(req, env.INBOX, day);
   const verdict = await take(env.INBOX, who, day, lim);
   if (!verdict.ok) return json(429, {ok: false, kind: 'cap', why: verdict.why, say: verdict.say}, cors);
-  const rec = {t: now, n: r.name, x: r.text}, rand = hex(crypto.getRandomValues(new Uint8Array(3)));
+  const rec = {t: now, n: r.name, x: r.text, g: r.game, d: r.dev, s: r.scr}, rand = hex(crypto.getRandomValues(new Uint8Array(3)));
   await env.INBOX.put(R.messageKey(now, rand), JSON.stringify(rec), {expirationTtl: lim.keepDays * 86400, metadata: rec});
   return json(200, {ok: true}, cors);
 }

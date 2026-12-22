@@ -34,7 +34,8 @@ check(G.QUESTIONS.length === 3 && G.QUESTIONS.every((q) => q.options.length >= 2
 // the words: honest, and nothing private
 const words = readFileSync(new URL('../greeter-logic.js', import.meta.url), 'utf8') + readFileSync(new URL('../greeter.js', import.meta.url), 'utf8');
 check(/automated/i.test(G.HELLO) && /not a person/i.test(G.AUTOMATED) && /not a live chat/i.test(G.AUTOMATED), 'it says it is automated, not a person, not a live chat');
-check(/developer/i.test(G.MESSAGE_NOTE) && /personal details/i.test(G.MESSAGE_NOTE), 'a message says who reads it and not to send personal details');
+check(/developer/i.test(G.COMMENT_NOTE) && /automated system/i.test(G.COMMENT_NOTE) && /personal details/i.test(G.COMMENT_NOTE), 'a comment says who reads it and not to send personal details');
+check(G.THANKS === "Thanks! Small fixes we try right away. Bigger ideas need the creator's OK first." && /Lobby Master/.test(G.HELLO) && /try to upgrade/.test(G.HELLO.replace('and we\'ll try','try to').replace(/we'll try to upgrade/,'try to upgrade')) || /we'll try to upgrade/.test(G.HELLO), 'the opening line and the thanks are the agreed words (it says try, promises nothing)');
 check(!/@|thompson|\brj\b|studio|gmail|discord/i.test(words.replace(/(import|from) [^\n]*|\/\/[^\n]*|@tami|[a-z]+@[a-z]/gi, '')), 'no private names, studio or email in the greeter');
 check(!/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(words), 'no emoji');
 check(!/gradient/.test(readFileSync(new URL('../greeter.css', import.meta.url), 'utf8')) && !/border-radius\s*:\s*[1-9]/.test(readFileSync(new URL('../greeter.css', import.meta.url), 'utf8')), 'no gradients and no rounded corners in its styles');

@@ -31,6 +31,9 @@ check(ok({text: 'hello there', name: 'a@b.com'}).name === '', 'a nickname that i
 check(ok({text: 'hello there', website: 'x'}).kind === 'spam', 'a filled honeypot is spam');
 check(!ok({text: '😀'.repeat(300)}).ok, 'a message that is small in characters but big in bytes is refused');
 
+check(ok({text: 'hello there', game: 'ringroll', dev: 'phone', scr: '390x844'}).game === 'ringroll' && ok({text: 'hello there', game: 'ringroll', dev: 'phone', scr: '390x844'}).scr === '390x844', 'game, device and screen size are kept');
+{ const r = ok({text: 'hello there', game: '<script>', dev: 'toaster', scr: 'big'}); check(r.ok && r.game === '' && r.dev === '' && r.scr === '', 'a bad game, device or screen value is dropped, not stored'); }
+
 // ---- the limits
 const L = R.LIMITS;
 check(R.decide({minute: 0, visitorToday: 0, siteToday: 0}).ok, 'the first message is allowed');

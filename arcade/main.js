@@ -301,7 +301,7 @@ function start() {
   // Token, the automated greeter at the door (greeter.js): only in the hall. A pick walks to the cabinet, or to the door of the room it is in.
   if (ROOM === 'hall') {
     const titles = Object.fromEntries([...CABINETS, ...MACHINES3D].map((c) => [c.id, c.title]));
-    createGreeter({find: (id) => SPOTS.find((s) => s.cab.id === id) || null, walk: goCabinet, title: (id) => titles[id] || id, note: (t) => lobby.note(t)});
+    createGreeter({find: (id) => SPOTS.find((s) => s.cab.id === id) || null, walk: goCabinet, title: (id) => titles[id] || id, coarse, games: [...CABINETS, ...MACHINES3D].filter((c) => !c.broken).map((c) => ({id: c.id, title: c.title})).sort((a, b) => a.title.localeCompare(b.title)), note: (t) => lobby.note(t)});
   }
   boardText();
   lobby.enterLocal(profile.pick, at ? {...(at.arrive || at.front), f: at.arrive ? 0 : Math.PI} : START); profile.chip();
