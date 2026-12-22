@@ -76,13 +76,15 @@ def jam(page):
     page.keyboard.down('ShiftLeft')
     page.wait_for_timeout(450)
     page.keyboard.press('KeyS')
-    page.wait_for_timeout(450)
+    try: page.wait_for_function(g + '.jam.step === 1', timeout=5000)
+    except Exception: pass
     check(page.evaluate(g + '.jam.step') == 1, 'Shift is the clutch and S takes the lever out of gear')
     page.screenshot(path=str(OUT / '04c-jam-lever.png'))
     page.keyboard.up('ShiftLeft')
     page.wait_for_timeout(600)
     page.keyboard.press('KeyD')
-    page.wait_for_timeout(250)
+    try: page.wait_for_function(f'{g}.jam.step === 0 && __dday.sound.stats.jam.grind === 1', timeout=5000)
+    except Exception: pass
     check(page.evaluate(f'{g}.jam.step === 0 && __dday.sound.stats.jam.grind === 1') and 'grinding' in page.inner_text('#jam p').lower(), 'a fumble: the lever without the clutch grinds and loses the step')
     page.screenshot(path=str(OUT / '04d-jam-grind.png'))
     page.keyboard.press('Digit2')
@@ -764,7 +766,8 @@ with sync_playwright() as p:
     check(abs(after[0][0] - before[0][0]) > 0.2 and abs(after[1][0] - before[1][0]) < 0.01, 'two gunners: phone 1 swings the top turret and only that')
     check(after[1][1] < before[1][1] and after[0][1] == before[0][1], 'two gunners: phone 2 fires the tail guns and only those')
     cp.evaluate('__pads.get(0).axes[0] = 0; __pads.get(1).buttons[0].pressed = false; __pads.get(1).buttons[3].pressed = true')
-    cp.wait_for_timeout(500)
+    try: cp.wait_for_function('__dday.coop.gunners.map(g => g.id).join() === "top,ball"', timeout=6000)
+    except Exception: pass
     check(cp.evaluate('__dday.coop.gunners.map(g => g.id).join()') == 'top,ball', 'two gunners: phone 2 drops into the ball turret')
     cp.screenshot(path=str(OUT / '17-split-ball.png'))
     cp.evaluate('__pads.get(1).buttons[3].pressed = false; __pads.get(0).buttons[3].pressed = true')

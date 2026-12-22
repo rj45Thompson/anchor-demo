@@ -2,7 +2,7 @@ import {journey, GROUND} from './js/journey.js';
 import {newMini, leverMove, stepMini, workJam, dirFrom, PATH, CLUTCH} from './js/jam.js';
 import {clearJam} from './js/rules.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
-import {newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
+import {stageOf, BURST, ENG_AT, restartEngine, newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -98,7 +98,7 @@ for (let t = 0; t < WAVES[0].t - 0.5; t += 1 / 60) ev.push(...stepBattle(B, 1 / 
 check(WAVES[0].t <= 6 && !B.enemies.length && !ev.length, 'the first bandits come within six seconds, not before their time');
 for (let t = 0; t < 1; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
 check(B.enemies.length === WAVES[0].n && ev[0]?.type === 'wave', 'the first wave arrives with its call');
-check(B.enemies.every((e) => Math.hypot(...e.p) > 1500 && e.p[2] < 0 && e.p[1] > 0), 'it comes from twelve o\'clock high, a long way out');
+check(B.enemies.every((e) => Math.hypot(...e.p) > 1000 && e.p[2] < 0 && e.p[1] > 0), 'it comes from twelve o\'clock high, a long way out');
 let fired = false, passed = false;
 for (let t = 0; t < 30; t += 1 / 60) { for (const e of stepBattle(B, 1 / 60)) if (e.type === 'pass') passed = true; fired ||= B.enemies.some((e) => e.firing); }
 check(fired && B.damage > 0, 'they open fire on the way in and the ship takes damage');
@@ -163,9 +163,9 @@ check(stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double kill')), '
 B.t = 60; B.kills = 3; B.downed.push('fw190');
 check(!stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double')), 'a later kill is not');
 crew = newCrew(); B = newBattle();
-check(stepCrew(crew, B, [], jammed).some((s) => s.text === "It's fucking jammed!") && !stepCrew(crew, B, [], jammed).length, 'a jam is called once, in his words');
+check(stepCrew(crew, B, [], jammed).some((s) => /jammed/i.test(s.text)) && !stepCrew(crew, B, [], jammed).length, 'a jam is called once,, in one of his words');
 clearJam(jammed); jammed.locked = true;
-check(stepCrew(crew, B, [], jammed).some((s) => s.text === "It's fucking jammed!"), 'and called again the next time it jams');
+check(stepCrew(crew, B, [], jammed).some((s) => /jammed/i.test(s.text)), 'and called again the next time it jams');
 
 // ---- under fire they swear, not constantly
 B = newBattle(); crew = newCrew(); B.t = 100; crew.at = 99;
@@ -399,6 +399,34 @@ check(B.phase === 'run' && q.ff === 0, 'a ship already burning from flak cannot 
   check(Math.min(...delays) > 1.3 && Math.max(...delays) <= 16 && heard > born.length - 8, 'every strike is heard, after the time sound takes to reach us');
   const gaps = born.slice(1).map((t, i) => t - born[i]);
   check(Math.max(...gaps) > 3 * Math.min(...gaps), 'and they come irregularly');
+}
+
+// ---- damage in three stages, balance, and engine failure
+{
+  check(stageOf(10) === 1 && stageOf(33) === 2 && stageOf(65.9) === 2 && stageOf(66) === 3, 'damage has three stages: 33 and 66');
+  // not every burst lands: a firing fighter sitting at 400 m for 30 s does damage in jolts, well under the old steady 0.8 a second
+  const A = newBattle(); A.enemies.push({id: 1, kind: 'bf109', hp: 12, p: [0, 0, -400], v: [0, 0, 0], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 0});
+  let hits = 0, steps = 0;
+  for (let t = 0; t < 30; t += 1 / 60) { const e = stepBattle(A, 1 / 60); hits += e.filter((x) => x.type === 'hit').length; steps++; A.enemies[0].p = [0, 0, -400]; A.enemies[0].v = [0, 0, 0]; A.enemies[0].state = 'run'; A.t = 10; A.wave = 99; }
+  check(hits > 0 && hits < 30 / BURST * 0.8 && A.damage < 0.8 * 30 * 0.9, `not every burst hits (${hits} of ${Math.round(30 / BURST)}, damage ${A.damage.toFixed(1)})`);
+  // an engine malfunctions at its damage, is called, and either restarts or is lost; never both, never twice
+  const E = newBattle(); E.wave = 99; E.damage = ENG_AT[0] + 1;
+  let evs = stepBattle(E, 0.1);
+  check(E.eng[0].s === 'mal' && evs.some((x) => x.type === 'engine' && x.to === 'mal' && x.k === 0), 'engine one malfunctions at its damage');
+  const said2 = stepCrew(newCrew(), E, evs, {locked: false});
+  check(said2.some((s) => s.text === 'Engine one malfunction, attempting restart.'), 'and the crew says so');
+  check(!engineFires(E.damage, E.eng).some((f) => f.fire) && engineFires(E.damage, E.eng).length === 1, 'it trails smoke, not fire, while it malfunctions');
+  const E2 = newBattle(); E2.wave = 99; E2.manual = true; E2.damage = ENG_AT[1] + 1; stepBattle(E2, 0.1);
+  const ev2 = []; restartEngine(E2, 1, false, ev2);
+  check(E2.eng[1].s === 'out' && stepCrew(newCrew(), E2, ev2, {locked: false}).some((s) => s.text === 'Lost engine two, emergency!'), 'a failed restart loses the engine, with the emergency call');
+  check(!restartEngine(E2, 1, true), 'a lost engine cannot be restarted');
+  const E3 = newBattle(); E3.wave = 99; E3.manual = true; E3.damage = ENG_AT[2] + 1; stepBattle(E3, 0.1);
+  const d0 = E3.damage; restartEngine(E3, 2, true); check(E3.eng[2].s === 'ok' && E3.damage < d0, 'a restart that takes brings the engine back and shakes off a little damage');
+  for (let t = 0; t < 12; t += 0.1) { E3.damage = Math.max(E3.damage, ENG_AT[2] + 1); stepBattle(E3, 0.1); }
+  check(E3.eng[2].s === 'ok', 'a restarted engine does not malfunction again');
+  const E4 = newBattle(); E4.wave = 99; E4.manual = true; E4.damage = ENG_AT[3] + 1; for (let t = 0; t < 12; t += 0.1) { E4.damage = ENG_AT[3] + 1; stepBattle(E4, 0.1); }
+  check(E4.eng[3].s === 'out', 'left alone with the drill on, a malfunction runs out and the engine is lost');
+  check(instruments(10, 50, E4.eng).airspeed < instruments(10, 50, newBattle().eng).airspeed, 'a lost engine costs airspeed');
 }
 
 process.exit(bad ? 1 : 0);

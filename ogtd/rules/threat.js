@@ -1,0 +1,114 @@
+// The rising threat: what a wave is MADE of, and how hard it leans. Pure, like the rest of rules/: no clock, no renderer.
+// The source's table (data.js WAVES, sim.waveInfo) still says which armour, ability, health and gold a wave stands for.
+// This file turns that into a squad: several kinds of monster per wave, each with its own speed and its own counter,
+// an elite pack every 5th wave, a boss every 10th, and a clock that keeps the next wave coming whether you are ready or not.
+// Ours, not the source's. Every number a designer might tune is in TUNE.
+
+export const TUNE = {
+  // Wave strength over the source's table: hp x (1 + a * n^p). n=10 1.4x, n=30 4.2x, n=55 8.6x with these.
+  heatA: 0.0025, heatP: 1.75, heatFrom: 4, eliteFrom: 15,
+  plateMul: 0.6, eliteHp: 5, bossPool: 0.35, pressFrom: 10,
+  // Speed over the road: 1 + n * rate, never more than +cap (n=30: +37%, n=44: +55%).
+  speedRate: 0.012, speedFrom: 6, speedCap: 0.55,
+  // Seconds a wave may keep spawning/walking before the next one starts anyway (the previous keeps coming).
+  pressBase: 40, pressDrop: 0.4, pressMin: 24,
+  // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
+  firstBreak: 20, bigBreak: 14, breaks: [6, 5, 4, 4],
+  // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
+  seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
+  capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)
+  spawnSeconds: 17,              // a wave is poured out over about this long
+  openWaves: 2, rampWaves: 16,                  // waves 1 and 2 are plain grunts so the first minute teaches the road
+};
+
+// hp is x the squad's per-creep base; spd x road speed; plate = flat damage taken off every hit (as a share of the base hp, so it
+// always matters to the tier of tower you own at that point); shield = a ward worth this much of its own hp that mends when unhit.
+export const TYPES = {
+  grunt:    { hp: 1,    spd: 1,    n: 30, name: 'Grunt' },
+  runner:   { hp: 0.36, spd: 1.7,  n: 54, name: 'Zippit',    note: 'a fast swarm; splash and slows catch it' },
+  brute:    { hp: 3.3,  spd: 0.72, n: 9,  name: 'Bumble',    plate: 0.085, note: 'armoured; weak hits bounce, big hits count' },
+  flyer:    { hp: 0.55, spd: 1.2,  n: 26, name: 'Puff',      fly: true, note: 'flies straight at the castle; cannon splash barely touches it' },
+  medic:    { hp: 2.3,  spd: 0.9,  n: 8,  name: 'Mender',    aura: true, note: 'mends everything near it; kill it first' },
+  splitter: { hp: 2.4,  spd: 0.95, n: 8,  name: 'Blobbo',    kids: 3, note: 'bursts into three minis when it dies' },
+  burrower: { hp: 1.3,  spd: 1.05, n: 16, name: 'Digger',    burrow: true, note: 'dives under the road and cannot be hit' },
+  warden:   { hp: 1.6,  spd: 0.9,  n: 13, name: 'Shellback', shield: 0.9, note: 'a ward soaks the first hits and mends when left alone' },
+  mini:     { hp: 0.3,  spd: 1.3,  n: 0,  name: 'Mini' },
+};
+// Bosses, one every 10th wave, in this order (then round again, tougher: the wave number does that).
+export const BOSSES = [
+  { id: 'bossBrute',   name: 'Gorgon Bruiser',  hp: 1, spd: 0.62, plate: 0.16, note: 'a wall of plate' },
+  { id: 'bossQueen',   name: 'Brood Queen',     hp: 0.9, spd: 0.7, kids: 6, aura: true, note: 'bursts into six when she falls' },
+  { id: 'bossWyrm',    name: 'Storm Wyrm',      hp: 0.8, spd: 1.05, fly: true, shield: 0.5, note: 'flies over the road with a ward' },
+  { id: 'bossWarlord', name: 'Warlord Grix',    hp: 1, spd: 0.8, aura: true, shield: 0.6, burrow: true, note: 'mends the army, wards and dives' },
+  { id: 'bossTitan',   name: 'Elder Colossus',  hp: 1.1, spd: 0.66, plate: 0.2, shield: 0.4, aura: true, note: 'everything at once' },
+];
+const ROT = [['grunt', 'runner'], ['grunt', 'brute'], ['runner', 'flyer'], ['grunt', 'medic', 'splitter'], ['brute', 'burrower'],
+  ['flyer', 'warden', 'runner'], ['splitter', 'brute', 'medic'], ['burrower', 'warden', 'flyer'], ['runner', 'splitter'], ['brute', 'medic', 'runner']];
+const EARLY = { 3: ['grunt', 'runner'], 4: ['grunt', 'brute'], 5: ['runner', 'grunt'], 6: ['grunt', 'medic'], 7: ['grunt', 'splitter'], 8: ['runner', 'flyer'], 9: ['grunt', 'burrower'] };
+const ELITE_TYPES = ['brute', 'splitter', 'warden', 'medic', 'burrower', 'flyer'];
+
+export const heat = (n) => 1 + TUNE.heatA * Math.pow(Math.max(0, n - TUNE.heatFrom), TUNE.heatP);
+export const speedMul = (n) => 1 + Math.min(TUNE.speedCap, Math.max(0, n - (TUNE.speedFrom || 0)) * TUNE.speedRate);
+export const pressure = (n) => (n < TUNE.pressFrom ? 1e9 : Math.max(TUNE.pressMin, TUNE.pressBase - n * TUNE.pressDrop));
+export const seatMul = (players) => { const k = Math.max(0, (players || 1) - 1); return { hp: 1 + TUNE.seat.hp * k, count: 1 + TUNE.seat.count * k, bounty: 1 + TUNE.seat.bounty * k }; };
+export function breakFor(n, last, base) {
+  if (n === 1) return TUNE.firstBreak;
+  if (n === last + 1) return 40;
+  if ((n - 1) % 5 === 0) return TUNE.bigBreak;
+  return n <= 10 ? TUNE.breaks[0] : n <= 30 ? TUNE.breaks[1] : TUNE.breaks[2 + (n > 45 ? 1 : 0)];
+}
+export const rankOf = (n) => (n % 10 === 0 ? 'boss' : n % 5 === 0 && n >= TUNE.eliteFrom ? 'elite' : 'wave');
+export const bossFor = (n) => BOSSES[(Math.floor(n / 10) - 1) % BOSSES.length];
+
+// The kinds of monster wave n brings (for the banner and the wave preview).
+export function kindsOf(n) {
+  if (n <= TUNE.openWaves) return ['grunt'];
+  const k = (EARLY[n] || ROT[(n - 10) % ROT.length]).slice();
+  const r = rankOf(n);
+  if (r === 'boss') k.unshift(bossFor(n).id);
+  if (r === 'elite') k.unshift('elite:' + ELITE_TYPES[(n / 5 - 1) % ELITE_TYPES.length]);
+  return k;
+}
+
+// info = sim.waveInfo(g, n) (hp already has the difficulty in it, bounty is per creep). Returns { queue, gap, kinds }.
+export function planWave(info, n, players) {
+  const sm = seatMul(players), H = heat(n) * sm.hp, S = speedMul(n);
+  const rank = rankOf(n), kinds = kindsOf(n).filter((k) => !k.includes('boss') && !k.startsWith('elite'));
+  const baseHp = info.hp, pool = info.bounty * 30 * sm.bounty;              // gold a wave pays, as it always did, split by hp share
+  const groups = [];
+  const ramp = Math.min(1, 0.3 + 0.7 * Math.max(0, n - 2) / TUNE.rampWaves);
+  const count = (t, k, share, kind) => Math.max(1, Math.round(t.n * share * sm.count * (rank === 'wave' ? 1 : 0.7) * 1.15 / k * (kind === 'grunt' ? 1 : ramp)));
+  const bulky = info.ability === 'bulky';
+  for (const kind of kinds) {
+    const t = TYPES[kind];
+    let c = count(t, kinds.length, 1, kind), hp = baseHp * H * t.hp;
+    if (n <= TUNE.openWaves) c = Math.round((n === 1 ? 12 : 16) * sm.count);
+    if (kind === 'grunt' && bulky) { c = Math.ceil(c / 2); hp *= 2; }
+    groups.push({ kind, t, c, hp, spd: t.spd * S, ability: kind === 'grunt' ? info.ability : null, rank: 'wave' });
+  }
+  if (rank === 'elite') {
+    const kind = ELITE_TYPES[(n / 5 - 1) % ELITE_TYPES.length], t = TYPES[kind];
+    groups.unshift({ kind, t, c: 2 + Math.floor(n / 12) + Math.floor((players || 1) / 2), hp: baseHp * H * t.hp * TUNE.eliteHp, spd: t.spd * S * 0.9, ability: null, rank: 'elite' });
+  }
+  if (rank === 'boss') {
+    const b = bossFor(n);
+    groups.push({ kind: b.id, t: { ...b, n: 0 }, c: 1, hp: baseHp * H * 30 * TUNE.bossPool * b.hp, spd: b.spd * S, ability: null, rank: 'boss', boss: true, atFrac: 0.35 });
+  }
+  // total creeps capped for phones: the rest becomes health
+  let total = groups.reduce((a, g) => a + g.c, 0);
+  if (total > TUNE.capCreeps) { const f = TUNE.capCreeps / total; for (const g of groups) if (g.rank === 'wave') { const nc = Math.max(1, Math.round(g.c * f)); g.hp *= g.c / nc; g.c = nc; } total = groups.reduce((a, g) => a + g.c, 0); }
+  // gold by hp share
+  const sumHp = groups.reduce((a, g) => a + g.hp * g.c, 0);
+  for (const g of groups) g.gold = pool * (g.hp * g.c / sumHp) * (g.rank === 'wave' ? 1 : 1.2) / g.c;
+  // merge: each unit gets a slot in [0,1) by its place in its group, then sort (a mix, with the boss coming in after the first third)
+  const slots = [];
+  for (const g of groups) for (let i = 0; i < g.c; i++) slots.push({ at: g.atFrac !== undefined ? g.atFrac : (i + 0.5 + (g.rank === 'elite' ? 0.3 * g.c : 0)) / (g.rank === 'elite' ? g.c * 1.6 : g.c), g });
+  slots.sort((a, b) => a.at - b.at || (a.g.kind < b.g.kind ? -1 : 1));
+  const gap = Math.max(0.12, Math.min(0.6, TUNE.spawnSeconds / slots.length));
+  const queue = slots.map(({ g }) => {
+    const t = g.t;
+    return { type: g.kind, hp: Math.round(g.hp), bounty: g.gold, spd: g.spd, armor: info.armor, ability: g.ability, fly: !!t.fly || (info.fly || false), rank: g.rank,
+      plate: t.plate ? Math.round(baseHp * t.plate * TUNE.plateMul) : 0, shield: t.shield ? Math.round(g.hp * t.shield) : 0, aura: !!t.aura, kids: t.kids || 0, burrow: !!t.burrow, gap: g.t.spd > 1.5 ? gap * 0.6 : gap };
+  });
+  return { queue, gap, kinds: kindsOf(n), rank, count: queue.length };
+}
