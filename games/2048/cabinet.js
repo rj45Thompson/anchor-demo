@@ -4,7 +4,7 @@
   function fit() {
     var tall = innerHeight > innerWidth * 1.1;
     document.body.classList.toggle('tall', tall);
-    var w = tall ? 500 : 820, h = tall ? 800 : 500;
+    var w = tall ? 500 : 820, h = tall ? 720 : 500;
     box.style.setProperty('--fit', Math.min((innerWidth - 12) / w, (innerHeight - 12) / h));
   }
   addEventListener('resize', fit);

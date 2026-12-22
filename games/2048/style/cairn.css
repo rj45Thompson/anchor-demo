@@ -46,3 +46,7 @@ h1.title{font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.1
 @keyframes cairndrop{0%{transform:translateY(-70px) scale(1.5);opacity:0}70%{opacity:1}100%{transform:none}}
 body.shake .game-container{animation:cairnshake 260ms linear}
 @keyframes cairnshake{0%,100%{transform:translate(0)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-2px,1px)}80%{transform:translate(2px,-1px)}}
+
+/* 2 and 4: worked stone, not flat: a chiselled edge, grain and a hairline crack, each its own */
+.tile.tile-2 .tile-inner{background-image:linear-gradient(115deg,transparent 46%,#0003 47%,transparent 49%),radial-gradient(circle at 30% 25%,#fff7 0,transparent 45%),url(../art/rock1.webp);background-blend-mode:normal,soft-light,overlay;box-shadow:inset 0 3px 0 #fffb,inset 0 -4px 0 #8a8272,inset 3px 0 0 #fff6,inset -3px 0 0 #a79f8e}
+.tile.tile-4 .tile-inner{background-image:linear-gradient(70deg,transparent 60%,#0003 61%,transparent 63%),radial-gradient(circle at 70% 30%,#fff5 0,transparent 40%),url(../art/rock2.webp)!important;background-blend-mode:normal,soft-light,overlay;box-shadow:inset 0 3px 0 #fff9,inset 0 -4px 0 #756e60,inset 3px 0 0 #fff5,inset -3px 0 0 #8e8676}
