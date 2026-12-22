@@ -1,0 +1,239 @@
+{
+ "matches": 1000,
+ "seed": 1,
+ "rules": {
+  "T": 100,
+  "goalW": 52,
+  "zone": 28,
+  "puckR": 2.5,
+  "padR": 6,
+  "padMax": 120,
+  "lives": 5,
+  "eWall": 0.93,
+  "ePad": 0.95,
+  "fric": 0.9985,
+  "maxSpeed": 120,
+  "minSpeed": 34,
+  "serveSpeed": 45,
+  "serveDelay": 0.9,
+  "reserveAfter": 5,
+  "cap": 240,
+  "otStart": 100,
+  "otRamp": 0.4,
+  "puInterval": 7,
+  "puLife": 12,
+  "puR": 4,
+  "puRange": 24,
+  "bigMul": 1.5,
+  "bigT": 8,
+  "shieldT": 5,
+  "magnetT": 6,
+  "magnetR": 22,
+  "magnetA": 150,
+  "freezeT": 3,
+  "freezeMul": 0.35,
+  "multiN": 2,
+  "multiT": 9,
+  "puOn": 1,
+  "bumper": 13,
+  "serveLeader": 0.75,
+  "duelPucks": 2,
+  "goalMax": 80,
+  "dyn": 0.5,
+  "assistMul": 1.25,
+  "camMul": 1.7,
+  "lockGoals": 10,
+  "rb": 0.25,
+  "rbMin": 0.35,
+  "lastStand": 1.15,
+  "camHz": 15,
+  "camJit": 1.5,
+  "camLoss": 0.03
+ },
+ "checks": [
+  {
+   "id": "RH-001",
+   "name": "median match length (s)",
+   "val": "137.2",
+   "target": "90..180",
+   "pass": true
+  },
+  {
+   "id": "RH-001b",
+   "name": "p90 match length (s)",
+   "val": "198.3",
+   "target": "<=240",
+   "pass": true
+  },
+  {
+   "id": "RH-002",
+   "name": "first elimination at >=40% of match (share of matches)",
+   "val": "0.93",
+   "target": ">=0.90",
+   "pass": true
+  },
+  {
+   "id": "RH-003",
+   "name": "trailing at 50% still wins (n=161)",
+   "val": "0.14",
+   "target": ">=0.10",
+   "pass": true
+  },
+  {
+   "id": "RH-004a",
+   "name": "top-skill placed ahead of a novice",
+   "val": "0.79",
+   "target": ">=0.75",
+   "pass": true
+  },
+  {
+   "id": "RH-004b",
+   "name": "win rate of a novice seat (TOPNOV+MIXED pooled)",
+   "val": "0.12",
+   "target": ">=0.10",
+   "pass": true
+  },
+  {
+   "id": "RH-004d",
+   "name": "novice wins a MIXED match (vs skills 1,2,3)",
+   "val": "0.10",
+   "target": ">=0.05",
+   "pass": true
+  },
+  {
+   "id": "RH-004c",
+   "name": "a novice wins vs 1 top + 3 novices",
+   "val": "0.39",
+   "target": ">=0.10",
+   "pass": true
+  },
+  {
+   "id": "RH-005",
+   "name": "seat bias max |win-0.25| (all seatings, rotation-balanced)",
+   "val": "0.045",
+   "target": "<0.05",
+   "pass": true
+  },
+  {
+   "id": "RH-006",
+   "name": "power-up first-collector win ratio max (min 0.92)",
+   "val": "1.11",
+   "target": "<=1.5",
+   "pass": true
+  },
+  {
+   "id": "RH-007",
+   "name": "longest puck-in-play without a paddle touch (s)",
+   "val": "5.02",
+   "target": "<=8",
+   "pass": true
+  },
+  {
+   "id": "RH-008",
+   "name": "50 ms phone latency seat win rate",
+   "val": "0.18",
+   "target": ">=0.15",
+   "pass": true
+  },
+  {
+   "id": "RH-009",
+   "name": "camera-input seat win rate",
+   "val": "0.26",
+   "target": ">=0.15",
+   "pass": true
+  },
+  {
+   "id": "RH-010",
+   "name": "assist-mode novice win rate vs 3 skill-1",
+   "val": "0.30",
+   "target": ">=0.15",
+   "pass": true
+  },
+  {
+   "id": "RH-011",
+   "name": "median spectate time of eliminated player (s)",
+   "val": "9.3",
+   "target": "<=45",
+   "pass": true
+  },
+  {
+   "id": "RH-012",
+   "name": "matches ending in cap/tie",
+   "val": "0.04",
+   "target": "<=0.05",
+   "pass": true
+  },
+  {
+   "id": "RH-013",
+   "name": "goals per minute",
+   "val": "8.8",
+   "target": "8..30",
+   "pass": true
+  }
+ ],
+ "metrics": {
+  "durMed": 137.23333333333468,
+  "durP90": 198.2666666667166,
+  "firstElimOK": 0.934934934934935,
+  "comeback": 0.13664596273291926,
+  "comebackN": 161,
+  "topBeatsNov": 0.7875,
+  "topWin": 0.6125,
+  "novWinAny": 0.3875,
+  "mixedNovWin": 0.095,
+  "novSeatWin": 0.11911764705882352,
+  "mixedTopWin": 0.42,
+  "seatWin": [
+   0.29411764705882354,
+   0.2676470588235294,
+   0.2323529411764706,
+   0.20588235294117646
+  ],
+  "seatBiasEq": 0.04411764705882354,
+  "seatWinAll": [
+   0.2901606425702811,
+   0.25903614457831325,
+   0.2459839357429719,
+   0.20481927710843373
+  ],
+  "seatBias": 0.04518072289156627,
+  "puRatio": {
+   "multi": {
+    "n": 843,
+    "ratio": 0.9329560725212339
+   },
+   "shield": {
+    "n": 786,
+    "ratio": 1.0620618786717912
+   },
+   "freeze": {
+    "n": 818,
+    "ratio": 0.9246011334554792
+   },
+   "big": {
+    "n": 843,
+    "ratio": 1.0074226952122598
+   },
+   "magnet": {
+    "n": 824,
+    "ratio": 0.9590808480894687
+   },
+   "heart": {
+    "n": 784,
+    "ratio": 1.112393330653408
+   }
+  },
+  "puStarRaw": 1.1558713674045675,
+  "puMax": 1.112393330653408,
+  "puMin": 0.9246011334554792,
+  "maxNoTouch": 5.0166666666663815,
+  "latWin": 0.18333333333333332,
+  "camWin": 0.26,
+  "assistWin": 0.3,
+  "spectateMed": 9.300000000007401,
+  "tieRate": 0.035,
+  "capRate": 0.035,
+  "goalsPerMin": 8.789262924392064,
+  "eq2DurMed": 149.45000000001107
+ }
+}
