@@ -540,12 +540,19 @@ export class View {
     if (ev.e === 'die') {
       const big = ev.rank === 'boss' || ev.rank === 'elite';
       this.fx.push({ k: 'puff', x: ev.x, y: ev.y, big, t: now, life: big ? 620 : 380 });
-      if (ev.gold > 0) for (let i = 0; i < (big ? 4 : 1); i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 1.5) * 14 * (big ? 1 : 0), t: now + i * 60, life: 700 });
+      // gold: one running total per area (kills within ~2 tiles and 0.9 s of each other add into one number), one coin per area, four for a big kill
+      if (ev.gold > 0) {
+        const near = this.fx.find((f) => f.k === 'gain' && now - f.t < 900 && (f.x - ev.x) ** 2 + (f.y - ev.y) ** 2 < 320 * 320);
+        if (near) { near.sum += ev.gold; near.s = '+' + near.sum; near.t = now; near.life = 900; near.bump = now; }
+        else {
+          this.fx.push({ k: 'gain', x: ev.x, y: ev.y, sum: ev.gold, s: '+' + ev.gold, t: now, born: now, bump: now, life: 900 });
+          for (let i = 0; i < (big ? 4 : 1); i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 1.5) * 14 * (big ? 1 : 0), t: now + i * 60, life: 700 });
+        }
+      }
       if (ev.rank === 'boss') this.shake(16, 650); else if (ev.rank === 'elite') this.shake(6, 300);
     }
     if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
     if (ev.e === 'wave') this.banner(ev);
-    if (ev.e === 'die' && ev.gold > 0) this.fx.push({ k: 'text', x: ev.x, y: ev.y, s: '+' + ev.gold, c: '#ffd34d', t: now, life: 900 });
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
     else if (ev.e === 'pulse') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 520 });
@@ -731,7 +738,13 @@ export class View {
     for (const f of this.fx) {
       const k = (now - f.t) / f.life;
       x.globalAlpha = 1 - k;
-      if (f.k === 'text') {
+      if (f.k === 'gain') {
+        const [px, py] = this.screen(f.x, f.y, 0.8), rise = Math.min(1, (now - f.born) / 500) * 22, pop = Math.max(0, 1 - (now - f.bump) / 160);
+        x.globalAlpha = Math.max(0, Math.min(1, 1 - (now - f.t) / f.life * 1.1));
+        x.font = `700 ${Math.round(14 + Math.min(10, Math.log2(1 + f.sum / 5)) + pop * 4)}px Cinzel, serif`; x.lineWidth = 3; x.strokeStyle = '#1c140a';
+        const tx = Math.max(50, Math.min(this.w - 50, px));
+        x.strokeText(f.s, tx, py - rise); x.fillStyle = '#ffd34d'; x.fillText(f.s, tx, py - rise);
+      } else if (f.k === 'text') {
         const [px, py] = this.screen(f.x, f.y, 0.8);
         x.font = '700 14px Cinzel, serif'; x.lineWidth = 3; x.strokeStyle = '#1c140a';
         const tx = Math.max(50, Math.min(this.w - 50, px));
