@@ -186,3 +186,10 @@ body.touch #gauges { right: calc(env(safe-area-inset-right) + 136px); bottom: ca
   body.touch #gauges { right: 8px; width: 60vw; }
 }
 @media (orientation: landscape) { body.touch:not(.coop) #officer { left: calc(env(safe-area-inset-left) + 124px) !important; top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 6px); width: 128px !important; } }
+
+/* the markers breathe, so a still fighter on a dark sky is still found */
+.bandit { animation: bpulse 1.2s ease-in-out infinite; }
+@keyframes bpulse { 0%, 100% { scale: 1; opacity: .72; } 50% { scale: 1.14; opacity: 1; } }
+.arrow { animation: apulse .9s ease-in-out infinite; }
+@keyframes apulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bandit, .arrow { animation: none; } }
