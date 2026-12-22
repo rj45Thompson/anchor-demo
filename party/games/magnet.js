@@ -1,5 +1,5 @@
 import { rng } from '../framework.js';
-export default { sfxmap: { good: 'coin', pop: 'gold', bad: 'clunk', step: 'whoosh' }, models: ['magnet', 'coin-stack'], id: 'magnet', name: 'MAGNET GRAB', rule: 'DROP THE MAGNET ON COINS. AVOID JUNK!', controls: 'TAP TO DROP', secs: 30, theme: [0x1a2a4a, 0x4a7ab0, 0x3a3a50, 0x333346], fit: { w: 13, h: 3.3, cy: 2.5 },
+export default { sfxmap: { good: 'coin', pop: 'gold', bad: 'clunk', step: 'whoosh' }, models: ['magnet', 'coin-stack'], id: 'magnet', name: 'MAGNET GRAB', rule: 'DROP THE MAGNET ON COINS. AVOID JUNK!', controls: 'TAP TO DROP', secs: 30, theme: [0x1a2a4a, 0x4a7ab0, 0x3a3a50, 0x333346], fit: { w: 13, h: 3.3, cy: 1.8 },
   make(seed) { const r = rng(seed), it = Array.from({ length: 5 }, () => ({ ph: r() * 6.28, sp: .9 + r() * 1.1, kind: r() < .25 ? 'junk' : r() < .2 ? 'gold' : 'coin' }));
     const c = { score: [0, 0, 0, 0], done: false, t: 0, ph: [0, 1.5, 3, 4.5], cl: [0, 0, 0, 0], cd: [0, 0, 0, 0], it, got: [0, 0, 0, 0], ev: [], W: 1.15 };
     c.mx = (i) => Math.sin(c.t * 1.9 + c.ph[i]) * 1.15; c.ix = (k) => Math.sin(c.t * it[k].sp + it[k].ph) * 1.3;
