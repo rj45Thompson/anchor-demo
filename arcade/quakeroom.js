@@ -11,18 +11,21 @@ export const QUAKE_NEON = {PINK: '#ff8a2a', CYAN: '#c2531a', GOLD: '#ffb347', VI
 export const QUAKE_BOARD = ['QUAKE ROOM', 'Stone, torches, iron', 'Walk up to the great cabinet', 'Posters: the arcade wall'];
 export const STONE = {floor: '#2c2926', wall: '#37332f'};   // flat dark stone colour
 
-// the poster wall: real pictures of the site (thumbs/), each a flat quad in an iron frame. {file, x, y, z, yaw}
+// the poster wall: painted posters (arcade/posters/qr-*.webp, SDXL, our own, see SOURCES.txt; phone copies in posters/low/), 3:4 portrait, each in a bevelled iron frame. {file, x, y, z, yaw, w}
+// The side-wall posters are turned 0.1 rad toward the entrance and lean out 0.05 rad at the top, so a player walking down the room sees them face-on rather than as a screen at an angle.
+const SIDE = 0.1;
 export const POSTERS = [
-  {file: 'quake', x: -3.6, y: 3.7, z: -6.55, yaw: 0, w: 2.7}, {file: 'doommods', x: 3.6, y: 3.7, z: -6.55, yaw: 0, w: 2.7},
-  {file: 'tidewall', x: -7.3, y: 3.2, z: -6.55, yaw: 0, w: 2.3},
-  // restore when whomp/ is rebuilt: {file: 'whomp', x: 7.3, y: 3.2, z: -6.55, yaw: 0, w: 2.3},
-  {file: 'dday', x: -10.5, y: 3.2, z: -2.2, yaw: Math.PI / 2, w: 2.3}, {file: 'undertow', x: -10.5, y: 3.2, z: 1.6, yaw: Math.PI / 2, w: 2.3},
-  {file: 'brawler', x: 10.5, y: 3.2, z: -2.2, yaw: -Math.PI / 2, w: 2.3}, {file: 'swarmbreak', x: 10.5, y: 3.2, z: 1.6, yaw: -Math.PI / 2, w: 2.3},
+  {file: 'knight', x: -3.6, y: 3.6, z: -6.55, yaw: 0, w: 2.1}, {file: 'armour', x: 3.6, y: 3.6, z: -6.55, yaw: 0, w: 2.1},
+  {file: 'dungeon', x: -7.3, y: 3.4, z: -6.55, yaw: 0, w: 1.8},
+  // restore when whomp/ is rebuilt: {file: 'shield', x: 7.3, y: 3.4, z: -6.55, yaw: 0, w: 1.8},
+  {file: 'hall', x: -10.42, y: 3.4, z: -2.2, yaw: Math.PI / 2 - SIDE, w: 1.7, lean: 0.05}, {file: 'runedoor', x: -10.42, y: 3.4, z: 1.6, yaw: Math.PI / 2 - SIDE, w: 1.7, lean: 0.05},
+  {file: 'firepit', x: 10.42, y: 3.4, z: -2.2, yaw: -Math.PI / 2 + SIDE, w: 1.7, lean: 0.05}, {file: 'shield', x: 10.42, y: 3.4, z: 1.6, yaw: -Math.PI / 2 + SIDE, w: 1.7, lean: 0.05},
 ];
 // torches on the walls (model + a flame from vfx/lib), and what stands where. Models: decor/quake-*.glb (Tripo, the owner's own; arcade/decor/SOURCES.txt)
 export const TORCHES = [[-10.6, -3.9, Math.PI / 2], [10.6, -3.9, -Math.PI / 2], [-10.6, 2.8, Math.PI / 2], [10.6, 2.8, -Math.PI / 2], [-1.9, -6.6, 0], [1.9, -6.6, 0], [-5.4, -6.6, 0], [5.4, -6.6, 0]];   // x, z ON the wall plane, yaw = facing into the room
-export const PIECES = [   // file, height, x, z, yaw
-  ['quake-crate', 1.1, -8.6, -5.2, 0.3], ['quake-crate', 0.9, -9.3, -3.7, -0.2], ['quake-crate', 1.1, 8.7, -5.1, -0.35],
+export const PIECES = [   // file, height, x, z, yaw, y (default 0). Crate stacks stand in the two back corners, away from the walkway and the cabinet; each upper crate sits ON the one below (1.1 m high) with a small offset
+  ['quake-crate', 1.1, -8.6, -5.2, 0.3], ['quake-crate', 1.1, -8.5, -5.1, 0.85, 1.1], ['quake-crate', 0.9, -9.3, -3.7, -0.2],
+  ['quake-crate', 1.1, 8.7, -5.1, -0.35], ['quake-crate', 1.1, 9.2, -3.95, 0.2], ['quake-crate', 1.1, 8.85, -5.0, 0.6, 1.1], ['quake-crate', 0.9, 9.15, -3.95, -0.3, 1.1],
   ['quake-shield', 1.5, -10.0, 5.4, Math.PI / 2], ['quake-sword', 2.0, 10.0, 5.4, -Math.PI / 2],
 ];
 
@@ -53,17 +56,21 @@ export function runs(line, size) {   // pieces of about `size` along a wall line
 }
 
 export function dressQuake({T, place, load, add, tex, canvas, spill, live, high, HALL, camera, scene, loadFlame, door}) {
-  // posters: a flat picture, an iron frame round it, a little warm light on the wall
-  const iron = new T.MeshStandardMaterial({color: 0x15120f, roughness: 0.5, metalness: 0.8});
+  // posters: a painted picture sunk behind a bevelled iron frame (outer rail, inner lip, corner rivets), a little warm light on the wall
+  const iron = new T.MeshStandardMaterial({color: 0x1c1814, roughness: 0.45, metalness: 0.85});
+  const lipM = new T.MeshStandardMaterial({color: 0x3a312a, roughness: 0.35, metalness: 0.9});
   const tl = new T.TextureLoader();
   for (const p of POSTERS) {
-    const h = p.w / 1.6, g = new T.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.yaw; live.add(g);
-    const pic = new T.Mesh(new T.PlaneGeometry(p.w, h), new T.MeshBasicMaterial({color: 0x222222}));
-    tl.load(new URL('../thumbs/' + p.file + '.jpg', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; pic.material.map = t; pic.material.color.set(0xd8d0c8); pic.material.needsUpdate = true; });
-    pic.position.z = 0.06; g.add(pic);
-    for (const [w, hh, x, y] of [[p.w + 0.24, 0.12, 0, h / 2 + 0.06], [p.w + 0.24, 0.12, 0, -h / 2 - 0.06], [0.12, h, -p.w / 2 - 0.06, 0], [0.12, h, p.w / 2 + 0.06, 0]]) {
-      const b = new T.Mesh(new T.BoxGeometry(w, hh, 0.14), iron); b.position.set(x, y, 0.05); g.add(b);
-    }
+    const h = p.w * 4 / 3, g = new T.Group(); g.position.set(p.x, p.y, p.z); g.rotation.set(p.lean || 0, p.yaw, 0, 'YXZ'); live.add(g);
+    const pic = new T.Mesh(new T.PlaneGeometry(p.w, h), new T.MeshStandardMaterial({color: 0x222222, roughness: 0.9}));
+    tl.load(new URL('./posters/' + (high ? '' : 'low/') + 'qr-' + p.file + '.webp', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; const m = pic.material; m.map = t; m.emissiveMap = t; m.emissive.set(0xffffff); m.emissiveIntensity = 0.55; m.color.set(0xffffff); m.needsUpdate = true; });
+    pic.position.z = 0.035; g.add(pic);
+    const back = new T.Mesh(new T.BoxGeometry(p.w + 0.3, h + 0.3, 0.04), iron); back.position.z = 0.0; g.add(back);   // board behind
+    const rail = (m, t, d, z, o) => { for (const [w, hh, x, y] of [[p.w + 2 * o, t, 0, h / 2 + o - t / 2], [p.w + 2 * o, t, 0, -h / 2 - o + t / 2], [t, h + 2 * o - 2 * t, -p.w / 2 - o + t / 2, 0], [t, h + 2 * o - 2 * t, p.w / 2 + o - t / 2, 0]]) {
+      const b = new T.Mesh(new T.BoxGeometry(w, hh, d), m); b.position.set(x, y, z); g.add(b); } };
+    rail(iron, 0.14, 0.12, 0.09, 0.15);   // outer rail, 15 cm wide ring round the picture, stands 12 cm out
+    rail(lipM, 0.05, 0.16, 0.11, 0.0);   // inner lip, a step proud of the rail: the bevel
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const r = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.05, 10), lipM); r.rotation.x = Math.PI / 2; r.position.set(sx * (p.w / 2 + 0.075), sy * (h / 2 + 0.075), 0.17); g.add(r); }
   }
   const glow = (o, k) => o.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); const m = n.material; if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.emissive.set(0xffffff); m.emissiveIntensity = k; } } });
   const put = (name, mk, spots, k) => load(name).then((src) => { for (const s of spots) { const o = mk(src, s); glow(o, k); o.position.set(s.x, s.y || 0, s.z); o.rotation.y = s.yaw; live.add(o); } })

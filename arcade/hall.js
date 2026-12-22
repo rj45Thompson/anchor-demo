@@ -157,7 +157,7 @@ export function buildHall(V, root, {high}) {
     const decorUrl = (file) => new URL('./decor/' + (DETAIL === 'low' ? 'low/' : '') + file + '.glb', import.meta.url).href;   // the phone's lighter copies are in decor/low/
     const place = (file, h, x, y, z, yaw) => loadOnce(V, decorUrl(file)).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('quake room: ' + file + ' did not load', e));
     labTick = dressQuake({T, place, load: (file) => loadOnce(V, decorUrl(file)).then((got) => got.scene), door: DOORS[0], add, tex, canvas, spill, live, high, HALL, camera: V.camera, scene: V.scene, loadFlame: () => import('../vfx/lib/fx.js').then(({loadFx}) => loadFx(T, V.scene, ['fire']))});
-    for (const [file, h, x, z, yaw] of PIECES) place(file, h, x, 0, z, yaw);
+    for (const [file, h, x, z, yaw, y] of PIECES) place(file, h, x, y || 0, z, yaw);
   }
   if (ROOM === 'puzzle') { live = new T.Group(); live.name = 'puzzle-live';
     const place = (file, h, x, y, z, yaw) => loadOnce(V, new URL(file.startsWith('../') ? file + '.glb' : './decor/' + file + '.glb', import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('puzzle room: ' + file + ' did not load', e));

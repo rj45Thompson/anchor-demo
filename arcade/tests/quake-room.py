@@ -25,7 +25,7 @@ def ok(c, m):
     if not c: bad.append(m); print('FAIL ' + m, flush=True)
 
 # ---------- the files ----------
-for f in ('quake/index.html', 'arcade/quakeroom.js', 'arcade/decor/quake-torch.glb', 'arcade/decor/quake-crate.glb', 'arcade/decor/quake-shield.glb', 'arcade/decor/quake-sword.glb', 'thumbs/quake.jpg', 'games/quake/index.html', *[f'arcade/decor/{d}quake-{n}.glb' for d in ('', 'low/') for n in ('wall-panel', 'floor', 'beam', 'arch', 'banner', 'wall-torch', 'crate', 'shield', 'sword')]):
+for f in ('quake/index.html', 'arcade/quakeroom.js', 'arcade/decor/quake-torch.glb', 'arcade/decor/quake-crate.glb', 'arcade/decor/quake-shield.glb', 'arcade/decor/quake-sword.glb', 'thumbs/quake.jpg', 'games/quake/index.html', *[f'arcade/posters/{d}qr-{n}.webp' for d in ('', 'low/') for n in ('dungeon', 'hall', 'knight', 'runedoor', 'firepit', 'armour', 'shield')], *[f'arcade/decor/{d}quake-{n}.glb' for d in ('', 'low/') for n in ('wall-panel', 'floor', 'beam', 'arch', 'banner', 'wall-torch', 'crate', 'shield', 'sword')]):
     ok((ROOT / f).exists(), f'missing {f}')
 ok("ARCADE_ROOM = 'quake'" in (ROOT / 'quake/index.html').read_text(encoding='utf-8'), 'the room page does not say which room it is')
 lic = (ROOT / 'games/quake/MODS_LICENCE.md').read_text(encoding='utf-8') if (ROOT / 'games/quake/MODS_LICENCE.md').exists() else ''
