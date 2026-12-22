@@ -14,6 +14,10 @@ canvas{display:block;width:100vw;height:100vh}
 #hud{position:fixed;left:0;right:0;top:6px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none}
 #hud div{background:#000a;border:2px solid;border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);padding:4px 10px;min-width:120px;text-align:center;font-size:13px}
 #room{position:fixed;left:10px;bottom:8px;text-shadow:0 1px 3px #000;pointer-events:none}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;mix-blend-mode:screen}
+#pop{position:fixed;left:0;right:0;top:40%;text-align:center;font:900 italic clamp(30px,7vw,84px) Chakra Petch,sans-serif;letter-spacing:3px;pointer-events:none;opacity:0;z-index:2;text-shadow:0 0 26px #000,4px 4px 0 #000a}
+#pop.go{animation:popin 1.05s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes popin{0%{opacity:0;transform:scale(2.6) rotate(-4deg)}14%{opacity:1;transform:scale(1) rotate(-2deg)}75%{opacity:1;transform:scale(1.04) rotate(-2deg)}100%{opacity:0;transform:scale(.9) translateY(-30px) rotate(-2deg)}}
 #say{position:fixed;left:0;right:0;top:17%;text-align:center;font-size:clamp(26px,5vw,58px);font-weight:900;font-style:italic;color:#ffe14d;text-shadow:0 0 24px #ff2fb3,3px 3px 0 #b0006a;pointer-events:none;opacity:0;transition:opacity .25s}
 .stick{position:fixed;width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #fff5;background:#fff1;pointer-events:none;display:none}
 .stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#fff7}
@@ -43,7 +47,7 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 <link rel="preload" href="ui/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="ui/fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-700.woff2) format('woff2')}</style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
-<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:0;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
+<div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:0;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
@@ -232,6 +236,27 @@ snd.music.loop = true; snd.music.volume = .22;
 const lastPlay = {};
 const sfx = new Sound(new URL('../swarmbreak/sfx/', document.baseURI));
 sfx.setEnabled(!muted);
+/* ---- juice: hit-stop, camera punch, flashes, streak banners, layered sound ---- */
+let hitStop = 0, kick = 0, combo = 0, comboT = 0, bossHitAt = 0, grabN = 0, grabT = 0, tickSec = -1;
+const stop = (ms) => { hitStop = Math.max(hitStop, ms / 1000); };
+function flash(col, a = .35) { const f = $('#flash'); f.style.transition = 'none'; f.style.background = col; f.style.opacity = a; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .4s ease-out'; f.style.opacity = 0; })); }
+function pop(txt, col = '#ffe14d') { const e = $('#pop'); e.textContent = txt; e.style.color = col; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+function playR(k, rate = 1, gain = 1, delay = 0) { if (muted) return; try { sfx.play(k, {rate, gain, delay}); } catch (e) {} }   // a layer: same cue at another pitch / offset
+const STREAKS = [[6, 'HOT STREAK', '#ffe14d'], [12, 'ON FIRE', '#ff8a2f'], [24, 'RATINGS RIOT', '#ff2fb3'], [40, 'OFF THE CHARTS', '#22e4ff'], [70, 'TELEVISION LEGEND', '#ffffff']];
+function comboHit() {
+  combo++; comboT = 2.4;
+  const st = STREAKS.find((x) => x[0] === combo);
+  if (st) { pop(st[1] + '!', st[2]); flash(st[2], .22); kick = Math.max(kick, .3); playR('get', 1 + STREAKS.indexOf(st) * .12, .8); playR('cheer', 1, .5, .1); stop(30); }
+}
+function grab() {   // prize-room scramble: grabs inside 1.4 s chain up
+  grabN++; grabT = 1.4; playR('get', Math.min(2, .9 + grabN * .03), .6);
+  if (grabN === 5 || grabN === 10 || grabN === 20 || grabN === 35) { pop('SCRAMBLE x' + grabN + '!', '#ffe14d'); flash('#ffd24d', .25); kick = Math.max(kick, .25); }
+}
+function juiceTick(dt) {
+  kick *= Math.exp(-9 * dt);
+  if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
+  if (grabT > 0 && (grabT -= dt) <= 0) grabN = 0;
+}
 function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; sfx.play(k); }
 const hush = () => window.speechSynthesis && speechSynthesis.cancel();
 function setMuted(v) {
@@ -474,8 +499,8 @@ function hurtFlash(p) {
 function down(p) {
   if (p.inv > 0 || !p.alive) return;
   hurtFlash(p); p.streak = 0;
-  if ((p.hits = (p.hits || 1) - 1) > 0) { p.inv = 1.6; burst(p.x, 1.2, p.z, 24, COLS[p.i]); shake = Math.max(shake, .3); play('boom', .25, 120); return; }
-  p.alive = false; p.lives--; p.wait = 1.6; p.dx = p.x; p.dz = p.z; p.rv = 0; p.a.g.visible = false; burst(p.x, 1, p.z, 60, COLS[p.i]); shake = .6; play('boom', .4, 0);
+  if ((p.hits = (p.hits || 1) - 1) > 0) { p.inv = 1.6; burst(p.x, 1.2, p.z, 24, COLS[p.i]); shake = Math.max(shake, .3); play('boom', .25, 120); flash('#ff2a1a', .28); stop(30); kick = Math.max(kick, .2); return; }
+  p.alive = false; p.lives--; p.wait = 1.6; p.dx = p.x; p.dz = p.z; p.rv = 0; p.a.g.visible = false; burst(p.x, 1, p.z, 60, COLS[p.i]); shake = .6; play('boom', .4, 0); flash('#ff1a1a', .45); stop(50); kick = Math.max(kick, .5); playR('over', .8, .5); playR('boom', .6, .8, .05);
 }
 
 const spGeo = new T.BoxGeometry(.14, .14, .14), spMats = new Map();
@@ -580,7 +605,7 @@ function addCash(p, v) { p.cash += v * (p.x2 > 0 ? 2 : 1); }
 const vault = (() => { try { return JSON.parse(localStorage.getItem('ratingswar-vault')) || {}; } catch { return {}; } })();
 const vaultCount = () => Object.keys(vault).length, TOTAL_PRIZES = PRIZE_LIST.length + Object.keys(PRIZE_NAMES).length;
 function take(p, it) {
-  play('get', .35, 0); boomFx('pickup', p.x, 1.2, p.z, 1.4);
+  play('get', .35, 0); boomFx('pickup', p.x, 1.2, p.z, 1.4); if (ROOMS[room]?.prize) grab();
   if (it.kind === 'HEALTH') { p.hits = D.hits; return; }
   if (it.cash) {
     addCash(p, it.cash); p.prizes[it.kind] = (p.prizes[it.kind] || 0) + 1; p.pc++;
@@ -588,12 +613,12 @@ function take(p, it) {
     else vault[it.kind]++;
     if (!ROOMS[room]?.prize || it.cash >= 10000) say(`${prizeName(it.kind)}!  +$${(it.cash * (p.x2 > 0 ? 2 : 1)).toLocaleString('en-US')}`, 1);
   }
-  else if (it.kind === 'RAPID') { p.rapid = 10; say('RAPID FIRE!', 1); }
-  else if (it.kind === 'LIFE') { p.lives = Math.min(9, p.lives + 1); p.hits = D.hits; say('EXTRA LIFE!', 1.2); }
-  else if (it.kind === 'X2') { p.x2 = 15; say('SCORE x2!', 1.2); }
+  else if (it.kind === 'RAPID') { p.rapid = 10; say('RAPID FIRE!', 1); flash('#22e4ff', .2); playR('get', 1.6, .8); }
+  else if (it.kind === 'LIFE') { p.lives = Math.min(9, p.lives + 1); p.hits = D.hits; say('EXTRA LIFE!', 1.2); flash('#3bff7a', .3); playR('get', 1.2, .9); playR('get', 1.8, .7, .12); }
+  else if (it.kind === 'X2') { p.x2 = 15; say('SCORE x2!', 1.2); pop('SCORE x2', '#ffe14d'); flash('#ffd24d', .3); playR('get', 1.4, .9); playR('cheer', 1.2, .4, .1); }
   else if (it.kind === 'SPEED') { p.fast = 9; say('SPEED!', 1); }
   else if (it.kind === 'SHIELD') { p.inv = 8; say('SHIELD!', 1); }
-  else if (it.kind === 'BOMB') { for (const f of foes) { f.hp -= f.boss ? 80 : 99; f.by = p; } shake = 1; play('big', .5, 0); say('BOOM!', 1); }
+  else if (it.kind === 'BOMB') { for (const f of foes) { f.hp -= f.boss ? 80 : 99; f.by = p; } shake = 1; play('big', .5, 0); say('BOOM!', 1); stop(60); flash('#ffffff', .65); kick = .9; playR('boom', .6, 1, .06); }
   else { p.gun = it.kind; p.gunT = 11; say(it.kind + '!', 1); }
 }
 
@@ -614,7 +639,7 @@ function layMines(n) {
   }
 }
 function popMine(i) {
-  const m = mines.splice(i, 1)[0]; root.remove(m.g); boomFx('explosion', m.x, .8, m.z, 2.2) || sprite('fire', m.x, 1, m.z, 5, .5, 0xff7a2f); shake = Math.max(shake, .35); play('boom', .35, 60);
+  const m = mines.splice(i, 1)[0]; root.remove(m.g); boomFx('explosion', m.x, .8, m.z, 2.2) || sprite('fire', m.x, 1, m.z, 5, .5, 0xff7a2f); shake = Math.max(shake, .35); play('boom', .35, 60); stop(30); kick = Math.max(kick, .3);
 }
 function addFoe(kind, door) {
   const k = KINDS[kind], a = pools[kind].find((x) => !x.used); if (!a) return false;
@@ -696,6 +721,7 @@ function showVault() {
 function end(won) {
   cont = won ? 0 : Infinity; $('#tally').hidden = true; $('#over').hidden = won || room === 0;
   state = 'over'; endT = 0; snd.music.pause(); play(won ? 'big' : 'over', .5, 0);
+  if (won) { flash('#ffffff', .5); [1, 1.25, 1.5, 2].forEach((r, i) => playR('get', r, .9, .12 + i * .12)); playR('cheer', 1, .9, .5); } else { flash('#ff1a1a', .45); playR('over', .7, .9, .15); playR('boom', .5, 1, .1); }
   const total = players.reduce((s, p) => s + (p.dev !== null ? p.cash : 0), 0);
   best = Math.max(best, total); localStorage.setItem('swarmbreak-best', best);
   $('#msg').innerHTML = resultsHtml(won, total); showVault();
@@ -934,8 +960,9 @@ function update(dt, pads) {
   }
   if (prizeT > 0) {   // prize room: three bursts of loot out of the middle, then the doors lock on whatever is left
     const R = ROOMS[room];
-    if (prizeWave < 3 && prizeT <= 21 - prizeWave * 7) { spill(0, -1, Math.round((R.prize + (joined() - 1) * 6) / 3), 1, 40); say(prizeWave ? 'MORE PRIZES!' : 'GRAB EVERYTHING!', 1.4); shake = Math.max(shake, .5); prizeWave++; }
-    if ((prizeT -= dt) <= 0) { for (const o of items) root.remove(o.g); items.length = 0; say("TIME'S UP!", 1.6); play('over', .25, 0); }
+    if (prizeWave < 3 && prizeT <= 21 - prizeWave * 7) { spill(0, -1, Math.round((R.prize + (joined() - 1) * 6) / 3), 1, 40); say(prizeWave ? 'MORE PRIZES!' : 'GRAB EVERYTHING!', 1.4); shake = Math.max(shake, .5); prizeWave++; flash('#ffd24d', .4); kick = Math.max(kick, .6); pop(prizeWave === 1 ? 'PRIZE ROOM!' : 'MORE PRIZES!', '#ffe14d'); playR('cheer', 1, .8); playR('get', 1.3, .7, .15); for (const c of [0xff2fb3, 0x22e4ff, 0xffe14d]) burst(0, 3, -1, 30, c); }
+    { const sec = Math.ceil(prizeT); if (sec <= 5 && sec > 0 && sec !== tickSec) { tickSec = sec; pop(String(sec), sec <= 2 ? '#ff3b3b' : '#ffe14d'); flash('#ff2a1a', .12); playR('get', .8 + (5 - sec) * .12, .7); kick = Math.max(kick, .12); } }
+    if ((prizeT -= dt) <= 0) { flash('#ff2a1a', .35); playR('over', 1, .7); stop(40); for (const o of items) root.remove(o.g); items.length = 0; say("TIME'S UP!", 1.6); play('over', .25, 0); }
   }
   if ((itemT -= dt) <= 0 && items.length < 5 && !ROOMS[room].prize) { dropItem(); itemT = 2.6; }
   if (D.heal && !ROOMS[room].prize && (healT -= dt) <= 0) { healT = D.heal * (foes.some((f) => f.boss) ? 1 : 2); if (live.some((p) => p.hits < D.hits) && !items.some((i) => i.kind === 'HEALTH')) dropHealth(); }
@@ -944,7 +971,7 @@ function update(dt, pads) {
     const s = shots[i], q = s.m.position; s.t -= dt; q.x += s.vx * dt; q.z += s.vz * dt;
     let gone = s.t <= 0 || Math.abs(q.x) > AX + 1 || Math.abs(q.z) > AZ + 1;
     for (const f of foes) if (f.hp > 0 && (f.x - q.x) ** 2 + (f.z - q.z) ** 2 < (f.r + .15) ** 2) {
-      f.hp--; f.by = s.p; gone = true; boomFx('sparks', q.x, 1.1, q.z, 1) || burst(q.x, 1, q.z, 3, 0xffe14d);
+      f.hp--; f.by = s.p; gone = true; if (f.boss && clock - bossHitAt > .22) { bossHitAt = clock; stop(30); kick = Math.max(kick, .12); playR('boom', 1.4, .35); } boomFx('sparks', q.x, 1.1, q.z, 1) || burst(q.x, 1, q.z, 3, 0xffe14d);
       if (s.boom) { boomFx('explosion', q.x, 1.1, q.z, 2.4) || sprite('fire', q.x, 1.2, q.z, 5.5, .5, 0xff7a2f); shake = Math.max(shake, .25); for (const o of foes) if ((o.x - q.x) ** 2 + (o.z - q.z) ** 2 < 9) { o.hp -= 6; o.by = s.p; } }
       break;
     }
@@ -965,12 +992,16 @@ function update(dt, pads) {
       if (f.by) {   // ratings: every 25 kills without being hit, the winnings go up a multiple, to five
         const was = 1 + Math.min(4, Math.floor((f.by.streak || 0) / 25)), now = 1 + Math.min(4, Math.floor((f.by.streak = (f.by.streak || 0) + 1) / 25));
         addCash(f.by, f.pts * was);
-        if (now > was) say(`RATINGS x${now}`, 1.2);
+        if (now > was) { say(`RATINGS x${now}`, 1.2); pop(`RATINGS x${now}`, '#ff2fb3'); flash('#ff2fb3', .3); kick = Math.max(kick, .45); playR('get', 1.5, .9); playR('cheer', 1.1, .7, .1); stop(40); }
       }
       burst(f.x, 1, f.z, f.boss ? 220 : 16); boomFx(f.boss ? 'explosion' : 'explosion-small', f.x, 1.2, f.z, f.boss ? 5 : f.kind === 'grunt' ? 1.2 : 2) || sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : f.kind === 'grunt' ? 2.4 : 4, f.boss ? 1 : .42, 0xff7a2f);
       if (!f.boss && f.kind !== 'orb') boomFx('blood', f.x, 1.2, f.z, 1.3);
       if (f.kind === 'orb') for (let k = 0; k < 6; k++) enemyFire(f, k * Math.PI / 3 + f.wob, 7);
       shake = Math.max(shake, f.boss ? 1.2 : .12); play(f.boss ? 'big' : 'boom', .3, 110);
+      if (f.by) comboHit();
+      if (f.boss) { stop(60); kick = 1.1; flash('#ffffff', .6); playR('boom', .6, 1); playR('big', .8, .8, .08); playR('cheer', 1, .8, .5); }
+      else if (f.kind === 'brute') { stop(40); kick = Math.max(kick, .35); playR('big', 1.3, .5); }
+      else if (f.kind === 'orb') { stop(30); kick = Math.max(kick, .2); }
       if (f.boss) { f.boss.g.visible = false; tell.visible = false; say('THE BOSS DROPS THE PRIZES!', 2); spill(f.x, Math.max(f.z, -AZ + 4), 18, 1.5, 18); }
       else { f.a.used = false; f.a.g.visible = false; if (f.kind === 'brute') spill(f.x, f.z, 3, .6); else if (f.kind === 'gunner' && Math.random() < .06) spill(f.x, f.z, 1); }
       foes.splice(i, 1); continue;
@@ -1000,7 +1031,7 @@ function update(dt, pads) {
   }
   if (bossDue) placeBoss();
   if (!queue.length && !foes.length && !bossDue && !(prizeT > 0)) {
-    if (!clearT) { if (room === ROOMS.length - 1) return end(true); play('cheer', .4, 0); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
+    if (!clearT) { if (room === ROOMS.length - 1) return end(true); play('cheer', .4, 0); playR('get', 1.25, .8, .1); playR('get', 1.5, .7, .22); flash('#22e4ff', .18); kick = Math.max(kick, .3); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
     clearT += dt;
     if (clearT > 1.2 && exitDoor && live.some((p) => Math.hypot(p.x - exitDoor.x, p.z - exitDoor.z) < 1.7)) trans = {t: 0, d: exitDoor, swapped: false};
   }
@@ -1065,6 +1096,7 @@ function tickItems(dt) {
 function runSim(sec, fps = 30) { const dt = 1 / fps; for (let t = 0; t < sec && state === 'play'; t += dt) { if (trans) stepTrans(dt); else update(dt, []); tickItems(dt); shake *= Math.exp(-7 * dt); } return state; }
 V.setHook((dt) => {
   dt = Math.min(dt, .05);
+  const realDt = dt; if (hitStop > 0) { hitStop -= dt; if (!(net && !net.host)) dt *= .03; }
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
   if (net?.host) hostNet(dt);
   if (net && !net.host) guestFrame(dt, pads);
@@ -1080,11 +1112,12 @@ V.setHook((dt) => {
   tickFx(dt); tickFans(dt); for (const h of hosts) h.update(dt, clock, false);
   bulbs.forEach((b, i) => b.material.color.setHSL(.13, 1, ((clock * 4 + i) % 3) < 1 ? .72 : .3));
   if (sayT > 0 && (sayT -= dt) <= 0) $('#say').style.opacity = 0;
-  shake *= Math.exp(-7 * dt);
+  shake *= Math.exp(-7 * realDt); juiceTick(realDt);
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
   const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + (innerHeight < 500 ? 1.9 : 4.6)) / half);
   if (state === 'play' && (matchMedia('(pointer:coarse)').matches || innerHeight < 500)) phoneCam(dt, ox, oz);
   else { const sk = camShake(shake / 2, .3); cam.position.set(ox + sk[0], dist * .84, oz + dist * .56 + sk[2]); cam.lookAt(ox, 0, oz - .8); }
+  if (kick > .004) { const d = cam.getWorldDirection(new T.Vector3()); cam.position.addScaledVector(d, kick * 1.8); }
   hud(dt); sticksUI();
   $('#pauseBtn').hidden = state !== 'play' || paused || !(touchSeen || matchMedia('(pointer:coarse)').matches) || !!(net && !net.host);
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
