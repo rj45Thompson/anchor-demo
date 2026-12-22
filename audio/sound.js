@@ -11,7 +11,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const xyz = (p) => (Array.isArray(p) ? p : [p.x, p.y, p.z]);
 
 export class Sound {
-  constructor(base, { manifest = 'sfx.json', volume = 0.9, reverb = 1.6, unlock = true } = {}) {
+  constructor(base, { manifest = 'sfx.json', volume = 0.9, reverb = 1.6, unlock = true, workers = 6, delay = 0 } = {}) {
+    this.workers = workers; this.delay = delay; this.trim = 1; Sound.all.add(this);
     this.base = String(base);
     this.volume = volume; this.reverbSeconds = reverb;
     this.events = {}; this.buffers = new Map(); this.failed = [];
@@ -30,13 +31,16 @@ export class Sound {
     try {
       const r = await fetch(this.base + manifest);
       if (!r.ok) throw new Error(r.status + ' ' + manifest);
-      this.events = (await r.json()).events;
+      const man = await r.json(); this.events = man.events;
+      if (typeof man.trimDb === 'number') this.trim = Math.pow(10, Math.max(-8, Math.min(8, man.trimDb)) / 20);   // per-game level trim so every game plays at one loudness
+      this._level();
     } catch (e) { console.warn('sound:', e); this.failed.push(manifest); return false; }
     // decoding does not need the player to have touched anything, so it starts now
     let dec;
     try { dec = new OAC(1, 1, 32000); } catch { dec = new OAC(1, 1, 44100); }
     const files = [...new Set(Object.values(this.events).flatMap((e) => e.files))];
     this.total = files.length;
+    if (this.delay) await new Promise((ok) => setTimeout(ok, this.delay));   // decoding competes with the first frames: let a game start first
     let i = 0;
     const worker = async () => {
       while (i < files.length) {
@@ -49,7 +53,7 @@ export class Sound {
         } catch (e) { console.warn('sound:', f, e); this.failed.push(f); }
       }
     };
-    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    await Promise.all(Array.from({ length: this.workers }, worker));
     this._loops();
     return !this.failed.length;
   }
@@ -68,7 +72,7 @@ export class Sound {
 
   _build() {
     const c = (this.ctx = new AC());
-    this.master = c.createGain(); this.master.gain.value = this.enabled ? this.volume : 0;
+    this.master = c.createGain(); this._level();
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -10; comp.ratio.value = 6;
     this.meter = c.createAnalyser(); this.meter.fftSize = 2048;
@@ -85,6 +89,18 @@ export class Sound {
     }
     c.addEventListener('statechange', () => this._loops());
   }
+
+  // Master level = the game's own volume x its loudness trim (sfx.json "trimDb") x the player's one setting for every game
+  // (localStorage 'au.vol' 0..1 and 'au.muted' '1'; the old per-game 'muted' '1' is honoured too).
+  _level() {
+    if (!this.master) return;
+    const off = !this.enabled || Sound.muted();
+    this.master.gain.setTargetAtTime(off ? 0 : this.volume * this.trim * Sound.vol(), this.ctx.currentTime, 0.05);
+  }
+  static vol() { const v = parseFloat(localStorage.getItem('au.vol')); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; }
+  static muted() { return localStorage.getItem('au.muted') === '1' || localStorage.getItem('muted') === '1'; }
+  static setVolume(v) { localStorage.setItem('au.vol', String(v)); Sound.all.forEach((s) => s._level()); }
+  static setMuted(m) { localStorage.setItem('au.muted', m ? '1' : '0'); if (!m) localStorage.setItem('muted', '0'); Sound.all.forEach((s) => s._level()); }
 
   bus(name = 'sfx') {
     if (!this.buses[name]) { const g = this.ctx.createGain(); g.connect(this.master); this.buses[name] = g; }
@@ -212,7 +228,7 @@ export class Sound {
 
   setEnabled(on) {
     this.enabled = on;
-    if (this.master) this.master.gain.value = on ? this.volume : 0;
+    this._level();
   }
   suspend(on) {
     this.paused = on;
@@ -233,3 +249,5 @@ export class Sound {
       failed: this.failed.slice(), fired: { ...this.fired }, loops: Object.fromEntries(Object.entries(this.loops).map(([k, l]) => [k, l.name])) };
   }
 }
+Sound.all = new Set();
+if (globalThis.addEventListener) addEventListener('storage', () => Sound.all.forEach((s) => s._level()));
