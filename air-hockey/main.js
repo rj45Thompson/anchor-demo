@@ -68,7 +68,7 @@ function thumbsFrom() { // one picture per power-up icon, rendered from its own 
 let L = null, texes = null;
 function buildScene(tex) {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(34, 1, 1, 1200);
-  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !LOW, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !LOW, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
   L = new Look({ scene, renderer, camera, models, clone, tex, LOW, TOUCH, COLORS, RULES, t3, toWorld }); window.__L = L;
   L.onGoalTint = (s) => { const [gx, gy] = toWorld(s, 50, 0, 100), e = $('tint'); e.style.background = `radial-gradient(ellipse at ${gx}% ${100 - gy}%, ${COLORS[s]} 0%, transparent 62%)`; e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove('on'))); };
   return tex;
@@ -89,7 +89,7 @@ function buildMatchObjects() {
   const add = (o) => { scene.add(o); all.push(o); return o; };
   for (let s = 0; s < 4; s++) {
     const g = new THREE.Group(), pad = clone('paddle'), mats = [];
-    if (pad) { pad.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = L.env; o.material.envMapIntensity = 0.8; o.castShadow = true; mats.push(o.material); } }); g.add(pad); }
+    if (pad) { pad.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = L.env; o.material.envMapIntensity = 0.8; if (o.material.emissive) { o.material.emissive = new THREE.Color(COLORS[s]); o.material.emissiveIntensity = 0.12; } o.castShadow = true; mats.push(o.material); } }); g.add(pad); }
     else { const body = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.2, 4, 36), new THREE.MeshStandardMaterial({ color: COLORS[s] })); body.position.y = 2; g.add(body); mats.push(body.material); }
     g.userData = { mats }; lay(g, 1); objs.pads.push(add(g)); objs.gates.push(null); objs.rails.push([]);
     const sh = clone('pu-shield'); if (sh) { sh.visible = false; objs.shields.push(add(sh)); } else objs.shields.push(null);
@@ -97,7 +97,7 @@ function buildMatchObjects() {
     const mk = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texes.mark, transparent: true, opacity: 0, depthWrite: false })); mk.rotation.x = -Math.PI / 2; mk.position.y = 0.14; objs.marks.push(add(mk));
   }
 }
-const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(RULES.puckR, RULES.puckR, 1.8, 28), new THREE.MeshStandardMaterial({ color: 0x222222 })); m.position.y = 0.9; } m.traverse((o) => { if (o.isMesh) o.castShadow = true; }); lay(m, 1); return m; };
+const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(RULES.puckR, RULES.puckR, 1.8, 28), new THREE.MeshStandardMaterial({ color: 0x222222 })); m.position.y = 0.9; } m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x9fc4ff); o.material.emissiveIntensity = 0.25; } } }); lay(m, 1); return m; };
 function syncScene(t) {
   const R = S.R;
   S.pads.forEach((p, s) => {

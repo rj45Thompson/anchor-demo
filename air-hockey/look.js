@@ -32,9 +32,9 @@ export class Look {
     const rt = pm.fromEquirectangular(t); pm.dispose(); return rt.texture;
   }
   lights() {
-    const s = this.scene; s.add(new THREE.HemisphereLight(0xb8c8e8, 0x3a2a24, 0.9));
-    const key = new THREE.DirectionalLight(0xfff0d8, 2.0); key.position.set(-30, 130, 60); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); const c = key.shadow.camera; c.left = -64; c.right = 64; c.top = 64; c.bottom = -64; c.near = 40; c.far = 260; key.shadow.bias = -0.0006; key.shadow.radius = 4; s.add(key); this.key = key;
-    this.seatLights = this.COLORS.map((col, i) => { const l = new THREE.PointLight(col, 40, 150, 1.6); const [x, z] = this.t3(...this.toWorld(i, 50, -6, 100)); l.position.set(x, 14, z); s.add(l); return l; });
+    const s = this.scene; s.add(new THREE.HemisphereLight(0xc8d6f0, 0x5a463c, 1.6));
+    const key = new THREE.DirectionalLight(0xfff2e0, 3.2); key.position.set(-30, 130, 60); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); const c = key.shadow.camera; c.left = -64; c.right = 64; c.top = 64; c.bottom = -64; c.near = 40; c.far = 260; key.shadow.bias = -0.0006; key.shadow.radius = 4; s.add(key); this.key = key;
+    this.seatLights = this.COLORS.map((col, i) => { const l = new THREE.PointLight(col, 70, 150, 1.6); const [x, z] = this.t3(...this.toWorld(i, 50, -6, 100)); l.position.set(x, 14, z); s.add(l); return l; });
     this.roomLight = new THREE.PointLight(0xffc880, 0, 400, 1.2); this.roomLight.position.set(0, 60, 60); s.add(this.roomLight);
   }
   room() {
@@ -86,10 +86,10 @@ export class Look {
   drawBoard(s, name, pts, lives, alive, max) {
     const b = this.board[s], key = name + '|' + pts + '|' + lives + '|' + alive; if (b.key === key) return; b.key = key; const c = b.cv.getContext('2d'), col = this.COLORS[s];
     c.clearRect(0, 0, 256, 128); c.imageSmoothingEnabled = false; if (this.tex.plateImg) c.drawImage(this.tex.plateImg, 0, 0, 256, 128); else { c.fillStyle = '#1b130e'; c.fillRect(0, 0, 256, 128); }
-    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(14, 14, 228, 100);
+    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(14, 14, 228, 102);
     c.textAlign = 'center'; c.font = "bold 26px AHPixel, monospace"; c.fillStyle = alive ? col : '#6a6a6a'; c.fillText(String(name).slice(0, 12).toUpperCase(), 128, 40);
     c.font = "bold 54px AHPixel, monospace"; c.fillStyle = '#ffe9a8'; c.shadowColor = col; c.shadowBlur = 10; c.fillText(String(pts).padStart(2, '0'), 128, 88); c.shadowBlur = 0;
-    for (let i = 0; i < max; i++) { c.fillStyle = i < lives ? col : '#2a2a2a'; c.fillRect(32 + i * (192 / max), 100, 192 / max - 6, 8); }
+    for (let i = 0; i < max; i++) { const w = 192 / max - 8, x = 32 + i * (192 / max); c.fillStyle = '#000'; c.fillRect(x - 2, 95, w + 4, 18); c.fillStyle = i < lives ? col : '#3a3a3a'; c.fillRect(x, 97, w, 14); if (i < lives) { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x, 97, w, 3); } }
     b.tx.needsUpdate = true;
   }
   particles() {
@@ -133,13 +133,13 @@ export class Look {
   }
   size(w, h) {
     if (w) { this.W = w; this.H = h; } const { renderer } = this, pr = renderer.getPixelRatio(), cw = Math.max(8, Math.round(this.W * pr)), ch = Math.max(8, Math.round(this.H * pr));
-    this.mrt.setSize(Math.round(cw * (this.tier >= 2 ? 0.6 : 0.35)), Math.round(ch * (this.tier >= 2 ? 0.6 : 0.35))); const q = this.tier >= 2 ? 0.3 : 0.2; this.ga.setSize(Math.round(cw * q), Math.round(ch * q)); this.gb.setSize(Math.round(cw * q), Math.round(ch * q));
+    this.mrt.setSize(Math.round(cw * (this.tier >= 2 ? 0.6 : 0.35)), Math.round(ch * (this.tier >= 2 ? 0.6 : 0.35))); const q = this.tier >= 2 ? 0.3 : 0.15; this.ga.setSize(Math.round(cw * q), Math.round(ch * q)); this.gb.setSize(Math.round(cw * q), Math.round(ch * q));
     this.blur.uniforms.d.value.set(1 / this.ga.width, 1 / this.ga.height); this.ptsc = ch / 2 / Math.tan(0.5 * this.camera.fov * Math.PI / 180) * 0; this.sparks.material.uniforms.sc.value = this.trail.material.uniforms.sc.value = ch / (2 * Math.tan(this.camera.fov * Math.PI / 360));
   }
   camFit(aspect) {                                                  // distance at which the whole table (and the boards) fits the frame, at the chosen lower 3/4 angle
-    const key = aspect.toFixed(3); if (this.fit[key]) return this.fit[key]; const por = aspect < 0.85, el = por ? 0.80 : 0.64, vf = 34, c = new THREE.PerspectiveCamera(vf, aspect, 1, 900);
-    const pts = []; for (const x of [-58, 58]) for (const z of [-58, 58]) for (const y of [-4, RIM_Y + 1, 18]) pts.push(new THREE.Vector3(x, y, z)); for (const x of [-14, 14]) pts.push(new THREE.Vector3(x, RIM_Y + 10, -66));
-    const mx = por ? 0.96 : 0.9, my = por ? 0.9 : 0.88; let lo = 40, hi = 600, aim = new THREE.Vector3(0, 0, por ? 8 : 4);
+    const key = aspect.toFixed(3); if (this.fit[key]) return this.fit[key]; const por = aspect < 0.85, wide = aspect > 1.25, el = por ? 0.80 : wide ? 0.98 : 0.64, vf = 34, c = new THREE.PerspectiveCamera(vf, aspect, 1, 900);
+    const pts = []; for (const x of [-58, 58]) for (const z of [-58, 58]) for (const y of wide ? [-2, RIM_Y + 1] : [-4, RIM_Y + 1, 18]) pts.push(new THREE.Vector3(x, y, z)); if (!wide) for (const x of [-14, 14]) pts.push(new THREE.Vector3(x, RIM_Y + 10, -66));
+    const mx = por ? 0.96 : wide ? 0.99 : 0.9, my = por ? 0.9 : wide ? 0.99 : 0.88; let lo = 40, hi = 600, aim = new THREE.Vector3(0, 0, por ? 8 : wide ? 0 : 4);
     for (let i = 0; i < 22; i++) { const d = (lo + hi) / 2; c.position.set(0, aim.y + Math.sin(el) * d, aim.z + Math.cos(el) * d); c.lookAt(aim); c.updateMatrixWorld(); c.updateProjectionMatrix(); let ok = true; for (const p of pts) { const v = p.clone().project(c); if (Math.abs(v.x) > mx || Math.abs(v.y) > my) { ok = false; break; } } if (ok) hi = d; else lo = d; }
     return (this.fit[key] = { d: hi, el, vf, aim });
   }
@@ -153,7 +153,7 @@ export class Look {
       const st = this.seat[s], alive = S ? S.alive[s] : true, gh = S && alive ? S.goalHalf(s) : 0; this.led[s] = Math.max(0, this.led[s] - dt * 1.6); const pulse = 0.55 + 0.25 * Math.sin(t * 2.2 + s * 1.7) + this.led[s] * 0.9;
       st.slot.scale.x = st.led.scale.x = st.tray.scale.x = Math.max(0.001, 2 * gh); st.slot.visible = st.tray.visible = st.led.visible = alive; st.ledMat.opacity = alive ? Math.min(1.4, pulse) : 0.1; st.rim.material.opacity = (alive ? 0.22 : 0.06) + this.led[s] * 0.8;
       const seg = [[-50, -gh], [gh, 50]]; st.rails.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; });
-      this.seatLights[s].intensity = (alive ? 32 : 6) + this.led[s] * 260;
+      this.seatLights[s].intensity = (alive ? 56 : 8) + this.led[s] * 260;
     }
     this.cring.rotation.z = t * 0.2; this.roomPulse = Math.max(0, (this.roomPulse || 0) - dt * 1.8); this.roomLight.intensity = this.roomPulse * 700;
     for (const r of this.rooms) { const h = r.userData.hop = Math.max(0, (r.userData.hop || 0) - dt * 2.4); r.position.y = FLOOR_Y + Math.abs(Math.sin(h * 9)) * h * 3.5; }
@@ -165,7 +165,7 @@ export class Look {
     // puck trail: the last 16 positions of each puck, in the colour of the last seat to touch it
     if (S) { const T = this.trail.geometry.attributes, tp = T.position.array, tc = T.col.array, ts = T.sz.array; S.pucks.forEach((q, i) => { if (i > 3) return; let h = this.th.get(q); if (!h) { h = []; this.th.set(q, h); } const [x, z] = this.t3(q.x, q.y); if (!h.length || Math.hypot(h[0][0] - x, h[0][1] - z) > 0.7) { h.unshift([x, z]); if (h.length > 16) h.pop(); }
         const c = new THREE.Color(q.last >= 0 ? this.COLORS[q.last] : '#cfe6ff'), sp = Math.min(1, Math.hypot(q.vx, q.vy) / 70);
-        for (let j = 0; j < 16; j++) { const k = i * 16 + j, e = h[j]; if (e) { tp[k * 3] = e[0]; tp[k * 3 + 1] = 0.8; tp[k * 3 + 2] = e[1]; const a = (1 - j / 16) * sp * 0.22; tc[k * 3] = c.r * a; tc[k * 3 + 1] = c.g * a; tc[k * 3 + 2] = c.b * a; ts[k] = 1.8 * (1 - j / 22); } else { tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; } } });
+        for (let j = 0; j < 16; j++) { const k = i * 16 + j, e = h[j]; if (e) { tp[k * 3] = e[0]; tp[k * 3 + 1] = 0.8; tp[k * 3 + 2] = e[1]; const a = (1 - j / 16) * sp * 0.5; tc[k * 3] = c.r * a; tc[k * 3 + 1] = c.g * a; tc[k * 3 + 2] = c.b * a; ts[k] = 1.8 * (1 - j / 22); } else { tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; } } });
       for (let i = S.pucks.length; i < 4; i++) for (let j = 0; j < 16; j++) { const k = i * 16 + j; tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; }
       for (const q of [...this.th.keys()]) if (!S.pucks.includes(q)) this.th.delete(q); T.position.needsUpdate = T.col.needsUpdate = T.sz.needsUpdate = true; }
   }
@@ -184,9 +184,9 @@ export class Look {
   }
   render(dt) {
     const r = this.renderer, t0 = performance.now(); this.place(dt);
-    if (this.tier >= 1 && this.mir.visible) this.mirrorPass();
+    const fc = this.fc = (this.fc || 0) + 1; if (this.tier >= 1 && this.mir.visible && (fc % 2 === 0 || !this.mirDone)) { this.mirrorPass(); this.mirDone = true; }   // reflection refreshed every 2nd frame (cost cut, 12-21)
     r.setRenderTarget(null); r.render(this.scene, this.camera);
-    if (this.tier >= 1 && this.glowOn) { this.glowPass(); this.gq.material = this.comp; this.comp.uniforms.t.value = this.ga.texture; this.comp.uniforms.k.value = this.tier >= 2 ? 0.7 : 0.55; const ao = r.autoClear; r.autoClear = false; r.render(this.gs, this.gc); r.autoClear = ao; }
+    if (this.tier >= 1 && this.glowOn) { if (this.tier >= 2 || fc % 2 === 1 || !this.gDone) { this.glowPass(); this.gDone = true; } this.gq.material = this.comp; this.comp.uniforms.t.value = this.ga.texture; this.comp.uniforms.k.value = this.tier >= 2 ? 0.7 : 0.55; const ao = r.autoClear; r.autoClear = false; r.render(this.gs, this.gc); r.autoClear = ao; }
     this.cpu = performance.now() - t0;
   }
   tick(frameMs) {                                                  // adaptive quality: the median of 90 frame times above BUDGET drops one tier (never back up)
