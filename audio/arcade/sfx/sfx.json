@@ -1,0 +1,144 @@
+{
+ "events": {
+  "thump": {
+   "files": [
+    "thump-1.mp3",
+    "thump-2.mp3",
+    "thump-3.mp3",
+    "thump-4.mp3",
+    "thump-5.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.07
+  },
+  "whomp": {
+   "files": [
+    "whomp-1.mp3",
+    "whomp-2.mp3",
+    "whomp-3.mp3",
+    "whomp-4.mp3"
+   ],
+   "gain": 0.65,
+   "pitch": 0.06
+  },
+  "gold": {
+   "files": [
+    "gold-1.mp3",
+    "gold-2.mp3"
+   ],
+   "gain": 0.6,
+   "verb": 0.15
+  },
+  "wrong": {
+   "files": [
+    "wrong-1.mp3",
+    "wrong-2.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.04,
+   "verb": 0.15
+  },
+  "dink": {
+   "files": [
+    "dink-1.mp3",
+    "dink-2.mp3",
+    "dink-3.mp3",
+    "dink-4.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.06
+  },
+  "pop": {
+   "files": [
+    "pop-1.mp3",
+    "pop-2.mp3",
+    "pop-3.mp3",
+    "pop-4.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.08
+  },
+  "swish": {
+   "files": [
+    "swish-1.mp3",
+    "swish-2.mp3",
+    "swish-3.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.06
+  },
+  "rim": {
+   "files": [
+    "rim-1.mp3",
+    "rim-2.mp3",
+    "rim-3.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.05
+  },
+  "motor": {
+   "files": [
+    "motor-1.mp3",
+    "motor-2.mp3"
+   ],
+   "gain": 0.35
+  },
+  "grab": {
+   "files": [
+    "grab-1.mp3"
+   ],
+   "gain": 0.5
+  },
+  "cheer": {
+   "files": [
+    "cheer-1.mp3"
+   ],
+   "gain": 0.45
+  },
+  "win": {
+   "files": [
+    "win-1.mp3"
+   ],
+   "gain": 0.65,
+   "verb": 0.25
+  },
+  "lose": {
+   "files": [
+    "lose-1.mp3"
+   ],
+   "gain": 0.6,
+   "verb": 0.3
+  },
+  "streak": {
+   "files": [
+    "streak-1.mp3"
+   ],
+   "gain": 0.5
+  },
+  "ui": {
+   "files": [
+    "ui-1.mp3",
+    "ui-2.mp3",
+    "ui-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03
+  },
+  "music.menu": {
+   "files": [
+    "music-menu.mp3"
+   ],
+   "gain": 0.2,
+   "loop": true,
+   "bus": "music"
+  },
+  "music.play": {
+   "files": [
+    "music-play.mp3"
+   ],
+   "gain": 0.18,
+   "loop": true,
+   "bus": "music"
+  }
+ }
+}
