@@ -152,7 +152,9 @@ for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) grid.push({hx: (i / N 
 function ripple(x, y, f, rad) { for (const p of grid) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad && d > 1) { const k = f * (1 - d / rad) / d; p.vx += dx * k; p.vy += dy * k; } } }
 function burst(x, y, col, n) { for (let i = 0; i < n && bits.length < 700; i++) { const a = Math.random() * 6.283, s = 100 + Math.random() * 520; bits.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .4 + Math.random() * .6, col}); } }
 function spawn(kind) {
-  let x, y; do { x = (Math.random() - .5) * (AW - 60); y = (Math.random() - .5) * (AH - 60); } while (Math.hypot(x - me.x, y - me.y) < 330);
+  let x, y, n = 0;   // they come in around you (330-680 away), where the screen is, instead of anywhere in the arena
+  do { const a = Math.random() * 6.283, d = 330 + Math.random() * 350; x = me.x + Math.cos(a) * d; y = me.y + Math.sin(a) * d; if (++n > 14 || (Math.abs(x) < AW / 2 - 30 && Math.abs(y) < AH / 2 - 30)) break; } while (true);
+  if (Math.abs(x) >= AW / 2 - 30 || Math.abs(y) >= AH / 2 - 30) do { x = (Math.random() - .5) * (AW - 60); y = (Math.random() - .5) * (AH - 60); } while (Math.hypot(x - me.x, y - me.y) < 330);
   const k = KINDS[kind]; foes.push({kind, k, x, y, vx: 0, vy: 0, hp: k.hp, t: Math.random() * 9, born: .7}); if (kind !== 'drifter') sting(kind);
 }
 function kill(f) {
@@ -175,7 +177,7 @@ function hurt() {
     $('#msg').textContent = `Pulled under after ${Math.round(t)} seconds. Score ${Math.round(score)}. Best ${best}.`; $('#go').textContent = 'Play again'; $('#go').classList.add('again'); $('#cover').hidden = false;
   }
 }
-function start() { initAudio(); zone = 0; zoneT = 0; dyn = 1; hold = 0; lastMultInt = 1; $('#podium').hidden = true; foes = []; shots = []; shards = []; Object.assign(me, {x: 0, y: 0, inv: 1.5}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; state = 'play'; $('#cover').hidden = true; $('#go').blur(); }
+function start() { initAudio(); zone = 0; zoneT = 0; dyn = 1; hold = 0; lastMultInt = 1; $('#podium').hidden = true; foes = []; shots = []; shards = []; Object.assign(me, {x: 0, y: 0, inv: 1.5}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; state = 'play'; for (let i = 0; i < 7; i++) spawn(i < 5 ? 'drifter' : 'hunter'); $('#cover').hidden = true; $('#go').blur(); }
 $('#go').onclick = start;
 function pause(on) {
   if (on ? state !== 'play' : state !== 'paused') return;
@@ -233,9 +235,9 @@ function update(dt) {
   else me.a = Math.atan2((mouse.y - H / 2) / S + cy - me.y, (mouse.x - W / 2) / S + cx - me.x);
   if (fire && me.cd <= 0) { me.cd = .1; play('shot', .05, 160); const n = score > 40000 ? 5 : score > 10000 ? 3 : 2; for (let i = 0; i < n; i++) { const a = me.a + (i - (n - 1) / 2) * .09; shots.push({x: me.x, y: me.y, vx: Math.cos(a) * 1050, vy: Math.sin(a) * 1050}); } }
   if ((spawnT -= dt) <= 0) {
-    spawnT = Math.max(.55, 1.8 - t * .012) / (.7 + dyn * .3);
-    const n = Math.max(1, Math.round((2 + Math.floor(t / 22)) * dyn));
-    for (let i = 0; i < n && foes.length < 90; i++) { const r = Math.random(); spawn(t > 45 && r < .2 ? 'dodger' : t > 15 && r < .55 ? 'hunter' : 'drifter'); }
+    spawnT = Math.max(.45, 1.35 - t * .014) / (.7 + dyn * .3);
+    const n = Math.max(1, Math.round((3 + Math.floor(t / 18)) * dyn));
+    for (let i = 0; i < n && foes.length < 90; i++) { const r = Math.random(); spawn(t > 35 && r < .2 ? 'dodger' : t > 8 && r < .55 ? 'hunter' : 'drifter'); }
     if (t > 30 && Math.random() < .12 && foes.filter((f) => f.kind === 'well').length < 3) spawn('well');
   }
   for (const f of foes) {
