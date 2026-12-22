@@ -60,7 +60,7 @@ function layout() {
 }
 function placeCam(i, now) {
   const c = cells[i], rg = rigs[i], cam = rg.cam, asp = c.w / c.h; cam.aspect = asp; cam.fov = fitFov(46, asp, 40, 78); cam.updateProjectionMatrix();
-  const d = Math.max(distToFit(2.25, cam.fov, asp), 4.6), el = 0.92, [sx, sy] = shake(rg.shake, 0.18, now / 1000 + i * 3);
+  const d = Math.max(distToFit(2.25, cam.fov, asp), 4.6, 3.35 * Math.sin(0.92) / Math.tan(cam.fov * Math.PI / 360)), el = 0.92, [sx, sy] = shake(rg.shake, 0.18, now / 1000 + i * 3);
   cam.position.set(rg.X + sx, Math.sin(el) * d + sy, Math.cos(el) * d); cam.lookAt(rg.X + sx * 0.5, 0.1, 0.2); cam.updateMatrixWorld(true);
 }
 addEventListener('resize', size); size();
@@ -79,7 +79,7 @@ function start(players, h, l) {
   $('menu').hidden = true; $('pause').hidden = false; layout();
   window.__whomp = { lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
 }
-const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
+const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 $('cam').onclick = () => { $('menu').hidden = true; setup.open(); };
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
@@ -143,7 +143,8 @@ function animate(i, dt) {
 }
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x14100c); r.clear();
-  g.clearRect(0, 0, W, H); if (mode === 'menu' || !cells.length) return;
+  g.clearRect(0, 0, W, H); if (!cells.length) return;
+  if (mode === 'menu') { placeCam(0, now); r.render(scene, rigs[0].cam); return; }
   cells.forEach((c, i) => { if (!lanes[i]) return; animate(i, dt); placeCam(i, now); r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, rigs[i].cam); });
   g.lineJoin = 'round'; g.textBaseline = 'middle';
   const lim = +q.get('round') || ROUND, rem = Math.max(0, lim - t), lv = level(t);

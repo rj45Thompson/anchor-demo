@@ -261,11 +261,12 @@ loop((dt, now) => {
   if (sk && !SK.box.hidden) { SK.fill.style.clipPath = 'inset(0 ' + ((1 - sk.level) * 100).toFixed(1) + '% 0 0)'; SK.mark.style.left = (4.05 + 91.9 * sk.target).toFixed(1) + '%'; SK.needle.style.transform = 'rotate(' + (sk.needle * 360).toFixed(1) + 'deg)'; SK.wheel.style.opacity = sk.phase === 'wheel' && !sk.armed ? 0.55 : 1; }
   document.querySelector('#time').textContent = state === 'aim' ? Math.ceil(timer) : '--';
   camK += (side - camK) * Math.min(1, dt * 5);
-  const up = Math.max(0, Math.min(1, (1.2 - cam.aspect) / 0.7)), D = 1.72 + 1.15 * up, a = camK * 1.18, cy = 1.5 + 0.1 * up;
+  const pf = 40 + 16 * Math.max(0, Math.min(1, (0.8 - cam.aspect) / 0.3)); if (Math.abs(cam.fov - pf) > 0.01) { cam.fov = pf; cam.updateProjectionMatrix(); }   // upright phone: a wider lens so the marquee fits across
+  const up = Math.max(0, Math.min(1, (1.2 - cam.aspect) / 0.7)), wide = Math.max(0, Math.min(1, (cam.aspect - 1.4) / 0.8)), D = 1.72 + 1.15 * up + 0.3 * Math.max(0, Math.min(1, (0.62 - cam.aspect) / 0.12)) + 0.62 * wide, a = camK * 1.18, cy = 1.5 + 0.1 * up + 0.12 * wide;
   // the zoom on the grab: the camera glides in toward the prize over ZOOM s (eased, no roll, no change of lens) and back out once it is lifted
   zk = Math.max(0, Math.min(1, zk + (['mash', 'wheel', 'result', 'close'].includes(state) ? dt / ZOOM : -dt / ZOOM)));
   const ze = zk * zk * (3 - 2 * zk);
-  cam.position.set(Math.sin(a) * D, cy + 0.42, Math.cos(a) * D); camLook.set(0, 1.2 - 0.25 * up, 0);
+  cam.position.set(Math.sin(a) * D, cy + 0.42, Math.cos(a) * D); camLook.set(0, 1.2 - 0.25 * up + 0.2 * wide, 0);
   if (ze > 0) {
     const f = (held && state !== 'close') ? held.b.position : skillT ? skillT.b.position : claw, g = zf.set(f.x, (f === claw ? claw.y - HH : f.y) + 0.03, f.z);
     zd.copy(cam.position).sub(g); zd.y += 0.5 * zd.length() * 0.5; zd.normalize(); zp.copy(g).addScaledVector(zd, ZOOM_DIST + 0.45 * up);
@@ -274,7 +275,7 @@ loop((dt, now) => {
   cam.lookAt(camLook);
   r.render(scene, cam);
 });
-window.__claw.api = {claw, prizes, drop, set(x, z) { claw.x = x; claw.z = z; claw.vx = claw.vz = 0; }, get held() { return held; }, get grip() { return grip; }, act, dealSecret, get sk() { return sk; }, get skillOn() { return !SK.box.hidden; }};
+window.__claw.api = {cam, claw, prizes, drop, set(x, z) { claw.x = x; claw.z = z; claw.vx = claw.vz = 0; }, get held() { return held; }, get grip() { return grip; }, act, dealSecret, get sk() { return sk; }, get skillOn() { return !SK.box.hidden; }};
 // a first-time visitor gets 3 FREE fake tokens, once (coins.js wallet, no money anywhere) so the mash and the wheel show; a returning player at 0 keeps the free grab
 const FREE_KEY = 'anchor-claw-free-v1', FREE = 3; let firstVisit = false;
 try { if (!localStorage.getItem(FREE_KEY)) { localStorage.setItem(FREE_KEY, '1'); if (balance() < COST) { earn(FREE); firstVisit = true; } } } catch (e) {}

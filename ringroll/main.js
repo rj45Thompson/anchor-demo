@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
-const scene = new T.Scene(); scene.background = new T.Color(0x14100c);
+const scene = new T.Scene(); scene.background = new T.Color(0x2a1c30);
 scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.8;
 const key = new T.DirectionalLight(0xfff0e0, 2.2); key.position.set(-2, 5, 4); scene.add(key); scene.add(new T.HemisphereLight(0xaabbff, 0x442a18, 0.5));
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -39,7 +39,7 @@ function start(players, h, l) {
   $('menu').hidden = true; $('pause').hidden = false;
   window.__ring = { lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
-const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
+const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 $('cam').onclick = () => { $('menu').hidden = true; setup.open(); };
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
@@ -81,8 +81,9 @@ function placeBall(rg, L) {
   if (t > 1.3) { b.position.y -= (t - 1.3) ** 2 * 3; b.position.z -= (t - 1.3) * 0.12; }
 }
 function draw(dt, now) {
-  r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x14100c); r.clear();
-  g.clearRect(0, 0, W, H); if (mode === 'menu' || !cells.length) return;
+  r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x2a1c30); r.clear();
+  g.clearRect(0, 0, W, H); if (!cells.length) return;
+  if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.5, 1.7, Z0 + 1.7 + Math.max(0, 1 - asp) * 1.2); cam.lookAt(rg.X, 0.82, -0.55); r.render(scene, cam); return; }
   fxs = fxs.filter((f) => (f.t += dt) < 1.1);
   cells.forEach((c, i) => {
     const rg = rigs[i], cam = rg.cam, L = lanes[i], asp = c.w / c.h; if (!L) return;
