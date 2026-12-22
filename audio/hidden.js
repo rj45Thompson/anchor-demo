@@ -2,6 +2,9 @@
 // Every AudioContext the page makes is suspended when the tab is hidden and resumed on return, but only if this file suspended it
 // (a game's own pause, or a context the player muted, is left alone). Games using audio/sound.js already do this and do not need it.
 (() => {
+  // media elements (new Audio(url) music, <audio>, <video>): paused on hide, resumed on return if this file paused them
+  const media = window.__hiddenMedia = new Set(), play0 = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...a) { media.add(this); return play0.apply(this, a); };
   const Base = window.AudioContext || window.webkitAudioContext;
   if (!Base || Base.__hiddenSafe) return;
   const all = new Set();
@@ -9,6 +12,10 @@
   SafeContext.__hiddenSafe = true;
   window.AudioContext = SafeContext; if (window.webkitAudioContext) window.webkitAudioContext = SafeContext;
   document.addEventListener('visibilitychange', () => {
+    for (const m of media) {
+      if (document.hidden) { if (!m.paused) { m.__hiddenByTab = true; m.pause(); } }
+      else if (m.__hiddenByTab) { m.__hiddenByTab = false; m.play().catch(() => {}); }
+    }
     for (const c of all) {
       if (document.hidden) { if (c.state === 'running') { c.__hiddenByTab = true; c.suspend().catch(() => {}); } }
       else if (c.__hiddenByTab) { c.__hiddenByTab = false; c.resume().catch(() => {}); }
