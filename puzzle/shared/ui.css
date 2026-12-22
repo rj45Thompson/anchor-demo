@@ -19,3 +19,13 @@ button{font-family:"PuzzleSans",sans-serif;font-weight:700}
 .pop{position:fixed;transform:translate(-50%,-50%);font-family:"PuzzleSans",sans-serif;font-weight:700;font-size:30px;color:#fff;text-shadow:0 3px 0 #b0388a,0 0 14px #ff8ad9;pointer-events:none;z-index:4;animation:pp .9s ease-out forwards;white-space:nowrap}
 .pop.big{font-size:46px}
 @keyframes pp{from{transform:translate(-50%,-30%) scale(.6)}30%{transform:translate(-50%,-80%) scale(1.25)}to{transform:translate(-50%,-160%) scale(1);opacity:0}}
+
+.inc{position:absolute;transform:translate(-50%,-50%);display:none;align-items:center;gap:3px;padding:5px 8px;background:#4a1020;border:3px solid #ff5a6e;box-shadow:0 3px 0 #1c0610;pointer-events:none;z-index:3}
+.inc span{font-family:"PuzzleSans",sans-serif;font-size:12px;color:#ffd0d6;margin-right:4px;letter-spacing:1px}
+.inc i{display:block;width:12px;height:12px;background:#8a8f9a;border:2px solid #3b3f48;box-shadow:inset 2px 2px 0 #b9bdc6}
+.inc.new{animation:incs .08s linear 5;background:#7a1024}
+@keyframes incs{0%{transform:translate(-50%,-50%) translateX(-4px)}50%{transform:translate(-50%,-50%) translateX(4px)}100%{transform:translate(-50%,-50%)}}
+.tag.hot b{color:#ff5a6e;animation:hotp .45s ease-in-out infinite alternate}
+@keyframes hotp{to{transform:scale(1.18)}}
+.pop.c4{font-size:56px;color:#fff6a8;text-shadow:0 3px 0 #c9962a,0 0 22px #ffd24a}
+.pop.mega{font-size:68px;color:#fff;text-shadow:0 4px 0 #b0388a,0 0 18px #ff8ad9,0 0 40px #66b6ff;animation-duration:1.3s}

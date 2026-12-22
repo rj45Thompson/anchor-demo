@@ -19,6 +19,7 @@ export const Sfx = { unlock() { try { A().resume(); } catch (e) {} },
   chain(c) { for (let i = 0; i < 3 + c; i++) tone(440 * Math.pow(1.122, i * 2 + c), .16, 'square', .12, 0, i * .06); tone(110, .3, 'sine', .35, -40); },
   spell(l = 1) { tone(300, .4, 'sawtooth', .12, 900 * l); tone(150, .5, 'sine', .3, 500 * l); }, hit() { tone(90, .25, 'sawtooth', .3, -50); tone(60, .35, 'sine', .35); },
   rocks() { tone(110, .18, 'square', .22, -50); tone(80, .22, 'sine', .3); }, word() { tone(660, .1, 'triangle', .2); tone(880, .16, 'triangle', .2, 0, .08); }, bad() { tone(160, .18, 'square', .12, -40); },
+  warn() { tone(880, .12, 'square', .13); tone(660, .18, 'square', .13, 0, .13); tone(1320, .08, 'triangle', .08, 0, .3); }, beat(mine) { if (mine) { tone(70, .12, 'sine', .45, -20); tone(60, .14, 'sine', .4, -15, .17); } else { tone(900, .03, 'square', .045); tone(700, .03, 'square', .04, 0, .09); } },
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', .25, 0, i * .12)); }, lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'sawtooth', .16, 0, i * .16)); } };
 export function bindUnlock() { for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Sfx.unlock(), { once: true }); }
 // the setup screen shared by all three games: PLAY, 1P-4P plates, Options
@@ -32,3 +33,13 @@ export function buildMenu(el, o) { // o: {title, sub, cfg, onStart, options:[{la
   opt.onclick = () => { box.style.display = box.style.display === 'none' ? 'flex' : 'none'; };
   if (o.hint) { const t = document.createElement('div'); t.className = 'lbl'; t.style.opacity = .75; t.style.fontSize = '12px'; t.textContent = o.hint; st.appendChild(t); }
   return { rebuild }; }
+
+// shared board alert: red block telegraph above a board for incoming garbage + danger heartbeat. b: board object, n: blocks incoming
+export function alertBoard(b, n, danger, mine, tick, x, y) {
+  if (!b.incEl) { b.incEl = document.createElement('div'); b.incEl.className = 'inc'; document.getElementById('hud').appendChild(b.incEl); b.incN = 0; b.incT = 0; }
+  if (n !== b.incN) { if (n > b.incN) { b.incT = 40; if (mine) Sfx.warn(); } b.incEl.innerHTML = n ? '<span>INCOMING</span>' + '<i></i>'.repeat(Math.min(12, n)) : ''; b.incN = n; }
+  b.incEl.style.fontSize = mine ? '' : '9px'; b.incEl.style.zoom = mine ? 1 : .62; b.incEl.style.left = x / (mine ? 1 : .62) + 'px'; b.incEl.style.top = y / (mine ? 1 : .62) + 'px'; b.incEl.classList.toggle('new', b.incT > 0); b.incT > 0 && b.incT--;
+  b.incEl.style.display = n ? 'flex' : 'none';
+  const hot = danger >= .72; b.tag && b.tag.classList.toggle('hot', hot);
+  if (hot && (mine || tick % 2 === 0) && tick % (danger >= .85 ? 28 : 46) === 0) Sfx.beat(mine);
+}
