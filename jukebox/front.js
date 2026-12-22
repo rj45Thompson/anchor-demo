@@ -29,3 +29,11 @@ const ob = $("optbtn"); ob.onclick = () => { const on = document.body.classList.
 new MutationObserver(name).observe(sel, { childList: true });
 sel.addEventListener("change", name); name();
 pack.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+
+// Options: the reactive accompaniment layers can be switched off (kept per browser)
+{
+  const b = document.getElementById("layersbtn");
+  const on = () => { try { return localStorage.getItem("jb-layers") !== "off"; } catch { return true; } };
+  const paint = () => { b.setAttribute("aria-pressed", String(on())); b.textContent = "Reactive music: " + (on() ? "on" : "off"); };
+  if (b) { paint(); b.addEventListener("click", () => { const n = !on(); try { localStorage.setItem("jb-layers", n ? "on" : "off"); } catch { /* private mode */ } paint(); }); }
+}

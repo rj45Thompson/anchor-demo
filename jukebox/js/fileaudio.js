@@ -44,8 +44,61 @@ export function createFileAudio(ctx, buffer) {
   let src = null, startedAt = null;
   for (const f of ["miss.mp3", "cheer.wav"]) sample(ctx, f);   // fetched before the first note needs them
   chickenList.then((clips) => { for (const f of new Set(clips.map((c) => c.file))) sample(ctx, f); });
+  // ---- reactive accompaniment: layers that grow with the lead player's streak ----
+  // A limited bus (-26 dB under the song's own level) so nothing clips; ducked under cheers and on a miss; a player option mutes it.
+  const layerMute = () => { try { return localStorage.getItem("jb-layers") === "off"; } catch { return false; } };
+  const bus = ctx.createGain(); bus.gain.value = 0.05 * levelGain(buffer);
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -14; lim.knee.value = 6; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.15;
+  bus.connect(lim); lim.connect(ctx.destination);
+  const mk = () => { const g = ctx.createGain(); g.gain.value = 0; g.connect(bus); return g; };
+  const L = { pad: mk(), hat: mk(), clap: mk(), shim: mk() };
+  const FIFTH = [110, 164.81, 220, 329.63];            // A and E drone: sits under most rock without clashing
+  const pads = FIFTH.map((f, i) => { const o = ctx.createOscillator(); o.type = i % 2 ? "triangle" : "sawtooth"; o.frequency.value = f; o.detune.value = (i - 1.5) * 4;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520; o.connect(lp); lp.connect(L.pad); return o; });
+  let padOn = false, bpm = 120, level = 0, timer = 0, nextBeat = 0, k8 = 0, duck = 1;
+  let noiseBuf = null;
+  const noise = () => noiseBuf || (noiseBuf = (() => { const b = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })());
+  const burst = (dest, t, hz, q, len, peak) => { const s = ctx.createBufferSource(); s.buffer = noise(); const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = hz; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + len + 0.02); };
+  const SCALE = [0, 3, 5, 7, 10];
+  const pluck = (t, semi, peak) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.value = 440 * Math.pow(2, semi / 12);
+    g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(g); g.connect(L.shim); o.start(t); o.stop(t + 0.3); };
+  const setLayers = () => {
+    const now = ctx.currentTime, m = layerMute() ? 0 : 1, f = (g, v) => { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(v * m * duck, now, 0.35); };
+    f(L.pad, Math.min(1, level / 0.3) * 0.9); f(L.hat, level > 0.3 ? 0.8 : 0); f(L.clap, level > 0.55 ? 0.9 : 0); f(L.shim, level > 0.8 ? 1 : 0);
+  };
+  const tick = () => {                                   // schedule beats 0.25 s ahead, locked to the song's clock
+    if (startedAt === null) return;
+    const beat = 60 / bpm, eighth = beat / 2, until = ctx.currentTime + 0.25;
+    if (!nextBeat || nextBeat < ctx.currentTime - 0.5) { k8 = Math.max(0, Math.ceil((ctx.currentTime - startedAt) / eighth)); nextBeat = startedAt + k8 * eighth; }
+    while (nextBeat < until) {
+      if (!layerMute() && level > 0.3) {
+        const off = k8 % 2 === 1;                         // off-beat open hat, on-beat closed
+        burst(L.hat, nextBeat, off ? 7500 : 9500, 1.2, off ? 0.11 : 0.04, off ? 0.55 : 0.35);
+      }
+      if (!layerMute() && level > 0.55 && k8 % 4 === 2) burst(L.clap, nextBeat, 1500, 0.9, 0.12, 0.8);
+      if (!layerMute() && level > 0.8 && k8 % 2 === 0) pluck(nextBeat, SCALE[(k8 / 2 + (k8 >> 3)) % SCALE.length] + (k8 % 16 < 8 ? 12 : 24), 0.5);
+      k8++; nextBeat += eighth;
+    }
+  };
+  const react = (combo, kind) => {                        // the lead seat's streak sets the target level
+    level = Math.min(1, combo / 60);
+    if (kind === "miss") { duck = 0.35; setTimeout(() => { duck = 1; setLayers(); }, 350); }
+    if (!padOn && startedAt !== null) { pads.forEach((o) => o.start()); padOn = true; }
+    setLayers();
+  };
+  const stopLayers = () => { clearInterval(timer); timer = 0; level = 0; nextBeat = 0; setLayers(); };
+  const duckFor = (sec) => { duck = 0.3; setLayers(); setTimeout(() => { duck = 1; setLayers(); }, sec * 1000); };
+  // a hit never sounds the same twice: a quiet pentatonic tick, higher on a longer streak
+  let lastHit = 0;
+  const hitTick = (combo) => { if (ctx.state !== "running" || layerMute()) return; const t = ctx.currentTime + 0.003; if (t - lastHit < 0.03) return; lastHit = t;
+    pluck(t, SCALE[Math.floor(Math.random() * SCALE.length)] + 12 * Math.min(2, Math.floor(combo / 25)), 0.18 + Math.random() * 0.06); };
   return {
     get context() { return ctx; },
+    react, hitTick, duckFor, setBpm(b) { if (b > 40 && b < 260) bpm = b; },
+    layersOn() { return !layerMute(); },
+    setLayersOn(on) { try { localStorage.setItem("jb-layers", on ? "on" : "off"); } catch { /* private mode */ } setLayers(); },
     levels() { ear.getByteFrequencyData(bins); return { bass: band(0, 4), high: band(40, 140) }; },
     now() { return startedAt === null ? 0 : ctx.currentTime - startedAt; },
     async start(fromSongTime = 0) {
@@ -55,6 +108,7 @@ export function createFileAudio(ctx, buffer) {
       src = ctx.createBufferSource();
       src.buffer = buffer;
       src.connect(master);
+      if (!timer) timer = setInterval(tick, 100);
       if (fromSongTime < 0) src.start(at - fromSongTime);
       else src.start(at, fromSongTime);
     },
@@ -62,6 +116,8 @@ export function createFileAudio(ctx, buffer) {
       try { if (src) src.stop(); } catch { /* already stopped */ }
       src = null;
       startedAt = null;
+      stopLayers();
+      if (padOn) { padOn = false; try { pads.forEach((o) => o.stop(ctx.currentTime + 0.5)); } catch { /* ok */ } }
     },
     async pause() { if (ctx.state === "running") await ctx.suspend(); },
     async resume() { if (ctx.state === "suspended") await ctx.resume(); },
@@ -82,6 +138,7 @@ export function createFileAudio(ctx, buffer) {
         return;
       }
       const miss = kind === "miss", at = ctx.currentTime + 0.005;
+      if (!miss) duckFor(1.4);
       sample(ctx, miss ? "miss.mp3" : "cheer.wav").then((b) => {
         const s = ctx.createBufferSource(), g = ctx.createGain();
         s.buffer = b;

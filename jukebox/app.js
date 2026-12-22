@@ -610,6 +610,7 @@ function handle(ev, t) {
     app.effects.push({ lane, at: shown, kind: r.verdict ? "hit" : "miss", lead, seat: ev.seat });
     if (!before || !lead) continue;
     if (!r.verdict && app.audio && app.audio.sfx) app.audio.sfx("miss");
+    if (app.audio && app.audio.react) { app.audio.react(r.verdict ? r.combo : 0, r.verdict ? "hit" : "miss"); if (r.verdict && app.audio.hitTick) app.audio.hitTick(r.combo); }
     if (r.verdict && r.verdict !== "perfect") judge(lane, r.off > 0 ? "early" : "late", side);
     if (r.verdict) {
       if (r.multiplier > before.mult) {
@@ -741,6 +742,7 @@ async function startSong(live = null) {
   if (app.vocalSeat !== null) await openMic();
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
+  if (app.audio.setBpm) app.audio.setBpm(app.song.bpm);
   if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN);
   if (app.stage) {
     app.stage.setTempo(app.song.bpm);
