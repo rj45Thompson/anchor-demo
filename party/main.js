@@ -6,7 +6,7 @@ import rps from './games/rps.js'; import heart from './games/heartbeat.js'; impo
 import pillow from './games/pillow.js'; import balance from './games/balance.js'; import whack from './games/whack.js'; import boulder from './games/boulder.js'; import magnet from './games/magnet.js'; import rocket from './games/rocket.js';
 export const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, balloon, hurdle, rps, heart, swim, pit, limbo, balance, whack, boulder, magnet, rocket, pillow];
 // the 12 weakest sit on the "in the oven" shelf (not in random-5 / play-all) until they reach 4.0; ?oven=1 unlocks them for QA
-const TOP = new Set(['sprint', 'coinrain', 'redlight', 'hurdle', 'potato', 'balloon', 'swim', 'rps']), OVEN = /oven=1/.test(location.search);
+const TOP = new Set(['sprint', 'coinrain', 'redlight', 'hurdle', 'potato', 'balloon', 'swim', 'rps', 'pillow']), OVEN = /oven=1/.test(location.search);
 const ready = (g) => OVEN || TOP.has(g.id), PLAY = GAMES.filter(ready);
 const $ = (id) => document.getElementById(id), sfx = new Sfx(), pads = new Pads(), S = new Stage($('c')), COL = [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84];
 let humans = 1, match = null, mode = 'idle', core = null, mod = null, view = null, tmr = 0, phones = null, lastBig = '', seed = Date.now() % 100000, single = false;
