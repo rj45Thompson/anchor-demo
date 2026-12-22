@@ -1,0 +1,51 @@
+{
+ "events": {
+  "puck": {
+   "files": [
+    "puck-1.mp3",
+    "puck-2.mp3",
+    "puck-3.mp3",
+    "puck-4.mp3",
+    "puck-5.mp3",
+    "puck-6.mp3"
+   ],
+   "gain": 0.6
+  },
+  "wall": {
+   "files": [
+    "wall-1.mp3",
+    "wall-2.mp3",
+    "wall-3.mp3",
+    "wall-4.mp3"
+   ],
+   "gain": 0.45
+  },
+  "goal": {
+   "files": [
+    "goal-1.mp3",
+    "goal-2.mp3"
+   ],
+   "gain": 0.9
+  },
+  "pick": {
+   "files": [
+    "pick-1.mp3",
+    "pick-2.mp3"
+   ],
+   "gain": 0.6
+  },
+  "freeze": {
+   "files": [
+    "freeze-1.mp3"
+   ],
+   "gain": 0.7
+  },
+  "win": {
+   "files": [
+    "win-1.mp3",
+    "win-2.mp3"
+   ],
+   "gain": 0.8
+  }
+ }
+}
