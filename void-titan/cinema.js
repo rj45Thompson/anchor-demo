@@ -58,6 +58,7 @@ export function createCinema(c){
   if(!r||!r.height){el.card.style.top='';document.body.classList.remove('cin-card');return}
   el.card.style.top=Math.round(r.bottom+6)+'px';document.body.style.setProperty('--cinWarnTop',Math.round(el.card.getBoundingClientRect().bottom+8)+'px');document.body.classList.add('cin-card')}
  function tickIntro(dt){if(!intro)return;intro.t+=dt;const t=intro.t,n=intro.lines.length;
+  if(!intro.canSkip&&t>1.5){intro.canSkip=true;el.hint.textContent='TAP OR PRESS ANY KEY TO SKIP'}   // first sight: the story plays, but a skip is offered after 1.5 s (G-bossripper-1)
   const nameOn=t>=CARD_AT&&t<CARD_LEN;root.classList.toggle('showName',nameOn);placeCard(nameOn);
   const i=Math.floor((t-CAP_AT)/CAP_LEN),inCap=t>=CAP_AT&&i<n;
   if(inCap){const line=intro.lines[i];if(el.cap.textContent!==line)el.cap.textContent=line;const u=(t-CAP_AT)-i*CAP_LEN;root.classList.toggle('showCap',u<CAP_LEN-.25)}else root.classList.remove('showCap');
@@ -120,6 +121,10 @@ export function createCinema(c){
    T.set(0,6+Math.max(0,head.y-6)*.35,-11);Q.set(T.x+Math.sin(ang)*25,3.2+u*3.6,T.z+Math.cos(ang)*26);P.lerp(Q,.85*w);L.lerp(T,w)}
   // 4 a punch toward a big impact
   punch*=Math.pow(.03,rdt);if(punch<.003)punch=0;P.z-=punch*1.1;P.y-=punch*.12;
+  // 4b RJ 12-18 "we are not a 2D game": the camera slowly swings round the fight on a wide arc, higher and lower, so the arena and the boss read as a 3D room.
+  // Only while the plain dynamic camera is in charge (not in the boss intro, a beat or angle, the kill cam, Fixed or reduced motion); inFrame below still eases it back if a hero would leave the screen.
+  {const on=S.ph==='play'&&!isIntro&&b.state!=='dying'&&!push&&!beat&&!ang&&!minor&&dynOn()&&!S.vs;orbit+=((on?1:0)-orbit)*(1-Math.exp(-1.4*rdt));
+   if(orbit>.002){const sw=Math.sin(clock*.19),sw2=Math.sin(clock*.071+1.3);P.x+=sw*9*orbit;P.z-=(1-Math.cos(clock*.19))*1.8*orbit;P.y+=(1.6+sw2*1.8)*orbit;L.x+=sw*-1.2*orbit}}
   // 5 the handheld drift (not with reduced motion)
   if(!reduce){const a=.06;P.x+=(Math.sin(clock*.71)+Math.sin(clock*1.9)*.4)*a;P.y+=(Math.sin(clock*.93+1)+Math.sin(clock*2.3)*.3)*a*.7;L.x+=Math.sin(clock*.53+2)*.05;L.y+=Math.sin(clock*.67)*.04}
   // the heroes never leave the frame: ease the whole pose back toward the plain camera until they are all in (and the boss's head, if the plain camera shows it)
@@ -131,7 +136,7 @@ export function createCinema(c){
  /* ---------------- UC-SBF28: the crit beat and the special angles (polish/UC_CRITS.md) ---------------- */
  // Angles are poses relative to the hitter, blended onto the dynamic frame with a weight; the heroes-in-frame loop below still eases any pose back
  // until every live hero is on screen (UC-SBF28 2a, phones). Camera: Fixed and reduced motion turn the cuts and the slow motion off; the number stays.
- const CRIT_GAP=3,CRIT_SLOW=.25,ANG_GAP=2.5,ANGLES=['dutch','low','shoulder'];let beat=null,ang=null,lastBeat=-9,lastAng=-9,roll=0,windup=0,nCrit=0,nBeat=0;
+ const CRIT_GAP=3,CRIT_SLOW=.25,ANG_GAP=2.5,ANGLES=['dutch','low','shoulder'];let beat=null,ang=null,lastBeat=-9,lastAng=-9,roll=0,windup=0,orbit=0,nCrit=0,nBeat=0;
  const dynOn=()=>camMode()!=='fixed'&&!reduce;
  const hash=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return x>>>0};
  // a quick cut in (0.08 s), a hold, a smooth return (0.4 s)

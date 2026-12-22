@@ -794,9 +794,10 @@ if(pw>=0)h.buf={w:pw,t:.35,dv:strDir(h,I,dir)};else if(h.buf){h.buf.t-=dt;if(h.b
   if(a.k==='atk'&&a.con&&h.buf&&h.buf.w>(a.w??0)&&a.t>=a.d.a0)   // a.con: the swing touched something (a whiff, 'too far', cannot cancel)
 {const {w,dv}=h.buf;h.buf=null;fx(S,'s','combo');attack(S,h,w,true,dv)}
   else if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
- else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(S.mod?S.mod.r.heroSpeed*(h.kit?h.kit.spd:1):1)*(saw&&I.a?SAW.move:1);if(!(h.fling>0)){if(S.vs&&!h.ground)h.vx+=(dir*spd-h.vx)*Math.min(1,wdt*(dir?6:1.2)/.6);else h.vx=dir*spd+(h.pull||0)}if(dir)h.face=dir;   // team versus: in the air a launched hero keeps its momentum and steers back by easing toward its walk speed (UC-SBF26 1: on the world clock; the rates 6 and 1.2 were tuned per real second at world speed .6)
+ else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(S.mod?S.mod.r.heroSpeed*(h.kit?h.kit.spd:1):1)*(saw&&I.a?SAW.move:1);if(!(h.fling>0)){if(!h.ground&&(S.vs||!h.cpu))h.vx+=(dir*spd-h.vx)*Math.min(1,wdt*(S.vs?(dir?6:1.2):(dir?11:5))/.6);else   /* RJ 12-18 (Suds & Thunder feel): in the air a hero steers with momentum in the boss fight too, not an instant turn or stop */ h.vx=dir*spd+(h.pull||0)}if(dir)h.face=dir;   // team versus: in the air a launched hero keeps its momentum and steers back by easing toward its walk speed (UC-SBF26 1: on the world clock; the rates 6 and 1.2 were tuned per real second at world speed .6)
 
-  if(eU&&h.jumps<2){h.vy=h.jumps?JUMP_V2:JUMP_V;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
+  if(h.jbuf>0)h.jbuf-=dt;if(eU&&!h.cpu)h.jbuf=.15;   /* RJ 12-18 (Suds & Thunder: a jump pressed just before landing is kept for .15 s and goes off the moment the feet touch) */
+  if((eU||h.jbuf>0&&h.ground)&&h.jumps<2){h.jbuf=0;h.vy=h.jumps?JUMP_V2:JUMP_V;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
   if(h.hurtT<=0){if(h.buf){const {w,dv}=h.buf;h.buf=null;attack(S,h,w,true,dv)}else if(I.a&&!saw&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing (with the chainsaw it revs the saw instead)
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
@@ -878,7 +879,7 @@ function updZones(S,hdt,wdt){for(let i=S.zones.length-1;i>=0;i--){const z=S.zone
  if(z.k==='sanct')S.heroes.forEach(h=>{if(Math.abs(h.x-z.x)<z.w/2){if(h.down&&z.t<z.dur-1)revive(S,h,.3);heal(S,h,15*dt,true)}});
  if(z.t<=0)S.zones.splice(i,1)}}
 function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t-=dt;s.cd-=dt;const o=S.heroes.find(h=>h.id===s.owner);
- if(s.k==='turret'&&s.cd<=0&&o){s.cd=.4;shoot(S,{...o,x:s.x,y:.4,face:s.face||1},12,{k:'bullet',col:'#fdba74'})   /* UC-FACING: the turret fires the way it was set down facing (it was always +1: in versus, set down facing left, it shot behind itself); at a boss, shoot turns it to the boss */}
+ if(s.k==='turret'&&s.cd<=0&&o){s.cd=.4;const tg={...o,x:s.x,y:.4,face:s.face||1};shoot(S,tg,12,{k:'bullet',col:'#fdba74',sp:40});s.face=tg.face;fx(S,'b',s.x+tg.face*.95,2.1,0,'#fff1d6',12,5,.1);fx(S,'b',s.x+tg.face*.7,2.1,0,'#fb923c',8,3,.16)   /* RJ 12-18: the turret now keeps the way it turned (the throwaway copy took it with it, so it never swung round), and every shot has a muzzle flash */   /* UC-FACING: the turret fires the way it was set down facing (it was always +1: in versus, set down facing left, it shot behind itself); at a boss, shoot turns it to the boss */}
  if(s.k==='treant'){s.x+=(Math.sign(-s.x)*Math.max(0,Math.abs(s.x)-3))*dt;if(s.cd<=0&&o){s.cd=.8;hurtBoss(S,o,40,{x:s.x,y:5,col:'#a3e635'});fx(S,'k',.3,0);fx(S,'s','slam')}}
  if(s.k==='clone'&&s.cd<=0&&o){s.cd=.3;hurtBoss(S,o,20,{x:s.x,y:3+Math.random()*4,col:'#f43f5e'});fx(S,'s','slash')}
  if(s.t<=0)S.sums.splice(i,1)}}
@@ -941,7 +942,7 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
    o.beam=b.beam?b.beam.map(R):null;o.body=b.body?b.body.map(R):null;/* UC-SBF13: what the boss's arm is doing */o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1),p.owner??0]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11), [13] the hero that fired it (0 = the boss; UC-FACING: versus effects follow that hero's shot)
   z:S.zones.map(z=>{const o=z.owner==='boss'?null:S.heroes.find(h=>h.id===z.owner);return [z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'',z.owner==='boss'?'boss':o?ROSTER[o.ch].el:'phys']}),
-  m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner]),
+  m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner,s.face||0]),
   cc:S.coins.length,...(S.vs?{vs:vsSnap(S)}:{}),pl:S.vs?platsOf(S.vs.stage):S.mod&&S.mod.plats[S.boss.id]||null,   // a mod's own stage for this boss (view.js draws it); null = the boss's normal platforms
   tu:S.timeUp?1:0,
   mb:(S.mobs||[]).map(m=>[m.id,m.k,r2(m.x),r2(m.y),m.face,r2(m.hp/m.max),guarding(m)?m.guard:0,r2(m.wind),r2(m.hurt),m.stun>0?1:0])}}   // minions; [6] = guard points left while guarding (mob-shields), else 0

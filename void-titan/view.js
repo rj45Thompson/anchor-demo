@@ -1092,7 +1092,12 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});
    if(k==='arrow'||k==='rocket'){const m=pooled('shot_'+k,()=>shotModel(k));m.position.set(x,y,z);m.scale.setScalar(sc||1);if(vx||vy||vz)m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize());m.visible=true;continue}   // rj-tripo-9-projectiles
    if(k==='flask'&&p[10]!=='boss'){const m=pooled('shot_flask',()=>shotModel('flask'));m.position.set(x,y,z);m.scale.setScalar(sc||1);m.rotation.z=-1.4*x;m.visible=true;continue}   // rj-tripo-10-leftovers: Brew's flask turns end over end as it flies
-   if(!(p[11]==='hoop'||p[11]==='clone'))continue;
+   if(p[10]!=='boss'&&k!=='shard'){   // RJ 12-18: "hard to see his projectile": every hero shot gets a hot white core, a coloured halo and a streak, drawn over the boss
+     const c=pooled('hcore'+col,()=>{const g=new THREE.Group(),mk=(geo,col2,op,add)=>{const q=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col2,toneMapped:false,transparent:true,opacity:op,depthTest:false,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));q.renderOrder=40;return q};
+      g.add(mk(new THREE.SphereGeometry(.2,12,10),hdr('#ffffff',5),1,false));g.add(mk(new THREE.SphereGeometry(.45,12,10),hdr(col,3),.5,true));
+      const tail=mk(new THREE.CylinderGeometry(.3,0,2.4,10,1,true),hdr(col,3),.55,true);tail.position.y=-1.2;g.add(tail);return g});
+     c.position.set(x,y,z);c.scale.setScalar(sc||1);c.visible=true;if(vx||vy||vz)c.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize())}
+    if(!(p[11]==='hoop'||p[11]==='clone'))continue;
    // clone-heads: a Void Clone is a shaded horned head that stays upright and faces the player (it was a flat pale hexagon)
    if(p[11]==='clone'){const h=pooled('voidhead',voidHead);h.position.set(x,y,z);h.scale.setScalar(sc||1);h.rotation.set(0,.3*Math.sin(S.t*1.7+x),.08*Math.sin(S.t*2.3+x));h.visible=true;continue}
    const m=pooled('p_'+k+col,()=>new THREE.Mesh(projGeo[k]||projGeo.orb,new THREE.MeshBasicMaterial({color:hdr(col,k==='bolt'?4:3),toneMapped:false})));
@@ -1103,8 +1108,8 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
     m.position.set(x,2,0);m.scale.set(w*.6,1+.05*Math.sin(S.t*14),1);m.material.opacity=.14*Math.min(1,t);m.visible=true}
    else{const m=pooled('zone'+k,()=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(1,3),new THREE.MeshBasicMaterial({color:hdr(col||'#86efac',1.4),transparent:true,opacity:.3,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));q.rotation.x=-Math.PI/2;return q});
     m.position.set(x,.06,0);m.scale.set(w,1,1);m.material.opacity=(.2+.12*Math.sin(S.t*6))*Math.min(1,t);m.visible=true}}
-  for(const s of S.m){const [k,x,t,own]=s;const owner=S.h.find(h=>h.id===own),col=owner?ROSTER[owner.ch].col:'#fff',seen={k,x,t,own,px:x,py:0,pz:.6,ry:0};summonsNow.push(seen);
-   if(k==='turret'){const m=pooled('turret',()=>summonModel('turret'));if(owner&&m.userData.at!==own+':'+x){m.userData.at=own+':'+x;m.userData.face=Math.sign(x-owner.x)||owner.face||1}if(m.userData.body)m.userData.body.rotation.y=(m.userData.face||1)*Math.PI/2;m.position.set(x,0,.5);m.visible=true;seen.ry=(m.userData.face||1)*Math.PI/2}
+  for(const s of S.m){const [k,x,t,own,sface]=s;const owner=S.h.find(h=>h.id===own),col=owner?ROSTER[owner.ch].col:'#fff',seen={k,x,t,own,px:x,py:0,pz:.6,ry:0};summonsNow.push(seen);
+   if(k==='turret'){const m=pooled('turret',()=>summonModel('turret'));if(owner&&m.userData.at!==own+':'+x){m.userData.at=own+':'+x;m.userData.face=Math.sign(x-owner.x)||owner.face||1}if(sface)m.userData.face=sface;   /* the turret turns to whatever it is shooting at */if(m.userData.body)m.userData.body.rotation.y=(m.userData.face||1)*Math.PI/2;m.position.set(x,0,.5);m.visible=true;seen.ry=(m.userData.face||1)*Math.PI/2}
    if(k==='treant'){const m=pooled('treant',()=>summonModel('treant'));
     m.position.set(x,0,-1.2);m.rotation.z=Math.sin(S.t*5)*.12;m.visible=true}
    if(k==='clone'){const m=pooled('clone',()=>summonModel('clone'));
