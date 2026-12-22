@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {shake as camShake} from '../../camkit/camkit.js';
 import { Game, FLOORS, KINDS, MAX_HP, cutBy, segSeg } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady, need, have, needStump } from './monsters.js';
+import { MonsterView, ready as modelsReady, need, have, needStump, warmGroup, setCompiler } from './monsters.js';
 import { THEMES } from './zones.js';
 import { SmallView } from './small.js';
 import { SpiderView } from './spiders.js';
@@ -14,7 +14,33 @@ import { Weapons } from './weapons.js';
 import { Words } from './words.js';
 const words = new Words();
 import { isCircle, Bend } from './gesture.js';
-const viewFor = (m, frame) => new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, m, frame, gore);
+// the first cut of each kind used to hitch for a second or more: the loose piece wears a double-sided copy of the skin, and
+// its cap, and nothing had drawn those yet. compile them off the main thread the moment the kind first appears
+const warmed = new Set();
+setCompiler(() => { try { return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).catch(() => {}); } catch { return Promise.resolve(); } });
+function viewFor(m, frame) {
+  const v = new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, m, frame, gore);
+  if (!warmed.has(m.kind) && v.meshes?.length && !KINDS[m.kind].swarm) {
+    warmed.add(m.kind);
+    const w = warmGroup(v);
+    scene.add(w);
+    // the blade, the ring and the spike, behind the lens, and one blood decal far below: each is drawn for the first time by the first cut
+    const gear = Object.values(weapons.model || {}).filter((m) => !m.visible);
+    const homes = gear.map((m) => [m, m.parent, m.position.clone()]);
+    for (const m of gear) { m.visible = true; w.add(m); m.position.set(0, 0, 0); }
+    // blood on the floor, the wall and the ceiling are three materials, and a drop of spray is a fourth program
+    for (const mat of [gore.mat, ...Object.values(gore.wallMats || {})]) {
+      if (!mat) continue;
+      const d = new THREE.Mesh(gore.quads[0], mat); d.receiveShadow = !!world.max; d.frustumCulled = false; w.add(d);
+    }
+    gore.spray(new THREE.Vector3(0, -300, 0), new THREE.Vector3(0, 1, 0), 2, 0.1);
+    const mark = null;
+    // programs first (off the main thread), then two real frames with the copy in the scene so the shadow-pass programs build too
+    const drop = () => requestAnimationFrame(() => requestAnimationFrame(() => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); }));
+    try { (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).then(drop, drop); } catch { drop(); }
+  }
+  return v;
+}
 import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
 import * as audio from './audio.js';
@@ -436,7 +462,72 @@ const SCARES = {
 const SLAM = { moved: 'you-moved', heard: 'it-heard-you', reached: 'it-reached-you', spiders: 'they-got-on-you' };
 const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED YOU', spiders: 'THEY GOT ON YOU' };
 let squishT = 0;
-let baitNow = 0, lurchT = 0;
+let baitNow = 0, lurchT = 0, goT = 0;
+// the signal that you may cut again: a rising two-note chirp of its own
+let beepCtx = null;
+function goBeep() {
+  try {
+    beepCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const c = beepCtx, t = c.currentTime;
+    for (const [f, d, v] of [[392, 0, 0.16], [784, 0.09, 0.2]]) {
+      const o = c.createOscillator(), a = c.createGain();
+      o.type = 'square'; o.frequency.value = f;
+      a.gain.setValueAtTime(0.0001, t + d); a.gain.exponentialRampToValueAtTime(v, t + d + 0.015); a.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.22);
+      o.connect(a).connect(c.destination); o.start(t + d); o.stop(t + d + 0.25);
+    }
+  } catch { /* no sound */ }
+}
+// the big ones read as bosses: a named bar across the top for the toughest one in the fight, and a small bar over each head
+const NAMES = { flayed: 'THE FLAYED', bloated: 'THE BLOATED', hollow: 'THE HOLLOW', gaunt: 'THE GAUNT', cantor: 'THE CANTOR', warden: 'THE WARDEN' };
+const _hp = new THREE.Vector3();
+function tough(dt) {
+  if (!game || (game.phase !== 'fight' && game.phase !== 'dark')) return;
+  let top = null;
+  for (const m of game.monsters) {
+    const d = KINDS[m.kind];
+    if (d.small || d.swarm || (m.state !== 'coming' && m.state !== 'strike')) continue;
+    const v = views.get(m.id);
+    if (!v || v.dead || !v.root.visible) continue;
+    if (!top || m.maxHp > top.maxHp) top = m;
+    _hp.copy(v.root.position); _hp.y += d.height + 0.3; _hp.project(camera);
+    if (_hp.z > 1 || Math.abs(_hp.x) > 1.2) continue;
+    const x = (_hp.x + 1) / 2 * W, y = (1 - _hp.y) / 2 * Hpx, w = Math.min(W * 0.26, Math.max(Math.min(W, Hpx) * 0.12, W * 0.16 * (1 - _hp.z) * 14)), k = Math.max(0, m.hp / m.maxHp), h = Math.max(5, w * 0.07);
+    g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(x - w / 2 - 2, y - 2, w + 4, h + 4);
+    g.fillStyle = k > 0.5 ? '#c9361f' : k > 0.25 ? '#d98a1a' : '#e8d21f'; g.fillRect(x - w / 2, y, w * k, h);
+  }
+  if (!top) return;
+  const u = Math.min(W, Hpx) / 100, boss = KINDS[top.kind].boss, bw = Math.min(W * (boss ? 0.7 : 0.5), 640), bh = u * (boss ? 2.6 : 1.9), bx = (W - bw) / 2, by = u * (boss ? 10 : 9);
+  text(NAMES[top.kind] || top.kind.toUpperCase(), W / 2, by - u * 1.4, u * (boss ? 4.6 : 3.4), boss ? '#ff5a4a' : '#e8dcc0', W * 0.8);
+  g.fillStyle = 'rgba(0,0,0,.78)'; g.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+  const k = Math.max(0, top.hp / top.maxHp);
+  g.fillStyle = boss ? '#b3121a' : '#a8321c'; g.fillRect(bx, by, bw * k, bh);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(bx, by, bw * k, bh * 0.35);
+  g.fillStyle = 'rgba(0,0,0,.65)';
+  for (let i = 1; i < top.maxHp; i++) g.fillRect(bx + bw * i / top.maxHp - 1, by, 2, bh);
+  g.strokeStyle = boss ? '#e0b26a' : '#8d8472'; g.lineWidth = 2; g.strokeRect(bx - 3, by - 3, bw + 6, bh + 6);
+}
+// red frame and a number while you must keep still, GO and a green frame the moment you may cut
+function signal(dt, hold, cutting) {
+  const m = Math.min(W, Hpx);
+  g.save();
+  if (hold !== null) {
+    const th = Math.max(8, m * 0.035), a = 0.6 + 0.25 * Math.sin(T * 7);
+    g.strokeStyle = `rgba(214,20,26,${a})`; g.lineWidth = th * 2; g.strokeRect(0, 0, W, Hpx);
+    text(String(Math.max(1, Math.ceil(hold))), W / 2, Hpx * 0.66, m * 0.2, '#ff3a3a', W * 0.5);
+    text('STAY STILL. DO NOT CUT', W / 2, Hpx * 0.74, m * 0.05, '#ffd0d0', W * 0.9);
+  } else if (goT > 0) {
+    goT -= dt;
+    const k = Math.max(0, goT / 1.1), pop = 1 + 0.5 * Math.max(0, (goT - 0.9) / 0.2);
+    g.strokeStyle = `rgba(90,255,120,${0.35 + 0.65 * k})`; g.lineWidth = m * 0.08; g.strokeRect(0, 0, W, Hpx);
+    g.fillStyle = `rgba(120,255,140,${0.22 * k})`; g.fillRect(0, 0, W, Hpx);
+    g.globalAlpha = Math.min(1, k * 2.2);
+    text('GO!', W / 2, Hpx * 0.6, m * 0.2 * pop, '#8dff9b', W * 0.9);
+    text('CUT NOW', W / 2, Hpx * 0.7, m * 0.05, '#e8ffe8', W * 0.9);
+  } else if (cutting) {
+    g.strokeStyle = 'rgba(90,255,120,.4)'; g.lineWidth = Math.max(4, m * 0.012) * 2; g.strokeRect(0, 0, W, Hpx);
+  }
+  g.restore();
+}
 const torch = new Torch({ camera, stage, world, dark: () => state === 'play' && game && game.phase === 'dark' });
 const weapons = new Weapons({ camera, renderer });
 const bend = new Bend();
@@ -520,7 +611,7 @@ function onEvent(ev) {
       break;
     }
     case 'leaves': audio.sfx('sniff', ev.m); break;
-    case 'opening': audio.sfx('sniff', ev.m); break;
+    case 'opening': audio.sfx('sniff', ev.m); goT = 1.1; goBeep(); break;
     case 'crept': announce('', 'It did not hear you.', 2.6, '#d9cfb8'); break;
     case 'dark':
       retireViews();
@@ -533,7 +624,7 @@ function onEvent(ev) {
     case 'lights': world.dark = false; audio.setMood('calm'); break;
     case 'taken': lens.dark = 1.4; break;
     case 'freeze': audio.hush(3.6); audio.sfx('jump'); break;
-    case 'held': audio.sfx('sniff'); break;
+    case 'held': audio.sfx('sniff'); goT = 1.1; goBeep(); break;
     case 'bait':
       if (ev.kind === 'now') { baitNow = 0.75; audio.sfx('turning'); }
       else { lurchT = 0.55; audio.sfx('jump'); shake = Math.max(shake, 0.07); navigator.vibrate?.(90); }
@@ -622,6 +713,13 @@ function drawHud(dt) {
       text('SCREAM FOR HELP', W / 2, y, u * 13 * p, '#c4141b', W * 0.92);
       text(Math.ceil(e.limit - e.t) + '', W / 2, y + u * 17, u * 16, '#d9cfb8', W * 0.9);
       if (mode === 'dev') text('hold "Make noise"', W / 2, y + u * 24, u * 3.6, '#8d8472', W * 0.9);
+    }
+    {
+      let hold = null;
+      if ((ph === 'fight' || ph === 'dark') && game.freeze?.on) hold = game.freeze.grace > 0 ? game.freeze.hold : game.freeze.hold - game.freeze.t;
+      else if (ph === 'still' && e) { const mn = game.monsters.find((q) => q.id === e.id); if (mn && mn.state === 'staring') hold = e.hold - e.t; }
+      if (state === 'play') tough(dt);
+      if (state === 'play') signal(dt, hold, (ph === 'fight' || ph === 'dark') && game.monsters.some((q) => q.state === 'coming' || q.state === 'strike'));
     }
     if (ph === 'still' || ph === 'creep' || ph === 'scream' || (ph === 'walk' && sensed.noise > 0.15)) {
       const mw = Math.min(W * 0.34, u * 42), my = Hpx - (mode === 'dev' ? u * 24 : 24);

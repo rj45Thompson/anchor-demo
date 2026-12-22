@@ -31,11 +31,13 @@ export const FLOORS = [
   {
     number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF', zones: [[10, 'ward'], [99, 'flesh']],
     beats: [
-      { at: 3, scare: 'breath' },
-      { at: 7, fight: [m('flayed', 'dark', 1.2, 6.0)] },
-      { at: 11, spiders: 10 },
-      { at: 14, scare: 'door' },
+      { at: 2, spiders: 8 },
+      { at: 5.5, fight: [m('infant', 'behind', 0.2, 4.2), m('skitter', 'vent', 0.9, 4.0), m('infant', 'side-r', 1.6, 4.2)] },
+      { at: 9, scare: 'breath' },
+      { at: 12, fight: [m('flayed', 'dark', 1.2, 6.0)] },
+      { at: 16, spiders: 10 },
       { at: 19, still: { kind: 'flayed', hold: 4.2 } },
+      { at: 23, scare: 'door' },
       { at: 26, dark: { n: 3 } },
       { at: 31, fight: [m('flayed', 'door-l', 0.3, 4.8)], freeze: { after: 1.7, hold: 3.4 } },
       { at: 38, scare: 'repeat' },
