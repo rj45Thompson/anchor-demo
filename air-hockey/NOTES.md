@@ -6,7 +6,7 @@
 - Magnet: producer clarification 12-21: the hand stays primary. `magPull` stays 0.95 because RH-009 (camera seat >= 15% over 10 seeds) fails at <= 0.7 in the sim; the added test shows a STILL hand with the magnet wins 1.7% vs 0% with no input (a novice bot seat wins ~25%): magnet cannot win alone.
 - Art: nothing in view is built from code except the flat surface, flat rail strips, paddle/puck cylinders and bumper cylinders, all with materials taken from the stand-in models. Everything else is an existing Tripo model or a local SDXL backdrop (`art/`, `tools/backdrop.py`). The manifest is `assets.js`; swap real art by editing it only.
 - Sounds: `sfx/` cut by `tools/sfx_recipe.py` (`py -3 audio/tools/make_sfx.py air-hockey/tools/sfx_recipe.py air-hockey/sfx`), sources in `sfx/CREDITS.md`.
-- Font: Pixel Operator Bold (CC0, Jayvee Enaguas), from the Tami project's Assets/Fonts; own to this game. UI plates: `ui/*.svg` made by `tools/make_ui.py` (carved wood + brass, 9-slice).
+- Font: Pixel Operator (CC0), Bold; self-hosted in fonts/. UI plates: `ui/*.svg` made by `tools/make_ui.py` (carved wood + brass, 9-slice).
 - Not done on purpose: no lobby cabinet and no card on `index.html` (the grader must pass first).
 
 ## Art status (manifest `status`)

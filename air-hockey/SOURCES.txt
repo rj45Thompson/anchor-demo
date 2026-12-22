@@ -1,5 +1,5 @@
 models/: existing models of this repo, reused as stand-ins (Tripo-generated for this site, the owner's own account): table.glb = arcade/models/hockey.glb (not drawn until a square table lands), gate.glb = bomber/models/torii.glb, paddle.glb = party pickup-coin, puck.glb = party bomb (materials only), pu-*.glb = bomber i_bomb / i_megafire / i_shield / tree-snow, party magnet, whomp prize-star, puzzle gem-red, room-*.glb = arcade/decor lounge couch set + classics shelf (+ low/).
 art/wall.webp, floor.webp, wall-low.webp: generated locally with Stable Diffusion XL base 1.0 (CreativeML Open RAIL++-M, outputs free to use) + ByteDance SDXL-Lightning 4-step LoRA (OpenRAIL++), seeds 7301 and 7302, original prompts (cozy game room wall, woven rug on wood floor; no text, no logos, no people), webp. tools/backdrop.py.
-fonts/PixelOperator-Bold.ttf: Pixel Operator by Jayvee Enaguas, CC0 1.0 (from the Tami project's Assets/Fonts).
+fonts/PixelOperator-Bold.ttf: Pixel Operator (CC0).
 ui/*.svg: drawn for this game by tools/make_ui.py.
 sfx/: cut from professional recordings, see sfx/CREDITS.md.
