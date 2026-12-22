@@ -73,6 +73,9 @@ const cable = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 1, 6), new T.MeshS
 const shadow = new T.Mesh(new T.RingGeometry(0.07, 0.1, 40), new T.MeshBasicMaterial({color: 0x22e4ff, transparent: true, opacity: 0.75, depthWrite: false})); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 // the marker on the prize the claw is over / is grabbing: a soft lit ring on the floor of the case and a warm spot from above (the claw's own cyan ring and lamp style)
 const mark = new T.Mesh(new T.RingGeometry(0.075, 0.105, 40), new T.MeshBasicMaterial({color: 0xffe08a, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false, side: T.DoubleSide})); mark.renderOrder = 9; mark.rotation.x = -Math.PI / 2; mark.visible = false; scene.add(mark);
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(255,230,140,0.85)'); r.addColorStop(0.5, 'rgba(255,200,90,0.3)'); r.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+const glow = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({map: glowTex, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending})); glow.renderOrder = 8; glow.rotation.x = -Math.PI / 2; glow.visible = false; scene.add(glow);
+const beam = new T.Mesh(new T.CylinderGeometry(0.045, 0.11, 1, 24, 1, true), new T.MeshBasicMaterial({color: 0xffe9a8, transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide})); beam.visible = false; scene.add(beam);
 const spot = new T.SpotLight(0xfff0c0, 6, 1.4, 0.3, 0.9); spot.visible = false; scene.add(spot, spot.target);
 const claw = {x: 0.12, z: 0, y: REST, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0};
 let drops = 0, state = 'aim', st = 0, timer = 30, won = 0, held = null, grip = 0, slipAt = 1e9, side = 0, camK = 0;
@@ -232,8 +235,8 @@ loop((dt, now) => {
   shake = Math.max(0, shake - dt * 1.6); const sh = Math.sin(now * 60) * 0.012 * shake;
   head.position.set(hx + sh, claw.y - HH, hz); head.rotation.set(-claw.sz * 0.35, 0, claw.sx * 0.35 + Math.sin(now * 48) * 0.16 * shake);
   const len = Math.max(0.02, TOP + 0.02 - claw.y + 0.02); cable.scale.y = len; cable.position.set((claw.x + hx) / 2, claw.y - 0.02 + len / 2, (claw.z + hz) / 2);
-  { const mp = skillT || (state === 'aim' || state === 'down' ? candidate() : null); mark.visible = spot.visible = !!mp;
-    if (mp) { mark.position.set(mp.b.position.x, Math.max(FLOOR + 0.014, mp.b.position.y - 0.06), mp.b.position.z); mark.scale.setScalar(1 + 0.07 * Math.sin(now * 6)); spot.position.set(mp.b.position.x, TOP - 0.05, mp.b.position.z + 0.02); spot.target.position.copy(mp.b.position); spot.target.updateMatrixWorld(); } }
+  { const mp = skillT || (state === 'aim' || state === 'down' ? candidate() : null); mark.visible = spot.visible = glow.visible = beam.visible = !!mp;
+    if (mp) { const gy = Math.max(FLOOR + 0.012, mp.b.position.y - 0.07), by = mp.b.position.y; glow.position.set(mp.b.position.x, gy, mp.b.position.z); glow.scale.setScalar(1 + 0.12 * Math.sin(now * 5)); beam.scale.set(1, TOP - by, 1); beam.position.set(mp.b.position.x, (TOP + by) / 2, mp.b.position.z); mark.position.set(mp.b.position.x, Math.max(FLOOR + 0.014, mp.b.position.y - 0.06), mp.b.position.z); mark.scale.setScalar(1 + 0.07 * Math.sin(now * 6)); spot.position.set(mp.b.position.x, TOP - 0.05, mp.b.position.z + 0.02); spot.target.position.copy(mp.b.position); spot.target.updateMatrixWorld(); } }
   shadow.visible = state === 'aim'; shadow.position.set(claw.x, floorUnder() + 0.012, claw.z); shadow.scale.setScalar(1 + 0.08 * Math.sin(now * 5));
   if (held) {
     held.t += dt;
