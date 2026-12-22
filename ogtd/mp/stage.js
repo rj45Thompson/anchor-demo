@@ -47,7 +47,7 @@ export class Stage {
   async load(onProgress) {
     const [a, b] = this.panes;
     await a.view.load(onProgress);
-    b.view.lib = a.view.lib;
+    b.view.lib = a.view.lib; b.view.mon = a.view.mon;      // the second lane draws the same painted monsters
     const board = S.newGame().board;
     for (const x of this.panes) x.view.setBoard(board);
     this.layout();

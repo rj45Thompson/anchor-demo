@@ -132,6 +132,18 @@ try {
   check('and the match is paused until they are back', (await A.evaluate(() => window.__mp.m.t)) === t1);
   B = await open('guest-again', PHONE, '#' + code);
   check('they open the link again and are back in the same match', await until(B, () => window.__mp.state === 'play' && window.__mp.linked && window.__mp.m.p[0].lives === 24, null, 75000));
+  // every new monster kind, packed and unpacked as a guest receives it, is drawn as a painted sprite on the friend's phone
+  {
+    const n = await B.evaluate(async () => {
+      const S = await import('/anchor-demo/ogtd/rules/sim.js'), M = await import('/anchor-demo/ogtd/rules/match.js'), N = await import('/anchor-demo/ogtd/mp/snap.js'), T = await import('/anchor-demo/ogtd/rules/threat.js');
+      const kinds = [...Object.keys(T.TYPES).filter((k) => k !== 'grunt'), ...T.BOSSES.map((b) => b.id)], m = M.newMatch({ kind: 'race' }), g = m.p[0];
+      kinds.forEach((type, i) => { const c = S.spawnCreep(g, { wave: 1, armor: 'fire', hp: 1000, type, rank: type.startsWith('boss') ? 'boss' : 'wave', fly: type === 'flyer' || type === 'bossWyrm', spd: 1 }); c.stunUntil = 1e9; const l = g.board.legs[i % 3]; c.x = l.ax + (l.bx - l.ax) * ((i % 5) / 5); c.y = l.ay + (l.by - l.ay) * ((i % 5) / 5); });
+      const guest = N.unpack(JSON.parse(JSON.stringify(N.pack(m, [[], []]))), null, true), v = window.__mp.view;
+      v.reset(); v.setBoard(guest.p[0].board); v.sync(guest.p[0], 0.016, 1);
+      return [[...v.creeps.values()].filter((e) => e.sprite).length, kinds.length];
+    });
+    check('a guest snapshot with all 13 new kinds is drawn as painted sprites on the friend\'s phone', n && n[0] === n[1], JSON.stringify(n));
+  }
   check('no page errors', !errors.length, errors.join(' | '));
 } catch (e) {
   check('the run finished', false, e.stack);

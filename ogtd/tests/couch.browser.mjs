@@ -87,7 +87,7 @@ try {
   await press(ph[1], 0);
   s = await st();
   check("player 1's phone picks player 1's element", s.p[0].fire === 1 && s.p[0].elems === 1);
-  check("player 2's phone picks player 2's own element", s.p[1].fire === 0 && s.p[1].elems === 1);
+  check("player 2's phone picks player 2's own element", s.p[1].fire === 0 && s.p[1].elems === 1, JSON.stringify(s.p[1]));
 
   const c0 = s.p[0].cursor, c1 = s.p[1].cursor;
   await stick(ph[1], 0, 1);
