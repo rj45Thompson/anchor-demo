@@ -30,7 +30,7 @@ button.sel:active,button.go:active{border-image-source:url(ui/plate-gold-down.sv
 #tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s ease-out}#tint.on{opacity:.6;transition:none}
 #hud{display:flex;flex-direction:column;justify-content:center;gap:10px;justify-self:end;width:100%}
 .seat{padding:4px 8px;font-size:20px;line-height:1.15;position:relative;min-height:84px}
-.seat b{display:block;font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat b{display:block;font-size:24px;white-space:normal;word-break:normal;overflow-wrap:normal;line-height:1.05;max-height:3.2em;overflow:hidden}
 .seat .pips{display:flex;gap:2px;margin-top:3px}
 .seat .pips i{width:20px;height:20px;background:url(ui/pip.svg) center/100% 100%;image-rendering:pixelated}
 .seat .pips i.off{background-image:url(ui/pip-off.svg)}
@@ -62,13 +62,23 @@ button.sel:active,button.go:active{border-image-source:url(ui/plate-gold-down.sv
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #qr{background:#f0e2c0;padding:8px;max-width:60vw;image-rendering:pixelated}
 #code{font-size:46px;letter-spacing:.2em;color:var(--brass)}
-#over h2{font-size:clamp(30px,7vw,56px);margin:0;color:var(--brass)}
-#over p{font-size:22px;margin:0}
+#over{background:#07090dc4;gap:8px}
+#over .win{border:12px solid transparent;border-image:url(ui/banner.svg) 14 fill/12px stretch;image-rendering:pixelated;width:min(92vw,560px);padding:4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#over .win small{font-size:clamp(11px,2.6vh,16px);letter-spacing:.2em;color:#c9a96b}
+#over h2{font-size:clamp(20px,min(6.4vw,7vh),44px);line-height:1.05;margin:0;color:var(--cream)}
+#over h2 em{font-style:normal}
+#rows{display:flex;flex-direction:column;gap:6px;width:min(92vw,560px)}
+#rows .rw{display:flex;align-items:center;gap:10px;border:12px solid transparent;border-image:url(ui/row-0.svg) 14 fill/12px stretch;image-rendering:pixelated;padding:0 6px 0 4px;min-height:48px;font-size:clamp(14px,min(4.4vw,4.4vh),24px);text-align:left;white-space:nowrap}
+#rows .rw.r1{border-image-source:url(ui/row-1.svg)}#rows .rw.r2{border-image-source:url(ui/row-2.svg)}#rows .rw.r3{border-image-source:url(ui/row-3.svg)}
+#rows .rw.top{filter:drop-shadow(0 0 6px #f0c35a99)}
+#rows .pl{color:#ffe9a8;min-width:1.4em}#rows .nm{flex:1;min-width:0;overflow:hidden}#rows .st{color:#e6d4a6;font-size:.9em}
+#over .row button{min-height:56px;min-width:min(40vw,200px)}
+@media (max-height:480px) and (orientation:landscape){#over{gap:4px;padding:4px}#rows{gap:3px;width:min(70vw,520px)}#rows .rw{min-height:40px;border-width:8px;border-image-width:8px;font-size:16px}#over .win{border-width:8px;border-image-width:8px;padding:0 8px}#over .win small{display:none}#over h2{font-size:24px}}
 @media (orientation:portrait){
  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;align-content:start;gap:4px;padding:6px}
  #stage{width:100%;height:min(calc(100vw * 1.06),52vh);justify-self:center}
  #hud{flex-direction:row;width:100%;justify-self:stretch;order:-1;gap:3px;grid-column:1;grid-row:1}#stage{grid-column:1;grid-row:2}#side{grid-column:1;grid-row:3}
- .seat{flex:1;min-width:0;min-height:62px;font-size:14px;padding:0 2px}.seat b{font-size:13px;white-space:normal;line-height:1;height:24px;overflow:hidden}.seat .pips i{width:11px;height:11px}.seat .pt{display:none}.seat.me b::after{content:'*'}
+ .seat{flex:1;min-width:0;min-height:62px;font-size:14px;padding:0 2px}.seat b{font-size:13px;line-height:1.05;min-height:2.1em}.seat .pips i{width:11px;height:11px}.seat .pt{display:none}.seat.me b::after{content:'*'}
  #side{order:3;width:100%;justify-self:stretch;flex-direction:row}#slot{min-height:64px;flex:0 0 auto}#hint{display:none}
 }
 @media (max-height:480px) and (orientation:landscape){
@@ -102,7 +112,7 @@ button.sel:active,button.go:active{border-image-source:url(ui/plate-gold-down.sv
  <canvas id="qr" width="200" height="200"></canvas><div id="code"></div><p class="sub" id="who"></p>
  <div class="row"><button id="jgo" class="go">START</button><button id="jback">BACK</button></div>
 </div>
-<div id="over" hidden><h2 id="otitle"></h2><p id="otext"></p><div class="row"><button id="again" class="go">PLAY AGAIN</button><button id="home">COVER</button></div></div>
+<div id="over" hidden><div class="win" id="owin"><small>WINNER</small><h2 id="otitle"></h2></div><div id="rows"></div><div class="row"><button id="again" class="go">PLAY AGAIN</button><button id="home">MENU</button></div></div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

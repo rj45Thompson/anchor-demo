@@ -13,7 +13,7 @@ import { CamSetup, FakeSource, cursor } from '../gameui/camsetup.js';
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
 const COLORS = ['#e0703f', '#4aa3b5', '#e8c04a', '#8bb35a'], PU_NAME = { multi: 'MORE PUCKS', shield: 'SHIELD WALL', freeze: 'FREEZE', big: 'GIANT PADDLE', magnet: 'MAGNET', heart: 'EXTRA LIFE', star: 'STAR' };
-const PAD_TINT = COLORS.map((c) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.18)), PAD_ICE = new THREE.Color('#bfe8f0');
+const PAD_TINT = COLORS.map((c) => new THREE.Color(c).lerp(new THREE.Color(0x000000), 0.12)), PAD_ICE = new THREE.Color('#bfe8f0');
 const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer:fine)').matches;
 const LOW = Q.get('low') === '1' || TOUCH || Math.min(innerWidth, innerHeight) < 520 || (() => { try { return localStorage.getItem('ah-low') === '1'; } catch (e) { return false; } })();
 const relayQ = Q.get('relay'), RELAY = relayQ && /^http:\/\/(127\.0\.0\.1|localhost):\d+(\/|$)/.test(relayQ) ? relayQ.replace(/\/$/, '') : PHONEPAD_RELAY;   // only a local test relay may replace the real one
@@ -98,7 +98,7 @@ function buildMatchObjects() {
     const mk = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texes.mark, transparent: true, opacity: 0, depthWrite: false })); mk.rotation.x = -Math.PI / 2; mk.position.y = 0.14; objs.marks.push(add(mk));
   }
 }
-const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(RULES.puckR, RULES.puckR, 1.8, 28), new THREE.MeshStandardMaterial({ color: 0x222222 })); m.position.y = 0.9; } m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0x9fc4ff); o.material.emissiveIntensity = 0.25; } } }); lay(m, 1); return m; };
+const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(RULES.puckR, RULES.puckR, 1.8, 28), new THREE.MeshStandardMaterial({ color: 0x222222 })); m.position.y = 0.9; } m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color = new THREE.Color(0x16233d); o.material.emissive = new THREE.Color(0x2a6cff); o.material.emissiveIntensity = 0.55; } } }); lay(m, 1); return m; };
 function syncScene(t) {
   const R = S.R;
   S.pads.forEach((p, s) => {
@@ -124,10 +124,14 @@ function buildHud() {
   $('hud').innerHTML = [0, 1, 2, 3].map((s) => `<div class="seat panel" id="s${s}" style="--c:${COLORS[s]}"><b style="color:${COLORS[s]}"></b><div class="pips"></div><span class="pt"></span><img class="fx" hidden alt=""></div>`).join('');
 }
 const fxOf = (s) => { const p = S.pads[s]; return p.frozen > 0 ? ['freeze', p.frozen] : p.big > 0 ? ['big', p.big] : p.shield > 0 ? ['shield', p.shield] : p.magnet > 0 ? ['magnet', p.magnet] : null; };
+const fitName = (b, txt) => {                                    // full guest name, wrapped at the space; the font shrinks until it fits the plate (no ellipsis anywhere)
+  const key = txt + '|' + innerWidth + 'x' + innerHeight + '|' + b.parentNode.classList.contains('me'); if (b.dataset.k === key) return; b.dataset.k = key; b.textContent = txt; b.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(b).fontSize); while ((b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight + 1) && fs > 8) b.style.fontSize = (--fs) + 'px';
+};
 function hud() {
   for (let s = 0; s < 4; s++) {
     const el = $('s' + s), a = S.alive[s]; el.classList.toggle('out', !a); el.classList.toggle('me', human[s]);
-    el.querySelector('b').textContent = (a ? '' : 'GHOST ') + names[s]; el.querySelector('.pt').textContent = '* ' + S.points[s];
+    fitName(el.querySelector('b'), (a ? '' : 'GHOST ') + names[s]); el.querySelector('.pt').textContent = '* ' + S.points[s];
     L.drawBoard(s, names[s], S.points[s], S.lives[s], a, RULES.lives);
     const pw = el.querySelector('.pips'); const key = S.lives[s] + '|' + RULES.lives; if (pw.dataset.k !== key) { pw.dataset.k = key; pw.innerHTML = Array.from({ length: RULES.lives }, (_, i) => `<i class="${i < S.lives[s] ? '' : 'off'}"></i>`).join(''); }
     const f = fxOf(s), im = el.querySelector('.fx'); im.hidden = !f; if (f && thumbs[f[0]]) im.src = thumbs[f[0]];
@@ -194,8 +198,8 @@ $('fz').addEventListener('pointerdown', (e) => { const b = e.target.closest('but
 function hint() { $('fz').style.display = TOUCH && mode === 'one' ? 'flex' : 'none'; $('side').style.display = TOUCH && mode !== 'camera' ? 'none' : ''; $('pad').style.display = TOUCH && (mode === 'one' || mode === 'phones' && false) ? 'block' : 'none'; $('pad').querySelector('.lab').textContent = mode === 'one' ? 'DRAG TO SLIDE YOUR PADDLE' : ''; }
 function finish() {
   over = true; const r = result(S), w = r.winner; play(human[w] ? 'win' : 'goal', 0.8); const place = r.place.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]);
-  $('otitle').textContent = (r.tie ? 'TIE: ' : '') + names[w] + ' WINS'; $('otitle').style.color = COLORS[w];
-  $('otext').innerHTML = place.map(([p, i]) => `${p}. <span style="color:${COLORS[i]}">${names[i]}</span> ${S.lives[i]} lives, ${S.points[i]} pts`).join('<br>');
+  $('otitle').innerHTML = `${r.tie ? 'TIE: ' : ''}<em style="color:${COLORS[w]}">${names[w].toUpperCase()}</em> WINS`;
+  $('rows').innerHTML = place.map(([p, i], k) => `<div class="rw r${i}${k === 0 ? ' top' : ''}"><span class="pl">${p}.</span><span class="nm" style="color:${COLORS[i]}">${names[i]}</span><span class="st">${S.points[i]} ${S.points[i] === 1 ? 'PT' : 'PTS'} - ${S.lives[i]} ${S.lives[i] === 1 ? 'LIFE' : 'LIVES'}</span></div>`).join('');
   $('over').hidden = false; window.__ahDone = true;
 }
 async function phoneEnsure() {

@@ -53,7 +53,7 @@ export class Look {
   }
   surface() {
     const { scene, tex } = this; tex.pin.wrapS = tex.pin.wrapT = THREE.RepeatWrapping; tex.pin.repeat.set(10, 10); tex.pin.anisotropy = 8;
-    this.surfMat = new THREE.MeshPhysicalMaterial({ map: tex.pin, color: 0x8196b4, roughness: 0.6, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04, envMap: this.env, envMapIntensity: 0.9 });
+    this.surfMat = new THREE.MeshPhysicalMaterial({ map: tex.pin, color: 0xa4b3cb, roughness: 0.6, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04, envMap: this.env, envMapIntensity: 0.9 });
     const surf = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), this.surfMat); surf.rotation.x = -Math.PI / 2; surf.receiveShadow = true; scene.add(surf); this.surf = surf;
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: tex.ring, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, color: 0x88ddff })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; scene.add(ring); lay(ring, 2); this.cring = ring;
     const bar = new THREE.Mesh(new THREE.PlaneGeometry(80, 2.2), new THREE.MeshBasicMaterial({ color: 0xdcecff, side: THREE.DoubleSide })); bar.rotation.x = Math.PI / 2; bar.position.set(0, 46, -18); bar.layers.set(1); scene.add(bar); this.bar = bar;   // the overhead LED bar: seen only in the glossy top
@@ -187,7 +187,7 @@ export class Look {
     const r = this.renderer, t0 = performance.now(); this.place(dt);
     const fc = this.fc = (this.fc || 0) + 1; if (this.tier >= 1 && this.mir.visible && (fc % 2 === 0 || !this.mirDone)) { this.mirrorPass(); this.mirDone = true; }   // reflection refreshed every 2nd frame (cost cut, 12-21)
     r.setRenderTarget(null); r.render(this.scene, this.camera);
-    if (this.tier >= 1 && this.glowOn) { if (this.tier >= 2 || fc % 2 === 1 || !this.gDone) { this.glowPass(); this.gDone = true; } this.gq.material = this.comp; this.comp.uniforms.t.value = this.ga.texture; this.comp.uniforms.k.value = this.tier >= 2 ? 0.7 : 0.55; const ao = r.autoClear; r.autoClear = false; r.render(this.gs, this.gc); r.autoClear = ao; }
+    if (this.tier >= 1 && this.glowOn) { if (this.tier >= 2 || fc % 2 === 1 || !this.gDone) { this.glowPass(); this.gDone = true; } this.gq.material = this.comp; this.comp.uniforms.t.value = this.ga.texture; this.comp.uniforms.k.value = this.tier >= 2 ? 0.5 : 0.4; const ao = r.autoClear; r.autoClear = false; r.render(this.gs, this.gc); r.autoClear = ao; }
     this.cpu = performance.now() - t0;
   }
   tick(frameMs) {                                                  // adaptive quality: the median of 90 frame times above BUDGET drops one tier (never back up)

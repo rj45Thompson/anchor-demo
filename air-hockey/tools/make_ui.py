@@ -29,3 +29,14 @@ open(os.path.join(D, 'knob.svg'), 'w').write('<svg xmlns="http://www.w3.org/2000
 open(os.path.join(D, 'ring.svg'), 'w').write('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="60" fill="none" stroke="#ffe6a0" stroke-width="3" stroke-dasharray="10 8"/><circle cx="64" cy="64" r="50" fill="none" stroke="#f0c35a" stroke-width="1.5" opacity=".6"/></svg>')
 # freeze target marker
 open(os.path.join(D, 'mark.svg'), 'w').write('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#bfe8f0" stroke-width="4" stroke-dasharray="6 6"/><path d="M32 8V20M32 44V56M8 32H20M44 32H56" stroke="#bfe8f0" stroke-width="4"/></svg>')
+# results screen (12-22): winner banner (dark face, brass frame) and one row plate per seat with that seat's colour inlaid on the left edge (9-slice, slice 14)
+plate('banner', '#8a5a1e', '#2b1d14', '#d19a2c', '#f0c35a', '#4a3524')
+for i, col in enumerate(['#e0703f', '#4aa3b5', '#e8c04a', '#8bb35a']):
+    open(os.path.join(D, f'row-{i}.svg'), 'w').write(f'''<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" shape-rendering="crispEdges">
+<path d="M6 0H42L48 6V42L42 48H6L0 42V6Z" fill="#1d130c"/>
+<path d="M7 2H41L46 7V41L41 46H7L2 41V7Z" fill="#4a3220"/>
+<path d="M9 5H39L43 9V39L39 43H9L5 39V9Z" fill="#3a2819"/>
+<path d="M10 6H38L42 10V38L38 42H10L6 38V10Z" fill="#2b1d14"/>
+<path d="M4 9H12V39H4Z" fill="#1d130c"/><path d="M5 10H11V38H5Z" fill="{col}"/><path d="M5 10H7V38H5Z" fill="#ffffff55"/>
+<path d="M13 7H37V8H13Z" fill="#4a3524"/>
+</svg>''')

@@ -40,3 +40,8 @@ final: table (v2), gate (v2), paddle, puck, all 7 pickups, room-couch, room-shel
 - play.py: landscape pad floor 200 -> 180; new floors at 915x412, 844x390, 667x375: seat ring >= 160x160 (ring is 89% of the pad in landscape = 161 px), 3 FREEZE buttons >= 56 px (58x66), finger target (the pad) >= 160x160 (182 x 324/302/287).
 - Frame times unchanged (412x915 dpr2, 4x throttle): tier 0 17.5 ms, tier 1 18.3 (p95 36), tier 2 34.9; auto-tier lands on tier 1 at 18.1.
 
+
+## 2026-12-22 (pass 7: full HUD names, ice surface, results plates)
+- HUD seat names: no ellipsis any more; the name wraps at the space (up to 3 lines for GHOST names) and `fitName` in main.js shrinks the font until scrollWidth <= clientWidth (landscape column 66 px content, portrait 70 px, PC 190 px). play.py asserts it at 1280x720, 412x915 and 915x412 (incl. a GHOST seat).
+- Playing surface: the pinhole tile re-toned to pale ice with a blue-grey dot lattice by `tools/ice_surface.py` (image processing of the existing SDXL tile, run once; originals in git), material tint 0xa4b3cb, still clear-coated with the planar reflection. Puck is now a dark navy body with a blue emissive glow (reads on ice), mallets use the pure seat colour (no white lerp), glow composite k 0.7/0.55 -> 0.5/0.4 so bloom does not blow out on the light top.
+- Results screen: banner plate (ui/banner.svg) with the winner line in the seat colour, one row plate per placement (ui/row-0..3.svg, seat colour inlaid on the left edge, made by tools/make_ui.py), PLAY AGAIN + MENU plates (was COVER). Fits at 915x412 / 412x915 / 1280x720 without scrolling; play.py checks 4 rows, in viewport, buttons >= 56 px.

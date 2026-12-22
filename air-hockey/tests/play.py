@@ -44,6 +44,20 @@ with sync_playwright() as pw:
     p.evaluate('window.__ah.fast(400)'); p.wait_for_timeout(400)
     ok(p.evaluate('window.__ahDone === true') and p.is_visible('#over'), 'attract match runs to the end and shows the result')
     ok(not p.errs, 'attract: 0 page errors ' + str(p.errs[:2])); c.close()
+    # 2b) 12-22: HUD seat names are never truncated (full name, no ellipsis, nothing wider than its box; incl. a GHOST seat) and the results screen is plates with 4 rows, at PC / portrait / landscape
+    for (w, h, name, touch) in [(1280, 720, 'PC', False), (412, 915, 'portrait', True), (915, 412, 'landscape', True)]:
+        c, p = page(b, w, h, touch=touch); ready(p, 'seed=9&mute=1'); p.tap('#m1') if touch else p.click('#m1'); p.wait_for_timeout(500)
+        p.evaluate("() => { const A = window.__ah; let n = 0; while (A.S.alive.every(Boolean) && n++ < 9000) A.fast(0.1); A.fast(0.05); }"); p.wait_for_timeout(300)
+        hv = p.evaluate("() => [...document.querySelectorAll('.seat b')].map(b => ({ t: b.textContent, ell: getComputedStyle(b).textOverflow, sw: b.scrollWidth, cw: b.clientWidth, sh: b.scrollHeight, ch: b.clientHeight, fs: parseFloat(getComputedStyle(b).fontSize) }))")
+        ok(all(v['ell'] != 'ellipsis' and v['sw'] <= v['cw'] and v['sh'] <= v['ch'] + 1 and v['fs'] >= 8 for v in hv) and any(v['t'].startswith('GHOST') for v in hv), f'{name}: HUD names not truncated (no ellipsis, scrollWidth <= clientWidth, one GHOST seat) ' + str([(v['t'], v['sw'], v['cw'], round(v['fs'])) for v in hv]))
+        p.evaluate("() => { const A = window.__ah; let n = 0; while (!window.__ahDone && n++ < 9000) A.fast(0.2); }"); p.wait_for_timeout(300)
+        ov = p.evaluate("""() => { const o = document.getElementById('over'), r = [...o.querySelectorAll('#rows .rw')], bt = [...o.querySelectorAll('button')].map(x => x.getBoundingClientRect()), vis = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; };
+            return { hid: o.hidden, rows: r.length, allvis: r.every(vis) && vis(document.getElementById('owin')) && [...o.querySelectorAll('button')].every(vis), sh: o.scrollHeight, ch: o.clientHeight, bw: bt.map(q => [Math.round(q.width), Math.round(q.height)]), nm: [...o.querySelectorAll('.nm')].every(e => e.scrollWidth <= e.clientWidth), win: document.getElementById('otitle').textContent,
+              img: r.every(e => getComputedStyle(e).borderImageSource.includes('ui/row-')) && getComputedStyle(document.getElementById('owin')).borderImageSource.includes('banner.svg') }; }""")
+        ok(not ov['hid'] and ov['rows'] == 4 and ov['allvis'] and ov['img'], f"{name}: results = banner plate + 4 row plates, all inside the viewport ({ov['win']})")
+        ok(ov['sh'] <= ov['ch'] + 1 and ov['nm'], f"{name}: results fit without scrolling and no name is clipped (scroll {ov['sh']}/{ov['ch']})")
+        ok(all(x[0] >= 56 and x[1] >= 56 for x in ov['bw']) and len(ov['bw']) == 2, f"{name}: PLAY AGAIN + MENU plates >= 56 px {ov['bw']}")
+        ok(not p.errs, f'{name}: 0 page errors ' + str(p.errs[:2])); c.close()
     # 3) phones: touch emulation at both orientations, real touch events on the pad
     for (w, h, name) in [(412, 915, 'portrait'), (915, 412, 'landscape')]:
         c, p = page(b, w, h, touch=True); ready(p, 'seed=9&mute=1'); p.touchscreen.tap(w // 2, h // 2 if False else int(p.locator('#m1').bounding_box()['y'] + 20)) if False else p.tap('#m1'); p.wait_for_timeout(500)

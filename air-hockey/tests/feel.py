@@ -1,5 +1,5 @@
 # Feel test: real touch events (CDP) on the phone pad / real keys on PC, frames every ~150 ms across a serve, a hit, a goal, a power-up pick and the end,
-# one contact sheet per device in games-polish/for-rj/ (airhockey6-*: the 12-21 landscape-pad pass; airhockey6-* and airhockey-* are earlier looks) + a 2x close-up of the table top. py -3 air-hockey/tests/feel.py
+# one contact sheet per device in games-polish/for-rj/ (airhockey7-*: the 12-21 landscape-pad pass; airhockey7-* and airhockey-* are earlier looks) + a 2x close-up of the table top. py -3 air-hockey/tests/feel.py
 import sys, os, io; sys.path.insert(0, os.path.dirname(__file__))
 from _common import *
 from PIL import Image
@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     for name, w, h, touch, cols, tw in DEV:
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch, device_scale_factor=1); p = c.new_page(); errs = []
         p.on('pageerror', lambda e: errs.append(str(e)[:150])); p.goto(BASE); p.wait_for_function('window.__ahReady'); p.wait_for_timeout(600)
-        p.screenshot(path=OUT + f'airhockey6-cover-{name}.png')
+        p.screenshot(path=OUT + f'airhockey7-cover-{name}.png')
         cdp = c.new_cdp_session(p) if touch else None
         p.tap('#m1') if touch else p.click('#m1'); p.wait_for_timeout(300)
         frames = []; k = [0]
@@ -33,10 +33,11 @@ with sync_playwright() as pw:
         p.evaluate("""() => { const A = window.__ah; let n = 0; while (A.S.aliveList().length > 2 && n++ < 6000) A.fast(0.1); }"""); capture(4)
         p.evaluate("""() => { const A = window.__ah; let n = 0; while (!window.__ahDone && n++ < 6000) A.fast(0.2); }"""); p.wait_for_timeout(400); shot(); shot()
         if touch: cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        p.screenshot(path=OUT + f'airhockey7-results-{name}.png')
         rows = (len(frames) + cols - 1) // cols; th = int(tw * h / w); sheet = Image.new('RGB', (cols * tw, rows * th), (20, 14, 10))
         for i, f in enumerate(frames): sheet.paste(f.resize((tw, th)), ((i % cols) * tw, (i // cols) * th))
-        sheet.save(OUT + f'airhockey6-{name}-sheet.png'); print(name, len(frames), 'frames', sheet.size, 'errors', errs[:3]); c.close()
+        sheet.save(OUT + f'airhockey7-{name}-sheet.png'); print(name, len(frames), 'frames', sheet.size, 'errors', errs[:3]); c.close()
     c = b.new_context(viewport={'width': 1280, 'height': 720}, device_scale_factor=2); p = c.new_page(); p.goto(BASE); p.wait_for_function('window.__ahReady'); p.click('#m1'); p.wait_for_timeout(500)
     p.evaluate("() => { const A = window.__ah; A.fast(9.5); }"); p.wait_for_timeout(700)
-    im = Image.open(io.BytesIO(p.screenshot())).convert('RGB'); W, H = im.size; im.crop((int(W * 0.2), int(H * 0.14), int(W * 0.8), int(H * 0.86))).save(OUT + 'airhockey6-table-close.png'); c.close()
+    im = Image.open(io.BytesIO(p.screenshot())).convert('RGB'); W, H = im.size; im.crop((int(W * 0.2), int(H * 0.14), int(W * 0.8), int(H * 0.86))).save(OUT + 'airhockey7-table-close.png'); c.close()
     b.close()
