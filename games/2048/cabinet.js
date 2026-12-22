@@ -4,14 +4,14 @@
   function fit() {
     var tall = innerHeight > innerWidth * 1.1;
     document.body.classList.toggle('tall', tall);
-    var w = tall ? 500 : 820, h = tall ? 860 : 500, v = 0;
-    if (tall) { h = Math.max(860, Math.min(1240, Math.floor((innerHeight - 12) / ((innerWidth - 12) / 500)))); v = h - 860; }
+    var w = tall ? 500 : 820, h = tall ? 650 : 500, v = 0;
+    if (tall) { h = Math.max(650, Math.min(1240, Math.floor((innerHeight - 12) / ((innerWidth - 12) / 500)))); v = h - 650; }
     box.style.height = h + 'px'; box.style.setProperty('--v', v + 'px');
     box.style.setProperty('--fit', Math.min((innerWidth - 12) / w, (innerHeight - 12) / h));
     vista(v);
   }
   // the hero picture over the board on tall screens: dusk over a ridge, a balanced cairn. Flat colours, the repo's own rock texture on the stones.
-  var rock = new Image(); rock.src = 'art/rock1.webp'; rock.onload = function () { vista(lastV, true); }; var lastV = -1, cv = document.createElement('canvas'); cv.id = 'vista'; box.insertBefore(cv, box.firstChild);
+  var rock = new Image(); rock.src = 'art/rock1.webp'; rock.onload = function () { vista(lastV, true); }; var nStones = 1, dropK = 1, lastV = -1, cv = document.createElement('canvas'); cv.id = 'vista'; box.insertBefore(cv, box.firstChild);
   function vista(v, force) {
     if (!force && v === lastV) return; lastV = v; cv.style.display = v > 40 ? 'block' : 'none'; if (v <= 40) return;
     var W = 500, S = 2; cv.width = W * S; cv.height = v * S; cv.style.height = v + 'px'; var g = cv.getContext('2d'); g.scale(S, S); g.imageSmoothingEnabled = false;
@@ -21,12 +21,17 @@
     g.fillStyle = '#fff'; for (var i = 0; i < 26; i++) { var q = Math.sin(i * 91.7) * 43758.5; q -= Math.floor(q); var r = Math.sin(i * 12.9) * 9999; r -= Math.floor(r); g.globalAlpha = .4 + r * .5; g.fillRect(q * W, r * v * .3, 2, 2); } g.globalAlpha = 1;
     function ridge(base, amp, col, k) { g.fillStyle = col; g.beginPath(); g.moveTo(0, v); for (var x = 0; x <= W; x += 10) g.lineTo(x, base - Math.abs(Math.sin(x / k + 1)) * amp - Math.sin(x / (k * .37)) * amp * .18); g.lineTo(W, v); g.fill(); }
     ridge(v * .70, v * .28, '#4a3552', 62); ridge(v * .80, v * .2, '#2f2540', 44); ridge(v * .91, v * .1, '#1a1722', 30);
-    // the cairn: five stones, each a different size, tilted a little, rock texture tinted by colour
-    var cx = 150, base = v - 6, st = [[64, 24, '#8a8478', -.04], [50, 21, '#a39b8c', .05], [38, 18, '#b8b0a0', -.06], [27, 15, '#8f9a86', .07], [17, 12, '#cfc8bd', -.03]], y = base;
+    // the cairn grows with the biggest stone on the board: one stone per doubling (2 = 1 stone ... 2048 = 11)
+    var N = Math.max(1, Math.min(11, nStones)), cx = 150, base = v - 6, avail = v * .8, step = Math.min(34, avail / N), cols = ['#8a8478', '#a39b8c', '#b8b0a0', '#8f9a86', '#cfc8bd', '#a89080', '#b8a8c8', '#c9b27a', '#9ab0c0', '#d8c0a8', '#e8e2d6'];
     g.fillStyle = '#00000066'; g.beginPath(); g.ellipse(cx + 6, base + 2, 52, 7, 0, 0, 7); g.fill();
-    st.forEach(function (s, i) { y -= s[1] * 1.6; g.save(); g.translate(cx + (i % 2 ? 3 : -2), y + s[1] * .8); g.rotate(s[3]); g.beginPath(); g.ellipse(0, 0, s[0], s[1], 0, 0, 7); g.clip(); g.fillStyle = s[2]; g.fillRect(-s[0], -s[1], s[0] * 2, s[1] * 2); if (rock.complete && rock.naturalWidth) { g.globalAlpha = .55; g.globalCompositeOperation = 'multiply'; g.drawImage(rock, -s[0], -s[1], s[0] * 2, s[1] * 2); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } g.fillStyle = '#ffffff30'; g.fillRect(-s[0], -s[1], s[0] * 2, s[1] * .35); g.restore(); g.strokeStyle = '#0006'; g.lineWidth = 2; g.save(); g.translate(cx + (i % 2 ? 3 : -2), y + s[1] * .8); g.rotate(s[3]); g.beginPath(); g.ellipse(0, 0, s[0], s[1], 0, 0, 7); g.stroke(); g.restore(); });
+    var y = base, kk = dropK < 1 ? dropK : 1;
+    for (var i = 0; i < N; i++) { var top = i === N - 1 && dropK < 1, rx = 64 * Math.pow(.86, i) * Math.min(1, step / 24 + .35), ry = Math.max(8, step * .62), tilt = Math.sin(i * 2.3) * .07; y -= step * .86; var dy = top ? -(1 - kk) * (1 - kk) * 120 : 0;
+      g.save(); g.globalAlpha = top ? Math.min(1, kk * 2.2) : 1; g.translate(cx + (i % 2 ? 3 : -2), y + dy); g.rotate(tilt); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.save(); g.clip(); g.fillStyle = cols[i]; g.fillRect(-rx, -ry, rx * 2, ry * 2); if (rock.complete && rock.naturalWidth) { g.globalAlpha *= .55; g.globalCompositeOperation = 'multiply'; g.drawImage(rock, -rx, -ry, rx * 2, ry * 2); g.globalCompositeOperation = 'source-over'; } g.restore(); g.fillStyle = '#ffffff30'; g.beginPath(); g.ellipse(0, -ry * .4, rx * .8, ry * .35, 0, 0, 7); g.fill(); g.strokeStyle = '#0006'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.stroke(); g.restore(); }
     g.fillStyle = '#e8e2d6'; g.font = '700 44px "Chakra Petch",sans-serif'; g.textAlign = 'right'; g.fillText('CAIRN', W - 18, v - 28); g.fillStyle = '#e0a13a'; g.font = '700 14px "Chakra Petch",sans-serif'; g.fillText('STACK THE STONES TO 2048', W - 18, v - 8);
   }
+  function maxTile() { var m = 2; document.querySelectorAll('.tile-container .tile:not(.tile-boulder) .tile-inner').forEach(function (e) { var n = parseInt(e.textContent, 10); if (n > m) m = n; }); return m; }
+  function grow() { var n = Math.round(Math.log(maxTile()) / Math.LN2); if (n !== nStones) { var up = n > nStones; nStones = n; if (up) { dropK = 0; (function tick() { dropK += .06; vista(lastV, true); if (dropK < 1) requestAnimationFrame(tick); else { dropK = 1; vista(lastV, true); } })(); } else vista(lastV, true); } }
+  new MutationObserver(grow).observe(document.querySelector('.tile-container'), { childList: true, subtree: true });
   addEventListener('resize', fit);
   fit();
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
@@ -136,4 +141,13 @@
     return {score: g.score, over: g.over, cells: JSON.stringify(g.grid.serialize().cells.map(function (c) { return c.map(function (t) { return t && t.value; }); })),
       sounds: played, audio: ac && ac.state};
   };
+})();
+
+// About: how-to and the MIT credit sit behind one button on tall screens
+(function () {
+  var box = document.querySelector('.container'), btn = document.createElement('button'), ov = document.createElement('div');
+  btn.id = 'aboutbtn'; btn.type = 'button'; btn.textContent = 'ABOUT'; ov.id = 'about'; ov.hidden = true;
+  ov.innerHTML = '<div class="aboutcard"><h2>HOW TO PLAY</h2>' + document.querySelector('.touchhow').outerHTML + '<h2>CREDIT</h2>' + document.querySelector('.credit').outerHTML + '<button type="button" id="aboutx">CLOSE</button></div>';
+  box.appendChild(btn); document.body.appendChild(ov);
+  btn.onclick = function () { ov.hidden = false; }; ov.querySelector('#aboutx').onclick = function () { ov.hidden = true; };
 })();
