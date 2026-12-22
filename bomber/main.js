@@ -444,7 +444,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden 
 
 /* ---------------------------------------------------------------------------------------- game flow */
 let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
-const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3, cpu: 'normal', lights: 'on', rivals: 'on' };
+const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3, cpu: 'normal', lights: 'on', rivals: '3' };
 try {   // the last map, mode and tournament length you picked
   if (!localStorage.getItem('bakudan.match') && !localStorage.getItem('bakudan.seen')) localStorage.setItem('bakudan.match', JSON.stringify({ cpu: 'easy' }));   // a first visit starts against Easy CPUs
   const s = JSON.parse(localStorage.getItem('bakudan.match') || '{}');
@@ -452,7 +452,8 @@ try {   // the last map, mode and tournament length you picked
   if (['ffa', 'coop', 'teams'].includes(s.rules)) cfg.rules = s.rules;
   if ([1, 3, 5].includes(s.target)) cfg.target = s.target;
   if (['easy', 'normal'].includes(s.cpu)) cfg.cpu = s.cpu;
-  if (['on', 'off'].includes(s.rivals)) cfg.rivals = s.rivals;
+  { const w = +new URLSearchParams(location.search).get('win'); if ([1, 3, 5].includes(w)) cfg.target = w; }   // ?win=1 plays a one-round match: a quick way to the champion screen
+  if (['0', '1', '2', '3'].includes(String(s.rivals))) cfg.rivals = String(s.rivals); else if (s.rivals === 'off') cfg.rivals = '0';
   if (['on', 'out'].includes(s.lights)) cfg.lights = s.lights;
 } catch { /* nothing saved, or storage blocked */ }
 const TEAMS = { ffa: [0, 1, 2, 3], coop: [0, 0, 1, 1], teams: [0, 1, 1, 0] };
@@ -483,7 +484,7 @@ const picks = {};
 const humans = () => (cfg.online ? here : cfg.couch ? [0, 1] : [0]);
 function newRound() {
   if (round === 0) cast = castFor(picks, humans());
-  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; if (!cfg.online && !cfg.couch && cfg.rivals === 'off') { g.practice = true; g.players.forEach((p, i) => { if (i) p.alive = false; }); }   // solo with the CPUs switched off: clear every crate to win g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; if (!cfg.online && !cfg.couch && cfg.rules === 'ffa' && +cfg.rivals < 3) { const n = +cfg.rivals; g.practice = n === 0; g.players.forEach((p, i) => { if (i > n) p.alive = false; }); }   // solo: 0 to 3 CPU rivals; with none you win by clearing every crate g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; readyBanner(g); howTo();
 }
@@ -603,9 +604,9 @@ function mainMenu() {
 $('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSfx').onclick = (e) => { startAudio(); toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
   $('mSound').onclick = (e) => { startAudio(); toggleMusic(); e.currentTarget.textContent = musicLabel(); };
 }
-function optionsHtml() {
+function optionsHtml(solo = false) {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}<label>Solo rivals</label>${seg('rivals', [['on', '3 CPU rivals'], ['off', 'None: clear the crates']])}<label>Lights</label>${seg('lights', [['on', 'Lights on'], ['out', 'Lights out']])}</div>`;
+  return `<div class="opts">${solo ? `<label>CPU rivals</label>${seg('rivals', [['0', 'None<small>clear the crates</small>'], ['1', '1'], ['2', '2'], ['3', '3']])}` : ''}<label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}<label>Lights</label>${seg('lights', [['on', 'Lights on'], ['out', 'Lights out']])}</div>`;
 }
 function wireOptions() {
   menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
@@ -616,7 +617,7 @@ function wireOptions() {
   }; });
 }
 function setupMenu(o) {
-  menu.innerHTML = `<div class="panel setup"><div class="title" style="font-size:40px">${o.couch ? 'COUCH' : 'SOLO'}<small>SET UP THE MATCH</small></div><div id="sPick"></div>${optionsHtml()}
+  menu.innerHTML = `<div class="panel setup"><div class="title" style="font-size:40px">${o.couch ? 'COUCH' : 'SOLO'}<small>SET UP THE MATCH</small></div><div id="sPick"></div>${optionsHtml(!o.couch)}
   <div class="sub hint">Co-op: ${o.couch ? 'both players' : 'you and a CPU partner'} against two CPUs. Team battle: ${o.couch ? 'P1 and P2 on opposite sides, each with a CPU' : 'two against two, you with a CPU partner'}.</div>
   <div class="btns"><button class="b" id="sGo">Start</button><button class="b ghost" id="sBack">Back</button></div></div>`;
   wireOptions(); $('sGo').onclick = () => start(o); $('sBack').onclick = mainMenu;
