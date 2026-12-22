@@ -24,6 +24,18 @@ canvas{display:block;width:100vw;height:100vh}
 #cover h1{font-size:clamp(36px,8vw,84px);margin:0;letter-spacing:4px;font-style:italic;color:#ffe14d;text-shadow:0 0 30px #ff2fb3,5px 5px 0 #b0006a}
 #cover p{max-width:600px;line-height:1.55;font-weight:600}
 button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999px;border:0;background:#ff2fb3;color:#fff;cursor:pointer}
+@font-face{font-family:'Cinzel';font-weight:400 900;font-style:normal;font-display:block;src:url(ui/fonts/Cinzel-var.woff2) format('woff2')}
+/* plates: the cover's controls are the arcade's neon marquee plates (swarmbreak/ui), Cinzel lettering; no CSS pills (UI standard) */
+#cover button{font:800 15px Cinzel,serif!important;letter-spacing:.1em;color:#fff!important;background:none!important;border:8px solid transparent!important;border-radius:0!important;border-image:url(../swarmbreak/ui/plate.svg) 12 fill!important;padding:5px 14px!important;box-shadow:none!important;cursor:pointer;min-height:44px}
+#cover button:hover{border-image-source:url(../swarmbreak/ui/plate-hover.svg)!important}
+#cover button:active{border-image-source:url(../swarmbreak/ui/plate-down.svg)!important;transform:translateY(1px)}
+#cover button:disabled{border-image-source:url(../swarmbreak/ui/plate-off.svg)!important;color:#9a8fb5!important;cursor:default}
+#cover button.sel,#cover #go:not(:disabled){border-image-source:url(../swarmbreak/ui/plate-gold.svg)!important;color:#ffe9a8!important}
+#cover button.sel:hover,#cover #go:not(:disabled):hover{border-image-source:url(../swarmbreak/ui/plate-gold-hover.svg)!important}
+#cover button.sel:active,#cover #go:not(:disabled):active{border-image-source:url(../swarmbreak/ui/plate-gold-down.svg)!important}
+#cover #go{font-size:22px!important;padding:8px 34px!important}
+@media (max-height:520px){#cover button{font-size:12px!important;padding:1px 10px!important;min-height:34px;border-width:6px!important;letter-spacing:.06em}#cover #go{font-size:16px!important;padding:2px 24px!important}#cover #modes,#cover #diffs{gap:4px!important}#cover p{margin:2px 0!important}#cover p[style]{margin:4px 0!important}}
+
 @media (pointer:coarse){#hud{justify-content:flex-end;right:8px;gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
 @media (pointer:fine) and (min-width:1000px){#hud{justify-content:flex-start;left:8px;right:8px;flex-wrap:nowrap}#hud div:nth-child(3){margin-left:auto}}
 @media (pointer:coarse) and (orientation:portrait){#sideways{display:block !important}}
@@ -37,9 +49,9 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="vaultline" style="margin:0 0 10px;color:#ffe14d;font-size:14px;font-weight:700"></div><div id="sideways" style="display:none;margin:0 0 12px;color:#22e4ff;font-size:14px">Turn your phone sideways for the best view</div><button id="go" disabled>Loading the studio…</button><button id="over" hidden style="background:#2b2f3a;font-size:14px;padding:9px 18px;margin-top:8px">Start over from room 1</button>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="vaultline" style="margin:0 0 10px;color:#ffe14d;font-size:14px;font-weight:700"></div><div id="sideways" style="display:none;margin:0 0 12px;color:#22e4ff;font-size:14px">Turn your phone sideways for the best view</div><button id="go" disabled>Loading the studio…</button><button id="over" hidden>Start over from room 1</button>
 <div id="modes" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center"><button data-m="campaign">THE SEASON</button><button data-m="arena">THE ARENA</button><button data-m="rush">BOSS RUSH</button><button id="botsBtn"></button></div>
-<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute" style="background:#2b2f3a;font-size:15px;padding:11px 20px">SOUND ON</button> <button id="voice" style="background:#2b2f3a;font-size:15px;padding:11px 20px"></button> <button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
+<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute">SOUND ON</button> <button id="voice"></button> <button id="online" hidden>Play online with friends</button> <button id="partyBtn" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {shake as camShake} from '../camkit/camkit.js';
@@ -440,7 +452,7 @@ if (!DIFFS[diff]) diff = matchMedia('(pointer:coarse)').matches ? 'easy' : 'norm
 let D = DIFFS[diff], healT = 0;
 function pickDiff(k) {
   diff = k; D = DIFFS[k]; localStorage.setItem('swarmbreak-diff', k);
-  for (const b of document.querySelectorAll('#diffs button')) b.style.cssText = `font-size:14px;padding:9px 16px;background:${b.dataset.d === k ? '#ffe14d' : '#2b2f3a'};color:${b.dataset.d === k ? '#111' : '#fff'}`;
+  for (const b of document.querySelectorAll('#diffs button')) b.classList.toggle('sel', b.dataset.d === k);
   for (const p of players) p.hits = Math.min(p.hits || D.hits, D.hits);
 }
 pickDiff(diff);
@@ -725,9 +737,9 @@ $('#go').onclick = () => paused ? resume() : cont > 0 ? carryOn() : start();
 function pickMode(k) {
   if (!MODES[k] || state === 'play') return;
   mode = k; localStorage.setItem('ratingswar-mode', k); ROOMS = MODES[k].rooms();
-  for (const b of document.querySelectorAll('#modes button[data-m]')) b.style.cssText = `font-size:14px;padding:9px 16px;background:${b.dataset.m === k ? '#ffe14d' : '#2b2f3a'};color:${b.dataset.m === k ? '#111' : '#fff'}`;
+  for (const b of document.querySelectorAll('#modes button[data-m]')) b.classList.toggle('sel', b.dataset.m === k);
 }
-function pickBots() { $('#botsBtn').textContent = botsOn ? 'BOTS FILL SEATS: ON' : 'BOTS FILL SEATS: OFF'; $('#botsBtn').style.cssText = 'font-size:14px;padding:9px 16px;background:#2b2f3a;color:#fff'; }
+function pickBots() { $('#botsBtn').textContent = botsOn ? 'BOTS FILL SEATS: ON' : 'BOTS FILL SEATS: OFF'; $('#botsBtn').classList.toggle('sel', botsOn); }
 $('#modes').onclick = (e) => { if (e.target.dataset.m) { pickMode(e.target.dataset.m); e.target.blur(); } else if (e.target.id === 'botsBtn') { botsOn = !botsOn; localStorage.setItem('ratingswar-bots', botsOn ? '1' : '0'); pickBots(); e.target.blur(); } };
 pickMode(mode); pickBots(); showVault();
 
