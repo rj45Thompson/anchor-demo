@@ -470,7 +470,7 @@ const howToLines = () => [matchMedia('(pointer:coarse)').matches ? 'Drag the sti
 function howTo(asked = false) {   // three lines: by themselves on the first round anyone plays here, and from the pause menu after that
   if (!asked) try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
   const el = $('howto'); el.innerHTML = howToLines();
-  el.hidden = false; clearTimeout(howTo.t); howTo.t = setTimeout(() => { el.hidden = true; }, 9000);
+  el.hidden = false; howTo.at = performance.now(); clearTimeout(howTo.t); howTo.t = setTimeout(() => { el.hidden = true; }, 7000);
 }
 let lastT = 0;
 function bell(v) {   // the moment the clock runs out, for the host and for guests alike
@@ -501,6 +501,7 @@ function simStep() {
     if (local >= 0 && tapped[local]) { inp[s] = { ...inp[s], b: 1 }; tapped[local] = false; }
     if (cfg.online && remoteTap[s]) { inp[s] = { ...inp[s], b: 1 }; remoteTap[s] = false; }
   }
+  { const i0 = inp[0], el = $('howto'); if (!el.hidden && i0 && (i0.u || i0.d || i0.l || i0.r || i0.b) && performance.now() - (howTo.at || 0) > 900) el.hidden = true; }   // the card goes away on your first move or bomb, so it never hides the board
   step(g, inp); handleEvents(g.events); if (net) pendingEv.push(...g.events);
   if (g.winner !== null && !g.scored) { g.scored = true; onRoundEnd(); }   // once per round, however many frames the end lasts
   if (g.winner !== null && g.over > 4.2 && !g.champ) newRound();
