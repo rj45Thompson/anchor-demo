@@ -17,6 +17,20 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const [cabG, ballG] = await Promise.all(['skee-cabinet', 'skee-ball'].map((n) => loader.loadAsync(`models/${n}.glb`)));
 function fitModel(src, size) { const m = src.scene.clone(true), b = new T.Box3().setFromObject(m), s = b.getSize(new T.Vector3()), k = size / Math.max(s.x, s.y, s.z); m.scale.multiplyScalar(k); m.position.set(-(b.max.x + b.min.x) / 2 * k, -b.min.y * k, -(b.max.z + b.min.z) / 2 * k); const o = new T.Group(); o.add(m); return o; }
 const L3 = 3.4, SPACE = 40;
+const ctex = (w, h, fn, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; };
+const carpet = ctex(128, 128, (x, w, h) => { x.fillStyle = '#2b1a44'; x.fillRect(0, 0, w, h); const cl = ['#e0457b', '#27d3e6', '#f2c230', '#7b5cff']; let q = 3; const rn = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { x.fillStyle = cl[i % 4]; x.save(); x.translate(rn() * w, rn() * h); x.rotate(rn() * 6); x.fillRect(-1, -4, 2, 8); x.restore(); } x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 0, w, 2); }, [26, 26]);
+const wallT = ctex(512, 256, (x, w, h) => { const g2 = x.createLinearGradient(0, 0, 0, h); g2.addColorStop(0, '#120a24'); g2.addColorStop(1, '#2d1650'); x.fillStyle = g2; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 7; i++) { x.fillStyle = ['#e0457b', '#27d3e6', '#f2c230'][i % 3]; x.shadowColor = x.fillStyle; x.shadowBlur = 14; x.fillRect(0, 36 + i * 10, w, 3); } x.shadowBlur = 0;
+  for (let k = 0; k < 6; k++) { const px = 22 + k * 84; x.fillStyle = '#0c0718'; x.fillRect(px, 120, 64, 136); x.fillStyle = ['#27d3e6', '#e0457b', '#f2c230'][k % 3]; x.fillRect(px + 6, 128, 52, 34); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(px + 6, 128, 52, 8); for (let b = 0; b < 4; b++) { x.fillStyle = ['#e0457b', '#f2c230'][b % 2]; x.beginPath(); x.arc(px + 14 + b * 12, 190, 4, 0, 7); x.fill(); } }
+  x.font = '700 30px Impact,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#ffe9a8'; x.shadowColor = '#e0457b'; x.shadowBlur = 16; x.fillText('SKEE RING ALLEY', w / 2, 24); });
+function venue(X) {
+  const fl = new T.Mesh(new T.PlaneGeometry(14, 16), new T.MeshStandardMaterial({ map: carpet, roughness: 1 })); fl.rotation.x = -Math.PI / 2; fl.position.set(X, 0.001, 0.5); scene.add(fl);
+  const bw = new T.Mesh(new T.PlaneGeometry(14, 6), new T.MeshStandardMaterial({ map: wallT, emissiveMap: wallT, emissive: 0xffffff, emissiveIntensity: .8, roughness: 1 })); bw.position.set(X, 3, -3.4); scene.add(bw);
+  for (const sx of [-1, 1]) { const sw = new T.Mesh(new T.PlaneGeometry(10, 6), new T.MeshStandardMaterial({ map: wallT, emissiveMap: wallT, emissive: 0xffffff, emissiveIntensity: .55, roughness: 1 })); sw.rotation.y = -sx * Math.PI / 2; sw.position.set(X + sx * 3.8, 3, 1.4); scene.add(sw); }
+  const cols = [0xe0457b, 0x27d3e6, 0xf2c230, 0x7b5cff];
+  for (let i = 0; i < 14; i++) { const bulb = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), new T.MeshBasicMaterial({ color: cols[i % 4] })); const u = i / 13; bulb.position.set(X - 3.4 + u * 6.8, 3.6 - Math.sin(u * Math.PI) * 0.45, -0.6 + u * 0); scene.add(bulb); }
+  const glow = new T.PointLight(0xe0457b, 3, 7); glow.position.set(X - 1.6, 2.6, 0.5); const glow2 = new T.PointLight(0x27d3e6, 3, 7); glow2.position.set(X + 1.6, 2.6, 0.5); scene.add(glow, glow2);
+}
 const cab0 = fitModel(cabG, L3); cab0.updateMatrixWorld(true); cab0.traverse((n) => { if (n.isMesh) n.material.side = T.DoubleSide; });
 const ray = new T.Raycaster(), hit = (o, d) => { ray.set(o, d); return ray.intersectObject(cab0, true)[0]?.point; };
 const LANE = hit(new T.Vector3(0.12, 3, 0.6), new T.Vector3(0, -1, 0))?.y ?? 0.64, C = { y: 0.33 * L3, R: 0.098 * L3 };
@@ -33,7 +47,7 @@ addEventListener('resize', size); size();
 for (let i = 0; i < 4; i++) {
   const X = i * SPACE, cab = cab0.clone(true), ball = ballMesh(), aim = new T.Mesh(new T.PlaneGeometry(0.035, 1.4), new T.MeshBasicMaterial({ color: 0x22e4ff, transparent: true, opacity: 0.6, depthWrite: false }));
   cab.position.x = X; aim.geometry.translate(0, 0.7, 0); aim.rotation.order = 'YXZ'; aim.rotation.x = -Math.PI / 2; aim.position.set(X, LANE + 0.012, Z0); aim.visible = false;
-  scene.add(cab, ball, aim); rigs.push({ X, ball, aim, cam: new T.PerspectiveCamera(42, 1, 0.05, 60), camZ: Z0 + 1.25, shake: 0 });
+  venue(X); scene.add(cab, ball, aim); rigs.push({ X, ball, aim, cam: new T.PerspectiveCamera(42, 1, 0.05, 60), camZ: Z0 + 1.25, shake: 0 });
 }
 let humans = 1;
 function start(players, h, l) {

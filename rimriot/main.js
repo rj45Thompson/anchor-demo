@@ -90,7 +90,7 @@ function draw(dt, now) {
   if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.fov = asp < 0.8 ? 62 : 48; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.4, 1.65, 3.7); cam.lookAt(rg.X, 1.95, -0.3); rg.ready.visible = false; r.render(scene, cam); return; }
   cells.forEach((c, i) => {
     const rg = rigs[i], cam = rg.cam, X = rg.X; cam.aspect = c.w / c.h; cam.fov = c.w / c.h < 0.8 ? 62 : 48; cam.updateProjectionMatrix();
-    cam.position.set(X, 1.65, 3.5); cam.lookAt(X, 1.95, -0.3);
+    cam.position.set(X, 1.65, 3.0); cam.lookAt(X, 1.95, -0.3);
     const L = lanes[i]; let sh = 0; if (L) { for (const f of fxs) if (f.i === i && f.t < 0.25) sh = 0.012 * (1 - f.t / 0.25) * Math.sin(now * 0.12); }
     cam.position.x += sh; cam.position.y += sh * 0.7;
     rg.ready.position.set(X + START.x, START.y + Math.sin(now / 400 + i) * 0.02, START.z); rg.ready.visible = !!L && !L.over && L.cool === 0;
