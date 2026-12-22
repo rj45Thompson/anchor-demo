@@ -838,4 +838,4 @@ window.__slam = {
 
 // ?autostart=1 (or 2 for hard, 0 for easy) goes straight into a solo match against the computer; window.__slam.start(level) does the same
 window.__slam.start = (lvl = 1) => startMatch({...LEVELS[Math.max(0, Math.min(2, lvl))], mode: 'solo'});
-{ const a = /[?&]autostart=(\d)/.exec(location.search); if (a) setTimeout(() => window.__slam.start(+a[1] || 1), 1200); }   // after the title screen has opened
+{ const a = /[?&]autostart=(\d)/.exec(location.search); if (a) { const go = setInterval(() => { if (screen === 'title') { clearInterval(go); setTimeout(() => window.__slam.start(+a[1] || 1), 300); } }, 250); } }   // waits for the title screen (assets can take seconds on a slow line)
