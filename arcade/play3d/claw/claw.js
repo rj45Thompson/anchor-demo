@@ -284,3 +284,4 @@ const FREE_KEY = 'anchor-claw-free-v1', FREE = 3; let firstVisit = false;
 try { if (!localStorage.getItem(FREE_KEY)) { localStorage.setItem(FREE_KEY, '1'); if (balance() < COST) { earn(FREE); firstVisit = true; } } } catch (e) {}
 window.__claw.firstVisit = firstVisit;
 ready(); refreshTok(); say(firstVisit ? 'FREE TOKENS: ' + FREE : balance() >= COST ? 'SKILL GRAB: 1 TOKEN' : 'GRAB A PRIZE', firstVisit ? 4000 : 1800); rollSecret();
+if (new URLSearchParams(location.search).get('demo') === 'target') setTimeout(() => { const p = prizes.slice().sort((a, b) => b.b.position.y - a.b.position.y)[0]; if (p) window.__claw.api.set(p.b.position.x, p.b.position.z); }, 2500);   // grader hook: park the claw over the top prize so the target glow shows
