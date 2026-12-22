@@ -20,7 +20,7 @@ const relayQ = Q.get('relay'), RELAY = relayQ && /^http:\/\/(127\.0\.0\.1|localh
 const t3 = (x, y) => [x - 50, 50 - y];                       // table world (x right, y up the page from seat 0) -> three (x, z)
 if (TOUCH) document.body.classList.add('touch');
 let S = null, mode = 'cover', human = [false, false, false, false], names = [], skills = [], hub = null, lock = null, setup = null, phones = null, camTarget = null;
-let scene, camera, renderer, objs = null, thumbs = {}, mats = {}, models = {}, shakeAmt = 0, flash = 0, toastT = 0, fastForward = false, last = performance.now(), over = false;
+let scene, camera, renderer, objs = null, thumbs = {}, mats = {}, models = {}, shakeAmt = 0, flash = 0, slow = 0, toastT = 0, fastForward = false, last = performance.now(), over = false;
 const picks = [-1, -1, -1, -1], padDown = [false, false, false, false], lastPU = [null, null, null, null], keys = new Set();
 const touch = { on: false, x: 0, y: 0, id: null }, mouse = { on: false, x: 50, y: 12 };
 
@@ -143,6 +143,7 @@ function hud() {
       sl.innerHTML = (ty ? `<img src="${thumbs[ty] || ''}" alt=""><div>${PU_NAME[ty]}<br>${Math.ceil(f[1])}s</div>` : lp ? `<img src="${thumbs[lp.type] || ''}" alt=""><div>LAST: ${PU_NAME[lp.type]}</div>` : '<div>POWER-UP<br>hit the glowing item</div>') + `<div style="margin-left:auto">FREEZE<br>TARGET<br><span style="color:var(--brass)">${tgt}</span></div>`; } }
   $('hint').innerHTML = TOUCH ? '' : 'MOVE: arrows or WASD<br>SPACE: pick who gets frozen<br>mouse works too';
 }
+function goalBanner(hit) { if (hit < 0) return; const e = $('goalbn'), own = S.ownGoals[hit] > ev.own[hit]; e.textContent = own ? 'OWN GOAL' : 'GOAL'; e.style.color = COLORS[hit]; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 function toast(t, ms = 1400) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms); }
 
 // ---------------------------------------------------------------- inputs: each seat gets one target point
@@ -174,7 +175,7 @@ function buildInputs(dt) {
 let ev = null;
 function evInit() { ev = { goals: 0, own: S.ownGoals.slice(), pu: 0, freezeAt: S.lastFreeze, items: new Set(), v: new Map(), lives: S.lives.slice(), done: false }; }
 function events() {
-  if (S.goals !== ev.goals) { const d = S.goals - ev.goals; ev.goals = S.goals; play('goal'); shakeAmt = 2.2; flash = 1; const hit = S.lives.findIndex((l, i) => l < ev.lives[i]); L.goal(hit);
+  if (S.goals !== ev.goals) { const d = S.goals - ev.goals; ev.goals = S.goals; play('goal'); shakeAmt = 2.2; flash = 1; const hit = S.lives.findIndex((l, i) => l < ev.lives[i]); L.goal(hit); slow = 0.5; shakeAmt = 3.2; goalBanner(hit);
     if (hit >= 0) toast(S.ownGoals[hit] > ev.own[hit] ? 'OWN GOAL! ' + names[hit] : 'GOAL ON ' + names[hit], 1500); if (hit >= 0 && !S.alive[hit] && ev.lives[hit] > 0) toast(names[hit] + ' IS A GHOST', 1800); ev.lives = S.lives.slice(); ev.own = S.ownGoals.slice(); }
   for (const it of S.items) ev.items.add(it);
   for (const it of [...ev.items]) if (!S.items.includes(it)) { ev.items.delete(it); if (it.ttl > 0.06) { play(it.type === 'freeze' ? 'freeze' : 'pick'); if (S.puCount && S.puCount[it.type]) { const o = S.puCount[it.type]; const w = o.findIndex((n, i) => n > (ev['c' + it.type] ? ev['c' + it.type][i] : 0)); lastPU[w >= 0 ? w : 0] = { type: it.type, t: S.t }; } toast(PU_NAME[it.type], 900); } }
@@ -235,8 +236,8 @@ function toCover() { mode = 'cover'; S = null; over = false; $('over').hidden = 
 // ---------------------------------------------------------------- loop
 function frame(now) {
   requestAnimationFrame(frame); const raw = now - last, dt = Math.min(0.05, raw / 1000); last = now;
-  if (S && !over) { if (mode === 'camera' && hub) camRead(now); const inp = buildInputs(dt); step(S, inp, dt); events(); hud(); if (isOver(S) || S.done) finish(); }
-  if (S) syncScene(now / 1000); if (flash > 0) flash = Math.max(0, flash - dt * 3);
+  if (S && !over) { if (mode === 'camera' && hub) camRead(now); const inp = buildInputs(dt); step(S, inp, dt * (slow > 0 ? 0.3 + 0.7 * (1 - slow / 0.5) : 1)); events(); hud(); if (isOver(S) || S.done) finish(); }
+  if (S) syncScene(now / 1000); if (flash > 0) flash = Math.max(0, flash - dt * 3); if (slow > 0) slow = Math.max(0, slow - dt);
   if (renderer) { L.sk = shake(shakeAmt, 1.4); shakeAmt = damp(shakeAmt, 0, 7, dt); L.update(now / 1000, dt, S); L.render(dt); L.tick(raw); }
 }
 // test + attract hooks: run the sim without waiting for real time (no drawing between steps)
