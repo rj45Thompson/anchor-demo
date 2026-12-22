@@ -42,7 +42,11 @@ test('TH-03 an elite pack every 5th wave from wave 15, a boss every 10th, bosses
 
 test('TH-04 the curve: hp, speed and the clock all lean harder with the wave number', () => {
   assert.equal(heat(1), 1); assert.ok(heat(30) > 1.7 && heat(55) > 3);
-  for (let n = 2; n <= 55; n++) { assert.ok(heat(n) >= heat(n - 1)); assert.ok(speedMul(n) >= speedMul(n - 1)); assert.ok(pressure(n) <= pressure(n - 1)); }
+  // heat rises over the opening waves (the early bump), eases while the bump fades (by wave 20), and rises for good after that
+  for (let n = 2; n <= 8; n++) assert.ok(heat(n) >= heat(n - 1), 'opening ' + n);
+  for (let n = 21; n <= 55; n++) assert.ok(heat(n) >= heat(n - 1), 'late ' + n);
+  assert.ok(heat(8) > heat(5) && heat(55) > heat(8));
+  for (let n = 2; n <= 55; n++) { assert.ok(speedMul(n) >= speedMul(n - 1)); assert.ok(pressure(n) <= pressure(n - 1)); }
   assert.ok(speedMul(55) <= 1 + TUNE.speedCap + 1e-9 && speedMul(30) > 1.25);
   const total = (n) => plan(n).queue.reduce((a, q) => a + q.hp, 0);
   for (const n of [10, 20, 30, 40, 55]) assert.ok(total(n) >= S.waveInfo(G(), n).hp * 30 * 0.9, `wave ${n} is not softer than the source's`);
