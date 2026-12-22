@@ -82,8 +82,8 @@ function title() {
   const go = el('div', 'go');
   const saved = store.get();
   if (saved && saved.v === 1 && saved.phase !== 'lost' && !!saved.opts.waves === !!RELEASE.waves) go.append(btn(`Continue, wave ${saved.wave + 1}`, () => start(saved), 'big'));
-  go.append(btn('Play', () => start(null), 'big huge'));
-  const two = el('a', 'btn big', '2 players'); two.href = 'together.html'; two.id = 'bTogether';
+  go.append(btn('Play solo', () => start(null), 'big huge'));
+  const two = el('a', 'btn small', '2 players'); two.href = 'together.html'; two.id = 'bTogether';
   go.append(two);
   m.append(go);
   m.append(box);
