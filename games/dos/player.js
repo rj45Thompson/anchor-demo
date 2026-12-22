@@ -151,6 +151,9 @@ export function cabinet(g) {
 
   const showPad = () => { if (pad.hidden) { pad.hidden = false; document.body.classList.add('touch'); fit(); } };
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') showPad(); }, true);
+  let idleT = 0; const wake = () => { pad.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => pad.classList.add('idle'), 2500); };
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') wake(); }, true);
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' && pad.classList.contains('idle')) wake(); }, true);
   addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ---------- keys ----------

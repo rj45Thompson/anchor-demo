@@ -61,3 +61,34 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
 }
 #pickbtn { order: -1; }
 #join select, #join option, #join input, #join summary { font-family: 'Chakra Petch', sans-serif; }
+
+/* 12-21 re-grade: phone sideways gets room. Captions 16px, song cards two to a row, bigger gaps */
+@media (min-height: 400px) and (max-height: 460px) {
+  #pickbtn { height: 68px; min-width: 190px; gap: 5px; }
+  #pickbtn small { font-size: 12px; letter-spacing: .14em; }
+  #pickbtn span { font-size: 16px; max-width: 170px; }
+  #join .menunav { gap: 18px; }
+  #join .modes { gap: 12px; }
+  #join .modes button { font-size: 16px; }
+  #join .helpbtn { font-size: 16px; }
+  #songpick { padding: 12px 18px 28px; }
+  #songpick .grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+  #songpick .card canvas { height: 64px; }
+  #songpick .card b { font-size: 18px; }
+  #songpick .card span { font-size: 16px; }
+}
+@media (max-width: 560px) { #pickbtn small { font-size: 12px; } #songpick .card span { font-size: 16px; } #join .modes button { font-size: 14px; } }
+@media (min-height: 400px) and (max-height: 460px) {
+  #join .modes { gap: 8px; }
+  #join .modes button { min-height: 44px; height: 46px; font-size: 15px; padding: 0 6px; line-height: 1.05; }
+  #join .menunav { gap: 14px; }
+  #join .helpbtn { padding: 0 10px; font-size: 15px; }
+  #pickbtn { min-width: 170px; }
+}
+@media (min-height: 400px) and (max-height: 460px) {
+  #join .modes { gap: 6px; }
+  #join .modes button { min-height: 40px; height: 42px; font-size: 14px; }
+  #pickbtn { height: 62px; }
+  #join .cta { height: 62px; }
+}
+@media (max-height: 380px) { #join .modes { gap: 4px; bottom: 74px; } #join .modes button { min-height: 36px; height: 36px; font-size: 13px; } #join .cta, #pickbtn { height: 50px; } }

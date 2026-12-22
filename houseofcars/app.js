@@ -903,13 +903,13 @@ let dragX = null;
 canvas.addEventListener('pointerdown', (e) => {
   dragX = e.clientX; show.drag = null;
   const s = show.slides[show.index];
-  if (mode !== 'show' || !s.turn) return;
+  if (mode !== 'show' || !s || !s.turn) return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, showCam);
   if (ray.intersectObject(s.turn, true).length) { show.drag = { x: e.clientX, rot: s.turn.rotation.y, moved: false }; canvas.setPointerCapture(e.pointerId); }
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (!show.drag) return;
+  if (!show.drag || !show.slides[show.index]) return;
   const dx = e.clientX - show.drag.x;
   if (Math.abs(dx) > 4) show.drag.moved = true;
   show.slides[show.index].turn.rotation.y = show.drag.rot + dx * 0.012; show.holdSpin = 4;
@@ -925,7 +925,7 @@ window.HOC.autopilot = () => { race.auto = AI.makeDriver(trackView.line, race.v)
 // the page check drives a lap's RULES without driving skill: it puts the car in each gate in turn (the rules decide the rest)
 window.HOC.teleport = (i) => { const p = trackView.gateGroundUe[i]; Chaos.resetVehicle(race.v, [p[0], p[1], p[2] + 60], TRACK.gates[i].yaw_deg + 90); };
 window.HOC.carScreen = () => {                           // the current car's centre on screen, CSS px (page check: drag-turn)
-  const t = show.slides[show.index].turn; if (!t) return null;
+  const t = show.slides[show.index] && show.slides[show.index].turn; if (!t) return null;
   const p = new THREE.Vector3(0, 0.6, 0); t.localToWorld(p); p.project(showCam);
   return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
 };
