@@ -60,3 +60,4 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
   #join .infocard { bottom: 230px; }
 }
 #pickbtn { order: -1; }
+#join select, #join option, #join input, #join summary { font-family: 'Chakra Petch', sans-serif; }
