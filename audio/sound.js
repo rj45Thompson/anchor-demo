@@ -12,6 +12,8 @@ const xyz = (p) => (Array.isArray(p) ? p : [p.x, p.y, p.z]);
 
 export class Sound {
   constructor(base, { manifest = 'sfx.json', volume = 0.9, reverb = 1.6, unlock = true, workers = 6, delay = 0 } = {}) {
+    // silent in a background tab, back when the player returns (stays muted if muted: the master level is separate from the context state)
+    if (globalThis.document) document.addEventListener('visibilitychange', () => this.suspend(document.hidden));
     this.workers = workers; this.delay = delay; this.trim = 1; Sound.all.add(this);
     this.base = String(base);
     this.volume = volume; this.reverbSeconds = reverb;
