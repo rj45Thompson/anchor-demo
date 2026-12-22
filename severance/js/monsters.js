@@ -75,18 +75,18 @@ const CAPS = [
 
 // a creature in a dark corridor was near invisible: every body gets a little glow of its own colour and a cold rim where the
 // surface turns away from you, so its outline always reads against the wall behind it
-export function rimLit(mat) {
+export function rimLit(mat, k = 1) {
   if (!mat || mat.userData.rim) return mat;
   mat.userData.rim = true;
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       #ifndef FLAT_SHADED
       float rimK = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
-      outgoingLight += diffuseColor.rgb * 0.24 + vec3(0.50, 0.60, 0.74) * rimK * 0.8;
+      outgoingLight += diffuseColor.rgb * ${(0.24 * k).toFixed(2)} + vec3(0.50, 0.60, 0.74) * rimK * ${(0.8 * k).toFixed(2)};
       #endif
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'rimlit';
+  mat.customProgramCacheKey = () => 'rimlit' + k;
   return mat;
 }
 

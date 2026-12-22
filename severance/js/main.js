@@ -889,7 +889,7 @@ const api = {
   playSwipe: () => { way = 'swipe'; torch.ask(); newGame('dev'); },
   get state() { return state; }, set state(v) { state = v; },
   get mode() { return mode; }, get views() { return views; }, get bodies() { return bodies; }, get eyes() { return eyes; },
-  get size() { return { W, H: Hpx }; },
+  get size() { return { W, H: Hpx }; }, get renderer() { return renderer; },
 };
 window.__sev = api;
 

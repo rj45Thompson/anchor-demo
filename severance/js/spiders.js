@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
-import { getLoaded, GROUND, LENS } from './monsters.js';
+import { getLoaded, GROUND, LENS, rimLit } from './monsters.js';
 
 const V = () => new THREE.Vector3();
 const nudge = { x: 0, z: 0 };
@@ -21,6 +21,8 @@ function prepare(def, key) {
     // one material for all of them, and no shadows: there can be twenty on screen
     o.frustumCulled = false; o.castShadow = o.receiveShadow = false;
     o.material.roughness = 0.4; o.material.roughnessMap = null; o.material.metalness = 0.05; o.material.metalnessMap = null;
+    // thin and dark against the wall: a strong rim and a glow of their own so they read at any distance
+    rimLit(o.material, 3);
   });
   const s = box.getSize(V());
   const proto = { gltf, box, k: def.length / Math.max(0.001, s.x, s.y, s.z) };

@@ -94,3 +94,10 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
   #over .panel > :not(.btn), #pause .panel > :not(.btn) { grid-column: 1 / -1; }
   #over .panel .btn, #pause .panel .btn { min-width: 0; width: 100%; }
 }
+
+/* the title: one big play, the rest folded away */
+.fold { text-align: center; }
+.fold > summary { list-style: none; cursor: pointer; display: inline-block; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold[open] > summary { opacity: .7; }
+@media (max-height: 520px) { #title .tag { display: none; } #title .logo { max-height: 26vh; width: auto; } }
