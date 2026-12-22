@@ -103,7 +103,11 @@ const fetchJson = (f) => {
 // had arrived and after the renderer had started (on a 70 ms line, four round trips in a row). The same promises are awaited below
 const firstFiles = Promise.all(['showroom.json', 'track.json', 'timetrial_rules.json', 'camera.json', 'input.json', 'listings.json', 'models.json', 'glb_bytes.json', 'ghosts/index.json',
   'scores.json', 'sale_specs.json', 'reviews.json', 'recalls.json', 'colours.json', 'photos.json', 'dragy.json'].map(fetchJson));
-const fetchBin = (f) => again(() => fetch('data/' + f).then((r) => { if (!r.ok) throw httpError('data/' + f, r); return r.arrayBuffer(); }));
+const binCache = new Map();   // the track view and the world both read the ground bins: one download, each reader a copy (the readers may write)
+const fetchBin = (f) => {
+  if (!binCache.has(f)) { const p = again(() => fetch('data/' + f).then((r) => { if (!r.ok) throw httpError('data/' + f, r); return r.arrayBuffer(); })); p.catch(() => { if (binCache.get(f) === p) binCache.delete(f); }); binCache.set(f, p); }
+  return binCache.get(f).then((b) => b.slice(0));
+};
 const canvas = $('view');
 const ONLY = dragOnly(location.search);             // ?drag=only: no lot is built; the strip opens at the end of this file
 // a file the page cannot open without, still missing after its retries: said, with Try again, never the loading screen for ever
@@ -117,7 +121,8 @@ function lotFailed(e) {
 firstFiles.catch(lotFailed);
 // the garage: cash, cars and upgrades (dragrace/garage_ui.js) - the drag race alone, not the story's strip, which keeps its fixed cars
 const GAR = ONLY.on && !ONLY.story && !ONLY.vs ? createGarage({ drive: (key, o) => startDrag({ name: key, sim: true, drivable: true }, o), race: () => race }) : null;
-const loader = new GLTFLoader();
+import { MeshoptDecoder as MESHOPT } from 'three/addons/libs/meshopt_decoder.module.js';
+const loader = new GLTFLoader().setMeshoptDecoder(MESHOPT);
 const glbCache = new Map();
 const prog = new Map();                          // UC-4.2b: the loading bar shows real bytes, per file, as they arrive
 // UC-20 against each model's own size (data/glb_bytes.json, tools/glb_sizes.py): GitHub Pages sends models gzipped, and a progress
@@ -592,6 +597,8 @@ async function saleModel(m) {
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   if (m.yaw_deg) g.rotation.y = m.yaw_deg * Math.PI / 180;
   const b2 = new THREE.Box3().setFromObject(g), c = b2.getCenter(new THREE.Vector3()), size = b2.getSize(new THREE.Vector3());
+  const len0 = Math.max(size.x, size.z), k0 = m.length_m.value / len0;
+  if (Math.abs(k0 - 1) < 0.03) { g.scale.multiplyScalar(k0); g.updateMatrixWorld(true); b2.setFromObject(g); b2.getCenter(c); b2.getSize(size); }   // meshopt packing moves a body's length by about 1 %: scaled back to its READ length
   if (Math.abs(Math.max(size.x, size.z) - m.length_m.value) > 0.02) throw new Error(m.glb + ' is ' + Math.max(size.x, size.z).toFixed(3) + ' m long, not its READ ' + m.length_m.value + ' m: re-run tools/import_models.py');
   g.position.set(-c.x, -b2.min.y, -c.z);
   const wrap = new THREE.Group(); wrap.add(g); return wrap;
