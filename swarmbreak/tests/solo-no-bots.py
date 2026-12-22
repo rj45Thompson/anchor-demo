@@ -11,8 +11,8 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path="C:/Program Files/Google/Chrome/Application/chrome.exe",args=["--use-angle=d3d11","--ignore-gpu-blocklist"])
     pg=b.new_page();pg.goto(f"http://127.0.0.1:{port}/swarmbreak/");pg.wait_for_function('window.__swarm',timeout=60000);pg.wait_for_timeout(800)
     # solo play: no CPU seats unless the player switches BOTS FILL SEATS on
-assert 'OFF' in pg.inner_text('#botsBtn')
-print("btn:",pg.inner_text('#botsBtn'))
+    assert 'OFF' in pg.inner_text('#botsBtn')
+    print("btn:",pg.inner_text('#botsBtn'))
     pg.click('#go');pg.wait_for_timeout(1500)
     print("solo hud:",pg.inner_text('#hud').replace("\n"," | ")[:200])
     assert 'BOT' not in pg.inner_text('#hud'), 'solo got bots'
