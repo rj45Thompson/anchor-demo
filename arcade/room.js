@@ -24,6 +24,7 @@ export const CABINETS = [
   {id: 'swarmbreak', released: '2026-12-16', title: 'SMASHED TV', url: '../swarmbreak/', keepEsc: true, color: 0xff5a1f, body: 0x3a1206},
   // restore when whomp/ is rebuilt (whomp/ taken down on purpose, 911ef20f)
   // {id: 'whomp', zone: 'party', prototype: true, released: '2026-12-19', title: 'WHOMP HOLLOW', url: '../whomp/', keepEsc: true, about: 'whack-a-mole · uses your camera · up to 4 players', color: 0xb3441f, body: 0x1c130c},
+  {id: 'airhockey', prototype: true, released: '2026-12-22', title: 'AIR HOCKEY', url: '../air-hockey/', keepEsc: true, about: 'air hockey · up to 4 players · bots fill seats', color: 0x22d3ee, body: 0x0c2a3a},
   {id: 'ringroll', prototype: true, released: '2026-12-21', title: 'RING ROLL', url: '../ringroll/', keepEsc: true, about: 'camera skee-ball · roll underhand · up to 4 players', color: 0xa855f7, body: 0x1c1030},
   {id: 'severance', prototype: true, released: '2026-12-19', title: "DON'T MOVE", url: '../severance/', keepEsc: true, about: 'horror · camera or swipe controls', color: 0xb3121a, body: 0x1a0608},
   {id: 'ogtd', prototype: true, released: '2026-12-17', title: 'OG TOWER DEFENSE', url: '../ogtd/', keepEsc: true, about: 'combine six elements · 55 waves · 1 or 2 players', color: 0xe0a82e, body: 0x2a1c08},

@@ -276,6 +276,8 @@ export const SCREENS = {
   wordwheel(g, t) { wordwheelPic(g, t); },
   // the game's own title screen (thumbs/whomp.jpg)
   whomp(g, t) { whompPic(g, t); },
+  // the game's own screenshot (thumbs/airhockey.jpg)
+  airhockey(g, t) { airhockeyPic(g, t); },
   // the game's own screenshot (thumbs/ringroll.jpg)
   ringroll(g, t) { ringrollPic(g, t); },
   // the game's own title screen (thumbs/severance.jpg)
@@ -414,6 +416,7 @@ const pic = (src) => (g, t) => {
 };
 const ogtdPic = pic('../thumbs/ogtd.jpg');
 const swarmbreakPic = pic('../thumbs/swarmbreak.jpg');
+const airhockeyPic = pic('../thumbs/airhockey.jpg');
 const ringrollPic = pic('../thumbs/ringroll.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
 const whompPic = pic('../thumbs/whomp.jpg');
