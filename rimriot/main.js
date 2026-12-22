@@ -6,6 +6,7 @@ import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
 import { Lane, Thrower, RIM, BR, START, BALLS } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
+import { rivals, lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x14100c);
@@ -46,8 +47,9 @@ function build(count) {
   }
 }
 build();
+let humans = 1, bots = [];
 function start(players, hubIn, lockIn) {
-  n = players; hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
+  humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
   window.__rim = { lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
@@ -55,6 +57,7 @@ function start(players, hubIn, lockIn) {
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 $('cam').onclick = () => { $('menu').hidden = true; setup.open(); };
+rivalButton($('cnt'));
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else { $('menu').hidden = false; $('menu').querySelector('h1').textContent = 'RIM RIOT'; } };
 // touch and mouse: drag up inside your lane and let go. Length is the power, slant the aim (the lobby game's flick).
@@ -72,13 +75,15 @@ function frame(now) {
   if (mode === 'play') {
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
+    botTick(dt);
     lanes.forEach((L, i) => L.update(dt, ev(i)));
-    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('rimriot-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `PLAYER ${sc.indexOf(b) + 1} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `P${i + 1}: ${s}`).join('   '); $('pause').hidden = true; }
+    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('rimriot-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
 requestAnimationFrame(frame);
 const P = ['#d9a82b', '#5aa0c8', '#c8506a', '#8fbf6a'];
+function botTick(dt) { for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; if (!L || L.over || L.cool > 0 || L.left <= 0) continue; b.t -= dt; if (b.t > 0) continue; b.t = 1.1 + Math.random() * 1.4; doShoot(i, 0.9 + wobble() * 0.4 * b.k, wobble() * 0.5 * b.k); } }   // shoots like a person: about half go in
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x23203f); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
@@ -96,7 +101,7 @@ function draw(dt, now) {
   fxs = fxs.filter((f) => (f.t += dt) < 0.9);
   cells.forEach((c, i) => {
     const L = lanes[i]; g.strokeStyle = P[i]; g.lineWidth = 4; g.strokeRect(c.x + 2, c.y + 2, c.w - 4, c.h - 4);
-    g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; g.fillText(`P${i + 1}  ${L ? L.score : 0}`, c.x + 12, c.y + 24);
+    g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; g.fillText(`${nameOf(i, humans)}  ${L ? L.score : 0}`, c.x + 12, c.y + 24);
     if (L && L.streak > 1) { g.font = '700 18px Impact,sans-serif'; g.fillText(`${L.streak} IN A ROW`, c.x + 12, c.y + 48); }
     if (L) { for (let k = 0; k < BALLS; k++) { g.fillStyle = k < L.left ? P[i] : '#3a3026'; g.beginPath(); g.arc(c.x + c.w - 16 - k * 18, c.y + 20, 6, 0, 7); g.fill(); } }
     if (L && !L.started && !L.over) { g.textAlign = 'center'; g.font = '700 20px Impact,sans-serif'; g.fillStyle = '#e8dcc0'; g.fillText(hub ? 'PUSH THE BALL UP' : 'DRAG UP, LET GO', c.x + c.w / 2, c.y + c.h - 20); }

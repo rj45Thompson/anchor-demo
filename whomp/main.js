@@ -8,6 +8,7 @@ import { shake, damp, fitFov, distToFit } from '../camkit/camkit.js';
 import { Lane, ROUND, HOLES, level } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
+import { rivals, lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); 
 const scene = new T.Scene(); { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f98d8'); gr.addColorStop(.55, '#a9d6f0'); gr.addColorStop(1, '#f6ecc8'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; scene.background = tx; }
@@ -71,8 +72,9 @@ function holeXY(i, k) {
   const x = (v3.x * 0.5 + 0.5) * c.w, y = (-v3.y * 0.5 + 0.5) * c.h; v3.set(rigs[i].X + p.x + 0.7, 0.15, p.z).project(cam);
   return { x: c.x + x, y: c.y + y, r: Math.abs((v3.x * 0.5 + 0.5) * c.w - x) };
 }
+let humans = 1, bots = [];
 function start(players, h, l) {
-  n = players; hub = h; lock = l; mode = 'play'; t = 0; over = null; fx = [];
+  humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 0.6 + Math.random() * 0.6, k: i - humans })); hub = h; lock = l; mode = 'play'; t = 0; over = null; fx = [];
   const seed = +q.get('seed') || (Math.random() * 1e9) | 0; lanes = Array.from({ length: n }, () => new Lane(seed));
   cur = Array.from({ length: n }, () => ({ l: { x: .5, y: .5, px: .5, py: .5, v: 0 }, r: { x: .5, y: .5, px: .5, py: .5, v: 0 } }));
   for (const rg of rigs) { rg.hp.forEach((h) => { h.rise = 0; h.sink = 0; h.squash = 0; }); rg.shake = 0; rg.flash = 0; }
@@ -82,6 +84,7 @@ function start(players, h, l) {
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 $('cam').onclick = () => { $('menu').hidden = true; setup.open(); };
+rivalButton($('cnt'));
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else { $('menu').hidden = false; $('menu').querySelector('h1').textContent = 'WHOMP HOLLOW'; } };
 // touch / mouse: every finger is a hand. A tap or a swipe over a hole whomps it.
@@ -114,12 +117,16 @@ function hands(dt, now) {
     }
   }
 }
+function botTick(dt) {   // a rival whomps like a person: it needs a moment to see a mole, misses some, sometimes smacks a bomb
+  for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; b.t -= dt; if (b.t > 0) continue; b.t = 0.5 + Math.random() * 0.45 + 0.08 * b.k;
+    const ks = [...L.holes.keys()].filter((k) => { const h = L.holes[k]; return h && !h.hit && h.age > 0.3 + Math.random() * 0.25 && (h.kind !== 'decoy' || Math.random() < 0.1); });
+    if (!ks.length || Math.random() < 0.22 + 0.04 * b.k) continue; strike(i, ks.sort((a, c) => (L.holes[c].kind === 'gold') - (L.holes[a].kind === 'gold'))[0]); } }
 let last = performance.now(); window.__ft = [];
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now();
   if (mode === 'play') {
-    t += dt; if (hub) hands(dt, now); for (const L of lanes) L.update(dt, t);
-    if (t >= (+q.get('round') || ROUND)) { mode = 'over'; over = lanes.map((L) => L.score); const b = Math.max(...over); if (b > best) localStorage.setItem('whomp-best', b); jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? `PLAYER ${over.indexOf(b) + 1} WINS` : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `P${i + 1}: ${s}`).join('   ') : (b > best ? 'NEW BEST!' : `BEST: ${Math.max(b, best)}`); $('pause').hidden = true; }
+    t += dt; botTick(dt); if (hub) hands(dt, now); for (const L of lanes) L.update(dt, t);
+    if (t >= (+q.get('round') || ROUND)) { mode = 'over'; over = lanes.map((L) => L.score); const b = Math.max(...over); if (b > best) localStorage.setItem('whomp-best', b); jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? `${nameOf(over.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   ') : (b > best ? 'NEW BEST!' : `BEST: ${Math.max(b, best)}`); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
@@ -152,7 +159,7 @@ function draw(dt, now) {
     const L = lanes[i]; if (!L) return; const rg = rigs[i];
     if (rg.flash > 0) { g.fillStyle = `rgba(220,40,20,${rg.flash * 0.35})`; g.fillRect(c.x, c.y, c.w, c.h); }
     g.strokeStyle = P[i]; g.lineWidth = 4; g.strokeRect(c.x + 2, c.y + 2, c.w - 4, c.h - 4);
-    g.lineWidth = 5; g.strokeStyle = '#14100c'; g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; const tx = `P${i + 1}  ${L.score}`; g.strokeText(tx, c.x + 12, c.y + 24); g.fillText(tx, c.x + 12, c.y + 24);
+    g.lineWidth = 5; g.strokeStyle = '#14100c'; g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; const tx = `${nameOf(i, humans)}  ${L.score}`; g.strokeText(tx, c.x + 12, c.y + 24); g.fillText(tx, c.x + 12, c.y + 24);
     if (L.combo > 1) { g.font = '700 18px Impact,sans-serif'; const cx = `x${L.mult}  ${L.combo} IN A ROW`; g.strokeText(cx, c.x + 12, c.y + 48); g.fillText(cx, c.x + 12, c.y + 48); }
     if (hub) for (const s of ['l', 'r']) { const h = cur[i][s]; g.strokeStyle = h.v > 0.9 ? '#fff' : P[i]; g.lineWidth = 4; g.beginPath(); g.arc(c.x + h.x * c.w, c.y + h.y * c.h, 16, 0, 7); g.stroke(); g.fillStyle = P[i]; g.fillRect(c.x + h.x * c.w - 3, c.y + h.y * c.h - 3, 6, 6); }
   });

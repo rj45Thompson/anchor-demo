@@ -7,6 +7,7 @@ import { beep, jingle, noise } from '../gameui/sfx.js';
 import { Lane, Roller, RINGS, BALLS } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
+import { rivals, lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x2a1c30);
@@ -34,14 +35,17 @@ for (let i = 0; i < 4; i++) {
   cab.position.x = X; aim.geometry.translate(0, 0.7, 0); aim.rotation.order = 'YXZ'; aim.rotation.x = -Math.PI / 2; aim.position.set(X, LANE + 0.012, Z0); aim.visible = false;
   scene.add(cab, ball, aim); rigs.push({ X, ball, aim, cam: new T.PerspectiveCamera(42, 1, 0.05, 60), camZ: Z0 + 1.25, shake: 0 });
 }
+let humans = 1;
 function start(players, h, l) {
-  n = players; hub = h; lock = l; mode = 'play'; lanes = Array.from({ length: n }, () => new Lane()); rl = Array.from({ length: n }, () => ({ l: new Roller(), r: new Roller() })); layout();
+  humans = players; n = lanesFor(players); hub = h; lock = l; mode = 'play'; lanes = Array.from({ length: n }, () => new Lane()); rl = Array.from({ length: n }, () => ({ l: new Roller(), r: new Roller() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
-  window.__ring = { lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
+  bots = Array.from({ length: n }, () => ({ t: 1.5 + Math.random() * 2 }));
+  window.__ring = { humans, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 $('cam').onclick = () => { $('menu').hidden = true; setup.open(); };
+rivalButton($('cnt'));
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else { $('menu').hidden = false; $('menu').querySelector('h1').textContent = 'RING ROLL'; } };
 // touch and mouse: press in your lane, drag up, let go. Length is the power, slant the aim. A guide line shows both while you drag.
@@ -56,14 +60,17 @@ function landed(i, s) {
   const rg = rigs[i]; fxs.push({ i, t: 0, pts: s.pts, kind: s.kind }); navigator.vibrate?.(s.pts >= 50 ? 60 : 20);
   if (s.pts === 100) { jingle(); rg.shake = 1; } else if (s.pts) { beep(500 + s.pts * 8, 0.2, 'triangle', 0.08); beep(700 + s.pts * 8, 0.25, 'triangle', 0.07, 0.1); rg.shake = 0.4; } else beep(140, 0.3, 'sawtooth', 0.05, 0, -60);
 }
+let bots = [];
+function botTick(dt) { for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; if (!L || L.over || L.busy) continue; b.t -= dt; if (b.t > 0) continue; b.t = 1.6 + Math.random() * 1.6; doShoot(i, Math.max(0.25, Math.min(1.15, 0.75 + wobble() * 0.22)), Math.max(-1, Math.min(1, wobble() * 0.3))); } }   // aims for the middle but swings like a person: sometimes short, sometimes wide
 let last = performance.now(); window.__ft = [];
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now();
   if (mode === 'play') {
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = rl[i][s].feed(h.y, h.x * asp, sh.x * asp, lock.shoulderY[i], sp, dt); if (t) doShoot(i, t.p, t.a); } } }
+    botTick(dt);
     lanes.forEach((L, i) => L.update(dt, { land: (s) => landed(i, s) }));
-    if (lanes.every((L) => L.over)) { mode = 'over'; const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('ringroll-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `PLAYER ${sc.indexOf(b) + 1} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `P${i + 1}: ${s}`).join('   '); $('pause').hidden = true; }
+    if (lanes.every((L) => L.over)) { mode = 'over'; const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('ringroll-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
@@ -99,7 +106,7 @@ function draw(dt, now) {
   cells.forEach((c, i) => {
     const L = lanes[i]; if (!L) return; g.strokeStyle = P[i]; g.lineWidth = 4; g.strokeRect(c.x + 2, c.y + 2, c.w - 4, c.h - 4);
     const bar = c.y + (i < 2 || cells.length < 3 ? 0 : 0); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#14100c';
-    g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; g.strokeText(`P${i + 1}  ${L.score}`, c.x + 12, c.y + 22); g.fillText(`P${i + 1}  ${L.score}`, c.x + 12, c.y + 22);
+    g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; g.strokeText(`${nameOf(i, humans)}  ${L.score}`, c.x + 12, c.y + 22); g.fillText(`${nameOf(i, humans)}  ${L.score}`, c.x + 12, c.y + 22);
     for (let k = 0; k < BALLS; k++) { g.fillStyle = k < L.left ? P[i] : '#3a3026'; g.beginPath(); g.arc(c.x + 18 + k * Math.min(15, (c.w - 40) / BALLS), c.y + 46, 5.5, 0, 7); g.fill(); g.lineWidth = 2; g.stroke(); g.lineWidth = 5; }
     if (!L.over && L.left === BALLS && !L.shot) { g.textAlign = 'center'; g.font = '700 20px Impact,sans-serif'; g.fillStyle = '#e8dcc0'; g.fillText(hub ? 'ROLL IT UNDERHAND' : 'DRAG UP, LET GO', c.x + c.w / 2, c.y + c.h - 22); }
     if (L.over) { g.textAlign = 'center'; g.font = '700 34px Impact,sans-serif'; g.fillStyle = P[i]; g.fillText('DONE', c.x + c.w / 2, c.y + c.h * 0.6); }
