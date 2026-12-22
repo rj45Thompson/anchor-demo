@@ -73,6 +73,23 @@ const CAPS = [
   ['lLeg', 'lUp', 'lLeg', 0.1], ['lLeg', 'lLeg', 'lFoot', 0.085], ['rLeg', 'rUp', 'rLeg', 0.1], ['rLeg', 'rLeg', 'rFoot', 0.085],
 ];
 
+// a creature in a dark corridor was near invisible: every body gets a little glow of its own colour and a cold rim where the
+// surface turns away from you, so its outline always reads against the wall behind it
+export function rimLit(mat) {
+  if (!mat || mat.userData.rim) return mat;
+  mat.userData.rim = true;
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      #ifndef FLAT_SHADED
+      float rimK = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
+      outgoingLight += diffuseColor.rgb * 0.24 + vec3(0.50, 0.60, 0.74) * rimK * 0.8;
+      #endif
+      #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'rimlit';
+  return mat;
+}
+
 // what closes a cut: a Tripo cross-section of alien flesh, its wet face turned along `normal` (world space)
 let stumpModel = null;
 async function loadStump() {
@@ -100,6 +117,22 @@ function cap(radius, normal) {
 // elbow and a leg at the knee on the way down and where it lands. ----
 const TRAIL = { lArm: ['lArm', 'lFore', 'lHand'], lFore: ['lFore', 'lHand'], rArm: ['rArm', 'rFore', 'rHand'], rFore: ['rFore', 'rHand'],
   lUp: ['lUp', 'lLeg', 'lFoot'], lLeg: ['lLeg', 'lFoot'], rUp: ['rUp', 'rLeg', 'rFoot'], rLeg: ['rLeg', 'rFoot'], head: ['head'] };
+
+// a throw-away copy of what a cut makes (the loose piece's skin, double sided, and the stump cap), parked far below the floor,
+// for renderer.compileAsync to build the shaders and upload the textures before the first real cut needs them
+export function warmGroup(view) {
+  const g = new THREE.Group();
+  const c = cloneSkinned(view.body);
+  c.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData = {}; rimLit(o.material); o.material.side = THREE.DoubleSide; o.frustumCulled = false; } });
+  g.add(c, cap(0.05, null));
+  g.position.y = -300;
+  return g;
+}
+
+// set by the page: builds the shaders for what is in the scene without stalling a frame (renderer.compileAsync)
+let compiler = null;
+export const setCompiler = (f) => { compiler = f; };
+const coldKinds = new Set();
 
 class Part {
   keepIn(world, camera) {
@@ -218,6 +251,7 @@ export class MonsterView {
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.roughnessMap = null; }
       if ('metalness' in o.material) { o.material.metalness = 0.05; o.material.metalnessMap = null; }
       o.material.color?.multiplyScalar(0.82);
+      rimLit(o.material);
       this.materials.push(o.material);
       if (o.isSkinnedMesh) { o.geometry = o.geometry.clone(); this.meshes.push(o); }
     });
@@ -550,7 +584,7 @@ export class MonsterView {
       g2.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
       g2.setIndex(take);
       m2.geometry = g2;
-      m2.material = mesh.material.clone(); m2.material.side = THREE.DoubleSide;
+      m2.material = rimLit(mesh.material.clone()); m2.material.userData = {}; rimLit(m2.material); m2.material.side = THREE.DoubleSide;
       m2.visible = true; m2.castShadow = mesh.castShadow;
       geo.setIndex(keep);
     }
@@ -585,6 +619,15 @@ export class MonsterView {
     this.lastStump = { stump, from: parent, up: zone === 'head' };
     this.cutBones.push(best);
     best.scale.setScalar(0.001);
+    // the first cut of a kind is the first time anything draws the loose piece and the caps: that used to freeze the frame for
+    // a second. build their shaders in the background and show them the moment they are ready
+    if (compiler && !coldKinds.has(this.kind)) {
+      coldKinds.add(this.kind);
+      const fresh = [stump, piece?.holder].filter(Boolean);
+      const done = compiler(fresh);
+      for (const o of fresh) o.visible = false;
+      done.then(() => { for (const o of fresh) o.visible = true; });
+    }
     return joint;
   }
 
