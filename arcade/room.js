@@ -27,7 +27,7 @@ export const CABINETS = [
   {id: 'airhockey', prototype: true, released: '2026-12-22', title: 'AIR HOCKEY', url: '../air-hockey/', keepEsc: true, about: 'air hockey · up to 4 players · bots fill seats', color: 0x22d3ee, body: 0x0c2a3a},
   {id: 'ringroll', prototype: true, released: '2026-12-21', title: 'RING ROLL', url: '../ringroll/', keepEsc: true, about: 'camera skee-ball · roll underhand · up to 4 players', color: 0xa855f7, body: 0x1c1030},
   {id: 'severance', prototype: true, released: '2026-12-19', title: "DON'T MOVE", url: '../severance/', keepEsc: true, about: 'horror · camera or swipe controls', color: 0xb3121a, body: 0x1a0608},
-  {id: 'ogtd', prototype: true, released: '2026-12-17', title: 'OG TOWER DEFENSE', url: '../ogtd/', keepEsc: true, about: 'combine six elements · 55 waves · 1 or 2 players', color: 0xe0a82e, body: 0x2a1c08},
+  {id: 'ogtd', prototype: true, released: '2026-12-17', title: 'OG TOWER DEFENSE', url: '../ogtd/', keepEsc: true, about: 'combine six elements · 55 waves · 1 to 4 players, co-op', color: 0xe0a82e, body: 0x2a1c08},
   {id: 'dragrace', prototype: true, released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', prototype: true, released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, about: 'solo, band party or Duet mode', color: 0xec4899, body: 0x3b1030},
   // classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.

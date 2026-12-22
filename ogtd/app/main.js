@@ -83,8 +83,9 @@ function title() {
   const saved = store.get();
   if (saved && saved.v === 1 && saved.phase !== 'lost' && !!saved.opts.waves === !!RELEASE.waves) go.append(btn(`Continue, wave ${saved.wave + 1}`, () => start(saved), 'big'));
   go.append(btn('Play solo', () => start(null), 'big huge'));
-  const two = el('a', 'btn small', '2 players'); two.href = 'together.html'; two.id = 'bTogether';
-  go.append(two);
+  const co = el('a', 'btn small', 'Co-op, 1 to 4 players'); co.href = 'coop.html'; co.id = 'bCoop';
+  const two = el('a', 'btn small', 'Race or versus for 2'); two.href = 'together.html'; two.id = 'bTogether';
+  go.append(co, two);
   m.append(go);
   m.append(box);
   if (advBox.children.length) m.append(adv);
