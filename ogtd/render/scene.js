@@ -105,6 +105,7 @@ export class View {
       await this.loadOne(k, MODELS[k]);
       onProgress(++done / keys.length);
     }));
+    await this.loadGround();                                 // the board is not shown until the painted ground and road are here (or have failed twice)
     await this.mon.load();                                   // the painted monsters; without the sheet they stand in as goblins
     // motion capture for walking and for the ragdolls; without it the game still plays
     this.lib.mocap = await loadClips(clipUrl('move')).catch((e) => { console.warn(e); return null; });
@@ -153,12 +154,29 @@ export class View {
   }
 
   /** The painted ground (assets/art/SOURCES.txt): laid by world position, so it runs across the tiles; the kit's flat colour stands until it loads. */
+  // Both ground textures, loaded before the first frame. One retry, then the flat colours below stand (dark green lawn, brown road); never the kit's own colour.
+  async loadGround() {
+    this.groundTex ||= {};
+    await Promise.all(['grass-ground.webp', 'road.webp'].map(async (file) => {
+      const e = this.groundTex[file] ||= { u: { value: null }, on: { value: 0 } };
+      for (let attempt = 0; attempt < 2 && !e.on.value; attempt++) {
+        try {
+          const t = await new THREE.TextureLoader().loadAsync(new URL('../assets/art/' + file, import.meta.url).href + (attempt ? '?retry=1' : ''));
+          Object.assign(t, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
+          e.u.value = t; e.on.value = 1;
+        } catch (err) { console.warn('ground texture', file, attempt ? 'failed twice, flat colour' : 'failed, retrying', err && err.message); }
+      }
+      e.failed = !e.on.value;
+    }));
+  }
+
   paintGround(mat) {
     const file = { grass: 'grass-ground.webp', dirt: 'road.webp' }[mat.name];
     if (!file) return;
+    mat.color.set(mat.name === 'grass' ? '#2d5420' : '#6a4026');   // the colour shown if the picture is missing: dark green lawn, brown road (the kit's own colour is teal)
     this.groundTex ||= {};
     const e = this.groundTex[file] ||= { u: { value: null }, on: { value: 0 } };
-    if (!e.u.value) {
+    if (!e.u.value && !e.failed) {
       e.u.value = new THREE.TextureLoader().load(new URL('../assets/art/' + file, import.meta.url).href, () => { e.on.value = 1; });
       Object.assign(e.u.value, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
     }
