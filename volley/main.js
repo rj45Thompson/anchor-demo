@@ -835,3 +835,7 @@ window.__slam = {
     return {W, H, feet: at(0), head: at(2.2), held: world.heldProbe(m), stickAlpha, call: call && call.rect, pause: padLayout().pause};
   },
   fx: () => world.fxProbe(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
+
+// ?autostart=1 (or 2 for hard, 0 for easy) goes straight into a solo match against the computer; window.__slam.start(level) does the same
+window.__slam.start = (lvl = 1) => startMatch({...LEVELS[Math.max(0, Math.min(2, lvl))], mode: 'solo'});
+{ const a = /[?&]autostart=(\d)/.exec(location.search); if (a) setTimeout(() => window.__slam.start(+a[1] || 1), 1200); }   // after the title screen has opened
