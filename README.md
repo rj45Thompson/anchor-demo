@@ -52,6 +52,8 @@ fact shown is still real and independently sourced.
 Site code MIT. Facts data **CC BY-SA 4.0** — ShareAlike propagates from REBEL, ConceptNet, DBpedia
 and others. See [LICENSE](LICENSE) for full attribution.
 
+Sound files are **not** covered by these licences: see [THIRD_PARTY_AUDIO.md](THIRD_PARTY_AUDIO.md).
+
 
 ## Measured, not claimed
 
