@@ -146,7 +146,7 @@ function start() {
     } else if (coarse) { leaving = true;
       // the game's page comes back to this entry with Back (play.html), so it names the machine to stand at
       try { sessionStorage.setItem('arcade.from', s.cab.id); const u = new URLSearchParams(location.search); u.set('at', s.cab.id); history.replaceState(null, '', location.pathname + '?' + u); } catch (e) { /* a private window: the game's page replaces itself instead */ }
-      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + ROOM : ''))); }
+      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (CAMERA ? 'camera' : ROOM) : ''))); }
     else game.open(s.cab);
   }
   function goCabinet(s) { if (s.cab.poster) { poster(true); return; } if (s.cab.board && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
