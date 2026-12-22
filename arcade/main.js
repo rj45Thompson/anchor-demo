@@ -169,7 +169,7 @@ function start() {
   const PITCH = {bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
     dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show, bots fill your seats', bomber: 'drop bombs, trap your friends',
     doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', ogtd: 'build, combine elements, hold the castle', severance: 'it hears you breathe: hold still', airhockey: '4-player air hockey, bots fill your seats', ringroll: 'camera skee-ball: roll underhand, up to four players', 
-    // restore when whomp/ is rebuilt: whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device',
+    whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device', grabnight: 'claw machine night, up to four players', rimriot: 'camera basketball, up to four players side by side',
     dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
     quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'stack the stones to 2048'};

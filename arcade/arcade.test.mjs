@@ -23,7 +23,7 @@ import {GUEST_ADJ, GUEST_ANIMAL, guestName, isGuestName} from './guest.js';
   check(isGuestName('Hunter539') && !isGuestName('Tester') && !isGuestName('Rob'), 'guest names: the old Hunter123 and a made profile are told apart');
 }
 // whomp removed from the expected list: restore when whomp/ is rebuilt (re-add 'whomp' after 'doom')
-check(CABINETS.map((c) => c.id).join(' ') === 'popstack gembrawl wordwheel swarmbreak bomber doommods bossripper 2048 quake tyrian omf jazz doom airhockey ringroll severance ogtd brawler volley dday undertow emberreach dragrace jukebox tidewall breakout starfighter', 'every game has a cabinet: the finished games first, the prototypes last, each newest first');
+check(CABINETS.map((c) => c.id).join(' ') === 'popstack gembrawl wordwheel swarmbreak bomber doommods bossripper 2048 quake tyrian omf jazz doom airhockey grabnight rimriot ringroll severance whomp ogtd brawler volley dday undertow emberreach dragrace jukebox tidewall breakout starfighter', 'every game has a cabinet: the finished games first, the prototypes last, each newest first');
 check(CABINETS.every((c) => /^\d{4}-\d\d-\d\d$/.test(c.released)) && CABINETS.every((c, i) => !i || (!!CABINETS[i - 1].prototype === !!c.prototype ? CABINETS[i - 1].released >= c.released : !c.prototype === false) && CABINETS[i - 1].x < c.x), 'every cabinet has its release date and stands newest at the left to oldest at the right, the prototypes after the finished games');
 for (const c of CABINETS) check(new RegExp(`^  (${c.id}|'${c.id}')\\(g, t\\) \\{`, 'm').test(readFileSync(new URL('./cabinet.js', import.meta.url), 'utf8').replaceAll('\r', '')), c.title + ': it has an attract picture');
 for (const c of CABINETS) if (c.url.startsWith('../')) check(existsSync(new URL(c.url.endsWith('/') ? c.url + 'index.html' : c.url, new URL('./', import.meta.url))), c.title + ': the page it opens exists');
@@ -54,7 +54,7 @@ check(near(r.pos.x, START.x + SPEED * 0.1) && near(r.heading, Math.PI / 2), 'a s
 check(step(START, {x: 0, z: 0}, {x: 1, z: 0}, 0.1).target === null, 'keys cancel a click target');
 for (const c of CABINETS) {
   let pos = START, target = frontSpot(c);
-  for (let i = 0; i < 300 && target; i++) ({pos, target} = step(pos, target, none, 1 / 30));
+  for (let i = 0; i < 450 && target; i++) ({pos, target} = step(pos, target, none, 1 / 30));
   check(!target && cabinetInReach(pos.x, pos.z) === c, c.title + ': click to walk arrives in reach and stops');
 }
 check(step(START, null, none, 0.1).moved === 0 && step(START, null, none, 0.1).heading === null, 'standing still does not turn');
