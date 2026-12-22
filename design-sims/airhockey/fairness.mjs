@@ -23,7 +23,7 @@ function human(S, s, cfg, rnd) {
   };
 }
 function play(seat0, seed, idx) {
-  const seats = [seat0.seat, { skill: 3 }, { skill: 3 }, { skill: 3 }]; const S = createMatch({ seats, seed, matchIndex: idx }), rnd = rng(seed * 7 + 1);
+  const OPP = (process.env.OPP || '3,3,3').split(',').map(Number), seats = [seat0.seat, { skill: OPP[0] }, { skill: OPP[1] }, { skill: OPP[2] }]; const S = createMatch({ seats, seed, matchIndex: idx }), rnd = rng(seed * 7 + 1);
   const drive = seat0.cfg ? human(S, 0, seat0.cfg, rnd) : null;
   while (!isOver(S)) { if (drive) step(S, [drive(DT), null, null, null], DT); else step(S, null, DT); }
   return result(S);

@@ -19,6 +19,8 @@ const LOW = Q.get('low') === '1' || TOUCH || Math.min(innerWidth, innerHeight) <
 const relayQ = Q.get('relay'), RELAY = relayQ && /^http:\/\/(127\.0\.0\.1|localhost):\d+(\/|$)/.test(relayQ) ? relayQ.replace(/\/$/, '') : PHONEPAD_RELAY;   // only a local test relay may replace the real one
 const t3 = (x, y) => [x - 50, 50 - y];                       // table world (x right, y up the page from seat 0) -> three (x, z)
 if (TOUCH) document.body.classList.add('touch');
+const CPU_LV = { easy: [0, 0, 0], normal: [1, 2, 1], hard: [3, 3, 3] };   // seats 1..3; EASY is default: fairness.md shows a finger beats three skill-0 bots ~20% (fair seat = 25%)
+let cpuLevel = (() => { const q = new URLSearchParams(location.search).get('cpu'); if (CPU_LV[q]) return q; try { const v = localStorage.getItem('ah-cpu'); if (CPU_LV[v]) return v; } catch (e) {} return 'easy'; })();
 let S = null, mode = 'cover', human = [false, false, false, false], names = [], skills = [], hub = null, lock = null, setup = null, phones = null, camTarget = null;
 let scene, camera, renderer, objs = null, thumbs = {}, mats = {}, models = {}, shakeAmt = 0, flash = 0, slow = 0, toastT = 0, fastForward = false, last = performance.now(), over = false;
 const picks = [-1, -1, -1, -1], padDown = [false, false, false, false], lastPU = [null, null, null, null], keys = new Set();
@@ -190,7 +192,7 @@ function startMatch(m, o = {}) {
   mode = m; over = false; $('cover').hidden = true; $('over').hidden = true; $('join').hidden = true; picks.fill(-1); lastPU.fill(null); camTarget = null;
   human = [m === 'one' || m === 'camera' || m === 'phones', false, false, false];
   const r = Math.floor(Math.random() * 1e6), sk = [3, 1, 2, 1]; const seed = Q.get('seed') ? +Q.get('seed') : r;
-  skills = [m === 'attract' ? 2 : 1, 1, 2, 1]; const seats = [0, 1, 2, 3].map((s) => ({ skill: s === 0 ? 2 : skills[s], lat: 0, cam: false, assist: false, ...(s === 0 && m === 'camera' ? { magnet: true } : {}) }));
+  const lv = CPU_LV[m === 'attract' ? 'normal' : cpuLevel]; skills = [m === 'attract' ? 2 : lv[0], lv[0], lv[1], lv[2]]; const seats = [0, 1, 2, 3].map((s) => ({ skill: s === 0 ? 2 : skills[s], lat: 0, cam: false, assist: false, ...(s === 0 && m === 'camera' ? { magnet: true } : {}) }));
   names = [0, 1, 2, 3].map((s) => (s === 0 && human[0] ? (localStorage.getItem('ah-name') || guest(0)) : guest(s + 1)));
   S = createMatch({ seats, seed, matchIndex: seed % 4 }); evInit(); buildMatchObjects(); buildHud(); hint(); size();
   document.body.dataset.mode = m; toast(m === 'attract' ? 'BOTS ONLY' : 'GO!', 1200); soundInit(); if (m === 'phones') phoneEnsure();
@@ -247,6 +249,7 @@ window.__ah = { get S() { return S; }, get mode() { return mode; }, get pending(
 async function boot() {
   const how = await (await fetch(new URL('howto.txt', import.meta.url))).text(); $('how').innerHTML = how.trim().split(/\r?\n/).filter(Boolean).map((l) => `<p>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`).join('');
   texes = buildScene(await loadAll()); thumbsFrom(); size(); window.__ahReady = true; requestAnimationFrame(frame);
+  document.querySelectorAll('#cpu button').forEach((b) => { b.classList.toggle('go', b.dataset.k === cpuLevel); b.onclick = () => { cpuLevel = b.dataset.k; try { localStorage.setItem('ah-cpu', cpuLevel); } catch (e) {} document.querySelectorAll('#cpu button').forEach((o) => o.classList.toggle('go', o === b)); }; });
   $('m1').onclick = () => startMatch('one'); $('mb').onclick = () => startMatch('attract'); $('mp').onclick = openJoin; $('mc').onclick = openCamera;
   $('jgo').onclick = () => startMatch('phones'); $('jback').onclick = () => { $('join').hidden = true; $('cover').hidden = false; };
   $('again').onclick = () => startMatch(mode === 'attract' ? 'attract' : mode === 'camera' && hub ? 'camera' : mode); $('home').onclick = toCover;
