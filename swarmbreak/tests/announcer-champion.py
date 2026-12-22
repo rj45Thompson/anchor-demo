@@ -10,7 +10,7 @@ with game(mode='rush') as pg:
     pg.evaluate(STUB);pg.click('#go');pg.wait_for_timeout(1500)
     pg.evaluate("__swarm.players[0].alive=true;__swarm.players[0].inv=999")
     ROOM="(i)=>{const s=__swarm;s.clearField();s.room=i;s.startRoom();s.step(1);return window.__spoke.length}"
-    pg.evaluate("window.__spoke=[]")
+    ok('starting the game (room 1 = THE CHAMPION) is not spoken',pg.evaluate("window.__spoke.length")==0,pg.evaluate("window.__spoke"))
     ok('entering the champion room is not spoken',pg.evaluate(ROOM,0)==0,pg.evaluate("window.__spoke"))
     ok('entering the champion-returns room is not spoken',pg.evaluate(ROOM,5)==0,pg.evaluate("window.__spoke"))
     # a real phase change IS spoken, once
