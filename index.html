@@ -32,7 +32,7 @@
    and every section id is here). */
 (function(){
   var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","ogtd","severance","ringroll","popstack","gembrawl","wordwheel","bomber","brawler","volley","dday","undertow","swarmbreak","dragrace","emberreach","doommods","shatterbelt","voidtitan","breakout","bpgames",
-             "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
+             "lab","research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
   function route(){
@@ -222,7 +222,7 @@ h2{font-size:30px;margin:0 0 6px}
 .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0;font-size:12.5px;color:var(--muted)}
 .state{font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:4px 8px}
-.s-play{color:var(--green)}.s-proto{color:var(--amber)}.s-data{color:var(--blue)}.s-app{color:var(--lav)}.s-lead{color:var(--c-u2ue)}
+.s-play{color:var(--green)}.s-lab{color:var(--c-research)}.s-proto{color:var(--amber)}.s-data{color:var(--blue)}.s-app{color:var(--lav)}.s-lead{color:var(--c-u2ue)}
 h3{font-size:21px}
 h3 a{color:var(--fg);text-decoration:none}
 h3 a:hover{color:var(--accent)}
@@ -440,11 +440,14 @@ h3 a:hover{color:var(--accent)}
         <ul>
           <li class="leaf"><a class="row" href="arcade/?at=starfighter" data-card="starfighter"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Star Fighter</span></a></li>
         </ul></li>
+      <li class="gr" data-sec="lab"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide Lab"><span>&#9656;</span></button><a class="row" href="#lab"><span class="g" style="--c:var(--c-research)"></span><span class="l">Lab</span><span class="n"></span></a></div>
+        <ul>
+          <li class="leaf"><a class="row" href="#headhunt"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Head Hunt (inside GPT-2)</span></a></li>
+        </ul></li>
       <li class="gr" data-sec="research"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide AI research"><span>&#9656;</span></button><a class="row" href="#research"><span class="g" style="--c:var(--c-research)"></span><span class="l">AI research</span><span class="n"></span></a></div>
         <ul>
           <li class="leaf"><a class="row" href="#engine"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Knowledge engine</span></a></li>
           <li class="leaf"><a class="row" href="#gatefly"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Gate fly-through</span></a></li>
-          <li class="leaf"><a class="row" href="#headhunt"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Head Hunt (inside GPT-2)</span></a></li>
           <li class="leaf"><a class="row" href="#priorgpt"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">PriorGPT</span></a></li>
           <li class="leaf"><a class="row" href="#arena"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Agent Arena</span></a></li>
           <li class="leaf"><a class="row" href="#vecscope"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">vecscope</span></a></li>
@@ -501,6 +504,7 @@ h3 a:hover{color:var(--accent)}
       <li><a href="#u2ue" style="--c:var(--c-u2ue)" data-count="u2ue"><i></i>u2ue <b></b></a></li>
       <li><a href="#tools" style="--c:var(--c-tools)" data-count="tools"><i></i>Tools <b></b></a></li>
       <li><a href="#games" style="--c:var(--c-games)" data-count="games"><i></i>Games <b></b></a></li>
+      <li><a href="#lab" style="--c:var(--c-research)" data-count="lab"><i></i>Lab <b></b></a></li>
       <li><a href="#research" style="--c:var(--c-research)" data-count="research"><i></i>AI research <b></b></a></li>
       <li><a href="#apps" style="--c:var(--c-apps)" data-count="apps"><i></i>Other tools <b></b></a></li>
       <li><a href="#docs" style="--c:var(--c-docs)" data-count="docs"><i></i>Docs <b></b></a></li>
@@ -1024,6 +1028,26 @@ h3 a:hover{color:var(--accent)}
   </div>
 </section>
 
+<section id="lab" class="group" data-map="Lab" style="--c:var(--c-research)" aria-labelledby="h-lab">
+  <header class="ghead">
+    <h2 id="h-lab">Lab</h2>
+    <p class="gsub">Research tools you can open in the browser. They are not games.</p>
+  </header>
+  <div class="cards">
+    <article id="headhunt" class="card" data-node="Head Hunt (inside GPT-2)">
+      <a class="shot" href="headhunt/" tabindex="-1" aria-hidden="true"><img src="thumbs/headhunt.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-lab">Lab</span><span>A research tool, not a game</span></p>
+        <h3><a href="headhunt/">Head Hunt</a></h3>
+        <p class="line">The other net fly-through, for GPT-2 small: hunt through the 144 attention heads of GPT-2 small, see what each one looks at on real sentences, and find the ones nobody can explain.</p>
+        <p class="more">The arcs are the real attention of GPT-2 small. Each head is scored against the dumb guess (always look at the first word), on text it never saw, on two different splits that agree on 142 of 144 heads. 75 of the 144 do nothing but stare at the first word. The 3D map is drawn with WebGPU (WebGL where there is none). The page keeps a lab notebook that includes what failed, and credits the prior work it stands on.</p>
+        <ul class="tags"><li>WebGPU</li><li>Interpretability</li><li>Fly-through</li><li>GPT-2</li></ul>
+        <p class="links"><a class="go" href="headhunt/">Start the hunt</a><a href="#gatefly">Gate fly-through, the game-playing nets</a></p>
+      </div>
+    </article>
+  </div>
+</section>
+
 <section id="research" class="group" data-map="AI research" style="--c:var(--c-research)" aria-labelledby="h-research">
   <header class="ghead">
     <p class="kick">04 · AI research</p>
@@ -1051,17 +1075,6 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Four nets, each playing while you fly it, because the page loads the weights and runs the net rather than replaying a recording: three tic-tac-toe transformers that play the best move at every one of 294,778 positions and never lose, and a pong paddle that rallies 84 times against an opponent that never misses. Hovering gives the gate and the two quantities behind it, addressability and crowding. One hovered figure was checked against the same number computed by hand from the weights: they differ by 0.00000019.</p>
         <ul class="tags"><li>Interpretability</li><li>Language model</li><li>WebGL</li></ul>
         <p class="links"><a class="go" href="harness/gatefly/">Fly it</a><a href="harness/gatefly/?net=pong">The pong net</a><a href="#headhunt">Head Hunt, the same idea on GPT-2 small</a><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/gatefly/REPORT.md" rel="noopener">What it measured</a></p>
-      </div>
-    </article>
-    <article id="headhunt" class="card" data-node="Head Hunt (inside GPT-2)">
-      <a class="shot" href="headhunt/" tabindex="-1" aria-hidden="true"><img src="thumbs/headhunt.jpg" width="640" height="400" loading="lazy" alt=""></a>
-      <div class="body">
-        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
-        <h3><a href="headhunt/">Head Hunt</a></h3>
-        <p class="line">The other net fly-through, for GPT-2 small: hunt through the 144 attention heads of GPT-2 small, see what each one looks at on real sentences, and find the ones nobody can explain.</p>
-        <p class="more">The arcs are the real attention of GPT-2 small. Each head is scored against the dumb guess (always look at the first word), on text it never saw, on two different splits that agree on 142 of 144 heads. 75 of the 144 do nothing but stare at the first word. The 3D map is drawn with WebGPU (WebGL where there is none). The page keeps a lab notebook that includes what failed, and credits the prior work it stands on.</p>
-        <ul class="tags"><li>WebGPU</li><li>Interpretability</li><li>Fly-through</li><li>GPT-2</li></ul>
-        <p class="links"><a class="go" href="headhunt/">Start the hunt</a><a href="#gatefly">Gate fly-through, the game-playing nets</a></p>
       </div>
     </article>
     <article id="snipershot" class="card" data-node="Snipershot ladder">
