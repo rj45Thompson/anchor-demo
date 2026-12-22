@@ -17,7 +17,7 @@
 - Skilled-bot fairness (design-sims/airhockey/fairness.mjs, report fairness.md): a phone finger loses badly to three skill-3 bots, the camera hand with magnet does not; core.mjs not changed.
 
 ## Art status (manifest `status`)
-final: table, paddle, puck, all 7 pickups, room-couch, room-shelf. art pending: gate (delivered, not used). What the game needs, with specs and Tripo prompts: `games-polish/tripo-out/CREDITS_LEFT.md`, "STILL NEEDED: air hockey".
+final: table (v2), gate (v2), paddle, puck, all 7 pickups, room-couch, room-shelf. art pending: none. What the game needs, with specs and Tripo prompts: `games-polish/tripo-out/CREDITS_LEFT.md`, "STILL NEEDED: air hockey".
 
 ## Tests
 `node air-hockey/core.test.mjs` (rules + still-hand magnet), `py -3 air-hockey/tests/play.py` (page, all inputs), `py -3 air-hockey/tests/feel.py` (contact sheets into games-polish/for-rj/).
@@ -27,3 +27,10 @@ final: table, paddle, puck, all 7 pickups, room-couch, room-shelf. art pending: 
 - Cover: howto.txt is 3 short lines; cover CSS tightened for short landscape; tests/_cover.py checks no clipping at 915x412, 844x390, 667x375, 412x915, 1280x720.
 - Perf (4x throttle, 412x915 dpr2): reflection refreshed every 2nd frame, tier-1 glow every 2nd frame at 0.15x (tier 2 glow every frame): tier 1 median 34.8 -> 18.4 ms. Tier 2 unchanged (~35 ms), auto tier-down kept.
 - Life pips: not reproducible on the live page at 1280x720 (HUD and 3D plates both showed them, also on a slow network). Hardened anyway: pip svgs preloaded, 3D plate pips now 14 px tall with outline and highlight; tests/play.py checks HUD pips (size, picture decodes) and a canvas readback of the 3D plate pips.
+
+## 2026-12-21 (table v2 + slim gate, landscape width)
+- Table v2 (Tripo, charcoal cabinet, chrome rails, 4 slim legs) and the new slim gate replace the wood table and the sawhorse gate (old table kept as models/stand/table-old.glb). Measured by raycast: baked playfield = x 0.072..0.933 and z 0.075..0.919 of the model box, surface at 0.89 of its height (not exactly square: 0.785 x 0.844 model units), so look.js scales per axis (1.274 x 1.23 x 1.185 after the w:100 fit) to make it 100 x 100; the old 0.88 x 1.0 stretch is gone. The flat playing surface sits at 0.925 of the height so the baked centre ridge hides under it.
+- The model's rails are continuous (no goal slots): each goal keeps the dark tray + seat-colour LED strip, the dark slot plane now lies on the cabinet top behind the rail, and one gate model (21 wide, front +Z toward the table, net outward) stands on the cabinet top at each goal mouth, outside the rail line (never over the playfield or mallet reach); eliminated seats hide theirs. Gates are not in the reflection layer (cost).
+- Chrome: the model's own maps are kept; only envMap (PMREM of the arena panorama, the same env as the clear coat) and envMapIntensity 4.2 are set; no procedural texture.
+- Landscape phone (max-height 480): HUD column 122 -> 104 px, HUD fonts a notch smaller, FREEZE buttons shrink (min-width 0), camera elevation 0.98 -> 0.66 rad so the square table gets wide instead of tall. Table width (rail corners) at 915x412 went from ~47% to 64% of the screen width, playfield never cropped (only legs/base are). The pad stays >= 200 px wide (play.py asserts it), which is what stops 75%.
+- Frame times (412x915 dpr2, 4x throttle, tests/frametime.py, 3 runs): tier 0 17.5 ms (p95 18.5-35), tier 1 18.1-18.3 (p95 36), tier 2 34.9 (p95 53): same as before the new models (one run flipped tier 1 to 34 ms at the 16.7/33.3 vsync step: median is bimodal there).

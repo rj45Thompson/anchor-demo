@@ -9,8 +9,8 @@
 // Everything the code draws itself (the flat playing surface, the paddle discs, the puck cylinder) takes its MATERIAL from a slot's glb (`mat`).
 // What the game still needs is in games-polish/tripo-out/CREDITS_LEFT.md under "STILL NEEDED: air hockey".
 export const SLOTS = {
-  table: { url: 'models/table.glb', low: 'models/low/table.glb', stand: 'models/stand/table.glb', fit: { w: 100 }, status: 'final', note: 'Tripo table (12-21); look.js scales it to a 100 x 100 playfield inside the rim, measured by raycast (see NOTES)' },
-  gate: { url: 'models/gate.glb', low: 'models/low/gate.glb', stand: 'models/stand/gate.glb', fit: { w: 56 }, axis: 'z', status: 'art pending', note: 'delivered 12-21 but reads as a heavy sawhorse; not drawn. The goal slot is the dark tray + LED strip in look.js' },
+  table: { url: 'models/table.glb', low: 'models/low/table.glb', stand: 'models/stand/table.glb', fit: { w: 100 }, status: 'final', note: 'Tripo table v2 (12-21): square charcoal cabinet, chrome rails, 4 slim legs; look.js scales it per axis (about 1.27 x 1.23 x 1.19) so its baked playfield is 100 x 100 (raycast, see NOTES); previous wood table kept as models/stand/table-old.glb' },
+  gate: { url: 'models/gate.glb', low: 'models/low/gate.glb', stand: 'models/stand/gate.glb', fit: { w: 26 }, status: 'final', note: 'Tripo gate v2 (12-21): thin chrome frame on a slim stand with a loose grey net, width along x, front +Z; look.js stands one at each goal mouth, net toward the outside' },
   paddle: { url: 'models/paddle.glb', low: 'models/low/paddle.glb', stand: 'models/stand/paddle.glb', fit: { w: 12 }, status: 'final', mat: true, note: 'one mallet model, tinted per seat in code' },
   puck: { url: 'models/puck.glb', low: 'models/low/puck.glb', stand: 'models/stand/puck.glb', fit: { w: 5 }, status: 'final', mat: true, note: 'real puck model' },
   'pu-multi': { url: 'models/pu-multi.glb', low: 'models/low/pu-multi.glb', stand: 'models/stand/pu-multi.glb', fit: { w: 9 }, status: 'final', note: 'three pucks' },

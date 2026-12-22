@@ -6,3 +6,5 @@ ui/*.svg: drawn for this game by tools/make_ui.py.
 sfx/: cut from professional recordings, see sfx/CREDITS.md.
 
 models/*.glb and models/low/*.glb (12-21): Tripo-generated models made for this game (the owner's own account): table, gate, paddle, puck, pu-multi/big/magnet/freeze/shield/star/heart, room-couch, room-shelf, meshopt + webp. models/stand/*.glb: the earlier stand-in models listed above, kept only as the 404 fallback.
+
+2026-12-21: models/table.glb, models/low/table.glb, models/gate.glb, models/low/gate.glb replaced by Tripo v2 (table: square charcoal cabinet with chrome rails; gate: slim chrome frame with a net); models/stand/table-old.glb is the previous wood table.

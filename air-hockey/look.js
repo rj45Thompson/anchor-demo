@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 
 const ROT = [Math.PI, -Math.PI / 2, 0, Math.PI / 2];           // seat group: local +z points INTO the table, local x runs along the goal line, the edge is at local z = -50
-export const TB = { sx: 129.5, sz: 109.9, sy: 90, surf: 0.458, rim: 0.511 };   // table.glb fit: playfield 100 x 100 inside the rim (measured by raycast, see NOTES)
-export const FLOOR_Y = -TB.surf * TB.sy - 0.3, RIM_Y = (TB.rim - TB.surf) * TB.sy;
+export const TB = { kx: 1.274, ky: 1.23, kz: 1.185, sy: 72.25, surf: 0.925, rim: 0.99 };   // table.glb v2 (12-21): per-axis scale so the baked playfield (0.785 x 0.844 of the model, measured by raycast, see NOTES) is 100 x 100; surf/rim = fraction of the model height (surface lowered to 0.925 so the baked centre ridge hides under the flat top)
+export const FLOOR_Y = -TB.surf * TB.sy - 0.3, RIM_Y = (TB.rim - TB.surf) * TB.sy, RIM_W = 9;
 export const lay = (o, n) => { o.traverse((c) => c.layers.enable(n)); return o; };           // layer 1 = reflected in the table top, layer 2 = glows
 const BUDGET = 19;                                                // ms per frame: above this (median over 90 frames) the tier drops
 
@@ -46,9 +46,9 @@ export class Look {
     place('room-couch', -128, -100, 0.5); place('room-shelf', 128, -122, Math.PI - 0.5);
   }
   cabinet() {                                                      // the real table model: heavy dark cabinet, rim, legs; the playfield is drawn over its baked top
-    const t = this.clone('table'); if (!t) return; const inner = t.children[0]; t.scale.set(1, 1, 1);
-    const sz = t.userData.size; const wrap = new THREE.Group(); wrap.add(t); wrap.scale.set(TB.sx * 0.8822 / sz.x, TB.sy * 0.5115 / sz.y, TB.sz * 0.9998 / sz.z); wrap.position.y = FLOOR_Y + 0.3 + 0; wrap.position.y = -TB.surf * TB.sy - 0.25;
-    t.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.color.setRGB(0.13, 0.14, 0.2); c.material.envMap = this.env; c.material.envMapIntensity = 0.6; c.material.roughness = 0.45; c.material.metalness = 0.4; c.castShadow = true; c.receiveShadow = true; } });
+    const t = this.clone('table'); if (!t) return; t.scale.set(1, 1, 1);
+    const wrap = new THREE.Group(); wrap.add(t); wrap.scale.set(TB.kx, TB.ky, TB.kz); wrap.position.y = -TB.surf * TB.sy - 0.25;
+    t.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.envMap = this.env; c.material.envMapIntensity = this.CAB_ENV || 4.2; c.castShadow = true; c.receiveShadow = true; } });   // the model's own maps: only the environment is set, so the rails read chrome
     this.scene.add(wrap); this.cab = wrap;
   }
   surface() {
@@ -63,13 +63,14 @@ export class Look {
     const chrome = new THREE.MeshStandardMaterial({ color: 0xd8dde4, metalness: 1, roughness: 0.18, envMap: this.env, envMapIntensity: 1.3 }), dark = new THREE.MeshStandardMaterial({ color: 0x06080b, roughness: 0.3, metalness: 0.4, envMap: this.env });
     for (let s = 0; s < 4; s++) {
       const g = new THREE.Group(); g.rotation.y = ROT[s]; scene.add(g);
-      const slot = new THREE.Mesh(new THREE.PlaneGeometry(1, 6.4), dark); slot.rotation.x = -Math.PI / 2; slot.position.set(0, RIM_Y + 0.12, -53.4); g.add(slot);
+      const slot = new THREE.Mesh(new THREE.PlaneGeometry(1, RIM_W + 0.4), dark); slot.rotation.x = -Math.PI / 2; slot.position.set(0, 0.3, -50 - RIM_W / 2); g.add(slot);
+      const gate = this.clone('gate'); if (gate) { const k = (this.GATE_W || 21) / gate.userData.size.x; gate.scale.setScalar(k); gate.position.set(0, 0.2, -50 - RIM_W * 0.55); gate.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.envMap = this.env; c.material.envMapIntensity = 2.4; c.castShadow = true; } }); g.add(gate); }
       const tray = new THREE.Mesh(new THREE.PlaneGeometry(1, 5), dark); tray.rotation.x = -Math.PI / 2; tray.position.set(0, 0.04, -47.5); g.add(tray);
       const ledMat = new THREE.MeshBasicMaterial({ color: COLORS[s], transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
       const led = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.1), ledMat); led.rotation.x = -Math.PI / 2; led.position.set(0, 0.09, -49.4); g.add(led); lay(led, 2);
       const rim = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ledMat.clone()); rim.rotation.x = -Math.PI / 2; rim.position.set(0, RIM_Y + 0.14, -51.5); rim.scale.set(100, 1.1, 1); g.add(rim); lay(rim, 2);
       const rails = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.2), chrome); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.07, -48.9); g.add(m); lay(m, 1); return m; });
-      this.seat.push({ g, slot, tray, led, rim, rails, ledMat });
+      this.seat.push({ g, slot, tray, led, rim, rails, ledMat, gate });
     }
     for (const [cx, cy] of [[0, 0], [100, 0], [100, 100], [0, 100]]) { const [x, z] = this.t3(cx, cy), R = this.RULES.bumper;
       const b = new THREE.Mesh(new THREE.CylinderGeometry(R, R + 0.6, 3.4, 48), new THREE.MeshStandardMaterial({ color: 0x3a4150, roughness: 0.35, metalness: 0.6, envMap: this.env, envMapIntensity: 0.8 })); b.position.set(x, 1.7, z); b.castShadow = b.receiveShadow = true; scene.add(b); lay(b, 1);
@@ -137,7 +138,7 @@ export class Look {
     this.blur.uniforms.d.value.set(1 / this.ga.width, 1 / this.ga.height); this.ptsc = ch / 2 / Math.tan(0.5 * this.camera.fov * Math.PI / 180) * 0; this.sparks.material.uniforms.sc.value = this.trail.material.uniforms.sc.value = ch / (2 * Math.tan(this.camera.fov * Math.PI / 360));
   }
   camFit(aspect) {                                                  // distance at which the whole table (and the boards) fits the frame, at the chosen lower 3/4 angle
-    const key = aspect.toFixed(3); if (this.fit[key]) return this.fit[key]; const por = aspect < 0.85, wide = aspect > 1.25, el = por ? 0.80 : wide ? 0.98 : 0.64, vf = 34, c = new THREE.PerspectiveCamera(vf, aspect, 1, 900);
+    const key = aspect.toFixed(3) + (this.H < 480 ? 's' : ''); if (this.fit[key]) return this.fit[key]; const por = aspect < 0.85, wide = aspect > 1.25, el = por ? 0.80 : wide ? (this.H < 480 ? 0.66 : 0.98) : 0.64, vf = 34, c = new THREE.PerspectiveCamera(vf, aspect, 1, 900);
     const pts = []; for (const x of [-58, 58]) for (const z of [-58, 58]) for (const y of wide ? [-2, RIM_Y + 1] : [-4, RIM_Y + 1, 18]) pts.push(new THREE.Vector3(x, y, z)); if (!wide) for (const x of [-14, 14]) pts.push(new THREE.Vector3(x, RIM_Y + 10, -66));
     const mx = por ? 0.96 : wide ? 0.99 : 0.9, my = por ? 0.9 : wide ? 0.99 : 0.88; let lo = 40, hi = 600, aim = new THREE.Vector3(0, 0, por ? 8 : wide ? 0 : 4);
     for (let i = 0; i < 22; i++) { const d = (lo + hi) / 2; c.position.set(0, aim.y + Math.sin(el) * d, aim.z + Math.cos(el) * d); c.lookAt(aim); c.updateMatrixWorld(); c.updateProjectionMatrix(); let ok = true; for (const p of pts) { const v = p.clone().project(c); if (Math.abs(v.x) > mx || Math.abs(v.y) > my) { ok = false; break; } } if (ok) hi = d; else lo = d; }
@@ -151,7 +152,7 @@ export class Look {
     this.t = t; const R = this.RULES;
     for (let s = 0; s < 4; s++) {
       const st = this.seat[s], alive = S ? S.alive[s] : true, gh = S && alive ? S.goalHalf(s) : 0; this.led[s] = Math.max(0, this.led[s] - dt * 1.6); const pulse = 0.55 + 0.25 * Math.sin(t * 2.2 + s * 1.7) + this.led[s] * 0.9;
-      st.slot.scale.x = st.led.scale.x = st.tray.scale.x = Math.max(0.001, 2 * gh); st.slot.visible = st.tray.visible = st.led.visible = alive; st.ledMat.opacity = alive ? Math.min(1.4, pulse) : 0.1; st.rim.material.opacity = (alive ? 0.22 : 0.06) + this.led[s] * 0.8;
+      st.slot.scale.x = st.led.scale.x = st.tray.scale.x = Math.max(0.001, 2 * gh); st.slot.visible = st.tray.visible = st.led.visible = alive; if (st.gate) st.gate.visible = alive; st.ledMat.opacity = alive ? Math.min(1.4, pulse) : 0.1; st.rim.material.opacity = (alive ? 0.22 : 0.06) + this.led[s] * 0.8;
       const seg = [[-50, -gh], [gh, 50]]; st.rails.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; });
       this.seatLights[s].intensity = (alive ? 56 : 8) + this.led[s] * 260;
     }
