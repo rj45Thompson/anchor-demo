@@ -33,3 +33,16 @@ h1.title{font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.1
 .game-container .game-message{border-radius:0;background:#0b0c10dd}
 .game-container .game-message p{font-family:'Chakra Petch',sans-serif;color:#e8e2d6;text-shadow:0 3px 0 #000}
 .game-container .game-message.game-won{background:#58e0e055}
+
+/* easing: a stone slides, settles with a soft stop, and a merge lands with weight */
+.tile{transition:transform 130ms cubic-bezier(.22,1,.36,1)}
+.tile-merged .tile-inner{animation:cairnpop 260ms cubic-bezier(.3,1.4,.5,1) 110ms backwards}
+@keyframes cairnpop{0%{transform:scale(.6)}55%{transform:scale(1.2)}78%{transform:scale(.95)}100%{transform:scale(1)}}
+.tile-new .tile-inner{animation:cairnin 200ms cubic-bezier(.2,.9,.3,1) 120ms backwards}
+@keyframes cairnin{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+/* the boulder: the number is the moves left before it crumbles */
+.tile-boulder .tile-inner{background:#6a6258 url(../art/rock1.webp) center/cover;background-blend-mode:multiply;color:#ffb36b;font-size:34px;box-shadow:inset 0 0 0 3px #ffb36b88,0 3px 0 #12100f}
+.tile-boulder.tile-new .tile-inner{animation:cairndrop 320ms cubic-bezier(.5,0,.9,.5) 80ms backwards}
+@keyframes cairndrop{0%{transform:translateY(-70px) scale(1.5);opacity:0}70%{opacity:1}100%{transform:none}}
+body.shake .game-container{animation:cairnshake 260ms linear}
+@keyframes cairnshake{0%,100%{transform:translate(0)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-2px,1px)}80%{transform:translate(2px,-1px)}}

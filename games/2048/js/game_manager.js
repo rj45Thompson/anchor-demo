@@ -43,12 +43,14 @@ GameManager.prototype.setup = function () {
     this.over        = previousState.over;
     this.won         = previousState.won;
     this.keepPlaying = previousState.keepPlaying;
+    this.moves       = previousState.moves || 0;
   } else {
     this.grid        = new Grid(this.size);
     this.score       = 0;
     this.over        = false;
     this.won         = false;
     this.keepPlaying = false;
+    this.moves       = 0;
 
     // Add the initial tiles
     this.addStartTiles();
@@ -93,7 +95,8 @@ GameManager.prototype.actuate = function () {
     over:       this.over,
     won:        this.won,
     bestScore:  this.storageManager.getBestScore(),
-    terminated: this.isGameTerminated()
+    terminated: this.isGameTerminated(),
+    rockfall:   this.rockfall || null
   });
 
 };
@@ -105,7 +108,8 @@ GameManager.prototype.serialize = function () {
     score:       this.score,
     over:        this.over,
     won:         this.won,
-    keepPlaying: this.keepPlaying
+    keepPlaying: this.keepPlaying,
+    moves:       this.moves
   };
 };
 
@@ -180,7 +184,19 @@ GameManager.prototype.move = function (direction) {
   });
 
   if (moved) {
+    this.moves++;
+    this.rockfall = null;
+    // Cairn's twist: every 10th move a boulder drops in an empty cell. It never merges and blocks a line; it crumbles 6 moves later.
+    var boulders = [];
+    this.grid.eachCell(function (x, y, t) { if (t && t.value < 0) boulders.push(t); });
+    boulders.forEach(function (b) {
+      if (--b.life <= 0) { self.grid.removeTile(b); self.rockfall = 'crumble'; }
+    });
     this.addRandomTile();
+    if (this.moves % 10 === 0 && !boulders.length && this.grid.cellsAvailable()) {
+      this.grid.insertTile(new Tile(this.grid.randomAvailableCell(), -1, 6));
+      this.rockfall = 'drop';
+    }
 
     if (!this.movesAvailable()) {
       this.over = true; // Game over!
@@ -236,7 +252,9 @@ GameManager.prototype.findFarthestPosition = function (cell, vector) {
 };
 
 GameManager.prototype.movesAvailable = function () {
-  return this.grid.cellsAvailable() || this.tileMatchesAvailable();
+  var boulder = false;
+  this.grid.eachCell(function (x, y, t) { if (t && t.value < 0) boulder = true; });
+  return boulder || this.grid.cellsAvailable() || this.tileMatchesAvailable();   // a boulder crumbles: not over yet
 };
 
 // Check for available matches between tiles (more expensive check)

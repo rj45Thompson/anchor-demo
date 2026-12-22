@@ -38,6 +38,23 @@
     s.start();
     played++;
   }
+  // stone voices made in code: a low thud under every merge (heavier for a bigger stone), a boulder's crash, its crumble
+  function thud(w, rumble) {
+    if (muted || !ac || ac.state !== 'running') return;
+    var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(rumble ? 70 : 140 - w * 8, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.22);
+    g.gain.setValueAtTime(rumble ? 0.9 : Math.min(0.7, 0.25 + w * 0.05), t); g.gain.exponentialRampToValueAtTime(0.001, t + (rumble ? 0.5 : 0.24));
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.55);
+    grit(rumble ? 0.35 : 0.12, rumble ? 900 : 2400);
+  }
+  function grit(len, hz) {
+    var n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'lowpass'; f.frequency.value = hz; g.gain.value = 0.5; s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start();
+  }
+  function shake() { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); }
+  window.__cairnSound = { thud: thud, grit: grit };
   button.addEventListener('click', function () { muted = !muted; try { localStorage.setItem('classics.muted', muted ? '1' : ''); } catch (e) {} button.textContent = muted ? 'Sound off' : 'Sound on'; button.blur(); });
 
   // full screen, for phones: the browser's own bars go away (hidden where a browser cannot)
@@ -59,6 +76,9 @@
       var gained = meta.score - last;
       last = meta.score;
       blip(gained > 0 ? 330 + 70 * Math.log2(gained) : 220, gained > 0 ? 0.14 : 0.05);
+      if (gained > 0) thud(Math.log2(gained), false);
+      if (meta.rockfall === 'drop') { thud(0, true); shake(); } else if (meta.rockfall === 'crumble') { grit(0.3, 3000); }
+      if (gained >= 128) shake();
       actuate(grid, meta);
     };
   });
