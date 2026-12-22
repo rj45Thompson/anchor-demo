@@ -552,11 +552,11 @@ function feedLine(text, color) {
 const loudness = (e) => { const ear = view?.players[cfg.online ? mySlot : 0]; return ear?.alive ? Math.max(0.35, 1 - Math.hypot(ear.x - e.x, ear.y - e.y) / 16) : 0.7; };
 function handleEvents(evs) {
   for (const e of evs || []) {
-    if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); const n = performance.now(); chainN = n - chainT < 380 ? chainN + 1 : 1; chainT = n;
+    if (e.e === 'drop') { sfx.drop(); sfx.fuse(); } else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); sfx.blast(loudness(e)); const n = performance.now(); chainN = n - chainT < 380 ? chainN + 1 : 1; chainT = n;
       if (chainN >= 2) { shake = Math.min(1, shake + 0.12 * chainN); flash(Math.min(0.55, 0.18 * chainN)); ringAt(p.x, p.z, 0xfff2c0, true); if (chainN >= 3) { hitHold = Math.max(hitHold, 0.05 + 0.01 * Math.min(chainN, 6)); sfx.gong?.(0.35); } if (chainN === 3 || chainN === 5) showBanner(`連鎖 x${chainN}`, 'CHAIN REACTION', '#ffb347', 900); } }
     else if (e.e === 'warn') { sfx.stone?.(0.5); }
     else if (e.e === 'zap') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e) * 0.8); shake = Math.min(1, shake + 0.3); if (e.k === 'storm') { boltAt(p.x, p.z); flash(0.5, '#cfe6ff'); } else { flash(0.15, '#ffb060'); ringAt(p.x, p.z, 0xff7a1a, true); } }
-    else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }
+    else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); sfx.pickup(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }
     else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[cast[e.id]]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
   }
@@ -576,7 +576,7 @@ function onSnap(s) {
   if (s.cs) cast = [...s.cs].map(Number);
   const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); readyBanner(v); howTo(); }
   const prev = view?.winner; view = v; handleEvents(s.ev);
-  if (v.winner !== null && prev === null) sfx.win();
+  if (v.winner !== null && prev === null) { sfx.win(); sfx.champion(); }
 }
 
 /* ---------------------------------------------------------------------------------------- HUD */
