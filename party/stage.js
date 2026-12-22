@@ -50,6 +50,8 @@ export class Stage {
   frame(dt) {
     this.t += dt; for (let i = this.parts.length - 1; i >= 0; i--) { const p = this.parts[i]; p.life -= dt; p.vy -= 12 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.scale.setScalar(Math.max(.05, p.life * 1.6)); if (p.life <= 0) { this.root.remove(p.m); this.parts.splice(i, 1); } }
     this.mixers && this.mixers.forEach((m) => m.update(dt)); this.shake = Math.max(0, this.shake - dt * 3); const o = camShake(this.shake * .35, .7); this.cam.position.set(this.base[0] + o[0], this.base[1] + o[1], this.base[2] + o[2]); this.cam.lookAt(0, this.fit.cy, 0);
+    this.pz = Math.max(0, (this.pz || 0) - dt * 2.2); this.cam.zoom = 1 + this.pz * .08; this.cam.updateProjectionMatrix();
     this.r.render(this.scene, this.cam);
   }
+  punch(k = 1) { this.pz = Math.min(1.5, (this.pz || 0) + k); this.shake = Math.max(this.shake, .25 * k); }
 }

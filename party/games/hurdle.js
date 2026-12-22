@@ -1,7 +1,7 @@
 import { rng } from '../framework.js';
 const SPR = ['red', 'blue', 'yellow', 'green'];
 export default { models: [...SPR.map((c) => 'sprout-' + c), 'hurdle'], id: 'hurdle', name: 'HURDLE HOP', rule: 'JUMP EACH HURDLE. COMBOS GO FASTER!', controls: 'TAP TO JUMP', secs: 25, theme: [0x4aa8ff, 0xffe2b0, 0xb8603a, 0xab5835], fit: { w: 14.6, h: 8.4, cy: 0 },
-  make(seed) { const r = rng(seed), hs = []; let p = 8; while (p < 300) { hs.push(p); p += 5 + r() * 4; }
+  make(seed) { const r = rng(seed), hs = []; let p = 8; while (p < 300) { hs.push(p); p += (5 + r() * 4) * (1 - .3 * p / 300); }
     const sk = [0, 1, 2, 3].map(() => .3 + r() * 1.1), c = { score: [0, 0, 0, 0], done: false, t: 0, y: [0, 0, 0, 0], air: [0, 0, 0, 0], combo: [0, 0, 0, 0], stum: [0, 0, 0, 0], hs, nx: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { c.air[i] = Math.max(0, c.air[i] - dt); c.stum[i] = Math.max(0, c.stum[i] - dt); if (inp[i].a && c.air[i] <= 0 && c.stum[i] <= 0) { c.air[i] = .55; c.ev.push(['hit', i]); }
         const sp = c.stum[i] > 0 ? 1.5 : 6 + Math.min(6, c.combo[i] * .6); c.score[i] += sp * dt; c.y[i] = c.air[i] > 0 ? Math.sin((1 - c.air[i] / .55) * Math.PI) * 1.6 : 0;

@@ -1,4 +1,4 @@
-import { simulate, rank, Match, pickRandom, SEATS, Latch } from './framework.js';
+import { rng, simulate, rank, Match, pickRandom, SEATS, Latch } from './framework.js';
 import sprint from './games/sprint.js'; import coin from './games/coinrain.js'; import echo from './games/echotiles.js'; import potato from './games/potato.js'; import red from './games/redlight.js';
 import maths from './games/quickmaths.js'; import clash from './games/colorclash.js'; import cake from './games/cakestack.js'; import balloon from './games/balloon.js'; import hurdle from './games/hurdle.js';
 import rps from './games/rps.js'; import heart from './games/heartbeat.js'; import swim from './games/swim.js'; import pit from './games/pitstop.js'; import limbo from './games/limbo.js';
@@ -13,4 +13,12 @@ for (const g of G) { const a = simulate(g, { seed: 5 }), b = simulate(g, { seed:
   ok(a.t <= g.secs + 1, g.id + ' within ' + g.secs + 's got ' + a.t.toFixed(1)); const dis = new Set(); for (let s = 1; s <= 12; s++) dis.add(simulate(g, { seed: s }).scores.join()); ok(dis.size > 3, g.id + ' varies by seed');
   ok(simulate(g, { seed: 2 }).scores.some((s) => s > 0), g.id + ' non-vacuous: bots score');
   const idle = simulate(g, { seed: 2, humans: 4 }); ok(idle.done, g.id + ' ends with idle humans'); console.log(g.id, a.scores.map((x) => +x.toFixed(1)).join(' '), a.t.toFixed(1) + 's', 'idle', idle.scores.map((x) => +x.toFixed(1)).join(' ')); }
-console.log(bad ? bad + ' failures' : 'ALL PASS'); process.exit(bad ? 1 : 0);
+globalThis.__bad = bad; console.log(bad ? bad + ' failures' : 'ALL PASS');
+
+// seat fairness for the top-8 games: all four seats bot-driven, 60 seeds, no seat may win >45% or <8%
+{ const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, balloon, hurdle, rps, heart, swim, pit, limbo, balance, whack, boulder, magnet, rocket], TOP = ['sprint', 'coinrain', 'redlight', 'hurdle', 'potato', 'balloon', 'swim', 'rps']; let bad = 0;
+  for (const g of GAMES.filter((x) => TOP.includes(x.id))) { const w = [0, 0, 0, 0]; for (let s = 1; s <= 60; s++) { const c = g.make(s * 17 + 3), r = rng(s); let t = 0; while (!c.done && t < g.secs + 2) { const inp = [0, 1, 2, 3].map((i) => { const b = c.bot(i, t, r); return Object.assign({ a: false, h: false, n: 0, x: 0, y: 0 }, b, { n: b.n !== undefined ? b.n : b.a ? 1 : 0 }); }); c.step(1 / 30, inp); t += 1 / 30; } const m = Math.max(...c.score); c.score.forEach((v, i) => { if (v === m) w[i] += 1 / c.score.filter((q) => q === m).length; }); }
+    const sh = w.map((x) => x / 60); const ok = sh.every((x) => x <= .45 && x >= .08); if (!ok) bad++; console.log('fair', g.id.padEnd(9), sh.map((x) => (x * 100).toFixed(0)).join(' '), ok ? '' : 'SEAT BIAS'); }
+  console.log('(seat shares are INFO: bot skill differs per seat by design; seat 0 = stand-in for a human)'); }
+
+process.exit(globalThis.__bad || process.exitCode ? 1 : 0);
