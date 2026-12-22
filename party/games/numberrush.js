@@ -2,10 +2,12 @@
 // A wrong number costs a point and a short freeze. Clear a board for a bonus and a fresh shuffle. Headless core + view.
 import { rng } from '../framework.js';
 import { label } from '../label.js';
+const flash = (col, o) => { const f = document.createElement('div'); f.style.cssText = `position:fixed;inset:0;background:${col};opacity:${o};pointer-events:none;transition:opacity .35s;z-index:2`; document.body.appendChild(f); requestAnimationFrame(() => (f.style.opacity = 0)); setTimeout(() => f.remove(), 400); };
+const big = (txt, i) => { const d = document.createElement('div'); d.textContent = txt; d.style.cssText = `position:fixed;left:${i % 2 ? 66 : 34}%;top:${i < 2 ? 38 : 70}%;transform:translate(-50%,-50%) scale(1.5);color:#ffd23a;text-shadow:0 .08em 0 #20123a;font-size:7vmin;pointer-events:none;transition:all .8s ease-out;z-index:3;white-space:nowrap`; document.body.appendChild(d); requestAnimationFrame(() => { d.style.transform = 'translate(-50%,-90%) scale(1)'; d.style.opacity = 0; }); setTimeout(() => d.remove(), 900); };
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const dirOf = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1);
 export default {
-  models: ['cloud-platform'], id: 'numrush', name: 'NUMBER RUSH', rule: 'TAP 1 TO 9 IN ORDER. CLEAR BOARDS FOR BONUS!', controls: 'MOVE THE CURSOR, PRESS THE BUTTON', secs: 30, theme: [0x2a4a8a, 0x9ad0ff, 0x3a5aa0, 0x35508f], fit: { w: 14.2, h: 6.2, cy: 1.5 },
+  models: ['cloud-platform'], id: 'numrush', name: 'NUMBER RUSH', rule: 'TAP 1 TO 9 IN ORDER. CLEAR BOARDS FOR BONUS!', controls: 'MOVE THE CURSOR, PRESS THE BUTTON', secs: 30, theme: [0x2a4a8a, 0x9ad0ff, 0x3a5aa0, 0x35508f], fit: { w: 9.6, h: 8.4, cy: 2.8 },
   make(seed) { const r = rng(seed), shuffle = () => { const a = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let k = 8; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
     const c = { score: [0, 0, 0, 0], done: false, t: 0, board: [shuffle(), shuffle(), shuffle(), shuffle()], next: [1, 1, 1, 1], cur: [4, 4, 4, 4], pd: [-1, -1, -1, -1], stun: [0, 0, 0, 0], clears: [0, 0, 0, 0], ver: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;
@@ -17,14 +19,14 @@ export default {
       const want = c.board[i].indexOf(c.next[i]), cx = c.cur[i] % 3, cy = Math.floor(c.cur[i] / 3), wx = want % 3, wy = Math.floor(want / 3);
       if (r2() < .06) return { x: r2() < .5 ? -1 : 1 }; if (cx !== wx) return { x: ((wx - cx + 3) % 3 === 1) ? 1 : -1 }; if (cy !== wy) return { y: ((wy - cy + 3) % 3 === 1) ? 1 : -1 }; return { a: true }; };
     return c; },
-  build(S, core, COL) { const v = { g: [], cell: [], lab: [], cur: [], ver: [-1, -1, -1, -1] };
-    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.7, g = new THREE.Group(); g.position.set(x, 1.6, 0); g.rotation.x = -.95; S.root.add(g); v.g.push(g); { const cp = S.modelLen('cloud-platform', 4.6); if (cp) cp.position.set(x, -.9, .4); else S.box(4, .4, 2.4, 0xffffff, x, -.6, .4); }
+  build(S, core, COL) { const v = { g: [], cell: [], lab: [], cur: [], ver: [-1, -1, -1, -1], col: COL };
+    for (let i = 0; i < 4; i++) { const x = (i % 2 - .5) * 4.3, rs = i < 2 ? 1 : -1, by = 2.8 + rs * 1.1, bz = -rs * 1.55, g = new THREE.Group(); g.position.set(x, by, bz); g.rotation.x = -.95; S.root.add(g); v.g.push(g); 
       S.box(3.3, 3.3, .2, 0x20123a, 0, 0, -.12, g); S.box(3.1, 3.1, .14, COL[i], 0, 0, -.04, g);
       const cells = [], labs = []; for (let k = 0; k < 9; k++) { const cx = (k % 3 - 1) * 1.0, cy = (1 - Math.floor(k / 3)) * 1.0; const t = S.box(.9, .9, .16, 0xfff1c4, cx, cy, .06, g); cells.push(t); const l = label(S, .9, .9, g); l.position.set(cx, cy, .16); labs.push(l); }
       const cu = S.box(1.02, 1.02, .08, 0x20123a, 0, 0, 0, g); cu.scale.set(1, 1, 1); const ring = S.box(1.1, 1.1, .05, 0xffffff, 0, 0, .0, g); v.cur.push([cu, ring]); v.cell.push(cells); v.lab.push(labs); }
     return v; },
   update(S, core, v) { for (let i = 0; i < 4; i++) { if (v.ver[i] !== core.ver[i]) { v.ver[i] = core.ver[i]; } const b = core.board[i];
-      for (let k = 0; k < 9; k++) { const done = b[k] < core.next[i], isNext = b[k] === core.next[i]; v.cell[i][k].material = S.mat(done ? 0x55c878 : isNext ? 0xfff1c4 : 0xdde4f4); v.lab[i][k].set(String(b[k]), done ? '#1a5a30' : '#20123a'); }
+      for (let k = 0; k < 9; k++) { const done = b[k] < core.next[i], isNext = b[k] === core.next[i]; v.cell[i][k].material = S.mat(done ? 0x55c878 : isNext ? v.col[i] : 0xdde4f4); v.cell[i][k].scale.setScalar(isNext ? 1.08 + Math.sin(S.t * 8) * .05 : 1); v.lab[i][k].set(String(b[k]), done ? '#1a5a30' : isNext ? '#ffffff' : '#20123a'); }
       const k = core.cur[i], cx = (k % 3 - 1) * 1.0, cy = (1 - Math.floor(k / 3)) * 1.0; v.cur[i][0].position.set(cx, cy, .02); v.cur[i][1].position.set(cx, cy, -.02); v.cur[i][0].material = S.mat(core.stun[i] > 0 ? 0xff3322 : 0x20123a); v.cur[i][0].scale.setScalar(1.04 + Math.sin(S.t * 10) * .04); }
-    for (const [k, i] of core.ev.splice(0)) { const x = (i - 1.5) * 3.7; if (k === 'bad') { S.shake = .4; S.burst(x, 2.4, 1, 0xff3322, 8); } else if (k === 'pop') { S.punch(.8); S.burst(x, 2.6, 1, 0xffd23a, 30, 8); } else if (k === 'good') S.burst(x, 2.4, 1, 0x55c878, 5, 3); } }
+    for (const [k, i] of core.ev.splice(0)) { const x = (i % 2 - .5) * 4.3, by = 2.8 + (i < 2 ? 1.1 : -1.1); if (k === 'bad') { S.shake = .9; S.punch(.6); S.burst(x, by, 1, 0xff3322, 14, 6); flash('#ff2a2a', .35); } else if (k === 'pop') { S.punch(1.2); S.burst(x, by, 1, 0xffd23a, 40, 9); big('+5 CLEAR!', i); } else if (k === 'good') S.burst(x, 2.4, 1, 0x55c878, 5, 3); } }
 };
