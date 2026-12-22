@@ -664,8 +664,10 @@ export function render(m, t, dt, cheer, shake, versus) {
   const [jx, jy] = camShake(shake * 0.175, 0.1);
   // while a super slam is in the air the camera drops low and leans in
   low += ((m && m.ball.sup && m.phase === 'rally' ? 1 : 0) - low) * (1 - Math.exp(-7 * dt));
-  camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - up * 2.4 - low * 2.6);
-  camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.5 + low * 0.3 + jy, 0);
+  // landscape (12-22 grader: the players were small, the stands took the top half): nearer, lower, aimed at the court
+  const ld = 1 - up;
+  camera.position.set(camX * 0.8 - 2.6 * (1 - 0.25 * ld) + jx, 8.2 - ld * 1.5 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - ld * 3.4 - up * 2.4 - low * 2.6);
+  camera.lookAt(camX + 0.15 + jx, 2.7 - ld * 1.0 - up * 1.5 + low * 0.3 + jy, 0);
   if (m && m.phase === 'over') {
     camera.position.set(0, 3.1, portrait ? 16 : 16.5);
     camera.lookAt(0, portrait ? -1.3 : 1.75, 4);
