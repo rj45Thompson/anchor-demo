@@ -78,6 +78,35 @@ export function playBot(o = {}) {
   return { players, seed, won: !!g.won, died: g.phase === 'lost', waves: g.completed, reached: g.wave, lives: g.lives, leaks, leakW, rows, t: Math.round(g.t), maxAlive, towers: g.towers.length };
 }
 
+// The idle player: two Watchtowers on the best tiles at the start, then nothing (no upgrades, no more towers, no picks beyond the free one).
+// Waiting must cost: by wave 5 this player has lost a chunk of lives and by about wave 8 is dying.
+export function playIdle(o = {}) {
+  const { players = 1, seed = 1, diff = 'normal', opts = {} } = o;
+  const c = newCoop({ players, seed, diff, ...opts }), g = c.g;
+  S.autoPick(g, 'fire');
+  const tiles = freeTiles(g, pathSamples(g));
+  for (let i = 0; i < 2; i++) coopCommand(c, i % players, { c: 'build', type: 'ARCHER', cx: tiles[i * 3].cx, cy: tiles[i * 3].cy });
+  const livesAt = {}; let leaks = 0, lastWave = 0;
+  while (!c.over && g.t < 55 * 160) {
+    stepCoop(c);
+    for (const e of g.events) if (e.e === 'leak') leaks += e.cost;
+    g.events.length = 0;
+    if (g.wave !== lastWave) { lastWave = g.wave; livesAt[g.wave] = g.lives; }
+    if (g.completed >= 14) break;
+  }
+  const at5 = g.completed >= 5 ? livesAt[6] ?? g.lives : g.lives;      // lives when wave 6 begins = after wave 5 has had its go
+  return { players, died: g.phase === 'lost', diedWave: g.phase === 'lost' ? g.wave : null, lives5: at5, livesAt, leaks };
+}
+// What a new player who keeps building does: the same greedy bot, no element planning, first 5 waves.
+export function playBuilder(o = {}) {
+  let best = null;
+  for (const patience of [0, 100]) {               // waits for upgrades, or spends on towers as the gold comes: the better of the two
+    const r = playBot({ patience, ...o, maxWave: 6 }), l = r.rows.find((x) => x.w === 6), lives5 = l ? l.lives : r.lives;
+    if (!best || lives5 > best.lives5) best = { ...r, lives5 };
+  }
+  return best;
+}
+
 const EL6 = ['fire', 'water', 'nature', 'earth', 'light', 'dark'];
 // "Competent" = the best of the 30 ordered element-pair openings (a player who has found a build that works); median is shown too.
 export function bestOf(o = {}) {
@@ -97,6 +126,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
   const players = arg('players', '1,4').split(',').map(Number), seeds = arg('seeds', '1,2,3').split(',').map(Number), diff = arg('diff', 'normal');
   const curve = process.argv.includes('--curve');
   for (const p of players) {
+    if (process.argv.includes('--idle')) { const a = playIdle({ players: p, diff, opts: { source: process.argv.includes('--source') } }), b2 = playBuilder({ players: p, diff, opts: { source: process.argv.includes('--source') } }); console.log(`players=${p}: IDLE (2 Watchtowers, nothing else) lives after wave 5: ${a.lives5}/50, ${a.died ? 'dead in wave ' + a.diedWave : 'alive after wave 14'} | BUILDER lives after wave 5: ${b2.lives5}/50`); continue; }
     const b = bestOf({ players: p, diff, seed: seeds[0], opts: { source: process.argv.includes('--source') } });
     const r = b.best;
     console.log(`players=${p} diff=${diff}: BEST ${r.plan} ${r.waves}${r.won ? ' WON' : ''} waves (lives left ${r.lives}, leaks ${r.leaks}, peak creeps ${r.maxAlive}) | median ${b.median.waves} | worst ${b.worst.waves}`);

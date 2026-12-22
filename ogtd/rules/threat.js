@@ -6,7 +6,7 @@
 
 export const TUNE = {
   // Wave strength over the source's table: hp x (1 + a * n^p). n=10 1.4x, n=30 4.2x, n=55 8.6x with these.
-  heatA: 0.0025, heatP: 1.75, heatFrom: 4, eliteFrom: 15,
+  seatEarly: 0.1, earlyA: 0.17, earlyN: 6, earlyEnd: 20, rampStart: 0.4, heatA: 0.0025, heatP: 1.75, heatFrom: 4, eliteFrom: 15,
   plateMul: 0.6, eliteHp: 5, bossPool: 0.35, pressFrom: 10,
   // Speed over the road: 1 + n * rate, never more than +cap (n=30: +37%, n=44: +55%).
   speedRate: 0.012, speedFrom: 6, speedCap: 0.55,
@@ -47,10 +47,12 @@ const ROT = [['grunt', 'runner'], ['grunt', 'brute'], ['runner', 'flyer'], ['gru
 const EARLY = { 3: ['grunt', 'runner'], 4: ['grunt', 'brute'], 5: ['runner', 'grunt'], 6: ['grunt', 'medic'], 7: ['grunt', 'splitter'], 8: ['runner', 'flyer'], 9: ['grunt', 'burrower'] };
 const ELITE_TYPES = ['brute', 'splitter', 'warden', 'medic', 'burrower', 'flyer'];
 
-export const heat = (n) => 1 + TUNE.heatA * Math.pow(Math.max(0, n - TUNE.heatFrom), TUNE.heatP);
+export const heat = (n) => 1 + TUNE.heatA * Math.pow(Math.max(0, n - TUNE.heatFrom), TUNE.heatP) + TUNE.earlyA * earlyShape(n);
+// the opening lean: grows over waves 3-8 (the waves where a player who stopped building is found out), then fades out by earlyEnd so the late curve is the late curve
+function earlyShape(n) { const up = Math.min(Math.max(0, n - 2), TUNE.earlyN), peak = 2 + TUNE.earlyN; return n <= peak ? up : Math.max(0, TUNE.earlyN * (TUNE.earlyEnd - n) / (TUNE.earlyEnd - peak)); }
 export const speedMul = (n) => 1 + Math.min(TUNE.speedCap, Math.max(0, n - (TUNE.speedFrom || 0)) * TUNE.speedRate);
 export const pressure = (n) => (n < TUNE.pressFrom ? 1e9 : Math.max(TUNE.pressMin, TUNE.pressBase - n * TUNE.pressDrop));
-export const seatMul = (players) => { const k = Math.max(0, (players || 1) - 1); return { hp: 1 + TUNE.seat.hp * k, count: 1 + TUNE.seat.count * k, bounty: 1 + TUNE.seat.bounty * k }; };
+export const seatMul = (players, n = 99) => { const k = Math.max(0, (players || 1) - 1) * Math.min(1, TUNE.seatEarly + (1 - TUNE.seatEarly) * Math.max(0, n - 2) / 8); return { hp: 1 + TUNE.seat.hp * k, count: 1 + TUNE.seat.count * k, bounty: 1 + TUNE.seat.bounty * k }; };
 export function breakFor(n, last, base) {
   if (n === 1) return TUNE.firstBreak;
   if (n === last + 1) return 40;
@@ -72,11 +74,11 @@ export function kindsOf(n) {
 
 // info = sim.waveInfo(g, n) (hp already has the difficulty in it, bounty is per creep). Returns { queue, gap, kinds }.
 export function planWave(info, n, players) {
-  const sm = seatMul(players), H = heat(n) * sm.hp, S = speedMul(n);
+  const sm = seatMul(players, n), H = heat(n) * sm.hp, S = speedMul(n);
   const rank = rankOf(n), kinds = kindsOf(n).filter((k) => !k.includes('boss') && !k.startsWith('elite'));
   const baseHp = info.hp, pool = info.bounty * 30 * sm.bounty;              // gold a wave pays, as it always did, split by hp share
   const groups = [];
-  const ramp = Math.min(1, 0.3 + 0.7 * Math.max(0, n - 2) / TUNE.rampWaves);
+  const ramp = Math.min(1, TUNE.rampStart + (1 - TUNE.rampStart) * Math.max(0, n - 2) / TUNE.rampWaves);
   const count = (t, k, share, kind) => Math.max(1, Math.round(t.n * share * sm.count * (rank === 'wave' ? 1 : 0.7) * 1.15 / k * (kind === 'grunt' ? 1 : ramp)));
   const bulky = info.ability === 'bulky';
   for (const kind of kinds) {

@@ -26,3 +26,22 @@ test('OPEN-04 a swap that cannot be done changes nothing', () => {
   assert.equal(S.command(g, { c: 'swap', el: 'nope' }).ok, false); assert.equal(JSON.stringify([g.elem, g.picks, g.picksUsed, g.auto]), before);
   assert.equal(S.command(S.newGame(), { c: 'swap', el: 'water' }).ok, false, 'nothing was auto-picked');
 });
+
+// ---- the opening has teeth: stopping is punished early, building is not
+import { playIdle, playBuilder, bestOf } from '../tools/balance_sim.mjs';
+for (const players of [1, 4]) {
+  test(`BAL-01 (${players} seat${players > 1 ? 's' : ''}) a player who builds two Watchtowers and then stops loses 15+ lives by wave 5 and is dead by wave 9; one who keeps building loses 3 or fewer`, () => {
+    const idle = playIdle({ players }), builder = playBuilder({ players });
+    assert.ok(idle.lives5 <= 35, `idle still has ${idle.lives5} lives after wave 5`);
+    assert.ok(idle.died && idle.diedWave <= 9, `idle died: ${idle.died} in wave ${idle.diedWave}`);
+    assert.ok(builder.lives5 >= 47, `the builder has ${builder.lives5} lives after wave 5`);
+    assert.deepEqual(playIdle({ players }).livesAt, idle.livesAt, 'deterministic');
+  });
+}
+test('BAL-02 wave 1 stays gentle: two Watchtowers lose nothing to wave 1 or 2', () => {
+  const r = playIdle({ players: 1 });
+  assert.equal(r.livesAt[2], 50); assert.equal(r.livesAt[3], 50);
+});
+test('BAL-03 the competent bot still dies somewhere around wave 25-35 (solo and four seats)', { timeout: 240000 }, () => {
+  for (const players of [1, 4]) { const w = bestOf({ players }).best.waves; assert.ok(w >= 24 && w <= 36, `${players} seat(s): ${w}`); }
+});
