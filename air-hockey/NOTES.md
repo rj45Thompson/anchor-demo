@@ -21,3 +21,9 @@ final: table, paddle, puck, all 7 pickups, room-couch, room-shelf. art pending: 
 
 ## Tests
 `node air-hockey/core.test.mjs` (rules + still-hand magnet), `py -3 air-hockey/tests/play.py` (page, all inputs), `py -3 air-hockey/tests/feel.py` (contact sheets into games-polish/for-rj/).
+
+## 2026-12-21 (fix pass 4: grader 4.0 -> brighter, closer, cheaper)
+- Look: ACES tone map exposure 1.35, hemisphere 1.6 / key 3.2 / seat lights up, puck + mallets get a small emissive (seat colour / pale blue), puck trail twice as bright. Landscape camera (aspect > 1.25): steeper 0.98 rad view, scoreboard-wall points dropped from the fit, margins 0.99: the table now fills the whole stage cell (the cell itself is bounded by the HUD column and the pad, so ~45% of the screen at 915x412 is the ceiling for an uncropped square table).
+- Cover: howto.txt is 3 short lines; cover CSS tightened for short landscape; tests/_cover.py checks no clipping at 915x412, 844x390, 667x375, 412x915, 1280x720.
+- Perf (4x throttle, 412x915 dpr2): reflection refreshed every 2nd frame, tier-1 glow every 2nd frame at 0.15x (tier 2 glow every frame): tier 1 median 34.8 -> 18.4 ms. Tier 2 unchanged (~35 ms), auto tier-down kept.
+- Life pips: not reproducible on the live page at 1280x720 (HUD and 3D plates both showed them, also on a slow network). Hardened anyway: pip svgs preloaded, 3D plate pips now 14 px tall with outline and highlight; tests/play.py checks HUD pips (size, picture decodes) and a canvas readback of the 3D plate pips.

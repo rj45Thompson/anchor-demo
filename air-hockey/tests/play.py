@@ -30,6 +30,12 @@ with sync_playwright() as pw:
     u0 = p.evaluate('window.__ah.S.pads[0].u'); p.keyboard.down('ArrowRight'); p.wait_for_timeout(500); p.keyboard.up('ArrowRight')
     ok(p.evaluate('window.__ah.S.pads[0].u') > u0 + 5, 'keyboard moves seat 1 paddle')
     ok(p.evaluate('window.__ah.S.pads[1].tu !== undefined'), 'bots run the other seats')
+    p.wait_for_timeout(2500)   # life pips: HUD pips have size and a loaded picture; the 3D seat plates have lit pip pixels (canvas readback)
+    pv = p.evaluate("""async () => { const out = []; for (let s = 0; s < 4; s++) { const el = document.querySelectorAll('.seat')[s], ii = [...el.querySelectorAll('.pips i:not(.off)')]; const bg = ii[0] ? getComputedStyle(ii[0]).backgroundImage : ''; const im = new Image(); im.src = bg.replace(/^url\\(["']?|["']?\\)$/g, ''); let loaded = false; try { await im.decode(); loaded = im.naturalWidth > 0; } catch (e) {}
+        const b = window.__L.board[s], d = b.cv.getContext('2d').getImageData(36, 100, 8, 8).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 150) lit++;
+        out.push({ n: ii.length, w: ii[0] ? ii[0].getBoundingClientRect().width : 0, loaded, lit, lives: window.__ah.S.lives[s] }); } return out; }""")
+    ok(all(v['n'] == v['lives'] and v['n'] > 0 and v['w'] > 4 and v['loaded'] for v in pv), 'life pips visible on the HUD plates (non-zero size, picture loaded) ' + str(pv[0]))
+    ok(all(v['lit'] > 10 for v in pv if v['lives'] > 0), '3D seat plates have lit life pips (canvas readback) ' + str([v['lit'] for v in pv]))
     ok(p.evaluate('window.__ah.fast(20) > 5') , 'match runs')
     ok(not p.errs, 'PC: no page errors ' + str(p.errs[:2])); c.close()
     # 2) attract: bots only, to the end
