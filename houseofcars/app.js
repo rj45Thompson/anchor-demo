@@ -1317,6 +1317,7 @@ const rainDay = {
 window.HOC.rainDay = rainDay;                                                  // UC-40 for the page check
 
 let trackView = null, world = null, Chaos = null;
+Object.defineProperty(window.HOC, 'trackView', { get: () => trackView });   // for the page checks (triangle budget)
 // the save-picture button (AUTHORED): the 3D view as a PNG, read off the canvas right after the frame that drew it
 let photoReq = null;
 function savePicture(carName) { photoReq = 'house-of-cars-concept-' + carName.toLowerCase() + '.png'; }
