@@ -162,8 +162,8 @@ function newGame(m) {
   mode = m;
   const back = store.get('resume', null);
   store.set('resume', null);
-  const floor = back && Date.now() - back.t < 120000 ? back.floor : Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || 1) - 1));
-  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV || (back && Date.now() - back.t < 120000) ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
+  const floor = back && Date.now() - back.t < 120000 ? back.floor : Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || +params.get('go') || 1) - 1));
+  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV || params.has('go') || (back && Date.now() - back.t < 120000) ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
   swing = null; bodyCuts = 0;
   api.game = game;
   state = 'play'; show(null);
@@ -908,6 +908,8 @@ stage.addEventListener('webglcontextlost', (e) => {
 });
 resize();
 toTitle();
+// ?go=2 opens the content warning already set to swipe play on that floor: one tap, no menu (the warning stays, it is a safety page)
+if (params.has('go')) { const t = setInterval(() => { if (api.loaded) { clearInterval(t); torch.ask(); way = 'swipe'; state = 'warn'; show('warn'); } }, 300); }
 requestAnimationFrame(frame);
 // ---- loading. Play needs very little: the walk's first walls and one body. The rest arrives behind the game, in the
 // order it will be wanted, and if the player ever outruns it the walk waits a moment for it.
