@@ -37,9 +37,11 @@ export function buildMenu(el, o) { // o: {title, sub, cfg, onStart, options:[{la
 // shared board alert: red block telegraph above a board for incoming garbage + danger heartbeat. b: board object, n: blocks incoming
 export function alertBoard(b, n, danger, mine, tick, x, y) {
   if (!b.incEl) { b.incEl = document.createElement('div'); b.incEl.className = 'inc'; document.getElementById('hud').appendChild(b.incEl); b.incN = 0; b.incT = 0; }
-  if (n !== b.incN) { if (n > b.incN) { b.incT = 60; if (mine) Sfx.warn(); } else if (n < b.incN && n >= 0 && b.p && b.p.alive) { b.shake = 12; Sfx.rocks(); } b.incEl.innerHTML = n ? '<span>INCOMING</span>' + '<i></i>'.repeat(Math.min(12, n)) : ''; b.incN = n; }
+  if (n !== b.incN) { if (n > b.incN) { b.incT = 60; if (mine) Sfx.warn(); } else if (n < b.incN && b.p && b.p.alive) { b.shake = 12; Sfx.rocks(); } b.incN = n; }
+  if (n > 0) { b.show = n; b.hold = 0; } else if (b.show && !b.hold) b.hold = 150; if (b.hold > 0 && --b.hold === 0) b.show = 0;
+  const d = b.show || 0; if (d !== b.incD) { b.incEl.innerHTML = d ? '<span>INCOMING</span>' + '<i></i>'.repeat(Math.min(12, d)) : ''; b.incD = d; }
   const z = mine ? 1.45 : .8; b.incEl.classList.toggle('mine', !!mine); b.incEl.style.zoom = z; b.incEl.style.left = x / z + 'px'; b.incEl.style.top = y / z + 'px'; b.incEl.classList.toggle('new', b.incT > 0); b.incT > 0 && b.incT--;
-  b.incEl.style.display = n ? 'flex' : 'none';
+  b.incEl.style.display = d ? 'flex' : 'none';
   const hot = danger >= .72; b.tag && b.tag.classList.toggle('hot', hot);
   if (hot && (mine || tick % 2 === 0) && tick % (danger >= .85 ? 28 : 46) === 0) Sfx.beat(mine);
 }
