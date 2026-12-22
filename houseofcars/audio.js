@@ -101,8 +101,17 @@ function build(A) {
   const wl = c.createBiquadFilter(); wl.type = 'lowpass'; wl.frequency.value = 380;
   const windG = c.createGain(); windG.gain.value = 0;
   wind.connect(wl).connect(windG).connect(master);
-  for (const o of [eng, pulse, intake, whine, sq1, sq2, wob1, wob2, tyre, wind]) o.start();
-  A.nodes = { master, engineBus, eng, drive, lp, bp, pulse, intakeG, whine, whineG, sq1, sq2, sqToneG, sqG, scrubG, windG, noise };   // noise: the crack's too (UC-44.4)
+  // exhaust rumble: a sine an octave under the cycle, through the same bus, felt more than heard, fuller with throttle
+  const sub = c.createOscillator(); sub.type = 'sine'; const subG = c.createGain(); subG.gain.value = 0; sub.connect(subG).connect(engineBus);
+  // the crowd: a low hush of band-passed noise behind the strip, swelling on a win or a launch (crowd() below)
+  const cw = c.createBufferSource(); cw.buffer = noise; cw.loop = true;
+  const cb1 = c.createBiquadFilter(); cb1.type = 'bandpass'; cb1.frequency.value = 650; cb1.Q.value = 0.7;
+  const cb2 = c.createBiquadFilter(); cb2.type = 'bandpass'; cb2.frequency.value = 1700; cb2.Q.value = 0.9;
+  const flutter = c.createOscillator(), flutterD = c.createGain(); flutter.frequency.value = 9.3; flutterD.gain.value = 0.35;
+  const crowdG = c.createGain(); crowdG.gain.value = 0.012; flutter.connect(flutterD).connect(crowdG.gain);
+  cw.connect(cb1).connect(crowdG); cw.connect(cb2).connect(crowdG); crowdG.connect(master);
+  for (const o of [eng, pulse, intake, whine, sq1, sq2, wob1, wob2, tyre, wind, sub, cw, flutter]) o.start();
+  A.nodes = { master, engineBus, sub, subG, crowdG, eng, drive, lp, bp, pulse, intakeG, whine, whineG, sq1, sq2, sqToneG, sqG, scrubG, windG, noise };   // noise: the crack's too (UC-44.4)
   applyVoice(A);
   loadUi(A);
 }
@@ -131,7 +140,9 @@ export function driveSound(A, s) {
   if (A.lastGear !== null && s.gear !== A.lastGear && s.gear > 0 && A.lastGear > 0) A.shiftUntil = t + 0.12;   // a gear change
   A.lastGear = s.gear;
   const dip = t < Math.max(A.shiftUntil || 0, A.duckUntil || 0);   // the shift's dip in the note; UC-55.1 under a grind
-  const level = (0.15 + 0.25 * s.throttle) * (dip ? 0.25 : 1);
+  const bounce = s.rpm >= 6850 && s.throttle > 0.8 ? (Math.floor(t * 17) % 2 ? 0.3 : 1) : 1;   // the rev limiter: the fuel cut chops the note about 8 times a second
+  n.sub.frequency.setTargetAtTime(fc * 0.5, t, k); n.subG.gain.setTargetAtTime(s.running ? 0.22 * (0.3 + 0.7 * s.throttle) : 0, t, 0.08);
+  const level = 0.5 * (0.15 + 0.25 * s.throttle) * (dip ? 0.25 : 1) * bounce;   // 0.5: -6 dB, the engine sits near the other games (audio review 12-22)
   n.engineBus.gain.setTargetAtTime(s.running ? level : 0, t, dip ? 0.01 : 0.06);
   const revs = Math.min(1, s.rpm / 7000);
   n.bp.frequency.setTargetAtTime(380 + f * 2.4, t, 0.05);
@@ -151,7 +162,7 @@ export function driveSound(A, s) {
 export function silence(A) {
   if (!A.nodes) return;
   const t = A.ctx.currentTime, n = A.nodes;
-  for (const g of [n.engineBus.gain, n.intakeG.gain, n.whineG.gain, n.sqToneG.gain, n.sqG.gain, n.scrubG.gain, n.windG.gain]) g.setTargetAtTime(0, t, 0.05);
+  for (const g of [n.crowdG.gain, n.subG.gain, n.engineBus.gain, n.intakeG.gain, n.whineG.gain, n.sqToneG.gain, n.sqG.gain, n.scrubG.gain, n.windG.gain]) g.setTargetAtTime(0, t, 0.05);
 }
 
 export const SFX = ['gear_in_1', 'gear_in_2', 'gear_in_3', 'gear_out', 'gate', 'clutch_floor'];
@@ -196,6 +207,24 @@ export function blip(A, kind) {
   if (!b) return;
   const s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain;
   s.connect(g).connect(A.nodes.master); s.start();
+}
+// the launch bark: on the green, the drive is dumped: a low thump falling in pitch, a throat of noise and a short tyre chirp (k 0..1 = how hard)
+export function launchBark(A, k = 1) {
+  if (!A.ctx || !A.nodes) return;
+  const c = A.ctx, t = c.currentTime, n = A.nodes, v = 0.1 + 0.18 * Math.max(0, Math.min(1, k));
+  const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.3);
+  og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(v * 1.2, t + 0.01); og.gain.exponentialRampToValueAtTime(0.001, t + 0.34); o.connect(og).connect(n.master); o.start(t); o.stop(t + 0.36);
+  const src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(); src.buffer = n.noise; lp.type = 'lowpass'; lp.frequency.setValueAtTime(2600, t); lp.frequency.exponentialRampToValueAtTime(300, t + 0.4);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42); src.connect(lp).connect(g).connect(n.master); src.start(t); src.stop(t + 0.45);
+  const q = c.createOscillator(), qg = c.createGain(); q.type = 'triangle'; q.frequency.setValueAtTime(700, t); q.frequency.linearRampToValueAtTime(1050, t + 0.35);
+  qg.gain.setValueAtTime(0, t); qg.gain.linearRampToValueAtTime(0.05 * k, t + 0.05); qg.gain.exponentialRampToValueAtTime(0.001, t + 0.4); q.connect(qg).connect(n.master); q.start(t); q.stop(t + 0.42);
+  crowd(A, 0.5 * k, 1.2);
+}
+// the crowd's swell: the hush rises to level (about 0.03 to 0.14) for secs, then settles back. A win: crowd(A, 0.14, 3)
+export function crowd(A, level = 0.1, secs = 2.5) {
+  if (!A.ctx || !A.nodes) return;
+  const g = A.nodes.crowdG.gain, t = A.ctx.currentTime;
+  g.cancelScheduledValues(t); g.setTargetAtTime(Math.max(0.012, level * 0.3), t, 0.12); g.setTargetAtTime(0.012, t + secs, 0.9);
 }
 // UC-44.4 an upshift's exhaust crack: a recorded bang, sped up, low-passed and cut short as the drive is cut and comes back, louder the higher the revs it left
 // (k 0..1, the shift's rpm over the redline). One that is not loaded yet stays silent

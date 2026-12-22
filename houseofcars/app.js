@@ -15,7 +15,7 @@ import { studioEnvironment, upgradePaint, polishedTops, glowMaterial, makePost, 
 import { freeRects, fitSubject, mergeGroups, FRAME } from './lot_frame.js';            // UC-44.3: the subject framed where the panels leave room
 import { focusWeight, level, LIGHT } from './lot_light.js';                             // UC-44.3: the light follows the slide in view
 import { buildRain, wetRoad, sunTracker, overcast, buildShafts } from './weather.js';        // UC-40: rain, a wet road, a grey sky, the strip's shafts (the circuit's: fx.js makePost)
-import { makeAudio, driveSound, silence, blip, loadSfx, sfx, grind, crack } from './audio.js';
+import { makeAudio, driveSound, silence, blip, loadSfx, sfx, grind, crack, launchBark, crowd } from './audio.js';
 import { engineOf } from './engine_voice.js';                                  // UC-50.2 the engine's voice from its listing's engine line
 import { Radio } from './radio.js';                                                       // UC-27: the car radio
 import { makeWalker, stepWalker, facing, EYE_M } from './walk.js';                        // UC-28: walking the lot
@@ -2290,7 +2290,7 @@ function tickDrag(dt) {
     Chaos.stepVehicle(v, took, STEP, r.strip);
     const ev = Drag.tick(run, { dt: r.armed ? STEP : 0, distM: (v.pos[0] - r.x0) / 100, speedKmh: v.forwardSpeedCmS * 0.036, rpm: v.trans.engineRPM, gear: v.trans.target, maxRPM: c.engine.maxRPM });
     for (const e of ev) {
-      if (e === 'green') blip(audio, 'go');
+      if (e === 'green') { blip(audio, 'go'); launchBark(audio, 1); }
       if (e === 'red') blip(audio, 'count');
       if (e === 'finish') crossed = true;
     }
@@ -2430,6 +2430,7 @@ function finishMoment(r) {
   $('dfin').className = 'v-' + res.kind; $('dfin').hidden = false; document.body.classList.add('dragfin');
   if (MOTION.on && !REDUCED) { const f = $('dflash'); f.style.animationDuration = FINISH.flash_s + 's'; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }   // the photo's flash: not with Motion off
   blip(audio, res.kind === 'win' ? 'best' : res.kind === 'lose' ? 'lose' : 'lap');
+  if (res.kind === 'win') crowd(audio, 0.14, 3);
 }
 // UC-39 the traction bar (traction.js reads the driven tyres off the sim: left of the band the engine bogs, in it the tyres grip,
 // right of it they spin). Shown for the launch: staging, and until a second past 60 ft

@@ -33,7 +33,7 @@ function sample(ctx, file) {
 }
 export function createFileAudio(ctx, buffer) {
   const master = ctx.createGain();
-  master.gain.value = 0.9 * levelGain(buffer);
+  master.gain.value = 0.45 * levelGain(buffer);
   master.connect(ctx.destination);
   // listens to the song for the light show (show.js): how much bass and treble is playing right now
   const ear = ctx.createAnalyser();
@@ -47,7 +47,7 @@ export function createFileAudio(ctx, buffer) {
   // ---- reactive accompaniment: layers that grow with the lead player's streak ----
   // A limited bus (-26 dB under the song's own level) so nothing clips; ducked under cheers and on a miss; a player option mutes it.
   const layerMute = () => { try { return localStorage.getItem("jb-layers") === "off"; } catch { return false; } };
-  const bus = ctx.createGain(); bus.gain.value = 0.05 * levelGain(buffer);
+  const bus = ctx.createGain(); bus.gain.value = 0.025 * levelGain(buffer);
   const lim = ctx.createDynamicsCompressor();
   lim.threshold.value = -14; lim.knee.value = 6; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.15;
   bus.connect(lim); lim.connect(ctx.destination);
