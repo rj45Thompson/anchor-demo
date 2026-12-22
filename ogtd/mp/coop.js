@@ -3,6 +3,7 @@
 // Solo is one seat. There are no computer players, ever.
 import { newCoop, stepCoop, coopCommand, ownerOf, seatKills, MAX_SEATS, EXTRA } from '../rules/coop.js';
 import * as S from '../rules/sim.js';
+import { kindNames } from '../rules/threat.js';
 import { ELS } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import * as T from '../app/text.js';
@@ -272,7 +273,7 @@ function hud() {
   const nextN = g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave);
   set('wave', q('.wave b'), nextN > g.last ? 'Boss ' + (nextN - g.last) : `${Math.min(g.last, nextN)}/${g.last}`);
   const alive = g.creeps.filter((k) => !k.dead && !k.gone).length;
-  set('wsub', q('.wave small'), g.phase === 'break' ? `next in ${Math.ceil(g.timer)}s` : `${alive} out`);
+  set('wsub', q('.wave small'), g.phase === 'break' ? `${Math.ceil(g.timer)}s: ${nextN > g.last ? 'Boss' : kindNames(nextN).slice(0, 2).join(', ')}` : `${alive} out`);
   const pk = q('.pick'); pk.hidden = g.picks <= 0; set('pk', pk, g.picks > 0 ? `${g.picks} pick${g.picks === 1 ? '' : 's'}` : '');
   seats.forEach((s, i) => {
     const p = pilots[i], d = $(`#cseats [data-seat="${i}"]`);

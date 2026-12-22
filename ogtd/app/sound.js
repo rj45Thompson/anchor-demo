@@ -11,7 +11,7 @@ async function load(name) {
   if (name in buf) return buf[name];
   buf[name] = null;
   try {
-    const r = await fetch(new URL(`../assets/sound/${name}.ogg`, import.meta.url));
+    const r = await fetch(name.startsWith('sfx/') ? new URL(`../${name}.mp3`, import.meta.url) : new URL(`../assets/sound/${name}.ogg`, import.meta.url));
     buf[name] = await ctx.decodeAudioData(await r.arrayBuffer());
   } catch { /* a browser without Ogg plays silently */ }
   return buf[name];
@@ -28,9 +28,39 @@ export function unlock() {
   mbus = ctx.createGain(); mbus.connect(master);                // the music bus: ducked under big hits
   setInterval(heatTick, 250);
   for (const k in FX) if (k !== 'win') load(FX[k][0]);
+  for (const k in SETS) for (let i = 1; i <= SETS[k]; i++) load(`sfx/${k}-${i}`);
   const w = want; want = null; setMusic(w);
 }
+// Monster sounds: pro recordings cut by audio/tools/make_sfx.py (ogtd/sfx/). Each set has a few takes; one is picked at random.
+const SETS = { pop: 3, squish: 2, coin: 6, roar: 2, squeak: 2, banner: 1, mend: 1, unshield: 1, dive: 1, surface: 1, bossfall: 1 };
+const SET_VOL = { pop: 0.5, squish: 0.55, coin: 0.5, roar: 0.8, squeak: 0.35, banner: 0.6, mend: 0.3, unshield: 0.5, dive: 0.35, surface: 0.35, bossfall: 0.9 };
+const SET_GAP = { pop: 55, squish: 80, coin: 70, mend: 1500, dive: 160, surface: 160, unshield: 120, squeak: 150 };
+export function playSet(set) {
+  if (!ctx || muted || !SETS[set]) return;
+  const now = performance.now();
+  if (SET_GAP[set] && now - (last['s:' + set] || 0) < SET_GAP[set]) return;
+  last['s:' + set] = now;
+  const name = `sfx/${set}-${1 + Math.floor(Math.random() * SETS[set])}`, b = buf[name];
+  if (!b) { load(name); return; }
+  const s = ctx.createBufferSource(), v = ctx.createGain();
+  s.buffer = b; v.gain.value = SET_VOL[set] * (0.9 + Math.random() * 0.2); s.playbackRate.value = 0.96 + Math.random() * 0.1;
+  s.connect(v); v.connect(master); s.start();
+  if (set === 'bossfall') duck(0.4);
+}
+// What the rules report about the new monsters, as sound. Called by the view for every event.
+export function react(ev) {
+  switch (ev.e) {
+    case 'die': playSet(ev.rank === 'boss' ? 'bossfall' : ev.type === 'splitter' || ev.type === 'mini' ? 'squish' : 'pop'); if (ev.type === 'runner' || ev.type === 'flyer') playSet('squeak'); break;
+    case 'bigspawn': if (ev.rank === 'boss') playSet('roar'); break;
+    case 'wave': playSet('banner'); break;
+    case 'mend': playSet('mend'); break;
+    case 'unshield': playSet('unshield'); break;
+    case 'dive': playSet('dive'); break;
+    case 'surface': playSet('surface'); break;
+  }
+}
 export function play(k) {
+  if (k === 'coin') { playSet('coin'); return; }
   if (!ctx || muted) return;
   const now = performance.now();
   if (GAP[k] && now - (last[k] || 0) < GAP[k]) return;

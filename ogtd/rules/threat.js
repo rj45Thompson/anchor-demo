@@ -112,3 +112,8 @@ export function planWave(info, n, players) {
   });
   return { queue, gap, kinds: kindsOf(n), rank, count: queue.length };
 }
+
+// Names for the wave banner and the next-wave line: "Zippit, Puff", an elite pack as "Elite Bumble", a boss by its own name.
+export function kindNames(n) {
+  return kindsOf(n).map((k) => (k.startsWith('elite:') ? 'Elite ' + TYPES[k.slice(6)].name : TYPES[k] ? TYPES[k].name : (BOSSES.find((b) => b.id === k) || {}).name)).filter(Boolean);
+}
