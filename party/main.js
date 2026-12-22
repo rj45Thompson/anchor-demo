@@ -17,7 +17,7 @@ const SH = ['#7a1f10', '#0f3f80', '#8a6a00', '#126a3a']; const P = COLORS.map((h
 const skin = (el, url) => { el.style.borderImageSource = `url(${url})`; el.style.background = 'none'; };
 document.querySelectorAll('.btn').forEach((b) => skin(b, PW)); ['dl', 'dr', 'du', 'dd', 'ba'].forEach((i) => skin($(i), i === 'ba' ? P[0] : PD));
 $('hud').innerHTML = '<div class="chip"></div><div class="chip"></div><span id="timer"></span><div class="chip"></div><div class="chip"></div>'; $('hud').querySelectorAll('.chip').forEach((d, i) => skin(d, P[i]));
-const setHud = () => [...$('hud').querySelectorAll('.chip')].forEach((d, i) => { const sc = core ? core.score[i] : 0; d.textContent = NAMES[i] + (i >= humans ? ' BOT' : '') + ' ' + Math.floor(sc); });
+const setHud = () => [...$('hud').querySelectorAll('.chip')].forEach((d, i) => { const sc = core ? core.score[i] : 0; d.textContent = NAMES[i] + (i >= humans ? ' BOT' : '') + ' ' + (core && core.label ? core.label(i) : Math.floor(sc)); });
 $('np').innerHTML = [1, 2, 3, 4].map((n) => `<button class="btn" data-n="${n}">${n} PLAYER${n > 1 ? 'S' : ''}</button>`).join(''); document.querySelectorAll('#np .btn').forEach((b) => { skin(b, PW); b.onclick = () => { humans = +b.dataset.n; mark(); }; });
 const mark = () => document.querySelectorAll('#np .btn').forEach((b) => b.classList.toggle('on', +b.dataset.n === humans)); mark();
 $('plist').innerHTML = GAMES.map((g, i) => `<button class="btn${ready(g) ? '' : ' oven'}" data-i="${i}">${g.name}${ready(g) ? '' : '<br><small>IN THE OVEN</small>'}</button>`).join(''); document.querySelectorAll('#plist .btn').forEach((b) => { skin(b, PW); b.onclick = () => { if (b.classList.contains('oven')) return; match = new Match([GAMES[+b.dataset.i]], 1); single = true; next(); }; });
