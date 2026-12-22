@@ -279,7 +279,10 @@ export class View {
   }
   // Fit the board into the free part of the screen. Wide screens look at it sideways.
   fit() {
-    const { w, h, inset } = this;
+    const { w, h } = this;
+    const full = this.inset, wide0 = (w - full.left - full.right) > (h - full.top - full.bottom) * 1.1;
+    // a wide, short screen lets the lawn run a little under the HUD bars (they are drawn over it): half of the top and bottom inset counts
+    const k = wide0 ? 0.5 : 1, inset = { left: full.left, right: full.right, top: full.top * k, bottom: full.bottom * k };
     const aw = w - inset.left - inset.right, ah = h - inset.top - inset.bottom;
     const wide = aw > ah * 1.1;
     this.wide = wide;
@@ -288,7 +291,7 @@ export class View {
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const hx = this.cols / 2, hz = this.rows / 2;
     const pts = [];
-    for (const x of [-hx, hx]) for (const z of [-hz - 0.7, hz + 0.9]) for (const y of [0, 0.6]) pts.push(new THREE.Vector3(x, y, z));
+    for (const x of [-hx, hx]) for (const z of wide ? [-hz - 0.35, hz + 0.55] : [-hz - 0.7, hz + 0.9]) for (const y of [0, 0.6]) pts.push(new THREE.Vector3(x, y, z));
     let lo = 5, hi = 150, box = null;
     for (let i = 0; i < 26; i++) {
       const d = (lo + hi) / 2;
