@@ -137,7 +137,8 @@ const color = scenePass.getTextureNode();
 // the gun camera is a second render of the scene: PC only, a phone that ran the game anyway goes without it
 const phone = matchMedia('(pointer:coarse)').matches;
 const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'));
-const framed = storm.glass(color).add(bloom(color, 0.22, 0.28, 1.02));
+const PERF = new URLSearchParams(location.search).get('perf') || '';   // measuring: nobloom | noglass | bare
+const framed = PERF === 'bare' ? color : PERF === 'nobloom' ? storm.glass(color) : PERF === 'noglass' ? color.add(bloom(color, 0.22, 0.28, 1.02)) : storm.glass(color).add(bloom(color, 0.22, 0.28, 1.02));
 post.outputNode = phone ? framed : guncam.node(framed);
 
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 54, zoom: false, moving: 0, next: null, fps: 0};
@@ -603,8 +604,23 @@ function inspect(kind) {
   subject = null;
   if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : kind === 'b24' ? 0.8 : kind === 'spitfire' ? 2.1 : 2.4); scene.add(subject); }
 }
+// dynamic resolution: on a high-density screen the game draws at a lower pixel ratio when it cannot hold about 50 fps, and climbs back slowly
+// when it can. It never goes below 1.0, and a screen at 1.0 is left alone (?fixedres turns it off).
+const PR = [2, 1.75, 1.5, 1.25, 1].filter((p) => p <= Math.min(devicePixelRatio, 2) + 1e-6);
+const drs = {i: 0, acc: 0, n: 0, good: 0, on: PR.length > 1 && !location.search.includes('fixedres')};
+function adaptResolution(ms) {
+  if (!drs.on || S.mode !== 'play') { drs.acc = drs.n = 0; return; }
+  drs.acc += ms; if (++drs.n < 45) return;
+  const avg = drs.acc / drs.n; drs.acc = drs.n = 0;
+  if (avg > 21 && drs.i < PR.length - 1) { drs.i++; drs.good = 0; }
+  else if (avg < 15.5 && drs.i > 0 && ++drs.good >= 4) { drs.i--; drs.good = 0; }
+  else if (avg >= 15.5) drs.good = 0;
+  else return;
+  if (renderer.getPixelRatio() !== PR[drs.i]) { renderer.setPixelRatio(PR[drs.i]); resize(); }
+}
 let prev = performance.now();
 renderer.setAnimationLoop((now) => {
+  if (now - prev < 400) adaptResolution(now - prev);
   const dt = Math.min(0.05, (now - prev) / 1000);
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
   prev = now;
@@ -624,7 +640,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {restart, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {restart, drs, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
