@@ -39,14 +39,22 @@ with sync_playwright() as pw:
     tap = lambda x, y, i: (touch('touchStart', [{'x': x, 'y': y, 'id': i}] ), None)
     plan = [('punch', 0)] * 24
     touch('touchStart', stick(0, 0)); touch('touchMove', stick(sw * 0.4, 0)); page.wait_for_timeout(1500); touch('touchMove', stick(0, 0)); page.evaluate("() => { const f = __suds.g.fighters.filter(f => f.team === 1)[0]; if (f) { f.x = __suds.g.players[0].x + 1.2; f.z = __suds.g.players[0].z; } }")
-    ok = 0; rows = []
-    for i in range(12):
+    # an in-page recorder: on the very frame a blow starts it writes down the facing and where every foe stands
+    page.evaluate("""() => { window.__log = []; let last = null; const tick = () => { const g = __suds.g, p = g.players[0];
+      if (p.state === 'attack' && last !== 'attack') window.__log.push({face: p.face, foes: g.fighters.filter(f => f.team === 1 && !['ko', 'down', 'getup', 'held'].includes(f.state)).map(f => [+(f.x - p.x).toFixed(2), +(f.z - p.z).toFixed(2), f.state])});
+      last = p.state; requestAnimationFrame(tick); }; tick(); }""")
+    N = int(os.environ.get('N', 50)); bad = []
+    for i in range(N):
         side = 1 if i % 2 else -1
-        page.evaluate("(side) => { const g = __suds.g, p = g.players[0], es = g.fighters.filter(f => f.team === 1 && f.state !== 'ko'); p.face = -side; if (es[0]) { es[0].x = p.x + side * 1.0; es[0].z = p.z; es[0].state = 'idle'; } if (es[1]) { es[1].x = p.x - side * 3.0; es[1].z = p.z; } }", side)
-        touch('touchStart', stick(0, 0) + [{'x': px, 'y': py_, 'id': 2}]); page.wait_for_timeout(100)
-        face = page.evaluate("() => { const g = __suds.g, p = g.players[0], o = g.fighters.filter(f => f.team === 1 && f.state !== 'ko' && f.state !== 'down' && f.state !== 'getup').sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; return o ? (Math.sign(o.x - p.x) === p.face ? 1 : -1) : 1; }"); shot(); page.wait_for_timeout(120); shot(); touch('touchEnd', []); page.wait_for_timeout(500)
-        rows.append(face); ok += face == 1
-    print('facing near foe with no stick:', ok, 'of 12', rows)
+        page.evaluate("(side) => { const g = __suds.g, p = g.players[0], es = g.fighters.filter(f => f.team === 1 && f.state !== 'ko'); p.hp = 999; p.face = -side; p.state === 'attack' || 0; if (es[0]) { es[0].x = p.x + side * 1.0; es[0].z = p.z; es[0].state = 'idle'; es[0].hp = 999; } if (es[1]) { es[1].x = p.x - side * 3.0; es[1].z = p.z; } }", side)
+        n0 = page.evaluate("() => window.__log.length")
+        touch('touchStart', stick(0, 0) + [{'x': px, 'y': py_, 'id': 2}]); page.wait_for_timeout(160)
+        if i < 6: shot()
+        touch('touchEnd', []); page.wait_for_timeout(450)
+        for e in page.evaluate("(n) => window.__log.slice(n)", n0)[:1]:
+            near = sorted([f for f in e['foes'] if abs(f[0]) > 0.2 and abs(f[1]) < 1.0], key=lambda f: abs(f[0]))
+            if near and (1 if near[0][0] > 0 else -1) != e['face']: bad.append((i, side, e))
+    print('facing nearest foe with no stick, real touch:', N - len(bad), 'of', N); [print('  MISS', b) for b in bad[:5]]
     try: touch('touchEnd', [])
     except Exception: pass
     info = page.evaluate("() => ({hp: __suds.g.players[0].hp, foes: __suds.g.fighters.filter(f => f.team === 1).length, area: __suds.g.area})")

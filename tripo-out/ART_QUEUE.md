@@ -8,3 +8,4 @@ Suds & Thunder | gang lieutenant boss | "tall gang lieutenant in long coat with 
 Suds & Thunder | tower props: scaffold section, fire escape | "metal fire escape ladder section", "scaffold frame with planks" | 5k each | tower street set dressing | 2
 Suds & Thunder | pit props: cage fence, tyre stack, oil drum | "chain-link fence panel", "stack of worn tyres", "rusty oil drum" | 3k each | pit street set dressing + breakables | 2
 Suds & Thunder | ledger props: desk, shredder, filing cabinet | "office desk", "paper shredder", "metal filing cabinet" | 3k each | ledger street set dressing + breakables | 3
+Suds & Thunder | painted hit-spark sprite sheet (street neon, not stars) | 4x2 sheet of thin painted impact streaks + a ring flash, cyan/magenta/amber, transparent | 1024x512 | replaces the particle sparks; matches the painted walls | 2

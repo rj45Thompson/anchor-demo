@@ -771,7 +771,6 @@ export class View {
       if (e.type === 'hit') {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
         this.feel.hit(power, dir);
-        if (p && p.actor.state !== 'ragdoll' && p.actor.clips?.slip_left) p.actor.playLayer((e.dir || 1) * (p.f?.face || 1) > 0 ? 'slip_left' : 'slip_right', {fade: 0.04, hitIn: 0.1});   // the head snaps away from the blow, on top of the legs
         if (p && p.actor.state !== 'ragdoll') p.actor.hit({part: e.move === 'jab' || e.move === 'cross' ? 'jaw' : PART_HIT[e.zone] || 'body', dir, power: 0.8 + 0.2 * power});
       }
       if (e.type === 'hit' && this.fx) {
