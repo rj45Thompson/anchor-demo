@@ -84,18 +84,18 @@ function noise(dest, t0, dur, vol, hp) {
   const n = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain(); n.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp;
   v.gain.setValueAtTime(vol, t0); v.gain.exponentialRampToValueAtTime(.0001, t0 + dur); n.connect(f); f.connect(v); v.connect(dest); n.start(t0, Math.random() * .5); n.stop(t0 + dur + .02);
 }
-const ROOTS = [0, -4, -7, -5], ARP = [0, 3, 7, 12, 7, 3, 10, 7];
+const ROOTS = [0, -4, -7, -5], ARP = [0, 3, 7, 12, 7, 3, 10, 7], GATE = [2, 0, 0, 1, 0, 1, 2, 0, 1, 0, 2, 0, 0, 1, 0, 1];
 function sched() {
   if (!AC || AC.state !== 'running') return;
   if (nextT < AC.currentTime - .3) nextT = AC.currentTime + .05;
   while (nextT < AC.currentTime + .12) {
     const s = step16, bar = s >> 4, t0 = nextT, z = ZONES[zone % 4], root = 55 * 2 ** ((ROOTS[bar % 4] + z.key) / 12), live = state === 'play';
     if (s % 4 === 0) { tone(L.kick, 130, 'sine', t0, .2, 1, 42); beatAt = performance.now() + (t0 - AC.currentTime) * 1000; }
-    if (s % 2 === 0) tone(L.bass, root * (s % 8 === 6 ? 2 : 1), 'sawtooth', t0, .2, .5);
-    if (s % 2 === 1) noise(L.hat, t0, .035, .5, 7500); if (s % 8 === 6) noise(L.hat, t0, .12, .35, 6000);
-    tone(L.arp, root * 4 * 2 ** (ARP[s % 8] / 12), 'square', t0, .11, .22);
+    if (s % 4 === 0 || s % 16 === 6 || s % 16 === 14) tone(L.bass, root * (s % 16 === 14 ? 1.5 : 1), 'sawtooth', t0, .28, .5);
+    if (L.hat.gain.value > .03) { if (s % 4 === 2) noise(L.hat, t0, .035, .5, 7500); if (s % 8 === 6) noise(L.hat, t0, .12, .35, 6000); }   // a muted layer costs nothing: no voices are created for it
+    if (GATE[s % 16] && L.arp.gain.value > .03) tone(L.arp, root * 4 * 2 ** (ARP[(s + (bar % 2) * 3) % 8] / 12 + (s % 16 === 10 ? 1 : 0)), 'square', t0, .16, GATE[s % 16] === 2 ? .26 : .17);   // a phrase with rests and accents, not a stream of identical 16ths
     if (s % 16 === 0) for (const r of [1, 1.5, 1.19]) tone(L.pad, root * 2 * r, 'sawtooth', t0, 1.8, .13);
-    if (s % 4 === 2) tone(L.lead, root * 8 * 2 ** ([0, 7, 12, 10][bar % 4] / 12), 'triangle', t0, .22, .45);
+    if (s % 4 === 2 && L.lead.gain.value > .03) tone(L.lead, root * 8 * 2 ** ([0, 7, 12, 10][bar % 4] / 12), 'triangle', t0, .22, .45);
     nextT += 60 / (138 + Math.min(14, inten * 14)) / 4; step16++;
   }
 }
