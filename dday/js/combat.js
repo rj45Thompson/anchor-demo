@@ -160,12 +160,12 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   // and their skins give off a little light of their own, enough to read as aeroplanes up close
   let cut = false;   // a cutscene or kill-cam camera is looking: the cockpit glass shows
   const lit = new Map();
-  const skinK = uniform(0.85), rimK = uniform(0.35), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
+  const skinK = uniform(1.2), rimK = uniform(0.8), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
   const litSkin = (mat) => {
     if (!lit.has(mat)) {
       const c = mat.clone();
       if (c.emissive && !c.transparent) {
-        c.emissive.set(0x7f92b8); c.emissiveMap = c.map || null; c.emissiveIntensity = 0.85;
+        c.emissive.set(0x7f92b8); c.emissiveMap = c.map || null; c.emissiveIntensity = 1.2;
         // moon and starlight on the skin: one shared rim (fresnel) for every fighter, brighter as the reticle nears one, no lights per plane
         if (!c.map) c.emissiveNode = tslColor(0x7f92b8).mul(skinK).add(tslColor(0xbcd2ff).mul(pow(tslFloat(1).sub(saturate(dot(normalView, positionViewDirection))), 3)).mul(rimK));
       }
@@ -246,7 +246,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
     get cut() { return cut; },
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
-    veil(skin, glow) { glintK = glow; skinK.value = 0.85 * skin; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = 0.85 * skin; },
+    veil(skin, glow) { glintK = glow; skinK.value = 1.2 * skin; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = 1.2 * skin; },
     // the play script holds this at 0 or 1 to read a frame; null is the real, intermittent sun
     forceGlint: null,
     glints: () => [...planes].map(([id, g]) => ({id, opacity: g.userData.flash.visible ? g.userData.flash.material.opacity : 0})),
@@ -329,11 +329,13 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
             }
           }
         }
-        // far off, the exhaust is only a faint ember: he is meant to be hard to find
+        // far off the exhaust is still a warm point you can follow, and the airframe is drawn a little larger than true size so it never shrinks below
+        // about half a degree across: a real gunner's eye does the same with a bright aircraft against dark sky
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
         gl.visible = e.state !== 'down';
-        gl.material.opacity = glintK * (0.55 - 0.33 * far) * (0.7 + 0.3 * Math.sin(clock * 9 + e.ph) ** 2);
-        gl.scale.setScalar(0.013);
+        gl.material.opacity = glintK * (0.8 - 0.1 * far) * (0.75 + 0.25 * Math.sin(clock * 9 + e.ph) ** 2);
+        gl.scale.setScalar(0.014 + 0.014 * far);
+        g.scale.setScalar(Math.min(2.4, Math.max(1, Math.hypot(...e.p) * 0.0105 / 10.5)));
         const fl = g.userData.flash, flash = this.forceGlint ?? glintFlash(clock, e.ph);
         fl.material.opacity = far * flash * glintK;
         fl.visible = fl.material.opacity > 0.02 && e.state !== 'down';
@@ -371,7 +373,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       // the rim brightens as the reticle nears a fighter (visual only)
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
-      rimK.value += ((0.35 + 1.1 * near) * glintK - rimK.value) * Math.min(1, dt * 8 + 0.02);
+      rimK.value += ((0.8 + 1.1 * near) * glintK - rimK.value) * Math.min(1, dt * 8 + 0.02);
       let n = 0;
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];
@@ -396,10 +398,12 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         const d = -v.z;
         p.project(camera);
         if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) continue;
-        const size = Math.min(230, Math.max(34, 13 / d * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.25));
+        const size = Math.min(230, Math.max(46, 13 / d * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.25));
         const el = marks[n++];
         el.hidden = false;
         el.style.width = size + 'px'; el.style.height = size * 0.7 + 'px';
+        // a slow pulse far off, quickening as he closes; the far ones are a little fainter, the near ones solid
+        el.style.animationDuration = (0.5 + Math.min(1.6, d / 1100)).toFixed(2) + 's';
         el.style.transform = `translate(${(p.x + 1) / 2 * innerWidth - size / 2}px, ${(1 - p.y) / 2 * innerHeight - size * 0.35}px)`;
         const t = Math.round(Math.hypot(...e.p) / 10) * 10 + ' m';
         if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;

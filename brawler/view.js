@@ -167,7 +167,8 @@ function animate(p, f, dt) {
     if (a.layered) a.stopLayer();
     if (fresh || p.was !== 'attack') {
       const m = MOVES[f.move];
-      a.play(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
+      p.kickN = (p.kickN || 0) + (f.move === 'kick' ? 1 : 0);   // the roundhouse and the left-leg kick take turns, so a run of kicks is not one pose
+      a.play(f.move === 'kick' && p.kickN % 2 ? 'kick_left' : STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
       p.clip = null; if (p.sm) p.sm.state = null;
     }
   } else if (a.state !== 'ragdoll') {
@@ -770,6 +771,7 @@ export class View {
       if (e.type === 'hit') {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
         this.feel.hit(power, dir);
+        if (p && p.actor.state !== 'ragdoll' && p.actor.clips?.slip_left) p.actor.playLayer((e.dir || 1) * (p.f?.face || 1) > 0 ? 'slip_left' : 'slip_right', {fade: 0.04, hitIn: 0.1});   // the head snaps away from the blow, on top of the legs
         if (p && p.actor.state !== 'ragdoll') p.actor.hit({part: e.move === 'jab' || e.move === 'cross' ? 'jaw' : PART_HIT[e.zone] || 'body', dir, power: 0.8 + 0.2 * power});
       }
       if (e.type === 'hit' && this.fx) {

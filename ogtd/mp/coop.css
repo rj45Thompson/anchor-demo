@@ -1,0 +1,51 @@
+/* Co-op: one shared map, a plate of shared numbers, one small panel per player, and buttons for the seat at this screen.
+   Frames and buttons are the game's own images (assets/ui), as in style.css: no CSS-drawn pills, gradients or emoji. */
+body.coop { background: #1a1208; }
+#cstats, #cseats, #cbar { position: fixed; z-index: 4; }
+.plate { border: solid transparent; border-width: 12px; border-image: url(../assets/ui/panel.webp) 52 / 12px stretch; box-shadow: inset 0 0 0 200px rgba(26, 17, 6, .93); background-clip: padding-box; }
+#cstats { top: calc(4px + env(safe-area-inset-top)); left: 4px; right: 4px; height: 60px; display: flex; gap: 6px; align-items: center; padding: 0 2px; }
+#cstats .n { display: flex; flex-direction: column; min-width: 0; line-height: 1.05; flex: 1; }
+#cstats .n i { font-style: normal; font-size: 9px; letter-spacing: .12em; color: #c9a864; text-transform: uppercase; }
+#cstats .n b { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#cstats .gold b { color: #ffd34d; } #cstats .lives b { color: #ff7a66; }
+#cstats .wave { flex: 1.5; } #cstats .wave small { font: 600 10px Georgia, serif; color: #d8c493; white-space: nowrap; }
+#cstats .pick { flex: none; align-self: center; font: 700 10px Cinzel, serif; color: #1a1208; background: #ffd34d; padding: 3px 5px; border: 0; min-height: 0; box-shadow: none; border-image: none; }
+#bPause { flex: none; min-width: 64px; min-height: 44px; font-size: 12px; border-width: 8px 14px; border-image-width: 8px 14px; }
+
+#cseats { left: 4px; right: 4px; bottom: calc(112px + env(safe-area-inset-bottom)); height: 84px; display: grid; gap: 4px; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); }
+body.nobar #cseats { bottom: calc(4px + env(safe-area-inset-bottom)); }
+.cp { max-height: 96px; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; padding: 0 1px; font: 700 11px/1.2 Cinzel, Georgia, serif; color: #f6e7c1;
+  border: solid transparent; border-width: 7px; border-image: url(../assets/ui/card.webp) 42 / 7px stretch; box-shadow: inset 0 0 0 200px #2b1c0a, 0 0 0 2px var(--me); background-clip: padding-box; }
+.cp .nm { color: var(--me); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+.cp .nm small { font: 400 9px Georgia, serif; color: #b89d63; margin-left: 3px; }
+.cp .l1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffe9a8; }
+.cp .l2 { font: 400 10px Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #b6ff7a; }
+.cp .l2.no { color: #ff9a80; }
+.cp .l3 { font: 400 10px Georgia, serif; color: #e0cc9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp.gone { border-image-source: url(../assets/ui/card_off.webp); color: #a99a78; }
+
+#cbar { left: 4px; right: 4px; bottom: calc(4px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#cbar .btn { min-height: 48px; min-width: 44px; font-size: 12px; border-width: 8px 10px; border-image-width: 8px 10px; white-space: nowrap; overflow: hidden; padding: 0; }
+#cbar .btn.sell { color: #ffb0a0; }
+
+/* a phone held sideways, or any wide screen: actions on the left, players on the right */
+body.wide #cstats { left: 92px; right: 212px; }
+body.wide #cbar { top: calc(4px + env(safe-area-inset-top)); bottom: calc(4px + env(safe-area-inset-bottom)); left: 4px; right: auto; width: 84px; grid-template-columns: 1fr; grid-auto-rows: minmax(44px, 1fr); max-height: 330px; }
+body.wide.nobar #cstats { left: 4px; }
+body.wide #cseats { top: calc(4px + env(safe-area-inset-top)); bottom: calc(4px + env(safe-area-inset-bottom)); left: auto; right: 4px; width: 204px; height: auto; grid-template-columns: 1fr; grid-auto-rows: minmax(0, 96px); align-content: start; }
+
+.modal.coopmenu .panel { width: min(760px, 100%); }
+.modal.coopmenu .logo span { font-size: 40px; } .modal.coopmenu .logo { font-size: 24px; }
+.coopmenu .seats { flex-wrap: wrap; }
+.coopmenu .seat { min-width: 120px; flex: 1 1 120px; }
+.coopmenu .seat .btn { margin-top: 4px; min-height: 44px; font-size: 11px; width: 100%; border-width: 8px 8px; border-image-width: 8px 8px; }
+.coopmenu .btn { min-height: 44px; }
+.coopmenu .btn.big { min-height: 52px; }
+.coopmenu .how { font: 400 12px/1.4 Georgia, serif; color: #e8d5a4; text-align: left; margin: 6px 0; }
+.coopmenu .how b { color: #ffe9a8; font-family: Cinzel, serif; }
+@media (max-height: 520px) { .coopmenu .qrbox canvas { width: 120px; height: 120px; } .coopmenu .sub, .coopmenu .how { margin: 3px 0; } }
+
+.coopmenu .seats { flex-wrap: nowrap; gap: 4px; }
+.coopmenu .seat { min-width: 0; flex: 1 1 0; padding: 2px 0; }
+.coopmenu details.howto summary { font: 700 13px Cinzel, Georgia, serif; color: #c9a864; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.coopmenu .go.stick { position: sticky; bottom: 0; margin-top: 8px; padding: 6px 0 2px; background: #1a1208; }

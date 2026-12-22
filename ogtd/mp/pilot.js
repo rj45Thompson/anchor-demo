@@ -6,7 +6,7 @@ import * as T from '../app/text.js';
 import { LADDER, sentAlive, VERSUS } from '../rules/match.js';
 
 export const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9 };
-export const COLORS = ['#4aa3ff', '#ff9d2e'];
+export const COLORS = ['#4aa3ff', '#ff9d2e', '#5fd45a', '#e66bff'];   // blue, orange, green, magenta: players 1 to 4 (the couch match uses the first two)
 export const WHY = { gold: 'Not enough gold', element: 'You need that element first', essence: 'You need an essence', lane: 'That is the road', taken: 'Something is already there', outside: 'Outside the field', blocks: 'That would block the road', reserved: 'That spot has to stay open', creep: 'An enemy is standing there', sealed: 'That would trap enemies', max: 'That element is already on its way', picks: 'No element picks left', tower: 'Wait for it to finish building', phase: 'The wave is already here', lost: 'Your castle has fallen', over: 'The game is over', stock: 'None of those to send yet', crowd: `${VERSUS.maxAlive} of yours are out already` };
 
 export function choices(g) {
@@ -64,7 +64,7 @@ export class Pilot {
     if (g.phase === 'lost') return this.say(WHY.lost);
     const t = towerAt(g, this.cx, this.cy);
     if (this.menu === 'elements') {
-      if (b === BTN.A) { const e = ELS[this.el]; return run({ c: 'pick', el: e }, (r) => { this.say(r.instant ? `${T.EL_NAME[e]} is yours` : `A ${T.EL_NAME[e]} guardian is coming`); this.menu = null; }); }
+      if (b === BTN.A) { const e = ELS[this.el]; return run(g.auto && !g.towers.length && !g.picks && e !== g.auto ? { c: 'swap', el: e } : { c: 'pick', el: e }, (r) => { this.say(r.instant ? `${T.EL_NAME[e]} is yours` : `A ${T.EL_NAME[e]} guardian is coming`); this.menu = null; }); }
       if (b === BTN.B) { this.el = (this.el + 1) % 6; return; }
       if (b === BTN.X) { this.menu = null; return; }
       if (b !== BTN.RB && b !== BTN.LT && b !== BTN.RT) return;
@@ -105,7 +105,7 @@ const gold = (n) => `<i class="coin">${T.fmt(n)}</i>`;
 function card(view, def, price, on, why, key) {
   return `<div class="pick${on ? ' on' : ''}${why ? ' no' : ''}"${key != null ? ` data-pick="${key}"` : ''}><img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}${gold(price)}${why ? `<em>${why}</em>` : ''}</span></div>`;
 }
-const lack = (g, def) => !S.meets(g, def) ? 'needs ' + T.recipe(def) : g.essence < def.essence ? 'needs an essence' : g.gold < S.priceOf(g, def) ? 'need ' + T.fmt(S.priceOf(g, def) - g.gold) + ' more' : '';
+export const lack = (g, def) => !S.meets(g, def) ? 'needs ' + T.recipe(def) : g.essence < def.essence ? 'needs an essence' : g.gold < S.priceOf(g, def) ? 'need ' + T.fmt(S.priceOf(g, def) - g.gold) + ' more' : '';
 
 // The part of a player's panel that follows their square.
 export function contextHtml(p, g, view) {

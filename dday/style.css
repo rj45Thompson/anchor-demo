@@ -11,6 +11,13 @@ body.booting #boot { display: grid; }
 .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: flex-start; padding: 0 6vw; }
 #age:not([hidden]) { display: flex; justify-content: center; z-index: 80; }
 #age h2 { font-size: 30px; color: var(--amber); line-height: 1.15; }
+/* the gate sits on a real crew photograph, as the loading screen does; the title card shows it as a plate on tall screens */
+#age { background: linear-gradient(#0007, #000b), url(art/plate-smoke.jpg) center / cover; }
+#age .card { box-shadow: 0 0 0 2px #0008, 0 12px 40px #000; }
+.plate { margin: 0; }
+.plate img { display: block; width: 100%; aspect-ratio: 16 / 6; object-fit: cover; object-position: 50% 38%; border: 3px solid #8a7640; filter: sepia(.3) contrast(1.08) brightness(.9); }
+.plate figcaption { font-size: 11px; letter-spacing: .05em; color: #8d897b; text-align: right; margin-top: 2px; }
+@media (max-height: 640px) { .plate { display: none; } }
 body[data-mode=title] #title, body[data-mode=pause] #pause, #pcOnly:not([hidden]) { display: flex; }
 #pause, #pcOnly { justify-content: center; }
 #pause { background: #000a; }
@@ -100,6 +107,9 @@ body.touch #gauges { right: 8px; bottom: 8px; width: min(300px, 40vw); }
   .card h1 { font-size: 76px; }
   body.touch #gauges { width: 62vw; }
 }
+/* depth in the cockpit: the edges of the view fall into the dark of the turret, a faint cold bounce of moonlight on the glass */
+#hud::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse 78% 74% at 50% 46%, #0000 52%, #000a 100%), linear-gradient(172deg, #9fb4e012 0, #0000 22%); }
+body.cine #hud::before, body.coop #hud::before { display: none; }
 #guncam { position: absolute; right: 14px; top: 14px; width: min(400px, 28vw); }
 #guncam div { aspect-ratio: 16 / 10; box-shadow: 0 0 0 2px #8a7640, 0 0 0 7px #1f2119, 0 0 0 8px #96834c; }
 #guncam b { position: absolute; left: 8px; top: 6px; font: 11px var(--stencil); font-weight: 400; letter-spacing: .24em; color: var(--amber); text-shadow: 0 1px 0 #000; }
@@ -178,11 +188,33 @@ body.cine .bandit, body.coop .bandit { display: none; }
 /* Phone layout: Fire under the right thumb, guns under the left, Pause in the top corner, all clear of the notch and home bar. */
 body.touch #tFire { top: auto; right: calc(env(safe-area-inset-right) + 14px); bottom: calc(env(safe-area-inset-bottom) + 12px); opacity: .7; }
 body.touch #tFire:active { opacity: 1; }
+/* bigger thumbs: Fire and the gun list are the two things a phone player hits all game */
+body.touch #tFire { min-width: 150px; min-height: 124px; font-size: 26px; }
+body.touch #stations button { min-width: 128px; min-height: 56px; font-size: 16px; }
+body.touch #stations { gap: 6px; }
+
 body.touch #tPause { right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 8px); min-height: 44px; opacity: .8; }
 body.touch #stations { left: calc(env(safe-area-inset-left) + 10px); bottom: calc(env(safe-area-inset-bottom) + 6px); }
-body.touch #gauges { right: calc(env(safe-area-inset-right) + 136px); bottom: calc(env(safe-area-inset-bottom) + 6px); width: min(250px, 31vw); }
+body.touch #gauges { right: calc(env(safe-area-inset-right) + 172px); bottom: calc(env(safe-area-inset-bottom) + 6px); width: min(250px, 31vw); }
 @media (orientation: portrait) {
   body.touch #tFire { bottom: calc(env(safe-area-inset-bottom) + 172px); }
   body.touch #gauges { right: 8px; width: 60vw; }
 }
 @media (orientation: landscape) { body.touch:not(.coop) #officer { left: calc(env(safe-area-inset-left) + 124px) !important; top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 6px); width: 128px !important; } }
+
+/* the markers breathe, so a still fighter on a dark sky is still found */
+.bandit { animation: bpulse 1.2s ease-in-out infinite; }
+@keyframes bpulse { 0%, 100% { scale: 1; opacity: .72; } 50% { scale: 1.14; opacity: 1; } }
+.arrow { animation: apulse .9s ease-in-out infinite; }
+@keyframes apulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bandit, .arrow { animation: none; } }
+/* portrait: gauges go to a strip under the gun name, the guns sit in a row bottom-left, Fire stays under the right thumb */
+@media (orientation: portrait) {
+  body.touch #gauges { top: 46px; bottom: auto; right: 50%; transform: translateX(50%); width: min(94vw, 420px); opacity: .92; }
+  body.touch #stations { flex-direction: row; left: 8px; bottom: calc(env(safe-area-inset-bottom) + 12px); }
+  body.touch #stations button { min-width: 0; padding: 0 10px; }
+  body.touch #stations button b { margin-right: 4px; }
+  body.touch #tFire { min-width: 130px; min-height: 130px; }
+  body.touch #calls { top: 150px; width: 92vw; }
+  body.touch #stName { top: 8px; }
+}
