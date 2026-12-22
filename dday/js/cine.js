@@ -2,6 +2,7 @@
 // A segue has its own camera and, where aircraft have to move, its own copies of them. While one plays S.mode is 'cine' and main.js's step
 // returns before anything of the battle runs, so afterwards the run is exactly as it was. Any click or key skips. ?nocine turns them all off.
 import {glassMat} from './combat.js';
+import {seenFilm, markFilm} from './seen.js';
 import * as THREE from 'three';
 import {STATIONS, dirOf} from './rules.js';
 import {makeMount} from './guns.js';
@@ -466,6 +467,8 @@ export function makeCine(o) {
       return true;
     },
     intro() {
+      if (seenFilm('intro')) return;   // the intro film plays once per device; a repeat visit is on the guns at once
+      markFilm('intro');
       battle = o.battle(); seen = new Set(); killAt = -1;
       begin('intro', intro);
     },

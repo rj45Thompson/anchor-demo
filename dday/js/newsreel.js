@@ -1,9 +1,12 @@
 // The newsreel: real 1944 combat film, shown once between "Man the guns" and the run. Any way it ends, the run starts.
+import {seenFilm, markFilm} from './seen.js';
 const SRC = new URL('../video/raid.mp4', import.meta.url).href;
 const VOL = {quiet: 0.4, normal: 0.7, loud: 1};
 
 export function makeNewsreel({S, sound, lock, start, pause}) {
   if (new URLSearchParams(location.search).has('noclip')) return {play: start, skip() {}};
+  // a repeat visit goes straight to the guns: the film plays once per device (?film plays it again)
+  if (seenFilm('reel')) return {play: start, skip() {}};
   const css = document.createElement('style');
   css.textContent = `#reel { position: fixed; inset: 0; z-index: 60; background: #000; display: none; }
     body[data-mode=clip] #reel { display: block; }
@@ -39,7 +42,7 @@ export function makeNewsreel({S, sound, lock, start, pause}) {
     document.activeElement?.blur?.();
     S.mode = 'clip';
     document.body.dataset.mode = 'clip';
-    t0 = performance.now();
+    t0 = performance.now(); markFilm('reel');
     sound.wake(); sound.mood('paused');
     // the mouse is taken now, on the click, so it is already held when the film runs out
     lock();

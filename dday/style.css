@@ -78,7 +78,7 @@ body.touch #tFire { right: 14px; top: 34%; min-width: 108px; min-height: 92px; }
 body.touch #tPause { right: 14px; top: 10px; font-size: 13px; border-width: 10px; border-image-width: 10px; }
 body.touch #keys { display: none; }
 body.touch #calls { top: 40px; width: min(270px, 40vw); }
-body.touch #calls p { font-size: 11px; }
+body.touch #calls p { font-size: 12px; }
 body.touch #calls p:not(:last-child) { display: none; }
 body.touch #stName { font-size: 13px; top: 12px; }
 body.touch #stations { bottom: 10px; left: 10px; }
@@ -138,12 +138,22 @@ body.coop #calls { left: 50%; transform: translateX(-50%); top: 10px; width: min
 body.coop #calls p:not(:last-child) { display: none; }
 body.coop #skip { top: auto; bottom: 110px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* the title: one big START, the rest small beneath it */
+.btn.start { font-size: 44px; padding: 6px 30px; letter-spacing: .14em; }
+.more { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.more .btn { font-size: 14px; border-width: 9px; border-image-width: 9px; padding: 0 6px; min-height: 36px; }
+#goal .short { display: none; }
+/* the orders and the intercom never sit on each other: while a crewman talks, the orders wait */
+body:has(#chatter.on) #goal { opacity: 0; transition: opacity .2s; }
+body.touch:has(#chatter.on) #calls { display: none; }
 .pair .btn { font-size: 15px; }
 body.coop #calls { top: auto; bottom: 112px; width: min(380px, 34vw); }
 #goal { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(420px, 31vw); border: 14px solid transparent; border-image: url(art/panel.png) 34 fill / 14px; padding: 3px 8px; text-align: center; font-size: 18px; line-height: 1.4; color: var(--paper); }
 #goal[hidden] { display: none; }
 body.cine #goal { display: none; }
-body.touch #goal { font-size: 12px; top: 16%; width: min(300px, 38vw); }
+body.touch #goal { font-size: 13px; top: 15%; width: auto; max-width: 56vw; padding: 0 8px; white-space: nowrap; }
+body.touch #goal .long { display: none; }
+body.touch #goal .short { display: inline; }
 #blast { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 50%, #ffd28ab3, #ff7a1a40 55%, #ff7a1a00 85%); mix-blend-mode: screen; }
 #dread { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 62% 66% at 50% 50%, #0000 38%, #2a0300d9 100%); }
 #shame { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: min(720px, 90vw); border: 22px solid transparent; border-image: url(art/panel.png) 34 fill / 22px; padding: 6px 12px; text-align: center; font: 40px/1.15 var(--stencil); letter-spacing: .12em; color: #ff5b3d; text-shadow: 0 3px 0 #000c; }

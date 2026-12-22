@@ -2,9 +2,9 @@
 import {FLAK} from './rules.js';
 
 const CUES = [
-  {at: 2.5, secs: 6, clip: 'order', text: 'Gentlemen, your target for tonight: the rail yards behind Normandy. Not one German train reaches those beaches.'},
-  {at: FLAK.from, secs: 5.5, clip: 'flak', text: 'You will meet flak from here in. Hold your formation. Nobody turns for home.'},
-  {at: 300, secs: 6, clip: 'bombs', text: 'On the bomb run you fly straight and level until it is done. Gunners, keep them off the bombardier.'},
+  {at: 2.5, secs: 6, clip: 'order', short: 'Target: the rail yards.', text: 'Gentlemen, your target for tonight: the rail yards behind Normandy. Not one German train reaches those beaches.'},
+  {at: FLAK.from, secs: 5.5, clip: 'flak', short: 'Flak ahead. Hold formation.', text: 'You will meet flak from here in. Hold your formation. Nobody turns for home.'},
+  {at: 300, secs: 6, clip: 'bombs', short: 'Bomb run. Keep them off.', text: 'On the bomb run you fly straight and level until it is done. Gunners, keep them off the bombardier.'},
 ];
 const LATE = 8;   // a cue the clock has run this far past is stale and is not shown
 
@@ -18,16 +18,28 @@ export function makeOfficer() {
     #officer video { display: block; width: 100%; height: 100%; object-fit: cover; filter: sepia(.45) contrast(1.08) brightness(.95) saturate(.8); animation: officer-flicker 1.7s steps(6) infinite; }
     #officer div::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, #0000 55%, #000a 100%); }
     @keyframes officer-flicker { 0%, 100% { opacity: 1; } 34% { opacity: .9; } 67% { opacity: .96; } }
+    #officer .brief { display: none; }
+    body.touch:not(.coop) #officer .brief { display: inline; }
     #officer p { padding: 6px 2px 2px; font-size: 14px; line-height: 1.35; text-align: center; color: var(--paper); }
     body.coop #officer { left: 50%; top: 10px; transform: translateX(-50%); width: min(210px, 15vw, 26vh); }
     body.coop #officer p { font-size: 12px; }
-    body.touch:not(.coop) #officer { left: 10px; top: 36%; width: min(170px, 24vw); }
-    body.touch #officer p { font-size: 10px; }`;
+    body.touch:not(.coop) #officer { left: 10px; top: 30%; width: min(240px, 30vw); display: grid; grid-template-columns: 56px 1fr; gap: 0 6px; align-items: center; border-width: 8px; border-image-width: 8px; pointer-events: auto; }
+    body.touch:not(.coop) #officer[data-off] { display: none; }
+    body.touch:not(.coop) #officer b { display: none; }
+    body.touch:not(.coop) #officer p { padding: 0; font-size: 12px; text-align: left; line-height: 1.25; }
+    body.touch:not(.coop) #officer p .full { display: none; }
+    body.touch:not(.coop) #officer.open { width: min(260px, 40vw); grid-template-columns: 1fr; }
+    body.touch:not(.coop) #officer.open p .full { display: inline; } body.touch:not(.coop) #officer.open p .brief { display: none; }
+    body.touch:not(.coop) #officer.open div { display: none; }
+    body.touch:not(.coop) #officer p::after { content: ' +'; color: var(--amber); }
+    body.touch:not(.coop) #officer.open p::after { content: ' (tap to fold)'; color: #8d897b; font-size: 11px; }
+    body.touch #officer p { font-size: 12px; }`;
   const box = document.createElement('aside');
   box.id = 'officer';
   box.innerHTML = '<b>ORDERS</b><div></div><p></p>';
   document.head.append(css);
   document.querySelector('#hud').append(box);
+  box.onclick = () => box.classList.toggle('open');
   const clips = CUES.map((c) => {
     const v = document.createElement('video');
     Object.assign(v, {muted: true, loop: true, playsInline: true, preload: 'auto'});
@@ -41,7 +53,7 @@ export function makeOfficer() {
   function drop() {
     cur.v.pause();
     cur = null;
-    box.classList.remove('on');
+    box.classList.remove('on', 'open');
   }
   return function update(battle, mode, dt) {
     if (battle !== run) { run = battle; shown = new Set(); if (cur) drop(); }
@@ -56,7 +68,8 @@ export function makeOfficer() {
       if (cur) drop();
       cur = {v, t: c.secs};
       box.querySelector('div').replaceChildren(v);
-      box.querySelector('p').textContent = c.text;
+      box.querySelector('p').innerHTML = '<span class="brief"></span><span class="full"></span>';
+      box.querySelector('.brief').textContent = c.short; box.querySelector('.full').textContent = c.text;
       v.currentTime = 0;
     });
     if (!cur) return;

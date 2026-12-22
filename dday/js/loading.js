@@ -1,10 +1,11 @@
 // While the game loads: a few seconds of real film, a B-17 crewman having a smoke, and the word LOADING with a bar. There is nothing to skip
 // yet, so no button: CONTINUE appears when the game is ready. The film goes when the game is ready and it has played through once, at once
 // on CONTINUE, and by itself if the film will not play. It never holds up a game it cannot entertain.
+import {seenFilm, markFilm} from './seen.js';
 const SRC = new URL('../video/smoke.mp4', import.meta.url).href;
 
 export function loadingClip() {
-  if (new URLSearchParams(location.search).has('noclip')) return {loaded() {}, drop() {}};
+  if (new URLSearchParams(location.search).has('noclip') || seenFilm('load')) return {loaded() {}, drop() {}};
   const css = document.createElement('style');
   css.textContent = `#smoke { position: fixed; inset: 0; z-index: 70; background: #070807; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh; }
     #smoke video { width: min(760px, 88vw, 84vh); aspect-ratio: 4 / 3; object-fit: cover; background: #000; border: 18px solid transparent; border-image: url(art/panel.png) 34 fill / 18px; filter: sepia(.16) contrast(1.06); }
@@ -43,7 +44,7 @@ export function loadingClip() {
   v.muted = true;
   v.addEventListener('error', () => fail(v.error));
   v.addEventListener('playing', () => {
-    clearTimeout(timer);
+    clearTimeout(timer); markFilm('load');
     timer = setTimeout(() => { seen = true; maybe(); }, 5600);
   }, {once: true});
   timer = setTimeout(() => fail('no picture after 6 s'), 6000);

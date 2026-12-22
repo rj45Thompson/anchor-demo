@@ -18,13 +18,13 @@ export function makeChatter(sound, TARGET_AT) {
   const css = document.createElement('style');
   css.textContent = `#chatter { position: absolute; left: 50%; bottom: 29%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(520px, 52vw); text-align: center; font: 16px/1.35 "Special Elite", "Courier New", monospace; color: #f0e7cc; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; opacity: 0; transition: opacity .25s; }
     #chatter.on { opacity: 1; }
-    #chatter b { display: block; font: 9px var(--stencil); font-weight: 400; letter-spacing: .22em; color: var(--amber); }
+    #chatter b { display: block; font: 12px var(--stencil); font-weight: 400; letter-spacing: .22em; color: var(--amber); }
     @media (orientation: portrait) { #chatter { max-width: 84vw; bottom: auto; top: 36%; } }
-    @media (orientation: landscape) and (max-height: 520px) { #chatter { font-size: 12.5px; max-width: 40vw; bottom: auto; top: 118px; } }`;
+    @media (orientation: landscape) and (max-height: 520px) { #chatter { font-size: 13px; max-width: 46vw; bottom: auto; top: 78px; } }`;
   document.head.append(css);
   const box = document.createElement('div');
   box.id = 'chatter';
-  box.innerHTML = '<b>Crew on the intercom · dramatized</b><span></span>';
+  box.innerHTML = '<b>Crew · dramatized</b><span></span>';
   document.querySelector('#hud').append(box);
   const text = box.querySelector('span'), bufs = {};
   let t = 0, gap = 0, show = 0, run = null, kills = 0, recent = [], contact = false, saidRun, saidLow, fired = 0, close = null, states = new Map();

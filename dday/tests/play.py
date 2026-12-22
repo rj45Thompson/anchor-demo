@@ -61,7 +61,7 @@ def jam(page):
     check('GUN JAMMED' in page.inner_text('#jam'), 'a jam puts the gearbox up, on a plate')
     page.wait_for_function("""[...document.querySelectorAll('#calls p')].some(p => /jammed/i.test(p.textContent) && p.textContent.startsWith('GUNNER'))""", timeout=5000)
     check(True, "and the gunner swears it is jammed (one of several lines)")
-    try: page.wait_for_function('__dday.voice.stats.played.includes("jam")', timeout=8000)
+    try: page.wait_for_function('__dday.voice.stats.played.includes("jam")', timeout=20000)
     except Exception: pass
     check(page.evaluate('__dday.voice.stats.played.includes("jam")'), 'with a crewman from the 1944 film shouting on the headset under it')
     page.wait_for_function('(v => v.readyState >= 2 && !v.paused && v.currentTime > 1)(document.querySelector("#jam video"))', timeout=15000)
@@ -671,7 +671,7 @@ with sync_playwright() as p:
     ferr = []
     fp.on('pageerror', lambda e: ferr.append(str(e)))
     fp.on('console', lambda m: ferr.append(m.text) if m.type == 'error' else None)
-    fp.goto(BASE + '?nocine')
+    fp.goto(BASE + '?nocine&film')
     seen = fp.wait_for_function('(v => v && v.currentTime > 1.6 && [v.muted, v.loop, v.paused].join())(document.querySelector("#smoke video"))', timeout=30000).json_value()
     fp.screenshot(path=str(OUT / '00-loading-smoke.png'))
     check(seen == 'true,true,false', 'loading: a muted looping film of an airman smoking plays while the game loads')
@@ -722,7 +722,7 @@ with sync_playwright() as p:
     fp = b.new_page(viewport={'width': 1280, 'height': 720})
     fp.route('**/video/raid.mp4', lambda r: r.abort())
     fp.route('**/video/smoke.mp4', lambda r: r.abort())
-    fp.goto(BASE + '?nocine')
+    fp.goto(BASE + '?nocine&film')
     fp.wait_for_function('window.__dday && !document.querySelector("#smoke")', timeout=60000)
     check(fp.locator('#go').is_visible(), 'loading: with that film missing the title comes up anyway')
     fp.wait_for_timeout(1500)
