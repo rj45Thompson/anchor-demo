@@ -1,0 +1,35 @@
+/* CAIRN (was a plain 2048 clone): stone tiles stacked on a slate board. Rock textures from the repo's own rock set (shatterbelt), tinted by value. No rounded corners, no gradients. */
+:root{--stone:#cfc8bd}
+html,body{background:#14161b;color:#e8e2d6;font-family:'Chakra Petch',system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;background:url(../art/rock3.webp) center/380px;opacity:.14;pointer-events:none}
+h1.title{font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.12em;color:#e8e2d6;text-shadow:0 3px 0 #000,0 -1px 0 #6b655c}
+.panel h1.title::after{content:"CAIRN";display:block;font-size:16px;letter-spacing:.3em;color:#e0a13a;text-shadow:none;margin-top:4px}
+.panel p,.credit,.credit a{color:#b7b0a3}
+.score-container,.best-container{border-radius:0;background:#0b0c10 url(../art/rock1.webp) center/220px;background-blend-mode:multiply;border:2px solid #4a463f;color:#fff;font-weight:700}
+.game-container{border-radius:0;background:#20232a url(../art/rock2.webp) center/300px;background-blend-mode:multiply;box-shadow:inset 0 0 0 3px #4a463f,inset 0 0 0 5px #0b0c10,0 8px 0 #0b0c10}
+.grid-cell{border-radius:0;background:#0b0d11;box-shadow:inset 0 4px 10px #000a,inset 0 0 0 2px #1e2127}
+.tile .tile-inner{border-radius:0;font-family:'Chakra Petch',sans-serif;font-weight:700;color:#f4efe6;
+  background-image:url(../art/rock1.webp);background-size:cover;background-blend-mode:overlay;
+  text-shadow:0 2px 0 #000c,0 0 8px #000a;box-shadow:inset 0 3px 0 #fff3,inset 0 -5px 0 #0007,inset 0 0 0 2px #0006,0 4px 0 #000a}
+.tile[class*="tile-"] .tile-inner{background-image:url(../art/rock1.webp);background-size:cover;background-blend-mode:overlay}
+.tile.tile-4 .tile-inner,.tile.tile-32 .tile-inner,.tile.tile-512 .tile-inner{background-image:url(../art/rock2.webp)!important}
+.tile.tile-8 .tile-inner,.tile.tile-128 .tile-inner{background-image:url(../art/rock3.webp)!important}
+.tile.tile-2 .tile-inner{background-color:#d8d2c6;color:#26231e;text-shadow:0 1px 0 #fff8}
+.tile.tile-4 .tile-inner{background-color:#bdb6a6;color:#26231e;text-shadow:0 1px 0 #fff6}
+.tile.tile-8 .tile-inner{background-color:#8fb08a;background-image:url(../art/rock3.webp)}
+.tile.tile-16 .tile-inner{background-color:#5f9d8f}
+.tile.tile-32 .tile-inner{background-color:#5b86b8}
+.tile.tile-64 .tile-inner{background-color:#7a6cc0}
+.tile.tile-128 .tile-inner{background-color:#d09a3a;box-shadow:inset 0 3px 0 #fff3,inset 0 -5px 0 #0007,0 0 22px 4px #e0a13a55}
+.tile.tile-256 .tile-inner{background-color:#e0822f;box-shadow:inset 0 3px 0 #fff3,inset 0 -5px 0 #0007,0 0 24px 5px #e0822f66}
+.tile.tile-512 .tile-inner{background-color:#e05a2a;background-image:url(../art/rock2.webp);box-shadow:inset 0 3px 0 #fff3,inset 0 -5px 0 #0007,0 0 26px 6px #e05a2a77}
+.tile.tile-1024 .tile-inner{background-color:#d6343a;box-shadow:inset 0 3px 0 #fff3,inset 0 -5px 0 #0007,0 0 28px 7px #d6343a88}
+.tile.tile-2048 .tile-inner{background-color:#58e0e0;color:#06222a;text-shadow:0 1px 0 #fff9;box-shadow:inset 0 3px 0 #fff6,inset 0 -5px 0 #0007,0 0 36px 10px #58e0e0aa}
+.tile.tile-super .tile-inner{background-color:#e8e2d6;color:#14161b}
+.restart-button,.sound,#full,.keep-playing-button,.retry-button,.arrows button{border-radius:0!important;font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f4efe6;
+  background:#2a2d34 url(../art/rock1.webp) center/160px!important;background-blend-mode:multiply;border:0;box-shadow:inset 0 3px 0 #fff2,inset 0 -4px 0 #0008,inset 0 0 0 2px #0009,0 3px 0 #000;text-shadow:0 2px 0 #000a}
+.restart-button{background-color:#8a5a22!important}
+.restart-button:active,.sound:active,#full:active,.arrows button:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #0008,inset 0 0 0 2px #0009}
+.game-container .game-message{border-radius:0;background:#0b0c10dd}
+.game-container .game-message p{font-family:'Chakra Petch',sans-serif;color:#e8e2d6;text-shadow:0 3px 0 #000}
+.game-container .game-message.game-won{background:#58e0e055}
