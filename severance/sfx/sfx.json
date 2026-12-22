@@ -676,6 +676,24 @@
    "loop": true,
    "gain": 0.22,
    "bus": "amb"
+  },
+  "freeze_cue": {
+   "files": [
+    "freeze_cue-1.mp3"
+   ],
+   "gain": 1.0,
+   "pitch": 0,
+   "vol": 0,
+   "max": 1
+  },
+  "go_cue": {
+   "files": [
+    "go_cue-1.mp3"
+   ],
+   "gain": 1.0,
+   "pitch": 0,
+   "vol": 0,
+   "max": 1
   }
  }
 }
