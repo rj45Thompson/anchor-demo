@@ -58,7 +58,7 @@ export function decide({minute, visitorToday, siteToday}, lim = LIMITS) {
 export const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 export const allowedOrigins = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
 export const originOk = (origin, list) => !!origin && list.includes(origin);
-export const corsHeaders = (origin) => ({'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '600', Vary: 'Origin'});
+export const corsHeaders = (origin) => ({'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '600', Vary: 'Origin'});
 
 /* the key a message is kept under: time first so a list is in order; the random tail keeps two in the same millisecond apart */
 export const messageKey = (ms, rand) => 'msg:' + String(ms).padStart(13, '0') + '-' + rand;

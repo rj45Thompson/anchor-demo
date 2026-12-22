@@ -98,5 +98,24 @@ for (const s of SIZES) {
   check(await p.inputValue('#grGame') === 'airhockey', 'the comment box is about the game they last played');
   await ctx.close();
 }
+{ // the AI helper (the relay is a stand-in): labelled, suggests a real game, and falls back to the set lines with no error screen
+  const CH = 'https://lobby-inbox.tami-play.workers.dev/chat'; let mode = 'ai', asked = [];
+  const ctx = await ctxFor(SIZES[2], []), p = await ctx.newPage(); p.setDefaultTimeout(90000);
+  await ctx.route(CH, async (r) => { const q = r.request(), h = {'access-control-allow-origin': 'https://rj45thompson.github.io', 'content-type': 'application/json'};
+    if (q.method() === 'OPTIONS') return r.fulfill({status: 204, headers: {...h, 'access-control-allow-headers': 'Content-Type'}});
+    if (q.method() === 'GET') return r.fulfill({status: 200, headers: h, body: JSON.stringify({ok: true, on: true})});
+    asked.push(q.postDataJSON()); r.fulfill({status: 200, headers: h, body: JSON.stringify(mode === 'ai' ? {ok: true, mode: 'ai', text: 'Try Air Hockey: up to four can play and bots fill empty seats.', suggest: ['airhockey']} : {ok: true, mode: 'lines', why: 'cap'})}); });
+  await p.goto(BASE + 'arcade/?inbox=live', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grPanel:not([hidden])'); await p.click('text=CHAT WITH THE AI HELPER');
+  check(/AI HELPER/.test(await p.textContent('#grBody')) && /not a person/i.test(await p.textContent('#grBody')), 'the chat is labelled AI HELPER and says an AI answers, not a person');
+  await p.fill('#grChat', 'what should we play with friends?'); await p.click('#grBody button.go:has-text("ASK")'); await p.waitForSelector('.gline.ai >> nth=1');
+  check(asked.length === 1 && asked[0].text === 'what should we play with friends?', 'the question went to the relay');
+  check((await p.locator('.gline.ai b').allTextContents()).every((t) => t === 'AI HELPER'), 'every helper line is labelled AI HELPER');
+  check(await p.locator('#grBody button:has-text("TAKE ME TO AIR HOCKEY")').count() === 1, 'a suggested game is a button, from the real list');
+  await p.screenshot({path: path.join(OUT, 'pc-ai-chat.png')});
+  mode = 'lines'; await p.fill('#grChat', 'and another?'); await p.click('#grBody button.go:has-text("ASK")'); await p.waitForSelector('text=resting right now');
+  check(/set lines/.test(await p.textContent('#grBody')) && await p.locator('#grBody button:has-text("HELP ME PICK A GAME")').count() === 1 && !/error|failed/i.test(await p.textContent('#grBody')), 'at the cap it falls back to the set lines, no error screen');
+  await p.screenshot({path: path.join(OUT, 'pc-ai-fallback.png')});
+  await ctx.close();
+}
 await browser.close();
 console.log(bad ? bad + ' FAILED' : 'all ok'); process.exit(bad ? 1 : 0);

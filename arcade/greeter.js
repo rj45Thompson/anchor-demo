@@ -7,7 +7,7 @@
 //     screen with textContent, and nothing a visitor writes triggers anything.
 import {NAME, HELLO, AUTOMATED, COMMENT_NOTE, THANKS, QUESTIONS, GAMES, pick, roomOf, ROOM_NAME, CAMERA_NOTE} from './greeter-logic.js';
 
-export const INBOX_URL = 'https://lobby-inbox.tami-play.workers.dev/msg';
+export const INBOX_URL = 'https://lobby-inbox.tami-play.workers.dev/msg', CHAT_URL = 'https://lobby-inbox.tami-play.workers.dev/chat';
 const KEY = 'arcade.greeter', VISIT = 'arcade.greeter.closed', KNOWN = 'arcade.known', SENT = 'arcade.greeter.sent';
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -25,6 +25,21 @@ export async function sendMessage(text, name, honey, {game = '', dev = '', scr =
   } catch (e) { return {ok: false, say: 'The message box can not be reached right now. Try again later.'}; }
 }
 
+/* one turn with the AI helper -> {mode:'ai', text, suggest} | {mode:'lines'} (anything wrong, a cap, switched off: the set lines, never an error) */
+export async function askHelper(text, history, {live, url = CHAT_URL, fetchFn = fetch} = {}) {
+  if (!live) return {mode: 'lines'};
+  try {
+    const res = await fetchFn(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text, history})});
+    const j = await res.json().catch(() => null);
+    if (j && j.ok && j.mode === 'ai' && typeof j.text === 'string') return {mode: 'ai', text: j.text.slice(0, 400), suggest: Array.isArray(j.suggest) ? j.suggest.filter((x) => typeof x === 'string').slice(0, 3) : []};
+  } catch (e) { /* fall through to the set lines */ }
+  return {mode: 'lines'};
+}
+export async function helperOn({live, url = CHAT_URL, fetchFn = fetch} = {}) {
+  if (!live) return false;
+  try { const j = await (await fetchFn(url)).json(); return !!(j && j.ok && j.on === true); } catch (e) { return false; }
+}
+
 export function createGreeter({find, walk, title = (id) => id, games = [], coarse = false, note = () => {}, host = document.body, search = location.search, now = () => Date.now(), delay = 2400}) {
   const q = new URLSearchParams(search);
   if (q.get('known') === '1') store.set(KNOWN, '1'); else if (q.get('known') === '0') { try { localStorage.removeItem(KNOWN); } catch (e) { /* nothing to clear */ } }
@@ -39,7 +54,8 @@ export function createGreeter({find, walk, title = (id) => id, games = [], coars
   host.appendChild(root);
   const $ = (s) => root.querySelector(s), tab = $('#grTab'), panel = $('#grPanel'), body = $('#grBody');
   if (known) tab.classList.add('known');
-  let answers = {}, step = 0, timer = 0, sending = false;
+  let answers = {}, step = 0, timer = 0, sending = false, aiOn = false, turns = [];
+  helperOn({live}).then((on) => { aiOn = on; if (on && !panel.hidden && body.querySelector('[data-hello]')) hello(); });
 
   const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'on') for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn); else e.setAttribute(k, v); } for (const kid of kids) e.append(kid); return e; };   // text goes in as text nodes, never as markup
   const p = (t, c) => el('p', c ? {class: c} : {}, t);
@@ -51,9 +67,9 @@ export function createGreeter({find, walk, title = (id) => id, games = [], coars
     if (first) { /* the first greeting: nothing is focused, so the walking keys keep working */ } else (body.querySelector('button') || panel).focus?.({preventScroll: true});
   }
   function close() { clearTimeout(timer); panel.hidden = true; tab.setAttribute('aria-expanded', 'false'); store.set(KEY, String(now())); try { sessionStorage.setItem(VISIT, '1'); } catch (e) { /* kept for this page only */ } tab.focus?.({preventScroll: true}); document.activeElement?.blur?.(); }
-  function hello() {
+  function hello(lead) {
     answers = {}; step = 0;
-    show(p(HELLO), p(AUTOMATED, 'gsmall'), el('div', {class: 'gopts'}, btn("TELL US WHAT YOU DON'T LIKE", compose, 'go'), btn('HELP ME PICK A GAME', () => ask(0)), btn('NO THANKS', close)));
+    show(...(lead ? [p(lead, 'gnote')] : []), p(HELLO), p(AUTOMATED, 'gsmall'), el('div', {class: 'gopts', 'data-hello': '1'}, btn("TELL US WHAT YOU DON'T LIKE", compose, 'go'), ...(aiOn ? [btn('CHAT WITH THE AI HELPER', () => helper(), 'go')] : []), btn('HELP ME PICK A GAME', () => ask(0)), btn('NO THANKS', close)));
   }
   function ask(i) {
     step = i; const Q = QUESTIONS[i];
@@ -79,6 +95,27 @@ export function createGreeter({find, walk, title = (id) => id, games = [], coars
     close(); walk(s);
     note(x.room === 'hall' ? 'Walking to ' + s.cab.title + '...' : 'Walking to the door of ' + ROOM_NAME[x.room] + '...');
   }
+  /* the AI helper's chat. It is labelled AI HELPER on every line, keeps no record, and the only way a message reaches the developer is the
+     comment form, which shows the exact text before anything is sent. */
+  function helper(note) {
+    const log = el('div', {class: 'glog', role: 'log', 'aria-live': 'polite'});
+    const line = (who, t) => log.append(el('div', {class: 'gline ' + who}, el('b', {}, who === 'me' ? 'YOU' : 'AI HELPER'), el('span', {}, t)));
+    if (!turns.length) line('ai', "Hi, I'm the AI helper. Ask me about the arcade's games, how to play, or how to join friends.");
+    for (const t of turns) line(t.role === 'user' ? 'me' : 'ai', t.content);
+    const input = el('input', {type: 'text', id: 'grChat', maxlength: '200', autocomplete: 'off', 'aria-label': 'Ask the AI helper', placeholder: 'Ask about a game'});
+    const picks = el('div', {class: 'gopts'}), sendB = btn('ASK', ask1, 'go');
+    input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); if (e.key === 'Enter') { e.preventDefault(); ask1(); } });
+    async function ask1() {
+      const t = input.value.trim(); if (!t || sending) return;
+      sending = true; sendB.disabled = true; input.value = ''; line('me', t); picks.replaceChildren(); log.scrollTop = log.scrollHeight;
+      const r = await askHelper(t, turns, {live}); sending = false; sendB.disabled = false;
+      if (r.mode !== 'ai') { aiOn = false; turns = []; hello('The AI helper is resting right now, so here are my set lines.'); return; }   // no error screen: the set lines
+      turns.push({role: 'user', content: t}, {role: 'assistant', content: r.text}); turns = turns.slice(-6); line('ai', r.text); log.scrollTop = log.scrollHeight;
+      for (const id of r.suggest) { const s = find(roomOf(id) === 'hall' ? id : roomOf(id)); if (s && GAMES[id]) picks.append(btn('TAKE ME TO ' + title(id), () => go({id, room: roomOf(id)}), 'go')); }
+    }
+    show(p('AI HELPER', 'gq'), p("An AI answers here, not a person. It can be wrong, and nothing you type here is kept.", 'gsmall'), log, picks, input, el('div', {class: 'gopts row'}, sendB, btn('SEND A COMMENT', compose), btn('BACK', () => hello())));
+    input.focus({preventScroll: true});
+  }
   function compose() {
     const last = store.get('arcade.last') || '', sel = el('select', {id: 'grGame', 'aria-label': 'Which game is it about?'}, el('option', {value: 'general'}, 'The arcade in general'), ...games.map((g) => el('option', {value: g.id}, g.title)));
     sel.value = games.some((g) => g.id === last) ? last : 'general';
@@ -101,7 +138,7 @@ export function createGreeter({find, walk, title = (id) => id, games = [], coars
     }
     show(p('What would you change?', 'gq'), p(COMMENT_NOTE), p(AUTOMATED, 'gsmall'),
       el('label', {for: 'grGame'}, 'WHICH GAME'), sel, el('label', {for: 'grText'}, 'YOUR COMMENT', count), text, el('label', {for: 'grNick'}, 'NICKNAME (OPTIONAL)'), nick, el('div', {class: 'gtrap', 'aria-hidden': 'true'}, el('label', {for: 'grWebsite'}, 'Leave this empty'), honey),
-      say, el('div', {class: 'gopts row'}, sendB, btn('BACK', hello)));
+      say, el('div', {class: 'gopts row'}, sendB, btn('BACK', () => hello())));
     text.focus({preventScroll: true});
   }
 

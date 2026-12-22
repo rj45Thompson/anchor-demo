@@ -6,7 +6,15 @@
   "compatibility_date": "2026-09-18",
   "observability": { "enabled": true },
   "kv_namespaces": [{ "binding": "INBOX", "id": "1c0bfd20b4974c7d8c203be806465158" }],
+  // Workers AI through a binding: no key. OFF until RJ says the account is on the Free plan or the caps are accepted (AI_ON).
+  "ai": { "binding": "AI" },
   "vars": {
+    "AI_ON": "off",
+    "AI_MODEL": "@cf/meta/llama-3.2-3b-instruct",
+    "AI_PER_VISITOR_PER_MINUTE": "5",
+    "AI_PER_VISITOR_PER_DAY": "25",
+    "AI_SITE_PER_DAY": "200",
+    "AI_NEURON_CAP": "4000",
     "ALLOWED_ORIGINS": "https://rj45thompson.github.io",
     "PER_VISITOR_PER_MINUTE": "1",
     "PER_VISITOR_PER_DAY": "5",

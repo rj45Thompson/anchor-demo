@@ -1,5 +1,6 @@
 /* worker.js - the lobby greeter's inbox. One route that takes a short message from the arcade page and keeps it for 30 days in a KV list.
  *
+ *   POST /chat  {text, history?} AI helper (ai.js); falls back to {mode:'lines'}
  *   POST /msg   {text, name?, game?, dev?, scr?, website?}  -> {ok:true} | {ok:false, kind:'invalid'|'cap'|'origin'|'route', say}
  *   GET  /health                         -> {ok:true}
  *
@@ -9,6 +10,7 @@
  * It is a separate Worker from the Community Game Builder relay on purpose: that one talks to Claude and Discord, this one does neither.
  */
 import * as R from './rules.js';
+import * as A from './ai.js';
 
 const json = (status, body, cors) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(cors || {})}});
 const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -61,6 +63,40 @@ export async function receive(req, env, cors, now = Date.now()) {
   return json(200, {ok: true}, cors);
 }
 
+/* ------------------------------------------------------------------------------------------------ the AI helper: POST /chat
+   {text, history?} -> {ok:true, mode:'ai', text, suggest:[ids]} | {ok:true, mode:'lines'}  ('lines' = the page falls back to its set lines, no error screen).
+   Workers AI is reached through the AI binding: no key. The free allowance is 10,000 Neurons a day; we stop at AI_NEURON_CAP (4,000) and at
+   AI_SITE_PER_DAY calls, so a day can never reach the allowance. Chats are NOT stored: only the day's counters. AI_ON must be "on". */
+export function aiLimits(env) {
+  const n = (v, d) => { const x = parseInt(v, 10); return x > 0 ? x : d; };
+  return {minute: n(env.AI_PER_VISITOR_PER_MINUTE, 5), day: n(env.AI_PER_VISITOR_PER_DAY, 25), site: n(env.AI_SITE_PER_DAY, 200), neurons: n(env.AI_NEURON_CAP, 4000)};
+}
+export async function chat(req, env, cors, now = Date.now()) {
+  const lines = (why) => json(200, {ok: true, mode: 'lines', why}, cors);
+  if (env.AI_ON !== 'on' || !env.AI) return lines('off');
+  const len = parseInt(req.headers.get('Content-Length') || '0', 10);
+  if (len > 8192) return json(413, {ok: false, kind: 'invalid', say: 'That is too big.'}, cors);
+  let body; try { const raw = await req.text(); if (raw.length > 8192) return json(413, {ok: false, kind: 'invalid', say: 'That is too big.'}, cors); body = JSON.parse(raw); } catch (e) { return json(400, {ok: false, kind: 'invalid', say: 'The request was not JSON.'}, cors); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, {ok: false, kind: 'invalid', say: 'The request was not understood.'}, cors);
+  const scr = A.screen(body.text);
+  const kv = env.INBOX, day = R.dayOf(now), lim = aiLimits(env), who = await visitorOf(req, kv, day);
+  const mk = 'ai:m:' + who, vk = 'ai:d:' + day + ':' + who, sk = 'ai:s:' + day, nk = 'ai:n:' + day;
+  const [m, v, s, n] = await Promise.all([kv.get(mk), kv.get(vk), kv.get(sk), kv.get(nk)]);
+  const bump = (k, by, ttl) => kv.put(k, String(num(k === mk ? m : k === vk ? v : k === sk ? s : n) + by), {expirationTtl: ttl});
+  if (num(m) >= lim.minute || num(v) >= lim.day) return lines('visitor');
+  if (!scr.ok) { await Promise.all([bump(mk, 1, 60), bump(vk, 1, 2 * 86400)]); return json(200, {ok: true, mode: 'ai', text: scr.say, suggest: [], fixed: scr.kind}, cors); }
+  if (num(s) >= lim.site || num(n) >= lim.neurons) return lines('cap');
+  const messages = A.buildMessages(body.history, scr.text), cost = A.neurons(messages.reduce((a, x) => a + x.content.length, 0), A.AI_LIMITS.replyChars);
+  await Promise.all([bump(mk, 1, 60), bump(vk, 1, 2 * 86400), bump(sk, 1, 2 * 86400), bump(nk, cost, 2 * 86400)]);
+  let out;
+  try {
+    const r = await Promise.race([env.AI.run(env.AI_MODEL || '@cf/meta/llama-3.2-3b-instruct', {messages, max_tokens: A.AI_LIMITS.maxTokens, temperature: 0.4}), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 15000))]);
+    out = A.cleanReply(r && (r.response ?? (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content)));
+  } catch (e) { return lines('error'); }
+  if (!out.ok) return json(200, {ok: true, mode: 'ai', text: out.say, suggest: [], fixed: 'odd'}, cors);
+  return json(200, {ok: true, mode: 'ai', text: out.text, suggest: out.suggest}, cors);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), origin = req.headers.get('Origin');
@@ -68,6 +104,8 @@ export default {
     if (req.method === 'OPTIONS') return cors ? new Response(null, {status: 204, headers: cors}) : new Response(null, {status: 403});
     if (url.pathname === '/health' && req.method === 'GET') return json(200, {ok: true}, cors);
     if (!cors) return json(403, {ok: false, kind: 'origin', say: 'This box only answers the arcade page.'});
+    if (url.pathname === '/chat' && req.method === 'GET') return json(200, {ok: true, on: env.AI_ON === 'on' && !!env.AI}, cors);   // the page asks once whether to show the AI button
+    if (url.pathname === '/chat') return req.method === 'POST' ? chat(req, env, cors) : json(405, {ok: false, kind: 'route', say: 'Send it as a POST.'}, cors);
     if (url.pathname === '/msg') return req.method === 'POST' ? receive(req, env, cors) : json(405, {ok: false, kind: 'route', say: 'Send it as a POST.'}, cors);
     return json(404, {ok: false, kind: 'route', say: 'No such address.'}, cors);
   },
