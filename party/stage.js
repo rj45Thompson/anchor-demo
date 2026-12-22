@@ -57,7 +57,7 @@ export class Stage {
   lane(m, kind, n) { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d'), g = kind === 'grass', B = g ? ['#6bbd5b', '#62b152'] : ['#b98a55', '#ad7e4a'];
     for (let k = 0; k < 16; k++) { x.fillStyle = B[k % 2]; x.fillRect(k * 64, 0, 64, 128); } let s = 7 + n * 13; const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
     for (let k = 0; k < 420; k++) { x.fillStyle = g ? (R() < .5 ? '#7ccd6a' : '#4f9c43') : (R() < .5 ? '#c79a63' : '#8f6236'); x.fillRect(R() * 1024, R() * 128, 3 + R() * 5, 3 + R() * 3); }
-    x.fillStyle = '#ffffffcc'; x.fillRect(0, 0, 1024, 6); x.fillRect(0, 122, 1024, 6);
+    x.fillStyle = '#ffffffcc'; x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1024, 14); x.fillRect(0, 114, 1024, 14);
     const F = { 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'], 4: ['101', '101', '111', '001', '001'] }[n] || [];
     x.fillStyle = '#ffffffdd'; F.forEach((row, ry) => [...row].forEach((v, rx) => { if (v === '1') x.fillRect(70 + rx * 14, 34 + ry * 12, 13, 11); }));
     x.fillStyle = '#ffffff66'; for (let k = 0; k < 3; k++) { const ox = 280 + k * 230; x.beginPath(); x.moveTo(ox, 44); x.lineTo(ox + 26, 64); x.lineTo(ox, 84); x.lineTo(ox + 12, 84); x.lineTo(ox + 38, 64); x.lineTo(ox + 12, 44); x.fill(); }

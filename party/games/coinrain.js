@@ -20,5 +20,5 @@ export default {
   update(S, core, v) { const t = core.t;
     for (let i = 0; i < 4; i++) { const x0 = (i - 1.5) * 3.6, g = v.cart[i]; g.position.x = x0 + core.px[i] * 1.2; v.bn = v.bn || [0, 0, 0, 0]; v.bn[i] = Math.max(0, v.bn[i] - .08); g.position.y = Math.sin(v.bn[i] * Math.PI) * .6; g.scale.setScalar(1 + v.bn[i] * .12); g.rotation.z = core.stun[i] > 0 ? Math.sin(S.t * 40) * .3 : 0; }
     core.items.forEach((it, k) => { const p = core.pos(it, t); for (let i = 0; i < 4; i++) { const m = v.it[k][i]; const vis = p < 1.05 && p > 0 && !core.got[k][i]; m.visible = vis; if (vis) { m.position.set((i - 1.5) * 3.6 + it.x * 1.2, .5 + p * 6.2, 3 - (1 - p) * 0 - p * 0.0 - 0); m.position.z = 3; m.rotation.y = S.t * 4; } } });
-    for (const [k, i, it] of core.ev.splice(0)) { const x = (i - 1.5) * 3.6 + it.x * 1.2; if (k === 'good') { S.burst(x, 1, 3, 0xffd23a, 16, 6); v.bn = v.bn || [0, 0, 0, 0]; v.bn[i] = 1; } else { S.shake = 1; S.burst(x, .8, 3, 0xff5a3c, 18, 6); } } }
+    for (const [k, i, it] of core.ev.splice(0)) { const x = (i - 1.5) * 3.6 + it.x * 1.2; if (k === 'good') { S.burst(x, 1, 3, 0xffd23a, 30, 8); S.burst(x, 1.4, 3, 0xffffff, 10, 5); v.bn = v.bn || [0, 0, 0, 0]; v.bn[i] = 1; } else { S.shake = 1; S.burst(x, .8, 3, 0xff5a3c, 18, 6); } } }
 };
