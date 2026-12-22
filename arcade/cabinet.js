@@ -220,12 +220,12 @@ export const SCREENS = {
     label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   2048(g, t) {
-    g.fillStyle = '#bbada0'; g.fillRect(0, 0, 256, 192);
-    const cols = ['#eee4da', '#ede0c8', '#f2b179', '#f59563', '#f67c5f', '#edc22e'], step = Math.floor(t * 1.5);
+    g.fillStyle = '#14161b'; g.fillRect(0, 0, 256, 192);
+    const cols = ['#cfc8bd', '#b9b1a4', '#a39a8c', '#8d8579', '#77705f', '#edc22e'], step = Math.floor(t * 1.5);
     for (let i = 0; i < 12; i++) {
       const x = 16 + (i % 4) * 57, y = 10 + Math.floor(i / 4) * 50, k = (i * 5 + step) % 9;
-      g.fillStyle = k < 6 ? cols[k] : '#cdc1b4'; g.fillRect(x, y, 53, 46);
-      if (k < 6) { g.fillStyle = k < 2 ? '#776e65' : '#fff'; g.font = '900 22px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(2 << k), x + 26, y + 24); }
+      g.fillStyle = k < 6 ? cols[k] : '#2a2d35'; g.fillRect(x, y, 53, 46);
+      if (k < 6) { g.fillStyle = k < 2 ? '#2a2d35' : '#fff'; g.font = '900 22px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(2 << k), x + 26, y + 24); }
     }
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },

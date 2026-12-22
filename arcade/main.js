@@ -172,7 +172,7 @@ function start() {
     // restore when whomp/ is rebuilt: whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device',
     dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
-    quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'slide the tiles'};
+    quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'stack the stones to 2048'};
   const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
   for (const s of [...DOORS, ...PLACED, ...MACHINES].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;

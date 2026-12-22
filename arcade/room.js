@@ -39,7 +39,7 @@ export const CABINETS = [
   // Word Wheel: redone and live (12-21), graded SHIP
   {id: 'wordwheel', released: '2026-12-21', title: 'WORD WHEEL', url: '../puzzle/words/', keepEsc: true, about: 'swipe letters, fill the crossword, beat the rivals', color: 0xffc93d, body: 0x5a3a10},
   {id: 'quake', released: '1996-06-22', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
-  {id: '2048', corner: true, released: '2014-03-09', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
+  {id: '2048', corner: true, released: '2014-03-09', title: 'Cairn', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
   {id: 'tyrian', released: '1995-07-01', title: 'TYRIAN', url: '../games/tyrian/', keepEsc: true, color: 0x38bdf8, body: 0x0b2538, about: 'shareware episode · Epic MegaGames'},
   {id: 'jazz', released: '1994-08-01', title: 'JAZZ JACKRABBIT', url: '../games/jazz/', keepEsc: true, color: 0x84cc16, body: 0x23340a, about: 'shareware episode · Epic MegaGames'},
   {id: 'omf', released: '1994-10-01', title: 'ONE MUST FALL 2097', url: '../games/omf/', keepEsc: true, color: 0xa855f7, body: 0x24103a, about: 'Diversions Entertainment · freeware'},
