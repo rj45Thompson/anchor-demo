@@ -44,12 +44,12 @@ export class Stage {
   place() { // distance so a fit.w x fit.h footprint fits the view in portrait and landscape
     const f = this.fit, a = this.cam.aspect, vf = this.cam.fov * Math.PI / 180, th = f.tilt;
     const needH = (f.h * Math.sin(th) + 1.6) / 2 / Math.tan(vf / 2), needW = (f.w / 2) / (a * Math.tan(vf / 2));
-    const D = Math.max(needH, needW) * 1.1; this.base = [0, f.cy + D * Math.sin(th), D * Math.cos(th)]; this.cam.position.set(...this.base); this.cam.lookAt(0, f.cy, 0);
+    const D = Math.max(needH, needW) * 1.1; this.base = [f.cx || 0, f.cy + D * Math.sin(th), D * Math.cos(th)]; this.cam.position.set(...this.base); this.cam.lookAt(f.cx || 0, f.cy, 0);
   }
   burst(x, y, z, color, n = 10, sp = 4) { for (let i = 0; i < n; i++) { const m = this.box(0.18, 0.18, 0.18, color, x, y, z); this.parts.push({ m, vx: (Math.random() - .5) * sp, vy: Math.random() * sp + 1, vz: (Math.random() - .5) * sp, life: .6 + Math.random() * .4 }); } }
   frame(dt) {
     this.t += dt; for (let i = this.parts.length - 1; i >= 0; i--) { const p = this.parts[i]; p.life -= dt; p.vy -= 12 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.scale.setScalar(Math.max(.05, p.life * 1.6)); if (p.life <= 0) { this.root.remove(p.m); this.parts.splice(i, 1); } }
-    this.mixers && this.mixers.forEach((m) => m.update(dt)); this.shake = Math.max(0, this.shake - dt * 3); const o = camShake(this.shake * .35, .7); this.cam.position.set(this.base[0] + o[0], this.base[1] + o[1], this.base[2] + o[2]); this.cam.lookAt(0, this.fit.cy, 0);
+    this.mixers && this.mixers.forEach((m) => m.update(dt)); this.shake = Math.max(0, this.shake - dt * 3); const o = camShake(this.shake * .35, .7); this.cam.position.set(this.base[0] + o[0], this.base[1] + o[1], this.base[2] + o[2]); this.cam.lookAt(this.fit.cx || 0, this.fit.cy, 0);
     this.pz = Math.max(0, (this.pz || 0) - dt * 2.2); this.cam.zoom = 1 + this.pz * .08; this.cam.updateProjectionMatrix();
     this.r.render(this.scene, this.cam);
   }
