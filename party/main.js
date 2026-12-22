@@ -3,8 +3,8 @@ import { Stage } from './stage.js';
 import sprint from './games/sprint.js'; import coin from './games/coinrain.js'; import echo from './games/echotiles.js'; import potato from './games/potato.js'; import red from './games/redlight.js';
 import maths from './games/quickmaths.js'; import clash from './games/colorclash.js'; import cake from './games/cakestack.js'; import balloon from './games/balloon.js'; import hurdle from './games/hurdle.js';
 import rps from './games/rps.js'; import heart from './games/heartbeat.js'; import swim from './games/swim.js'; import pit from './games/pitstop.js'; import limbo from './games/limbo.js';
-import balance from './games/balance.js'; import whack from './games/whack.js'; import boulder from './games/boulder.js'; import magnet from './games/magnet.js'; import rocket from './games/rocket.js';
-export const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, balloon, hurdle, rps, heart, swim, pit, limbo, balance, whack, boulder, magnet, rocket];
+import pillow from './games/pillow.js'; import balance from './games/balance.js'; import whack from './games/whack.js'; import boulder from './games/boulder.js'; import magnet from './games/magnet.js'; import rocket from './games/rocket.js';
+export const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, balloon, hurdle, rps, heart, swim, pit, limbo, balance, whack, boulder, magnet, rocket, pillow];
 // the 12 weakest sit on the "in the oven" shelf (not in random-5 / play-all) until they reach 4.0; ?oven=1 unlocks them for QA
 const TOP = new Set(['sprint', 'coinrain', 'redlight', 'hurdle', 'potato', 'balloon', 'swim', 'rps']), OVEN = /oven=1/.test(location.search);
 const ready = (g) => OVEN || TOP.has(g.id), PLAY = GAMES.filter(ready);
