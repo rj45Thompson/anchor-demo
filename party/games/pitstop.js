@@ -2,7 +2,7 @@ import { rng } from '../framework.js';
 const DIR = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1);
 const C4 = [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84];
 const AR = [['...X...', '..XX...', '.XXX...', 'XXXXXXX', '.XXX...', '..XX...', '...X...'], ['...X...', '...XX..', '...XXX.', 'XXXXXXX', '...XXX.', '...XX..', '...X...'], ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', '...X...', '...X...', '...X...'], ['...X...', '...X...', '...X...', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...']];
-export default { models: ['car-muscle', 'car-import', 'car-hotrod', 'car-supercar', 'tool-rack'], id: 'pit', name: 'PIT STOP PANIC', rule: 'HIT THE TOOLS IN ORDER. FASTEST CREW WINS!', controls: 'ARROWS IN THE SHOWN ORDER', secs: 30, theme: [0x1a1a2a, 0x8a8aa0, 0x3a3a4a, 0x333342], fit: { w: 15, h: 7.5, cy: 1.2 },
+export default { models: ['car-muscle', 'car-import', 'car-hotrod', 'car-supercar', 'tool-rack'], id: 'pit', name: 'PIT STOP PANIC', rule: 'HIT THE TOOLS IN ORDER. FASTEST CREW WINS!', controls: 'ARROWS IN THE SHOWN ORDER', secs: 30, theme: [0x1a1a2a, 0x8a8aa0, 0x3a3a4a, 0x333342], fit: { w: 14.2, h: 5.2, cy: 1.7 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, seq: [[], [], [], []], pos: [0, 0, 0, 0], idle: [1, 1, 1, 1], lock: [0, 0, 0, 0], ev: [] };
     const gen = (i) => { c.seq[i] = Array.from({ length: 4 }, () => Math.floor(r() * 4)); c.pos[i] = 0; }; for (let i = 0; i < 4; i++) gen(i);
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { c.lock[i] = Math.max(0, c.lock[i] - dt); const d = DIR(inp[i]), was = c.idle[i]; c.idle[i] = d < 0 ? 1 : 0; if (d < 0 || !was || c.lock[i] > 0) continue;
