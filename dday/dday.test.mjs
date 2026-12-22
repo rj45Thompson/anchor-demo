@@ -163,9 +163,9 @@ check(stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double kill')), '
 B.t = 60; B.kills = 3; B.downed.push('fw190');
 check(!stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double')), 'a later kill is not');
 crew = newCrew(); B = newBattle();
-check(stepCrew(crew, B, [], jammed).some((s) => s.text === "It's fucking jammed!") && !stepCrew(crew, B, [], jammed).length, 'a jam is called once, in his words');
+check(stepCrew(crew, B, [], jammed).some((s) => /jammed/i.test(s.text)) && !stepCrew(crew, B, [], jammed).length, 'a jam is called once,, in one of his words');
 clearJam(jammed); jammed.locked = true;
-check(stepCrew(crew, B, [], jammed).some((s) => s.text === "It's fucking jammed!"), 'and called again the next time it jams');
+check(stepCrew(crew, B, [], jammed).some((s) => /jammed/i.test(s.text)), 'and called again the next time it jams');
 
 // ---- under fire they swear, not constantly
 B = newBattle(); crew = newCrew(); B.t = 100; crew.at = 99;

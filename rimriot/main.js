@@ -45,8 +45,8 @@ function start(players, hubIn, lockIn) {
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 $('cam').onclick = () => { $('menu').hidden = true; setup.open(); };
-$('touch').onclick = () => { touchN = touchN % 4 + 1; $('touch').textContent = `TOUCH, ${touchN} PLAYER${touchN > 1 ? 'S' : ''}`; clearTimeout(window.__tt); window.__tt = setTimeout(() => { if (mode === 'menu') start(touchN, null, null); }, 900); };
-$('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else $('menu').hidden = false; };
+document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
+$('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else { $('menu').hidden = false; $('menu').querySelector('h1').textContent = 'RIM RIOT'; } };
 // touch and mouse: drag up inside your lane and let go. Length is the power, slant the aim (the lobby game's flick).
 addEventListener('pointerdown', (e) => { if (mode !== 'play' || hub) return; const i = cells.findIndex((c) => e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h); if (i >= 0) dragS.set(e.pointerId, { i, x: e.clientX, y: e.clientY }); });
 const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.delete(e.pointerId); const dy = d.y - e.clientY; if (e.type === 'pointerup' && dy > 20) doShoot(d.i, dy / (cells[d.i].h * 0.3), (e.clientX - d.x) / dy); };

@@ -31,3 +31,11 @@ void-titan/mods-relay/.e2e-state/
 void-titan/_mods_shots/
 for-rj/
 party/_qa*/
+
+# private Dreamcast room: no emulator builds, discs or BIOS in the public repo
+sega/emu/
+sega/roms/
+sega/*.gdi
+sega/*.cdi
+sega/*.chd
+sega/*.bin
