@@ -49,8 +49,9 @@ for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]])
     }, i));
   }
   checks.push([`${width}x${height}: menu fits, nothing overlaps, no dead button`, bad.length === 0, bad.join("; ")]);
+  await page.evaluate(() => document.body.classList.add("optsopen"));   // the part, level and credits controls are folded under OPTIONS (front.js)
   if (touch) {
-    const small = await page.evaluate(() => [...document.querySelectorAll("#parts button, #levels button, #songsel")]
+    const small = await page.evaluate(() => [...document.querySelectorAll("#parts button, #levels button, #pickbtn, #optbtn")]
       .filter((b) => b.getBoundingClientRect().height < 39.5).length);
     checks.push([`${width}x${height}: part, level and song controls are 40px to the finger`, small === 0, `${small} smaller`]);
   }

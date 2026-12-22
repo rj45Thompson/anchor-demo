@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04060f">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="duet.css">
+<link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="front.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230b0d1a%22/%3E%3Cpath d=%22M32 10l20 22-20 22-20-22z%22 fill=%22%236ad7ff%22/%3E%3C/svg%3E">
 <!-- three.js draws the band with its WebGPU build (WebGL 2 where there is no WebGPU);
      "three" points at the same file so the loaders share one copy. -->
@@ -49,7 +49,8 @@
   <section id="join" class="menu">
     <header class="topbar">
       <div class="brand">JUKE BOX <b>LEGEND</b></div>
-      <div class="pills">
+      <button type="button" id="optbtn" aria-expanded="false">Options</button>
+      <div class="pills" id="pills">
         <span class="pill" id="pillrender">Starting</span>
         <div class="levels parts" id="parts" role="group" aria-label="Your part">
           <button type="button" data-part="guitar" aria-pressed="true">Guitar</button>
@@ -93,6 +94,7 @@
       <button id="maction" type="button" class="cta" disabled>Loading</button>
       <button id="mnext" type="button" class="navbtn" aria-label="Next mode">&#9654;</button>
       <span class="count" id="mcount"></span>
+      <button id="pickbtn" type="button" aria-haspopup="dialog"><small>SONG</small><span id="pickname">Pick a song</span></button>
     </nav>
 
     <footer class="menufoot">
@@ -192,6 +194,8 @@
   </section>
 
 </main>
+<section id="songpick" role="dialog" aria-label="Pick a song" hidden><button type="button" class="close" id="songclose">Close</button><h2>Pick your song</h2><div class="grid" id="songgrid"></div></section>
 <script type="module" src="app.js"></script>
+<script type="module" src="front.js"></script>
 </body>
 </html>

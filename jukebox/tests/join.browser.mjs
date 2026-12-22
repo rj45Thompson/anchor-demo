@@ -163,7 +163,9 @@ try {
   check("one tap on Stop ends a demo", await running(false));
   await wait(2500);
   await press("#back"); await wait(600);
+  await sp.evaluate(() => document.body.classList.add("optsopen"));   // Set up is folded under OPTIONS
   await sp.locator("button:visible", { hasText: "Set up" }).first().evaluate((b) => b.click()); await wait(500);
+  await sp.evaluate(() => document.body.classList.remove("optsopen"));
   await sp.locator("#wizard button", { hasText: "Two of us" }).evaluate((b) => b.click()); await wait(1500);
   const names = await sp.locator("#wizard").innerText();
   check("after a demo, player 1 is not named Autoplay", !/autoplay/i.test(names), names.replace(/\s+/g, " ").slice(0, 300));
