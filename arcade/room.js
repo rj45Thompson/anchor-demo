@@ -27,7 +27,7 @@ export const CABINETS = [
   {id: 'rimriot', prototype: true, released: '2026-12-22', title: 'RIM RIOT', url: '../rimriot/', keepEsc: true, about: 'camera basketball · up to 4 players side by side', color: 0xf97316, body: 0x2a1408},
   {id: 'ringroll', prototype: true, released: '2026-12-21', title: 'RING ROLL', url: '../ringroll/', keepEsc: true, about: 'camera skee-ball · roll underhand · up to 4 players', color: 0xa855f7, body: 0x1c1030},
   {id: 'severance', prototype: true, released: '2026-12-19', title: "DON'T MOVE", url: '../severance/', keepEsc: true, about: 'horror · camera or swipe controls', color: 0xb3121a, body: 0x1a0608},
-  {id: 'whomp', zone: 'party', prototype: true, released: '2026-12-19', title: 'WHOMP HOLLOW', url: '../whomp/', keepEsc: true, about: 'whack-a-mole · uses your camera · up to 4 players', color: 0xb3441f, body: 0x1c130c},
+  {id: 'whomp', prototype: true, released: '2026-12-19', title: 'WHOMP HOLLOW', url: '../whomp/', keepEsc: true, about: 'whack-a-mole · uses your camera · up to 4 players', color: 0xb3441f, body: 0x1c130c},
   {id: 'ogtd', prototype: true, released: '2026-12-17', title: 'OG TOWER DEFENSE', url: '../ogtd/', keepEsc: true, about: 'combine six elements · 55 waves · 1 to 4 players, co-op', color: 0xe0a82e, body: 0x2a1c08},
   {id: 'dragrace', prototype: true, released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', prototype: true, released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, about: 'solo, band party or Duet mode', color: 0xec4899, body: 0x3b1030},
