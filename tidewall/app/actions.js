@@ -46,7 +46,7 @@ export const ACTIONS = Object.freeze([
   Object.freeze({ id: 'defuse', field: 'defuse', hold: true, keys: (c) => 'hold ' + c.key('grab') + ' / right', label: () => 'Defuse', visible: RAID, enabled: RAID }),
   Object.freeze({
     id: 'swap', field: 'swap', keys: (c) => c.key('swap'), label: (c) => (!c.bombs ? 'Swap tool' : c.onFoot ? 'Man the guns' : 'Leave castle'),
-    enabled: (c) => (c.bombs ? c.battle : TOOL_PHASE(c)), visible: (c) => !c.bombs || c.battle,     // WALK_UC.md UC-W1 steps 1, 4
+    enabled: (c) => (c.bombs ? c.battle : TOOL_PHASE(c)), visible: (c) => c.bombs && c.battle,     // RJ 12-18: no tool swap (sword) in the Rampart rules; WALK_UC.md UC-W1 steps 1, 4
     on: (c) => !c.bombs && c.sword && TOOL_PHASE(c),
     tool: (c) => (c.bombs ? (c.onFoot ? 'on foot' : 'bombs') : !TOOL_PHASE(c) ? '' : c.sword ? 'SWORD' : c.phase === 'Battle' ? 'CANNON' : 'PIECES'),
   }),

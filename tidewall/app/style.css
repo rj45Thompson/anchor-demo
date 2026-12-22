@@ -1,8 +1,10 @@
+@font-face{font-family:"Chakra Petch";font-weight:500;font-display:swap;src:url(../fonts/ChakraPetch-500.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:700 900;font-display:swap;src:url(../fonts/ChakraPetch-700.woff2) format("woff2")}
 /* UC-L1 (11-09, a cartoon castle-builder): chunky wooden panels in a stone frame, gold numerals, no thin bright edges. The wood,
    stone and gold are render/look.js UI's values (the HUD canvas draws the same panels); --panel is the planks' colour that
    tools/colour_check.py holds the player labels to */
 :root { --ink: #f4f1e8; --dim: #e2d6c2; --panel: rgba(58, 36, 18, 0.94); --bad: #ffb4a8; --gold: #ffd24a;
-  --font: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font: "Chakra Petch", "Trebuchet MS", system-ui, sans-serif;
   --wood: linear-gradient(180deg, #8a5a30 0%, #6b4423 45%, #4e2f16 100%); --stone: #b5ac98; --stone-dark: #6f6757; --inkline: #1c1410;
   --frame: 3px solid var(--stone); --lift: 0 3px 0 var(--stone-dark), 0 5px 8px rgba(0, 0, 0, 0.35); }
 html, body { margin: 0; height: 100%; background: #0b1622; color: var(--ink); font-family: var(--font); overflow: hidden; }

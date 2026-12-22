@@ -6,7 +6,7 @@
 //
 // URL switches (for a kiosk and for the page check): ?attract=1 the demo with HUD and sound and no menus; ?seed=N the match seed;
 // ?speed=N run N ticks per tick of real time (1..16, default 1); ?quality=low starts the graphics on the low setting (G switches);
-// ?bombs=0 plays the base rules (no bombs, no shop; a hidden switch for the page checks - bombs are the game); ?dev=0|1 overrides
+// RJ 12-18: the walking hero and the bombs are OFF by default so the game plays like Rampart (cursor aims, click places / fires). ?bombs=1 turns the bomb rule set back on; ?dev=0|1 overrides
 // whether this is a development page (a sound file that fails to load stops a development page; a public one shows it on the title
 // footer); by default a page served from this machine (localhost, 127.0.0.1, ::1) is a development page.
 //
@@ -75,7 +75,7 @@ function readSwitches() {
   const rules = q.get('rules') ?? 'full';
   if (rules !== 'full' && rules !== 'classic') throw new Error('?rules=' + rules + ' is not full or classic');
   const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
-  return { check: q.get('check') === '1', attract: q.get('attract') === '1', seed: int('seed', 0, 2147483647), speed: int('speed', 1, 16) ?? 1, quality: quality ?? 'high', round: devRound(), bombs: bombs !== 0, full: rules === 'full',
+  return { check: q.get('check') === '1', attract: q.get('attract') === '1', seed: int('seed', 0, 2147483647), speed: int('speed', 1, 16) ?? 1, quality: quality ?? 'high', round: devRound(), bombs: bombs === 1, full: rules === 'full',
            dev: dev === null ? local : dev === 1 };
 }
 
@@ -484,7 +484,8 @@ class Game {
     // joined seats' presses once anyone has joined, MenuModel._nav), so a group that joined from pads alone can still click
     const first = this.menu.joined.indexOf(true), seat = screen === Screen.Title || first < 0 ? 0 : first, s = menuIn[seat];
     if (!h) { if (!settings && (!hud.hasHits(screen) || screen === Screen.Initials)) s.confirm = true; return; }   // initials: a click is "next"
-    if (h.kind === 'row') s.confirm = true;
+    if (h.kind === 'opts') { hud.optsOpen = !hud.optsOpen; if (!hud.optsOpen && this.menu.row <= MenuModel.RowVoyage) this.menu.row = MenuModel.RowStart; }
+    else if (h.kind === 'row') s.confirm = true;
     else if (h.kind === 'seat') { if (!this.menu.joined[h.seat]) menuIn[h.seat].confirm = true; }
     else if (h.kind === 'step') { if (h.dir < 0) s.left = true; else s.right = true; }
     else if (h.kind === 'letter') { if (h.dir < 0) s.up = true; else s.down = true; }
@@ -549,7 +550,7 @@ class Game {
       const soloFoot = this.model.afoot(this.mouseSlot) && this.seatOf.filter((_, s) => !this.controller.isBot(s)).length === 1;
       if ((this.pointerMode || p.click) && c !== null && (!soloFoot || p.click)) { out.hasPointer = true; out.pointer = new Cell(c.x, c.y); }
     }
-    out.confirm = fields.confirm || p.confirm; out.rotate = fields.rotate || p.rotate; out.ready = fields.ready || p.ready; out.swap = fields.swap || p.swap;
+    out.confirm = fields.confirm || p.confirm; out.rotate = fields.rotate || p.rotate; out.ready = fields.ready || p.ready; out.swap = this.model.options.bombs && (fields.swap || p.swap); // RJ 12-18: no sword / tool swap without the bomb rule set (Rampart has one tool a phase)
     out.grab = fields.grab || p.grab; out.tap = fields.tap || p.tap;   // the right button in the bomb rule set (input.js)
     return out;
   }
@@ -990,6 +991,7 @@ function lowQualityNotice() {
 }
 
 async function boot() {
+  document.fonts?.load('700 16px "Chakra Petch"'); document.fonts?.load('900 16px "Chakra Petch"');   // the canvas HUD draws in it too
   const sw = readSwitches();
   const host = readHost(window);     // before the first await: a host sets itself before this module runs (UC-DH1 step 1)
   const canvas = document.getElementById('view');
@@ -1009,7 +1011,7 @@ async function boot() {
   window.addEventListener('resize', fit);
   fit();
   if (sw.check) { checkPage(renderer); return; }                  // CHECK_UC.md: the device check, no game
-  if (renderer.webgl) lowQualityNotice();                         // UC-PL11 step 2
+  if (renderer.webgl) console.info('Tidewall: WebGL fallback (no WebGPU); Chrome or Edge looks better');                         // UC-PL11 step 2
   const game = new Game(renderer, canvas, sw, host);
   // UC-S2 1b: every sound file is fetched and decoded before the loop starts. A failure is logged and shown on the title footer; on a
   // development page it also stops the page (no other sound is put in its place either way)

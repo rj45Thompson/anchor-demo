@@ -590,7 +590,8 @@ export class Units {
     const raid = m.onBeach;   // BOMBER_UC.md: in the RAID (and the BATTLE's shore fight, REMIX_UC RX10) the drawn hero IS the rules' hero, on the board while it has one
     for (let s = 0; s < this.heroes.length; s++) {
       const e = this.heroes[s], p = m.player(s), show = playing && p.connected && !(raid && p.heroAt === null);
-      e.g.visible = e.ring.visible = e.shadow.visible = show;
+      // RJ 12-18: without the bomb rule set the knight is not drawn (it trailed the mouse and hid the square): the reticle is the cursor, as in Rampart
+      e.g.visible = e.ring.visible = e.shadow.visible = show && bombs;
       e.reticle.visible = false;
       if (!show) continue;
       const cur = ctl.cursorExact(s), cx = Math.floor(cur.x), cy = Math.floor(cur.y), g = m.grid;
@@ -675,11 +676,11 @@ export class Units {
       const sword = slashing || (p.sword && (m.phase === Phase.Repair || m.phase === Phase.Battle) && !(bombs && p.carrying > 0));   // a carried bomb floats over the hand
       e.armed.visible = sword || (raid && p.carrying === 0 && p.bombs > 0);   // the RAID's one tool: a bomb in hand while one is free
       e.hammer.visible = !sword && (m.phase === Phase.Repair || m.phase === Phase.Cannons); e.torch.visible = aiming && !sword;
-      if (aiming) {
+      if (aiming || (!bombs && m.phase === Phase.Claim)) {
         e.reticle.visible = true;
         const wetC = !g.in(cx, cy) || g.terrainAt(cx, cy) === Terrain.Water;
         e.reticle.position.set(cur.x, wetC ? 0.06 : this.board.groundAtPoint(cur.x, cur.y) + 0.06, cur.y);
-        e.reticle.rotation.y = seconds * 1.5; e.reticle.scale.setScalar(1 + Math.sin(seconds * 6) * 0.06);
+        e.reticle.rotation.y = seconds * 1.5; e.reticle.scale.setScalar((bombs ? 1 : 2.2) * (1 + Math.sin(seconds * 6) * 0.06)); // RJ 12-18: a bigger aim ring when the knight is not drawn
       }
       e.at.copy(e.g.position);
       // POLISH pt1217-hero-on-ghost: while this player's piece or cannon ghost is up, the figure is not drawn (it covered the square being placed on)

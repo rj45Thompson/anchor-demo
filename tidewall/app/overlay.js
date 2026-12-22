@@ -270,9 +270,8 @@ export class Overlay {
 
   /** The how-to card on the join screen: the goal in one line, then what each control of the chosen CONTROLS mode does. */
   howto(s) {
-    const rows = howtoDevices(s.controls, s.touchFirst).slice(0, 1)           // UC-PL14 step 3 (P13): the device in use; CONTROLS & CREDITS has the rest
-      .map((k) => '<div class="hrow" data-dev="' + k + '">' + icon(k) + '<span>' + esc(howtoRow(k, s)) + '</span></div>').join('');
-    return '<div class="howto"><div class="hhead">HOW TO PLAY</div><div class="hgoal">Wall in your castle, place cannons, sink the ships.</div>' + rows + '</div>';
+    const how = s.touchFirst ? 'Drag to move, tap A to place or fire.' : 'WASD or arrows move, Space places or fires.';   // one line; CONTROLS & CREDITS has every control
+    return '<div class="howto"><div class="hhead">HOW TO PLAY</div><div class="hgoal">Wall in your castle, place cannons, sink the ships.</div><div class="hrow"><span>' + esc(how) + '</span></div></div>';
   }
 
   seats(s) {

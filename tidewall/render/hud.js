@@ -9,7 +9,7 @@ import { PLAYER_CSS, PLAYER_TEXT_CSS, PLAYER_INK_CSS, HUD_PANEL_CSS, UI } from '
 const WARN = '#ffd24a';                                   // AUTHORED: the warning colour of a refusal, a stun
 const NOTE_SECONDS = 2;                                   // AUTHORED: how long a fresh refusal or purchase takes over a card's line
 const ITEM_WORDS = Object.freeze({ metal: 'METAL PIECE', trap: 'TRAP', bombPack: 'BOMB PACK', bigBomb: 'BIG BOMB' });
-const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+const FONT = '"Chakra Petch", "Trebuchet MS", system-ui, sans-serif';
 const PHASE_WORD = { [Phase.Claim]: 'CLAIM', [Phase.Cannons]: 'CANNONS', [Phase.Battle]: 'BATTLE', [Phase.Repair]: 'REPAIR',
                      [Phase.Score]: 'SCORE', [Phase.GameOver]: 'GAME OVER', [Phase.Victory]: 'VICTORY', [Phase.Decide]: 'CONTINUE?',
                      [Phase.Raid]: 'RAID' };
@@ -568,7 +568,11 @@ export class Hud {
     let floor = H - FOOT;
     for (const c of cover) if (c.top > y + ch) { const g = gapAt(c.top, c.bottom); if (g[1] - g[0] < ROWS_NEED) floor = Math.min(floor, c.top - GAP); }
     // the band holds the rows plus one row of air above them and 0.45 + 0.15 below the last one (6 rows: the old fixed / 6.6)
-    const rows = MenuModel.SetupRows, rh = Math.min(Math.max(30, u * 4.6), (floor - y - ch) / (rows.length + 0.6)), top = y + ch + rh;
+    // first screen: one big START plate, a small OPTIONS plate, scores and quit; the four option rows open behind OPTIONS (or at once
+    // when a key moves the selection onto one)
+    if (menu.row <= MenuModel.RowVoyage) this.optsOpen = true;
+    const rows = MenuModel.SetupRows, list = this.optsOpen ? [0, 1, 2, 3, 4, -1, 5, 6] : [4, -1, 5, 6];
+    const rh = Math.min(Math.max(30, u * 4.6), (floor - y - ch) / (list.length + (this.optsOpen ? 0.6 : 1.4))), top = y + ch + rh;
     // a join screen with no room left for its rows is a layout fault: say what it was laid out from (a negative rh was a canvas
     // RangeError deep in paintWoodPanel, with nothing to say why)
     if (!(rh > 0)) throw new Error('hud.js drawSetup: no room for the rows: ' + JSON.stringify({ W, H, s: this.s, u, y, ch, floor, cover: cover.map((c) => [c.left, c.top, c.right, c.bottom].map(Math.round)) }));
@@ -576,16 +580,26 @@ export class Hud {
     const ry0 = top - rh * 0.45, ry1 = top + (rows.length - 1) * rh + rh * 0.45;
     if (crosses(ry0, ry1, cx - half, cx + half)) { const g = gapAt(ry0, ry1); cx = (g[0] + g[1]) / 2; half = Math.min(half, (g[1] - g[0]) / 2); }
     const lab = half - 30;                                       // where a label starts and a value ends, from the centre
-    for (let i = 0; i < rows.length; i++) {
+    for (let k = 0, yy = top; k < list.length; k++) {
+      const i = list[k], big = i === MenuModel.RowStart && !this.optsOpen, hh = big ? rh * 1.9 : rh;
+      if (big) yy += hh * 0.5 - rh * 0.5;
+      if (i === -1) {                                          // the small OPTIONS plate
+        const bw = Math.min(half * 2, Math.max(120, rh * 5)), bx = cx - bw / 2;
+        this.woodPanel(bx, yy - rh * 0.45, bw, rh * 0.9, rh * 0.3, { alpha: 0.9 });
+        this.text(this.optsOpen ? 'FEWER OPTIONS' : 'OPTIONS', cx, yy, rh * 0.42, '#fff', 'center', 700);
+        this.hit({ kind: 'opts' }, bx, yy - rh * 0.45, bx + bw, yy + rh * 0.45);
+        yy += rh; continue;
+      }
       // CONTROLS_SMOOTH_UC.md UC-C2 step 1: START pressed, the island being got ready (MenuModel.holding): START says so, picked
       const held = menu.holding && i === MenuModel.RowStart;
-      const sel = menu.holding ? held : i === menu.row, yy = top + i * rh, raw = menu.valueOfRow(i);
+      const sel = menu.holding ? held : i === menu.row, raw = menu.valueOfRow(i);
       const locked = i === MenuModel.RowMap && menu.mapLocked;   // UC-PL20: LONG begins on the chart's first island: shown, greyed, no arrows
       const val = locked ? 'STARTS AT ' + HudViewModel.pretty(raw) : i === MenuModel.RowMap ? HudViewModel.pretty(raw) : raw;   // "GullrockIsle" -> "GULLROCK ISLE", as the match's top bar says it
-      if (sel) this.woodPanel(cx - half, yy - rh * 0.5, half * 2, rh, rh * 0.4, { rim: UI.gold });
-      this.text(held ? 'STARTING...' : i === MenuModel.RowQuit ? menu.quitLabel : rows[i], val ? cx - lab : cx, yy, rh * 0.5, sel ? '#fff' : 'rgba(255,255,255,0.75)', val ? 'left' : 'center');
+      if (big) this.woodPanel(cx - half, yy - hh * 0.5, half * 2, hh, hh * 0.3, { fill: '#2f9f5f', rim: UI.gold });
+      else if (sel) this.woodPanel(cx - half, yy - rh * 0.5, half * 2, rh, rh * 0.4, { rim: UI.gold });
+      this.text(held ? 'STARTING...' : big ? 'PLAY' : i === MenuModel.RowQuit ? menu.quitLabel : rows[i], val ? cx - lab : cx, yy, big ? hh * 0.5 : rh * 0.5, sel || big ? '#fff' : 'rgba(255,255,255,0.75)', val ? 'left' : 'center', big ? 900 : 800);
       if (val) this.text((sel && !locked ? '◀ ' : '') + val + (sel && !locked ? ' ▶' : ''), cx + lab, yy, rh * 0.5, locked ? 'rgba(200,200,200,0.55)' : sel ? UI.gold : 'rgba(255,210,74,0.8)', 'right');
-      const y0 = yy - rh * 0.45, y1 = yy + rh * 0.45;
+      const y0 = yy - hh * 0.5, y1 = yy + hh * 0.5;
       if (sel && val && !locked) {                            // the arrows, measured in the font they were drawn in
         this.font(rh * 0.5); const all = this.ctx.measureText('◀ ' + val + ' ▶').width, arrow = this.ctx.measureText('◀ ').width;
         const xr = cx + lab, xl = xr - all;
@@ -593,6 +607,7 @@ export class Hud {
         this.hit({ kind: 'step', row: i, dir: 1 }, xr - arrow, y0, xr + 8, y1);
       }
       this.hit({ kind: 'row', row: i }, cx - half, y0, cx + half, y1);
+      yy += big ? hh * 0.5 + rh * 0.5 : rh;
     }
   }
 
