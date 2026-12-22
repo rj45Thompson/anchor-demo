@@ -6,8 +6,10 @@ const last = {}, GAP = {move: 0.05, swap: 0.06, rot: 0.06, drop: 0.05, hit: 0.15
 const p = (n, o = {}) => {
   if (!snd || Sound.muted()) return; const t = performance.now() / 1000; if (t - (last[n] || 0) < (GAP[n] || 0)) return; last[n] = t;
   if (n === 'win' || n === 'lose') snd.duck('music', 0.25, 3.5);
+  else if (LOUD.has(n)) snd.duck('music', 0.55, 0.35);   // music steps back under a big sound, then returns
   snd.play(n, o);
 };
+const LOUD = new Set(['clear', 'chain', 'spell', 'hit', 'rocks', 'warn', 'word']);
 const st = (i) => Math.pow(2, i / 12);   // semitones to playback rate
 let tune = null;
 export function music(name) { tune = name; if (snd) snd.loop('music', Sound.muted() || !name ? null : 'music.' + name, {fade: 1.5}); }

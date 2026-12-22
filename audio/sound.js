@@ -76,7 +76,9 @@ export class Sound {
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -10; comp.ratio.value = 6;
     this.meter = c.createAnalyser(); this.meter.fftSize = 2048;
-    this.master.connect(comp); comp.connect(this.meter); this.meter.connect(c.destination);
+    const lim = c.createDynamicsCompressor();   // brick-wall catch: many sounds at once must not clip the output
+    lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+    this.master.connect(comp); comp.connect(lim); lim.connect(this.meter); this.meter.connect(c.destination);
     if (this.reverbSeconds > 0) {
       this.verb = c.createConvolver();
       const n = Math.floor(c.sampleRate * this.reverbSeconds), ir = c.createBuffer(2, n, c.sampleRate);
