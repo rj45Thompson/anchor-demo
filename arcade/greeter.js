@@ -69,7 +69,7 @@ export function createGreeter({find, walk, title = (id) => id, games = [], coars
   function close() { clearTimeout(timer); panel.hidden = true; tab.setAttribute('aria-expanded', 'false'); store.set(KEY, String(now())); try { sessionStorage.setItem(VISIT, '1'); } catch (e) { /* kept for this page only */ } tab.focus?.({preventScroll: true}); document.activeElement?.blur?.(); }
   function hello(lead) {
     answers = {}; step = 0;
-    show(...(lead ? [p(lead, 'gnote')] : []), p(HELLO), p(AUTOMATED, 'gsmall'), el('div', {class: 'gopts', 'data-hello': '1'}, btn("TELL US WHAT YOU DON'T LIKE", compose, 'go'), ...(aiOn ? [btn('CHAT WITH THE AI HELPER', () => helper(), 'go')] : []), btn('HELP ME PICK A GAME', () => ask(0)), btn('NO THANKS', close)));
+    show(...(lead ? [p(lead, 'gnote')] : []), p(HELLO), el('div', {class: 'gopts row', 'data-hello': '1'}, btn('SEND A COMMENT', compose, 'go'), btn('PICK ME A GAME', () => ask(0)), ...(aiOn ? [btn('CHAT WITH THE AI HELPER', () => helper(), 'go')] : [])));
   }
   function ask(i) {
     step = i; const Q = QUESTIONS[i];

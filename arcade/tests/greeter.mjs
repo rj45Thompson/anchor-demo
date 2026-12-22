@@ -42,14 +42,16 @@ for (const s of SIZES) {
   // a first visit: Token says hi by itself, nothing is focused, and the walking stick / action button are not covered
   await p.waitForSelector('#grPanel:not([hidden])', {timeout: 8000});
   check(await p.evaluate(() => !document.querySelector('#grPanel').contains(document.activeElement)), 'first greeting: nothing steals the keyboard focus');
-  check(/automated/i.test(await p.textContent('#grBody')), 'the greeting says it is automated');
+  check(/automated/i.test(await p.textContent('#grBody')) && !/live chat/i.test(await p.textContent('#grBody')), 'the greeting says it is automated, and keeps the "not a live chat" note for the comment form');
+  { const h = await rect(p, '#grPanel'); check(h.b - h.t <= (s.h < 500 ? 215 : 250), 'the greeting is compact (' + Math.round(h.b - h.t) + ' px tall)'); }
+  check(await p.evaluate(() => { const n = document.querySelector('#lNote'), c = document.querySelector('#lChatHead'); if (!n.textContent) return true; const a = n.getBoundingClientRect(), b = c.getBoundingClientRect(); return !(a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top); }), 'the lobby note is not behind the player chat button');
   const panel = await rect(p, '#grPanel'), stick = await rect(p, '#lStick'), act = await rect(p, '#hubAct'), tab = await rect(p, '#grTab');
   check(within(panel, s.w, s.h), 'the panel is on screen');
   check(!hit(panel, stick) && !hit(panel, act), 'the panel does not cover the walking stick or the action button');
   check(!hit(tab, stick) && !hit(tab, act) && within(tab, s.w, s.h), 'the small button is on screen and covers neither');
-  await p.screenshot({path: path.join(OUT, s.n + '-1-hello.png')});
+  await p.waitForTimeout(700); await p.screenshot({path: path.join(OUT, s.n + '-1-hello.png')});
   // the three questions and the picks
-  await p.click('text=HELP ME PICK A GAME'); await p.click('text=ME AND FRIENDS'); await p.click('text=FUNNY'); await p.click('#grBody >> text=PC');
+  await p.click('text=PICK ME A GAME'); await p.click('text=ME AND FRIENDS'); await p.click('text=FUNNY'); await p.click('#grBody >> text=PC');
   await p.waitForSelector('.gpick');
   const n = await p.locator('.gpick').count(); check(n >= 1 && n <= 3, 'it offers 1 to 3 picks (' + n + ')');
   const pr = await rect(p, '#grPanel'); check(within(pr, s.w, s.h) && !hit(pr, stick) && !hit(pr, act), 'the picks panel is on screen and uncovered');
@@ -62,7 +64,7 @@ for (const s of SIZES) {
   check(await p.evaluate(() => !!window.__arcade.lobby.target), 'the player is walking towards it');
   await p.evaluate(() => window.__arcade.lobby.halt());   // stop here: arriving at a door would leave the page
   // the message: honest words, a honeypot nobody sees, the text is sent as data
-  await p.click('#grTab'); await p.click("text=TELL US WHAT YOU DON'T LIKE");
+  await p.click('#grTab'); await p.click("text=SEND A COMMENT");
   check(/not a live chat/i.test(await p.textContent('#grBody')) && /automated system/i.test(await p.textContent('#grBody')) && /personal details/i.test(await p.textContent('#grBody')), 'the comment screen says: automated system, not a live chat, no personal details');
   check(await p.evaluate(() => { const h = document.querySelector('#grWebsite'); const r = h.getBoundingClientRect(); return r.right < 0 || r.width <= 1; }), 'the honeypot is out of sight');
   await p.selectOption('#grGame', 'airhockey'); await p.fill('#grText', '"><img src=x onerror=window.__pwned=1> hello <b>there</b>'); await p.fill('#grNick', 'Sam');
@@ -94,7 +96,7 @@ for (const s of SIZES) {
   await p.addInitScript(() => localStorage.setItem('arcade.last', 'airhockey'));
   await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grPanel:not([hidden])');
   check(true, 'a returning player is greeted when they enter');
-  await p.click("text=TELL US WHAT YOU DON'T LIKE");
+  await p.click("text=SEND A COMMENT");
   check(await p.inputValue('#grGame') === 'airhockey', 'the comment box is about the game they last played');
   await ctx.close();
 }
@@ -113,7 +115,7 @@ for (const s of SIZES) {
   check(await p.locator('#grBody button:has-text("TAKE ME TO AIR HOCKEY")').count() === 1, 'a suggested game is a button, from the real list');
   await p.screenshot({path: path.join(OUT, 'pc-ai-chat.png')});
   mode = 'lines'; await p.fill('#grChat', 'and another?'); await p.click('#grBody button.go:has-text("ASK")'); await p.waitForSelector('text=resting right now');
-  check(/set lines/.test(await p.textContent('#grBody')) && await p.locator('#grBody button:has-text("HELP ME PICK A GAME")').count() === 1 && !/error|failed/i.test(await p.textContent('#grBody')), 'at the cap it falls back to the set lines, no error screen');
+  check(/set lines/.test(await p.textContent('#grBody')) && await p.locator('#grBody button:has-text("PICK ME A GAME")').count() === 1 && !/error|failed/i.test(await p.textContent('#grBody')), 'at the cap it falls back to the set lines, no error screen');
   await p.screenshot({path: path.join(OUT, 'pc-ai-fallback.png')});
   await ctx.close();
 }
