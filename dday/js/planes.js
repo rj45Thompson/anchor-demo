@@ -75,7 +75,9 @@ function findHubs(kind, root, span) {
 export async function loadModels() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const jobs = Object.entries(MODELLED).map(([kind, m]) => [kind, m, m.file]);
+  // a phone gets the 1024 px skin of our own ship (the full one holds three 2048 px maps, about 100 MB of GPU memory)
+  const phone = matchMedia('(pointer:coarse)').matches && !new URLSearchParams(location.search).has('hires');
+  const jobs = Object.entries(MODELLED).map(([kind, m]) => [kind, m, kind === 'b17' && phone ? 'dday-b17-1k.glb' : m.file]);
   for (const [kind, file] of Object.entries(LOD)) jobs.push([kind + '#lod', MODELLED[kind], file]);
   await Promise.all(jobs.map(async ([key, m, file]) => {
     const kind = key.replace('#lod', '');

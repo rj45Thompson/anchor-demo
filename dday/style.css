@@ -55,6 +55,10 @@ body[data-mode=play] #hud, body[data-mode=pause] #hud { display: block; }
 #calls { position: absolute; left: 18px; top: 58px; width: min(380px, 32vw); display: flex; flex-direction: column; gap: 8px; }
 #calls p { border: 12px solid transparent; border-image: url(art/panel.png) 34 fill / 12px; padding: 1px 6px 3px; font-size: 15px; line-height: 1.35; transition: opacity .45s; }
 #calls p.old { opacity: 0; }
+.crewcall { position: relative; padding-left: 52px !important; min-height: 48px; }
+.crewcall .face { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border: 2px solid #8a7640; filter: sepia(.35) contrast(1.05); }
+body.touch .crewcall { padding-left: 36px !important; min-height: 34px; }
+body.touch .crewcall .face { width: 30px; height: 30px; left: 3px; }
 #calls b { display: block; font: 12px var(--stencil); letter-spacing: .22em; color: var(--amber); margin-bottom: 2px; }
 .arrow { z-index: 30; position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 3px; animation: arrow-in .35s ease-out; --k: 0; }
 .arrow i { width: 58px; height: 34px; background: url(art/arrow-far.png) center / contain no-repeat; }

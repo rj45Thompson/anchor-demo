@@ -90,10 +90,27 @@ function drawSquad(dt) {
 let blastT = 0;
 let crew = newCrew(), shownDamage = 0;
 const gauges = makeGauges($('#gauges')), said = [];
+// the men on the interphone, drawn: a flat portrait beside each line. Invented names, like everything said aboard (the caption says dramatized).
+const CREW = {PILOT: {name: 'Hanley', cap: '#6b6a52', mask: false}, TOP: {name: 'Kowalczyk', cap: '#6a4a2a', mask: true}, WAIST: {name: 'Dolan', cap: '#5a3c22', mask: true},
+  BALL: {name: 'Okafor', cap: '#4a3320', mask: true}, TAIL: {name: 'Reyes', cap: '#5b4026', mask: true}, RADIO: {name: 'Brandt', cap: '#55503a', mask: false},
+  NAVIGATOR: {name: 'Fitch', cap: '#6b6a52', mask: false}, BOMBARDIER: {name: 'Lang', cap: '#6b6a52', mask: false}, GUNNER: {name: 'you', cap: '#5a3c22', mask: true}};
+function face(who) {
+  const m = CREW[who], s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 40 40'); s.setAttribute('class', 'face'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = `<rect width="40" height="40" fill="#2b2a1f"/><path d="M4 40c1-9 8-12 16-12s15 3 16 12z" fill="#4c4a35"/><rect x="16" y="24" width="8" height="6" fill="#c79a74"/>
+    <ellipse cx="20" cy="17" rx="8.5" ry="10" fill="#d6a67e"/><path d="M10.5 16c0-8 4-11 9.5-11s9.5 3 9.5 11l-2-2c-2-3-5-4-7.5-4s-5.5 1-7.5 4z" fill="${m.cap}"/>
+    <rect x="9" y="14" width="3" height="9" rx="1.5" fill="${m.cap}"/><rect x="28" y="14" width="3" height="9" rx="1.5" fill="${m.cap}"/>
+    <rect x="12.5" y="12.5" width="15" height="4.5" rx="2" fill="#222" opacity=".85"/><circle cx="16" cy="14.7" r="1.6" fill="#8fb0b8"/><circle cx="24" cy="14.7" r="1.6" fill="#8fb0b8"/>
+    ${m.mask ? '<path d="M14 19.5h12l-2 8h-8z" fill="#3b3d36"/><circle cx="20" cy="24" r="1.7" fill="#1b1c18"/>' : '<path d="M17 24.5q3 1.6 6 0" stroke="#7a4c3a" stroke-width="1" fill="none"/>'}`;
+  return s;
+}
 function call(who, text) {
   sound.radio();
-  const p = document.createElement('p'), b = document.createElement('b');
-  b.textContent = who; p.append(b, document.createTextNode(text));
+  const p = document.createElement('p'), b = document.createElement('b'), man = CREW[who];
+  b.textContent = man ? `${who} · ${man.name}` : who;
+  if (man) p.append(face(who));
+  p.append(b, document.createTextNode(text));
+  if (man) p.classList.add('crewcall');
   $('#calls').append(p);
   said.push({p, t: 5.5});
   while (said.length > 3) said.shift().p.remove();
