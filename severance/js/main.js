@@ -467,18 +467,7 @@ let squishT = 0;
 let baitNow = 0, lurchT = 0, goT = 0;
 // the signal that you may cut again: a rising two-note chirp of its own
 let beepCtx = null;
-function goBeep() {
-  try {
-    beepCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-    const c = beepCtx, t = c.currentTime;
-    for (const [f, d, v] of [[392, 0, 0.16], [784, 0.09, 0.2]]) {
-      const o = c.createOscillator(), a = c.createGain();
-      o.type = 'square'; o.frequency.value = f;
-      a.gain.setValueAtTime(0.0001, t + d); a.gain.exponentialRampToValueAtTime(v, t + d + 0.015); a.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.22);
-      o.connect(a).connect(c.destination); o.start(t + d); o.stop(t + d + 0.25);
-    }
-  } catch { /* no sound */ }
-}
+function goBeep() { audio.sfx('go_cue'); }   // a bright rising bell (severance/sfx/go_cue-1.mp3, audio/tools/make_dm_cues.py): never mistaken for the low falling freeze cue
 // the big ones read as bosses: a named bar across the top for the toughest one in the fight, and a small bar over each head
 const NAMES = { flayed: 'THE FLAYED', bloated: 'THE BLOATED', hollow: 'THE HOLLOW', gaunt: 'THE GAUNT', cantor: 'THE CANTOR', warden: 'THE WARDEN' };
 const _hp = new THREE.Vector3();
@@ -509,11 +498,12 @@ function tough(dt) {
   g.strokeStyle = boss ? '#e0b26a' : '#8d8472'; g.lineWidth = 2; g.strokeRect(bx - 3, by - 3, bw + 6, bh + 6);
 }
 // red frame and a number while you must keep still, GO and a green frame the moment you may cut
-function signal(dt, hold, cutting) {
+function signal(dt, hold, cutting, windowed) {
   const m = Math.min(W, Hpx);
   g.save();
   if (hold !== null) {
     const th = Math.max(8, m * 0.035), a = 0.6 + 0.25 * Math.sin(T * 7);
+    g.fillStyle = 'rgba(70,100,160,.2)'; g.fillRect(0, 0, W, Hpx);   // cold and still: the picture says it too, with the sound off
     g.strokeStyle = `rgba(214,20,26,${a})`; g.lineWidth = th * 2; g.strokeRect(0, 0, W, Hpx);
     text(String(Math.max(1, Math.ceil(hold))), W / 2, Hpx * 0.66, m * 0.2, '#ff3a3a', W * 0.5);
     text('STAY STILL. DO NOT CUT', W / 2, Hpx * 0.74, m * 0.05, '#ffd0d0', W * 0.9);
@@ -523,10 +513,12 @@ function signal(dt, hold, cutting) {
     g.strokeStyle = `rgba(90,255,120,${0.35 + 0.65 * k})`; g.lineWidth = m * 0.08; g.strokeRect(0, 0, W, Hpx);
     g.fillStyle = `rgba(120,255,140,${0.22 * k})`; g.fillRect(0, 0, W, Hpx);
     g.globalAlpha = Math.min(1, k * 2.2);
-    text('GO!', W / 2, Hpx * 0.6, m * 0.2 * pop, '#8dff9b', W * 0.9);
+    text('STRIKE!', W / 2, Hpx * 0.6, m * 0.2 * pop, '#8dff9b', W * 0.9);
     text('CUT NOW', W / 2, Hpx * 0.7, m * 0.05, '#e8ffe8', W * 0.9);
   } else if (cutting) {
     g.strokeStyle = 'rgba(90,255,120,.4)'; g.lineWidth = Math.max(4, m * 0.012) * 2; g.strokeRect(0, 0, W, Hpx);
+    // while it is safe to swing in a fight that has holds in it, say so for the whole window
+    if (windowed) { g.globalAlpha = 0.75 + 0.25 * Math.sin(T * 6); text('STRIKE', W / 2, Hpx * 0.9, m * 0.08, '#8dff9b', W * 0.5); }
   }
   g.restore();
 }
@@ -625,7 +617,7 @@ function onEvent(ev) {
     case 'recoil': audio.sfx('groan', ev.m); break;
     case 'lights': world.dark = false; audio.setMood('calm'); break;
     case 'taken': lens.dark = 1.4; break;
-    case 'freeze': audio.hush(3.6); audio.sfx('jump'); break;
+    case 'freeze': audio.hush(3.6); audio.sfx('freeze_cue'); break;
     case 'held': audio.sfx('sniff'); goT = 1.1; goBeep(); break;
     case 'bait':
       if (ev.kind === 'now') { baitNow = 0.75; audio.sfx('turning'); }
@@ -723,7 +715,7 @@ function drawHud(dt) {
       if ((ph === 'fight' || ph === 'dark') && game.freeze?.on) hold = game.freeze.grace > 0 ? game.freeze.hold : game.freeze.hold - game.freeze.t;
       else if (ph === 'still' && e) { const mn = game.monsters.find((q) => q.id === e.id); if (mn && mn.state === 'staring') hold = e.hold - e.t; }
       if (state === 'play') tough(dt);
-      if (state === 'play') signal(dt, hold, (ph === 'fight' || ph === 'dark') && game.monsters.some((q) => q.state === 'coming' || q.state === 'strike'));
+      if (state === 'play') { const cut = (ph === 'fight' || ph === 'dark') && game.monsters.some((q) => q.state === 'coming' || q.state === 'strike'); signal(dt, hold, cut, cut && !!game.freeze); }
     }
     if (ph === 'still' || ph === 'creep' || ph === 'scream' || (ph === 'walk' && sensed.noise > 0.15)) {
       const mw = Math.min(W * 0.34, u * 42), my = Hpx - (mode === 'dev' ? u * 24 : 24);
