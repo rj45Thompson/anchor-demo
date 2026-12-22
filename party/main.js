@@ -55,7 +55,7 @@ function demo(t) { const cv = $('demo'); if (!cv || !mod) return; const x = cv.g
   else { const ph = (t * 4) % 1, on = ph < .5; btn(130, 54, 70, on, '#ff5a3c'); if (on) { x.strokeStyle = '#ffd23a'; x.lineWidth = 4; x.strokeRect(130 - 44 - ph * 30, 54 - 44 - ph * 30, 88 + ph * 60, 88 + ph * 60); } x.fillText('TAP', 130, 112); } }
 let rot = 0, last = performance.now(), combo = [0, 0, 0, 0], hs = 0, hsGap = 0;
 function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; requestAnimationFrame(loop);
-  if (mode === 'card') { tmr += dt; demo(tmr); if (tmr >= 3) { mode = 'count'; tmr = 0; $('card').hidden = true; $('hud').style.display = 'flex'; $('pad').classList.add('live'); $('pad').classList.toggle('nodir', !/MOVE|ARROW|STEER|DIRECT|D-PAD|LEFT|RIGHT|SLIDE|TILT|THROW|DODGE|AIM|SWIPE/.test((mod.controls || '').toUpperCase())); sfx.play('tick'); } }
+  if (mode === 'card') { tmr += dt; demo(tmr); if (tmr >= 3) { mode = 'count'; tmr = 0; $('card').hidden = true; $('hud').style.display = 'flex'; $('pad').classList.add('live'); $('pad').classList.toggle('nodown', !/DOWN/.test((mod.controls || '').toUpperCase()) && /UP/.test((mod.controls || '').toUpperCase())); $('pad').classList.toggle('nodir', !/MOVE|ARROW|STEER|DIRECT|D-PAD|LEFT|RIGHT|SLIDE|TILT|THROW|DODGE|AIM|SWIPE/.test((mod.controls || '').toUpperCase())); sfx.play('tick'); } }
   else if (mode === 'count') { tmr += dt; const n = 3 - Math.floor(tmr); if (tmr < 3) { if (lastBig !== String(n)) sfx.play('tick'); big(String(n)); } else { $('big').textContent = ''; big('GO!', 700); sfx.play('go'); mode = 'play'; tmr = 0; combo = [0, 0, 0, 0]; rot = seed % 4; sfx.musicStart(); } }
   else if (mode === 'play') { tmr += dt; const inp = pads.read(), r = rng(Math.floor(tmr * 30) + 1); const h = Math.max(humans, ...[...pads.seatsLive].map((s) => s + 1));
     for (let i = h; i < SEATS; i++) { const bt = core.bot(i, tmr, r); Object.assign(inp[i], { a: false, h: false, n: 0, x: 0, y: 0 }, bt); if (bt.n === undefined) inp[i].n = bt.a ? 1 : 0; } for (let i = 0; i < Math.min(h, SEATS); i++) { if (!pads.seatsLive.has(i) && i >= 1 && false) continue; }
@@ -68,5 +68,5 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (view) mod.update(S, core, view, dt); if (pod) pod.w.position.y = pod.y + Math.abs(Math.sin(S.t * 5)) * .45; S.frame(dt);
   if (mode === 'idle') S.root.rotation.y = Math.sin(S.t * .3) * .2; else S.root.rotation.y = 0; }
 requestAnimationFrame(loop);
-window.__party = { get phones() { return phones; }, get pads() { return pads; }, get mode() { return mode; }, get core() { return core; }, start: (n) => { humans = n || 1; $('b5').click(); }, skip: () => { tmr = 3; }, GAMES };
+window.__party = { get phones() { return phones; }, get pads() { return pads; }, get mode() { return mode; }, get core() { return core; }, get S() { return S; }, get view() { return view; }, start: (n) => { humans = n || 1; $('b5').click(); }, skip: () => { tmr = 3; }, GAMES };
 addEventListener('error', (e) => console.error('ERR', e.message));
