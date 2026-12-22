@@ -273,10 +273,13 @@ const PROPS = {};
 const PROP_FILES = {orb: ['orb-enemy', 1.45], mine: ['mine', 1.05], gun: ['contestant-gun', .9], GOLD: ['prize-gold-bars', 1.05], CASH: ['prize-cash', 1], 'NEW TV': ['prize-new-tv', 1.1], TOASTER: ['prize-toaster', .95],
   SPREAD: ['pickup-spread-gun', 1.25], ROCKETS: ['pickup-rocket-launcher', 1.35], RING: ['pickup-buzzsaw-ring', 1.15], SPEED: ['pickup-running-shoes', 1.1], SHIELD: ['pickup-riot-shield', 1.2], BOMB: ['pickup-bomb', 1.1], rocket: ['projectile-rocket', 1], ARROW: ['exit-arrow', 3],
   jetski: ['prize-jetski', 1.7], trophy: ['prize-trophy', 1.5], sportscar: ['prize-car', 1.9], suitcase: ['prize-suitcase', 1.4], vaultkey: ['prize-golden-key', 1.4], vault: ['prize-vault', 1.9], vcr: ['prize-vcr', 1.5], theatre: ['prize-home-theatre', 1.8]};
+// LOD: phones (touch, or a small screen) load the 6k-triangle, 256px "-lo" twin of each big prize model; PC loads the full one. ?lod=lo|hi forces it.
+const LOD_LO = (() => { const q = new URLSearchParams(location.search).get('lod'); return q ? q === 'lo' : (matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 700); })();
+const LOD_BIG = new Set(['prize-jetski', 'prize-trophy', 'prize-car', 'prize-suitcase', 'prize-golden-key', 'prize-vault', 'prize-vcr', 'prize-home-theatre']);
 function loadProps(want) {
   return Promise.all(Object.entries(PROP_FILES).filter(([k]) => want(k)).map(async ([k, [f, size]]) => {
     try {
-      const m = (await V.loader.loadAsync(`../swarmbreak/models/${f}.glb`)).scene, g = new T.Group();
+      const m = (await V.loader.loadAsync(`../swarmbreak/models/${f}${LOD_LO && LOD_BIG.has(f) ? '-lo' : ''}.glb`)).scene, g = new T.Group();
       if (prizeInfo(k)) m.traverse((o) => { if (o.isMesh) { const old = o.material; o.material = new T.MeshStandardMaterial({map: old.map, emissiveMap: old.map, emissive: 0xffffff, emissiveIntensity: .3, roughness: .5, metalness: .1}); o.frustumCulled = false; } });   // the Tripo material (metal, normal map) draws nothing on this set: a plain lit one does
       m.updateMatrixWorld(true);
       const b = new T.Box3().setFromObject(m), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = size / (Math.max(e.x, e.y, e.z) || 1);
@@ -1106,6 +1109,6 @@ jumbo('SMASHED TV', 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch((e) => { console.error(e); $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {LOD_LO, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>
