@@ -13,7 +13,7 @@ let clips, cast;
 try {
   await Promise.all([document.fonts.load('700 20px "Chakra Petch"'), document.fonts.load('500 20px "Chakra Petch"')]);   // the game's own font before anything is drawn, so no system font ever flashes
   [clips, cast] = await Promise.all([loadClips(clipUrl('fight'), clipUrl('move')),
-    loadCast((n, of) => { $('#boot').textContent = `LOADING ${Math.round(n / of * 100)}%`; })]);
+    loadCast((n, of) => { const k = Math.round(n / of * 100); $('#bootnum').textContent = `LOADING ${k}%`; $('#bootbar').style.width = k + '%'; })]);
 } catch (e) { window.bootFail(); throw e; }
 const view = new View($('#view'), clips, cast);
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
@@ -346,14 +346,14 @@ function showTitle(pressed) {
       <button class="plate lg" id="online" data-ico="online">Online<small>A friend, a code each</small></button>
       <button class="plate lg" id="options" data-ico="options">Options<small>Controls, sound, phones</small></button>
     </div>`, 'title menu');
-  if (save) $('#cont').onclick = () => showCount(save);
-  $('#mstory').onclick = () => showCount(null);
+  if (save) $('#cont').onclick = () => couch() ? showCount(save) : begin(1, save);
+  $('#mstory').onclick = () => couch() ? showCount(null) : newStory(1);   // a phone has one player: no "how many" screen
   $('#versus').onclick = showVersus;
   $('#online').onclick = () => showOnline();
   $('#options').onclick = showOptions;
 }
 // New story: the old run is only thrown away once a fighter is chosen
-function newStory(n) { showSelect(n, (picked) => { localStorage.removeItem(SAVE_KEY); begin(n, null, picked); }, [], () => showCount(null)); }
+function newStory(n) { showSelect(n, (picked) => { localStorage.removeItem(SAVE_KEY); begin(n, null, picked); }, [], () => couch() ? showTitle(true) : showTitle(true)); }
 function showCount(save) {
   panel(`<h2>${save ? 'Continue' : 'Story'}: how many?</h2><div class="rows">
       <button class="plate lg red" id="p1">One player</button>

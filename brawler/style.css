@@ -289,3 +289,10 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 @keyframes fl { 0% { opacity: var(--fl, .3); } 100% { opacity: 0; } }
 @media (pointer: coarse) and (orientation: landscape) { #combo { top: 28%; left: 70px; } }
 @media (prefers-reduced-motion: reduce) { #flash.go { animation: none; } #combo.pop b { animation: none; } }
+
+/* the loading screen: the name, a bar that fills, the same font as the game */
+#boot > div { width: min(420px, 80vw); }
+#boot b { display: block; font-family: "Chakra Petch", sans-serif; font-size: clamp(22px, 5vw, 40px); letter-spacing: .14em; color: #ff2d6f; margin-bottom: 18px; text-shadow: 0 0 18px rgba(255, 45, 111, .6); }
+#boot .bar { display: block; height: 6px; background: #2a2236; border: 1px solid #4a3d66; }
+#boot .bar i { display: block; height: 100%; width: 0; background: #35e6ff; box-shadow: 0 0 10px #35e6ff; transition: width .15s; }
+#boot small { display: block; margin-top: 12px; font-family: "Chakra Petch", sans-serif; font-size: 13px; letter-spacing: .3em; color: #9aa0b8; }

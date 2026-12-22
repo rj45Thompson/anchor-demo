@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome')
     ctx = b.new_context(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True, device_scale_factor=2)
     ctx.route('**/style.css*', notch)
-    page = ctx.new_page(); page.goto(f'http://127.0.0.1:{PORT}/brawler/'); page.wait_for_selector('#start', timeout=30000); page.tap('#start'); page.tap('#mstory'); page.tap('#p1'); page.tap('[data-pick="mags"]')
+    page = ctx.new_page(); page.goto(f'http://127.0.0.1:{PORT}/brawler/'); page.wait_for_selector('#start', timeout=30000); page.tap('#start'); page.tap('#mstory'); (page.tap('#p1') if page.query_selector('#p1') else None); page.tap('[data-pick="mags"]')
     for _ in range(4):
         try: page.tap('text=SKIP', timeout=800)
         except Exception: pass

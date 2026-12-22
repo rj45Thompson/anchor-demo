@@ -49,7 +49,7 @@
   </div>
 </div>
 <div id="screen" hidden><div id="panel"></div></div>
-<div id="boot">LOADING</div>
+<div id="boot"><div><b>SUDS &amp; THUNDER</b><span class="bar"><i id="bootbar"></i></span><small id="bootnum">LOADING</small></div></div>
 <script>function bootFail(){var e=document.getElementById('boot');if(e&&document.body.classList.contains('booting'))e.textContent='Suds & Thunder did not load: a file it needs could not be fetched. Check your connection and reload.';}</script>
 <script src="../three.min.js" onerror="bootFail()"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js" onerror="bootFail()"></script>
