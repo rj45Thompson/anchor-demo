@@ -30,9 +30,9 @@ let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
-  const upright = h > w * 1.2, pitch = THREE.MathUtils.degToRad(upright ? 78 : 60), sy = Math.sin(pitch), cz = Math.cos(pitch);   // held upright: look more from above, so the board uses the height
-  const halfW = upright ? W / 2 - 0.8 : W / 2, edgeX = upright ? 0.995 : 0.97;   // and let the outer wall run off the sides
-  const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : h <= 520 ? 50 : w > 1000 ? 100 : w >= 800 ? 158 : 205) / h), bot = -0.97;
+  const upright = h > w * 1.2, pitch = THREE.MathUtils.degToRad(upright ? 78 : 67), sy = Math.sin(pitch), cz = Math.cos(pitch);   // held upright: look more from above, so the board uses the height
+  const halfW = upright ? W / 2 - 0.8 : W / 2 - 0.45, edgeX = upright ? 0.995 : 0.985;   // and let the outer wall run off the sides
+  const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : h <= 520 ? 50 : w > 1000 ? 82 : w >= 800 ? 158 : 205) / h), bot = -0.97;
   camera.updateProjectionMatrix();
   const v = new THREE.Vector3(), place = (d, lz) => {
     camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();
@@ -337,15 +337,15 @@ function sync(v, dt, now) {
   for (const f of v.flames) {
     const k = f.x + ',' + f.y; fseen.add(k); let o = dyn.flames.get(k);
     if (!o) {
-      { const p = WORLD(f.x, f.y); fxAt('explosion-small', p.x, 0.5, p.z, 0.6, 0.6); }
+      { const p = WORLD(f.x, f.y); fxAt('explosion-small', p.x, 0.5, p.z, 0.6, 0.6); playSheet('explosion', p.x, 0.75, p.z, 1.9, 0.38); }   // every burning tile gets its own painted burst, so the blast reads as fire along the whole arm
       o = new THREE.Group(); o.userData.parts = flameMats.map((mat) => { const q = new THREE.Mesh(flameGeo, mat); q.visible = false; o.add(q); return q; });
-      o.userData.tongue = frameSprite('flame', 1.7, 0.55); o.userData.tongue.material.color.setHex(0xff6a30); o.add(o.userData.tongue);
+      o.userData.tongue = frameSprite('flame', 1.7, 0.85); o.userData.tongue.material.color.setHex(0xff6a30); o.add(o.userData.tongue);
       const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ color: 0xc8440c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
       const p = WORLD(f.x, f.y); o.position.set(p.x, 0.45, p.z); scene.add(o); dyn.flames.set(k, o);
     }
     const s = Math.min(1, f.t / 0.5), [rim, body, core] = o.userData.parts, wob = (q) => 1 + Math.sin(now * q + f.x * 2 + f.y) * 0.12;
     rim.scale.set(0.9 * s * wob(23), 1.15 * s * wob(31), 0.9 * s * wob(27)); body.scale.set(0.7 * s * wob(37), 0.95 * s * wob(29), 0.7 * s * wob(41)); core.scale.setScalar(0.42 * s * s * wob(47));
-    { const tg = o.userData.tongue, fr = f.t < 0.13 ? 5 : (Math.floor(now * 13 + f.x * 3 + f.y * 5) % 5); tg.userData.set(fr); tg.scale.set(1.5 * (0.55 + 0.45 * s), 1.85 * (0.55 + 0.45 * s), 1); tg.material.opacity = Math.min(1, f.t / 0.2 + 0.25); }
+    { const tg = o.userData.tongue, fr = f.t < 0.13 ? 5 : (Math.floor(now * 13 + f.x * 3 + f.y * 5) % 5); tg.userData.set(fr); tg.scale.set(2.0 * (0.6 + 0.4 * s), 2.5 * (0.6 + 0.4 * s), 1); tg.material.opacity = Math.min(1, f.t / 0.2 + 0.4); }
     body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = 0.3 * GLOW * s;
     if (Math.random() < 0.4) { const p = WORLD(f.x, f.y); sparks.emit(p.x, 0.5, p.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0xffa040, 4); }
   }
