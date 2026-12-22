@@ -9,8 +9,15 @@
 - Font: Pixel Operator (CC0), Bold; self-hosted in fonts/. UI plates: `ui/*.svg` made by `tools/make_ui.py` (carved wood + brass, 9-slice).
 - Not done on purpose: no lobby cabinet and no card on `index.html` (the grader must pass first).
 
+## 2026-12-21 (AAA look pass: real models, arena, reflection, glow)
+- Look lives in `look.js` (rules in core.mjs and the input code in main.js are untouched). Real Tripo table/paddle/puck/pickups/room replace the stand-ins (manifest slots `final`, old files in models/stand/ as the 404 fallback). The delivered table is not square (0.88 x 1.0) and has no goal slots: look.js stretches it to a 100 x 100 playfield inside the rim (measured by raycast: surface at 0.458 of its height, rim 0.511, rim width 0.055 x / 0.045 z) and covers its baked top with the flat playing surface (SDXL pinhole tile, clear coat, planar reflection of paddles/puck/overhead light bar). Goal slots = dark tray + seat-coloured LED strip that widens/narrows with the goal; chrome rail strips stop at the slot. The gate model reads as a sawhorse and is not drawn.
+- Environment: SDXL arena picture (wall plane + PMREM environment for the chrome and clear coat), couch and shelf from the room models, seat-coloured rim lights, scoreboards = plate picture + digits drawn with the Pixel font as a texture. Juice: puck trail in the last toucher's colour, sparks + flash ring on hits, goal burst + LED flare + room pulse + CSS tint, camkit shake, couch/shelf hop on goals. Glow = a layer-2 pass blurred at 1/5-1/3 res and added on top (a cheap per-seat-colour bloom).
+- Tiers (`?tier=0|1|2` forces one, `?start=2` starts there): 2 = reflection + glow + shadows, 1 = reflection + glow, 0 = neither, DPR 1; the median of 90 frame times over 19 ms drops one tier (never up), and reaching 0 remembers `ah-low` so the next load uses the low glbs. Measured by tests/frametime.py (CDP 4x CPU throttle): see design-sims/airhockey/frametime.json.
+- Landscape/phone: cover scrolls and is sized by vh, camera distance is solved to fit the table in any aspect (lower 3/4 view), the pad has a seat-coloured ring + finger knob, three FREEZE target buttons (64 px) under it.
+- Skilled-bot fairness (design-sims/airhockey/fairness.mjs, report fairness.md): a phone finger loses badly to three skill-3 bots, the camera hand with magnet does not; core.mjs not changed.
+
 ## Art status (manifest `status`)
-final: none. art pending: table, gate, paddle, puck, pu-multi, pu-big, pu-magnet, pu-freeze, pu-shield, pu-star, pu-heart, room-couch, room-shelf. What the game needs, with specs and Tripo prompts: `games-polish/tripo-out/CREDITS_LEFT.md`, "STILL NEEDED: air hockey".
+final: table, paddle, puck, all 7 pickups, room-couch, room-shelf. art pending: gate (delivered, not used). What the game needs, with specs and Tripo prompts: `games-polish/tripo-out/CREDITS_LEFT.md`, "STILL NEEDED: air hockey".
 
 ## Tests
 `node air-hockey/core.test.mjs` (rules + still-hand magnet), `py -3 air-hockey/tests/play.py` (page, all inputs), `py -3 air-hockey/tests/feel.py` (contact sheets into games-polish/for-rj/).

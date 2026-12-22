@@ -16,7 +16,7 @@ def ready(p, q):
 
 # 0) every glb / image / sound the manifest names exists (200)
 src = open(os.path.join(ROOT, 'air-hockey', 'assets.js'), encoding='utf8').read()
-urls = sorted(set(re.findall(r"'((?:models|art)/[^']+)'", src))) + ['sfx/sfx.json', 'howto.txt', 'fonts/PixelOperator-Bold.ttf', 'ui/plate.svg', 'ui/ring.svg']
+urls = sorted(set(re.findall(r"'((?:models|art)/[^']+)'", src))) + ['art/arena-low.webp', 'art/pinhole-low.webp', 'sfx/sfx.json', 'howto.txt', 'fonts/PixelOperator-Bold.ttf', 'ui/plate.svg', 'ui/ring.svg']
 bad = [u for u in urls if urllib.request.urlopen(f'http://127.0.0.1:{port}/air-hockey/{u}').status != 200]
 ok(not bad and len(urls) > 20, f'manifest urls all 200 ({len(urls)} files)')
 
