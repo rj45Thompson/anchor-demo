@@ -19,7 +19,13 @@ export const CARS = [
   { key: 'porsche_911_c4_2012', short: '911 Carrera 4', price: 8000, z100: 4.47, et: 12.69, blurb: 'Rear-engine bite off the line.' },
   { key: 'bmw_i8_2016', short: 'BMW i8', price: 14000, z100: 4.32, et: 12.07, blurb: 'Hybrid, all-wheel drive, quick to 100.' },
   { key: 'mercedes_amg_e63s_2021', short: 'AMG E 63 S', price: 22000, z100: 4.11, et: 11.72, blurb: 'The quickest on the strip.' },
+  { key: 'tripo_hotrod', short: 'Hot Rod', price: 5000, z100: 6.17, et: 13.53, skin: true, blurb: 'Open-wheel noise on a Wraith\'s sim: cheap, loud, a bit light.' },
+  { key: 'tripo_muscle', short: 'Muscle', price: 9500, z100: 4.39, et: 12.73, skin: true, blurb: 'Big engine, all-wheel grip, Flying Spur sim.' },
+  { key: 'tripo_import', short: 'Tuner Import', price: 11000, z100: 4.47, et: 12.69, skin: true, blurb: 'Rear-engine bite, 911 sim, tuner paint.' },
+  { key: 'tripo_supercar', short: 'Supercar', price: 30000, z100: 4.11, et: 11.72, skin: true, blurb: 'The quickest thing on the strip (E 63 S sim).' },
 ];
+
+CARS.sort((a, b) => a.price - b.price);   // the picker shows them cheapest first
 
 // level prices, level 1 first; the shape of the effect of each level (applyUpgrades, nitrousOf)
 export const UPGRADES = {

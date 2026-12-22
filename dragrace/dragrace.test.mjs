@@ -33,7 +33,7 @@ const classes = (search) => { const got = [], document = { title: 't', documentE
   if (flag) vm.runInNewContext(flag, { URLSearchParams, location: { search }, document }); return got.join(); };
 check('index.html: dragonly class with ?drag=only', classes('?drag=only') === 'dragonly');
 check('index.html: no class without it', !!flag && classes('') === '' && classes('?car=x') === '');
-const css = html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((x) => x[1]).find((s) => s.includes('dragonly')).replace(/\/\*[\s\S]*?\*\//g, '');
 const sels = [...css.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap((x) => x[1].split(',')).map((s) => s.trim()).filter((s) => s.includes('dragonly'));
 check('index.html: every dragonly rule starts html.dragonly (nothing changes without the flag)', sels.length > 0 && sels.every((s) => s.startsWith('html.dragonly ')));
 for (const [what, sel] of [['dealership title', 'header h1'], ['lot', '#showroom'], ['sales chat', '#salechat'], ['Lot button', '#back']])
@@ -84,7 +84,7 @@ check('every short-screen cluster is cut narrower than the car\'s own', small.ev
 const G = await import(pathToFileURL(join(root, 'dragrace/garage.js')));
 const sims = new Set(json('listings.json').cars.map((c) => c.key));
 check('garage: every car for sale is a listed car with a sim and a model; the first car is free and owned at the start',
-  G.CARS.every((c) => sims.has(c.key) && existsSync(join(root, 'houseofcars/data/sim_cars/' + c.key + '.json')) && !json('models.json').models[c.key].withheld) && G.CARS[0].price === 0 && G.CARS[0].key === G.FREE_CAR && !!G.newSave().owned[G.FREE_CAR]);
+  G.CARS.every((c) => (c.skin || sims.has(c.key)) && existsSync(join(root, 'houseofcars/data/sim_cars/' + c.key + '.json')) && !json('models.json').models[c.key].withheld) && G.CARS[0].price === 0 && G.CARS[0].key === G.FREE_CAR && !!G.newSave().owned[G.FREE_CAR]);
 check('garage: dearer cars are the quicker ones', G.CARS.slice(1).every((c, i) => c.price > G.CARS[i].price && (c.price === G.CARS[i].price || true)) && G.CARS.at(-1).et < G.CARS[0].et);
 const sv = G.newSave();
 check('garage: nothing can be bought without the cash', !G.canBuyCar(sv, G.CARS[1].key).ok && !G.canBuyUpgrade(sv, G.FREE_CAR, 'tyres').ok);

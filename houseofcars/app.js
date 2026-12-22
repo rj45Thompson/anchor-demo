@@ -503,7 +503,7 @@ function salePanel(def) {
 async function simBody(key, carJson) {
   const m = modelOf(key);
   if (!m) throw new Error('no 3D model of ' + key + ' yet: it can be raced as a ghost, not driven');
-  const body = await saleModel(m);
+  const body = m.skin ? await skinModel(m, carJson) : await saleModel(m);
   const w = carJson.wheels.map((x) => x.bone_location.value);
   const ground = Math.min(...carJson.wheels.map((x, i) => w[i][2] - x.setup.wheel_radius.value));
   const cx = w.reduce((a, p) => a + p[0], 0) / w.length;
@@ -527,8 +527,36 @@ async function simBody(key, carJson) {
     spin.attach(mesh);
     wheels[w.sim_wheel] = { sale: true, steer, spin, steers: w.steers, restY: c.y };
   }
+  if (m.skin) return { group: g, wheels, skin: body };   // one whole-body model: no wheels to spin; skinFeel pitches and rolls it
   batchStatic(THREE, body, { keep: wheels.filter(Boolean).map((x) => x.steer) });   // GFX 11-08: the body one draw per material, the wheels left on their pivots
   return { group: g, wheels };
+}
+// a Tripo whole-body car (dragrace/models/car-*.glb, meshopt + webp, front +Z, wheels not separate): loaded when it is picked, never with the lot, turned
+// nose along +X and scaled to the base sim car's READ body length, lowest point at 0
+const skinCache = new Map();
+async function skinModel(m, carJson) {
+  if (!skinCache.has(m.glb)) {
+    skinCache.set(m.glb, import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) =>
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('data/meshes/' + m.glb, document.baseURI).href)).then((got) => got.scene));
+    skinCache.get(m.glb).catch(() => skinCache.delete(m.glb));
+  }
+  const g = (await skinCache.get(m.glb)).clone(true);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const turn = new THREE.Group(); turn.add(g); turn.rotation.y = Math.PI / 2;      // +Z (front) -> +X
+  const holder = new THREE.Group(); holder.add(turn); holder.updateMatrixWorld(true);
+  const b0 = new THREE.Box3().setFromObject(holder), want = carJson.bounds_cm.value.box_extent[0] * 2 / 100, s = want / (b0.max.x - b0.min.x);
+  holder.scale.setScalar(s); holder.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(holder), c = b.getCenter(new THREE.Vector3());
+  turn.position.set(-c.x / s, -b.min.y / s, -c.z / s);
+  const wrap = new THREE.Group(); wrap.add(holder); return wrap;
+}
+// body pitch (squat on the throttle, dive on the brake), roll in a turn, and a fine shake with speed: stands in for wheels that cannot spin
+function skinFeel(s, v, dt, tnow) {
+  const sp = v.forwardSpeedCmS / 100, acc = (sp - (s.userData.sp ?? sp)) / Math.max(dt, 1e-3); s.userData.sp = sp;
+  s.userData.acc = (s.userData.acc || 0) + (acc - (s.userData.acc || 0)) * Math.min(1, dt * 5);
+  const pitch = Math.max(-0.05, Math.min(0.06, s.userData.acc * 0.004)), steer = v.wheels[0] ? v.wheels[0].steerDeg : 0;
+  const roll = Math.max(-0.05, Math.min(0.05, -steer * sp * 0.00012)), shake = Math.sin(tnow * 70) * 0.0025 * Math.min(1, sp / 50);
+  s.rotation.z += (pitch + shake - s.rotation.z) * Math.min(1, dt * 8); s.rotation.x += (roll - s.rotation.x) * Math.min(1, dt * 6);
 }
 // a 3D model of a car for sale (Meshy's or hand-made), on its pedestal: scaled so its length is the car's READ length (data/models.json says where
 // the length came from), its lowest point on the pedestal top, its nose along +X like the Unreal cars
@@ -1783,7 +1811,7 @@ async function startDragRun(entry, o = {}) {
   race.tach = buildTach(tachEl, v.cfg.engine.maxRPM, Math.min(...race.pts));   // the red band from the earliest derived shift point
   $('dslip').hidden = true; $('dgrade').textContent = '';
   $('dtimes').innerHTML = dragTimeRows.map(([k, l]) => '<div data-k="' + k + '"><span>' + l + '</span><b>--</b></div>').join('');
-  race.title = entry.sim ? (LOT_CARS.find((c) => c.key === entry.name) || {}).title || entry.name : entry.name;
+  race.title = entry.sim ? (LOT_CARS.find((c) => c.key === entry.name) || {}).title || SHORT[entry.name] || entry.name : entry.name;
   const vsName = o.online ? o.online.name : opp ? opp.rival.name : null, vsCar = o.online ? o.online.car : opp ? opp.rival.key : null;
   $('dcar').textContent = vsName ? (SHORT[entry.name] || race.title) + ' vs ' + vsName.toUpperCase() + ' · ' + SHORT[vsCar] : race.title;   // UC-38.1 / UC-42 who you race
   $('dsayn').textContent = opp && opp.rival ? opp.rival.name.toUpperCase() + ' · ' + SHORT[opp.rival.key] : '';
@@ -2239,6 +2267,7 @@ function tickDrag(dt) {
   const [X, Y, Z] = carAxes(v);
   r.car.group.matrix.fromArray(threeMatrixFromAxes([X, Y, Z], [1, 1, 1], v.pos));
   r.car.wheels.forEach((w, i) => { if (w) { const ws = v.wheels[i]; poseWheel(w, ws.steerDeg, ws.spinRad, ws.suspensionOffsetCm); } });
+  if (r.car.skin) skinFeel(r.car.skin, v, dt, performance.now() / 1000);
   if (r.opp) { placeOpponent(r); rivalTalk(r); }                         // UC-38
   if (r.online && online) online.sendPose({ t: run.t, pos: v.pos, axes: [0, 1, 2].map((j) => [v.rot[0][j], v.rot[1][j], v.rot[2][j]]), w: v.wheels.map((ws) => [ws.steerDeg, ws.spinRad, ws.suspensionOffsetCm]) });   // UC-42.4 (20 a second at most, online.js)
   if (!$('dkeys').hidden && r.armed && r.run.t > 3 && !r.coach) $('dkeys').hidden = true;   // UC-34.1d the controls go 3 s after START (UC-51.1 the coach keeps the line)
