@@ -34,3 +34,9 @@ final: table (v2), gate (v2), paddle, puck, all 7 pickups, room-couch, room-shel
 - Chrome: the model's own maps are kept; only envMap (PMREM of the arena panorama, the same env as the clear coat) and envMapIntensity 4.2 are set; no procedural texture.
 - Landscape phone (max-height 480): HUD column 122 -> 104 px, HUD fonts a notch smaller, FREEZE buttons shrink (min-width 0), camera elevation 0.98 -> 0.66 rad so the square table gets wide instead of tall. Table width (rail corners) at 915x412 went from ~47% to 64% of the screen width, playfield never cropped (only legs/base are). The pad stays >= 200 px wide (play.py asserts it), which is what stops 75%.
 - Frame times (412x915 dpr2, 4x throttle, tests/frametime.py, 3 runs): tier 0 17.5 ms (p95 18.5-35), tier 1 18.1-18.3 (p95 36), tier 2 34.9 (p95 53): same as before the new models (one run flipped tier 1 to 34 ms at the 16.7/33.3 vsync step: median is bimodal there).
+
+## 2026-12-21 (landscape pad 182 px, table ~67%)
+- Landscape phone (max-height 480): pad width 200 -> 182 px (body.touch padding-right 216 -> 198), HUD column 104 -> 98 px; the stage cell grows 587 -> 611 px at 915x412, so the table (rail corners, filling the cell) goes 64% -> 66.8% of the screen width; playfield never cropped (only legs/base/near bumper edges). Reason: landscape: pad 180 px lets the table reach ~67% of the screen; usable-size floors asserted separately.
+- play.py: landscape pad floor 200 -> 180; new floors at 915x412, 844x390, 667x375: seat ring >= 160x160 (ring is 89% of the pad in landscape = 161 px), 3 FREEZE buttons >= 56 px (58x66), finger target (the pad) >= 160x160 (182 x 324/302/287).
+- Frame times unchanged (412x915 dpr2, 4x throttle): tier 0 17.5 ms, tier 1 18.3 (p95 36), tier 2 34.9; auto-tier lands on tier 1 at 18.1.
+

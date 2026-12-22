@@ -48,7 +48,12 @@ with sync_playwright() as pw:
     for (w, h, name) in [(412, 915, 'portrait'), (915, 412, 'landscape')]:
         c, p = page(b, w, h, touch=True); ready(p, 'seed=9&mute=1'); p.touchscreen.tap(w // 2, h // 2 if False else int(p.locator('#m1').bounding_box()['y'] + 20)) if False else p.tap('#m1'); p.wait_for_timeout(500)
         ok(p.evaluate('window.__ah.mode') == 'one' and p.is_visible('#pad'), f'{name}: one-phone start, pad visible')
-        r = p.locator('#pad').bounding_box(); ok(r['width'] >= 200 and r['height'] >= 200, f"{name}: pad is big ({int(r['width'])}x{int(r['height'])})")
+        # landscape: pad 180 px lets the table reach ~67% of the screen; usable-size floors asserted separately (ring, FREEZE buttons, finger area)
+        r = p.locator('#pad').bounding_box(); ok(r['width'] >= (180 if name == 'landscape' else 200) and r['height'] >= 200, f"{name}: pad is big ({int(r['width'])}x{int(r['height'])})")
+        rr = p.locator('#pad .ring').bounding_box(); fb = [p.locator(f'#fz button >> nth={i}').bounding_box() for i in range(3)]
+        ok(rr['width'] >= 160 and rr['height'] >= 160, f"{name}: seat ring >= 160x160 ({int(rr['width'])}x{int(rr['height'])})")
+        ok(all(q['width'] >= 56 and q['height'] >= 56 for q in fb), f"{name}: 3 FREEZE buttons >= 56 px ({[(int(q['width']), int(q['height'])) for q in fb]})")
+        ok(r['width'] >= 160 and r['height'] >= 160, f"{name}: finger target area >= 160x160 ({int(r['width'])}x{int(r['height'])})")
         cdp = c.new_cdp_session(p)
         def tch(t, x, y): cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y}] if t != 'touchEnd' else []})
         tch('touchStart', r['x'] + 20, r['y'] + r['height'] - 20); p.wait_for_timeout(120); tch('touchMove', r['x'] + r['width'] - 20, r['y'] + r['height'] - 20)
@@ -57,6 +62,10 @@ with sync_playwright() as pw:
         tch('touchMove', r['x'] + 20, r['y'] + 20); p.wait_for_timeout(80); t = p.evaluate('window.__ah.inp[0]'); v = p.evaluate('window.__ah.S.R.zone')
         ok(t['y'] <= v + 0.01 and t['x'] < 20, f"{name}: finger at far top-left is clamped to own side (target y {t['y']:.1f} <= zone {v})"); tch('touchEnd', 0, 0)
         ok(not p.errs, f'{name}: 0 page errors ' + str(p.errs[:2])); c.close()
+    for (w, h) in [(844, 390), (667, 375)]:   # smaller landscape phones: the same usable-size floors
+        c, p = page(b, w, h, touch=True); ready(p, 'seed=9&mute=1'); p.tap('#m1'); p.wait_for_timeout(500)
+        r = p.locator('#pad').bounding_box(); rr = p.locator('#pad .ring').bounding_box(); fb = [p.locator(f'#fz button >> nth={i}').bounding_box() for i in range(3)]
+        ok(r['width'] >= 160 and r['height'] >= 160 and rr['width'] >= 160 and all(q['width'] >= 56 and q['height'] >= 56 for q in fb), f"{w}x{h}: pad {int(r['width'])}x{int(r['height'])}, ring {int(rr['width'])}, FREEZE {[int(q['width']) for q in fb]} meet the floors"); c.close()
     # 4) phone pad relay path with a fake relay host script (never the real relay)
     c, p = page(b, 1280, 720); ready(p, f'seed=4&mute=1&relay=http://127.0.0.1:{port}/air-hockey/tests/fakerelay'); p.click('#mp'); p.wait_for_selector('#join:not([hidden])', timeout=5000)
     ok(p.inner_text('#code') == 'TEST', 'phones: join code shown'); p.click('#jgo'); p.wait_for_timeout(300)
