@@ -16,9 +16,8 @@ with coop() as pg:
     pg.click('#bStart');pg.wait_for_timeout(1200)
     ok('solo: one panel, one seat, no computer players',pg.evaluate("[document.querySelectorAll('#cseats .cp').length,__coop.c.n,__coop.pilots.length,__coop.c.stat.length]")==[1,1,1,1])
     ok('solo: no bots anywhere on the page',not any(w in pg.inner_text('body').lower() for w in ('bot ','cpu','computer player 1')))
-    # keyboard: first Enter takes the element pick (seat 0 starts on the element menu), then move and build
-    pg.keyboard.press('Enter');pg.wait_for_timeout(150)
-    ok('keyboard Enter takes the element pick',pg.evaluate("__coop.c.g.picks")==0 and pg.evaluate("Object.values(__coop.c.g.elem).some(v=>v>0)"))
+    # the first screen is the map: the first element (Ember) is already picked for the table and no menu is open; X can swap it until a tower stands
+    ok('no menu on the first screen; the first element is picked for the table',pg.evaluate("[__coop.pilots[0].menu,__coop.c.g.picks,__coop.c.g.elem.fire,__coop.c.g.auto]")==[None,0,1,'fire'])
     at0=pg.evaluate("[__coop.pilots[0].cx,__coop.pilots[0].cy]");pg.keyboard.down('ArrowDown');pg.wait_for_timeout(450);pg.keyboard.up('ArrowDown');pg.wait_for_timeout(100)
     at1=pg.evaluate("[__coop.pilots[0].cx,__coop.pilots[0].cy]");ok('keyboard arrows move the square (a wide screen lays the lane on its side, so down can be a column)',at1!=at0,(at0,at1))
     pg.evaluate("[__coop.pilots[0].cx,__coop.pilots[0].cy]=[3,5]")

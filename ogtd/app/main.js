@@ -110,7 +110,7 @@ function start(saved) {
   $('#hud').hidden = false; hudSig = ''; sheetSig = '';
   snd.unlock(); snd.setMusic('musicBuild');
   layout();
-  if (!saved && !g.opts.random) elementPicker();
+  if (!saved && !g.opts.random) { S.autoPick(g, 'fire'); toast(`${T.EL_NAME.fire} is your first element. Change it any time before your first tower.`); }
 }
 
 // ------------------------------------------------------------------ modals
@@ -125,19 +125,20 @@ function closeModal() { if (modal) { modal.wrap.remove(); modal = null; } }
 
 function elementPicker() {
   const m = openModal('pick');
-  const free = g.opts.express || g.picksUsed === 0;
-  m.append(el('h2', '', `Choose an element <small>${g.picks} pick${g.picks === 1 ? '' : 's'}</small>`));
+  const swap = !!g.auto && !g.towers.length && g.picks === 0, free = g.opts.express || g.picksUsed === 0 || swap;
+  m.append(el('h2', '', swap ? `Your first element <small>${T.EL_NAME[g.auto]} was picked for you</small>` : `Choose an element <small>${g.picks} pick${g.picks === 1 ? '' : 's'}</small>`));
   m.append(el('p', 'sub', free ? 'This one is yours at once. It unlocks upgrades of that colour.' : 'A guardian of that element walks the road. Kill it to gain the level. If it gets through you lose 3 lives.'));
   const grid = el('div', 'elgrid');
   const BEATS = { light: 'dark', dark: 'water', water: 'fire', fire: 'nature', nature: 'earth', earth: 'light' };
   for (const e of ELS) {
     const lv = g.elem[e], pending = g.creeps.some((c) => c.kind === 'guardian' && c.element === e);
     const b = el('button', 'card elcard', `<b style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}</b><span>${T.EL_NAME[e]}</span><i>${pending ? 'guardian out' : lv >= 3 ? 'complete' : 'level ' + lv + ' → ' + (lv + 1)}</i><em>double vs ${T.EL_MARK[BEATS[e]]} ${T.EL_NAME[BEATS[e]]}</em>`);
-    b.disabled = lv >= 3 || pending || g.picks <= 0;
+    b.disabled = swap ? e === g.auto : lv >= 3 || pending || g.picks <= 0;
     b.addEventListener('click', () => {
       snd.unlock(); snd.play('tap');
-      const r = cmd({ c: 'pick', el: e });
+      const r = cmd({ c: swap ? 'swap' : 'pick', el: e });
       if (!r.ok) return;
+      if (swap) { closeModal(); toast(`${T.EL_NAME[e]} it is`); return; }
       toast(r.instant ? `${T.EL_NAME[e]} level ${g.elem[e]}` : `A ${T.EL_NAME[e]} guardian is coming`);
       if (g.picks > 0 && r.instant) elementPicker(); else closeModal();
     });
@@ -146,7 +147,7 @@ function elementPicker() {
   m.append(grid);
   const row = el('div', 'go');
   if (!RELEASE.waves && (ELS.some((e) => g.elem[e] >= 3) || ELS.every((e) => g.elem[e] >= 1)) && g.picks > 0) row.append(btn('Take 1 essence instead', () => { if (cmd({ c: 'essence' }).ok) { closeModal(); toast('+1 essence'); } }));
-  row.append(btn('Later', closeModal));
+  row.append(btn(swap ? `Keep ${T.EL_NAME[g.auto]}` : 'Later', closeModal));
   m.append(row);
 }
 

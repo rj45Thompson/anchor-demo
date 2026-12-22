@@ -70,6 +70,13 @@ export function breakBefore(g, n) {
   return n <= 10 ? b[0] : n <= 30 ? b[1] : n <= 45 ? b[2] : b[3];
 }
 
+// The opening element, picked for the player so the first screen is the map and not a menu. Swappable until the first tower stands (command 'swap').
+export function autoPick(g, el = 'fire') {
+  if (g.picks <= 0 || g.picksUsed > 0 || g.opts.random) return false;
+  if (!command(g, { c: 'pick', el }).ok) return false;
+  g.auto = el; return true;
+}
+
 export function addGold(g, x) {
   const whole = Math.floor(x);
   g.gold += whole;
@@ -622,7 +629,7 @@ export function command(g, c) {
       if (g.gold < priceOf(g, def)) return fail('gold');
       const no = canPlace(g, c.cx, c.cy);
       if (no) return fail(no);
-      g.gold -= priceOf(g, def); g.essence -= def.essence;
+      g.gold -= priceOf(g, def); g.essence -= def.essence; g.auto = null;
       const t = makeTower(g, c.type, c.cx, c.cy);
       t.essence = def.essence;
       g.towers.push(t);
@@ -719,6 +726,15 @@ export function command(g, c) {
       spawnCreep(g, { wave: 0, armor: e, kind: 'guardian', element: e, hp });
       g.events.push({ e: 'guardian', el: e });
       return { ok: true, instant: false };
+    }
+    case 'swap': {            // the opening element was picked for the player: change it until the first tower is up
+      const old = g.auto;
+      if (!old || g.towers.length || !ELS.includes(c.el) || c.el === old || g.picksUsed < 1) return fail('swap');
+      g.elem[old] = 0; g.picks++; g.picksUsed--;
+      const r = command(g, { c: 'pick', el: c.el });
+      if (!r.ok) { g.elem[old] = 1; g.picks--; g.picksUsed++; return r; }
+      g.auto = c.el;
+      return r;
     }
     case 'essence': {
       if (g.picks <= 0 || g.opts.random) return fail('picks');

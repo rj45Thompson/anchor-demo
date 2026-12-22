@@ -113,10 +113,11 @@ function start() {
   if (!seats.length) return toast('Join first: press A on a gamepad, or use Join with keys or touch');
   closeModal(); $('#gl').style.filter = '';
   c = newCoop({ ...opts, players: seats.length, seed: (Math.random() * 1e9) | 0 });
+  S.autoPick(c.g, 'fire');                                   // the first screen is the map; X changes the element until a tower stands
   pilots = seats.map((_, i) => {
     const p = new Pilot(i); p.reset(c.g);
     [p.cx, p.cy] = START_AT[c.g.board.kind === 'maze' ? 'maze' : 'classic'][i];
-    if (i > 0 || !c.g.picks) p.menu = null;
+    p.menu = null;
     return p;
   });
   view.reset(); view.setBoard(c.g.board); routeBox = {};

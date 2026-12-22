@@ -64,7 +64,7 @@ export class Pilot {
     if (g.phase === 'lost') return this.say(WHY.lost);
     const t = towerAt(g, this.cx, this.cy);
     if (this.menu === 'elements') {
-      if (b === BTN.A) { const e = ELS[this.el]; return run({ c: 'pick', el: e }, (r) => { this.say(r.instant ? `${T.EL_NAME[e]} is yours` : `A ${T.EL_NAME[e]} guardian is coming`); this.menu = null; }); }
+      if (b === BTN.A) { const e = ELS[this.el]; return run(g.auto && !g.towers.length && !g.picks && e !== g.auto ? { c: 'swap', el: e } : { c: 'pick', el: e }, (r) => { this.say(r.instant ? `${T.EL_NAME[e]} is yours` : `A ${T.EL_NAME[e]} guardian is coming`); this.menu = null; }); }
       if (b === BTN.B) { this.el = (this.el + 1) % 6; return; }
       if (b === BTN.X) { this.menu = null; return; }
       if (b !== BTN.RB && b !== BTN.LT && b !== BTN.RT) return;
