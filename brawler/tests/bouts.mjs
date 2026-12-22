@@ -23,7 +23,7 @@ function bout(seed, smart) {
     for (const a of g.fighters) {
       const key = a.id + ':' + a.move + ':' + Math.round((a.t0 ?? 0) * 100), fresh = a.state === 'attack' && a.t < DT * 1.5 && seen.get(a.id) !== a.hits;
       if (!fresh) continue; seen.set(a.id, a.hits);
-      const targets = g.fighters.filter((o) => o.team !== a.team && o.state !== 'ko' && o.state !== 'down' && o.state !== 'getup' && Math.abs(o.z - a.z) < 1.0 && Math.abs(o.x - a.x) < 2.2);
+      const targets = g.fighters.filter((o) => o.team !== a.team && o.state !== 'ko' && o.state !== 'down' && Math.abs(o.z - a.z) < 0.9 && Math.abs(o.x - a.x) < 1.8);
       if (!targets.length || Math.min(...targets.map((o) => Math.abs(o.x - a.x))) < 0.3 || ['charge', 'slam', 'throw', 'jumpkick'].includes(a.move)) continue;
       const o = targets.sort((x, y) => Math.abs(x.x - a.x) - Math.abs(y.x - a.x))[0];
       blows++; byMove[a.move] = (byMove[a.move] || 0) + 1;

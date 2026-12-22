@@ -9,7 +9,7 @@
     "loco":   {"type": "blend", "blend": 0.18, "settle": 0.2, "strideScale": 0.8, "idleBelow": 0.25,
                "samples": [{"clip": "walk", "speed": 1.109, "duration": 1.2667}, {"clip": "run", "speed": 3.225, "duration": 0.8}],
                "backClip": "retreat", "backSpeed": 0.844, "backDuration": 0.8667},
-    "jump":   {"type": "arc", "clip": "jump", "blend": 0.07, "takeoff": 0.68, "land": 1.40, "gravity": 26, "launch": 9.6},
+    "jump":   {"type": "arc", "clip": "jump", "blend": 0.07, "takeoff": 0.68, "land": 1.40, "gravity": 25.6, "launch": 6.1},
     "land":   {"type": "once", "clip": "jump", "from": 1.40, "to": 1.75, "dur": 0.24, "blend": 0.05}
   },
   "transitions": [

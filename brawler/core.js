@@ -4,6 +4,9 @@ import {pick, nameFor} from './barks.js';
 
 export const DEPTH = 4.2;
 export const GRAV = 26;
+// the jump has its own gravity (RJ 12-22: "jumps too high and unrealistic": it was 1.77 m, 0.74 s; a good standing jump is about 0.5-0.8 m). Short, low, committed, like Final Fight / Streets of Rage:
+// 0.07 s crouch, peak ~0.79 m after 0.26 s, a faster fall (1.35x), 0.48 s in the air, 0.10 s of knees-bent recovery. Knockdowns, coins and debris keep GRAV.
+export const JUMP = {vy: 6.1, vy1: 5.0, up: 23.7, down: 32, crouch: 0.07, land: 0.10, air: 0.48, foeKick: 6.4};
 export const STAT_NAMES = ['punch', 'kick', 'weapon', 'throw', 'agility', 'defence', 'strength', 'stamina', 'willpower'];
 
 // attack timings in seconds: [start of the hit window, end of it, whole move]
@@ -16,7 +19,7 @@ export const MOVES = {
   hook:    {a: 0.15, b: 0.27, dur: 0.50, dmg: 11, reach: 1.3,  stat: 'punch', kb: 3},
   body:    {a: 0.11, b: 0.22, dur: 0.38, dmg: 8,  reach: 1.3,  stat: 'punch', kb: 2},
   front:   {a: 0.18, b: 0.30, dur: 0.52, dmg: 11, reach: 1.6,  stat: 'kick',  kb: 6},
-  jumpkick:{a: 0.2, b: 0.60, dur: 0.70, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
+  jumpkick:{a: 0.1, b: 0.40, dur: 0.50, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
   swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},
   toss:    {a: 0.18, b: 0.19, dur: 0.42, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
   hurl:    {a: 0.30, b: 0.31, dur: 0.58, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
@@ -506,12 +509,41 @@ function nearestGrab(g, f) {
 // THE one place an attack's direction is decided (12-21): the stick now, else the stick as it was when the button went down, else the nearest enemy in front/behind.
 // After startMove() the facing is locked for the swing, and doHits, the lunge and the puppet all read f.face, so what you see is what hits.
 const sideOf = (x) => (Math.abs(x || 0) > 0.15 ? (x < 0 ? -1 : 1) : 0);
-function faceForAttack(g, f, inp, pressDir) {
-  const d = sideOf(inp.x) || pressDir || 0;
-  if (d) { f.face = d; return d; }
-  turn(g, f, inp, 3.6, 1.5);
+// ONE rule (12-22, after RJ got stuck facing away from a Butcher who crowds you): a foe within 1.8 m and 0.9 m deep owns your attacks, your block and your idling.
+// Only a stick pushed firmly (over 0.6) AWAY from him, with another target on that side, sends a blow the other way; walking firmly away still turns you.
+const NEAR_X = 1.8, NEAR_Z = 0.9;
+const targetable = (o) => !['ko', 'held'].includes(o.state) && !(o.state === 'down' && o.y <= 0.4) && !o.away;
+function nearFoe(g, f, rx = NEAR_X, rz = NEAR_Z) {
+  let best = null, bd = 1e9;
+  for (const o of g.fighters) {
+    if (o.team === f.team || !targetable(o)) continue;
+    const dx = o.x - f.x;
+    if (Math.abs(dx) > rx || Math.abs(o.z - f.z) > rz) continue;
+    if (Math.abs(dx) < bd) { bd = Math.abs(dx); best = o; }
+  }
+  return best;
+}
+// which side the foe is on; inside a 0.25 m dead band (bodies overlapping) the last clear side is kept so it never flickers
+function foeSide(f, o) { const dx = o.x - f.x; if (Math.abs(dx) >= 0.25) f.aimSide = dx < 0 ? -1 : 1; else if (!f.aimSide) f.aimSide = f.face; return f.aimSide; }
+function otherTargetOn(g, f, near, side) {
+  for (const o of g.fighters) if (o !== near && o.team !== f.team && targetable(o) && (o.x - f.x) * side > 0.2 && Math.abs(o.x - f.x) < 4 && Math.abs(o.z - f.z) < 1.5) return true;
+  return false;
+}
+function aim(g, f, inp, how, pressDx = 0) {
+  const sx = Math.abs(inp.x || 0) > 0.15 ? inp.x : (how === 'attack' || how === 'block') ? pressDx : 0;
+  const near = nearFoe(g, f);
+  if (!near) {   // nobody close: the stick, else the nearest one in the wider reach
+    if (Math.abs(sx) > 0.15) f.face = sx < 0 ? -1 : 1; else turn(g, f, inp, 3.6, 1.5);
+    return f.face;
+  }
+  const side = foeSide(f, near);
+  if (how === 'walk') {   // walking only turns you away from a foe on a firm push; up and down turn you to him
+    if (Math.abs(sx) > 0.6 && (sx < 0 ? -1 : 1) !== side) f.face = sx < 0 ? -1 : 1; else f.face = side;
+  } else if (Math.abs(sx) > 0.6 && (sx < 0 ? -1 : 1) !== side && otherTargetOn(g, f, near, sx < 0 ? -1 : 1)) f.face = sx < 0 ? -1 : 1;
+  else f.face = side;
   return f.face;
 }
+function faceForAttack(g, f, inp, pressDir, pressDx = 0) { return aim(g, f, inp, 'attack', pressDx || pressDir * 0.4); }
 export const attackDir = (f) => f.face;
 function turn(g, f, inp, range, deep) {
   if (Math.abs(inp.x || 0) > 0.15) { f.face = inp.x < 0 ? -1 : 1; return; }
@@ -519,7 +551,7 @@ function turn(g, f, inp, range, deep) {
   // no stick: face the NEAREST enemy in reach (a far one in front must not hide a near one behind)
   let best = null, bd = 1e9;
   for (const o of g.fighters) {
-    if (o.team === f.team || o.away || ['ko', 'down', 'held', 'getup'].includes(o.state)) continue;  
+    if (o.team === f.team || o.away || ['ko', 'down', 'held'].includes(o.state)) continue;  
     const dx = o.x - f.x;
     if (Math.abs(dx) > range || Math.abs(o.z - f.z) > deep || Math.abs(dx) < 0.2) continue;
     if (Math.abs(dx) < bd) { bd = Math.abs(dx); best = dx; }
@@ -533,8 +565,8 @@ export const CHAIN_BLOWS = [['jab', 'Jab'], ['cross', 'Straight'], ['hook', 'Hoo
 export function setChain(f, names) { const ok = CHAIN_BLOWS.map((b) => b[0]).filter((n) => names.includes(n)); f.chainSet = ok.length ? ok : null; f.combo = 0; }
 function act(g, f, inp) {
   const pressed = (k) => inp[k] && !f.prev[k];
-  for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18, dir: sideOf(inp.x)};
-  if (inp.move && inp.move !== f.prev.move && MOVES[inp.move]) f.buffer = {k: 'move', move: inp.move, t: 0.25, dir: sideOf(inp.x)};
+  for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18, dir: sideOf(inp.x), dx: inp.x || 0};
+  if (inp.move && inp.move !== f.prev.move && MOVES[inp.move]) f.buffer = {k: 'move', move: inp.move, t: 0.25, dir: sideOf(inp.x), dx: inp.x || 0};
   if (f.state === 'jump' && sideOf(inp.x)) f.face = sideOf(inp.x);   // steering in the air turns you, so the jump kick goes where the stick points
   if (f.state === 'jump' && f.buffer && (f.buffer.k === 'kick' || f.buffer.k === 'punch')) {
     if (!sideOf(inp.x) && f.buffer.dir) f.face = f.buffer.dir;
@@ -549,10 +581,11 @@ function act(g, f, inp) {
     f.vx = (inp.x || 0) * k * sp; f.vz = (inp.z || 0) * k * sp * 0.75;
   }
   if (!free(f)) return;
+  if (f.landT > 0) { f.vx *= 0.55; f.vz *= 0.55; return; }   // knees bent after a landing: a beat before the next move (the buffered press still fires after it)
   const b = f.buffer; f.buffer = null;
   if (b) {
-    if (b.k !== 'grab') faceForAttack(g, f, inp, b.dir);
-    if (b.k === 'jump' && legs(f)) { set(f, 'jump'); f.vy = legs(f) === 2 ? 9.6 : 7.4; g.events.push({type: 'jump', x: f.x, z: f.z}); return; }
+    if (b.k !== 'grab') faceForAttack(g, f, inp, b.dir, b.dx);
+    if (b.k === 'jump' && legs(f)) { set(f, 'jump'); f.vy = 0; f.takeoff = JUMP.crouch; f.jumpV = legs(f) === 2 ? JUMP.vy : JUMP.vy1; return; }   // crouch first, the legs push off when it ends
     if (f.held != null) {   // holding a person: any attack throws them
       startMove(g, f, 'hurl'); return;
     }
@@ -580,13 +613,13 @@ function act(g, f, inp) {
       g.events.push({type: 'tired', x: f.x, z: f.z});
     }
   }
-  if (inp.block && !f.hold && f.held == null) { turn(g, f, inp, 2.4, 0.8); if (f.state !== 'block') set(f, 'block'); { const l = Math.hypot(inp.x || 0, inp.z || 0) || 1, k = Math.min(1, l) / l, sp = KINDS[f.kind].speed * walkFactor(f) * LAYER_WALK; f.vx = (inp.x || 0) * k * sp; f.vz = (inp.z || 0) * k * sp * 0.75; } return; }
+  if (inp.block && !f.hold && f.held == null) { aim(g, f, inp, 'block'); if (f.state !== 'block') set(f, 'block'); { const l = Math.hypot(inp.x || 0, inp.z || 0) || 1, k = Math.min(1, l) / l, sp = KINDS[f.kind].speed * walkFactor(f) * LAYER_WALK; f.vx = (inp.x || 0) * k * sp; f.vz = (inp.z || 0) * k * sp * 0.75; } return; }
   let x = inp.x || 0, z = inp.z || 0;
   const len = Math.hypot(x, z);
   if (len > 1) { x /= len; z /= len; }
   const sp = KINDS[f.kind].speed * walkFactor(f) * (1 + (f.stats.agility - 10) * 0.025) * (f.held != null ? 0.55 : f.hold ? 0.85 : 1);
   f.vx = x * sp; f.vz = z * sp * 0.75;
-  if (len > 0.15) { if (Math.abs(x) > 0.15) f.face = x < 0 ? -1 : 1; } else turn(g, f, inp, 3.6, 1.5);
+  if (f.held == null) aim(g, f, inp, len > 0.15 ? 'walk' : 'idle');
   const want = len > 0.15 ? 'walk' : 'idle';
   if (f.state !== want) set(f, want);
 }
@@ -631,7 +664,7 @@ function think(g, f, dt) {
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
     if (inRange && target.state !== 'down' && target.inv <= 0 && crowd < 2) {
       f.face = dx < 0 ? -1 : 1; f.goal = null;
-      if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = 8.5; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
+      if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = JUMP.foeKick; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
       else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; }
       return;
     }
@@ -653,6 +686,7 @@ function fighterStep(g, f, dt) {
   f.t += dt;
   f.inv = Math.max(0, f.inv - dt); f.flash = Math.max(0, f.flash - dt); f.comboT = Math.max(0, f.comboT - dt);
   if (f.buffer) { f.buffer.t -= dt; if (f.buffer.t <= 0) f.buffer = null; }
+  if (f.landT > 0) f.landT -= dt;
   const A = AREAS[g.area];
   switch (f.state) {
     case 'attack': {
@@ -721,13 +755,17 @@ function fighterStep(g, f, dt) {
     }
   }
   if (f.state === 'held') return;
-  if (f.state === 'jump' || f.y > 0 || f.vy > 0) {
+  if (f.state === 'jump' && f.takeoff > 0) {   // the crouch: knees bend, then the push-off
+    f.takeoff -= dt;
+    if (f.takeoff <= 0) { f.takeoff = 0; f.vy = f.jumpV; g.events.push({type: 'jump', x: f.x, z: f.z}); }
+  } else if (f.state === 'jump' || f.y > 0 || f.vy > 0) {
     if (!(f.state === 'attack' && f.move === 'slam')) {
-      f.vy -= GRAV * dt; f.y += f.vy * dt;
+      const air = f.state === 'jump' || (f.state === 'attack' && f.move === 'jumpkick');
+      f.vy -= (air ? (f.vy > 0 ? JUMP.up : JUMP.down) : GRAV) * dt; f.y += f.vy * dt;
       if (f.y <= 0) {
         f.y = 0;
         if ((f.state === 'down' || f.state === 'ko') && f.vy < -7) { f.vy = -f.vy * 0.28; g.events.push({type: 'thud', x: f.x, z: f.z}); }
-        else { f.vy = 0; if (f.state === 'jump') set(f, 'idle'); }
+        else { f.vy = 0; if (f.state === 'jump') { set(f, 'idle'); f.landT = JUMP.land; g.events.push({type: 'land', x: f.x, z: f.z}); } }
       }
     }
   }

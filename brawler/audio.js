@@ -28,7 +28,7 @@ const SFX = {
   coin: ['coin', 4, 0.5, 1], break: ['hit_earth', 3, 0.9, 1], thunk: ['hit_phys', 4, 0.6, 0.85], thud: ['land', 2, 0.7, 0.9], throw: ['jump', 3, 0.55, 0.8],
   grab: ['hit_phys', 4, 0.35, 0.95], pickup: ['coin', 1, 0.4, 1.3], ko: ['down', 1, 0.8, 1], slam: ['slam', 3, 0.9, 1], boss: ['roar', 3, 0.6, 1],
   buy: ['ui_confirm', 1, 0.5, 1], eat: ['ui_confirm', 1, 0.45, 1.2], rest: ['revive', 1, 0.55, 1], tired: ['defeat', 1, 0.3, 1.2], locked: ['ui_click', 1, 0.5, 0.6],
-  won: ['victory', 1, 0.7, 1], click: ['ui_click', 1, 0.35, 1],
+  land: ['land', 2, 0.4, 1.25], won: ['victory', 1, 0.7, 1], click: ['ui_click', 1, 0.35, 1],
   lowhp: ['lowhp', 1, 0.55, 1], windup: ['windup', 2, 0.75, 1],   // made here (audio/tools/make_suds_cues.py)
 };
 const bank = {}, turn = {};
