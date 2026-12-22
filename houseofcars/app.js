@@ -558,6 +558,33 @@ function skinFeel(s, v, dt, tnow) {
   const roll = Math.max(-0.05, Math.min(0.05, -steer * sp * 0.00012)), shake = Math.sin(tnow * 70) * 0.0025 * Math.min(1, sp / 50);
   s.rotation.z += (pitch + shake - s.rotation.z) * Math.min(1, dt * 8); s.rotation.x += (roll - s.rotation.x) * Math.min(1, dt * 6);
 }
+// the baked wheels cannot spin: a dark blur disc over each wheel that fades in with speed, and orange sparks off the rear on a hard launch
+function skinWheelFx(r, v, dt) {
+  const sk = r.car.skin; let root = sk; while (root.parent) root = root.parent;
+  let fx = sk.userData.fx;
+  if (!fx) {
+    const disc = new THREE.CircleGeometry(0.34, 20), mat = () => new THREE.MeshBasicMaterial({ color: 0x15171a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    fx = sk.userData.fx = { discs: v.wheels.map(() => { const m = new THREE.Mesh(disc, mat()); m.renderOrder = 3; root.add(m); return m; }), sp: [], t: 0 };
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(60 * 3), 3));
+    fx.pts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffb040, size: 0.07, transparent: true, depthWrite: false })); fx.pts.frustumCulled = false; root.add(fx.pts);
+  }
+  const sp = Math.abs(v.forwardSpeedCmS) / 100, k = Math.min(1, sp / 40);
+  v.wheels.forEach((ws, i) => {
+    const d = fx.discs[i]; if (!d || !ws.contactCm) return;
+    const p = toThreePoint(ws.contactCm); d.position.set(p[0], p[1] + 0.32, p[2]); d.material.opacity = 0.55 * k;
+  });
+  fx.t += dt;
+  const hard = v.wheels.some((w) => w.slipping) && sp < 45;
+  if (hard && fx.t > 0.03 && v.wheels[2] && v.wheels[2].contactCm) {
+    fx.t = 0; const p = toThreePoint(v.wheels[2].contactCm);
+    fx.sp.push({ x: p[0], y: p[1] + 0.05, z: p[2] + (Math.random() - 0.5) * 1.2, vx: -2 - Math.random() * 3, vy: 1 + Math.random() * 2, vz: (Math.random() - 0.5) * 2, life: 0.4 });
+  }
+  const a = fx.pts.geometry.attributes.position; let n = 0;
+  fx.sp = fx.sp.filter((q) => (q.life -= dt) > 0 && n < 60); 
+  for (const q of fx.sp) { q.vy -= 9 * dt; q.x += q.vx * dt; q.y = Math.max(0.02, q.y + q.vy * dt); q.z += q.vz * dt; a.setXYZ(n++, q.x, q.y, q.z); }
+  for (let j = n; j < 60; j++) a.setXYZ(j, 0, -50, 0);
+  a.needsUpdate = true;
+}
 // a 3D model of a car for sale (Meshy's or hand-made), on its pedestal: scaled so its length is the car's READ length (data/models.json says where
 // the length came from), its lowest point on the pedestal top, its nose along +X like the Unreal cars
 async function saleModel(m) {
@@ -2267,7 +2294,7 @@ function tickDrag(dt) {
   const [X, Y, Z] = carAxes(v);
   r.car.group.matrix.fromArray(threeMatrixFromAxes([X, Y, Z], [1, 1, 1], v.pos));
   r.car.wheels.forEach((w, i) => { if (w) { const ws = v.wheels[i]; poseWheel(w, ws.steerDeg, ws.spinRad, ws.suspensionOffsetCm); } });
-  if (r.car.skin) skinFeel(r.car.skin, v, dt, performance.now() / 1000);
+  if (r.car.skin) { skinFeel(r.car.skin, v, dt, performance.now() / 1000); skinWheelFx(r, v, dt); }
   if (r.opp) { placeOpponent(r); rivalTalk(r); }                         // UC-38
   if (r.online && online) online.sendPose({ t: run.t, pos: v.pos, axes: [0, 1, 2].map((j) => [v.rot[0][j], v.rot[1][j], v.rot[2][j]]), w: v.wheels.map((ws) => [ws.steerDeg, ws.spinRad, ws.suspensionOffsetCm]) });   // UC-42.4 (20 a second at most, online.js)
   if (!$('dkeys').hidden && r.armed && r.run.t > 3 && !r.coach) $('dkeys').hidden = true;   // UC-34.1d the controls go 3 s after START (UC-51.1 the coach keeps the line)
