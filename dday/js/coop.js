@@ -99,7 +99,7 @@ export function makeCoop(renderer, scene, masked, sound) {
       for (const g of gunners) {
         const p = pad(g.seat), change = p?.connected ? !!p.buttons[3]?.pressed : g === mine && held.has('KeyQ');
         if (change && !g.held3 && flying) api.swap(g);
-        g.held3 = change;
+        g.held3 = change && (flying || g.held3);   // a press while the ship is not flying (a segue, a phase change) is not lost: it counts when she is flying again
         const st = STATIONS[g.id];
         let trigger = false, clutch = false, lx = 0, ly = 0;
         if (p?.connected) {

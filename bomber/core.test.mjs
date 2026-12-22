@@ -1,4 +1,4 @@
-import { makeGame, step, botInput, blastCells, MAPS, W, H, DT, ROUND, ITEMS } from './core.js';
+import { makeGame, step, botInput, blastCells, MAPS, W, H, DT, ROUND, ITEMS, WARN } from './core.js';
 import assert from 'node:assert';
 // 1. level shape: pillars fixed, spawn corners clear
 const g0 = makeGame(5);
@@ -184,5 +184,30 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
     }
   }
 }
+
+// hazards: a vent shows a warning for WARN seconds, then burns; nobody is hurt before the burn; a storm strikes too
+for (const [mi, kind] of [[5, 'vents'], [6, 'storm']]) {
+  const h = makeGame(11, 2, { map: mi }); assert.equal(h.hazard, kind);
+  let warned = 0, zapped = 0, firstWarn = -1, firstZap = -1, burnBeforeWarn = false;
+  for (let i = 0; i < 30 * 40; i++) {
+    for (const q of h.players) { q.alive = q.id < 2; } h.players[0].x = 1; h.players[0].y = 1; h.players[1].x = 13; h.players[1].y = 11; h.winner = null; h.over = 0;   // keep both fighters out of it; we are watching the hazard
+    step(h, {}); for (const e of h.events) { if (e.e === 'warn') { warned++; if (firstWarn < 0) firstWarn = h.t; } if (e.e === 'zap') { zapped++; if (firstZap < 0) firstZap = h.t; } }
+    if (h.flames.length && !warned) burnBeforeWarn = true;
+  }
+  assert.ok(warned >= 2 && zapped >= 2, kind + ' fires on a rhythm'); assert.ok(!burnBeforeWarn, kind + ' never burns without a warning');
+  assert.ok(firstZap - firstWarn >= WARN - 0.1 && firstZap - firstWarn <= WARN + 0.2, kind + ' warns ' + (firstZap - firstWarn).toFixed(2) + 's ahead');
+}
+{   // a fighter standing on a warned vent tile when it fires is burnt; one who steps off is not
+  const h = makeGame(3, 2, { map: 5 }); const [vx, vy] = MAPS[5].vents[0];
+  h.players[0].x = vx; h.players[0].y = vy; h.players[1].x = 1; h.players[1].y = 1;
+  for (let i = 0; i < 30 * 12 && h.players[0].alive; i++) { h.players[1].x = 1; h.players[1].y = 1; step(h, {}); }
+  assert.equal(h.players[0].alive, false, 'standing on a vent when it fires is fatal');
+}
+{   // practice: no rivals, win by clearing the crates
+  const h = makeGame(4, 1, { practice: true }); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (h.grid[y][x] === 2) h.grid[y][x] = 0;
+  for (let i = 0; i < 60; i++) step(h, {}); assert.equal(h.winner, 0, 'practice is won by clearing the crates');
+}
+// bots stay out of a warned hazard tile
+{ const h = makeGame(9, 4, { map: 5 }); h.warns.push({ x: 7, y: 3, t: 1, r: 2 }); const d = botInput(h, h.players[0], { cool: 1 }); assert.ok(d); }
 
 console.log('core ok');

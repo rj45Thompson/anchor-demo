@@ -266,7 +266,7 @@ function setMuted(v) {
 $('#mute').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
 $('#mute').onclick = (e) => { setMuted(!muted); e.currentTarget.blur(); };
 let sayT = 0;
-let spokeAt = -1e9, voiceOn = localStorage.getItem('swarmbreak-voice') !== '0';
+let lastSpoken = '', spokeAt = -1e9, voiceOn = localStorage.getItem('swarmbreak-voice') !== '0';
 const goodVoice = () => { const all = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)); return all.find((v) => /natural|neural|premium|enhanced/i.test(v.name)) || all.find((v) => /Google US English|Samantha|Daniel/i.test(v.name)) || null; };
 const voiceLabel = () => { $('#voice').textContent = voiceOn ? 'ANNOUNCER ON' : 'ANNOUNCER OFF'; };
 voiceLabel();
@@ -274,7 +274,8 @@ $('#voice').onclick = (e) => { voiceOn = !voiceOn; localStorage.setItem('swarmbr
 function say(t, s = 1.8, spoken = false) {
   $('#say').textContent = t; $('#say').style.opacity = 1; sayT = s;
   const n = performance.now();
-  if (spoken && voiceOn && !muted && window.speechSynthesis && n - spokeAt > 12000) { spokeAt = n; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase()); const v = goodVoice(); if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.volume = .7; speechSynthesis.speak(u); }
+  // the announcer talks only for a boss phase line, only while the show is on screen and running, never the same line twice in a row
+  if (spoken && voiceOn && !muted && window.speechSynthesis && state === 'play' && !paused && document.visibilityState === 'visible' && t !== lastSpoken && n - spokeAt > 12000) { spokeAt = n; lastSpoken = t; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase()); const v = goodVoice(); if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.volume = .7; speechSynthesis.speak(u); }
   if (s >= 1.8) for (const h of hosts) h.emote();
 }
 
@@ -374,8 +375,10 @@ function breakable(root3) {
       sh.fragmentShader = 'varying vec3 vBossP; uniform vec3 uCut;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (uCut.x > .5 && vBossP.x > 1.05 && vBossP.y > 2.75) discard;
         if (uCut.y > .5 && vBossP.x < -1.05 && vBossP.y > 2.75) discard;
-        if (uCut.z > .5 && abs(vBossP.x) < .8 && vBossP.y > 5.25) discard;`);
+        if (uCut.z > .5 && abs(vBossP.x) < .8 && vBossP.y > 5.25) discard;`).replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (!gl_FrontFacing) gl_FragColor = vec4(.30, .045, .035, 1.);   // the inside of the shell seen through a torn-off limb is a solid raw stump, never empty air`);
     };
+    o.material.side = T.DoubleSide; o.material.transparent = false; o.material.depthWrite = true;
     o.material.customProgramCacheKey = () => 'tank-breakable';
   });
 }
@@ -532,6 +535,113 @@ function showTell(f, width, left) {
   if (tell.userData.w !== width) { tell.geometry.dispose(); tell.geometry = new T.CircleGeometry(16, 28, -Math.PI / 2 - width / 2, width).rotateX(-Math.PI / 2); tell.userData.w = width; }
   tell.visible = true; tell.position.set(f.x, .06, f.z); tell.rotation.y = f.aim; tellMat.opacity = .16 + .3 * (1 - left / D.tell) * (.7 + .3 * Math.sin(clock * 18));
 }
+/* ---- boss fights: every attack is announced on the floor (flat decal) with a wind-up before it can hurt; HP thresholds add phases ---- */
+const BOSS_ATK = {champion: ['volley', 'charge', 'slam', 'summon'], tank: ['volley', 'shells', 'slam', 'summon']};   // phase 1 has the first two, each phase adds the next
+const BOSS_LINES = {champion: [null, 'THE CHAMPION GETS ANGRY!', 'THE CHAMPION GOES BERSERK!'], tank: [null, 'THE TANK REVS UP!', 'THE TANK GOES CRITICAL!']};
+const PH_COL = [0xffc21a, 0xff7a2f, 0xff2a1a], PH_NAME = ['', 'PHASE 2', 'FINAL PHASE'];
+const tgEdge = new T.MeshBasicMaterial({color: 0xff2a1a, transparent: true, opacity: .75, depthWrite: false, side: T.DoubleSide}), tgFill = new T.MeshBasicMaterial({color: 0xff2a1a, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide});
+const tgDisc = new T.CircleGeometry(1, 44).rotateX(-Math.PI / 2), tgRim = new T.RingGeometry(.95, 1, 56).rotateX(-Math.PI / 2), tgLane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5);
+const decals = [];
+let atkId = 0;
+// kind: 'disc' (radius sx, fills in over dur), 'lane' (width sx, length sz, fills along its length), 'wave' (a ring that races outward and fades)
+function decal(kind, x, z, sx, sz, ang, dur, col) {
+  const g = new T.Group(); g.position.set(x, .07, z); g.rotation.y = ang; root.add(g);
+  const em = col ? tgEdge.clone() : tgEdge, fm = col ? tgFill.clone() : tgFill; if (col) { em.color.set(col); fm.color.set(col); }
+  const d = {g, kind, t: 0, dur, sx, sz, em, fm, own: !!col};
+  if (kind === 'disc') { d.fill = mesh(tgDisc, fm, 0, 0, 0, g); d.fill.scale.setScalar(.01); mesh(tgRim, em, 0, .01, 0, g).scale.setScalar(sx); }
+  else if (kind === 'lane') { mesh(tgLane, fm, 0, 0, 0, g).scale.set(sx, 1, sz); d.fill = mesh(tgLane, em, 0, .01, 0, g); d.fill.scale.set(sx, 1, .01); mesh(tgLane, em, 0, .02, 0, g).scale.set(.12, 1, sz); }
+  else { d.fill = mesh(tgRim, em, 0, 0, 0, g); d.fill.scale.setScalar(.5); }
+  decals.push(d); return d;
+}
+function killDecal(d) { d.dead = true; }
+function tickDecals(dt) {
+  tgFill.opacity = .22 + .12 * Math.sin(clock * 16); tgEdge.opacity = .6 + .2 * Math.sin(clock * 16);
+  for (let i = decals.length - 1; i >= 0; i--) {
+    const d = decals[i]; d.t += dt; const k = Math.min(1, d.t / d.dur);
+    if (d.kind === 'disc') d.fill.scale.setScalar(Math.max(.01, d.sx * k)); else if (d.kind === 'lane') d.fill.scale.z = Math.max(.01, d.sz * k);
+    else { d.fill.scale.setScalar(.5 + (d.sx - .5) * k); d.em.opacity = .8 * (1 - k); }
+    if (d.dead || d.t >= d.dur + (d.kind === 'wave' ? 0 : 99)) { root.remove(d.g); if (d.own) { d.em.dispose(); d.fm.dispose(); } decals.splice(i, 1); }
+  }
+}
+function clearDecals() { for (const d of decals) d.dead = true; tickDecals(0); }
+function bossGlow(f, k, hex) {
+  const b = f.boss; b.mats ||= (() => { const l = []; b.g.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.emissive && !l.includes(m)) l.push(m); }); return l; })();
+  for (const m of b.mats) { m.emissive.setHex(hex); m.emissiveIntensity = k; }
+}
+function bossHitPlayers(x, z, r) { for (const p of players) if (p.alive && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) down(p); }
+function startAtk(f, tgt, ang, live) {
+  const kind = f.bk, ph = f.ph, pool = BOSS_ATK[kind].slice(0, 2 + ph).filter((t) => t !== f.last && (t !== 'summon' || foes.length < 22));
+  const type = pool[Math.floor(Math.random() * pool.length)], tel = type === 'volley' ? D.tell : Math.max(.75, Math.min(1, D.tell * .8)), a = f.atk = {id: ++atkId, type, stage: 'tel', t: 0, tel, aim: ang, dec: []};
+  if (type === 'volley') { const rage = ph > 0; a.n = Math.max(3, Math.round((rage ? 10 : 7) * D.volley)); a.gap = rage ? .3 : .24; }
+  else if (type === 'charge') a.dec.push(decal('lane', f.x, f.z, f.r * 1.9, 26, ang, tel));
+  else if (type === 'slam') { a.R = f.r + 3.4; a.dec.push(decal('disc', f.x, f.z, a.R, 0, 0, tel)); }
+  else if (type === 'summon') a.dec.push(decal('disc', f.x, f.z, f.r + 2.2, 0, 0, tel, 0xffc21a));
+  else if (type === 'shells') {
+    a.spots = []; const n = ph > 1 ? 5 : ph > 0 ? 4 : 3;
+    for (let k = 0; k < n; k++) { const p = live[k % live.length], o = k < live.length ? 0 : 3.2, ra = Math.random() * 6.283; const sx = Math.max(-AX + 1, Math.min(AX - 1, p.x + Math.cos(ra) * o)), sz = Math.max(-AZ + 1, Math.min(AZ - 1, p.z + Math.sin(ra) * o)); a.spots.push([sx, sz]); a.dec.push(decal('disc', sx, sz, 2.1, 0, 0, tel)); }
+  }
+}
+function execAtk(f, ang, dt) {
+  const a = f.atk, ph = f.ph;
+  for (const d of a.dec) killDecal(d);
+  if (a.type === 'volley') { tell.visible = false; for (let k = 0; k < a.n; k++) enemyFire(f, a.aim + (k - (a.n - 1) / 2) * a.gap, (ph ? 7.5 : 6.2) * D.speed); a.stage = 'rec'; a.rec = .3; play('shot', .3, 0); }
+  else if (a.type === 'charge') { a.stage = 'go'; a.go = .75; playR('big', .6, .5); }
+  else if (a.type === 'slam') {
+    bossHitPlayers(f.x, f.z, a.R); decal('wave', f.x, f.z, a.R * 1.1, 0, 0, .45); burst(f.x, .4, f.z, 60, 0xb59a73); boomFx('explosion', f.x, .6, f.z, 3) || sprite('fire', f.x, 1, f.z, 6, .5, 0xff7a2f);
+    shake = Math.max(shake, .9); stop(40); kick = Math.max(kick, .5); play('big', .4, 0); playR('boom', .8, .6); a.stage = 'rec'; a.rec = .45;
+  } else if (a.type === 'shells') {
+    for (const [x, z] of a.spots) { bossHitPlayers(x, z, 2.1); boomFx('explosion', x, .8, z, 2.2) || sprite('fire', x, 1, z, 5, .5, 0xff7a2f); burst(x, .4, z, 24, 0xb59a73); decal('wave', x, z, 2.6, 0, 0, .35); }
+    shake = Math.max(shake, .6); play('boom', .35, 0); a.stage = 'rec'; a.rec = .4;
+  } else if (a.type === 'summon') {
+    say('REINFORCEMENTS!', 1.4); sprite('flash', f.x, 2, f.z, 9, .5, 0xffc21a); burst(f.x, 1, f.z, 50, 0xffc21a); playR('cheer', .9, .6);
+    for (let i = 0, n = 3 + ph + joined(); i < n; i++) addFoe(i % 3 ? 'grunt' : 'sprinter', DOORS[(i + Math.floor(Math.random() * 4)) % 4]);
+    a.stage = 'rec'; a.rec = .5;
+  }
+}
+function bossAI(f, tgt, ang, dt, live) {
+  const b = f.boss; f.bk ||= Object.keys(bosses).find((k) => bosses[k] === b); f.ph ??= 0;
+  const frac = f.hp / f.max, ph = frac > .66 ? 0 : frac > .33 ? 1 : 2;
+  if (ph > f.ph) {   // a new phase: banner, blast, faster and with one more attack
+    f.ph = ph; say(BOSS_LINES[f.bk][ph], 2.4, true); pop(PH_NAME[ph], '#' + PH_COL[ph].toString(16).padStart(6, '0')); flash('#ff2a1a', .35);
+    shake = Math.max(shake, 1); stop(60); kick = Math.max(kick, .7); burst(f.x, 2, f.z, 90, PH_COL[ph]); sprite('flash', f.x, 2.5, f.z, 12, .6, PH_COL[ph]); decal('wave', f.x, f.z, 9, 0, 0, .6, PH_COL[ph]); playR('big', .8, .7);
+    if (f.atk) { for (const d of f.atk.dec) killDecal(d); tell.visible = false; f.atk = null; } f.cd = Math.max(f.cd, 1.3);
+  }
+  f.hitF = Math.max(0, (f.hitF || 0) - dt);
+  let a = f.atk;
+  if (!a) { f.cd -= dt; if (f.cd <= 0 && live.length) { startAtk(f, tgt, ang, live); a = f.atk; } }
+  else if (a.stage === 'tel') { a.t += dt; if (a.t >= a.tel) { execAtk(f, ang, dt); a = f.atk; } else if (a.type === 'volley') { tell.visible = true; f.aim = a.aim; showTell(f, a.n * a.gap, a.tel - a.t); } }
+  else if (a.stage === 'go') { a.go -= dt; f.x = Math.max(-AX + 1, Math.min(AX - 1, f.x + Math.sin(a.aim) * 17 * dt)); f.z = Math.max(-AZ + 1, Math.min(AZ - 1, f.z + Math.cos(a.aim) * 17 * dt)); if ((a.dust = (a.dust || 0) - dt) <= 0) { a.dust = .06; burst(f.x, .3, f.z, 8, 0xb59a73); } shake = Math.max(shake, .25); if (a.go <= 0) { a.stage = 'rec'; a.rec = .5; } }
+  else if (a.stage === 'rec') { if ((a.rec -= dt) <= 0) { f.last = a.type; f.atk = null; f.cd = D.cd * [.85, .72, .6][ph]; a = null; } }
+  const still = a && a.stage !== 'rec' && (a.stage === 'tel' || a.stage === 'go');
+  if (!still) { f.x += (Math.sin(f.wob * .5) * (AX - 4) - f.x) * dt; f.z += (-AZ + 3.5 + (Math.sin(f.wob * .31) + 1) * 4 - f.z) * dt; }
+  // look: model tint by phase, a wind-up swell and glow before every attack, a white flash on every hit
+  const k = a && a.stage === 'tel' ? a.t / a.tel : 0, swell = 1 + .015 * Math.sin(clock * 3) + k * .07 * (.6 + .4 * Math.sin(clock * 24)) + (f.hitF || 0) * .25;
+  b.g.scale.setScalar(swell);
+  bossGlow(f, [.05, .12, .2][ph] + k * .4 * (.6 + .4 * Math.sin(clock * 22)) + (f.hitF || 0) * 3, f.hitF > 0 ? 0xffffff : k > 0 ? 0xff2a1a : PH_COL[ph]);
+  b.g.position.set(f.x, 0, f.z); b.g.rotation.y = a && a.stage !== 'rec' && (a.type === 'charge' || a.type === 'volley') ? a.aim : ang; b.mixer.update(dt * (1 + ph * .25));
+  b.g.updateMatrixWorld(true);
+}
+// target hysteresis: a foe keeps its target until it is dead or gone, or another player is clearly closer (25%) AND it has held it for HOLD_T seconds;
+// the facing turns toward it at a fixed rate and the walk/attack state has its own minimum hold, so nothing flips per frame
+const HOLD_T = .6, HOLD_A = .35, CLOSER = .75;
+function pickTarget(f, live, dt) {
+  f.tH = (f.tH || 0) - dt;
+  let best = null, bd = 1e18, cd = 1e18;
+  for (const p of live) { const d = (p.x - f.x) ** 2 + (p.z - f.z) ** 2; if (d < bd) { bd = d; best = p; } if (p === f.tgt) cd = d; }
+  if (!best) { f.tgt = null; return null; }
+  if (!f.tgt || cd === 1e18 || (best !== f.tgt && f.tH <= 0 && bd < cd * CLOSER * CLOSER)) { if (f.tgt && cd !== 1e18) f.tswitch = (f.tswitch || 0) + 1; f.tgt = best; f.tH = HOLD_T; }
+  return f.tgt;
+}
+function turnTo(f, ang, dt) {
+  if (f.face === undefined) f.face = ang;
+  let da = ang - f.face; da = Math.atan2(Math.sin(da), Math.cos(da)); const k = 11 * dt;
+  f.face += Math.abs(da) < k ? da : Math.sign(da) * k; return f.face;
+}
+function animState(f, want, dt) {
+  f.aH = (f.aH || 0) - dt; const w = want ? 'attack' : 'walk';
+  if (!f.anim) { f.anim = w; f.aH = HOLD_A; } else if (w !== f.anim && f.aH <= 0) { f.anim = w; f.aH = HOLD_A; f.aswitch = (f.aswitch || 0) + 1; }
+  return f.anim;
+}
 function enemyFire(f, a, speed = 9) {
   const m = mesh(orbGeo, orbMat, f.x + Math.sin(a) * f.r, 1.05, f.z + Math.cos(a) * f.r);
   enemyShots.push({m, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed});
@@ -653,10 +763,10 @@ function addFoe(kind, door) {
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
 const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
-let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, botsOn = localStorage.getItem('ratingswar-bots') !== '0';
+let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, botsOn = localStorage.getItem('swarmbreak-bots-v2') === '1'; // solo = only the player; bots only if the player switches them on
 function placeBoss() {
   const R = ROOMS[room], b = bossDue && bosses[R.boss]; if (!b) return;
-  bossDue = false; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
+  bossDue = false; b.g.visible = true; b.g.scale.setScalar(1); foes.push({bk: R.boss, ph: 0, boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
 }
 function startRoom() {
   const R = ROOMS[room]; queue = []; setTheme(room);
@@ -666,11 +776,11 @@ function startRoom() {
   queue.sort(() => Math.random() - .5);
   bossDue = !!R.boss; placeBoss();
   if (room > 0 && !R.boss && !R.prize) layMines(3 + room * 2);
-  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2, !!R.boss);
+  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
 }
 function clearField() {
-  tell.visible = false; for (const p of players) if (p.ring) p.ring.visible = false;
+  tell.visible = false; clearDecals(); for (const p of players) if (p.ring) p.ring.visible = false;
   for (const f of foes) { if (f.a) { f.a.used = false; f.a.g.visible = false; } if (f.boss) f.boss.g.visible = false; }
   for (const l of [shots, enemyShots, items]) { for (const o of l) root.remove(o.m || o.g); l.length = 0; }
   foes.length = 0;
@@ -769,7 +879,7 @@ function pickMode(k) {
   for (const b of document.querySelectorAll('#modes button[data-m]')) b.classList.toggle('sel', b.dataset.m === k);
 }
 function pickBots() { $('#botsBtn').textContent = botsOn ? 'BOTS FILL SEATS: ON' : 'BOTS FILL SEATS: OFF'; $('#botsBtn').classList.toggle('sel', botsOn); }
-$('#modes').onclick = (e) => { if (e.target.dataset.m) { pickMode(e.target.dataset.m); e.target.blur(); } else if (e.target.id === 'botsBtn') { botsOn = !botsOn; localStorage.setItem('ratingswar-bots', botsOn ? '1' : '0'); pickBots(); e.target.blur(); } };
+$('#modes').onclick = (e) => { if (e.target.dataset.m) { pickMode(e.target.dataset.m); e.target.blur(); } else if (e.target.id === 'botsBtn') { botsOn = !botsOn; localStorage.setItem('swarmbreak-bots-v2', botsOn ? '1' : '0'); pickBots(); e.target.blur(); } };
 pickMode(mode); pickBots(); showVault();
 
 /* ---- input: keyboard+mouse, touch sticks, up to 4 gamepads ---- */
@@ -854,6 +964,13 @@ async function goOnline(code, host = !code) {
   } else { $('#go').disabled = true; $('#go').textContent = 'Waiting for the host…'; $('#link').textContent = 'Room ' + code; }
 }
 $('#online').onclick = () => goOnline().catch((e) => { console.error(e); $('#link').textContent = 'Online play could not start. Check your connection.'; });
+// boss telegraph state for guests: [phase, hit flash, attack | 0]; attack = [id, type, stage, t, tel, aim, R, cone width, ...spot x,z]
+const ATK_T = ['volley', 'charge', 'slam', 'summon', 'shells'], ATK_S = ['tel', 'go', 'rec'];
+function bossSnap() {
+  const f = foes.find((q) => q.boss && q.bk); if (!f) return 0;
+  const a = f.atk, r2 = (v) => Math.round(v * 100) / 100;
+  return [f.ph || 0, r2(f.hitF || 0), a ? [a.id, ATK_T.indexOf(a.type), ATK_S.indexOf(a.stage), r2(a.t), r2(a.tel), r2(a.aim), r2(a.R || 0), a.n ? r2(a.n * a.gap) : 0, ...(a.spots || []).flatMap(([x, z]) => [r2(x), r2(z)])] : 0];
+}
 function snapshot() {
   const r2 = (v) => Math.round(v * 100) / 100;
   return {md: mode, st: state, pz: paused, r: room, x: exitDoor ? DOORS.indexOf(exitDoor) : -1, cut: cut.uCut.value.toArray(), left: queue.length,
@@ -861,6 +978,7 @@ function snapshot() {
     f: foes.map((f) => [f.id ??= ++fid, f.kind || Object.keys(bosses).find((k) => bosses[k] === f.boss), r2(f.x), r2(f.z), f.hp, f.max || 0]),
     s: shots.map((b) => [r2(b.m.position.x), r2(b.m.position.z), r2(b.m.rotation.y), b.p.i]),
     e: enemyShots.map((b) => [r2(b.m.position.x), r2(b.m.position.z)]),
+    bs: bossSnap(),
     it: items.map((i) => [i.kind, r2(i.g.position.x), r2(i.g.position.z)]), m: mines.map((m) => [r2(m.x), r2(m.z)])};
 }
 function hostNet(dt) {
@@ -869,8 +987,47 @@ function hostNet(dt) {
   if ((netT -= dt) <= 0 && net.peers.size) { netT = .066; net.sendSnap(snapshot()); }
 }
 let gs = null, gRoom = -1;
+// guest side of the boss fight: the same floor decals, wind-up glow and phase banner, driven by the host's attack state (progress is interpolated locally between snapshots)
+const gb = {ph: -1, id: 0, a: null, dec: [], t: 0, cone: 0};
+function guestAtkEnd() { for (const d of gb.dec) killDecal(d); gb.dec = []; gb.a = null; gb.id = 0; tell.visible = false; }
+function guestBoss(b, f) {
+  if (!b || !f) { if (gb.a || gb.dec.length) guestAtkEnd(); gb.ph = -1; if (f?.boss) { f.boss.g.scale.setScalar(1); bossGlow(f, 0, 0); } return; }
+  const [ph, hf, a] = b; f.hitF = hf;
+  if (gb.ph >= 0 && ph > gb.ph) { f.bk ||= Object.keys(bosses).find((k) => bosses[k] === f.boss); say(BOSS_LINES[f.bk]?.[ph] || '', 2.4, true); pop(PH_NAME[ph], '#' + PH_COL[ph].toString(16).padStart(6, '0')); flash('#ff2a1a', .35); shake = Math.max(shake, 1); burst(f.x, 2, f.z, 90, PH_COL[ph]); sprite('flash', f.x, 2.5, f.z, 12, .6, PH_COL[ph]); decal('wave', f.x, f.z, 9, 0, 0, .6, PH_COL[ph]); }
+  gb.ph = ph; f.ph = ph;
+  if (!a) { if (gb.a || gb.dec.length) guestAtkEnd(); return; }
+  const [id, ti, si, t, tel, aim, R, cone] = a, type = ATK_T[ti], stage = ATK_S[si], spots = []; for (let i = 8; i + 1 < a.length; i += 2) spots.push([a[i], a[i + 1]]);
+  if (id !== gb.id) {   // a new attack: draw its floor warning at the progress the host reports
+    guestAtkEnd(); gb.id = id; gb.a = {type, stage, tel, aim, R, spots}; gb.t = t; gb.cone = cone;
+    if (stage === 'tel') {
+      if (type === 'charge') gb.dec.push(decal('lane', f.x, f.z, f.r * 1.9, 26, aim, tel));
+      else if (type === 'slam') gb.dec.push(decal('disc', f.x, f.z, R, 0, 0, tel));
+      else if (type === 'summon') gb.dec.push(decal('disc', f.x, f.z, f.r + 2.2, 0, 0, tel, 0xffc21a));
+      else if (type === 'shells') for (const [x, z] of spots) gb.dec.push(decal('disc', x, z, 2.1, 0, 0, tel));
+      for (const d of gb.dec) d.t = t;
+    }
+  } else {
+    const o = gb.a;
+    if (o.stage === 'tel' && stage !== 'tel') {   // the wind-up ended: the floor warning goes and the blow lands
+      for (const d of gb.dec) killDecal(d); gb.dec = [];
+      if (type === 'slam') { decal('wave', f.x, f.z, R * 1.1, 0, 0, .45); burst(f.x, .4, f.z, 60, 0xb59a73); shake = Math.max(shake, .9); }
+      else if (type === 'shells') for (const [x, z] of spots) { decal('wave', x, z, 2.6, 0, 0, .35); burst(x, .4, z, 24, 0xb59a73); }
+      tell.visible = false;
+    }
+    o.stage = stage; if (Math.abs(gb.t - t) > .08) gb.t = t; for (const d of gb.dec) if (Math.abs(d.t - t) > .08) d.t = t;
+  }
+}
+function guestBossLook(f, dt) {
+  const a = gb.a; if (!f?.boss) return;
+  if (a?.stage === 'tel') gb.t += dt;
+  const ph = Math.max(0, gb.ph), k = a?.stage === 'tel' ? Math.min(1, gb.t / a.tel) : 0, swell = 1 + .015 * Math.sin(clock * 3) + k * .07 * (.6 + .4 * Math.sin(clock * 24)) + (f.hitF || 0) * .25;
+  f.boss.g.scale.setScalar(swell);
+  bossGlow(f, [.05, .12, .2][ph] + k * .4 * (.6 + .4 * Math.sin(clock * 22)) + (f.hitF || 0) * 3, f.hitF > 0 ? 0xffffff : k > 0 ? 0xff2a1a : PH_COL[ph]);
+  if (a && a.stage !== 'rec' && (a.type === 'charge' || a.type === 'volley')) f.boss.g.rotation.y = a.aim;
+  if (a?.type === 'volley' && a.stage === 'tel') { f.aim = a.aim; showTell(f, gb.cone, a.tel - gb.t); } else tell.visible = false;
+}
 function guestFrame(dt, pads) {
-  clock += dt;
+  clock += dt; tickDecals(dt);
   const got = net.take();
   if (got?.gone) { gs = null; snd.music.pause(); $('#cover').hidden = false; $('#msg').textContent = 'The host left the show.'; $('#go').disabled = false; $('#go').textContent = 'Back to the start'; $('#go').onclick = () => { location.search = ''; }; return; }
   if (got) applySnap(got);
@@ -880,6 +1037,7 @@ function guestFrame(dt, pads) {
   for (const f of foes) { const dx = f.to.x - f.x, dz = f.to.z - f.z; if (dx * dx + dz * dz > .0004) f.ang = Math.atan2(dx, dz); f.x += dx * k; f.z += dz * k;
     if (f.boss) { f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = f.ang || 0; f.boss.mixer.update(dt); f.boss.g.updateMatrixWorld(true); cut.uInv.value.copy(f.boss.g.matrixWorld).invert(); }
     else { f.a.g.position.set(f.x, KINDS[f.kind]?.hover ? KINDS[f.kind].hover + Math.sin(clock * 3 + f.id) * .25 : 0, f.z); f.a.h.group.rotation.y = f.ang || 0; f.a.h.update(dt, clock, true); } }
+  guestBossLook(foes.find((q) => q.boss), dt);
   if ((netT -= dt) <= 0) {
     netT = .05;
     const pad = pads.findIndex((g) => g), mine = players.find((p) => p.dev === 'me');
@@ -904,13 +1062,14 @@ function applySnap(n) {
     seen.add(id);
     let f = ghosts.get(id);
     if (!f) {
-      if (bosses[kind]) f = {boss: bosses[kind], x, z};
+      if (bosses[kind]) f = {boss: bosses[kind], x, z, r: 2.3, bk: kind};
       else { const a = pools[kind]?.find((q) => !q.used); if (!a) continue; a.used = true; f = {kind, a, x, z}; }
       ghosts.set(id, f);
     }
     f.to = {x, z}; f.hp = hp; f.max = max; (f.boss || f.a).g.visible = true; foes.push(f);
   }
   for (const [id, f] of ghosts) if (!seen.has(id)) { burst(f.x, 1, f.z, f.boss ? 220 : 14); sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : 2.6, .45, 0xff7a2f); if (f.boss) f.boss.g.visible = false; else { f.a.used = false; f.a.g.visible = false; } ghosts.delete(id); }
+  guestBoss(n.bs || null, foes.find((q) => q.boss));
   cut.uCut.value.fromArray(n.cut);
   const all = n.s.map(([x, z, ry, i]) => [x, z, ry, boltGeo, boltMats[i]]).concat(n.e.map(([x, z]) => [x, z, 0, orbGeo, orbMat]));
   while (ghostShots.length < all.length) ghostShots.push(mesh(boltGeo, orbMat, 0, 1.05, 0));
@@ -930,7 +1089,7 @@ function applySnap(n) {
 
 /* ---- the loop ---- */
 function update(dt, pads) {
-  clock += dt;
+  clock += dt; tickDecals(dt);
   for (let i = 0; i < pads.length && i < 4; i++) { const g = pads[i]; if (g && (g.buttons.some((b) => b.pressed) || g.axes.slice(0, 4).some((v) => Math.abs(v) > .6))) join(i); }
   for (const p of players) {
     if (p.dev === null) continue;
@@ -974,7 +1133,7 @@ function update(dt, pads) {
     const s = shots[i], q = s.m.position; s.t -= dt; q.x += s.vx * dt; q.z += s.vz * dt;
     let gone = s.t <= 0 || Math.abs(q.x) > AX + 1 || Math.abs(q.z) > AZ + 1;
     for (const f of foes) if (f.hp > 0 && (f.x - q.x) ** 2 + (f.z - q.z) ** 2 < (f.r + .15) ** 2) {
-      f.hp--; f.by = s.p; gone = true; if (f.boss && clock - bossHitAt > .22) { bossHitAt = clock; stop(30); kick = Math.max(kick, .12); playR('boom', 1.4, .35); } boomFx('sparks', q.x, 1.1, q.z, 1) || burst(q.x, 1, q.z, 3, 0xffe14d);
+      f.hp--; f.by = s.p; gone = true; if (f.boss) f.hitF = .09; if (f.boss && clock - bossHitAt > .22) { bossHitAt = clock; stop(30); kick = Math.max(kick, .12); playR('boom', 1.4, .35); } boomFx('sparks', q.x, 1.1, q.z, 1) || burst(q.x, 1, q.z, 3, 0xffe14d);
       if (s.boom) { boomFx('explosion', q.x, 1.1, q.z, 2.4) || sprite('fire', q.x, 1.2, q.z, 5.5, .5, 0xff7a2f); shake = Math.max(shake, .25); for (const o of foes) if ((o.x - q.x) ** 2 + (o.z - q.z) ** 2 < 9) { o.hp -= 6; o.by = s.p; } }
       break;
     }
@@ -1005,29 +1164,23 @@ function update(dt, pads) {
       if (f.boss) { stop(60); kick = 1.1; flash('#ffffff', .6); playR('boom', .6, 1); playR('big', .8, .8, .08); playR('cheer', 1, .8, .5); }
       else if (f.kind === 'brute' || f.kind === 'mascot') { stop(40); kick = Math.max(kick, .35); playR('big', 1.3, .5); }
       else if (f.kind === 'orb') { stop(30); kick = Math.max(kick, .2); }
-      if (f.boss) { f.boss.g.visible = false; tell.visible = false; say('THE BOSS DROPS THE PRIZES!', 2); spill(f.x, Math.max(f.z, -AZ + 4), 18, 1.5, 18); }
+      if (f.boss) { f.boss.g.visible = false; tell.visible = false; clearDecals(); f.boss.g.scale.setScalar(1); bossGlow(f, 0, 0); say('THE BOSS DROPS THE PRIZES!', 2); spill(f.x, Math.max(f.z, -AZ + 4), 18, 1.5, 18); }
       else { f.a.used = false; f.a.g.visible = false; if (f.kind === 'brute') spill(f.x, f.z, 3, .6); else if (f.kind === 'mascot') spill(f.x, f.z, 6, .9); else if (f.kind === 'drone' && Math.random() < .15) spill(f.x, f.z, 1); else if (f.kind === 'gunner' && Math.random() < .06) spill(f.x, f.z, 1); }
       foes.splice(i, 1); continue;
     }
-    let t = null, td = 1e9; for (const p of live) { const d = (p.x - f.x) ** 2 + (p.z - f.z) ** 2; if (d < td) { td = d; t = p; } }
+    const t = pickTarget(f, live, dt);
     f.wob += dt;
     if (t) {
-      const dx = t.x - f.x, dz = t.z - f.z, d = Math.sqrt(td) || 1, ang = Math.atan2(dx, dz);
+      const dx = t.x - f.x, dz = t.z - f.z, td = dx * dx + dz * dz, d = Math.sqrt(td) || 1, ang = turnTo(f, Math.atan2(dx, dz), dt);
       if (f.boss) {
-        f.x += (Math.sin(f.wob * .5) * (AX - 4) - f.x) * dt; f.z += (-AZ + 3.5 + (Math.sin(f.wob * .31) + 1) * 4 - f.z) * dt;
-        { const rage = f.hp < f.max * .4, n = Math.max(3, Math.round((rage ? 10 : 7) * D.volley)), gap = rage ? .3 : .24;
-          f.cd -= dt;
-          if (f.cd <= D.tell) { f.aim ??= ang; showTell(f, n * gap, Math.max(0, f.cd)); }
-          if (f.cd <= 0) { for (let k = 0; k < n; k++) enemyFire(f, f.aim + (k - (n - 1) / 2) * gap, (rage ? 7.5 : 6.2) * D.speed); f.cd = D.cd * (rage ? .8 : 1); f.aim = null; tell.visible = false; } }
-        f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = ang; f.boss.mixer.update(dt);
-        f.boss.g.updateMatrixWorld(true); if (f.boss === bosses.tank) breakParts(f);
+        bossAI(f, t, ang, dt, live); if (f.boss === bosses.tank) breakParts(f);
       } else {
         const keep = f.kind === 'gunner' && d < 7 && (queue.length || foes.length > 5) ? -.4 : 1;   // the last few come to you: nobody chases a gunner round the set
         f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt;
         f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z));
         for (let j = i - 1; j >= 0 && j > i - 10; j--) { const o = foes[j], bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz; if (q < .7 && q > 1e-6 && !o.boss) { f.x += bx * dt * 4; f.z += bz * dt * 4; o.x -= bx * dt * 4; o.z -= bz * dt * 4; } }
         if (f.k.shoot && (f.cd -= dt) <= 0) { const n = f.kind === 'brute' ? 5 : f.kind === 'mascot' ? 7 : 1; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * .28, 9 * D.speed); f.cd = f.k.shoot / D.speed; }
-        f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt, clock, true);
+        f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt * (animState(f, d < f.r + 1.4, dt) === 'attack' ? 1.5 : 1), clock, true);
       }
       for (const p of live) if ((p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.r + .35) ** 2) down(p);
     }
@@ -1157,6 +1310,6 @@ jumbo('SMASHED TV', 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch((e) => { console.error(e); $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>

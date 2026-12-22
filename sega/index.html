@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>Private room</title>
+<style>
+@font-face{font-family:PO;src:url(PixelOperator-Bold.ttf)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0a12;color:#f1e6d0;font:22px/1.3 PO,monospace;overflow:hidden;-webkit-user-select:none;user-select:none}
+#locked{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#6d6a7a}
+body.locked #locked{display:flex}body.locked #room{display:none}
+#room{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#2a2140 0,#0b0a12 62%)}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:3px solid #2c2540}
+header h1{margin:0;font-size:34px;letter-spacing:.12em;color:#ff8a2a;font-weight:400;flex:1}
+button,label.b{font:inherit;color:#1a1208;background:#ffb347;border:0;border-bottom:4px solid #a85f10;padding:10px 18px;cursor:pointer;min-height:46px;display:inline-flex;align-items:center}
+button.q,label.b.q{background:#2c2540;color:#f1e6d0;border-bottom-color:#17122a}
+button:active{transform:translateY(2px)}
+#hall{flex:1;display:flex;align-items:center;gap:34px;overflow-x:auto;padding:30px 40px;scroll-snap-type:x mandatory}
+.cab{flex:0 0 250px;height:min(66vh,430px);scroll-snap-align:center;background:linear-gradient(#2a1d52,#150f2c);border:4px solid #3b2f66;border-bottom-width:14px;display:flex;flex-direction:column;padding:14px;gap:12px;position:relative;transition:transform .15s}
+.cab.sel{transform:translateY(-12px);border-color:#ffb347;box-shadow:0 0 26px #ff8a2a66}
+.cab .scr{flex:1;background:#05040a;border:3px solid #000;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:#ffb347;font-size:26px;word-break:break-word;overflow:hidden}
+.cab .nm{font-size:18px;color:#cfc4ea;text-align:center;min-height:2.6em}
+.cab .go{align-self:center}
+#empty{margin:auto;text-align:center;max-width:34em;color:#a79fc2;padding:20px}
+#empty b{color:#ffb347;font-weight:400}
+footer{padding:10px 22px;border-top:3px solid #2c2540;display:flex;gap:16px;align-items:center;color:#a79fc2;font-size:18px;flex-wrap:wrap}
+#pads{margin-left:auto;color:#ffb347}
+#join{display:none;position:fixed;right:18px;bottom:64px;background:#17122a;border:3px solid #3b2f66;padding:10px;text-align:center;font-size:16px}
+#join.on{display:block}
+#msg{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#17122a;border:3px solid #ffb347;padding:12px 20px;max-width:90vw;text-align:center;display:none;z-index:5}
+#msg.on{display:block}
+#stage{position:fixed;inset:0;background:#000;display:none;z-index:9}#stage.on{display:block}
+#stage #emu{width:100%;height:100%}
+#stage button{position:absolute;right:12px;top:12px;z-index:10}
+</style></head><body class="locked">
+<div id="locked">Private room.<br>Not open on this device.</div>
+<div id="room">
+ <header><h1>DREAMCAST ROOM</h1>
+  <label class="b">ADD GAMES<input id="files" type="file" multiple hidden accept=".gdi,.cdi,.chd,.cue,.iso,.bin,.zip,.7z,.m3u"></label>
+  <label class="b q">ADD A FOLDER<input id="dir" type="file" webkitdirectory multiple hidden></label>
+  <button class="q" id="phones">PHONES</button><button class="q" id="back">ARCADE</button></header>
+ <div id="hall"></div>
+ <footer><span>Your game files stay on this device. Nothing is uploaded.</span><span id="pads"></span></footer>
+</div>
+<div id="join"><canvas id="qr"></canvas><div id="code"></div></div>
+<div id="msg"></div>
+<div id="stage"><button class="q" id="quit">LEAVE GAME</button><div id="emu"></div></div>
+<script type="module" src="room.js"></script>
+</body></html>

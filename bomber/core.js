@@ -22,7 +22,11 @@ export const MAPS = [
   { name: 'Snow Shrine', jp: '雪の社', density: 0.7, pillar: (x, y) => (y === 4 || y === 8) ? ![1, 5, 9, 13].includes(x) : x % 2 === 0 && y % 2 === 0, clear: () => false },
   { name: 'Lantern Maze', jp: '灯籠迷路', density: 0.68, pillar: (x, y) => (x % 2 === 0 && y % 2 === 0) || (y === 6 && (x === 3 || x === 11)) || (x === 7 && (y === 3 || y === 9)), clear: () => false },
   { name: 'Moon Courtyard', jp: '月の庭', density: 0.82, pillar: (x, y) => x % 2 === 0 && y % 2 === 0 && !(x >= 6 && x <= 8 && y >= 4 && y <= 8), clear: (x, y) => Math.abs(x - 7) <= 2 && Math.abs(y - 6) <= 2 },
+  // two stages with a hazard of their own. A hazard always shows a warning tile first (WARN seconds), then burns it like a bomb would.
+  { name: 'Ember Foundry', jp: '溶岩の炉', density: 0.72, hazard: 'vents', vents: [[7, 3], [7, 9], [3, 6], [11, 6]], pillar: (x, y) => x % 2 === 0 && y % 2 === 0, clear: () => false },
+  { name: 'Storm Pier', jp: '嵐の桟橋', density: 0.76, hazard: 'storm', pillar: (x, y) => x % 2 === 0 && y % 2 === 0 && !(y === 6 && x > 2 && x < 12), clear: () => false },
 ];
+export const WARN = 1.25, VENT_EVERY = 7;
 // Who plays which fighter. People with a pick get it (first seat wins a clash), other people and then the CPUs take what is left,
 // their own seat's fighter first.
 export function castFor(picks = {}, humans = [0]) {
@@ -32,7 +36,7 @@ export function castFor(picks = {}, humans = [0]) {
   return out;
 }
 
-export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3] } = {}) {
+export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3], practice = false } = {}) {
   const rnd = rng(seed), grid = [], M = MAPS[map] || MAPS[0];
   for (let y = 0; y < H; y++) { grid.push([]); for (let x = 0; x < W; x++) {
     const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1;
@@ -41,7 +45,8 @@ export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3] } 
   } }
   // every corner gets one open side step past the end of its lane, or a first bomb dropped at spawn can have no escape
   for (const [sx, sy] of SPAWNS) grid[sy + (sy < H / 2 ? 1 : -1)][sx + (sx < W / 2 ? 2 : -2)] = 0;
-  const g = { seed, grid, players: [], bombs: [], flames: [], items: [], t: 0, nextId: 1, winner: null, over: 0, events: [], map, teams: [...teams] };
+  for (const [vx, vy] of M.vents || []) grid[vy][vx] = 0;   // a vent is always bare floor
+  const g = { seed, grid, players: [], bombs: [], flames: [], items: [], warns: [], hazard: M.hazard || null, haz: { next: 5 }, t: 0, nextId: 1, winner: null, over: 0, events: [], map, teams: [...teams], practice };
   for (let i = 0; i < 4; i++) g.players.push({ id: i, team: teams[i], name: NAMES[i], x: SPAWNS[i][0], y: SPAWNS[i][1], alive: i < slots, dir: 2, moving: false,
     maxBombs: 1, range: 2, speed: 3.6, kick: false, shield: 0, mega: false, free: new Set(), kills: 0, wins: 0, dead: 0, bot: false });
   return g;
@@ -152,6 +157,7 @@ export function step(g, input) {
   const queue = [];
   for (const b of g.bombs) { b.t -= DT; if (b.t <= 0) queue.push(b); }
   while (queue.length) { const b = queue.shift(); if (g.bombs.includes(b)) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; explode(g, b, queue); } }
+  if (g.hazard && g.t > 5) hazardTick(g);
   // flames hurt
   for (const f of g.flames) f.t -= DT;
   g.flames = g.flames.filter((f) => f.t > 0);
@@ -179,10 +185,35 @@ export function step(g, input) {
     g.events.push({ e: 'stone', x, y });
   }
   // fire does not burn an item for a moment after it appears, then it does (handled in explode)
+  // practice (a solo round with no rivals): clear every crate to win
+  if (g.practice && g.winner === null && g.players[0].alive && !g.grid.some((r) => r.includes(2)) && g.t > 1) { g.winner = 0; g.events.push({ e: 'win', id: 0 }); return g; }
   const alive = g.players.filter((p) => p.alive);
   const started = g.players.filter((p) => p.dead || p.alive).length;
   if (new Set(alive.map((p) => p.team)).size <= 1 && g.t > 1) { g.winner = alive.length ? alive[0].id : -1; g.events.push({ e: 'win', id: g.winner }); }
   return g;
+}
+
+export const warnCells = (g, w) => blastCells(g.grid, { x: w.x, y: w.y, range: w.r });
+function hazardTick(g) {
+  g.haz.next -= DT;
+  if (g.haz.next <= 0) {
+    if (g.hazard === 'vents') { for (const [x, y] of MAPS[g.map].vents) g.warns.push({ x, y, t: WARN, r: 2 }); g.haz.next = VENT_EVERY; }
+    else {   // storm: two strikes, one of them close to a fighter, the other anywhere; faster as the round goes on
+      const up = g.players.filter((p) => p.alive), pick = [], floor = [];
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (g.grid[y][x] === 0) floor.push([x, y]);
+      if (up.length) { const p = up[Math.floor(g.nextRnd() * up.length)], x = Math.max(1, Math.min(W - 2, Math.round(p.x) + Math.floor(g.nextRnd() * 3) - 1)), y = Math.max(1, Math.min(H - 2, Math.round(p.y) + Math.floor(g.nextRnd() * 3) - 1)); if (g.grid[y][x] === 0) pick.push([x, y]); }
+      if (floor.length) pick.push(floor[Math.floor(g.nextRnd() * floor.length)]);
+      for (const [x, y] of pick) g.warns.push({ x, y, t: WARN, r: 1 });
+      g.haz.next = Math.max(1.3, 2.8 - (g.t - 5) / 45);
+    }
+    g.events.push({ e: 'warn', k: g.hazard });
+  }
+  for (const w of g.warns) w.t -= DT;
+  for (const w of g.warns.filter((q) => q.t <= 0)) {
+    for (const [x, y] of warnCells(g, w)) g.flames.push({ x, y, t: FLAME, owner: -1 });
+    g.events.push({ e: 'zap', x: w.x, y: w.y, k: g.hazard, r: w.r });
+  }
+  g.warns = g.warns.filter((w) => w.t > 0);
 }
 
 function take(g, p, type) {
@@ -199,6 +230,7 @@ function take(g, p, type) {
 export function dangerMap(g, horizon = 1.2) {
   const d = Array.from({ length: H }, () => Array(W).fill(0));
   for (const f of g.flames) d[f.y][f.x] = 99;
+  for (const w of g.warns || []) for (const [x, y] of warnCells(g, w)) d[y][x] = Math.max(d[y][x], 90);   // a hazard tile that is about to burn
   if (g.t > ROUND - 2) { const order = g.order || stoneOrder(g.grid); for (let i = g.stones || 0, n = Math.min(order.length, i + 12); i < n; i++) { const [x, y] = order[i]; d[y][x] = 90; } }   // stones due in the next few seconds
   const sim = g.bombs.map((b) => ({ ...b }));
   for (const b of sim) {

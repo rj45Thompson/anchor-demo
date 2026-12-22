@@ -1,0 +1,1 @@
+- 12-22: swarmbreak announcer (browser speech 'the champion ...') no longer speaks on room entry, paused, hidden tab or repeats; speaks only boss phase lines. Test swarmbreak/tests/announcer-champion.py

@@ -14,6 +14,8 @@ const MIRROR_FS = 'uniform sampler2D tMap; uniform float k; varying vec4 vP; var
 const BLUR_FS = 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec4 s = texture2D(t, vUv) * 0.227; s += (texture2D(t, vUv + d * 1.38) + texture2D(t, vUv - d * 1.38)) * 0.316; s += (texture2D(t, vUv + d * 3.2) + texture2D(t, vUv - d * 3.2)) * 0.07; gl_FragColor = s; }';
 const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const POINT_VS = 'attribute vec3 col; attribute float sz; uniform float sc; varying vec3 vC; void main(){ vC = col; vec4 m = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(1., sz * sc / -m.z); gl_Position = projectionMatrix * m; }';
+// 12-22: a hit flash must never burn to white: the bloom composite is clamped per pixel (hue kept), flash rings and sparks have a ceiling
+const GLOW_CAP = 0.32, FLASH_MAX = 0.5, SPARK_GAIN = 0.5;
 const POINT_FS = 'varying vec3 vC; void main(){ float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard; gl_FragColor = vec4(vC * (1. - r * r), 1.); }';
 
 export class Look {
@@ -103,7 +105,7 @@ export class Look {
   }
   burst(x, y, z, n, col, spd = 22, up = 12) {
     const c = new THREE.Color(col); for (let i = 0; i < n; i++) { const p = this.sp[this.spi++ % this.NS], a = Math.random() * 6.283, v = spd * (0.3 + Math.random());
-      p.l = 0.35 + Math.random() * 0.4; p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = Math.random() * up; p.c = [c.r * 0.9, c.g * 0.9, c.b * 0.9]; }
+      p.l = 0.35 + Math.random() * 0.4; p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = Math.random() * up; p.c = [c.r * SPARK_GAIN, c.g * SPARK_GAIN, c.b * SPARK_GAIN]; }
   }
   hit(tx, ty, power, seat, wall) {                                  // a puck contact: flash ring + sparks, in the toucher's colour
     const [x, z] = this.t3(tx, ty), col = seat >= 0 ? this.COLORS[seat] : '#cfe6ff', f = this.flash[this.fi++ % this.flash.length]; f.l = 1; f.k = 6 + power * 12; f.m.visible = true; f.m.position.set(x, 0.2, z); f.m.material.color.set(col);
@@ -116,7 +118,7 @@ export class Look {
   glowInit() {
     const { renderer } = this; this.gq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null); this.gs = new THREE.Scene(); this.gc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.gs.add(this.gq); this.gq.frustumCulled = false;
     this.blur = new THREE.ShaderMaterial({ vertexShader: QUAD_VS, fragmentShader: BLUR_FS, uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
-    this.comp = new THREE.ShaderMaterial({ vertexShader: QUAD_VS, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb * k, 1.);\n#include <colorspace_fragment>\n }', uniforms: { t: { value: null }, k: { value: 1.1 } }, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false });
+    this.comp = new THREE.ShaderMaterial({ vertexShader: QUAD_VS, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; uniform float cap; void main(){ vec3 g = texture2D(t, vUv).rgb * k; g *= min(1., cap / max(max(max(g.r, g.g), g.b), 1e-4)); gl_FragColor = vec4(g, 1.);\n#include <colorspace_fragment>\n }', uniforms: { t: { value: null }, k: { value: 1.1 }, cap: { value: GLOW_CAP } }, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false });
     const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true }; this.ga = new THREE.WebGLRenderTarget(8, 8, o); this.gb = new THREE.WebGLRenderTarget(8, 8, { ...o, depthBuffer: false });
   }
   mirrorInit() {
@@ -162,7 +164,7 @@ export class Look {
     const P = this.sparks.geometry.attributes, pos = P.position.array, col = P.col.array;
     this.sp.forEach((p, i) => { if (p.l > 0) { p.l -= dt; p.x += p.vx * dt; p.z += p.vz * dt; p.vy -= 60 * dt; p.y = Math.max(0.3, p.y + p.vy * dt); if (p.y <= 0.3) p.vy *= -0.3; const k = Math.max(0, p.l * 2); pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; col[i * 3] = p.c[0] * k; col[i * 3 + 1] = p.c[1] * k; col[i * 3 + 2] = p.c[2] * k; } else { col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; } });
     P.position.needsUpdate = P.col.needsUpdate = true;
-    for (const f of this.flash) if (f.l > 0) { f.l -= dt * 4; f.m.visible = f.l > 0; f.m.scale.setScalar(f.k * (1.2 - f.l * 0.9)); f.m.material.opacity = Math.max(0, f.l) * 0.9; }
+    for (const f of this.flash) if (f.l > 0) { f.l -= dt * 4; f.m.visible = f.l > 0; f.m.scale.setScalar(f.k * (1.2 - f.l * 0.9)); f.m.material.opacity = Math.max(0, f.l) * FLASH_MAX; }
     // puck trail: the last 16 positions of each puck, in the colour of the last seat to touch it
     if (S) { const T = this.trail.geometry.attributes, tp = T.position.array, tc = T.col.array, ts = T.sz.array; S.pucks.forEach((q, i) => { if (i > 3) return; let h = this.th.get(q); if (!h) { h = []; this.th.set(q, h); } const [x, z] = this.t3(q.x, q.y); if (!h.length || Math.hypot(h[0][0] - x, h[0][1] - z) > 0.7) { h.unshift([x, z]); if (h.length > 16) h.pop(); }
         const c = new THREE.Color(q.last >= 0 ? this.COLORS[q.last] : '#cfe6ff'), sp = Math.min(1, Math.hypot(q.vx, q.vy) / 70);

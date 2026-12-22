@@ -14,8 +14,8 @@ const tower = (g, type, x = 500, y = 500) => { const t = S.makeTower(g, type, 0,
 const finish = (g, n) => { g.wave = n; g.phase = 'idle'; g.live[n] = { left: 0, info: S.waveInfo(g, n) }; S.step(g); };
 
 test('WAV-01 wave counts', () => { assert.equal(G().last, 55); assert.equal(G({ express: true }).last, 30); });
-test('WAV-02 30 creeps, one every 0.5 s', () => {
-  const g = G(); S.command(g, { c: 'call' }); S.step(g);
+test('WAV-02 [source rules] 30 creeps, one every 0.5 s', () => {
+  const g = G({ source: true }); S.command(g, { c: 'call' }); S.step(g);
   run(g, 5); assert.ok(g.live[1].spawned >= 10 && g.live[1].spawned <= 12);
   run(g, 10.2); assert.equal(g.live[1].spawned, 30);
 });
@@ -24,25 +24,25 @@ test('WAV-04 express hp', () => { const g = G({ express: true }); assert.equal(S
 test('WAV-05 difficulty multiplies hp', () => {
   for (const [d, m] of [['normal', 1], ['hard', 1.3], ['veryhard', 1.6], ['insane', 2]]) assert.ok(Math.abs(S.waveInfo(G({ diff: d }), 10).hp - 303 * m) <= 1);
 });
-test('WAV-06 break lengths', () => {
-  const g = G();
+test('WAV-06 [source rules] break lengths', () => {
+  const g = G({ source: true });
   assert.deepEqual([9, 12, 33, 47].map((n) => S.breakBefore(g, n)), [7, 8, 9, 10]);
-  assert.equal(S.breakBefore(G({ diff: 'hard' }), 3), 5); assert.equal(S.breakBefore(G({ diff: 'veryhard' }), 3), 3);
+  assert.equal(S.breakBefore(G({ diff: 'hard', source: true }), 3), 5); assert.equal(S.breakBefore(G({ diff: 'veryhard', source: true }), 3), 3);
 });
-test('WAV-07 30 s after every fifth wave, 60 s before the boss', () => {
-  const g = G({ diff: 'insane' });
+test('WAV-07 [source rules] 30 s after every fifth wave, 60 s before the boss', () => {
+  const g = G({ diff: 'insane', source: true });
   for (let n = 6; n <= 51; n += 5) assert.equal(S.breakBefore(g, n), 30);
   assert.equal(S.breakBefore(g, 56), 60);
 });
-test('WAV-08 30 s build period', () => { const g = G(); run(g, 29.5); assert.equal(g.wave, 0); run(g, 1); assert.equal(g.wave, 1); assert.equal(G({ express: true }).timer, 45); });
+test('WAV-08 [source rules] 30 s build period', () => { const g = G({ source: true }); run(g, 29.5); assert.equal(g.wave, 0); run(g, 1); assert.equal(g.wave, 1); assert.equal(G({ express: true }).timer, 45); });
 test('WAV-09 next break waits for the last kill; call skips it', () => {
   const g = G(); S.command(g, { c: 'call' }); run(g, 16);
   g.creeps.splice(1); g.creeps[0].stunUntil = 1e9; run(g, 2); assert.equal(g.phase, 'wave');
   S.hurt(g, g.creeps[0], 1e9, 'composite', null); run(g, 0.2); assert.equal(g.phase, 'break');
   S.command(g, { c: 'call' }); S.step(g); assert.equal(g.wave, 2);
 });
-test('WAV-10 rush: next break after spawning, +25% bounty', () => {
-  const g = G({ rush: true }); S.command(g, { c: 'call' }); run(g, 16); assert.equal(g.phase, 'break');
+test('WAV-10 [source rules] rush: next break after spawning, +25% bounty', () => {
+  const g = G({ rush: true, source: true }); S.command(g, { c: 'call' }); run(g, 16); assert.equal(g.phase, 'break');
   assert.equal(g.creeps[0].bounty, 1.25); run(g, 8); assert.equal(g.wave, 2);
 });
 test('WAV-11 chaos shuffles all but the last two, hp stays by slot', () => {
@@ -226,8 +226,8 @@ test('TGT-05 a creep that just looped is skipped by oldest', () => {
   a.loopUntil = 10; assert.equal(S.pickTarget(g, t, 'oldest').id, b.id);
 });
 
-test('END-01 and END-02 fifty lives; leaks loop with their hp', () => {
-  const g = G(); assert.equal(g.lives, 50);
+test('END-01 and END-02 [source rules] fifty lives; leaks loop with their hp', () => {
+  const g = G({ source: true }); assert.equal(g.lives, 50);
   S.command(g, { c: 'call' }); run(g, 16);
   for (const c of g.creeps) c.d = g.board.length - 1;
   const hp = g.creeps.map((c) => c.hp); run(g, 0.3);
