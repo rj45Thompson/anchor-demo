@@ -63,7 +63,7 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
     hs = Math.max(0, hs - dt); hsGap -= dt; if (hs <= 0) core.step(dt, inp); sfx.musicTick(Math.min(1, core.t / mod.secs));
     core.ev.forEach((e) => { pop(e); sfx.play({ fin: 'win', boom: 'end', pop: 'pop' }[e[0]] || e[0]); const i = e[1], human = typeof i === 'number' && i >= 0 && i < h;
       if (typeof i === 'number' && i >= 0) { if (e[0] === 'good' || e[0] === 'pop') { combo[i]++; if (human && [3, 5, 8, 12, 20].includes(combo[i])) comboBanner(i, combo[i]); } else if (e[0] === 'bad' || e[0] === 'boom') combo[i] = 0; }
-      if (human && (e[0] === 'pop' || e[0] === 'bad' || e[0] === 'boom') && hsGap <= 0) { hs = .06; hsGap = .3; S.punch(e[0] === 'pop' ? .6 : 1); } else if (e[0] === 'fin') S.punch(1.2); }); setHud(); $('timer').textContent = Math.max(0, Math.ceil(mod.secs - core.t));
+      if ((human || mod.hitstop) && (e[0] === 'pop' || e[0] === 'bad' || e[0] === 'boom') && hsGap <= 0) { hs = .06; hsGap = .3; S.punch(e[0] === 'pop' ? .6 : 1); } else if (e[0] === 'fin') S.punch(1.2); }); setHud(); $('timer').textContent = Math.max(0, Math.ceil(mod.secs - core.t));
     if (core.done) { mode = 'over'; tmr = 0; big('TIME!'); sfx.musicStop(); } }
   else if (mode === 'over') { tmr += dt; if (tmr > 1.2) { $('big').textContent = ''; lastBig = ''; $('timer').textContent = ''; results(); } }
   if (view) mod.update(S, core, view, dt); if (pod) pod.w.position.y = pod.y + Math.abs(Math.sin(S.t * 5)) * .45; S.frame(dt);
