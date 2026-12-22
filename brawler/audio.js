@@ -43,17 +43,17 @@ function load() {
   }
 }
 function fire(k) {
-  const [name, n, vol, rate] = SFX[k], i = (turn[name] = (turn[name] || 0) + 1) % n;
+  const [name, n, vol, rate] = SFX[k], i = n > 1 ? (((turn[name] || 0) + 1 + Math.floor(Math.random() * (n - 1))) % n) : 0; turn[name] = i;   // never the same take twice running
   const buf = bank[`${name}_${i + 1}`];
   if (!buf) return;
   const s = ctx.createBufferSource(), g = ctx.createGain();
-  s.buffer = buf; s.playbackRate.value = rate * (0.96 + Math.random() * 0.08); g.gain.value = vol;
+  s.buffer = buf; s.playbackRate.value = rate * (0.92 + Math.random() * 0.16); g.gain.value = vol;
   s.connect(g); g.connect(sfxGain); s.start();
 }
 export function sfx(events) {
   if (!ctx || ctx.state !== 'running') return;
   const done = new Set();
-  for (const e of events) if (SFX[e.type] && !done.has(e.type)) { done.add(e.type); fire(e.type === 'hit' && e.heavy ? 'heavy' : e.type); }
+  for (const e of events) if (SFX[e.type] && !done.has(e.type)) { done.add(e.type); fire(e.type === 'hit' && e.heavy ? 'heavy' : e.type); if (e.type === 'hit' && (e.heavy || e.amount > 12)) fire('thunk'); }   // a heavy blow is two sounds: the punch and the body behind it
 }
 // the weather on the painted streets: rain under everything (a loop cut from a Sonniss recording), thunder with the lightning
 let rainSrc = null, rainGain = null, rainAsked = false, flashed = false;

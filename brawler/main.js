@@ -732,8 +732,27 @@ function say(text, id, x, z, secs = 2.1) {
   const el = document.createElement('div'); el.className = 'say'; el.textContent = text;
   $('#says').appendChild(el); says.push({el, id, x, z, t: secs});
 }
+let comboN = 0, comboT = 0;
+const COMBO_WORD = [[12, 'Untouchable'], [8, 'Savage'], [5, 'Brutal'], [3, 'Nice']];
+function flash(red, k) { const f = $('#flash'); f.classList.toggle('red', !!red); f.style.setProperty('--fl', k); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+function comboHit() {
+  comboN++; comboT = 1.4;
+  if (comboN < 2) return;
+  const c = $('#combo'), w = (COMBO_WORD.find(([n]) => comboN >= n) || [0, ''])[1];
+  c.innerHTML = `<b>${comboN}</b><i>${comboN} hit combo${w ? ' \u00B7 ' + w : ''}</i>`;
+  c.classList.add('on'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+}
 function handle(events) {
   for (const e of events) {
+    if (e.type === 'hit') {
+      const tgt = g.fighters.find((f) => f.id === e.id);
+      if (tgt?.team === 1) { comboHit(); if (e.heavy) flash(false, 0.22); }
+      else if (tgt && tgt.player >= 0) { comboN = 0; $('#combo').classList.remove('on'); flash(true, 0.3); }
+    }
+    if (e.type === 'ko' && g.fighters.find((f) => f.id === e.id)?.team === 1) {
+      flash(false, 0.4);
+      if (!g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && f.id !== e.id)) slowT = Math.max(slowT, 0.7);   // the last one down is watched in slow motion
+    }
     if (e.type === 'area') { banner(C.AREAS[e.id].name); if (!told.has(e.id) && TRAIL[e.id] && !g.versus) { told.add(e.id); trail(TRAIL[e.id]); } }
     if (e.type === 'quip') say(e.text, e.id, e.x, e.z);
     if (e.type === 'boss') { banner(C.KINDS[e.kind].name); if (BOSS_LINE[e.kind]) trail(BOSS_LINE[e.kind]); }
@@ -761,6 +780,7 @@ function handle(events) {
 }
 function hud(dt) {
   if (bannerT > 0 && (bannerT -= dt) <= 0) $('#banner').classList.remove('on');
+  if (comboT > 0 && (comboT -= dt) <= 0) { comboN = 0; $('#combo').classList.remove('on'); }
   if (trailT > 0 && (trailT -= dt) <= 0) $('#trail').classList.remove('on');
   const bars = $('#bars').children;
   g.players.forEach((p, i) => {

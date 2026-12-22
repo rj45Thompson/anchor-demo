@@ -367,7 +367,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   const boss = KINDS[f.kind].boss;
   const armoured = boss && f.state === 'attack' && !down;
   g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null, zone: zoneFor(f, from?.state === 'attack' ? from.move : null)});
-  g.hitstop = Math.max(g.hitstop, down ? 0.11 : 0.055);
+  g.hitstop = Math.max(g.hitstop, f.hp <= 0 ? 0.09 : down ? 0.06 : (from?.move === 'hook' || from?.move === 'upper' || from?.move === 'kick') ? 0.045 : 0.03);   // 30 ms on a jab, 45 on a hook, 60 on a knockdown, 90 on the finisher
   if (f.hp <= 0) {
     f.hp = 0; dropHeldObject(g, f);
     set(f, 'ko'); f.vx = dir * Math.max(kb, 4.5); f.vy = 6; f.by = null;
