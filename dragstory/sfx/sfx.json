@@ -1,0 +1,82 @@
+{
+ "events": {
+  "choice": {
+   "files": [
+    "choice-1.mp3",
+    "choice-2.mp3",
+    "choice-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03
+  },
+  "page": {
+   "files": [
+    "page-1.mp3",
+    "page-2.mp3",
+    "page-3.mp3"
+   ],
+   "gain": 0.35,
+   "pitch": 0.04
+  },
+  "tick": {
+   "files": [
+    "tick-1.mp3",
+    "tick-2.mp3",
+    "tick-3.mp3",
+    "tick-4.mp3"
+   ],
+   "gain": 0.12,
+   "pitch": 0.1
+  },
+  "car_start": {
+   "files": [
+    "car_start-1.mp3"
+   ],
+   "gain": 0.5,
+   "verb": 0.2
+  },
+  "launch": {
+   "files": [
+    "launch-1.mp3"
+   ],
+   "gain": 0.55
+  },
+  "win": {
+   "files": [
+    "win-1.mp3"
+   ],
+   "gain": 0.65,
+   "verb": 0.25
+  },
+  "lose": {
+   "files": [
+    "lose-1.mp3"
+   ],
+   "gain": 0.65,
+   "verb": 0.35
+  },
+  "chapter": {
+   "files": [
+    "chapter-1.mp3",
+    "chapter-2.mp3"
+   ],
+   "gain": 0.5,
+   "verb": 0.2
+  },
+  "cash": {
+   "files": [
+    "cash-1.mp3",
+    "cash-2.mp3"
+   ],
+   "gain": 0.5
+  },
+  "music.story": {
+   "files": [
+    "music-story.mp3"
+   ],
+   "gain": 0.22,
+   "loop": true,
+   "bus": "music"
+  }
+ }
+}
