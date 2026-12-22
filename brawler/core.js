@@ -503,6 +503,16 @@ function nearestGrab(g, f) {
 
 // which way a player turns: the way they are pushing, and if they are not pushing, to whoever is close behind them
 // (never away from somebody who is close in front)
+// THE one place an attack's direction is decided (12-21): the stick now, else the stick as it was when the button went down, else the nearest enemy in front/behind.
+// After startMove() the facing is locked for the swing, and doHits, the lunge and the puppet all read f.face, so what you see is what hits.
+const sideOf = (x) => (Math.abs(x || 0) > 0.15 ? (x < 0 ? -1 : 1) : 0);
+function faceForAttack(g, f, inp, pressDir) {
+  const d = sideOf(inp.x) || pressDir || 0;
+  if (d) { f.face = d; return d; }
+  turn(g, f, inp, 3.6, 1.5);
+  return f.face;
+}
+export const attackDir = (f) => f.face;
 function turn(g, f, inp, range, deep) {
   if (Math.abs(inp.x || 0) > 0.15) { f.face = inp.x < 0 ? -1 : 1; return; }
   if (f.held != null) return;
@@ -523,14 +533,16 @@ export const CHAIN_BLOWS = [['jab', 'Jab'], ['cross', 'Straight'], ['hook', 'Hoo
 export function setChain(f, names) { const ok = CHAIN_BLOWS.map((b) => b[0]).filter((n) => names.includes(n)); f.chainSet = ok.length ? ok : null; f.combo = 0; }
 function act(g, f, inp) {
   const pressed = (k) => inp[k] && !f.prev[k];
-  for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18};
-  if (inp.move && inp.move !== f.prev.move && MOVES[inp.move]) f.buffer = {k: 'move', move: inp.move, t: 0.25};
-  if (f.state === 'jump' && Math.abs(inp.x || 0) > 0.15) f.face = inp.x < 0 ? -1 : 1;   // steering in the air turns you, so the jump kick goes where the stick points
+  for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18, dir: sideOf(inp.x)};
+  if (inp.move && inp.move !== f.prev.move && MOVES[inp.move]) f.buffer = {k: 'move', move: inp.move, t: 0.25, dir: sideOf(inp.x)};
+  if (f.state === 'jump' && sideOf(inp.x)) f.face = sideOf(inp.x);   // steering in the air turns you, so the jump kick goes where the stick points
   if (f.state === 'jump' && f.buffer && (f.buffer.k === 'kick' || f.buffer.k === 'punch')) {
+    if (!sideOf(inp.x) && f.buffer.dir) f.face = f.buffer.dir;
     f.buffer = null; set(f, 'attack', 'jumpkick'); f.vx = f.face * 5.5;
     g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id});
     return;
   }
+  if (f.state === 'attack' && f.move === 'jumpkick' && f.t < 0.1 && sideOf(inp.x) && sideOf(inp.x) !== f.face) { f.face = sideOf(inp.x); f.vx = f.face * 5.5; }   // a stick that arrives a few frames after the button still aims the kick
   f.steer = Math.hypot(inp.x || 0, inp.z || 0);
   if (f.state === 'attack' && ['jab', 'cross', 'hook', 'upper', 'body'].includes(f.move) && !f.hold && f.held == null) {   // hands only: the feet keep walking under a punch (upper/lower layers)
     const len = Math.hypot(inp.x || 0, inp.z || 0) || 1, k = Math.min(1, len) / len, sp = KINDS[f.kind].speed * walkFactor(f) * LAYER_WALK;
@@ -539,7 +551,7 @@ function act(g, f, inp) {
   if (!free(f)) return;
   const b = f.buffer; f.buffer = null;
   if (b) {
-    if (b.k !== 'grab') turn(g, f, inp, 3.6, 1.5);
+    if (b.k !== 'grab') faceForAttack(g, f, inp, b.dir);
     if (b.k === 'jump' && legs(f)) { set(f, 'jump'); f.vy = legs(f) === 2 ? 9.6 : 7.4; g.events.push({type: 'jump', x: f.x, z: f.z}); return; }
     if (f.held != null) {   // holding a person: any attack throws them
       startMove(g, f, 'hurl'); return;
