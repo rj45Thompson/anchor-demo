@@ -439,7 +439,7 @@ try {
   await page.tap('#play-swipe'); await page.tap('#warn-go');
   ok('and never again by itself', await until(page, () => window.__sev.state === 'play', null, 6000));
   await page.evaluate(() => window.__sev.toTitle());
-  await page.tap('#opt-how');
+  await page.tap('#title summary'); await page.tap('#opt-how');
   ok('but How to play brings it back, and Skip leaves', await page.evaluate(() => window.__sev.state === 'how'));
   await page.tap('#how-skip');
   ok('back to the menu', await page.evaluate(() => window.__sev.state === 'title'));
