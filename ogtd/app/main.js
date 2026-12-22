@@ -51,7 +51,11 @@ function title() {
   m.append(el('h1', 'logo', '<span>OG</span> Tower Defense'));
   m.append(el('p', 'sub', RELEASE.waves ? `First playable: ${RELEASE.waves} waves, the Watchtower line.` : 'Build, combine the six elements, hold the castle for 55 waves.'));
   const box = el('div', 'opts');
-  const group = (name, items, get, set) => {
+  const adv = el('details', 'advopts');
+  adv.append(el('summary', '', 'More options'));
+  const advBox = el('div', 'opts');
+  adv.append(advBox);
+  const group = (name, items, get, set, into = box) => {
     const row = el('div', 'row');
     row.append(el('label', '', name));
     const wrap = el('div', 'choices');
@@ -60,12 +64,12 @@ function title() {
       b.dataset.v = String(v); b.classList.toggle('on', String(get()) === String(v));
       wrap.append(b);
     }
-    row.append(wrap); box.append(row);
+    row.append(wrap); into.append(row);
   };
-  if (RELEASE.maze) group('Field', [['classic', 'Road'], ['maze', 'Maze: build the road yourself']], () => opts.mode, (v) => { opts.mode = v; });
+  if (RELEASE.maze) group('Field', [['classic', 'Road'], ['maze', 'Maze: build the road yourself']], () => opts.mode, (v) => { opts.mode = v; }, advBox);
   group('Difficulty', Object.entries(S.DIFF).map(([k, d]) => [k, d.name]), () => opts.diff, (v) => { opts.diff = v; });
   if (!RELEASE.waves) {
-    group('Length', [[false, '55 waves'], [true, '30 waves']], () => opts.express, (v) => { opts.express = v; });
+    group('Length', [[false, '55 waves'], [true, '30 waves']], () => opts.express, (v) => { opts.express = v; }, advBox);
     const extra = el('details', 'extra');
     extra.append(el('summary', '', 'Extra rules'));
     const flags = el('div', 'choices');
@@ -73,17 +77,20 @@ function title() {
       const b = btn(label, () => { opts[k] = !opts[k]; b.classList.toggle('on', opts[k]); }, 'small');
       b.classList.toggle('on', opts[k]); flags.append(b);
     }
-    extra.append(flags); box.append(extra);
+    extra.append(flags); advBox.append(extra);
   }
-  m.append(box);
   const go = el('div', 'go');
   const saved = store.get();
   if (saved && saved.v === 1 && saved.phase !== 'lost' && !!saved.opts.waves === !!RELEASE.waves) go.append(btn(`Continue, wave ${saved.wave + 1}`, () => start(saved), 'big'));
-  go.append(btn('Play', () => start(null), 'big'));
+  go.append(btn('Play', () => start(null), 'big huge'));
   const two = el('a', 'btn big', '2 players'); two.href = 'together.html'; two.id = 'bTogether';
   go.append(two);
   m.append(go);
-  m.append(el('p', 'credits', 'Models: Tripo, Meshy; motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217); Kenney Nature Kit (CC0); "Medieval Tower" by farooq.smurf, "Oak Tree" by mapletree, "Low Poly Trees &amp; Nature Pack" by anastasita.3d, "Free Pack - Rocks Stylized" by polyone, "Round Bomb" by rectus, "Old wooden Barrel" by aarav.sharma2310, "FREE Low Poly Medieval Village" by wErTT (all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, Sketchfab). Sound: CC0. Font: Cinzel (OFL).'));
+  m.append(box);
+  if (advBox.children.length) m.append(adv);
+  const cr = el('details', 'creditsfold'); cr.append(el('summary', '', 'Credits'));
+  cr.append(el('p', 'credits', 'Models: Tripo, Meshy; motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217); Kenney Nature Kit (CC0); "Medieval Tower" by farooq.smurf, "Oak Tree" by mapletree, "Low Poly Trees &amp; Nature Pack" by anastasita.3d, "Free Pack - Rocks Stylized" by polyone, "Round Bomb" by rectus, "Old wooden Barrel" by aarav.sharma2310, "FREE Low Poly Medieval Village" by wErTT (all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, Sketchfab). Sound: CC0. Font: Cinzel (OFL).'));
+  m.append(cr);
 }
 
 // On the title only, and not when the arcade is showing this page in its own frame (it has its own close button).
