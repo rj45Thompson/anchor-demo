@@ -49,3 +49,63 @@ body.wide #cseats { top: calc(4px + env(safe-area-inset-top)); bottom: calc(4px 
 .coopmenu .seat { min-width: 0; flex: 1 1 0; padding: 2px 0; }
 .coopmenu details.howto summary { font: 700 13px Cinzel, Georgia, serif; color: #c9a864; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 .coopmenu .go.stick { position: sticky; bottom: 0; margin-top: 8px; padding: 6px 0 2px; background: #1a1208; }
+
+/* ---- the lobby (mp/coop.js lobby()): phones on one side, slots on the other, one option line, Start always on screen. Nothing under 14 px. */
+.coopmenu.lobby { align-items: stretch; padding: 6px; }
+.coopmenu .lobby2 { width: min(1020px, 100%); height: 100%; max-height: none; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; overflow: hidden; text-align: left; padding: 0 4px; border-width: 18px; border-image-width: 18px; }
+.lobby2 .lhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+.lobby2 .logo { font: 900 22px/1.1 Cinzel, Georgia, serif; color: #ffe9a8; margin: 0; white-space: nowrap; }
+.lobby2 .logo span { font-size: 22px; color: #ffcf4a; display: inline; } .lobby2 .logo em { font-style: normal; color: #c9a864; font-weight: 700; margin-left: 4px; }
+.lobby2 .btn { font-size: 15px; min-height: 44px; min-width: 44px; border-width: 9px 20px; border-image-width: 9px 20px; padding: 0 2px; white-space: nowrap; }
+.lobby2 .btn.small { font-size: 15px; min-height: 44px; border-width: 8px 14px; border-image-width: 8px 14px; }
+.lobby2 .btn.big { font-size: 20px; min-height: 56px; border-width: 12px 30px; border-image-width: 12px 30px; }
+.lobby2 .lbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 12px; align-items: start; touch-action: pan-y; }
+.lobby2 .lphones { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lobby2 .lphones canvas { width: min(46vh, 230px); height: min(46vh, 230px); image-rendering: pixelated; background: #fff; padding: 6px; }
+.lobby2 .code { font: 900 38px/1 Cinzel, Georgia, serif; letter-spacing: .14em; color: #ffd34d; text-shadow: 0 2px 0 #3a2508; }
+.lobby2 .code.off { font-size: 20px; letter-spacing: .04em; color: #c9a864; padding: 28px 0; }
+.lobby2 .lnote { font: 400 14px/1.35 Georgia, serif; color: #e8d5a4; margin: 2px 0; text-align: center; }
+.lobby2 .lslots { display: flex; flex-direction: column; gap: 6px; }
+.lobby2 .seats { display: flex; flex-direction: column; gap: 4px; }
+.lobby2 .slot { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 6px; font: 700 16px Cinzel, Georgia, serif; color: #f6e7c1;
+  border: solid transparent; border-width: 9px; border-image: url(../assets/ui/card.webp) 42 / 9px stretch; box-shadow: inset 0 0 0 200px #2b1c0a; background-clip: padding-box; }
+.lobby2 .slot.in { box-shadow: inset 0 0 0 200px #3d3a0c; }
+.lobby2 .slot .sq { flex: none; width: 24px; height: 24px; background: var(--me); outline: 2px solid #1a1208; }
+.lobby2 .slot .who { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.lobby2 .slot b { color: var(--me); min-width: 92px; white-space: nowrap; } .lobby2 .slot span { font: 400 15px Georgia, serif; color: #b6ff7a; white-space: nowrap; }
+.lobby2 .slot:not(.in) span { color: #a99a78; }
+.lobby2 .hbtns { display: flex; gap: 6px; } .lobby2 .solo2 { display: none; text-decoration: none; align-items: center; justify-content: center; } .lobby2 .slot:not(.in) .sq { opacity: .45; }
+.lobby2 .slot .btn { flex: none; width: 96px; }
+.lobby2 #bJoinScreen { width: 100%; }
+.lobby2 .optline { display: flex; gap: 6px; flex: none; }
+.lobby2 .optline .btn { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lobby2 .go.stick { position: static; }
+.lobby2 .go { display: flex; gap: 8px; justify-content: center; flex: none; margin: 0; }
+.lobby2 .go .btn.big { flex: 1 1 auto; max-width: 420px; } .lobby2 .go .btn.cycle { flex: 0 1 auto; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.coopmenu.howplate { z-index: 14; background: rgba(8, 5, 0, .72); }
+.howplate .panel { width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 6px; }
+.howplate h2 { font-size: 22px; flex: none; }
+.howplate .how { font: 400 16px/1.45 Georgia, serif; color: #f0e0b4; text-align: left; overflow-y: auto; flex: 1 1 auto; min-height: 0; touch-action: pan-y; margin: 0; }
+.howplate .how b { color: #ffe9a8; font-family: Cinzel, serif; }
+.howplate .btn.big { flex: none; font-size: 18px; min-height: 52px; align-self: center; }
+@media (max-aspect-ratio: 1/1), (max-width: 560px) {
+  .lobby2 .lbody { grid-template-columns: minmax(0, 1fr); }
+  .lobby2 .lphones canvas { width: 150px; height: 150px; } .lobby2 .code { font-size: 32px; }
+  .lobby2 .optline .lab { display: none; } .lobby2 .optline .btn { font-size: 14px; border-width: 8px 8px; border-image-width: 8px 8px; }
+  .lobby2 .lhead { flex-wrap: wrap; gap: 4px; } .lobby2 .logo { font-size: 17px; white-space: nowrap; } .lobby2 .logo span { font-size: 17px; } .lobby2 .logo em { display: none; } .lobby2 .lphones .lnote, .lobby2 .lnote.pad { display: none; } .lobby2 .hbtns { width: 100%; } .lobby2 .hbtns .btn { flex: 1; } .lobby2 .solo2 { display: none !important; }
+  .lobby2 .go { flex-direction: column; align-items: stretch; } .lobby2 .go .btn.big { max-width: none; }
+}
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .lobby2 .lbody { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+  .lobby2 .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .lobby2 .slot { min-height: calc((100vh - 262px) / 2); max-height: 104px; padding: 0 4px; gap: 7px; border-width: 5px; border-image-width: 5px; }
+  .lobby2 .slot .sq { width: 28px; height: 28px; } .lobby2 .slot .who { flex-direction: column; gap: 2px; } .lobby2 .slot b { min-width: 0; font-size: 19px; } .lobby2 .slot span { font-size: 17px; }
+  .lobby2 .slot .btn { width: 76px; border-width: 8px 8px; border-image-width: 8px 8px; font-size: 15px; }
+  .lobby2 .lslots { gap: 4px; } .lobby2 .lnote.pad { display: none; }
+  .lobby2 .optline .lab { display: none; } .lobby2 .optline .btn { font-size: 14px; border-width: 8px 10px; border-image-width: 8px 10px; }
+  .lobby2 .solo2 { display: inline-flex; } .lobby2 .go .btn.cycle { display: none; }
+  .lobby2 .logo, .lobby2 .logo span { font-size: 20px; }
+  .lobby2 .lphones canvas { width: 124px; height: 124px; } .lobby2 .code { font-size: 30px; }
+  .lobby2 .btn.big { min-height: 48px; font-size: 18px; border-width: 10px 24px; }
+  .lobby2 .lnote { font-size: 14px; margin: 0; }
+}

@@ -1,6 +1,6 @@
 # Co-op on a phone-sized screen, portrait 390x844 and landscape 844x390, with 1 and 4 seats, in the lobby and in play:
 # every button is at least 44x44, nothing runs off the screen, no two controls overlap, button text fits, the board is not under the HUD.
-import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import sys,os,time,pathlib;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from _coop_h import *
 bad=[]
 def ok(n,g,i=''):
@@ -26,18 +26,47 @@ def join_four(pg):
     pg.evaluate("window.__pads=[{down:[]},{down:[]},{down:[]}]");pg.wait_for_timeout(200)
     for i in range(3): pg.evaluate(f"window.__pads[{i}]={{down:[0]}}");pg.wait_for_timeout(120);pg.evaluate(f"window.__pads[{i}]={{down:[]}}");pg.wait_for_timeout(120)
     pg.click('#bJoinScreen');pg.wait_for_timeout(300)
-for W,H,tag in ((390,844,'portrait'),(844,390,'landscape')):
+LOBBY_JS="""()=>{
+  const L=document.querySelector('.modal.lobby .lobby2');if(!L)return null;
+  const R=e=>{const r=e.getBoundingClientRect();return {id:e.id||e.className.toString().slice(0,18)||e.tagName,x:r.left,y:r.top,w:r.width,h:r.height}};
+  const vis=e=>{const cs=getComputedStyle(e),r=e.getBoundingClientRect();return cs.display!=='none'&&cs.visibility!=='hidden'&&r.width>0&&r.height>0};
+  const fonts=[];const walk=document.createTreeWalker(L,NodeFilter.SHOW_TEXT);let n;
+  while(n=walk.nextNode()){if(!n.textContent.trim())continue;const e=n.parentElement;if(!vis(e))continue;fonts.push([n.textContent.trim().slice(0,24),parseFloat(getComputedStyle(e).fontSize)])}
+  const btns=[...L.querySelectorAll('.btn')].filter(vis).map(R);
+  const boxes=[...L.querySelectorAll('.slot,canvas,.code,.lnote,.logo')].filter(vis).map(R);
+  const lb=L.querySelector('.lbody');
+  return {fonts,btns,boxes,scroll:[lb.scrollHeight,lb.clientHeight],hscroll:[L.scrollWidth,L.clientWidth],start:R(L.querySelector('#bStart')),how:!!L.querySelector('#bHow'),
+    slots:[...L.querySelectorAll('.slot')].map(e=>[e.className,R(e).h])}}"""
+def lobby_checks(pg,label,W,H):
+    r=pg.evaluate(LOBBY_JS)
+    ok(f'{label}: the lobby is there',r is not None)
+    small=[f for f in r['fonts'] if f[1]<14-0.01]
+    ok(f'{label}: no text under 14 px ({len(r["fonts"])} text nodes)',not small,small[:4])
+    sb=[b for b in r['btns'] if b['w']<44-0.5 or b['h']<44-0.5]
+    ok(f'{label}: {len(r["btns"])} buttons, all >= 44x44',len(r['btns'])>0 and not sb,[(b['id'],round(b['w']),round(b['h'])) for b in sb])
+    off=[b['id'] for b in r['btns']+r['boxes'] if b['x']<-0.5 or b['y']<-0.5 or b['x']+b['w']>W+0.5 or b['y']+b['h']>H+0.5]
+    ok(f'{label}: everything inside the viewport',not off,off)
+    ok(f'{label}: nothing cut off (no inner scroll needed, no sideways overflow)',r['scroll'][0]<=r['scroll'][1]+1 and r['hscroll'][0]<=r['hscroll'][1]+1,r['scroll']+r['hscroll'])
+    allr=r['btns']+r['boxes'];hits=[]
+    for i,a in enumerate(allr):
+        for j,b in enumerate(allr):
+            if i<j and inter(a,b) and not (contains(a,b) or contains(b,a)): hits.append((a['id'],b['id']))
+    ok(f'{label}: no overlaps',not hits,hits[:4])
+    st=r['start'];ok(f'{label}: Start is on screen and >= 44 high',st['y']>=0 and st['y']+st['h']<=H and st['h']>=44,st)
+    pg.click('#bHow');pg.wait_for_timeout(250)
+    hw=pg.evaluate("""()=>{const p=document.querySelector('#howplate .panel');if(!p)return null;const c=document.querySelector('#bHowClose').getBoundingClientRect(),r=p.getBoundingClientRect(),t=document.querySelector('#howplate .how'),f=parseFloat(getComputedStyle(t).fontSize);return {inside:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,close:[c.width,c.height],font:f,scrolls:t.scrollHeight>t.clientHeight,closeInside:c.bottom<=innerHeight&&c.top>=0}}""")
+    ok(f'{label}: How to play opens a plate that fits the screen, text >= 14 px, Close >= 44',hw and hw['inside'] and hw['font']>=14 and hw['close'][0]>=44 and hw['close'][1]>=44 and hw['closeInside'],hw)
+    pg.click('#bHowClose');pg.wait_for_timeout(200)
+    ok(f'{label}: Close closes it and the lobby is still there',pg.evaluate("!document.querySelector('#howplate')&&!!document.querySelector('#bStart')"))
+for W,H,tag in ((390,844,'portrait'),(844,390,'landscape'),(915,412,'wide-short'),(1280,720,'desktop')):
     for seatsN in (1,4):
-        with coop(W,H,mobile=True) as pg:
+        with coop(W,H,mobile=(W<1000)) as pg:
             if seatsN==4: join_four(pg)
             ok(f'{tag} {seatsN}: {seatsN} seats',pg.evaluate("__coop.seats.length")==seatsN)
-            # lobby: panel scrolls inside itself, so only buttons and the sticky Start row are checked against the screen
-            lb=pg.evaluate(RECTS,".modal .btn, .modal summary, .modal a.btn")
-            small=[b for b in lb if b['w']<44-0.5 or b['h']<44-0.5]
-            ok(f'{tag} {seatsN} lobby: {len(lb)} buttons, all >= 44x44',len(lb)>0 and not small,[(b['id'],round(b['w']),round(b['h'])) for b in small])
-            ok(f'{tag} {seatsN} lobby: Start is on screen',pg.evaluate("(()=>{const r=document.querySelector('#bStart').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth})()"))
+            lobby_checks(pg,f'{tag} {seatsN} lobby',W,H)
             pg.screenshot(path=f'{SHOTS}/ogtd_coop_{tag}_{seatsN}seat_lobby.png')
             pg.click('#bStart');pg.wait_for_timeout(1500)
+            if tag in ('wide-short','desktop'): continue
             pg.evaluate("__coop.pilots.forEach(p=>p.menu=null)")
             for i in range(seatsN): pg.evaluate(f"__coop.press({i},0)")
             pg.wait_for_timeout(400)
@@ -50,5 +79,52 @@ for W,H,tag in ((390,844,'portrait'),(844,390,'landscape')):
             ok(f'{tag} {seatsN} play: the whole board is clear of the HUD',r['hid']==0,r)
             pg.screenshot(path=f'{SHOTS}/ogtd_coop_{tag}_{seatsN}seat_play.png')
             ok(f'{tag} {seatsN}: no page errors',not pg.errs,pg.errs)
+import mimetypes,contextlib
+LIVE='https://rj45thompson.github.io/anchor-demo/'
+@contextlib.contextmanager
+def live_coop(w,h):
+    # the relay only hands out room codes to the live address, so the checkout is served under it (as couch.browser.mjs does)
+    for _ in range(600):
+        try: os.mkdir(LOCK); break
+        except FileExistsError: time.sleep(1)
+    try:
+        with sync_playwright() as p:
+            b=p.chromium.launch(executable_path="C:/Program Files/Google/Chrome/Application/chrome.exe",args=["--use-angle=d3d11","--ignore-gpu-blocklist"])
+            ctx=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=w<1000,device_scale_factor=2 if w<1000 else 1)
+            ctx.add_init_script(FAKE_PADS)
+            def serve(route):
+                rel=route.request.url[len(LIVE):].split('?')[0]
+                if rel.endswith('/'): rel+='index.html'
+                f=pathlib.Path(ROOT)/rel
+                if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
+                else: route.fulfill(status=404,body='not found')
+            ctx.route(LIVE+'ogtd/**',serve);ctx.route(LIVE+'gameui/**',serve);ctx.route(LIVE+'anim/**',serve);ctx.route(LIVE+'phonepad/**',serve);ctx.route(LIVE+'*.js',serve)
+            pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:200]));pg.errs=errs
+            pg.goto(LIVE+'ogtd/coop.html',wait_until='domcontentloaded',timeout=60000)
+            pg.wait_for_function('window.__coop',timeout=90000);pg.wait_for_timeout(500)
+            yield pg
+            b.close()
+    finally:
+        try: os.rmdir(LOCK)
+        except OSError: pass
+# the live QR: relay reachable, real room code, decoded from a screenshot of the canvas
+try:
+    import cv2,numpy as np
+    from PIL import Image
+    for W,H in ((915,412),(844,390),(390,844)):
+        with live_coop(W,H) as pg:
+            try: pg.wait_for_function('window.__coop&&__coop.phones&&__coop.phones.code',timeout=30000)
+            except Exception: pass
+            ph=pg.evaluate("__coop.phones?{code:__coop.phones.code,join:__coop.phones.join}:null")
+            if not ph: print('SKIP live QR: relay not reachable from here');break
+            pg.wait_for_timeout(500);pg.screenshot(path=f'{SHOTS}/ogtd_coop_lobby_live_qr_{W}x{H}.png')
+            pg.locator('.lobby2 canvas').screenshot(path=f'{SHOTS}/_qr.png')
+            img=cv2.imread(f'{SHOTS}/_qr.png');val,_,_=cv2.QRCodeDetector().detectAndDecode(cv2.resize(img,None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST))
+            box=pg.evaluate("(()=>{const r=document.querySelector('.lobby2 canvas').getBoundingClientRect();return [r.width,r.height]})()")
+            ok(f'live QR {W}x{H}: decodes from the screenshot to the join link',val==ph['join'] or ph['join'] in val,(val,ph['join']))
+            ok(f'live QR {W}x{H}: the room code on screen is {ph["code"]}, code text >= 28 px',pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.lobby2 .code')).fontSize)")>=28 and pg.inner_text('.lobby2 .code').strip()==ph['code'])
+            ok(f'live QR {W}x{H}: the QR is at least 110 px square',min(box)>=110,box)
+            lobby_checks(pg,f'live {W}x{H}',W,H)
+except ImportError as e: print('SKIP live QR decode:',e)
 if bad: print('FAILED',bad);sys.exit(1)
 print('PASS co-op phone viewports')

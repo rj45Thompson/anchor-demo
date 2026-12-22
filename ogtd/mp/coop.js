@@ -68,41 +68,60 @@ function choiceRow(box, name, items, key) {
   row.append(wrap); box.append(row);
 }
 
+// The lobby: phones (QR + room code) on one side, the four player slots on the other, one line of options, the how-to behind a button, Start always on screen.
+const OPTION_CYCLES = [['diff', 'Difficulty', Object.entries(S.DIFF).map(([k, d]) => [k, d.name])], ['mode', 'Field', [['classic', 'Road'], ['maze', 'Maze']]], ['express', 'Length', [[false, '55 waves'], [true, '30 waves']]]];
+try { Object.assign(opts, JSON.parse(localStorage.getItem('ogtd-coop-opts') || '{}')); } catch { /* private mode: defaults */ }
+function cycleBtn(key, label, items) {
+  const name = () => (items.find(([v]) => String(v) === String(opts[key])) || items[0])[1];
+  const b = btn('', () => {
+    const i = items.findIndex(([v]) => String(v) === String(opts[key])); opts[key] = items[(i + 1) % items.length][0];
+    b.querySelector('.val').textContent = name();
+    try { localStorage.setItem('ogtd-coop-opts', JSON.stringify(opts)); } catch { /* ignore */ }
+  }, 'cycle');
+  b.innerHTML = `<span class="lab">${label}: </span><span class="val">${name()}</span>`; b.dataset.opt = key; b.title = `${label}: tap to change`;
+  return b;
+}
+function howPlate() {
+  if (document.getElementById('howplate')) return;
+  const wrap = el('div', 'modal coopmenu howplate'); wrap.id = 'howplate';
+  const p = el('div', 'panel'); wrap.append(p);
+  p.append(el('h2', '', 'How to play'));
+  p.append(el('p', 'how', `${HOW.share}<br><br>${HOW_KEYS}<br><br>${HOW.pad}<br><br>${HOW.phone}<br><br>${HOW.touch}`));
+  const close = btn('Close', () => wrap.remove(), 'big'); close.id = 'bHowClose'; p.append(close);
+  document.body.append(wrap); close.focus();
+}
 function lobby() {
   state = 'lobby'; c = null; paused = false; lobbySig = '';
   for (const e of ['#cstats', '#cseats', '#cbar']) $(e).hidden = true;
+  document.getElementById('howplate')?.remove();
   snd.setMusic('musicBuild'); $('#gl').style.filter = 'brightness(.55)';
-  const p = openModal('lobby');
-  p.append(el('h1', 'logo', '<span>OG</span> Tower Defense: co-op'));
-  p.append(el('p', 'sub', 'One to four players, one shared map. Playing alone? Just press Start: there are no computer players.'));
-  const cols = el('div', 'cols'), left = el('div', 'col qrbox');
+  const p = openModal('lobby'); p.classList.add('lobby2');
+  const head = el('header', 'lhead');
+  head.append(el('h1', 'logo', '<span>OG</span> Tower Defense <em>co-op</em>'));
+  const how = btn('How to play', howPlate, 'cycle'); how.id = 'bHow';
+  const solo2 = el('a', 'btn cycle solo2', 'Play solo'); solo2.href = './';     // short wide screens keep it up here so the bottom row stays one line
+  const hb = el('div', 'hbtns'); hb.append(how, solo2); head.append(hb);
+  p.append(head);
+  const body = el('div', 'lbody'), left = el('section', 'lphones');
   if (phones) {
     const cv = el('canvas'); phones.drawQR(cv, 6); left.append(cv, el('div', 'code', phones.code));
-    left.append(el('p', '', `Phone as a controller: point its camera at the square, or open <a href="${phones.join}" target="_blank" rel="noopener">${new URL(phones.join).host}</a> and type the code.`));
-  } else left.append(el('p', '', phonesError || 'Getting a code for phones... (keyboard, touch and gamepads work already)'));
-  const right = el('div', 'col');
-  const sx = el('div', 'seats'); sx.id = 'seats';
+    left.append(el('p', 'lnote', `Phone as controller: scan, or open ${new URL(phones.join).host} and type the code.`));
+  } else left.append(el('div', 'code off', 'No phone code'), el('p', 'lnote', phonesError || 'Getting a code for phones... Keys, touch and gamepads work already.'));
+  const right = el('section', 'lslots'), sx = el('div', 'seats'); sx.id = 'seats';
   for (let i = 0; i < MAX_SEATS; i++) {
-    const s = seats[i], d = el('div', 'seat' + (s ? ' in' : ''), s ? `<b>Player ${i + 1}</b><span>${DEV[s.kind]}</span>` : `<b>Player ${i + 1}</b><span>free</span>`);
+    const s = seats[i], d = el('div', 'slot' + (s ? ' in' : ''), `<i class="sq"></i><div class="who"><b>Player ${i + 1}</b><span>${s ? DEV[s.kind] : 'free'}</span></div>`);
     d.style.setProperty('--me', COLORS[i]); d.dataset.seat = i;
-    if (s) { const l = btn('Leave', () => leave(i)); l.dataset.leave = i; d.append(l); }
+    if (s) { const l = btn('Leave', () => leave(i), 'small'); l.dataset.leave = i; d.append(l); }
     sx.append(d);
   }
   right.append(sx);
   if (screenSeat() < 0 && seats.length < MAX_SEATS) { const j = btn('Join with keys or touch', () => claim({ kind: 'screen' })); j.id = 'bJoinScreen'; right.append(j); }
-  right.append(el('p', 'sub', `Gamepad: press A to join. ${seats.length > 1 ? `Each extra player adds ${EXTRA.gold} starting gold and ${EXTRA.picks} element pick.` : ''}`));
-  const box = el('div', 'opts');
-  choiceRow(box, 'Field', [['classic', 'Road'], ['maze', 'Maze']], 'mode');
-  choiceRow(box, 'Difficulty', Object.entries(S.DIFF).map(([k, d]) => [k, d.name]), 'diff');
-  choiceRow(box, 'Length', [[false, '55 waves'], [true, '30 waves']], 'express');
-  right.append(box);
-  cols.append(left, right); p.append(cols);
-  const how = el('details', 'howto'); if (innerHeight > 760) how.open = true;
-  how.append(el('summary', '', 'How to play'), el('p', 'how', `${HOW.share}<br>${HOW_KEYS}<br>${HOW.pad}<br>${HOW.phone}<br>${HOW.touch}`));
-  p.append(how);
+  right.append(el('p', 'lnote pad', `Gamepad: press A to join. Press Start to play alone. Each extra player adds ${EXTRA.gold} gold and ${EXTRA.picks} element pick.`));
+  const opt = el('div', 'optline'); for (const [k, l, it] of OPTION_CYCLES) opt.append(cycleBtn(k, l, it)); right.append(opt);
+  body.append(left, right); p.append(body);
   const go = el('div', 'go stick');
-  const s = btn(seats.length > 1 ? `Start with ${seats.length} players` : 'Start', start, 'big'); s.id = 'bStart'; s.disabled = !seats.length; go.append(s);
-  const back = el('a', 'btn', 'Play solo the usual way'); back.href = './'; go.append(back);
+  const st = btn(seats.length > 1 ? `Start with ${seats.length} players` : 'Start', start, 'big'); st.id = 'bStart'; st.disabled = !seats.length; go.append(st);
+  const back = el('a', 'btn cycle', 'Play solo the usual way'); back.href = './'; go.append(back);
   p.append(go);
   lobbySig = seatSig();
 }

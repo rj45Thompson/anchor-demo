@@ -12,7 +12,7 @@ def tap(pg,i,btn,ms=120):   # a real gamepad press: button down for a few frames
 # ---------------------------------------------------------------- one seat: solo
 with coop() as pg:
     ok('opens in the lobby with exactly one seat (this screen)',pg.evaluate("[__coop.state,__coop.seats.length,__coop.seats[0].kind]")==['lobby',1,'screen'])
-    ok('how-to text is on the lobby page',all(w in pg.inner_text('.modal') for w in ('shares the gold','Arrows or WASD','Gamepad','Touch and mouse')) or pg.evaluate("document.querySelector('details.howto').open")==False)
+    pg.click('#bHow');pg.wait_for_timeout(250);ok('how-to text is behind the How to play button (a plate you can close)',all(w in pg.inner_text('#howplate') for w in ('shares the gold','Arrows or WASD','Gamepad','Touch and mouse')));pg.click('#bHowClose');pg.wait_for_timeout(150)
     pg.click('#bStart');pg.wait_for_timeout(1200)
     ok('solo: one panel, one seat, no computer players',pg.evaluate("[document.querySelectorAll('#cseats .cp').length,__coop.c.n,__coop.pilots.length,__coop.c.stat.length]")==[1,1,1,1])
     ok('solo: no bots anywhere on the page',not any(w in pg.inner_text('body').lower() for w in ('bot ','cpu','computer player 1')))
