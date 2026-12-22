@@ -132,10 +132,13 @@ function endSkill() {   // the phases are over: the claw closes on what they dec
   fate = sk.result; const win = fate === 'win';
   const f = (+localStorage.getItem(TRIES_KEY) || failedTries());
   store(TRIES_KEY, win ? 0 : f + 1);
-  say(win ? 'GRIP LOCKED!' : fate === 'weak' ? 'TOO WEAK!' : 'MISSED THE SPOT!', 1500);
+  const nd = Math.abs(((sk.needle - sk.zone.center) % 1 + 1) % 1), close = fate === 'miss' ? Math.min(nd, 1 - nd) < sk.zone.width / 2 + 0.07 : fate === 'weak' && sk.peak >= sk.target - 0.12;   // a near miss says so
+  const lose = close ? 'SO CLOSE!' : fate === 'weak' ? 'TOO WEAK!' : 'MISSED THE SPOT!';
+  say(win ? 'GRIP LOCKED!' : lose, 1500);
   sfx.play(win ? 'ui_unlock' : 'ui_back'); if (!win) sfx.play('reel_stop');
-  SK.say.textContent = win ? 'GRIP LOCKED!' : fate === 'weak' ? 'TOO WEAK!' : 'MISSED!'; SK.mash.hidden = fate !== 'weak'; SK.wheel.hidden = fate === 'weak';
-  if (!win) shake = 1;
+  SK.say.textContent = win ? 'GRIP LOCKED!' : close ? 'SO CLOSE!' : fate === 'weak' ? 'TOO WEAK!' : 'MISSED!'; SK.mash.hidden = fate !== 'weak'; SK.wheel.hidden = fate === 'weak';
+  if (!win) shake = close ? 0.6 : 1;
+  if (close) beep(520, 0.18, 'triangle', 0.06, 0, 260);
   go('result');
 }
 async function dealSecret() {   // the shiny prize, rarely: more often after every failed grab (claw.js secretChance)

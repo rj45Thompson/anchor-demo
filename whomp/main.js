@@ -10,11 +10,12 @@ const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); 
-const scene = new T.Scene(); scene.background = new T.Color(0x9fd0e8); scene.fog = new T.Fog(0x9fd0e8, 18, 60);
+const scene = new T.Scene(); { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f98d8'); gr.addColorStop(.55, '#a9d6f0'); gr.addColorStop(1, '#f6ecc8'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; scene.background = tx; }
+scene.fog = new T.Fog(0xcfe6ee, 14, 48);
 scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
 const sun = new T.DirectionalLight(0xfff1d0, 2.6); sun.position.set(-3, 7, 4); scene.add(sun, new T.HemisphereLight(0xbfe2ff, 0x4a6a2a, 0.6));
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const names = ['burrow-hole', 'mole-normal', 'mole-golden', 'mole-helmet', 'mole-bomb', 'mallet', 'prize-star'];
+const names = ['burrow-hole', 'mole-normal', 'mole-golden', 'mole-helmet', 'mole-bomb', 'mallet', 'prize-star', 'farm-scarecrow', 'hill-meadow'];
 const GL = Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await loader.loadAsync(`models/${n}.glb`)).scene])));
 const GROUND = new T.Plane(new T.Vector3(0, 1, 0), 0.02);   // keeps everything above the lawn: a mole only shows once it is out of the hole
 function fit(src, size, byHeight = true, clip = false) {
@@ -27,10 +28,18 @@ const SPACE = 40, HX = 0.95, HZ = [-2.05, 0, 2.05], MOLE_H = 1.0;
 const holePos = (k) => new T.Vector3((k % 2 ? 1 : -1) * HX, 0, HZ[Math.floor(k / 2)]);
 const KINDS = ['mole', 'gold', 'helmet', 'decoy'], SRC = { mole: 'mole-normal', gold: 'mole-golden', helmet: 'mole-helmet', decoy: 'mole-bomb' };
 const rigs = [];
-const lawnMat = new T.MeshStandardMaterial({ color: 0x3f7a26, roughness: 1 });
+const lawnTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#4a8a2c'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,160,.07)' : 'rgba(0,40,0,.08)'; x.fillRect(0, i * 32, 256, 32); }
+  let q = 7; const rn = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 1400; i++) { x.strokeStyle = rn() < .5 ? 'rgba(30,90,20,.55)' : 'rgba(150,210,80,.45)'; x.lineWidth = 1.2; const a = rn() * 256, b = rn() * 256; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (rn() - .5) * 5, b - 4 - rn() * 6); x.stroke(); }
+  for (let i = 0; i < 26; i++) { x.fillStyle = ['#fff6c0', '#ffd0e0', '#ffffff'][i % 3]; x.beginPath(); x.arc(rn() * 256, rn() * 256, 1.6, 0, 7); x.fill(); }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 5); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; })();
+const lawnMat = new T.MeshStandardMaterial({ map: lawnTex, roughness: 1 });
 for (let i = 0; i < 4; i++) {
   const X = i * SPACE, root = new T.Group(); root.position.x = X; scene.add(root);
   const lawn = new T.Mesh(new T.CircleGeometry(9, 48), lawnMat); lawn.rotation.x = -Math.PI / 2; root.add(lawn);
+  const hill = fit(GL['hill-meadow'], 5.2, false); hill.position.set(0.4, -0.05, -6.0); root.add(hill);
+  const scare = fit(GL['farm-scarecrow'], 2.6, true); scare.position.set(-2.5, 0, -3.6); scare.rotation.y = 0.35; root.add(scare);
   const moles = [], holes = [];
   for (let k = 0; k < HOLES; k++) {
     const hp = holePos(k), hole = fit(GL['burrow-hole'], 1.4, false); hole.position.copy(hp); root.add(hole); holes.push(hole);
