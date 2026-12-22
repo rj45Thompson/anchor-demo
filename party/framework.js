@@ -65,7 +65,7 @@ export class Sfx {
   play(n) {
     const J = 1 + (Math.random() - .5) * .08, T = (f, ...a) => this.tone(f * J, ...a); if (n !== 'tick' && n !== 'go') this.duck();
     ({ combo: () => [0, 4, 7, 12].forEach((s, i) => T(523 * 2 ** (s / 12), .1, 'square', .07, 0, i * .05)), tick: () => T(660, .06, 'square', .06), go: () => { T(523, .1); T(784, .25, 'square', .09, 0, .1); }, hit: () => T(300, .1, 'triangle', .1, -150), good: () => { T(660, .07); T(990, .1, 'square', .07, 0, .07); },
-      bad: () => T(200, .25, 'sawtooth', .08, -120), pop: () => T(880, .08, 'sine', .1, 200), win: () => [523, 659, 784, 1046].forEach((f, i) => T(f, .2, 'square', .08, 0, i * .12)), end: () => T(440, .3, 'triangle', .1, -200), step: () => T(180, .04, 'triangle', .05) }[n] || (() => {}))();
+      bad: () => T(200, .25, 'sawtooth', .08, -120), pop: () => T(880, .08, 'sine', .1, 200), win: () => [523, 659, 784, 1046].forEach((f, i) => T(f, .2, 'square', .08, 0, i * .12)), end: () => T(440, .3, 'triangle', .1, -200), step: () => T(180, .04, 'triangle', .05), coin: () => { T(1318, .05, 'square', .06); T(1760, .12, 'sine', .09, 0, .05); }, gold: () => [784, 988, 1318, 1568].forEach((q, i) => T(q, .1, 'triangle', .09, 0, i * .05)), clunk: () => { T(110, .2, 'sawtooth', .1, -50); T(70, .25, 'square', .08, 0, .04); }, whoosh: () => T(500, .18, 'sine', .05, -380) }[n] || (() => {}))();
   }
 }
 
