@@ -13,7 +13,7 @@ const fail = (why) => ({ ok: false, why });
 export function newCoop(opts = {}) {
   const n = Math.max(1, Math.min(MAX_SEATS, Math.floor(Number(opts.players) || 1)));
   const o = { mode: 'classic', diff: 'normal', express: false, seed: 1, ...opts, players: n };
-  const g = S.newGame({ mode: o.mode, diff: o.diff, express: o.express, seed: o.seed });
+  const g = S.newGame({ mode: o.mode, diff: o.diff, express: o.express, seed: o.seed, players: n, source: !!o.source });
   g.gold += EXTRA.gold * (n - 1); g.picks += EXTRA.picks * (n - 1);
   return { v: 1, kind: 'coop', opts: o, n, g, t: 0, over: null, owner: {}, stat: Array.from({ length: n }, () => ({ built: 0, upgraded: 0, sold: 0 })) };
 }

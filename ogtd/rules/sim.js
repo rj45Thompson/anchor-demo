@@ -6,29 +6,30 @@ import { rand } from './rng.js';
 import { classicBoard, pointAt } from './board.js';
 import { mazeBoard, mazeInit, mazeMoveCreep, mazePlace, mazeRemove, mazeCheck, mazeFlies } from './maze.js';
 import { SPECIALS, DEFAULT_MODE, AREAS } from './specials.js';
+import { planWave, pressure, breakFor, TUNE } from './threat.js';
 
 export const HZ = 30, DT = 1 / HZ;
 export const TOWER = Object.fromEntries(TOWERS.map((t) => [t.id, t]));
 export const TARGET_MODES = ['closest', 'farthest', 'lowest', 'highest', 'oldest', 'newest'];
 export const DIFF = {
-  normal: { name: 'Normal', hp: 1, bounty: 1.093, express: 1.159, breaks: [7, 8, 9, 10] },
-  hard: { name: 'Hard', hp: 1.3, bounty: 1.095, express: 1.162, breaks: [5, 6, 7, 8] },
-  veryhard: { name: 'Very Hard', hp: 1.6, bounty: 1.097, express: 1.165, breaks: [3, 4, 5, 6] },
-  insane: { name: 'Insane', hp: 2, bounty: 1.099, express: 1.168, breaks: [1, 1, 1, 1] },
+  normal: { name: 'Normal', breakMul: 1, hp: 1, bounty: 1.093, express: 1.159, breaks: [7, 8, 9, 10] },
+  hard: { name: 'Hard', breakMul: 0.85, hp: 1.3, bounty: 1.095, express: 1.162, breaks: [5, 6, 7, 8] },
+  veryhard: { name: 'Very Hard', breakMul: 0.7, hp: 1.6, bounty: 1.097, express: 1.165, breaks: [3, 4, 5, 6] },
+  insane: { name: 'Insane', breakMul: 0.55, hp: 2, bounty: 1.099, express: 1.168, breaks: [1, 1, 1, 1] },
 };
 export const BOSS_ABILITIES = ['undead', 'fast', 'regen', 'healer', 'bulky', 'mechanical', 'timelapse', 'vengeance', 'split', 'image'];
 export const TOWER_RADIUS = 64;
 const BASE_SPEED = 300, INTEREST_EVERY = 15, INTEREST_RATE = 0.02;
 
 export function newGame(opts = {}) {
-  const o = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false, seed: 1, ...opts };
+  const o = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false, seed: 1, players: 1, source: false, ...opts };
   const board = o.mode === 'maze' ? mazeBoard() : classicBoard();
   const g = {
     v: 1, opts: o, board, rng: o.seed | 0, t: 0, tick: 0, nextId: 1,
     gold: o.express ? 600 : 250, frac: 0, lives: 50, startLives: 50,
     picks: o.express ? 2 : 1, picksUsed: 0, essence: 0,
     elem: { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0 },
-    last: o.waves || (o.express ? 30 : 55), order: [], wave: 0, phase: 'break', timer: o.express ? 45 : 30,
+    last: o.waves || (o.express ? 30 : 55), order: [], wave: 0, phase: 'break', timer: o.express ? 45 : o.source || o.versus ? 30 : TUNE.firstBreak,
     live: {}, completed: 0, won: false, boss: 0, kills: 0,
     interest: { t: INTEREST_EVERY, on: false, leaked: [] },
     creeps: [], towers: [], shots: [], areas: [], events: [],
@@ -61,6 +62,7 @@ export function waveInfo(g, n) {
   return info;
 }
 export function breakBefore(g, n) {
+  if (!g.opts.source && !g.opts.express && !g.opts.versus) return Math.max(1, Math.round(breakFor(n, g.last) * DIFF[g.opts.diff].breakMul));
   if (n === 1) return g.opts.express ? 45 : 30;
   if (n === g.last + 1) return 60;
   if ((n - 1) % 5 === 0) return 30;
@@ -82,7 +84,10 @@ export function spawnCreep(g, spec) {
     hp: spec.hp, max: spec.hp, bounty: spec.bounty || 0, d: 0, x: 0, y: 0, leg: 0, fly: !!spec.fly, born: g.t, loopUntil: 0,
     slows: {}, dots: [], amps: {}, stunUntil: 0, noStunUntil: 0, immuneUntil: 0, down: 0, revived: false,
     healed: 0, regenT: 0, fastT: 0, hist: [], lapsed: false, expire: spec.expire || 0, next: 0, speed: BASE_SPEED,
+    type: spec.type || null, rank: spec.rank || 'wave', spd: spec.spd || 1, plate: spec.plate || 0, shield: spec.shield || 0, shieldMax: spec.shield || 0, shieldHit: -9,
+    aura: !!spec.aura, auraT: 0, kids: spec.kids || 0, burrow: !!spec.burrow, hidden: false, dive: 0, surfaceAt: 0,
   };
+  if (c.burrow) c.dive = g.t + 1.2 + (g.nextId % 5) * 0.5;
   if (c.ability === 'mechanical') c.next = g.t + 1 + rand(g) * 5;
   if (c.ability === 'image') c.next = g.t + 5;
   if (spec.owner !== undefined) c.owner = spec.owner;
@@ -101,9 +106,11 @@ function startWave(g) {
   g.wave = n; g.phase = 'wave'; g.timer = 0;
   const info = waveInfo(g, n);
   if (info.ability === 'boss') g.boss = info.boss;
-  g.live[n] = { left: info.count, spawned: 0, gap: info.gap || 0.5, cool: 0, info };
+  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.opts.players);
+  g.live[n] = { left: plan ? plan.queue.length : info.count, spawned: 0, gap: info.gap || 0.5, cool: 0, info, at: g.t };
+  if (plan) { g.live[n].queue = plan.queue; g.live[n].plan = { kinds: plan.kinds, rank: plan.rank, count: plan.count }; }
   if (!g.interest.on && n === 1) g.interest.on = true;
-  g.events.push({ e: 'wave', n, armor: info.armor, ability: info.ability });
+  g.events.push({ e: 'wave', n, armor: info.armor, ability: info.ability, rank: plan ? plan.rank : 'wave', kinds: plan ? plan.kinds : null });
 }
 
 function spawnTick(g) {
@@ -112,6 +119,14 @@ function spawnTick(g) {
     if (w.left <= 0) continue;
     w.cool -= DT;
     if (w.cool > 1e-9) continue;
+    if (w.queue) {
+      const q = w.queue[w.spawned];
+      w.cool += q.gap;
+      spawnCreep(g, { ...q, wave: w.info.n, bounty: q.bounty * (g.opts.rush ? 1.25 : 1), kind: 'wave' });
+      w.left--; w.spawned++;
+      if (q.rank !== 'wave') g.events.push({ e: 'bigspawn', n: w.info.n, type: q.type, rank: q.rank });
+      continue;
+    }
     w.cool += w.gap;
     const i = w.info;
     let ability = i.ability, hp = i.hp, bounty = i.bounty;
@@ -137,6 +152,7 @@ function waveProgress(g) {
   const cur = g.live[g.wave];
   const spawnedAll = !cur || cur.left <= 0;
   const ready = g.opts.rush ? spawnedAll : !cur;
+  if (!ready && !g.opts.source && !g.opts.rush && cur && cur.left <= 0 && g.wave < g.last && g.t - cur.at >= pressure(g.wave)) { startWave(g); return; }
   if (ready) {
     if (g.wave >= g.last && g.opts.waves) { g.phase = 'done'; return; }
     if (g.wave > g.last) { if (!cur) startWave(g); return; }          // boss waves follow at once
@@ -167,7 +183,7 @@ function leak(g, c) {
     if (g.lives <= 0 && g.phase !== 'lost') { g.phase = 'lost'; g.events.push({ e: 'lost' }); }
     return;
   }
-  let cost = c.kind === 'guardian' || c.kind === 'boss' ? 3 : 1;
+  let cost = c.kind === 'guardian' || c.kind === 'boss' || c.rank === 'boss' ? 3 : c.rank === 'elite' ? 2 : 1;
   if (c.ability === 'bulky') cost *= 2;
   g.lives = Math.max(0, g.lives - cost);
   if (c.kind !== 'guardian' && g.live[c.wave] && !g.interest.leaked.includes(c.wave)) g.interest.leaked.push(c.wave);
@@ -179,10 +195,11 @@ function leak(g, c) {
 
 export function creepSpeed(g, c) {
   if (c.down > 0 || c.stunUntil > g.t) return 0;
-  if (c.ability === 'fast' && c.fastT >= 3 - 1e-6) return 750;
+  const k = c.spd * (c.hidden ? 1.5 : 1);
+  if (c.ability === 'fast' && c.fastT >= 3 - 1e-6) return 750 * k;
   let s = BASE_SPEED;
-  for (const k in c.slows) if (c.slows[k].until > g.t) s *= 1 - c.slows[k].pct;
-  return Math.max(50, s);
+  for (const key in c.slows) if (c.slows[key].until > g.t) s *= 1 - c.slows[key].pct;
+  return Math.max(50, s) * k;
 }
 
 function creepTick(g) {
@@ -208,6 +225,7 @@ function creepTick(g) {
       }
     }
     if (c.hp <= 0 || c.dead || c.down > 0) continue;
+    if (c.type) typeTick(g, c);
     switch (c.ability) {
       case 'fast': c.fastT += DT; if (c.fastT >= 4 - 1e-6) c.fastT = 0; break;
       case 'regen':
@@ -235,7 +253,12 @@ function creepTick(g) {
     c.speed = v;
     if (v <= 0) continue;
     if (g.board.kind === 'maze') { if (mazeMoveCreep(g, c, v * DT)) leak(g, c); }
-    else {
+    else if (c.fly) {                                                       // a flyer ignores the road: straight from the portal to the castle
+      const [sx, sy] = pointAt(g.board, 0), [ex, ey] = pointAt(g.board, g.board.length), len = Math.hypot(ex - sx, ey - sy);
+      c.d += v * DT;
+      if (c.d >= len) leak(g, c);
+      else { c.x = sx + (ex - sx) * c.d / len; c.y = sy + (ey - sy) * c.d / len; }
+    } else {
       c.d += v * DT;
       if (c.d >= g.board.length) leak(g, c);
       else [c.x, c.y] = pointAt(g.board, c.d);
@@ -244,12 +267,30 @@ function creepTick(g) {
   }
 }
 
+// What the new monsters do on their own: menders mend, diggers dive, wards mend when left alone.
+function typeTick(g, c) {
+  if (c.burrow) {
+    if (c.hidden) { if (g.t >= c.surfaceAt) { c.hidden = false; c.dive = g.t + 4.5; g.events.push({ e: 'surface', id: c.id, x: c.x, y: c.y }); } }
+    else if (g.t >= c.dive) { c.hidden = true; c.surfaceAt = g.t + 1.6; g.events.push({ e: 'dive', id: c.id, x: c.x, y: c.y }); }
+  }
+  if (c.aura) {
+    c.auraT += DT;
+    if (c.auraT >= 0.5 - 1e-9) {
+      c.auraT = 0;
+      let n = 0;
+      for (const o of inRadius(g, c.x, c.y, 380)) if (o !== c && o.hp < o.max && o.kind !== 'guardian') { o.hp = Math.min(o.max, o.hp + o.max * (o.rank === 'wave' ? 0.022 : 0.008)); n++; }
+      if (n) g.events.push({ e: 'mend', id: c.id, n });
+    }
+  }
+  if (c.shieldMax && c.shield < c.shieldMax && g.t - c.shieldHit > 3) c.shield = Math.min(c.shieldMax, c.shield + c.shieldMax * 0.12 * DT);
+}
+
 // ---------------------------------------------------------------- damage
 export function towerById(g, id) {
   for (const t of g.towers) if (t.id === id) return t;
   return null;
 }
-export function targetable(c) { return c.hp > 0 && c.down <= 0 && !c.dead && !c.gone; }
+export function targetable(c) { return c.hp > 0 && c.down <= 0 && !c.dead && !c.gone && !c.hidden; }
 export function inRadius(g, x, y, r) {
   const out = [], r2 = r * r;
   for (const c of g.creeps) if (targetable(c) && (c.x - x) ** 2 + (c.y - y) ** 2 <= r2) out.push(c);
@@ -275,6 +316,16 @@ export function hurt(g, c, raw, el, t, o = {}) {
     g.events.push({ e: 'lapse', id: c.id });
     return 0;
   }
+  if (c.fly && o.area) dmg = Math.max(1, Math.round(dmg * 0.4));                   // splash barely reaches a flyer
+  if (c.fly && t && TOWER[t.type].fam === 'ARCHER') dmg = Math.round(dmg * 1.35);   // arrows love them
+  if (c.plate) dmg = Math.max(Math.ceil(dmg * 0.2), dmg - c.plate);                // plate turns small hits away
+  if (c.shield > 0) {
+    c.shieldHit = g.t;
+    const a = Math.min(c.shield, dmg);
+    c.shield -= a; dmg -= a;
+    if (c.shield <= 0) g.events.push({ e: 'unshield', id: c.id, x: c.x, y: c.y });
+    if (dmg <= 0) return 0;
+  }
   const before = c.hp;
   c.hp -= dmg;
   if (c.ability === 'split' && c.hp > 0 && c.hp <= c.max * 0.5) {
@@ -297,6 +348,10 @@ function kill(g, c, t, overkill) {
     return;
   }
   c.dead = true;
+  if (c.kids) for (let k = 0; k < c.kids; k++) {
+    const kid = spawnCreep(g, { type: 'mini', wave: c.wave, armor: c.armor, kind: 'wave', hp: Math.max(1, Math.round(c.max * (c.kids > 3 ? 0.1 : 0.2))), bounty: c.bounty * 0.15, spd: 1.35 * (c.spd > 0.8 ? 1 : 1.1), fly: false, at: { d: Math.max(0, c.d - 50 * k), x: c.x, y: c.y, leg: c.leg } });
+    if (c.wx !== undefined) { kid.wx = c.wx; kid.wy = c.wy; }
+  }
   if (c.ability === 'healer') for (const o of inRadius(g, c.x, c.y, 300)) if (o !== c) o.hp = Math.min(o.max, o.hp + o.max * 0.18);
   if (c.ability === 'vengeance') for (const w of g.towers) if ((w.x - c.x) ** 2 + (w.y - c.y) ** 2 <= 250 * 250) w.weakUntil = g.t + 10;
   if (c.kind === 'guardian') {
@@ -312,7 +367,7 @@ function kill(g, c, t, overkill) {
   }
   if (b > 0) addGold(g, b);
   if (c.kind !== 'image') g.kills++;
-  g.events.push({ e: 'die', id: c.id, x: c.x, y: c.y, gold: Math.floor(b) });
+  g.events.push({ e: 'die', id: c.id, x: c.x, y: c.y, gold: Math.floor(b), type: c.type, rank: c.rank });
   if (sp && sp.kill) sp.kill(g, t, c, overkill);
 }
 
@@ -330,7 +385,7 @@ export function splash(g, t, x, y, dmg, el, full, half, o) {
   const outer = inRadius(g, x, y, half);
   for (const c of outer) {
     const d2 = (c.x - x) ** 2 + (c.y - y) ** 2;
-    hurt(g, c, d2 <= full * full ? dmg : dmg / 2, el, t, o);
+    hurt(g, c, d2 <= full * full ? dmg : dmg / 2, el, t, { ...o, area: true });
   }
   return outer;
 }
