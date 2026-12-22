@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
-import { beep, jingle, noise } from '../gameui/sfx.js';
+import { beep, jingle, noise, cue, music } from '../audio/arcade/api.js';
 import { Lane, Roller, RINGS, BALLS } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
@@ -51,6 +51,7 @@ for (let i = 0; i < 4; i++) {
 }
 let humans = 1;
 function start(players, h, l) {
+  music('play');
   humans = players; n = lanesFor(players); hub = h; lock = l; mode = 'play'; lanes = Array.from({ length: n }, () => new Lane()); rl = Array.from({ length: n }, () => ({ l: new Roller(), r: new Roller() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
   bots = Array.from({ length: n }, () => ({ t: 1.5 + Math.random() * 2 }));
@@ -84,7 +85,7 @@ function frame(now) {
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = rl[i][s].feed(h.y, h.x * asp, sh.x * asp, lock.shoulderY[i], sp, dt); if (t) doShoot(i, t.p, t.a); } } }
     botTick(dt);
     lanes.forEach((L, i) => L.update(dt, { land: (s) => landed(i, s) }));
-    if (lanes.every((L) => L.over)) { mode = 'over'; const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('ringroll-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
+    if (lanes.every((L) => L.over)) { mode = 'over'; music('menu'); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('ringroll-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }

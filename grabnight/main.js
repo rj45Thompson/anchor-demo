@@ -1,4 +1,5 @@
 import { plate } from '../gameui/camsetup.js';
+import { cue, music } from '../audio/arcade/api.js';
 import { lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), P = ['#d9a82b', '#5aa0c8', '#c8506a', '#8fbf6a'], fr = $('fr');
@@ -12,7 +13,7 @@ const stashWallet = () => { try { if (localStorage.getItem(SK) === null) localSt
 const restoreWallet = () => { try { const v = localStorage.getItem(SK); if (v !== null) { if (v === '') localStorage.removeItem(WK); else localStorage.setItem(WK, v); localStorage.removeItem(SK); } } catch (e) {} };
 restoreWallet();
 function begin(count) {
-  humans = count; n = lanesFor(count); per = n === 1 ? 5 : 3; bot = null; cur = 0; grab = 0; score = Array(n).fill(0); over = false; seen = false; busy = false; $('menu').hidden = true; $('res').hidden = true;
+  music('play'); cue('ui'); humans = count; n = lanesFor(count); per = n === 1 ? 5 : 3; bot = null; cur = 0; grab = 0; score = Array(n).fill(0); over = false; seen = false; busy = false; $('menu').hidden = true; $('res').hidden = true;
   fr.onload = () => { fr.onload = null; const w = setInterval(() => { if (cw()?.api) { clearInterval(w); mark(); } }, 200); };
   fr.src = '../arcade/play3d/claw/index.html?round=' + Date.now(); bar();   // a fresh machine every game, and its 30 s aim clock starts only now
   toast(n > 1 ? `<span style="color:${P[0]}">PLAYER 1</span><small>YOUR GRAB</small>` : 'GRAB ONE', 2200);
@@ -21,12 +22,13 @@ function begin(count) {
 function mark() { const c = cw(); startWon = c ? c.won || 0 : 0; }
 function turnEnd() {
   const c = cw(), gain = (c.won || 0) - startWon; startWon = c.won || 0; score[cur] += gain; busy = false; seen = false; bot = null; restoreWallet();
-  toast(gain ? `<span style="color:${P[cur]}">+${gain} PRIZE${gain > 1 ? 'S' : ''}</span>` : '<span style="color:#cdbf9d">EMPTY CLAW</span>', 1200);
+  cue(gain ? 'gold' : 'wrong'); toast(gain ? `<span style="color:${P[cur]}">+${gain} PRIZE${gain > 1 ? 'S' : ''}</span>` : '<span style="color:#cdbf9d">EMPTY CLAW</span>', 1200);
   cur++; if (cur >= n) { cur = 0; grab++; }
   if (grab >= per) { over = true; setTimeout(finish, 1300); bar(); return; }
   bar(); if (n > 1) setTimeout(() => toast(`<span style="color:${P[cur]}">${nameOf(cur, humans).replace('P', 'PLAYER ')}</span><small>${cur >= humans ? 'ITS GRAB' : 'YOUR GRAB'} &middot; ${per - grab} LEFT</small>`, 2000), 1300);
 }
 function finish() {
+  music('menu'); cue('win');
   const b = Math.max(...score), w = score.map((s, i) => (s === b ? i + 1 : 0)).filter(Boolean);
   $('rt').textContent = n === 1 ? `${b} PRIZE${b === 1 ? '' : 'S'}` : w.length > 1 ? 'A TIE' : `${nameOf(w[0] - 1, humans).replace('P', 'PLAYER ')} WINS`;
   $('rl').innerHTML = score.map((s, i) => `<div style="color:${P[i]}">${nameOf(i, humans)}: ${s}</div>`).join(''); $('res').hidden = false;
