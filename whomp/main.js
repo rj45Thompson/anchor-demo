@@ -40,6 +40,14 @@ for (let i = 0; i < 4; i++) {
   const X = i * SPACE, root = new T.Group(); root.position.x = X; scene.add(root);
   const lawn = new T.Mesh(new T.CircleGeometry(9, 48), lawnMat); lawn.rotation.x = -Math.PI / 2; root.add(lawn);
   const hill = fit(GL['hill-meadow'], 5.2, false); hill.position.set(0.4, -0.05, -6.0); root.add(hill);
+  const wood = new T.MeshStandardMaterial({ color: 0xb9854a, roughness: 0.9 });
+  for (let x = -4.2; x <= 4.3; x += 0.7) { const po = new T.Mesh(new T.BoxGeometry(0.14, 0.85, 0.14), wood); po.position.set(x, 0.42, -4.4); po.rotation.z = Math.sin(x * 5) * 0.04; root.add(po); }
+  for (const y of [0.3, 0.62]) { const rail = new T.Mesh(new T.BoxGeometry(8.8, 0.09, 0.07), wood); rail.position.set(0, y, -4.35); root.add(rail); }
+  const fl = [0xff6a8a, 0xffd24a, 0xffffff, 0xc58aff, 0xff9a4a], stem = new T.MeshStandardMaterial({ color: 0x3f8a2c });
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let j = 0; j < 46; j++) { const side = j % 2 ? 1 : -1, x = side * (2.0 + rnd() * 2.6), z = -3.8 + rnd() * 5.2, hh = 0.14 + rnd() * 0.14;
+    const st = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, hh, 5), stem); st.position.set(x, hh / 2, z); root.add(st);
+    const hd = new T.Mesh(new T.SphereGeometry(0.055 + rnd() * 0.03, 8, 6), new T.MeshStandardMaterial({ color: fl[j % fl.length], roughness: 0.7 })); hd.position.set(x, hh + 0.03, z); root.add(hd); }
   const scare = fit(GL['farm-scarecrow'], 2.6, true); scare.position.set(-2.5, 0, -3.6); scare.rotation.y = 0.35; root.add(scare);
   const moles = [], holes = [];
   for (let k = 0; k < HOLES; k++) {

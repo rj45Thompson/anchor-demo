@@ -77,6 +77,9 @@ const glowTex = (() => { const c = document.createElement('canvas'); c.width = c
 const glow = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({map: glowTex, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending})); glow.renderOrder = 8; glow.rotation.x = -Math.PI / 2; glow.visible = false; scene.add(glow);
 const beam = new T.Mesh(new T.CylinderGeometry(0.045, 0.11, 1, 24, 1, true), new T.MeshBasicMaterial({color: 0xffe9a8, transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide})); beam.visible = false; scene.add(beam);
 const spot = new T.SpotLight(0xfff0c0, 6, 1.4, 0.3, 0.9); spot.visible = false; scene.add(spot, spot.target);
+const neonMats = [0xff4fa8, 0x4fe0ff].map((c) => new T.MeshBasicMaterial({color: c}));
+for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const tube = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1.5 - k * 0.3, 8), neonMats[(k + (sx > 0)) % 2]); tube.position.set(sx * (0.95 + k * 0.42), 0.95 - k * 0.1, -0.5 - k * 0.15); scene.add(tube);   // side neon so a landscape screen has something beside the machine
+  const gl = new T.Mesh(new T.PlaneGeometry(0.5, 1.9 - k * 0.3), new T.MeshBasicMaterial({map: glowTex, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, color: (k + (sx > 0)) % 2 ? 0x4fe0ff : 0xff4fa8})); gl.position.copy(tube.position); gl.position.z += 0.02; scene.add(gl); }
 const claw = {x: 0.12, z: 0, y: REST, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0};
 let drops = 0, state = 'aim', st = 0, timer = 30, won = 0, held = null, grip = 0, slipAt = 1e9, side = 0, camK = 0;
 let tokenRound = false, sk = null, fate = null, skillT = null, zk = 0, shake = 0, secretLoading = false;   // the skill grab: its rules (skill.js), what the grab is decided to do, the prize it is on, the zoom 0..1, the fail rattle
