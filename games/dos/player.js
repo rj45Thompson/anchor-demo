@@ -260,12 +260,15 @@ export function cabinet(g) {
   window.arcadeLeave = () => { ac?.suspend(); return save(); };
 
   // ---------- boot ----------
+  let bootAt = 0, textW = 0;
   async function boot(network) {   // network: see netplay.js
     net = network || null;
     if (net) pauseBtn.hidden = true;
     start.hidden = true;
     status.hidden = false;
-    status.textContent = 'LOADING';
+    bootAt = performance.now();
+    status.className = 'loading';
+    status.replaceChildren(el('b', {}, g.title), el('div', {class: 'bar'}, el('i')), el('span', {}, 'Starting the game' + (HOW[g.id] && document.body.classList.contains('touch') ? '. ' + HOW[g.id] : '')));
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (Ctx) { ac = new Ctx(); gain = ac.createGain(); gain.gain.value = muted ? 0 : 1; gain.connect(ac.destination); ac.resume(); }   // inside the tap, or a phone stays silent
     await new Promise((ok, no) => {
@@ -289,12 +292,13 @@ export function cabinet(g) {
     ci.events().onFrameSize(size);
     ci.events().onFrame((rgb, rgba) => {
       if (!image) return;
+      if (!textW) textW = canvas.width;   // the first picture is always DOSBox's own text banner
       const d = image.data;
       if (rgb) for (let i = 0, j = 0; j < d.length; i += 3, j += 4) { d[j] = rgb[i]; d[j + 1] = rgb[i + 1]; d[j + 2] = rgb[i + 2]; }
       else if (rgba) { d.set(rgba); for (let j = 3; j < d.length; j += 4) d[j] = 255; }
       ctx.putImageData(image, 0, 0);
       frames++;
-      if (!ended) status.hidden = true;
+      if (!ended && ((textW && canvas.width !== textW) || performance.now() - bootAt > 9000)) { status.hidden = true; status.className = ''; }   // the loading card covers DOSBox's text banner until the game switches the picture size
     });
     ci.events().onSoundPush(sound);
     ci.events().onExit(() => over());
@@ -314,7 +318,7 @@ export function cabinet(g) {
     ended = true;
     ac?.suspend();
     releaseAll();
-    status.hidden = false;
+    status.hidden = false; status.className = '';
     status.replaceChildren('The game has quit. ', el('button', {type: 'button', id: 'again'}, 'PLAY AGAIN'));
     status.querySelector('button').addEventListener('click', () => location.reload());
   }
@@ -330,7 +334,7 @@ export function cabinet(g) {
       setTimeout(off, 25000);
     }
     boot().catch((e) => {
-      console.error(e); status.hidden = false;
+      console.error(e); status.hidden = false; status.className = '';
       const again = el('button', {type: 'button', id: 'again'}, 'TRY AGAIN');
       again.addEventListener('click', () => location.reload());
       status.replaceChildren('This game did not load. Check your connection. ', again);

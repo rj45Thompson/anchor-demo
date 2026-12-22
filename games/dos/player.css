@@ -1,10 +1,10 @@
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#f4f1ff;font:15px system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#f4f1ff;font:15px 'Chakra Petch',system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 body{touch-action:none}
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #screen{image-rendering:pixelated;background:#000;outline:none;display:block}
-button{font:800 13px system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#2a2150cc;border:2px solid #8b7bd8;border-radius:10px;cursor:pointer;touch-action:none}
+button{font:800 13px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#2a2150cc;border:2px solid #8b7bd8;border-radius:10px;cursor:pointer;touch-action:none}
 #intro{position:fixed;inset:0;z-index:5;overflow:auto;touch-action:pan-y;background:#0a0716;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:14px;text-align:center}
 #intro h1{margin:0;font-size:clamp(22px,5vw,34px);letter-spacing:.08em;color:#ffd166}
 #intro p{margin:0;max-width:640px}
@@ -90,9 +90,22 @@ button:focus-visible{outline:2px solid #59e6ff;outline-offset:1px}
 @media (orientation:landscape){ body.touch #menu .key:nth-last-child(1 of :not([hidden])):nth-child(odd of :not([hidden])){width:100%} }
 
 /* how to get playing, on a phone: one line along the top of the picture until the first MENU or OK */
-#how{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));max-width:calc(100vw - 2 * 176px);padding:6px 10px;background:#05030aee;color:#ffd166;font:700 12.5px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}
+#how{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));max-width:calc(100vw - 2 * 176px);padding:6px 10px;background:#05030aee;color:#ffd166;font:700 12.5px/1.3 'Chakra Petch',system-ui,sans-serif;text-align:center;pointer-events:none}
 @media (orientation:portrait){#how{top:48px;max-width:calc(100vw - 24px)}}
 /* paused: SOUND, FULL SCREEN and CLOSE stay above the veil; the game's own keys do not, so a tap on them resumes */
 body:has(#paused:not([hidden])) #top{z-index:4}
 body:has(#paused:not([hidden])) #menu{z-index:4;pointer-events:none}
 body:has(#paused:not([hidden])) #menu :is(#full,#close){pointer-events:auto}
+
+/* own font on every screen (G-wrappers-1): Chakra Petch, self-hosted, block so the system font never flashes */
+@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}
+#intro h1{font-size:clamp(30px,7vw,52px);letter-spacing:.14em;text-shadow:0 3px 0 #5c1a2b,0 0 24px #ffd16655}
+#intro .credit{max-width:560px;line-height:1.35}
+/* the loading card: a whole screen with the game's name, a bar that moves and how to get going, never a bare grey box */
+#status.loading{inset:0;left:0;top:0;transform:none;width:auto;border:0;border-image:none;background:#0a0716;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;border-radius:0}
+#status.loading b{font-size:clamp(26px,6vw,44px);letter-spacing:.14em;color:#ffd166;text-shadow:0 3px 0 #5c1a2b}
+#status.loading .bar{width:min(360px,70vw);height:14px;border:3px solid #8b7bd8;background:#120d2a;overflow:hidden}
+#status.loading .bar i{display:block;height:100%;width:40%;background:repeating-linear-gradient(90deg,#ffd166 0 10px,#e0a93a 10px 20px);animation:load 1.1s linear infinite}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+#status.loading span{font-size:13px;color:#c9c2ee;max-width:480px;text-align:center;letter-spacing:.04em}
