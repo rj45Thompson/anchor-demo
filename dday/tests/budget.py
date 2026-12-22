@@ -22,5 +22,5 @@ with sync_playwright() as p:
     r = pg.evaluate(COUNT); print('scene budget:', r)
     b.close()
 ok = r['tris'] < 520_000 and r['instancedTris'] < 5_000 and r['items'] < 150
-print('ok  ' if ok else 'FAIL', 'triangles under 520k, instanced triangles under 5k, draw items under 150 (measured 446k, 96, 120; before the LODs and merges: 1.62M triangles, 332 items)')
+print('ok  ' if ok else 'FAIL', 'triangles under 520k, instanced triangles under 5k, draw items under 150 (measured 426k, 96, 110; before the LODs and merges: 1.62M triangles, 332 items)')
 sys.exit(0 if ok else 1)

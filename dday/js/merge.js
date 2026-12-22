@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // group's descendants (meshes only) -> a new Group with one mesh per material. The parts' transforms are baked relative to `group` itself.
-export function mergeGroup(group, keep = () => false) {
+// unify: {mat, from: Set of materials}: every mesh using one of `from` is baked into one mesh with `mat`, tinted by vertex colour from its own material
+export function mergeGroup(group, keep = () => false, unify = null) {
   group.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
   const byMat = new Map(), out = new THREE.Group(), rest = [];
@@ -12,7 +13,14 @@ export function mergeGroup(group, keep = () => false) {
     if (o === group || !o.isMesh || keep(o)) { if (o !== group && o.isMesh) rest.push(o); return; }
     const g = (o.geometry.index ? o.geometry : o.geometry).clone();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-    const list = byMat.get(o.material) || byMat.set(o.material, []).get(o.material);
+    let mat = o.material;
+    if (unify && unify.from.has(mat)) {
+      const c = mat.color, n = g.attributes.position.count, arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+      mat = unify.mat;
+    }
+    const list = byMat.get(mat) || byMat.set(mat, []).get(mat);
     list.push(g);
   });
   for (const [mat, list] of byMat) {

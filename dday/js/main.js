@@ -36,7 +36,8 @@ const canvas = $('#view');
 // ?perf=nolog,noaa,ts (measuring only): no logarithmic depth, no MSAA, GPU timestamps in renderer.info
 const PERFS = new Set((new URLSearchParams(location.search).get('perf') || '').split(','));
 const renderer = new THREE.WebGPURenderer({canvas, antialias: !PERFS.has('noaa') && (!matchMedia('(pointer:coarse)').matches || PERFS.has('aa')),   // MSAA is off on a phone: measured 33.7 -> 56.8 fps (915x412, quiet GPU); its screens are dense enough that edges hold up
-    logarithmicDepthBuffer: !PERFS.has('nolog'), powerPreference: 'high-performance', trackTimestamp: PERFS.has('ts')});
+    logarithmicDepthBuffer: !PERFS.has('nolog') && (!matchMedia('(pointer:coarse)').matches || PERFS.has('log')),   // plain depth on a phone: log depth defeats early-z and writes depth per pixel. Stills of all three turrets and the intro show no z-fighting; ?perf=log forces it back
+    powerPreference: 'high-performance', trackTimestamp: PERFS.has('ts')});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
@@ -158,7 +159,10 @@ const color = scenePass.getTextureNode();
 const phone = matchMedia('(pointer:coarse)').matches;
 const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'));
 const PERF = [...PERFS].find((p) => ['bare', 'nobloom', 'noglass'].includes(p)) || '';   // measuring: nobloom | noglass | bare
-const framed = PERF === 'bare' ? color : PERF === 'nobloom' ? storm.glass(color) : PERF === 'noglass' ? color.add(bloom(color, 0.22, 0.28, 1.02)) : storm.glass(color).add(bloom(color, 0.22, 0.28, 1.02));
+// the glow: on a phone three of bloom's five blur levels (6 passes instead of 10, wide lobes dropped, the rest a little stronger). ?perf=fullbloom for the full chain.
+// BloomNode keeps its level count in a private field of three r175 (pinned in index.html), read each frame: lowering it after construction is enough.
+const glow = () => { const b = bloom(color, 0.22, 0.28, 1.02); if (phone && !PERFS.has('fullbloom')) { b._nMips = 3; b.strength.value = 0.3; } return b; };
+const framed = PERF === 'bare' ? color : PERF === 'nobloom' ? storm.glass(color) : PERF === 'noglass' ? color.add(glow()) : storm.glass(color).add(glow());
 post.outputNode = phone ? framed : guncam.node(framed);
 
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 54, zoom: false, moving: 0, next: null, fps: 0};

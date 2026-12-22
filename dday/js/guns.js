@@ -36,6 +36,8 @@ function jacketTexture() {
 // only these two take the heat of a long burst
 const barrelMat = new THREE.MeshStandardMaterial({color: 0x2b2d2c, roughness: 0.38, metalness: 0.9});
 
+// the fixed iron of a gun (receiver, collars, belt) is baked into one mesh with one material, tinted per part
+const ironMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.5, metalness: 0.78});
 const parker = new THREE.MeshStandardMaterial({color: 0x4a4e4b, roughness: 0.58, metalness: 0.7});
 const worn = new THREE.MeshStandardMaterial({color: 0x9a9b93, roughness: 0.3, metalness: 0.95});
 const chuteMat = new THREE.MeshStandardMaterial({color: 0x5b6036, roughness: 0.55, metalness: 0.6});
@@ -59,7 +61,7 @@ function receiver(s) {
     const a = i * 0.155, l = part(new THREE.BoxGeometry(0.044, 0.026, 0.125), chuteMat, s * (0.052 + Math.sin(a) * 0.23), 0.018 - (1 - Math.cos(a)) * 0.23, 0.035);
     l.rotation.z = -s * a;
   }
-  return mergeGroup(g);
+  return g;
 }
 
 function bar(a, b, r, mat) {
@@ -94,11 +96,12 @@ export function makeMount(camera) {
   const sleeveMat = new THREE.MeshStandardMaterial({color: 0x3a3d3b, roughness: 0.4, metalness: 0.88, alphaMap: jacketTexture(), alphaTest: 0.5, side: THREE.DoubleSide});
   for (const s of [-1, 1]) {
     const g = new THREE.Group(); g.position.set(s * 0.335, -0.235, -0.5);
-    g.add(receiver(s));
+    const fixed = new THREE.Group();   // receiver, collars and belt: one draw item
+    fixed.add(receiver(s));
     const barrel = new THREE.Group();   // fixed parts of the barrel and its jacket: baked to one mesh per material
     const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.62, 28, 1, true), sleeveMat); jacket.rotation.x = Math.PI / 2; jacket.position.z = -0.5; barrel.add(jacket);
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.64, 12), barrelMat); core.rotation.x = Math.PI / 2; core.position.z = -0.5; barrel.add(core);
-    for (const z of [-0.19, -0.81]) { const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.035, 20), steel); collar.rotation.x = Math.PI / 2; collar.position.z = z; barrel.add(collar); }
+    for (const z of [-0.19, -0.81]) { const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.035, 20), steel); collar.rotation.x = Math.PI / 2; collar.position.z = z; fixed.add(collar); }
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 10), barrelMat); tube.rotation.x = Math.PI / 2; tube.position.z = -1.02; barrel.add(tube);
     g.add(mergeGroup(barrel));
     const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0}));
@@ -116,7 +119,8 @@ export function makeMount(camera) {
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), brass);
       c.rotation.x = Math.PI / 2; c.position.set(s * (0.055 + i * 0.019), 0.035 - i * i * 0.0028, 0.04); belt.add(c);
     }
-    g.add(mergeGroup(belt));
+    fixed.add(belt);
+    g.add(mergeGroup(fixed, () => false, {mat: ironMat, from: new Set([parker, steel, worn, chuteMat, brass])}));
     root.add(g); guns.push(g);
   }
   // one frame per station: what the windows of that position look like
