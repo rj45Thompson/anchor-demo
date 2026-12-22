@@ -1,0 +1,168 @@
+{
+ "events": {
+  "move": {
+   "files": [
+    "move-1.mp3",
+    "move-2.mp3",
+    "move-3.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0.04
+  },
+  "swap": {
+   "files": [
+    "swap-1.mp3",
+    "swap-2.mp3",
+    "swap-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04
+  },
+  "rot": {
+   "files": [
+    "rot-1.mp3",
+    "rot-2.mp3",
+    "rot-3.mp3"
+   ],
+   "gain": 0.35,
+   "pitch": 0.04
+  },
+  "drop": {
+   "files": [
+    "drop-1.mp3",
+    "drop-2.mp3",
+    "drop-3.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.05
+  },
+  "match": {
+   "files": [
+    "match-1.mp3",
+    "match-2.mp3",
+    "match-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.01
+  },
+  "clear": {
+   "files": [
+    "clear-1.mp3",
+    "clear-2.mp3",
+    "clear-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03
+  },
+  "chain": {
+   "files": [
+    "chain-1.mp3",
+    "chain-2.mp3"
+   ],
+   "gain": 0.55,
+   "verb": 0.2
+  },
+  "spell": {
+   "files": [
+    "spell-1.mp3"
+   ],
+   "gain": 0.5,
+   "verb": 0.2
+  },
+  "hit": {
+   "files": [
+    "hit-1.mp3",
+    "hit-2.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.05
+  },
+  "rocks": {
+   "files": [
+    "rocks-1.mp3",
+    "rocks-2.mp3",
+    "rocks-3.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.05
+  },
+  "word": {
+   "files": [
+    "word-1.mp3"
+   ],
+   "gain": 0.5
+  },
+  "bad": {
+   "files": [
+    "bad-1.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.04
+  },
+  "warn": {
+   "files": [
+    "warn-1.mp3"
+   ],
+   "gain": 0.45
+  },
+  "beat_me": {
+   "files": [
+    "beat_me-1.mp3"
+   ],
+   "gain": 0.45
+  },
+  "beat_foe": {
+   "files": [
+    "beat_foe-1.mp3"
+   ],
+   "gain": 0.2
+  },
+  "win": {
+   "files": [
+    "win-1.mp3"
+   ],
+   "gain": 0.6,
+   "verb": 0.25
+  },
+  "lose": {
+   "files": [
+    "lose-1.mp3"
+   ],
+   "gain": 0.55,
+   "verb": 0.35
+  },
+  "ui": {
+   "files": [
+    "ui-1.mp3",
+    "ui-2.mp3",
+    "ui-3.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.03
+  },
+  "music.menu": {
+   "files": [
+    "music-menu.mp3"
+   ],
+   "gain": 0.2,
+   "loop": true,
+   "bus": "music"
+  },
+  "music.play": {
+   "files": [
+    "music-play.mp3"
+   ],
+   "gain": 0.17,
+   "loop": true,
+   "bus": "music"
+  },
+  "music.danger": {
+   "files": [
+    "music-danger.mp3"
+   ],
+   "gain": 0.17,
+   "loop": true,
+   "bus": "music"
+  }
+ }
+}
