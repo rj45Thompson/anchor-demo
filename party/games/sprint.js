@@ -2,7 +2,7 @@
 import { rng } from '../framework.js';
 const SPR = ['red', 'blue', 'yellow', 'green'];
 export default {
-  models: SPR.map((c) => 'sprout-' + c), id: 'sprint', name: 'SPRINT SPROUT', rule: 'MASH THE BUTTON TO RUN!', controls: 'TAP FAST', secs: 20, theme: [0x4aa8ff, 0xcfeeff, 0x7acb5b, 0x6bbd5b], fit: { w: 14.6, h: 8.2, cy: 0 },
+  models: SPR.map((c) => 'sprout-' + c), id: 'sprint', name: 'SPRINT SPROUT', rule: 'MASH THE BUTTON TO RUN!', controls: 'TAP FAST', secs: 20, theme: [0x4aa8ff, 0xcfeeff, 0x7acb5b, 0x6bbd5b], fit: { w: 13.4, h: 6.6, cy: .3 },
   make(seed) {
     const c = { score: [0, 0, 0, 0], done: false, t: 0, spd: [0, 0, 0, 0], fin: [-1, -1, -1, -1], press: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;

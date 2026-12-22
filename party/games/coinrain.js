@@ -14,7 +14,7 @@ export default {
     return c; },
   build(S, core, COL) { const v = { cart: [], it: [] };
     for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; S.box(3.2, .2, 8, 0x3a2a66 + i * 0x040404, x, -.1, 0); S.box(3.2, 7.4, .2, 0x2c1b52, x, 3.6, -4); S.box(3.2, .5, .3, COL[i], x, .1, 3.9);
-      let g = S.model('coin-cart', 1.3); if (!g) { g = new THREE.Group(); S.box(1.1, .5, 1, COL[i], 0, .3, 0, g); S.box(1.2, .15, 1.1, 0xffffff, 0, .62, 0, g); S.root.add(g); } g.position.set(x, 0, 3); v.cart.push(g); }
+      let g = S.model('coin-cart', 2.0); if (!g) { g = new THREE.Group(); S.box(1.1, .5, 1, COL[i], 0, .3, 0, g); S.box(1.2, .15, 1.1, 0xffffff, 0, .62, 0, g); S.root.add(g); } g.position.set(x, 0, 3); v.cart.push(g); }
     core.items.forEach((it) => { const meshes = []; for (let i = 0; i < 4; i++) { const m = it.bomb ? (S.model('pickup-bomb', .8) || S.box(.7, .7, .7, 0x222233)) : (S.model('pickup-coin', it.big ? 1 : .7) || S.box(it.big ? .85 : .6, it.big ? .85 : .6, .18, it.big ? 0xff9b2f : 0xffd23a)); m.visible = false; meshes.push(m); } v.it.push(meshes); });
     return v; },
   update(S, core, v) { const t = core.t;
