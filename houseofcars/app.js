@@ -203,9 +203,22 @@ if (!navigator.gpu && !webgl2Available()) {
   $('loading').remove();
   throw new Error('House of Cars: no WebGPU and no WebGL 2');
 }
-const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
+const GL_ONLY = /[?&]backend=gl\b/.test(location.search);
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: GL_ONLY });
 await renderer.init();
 const BACKEND = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
+// safety net: a lost graphics device (another program took the GPU memory, a driver reset) must not leave a dead page: reload once on WebGL 2
+{
+  const recover = (why) => {
+    if (GL_ONLY || document.visibilityState === 'unload') return;
+    try { if (sessionStorage.getItem('hoc.glretry')) return; sessionStorage.setItem('hoc.glretry', '1'); } catch {}
+    console.warn('graphics device lost (' + why + '): reloading on WebGL 2');
+    const u = new URL(location.href); u.searchParams.set('backend', 'gl'); location.replace(u.href);
+  };
+  window.HOC_loseDevice = () => { const d = renderer.backend.device; if (d) d.destroy(); else canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); };
+  if (renderer.backend.device && renderer.backend.device.lost) renderer.backend.device.lost.then((i) => recover(i && i.reason ? i.reason : 'lost'));
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); recover('webgl context lost'); });
+}
 mark('renderer ready', BACKEND);
 // the scenery's and the weather's level of detail: low on a phone or without WebGPU, where they cost most (scenery.js, weather.js)
 const GFX_Q = BACKEND !== 'WebGPU' || matchMedia('(pointer: coarse)').matches ? 'low' : 'high';
