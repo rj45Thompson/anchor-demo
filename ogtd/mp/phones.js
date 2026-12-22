@@ -3,18 +3,19 @@
 import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
 export const RELAY = PHONEPAD_RELAY;
 
-export async function openPhones(labels) {
+export async function openPhones(labels, n = 2) {   // n = how many players the phones can be (2 for the couch match, up to 4 for co-op)
   const { PhonePad } = await import(`${RELAY}/phonepad-host.js`);
-  // four relay seats for two players: a phone whose tab was closed scans again while its old seat is still held
+  // four relay seats for up to four players (two players keep spare seats): a phone whose tab was closed scans again while its old seat is still held
   const pads = await PhonePad.start({ relay: RELAY, layout: 'pad', seats: 4, labels });
-  const owner = new Map();            // relay seat -> player 0 or 1
-  const before = [null, null];        // the relay seat each player last had
+  const owner = new Map();            // relay seat -> player 0..n-1
+  const people = [...Array(n).keys()];
+  const before = people.map(() => null);        // the relay seat each player last had
   const wire = new Map();             // relay seat -> the buttons in its last message
   const presses = [];                 // [player, button], in the order they were pressed
   const phoneOf = (p) => { for (const [s, q] of owner) if (q === p && pads.pads.get(s)?.connected) return pads.pads.get(s); return null; };
   const give = (seat) => {
     if (owner.has(seat)) return;
-    const free = [0, 1].filter((p) => !phoneOf(p));
+    const free = people.filter((p) => !phoneOf(p));
     if (!free.length) return;
     let p = free.find((q) => before[q] === seat);
     if (p === undefined) p = free.includes(seat) ? seat : free[0];
@@ -40,7 +41,7 @@ export async function openPhones(labels) {
     connected: (p) => !!phoneOf(p),
     axes: (p) => phoneOf(p)?.axes || [0, 0, 0, 0],
     buzz(p, ms) { phoneOf(p)?.vibrationActuator.playEffect('dual-rumble', { duration: ms }); },
-    swap() { for (const [s, q] of owner) { owner.set(s, 1 - q); before[1 - q] = s; } },
+    swap() { if (n === 2) for (const [s, q] of owner) { owner.set(s, 1 - q); before[1 - q] = s; } },
     seats: () => Object.fromEntries(owner),
   };
 }

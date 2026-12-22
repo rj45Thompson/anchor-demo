@@ -14,6 +14,8 @@
 | Every other `.glb` (ground tiles, trees, statues, rocks, pot, campfire, mushrooms, stump, log) | Kenney Nature Kit, https://kenney.nl | CC0 |
 | `assets/ui/*.webp` | Frames made with Meshy on the owner's account (from VOID TITAN), recoloured to gold | Owner's |
 | `assets/sound/*.ogg` | The CC0 recordings listed in `../tidewall/ASSETS.md` (thimras, rubberduck, randommind, celestialghost8, Kenney) | CC0 |
+| `assets/monsters/monsters.webp`, `monsters_low.webp`, `monsters.json` | 13 monsters, a coin and a dust puff: painted sprites generated locally with Stable Diffusion XL base 1.0 + the ByteDance SDXL-Lightning 4-step LoRA on the owner's RTX 2080, original prompts (`tools/make_monsters.py`), cut out with u2net (rembg) and packed by `tools/assemble_monsters.py`; the sheet is 4x4 cells of 384 px, the phone sheet 192 px. Real Tripo models are asked for in games-polish/tripo-out/CREDITS_LEFT.md (STILL NEEDED: ogtd) | SDXL: CreativeML Open RAIL++-M (outputs free to use); SDXL-Lightning: OpenRAIL++ |
+| `sfx/*.mp3` | Death pops, squishes, coins, roars, wave banners, mends, ward breaks, dives: cut from Sonniss GDC 2019 recordings and clips already cut for other games, by `../audio/tools/make_sfx.py` from `tools/sfx_recipe.py`; `sfx/CREDITS.md` names every source | Sonniss GDC 2019 licence |
 | `assets/fonts/Cinzel-var.woff2` | Cinzel by Natanael Gama | SIL Open Font License 1.1 |
 | three.js 0.175.0 | cdn.jsdelivr.net | MIT |
 

@@ -58,6 +58,26 @@ with sync_playwright() as pw:
         ok(ov['sh'] <= ov['ch'] + 1 and ov['nm'], f"{name}: results fit without scrolling and no name is clipped (scroll {ov['sh']}/{ov['ch']})")
         ok(all(x[0] >= 56 and x[1] >= 56 for x in ov['bw']) and len(ov['bw']) == 2, f"{name}: PLAY AGAIN + MENU plates >= 56 px {ov['bw']}")
         ok(not p.errs, f'{name}: 0 page errors ' + str(p.errs[:2])); c.close()
+    # 2c) 12-22 pass 8: (a) a hit flash on the yellow seat never burns to white; (b) FREEZE plates: big target name, still >= 56 px; (c) 2-line seat names never overlap pips and points
+    import io
+    from _hit import force_hit, white_frac
+    for (w, h, touch, q) in [(1280, 720, False, ''), (915, 412, True, ''), (412, 915, True, ''), (1280, 720, False, 'tier=2')]:
+        c, p = page(b, w, h, touch=touch); ready(p, 'seed=5&mute=1&' + q); p.tap('#m1') if touch else p.click('#m1'); p.wait_for_timeout(800); p.evaluate('window.__ah.fast(1)'); worst = 0
+        for n in (1, 3, 6):     # 1, 3 and 6 full-power hits at the same spot, one frame later
+            cx = force_hit(p, 2, n); p.wait_for_timeout(60); fr, _ = white_frac(p.screenshot(), cx['x'], cx['y']); worst = max(worst, fr); p.wait_for_timeout(700)
+        ok(worst < 0.02, f"hit flash on the yellow seat ({w}x{h} {q or 'default'}): worst {worst*100:.1f}% pure-white pixels in the 60 px box around the mallet (< 2%)")
+        c.close()
+    NAMES = "() => { const A = window.__ah; ['Alexandria Bartholomew', 'Maximiliano Fernandez', 'Bartholomew Jones', 'Wilhelmina Parker'].forEach((n, i) => { A.names[i] = n; }); A.fast(0.05); const R = (e) => e.getBoundingClientRect();"
+    for (w, h) in [(915, 412), (844, 390), (667, 375), (412, 915)]:
+        c, p = page(b, w, h, touch=True); ready(p, 'seed=5&mute=1'); p.tap('#m1'); p.wait_for_timeout(600)
+        fz = p.evaluate(NAMES + " return [...document.querySelectorAll('#fz button')].map(b => { const i = b.querySelector('i'), q = R(b); return { w: q.width, h: q.height, fs: parseFloat(getComputedStyle(i).fontSize), sw: i.scrollWidth, bw: b.clientWidth, t: i.textContent }; }); }")
+        land = w > h; need = (15 if fz[0]['h'] >= 60 else 14) if land else 14
+        ok(len(fz) == 3 and all(f['fs'] >= need and f['h'] >= 56 and f['w'] >= 56 for f in fz), f"{w}x{h}: FREEZE plates >= 56 px, target-name font >= {need} px ({[(f['t'], f['fs'], int(f['w']), int(f['h'])) for f in fz]})")
+        ok(all(f['sw'] <= f['w'] - 4 for f in fz), f"{w}x{h}: FREEZE target names fit inside their plate ({[(f['sw'], int(f['w'])) for f in fz]})")
+        if land:
+            sv = p.evaluate(NAMES + " return [...document.querySelectorAll('.seat')].map(e => { const p = [...e.querySelectorAll('.pips i')], t = e.querySelector('.pt'), nb = e.querySelector('b'); const L = R(p[p.length - 1]), T = R(t), N = R(nb); const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return { nl: Math.round(nb.scrollHeight / parseFloat(getComputedStyle(nb).lineHeight)), pt: hit(L, T), np: p.some(i => hit(R(i), T)), nm: hit(N, T) || p.some(i => hit(R(i), N)), tt: t.textContent, vis: T.width > 0 && T.bottom <= innerHeight }; }); }")
+            ok(len(sv) == 4 and all(v['nl'] >= 2 for v in sv) and not any(v['pt'] or v['np'] or v['nm'] for v in sv) and all(v['vis'] for v in sv), f"{w}x{h}: 4 seats with 2-line names: points/pips/name boxes never overlap ({[(v['nl'], v['pt'], v['np'], v['nm']) for v in sv]})")
+        ok(not p.errs, f'{w}x{h}: 0 page errors ' + str(p.errs[:2])); c.close()
     # 3) phones: touch emulation at both orientations, real touch events on the pad
     for (w, h, name) in [(412, 915, 'portrait'), (915, 412, 'landscape')]:
         c, p = page(b, w, h, touch=True); ready(p, 'seed=9&mute=1'); p.touchscreen.tap(w // 2, h // 2 if False else int(p.locator('#m1').bounding_box()['y'] + 20)) if False else p.tap('#m1'); p.wait_for_timeout(500)

@@ -1,11 +1,11 @@
 // arcade-hall: the room round the machines: the carpet, the walls, the neon, the signs, the props and the light worn while the hall is on
 // screen. The machines themselves are machines.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
-import {HALL, PLACED, BOSS_ID, ROOM, SMALL, DOORS, WALK, ZONES, zoneOf} from './places.js';
+import {CAMERA, HALL, PLACED, BOSS_ID, ROOM, SMALL, DOORS, WALK, ZONES, zoneOf} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {mergeStatic} from './merge.js';
 import {LAB_NEON, labFloor, labWall, dressLab} from '../school/lab.js';   // the school room is a mad scientist's lab
 import {QUAKE_NEON, STONE, dressQuake, PIECES, SHELL_BACK, SHELL_DOWN} from './quakeroom.js';
-import {PUZZLE_NEON, PASTEL, dressPuzzle, PIECES as PUZZLE_PIECES} from './puzzleroom.js';   // the Puzzle room is light and pastel   // the Quake room is dark stone and torches
+import {PUZZLE_NEON, PASTEL, CAMERA_POSTERS, dressPuzzle, PIECES as PUZZLE_PIECES} from './puzzleroom.js';   // the Puzzle room is light and pastel   // the Quake room is dark stone and torches
 
 // CC0 Meshy community models (credits.json), shrunk; models/low/ holds the phone's lighter ones
 export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
@@ -103,7 +103,7 @@ export function buildHall(V, root, {high}) {
   }))});
   const big = SMALL ? [8.4, 2.1, 6.55] : [10.4, 2.6, 7.75];
   spill(13, 5, VIO, 0, big[2] - 0.25, HALL.back + 0.14, 0, 0.3);
-  add(new T.PlaneGeometry(big[0], big[1]), ROOM === 'puzzle' ? sign('PUZZLE', PUZZLE_NEON.PINK, 8.4, 2.1, 205) : ROOM === 'quake' ? sign('QUAKE', QUAKE_NEON.PINK, 8.4, 2.1, 205) : ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, big[2], HALL.back + 0.2);
+  add(new T.PlaneGeometry(big[0], big[1]), ROOM === 'puzzle' ? sign(CAMERA ? 'CAMERA' : 'PUZZLE', PUZZLE_NEON.PINK, 8.4, 2.1, 205) : ROOM === 'quake' ? sign('QUAKE', QUAKE_NEON.PINK, 8.4, 2.1, 205) : ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, big[2], HALL.back + 0.2);
   // the zones: a neon name on the wall over each group of machines (and on the side wall where a zone goes round the corner)
   if (ROOM === 'hall') {
     const hue = {featured: GOLD, party: PINK, classic: GOLD, new: CYAN, back: VIO}, names = {featured: 'FEATURED', ...ZONES}, groups = {};
@@ -161,8 +161,8 @@ export function buildHall(V, root, {high}) {
   }
   if (ROOM === 'puzzle') { live = new T.Group(); live.name = 'puzzle-live';
     const place = (file, h, x, y, z, yaw) => loadOnce(V, new URL(file.startsWith('../') ? file + '.glb' : './decor/' + file + '.glb', import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('puzzle room: ' + file + ' did not load', e));
-    labTick = dressPuzzle({T, live});
-    for (const [file, h, x, z, yaw] of PUZZLE_PIECES) place(file, h, x, 0, z, yaw);
+    labTick = dressPuzzle(CAMERA ? {T, live, posters: CAMERA_POSTERS} : {T, live});
+    for (const [file, h, x, z, yaw] of CAMERA ? [] : PUZZLE_PIECES) place(file, h, x, 0, z, yaw);
   }
   mergeStatic(T, group, [group]);
   // the hall's modelled decor (decor/): a real frame round the school door. Each simply joins when it arrives

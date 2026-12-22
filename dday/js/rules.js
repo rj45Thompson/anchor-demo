@@ -95,12 +95,15 @@ export function escorts() {
 
 // ---- the fighters. Positions and velocities are in the bomber's frame, metres and metres a second.
 export const ENEMY = {speed: 185, hp: {bf109: 12, fw190: 16}, radius: 8, spawn: 1900, fireFrom: 720, fireTo: 170, breakAt: 165, dps: 0.8, fall: 6.5};
+// a firing fighter does not hit with every burst: a burst every BURST s lands with chance HIT_P (the rest go past), and a landed one costs HIT_DMG.
+// Expected damage is 0.55 per second of fire, under the old steady 0.8: the ship takes it in jolts, not a steady drain.
+export const BURST = 0.3, HIT_P = 0.42, HIT_DMG = 0.4;
 export const TARGET_AT = 360;   // seconds from the start of the run to the drop
 export const FLAK = {from: 208, perSec: [2, 8], nearChance: 0.0125, hit: [3, 6]};
 export const FALL_TIME = 11, LOST_TIME = 5;
 
 export const WAVES = [
-  {t: 2.5, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
+  {t: 1, spawn: 1250, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
   {t: 55, kind: 'fw190', n: 3, az: 95, el: 6, call: 'Focke-Wulfs, {}. Son of a bitch'},
   {t: 98, kind: 'bf109', n: 3, az: -85, el: -34, call: 'Coming up under us, {}'},
   {t: 142, kind: 'fw190', n: 4, az: 180, el: 10, call: 'Four of the bastards on our tail, {}'},
@@ -126,14 +129,14 @@ export function stepLull(b, dt) {
 }
 
 export function newBattle(seed = 1944) {
-  return {squad: newSquad(seed), shame: null, lull: 0, t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), flakRnd: makeRandom(seed + 7), flakT: 0, phase: 'run', phaseT: 0, downed: [], kills: 0, hits: 0, damage: 0};
+  return {squad: newSquad(seed), shame: null, lull: 0, t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), flakRnd: makeRandom(seed + 7), hitRnd: makeRandom(seed + 13), engRnd: makeRandom(seed + 29), eng: [0, 1, 2, 3].map(() => ({s: 'ok', t: 0, tried: false})), manual: false, flakT: 0, phase: 'run', phaseT: 0, downed: [], kills: 0, hits: 0, damage: 0};
 }
 
 const len3 = (v) => Math.hypot(v[0], v[1], v[2]);
 
 function launch(b, w, i) {
   const az = (w.az + (b.rnd() - 0.5) * 36) * D2R, el = (w.el + (b.rnd() - 0.5) * 16) * D2R;
-  const d = dirOf(az, el), r = ENEMY.spawn + i * 260;
+  const d = dirOf(az, el), r = (w.spawn || ENEMY.spawn) + i * 260;
   b.enemies.push({id: b.nextId++, kind: w.kind, hp: ENEMY.hp[w.kind], p: d.map((c) => c * r), v: d.map((c) => -c * ENEMY.speed),
     state: 'run', passes: 2 + (b.rnd() < 0.4 ? 1 : 0), aim: [(b.rnd() - 0.5) * 70, (b.rnd() - 0.5) * 50, (b.rnd() - 0.5) * 70], t: 0, firing: false, ph: b.rnd() * 7});
 }
@@ -145,6 +148,7 @@ export function stepBattle(b, dt) {
   b.t += dt;
   stepSquad(b, dt, ev);
   if (b.phase === 'run') {
+    stepEngines(b, dt, ev);
     if (b.damage >= 100) { b.damage = 100; b.phase = 'lost'; b.phaseT = 0; ev.push({type: 'lost'}); }
     else if (b.t >= TARGET_AT) { b.phase = 'drop'; b.phaseT = 0; ev.push({type: 'drop'}); }
     else if (b.t >= FLAK.from) flak(b, dt, ev);
@@ -178,7 +182,7 @@ export function stepBattle(b, dt) {
         for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * ENEMY.speed - e.v[k]) * Math.min(1, 1.6 * dt);
         e.v[0] += Math.sin(e.t * 1.9 + e.ph) * 26 * dt; e.v[1] += Math.cos(e.t * 1.5 + e.ph) * 20 * dt;
         if (b.phase === 'run' && prey) e.firing = l < 1300;
-        else if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; b.damage += ENEMY.dps * dt; }
+        else if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; e.burst = (e.burst || 0) - dt; if (e.burst <= 0) { e.burst += BURST; if (b.hitRnd() < HIT_P) { b.damage += HIT_DMG * (0.6 + b.hitRnd() * 0.8); ev.push({type: 'hit'}); } } }
         if (d < ENEMY.breakAt || l < 40) {
           e.prey = null;
           e.state = 'away'; e.t = 0;
@@ -249,28 +253,57 @@ export function waveCall(w, p) {
 
 // ---- the instruments and the crew on the interphone
 
-export function instruments(t, damage) {
+export function instruments(t, damage, eng) {
   const hurt = clamp(damage / 100, 0, 1);
   return {
     altitude: journey(t).feet + Math.sin(t * 0.13) * 140 + Math.sin(t * 0.41) * 45 - hurt * 1600,
-    airspeed: 158 + Math.sin(t * 0.19 + 1) * 4 + Math.sin(t * 0.77) * 1.5 - hurt * 28,
+    airspeed: 158 + Math.sin(t * 0.19 + 1) * 4 + Math.sin(t * 0.77) * 1.5 - hurt * 28 - (eng ? eng.filter((e) => e.s === 'out').length * 12 + eng.filter((e) => e.s === 'mal').length * 4 : 0),
     toTarget: Math.max(0, TARGET_AT - t),
   };
 }
 
 // which of our engines are trailing smoke (and which are alight) at this much damage. x is the nacelle, metres right of the nose.
-export function engineFires(damage) {
+export function engineFires(damage, eng) {
   const out = [];
+  if (eng) {   // the real engines: one that is failing trails smoke, one that is lost burns once the ship is in her third stage
+    eng.forEach((e, k) => { if (e.s !== 'ok') out.push({x: ENG_X[k], fire: e.s === 'out' && stageOf(damage) === 3}); });
+    return out;
+  }
   if (damage >= 40) out.push({x: 4.3, fire: damage >= 70});
   if (damage >= 62) out.push({x: -7.9, fire: damage >= 88});
   if (damage >= 84) out.push({x: 7.9, fire: false});
   return out;
 }
 
+// ---- damage in three stages, and the engines inside them
+// stage 1 (under 33): hits and calls. stage 2 (33 to 66): engines start to fail. stage 3 (66 and up): lost engines burn and she sinks fast.
+export const STAGE_AT = [33, 66];
+export const stageOf = (damage) => damage >= STAGE_AT[1] ? 3 : damage >= STAGE_AT[0] ? 2 : 1;
+export const ENG_X = [-7.9, -4.3, 4.3, 7.9];            // nacelle, metres right of the nose; engine one is the left outboard
+export const ENG_AT = [28, 46, 62, 78];                 // the damage at which each engine malfunctions
+export const MAL_AUTO = 7, MAL_MANUAL = 9, RESTART_P = 0.45;   // seconds a malfunction runs before it resolves; chance an unattended restart takes
+export const ENG_WORD = ['one', 'two', 'three', 'four'];
+// a malfunction resolves by restart (running again, a little damage shaken off) or is lost for good. ok=true is a restart that took.
+export function restartEngine(b, k, ok, ev = []) {
+  const e = b.eng[k];
+  if (e.s !== 'mal') return false;
+  e.t = 0; e.tried = true;
+  if (ok) { e.s = 'ok'; b.damage = Math.max(0, b.damage - 3); ev.push({type: 'engine', k, to: 'ok'}); }
+  else { e.s = 'out'; ev.push({type: 'engine', k, to: 'out'}); }
+  return true;
+}
+export const enginesOut = (b) => b.eng.filter((e) => e.s === 'out').length;
+function stepEngines(b, dt, ev) {
+  b.eng.forEach((e, k) => {
+    if (e.s === 'ok' && !e.tried && b.damage >= ENG_AT[k]) { e.s = 'mal'; e.t = 0; ev.push({type: 'engine', k, to: 'mal'}); }
+    else if (e.s === 'mal' && (e.t += dt) >= (b.manual ? MAL_MANUAL : MAL_AUTO)) restartEngine(b, k, !b.manual && b.engRnd() < RESTART_P, ev);
+  });
+}
+
 export const mmss = (s) => { const n = Math.ceil(s); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 
 const SCHEDULE = [
-  [1.5, 'PILOT', 'Pilot to crew. Test your guns, then keep your eyes open.'],
+  [0.5, 'PILOT', 'Pilot to crew. Test your guns, then keep your eyes open.'],
   [30, 'NAVIGATOR', 'Five and a half minutes to the target.'],
   [132, 'PILOT', 'Pilot to crew. We go down through this to bomb. Stay on your guns.'],
   [174, 'BALL', "I can't see a thing. I can't see our own wingtips."],
@@ -319,6 +352,11 @@ export function stepCrew(c, b, ev, gun) {
     out.push({who: 'CREW', text: line.replace(/(^|! )[a-z]/g, (m) => m.toUpperCase())});
     if (b.t - c.lastKill < 2.5) out.push({who: 'TOP', text: 'Two of them! Double kill!'});
     c.lastKill = b.t;
+  }
+  for (const e of ev) if (e.type === 'engine') {
+    const n = ENG_WORD[e.k];
+    out.push(e.to === 'mal' ? {who: 'TOP', text: `Engine ${n} malfunction, attempting restart.`}
+      : e.to === 'ok' ? {who: 'TOP', text: `Engine ${n} is running again.`} : {who: 'PILOT', text: `Lost engine ${n}, emergency!`});
   }
   if (ev.some((e) => e.type === 'lost')) out.push({who: 'PILOT', text: "We've had it. Everybody out, bail out!"});
   while (c.hurt < HURT.length && b.phase === 'run' && b.damage >= HURT[c.hurt][0]) { const [, who, text] = HURT[c.hurt++]; out.push({who, text}); }

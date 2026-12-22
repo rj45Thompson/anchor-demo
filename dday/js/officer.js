@@ -42,7 +42,7 @@ export function makeOfficer() {
   box.onclick = () => box.classList.toggle('open');
   const clips = CUES.map((c) => {
     const v = document.createElement('video');
-    Object.assign(v, {muted: true, loop: true, playsInline: true, preload: 'auto'});
+    Object.assign(v, {muted: true, loop: true, playsInline: true, preload: 'none'});
     const fail = (e) => { if (v.dead) return; v.dead = true; console.error(`D-Day: the officer film "${c.clip}" could not be played`, e); if (cur?.v === v) drop(); };
     v.fail = fail;
     v.addEventListener('error', () => fail(v.error));

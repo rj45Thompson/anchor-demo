@@ -7,6 +7,14 @@ import {CABINETS} from './room.js';
 // the cabinets are the arcade's own rows (room.js), so their links, titles and cards stay one thing. Word Wheel joined on 12-21.
 export const PUZZLE_IDS = ['popstack', 'gembrawl', 'wordwheel'];
 export const PUZZLE_ROOM = CABINETS.filter((c) => PUZZLE_IDS.includes(c.id));
+// the Camera room (12-22): the hall was full at 11 + 11 machines, so the four camera games stand in a room of their own, same shell as this one
+export const CAMERA_IDS = ['ringroll', 'whomp', 'grabnight', 'rimriot'];
+export const CAMERA_ROOM = CABINETS.filter((c) => CAMERA_IDS.includes(c.id));
+export const CAMERA_BOARD = ['CAMERA ROOM', 'Your hands are the controller', 'Walk up to a cabinet', 'Posters: the games'];
+export const CAMERA_POSTERS = [
+  {file: 'ringroll', x: -7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8}, {file: 'whomp', x: 0, y: 5.2, z: -6.55, yaw: 0, w: 2.8}, {file: 'grabnight', x: 7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8},
+  {file: 'rimriot', x: -10.5, y: 3.4, z: -2.2, yaw: Math.PI / 2, w: 2.4},
+];
 export const PUZZLE_NEON = {PINK: '#ff2f8a', CYAN: '#5fd4ff', GOLD: '#ffc93d', VIO: '#a98bff'};   // candy tubes on pastel walls
 export const PUZZLE_BOARD = ['PUZZLE ROOM', 'Swap, drop, chain, win', 'Walk up to a cabinet', 'Posters: the games'];
 export const PASTEL = {floor: '#9fe3d0', wall: '#e98cc4', skirt: '#ffb3d9'};   // flat bright colours
@@ -25,10 +33,10 @@ export const PIECES = [
   ['../puzzle/shared/models/gem-purple', 0.8, -4.9, -5.6, 0.6], ['../puzzle/shared/models/gem-yellow', 0.8, 4.9, -5.6, 0.1],
 ];
 
-export function dressPuzzle({T, live}) {
+export function dressPuzzle({T, live, posters = POSTERS}) {
   const frame = new T.MeshStandardMaterial({color: 0xffffff, roughness: 0.5, metalness: 0.0});
   const tl = new T.TextureLoader();
-  for (const p of POSTERS) {
+  for (const p of posters) {
     const h = p.w / 1.6, g = new T.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.yaw; live.add(g);
     const pic = new T.Mesh(new T.PlaneGeometry(p.w, h), new T.MeshBasicMaterial({color: 0xeeeeee}));
     tl.load(new URL('../thumbs/' + p.file + '.jpg', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; pic.material.map = t; pic.material.color.set(0xffffff); pic.material.needsUpdate = true; });

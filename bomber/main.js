@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, castFor, MAPS, SPIRAL } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, castFor, MAPS, SPIRAL, warnCells } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic, musicLabel, duck, sfxLabel, toggleSfx } from './audio.js';
 
@@ -99,6 +99,8 @@ const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling
   { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, tree: 0xffffff, petals: [0xffffff, 0xdcecff] },
   { sky: 0x2a1208, ground: 0x3a2412, floor: 0xffd9a8, tree: 0xffb070, petals: [0xff9a3d, 0xffc46a] },
   { sky: 0x080c24, ground: 0x16203f, floor: 0xb9c4ea, tree: 0xb0a2ff, petals: [0xb9a8ff, 0xded4ff] },
+  { sky: 0x2a0a04, ground: 0x2a1410, floor: 0xff9f7a, tree: 0xff6a3a, petals: [0xff5a14, 0xffb040] },   // Ember Foundry: ash-dark outside, hot floor, embers drifting
+  { sky: 0x0a1626, ground: 0x13222f, floor: 0x9db4c8, tree: 0x6f8aa6, petals: [0x8cc4ff, 0xd8ecff] },   // Storm Pier: slate sea, cold floor, rain
 ];
 let theme = THEMES[0];
 const treeMats = new Set();
@@ -165,7 +167,7 @@ function petalTick(dt) {   // they fall beside and behind the board, never over 
 let fx = null;
 import('../vfx/lib/fx.js').then((m) => m.loadFx(THREE, scene, ['fire', 'impact', 'reward'])).then((x) => { fx = x; flameMats.forEach((m, i) => { m.opacity *= [0.55, 0.3, 0.08][i]; }); /* the fireballs carry the blast now; the old glow only tints under them */ }).catch((e) => console.warn('effects', e));
 const fxAt = (name, x, y, z, scale, gain = 1) => { if (fx && safe < 2 && !window.__bbNoDraw) fx.play(name, { position: new THREE.Vector3(x, y, z), scale, gain }); };
-function boomFx(x, z) { fxAt('explosion', x, 0.6, z, 1.15, 0.75); for (let i = 0; i < (fx ? 14 : 40); i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(0.75, shake + 0.35 * (1 - shake)); }   /* a chain of bangs builds up; it does not slam to the limit */
+function boomFx(x, z) { fxAt('explosion', x, 0.6, z, 1.15, 0.75); for (let i = 0; i < (fx ? 14 : 40); i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(0.75, shake + 0.35 * (1 - shake)); ringAt(x, z, 0xffb347, false); scorchAt(x, z); for (let i = 0; i < 12; i++) debris.emit(x + (Math.random() - 0.5) * 0.5, 0.4, z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 7, 3 + Math.random() * 5, (Math.random() - 0.5) * 7, 1.2, [0x3a2a22, 0x6a5040, 0x8a7060][i % 3], 10); }   /* a chain of bangs builds up; it does not slam to the limit */
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
 function puff(x, z, c) {   // coloured flecks, no glow: additive ones stacked into a white cloud that hid whoever was standing there
   for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283; debris.emit(x, 0.6, z, Math.cos(a) * 3, 1.5 + Math.random() * 3.5, Math.sin(a) * 3, 0.8, c, 9); }
@@ -216,6 +218,41 @@ function drawWarn(v, now) {
   for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
   warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.5 + Math.sin(now * 7) * 0.15;
 }
+/* hazards: vents are drawn on the floor all round, a warned tile glows amber (vents) or electric blue (storm), faster as it nears */
+const hazWarn = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, map: warnTex, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }), W * H);
+hazWarn.renderOrder = 7; hazWarn.frustumCulled = false; for (let i = 0; i < W * H; i++) hazWarn.setMatrixAt(i, PARKED); hazWarn.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(W * H * 3), 3); scene.add(hazWarn);
+const ventGroup = new THREE.Group(); scene.add(ventGroup);
+function buildVents(map) {
+  while (ventGroup.children.length) { const c = ventGroup.children.pop(); c.geometry?.dispose(); }
+  for (const [x, y] of MAPS[map]?.vents || []) {
+    const p = WORLD(x, y), grate = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 0.06, 22), new THREE.MeshStandardMaterial({ color: 0x1b0d08, roughness: 0.8, metalness: 0.5 }));
+    const glow = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.34, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.8, depthWrite: false }));
+    grate.position.set(p.x, 0.03, p.z); glow.position.set(p.x, 0.075, p.z); glow.userData.vent = true; ventGroup.add(grate, glow);
+  }
+}
+const hazCol = new THREE.Color();
+function drawHaz(v, now) {
+  let i = 0, ember = 0;
+  for (const w of v.warns || []) { const k = Math.max(0, w.t) / 1.25, pulse = 0.55 + 0.45 * Math.sin(now * (8 + (1 - k) * 22)); hazCol.set(MAPS[v.map]?.hazard === 'storm' ? 0x6ad0ff : 0xffa21a).multiplyScalar(0.55 + pulse * 0.9); ember = Math.max(ember, 1 - k);
+    for (const [x, y] of warnCells(v, w)) { const p = WORLD(x, y); hazWarn.setMatrixAt(i, warnM.makeTranslation(p.x, 0.05, p.z)); hazWarn.setColorAt(i, hazCol); i++; } }
+  for (let j = i; j < W * H; j++) hazWarn.setMatrixAt(j, PARKED);
+  hazWarn.visible = i > 0; hazWarn.instanceMatrix.needsUpdate = true; if (hazWarn.instanceColor) hazWarn.instanceColor.needsUpdate = true;
+  for (const c of ventGroup.children) if (c.userData.vent) { c.material.opacity = 0.35 + ember * 0.65 + Math.sin(now * 5) * 0.08; c.material.color.setHex(ember > 0.5 ? 0xffe27a : 0xff6a14); }
+}
+/* chain juice: a shockwave ring and a scorch mark per blast, a white flash and a hit-stop when bombs set each other off */
+const rings = [], scorch = [], bolts = [];
+const ringMesh = new THREE.RingGeometry(0.55, 0.7, 40).rotateX(-Math.PI / 2), scorchMesh = new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2), boltGeo = new THREE.CylinderGeometry(0.16, 0.34, 14, 8);
+function ringAt(x, z, col, big) { const m = new THREE.Mesh(ringMesh, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, 0.12, z); scene.add(m); rings.push({ m, t: 0, big }); }
+function scorchAt(x, z) { if (scorch.length > 70) { const o = scorch.shift(); scene.remove(o.m); o.m.material.dispose(); } const m = new THREE.Mesh(scorchMesh, new THREE.MeshBasicMaterial({ color: 0x050302, transparent: true, opacity: 0.55, depthWrite: false })); m.position.set(x, 0.02, z); m.scale.setScalar(0.8 + Math.random() * 0.35); scene.add(m); scorch.push({ m, t: 0 }); }
+function boltAt(x, z) { const m = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, 7, z); scene.add(m); bolts.push({ m, t: 0 }); }
+function juiceTick(dt) {
+  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / 0.42; r.m.scale.setScalar(0.4 + k * (r.big ? 5.2 : 3.2)); r.m.material.opacity = 0.9 * (1 - k); if (k >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); } }
+  for (let i = scorch.length - 1; i >= 0; i--) { const s = scorch[i]; s.t += dt; if (s.t > 5) s.m.material.opacity = Math.max(0, 0.55 - (s.t - 5) * 0.2); if (s.t > 7.6) { scene.remove(s.m); s.m.material.dispose(); scorch.splice(i, 1); } }
+  for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; b.m.material.opacity = Math.max(0, 1 - b.t / 0.22); b.m.scale.x = b.m.scale.z = 1 + b.t * 3; if (b.t > 0.22) { scene.remove(b.m); b.m.material.dispose(); bolts.splice(i, 1); } }
+  flashA = Math.max(0, flashA - dt * 4.5); $('bflash').style.opacity = flashA;
+}
+let flashA = 0, chainN = 0, chainT = 0, hitHold = 0;
+const flash = (a, col = '#fff') => { flashA = Math.max(flashA, a); $('bflash').style.background = col; };
 // The name of a charm, popping up over whoever just took it.
 const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Survive one blast', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
 const pops = [], charmTex = {};
@@ -238,7 +275,7 @@ function clearDyn() {
   for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); dyn.stones.clear(); stoneSet?.set([], () => 0); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
 }
 function buildLevel(v) {
-  clearDyn(); buildStatics(); applyTheme(v.map || 0);
+  clearDyn(); buildStatics(); applyTheme(v.map || 0); buildVents(v.map || 0);
   crateSet ??= tileSet('crate', W * H); pillarSet ??= tileSet('pillar', W * H); stoneSet ??= tileSet('pillar', W * H);
   const stonework = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) stonework.push([x, y]);
   pillarSet.set(stonework, () => 0);
@@ -271,13 +308,14 @@ function sync(v, dt, now) {
     }
   }
   if (stonesMoving) stoneSet.set([...dyn.stones.values()], () => 0);
-  drawWarn(v, now);
+  drawWarn(v, now); drawHaz(v, now);
   if (cratesMoved) crateSet.set([...dyn.crates.values()], (x, y) => ((x * 7 + y * 13) % 4) * 0.04 - 0.06);
   const seen = new Set();
   for (const b of v.bombs) {
     seen.add(b.id); let o = dyn.bombs.get(b.id); if (!o) { o = make('bomb'); scene.add(o.obj); dyn.bombs.set(b.id, o); }
     const p = WORLD(b.x, b.y), left = Math.max(0, b.t), pulse = 1 + Math.sin(now * (6 + (FUSE - left) * 9)) * (0.05 + (FUSE - left) * 0.03);
     o.obj.position.set(p.x, 0, p.z); o.obj.scale.setScalar(pulse); const sp = o.obj.getObjectByName('spark');
+    { if (!o.halo) { o.halo = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2a10, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); o.halo.position.y = 0.06; o.obj.add(o.halo); } const hot = 1 - Math.min(1, left / FUSE); o.halo.material.opacity = (0.12 + hot * 0.55) * (0.6 + 0.4 * Math.sin(now * (8 + hot * 30))); o.halo.scale.setScalar(0.8 + hot * 0.7); }
     if (sp) sp.scale.setScalar(0.12 + Math.random() * 0.1); if (Math.random() < 0.35) fuseSparks.emit(p.x + 0.12, 1.08, p.z, (Math.random() - 0.5) * 1.4, 0.8 + Math.random(), (Math.random() - 0.5) * 1.4, 0.28, Math.random() < 0.5 ? 0xff8a10 : 0xffc21a, 6);   // small and unlit: the bomb has to stay readable under them
   }
   for (const [id, o] of dyn.bombs) if (!seen.has(id)) { scene.remove(o.obj); dyn.bombs.delete(id); }
@@ -390,7 +428,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden 
 
 /* ---------------------------------------------------------------------------------------- game flow */
 let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
-const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3, cpu: 'normal', lights: 'on' };
+const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3, cpu: 'normal', lights: 'on', rivals: 'on' };
 try {   // the last map, mode and tournament length you picked
   if (!localStorage.getItem('bakudan.match') && !localStorage.getItem('bakudan.seen')) localStorage.setItem('bakudan.match', JSON.stringify({ cpu: 'easy' }));   // a first visit starts against Easy CPUs
   const s = JSON.parse(localStorage.getItem('bakudan.match') || '{}');
@@ -398,6 +436,7 @@ try {   // the last map, mode and tournament length you picked
   if (['ffa', 'coop', 'teams'].includes(s.rules)) cfg.rules = s.rules;
   if ([1, 3, 5].includes(s.target)) cfg.target = s.target;
   if (['easy', 'normal'].includes(s.cpu)) cfg.cpu = s.cpu;
+  if (['on', 'off'].includes(s.rivals)) cfg.rivals = s.rivals;
   if (['on', 'out'].includes(s.lights)) cfg.lights = s.lights;
 } catch { /* nothing saved, or storage blocked */ }
 const TEAMS = { ffa: [0, 1, 2, 3], coop: [0, 0, 1, 1], teams: [0, 1, 1, 0] };
@@ -428,7 +467,7 @@ const picks = {};
 const humans = () => (cfg.online ? here : cfg.couch ? [0, 1] : [0]);
 function newRound() {
   if (round === 0) cast = castFor(picks, humans());
-  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; if (!cfg.online && !cfg.couch && cfg.rivals === 'off') { g.practice = true; g.players.forEach((p, i) => { if (i) p.alive = false; }); }   // solo with the CPUs switched off: clear every crate to win g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; readyBanner(g); howTo();
 }
@@ -495,7 +534,10 @@ function feedLine(text, color) {
 const loudness = (e) => { const ear = view?.players[cfg.online ? mySlot : 0]; return ear?.alive ? Math.max(0.35, 1 - Math.hypot(ear.x - e.x, ear.y - e.y) / 16) : 0.7; };
 function handleEvents(evs) {
   for (const e of evs || []) {
-    if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); }
+    if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); const n = performance.now(); chainN = n - chainT < 380 ? chainN + 1 : 1; chainT = n;
+      if (chainN >= 2) { shake = Math.min(1, shake + 0.12 * chainN); flash(Math.min(0.55, 0.18 * chainN)); ringAt(p.x, p.z, 0xfff2c0, true); if (chainN >= 3) { hitHold = Math.max(hitHold, 0.05 + 0.01 * Math.min(chainN, 6)); sfx.gong?.(0.35); } if (chainN === 3 || chainN === 5) showBanner(`連鎖 x${chainN}`, 'CHAIN REACTION', '#ffb347', 900); } }
+    else if (e.e === 'warn') { sfx.stone?.(0.5); }
+    else if (e.e === 'zap') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e) * 0.8); shake = Math.min(1, shake + 0.3); if (e.k === 'storm') { boltAt(p.x, p.z); flash(0.5, '#cfe6ff'); } else { flash(0.15, '#ffb060'); ringAt(p.x, p.z, 0xff7a1a, true); } }
     else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }
     else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[cast[e.id]]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
@@ -503,11 +545,11 @@ function handleEvents(evs) {
 }
 const encode = () => ({ r: round, cs: cast.join(''), m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, dk: +!!g.dark, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
   p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0)]),
-  b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2), b.range]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
+  b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2), b.range]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), wz: (g.warns || []).map((w) => [w.x, w.y, +w.t.toFixed(2), w.r]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
 function decode(s) {
   const grid = []; for (let y = 0; y < H; y++) grid.push([...s.w.slice(y * W, y * W + W)].map(Number));
   return { grid, t: s.t, map: s.m, teams: [...s.tm].map(Number), target: s.tg, champ: !!s.ch, dark: !!s.dk, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
-    bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3], range: a[4] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
+    bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3], range: a[4] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), warns: (s.wz || []).map((a) => ({ x: a[0], y: a[1], t: a[2], r: a[3] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
 }
 let lastSnap = 0;
 function onSnap(s) {
@@ -547,12 +589,12 @@ $('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch
 }
 function optionsHtml() {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}<label>Lights</label>${seg('lights', [['on', 'Lights on'], ['out', 'Lights out']])}</div>`;
+  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}<label>Solo rivals</label>${seg('rivals', [['on', '3 CPU rivals'], ['off', 'None: clear the crates']])}<label>Lights</label>${seg('lights', [['on', 'Lights on'], ['out', 'Lights out']])}</div>`;
 }
 function wireOptions() {
   menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
-    const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' || k === 'cpu' || k === 'lights' ? b.dataset.v : +b.dataset.v;
-    try { localStorage.setItem('bakudan.match', JSON.stringify({ map: cfg.map, rules: cfg.rules, target: cfg.target, cpu: cfg.cpu, lights: cfg.lights })); } catch { /* storage blocked */ }
+    const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' || k === 'cpu' || k === 'lights' || k === 'rivals' ? b.dataset.v : +b.dataset.v;
+    try { localStorage.setItem('bakudan.match', JSON.stringify({ map: cfg.map, rules: cfg.rules, target: cfg.target, cpu: cfg.cpu, lights: cfg.lights, rivals: cfg.rivals })); } catch { /* storage blocked */ }
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: Math.max(0, cfg.map) }); buildLevel(g); view = g; }
   }; });
@@ -720,14 +762,14 @@ function frame(nowMs) {
   if (mode === 'play' && !paused && g && isHost) {
     const out = !cfg.online && g.winner === null && !g.players[0].alive && !(cfg.couch && g.players[1].alive), speed = out ? 3 : 1;
     $('ff').hidden = !out;
-    if (nowMs < startHold) acc = 0; else acc += dt * speed;   // nobody moves until GO
+    if (hitHold > 0) { hitHold -= dt; acc = 0; } else if (nowMs < startHold) acc = 0; else acc += dt * speed;   // nobody moves until GO
     let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   padMenu(); duck(paused); $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   fx?.update(dt, camera);
-  popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); snow.update(dt); petalTick(dt);
+  popTick(dt); juiceTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); snow.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   const sk = camShake(sh / 2, 0.14); camera.position.set(b.x + sk[0], b.y + sk[1], b.z + sk[2]); camera.lookAt(camera.userData.look);
   warm.intensity = 26 + Math.sin(now * 3) * 3;

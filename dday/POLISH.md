@@ -108,6 +108,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - Play-test 12-17: the goal card clears the crew calls, gun buttons are thumb-sized on a phone, the fighter label stays on screen in portrait, and a phone is told "Tap to skip".
 - In the intro the gunner tips with his guns, hands on the grips.
 - Propellers off every modelled aircraft, at RJ's word: the cut now uses engine positions measured off each file.
+- Enemy fighters readable at every range (RJ): their skins give more light, the exhaust glow stays a warm point and grows with range, they are drawn up to 2.4x at distance so they never shrink below about half a degree, and the red markers are larger and pulse (quicker as he closes).
 
 ## TICK LOG
 

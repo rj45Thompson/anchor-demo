@@ -516,15 +516,15 @@ export const attackDir = (f) => f.face;
 function turn(g, f, inp, range, deep) {
   if (Math.abs(inp.x || 0) > 0.15) { f.face = inp.x < 0 ? -1 : 1; return; }
   if (f.held != null) return;
-  let behind = false;
+  // no stick: face the NEAREST enemy in reach (a far one in front must not hide a near one behind)
+  let best = null, bd = 1e9;
   for (const o of g.fighters) {
-    if (o.team === f.team || o.away || ['ko', 'down', 'held'].includes(o.state)) continue;
-    const ahead = (o.x - f.x) * f.face;
-    if (Math.abs(ahead) > range || Math.abs(o.z - f.z) > deep) continue;
-    if (ahead >= -0.2) return;
-    behind = true;
+    if (o.team === f.team || o.away || ['ko', 'down', 'held', 'getup'].includes(o.state)) continue;  
+    const dx = o.x - f.x;
+    if (Math.abs(dx) > range || Math.abs(o.z - f.z) > deep || Math.abs(dx) < 0.2) continue;
+    if (Math.abs(dx) < bd) { bd = Math.abs(dx); best = dx; }
   }
-  if (behind) f.face = -f.face;
+  if (best != null) f.face = best < 0 ? -1 : 1;
 }
 
 // controls option A, the combo builder: what one PUNCH chains. Classic is jab, straight, uppercut.

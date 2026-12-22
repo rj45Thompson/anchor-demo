@@ -1,0 +1,86 @@
+{
+ "events": {
+  "pop": {
+   "files": [
+    "pop-1.mp3",
+    "pop-2.mp3",
+    "pop-3.mp3"
+   ],
+   "gain": 0.5
+  },
+  "squish": {
+   "files": [
+    "squish-1.mp3",
+    "squish-2.mp3"
+   ],
+   "gain": 0.5
+  },
+  "coin": {
+   "files": [
+    "coin-1.mp3",
+    "coin-2.mp3",
+    "coin-3.mp3",
+    "coin-4.mp3",
+    "coin-5.mp3",
+    "coin-6.mp3"
+   ],
+   "gain": 0.45
+  },
+  "roar": {
+   "files": [
+    "roar-1.mp3",
+    "roar-2.mp3"
+   ],
+   "gain": 0.8
+  },
+  "squeak": {
+   "files": [
+    "squeak-1.mp3",
+    "squeak-2.mp3"
+   ],
+   "gain": 0.35
+  },
+  "banner": {
+   "files": [
+    "banner-1.mp3"
+   ],
+   "gain": 0.6
+  },
+  "mend": {
+   "files": [
+    "mend-1.mp3"
+   ],
+   "gain": 0.35
+  },
+  "unshield": {
+   "files": [
+    "unshield-1.mp3"
+   ],
+   "gain": 0.5
+  },
+  "dive": {
+   "files": [
+    "dive-1.mp3"
+   ],
+   "gain": 0.4
+  },
+  "surface": {
+   "files": [
+    "surface-1.mp3"
+   ],
+   "gain": 0.4
+  },
+  "flap": {
+   "files": [
+    "flap-1.mp3"
+   ],
+   "gain": 0.25
+  },
+  "bossfall": {
+   "files": [
+    "bossfall-1.mp3"
+   ],
+   "gain": 0.9
+  }
+ }
+}
