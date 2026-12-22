@@ -250,7 +250,7 @@ function confirmBuild() {
 }
 
 function card(def, price, ok, why, onTap, extra = '') {
-  const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)} gold${def.essence ? ' + 1 essence' : ''}</i>${why ? `<em>${why}</em>` : ''}${extra}`);
+  const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)}<s> gold${def.essence ? ' + 1 essence' : ''}</s></i>${why ? `<em>${why}</em>` : ''}${extra}`);
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
@@ -265,20 +265,46 @@ function statLine(def, t) {
   return `<div class="statline">${bits.join('<span class="dot">·</span>')}</div>`;
 }
 
+// The build/upgrade sheet shrinks to icons and sits where it hides the least road: the corner or edge strip with the fewest road points under it,
+// never over the tapped square.
+let sheetFresh = false;
+function placeSheet(sh, px, py) {
+  const W = view.w, H = view.h, w = sh.offsetWidth, h = sh.offsetHeight, m = 6, top = view.inset.top + 4;
+  const b = g.board, pts = [];
+  if (b.legs) for (const l of b.legs) for (let d = 0; d < l.len; d += 24) { const k = d / l.len; pts.push(view.screen(l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k)); }
+  else if (route) for (const p of route.points || []) pts.push(view.screen(p[0], p[1]));
+  const wideShort = view.wide || H < 520;
+  const rects = wideShort
+    ? [[m, H - h - 52], [W - w - m, H - h - m], [m, top], [W - w - m, top], [m, (H - h) / 2], [W - w - m, (H - h) / 2]]
+    : [[(W - w) / 2, H - h - 56], [(W - w) / 2, top + 54]];
+  let best = null;
+  for (const [x, y] of rects) {
+    let s = 0;
+    for (const [qx, qy] of pts) if (qx > x - 10 && qx < x + w + 10 && qy > y - 10 && qy < y + h + 10) s++;
+    if (px > x - 24 && px < x + w + 24 && py > y - 24 && py < y + h + 24) s += 500;
+    s += y < top ? 400 : 0;
+    if (!best || s < best.s) best = { s, x, y };
+  }
+  sh.style.left = Math.max(2, best.x) + 'px'; sh.style.top = Math.max(2, best.y) + 'px'; sh.style.right = 'auto'; sh.style.bottom = 'auto'; sh.style.width = '';
+}
 function sheet() {
+  sheetFresh = false; sheetBuild();
+  const sh = $('#sheet');
+  if (sheetFresh && !sh.hidden && sel && g) { const [ox, oy] = sel.kind === 'cell' ? cellCenter(sel.cx, sel.cy) : (S.towerById(g, sel.id) ? [S.towerById(g, sel.id).x, S.towerById(g, sel.id).y] : [0, 0]); const [px, py] = view.screen(ox, oy); placeSheet(sh, px, py); }
+}
+function sheetBuild() {
   const sh = $('#sheet');
   if (!sel || !g) { if (!sh.hidden) sh.hidden = true; return; }
   let t = null;
   if (sel.kind === 'tower') { t = S.towerById(g, sel.id); if (!t) { closeSheet(); return; } }
   const sig = JSON.stringify([sel, aiming, g.gold, g.essence, g.elem, t && [t.type, t.mode, t.busy > 0, t.kills, t.ground, t.s.pref]]);
   if (sig === sheetSig) return;
-  sheetSig = sig;
+  sheetSig = sig; sheetFresh = true;
   const keep = sh.querySelector('.cards'), scroll = keep ? keep.scrollLeft : 0;
   sh.hidden = false; sh.innerHTML = '';
   const [ox, oy] = sel.kind === 'cell' ? cellCenter(sel.cx, sel.cy) : [t.x, t.y];
   const [px, py] = view.screen(ox, oy);
-  sh.classList.toggle('up', !view.wide && py > view.h * 0.52);
-  sh.classList.toggle('left', view.wide && px > view.w / 2);
+  sh.classList.toggle('up', false); sh.classList.toggle('left', false); sh.classList.toggle('mini', true);
   const close = btn('✕', closeSheet, 'icon close'); close.setAttribute('aria-label', 'Close');
   if (sel.kind === 'cell') {
     const list = choices();
