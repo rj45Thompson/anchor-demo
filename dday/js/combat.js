@@ -401,10 +401,13 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         const size = Math.min(230, Math.max(46, 13 / d * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.25));
         const el = marks[n++];
         el.hidden = false;
-        el.style.width = size + 'px'; el.style.height = size * 0.7 + 'px';
+        // every style write costs a style recalculation: only write what changed, in whole pixels
+        const sz = Math.round(size), dur = (0.5 + Math.min(1.6, d / 1100)).toFixed(1) + 's';
+        if (el.__sz !== sz) { el.__sz = sz; el.style.width = sz + 'px'; el.style.height = Math.round(sz * 0.7) + 'px'; }
         // a slow pulse far off, quickening as he closes; the far ones are a little fainter, the near ones solid
-        el.style.animationDuration = (0.5 + Math.min(1.6, d / 1100)).toFixed(2) + 's';
-        el.style.transform = `translate(${(p.x + 1) / 2 * innerWidth - size / 2}px, ${(1 - p.y) / 2 * innerHeight - size * 0.35}px)`;
+        if (el.__dur !== dur) { el.__dur = dur; el.style.animationDuration = dur; }
+        const tf = `translate(${Math.round((p.x + 1) / 2 * innerWidth - sz / 2)}px, ${Math.round((1 - p.y) / 2 * innerHeight - sz * 0.35)}px)`;
+        if (el.__tf !== tf) { el.__tf = tf; el.style.transform = tf; }
         const t = Math.round(Math.hypot(...e.p) / 10) * 10 + ' m';
         if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;
       }

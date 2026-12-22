@@ -33,7 +33,10 @@ import {makeRestart} from './restart.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
-const renderer = new THREE.WebGPURenderer({canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});
+// ?perf=nolog,noaa,ts (measuring only): no logarithmic depth, no MSAA, GPU timestamps in renderer.info
+const PERFS = new Set((new URLSearchParams(location.search).get('perf') || '').split(','));
+const renderer = new THREE.WebGPURenderer({canvas, antialias: !PERFS.has('noaa') && (!matchMedia('(pointer:coarse)').matches || PERFS.has('aa')),   // MSAA is off on a phone: measured 33.7 -> 56.8 fps (915x412, quiet GPU); its screens are dense enough that edges hold up
+    logarithmicDepthBuffer: !PERFS.has('nolog'), powerPreference: 'high-performance', trackTimestamp: PERFS.has('ts')});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
@@ -154,7 +157,7 @@ const color = scenePass.getTextureNode();
 // the gun camera is a second render of the scene: PC only, a phone that ran the game anyway goes without it
 const phone = matchMedia('(pointer:coarse)').matches;
 const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'));
-const PERF = new URLSearchParams(location.search).get('perf') || '';   // measuring: nobloom | noglass | bare
+const PERF = [...PERFS].find((p) => ['bare', 'nobloom', 'noglass'].includes(p)) || '';   // measuring: nobloom | noglass | bare
 const framed = PERF === 'bare' ? color : PERF === 'nobloom' ? storm.glass(color) : PERF === 'noglass' ? color.add(bloom(color, 0.22, 0.28, 1.02)) : storm.glass(color).add(bloom(color, 0.22, 0.28, 1.02));
 post.outputNode = phone ? framed : guncam.node(framed);
 
@@ -602,9 +605,14 @@ function step(dt) {
 
 const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
+let gaugeAt = 0;
 function hud(g, a) {
-  gauges({...instruments(battle.t, battle.damage, battle.eng), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
+  const nowG = performance.now();
+  if (nowG - gaugeAt >= 45) { gaugeAt = nowG; drawGauges(g, a); }   // the dials do not need 60 redraws a second
   put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? '' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
+}
+function drawGauges(g, a) {
+  gauges({...instruments(battle.t, battle.damage, battle.eng), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
 }
 
 function resize() {
@@ -623,7 +631,8 @@ function inspect(kind) {
 }
 // dynamic resolution: on a high-density screen the game draws at a lower pixel ratio when it cannot hold about 50 fps, and climbs back slowly
 // when it can. It never goes below 1.0, and a screen at 1.0 is left alone (?fixedres turns it off).
-const PR = [2, 1.75, 1.5, 1.25, 1].filter((p) => p <= Math.min(devicePixelRatio, 2) + 1e-6);
+const PHONE = matchMedia('(pointer:coarse)').matches;
+const PR = [2, 1.75, 1.5, 1.25, 1, ...(PHONE ? [0.85, 0.7] : [])].filter((p) => p <= Math.min(devicePixelRatio, 2) + 1e-6);   // a phone may go below 1.0 when it must
 const drs = {i: 0, acc: 0, n: 0, good: 0, on: PR.length > 1 && !location.search.includes('fixedres')};
 function adaptResolution(ms) {
   if (!drs.on || S.mode !== 'play') { drs.acc = drs.n = 0; return; }
@@ -635,13 +644,16 @@ function adaptResolution(ms) {
   else return;
   if (renderer.getPixelRatio() !== PR[drs.i]) { renderer.setPixelRatio(PR[drs.i]); resize(); }
 }
+const prof = {step: 0, render: 0, frames: 0};   // CPU ms in the game step and in the render submit; read by tests/prof.py
 let prev = performance.now();
 renderer.setAnimationLoop((now) => {
   if (now - prev < 400) adaptResolution(now - prev);
   const dt = Math.min(0.05, (now - prev) / 1000);
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
   prev = now;
+  const p0 = performance.now();
   step(dt);
+  prof.step += performance.now() - p0;
   if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
   const manned = battle.phase === 'run' || (battle.phase === 'shot' && battle.phaseT < SHOT_CUT);
@@ -652,12 +664,14 @@ renderer.setAnimationLoop((now) => {
   coop.hideViews();
   guncam.render();
   storm.frame(dt);
+  const p1 = performance.now();
   post.render();
+  prof.render += performance.now() - p1; prof.frames++;
 });
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {restart, drs, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {restart, drs, prof, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
