@@ -904,7 +904,7 @@ showTitle();
 document.body.classList.remove('booting');
 requestAnimationFrame(frame);
 // for tests/play.py
-window.__suds = {get g() { return g; }, get mode() { return mode; }, core: C, view,
+window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() { return slowT; }, core: C, view,
   // straight into a bout, for graders and tests: __suds.start('story' | 'versus', 'mags' | 'dez' ...) or ?autostart=story&fighter=dez
   start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
 { const q = new URLSearchParams(location.search), a = q.get('autostart'); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }

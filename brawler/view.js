@@ -716,6 +716,8 @@ export class View {
     this.r.setSize(w, h, false);
     this.cam.aspect = w / h;
     this.cam.fov = w < h ? 46 : 30;
+    // landscape phone: the pad covers the right of the screen, so the street is drawn 9% further left and a foe knocked away lands in the open, not under the buttons
+    if (this.touch && w > h) this.cam.setViewOffset(w, h, w * 0.09, 0, w, h); else this.cam.clearViewOffset();
     this.cam.updateProjectionMatrix();
   }
   get wet() { return !!this.area?.group.userData.weather; }

@@ -214,3 +214,4 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - 12-22 grader hook: ?autostart=story|versus&fighter=mags|dez and __suds.start(kind, who) drop straight into a bout (tests/autostart.py).
 - 12-22 phone: Story/Continue skip the 'how many' screen (one player on a phone), loading screen has the name and a filling bar (tests/loadshot.py).
 - 12-22 QUICK FIGHT on the first screen (last fighter remembered, intro never replayed), intro advances faster and plays once, phone triangle budget test (tests/budget.py: max 262k tris/frame over three streets, limit 1.5M, aim 600k), tests re-run: dirtouch, feeltouch, relaydown pass.
+- 12-22 phone framing: landscape touch draws the street 9% further left so a knocked-away foe lands in the open, not under the pad. tests/feelseq.py: frame-stepped clock, one frame per screenshot; hit-stop measured 30/60/90 ms = 2/4/6 frames, KO slow-mo measured (foe KO time 0.29 s over 1.47 s of frames).
