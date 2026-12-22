@@ -67,7 +67,8 @@
   var api = window.arcFit = {full: full, size: size};
   // where a 44px tab can stand without lying on one of the page's own controls: the first free place from a short list, the top middle first.
   // doc: the page whose controls count; dx, dy: where that page's corner is on this screen; skip: the tab itself
-  api.spot = function (doc, dx, dy, skip) {
+  api.spot = function (doc, dx, dy, skip, bw, pref) {
+    bw = bw || 44;
     var W = innerWidth, H = innerHeight, busy = [], w = doc.defaultView;
     var els = doc.querySelectorAll('button,a[href],input,select,textarea,summary,[role=button],[onclick],.btn,[class*=btn],[class*=button],[id*=btn]');
     for (var i = 0; i < els.length; i++) {
@@ -79,12 +80,23 @@
       if (on && on !== e && !e.contains(on) && on !== skip) continue;   // under a menu or a card: it cannot be pressed now
       busy.push([b.left + dx - 6, b.top + dy - 6, b.right + dx + 6, b.bottom + dy + 6]);
     }
+    // the page's own words count too (a HUD stat, a hint line): a chip never stands on text
+    var tw = doc.createTreeWalker(doc.body || doc.documentElement, 4), tn, seen = 0;
+    while ((tn = tw.nextNode()) && seen++ < 4000) {
+      if (!tn.nodeValue || !tn.nodeValue.trim()) continue;
+      var pe = tn.parentElement; if (!pe || pe === skip || (pe.closest && pe.closest('#fsBack,#fsTab,#fsPrompt,script,style,noscript'))) continue;
+      var pc = w.getComputedStyle(pe); if (pc.visibility === 'hidden' || pc.display === 'none' || +pc.opacity === 0) continue;
+      var rg = doc.createRange(); rg.selectNodeContents(tn);
+      var rs = rg.getClientRects();
+      for (var q = 0; q < rs.length; q++) { var t = rs[q]; if (t.width < 2 || t.height < 2 || t.right < 0 || t.bottom < 0 || t.left > W || t.top > H) continue; busy.push([t.left + dx - 4, t.top + dy - 4, t.right + dx + 4, t.bottom + dy + 4]); }
+    }
     var cs = getComputedStyle(document.documentElement), top = parseFloat(cs.getPropertyValue('--fs-sat')) || 0;
-    var at = [[W / 2 - 22, top], [W * 0.3 - 22, top], [W * 0.7 - 22, top], [0, H * 0.3], [W - 44, H * 0.3], [0, H * 0.45], [W - 44, H * 0.45], [0, top], [W - 44, top], [0, H * 0.18], [W - 44, H * 0.18]];
-    for (var gy = 0; gy < H - 44; gy += 46) { at.push([0, gy], [W - 44, gy]); } for (var gx = 0; gx < W - 44; gx += 46) at.push([gx, top], [gx, H - 44]);
+    var at = [[W / 2 - bw / 2, top], [W * 0.3 - bw / 2, top], [W * 0.7 - bw / 2, top], [0, H * 0.3], [W - bw, H * 0.3], [0, H * 0.45], [W - bw, H * 0.45], [0, top], [W - bw, top], [0, H * 0.18], [W - bw, H * 0.18]];
+    for (var gy = 0; gy < H - 44; gy += 46) { at.push([0, gy], [W - bw, gy]); } for (var gx = 0; gx < W - bw; gx += 46) at.push([gx, top], [gx, H - 44]);
+    if (pref) at.unshift(pref);
     for (var k = 0; k < at.length; k++) {
       var x = at[k][0], y = at[k][1], free = true;
-      for (var j = 0; j < busy.length && free; j++) { var r = busy[j]; if (x < r[2] && x + 44 > r[0] && y < r[3] && y + 44 > r[1]) free = false; }
+      for (var j = 0; j < busy.length && free; j++) { var r = busy[j]; if (x < r[2] && x + bw > r[0] && y < r[3] && y + 44 > r[1]) free = false; }
       if (free) return [Math.round(x), Math.round(y)];
     }
     return [0, Math.round(H * 0.3)];
@@ -185,6 +197,15 @@
       location.href = home;
     });
     d.body.appendChild(b); tuck(b);
+    // the chip stands in the top-left corner unless a game's own words are there (a stat, a hint line): then the first free place from api.spot
+    var settle = function () {
+      if (!b.isConnected || b.style.display === 'none' || d.hidden) return;
+      b.style.left = ''; b.style.top = '';
+      var r = b.getBoundingClientRect(), p = api.spot(d, 0, 0, b, r.width, [r.left, r.top]);
+      if (Math.abs(p[0] - r.left) > 1 || Math.abs(p[1] - r.top) > 1) { b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; }
+    };
+    [300, 900, 2200].forEach(function (ms) { setTimeout(settle, ms); });
+    setInterval(settle, 1500); addEventListener('resize', function () { setTimeout(settle, 120); });
     ['-hover', '-down'].forEach(function (s) { new Image().src = art(s); });
     if (me && me.dataset.page !== undefined) de.classList.add('fsPage');
   }
