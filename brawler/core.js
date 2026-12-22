@@ -315,7 +315,7 @@ function startMove(g, f, move) {
   bark(g, f, 'taunt', 0.16);
   set(f, 'attack', move);
   f.vx = f.vz = 0;
-  g.events.push({type: 'swing', move, x: f.x, z: f.z, id: f.id});
+  g.events.push({type: 'swing', move, x: f.x, z: f.z, id: f.id, boss: !!KINDS[f.kind].boss, wind: MOVES[move].a});
 }
 
 function release(g, f) {

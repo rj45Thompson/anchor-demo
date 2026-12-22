@@ -877,6 +877,7 @@ function frame(now) {
       C.step(g, sdt / n, inputs);
       if (g.events.length) { view.events(g); A.sfx(g.events); handle(g.events); if (net) outEvents.push(...g.events); }
     }
+    if (mode === 'play') A.lowHp(Math.min(1, ...g.players.filter((p) => p.state !== 'ko').map((p) => p.hp / C.maxHp(p))), dt);
     taps.forEach((t) => t.clear()); touch.tapped.clear();
     if (net?.role === 'host' && (sendT += dt) > 0.045) { sendT = 0; net.room.sendSnap(net.N.encode(g, outEvents, mode)); outEvents = []; }
   } else if (mode === 'title') time += dt;

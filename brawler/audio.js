@@ -29,6 +29,7 @@ const SFX = {
   grab: ['hit_phys', 4, 0.35, 0.95], pickup: ['coin', 1, 0.4, 1.3], ko: ['down', 1, 0.8, 1], slam: ['slam', 3, 0.9, 1], boss: ['roar', 3, 0.6, 1],
   buy: ['ui_confirm', 1, 0.5, 1], eat: ['ui_confirm', 1, 0.45, 1.2], rest: ['revive', 1, 0.55, 1], tired: ['defeat', 1, 0.3, 1.2], locked: ['ui_click', 1, 0.5, 0.6],
   won: ['victory', 1, 0.7, 1], click: ['ui_click', 1, 0.35, 1],
+  lowhp: ['lowhp', 1, 0.55, 1], windup: ['windup', 2, 0.75, 1],   // made here (audio/tools/make_suds_cues.py)
 };
 const bank = {}, turn = {};
 function load() {
@@ -50,9 +51,16 @@ function fire(k) {
   s.buffer = buf; s.playbackRate.value = rate * (0.92 + Math.random() * 0.16); g.gain.value = vol;
   s.connect(g); g.connect(sfxGain); s.start();
 }
+// call every frame with the lowest living player's health share 0..1 and the frame time: a heartbeat under a quarter of health, faster the lower it gets
+let lowT = 0;
+export function lowHp(share, dt) {
+  if (!ctx || ctx.state !== 'running') return;
+  if (share > 0 && share < 0.25) { lowT -= dt; if (lowT <= 0) { lowT = 0.7 + share * 1.6; fire('lowhp'); } } else lowT = 0;
+}
 export function sfx(events) {
   if (!ctx || ctx.state !== 'running') return;
   const done = new Set();
+  for (const e of events) if (e.type === 'swing' && e.boss && e.wind >= 0.3) { fire('windup'); break; }   // a boss starts a big move: the growl climbs into the blow
   for (const e of events) if (SFX[e.type] && !done.has(e.type)) { done.add(e.type); fire(e.type === 'hit' && e.heavy ? 'heavy' : e.type); if (e.type === 'hit' && (e.heavy || e.amount > 12)) fire('thunk'); }   // a heavy blow is two sounds: the punch and the body behind it
 }
 // the weather on the painted streets: rain under everything (a loop cut from a Sonniss recording), thunder with the lightning
