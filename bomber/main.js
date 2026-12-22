@@ -167,7 +167,7 @@ function petalTick(dt) {   // they fall beside and behind the board, never over 
 let fx = null;
 import('../vfx/lib/fx.js').then((m) => m.loadFx(THREE, scene, ['fire', 'impact', 'reward'])).then((x) => { fx = x; flameMats.forEach((m, i) => { m.opacity *= [0.55, 0.3, 0.08][i]; }); /* the fireballs carry the blast now; the old glow only tints under them */ }).catch((e) => console.warn('effects', e));
 const fxAt = (name, x, y, z, scale, gain = 1) => { if (fx && safe < 2 && !window.__bbNoDraw) fx.play(name, { position: new THREE.Vector3(x, y, z), scale, gain }); };
-function boomFx(x, z) { fxAt('explosion', x, 0.6, z, 1.15, 0.75); for (let i = 0; i < (fx ? 14 : 40); i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(0.75, shake + 0.35 * (1 - shake)); ringAt(x, z, 0xffb347, false); scorchAt(x, z); for (let i = 0; i < 12; i++) debris.emit(x + (Math.random() - 0.5) * 0.5, 0.4, z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 7, 3 + Math.random() * 5, (Math.random() - 0.5) * 7, 1.2, [0x3a2a22, 0x6a5040, 0x8a7060][i % 3], 10); }   /* a chain of bangs builds up; it does not slam to the limit */
+function boomFx(x, z) { playSheet('explosion', x, 0.95, z, 3.4, 0.62); fxAt('explosion', x, 0.6, z, 1.15, 0.45); for (let i = 0; i < (fx ? 14 : 40); i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(0.75, shake + 0.35 * (1 - shake)); ringAt(x, z, 0xffb347, false); scorchAt(x, z); for (let i = 0; i < 12; i++) debris.emit(x + (Math.random() - 0.5) * 0.5, 0.4, z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 7, 3 + Math.random() * 5, (Math.random() - 0.5) * 7, 1.2, [0x3a2a22, 0x6a5040, 0x8a7060][i % 3], 10); }   /* a chain of bangs builds up; it does not slam to the limit */
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
 function puff(x, z, c) {   // coloured flecks, no glow: additive ones stacked into a white cloud that hid whoever was standing there
   for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283; debris.emit(x, 0.6, z, Math.cos(a) * 3, 1.5 + Math.random() * 3.5, Math.sin(a) * 3, 0.8, c, 9); }
@@ -239,6 +239,18 @@ function drawHaz(v, now) {
   hazWarn.visible = i > 0; hazWarn.instanceMatrix.needsUpdate = true; if (hazWarn.instanceColor) hazWarn.instanceColor.needsUpdate = true;
   for (const c of ventGroup.children) if (c.userData.vent) { c.material.opacity = 0.35 + ember * 0.65 + Math.sin(now * 5) * 0.08; c.material.color.setHex(ember > 0.5 ? 0xffe27a : 0xff6a14); }
 }
+/* painted fire: sprite sheets made with SDXL (art/vfx-*.webp, black background, drawn additively), played frame by frame on billboards */
+const texL = new THREE.TextureLoader();
+const SHEET = { explosion: { f: 'vfx-explosion', c: 4, r: 2 }, flame: { f: 'vfx-flame', c: 3, r: 2 }, fuse: { f: 'vfx-fuse', c: 4, r: 1 } };
+for (const k in SHEET) { const t = texL.load(`art/${SHEET[k].f}.webp`); t.colorSpace = THREE.SRGBColorSpace; SHEET[k].tex = t; }
+function frameSprite(k, size, y = 0) {
+  const sh = SHEET[k], map = sh.tex.clone(); map.needsUpdate = true; map.repeat.set(1 / sh.c, 1 / sh.r); map.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 })); spr.scale.set(size, size, 1); spr.position.y = y; spr.renderOrder = 8;
+  spr.userData.set = (i) => { i = Math.max(0, Math.min(sh.c * sh.r - 1, Math.floor(i))); map.offset.set((i % sh.c) / sh.c, 1 - (Math.floor(i / sh.c) + 1) / sh.r); };
+  spr.userData.set(0); return spr;
+}
+const anims = [];   // one-shot sheets: the blast fireball
+function playSheet(k, x, y, z, size, life) { const s = frameSprite(k, size, 0); s.position.set(x, y, z); scene.add(s); anims.push({ s, k, t: 0, life, size }); }
 /* chain juice: a shockwave ring and a scorch mark per blast, a white flash and a hit-stop when bombs set each other off */
 const rings = [], scorch = [], bolts = [];
 const ringMesh = new THREE.RingGeometry(0.55, 0.7, 40).rotateX(-Math.PI / 2), scorchMesh = new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2), boltGeo = new THREE.CylinderGeometry(0.16, 0.34, 14, 8);
@@ -246,6 +258,7 @@ function ringAt(x, z, col, big) { const m = new THREE.Mesh(ringMesh, new THREE.M
 function scorchAt(x, z) { if (scorch.length > 70) { const o = scorch.shift(); scene.remove(o.m); o.m.material.dispose(); } const m = new THREE.Mesh(scorchMesh, new THREE.MeshBasicMaterial({ color: 0x050302, transparent: true, opacity: 0.55, depthWrite: false })); m.position.set(x, 0.02, z); m.scale.setScalar(0.8 + Math.random() * 0.35); scene.add(m); scorch.push({ m, t: 0 }); }
 function boltAt(x, z) { const m = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, 7, z); scene.add(m); bolts.push({ m, t: 0 }); }
 function juiceTick(dt) {
+  for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; const u = a.t / a.life, n = SHEET[a.k].c * SHEET[a.k].r; a.s.userData.set(u * n); a.s.scale.setScalar(a.size * (0.75 + 0.45 * Math.min(1, u * 1.6))); a.s.material.opacity = Math.min(1, (1 - u) * 2.2); if (u >= 1) { scene.remove(a.s); a.s.material.map.dispose(); a.s.material.dispose(); anims.splice(i, 1); } }
   for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / 0.42; r.m.scale.setScalar(0.4 + k * (r.big ? 5.2 : 3.2)); r.m.material.opacity = 0.9 * (1 - k); if (k >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); } }
   for (let i = scorch.length - 1; i >= 0; i--) { const s = scorch[i]; s.t += dt; if (s.t > 5) s.m.material.opacity = Math.max(0, 0.55 - (s.t - 5) * 0.2); if (s.t > 7.6) { scene.remove(s.m); s.m.material.dispose(); scorch.splice(i, 1); } }
   for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; b.m.material.opacity = Math.max(0, 1 - b.t / 0.22); b.m.scale.x = b.m.scale.z = 1 + b.t * 3; if (b.t > 0.22) { scene.remove(b.m); b.m.material.dispose(); bolts.splice(i, 1); } }
@@ -316,6 +329,7 @@ function sync(v, dt, now) {
     const p = WORLD(b.x, b.y), left = Math.max(0, b.t), pulse = 1 + Math.sin(now * (6 + (FUSE - left) * 9)) * (0.05 + (FUSE - left) * 0.03);
     o.obj.position.set(p.x, 0, p.z); o.obj.scale.setScalar(pulse); const sp = o.obj.getObjectByName('spark');
     { if (!o.halo) { o.halo = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2a10, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); o.halo.position.y = 0.06; o.obj.add(o.halo); } const hot = 1 - Math.min(1, left / FUSE); o.halo.material.opacity = (0.12 + hot * 0.55) * (0.6 + 0.4 * Math.sin(now * (8 + hot * 30))); o.halo.scale.setScalar(0.8 + hot * 0.7); }
+    { if (!o.fuse) { o.fuse = frameSprite('fuse', 0.5, 1.12); o.fuse.position.x = 0.12; o.obj.add(o.fuse); } o.fuse.userData.set(Math.floor(now * 16 + b.id) % 4); o.fuse.scale.setScalar(0.4 + 0.25 * Math.random() + (1 - Math.min(1, left / FUSE)) * 0.25); }
     if (sp) sp.scale.setScalar(0.12 + Math.random() * 0.1); if (Math.random() < 0.35) fuseSparks.emit(p.x + 0.12, 1.08, p.z, (Math.random() - 0.5) * 1.4, 0.8 + Math.random(), (Math.random() - 0.5) * 1.4, 0.28, Math.random() < 0.5 ? 0xff8a10 : 0xffc21a, 6);   // small and unlit: the bomb has to stay readable under them
   }
   for (const [id, o] of dyn.bombs) if (!seen.has(id)) { scene.remove(o.obj); dyn.bombs.delete(id); }
@@ -324,16 +338,18 @@ function sync(v, dt, now) {
     const k = f.x + ',' + f.y; fseen.add(k); let o = dyn.flames.get(k);
     if (!o) {
       { const p = WORLD(f.x, f.y); fxAt('explosion-small', p.x, 0.5, p.z, 0.6, 0.6); }
-      o = new THREE.Group(); o.userData.parts = flameMats.map((mat) => { const q = new THREE.Mesh(flameGeo, mat); o.add(q); return q; });
+      o = new THREE.Group(); o.userData.parts = flameMats.map((mat) => { const q = new THREE.Mesh(flameGeo, mat); q.visible = false; o.add(q); return q; });
+      o.userData.tongue = frameSprite('flame', 1.7, 0.55); o.userData.tongue.material.color.setHex(0xff6a30); o.add(o.userData.tongue);
       const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ color: 0xc8440c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
       const p = WORLD(f.x, f.y); o.position.set(p.x, 0.45, p.z); scene.add(o); dyn.flames.set(k, o);
     }
     const s = Math.min(1, f.t / 0.5), [rim, body, core] = o.userData.parts, wob = (q) => 1 + Math.sin(now * q + f.x * 2 + f.y) * 0.12;
     rim.scale.set(0.9 * s * wob(23), 1.15 * s * wob(31), 0.9 * s * wob(27)); body.scale.set(0.7 * s * wob(37), 0.95 * s * wob(29), 0.7 * s * wob(41)); core.scale.setScalar(0.42 * s * s * wob(47));
-    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = 0.75 * GLOW * s;
+    { const tg = o.userData.tongue, fr = f.t < 0.13 ? 5 : (Math.floor(now * 13 + f.x * 3 + f.y * 5) % 5); tg.userData.set(fr); tg.scale.set(1.5 * (0.55 + 0.45 * s), 1.85 * (0.55 + 0.45 * s), 1); tg.material.opacity = Math.min(1, f.t / 0.2 + 0.25); }
+    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = 0.3 * GLOW * s;
     if (Math.random() < 0.4) { const p = WORLD(f.x, f.y); sparks.emit(p.x, 0.5, p.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0xffa040, 4); }
   }
-  for (const [k, o] of dyn.flames) if (!fseen.has(k)) { scene.remove(o); o.userData.flash.material.dispose(); dyn.flames.delete(k); }
+  for (const [k, o] of dyn.flames) if (!fseen.has(k)) { scene.remove(o); o.userData.flash.material.dispose(); o.userData.tongue.material.map.dispose(); o.userData.tongue.material.dispose(); dyn.flames.delete(k); }
   const iseen = new Set();
   for (const it of v.items) {
     const k = it.x + ',' + it.y; iseen.add(k); let o = dyn.items.get(k);

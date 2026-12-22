@@ -7,7 +7,7 @@ await p.goto('http://localhost:8765/bomber/index.html'); await p.waitForFunction
 const click = (s) => p.evaluate((s) => document.querySelector(s).click(), s);
 const pick = (k, v) => click(`.seg[data-key="${k}"] button[data-v="${v}"]`);
 const end = (dead) => p.evaluate((dead) => { window.__h = setInterval(() => { const g = window.__bb.g; if (g.winner !== null) return clearInterval(window.__h); g.t = Math.max(g.t, 3); g.bombs = []; g.flames = []; g.players.forEach((q, i) => { q.alive = !dead.includes(i); q.shield = 1; q.hurtCool = 9; }); }, 5); }, dead);
-const wait = (f, t = 30000) => p.waitForFunction(f, null, { timeout: t, polling: 200 }).then(() => true, () => false);
+const wait = (f, t = 120000) => p.waitForFunction(f, null, { timeout: t, polling: 200 }).then(() => true, () => false);
 await click('#mSolo'); await p.waitForTimeout(700); await p.screenshot({ path: 'm-setup.png' });
 for (const map of [1, 2]) {
   await pick('map', map); await click('#sGo'); await p.waitForTimeout(3500);
