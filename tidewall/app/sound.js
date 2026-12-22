@@ -26,6 +26,8 @@ export function evictFor(ranks, rank) {
   for (let i = 0; i < ranks.length; i++) if (ranks[i] < rank && (low < 0 || ranks[i] < ranks[low])) low = i;
   return low;
 }
+// [heat added, music duck depth] per effect: fighting brightens the music, big hits dip it
+const HEAT = { cannonOwn: [0.05, 0], cannonShip: [0.02, 0], bombBlast: [0.08, 0.15], bigBombBlast: [0.25, 0.45], wallBroken: [0.15, 0.25] };
 export const CROSSFADE_SEC = 1;               // R3: about 1 s between two pieces of music
 export const DUCK = 0.35;                     // AUTHORED: the ambience bus in battle (-9 dB)
 export const SYNTH_VOLUME = 0.45;             // the original host's "normal" synth level (measured there)
@@ -70,7 +72,12 @@ export class SoundPlayer {
     this.master = this.ctx.createGain();
     this.master.connect(this.limiter).connect(this.ctx.destination);
     this.bus = {};
-    for (const b of Object.keys(BUSES)) { this.bus[b] = this.ctx.createGain(); this.bus[b].connect(this.master); }
+    for (const b of Object.keys(BUSES)) { this.bus[b] = this.ctx.createGain(); if (b !== 'music') this.bus[b].connect(this.master); }
+    // LAYERED REACTIVE MUSIC (G45-7): the music opens up with the fight (a low-pass that brightens, a swell) and ducks under big hits
+    this.mfilter = this.ctx.createBiquadFilter(); this.mfilter.type = 'lowpass'; this.mfilter.frequency.value = 2600; this.mfilter.Q.value = 0.5;
+    this.mduck = this.ctx.createGain();
+    this.bus.music.connect(this.mfilter).connect(this.mduck).connect(this.master);
+    this.heat = 0; this.heatAt = 0;
     this.settings = { ...SETTINGS_DEFAULT, ...settings };
     this.buffers = new Map();          // file -> AudioBuffer
     // LAZY files (soundbank `lazy`: the long music and the mood beds, 11-11): fetched at load and kept COMPRESSED (raw), decoded
@@ -211,6 +218,7 @@ export class SoundPlayer {
     src.connect(g).connect(this.bus[s.bus]);
     src.start();
     this._started(key, src);
+    this._react(key);
     return true;
   }
 
@@ -227,6 +235,12 @@ export class SoundPlayer {
     return true;
   }
 
+  /** Fighting raises the heat (the music brightens and swells with it); a big hit ducks the music for a beat. */
+  _react(key) {
+    const H = HEAT[key]; if (!H) return;
+    this.heat = Math.min(1.2, this.heat + H[0]);
+    if (H[1]) { const t = this.ctx.currentTime, g = this.mduck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(1 - H[1], t, 0.015); g.setTargetAtTime(1, t + 0.2, 0.3); }
+  }
   _started(key, src) { this.tickVoices.push({ key, rank: VOICE_RANK[key] || 0, src }); this._count(key); }
 
   /** A sound of the ported Synth that the soundbank keeps on purpose. Counted as "synth:<Sfx name>". */
@@ -352,6 +366,8 @@ export class SoundPlayer {
   /** Each animation frame: what is on screen decides the music (crossfaded) and whether the ambience is ducked; the sea bed runs
    *  under everything and a gull calls now and then. Nothing starts before the browser lets audio run. */
   update(scene) {
+    { const t = this.ctx.currentTime, dt = Math.min(0.1, Math.max(0, t - this.heatAt)); this.heatAt = t; this.heat = Math.max(0, this.heat - dt * 0.12);
+      const x = Math.min(1, this.heat); this.mfilter.frequency.setTargetAtTime(2600 + 9400 * x, t, 0.25); }
     this.musicKey = scene.music;
     if (scene.duck !== this.duck) { this.duck = scene.duck; this.applySettings(0.5); }
     if (this.ctx.state !== 'running' || !this.loaded) return;
