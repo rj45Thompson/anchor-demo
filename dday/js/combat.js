@@ -389,6 +389,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     },
     mark(b, on, range = Infinity) {
       let n = 0;
+      const IW = innerWidth, IH = innerHeight, tanHalf = Math.tan(camera.fov * Math.PI / 360);   // read once: each read can flush layout
       if (on) for (const e of b.enemies) {
         if (e.state === 'down' || n >= marks.length) continue;
         // in the murk only the close ones are marked, and anyone who is shooting
@@ -398,7 +399,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         const d = -v.z;
         p.project(camera);
         if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) continue;
-        const size = Math.min(230, Math.max(46, 13 / d * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.25));
+        const size = Math.min(230, Math.max(46, 13 / d * IH / (2 * tanHalf) * 1.25));
         const el = marks[n++];
         el.hidden = false;
         // every style write costs a style recalculation: only write what changed, in whole pixels
@@ -406,7 +407,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         if (el.__sz !== sz) { el.__sz = sz; el.style.width = sz + 'px'; el.style.height = Math.round(sz * 0.7) + 'px'; }
         // a slow pulse far off, quickening as he closes; the far ones are a little fainter, the near ones solid
         if (el.__dur !== dur) { el.__dur = dur; el.style.animationDuration = dur; }
-        const tf = `translate(${Math.round((p.x + 1) / 2 * innerWidth - sz / 2)}px, ${Math.round((1 - p.y) / 2 * innerHeight - sz * 0.35)}px)`;
+        const tf = `translate(${Math.round((p.x + 1) / 2 * IW - sz / 2)}px, ${Math.round((1 - p.y) / 2 * IH - sz * 0.35)}px)`;
         if (el.__tf !== tf) { el.__tf = tf; el.style.transform = tf; }
         const t = Math.round(Math.hypot(...e.p) / 10) * 10 + ' m';
         if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;

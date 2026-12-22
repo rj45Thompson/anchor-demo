@@ -21,6 +21,6 @@ with sync_playwright() as p:
     pg.wait_for_function('__dday.battle.enemies.length >= 3', timeout=180000); pg.wait_for_timeout(1500)
     r = pg.evaluate(COUNT); print('scene budget:', r)
     b.close()
-ok = r['tris'] < 520_000 and r['instancedTris'] < 5_000 and r['items'] < 400
-print('ok  ' if ok else 'FAIL', 'triangles under 520k, instanced triangles under 5k, draw items under 400 (measured 446k, 96, 332; before the formation LODs it was 1.62M)')
+ok = r['tris'] < 520_000 and r['instancedTris'] < 5_000 and r['items'] < 150
+print('ok  ' if ok else 'FAIL', 'triangles under 520k, instanced triangles under 5k, draw items under 150 (measured 446k, 96, 120; before the LODs and merges: 1.62M triangles, 332 items)')
 sys.exit(0 if ok else 1)

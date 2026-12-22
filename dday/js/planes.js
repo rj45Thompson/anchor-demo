@@ -17,6 +17,7 @@ const MODELLED = {
 };
 // low-detail twins (about a fifth of the triangles, 512 px skin) for the ships and escorts that fly in formation, where nobody can count rivets.
 // The gunner's own ship, the enemy fighters and every cutscene hero keep the full models.
+import {mergeGroup} from './merge.js';
 const LOD = {b17: 'dday-b17-lod.glb', b24: 'dday-b24-lod.glb', p47: 'dday-escort-fighter-lod.glb', spitfire: 'dday-spitfire-lod.glb'};
 const models = new Map();
 // The modelled propellers cannot turn, so they come off: every triangle of blade ahead of the cowling and outside the spinner is dropped.
@@ -88,8 +89,8 @@ export async function loadModels() {
     const root = new THREE.Group();
     root.add(scene);
     removeProps(kind, root, m.span);
-    paintMarkings(kind, root, m.span);
-    models.set(key, root);
+    if (!key.endsWith('#lod')) paintMarkings(kind, root, m.span);   // the formation is too far off to read a star: its decals are four draw items a ship
+    models.set(key, key.endsWith('#lod') ? mergeGroup(root) : root);
   }));
 }
 

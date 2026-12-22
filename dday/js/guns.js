@@ -1,6 +1,7 @@
 // What the gunner sees of the mount (frame, barrels, belt, muzzle flash) and the rounds in the air.
 import * as THREE from 'three';
 import {GUN} from './rules.js';
+import {mergeGroup} from './merge.js';
 
 const steel = new THREE.MeshStandardMaterial({color: 0x2b2d2c, roughness: 0.42, metalness: 0.85});
 const frameMat = new THREE.MeshStandardMaterial({color: 0x454a2e, roughness: 0.7, metalness: 0.35});
@@ -58,7 +59,7 @@ function receiver(s) {
     const a = i * 0.155, l = part(new THREE.BoxGeometry(0.044, 0.026, 0.125), chuteMat, s * (0.052 + Math.sin(a) * 0.23), 0.018 - (1 - Math.cos(a)) * 0.23, 0.035);
     l.rotation.z = -s * a;
   }
-  return g;
+  return mergeGroup(g);
 }
 
 function bar(a, b, r, mat) {
@@ -94,10 +95,12 @@ export function makeMount(camera) {
   for (const s of [-1, 1]) {
     const g = new THREE.Group(); g.position.set(s * 0.335, -0.235, -0.5);
     g.add(receiver(s));
-    const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.62, 28, 1, true), sleeveMat); jacket.rotation.x = Math.PI / 2; jacket.position.z = -0.5; g.add(jacket);
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.64, 12), barrelMat); core.rotation.x = Math.PI / 2; core.position.z = -0.5; g.add(core);
-    for (const z of [-0.19, -0.81]) { const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.035, 20), steel); collar.rotation.x = Math.PI / 2; collar.position.z = z; g.add(collar); }
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 10), barrelMat); tube.rotation.x = Math.PI / 2; tube.position.z = -1.02; g.add(tube);
+    const barrel = new THREE.Group();   // fixed parts of the barrel and its jacket: baked to one mesh per material
+    const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.62, 28, 1, true), sleeveMat); jacket.rotation.x = Math.PI / 2; jacket.position.z = -0.5; barrel.add(jacket);
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.64, 12), barrelMat); core.rotation.x = Math.PI / 2; core.position.z = -0.5; barrel.add(core);
+    for (const z of [-0.19, -0.81]) { const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.035, 20), steel); collar.rotation.x = Math.PI / 2; collar.position.z = z; barrel.add(collar); }
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 10), barrelMat); tube.rotation.x = Math.PI / 2; tube.position.z = -1.02; barrel.add(tube);
+    g.add(mergeGroup(barrel));
     const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0}));
     f.position.set(0, 0, -1.33); f.scale.setScalar(0.55); g.add(f); flashes.push(f);
     // three crossed tongues of flame out of the muzzle, and the light they throw back on the guns
@@ -108,10 +111,12 @@ export function makeMount(camera) {
     g.add(fire); tongues.push(fire);
     const lt = new THREE.PointLight(0xffa445, 0, 3.2, 1.6); lt.position.set(-s * 0.1, 0.1, -1.0); g.add(lt); lights.push(lt);
     // the belt climbing into the feed
+    const belt = new THREE.Group();
     for (let i = 0; i < 11; i++) {
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), brass);
-      c.rotation.x = Math.PI / 2; c.position.set(s * (0.055 + i * 0.019), 0.035 - i * i * 0.0028, 0.04); g.add(c);
+      c.rotation.x = Math.PI / 2; c.position.set(s * (0.055 + i * 0.019), 0.035 - i * i * 0.0028, 0.04); belt.add(c);
     }
+    g.add(mergeGroup(belt));
     root.add(g); guns.push(g);
   }
   // one frame per station: what the windows of that position look like
@@ -143,7 +148,7 @@ export function makeMount(camera) {
     const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.2), frameMat); sill.position.set(0, -0.7, -0.72); f.add(sill);
     frames.tail = f;
   }
-  for (const f of Object.values(frames)) root.add(f);
+  for (const [k, f] of Object.entries(frames)) { frames[k] = mergeGroup(f); root.add(frames[k]); }
   // a little light inside, or the frames are black against the dawn
   const lamp = new THREE.PointLight(0xffc890, 0.55, 3, 1.6); lamp.position.set(0, 0.15, -0.25); root.add(lamp);
   let kick = [0, 0], flip = 0;
