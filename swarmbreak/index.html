@@ -374,8 +374,10 @@ function breakable(root3) {
       sh.fragmentShader = 'varying vec3 vBossP; uniform vec3 uCut;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (uCut.x > .5 && vBossP.x > 1.05 && vBossP.y > 2.75) discard;
         if (uCut.y > .5 && vBossP.x < -1.05 && vBossP.y > 2.75) discard;
-        if (uCut.z > .5 && abs(vBossP.x) < .8 && vBossP.y > 5.25) discard;`);
+        if (uCut.z > .5 && abs(vBossP.x) < .8 && vBossP.y > 5.25) discard;`).replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (!gl_FrontFacing) gl_FragColor = vec4(.30, .045, .035, 1.);   // the inside of the shell seen through a torn-off limb is a solid raw stump, never empty air`);
     };
+    o.material.side = T.DoubleSide; o.material.transparent = false; o.material.depthWrite = true;
     o.material.customProgramCacheKey = () => 'tank-breakable';
   });
 }
