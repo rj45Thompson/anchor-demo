@@ -74,9 +74,10 @@ button.sel:active,button.go:active{border-image-source:url(ui/plate-gold-down.sv
 @media (max-height:480px) and (orientation:landscape){
  #app{grid-template-columns:122px minmax(0,1fr);gap:6px;padding:6px}body.touch #app{padding-right:216px}#stage,#hud{grid-column:auto}#stage{grid-column:2}#hud{grid-column:1}
  #hud{gap:4px}.seat{min-height:52px;font-size:13px;padding:2px 5px}.seat b{font-size:14px}.seat .pips i{width:12px;height:12px}.seat .pt{font-size:18px;top:20px;right:6px}
- #side{display:none}#how{max-height:30vh;overflow:auto}#cover{gap:6px;padding-top:44px}#cover button{min-height:64px}
+ #side{display:none}#how{max-height:none;font-size:13px;line-height:1.2}#how p{margin:3px 0}#cover{gap:4px;padding:6px}#cover h1{font-size:clamp(20px,9vh,34px)}#cover .sub{font-size:12px;margin:0}#cover button{min-height:44px;padding-top:4px;padding-bottom:4px}
 }
 </style>
+<link rel="preload" as="image" href="ui/pip.svg"><link rel="preload" as="image" href="ui/pip-off.svg">
 </head>
 <body>
 <div id="app">
