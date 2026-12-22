@@ -2,10 +2,12 @@
 // touching the TV. Three ways it happens on a couch: the page reloads, the screen locks and unlocks, and the tab is
 // closed and the QR scanned again. Two phones on the real relay (the guitar page served from this checkout).
 //   node jukebox/tests/rejoin.browser.mjs        (env PW, CHROME as couch.browser.mjs; REAL=1 for the live site + live page)
+import { PHONEPAD_RELAY } from "../../gameui/relay-url.js";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, extname } from "node:path";
+const RELAY_HOST_RE = new URL(PHONEPAD_RELAY).hostname.replace(/\./g, "\\.");
 
 const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW, "x.js")).href : import.meta.url);
 let pw;
@@ -41,7 +43,7 @@ try {
   const ctxs = [];
   for (let i = 0; i < 2; i++) {
     const c = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
-    if (process.env.REAL !== "1") await c.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, fromDisk((p) => "jukebox/phone/" + (p === "/guitar" ? "guitar.html" : p.slice(1))));
+    if (process.env.REAL !== "1") await c.route(new RegExp(RELAY_HOST_RE + String.raw`\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)`), fromDisk((p) => "jukebox/phone/" + (p === "/guitar" ? "guitar.html" : p.slice(1))));
     ctxs.push(c);
   }
   const p1 = await openPad(ctxs[0]);
@@ -129,7 +131,7 @@ try {
   await game.evaluate(() => { const b = document.getElementById("quit"); b.click(); if (window.jukebox.running) b.click(); });
   await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
   const c3 = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
-  if (process.env.REAL !== "1") await c3.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, fromDisk((p) => "jukebox/phone/" + (p === "/guitar" ? "guitar.html" : p.slice(1))));
+  if (process.env.REAL !== "1") await c3.route(new RegExp(RELAY_HOST_RE + String.raw`\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)`), fromDisk((p) => "jukebox/phone/" + (p === "/guitar" ? "guitar.html" : p.slice(1))));
   await openPad(c3);
   await game.waitForFunction(() => window.jukebox.known.has(3), null, { timeout: 15000, polling: 200 }).catch(() => {});
   await game.evaluate(() => document.getElementById("again").focus());
@@ -163,7 +165,7 @@ try {
   // a fifth person tries to scan in: four is the most, and they are told so
   const extra = async () => {
     const c = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
-    if (process.env.REAL !== "1") await c.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, fromDisk((p) => "jukebox/phone/" + (p === "/guitar" ? "guitar.html" : p.slice(1))));
+    if (process.env.REAL !== "1") await c.route(new RegExp(RELAY_HOST_RE + String.raw`\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)`), fromDisk((p) => "jukebox/phone/" + (p === "/guitar" ? "guitar.html" : p.slice(1))));
     const p = await c.newPage();
     await p.goto(url, { waitUntil: "domcontentloaded" });
     await p.waitForFunction(() => !document.getElementById("pad").hidden || /full/i.test(document.getElementById("joinMsg").textContent), null, { timeout: 25000, polling: 200 }).catch(() => {});

@@ -1,5 +1,6 @@
 // Two gunners in one bomber, on one big screen: the top turret on the left, the tail on the right. A phone that scans the QR code
 // is a gamepad (our PhonePad relay); a seat with no phone is the mouse and keyboard at the PC.
+import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
 import * as THREE from 'three';
 import {texture, screenUV, vec2, vec4, select, abs} from 'three/tsl';
 import {STATIONS, clampAim, slew, dirOf, newGun, stepGun, GUN} from './rules.js';
@@ -7,7 +8,7 @@ import {makeMount} from './guns.js';
 import {makeSight} from './sight.js';
 import {workJam, dirFrom, PATH, CLUTCH} from './jam.js';
 
-const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+const RELAY = PHONEPAD_RELAY;
 export const SEATS = ['top', 'tail'];
 
 // what a gunner with a jammed gun is told, in the few words his plate has room for

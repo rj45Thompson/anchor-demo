@@ -1,7 +1,8 @@
+import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
 import { propFit, preloadModels, gemClone, models, layoutBoards, T, createStage, roundedBox, box, faceTex, fighter, poseFighter, FIGHTERS, upgradeFighter } from '../shared/stage.js';
 import { initUI, buildMenu, Sfx, bindUnlock } from '../shared/ui.js';
 initUI(); bindUnlock();
-const C = GemCore, $ = (i) => document.getElementById(i), RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+const C = GemCore, $ = (i) => document.getElementById(i), RELAY = PHONEPAD_RELAY;
 const PAL = [0xff7a8a, 0x5fd8a8, 0x66b6ff, 0xffd166];
 let cfg = { hu: 1, ai: 1, lv: 2 }, G = null, humans = [], over = null, paused = false, phones = null, acc = 0, last = 0, flash = 0, camShake = 0, boards = [];
 const KEYMAP = [{ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rot', ArrowDown: 'down', Space: 'hard', KeyZ: 'rotccw' }, { KeyA: 'left', KeyD: 'right', KeyW: 'rot', KeyS: 'down', KeyF: 'hard' }];

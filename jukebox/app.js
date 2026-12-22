@@ -3,6 +3,7 @@
 //
 // Everything with a rule in it lives in js/ and is tested in Node. This file is the
 // wiring: DOM, the relay, the microphone, and the frame.
+import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import { buildGems, parseSong } from "./js/chart.js";
 import {
   STAR_NEEDED, activateStar, activeMultiplier, advance, createPlay,
@@ -34,7 +35,7 @@ import { A as PAD_A, B as PAD_B, X as PAD_X, Y as PAD_Y, START as PAD_START, cre
 // may replace the real one.
 const RELAY = (() => {
   const r = new URLSearchParams(location.search).get("relay");
-  return r && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(r) ? r : "https://phonepad-relay.tami-play.workers.dev";
+  return r && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(r) ? r : PHONEPAD_RELAY;
 })();
 // ?split=off keeps every player on one shared highway, as before the split screen.
 const noSplit = new URLSearchParams(location.search).get("split") === "off";

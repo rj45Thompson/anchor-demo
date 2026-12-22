@@ -7,7 +7,8 @@
 // shows it and keyboard and gamepads keep working (use case alternate path 2b). Nothing is retried behind the player's back.
 
 /** The relay this page uses: ONE constant. The relay only accepts pages from the origins it lists (its HOST_ORIGINS). */
-export const PHONEPAD_RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
+export { PHONEPAD_RELAY };
 
 export class Phones {
   constructor(seats) {

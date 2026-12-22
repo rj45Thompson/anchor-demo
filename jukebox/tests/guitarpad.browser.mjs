@@ -4,6 +4,7 @@
 // skin, the top-right skin picker, the Scripted skin following each player (fire on a streak, chicken on misses),
 // and that a hand-picked skin stays.
 //   node jukebox/tests/guitarpad.browser.mjs [seconds] [screenshot-dir]     (env as couch.browser.mjs)
+import { PHONEPAD_RELAY } from "../../gameui/relay-url.js";
 import { createRequire } from "node:module";
 import { readFile, mkdir } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -20,7 +21,7 @@ const LIVE = process.env.LOCAL_RELAY ? process.env.LOCAL_RELAY + "/anchor-demo/"
 // and the room's QR points at it, nothing is substituted. Otherwise the deployed relay, with its page requests answered
 // from these files.
 const LOCAL = process.env.LOCAL_RELAY || null;
-const RELAY = LOCAL ? LOCAL + "/" : "https://phonepad-relay.tami-play.workers.dev/";
+const RELAY = LOCAL ? LOCAL + "/" : PHONEPAD_RELAY + "/";
 const SECONDS = Number(process.argv[2] || 30);
 const SHOT_DIR = process.argv[3] || null;
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";

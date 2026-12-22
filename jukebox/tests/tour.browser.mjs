@@ -2,10 +2,12 @@
 // (two phones on the real relay), then the menu and a song on a landscape phone by itself. Writes numbered
 // screenshots to <dir> and fails only on a page error; judging the pictures is the reader's job.
 //   node jukebox/tests/tour.browser.mjs <screenshot-dir>      (env PW, CHROME as couch.browser.mjs)
+import { PHONEPAD_RELAY } from "../../gameui/relay-url.js";
 import { createRequire } from "node:module";
 import { readFile, mkdir } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, extname } from "node:path";
+const RELAY_HOST_RE = new URL(PHONEPAD_RELAY).hostname.replace(/\./g, "\\.");
 
 const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW, "x.js")).href : import.meta.url);
 let pw;
@@ -41,7 +43,7 @@ try {
   for (let i = 0; i < 2; i++) {
     const c = await b.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
     // the phone guitar from this checkout (the room's socket is the real relay)
-    await c.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, async (r) => {
+    await c.route(new RegExp(RELAY_HOST_RE + String.raw`\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)`), async (r) => {
       const n = new URL(r.request().url()).pathname.slice(1), f = n === "guitar" ? "guitar.html" : n;
       await r.fulfill({ body: await readFile(join(ROOT, "jukebox", "phone", f)), contentType: T[extname(f)] || "application/octet-stream" });
     });

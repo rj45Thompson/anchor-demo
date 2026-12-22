@@ -134,7 +134,8 @@ Seats=4</code></pre>
 </ul>
 </main>
 <script type="module">
-const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
+const RELAY = PHONEPAD_RELAY;
 const $ = (id) => document.getElementById(id);
 const seatsEl = $('seats');
 const SEATS = 4;

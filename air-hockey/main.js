@@ -1,5 +1,6 @@
 // Four Corners Air Hockey: the page. Rules live in core.mjs (headless, tested); this file draws them and feeds each seat ONE target point:
 //   keyboard / gamepad / phone pad (relay) -> stickTarget, touch pad / mouse -> touchTarget or a table point, camera hand -> cameraTarget.
+import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -15,7 +16,7 @@ const COLORS = ['#e0703f', '#4aa3b5', '#e8c04a', '#8bb35a'], PU_NAME = { multi: 
 const PAD_TINT = COLORS.map((c) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.18)), PAD_ICE = new THREE.Color('#bfe8f0');
 const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer:fine)').matches;
 const LOW = Q.get('low') === '1' || TOUCH || Math.min(innerWidth, innerHeight) < 520 || (() => { try { return localStorage.getItem('ah-low') === '1'; } catch (e) { return false; } })();
-const relayQ = Q.get('relay'), RELAY = relayQ && /^http:\/\/(127\.0\.0\.1|localhost):\d+(\/|$)/.test(relayQ) ? relayQ.replace(/\/$/, '') : 'https://phonepad-relay.tami-play.workers.dev';   // only a local test relay may replace the real one
+const relayQ = Q.get('relay'), RELAY = relayQ && /^http:\/\/(127\.0\.0\.1|localhost):\d+(\/|$)/.test(relayQ) ? relayQ.replace(/\/$/, '') : PHONEPAD_RELAY;   // only a local test relay may replace the real one
 const t3 = (x, y) => [x - 50, 50 - y];                       // table world (x right, y up the page from seat 0) -> three (x, z)
 if (TOUCH) document.body.classList.add('touch');
 let S = null, mode = 'cover', human = [false, false, false, false], names = [], skills = [], hub = null, lock = null, setup = null, phones = null, camTarget = null;

@@ -2,6 +2,7 @@
 // A minigame module = { id, name, rule, controls, secs, make(seed,n) -> core }.  core (headless, deterministic):
 //   core.step(dt, inputs)   inputs[i] = { a:bool(just pressed), h:bool(held), x:-1..1, y:-1..1 }  (bots write the same shape via core.bot(i,rng,t))
 //   core.score[i] (number), core.done (bool), core.state (plain data for render), core.bot(i,t,rng)
+import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 export function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 export const SEATS = 4;
 export const COLORS = ['#ff5a3c', '#2f9bff', '#ffd23a', '#3ddc84'];
@@ -69,7 +70,7 @@ export class Sfx {
 }
 
 // ---- phones as pads: the same PhonePad relay the other games use; each phone is an ordinary standard-layout gamepad ----
-export const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+export const RELAY = PHONEPAD_RELAY;
 export async function startPhones(labels) { const { PhonePad } = await import(RELAY + '/phonepad-host.js'); return PhonePad.start({ relay: RELAY, layout: 'pad', seats: SEATS, labels }); }
 
 // Latch: counts presses between frames, consumed once per frame, so a quick tap (or several) between two slow frames is never lost.

@@ -3,17 +3,19 @@
 // highways (a split screen) by touching the real buttons on the relay's controller page. Checks that each phone is
 // its own seat, each highway clears only its own player's gems, both score, and both reach the results.
 //
-// It needs the network (the relay at phonepad-relay.tami-play.workers.dev). The relay only opens rooms for the
+// It needs the network (the PhonePad relay, see gameui/relay-url.js). The relay only opens rooms for the
 // site's own address, so this checkout is served to the browser under https://rj45thompson.github.io/anchor-demo/
 // (every request to that address is answered from these files; nothing is fetched from the live site).
 //   node jukebox/tests/couch.browser.mjs [seconds] [screenshot-dir]
 // Env: CHROME = path to Chrome (default: the usual Windows install), PW = a folder with playwright-core installed,
 // LEVEL = easy | medium | hard (default easy, the three-fret level), REAL=1 to test the live site as deployed,
 // LAG_MS and TV_DELAY_MS (below) for a TV that shows the game late.
+import { PHONEPAD_RELAY } from "../../gameui/relay-url.js";
 import { createRequire } from "node:module";
 import { readFile, mkdir } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, extname } from "node:path";
+const RELAY_HOST_RE = new URL(PHONEPAD_RELAY).hostname.replace(/\./g, "\\.");
 
 const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW, "x.js")).href : import.meta.url);
 let pw;
@@ -101,7 +103,7 @@ try {
   for (let i = 0; i < 2; i++) {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     // the phone guitar's files from this checkout too (the socket is still the real relay), unless REAL=1
-    if (process.env.REAL !== "1") await ctx.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, async (route) => {
+    if (process.env.REAL !== "1") await ctx.route(new RegExp(RELAY_HOST_RE + String.raw`\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)`), async (route) => {
       const name = new URL(route.request().url()).pathname.slice(1);
       const file = name === "guitar" ? "guitar.html" : name;
       await route.fulfill({ status: 200, body: await readFile(join(ROOT, "jukebox", "phone", file)), contentType: TYPES[extname(file)] || "application/octet-stream" });

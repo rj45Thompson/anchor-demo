@@ -1,6 +1,7 @@
 // Phones as controllers, over our existing PhonePad relay (the same one Juke Box Legend, D-Day and Suds & Thunder use).
 // The relay hands each phone a seat number; here a seat is given to a player, and keeps that player through locks and reloads.
-export const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
+export const RELAY = PHONEPAD_RELAY;
 
 export async function openPhones(labels) {
   const { PhonePad } = await import(`${RELAY}/phonepad-host.js`);

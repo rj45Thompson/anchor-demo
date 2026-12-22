@@ -1,4 +1,5 @@
 // Suds & Thunder: the loop, the input, the HUD and the menus.
+import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import * as C from './core.js';
 import {View, loadCast, upgradeCast} from './view.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
@@ -423,7 +424,7 @@ function showMatch(winner) {
 }
 
 // ---- phones as controllers: a QR code on this screen, a gamepad on each phone ----
-const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+const RELAY = PHONEPAD_RELAY;
 async function showPhones() {
   panel(`<h2>Phones as pads</h2><p>Put this on the big screen. Each player scans the code and their phone becomes their gamepad.</p>
     <div id="qrbox"><canvas id="qr" hidden></canvas><b id="qrcode"></b></div>
