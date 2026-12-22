@@ -32,7 +32,7 @@ export function createOnline(opts) {
 // The page's own colour variables where it has them (index.html :root, as sales_chat.js uses them), the same defaults otherwise.
 // Every rule sits under .hol, so nothing here styles the page and the page's bare-element rules reach in as little as possible.
 const CSS = `
-.hol{box-sizing:border-box;width:min(380px,100%);font:14px/1.45 "Open Sans",system-ui,sans-serif;color:var(--ink,#fefefe);background:var(--panel,rgba(16,16,16,.92));border:1px solid var(--line,rgba(254,254,254,.13));border-radius:14px;backdrop-filter:blur(6px);overflow:hidden}
+.hol{box-sizing:border-box;width:min(380px,100%);font:14px/1.45 "Chakra Petch",system-ui,sans-serif;color:var(--ink,#fefefe);background:var(--panel,rgba(16,16,16,.92));border:1px solid var(--line,rgba(254,254,254,.13));border-radius:14px;backdrop-filter:blur(6px);overflow:hidden}
 .hol *{box-sizing:border-box}
 .hol [hidden]{display:none!important}
 .hol button{font:inherit;font-size:13px;font-weight:700;color:inherit;background:rgba(255,255,255,.08);border:1px solid var(--line,rgba(254,254,254,.13));border-radius:9px;padding:7px 12px;cursor:pointer;min-height:36px}

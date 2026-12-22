@@ -24,15 +24,15 @@ html.touchui header>button.pill,html.touchui header>span.pill{display:none!impor
 html.touchui #dhow{display:none!important}
 #dgear{display:none}
 html.touchui #dgear{display:flex;align-items:center;justify-content:center;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));width:${THUMB}px;height:${THUMB}px;padding:0;border-radius:16px;
-  background:rgba(14,16,20,.88);border:2px solid rgba(255,255,255,.35);color:#fff;font:800 13px/1 'Open Sans',system-ui,sans-serif;letter-spacing:.02em;touch-action:manipulation}
+  background:rgba(14,16,20,.88);border:2px solid rgba(255,255,255,.35);color:#fff;font:800 13px/1 'Chakra Petch',system-ui,sans-serif;letter-spacing:.02em;touch-action:manipulation}
 html.touchui #dgear:active{background:var(--accent)}
 html.touchui #auto{top:calc(8px + env(safe-area-inset-top,0px))!important;left:calc(${THUMB + 16}px + env(safe-area-inset-left,0px))!important;min-height:${THUMB}px;min-width:${THUMB + 24}px;padding:0 18px!important;font-size:16px!important;border-radius:16px;z-index:60}
 html.touchui #dset{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:8px}
 html.touchui #dset[hidden]{display:none}
-#dset .box{width:min(760px,100%);max-height:100%;overflow:auto;background:#14171c;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:12px 14px;box-sizing:border-box;color:#e8ecef;font-family:'Open Sans',system-ui,sans-serif}
+#dset .box{width:min(760px,100%);max-height:100%;overflow:auto;background:#14171c;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:12px 14px;box-sizing:border-box;color:#e8ecef;font-family:'Chakra Petch',system-ui,sans-serif}
 #dset h2{margin:0 0 8px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#ffb38f}
 #dset .rows{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#dset button{min-height:${THUMB}px;min-width:${THUMB}px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:#1f242b;color:#e8ecef;font:700 15px/1.15 'Open Sans',system-ui,sans-serif;padding:6px 10px;touch-action:manipulation}
+#dset button{min-height:${THUMB}px;min-width:${THUMB}px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:#1f242b;color:#e8ecef;font:700 15px/1.15 'Chakra Petch',system-ui,sans-serif;padding:6px 10px;touch-action:manipulation}
 #dset button[aria-pressed="true"]{border-color:#ffb38f;background:#2a2320}
 #dset .row2{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}#dset .row2 b{font-size:13px;letter-spacing:.06em;color:#a3abb0;margin-right:4px}
 #dset .seg{display:flex;gap:6px}#dset .seg button{width:${THUMB + 10}px;font-size:20px}#dset .seg button[aria-pressed="true"]{background:var(--accent);border-color:#ffb38f;color:#fff}

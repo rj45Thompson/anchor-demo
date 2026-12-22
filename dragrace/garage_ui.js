@@ -6,15 +6,15 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
 
 const CSS = `
-#ggarage{position:fixed;z-index:31;top:52px;left:150px;min-height:44px;padding:6px 14px;border-radius:12px;background:rgba(16,16,16,.88);border:1px solid #ffb38f;color:#fff;font:800 13px 'Open Sans',system-ui,sans-serif;letter-spacing:.06em;touch-action:manipulation}
+#ggarage{position:fixed;z-index:31;top:52px;left:150px;min-height:44px;padding:6px 14px;border-radius:12px;background:rgba(16,16,16,.88);border:1px solid #ffb38f;color:#fff;font:800 13px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;touch-action:manipulation}
 #ggarage i{font-style:normal;color:#ffd27a;margin-left:6px}#ggarage[hidden],body.dragover #ggarage,body:has(#dstart[hidden]) #ggarage{display:none}
 html.touchui #ggarage{display:none}
-#dgarage{position:fixed;inset:0;z-index:2147482100;display:flex;justify-content:flex-end;background:rgba(0,0,0,.35);font-family:'Open Sans',system-ui,sans-serif;color:#e8ecef}
+#dgarage{position:fixed;inset:0;z-index:2147482100;display:flex;justify-content:flex-end;background:rgba(0,0,0,.35);font-family:'Chakra Petch',system-ui,sans-serif;color:#e8ecef}
 #dgarage[hidden]{display:none}body:has(#dgarage:not([hidden])) #fsBack{display:none!important}
 #dgarage .gp{width:min(600px,100%);height:100%;display:flex;flex-direction:column;background:rgba(14,16,20,.97);border-left:1px solid rgba(255,255,255,.2);box-sizing:border-box}
 #dgarage .gh{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.14)}
-#dgarage .gh h2{margin:0;font-size:16px;letter-spacing:.14em;color:#ffb38f;flex:1}#dgarage .gcash{font:800 20px 'Open Sans',system-ui,sans-serif;color:#7dffa6}
-#dgarage button{min-height:56px;min-width:56px;border-radius:12px;border:2px solid rgba(255,255,255,.28);background:#1f242b;color:#e8ecef;font:800 14px/1.15 'Open Sans',system-ui,sans-serif;letter-spacing:.04em;padding:6px 12px;touch-action:manipulation}
+#dgarage .gh h2{margin:0;font-size:16px;letter-spacing:.14em;color:#ffb38f;flex:1}#dgarage .gcash{font:800 20px 'Chakra Petch',system-ui,sans-serif;color:#7dffa6}
+#dgarage button{min-height:56px;min-width:56px;border-radius:12px;border:2px solid rgba(255,255,255,.28);background:#1f242b;color:#e8ecef;font:800 14px/1.15 'Chakra Petch',system-ui,sans-serif;letter-spacing:.04em;padding:6px 12px;touch-action:manipulation}
 #dgarage button:disabled{opacity:.45}#dgarage button.buy{background:#f25827;border-color:#ffb38f;color:#fff}#dgarage button.buy:disabled{background:#3a2a24;border-color:#5a463d;color:#c9b8ae}
 #dgarage .tabs{display:flex;gap:8px;padding:8px 12px 0}#dgarage .tabs button{flex:1}#dgarage .tabs button[aria-pressed="true"]{background:#2a2320;border-color:#ffb38f}
 #dgarage .gl{flex:1;overflow:auto;padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
@@ -29,16 +29,16 @@ html.touchui #ggarage{display:none}
 #dgarage .gf button{min-width:140px}
 @media (orientation:portrait){#dgarage .gp{width:100%}#dgarage .gc{grid-template-columns:1fr}#dgarage .gc .ga{grid-column:1;grid-row:auto;flex-direction:row}#dgarage .gc .ga button{flex:1}}
 #dnos{display:none}body.hasnos #dnos{display:block}
-#dnos{position:fixed;z-index:32;right:16px;bottom:44px;width:84px;height:84px;border-radius:50%;border:3px solid #6fd3ff;background:radial-gradient(circle at 35% 30%,#2a5b78,#0e2431);color:#d8f3ff;font:900 18px/1.05 'Open Sans',system-ui,sans-serif;letter-spacing:.06em;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 3px rgba(111,211,255,.18),0 6px 14px rgba(0,0,0,.55)}
+#dnos{position:fixed;z-index:32;right:16px;bottom:44px;width:84px;height:84px;border-radius:50%;border:3px solid #6fd3ff;background:radial-gradient(circle at 35% 30%,#2a5b78,#0e2431);color:#d8f3ff;font:900 18px/1.05 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 3px rgba(111,211,255,.18),0 6px 14px rgba(0,0,0,.55)}
 #dnos small{display:block;font-size:10px;font-weight:700;opacity:.85;letter-spacing:.1em}
 #dnos.used{opacity:.4;filter:grayscale(1)}#dnos.on{background:radial-gradient(circle at 35% 30%,#bff0ff,#2aa8e0);color:#04202e;box-shadow:0 0 28px 8px rgba(111,211,255,.9)}
 body.dragover #dnos{display:none}
 .earn{margin:8px 0;padding:10px 14px;border-radius:12px;background:rgba(61,255,122,.08);border:1px solid rgba(125,255,166,.45);color:#e8ecef}
 .earn .big{display:flex;align-items:baseline;gap:10px}.earn .big b{font-size:26px;color:#7dffa6}.earn .big span{font-size:13px;color:#a3abb0}
 .earn ul{list-style:none;margin:6px 0 0;padding:0;font-size:13px;color:#c4cbd1}.earn li{display:flex;justify-content:space-between;gap:10px}
-.earn p{margin:6px 0 0;font-size:13px;color:#a3abb0}.earn .go2{margin-top:8px;min-height:56px;min-width:56px;width:100%;border-radius:12px;border:2px solid #ffb38f;background:#2a2320;color:#fff;font:800 15px 'Open Sans',system-ui,sans-serif;letter-spacing:.06em;touch-action:manipulation}
+.earn p{margin:6px 0 0;font-size:13px;color:#a3abb0}.earn .go2{margin-top:8px;min-height:56px;min-width:56px;width:100%;border-radius:12px;border:2px solid #ffb38f;background:#2a2320;color:#fff;font:800 15px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;touch-action:manipulation}
 .earn.none{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
-#dtestb{position:fixed;z-index:31;left:50%;top:calc(46px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:4px 14px;border-radius:99px;background:rgba(40,110,150,.9);color:#fff;font:800 12px 'Open Sans',system-ui,sans-serif;letter-spacing:.12em;pointer-events:none}
+#dtestb{position:fixed;z-index:31;left:50%;top:calc(46px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:4px 14px;border-radius:99px;background:rgba(40,110,150,.9);color:#fff;font:800 12px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.12em;pointer-events:none}
 #dtestb[hidden]{display:none}
 `;
 

@@ -44,11 +44,11 @@ floor.rotation.x = -Math.PI / 2; floor.position.z = -1; floor.receiveShadow = tr
 const wallTex = canvasTex(2048, 512, (g, w, h) => {
   const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#20252c'); grd.addColorStop(1, '#14171b'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
   g.fillStyle = '#f25827'; g.fillRect(0, h - 40, w, 10);
-  g.font = '800 58px "Open Sans", sans-serif'; g.fillStyle = '#fefefe'; g.textAlign = 'center';
+  g.font = '800 58px "Chakra Petch", sans-serif'; g.fillStyle = '#fefefe'; g.textAlign = 'center';
   g.fillText('DOC FEE’S BACK OFFICE', w * 0.25, 120); g.fillText('ALL FEES FINAL', w * 0.75, 120);
-  g.font = '700 30px "Open Sans", sans-serif'; g.fillStyle = '#a3abb0';
+  g.font = '700 30px "Chakra Petch", sans-serif'; g.fillStyle = '#a3abb0';
   g.fillText('MONTHLY QUOTA: YOUR WALLET', w * 0.25, 175); g.fillText('ASK ABOUT OUR EXTENDED WARRANTY', w * 0.75, 175);
-  g.fillStyle = '#e9ecef'; g.fillRect(w * 0.43, 220, w * 0.14, 190); g.fillStyle = '#c62828'; g.font = '800 26px "Open Sans", sans-serif'; g.fillText('FEES', w * 0.5, 255);
+  g.fillStyle = '#e9ecef'; g.fillRect(w * 0.43, 220, w * 0.14, 190); g.fillStyle = '#c62828'; g.font = '800 26px "Chakra Petch", sans-serif'; g.fillText('FEES', w * 0.5, 255);
   g.strokeStyle = '#c62828'; g.lineWidth = 8; g.beginPath(); g.moveTo(w * 0.445, 390); g.lineTo(w * 0.48, 340); g.lineTo(w * 0.51, 360); g.lineTo(w * 0.555, 270); g.stroke();
 });
 const wall = new THREE.Mesh(new THREE.PlaneGeometry(48, 12), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 }));
@@ -125,13 +125,13 @@ function hud() {
 }
 
 // paperwork and the undercoating cloud, drawn from the rules' own lists
-const paperTex = canvasTex(256, 180, (g, w, h) => { g.fillStyle = '#fbfbf5'; g.fillRect(0, 0, w, h); g.fillStyle = '#c62828'; g.font = '800 26px "Open Sans", sans-serif'; g.textAlign = 'center'; g.fillText('EXTENDED', w / 2, 60); g.fillText('WARRANTY', w / 2, 92); g.fillStyle = '#888'; for (let i = 0; i < 4; i++) g.fillRect(30, 115 + i * 14, w - 60, 4); });
+const paperTex = canvasTex(256, 180, (g, w, h) => { g.fillStyle = '#fbfbf5'; g.fillRect(0, 0, w, h); g.fillStyle = '#c62828'; g.font = '800 26px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.fillText('EXTENDED', w / 2, 60); g.fillText('WARRANTY', w / 2, 92); g.fillStyle = '#888'; for (let i = 0; i < 4; i++) g.fillRect(30, 115 + i * 14, w - 60, 4); });
 const paperMat = new THREE.MeshBasicMaterial({ map: paperTex, side: THREE.DoubleSide });
 const papers = new Map();
 // the undercoating: a few brown puffs with its name on them, as wide as the rules' reach (1.2 m either side)
 const cloud = new THREE.Group(), puffMat = new THREE.MeshStandardMaterial({ color: 0x5a4030, transparent: true, opacity: 0.6, roughness: 1 });
 for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22 + (i % 3) * 0.08, 16, 12), puffMat); m.position.set((i - 3) * 0.32, 0.2 * Math.sin(i * 1.7), 0.15 * Math.cos(i)); cloud.add(m); }
-const coatLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(512, 96, (g, w, h) => { g.font = '800 54px "Open Sans", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffd27a'; g.strokeStyle = '#000'; g.lineWidth = 8; g.strokeText('UNDERCOATING', w / 2, 66); g.fillText('UNDERCOATING', w / 2, 66); }), transparent: true }));
+const coatLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(512, 96, (g, w, h) => { g.font = '800 54px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffd27a'; g.strokeStyle = '#000'; g.lineWidth = 8; g.strokeText('UNDERCOATING', w / 2, 66); g.fillText('UNDERCOATING', w / 2, 66); }), transparent: true }));
 coatLabel.scale.set(1.6, 0.3, 1); coatLabel.position.y = 0.75; cloud.add(coatLabel);
 cloud.visible = false; scene.add(cloud);
 

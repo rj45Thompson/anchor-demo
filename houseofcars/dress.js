@@ -70,7 +70,7 @@ export function buildDressing(THREE, toThree, spline, dress, gates, gateGround, 
   root.userData.plain = plain;
   // a gantry over every gate: two pillars past the gate's ends and a beam with the lot's name on it, both faces
   const steel = new THREE.MeshStandardNodeMaterial({ color: 0x24272c, roughness: 0.4, metalness: 0.7 });
-  const banner = canvasTex(THREE, 1024, 128, (g, w, h) => { g.fillStyle = '#0d0f12'; g.fillRect(0, 0, w, h); g.fillStyle = '#f25827'; g.fillRect(0, h - 10, w, 10); g.font = '800 70px "Open Sans", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fefefe'; g.fillText('HOUSE OF CARS', w / 2, 88); });
+  const banner = canvasTex(THREE, 1024, 128, (g, w, h) => { g.fillStyle = '#0d0f12'; g.fillRect(0, 0, w, h); g.fillStyle = '#f25827'; g.fillRect(0, h - 10, w, 10); g.font = '800 70px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fefefe'; g.fillText('HOUSE OF CARS', w / 2, 88); });
   banner.anisotropy = anisotropy;
   const bannerMat = new THREE.MeshBasicNodeMaterial({ map: banner });   // one face each way, so the name reads the right way round from both
   gates.forEach((gate, i) => {

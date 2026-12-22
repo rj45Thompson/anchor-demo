@@ -261,7 +261,7 @@ class RingShooter {
     // the ring and the badge in the middle the rocks come out of
     g.lineWidth = 2 * s; g.strokeStyle = 'rgba(242,88,39,.35)'; g.setLineDash([6 * s, 10 * s]); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
     g.fillStyle = 'rgba(10,10,10,.75)'; g.strokeStyle = accent; g.beginPath(); g.arc(cx, cy, 30 * s, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#fefefe'; g.font = '800 ' + 13 * s + 'px "Open Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HOC', cx, cy);
+    g.fillStyle = '#fefefe'; g.font = '800 ' + 13 * s + 'px "Chakra Petch", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HOC', cx, cy);
     g.strokeStyle = '#c9cfd3'; g.lineWidth = 1.6 * s;
     for (const r of this.rocks) {
       g.beginPath();
@@ -277,7 +277,7 @@ class RingShooter {
       g.beginPath(); g.moveTo(16 * s, 0); g.lineTo(-10 * s, -10 * s); g.lineTo(-5 * s, 0); g.lineTo(-10 * s, 10 * s); g.closePath(); g.fill(); g.stroke(); g.restore();
     }
     // the score, the best, the lives; and the end
-    g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#fefefe'; g.font = '700 ' + 15 * s + 'px "Open Sans", system-ui, sans-serif';
+    g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#fefefe'; g.font = '700 ' + 15 * s + 'px "Chakra Petch", system-ui, sans-serif';
     const coarse = matchMedia('(pointer:coarse)').matches;
     if (!this.touched) {                                // idling: the invitation, in the middle of the field (UC-48.1)
       // UC-48.1 (the owner 11-09: "Making loading game more apparent.. play while it loads"): it was one small line in the corner. Now the
@@ -285,12 +285,12 @@ class RingShooter {
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches, pulse = still ? 1 : 0.75 + 0.25 * Math.sin(performance.now() / 350);
       const big = Math.min(30 * s, W / 13), y0 = cy + 44 * s;
       g.save(); g.textAlign = 'center'; g.textBaseline = 'top'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 8 * s;
-      g.globalAlpha = pulse; g.fillStyle = '#fff'; g.font = '800 ' + big + 'px "Open Sans", system-ui, sans-serif'; g.fillText('PLAY WHILE IT LOADS', cx, y0);
-      g.fillStyle = soft; g.font = '800 ' + Math.min(15 * s, W / 26) + 'px "Open Sans", system-ui, sans-serif';
+      g.globalAlpha = pulse; g.fillStyle = '#fff'; g.font = '800 ' + big + 'px "Chakra Petch", system-ui, sans-serif'; g.fillText('PLAY WHILE IT LOADS', cx, y0);
+      g.fillStyle = soft; g.font = '800 ' + Math.min(15 * s, W / 26) + 'px "Chakra Petch", system-ui, sans-serif';
       g.fillText(coarse ? 'TAP ANYWHERE TO START' : 'PRESS ← → OR CLICK TO START', cx, y0 + big * 1.35);
       g.restore(); g.textAlign = 'left'; g.textBaseline = 'top';
     } else g.fillText('SCORE ' + this.score.toLocaleString('en-CA'), 18 * s, H - 70 * s);
-    g.fillStyle = '#a3abb0'; g.font = '600 ' + 12 * s + 'px "Open Sans", system-ui, sans-serif';
+    g.fillStyle = '#a3abb0'; g.font = '600 ' + 12 * s + 'px "Chakra Petch", system-ui, sans-serif';
     g.fillText('YOUR BEST ' + Math.max(this.best, this.score).toLocaleString('en-CA') + (this.touched ? '   ' + '▲'.repeat(Math.max(0, this.lives)) : ''), 18 * s, H - 48 * s);
     g.fillText(coarse ? 'Drag to aim · hold to fire' : '← → or A D to move · Space to fire · Esc to stop', 18 * s, H - 30 * s);
   }

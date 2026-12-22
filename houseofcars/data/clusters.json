@@ -10,7 +10,7 @@
    "h": 310,
    "aspect_note": "five overlapping round dials, the largest in the centre",
    "look": {
-    "font": "'Open Sans', system-ui, sans-serif",
+    "font": "'Chakra Petch', system-ui, sans-serif",
     "face": "#0a0b0d",
     "face_hi": "#1e2024",
     "numerals": "#f4f4f4",
@@ -236,7 +236,7 @@
    "h": 330,
    "aspect_note": "Power Reserve left, the speedometer the largest in the centre, fuel and temperature right",
    "look": {
-    "font": "'Open Sans', system-ui, sans-serif",
+    "font": "'Chakra Petch', system-ui, sans-serif",
     "face": "#e8eaeb",
     "face_hi": "#ffffff",
     "numerals": "#121418",
@@ -401,7 +401,7 @@
    "h": 330,
    "aspect_note": "the Ghost's three in a black horseshoe sweep",
    "look": {
-    "font": "'Open Sans', system-ui, sans-serif",
+    "font": "'Chakra Petch', system-ui, sans-serif",
     "face": "#e8eaeb",
     "face_hi": "#ffffff",
     "numerals": "#121418",
@@ -571,7 +571,7 @@
    "h": 330,
    "aspect_note": "two large dials flanking a centre screen",
    "look": {
-    "font": "'Open Sans', system-ui, sans-serif",
+    "font": "'Chakra Petch', system-ui, sans-serif",
     "face": "#050506",
     "face_hi": "#191a1d",
     "numerals": "#f6f6f6",
@@ -765,7 +765,7 @@
    "h": 300,
    "aspect_note": "one screen: the speedometer ring left, the rev ring right (Sport), the road between",
    "look": {
-    "font": "'Open Sans', system-ui, sans-serif",
+    "font": "'Chakra Petch', system-ui, sans-serif",
     "face": "#000",
     "face_hi": "#000",
     "numerals": "#f2f2f2",
@@ -951,7 +951,7 @@
    "h": 300,
    "aspect_note": "one screen: the rev counter in the centre, a blue perspective panel either side, the speed large on the left",
    "look": {
-    "font": "'Open Sans', system-ui, sans-serif",
+    "font": "'Chakra Petch', system-ui, sans-serif",
     "face": "#000",
     "face_hi": "#0d0e11",
     "numerals": "#ffffff",

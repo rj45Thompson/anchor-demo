@@ -84,7 +84,7 @@ const CSSV = (n) => { const v = getComputedStyle(document.documentElement).getPr
 const PAL = { accent: CSSV('--accent'), soft: CSSV('--accent-soft'), ink: CSSV('--ink'), bg: CSSV('--bg'), bg2: CSSV('--bg2'), slate: CSSV('--slate') };   // UC-6.1
 // the panels are drawn once, so the face is awaited before the first one (UC-44.1: asked for now, awaited at the stands; until then the
 // renderer starts and the data arrives instead of waiting on the font)
-const fontsReady = Promise.all(['800 88px "Open Sans"', '700 32px "Open Sans"', '600 40px "Open Sans"'].map((f) => document.fonts.load(f)));
+const fontsReady = Promise.all(['800 88px "Chakra Petch"', '700 32px "Chakra Petch"', '600 40px "Chakra Petch"'].map((f) => document.fonts.load(f)));
 const jsonCache = new Map();                            // each data file is fetched once (the track preloads them behind the lot)
 // a file that does not come down (a dropped line, a 503 from the host) is asked for twice more before anybody is told; a 404 is not
 const httpError = (path, r) => Object.assign(new Error(path + ': HTTP ' + r.status), { permanent: r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429 });
@@ -446,9 +446,9 @@ function panelTexture(def, car) {
   const title = car ? car.name.replace(/([a-z])([A-Z])/g, '$1 $2') : def.title;
   const icon = car ? (car.drivable ? (car.name === 'OffroadCar' ? 'offroad' : 'coupe') : 'concept') : def.icon;
   drawIcon(g, icon, 868, 62, 108, PAL.accent);
-  g.fillStyle = PAL.soft; g.font = '700 32px "Open Sans", sans-serif'; g.fillText(kicker.toUpperCase(), 80, 102);
+  g.fillStyle = PAL.soft; g.font = '700 32px "Chakra Petch", sans-serif'; g.fillText(kicker.toUpperCase(), 80, 102);
   let tsize = 84;                                  // the title fits left of the icon (measured: 'Pick your body style' ran into it)
-  do { g.font = '800 ' + tsize + 'px "Open Sans", sans-serif'; tsize -= 2; } while (g.measureText(title).width > 770 && tsize > 48);
+  do { g.font = '800 ' + tsize + 'px "Chakra Petch", sans-serif'; tsize -= 2; } while (g.measureText(title).width > 770 && tsize > 48);
   g.fillStyle = PAL.ink; g.fillText(title, 76, 188);
   let lines = def.lines;
   if (car) {
@@ -456,10 +456,10 @@ function panelTexture(def, car) {
     lines = (car.drivable ? ['Max torque', 'Peak power', 'Top gear at redline', 'Drive'] : ['Length x width x height', 'Engine, gears, wheels'])
       .map((l) => { const s = pick(l); return s ? l + ': ' + s.value + (s.unit ? ' ' + s.unit : '') : null; }).filter(Boolean);
   }
-  g.font = '600 40px "Open Sans", sans-serif'; g.fillStyle = '#d9dddf';
+  g.font = '600 40px "Chakra Petch", sans-serif'; g.fillStyle = '#d9dddf';
   if (def.picks) def.picks.forEach((p, i) => { drawIcon(g, p.icon, 80, 252 + i * 74, 44, PAL.accent); g.fillText(p.label + '  →  ' + p.car.replace(/([a-z])([A-Z])/g, '$1 $2'), 146, 290 + i * 74); });
   else lines.forEach((l, i) => g.fillText(l, 80, 290 + i * 62));
-  g.fillStyle = PAL.soft; g.font = '600 24px "Open Sans", sans-serif'; g.fillText('HOUSE OF CARS · 3D LOT CONCEPT · UNOFFICIAL', 80, 556);
+  g.fillStyle = PAL.soft; g.font = '600 24px "Chakra Petch", sans-serif'; g.fillText('HOUSE OF CARS · 3D LOT CONCEPT · UNOFFICIAL', 80, 556);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
@@ -487,15 +487,15 @@ function salePanel(def) {
     kicker = 'In the showroom · not listed online'; title = def.unlisted.key === 'audi_s7' ? 'Audi S7' : def.unlisted.key;
     lines = ['No listing on houseofcars.com', 'on ' + readDay + ': no price shown.', ''];
   }
-  g.fillStyle = PAL.soft; g.font = '700 32px "Open Sans", sans-serif'; g.fillText(kicker.toUpperCase(), 80, 102);
-  let ts = 76; do { g.font = '800 ' + ts + 'px "Open Sans", sans-serif'; ts -= 2; } while (g.measureText(title).width > 770 && ts > 44);
+  g.fillStyle = PAL.soft; g.font = '700 32px "Chakra Petch", sans-serif'; g.fillText(kicker.toUpperCase(), 80, 102);
+  let ts = 76; do { g.font = '800 ' + ts + 'px "Chakra Petch", sans-serif'; ts -= 2; } while (g.measureText(title).width > 770 && ts > 44);
   g.fillStyle = PAL.ink; g.fillText(title, 76, 188);
-  g.font = '800 46px "Open Sans", sans-serif'; g.fillStyle = PAL.ink; g.fillText(lines[0], 80, 290);
-  g.font = '600 34px "Open Sans", sans-serif'; g.fillStyle = '#d9dddf';
+  g.font = '800 46px "Chakra Petch", sans-serif'; g.fillStyle = PAL.ink; g.fillText(lines[0], 80, 290);
+  g.font = '600 34px "Chakra Petch", sans-serif'; g.fillStyle = '#d9dddf';
   let el = lines[1]; while (g.measureText(el).width > 860 && el.length > 8) el = el.slice(0, -2);
   g.fillText(el === lines[1] ? el : el + '…', 80, 350); g.fillText(lines[2], 80, 404);
-  if (!def.model && def.kind === 'listing') { g.fillStyle = PAL.accent; g.font = '800 30px "Open Sans", sans-serif'; g.fillText(SOON.toUpperCase(), 80, 470); }   // UC-26
-  g.fillStyle = PAL.soft; g.font = '600 24px "Open Sans", sans-serif'; g.fillText('HOUSE OF CARS · 3D LOT CONCEPT · UNOFFICIAL', 80, 556);
+  if (!def.model && def.kind === 'listing') { g.fillStyle = PAL.accent; g.font = '800 30px "Chakra Petch", sans-serif'; g.fillText(SOON.toUpperCase(), 80, 470); }   // UC-26
+  g.fillStyle = PAL.soft; g.font = '600 24px "Chakra Petch", sans-serif'; g.fillText('HOUSE OF CARS · 3D LOT CONCEPT · UNOFFICIAL', 80, 556);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 // a car for sale in the race: its 3D model (Meshy's or hand-made), nose along the body's X, standing on the car's ground line and centred on its
@@ -547,8 +547,8 @@ function soonSign() {
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(10,10,10,.82)'; g.fillRect(0, 0, 1024, 256);
   g.strokeStyle = PAL.accent; g.lineWidth = 10; g.strokeRect(5, 5, 1014, 246);
-  g.textAlign = 'center'; g.fillStyle = '#fefefe'; g.font = '800 96px "Open Sans", sans-serif'; g.fillText('NO MODEL YET', 512, 120);
-  g.fillStyle = PAL.accent; g.font = '800 64px "Open Sans", sans-serif'; g.fillText('COMING SOON', 512, 210);
+  g.textAlign = 'center'; g.fillStyle = '#fefefe'; g.font = '800 96px "Chakra Petch", sans-serif'; g.fillText('NO MODEL YET', 512, 120);
+  g.fillStyle = PAL.accent; g.font = '800 64px "Chakra Petch", sans-serif'; g.fillText('COMING SOON', 512, 210);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 1.0), new THREE.MeshBasicNodeMaterial({ map: t, transparent: true, side: THREE.DoubleSide }));
   m.position.set(0, 1.4, 0); m.name = 'soon_sign'; return m;
@@ -638,7 +638,7 @@ async function pumpModels() {
 }
 function captionTex(text) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d');
-  g.fillStyle = 'rgba(10,10,10,.8)'; g.fillRect(0, 0, 1024, 96); g.fillStyle = PAL.soft; g.font = '700 46px "Open Sans", sans-serif'; g.textAlign = 'center'; g.fillText(text, 512, 64);
+  g.fillStyle = 'rgba(10,10,10,.8)'; g.fillRect(0, 0, 1024, 96); g.fillStyle = PAL.soft; g.font = '700 46px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.fillText(text, 512, 64);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // the car's own first listing photo (UC-18: the dealer's image server, which serves it to any page: Access-Control-Allow-Origin *)
@@ -1564,7 +1564,7 @@ let dragView = null;
 function dragBoard(text, w, h, bg, fg) {                    // a sign on the strip: a canvas texture, the page's own lettering
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  g.fillStyle = fg; g.font = '800 ' + Math.round(h * 0.52) + 'px "Open Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2);
+  g.fillStyle = fg; g.font = '800 ' + Math.round(h * 0.52) + 'px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 function buildDragStrip(scene) {
@@ -1620,7 +1620,7 @@ function buildDragStrip(scene) {
   { const c = wc.getContext('2d'), im = c.createImageData(1024, 128);
     for (let i = 0; i < 1024 * 128; i++) { const n = 150 + Math.random() * 26; im.data.set([n, n - 2, n - 6, 255], 4 * i); }
     c.putImageData(im, 0, 0); c.fillStyle = PAL.accent; c.fillRect(0, 0, 1024, 22);
-    c.fillStyle = 'rgba(20,20,20,.82)'; c.font = '800 54px "Open Sans", sans-serif'; c.textBaseline = 'middle'; const word = ONLY.on ? 'DRAG STRIP' : 'HOUSE OF CARS'; c.fillText(word, 40, 78); c.fillText(word, 552, 78); }
+    c.fillStyle = 'rgba(20,20,20,.82)'; c.font = '800 54px "Chakra Petch", sans-serif'; c.textBaseline = 'middle'; const word = ONLY.on ? 'DRAG STRIP' : 'HOUSE OF CARS'; c.fillText(word, 40, 78); c.fillText(word, 552, 78); }
   const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.RepeatWrapping; wt.anisotropy = 8; wt.repeat.set((END + behind) / 24, 1);
   for (const side of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(END + behind, STRIP.wall_top_m, STRIP.wall_thick_m), new THREE.MeshStandardNodeMaterial({ map: wt, roughness: 0.9, metalness: 0 }));

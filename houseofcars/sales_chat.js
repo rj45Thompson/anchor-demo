@@ -102,7 +102,7 @@
      The page can move it with --sales-chat-bottom and --sales-chat-top-phone. No element selectors: the page styles bare `header`
      (fixed, pointer-events:none), so everything here is a class under #salechat. */
   const CSS = `
-#salechat{position:fixed;left:16px;bottom:var(--sales-chat-bottom,100px);z-index:4;width:min(360px,calc(100vw - 32px));font:14px/1.45 "Open Sans",system-ui,sans-serif;color:var(--ink,#fefefe)}
+#salechat{position:fixed;left:16px;bottom:var(--sales-chat-bottom,100px);z-index:4;width:min(360px,calc(100vw - 32px));font:14px/1.45 "Chakra Petch",system-ui,sans-serif;color:var(--ink,#fefefe)}
 #salechat[hidden]{display:none}
 #salechat .sc-tab{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;background:var(--panel,rgba(16,16,16,.9));border:1px solid var(--line,rgba(254,254,254,.13));backdrop-filter:blur(6px);font-weight:700}
 #salechat .sc-tab b{color:var(--accent,#f25827)}
