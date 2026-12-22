@@ -634,17 +634,37 @@ export class View {
   shake(amp, ms) { if (amp >= this.shakeAmp * (1 - (performance.now() - this.shakeT0) / (this.shakeMs || 1))) { this.shakeAmp = amp; this.shakeMs = ms; this.shakeT0 = performance.now(); } }
 
   // The wave banner: the game's own banner plate, the wave number and what is coming. Boss waves show the boss's portrait.
+  // Where the banner strip goes: inside the free part of the screen (clear of the side panels and the bars), as high as it can be without touching the road.
+  placeBanner(el) {
+    const inset = this.inset || { top: 0, bottom: 0, left: 0, right: 0 }, W = this.w, H = this.h, m = 6;
+    const x0 = inset.left + m, x1 = W - inset.right - m;
+    el.style.maxWidth = Math.min(640, x1 - x0) + 'px';
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const pts = [];
+    if (this.b && this.b.legs) for (const l of this.b.legs) for (let d = 0; d <= l.len; d += 16) { const k = d / l.len; pts.push(this.screen(l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k)); }
+    const hits = (x, y) => { let n = 0; for (const [px, py] of pts) if (px > x - 10 && px < x + w + 10 && py > y - 10 && py < y + h + 10) n++; return n; };
+    const xs = [x0 + (x1 - x0 - w) / 2, x0, x1 - w];
+    let best = null;
+    scan: for (let y = inset.top + m; y <= H - inset.bottom - h - m; y += 4) for (const x of xs) {      // from the top bar down: the first spot clear of the road wins
+      const n = hits(x, y); if (!best || n < best.n) best = { n, x, y };
+      if (n === 0) break scan;
+    }
+    if (best) { el.style.left = Math.max(x0, best.x) + 'px'; el.style.top = best.y + 'px'; }
+  }
+
   banner(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', kinds = ev.kinds || [];
     const names = ev.kinds ? kindNames(ev.n) : ev.rank === 'boss' ? ['Endless boss'] : [];
     const boss = BOSSES.find((b) => kinds.includes(b.id));
-    const el = document.createElement('div'); el.className = 'wbanner ' + rank;
-    const cellId = boss ? boss.id : null, cell = cellId && this.mon.cell(cellId);
-    el.innerHTML = `<div class="plate"><div class="wk">${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'}</div><div class="wn">${ev.n}</div><div class="wt">${(boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ')}</div></div>`;
-    if (cell) { const p = document.createElement('i'); p.className = 'port'; const k = this.mon.meta.cols; p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`; p.style.backgroundPosition = `${this.mon.meta.cells[cellId][0] / (k - 1) * 100}% ${this.mon.meta.cells[cellId][1] / (k - 1) * 100}%`; el.append(p); }
-    host.querySelectorAll('.wbanner').forEach((b) => b.remove());
-    host.append(el); setTimeout(() => el.remove(), rank === 'wave' ? 2300 : 3300);
+    const el = document.createElement('div'); el.className = 'wbanner ' + rank + (host === document.body ? '' : ' inpane');
+    el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';     // a thin strip BELOW the top bar: never over lives, gold, the lane or the build sheet
+    const what = (boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ');
+    el.innerHTML = `<div class="plate"><b class="wn">${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'} ${ev.n}</b><span class="wt">${what}</span></div>`;
+    const cell = boss && this.mon.cell(boss.id);
+    if (cell) { const p = document.createElement('i'); p.className = 'port'; const k = this.mon.meta.cols; p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`; p.style.backgroundPosition = `${this.mon.meta.cells[boss.id][0] / (k - 1) * 100}% ${this.mon.meta.cells[boss.id][1] / (k - 1) * 100}%`; el.querySelector('.plate').prepend(p); }
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2250);
     if (rank !== 'wave') snd.react({ e: 'bigspawn', rank });
   }
 
