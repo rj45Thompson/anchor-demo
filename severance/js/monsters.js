@@ -82,7 +82,7 @@ export function rimLit(mat, k = 1) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       #ifndef FLAT_SHADED
       float rimK = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
-      outgoingLight += diffuseColor.rgb * ${(0.24 * k).toFixed(2)} + vec3(0.50, 0.60, 0.74) * rimK * ${(0.8 * k).toFixed(2)};
+      outgoingLight += diffuseColor.rgb * ${(0.32 * k).toFixed(2)} + vec3(0.50, 0.60, 0.74) * rimK * ${(0.8 * k).toFixed(2)};
       #endif
       #include <opaque_fragment>`);
   };

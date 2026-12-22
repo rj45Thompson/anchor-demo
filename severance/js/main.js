@@ -160,8 +160,10 @@ function enterFloor(floor) {
 
 function newGame(m) {
   mode = m;
-  const floor = Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || 1) - 1));
-  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
+  const back = store.get('resume', null);
+  store.set('resume', null);
+  const floor = back && Date.now() - back.t < 120000 ? back.floor : Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || 1) - 1));
+  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV || (back && Date.now() - back.t < 120000) ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
   swing = null; bodyCuts = 0;
   api.game = game;
   state = 'play'; show(null);
@@ -631,10 +633,12 @@ function onEvent(ev) {
       break;
     case 'miss': announce('', 'missed. it heard that', 1.1, '#8d8472'); break;
     case 'hurt':
+      lens.bump(0.6);
       wound(ev);
       if (game.strict && ev.zones.every((z) => z === 'torso') && ++bodyCuts === 2) announce('', 'the body barely feels it. take the head', 2.6, '#d9cfb8');
       break;
     case 'kill': {
+      lens.bump(1);
       if (KINDS[ev.m.kind].swarm) { if (T - squishT > 0.09) { squishT = T; audio.sfx('cut', ev); } break; }
       wound(ev); audio.sfx('die', ev.m);
       const v = views.get(ev.m.id);
@@ -893,6 +897,15 @@ const api = {
 };
 window.__sev = api;
 
+// the graphics device can be lost (a busy or crashing GPU): put the level back, once, with the floor kept
+stage.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  const last = store.get('lostAt', 0);
+  if (Date.now() - last < 30000) return;
+  store.set('lostAt', Date.now());
+  if (game) store.set('resume', { floor: game.floor, t: Date.now() });
+  location.reload();
+});
 resize();
 toTitle();
 requestAnimationFrame(frame);
