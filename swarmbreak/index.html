@@ -653,7 +653,7 @@ function addFoe(kind, door) {
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
 const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
-let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, botsOn = localStorage.getItem('ratingswar-bots') !== '0';
+let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, botsOn = localStorage.getItem('swarmbreak-bots-v2') === '1'; // solo = only the player; bots only if the player switches them on
 function placeBoss() {
   const R = ROOMS[room], b = bossDue && bosses[R.boss]; if (!b) return;
   bossDue = false; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
@@ -769,7 +769,7 @@ function pickMode(k) {
   for (const b of document.querySelectorAll('#modes button[data-m]')) b.classList.toggle('sel', b.dataset.m === k);
 }
 function pickBots() { $('#botsBtn').textContent = botsOn ? 'BOTS FILL SEATS: ON' : 'BOTS FILL SEATS: OFF'; $('#botsBtn').classList.toggle('sel', botsOn); }
-$('#modes').onclick = (e) => { if (e.target.dataset.m) { pickMode(e.target.dataset.m); e.target.blur(); } else if (e.target.id === 'botsBtn') { botsOn = !botsOn; localStorage.setItem('ratingswar-bots', botsOn ? '1' : '0'); pickBots(); e.target.blur(); } };
+$('#modes').onclick = (e) => { if (e.target.dataset.m) { pickMode(e.target.dataset.m); e.target.blur(); } else if (e.target.id === 'botsBtn') { botsOn = !botsOn; localStorage.setItem('swarmbreak-bots-v2', botsOn ? '1' : '0'); pickBots(); e.target.blur(); } };
 pickMode(mode); pickBots(); showVault();
 
 /* ---- input: keyboard+mouse, touch sticks, up to 4 gamepads ---- */
