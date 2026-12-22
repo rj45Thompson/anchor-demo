@@ -14,7 +14,7 @@ export default {
   },
   build(S, core, COL) { const v = { sp: [], x0: -5.4 };
     S.box(15, .4, 8.6, 0x3a2a66, 0, -.3, 0);
-    for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 2; S.box(13, .2, 1.7, 0x6bbd5b + (i % 2) * 0x050505, 0.5, -.05, z); S.box(.3, .5, 1.7, 0xffffff, 7, .1, z); S.box(.3, .5, 1.7, 0xffffff, -6, .1, z);
+    for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 2; S.lane(S.box(13, .2, 1.7, 0x6bbd5b, 0.5, -.05, z), 'grass', i + 1); S.box(.3, .5, 1.7, 0xffffff, 7, .1, z); S.box(.3, .5, 1.7, 0xffffff, -6, .1, z);
       let g = S.model('sprout-' + SPR[i], 2.2); if (g) g.rotation.y = Math.PI / 2; else { g = new THREE.Group(); S.box(.9, .7, .9, COL[i], 0, .5, 0, g); S.root.add(g); } v.sp.push(g); }
     S.box(.35, 3.2, .35, 0xffffff, 7.2, 1.6, -3.6); S.box(.35, 3.2, .35, 0xffffff, 7.2, 1.6, 3.6); for (let k = 0; k < 12; k++) S.box(.6, .6, 7.4 / 12 * 1.0, k % 2 ? 0x20123a : 0xffffff, 7.2, 3.1, -3.4 + k * .62); v.crowd = []; for (let r = 0; r < 2; r++) for (let k = 0; k < 22; k++) { const m = S.box(.5, .7, .4, [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84, 0xff9ad0, 0xffffff][(k * 7 + r * 3) % 6], -6.4 + k * .62, .7 + r * .7, -4.7 - r * .6); v.crowd.push([m, k * .7 + r]); }
     return v; },
