@@ -26,7 +26,8 @@ export async function openRoom(code, host) {
   const peers = new Map();   // host: guest id -> {input, at}
   let hostId = null, snap = null;
   const hi = room.makeAction('hi'), inp = room.makeAction('inp'), sn = room.makeAction('snap');
-  const send = (a, data, target) => a.send(data, target ? {target} : undefined).catch((e) => console.warn('Smashed TV online: a message was not sent', e));
+  let warned = false;   // one quiet note, not a line per snapshot when the relay or the other browser drops out
+  const send = (a, data, target) => a.send(data, target ? {target} : undefined).catch((e) => { if (!warned) { warned = true; console.debug('Smashed TV online: a message was not sent', e); } });
   hi.onMessage = (d, meta) => { if (!host) hostId = meta.peerId; };
   inp.onMessage = (d, meta) => { if (host && peers.has(meta.peerId)) peers.set(meta.peerId, {input: d, at: performance.now()}); };
   sn.onMessage = (d, meta) => { if (!host && meta.peerId === hostId) snap = d; };

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Smashed TV</title>
+<link rel="icon" href="data:,">
 <base href="../void-titan/">
 <script type="importmap">
 {"imports":{
@@ -37,25 +38,28 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 #cover button.sel,#cover #go:not(:disabled){border-image-source:url(../swarmbreak/ui/plate-gold.svg)!important;color:#ffe9a8!important}
 #cover button.sel:hover,#cover #go:not(:disabled):hover{border-image-source:url(../swarmbreak/ui/plate-gold-hover.svg)!important}
 #cover button.sel:active,#cover #go:not(:disabled):active{border-image-source:url(../swarmbreak/ui/plate-gold-down.svg)!important}
+#cover #cpu button{min-width:44px;min-height:44px}
 #cover #go{font-size:22px!important;padding:8px 34px!important}
 @media (max-height:520px){#cover button{font-size:12px!important;padding:1px 10px!important;min-height:34px;border-width:6px!important;letter-spacing:.06em}#cover #go{font-size:16px!important;padding:2px 24px!important}#cover #modes,#cover #diffs{gap:4px!important}#cover p{margin:2px 0!important}#cover p[style]{margin:4px 0!important}}
 
 @media (pointer:coarse){#hud{justify-content:flex-end;right:8px;gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
 @media (pointer:fine) and (min-width:1000px){#hud{justify-content:flex-start;left:8px;right:8px;flex-wrap:nowrap}#hud div:nth-child(3){margin-left:auto}}
-@media (pointer:coarse) and (orientation:portrait){#sideways{display:block !important}}
+#turn{display:none;position:fixed;inset:0;z-index:50;background:#05060a;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center}
+#turn div{border:12px solid transparent;border-image:url(../swarmbreak/ui/plate-gold.svg) 12 fill;padding:10px 26px;font:800 20px Cinzel,serif;letter-spacing:.1em;color:#ffe9a8}
+@media (pointer:coarse) and (orientation:portrait){#turn{display:flex}}
 </style><script src="../gameui/touch.js" data-top="#pauseBtn"></script>
 <link rel="preload" href="ui/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="ui/fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-700.woff2) format('woff2')}</style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
-<div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:0;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
+<div id="turn"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#ffe14d" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="44" height="80" rx="7" transform="rotate(-90 60 54) translate(0 0)" opacity=".35"/><rect x="38" y="20" width="44" height="80" rx="7"/><path d="M96 28a34 34 0 0 1 8 22M104 50l-9-1M104 50l4-8"/></svg><div>TURN YOUR PHONE SIDEWAYS</div></div><div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(44vw,460px);height:16px;background:#000b;border:2px solid #fff6;border-radius:0;overflow:hidden;pointer-events:none"><i style="display:block;height:100%;background:linear-gradient(90deg,#ff2a1a,#ffb03b);transition:width .2s"></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
 Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="vaultline" style="margin:0 0 10px;color:#ffe14d;font-size:14px;font-weight:700"></div><div id="sideways" style="display:none;margin:0 0 12px;color:#22e4ff;font-size:14px">Turn your phone sideways for the best view</div><button id="go" disabled>Loading the studio…</button><button id="over" hidden>Start over from room 1</button>
-<div id="modes" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center"><button data-m="campaign">THE SEASON</button><button data-m="arena">THE ARENA</button><button data-m="rush">BOSS RUSH</button><button id="botsBtn"></button></div>
-<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute">SOUND ON</button> <button id="voice"></button> <button id="online" hidden>Play online with friends</button> <button id="partyBtn" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
+<div id="modes" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center"><button data-m="campaign">THE SEASON</button><button data-m="arena">THE ARENA</button><button data-m="rush">BOSS RUSH</button></div><div id="cpu" style="display:flex;gap:8px;margin-top:8px;align-items:center;justify-content:center;flex-wrap:wrap"><span style="font:800 14px Cinzel,serif;letter-spacing:.1em;color:#ffe9a8">CPU PLAYERS</span><button data-cpu="0">OFF</button><button data-cpu="1">1</button><button data-cpu="2">2</button><button data-cpu="3">3</button></div>
+<div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute">SOUND ON</button> <button id="voice"></button> <button id="online" hidden>Play online with friends</button> <button id="partyBtn" hidden></button><br><span id="link" hidden style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {shake as camShake} from '../camkit/camkit.js';
@@ -354,8 +358,15 @@ async function fillPool(kind, k) {
     m.scale.multiplyScalar(sc); m.position.y = -b.min.y * sc; inner.add(m); g.add(inner); g.visible = false; root.add(g);
     m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
     let mixer = null; if (clip) { mixer = new T.AnimationMixer(m); const a = mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
+    const v = VARIANTS[n % VARIANTS.length];   // a crowd of types, not clones: tint + build per body, from the same model
+    if (v.c) tintMul(m, v.c);
+    m.scale.x *= v.s[0]; m.scale.y *= v.s[1]; m.scale.z *= v.s[2]; m.position.y *= v.s[1];
     pools[kind].push({g, used: false, h: {group: inner, update(dt) { mixer?.update(dt); }}});
   }
+}
+const VARIANTS = [{c: 0, s: [1, 1, 1]}, {c: 0xff9a7a, s: [1.14, 1.06, 1.14]}, {c: 0x86b0ff, s: [.9, .96, .9]}, {c: 0xb6f08a, s: [1.04, 1.12, .96]}];
+function tintMul(o, hex) {   // multiply the colour of each material on this one clone (materials are cloned so the other variants keep theirs)
+  o.traverse((n) => { if (!n.isMesh) return; const f = (m) => { m = m.clone(); if (m.color) m.color.multiply(new T.Color(hex)); return m; }; n.material = Array.isArray(n.material) ? n.material.map(f) : f(n.material); });
 }
 function tint(o, hex, k) {
   o.traverse((n) => { if (!n.isMesh) return; const f = (m) => { m = m.clone(); if (m.emissive) { m.emissive.set(hex); m.emissiveIntensity = k; } return m; }; n.material = Array.isArray(n.material) ? n.material.map(f) : f(n.material); });
@@ -763,10 +774,10 @@ function addFoe(kind, door) {
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
 const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
-let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, botsOn = localStorage.getItem('swarmbreak-bots-v2') === '1'; // solo = only the player; bots only if the player switches them on
+let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, cpuN = Math.max(0, Math.min(3, +localStorage.getItem('swarmbreak-cpu-v1') || 0)); // solo = only the player; CPU players only if the player picks 1, 2 or 3
 function placeBoss() {
   const R = ROOMS[room], b = bossDue && bosses[R.boss]; if (!b) return;
-  bossDue = false; b.g.visible = true; b.g.scale.setScalar(1); foes.push({bk: R.boss, ph: 0, boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
+  bossDue = false; b.g.visible = true; b.g.scale.setScalar(1); foes.push({bk: R.boss, ph: 0, boss: b, r: 2.8, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
 }
 function startRoom() {
   const R = ROOMS[room]; queue = []; setTheme(room);
@@ -840,7 +851,7 @@ function end(won) {
   $('#msg').innerHTML = resultsHtml(won, total); showVault();
   $('#go').textContent = 'Play again'; if (won) celebrate(total); else $('#cover').hidden = false;
 }
-function fillBots() { for (const p of players) if (p.dev === null) { p.dev = 'bot'; respawn(p); p.lives = 5; p.cash = 0; p.prizes = {}; p.pc = 0; } }
+function fillBots(n = cpuN) { let have = players.filter((p) => p.dev === 'bot').length; for (const p of players) if (p.dev === null && have < n) { have++; p.dev = 'bot'; respawn(p); p.lives = 5; p.cash = 0; p.prizes = {}; p.pc = 0; } }
 // the vault pays out: the more different prizes you have won, the better you start
 function applyPerks() {
   const n = vaultCount();
@@ -853,7 +864,7 @@ function start(o = {}) {
   state = 'play'; trans = null; exitDoor = null; arrow.visible = false; $('#cover').hidden = true; $('#go').blur();
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].findIndex((g) => g) : -1;
   if (!o.noHuman) join(touchSeen ? 'touch' : pad >= 0 ? pad : 'keys');
-  if (botsOn || o.noHuman) fillBots();
+  if (cpuN || o.noHuman) fillBots(o.noHuman ? 4 : cpuN);
   applyPerks(); startRoom();
   if (!muted) { snd.music.currentTime = 0; snd.music.play().catch(() => {}); }
 }
@@ -867,7 +878,7 @@ function resume() {
   paused = false; $('#cover').hidden = true; $('#go').blur();
   if (!muted) snd.music.play().catch(() => {});
 }
-addEventListener('blur', pause);
+addEventListener('blur', () => { if (!touchSeen && !matchMedia('(pointer:coarse)').matches) pause(); });   // a tap on a phone must not pause: only the II button (or the tab going away) does
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 $('#pauseBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
 $('#pauseBtn').onclick = (e) => { e.currentTarget.blur(); pause(); };
@@ -878,8 +889,9 @@ function pickMode(k) {
   mode = k; localStorage.setItem('ratingswar-mode', k); ROOMS = MODES[k].rooms();
   for (const b of document.querySelectorAll('#modes button[data-m]')) b.classList.toggle('sel', b.dataset.m === k);
 }
-function pickBots() { $('#botsBtn').textContent = botsOn ? 'BOTS FILL SEATS: ON' : 'BOTS FILL SEATS: OFF'; $('#botsBtn').classList.toggle('sel', botsOn); }
-$('#modes').onclick = (e) => { if (e.target.dataset.m) { pickMode(e.target.dataset.m); e.target.blur(); } else if (e.target.id === 'botsBtn') { botsOn = !botsOn; localStorage.setItem('swarmbreak-bots-v2', botsOn ? '1' : '0'); pickBots(); e.target.blur(); } };
+function pickBots() { for (const b of document.querySelectorAll('#cpu button')) b.classList.toggle('sel', +b.dataset.cpu === cpuN); }
+$('#modes').onclick = (e) => { if (e.target.dataset.m) { pickMode(e.target.dataset.m); e.target.blur(); } };
+$('#cpu').onclick = (e) => { if (e.target.dataset.cpu) { cpuN = +e.target.dataset.cpu; localStorage.setItem('swarmbreak-cpu-v1', String(cpuN)); pickBots(); e.target.blur(); } };
 pickMode(mode); pickBots(); showVault();
 
 /* ---- input: keyboard+mouse, touch sticks, up to 4 gamepads ---- */
@@ -946,7 +958,7 @@ let net = null, netT = 0, fid = 0, party = null;
 function readParty() {
   try { const v = JSON.parse(localStorage.getItem('arcade-party-room')); return v && /^[A-Z]{4}$/.test(v.code) && Date.now() - v.at < 6e5 ? v : null; } catch (_) { return null; }
 }
-$('#partyBtn').onclick = () => { party = readParty(); if (party) goOnline(party.code, party.lead).catch((e) => { console.error(e); $('#link').textContent = 'Online play could not start. Check your connection.'; }); };
+$('#partyBtn').onclick = () => { party = readParty(); if (party) goOnline(party.code, party.lead).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Online play could not start. Check your connection.'; }); };
 const ghosts = new Map(), ghostShots = [], ghostItems = new Map();
 const PREFIX = new URL('../swarmbreak/', document.baseURI).href;
 async function goOnline(code, host = !code) {
@@ -955,7 +967,7 @@ async function goOnline(code, host = !code) {
   $('#partyBtn').hidden = true;
   net = await N.openRoom(code, host);
   window.__net = net;
-  $('#online').hidden = true;
+  $('#online').hidden = true; $('#link').hidden = false;
   if (host && party) $('#link').textContent = 'Your party can join now. Start the show when they are in.';
   else if (host) {
     const u = new URL(location.href); u.searchParams.set('join', code);
@@ -963,7 +975,7 @@ async function goOnline(code, host = !code) {
     navigator.clipboard?.writeText(u.href).catch(() => {});
   } else { $('#go').disabled = true; $('#go').textContent = 'Waiting for the host…'; $('#link').textContent = 'Room ' + code; }
 }
-$('#online').onclick = () => goOnline().catch((e) => { console.error(e); $('#link').textContent = 'Online play could not start. Check your connection.'; });
+$('#online').onclick = () => goOnline().catch(() => { $('#link').hidden = false; $('#link').textContent = 'Online play could not start. Check your connection.'; });
 // boss telegraph state for guests: [phase, hit flash, attack | 0]; attack = [id, type, stage, t, tel, aim, R, cone width, ...spot x,z]
 const ATK_T = ['volley', 'charge', 'slam', 'summon', 'shells'], ATK_S = ['tel', 'go', 'rec'];
 function bossSnap() {
@@ -1062,7 +1074,7 @@ function applySnap(n) {
     seen.add(id);
     let f = ghosts.get(id);
     if (!f) {
-      if (bosses[kind]) f = {boss: bosses[kind], x, z, r: 2.3, bk: kind};
+      if (bosses[kind]) f = {boss: bosses[kind], x, z, r: 2.8, bk: kind};
       else { const a = pools[kind]?.find((q) => !q.used); if (!a) continue; a.used = true; f = {kind, a, x, z}; }
       ghosts.set(id, f);
     }
@@ -1223,7 +1235,7 @@ function phoneCam(dt, ox, oz) {
   else { rig.x += (Math.max(-AX + 6.5, Math.min(AX - 6.5, tx)) - rig.x) * k; rig.z += (Math.max(-AZ + 3.6, Math.min(AZ - 2.6, tz)) - rig.z) * k; }
   rig.punch = Math.max(rig.punch * Math.exp(-2.6 * dt), Math.min(1, Math.max(0, shake - .25) * 1.6));
   const half = Math.tan(cam.fov * Math.PI / 360);
-  let dist = Math.min((tall ? 8 : 12.6) / (half * cam.aspect), 21) * (1 - .15 * rig.punch) * (bf ? 1.14 : 1);
+  let dist = Math.min((tall ? 8 : 12.6) / (half * cam.aspect), 21) * (1 - .15 * rig.punch) * (bf ? 1.14 : 1) * (innerHeight <= 450 ? .85 : 1) * (joined() === 1 ? .92 : 1);   // short landscape phones and solo play: closer so fighters read
   if (who.length > 1) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of who) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } dist = Math.min(30, Math.max(dist, ((x1 - x0) / 2 + 5) / (half * cam.aspect), ((z1 - z0) / 2 + 4) / (half * .72))); }
   if (bf) dist = Math.min(32, Math.max(dist, (spanX + 4.5) / (half * cam.aspect), (spanZ + 4) / (half * .72)));
   rig.dist = rig.dist ? rig.dist + (dist - rig.dist) * k : dist; dist = rig.dist;
@@ -1272,7 +1284,14 @@ V.setHook((dt) => {
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
   const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + (innerHeight < 500 ? 1.9 : 4.6)) / half);
   if (state === 'play' && (matchMedia('(pointer:coarse)').matches || innerHeight < 500)) phoneCam(dt, ox, oz);
-  else { const sk = camShake(shake / 2, .3); cam.position.set(ox + sk[0], dist * .84, oz + dist * .56 + sk[2]); cam.lookAt(ox, 0, oz - .8); }
+  else {
+    // closer than the whole floor: fewer players = closer; the view leans toward the action so doors and threats at the edges stay reachable
+    const zoom = state === 'play' ? [.7, .76, .82, .88][joined() - 1] : 1, live = players.filter((p) => p.alive && p.dev !== null);
+    let tx = 0, tz = 0; if (state === 'play' && live.length) { for (const p of live) { tx += p.x / live.length; tz += p.z / live.length; } }
+    const bf = state === 'play' && foes.find((f) => f.boss); if (bf) { tx += (bf.x - tx) * .45; tz += (bf.z - tz) * .45; }
+    rig.x += (Math.max(-AX * .4, Math.min(AX * .4, tx * .55)) - rig.x) * (1 - Math.exp(-3 * dt)); rig.z += (Math.max(-AZ * .4, Math.min(AZ * .4, tz * .55)) - rig.z) * (1 - Math.exp(-3 * dt));
+    const d2 = dist * zoom, sk = camShake(shake / 2, .3); cam.position.set(ox + rig.x + sk[0], d2 * .84, oz + rig.z + d2 * .56 + sk[2]); cam.lookAt(ox + rig.x, 0, oz + rig.z - .8);
+  }
   if (kick > .004) { const d = cam.getWorldDirection(new T.Vector3()); cam.position.addScaledVector(d, kick * 1.8); }
   hud(dt); sticksUI();
   $('#pauseBtn').hidden = state !== 'play' || paused || !(touchSeen || matchMedia('(pointer:coarse)').matches) || !!(net && !net.host);
@@ -1298,18 +1317,18 @@ jumbo('SMASHED TV', 'live tonight');
   // everything else arrives while they read the title card and play the first room
   (async () => {
     await Promise.all([loadProps((k) => k !== 'gun' && k !== 'orb'), loadFrame(), loadDoors(), loadPodium(), loadCrowd().then(() => { if (!crowdModels.length) bodies.visible = heads.visible = true; }), fillPool('gunner', KINDS.gunner)]);
-    await Promise.all([fillPool('brute', KINDS.brute), fillPool('drone', KINDS.drone), fillPool('sprinter', KINDS.sprinter), fillPool('mascot', KINDS.mascot), loadBossModel('champion', 5).then((m) => { bosses.champion = m; })]);
+    await Promise.all([fillPool('brute', KINDS.brute), fillPool('drone', KINDS.drone), fillPool('sprinter', KINDS.sprinter), fillPool('mascot', KINDS.mascot), loadBossModel('champion', 6.3).then((m) => { bosses.champion = m; })]);
     for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await makePerson(file, 2.7, ch), pz = -AZ - 1.5, pod = x < 0 ? podium : podium && podium.clone(); a.g.visible = true; a.h.group.rotation.y = x < 0 ? .45 : -.45;
       if (pod) { pod.position.set(x, 0, pz); root.add(pod); a.g.position.set(x, .3, pz - .55); }
       else { a.g.position.set(x, 1.9, pz); mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, pz); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, pz); }
       hosts.push(a.h); }
-    bosses.tank = await loadBossModel('tank', 6.4);
+    bosses.tank = await loadBossModel('tank', 8);
     releaseLater();
   })().catch((e) => { console.error('Smashed TV: late load', e); releaseLater(); });
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
-  { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch((e) => { console.error(e); $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
+  { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
   window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>

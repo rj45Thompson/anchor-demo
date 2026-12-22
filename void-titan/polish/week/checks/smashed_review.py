@@ -22,7 +22,9 @@ with sync_playwright() as p:
         pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/swarmbreak/'); pg.wait_for_function('window.__swarm', timeout=60000); pg.wait_for_timeout(800)
         return pg
     def go(pg, touch):
-        (pg.tap if touch else pg.click)('#go'); pg.wait_for_timeout(2500)
+        if touch and pg.viewport_size['height'] > pg.viewport_size['width']: pg.evaluate("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',clientX:5,clientY:5}));document.querySelector('#go').click()")   # portrait phones show only the turn-sideways plate, so press the hidden Start directly
+        else: (pg.tap if touch else pg.click)('#go')
+        pg.wait_for_timeout(2500)
     if what == 'pause':
         pg = page(1280, 640, False); go(pg, False)
         q = '__swarm.queue.length + __swarm.foes.length*0'
