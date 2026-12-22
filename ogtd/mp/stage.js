@@ -8,6 +8,26 @@ import { COLORS, choices, ups, towerAt, cellCenter, contextHtml, statsHtml } fro
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
+// The road a maze lays down, and its numbered checkpoints. `x` keeps the route between frames ({ route, routeKey }).
+export function drawRoute(view, c, g, x) {
+  if (g.board.kind === 'maze') {
+    const key = g.board.ver + '|' + (g.opts.seed || 0);
+    if (key !== x.routeKey) { x.routeKey = key; x.route = mazeRoute(g.board); }
+    c.beginPath();
+    x.route.pts.forEach(([wx, wy], i) => { const [px, py] = view.screen(wx, wy); if (i) c.lineTo(px, py); else c.moveTo(px, py); });
+    c.strokeStyle = 'rgba(150,100,45,.5)'; c.lineWidth = 6; c.lineJoin = 'round'; c.stroke();
+    c.strokeStyle = 'rgba(255,233,168,.75)'; c.lineWidth = 1.2; c.setLineDash([5, 6]); c.stroke(); c.setLineDash([]);
+    c.font = '700 10px Cinzel, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    g.board.points.forEach(([wx, wy], i) => {
+      if (i === 0) return;
+      const [px, py] = view.screen(wx, wy), r = 8;
+      c.beginPath(); c.moveTo(px, py - r); c.lineTo(px + r, py); c.lineTo(px, py + r); c.lineTo(px - r, py); c.closePath();
+      c.fillStyle = 'rgba(24,17,8,.88)'; c.fill(); c.strokeStyle = '#d9a93a'; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = '#ffe9a8'; c.fillText(String(i), px, py + 1);
+    });
+  }
+}
+
 export class Stage {
   constructor(root, pilots, opts = {}) {
     this.root = root; this.pilots = pilots; this.show = 'split'; this.m = null; this.name = opts.name || ((p) => `Player ${p + 1}`);
@@ -83,22 +103,7 @@ export class Stage {
 
   overlay(x, g, c, { ring, quad }) {
     const view = x.view, col = COLORS[x.p];
-    if (g.board.kind === 'maze') {
-      const key = g.board.ver + '|' + (g.opts.seed || 0);
-      if (key !== x.routeKey) { x.routeKey = key; x.route = mazeRoute(g.board); }
-      c.beginPath();
-      x.route.pts.forEach(([wx, wy], i) => { const [px, py] = view.screen(wx, wy); if (i) c.lineTo(px, py); else c.moveTo(px, py); });
-      c.strokeStyle = 'rgba(150,100,45,.5)'; c.lineWidth = 6; c.lineJoin = 'round'; c.stroke();
-      c.strokeStyle = 'rgba(255,233,168,.75)'; c.lineWidth = 1.2; c.setLineDash([5, 6]); c.stroke(); c.setLineDash([]);
-      c.font = '700 10px Cinzel, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      g.board.points.forEach(([wx, wy], i) => {
-        if (i === 0) return;
-        const [px, py] = view.screen(wx, wy), r = 8;
-        c.beginPath(); c.moveTo(px, py - r); c.lineTo(px + r, py); c.lineTo(px, py + r); c.lineTo(px - r, py); c.closePath();
-        c.fillStyle = 'rgba(24,17,8,.88)'; c.fill(); c.strokeStyle = '#d9a93a'; c.lineWidth = 1.2; c.stroke();
-        c.fillStyle = '#ffe9a8'; c.fillText(String(i), px, py + 1);
-      });
-    }
+    drawRoute(view, c, g, x);
     const who = this.pilots[x.p], at = who && who.cursor ? who.cursor(g) : who;
     if (!at || at.cx == null || g.phase === 'lost') return;
     const t = towerAt(g, at.cx, at.cy);

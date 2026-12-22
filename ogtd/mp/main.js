@@ -110,6 +110,7 @@ function lobby() {
   const b = btn('Start', start, 'big'); b.id = 'bStart'; go.append(b);
   if (phones) go.append(btn('Swap players', () => phones.swap()));
   const far = el('a', 'btn', 'Friend far away? Play online'); far.href = 'online.html'; go.append(far);
+  const co = el('a', 'btn', 'Co-op for up to 4'); co.href = 'coop.html'; go.append(co);
   const back = el('a', 'btn', 'Play alone'); back.href = './'; go.append(back);
   right.append(go);
   cols.append(left, right); p.append(cols);

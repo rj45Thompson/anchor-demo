@@ -167,7 +167,8 @@ function animate(p, f, dt) {
     if (a.layered) a.stopLayer();
     if (fresh || p.was !== 'attack') {
       const m = MOVES[f.move];
-      a.play(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
+      p.kickN = (p.kickN || 0) + (f.move === 'kick' ? 1 : 0);   // the roundhouse and the left-leg kick take turns, so a run of kicks is not one pose
+      a.play(f.move === 'kick' && p.kickN % 2 ? 'kick_left' : STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
       p.clip = null; if (p.sm) p.sm.state = null;
     }
   } else if (a.state !== 'ragdoll') {

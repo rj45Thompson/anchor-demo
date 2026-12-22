@@ -298,3 +298,6 @@ body:has(#board:not([hidden])) #touch *{pointer-events:none}
 }
 /* a wide screen has room beside the player cards: the clock goes there, off the board's top wall */
 @media (pointer:fine) and (min-width:1260px){#clock{position:fixed;top:14px;right:16px;margin:0;font-size:22px;border-width:10px;border-image-width:10px}}
+
+/* chain blasts and lightning: a white flash over the board, gone in a blink */
+#bflash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5;background:#fff}

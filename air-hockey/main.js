@@ -138,7 +138,7 @@ function hud() {
     const pw = el.querySelector('.pips'); const key = S.lives[s] + '|' + RULES.lives; if (pw.dataset.k !== key) { pw.dataset.k = key; pw.innerHTML = Array.from({ length: RULES.lives }, (_, i) => `<i class="${i < S.lives[s] ? '' : 'off'}"></i>`).join(''); }
     const f = fxOf(s), im = el.querySelector('.fx'); im.hidden = !f; if (f && thumbs[f[0]]) im.src = thumbs[f[0]];
   }
-  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s); if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; b.innerHTML = `FREEZE<i style="color:${COLORS[s]}">${names[s].split(' ')[0].slice(0, 7)}</i>`; } });
+  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s); if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; b.innerHTML = `<u>FREEZE</u><i style="color:${COLORS[s]}">${names[s].split(" ")[0].slice(0, 6)}</i>`; } });
   const me = human.findIndex(Boolean), sl = $('slot');
   if (me >= 0) { const f = fxOf(me), lp = lastPU[me], ty = f ? f[0] : null, tgt = picks[me] >= 0 ? names[picks[me]] : 'AUTO';
     const k = (ty || 'n') + (ty ? Math.ceil(f[1]) : '') + tgt + (lp && lp.type); if (sl.dataset.k !== k) { sl.dataset.k = k;

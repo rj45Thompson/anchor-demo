@@ -246,7 +246,9 @@ export class CamSetup {
   async press() {
     if (this.step === 'allow') {
       this.go.disabled = true; this.p.textContent = 'Waiting for the camera...';
-      try { await this.source.start(); } catch (e) { this.p.textContent = explain(e); this.go.disabled = false; this.go.textContent = 'TRY AGAIN'; return; }
+      try { await this.source.start(); } catch (e) { this.p.textContent = explain(e); this.go.disabled = false; this.go.textContent = 'TRY AGAIN';
+        if (this.o.onNoCamera && (!navigator.mediaDevices || (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')))) { this.p.textContent += ' Starting the touch version.'; setTimeout(() => { if (this.step) { this.close(); this.o.onNoCamera(); } }, 1600); }
+        return; }
       this.enter('place');
     } else if (this.step === 'place') { this.hub = new PoseHub(this.source, 4); this.enter('find'); }
     else if (this.step === 'ready') { this.close(); this.o.onReady?.(this.hub, this.hub.lock); }

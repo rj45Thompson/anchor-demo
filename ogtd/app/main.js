@@ -83,8 +83,9 @@ function title() {
   const saved = store.get();
   if (saved && saved.v === 1 && saved.phase !== 'lost' && !!saved.opts.waves === !!RELEASE.waves) go.append(btn(`Continue, wave ${saved.wave + 1}`, () => start(saved), 'big'));
   go.append(btn('Play solo', () => start(null), 'big huge'));
-  const two = el('a', 'btn small', '2 players'); two.href = 'together.html'; two.id = 'bTogether';
-  go.append(two);
+  const co = el('a', 'btn small', 'Co-op, 1 to 4 players'); co.href = 'coop.html'; co.id = 'bCoop';
+  const two = el('a', 'btn small', 'Race or versus for 2'); two.href = 'together.html'; two.id = 'bTogether';
+  go.append(co, two);
   m.append(go);
   m.append(box);
   if (advBox.children.length) m.append(adv);
@@ -109,7 +110,7 @@ function start(saved) {
   $('#hud').hidden = false; hudSig = ''; sheetSig = '';
   snd.unlock(); snd.setMusic('musicBuild');
   layout();
-  if (!saved && !g.opts.random) elementPicker();
+  if (!saved && !g.opts.random) { S.autoPick(g, 'fire'); toast(`${T.EL_NAME.fire} is your first element. Change it any time before your first tower.`); }
 }
 
 // ------------------------------------------------------------------ modals
@@ -124,19 +125,20 @@ function closeModal() { if (modal) { modal.wrap.remove(); modal = null; } }
 
 function elementPicker() {
   const m = openModal('pick');
-  const free = g.opts.express || g.picksUsed === 0;
-  m.append(el('h2', '', `Choose an element <small>${g.picks} pick${g.picks === 1 ? '' : 's'}</small>`));
+  const swap = !!g.auto && !g.towers.length && g.picks === 0, free = g.opts.express || g.picksUsed === 0 || swap;
+  m.append(el('h2', '', swap ? `Your first element <small>${T.EL_NAME[g.auto]} was picked for you</small>` : `Choose an element <small>${g.picks} pick${g.picks === 1 ? '' : 's'}</small>`));
   m.append(el('p', 'sub', free ? 'This one is yours at once. It unlocks upgrades of that colour.' : 'A guardian of that element walks the road. Kill it to gain the level. If it gets through you lose 3 lives.'));
   const grid = el('div', 'elgrid');
   const BEATS = { light: 'dark', dark: 'water', water: 'fire', fire: 'nature', nature: 'earth', earth: 'light' };
   for (const e of ELS) {
     const lv = g.elem[e], pending = g.creeps.some((c) => c.kind === 'guardian' && c.element === e);
     const b = el('button', 'card elcard', `<b style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}</b><span>${T.EL_NAME[e]}</span><i>${pending ? 'guardian out' : lv >= 3 ? 'complete' : 'level ' + lv + ' → ' + (lv + 1)}</i><em>double vs ${T.EL_MARK[BEATS[e]]} ${T.EL_NAME[BEATS[e]]}</em>`);
-    b.disabled = lv >= 3 || pending || g.picks <= 0;
+    b.disabled = swap ? e === g.auto : lv >= 3 || pending || g.picks <= 0;
     b.addEventListener('click', () => {
       snd.unlock(); snd.play('tap');
-      const r = cmd({ c: 'pick', el: e });
+      const r = cmd({ c: swap ? 'swap' : 'pick', el: e });
       if (!r.ok) return;
+      if (swap) { closeModal(); toast(`${T.EL_NAME[e]} it is`); return; }
       toast(r.instant ? `${T.EL_NAME[e]} level ${g.elem[e]}` : `A ${T.EL_NAME[e]} guardian is coming`);
       if (g.picks > 0 && r.instant) elementPicker(); else closeModal();
     });
@@ -145,7 +147,7 @@ function elementPicker() {
   m.append(grid);
   const row = el('div', 'go');
   if (!RELEASE.waves && (ELS.some((e) => g.elem[e] >= 3) || ELS.every((e) => g.elem[e] >= 1)) && g.picks > 0) row.append(btn('Take 1 essence instead', () => { if (cmd({ c: 'essence' }).ok) { closeModal(); toast('+1 essence'); } }));
-  row.append(btn('Later', closeModal));
+  row.append(btn(swap ? `Keep ${T.EL_NAME[g.auto]}` : 'Later', closeModal));
   m.append(row);
 }
 
@@ -248,7 +250,7 @@ function confirmBuild() {
 }
 
 function card(def, price, ok, why, onTap, extra = '') {
-  const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)} gold${def.essence ? ' + 1 essence' : ''}</i>${why ? `<em>${why}</em>` : ''}${extra}`);
+  const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)}<s> gold${def.essence ? ' + 1 essence' : ''}</s></i>${why ? `<em>${why}</em>` : ''}${extra}`);
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
@@ -263,20 +265,46 @@ function statLine(def, t) {
   return `<div class="statline">${bits.join('<span class="dot">·</span>')}</div>`;
 }
 
+// The build/upgrade sheet shrinks to icons and sits where it hides the least road: the corner or edge strip with the fewest road points under it,
+// never over the tapped square.
+let sheetFresh = false;
+function placeSheet(sh, px, py) {
+  const W = view.w, H = view.h, w = sh.offsetWidth, h = sh.offsetHeight, m = 6, top = view.inset.top + 4;
+  const b = g.board, pts = [];
+  if (b.legs) for (const l of b.legs) for (let d = 0; d < l.len; d += 24) { const k = d / l.len; pts.push(view.screen(l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k)); }
+  else if (route) for (const p of route.points || []) pts.push(view.screen(p[0], p[1]));
+  const wideShort = view.wide || H < 520;
+  const rects = wideShort
+    ? [[m, H - h - 52], [W - w - m, H - h - m], [m, top], [W - w - m, top], [m, (H - h) / 2], [W - w - m, (H - h) / 2]]
+    : [[(W - w) / 2, H - h - 56], [(W - w) / 2, top + 54]];
+  let best = null;
+  for (const [x, y] of rects) {
+    let s = 0;
+    for (const [qx, qy] of pts) if (qx > x - 10 && qx < x + w + 10 && qy > y - 10 && qy < y + h + 10) s++;
+    if (px > x - 24 && px < x + w + 24 && py > y - 24 && py < y + h + 24) s += 500;
+    s += y < top ? 400 : 0;
+    if (!best || s < best.s) best = { s, x, y };
+  }
+  sh.style.left = Math.max(2, best.x) + 'px'; sh.style.top = Math.max(2, best.y) + 'px'; sh.style.right = 'auto'; sh.style.bottom = 'auto'; sh.style.width = '';
+}
 function sheet() {
+  sheetFresh = false; sheetBuild();
+  const sh = $('#sheet');
+  if (sheetFresh && !sh.hidden && sel && g) { const [ox, oy] = sel.kind === 'cell' ? cellCenter(sel.cx, sel.cy) : (S.towerById(g, sel.id) ? [S.towerById(g, sel.id).x, S.towerById(g, sel.id).y] : [0, 0]); const [px, py] = view.screen(ox, oy); placeSheet(sh, px, py); }
+}
+function sheetBuild() {
   const sh = $('#sheet');
   if (!sel || !g) { if (!sh.hidden) sh.hidden = true; return; }
   let t = null;
   if (sel.kind === 'tower') { t = S.towerById(g, sel.id); if (!t) { closeSheet(); return; } }
   const sig = JSON.stringify([sel, aiming, g.gold, g.essence, g.elem, t && [t.type, t.mode, t.busy > 0, t.kills, t.ground, t.s.pref]]);
   if (sig === sheetSig) return;
-  sheetSig = sig;
+  sheetSig = sig; sheetFresh = true;
   const keep = sh.querySelector('.cards'), scroll = keep ? keep.scrollLeft : 0;
   sh.hidden = false; sh.innerHTML = '';
   const [ox, oy] = sel.kind === 'cell' ? cellCenter(sel.cx, sel.cy) : [t.x, t.y];
   const [px, py] = view.screen(ox, oy);
-  sh.classList.toggle('up', !view.wide && py > view.h * 0.52);
-  sh.classList.toggle('left', view.wide && px > view.w / 2);
+  sh.classList.toggle('up', false); sh.classList.toggle('left', false); sh.classList.toggle('mini', true);
   const close = btn('✕', closeSheet, 'icon close'); close.setAttribute('aria-label', 'Close');
   if (sel.kind === 'cell') {
     const list = choices();

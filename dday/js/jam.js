@@ -106,7 +106,7 @@ export function makeJam({S, sound, coopOn, flying, gun}) {
   document.querySelector('#hud').append(box);
   const $ = (s) => box.querySelector(s);
   const film = document.createElement('video');
-  Object.assign(film, {muted: true, loop: true, playsInline: true, preload: 'auto'});
+  Object.assign(film, {muted: true, loop: true, playsInline: true, preload: 'metadata'});
   let filmDead = false;
   const filmFail = (e) => { if (filmDead) return; filmDead = true; $('.film').hidden = true; console.error('D-Day: the jam film could not be played', e); };
   film.addEventListener('error', () => filmFail(film.error));

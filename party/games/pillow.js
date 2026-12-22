@@ -2,7 +2,7 @@
 // Hold = guard (a swing that lands on a guard bounces back and stuns the attacker), but guarding tires you. Last one standing.
 import { rng } from '../framework.js';
 export default {
-  hitstop: true, models: ['player-pillar', 'pillow', 'platform-plinth'], id: 'pillow', name: 'PILLOW ROYALE', rule: 'SWING AT THE NEXT PLAYER. GUARD TO BOUNCE HITS!', controls: 'TAP = SWING / HOLD = GUARD', secs: 45, theme: [0x3a2a6a, 0xffb6d9, 0x6a4a9a, 0x5a3f8a], fit: { w: 9.3, h: 8.9, cy: 1.3 },
+  hitstop: true, models: ['player-pillar', 'pillow', 'platform-plinth'], id: 'pillow', name: 'PILLOW ROYALE', rule: 'SWING AT THE NEXT PLAYER. GUARD TO BOUNCE HITS!', controls: 'TAP = SWING / HOLD = GUARD', secs: 45, theme: [0x3a2a6a, 0xffb6d9, 0x6a4a9a, 0x5a3f8a], fit: { w: 8.2, h: 7.7, cy: 1.2 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, hp: [5, 5, 5, 5], alive: [1, 1, 1, 1], hits: [0, 0, 0, 0], sw: [0, 0, 0, 0], tg: [-1, -1, -1, -1], stun: [0, 0, 0, 0], grd: [0, 0, 0, 0], sta: [1, 1, 1, 1], cd: [0, 0, 0, 0], order: 0, ev: [] };
     const nxt = (from, d) => { for (let k = 1; k < 4; k++) { const j = ((from + d * k) % 4 + 4) % 4; if (c.alive[j]) return j; } return -1; };
     const sc = () => { for (let i = 0; i < 4; i++) c.score[i] = c.alive[i] ? 50 + c.hp[i] * 10 + c.hits[i] * 3 : c.order0?.[i] ?? c.score[i]; };
@@ -29,7 +29,7 @@ export default {
       for (const sd of [-1, 1]) { S.box(2.2, 1.2, 2.2, sd < 0 ? 0xff8ac8 : 0x6ac8ff, sd * 9, .2, -4); S.box(1.5, 1.4, 1.5, 0xffd23a, sd * 9.2, 1.6, -4.1); }
       v.fe = []; for (let n = 0; n < 14; n++) { const f = S.box(.22, .05, .12, 0xffffff, -6 + n * .95, 2 + (n * 5 % 7), -1 + (n % 3) * 2); f.userData = { sp: .3 + (n % 4) * .12, ph: n }; v.fe.push(f); } }
     return v; },
-  update(S, core, v, dt = .016) { v.fly = v.fly || [0, 0, 0, 0]; (v.fe || []).forEach((f) => { f.position.y -= f.userData.sp * dt; if (f.position.y < .3) f.position.y = 8; f.position.x += Math.sin(S.t * 1.4 + f.userData.ph) * .012; f.rotation.z = Math.sin(S.t * 2 + f.userData.ph); });
+  update(S, core, v, dt = .016) { v.fly = v.fly || [0, 0, 0, 0]; if (v.fp) v.fp = v.fp.filter((f) => { const u = f.userData; u.l -= dt; u.vy -= 3 * dt; u.vx *= .98; f.position.x += u.vx * dt; f.position.y = Math.max(.2, f.position.y + u.vy * dt * .6); f.position.z += u.vz * dt; f.rotation.z += dt * 8; f.rotation.x += dt * 5; if (u.l <= 0) { f.parent && f.parent.remove(f); return false; } return true; }); (v.fe || []).forEach((f) => { f.position.y -= f.userData.sp * dt; if (f.position.y < .3) f.position.y = 8; f.position.x += Math.sin(S.t * 1.4 + f.userData.ph) * .012; f.rotation.z = Math.sin(S.t * 2 + f.userData.ph); });
     for (let i = 0; i < 4; i++) { const g = v.p[i], pw = v.pw[i], rg = v.rg[i];
       if (!core.alive[i] && v.fly[i] > 0) { v.fly[i] -= dt; g.visible = true; g.position.y += dt * 9; g.rotation.z += dt * 14; g.scale.setScalar(Math.max(.2, v.fly[i])); pw.visible = false; rg.visible = false; continue; }
       g.visible = !!core.alive[i]; pw.visible = !!core.alive[i]; rg.visible = !!core.alive[i]; if (core.alive[i]) { g.scale.setScalar(1); g.rotation.z = core.stun[i] > 0 ? Math.sin(S.t * 40) * .15 : 0; g.position.y = 0; }
@@ -38,5 +38,5 @@ export default {
       rg.material.color.set(core.grd[i] ? 0x3ddc84 : core.sw[i] > 0 ? 0xffd23a : 0xffffff); rg.material.opacity = core.grd[i] ? .95 : .4; rg.scale.setScalar(.6 + core.sta[i] * .4);
       v.pips[i].forEach((m, k) => { m.visible = !!core.alive[i] && k < core.hp[i]; m.scale.setScalar(1 + Math.sin(S.t * 8 + k) * .08); });
       v.fl[i] = Math.max(0, v.fl[i] - dt * 3); v.sh[i].material.opacity = (core.grd[i] ? .28 : 0) + v.fl[i] * .5; v.sh[i].material.color.set(v.fl[i] > 0 ? 0xffffff : 0x66ffcc); v.sh[i].visible = !!core.alive[i]; }
-    for (const [k, i] of core.ev.splice(0)) { const p = v.p[i].position; if (k === 'boom') { v.fly[i] = 1; S.punch(1.5); S.shake = 1.4; S.burst(p.x, 1.4, p.z, 0xffffff, 40, 9); } else if (k === 'hit') { v.fl[i] = 1; S.burst(p.x, 1.8, p.z, 0xffffff, 30, 8); S.burst(p.x, 2.2, p.z, 0xffd23a, 12, 6); S.shake = .8; S.punch(.8); } else if (k === 'good') { v.fl[i] = 1; S.burst(p.x, 1.6, p.z, 0x66ffcc, 20, 7); S.punch(.8); } } }
+    for (const [k, i] of core.ev.splice(0)) { const p = v.p[i].position; if (k === 'boom') { v.fly[i] = 1; S.punch(1.5); S.shake = 1.4; S.burst(p.x, 1.4, p.z, 0xffffff, 40, 9); } else if (k === 'hit') { v.fl[i] = 1; v.fp = v.fp || []; for (let q = 0; q < 14; q++) { const fe = S.box(.3, .05, .14, q % 3 ? 0xffffff : 0xffd0e8, p.x, 1.8, p.z); fe.userData = { vx: (Math.random() - .5) * 5, vy: 2 + Math.random() * 3, vz: (Math.random() - .5) * 5, l: 1.6 }; v.fp.push(fe); } S.burst(p.x, 1.8, p.z, 0xffffff, 30, 8); S.burst(p.x, 2.2, p.z, 0xffd23a, 12, 6); S.shake = .8; S.punch(.8); } else if (k === 'good') { v.fl[i] = 1; S.burst(p.x, 1.6, p.z, 0x66ffcc, 20, 7); S.punch(.8); } } }
 };

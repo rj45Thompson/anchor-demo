@@ -1,0 +1,48 @@
+// Co-op: one to four players on ONE shared map. Pure, like sim.js; the page (mp/coop.js) owns the clock.
+// Shared on purpose: one castle, so one coin pool, one set of lives, one set of elements, one wave clock.
+// What is per player: the cursor and hands (mp/pilot.js), who built which tower, and a few counts for the end screen.
+// SOLO is one seat and nothing else: there are no computer players, now or in a bigger game.
+import * as S from './sim.js';
+
+export const MAX_SEATS = 4;
+// Ours, not the source's: each extra player brings some starting gold and an element pick, so nobody opens with nothing to do.
+export const EXTRA = { gold: 75, picks: 1 };
+
+const fail = (why) => ({ ok: false, why });
+
+export function newCoop(opts = {}) {
+  const n = Math.max(1, Math.min(MAX_SEATS, Math.floor(Number(opts.players) || 1)));
+  const o = { mode: 'classic', diff: 'normal', express: false, seed: 1, ...opts, players: n };
+  const g = S.newGame({ mode: o.mode, diff: o.diff, express: o.express, seed: o.seed, players: n, source: !!o.source });
+  g.gold += EXTRA.gold * (n - 1); g.picks += EXTRA.picks * (n - 1);
+  return { v: 1, kind: 'coop', opts: o, n, g, t: 0, over: null, owner: {}, stat: Array.from({ length: n }, () => ({ built: 0, upgraded: 0, sold: 0 })) };
+}
+
+export function stepCoop(c) {
+  if (c.over) return c;
+  c.t += S.DT;
+  S.step(c.g);
+  if (c.g.phase === 'lost') c.over = { won: false, wave: c.g.completed };
+  else if (c.g.won) c.over = { won: true, wave: c.g.completed };
+  return c;
+}
+
+// One command from one seat, on the shared map. The result is the sim's own ({ ok, why }).
+export function coopCommand(c, seat, cmd) {
+  if (!Number.isInteger(seat) || seat < 0 || seat >= c.n) return fail('seat');
+  if (c.over) return fail('over');
+  const r = S.command(c.g, cmd);
+  if (!r.ok) return r;
+  const st = c.stat[seat];
+  if (cmd.c === 'build') { c.owner[r.id] = seat; st.built++; }
+  else if (cmd.c === 'upgrade') st.upgraded++;
+  else if (cmd.c === 'sell') { delete c.owner[cmd.id]; st.sold++; }
+  else if (cmd.c === 'cancel') delete c.owner[cmd.id];
+  return r;
+}
+
+export const ownerOf = (c, id) => (c.owner[id] === undefined ? -1 : c.owner[id]);
+// Enemies beaten by the towers a seat built (sold towers take their count with them).
+export function seatKills(c, seat) {
+  return c.g.towers.reduce((a, t) => a + (c.owner[t.id] === seat ? t.kills : 0), 0);
+}

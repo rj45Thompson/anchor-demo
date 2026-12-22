@@ -6,6 +6,9 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { TOWER, rangeOf } from '../rules/sim.js';
 import { EL_COLOR, EL_MARK } from '../app/text.js';
 import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
+import { Monsters, isSprite, LOOK } from './monsters.js';
+import { BOSSES, kindNames } from '../rules/threat.js';
+import * as snd from '../app/sound.js';
 
 const U = 1 / 160; // world units -> scene units (one tower tile = 1)
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -78,6 +81,7 @@ export class View {
     this.v = new THREE.Vector3(); this.inset = { top: 0, bottom: 0, left: 0, right: 0 };
     this.cols = 10; this.rows = 17; this.sel = null; this.ghost = null; this.flash = new Map();
     this.portraits = new Map(); this.provisional = new Map(); this.stamp = 0;
+    this.mon = new Monsters(touch); this.pops = []; this.shakeAmp = 0; this.shakeT = 0; this.right = new THREE.Vector3(1, 0, 0);
   }
 
   async load(onProgress) {
@@ -87,6 +91,7 @@ export class View {
       await this.loadOne(k, MODELS[k]);
       onProgress(++done / keys.length);
     }));
+    await this.mon.load();                                   // the painted monsters; without the sheet they stand in as goblins
     // motion capture for walking and for the ragdolls; without it the game still plays
     this.lib.mocap = await loadClips(clipUrl('move')).catch((e) => { console.warn(e); return null; });
   }
@@ -279,7 +284,10 @@ export class View {
   }
   // Fit the board into the free part of the screen. Wide screens look at it sideways.
   fit() {
-    const { w, h, inset } = this;
+    const { w, h } = this;
+    const full = this.inset, wide0 = (w - full.left - full.right) > (h - full.top - full.bottom) * 1.1;
+    // a wide, short screen lets the lawn run a little under the HUD bars (they are drawn over it): half of the top and bottom inset counts
+    const k = wide0 ? 0.5 : 1, inset = { left: full.left, right: full.right, top: full.top * k, bottom: full.bottom * k };
     const aw = w - inset.left - inset.right, ah = h - inset.top - inset.bottom;
     const wide = aw > ah * 1.1;
     this.wide = wide;
@@ -288,7 +296,7 @@ export class View {
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     const hx = this.cols / 2, hz = this.rows / 2;
     const pts = [];
-    for (const x of [-hx, hx]) for (const z of [-hz - 0.7, hz + 0.9]) for (const y of [0, 0.6]) pts.push(new THREE.Vector3(x, y, z));
+    for (const x of [-hx, hx]) for (const z of wide ? [-hz - 0.35, hz + 0.55] : [-hz - 0.7, hz + 0.9]) for (const y of [0, 0.6]) pts.push(new THREE.Vector3(x, y, z));
     let lo = 5, hi = 150, box = null;
     for (let i = 0; i < 26; i++) {
       const d = (lo + hi) / 2;
@@ -351,6 +359,13 @@ export class View {
   }
 
   creepModel(c) {
+    if (isSprite(c) && this.mon.ready) {
+      const obj = this.mon.make(c);
+      if (obj) {
+        obj.userData.flash.material = obj.userData.flash.material.clone();
+        return { obj, mixer: null, actor: null, later: null, key: 'sprite', size: obj.userData.size, opts: null, fly: !!c.fly, big: c.rank !== 'wave', sprite: true, face: 1, dive: 0, height: obj.userData.size, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.3 };
+      }
+    }
     let key = 'goblin', h = 0.62, tint = EL_COLOR[c.armor], amount = c.armor === 'composite' ? 0 : 0.3, later = null;
     const a = c.ability;
     if (c.fly) { key = 'kite'; h = 0.7; }
@@ -402,6 +417,7 @@ export class View {
   // An enemy goes down: its body is handed to physics, thrown away from the nearest tower. revivable = it may stand up again.
   fall(id, g, revivable) {
     const e = this.creeps.get(id);
+    if (e && e.sprite) { if (revivable) return; this.pops.push({ obj: e.obj, t: 0, big: e.big }); this.creeps.delete(id); this.flash.delete(id); return; }
     const lying = this.fallen.find((f) => f.id === id);
     if (lying) { if (!revivable) { lying.owned = false; this.scene.remove(e?.obj); this.creeps.delete(id); this.flash.delete(id); } return; }
     if (!e || e.x === null || !this.lib.mocap) return;
@@ -440,6 +456,12 @@ export class View {
   }
 
   stepFallen(dt) {
+    for (let i = this.pops.length - 1; i >= 0; i--) {
+      const p = this.pops[i]; p.t += dt;
+      const k = Math.min(1, p.t / (p.big ? 0.5 : 0.26));
+      p.obj.scale.set(1 + k * 0.7, Math.max(0.02, 1 - k * k), 1 + k * 0.7); p.obj.userData.flash.material.opacity = (1 - k) * 0.9;
+      if (k >= 1) { this.scene.remove(p.obj); this.pops.splice(i, 1); }
+    }
     for (let i = this.fallen.length - 1; i >= 0; i--) {
       const f = this.fallen[i];
       f.t += dt;
@@ -512,16 +534,42 @@ export class View {
 
   event(ev, g) {
     const now = performance.now();
+    snd.react(ev);
     if (ev.e === 'die' || ev.e === 'down') this.fall(ev.id, g, ev.e === 'down');
     else if (ev.e === 'rise') this.rise(ev.id);
+    if (ev.e === 'die') {
+      const big = ev.rank === 'boss' || ev.rank === 'elite';
+      this.fx.push({ k: 'puff', x: ev.x, y: ev.y, big, t: now, life: big ? 620 : 380 });
+      if (ev.gold > 0) for (let i = 0; i < (big ? 4 : 1); i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 1.5) * 14 * (big ? 1 : 0), t: now + i * 60, life: 700 });
+      if (ev.rank === 'boss') this.shake(16, 650); else if (ev.rank === 'elite') this.shake(6, 300);
+    }
+    if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
+    if (ev.e === 'wave') this.banner(ev);
     if (ev.e === 'die' && ev.gold > 0) this.fx.push({ k: 'text', x: ev.x, y: ev.y, s: '+' + ev.gold, c: '#ffd34d', t: now, life: 900 });
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
     else if (ev.e === 'pulse') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 520 });
     else if (ev.e === 'hit') this.flash.set(ev.id, now);
     else if (ev.e === 'interest' && ev.gold > 0) this.fx.push({ k: 'text', x: this.b ? (this.b.castle[0] + 0.5) * 160 : 0, y: this.b ? this.b.castle[1] * 160 : 0, s: '+' + ev.gold + ' interest', c: '#b6ff7a', t: now, life: 1500 });
-    else if (ev.e === 'leak') this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.5) * 160, s: '-' + ev.cost, c: '#ff5b4a', t: now, life: 1100 });
+    else if (ev.e === 'leak') { this.shake(ev.cost > 1 ? 9 : 4, 280); this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.5) * 160, s: '-' + ev.cost, c: '#ff5b4a', t: now, life: 1100 }); }
     if (this.fx.length > 220) this.fx.splice(0, this.fx.length - 220);
+  }
+
+  shake(amp, ms) { if (amp >= this.shakeAmp * (1 - (performance.now() - this.shakeT0) / (this.shakeMs || 1))) { this.shakeAmp = amp; this.shakeMs = ms; this.shakeT0 = performance.now(); } }
+
+  // The wave banner: the game's own banner plate, the wave number and what is coming. Boss waves show the boss's portrait.
+  banner(ev) {
+    const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
+    const rank = ev.rank || 'wave', kinds = ev.kinds || [];
+    const names = ev.kinds ? kindNames(ev.n) : ev.rank === 'boss' ? ['Endless boss'] : [];
+    const boss = BOSSES.find((b) => kinds.includes(b.id));
+    const el = document.createElement('div'); el.className = 'wbanner ' + rank;
+    const cellId = boss ? boss.id : null, cell = cellId && this.mon.cell(cellId);
+    el.innerHTML = `<div class="plate"><div class="wk">${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'}</div><div class="wn">${ev.n}</div><div class="wt">${(boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ')}</div></div>`;
+    if (cell) { const p = document.createElement('i'); p.className = 'port'; const k = this.mon.meta.cols; p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`; p.style.backgroundPosition = `${this.mon.meta.cells[cellId][0] / (k - 1) * 100}% ${this.mon.meta.cells[cellId][1] / (k - 1) * 100}%`; el.append(p); }
+    host.querySelectorAll('.wbanner').forEach((b) => b.remove());
+    host.append(el); setTimeout(() => el.remove(), rank === 'wave' ? 2300 : 3300);
+    if (rank !== 'wave') snd.react({ e: 'bigspawn', rank });
   }
 
   sync(g, dt, speed) {
@@ -560,6 +608,7 @@ export class View {
     for (const [id, e] of this.towers) if (!seen.has(id)) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); this.towers.delete(id); }
     // creeps
     seen.clear();
+    this.cam.updateMatrixWorld(); this.right.setFromMatrixColumn(this.cam.matrixWorld, 0);
     const many = g.creeps.length > 70;
     this.frame = (this.frame || 0) + 1;
     for (const c of g.creeps) {
@@ -579,8 +628,18 @@ export class View {
         const dx = x - e.x, dz = z - e.z;
         if (dx * dx + dz * dz > 1e-7 && dx * dx + dz * dz < 1) e.ry = Math.atan2(dx, dz);
       } else e.ry = 0;
+      const pdx = e.px === undefined ? 0 : x - e.px, pdz = e.px === undefined ? 0 : z - e.pz; e.px = x; e.pz = z;
       e.x = x; e.z = z;
       const ox = Math.cos(e.ry) * e.off, oz = -Math.sin(e.ry) * e.off;
+      if (e.sprite) {
+        const dot = pdx * this.right.x + pdz * this.right.z; if (Math.abs(dot) > 1e-4) e.face = dot > 0 ? -1 : 1;
+        e.obj.position.set(x + ox, c.fly ? 0.78 + Math.sin(g.t * 3 + c.id) * 0.06 : 0, z + oz);
+        e.obj.scale.set(1, 1, 1); e.obj.userData.shadow.position.y = 0.012 - e.obj.position.y;
+        e.dive += ((c.hidden ? 1 : 0) - e.dive) * Math.min(1, dt * 14);
+        const fl0 = this.flash.get(c.id), fk = fl0 ? Math.max(0, 1 - (performance.now() - fl0) / 170) : 0; if (fl0 && !fk) this.flash.delete(c.id);
+        this.mon.animate(e, c, g.t, fk, Math.min(3, c.speed / 300 / Math.max(0.3, c.spd || 1)), e.face, e.dive);
+        continue;
+      }
       e.obj.position.set(x + ox, c.fly ? 0.9 + Math.sin(g.t * 3 + c.id) * 0.1 : 0, z + oz);
       e.obj.rotation.y += Math.atan2(Math.sin(e.ry - e.obj.rotation.y), Math.cos(e.ry - e.obj.rotation.y)) * Math.min(1, dt * 14);
       e.obj.rotation.x = c.down > 0 ? -1.35 : 0;
@@ -612,6 +671,9 @@ export class View {
   draw(g, ui) {
     if (this.scenery?.size && this.drawnVer !== this.lib.ver) { this.drawnVer = this.lib.ver; this.decorate(); }
     this.r.render(this.scene, this.cam);
+    const lifeK = this.shakeAmp ? 1 - (performance.now() - this.shakeT0) / this.shakeMs : 0;
+    if (lifeK > 0) { const a = this.shakeAmp * lifeK, tx = `translate(${((Math.random() - 0.5) * 2 * a).toFixed(1)}px,${((Math.random() - 0.5) * 2 * a).toFixed(1)}px)`; this.canvas.style.transform = this.overlay.style.transform = tx; this.shaking = true; }
+    else if (this.shaking) { this.canvas.style.transform = this.overlay.style.transform = ''; this.shaking = false; this.shakeAmp = 0; }
     const x = this.ctx;
     x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     x.clearRect(0, 0, this.w, this.h);
@@ -659,6 +721,10 @@ export class View {
       x.fillStyle = EL_COLOR[c.armor]; x.fillText(EL_MARK[c.armor], px - bw / 2 - 7, py + 2);
       if (g.t < c.immuneUntil) { x.strokeStyle = '#aee9ff'; x.lineWidth = 1.5; x.strokeRect(px - bw / 2 - 2, py - 2, bw + 4, big ? 9 : 7); }
       for (const s in c.slows) if (c.slows[s].until > g.t) { x.fillStyle = '#7fd4ff'; x.fillRect(px - bw / 2, py + (big ? 6 : 4), bw, 2); break; }
+      if (c.shieldMax) { x.fillStyle = 'rgba(20,14,6,.78)'; x.fillRect(px - bw / 2 - 1, py - 6, bw + 2, 4); x.fillStyle = '#5ec8ff'; x.fillRect(px - bw / 2, py - 5, bw * Math.max(0, c.shield / c.shieldMax), 2); }
+      if (c.aura && !c.hidden) { x.save(); x.globalAlpha = 0.5 + 0.2 * Math.sin(g.t * 4); ring(c.x, c.y, 380, '#8be36a99', '#8be36a14', 1.5, [6, 5]); x.restore(); }
+      if (c.rank === 'elite' || c.rank === 'boss') { x.globalAlpha = 0.9; ring(c.x, c.y, c.rank === 'boss' ? 70 : 46, c.rank === 'boss' ? '#ff7a3a' : '#ffd34d', null, 2); x.globalAlpha = 1; }
+      if (c.hidden) { const [mx, my] = this.screen(c.x, c.y); x.fillStyle = '#6b4a2b'; x.beginPath(); x.ellipse(mx, my + 2, 16, 7, 0, 0, 7); x.fill(); x.fillStyle = '#8d6a42'; x.beginPath(); x.ellipse(mx, my, 12, 5, 0, 0, 7); x.fill(); }
     }
     const now = performance.now();
     this.fx = this.fx.filter((f) => now - f.t < f.life);
@@ -671,6 +737,15 @@ export class View {
         const tx = Math.max(50, Math.min(this.w - 50, px));
         x.strokeText(f.s, tx, py - k * 26); x.fillStyle = f.c; x.fillText(f.s, tx, py - k * 26);
       } else if (f.k === 'ring') ring(f.x, f.y, f.r * (0.55 + 0.45 * k), f.c, f.c + '30', 2);
+      else if (f.k === 'puff' || f.k === 'coin') {
+        const cell = this.mon.cell(f.k), kk = Math.max(0, k);
+        x.globalAlpha = Math.max(0, 1 - kk);
+        if (cell && kk >= 0) {
+          const [px, py] = this.screen(f.x, f.y, 0.3);
+          if (f.k === 'puff') { const sz = (f.big ? 92 : 50) * (0.5 + kk); x.globalAlpha = 0.9 * (1 - kk); x.drawImage(this.mon.img, cell[0], cell[1], cell[2], cell[3], px - sz / 2, py - sz * 0.6 - kk * 10, sz, sz); }
+          else { const sz = 20, hop = Math.sin(kk * Math.PI) * 34; x.globalAlpha = kk < 0.8 ? 1 : (1 - kk) * 5; x.drawImage(this.mon.img, cell[0], cell[1], cell[2], cell[3], px - sz / 2 + (f.dx || 0) * kk, py - hop - sz / 2 - 8, sz, sz); }
+        }
+      }
       else if (f.k === 'bolt') {
         const [ax, ay] = this.screen(f.x0, f.y0, 0.9), [bx, by] = this.screen(f.x, f.y, 0.4);
         x.strokeStyle = f.c; x.lineWidth = 2.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
