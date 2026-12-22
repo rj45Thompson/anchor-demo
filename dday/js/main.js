@@ -52,13 +52,13 @@ const own = makeOwnShip(skin);
 scene.add(own);
 
 const friends = formation().map((f, i) => {
-  const g = makePlane(f.kind, skin);
+  const g = makePlane(f.kind, skin, true);
   g.position.set(f.x, f.y, f.z);
   scene.add(g);
   return {...f, g, ph: i * 1.7};
 });
 const fighters = escorts().map((e) => {
-  const g = makePlane(e.kind, skin);
+  const g = makePlane(e.kind, skin, true);
   scene.add(g);
   return {...e, g};
 });

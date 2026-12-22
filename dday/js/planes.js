@@ -15,6 +15,9 @@ const MODELLED = {
   bf109: {file: 'dday-enemy-fighter-a.glb', span: 9.9, yaw: -Math.PI / 2},
   fw190: {file: 'dday-enemy-fighter-b.glb', span: 10.5, yaw: -Math.PI / 2},
 };
+// low-detail twins (about a fifth of the triangles, 512 px skin) for the ships and escorts that fly in formation, where nobody can count rivets.
+// The gunner's own ship, the enemy fighters and every cutscene hero keep the full models.
+const LOD = {b17: 'dday-b17-lod.glb', b24: 'dday-b24-lod.glb', p47: 'dday-escort-fighter-lod.glb', spitfire: 'dday-spitfire-lod.glb'};
 const models = new Map();
 // The modelled propellers cannot turn, so they come off: every triangle of blade ahead of the cowling and outside the spinner is dropped.
 // Measured off each file from the front and from above (the generators do not put engines where the drawings do). x: the engines.
@@ -72,8 +75,11 @@ function findHubs(kind, root, span) {
 export async function loadModels() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  await Promise.all(Object.entries(MODELLED).map(async ([kind, m]) => {
-    const scene = (await loader.loadAsync(new URL('../models/' + m.file, import.meta.url).href)).scene;
+  const jobs = Object.entries(MODELLED).map(([kind, m]) => [kind, m, m.file]);
+  for (const [kind, file] of Object.entries(LOD)) jobs.push([kind + '#lod', MODELLED[kind], file]);
+  await Promise.all(jobs.map(async ([key, m, file]) => {
+    const kind = key.replace('#lod', '');
+    const scene = (await loader.loadAsync(new URL('../models/' + file, import.meta.url).href)).scene;
     const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
     scene.scale.multiplyScalar(m.span / Math.max(size.x, size.z));
     scene.rotation.y = m.yaw;
@@ -81,7 +87,7 @@ export async function loadModels() {
     root.add(scene);
     removeProps(kind, root, m.span);
     paintMarkings(kind, root, m.span);
-    models.set(kind, root);
+    models.set(key, root);
   }));
 }
 
@@ -297,9 +303,9 @@ function geos(kind) {
 }
 
 // one aircraft: a merged skin and its turning props (group.userData.spin)
-export function makePlane(kind, mat) {
+export function makePlane(kind, mat, lod = false) {
   const G = geos(kind), g = new THREE.Group();
-  g.add(models.has(kind) ? models.get(kind).clone() : new THREE.Mesh(G.skin, mat));
+  g.add(models.has(kind) ? models.get(lod && models.has(kind + '#lod') ? kind + '#lod' : kind).clone() : new THREE.Mesh(G.skin, mat));
   const spin = [];
   // no propellers are drawn, on the modelled aircraft or the others
   g.userData = {kind, spin};

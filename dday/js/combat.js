@@ -382,7 +382,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, one); tr.setMatrixAt(n++, m);
       }
       for (let i = n; i < trDrawn; i++) tr.setMatrixAt(i, HIDDEN);
-      trDrawn = n; tr.instanceMatrix.needsUpdate = true;
+      trDrawn = n; tr.count = Math.min(1024, n + 1); tr.instanceMatrix.needsUpdate = true;
       if (falling.length) stepBombs(dt);
       if (jumpers.length || chutes.visible) stepChutes(dt);
       smoke.update(dt); fire.update(dt);

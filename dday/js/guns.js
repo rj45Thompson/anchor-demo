@@ -225,6 +225,7 @@ export function makeRounds(scene, max = 1024) {
       }
       for (const l of layers) {
         for (let i = n; i < before; i++) l.setMatrixAt(i, HIDDEN);
+        l.count = Math.min(max, n + 1);   // draw only what is in the air (the buffer stays at 1024: see above)
         l.instanceMatrix.needsUpdate = true;
       }
       this.drawn = n;
