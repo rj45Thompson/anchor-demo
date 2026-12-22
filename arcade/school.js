@@ -9,7 +9,7 @@ export const SCHOOL = [
   {id: 'minebot', released: '2026-12-15', title: 'PROGRAM AN AI TO MINE AN ASTEROID', sign: 'ASTEROID MINER', url: '../minebot/', keepEsc: true, color: 0xffd166, body: 0x2a2010,
    about: 'write the rules, then watch your drone mine and fight pirates'},
   {id: 'headhunt', released: '2026-12-01', title: 'HEAD HUNT', url: '../school/lessons/headhunt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10,
-   about: 'LAB, a research tool, not a game: where is the AI looking? catch it glancing back at a word'},
+   about: 'LAB: where is the AI looking? catch it glancing back at a word'},
   {id: 'gatefly', released: '2026-11-28', title: 'GATE FLY', url: '../school/lessons/gatefly/', keepEsc: true, color: 0x34d399, body: 0x0b3a2c,
    about: 'a brain made of switches: flip two and it plays a video game'},
   {id: 'vecscope', released: '2026-11-24', title: 'VECSCOPE', url: '../school/lessons/vecscope/', keepEsc: true, color: 0xa78bfa, body: 0x24184a,
