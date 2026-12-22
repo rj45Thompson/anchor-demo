@@ -23,8 +23,13 @@ export default {
       let pw = S.modelLen('pillow', 2.1); if (!pw) pw = S.box(1.8, .6, 1.1, 0xffffff, 0, 0, 0); pw.position.set(g.position.x, 1.8, g.position.z); v.pw.push(pw);
       const pips = []; for (let k = 0; k < 5; k++) pips.push(S.box(.5, .5, .16, 0xff3a5a, g.position.x + (k - 2) * .62, 3.0, g.position.z)); v.pips = v.pips || []; v.pips.push(pips);
       const sh = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0x66ffcc, transparent: true, opacity: .0 })); sh.position.set(g.position.x, 1.3, g.position.z); S.root.add(sh); v.sh = v.sh || []; v.sh.push(sh);
-      const m = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.65, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(g.position.x, .12, g.position.z); S.root.add(m); v.rg.push(m); } return v; },
-  update(S, core, v, dt = .016) { v.fly = v.fly || [0, 0, 0, 0];
+      const m = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.65, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(g.position.x, .12, g.position.z); S.root.add(m); v.rg.push(m); }
+    { S.box(26, 12, .4, 0x2c1c58, 0, 5, -9); S.box(7, 5, .2, 0x0d0a2a, 0, 6, -8.7); S.box(7.5, .35, .3, 0x8a5a3a, 0, 3.4, -8.6); S.box(7.5, .35, .3, 0x8a5a3a, 0, 8.6, -8.6); S.box(.35, 5.4, .3, 0x8a5a3a, -3.7, 6, -8.6); S.box(.35, 5.4, .3, 0x8a5a3a, 3.7, 6, -8.6); S.box(.25, 5, .3, 0x8a5a3a, 0, 6, -8.6);
+      const mo = new THREE.Mesh(new THREE.CircleGeometry(.9, 24), new THREE.MeshBasicMaterial({ color: 0xfff1b8 })); mo.position.set(1.9, 7.2, -8.55); S.root.add(mo); for (let n = 0; n < 7; n++) { const st = S.box(.12, .12, .1, 0xffffff, -3 + n * .9 + (n % 2) * .3, 4.4 + (n * 7 % 4) * .8, -8.5); }
+      for (const sd of [-1, 1]) { S.box(2.2, 1.2, 2.2, sd < 0 ? 0xff8ac8 : 0x6ac8ff, sd * 9, .2, -4); S.box(1.5, 1.4, 1.5, 0xffd23a, sd * 9.2, 1.6, -4.1); }
+      v.fe = []; for (let n = 0; n < 14; n++) { const f = S.box(.22, .05, .12, 0xffffff, -6 + n * .95, 2 + (n * 5 % 7), -1 + (n % 3) * 2); f.userData = { sp: .3 + (n % 4) * .12, ph: n }; v.fe.push(f); } }
+    return v; },
+  update(S, core, v, dt = .016) { v.fly = v.fly || [0, 0, 0, 0]; (v.fe || []).forEach((f) => { f.position.y -= f.userData.sp * dt; if (f.position.y < .3) f.position.y = 8; f.position.x += Math.sin(S.t * 1.4 + f.userData.ph) * .012; f.rotation.z = Math.sin(S.t * 2 + f.userData.ph); });
     for (let i = 0; i < 4; i++) { const g = v.p[i], pw = v.pw[i], rg = v.rg[i];
       if (!core.alive[i] && v.fly[i] > 0) { v.fly[i] -= dt; g.visible = true; g.position.y += dt * 9; g.rotation.z += dt * 14; g.scale.setScalar(Math.max(.2, v.fly[i])); pw.visible = false; rg.visible = false; continue; }
       g.visible = !!core.alive[i]; pw.visible = !!core.alive[i]; rg.visible = !!core.alive[i]; if (core.alive[i]) { g.scale.setScalar(1); g.rotation.z = core.stun[i] > 0 ? Math.sin(S.t * 40) * .15 : 0; g.position.y = 0; }
