@@ -107,5 +107,5 @@ function draw(dt, now) {
     if (L && !L.started && !L.over) { g.textAlign = 'center'; g.font = '700 20px Impact,sans-serif'; g.fillStyle = '#e8dcc0'; g.fillText(hub ? 'PUSH THE BALL UP' : 'DRAG UP, LET GO', c.x + c.w / 2, c.y + c.h - 20); }
     if (L && L.over) { g.textAlign = 'center'; g.font = '700 34px Impact,sans-serif'; g.fillStyle = P[i]; g.fillText(L.paid ? `+${L.paid} TOKEN${L.paid > 1 ? 'S' : ''} BACK` : 'DONE', c.x + c.w / 2, c.y + c.h / 2); }
   });
-  for (const f of fxs) { const c = cells[f.i]; g.globalAlpha = 1 - f.t / 0.9; g.font = '700 34px Impact,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff2a0'; g.fillText(f.txt, c.x + c.w / 2, c.y + c.h * 0.3 - f.t * 40); g.globalAlpha = 1; }
+  for (const f of fxs) { const c = cells[f.i]; g.save(); g.globalAlpha = Math.max(0, 1 - f.t / 0.7); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283 + 0.4, d = 20 + f.t * 190 * (0.6 + (k % 3) * 0.25); g.fillStyle = ['#ffd24a', '#ff7a3d', '#fff2a0'][k % 3]; g.beginPath(); g.arc(c.x + c.w / 2 + Math.cos(a) * d, c.y + c.h * 0.34 + Math.sin(a) * d * 0.8 + f.t * 40, 5 - f.t * 4, 0, 7); g.fill(); } g.restore(); g.globalAlpha = 1 - f.t / 0.9; g.font = '700 34px Impact,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff2a0'; g.fillText(f.txt, c.x + c.w / 2, c.y + c.h * 0.3 - f.t * 40); g.globalAlpha = 1; }
 }
