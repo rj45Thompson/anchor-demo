@@ -296,3 +296,4 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #boot .bar { display: block; height: 6px; background: #2a2236; border: 1px solid #4a3d66; }
 #boot .bar i { display: block; height: 100%; width: 0; background: #35e6ff; box-shadow: 0 0 10px #35e6ff; transition: width .15s; }
 #boot small { display: block; margin-top: 12px; font-family: "Chakra Petch", sans-serif; font-size: 13px; letter-spacing: .3em; color: #9aa0b8; }
+@media (pointer: coarse) and (max-height: 430px) { #panel:has(#quick) .tag { display: none; } }

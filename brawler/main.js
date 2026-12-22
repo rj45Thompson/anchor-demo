@@ -187,7 +187,7 @@ function showSelect(players, done, picked = [], from = showTitle) {
     cards.forEach((c, j) => c.classList.toggle('on', j === i));
     $('#fight').textContent = `Fight as ${n}`;
   };
-  const pick = (i) => { const next = [...picked, ROSTER[i][0]]; if (next.length < players) showSelect(players, done, next, from); else done(next); };
+  const pick = (i) => { const next = [...picked, ROSTER[i][0]]; if (players === 1) localStorage.setItem('suds.lastFighter', ROSTER[i][0]); if (next.length < players) showSelect(players, done, next, from); else done(next); };
   cards.forEach((c, i) => {
     c.addEventListener('focus', () => show(i)); c.addEventListener('mouseenter', () => show(i));
     c.onclick = () => { const split = $('.pv').offsetParent !== null; if (!split || at === i || !touchy) pick(i); else show(i); };
@@ -270,12 +270,12 @@ function showOpener(done, looks) {
   document.body.appendChild(el);
   const art = el.querySelector('.art'), line = el.querySelector('p'), count = el.querySelector('small'), img = el.querySelector('.port img'), port = el.querySelector('.port'), nameEl = el.querySelector('.name');
   let i = -1, timer = 0, typer = 0, over = false, pad = [...(navigator.getGamepads?.() || [])].some((q) => q?.buttons[0]?.pressed);   // the press that picked the fighter is not one for this
-  const end = () => { if (over) return; over = true; clearTimeout(timer); clearInterval(typer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
+  const end = () => { if (over) return; over = true; localStorage.setItem('suds.introSeen', '1'); clearTimeout(timer); clearInterval(typer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
   const type = (text) => {   // typewriter: the whole line is in the page from the start (so it reads and tests as one line), the part not yet typed is clear
     clearInterval(typer); let n = 0;
     const draw = () => { line.innerHTML = `${esc(text.slice(0, n))}<span class="rest">${esc(text.slice(n))}</span>`; };
     draw();
-    typer = setInterval(() => { n += 1; draw(); if (n % 4 === 0) A.click(); if (n >= text.length) { clearInterval(typer); clearTimeout(timer); timer = setTimeout(next, 4200); } }, 32);
+    typer = setInterval(() => { n += 1; draw(); if (n % 4 === 0) A.click(); if (n >= text.length) { clearInterval(typer); clearTimeout(timer); timer = setTimeout(next, 2200); } }, 24);
   };
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const next = () => {
@@ -306,7 +306,7 @@ function showOpener(done, looks) {
 
 function begin(players, save, looks, told) {
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
-  if (!save && looks && !told && !net) { showOpener(() => begin(players, null, looks, true), looks); return; }
+  if (!save && looks && !told && !net && !localStorage.getItem('suds.introSeen')) { showOpener(() => begin(players, null, looks, true), looks); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff}); told = new Set();
   if (save) {
     C.loadData(g, save);
@@ -331,9 +331,11 @@ const LOGO = '<img class="logo" src="ui/logo.png" alt="Suds &amp; Thunder">';
 function showTitle(pressed) {
   mode = 'title'; $('#hud').hidden = true;
   if (!pressed && !pressedOnce) {
-    panel(`${keyArt()}${LOGO}<button class="start" id="start">${touchy ? 'Tap to start' : 'Press start'}</button><p class="tag">Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>`, 'title press');
+    panel(`${keyArt()}${LOGO}<button class="start" id="start">${touchy ? 'Tap to start' : 'Press start'}</button><button class="plate lg red" id="quick">Quick fight<small>${(ROSTER.find(([r]) => r === localStorage.getItem('suds.lastFighter')) || ROSTER[0])[1]}, straight in</small></button><p class="tag">Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>`, 'title press');
     $('#start').onclick = () => { pressedOnce = true; showTitle(true); };
-    $('#screen').onclick = (e) => { if (e.target.id !== 'start') $('#start')?.click(); };
+    // one tap into a fight with the fighter you used last (Suds the first time), and the story's opening is not played twice
+    $('#quick').onclick = (e) => { e.stopPropagation(); const k = localStorage.getItem('suds.lastFighter'); localStorage.setItem('suds.introSeen', '1'); localStorage.removeItem(SAVE_KEY); pressedOnce = true; begin(1, null, [ROSTER.some(([r]) => r === k) ? k : 'mags']); };
+    $('#screen').onclick = (e) => { if (e.target.id !== 'start' && !e.target.closest('#quick')) $('#start')?.click(); };
     return;
   }
   pressedOnce = true; $('#screen').onclick = null;

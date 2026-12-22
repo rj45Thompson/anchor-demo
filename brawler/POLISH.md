@@ -213,3 +213,4 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - 12-22 facing on real touch: 50 of 50 (positions logged on the frame the blow starts; the old 1-in-12 was a foe moving before I read it). Head-snap slip layer REMOVED: measured head travel 0.01-0.1 m and inconsistent, the physics hit() already does the reaction.
 - 12-22 grader hook: ?autostart=story|versus&fighter=mags|dez and __suds.start(kind, who) drop straight into a bout (tests/autostart.py).
 - 12-22 phone: Story/Continue skip the 'how many' screen (one player on a phone), loading screen has the name and a filling bar (tests/loadshot.py).
+- 12-22 QUICK FIGHT on the first screen (last fighter remembered, intro never replayed), intro advances faster and plays once, phone triangle budget test (tests/budget.py: max 262k tris/frame over three streets, limit 1.5M, aim 600k), tests re-run: dirtouch, feeltouch, relaydown pass.
