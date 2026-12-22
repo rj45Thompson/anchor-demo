@@ -1,0 +1,157 @@
+{
+ "events": {
+  "mine": {
+   "files": [
+    "mine-1.mp3",
+    "mine-2.mp3",
+    "mine-3.mp3",
+    "mine-4.mp3",
+    "mine-5.mp3",
+    "mine-6.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.08
+  },
+  "sell": {
+   "files": [
+    "sell-1.mp3",
+    "sell-2.mp3",
+    "sell-3.mp3",
+    "sell-4.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.04
+  },
+  "shoot": {
+   "files": [
+    "shoot-1.mp3",
+    "shoot-2.mp3",
+    "shoot-3.mp3",
+    "shoot-4.mp3",
+    "shoot-5.mp3"
+   ],
+   "gain": 0.35,
+   "pitch": 0.06
+  },
+  "turret": {
+   "files": [
+    "turret-1.mp3",
+    "turret-2.mp3",
+    "turret-3.mp3",
+    "turret-4.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0.05
+  },
+  "spawn": {
+   "files": [
+    "spawn-1.mp3",
+    "spawn-2.mp3",
+    "spawn-3.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0.03
+  },
+  "pirate_hit": {
+   "files": [
+    "pirate_hit-1.mp3",
+    "pirate_hit-2.mp3",
+    "pirate_hit-3.mp3",
+    "pirate_hit-4.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.07
+  },
+  "pirate_die": {
+   "files": [
+    "pirate_die-1.mp3",
+    "pirate_die-2.mp3",
+    "pirate_die-3.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.05,
+   "verb": 0.15
+  },
+  "base_hurt": {
+   "files": [
+    "base_hurt-1.mp3",
+    "base_hurt-2.mp3",
+    "base_hurt-3.mp3"
+   ],
+   "gain": 0.75,
+   "pitch": 0.04,
+   "verb": 0.2
+  },
+  "drone_down": {
+   "files": [
+    "drone_down-1.mp3",
+    "drone_down-2.mp3"
+   ],
+   "gain": 0.8,
+   "pitch": 0.03,
+   "verb": 0.25
+  },
+  "levelup": {
+   "files": [
+    "levelup-1.mp3",
+    "levelup-2.mp3"
+   ],
+   "gain": 0.55
+  },
+  "wave": {
+   "files": [
+    "wave-1.mp3",
+    "wave-2.mp3"
+   ],
+   "gain": 0.6,
+   "verb": 0.3
+  },
+  "win": {
+   "files": [
+    "win-1.mp3"
+   ],
+   "gain": 0.7,
+   "verb": 0.25
+  },
+  "lose": {
+   "files": [
+    "lose-1.mp3"
+   ],
+   "gain": 0.8,
+   "verb": 0.4
+  },
+  "ui": {
+   "files": [
+    "ui-1.mp3",
+    "ui-2.mp3",
+    "ui-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03
+  },
+  "music.menu": {
+   "files": [
+    "music-menu.mp3"
+   ],
+   "gain": 0.22,
+   "loop": true,
+   "bus": "music"
+  },
+  "music.mine": {
+   "files": [
+    "music-mine.mp3"
+   ],
+   "gain": 0.2,
+   "loop": true,
+   "bus": "music"
+  },
+  "music.fight": {
+   "files": [
+    "music-fight.mp3"
+   ],
+   "gain": 0.2,
+   "loop": true,
+   "bus": "music"
+  }
+ }
+}
