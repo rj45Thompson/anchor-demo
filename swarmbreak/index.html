@@ -534,6 +534,27 @@ function showTell(f, width, left) {
   if (tell.userData.w !== width) { tell.geometry.dispose(); tell.geometry = new T.CircleGeometry(16, 28, -Math.PI / 2 - width / 2, width).rotateX(-Math.PI / 2); tell.userData.w = width; }
   tell.visible = true; tell.position.set(f.x, .06, f.z); tell.rotation.y = f.aim; tellMat.opacity = .16 + .3 * (1 - left / D.tell) * (.7 + .3 * Math.sin(clock * 18));
 }
+// target hysteresis: a foe keeps its target until it is dead or gone, or another player is clearly closer (25%) AND it has held it for HOLD_T seconds;
+// the facing turns toward it at a fixed rate and the walk/attack state has its own minimum hold, so nothing flips per frame
+const HOLD_T = .6, HOLD_A = .35, CLOSER = .75;
+function pickTarget(f, live, dt) {
+  f.tH = (f.tH || 0) - dt;
+  let best = null, bd = 1e18, cd = 1e18;
+  for (const p of live) { const d = (p.x - f.x) ** 2 + (p.z - f.z) ** 2; if (d < bd) { bd = d; best = p; } if (p === f.tgt) cd = d; }
+  if (!best) { f.tgt = null; return null; }
+  if (!f.tgt || cd === 1e18 || (best !== f.tgt && f.tH <= 0 && bd < cd * CLOSER * CLOSER)) { if (f.tgt && cd !== 1e18) f.tswitch = (f.tswitch || 0) + 1; f.tgt = best; f.tH = HOLD_T; }
+  return f.tgt;
+}
+function turnTo(f, ang, dt) {
+  if (f.face === undefined) f.face = ang;
+  let da = ang - f.face; da = Math.atan2(Math.sin(da), Math.cos(da)); const k = 11 * dt;
+  f.face += Math.abs(da) < k ? da : Math.sign(da) * k; return f.face;
+}
+function animState(f, want, dt) {
+  f.aH = (f.aH || 0) - dt; const w = want ? 'attack' : 'walk';
+  if (!f.anim) { f.anim = w; f.aH = HOLD_A; } else if (w !== f.anim && f.aH <= 0) { f.anim = w; f.aH = HOLD_A; f.aswitch = (f.aswitch || 0) + 1; }
+  return f.anim;
+}
 function enemyFire(f, a, speed = 9) {
   const m = mesh(orbGeo, orbMat, f.x + Math.sin(a) * f.r, 1.05, f.z + Math.cos(a) * f.r);
   enemyShots.push({m, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed});
@@ -1011,10 +1032,10 @@ function update(dt, pads) {
       else { f.a.used = false; f.a.g.visible = false; if (f.kind === 'brute') spill(f.x, f.z, 3, .6); else if (f.kind === 'mascot') spill(f.x, f.z, 6, .9); else if (f.kind === 'drone' && Math.random() < .15) spill(f.x, f.z, 1); else if (f.kind === 'gunner' && Math.random() < .06) spill(f.x, f.z, 1); }
       foes.splice(i, 1); continue;
     }
-    let t = null, td = 1e9; for (const p of live) { const d = (p.x - f.x) ** 2 + (p.z - f.z) ** 2; if (d < td) { td = d; t = p; } }
+    const t = pickTarget(f, live, dt);
     f.wob += dt;
     if (t) {
-      const dx = t.x - f.x, dz = t.z - f.z, d = Math.sqrt(td) || 1, ang = Math.atan2(dx, dz);
+      const dx = t.x - f.x, dz = t.z - f.z, td = dx * dx + dz * dz, d = Math.sqrt(td) || 1, ang = turnTo(f, Math.atan2(dx, dz), dt);
       if (f.boss) {
         f.x += (Math.sin(f.wob * .5) * (AX - 4) - f.x) * dt; f.z += (-AZ + 3.5 + (Math.sin(f.wob * .31) + 1) * 4 - f.z) * dt;
         { const rage = f.hp < f.max * .4, n = Math.max(3, Math.round((rage ? 10 : 7) * D.volley)), gap = rage ? .3 : .24;
@@ -1029,7 +1050,7 @@ function update(dt, pads) {
         f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z));
         for (let j = i - 1; j >= 0 && j > i - 10; j--) { const o = foes[j], bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz; if (q < .7 && q > 1e-6 && !o.boss) { f.x += bx * dt * 4; f.z += bz * dt * 4; o.x -= bx * dt * 4; o.z -= bz * dt * 4; } }
         if (f.k.shoot && (f.cd -= dt) <= 0) { const n = f.kind === 'brute' ? 5 : f.kind === 'mascot' ? 7 : 1; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * .28, 9 * D.speed); f.cd = f.k.shoot / D.speed; }
-        f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt, clock, true);
+        f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt * (animState(f, d < f.r + 1.4, dt) === 'attack' ? 1.5 : 1), clock, true);
       }
       for (const p of live) if ((p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.r + .35) ** 2) down(p);
     }
