@@ -16,6 +16,7 @@ async function load(name) {
   } catch { /* a browser without Ogg plays silently */ }
   return buf[name];
 }
+export const audioState = () => ({ state: ctx ? ctx.state : 'none', muted, gain: master ? master.gain.value : null });   // for tests
 export function unlock() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
