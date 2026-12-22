@@ -29,6 +29,7 @@ import {makeWorld, skyEnvironment} from './world.js';
 import {makeStorm} from './storm.js';
 import {makeMount, makeRounds} from './guns.js';
 import {makeCine} from './cine.js';
+import {makeRestart} from './restart.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
@@ -168,6 +169,7 @@ function start() {
   lock();
   if (fresh) cine.intro();
 }
+const restart = makeRestart({S, battle: () => battle, call});
 const panic = makePanic(sound);
 const chatter = makeChatter(sound, TARGET_AT);
 const killcam = makeKillcam(scene, camera, () => coop.on || !!document.querySelector('#cut.on'));
@@ -497,6 +499,7 @@ function step(dt) {
   rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
   if (S.mode === 'play') {
     battle.squad.look = coop.on ? coop.gunners.map((q) => ({o: STATIONS[q.id].pivot, d: dirOf(q.aim.az, q.aim.el)})) : [{o: st.pivot, d: dirOf(S.aim[id].az, S.aim[id].el)}];
+    restart.update(dt);
     const ev = stepBattle(battle, dt);
     stepLull(battle, dt);
     $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
@@ -544,7 +547,7 @@ function step(dt) {
       own.rotation.set(-k * 0.09, 0, -k * 0.22);
       if (Math.random() < dt * 9) combat.boom([own.position.x + (Math.random() - 0.5) * 18, own.position.y, own.position.z + (Math.random() - 0.5) * 12], 5);
     }
-    if (battle.phase === 'run' || battle.phase === 'drop') for (const f of engineFires(battle.damage)) combat.trail(f.x, f.fire, dt);
+    if (battle.phase === 'run' || battle.phase === 'drop') for (const f of engineFires(battle.damage, battle.eng)) combat.trail(f.x, f.fire, dt);
     $('#skip').hidden = skipTo(battle) === null;
     document.body.classList.toggle('cine', battle.phase !== 'run' && !(battle.phase === 'shot' && battle.phaseT < SHOT_CUT));
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
@@ -582,7 +585,7 @@ function step(dt) {
 const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
 function hud(g, a) {
-  gauges({...instruments(battle.t, battle.damage), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
+  gauges({...instruments(battle.t, battle.damage, battle.eng), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
   put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? '' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
 }
 
@@ -621,7 +624,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {restart, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
