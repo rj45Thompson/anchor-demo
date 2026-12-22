@@ -75,8 +75,8 @@ Arcade hall (producer, 12-16 d16a3e6): the hall had overflowed (Tidewall and Ré
 - **AAA review and polish of all games**: reviewer. Rule: it files bugs to owners and only edits a game with no owner, one at a time.
 - **Coins session** ("make the coins more ..."): Boss Ripper's coins; folds into Boss Ripper's lane.
 - **TNT Games Discord + LinkedIn/Facebook posts**: posting; posts wait for RJ's OK on the exact text.
-- **"Was surfing tiles caves master"**: Tami work, not a game here; it is in this group by mistake.
-- Not games and not run from here: the Ratchet / GGA Kaggle lanes, Tami work, and SniperShot (see below).
+- **"Was surfing tiles caves master"**: private-project work, not a game here; it is in this group by mistake.
+- Not games and not run from here: the Ratchet / GGA Kaggle lanes, private-project work, and SniperShot (see below).
 
 ## Front page (the page outside the games)
 All 91 links work (12-16 check; WHITEPAPER.html is built from WHITEPAPER.md by Pages). Missing: a card for Bakudan Bash, Résumé

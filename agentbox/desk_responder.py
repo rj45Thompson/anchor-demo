@@ -34,6 +34,7 @@ COMMANDS
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import shutil
@@ -92,7 +93,7 @@ class Profile:
     context_file: str = "resume_context.txt"       # the only facts the agent may use
     persona: str = DEFAULT_PERSONA
     subject: str = "re: question"
-    agent_mail: str = r"D:/code/Tami/.opus-tools/agent_mail.py"
+    agent_mail: str = os.environ.get("AGENT_MAIL_PY") or next(iter(sorted(glob.glob("D:/code/*/.opus-tools/agent_mail.py"))), "agent_mail.py")
     poll_s: int = 3
     timeout_s: int = 100                           # under agentbox's own wait, so it never races
     stale_after_s: int = 150                       # older than this and nobody is still waiting

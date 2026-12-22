@@ -1,6 +1,6 @@
 # UC_GATEFLY - the gated view of a net that plays a game
 
-Written 2026-11-18 BEFORE the code, per `D:\code\Tami\CLAUDE.md`. Requirements link only to
+Written 2026-11-18 BEFORE the code, per `the private project's CLAUDE.md`. Requirements link only to
 steps; code links only to steps. Every step names an OBSERVABLE outcome, so a step that did not
 happen cannot be reported as done.
 
@@ -12,7 +12,7 @@ gate value the ratchet lane's arithmetic says that neuron has.
 and a ridge `lambda`: `A = K^T (lambda C)^-1 K`, `G = A (I + A)^-1`. Per address,
 `gate_j = g(a_j - c_j)` with `g(x) = x/(1+x)`, `a_j = A_jj` (ADDRESSABILITY) and `c_j` the Schur
 complement of j against the others (CROWDING). Derived and verified in
-`D:\code\Tami\.opus-tools\closed_loop_lite\ratchet\gate_blueprint.py` and `effective_a.py`.
+`<private tools>\closed_loop_lite\ratchet\gate_blueprint.py` and `effective_a.py`.
 This lane RE-USES that arithmetic and PROVES agreement numerically (UC-GF-2 step 1); it does not
 re-derive it.
 

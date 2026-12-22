@@ -45,7 +45,7 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
 2. Pick per step 3. Write `DOING: <id>` into the list's DOING line.
 3. Build. Rules, all from RJ, none optional:
    - No guessing, no fallbacks: an error is fixed, never swallowed into a default. No placeholder art presented as final.
-   - No copying studio code from D:/code/Tami. RJ's own bought VFX packs (Hovl, Piloto, Vefects) and the Sonniss sounds are fine.
+   - No copying studio code from the private project folder. RJ's own bought VFX packs (Hovl, Piloto, Vefects) and the Sonniss sounds are fine.
      Other packs or assets need his word. Meshy credits are pre-approved.
    - Genre mechanics only: never recreate a specific existing game (its names, characters, levels, art, music or look).
    - No glow except while something burns or a super fires.

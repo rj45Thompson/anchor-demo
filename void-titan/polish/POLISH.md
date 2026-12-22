@@ -30,7 +30,7 @@ Goal: by morning, a `polish` branch with small verified improvements and a repor
    - No glow except while something is burning or a super fires. Keep the camera framing and controls as they are unless the item is about them.
    - Online play must keep working: sim.js changes stay compatible with server/worker.js; mark needs_deploy.
    - No sign that an AI helped: no Co-Authored-By or similar trailers, no AI wording in commits or code comments.
-   - One browser at a time; never several agents; no Unity, nothing in D:/code/Tami.
+   - One browser at a time; never several agents; no Unity, nothing in the private project folder.
    - Write the use-case step the change serves in a comment next to new code (UC-SBF* / the backlog id).
 5. Run check.py (after). Required: all PASS. Then Read the after screenshots of what you touched and the matching before ones,
    and for anything check.py can't see (an animation, a sound, a UI moment), capture your own evidence with a short Playwright script

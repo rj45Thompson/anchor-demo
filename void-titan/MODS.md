@@ -108,10 +108,10 @@ The stand-in plays Claude for the tests. No test calls Anthropic, and no test ne
 The relay is written and tested locally. It has not been deployed and no key has been created. To switch it on:
 
 1. `cd void-titan/mods-relay` then `npm install`.
-2. `npx wrangler whoami` should show the Cloudflare account the other relays use (`tami-play.workers.dev`). If it does not, run
+2. `npx wrangler whoami` should show the Cloudflare account the other relays use (`<account>.workers.dev`). If it does not, run
    `npx wrangler login`.
 3. `npx wrangler deploy`. This creates the Worker `brp-mods-relay` and its Durable Object. Note the URL it prints, for example
-   `https://brp-mods-relay.tami-play.workers.dev`.
+   `https://brp-mods-relay.<account>.workers.dev`.
 4. `npx wrangler secret put ANTHROPIC_API_KEY` and paste the key when asked. It must be a **Secret**: a plain dashboard variable was
    dropped by deploys on the House of Cars relay.
 5. `npx wrangler secret list` must show `ANTHROPIC_API_KEY`. Check this again before every later deploy.

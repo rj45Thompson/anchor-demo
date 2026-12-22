@@ -14,7 +14,7 @@ for (const id of menu) ok(typeof byId[id]?.hint === 'string' && byId[id].hint.le
 ok(page.includes('id="gmHint"'), 'the menu has the line the hint is written into');
 // UC-HUB 1a-test: automation never dials the production lobby
 ok(netMode('', true) === 'off', 'automation with no ?server stays offline');
-ok(netMode('?server=wss://sbf-rooms.tami-play.workers.dev', true) === 'off', 'automation with a non-local ?server stays offline');
+ok(netMode('?server=wss://sbf-rooms.example.workers.dev', true) === 'off', 'automation with a non-local ?server stays offline');
 ok(netMode('?server=ws://127.0.0.1:8787', true) === 'try', 'automation with a localhost ?server dials it');
 ok(netMode('', false) === 'try', 'a real player dials the lobby');
 ok(netMode('?offline', false) === 'off', '?offline keeps a real player offline');

@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.argv[2] || 'D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core');
+const { chromium } = require(process.argv[2] || (require('node:fs').globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] || 'playwright-core'));
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'ui');
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
 const p = await b.newPage();

@@ -31,7 +31,7 @@ NAMESPACE = re.compile(r"^https?://(www\.w3\.org/(19|20)\d\d/|schemas\.|purl\.or
 
 # prefixes that code adds to, not pages a reader opens
 BASE_URLS = re.compile(r"^https?://(fonts\.(googleapis|gstatic)\.com/?$|api\.anthropic\.com(/v1/messages)?$|api\.github\.com/repos/$|"
-                       r"[\w\-]+\.tami-play\.workers\.dev/?$|[\w\-]+\.tail\w+\.ts\.net|rj45thompson\.github\.io/anchor-demo-shards/shards/$|"
+                       r"[\w\-]+\.[\w\-]+\.workers\.dev/?$|[\w\-]+\.tail\w+\.ts\.net|rj45thompson\.github\.io/anchor-demo-shards/shards/$|"
                        r"opengameart\.org/sites/default/files/$|upload\.wikimedia\.org/wikipedia/commons/$)", re.I)
 # in JSON only these keys hold links; the rest are notes about where data came from
 JSON_LINK = re.compile(r"""["'](?:href|url|src|page|link|thumb|img|image|poster|model|glb|audio|video|icon|start_url)["']\s*:\s*$""", re.I)

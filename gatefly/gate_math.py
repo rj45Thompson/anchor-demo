@@ -30,8 +30,8 @@ with a_j = A_jj the ADDRESSABILITY and c_j = A_{j,-j} (I + A_{-j,-j})^-1 A_{-j,j
 the Schur complement of j against the others.
 
 NOT DERIVED HERE. Derived and verified in
-    D:\\code\\Tami\\.opus-tools\\closed_loop_lite\\ratchet\\gate_blueprint.py   (gate_matrix)
-    D:\\code\\Tami\\.opus-tools\\closed_loop_lite\\ratchet\\effective_a.py      (crowding_term)
+    <private tools>\\closed_loop_lite\\ratchet\\gate_blueprint.py   (gate_matrix)
+    <private tools>\\closed_loop_lite\\ratchet\\effective_a.py      (crowding_term)
 This file carries its own copy so the repo stands alone, and REQ-GF-2b plants prove the copy
 agrees with that lane's own functions to 1e-9 on random problems. A plant that cannot reach the
 lane says ABSENT with the path it searched and the selftest REFUSES, unless --lane-optional is
@@ -54,7 +54,7 @@ import sys
 
 import numpy as np
 
-RATCHET = os.path.join("D:", os.sep, "code", "Tami", ".opus-tools", "closed_loop_lite", "ratchet")
+RATCHET = os.environ.get("RATCHET_DIR") or next(iter(sorted(__import__("glob").glob("D:/code/*/.opus-tools/closed_loop_lite/ratchet"))), "ratchet")
 
 
 # ---------------------------------------------------------------- the arithmetic

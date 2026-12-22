@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const require = createRequire(import.meta.url);
-const { chromium } = require('D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core');
+const { chromium } = require((require('node:fs').globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] || 'playwright-core'));
 const arg = process.argv[2];
 let base = arg, server = null;
 if (!arg.startsWith('http')) {

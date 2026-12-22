@@ -52,7 +52,7 @@ STORY (RJ 12-17, "somebody's sister has been abducted", our own cast: Wren, the 
 - Waves: a gang comes in threes, the screen locks around the players until the wave is down, then GO. bbc94fdc
 - Boss phases: at half health a leader throws back whoever is close, calls two of the gang and comes faster. 47aed065
 - Painted level art from Meshy on Spin Street and Meat Row: butcher window, noodle counter, neon, wet pavement. 3ca38eed
-- RJ: "fog, god rays ... rain, make the ground wet ... neon glow of signs reflect on the water ... steam out gutters". All in on the painted streets (the Tami effect packs are Asset Store, not shippable here, so these are native). 3840005b
+- RJ: "fog, god rays ... rain, make the ground wet ... neon glow of signs reflect on the water ... steam out gutters". All in on the painted streets (the private game's effect packs are Asset Store, not shippable here, so these are native). 3840005b
 - RJ: close-up mode (button, or C) with jab, cross, hook, uppercut, body, roundhouse and front kick buttons (keys 1 to 7), and a theatrical camera: in on heavy hits, knockouts, counters, a boss walking on or turning, and whoever is talking. 56291308
 - RJ: character select. Six fighters, each pictured from their own model; two players pick in turn, versus too; the pick is saved. c701b93f
 - Painted level art for the Docks, with its own light positions. b2cc05b5

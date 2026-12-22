@@ -136,7 +136,7 @@ Status codes: ✅ done+verified · 🟡 built, not watched in a browser · 🔴 
    evolution in grade 6). RJ was explicit: this is a captured wish, not a build order — Anchor
    stays the resume-focused priority; draft only when he asks. Sent a note to a possible
    `novel-agent` session via `agent_mail` (topic `story-of-anchor`, msg `0557e773`) offering the
-   crossover in case that session is listening — no agent by that name has ever used the Tami
+   crossover in case that session is listening — no agent by that name has ever used the private-project
    mailbox before, so treat this as posted, not as confirmed received.
 10. **"RJ's House Warmer" tab** *(new wish, captured 2026-08-21; full spec at
     `D:/code/priority-book/HOUSE_WARMER_SPEC.md`)*: an interactive physics simulator built on the

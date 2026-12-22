@@ -166,7 +166,7 @@ def home_links(b):
             try:
                 links = page.evaluate(HOME_HIT, root_path)
             except Exception as e:
-                # games/tami/ asks where the game is served and then goes there, a moment after it loads; only that is waited out
+                # the private game's page asks where the game is served and then goes there, a moment after it loads; only that is waited out
                 if "Execution context was destroyed" not in str(e):
                     raise
                 page.wait_for_load_state("load", timeout=30000)

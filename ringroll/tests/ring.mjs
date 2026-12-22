@@ -1,6 +1,9 @@
 // headless phone test: fake-pose bots walk through camsetup (find, lock, move test) and then play Whomp Hollow with 4 players.
 import { serve, ok, fails, sleep } from 'file:///C:/Users/r_jay/.claude/games-polish/burndown-tools/lib.mjs';
-import { chromium } from 'file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs';
+import { globSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const PWC = globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0];
+const { chromium } = await import(PWC ? pathToFileURL(PWC + '/index.mjs').href : 'playwright-core');
 import path from 'node:path'; const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = process.argv[2] || ROOT + '/ringroll/tests/out';
 import fs from 'node:fs'; fs.mkdirSync(OUT, { recursive: true });
 const srv = await serve([['/', ROOT + '/']]), port = srv.address().port;

@@ -2,7 +2,7 @@
 
     py -X utf8 -I gatefly/art_graph.py                 the graph and the frontier
     py -X utf8 -I gatefly/art_graph.py --frontier       only mechanisms no work teaches
-    py -X utf8 -I gatefly/art_graph.py --domain tami    the scope rule
+    py -X utf8 -I gatefly/art_graph.py --domain privgame    the scope rule
     py -X utf8 -I gatefly/art_graph.py --selftest
 
 RJ: "search every prior art on editing and then all in a node graph and see if we can fill it
@@ -25,7 +25,7 @@ AND THE FRONTIER FALLS OUT FOR FREE: a mechanism node that NO work teaches is ei
 idea or a gap in the literature. That is the only part worth spending a session on, and it is a
 query against the graph rather than a judgement.
 
-SCOPE, which RJ raised and which matters more than it looks: "Tami is a game it has none it has
+SCOPE, which RJ raised and which matters more than it looks: "The private game is a game it has none it has
 requirements." A prior-art gate is for work whose claim is a NOVEL MECHANISM. A game's work
 items are requirements - they are not claims about the state of the art, nobody has published
 "the inventory screen should show stack counts", and demanding a literature search before a
@@ -427,11 +427,11 @@ REINVENTED = {
 }
 
 # --------------------------------------------------------------------------- scope
-# RJ: "Tami is a game it has none it has requirements."
+# RJ: "The private game is a game it has none it has requirements."
 DOMAINS = {
  "gatefly":  {"kind": "research", "governs": "the prior-art gate: the claim is a novel mechanism"},
  "editing":  {"kind": "research", "governs": "the prior-art gate"},
- "tami":     {"kind": "product",
+ "privgame": {"kind": "product",
               "governs": "REQUIREMENTS, not prior art. A game's work items are requirements and "
                          "bug rows; nobody publishes 'the inventory screen should show stack "
                          "counts', so there is no literature for a search to find. Use the use "
@@ -593,10 +593,10 @@ def selftest() -> int:
     #    or the gate becomes a tax on bug fixes and gets switched off everywhere.
     a1, _ = applies_to("gatefly")
     _plant("the gate does not apply to a research domain", a1 is True)
-    a2, g2 = applies_to("tami")
-    _plant("the gate applies to Tami - a game has no prior art, it has requirements",
+    a2, g2 = applies_to("privgame")
+    _plant("the gate applies to the private game - a game has no prior art, it has requirements",
            a2 is False)
-    _plant("the Tami answer does not say what governs instead", "REQUIREMENTS" in g2)
+    _plant("the private-game answer does not say what governs instead", "REQUIREMENTS" in g2)
     a3, g3 = applies_to("something-nobody-classified")
     _plant("an unknown domain defaulted instead of refusing - defaulting to product would "
            "silently exempt research work from the gate", a3 is None)

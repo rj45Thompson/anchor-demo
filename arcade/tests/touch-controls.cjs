@@ -4,7 +4,7 @@
 // stick area must take them. Fails if anything else receives the tap.
 //   node arcade/tests/touch-controls.cjs        (PLAYWRIGHT_CORE=<path to playwright-core> if it is not installed here)
 const path = require('path'), http = require('http'), fs = require('fs');
-let pw; for (const m of [process.env.PLAYWRIGHT_CORE, 'playwright-core', 'D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core'].filter(Boolean)) { try { pw = require(m); break; } catch (e) {} }
+let pw; for (const m of [process.env.PLAYWRIGHT_CORE, 'playwright-core', (require('node:fs').globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] || 'playwright-core')].filter(Boolean)) { try { pw = require(m); break; } catch (e) {} }
 if (!pw) throw new Error('playwright-core not found');
 const ROOT = path.resolve(__dirname, '../..');
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm'};

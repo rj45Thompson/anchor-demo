@@ -42,6 +42,7 @@ RUN
 from __future__ import annotations
 
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -220,7 +221,7 @@ def build_argv(sys_file: Path, mcp_file: Path) -> list[str]:
     ]
 
 
-AGENT_MAIL = Path(r"D:/code/Tami/.opus-tools/agent_mail.py")
+AGENT_MAIL = Path(os.environ.get("AGENT_MAIL_PY") or next(iter(sorted(glob.glob("D:/code/*/.opus-tools/agent_mail.py"))), "agent_mail.py"))
 DESK_AGENT = os.environ.get("DESK_AGENT", "desk-claude")
 
 
@@ -233,7 +234,7 @@ def ask_desktop(question: str) -> tuple[str, str]:
     blocks for a reply, `watch` is what the desktop side runs.
 
     The desktop side has to be listening for this to answer:
-        py D:/code/Tami/.opus-tools/agent_mail.py watch --as desk-claude
+        py <agent_mail.py> watch --as desk-claude
     If nobody is watching, `ask` times out and we say so rather than inventing a reply.
     """
     if not AGENT_MAIL.exists():

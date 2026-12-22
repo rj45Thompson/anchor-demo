@@ -1,11 +1,11 @@
 """Read Unity VFX prefabs (Shuriken) and their materials straight off disk into a plain JSON summary (UC-SBF11 step 1).
 
-    py void-titan/polish/tools/fx_extract.py <out.json> <prefab path relative to Tami/Assets> [...]
+    py void-titan/polish/tools/fx_extract.py <out.json> <prefab path relative to the private project's Assets folder> [...]
 
 Reads ONLY from the three packs the owner approved for this game: Hovl Studio, Piloto Studio, Vefects. No Unity, nothing written
 outside <out.json>. Every value is what the YAML says; a field the file does not carry comes out as null (never a default).
 
-Rules carried over from the Tami Shuriken->Niagara converter (.opus-tools/vfxport/README.md and shuriken_ir.py), not re-derived:
+Rules carried over from the private project's Shuriken->Niagara converter (.opus-tools/vfxport/README.md and shuriken_ir.py), not re-derived:
   * MinMaxCurve at serializedVersion 2: minMaxState 0 = `scalar`, 3 = [minScalar, scalar]; 1/2 = scalar x curve(s).
   * Gradients: key0..7 with ctime/atime in 0..65535; m_NumColorKeys / m_NumAlphaKeys say how many are live.
   * Blend mode is the material's _DstBlend NUMBER (1 = One = additive, 10 = OneMinusSrcAlpha = alpha blend); the shader name lies.
@@ -16,7 +16,7 @@ import json, os, re, sys
 from pathlib import Path
 import yaml
 
-ASSETS = Path("D:/code/Tami/Tami/Assets")
+ASSETS = Path(os.environ.get("VFX_ASSETS_DIR", "Assets"))   # the Unity project's Assets folder (env VFX_ASSETS_DIR)
 PACKS = ["Hovl Studio", "Piloto Studio", "Vefects"]
 DOC_RE = re.compile(r"^--- !u!(\d+) &(-?\d+)(?: stripped)?\s*$", re.M)
 
