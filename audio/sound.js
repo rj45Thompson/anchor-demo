@@ -97,8 +97,8 @@ export class Sound {
     const off = !this.enabled || Sound.muted();
     this.master.gain.setTargetAtTime(off ? 0 : this.volume * this.trim * Sound.vol(), this.ctx.currentTime, 0.05);
   }
-  static vol() { const v = parseFloat(localStorage.getItem('au.vol')); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; }
-  static muted() { return localStorage.getItem('au.muted') === '1' || localStorage.getItem('muted') === '1'; }
+  static vol() { const v = parseFloat(globalThis.localStorage?.getItem('au.vol')); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; }
+  static muted() { const l = globalThis.localStorage; return !!l && (l.getItem('au.muted') === '1' || l.getItem('muted') === '1'); }
   static setVolume(v) { localStorage.setItem('au.vol', String(v)); Sound.all.forEach((s) => s._level()); }
   static setMuted(m) { localStorage.setItem('au.muted', m ? '1' : '0'); if (!m) localStorage.setItem('muted', '0'); Sound.all.forEach((s) => s._level()); }
 
