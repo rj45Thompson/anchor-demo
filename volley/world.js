@@ -556,6 +556,8 @@ export function resize(w, h, dpr, up) {
   camera.aspect = w / h;
   fitCamera();
 }
+let punchK = 0;
+export function punch(k) { punchK = Math.min(1.2, Math.max(punchK, k)); }
 // the lens for this frame: the base fit, opened up for the start-of-match shot and for keeping your kid in view
 let lensKey = '';
 function lens() {
@@ -642,6 +644,10 @@ export function render(m, t, dt, cheer, shake, versus) {
   const k = open * open * (3 - 2 * open);
   introFov = k;
   lens();
+  if (punchK > 0.001 || camera.zoom !== 1) {   // camera punch: a quick push-in that settles back
+    punchK = Math.max(0, punchK - dt * 3.2);
+    camera.zoom = 1 + 0.09 * punchK * punchK; camera.updateProjectionMatrix();
+  }
   setVenue(m && m.venue || 0);
   let want = 0;
   if (m && !wide) {

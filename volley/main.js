@@ -1,6 +1,6 @@
 // Saltwater Slam: drawing, input and menus. The game itself is core.js.
 import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, whenAt, claimant, canReach, serveTarget, advice, gamePoint, SERVE_CLOCK} from './core.js';
-import {play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
+import {stinger, play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
 import * as world from './world.js';
 const project = world.project;
 
@@ -66,6 +66,7 @@ function resize() {
 addEventListener('resize', resize);
 
 // ---------- state ----------
+let superT = 0, stop = 0, streak = [0, 0], streakTeam = -1;   // hit-stop seconds; points in a row
 let screen = 'loading', m = null, cfg = null, clock = 0, shake = 0, flash = 0, cheer = 0;
 const fx = [];       // particles and pop-up words
 const trail = [];    // where the ball has just been
@@ -98,6 +99,18 @@ const SAY = {
   short: ['THAT DIED AT HOME!', 'OH NO!', 'GIFT WRAPPED!'],
   long: ['WHAT A RALLY!', 'THEY WILL NOT QUIT!', 'THE CROWD IS STANDING!'],
 };
+let streakM = null;
+function streakBanner(team) {
+  if (streakM !== m) { streakM = m; streak = [0, 0]; }
+  streak[team]++; streak[1 - team] = 0;
+  const n = streak[team], me = (m && m.me) ? 1 : 0;
+  const words = {3: 'HAT TRICK!', 5: 'FIVE IN A ROW!', 7: 'UNSTOPPABLE!', 10: 'LEGENDARY!'};
+  if (words[n] && m) {
+    const x = team === me ? -2 : 2;
+    word(words[n], x, 3.4, 0, team === me ? 'gold' : 'coral', 1.1);
+    flash = Math.max(flash, 0.35); world.punch(0.35); cheer = Math.max(cheer, 4); stinger('riser');
+  }
+}
 function say(k) { const a = SAY[k]; line = a[Math.floor(Math.random() * a.length)]; lineT = 2.4; }
 
 const LEVELS = [
@@ -274,16 +287,17 @@ function takeEvents() {
         break;
       case 'dig': sfx('dig'); world.effect('dust', e.x, 0.3, e.z, 1); say('dig'); break;
       case 'shank': sfx('shank'); world.effect('sparks', e.x, e.y, e.z, 0.6); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
-      case 'crush': sfx('crush'); shake = 0.5; world.effect('dust', e.x, 0.3, e.z, 1.5); world.effect('stars', e.x, e.y, e.z, 0.9); say('crush'); break;
-      case 'spike': sfx('spike'); shake = 0.25; world.effect('sparks', e.x, e.y, e.z, 1); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
-      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.5; world.effect('explosion-small', e.x, e.y, e.z, 1.8); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
-      case 'block': sfx('block'); shake = 0.3; world.effect('sparks', e.x, e.y, e.z, 0.9); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
+      case 'crush': sfx('crush'); shake = 0.5; stop = 0.06; world.punch(0.8); world.effect('dust', e.x, 0.3, e.z, 1.5); world.effect('stars', e.x, e.y, e.z, 0.9); say('crush'); break;
+      case 'spike': sfx('spike'); shake = 0.25; stop = 0.04; world.punch(0.45); world.effect('sparks', e.x, e.y, e.z, 1); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
+      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.9; stop = 0.06; world.punch(1); cheer = Math.max(cheer, 3); superT = 0.5; world.effect('explosion-small', e.x, e.y, e.z, 1.8); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
+      case 'block': sfx('block'); shake = 0.3; stop = 0.05; world.punch(0.55); cheer = Math.max(cheer, 1.5); world.effect('sparks', e.x, e.y, e.z, 0.9); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
       case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
       case 'land': sfx('land'); if (!e.inside) sfx('ohh'); world.effect('dust', e.x, 0.2, e.z, e.sup ? 1.8 : 1); if (e.sup) shake = 0.6; break;
-      case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
+      case 'point': sfx('point'); cheer = 2; streakBanner(e.team); say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
         sfx('over'); screen = 'over'; focus = 0; cheer = 6;
+        stinger(mode === 'versus' || m.winner === m.players[m.me || 0].team ? 'win' : 'lose');
         if (cfg && cfg.cup && m.winner === 0) saveCup({team: cup.team, round: cup.round + 1});
         break;
     }
@@ -755,7 +769,8 @@ function frame(now) {
   else if (versus && screen === 'play') { acc = 0; clearPresses(); }   // the match waits behind the card
   else if (screen === 'play' || screen === 'over' || (online && screen === 'pause')) {
     // a super slam flies in slow motion until somebody meets it or it lands
-    acc += dt * (window.__slamSpeed || 1) * (m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
+    if (stop > 0) { stop -= dt; acc = 0; }   // hit-stop: the world holds still for a few frames on a big hit
+    else acc += dt * (window.__slamSpeed || 1) * (m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
     let first = true;
     while (acc >= DT) {
       const inp = humanInputs(pads);
@@ -785,6 +800,7 @@ function frame(now) {
     net.room.sendSnap(net.N.encode(m, net.id, net.kind, m.teams.map((t) => TEAMS.indexOf(t)), net.out.splice(0)));
     net.sent = clock;
   }
+  superT = Math.max(0, superT - dt);
   shake = Math.max(0, shake - dt * 2.2); flash = Math.max(0, flash - dt * 2);
   cheer = Math.max(0, cheer - dt); lineT = Math.max(0, lineT - dt);
 
@@ -793,6 +809,7 @@ function frame(now) {
   if (m) m.hold = !!versus;
   world.render(m || (champs() ? champMatch() : demo), clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, !!m && mode === 'versus');
   if (m) { drawMarks(); drawFx(screen === 'pause' ? 0 : dt); if (screen !== 'over') drawCall(dt); }
+  if (superT > 0) { const bar = H * 0.1 * Math.sin(Math.min(1, superT / 0.5) * Math.PI / 2); g.fillStyle = '#000'; g.fillRect(0, 0, W, bar); g.fillRect(0, H - bar, W, bar); }   // super slam: cinema bars
   if (flash > 0) { g.fillStyle = `rgba(255,240,190,${flash * 0.5})`; g.fillRect(0, 0, W, H); }
   if (m && screen !== 'over') drawHud();
   drawMenus();
