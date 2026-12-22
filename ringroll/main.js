@@ -72,7 +72,7 @@ addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space' && !e.repeat) doShoot(0, 0.75, 0); });
 function doShoot(i, p, a) { const L = lanes[i]; if (!L) return; if (L.shoot(p, a)) { beep(90, 0.7, 'sawtooth', 0.03, 0, 90); navigator.vibrate?.(10); } }
 function landed(i, s) {
-  const rg = rigs[i]; fxs.push({ i, t: 0, pts: s.pts, kind: s.kind }); navigator.vibrate?.(s.pts >= 50 ? 60 : 20);
+  const rg = rigs[i]; fxs.push({ i, t: 0, pts: s.pts, kind: s.kind, sp: s.pts ? Array.from({ length: s.pts === 100 ? 22 : 10 }, () => ({ a: Math.random() * 6.28, v: 60 + Math.random() * 140, r: 2 + Math.random() * 3 })) : [] }); navigator.vibrate?.(s.pts >= 50 ? 60 : 20);
   if (s.pts === 100) { jingle(); rg.shake = 1; } else if (s.pts) { beep(500 + s.pts * 8, 0.2, 'triangle', 0.08); beep(700 + s.pts * 8, 0.25, 'triangle', 0.07, 0.1); rg.shake = 0.4; } else beep(140, 0.3, 'sawtooth', 0.05, 0, -60);
 }
 let bots = [];
@@ -128,5 +128,5 @@ function draw(dt, now) {
     g.fillText(hub ? 'ROLL IT UNDERHAND' : 'DRAG UP, LET GO', c.x + c.w / 2, c.y + c.h - 22); }
     if (L.over) { g.textAlign = 'center'; g.font = '700 34px Impact,sans-serif'; g.fillStyle = P[i]; g.fillText('DONE', c.x + c.w / 2, c.y + c.h * 0.6); }
   });
-  for (const f of fxs) { const c = cells[f.i]; g.globalAlpha = Math.min(1, 1.6 - f.t * 1.4); g.textAlign = 'center'; g.font = `700 ${f.pts ? 54 : 30}px Impact,sans-serif`; g.lineWidth = 6; g.strokeStyle = '#14100c'; const txt = f.pts ? `+${f.pts}` : f.kind === 'long' ? 'TOO HARD' : f.kind === 'short' ? 'TOO SOFT' : 'MISS', y = c.y + c.h * 0.32 - f.t * 30; g.strokeText(txt, c.x + c.w / 2, y); g.fillStyle = f.pts >= 50 ? '#fff2a0' : '#e8dcc0'; g.fillText(txt, c.x + c.w / 2, y); g.globalAlpha = 1; }
+  for (const f of fxs) { const c = cells[f.i]; g.save(); g.fillStyle = f.pts === 100 ? '#ffe36a' : '#7fe0ff'; for (const q of f.sp) { g.globalAlpha = Math.max(0, 1 - f.t * 1.5); g.beginPath(); g.arc(c.x + c.w / 2 + Math.cos(q.a) * q.v * f.t, c.y + c.h * 0.38 + Math.sin(q.a) * q.v * f.t + 120 * f.t * f.t, q.r, 0, 6.28); g.fill(); } g.restore(); g.globalAlpha = Math.min(1, 1.6 - f.t * 1.4); g.textAlign = 'center'; g.font = `700 ${f.pts ? 54 : 30}px Impact,sans-serif`; g.lineWidth = 6; g.strokeStyle = '#14100c'; const txt = f.pts ? `+${f.pts}` : f.kind === 'long' ? 'TOO HARD' : f.kind === 'short' ? 'TOO SOFT' : 'MISS', y = c.y + c.h * 0.32 - f.t * 30; g.strokeText(txt, c.x + c.w / 2, y); g.fillStyle = f.pts >= 50 ? '#fff2a0' : '#e8dcc0'; g.fillText(txt, c.x + c.w / 2, y); g.globalAlpha = 1; }
 }
