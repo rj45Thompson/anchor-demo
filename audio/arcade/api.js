@@ -1,7 +1,7 @@
 // Arcade cabinet sound pack. Drop-in for gameui/sfx.js: same beep/noise/jingle/thunk, now played from recorded samples (audio/arcade/sfx), plus cue() and music().
 // Games switch by changing one import: '../gameui/sfx.js' -> '../audio/arcade/api.js'. Rim Riot and Grab Night call cue()/music() directly.
 import {Sound} from '../sound.js';
-const snd = new Sound(new URL('./sfx/', import.meta.url), {workers: 2, delay: 1500});
+const snd = new Sound(new URL('./sfx/', import.meta.url), {});
 const muted = () => localStorage.getItem('muted') === '1';
 const last = {}, GAP = {pop: 0.07, dink: 0.07, wrong: 0.25, thump: 0.06, whomp: 0.06, gold: 0.3, swish: 0.1, rim: 0.06, ui: 0.05, streak: 0.4};
 let tune = null;
