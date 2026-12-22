@@ -4,8 +4,28 @@
   function fit() {
     var tall = innerHeight > innerWidth * 1.1;
     document.body.classList.toggle('tall', tall);
-    var w = tall ? 500 : 820, h = tall ? 720 : 500;
+    var w = tall ? 500 : 820, h = tall ? 860 : 500, v = 0;
+    if (tall) { h = Math.max(860, Math.min(1240, Math.floor((innerHeight - 12) / ((innerWidth - 12) / 500)))); v = h - 860; }
+    box.style.height = h + 'px'; box.style.setProperty('--v', v + 'px');
     box.style.setProperty('--fit', Math.min((innerWidth - 12) / w, (innerHeight - 12) / h));
+    vista(v);
+  }
+  // the hero picture over the board on tall screens: dusk over a ridge, a balanced cairn. Flat colours, the repo's own rock texture on the stones.
+  var rock = new Image(); rock.src = 'art/rock1.webp'; rock.onload = function () { vista(lastV, true); }; var lastV = -1, cv = document.createElement('canvas'); cv.id = 'vista'; box.insertBefore(cv, box.firstChild);
+  function vista(v, force) {
+    if (!force && v === lastV) return; lastV = v; cv.style.display = v > 40 ? 'block' : 'none'; if (v <= 40) return;
+    var W = 500, S = 2; cv.width = W * S; cv.height = v * S; cv.style.height = v + 'px'; var g = cv.getContext('2d'); g.scale(S, S); g.imageSmoothingEnabled = false;
+    var bands = ['#2a2438', '#3a2d4a', '#5a3a58', '#8a4a5e', '#c2655a', '#e08a58'], bh = (v * .72) / bands.length;
+    bands.forEach(function (c, i) { g.fillStyle = c; g.fillRect(0, i * bh, W, bh + 1); });
+    g.fillStyle = '#ffd89a'; g.beginPath(); g.arc(360, v * .56, 34, 0, 7); g.fill(); g.fillStyle = '#fff0cc'; g.beginPath(); g.arc(360, v * .56, 24, 0, 7); g.fill();
+    g.fillStyle = '#fff'; for (var i = 0; i < 26; i++) { var q = Math.sin(i * 91.7) * 43758.5; q -= Math.floor(q); var r = Math.sin(i * 12.9) * 9999; r -= Math.floor(r); g.globalAlpha = .4 + r * .5; g.fillRect(q * W, r * v * .3, 2, 2); } g.globalAlpha = 1;
+    function ridge(base, amp, col, k) { g.fillStyle = col; g.beginPath(); g.moveTo(0, v); for (var x = 0; x <= W; x += 10) g.lineTo(x, base - Math.abs(Math.sin(x / k + 1)) * amp - Math.sin(x / (k * .37)) * amp * .18); g.lineTo(W, v); g.fill(); }
+    ridge(v * .70, v * .28, '#4a3552', 62); ridge(v * .80, v * .2, '#2f2540', 44); ridge(v * .91, v * .1, '#1a1722', 30);
+    // the cairn: five stones, each a different size, tilted a little, rock texture tinted by colour
+    var cx = 150, base = v - 6, st = [[64, 24, '#8a8478', -.04], [50, 21, '#a39b8c', .05], [38, 18, '#b8b0a0', -.06], [27, 15, '#8f9a86', .07], [17, 12, '#cfc8bd', -.03]], y = base;
+    g.fillStyle = '#00000066'; g.beginPath(); g.ellipse(cx + 6, base + 2, 52, 7, 0, 0, 7); g.fill();
+    st.forEach(function (s, i) { y -= s[1] * 1.6; g.save(); g.translate(cx + (i % 2 ? 3 : -2), y + s[1] * .8); g.rotate(s[3]); g.beginPath(); g.ellipse(0, 0, s[0], s[1], 0, 0, 7); g.clip(); g.fillStyle = s[2]; g.fillRect(-s[0], -s[1], s[0] * 2, s[1] * 2); if (rock.complete && rock.naturalWidth) { g.globalAlpha = .55; g.globalCompositeOperation = 'multiply'; g.drawImage(rock, -s[0], -s[1], s[0] * 2, s[1] * 2); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } g.fillStyle = '#ffffff30'; g.fillRect(-s[0], -s[1], s[0] * 2, s[1] * .35); g.restore(); g.strokeStyle = '#0006'; g.lineWidth = 2; g.save(); g.translate(cx + (i % 2 ? 3 : -2), y + s[1] * .8); g.rotate(s[3]); g.beginPath(); g.ellipse(0, 0, s[0], s[1], 0, 0, 7); g.stroke(); g.restore(); });
+    g.fillStyle = '#e8e2d6'; g.font = '700 44px "Chakra Petch",sans-serif'; g.textAlign = 'right'; g.fillText('CAIRN', W - 18, v - 28); g.fillStyle = '#e0a13a'; g.font = '700 14px "Chakra Petch",sans-serif'; g.fillText('STACK THE STONES TO 2048', W - 18, v - 8);
   }
   addEventListener('resize', fit);
   fit();
