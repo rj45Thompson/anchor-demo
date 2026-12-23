@@ -164,10 +164,14 @@ function jumpMod(f) {
     if (f.takeoff > 0) c = 1 - f.takeoff / 0.07;
     else { const v = f.vy / (f.jumpV || 6.1); c = Math.max(0, 1 - (f.t - 0.07) / 0.07) * 0.7; r = clamp01((v - 0.35) / 0.65); t = clamp01((0.7 - Math.abs(v)) / 0.25); /* the tuck is held at full for about 0.2 s around the top */ d = clamp01((-v - 0.15) / 0.7); }
   } else if (f.landT > 0) l = clamp01(f.landT / 0.10);
-  if (!(c || r || t || d || l || ch)) return null;
+  let lean = 0;   // into a blow: the body drives forward at the strike; rocks back when hit
+  if (f.state === 'attack' && f.move !== 'jumpkick' && MOVES[f.move]) lean = 0.22 * Math.sin(clamp01(f.t / MOVES[f.move].dur) * Math.PI);
+  else if (f.state === 'hurt') lean = -0.3 * clamp01(1 - f.t / 0.25);
+  if (!(c || r || t || d || l || ch || lean)) return null;
   const mv = clamp01(Math.abs(f.vx) / 3), air = r + t * 0.5 + d;
   return (P) => {
     const B = (n, x, y, z, w) => bendBone(P, n, x, y, z, w), both = (a, b, x, y, z, w) => { B(a, x, y, z, w); B(b, x, y, z, w); };
+    if (lean) { B('Spine', lean, 0, 0, 1); B('Hips', lean * 0.3, 0, 0, 1); }
     const sq = Math.max(c, l * 1.15);   // crouch and landing share the squat
     if (sq) { B('Hips', 0.25, 0, 0, sq); both('LeftUpLeg', 'RightUpLeg', -0.95, 0, 0, sq); both('LeftLeg', 'RightLeg', 1.6, 0, 0, sq); B('Spine', 0.3, 0, 0, sq); P[1] -= 0.33 * sq; }
     if (c) both('LeftArm', 'RightArm', 1.1, 0, 0, c);                                                   // arms swing back
@@ -795,16 +799,18 @@ export class View {
   // The models are 3D: they turn. A three-quarter stance toward the camera so faces read, aimed into the street's depth at whoever they are fighting (up to ~40 degrees),
   // and they swing round over about a tenth of a second when they change side instead of snapping.
   yawFor(g, f, p, dt) {
-    const base = f.face > 0 ? -0.38 : Math.PI + 0.38;
-    let target = base;
+    const base = f.face > 0 ? -0.38 : Math.PI + 0.38, axis = f.face > 0 ? 0 : Math.PI;
+    let target = base, logic = axis;   // logic: the real direction of the fight (instant); target: what is drawn (three-quarter to the camera plus the aim)
     if (f.state !== 'ko' && f.state !== 'down') {
       let best = null, bd = 6;
       for (const o of g.fighters) { if (o.team === f.team || o.state === 'ko' || o.away) continue; const dx = o.x - f.x; if (dx * f.face > -0.3 && Math.abs(dx) < bd) { bd = Math.abs(dx); best = o; } }
-      if (best) { const dz = best.z - f.z, dx = Math.max(0.6, Math.abs(best.x - f.x)); const aim = Math.max(-0.7, Math.min(0.7, Math.atan2(dz, dx))); target = f.face > 0 ? -0.38 - aim * 0.7 : Math.PI + 0.38 + aim * 0.7; }
+      if (best) { const dz = best.z - f.z, dx = Math.max(0.6, Math.abs(best.x - f.x)); const aim = Math.max(-0.7, Math.min(0.7, Math.atan2(dz, dx))); target = f.face > 0 ? -0.38 - aim * 0.7 : Math.PI + 0.38 + aim * 0.7; logic = f.face > 0 ? -aim : Math.PI + aim; }
     }
+    if (this.yawOverride !== undefined) target = this.yawOverride;
     if (p.yaw === undefined) p.yaw = target;
     let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16));
+    p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16));   // 90% of a turn in 0.14 s
+    let e = p.yaw - logic; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yawErr = Math.abs(e);   // how far the picture is from the logic direction (tests/turn.py)
     return p.yaw;
   }
   events(g) {
