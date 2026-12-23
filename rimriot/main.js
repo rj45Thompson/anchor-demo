@@ -69,7 +69,8 @@ addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space') doShoot(0, 0.9, 0); });
 let fxs = [];
 function doShoot(i, p, a) { const L = lanes[i]; if (!L) return; const b = L.shoot(p, a); if (b) { cue('swish', {gain: 0.6}); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
-const ev = (i) => ({ rim: () => cue('rim'), board: () => cue('thump'), basket: (b, L) => { cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : b.rim ? 'pop' : 'gold'); fxs.push({ i, t: 0, txt: L.msg }); navigator.vibrate?.(40); }, gone: (b) => { const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
+let slow = 0;
+const ev = (i) => ({ rim: () => { cue('rim'); if (rigs[i]) rigs[i].rj = 1; }, board: () => cue('thump'), basket: (b, L) => { if (rigs[i]) rigs[i].jig = 1; if (L.streak >= 3) slow = 0.7; cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : b.rim ? 'pop' : 'gold'); fxs.push({ i, t: 0, txt: L.msg }); navigator.vibrate?.(40); }, gone: (b) => { const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
 let last = performance.now(); window.__ft = [];
 function frame(now) {
   requestAnimationFrame(frame);
@@ -78,7 +79,9 @@ function frame(now) {
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
     botTick(dt);
-    lanes.forEach((L, i) => L.update(dt, ev(i)));
+    const sdt = slow > 0 ? dt * 0.35 : dt; slow -= dt;
+    lanes.forEach((L, i) => L.update(sdt, ev(i)));
+    rigs.forEach((r) => { if (!r.hoop) return; r.jig = Math.max(0, (r.jig || 0) - dt * 1.6); r.rj = Math.max(0, (r.rj || 0) - dt * 3); const j = r.jig, k = r.rj, tt = now / 1000; r.hoop.scale.set(K * (1 + 0.05 * j * Math.sin(tt * 26)), K * (1 + 0.14 * j * Math.sin(tt * 22 + 1)), K * (1 + 0.05 * j * Math.sin(tt * 26))); r.hoop.rotation.x = 0.045 * k * Math.sin(tt * 40); r.hoop.rotation.z = 0.03 * (k + j * 0.5) * Math.sin(tt * 33); });
     if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('rimriot-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
