@@ -1272,7 +1272,7 @@ function update(dt, pads) {
   if (twist === 'fast') { twistFast = true; for (const p of players) if (p.dev !== null && p.fast < .5) p.fast = .5; }
   if (twist === 'shield' && twistShieldT > 0) { twistShieldT -= dt; for (const p of players) if (p.alive && p.inv < .4) p.inv = .4; }
   if (SHORT && mode === 'short' && !paused && !trans && (shortT += dt) > SHORT_T) { shortT = 0; return end(true); }
-  clock += dt; tickDecals(dt);
+  clock += dt; tickDecals(dt); followMusic(dt);
   for (let i = 0; i < pads.length && i < 4; i++) { const g = pads[i]; if (g && (g.buttons.some((b) => b.pressed) || g.axes.slice(0, 4).some((v) => Math.abs(v) > .6))) join(i); }
   for (const p of players) {
     if (p.dev === null) continue;
