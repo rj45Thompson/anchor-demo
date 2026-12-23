@@ -69,6 +69,7 @@ async function ensureAudio() {
     analyser.fftSize = A.fftSize;
     analyser.smoothingTimeConstant = 0;
     buf = new Float32Array(analyser.fftSize);
+    loadClicks();
     requestAnimationFrame(loop);
   }
   if (ctx.state !== "running") {
@@ -122,7 +123,21 @@ function playSamples(samples, when, toJudge) {
   return when + samples.length / ctx.sampleRate;
 }
 
+let clickBufs = null;   // recorded wood-block clicks (guitar/sfx/click*.mp3, Kenney CC0 impact sounds, cut to 75 ms so they end inside the mic-guard window below); the oscillator beep is the fallback until they are decoded
+async function loadClicks() {
+  try {
+    const get = async (n) => ctx.decodeAudioData(await (await fetch(new URL("./sfx/" + n + ".mp3", import.meta.url))).arrayBuffer());
+    clickBufs = { accent: await get("click_accent"), normal: await get("click") };
+  } catch (e) { clickBufs = null; }
+}
 function click(when, accent) {
+  if (clickBufs) {
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = accent ? clickBufs.accent : clickBufs.normal; g.gain.value = accent ? 0.3 : 0.5;   // same RMS as the old beep, so the microphone hears no more of it than before
+    src.connect(g).connect(ctx.destination); src.start(when);
+    if (run) { run.clicks.push(when); }
+    return;
+  }
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   osc.frequency.value = accent ? 1600 : 1100;
