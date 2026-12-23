@@ -1,7 +1,7 @@
 // The fighters on screen: their aircraft, their fire, smoke, fireballs and the arrow that points at the nearest one.
 import * as THREE from 'three';
 import {uniform, color as tslColor, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
-import {makePlane} from './planes.js';
+import {makePlane, pickLevel, hullOf} from './planes.js';
 import {ENEMY, clockOf} from './rules.js';
 import {HIDDEN} from './guns.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -137,6 +137,8 @@ glassMat.envMapIntensity = 1.6;
 const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide});
 { const tx = crackTexture(); crackMat.colorNode = tslColor(0xdfeaf0); crackMat.opacityNode = tslTexture(tx, uv().mul(tslFloat(2.2))).a.mul(0.95); }
 
+const hullMat = new THREE.MeshBasicMaterial({color: 0xa9c0ff, side: THREE.BackSide, transparent: true, opacity: 0.8, depthWrite: false, fog: false});
+const planeS0 = (e) => { const d = Math.hypot(...e.p); return Math.min(7, Math.max(1, d * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)); };
 const PLAIN = location.search.includes('plainfighters'), SMALL = matchMedia('(pointer:coarse)').matches || innerHeight < 500;
 export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const planes = new Map();
@@ -162,7 +164,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   let cut = false;   // a cutscene or kill-cam camera is looking: the cockpit glass shows
   const lit = new Map();
   const SKIN = PLAIN ? 1.2 : 4.2;   // how much starlight an enemy skin gives back: a fighter on a black sky was a black shape you could not find
-  const skinK = uniform(SKIN), rimK = uniform(PLAIN ? 0.8 : 1.4), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
+  const skinK = uniform(SKIN), rimK = uniform(PLAIN ? 0.8 : 2.2), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
   const litSkin = (mat) => {
     if (!lit.has(mat)) {
       const c = mat.clone();
@@ -171,7 +173,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         // moon and starlight on the skin: one shared rim (fresnel) for every fighter, brighter as the reticle nears one, no lights per plane
         const rim = tslColor(0xbcd2ff).mul(pow(tslFloat(1).sub(saturate(dot(normalView, positionViewDirection))), 3)).mul(rimK);
         if (!c.map) c.emissiveNode = tslColor(0x7f92b8).mul(skinK).add(rim);
-        else if (!PLAIN) c.emissiveNode = tslTexture(c.map).rgb.mul(tslColor(0x9db0d8)).mul(skinK.mul(0.55)).add(rim);   // textured skins get the same rim, so the outline reads
+        else if (!PLAIN) c.emissiveNode = tslTexture(c.map).rgb.mul(tslColor(0x9db0d8)).mul(skinK.mul(0.55)).add(tslColor(0x232c44).mul(skinK.mul(0.5))).add(rim);   // plus a flat cold lift so a dark camouflage still reads as a shape   // textured skins get the same rim, so the outline reads
       }
       lit.set(mat, c);
     }
@@ -317,12 +319,18 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         seen.add(e.id);
         let g = planes.get(e.id);
         if (!g) {
-          g = makePlane(e.kind, skin); scene.add(g); planes.set(e.id, g); g.userData.puff = 0;
+          g = makePlane(e.kind, skin, 'enemy'); scene.add(g); planes.set(e.id, g); g.userData.puff = 0;
           g.traverse((n) => { if (n.isMesh) n.material = litSkin(n.material); });
           // exhaust flame: what gives a fighter away in the dark, and through cloud
           const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false}));
           s.position.set(0, -0.3, -3.2);
           g.add(s); g.userData.glint = s;
+          // a cold outline: the back faces of the coarse model, a little inflated, behind the aircraft. It shows as a thin bright edge in any light.
+          const hg = PLAIN ? null : hullOf(e.kind);
+          if (hg) { const h = new THREE.Mesh(hg, hullMat); h.frustumCulled = false; h.renderOrder = -1; g.add(h); g.userData.hull = h; }
+          // a small hot flame at the exhaust: the point you follow. The soft halo behind it is faint (the old red disc hid the aircraft it was for)
+          const fm = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, color: 0xffe2b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false}));
+          fm.position.copy(s.position); g.add(fm); g.userData.flame = fm;
           // and now and then the light catches his canopy
           const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false, opacity: 0}));
           g.add(f); g.userData.flash = f;
@@ -337,19 +345,26 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         // far off the exhaust is still a warm point you can follow, and the airframe is drawn a little larger than true size so it never shrinks below
         // about half a degree across: a real gunner's eye does the same with a bright aircraft against dark sky
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
-        gl.visible = e.state !== 'down';
-        gl.material.opacity = (PLAIN ? glintK : Math.max(glintK, 0.6)) * (0.8 - 0.1 * far) * (0.75 + 0.25 * Math.sin(clock * 9 + e.ph) ** 2);
+        if (g.userData.hull) { const h = g.userData.hull, pxw = Math.max(14, 10.5 * planeS0(e) / Math.hypot(...e.p) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight); h.scale.setScalar(Math.min(1.3, 1 + 3.4 / pxw)); h.visible = e.state !== 'down' && !cut; }
+        const hide = !!this.hideGlow;   // tests measure the aircraft with the glow off
+        g.userData.flame.visible = e.state !== 'down' && !hide;
+        gl.visible = PLAIN && g.userData.flame.visible;   // the faint halo is gone (a draw item per fighter for almost nothing): the flame and the outline carry the plane
+        pickLevel(g, 10.5 * (PLAIN ? 1 : Math.min(7, Math.max(1, Math.hypot(...e.p) * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1))) / Math.hypot(...e.p) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight, cut);
+        const flick = 0.75 + 0.25 * Math.sin(clock * 9 + e.ph) ** 2;
+        gl.material.opacity = PLAIN ? glintK * (0.8 - 0.1 * far) * flick : Math.max(glintK, 0.6) * 0.22 * flick;   // halo at most 22%
+        g.userData.flame.material.opacity = PLAIN ? 0 : Math.max(glintK, 0.6) * 0.95 * flick;
         // a fighter must be findable in a second on a 390 px tall screen: drawn at least 2 degrees across on a phone (0.9 on a PC), and a phone also
         // draws everything a little larger (the same wingspan is half as many pixels). ?plainfighters is the old, true-size look.
         const dist = Math.hypot(...e.p), boost = PLAIN ? 1 : SMALL ? 1.4 : 1;
-        const planeS = PLAIN ? 1 : Math.min(7, Math.max(1, dist * (SMALL ? 0.036 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)), planeW = 10.5 * planeS / dist / (2 * Math.tan(camera.fov * Math.PI / 360));   // the plane's width in screen heights
+        const planeS = PLAIN ? 1 : Math.min(7, Math.max(1, dist * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)), planeW = 10.5 * planeS / dist / (2 * Math.tan(camera.fov * Math.PI / 360));   // the plane's width in screen heights
         // the exhaust glow never grows past twice the plane's own width: a big red ball hides the aircraft it is meant to point at
         // a sprite with sizeAttenuation off is about 4.9 screen heights per unit of scale: a glow twice the plane's width is 0.4 x planeW
-        gl.scale.setScalar(PLAIN ? (0.014 + 0.014 * far) * boost : Math.min((0.014 + 0.014 * far) * boost, Math.max(0.004, planeW * 0.4)));
+        gl.scale.setScalar(PLAIN ? (0.014 + 0.014 * far) * boost : Math.min((0.014 + 0.014 * far) * boost, Math.max(0.004, planeW * 0.3)));
+        g.userData.flame.scale.setScalar(Math.max(0.0035, planeW * 0.07));
         g.scale.setScalar(PLAIN ? Math.min(2.4, Math.max(1, dist * 0.0105 / 10.5)) : planeS);
         const fl = g.userData.flash, flash = this.forceGlint ?? glintFlash(clock, e.ph);
         fl.material.opacity = far * flash * glintK;
-        fl.visible = fl.material.opacity > 0.02 && e.state !== 'down';
+        fl.visible = fl.material.opacity > 0.02 && e.state !== 'down' && !hide;
         fl.scale.setScalar(0.05 * (0.55 + 0.45 * flash));   // the canopy flash is a deliberate signal and keeps its size; only the exhaust glow is capped
         g.position.fromArray(e.p);
         v.fromArray(e.v);
@@ -380,11 +395,11 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           fire.add(from, p.fromArray(e.v), 0.09, 4, 7, 1);
         }
       }
-      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); g.userData.glint?.material.dispose(); g.userData.flash?.material.dispose(); planes.delete(id); }
+      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); g.userData.glint?.material.dispose(); g.userData.flame?.material.dispose(); g.userData.flash?.material.dispose(); planes.delete(id); }
       // the rim brightens as the reticle nears a fighter (visual only)
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
-      rimK.value += (((PLAIN ? 0.8 : 1.4) + (PLAIN ? 1.1 : 1.6) * near) * (PLAIN ? glintK : Math.max(glintK, 0.75)) - rimK.value) * Math.min(1, dt * 8 + 0.02);
+      rimK.value += (((PLAIN ? 0.8 : 2.2) + (PLAIN ? 1.1 : 1.6) * near) * (PLAIN ? glintK : Math.max(glintK, 0.75)) - rimK.value) * Math.min(1, dt * 8 + 0.02);
       let n = 0;
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];

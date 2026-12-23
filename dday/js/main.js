@@ -24,7 +24,7 @@ const officer = makeOfficer();
 import {makeVoice} from './voice.js';
 const sound = makeSound(), voice = makeVoice(sound);
 import {makeCombat} from './combat.js';
-import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
+import {makePlane, makeOwnShip, skinMaterial, loadModels, pickLevel, modelSize} from './planes.js';
 import {makeWorld, skyEnvironment} from './world.js';
 import {makeStorm} from './storm.js';
 import {makeMount, makeRounds} from './guns.js';
@@ -56,13 +56,13 @@ const own = makeOwnShip(skin);
 scene.add(own);
 
 const friends = formation().map((f, i) => {
-  const g = makePlane(f.kind, skin, true);
+  const g = makePlane(f.kind, skin, 'ship');
   g.position.set(f.x, f.y, f.z);
   scene.add(g);
   return {...f, g, ph: i * 1.7};
 });
 const fighters = escorts().map((e) => {
-  const g = makePlane(e.kind, skin, true);
+  const g = makePlane(e.kind, skin, 'ship');
   scene.add(g);
   return {...e, g};
 });
@@ -79,6 +79,7 @@ lampSay();
 const combat = makeCombat(scene, camera, skin, $('#arrow'), fx);
 const hits = makeHits(camera, fx);
 let battle = newBattle();
+const SPAN = {b17: 31.6, b24: 33.5, p47: 12.4, spitfire: 11.2};
 // our squadmates, drawn where the rules say they are: burning, falling, gone
 function drawSquad(dt) {
   const ships = battle.squad.ships, t = battle.squad.clock;
@@ -86,6 +87,7 @@ function drawSquad(dt) {
     const s = ships[i];
     f.g.position.fromArray(s.pos);
     f.g.visible = s.state !== 'gone';
+    if (f.g.visible) { const d = Math.hypot(s.pos[0], s.pos[1], s.pos[2]) || 1; pickLevel(f.g, ((SPAN[f.kind] || 31.6) / d) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight); }   // the nearest ships keep 12k triangles, the rest 3k
     const bank = f.ph === undefined ? -Math.cos(t * s.w + s.p) * 0.38 : Math.sin(t * 0.4 + f.ph) * 0.025;
     f.g.rotation.set(s.state === 'falling' ? -Math.min(0.75, s.t * 0.09) : 0, 0, bank - s.roll);
     if (dt > 0 && f.g.visible && (s.state === 'hit' || s.state === 'fire' || s.state === 'falling')) combat.burn(s.pos, s.state !== 'hit', dt, s.escort);
@@ -683,7 +685,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {restart, drs, prof, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {restart, drs, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

@@ -1,7 +1,7 @@
 // The aircraft, built in code: lathed fuselages, airfoil-thick wings, nacelles, props. Nose to -z, metres, span on x.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {vec3, float, uv, length, smoothstep} from 'three/tsl';
+import {vec3, float, uv, length, smoothstep, color as tslColor, texture as tslTexture, normalWorld, saturate, pow} from 'three/tsl';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {paintMarkings} from './markings.js';
@@ -18,8 +18,21 @@ const MODELLED = {
 // low-detail twins (about a fifth of the triangles, 512 px skin) for the ships and escorts that fly in formation, where nobody can count rivets.
 // The gunner's own ship, the enemy fighters and every cutscene hero keep the full models.
 import {mergeGroup} from './merge.js';
-const LOD = {b17: 'dday-b17-lod.glb', b24: 'dday-b24-lod.glb', p47: 'dday-escort-fighter-lod.glb', spitfire: 'dday-spitfire-lod.glb'};
+// three detail levels where there are files: the full model, '#lod' (the formation's 12k-triangle ships, the enemy fighters' 8k) and '#far' (about 3k for a
+// ship, 2k for a fighter). The level is picked from how many pixels the aircraft covers (pickLevel).
+const LOD = {b17: 'dday-b17-lod.glb', b24: 'dday-b24-lod.glb', p47: 'dday-escort-fighter-lod.glb', spitfire: 'dday-spitfire-lod.glb', bf109: 'dday-enemy-fighter-a-lod.glb', fw190: 'dday-enemy-fighter-b-lod.glb'};
+const FAR = {b17: 'dday-b17-far.glb', b24: 'dday-b24-far.glb', p47: 'dday-escort-fighter-far.glb', spitfire: 'dday-spitfire-far.glb', bf109: 'dday-enemy-fighter-a-far.glb', fw190: 'dday-enemy-fighter-b-far.glb'};
 const models = new Map();
+// moonlight on the friendly formation: a little of the skin's own colour back, and a cold edge along the top surfaces, so a bomber is not a black shape on the sea sky
+const moonCache = new Map();
+function moonlit(mat) {
+  if (!mat || !mat.map || moonCache.has(mat)) return moonCache.get(mat) || mat;
+  const c = mat.clone();
+  c.emissive = new THREE.Color(0x24304a); c.emissiveMap = c.map;
+  c.emissiveNode = tslTexture(c.map).rgb.mul(tslColor(0x4a5a86)).mul(0.9).add(tslColor(0x9fb4ea).mul(pow(saturate(normalWorld.y), 2)).mul(0.55));
+  moonCache.set(mat, c);
+  return c;
+}
 // The modelled propellers cannot turn, so they come off: every triangle of blade ahead of the cowling and outside the spinner is dropped.
 // Measured off each file from the front and from above (the generators do not put engines where the drawings do). x: the engines.
 // Ahead of the cowling everything outside `spinner` is blade, for `slab` metres; further back, to `back`, only what reaches past `cowl`.
@@ -80,6 +93,7 @@ export async function loadModels() {
   const phone = matchMedia('(pointer:coarse)').matches && !new URLSearchParams(location.search).has('hires');
   const jobs = Object.entries(MODELLED).map(([kind, m]) => [kind, m, kind === 'b17' && phone ? 'dday-b17-1k.glb' : m.file]);
   for (const [kind, file] of Object.entries(LOD)) jobs.push([kind + '#lod', MODELLED[kind], file]);
+  for (const [kind, file] of Object.entries(FAR)) jobs.push([kind + '#far', MODELLED[kind], file]);
   await Promise.all(jobs.map(async ([key, m, file]) => {
     const kind = key.replace('#lod', '');
     const scene = (await loader.loadAsync(new URL('../models/' + file, import.meta.url).href)).scene;
@@ -89,8 +103,11 @@ export async function loadModels() {
     const root = new THREE.Group();
     root.add(scene);
     removeProps(kind, root, m.span);
-    if (!key.endsWith('#lod')) paintMarkings(kind, root, m.span);   // the formation is too far off to read a star: its decals are four draw items a ship
-    models.set(key, key.endsWith('#lod') ? mergeGroup(root) : root);
+    const level = key.includes('#');
+    if (!level) paintMarkings(kind, root, m.span);   // the formation is too far off to read a star: its decals are four draw items a ship
+    const out = level ? mergeGroup(root) : root;
+    if (level && ['b17', 'b24', 'p47', 'spitfire'].includes(kind)) out.traverse((n) => { if (n.isMesh) n.material = moonlit(n.material); });
+    models.set(key, out);
   }));
 }
 
@@ -306,13 +323,45 @@ function geos(kind) {
 }
 
 // one aircraft: a merged skin and its turning props (group.userData.spin)
+// lod: false = the full model only (hero shots, the cutscene copies); 'ship' = formation and escorts (12k, then 3k); 'enemy' = full, 8k, 2k
 export function makePlane(kind, mat, lod = false) {
   const G = geos(kind), g = new THREE.Group();
-  g.add(models.has(kind) ? models.get(lod && models.has(kind + '#lod') ? kind + '#lod' : kind).clone() : new THREE.Mesh(G.skin, mat));
+  const keys = !models.has(kind) ? [] : lod === 'enemy' ? [kind, kind + '#lod', kind + '#far'] : lod ? [kind + '#lod', kind + '#far'] : [kind];
+  const levels = [];
+  for (const k of keys) if (models.has(k)) { const o = models.get(k).clone(); o.visible = levels.length === 0; g.add(o); levels.push(o); }
+  if (!levels.length) g.add(new THREE.Mesh(G.skin, mat));
   const spin = [];
   // no propellers are drawn, on the modelled aircraft or the others
-  g.userData = {kind, spin};
+  g.userData = {kind, spin, levels, tier: lod || 'full'};
   return g;
+}
+// which detail level to draw for an aircraft px pixels across (cut: a cutscene or kill cam is looking, so the best one)
+export function pickLevel(g, px, cut = false) {
+  const L = g.userData.levels;
+  if (!L || L.length < 2) return;
+  const i = cut ? 0 : g.userData.tier === 'enemy' ? (px >= 110 ? 0 : px >= 40 ? 1 : 2) : (px >= 150 ? 0 : 1);
+  for (let k = 0; k < L.length; k++) L[k].visible = k === Math.min(i, L.length - 1);
+}
+// the outline of an aircraft: its coarsest level's triangles as one position-only geometry, drawn inflated and back-facing behind the plane
+const hulls = new Map();
+export function hullOf(kind) {
+  if (hulls.has(kind)) return hulls.get(kind);
+  const root = models.get(kind + '#far') || models.get(kind + '#lod') || models.get(kind); let geo = null;
+  if (root) {
+    const list = [];
+    root.updateMatrixWorld(true);
+    root.traverse((n) => { if (n.isMesh) { let g = n.geometry.index ? n.geometry.toNonIndexed() : n.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); list.push(g); } });
+    try { geo = list.length === 1 ? list[0] : mergeGeometries(list); } catch (e) { console.warn('D-Day: no outline for', kind, e); }
+  }
+  hulls.set(kind, geo);
+  return geo;
+}
+// the world size of a loaded model, for the test that every level of a ship is the size of the ship
+export function modelSize(key) {
+  if (!models.has(key)) return null;
+  const root = models.get(key); root.updateMatrixWorld(true);
+  const s = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+  return [s.x, s.y, s.z];
 }
 
 export function makeOwnShip(mat) {

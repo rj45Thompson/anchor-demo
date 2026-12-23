@@ -36,11 +36,13 @@ with sync_playwright() as p:
     for sname, t in SCENES:
         for rname, r in RANGES:
             pg.evaluate(f'__dday.aimAt(0, {0.1 if sname == "city" else 0.35})'); pg.wait_for_timeout(1600); pg.evaluate(SET, [t, r, 'fw190', rname == 'head-on']); pg.wait_for_timeout(650 if rname == 'head-on' else 700); pos = pg.evaluate("() => { const d = __dday, e = d.battle.enemies[0]; if (!e) return 'gone'; const v = new d.camera.position.constructor(...e.p).project(d.camera); return [Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100, Math.round(Math.hypot(...e.p)), e.state]; }"); print(sname, rname, pos)
-            f = OUT.with_name(f'{OUT.stem}-{sname}-{rname}.png'); best = (-1, None)
+            f = OUT.with_name(f'{OUT.stem}-{sname}-{rname}.png'); best = (-1, None); pg.evaluate('__dday.combat.hideGlow = false'); wait_flash = None
             for attempt in range(3):   # lightning flashes wash a frame out: the best of three frames counts, the plane is there for all of them
-                pg.screenshot(path=str(f)); im = Image.open(f).convert('RGB'); W, H = im.size; c = contrast(im, pos, W, H)
+                pg.screenshot(path=str(f)); im = Image.open(f).convert('RGB'); W, H = im.size
+                pg.evaluate('__dday.combat.hideGlow = true'); pg.wait_for_timeout(250); pg.screenshot(path=str(f.with_name(f.stem + '-bare.png'))); bare = Image.open(f.with_name(f.stem + '-bare.png')).convert('RGB'); pg.evaluate('__dday.combat.hideGlow = false')
+                c = contrast(bare, pos, W, H)   # the aircraft itself, glow hidden
                 if c is not None and c > best[0]: best = (c, im.copy())
-                if c is not None and c >= 0.6: break
+                if c is not None and c >= 0.2: break
                 pg.wait_for_timeout(500)
             im = best[1] or im; W, H = im.size; cx = int((pos[0] + 1) / 2 * W); cy = int((1 - pos[1]) / 2 * H); cx = min(max(cx, 260), W - 260); cy = min(max(cy, 170), H - 170); results.append((sname, rname, best[0] if best[1] is not None else None)); tiles.append(im.crop((cx - 260, cy - 170, cx + 260, cy + 170)).resize((563, 368)))
     b.close()
@@ -49,7 +51,7 @@ for i, im in enumerate(tiles): sheet.paste(im, ((i % 4) * 563, (i // 4) * 368))
 sheet.save(OUT); print('wrote', OUT)
 
 for sname, rname, c in results: print('contrast', sname, rname, c)
-MIN = 0.6
+MIN = 0.2   # plane pixels only (glow hidden) against the 40 px around it
 bad = [(a, b, c) for a, b, c in results if c is None or c < MIN]
-print('ok  ' if not bad else 'FAIL', f'every tile has a plane standing out by at least {MIN} background steps', bad)
+print('ok  ' if not bad else 'FAIL', f'every tile has a plane standing out by at least {MIN} background steps with the glow hidden', bad)
 sys.exit(1 if bad else 0)

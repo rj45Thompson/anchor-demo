@@ -19,8 +19,14 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres'); pg.wait_for_function('window.__dday', timeout=180000); pg.wait_for_timeout(1000)
     pg.evaluate('__dday.start()')
     pg.wait_for_function('__dday.battle.enemies.length >= 3', timeout=180000); pg.wait_for_timeout(1500)
-    r = pg.evaluate(COUNT); print('scene budget:', r)
+    r = pg.evaluate(COUNT); print('scene budget (first wave):', r)
+    # the heaviest wave: fourteen fighters at mixed ranges (the late waves of a long fight)
+    pg.evaluate('''() => { const b = __dday.battle; b.wave = 99; b.enemies.length = 0; for (let i = 0; i < 14; i++) { const r = 180 + i * 90, az = (i - 7) * 0.11, el = 0.05 + (i % 4) * 0.08;
+      b.enemies.push({id: 700 + i, kind: i % 2 ? 'fw190' : 'bf109', hp: 99, p: [Math.sin(az) * r, Math.sin(el) * r, -Math.cos(az) * r], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: i}); } }''')
+    pg.wait_for_timeout(2500)
+    h = pg.evaluate(COUNT); print('scene budget (14 fighters):', h)
     b.close()
-ok = r['tris'] < 520_000 and r['instancedTris'] < 5_000 and r['items'] < 150
-print('ok  ' if ok else 'FAIL', 'triangles under 520k, instanced triangles under 5k, draw items under 150 (measured 426k, 96, 110; before the LODs and merges: 1.62M triangles, 332 items)')
+ok = r['tris'] < 250_000 and r['instancedTris'] < 5_000 and r['items'] < 120
+ok = ok and h['tris'] < 600_000 and h['items'] <= 150
+print('ok  ' if ok else 'FAIL', 'heaviest wave (14 fighters) under 600k triangles and 150 items:', h['tris'], h['items'], '|', 'first wave under 250k triangles, 5k instanced, 120 items (measured 193k, 96, 95; at the start of the work 1.62M and 332)')
 sys.exit(0 if ok else 1)
