@@ -45,6 +45,6 @@ export function makeKillcam(scene, camera, blocked = () => false) {
       wing.position.copy(at).add(v); wing.rotation.set(w * 7, w * 4, w * 9);
       return true;
     },
-    hide() { if (who) for (const c of camera.children) c.visible = false; },
+    hide() { if (who) for (const c of camera.children) if (!c.userData.keepVisible) c.visible = false; },
   };
 }

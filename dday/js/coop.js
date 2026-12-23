@@ -72,7 +72,7 @@ export function makeCoop(renderer, scene, masked, sound) {
       document.body.classList.add('coop');
     },
     stop() { on = false; document.body.classList.remove('coop'); api.hideViews(); },
-    hideViews() { for (const g of gunners) for (const c of g.camera.children) c.visible = false; },
+    hideViews() { for (const g of gunners) for (const c of g.camera.children) if (!c.userData.keepVisible) c.visible = false; },
     // the seat the mouse drives: the first one with no phone in it
     mouseSeat() { return gunners.find((g) => !pad(g.seat)?.connected) || null; },
     mouseAim(dx, dy) {
@@ -162,7 +162,7 @@ export function makeCoop(renderer, scene, masked, sound) {
       for (const g of gunners) {
         const t = targets[g.seat];
         if (t.width !== w || t.height !== size.y) { t.setSize(w, size.y); g.camera.aspect = w / size.y; g.camera.updateProjectionMatrix(); }
-        for (const o of gunners) for (const c of o.camera.children) c.visible = o === g;
+        for (const o of gunners) for (const c of o.camera.children) if (!c.userData.keepVisible) c.visible = o === g;
         renderer.setRenderTarget(t);
         renderer.render(scene, g.camera);
       }

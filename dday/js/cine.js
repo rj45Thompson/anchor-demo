@@ -23,8 +23,6 @@ const GUNNER = {file: '../models/dday-gunner.glb', sit: 0.9, hands: [0, 0.04, -0
 const DOME = [0, 1.0, -3.62], GLASS = {x: 0.74, y: 0.74, z: [-4.14, -2.55]};
 async function loadGunner(holder) {
   const url = new URL(GUNNER.file, import.meta.url).href;
-  const there = await fetch(url, {method: 'HEAD'}).then((r) => r.ok, () => false);
-  if (!there) return null;
   const [{GLTFLoader}, {MeshoptDecoder}] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -156,7 +154,7 @@ export function makeCine(o) {
   scene.add(turret);
   const gunHolder = new THREE.Group();
   turret.add(gunHolder);
-  const mount = makeMount(gunHolder);
+  const mount = makeMount(gunHolder, {noLights: true});
   const mountRoot = gunHolder.children[0];
   for (const c of [...mountRoot.children]) if (c.isLight) mountRoot.remove(c);
   const frames = mountRoot.children.slice(2), guns = mountRoot.children.slice(0, 2);
