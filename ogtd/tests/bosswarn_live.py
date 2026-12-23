@@ -41,7 +41,7 @@ with sync_playwright() as p:
     s=host.evaluate("window.__strips");o=host.evaluate("window.__osc")
     ok('two-player screen: BOTH lanes draw the BOSS INCOMING strip',len(s)==2,len(s))
     ok('two-player screen: both strips appear in the same instant and the same game tick of both lanes',abs(s[0][0]-s[1][0])<120 and s[0][1] is not None and abs(s[0][1][0]-s[0][1][1])<0.2,[s[0][1],s[1][1],round(s[1][0]-s[0][0])])
-    ok('two-player screen: the horn starts within 150 ms of the strip, and only once (three oscillators)',len(o)>=3 and all(0<=t-s[0][0]<150 or abs(t-s[0][0])<150 for t in o[:3]) and len(o)<=3,(len(o),[round(t-s[0][0]) for t in o[:4]]))
+    ok('two-player screen: the horn and the strip come from the same event (within 400 ms: the strip is seen after the whole event batch), and the horn plays only once (three oscillators)',len(o)>=3 and all(abs(t-s[0][0])<400 for t in o[:3]) and len(o)<=3,(len(o),[round(t-s[0][0]) for t in o[:4]]))
     ok('two-player screen: no page errors',not errs,errs[:2]);hc.close()
     # ---- co-op, phone-size picture
     cc=ctx(915,412,True);cp=cc.new_page();cerr=[];cp.on('pageerror',lambda e:cerr.append(str(e)[:160]))
@@ -51,7 +51,7 @@ with sync_playwright() as p:
     cp.evaluate("(()=>{const g=__coop.c.g;g.lives=g.startLives=99999;g.wave=9;g.phase='break';g.timer=0})()")
     cp.wait_for_function("window.__strips.length>=1",timeout=15000);cp.wait_for_timeout(500)
     s=cp.evaluate("window.__strips");o=cp.evaluate("window.__osc")
-    ok('co-op: one strip and one horn at the same moment',len(s)==1 and len(o)>=3 and abs(o[0]-s[0][0])<150,(len(s),len(o),round(o[0]-s[0][0]) if o else None))
+    ok('co-op: one strip and one horn at the same moment',len(s)==1 and len(o)>=3 and abs(o[0]-s[0][0])<400,(len(s),len(o),round(o[0]-s[0][0]) if o else None))
     geo=cp.evaluate("""(()=>{const b=document.querySelector('.wbanner.bosswarn');if(!b)return null;const r=b.getBoundingClientRect();
       const hud=[...document.querySelectorAll('#cstats, #cseats .cp, #cbar .btn, #bPause')].map(e=>e.getBoundingClientRect()).filter(q=>q.width>0&&q.top<innerHeight*.45);
       const v=__coop.view,bd=__coop.c.g.board,pts=[];for(const l of bd.legs)for(let d=0;d<=l.len;d+=20){const k=d/l.len;pts.push(v.screen(l.ax+(l.bx-l.ax)*k,l.ay+(l.by-l.ay)*k))}

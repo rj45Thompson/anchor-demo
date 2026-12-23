@@ -44,21 +44,22 @@ const flashT = tex(64, 64, (x) => { const g2 = x.createRadialGradient(32, 32, 1,
 const makeStands = await standsKit(loader, { base: '../', front: -4.6 }), FRONT = -4.6;
 const poolT = tex(128, 128, (x) => { const q2 = x.createRadialGradient(64, 64, 6, 64, 64, 63); q2.addColorStop(0, 'rgba(8,8,26,.86)'); q2.addColorStop(0.5, 'rgba(8,8,26,.66)'); q2.addColorStop(1, 'rgba(8,8,26,0)'); x.fillStyle = q2; x.fillRect(0, 0, 128, 128); });
 const wingM = floor.material.clone(); wingM.map = floor.material.map.clone(); wingM.map.repeat.set(2, 2); wingM.color.set(0xb39a86); wingM.transparent = true; wingM.opacity = 0.84;
+const restT = tex(64, 64, (x) => { const q2 = x.createRadialGradient(32, 32, 2, 32, 32, 31); q2.addColorStop(0, 'rgba(20,8,4,.8)'); q2.addColorStop(.5, 'rgba(20,8,4,.42)'); q2.addColorStop(1, 'rgba(20,8,4,0)'); x.fillStyle = q2; x.fillRect(0, 0, 64, 64); });
 function arena(X) {
   const st = makeStands(scene, X);
   floor.visible = false; for (const sx of [-1, 1]) { const w = new T.Mesh(new T.PlaneGeometry(12, CT), wingM); w.rotation.x = -Math.PI / 2; w.position.set(X + sx * (CT / 2 + 6), 0.01, CZ + CT / 2); w.renderOrder = -2; scene.add(w); }   // plain planks left and right of the painted court
   const court = new T.Mesh(new T.PlaneGeometry(CT, CT), courtMat); court.rotation.x = -Math.PI / 2; court.position.set(X, 0.01, CZ + CT / 2); court.renderOrder = -2; scene.add(court);
-  for (const sx of [-0.42, 0.42]) { const a = new T.Vector3(X + sx, 2.95, -0.7), b = new T.Vector3(X + sx * 0.8, 6.6, -2.6), arm = new T.Mesh(new T.CylinderGeometry(0.035, 0.05, a.distanceTo(b), 10), poleMat); arm.position.copy(a).lerp(b, 0.5); arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(arm); }   // the board hangs from the roof
+  for (const sx of [-0.42, 0.42]) { const a = new T.Vector3(X + sx, 2.95, -0.7), b = new T.Vector3(X + sx * 0.25, 6.6, -2.6), arm = new T.Mesh(new T.CylinderGeometry(0.02, 0.026, a.distanceTo(b), 10), poleMat); arm.position.copy(a).lerp(b, 0.5); arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(arm); }   // the board hangs from the roof
   const pool = new T.Mesh(new T.PlaneGeometry(6.5, 4.6), new T.MeshBasicMaterial({ map: poolT, transparent: true, depthWrite: false })); pool.position.set(X, 3.15, FRONT + 0.4); pool.renderOrder = 2; scene.add(pool);   // the crowd behind the hoop is in the dark, so the shot is the brightest thing
-  const cross = new T.Mesh(new T.BoxGeometry(0.95, 0.07, 0.07), poleMat); cross.position.set(X, 3.7, -1.1); scene.add(cross);
+  const rest = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: restT, transparent: true, depthWrite: false })); rest.rotation.x = -Math.PI / 2; rest.renderOrder = 1; scene.add(rest);   // the waiting ball's soft shadow
   const fl = Array.from({ length: 14 }, () => { const m = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: flashT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); m.visible = false; scene.add(m); return m; });
-  lanesArt.push({ X, ...st, fl });
+  lanesArt.push({ X, ...st, fl, pool, rest });
 }
 // the house is dark while you aim, the lights come up on a make and go right down on a miss
 // the crowd: three rows that sway out of step, jump on a make (higher on a streak), sink on a miss; phones flash on a swish
 function crowdTick(i, rg, now) {
   const A = lanesArt[i], hot = rg.hot, e = Math.max(0, 1 - hot / (1.1 + 0.5 * rg.fire)); const sad = now - (rg.sadAt ?? -1e9) < 1300 ? 1 : 0;
-  A.tick(now, { on: Math.min(1, e * 1.6), jump: e * (1 + 0.5 * rg.fire), sad, slim: n > 2 });
+  A.tick(now, { on: Math.min(1, e * 1.6), jump: e * (1 + 0.5 * rg.fire), sad, slim: n > 2 || cells[i].w < cells[i].h });
   A.fl.forEach((m, k) => { const u = (hot - k * 0.085) / 0.2; if (u > 0 && u < 1) { if (!m.visible) m.position.set(A.X + (Math.random() - 0.5) * 12, 1.9 + Math.random() * 3, FRONT - 0.2 - Math.random() * 2); m.visible = true; m.scale.setScalar(0.35 + Math.sin(u * 3.14) * 0.6); m.material.opacity = Math.sin(u * 3.14); } else m.visible = false; });
 }
 for (let i = 0; i < 4; i++) arena(i * SPACE);
@@ -148,9 +149,13 @@ requestAnimationFrame(frame);
 const P = ['#d9a82b', '#5aa0c8', '#c8506a', '#8fbf6a'];
 function botTick(dt) { for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; if (!L || L.over || L.cool > 0 || L.left <= 0) continue; b.t -= dt; if (b.t > 0) continue; b.t = 1.1 + Math.random() * 1.4; doShoot(i, 0.9 + wobble() * 0.4 * b.k, wobble() * 0.5 * b.k); } }   // shoots like a person: about half go in
 // a long lens from further back: hoop and ball both stay in the picture and the hoop is the big thing in it. Tall lanes are fitted to the width of the board
+// Upright the camera stands higher, so the rows show above the board as well as beside it.
+const liftOf = (asp) => Math.max(0, Math.min(1, (1 - asp) / 0.4));
 function aimCam(cam, X, asp, dx = 0, dy = 0) {
-  const fov = Math.max(26, 2 * Math.atan(0.9 / asp / 5.8) * 180 / Math.PI), top = 13.2 + (fov - 26) * 0.4, mid = (top - fov / 2) * Math.PI / 180; cam.aspect = asp; cam.fov = fov; cam.updateProjectionMatrix();
-  cam.position.set(X + dx, 2.0 + dy, 5.2); cam.lookAt(X, 2.0 + 5.8 * Math.tan(mid), -0.6);
+  const up = liftOf(asp), cy = 2.0 + 0.75 * up, fov = Math.max(26, 2 * Math.atan((0.9 + 0.08 * up) / asp / 5.8) * 180 / Math.PI), ball = Math.atan((START.y - cy) / (5.2 - START.z)) * 180 / Math.PI;
+  const top = Math.min(13.2 + (fov - 26) * 0.4, ball - 4 + fov), mid = (top - fov / 2) * Math.PI / 180; cam.aspect = asp; cam.fov = fov; cam.updateProjectionMatrix();
+  cam.position.set(X + dx, cy + dy, 5.2); cam.lookAt(X, cy + 5.8 * Math.tan(mid), -0.6);
+  return Math.max(-4.2, 5.2 - cy / Math.tan((2.5 - ball) * Math.PI / 180));   // where on the floor the waiting ball's shadow shows, just under it
 }
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x23203f); r.clear();
@@ -159,8 +164,8 @@ function draw(dt, now) {
   cells.forEach((c, i) => {
     const rg = rigs[i], cam = rg.cam, X = rg.X; 
     const L = lanes[i]; let sh = 0; if (L) { for (const f of fxs) if (f.i === i && !f.miss && f.t < 0.25) sh = 0.012 * (1 - f.t / 0.25) * Math.sin(now * 0.12); }
-    aimCam(cam, X, c.w / c.h, sh, sh * 0.7);
-    rg.ready.position.set(X + START.x, START.y + Math.sin(now / 400 + i) * 0.02, START.z); rg.ready.visible = !!L && !L.over && L.cool === 0;
+    const restZ = aimCam(cam, X, c.w / c.h, sh, sh * 0.7); lanesArt[i].pool.material.opacity = 1 - 0.65 * liftOf(c.w / c.h);
+    rg.ready.position.set(X + START.x, START.y + Math.sin(now / 400 + i) * 0.02, START.z); rg.ready.visible = !!L && !L.over && L.cool === 0; { const q2 = lanesArt[i].rest; q2.visible = rg.ready.visible; q2.position.set(X, 0.022, restZ); const k2 = (5.2 - restZ) * 0.085; q2.scale.set(k2, k2 * 1.6, 1); }
     if (L) for (const [b, m] of rg.balls) { m.position.set(X + b.x, b.y, b.z); m.rotation.x -= Math.hypot(b.vy, b.vz) * dt * 2.2; }
     { const b = L && L.balls.reduce((a, q2) => (!a || q2.y > a.y ? q2 : a), null), [fl, bd] = rg.sh; fl.visible = bd.visible = false;   // the ball's shadow on the floor, and on the board as it comes near: that is what tells you how deep it is
       if (b) { fl.visible = b.y > 0; fl.position.set(X + b.x, 0.02, b.z); fl.scale.setScalar(0.5 + b.y * 0.12); fl.material.opacity = Math.max(0.15, 0.95 - b.y * 0.25); const d = b.z + 0.585; if (d > 0 && d < 1.3 && b.y > 2.3 && b.y < 3.35 && Math.abs(b.x) < 0.7) { bd.visible = true; bd.position.set(X + b.x + 0.06 + d * 0.3, Math.min(3.2, b.y - 0.05 - d * 0.16), -0.553); bd.scale.setScalar(0.36 + d * 0.22); bd.material.opacity = 0.75 * (1 - d / 1.3); } } }
