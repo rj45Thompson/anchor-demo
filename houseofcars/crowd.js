@@ -11,7 +11,7 @@ export function buildStands(THREE, parent, o = {}) {
   const headG = new THREE.OctahedronGeometry(0.14, 0); headG.translate(0, 0.78, 0);
   const wood = new THREE.MeshStandardNodeMaterial({ color: 0x6b4a2e, roughness: 0.9 }), rail = new THREE.MeshStandardNodeMaterial({ color: 0x2b2f38, roughness: 0.6, metalness: 0.4 });
   const spots = []; const fans = [];
-  for (const side of [-1, 1]) {
+  for (const side of [1]) {   // the far side only: the film camera stands 24 m out on the other side (drag_cam.js STAND) and must not end up behind a stand
     for (let r = 0; r < rows; r++) {
       const z = side * (poleY + 3.2 + r * 0.95), y = 0.42 * (r + 1);
       const stepM = new THREE.Mesh(new THREE.BoxGeometry(to - from, y, 0.95), wood); stepM.position.set((from + to) / 2, y / 2, z); stepM.castShadow = false; parent.add(stepM);
