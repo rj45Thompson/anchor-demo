@@ -52,7 +52,7 @@ function finish() {
 }
 let last = performance.now();
 function tick(now) {
-  requestAnimationFrame(tick); const dt = (now - last) / 1000; last = now; if (over) return; const c = cw(); if (!c || !c.api) return; watchCase(c);
+  requestAnimationFrame(tick); const dt = Math.max(0, (now - last) / 1000); last = now; if (over) return; const c = cw(); if (!c || !c.api) return; watchCase(c);
   // a grab is under way once the claw leaves aim; it is over when the claw is back at aim and the prizes have stopped falling
   const st = c.state || 'aim';
   if (cur >= humans && st === 'aim' && !seen && !over) {   // a CPU rival: picks a prize on top of the heap, drifts over with a human's aim error, drops
