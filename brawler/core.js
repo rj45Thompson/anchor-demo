@@ -250,7 +250,7 @@ export function enterArea(g, id, x) {
   // a partner who was knocked out is helped up on the way to the next street
   if (g.players.some((p) => p.state !== 'ko')) for (const p of g.players) if (p.state === 'ko') { set(p, 'idle'); p.hp = Math.round(maxHp(p) / 2); p.limbs = freshLimbs(p); p.hold = null; }
   g.players.forEach((p, i) => {
-    p.x = (x ?? 3) + i * 1.3 * ((x ?? 3) < A.length / 2 ? 1 : -1); p.z = 2.2 + i * 0.9;   // side by side, the second one further into the street p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
+    p.x = (x ?? 3) + i * 1.3 * ((x ?? 3) < A.length / 2 ? 1 : -1); p.z = 2.2 + i * 0.9; p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.landT = 0; if (p.state === 'jump') set(p, 'idle');   // side by side, the second one further into the street; a jump through the edge of the street ends on the ground p.by = null; p.inv = 1;
     if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
   });
   g.objects = A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));
@@ -306,7 +306,7 @@ export function placeAt(g, p) {
 }
 
 const free = (f) => f.state === 'idle' || f.state === 'walk' || f.state === 'block';
-function set(f, state, move = null) { if (state !== 'down') f.bounced = false; f.state = state; f.t = 0; f.move = move; f.hits = move ? [] : null; }
+function set(f, state, move = null) { if (state !== 'down') f.bounced = false; f.takeoff = 0; f.state = state; f.t = 0; f.move = move; f.hits = move ? [] : null; }
 
 function bark(g, f, moment, odds) {   // a line now and then, never from the same mouth twice in 3.5 s
   if (!f.team || g.t - (f.barkAt ?? -9) < 3.5 || rand(g) > odds) return;
@@ -519,7 +519,8 @@ function nearFoe(g, f, rx = NEAR_X, rz = NEAR_Z) {
     if (o.team === f.team || !targetable(o)) continue;
     const dx = o.x - f.x;
     if (Math.abs(dx) > rx || Math.abs(o.z - f.z) > rz) continue;
-    if (Math.abs(dx) < bd) { bd = Math.abs(dx); best = o; }
+    const key = Math.abs(dx) < 0.25 ? 100 + Math.abs(dx) : Math.abs(dx);   // a body overlapping yours says nothing about the side: a clear one wins
+    if (key < bd) { bd = key; best = o; }
   }
   return best;
 }
@@ -951,6 +952,6 @@ export function revive(g) {
   g.over = false;
   for (const f of g.fighters) if (KINDS[f.kind].boss && f.state !== 'ko') g.wounds[f.kind] = f.hp / (f.max || maxHp(f));
   g.money -= Math.floor(g.money / 3);
-  for (const p of g.players) { p.hp = maxHp(p); p.limbs = freshLimbs(p); p.state = 'idle'; p.t = 0; p.hold = null; p.held = null; p.move = null; }
+  for (const p of g.players) { p.hp = maxHp(p); p.limbs = freshLimbs(p); p.state = 'idle'; p.t = 0; p.hold = null; p.held = null; p.move = null; p.y = 0; p.vx = p.vy = p.vz = 0; p.takeoff = 0; p.landT = 0; p.buffer = null; p.comboT = 0; p.inv = 1; p.grey = 0; p.aimSide = 0; }   // nothing from the last fight (a jump, a buffered press) carries into the next
   enterArea(g, 'spin', AREAS.spin.rest);
 }

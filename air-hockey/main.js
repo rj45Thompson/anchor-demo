@@ -204,7 +204,7 @@ function startMatch(m, o = {}) {
   else { const L = LVS[cpuSolo.lv]; if (cpuSolo.n === 3) { sk[1] = L[0]; sk[2] = L[1]; sk[3] = L[2]; } else { sk[2] = L[1]; off[1] = off[3] = true; } }
   skills = sk; const seats = [0, 1, 2, 3].map((s) => ({ skill: sk[s], lat: 0, cam: false, assist: false, off: off[s], ...(s === 0 && m === 'camera' ? { magnet: true } : {}) }));
   names = [0, 1, 2, 3].map((s) => (s === 0 && human[0] ? (localStorage.getItem('ah-name') || guest(0)) : guest(s + 1)));
-  S = createMatch({ seats, seed, matchIndex: seed % 4 }); evInit(); buildMatchObjects(); buildHud(); hint(); size();
+  S = createMatch({ seats, seed, matchIndex: seed % 4, ...(Q.get('short') === '1' ? { rules: { ...RULES, lives: 2, cap: 40 } } : {}) }); evInit(); buildMatchObjects(); buildHud(); hint(); size();
   document.body.dataset.mode = m; toast(m === 'attract' ? 'BOTS ONLY' : 'GO!', 1200); soundInit(); if (m === 'phones') phoneEnsure();
 }
 $('fz').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (!b || b.disabled || !S) return; picks[0] = +b.dataset.s; play('pick', 0.5); toast('FREEZE > ' + names[picks[0]], 900); e.preventDefault(); });
@@ -266,6 +266,6 @@ async function boot() {
   $('m1').onclick = () => startMatch('one'); $('mb').onclick = () => startMatch('attract'); $('mp').onclick = openJoin; $('mc').onclick = openCamera;
   $('jgo').onclick = () => { if (cpuGroup === 'off' && phoneSeats().size < 2) { toast('NEED 2 PHONES, OR TAP CPU PLAYERS', 1800); return; } startMatch('phones'); }; $('jback').onclick = () => { $('join').hidden = true; $('cover').hidden = false; };
   $('again').onclick = () => startMatch(mode === 'attract' ? 'attract' : mode === 'camera' && hub ? 'camera' : mode); $('home').onclick = toCover;
-  if (Q.get('attract')) startMatch('attract'); else if (Q.get('play')) startMatch('one');
+  if (Q.get('attract')) startMatch('attract'); else if (Q.get('play') || Q.get('short') === '1') startMatch(Q.get('mode') === 'camera' ? 'one' : (Q.get('mode') || 'one'));
 }
 boot();
