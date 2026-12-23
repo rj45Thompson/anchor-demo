@@ -17,3 +17,9 @@ cfg = { seed, seats:['human'|'cpu'], players, short, rng }. Push `{type,...}` on
 | ui.js, art/ | image-plate buttons (UI_STANDARD.md), panel, results | pass `art:{plate,hover,down,panel,font,ink}` for the game's own set |
 Test: `node kit/kit.test.mjs`. Demo: kit/demo/index.html (serve the repo root, open /kit/demo/index.html?short=1).
 Coming: phone pads via the PhonePad relay (first), link rooms, cpu.js import, sound, detail + context-loss recovery.
+
+## Rules every kit game follows
+- A new game starts with ONE finished moment (look, light, sound) graded beside our best game; rules and bots are built around it (QUALITY_GATE.md). Nothing under 4.5 is released.
+- PLAY starts the round at once with code-made stand-ins; never `await` art or models inside the start function. Load the first round's minimum, the rest when idle, swap real art in between two moves, one "art arrived" callback (pattern: puzzle/shared/stage.js preloadCore / preloadRest / onModels, from the puzzle session). Check with CPU 4x slower, 9 Mbit/s, 170 ms: first action under 8 s, under about 1.2 MB by then. Tower and Sumo today load no models and fetch sound samples lazily.
+- Photograph after the commit and put the commit in the file name; look at it before saying it is fixed (a syntax check is not an import check).
+- Blocks: input.js (tap, drag, stick, keyboard), pad.js (Suds stick + six buttons + chords), juice, backdrop, surface, blob, character, material, ui (menu over attract scene, docked results with medals, stars, NEW BEST).

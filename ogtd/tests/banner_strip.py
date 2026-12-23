@@ -11,7 +11,7 @@ GEOM="""(hudSel,view,board)=>{
   const hud=[...document.querySelectorAll(hudSel)].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed').map(e=>e.getBoundingClientRect()).filter(q=>q.width>0&&q.height>0&&q.top<innerHeight*0.45);
   const v=view(),bd=board(),pts=[];for(const l of bd.legs)for(let d=0;d<=l.len;d+=20){const k=d/l.len;pts.push(v.screen(l.ax+(l.bx-l.ax)*k,l.ay+(l.by-l.ay)*k))}
   const hudHit=hud.filter(q=>r.left<q.right-0.5&&r.right>q.left+0.5&&r.top<q.bottom-0.5&&r.bottom>q.top+0.5).map(q=>[Math.round(q.left),Math.round(q.top),Math.round(q.right),Math.round(q.bottom)]);
-  const lane=pts.filter(([x,y])=>x>r.left-8&&x<r.right+8&&y>r.top-8&&y<r.bottom+8).length;
+  const lane=pts.filter(([x,y])=>x>r.left-22&&x<r.right+22&&y>r.top-22&&y<r.bottom+22).length;
   const hb=hud.length?Math.max(...hud.filter(q=>q.left<r.right&&q.right>r.left).map(q=>q.bottom),0):0;
   return {box:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)],h:Math.round(r.height),hudHit,lane,belowBar:r.top>=hb-0.5,inside:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,font:Math.min(...[...b.querySelectorAll('.wn,.wt')].map(e=>parseFloat(getComputedStyle(e).fontSize)))}}"""
 def start_coop(pg):
@@ -31,7 +31,7 @@ for W,H,m in SIZES:
                 ok(f'co-op {W}x{H} {label}: it does not cover the road',r['lane']==0,r['lane'])
                 ok(f'co-op {W}x{H} {label}: below the top bar, on screen, a strip (<= 48 px high, text >= 14 px)',r['belowBar'] and r['inside'] and r['h']<=48 and r['font']>=14,r)
                 if W==915 and wave==10: pg.screenshot(path=f'{SHOTS}/ogtd_banner_strip_coop_{W}x{H}_{label.split()[0]}.png')
-            pg.wait_for_timeout(2300);ok(f'co-op {W}x{H} {label}: gone after about 2.2 s',pg.evaluate("!document.querySelector('.wbanner')"))
+            pg.wait_for_timeout(2300 if wave!=10 else 3400);ok(f'co-op {W}x{H} {label}: gone after about 2.2 s (the boss warning 3 s)',pg.evaluate("!document.querySelector('.wbanner')"))
             ok(f'co-op {W}x{H} {label}: no page errors',not pg.errs,pg.errs[:2])
     with coop(W,H,m) as pg:       # solo
         pg.goto(pg.url.replace('coop.html',''),wait_until='domcontentloaded',timeout=90000);pg.wait_for_function('window.__ogtd',timeout=90000);pg.wait_for_timeout(1200)

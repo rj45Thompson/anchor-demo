@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Kit pad demo</title>
+<body style="margin:0;background:#1a140e;color:#fff2a0;font:16px Impact,sans-serif"><pre id="o" style="margin:12px"></pre>
+<script type="module">
+import { createPad } from '../pad.js'; const pad = createPad(); window.__pad = pad; let last = {};
+(function f() { const r = pad.read(); for (const k of Object.keys(r)) if (r[k] === true || (typeof r[k] === 'number' && r[k] !== 0)) last[k] = r[k]; document.getElementById('o').textContent = JSON.stringify(r) + '\nlast: ' + JSON.stringify(last); window.__last = last; requestAnimationFrame(f); })();
+</script>

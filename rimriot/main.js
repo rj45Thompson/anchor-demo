@@ -51,11 +51,13 @@ function slice(y0, y1, fade, ph) {
   const m = new T.Mesh(g2, mt); m.renderOrder = fade ? 1 : 0; return { m, u };
 }
 const crowdMats = [];
+const poolT = tex(128, 128, (x) => { const q2 = x.createRadialGradient(64, 64, 6, 64, 64, 63); q2.addColorStop(0, 'rgba(8,8,26,.86)'); q2.addColorStop(0.5, 'rgba(8,8,26,.66)'); q2.addColorStop(1, 'rgba(8,8,26,0)'); x.fillStyle = q2; x.fillRect(0, 0, 128, 128); });
 function arena(X) {
   const rows = [slice(WALL.mat, 1, 0, 0), slice(WALL.mat, 0.8, 0.07, 1.9), slice(WALL.mat, 0.49, 0.05, 4.1)]; rows.forEach((q2, k) => { q2.m.position.set(X, WALL.h * (WALL.mat + [1, 0.8, 0.49][k]) / 2, WALL.z - 0.06 + k * 0.02); q2.m.frustumCulled = false; scene.add(q2.m); });
   const mat = slice(0, WALL.mat).m; mat.position.set(X, WALL.h * WALL.mat / 2, WALL.z + 0.05); scene.add(mat);
   const court = new T.Mesh(new T.PlaneGeometry(CT, CT), courtMat); court.rotation.x = -Math.PI / 2; court.position.set(X, 0.01, CZ + CT / 2); scene.add(court);
   for (const sx of [-0.42, 0.42]) { const a = new T.Vector3(X + sx, 2.95, -0.7), b = new T.Vector3(X + sx * 0.8, 6.6, -2.6), arm = new T.Mesh(new T.CylinderGeometry(0.035, 0.05, a.distanceTo(b), 10), poleMat); arm.position.copy(a).lerp(b, 0.5); arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(arm); }   // the board hangs from the roof
+  const pool = new T.Mesh(new T.PlaneGeometry(9, 6.2), new T.MeshBasicMaterial({ map: poolT, transparent: true, depthWrite: false })); pool.position.set(X, 3.5, WALL.z + 0.12); pool.renderOrder = 2; scene.add(pool);   // the crowd behind the hoop is in the dark, so the shot is the brightest thing
   const cross = new T.Mesh(new T.BoxGeometry(0.95, 0.07, 0.07), poleMat); cross.position.set(X, 3.7, -1.1); scene.add(cross);
   const fl = Array.from({ length: 14 }, () => { const m = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: flashT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); m.visible = false; scene.add(m); return m; });
   lanesArt.push({ X, rows, fl });
@@ -143,7 +145,7 @@ function frame(now) {
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
     ci.tick(dt); botTick(dt);
     lanes.forEach((L, i) => { const f = rigs[i].slow > 0 || falling(L) ? 0.36 : 1; L.update(dt * f, ev(i)); hoopTick(rigs[i], dt * (f < 1 ? 0.6 : 1), now); });
-    if (q.get('demo') === 'hit' && lanes[0] && !lanes[0].balls.length && (demoT -= dt) < 0) { demoT = 1.3; lanes[0].left = Math.max(2, lanes[0].left); doShoot(0, 0.9, 0); }   // for graders: clean swishes, for ever
+    if (/^(hit|miss)$/.test(q.get('demo')) && lanes[0] && !lanes[0].balls.length && (demoT -= dt) < 0) { demoT = 1.3; lanes[0].left = Math.max(2, lanes[0].left); q.get('demo') === 'hit' ? doShoot(0, 0.9, 0) : doShoot(0, 0.3, 0.6); }   // for graders: ?demo=hit clean swishes, ?demo=miss short balls, for ever
     if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); const top = Math.max(...sc.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('rimriot-best', top); } $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = n === 1 ? (fresh ? 'NEW BEST!' : `BEST: ${best}`) : sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); const v = pal.over(row, { score: Math.max(...sc.slice(0, humans)), seed: 1, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; } $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
