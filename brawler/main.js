@@ -937,6 +937,38 @@ function demoInput(dt) {
   return {x: 0, jump: ph2(2.2) > 0.3 && ph2(2.2) < 0.4};
 }
 const ph2 = (n) => demoT % n;
+// the close-up boxing super (brawler/super/, built by another session): the special pressed within reach of a foe freezes the street and plays a slow, close duel on its own canvas.
+// start(player, foe, options) -> {hits, damage, taken, winner, throw: 'FAR' | 'WALL' | 'STAGGER' | 'NONE', bonus, chain}; the result is applied here, in the game.
+let prevSpecial = false, superBusy = false;
+function superFoe() {
+  const p = g.players[0]; if (!p || p.state === 'ko' || p.hp <= 20) return null;
+  const early = p.state === 'attack' && C.MOVES[p.move] && p.t < C.MOVES[p.move].a + 0.12;   // a chord's first finger has already started a blow: the chord takes it back
+  if (!early && !['idle', 'walk', 'block'].includes(p.state)) return null;
+  let best = null, bd = 1e9; for (const f of g.fighters) { if (f.team === p.team || ['ko', 'held', 'down', 'getup'].includes(f.state) || f.away) continue; const dx = Math.abs(f.x - p.x); if (dx <= 1.8 && Math.abs(f.z - p.z) <= 0.9 && dx < bd) { bd = dx; best = f; } }
+  return best;
+}
+async function runSuper(p, foe) {
+  if (superBusy) return; superBusy = true; const was = mode; mode = 'super';
+  if (p.state === 'attack') { p.state = 'idle'; p.t = 0; p.move = null; p.buffer = null; p.vx = p.vz = 0; }
+  const cv = document.createElement('canvas'); cv.id = 'superCv'; cv.width = 844; cv.height = 390; document.body.appendChild(cv); $('#touch').hidden = true;
+  const skip = document.createElement('button'); skip.className = 'plate'; skip.id = 'superSkip'; skip.textContent = 'Skip'; document.body.appendChild(skip);
+  let res = null; const stats = (q) => ({punch: q.stats?.punch ?? 10, defence: q.stats?.defence ?? 10, stamina: q.stats?.stamina ?? 10});
+  try {
+    const {start} = await import('./super/super.js');
+    res = await Promise.race([start({kind: p.look || p.kind, name: nameOf(p), hp: p.hp, maxHp: C.maxHp(p), stats: stats(p)}, {kind: foe.kind, name: C.KINDS[foe.kind].name, hp: foe.hp, maxHp: foe.max || C.maxHp(foe), stats: stats(foe)}, {level: C.KINDS[foe.kind].boss ? 0.8 : 0.4, canvas: cv, audioCtx: A.context() || undefined}),
+      new Promise((r) => { skip.onclick = () => r(null); setTimeout(() => r(null), 150000); })]);
+  } catch (e) { console.error('Suds & Thunder: the super could not run', e); }
+  cv.remove(); skip.remove(); $('#touch').hidden = !touchy; mode = was === 'super' ? 'play' : was; superBusy = false; last = performance.now();
+  if (res) applySuper(p, foe, res);
+}
+function applySuper(p, foe, r) {
+  const dir = Math.sign(foe.x - p.x) || p.face || 1;
+  p.hp = Math.max(1, p.hp - (r.taken || 0)); p.grey = (p.grey || 0) + Math.min(14, r.taken || 0);
+  const kb = {FAR: 11, WALL: 14, STAGGER: 3, NONE: 0}[r.throw] ?? 0;
+  if (r.damage > 0) { foe.inv = 0; C.damage(g, foe, r.damage, dir, kb, kb >= 11, p); }
+  if (r.winner === 'player' && r.throw === 'NONE') { foe.inv = 0; C.damage(g, foe, 0.01, dir, 6, true, p); }
+  p.inv = Math.max(p.inv, 0.6); g.events.push({type: 'super', hits: r.hits, bonus: !!r.bonus});
+}
 let slowT = 0;   // the blow that finishes a boss, or a round, is watched in slow motion
 const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : C.AREAS[g.area].inside ? 'spin' : g.area;
 function frame(now) {
@@ -951,6 +983,8 @@ function frame(now) {
     slowT = Math.max(0, slowT - dt);
     time += dt;
     const inputs = mode === 'play' ? g.players.map((_, i) => (demo && i === 0 ? demoInput(dt) : readPlayer(i))) : [];
+    { const sp = !!inputs[0]?.special, edge = sp && !prevSpecial; prevSpecial = sp;
+      if (edge && mode === 'play' && !g.versus && !net && !demo) { const foe = superFoe(); if (foe) { runSuper(g.players[0], foe); inputs[0] = {}; } } }
     if (inputs[0]?.cancel) window.__chordAt = performance.now();   // for tests/padcheck.py: a chord reached the game
     const n = Math.ceil(sdt / (1 / 60));
     for (let i = 0; i < n; i++) {
@@ -961,7 +995,7 @@ function frame(now) {
     taps.forEach((t) => t.clear()); touch.tapped.clear();
     if (net?.role === 'host' && (sendT += dt) > 0.045) { sendT = 0; net.room.sendSnap(net.N.encode(g, outEvents, mode)); outEvents = []; }
   } else if (mode === 'title') time += dt;
-  A.music(songFor());
+  if (mode !== 'super') A.music(songFor());
   A.weather(running && view.raining, time % 17 < 0.3);
   view.draw(g, running ? sdt : 0, time);
   hud(running ? dt : 0);
@@ -988,6 +1022,6 @@ requestAnimationFrame(frame);
 // for tests/play.py
 window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() { return slowT; }, core: C, view,
   // straight into a bout, for graders and tests: __suds.start('story' | 'versus', 'mags' | 'dez' ...) or ?autostart=story&fighter=dez
-  get demoLog() { return demoLog; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
+  get demoLog() { return demoLog; }, superFoe, get superBusy() { return superBusy; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
   start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
 { const q = new URLSearchParams(location.search), a = q.get('autostart'); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }

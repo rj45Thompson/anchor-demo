@@ -677,7 +677,7 @@ function think(g, f, dt) {
     goal.patience -= dt;
     const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : reachOf(f, goal.move) * 0.95);
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
-    if (inRange && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < 1 && g.t - (g.foeAtkAt ?? -9) > 0.7)) {   // the gang takes turns: one at a time, 0.7 s apart (bosses may overlap one)
+    if (inRange && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
       f.face = dx < 0 ? -1 : 1; f.goal = null;
       if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = JUMP.foeKick; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
       else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; g.foeAtkAt = g.t; }
