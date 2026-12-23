@@ -1,0 +1,48 @@
+// Three pads on one Juke Box: ?short=1 must reach HOW THAT WENT and PLAY IT AGAIN must start a second song. The pads are three fake standard
+// gamepads (each one a seat), so no relay is needed.
+//   PW=<folder with playwright-core> node jukebox/tests/pads3.browser.mjs [pads=3]
+import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join, extname, normalize } from "node:path";
+const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW, "x.js")).href : import.meta.url);
+let pw; try { pw = require("playwright-core"); } catch { pw = require("playwright"); }
+const PADS = Number(process.argv[2] || 3);
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2" };
+const server = createServer(async (req, res) => {
+  try { let f = join(root, normalize(decodeURIComponent(req.url.split("?")[0]))); if (f.endsWith("/") || f.endsWith("\\")) f = join(f, "index.html"); const b = await readFile(f);
+    res.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" }); res.end(b); } catch { res.writeHead(404); res.end(); }
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+const page = await browser.newPage({ viewport: { width: 915, height: 412 }, hasTouch: true });
+const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+await page.addInitScript((n) => {
+  window.__pads = Array.from({ length: n }, (_, i) => ({ index: i, id: "Fake pad " + i, connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, b) => ({ pressed: b === 0, value: b === 0 ? 1 : 0 })) }));
+  navigator.getGamepads = () => window.__pads;
+}, PADS);
+let ok = true; const check = (label, good, d = "") => { if (!good) ok = false; console.log(`${good ? "ok  " : "FAIL"} ${label}${d ? ": " + d : ""}`); };
+const t0 = Date.now();
+await page.goto(`${base}/jukebox/?short=1&stage=keep`);
+// every pad holds a button from the start, so each one takes a seat before the song starts by itself (?short=1)
+const results = () => page.evaluate(() => !document.getElementById("results").hidden);
+await page.waitForTimeout(2500);
+const seatsAtStart = await page.evaluate(() => document.querySelectorAll("#seatlist li:not(.empty)").length);
+const deadline = Date.now() + 100000; let got = false;
+while (Date.now() < deadline) { if (await results()) { got = true; break; } await page.waitForTimeout(500); }
+check(`${PADS} pads: the song ends in the result screen`, got, `${((Date.now() - t0) / 1000).toFixed(0)} s, seats listed ${seatsAtStart}`);
+if (got) {
+  const rows = await page.evaluate(() => document.querySelectorAll("#scoreboard li").length);
+  check("the result screen lists every pad", rows >= PADS, `${rows} rows`);
+  await page.waitForTimeout(1500);   // the result buttons ignore a press in the first 0.9 s
+  await page.evaluate(() => [...document.querySelectorAll("#results button")].find((b) => /again/i.test(b.textContent))?.click());
+  await page.waitForTimeout(6000);
+  const st = await page.evaluate(() => ({ app: { backend: !!window.__jb.backend, running: window.__jb.running, starting: window.__jb.starting, bundle: !!window.__jb.bundle, demo: !!window.__jb.demo, seats: window.__jb.known.size }, results: !document.getElementById("results").hidden, hud: !document.getElementById("hud").hidden, join: !document.getElementById("join").hidden, btns: [...document.querySelectorAll("#results button")].map((b) => b.textContent.trim()) }));
+  check("PLAY IT AGAIN starts a second song", !st.results && st.hud, JSON.stringify(st));
+}
+check("no page errors", !errors.length, errors.slice(0, 2).join(" | "));
+await browser.close(); server.close();
+process.exit(ok ? 0 : 1);
