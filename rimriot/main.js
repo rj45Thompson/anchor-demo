@@ -50,7 +50,7 @@ const poolT = tex(128, 128, (x) => { const q2 = x.createRadialGradient(64, 64, 6
 const wingM = floor.material.clone(); wingM.map = floor.material.map.clone(); wingM.map.repeat.set(2, 2); wingM.color.set(0xb39a86); wingM.transparent = true; wingM.opacity = 0.84;
 const restT = tex(64, 64, (x) => { const q2 = x.createRadialGradient(32, 32, 2, 32, 32, 31); q2.addColorStop(0, 'rgba(20,8,4,.8)'); q2.addColorStop(.5, 'rgba(20,8,4,.42)'); q2.addColorStop(1, 'rgba(20,8,4,0)'); x.fillStyle = q2; x.fillRect(0, 0, 64, 64); });
 function arena(X) {
-  const st = makeStands(scene, X);
+  const st = makeStands(scene, X, { y: 2.42, z: -0.585, r: [1.05, 2.15], slim: [0.85, 1.65] });
   floor.visible = false; for (const sx of [-1, 1]) { const w = new T.Mesh(new T.PlaneGeometry(12, CT), wingM); w.rotation.x = -Math.PI / 2; w.position.set(X + sx * (CT / 2 + 6), 0.01, CZ + CT / 2); w.renderOrder = -2; scene.add(w); }   // plain planks left and right of the painted court
   const court = new T.Mesh(new T.PlaneGeometry(CT, CT), courtMat); court.rotation.x = -Math.PI / 2; court.position.set(X, 0.01, CZ + CT / 2); court.renderOrder = -2; scene.add(court);
   for (const sx of [-0.42, 0.42]) { const a = new T.Vector3(X + sx, 2.95, -0.7), b = new T.Vector3(X + sx * 0.25, 6.6, -2.6), arm = new T.Mesh(new T.CylinderGeometry(0.02, 0.026, a.distanceTo(b), 10), poleMat); arm.position.copy(a).lerp(b, 0.5); arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(arm); rods.push(arm); }   // the board hangs from the roof
@@ -174,7 +174,7 @@ function draw(dt, now) {
   if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); aimCam(cam, rg.X, asp, sw * 0.5); rg.ready.visible = false; r.render(scene, cam); return; }
   if (mode === 'over') {   // the end: the crowd on its feet in half light, so the winner is the bright one, the podium in front
     const sc = lanes.map((L) => L.score), k = sc.indexOf(Math.max(...sc)), rg = rigs[k], up = sc[k] > 0 ? 1 : 0; for (const x of rigs) { x.ready.visible = false; for (const m of x.sh) m.visible = false; } lanesArt.forEach((A) => { A.rest.visible = false; A.fl.forEach((m) => { m.visible = false; }); });
-    aimCam(rg.cam, rg.X, W / H); lanesArt[k].pool.material.opacity = 0.75; lanesArt[k].tick(now, { on: up ? 0.45 : 0.25, jump: up * (0.55 + 0.35 * Math.sin(now * 0.0021)), sad: 0, slim: W < H }); END.tick(rg.cam, now, g, W, H); r.render(scene, rg.cam); return;
+    aimCam(rg.cam, rg.X, W / H); lanesArt[k].pool.material.opacity = 0.75; lanesArt[k].tick(now, { on: up ? 0.45 : 0.25, jump: up * (0.55 + 0.35 * Math.sin(now * 0.0021)), sad: 0, slim: W < H, ring: 0 }); END.tick(rg.cam, now, g, W, H); r.render(scene, rg.cam); return;
   }
   cells.forEach((c, i) => {
     const rg = rigs[i], cam = rg.cam, X = rg.X; 
