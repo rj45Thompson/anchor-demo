@@ -1,6 +1,7 @@
 // Tide Pals: the game. Rules in core.js; this file is the view: the tide pool, the friends, swipes, splashes, sounds, the collection.
 import * as T from 'three';
 import { makeAnimal, NAMES } from './animals.js';
+import { Sound } from '../../audio/sound.js';
 import { buildPool, CELL, N, WATER_Y, paint, setFace } from './pool.js';
 const C = window.TideCore, $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search);
 const store = { get: (k, d) => { try { const v = localStorage.getItem('tidepals-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('tidepals-' + k, JSON.stringify(v)); } catch (e) {} } };
@@ -30,14 +31,13 @@ function drawSign() { const c = signCv.getContext('2d'); c.fillStyle = '#c98a52'
   nextSil = makeAnimal(lv); const eyeMeshes = new Set(); for (const e of nextSil.userData.eyes) e.traverse(o => eyeMeshes.add(o)); nextSil.traverse(o => { if (o.isMesh && !eyeMeshes.has(o)) { o.material = SIL; o.castShadow = false; } }); nextSil.userData.blink = 1 + Math.random() * 2; nextSil.rotation.set(-.3, .3, 0); nextSil.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(nextSil), sz = bb.getSize(new T.Vector3()), s = Math.min(1.75 / sz.x, .85 / sz.y), ctr = bb.getCenter(new T.Vector3()); nextSil.scale.setScalar(s); nextSil.position.set(1.95 - ctr.x * s, -.12 - ctr.y * s - 0, .3); sign.add(nextSil); }
 const SIL = new T.MeshBasicMaterial({ color: 0x1b2f6a });
 // ---- sound: one note per animal (a pentatonic ladder), a splash for a merge, a whoosh for a swipe ----
-let ac = null, muted = (() => { try { return localStorage.getItem('au.muted') === '1'; } catch (e) { return false; } })();
-const AC = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
-function tone(f, d, type = 'triangle', v = .16, slide = 0, t0 = 0) { if (muted) return; const a = AC(); if (!a) return; const t = a.currentTime + t0, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f * slide), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .05); }
-function noise(d, v = .1, f = 1800) { if (muted) return; const a = AC(); if (!a) return; const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length); const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); fl.type = 'bandpass'; fl.frequency.value = f; g.gain.value = v; s.buffer = b; s.connect(fl); fl.connect(g); g.connect(a.destination); s.start(); }
-const NOTE = [0, 2, 4, 7, 9], hz = (k) => 261.6 * Math.pow(2, (NOTE[k % 5] + 12 * Math.floor(k / 5)) / 12);
-// each animal its own little voice: shell a click, starfish a chime, crab a clack, fish a blip, puffer a squeak, turtle a hum, seal a bark, octopus a bubble, dolphin a whistle, shark a growl, whale a song
-const VOICE = [(f) => tone(f * 2, .1, 'square', .08), (f) => { tone(f * 2, .4, 'sine', .14); tone(f * 3, .3, 'sine', .07, 0, .06); }, (f) => { tone(f, .06, 'square', .1); tone(f * 1.2, .06, 'square', .1, 0, .08); }, (f) => tone(f * 1.5, .16, 'sine', .15, 1.6), (f) => tone(f * 2, .18, 'triangle', .14, 1.5), (f) => tone(f * .6, .45, 'sine', .2), (f) => { tone(f * .8, .14, 'sawtooth', .1, .7); tone(f * .8, .14, 'sawtooth', .1, .7, .17); }, (f) => { tone(f, .3, 'sine', .15, 1.8); tone(f * 1.5, .2, 'sine', .08, 1.5, .08); }, (f) => tone(f * 2, .5, 'sine', .14, 1.9), (f) => { tone(f * .35, .5, 'sawtooth', .13, .6); noise(.3, .05, 500); }, (f) => { tone(f * .5, 1.3, 'sine', .2, .85); tone(f * .75, 1.1, 'sine', .12, .9, .1); }];
-const sound = { say(level) { VOICE[level - 1](hz(level - 1 + 2)); }, splash() { noise(.35, .12, 2400); }, swipe() { noise(.14, .05, 900); }, full() { tone(220, .5, 'sawtooth', .1, .6); }, meet() { [0, 2, 4, 7].forEach((k, i) => tone(hz(k + 5), .35, 'triangle', .14, 0, i * .12)); } };
+// sound: the recorded Tide Pals pack (audio/tidepals): one voice per animal ('merge1'..'merge11'), 'splash', 'swipe', 'friend', 'full', 'again', and the calm 'beach' loop.
+// Nothing plays before the first touch (audio/sound.js unlocks itself then); M or the plank mutes everything.
+let muted = false, sfx = null, beachOn = false; try { muted = Sound.muted(); sfx = new Sound(new URL('../../audio/tidepals/', import.meta.url)); } catch (e) { /* no sound is better than no game */ }
+const safe = (f) => { try { if (sfx) f(); } catch (e) {} };
+const sound = { say(level) { safe(() => sfx.play('merge' + level)); }, splash() { safe(() => sfx.play('splash')); }, swipe() { safe(() => sfx.play('swipe')); }, full() { safe(() => sfx.play('full')); }, meet() { safe(() => sfx.play('friend')); }, again() { safe(() => sfx.play('again')); },
+  start() { safe(() => { sfx.unlock(); if (!beachOn) { beachOn = true; sfx.loop('beach', 'beach'); } }); } };
+const AC = () => sound.start();
 // ---- the friends on the tray ----
 const cellX = (c) => (c - 1.5) * CELL, cellZ = (r) => (r - 1.5) * CELL; const tiles = []; let game = null, busy = 0, lookDir = [0, 0], hintOn = true, wave = null;
 function spawnFriend(level, r, c, pop = true) { const an = makeAnimal(level); an.rotation.order = 'YXZ'; const k = { an, level, r, c, x: cellX(c), z: cellZ(r), tx: cellX(c), tz: cellZ(r), y: 0, jump: 0, pop: pop ? 0 : 1, yaw: ((r + c) % 2 ? -1 : 1) * (level === 9 || level === 10 ? .95 : .5), blink: 1 + Math.random() * 3, ring: new T.Mesh(new T.RingGeometry(.45, .55, 28), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false, side: T.DoubleSide })) };
@@ -57,7 +57,8 @@ function play(dir) {
   const pairs = r.merges.map(m => moved.filter(k => k.r === m.to[0] && k.c === m.to[1] && k.level === m.level - 1));
   pairs.forEach(p => p.forEach(k => { k.jump = 1; k.fuse = true; }));
   const now0 = performance.now(); moved.forEach(k => { k.fx = k.x; k.fz = k.z; k.t0 = now0; k.dur = .12; });
-  const finishMerge = (p, i) => { const m = r.merges[i]; p.forEach(dropFriend); const nk = spawnFriend(m.level, m.to[0], m.to[1], true); nk.pop = 0; nk.hop = 1; splash(nk.x, nk.z, 14 + m.level * 2, 1 + m.level * .08); nk.ringKick = 1; sound.splash(); sound.say(m.level); meet(m.level); if (m.level === 11) banner('YOU MET THE WHALE!', 2200); W.crowd.forEach(c => c.userData.cheer = 1); };
+  const speak = new Set(r.merges.map((m, k) => [m.level, k]).sort((x, y) => y[0] - x[0]).slice(0, 2).map(x => x[1]));
+  const finishMerge = (p, i) => { const m = r.merges[i]; p.forEach(dropFriend); const nk = spawnFriend(m.level, m.to[0], m.to[1], true); nk.pop = 0; nk.hop = 1; splash(nk.x, nk.z, 14 + m.level * 2, 1 + m.level * .08); nk.ringKick = 1; if (i === 0 || speak.has(i)) sound.splash(); if (speak.has(i)) sound.say(m.level); meet(m.level); if (m.level === 11) banner('YOU MET THE WHALE!', 2200); W.crowd.forEach(c => c.userData.cheer = 1); };
   pairs.forEach((p, i) => setTimeout(() => finishMerge(p, i), 120 + 90 + i * 60));
   const total = 120 + 90 + Math.max(0, pairs.length - 1) * 60 + 160;
   setTimeout(() => { if (r.spawned) { const k = spawnFriend(r.spawned.level, r.spawned.r, r.spawned.c, true); k.pop = 0; meet(r.spawned.level); } drawSign(); if (game.score > best) { best = game.score; store.set('best', best); } if (game.over) endGame(); busy = 0; }, total);
@@ -66,7 +67,7 @@ function startWave(dir) { wave = { dir, t: 0 }; }
 function endGame() { sound.full(); $('end').classList.add('on'); store.set('best', best); let top = null; for (const k of tiles) if (!top || k.level > top.level) top = k; if (top) { top.waving = true; } }
 function hideHint() { if (hintOn) { hintOn = false; $('hint').style.opacity = 0; } }
 function newGame() { for (const k of [...tiles]) dropFriend(k); $('end').classList.remove('on'); game = C.newGame((Date.now() & 0xffffff) || 7); game.rnd = game.rnd; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (game.grid[r][c]) { spawnFriend(game.grid[r][c], r, c, true); meet(game.grid[r][c]); } busy = 0; drawSign(); }
-$('again').onclick = () => { AC(); newGame(); }; $('mute').onclick = () => { muted = !muted; try { localStorage.setItem('au.muted', muted ? '1' : '0'); } catch (e) {} $('mute').textContent = muted ? 'SND OFF' : 'SND ON'; AC(); }; $('mute').textContent = muted ? 'SND OFF' : 'SND ON';
+$('again').onclick = () => { AC(); sound.again(); newGame(); }; $('mute').onclick = () => { muted = !muted; safe(() => Sound.setMuted(muted)); $('mute').textContent = muted ? 'SND OFF' : 'SND ON'; AC(); }; $('mute').textContent = muted ? 'SND OFF' : 'SND ON';
 // ---- input: swipe or arrows ----
 let sx = 0, sy = 0, sid = null; const cv = $('c');
 cv.addEventListener('pointerdown', (e) => { AC(); sid = e.pointerId; sx = e.clientX; sy = e.clientY; }); cv.addEventListener('pointerup', (e) => { if (e.pointerId !== sid) return; sid = null; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; play(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); });
