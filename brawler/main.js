@@ -859,7 +859,7 @@ function hud(dt) {
     b.classList.toggle('low', k < 0.3);
   });
   // one combo from going down: the edges of the screen say so, because nobody watches a health bar mid-fight
-  { const near = g.fighters.some((f) => f.team !== 0 && f.state !== 'ko' && Math.abs(f.x - g.players[0].x) < 4.5); $('#closeBtn').hidden = !(view.close || near); }   // the close-up button is only there when there is something to close in on
+  $('#closeBtn').hidden = true;   /* RJ 12-23: the CLOSE-UP / WIDE button and its seven word buttons are gone; the close fight is the special (the Zone) */   // the close-up button is only there when there is something to close in on
   const mine = net?.role === 'guest' ? g.players.slice(1) : g.players;
   document.body.classList.toggle('danger', mode === 'play' && mine.some((p) => p.state !== 'ko' && !p.away && p.hp < C.maxHp(p) * 0.25));
   $('#money b').textContent = g.money;

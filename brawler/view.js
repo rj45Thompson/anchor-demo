@@ -982,7 +982,6 @@ export class View {
       focus = near ? (ps[0].x + near.x) / 2 : ps[0].x;
     }
     if (this.shot) { zoomTo = Math.min(zoomTo, this.shot.zoom); focus = (this.shot.x + focus) / 2; }
-    if (this.touch && !tall && !this.shot) focus += 0.7;   // the touch buttons own the right of the screen: the fight sits left of centre
     let need = 0;   // upright there are only 2.6 m either side of you: stand back far enough to hold whoever is coming for you
     if (tall && !this.close && !this.shot && up.length) {
       let near = null, bd = 5.5;
@@ -1008,9 +1007,15 @@ export class View {
     const halfW = dist * half;
     // phone on its side: the camera centres the MIDDLE between Suds and the nearest foe (either side) in the free field between the stick and the buttons (about 18-68% of the width), with a soft limit:
     // Suds never goes under 20% or over 70%; only a foe too far away to fit may stand behind the buttons (the zoom-out above widens the view first)
-    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) {
-      let near = null, bd = 9; for (const o of g.fighters) { if (o.team === ps[0].team || (o.state === 'ko' && !(o.t < 1.4))) continue; const dd = Math.abs(o.x - ps[0].x); if (dd < bd) { bd = dd; near = o; } }
-      if (near) { const mid = (ps[0].x + near.x) / 2; focus = Math.max(ps[0].x - 0.5 * halfW, Math.min(ps[0].x + 0.5 * halfW, mid)); }
+    /* RJ 12-23: "Suds walks out of the picture". Phone, one player: the camera frames Suds first. Foes count only within 4 m (or when they are striking within 6 m); the middle between them sits in the
+       free field (sideways 22-62% of the width, upright 25-75%); a little look-ahead in his walking direction. The hard limit is applied after the camera is placed (below), so he is never outside it. */
+    this.free = tall ? [0.25, 0.75] : [0.22, 0.62];
+    if (this.touch && !this.shot && !this.close && ps.length === 1) {
+      const p0 = ps[0]; let near = null, bd = 1e9;
+      for (const o of g.fighters) { if (o.team === p0.team || o.state === 'ko') continue; const dd = Math.abs(o.x - p0.x); if ((dd < 4 || (o.state === 'attack' && dd < 6)) && dd < bd) { bd = dd; near = o; } }
+      const ahead = Math.max(-1, Math.min(1, (p0.vx || 0) * 0.22));
+      let fx = near ? (p0.x + near.x) / 2 : p0.x; fx = p0.x + Math.max(-0.45 * halfW, Math.min(0.45 * halfW, fx - p0.x)) + ahead;
+      focus = fx + (0.5 - (this.free[0] + this.free[1]) / 2) * 2 * halfW;
     }
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
@@ -1025,7 +1030,21 @@ export class View {
     if (!tall && this.touch && ps[0]) { const fy = this.screen(ps[0].x, 0, ps[0].z).y / innerHeight; this.feetAdj = Math.max(-0.2, Math.min(1.6, (this.feetAdj || 0) + (fy - 0.88) * 7 * Math.min(dt, 0.05))); }
     const fa = (this.feetAdj || 0) + (!tall && this.touch ? Math.max(0, ((ps[0]?.z ?? 2.2) - 2.2) / 2.0) * 0.5 : 0);   // the integral keeps the feet at ~88% of the height; the lane term moves the camera at once when Suds changes lane
     this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy - this.tune.drop * 0.3 + fa * 0.35, DEPTH / 2 + dist);
-    this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6, 1.2);
+    this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6 - (this.hy || 0), 1.2);
+    if (this.touch && ps.length === 1 && L + 3 >= halfW * 2) {   // the hard limit: measure Suds' centre and both shoulders on the screen and move the camera until they are inside the free field
+      const p0 = ps[0], w = innerWidth || 1, mar = 0.42 / (2 * halfW) * 1.0;
+      for (let it = 0; it < 3; it++) {
+        this.cam.updateMatrixWorld(true);
+        const sx0 = this.screen(p0.x, 1.0, p0.z).x / w; let d = 0;
+        const fyv = this.screen(p0.x, Math.max(0, p0.y || 0), p0.z).y / innerHeight, hdv = this.screen(p0.x, 1.95 + Math.max(0, p0.y || 0), p0.z).y / innerHeight;   // head and feet stay in the picture: feet above 93%, head below 4%
+        if (fyv > 0.93 || hdv < 0.05) { const H = 2 * dist * Math.tan(this.cam.fov * Math.PI / 360); this.hy = (this.hy || 0) + (fyv > 0.93 ? (fyv - 0.93) : -(0.05 - hdv)) * H; this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6 - this.hy, 1.2); this.cam.updateMatrixWorld(true); }
+        else if (this.hy > 0 && fyv < 0.88) this.hy = Math.max(0, this.hy - 0.01);
+        if (sx0 < this.free[0] + mar) d = (sx0 - (this.free[0] + mar)); else if (sx0 > this.free[1] - mar) d = (sx0 - (this.free[1] - mar));
+        if (!d) break;
+        const shift = d * 2 * halfW; this.camX += shift;
+        this.cam.position.x += shift; this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6 - (this.hy || 0), 1.2);
+      }
+    }
     this.fx?.update(dt, this.cam);
     this.feel.step(dt);
     this.feel.apply(this.cam);
