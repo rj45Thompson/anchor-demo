@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
-r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); r.debug.checkShaderErrors = false;   /* asking for the shader log stops the picture */ r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(); { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f98d8'); gr.addColorStop(.55, '#a9d6f0'); gr.addColorStop(1, '#f6ecc8'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; scene.background = tx; }
 scene.fog = new T.Fog(0xcfe6ee, 12, 40);
 scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
@@ -72,7 +72,7 @@ function heapUp() {
 }
 function placeCam(i, now) {
   const c = cells[i], rg = rigs[i], cam = rg.cam, asp = c.w / c.h, wide = asp > 1.25; cam.aspect = asp; cam.fov = fitFov(46, asp, 40, 78); cam.updateProjectionMatrix();
-  if (wide !== rg.wide || !rg.laid) { rg.wide = wide; rg.laid = true; rg.lawn.material = lawnMat[+wide]; rg.set3.layout(wide); for (let k = 0; k < HOLES; k++) { const p = holePos(k, i); rg.holes[k].position.copy(p); for (const kd of KINDS) rg.moles[k][kd].position.copy(p); } }
+  if (wide !== rg.wide || !rg.laid) { rg.wide = wide; rg.laid = true; rg.lawn.material = lawnMat[+wide]; rg.fresh = true; rg.set3.layout(wide); for (let k = 0; k < HOLES; k++) { const p = holePos(k, i); rg.holes[k].position.copy(p); for (const kd of KINDS) rg.moles[k][kd].position.copy(p); } }
   const el = wide ? 0.57 : 0.66, tan = Math.tan(cam.fov * Math.PI / 360), d = wide ? Math.max(distToFit(2.95, cam.fov, asp), 2.2 / tan) : Math.max(distToFit(1.8, cam.fov, asp) + 1.35, 4.6, 2.75 / tan), [sx, sy] = shake(rg.shake, 0.18, now / 1000 + i * 3);
   cam.position.set(rg.X + sx, Math.sin(el) * d + sy, Math.cos(el) * d); cam.lookAt(rg.X + sx * 0.5, wide ? 1.12 : 0.8, wide ? -0.1 : 0); cam.updateMatrixWorld(true);
 }
@@ -93,8 +93,9 @@ function start(players, h, l) {
   cur = Array.from({ length: n }, () => ({ l: { x: .5, y: .5, px: .5, py: .5, v: 0 }, r: { x: .5, y: .5, px: .5, py: .5, v: 0 } }));
   for (const rg of rigs) { rg.hp.forEach((h) => { h.rise = 0; h.sink = 0; h.squash = 0; }); rg.shake = 0; rg.flash = 0; rg.ko = []; rg.seen = []; rg.swing = null; rg.mallet.visible = false; }
   for (const rg of rigs) for (const h of rg.holes) h.visible = true;
+  if (!thin) for (const rg of rigs) rg.set3.cast(n < 3);   // three or four small lanes: only what moves throws a shadow
   $('menu').hidden = true; $('pause').hidden = false; layout();
-  window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.slice(0, lanes.length).forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { return thin && !sun.castShadow; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
+  window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.slice(0, lanes.length).forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { let cast = 0; rigs[0].root.traverse((o) => { cast += o.castShadow; }); return thin && !cast; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -149,7 +150,7 @@ let slowT = 0, thin = false;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
   if (mode === 'play') {
-    if (!thin) { slowT = dt > 0.02 ? slowT + dt : Math.max(0, slowT - dt * 2); if (slowT > 2) { thin = true; sun.castShadow = false; for (const q of rigs) q.set3.halve(); } }   // a weak phone (over 20 ms a frame for 2 s): no shadows, half the grass
+    if (!thin) { slowT = dt > 0.02 ? slowT + dt : Math.max(0, slowT - dt * 2); if (slowT > 2) { thin = true; for (const q of rigs) { q.set3.halve(); q.root.traverse((o) => { o.castShadow = false; }); } } }   // a weak phone (over 20 ms a frame for 2 s): no shadows, half the grass
     const cdOn = ci.tick(dt);
     if (!cdOn) { const w0 = t ? waveOf(t) : -1; t += dt; if (waveOf(t) !== w0 && t < ROUND) { waveT = 0; if (w0 >= 0) { cue('streak'); beep(520 + 160 * waveOf(t), 0.16, 'triangle', 0.08); beep(780 + 160 * waveOf(t), 0.22, 'triangle', 0.08, 0.14); } } waveT += dt; botTick(dt); } if (q.get('demo') === 'hit' && lanes[0] && (demoT -= dt) < 0) { demoT = 1.1; const k = [...lanes[0].holes.keys()].find((k) => { const h = lanes[0].holes[k]; return h && !h.hit && h.age > 0.45 && h.kind !== 'decoy'; }); if (k !== undefined) strike(0, k); } if (hub) hands(dt, now); if (!cdOn) for (const L of lanes) L.update(dt, t);
     if (t >= (+q.get('round') || ROUND)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); over = lanes.map((L) => L.score); const b = Math.max(...over); const top = Math.max(...over.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('whomp-best', top); } jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? winner(over, humans) : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   ') : (fresh ? 'NEW BEST!' : `BEST: ${best}`); const v = pal.over(row, { score: Math.max(...over.slice(0, humans)), seed, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; }
@@ -187,16 +188,23 @@ function animate(i, dt) {
   for (const s of rg.stars) { if (s.life <= 0) continue; s.life -= dt; s.v.y -= 9 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.y += dt * 9; s.m.scale.setScalar(Math.max(0.01, s.life / 0.7)); if (s.life <= 0) s.m.visible = false; }
   rg.shake = Math.max(0, rg.shake - dt * 3); rg.flash = Math.max(0, rg.flash - dt * 2.6);
 }
+// only what can have moved gets new matrices: the farm, the lawn and the holes stand still
+function place(rg) {
+  if (rg.fresh) { rg.fresh = false; rg.root.updateMatrixWorld(true); return; }
+  for (const set of rg.moles) for (const kd of KINDS) if (set[kd].visible) set[kd].updateMatrixWorld(); if (rg.mallet.visible) rg.pivot.updateMatrixWorld();
+  for (const l of [rg.crumbs, rg.dust, rg.stars]) for (const q of l) if (q.m.visible) q.m.updateMatrixWorld();
+}
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x14100c); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
-  if (mode === 'menu') { rigs.forEach((q, k) => { q.root.visible = !k; }); placeCam(0, now); rigs[0].set3.tick(now); sun.position.set(-4.5, 8, 4.5); sun.target.position.set(0, 0, -1); r.render(scene, rigs[0].cam); return; }
+  if (mode === 'menu') { scene.matrixWorldAutoUpdate = true; rigs.forEach((q, k) => { q.root.visible = !k; }); placeCam(0, now); rigs[0].set3.tick(now); sun.position.set(-4.5, 8, 4.5); sun.target.position.set(0, 0, -1); r.render(scene, rigs[0].cam); return; }
+  scene.matrixWorldAutoUpdate = END.on;
   if (END.on) {   // the whole picture is one farm, seen from lower down so the barn and the sky stand behind the podium
     const rg = rigs[0], cam = rg.cam, wide = W / H > 1.25; rigs.forEach((q, k) => { q.root.visible = !k; }); if (wide !== rg.wide) { const keep = cells; cells = [{ x: 0, y: 0, w: W, h: H }]; placeCam(0, now); cells = keep; }
     for (const set of rg.moles) for (const kd of KINDS) set[kd].visible = false; for (const q of [...rg.crumbs, ...rg.dust, ...rg.stars]) q.m.visible = false; rg.mallet.visible = false; rg.holes.forEach((h) => { h.visible = wide || h.position.z < -1; }); rg.set3.tick(now);
     cam.aspect = W / H; cam.fov = wide ? 40 : 58; cam.updateProjectionMatrix(); cam.position.set(rg.X + (wide ? 0.6 : 0), wide ? 1.9 : 2.3, wide ? 5.4 : 5.6); cam.lookAt(rg.X + (wide ? 0.2 : 0), wide ? 1.7 : 1.1, -4); sun.position.set(rg.X - 4.5, 8, 6.5); sun.target.position.set(rg.X, 0, -1); END.tick(cam, now, g, W, H); r.render(scene, cam); return;
   }
-  cells.forEach((c, i) => { if (!lanes[i]) return; rigs.forEach((q, k) => { q.root.visible = k === i; }); animate(i, dt); placeCam(i, now); rigs[i].set3.tick(now); sun.position.set(rigs[i].X - 4.5, 8, 4.5); sun.target.position.set(rigs[i].X, 0, -1); r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, rigs[i].cam); });
+  cells.forEach((c, i) => { if (!lanes[i]) return; rigs.forEach((q, k) => { q.root.visible = k === i; }); animate(i, dt); placeCam(i, now); rigs[i].set3.tick(now); sun.position.set(rigs[i].X - 4.5, 8, 4.5); sun.target.position.set(rigs[i].X, 0, -1); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); place(rigs[i]); r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, rigs[i].cam); });
   g.lineJoin = 'round'; g.textBaseline = 'middle';
   const lim = +q.get('round') || ROUND, rem = Math.max(0, lim - t), lv = level(t);
   cells.forEach((c, i) => {
