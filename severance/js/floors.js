@@ -80,7 +80,7 @@ export const FLOORS = [
       { at: 76, still: { kind: 'bloated', hold: 6.5 } },
       { at: 88, fight: [m('flayed', 'side-l', 0.1, 2.8), m('gaunt', 'side-r', 1.5, 2.8), m('hollow', 'ceiling', 3.0, 2.4), m('bloated', 'dark', 4.4, 3.2)] },
       { at: 93, spiders: 18 },
-      { at: 99, fight: [m('warden', 'dark', 1.8, 13)], freeze: { after: 4.5, hold: 3.4, again: 1 } },
+      { at: 99, fight: [{ ...m('warden', 'dark', 1.8, 16), u0: 0.68 }], freeze: { after: 4.5, hold: 3.4, again: 1 } },
     ],
   },
 ];
