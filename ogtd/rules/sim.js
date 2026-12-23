@@ -118,6 +118,11 @@ function startWave(g) {
   const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short });
   g.live[n] = { left: plan ? plan.queue.length : info.count, spawned: 0, gap: info.gap || 0.5, cool: 0, info, at: g.t };
   if (plan) { g.live[n].queue = plan.queue; g.live[n].plan = { kinds: plan.kinds, rank: plan.rank, count: plan.count }; }
+  if (plan && plan.rank === 'boss' && !g.opts.short) {            // a warning 4 s of game time before the first boss spawns (at the wave start if it comes sooner), once per boss wave
+    let t = 0, i = 0; for (; i < plan.queue.length && plan.queue[i].rank !== 'boss'; i++) t += plan.queue[i].gap;
+    const b = plan.queue[i];
+    if (b) g.live[n].warn = { at: Math.max(0, t - 4), boss: b.type, spawnIn: t };
+  }
   if (!g.interest.on && n === 1) g.interest.on = true;
   g.events.push({ e: 'wave', n, armor: info.armor, ability: info.ability, rank: plan ? plan.rank : 'wave', kinds: plan ? plan.kinds : null });
 }
@@ -125,6 +130,7 @@ function startWave(g) {
 function spawnTick(g) {
   for (const k in g.live) {
     const w = g.live[k];
+    if (w.warn && g.t - w.at >= w.warn.at - 1e-9) { g.events.push({ e: 'bossWarn', n: w.info.n, boss: w.warn.boss, in: Math.max(0, Math.round(w.warn.spawnIn - (g.t - w.at))) }); delete w.warn; }
     if (w.left <= 0) continue;
     w.cool -= DT;
     if (w.cool > 1e-9) continue;
