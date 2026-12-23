@@ -133,9 +133,9 @@ function title() {                                       // UC-DS step 1
   if (had && save.chapter > 0) acts.push(button('New story', fresh), button(save.chapter < CHAPTERS.length ? 'Continue' : 'Your times', start, 'go'));
   else acts.push(button('New story', fresh, 'go'));
   slide({ html: '<h1>NIGHT <span>QUARTER</span></h1>Five rivals, one quarter mile each. ' + (saveError ? saveError : 'A drag race story.') +
-    '<div class="credit">Cars: <a href="https://sketchfab.com/kurojishi" target="_blank" rel="noopener">Ghost by kurojishi</a>, ' +
-    '<a href="https://sketchfab.com/Blueberry12" target="_blank" rel="noopener">Wraith by Blue3D</a>, ' +
-    '<a href="https://sketchfab.com/salza" target="_blank" rel="noopener">i8 by salza</a>, ' +
+    '<div class="credit">Cars: <a href="https://sketchfab.com/kurojishi" target="_blank" rel="noopener">Sovereign model by kurojishi</a>, ' +
+    '<a href="https://sketchfab.com/Blueberry12" target="_blank" rel="noopener">Tempest model by Blue3D</a>, ' +
+    '<a href="https://sketchfab.com/salza" target="_blank" rel="noopener">Volt model by salza</a>, ' +
     '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted. Unofficial; no maker or dealer is involved.</div>', acts });
 }
 

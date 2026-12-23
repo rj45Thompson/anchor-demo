@@ -13,16 +13,16 @@ export const SAVE_KEY = 'dragrace.garage.v1';
 export const FREE_CAR = 'rolls_royce_ghost_2014';
 
 export const CARS = [
-  { key: 'rolls_royce_ghost_2014', short: 'Ghost', price: 0, z100: 6.33, et: 13.82, blurb: 'The first car: heavy, smooth, forgiving.' },
-  { key: 'rolls_royce_wraith_2017', short: 'Wraith', price: 3500, z100: 6.17, et: 13.53, blurb: 'The Ghost\'s coupe cousin, a little lighter.' },
-  { key: 'bentley_flying_spur_2018', short: 'Flying Spur', price: 7500, z100: 4.39, et: 12.73, blurb: 'Twin-turbo V8 and all-wheel grip.' },
-  { key: 'porsche_911_c4_2012', short: '911 Carrera 4', price: 8000, z100: 4.47, et: 12.69, blurb: 'Rear-engine bite off the line.' },
-  { key: 'bmw_i8_2016', short: 'BMW i8', price: 14000, z100: 4.32, et: 12.07, blurb: 'Hybrid, all-wheel drive, quick to 100.' },
-  { key: 'mercedes_amg_e63s_2021', short: 'AMG E 63 S', price: 22000, z100: 4.11, et: 11.72, blurb: 'The quickest on the strip.' },
-  { key: 'tripo_hotrod', short: 'Hot Rod', price: 5000, z100: 6.17, et: 13.53, skin: true, blurb: 'Open-wheel noise on a Wraith\'s sim: cheap, loud, a bit light.' },
-  { key: 'tripo_muscle', short: 'Muscle', price: 9500, z100: 4.39, et: 12.73, skin: true, blurb: 'Big engine, all-wheel grip, Flying Spur sim.' },
-  { key: 'tripo_import', short: 'Tuner Import', price: 11000, z100: 4.47, et: 12.69, skin: true, blurb: 'Rear-engine bite, 911 sim, tuner paint.' },
-  { key: 'tripo_supercar', short: 'Supercar', price: 30000, z100: 4.11, et: 11.72, skin: true, blurb: 'The quickest thing on the strip (E 63 S sim).' },
+  { key: 'rolls_royce_ghost_2014', short: 'Valmont Sovereign', price: 0, z100: 6.33, et: 13.82, blurb: 'The first car: heavy, smooth, forgiving.' },
+  { key: 'rolls_royce_wraith_2017', short: 'Valmont Tempest', price: 3500, z100: 6.17, et: 13.53, blurb: 'The Sovereign\'s coupe cousin, a little lighter.' },
+  { key: 'bentley_flying_spur_2018', short: 'Norden Fleetwind', price: 7500, z100: 4.39, et: 12.73, blurb: 'Twin-turbo V8 and all-wheel grip.' },
+  { key: 'porsche_911_c4_2012', short: 'Kessel R4', price: 8000, z100: 4.47, et: 12.69, blurb: 'Rear-engine bite off the line.' },
+  { key: 'bmw_i8_2016', short: 'Aurion Volt GT', price: 14000, z100: 4.32, et: 12.07, blurb: 'Hybrid, all-wheel drive, quick to 100.' },
+  { key: 'mercedes_amg_e63s_2021', short: 'Stellan Apex S', price: 22000, z100: 4.11, et: 11.72, blurb: 'The quickest on the strip.' },
+  { key: 'tripo_hotrod', short: 'Hot Rod', price: 5000, z100: 6.17, et: 13.53, skin: true, blurb: 'Open-wheel noise on a Tempest\'s sim: cheap, loud, a bit light.' },
+  { key: 'tripo_muscle', short: 'Muscle', price: 9500, z100: 4.39, et: 12.73, skin: true, blurb: 'Big engine, all-wheel grip, Fleetwind sim.' },
+  { key: 'tripo_import', short: 'Tuner Import', price: 11000, z100: 4.47, et: 12.69, skin: true, blurb: 'Rear-engine bite, R4 sim, tuner paint.' },
+  { key: 'tripo_supercar', short: 'Supercar', price: 30000, z100: 4.11, et: 11.72, skin: true, blurb: 'The quickest thing on the strip (Apex S sim).' },
 ];
 
 CARS.sort((a, b) => a.price - b.price);   // the picker shows them cheapest first

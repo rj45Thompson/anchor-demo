@@ -19,7 +19,7 @@ export const TALK = [
   'You are listening to Torque Talk, thirteen ten. Today’s topic: is the extended warranty a lifestyle?',
   'Our caller says his trade-in has character. Sir, character is not a resale value.',
   'A reminder from the newsroom: the doc fee is not a doctor. Nobody knows what it is.',
-  'Traffic on the Whitemud: a Rolls-Royce is doing the speed limit and everyone is filming it.',
+  'Traffic on the Whitemud: a Valmont Sovereign is doing the speed limit and everyone is filming it.',
   'This hour is brought to you by undercoating. Undercoating: because your car has an under.',
   'Up next: shift on the light, or shift by feel? Our panel says whatever beats R.J. Thompson.',
   'Breaking: a sales manager has gone to talk to his manager. He has been gone for three days.',
