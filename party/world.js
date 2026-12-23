@@ -48,8 +48,8 @@ function build(S, A) {
   const sand = new T.Mesh(new T.PlaneGeometry(130, 46), sm); sand.rotation.x = -Math.PI / 2; sand.position.set(0, -0.6, -Hz - 7 + 23); sand.receiveShadow = true; root.add(sand);
   // the sea: cubes that bob, foam on the first row
   const cols = Math.ceil(120 / 3.2), rows = 22, cell = 3.2, water = new T.InstancedMesh(CUBE, new T.MeshLambertMaterial({ map: A.sea }), cols * rows), wd = [], c = new T.Color();
-  water.frustumCulled = false;
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { wd.push({ x: (i - cols / 2) * cell, z: -Hz - 12 - j * cell, k: rnd() * 6 }); const k = rnd() * 4 | 0; water.setColorAt(j * cols + i, c.set(mood.sea[j === 0 ? k % 2 : 2 + k])); if (mood.spots && Math.abs(wd[j * cols + i].x - 10) < 2.6 + j * 0.12 && j > 0) water.setColorAt(j * cols + i, c.set(j % 2 ? 0xf2f6ff : 0xbcd0ff)); }
+  water.frustumCulled = false; const SEAB = new T.Color();
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { wd.push({ x: (i - cols / 2) * cell, z: -Hz - 12 - j * cell, k: rnd() * 6 }); const k = rnd() * 4 | 0; water.setColorAt(j * cols + i, c.set(mood.sea[j === 0 ? k % 2 : 2 + k]).lerp(SEAB.set(mood.sea[3]), j === 0 ? 0 : 0.65)); if (mood.spots && Math.abs(wd[j * cols + i].x - 10) < 2.6 + j * 0.12 && j > 0) water.setColorAt(j * cols + i, c.set(j % 2 ? 0xf2f6ff : 0xbcd0ff)); }
   root.add(water);
   // bleachers, crowd, boards
   const D = Hz, stands = new T.Group(), span = Math.max(24, LW * 1.7); root.add(stands);
