@@ -694,6 +694,7 @@ async function startSong(live = null) {
   app.song = live ? live.song : riding ? forLevel(songForPart(app.track.song), app.level) : app.builtin.song;
   app.gems = live ? live.gems : riding ? buildGems(app.song) : app.builtin.gems;
   app.song = withWords(app.song);
+  if (SHORT) app.song = { ...app.song, duration: Math.min(app.song.duration, 28) };   // ?short=1: the song ends at 28 s, with the real result screen
   app.songNoVoice = null;
   if (app.stage) {
     app.stage.setRoad(!!riding);
@@ -1851,3 +1852,7 @@ if (new URLSearchParams(location.search).get("wizard") !== "off" && !navigator.w
 window.jukebox = app;
 
 boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.message}`; });
+
+// ?short=1: straight into the first song and ends it after 28 s, for finishing tests (emu session)
+var SHORT = /[?&]short=1/.test(location.search);
+if (SHORT) { const w = setInterval(() => { if (!els.maction.disabled && app.backend && !app.running && !app.starting) { clearInterval(w); setTimeout(() => els.maction.click(), 600); } }, 300); }
