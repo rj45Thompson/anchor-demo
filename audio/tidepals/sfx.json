@@ -1,0 +1,186 @@
+{
+ "events": {
+  "merge1": {
+   "files": [
+    "merge1-1.mp3",
+    "merge1-2.mp3",
+    "merge1-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge2": {
+   "files": [
+    "merge2-1.mp3",
+    "merge2-2.mp3",
+    "merge2-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge3": {
+   "files": [
+    "merge3-1.mp3",
+    "merge3-2.mp3",
+    "merge3-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge4": {
+   "files": [
+    "merge4-1.mp3",
+    "merge4-2.mp3",
+    "merge4-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge5": {
+   "files": [
+    "merge5-1.mp3",
+    "merge5-2.mp3",
+    "merge5-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge6": {
+   "files": [
+    "merge6-1.mp3",
+    "merge6-2.mp3",
+    "merge6-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge7": {
+   "files": [
+    "merge7-1.mp3",
+    "merge7-2.mp3",
+    "merge7-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge8": {
+   "files": [
+    "merge8-1.mp3",
+    "merge8-2.mp3",
+    "merge8-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge9": {
+   "files": [
+    "merge9-1.mp3",
+    "merge9-2.mp3",
+    "merge9-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge10": {
+   "files": [
+    "merge10-1.mp3",
+    "merge10-2.mp3",
+    "merge10-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "merge11": {
+   "files": [
+    "merge11-1.mp3",
+    "merge11-2.mp3",
+    "merge11-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3,
+   "verb": 0.25
+  },
+  "splash": {
+   "files": [
+    "splash-1.mp3",
+    "splash-2.mp3",
+    "splash-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.05,
+   "max": 3,
+   "verb": 0.3
+  },
+  "swipe": {
+   "files": [
+    "swipe-1.mp3",
+    "swipe-2.mp3",
+    "swipe-3.mp3"
+   ],
+   "gain": 0.35,
+   "pitch": 0.06,
+   "max": 2
+  },
+  "friend": {
+   "files": [
+    "friend-1.mp3",
+    "friend-2.mp3",
+    "friend-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.02,
+   "max": 2,
+   "verb": 0.3
+  },
+  "full": {
+   "files": [
+    "full-1.mp3",
+    "full-2.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.03,
+   "max": 1
+  },
+  "again": {
+   "files": [
+    "again-1.mp3",
+    "again-2.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.02,
+   "max": 1,
+   "verb": 0.3
+  },
+  "beach": {
+   "files": [
+    "beach.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0,
+   "loop": true,
+   "bus": "amb"
+  }
+ },
+ "trimDb": 0
+}
