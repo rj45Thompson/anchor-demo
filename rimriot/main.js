@@ -72,7 +72,7 @@ wallTex.wrapS = T.RepeatWrapping;
 // the pictures come in behind the first frame; the drawn court stays if they never do
 new T.ImageLoader().load('art/floor.jpg', (im) => { courtMat.map = paintCourt(im); courtMat.needsUpdate = true; });
 scene.background = new T.Color(0x23203f); scene.fog = new T.Fog(0x23203f, 14, 60);
-const END = await endStage(scene, loader, { base: '../', ball: ballMesh });
+const END = await endStage(scene, loader, { base: '../', ball: ballMesh, renderer: r, free: () => mode !== 'play' || ci.on || (!dragS.size && !lanes.some((L) => L.balls.length)) });   // the podium's players come in while you read the menu, and between throws
 let W = 0, H = 0, mode = 'menu', n = 1, touchN = 1, lanes = [], hub = null, lock = null, cells = [], rigs = [], th = [], dragS = new Map(), over = false;
 let best = +localStorage.getItem('rimriot-best') || 0; $('best').textContent = best ? `BEST: ${best}` : '';
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; r.setPixelRatio(d); r.setSize(W, H, false); hud.width = W * d; hud.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); }
@@ -108,7 +108,7 @@ function start(players, hubIn, lockIn) {
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
-  window.__rim = { sound: rr, crowd: lanesArt, get thin() { return thin; }, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
+  window.__rim = { end: END, sound: rr, crowd: lanesArt, get thin() { return thin; }, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -137,6 +137,7 @@ function hoopTick(rg, dt, now) {
   const u = rg.net, b = rg.netBall; if (b) { const d = RIM.y - b.y; u.uB.value = d; u.uA.value = Math.max(0, Math.min(1, d / 0.08)) * Math.max(0, Math.min(1, (0.62 - d) / 0.14)); if (d > 0.55) { rg.netBall = null; rg.netT = 0; } } else u.uA.value = 0;
   rg.netT += dt; u.uF.value = rg.netT < 1.6 ? Math.exp(-3.4 * rg.netT) * Math.sin(rg.netT * 15) : 0;
 }
+setTimeout(() => END.warm(4), 600);
 let last = performance.now(); window.__ft = [];
 function frame(now) {
   requestAnimationFrame(frame);

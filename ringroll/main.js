@@ -69,7 +69,7 @@ for (let i = 0; i < 4; i++) {
   cab.position.x = X; aim.geometry.translate(0, 0.7, 0); aim.rotation.order = 'YXZ'; aim.rotation.x = -Math.PI / 2; aim.position.set(X, LANE + 0.012, ZB); aim.visible = false;
   venue(X); if (!HALL) neighbours(X); scene.add(cab, ball, aim); rigs.push({ sign: signBoard(X), X, ball, aim, cam: new T.PerspectiveCamera(42, 1, 0.05, 60), camZ: Z0 + 1.25, shake: 0 });
 }
-const END = await endStage(scene, loader, { base: '../', ball: () => { const o = new T.Group(), m = ballMesh(); m.scale.multiplyScalar(1.9); o.add(m); return o; } });
+const END = await endStage(scene, loader, { base: '../', ball: () => { const o = new T.Group(), m = ballMesh(); m.scale.multiplyScalar(1.9); o.add(m); return o; }, renderer: r, free: () => mode !== 'play' || ci.on || (!dragS.size && !lanes.some((L) => L.busy)) });   // the podium's players come in while you read the menu, and between throws
 let flatFor = '';   // three or four players: the size the hall's one picture was taken at
 let humans = 1; const pal = friend('ringroll', 'Ring Roll');   // no luck in Ring Roll: the same nine balls for everyone, so the seed is always 1
 function start(players, h, l) {
@@ -77,7 +77,7 @@ function start(players, h, l) {
   humans = players; n = lanesFor(players); HALL?.dim(1); HALL?.flat(null); flatFor = ''; hub = h; lock = l; mode = 'play'; lanes = Array.from({ length: n }, () => new Lane()); rl = Array.from({ length: n }, () => ({ l: new Roller(), r: new Roller() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
   bots = Array.from({ length: n }, () => ({ t: 1.5 + Math.random() * 2 }));
-  window.__ring = { sign: () => rigs[0].sign.txt, humans, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
+  window.__ring = { end: END, sign: () => rigs[0].sign.txt, humans, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -131,6 +131,7 @@ function landed(i, s) {
 }
 let bots = [];
 function botTick(dt) { for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; if (!L || L.over || L.busy) continue; b.t -= dt; if (b.t > 0) continue; b.t = 1.6 + Math.random() * 1.6; doShoot(i, Math.max(0.25, Math.min(1.15, 0.75 + wobble() * 0.22)), Math.max(-1, Math.min(1, wobble() * 0.3))); } }   // aims for the middle but swings like a person: sometimes short, sometimes wide
+setTimeout(() => END.warm(4), 600);
 let last = performance.now(); window.__ft = [];
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
@@ -160,7 +161,7 @@ function placeBall(rg, L) {
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x2a1c30); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
-  HALL?.tick(now / 1000); if (HALL) HALL.signs[0].visible = HALL.signs[1].visible = mode === 'menu'; /* the signs hang where the score is */ HALL?.dim(mode !== 'play' ? 1 : fxs.some((f) => f.pts) ? 1.2 : 0.34); /* your throw: the neighbours go dark; a hit lights the hall */ if (mode === 'menu') { if (HALL?.isFlat) { HALL.flat(null); flatFor = ''; } HALL?.moveTo(rigs[0].X); rigs[0].sign.set(best ? `HI ${best}` : 'PLAY'); const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.5, 1.7, Z0 + 1.7 + Math.max(0, 1 - asp) * 1.2); cam.lookAt(rg.X, 0.82, -0.55); r.render(scene, cam); return; }
+  HALL?.tick(now / 1000); if (HALL) HALL.signs[0].visible = HALL.signs[1].visible = mode === 'menu'; /* the signs hang where the score is */ HALL?.dim(mode === 'over' ? 1.8 : mode !== 'play' ? 1 : fxs.some((f) => f.pts) ? 1.2 : 0.34); /* your throw: the neighbours go dark; a hit lights the hall */ if (mode === 'menu') { if (HALL?.isFlat) { HALL.flat(null); flatFor = ''; } HALL?.moveTo(rigs[0].X); rigs[0].sign.set(best ? `HI ${best}` : 'PLAY'); const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.5, 1.7, Z0 + 1.7 + Math.max(0, 1 - asp) * 1.2); cam.lookAt(rg.X, 0.82, -0.55); r.render(scene, cam); return; }
   if (mode === 'over') {   // the end: the winner's machine with its lights racing, the hall in full light, the podium in front
     const sc = lanes.map((L) => L.score), k = sc.indexOf(Math.max(...sc)), rg = rigs[k], asp = W / H, up = Math.max(0, Math.min(1, (1.3 - asp) / 0.8)), wide = Math.max(0, Math.min(1, (asp - 1) / 0.4)), cam = rg.cam; if (HALL?.isFlat) HALL.flat(null); flatFor = ''; HALL?.moveTo(rg.X);
     for (const x of rigs) { x.ball.visible = x.shade.visible = x.aim.visible = false; } rg.sign.set(String(sc[k])); if (sc[k] > 0 && rg.hot > 1.6) ringHit(rg, { lx: 0, ly: 0 }); hotTick(k, dt); laneLights(rg, lanes[k], dt, now); rg.shade.visible = false;
