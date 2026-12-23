@@ -306,6 +306,7 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #flash { position: fixed; inset: 0; z-index: 7; pointer-events: none; opacity: 0; background: #fff; }
 #flash.go { animation: fl .16s ease-out; }
 #flash.red { background: #ff1c3c; }
+#flash.quick.go { animation-duration: .09s; }
 @keyframes fl { 0% { opacity: var(--fl, .3); } 100% { opacity: 0; } }
 @media (pointer: coarse) and (orientation: landscape) { #combo { top: 28%; left: 70px; } }
 @media (prefers-reduced-motion: reduce) { #flash.go { animation: none; } #combo.pop b { animation: none; } }
@@ -372,3 +373,21 @@ body.fresh #touch { opacity: 0; }
 @media (pointer: coarse) and (orientation: landscape) { #edgeArrow.r { right: auto; left: 60%; } }
 #edgeArrow[hidden] { display: none !important; }
 @keyframes edgeBlink { from { opacity: .35; } to { opacity: 1; } }
+
+/* THE ZONE: a meter ring around the lightning button, a ring that runs down, the chain and combo name at the top */
+.pad[data-pad=special] { position: relative; overflow: visible; }
+.pad[data-pad=special]::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; pointer-events: none; background: conic-gradient(#ff2d6f calc(var(--m, 0) * 360deg), rgba(255,255,255,.14) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
+.pad[data-pad=special].full::after { background: conic-gradient(#ffe36b, #ff2d6f, #ffe36b); animation: zoneFull .5s infinite alternate; filter: drop-shadow(0 0 8px #ff2d6f); }
+.pad[data-pad=special].full { animation: zonePulse .5s infinite alternate; }
+@keyframes zoneFull { from { opacity: .55; } to { opacity: 1; } }
+@keyframes zonePulse { from { filter: brightness(1); } to { filter: brightness(1.6) drop-shadow(0 0 10px #ff2d6f); } }
+#zoneBar { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); width: min(240px, 34vw); height: 8px; z-index: 8; background: rgba(0,0,0,.55); border: 1px solid #9be7ff; pointer-events: none; }
+#zoneBar i { display: block; height: 100%; background: linear-gradient(90deg, #9be7ff, #fff); transform-origin: left; }
+#zoneBar[hidden] { display: none !important; }
+#zoneName { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); z-index: 8; font: 700 13px "Chakra Petch", sans-serif; letter-spacing: .1em; color: #bfefff; text-shadow: 0 0 8px #2cc6ff, 0 1px 2px #000; white-space: nowrap; pointer-events: none; }
+body.zone #banner, body.zone #trail, body.zone #helpline, body.zone #foe, body.zone #prompt, body.zone #boss { opacity: 0 !important; visibility: hidden; }
+body.zone .say { display: none !important; }
+body.zone #combo { left: 8px !important; top: 76px !important; }
+body.zone #combo b { font-size: 26px !important; }
+body.zone #combo i { font-size: 11px !important; }
+body.zone::after { content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none; box-shadow: inset 0 0 90px rgba(80, 200, 255, .35); }

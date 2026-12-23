@@ -113,7 +113,7 @@ function reflect(model) {
 }
 
 function buildPuppet(kind, cast, clips) {
-  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group();
+  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group(), gangU = {value: new T.Vector4(1, 1, 1, 1)};
   turn.rotation.y = OWN[kind] ? 0 : Math.PI / 2;   // the game's fighters face +X: the Tripo models already do, the older ones face +Z
   turn.add(model); root.add(turn);
   const mats = [];
@@ -121,10 +121,17 @@ function buildPuppet(kind, cast, clips) {
     if (!o.isMesh) return;
     o.frustumCulled = false; o.castShadow = true;
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
+    const m = o.material, gu = gangU; m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
+      sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK;
+      sh.fragmentShader = 'uniform vec4 uGang; uniform float uRimK;\n' + sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.04, 0.10, mx - mn)) * (1.0 - smoothstep(0.30, 0.48, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); }')
+        .replace('#include <dithering_fragment>', '{ float rm = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 4.5); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * uRimK * 1.4 * uGang.w; }\n#include <dithering_fragment>');
+    };
+    m.customProgramCacheKey = () => 'fighter';
   });
   const actor = new Actor(T, root, clips);
   if (kind === 'mags') actor.armOut = 0.26;   // RJ 12-18: her arms went through her chest and bib
-  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0};
+  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0, gangU};
   p.mirror.forEach((m) => mats.push(m.material));
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(1 / p.scale); root.add(sh); p.shadow = sh;
@@ -183,6 +190,8 @@ function jumpMod(f) {
     if (mv && air) { B('LeftUpLeg', -0.5, 0, 0, mv * air); B('RightUpLeg', 0.5, 0, 0, mv * air); B('Spine', 0.15, 0, 0, mv * air); B('Hips', 0.12, 0, 0, mv * r); }   // a moving jump leans and splits the legs
   };
 }
+const RIMK = {value: 0};   // the cyan edge on both fighters in the zone
+const GANG = {pigeon: {jacket: [0.2, 0.62, 0.78], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.95, 0.32, 0.28], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.55, 0.3, 0.9], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.95, 0.72, 0.18], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -210,7 +219,7 @@ function animate(p, f, dt) {
     if (!(s === 'block' && moving) && p.guard) { a.stopLayer('block_high'); p.guard = null; }
     (p.sm ||= new Machine(a, GRAPH)).update(dt, {mode, speed: sp, back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 0.48 + 0.07});
     p.clip = p.sm.state; a.footLock = p.clip === 'loco';
-  } else if (['idle', 'walk'].includes(s)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
+  } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;
   a.update(dt);
 }
@@ -406,7 +415,7 @@ function neonSign(text, color, x) {
   });
   tex.encoding = T.sRGBEncoding;
   const sign = new T.Mesh(new T.PlaneGeometry(2.6, 0.65), new T.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false, toneMapped: false}));
-  sign.position.set(x, 2.75, -0.38);
+  sign.position.set(x, 2.75, -0.38); sign.userData.isSign = true;
   const pool = new T.Mesh(new T.PlaneGeometry(3, 1.5), new T.MeshBasicMaterial({map: puff(), color, transparent: true, opacity: 0.38, depthWrite: false, blending: T.AdditiveBlending}));
   pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.015, 0.55);
   g.add(sign, pool);
@@ -763,6 +772,22 @@ export class View {
     this.scene.background = canvasTexture(4, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, this.area.sky[0]); gr.addColorStop(0.62, this.area.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     this.camX = null;
   }
+  splash(e) {   // a water sheet from the contact point along the blow, round drops that hang, one thin bright line; cyan-white, no squares
+    const dir = e.dir || 1;
+    if (!this.softTex) this.softTex = canvasTexture(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
+    const sp = (sx, sy, color, op) => { const m = new T.Sprite(new T.SpriteMaterial({map: this.softTex, color, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, opacity: op})); m.scale.set(sx, sy, 1); m.renderOrder = 6; this.scene.add(m); return m; };
+    const sheet = sp(0.5, 0.22, 0xcff6ff, 0.9); sheet.position.set(e.x + dir * 0.3, e.y, e.z + 0.35); this.sparks.push({m: sheet, vx: dir * 2.2, vy: 0, t: 0, life: 0.4, drag: 3, grav: 0, grow: 3.2, sx: 0.5, sy: 0.22});
+    for (let i = 0; i < 12; i++) {
+      const m = sp(0.07 + Math.random() * 0.05, 0.07 + Math.random() * 0.05, i % 3 ? 0x9fe8ff : 0xffffff, 0.95), a = (Math.random() - 0.5) * 1.2, v = 1.2 + Math.random() * 2.6;
+      m.position.set(e.x + dir * 0.15, e.y + (Math.random() - 0.5) * 0.12, e.z + 0.35);
+      this.sparks.push({m, vx: Math.cos(a) * dir * v, vy: Math.sin(a) * v * 0.7 + 0.3, vz: (Math.random() - 0.5) * 0.8, t: 0, life: 1.0 + Math.random() * 0.6, drag: 3.2, grav: 0.5});
+    }
+    const line = sp(1.0, 0.045, 0xe8fbff, 1); line.position.set(e.x + dir * 0.5, e.y, e.z + 0.35); this.sparks.push({m: line, vx: dir * 3, vy: 0, t: 0, life: 0.12, drag: 1, grav: 0});
+  }
+  ring(x, y, z, color, size) {
+    const m = new T.Mesh(new T.RingGeometry(0.22, 0.3, 40), new T.MeshBasicMaterial({color, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending}));
+    m.position.set(x, y, z + 0.5); m.renderOrder = 6; this.scene.add(m); this.sparks.push({m, vx: 0, vy: 0, t: 0, life: 0.5, grow: size});
+  }
   spark(x, y, z, heavy, color = 0xfff2a8) {
     if (!this.starTex) this.starTex = canvasTexture(128, 128, (c) => {
       c.beginPath();
@@ -822,13 +847,17 @@ export class View {
         this.feel.hit(power, dir);
         if (p && p.actor.state !== 'ragdoll') p.actor.hit({part: e.move === 'jab' || e.move === 'cross' ? 'jaw' : PART_HIT[e.zone] || 'body', dir, power: 0.8 + 0.2 * power});
       }
-      if (e.type === 'hit' && this.fx) {
+      if (e.type === 'hit' && this.fx && !g.zone) {
         const position = new T.Vector3(e.x, e.y, e.z + 0.35);
         this.fx.play('sparks', {position, scale: (e.heavy ? 1.25 : 0.7) * (e.counter ? 1.7 : 1)});   // no cartoon stars, no pixel art: this street is serious
       }
       if (e.type === 'slam' && this.fx) this.fx.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.5});
-      if (e.type === 'hit') { if (!this.fx) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.counter ? 0.3 : e.heavy ? 0.22 : 0.09); }
+      if (e.type === 'hit') { if (!this.fx && !g.zone) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.counter ? 0.3 : e.heavy ? 0.22 : 0.09); }
       if (e.type === 'block') { this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
+      if (e.type === 'hit' && g.zone) this.splash(e);   // every blow in the zone: a water sheet from the contact point in the blow's direction, a thin shock line, drops hanging in the air
+      if (e.type === 'ring') this.ring(e.x, 1.1, e.z, 0xcfefff, 0.6);
+      /* dash: no drawn line, he just slides */
+      if (e.type === 'zone') { this.shake = 0.25; }
       if (e.type === 'break') { if (props?.[e.kind]) this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.2}); else if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
       if (e.type === 'land') { this.fx?.play('dust', {position: new T.Vector3(e.x, 0.2, e.z), scale: 0.45}); this.shake = Math.max(this.shake, 0.05); }   // knees take it: a puff and a small thud
@@ -836,6 +865,9 @@ export class View {
     }
   }
   draw(g, dt, time) {
+    this.zoneK = damp(this.zoneK || 0, g.zone ? 1 : 0, g.zone ? 9 : 6, dt); RIMK.value = this.zoneK;
+    if (this.area && this.dimFor !== this.area) { this.dimFor = this.area; this.dimMats = []; const seenM = new Set(); this.area.group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && m.color && !seenM.has(m)) { seenM.add(m); this.dimMats.push([m, m.color.clone()]); } }); this.dimK = 0; }
+    if (this.dimMats && Math.abs((this.dimK || 0) - this.zoneK) > 0.003) { this.dimK = this.zoneK; const k = this.zoneK; for (const [m, c] of this.dimMats) m.color.setRGB(c.r * (1 - 0.72 * k), c.g * (1 - 0.68 * k), c.b * (1 - 0.55 * k)); }   // the street, walls and floor go dark and nearly colourless; the fighters keep their colour
     if (this.areaId !== g.area) { this.setArea(g.area); this.debris.clear(); this.looseDirty = true; }
     this.drawLoose(dt);
     const seen = new Set();
@@ -848,7 +880,7 @@ export class View {
       const size = KINDS[f.kind].size;
       p.root.position.set(f.x + lunge(f), f.y, f.z);
       p.root.scale.setScalar(p.scale * size);
-      animate(p, f, g.hitstop > 0 ? 0 : dt);
+      animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
       p.root.rotation.y = this.yawFor(g, f, p, dt);
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
@@ -869,8 +901,12 @@ export class View {
       p.flashLeft = Math.max(0, (p.flashLeft || 0) - Math.max(dt, 1 / 120));   // the pale tint lasts two frames, not the whole hit-stop
       const fl = p.flashLeft > 0 ? 0.75 : 0;
       const lift = f.team === 1 ? 0.05 : 0.03;   // a little self-light, foes a touch lighter
-      for (const m of p.mats) m.emissive?.setRGB(lift + fl * 0.35, lift + fl * 0.12, lift * 1.2 + fl * 0.1);
-      p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(f.team === 0 && f.inv > 0 && f.state !== 'getup' && Math.floor(time * 10) % 3 === 0);
+      const gc = f.team === 1 && globalThis.__ZONE ? GANG[f.kind] : null;   // each gang has a jacket colour and a rim glow of it, so friend and foe read at phone size
+      if (gc) p.gangU.value.set(...gc.jacket, 0.4); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 0.4);   // the cyan edge is thinner on the foes: Suds is found at once
+      const zg = 0;
+      for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc ? gc.rim[0] : 0), lift + fl * 0.12 + (gc ? gc.rim[1] : 0), lift * 1.2 + zg + fl * 0.1 + (gc ? gc.rim[2] : 0));
+      p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
+      if (f.team === 0 && f.inv > 0 && f.state !== 'getup') { const pu = 0.18 * (0.5 + 0.5 * Math.sin(time * 22)); for (const m of p.mats) m.emissive?.setRGB(lift + pu, lift + pu, lift * 1.2 + pu); }
     }
     for (const [id, p] of this.puppets) if (!seen.has(id)) { dropPuppet(this.scene, p); this.puppets.delete(id); }
     seen.clear();
@@ -955,8 +991,8 @@ export class View {
     for (const id of this.coinState.keys()) if (!seen.has(id)) this.coinState.delete(id);
     for (const [id, m] of this.coins) if (!seen.has(id)) { this.scene.remove(m); this.coins.delete(id); }
     for (const s of this.sparks) {
-      s.t += dt; s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.vx *= Math.exp(-7 * dt); s.vy *= Math.exp(-7 * dt);
-      s.m.material.opacity = 1 - s.t / s.life;
+      s.t += dt; s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += (s.vz || 0) * dt; const dr = Math.exp(-(s.drag ?? 7) * dt); s.vx *= dr; s.vy = s.vy * dr - (s.grav || 0) * dt; if (s.vz) s.vz *= dr;
+      s.m.material.opacity = 1 - s.t / s.life; if (s.grow) { const k = 1 + s.t * s.grow; s.m.scale.set((s.sx || 1) * k, (s.sy || 1) * k, (s.sz || 1) * k); }
       if (s.t >= s.life) { this.scene.remove(s.m); s.m.material.dispose(); }
     }
     this.sparks = this.sparks.filter((s) => s.t < s.life);
@@ -1022,7 +1058,7 @@ export class View {
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
     this.rim.position.set(this.camX + 6, 4, 2); this.rim.target.position.set(this.camX, 1, 2);
-    if (!this.area.group.userData.indoors) this.rainStep(dt);
+    if (!this.area.group.userData.indoors) this.rainStep(dt * (1 - 0.9 * this.zoneK));   // the rain hangs in the air
     if (this.rain) this.rain.visible = !this.area.group.userData.indoors;
     this.shake *= Math.exp(-9 * dt);
     const [sx, sy] = camShake(this.shake / 2, 0.16);
@@ -1047,6 +1083,20 @@ export class View {
         const shift = d * 2 * halfW; this.camX += shift;
         this.cam.position.x += shift; this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6 - (this.hy || 0), 1.2 + this.zOff);
       }
+    }
+    if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
+    for (const sg of this.signs) {   // wall signs fade under the HUD (RJ 12-23: NANA BEA'S lay over the SUDS name and bar)
+      this.v.copy(sg.getWorldPosition(new T.Vector3())).project(this.cam);
+      const px = (this.v.x + 1) / 2 * innerWidth, py = (1 - this.v.y) / 2 * innerHeight, under = (px < innerWidth * 0.46 && py < 78) || (px > innerWidth * 0.78 && py < 62);
+      sg.material.opacity = damp(sg.material.opacity, under ? 0.08 : 1, 12, dt);
+    }
+    if (this.zoneK > 0.002 && ps[0]) {   // THE ZONE camera: low, close, from the side at chest height, both fighters head to knee in the free field, a slow orbit of at most 15 degrees
+      const h = ps[0], hf = g.zone && g.fighters.find((o) => o.id === g.zone.held); let mn = h.x, mx = h.x; if (hf) { mn = Math.min(h.x, hf.x); mx = Math.max(h.x, hf.x); } else for (const o of g.fighters) if (o.team !== h.team && o.state !== 'ko' && Math.abs(o.x - h.x) < 3) { mn = Math.min(mn, o.x); mx = Math.max(mx, o.x); }   // Suds and the foe he holds
+      const zz = this.zz || (this.zz = {x: h.x, span: 2}); zz.x = damp(zz.x, (mn + mx) / 2, 10, dt); zz.span = damp(zz.span, Math.max(0.8, Math.min(3.2, mx - mn)), 8, dt);
+      const fld = this.free || [0.22, 0.62], zd = tall ? Math.min(12, Math.max(4.5, (zz.span + 1.3) / (0.8 * 2 * half))) : Math.min(6, 4.3 + Math.max(0, zz.span - 1.4) * 1.1), orb = Math.sin(time * 0.4) * 0.26;
+      const lx = zz.x + ((0.5 - (fld[0] + fld[1]) / 2) * 2 * zd * half), k = this.zoneK, tp = new T.Vector3(lx + Math.sin(orb) * zd, 1.35, h.z + Math.cos(orb) * zd), tl = new T.Vector3(lx, 1.05, h.z);
+      const cp = this.cam.position.clone(), look = new T.Vector3(this.camX + sx, (tall ? 1.3 : 1.75), 1.2 + this.zOff);
+      this.cam.position.lerpVectors(cp, tp, k); this.cam.lookAt(look.lerp(tl, k)); this.camX = lerp(this.camX, lx, k);
     }
     this.fx?.update(dt, this.cam);
     this.feel.step(dt);

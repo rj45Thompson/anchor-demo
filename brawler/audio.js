@@ -63,8 +63,31 @@ function counterPing() {
   const t = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); g.connect(sfxGain);
   for (const [f, d] of [[1320, 0], [1980, 0.035]]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); o.start(t + d); o.stop(t + 0.22); }
 }
+// THE ZONE sounds (audio/sudsslow, cut from the bank by the audio session; wired locally, not shipped until RJ has picked): slowmo_in, a heartbeat loop, stretch_hit and water_sheet on blows, snap_back at the end
+const ZS = {slowmo_in: 2, heartbeat: 1, stretch_hit: 3, water_sheet: 2, snap_back: 2}, zbank = {}; let zloaded = false, beat = null;
+function zload() {
+  if (zloaded) return; zloaded = true;
+  for (const [n, c] of Object.entries(ZS)) for (let i = 1; i <= c; i++) fetch(new URL(`../audio/sudsslow/${n}-${i}.mp3`, import.meta.url)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { zbank[`${n}-${i}`] = b; }).catch(() => {});
+}
+function zplay(n, vol, loop = false) {
+  const c = ZS[n], b = zbank[`${n}-${1 + Math.floor(Math.random() * c)}`]; if (!b) return null;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = loop; g.gain.value = vol; s.connect(g); g.connect(sfxGain); s.start(); s.__g = g; return s;
+}
+const ZONE_SOUND = /[?&]zonesound=1/.test(location.search);   // the bank sounds ship after RJ's word: ?zonesound=1 until then
+function zoneSfx(events) {
+  if (!ZONE_SOUND) return;
+  zload();
+  for (const e of events) {
+    if (e.type === 'zone' && e.on) { zplay('slowmo_in', 0.8); if (beat) try { beat.stop(); } catch (x) {} beat = zplay('heartbeat', 0.55, true); sfxGain.gain.setTargetAtTime(0.3, ctx.currentTime, 0.05); }
+    if (e.type === 'zone' && !e.on) { if (beat) { try { beat.stop(); } catch (x) {} beat = null; } zplay('snap_back', 0.85); sfxGain.gain.setTargetAtTime(0.55, ctx.currentTime, 0.1); }
+    if (e.type === 'hit' && zoneOn) { zplay('stretch_hit', 0.8); if (Math.random() < 0.5) zplay('water_sheet', 0.5); }
+  }
+}
+let zoneOn = false;
 export function sfx(events) {
   if (!ctx || ctx.state !== 'running') return;
+  for (const e of events) if (e.type === 'zone') zoneOn = e.on;
+  zoneSfx(events);
   for (const e of events) if (e.type === 'hit' && e.counter) { counterPing(); break; }
   const done = new Set();
   for (const e of events) if (e.type === 'swing' && e.boss && e.wind >= 0.3) { fire('windup'); break; }   // a boss starts a big move: the growl climbs into the blow

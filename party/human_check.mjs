@@ -1,10 +1,10 @@
 // node party/human_check.mjs [runs=40]: one human seat (0) + 3 CPUs. 'nothing' = the human does nothing; 'careful' = the human plays like the best / second best CPU level.
-import { rng, SEATS } from './framework.js';
+import { rng, SEATS, lagBots } from './framework.js';
 const F = ['sprint', 'coinrain', 'echotiles', 'potato', 'redlight', 'quickmaths', 'colorclash', 'cakestack', 'balloon', 'hurdle', 'rps', 'heartbeat', 'swim', 'pitstop', 'limbo', 'balance', 'whack', 'boulder', 'magnet', 'pillow', 'numberrush', 'oddone'];
 const N = +process.argv[2] || 40;
 function run(g, seed, mode) {
-  const core = g.make(seed, 4), r = rng(seed + 7); const perm = mode === 'careful0' ? [0, 1, 2, 3] : mode === 'careful1' ? [1, 0, 2, 3] : [3, 0, 1, 2]; core.sk = perm; let t = 0; const dt = 1 / 30; const inp = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0 }));
-  while (!core.done && t < 90) { for (let i = 0; i < 4; i++) { Object.assign(inp[i], { a: false, h: false, x: 0, y: 0 }); if (i > 0 || mode !== 'nothing') Object.assign(inp[i], core.bot(i, t, r)); } core.step(dt, inp); t += dt; }
+  const core = g.make(seed, 4), r = rng(seed + 7); const perm = mode === 'careful0' ? [0, 1, 2, 3] : mode === 'careful1' ? [1, 0, 2, 3] : [3, 0, 1, 2]; core.sk = perm; const raw = core.bot; if (g.lag) { core.lagBase = g.lag; lagBots(core); } const lagged = core.bot; let t = 0; const dt = 1 / 30; const inp = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0 }));
+  while (!core.done && t < 90) { for (let i = 0; i < 4; i++) { Object.assign(inp[i], { a: false, h: false, x: 0, y: 0 }); if (i > 0 || mode !== 'nothing') Object.assign(inp[i], (i === 0 ? raw : lagged)(i, t, r)); } core.step(dt, inp); t += dt; }
   const s = core.score, top = Math.max(...s), winners = s.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0);
   return { win: winners.includes(0) && winners.length === 1 ? 1 : winners.includes(0) ? 0.5 : 0, last: s[0] === Math.min(...s) ? 1 : 0, secs: t };
 }

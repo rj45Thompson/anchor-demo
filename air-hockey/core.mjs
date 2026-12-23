@@ -9,8 +9,8 @@
 // `pick` on an input = the seat the player wants the next FREEZE to hit (else auto-pick leader / nearest rival).
 export const RULES = {
   T: 100, goalW: 52, zone: 28, puckR: 2.5, padR: 6, padMax: 120,
-  lives: 5, eWall: 0.93, ePad: 0.95, fric: 0.9985, maxSpeed: 120, minSpeed: 34,
-  serveSpeed: 45, serveDelay: 0.9, reserveAfter: 5, cap: 240, otStart: 100, otRamp: 0.4,
+  lives: 4, eWall: 0.93, ePad: 0.95, fric: 0.9985, maxSpeed: 120, minSpeed: 34,
+  serveSpeed: 45, serveDelay: 0.9, reserveAfter: 5, cap: 130, otStart: 60, otRamp: 0.8,
   puInterval: 7, puLife: 12, puR: 4, puRange: 24,
   bigMul: 1.5, bigT: 8, shieldT: 5, magnetT: 6, magnetR: 22, magnetA: 150, freezeT: 3, freezeMul: 0.35,
   multiN: 2, multiT: 9, puOn: 1, bumper: 13, serveLeader: 0.75, duelPucks: 2, goalMax: 80, dyn: 0.5, assistMul: 1.25,

@@ -37,8 +37,10 @@ export function pickRandom(all, n, seed) { const r = rng(seed), a = all.slice();
 // Headless runner used by tests and bots-only play: runs a core to its end.
 // bot skill level per seat for one round: a seeded shuffle of 0 (best) .. 3 (weakest), so no seat is always the strong or the weak bot
 export function skillPerm(seed) { const r = rng(seed * 31 + 5), a = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// bots react late: what a bot decides is carried out after a short delay (0.06 s for the best level, 0.24 s for the weakest), like a person's reaction time
+export function lagBots(core) { const raw = core.bot; if (!raw || core._lag) return core; core._lag = 1; const q = [[], [], [], []]; core.bot = (i, t, r) => { const o = raw(i, t, r), lag = (core.lagBase ?? .06) + (core.sk ? core.sk[i] : i) * .015; q[i].push([t, o]); const out = {}; while (q[i].length && q[i][0][0] <= t - lag) { const x = q[i].shift()[1]; for (const k in x) { if (k === 'a' || k === 'h' || k === 'n') out[k] = out[k] || x[k]; else if (x[k] || out[k] === undefined) out[k] = x[k]; } } return out; }; return core; }
 export function simulate(mod, { seed = 1, humans = 0, dt = 1 / 30, maxT = 90 } = {}) {
-  const r = rng(seed + 7), core = mod.make(seed, SEATS); core.sk = skillPerm(seed); let t = 0;
+  const r = rng(seed + 7), core = mod.make(seed, SEATS); core.sk = skillPerm(seed); if (mod.lag) { core.lagBase = mod.lag; lagBots(core); } let t = 0;
   const inp = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0 }));
   while (!core.done && t < maxT) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0 }, i < humans ? {} : core.bot(i, t, r)); core.step(dt, inp); t += dt; }
   return { scores: core.score.slice(), t, done: core.done, core };

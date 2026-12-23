@@ -183,6 +183,7 @@ function buildInputs(dt) {
 let ev = null;
 function evInit() { ev = { goals: 0, own: S.ownGoals.slice(), pu: 0, freezeAt: S.lastFreeze, items: new Set(), v: new Map(), lives: S.lives.slice(), done: false }; }
 function events() {
+  if (!ev.ot && S.t > S.R.otStart) { ev.ot = 1; const e = $('goalbn'); e.textContent = 'FASTER PUCK!'; e.style.color = '#ffd23a'; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   if (S.goals !== ev.goals) { const d = S.goals - ev.goals; ev.goals = S.goals; play('goal'); shakeAmt = 2.2; flash = 1; const hit = S.lives.findIndex((l, i) => l < ev.lives[i]); L.goal(hit); slow = 0.5; shakeAmt = 3.2; goalBanner(hit);
     if (hit >= 0) toast(S.ownGoals[hit] > ev.own[hit] ? 'OWN GOAL! ' + names[hit] : 'GOAL ON ' + names[hit], 1500); if (hit >= 0 && !S.alive[hit] && ev.lives[hit] > 0) toast(names[hit] + ' IS A GHOST', 1800); ev.lives = S.lives.slice(); ev.own = S.ownGoals.slice(); }
   for (const it of S.items) ev.items.add(it);
