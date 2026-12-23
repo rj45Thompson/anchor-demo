@@ -137,7 +137,7 @@ glassMat.envMapIntensity = 1.6;
 const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide});
 { const tx = crackTexture(); crackMat.colorNode = tslColor(0xdfeaf0); crackMat.opacityNode = tslTexture(tx, uv().mul(tslFloat(2.2))).a.mul(0.95); }
 
-const hullMat = new THREE.MeshBasicMaterial({color: 0xeef4ff, side: THREE.BackSide, transparent: true, opacity: 1, depthWrite: false, fog: false});
+const hullMat = new THREE.MeshBasicMaterial({color: 0xeef4ff, side: THREE.BackSide, fog: false});   // opaque: the storm veil is a transparent dome drawn last, and dimmed a transparent outline
 const planeS0 = (e) => { const d = Math.hypot(...e.p); return Math.min(7, Math.max(1, d * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)); };
 const PLAIN = location.search.includes('plainfighters'), SMALL = matchMedia('(pointer:coarse)').matches || innerHeight < 500;
 export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
@@ -330,7 +330,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           if (hg) { const h = new THREE.Mesh(hg, hullMat); h.frustumCulled = false; h.renderOrder = -1; g.add(h); g.userData.hull = h; }
           // a small hot flame at the exhaust: the point you follow. The soft halo behind it is faint (the old red disc hid the aircraft it was for)
           const fm = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, color: 0xffe2b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false}));
-          fm.position.copy(s.position); g.add(fm); g.userData.flame = fm;
+          fm.position.copy(s.position); fm.renderOrder = 8; g.add(fm); g.userData.flame = fm;   // after the veil, so murk does not swallow the flame
           // and now and then the light catches his canopy
           const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false, opacity: 0}));
           g.add(f); g.userData.flash = f;

@@ -17,13 +17,13 @@ SET = """([t, r, kind, head]) => { const d = __dday, b = d.battle; b.t = t; b.wa
   const right = new cam.position.constructor().crossVectors(dir, cam.up).normalize();
   const at = cam.position.clone().addScaledVector(dir, r).addScaledVector(right, r * (head ? 0.25 : 0.5)).addScaledVector(cam.up, r * (head ? 0.05 : 0.06));   // a little right of the sight, so the glass does not hide it
   b.enemies.length = 0;
-  b.enemies.push({id: 900 + r, kind, hp: 99, p: [at.x, at.y, at.z], v: head ? [-dir.x * 185, -dir.y * 185, -dir.z * 185] : [right.x * 40, right.y * 40, right.z * 40], out: [right.x * 40, right.y * 40, right.z * 40], state: head ? 'run' : 'away', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1.3}); }"""
+  b.enemies.push({id: 900 + r, kind, hp: 99, p: [at.x, at.y, at.z], v: head ? [-dir.x * 185, -dir.y * 185, -dir.z * 185] : [right.x * 3, right.y * 3, right.z * 3], out: [right.x * 3, right.y * 3, right.z * 3], state: head ? 'run' : 'away', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1.3}); }"""
 import numpy as np
-def contrast(im, pos, W, H):
+def contrast(im, pos, W, H, half=28):
     # the plane's box (+-14 css px = 28 px at DPR 2) against the ring out to 40 css px: how far the plane stands out, in steps of the background
     g = np.asarray(im.convert('L'), dtype=float); cx = int((pos[0] + 1) / 2 * W); cy = int((1 - pos[1]) / 2 * H)
-    if not (60 < cx < W - 60 and 60 < cy < H - 60): return None
-    inner = g[cy - 28:cy + 28, cx - 28:cx + 28]; ring = g[cy - 80:cy + 80, cx - 80:cx + 80].copy(); ring[52:108, 52:108] = np.nan
+    if not (half + 52 < cx < W - half - 52 and half + 52 < cy < H - half - 52): return None
+    R = half + 52; inner = g[cy - half:cy + half, cx - half:cx + half]; ring = g[cy - R:cy + R, cx - R:cx + R].copy(); ring[52:52 + 2 * half, 52:52 + 2 * half] = np.nan
     bg = np.nanmedian(ring); hi = np.percentile(inner, 97); lo = np.percentile(inner, 3)
     return round(max(abs(hi - bg), abs(lo - bg)) / (bg + 12), 2)
 tiles = []; results = []
@@ -38,9 +38,10 @@ with sync_playwright() as p:
             pg.evaluate(f'__dday.aimAt(0, {0.1 if sname == "city" else 0.35})'); pg.wait_for_timeout(1600); pg.evaluate(SET, [t, r, 'fw190', rname == 'head-on']); pg.wait_for_timeout(650 if rname == 'head-on' else 700); pos = pg.evaluate("() => { const d = __dday, e = d.battle.enemies[0]; if (!e) return 'gone'; const v = new d.camera.position.constructor(...e.p).project(d.camera); return [Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100, Math.round(Math.hypot(...e.p)), e.state]; }"); print(sname, rname, pos)
             f = OUT.with_name(f'{OUT.stem}-{sname}-{rname}.png'); best = (-1, None); pg.evaluate('__dday.combat.hideGlow = false'); wait_flash = None
             for attempt in range(3):   # lightning flashes wash a frame out: the best of three frames counts, the plane is there for all of them
+                pos = pg.evaluate("() => { const d = __dday, e = d.battle.enemies[0]; if (!e) return pos0; const v = new d.camera.position.constructor(...e.p).project(d.camera); return [v.x, v.y]; }".replace('pos0', 'null')) or pos
                 pg.screenshot(path=str(f)); im = Image.open(f).convert('RGB'); W, H = im.size
                 pg.evaluate('__dday.combat.hideGlow = true'); pg.wait_for_timeout(250); pg.screenshot(path=str(f.with_name(f.stem + '-bare.png'))); bare = Image.open(f.with_name(f.stem + '-bare.png')).convert('RGB'); pg.evaluate('__dday.combat.hideGlow = false')
-                c = contrast(bare, pos, W, H)   # the aircraft itself, glow hidden
+                c = contrast(bare, pos, W, H, 52 if rname == 'near' else 28)   # a near plane is big: a bigger box   # the aircraft itself, glow hidden
                 if c is not None and c > best[0]: best = (c, im.copy())
                 if c is not None and c >= 0.6: break
                 pg.wait_for_timeout(500)
