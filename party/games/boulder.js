@@ -1,6 +1,6 @@
 import { rng } from '../framework.js';
 const RUN = ['red', 'blue', 'yellow', 'green'];
-export default { models: RUN.map((c) => 'runner-' + c), id: 'boulder', name: 'BOULDER ALLEY', rule: 'DODGE THE ROLLING BOULDERS. THREE LIVES!', controls: 'LEFT / RIGHT = CHANGE LANE', secs: 35, theme: [0xffb06a, 0xffe6b0, 0xb89060, 0xad8658], fit: { w: 15, h: 9, cy: 1.2 },
+export default { models: RUN.map((c) => 'runner-' + c), id: 'boulder', mood: 'day', name: 'BOULDER ALLEY', rule: 'DODGE THE ROLLING BOULDERS. THREE LIVES!', controls: 'LEFT / RIGHT = CHANGE LANE', secs: 35, theme: [0xffb06a, 0xffe6b0, 0xb89060, 0xad8658], fit: { w: 15, h: 9, cy: 1.2 },
   make(seed) { const r = rng(seed), bo = []; for (let t = 1.5; t < 33; t += .8 + r() * .7) { const lane = Math.floor(r() * 3), two = r() < .25; bo.push({ t, lane }); if (two) bo.push({ t, lane: (lane + 1 + Math.floor(r() * 2)) % 3 }); }
     const c = { score: [0, 0, 0, 0], done: false, t: 0, lane: [1, 1, 1, 1], lives: [3, 3, 3, 3], idle: [1, 1, 1, 1], bo, hurt: [0, 0, 0, 0], ev: [], T: 1.5 };
     c.step = (dt, inp) => { if (c.done) return; const t0 = c.t; c.t += dt; for (let i = 0; i < 4; i++) { c.hurt[i] = Math.max(0, c.hurt[i] - dt); if (c.lives[i] <= 0) continue; const d = inp[i].x < -.5 ? -1 : inp[i].x > .5 ? 1 : 0, was = c.idle[i]; c.idle[i] = d === 0 ? 1 : 0; if (d && was) c.lane[i] = Math.max(0, Math.min(2, c.lane[i] + d)); }

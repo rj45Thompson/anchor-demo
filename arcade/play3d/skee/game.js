@@ -48,7 +48,8 @@ addEventListener('keydown', (e) => { keys[e.code] = 1; if (e.code === 'Space') {
 addEventListener('keyup', (e) => { delete keys[e.code]; if (e.code === 'Space' && charging) { charging = false; roll(power, keyAim); power = 0; } });
 const HALL = await inHall(scene, cab);
 if (HALL) { const l = new T.PointLight(0xffe0b8, 7, 4, 1.6); l.position.set(0, 2.0, 0.1); scene.add(l); HALL.dim(1.7); }   // more light on the player's own machine, and the hall round it up a little
-loop((dt, now) => { HALL?.tick(now);
+loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated before the loading work: never step back in time
+  HALL?.tick(now);
   keyAim = Math.max(-1, Math.min(1, keyAim + ((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0)) * dt * 0.8));
   if (charging) power = Math.min(1.25, power + dt * 0.75);
   if (state === 'aim') {

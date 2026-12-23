@@ -1,0 +1,76 @@
+{
+ "events": {
+  "gem1": {
+   "files": [
+    "gem1-1.mp3",
+    "gem1-2.mp3",
+    "gem1-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03,
+   "max": 3,
+   "verb": 0.15
+  },
+  "gem2": {
+   "files": [
+    "gem2-1.mp3",
+    "gem2-2.mp3",
+    "gem2-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03,
+   "max": 3,
+   "verb": 0.15
+  },
+  "gem3": {
+   "files": [
+    "gem3-1.mp3",
+    "gem3-2.mp3",
+    "gem3-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03,
+   "max": 3,
+   "verb": 0.15
+  },
+  "home": {
+   "files": [
+    "home-1.mp3",
+    "home-2.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.02,
+   "max": 1,
+   "verb": 0.25
+  },
+  "full": {
+   "files": [
+    "full-1.mp3",
+    "full-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.02,
+   "max": 1
+  },
+  "hum": {
+   "files": [
+    "hum.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0,
+   "loop": true,
+   "bus": "amb"
+  },
+  "splinter": {
+   "files": [
+    "splinter-1.mp3",
+    "splinter-2.mp3",
+    "splinter-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.05,
+   "max": 3
+  }
+ },
+ "trimDb": 0
+}

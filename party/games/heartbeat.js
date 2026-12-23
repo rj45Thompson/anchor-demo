@@ -1,5 +1,5 @@
 import { rng } from '../framework.js';
-export default { models: ['heart'], id: 'heart', name: 'HEARTBEAT HOLD', rule: 'HOLD, THEN LET GO ON THE SECOND THUMP!', controls: 'HOLD THE BUTTON', secs: 30, theme: [0x3a0a2a, 0xff5a7a, 0x4a2a5a, 0x3f2250], fit: { w: 12.4, h: 5, cy: 1.5 },
+export default { models: ['heart'], id: 'heart', mood: 'sunset', name: 'HEARTBEAT HOLD', rule: 'HOLD, THEN LET GO ON THE SECOND THUMP!', controls: 'HOLD THE BUTTON', secs: 30, theme: [0x3a0a2a, 0xff5a7a, 0x4a2a5a, 0x3f2250], fit: { w: 12.4, h: 5, cy: 1.5 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, rt: 0, round: 0, t1: 1.2 + r() * 1.5, state: ['wait', 'wait', 'wait', 'wait'], rel: [0, 0, 0, 0], thump: 0, ev: [], gap: .55 + r() * .15, rounds: 7, pause: 0, err: [0, 0, 0, 0] };
     const reset = () => { c.rt = 0; c.round++; c.t1 = 1.2 + r() * 1.5; c.gap = .5 + r() * .25; c.state = ['wait', 'wait', 'wait', 'wait']; c.thump = 0; c.pause = 0; };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; if (c.pause > 0) { c.pause -= dt; if (c.pause <= 0) { if (c.round + 1 >= c.rounds) c.done = true; else reset(); } return; } c.rt += dt;

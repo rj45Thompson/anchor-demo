@@ -7,7 +7,7 @@ const big = (txt, i) => { const d = document.createElement('div'); d.textContent
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const dirOf = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1);
 export default {
-  models: ['cloud-platform'], id: 'numrush', name: 'NUMBER RUSH', rule: 'TAP 1 TO 9 IN ORDER. CLEAR BOARDS FOR BONUS!', controls: 'MOVE THE CURSOR, PRESS THE BUTTON', secs: 30, theme: [0x2a4a8a, 0x9ad0ff, 0x3a5aa0, 0x35508f], fit: { w: 14.2, h: 8.0, cy: 2.5 },
+  models: ['cloud-platform'], id: 'numrush', mood: 'sunset', name: 'NUMBER RUSH', rule: 'TAP 1 TO 9 IN ORDER. CLEAR BOARDS FOR BONUS!', controls: 'MOVE THE CURSOR, PRESS THE BUTTON', secs: 30, theme: [0x2a4a8a, 0x9ad0ff, 0x3a5aa0, 0x35508f], fit: { pull: 1.06, w: 14.2, h: 8.0, cy: 2.5 },
   make(seed) { const r = rng(seed), shuffle = () => { const a = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let k = 8; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
     const c = { score: [0, 0, 0, 0], done: false, t: 0, board: [shuffle(), shuffle(), shuffle(), shuffle()], next: [1, 1, 1, 1], cur: [4, 4, 4, 4], pd: [-1, -1, -1, -1], stun: [0, 0, 0, 0], clears: [0, 0, 0, 0], ver: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;

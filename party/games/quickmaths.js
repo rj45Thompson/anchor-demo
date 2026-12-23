@@ -1,5 +1,5 @@
 import { quizCore } from './_quiz.js'; import { label } from '../label.js';
-export default { models: ['answer-plate'], id: 'maths', name: 'QUICK MATHS', rule: 'PICK THE RIGHT SUM. FIRST = 2 POINTS!', controls: 'ARROWS / D-PAD = ANSWER', secs: 30, fit: { w: 14.5, h: 11, cy: 3.4 },
+export default { models: ['answer-plate'], id: 'maths', mood: 'night', name: 'QUICK MATHS', rule: 'PICK THE RIGHT SUM. FIRST = 2 POINTS!', controls: 'ARROWS / D-PAD = ANSWER', secs: 30, fit: { pull: 1.14, up: 1.1, w: 14.5, h: 11, cy: 3.4 },
   make(seed) { return quizCore(seed, 30, (r, n) => { const a = 2 + Math.floor(r() * (8 + n)), b = 2 + Math.floor(r() * 9), mul = r() < .35, v = mul ? a * b : a + b, ch = new Set([v]); while (ch.size < 4) ch.add(v + Math.floor(r() * 9) - 4 || v + 5); const arr = [...ch].sort(() => r() - .5); return { p: `${a} ${mul ? 'x' : '+'} ${b}`, ch: arr.map(String), ok: arr.indexOf(v) }; }, .85); },
   build: quizBuild, update: quizUpdate };
 export function quizBuild(S, core, COL) { const v = { q: label(S, 7, 2.2), ch: [], pil: [], mk: [] }; v.q.position.set(0, 8.4, 0);

@@ -1,4 +1,4 @@
-export default { id: 'rocket', name: 'ROCKET RAIL', rule: 'HOLD TO CHARGE. LET GO IN THE GREEN!', controls: 'HOLD, RELEASE IN GREEN', secs: 25, theme: [0x0a0a2a, 0x3a2a7a, 0x2a2a4a, 0x252542], fit: { w: 15, h: 8.4, cy: 0 },
+export default { id: 'rocket', mood: 'sunset', name: 'ROCKET RAIL', rule: 'HOLD TO CHARGE. LET GO IN THE GREEN!', controls: 'HOLD, RELEASE IN GREEN', secs: 25, theme: [0x0a0a2a, 0x3a2a7a, 0x2a2a4a, 0x252542], fit: { w: 15, h: 8.4, cy: 0 },
   make() { const c = { score: [0, 0, 0, 0], done: false, t: 0, ch: [0, 0, 0, 0], hot: [0, 0, 0, 0], v: [0, 0, 0, 0], holding: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { c.hot[i] = Math.max(0, c.hot[i] - dt); const h = inp[i].h && c.hot[i] <= 0;
         if (h) { c.ch[i] += dt / 1.1; c.holding[i] = 1; if (c.ch[i] > 1) { c.hot[i] = 1.1; c.ch[i] = 0; c.holding[i] = 0; c.ev.push(['bad', i]); } }

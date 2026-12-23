@@ -210,7 +210,8 @@ function win(p) {
   if (prize) scene.remove(prize.o);
   prize = {o: p.o, t: 0, k: p.k};
 }
-loop((dt, now) => { HALL?.tick(now); { const u = (now * 0.9) % 1; arrow.position.z = dark.position.z - 0.03 + 0.06 * u; arrow.material.opacity = Math.sin(u * Math.PI) * 0.9; }
+loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated before the loading work: never step back in time
+  HALL?.tick(now); { const u = (now * 0.9) % 1; arrow.position.z = dark.position.z - 0.03 + 0.06 * u; arrow.material.opacity = Math.sin(u * Math.PI) * 0.9; }
  
   st += dt;
   const k = input(), sp = 0.42;
