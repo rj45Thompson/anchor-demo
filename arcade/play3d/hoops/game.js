@@ -83,7 +83,8 @@ cab.traverse((n) => { if (n.isMesh) n.material.onBeforeCompile = (s) => { s.unif
 const BU = 30, bulbs = new T.InstancedMesh(new T.SphereGeometry(.021, 8, 6), new T.MeshBasicMaterial({toneMapped: false}), BU), bc = new T.Color(); { const M = new T.Matrix4(), w = 1.2, h = .76, P = 2 * (w + h); for (let i = 0; i < BU; i++) { let d = i / BU * P, x, y; if (d < w) { x = -w / 2 + d; y = h; } else if ((d -= w) < h) { x = w / 2; y = h - d; } else if ((d -= h) < w) { x = w / 2 - d; y = 0; } else { x = -w / 2; y = d - w; } bulbs.setMatrixAt(i, M.makeTranslation(x, 2.11 + y, BOARD.z + .05)); } bulbs.frustumCulled = false; scene.add(bulbs); }
 let cheerT = 0;
 function dress(dt, now) { netA *= Math.exp(-dt * 3.2); netT += dt; cheerT = Math.max(0, cheerT - dt); uNet.value.set(Math.sin(netT * 13) * .05 * netA, Math.cos(netT * 17) * .07 * netA, Math.sin(netT * 11 + 1) * .04 * netA); for (let i = 0; i < BU; i++) bulbs.setColorAt(i, bc.set((i + Math.floor(now * (cheerT ? 16 : 3))) % 3 ? 0x7a3a14 : cheerT ? 0xffffff : 0xffc24a)); bulbs.instanceColor.needsUpdate = true; }
-loop((dt, now) => { HALL?.tick(now); dress(dt, now);
+loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated before the loading work: never step back in time
+  HALL?.tick(now); dress(dt, now);
   keyAim = Math.max(-1, Math.min(1, keyAim + ((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0)) * dt * 0.5));
   if (charging) power = Math.min(1.4, power + dt * 0.6);
   cool -= dt;
