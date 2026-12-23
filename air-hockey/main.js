@@ -194,6 +194,7 @@ function events() {
 function guest(i) { let a = (Q.get('seed') ? +Q.get('seed') : Date.now()) + i * 977; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; return guestName(r); }
 function phoneSeats() { const o = new Set(); if (window.__ahPhoneSeats) return new Set(window.__ahPhoneSeats); for (const g of navigator.getGamepads ? [...navigator.getGamepads()] : []) if (g && /phonepad/i.test(g.id || '')) { const s = seatOfPad(g); if (s !== null && s !== undefined && s >= 0 && s <= 3) o.add(s); } return o; }
 function startMatch(m, o = {}) {
+  if (m === 'phones' && cpuGroup === 'off' && phoneSeats().size < 2) { $('msg').textContent = ''; toast('NEED 2 PHONES, OR TAP CPU PLAYERS', 1800); if ($('join').hidden) openJoin(); return; }   // never start a match with one live seat: it would end at once
   mode = m; over = false; $('cover').hidden = true; $('over').hidden = true; $('join').hidden = true; picks.fill(-1); lastPU.fill(null); camTarget = null;
   const ps = m === 'phones' ? phoneSeats() : new Set();
   human = [m === 'one' || m === 'camera' || (m === 'phones' && (ps.has(0) || !ps.size)), m === 'phones' && ps.has(1), m === 'phones' && ps.has(2), m === 'phones' && ps.has(3)];
@@ -266,6 +267,8 @@ async function boot() {
   $('m1').onclick = () => startMatch('one'); $('mb').onclick = () => startMatch('attract'); $('mp').onclick = openJoin; $('mc').onclick = openCamera;
   $('jgo').onclick = () => { if (cpuGroup === 'off' && phoneSeats().size < 2) { toast('NEED 2 PHONES, OR TAP CPU PLAYERS', 1800); return; } startMatch('phones'); }; $('jback').onclick = () => { $('join').hidden = true; $('cover').hidden = false; };
   $('again').onclick = () => startMatch(mode === 'attract' ? 'attract' : mode === 'camera' && hub ? 'camera' : mode); $('home').onclick = toCover;
-  if (Q.get('attract')) startMatch('attract'); else if (Q.get('play') || Q.get('short') === '1') startMatch(Q.get('mode') === 'camera' ? 'one' : (Q.get('mode') || 'one'));
+  if (Q.get('attract')) startMatch('attract');
+  else if (Q.get('short') === '1' && Q.get('mode') === 'phones') { openJoin().then(() => { let last = -1, stable = 0; const t = setInterval(() => { const n = phoneSeats().size; stable = n >= 2 && n === last ? stable + 1 : 0; last = n; if (stable >= 6 && !$('join').hidden) { clearInterval(t); startMatch('phones'); } }, 500); }); }   // wait for the phones to join, start 3 s after the count stops changing (START also works)
+  else if (Q.get('play') || Q.get('short') === '1') startMatch(Q.get('mode') === 'camera' ? 'one' : (Q.get('mode') || 'one'));
 }
 boot();

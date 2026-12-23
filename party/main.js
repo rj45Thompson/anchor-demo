@@ -74,7 +74,8 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (mode === 'idle') S.root.rotation.y = Math.sin(S.t * .3) * .2; else S.root.rotation.y = 0; }
 requestAnimationFrame(loop);
 if (QP.get('short') === '1' && !QP.get('game')) QP.set('game', 'sprint');
-if (QP.get('short') === '1' && QP.get('cpu') !== '0') cpuOn = true;
-if (QP.get('game')) { const gi = GAMES.findIndex((g) => g.id === QP.get('game')); if (gi >= 0) { humans = +(QP.get('players') || 1); setTimeout(() => { match = new Match([GAMES[gi]], 1); single = true; next(); }, 400); } }
+if (QP.get('game')) { const gi = GAMES.findIndex((g) => g.id === QP.get('game')); if (gi >= 0) { humans = +(QP.get('players') || 1); const go = () => { match = new Match([GAMES[gi]], 1); single = true; next(); };
+  if (QP.get('short') === '1') { setTimeout(() => { $('bph').click(); let t0 = performance.now(), last = -1, stable = 0; const iv = setInterval(() => { const n = pads.seatsLive.size; stable = n > 1 && n === last ? stable + 1 : 0; last = n; if (stable >= 6 || performance.now() - t0 > 10000) { clearInterval(iv); if (QP.get('cpu') === '1' || (QP.get('cpu') !== '0' && n < 2)) cpuOn = true; $('qrbox').hidden = true; go(); } }, 500); }, 400); }   // short=1: the join QR shows for up to 10 s; phones that joined play, CPU only fills in when fewer than 2 people
+  else setTimeout(go, 400); } }
 window.__party = { get phones() { return phones; }, get pads() { return pads; }, get mode() { return mode; }, get core() { return core; }, get S() { return S; }, get view() { return view; }, start: (n) => { humans = n || 1; $('b5').click(); }, skip: () => { tmr = 3; }, GAMES };
 addEventListener('error', (e) => console.error('ERR', e.message));
