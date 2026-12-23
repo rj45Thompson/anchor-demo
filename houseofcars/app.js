@@ -51,7 +51,8 @@ import { mark, timed, ResolutionGovernor } from './perf.js';                    
 import { batchStatic } from './batch.js';                                                  // GFX 11-08: a car's meshes drawn one draw per material (batch.js)
 import { makeLotFocus } from './lot_focus.js';                                             // GFX 11-08: the tops' reflection draws only the slides near the one in view
 import { KICK, makeKick, stepKick, kickLens, frameAccel, buildSmoke, emitSmoke, haloMaterial, haloLook, raceResult, verdictWords, FINISH } from './drag_fx.js';   // UC-44.4 / 44.5 the run's drama, read off the sim
-import { warmSlices, warmSteps, drawnInEveryPass } from './warm.js';                                  // UC-44.2: shaders built before they are seen (warm.js)
+import { warmSlices, warmSteps, drawnInEveryPass } from './warm.js';
+import { night, nightDecals, carLight, NIGHT_ON } from './night.js';                                          // ?night: the strip after dark                                  // UC-44.2: shaders built before they are seen (warm.js)
 mark('app.js running');
 const perfFirst = [];                                   // UC-30: the models just added, marked again once a frame has drawn them (declared first: a model can arrive while the page is still setting up)
 
@@ -1189,11 +1190,12 @@ async function buildTrack() {
   scene.add(sky.mesh); mark('bt sky'); await nextFrame();
   scene.environment = sky.env; scene.environmentIntensity = 0.8;
   scene.fog = new THREE.Fog(0xb9cbdc, 160, 2200);                           // haze (AUTHORED): distance reads as distance
-  scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x4a4036, 0.7));
+  const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x4a4036, 0.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 400 });
   scene.add(sun, sun.target);
+  if (NIGHT_ON) { sky.mesh.visible = false; scene.background = new THREE.Color(0x03050c); night(THREE, renderer, scene, sun, hemi); }   // ?night
   // the ground: the traced heights and normals, coloured by M_Landscape's own graph (data/track.json landscape_material)
   const G = TRACK.ground.grid, M = TRACK.landscape_material;
   const H = new Float32Array(await fetchBin('ground_height.bin')), N = new Float32Array(await fetchBin('ground_normal.bin')); mark('bt ground bins');
@@ -1606,6 +1608,7 @@ function tickRace(dt) {
   cam.updateProjectionMatrix();
   // the sun's shadow and the sky follow the car
   const cp = toThreePoint(r.v.pos);
+  if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0] - 2.5, cp[1] + 3.2, cp[2] + 1.5);   // ?night
   trackView.sky.position.copy(cam.position);
   trackView.sun.target.position.set(cp[0], cp[1], cp[2]);
   trackView.sun.position.set(cp[0] - trackView.sunDir[0] * 1.5, cp[1] - trackView.sunDir[1] * 1.5, cp[2] - trackView.sunDir[2] * 1.5);
@@ -1672,6 +1675,7 @@ function buildDragStrip(scene) {
   // UC-40.4 the sun's shafts over the strip: Elami's GodRayShaft quads along the sun's own direction (weather.js buildShafts). They
   // replace the screen-space LSPP pass here (the owner 11-08: "god rays ... not visible, do shafts"; Elami replaced it the same way)
   const shafts = buildShafts(THREE, { light: trackView.sun }); g.add(shafts.mesh); rainDay.shaft(shafts);
+  if (NIGHT_ON) { shafts.mesh.visible = false; if (scenery.grassMaterial.color) scenery.grassMaterial.color.multiplyScalar(0.1); }   // ?night: no sun shafts, grass in the dark
   const line = (x0, x1, z, w, color = 0xf2f2f2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, w), mat(color, 0.6)); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.01, z); g.add(m); };
   line(-behind, END, -W / 2 + 0.3, 0.2); line(-behind, END, W / 2 - 0.3, 0.2); line(-behind, END, 0, 0.18, 0xffd400);   // the lane edges and the centre line
   line(-0.15, 0.15, -W / 4, W / 2 - 0.8); line(-0.15, 0.15, W / 4, W / 2 - 0.8);                                       // the start line, both lanes
@@ -1702,7 +1706,7 @@ function buildDragStrip(scene) {
   const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.RepeatWrapping; wt.anisotropy = 8; wt.repeat.set((END + behind) / 24, 1);
   for (const side of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(END + behind, STRIP.wall_top_m, STRIP.wall_thick_m), new THREE.MeshStandardNodeMaterial({ map: wt, roughness: 0.9, metalness: 0 }));
-    w.position.set((END - behind) / 2, STRIP.wall_top_m / 2, side * STRIP.wall_y_m); w.castShadow = w.receiveShadow = true; g.add(w);
+    if (NIGHT_ON) w.material.color.setScalar(0.4); w.position.set((END - behind) / 2, STRIP.wall_top_m / 2, side * STRIP.wall_y_m); w.castShadow = w.receiveShadow = true; g.add(w);
   }
   const nPoles = Math.floor(END / STRIP.pole_every_m) + 1, poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.16, STRIP.pole_h_m, 8), mat(0x8d9399, 0.45), nPoles * 2);
   const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.22, 1.6), glowMaterial('#fff4dc', 2.5), nPoles * 2), m4 = new THREE.Matrix4();
@@ -1712,6 +1716,7 @@ function buildDragStrip(scene) {
     heads.setMatrixAt(i * 2 + j, m4.makeTranslation(x, STRIP.pole_h_m - 0.1, z - side * 0.7));   // the lamp leans out over the strip
   }
   poles.castShadow = true; g.add(poles, heads);
+  if (NIGHT_ON) { const spots = []; for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) spots.push({ x: i * STRIP.pole_every_m, z: side * (W / 2 - 2.5) }); nightDecals(THREE, g, spots); trackView.scene.userData.carLight = carLight(THREE, trackView.scene); }   // ?night: pools and streaks of lamp light on the wet road
   // the tree: a post between the lanes behind the start line; each lamp an unlit and a lit material, swapped by the run
   const tree = new THREE.Group(); tree.position.set(5, 0, 0); g.add(tree);          // just past the start line, facing the cars, as on a strip
   const pole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.4, 0.5), mat(0x15171a, 0.6)); pole.position.y = 1.7; tree.add(pole);
@@ -1809,6 +1814,7 @@ async function startDragRun(entry, o = {}) {
   loadingShow('Rolling the car to the strip…', entry.name);
   await prepareTrack();
   if (!dragView) dragView = buildDragStrip(trackView.scene);
+  if (NIGHT_ON) trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) { m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.3); m.envMapIntensity = 1.6; } });   // ?night: the wet black mirror
   window.HOC.dragView = dragView;                                       // UC-44.4 the page check: the smoke pool, the tree's glows
   window.HOC.track = trackView;
   if (race && race.car) { trackView.scene.remove(race.car.group); if (race.ghostCar) trackView.scene.remove(race.ghostCar); if (race.opp) trackView.scene.remove(race.opp.car.group); }
@@ -2349,6 +2355,7 @@ function tickDrag(dt) {
   cam.updateProjectionMatrix();
   $('drag').classList.toggle('running', run.leave !== null);   // UC-35.6: the tree steps back once the car has left
   const cp = toThreePoint(v.pos);
+  if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0] - 2.5, cp[1] + 3.2, cp[2] + 1.5);   // ?night
   trackView.sky.position.copy(cam.position);
   trackView.sun.target.position.set(cp[0], cp[1], cp[2]);
   trackView.sun.position.set(cp[0] - trackView.sunDir[0] * 1.5, cp[1] - trackView.sunDir[1] * 1.5, cp[2] - trackView.sunDir[2] * 1.5);
