@@ -33,9 +33,9 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | pirate_hit-4.mp3 | 0.72 | -22.0 | -10.6 | Kenney (CC0): metalClick.ogg; Kenney (CC0): metalPot2.ogg |
 | pirate_die-1.mp3 | 0.93 | -19.0 | -4.1 | Sonniss GDC 2019: BlueZone - District 10 Mothership Sound Effects/Bluezone_BC0244_explosion_009_01.wav; Kenney (CC0): metalPot3.ogg |
 | pirate_die-2.mp3 | 0.71 | -19.0 | -7.3 | Sonniss GDC 2019: MatiasMacSD - Eradication - Small Pack/Planet_Explosion_High-12.wav |
-| pirate_die-3.mp3 | 0.95 | -19.4 | -2.1 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; NenadSimic_-_Muffled_Distant_Explosion.wav |
+| pirate_die-3.mp3 | 0.95 | -19.4 | -2.1 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0244_explosion_009_01.wav (low-passed; replaced an unlicensed clip, 12-22) |
 | base_hurt-1.mp3 | 1.13 | -18.0 | -3.8 | Sonniss GDC 2019: 3maze - IMPACTUS/mixed_impact_013.wav; Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav |
-| base_hurt-2.mp3 | 1.93 | -18.4 | -1.6 | NenadSimic_-_Muffled_Distant_Explosion.wav; Kenney (CC0): metalPot1.ogg |
+| base_hurt-2.mp3 | 1.93 | -18.4 | -1.6 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0244_explosion_009_01.wav (low-passed; replaced an unlicensed clip, 12-22); Kenney (CC0): metalPot1.ogg |
 | base_hurt-3.mp3 | 0.83 | -18.0 | -7.6 | Sonniss GDC 2019: 3maze - IMPACTUS/mixed_impact_013.wav; Kenney (CC0): metalClick.ogg |
 | drone_down-1.mp3 | 1.63 | -17.2 | -2.1 | Sonniss GDC 2019: 3maze - Sci-Fi FX/scifi_glit_fx_007.wav; Sonniss GDC 2019: BlueZone - District 10 Mothership Sound Effects/Bluezone_BC0244_explosion_009_01.wav |
 | drone_down-2.mp3 | 1.70 | -17.0 | -1.5 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; Sonniss GDC 2019: MatiasMacSD - Eradication - Small Pack/Planet_Explosion_High-12.wav |
@@ -44,7 +44,7 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | wave-1.mp3 | 1.65 | -18.0 | -5.8 | Sonniss GDC 2019: 3maze - IMPACTUS/mixed_impact_013.wav; Sonniss GDC 2019: Sound Spark LLC – Forge Sound Design Toolkit/Sci-FI_Movement_02.wav |
 | wave-2.mp3 | 1.65 | -18.0 | -4.6 | Sonniss GDC 2019: 3maze - Sci-Fi FX/scifi_glit_fx_007.wav; Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav |
 | win-1.mp3 | 2.11 | -17.2 | -2.1 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Success 2a.wav; Sonniss GDC 2019: Chris Logsdon - Sci-Fi SFX Pack/Misc_TechRise.wav; coin_1.ogg; coin_2.ogg |
-| lose-1.mp3 | 3.68 | -17.4 | -1.9 | Sonniss GDC 2019: 3maze - Sci-Fi FX/scifi_glit_fx_007.wav; Sonniss GDC 2019: MatiasMacSD - Eradication - Small Pack/Planet_Explosion_High-12.wav; NenadSimic_-_Muffled_Distant_Explosion.wav |
+| lose-1.mp3 | 3.68 | -17.4 | -1.9 | Sonniss GDC 2019: 3maze - Sci-Fi FX/scifi_glit_fx_007.wav; Sonniss GDC 2019: MatiasMacSD - Eradication - Small Pack/Planet_Explosion_High-12.wav; Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0244_explosion_009_01.wav (low-passed; replaced an unlicensed clip, 12-22) |
 | ui-1.mp3 | 0.01 | -27.0 | -2.1 | Kenney (CC0): click_002.ogg |
 | ui-2.mp3 | 0.01 | -26.7 | -2.3 | Kenney (CC0): click_002.ogg |
 | ui-3.mp3 | 0.01 | -27.1 | -2.2 | Kenney (CC0): click_002.ogg |
