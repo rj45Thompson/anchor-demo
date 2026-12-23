@@ -27,7 +27,7 @@ for W,H,m in SIZES:
             ok(f'co-op {W}x{H} {label}: the banner strip is up',r is not None)
             if r:
                 if wave==10: ok(f'co-op {W}x{H}: the boss warning strip is up (BOSS INCOMING with the boss name)',pg.evaluate("(()=>{const b=document.querySelector('.wbanner.bosswarn');return !!b&&/Boss incoming/i.test(b.innerText)&&/Gorgon/.test(b.innerText)})()"))
-            ok(f'co-op {W}x{H} {label}: it does not touch the HUD boxes',not r['hudHit'],r['hudHit'])
+                ok(f'co-op {W}x{H} {label}: it does not touch the HUD boxes',not r['hudHit'],r['hudHit'])
                 ok(f'co-op {W}x{H} {label}: it does not cover the road',r['lane']==0,r['lane'])
                 ok(f'co-op {W}x{H} {label}: below the top bar, on screen, a strip (<= 48 px high, text >= 14 px)',r['belowBar'] and r['inside'] and r['h']<=48 and r['font']>=14,r)
                 if W==915 and wave==10: pg.screenshot(path=f'{SHOTS}/ogtd_banner_strip_coop_{W}x{H}_{label.split()[0]}.png')
