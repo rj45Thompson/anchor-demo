@@ -34,6 +34,7 @@ $('bph').onclick = async () => { try { if (!phones) phones = await startPhones({
 const touch = { x: 0, y: 0, h: false }; pads.touch = touch; const hold = (id, fn) => { const e = $(id); e.addEventListener('pointerdown', (ev) => { ev.preventDefault(); fn(true); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => e.addEventListener(n, () => fn(false))); };
 hold('dl', (d) => (touch.x = d ? -1 : touch.x === -1 ? 0 : touch.x)); hold('dr', (d) => (touch.x = d ? 1 : touch.x === 1 ? 0 : touch.x)); hold('du', (d) => (touch.y = d ? -1 : 0)); hold('dd', (d) => (touch.y = d ? 1 : 0)); hold('ba', (d) => { touch.h = d; if (d) pads.L.press(0); });
 let demoT = 0;
+{ const bk = QP.get('back'); if (bk && /^(\.\.?\/|\/|https?:\/\/rj45thompson\.github\.io\/)/.test(bk)) { const b = $('bbackroom'); b.hidden = false; b.onclick = () => { location.href = bk; }; setInterval(() => { b.style.display = $('menu').hidden ? 'none' : ''; }, 300); } }
 const LR = new Set(['balance', 'boulder', 'coinrain', 'swim']);
 const DIRS = new Set(['balance', 'boulder', 'coinrain', 'clash', 'echo', 'numrush', 'oddone', 'pit', 'maths', 'rps', 'swim', 'whack']);
 const youEl = $('you'), _yv = new THREE.Vector3();
