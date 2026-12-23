@@ -55,7 +55,7 @@ with sync_playwright() as p:
     geo=cp.evaluate("""(()=>{const b=document.querySelector('.wbanner.bosswarn');if(!b)return null;const r=b.getBoundingClientRect();
       const hud=[...document.querySelectorAll('#cstats, #cseats .cp, #cbar .btn, #bPause')].map(e=>e.getBoundingClientRect()).filter(q=>q.width>0&&q.top<innerHeight*.45);
       const v=__coop.view,bd=__coop.c.g.board,pts=[];for(const l of bd.legs)for(let d=0;d<=l.len;d+=20){const k=d/l.len;pts.push(v.screen(l.ax+(l.bx-l.ax)*k,l.ay+(l.by-l.ay)*k))}
-      return {hit:hud.filter(q=>r.left<q.right-.5&&r.right>q.left+.5&&r.top<q.bottom-.5&&r.bottom>q.top+.5).length,road:pts.filter(([x,y])=>x>r.left-8&&x<r.right+8&&y>r.top-8&&y<r.bottom+8).length,text:b.innerText}})()""")
+      return {hit:hud.filter(q=>r.left<q.right-.5&&r.right>q.left+.5&&r.top<q.bottom-.5&&r.bottom>q.top+.5).length,road:pts.filter(([x,y])=>x>r.left-22&&x<r.right+22&&y>r.top-22&&y<r.bottom+22).length,text:b.innerText}})()""")
     ok('co-op 915x412: the strip does not touch the HUD or the road',geo and geo['hit']==0 and geo['road']==0,geo)
     cp.screenshot(path=SHOTS+'/ogtd_bossWarn_phone.png')
     ok('co-op: no page errors',not cerr,cerr[:2]);cc.close()

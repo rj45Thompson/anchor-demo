@@ -709,7 +709,7 @@ export class View {
     const w = el.offsetWidth, h = el.offsetHeight;
     const pts = [];
     if (this.b && this.b.legs) for (const l of this.b.legs) for (let d = 0; d <= l.len; d += 16) { const k = d / l.len; pts.push(this.screen(l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k)); }
-    const hits = (x, y) => { let n = 0; for (const [px, py] of pts) if (px > x - 10 && px < x + w + 10 && py > y - 10 && py < y + h + 10) n++; return n; };
+    const hits = (x, y) => { let n = 0; for (const [px, py] of pts) if (px > x - 26 && px < x + w + 26 && py > y - 26 && py < y + h + 26) n++; return n; };   // 26 px: the road is drawn about 40 px wide around its centre line
     const xs = [x0 + (x1 - x0 - w) / 2, x0, x1 - w];
     let best = null;
     scan: for (let y = inset.top + m; y <= H - inset.bottom - h - m; y += 4) for (const x of xs) {      // from the top bar down: the first spot clear of the road wins
