@@ -26,7 +26,7 @@ h1.title{font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.1
 .tile.tile-1024 .tile-inner{background-color:#d6343a;box-shadow:inset 0 3px 0 #fff3,inset 0 -5px 0 #0007,0 0 28px 7px #d6343a88}
 .tile.tile-2048 .tile-inner{background-color:#58e0e0;color:#06222a;text-shadow:0 1px 0 #fff9;box-shadow:inset 0 3px 0 #fff6,inset 0 -5px 0 #0007,0 0 36px 10px #58e0e0aa}
 .tile.tile-super .tile-inner{background-color:#e8e2d6;color:#14161b}
-.restart-button,.sound,#full,.keep-playing-button,.retry-button,.arrows button{border-radius:0!important;font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f4efe6;
+.restart-button,.sound,#full,.keep-playing-button,.retry-button,.challenge-button,.arrows button{border-radius:0!important;font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f4efe6;
   background:#2a2d34 url(../art/rock1.webp) center/160px!important;background-blend-mode:multiply;border:0;box-shadow:inset 0 3px 0 #fff2,inset 0 -4px 0 #0008,inset 0 0 0 2px #0009,0 3px 0 #000;text-shadow:0 2px 0 #000a}
 .restart-button{background-color:#8a5a22!important}
 .restart-button:active,.sound:active,#full:active,.arrows button:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #0008,inset 0 0 0 2px #0009}
@@ -81,3 +81,8 @@ body.tall .panel .arrows{position:static;grid-column:4;grid-row:1/3;margin:0;gri
 body.tall .panel .scores-container>div{padding-top:15px;box-sizing:border-box;font-size:24px}
 body.tall .arrows i{display:none}body.tall .arrows button[data-dir="0"]{grid-column:1/4}
 body.tall .panel .arrows{grid-template-columns:repeat(3,1fr);justify-content:stretch}
+
+.game-container .game-message p.chres{font:700 22px/30px 'Chakra Petch',sans-serif;height:30px;margin-top:8px;color:#e0a13a}
+.game-container .game-message .lower{margin-top:30px}
+.game-container .game-message a.challenge-button{display:block;width:max-content;margin:14px auto 0;cursor:pointer}
+#beat{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:7;padding:6px 14px;font:700 15px 'Chakra Petch',sans-serif;letter-spacing:.08em;color:#f4efe6;background:#2a2d34 url(../art/rock1.webp) center/160px;background-blend-mode:multiply;box-shadow:inset 0 0 0 2px #0009,0 3px 0 #000;pointer-events:none;white-space:nowrap}

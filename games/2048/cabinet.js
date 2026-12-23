@@ -1,5 +1,7 @@
 // Added for the arcade cabinet (the game itself is in js/): fit the screen, on-screen arrows, small sounds.
 (function () {
+  // the game is booted by challenge-ui.js (or a plain boot after 3 s): run a callback once it exists
+  function whenGame(fn) { (function w() { if (window.game2048) requestAnimationFrame(fn); else requestAnimationFrame(w); })(); }
   var box = document.querySelector('.container');
   function fit() {
     var tall = innerHeight > innerWidth * 1.1;
@@ -97,7 +99,7 @@
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); window.game2048.move(+b.dataset.dir); });
   });
   // a sound for each move that did something: higher when tiles merged
-  requestAnimationFrame(function () {
+  whenGame(function () {
     var game = window.game2048, actuate = game.actuator.actuate.bind(game.actuator), last = game.score;
     game.actuator.actuate = function (grid, meta) {
       var gained = meta.score - last;
@@ -111,7 +113,7 @@
   });
 
   // R sits next to WASD: a game with points in it is only thrown away on a second press
-  requestAnimationFrame(function () {
+  whenGame(function () {
     var game = window.game2048, on = game.inputManager.events.restart, go = on[0];
     var b = document.querySelector('.restart-button'), armed = 0, t = 0;
     function calm() { armed = 0; clearTimeout(t); b.textContent = 'New Game'; }
