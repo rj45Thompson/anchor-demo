@@ -11,14 +11,22 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 OUT = pathlib.Path(sys.argv[1]); query = sys.argv[2] if len(sys.argv) > 2 else ''
 SCENES = [('sea', 22), ('cloud', 150), ('city', 236)]     # battle clock: night sea, inside the storm, over the burning city
-RANGES = [('far', 1500), ('mid', 700), ('near', 260)]
-SET = """([t, r, kind]) => { const d = __dday, b = d.battle; b.t = t; b.wave = 99; b.damage = 0;
+RANGES = [('far', 1500), ('mid', 700), ('near', 260), ('head-on', 900)]   # head-on: a fast pass straight at the ship
+SET = """([t, r, kind, head]) => { const d = __dday, b = d.battle; b.t = t; b.wave = 99; b.damage = 0;
   const cam = d.camera, dir = new cam.position.constructor(); cam.getWorldDirection(dir);
   const right = new cam.position.constructor().crossVectors(dir, cam.up).normalize();
-  const at = cam.position.clone().addScaledVector(dir, r).addScaledVector(right, r * 0.5).addScaledVector(cam.up, r * 0.14);   // a little right of the sight, so the glass does not hide it
+  const at = cam.position.clone().addScaledVector(dir, r).addScaledVector(right, r * (head ? 0.25 : 0.5)).addScaledVector(cam.up, r * (head ? 0.05 : 0.06));   // a little right of the sight, so the glass does not hide it
   b.enemies.length = 0;
-  b.enemies.push({id: 900 + r, kind, hp: 99, p: [at.x, at.y, at.z], v: [right.x * 40, right.y * 40, right.z * 40], out: [right.x * 40, right.y * 40, right.z * 40], state: 'away', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1.3}); }"""
-tiles = []
+  b.enemies.push({id: 900 + r, kind, hp: 99, p: [at.x, at.y, at.z], v: head ? [-dir.x * 185, -dir.y * 185, -dir.z * 185] : [right.x * 40, right.y * 40, right.z * 40], out: [right.x * 40, right.y * 40, right.z * 40], state: head ? 'run' : 'away', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1.3}); }"""
+import numpy as np
+def contrast(im, pos, W, H):
+    # the plane's box (+-14 css px = 28 px at DPR 2) against the ring out to 40 css px: how far the plane stands out, in steps of the background
+    g = np.asarray(im.convert('L'), dtype=float); cx = int((pos[0] + 1) / 2 * W); cy = int((1 - pos[1]) / 2 * H)
+    if not (60 < cx < W - 60 and 60 < cy < H - 60): return None
+    inner = g[cy - 28:cy + 28, cx - 28:cx + 28]; ring = g[cy - 80:cy + 80, cx - 80:cx + 80].copy(); ring[52:108, 52:108] = np.nan
+    bg = np.nanmedian(ring); hi = np.percentile(inner, 97); lo = np.percentile(inner, 3)
+    return round(max(abs(hi - bg), abs(lo - bg)) / (bg + 12), 2)
+tiles = []; results = []
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
     ctx = b.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2, has_touch=True, is_mobile=True); ctx.add_init_script("localStorage['dday-18']='1'")
@@ -27,9 +35,21 @@ with sync_playwright() as p:
     pg.add_style_tag(content='.bandit, .arrow, #calls, #goal, #chatter, #officer, #stations, #gauges, #touch, #stName, #sight { visibility: hidden !important; }')
     for sname, t in SCENES:
         for rname, r in RANGES:
-            pg.evaluate('__dday.aimAt(0, 0.35)'); pg.wait_for_timeout(900); pg.evaluate(SET, [t, r, 'fw190']); pg.wait_for_timeout(700); pos = pg.evaluate("() => { const d = __dday, e = d.battle.enemies[0]; if (!e) return 'gone'; const v = new d.camera.position.constructor(...e.p).project(d.camera); return [Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100, Math.round(Math.hypot(...e.p)), e.state]; }"); print(sname, rname, pos)
-            f = OUT.with_name(f'{OUT.stem}-{sname}-{rname}.png'); pg.screenshot(path=str(f)); im = Image.open(f).convert('RGB'); W, H = im.size; cx = int((pos[0] + 1) / 2 * W); cy = int((1 - pos[1]) / 2 * H); cx = min(max(cx, 260), W - 260); cy = min(max(cy, 170), H - 170); tiles.append(im.crop((cx - 260, cy - 170, cx + 260, cy + 170)).resize((563, 368)))
+            pg.evaluate(f'__dday.aimAt(0, {0.1 if sname == "city" else 0.35})'); pg.wait_for_timeout(1600); pg.evaluate(SET, [t, r, 'fw190', rname == 'head-on']); pg.wait_for_timeout(650 if rname == 'head-on' else 700); pos = pg.evaluate("() => { const d = __dday, e = d.battle.enemies[0]; if (!e) return 'gone'; const v = new d.camera.position.constructor(...e.p).project(d.camera); return [Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100, Math.round(Math.hypot(...e.p)), e.state]; }"); print(sname, rname, pos)
+            f = OUT.with_name(f'{OUT.stem}-{sname}-{rname}.png'); best = (-1, None)
+            for attempt in range(3):   # lightning flashes wash a frame out: the best of three frames counts, the plane is there for all of them
+                pg.screenshot(path=str(f)); im = Image.open(f).convert('RGB'); W, H = im.size; c = contrast(im, pos, W, H)
+                if c is not None and c > best[0]: best = (c, im.copy())
+                if c is not None and c >= 0.6: break
+                pg.wait_for_timeout(500)
+            im = best[1] or im; W, H = im.size; cx = int((pos[0] + 1) / 2 * W); cy = int((1 - pos[1]) / 2 * H); cx = min(max(cx, 260), W - 260); cy = min(max(cy, 170), H - 170); results.append((sname, rname, best[0] if best[1] is not None else None)); tiles.append(im.crop((cx - 260, cy - 170, cx + 260, cy + 170)).resize((563, 368)))
     b.close()
-sheet = Image.new('RGB', (563 * 3, 368 * 3))
-for i, im in enumerate(tiles): sheet.paste(im, ((i % 3) * 563, (i // 3) * 368))
+sheet = Image.new('RGB', (563 * 4, 368 * 3))
+for i, im in enumerate(tiles): sheet.paste(im, ((i % 4) * 563, (i // 4) * 368))
 sheet.save(OUT); print('wrote', OUT)
+
+for sname, rname, c in results: print('contrast', sname, rname, c)
+MIN = 0.6
+bad = [(a, b, c) for a, b, c in results if c is None or c < MIN]
+print('ok  ' if not bad else 'FAIL', f'every tile has a plane standing out by at least {MIN} background steps', bad)
+sys.exit(1 if bad else 0)

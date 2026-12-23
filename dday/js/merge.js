@@ -3,6 +3,19 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
+// the models come quantised (normalised 16-bit positions, the real size carried by the node's scale): baking a transform into a normalised integer
+// attribute clamps it to -1..1 and the ship shrinks to a 2 m cube. So every attribute goes to plain floats first.
+function floats(g) {
+  for (const n of ['position', 'normal', 'uv', 'color']) {
+    const a = g.attributes[n];
+    if (!a || (!a.isInterleavedBufferAttribute && a.array instanceof Float32Array)) continue;
+    const f = new Float32Array(a.count * a.itemSize), get = ['getX', 'getY', 'getZ', 'getW'];
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a[get[k]](i);
+    g.setAttribute(n, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  return g;
+}
+
 // group's descendants (meshes only) -> a new Group with one mesh per material. The parts' transforms are baked relative to `group` itself.
 // unify: {mat, from: Set of materials}: every mesh using one of `from` is baked into one mesh with `mat`, tinted by vertex colour from its own material
 export function mergeGroup(group, keep = () => false, unify = null) {
@@ -11,7 +24,7 @@ export function mergeGroup(group, keep = () => false, unify = null) {
   const byMat = new Map(), out = new THREE.Group(), rest = [];
   group.traverse((o) => {
     if (o === group || !o.isMesh || keep(o)) { if (o !== group && o.isMesh) rest.push(o); return; }
-    const g = (o.geometry.index ? o.geometry : o.geometry).clone();
+    const g = floats(o.geometry.clone());
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     let mat = o.material;
     if (unify && unify.from.has(mat)) {

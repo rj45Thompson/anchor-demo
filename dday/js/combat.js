@@ -161,7 +161,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   // and their skins give off a little light of their own, enough to read as aeroplanes up close
   let cut = false;   // a cutscene or kill-cam camera is looking: the cockpit glass shows
   const lit = new Map();
-  const SKIN = PLAIN ? 1.2 : 3.4;   // how much starlight an enemy skin gives back: a fighter on a black sky was a black shape you could not find
+  const SKIN = PLAIN ? 1.2 : 4.2;   // how much starlight an enemy skin gives back: a fighter on a black sky was a black shape you could not find
   const skinK = uniform(SKIN), rimK = uniform(PLAIN ? 0.8 : 1.4), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
   const litSkin = (mat) => {
     if (!lit.has(mat)) {
@@ -250,7 +250,8 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
     get cut() { return cut; },
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
-    veil(skin, glow) { glintK = glow; skinK.value = SKIN * skin; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = SKIN * skin; },
+    // in the storm the veil dims the world, but a fighter keeps at least 70% of its starlight and rim: at 230 m in the murk it was a black hole
+    veil(skin, glow) { glintK = glow; const k = PLAIN ? skin : Math.max(skin, 0.7); skinK.value = SKIN * k; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = SKIN * k; },
     // the play script holds this at 0 or 1 to read a frame; null is the real, intermittent sun
     forceGlint: null,
     glints: () => [...planes].map(([id, g]) => ({id, opacity: g.userData.flash.visible ? g.userData.flash.material.opacity : 0})),
@@ -337,16 +338,19 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         // about half a degree across: a real gunner's eye does the same with a bright aircraft against dark sky
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
         gl.visible = e.state !== 'down';
-        gl.material.opacity = glintK * (0.8 - 0.1 * far) * (0.75 + 0.25 * Math.sin(clock * 9 + e.ph) ** 2);
-        // a fighter must be findable in a second on a 390 px tall screen: drawn at least 1.5 degrees across on a phone (0.9 on a PC), and a phone also
+        gl.material.opacity = (PLAIN ? glintK : Math.max(glintK, 0.6)) * (0.8 - 0.1 * far) * (0.75 + 0.25 * Math.sin(clock * 9 + e.ph) ** 2);
+        // a fighter must be findable in a second on a 390 px tall screen: drawn at least 2 degrees across on a phone (0.9 on a PC), and a phone also
         // draws everything a little larger (the same wingspan is half as many pixels). ?plainfighters is the old, true-size look.
         const dist = Math.hypot(...e.p), boost = PLAIN ? 1 : SMALL ? 1.4 : 1;
-        gl.scale.setScalar((0.014 + 0.014 * far) * boost);
-        g.scale.setScalar(PLAIN ? Math.min(2.4, Math.max(1, dist * 0.0105 / 10.5)) : Math.min(5, Math.max(1, dist * (SMALL ? 0.026 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)));
+        const planeS = PLAIN ? 1 : Math.min(7, Math.max(1, dist * (SMALL ? 0.036 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)), planeW = 10.5 * planeS / dist / (2 * Math.tan(camera.fov * Math.PI / 360));   // the plane's width in screen heights
+        // the exhaust glow never grows past twice the plane's own width: a big red ball hides the aircraft it is meant to point at
+        // a sprite with sizeAttenuation off is about 4.9 screen heights per unit of scale: a glow twice the plane's width is 0.4 x planeW
+        gl.scale.setScalar(PLAIN ? (0.014 + 0.014 * far) * boost : Math.min((0.014 + 0.014 * far) * boost, Math.max(0.004, planeW * 0.4)));
+        g.scale.setScalar(PLAIN ? Math.min(2.4, Math.max(1, dist * 0.0105 / 10.5)) : planeS);
         const fl = g.userData.flash, flash = this.forceGlint ?? glintFlash(clock, e.ph);
         fl.material.opacity = far * flash * glintK;
         fl.visible = fl.material.opacity > 0.02 && e.state !== 'down';
-        fl.scale.setScalar(0.05 * (0.55 + 0.45 * flash));
+        fl.scale.setScalar(PLAIN ? 0.05 * (0.55 + 0.45 * flash) : Math.min(0.05 * (0.55 + 0.45 * flash), Math.max(0.004, planeW * 0.5)));
         g.position.fromArray(e.p);
         v.fromArray(e.v);
         if (v.lengthSq() > 1) g.lookAt(p.copy(g.position).sub(v));
@@ -380,7 +384,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       // the rim brightens as the reticle nears a fighter (visual only)
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
-      rimK.value += (((PLAIN ? 0.8 : 1.4) + (PLAIN ? 1.1 : 1.6) * near) * glintK - rimK.value) * Math.min(1, dt * 8 + 0.02);
+      rimK.value += (((PLAIN ? 0.8 : 1.4) + (PLAIN ? 1.1 : 1.6) * near) * (PLAIN ? glintK : Math.max(glintK, 0.75)) - rimK.value) * Math.min(1, dt * 8 + 0.02);
       let n = 0;
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];

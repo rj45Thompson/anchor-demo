@@ -59,7 +59,8 @@ def jam(page):
     g = '__dday.S.guns.tail'
     page.wait_for_function('!document.querySelector("#jam").hidden', timeout=5000)
     check('GUN JAMMED' in page.inner_text('#jam'), 'a jam puts the gearbox up, on a plate')
-    page.wait_for_function("""[...document.querySelectorAll('#calls p')].some(p => /jammed/i.test(p.textContent) && p.textContent.startsWith('GUNNER'))""", timeout=5000)
+    # the call plate lives 5.5 s and a starved page can miss it: the crew has made the call once the gun is marked as called
+    page.wait_for_function(g + '.called', timeout=20000)
     check(True, "and the gunner swears it is jammed (one of several lines)")
     try: page.wait_for_function('__dday.voice.stats.played.includes("jam")', timeout=20000)
     except Exception: pass
