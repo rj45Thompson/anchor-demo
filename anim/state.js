@@ -6,7 +6,10 @@ function invSmooth(w) { let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export class Machine {
-  constructor(actor, graph, notify = () => {}) { this.a = actor; this.g = graph; this.notify = notify; this.state = null; this.phase = 0; this.age = 0; this.landLeft = 0; this.last = null; this.stepAt = 0; }
+  constructor(actor, graph, notify = () => {}) { this.a = actor; this.g = graph; this.notify = notify; this.state = null; this.phase = 0; this.age = 0; this.landLeft = 0; this.last = null; this.stepAt = 0;
+    // M09 no twins: each actor has its own cadence (plus or minus 4 %) and starts its cycle at its own point
+    const sd = actor.seed, h = (n) => { const x = Math.sin((sd + n) * 12.9898) * 43758.5453; return x - Math.floor(x); };
+    this.rate = sd === undefined ? 1 : 1 + 0.04 * (2 * h(1) - 1); this.phase0 = sd === undefined ? 0 : h(2); this.phase = this.phase0; }
 
   // which state the inputs ask for: the transition list in the graph, first match wins
   pick(inp) {
@@ -32,6 +35,7 @@ export class Machine {
     if (want !== this.state) this.enter(want);
     this.age += dt;
     const st = this.g.states[this.state], a = this.a;
+    if (this.g.footLock !== false && a.footLock !== undefined) a.footLock = this.state === 'loco';   // M04: any game using the machine gets planted feet while it walks or runs
     if (st.type === 'arc') {
       const T = inp.flight || (2 * st.launch / st.gravity);
       this.base.t = st.takeoff + clamp(inp.t / Math.max(0.3, T), 0, 1) * (st.land - st.takeoff);
@@ -47,11 +51,11 @@ export class Machine {
     if (this.tr.back) { this.tr = {}; this.tr[W.clip] = this.base = a.play(W.clip, {fade: st.blend, speed: 0}); }
     const w = clamp((v - W.speed) / (R.speed - W.speed), 0, 1);   // 0 = walk, 1 = run
     const stride = ((1 - w) * W.speed * W.duration + w * R.speed * R.duration) * (globalThis.__strideK || st.strideScale || 1);
-    this.phase = (this.phase + Math.max(0.15, v) / stride * dt) % 1;
+    this.phase = (this.phase + Math.max(0.15, v) / stride * dt * this.rate) % 1;
     if (this.age < st.settle) { for (const k of Object.values(this.tr)) k.t = this.phase * k.clip.duration; return; }   // the entry fade finishes first
     const live = (name) => a.tracks.find((k) => k.clip.name === name);
     const need = [[W.clip, 1 - w], [R.clip, w]].filter(([, wt]) => wt > 0.001 || this.tr[W.clip] === undefined);
-    for (const [name] of need) { let k = live(name); if (!k) { k = a.play(name, {fade: 1, speed: 0}); k.age = 0; } this.tr[name] = k; }
+    for (const [name] of need) { let k = live(name); if (!k) { k = a.play(name, {fade: 1, speed: 0, cross: true}); k.age = 0; } this.tr[name] = k; }
     for (const name of [W.clip, R.clip]) if (!need.some((n) => n[0] === name)) { const k = live(name); if (k && a.tracks.length > 1) a.tracks.splice(a.tracks.indexOf(k), 1); delete this.tr[name]; }
     const tracks = a.tracks;
     if (tracks.length >= 2) {   // [base, top]: the top one carries the blend weight

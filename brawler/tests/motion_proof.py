@@ -4,7 +4,7 @@
 #   py -3 brawler/tests/motion_proof.py shots <out folder> off|on        a still every 0.25 s of the 8 s run
 import http.server, functools, os, socket, sys, threading, json, time
 from playwright.sync_api import sync_playwright
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+ROOT = os.path.abspath(os.environ.get('SERVE') or os.path.join(os.path.dirname(__file__), '..', '..'))
 class Q(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
     def log_message(self, *a): pass
@@ -14,7 +14,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, 
 SETUP = """async (on) => {
   const {CharMotion} = await import('/kit/charmotion.js');
   const S = window.__suds, view = S.view, g = S.g;
-  const cm = new CharMotion(window.THREE);
+  const cm = new CharMotion(window.THREE, window.__cmOpts || {});
   cm.on = !!on; window.__cm = cm;
   const orig = view.r.render.bind(view.r);
   const stat = window.__stat = {n: 0, cpu: 0, step: 0, frames: []};
@@ -40,7 +40,9 @@ def boot(pw, out=None, record=False, nstark=1, on=False, closeup=False):
     b = pw.chromium.launch(channel='chrome', args=['--disable-frame-rate-limit', '--disable-gpu-vsync'] if not record else [])
     kw = dict(viewport={'width': 844, 'height': 390}, device_scale_factor=int(os.environ.get('DSF', '1')), is_mobile=True, has_touch=True)
     if record: kw.update(record_video_dir=out, record_video_size={'width': 844, 'height': 390})
-    ctx = b.new_context(**kw); page = ctx.new_page()
+    ctx = b.new_context(**kw)
+    if os.environ.get('CM_TURN') == '0': ctx.add_init_script('window.__cmOpts = {turn: false}')
+    page = ctx.new_page()
     page.on('console', lambda m: print('console:', m.text[:200]) if m.type in ('error',) else None)
     page.on('pageerror', lambda e: print('pageerror:', str(e)[:300]))
     page.goto(f'http://127.0.0.1:{PORT}/brawler/?autostart=story&fighter=starch'); page.wait_for_timeout(1200)

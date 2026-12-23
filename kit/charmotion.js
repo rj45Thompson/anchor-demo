@@ -11,7 +11,7 @@
 export class CharMotion {
   constructor(THREE, opts = {}) {
     this.T = THREE;
-    this.o = Object.assign({turnHz: 16, attackTurnHz: 30, lag: 0.042, maxHem: 0.34, hemHz: [6.5, 9.5], hemDamp: [0.26, 0.34]}, opts);
+    this.o = Object.assign({turn: true, turnHz: 16, attackTurnHz: 30, lag: 0.042, maxHem: 0.34, hemHz: [6.5, 9.5], hemDamp: [0.26, 0.34]}, opts);
     this._v = new THREE.Vector3(); this._m3 = new THREE.Matrix3();
     this.on = true;
   }
@@ -77,8 +77,8 @@ export class CharMotion {
     // ---- turn: the view sets the facing in one go; ease the body round on its feet
     const target = info.yawTarget ?? root.rotation.y;
     if (st.yaw === null) st.yaw = target;
-    this._turn(st, target, dt, info.attack ? o.attackTurnHz : o.turnHz);
-    root.rotation.y = st.yaw;
+    if (!o.turn) { st.yaw = target; st._v = 0; st.turnRate = 0; }
+    if (o.turn) { this._turn(st, target, dt, info.attack ? o.attackTurnHz : o.turnHz); root.rotation.y = st.yaw; }
     // ---- the coat
     if (!st.coat || dt <= 0) { st.last = (st.last || new T.Vector3()).copy(root.position); return; }
     const vel = this._v.copy(root.position).sub(st.last || root.position).divideScalar(dt); vel.y = 0; st.last = (st.last || new T.Vector3()).copy(root.position);
