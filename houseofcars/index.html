@@ -12,7 +12,10 @@
 <meta property="og:title" content="3D Car Lot Demo (concept)">
 <meta property="og:description" content="Fly through the lot, read each car's real numbers, take a test drive. Unreal Engine cars on WebGPU. Unofficial concept.">
 <meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/houseofcars.jpg">
-<link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}</style>
+<link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}header .pill,header>button,#auto{background:rgba(10,12,16,.88)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;opacity:1!important;text-shadow:none!important}
+@media (pointer:coarse){#dftue{bottom:60px;left:150px}}
+#dsay{background:rgba(10,10,10,.95)!important}
+</style>
 <style>
 /* palette: the dealer's site's own colours, READ 2026-11-05 from houseofcars.com theme CSS (hstyles_minify.css: #f25827 x47, #c0370b x19, #0a0a0a x33, #101010 x46, #32393b x31, #fefefe x120); the tints (--accent-soft, --dim, --line, --panel) are the page's */
 :root{--accent:#f25827;--accent-dark:#c0370b;--bg:#0a0a0a;--bg2:#101010;--slate:#32393b;--ink:#fefefe;--accent-soft:#ff9b74;--panel:rgba(16,16,16,.9);--line:rgba(254,254,254,.13);--dim:#a3abb0;--read:#3fb27f;--derived:#d9a441;--absent:#d9534f;color-scheme:dark}
@@ -133,7 +136,7 @@ body.livebar:not(.liverun) #dpanel{display:none}   /* staged, its times blank: t
 #dlive.chat{z-index:46;top:8px;right:auto;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 16px);overflow:auto}
 #dlive.chat #dchat{display:flex;flex-direction:column}#dlive.chat #dchatf{order:-1;margin-bottom:6px}}
 /* UC-52.2 the first drive: the controls card at the top (clear of START) and the real controls ringed while it shows */
-#dftue{position:fixed;top:96px;left:12px;transform:none;z-index:41;width:min(270px,44vw);font-size:11px!important;padding:9px 14px 9px;border-radius:14px;background:rgba(10,12,16,.9);border:1px solid #ffd27a;box-shadow:0 10px 28px rgba(0,0,0,.6);font:600 12.5px/1.35 'Chakra Petch',sans-serif;color:#fff;pointer-events:auto}   /* its top: under the traction bar's word, measured (app.js showFtue) */
+#dftue{position:fixed;top:auto;bottom:64px;left:12px;transform:none;z-index:41;width:min(270px,44vw);font-size:11px!important;padding:9px 14px 9px;border-radius:14px;background:rgba(10,12,16,.9);border:1px solid #ffd27a;box-shadow:0 10px 28px rgba(0,0,0,.6);font:600 12.5px/1.35 'Chakra Petch',sans-serif;color:#fff;pointer-events:auto}   /* its top: under the traction bar's word, measured (app.js showFtue) */
 #dftue[hidden]{display:none}#dftue>b{display:block;font-size:14px;letter-spacing:.08em;color:#ffd27a;margin-bottom:4px;padding-right:90px;text-transform:uppercase}
 #dftue ul{margin:0;padding:0;list-style:none}#dftue li{margin:1px 0}#dftue li b{color:#ffd27a;letter-spacing:.06em;margin-right:6px}
 #dftuego{position:absolute;top:7px;right:10px;padding:5px 14px;font:inherit;font-weight:800;color:#0a0a0a;background:#ffd27a;border:0;border-radius:8px;cursor:pointer}
@@ -310,7 +313,7 @@ body.clutchmode #dgate{display:block;position:fixed;left:14px;bottom:44px;width:
 #dstart,.bigact{display:block;pointer-events:auto;cursor:pointer;font:900 clamp(26px,5.4vmin,52px)/1 'Chakra Petch',sans-serif;letter-spacing:.12em;color:#fff;background:var(--accent);border:2px solid #ffb38f;border-radius:999px;padding:clamp(16px,2.6vmin,26px) clamp(34px,6vmin,64px);box-shadow:0 0 0 6px rgba(242,88,39,.25),0 12px 40px rgba(0,0,0,.55);animation:dpulse 1.6s ease-in-out infinite}
 #dstart small,.bigact small{display:block;margin-top:6px;font-size:.3em;letter-spacing:.24em;opacity:.85}
 @keyframes dpulse{50%{box-shadow:0 0 0 14px rgba(242,88,39,.08),0 12px 40px rgba(0,0,0,.55)}}
-#dstart{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:30}#dstart[hidden],#dfail[hidden]{display:none}
+#dstart{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%) scale(.72);z-index:30}#dstart[hidden],#dfail[hidden]{display:none}
 #dfail{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:30;display:flex;flex-direction:column;align-items:center;text-align:center}
 #dfail b{font:900 clamp(72px,17vmin,190px)/1 'Chakra Petch',sans-serif;letter-spacing:.08em;color:#ff3b30;text-shadow:0 0 34px rgba(255,59,48,.6),0 6px 24px rgba(0,0,0,.85)}
 #dfail p{margin:8px 0 22px;font-size:clamp(12px,2vmin,16px);font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffb4ad;text-shadow:0 2px 8px #000}
@@ -639,6 +642,18 @@ html body.dragmode #fsBack{border:solid transparent!important;border-width:6px 1
 @media (pointer:fine){html.dragonly #dhow{left:114px}html.dragonly #ggarage{left:184px}}
 @media (pointer:coarse){body:not(.dragmode) #prev,body:not(.dragmode) #next,body:not(.dragmode) #drive,body:not(.dragmode) #walk{min-width:44px;min-height:44px}button.sw{width:28px!important;height:28px!important}}
 @media (pointer:coarse) and (orientation:portrait){body:not(.inrun) header{padding-top:env(safe-area-inset-top);gap:6px}body:not(.inrun) header #renderer,body:not(.inrun) header #quality{display:none!important}body:not(.inrun) header #mute,body:not(.inrun) header #motion{min-height:36px}body:not(.inrun) #salechat{top:calc(env(safe-area-inset-top) + 92px)!important}}
+
+/* 12-23 day v2: plates and places */
+header .pill,header>button,#auto{background:rgba(10,12,16,.9)!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;opacity:1!important}
+#dsay{background:rgba(10,10,10,.96)!important}
+#dftue{top:auto!important;bottom:64px!important;left:12px!important;transform:none!important;width:min(270px,44vw)!important;font-size:11px!important}
+@media (pointer:coarse){#dftue{bottom:60px!important;left:150px!important}}
+#dstart{top:58%!important}
+body:has(#dstart:not([hidden])) #dkeys,body:has(#dftue:not([hidden])) #dkeys{display:none!important}
+body:has(#dstart:not([hidden])) #dtimes{display:none!important}
+#dpanel{background:rgba(10,12,16,.92)!important;padding:8px 12px!important;border-radius:8px!important;color:#fff!important}
+body:has(#dstart:not([hidden])) #dpanel{display:none!important}
+@media (max-height:500px) and (orientation:landscape){#dsay{top:6px!important;right:44px!important;max-width:30vw!important;font-size:10.5px!important;padding:4px 8px!important}}
 </style>
 <div id="rotate" role="alert"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="30" y="10" width="36" height="76" rx="7" fill="none" stroke="#f25827" stroke-width="4"/><circle cx="48" cy="77" r="3" fill="#f25827"/></svg><b>Turn your phone sideways</b><span id="rotatew">This game is for a phone held sideways, like a steering wheel.</span><button type="button" id="ranyway">Play anyway</button><a href="../">&larr; All projects</a></div>
 <script>(function () {   // upright is allowed once the player says so (kept on this device); the drag race alone has its own button (dragrace/touch.js)

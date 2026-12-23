@@ -1189,10 +1189,19 @@ async function buildTrack() {
   const sky = physicalSky(renderer, dir, 0.32, TRACK.landscape_material.ground_col);   // fx.js; see AUTHORED: sky; UC-37.2 the ground in the probe
   sky.mesh.name = 'page-sky'; sky.mesh.frustumCulled = false; sky.mesh.renderOrder = -1;
   scene.add(sky.mesh); mark('bt sky'); await nextFrame();
-  scene.environment = sky.env; scene.environmentIntensity = 0.8;
-  scene.fog = new THREE.Fog(0xb9cbdc, 160, 2200);                           // haze (AUTHORED): distance reads as distance
-  const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x4a4036, 0.7); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
+  if (!NIGHT_ON) {   // 12-23 day v2: a few soft clouds in a ring high above the strip (sprites, no assets)
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g2 = c.getContext('2d'); const gr = g2.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.5, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
+    const ct = new THREE.CanvasTexture(c); let sd = 7; const rd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const clouds = new THREE.Group(); clouds.name = 'page-clouds';
+    for (let i = 0; i < 26; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })); const a2 = rd() * Math.PI * 2, rr = 900 + rd() * 900;
+      sp.position.set(Math.cos(a2) * rr, 280 + rd() * 260, Math.sin(a2) * rr); sp.scale.set(420 + rd() * 520, 150 + rd() * 120, 1); sp.renderOrder = -1; clouds.add(sp); }
+    scene.add(clouds); scene.userData.clouds = clouds;
+  }
+  scene.environment = sky.env; scene.environmentIntensity = 1.05;
+  scene.fog = new THREE.Fog(0xcfe2f4, 380, 3000);                         // haze, lighter and further (12-23 day v2: the picture was grey)                           // haze (AUTHORED): distance reads as distance
+  const hemi = new THREE.HemisphereLight(0xd6e6ff, 0x6a6052, 0.95); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffecc8, 4.4);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 400 });
   scene.add(sun, sun.target);
@@ -1610,7 +1619,7 @@ function tickRace(dt) {
   // the sun's shadow and the sky follow the car
   const cp = toThreePoint(r.v.pos);
   if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0], cp[1], cp[2]);   // ?night
-  trackView.sky.position.copy(cam.position);
+  trackView.sky.position.copy(cam.position); if (trackView.scene.userData.clouds) trackView.scene.userData.clouds.position.set(cam.position.x, 0, cam.position.z);
   trackView.sun.target.position.set(cp[0], cp[1], cp[2]);
   trackView.sun.position.set(cp[0] - trackView.sunDir[0] * 1.5, cp[1] - trackView.sunDir[1] * 1.5, cp[2] - trackView.sunDir[2] * 1.5);
   // HUD: UI_Vehicle (speed, gear), UI_Timetrial (time, best), UI_Start (countdown); the drawing is hud.js
@@ -1687,6 +1696,14 @@ function buildDragStrip(scene) {
   const ct = new THREE.CanvasTexture(check); ct.colorSpace = THREE.SRGBColorSpace;
   const fin = new THREE.Mesh(new THREE.PlaneGeometry(2, W - 0.8), new THREE.MeshStandardNodeMaterial({ map: ct, roughness: 0.7 }));
   fin.rotation.x = -Math.PI / 2; fin.position.set(Q, 0.012, 0); g.add(fin);                                           // the finish, checkered
+  if (!NIGHT_ON) asphalt.material.color.multiplyScalar(1.7);          // 12-23 day v2: lighter asphalt
+  { // rubber laid down by the cars' tyres on the first 140 m of both lanes and the painted start boxes (white, behind the line)
+    const rc = document.createElement('canvas'); rc.width = 256; rc.height = 8; const rg = rc.getContext('2d'); const lg = rg.createLinearGradient(0, 0, 256, 0);
+    lg.addColorStop(0, 'rgba(10,10,12,.62)'); lg.addColorStop(0.35, 'rgba(10,10,12,.4)'); lg.addColorStop(1, 'rgba(10,10,12,0)'); rg.fillStyle = lg; rg.fillRect(0, 0, 256, 8);
+    const rt = new THREE.CanvasTexture(rc), rmat = new THREE.MeshBasicNodeMaterial({ map: rt, transparent: true, depthWrite: false, fog: false });
+    for (const zc of [-W / 4, W / 4]) for (const off of [-0.95, 0.95]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(150, 0.42), rmat); m.rotation.x = -Math.PI / 2; m.position.set(70, 0.016, zc + off); m.renderOrder = 1; g.add(m); }
+    for (const zc of [-W / 4, W / 4]) { line(-6.2, 0.2, zc - 1.5, 0.14); line(-6.2, 0.2, zc + 1.5, 0.14); line(-6.2, -6.06, zc, 3.14); }
+  }
   // the finish gantry and the distance boards
   const post = (x, z, h) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, h, 10), mat(0x9aa0a6, 0.4)); p.position.set(x, h / 2, z); p.castShadow = true; g.add(p); };
   post(Q, -W / 2 - 1, 7); post(Q, W / 2 + 1, 7);
@@ -1718,7 +1735,8 @@ function buildDragStrip(scene) {
     heads.setMatrixAt(i * 2 + j, m4.makeTranslation(x, STRIP.pole_h_m - 0.1, z - side * 0.7));   // the lamp leans out over the strip
   }
   poles.castShadow = true; g.add(poles, heads);
-  const crowdKit = buildStands(THREE, g, { poleY: STRIP.pole_y_m, phone: LO_CARS });   // 12-23: stands with a crowd and phone flashes on both sides, outside the poles
+  const crowdKit = buildStands(THREE, g, { poleY: STRIP.pole_y_m, phone: LO_CARS, figures: true });
+  const pFigs = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => crowdKit.loadFigures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), new URL('../swarmbreak/models/', import.meta.url).href)).then((k) => { if (k) k.forEach((m) => { m.userData.fig = true; }); }).catch((e) => console.warn('drag: the crowd figures did not load', e));   // 12-23: stands with a crowd and phone flashes on both sides, outside the poles
   window.HOC.crowd = crowdKit;
   if (NIGHT_ON) { const spots = []; for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) spots.push({ x: i * STRIP.pole_every_m, z: side * (W / 2 - 2.5) }); nightDecals(THREE, g, spots); trackView.scene.userData.carLight = carLight(THREE, trackView.scene); }   // ?night: pools and streaks of lamp light on the wet road
   // the tree: a post between the lanes behind the start line; each lamp an unlit and a lit material, swapped by the run
@@ -1785,7 +1803,7 @@ function buildDragStrip(scene) {
   // the smoke, the glows and the lamps' lit material are not drawn until the run needs them, so the warm-up would never build them: shown
   // for it (the smoke with nothing in it; behind the loading screen), then put back (tickDrag sets the lamps every frame)
   const warmFx = (on) => { smoke.mesh.visible = on; for (const L of Object.values(lamps)) { for (const h of L.halos) h.visible = on; for (const m of L.list) m.material = on ? L.on : L.off; } };
-  return { group: g, lamps, smoke, halo, warmFx, ready: Promise.all([pLights, pModels]) };   // ready: the start lights, gantry, poles and trees are in the strip (the warm-up waits for them)
+  return { group: g, lamps, smoke, halo, warmFx, ready: Promise.all([pLights, pModels, pFigs]) };   // ready: the start lights, gantry, poles and trees are in the strip (the warm-up waits for them)
 }
 function setLamp(dv, name, lit) { const L = dv.lamps[name]; for (const m of L.list) m.material = lit ? L.on : L.off; for (const h of L.halos) h.visible = lit; }   // UC-44.4 its glow with it
 // the track's own pieces hide while the strip shows, and come back as they were
@@ -1799,7 +1817,7 @@ function setDragScene(on) {
 }
 const dragTimeRows = [['rt', 'Reaction'], ['sixty', '60 ft'], ['kmh100', '0-100 km/h'], ['eighth', '1/8 mile'], ['quarter', '1/4 mile']];
 // UC-38 the rivals' cars, in the lot's order (rivals.js DRIVERS has one for each), and how many strips have been entered from the lot
-const RIVAL_CARS = LISTINGS.cars.map((c) => c.key).filter((k) => DRIVERS[k]);
+const RIVAL_CARS = Object.keys(DRIVERS);   // the four generic cars (12-23)
 let rivalN = 0;
 function garageWins() { try { const s = JSON.parse(localStorage.getItem('dragrace.garage.v1')); return s && s.wins > 0 ? s.wins | 0 : 0; } catch (e) { return 0; } }   // dragrace/garage.js SAVE_KEY
 // dragstory/ UC-DS step 4: the chapter's rival, leaving its reaction after the green, the same jitter as the lot's rivals
@@ -2363,7 +2381,7 @@ function tickDrag(dt) {
   const cp = toThreePoint(v.pos);
   if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0], cp[1], cp[2]);   // ?night
   if (window.HOC.crowd) window.HOC.crowd.tick(performance.now() / 1000);
-  trackView.sky.position.copy(cam.position);
+  trackView.sky.position.copy(cam.position); if (trackView.scene.userData.clouds) trackView.scene.userData.clouds.position.set(cam.position.x, 0, cam.position.z);
   trackView.sun.target.position.set(cp[0], cp[1], cp[2]);
   trackView.sun.position.set(cp[0] - trackView.sunDir[0] * 1.5, cp[1] - trackView.sunDir[1] * 1.5, cp[2] - trackView.sunDir[2] * 1.5);
   // the cluster: speed, gear, tach, and the shift light for the gear the car is in
