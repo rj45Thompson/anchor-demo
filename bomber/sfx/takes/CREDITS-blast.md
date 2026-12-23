@@ -18,3 +18,5 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | pickup-1.mp3 | 0.50 | -21.0 | -3.9 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Menu Confirm.wav; coin_1.ogg |
 | pickup-2.mp3 | 0.42 | -21.0 | -3.5 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Menu Confirm.wav; coin_1.ogg |
 | pickup-3.mp3 | 0.37 | -21.0 | -4.4 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Menu Confirm.wav; coin_1.ogg |
+
+blast-3, blast-5 (here) and minebot pirate_die-3: a synthesised sub-bass sine layer (38-78 Hz sweep, own work) was added after the build to restore the low end (audio-review/muff, 12-22).
