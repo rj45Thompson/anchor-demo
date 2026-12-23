@@ -647,7 +647,7 @@ export class View {
     this.scene = new T.Scene();
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
     // night: a cold fill, a sodium key light from the left and a magenta rim from the right; soft shadows where the machine can afford them
-    this.scene.add(new T.HemisphereLight(0x5c6da6, 0x241626, 0.6));
+    this.scene.add(new T.HemisphereLight(0x78b4ff, 0x9a2f7a, 0.82));   // cold from the shop windows above, magenta from the alley below: dark fighters stay readable against dark walls (no extra light pass)
     const rim = this.rim = new T.DirectionalLight(0xff3b8a, 0.5); rim.position.set(6, 4, 2); rim.target.position.set(0, 1, 2);
     if (!this.touch) this.scene.add(rim, rim.target);   // a second light is a second pass over every pixel: not on a phone
     const sun = this.sun = new T.DirectionalLight(0xffb066, 0.88); sun.position.set(-5, 9, 7);
@@ -868,7 +868,8 @@ export class View {
       if (f.flash > 0.11 && !p.flashOn) { p.flashOn = true; p.flashLeft = 2 / 60; } else if (f.flash <= 0) p.flashOn = false;
       p.flashLeft = Math.max(0, (p.flashLeft || 0) - Math.max(dt, 1 / 120));   // the pale tint lasts two frames, not the whole hit-stop
       const fl = p.flashLeft > 0 ? 0.75 : 0;
-      for (const m of p.mats) m.emissive?.setRGB(fl * 0.35, fl * 0.12, fl * 0.1);
+      const lift = f.team === 1 ? 0.05 : 0.03;   // a little self-light, foes a touch lighter
+      for (const m of p.mats) m.emissive?.setRGB(lift + fl * 0.35, lift + fl * 0.12, lift * 1.2 + fl * 0.1);
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(f.team === 0 && f.inv > 0 && f.state !== 'getup' && Math.floor(time * 10) % 3 === 0);
     }
     for (const [id, p] of this.puppets) if (!seen.has(id)) { dropPuppet(this.scene, p); this.puppets.delete(id); }

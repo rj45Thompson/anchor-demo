@@ -348,3 +348,8 @@ body.fresh #touch { opacity: 0; }
 @media (orientation: portrait) { #helpline { bottom: 236px; } }
 #foe b { background: rgba(8, 8, 14, .74); padding: 1px 10px 2px; display: inline-block; }
 @media (pointer: coarse) and (orientation: landscape) { #pads .mv:not(.down), #pads [data-pad=jump]:not(.down), #pads [data-pad=block]:not(.down) { opacity: .86; } }
+
+/* upright: one line of hint right above the pad, "go in" low in the middle instead of over a foe's name, larger speech bubbles */
+@media (orientation: portrait) { #helpline { bottom: 196px; max-width: 94vw; white-space: nowrap; font-size: 14px; } #prompt { top: auto; bottom: 236px; } .say { font-size: 17px; max-width: 280px; padding: 9px 12px 10px; } }
+@media (pointer: coarse) and (orientation: landscape) { #prompt { top: auto; bottom: 70px; } }
+#closeBtn[hidden], #prompt[hidden] { display: none !important; }

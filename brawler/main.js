@@ -801,7 +801,7 @@ function helpLine(dt) {
   if (on) { if (p.state === 'walk') helpMove += dt; if (helpMove > 0.8) helpTick('move'); if (p.state === 'block') helpTick('block'); }
   if (g.area !== helpArea) { if (helpArea && helpStage < 1) { helpStage++; helpShown = {}; } helpArea = g.area; }   // each line is up for 6 s, and once more after the next street
   let next = on && STEPS.find(([k]) => !helpDone.has(k));
-  if (next) { helpShown[next[0]] = (helpShown[next[0]] || 0) + dt; if (helpShown[next[0]] > 6) next = null; }
+  if (next) { helpShown[next[0]] = (helpShown[next[0]] || 0) + dt; if (helpShown[next[0]] > 3) next = null; }
   el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next);
 }
 function handle(events) {
@@ -859,6 +859,7 @@ function hud(dt) {
     b.classList.toggle('low', k < 0.3);
   });
   // one combo from going down: the edges of the screen say so, because nobody watches a health bar mid-fight
+  { const near = g.fighters.some((f) => f.team !== 0 && f.state !== 'ko' && Math.abs(f.x - g.players[0].x) < 4.5); $('#closeBtn').hidden = !(view.close || near); }   // the close-up button is only there when there is something to close in on
   const mine = net?.role === 'guest' ? g.players.slice(1) : g.players;
   document.body.classList.toggle('danger', mode === 'play' && mine.some((p) => p.state !== 'ko' && !p.away && p.hp < C.maxHp(p) * 0.25));
   $('#money b').textContent = g.money;

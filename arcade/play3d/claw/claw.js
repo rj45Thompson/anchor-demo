@@ -41,7 +41,11 @@ const LIP = 0.055;                                 // the clear lip round the ho
 slab(0.008, LIP, (ZF - HOLE.z0) / 2, HOLE.x1, FLOOR + LIP, (ZF + HOLE.z0) / 2); slab((HOLE.x1 + X) / 2, LIP, 0.008, (HOLE.x1 - X) / 2, FLOOR + LIP, HOLE.z0);
 const lipM = new T.MeshPhysicalMaterial({color: 0x8ff3ff, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false});
 for (const [w, d, x, z] of [[0.012, ZF - HOLE.z0, HOLE.x1, (ZF + HOLE.z0) / 2], [HOLE.x1 + X, 0.012, (HOLE.x1 - X) / 2, HOLE.z0]]) { const m = new T.Mesh(new T.BoxGeometry(w, LIP * 2, d), lipM); m.position.set(x, FLOOR + LIP, z); scene.add(m); }
-const dark = new T.Mesh(new T.PlaneGeometry(HOLE.x1 + X, ZF - HOLE.z0), new T.MeshBasicMaterial({color: 0x07030a})); dark.rotation.x = -Math.PI / 2; dark.position.set((HOLE.x1 - X) / 2, FLOOR + 0.004, (ZF + HOLE.z0) / 2); scene.add(dark);
+// the chute: a lit shaft that goes down, a gold rim and arrows that run into it (it was a plain black square, and read as a hole in the picture)
+const chuteT = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); for (let i = 0; i < 9; i++) { const k = i / 8, d = k * 62; g.fillStyle = `rgb(${Math.round(255 - 165 * k)},${Math.round(120 - 95 * k)},${Math.round(190 - 60 * k)})`; g.fillRect(d, d, 256 - 2 * d, 256 - 2 * d); } g.strokeStyle = 'rgba(60,8,70,.55)'; g.lineWidth = 3; for (const [x, y, u, v] of [[0, 0, 62, 62], [256, 0, 194, 62], [0, 256, 62, 194], [256, 256, 194, 194]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(u, v); g.stroke(); } g.strokeStyle = '#ffd23f'; g.lineWidth = 16; g.strokeRect(8, 8, 240, 240); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; })();
+const dark = new T.Mesh(new T.PlaneGeometry(HOLE.x1 + X, ZF - HOLE.z0), new T.MeshBasicMaterial({map: chuteT})); dark.rotation.x = -Math.PI / 2; dark.position.set((HOLE.x1 - X) / 2, FLOOR + 0.004, (ZF + HOLE.z0) / 2); scene.add(dark);
+const arrowT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = '#fff3b0'; g.lineWidth = 20; g.lineJoin = g.lineCap = 'round'; for (const y of [26, 68]) { g.beginPath(); g.moveTo(26, y); g.lineTo(64, y + 32); g.lineTo(102, y); g.stroke(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+const arrow = new T.Mesh(new T.PlaneGeometry(0.13, 0.13), new T.MeshBasicMaterial({map: arrowT, transparent: true, depthWrite: false, toneMapped: false})); arrow.rotation.x = -Math.PI / 2; arrow.position.set(dark.position.x, FLOOR + 0.008, dark.position.z); scene.add(arrow);
 const SEED = +new URLSearchParams(location.search).get('seed') >>> 0; let rs = SEED;   // ?seed=N deals the same pile to a friend (Grab Night's challenge)
 const rnd = SEED ? () => ((rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296) : Math.random;
 const prizes = [];
@@ -206,7 +210,7 @@ function win(p) {
   if (prize) scene.remove(prize.o);
   prize = {o: p.o, t: 0, k: p.k};
 }
-loop((dt, now) => { HALL?.tick(now);
+loop((dt, now) => { HALL?.tick(now); { const u = (now * 0.9) % 1; arrow.position.z = dark.position.z - 0.03 + 0.06 * u; arrow.material.opacity = Math.sin(u * Math.PI) * 0.9; }
  
   st += dt;
   const k = input(), sp = 0.42;

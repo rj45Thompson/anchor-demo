@@ -66,7 +66,10 @@ export function nightDecals(THREE, parent, spots) {
   pools.renderOrder = streaks.renderOrder = 2; pools.frustumCulled = streaks.frustumCulled = false; pools.name = streaks.name = 'night-light';
   parent.add(pools, streaks); return { pools, streaks };
 }
-// one soft light that rides with the player's car, so the paint and the rim lights have something to catch
+// lights that ride with the player's car (one Group, app.js moves it): a soft warm one above, a magenta and a cyan one low at its flanks, so black paint
+// shows its shape (the specular line along the body) instead of vanishing in the dark
 export function carLight(THREE, scene) {
-  const l = new THREE.PointLight(0xfff0d8, 30, 18, 2); scene.add(l); return l;
+  const g = new THREE.Group(), add = (color, k, d, x, y, z) => { const l = new THREE.PointLight(color, k, d, 2); l.position.set(x, y, z); g.add(l); };
+  add(0xfff0d8, 8, 12, -1.5, 3.2, 0); add(0xff2fa0, 16, 9, -0.5, 1.1, 2.6); add(0x20d8ff, 16, 9, -0.5, 1.1, -2.6);
+  scene.add(g); return g;
 }

@@ -1608,7 +1608,7 @@ function tickRace(dt) {
   cam.updateProjectionMatrix();
   // the sun's shadow and the sky follow the car
   const cp = toThreePoint(r.v.pos);
-  if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0] - 2.5, cp[1] + 3.2, cp[2] + 1.5);   // ?night
+  if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0], cp[1], cp[2]);   // ?night
   trackView.sky.position.copy(cam.position);
   trackView.sun.target.position.set(cp[0], cp[1], cp[2]);
   trackView.sun.position.set(cp[0] - trackView.sunDir[0] * 1.5, cp[1] - trackView.sunDir[1] * 1.5, cp[2] - trackView.sunDir[2] * 1.5);
@@ -2355,7 +2355,7 @@ function tickDrag(dt) {
   cam.updateProjectionMatrix();
   $('drag').classList.toggle('running', run.leave !== null);   // UC-35.6: the tree steps back once the car has left
   const cp = toThreePoint(v.pos);
-  if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0] - 2.5, cp[1] + 3.2, cp[2] + 1.5);   // ?night
+  if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0], cp[1], cp[2]);   // ?night
   trackView.sky.position.copy(cam.position);
   trackView.sun.target.position.set(cp[0], cp[1], cp[2]);
   trackView.sun.position.set(cp[0] - trackView.sunDir[0] * 1.5, cp[1] - trackView.sunDir[1] * 1.5, cp[2] - trackView.sunDir[2] * 1.5);
