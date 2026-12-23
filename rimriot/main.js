@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
+import { standsKit } from '../gameui/stands.js';
 import { helpLine } from '../gameui/helpline.js';
 import { friend } from '../gameui/friend.js';
 import { again } from '../gameui/again.js';
@@ -29,7 +30,7 @@ const wallTex = tex(512, 256, (x, w, h) => { const gr = x.createLinearGradient(0
   for (let i = 0; i < 12; i++) { x.fillStyle = ['#e0a82e', '#c8452a', '#e8dcc0'][i % 3]; x.beginPath(); const px = 20 + i * 42; x.moveTo(px, 10); x.lineTo(px + 30, 10); x.lineTo(px + 15, 56); x.fill(); }
   for (let r2 = 0; r2 < 5; r2++) for (let c2 = 0; c2 < 28; c2++) { x.fillStyle = (r2 + c2) % 2 ? '#3a3560' : '#2a2650'; x.fillRect(c2 * 18, 96 + r2 * 10, 18, 10); x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(c2 * 18 + 6, 98 + r2 * 10, 5, 4); }
   x.fillStyle = '#8a3b22'; x.fillRect(0, 170, w, 86); for (let k = 0; k < 16; k++) { x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(k * 32, 170, 2, 86); } x.fillStyle = '#e0a82e'; x.fillRect(0, 166, w, 5); });
-const WALL = { w: 22, h: 6.4, z: -8, mat: 0.248 }, CT = 14, CZ = WALL.z - 0.2;   // the crowd picture, repeated so it reaches past a wide screen; the bottom `mat` share is the padded wall, which stands still while the crowd jumps. CT: the painted court, metres each way, from CZ forward
+const WALL = { z: -8 }, CT = 14, CZ = WALL.z - 0.2;   // CT: the painted court, metres each way, from CZ forward
 const lanesArt = [];
 // the painted court: planks (a picture when it has loaded, drawn ones before), then the key, the free-throw circle, the three-point arc and the baseline, with the grain worn through the paint
 function paintCourt(img) {
@@ -38,41 +39,31 @@ function paintCourt(img) {
     x.strokeStyle = 'rgba(250,244,230,.9)'; x.lineWidth = 0.07 * S; x.strokeRect(cx - 1.5 * S, base, 3 * S, 4.3 * S); x.beginPath(); x.arc(cx, base + 4.3 * S, 1.5 * S, 0, 7); x.stroke(); x.beginPath(); x.arc(cx, hoopY, 0.9 * S, 0, Math.PI); x.stroke(); x.beginPath(); x.moveTo(0, base); x.lineTo(w, base); x.stroke(); x.beginPath(); x.arc(cx, hoopY, 3.7 * S, 0, Math.PI); x.stroke();
     let q2 = 11; const rn = () => (q2 = (q2 * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 240; i++) { x.strokeStyle = `rgba(${rn() < 0.5 ? '255,236,200' : '50,24,8'},${0.05 + rn() * 0.1})`; x.lineWidth = 1 + rn() * 2; const a = rn() * w, b = rn() * h, l = 8 + rn() * 60, an = rn() * 6.3; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(an) * l, b + Math.sin(an) * l); x.stroke(); } });
 }
-const courtMat = new T.MeshStandardMaterial({ map: paintCourt(null), roughness: 0.42 }), wallMat = new T.MeshBasicMaterial({ map: wallTex, color: 0xd6d6e0 }), poleMat = new T.MeshStandardMaterial({ color: 0x1c1f2c, roughness: 0.5, metalness: 0.5 });
+const courtMat = new T.MeshStandardMaterial({ map: paintCourt(null), color: 0xb39a86, roughness: 0.42, transparent: true, opacity: 0.84 }), poleMat = new T.MeshStandardMaterial({ color: 0x1c1f2c, roughness: 0.5, metalness: 0.5 });
 const flashT = tex(64, 64, (x) => { const g2 = x.createRadialGradient(32, 32, 1, 32, 32, 31); g2.addColorStop(0, '#fff'); g2.addColorStop(0.25, 'rgba(255,250,230,.8)'); g2.addColorStop(1, 'rgba(255,250,230,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); });
-const rowU = { uT: { value: 0 } };
-// one layer of the picture from height y0 to y1 (shares of the wall). fade > 0: its top edge melts into the row behind. Crowd rows wave in the vertex shader, each out of step with the others
-function slice(y0, y1, fade, ph) {
-  const g2 = new T.PlaneGeometry(WALL.w, WALL.h * (y1 - y0), fade == null ? 1 : 60, fade ? 2 : 1), uv = g2.attributes.uv, po = g2.attributes.position; if (fade == null) { for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) - 0.5) * 2 + 0.5, y0 + uv.getY(k) * (y1 - y0)); return { m: new T.Mesh(g2, wallMat) }; }
-  const col = new Float32Array(uv.count * 4).fill(1); for (let k = 0; k < uv.count; k++) { let v = uv.getY(k); if (fade && v === 0.5) { v = 1 - fade / (y1 - y0); po.setY(k, (v - 0.5) * WALL.h * (y1 - y0)); } if (fade && v === 1) col[k * 4 + 3] = 0; uv.setXY(k, (uv.getX(k) - 0.5) * 2 + 0.5, y0 + v * (y1 - y0)); }
-  g2.setAttribute('color', new T.BufferAttribute(col, 4)); const u = { ...rowU, uJ: { value: 0 }, uS: { value: 0 }, uP: { value: ph } }, mt = wallMat.clone(); mt.transparent = !!fade; mt.vertexColors = true; mt.depthWrite = !fade; crowdMats.push(mt);
-  mt.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = 'uniform float uT, uJ, uS, uP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    transformed.y += (uv.y < 0.25 ? 0.0 : 1.0) * (0.022 * sin(uT * 2.1 + position.x * 0.8 + uP) + uJ * 0.26 * abs(sin(uT * 8.5 + position.x * 1.1 + uP * 2.0)) - uS * (0.5 + 0.1 * sin(position.x * 1.7 + uP)));`); }; mt.customProgramCacheKey = () => 'rim-crowd';
-  const m = new T.Mesh(g2, mt); m.renderOrder = fade ? 1 : 0; return { m, u };
-}
-const crowdMats = [];
+const makeStands = await standsKit(loader, { base: '../', front: -4.6 }), FRONT = -4.6;
 const poolT = tex(128, 128, (x) => { const q2 = x.createRadialGradient(64, 64, 6, 64, 64, 63); q2.addColorStop(0, 'rgba(8,8,26,.86)'); q2.addColorStop(0.5, 'rgba(8,8,26,.66)'); q2.addColorStop(1, 'rgba(8,8,26,0)'); x.fillStyle = q2; x.fillRect(0, 0, 128, 128); });
+const wingM = floor.material.clone(); wingM.map = floor.material.map.clone(); wingM.map.repeat.set(2, 2); wingM.color.set(0xb39a86); wingM.transparent = true; wingM.opacity = 0.84;
 function arena(X) {
-  const rows = [slice(WALL.mat, 1, 0, 0), slice(WALL.mat, 0.8, 0.07, 1.9), slice(WALL.mat, 0.49, 0.05, 4.1)]; rows.forEach((q2, k) => { q2.m.position.set(X, WALL.h * (WALL.mat + [1, 0.8, 0.49][k]) / 2, WALL.z - 0.06 + k * 0.02); q2.m.frustumCulled = false; scene.add(q2.m); });
-  const mat = slice(0, WALL.mat).m; mat.position.set(X, WALL.h * WALL.mat / 2, WALL.z + 0.05); scene.add(mat);
-  const court = new T.Mesh(new T.PlaneGeometry(CT, CT), courtMat); court.rotation.x = -Math.PI / 2; court.position.set(X, 0.01, CZ + CT / 2); scene.add(court);
+  const st = makeStands(scene, X);
+  floor.visible = false; for (const sx of [-1, 1]) { const w = new T.Mesh(new T.PlaneGeometry(12, CT), wingM); w.rotation.x = -Math.PI / 2; w.position.set(X + sx * (CT / 2 + 6), 0.01, CZ + CT / 2); w.renderOrder = -2; scene.add(w); }   // plain planks left and right of the painted court
+  const court = new T.Mesh(new T.PlaneGeometry(CT, CT), courtMat); court.rotation.x = -Math.PI / 2; court.position.set(X, 0.01, CZ + CT / 2); court.renderOrder = -2; scene.add(court);
   for (const sx of [-0.42, 0.42]) { const a = new T.Vector3(X + sx, 2.95, -0.7), b = new T.Vector3(X + sx * 0.8, 6.6, -2.6), arm = new T.Mesh(new T.CylinderGeometry(0.035, 0.05, a.distanceTo(b), 10), poleMat); arm.position.copy(a).lerp(b, 0.5); arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(arm); }   // the board hangs from the roof
-  const pool = new T.Mesh(new T.PlaneGeometry(9, 6.2), new T.MeshBasicMaterial({ map: poolT, transparent: true, depthWrite: false })); pool.position.set(X, 3.5, WALL.z + 0.12); pool.renderOrder = 2; scene.add(pool);   // the crowd behind the hoop is in the dark, so the shot is the brightest thing
+  const pool = new T.Mesh(new T.PlaneGeometry(6.5, 4.6), new T.MeshBasicMaterial({ map: poolT, transparent: true, depthWrite: false })); pool.position.set(X, 3.15, FRONT + 0.4); pool.renderOrder = 2; scene.add(pool);   // the crowd behind the hoop is in the dark, so the shot is the brightest thing
   const cross = new T.Mesh(new T.BoxGeometry(0.95, 0.07, 0.07), poleMat); cross.position.set(X, 3.7, -1.1); scene.add(cross);
   const fl = Array.from({ length: 14 }, () => { const m = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: flashT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); m.visible = false; scene.add(m); return m; });
-  lanesArt.push({ X, rows, fl });
+  lanesArt.push({ X, ...st, fl });
 }
 // the house is dark while you aim, the lights come up on a make and go right down on a miss
 // the crowd: three rows that sway out of step, jump on a make (higher on a streak), sink on a miss; phones flash on a swish
 function crowdTick(i, rg, now) {
-  const A = lanesArt[i], hot = rg.hot, e = Math.max(0, 1 - hot / (1.1 + 0.5 * rg.fire)); rowU.uT.value = now / 1000; const sad = now - (rg.sadAt ?? -1e9) < 1300 ? 1 : 0;
-  A.rows.forEach((q2, k) => { q2.u.uJ.value = e * (1 + 0.5 * rg.fire) * [0.8, 1, 0.9][k]; q2.u.uS.value += (sad * [0.45, 1, 1][k] - q2.u.uS.value) * 0.12; q2.m.material.color.copy(wallMat.color).multiplyScalar((0.42 + 0.9 * Math.min(1, e * 1.6)) * (1 - 0.72 * Math.min(1, q2.u.uS.value * (k ? 1 : 2.2)))); });
-  A.fl.forEach((m, k) => { const u = (hot - k * 0.085) / 0.2; if (u > 0 && u < 1) { if (!m.visible) m.position.set(A.X + (Math.random() - 0.5) * 12, 1.9 + Math.random() * 3.6, WALL.z + 0.08); m.visible = true; m.scale.setScalar(0.35 + Math.sin(u * 3.14) * 0.6); m.material.opacity = Math.sin(u * 3.14); } else m.visible = false; });
+  const A = lanesArt[i], hot = rg.hot, e = Math.max(0, 1 - hot / (1.1 + 0.5 * rg.fire)); const sad = now - (rg.sadAt ?? -1e9) < 1300 ? 1 : 0;
+  A.tick(now, { on: Math.min(1, e * 1.6), jump: e * (1 + 0.5 * rg.fire), sad, slim: n > 2 });
+  A.fl.forEach((m, k) => { const u = (hot - k * 0.085) / 0.2; if (u > 0 && u < 1) { if (!m.visible) m.position.set(A.X + (Math.random() - 0.5) * 12, 1.9 + Math.random() * 3, FRONT - 0.2 - Math.random() * 2); m.visible = true; m.scale.setScalar(0.35 + Math.sin(u * 3.14) * 0.6); m.material.opacity = Math.sin(u * 3.14); } else m.visible = false; });
 }
 for (let i = 0; i < 4; i++) arena(i * SPACE);
 wallTex.wrapS = T.RepeatWrapping;
 // the pictures come in behind the first frame; the drawn court stays if they never do
-new T.TextureLoader().load('art/crowd.jpg', (t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; for (const m of [wallMat, ...crowdMats]) { m.map = t; m.needsUpdate = true; } });
 new T.ImageLoader().load('art/floor.jpg', (im) => { courtMat.map = paintCourt(im); courtMat.needsUpdate = true; });
 scene.background = new T.Color(0x23203f); scene.fog = new T.Fog(0x23203f, 14, 60);
 let W = 0, H = 0, mode = 'menu', n = 1, touchN = 1, lanes = [], hub = null, lock = null, cells = [], rigs = [], th = [], dragS = new Map(), over = false;
@@ -110,7 +101,7 @@ function start(players, hubIn, lockIn) {
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
-  window.__rim = { crowd: lanesArt, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
+  window.__rim = { crowd: lanesArt, get thin() { return thin; }, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -124,7 +115,7 @@ const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.de
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space') doShoot(0, 0.9, 0); });
 let fxs = [];
-let acted = false, demoT = 0.8;
+let slowT = 0, thin = false; let acted = false, demoT = 0.8;
 function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (i < humans) acted = true; const b = L.shoot(p, a); if (b) { cue('thump', { gain: 0.4 }); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
 const ev = (i) => ({ rim: () => { cue('rim'); rigs[i].rj = 1; }, board: () => { cue('thump'); rigs[i].rj = 0.5; }, basket: (b, L) => {
   const rg = rigs[i], clean = !b.rim; rg.netBall = b; rg.fire = L.streak >= 3 ? 1 : 0; rg.sadAt = -1e9; if (!clean) rg.hot = 0.5; if (clean) { rg.hot = 0; cue('swish', { gain: 2 }); cue('cheer', { gain: 0.8 }); } if (L.streak >= 3) rg.slow = 0.5;
@@ -142,6 +133,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now();
   if (mode === 'play') {
+    if (!thin) { slowT = dt > 0.02 ? slowT + dt : Math.max(0, slowT - dt * 2); if (slowT > 2) { thin = true; for (const A of lanesArt) A.halve(); } }   // a weak phone (over 20 ms a frame for 2 s): every other seat stays empty
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
     ci.tick(dt); botTick(dt);
