@@ -79,6 +79,7 @@ const propPart = (n) => loadPart('p' + n, async () => { const g = await get(n); 
 const fire = () => { for (const cb of listeners) { try { cb(); } catch (e) {} } };
 export async function preloadCore(stageIdx = 0) { try { await Promise.all([gemPart(), fighterPart(0), fighterPart(1), propPart('counter-rock'), propPart('garbage-bar'), propPart(STAGES[stageIdx % 4])]); } catch (e) {} models.ready = true; fire(); }
 export async function preloadRest() { try { await Promise.all([fighterPart(2), fighterPart(3), ...STAGES.map(propPart)]); } catch (e) {} models.full = true; fire(); }
+export async function preloadFighters() { try { await Promise.all([0, 1, 2, 3].map(fighterPart)); } catch (e) {} fire(); }
 export async function preloadModels() { await preloadCore(0); await preloadRest(); }
 // fit a prop to a w x h x d box (stretches), cloned with its own clipped materials
 export function propFit(name, w, h, d, planes) { const t = models.props[name]; if (!t) return null; const m = t.clone(true); const bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3()); const g = new T.Group(); m.position.set(-c.x, -c.y, -c.z); const k = new T.Group(); k.add(m); k.scale.set(w / sz.x, h / sz.y, d / sz.z); g.add(k);
