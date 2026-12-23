@@ -941,6 +941,12 @@ function demoInput(dt) {
     return {x: ph > 1.5 && ph < 2.4 ? 1 : 0, move: at(0.3) ? 'jab' : at(0.55) ? 'hook' : at(0.85) ? 'upper' : undefined, jump: at(1.55), kick: at(1.8)};
   }
   g.fighters.forEach((f) => { if (f.team === 1 && f.state !== 'ko') { f.state = 'ko'; f.hp = 0; } });
+  if (demo === 'turnrun') {   /* ?demo=turnrun: Suds alone, runs right 1.5 s, turns left while running 1.5 s, right again; 4 times along the street, then 4 times diagonally. For turn-while-running films. */
+    if (!document.getElementById('turnrunCss')) { const st = document.createElement('style'); st.id = 'turnrunCss'; st.textContent = '#banner,#helpline,#trail,#prompt{display:none!important}'; document.head.appendChild(st); }   // the story text and hints would cover his feet
+    const k = Math.floor(demoT / 1.5), diag = k >= 8, s = (k % 2 === 0) ? 1 : -1;
+    if (!diag && demoT < dt * 1.5) { p.x = 0.5 * C.AREAS[g.area].length; p.z = 0.5 * C.DEPTH; }
+    return diag ? {x: s, z: s * 0.8} : {x: s, z: 0};
+  }
   if (demo === 'kick') return {x: ph2(2.2) > 0.25 && ph2(2.2) < 1.5 ? 1 : 0, jump: ph2(2.2) > 0.3 && ph2(2.2) < 0.4, kick: ph2(2.2) > 0.5 && ph2(2.2) < 0.6};
   return {x: 0, jump: ph2(2.2) > 0.3 && ph2(2.2) < 0.4};
 }
