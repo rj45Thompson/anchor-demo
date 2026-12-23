@@ -181,7 +181,7 @@ export function makeMount(camera) {
 }
 
 export const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
-const AIR_DRIFT = typeof location !== 'undefined' && location.search.includes('straighttracers') ? 0 : 42;   // ?straighttracers is the old straight path
+const AIR_DRIFT = typeof location !== 'undefined' && location.search.includes('curvedtracers') ? 42 : 0;   // ?curvedtracers: the rounds curve back with the bomber's speed (off until RJ has judged the look)
 
 // rounds in the air, in the bomber's frame. A tracer is drawn the way the eye sees one: a white-hot core inside a red-orange
 // burn, stretched along its flight, with a bright head. It widens a little with distance so it can be followed all the way out.
