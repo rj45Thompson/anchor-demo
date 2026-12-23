@@ -9,7 +9,8 @@ export const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, ballo
 const TOP = new Set(['sprint', 'coinrain', 'redlight', 'hurdle', 'potato', 'balloon', 'swim', 'rps', 'pillow', 'numrush', 'oddone', 'magnet', 'heart', 'pit', 'whack']), OVEN = /oven=1/.test(location.search);
 const ready = (g) => OVEN || TOP.has(g.id), PLAY = GAMES.filter(ready);
 const $ = (id) => document.getElementById(id), sfx = new Sfx(), pads = new Pads(), S = new Stage($('c')), COL = [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84];
-let cpuOn = (() => { try { return localStorage.getItem('party-cpu') === '1'; } catch (e) { return false; } })(), humans = 1, match = null, mode = 'idle', core = null, mod = null, view = null, tmr = 0, phones = null, lastBig = '', seed = Date.now() % 100000, single = false;
+const QP = new URLSearchParams(location.search);
+let cpuOn = (() => { if (QP.get('cpu') === '1') return true; try { return localStorage.getItem('party-cpu') === '1'; } catch (e) { return false; } })(), humans = 1, match = null, mode = 'idle', core = null, mod = null, view = null, tmr = 0, phones = null, lastBig = '', seed = Date.now() % 100000, single = false;
 // plates: chunky voxel-bevel bitmaps drawn once (no CSS gradients, no rounded corners)
 function plate(hex, dark) { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); const f = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
   f('#20123a', 4, 0, 40, 48); f('#20123a', 0, 4, 48, 40); f(dark, 4, 4, 40, 40); f(hex, 6, 6, 36, 34); f('#ffffff55', 6, 6, 36, 4); f('#ffffff33', 6, 6, 4, 34); f('#0003', 6, 36, 36, 4); return c.toDataURL(); }
@@ -63,7 +64,7 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   else if (mode === 'count') { tmr += dt; const n = 3 - Math.floor(tmr); if (tmr < 3) { if (lastBig !== String(n)) sfx.play('tick'); big(String(n)); } else { $('big').textContent = ''; big('GO!', 700); sfx.play('go'); mode = 'play'; tmr = 0; combo = [0, 0, 0, 0]; rot = seed % 4; sfx.musicStart(); } }
   else if (mode === 'play') { tmr += dt; const inp = pads.read(), r = rng(Math.floor(tmr * 30) + 1); const h = Math.max(humans, ...[...pads.seatsLive].map((s) => s + 1));
     for (let i = h; cpuOn && i < SEATS; i++) { const bt = core.bot(i, tmr, r); Object.assign(inp[i], { a: false, h: false, n: 0, x: 0, y: 0 }, bt); if (bt.n === undefined) inp[i].n = bt.a ? 1 : 0; } for (let i = 0; i < Math.min(h, SEATS); i++) { if (!pads.seatsLive.has(i) && i >= 1 && false) continue; }
-    hs = Math.max(0, hs - dt); hsGap -= dt; if (hs <= 0) core.step(dt, inp); sfx.musicTick(Math.min(1, core.t / mod.secs));
+    if (QP.get('results') === '1' && tmr > 6 && !core.done) core.done = true; hs = Math.max(0, hs - dt); hsGap -= dt; if (hs <= 0) core.step(dt, inp); sfx.musicTick(Math.min(1, core.t / mod.secs));
     core.ev.forEach((e) => { pop(e); sfx.play((mod.sfxmap && mod.sfxmap[e[0]]) || { fin: 'win', boom: 'end', pop: 'pop' }[e[0]] || e[0]); const i = e[1], human = typeof i === 'number' && i >= 0 && i < h;
       if (typeof i === 'number' && i >= 0) { if (e[0] === 'good' || e[0] === 'pop') { combo[i]++; if (human && [3, 5, 8, 12, 20].includes(combo[i])) comboBanner(i, combo[i]); } else if (e[0] === 'bad' || e[0] === 'boom') combo[i] = 0; }
       if ((human || mod.hitstop) && (e[0] === 'pop' || e[0] === 'bad' || e[0] === 'boom') && hsGap <= 0) { hs = .06; hsGap = .3; S.punch(e[0] === 'pop' ? .6 : 1); } else if (e[0] === 'fin') S.punch(1.2); }); setHud(); $('timer').textContent = Math.max(0, Math.ceil(mod.secs - core.t));
@@ -72,5 +73,6 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (view) mod.update(S, core, view, dt); if (pod) pod.w.position.y = pod.y + Math.abs(Math.sin(S.t * 5)) * .45; S.frame(dt);
   if (mode === 'idle') S.root.rotation.y = Math.sin(S.t * .3) * .2; else S.root.rotation.y = 0; }
 requestAnimationFrame(loop);
+if (QP.get('game')) { const gi = GAMES.findIndex((g) => g.id === QP.get('game')); if (gi >= 0) { humans = +(QP.get('players') || 1); setTimeout(() => { match = new Match([GAMES[gi]], 1); single = true; next(); }, 400); } }
 window.__party = { get phones() { return phones; }, get pads() { return pads; }, get mode() { return mode; }, get core() { return core; }, get S() { return S; }, get view() { return view; }, start: (n) => { humans = n || 1; $('b5').click(); }, skip: () => { tmr = 3; }, GAMES };
 addEventListener('error', (e) => console.error('ERR', e.message));
