@@ -137,6 +137,7 @@ glassMat.envMapIntensity = 1.6;
 const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide});
 { const tx = crackTexture(); crackMat.colorNode = tslColor(0xdfeaf0); crackMat.opacityNode = tslTexture(tx, uv().mul(tslFloat(2.2))).a.mul(0.95); }
 
+const PLAIN = location.search.includes('plainfighters'), SMALL = matchMedia('(pointer:coarse)').matches || innerHeight < 500;
 export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const planes = new Map();
   // puffs of baked smoke: each is left where it was made and carried back on the slipstream
@@ -160,14 +161,17 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   // and their skins give off a little light of their own, enough to read as aeroplanes up close
   let cut = false;   // a cutscene or kill-cam camera is looking: the cockpit glass shows
   const lit = new Map();
-  const skinK = uniform(1.2), rimK = uniform(0.8), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
+  const SKIN = PLAIN ? 1.2 : 3.4;   // how much starlight an enemy skin gives back: a fighter on a black sky was a black shape you could not find
+  const skinK = uniform(SKIN), rimK = uniform(PLAIN ? 0.8 : 1.4), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
   const litSkin = (mat) => {
     if (!lit.has(mat)) {
       const c = mat.clone();
       if (c.emissive && !c.transparent) {
-        c.emissive.set(0x7f92b8); c.emissiveMap = c.map || null; c.emissiveIntensity = 1.2;
+        c.emissive.set(0x7f92b8); c.emissiveMap = c.map || null; c.emissiveIntensity = SKIN;
         // moon and starlight on the skin: one shared rim (fresnel) for every fighter, brighter as the reticle nears one, no lights per plane
-        if (!c.map) c.emissiveNode = tslColor(0x7f92b8).mul(skinK).add(tslColor(0xbcd2ff).mul(pow(tslFloat(1).sub(saturate(dot(normalView, positionViewDirection))), 3)).mul(rimK));
+        const rim = tslColor(0xbcd2ff).mul(pow(tslFloat(1).sub(saturate(dot(normalView, positionViewDirection))), 3)).mul(rimK);
+        if (!c.map) c.emissiveNode = tslColor(0x7f92b8).mul(skinK).add(rim);
+        else if (!PLAIN) c.emissiveNode = tslTexture(c.map).rgb.mul(tslColor(0x9db0d8)).mul(skinK.mul(0.55)).add(rim);   // textured skins get the same rim, so the outline reads
       }
       lit.set(mat, c);
     }
@@ -246,7 +250,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
     get cut() { return cut; },
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
-    veil(skin, glow) { glintK = glow; skinK.value = 1.2 * skin; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = 1.2 * skin; },
+    veil(skin, glow) { glintK = glow; skinK.value = SKIN * skin; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = SKIN * skin; },
     // the play script holds this at 0 or 1 to read a frame; null is the real, intermittent sun
     forceGlint: null,
     glints: () => [...planes].map(([id, g]) => ({id, opacity: g.userData.flash.visible ? g.userData.flash.material.opacity : 0})),
@@ -334,8 +338,11 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
         gl.visible = e.state !== 'down';
         gl.material.opacity = glintK * (0.8 - 0.1 * far) * (0.75 + 0.25 * Math.sin(clock * 9 + e.ph) ** 2);
-        gl.scale.setScalar(0.014 + 0.014 * far);
-        g.scale.setScalar(Math.min(2.4, Math.max(1, Math.hypot(...e.p) * 0.0105 / 10.5)));
+        // a fighter must be findable in a second on a 390 px tall screen: drawn at least 1.5 degrees across on a phone (0.9 on a PC), and a phone also
+        // draws everything a little larger (the same wingspan is half as many pixels). ?plainfighters is the old, true-size look.
+        const dist = Math.hypot(...e.p), boost = PLAIN ? 1 : SMALL ? 1.4 : 1;
+        gl.scale.setScalar((0.014 + 0.014 * far) * boost);
+        g.scale.setScalar(PLAIN ? Math.min(2.4, Math.max(1, dist * 0.0105 / 10.5)) : Math.min(5, Math.max(1, dist * (SMALL ? 0.026 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)));
         const fl = g.userData.flash, flash = this.forceGlint ?? glintFlash(clock, e.ph);
         fl.material.opacity = far * flash * glintK;
         fl.visible = fl.material.opacity > 0.02 && e.state !== 'down';
@@ -373,7 +380,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       // the rim brightens as the reticle nears a fighter (visual only)
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
-      rimK.value += ((0.8 + 1.1 * near) * glintK - rimK.value) * Math.min(1, dt * 8 + 0.02);
+      rimK.value += (((PLAIN ? 0.8 : 1.4) + (PLAIN ? 1.1 : 1.6) * near) * glintK - rimK.value) * Math.min(1, dt * 8 + 0.02);
       let n = 0;
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];
