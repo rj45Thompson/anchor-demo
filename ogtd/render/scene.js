@@ -70,6 +70,7 @@ for (const e of ELS) AIM['drum:' + e] = Math.PI;
 const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'obelisk', 'shrine', 'portal', 'pine_lo', 'bushes_lo', 'rocks_lo'];
 // the far ring of props uses simplified copies (gltf-transform simplify, assets/models/low/): about 40% of the triangles, same look from there
 const LOW = { pine: 'pine_lo', bushes: 'bushes_lo', rocks: 'rocks_lo' };
+let lastBossWarn = { n: 0, t: 0 };
 const TOWER_SCALE = 1.35;   // towers read bigger on the lawn; the tiles, ranges and rings stay as they were
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
@@ -628,7 +629,7 @@ export class View {
     if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
-    if (ev.e === 'bossWarn') { this.bossWarn(ev); if (snd.bossWarn) snd.bossWarn(ev); }
+    if (ev.e === 'bossWarn') { this.bossWarn(ev); if (snd.bossWarn && (lastBossWarn.n !== ev.n || now - lastBossWarn.t > 2000)) { lastBossWarn = { n: ev.n, t: now }; snd.bossWarn(ev); } }     // one sound even when two lanes draw it
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
     else if (ev.e === 'pulse') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 520 });

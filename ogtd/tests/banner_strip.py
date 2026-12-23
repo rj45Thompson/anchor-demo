@@ -16,7 +16,9 @@ GEOM="""(hudSel,view,board)=>{
   return {box:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)],h:Math.round(r.height),hudHit,lane,belowBar:r.top>=hb-0.5,inside:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,font:Math.min(...[...b.querySelectorAll('.wn,.wt')].map(e=>parseFloat(getComputedStyle(e).fontSize)))}}"""
 def start_coop(pg):
     pg.click('#bStart');pg.wait_for_timeout(900)
-for W,H,m in ((915,412,True),(844,390,True),(390,844,True),(1280,720,False)):
+SIZES=((915,412,True),(844,390,True),(390,844,True),(1280,720,False))
+if os.environ.get('ONLY'): SIZES=tuple(z for z in SIZES if f'{z[0]}x{z[1]}'==os.environ['ONLY'])      # one viewport per run keeps a browser turn short
+for W,H,m in SIZES:
     for wave,label in ((8,'normal wave'),(10,'boss wave')):
         with coop(W,H,m) as pg:
             start_coop(pg)

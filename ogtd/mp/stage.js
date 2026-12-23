@@ -121,6 +121,7 @@ export class Stage {
   }
 
   frame(dt) {
+    if (this.m) { const gs = this.m.p, worst = gs.reduce((a, b) => (a.lives / a.startLives <= b.lives / b.startLives ? a : b)); snd.warn(gs[0].phase, gs[0].timer, worst.lives, worst.startLives); }   // build-time ticks and the low-lives heartbeat (the lane in most danger)
     for (const x of this.panes) {
       if (x.box.hidden) continue;
       const g = this.m ? this.m.p[x.p] : null;
