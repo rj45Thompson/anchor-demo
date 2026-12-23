@@ -102,7 +102,7 @@ with sync_playwright() as pw:
         ok(r['width'] >= 160 and r['height'] >= 160 and rr['width'] >= 160 and all(q['width'] >= 56 and q['height'] >= 56 for q in fb), f"{w}x{h}: pad {int(r['width'])}x{int(r['height'])}, ring {int(rr['width'])}, FREEZE {[int(q['width']) for q in fb]} meet the floors"); c.close()
     # 4) phone pad relay path with a fake relay host script (never the real relay)
     c, p = page(b, 1280, 720); ready(p, f'seed=4&mute=1&relay=http://127.0.0.1:{port}/air-hockey/tests/fakerelay'); p.click('#mp'); p.wait_for_selector('#join:not([hidden])', timeout=5000)
-    ok(p.inner_text('#code') == 'TEST', 'phones: join code shown'); p.click('#jgo'); p.wait_for_timeout(300)
+    ok(p.inner_text('#code') == 'TEST', 'phones: join code shown'); p.click('#who'); p.click('#jgo'); p.wait_for_timeout(300)
     p.evaluate('window.__fakePad.axes[0]=1'); u0 = p.evaluate('window.__ah.S.pads[1].u'); p.wait_for_timeout(600)
     ok(p.evaluate('window.__ah.human()')[1] and p.evaluate('window.__ah.S.pads[1].u') != u0, 'fake phone pad a[0] moves seat 2')
     p.evaluate('window.__fakePad.axes[0]=0; window.__fakePad.buttons[0].pressed=true'); p.wait_for_timeout(200)

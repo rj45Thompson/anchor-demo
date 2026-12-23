@@ -33,11 +33,11 @@ assert.ok(ghostTouches > 0, 'ghosts do bump the puck');
   assert.equal(M.pucks[0].last, 2); assert.equal(M.points[1], 0); }
 // own goal costs a life and scores no point; a rival goal costs a life and scores a point
 { const M = createMatch({ seats, seed: 3 }); M.goals = 99; M.serveAt = 1e9; M.pucks.push({ x: 50, y: 1, vx: 0, vy: -60, last: 0, extra: false, ttl: 1e9 }); // toward side 0's goal, last touched by 0
-  for (let i = 0; i < 40 && M.lives[0] === 5; i++) step(M, [null, null, null, null], DT);
-  assert.equal(M.lives[0], 4, 'own goal costs a life'); assert.equal(M.points[0], 0); assert.equal(M.ownGoals[0], 1);
+  for (let i = 0; i < 40 && M.lives[0] === RULES.lives; i++) step(M, [null, null, null, null], DT);
+  assert.equal(M.lives[0], RULES.lives - 1, 'own goal costs a life'); assert.equal(M.points[0], 0); assert.equal(M.ownGoals[0], 1);
   const N = createMatch({ seats, seed: 3 }); N.goals = 99; N.serveAt = 1e9; N.pucks.push({ x: 50, y: 1, vx: 0, vy: -60, last: 2, extra: false, ttl: 1e9 });
-  for (let i = 0; i < 40 && N.lives[0] === 5; i++) step(N, null, DT);
-  assert.equal(N.lives[0], 4); assert.equal(N.points[2], 1); assert.equal(N.ownGoals[0], 0); }
+  for (let i = 0; i < 40 && N.lives[0] === RULES.lives; i++) step(N, null, DT);
+  assert.equal(N.lives[0], RULES.lives - 1); assert.equal(N.points[2], 1); assert.equal(N.ownGoals[0], 0); }
 // freeze target pick: a human pick freezes exactly that seat; bots default to leader (skill>=2)
 { const M = createMatch({ seats: [S(2), S(2), S(2), S(2)], seed: 4 }); M.serveAt = 1e9; M.lives[2] = 5; M.lives[1] = 3; M.lives[3] = 3; M.lives[0] = 4;
   const drop = (h, pick) => { M.items = [{ x: 50, y: 50, type: 'freeze', ttl: 10 }]; M.pucks = [{ x: 50, y: 50, vx: 0.1, vy: 0, last: h, extra: false, ttl: 1e9 }];
