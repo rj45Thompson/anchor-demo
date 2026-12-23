@@ -642,6 +642,8 @@ async function setPaused(on, { silent = false } = {}) {
   app.paused = on;
   els.pause.hidden = !on;
   if (on) {
+    const w = document.getElementById("pausewho");
+    if (w) w.textContent = (nav && nav.owner && nav.owner !== "Pad" ? nav.owner + " paused. " : "Paused. ") + "Press Start or A on any controller, or tap Resume, to go on.";
     app.keys.clear();
     app.touches.clear();
     await app.audio.pause();
