@@ -12,7 +12,7 @@ export default {
       if (c.fuse <= 0) { c.alive[h] = 0; c.score[h] = c.order * 10; c.order++; c.ev.push(['boom', h]); const left = [0, 1, 2, 3].filter((k) => c.alive[k]);
         if (left.length <= 1) { if (left.length) c.score[left[0]] = c.order * 10 + 5; c.done = true; } else { c.holder = left[Math.floor(left.length / 2)]; c.fuse = 3 + (left.length) * 1; c.cd = .6; } }
       if (c.t >= 60 && !c.done) { [0, 1, 2, 3].filter((k) => c.alive[k]).forEach((k) => (c.score[k] = c.order * 10)); c.done = true; } };
-    c.bot = (i, t, r) => { if (!c.alive[i]) return {}; if (i === c.holder) { if (c._rt === undefined || c._ri !== i + ':' + c.t.toFixed(0) + c.order) { } c._bh = c._bh || {}; const k = i + ':' + c.holder + ':' + c.order + ':' + Math.floor(c.fuse * 0); if (c._lh !== c.holder) { c._lh = c.holder; c._wait = t + .25 + r() * .5; } return t > c._wait ? { a: Math.floor(t * 30) % 2 === 0, x: r() < .5 ? -1 : 1 } : {}; }
+    c.bot = (i, t, r) => { if (!c.alive[i]) return {}; if (i === c.holder) { if (c._rt === undefined || c._ri !== i + ':' + c.t.toFixed(0) + c.order) { } c._bh = c._bh || {}; const k = i + ':' + c.holder + ':' + c.order + ':' + Math.floor(c.fuse * 0); if (c._lh !== c.holder) { c._lh = c.holder; c._wait = t + .12 + (c.sk ? c.sk[i] : i) * .16 + r() * .45; } return t > c._wait ? { a: Math.floor(t * 30) % 2 === 0, x: r() < .5 ? -1 : 1 } : {}; }
       return { h: c.fuse < 1.6 + r() * .5 && c.sta[i] > .3 && r() < .3 }; };
     return c; },
   build(S, core, COL) { const v = { p: [], bomb: null }; S.box(11, .4, 11, 0x3a2a66, 0, -.4, 0); S.box(9, .3, 9, 0x4a3a86, 0, -.15, 0);

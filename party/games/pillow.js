@@ -14,7 +14,7 @@ export default {
         if (c.sw[i] > 0) { c.sw[i] -= dt; if (c.sw[i] <= 0) { const t = c.tg[i]; c.cd[i] = .7; if (t >= 0 && c.alive[t]) { if (c.grd[t]) { c.stun[i] = .8; c.ev.push(['good', t]); c.ev.push(['bad', i]); } else { c.hp[t]--; c.hits[i]++; c.stun[t] = .5; c.ev.push(['pop', i]); c.ev.push(['hit', t]); if (c.hp[t] <= 0) { c.alive[t] = 0; c.score[t] = c.order * 10 + c.hits[t] * 3; c.order++; c.ev.push(['boom', t]); } } } } } }
       for (let i = 0; i < 4; i++) if (c.alive[i]) c.score[i] = 50 + c.hp[i] * 10 + c.hits[i] * 3;
       const left = [0, 1, 2, 3].filter((k) => c.alive[k]); if (left.length <= 1 || c.t >= 45) c.done = true; };
-    c.bot = (i, t, r2) => { if (!c.alive[i]) return {}; c._b = c._b || [1.2 + r2(), 1.6 + r2(), 2 + r2(), 2.4 + r2()]; c._g = c._g || [0, 0, 0, 0]; const inc = [0, 1, 2, 3].some((k) => k !== i && c.alive[k] && c.sw[k] > 0 && c.tg[k] === i);
+    c.bot = (i, t, r2) => { if (!c.alive[i]) return {}; c._b = c._b || [0, 1, 2, 3].map((k) => 1.1 + (c.sk ? c.sk[k] : k) * .45 + r2() * 1.1); c._g = c._g || [0, 0, 0, 0]; const inc = [0, 1, 2, 3].some((k) => k !== i && c.alive[k] && c.sw[k] > 0 && c.tg[k] === i);
       if (inc && c._g[i] <= t) { c._g[i] = t + .5; c._gs = c._gs || {}; c._gs[i] = r2() < .6 + i * .05; } if (inc && c._gs && c._gs[i]) return { h: true };
       if (c._b[i] <= t) { c._b[i] = t + 1.5 + r2() * 1.4 - i * .1; return { a: true, x: r2() < .5 ? -1 : 1 }; } return {}; };
     return c; },
