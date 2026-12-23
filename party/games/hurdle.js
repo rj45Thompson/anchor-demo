@@ -7,7 +7,7 @@ export default { models: [...SPR.map((c) => 'sprout-' + c), 'hurdle'], id: 'hurd
         const sp = c.stum[i] > 0 ? 1.5 : 6 + Math.min(6, c.combo[i] * .6); c.score[i] += sp * dt; c.y[i] = c.air[i] > 0 ? Math.sin((1 - c.air[i] / .55) * Math.PI) * 1.6 : 0;
         const h = hs[c.nx[i]]; if (h !== undefined && c.score[i] >= h) { if (c.y[i] > .45) { c.combo[i]++; c.ev.push(['good', i]); } else { c.combo[i] = 0; c.stum[i] = 1; c.ev.push(['bad', i]); } c.nx[i]++; } }
       if (c.t >= 25) c.done = true; };
-    c.bot = (i, t, r) => { const h = hs[c.nx[i]]; if (h === undefined) return {}; const sp = c.stum[i] > 0 ? 1.5 : 6 + Math.min(6, c.combo[i] * .6), d = h - c.score[i], want = .275 * sp + (r() - .5) * sk[i]; if (((c.nx[i] * 7919 + i * 104729 + (seed % 97) * 31) % 100) / 100 < [.08, .13, .18, .26][c.sk ? c.sk[i] : i]) return {}; return d < want && d > 0 && Math.floor(t * 30) % 2 === 0 ? { a: true } : {}; };
+    c.bot = (i, t, r) => { const h = hs[c.nx[i]]; if (h === undefined) return {}; const sp = c.stum[i] > 0 ? 1.5 : 6 + Math.min(6, c.combo[i] * .6), d = h - c.score[i], want = .275 * sp + (r() - .5) * sk[i]; if (((c.nx[i] * 7919 + i * 104729 + (seed % 97) * 31) % 100) / 100 < [.14, .16, .18, .21][c.sk ? c.sk[i] : i]) return {}; return d < want && d > 0 && Math.floor(t * 30) % 2 === 0 ? { a: true } : {}; };
     return c; },
   build(S, core, COL) { const v = this._b(S, core, COL); this._d(S, v, COL); return v; },
   _d(S, v, COL) { if (S.wd) return; v.cr = []; for (const sd of [-1, 1]) for (let r = 0; r < 3; r++) for (let k = 0; k < 26; k++) { const m = S.box(.8, 1.1, .6, [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84, 0xff9ad0, 0xffffff][(k * 7 + r * 3) % 6], -7 + k * .56, .7 + r * 1.0, sd * (4.9 + r * .55)); v.cr.push([m, k * .7 + r]); }
