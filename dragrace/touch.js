@@ -80,7 +80,19 @@ html.touchui #dset[hidden]{display:none}
   html.touchui body.dragmode.hascluster #dcluster{left:auto;right:10px;width:calc(100vw - var(--pk)*1.1 - 30px);bottom:calc(var(--gate) + 24px + env(safe-area-inset-bottom,0px))}
   html.touchui body.dragmode:not(.clutchmode).hascluster #dcluster{bottom:calc(var(--pk)*1.9 + 36px);left:0;right:0;margin:0 auto;transform:none;width:min(calc(100vw - 20px),440px)}
   html.touchui body.dragmode #hud-speed{bottom:calc(var(--gate) + 24px)}
+  /* 12-23 (the lobby, from the live pictures): upright mid-race the gauge lay on the car and the times table over the upper middle. The gauge goes down
+     between GAS and SHIFT (a little under each button's edge: the gap is only 70 px on a 390 px phone), the times are one thin line under the bar */
+  html.touchui body.dragmode:not(.clutchmode) #hud-speed{left:50%;right:auto;transform:translateX(-50%);width:max(84px,min(170px,calc(100vw - 20px - var(--pk)*2.8 + 22px)));height:max(84px,min(170px,calc(100vw - 20px - var(--pk)*2.8 + 22px)));bottom:calc(12px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:1}
+  html.touchui body.dragmode:not(.clutchmode).hasnos #hud-speed{bottom:calc(var(--nos) + 22px + env(safe-area-inset-bottom,0px))}   /* the nitrous button fills the gap: the gauge stands on it */
+  html.touchui body.dragmode #dpanel{left:8px;right:8px;width:auto;max-width:none;min-width:0;display:flex;justify-content:center;align-items:center;gap:8px;padding:1px 8px;line-height:1.1;border-radius:8px;background:rgba(10,10,10,.5);top:calc(var(--ledt) + clamp(14px,3.6vmin,34px) + 10px + clamp(20px,3.2vmin,30px) + 26px)}   /* under the traction word (HOOKED) */
+  html.touchui body.dragmode #dcar{display:none}
+  html.touchui body.dragmode #dtimes{display:flex;gap:10px;flex-wrap:nowrap}
+  html.touchui body.dragmode #dtimes div{flex-direction:row;align-items:baseline;gap:3px;line-height:1.25;white-space:nowrap}
+  html.touchui body.dragmode #dtimes span{font-size:10px}html.touchui body.dragmode #dtimes b{font-size:12px}
+  html.touchui body.dragmode #dtimes [data-k="kmh100"]{display:none}
 }
+/* the result: MENU stays reachable but out of the RACE AGAIN bar's way (it lay over it, sideways) */
+html.touchui body.dragover #dgear{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:calc(8px + env(safe-area-inset-left,0px))!important}
 `;
 
 // it plays held upright too (2026-12-17): the layout above has its own portrait places, and no turn-your-phone wall

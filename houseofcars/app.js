@@ -2936,6 +2936,11 @@ function lossWhy(r, s) {
   if (s.reaction_s > 0.9) return 'You were slow off the line. Hit the gas the moment the light goes green.';
   return 'That was a decent run: their car is quicker. Spend your winnings in the GARAGE and go again.';
 }
+// 12-23 (the lobby: the result was a wall of small text): the shift list is one of the things behind DETAILS (showDragSlip)
+function gradesHTML(s) {
+  const gr = (s.shifts || []).map((x) => '<span class="g-' + x.grade.toLowerCase() + '">' + x.from + '→' + (x.from + 1) + ' ' + x.grade.toLowerCase() + '</span>').join('');
+  return '<div class="grades">' + (gr || '<span>no shifts</span>') + '</div>';
+}
 function verdictHTML(r, s) {
   const res = dragResult(r, s), W = autoWords(r, verdictWords(res, r.online ? r.online.name : r.opp && r.opp.rival ? r.opp.rival.name : null));
   if (!W.head) return '';
@@ -2943,9 +2948,8 @@ function verdictHTML(r, s) {
   const was = readDragBest(r.entry.name), d = was === null || s.quarter_s === null ? null : s.quarter_s - was;
   const pb = s.foul || r.selfDrive || s.quarter_s === null ? '' : '<p class="pb ' + (d === null || d < 0 ? 'up' : 'off') + '">' +
     (d === null ? 'First time on the board for this car' : d < 0 ? 'NEW BEST by ' + fmt(-d, 2) + ' s' : fmt(d, 2) + ' s off your best ' + fmt(was, 2)) + '</p>';
-  const gr = (s.shifts || []).map((x) => '<span class="g-' + x.grade.toLowerCase() + '">' + x.from + '→' + (x.from + 1) + ' ' + x.grade.toLowerCase() + '</span>').join('');
   return '<div class="verdict v-' + res.kind + '"><b>' + esc(W.head) + '</b><span>' + esc(W.line) + '</span><p>' + fmt(s.quarter_s) + ' s @ ' + Math.round(s.quarter_kmh) + ' km/h · reaction ' +
-    (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s) + '</p>' + pb + '<div class="grades">' + (gr || '<span>no shifts</span>') + '</div>' + (W.note ? '<p class="hs">' + esc(W.note) + '</p>' : '') + (res.kind === 'lose' && !r.selfDrive ? '<p class="why">' + esc(lossWhy(r, s)) + '</p>' : '') + '</div>';
+    (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s) + '</p>' + pb + (W.note ? '<p class="hs">' + esc(W.note) + '</p>' : '') + (res.kind === 'lose' && !r.selfDrive ? '<p class="why">' + esc(lossWhy(r, s)) + '</p>' : '') + '</div>';
 }
 // UC-56 a clean run (the line reached, no red light, the visitor driving): counted for this gearbox. After a clean paddle run the slip
 // offers the clutch until it is taken or put off (56.2); the clean clutch run that ends anti-stall says so (56.4). '' when nothing
@@ -2971,8 +2975,9 @@ function showDragSlip(r) {
   r.over = 'slip'; document.body.classList.add('dragover');            // UC-22.5 the slip alone, RACE AGAIN on top of it
   const novice = noviceRun(r, s);                                      // UC-56.2 / 56.4
   $('dslip').innerHTML = '<div class="slipgo"><button class="act go" id="drerun">RACE AGAIN<small>R</small></button>' + (ONLY.on ? '' : '<button class="act" id="dlot">Lot<small>Esc</small></button>') + '</div>' +
-    verdictHTML(r, s) + garageHTML(r, s) + novice + '<p class="kick">Time slip</p><h3>' + esc(r.title) + (r.selfDrive ? ' <span class="autotag">AUTO</span>' : '') + '</h3>' + rivalBlock(r, s) +
-    (s.foul ? '<p class="foul">RED LIGHT: left ' + fmt(-s.reaction_s) + ' s before the green</p>' : '') +
+    verdictHTML(r, s) + garageHTML(r, s) + (s.foul ? '<p class="foul">RED LIGHT: left ' + fmt(-s.reaction_s) + ' s before the green</p>' : '') +
+    '<button type="button" class="act" id="dmore" aria-expanded="false">DETAILS</button><div id="dmoreb" hidden>' + gradesHTML(s) + novice +
+    '<p class="kick">Time slip</p><h3>' + esc(r.title) + (r.selfDrive ? ' <span class="autotag">AUTO</span>' : '') + '</h3>' + rivalBlock(r, s) +
     '<table><tr><th></th><td>You</td><td>Sim, best shifts</td><td>Dragy owners</td></tr>' +
     row('Reaction', s.reaction_s === null ? '--' : (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s), fmt(b.reaction_s), '') +
     row('60 ft', fmt(s.sixty_s), fmt(b.sixty_s), '') +
@@ -2983,9 +2988,11 @@ function showDragSlip(r) {
     '<p class="dimp">Sim: the same car and physics, every shift at its best point (from the car\'s own torque curve and gear ratios). Dragy owners: the median of the runs ' +
     'Dragy users uploaded that list no mods' + (dg ? ' (<a href="' + esc(dg.board) + '" target="_blank" rel="noopener">their leaderboard</a>)' : '') + '. 0-100 from a standstill, as Dragy times it; 60 ft, 1/8 and 1/4 from 1 ft of roll-out, as a strip times them (Dragy does not say which its 1/4 uses).</p>' +
     fitHTML(r) +
-    sellHTML(r, s);
+    sellHTML(r, s) + '</div>';
   $('dslip').hidden = false; $('dslip').scrollTop = 0;   // each slip opens at its verdict
-  tapOn($('drerun'), dragRerun); if ($('dlot')) $('dlot').onclick = () => backToShowroom();
+  tapOn($('drerun'), dragRerun);
+  tapOn($('dmore'), () => { const more = $('dmoreb'), open = more.hidden; more.hidden = !open; $('dmore').textContent = open ? 'HIDE DETAILS' : 'DETAILS'; $('dmore').setAttribute('aria-expanded', String(open)); if (open) more.scrollIntoView({ block: 'nearest' }); });   // 12-23 the result is the verdict, the cash and one tip; the rest is here
+  if ($('dlot')) $('dlot').onclick = () => backToShowroom();
   if (GAR) GAR.bindSlip($('dslip'));
   if ($('dtryclutch')) { tapOn($('dtryclutch'), () => { if (!DRAGBOX.clutch) toggleDragBox(); }); $('dnotyet').onclick = () => { DRIVER.offer = 'off'; saveDriver(); $('dnovice').remove(); }; }
   $('dslip').querySelectorAll('button[data-dragto]').forEach((b) => { b.onclick = () => startDrag({ name: b.dataset.dragto, sim: true, drivable: true }).catch((e) => reportError(e)); });   // UC-23.3
