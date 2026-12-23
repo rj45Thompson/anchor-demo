@@ -143,3 +143,18 @@ export function warn(phase, timer, lives, startLives) {
   }
   lastCount = c;
 }
+/** A boss is 4 s away (sim event 'bossWarn'): a low horn that swells and sinks, a rising hiss and two heavy knocks, so the player hears it before it is seen. Own synthesis; pitch differs per boss. */
+const BOSS_HZ = { bossBrute: 49, bossQueen: 62, bossWyrm: 44, bossWarlord: 55, bossTitan: 41 };
+export function bossWarn(ev) {
+  if (!ctx || muted) return;
+  const t = ctx.currentTime + 0.02, f = BOSS_HZ[ev && ev.boss] || 50, d = Math.max(2.5, Math.min(4, (ev && ev.in) || 4));
+  const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(220, t); lp.frequency.linearRampToValueAtTime(900, t + d * 0.8);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + d * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + d);
+  for (const k of [1, 1.005, 1.5]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * k, t); o.frequency.linearRampToValueAtTime(f * k * 0.92, t + d); o.connect(lp); o.start(t); o.stop(t + d + 0.1); }
+  lp.connect(g); g.connect(master);
+  const n = ctx.createBuffer(1, Math.floor(ctx.sampleRate * d), ctx.sampleRate), x = n.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+  const hs = ctx.createBufferSource(), hf = ctx.createBiquadFilter(), hg = ctx.createGain(); hs.buffer = n; hf.type = 'bandpass'; hf.frequency.setValueAtTime(600, t); hf.frequency.exponentialRampToValueAtTime(4000, t + d); hf.Q.value = 1.2;
+  hg.gain.setValueAtTime(0.0001, t); hg.gain.linearRampToValueAtTime(0.12, t + d * 0.9); hg.gain.linearRampToValueAtTime(0.0001, t + d); hs.connect(hf); hf.connect(hg); hg.connect(master); hs.start(t);
+  for (const dt of [d - 1.1, d - 0.55]) { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = thumpBuf(); v.gain.value = 0.7; s.connect(v); v.connect(master); s.start(t + dt); }
+  duck(0.3);
+}

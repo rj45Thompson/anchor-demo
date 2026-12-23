@@ -628,6 +628,7 @@ export class View {
     if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
+    if (ev.e === 'bossWarn') { this.bossWarn(ev); if (snd.bossWarn) snd.bossWarn(ev); }
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
     else if (ev.e === 'pulse') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 520 });
@@ -715,6 +716,18 @@ export class View {
       if (n === 0) break scan;
     }
     if (best) { el.style.left = Math.max(x0, best.x) + 'px'; el.style.top = best.y + 'px'; }
+  }
+
+  // "BOSS INCOMING": the same thin strip as the wave banner (placed clear of the bars, the side panels and the road), the boss's small portrait, about 3 s, and a pulse on the HUD.
+  bossWarn(ev) {
+    const host = this.canvas.parentElement, boss = BOSSES.find((b) => b.id === ev.boss); if (!host || !boss) return;
+    const el = document.createElement('div'); el.className = 'wbanner boss bosswarn' + (host === document.body ? '' : ' inpane');
+    el.innerHTML = `<div class="plate"><b class="wn">Boss incoming</b><span class="wt">${boss.name}</span></div>`;
+    const cell = this.mon.cell(boss.id);
+    if (cell) { const p = document.createElement('i'); p.className = 'port'; const k = this.mon.meta.cols; p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`; p.style.backgroundPosition = `${this.mon.meta.cells[boss.id][0] / (k - 1) * 100}% ${this.mon.meta.cells[boss.id][1] / (k - 1) * 100}%`; el.querySelector('.plate').prepend(p); }
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3000);
+    document.body.classList.add('bosspulse'); setTimeout(() => document.body.classList.remove('bosspulse'), 1600);
   }
 
   banner(ev) {

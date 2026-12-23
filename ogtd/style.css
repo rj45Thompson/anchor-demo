@@ -187,3 +187,7 @@ body.wide #toast { top: 68px; }
 .wbanner .port { flex: none; width: 34px; height: 34px; margin: -6px 0 -6px -14px; background-repeat: no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
 @keyframes wban { 0% { opacity: 0; margin-top: -8px; } 10% { opacity: 1; margin-top: 0; } 78% { opacity: 1; } 100% { opacity: 0; } }
 .demomark { position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; pointer-events: none; font: 700 14px Cinzel, Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: #ffe9a8; opacity: .6; text-shadow: 0 1px 2px #000; }
+.wbanner.bosswarn { animation-duration: 3s; }
+.wbanner.bosswarn .wn { color: #ff9a6a; letter-spacing: .08em; }
+@keyframes bpulse { 0%, 100% { filter: none; } 50% { filter: brightness(1.7) saturate(1.4); } }
+body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }

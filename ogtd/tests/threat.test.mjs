@@ -176,3 +176,40 @@ test('TH-12 the source\'s flat waves are still there: { source: true } is 30 cre
   assert.equal(g.live[10].left + g.live[10].spawned, 30); assert.ok(!g.live[10].queue);
   assert.equal(S.breakBefore(g, 9), 7); assert.equal(G({ source: true }).timer, 30);
 });
+
+// ---- the boss is announced: a bossWarn event 4 s of game time before the first boss spawns
+import { newMatch, stepMatch } from '../rules/match.js';
+import { pack, unpack } from '../mp/snap.js';
+function runWave(W, secs = 40, opts = {}) {
+  const g = G(opts); g.lives = g.startLives = 99999; g.wave = W - 1; g.phase = 'break'; g.timer = 0;
+  const ev = [];
+  for (let i = 0; i < secs * S.HZ; i++) { S.step(g); for (const e of g.events) if (e.e === 'bossWarn' || (e.e === 'bigspawn' && e.rank === 'boss')) ev.push({ ...e, t: g.t }); g.events.length = 0; }
+  return ev;
+}
+test('BOSS-01 bossWarn is emitted exactly once, 4 s of game time before the first boss spawns, on boss waves 10/20/30/40/50 only', () => {
+  for (const [W, id] of [[10, 'bossBrute'], [20, 'bossQueen'], [30, 'bossWyrm'], [40, 'bossWarlord'], [50, 'bossTitan']]) {
+    const ev = runWave(W), warn = ev.filter((e) => e.e === 'bossWarn'), spawn = ev.filter((e) => e.e === 'bigspawn');
+    assert.equal(warn.length, 1, 'wave ' + W); assert.equal(warn[0].boss, id); assert.equal(warn[0].n, W); assert.equal(warn[0].in, 4);
+    assert.ok(Math.abs(spawn[0].t - warn[0].t - 4) < 0.1, `warned ${(spawn[0].t - warn[0].t).toFixed(2)} s before the spawn`);
+  }
+  for (const W of [1, 5, 9, 15, 25, 35, 11, 19]) assert.equal(runWave(W, 30).filter((e) => e.e === 'bossWarn').length, 0, 'wave ' + W);
+  assert.deepEqual(runWave(20), runWave(20), 'deterministic');
+});
+test('BOSS-02 never in the short game or in the source\'s rules', () => {
+  assert.equal(runWave(4, 30, { short: true }).filter((e) => e.e === 'bossWarn').length, 0);
+  assert.equal(runWave(10, 30, { source: true }).filter((e) => e.e === 'bossWarn').length, 0);
+});
+test('BOSS-03 the warning reaches a guest in the same game tick (snapshot carries it)', () => {
+  const m = newMatch({ kind: 'race', seed: 3 }), g = m.p[0]; g.lives = g.startLives = 99999; m.p[1].lives = m.p[1].startLives = 99999;
+  for (const l of m.p) { l.wave = 9; l.phase = 'break'; l.timer = 0; }
+  let sent = null, tick = -1, hostTick = -1;
+  for (let i = 0; i < 12 * S.HZ && !sent; i++) {
+    stepMatch(m);
+    const evs = [g.events.splice(0), m.p[1].events.splice(0)];
+    if (evs[0].some((e) => e.e === 'bossWarn')) { hostTick = i; sent = JSON.parse(JSON.stringify(pack(m, evs))); }
+  }
+  assert.ok(sent, 'the host saw it');
+  const guest = unpack(sent, null, true), got = guest.p[0].events.filter((e) => e.e === 'bossWarn');
+  assert.equal(got.length, 1); assert.equal(got[0].boss, 'bossBrute'); assert.equal(got[0].in, 4);
+  assert.ok(hostTick >= 0 && hostTick < 12 * S.HZ);
+});
