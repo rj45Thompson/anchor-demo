@@ -48,7 +48,7 @@ canvas{display:block}
 <button class="b bomb" id="bBomb" hidden>Bomb</button>
 <div id="pause" hidden><h2>PAUSED</h2><button class="b lg resume" id="bResume">Resume</button><button class="b lg snd" id="bSound2">Sound</button><button class="b lg arcade" id="bArcade">Arcade</button></div>
 <div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span></p><div id="podium" hidden></div><button id="go">Play</button><button class="b sm arcade" id="bHome">Arcade</button></div>
-<script>
+<script src="../arcade/again.js"></script><script>
 const $ = (s) => document.querySelector(s), c = $('#c'), g = c.getContext('2d');
 const touch = matchMedia('(pointer:coarse)').matches;
 if (touch) $('#how').textContent = 'Left thumb moves, right thumb fires. For a bomb, hit BOMB or tap with both thumbs at once.';
