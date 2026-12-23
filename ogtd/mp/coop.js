@@ -379,7 +379,13 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     press(seat, b) { queued.push([seat, b]); },
     advance(secs) { for (let i = 0; i < secs * S.HZ && c && !c.over; i++) { stepCoop(c); if (i % 30 === 0) drain(); } drain(); if (c && c.over && state === 'play') over(); },
   };
-  if (SHORT) { if (!seats.length) claim({ kind: 'screen' }); start(); }
+  if (SHORT) {          // ?short=1&seats=N (1-4): this screen plus N-1 gamepad seats, no lobby (for tests and demos with several players)
+    const want = Math.max(1, Math.min(MAX_SEATS, Number(new URLSearchParams(location.search).get('seats')) || 1));
+    if (!seats.length) claim({ kind: 'screen' });
+    seats[0].auto = false;
+    for (let i = 0; seats.length < want; i++) claim({ kind: 'pad', pad: i });
+    start();
+  }
   try {
     phones = await openPhones(LABELS, MAX_SEATS);
     addEventListener('pagehide', () => phones.pads.close());
