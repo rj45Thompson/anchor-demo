@@ -194,8 +194,8 @@ function poseRig(r, p, m, t, dt) {
       if (m.wonBy === p.team) {
         const w = Math.sin(tt * 9) * 0.25;
         aL = [[0.75, 0.7 + w, 0.1], [0.3, 1, 0.1]]; aR = [[0.75, 0.7 - w, 0.1], [0.3, 1, 0.1]];
-        lift = Math.abs(Math.sin(tt * 7)) * 0.3;
-      } else { tiltX = 0.22; aL = aR = [[0.3, -0.95, 0.1], [0.1, -1, 0.15]]; }
+        lift = Math.abs(Math.sin(tt * 7)) * (m.phase === 'over' ? 0.75 : 0.3);
+      } else { tiltX = m.phase === 'over' ? 0.5 : 0.22; aL = aR = [[0.3, -0.95, 0.1], [0.1, -1, 0.15]]; }
     }
   }
   // where they look: at the net in three-quarter view, or the way they are running
@@ -210,8 +210,9 @@ function poseRig(r, p, m, t, dt) {
   r.root.rotation.y = r.yaw;
   if (m.phase === 'over') {   // the winners come up to the camera to dance, one each side of the result board
     const side = p.i & 1 ? 1 : -1;
-    r.root.position.set(side * (portrait ? 1.25 : 3.55), 0, 4);
-    r.root.rotation.y = -side * 0.25 + Math.sin(tt * 3.5) * 0.35;
+    const win = p.team === m.winner;
+    r.root.position.set(side * (win ? (portrait ? 1.25 : 3.55) : (portrait ? 2.3 : 5.6)), 0, win ? 4 : 0.5);
+    r.root.rotation.y = -side * 0.25 + (win ? Math.sin(tt * 3.5) * 0.35 : 0);
   }
   r.tilt.rotation.x = r.tz; r.tilt.position.y = r.lift;
   for (const [b, s] of r.rest) { b.quaternion.copy(s.q); b.position.copy(s.p); }
@@ -341,6 +342,7 @@ function meshOf(src) {
 }
 
 // The net model is short and square. Its posts go to our post positions, and its net panel is laid four times between them.
+const netParts = [];
 function buildNet(src) {
   const {geo, material} = meshOf(src);
   const flat = geo.toNonIndexed(), pos = flat.attributes.position;
@@ -367,12 +369,12 @@ function buildNet(src) {
     pp.setXYZ(i, pp.getX(i) * k, pp.getY(i) * k, sign * (edge + (Math.abs(z) - inner) * k));
   }
   const mat = material.clone(); mat.side = T.DoubleSide;
-  const p = new T.Mesh(posts, mat); p.castShadow = true; scene.add(p);
+  const p = new T.Mesh(posts, mat); p.castShadow = true; scene.add(p); netParts.push(p);
   const panel = pick(false), n = 4, w = edge * 2 / n;
   panel.scale(k, k, w / (inner * 2));
   const see = material.clone(); see.side = T.DoubleSide; see.transparent = true; see.opacity = 0.78;
   for (let i = 0; i < n; i++) {
-    const seg = new T.Mesh(panel, see); seg.position.z = -edge + w * (i + 0.5); seg.castShadow = true; scene.add(seg);
+    const seg = new T.Mesh(panel, see); seg.position.z = -edge + w * (i + 0.5); seg.castShadow = true; scene.add(seg); netParts.push(seg);
   }
 }
 
@@ -557,6 +559,10 @@ export function resize(w, h, dpr, up) {
   fitCamera();
 }
 let punchK = 0;
+let pushK = 0, pushWant = 0, pushHold = 0, punchS = 0;
+/* the camera dives in for a big moment (the super slam), holds half a second and settles back; it eases in, it never jumps */
+export function push(k) { pushWant = Math.max(pushWant, k); pushHold = 0.55; }
+export function lensInfo() { return {fov: camera.fov, zoom: camera.zoom}; }
 export function punch(k) { punchK = Math.min(1.2, Math.max(punchK, k)); }
 // the lens for this frame: the base fit, opened up for the start-of-match shot and for keeping your kid in view
 let lensKey = '';
@@ -572,21 +578,21 @@ function lens() {
 // whatever the ball is doing, the kid you control stays on screen: the lens opens as far as that needs, and closes again slowly
 function keepKidInFrame(m, dt) {
   const me = m && m.phase !== 'over' && m.players[m.me || 0];
-  if (!me || me.human === null) { if (zoom !== 1) { zoom = 1; lens(); } return; }
+  if (!me || me.human === null) { if (zoom !== 1) { zoom = Math.max(1, zoom * Math.exp(-0.15 * dt)); lens(); } return; }
   const worst = () => Math.max(...[[me.x - 0.6, me.y], [me.x + 0.6, me.y], [me.x, me.y + 2.4]].map(([x, y]) => {
     v3.set(x, y, me.z).project(camera);
     return Math.max(Math.abs(v3.x) / 0.93, Math.abs(v3.y) / 0.97);
   }));
-  let need = worst();
-  zoom = Math.max(1, zoom * Math.max(need, Math.exp(-0.8 * dt)));
-  for (let i = 0; i < 4; i++) { lens(); need = worst(); if (need <= 1.001 || zoom >= 3) break; zoom = Math.min(3, zoom * need); }
+  // the lens only opens as far as 1.25 (players never under 80% of their size) and moves at most 15% a second, so it never breathes
+  const need = worst(), want = Math.min(1.25, Math.max(1, zoom * need)), step = zoom * 0.15 * dt;
+  zoom += Math.max(-step, Math.min(step, want - zoom));
   lens();
 }
 function fitCamera() {
   // a close camera that scrolls with the ball; two people against each other need the whole court
-  const half = wide ? (portrait ? 8.5 : 12.6) : (portrait ? 5.3 : 9.3), dist = 24;
+  const half = wide ? (portrait ? 8.5 : 12.6) : (portrait ? 4.7 : 7.2), dist = 24;
   let tan = half / dist / camera.aspect;
-  if (!portrait) tan = Math.max(tan, 5.1 / dist);
+  if (!portrait) tan = Math.max(tan, 3.95 / dist);
   camera.fov = 2 * Math.atan(tan) * 180 / Math.PI;
   camera.updateProjectionMatrix();
 }
@@ -644,22 +650,25 @@ export function render(m, t, dt, cheer, shake, versus) {
   const k = open * open * (3 - 2 * open);
   introFov = k;
   lens();
-  if (punchK > 0.001 || camera.zoom !== 1) {   // camera punch: a quick push-in that settles back
-    punchK = Math.max(0, punchK - dt * 3.2);
-    camera.zoom = 1 + 0.09 * punchK * punchK; camera.updateProjectionMatrix();
+  // the lens opens a little for a high lob so the ball stays in the picture, and closes again for low play
+  if (punchK > 0.001 || pushK > 0.001 || pushWant > 0.001 || punchS > 0.001 || camera.zoom !== 1) {   // camera punch: a quick push-in that settles back; push: a bigger dive for the super slam
+    punchK = Math.max(0, punchK - dt * 2.2);
+    if (pushHold > 0) pushHold -= dt; else pushWant = Math.max(0, pushWant - dt * 1.1);
+    pushK += (pushWant - pushK) * (1 - Math.exp(-7 * dt)); punchS += (punchK - punchS) * (1 - Math.exp(-14 * dt));
+    camera.zoom = (1 + 0.025 * punchS * punchS) * (1 + 0.38 * pushK * pushK * (3 - 2 * pushK)); camera.updateProjectionMatrix();
   }
   setVenue(m && m.venue || 0);
   let want = 0;
   if (m && !wide) {
-    const me = m.players[m.me || 0], lim = portrait ? 6 : 4.6;
-    want = m.ball.x * 0.62 + (me.human !== null ? me.x * 0.22 : 0);
+    const me = m.players[m.me || 0], lim = portrait ? 9 : 8.5;
+    want = m.ball.x * (me.human !== null ? 0.15 : 0.8) + (me.human !== null ? me.x * 0.85 : 0);   // your kid first: it is never cut off; the ball is shown by an edge arrow when it is outside
     want = Math.max(-lim, Math.min(lim, want));
     // while your toss is up, pull back toward the net so the ring where the serve will land is on screen
     const sv = m.players[m.server];
     if (!portrait && m.phase === 'serve' && m.ball.tossed && sv.human !== null) want = sv.team ? 0.9 : -0.9;
   }
   want *= 1 - k;
-  camX += (want - camX) * (1 - Math.exp(-(k > 0.99 ? 40 : 4) * dt));
+  camX += (want - camX) * (1 - Math.exp(-(k > 0.99 ? 40 : 12) * dt));
   const up = portrait ? 1 : 0;
   const [jx, jy] = camShake(shake * 0.175, 0.1);
   // while a super slam is in the air the camera drops low and leans in
@@ -667,10 +676,11 @@ export function render(m, t, dt, cheer, shake, versus) {
   // landscape (12-22 grader: the players were small, the stands took the top half): nearer, lower, aimed at the court
   const ld = 1 - up;
   camera.position.set(camX * 0.8 - 2.6 * (1 - 0.25 * ld) + jx, 8.2 - ld * 1.5 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - ld * 3.4 - up * 2.4 - low * 2.6);
-  camera.lookAt(camX + 0.15 + jx, 2.7 - ld * 1.0 - up * 1.5 + low * 0.3 + jy, 0);
+  camera.lookAt(camX + 0.15 + jx, 2.7 - ld * 1.0 - up * 1.5 + low * 0.3 + jy + (m && !wide ? 0.4 : 0), 0);
+  for (const q of netParts) q.visible = !(m && m.phase === 'over');
   if (m && m.phase === 'over') {
     camera.position.set(0, 3.1, portrait ? 16 : 16.5);
-    camera.lookAt(0, portrait ? -1.3 : 1.75, 4);
+    camera.lookAt(0, portrait ? 0.9 : 1.75, 4);
   }
   camera.updateMatrixWorld();
   keepKidInFrame(m, dt);
@@ -710,7 +720,7 @@ export function render(m, t, dt, cheer, shake, versus) {
   if (m) {
     m.players.forEach((q, i) => {
       poseRig(rigs[i], q, m, t, dt);
-      if (m.phase === 'over') rigs[i].root.visible = rigs[i].shadow.visible = q.team === m.winner;
+      if (m.phase === 'over') rigs[i].root.visible = rigs[i].shadow.visible = true;
     });
     if (m.phase === 'over') ball.visible = ballShadow.visible = false;
     if (m.ball.held) {

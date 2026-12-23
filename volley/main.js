@@ -1,7 +1,8 @@
 // Saltwater Slam: drawing, input and menus. The game itself is core.js.
-import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, whenAt, claimant, canReach, serveTarget, advice, gamePoint, SERVE_CLOCK} from './core.js';
+import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, award, whenAt, claimant, canReach, serveTarget, advice, gamePoint, SERVE_CLOCK} from './core.js';
 import {stinger, play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
 import * as world from './world.js';
+import { endSign, clearEnd } from '../puzzle/shared/endscene.js';
 const project = world.project;
 
 const cv = document.getElementById('view'), g = cv.getContext('2d');
@@ -66,7 +67,7 @@ function resize() {
 addEventListener('resize', resize);
 
 // ---------- state ----------
-let superT = 0, stop = 0, streak = [0, 0], streakTeam = -1;   // hit-stop seconds; points in a row
+let slowT = 0, superT = 0, stop = 0, streak = [0, 0], streakTeam = -1;   // hit-stop seconds; points in a row
 let screen = 'loading', m = null, cfg = null, clock = 0, shake = 0, flash = 0, cheer = 0;
 const fx = [];       // particles and pop-up words
 const trail = [];    // where the ball has just been
@@ -289,14 +290,14 @@ function takeEvents() {
       case 'shank': sfx('shank'); world.effect('sparks', e.x, e.y, e.z, 0.6); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
       case 'crush': sfx('crush'); shake = 0.5; stop = 0.06; world.punch(0.8); world.effect('dust', e.x, 0.3, e.z, 1.5); world.effect('stars', e.x, e.y, e.z, 0.9); say('crush'); break;
       case 'spike': sfx('spike'); shake = 0.25; stop = 0.04; world.punch(0.45); world.effect('sparks', e.x, e.y, e.z, 1); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
-      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.9; stop = 0.06; world.punch(1); cheer = Math.max(cheer, 3); superT = 0.5; world.effect('explosion-small', e.x, e.y, e.z, 1.8); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
+      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.9; stop = 0.06; world.punch(1); cheer = Math.max(cheer, 3); superT = 0.5; slowT = 0.5; world.push(1); for (const [dx, dz, s] of [[0, 0, 3.0], [-0.9, 0.5, 2.2], [0.9, -0.5, 2.2], [0, 1.1, 1.8]]) world.effect('dust', e.x + dx, 0.15, e.z + dz, s); world.effect('explosion-small', e.x, e.y, e.z, 1.8); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
       case 'block': sfx('block'); shake = 0.3; stop = 0.05; world.punch(0.55); cheer = Math.max(cheer, 1.5); world.effect('sparks', e.x, e.y, e.z, 0.9); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
       case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
       case 'land': sfx('land'); if (!e.inside) sfx('ohh'); world.effect('dust', e.x, 0.2, e.z, e.sup ? 1.8 : 1); if (e.sup) shake = 0.6; break;
       case 'point': sfx('point'); cheer = 2; streakBanner(e.team); say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
-        sfx('over'); screen = 'over'; focus = 0; cheer = 6;
+        sfx('over'); screen = 'over'; focus = 0; cheer = 6; showEndSign();
         stinger(mode === 'versus' || m.winner === m.players[m.me || 0].team ? 'win' : 'lose');
         if (cfg && cfg.cup && m.winner === 0) saveCup({team: cup.team, round: cup.round + 1});
         break;
@@ -558,6 +559,7 @@ function drawMarks() {
       g.beginPath(); g.arc(x, y, r * (b.sup ? 0.7 + a : 0.5 + a * 0.5), 0, 7); g.fill();
     });
   }
+  if (bx < 0 || bx > W) { const dx = bx < 0 ? -1 : 1, sx = bx < 0 ? 6 : W - 6, sy = Math.max(S, Math.min(H - S, by)); blob(() => { g.moveTo(sx, sy); g.lineTo(sx - dx * S * 0.45, sy - S * 0.3); g.lineTo(sx - dx * S * 0.45, sy + S * 0.3); g.closePath(); }, '#ffcc33'); }   // the ball is off to the side: an arrow at that edge
   if (by < 0) blob(() => { g.moveTo(bx, 6); g.lineTo(bx + S * 0.3, 6 + S * 0.45); g.lineTo(bx - S * 0.3, 6 + S * 0.45); g.closePath(); }, '#ffcc33');
   for (const p of m.players) if (p.state === 'down') for (let i = 0; i < 3; i++) {
     const a = clock * 4 + i * 2.1, [x, y] = project(p.x, 1.5, p.z);
@@ -725,9 +727,17 @@ function drawLadder() {
   });
 }
 
+function showEndSign() {
+  const me = m.players[m.me || 0], won = mode === 'versus' || m.winner === me.team, mine = m.score[me.team], theirs = m.score[1 - me.team], to = m.to || 15;
+  const stars = !won ? 1 : theirs <= to * 0.3 ? 3 : 2, name = mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : won ? 'YOU WIN!' : 'THEY TAKE IT';
+  const box = document.getElementById('endbox'); if (!box) return;
+  endSign(box, {stars, text: '', plain: true, missing: '#a6a6a6', tone: () => sfx('point'), layout: false}); endShown = true;
+}
+let endShown = false;
 function drawMenus() {
+  if (screen !== 'over' && endShown) { clearEnd(document.getElementById('endbox')); endShown = false; }
   if (screen === 'play') return;
-  if (screen !== 'title') { g.fillStyle = `rgba(8,26,38,${screen === 'over' || champs() ? 0.12 : 0.45})`; g.fillRect(0, 0, W, H); }
+  if (screen !== 'title') { g.fillStyle = `rgba(8,26,38,${screen === 'over' ? 0 : champs() ? 0.12 : 0.45})`; g.fillRect(0, 0, W, H); }
   const lay = menuLayout();
   if (screen === 'title') {
     const lh = lay.logoH, lw = lh * 1000 / 470;
@@ -744,6 +754,10 @@ function drawMenus() {
     const r0 = lay.rects[0], rl = lay.rects.at(-1), bw = Math.min(W * 0.96, r0.w * 1.35);
     const top = r0.y - r0.h * 1.75;
     board((W - bw) / 2, top, bw, rl.y + rl.h + r0.h * 0.5 - top);
+    if (screen === 'over' && endShown) {   // the stars sit in the empty top of the game's own plank sign
+      const bx = document.getElementById('endbox'), k = 1;   // the stars rest just above the plank sign, between the two winners
+      bx.style.cssText += `;left:${(W - bw) / 2}px;width:${bw}px;right:auto;top:${Math.max(4, top - 62 * k)}px;transform:scale(${k});transform-origin:50% 0`;
+    }
     let t = screen === 'friend' ? 'PLAY WITH A FRIEND' : screen === 'online' ? (net && net.host && net.code ? net.code : 'ONLINE') : champs() ? 'CHAMPIONS!' : screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
       : mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : m.winner === m.players[m.me || 0].team ? 'YOU WIN!' : 'THEY TAKE IT';
     text(t, W / 2, r0.y - r0.h * 0.82, r0.h * 0.78, screen === 'over' && mode !== 'versus' && m.winner !== m.players[m.me || 0].team ? 'coral' : 'gold', 'center', bw * 0.84);
@@ -770,7 +784,7 @@ function frame(now) {
   else if (screen === 'play' || screen === 'over' || (online && screen === 'pause')) {
     // a super slam flies in slow motion until somebody meets it or it lands
     if (stop > 0) { stop -= dt; acc = 0; }   // hit-stop: the world holds still for a few frames on a big hit
-    else acc += dt * (window.__slamSpeed || 1) * (m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
+    else acc += dt * (window.__slamSpeed || 1) * (slowT > 0 ? 0.18 : m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
     let first = true;
     while (acc >= DT) {
       const inp = humanInputs(pads);
@@ -800,7 +814,7 @@ function frame(now) {
     net.room.sendSnap(net.N.encode(m, net.id, net.kind, m.teams.map((t) => TEAMS.indexOf(t)), net.out.splice(0)));
     net.sent = clock;
   }
-  superT = Math.max(0, superT - dt);
+  superT = Math.max(0, superT - dt); slowT = Math.max(0, slowT - dt);
   shake = Math.max(0, shake - dt * 2.2); flash = Math.max(0, flash - dt * 2);
   cheer = Math.max(0, cheer - dt); lineT = Math.max(0, lineT - dt);
 
@@ -834,9 +848,12 @@ window.__slam = {
     const me = m.players[m.me || 0], at = (up) => project(me.x, me.y + up, me.z);
     return {W, H, feet: at(0), head: at(2.2), held: world.heldProbe(m), stickAlpha, call: call && call.rect, pause: padLayout().pause};
   },
+  /* where the ball and every player are on the screen right now (feet and head), for the framing test */ proj: () => { const b = m.ball, pj = (x, y, z) => world.project(x, y, z); return {W, H, lens: world.lensInfo(), ball: pj(b.x, b.y, b.z), players: m.players.map((p) => ({team: p.team, feet: pj(p.x, p.y, p.z), head: pj(p.x, p.y + 2.2, p.z)}))}; },
+  /* test hook: fire the super slam moment (slow motion, camera in, sand) at the ball */ superNow: () => { const b = m.ball; m.events.push({type: 'super', x: b.x, y: Math.max(1, b.y), z: b.z}); takeEvents(); return {slowT, zoomNote: 'see the frames'}; },
+  /* test hook: you win the match now (2-0) so the end scene can be looked at */ endNow: () => { m.score = [1, 0]; award(m, 0, 'in'); return m.phase; },
   fx: () => world.fxProbe(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
 
 // ?autostart=1 (or 2 for hard, 0 for easy) goes straight into a solo match against the computer; window.__slam.start(level) does the same
 window.__slam.start = (lvl = 1) => startMatch({...LEVELS[Math.max(0, Math.min(2, lvl))], mode: 'solo'});
 var SHORT = /[?&]short=1/.test(location.search);   // ?short=1: straight into a solo match to 2 points (under a minute) with the real result screen and rematch
-{ const a = /[?&]autostart=(\d)/.exec(location.search) || (SHORT ? [0, '1'] : null); if (a) { const go = setInterval(() => { if (screen === 'title') { clearInterval(go); setTimeout(() => window.__slam.start(+a[1] || 1), 300); } }, 250); } }   // waits for the title screen (assets can take seconds on a slow line)
+{ const a = /[?&]autostart=(\d)/.exec(location.search) || (SHORT ? [0, '1'] : null); if (a) { const go = setInterval(() => { if (screen === 'title') { clearInterval(go); setTimeout(() => window.__slam.start(+a[1]), 300); } }, 250); } }   // waits for the title screen (assets can take seconds on a slow line)

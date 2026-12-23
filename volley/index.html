@@ -37,6 +37,7 @@ html, body { font-family: 'Chakra Petch', sans-serif; }
 <link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}</style></head>
 <body>
 <canvas id="world"></canvas>
+<div id="endbox" style="position:fixed;left:0;right:0;top:3%;display:flex;justify-content:center;pointer-events:none;z-index:4"></div>
 <canvas id="view"></canvas>
 <input id="code" hidden maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
 <div id="boot">LOADING</div>
