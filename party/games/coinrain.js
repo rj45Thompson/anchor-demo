@@ -13,7 +13,7 @@ export default {
       if (!best) return { x: 0 }; const tx = best.x + (i - 1.5) * 0.05, d = tx - c.px[i]; return { x: safe(tx) ? Math.abs(d) < .04 ? 0 : Math.sign(d) * (0.7 + 0.15 * i) : 0 }; };
     return c; },
   build(S, core, COL) { const v = { cart: [], it: [] };
-    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; S.box(3.2, .2, 8, 0x3a2a66 + i * 0x040404, x, -.1, 0); S.box(3.2, 7.4, .2, 0x2c1b52, x, 3.6, -4); S.box(3.2, .5, .3, COL[i], x, .1, 3.9);
+    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; S.box(3.2, .2, 8, S.wd ? 0xc9a36b + i * 0x040404 : 0x3a2a66 + i * 0x040404, x, -.1, 0); S.box(3.2, 7.4, .2, 0x2c1b52, x, 3.6, -4); S.box(3.2, .5, .3, COL[i], x, .1, 3.9);
       let g = S.model('coin-cart', 2.5); if (!g) { g = new THREE.Group(); S.box(1.1, .5, 1, COL[i], 0, .3, 0, g); S.box(1.2, .15, 1.1, 0xffffff, 0, .62, 0, g); S.root.add(g); } g.position.set(x, 0, 3); v.cart.push(g); }
     v.bm = []; v.bulbs = []; for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; const cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, 7.5, 18, 1, true), new THREE.MeshBasicMaterial({ color: COL[i], transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); cone.position.set(x, 3.7, 0); S.root.add(cone); v.bm.push(cone);
       for (const sd of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(.08, .12, 8), new THREE.MeshBasicMaterial({ color: COL[i] })); r.position.set(x + sd * 1.58, .08, 0); S.root.add(r); }
