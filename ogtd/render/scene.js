@@ -614,6 +614,7 @@ export class View {
       this.fx.push({ k: 'puff', x: ev.x, y: ev.y, big, t: now, life: big ? 620 : 380 });
       // gold: one running total per area (kills within ~2 tiles and 0.9 s of each other add into one number), one coin per area, four for a big kill
       if (ev.gold > 0) {
+        if (!big && Math.random() < 0.5) this.sparkles(ev.x, ev.y, 2, 24, now);
         const near = this.fx.find((f) => f.k === 'gain' && now - f.t < 900 && (f.x - ev.x) ** 2 + (f.y - ev.y) ** 2 < 320 * 320);
         if (near) { near.sum += ev.gold; near.s = '+' + near.sum; near.t = now; near.life = 900; near.bump = now; }
         else {
@@ -624,6 +625,7 @@ export class View {
       if (ev.rank === 'boss') this.shake(16, 650); else if (ev.rank === 'elite') this.shake(6, 300);
     }
     if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
+    if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
@@ -647,6 +649,12 @@ export class View {
     e.obj.scale.set(sx * rk, sy * rk, sx * rk);
     e.obj.position.y += hop * L.bob * e.size * (c.down > 0 ? 0 : 1) - e.dive * e.height * 0.55;
     for (const m of e.mats) { m.emissive.set('#ffffff'); m.emissiveIntensity = fk * (c.rank === 'boss' ? 0.22 : 0.55); }
+  }
+
+  // little gold stars: a positive pop for coins, finished builds and a cleared wave (drawn on the overlay, fading as they rise)
+  sparkles(x, y, n, spread, now = performance.now()) {
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (x + y) * 0.01; this.fx.push({ k: 'spark', x: x + Math.cos(a) * spread * 0.5, y: y + Math.sin(a) * spread * 0.5, dx: Math.cos(a) * 16, dy: -10 - (i % 3) * 5, sz: 4 + (i % 3) * 2, t: now + (i % 4) * 40, life: 650 }); }
+    if (this.fx.length > 260) this.fx.splice(0, this.fx.length - 260);
   }
 
   shake(amp, ms) { if (amp >= this.shakeAmp * (1 - (performance.now() - this.shakeT0) / (this.shakeMs || 1))) { this.shakeAmp = amp; this.shakeMs = ms; this.shakeT0 = performance.now(); } }
@@ -713,7 +721,13 @@ export class View {
       } else if (t.busy <= 0 && e.scaffold) { this.scene.remove(e.scaffold); e.scaffold = null; }
       const grow = t.busy > 0 ? 0.55 + 0.45 * (1 - t.busy) : 1;
       const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6);
-      e.obj.scale.set(TOWER_SCALE * grow * (1 + kick * 0.05), TOWER_SCALE * grow * (1 - kick * 0.08), TOWER_SCALE * grow * (1 + kick * 0.05));
+      // cute: a tower finishing its build pops (squash and bounce, a ring of sparkles); a standing one breathes a little, each on its own beat
+      const nowMs = performance.now();
+      if (e.wasBusy && t.busy <= 0) { e.pop = nowMs; this.sparkles(t.x, t.y, 7, 70, nowMs); }
+      e.wasBusy = t.busy > 0;
+      const pk = e.pop ? Math.max(0, 1 - (nowMs - e.pop) / 520) : 0, bounce = pk * Math.sin(pk * Math.PI * 3.2) * 0.2;
+      const breath = t.busy > 0 ? 0 : Math.sin(g.t * 2.3 + t.id * 1.7) * 0.014;
+      e.obj.scale.set(TOWER_SCALE * grow * (1 + kick * 0.05 + bounce * 0.6 - breath * 0.5), TOWER_SCALE * grow * (1 - kick * 0.08 - bounce + breath), TOWER_SCALE * grow * (1 + kick * 0.05 + bounce * 0.6 - breath * 0.5));
       if (e.obj.userData.aim !== undefined) {
         const want = e.obj.userData.aim - t.face;
         let d = want - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -872,6 +886,13 @@ export class View {
           if (f.k === 'puff') { const sz = (f.big ? 92 : 50) * (0.5 + kk); x.globalAlpha = 0.9 * (1 - kk); x.drawImage(this.mon.img, cell[0], cell[1], cell[2], cell[3], px - sz / 2, py - sz * 0.6 - kk * 10, sz, sz); }
           else { const sz = 20, hop = Math.sin(kk * Math.PI) * 34; x.globalAlpha = kk < 0.8 ? 1 : (1 - kk) * 5; x.drawImage(this.mon.img, cell[0], cell[1], cell[2], cell[3], px - sz / 2 + (f.dx || 0) * kk, py - hop - sz / 2 - 8, sz, sz); }
         }
+      }
+      else if (f.k === 'spark') {
+        const [px, py] = this.screen(f.x, f.y, 0.5), kk = Math.max(0, k), cx = px + (f.dx || 0) * kk, cy = py + (f.dy || 0) * kk * 3 - kk * 14, r = f.sz * (1 - kk * 0.4);
+        x.globalAlpha = Math.max(0, 1 - kk) * (0.55 + 0.45 * Math.sin(kk * 14));
+        x.fillStyle = '#ffe9a0'; x.beginPath();
+        for (let q = 0; q < 8; q++) { const rr = q % 2 ? r * 0.28 : r, a = q * Math.PI / 4; q ? x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : x.moveTo(cx + rr, cy); }
+        x.closePath(); x.fill();
       }
       else if (f.k === 'bolt') {
         const [ax, ay] = this.screen(f.x0, f.y0, 0.9), [bx, by] = this.screen(f.x, f.y, 0.4);
