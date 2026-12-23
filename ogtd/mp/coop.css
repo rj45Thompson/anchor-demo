@@ -105,7 +105,9 @@ body.wide #cseats { top: calc(4px + env(safe-area-inset-top)); bottom: calc(4px 
   .lobby2 .optline .lab { display: none; } .lobby2 .optline .btn { font-size: 14px; border-width: 8px 10px; border-image-width: 8px 10px; }
   .lobby2 .solo2 { display: inline-flex; } .lobby2 .go .btn.cycle { display: none; }
   .lobby2 .logo, .lobby2 .logo span { font-size: 20px; }
-  .lobby2 .lphones canvas { width: 124px; height: 124px; } .lobby2 .code { font-size: 30px; }
+  .lobby2 .lphones canvas { width: 160px; height: 160px; padding: 4px; box-sizing: border-box; } .lobby2 .code { font-size: 30px; } .lobby2 .lphones { gap: 2px; }
   .lobby2 .btn.big { min-height: 48px; font-size: 18px; border-width: 10px 24px; }
-  .lobby2 .lnote { font-size: 14px; margin: 0; }
+  .lobby2 .lnote { font-size: 14px; line-height: 1.15; margin: 0; }
+  .coopmenu .lobby2 { border-width: 12px; border-image-width: 12px; gap: 3px; }
+  @media (max-height: 400px) { .lobby2 .btn.big { min-height: 44px; font-size: 17px; border-width: 8px 24px; border-image-width: 8px 24px; } .lobby2 .code { font-size: 28px; } }
 }

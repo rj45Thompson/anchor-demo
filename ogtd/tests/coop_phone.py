@@ -23,9 +23,9 @@ def check(pg,label,W,H,btnsel,boxsel):
     clip=[b['id']+':'+b['txt'] for b in bt if b['clip']]
     ok(f'{label}: button text fits',not clip,clip)
 def join_four(pg):
-    pg.evaluate("window.__pads=[{down:[]},{down:[]},{down:[]}]");pg.wait_for_timeout(200)
-    for i in range(3): pg.evaluate(f"window.__pads[{i}]={{down:[0]}}");pg.wait_for_timeout(120);pg.evaluate(f"window.__pads[{i}]={{down:[]}}");pg.wait_for_timeout(120)
-    pg.click('#bJoinScreen');pg.wait_for_timeout(300)
+    pg.evaluate("window.__pads=[{down:[]},{down:[]},{down:[]}]");pg.wait_for_timeout(300)
+    for i in range(3): pg.evaluate(f"window.__pads[{i}]={{down:[0]}}");pg.wait_for_timeout(180);pg.evaluate(f"window.__pads[{i}]={{down:[]}}");pg.wait_for_timeout(180)
+    pg.wait_for_selector('#bJoinScreen',timeout=10000);pg.click('#bJoinScreen');pg.wait_for_function('__coop.seats.length===4',timeout=5000);pg.wait_for_timeout(400)
 LOBBY_JS="""()=>{
   const L=document.querySelector('.modal.lobby .lobby2');if(!L)return null;
   const R=e=>{const r=e.getBoundingClientRect();return {id:e.id||e.className.toString().slice(0,18)||e.tagName,x:r.left,y:r.top,w:r.width,h:r.height}};
@@ -58,7 +58,7 @@ def lobby_checks(pg,label,W,H):
     ok(f'{label}: How to play opens a plate that fits the screen, text >= 14 px, Close >= 44',hw and hw['inside'] and hw['font']>=14 and hw['close'][0]>=44 and hw['close'][1]>=44 and hw['closeInside'],hw)
     pg.click('#bHowClose');pg.wait_for_timeout(200)
     ok(f'{label}: Close closes it and the lobby is still there',pg.evaluate("!document.querySelector('#howplate')&&!!document.querySelector('#bStart')"))
-for W,H,tag in ((390,844,'portrait'),(844,390,'landscape'),(915,412,'wide-short'),(1280,720,'desktop')):
+for W,H,tag in (() if os.environ.get('ONLY_LIVE') else ((390,844,'portrait'),(844,390,'landscape'),(915,412,'wide-short'),(1280,720,'desktop'))):
     for seatsN in (1,4):
         with coop(W,H,mobile=(W<1000)) as pg:
             if seatsN==4: join_four(pg)
@@ -79,34 +79,6 @@ for W,H,tag in ((390,844,'portrait'),(844,390,'landscape'),(915,412,'wide-short'
             ok(f'{tag} {seatsN} play: the whole board is clear of the HUD',r['hid']==0,r)
             pg.screenshot(path=f'{SHOTS}/ogtd_coop_{tag}_{seatsN}seat_play.png')
             ok(f'{tag} {seatsN}: no page errors',not pg.errs,pg.errs)
-import mimetypes,contextlib
-LIVE='https://rj45thompson.github.io/anchor-demo/'
-@contextlib.contextmanager
-def live_coop(w,h):
-    # the relay only hands out room codes to the live address, so the checkout is served under it (as couch.browser.mjs does)
-    for _ in range(600):
-        try: os.mkdir(LOCK); break
-        except FileExistsError: time.sleep(1)
-    try:
-        with sync_playwright() as p:
-            b=p.chromium.launch(executable_path="C:/Program Files/Google/Chrome/Application/chrome.exe",args=["--use-angle=d3d11","--ignore-gpu-blocklist"])
-            ctx=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=w<1000,device_scale_factor=2 if w<1000 else 1)
-            ctx.add_init_script(FAKE_PADS)
-            def serve(route):
-                rel=route.request.url[len(LIVE):].split('?')[0]
-                if rel.endswith('/'): rel+='index.html'
-                f=pathlib.Path(ROOT)/rel
-                if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
-                else: route.fulfill(status=404,body='not found')
-            ctx.route(LIVE+'ogtd/**',serve);ctx.route(LIVE+'gameui/**',serve);ctx.route(LIVE+'anim/**',serve);ctx.route(LIVE+'phonepad/**',serve);ctx.route(LIVE+'*.js',serve)
-            pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:200]));pg.errs=errs
-            pg.goto(LIVE+'ogtd/coop.html',wait_until='domcontentloaded',timeout=60000)
-            pg.wait_for_function('window.__coop',timeout=90000);pg.wait_for_timeout(500)
-            yield pg
-            b.close()
-    finally:
-        try: os.rmdir(LOCK)
-        except OSError: pass
 # the live QR: relay reachable, real room code, decoded from a screenshot of the canvas
 try:
     import cv2,numpy as np
@@ -123,7 +95,8 @@ try:
             box=pg.evaluate("(()=>{const r=document.querySelector('.lobby2 canvas').getBoundingClientRect();return [r.width,r.height]})()")
             ok(f'live QR {W}x{H}: decodes from the screenshot to the join link',val==ph['join'] or ph['join'] in val,(val,ph['join']))
             ok(f'live QR {W}x{H}: the room code on screen is {ph["code"]}, code text >= 28 px',pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.lobby2 .code')).fontSize)")>=28 and pg.inner_text('.lobby2 .code').strip()==ph['code'])
-            ok(f'live QR {W}x{H}: the QR is at least 110 px square',min(box)>=110,box)
+            need=160 if H<=420 else 110
+            ok(f'live QR {W}x{H}: the QR is at least {need} px square',min(box)>=need,box)
             lobby_checks(pg,f'live {W}x{H}',W,H)
 except ImportError as e: print('SKIP live QR decode:',e)
 if bad: print('FAILED',bad);sys.exit(1)
