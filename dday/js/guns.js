@@ -181,6 +181,7 @@ export function makeMount(camera) {
 }
 
 export const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+const AIR_DRIFT = typeof location !== 'undefined' && location.search.includes('straighttracers') ? 0 : 42;   // ?straighttracers is the old straight path
 
 // rounds in the air, in the bomber's frame. A tracer is drawn the way the eye sees one: a white-hot core inside a red-orange
 // burn, stretched along its flight, with a bright head. It widens a little with distance so it can be followed all the way out.
@@ -213,7 +214,10 @@ export function makeRounds(scene, max = 1024) {
       for (let i = live.length - 1; i >= 0; i--) {
         const b = live[i];
         // drag takes the speed off and gravity bends it down: a long burst droops
-        b.prev.copy(b.p); b.v.multiplyScalar(Math.exp(-0.42 * dt)); b.v.y -= 9.81 * dt;
+        b.prev.copy(b.p);
+        // the rounds fly through air that the bomber is moving through: in the bomber's frame the air streams back at AIR_DRIFT, and drag pulls each round toward
+        // that stream, so a burst curves back toward the tail as well as drooping, as real tracer film from a moving aircraft does (the true figure is 70 m/s; 42 keeps it fair)
+        b.v.z = AIR_DRIFT + (b.v.z - AIR_DRIFT) * Math.exp(-0.42 * dt); b.v.x *= Math.exp(-0.42 * dt); b.v.y *= Math.exp(-0.42 * dt); b.v.y -= 9.81 * dt;
         b.p.addScaledVector(b.v, dt); b.d.copy(b.v).normalize(); b.life -= dt; b.age += dt;
         if (b.life <= 0 || (hit && hit(b))) { live.splice(i, 1); continue; }
       }

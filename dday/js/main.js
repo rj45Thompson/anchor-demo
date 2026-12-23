@@ -508,7 +508,7 @@ function step(dt) {
   if (g.locked && !wasLocked) { shake = 9; jolt = Math.max(jolt, 0.7); recoil = 1.6; sound.boom(18); grinds = 0; lastHell = -1; if (taught++ < 3) call('WAIST', document.body.classList.contains('touch') ? 'Pull the clutch in! Hold CLUTCH, then work the lever!' : 'Pull the clutch in! Hold Shift, then work the lever!'); }   // the gun seizes: a kick, a rattle, a clank
   if (g.locked && !jam.active && flying()) shake = Math.max(shake, 0.6 + 0.4 * Math.sin(t * 70));   // and it rattles while it sits there
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
-  jam.update(dt, trigger || (!coop.on && S.firing));
+  jam.update(Math.max(dt, S.rawDt || 0), trigger || (!coop.on && S.firing));
   camera.visible = true;
   aimCamera(t);
   combat.cut = !!killcam.frame(dt, battle, S);
@@ -663,6 +663,7 @@ let prev = performance.now();
 renderer.setAnimationLoop((now) => {
   if (now - prev < 400) adaptResolution(now - prev);
   const dt = Math.min(0.05, (now - prev) / 1000);
+  S.rawDt = Math.min(0.25, (now - prev) / 1000);   // the jam lever's clutch runs on real time: a hitch (the jam film starting) must not slow the pedal under the player's hand
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
   prev = now;
   const p0 = performance.now();
