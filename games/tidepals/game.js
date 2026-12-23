@@ -1,0 +1,90 @@
+// Tide Pals: the game. Rules in core.js; this file is the view: the tide pool, the friends, swipes, splashes, sounds, the collection.
+import * as T from 'three';
+import { makeAnimal, NAMES } from './animals.js';
+import { buildPool, CELL, N, WATER_Y, paint, setFace } from './pool.js';
+const C = window.TideCore, $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search);
+const store = { get: (k, d) => { try { const v = localStorage.getItem('tidepals-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('tidepals-' + k, JSON.stringify(v)); } catch (e) {} } };
+let met = store.get('met', []), best = store.get('best', 0); const seen = new Set(met);
+const ren = new T.WebGLRenderer({ canvas: $('c'), antialias: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.outputColorSpace = T.SRGBColorSpace; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(44, 1, .1, 200);
+if (q.has('face')) setFace(+q.get('face'));
+const W = await buildPool(scene, cam);
+// ---- camera: the pool across the full width, in the middle third when upright; the full height when sideways ----
+function fit() { const w = innerWidth, h = innerHeight, a = w / h, wide = a > 1.1; ren.setSize(w, h, false); cam.aspect = a; cam.fov = wide ? 34 : 46; cam.updateProjectionMatrix(); W.fitCard();
+  const th = Math.tan(cam.fov * Math.PI / 360), elev = (wide ? 52 : 50) * Math.PI / 180, dist = wide ? 4.35 / th : Math.max(3.35 / (th * a), 3.4 / th), tgt = new T.Vector3(0, wide ? .9 : .4, wide ? -.4 : -1.1); try { placeSign(wide); } catch (e) { /* the sign is not built yet on the first call */ }
+  cam.position.set(0, tgt.y + Math.sin(elev) * dist, tgt.z + Math.cos(elev) * dist); cam.lookAt(tgt); }
+addEventListener('resize', fit); fit();
+// ---- sign above the pool: name, score, the next friend as a dark silhouette on a light ground ----
+const signCv = document.createElement('canvas'); signCv.width = 1024; signCv.height = 256; const signTex = new T.CanvasTexture(signCv); signTex.colorSpace = T.SRGBColorSpace;
+const sign = new T.Group(), board = new T.Mesh(new T.BoxGeometry(6.6, 1.7, .22), new T.MeshStandardMaterial({ color: 0xa8673a, roughness: .7 })); board.castShadow = true; sign.add(board);
+const face = new T.Mesh(new T.PlaneGeometry(6.4, 1.55), new T.MeshBasicMaterial({ map: signTex })); face.position.z = .125; sign.add(face);
+for (const sx of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(.28, 2.2, .28), new T.MeshStandardMaterial({ color: 0x7e4a24 })); post.position.set(sx * 3, -.9, -.05); post.castShadow = true; sign.add(post); }
+scene.add(sign); function placeSign(wide) { if (wide) { sign.scale.setScalar(.58); sign.position.set(-4.9, 2.3, 1.2); sign.rotation.set(-.2, .22, 0); } else { sign.scale.setScalar(1); sign.position.set(0, 3.2, -SIZE_Z()); sign.rotation.set(-.2, 0, 0); } } placeSign(innerWidth / innerHeight > 1.1);
+function SIZE_Z() { return CELL * N / 2 + 1.5; }
+let nextSil = null;
+function nextFriend() { let m = 0; for (const l of seen) m = Math.max(m, l); return Math.min(11, m + 1); }
+function drawSign() { const c = signCv.getContext('2d'); c.fillStyle = '#c98a52'; c.fillRect(0, 0, 1024, 256); for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? 'rgba(110,60,25,.3)' : 'rgba(255,220,160,.2)'; c.fillRect(0, i * 52, 1024, 3); } c.strokeStyle = '#5e3318'; c.lineWidth = 10; c.strokeRect(8, 8, 1008, 240);
+  c.textBaseline = 'middle'; c.font = '700 62px "Chakra Petch",sans-serif'; c.fillStyle = '#3a1c08'; c.fillText('TIDE PALS', 44, 66); c.fillStyle = '#ffe9b0'; c.fillText('TIDE PALS', 40, 62); c.font = '700 132px "Chakra Petch",sans-serif'; c.fillStyle = '#3a1c08'; c.fillText(String(game ? game.score : 0), 46, 178); c.fillStyle = '#ffd23a'; c.fillText(String(game ? game.score : 0), 42, 174);
+  c.fillStyle = '#fff3cc'; c.fillRect(660, 26, 330, 204); c.strokeStyle = '#5e3318'; c.lineWidth = 6; c.strokeRect(660, 26, 330, 204); c.fillStyle = '#5e3318'; c.font = '700 24px "Chakra Petch",sans-serif'; c.fillText('NEXT FRIEND', 686, 50); signTex.needsUpdate = true;
+  if (nextSil) sign.remove(nextSil); const lv = nextFriend(); if (seen.has(11) && lv === 11) { nextSil = null; return; }
+  nextSil = makeAnimal(lv); const eyeMeshes = new Set(); for (const e of nextSil.userData.eyes) e.traverse(o => eyeMeshes.add(o)); nextSil.traverse(o => { if (o.isMesh && !eyeMeshes.has(o)) { o.material = SIL; o.castShadow = false; } }); nextSil.userData.blink = 1 + Math.random() * 2; nextSil.rotation.set(-.3, .3, 0); nextSil.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(nextSil), sz = bb.getSize(new T.Vector3()), s = Math.min(1.75 / sz.x, .85 / sz.y), ctr = bb.getCenter(new T.Vector3()); nextSil.scale.setScalar(s); nextSil.position.set(1.95 - ctr.x * s, -.12 - ctr.y * s - 0, .3); sign.add(nextSil); }
+const SIL = new T.MeshBasicMaterial({ color: 0x1b2f6a });
+// ---- sound: one note per animal (a pentatonic ladder), a splash for a merge, a whoosh for a swipe ----
+let ac = null, muted = (() => { try { return localStorage.getItem('au.muted') === '1'; } catch (e) { return false; } })();
+const AC = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+function tone(f, d, type = 'triangle', v = .16, slide = 0, t0 = 0) { if (muted) return; const a = AC(); if (!a) return; const t = a.currentTime + t0, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f * slide), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .05); }
+function noise(d, v = .1, f = 1800) { if (muted) return; const a = AC(); if (!a) return; const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length); const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); fl.type = 'bandpass'; fl.frequency.value = f; g.gain.value = v; s.buffer = b; s.connect(fl); fl.connect(g); g.connect(a.destination); s.start(); }
+const NOTE = [0, 2, 4, 7, 9], hz = (k) => 261.6 * Math.pow(2, (NOTE[k % 5] + 12 * Math.floor(k / 5)) / 12);
+// each animal its own little voice: shell a click, starfish a chime, crab a clack, fish a blip, puffer a squeak, turtle a hum, seal a bark, octopus a bubble, dolphin a whistle, shark a growl, whale a song
+const VOICE = [(f) => tone(f * 2, .1, 'square', .08), (f) => { tone(f * 2, .4, 'sine', .14); tone(f * 3, .3, 'sine', .07, 0, .06); }, (f) => { tone(f, .06, 'square', .1); tone(f * 1.2, .06, 'square', .1, 0, .08); }, (f) => tone(f * 1.5, .16, 'sine', .15, 1.6), (f) => tone(f * 2, .18, 'triangle', .14, 1.5), (f) => tone(f * .6, .45, 'sine', .2), (f) => { tone(f * .8, .14, 'sawtooth', .1, .7); tone(f * .8, .14, 'sawtooth', .1, .7, .17); }, (f) => { tone(f, .3, 'sine', .15, 1.8); tone(f * 1.5, .2, 'sine', .08, 1.5, .08); }, (f) => tone(f * 2, .5, 'sine', .14, 1.9), (f) => { tone(f * .35, .5, 'sawtooth', .13, .6); noise(.3, .05, 500); }, (f) => { tone(f * .5, 1.3, 'sine', .2, .85); tone(f * .75, 1.1, 'sine', .12, .9, .1); }];
+const sound = { say(level) { VOICE[level - 1](hz(level - 1 + 2)); }, splash() { noise(.35, .12, 2400); }, swipe() { noise(.14, .05, 900); }, full() { tone(220, .5, 'sawtooth', .1, .6); }, meet() { [0, 2, 4, 7].forEach((k, i) => tone(hz(k + 5), .35, 'triangle', .14, 0, i * .12)); } };
+// ---- the friends on the tray ----
+const cellX = (c) => (c - 1.5) * CELL, cellZ = (r) => (r - 1.5) * CELL; const tiles = []; let game = null, busy = 0, lookDir = [0, 0], hintOn = true, wave = null;
+function spawnFriend(level, r, c, pop = true) { const an = makeAnimal(level); an.rotation.order = 'YXZ'; const k = { an, level, r, c, x: cellX(c), z: cellZ(r), tx: cellX(c), tz: cellZ(r), y: 0, jump: 0, pop: pop ? 0 : 1, yaw: ((r + c) % 2 ? -1 : 1) * (level === 9 || level === 10 ? .95 : .5), blink: 1 + Math.random() * 3, ring: new T.Mesh(new T.RingGeometry(.45, .55, 28), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false, side: T.DoubleSide })) };
+  k.ring.rotation.x = -Math.PI / 2; k.ring.position.y = WATER_Y + .02; W.group.add(k.ring); an.position.set(k.x, WATER_Y - .18, k.z); scene.add(an); tiles.push(k); return k; }
+function dropFriend(k) { scene.remove(k.an); W.group.remove(k.ring); const i = tiles.indexOf(k); if (i >= 0) tiles.splice(i, 1); }
+function meet(level) { if (seen.has(level)) return; seen.add(level); met = [...seen]; store.set('met', met); if (level >= 3 || level === 11) banner('NEW FRIEND: ' + NAMES[level - 1] + '!', 1500); sound.meet(); drawSign(); }
+function banner(text, ms) { const b = $('banner'); b.textContent = text; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), ms); }
+// ---- splashes: little blocks of water thrown up ----
+const sp = []; const SPM = [new T.MeshStandardMaterial({ color: 0xbfeaff, roughness: .2, emissive: 0x3aa0e0, emissiveIntensity: .3 }), new T.MeshStandardMaterial({ color: 0xffffff, roughness: .3, emissive: 0xffffff, emissiveIntensity: .35 })]; const SPG = new T.BoxGeometry(1, 1, 1);
+function splash(x, z, n = 18, power = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (.7 + Math.random()) * power, m = new T.Mesh(SPG, SPM[i % 2]), s = .06 + Math.random() * .07; m.scale.setScalar(s); m.position.set(x, WATER_Y, z); scene.add(m); sp.push({ m, vx: Math.cos(a) * v, vz: Math.sin(a) * v * .8, vy: 2.2 + Math.random() * 2.4 * power, life: 0 }); } }
+// ---- one move: animate slides, then the merges (jump together, splash, the new friend pops up) ----
+function play(dir) {
+  if (busy || game.over) return; const r = C.move(game, dir); if (!r.moved) return; busy = 1; hideHint(); lookDir = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[dir]; sound.swipe(); startWave(dir);
+  const byCell = new Map(tiles.map(k => [k.r + ',' + k.c, k])), taken = new Set(); const moved = [];
+  for (const s of r.slides) { const k = byCell.get(s.from[0] + ',' + s.from[1]); if (!k) continue; taken.add(k); k.r = s.to[0]; k.c = s.to[1]; k.tx = cellX(k.c); k.tz = cellZ(k.r); moved.push(k); }
+  // pair them: the two tiles that end on the merge cell
+  const pairs = r.merges.map(m => moved.filter(k => k.r === m.to[0] && k.c === m.to[1] && k.level === m.level - 1));
+  pairs.forEach(p => p.forEach(k => { k.jump = 1; k.fuse = true; }));
+  const now0 = performance.now(); moved.forEach(k => { k.fx = k.x; k.fz = k.z; k.t0 = now0; k.dur = .12; });
+  const finishMerge = (p, i) => { const m = r.merges[i]; p.forEach(dropFriend); const nk = spawnFriend(m.level, m.to[0], m.to[1], true); nk.pop = 0; nk.hop = 1; splash(nk.x, nk.z, 14 + m.level * 2, 1 + m.level * .08); nk.ringKick = 1; sound.splash(); sound.say(m.level); meet(m.level); if (m.level === 11) banner('YOU MET THE WHALE!', 2200); W.crowd.forEach(c => c.userData.cheer = 1); };
+  pairs.forEach((p, i) => setTimeout(() => finishMerge(p, i), 120 + 90 + i * 60));
+  const total = 120 + 90 + Math.max(0, pairs.length - 1) * 60 + 160;
+  setTimeout(() => { if (r.spawned) { const k = spawnFriend(r.spawned.level, r.spawned.r, r.spawned.c, true); k.pop = 0; meet(r.spawned.level); } drawSign(); if (game.score > best) { best = game.score; store.set('best', best); } if (game.over) endGame(); busy = 0; }, total);
+}
+function startWave(dir) { wave = { dir, t: 0 }; }
+function endGame() { sound.full(); $('end').classList.add('on'); store.set('best', best); let top = null; for (const k of tiles) if (!top || k.level > top.level) top = k; if (top) { top.waving = true; } }
+function hideHint() { if (hintOn) { hintOn = false; $('hint').style.opacity = 0; } }
+function newGame() { for (const k of [...tiles]) dropFriend(k); $('end').classList.remove('on'); game = C.newGame((Date.now() & 0xffffff) || 7); game.rnd = game.rnd; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (game.grid[r][c]) { spawnFriend(game.grid[r][c], r, c, true); meet(game.grid[r][c]); } busy = 0; drawSign(); }
+$('again').onclick = () => { AC(); newGame(); }; $('mute').onclick = () => { muted = !muted; try { localStorage.setItem('au.muted', muted ? '1' : '0'); } catch (e) {} $('mute').textContent = muted ? 'SND OFF' : 'SND ON'; AC(); }; $('mute').textContent = muted ? 'SND OFF' : 'SND ON';
+// ---- input: swipe or arrows ----
+let sx = 0, sy = 0, sid = null; const cv = $('c');
+cv.addEventListener('pointerdown', (e) => { AC(); sid = e.pointerId; sx = e.clientX; sy = e.clientY; }); cv.addEventListener('pointerup', (e) => { if (e.pointerId !== sid) return; sid = null; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; play(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); });
+addEventListener('keydown', (e) => { const d = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' }[e.code]; if (d) { AC(); play(d); e.preventDefault(); } else if (e.code === 'KeyM') $('mute').click(); });
+// ---- the loop ----
+let last = performance.now(), fpsN = 0, fpsT = 0, fps = 60; const timeNow = () => performance.now() / 1000;
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; fpsN++; fpsT += dt; if (fpsT > 1) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; window.__tp.fps = fps; } const t = now / 1000;
+  W.ripTex.offset.set(t * .02, t * .03); W.seaUpdate(t);   /* the sea bobs and its foam runs up the shore */
+  for (const k of tiles) { if (k.t0 !== undefined) { const u = Math.min(1, (now - k.t0) / 1000 / k.dur), e = u * u * (3 - 2 * u); k.x = k.fx + (k.tx - k.fx) * e; k.z = k.fz + (k.tz - k.fz) * e; if (u >= 1) k.t0 = undefined; } else { k.x += (k.tx - k.x) * Math.min(1, dt * 14); k.z += (k.tz - k.z) * Math.min(1, dt * 14); } const jump = (k.jump && k.t0 !== undefined ? Math.sin(Math.min(1, (now - k.t0) / 1000 / k.dur) * Math.PI) * .3 : 0) + (k.hop ? Math.sin(Math.min(1, k.pop) * Math.PI) * .7 : 0); if (k.hop && k.pop >= 1) k.hop = 0;
+    k.pop = Math.min(1, k.pop + dt * 3.4); const pop = k.pop < 1 ? (1 + Math.sin(k.pop * Math.PI) * .38) * Math.min(1, .2 + k.pop * 1.4) : 1; const bob = Math.sin(t * 1.8 + k.r * 1.7 + k.c) * .035;
+    k.an.position.set(k.x, WATER_Y - .18 + jump + bob, k.z); k.an.scale.setScalar(pop); const wv = k.waving ? Math.sin(t * 6) * .3 : 0; k.an.rotation.set(-.36 - (k.waving ? .2 : 0), k.yaw + wv + lookDir[0] * .18, 0);
+    k.blink -= dt; const closing = k.blink < 0 && k.blink > -.12; if (k.blink < -.12) k.blink = 2 + Math.random() * 3.5; for (const e of k.an.userData.eyes) { e.scale.y = closing ? .12 : 1; if (e.userData.pupil) { e.userData.pupil.position.x += (lookDir[0] * .06 - e.userData.pupil.position.x) * .2; e.userData.pupil.position.y += (-lookDir[1] * .05 - e.userData.pupil.position.y) * .2; } }
+    k.ringT = (k.ringT || Math.random() * 3) + dt; const u = (k.ringT * .6) % 1, s = k.an.userData.height ? 1.2 + u * 1.6 : 1; const kick = k.ringKick ? (k.ringKick = Math.max(0, k.ringKick - dt * 1.4)) : 0; k.ring.position.set(k.x, WATER_Y + .02, k.z); k.ring.scale.setScalar((.5 + (k.level + 2) * .09) * (s + kick * 1.6)); k.ring.material.opacity = (1 - u) * .45 + kick * .4; }
+  for (let i = sp.length - 1; i >= 0; i--) { const p = sp[i]; p.life += dt; p.vy -= 9 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.rotation.x += dt * 4; if (p.life > 1.1 || p.m.position.y < WATER_Y - .05) { scene.remove(p.m); sp.splice(i, 1); } }
+  if (wave) { wave.t += dt * 2.4; if (wave.t > 1) { wave = null; W.rip.material.opacity = .55; } else W.rip.material.opacity = .55 + Math.sin(wave.t * Math.PI) * .4; }
+  W.crowd.forEach((c, i) => { const ch = c.userData.cheer = Math.max(0, (c.userData.cheer || 0) - dt * .7); c.position.y = ch > 0 ? Math.abs(Math.sin(t * 9 + i)) * .22 * ch : Math.sin(t * 2 + i) * .02; const [bx, bz] = c.userData.base; c.rotation.x = (c.userData.kneel ? .55 : .3) + ch * .12; });
+  if (nextSil) { nextSil.userData.blink -= dt; const cl = nextSil.userData.blink < 0 && nextSil.userData.blink > -.12; if (nextSil.userData.blink < -.12) nextSil.userData.blink = 2 + Math.random() * 3; for (const e of nextSil.userData.eyes) e.scale.y = cl ? .12 : 1; }
+  ren.render(scene, cam); }
+window.__tp = { banner, get game() { return game; }, play, newGame, fps, get tiles() { return tiles; }, C };
+if (q.has('hide')) q.get('hide').split(',').forEach(n => scene.traverse(o => { if (o.name === n) o.visible = false; })); if (q.has('nosign')) sign.visible = false;
+newGame(); requestAnimationFrame(frame);

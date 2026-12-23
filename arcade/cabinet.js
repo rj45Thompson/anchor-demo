@@ -219,7 +219,7 @@ export const SCREENS = {
     label(g, 'SHAREWARE · VIOLENT', 128, 106, 15, '#fff', 170);
     label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
-  2048(g, t) {
+  2048(g, t) { if (!OLD_CAIRN) return tidepalsPic(g, t);
     g.fillStyle = '#14161b'; g.fillRect(0, 0, 256, 192);
     const cols = ['#cfc8bd', '#b9b1a4', '#a39a8c', '#8d8579', '#77705f', '#edc22e'], step = Math.floor(t * 1.5);
     for (let i = 0; i < 12; i++) {
@@ -433,6 +433,7 @@ const popstackStill = pic('../thumbs/popstack.jpg'), popstackClip = (g, t) => {
 const popstackPic = popstackClip;
 const gembrawlPic = pic('../thumbs/gembrawl.jpg');
 const wordwheelPic = pic('../thumbs/wordwheel.jpg');
+const tidepalsPic = pic('../thumbs/tidepals.jpg'), OLD_CAIRN = typeof location !== 'undefined' && /[?&]old=1(&|$)/.test(location.search);
 
 // what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
 export function screenDraw(c) {

@@ -54,7 +54,7 @@ srv = S(('127.0.0.1', 0), functools.partial(H, directory=str(ROOT))); threading.
 BASE = f'http://127.0.0.1:{srv.server_address[1]}/'
 
 with sync_playwright() as p:
-    br = p.chromium.launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
+    br = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'])
 
     def page(w, h, touch):
         c = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); pg = c.new_page(); errs = []
@@ -137,7 +137,7 @@ with sync_playwright() as p:
                 if touch: pg.wait_for_url(f'**/arcade/play.html?*g={gid}*', timeout=10000)
                 pg.wait_for_selector('#arcGame iframe', state='attached', timeout=10000)
                 src = pg.get_attribute('#arcGame iframe', 'src')
-                want_src = {'2048': '/games/2048/', 'dragrace': '/dragrace/', 'emberreach': 'rj45thompson.github.io/starfighter/remix/'}[gid]
+                want_src = {'2048': '/games/tidepals/', 'dragrace': '/dragrace/', 'emberreach': 'rj45thompson.github.io/starfighter/remix/'}[gid]
                 ok(want_src in src, f'{tag}: {gid} opens {src}')
                 if touch: ok(pg.evaluate("document.querySelectorAll('canvas').length") == 0, f'{tag}: the phone keeps the hall\'s renderer under {gid}')
                 pg.wait_for_timeout(700)

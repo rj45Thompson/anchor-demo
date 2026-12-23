@@ -76,7 +76,7 @@ for (const [dir, about] of [['doom', /may make copies of the Software/], ['2048'
   check(about.test(licence.replace(/\s+/g, ' ')), `${dir}: its licence sits beside it`);
   check(text(dir + '/index.html').includes(dir === '2048' ? 'href="LICENSE.txt"' : "href: 'LICENCE.txt'"), `${dir}: the page links the licence`);
   const cab = CABINETS.find((c) => c.id === dir);
-  check(cab?.keepEsc === true && cab.url === `../games/${dir}/`, `${dir}: its cabinet opens it and leaves it Escape`);
+  check(cab?.keepEsc === true && cab.url === `../games/${dir === '2048' ? 'tidepals' : dir}/`, `${dir}: its cabinet opens it (2048 is Tide Pals now; Cairn opens with ?old=1) and leaves it Escape`);
 }
 for (const dir of ['doom']) check(/note: 'Content note: violent/.test(text(dir + '/index.html')) && /violent/.test(CABINETS.find((c) => c.id === dir).about), `${dir}: says it is violent, on the cabinet and the page`);
 check(!CABINETS.some((c) => /cave/i.test(c.id + c.title)) && !existsSync(new URL('cavestory/', games)), 'Cave Story stays out until its author allows redistribution');

@@ -3,9 +3,10 @@
 // Round parts are stacks of slices ("voxel ellipsoids"), so the silhouettes are soft but still made of blocks.
 import * as T from 'three';
 export const NAMES = ['SHELL', 'STARFISH', 'CRAB', 'FISH', 'PUFFERFISH', 'TURTLE', 'SEAL', 'OCTOPUS', 'DOLPHIN', 'SHARK', 'WHALE'];
-export const SIZE = [.9, 1.08, 1.24, 1.38, 1.5, 1.6, 1.7, 1.78, 1.86, 1.94, 2.04];   // footprint in tiles: the whale is the biggest friend, the shell the smallest
-function rbox(w, h, d, r) { const g = new T.BoxGeometry(w, h, d, 2, 2, 2), p = g.attributes.position, v = new T.Vector3(), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const q = new T.Vector3(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z))); const d2 = v.clone().sub(q); if (d2.lengthSq() > 0) d2.normalize().multiplyScalar(r); p.setXYZ(i, q.x + d2.x, q.y + d2.y, q.z + d2.z); } g.computeVertexNormals(); return g; }
+export const SIZE = [1.04, 1.24, 1.42, 1.58, 1.72, 1.84, 1.95, 2.04, 2.28, 2.4, 2.35];   // footprint in tiles: the whale is the biggest friend, the shell the smallest
+const gcache = {};
+function rbox(w, h, d, r) { const key = [w, h, d, r].join(); if (gcache[key]) return gcache[key]; const g = new T.BoxGeometry(w, h, d, 2, 2, 2), p = g.attributes.position, v = new T.Vector3(), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const q = new T.Vector3(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z))); const d2 = v.clone().sub(q); if (d2.lengthSq() > 0) d2.normalize().multiplyScalar(r); p.setXYZ(i, q.x + d2.x, q.y + d2.y, q.z + d2.z); } g.computeVertexNormals(); gcache[key] = g; return g; }
 const mats = {}; const M = (c, r = .5, e = 0) => mats[c + ':' + r + ':' + e] || (mats[c + ':' + r + ':' + e] = new T.MeshStandardMaterial({ color: c, roughness: r, emissive: c, emissiveIntensity: e }));
 function P(g, w, h, d, c, x, y, z, o = {}) { const m = new T.Mesh(rbox(w, h, d, Math.min(.05, w / 3, h / 3, d / 3)), M(c, o.rough, o.glow)); m.position.set(x, y, z); if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; m.castShadow = true; g.add(m); return m; }
 // a soft blob: five slices stacked like a voxel ellipsoid (w x h x d, centre x y z)

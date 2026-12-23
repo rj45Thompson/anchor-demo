@@ -22,7 +22,7 @@ export const GAMES = {
   popstack:   {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Swap blocks, chain them, and drop rocks on your rivals.'},
   gembrawl:   {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Drop gems, crash them, and cast spells on the other player.'},
   wordwheel:  {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Swipe letters to fill the crossword before your rivals do.'},
-  '2048':     {mood: ['puzzle'], solo: 1, friends: 0, phone: 1, line: 'Slide stones together until you reach 2048. Calm and quick.'},
+  '2048':     {mood: ['puzzle'], solo: 1, friends: 0, phone: 1, line: 'Swipe the tide pool: two sea friends of a kind meet and grow into a bigger one, all the way to the whale.'},
   tidewall:   {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Build a castle wall, then man the cannons.'},
   ogtd:       {mood: ['puzzle', 'any'], solo: 1, friends: 1, phone: 1, line: 'Combine six elements to hold the castle for 55 waves. Co-op for up to four.'},
   severance:  {mood: ['scary'], solo: 1, friends: 0, phone: 1, line: "Something is listening for you. Hold still. Plays alone."},
