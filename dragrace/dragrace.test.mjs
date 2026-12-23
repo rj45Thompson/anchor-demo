@@ -98,6 +98,8 @@ G.buyUpgrade(sv, G.FREE_CAR, 'tyres');
 check('garage: buying takes the price and the level is kept; turbo needs engine 1; maxed is refused', sv.owned[G.FREE_CAR].tyres === 1 && sv.cash < 3 * typical && G.canBuyUpgrade({ ...sv, cash: 1e6 }, G.FREE_CAR, 'turbo').why === 'needs Engine 1'
   && !G.canBuyUpgrade({ ...sv, cash: 1e6, owned: { [G.FREE_CAR]: { ...G.emptyUpg(), nitrous: 2 } } }, G.FREE_CAR, 'nitrous').ok);
 const back = G.loadSave(JSON.stringify(sv));
+{ const old = JSON.stringify({ v: 1, cash: 500, car: 'tripo_muscle_red', owned: { tripo_muscle_red: G.emptyUpg(), rolls_royce_ghost_2014: G.emptyUpg() }, streak: 0, races: 3, wins: 1, earned: 500, size: 'M' }), back2 = G.loadSave(old);
+  check('garage: a save that owns or selected a removed car falls back to the free car, no error', back2.car === G.FREE_CAR && !!back2.owned[G.FREE_CAR] && !back2.owned.tripo_muscle_red && !back2.owned.rolls_royce_ghost_2014 && back2.cash === 500); }
 check('garage: a save survives storage; a damaged one is a fresh save', JSON.stringify(back) === JSON.stringify(sv) && G.loadSave('{nope').cash === 0 && G.loadSave(null).car === G.FREE_CAR && G.loadSave('{"v":1,"cash":5,"owned":{},"car":"x"}').car === G.FREE_CAR);
 const base = JSON.parse(read('houseofcars/data/sim_cars/' + G.FREE_CAR + '.json')), up = G.applyUpgrades(base, { tyres: 3, weight: 3, engine: 3, turbo: 2, nitrous: 0 });
 check('garage: upgrades change the sim file on a copy: torque up, mass down, grip up, turbo curve up at 6000 rpm; the original untouched',

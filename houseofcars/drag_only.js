@@ -1,7 +1,7 @@
 // drag_only.js - ?drag=only: the drag strip and nothing else (dragrace/index.html, for a full-screen iframe in another game).
 // No lot, no sales chat, no dealership screens; app.js opens straight on the strip. Without the flag nothing changes.
 // the cars this mode puts on the strip: the models whose paint is clean and whose wheels turn (dragstory/USE_CASES.md DS-R2)
-export const CLEAN_CARS = ['tripo_muscle', 'tripo_hotrod', 'tripo_muscle_red', 'tripo_hotrod_teal'];   // 12-23: the two generic cars that carry no make (Tuner Import and Supercar are out until new cars exist)
+export const CLEAN_CARS = ['tripo_muscle', 'tripo_hotrod'];   // 12-23: the two generic cars that carry no make (Tuner Import and Supercar are out until new cars exist)
 export const DEFAULT_CAR = CLEAN_CARS[0];             // AUTHORED; ?car=<key> picks another
 // the story's five rivals (?vs=<id>, dragstory/): names, lines and reaction times are AUTHORED; the ladder gets harder (DS-R4)
 const lines = (stage, ahead, passed, win, lose) => ({ stage: [stage], ahead: [ahead], passed: [passed], win: [win], lose: [lose],

@@ -1535,7 +1535,9 @@
    },
    "wheels": [],
    "wheels_why": "one whole-body Tripo model: wheels are not separate, so none spin; the page pitches and rolls the body instead",
-   "src": "Made in Tripo (AI model, 12-21); scaled to the base sim car's READ length (second paint: the baked colour texture recoloured in HSL, 12-23)"
+   "src": "Made in Tripo (AI model, 12-21); scaled to the base sim car's READ length (second paint: the baked colour texture recoloured in HSL, 12-23)",
+   "withheld": true,
+   "withheld_why": "second paints not good enough to show (12-23): windscreen/tyres red, patchy rear"
   },
   "tripo_hotrod_teal": {
    "glb": "../../../dragrace/models/car-hotrod-turq.glb",
@@ -1547,7 +1549,9 @@
    },
    "wheels": [],
    "wheels_why": "one whole-body Tripo model: wheels are not separate, so none spin; the page pitches and rolls the body instead",
-   "src": "Made in Tripo (AI model, 12-21); scaled to the base sim car's READ length (second paint: the baked colour texture recoloured in HSL, 12-23)"
+   "src": "Made in Tripo (AI model, 12-21); scaled to the base sim car's READ length (second paint: the baked colour texture recoloured in HSL, 12-23)",
+   "withheld": true,
+   "withheld_why": "second paints not good enough to show (12-23): windscreen/tyres red, patchy rear"
   }
  }
 }
