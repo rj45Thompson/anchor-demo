@@ -1,2 +1,58 @@
 # dontmove sounds
-Synthesised by audio/scenes/tools/build.py. Nothing third-party.
+Cut, pitched, layered and loudness-matched from recordings in the Sonniss #GameAudioGDC 2019 bundle (royalty-free licence text ships with that bundle; edited form only, not offered for reuse).
+Synthesis: none.
+Sources used in this scene set (pack / file):
+- 2496SoundEffects - Super Heroes Sound Design / The Captain's Shield Metal Hit 5.wav
+- 344 Audio - Low Frequency Elements / Explosive Hit 10 Filtered, Low End.wav
+- 3maze - FINAL IMPACT / metal_hit_004.wav
+- Airborne Sound - Airy Whooshes / Whoosh,Sound Design,Airy,Full,Forceful,Soft.wav
+- Airborne Sound - Crisis Accents / Impact,Sound Design,Whoosh to Hit,Glitch,Whoosh Up,Rumble,Long,Resonant Hit,Glitch Accent,Two Tone,Unnerving.wav
+- Airborne Sound - Eclectic Whooshes 3 / Whoosh,Sound Design,Watery,Strong,Fast,Abrupt.wav
+- Airborne Sound - Electric-Magnetic / Accent,Sound Design,Electric,Arc,Buzz,Resonant,Fizzle,Surges,Long.wav
+- Airborne Sound - Organic Whooshes / Whoosh,Organic,Fabric,Glove,Airy,Breathy,Punchy.wav
+- Airborne Sound - Organic Whooshes / Whoosh,Organic,Fabric,Strap,Zip,High,Stagger,Pushy.wav
+- Airborne Sound - Power Accents / Whoosh,Sound Design,Blast,Energy,Crispy,Very Slow,Crackling Approach.wav
+- Articulated Sounds - Ghosts Return / METAL CHAIN Old Barn, Manipulation, Clinking 04.wav
+- BlueZone - Cinematic Dark Sound Effects / Bluezone_BC0250_impact_metal_01.wav
+- BlueZone - Cinematic Dark Sound Effects / Bluezone_BC0250_transition_05.wav
+- BlueZone - Dark Cinematic Soundscapes and Sound Effects / Bluezone_BC0248_098_whoosh_hit.wav
+- BlueZone - District 10 Mothership Sound Effects / Bluezone_BC0244_debris_011.wav
+- Eiravaein Works - Unfathomed / Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav
+- Federico Soler Fernández - Effective Trailer Booms / Boom 005.wav
+- Federico Soler Fernández - Effective Trailer Booms / Boom 036.wav
+- Federico Soler Fernández - Effective Trailer Hits & Impacts / Ruin B.wav
+- Federico Soler Fernández - Effective Trailer Hits & Impacts / Smash B.wav
+- Gage Freeman - Alien Voices / Alien Beast Deep - Medium 5.wav
+- Gage Freeman - Alien Voices / Alien Beast Small - Short 7.wav
+- Gage Freeman - Bathroom Sounds / Aerosol Spray Short.wav
+- Glitchedtones - Paranormal / Abstract FX 01.wav
+- Glitchedtones - Scene Switch- Transitions & Textures / Transition Alien Sonar 03.wav
+- Glitchedtones - Zombie / Zombie Subject B Hiss (1).wav
+- InspectorJ - Piano Mallet Strikes and FX / Piano_MetalMallet_Gliss_VeryHigh_Desc_Leg_6.wav
+- InspectorJ - Wooden Fence Destruction / Destruction_Wooden_2.wav
+- InspectorJ - Wooden Fence Destruction / WoodenFence_Thud_Multi_1.wav
+- L.A. Sounds - Transition Movement Pack 002 / Power Whoosh Large 05.wav
+- L.A. Sounds - Transition Movement Pack 002 / Whoosh Vacuum Movement Medium.wav
+- MatiasMacSD - INFILTRATION / Fx_Reverse_Transition-03.wav
+- Matt Script - Destroyed Piano / Piano_Destroyed_demolished_broken_Wurlitzer_Upright_hammers_debris_impact_crash_smash_sledge_hammer_03.wav
+- Matt Script - You Me & Debris / wood_breaking_cracking_snapping_breaking_peeling_bones_break_snap_crack_13.wav
+- Olivier Girardot - Natural Disasters / Rocks Falling from the Sky.wav
+- PMSFX - Industrial Terror / Metal_Ringout_MKH8060_14.wav
+- PMSFX - Obscure Frequencies / Electro_Magnetic_One_Shots_61.wav
+- Red Libraries - Bodyfall / RL_bodyfall_Concrete_Generic_Feet_Mid_Mono_Med_Impact_02.wav
+- Red Libraries - Bodyfall / RL_bodyfall_Dirt_M4_Close_Stereo_Hard_Impact_10.wav
+- Red Libraries - Bodyfall / RL_bodyfall_Wood_Rustic_M2_Distant_Mono_Soft_Impact_07.wav
+- Rock The Speakerbox - Melee / MELEE - CK - FLOG Leather Hit Smack 01.wav
+- Rock The Speakerbox - Melee / MELEE - DESIGNED - BASEBALL BAT Aluminum Hit Head.wav
+- Rock The Speakerbox - Melee / MELEE - DESIGNED - HEADBUTT Crack.wav
+- Sound Ex Machina - UI SOUNDS - FUTURISTIC / Select_heavy_complex_hi-tech_tone_01.wav
+- Sound Spark LLC – Forge Sound Design Toolkit / Heart_Beat_02.wav
+- Sound Spark LLC – GLITCH FACTORY 1- BOOM, CRACKLE AND SCREAM / Glitch_Factory_01_Boom_Crackle_04.wav
+- Sound Spark LLC – Gore / Attack_Gore_Flesh_Rip_01.wav
+- Sound Spark LLC – Gore / Melee_Deep_Wound_05.wav
+- Sound Spark LLC – Gore / Melee_Sword_Attack_04.wav
+- SoundMorph - Robotic Lifeforms 2 / Robotic Lifeforms 2 - Impacts Source - Metal Tool Drawer Punch 03.wav
+- The Chris Alan - Analog Synthesized UI & SFX / Analog Synthesized UI - Lock On Engage.wav
+- The Chris Alan - Gliss Bliss / Bell Guitar Gliss Up 01.wav
+- The Chris Alan - Gliss Bliss / Marimba Gliss Down Fast 01.wav
+- The Chris Alan - Gliss Bliss / Xylophone Gliss Up Down Flourish Slow 01.wav
