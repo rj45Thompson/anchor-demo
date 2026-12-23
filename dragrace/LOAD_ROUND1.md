@@ -52,3 +52,25 @@ origin/main. Height along the lanes: z = 0 in both (drag.js flatStrip), not read
   Take a free port (listen on 0) and print it.
 - Polling `body.inrun` from outside is late by up to a second while late warm steps run (each step blocks the main thread at 4x). Read the page's own `INRUN` mark.
 - `meshopt` repack of strip cars (HANDOVER trap) not touched.
+
+## Round 1.5 (12-23): where the seconds go, and the first cut
+CPU profile of the pushed strip, 9 Mbit/s + CPU x4, phone 844x390, page seconds by phase (a busy PC: this run reached INRUN at 27.2 s). Milliseconds of main-thread
+time by kind (Chrome profiler, 1 ms samples; "native" = parse, compile, layout, GPU calls the profiler cannot name; "idle" = waiting, i.e. the network):
+| phase | s | what the time was |
+|---|---|---|
+| boot: download, parse, init | 4.9 | native parse/compile 2.7, waiting for the network 1.7, other scripts 0.6, three init 0.3 |
+| sky + the paint's light probe | 4.5 | three shader/node build 2.8, three render/PMREM 1.9 |
+| strip build | 3.6 | scenery, crowd, batching, canvases 3.3 |
+| car body + files | 0.9 | |
+| the player's best + house run, the rival's house run | 3.8 | physics 3.6 (moved to a worker in 1.5) |
+| HUD + post | 0.3 | |
+| strip models in + start of warm | 0.5 | |
+| warm-up of the staged picture | 8.7 | three shader/node build 5.3, three render/pipelines 3.5 |
+By kind: shader/node build 8.1 s + three render, PMREM and pipeline creation 6.3 s = about 14.4 s (53 %, the largest block: sky probe + warm-up); physics sims 3.9 (14 %);
+strip/scene build 3.4 (13 %); native parse 3.8; waiting for the network 1.9 (7 %: the downloads are not the problem any more).
+Done in 1.5: the sims run in a worker (`strip_sims.js`, `sim_worker.js`; the same functions run on the page if no worker starts; `strip_sims.test.mjs` holds them
+identical to the old sequence, both cars, paddles and clutch road, rival recording included), asked for before the track builds; the module graph's later levels
+(three.core.js, tsl, GLTFLoader, SkyMesh...) are `modulepreload`ed. Measured at 9 Mbit/s, CPU x4 (the throttle may not slow the worker; on a phone the worker
+is on another core, which is the same gain): INRUN 23.0 s on a busy PC (the same code before: 24.5-27.6). Bot marks 2.075 / 8.200 / 12.667 s unchanged.
+Not done, in order of size: the sky probe + first warm step (shader build: fewer distinct materials, or a baked probe), the scenery's build after START (1.4 s +),
+the first warm step (2 s).
