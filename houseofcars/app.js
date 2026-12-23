@@ -2292,7 +2292,7 @@ function tickDrag(dt) {
     Chaos.stepVehicle(v, took, STEP, r.strip);
     const ev = Drag.tick(run, { dt: r.armed ? STEP : 0, distM: (v.pos[0] - r.x0) / 100, speedKmh: v.forwardSpeedCmS * 0.036, rpm: v.trans.engineRPM, gear: v.trans.target, maxRPM: c.engine.maxRPM });
     for (const e of ev) {
-      if (e === 'green') { blip(audio, 'go'); launchBark(audio, 1); }
+      if (e === 'green') { blip(audio, 'go'); launchBark(audio, 1); document.body.classList.remove('launchflash'); void document.body.offsetWidth; document.body.classList.add('launchflash'); }
       if (e === 'red') blip(audio, 'count');
       if (e === 'finish') crossed = true;
     }
