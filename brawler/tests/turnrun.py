@@ -12,10 +12,10 @@ if BASE == 'local':
         def log_message(self, *a): pass
     with socket.socket() as so: so.bind(('127.0.0.1', 0)); PORT = so.getsockname()[1]
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=ROOT)).serve_forever, daemon=True).start(); BASE = f'http://127.0.0.1:{PORT}/brawler/'
-errs = []
+errs = []; Q = os.environ.get('Q', ''); UP = os.environ.get('UP')
 with sync_playwright() as pw:
-    b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True, record_video_dir=OUT, record_video_size={'width': 844, 'height': 390})
+    b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': 390, 'height': 844} if UP else {'width': 844, 'height': 390}, is_mobile=True, has_touch=True, record_video_dir=OUT, record_video_size={'width': 390, 'height': 844} if UP else {'width': 844, 'height': 390})
     page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-    page.goto(BASE + '?demo=turnrun&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000)
+    page.goto(BASE + '?demo=turnrun&intro=0' + Q); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000)
     page.wait_for_timeout(26000); print('x,z at end', page.evaluate('() => [__suds.g.players[0].x, __suds.g.players[0].z]')); b.close()
 print('errors', errs[:3]); print(glob.glob(os.path.join(OUT, '*.webm')))

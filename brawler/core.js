@@ -712,7 +712,17 @@ function act(g, f, inp) {
   const len = Math.hypot(x, z);
   if (len > 1) { x /= len; z /= len; }
   const sp = KINDS[f.kind].speed * walkFactor(f) * (1 + (f.stats.agility - 10) * 0.025) * (f.held != null ? 0.55 : f.hold ? 0.85 : 1);
-  f.vx = x * sp; f.vz = z * sp * 0.75;
+  let braking = false;
+  if (globalThis.__BRAKE === true && f.player >= 0 && f.state === 'walk') {   // a short brake when the stick reverses at running speed (0.11 s); nothing at the start, attacks/jump/grab never come through here
+    const want = x * sp;
+    if (f.brakeT > 0 || (f.vx * want < 0 && Math.abs(f.vx) > 0.6 * sp && Math.abs(want) > 0.5 * sp)) {
+      if (!(f.brakeT > 0)) f.brakeT = 0.11;
+      f.brakeT -= (g.dtLast || 1 / 60);
+      const acc = 2 * sp / 0.11 * (g.dtLast || 1 / 60); f.vx += Math.max(-acc, Math.min(acc, want - f.vx));
+      f.vz = z * sp * 0.75; if (Math.abs(f.vx - want) < 1e-6) f.brakeT = 0; braking = true;
+    }
+  }
+  if (!braking) { f.brakeT = 0; f.vx = x * sp; f.vz = z * sp * 0.75; }
   if (f.held == null) aim(g, f, inp, len > 0.15 ? 'walk' : 'idle');
   const want = len > 0.15 ? 'walk' : 'idle';
   if (f.state !== want) set(f, want);
@@ -1020,7 +1030,7 @@ export function step(g, dt, inputs) {
   }
   const real = dt; let hdt = dt, wdt = dt;
   if (g.zone) { wdt = dt * 0.25; hdt = dt * 0.7; g.zone.left -= real; g.zone.age = (g.zone.age || 0) + real; if (g.zone.age >= 9) g.zone.left = 0; }   // at most 9 s real time, however many new strikes   // THE ZONE: the world at a quarter speed, Suds at 0.7: faster than all of them
-  g.t += dt;
+  g.dtLast = dt; g.t += dt;
   g.players.forEach((p, i) => {
     const inp = inputs[i] || NO_INPUT;
     if (p.state !== 'ko') act(g, p, inp);
