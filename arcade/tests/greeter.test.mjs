@@ -13,7 +13,7 @@ const byId = Object.fromEntries([...CABINETS, ...MACHINES3D].map((c) => [c.id, c
 check(Object.keys(G.GAMES).every((id) => known.has(id)), 'every game the greeter names is a real cabinet or machine');
 check(Object.keys(G.GAMES).every((id) => !byId[id].broken), 'it never names an out-of-order machine');
 check(Object.keys(G.GAMES).every((id) => G.GAMES[id].line.length > 20 && G.GAMES[id].line.length < 120), 'every line is one short sentence');
-check(G.roomOf('popstack') === 'puzzleroom' && PUZZLE_IDS.every((i) => G.roomOf(i) === 'puzzleroom') && CAMERA_IDS.every((i) => G.roomOf(i) === 'cameraroom') && G.roomOf('quake') === 'quakeroom' && G.roomOf('airhockey') === 'hall', 'games behind doors are sent to their door');
+check(G.roomOf('popstack') === 'puzzleroom' && PUZZLE_IDS.every((i) => G.roomOf(i) === 'puzzleroom') && CAMERA_IDS.every((i) => G.roomOf(i) === 'cameraroom') && G.roomOf('quake') === 'quakeroom' && G.roomOf('airhockey') === 'partyroom' && G.roomOf('bomber') === 'hall', 'games behind doors are sent to their door');
 
 let combos = 0, worst = 9, same = true;
 for (const who of ['solo', 'friends']) for (const mood of ['scary', 'funny', 'puzzle', 'any']) for (const device of ['phone', 'pc']) {

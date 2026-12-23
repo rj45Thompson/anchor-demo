@@ -282,6 +282,9 @@ export const SCREENS = {
   ringroll(g, t) { ringrollPic(g, t); },
   grabnight(g, t) { grabnightPic(g, t); },
   rimriot(g, t) { rimriotPic(g, t); },
+  // the Party Room's two new cabinets: their own screenshots (thumbs/partygames.jpg, wobbletower.jpg)
+  partygames(g, t) { partygamesPic(g, t); },
+  wobbletower(g, t) { wobbletowerPic(g, t); },
   // the game's own title screen (thumbs/severance.jpg)
   severance(g, t) { severancePic(g, t); },
   bomber(g, t) {
@@ -422,6 +425,8 @@ const airhockeyPic = pic('../thumbs/airhockey.jpg');
 const ringrollPic = pic('../thumbs/ringroll.jpg');
 const grabnightPic = pic('../thumbs/grabnight.jpg');
 const rimriotPic = pic('../thumbs/rimriot.jpg');
+const partygamesPic = pic('../thumbs/partygames.jpg');
+const wobbletowerPic = pic('../thumbs/wobbletower.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
 const whompPic = pic('../thumbs/whomp.jpg');
 // Pop Stack plays on its screen: 24 frames of a real round (ui/popstack-clip.webp, 6 x 4 of 256 x 192), its picture until they are in

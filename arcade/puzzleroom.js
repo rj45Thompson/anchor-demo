@@ -8,16 +8,20 @@ import {CABINETS} from './room.js';
 export const PUZZLE_IDS = ['popstack', 'gembrawl', 'wordwheel'];
 export const PUZZLE_ROOM = CABINETS.filter((c) => PUZZLE_IDS.includes(c.id));
 // the Camera room (12-22): the hall was full at 11 + 11 machines, so the four camera games stand in a room of their own, same shell as this one
-export const CAMERA_IDS = ['ringroll', 'whomp', 'grabnight', 'rimriot'];
+export const CAMERA_IDS = ['whomp', 'grabnight'];   // Ring Roll and Rim Riot moved to the Party Room (12-23)
 export const CAMERA_ROOM = CABINETS.filter((c) => CAMERA_IDS.includes(c.id));
 export const CAMERA_BOARD = ['CAMERA ROOM', 'Your hands are the controller', 'Walk up to a cabinet', 'Posters: the games'];
 export const CAMERA_POSTERS = [
-  {file: 'ringroll', x: -7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8}, {file: 'whomp', x: 0, y: 5.2, z: -6.55, yaw: 0, w: 2.8}, {file: 'grabnight', x: 7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8},
-  {file: 'rimriot', x: -10.5, y: 3.4, z: -2.2, yaw: Math.PI / 2, w: 2.4},
+  {file: 'whomp', x: -4.0, y: 4.8, z: -6.55, yaw: 0, w: 2.8}, {file: 'grabnight', x: 4.0, y: 4.8, z: -6.55, yaw: 0, w: 2.8},
 ];
+// the Party Room (12-23): the beach festival of the party games, with the party cabinets. Party Games is the big one in the middle (the first id)
+export const PARTY_IDS = ['partygames', 'airhockey', 'wobbletower', 'rimriot', 'ringroll', 'volley'];
+export const PARTY_ROOM = PARTY_IDS.map((id) => CABINETS.find((c) => c.id === id)).filter(Boolean);
+export const PARTY_BOARD = ['PARTY ROOM', 'Beach games for up to four', 'Walk up to a cabinet', 'Party Games is the big one'];
 export const PUZZLE_NEON = {PINK: '#ff2f8a', CYAN: '#5fd4ff', GOLD: '#ffc93d', VIO: '#a98bff'};   // candy tubes on pastel walls
 export const PUZZLE_BOARD = ['PUZZLE ROOM', 'Swap, drop, chain, win', 'Walk up to a cabinet', 'Posters: the games'];
-export const PASTEL = {floor: '#9fe3d0', wall: '#e98cc4', skirt: '#ffb3d9'};   // flat bright colours
+export const PASTEL = {floor: '#9fe3d0', wall: '#e98cc4', skirt: '#ffb3d9'};
+export const BEACH = {floor: '#f0d49a', wall: '#6fcdf0', skirt: '#ffd36b'};   // the Party Room: sand, sky, bunting yellow   // flat bright colours
 
 // the poster wall: real pictures of the games (thumbs/), each a flat quad in a candy frame. {file, x, y, z, yaw, w}
 export const POSTERS = [

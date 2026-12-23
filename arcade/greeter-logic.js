@@ -1,6 +1,6 @@
 // The lobby greeter's brain: pre-written questions and picks, no DOM, no network, no AI. node arcade/tests/greeter.test.mjs checks it.
 // Every line a visitor reads is written here by a person. The greeter says plainly that it is automated.
-import {PUZZLE_IDS, CAMERA_IDS} from './puzzleroom.js';
+import {PUZZLE_IDS, CAMERA_IDS, PARTY_IDS} from './puzzleroom.js';
 
 export const NAME = 'LOBBY MASTER';
 export const HELLO = "Hello, welcome to the arcade! I'm the Lobby Master, an automated helper. Tell me anything you don't like about any game, and we'll try to upgrade it automatically.";
@@ -51,8 +51,8 @@ export const GAMES = {
 };
 
 // where a game stands: in the hall, or behind one of its doors. A pick behind a door sends the visitor to the door.
-export const roomOf = (id) => PUZZLE_IDS.includes(id) ? 'puzzleroom' : CAMERA_IDS.includes(id) ? 'cameraroom' : id === 'quake' ? 'quakeroom' : 'hall';
-export const ROOM_NAME = {puzzleroom: 'the Puzzle Room', cameraroom: 'the Camera Room', quakeroom: 'the Quake Room'};
+export const roomOf = (id) => PUZZLE_IDS.includes(id) ? 'puzzleroom' : PARTY_IDS.includes(id) ? 'partyroom' : CAMERA_IDS.includes(id) ? 'cameraroom' : id === 'quake' ? 'quakeroom' : 'hall';
+export const ROOM_NAME = {puzzleroom: 'the Puzzle Room', cameraroom: 'the Camera Room', partyroom: 'the Party Room', quakeroom: 'the Quake Room'};
 
 /* answers {who, mood, device} -> up to 3 picks [{id, line, room, note}], best first. Always at least one: when nothing fits, the rules relax in a
    fixed order (first the crowd, then the mood) and `note` says which ('crowd' | 'mood'), so the screen can be honest. At most one pick from

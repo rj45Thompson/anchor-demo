@@ -16,7 +16,7 @@ import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
 import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
-import {CAMERA, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
+import {CAMERA, PARTY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO} from './school.js';
 import {createProfile, AVATARS} from './profile.js';
@@ -38,7 +38,8 @@ const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
   : ROOM === 'hall' && want === 'quake' ? new URL('../quake/?at=quake', import.meta.url).href   // the Quake cabinet stands in the Quake room now (RJ 12-21)
   : ROOM === 'hall' && (want === 'popstack' || want === 'gembrawl' || want === 'wordwheel') ? new URL('../puzzle/?at=' + want, import.meta.url).href   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
-  : ROOM === 'hall' && (want === 'ringroll' || want === 'whomp' || want === 'grabnight' || want === 'rimriot') ? new URL('../camera/?at=' + want, import.meta.url).href   // the camera games stand in the Camera room (12-22)
+  : ROOM === 'hall' && (want === 'partygames' || want === 'airhockey' || want === 'wobbletower' || want === 'rimriot' || want === 'ringroll' || want === 'volley' || want === 'partyroom') ? new URL('../partyroom/?at=' + want, import.meta.url).href   // the party cabinets stand in the Party Room (12-23)
+  : ROOM === 'hall' && (want === 'whomp' || want === 'grabnight') ? new URL('../camera/?at=' + want, import.meta.url).href   // the camera games stand in the Camera room (12-22)
   : ROOM === 'hall' && {shatterbelt: 1, minebot: 1}[want] ? new URL('../school/?at=' + (want === 'minebot' ? 'minebot' : 'blueprint'), import.meta.url).href : null;
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
@@ -146,7 +147,7 @@ function start() {
     } else if (coarse) { leaving = true;
       // the game's page comes back to this entry with Back (play.html), so it names the machine to stand at
       try { sessionStorage.setItem('arcade.from', s.cab.id); const u = new URLSearchParams(location.search); u.set('at', s === front ? 'featured' : s.cab.id); history.replaceState(null, '', location.pathname + '?' + u); } catch (e) { /* a private window: the game's page replaces itself instead */ }
-      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (CAMERA ? 'camera' : ROOM) : s === front ? '&room=front' : ''))); }
+      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (PARTY ? 'party' : CAMERA ? 'camera' : ROOM) : s === front ? '&room=front' : ''))); }
     else game.open(s.cab);
   }
   function goCabinet(s) { if (s.cab.poster) { poster(true); return; } if (s.cab.board && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
@@ -179,7 +180,7 @@ function start() {
     whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device', grabnight: 'claw machine night, up to four players', rimriot: 'camera basketball, up to four players side by side',
     dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
-    quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', cameraroom: 'ring roll, whomp hollow, grab night and rim riot: your hands are the controller', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'stack the stones to 2048'};
+    quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', cameraroom: 'whomp hollow and grab night: your hands are the controller', partyroom: 'the beach festival: party games, air hockey, wobble tower, rim riot, ring roll, saltwater slam', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'stack the stones to 2048'};
   const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
   for (const s of [...DOORS, ...PLACED, ...MACHINES].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
@@ -310,7 +311,7 @@ function start() {
   addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
 
   /* ---------------- in ---------------- */
-  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], cameraroom: ['CAMERA ROOM ▶', 'YOUR HANDS ARE THE CONTROLLER'], segaroom: ['DREAMCAST ROOM ▶', 'PRIVATE'], ringroll: ['★ RING ROLL', 'CAMERA SKEE-BALL'], whomp: ['★ WHOMP HOLLOW', 'WHACK WITH YOUR HANDS'], grabnight: ['★ GRAB NIGHT', 'CLAW MACHINE NIGHT'], rimriot: ['★ RIM RIOT', 'CAMERA BASKETBALL'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS'], wordwheel: ['★ WORD WHEEL', 'SWIPE LETTERS, BEAT RIVALS']};
+  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], cameraroom: ['CAMERA ROOM ▶', 'YOUR HANDS ARE THE CONTROLLER'], partyroom: ['PARTY ROOM ▶', 'THE BEACH FESTIVAL'], partygames: ['★ PARTY GAMES', 'MINIGAMES FOR UP TO 4'], airhockey: ['★ AIR HOCKEY', 'UP TO 4, BOTS FILL IN'], volley: ['★ SALTWATER SLAM', 'BEACH VOLLEYBALL'], wobbletower: ['★ WOBBLE TOWER', 'STACK IT, DO NOT TIP IT'], segaroom: ['DREAMCAST ROOM ▶', 'PRIVATE'], ringroll: ['★ RING ROLL', 'CAMERA SKEE-BALL'], whomp: ['★ WHOMP HOLLOW', 'WHACK WITH YOUR HANDS'], grabnight: ['★ GRAB NIGHT', 'CLAW MACHINE NIGHT'], rimriot: ['★ RIM RIOT', 'CAMERA BASKETBALL'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS'], wordwheel: ['★ WORD WHEEL', 'SWIPE LETTERS, BEAT RIVALS']};
   for (const s of MACHINES) sub[s.cab.id] = [s.cab.title, s.cab.sub];
   labels = [...(front && front !== boss ? [front] : []), boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s.cab.door ? 0.7 : 0.12)}; });
   // a phone's cabinets carry their names as plates: painted on the machine they are a few pixels tall there
@@ -334,7 +335,7 @@ function start() {
   prompt(); requestAnimationFrame(frame);
   function online() {
     wentOnline = true;
-    if (mode === 'off' || ROOM !== 'hall') setNet('off', ROOM === 'school' ? 'the lab is a quiet room' : ROOM === 'quake' ? 'the Quake room is a quiet room' : ROOM === 'puzzle' ? (CAMERA ? 'the Camera room is a quiet room' : 'the Puzzle room is a quiet room') : 'offline mode');
+    if (mode === 'off' || ROOM !== 'hall') setNet('off', ROOM === 'school' ? 'the lab is a quiet room' : ROOM === 'quake' ? 'the Quake room is a quiet room' : ROOM === 'puzzle' ? (PARTY ? 'the Party room is a quiet room' : CAMERA ? 'the Camera room is a quiet room' : 'the Puzzle room is a quiet room') : 'offline mode');
     else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => setNet('offline', e.message)); }
   }
   if (askProfile) { setNet('off', 'make your profile first'); profile.open(); } else online();
