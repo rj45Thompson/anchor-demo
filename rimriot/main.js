@@ -10,6 +10,8 @@ import { again } from '../gameui/again.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, Thrower, RIM, BR, START, BALLS } from './core.js';
 import { cue, music } from '../audio/arcade/api.js';
+import { Sound } from '../audio/sound.js';
+const rr = new Sound(new URL('../audio/rimriot/', import.meta.url));   // the net, the crowd's rise on the last two balls, its sigh on a miss; it unlocks itself on the first touch
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js';
@@ -58,9 +60,11 @@ function arena(X) {
 // the house is dark while you aim, the lights come up on a make and go right down on a miss
 // the crowd: three rows that sway out of step, jump on a make (higher on a streak), sink on a miss; phones flash on a swish
 function crowdTick(i, rg, now) {
-  const A = lanesArt[i], hot = rg.hot, e = Math.max(0, 1 - hot / (1.1 + 0.5 * rg.fire)); const sad = now - (rg.sadAt ?? -1e9) < 1300 ? 1 : 0;
+  const A = lanesArt[i], hot = rg.hot, busy = [...dragS.values()].some((d) => d.i === i) || !!lanes[i]?.balls.some((b) => !b.scored && !b.out && b.t < hot);   // you aim, or a ball thrown after the last result is in the air
+  rg.wake = busy ? Math.max(0, (rg.wake ?? 1) - 0.12) : 1;   // then the stands go dark and quiet at once; they wake with the result
+  const e = rg.wake * Math.max(0, 1 - hot / (1.1 + 0.5 * rg.fire)); const sad = now - (rg.sadAt ?? -1e9) < 1300 ? 1 : 0;
   A.tick(now, { on: Math.min(1, e * 1.6), jump: e * (1 + 0.5 * rg.fire), sad, slim: n > 2 || cells[i].w < cells[i].h });
-  A.fl.forEach((m, k) => { const u = (hot - k * 0.085) / 0.2; if (u > 0 && u < 1) { if (!m.visible) m.position.set(A.X + (Math.random() - 0.5) * 12, 1.9 + Math.random() * 3, FRONT - 0.2 - Math.random() * 2); m.visible = true; m.scale.setScalar(0.35 + Math.sin(u * 3.14) * 0.6); m.material.opacity = Math.sin(u * 3.14); } else m.visible = false; });
+  A.fl.forEach((m, k) => { const u = (hot - k * 0.085) / 0.2; if (u > 0 && u < 1 && rg.wake > 0.5) { if (!m.visible) m.position.set(A.X + (Math.random() - 0.5) * 12, 1.9 + Math.random() * 3, FRONT - 0.2 - Math.random() * 2); m.visible = true; m.scale.setScalar(0.35 + Math.sin(u * 3.14) * 0.6); m.material.opacity = Math.sin(u * 3.14); } else m.visible = false; });
 }
 for (let i = 0; i < 4; i++) arena(i * SPACE);
 wallTex.wrapS = T.RepeatWrapping;
@@ -102,7 +106,7 @@ function start(players, hubIn, lockIn) {
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
-  window.__rim = { crowd: lanesArt, get thin() { return thin; }, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
+  window.__rim = { sound: rr, crowd: lanesArt, get thin() { return thin; }, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -117,9 +121,11 @@ addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space') doShoot(0, 0.9, 0); });
 let fxs = [];
 let slowT = 0, thin = false; let acted = false, demoT = 0.8;
-function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (i < humans) acted = true; const b = L.shoot(p, a); if (b) { cue('thump', { gain: 0.4 }); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
-const ev = (i) => ({ rim: () => { cue('rim'); rigs[i].rj = 1; }, board: () => { cue('thump'); rigs[i].rj = 0.5; }, basket: (b, L) => {
-  const rg = rigs[i], clean = !b.rim; rg.netBall = b; rg.fire = L.streak >= 3 ? 1 : 0; rg.sadAt = -1e9; if (!clean) rg.hot = 0.5; if (clean) { rg.hot = 0; cue('swish', { gain: 2 }); cue('cheer', { gain: 0.8 }); } if (L.streak >= 3) rg.slow = 0.5;
+function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (i < humans) acted = true; const b = L.shoot(p, a); if (b) { tell('throw', i); if (i < humans && L.left <= 1) rr.play('rise'); cue('thump', { gain: 0.4 }); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
+// for the sound: addEventListener('rimriot', (e) => e.detail) gives {type: 'throw' | 'rim' | 'board' | 'swish' | 'in' | 'miss', lane, touched (a miss that met the rim), streak}
+const tell = (type, lane, more) => dispatchEvent(new CustomEvent('rimriot', { detail: { type, lane, ...more } }));
+const ev = (i) => ({ rim: () => { tell('rim', i); cue('rim'); rigs[i].rj = 1; }, board: () => { tell('board', i); cue('thump'); rigs[i].rj = 0.5; }, basket: (b, L) => {
+  const rg = rigs[i], clean = !b.rim; tell(clean ? 'swish' : 'in', i, { streak: L.streak }); rr.play('net', clean ? {} : { gain: 0.7 }); rg.netBall = b; rg.fire = L.streak >= 3 ? 1 : 0; rg.sadAt = -1e9; if (!clean) rg.hot = 0.5; if (clean) { rg.hot = 0; cue('swish', { gain: 2 }); cue('cheer', { gain: 0.8 }); } if (L.streak >= 3) rg.slow = 0.5;
   cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : clean ? 'gold' : 'pop'); fxs.push({ i, t: 0, txt: L.msg, clean, hot: L.streak >= 3 }); navigator.vibrate?.(clean ? [30, 40, 60] : 40); }, gone: (b) => { const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
 // a clean ball dropping on the rim and through the net runs in slow motion, only in its own lane
 const falling = (L) => L.balls.some((b) => !b.rim && !b.board && b.vy < 0 && b.y < RIM.y + 0.26 && b.y > RIM.y - 0.5 && Math.hypot(b.x - RIM.x, b.z - RIM.z) < 0.16);
@@ -132,14 +138,14 @@ function hoopTick(rg, dt, now) {
 let last = performance.now(); window.__ft = [];
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now();
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
   if (mode === 'play') {
     if (!thin) { slowT = dt > 0.02 ? slowT + dt : Math.max(0, slowT - dt * 2); if (slowT > 2) { thin = true; for (const A of lanesArt) A.halve(); } }   // a weak phone (over 20 ms a frame for 2 s): every other seat stays empty
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
     ci.tick(dt); botTick(dt);
     lanes.forEach((L, i) => { const f = rigs[i].slow > 0 || falling(L) ? 0.36 : 1; L.update(dt * f, ev(i)); hoopTick(rigs[i], dt * (f < 1 ? 0.6 : 1), now); });
-    lanes.forEach((L, i) => { for (const b of L.balls) if (!b.scored && !b.out && b.vy < 0 && b.y < RIM.y - 0.3) { b.out = true; rigs[i].sadAt = now; fxs.push({ i, t: 0, txt: b.rim ? 'OFF THE RIM' : 'AIR BALL', miss: true }); cue('wrong', { gain: 0.35 }); } });   // a miss is felt the moment it drops past the rim, not when it lands
+    lanes.forEach((L, i) => { for (const b of L.balls) if (!b.scored && !b.out && b.vy < 0 && b.y < RIM.y - 0.3) { b.out = true; tell('miss', i, { touched: !!b.rim }); rigs[i].sadAt = now; fxs.push({ i, t: 0, txt: b.rim ? 'OFF THE RIM' : 'AIR BALL', miss: true }); rr.play('sigh'); } });   // a miss is felt the moment it drops past the rim, not when it lands
     if (/^(hit|miss)$/.test(q.get('demo')) && lanes[0] && !lanes[0].balls.length && (demoT -= dt) < 0) { demoT = 1.3; lanes[0].left = Math.max(2, lanes[0].left); q.get('demo') === 'hit' ? doShoot(0, 0.9, 0) : doShoot(0, 0.3, 0.6); }   // for graders: ?demo=hit clean swishes, ?demo=miss short balls, for ever
     if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); const top = Math.max(...sc.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('rimriot-best', top); } $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = n === 1 ? (fresh ? 'NEW BEST!' : `BEST: ${best}`) : sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); const v = pal.over(row, { score: Math.max(...sc.slice(0, humans)), seed: 1, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; } $('pause').hidden = true; }
   }
