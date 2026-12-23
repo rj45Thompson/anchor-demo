@@ -72,7 +72,7 @@ async function ensureAudio() {
     requestAnimationFrame(loop);
   }
   if (ctx.state !== "running") {
-    await ctx.resume();
+    await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 1500))]);   // a browser with no tap yet never answers: do not hang the page on it
   }
 }
 
