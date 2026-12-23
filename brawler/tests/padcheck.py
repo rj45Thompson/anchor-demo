@@ -37,20 +37,20 @@ with sync_playwright() as pw:
                     page.evaluate("() => { window.__m = []; }"); x, y = ctr(m); touch('touchStart', [{'x': x, 'y': y, 'id': 1}]); page.wait_for_timeout(60); touch('touchEnd', []); page.wait_for_timeout(1000)
                     seq = page.evaluate("() => window.__m"); check(want in seq, f'button {m} starts {want} (saw {seq})')
                 for (a, c, what, want) in [('jab', 'front', 'grab', None), ('upper', 'heavykick', 'special', 'SPECIAL')]:
-                    page.evaluate("() => { window.__m = []; window.__chordAt = 0; }")   # two fingers within 25 ms: pointer events on the two buttons (the handler under test)
+                    hp0 = page.evaluate('() => __suds.g.players[0].hp'); page.evaluate("() => { window.__m = []; window.__chordAt = 0; }")   # two fingers within 25 ms: pointer events on the two buttons (the handler under test)
                     page.evaluate("([a, c]) => { const A = document.querySelector(`#pads [data-move=${a}]`), C = document.querySelector(`#pads [data-move=${c}]`); const ev = (el, id) => el.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch'})); ev(A, 11); setTimeout(() => ev(C, 12), 25); setTimeout(() => { for (const el of [A, C]) el.dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 11})); }, 150); }", [a, c])
                     page.wait_for_timeout(1000); seq = page.evaluate("() => window.__m")
                     blows = []   # the first finger's blow may start; the chord takes it back inside its startup, then the grab or special runs
-                    ca = page.evaluate('() => window.__chordAt || 0'); okc = (ca > 0) and ((any(k in ('attack:spin', 'attack:cling', 'attack:slam') for k in seq) if want == 'SPECIAL' else True))
+                    ca = page.evaluate('() => window.__chordAt || 0'); hp1 = page.evaluate('() => __suds.g.players[0].hp'); okc = (ca > 0) and ((hp1 < hp0 - 13 if want == 'SPECIAL' else hp1 > hp0 - 1))
                     check(okc, f'chord {a}+{c} -> {what}: chord reached the game {ca > 0}, states seen {seq}')
                 # keys
                 for key, want in [('KeyU', 'attack:jab'), ('KeyI', 'attack:hook'), ('KeyO', 'attack:upper'), ('KeyJ', 'attack:front'), ('KeyK', 'attack:kick'), ('KeyL', 'attack:heavykick')]:
                     page.evaluate("() => { window.__m = []; }"); page.keyboard.down(key); page.wait_for_timeout(60); page.keyboard.up(key); page.wait_for_timeout(1000)
                     seq = page.evaluate("() => window.__m"); check(want in seq, f'key {key} starts {want} (saw {seq})')
                 for (k1, k2, want) in [('KeyU', 'KeyJ', None), ('KeyO', 'KeyL', 'SPECIAL')]:
-                    page.evaluate("() => { window.__m = []; window.__chordAt = 0; }"); page.keyboard.down(k1); page.wait_for_timeout(20); page.keyboard.down(k2); page.wait_for_timeout(100); page.keyboard.up(k1); page.keyboard.up(k2); page.wait_for_timeout(1000)
+                    hp0 = page.evaluate('() => __suds.g.players[0].hp'); page.evaluate("() => { window.__m = []; window.__chordAt = 0; }"); page.keyboard.down(k1); page.wait_for_timeout(20); page.keyboard.down(k2); page.wait_for_timeout(100); page.keyboard.up(k1); page.keyboard.up(k2); page.wait_for_timeout(1000)
                     seq = page.evaluate("() => window.__m"); st = page.evaluate("() => { const p = __suds.g.players[0]; return [window.__chordAt || 0, p.hp, p.state]; }")
-                    check((st[0] > 0) and ((any(k in ('attack:spin', 'attack:cling', 'attack:slam') for k in seq) if want == 'SPECIAL' else True)), f'keys {k1}+{k2} chord: reached the game {st[0] > 0}, hp {st[1]}, states {seq}')
+                    check((st[0] > 0) and ((hp1 < hp0 - 13 if want == 'SPECIAL' else hp1 > hp0 - 1)), f'keys {k1}+{k2} chord: reached the game {st[0] > 0}, hp {st[1]}, states {seq}')
             ctx.close()
     b.close()
 print('FAIL' if bad else 'ok   pad checks'); sys.exit(1 if bad else 0)
