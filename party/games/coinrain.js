@@ -3,7 +3,7 @@ import { rng } from '../framework.js';
 import { mascots } from '../mascot.js';
 
 export default {
-  models: ['coin-cart', 'pickup-coin', 'pickup-bomb', 'sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green'], id: 'coinrain', mood: 'day', name: 'COIN RAIN', rule: 'CATCH COINS. DODGE BOMBS!', controls: 'TILT / SLIDE', secs: 30, theme: [0x1b1450, 0x6a4ac4, 0x3a2a7a, 0x33256b], fit: { w: 14, h: 7, cy: 2.2 },
+  models: ['coin-cart', 'pickup-coin', 'pickup-bomb', 'sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green'], id: 'coinrain', mood: 'day', name: 'COIN RAIN', rule: 'CATCH COINS. DODGE BOMBS!', controls: 'TILT / SLIDE', secs: 30, theme: [0x1b1450, 0x6a4ac4, 0x3a2a7a, 0x33256b], fit: { up: -3.2, pull: 1.22, w: 14, h: 7, cy: 2.2 },
   make(seed) { const r = rng(seed), items = []; for (let t = 0.8; t < 29; t += (0.36 + r() * 0.3) * (1 - .4 * t / 29)) items.push({ t, x: r() * 2 - 1, bomb: r() < .12 + .2 * t / 29, big: r() < .12 }); // ramp: faster drops + more bombs as the round goes
     const c = { score: [0, 0, 0, 0], done: false, t: 0, px: [0, 0, 0, 0], stun: [0, 0, 0, 0], items, got: items.map(() => [0, 0, 0, 0]), ev: [], FALL: 2.2 };
     c.pos = (it, t) => 1 - (t - it.t) / c.FALL; // 1 top -> 0 catch line
@@ -23,7 +23,7 @@ export default {
     core.items.forEach((it) => { const meshes = []; for (let i = 0; i < 4; i++) { const m = it.bomb ? (S.model('pickup-bomb', .8) || S.box(.7, .7, .7, 0x222233)) : (S.model('pickup-coin', it.big ? 1 : .7) || S.box(it.big ? .85 : .6, it.big ? .85 : .6, .18, it.big ? 0xff9b2f : 0xffd23a)); m.visible = false; meshes.push(m); } v.it.push(meshes); });
     if (S.wd) v.mas = mascots(S, [0, 1, 2, 3].map((i) => [(i - 1.5) * 3.6, .2, 2.4]), 1.7);
     return v; },
-  update(S, core, v) { const t = core.t; if (v.mas) for (let i = 0; i < 4; i++) { const c = v.cart[i]; if (c) v.mas.at(i, c.position.x, .2, c.position.z - 1.3); } (v.bm || []).forEach((c, i) => { c.material.opacity = .1 + .05 * Math.sin(S.t * 3 + i * 1.4); }); (v.bulbs || []).forEach(([b, k]) => b.material.color.setHex((k + Math.floor(S.t * 7)) % 3 ? 0x8a7a50 : 0xfff2a8));
+  update(S, core, v) { const t = core.t; if (v.mas) for (let i = 0; i < 4; i++) { const c = v.cart[i]; if (c) v.mas.at(i, c.position.x, .75, c.position.z); } (v.bm || []).forEach((c, i) => { c.material.opacity = .1 + .05 * Math.sin(S.t * 3 + i * 1.4); }); (v.bulbs || []).forEach(([b, k]) => b.material.color.setHex((k + Math.floor(S.t * 7)) % 3 ? 0x8a7a50 : 0xfff2a8));
     for (let i = 0; i < 4; i++) { const x0 = (i - 1.5) * 3.6, g = v.cart[i]; g.position.x = x0 + core.px[i] * 1.2; v.bn = v.bn || [0, 0, 0, 0]; v.bn[i] = Math.max(0, v.bn[i] - .08); g.position.y = Math.sin(v.bn[i] * Math.PI) * .6; g.scale.setScalar(1 + v.bn[i] * .12); g.rotation.z = core.stun[i] > 0 ? Math.sin(S.t * 40) * .3 : 0; }
     core.items.forEach((it, k) => { const p = core.pos(it, t); for (let i = 0; i < 4; i++) { const m = v.it[k][i]; const vis = p < 1.05 && p > 0 && !core.got[k][i]; m.visible = vis; if (vis) { m.position.set((i - 1.5) * 3.6 + it.x * 1.2, .5 + p * 6.2, 3 - (1 - p) * 0 - p * 0.0 - 0); m.position.z = 3; m.rotation.y = S.t * 4; } } });
     for (const [k, i, it] of core.ev.splice(0)) { const x = (i - 1.5) * 3.6 + it.x * 1.2; if (k === 'good') { S.burst(x, 1, 3, 0xffd23a, 30, 8); S.burst(x, 1.4, 3, 0xffffff, 10, 5); v.bn = v.bn || [0, 0, 0, 0]; v.bn[i] = 1; } else { S.shake = 1; S.burst(x, .8, 3, 0xff5a3c, 18, 6); } } }
