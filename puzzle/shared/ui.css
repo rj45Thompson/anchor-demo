@@ -47,3 +47,6 @@ button{font-family:"PuzzleSans",sans-serif;font-weight:700}
   #menu .plate:not(.big):not(.sm){min-height:50px}
   #raise{left:auto!important;right:90px;transform:none!important;width:150px!important;min-height:44px!important}
 }
+/* 1P..4P on one row on a phone */
+.plate.pc{border-width:12px;border-image-width:12px;min-width:0;width:calc((min(92vw,380px) - 18px) / 4 - .5px);padding:0 2px}
+.plate.pc img{width:min(56px,100%)!important}

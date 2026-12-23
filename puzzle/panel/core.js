@@ -159,13 +159,13 @@
   // The rival ladder (one rule or speed each; fighter and stage are existing art). rise = how fast both stacks climb, lv = the rival's skill,
   // rows = the player's starting height, rain = ticks between rock rows that fall on the player.
   const LADDER = [
-    { name: 'KIT', fighter: 1, stage: 0, lv: 1, rise: .30, lvEvery: 2400, note: 'a gentle warm-up' },
-    { name: 'BRUNO', fighter: 2, stage: 1, lv: 1, rise: .40, lvEvery: 2400, rain: 1500, note: 'rocks fall now and then' },
-    { name: 'HOP', fighter: 3, stage: 2, lv: 2, rise: .45, lvEvery: 2100, rows: 7, note: 'you start with a taller stack' },
-    { name: 'EMBER', fighter: 1, stage: 3, lv: 2, rise: .55, lvEvery: 1800, rain: 1200, note: 'a bit faster' },
-    { name: 'HONEY', fighter: 2, stage: 0, lv: 3, rise: .60, lvEvery: 1800, rain: 1200, note: 'smarter' },
-    { name: 'DEW', fighter: 3, stage: 1, lv: 3, rise: .65, lvEvery: 1500, rows: 7, rain: 1000, note: 'tall and rainy' },
-    { name: 'NOVA', fighter: 1, stage: 2, lv: 4, rise: .70, lvEvery: 1500, rows: 7, rain: 1000, note: 'the champion' }];
+    { name: 'KIT', fighter: 1, stage: 0, lv: 1, rise: .28, lvEvery: 2400, note: 'a gentle warm-up' },
+    { name: 'BRUNO', fighter: 2, stage: 1, lv: 1, rise: .34, lvEvery: 2400, note: 'a little faster' },
+    { name: 'HOP', fighter: 3, stage: 2, lv: 1, rise: .41, lvEvery: 2400, rows: 7, note: 'you start with a taller stack' },
+    { name: 'EMBER', fighter: 1, stage: 3, lv: 2, rise: .48, lvEvery: 2100, rows: 7, note: 'smarter' },
+    { name: 'HONEY', fighter: 2, stage: 0, lv: 2, rise: .56, lvEvery: 1900, rows: 7, rain: 2400, note: 'rocks fall now and then' },
+    { name: 'DEW', fighter: 3, stage: 1, lv: 3, rise: .66, lvEvery: 1700, rows: 7, rain: 1700, note: 'faster, and more rocks' },
+    { name: 'NOVA', fighter: 1, stage: 2, lv: 4, rise: .78, lvEvery: 1500, rows: 7, rain: 1200, note: 'the champion' }];
   const api = { LADDER, COLS, ROWS, newGame, newPlayer, step, stepPlayer, input, swap, move, matches, aiPlan, aiAct, target, rng, CLEAR };
   if (typeof module !== 'undefined') module.exports = api; else root.PanelCore = api;
 })(this);
