@@ -48,8 +48,8 @@ export class Stage {
   }
   place() { // distance so a fit.w x fit.h footprint fits the view in portrait and landscape
     const f = this.fit, a = this.cam.aspect, vf = this.cam.fov * Math.PI / 180, pt = a < 1 && this.wd, th = this.turn ? 0.52 : pt ? Math.min(f.tilt, 0.46) : f.tilt;
-    const fw = this.turn ? f.h + 2 : f.w, fh = this.turn ? f.w : f.h, needH = (fh * Math.sin(th) + 1.6) / 2 / Math.tan(vf / 2), needW = (fw / 2) / (a * Math.tan(vf / 2));
-    const D = Math.max(needH, needW) * (this.wd ? (pt ? 1.0 : 1.14) * (f.pull || 1) : 1.1), ty = f.cy + (this.wd ? (this.turn ? 1.6 : pt ? 6 : 0.7) + (f.up || 0) : 0); this.ty = ty; this.base = this.turn ? [(f.cx || 0) - D * Math.cos(th), ty + D * Math.sin(th), 0] : [f.cx || 0, ty + D * Math.sin(th), D * Math.cos(th)]; this.cam.position.set(...this.base); this.cam.lookAt(f.cx || 0, ty, 0);
+    const fw = this.turn ? f.h + 1.2 : f.w, fh = this.turn ? f.w : f.h, needH = (fh * Math.sin(th) + 1.6) / 2 / Math.tan(vf / 2), needW = (fw / 2) / (a * Math.tan(vf / 2));
+    const D = Math.max(needH, needW) * (this.wd ? (pt ? 1.0 : 1.14) * (f.pull || 1) : 1.1), ty = f.cy + (this.wd ? (this.turn ? 3.0 : pt ? 6 : 0.7) + (f.up || 0) : 0); this.ty = ty; this.base = this.turn ? [(f.cx || 0) - D * Math.cos(th), ty + D * Math.sin(th), 0] : [f.cx || 0, ty + D * Math.sin(th), D * Math.cos(th)]; this.cam.position.set(...this.base); this.cam.lookAt(f.cx || 0, ty, 0);
   }
   burst(x, y, z, color, n = 10, sp = 4) { for (let i = 0; i < n; i++) { const m = this.box(0.18, 0.18, 0.18, color, x, y, z); this.parts.push({ m, vx: (Math.random() - .5) * sp, vy: Math.random() * sp + 1, vz: (Math.random() - .5) * sp, life: .6 + Math.random() * .4 }); } }
   frame(dt) {

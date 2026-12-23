@@ -20,7 +20,7 @@ export default {
       if (r2() < .06) return { x: r2() < .5 ? -1 : 1 }; if (cx !== wx) return { x: ((wx - cx + 3) % 3 === 1) ? 1 : -1 }; if (cy !== wy) return { y: ((wy - cy + 3) % 3 === 1) ? 1 : -1 }; return { a: true }; };
     return c; },
   build(S, core, COL) { const v = { g: [], cell: [], lab: [], cur: [], ver: [-1, -1, -1, -1], col: COL, st: [0, 0, 0, 0] };
-    for (let i = 0; i < 4; i++) { const x = (i % 2 - .5) * 6.9, rs = i < 2 ? 1 : -1, by = 2.8 + rs * 1.1, bz = -rs * 1.55, g = new THREE.Group(); g.position.set(x, by, bz); g.rotation.x = -.95; S.root.add(g); v.g.push(g); 
+    for (let i = 0; i < 4; i++) { const x = (i % 2 - .5) * 6.9, rs = i < 2 ? 1 : -1, by = 2.8 + rs * 1.1, bz = -rs * 1.55, g = new THREE.Group(); g.position.set(x, by, bz); g.rotation.x = -(S.fit.tilt || .95); S.root.add(g); v.g.push(g); 
       S.box(6.4, 3.3, .2, 0x20123a, 0, 0, -.12, g); S.box(6.2, 3.1, .14, COL[i], 0, 0, -.04, g);
       const cells = [], labs = []; for (let k = 0; k < 9; k++) { const cx = (k % 3 - 1) * 2.0, cy = (1 - Math.floor(k / 3)) * 1.0; const t = S.box(1.9, .92, .16, 0xfff1c4, cx, cy, .06, g); cells.push(t); const l = label(S, 1.9, .92, g); l.position.set(cx, cy, .16); labs.push(l); }
       const cu = S.box(2.02, 1.04, .08, 0x20123a, 0, 0, 0, g); const ring = S.box(2.12, 1.12, .05, 0xffffff, 0, 0, .0, g); v.nx = v.nx || []; v.nx.push(S.box(2.15, 1.15, .04, 0xffffff, 0, 0, -.02, g)); v.cur.push([cu, ring]); v.cell.push(cells); v.lab.push(labs); }

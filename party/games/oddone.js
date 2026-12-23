@@ -5,8 +5,8 @@ const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const dirOf = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1);
 export default {
   models: [], id: 'oddone', mood: 'night', name: 'ODD ONE OUT', rule: 'FIND THE TILE WITH THE DIFFERENT SHADE. FIRST TAP WINS!', controls: 'MOVE THE CURSOR, PRESS THE BUTTON', secs: 30, theme: [0x4a2a6a, 0xffc2a0, 0x5a3a7a, 0x4d3070], fit: { w: 11, h: 6.1, cy: 2.5 },
-  make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, round: 0, rt: 0, hue: r(), diff: .3, odd: Math.floor(r() * 9), cur: [0, 2, 6, 8], pd: [-1, -1, -1, -1], stun: [0, 0, 0, 0], pause: 0, win: -1, ev: [] };
-    const nr = () => { c.round++; c.rt = 0; c.hue = r(); c.diff = Math.max(.1, .3 - c.round * .015); c.odd = Math.floor(r() * 9); c.pause = 0; c.win = -1; };
+  make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, round: 0, rt: 0, hue: r(), diff: .45, odd: Math.floor(r() * 9), cur: [0, 2, 6, 8], pd: [-1, -1, -1, -1], stun: [0, 0, 0, 0], pause: 0, win: -1, ev: [] };
+    const nr = () => { c.round++; c.rt = 0; c.hue = r(); c.diff = Math.max(.12, .45 - c.round * .02); c.odd = Math.floor(r() * 9); c.pause = 0; c.win = -1; };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; if (c.pause > 0) { c.pause -= dt; if (c.pause <= 0) nr(); return; } c.rt += dt;
       for (let i = 0; i < 4; i++) { c.stun[i] = Math.max(0, c.stun[i] - dt); const d = dirOf(inp[i]); if (d >= 0 && d !== c.pd[i] && c.stun[i] <= 0) { const cx = c.cur[i] % 3 + DIRS[d][0], cy = Math.floor(c.cur[i] / 3) + DIRS[d][1]; c.cur[i] = ((cy + 3) % 3) * 3 + (cx + 3) % 3; } c.pd[i] = d;
         const tap = inp[i].n !== undefined ? inp[i].n > 0 : inp[i].a;
@@ -16,7 +16,7 @@ export default {
       c._bt[i] = t + .26 + r2() * .12; const cx = c.cur[i] % 3, cy = Math.floor(c.cur[i] / 3), tg = r2() < .12 ? Math.floor(r2() * 9) : c.odd, wx = tg % 3, wy = Math.floor(tg / 3);
       if (cx !== wx) return { x: ((wx - cx + 3) % 3 === 1) ? 1 : -1 }; if (cy !== wy) return { y: ((wy - cy + 3) % 3 === 1) ? 1 : -1 }; return { a: true }; };
     return c; },
-  build(S, core, COL) { const v = { g: new THREE.Group(), tiles: [], cur: [] }; v.g.position.set(0, 3, 0); v.g.rotation.x = -.95; S.root.add(v.g);
+  build(S, core, COL) { const v = { g: new THREE.Group(), tiles: [], cur: [] }; v.g.position.set(0, 3, 0); v.g.rotation.x = -(S.fit.tilt || .95); S.root.add(v.g);
     S.box(12.2, 6.2, .22, 0xd9a21e, 0, 0, -.32, v.g); S.box(11.2, 5.2, .25, 0x20123a, 0, 0, -.2, v.g);
     v.bulbs = []; const bm = (c) => new THREE.MeshBasicMaterial({ color: c }); { const pts = []; for (let i = 0; i <= 22; i++) { const x = -5.9 + i * .5364; pts.push([x, 3.0], [x, -3.0]); } for (let j = 1; j < 11; j++) { const y = -3.0 + j * .6; pts.push([-5.95, y], [5.95, y]); } pts.forEach(([x, y], n) => { const b = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), bm(0xfff2a8)); b.position.set(x, y, -.1); v.g.add(b); v.bulbs.push(b); }); }
     v.beams = []; [-1, 1].forEach((sd) => { const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: sd < 0 ? 0xff7ad0 : 0x7ad0ff, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); cone.position.set(sd * 8.6, 4.4, -2.2); cone.rotation.z = sd * .25; S.root.add(cone); S.box(1.2, .5, 1.2, 0x20123a, sd * 8.9, 8.9, -2.2, S.root); v.beams.push(cone); });
