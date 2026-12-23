@@ -107,6 +107,34 @@ export function playBuilder(o = {}) {
   return best;
 }
 
+// The newbie: reads the how-to for 8 s, builds a tower, then one more about every 25 s with whatever gold there is (Watchtower, Drum Cannon, Watchtower...),
+// never upgrades, never takes an element pick beyond the free one, never taps Send. Samples the state every second.
+export function playNewbie(o = {}) {
+  const { players = 1, seed = 1, diff = 'normal', opts = {}, maxT = 240, firstAt = 8, every = 25 } = o;
+  const c = newCoop({ players, seed, diff, ...opts }), g = c.g;
+  S.autoPick(g, 'fire');
+  const tiles = freeTiles(g, pathSamples(g)); let built = 0, next = firstAt, seat = 0;
+  const rows = []; let firstLoss = null, lives = g.lives, leaks = 0;
+  while (!c.over && g.t < maxT) {
+    if (g.t >= next && g.towers.length < 30) {
+      const type = built % 2 ? 'CANNON' : 'ARCHER', t = tiles[built % tiles.length];
+      if (coopCommand(c, seat++ % players, { c: 'build', type, cx: t.cx, cy: t.cy }).ok) { built++; next = g.t + every; }
+    }
+    stepCoop(c);
+    for (const e of g.events) if (e.e === 'leak') leaks += e.cost;
+    g.events.length = 0;
+    if (g.lives < lives) { if (!firstLoss) firstLoss = { wave: g.wave, t: +g.t.toFixed(1) }; lives = g.lives; }
+    if (g.tick % S.HZ === 0) rows.push({ t: Math.round(g.t), wave: g.wave, phase: g.phase, gold: g.gold, towers: g.towers.length, creeps: g.creeps.filter((q) => q.kind !== 'guardian').length, lives: g.lives });
+  }
+  // dead time: nothing on the field AND the purse cannot buy a tower (100 gold), counted in whole seconds, longest run
+  const dead = (r) => r.creeps === 0 && r.gold < 100, still = (r) => r.creeps === 0;
+  const longest = (list, f) => { let best = 0, cur = 0; for (const r of list) { if (f(r)) { cur++; best = Math.max(best, cur); } else cur = 0; } return best; };
+  const perWave = {};
+  for (let w = 1; w <= 5; w++) { const sub = rows.filter((r) => r.wave === w || (r.wave === w - 1 && r.phase === 'break')); perWave[w] = { quiet: longest(sub, still), dead: longest(sub, dead) }; }
+  const first3 = rows.filter((r) => r.t <= 180);
+  return { players, firstLoss, leaks, died: g.phase === 'lost', diedAt: g.phase === 'lost' ? +g.t.toFixed(0) : null, diedWave: g.wave, rows, perWave, quiet3: longest(first3, still), dead3: longest(first3, dead), built };
+}
+
 const EL6 = ['fire', 'water', 'nature', 'earth', 'light', 'dark'];
 // "Competent" = the best of the 30 ordered element-pair openings (a player who has found a build that works); median is shown too.
 export function bestOf(o = {}) {
@@ -126,6 +154,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv
   const players = arg('players', '1,4').split(',').map(Number), seeds = arg('seeds', '1,2,3').split(',').map(Number), diff = arg('diff', 'normal');
   const curve = process.argv.includes('--curve');
   for (const p of players) {
+    if (process.argv.includes('--newbie')) { const r = playNewbie({ players: p, diff, opts: { source: process.argv.includes('--source') } }); console.log(`players=${p} NEWBIE: first life lost in wave ${r.firstLoss ? r.firstLoss.wave : 'never'} at ${r.firstLoss ? r.firstLoss.t : '-'} s; ${r.died ? 'dead in wave ' + r.diedWave + ' at ' + r.diedAt + ' s' : 'alive at the end'}; towers built ${r.built}; longest stretch with no creeps in minutes 0-3: ${r.quiet3} s, with no creeps AND no gold for a tower: ${r.dead3} s; per wave (quiet/dead s) ${Object.entries(r.perWave).map(([w, x]) => `w${w}:${x.quiet}/${x.dead}`).join(' ')}`); if (process.argv.includes('--table')) for (const x of r.rows.filter((y) => y.t % 15 === 0 && y.t <= 180)) console.log(`  t=${x.t}s wave ${x.wave} ${x.phase} gold ${x.gold} towers ${x.towers} creeps ${x.creeps} lives ${x.lives}`); continue; }
     if (process.argv.includes('--idle')) { const a = playIdle({ players: p, diff, opts: { source: process.argv.includes('--source') } }), b2 = playBuilder({ players: p, diff, opts: { source: process.argv.includes('--source') } }); console.log(`players=${p}: IDLE (2 Watchtowers, nothing else) lives after wave 5: ${a.lives5}/50, ${a.died ? 'dead in wave ' + a.diedWave : 'alive after wave 14'} | BUILDER lives after wave 5: ${b2.lives5}/50`); continue; }
     const b = bestOf({ players: p, diff, seed: seeds[0], opts: { source: process.argv.includes('--source') } });
     const r = b.best;

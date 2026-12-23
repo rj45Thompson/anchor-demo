@@ -45,3 +45,15 @@ test('BAL-02 wave 1 stays gentle: two Watchtowers lose nothing to wave 1 or 2', 
 test('BAL-03 the competent bot still dies somewhere around wave 25-35 (solo and four seats)', { timeout: 240000 }, () => {
   for (const players of [1, 4]) { const w = bestOf({ players }).best.waves; assert.ok(w >= 24 && w <= 36, `${players} seat(s): ${w}`); }
 });
+
+// ---- the first three minutes of a newbie (balance_sim.mjs playNewbie: 8 s of reading, a tower every ~25 s, no upgrades, never taps Send)
+import { playNewbie } from '../tools/balance_sim.mjs';
+for (const players of [1, 4]) {
+  test(`NEWBIE-01 (${players} seat${players > 1 ? 's' : ''}) always something happening in minutes 0-3, and the first life is lost in wave 4-7`, () => {
+    const r = playNewbie({ players, maxT: 400 });
+    assert.ok(r.quiet3 <= 12, `a stretch of ${r.quiet3} s with no creeps on the field`);
+    assert.ok(r.firstLoss && r.firstLoss.wave >= 4 && r.firstLoss.wave <= 7, JSON.stringify(r.firstLoss));
+    assert.ok(r.firstLoss.t > 60 && r.firstLoss.t < 240, 'first life lost at ' + r.firstLoss.t + ' s');
+    for (let w = 1; w <= 5; w++) assert.ok(r.perWave[w].quiet <= 12, `wave ${w}: ${r.perWave[w].quiet} s quiet`);
+  });
+}

@@ -42,10 +42,10 @@ test('TH-03 an elite pack every 5th wave from wave 15, a boss every 10th, bosses
 
 test('TH-04 the curve: hp, speed and the clock all lean harder with the wave number', () => {
   assert.equal(heat(1), 1); assert.ok(heat(30) > 1.7 && heat(55) > 3);
-  // heat rises over the opening waves (the early bump), eases while the bump fades (by wave 20), and rises for good after that
-  for (let n = 2; n <= 8; n++) assert.ok(heat(n) >= heat(n - 1), 'opening ' + n);
-  for (let n = 21; n <= 55; n++) assert.ok(heat(n) >= heat(n - 1), 'late ' + n);
-  assert.ok(heat(8) > heat(5) && heat(55) > heat(8));
+  // heat rises over the opening waves (the early bump, peak wave 6), eases while the bump fades (by wave 14), and rises for good after that
+  for (let n = 2; n <= 6; n++) assert.ok(heat(n) >= heat(n - 1), 'opening ' + n);
+  for (let n = 15; n <= 55; n++) assert.ok(heat(n) >= heat(n - 1), 'late ' + n);
+  assert.ok(heat(6) > heat(4) && heat(55) > heat(6));
   for (let n = 2; n <= 55; n++) { assert.ok(speedMul(n) >= speedMul(n - 1)); assert.ok(pressure(n) <= pressure(n - 1)); }
   assert.ok(speedMul(55) <= 1 + TUNE.speedCap + 1e-9 && speedMul(30) > 1.25);
   const total = (n) => plan(n).queue.reduce((a, q) => a + q.hp, 0);
@@ -83,11 +83,11 @@ test('TH-08 waiting is not free: the next wave starts on the clock while the las
   assert.ok(g.live[11] && g.live[12]);
 });
 
-test('TH-09 breaks are short and shrink on harder settings; the very first is 20 s', () => {
+test('TH-09 breaks are short and shrink on harder settings; the very first is 10 s', () => {
   const g = G();
-  assert.equal(g.timer, 20); assert.equal(S.breakBefore(g, 1), 20);
-  assert.deepEqual([9, 12, 33, 47].map((n) => S.breakBefore(g, n)), [6, 5, 4, 4]);
-  assert.equal(S.breakBefore(g, 6), 14);
+  assert.equal(g.timer, 10); assert.equal(S.breakBefore(g, 1), 10);
+  assert.deepEqual([9, 12, 33, 47].map((n) => S.breakBefore(g, n)), [4, 4, 3, 3]);
+  assert.equal(S.breakBefore(g, 6), 9);
   assert.ok(S.breakBefore(G({ diff: 'insane' }), 12) < S.breakBefore(g, 12));
   assert.ok(S.breakBefore(g, 12) < S.breakBefore(G({ source: true }), 12));
 });

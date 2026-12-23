@@ -6,14 +6,14 @@
 
 export const TUNE = {
   // Wave strength over the source's table: hp x (1 + a * n^p). n=10 1.4x, n=30 4.2x, n=55 8.6x with these.
-  seatEarly: 0.1, earlyA: 0.17, earlyN: 6, earlyEnd: 20, rampStart: 0.4, heatA: 0.0025, heatP: 1.75, heatFrom: 4, eliteFrom: 15,
+  seatEarly: 0.1, earlyA: 0.3, earlyN: 4, earlyEnd: 14, rampStart: 0.7, heatA: 0.0025, heatP: 1.75, heatFrom: 4, eliteFrom: 15,
   plateMul: 0.6, eliteHp: 5, bossPool: 0.35, pressFrom: 10,
   // Speed over the road: 1 + n * rate, never more than +cap (n=30: +37%, n=44: +55%).
   speedRate: 0.012, speedFrom: 6, speedCap: 0.55,
   // Seconds a wave may keep spawning/walking before the next one starts anyway (the previous keeps coming).
   pressBase: 40, pressDrop: 0.4, pressMin: 24,
   // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
-  firstBreak: 20, bigBreak: 14, breaks: [6, 5, 4, 4],
+  firstBreak: 10, bigBreak: 9, breaks: [4, 4, 3, 3],
   // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
   seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
   capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)
@@ -48,7 +48,7 @@ const EARLY = { 3: ['grunt', 'runner'], 4: ['grunt', 'brute'], 5: ['runner', 'gr
 const ELITE_TYPES = ['brute', 'splitter', 'warden', 'medic', 'burrower', 'flyer'];
 
 export const heat = (n) => 1 + TUNE.heatA * Math.pow(Math.max(0, n - TUNE.heatFrom), TUNE.heatP) + TUNE.earlyA * earlyShape(n);
-// the opening lean: grows over waves 3-8 (the waves where a player who stopped building is found out), then fades out by earlyEnd so the late curve is the late curve
+// the opening lean: grows over waves 3-6 (the waves where a player who stopped building is found out), then fades out by earlyEnd so the late curve is the late curve
 function earlyShape(n) { const up = Math.min(Math.max(0, n - 2), TUNE.earlyN), peak = 2 + TUNE.earlyN; return n <= peak ? up : Math.max(0, TUNE.earlyN * (TUNE.earlyEnd - n) / (TUNE.earlyEnd - peak)); }
 export const speedMul = (n) => 1 + Math.min(TUNE.speedCap, Math.max(0, n - (TUNE.speedFrom || 0)) * TUNE.speedRate);
 export const pressure = (n) => (n < TUNE.pressFrom ? 1e9 : Math.max(TUNE.pressMin, TUNE.pressBase - n * TUNE.pressDrop));
