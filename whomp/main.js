@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, cursor, plate } from '../gameui/camsetup.js';
 import { beep, noise, jingle, thunk, cue, music } from '../audio/arcade/api.js';
 import { shake, damp, fitFov, distToFit } from '../camkit/camkit.js';
+import { farm, groundTex } from './farm.js';
 import { helpLine } from '../gameui/helpline.js';
 import { friend } from '../gameui/friend.js';
 import { again } from '../gameui/again.js';
@@ -14,47 +15,33 @@ const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
-r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); 
+r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(); { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f98d8'); gr.addColorStop(.55, '#a9d6f0'); gr.addColorStop(1, '#f6ecc8'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; scene.background = tx; }
-scene.fog = new T.Fog(0xcfe6ee, 14, 48);
+scene.fog = new T.Fog(0xcfe6ee, 12, 40);
 scene.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
-const sun = new T.DirectionalLight(0xfff1d0, 2.6); sun.position.set(-3, 7, 4); scene.add(sun, new T.HemisphereLight(0xbfe2ff, 0x4a6a2a, 0.6));
+const sun = new T.DirectionalLight(0xfff1d0, 2.6); sun.position.set(-3, 7, 4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -7, near: 1, far: 30 }); sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.06; scene.add(sun.target);
+scene.add(sun, new T.HemisphereLight(0xbfe2ff, 0x4a6a2a, 0.6));
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const names = ['burrow-hole', 'mole-normal', 'mole-golden', 'mole-helmet', 'mole-bomb', 'mallet', 'prize-star', 'farm-scarecrow', 'hill-meadow'];
+const names = ['burrow-hole', 'mole-normal', 'mole-golden', 'mole-helmet', 'mole-bomb', 'mallet', 'prize-star', 'farm-scarecrow', 'hill-meadow', 'broadleaf-trees', 'bushes-and-mushrooms', 'stump-and-log', 'barrel'];
 const GL = Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await loader.loadAsync(`models/${n}.glb`)).scene])));
 const GROUND = new T.Plane(new T.Vector3(0, 1, 0), 0.02);   // keeps everything above the lawn: a mole only shows once it is out of the hole
 function fit(src, size, byHeight = true, clip = false) {
   const m = src.clone(true), b = new T.Box3().setFromObject(m), s = b.getSize(new T.Vector3()), k = size / (byHeight ? s.y : Math.max(s.x, s.z));
   m.scale.multiplyScalar(k); m.position.set(-(b.max.x + b.min.x) / 2 * k, -b.min.y * k, -(b.max.z + b.min.z) / 2 * k);
-  m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false;  } });
+  m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; } });
   const o = new T.Group(); o.add(m); o.userData.size = s.multiplyScalar(k); return o;
 }
 const SPACE = 40, HX = 0.95, HZ = [-2.05, 0, 2.05], MOLE_H = 1.3;
 // tall pictures: two holes across, three deep. Wide pictures: three across, two deep, so the lawn is full
-const holePos = (k, i = 0) => rigs[i]?.wide ? new T.Vector3(HZ[Math.floor(k / 2)], 0, k % 2 ? 0.85 : -0.95) : new T.Vector3((k % 2 ? 1 : -1) * HX, 0, HZ[Math.floor(k / 2)]);
+const holePos = (k, i = 0) => rigs[i]?.wide ? new T.Vector3(HZ[Math.floor(k / 2)], 0, k % 2 ? 0.95 : -1.05) : new T.Vector3((k % 2 ? 1 : -1) * HX, 0, HZ[Math.floor(k / 2)]);
 const KINDS = ['mole', 'gold', 'helmet', 'decoy'], SRC = { mole: 'mole-normal', gold: 'mole-golden', helmet: 'mole-helmet', decoy: 'mole-bomb' };
 const rigs = [];
-const lawnTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#4a8a2c'; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,160,.07)' : 'rgba(0,40,0,.08)'; x.fillRect(0, i * 32, 256, 32); }
-  let q = 7; const rn = () => (q = (q * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 1400; i++) { x.strokeStyle = rn() < .5 ? 'rgba(30,90,20,.55)' : 'rgba(150,210,80,.45)'; x.lineWidth = 1.2; const a = rn() * 256, b = rn() * 256; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (rn() - .5) * 5, b - 4 - rn() * 6); x.stroke(); }
-  for (let i = 0; i < 26; i++) { x.fillStyle = ['#fff6c0', '#ffd0e0', '#ffffff'][i % 3]; x.beginPath(); x.arc(rn() * 256, rn() * 256, 1.6, 0, 7); x.fill(); }
-  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 5); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; })();
 const crumbG = new T.DodecahedronGeometry(0.07), crumbM = [0x6b4226, 0x8a5a34].map((c) => new T.MeshStandardMaterial({ color: c, roughness: 1 })), dustG = new T.RingGeometry(0.62, 1, 40);
-const lawnMat = new T.MeshStandardMaterial({ map: lawnTex, roughness: 1 });
+const lawnMat = [false, true].map((w) => new T.MeshStandardMaterial({ map: groundTex(w, (k) => [w ? HZ[Math.floor(k / 2)] : (k % 2 ? 1 : -1) * HX, w ? (k % 2 ? 0.95 : -1.05) : HZ[Math.floor(k / 2)]]), roughness: 1 }));
 for (let i = 0; i < 4; i++) {
   const X = i * SPACE, root = new T.Group(); root.position.x = X; scene.add(root);
-  const lawn = new T.Mesh(new T.CircleGeometry(9, 48), lawnMat); lawn.rotation.x = -Math.PI / 2; root.add(lawn);
-  const hill = fit(GL['hill-meadow'], 5.2, false); hill.position.set(0.4, -0.05, -6.0); root.add(hill);
-  const wood = new T.MeshStandardMaterial({ color: 0xb9854a, roughness: 0.9 });
-  for (let x = -4.2; x <= 4.3; x += 0.7) { const po = new T.Mesh(new T.BoxGeometry(0.14, 0.85, 0.14), wood); po.position.set(x, 0.42, -4.4); po.rotation.z = Math.sin(x * 5) * 0.04; root.add(po); }
-  for (const y of [0.3, 0.62]) { const rail = new T.Mesh(new T.BoxGeometry(8.8, 0.09, 0.07), wood); rail.position.set(0, y, -4.35); root.add(rail); }
-  const fl = [0xff6a8a, 0xffd24a, 0xffffff, 0xc58aff, 0xff9a4a], stem = new T.MeshStandardMaterial({ color: 0x3f8a2c });
-  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  for (let j = 0; j < 46; j++) { const side = j % 2 ? 1 : -1, x = side * (2.0 + rnd() * 2.6), z = -3.8 + rnd() * 5.2, hh = 0.14 + rnd() * 0.14;
-    const st = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, hh, 5), stem); st.position.set(x, hh / 2, z); root.add(st);
-    const hd = new T.Mesh(new T.SphereGeometry(0.055 + rnd() * 0.03, 8, 6), new T.MeshStandardMaterial({ color: fl[j % fl.length], roughness: 0.7 })); hd.position.set(x, hh + 0.03, z); root.add(hd); }
-  const scare = fit(GL['farm-scarecrow'], 2.6, true); scare.position.set(-2.5, 0, -3.6); scare.rotation.y = 0.35; root.add(scare);
+  const lawn = new T.Mesh(new T.PlaneGeometry(40, 40), lawnMat[0]); lawn.rotation.x = -Math.PI / 2; lawn.receiveShadow = true; root.add(lawn);
+  const set3 = farm(root, GL, fit);   // the farm round the holes
   const moles = [], holes = [];
   for (let k = 0; k < HOLES; k++) {
     const hp = holePos(k), hole = fit(GL['burrow-hole'], 1.4, false); hole.position.copy(hp); root.add(hole); holes.push(hole);
@@ -64,7 +51,7 @@ for (let i = 0; i < 4; i++) {
   const crumbs = Array.from({ length: 24 }, (_, j) => { const m = new T.Mesh(crumbG, crumbM[j % 2]); m.visible = false; root.add(m); return { m, v: new T.Vector3(), life: 0 }; }), dust = [0, 1, 2].map(() => { const m = new T.Mesh(dustG, new T.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; root.add(m); return { m, t: 9 }; });
   const mallet = fit(GL.mallet, 1.9, false); mallet.visible = false; const pivot = new T.Group(); pivot.add(mallet); root.add(pivot);
   const stars = []; for (let s = 0; s < 14; s++) { const st = fit(GL['prize-star'], 0.28, false); st.visible = false; root.add(st); stars.push({ m: st, v: new T.Vector3(), life: 0 }); }
-  rigs.push({ crumbs, dust, ko: [], seen: [], wide: false, X, root, moles, holes, mallet, pivot, swing: null, stars, cam: new T.PerspectiveCamera(48, 1, 0.1, 100), shake: 0, flash: 0, hp: Array.from({ length: HOLES }, () => ({ rise: 0, sink: 0, squash: 0 })) });
+  rigs.push({ lawn, set3, crumbs, dust, ko: [], seen: [], wide: false, X, root, moles, holes, mallet, pivot, swing: null, stars, cam: new T.PerspectiveCamera(48, 1, 0.1, 100), shake: 0, flash: 0, hp: Array.from({ length: HOLES }, () => ({ rise: 0, sink: 0, squash: 0 })) });
 }
 let W = 0, H = 0, mode = 'menu', n = 1, lanes = [], t = 0, hub = null, lock = null, cur = [], fx = [], cells = [], over = null;
 let best = +localStorage.getItem('whomp-best') || 0; $('best').textContent = best ? `BEST LANE: ${best}` : '';
@@ -76,9 +63,9 @@ function layout() {
 }
 function placeCam(i, now) {
   const c = cells[i], rg = rigs[i], cam = rg.cam, asp = c.w / c.h, wide = asp > 1.25; cam.aspect = asp; cam.fov = fitFov(46, asp, 40, 78); cam.updateProjectionMatrix();
-  if (wide !== rg.wide) { rg.wide = wide; for (let k = 0; k < HOLES; k++) { const p = holePos(k, i); rg.holes[k].position.copy(p); for (const kd of KINDS) rg.moles[k][kd].position.copy(p); } }
-  const el = 0.76, tan = Math.tan(cam.fov * Math.PI / 360), d = wide ? Math.max(distToFit(2.95, cam.fov, asp), 2.0 / tan) : Math.max(distToFit(1.8, cam.fov, asp) + 1.35, 4.6, 2.75 / tan), [sx, sy] = shake(rg.shake, 0.18, now / 1000 + i * 3);
-  cam.position.set(rg.X + sx, Math.sin(el) * d + sy, Math.cos(el) * d); cam.lookAt(rg.X + sx * 0.5, wide ? 0.42 : 0.3, wide ? 0 : 0.15); cam.updateMatrixWorld(true);
+  if (wide !== rg.wide || !rg.laid) { rg.wide = wide; rg.laid = true; rg.lawn.material = lawnMat[+wide]; rg.set3.layout(wide); for (let k = 0; k < HOLES; k++) { const p = holePos(k, i); rg.holes[k].position.copy(p); for (const kd of KINDS) rg.moles[k][kd].position.copy(p); } }
+  const el = wide ? 0.62 : 0.7, tan = Math.tan(cam.fov * Math.PI / 360), d = wide ? Math.max(distToFit(2.95, cam.fov, asp), 2.0 / tan) : Math.max(distToFit(1.8, cam.fov, asp) + 1.35, 4.6, 2.75 / tan), [sx, sy] = shake(rg.shake, 0.18, now / 1000 + i * 3);
+  cam.position.set(rg.X + sx, Math.sin(el) * d + sy, Math.cos(el) * d); cam.lookAt(rg.X + sx * 0.5, wide ? 0.72 : 0.55, wide ? -0.1 : 0); cam.updateMatrixWorld(true);
 }
 addEventListener('resize', size); size();
 // where a hole is on its player's screen cell, in pixels from the cell corner, and how big
@@ -97,7 +84,7 @@ function start(players, h, l) {
   cur = Array.from({ length: n }, () => ({ l: { x: .5, y: .5, px: .5, py: .5, v: 0 }, r: { x: .5, y: .5, px: .5, py: .5, v: 0 } }));
   for (const rg of rigs) { rg.hp.forEach((h) => { h.rise = 0; h.sink = 0; h.squash = 0; }); rg.shake = 0; rg.flash = 0; rg.ko = []; rg.seen = []; rg.swing = null; rg.mallet.visible = false; }
   $('menu').hidden = true; $('pause').hidden = false; layout();
-  window.__whomp = { lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
+  window.__whomp = { get thin() { return thin && !sun.castShadow; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -148,9 +135,11 @@ function botTick(dt) {   // a rival whomps like a person: it needs a moment to s
     const ks = [...L.holes.keys()].filter((k) => { const h = L.holes[k]; return h && !h.hit && h.age > 0.3 + Math.random() * 0.25 && (h.kind !== 'decoy' || Math.random() < 0.1); });
     if (!ks.length || Math.random() < 0.22 + 0.04 * b.k) continue; strike(i, ks.sort((a, c) => (L.holes[c].kind === 'gold') - (L.holes[a].kind === 'gold'))[0]); } }
 let tickAt = 0, last = performance.now(); window.__ft = [];
+let slowT = 0, thin = false;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now();
   if (mode === 'play') {
+    if (!thin) { slowT = dt > 0.02 ? slowT + dt : Math.max(0, slowT - dt * 2); if (slowT > 2) { thin = true; sun.castShadow = false; for (const q of rigs) q.set3.halve(); } }   // a weak phone (over 20 ms a frame for 2 s): no shadows, half the grass
     const cdOn = ci.tick(dt);
     if (!cdOn) { t += dt; botTick(dt); } if (q.get('demo') === 'hit' && lanes[0] && (demoT -= dt) < 0) { demoT = 1.1; const k = [...lanes[0].holes.keys()].find((k) => { const h = lanes[0].holes[k]; return h && !h.hit && h.age > 0.45 && h.kind !== 'decoy'; }); if (k !== undefined) strike(0, k); } if (hub) hands(dt, now); if (!cdOn) for (const L of lanes) L.update(dt, t);
     if (t >= (+q.get('round') || ROUND)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); over = lanes.map((L) => L.score); const b = Math.max(...over); const top = Math.max(...over.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('whomp-best', top); } jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? winner(over, humans) : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   ') : (fresh ? 'NEW BEST!' : `BEST: ${best}`); const v = pal.over(row, { score: Math.max(...over.slice(0, humans)), seed, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; } $('pause').hidden = true; }
@@ -189,8 +178,8 @@ function animate(i, dt) {
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x14100c); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
-  if (mode === 'menu') { placeCam(0, now); r.render(scene, rigs[0].cam); return; }
-  cells.forEach((c, i) => { if (!lanes[i]) return; animate(i, dt); placeCam(i, now); r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, rigs[i].cam); });
+  if (mode === 'menu') { rigs.forEach((q, k) => { q.root.visible = !k; }); placeCam(0, now); rigs[0].set3.tick(now); sun.position.set(-4.5, 8, 4.5); sun.target.position.set(0, 0, -1); r.render(scene, rigs[0].cam); return; }
+  cells.forEach((c, i) => { if (!lanes[i]) return; rigs.forEach((q, k) => { q.root.visible = k === i; }); animate(i, dt); placeCam(i, now); rigs[i].set3.tick(now); sun.position.set(rigs[i].X - 4.5, 8, 4.5); sun.target.position.set(rigs[i].X, 0, -1); r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, rigs[i].cam); });
   g.lineJoin = 'round'; g.textBaseline = 'middle';
   const lim = +q.get('round') || ROUND, rem = Math.max(0, lim - t), lv = level(t);
   cells.forEach((c, i) => {
