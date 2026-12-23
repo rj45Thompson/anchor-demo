@@ -164,8 +164,8 @@
     { name: 'HOP', fighter: 3, stage: 2, lv: 2.4, rise: .32, lvEvery: 2400, rain: 1450, rows: 7, note: 'you start with a taller stack' },
     { name: 'EMBER', fighter: 1, stage: 3, lv: 3, rise: .30, lvEvery: 2400, rain: 1300, rows: 7, note: 'smarter, and more rocks' },
     { name: 'HONEY', fighter: 2, stage: 0, lv: 3.8, rise: .30, lvEvery: 2400, rain: 1050, rows: 8, note: 'rocks fall more often' },
-    { name: 'DEW', fighter: 3, stage: 1, lv: 4.5, rise: .28, lvEvery: 2400, rain: 850, rows: 8, note: 'sharp, and rocks all the time' },
-    { name: 'NOVA', fighter: 1, stage: 2, lv: 5.5, rise: .26, lvEvery: 2400, rain: 600, rainH: 2, rows: 9, note: 'the champion: double rocks' }];
+    { name: 'DEW', fighter: 3, stage: 1, lv: 4, rise: .16, lvEvery: 3000, rain: 740, note: 'slow and steady, rocks all the time' },
+    { name: 'NOVA', fighter: 1, stage: 2, lv: 5, rise: .15, lvEvery: 3000, rain: 600, note: 'the champion: relentless rocks' }];
   const api = { LADDER, COLS, ROWS, newGame, newPlayer, step, stepPlayer, input, swap, move, matches, aiPlan, aiAct, target, rng, CLEAR };
   if (typeof module !== 'undefined') module.exports = api; else root.PanelCore = api;
 })(this);
