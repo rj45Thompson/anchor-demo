@@ -3,3 +3,4 @@
 #menu h1{text-shadow:3px 3px 0 #b3441f,0 6px 22px rgba(0,0,0,.7)}
 #menu p{text-shadow:0 1px 6px #000}
 @media (max-height:480px){#menu{gap:8px}#menu h1{font-size:clamp(30px,9vh,52px)}#menu p{font-size:12px;max-width:44em}.btn{padding:8px 18px;min-height:40px}#cnt .btn{padding:8px 14px}}
+#best{font-size:clamp(20px,5.6vw,30px)!important;white-space:pre-wrap}

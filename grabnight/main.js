@@ -1,4 +1,5 @@
 import { plate } from '../gameui/camsetup.js';
+import { helpLine } from '../gameui/helpline.js';
 import { cue, music } from '../audio/arcade/api.js';
 import { lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
@@ -51,3 +52,5 @@ rivalButton($('cnt'));
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => begin(+b.dataset.n); });
 $('again').onclick = () => begin(n); $('chg').onclick = () => { over = true; $('res').hidden = true; $('menu').hidden = false; };
 if (+q.get('n')) begin(+q.get('n'));
+let from = null; const moved = () => { const c = cw()?.api?.claw; if (!c) return false; from ||= [c.x, c.z]; return Math.hypot(c.x - from[0], c.z - from[1]) > 0.04; }, dropped = () => !!cw()?.state && cw().state !== 'aim';
+helpLine([{ text: 'MOVE THE CLAW OVER A PRIZE', done: () => moved() || dropped() }, { text: 'TAP DROP', done: dropped }], () => $('menu').hidden && $('res').hidden && $('cin').hidden && cur < humans);

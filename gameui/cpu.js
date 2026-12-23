@@ -12,3 +12,5 @@ export function rivalButton(anchor) {
   b.onclick = () => { localStorage.setItem(K, String((rivals() + 1) % 4)); show(); };
   anchor.insertAdjacentElement('afterend', b); return b;
 }
+// the after-round heading for two or more lanes: a shared top score is a tie, not a win for the first lane
+export function winner(sc, humans) { const b = Math.max(...sc); return sc.filter((x) => x === b).length > 1 ? 'A TIE' : `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS`; }

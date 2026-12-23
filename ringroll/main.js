@@ -4,12 +4,13 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
 import { beep, jingle, noise, cue, music } from '../audio/arcade/api.js';
+import { helpLine } from '../gameui/helpline.js';
 import { again } from '../gameui/again.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, Roller, RINGS, BALLS } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x2a1c30);
@@ -72,7 +73,8 @@ addEventListener('pointermove', (e) => { const d = dragS.get(e.pointerId); if (!
 const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.delete(e.pointerId); if (e.type === 'pointerup' && d.p > 0.15) doShoot(d.i, d.p, d.a); };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space' && !e.repeat) doShoot(0, 0.75, 0); });
-function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (L.shoot(p, a)) { beep(90, 0.7, 'sawtooth', 0.03, 0, 90); navigator.vibrate?.(10); } }
+let acted = false;
+function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (i < humans) acted = true; if (L.shoot(p, a)) { beep(90, 0.7, 'sawtooth', 0.03, 0, 90); navigator.vibrate?.(10); } }
 function landed(i, s) {
   const rg = rigs[i]; fxs.push({ i, t: 0, pts: s.pts, kind: s.kind, sp: s.pts ? Array.from({ length: s.pts === 100 ? 22 : 10 }, () => ({ a: Math.random() * 6.28, v: 60 + Math.random() * 140, r: 2 + Math.random() * 3 })) : [] }); navigator.vibrate?.(s.pts >= 50 ? 60 : 20);
   if (s.pts === 100) { jingle(); rg.shake = 1; } else if (s.pts) { beep(500 + s.pts * 8, 0.2, 'triangle', 0.08); beep(700 + s.pts * 8, 0.25, 'triangle', 0.07, 0.1); rg.shake = 0.4; } else beep(140, 0.3, 'sawtooth', 0.05, 0, -60);
@@ -87,7 +89,7 @@ function frame(now) {
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = rl[i][s].feed(h.y, h.x * asp, sh.x * asp, lock.shoulderY[i], sp, dt); if (t) doShoot(i, t.p, t.a); } } }
     ci.tick(dt); botTick(dt);
     lanes.forEach((L, i) => L.update(dt, { land: (s) => landed(i, s) }));
-    if (lanes.every((L) => L.over)) { mode = 'over'; music('menu'); again(true); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('ringroll-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
+    if (lanes.every((L) => L.over)) { mode = 'over'; music('menu'); again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('ringroll-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
@@ -126,9 +128,9 @@ function draw(dt, now) {
     g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; g.strokeText(`${nameOf(i, humans)}  ${L.score}`, c.x + 12, c.y + 22); g.fillText(`${nameOf(i, humans)}  ${L.score}`, c.x + 12, c.y + 22);
     for (let k = 0; k < BALLS; k++) { g.fillStyle = k < L.left ? P[i] : '#3a3026'; g.beginPath(); g.arc(c.x + 18 + k * Math.min(15, (c.w - 40) / BALLS), c.y + 46, 5.5, 0, 7); g.fill(); g.lineWidth = 2; g.stroke(); g.lineWidth = 5; }
     if (!L.over && L.left === BALLS && !L.shot) { g.textAlign = 'center'; g.font = '700 20px Impact,sans-serif'; g.fillStyle = '#e8dcc0'; if (!hub) { const ph = (now / 1100) % 1, e = ph * ph * (3 - 2 * ph), gx = c.x + c.w / 2, y0 = c.y + c.h * 0.9, y1 = c.y + c.h * 0.58; g.save(); g.globalAlpha = 0.85 * (ph < 0.85 ? 1 : (1 - ph) / 0.15); g.strokeStyle = 'rgba(20,16,12,.7)'; g.lineWidth = 7; g.setLineDash([2, 13]); g.lineCap = 'round'; g.beginPath(); g.moveTo(gx, y0); g.lineTo(gx, y1); g.stroke(); g.setLineDash([]); g.fillStyle = '#27d3e6'; g.beginPath(); g.arc(gx, y0 + (y1 - y0) * e, 18, 0, 7); g.fill(); g.strokeStyle = '#14100c'; g.lineWidth = 4; g.stroke(); g.restore(); }
-    g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = '#14100c'; g.strokeText(hub ? 'ROLL IT UNDERHAND' : 'DRAG UP, LET GO', c.x + c.w / 2, c.y + c.h - 22);
-    g.fillText(hub ? 'ROLL IT UNDERHAND' : 'DRAG UP, LET GO', c.x + c.w / 2, c.y + c.h - 22); }
+    }
     if (L.over) { g.textAlign = 'center'; g.font = '700 34px Impact,sans-serif'; g.fillStyle = P[i]; g.fillText('DONE', c.x + c.w / 2, c.y + c.h * 0.6); }
   });
   for (const f of fxs) { const c = cells[f.i]; g.save(); g.fillStyle = f.pts === 100 ? '#ffe36a' : '#7fe0ff'; for (const q of f.sp) { g.globalAlpha = Math.max(0, 1 - f.t * 1.5); g.beginPath(); g.arc(c.x + c.w / 2 + Math.cos(q.a) * q.v * f.t, c.y + c.h * 0.38 + Math.sin(q.a) * q.v * f.t + 120 * f.t * f.t, q.r, 0, 6.28); g.fill(); } g.restore(); g.globalAlpha = Math.min(1, 1.6 - f.t * 1.4); g.textAlign = 'center'; g.font = `700 ${f.pts ? 54 : 30}px Impact,sans-serif`; g.lineWidth = 6; g.strokeStyle = '#14100c'; const txt = f.pts ? `+${f.pts}` : f.kind === 'long' ? 'TOO HARD' : f.kind === 'short' ? 'TOO SOFT' : 'MISS', y = c.y + c.h * 0.32 - f.t * 30; g.strokeText(txt, c.x + c.w / 2, y); g.fillStyle = f.pts >= 50 ? '#fff2a0' : '#e8dcc0'; g.fillText(txt, c.x + c.w / 2, y); g.globalAlpha = 1; }
 }
+helpLine([{ text: () => (hub ? 'SWING LOW, LET GO BELOW YOUR CHEST' : 'DRAG UP, LET GO'), done: () => acted }], () => mode === 'play');

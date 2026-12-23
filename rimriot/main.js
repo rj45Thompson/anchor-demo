@@ -3,13 +3,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
+import { helpLine } from '../gameui/helpline.js';
 import { again } from '../gameui/again.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, Thrower, RIM, BR, START, BALLS } from './core.js';
 import { cue, music } from '../audio/arcade/api.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x14100c);
@@ -70,7 +71,8 @@ const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.de
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space') doShoot(0, 0.9, 0); });
 let fxs = [];
-function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; const b = L.shoot(p, a); if (b) { cue('swish', {gain: 0.6}); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
+let acted = false;
+function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (i < humans) acted = true; const b = L.shoot(p, a); if (b) { cue('swish', {gain: 0.6}); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
 let slow = 0;
 const ev = (i) => ({ rim: () => { cue('rim'); if (rigs[i]) rigs[i].rj = 1; }, board: () => cue('thump'), basket: (b, L) => { if (rigs[i]) rigs[i].jig = 1; if (L.streak >= 3) slow = 0.7; cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : b.rim ? 'pop' : 'gold'); fxs.push({ i, t: 0, txt: L.msg }); navigator.vibrate?.(40); }, gone: (b) => { const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
 let last = performance.now(); window.__ft = [];
@@ -84,7 +86,7 @@ function frame(now) {
     const sdt = slow > 0 ? dt * 0.35 : dt; slow -= dt;
     lanes.forEach((L, i) => L.update(sdt, ev(i)));
     rigs.forEach((r) => { if (!r.hoop) return; r.jig = Math.max(0, (r.jig || 0) - dt * 1.6); r.rj = Math.max(0, (r.rj || 0) - dt * 3); const j = r.jig, k = r.rj, tt = now / 1000; r.hoop.scale.set(K * (1 + 0.05 * j * Math.sin(tt * 26)), K * (1 + 0.14 * j * Math.sin(tt * 22 + 1)), K * (1 + 0.05 * j * Math.sin(tt * 26))); r.hoop.rotation.x = 0.045 * k * Math.sin(tt * 40); r.hoop.rotation.z = 0.03 * (k + j * 0.5) * Math.sin(tt * 33); });
-    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); again(true); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('rimriot-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
+    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('rimriot-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
@@ -111,8 +113,8 @@ function draw(dt, now) {
     g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; g.fillText(`${nameOf(i, humans)}  ${L ? L.score : 0}`, c.x + 12, c.y + 24);
     if (L && L.streak > 1) { g.font = '700 18px Impact,sans-serif'; g.fillText(`${L.streak} IN A ROW`, c.x + 12, c.y + 48); }
     if (L) { for (let k = 0; k < BALLS; k++) { g.fillStyle = k < L.left ? P[i] : '#3a3026'; g.beginPath(); g.arc(c.x + c.w - 16 - k * 18, c.y + 20, 6, 0, 7); g.fill(); } }
-    if (L && !L.started && !L.over) { g.textAlign = 'center'; g.font = '700 20px Impact,sans-serif'; g.fillStyle = '#e8dcc0'; g.fillText(hub ? 'PUSH THE BALL UP' : 'DRAG UP, LET GO', c.x + c.w / 2, c.y + c.h - 20); }
     if (L && L.over) { g.textAlign = 'center'; g.font = '700 34px Impact,sans-serif'; g.fillStyle = P[i]; g.fillText(L.paid ? `+${L.paid} TOKEN${L.paid > 1 ? 'S' : ''} BACK` : 'DONE', c.x + c.w / 2, c.y + c.h / 2); }
   });
   for (const f of fxs) { const c = cells[f.i]; g.save(); g.globalAlpha = Math.max(0, 1 - f.t / 0.7); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283 + 0.4, d = 20 + f.t * 190 * (0.6 + (k % 3) * 0.25); g.fillStyle = ['#ffd24a', '#ff7a3d', '#fff2a0'][k % 3]; g.beginPath(); g.arc(c.x + c.w / 2 + Math.cos(a) * d, c.y + c.h * 0.34 + Math.sin(a) * d * 0.8 + f.t * 40, 5 - f.t * 4, 0, 7); g.fill(); } g.restore(); g.globalAlpha = 1 - f.t / 0.9; g.font = '700 34px Impact,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff2a0'; g.fillText(f.txt, c.x + c.w / 2, c.y + c.h * 0.3 - f.t * 40); g.globalAlpha = 1; }
 }
+helpLine([{ text: () => (hub ? 'PUSH THE BALL UP WITH ONE HAND' : 'DRAG UP, LET GO'), done: () => acted }], () => mode === 'play');

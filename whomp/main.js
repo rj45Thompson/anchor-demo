@@ -5,12 +5,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, cursor, plate } from '../gameui/camsetup.js';
 import { beep, noise, jingle, thunk, cue, music } from '../audio/arcade/api.js';
 import { shake, damp, fitFov, distToFit } from '../camkit/camkit.js';
+import { helpLine } from '../gameui/helpline.js';
 import { again } from '../gameui/again.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, ROUND, HOLES, level } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); 
 const scene = new T.Scene(); { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f98d8'); gr.addColorStop(.55, '#a9d6f0'); gr.addColorStop(1, '#f6ecc8'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; scene.background = tx; }
@@ -106,7 +107,9 @@ function pointer(e) {
   cur[i].r.x = (e.clientX - cells[i].x) / cells[i].w; cur[i].r.y = (e.clientY - cells[i].y) / cells[i].h;
 }
 addEventListener('pointerdown', pointer); addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') pointer(e); });
+let acted = false;
 function strike(i, k) {
+  if (i < humans && lanes[i]?.holes[k]) acted = true;
   const L = lanes[i], was = L.holes[k], res = L.strike(k, t); if (!res) return; const rg = rigs[i], p = holePos(k), kind = was.kind, hp = rg.hp[k];
   rg.swing = { k, t: 0 }; hp.squash = 1; const c = cells[i], h = holeXY(i, k);
   if (res === 'wrong') { rg.shake = 1.1; rg.flash = 1; thunk(); beep(70, 0.5, 'sawtooth', 0.07, 0, -30); noise(0.4, 0.09, 0, 500); fx.push({ x: h.x, y: h.y, t: 0, txt: '-25', col: '#ff6a4a' }); navigator.vibrate?.(90); burst(rg, p, 8, 0xff5a2a); }
@@ -138,7 +141,7 @@ function frame(now) {
   if (mode === 'play') {
     const cdOn = ci.tick(dt);
     if (!cdOn) { t += dt; botTick(dt); } if (q.get('demo') === 'hit' && lanes[0] && (demoT -= dt) < 0) { demoT = 1.1; const k = [...lanes[0].holes.keys()].find((k) => { const h = lanes[0].holes[k]; return h && !h.hit && h.age > 0.45 && h.kind !== 'decoy'; }); if (k !== undefined) strike(0, k); } if (hub) hands(dt, now); if (!cdOn) for (const L of lanes) L.update(dt, t);
-    if (t >= (+q.get('round') || ROUND)) { mode = 'over'; music('menu'); again(true); cue('cheer'); over = lanes.map((L) => L.score); const b = Math.max(...over); if (b > best) localStorage.setItem('whomp-best', b); jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? `${nameOf(over.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   ') : (b > best ? 'NEW BEST!' : `BEST: ${Math.max(b, best)}`); $('pause').hidden = true; }
+    if (t >= (+q.get('round') || ROUND)) { mode = 'over'; music('menu'); again(true, { cam: !!hub, n: humans }); cue('cheer'); over = lanes.map((L) => L.score); const b = Math.max(...over); if (b > best) localStorage.setItem('whomp-best', b); jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? winner(over, humans) : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   ') : (b > best ? 'NEW BEST!' : `BEST: ${Math.max(b, best)}`); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
@@ -181,3 +184,4 @@ function draw(dt, now) {
   fx = fx.filter((f) => (f.t += dt) < 0.8);
   for (const f of fx) { if (f.st) for (const q of f.st) { const r = 5 + 7 * (1 - f.t), X = f.x + Math.cos(q.a) * q.v * f.t, Y = f.y + Math.sin(q.a) * q.v * f.t; g.globalAlpha = Math.max(0, 1 - f.t * 1.4); g.fillStyle = '#fff2a0'; g.strokeStyle = '#14100c'; g.lineWidth = 2; g.beginPath(); for (let m = 0; m < 10; m++) { const rr = m % 2 ? r * 0.45 : r, an = f.t * 6 + m * 0.628; g.lineTo(X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } g.closePath(); g.fill(); g.stroke(); } g.globalAlpha = Math.min(1, 1.5 - f.t * 1.5); g.font = `700 ${f.big ? 38 : 30}px Impact,sans-serif`; g.lineWidth = 6; g.strokeStyle = '#14100c'; g.fillStyle = f.col; const y = f.y - 30 - f.t * 60; g.strokeText(f.txt, f.x, y); g.fillText(f.txt, f.x, y); g.globalAlpha = 1; }
 }
+helpLine([{ text: () => (hub ? 'SWING A HAND DOWN ON A MOLE' : 'TAP THE MOLES, NOT THE BOMBS'), done: () => acted }], () => mode === 'play', 54);
