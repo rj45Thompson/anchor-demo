@@ -11,7 +11,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 OUT = pathlib.Path(sys.argv[1]); query = sys.argv[2] if len(sys.argv) > 2 else ''
 SCENES = [('sea', 22), ('cloud', 150), ('city', 236)]     # battle clock: night sea, inside the storm, over the burning city
-RANGES = [('far', 1500), ('mid', 700), ('near', 260), ('head-on', 900)]   # head-on: a fast pass straight at the ship
+RANGES = [('far', 1500), ('mid', 700), ('near', 260), ('close', 95), ('head-on', 900)]   # head-on: a fast pass straight at the ship
 SET = """([t, r, kind, head]) => { const d = __dday, b = d.battle; b.t = t; b.wave = 99; b.damage = 0;
   const cam = d.camera, dir = new cam.position.constructor(); cam.getWorldDirection(dir);
   const right = new cam.position.constructor().crossVectors(dir, cam.up).normalize();
@@ -41,14 +41,14 @@ with sync_playwright() as p:
                 pos = pg.evaluate("() => { const d = __dday, e = d.battle.enemies[0]; if (!e) return pos0; const v = new d.camera.position.constructor(...e.p).project(d.camera); return [v.x, v.y]; }".replace('pos0', 'null')) or pos
                 pg.screenshot(path=str(f)); im = Image.open(f).convert('RGB'); W, H = im.size
                 pg.evaluate('__dday.combat.hideGlow = true'); pg.wait_for_timeout(250); pg.screenshot(path=str(f.with_name(f.stem + '-bare.png'))); bare = Image.open(f.with_name(f.stem + '-bare.png')).convert('RGB'); pg.evaluate('__dday.combat.hideGlow = false')
-                c = contrast(bare, pos, W, H, 52 if rname == 'near' else 28)   # a near plane is big: a bigger box   # the aircraft itself, glow hidden
+                c = contrast(bare, pos, W, H, 80 if rname == 'close' else 52 if rname == 'near' else 28)   # a near plane is big: a bigger box   # the aircraft itself, glow hidden
                 if c is not None and c > best[0]: best = (c, im.copy())
                 if c is not None and c >= 0.6: break
                 pg.wait_for_timeout(500)
             im = best[1] or im; W, H = im.size; cx = int((pos[0] + 1) / 2 * W); cy = int((1 - pos[1]) / 2 * H); cx = min(max(cx, 260), W - 260); cy = min(max(cy, 170), H - 170); results.append((sname, rname, best[0] if best[1] is not None else None)); tiles.append(im.crop((cx - 260, cy - 170, cx + 260, cy + 170)).resize((563, 368)))
     b.close()
-sheet = Image.new('RGB', (563 * 4, 368 * 3))
-for i, im in enumerate(tiles): sheet.paste(im, ((i % 4) * 563, (i // 4) * 368))
+sheet = Image.new('RGB', (563 * 5, 368 * 3))
+for i, im in enumerate(tiles): sheet.paste(im, ((i % 5) * 563, (i // 5) * 368))
 import subprocess
 from PIL import ImageDraw
 rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, cwd=str(ROOT)).stdout.strip()
