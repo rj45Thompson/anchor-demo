@@ -2,7 +2,7 @@
  "about": "factory figures, READ from cited sources (research/specs.json, read 2026-11-06); ABSENT where none states it",
  "cars": {
   "bentley_flying_spur_2018": {
-   "name": "2018 Bentley Flying Spur V8",
+   "name": "2018 Norden Fleetwind V8",
    "rows": [
     {
      "label": "Power",
@@ -71,7 +71,7 @@
    ]
   },
   "rolls_royce_wraith_2017": {
-   "name": "2017 Rolls-Royce Wraith",
+   "name": "2017 Valmont Tempest",
    "rows": [
     {
      "label": "Power",
@@ -140,7 +140,7 @@
    ]
   },
   "rolls_royce_ghost_2014": {
-   "name": "2014 Rolls-Royce Ghost (standard wheelbase)",
+   "name": "2014 Valmont Sovereign (standard wheelbase)",
    "rows": [
     {
      "label": "Power",
@@ -209,7 +209,7 @@
    ]
   },
   "mercedes_amg_e63s_2021": {
-   "name": "2021 Mercedes-AMG E 63 S 4MATIC+ sedan",
+   "name": "2021 Stellan Apex S sedan",
    "rows": [
     {
      "label": "Power",
@@ -278,7 +278,7 @@
    ]
   },
   "bmw_i8_2016": {
-   "name": "2016 BMW i8 Coupe",
+   "name": "2016 Aurion Volt GT Coupe",
    "rows": [
     {
      "label": "Power",
@@ -347,7 +347,7 @@
    ]
   },
   "porsche_911_c4_2012": {
-   "name": "2012 Porsche 911 Carrera 4 (997.2) coupe",
+   "name": "2012 Kessel R4 coupe",
    "rows": [
     {
      "label": "Power",

@@ -339,7 +339,7 @@ function render(D) {
   const price = priceV !== null && typeof priceV === 'number'
     ? '<div class="price in" style="--i:3" id="price">' + esc(cur ? money(priceV, cur) : priceV.toLocaleString('en-CA') + ' (currency not listed)') + '<small>as listed by the dealer, ' + esc(day) + '</small></div>'
     : '<div class="price na in" style="--i:3" id="price">Price not listed<small>' + (car.listed ? 'The listing shows no price' : 'the dealer lists no ' + esc(car.name) + ' on ' + esc(day) + ', so this page shows no price for it') + '</small></div>';
-  const kicker = car.listed ? 'For sale · ' + esc(V(l.city)) + (V(l.store) && V(l.store) !== V(l.city) ? ' · ' + esc(V(l.store)) : '') + ' store' : 'In the showroom · not listed online';
+  const kicker = car.listed ? 'For sale · 3D car lot demo' : 'In the showroom · not listed online';
   const chips = car.listed ? [V(l.km) !== null ? Number(V(l.km)).toLocaleString('en-CA') + ' km' : null, V(l.colour), V(l.engine)].filter(Boolean) : [];
   const glance = [['power', 'Power'], ['zero100', '0-100 km/h'], ['top', 'Top speed']].map(([id, t]) => {
     const r = f[id], m = r && r.kind === 'READ' ? SPLIT.exec(String(r.value)) : null;
@@ -440,6 +440,7 @@ async function startModel(model, inside) {
   });
   try {
     if (!customElements.get('model-viewer')) await import('model-viewer');
+    { const MV = customElements.get('model-viewer'); if (MV) MV.meshoptDecoderLocation = 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.21.0/meshopt_decoder.js'; }   // the car models are meshopt-packed (12-22)
   } catch (e) {
     $('stage').insertAdjacentHTML('beforeend', '<p class="mverr">The 3D viewer (model-viewer) did not load: ' + esc(e.message) + '</p>');
     throw e;

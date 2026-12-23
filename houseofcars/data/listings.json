@@ -376,7 +376,7 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2021-Mercedes--Benz-E--Class-AMG_E_63_S-W1KZF8KB5MA954803/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "trim": {
-    "value": "AMG E 63 S 4MATIC+ Sedan",
+    "value": "Apex S Sedan",
     "kind": "DERIVED",
     "src": "DERIVED from the listing name \"2021 Mercedes-Benz E-Class AMG E 63 S AMG E 63 S 4MATIC+ Sedan Twin Turbo Premium Gasoline V-8 4.0 L/243\" (year, make, model, engine and **tags** removed)"
    },
@@ -473,7 +473,7 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2016-BMW-i8_%2A%2ASUPER_LOW_KM%27S%2A%2A-WBY2Z2C56GV675977/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "trim": {
-    "value": "2dr Cpe",
+    "value": "GT Coupe",
     "kind": "DERIVED",
     "src": "DERIVED from the listing name \"2016 BMW i8 **SUPER LOW KM'S** 2dr Cpe Intercooled Turbo Gas/Electric I-3 1.5 L/91\" (year, make, model, engine and **tags** removed)"
    },
@@ -571,7 +571,7 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "trim": {
-    "value": "Carrera 4 2dr Cpe",
+    "value": "R4 Coupe",
     "kind": "DERIVED",
     "src": "DERIVED from the listing name \"2012 Porsche 911 Carrera 4 2dr Cpe Carrera 4 Gas Flat 6 3.6L/221\" (year, make, model, engine and **tags** removed)"
    },
