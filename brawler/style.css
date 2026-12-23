@@ -143,12 +143,21 @@ body.danger::after { animation: danger 1.15s ease-in-out infinite; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; background: url(ui/stick-knob.png) center / 100% 100%; }
 #pads { position: absolute; right: calc(10px + env(safe-area-inset-right)); bottom: 12px; width: 262px; height: 186px; }
 #pads .pad { position: absolute; width: 74px; height: 74px; pointer-events: auto; }
-/* arcade layout (Street Fighter): three punches over three kicks, light to heavy from left to right, jump and block at the left of the grid, grab and special above it */
+/* arcade layout (Street Fighter): three punches over three kicks, light to heavy from left to right, in two gently curved rows; jump and block at the edge of the grid;
+   grab (light punch + light kick) and special (heavy + heavy) are chords, and also one tap on a small plate that lights when it can be used. Every target is at least 44 px. */
+#pads { width: 268px; height: 198px; }
 #pads .mv { width: 58px; height: 58px; }
-#pads [data-move=jab] { right: 128px; bottom: 64px; } #pads [data-move=hook] { right: 64px; bottom: 64px; } #pads [data-move=upper] { right: 0; bottom: 64px; width: 62px; height: 62px; }
-#pads [data-move=front] { right: 128px; bottom: 0; } #pads [data-move=kick] { right: 64px; bottom: 0; } #pads [data-move=heavykick] { right: 0; bottom: 0; width: 62px; height: 62px; }
-#pads [data-pad=jump] { right: 198px; bottom: 64px; width: 62px; height: 62px; } #pads [data-pad=block] { right: 198px; bottom: 0; width: 62px; height: 62px; }
-#pads [data-pad=grab] { right: 128px; bottom: 134px; width: 50px; height: 50px; } #pads [data-pad=special] { right: 64px; bottom: 134px; width: 50px; height: 50px; }
+#pads [data-move=jab] { right: 134px; bottom: 74px; } #pads [data-move=hook] { right: 68px; bottom: 82px; } #pads [data-move=upper] { right: 2px; bottom: 72px; width: 62px; height: 62px; }
+#pads [data-move=front] { right: 134px; bottom: 4px; } #pads [data-move=kick] { right: 68px; bottom: 12px; } #pads [data-move=heavykick] { right: 2px; bottom: 2px; width: 62px; height: 62px; }
+#pads [data-pad=jump] { right: 204px; bottom: 78px; width: 62px; height: 62px; } #pads [data-pad=block] { right: 204px; bottom: 6px; width: 62px; height: 62px; }
+#pads [data-pad=grab] { right: 136px; bottom: 142px; width: 52px; height: 52px; opacity: .55; } #pads [data-pad=special] { right: 72px; bottom: 146px; width: 52px; height: 52px; opacity: .55; }
+#pads [data-pad].lit { opacity: 1; filter: drop-shadow(0 0 7px #ffd34a) brightness(1.15); }
+body.classic #pads .mv { display: none; }
+body.classic #pads { width: 246px; height: 232px; }
+body.classic #pads [data-pad=punch] { right: 0; bottom: 62px; width: 92px; height: 92px; } body.classic #pads [data-pad=kick] { right: 82px; bottom: 0; width: 84px; height: 84px; }
+body.classic #pads [data-pad=jump] { right: 98px; bottom: 90px; width: 74px; height: 74px; } body.classic #pads [data-pad=grab] { right: 172px; bottom: 32px; width: 74px; height: 74px; opacity: 1; }
+body.classic #pads [data-pad=block] { right: 8px; bottom: 160px; width: 68px; height: 68px; } body.classic #pads [data-pad=special] { right: 88px; bottom: 168px; width: 64px; height: 64px; opacity: 1; }
+body:not(.classic) #pads [data-pad=punch], body:not(.classic) #pads [data-pad=kick] { display: none; }
 .pad.mv.punch { background-image: url(ui/pad-punch.png); } .pad.mv.punch.down { background-image: url(ui/pad-punch-press.png); }
 .pad.mv.kick { background-image: url(ui/pad-kick.png); } .pad.mv.kick.down { background-image: url(ui/pad-kick-press.png); }
 .pad.mv::after { content: attr(data-tag); position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font: 700 11px "Chakra Petch", sans-serif; letter-spacing: .08em; color: #fff8e7; text-shadow: 0 1px 0 #14101c, 0 0 4px #14101c; pointer-events: none; }

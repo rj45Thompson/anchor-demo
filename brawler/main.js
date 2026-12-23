@@ -31,12 +31,19 @@ const latch = new Set();   // a guest's taps, held until the host's game has see
 
 // ---- input ----
 const held = new Set();
+// the layout (Options): ARCADE = six attack buttons (light, medium, heavy punch on U I O, kicks on J K L), CLASSIC = the old punch and kick pair
+const ARCADE = localStorage.getItem('suds.layout') !== 'classic';
+document.body.classList.toggle('classic', !ARCADE);
+const ARCADE_MOVES = {KeyU: 'jab', KeyI: 'hook', KeyO: 'upper', KeyJ: 'front', KeyK: 'kick', KeyL: 'heavykick'};
 const KEYS = [
-  {left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], punch: ['KeyJ'], kick: ['KeyK'], block: ['KeyL'], jump: ['Space'], grab: ['KeyI'], special: ['KeyU']},
+  ARCADE ? {left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], punch: [], kick: [], block: ['ShiftLeft', 'KeyH'], jump: ['Space'], grab: ['KeyG'], special: ['KeyB']}
+    : {left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], punch: ['KeyJ'], kick: ['KeyK'], block: ['KeyL'], jump: ['Space'], grab: ['KeyI'], special: ['KeyU']},
   {left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], punch: ['Numpad1', 'Comma'], kick: ['Numpad2', 'Period'], block: ['Numpad3', 'Slash'], jump: ['Numpad0', 'ShiftRight'], grab: ['Numpad5', 'Semicolon'], special: ['Numpad4', 'Quote']},
 ];
 const taps = [new Set(), new Set()];   // keys pressed since the last frame, so a quick tap is never missed
-const touch = {x: 0, z: 0, down: new Set(), tapped: new Set(), move: null};
+const touch = {x: 0, z: 0, down: new Set(), tapped: new Set(), move: null, chord: null};
+const gpEdge = new Set();   // gamepad buttons held last frame, for the six-button mapping
+const CHORD = {jab: ['front', 'grab'], front: ['jab', 'grab'], upper: ['heavykick', 'special'], heavykick: ['upper', 'special']};   // light punch + light kick = grab, heavy + heavy = special
 const STRIKE_KEYS = ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front'];
 const ACTS = ['punch', 'kick', 'block', 'jump', 'grab', 'special'];
 
@@ -54,6 +61,12 @@ function readPlayer(i) {
   for (const a of ACTS) inp[a] = has(a);
   if (i === 0) {
     STRIKE_KEYS.forEach((m, n) => { if (taps[0].has('Digit' + (n + 1))) touch.move = m; });
+    if (ARCADE) {
+      for (const [code, m] of Object.entries(ARCADE_MOVES)) if (taps[0].has(code)) touch.move = m;
+      const chord = (a, b) => (held.has(a) && held.has(b) && (taps[0].has(a) || taps[0].has(b)));
+      if (chord('KeyU', 'KeyJ')) { touch.chord = 'grab'; } else if (chord('KeyO', 'KeyL')) { touch.chord = 'special'; }   // light punch + light kick = grab, heavy + heavy = special
+    }
+    if (touch.chord) { inp[touch.chord] = true; inp.cancel = true; touch.move = null; touch.chord = null; }
     if (touch.move) { inp.move = touch.move; touch.move = null; }
     if (Math.hypot(touch.x, touch.z) > 0.2) { inp.x = touch.x; inp.z = touch.z; }
     for (const a of ACTS) inp[a] ||= touch.down.has(a) || touch.tapped.has(a);
@@ -65,7 +78,13 @@ function readPlayer(i) {
     const b = (n) => !!gp.buttons[n]?.pressed;
     const ax = gp.axes[0] + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), az = gp.axes[1] + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
     if (Math.hypot(ax, az) > 0.25) { inp.x = ax; inp.z = az; }
-    inp.punch ||= b(2); inp.kick ||= b(1); inp.jump ||= b(0); inp.grab ||= b(3); inp.block ||= b(5) || b(7); inp.special ||= b(4) || b(6);
+    if (ARCADE) {   // X Y RB = light, medium, heavy punch; A B RT = light, medium, heavy kick; LB jumps, LT blocks; X+A grabs, RB+RT is the special
+      const edge = (n) => { const k = i + ':' + n, now = b(n), was = gpEdge.has(k); if (now) gpEdge.add(k); else gpEdge.delete(k); return now && !was; };
+      const e = {lp: edge(2), mp: edge(3), hp: edge(5), lk: edge(0), mk: edge(1), hk: edge(7)};
+      if ((e.lp && b(0)) || (e.lk && b(2))) { inp.grab = true; inp.cancel = true; } else if ((e.hp && b(7)) || (e.hk && b(5))) { inp.special = true; inp.cancel = true; }
+      else { const m = e.lp ? 'jab' : e.mp ? 'hook' : e.hp ? 'upper' : e.lk ? 'front' : e.mk ? 'kick' : e.hk ? 'heavykick' : null; if (m) inp.move = m; }
+      inp.jump ||= b(4); inp.block ||= b(6);
+    } else { inp.punch ||= b(2); inp.kick ||= b(1); inp.jump ||= b(0); inp.grab ||= b(3); inp.block ||= b(5) || b(7); inp.special ||= b(4) || b(6); }
   }
   return inp;
 }
@@ -96,7 +115,9 @@ function setClose(on) {
   $('#closeBtn').textContent = on ? 'Wide' : 'Close-up';
 }
 $('#closeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); setClose(!view.close); });
-for (const b of document.querySelectorAll('#strikes [data-move], #pads [data-move]')) { b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.move = b.dataset.move; b.classList.add('down'); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('down')); }
+for (const b of document.querySelectorAll('#strikes [data-move], #pads [data-move]')) { b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('down'); const now = performance.now(), pair = CHORD[b.dataset.move];
+    if (pair && b.closest('#pads')) { const o = document.querySelector(`#pads [data-move=${pair[0]}]`); if (o && (o.classList.contains('down') && o !== b || now - (o._at || -1e9) < 90)) { touch.chord = pair[1]; touch.move = null; return; } }
+    b._at = now; touch.move = b.dataset.move; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('down')); }
 
 // touch: a stick on the left, sewn buttons on the right
 {
@@ -136,8 +157,7 @@ function panel(html, cls = '') {
   if (!touchy) p.querySelector('button:not(:disabled)')?.focus();
 }
 // keys on screen for PC players: each one fades the first time you press it, and stays gone on later runs
-const HINTS = [['move', 'WASD', 'Move', ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']], ['punch', 'J', 'Punch', ['KeyJ']], ['kick', 'K', 'Kick', ['KeyK']],
-  ['block', 'L', 'Block', ['KeyL']], ['grab', 'I', 'Grab', ['KeyI']], ['jump', 'Space', 'Jump', ['Space']], ['pause', 'Esc', 'Pause', ['Escape', 'KeyP']]];
+const HINTS = [['move', 'WASD', 'Move', ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']], ...(ARCADE ? [['punch', 'UIO', 'Punches', ['KeyU', 'KeyI', 'KeyO']], ['kick', 'JKL', 'Kicks', ['KeyJ', 'KeyK', 'KeyL']], ['block', 'Shift', 'Block', ['ShiftLeft', 'KeyH']], ['grab', 'G', 'Grab', ['KeyG']]] : [['punch', 'J', 'Punch', ['KeyJ']], ['kick', 'K', 'Kick', ['KeyK']], ['block', 'L', 'Block', ['KeyL']], ['grab', 'I', 'Grab', ['KeyI']]]), ['jump', 'Space', 'Jump', ['Space']], ['pause', 'Esc', 'Pause', ['Escape', 'KeyP']]];
 let hintsUsed = new Set(JSON.parse(localStorage.getItem('suds.keysUsed') || '[]'));
 function buildHints() {
   const box = $('#keyhints'); box.innerHTML = '';
@@ -371,8 +391,10 @@ function showOptions() {
       <button class="plate lg" id="how">Controls and how to play</button>
       <button class="plate lg" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button>
       <button class="plate lg" id="chain">Combo builder<small>Choose what one punch button chains</small></button>
+      <button class="plate lg" id="layout">Buttons: ${ARCADE ? 'arcade six' : 'classic two'}<small>${ARCADE ? 'Light, medium, heavy punch and kick' : 'One punch, one kick'}</small></button>
       <button class="plate lg" id="phones">Phones as pads</button>
       <button class="plate" id="back">Back</button></div>`, 'menu2');
+  $('#layout').onclick = () => { localStorage.setItem('suds.layout', ARCADE ? 'classic' : 'arcade'); location.reload(); };
   $('#how').onclick = () => showHow(showOptions);
   $('#mute').onclick = () => { A.toggleMute?.(); showOptions(); };
   $('#chain').onclick = () => showChain();
@@ -751,7 +773,14 @@ function comboHit() {
 const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
 let helpDone = new Set(JSON.parse(localStorage.getItem('suds.help') || '[]')), helpMove = 0;
 const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
+function litPlates() {
+  const p = g.players[0]; if (!p || mode !== 'play') return;
+  const near = g.fighters.some((f) => f.team !== p.team && f.state !== 'ko' && f.state !== 'held' && Math.abs(f.x - p.x) < 1.2 && Math.abs(f.z - p.z) < 0.7), free = ['idle', 'walk', 'block'].includes(p.state);
+  $('[data-pad=grab]').classList.toggle('lit', free && (near || !!place || !!document.querySelector('#prompt:not([hidden])')));
+  $('[data-pad=special]').classList.toggle('lit', free && p.hp > 14);
+}
 function helpLine(dt) {
+  litPlates();
   const el = $('#helpline'); if (!el) return;
   const p = g.players[0], on = mode === 'play' && !g.versus && p && STEPS.some(([k]) => !helpDone.has(k));
   if (on) { if (p.state === 'walk') helpMove += dt; if (helpMove > 0.8) helpTick('move'); if (p.state === 'block') helpTick('block'); }
@@ -896,6 +925,7 @@ function frame(now) {
     slowT = Math.max(0, slowT - dt);
     time += dt;
     const inputs = mode === 'play' ? g.players.map((_, i) => (demo && i === 0 ? demoInput(dt) : readPlayer(i))) : [];
+    if (inputs[0]?.cancel) window.__chordAt = performance.now();   // for tests/padcheck.py: a chord reached the game
     const n = Math.ceil(sdt / (1 / 60));
     for (let i = 0; i < n; i++) {
       C.step(g, sdt / n, inputs);
