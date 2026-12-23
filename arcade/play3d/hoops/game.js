@@ -72,8 +72,8 @@ cab.traverse((n) => { if (n.isMesh) n.material.onBeforeCompile = (s) => { s.unif
   const a = hit(new T.Vector3(.3, 1.95, 3), new T.Vector3(0, 0, -1)), b = hit(new T.Vector3(.3, 1.35, 3), new T.Vector3(0, 0, -1));
   if (a && b) { const m = new T.Mesh(new T.PlaneGeometry(.94, 1.0), new T.MeshStandardMaterial({map: col, roughness: .6, envMapIntensity: .5, emissive: 0xffffff, emissiveMap: col, emissiveIntensity: .22})); m.position.set(0, 1.6, Math.max(a.z, b.z) + .02); m.rotation.x = Math.atan2(b.z - a.z, a.y - b.y) * -1; scene.add(m); window.__col = {a, b}; }
   const rampT = canvasT(512, 512, (x, w, h) => { x.fillStyle = '#ff7a2e'; x.fillRect(0, 0, w, h); for (let i = -1; i < 5; i++) { x.fillStyle = i % 2 ? '#ffb23e' : '#e2481f'; x.beginPath(); x.moveTo(0, i * 128 + 128); x.lineTo(w / 2, i * 128); x.lineTo(w, i * 128 + 128); x.lineTo(w, i * 128 + 192); x.lineTo(w / 2, i * 128 + 64); x.lineTo(0, i * 128 + 192); x.fill(); } x.fillStyle = 'rgba(40,8,30,.35)'; x.fillRect(0, 0, w, 26); });
-  const p1 = hit(new T.Vector3(.25, 3, .05), new T.Vector3(0, -1, 0)), p2 = hit(new T.Vector3(.25, 3, .75), new T.Vector3(0, -1, 0));
-  if (p1 && p2 && p1.y < 1.6) { const L = Math.hypot(p2.y - p1.y, .7), m = new T.Mesh(new T.PlaneGeometry(.94, L * 2.1), new T.MeshStandardMaterial({map: rampT, roughness: .7, envMapIntensity: .5})); m.rotation.x = -Math.PI / 2 + Math.atan2(p1.y - p2.y, .7); m.position.set(0, (p1.y + p2.y) / 2 + .02 + (p1.y - p2.y) / .7 * .16, .24); m.receiveShadow = true; scene.add(m); window.__ramp = {p1, p2}; } }
+  const rows = []; for (let k = 0; k <= 14; k++) { const z = -.45 + k * .1, q = hit(new T.Vector3(.25, 2.0, z), new T.Vector3(0, -1, 0)); if (q && q.y < 1.3) rows.push(q); }   // the ramp is curved: the print lies on it row by row
+  if (rows.length > 3) { const g = new T.PlaneGeometry(.94, 1, 1, rows.length - 1), P = g.attributes.position; rows.forEach((q, k) => { for (const j of [0, 1]) P.setXYZ(k * 2 + j, j ? .47 : -.47, q.y + .012, q.z); }); g.computeVertexNormals(); const m = new T.Mesh(g, new T.MeshStandardMaterial({map: rampT, roughness: .7, envMapIntensity: .5, side: T.DoubleSide})); m.receiveShadow = true; scene.add(m); window.__ramp = rows.map((q) => [+q.z.toFixed(2), +q.y.toFixed(2)]); } }
 // a rack of balls on each side
 { const steel = new T.MeshStandardMaterial({color: 0x3a2a6a, metalness: .5, roughness: .35}), spots = []; for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) spots.push([sx * .82, .62 + i * .33, .12 - i * .07]);
   for (const sx of [-1, 1]) for (const dx of [-.12, .12]) { const p = new T.Mesh(new T.CylinderGeometry(.014, .014, 1.75, 8), steel); p.position.set(sx * .82 + dx, .875, .02); p.rotation.x = -.21; scene.add(p); }
@@ -98,7 +98,8 @@ loop((dt, now) => { HALL?.tick(now); dress(dt, now);
   aimLine.visible = show; aimLine.position.set(START.x, START.y + 0.12, START.z); aimLine.rotation.z = -a * 0.45; aimLine.scale.y = 0.3 + Math.min(1.4, power);
   aimLine.material.color.set(Math.abs(power - 0.73) < 0.07 ? 0x7dff4d : power > 0.8 ? 0xff3b6b : 0x22e4ff);
   const up = Math.max(0, Math.min(1, (1.3 - cam.aspect) / 0.8));
-  cam.position.set(0, 2.15 + 0.25 * up, 3.15 + 1.5 * up); cam.lookAt(0, 1.8 + 0.05 * up, -0.3);
+  const fov = 23.5 + 20.5 * up; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }   // sideways: a long lens from further back, so the machine is large and the ball is still in the picture
+  cam.position.set(0, 2.05 + 0.35 * up, 5.2 - 0.55 * up); cam.lookAt(0, 1.93 - 0.08 * up, -0.3);
   r.render(scene, cam);
 });
 window.__game = {shoot, get score() { return score; }};
