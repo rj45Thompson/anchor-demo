@@ -266,11 +266,13 @@ function choices() {
   return S.buildable(g).filter((d) => !RELEASE.towers || RELEASE.towers.includes(d.fam)).filter((d) => d.id === 'PRISM' ? ELS.every((e) => g.elem[e] >= 1) : S.meets(g, d));
 }
 function setPreview(type) {
+  if (!sel || sel.kind !== 'cell') return;                       // a late tap on a card of a sheet that has just closed
   sel.type = type; sheetSig = '';
   const [x, y] = cellCenter(sel.cx, sel.cy);
   view.setGhost(type, x, y);
 }
 function confirmBuild() {
+  if (!sel || sel.kind !== 'cell' || !sel.type) return;
   const r = cmd({ c: 'build', type: sel.type, cx: sel.cx, cy: sel.cy });
   if (r.ok) { lastType = sel.type; snd.play('build'); closeSheet(); }
 }
@@ -344,7 +346,7 @@ function sheetBuild() {
     const cards = el('div', 'cards');
     for (const d of list) {
       const ok = g.gold >= d.step && g.essence >= d.essence;
-      const c = card(d, d.step, ok, g.essence < d.essence ? 'needs an essence' : g.gold < d.step ? 'need ' + T.fmt(d.step - g.gold) + ' more' : '', () => { if (sel.type === d.id) confirmBuild(); else setPreview(d.id); });
+      const c = card(d, d.step, ok, g.essence < d.essence ? 'needs an essence' : g.gold < d.step ? 'need ' + T.fmt(d.step - g.gold) + ' more' : '', () => { if (!sel || sel.kind !== 'cell') return; if (sel.type === d.id) confirmBuild(); else setPreview(d.id); });
       c.classList.toggle('on', sel.type === d.id);
       cards.append(c);
     }
@@ -392,6 +394,18 @@ function cellAt(wx, wy) {
   if (b.kind === 'maze') return [Math.round(wx / b.cell) - 1, Math.round(wy / b.cell) - 1];
   return [Math.floor(wx / b.tile), Math.floor(wy / b.tile)];
 }
+// A finger is wider than a square (a square is about 37 px on a phone held upright): a tap that lands on the road or the border picks the NEAREST free square
+// whose centre is within 44 px, and the nearest free square always wins over a refusal.
+function nearestFree(px, py, reach = 44) {
+  const b = g.board; if (b.kind !== 'classic') return null;
+  let best = null, bd = reach * reach;
+  for (let cx = 0; cx < b.cols; cx++) for (let cy = 0; cy < b.rows; cy++) {
+    if (S.canPlace(g, cx, cy)) continue;
+    const [sx, sy] = view.screen((cx + 0.5) * b.tile, (cy + 0.5) * b.tile), d = (sx - px) ** 2 + (sy - py) ** 2;
+    if (d < bd) { bd = d; best = [cx, cy]; }
+  }
+  return best;
+}
 function towerAt(wx, wy) {
   let best = null, bd = 90 * 90;
   for (const t of g.towers) {
@@ -422,11 +436,12 @@ $('#fx').addEventListener('pointerdown', (e) => {
     else { const t = tapTower(e.clientX, e.clientY) || towerAt(wx, wy); if (t && t.id !== aiming.id) { cmd({ c: 'support', id: aiming.id, target: t.id }); aiming = null; toast('Got it'); } }
     sheetSig = ''; return;
   }
-  const [cx, cy] = cellAt(wx, wy);
+  let [cx, cy] = cellAt(wx, wy);
   if (armed && !S.canPlace(g, cx, cy)) { if (cmd({ c: 'build', type: armed, cx, cy }).ok) { snd.play('build'); closeSheet(); } return; }
   const t = towerAt(wx, wy) || (g.board.kind === 'maze' || S.canPlace(g, cx, cy) ? tapTower(e.clientX, e.clientY) : null);
   if (t) { armed = null; view.setGhost(null); sel = { kind: 'tower', id: t.id }; aiming = null; sheetSig = ''; snd.play('move'); return; }
-  const why = S.canPlace(g, cx, cy);
+  let why = S.canPlace(g, cx, cy);
+  if (why === 'lane' || why === 'outside') { const n = nearestFree(e.clientX, e.clientY); if (n) { [cx, cy] = n; why = S.canPlace(g, cx, cy); } }
   if (!why || ['blocks', 'creep', 'sealed'].includes(why)) {
     const prev = sel && sel.kind === 'cell' ? sel.type : null;
     sel = { kind: 'cell', cx, cy, type: null, why };
@@ -569,5 +584,5 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
   view.setBoard(S.newGame().board);
   if (SHORT) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();
   requestAnimationFrame(frame);
-  window.__ogtd = { get g() { return g; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
+  window.__ogtd = { get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
 }).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });
