@@ -1,16 +1,17 @@
 // story.js - the story as data (USE_CASES.md UC-DS). Pure: no DOM, so story.test.mjs reads it in node.
 export const CARS = {                                   // UC-DS DS-R2: the clean models with turning wheels
-  rolls_royce_ghost_2014: { short: 'Sovereign', img: 'img/ghost.webp' },
-  rolls_royce_wraith_2017: { short: 'Tempest', img: 'img/wraith.webp' },
-  bmw_i8_2016: { short: 'Volt', img: 'img/i8.webp' },
+  tripo_muscle: { short: 'Muscle', img: 'img/muscle.webp' },
+  tripo_hotrod: { short: 'Hot Rod', img: 'img/hotrod.webp' },
+  tripo_import: { short: 'Tuner', img: 'img/import.webp' },
+  tripo_supercar: { short: 'Supercar', img: 'img/supercar.webp' },
 };
-const G = 'rolls_royce_ghost_2014', W = 'rolls_royce_wraith_2017', I = 'bmw_i8_2016';
+const G = 'tripo_muscle', W = 'tripo_hotrod', I = 'tripo_hotrod';
 
 // say: [speaker, line]. 'you' is the player, '' the narrator. choice: replies, each with the rival's answer.
 export const CHAPTERS = [
   { title: 'The Night Lot', car: G, rival: 'marge', rivalCar: G, intro: [
     ['', 'Edmonton, a little after midnight. The dealer has locked up. The strip behind the lot has not.'],
-    ['', 'Your uncle left you a black Sovereign and one rule: never race for money you cannot lose.'],
+    ['', 'Your uncle left you a red Muscle and one rule: never race for money you cannot lose.'],
     ['Marge', 'New face. Nice car. Too nice for someone who parks it like that.'],
     ['Marge', "Nobody climbs this ladder without going past me first. Five of us. You're talking to the bottom."],
     { choice: [
@@ -25,21 +26,21 @@ export const CHAPTERS = [
   ], lose: [['Marge', 'You waited to be sure it was green. It was. It had been for a while.']] },
 
   { title: 'Mirror Match', car: G, rival: 'dez', rivalCar: G, intro: [
-    ['', 'Another Sovereign rolls up beside yours. Same paint. Same wheels.'],
+    ['', 'Another Muscle rolls up beside yours. Same paint. Same wheels.'],
     ['Dez', "Same car. So when you lose, you can't blame the car."],
     { choice: [
       ['Then it comes down to the driver.', "It always does. That's your problem."],
-      ['You bought a Sovereign to make a point?', 'I bought it to make this point. Line up.'],
+      ['You bought a Muscle to make a point?', 'I bought it to make this point. Line up.'],
     ] },
     ['Dez', 'Shift when the light says, not when the engine screams. Unless you want to watch me shift.'],
   ], win: [
     ['Dez', 'No. No, run that back in your head. That was luck.'],
-    ['Dez', "...It wasn't luck. Take the Tempest. I can't look at it tonight."],
+    ['Dez', "...It wasn't luck. Take the Hot Rod. I can't look at it tonight."],
   ], unlock: W, lose: [['Dez', 'Same car. Told you.']] },
 
   { title: 'Heavy Metal', car: W, rival: 'lou', rivalCar: W, intro: [
-    ['', 'The Tempest has more shove than you are used to. The rear tyres let you know.'],
-    ['Big Lou', 'Dez gave you the Tempest? Dez is soft. I have one too, and mine has never been given away.'],
+    ['', 'The Hot Rod has more shove than you are used to. The rear tyres let you know.'],
+    ['Big Lou', 'Dez gave you the Hot Rod? Dez is soft. I have one too, and mine has never been given away.'],
     { choice: [
       ['Mine neither, from tonight.', 'Ha! A speech. I eat speeches.'],
       ['How long have you held this rung?', 'Since before the strip had lights. We used phone torches.'],
@@ -51,7 +52,7 @@ export const CHAPTERS = [
   ], lose: [['Big Lou', 'All that noise and no movement. Again, when your tyres have cooled.']] },
 
   { title: 'The Quicker Car', car: W, rival: 'nigel', rivalCar: I, intro: [
-    ['', 'A white Volt idles without a sound. The driver is drinking tea from a flask.'],
+    ['', 'A yellow Hot Rod idles without a sound. The driver is drinking tea from a flask.'],
     ['Nigel', 'On paper I am a quarter of a second quicker than you. I do enjoy paper.'],
     { choice: [
       ['Paper does not have to react.', 'Neither do I, much. It is rather the flaw in my game.'],
@@ -60,11 +61,11 @@ export const CHAPTERS = [
     ['Nigel', 'Shall we? I leave at my leisure. I suggest you do not.'],
   ], win: [
     ['Nigel', 'I say. Beaten to the tree and never got it back.'],
-    ['Nigel', 'The Volt is yours until she is done with you. She is waiting at the far end.'],
+    ['Nigel', 'The Hot Rod is yours until she is done with you. She is waiting at the far end.'],
   ], unlock: I, lose: [['Nigel', 'Splendid effort. The arithmetic was against you. Only just, mind.']] },
 
   { title: 'Vee', car: I, rival: 'vee', rivalCar: I, intro: [
-    ['', 'No music. No crowd. One other Volt, and a woman leaning on it.'],
+    ['', 'No music. No crowd. One other Hot Rod, and a woman leaning on it.'],
     ['Vee', 'Your uncle beat me once. Once. He never gave me the rematch.'],
     { choice: [
       ['So this is the rematch.', "It's as close as I'll get."],

@@ -75,12 +75,12 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
     pads.poll().forEach((s) => { if (!roundLive.has(s) && s >= humans) { Object.assign(inp[s], { a: false, h: false, n: 0, x: 0, y: 0 }); if (!lateShown.has(s)) { lateShown.add(s); lateBanner(s); } } });
     for (let i = 0; i < SEATS; i++) { if (!cpuOn || isHuman(i)) continue; const bt = core.bot(i, tmr, r); Object.assign(inp[i], { a: false, h: false, n: 0, x: 0, y: 0 }, bt); if (bt.n === undefined) inp[i].n = bt.a ? 1 : 0; } for (let i = 0; i < Math.min(h, SEATS); i++) { if (!pads.seatsLive.has(i) && i >= 1 && false) continue; }
     if (QP.get('results') === '1' && tmr > 6 && !core.done) core.done = true; hs = Math.max(0, hs - dt); hsGap -= dt; if (hs <= 0) core.step(dt, inp); sfx.musicTick(Math.min(1, core.t / mod.secs));
-    core.ev.forEach((e) => { pop(e); sfx.play((mod.sfxmap && mod.sfxmap[e[0]]) || { fin: 'win', boom: 'end', pop: 'pop' }[e[0]] || e[0]); const i = e[1], human = typeof i === 'number' && i >= 0 && i < h;
+    core.ev.forEach((e) => { pop(e); if (view && view.mas && typeof e[1] === 'number') view.mas.hit(e[1], e[0]); sfx.play((mod.sfxmap && mod.sfxmap[e[0]]) || { fin: 'win', boom: 'end', pop: 'pop' }[e[0]] || e[0]); const i = e[1], human = typeof i === 'number' && i >= 0 && i < h;
       if (typeof i === 'number' && i >= 0) { if (e[0] === 'good' || e[0] === 'pop') { combo[i]++; if (human && [3, 5, 8, 12, 20].includes(combo[i])) comboBanner(i, combo[i]); } else if (e[0] === 'bad' || e[0] === 'boom') combo[i] = 0; }
       if ((human || mod.hitstop) && (e[0] === 'pop' || e[0] === 'bad' || e[0] === 'boom') && hsGap <= 0) { hs = .06; hsGap = .3; S.punch(e[0] === 'pop' ? .6 : 1); } else if (e[0] === 'fin') S.punch(1.2); }); setHud(); $('timer').textContent = Math.max(0, Math.ceil(mod.secs - core.t));
     if (core.done) { mode = 'over'; tmr = 0; big('TIME!'); sfx.musicStop(); } }
   else if (mode === 'over') { tmr += dt; if (tmr > 1.2) { $('big').textContent = ''; lastBig = ''; $('timer').textContent = ''; results(); } }
-  if (view) mod.update(S, core, view, dt); if (pod) pod.w.position.y = pod.y + Math.abs(Math.sin(S.t * 5)) * .45; S.frame(dt); updYou(); { const hn = $('hint'), on = !OLD && mode === 'play' && mod && mod.hint && core && core.n < 3; hn.style.display = on ? 'block' : 'none'; if (on) hn.textContent = mod.hint; }
+  if (view) mod.update(S, core, view, dt); if (pod) pod.w.position.y = pod.y + Math.abs(Math.sin(S.t * 5)) * .45; S.frame(dt); if (view && view.mas) view.mas.tick(dt); updYou(); { const hn = $('hint'), on = !OLD && mode === 'play' && mod && mod.hint && core && core.n < 3; hn.style.display = on ? 'block' : 'none'; if (on) hn.textContent = mod.hint; }
   if (mode === 'idle') S.root.rotation.y = Math.sin(S.t * .3) * .2; else S.root.rotation.y = 0; }
 requestAnimationFrame(loop);
 if (QP.get('short') === '1' && !QP.get('game')) QP.set('game', 'sprint');

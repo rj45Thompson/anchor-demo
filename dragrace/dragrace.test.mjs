@@ -23,8 +23,7 @@ check('no flag: not drag-only', !dragOnly('').on && !dragOnly('?drag=1').on && !
 check('?drag=only: drag-only, default car', dragOnly('?drag=only').on && dragOnly('?drag=only').car === DEFAULT_CAR);
 check('an unknown car falls back to the default', pickCar('nope', (k) => k !== 'nope') === DEFAULT_CAR && pickCar('a', () => true) === 'a');
 const m = json('models.json').models[DEFAULT_CAR];
-check('default car is listed, has a sim and a 3D model', json('listings.json').cars.some((c) => c.key === DEFAULT_CAR) && json('ghosts/index.json').ghosts.some((g) => g.car === DEFAULT_CAR)
-  && existsSync(join(root, 'houseofcars/data/sim_cars/' + DEFAULT_CAR + '.json')) && !!m && !m.withheld && existsSync(join(root, 'houseofcars/data/meshes/' + m.glb)));
+check('default car has a sim and a 3D model (one of the four generic cars)', !!m && !!m.skin && !m.withheld && existsSync(join(root, 'houseofcars/data/sim_cars/' + DEFAULT_CAR + '.json')) && existsSync(join(root, 'dragrace/models/' + m.glb.split('/').pop())));
 
 // houseofcars/index.html: the class only with the flag, and every rule for it scoped under it
 const html = read('houseofcars/index.html');
@@ -85,7 +84,7 @@ const G = await import(pathToFileURL(join(root, 'dragrace/garage.js')));
 const sims = new Set(json('listings.json').cars.map((c) => c.key));
 check('garage: every car for sale is a listed car with a sim and a model; the first car is free and owned at the start',
   G.CARS.every((c) => (c.skin || sims.has(c.key)) && existsSync(join(root, 'houseofcars/data/sim_cars/' + c.key + '.json')) && !json('models.json').models[c.key].withheld) && G.CARS[0].price === 0 && G.CARS[0].key === G.FREE_CAR && !!G.newSave().owned[G.FREE_CAR]);
-check('garage: dearer cars are the quicker ones', G.CARS.slice(1).every((c, i) => c.price > G.CARS[i].price && (c.price === G.CARS[i].price || true)) && G.CARS.at(-1).et < G.CARS[0].et);
+check('garage: cheapest first, the first car is free (with two generic cars the dearer one is a style, not a quicker car)', G.CARS.slice(1).every((c, i) => c.price > G.CARS[i].price) && G.CARS[0].price === 0 && G.CARS[0].key === G.FREE_CAR);
 const sv = G.newSave();
 check('garage: nothing can be bought without the cash', !G.canBuyCar(sv, G.CARS[1].key).ok && !G.canBuyUpgrade(sv, G.FREE_CAR, 'tyres').ok);
 const typical = G.payout({ finished: true, won: true, reaction_s: 0.3, perfects: 3 }, 0).total, weak = G.payout({ finished: true, won: false, reaction_s: 0.8, perfects: 0 }, 0).total;
@@ -107,7 +106,7 @@ check('garage: upgrades change the sim file on a copy: torque up, mass down, gri
 if (!process.env.NO_SIM) {
   const { et } = await import(pathToFileURL(join(root, 'dragrace/garage_balance.mjs')));
   const t0 = et(G.FREE_CAR, G.emptyUpg()).quarter_s, t1 = et(G.FREE_CAR, { ...G.emptyUpg(), engine: 3 }).quarter_s, t2 = et(G.FREE_CAR, { ...G.emptyUpg(), tyres: 3 }).quarter_s, t3 = et(G.FREE_CAR, { tyres: 3, weight: 3, engine: 3, turbo: 2, nitrous: 0 }).quarter_s;
-  check('garage: in the sim, engine and tyres each cut the quarter mile and all of them together cut over a second (' + [t0, t1, t2, t3].map((x) => x.toFixed(2)).join(' ') + ')', Math.abs(t0 - G.CARS[0].et) < 0.05 && t1 < t0 - 0.2 && t2 < t0 - 0.2 && t3 < t0 - 1);
+  check('garage: in the sim, engine and tyres each cut the quarter mile and all of them together cut over a second (' + [t0, t1, t2, t3].map((x) => x.toFixed(2)).join(' ') + ')', Math.abs(t0 - G.CARS[0].et) < 0.05 && t1 < t0 - 0.2 && t2 < t0 - 0.03 && t3 < t0 - 1);   // tyres help an all-wheel-drive Muscle little
 }
 const { failWords } = await import(pathToFileURL(join(root, 'dragrace/strip.js')));
 check('strip: a car file that did not download says so plainly; anything else says the strip did not start', failWords(new Error('data/meshes/a.glb: HTTP 404')).title === 'The car did not download' && failWords(new TypeError('Failed to fetch')).title === 'The car did not download' && failWords(new Error('boom')).title === 'The drag strip did not start');

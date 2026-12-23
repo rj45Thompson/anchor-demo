@@ -128,15 +128,12 @@ function fresh() { save = { chapter: 0, best: [] }; store(); history.length = 0;
 
 function title() {                                       // UC-DS step 1
   const had = load();
-  car('rolls_royce_ghost_2014', true);
+  car('tripo_muscle', true);
   const acts = [];
   if (had && save.chapter > 0) acts.push(button('New story', fresh), button(save.chapter < CHAPTERS.length ? 'Continue' : 'Your times', start, 'go'));
   else acts.push(button('New story', fresh, 'go'));
   slide({ html: '<h1>NIGHT <span>QUARTER</span></h1>Five rivals, one quarter mile each. ' + (saveError ? saveError : 'A drag race story.') +
-    '<div class="credit">Cars: <a href="https://sketchfab.com/kurojishi" target="_blank" rel="noopener">Sovereign model by kurojishi</a> (original title on the linked page), ' +
-    '<a href="https://sketchfab.com/Blueberry12" target="_blank" rel="noopener">Tempest model by Blue3D</a> (original title on the linked page), ' +
-    '<a href="https://sketchfab.com/salza" target="_blank" rel="noopener">Volt model by salza</a> (original title on the linked page), ' +
-    '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted. Unofficial; no maker or dealer is involved.</div>', acts });
+    '<div class="credit">Cars: generated with Tripo AI. Unofficial; no maker or dealer is involved.</div>', acts });
 }
 
 addEventListener('message', (e) => {                     // UC-DS step 4: the strip reports its run

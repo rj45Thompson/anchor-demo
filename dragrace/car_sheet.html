@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>car sheet</title>
+<style>html,body{margin:0;background:#9aa7b4}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
+<script type="module">
+// one car, one view, for the sheet: ?f=car-muscle.glb&view=front|rear|side|close|three&w=640&h=360&alpha=1&tint=ff2020
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search), W = +(q.get('w') || 640), H = +(q.get('h') || 360);
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: q.get('alpha') === '1', preserveDrawingBuffer: true }); r.setSize(W, H); r.setPixelRatio(1); r.toneMapping = THREE.NeutralToneMapping; document.body.append(r.domElement); if (q.get('alpha') === '1') { document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent'; }
+const sc = new THREE.Scene(); if (q.get('alpha') !== '1') sc.background = new THREE.Color(0xaebccb);
+sc.add(new THREE.HemisphereLight(0xdce8ff, 0x59514a, 1.4)); const sun = new THREE.DirectionalLight(0xfff0d8, 3.2); sun.position.set(-4, 7, 5); sc.add(sun);
+const got = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/' + q.get('f'));
+const car = got.scene; sc.add(car);
+if (q.get('tint')) { const c = new THREE.Color('#' + q.get('tint')); let big = null, ba = 0; car.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); const s = o.geometry.boundingBox.getSize(new THREE.Vector3()); const a = s.x * s.y * s.z; if (a > ba) { ba = a; big = o; } } }); if (big) { const ms = Array.isArray(big.material) ? big.material : [big.material]; ms.forEach((m) => m.color && m.color.multiply(c)); } }
+const b = new THREE.Box3().setFromObject(car), ctr = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()); car.position.sub(new THREE.Vector3(ctr.x, b.min.y, ctr.z)); const L = Math.max(sz.x, sz.z), Hh = sz.y;
+const cam = new THREE.PerspectiveCamera(32, W / H, 0.1, 100); const v = q.get('view') || 'three', d = L * 1.9;
+const P = { front: [0, Hh * 0.55, d], rear: [0, Hh * 0.55, -d], side: [d, Hh * 0.5, 0], three: [d * 0.62, Hh * 0.8, d * 0.72], close: [L * 0.32, Hh * 0.6, L * 0.7] }[v];
+cam.position.set(...P); cam.lookAt(0, Hh * (v === 'close' ? 0.45 : 0.5), v === 'close' ? L * 0.2 : 0); r.render(sc, cam); window.__done = true;
+</script>
