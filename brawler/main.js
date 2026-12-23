@@ -858,6 +858,13 @@ function canTeachGrab() {
 }
 
 // ---- loop ----
+// for graders and trailers: ?autostart=story&demo=jump (a jump every 2 s) or demo=kick (a running jump kick every 2.2 s); the street is cleared and Suds cannot be hurt
+let demo = new URLSearchParams(location.search).get('demo'), demoT = 0;
+function demoInput(dt) {
+  demoT += dt; const ph = demoT % 2.2, p = g.players[0]; p.hp = C.maxHp(p); g.spawnT = 1e9; g.fighters.forEach((f) => { if (f.team === 1 && f.state !== 'ko') { f.state = 'ko'; f.hp = 0; } });
+  if (demo === 'kick') return {x: ph > 0.25 && ph < 1.5 ? 1 : 0, jump: ph > 0.3 && ph < 0.4, kick: ph > 0.5 && ph < 0.6};
+  return {x: 0, jump: ph > 0.3 && ph < 0.4};
+}
 let slowT = 0;   // the blow that finishes a boss, or a round, is watched in slow motion
 const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : C.AREAS[g.area].inside ? 'spin' : g.area;
 function frame(now) {
@@ -871,7 +878,7 @@ function frame(now) {
   if (running) {
     slowT = Math.max(0, slowT - dt);
     time += dt;
-    const inputs = mode === 'play' ? g.players.map((_, i) => readPlayer(i)) : [];
+    const inputs = mode === 'play' ? g.players.map((_, i) => (demo && i === 0 ? demoInput(dt) : readPlayer(i))) : [];
     const n = Math.ceil(sdt / (1 / 60));
     for (let i = 0; i < n; i++) {
       C.step(g, sdt / n, inputs);
