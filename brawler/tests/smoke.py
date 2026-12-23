@@ -52,11 +52,11 @@ with sync_playwright() as pw:
         try: page.tap('text=SKIP', timeout=800)
         except Exception: pass
     page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000); page.wait_for_timeout(1500)
-    page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.spawnT = 1e9; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); p.hp = 5000; const f = __suds.core.spawnForTest(g, 'baker', p.x + 1.0, p.z); f.state = 'idle'; }")
+    page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.spawnT = 1e9; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); p.hp = 5000; window.__sf2 = __suds.core.spawnForTest(g, 'baker', p.x + 1.0, p.z); window.__sf2.state = 'idle'; }")
     ok = False
     for attempt in range(3):   # a cold page can still be settling: try the chord up to three times
         page.wait_for_timeout(1200)
-        page.evaluate("() => { const p = __suds.g.players[0]; p.hp = 5000; }")
+        page.evaluate("() => { const p = __suds.g.players[0]; p.hp = 5000; const f = window.__sf2; f.goal = null; f.state = 'idle'; f.x = p.x + 1.0; f.z = p.z; f.vx = 0; }")   # he keeps stepping back out of reach: stand him in front again
         page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL')
         try: page.wait_for_function("() => __suds.mode === 'super' && !!document.querySelector('#superCv')", timeout=6000); ok = True; break
         except Exception: pass

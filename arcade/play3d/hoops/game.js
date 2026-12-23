@@ -25,7 +25,7 @@ function shoot(p, a) {
   beep(300, 0.1, 'sine', 0.04, 0, 200);
 }
 function basket(b) {
-  b.scored = true; streak++; score += time <= 10 ? 3 : 2; $('#score').textContent = score;
+  b.scored = true; netA = 1; netT = 0; cheerT = 1.2; streak++; score += time <= 10 ? 3 : 2; $('#score').textContent = score;
   beep(660, 0.14, 'triangle', 0.09); beep(990, 0.22, 'triangle', 0.08, 0.1);
   say(streak >= 5 ? 'ON FIRE!' : streak >= 3 ? streak + ' IN A ROW' : b.rim ? 'IN!' : 'SWISH!', 900);
 }
@@ -57,7 +57,33 @@ const keys = {}; let charging = false, keyAim = 0;
 addEventListener('keydown', (e) => { keys[e.code] = 1; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { charging = true; power = 0; } } });
 addEventListener('keyup', (e) => { delete keys[e.code]; if (e.code === 'Space' && charging) { charging = false; shoot(power, keyAim); power = 0; } });
 const HALL = await inHall(scene, cab);
-loop((dt, now) => { HALL?.tick(now);
+if (HALL) HALL.dim(1.7);
+/* ---- dressing: the picture is made of these, the rules never look at them ---- */
+const canvasT = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+cab.updateMatrixWorld(true); const ray = new T.Raycaster(), hit = (o, d) => { ray.set(o, d); return ray.intersectObject(cab, true)[0]?.point; };
+// the net swings and stretches when a ball goes through: the cabinet's own points inside the net are moved in the shader
+const uNet = {value: new T.Vector3()}; let netA = 0, netT = 0;
+cab.traverse((n) => { if (n.isMesh) n.material.onBeforeCompile = (s) => { s.uniforms.uNet = uNet; s.vertexShader = 'uniform vec3 uNet;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  { vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; float k = clamp((2.235 - w.y) / .42, 0., 1.) * step(1.7, w.y) * (1. - smoothstep(.25, .29, distance(w.xz, vec2(0., -.276)))) * smoothstep(-.55, -.5, w.z); transformed += uNet * k * k / length(modelMatrix[0].xyz); }`); }; });
+// a printed column behind the net and a printed ramp: the lower half is no longer plain white
+{ const col = canvasT(512, 640, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2b1160'); g.addColorStop(.55, '#7a1f7e'); g.addColorStop(1, '#ff6a2b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.save(); x.translate(w / 2, h * .62); for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); x.fillStyle = i % 2 ? 'rgba(255,190,60,.26)' : 'rgba(255,60,150,.14)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(-70, -620); x.lineTo(70, -620); x.fill(); } x.restore();
+    x.strokeStyle = '#ffb648'; x.lineWidth = 14; x.strokeRect(12, 12, w - 24, h - 24); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.save(); x.translate(w / 2, h * .66); x.rotate(-.07); x.font = '700 170px Impact,sans-serif'; x.strokeStyle = '#1a0b30'; x.lineWidth = 26; x.strokeText('HOOPS', 0, 0, w - 90); x.fillStyle = '#fff3c4'; x.fillText('HOOPS', 0, 0, w - 90); x.font = '700 54px Impact,sans-serif'; x.lineWidth = 12; x.strokeText('LAST 10 SECONDS: 3 POINTS', 0, 122, w - 100); x.fillStyle = '#7fe9ff'; x.fillText('LAST 10 SECONDS: 3 POINTS', 0, 122, w - 100); x.restore(); });
+  const a = hit(new T.Vector3(.3, 1.95, 3), new T.Vector3(0, 0, -1)), b = hit(new T.Vector3(.3, 1.35, 3), new T.Vector3(0, 0, -1));
+  if (a && b) { const m = new T.Mesh(new T.PlaneGeometry(.94, 1.0), new T.MeshStandardMaterial({map: col, roughness: .6, envMapIntensity: .5, emissive: 0xffffff, emissiveMap: col, emissiveIntensity: .22})); m.position.set(0, 1.6, Math.max(a.z, b.z) + .02); m.rotation.x = Math.atan2(b.z - a.z, a.y - b.y) * -1; scene.add(m); window.__col = {a, b}; }
+  const rampT = canvasT(512, 512, (x, w, h) => { x.fillStyle = '#ff7a2e'; x.fillRect(0, 0, w, h); for (let i = -1; i < 5; i++) { x.fillStyle = i % 2 ? '#ffb23e' : '#e2481f'; x.beginPath(); x.moveTo(0, i * 128 + 128); x.lineTo(w / 2, i * 128); x.lineTo(w, i * 128 + 128); x.lineTo(w, i * 128 + 192); x.lineTo(w / 2, i * 128 + 64); x.lineTo(0, i * 128 + 192); x.fill(); } x.fillStyle = 'rgba(40,8,30,.35)'; x.fillRect(0, 0, w, 26); });
+  const p1 = hit(new T.Vector3(.25, 3, .05), new T.Vector3(0, -1, 0)), p2 = hit(new T.Vector3(.25, 3, .75), new T.Vector3(0, -1, 0));
+  if (p1 && p2 && p1.y < 1.6) { const L = Math.hypot(p2.y - p1.y, .7), m = new T.Mesh(new T.PlaneGeometry(.94, L * 2.1), new T.MeshStandardMaterial({map: rampT, roughness: .7, envMapIntensity: .5})); m.rotation.x = -Math.PI / 2 + Math.atan2(p1.y - p2.y, .7); m.position.set(0, (p1.y + p2.y) / 2 + .02 + (p1.y - p2.y) / .7 * .16, .24); m.receiveShadow = true; scene.add(m); window.__ramp = {p1, p2}; } }
+// a rack of balls on each side
+{ const steel = new T.MeshStandardMaterial({color: 0x3a2a6a, metalness: .5, roughness: .35}), spots = []; for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) spots.push([sx * .82, .62 + i * .33, .12 - i * .07]);
+  for (const sx of [-1, 1]) for (const dx of [-.12, .12]) { const p = new T.Mesh(new T.CylinderGeometry(.014, .014, 1.75, 8), steel); p.position.set(sx * .82 + dx, .875, .02); p.rotation.x = -.21; scene.add(p); }
+  const O = new T.Object3D(), M = new T.Matrix4(), shelf = new T.InstancedMesh(new T.BoxGeometry(.27, .02, .2), new T.MeshBasicMaterial({color: 0xff3f9e, toneMapped: false}), spots.length); spots.forEach(([x, y, z], i) => { shelf.setMatrixAt(i, M.makeTranslation(x, y - .115, z)); }); shelf.frustumCulled = false; scene.add(shelf);
+  ballSrc.updateMatrixWorld(true); ballSrc.traverse((n) => { if (!n.isMesh) return; const im = new T.InstancedMesh(n.geometry, n.material, spots.length); spots.forEach(([x, y, z], i) => { O.position.set(x, y, z); O.rotation.set(i * 1.3, i * 2.1, 0); O.updateMatrix(); im.setMatrixAt(i, new T.Matrix4().multiplyMatrices(O.matrix, new T.Matrix4().makeTranslation(0, -BR, 0)).multiply(n.matrixWorld)); }); im.frustumCulled = false; scene.add(im); }); }
+// bulbs round the board: they run on a basket
+const BU = 30, bulbs = new T.InstancedMesh(new T.SphereGeometry(.021, 8, 6), new T.MeshBasicMaterial({toneMapped: false}), BU), bc = new T.Color(); { const M = new T.Matrix4(), w = 1.2, h = .76, P = 2 * (w + h); for (let i = 0; i < BU; i++) { let d = i / BU * P, x, y; if (d < w) { x = -w / 2 + d; y = h; } else if ((d -= w) < h) { x = w / 2; y = h - d; } else if ((d -= h) < w) { x = w / 2 - d; y = 0; } else { x = -w / 2; y = d - w; } bulbs.setMatrixAt(i, M.makeTranslation(x, 2.11 + y, BOARD.z + .05)); } bulbs.frustumCulled = false; scene.add(bulbs); }
+let cheerT = 0;
+function dress(dt, now) { netA *= Math.exp(-dt * 3.2); netT += dt; cheerT = Math.max(0, cheerT - dt); uNet.value.set(Math.sin(netT * 13) * .05 * netA, Math.cos(netT * 17) * .07 * netA, Math.sin(netT * 11 + 1) * .04 * netA); for (let i = 0; i < BU; i++) bulbs.setColorAt(i, bc.set((i + Math.floor(now * (cheerT ? 16 : 3))) % 3 ? 0x7a3a14 : cheerT ? 0xffffff : 0xffc24a)); bulbs.instanceColor.needsUpdate = true; }
+loop((dt, now) => { HALL?.tick(now); dress(dt, now);
   keyAim = Math.max(-1, Math.min(1, keyAim + ((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0)) * dt * 0.5));
   if (charging) power = Math.min(1.4, power + dt * 0.6);
   cool -= dt;
@@ -72,7 +98,7 @@ loop((dt, now) => { HALL?.tick(now);
   aimLine.visible = show; aimLine.position.set(START.x, START.y + 0.12, START.z); aimLine.rotation.z = -a * 0.45; aimLine.scale.y = 0.3 + Math.min(1.4, power);
   aimLine.material.color.set(Math.abs(power - 0.73) < 0.07 ? 0x7dff4d : power > 0.8 ? 0xff3b6b : 0x22e4ff);
   const up = Math.max(0, Math.min(1, (1.3 - cam.aspect) / 0.8));
-  cam.position.set(0, 2.15 + 0.25 * up, 3.15 + 1.5 * up); cam.lookAt(0, 1.95 - 0.1 * up, -0.3);
+  cam.position.set(0, 2.15 + 0.25 * up, 3.15 + 1.5 * up); cam.lookAt(0, 1.8 + 0.05 * up, -0.3);
   r.render(scene, cam);
 });
 window.__game = {shoot, get score() { return score; }};
