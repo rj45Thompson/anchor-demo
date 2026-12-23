@@ -1,7 +1,7 @@
 import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
 import * as Ch from '../../gameui/challenge.js';
 import { blob, propFit, preloadModels, gemClone, models, layoutBoards, T, createStage, roundedBox, box, faceTex, fighter, poseFighter, FIGHTERS, upgradeFighter } from '../shared/stage.js';
-import { initUI, alertBoard, buildMenu, coach, Sfx, music, bindUnlock } from '../shared/ui.js';
+import { initUI, alertBoard, buildMenu, coach, muteButton, Sfx, music, bindUnlock } from '../shared/ui.js';
 initUI(); bindUnlock();
 const C = GemCore, $ = (i) => document.getElementById(i), RELAY = PHONEPAD_RELAY;
 const PAL = [0xff7a8a, 0x5fd8a8, 0x66b6ff, 0xffd166];
@@ -51,6 +51,7 @@ const touch = matchMedia('(pointer:coarse)').matches, help = coach('fight', [{ i
 const _in = C.input; C.input = (p, k) => { const r = _in(p, k); if (G && p === G.players[0] && humans.length === 1 && r !== false && HELPMAP[k]) help.did(HELPMAP[k]); return r; };
 // a friend's challenge link (#c=...): the same seed, a score to beat. Checked by gameui/challenge.js, shown as text only.
 const chIn = Ch.fromHash(location.hash), chal = chIn.ok && chIn.g === 'gembrawl' ? chIn : null; let lastScore = 0, gameSeed = 7, chalLabel = 'CHALLENGE A FRIEND';
+muteButton();
 const SHORT = /[?&]short=1/.test(location.search); // ?short=1: a match ends after 40 s, the leader wins
 function fixCfg() { if (cfg.hu >= 2 && !cfg.aiSet) cfg.ai = 0; else cfg.ai = Math.max(cfg.ai, 2 - cfg.hu); if (cfg.hu + cfg.ai > 4) cfg.ai = 4 - cfg.hu; }
 function build() { fixCfg(); buildMenu($('menu'), { rival: FIGHTERS[1].name, title: chal ? 'A FRIEND SCORED ' + Ch.fmt(chal.p) + '.\nCAN YOU BEAT IT?' : 'GEM BRAWL', play: chal ? 'TAKE THE CHALLENGE' : 'PLAY', lock: chal ? 'SAME RIVAL, SKILL ' + (chal.k || 2) : null, sub: chal ? 'GEM BRAWL' : 'Drop gems. Crash them. Cast spells on rivals.', cfg, onStart: start, fix: fixCfg, players: [1, 2, 3, 4], options: [{ label: 'RIVALS', key: 'ai', vals: [0, 1, 2, 3] }, { label: 'RIVAL SKILL', key: 'lv', vals: [1, 2, 3, 4, 5] }], hint: 'P1 arrows + Up rotate + Space drop. P2 WASD + F. Phone: drag, tap rotate, swipe down.' }); const ph = document.createElement('button'); ph.className = 'plate sm'; ph.textContent = 'PHONES AS PADS'; ph.onclick = openPhones; $('menu').firstChild.appendChild(ph); const q = document.createElement('canvas'); q.id = 'qr'; q.style.display = 'none'; $('menu').firstChild.appendChild(q); }

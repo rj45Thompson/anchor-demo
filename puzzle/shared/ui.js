@@ -12,7 +12,7 @@ export function initUI() { const r = document.documentElement.style, u = (d) => 
 export function countIcon(n) { const c = document.createElement('canvas'); c.width = 80; c.height = 28; const g = c.getContext('2d'), cols = ['#ff7a8a', '#5fd8a8', '#66b6ff', '#ffd166'];
   for (let i = 0; i < n; i++) { const x = 40 - n * 10 + i * 20 + 1; g.fillStyle = '#2a1840'; g.fillRect(x, 4, 18, 18); g.fillStyle = cols[i]; g.fillRect(x + 2, 6, 14, 14); g.fillStyle = '#2a1840'; g.fillRect(x + 5, 10, 2, 4); g.fillRect(x + 11, 10, 2, 4); g.fillRect(x + 7, 16, 4, 1); } return c.toDataURL(); }
 // sound now comes from recordings: see audio/puzzle/api.js (Sfx has the same methods as before, plus music())
-import { Sfx, music } from '../../audio/puzzle/api.js';
+import { Sfx, music, toggleMute, isMuted } from '../../audio/puzzle/api.js';
 export { Sfx, music };
 export function bindUnlock() { for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Sfx.unlock(), { once: true }); }
 // the setup screen shared by all three games: PLAY, 1P-4P plates, Options
@@ -52,5 +52,12 @@ export function coach(key, steps) {
   const k = 'coach-' + key; let done = {}, on = false; try { done = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
   const el = document.createElement('div'); el.className = 'coach'; document.body.appendChild(el);
   const show = () => { const s = steps.find(q => !done[q.id]); el.textContent = s ? s.text : ''; el.style.opacity = s && on ? 1 : 0; };
-  return { on(v) { on = v; show(); }, did(id) { if (done[id]) return; done[id] = 1; try { localStorage.setItem(k, JSON.stringify(done)); } catch (e) {} show(); }, el };
+  return { isDone(id) { return !!done[id]; }, on(v) { on = v; show(); }, did(id) { if (done[id]) return; done[id] = 1; try { localStorage.setItem(k, JSON.stringify(done)); } catch (e) {} show(); }, el };
+}
+
+// a sound button that stays on screen during play (portals ask for one); the same switch as the M key
+export function muteButton() {
+  const b = document.createElement('button'); b.className = 'plate sm hudbtn'; b.id = 'mute'; b.setAttribute('aria-label', 'sound on or off');
+  const show = () => { b.textContent = isMuted() ? 'SND OFF' : 'SND ON'; b.classList.toggle('on', !isMuted()); };
+  b.onclick = () => { toggleMute(); show(); }; addEventListener('keydown', (e) => { if (e.code === 'KeyM') setTimeout(show, 0); }); show(); document.body.appendChild(b); return b;
 }

@@ -12,6 +12,8 @@ const p = (n, o = {}) => {
 const LOUD = new Set(['clear', 'chain', 'spell', 'hit', 'rocks', 'warn', 'word']);
 const st = (i) => Math.pow(2, i / 12);   // semitones to playback rate
 let tune = null;
+export function toggleMute() { Sound.setMuted(!Sound.muted()); music(tune); return Sound.muted(); }
+export function isMuted() { return Sound.muted(); }
 export function music(name) { tune = name; if (snd) snd.loop('music', Sound.muted() || !name ? null : 'music.' + name, {fade: 1.5}); }
 export const Sfx = {
   unlock() { snd && snd.unlock(); },
@@ -30,6 +32,6 @@ export const Words = {
   shuffle() { p('swap'); p('swap', {delay: 0.08}); p('swap', {delay: 0.16}); }, hint() { p('word', {gain: 0.6}); }, win() { p('win'); }, lose() { p('lose'); },
 };
 if (snd) {
-  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) { Sound.setMuted(!Sound.muted()); music(tune); } });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) toggleMute(); });
   document.addEventListener('visibilitychange', () => snd.suspend(document.hidden));
 }

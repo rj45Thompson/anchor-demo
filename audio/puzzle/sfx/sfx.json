@@ -139,30 +139,6 @@
    ],
    "gain": 0.4,
    "pitch": 0.03
-  },
-  "music.menu": {
-   "files": [
-    "music-menu.mp3"
-   ],
-   "gain": 0.2,
-   "loop": true,
-   "bus": "music"
-  },
-  "music.play": {
-   "files": [
-    "music-play.mp3"
-   ],
-   "gain": 0.17,
-   "loop": true,
-   "bus": "music"
-  },
-  "music.danger": {
-   "files": [
-    "music-danger.mp3"
-   ],
-   "gain": 0.17,
-   "loop": true,
-   "bus": "music"
   }
  }
 }

@@ -27,7 +27,7 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | chain-2.mp3 | 1.20 | -20.0 | -4.2 | Sonniss GDC 2019: Impact Soundworks - Super FX 8 and 16-bit Video Game SFX/Misc_Glass_Crystal_Shatter.wav; Kenney (CC0): impactBell_heavy_001.ogg |
 | spell-1.mp3 | 1.40 | -21.0 | -6.9 | Sonniss GDC 2019: Chris Logsdon - Sci-Fi SFX Pack/Misc_TechRise.wav; Sonniss GDC 2019: Impact Soundworks - Super FX 8 and 16-bit Video Game SFX/Magic_Teleport.wav |
 | hit-1.mp3 | 1.27 | -21.2 | -1.9 | Kenney (CC0): impactSoft_heavy_001.ogg; rock.ogg |
-| hit-2.mp3 | 1.02 | -19.9 | -2.2 | NenadSimic_-_Muffled_Distant_Explosion.wav; rock_2.ogg |
+| hit-2.mp3 | 0.91 | -20.6 | -2.2 | Kenney (CC0): impactSoft_heavy_000.ogg; rock_2.ogg |
 | rocks-1.mp3 | 1.07 | -20.7 | -2.1 | rock.ogg; rock_3.ogg |
 | rocks-2.mp3 | 1.27 | -20.3 | -2.3 | rock.ogg; rock_3.ogg |
 | rocks-3.mp3 | 0.96 | -20.5 | -1.8 | rock.ogg; rock_3.ogg |
@@ -37,7 +37,7 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | beat_me-1.mp3 | 0.58 | -26.0 | -7.1 | Kenney (CC0): impactSoft_heavy_000.ogg; Kenney (CC0): impactSoft_heavy_001.ogg |
 | beat_foe-1.mp3 | 0.01 | -32.0 | -7.4 | Kenney (CC0): click_002.ogg |
 | win-1.mp3 | 2.11 | -18.0 | -4.5 | Sonniss GDC 2019: 3maze - UI FX/marimba_tone_007.wav; Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Success 2a.wav |
-| lose-1.mp3 | 2.46 | -22.7 | -2.1 | Kenney (CC0): impactBell_heavy_000.ogg; NenadSimic_-_Muffled_Distant_Explosion.wav |
+| lose-1.mp3 | 2.01 | -22.6 | -2.2 | Kenney (CC0): impactBell_heavy_000.ogg; Kenney (CC0): impactSoft_heavy_001.ogg |
 | ui-1.mp3 | 0.01 | -27.0 | -2.1 | Kenney (CC0): click_002.ogg |
 | ui-2.mp3 | 0.01 | -26.7 | -2.3 | Kenney (CC0): click_002.ogg |
 | ui-3.mp3 | 0.01 | -27.1 | -2.2 | Kenney (CC0): click_002.ogg |
