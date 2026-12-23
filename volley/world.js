@@ -561,7 +561,7 @@ export function resize(w, h, dpr, up) {
 let punchK = 0;
 let pushK = 0, pushWant = 0, pushHold = 0, punchS = 0;
 /* the camera dives in for a big moment (the super slam), holds half a second and settles back; it eases in, it never jumps */
-export function push(k) { pushWant = Math.max(pushWant, k); pushHold = 0.55; }
+export function push(k, hold = 0.55) { pushWant = Math.max(pushWant, k); pushHold = hold; }
 export function lensInfo() { return {fov: camera.fov, zoom: camera.zoom}; }
 export function punch(k) { punchK = Math.min(1.2, Math.max(punchK, k)); }
 // the lens for this frame: the base fit, opened up for the start-of-match shot and for keeping your kid in view
