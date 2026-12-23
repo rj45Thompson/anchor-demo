@@ -676,7 +676,7 @@ with sync_playwright() as p:
     fp.on('console', lambda m: ferr.append(m.text) if m.type == 'error' else None)
     fp.goto(BASE + '?nocine&film')
     seen = fp.wait_for_function('(v => v && v.currentTime > 1.6 && [v.muted, v.loop, v.paused].join())(document.querySelector("#smoke video"))', timeout=120000).json_value()
-    fp.screenshot(path=str(OUT / '00-loading-smoke.png'))
+    fp.screenshot(path=str(OUT / '00-loading-smoke.png'), timeout=120000)
     check(seen == 'true,true,false', 'loading: a muted looping film of an airman smoking plays while the game loads')
     fp.wait_for_function('window.__dday', timeout=60000)
     fp.wait_for_function('!document.querySelector("#smoke")', timeout=15000)
