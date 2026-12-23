@@ -76,7 +76,7 @@ export const MENU_SOUNDS = Object.freeze({ move: 'menuMove', pick: 'menuPick' })
 /** The ambience bus: the sea bed always (looped) and a gull now and then. */
 export const AMBIENCE = Object.freeze({ bed: 'sea', calls: 'gull', callGapSec: Object.freeze([6, 16]) });   // AUTHORED gap between gulls
 
-const BUILD = new Set([Phase.Claim, Phase.Repair, Phase.Score, Phase.Decide]);
+const BUILD = new Set([Phase.Claim, Phase.Repair, Phase.Score, Phase.Decide, Phase.Island]);
 const BATTLE = new Set([Phase.Cannons, Phase.Battle, Phase.Raid]);   // the RAID (BOMBER_UC.md) is a fight too: the battle music
 
 /** True when the match's phase decides the music: an attract demo, or a person's match on its play, pause, fate and results screens.

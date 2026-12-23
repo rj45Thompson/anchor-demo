@@ -1,7 +1,9 @@
 // Tidewall game states, headless: bot teams play whole campaigns and every phase change is logged; the rules below must hold in all of them.
 //   node tidewall/tests/state.test.mjs [seeds] [--table]      (--table prints every phase change)
+import { wallHoles, findWallGap } from '../core/rules/WallGap.js';
 import { GameRules, GameOptions, Battlefield, Difficulty, Campaign, GridModel, MapCheck, MatchModel, SeededRandom, CastleBot, EnclosureRules } from '../core/index.js';
 import { Phase } from '../core/match/Entities.js';
+import { Occupant } from '../core/grid.js';
 import { PhaseChanged, IslandSaved, HomeMoved, LifeLost, CastleClaimed, RoundScored, LevelStarted, PlayerFell } from '../core/match/Events.js';
 import { MapSource, CAMPAIGN_ISLANDS, campaignNames } from '../app/maps.js';
 const N = +process.argv[2] || 3, TABLE = process.argv.includes('--table');
@@ -65,3 +67,21 @@ process.exitCode = bad ? 1 : 0;
   check(!!hm && hm.fromId === ids[0] && hm.toId === ids[1], 'HomeMoved says the flag moved from castle ' + ids[0] + ' to ' + ids[1] + (hm ? '' : ' (no event)'));
   check(p.claimedCastle === ids[1], 'claimedCastle follows: ' + p.claimedCastle);
   console.log(bad ? bad + ' HOME-MOVE CHECKS FAILED' : 'home move ok'); if (bad) process.exitCode = 1; }
+
+// HOLES: the display's hole finder reads an open ring (a counted hole, where the wall is missing), says 0 when it is closed, and closing the gaps one by one ends at 0
+{ bad = 0; const m = start(new GameOptions({ field: Battlefield.Recruit, level: Difficulty.Easy }), 1, 5), ids = m.grid.castles.map((c) => c.id); m.step([]);
+  const p = m.player(0); p.claimedCastle = ids[0]; m._buildRing(0, ids[0], false); const ring = m.events.filter((e) => e.constructor.name === 'RingBuilt' && e.castleId === ids[0]).flatMap((e) => e.cells); m.events.length = 0;
+  const home = m.grid.castles.find((c) => c.id === ids[0]), before = wallHoles(m.grid, home);
+  check(before.count === 0, 'a freshly built home ring has no holes (' + before.count + ')');
+  for (const c of ring.slice(0, 8)) m.grid.clearCell(c.x, c.y);
+  const open = wallHoles(m.grid, home); check(open.count >= 1 && open.cells.length >= 1, 'an opened ring shows at least one hole: ' + open.count + ' hole(s), ' + open.cells.length + ' squares');
+  check(open.cells.every((c) => m.grid.occupantAt(c.x, c.y) !== Occupant.Wall), 'a hole square is never a wall');
+  let guard = 0; while (wallHoles(m.grid, home).count > 0 && guard++ < 40) { const gap = findWallGap(m.grid, home); if (!gap) break; m.grid.setWall(gap.x, gap.y, 0, m.rules.wallHealth); }
+  const done = wallHoles(m.grid, home); check(done.count === 0, 'filling the gaps one by one ends with 0 holes (' + guard + ' squares)');
+  check(!EnclosureRules.outside(m.grid)[home.cells[0].y * m.grid.width + home.cells[0].x], 'and the castle is enclosed again');
+  console.log(bad ? bad + ' HOLE CHECKS FAILED' : 'holes ok (' + open.count + ' hole(s) found, closed in ' + guard + ' squares)'); if (bad) process.exitCode = 1; }
+
+// every phase has music (a missing one threw in the page and stopped the game: found by a real run, 12-23)
+{ bad = 0; let ok = true; const { musicFor } = await import('../app/soundbank.js'), { Screen } = await import('../core/index.js');
+  for (const [name, v] of Object.entries(Phase)) { try { musicFor({ screen: Screen.Playing, demo: false, attract: false, phase: v, boss: false }); } catch (e) { ok = false; check(false, 'no music for phase ' + name + ': ' + e.message); } }
+  console.log(ok ? 'music ok for every phase' : 'MUSIC CHECK FAILED'); if (!ok) process.exitCode = 1; }
