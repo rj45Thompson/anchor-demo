@@ -57,7 +57,7 @@ export function buildHall(V, root, {high}) {
   const ct = tex(ROOM === 'puzzle' ? flat(PARTY ? BEACH.floor : PASTEL.floor) : ROOM === 'quake' ? flat(STONE.floor) : ROOM === 'school' ? labFloor(canvas, high ? 1024 : 512) : carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
   const QB = ROOM === 'quake' ? SHELL_BACK : 0;   // the Quake room: the flat wall and floor stand behind its Tripo stone panels and flagstones (quakeroom.js)
   const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: ROOM === 'puzzle' ? 0.04 : ROOM === 'quake' ? 0.03 : 0.1, roughness: 0.95, color: ROOM === 'quake' || ROOM === 'puzzle' ? 0xffffff : 0xb4aed0}), 0, ROOM === 'quake' ? -SHELL_DOWN : 0, midZ);
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = high;
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = high; floor.name = 'floor'; const boxFrom = group.children.length;   // (the Party Room drops everything after this up to its sign: it is an open beach)
   if (ROOM === 'hall') { const im = new Image();   // the printed carpet (SOURCES.txt), into the same texture; the drawn one stands until it is in
     im.onload = () => { ct.image.getContext('2d').drawImage(im, 0, 0, ct.image.width, ct.image.height); ct.needsUpdate = true; };
     im.src = new URL('./arcade-carpet.webp', import.meta.url).href; }
@@ -105,6 +105,7 @@ export function buildHall(V, root, {high}) {
   const big = SMALL ? [8.4, 2.1, 6.55] : [10.4, 2.6, 7.75];
   spill(13, 5, VIO, 0, big[2] - 0.25, HALL.back + 0.14, 0, 0.3);
   add(new T.PlaneGeometry(big[0], big[1]), ROOM === 'puzzle' ? sign(PARTY ? 'PARTY' : CAMERA ? 'CAMERA' : 'PUZZLE', PUZZLE_NEON.PINK, 8.4, 2.1, 205) : ROOM === 'quake' ? sign('QUAKE', QUAKE_NEON.PINK, 8.4, 2.1, 205) : ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, big[2], HALL.back + 0.2);
+  if (PARTY) for (let i = group.children.length - 1; i >= boxFrom; i--) group.remove(group.children[i]);
   // the zones: a neon name on the wall over each group of machines (and on the side wall where a zone goes round the corner)
   if (ROOM === 'hall') {
     const hue = {featured: GOLD, party: PINK, classic: GOLD, new: CYAN, back: VIO}, names = {featured: 'FEATURED', ...ZONES}, groups = {};
@@ -128,7 +129,7 @@ export function buildHall(V, root, {high}) {
   for (const DOOR of DOORS) {
     const dc = '#' + DOOR.cab.color.toString(16).padStart(6, '0'), dg = new T.Group(); dg.position.set(DOOR.x, 0, DOOR.z); dg.rotation.y = DOOR.yaw; doors.push([DOOR, dg]);
     const dadd = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); dg.add(m); return m; };
-    const frameMat = new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.4, metalness: 0.6});
+    const frameMat = PARTY ? new T.MeshStandardMaterial({color: 0x7a5230, roughness: 0.9, metalness: 0}) : new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.4, metalness: 0.6});   // the Party Room's way back is a wooden gate
     for (const k of [-1, 1]) { dadd(new T.BoxGeometry(0.2, DOOR.h, 0.3), frameMat, k * 0.9, DOOR.h / 2, 0); dadd(new T.BoxGeometry(0.05, DOOR.h, 0.05), lit(dc), k * 0.78, DOOR.h / 2, 0.14); }
     dadd(new T.BoxGeometry(2.0, 0.22, 0.3), frameMat, 0, DOOR.h, 0); dadd(new T.BoxGeometry(1.56, 0.05, 0.05), lit(dc), 0, DOOR.h - 0.14, 0.14);
     const way = tex(canvas(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, dc); gr.addColorStop(1, '#05030e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
@@ -151,7 +152,7 @@ export function buildHall(V, root, {high}) {
 
   /* the edge of the floor players walk on: a thin lit strip in the carpet */
   if (ROOM === 'hall') { const w = WALK.x * 2, z = WALK.z0 - 0.25, strip = add(new T.PlaneGeometry(w, 0.09), lit(CYAN), 0, 0.012, z); strip.rotation.x = -Math.PI / 2; const g = spill(w * 1.03, 1.0, CYAN, 0, 0.014, z, 0, 0.25); g.rotation.x = -Math.PI / 2; }
-  for (const s of [-1, 1]) { const strip = add(new T.PlaneGeometry(0.09, 12), lit(CYAN), s * 3.0, 0.012, 5.6); strip.rotation.x = -Math.PI / 2; const g = spill(1.0, 12.6, CYAN, s * 3.0, 0.014, 5.6, 0, 0.25); g.rotation.x = -Math.PI / 2; }
+  if (!PARTY) for (const s of [-1, 1]) { const strip = add(new T.PlaneGeometry(0.09, 12), lit(CYAN), s * 3.0, 0.012, 5.6); strip.rotation.x = -Math.PI / 2; const g = spill(1.0, 12.6, CYAN, s * 3.0, 0.014, 5.6, 0, 0.25); g.rotation.x = -Math.PI / 2; }
 
   let labTick = null, live = null;
   if (ROOM === 'school') { live = new T.Group(); live.name = 'lab-live'; labTick = dressLab({T, load: (file) => loadOnce(V, new URL('./models/' + file, import.meta.url).href), camera: V.camera, scene: V.scene, place: (file, h, x, y, z, yaw) => loadOnce(V, new URL('./models/' + file, import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('lab prop ' + file + ' did not load', e)), add, tex, canvas, lit, spill, live, high, HALL}); }
@@ -164,7 +165,7 @@ export function buildHall(V, root, {high}) {
   if (ROOM === 'puzzle') { live = new T.Group(); live.name = 'puzzle-live';
     const place = (file, h, x, y, z, yaw) => loadOnce(V, new URL(file.startsWith('../') ? file + '.glb' : './decor/' + file + '.glb', import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('puzzle room: ' + file + ' did not load', e));
     labTick = PARTY ? null : dressPuzzle(CAMERA ? {T, live, posters: CAMERA_POSTERS} : {T, live});
-    if (PARTY) import('./partyroom.js').then((m) => m.dressParty({T, live, add, tex, canvas, high, HALL, place})).then((tick) => { labTick = tick || null; });   // the beach: loaded only when you are in this room
+    if (PARTY) import('./partyroom.js').then((m) => m.dressParty({T, V, live, floor: group.getObjectByName('floor'), high, HALL, place})).then((tick) => { labTick = tick || null; });   // the beach: loaded only when you are in this room
     for (const [file, h, x, z, yaw] of CAMERA || PARTY ? [] : PUZZLE_PIECES) place(file, h, x, 0, z, yaw);
   }
   mergeStatic(T, group, [group]);
@@ -212,12 +213,13 @@ export function createMood(V, ORG) {
   return {
     wear() {
       if (!saved) saved = snap();
-      const lab = ROOM === 'school', cave = ROOM === 'quake', cute = ROOM === 'puzzle';
+      const lab = ROOM === 'school', cave = ROOM === 'quake', cute = ROOM === 'puzzle' && !PARTY, beach = PARTY;
       hemi.color.set(cute ? 0xffffff : lab ? 0xa8ffd0 : cave ? 0xd0ccc8 : 0x9d8cff); hemi.groundColor.set(cute ? 0xe6d0f0 : lab ? 0x10301c : cave ? 0x1c1a18 : 0x35123a); hemi.intensity = cute ? 0.75 : cave ? 1.3 : 1.0;
-      key.color.set(0xfff0e0); key.intensity = cute ? 0.9 : 1.5;
-      fill.color.set(cute ? 0xffd9f0 : lab ? 0x8dff6a : cave ? 0xffb070 : 0xff6ad5); fill.intensity = 0.8;
+      if (beach) { hemi.color.set(0xfff1d6); hemi.groundColor.set(0xf0c690); hemi.intensity = 1.35; }
+      key.color.set(beach ? 0xffd9a0 : 0xfff0e0); key.intensity = beach ? 1.9 : cute ? 0.9 : 1.5;
+      fill.color.set(beach ? 0xffc890 : cute ? 0xffd9f0 : lab ? 0x8dff6a : cave ? 0xffb070 : 0xff6ad5); fill.intensity = 0.8;
       key.position.set(ORG[0] - 5, ORG[1] + 13, ORG[2] + 12); key.target.position.set(ORG[0], ORG[1], ORG[2] - 2); key.target.updateMatrixWorld();
-      scene.fog.color.set(cute ? 0xf2b6dc : lab ? 0x04100b : cave ? 0x0d0805 : 0x0b0718); scene.fog.near = cute ? 70 : lab || cave ? 30 : 44; scene.fog.far = cute ? 200 : lab || cave ? 90 : 120;
+      scene.fog.color.set(beach ? 0xf4d8b0 : cute ? 0xf2b6dc : lab ? 0x04100b : cave ? 0x0d0805 : 0x0b0718); scene.fog.near = beach ? 60 : cute ? 70 : lab || cave ? 30 : 44; scene.fog.far = beach ? 170 : cute ? 200 : lab || cave ? 90 : 120;
     },
     off() {
       if (!saved) return;

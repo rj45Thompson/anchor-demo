@@ -116,7 +116,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function strollers(dt) {
     // phone-speed: LOW walks one stroller (each is a skinned, animated hero)
     // 12-23: no stroller stops at the featured cabinet or its neighbours (x within 4), nor stands within 1.8 m of you: the start view is yours
-  if (!crowd) crowd = makeCrowd({n: DETAIL === 'low' ? 1 : 2, doors: (PLACED.some((x) => Math.abs(x.front.x) > 4) ? PLACED.filter((x) => Math.abs(x.front.x) > 4) : PLACED).map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+  if (!crowd) crowd = makeCrowd({n: PARTY ? 0 : DETAIL === 'low' ? 1 : 2, doors: (PLACED.some((x) => Math.abs(x.front.x) > 4) ? PLACED.filter((x) => Math.abs(x.front.x) > 4) : PLACED).map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
     crowd.step(dt);
     for (const b of crowd.list) {
       let o = b.o;
@@ -365,6 +365,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     let C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
     cam.fov = 42 + 20 * up;
     let ex = fx, ez = dz, lookX = null;
+    if (PARTY) { C = {y: 8.6 + 1.0 * up - 1.2 * short, z: 13.0 + 1.6 * up - 2.0 * short, ly: 1.2, lz: -2.4}; ex = px * 0.25; ez = 0; cam.fov = 50 + 12 * up; }   // the Party Room (12-23): the whole half circle in view, the player small in front of it
     if (ROOM === 'hall') {
       // the hall's camera (RJ 12-17 "more zoomed in and theatrical"): low, over the player's shoulder. Walking up to a machine eases it in to frame
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.

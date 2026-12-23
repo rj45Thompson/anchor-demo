@@ -292,3 +292,8 @@ body:not(.desk) .card.lobby .lparty.open h3::before{inset:9px auto 9px 0;width:2
 body:not(.desk) .card.lobby .lparty.open #lFind,body:not(.desk) .card.lobby .lparty.open #lNow,body:not(.desk) .card.lobby .lparty.open #lShare{display:block}
 body:not(.desk) .card.lobby kbd{display:none}
 @media (max-height:500px){body:not(.desk) .card.lobby .lparty{top:max(10px,env(safe-area-inset-top))!important}}
+
+/* the Party Room (12-23): plank signs instead of the gold labels, no glow */
+body.partyroom .hlabel,body.partyroom .hlabel.boss,body.partyroom .hlabel.on{background:#8a5a2b;border:2px solid #4a2e14;border-radius:2px;color:#fff3d0;box-shadow:none;text-shadow:0 1px 0 #4a2e14}
+body.partyroom .hlabel[data-sub]:not([data-sub=""])::after{color:#ffe7b0}
+body.partyroom .hlabel.on{background:#a8743f;border-color:#fff3d0}

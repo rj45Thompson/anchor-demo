@@ -49,5 +49,12 @@ export function dressPuzzle({T, live, posters = POSTERS}) {
       const b = new T.Mesh(new T.BoxGeometry(w, hh, 0.14), frame); b.position.set(x, y, 0.05); g.add(b);
     }
   }
+  if (posters === CAMERA_POSTERS) {   // Ring Roll and Rim Riot moved to the Party Room (12-23): a sign says so
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const g = cv.getContext('2d');
+    g.fillStyle = '#7a4a22'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff3d0'; g.font = '900 78px "Space Grotesk", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('RIM RIOT, RING ROLL:', 512, 90, 960); g.fillText('PARTY ROOM', 512, 180, 960);
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
+    const sg = new T.Mesh(new T.PlaneGeometry(4.4, 1.1), new T.MeshBasicMaterial({map: t})); sg.position.set(-9.2, 1.6, -5.6); sg.rotation.y = 0.5; live.add(sg);
+  }
   return null;
 }

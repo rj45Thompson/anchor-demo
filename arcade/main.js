@@ -44,6 +44,7 @@ const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room'))
 if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
 function start() {
+  if (PARTY) document.body.classList.add('partyroom');
   let view;
   // a player whose browser cannot draw 3D is told so, never left on LOADING; the games themselves are still one tap away
   try { view = createView($('#view'), {stage: false}); } catch (e) {
