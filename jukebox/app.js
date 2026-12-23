@@ -1854,5 +1854,6 @@ window.jukebox = app;
 boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.message}`; });
 
 // ?short=1: straight into the first song and ends it after 28 s, for finishing tests (emu session)
+window.__jb = app;   // for the browser tests
 var SHORT = /[?&]short=1/.test(location.search);
-if (SHORT) { const w = setInterval(() => { if (!els.maction.disabled && app.backend && !app.running && !app.starting) { clearInterval(w); setTimeout(() => els.maction.click(), 600); } }, 300); }
+if (SHORT) { const w = setInterval(() => { if (!els.maction.disabled && app.backend && !app.running && !app.starting) { clearInterval(w); setTimeout(() => els.maction.click(), 3000); } }, 300); }
