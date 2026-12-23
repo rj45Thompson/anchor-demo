@@ -963,6 +963,7 @@ function adoptStage() {
   app.stage.setDrums(drumHits());
   els.band.hidden = false;
   els.bandnote.textContent = "";
+  app.pic.fade();
   idleBand();
 }
 
@@ -1039,6 +1040,7 @@ async function loadRoadSong(m) {
 }
 
 async function loadBand() {
+  app.pic.menu();
   try {
     const duetCredits = await (await fetch("songs/duet/audio/credits.json")).json();
     const credits = [...await (await fetch("models/credits.json")).json(), ...(app.music || []), ...duetCredits];
