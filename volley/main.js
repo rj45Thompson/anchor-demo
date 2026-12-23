@@ -496,7 +496,7 @@ function menuItems() {
 function menuLayout() {
   const items = menuItems(), n = items.length;
   let top, avail;
-  const logoH = Math.min(H * (portrait ? 0.26 : 0.4), W * (portrait ? 0.95 : 0.42) * 0.47);
+  const logoH = Math.min(H * (portrait ? 0.26 : 0.33), W * (portrait ? 0.95 : 0.42) * 0.47);
   if (screen === 'title') { top = portrait ? H * 0.12 + logoH : logoH + H * 0.015; avail = H - top - 6; }
   else if (screen === 'online') { top = H * (portrait ? 0.56 : 0.62); avail = H * 0.99 - top; }
   else if (champs() && portrait) { top = H * 0.7; avail = H * 0.97 - top; }
