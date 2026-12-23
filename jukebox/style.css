@@ -597,3 +597,6 @@ body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* 
 }
 
 .pausewho { font-size: clamp(16px, 2.6vw, 26px); color: var(--ink); max-width: 80vw; text-align: center; margin: 0 0 14px; line-height: 1.25; }
+
+.soundgate { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); z-index: 60; width: min(86vw, 900px); text-align: center; padding: 14px 20px; font-weight: 700; letter-spacing: .08em; font-size: clamp(20px, 4.2vw, 46px); line-height: 1.15; color: #fff; background: rgba(8,10,24,.82); border: 3px solid #ffd23c; box-shadow: 0 0 40px rgba(255,210,60,.35); pointer-events: none; }
+.soundgate[hidden] { display: none; }

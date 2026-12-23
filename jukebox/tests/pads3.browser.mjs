@@ -9,6 +9,7 @@ import { dirname, join, extname, normalize } from "node:path";
 const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW, "x.js")).href : import.meta.url);
 let pw; try { pw = require("playwright-core"); } catch { pw = require("playwright"); }
 const PADS = Number(process.argv[2] || 3);
+const BLOCKED = !!process.env.BLOCKED;   // BLOCKED=1: the browser keeps sound off until a tap, and only fake pads play (no tap ever comes)
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -17,9 +18,13 @@ const server = createServer(async (req, res) => {
 }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
 const base = `http://127.0.0.1:${server.address().port}`;
-const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: BLOCKED ? ["--autoplay-policy=document-user-activation-required"] : ["--autoplay-policy=no-user-gesture-required"] });
 const page = await browser.newPage({ viewport: { width: 915, height: 412 }, hasTouch: true });
 const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+if (BLOCKED) await page.addInitScript(() => {   // what a browser does with no tap yet: contexts start suspended and resume() never answers
+  const AC = window.AudioContext;
+  window.AudioContext = class extends AC { constructor(...a) { super(...a); this.suspend(); } resume() { return new Promise(() => {}); } };
+});
 await page.addInitScript((n) => {
   window.__pads = Array.from({ length: n }, (_, i) => ({ index: i, id: "Fake pad " + i, connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, b) => ({ pressed: b === 0, value: b === 0 ? 1 : 0 })) }));
   navigator.getGamepads = () => window.__pads;
@@ -31,6 +36,9 @@ await page.goto(`${base}/jukebox/?short=1&stage=keep`);
 const results = () => page.evaluate(() => !document.getElementById("results").hidden);
 await page.waitForTimeout(2500);
 const seatsAtStart = await page.evaluate(() => document.querySelectorAll("#seatlist li:not(.empty)").length);
+if (BLOCKED) {
+  await page.waitForFunction(() => { const g = document.getElementById("soundgate"); return g && !g.hidden; }, null, { timeout: 30000 }).then(() => check("blocked audio: the TV asks for a tap or key in large type", true), () => check("blocked audio: the TV asks for a tap or key in large type", false));
+}
 // pause with pad 2, drop pad 2, resume with pad 1: the TV must say it is paused and how to go on, and any pad can resume
 if (PADS >= 2) {
   await page.waitForFunction(() => window.__jb && window.__jb.running && window.__jb.audio && window.__jb.audio.now() > 3, null, { timeout: 60000 });
@@ -41,7 +49,6 @@ if (PADS >= 2) {
   check("a pad's Start pauses and the TV says how to go on", st.paused && st.shown && /Start or A on any controller/.test(st.text), JSON.stringify(st.text));
   await page.evaluate(() => { window.__pads[1].connected = false; });
   await page.waitForTimeout(1500);
-await page.keyboard.press("KeyZ");   // ?short=1 waits for a first tap or key (the browser keeps audio silent until one)
   check("still paused after the pad that paused drops out", await page.evaluate(() => window.__jb.paused), "");
   await press(0); await page.waitForTimeout(400); await release(0);
   await page.waitForTimeout(800);

@@ -747,7 +747,13 @@ async function startSong(live = null) {
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
   if (app.audio.setBpm) app.audio.setBpm(app.song.bpm);
-  if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN);
+  const gate = document.getElementById("soundgate"), ctxA = app.audio === (live && live.audio) ? null : (riding ? app.track.ctx : app.bundle.ctx);
+  const wake = () => { try { ctxA && ctxA.resume(); } catch { /* ok */ } };
+  const onWait = (on) => {
+    if (gate) gate.hidden = !on;
+    for (const ev of ["pointerdown", "keydown", "touchend", "click"]) on ? addEventListener(ev, wake, true) : removeEventListener(ev, wake, true);
+  };
+  if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN, onWait);
   if (app.stage) {
     app.stage.setTempo(app.song.bpm);
     app.stage.setSound(app.audio.levels ? () => app.audio.levels() : null);
@@ -1859,10 +1865,4 @@ boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.
 window.__jb = app;   // for the browser tests
 var SHORT = /[?&]short=1/.test(location.search);
 if (SHORT) { const w = setInterval(() => { if (!els.maction.disabled && app.backend && !app.running && !app.starting) { clearInterval(w);
-  const go = () => setTimeout(() => els.maction.click(), 3000);
-  // a browser keeps the audio silent until a tap or key: without one the song clock never starts, so wait for the first (the button says so)
-  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
-    els.maction.textContent = "Tap to start";
-    const once = () => { removeEventListener("pointerdown", once, true); removeEventListener("keydown", once, true); go(); };
-    addEventListener("pointerdown", once, true); addEventListener("keydown", once, true);
-  } else go(); } }, 300); }
+  setTimeout(() => els.maction.click(), 3000); } }, 300); }

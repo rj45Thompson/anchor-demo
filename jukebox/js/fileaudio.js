@@ -41,7 +41,7 @@ export function createFileAudio(ctx, buffer) {
   master.connect(ear);
   const bins = new Uint8Array(ear.frequencyBinCount);
   const band = (from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += bins[i]; return sum / ((to - from) * 255); };
-  let src = null, startedAt = null;
+  let src = null, startedAt = null, wall = null;   // wall: the song runs on the wall clock, silent, when the browser never lets the sound start
   for (const f of ["miss.mp3", "cheer.wav"]) sample(ctx, f);   // fetched before the first note needs them
   chickenList.then((clips) => { for (const f of new Set(clips.map((c) => c.file))) sample(ctx, f); });
   // ---- reactive accompaniment: layers that grow with the lead player's streak ----
@@ -100,9 +100,19 @@ export function createFileAudio(ctx, buffer) {
     layersOn() { return !layerMute(); },
     setLayersOn(on) { try { localStorage.setItem("jb-layers", on ? "on" : "off"); } catch { /* private mode */ } setLayers(); },
     levels() { ear.getByteFrequencyData(bins); return { bass: band(0, 4), high: band(40, 140) }; },
-    now() { return startedAt === null ? 0 : ctx.currentTime - startedAt; },
-    async start(fromSongTime = 0) {
-      await ctx.resume();
+    now() { if (wall) return (wall.pausedAt ?? performance.now()) / 1000 - wall.t0 + wall.from; return startedAt === null ? 0 : ctx.currentTime - startedAt; },
+    silent() { return !!wall; },
+    // onWait(true) while the browser keeps the sound off until somebody touches the page (a TV nobody touches, a phone press does not count);
+    // onWait(false) when it is on, or when 10 s have passed and the song runs on the normal clock without sound, so a room never hangs
+    async start(fromSongTime = 0, onWait = null) {
+      const resumed = ctx.resume();
+      if (ctx.state !== "running") await Promise.race([resumed, new Promise((r) => setTimeout(r, 200))]);
+      if (ctx.state !== "running") {
+        if (onWait) onWait(true);
+        const ok = await Promise.race([resumed.then(() => true), new Promise((r) => setTimeout(() => r(false), 10000))]);
+        if (onWait) onWait(false);
+        if (!ok || ctx.state !== "running") { wall = { t0: performance.now() / 1000, from: fromSongTime, pausedAt: null }; return; }
+      }
       const at = ctx.currentTime + 0.08;
       startedAt = at - fromSongTime;
       src = ctx.createBufferSource();
@@ -115,12 +125,12 @@ export function createFileAudio(ctx, buffer) {
     stop() {
       try { if (src) src.stop(); } catch { /* already stopped */ }
       src = null;
-      startedAt = null;
+      startedAt = null; wall = null;
       stopLayers();
       if (padOn) { padOn = false; try { pads.forEach((o) => o.stop(ctx.currentTime + 0.5)); } catch { /* ok */ } }
     },
-    async pause() { if (ctx.state === "running") await ctx.suspend(); },
-    async resume() { if (ctx.state === "suspended") await ctx.resume(); },
+    async pause() { if (wall) { wall.pausedAt = performance.now(); return; } if (ctx.state === "running") await ctx.suspend(); },
+    async resume() { if (wall) { if (wall.pausedAt !== null) { wall.t0 += (performance.now() - wall.pausedAt) / 1000; wall.pausedAt = null; } return; } if (ctx.state === "suspended") await ctx.resume(); },
     sfx(kind) {
       if (ctx.state !== "running") return;
       if (kind === "miss" && chickens && chickens.clips.length) {
