@@ -39,7 +39,7 @@ function layout() {
 const slotAng = (i, n) => -Math.PI / 2 + i / n * Math.PI * 2;
 function nodePos(nd) { let a = nd.ang, rad = geo.rr; if (shuf.t < 1) { const e = ease(shuf.t); a = nd.ang + (nd.fromAng - nd.ang + Math.PI * 2) * (1 - e); rad *= 1 - .24 * Math.sin(Math.PI * e); } return { x: geo.cx + Math.cos(a) * rad, y: geo.cy + Math.sin(a) * rad }; }
 const cellXY = (x, y) => ({ x: geo.ox + x * (geo.cs + geo.gap) + geo.cs / 2, y: geo.oy + y * (geo.cs + geo.gap) + geo.cs / 2 });
-const bubbleY = () => geo.cy - geo.R - 44, bonusPos = () => ({ x: port ? W - 70 : W - 26, y: geo.top + 22 });
+const bubbleY = () => geo.cy - geo.R - 44, bonusPos = () => ({ x: port ? W - 70 : W - 40, y: port ? geo.top + 22 : Math.max(geo.top + 22, 104) });
 function bubbleLetterPos(w) { const sp = 34 * .95, tw = w.length * sp; return [...w].map((c, i) => ({ x: geo.cx - tw / 2 + sp * (i + .5), y: bubbleY() })); }
 
 // ---------- game flow ----------
@@ -81,7 +81,7 @@ const curWord = () => path.length ? path.map(i => nodes[i].ch).join('') : typed;
 // ---------- input ----------
 function nodeAt(x, y) { let b = -1, bd = geo.hit; const last = path.length ? nodePos(nodes[path[path.length - 1]]) : null, dl = last ? Math.hypot(last.x - x, last.y - y) : 1e9; for (let i = 0; i < nodes.length; i++) { const p = nodePos(nodes[i]), d = Math.hypot(p.x - x, p.y - y); if (d < bd && (path.includes(i) || d < dl - geo.sp * .1)) { bd = d; b = i; } } return b; }
 function walk(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(d / (geo.lr * .35))); for (let s = 1; s <= steps; s++) { const i = nodeAt(x0 + (x1 - x0) * s / steps, y0 + (y1 - y0) * s / steps); if (i < 0) continue; const k = path.indexOf(i); if (k < 0) { path.push(i); nodes[i].sc = 1.5; S.tick(path.length - 1); bubble.pop = 1; } else if (k === path.length - 2) { path.pop(); S.back(); bubble.pop = .6; } } }
-const btn = () => ({ shuf: { x: geo.cx, y: geo.cy, r: geo.R * .26 }, hint: (() => { const r = Math.max(26, geo.R * .17); return port ? { x: Math.max(r + 8, geo.cx - geo.R * .98), y: Math.min(H - r - 10, geo.cy + geo.R * .86), r } : { x: Math.max(r + 8, geo.cx - geo.R * 1.16), y: Math.min(H - r - 10, geo.cy + geo.R * .82), r }; })(), mute: { x: W - 28, y: 28, r: 20 }, menu: { x: 28, y: 28, r: 22 } });
+const btn = () => ({ shuf: { x: geo.cx, y: geo.cy, r: geo.R * .26 }, hint: (() => { const r = Math.max(34, geo.R * .2); return port ? { x: Math.max(r + 8, geo.cx - geo.R * .98), y: Math.min(H - r - 10, geo.cy + geo.R * .86), r } : { x: Math.max(r + 8, geo.cx - geo.R * 1.16), y: Math.min(H - r - 10, geo.cy + geo.R * .82), r }; })(), mute: { x: W - 36, y: 36, r: 27 }, menu: { x: 36, y: 36, r: 28 } });
 function buttonAt(x, y) { const b = btn(); for (const k in b) if (Math.hypot(x - b[k].x, y - b[k].y) <= b[k].r + 6) return k; return null; }
 function pos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; }
 cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (ptr !== null || !G || paused) return; const p = pos(e), bt = buttonAt(p.x, p.y), i = over || bt ? -1 : nodeAt(p.x, p.y); if (bt) { ptr = e.pointerId; downBtn = bt; try { cv.setPointerCapture(e.pointerId); } catch (x) { } return; } if (i < 0) return;
