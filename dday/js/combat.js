@@ -350,7 +350,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         const fl = g.userData.flash, flash = this.forceGlint ?? glintFlash(clock, e.ph);
         fl.material.opacity = far * flash * glintK;
         fl.visible = fl.material.opacity > 0.02 && e.state !== 'down';
-        fl.scale.setScalar(PLAIN ? 0.05 * (0.55 + 0.45 * flash) : Math.min(0.05 * (0.55 + 0.45 * flash), Math.max(0.004, planeW * 0.5)));
+        fl.scale.setScalar(0.05 * (0.55 + 0.45 * flash));   // the canopy flash is a deliberate signal and keeps its size; only the exhaust glow is capped
         g.position.fromArray(e.p);
         v.fromArray(e.v);
         if (v.lengthSq() > 1) g.lookAt(p.copy(g.position).sub(v));

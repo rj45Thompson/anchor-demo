@@ -77,7 +77,7 @@
     "sever-5.mp3",
     "sever-6.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.05
   },
   "head": {
@@ -88,7 +88,7 @@
     "head-4.mp3",
     "head-5.mp3"
    ],
-   "gain": 1.0,
+   "gain": 0.708,
    "pitch": 0.04
   },
   "burst": {
@@ -97,7 +97,7 @@
     "burst-2.mp3",
     "burst-3.mp3"
    ],
-   "gain": 1.0,
+   "gain": 0.708,
    "pitch": 0.04,
    "verb": 0.25
   },
@@ -122,7 +122,7 @@
     "bite-3.mp3",
     "bite-4.mp3"
    ],
-   "gain": 1.0,
+   "gain": 0.708,
    "pitch": 0.04
   },
   "cantor.idle": {
@@ -145,7 +145,7 @@
     "cantor-jump-3.mp3",
     "cantor-jump-4.mp3"
    ],
-   "gain": 0.95,
+   "gain": 0.673,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.45,
@@ -158,7 +158,7 @@
     "cantor-lunge-3.mp3",
     "cantor-lunge-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.055,
    "bus": "voice",
    "verb": 0.3,
@@ -184,7 +184,7 @@
     "cantor-die-3.mp3",
     "cantor-die-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.5,
@@ -210,7 +210,7 @@
     "warden-jump-3.mp3",
     "warden-jump-4.mp3"
    ],
-   "gain": 0.95,
+   "gain": 0.673,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.45,
@@ -223,7 +223,7 @@
     "warden-lunge-3.mp3",
     "warden-lunge-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.055,
    "bus": "voice",
    "verb": 0.3,
@@ -249,7 +249,7 @@
     "warden-die-3.mp3",
     "warden-die-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.5,
@@ -275,7 +275,7 @@
     "flayed-jump-3.mp3",
     "flayed-jump-4.mp3"
    ],
-   "gain": 0.95,
+   "gain": 0.673,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.45,
@@ -288,7 +288,7 @@
     "flayed-lunge-3.mp3",
     "flayed-lunge-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.055,
    "bus": "voice",
    "verb": 0.3,
@@ -314,7 +314,7 @@
     "flayed-die-3.mp3",
     "flayed-die-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.5,
@@ -340,7 +340,7 @@
     "bloated-jump-3.mp3",
     "bloated-jump-4.mp3"
    ],
-   "gain": 0.95,
+   "gain": 0.673,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.45,
@@ -353,7 +353,7 @@
     "bloated-lunge-3.mp3",
     "bloated-lunge-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.055,
    "bus": "voice",
    "verb": 0.3,
@@ -379,7 +379,7 @@
     "bloated-die-3.mp3",
     "bloated-die-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.5,
@@ -405,7 +405,7 @@
     "hollow-jump-3.mp3",
     "hollow-jump-4.mp3"
    ],
-   "gain": 0.95,
+   "gain": 0.673,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.45,
@@ -418,7 +418,7 @@
     "hollow-lunge-3.mp3",
     "hollow-lunge-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.055,
    "bus": "voice",
    "verb": 0.3,
@@ -444,7 +444,7 @@
     "hollow-die-3.mp3",
     "hollow-die-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.5,
@@ -470,7 +470,7 @@
     "gaunt-jump-3.mp3",
     "gaunt-jump-4.mp3"
    ],
-   "gain": 0.95,
+   "gain": 0.673,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.45,
@@ -483,7 +483,7 @@
     "gaunt-lunge-3.mp3",
     "gaunt-lunge-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.055,
    "bus": "voice",
    "verb": 0.3,
@@ -509,7 +509,7 @@
     "gaunt-die-3.mp3",
     "gaunt-die-4.mp3"
    ],
-   "gain": 0.9,
+   "gain": 0.637,
    "pitch": 0.045,
    "bus": "voice",
    "verb": 0.5,
@@ -602,7 +602,7 @@
     "jump-4.mp3",
     "jump-5.mp3"
    ],
-   "gain": 0.8,
+   "gain": 0.566,
    "pitch": 0.03,
    "max": 1
   },
@@ -612,7 +612,7 @@
     "blackout-2.mp3",
     "blackout-3.mp3"
    ],
-   "gain": 0.75,
+   "gain": 0.531,
    "pitch": 0.03,
    "max": 1
   },
@@ -640,7 +640,7 @@
     "dead-1.mp3",
     "dead-2.mp3"
    ],
-   "gain": 0.85,
+   "gain": 0.602,
    "pitch": 0.02,
    "max": 1
   },
@@ -681,7 +681,7 @@
    "files": [
     "freeze_cue-1.mp3"
    ],
-   "gain": 1.0,
+   "gain": 0.85,
    "pitch": 0,
    "vol": 0,
    "max": 1
@@ -690,7 +690,7 @@
    "files": [
     "go_cue-1.mp3"
    ],
-   "gain": 1.0,
+   "gain": 0.85,
    "pitch": 0,
    "vol": 0,
    "max": 1

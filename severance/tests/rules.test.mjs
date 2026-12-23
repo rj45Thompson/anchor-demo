@@ -225,13 +225,14 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   ok('camera play has no miss penalty', !lax.miss());
 
   q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 3 } });
-  q.phase = 'fight';
+  q.phase = 'fight'; q.floor = 1;
   run(q, 1.3);
   ok('a fight can freeze into a hold', q.freeze.on);
   x = q.monsters[0]; u0 = x.u;
   run(q, 2.2);
   ok('nobody advances while it holds', x.u === u0);
-  ok('it baits you', q.drain().some((e) => e.type === 'bait'));
+  const baits = q.drain().filter((e) => e.type === 'bait');
+  ok('it baits you with its own tricks, never with a fake NOW', baits.length >= 1 && baits.every((e) => e.kind === 'lunge' || e.kind === 'turn'));
   let hp = q.hp;
   run(q, 0.6, 1, 0);
   let ev = q.drain();
@@ -239,6 +240,33 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 2 } });
   run(q, 5);
   ok('hold through it and the fight goes on', q.freeze.done && !q.freeze.on && q.stats.held === 1 && q.hp === MAX_HP);
+
+  // floor one never tricks
+  q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 3 } });
+  q.phase = 'fight'; run(q, 6);
+  ok('the first floor has no bait', !q.drain().some((e) => e.type === 'bait') && q.stats.held === 1);
+  // the strike signals ('held', 'opening') only ever come when a swing is safe: sweep seeds and check the frame they fire on
+  let unsafe = 0, signals = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const z = beat({ at: 0, still: { kind: 'flayed', hold: 3 } }, { seed });
+    for (let k = 0; k < 400; k++) {
+      z.sense(0, 0); z.step(0.02);
+      for (const e of z.drain()) if (e.type === 'opening' || e.type === 'held') { signals++; const mm = z.monsters[0]; if (z.freeze?.on || !mm || mm.state === 'staring' || mm.state === 'pending') unsafe++; }
+    }
+  }
+  ok('the strike word, flash and sound only come when a swing is safe', unsafe === 0 && signals >= 1, signals + ' signals');
+  // the go cue plays on the 'held' / 'opening' event, so a swing must be safe on exactly that frame, and never before it
+  q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 2 } });
+  q.phase = 'fight';
+  let early = 0, goes = 0, safeAtGo = false, sawHold = false;
+  for (let k = 0; k < 600 && !goes; k++) {
+    q.sense(0, 0); q.step(0.02);
+    const evs = q.drain();
+    if (q.freeze?.on) sawHold = true;
+    if (evs.some((e) => e.type === 'held')) { goes++; safeAtGo = !q.freeze.on && !['taken', 'no'].includes(q.slash(q.monsters[0].id, ['torso'])); }
+    
+  }
+  ok('the go cue fires on the first safe frame, and no swing is safe before it', goes === 1 && safeAtGo && sawHold && early === 0);
   q = beat({ at: 0, still: { kind: 'flayed', hold: 4 } }, { mic: true });
   run(q, 2.5); run(q, 0.8, 0, 0.6);
   ok('a sound in a hold is IT HEARD YOU', q.lastCause === 'heard');

@@ -420,6 +420,7 @@ export class Lens {
   }
 
   // the edge of the blade, for the length of a blink
+  bump(k = 1) { this.flash = Math.max(this.flash || 0, k); }
   blade(a, b) { this.blades.push({ a: [...a], b: [...b], t: 0 }); }
 
   clear() { this.drops = []; this.blades = []; this.hurt = 0; this.dark = 0; }
@@ -444,13 +445,15 @@ export class Lens {
     for (let i = this.blades.length - 1; i >= 0; i--) {
       const s = this.blades[i];
       s.t += dt;
-      if (s.t > 0.24) { this.blades.splice(i, 1); continue; }
-      const k = 1 - s.t / 0.24, dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, wd = Math.min(w, h) * 0.014 * k;
+      if (s.t > 0.36) { this.blades.splice(i, 1); continue; }
+      const k = 1 - s.t / 0.36, dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, wd = Math.min(w, h) * 0.032 * k;
       const gr = g.createLinearGradient(s.a[0], s.a[1], s.b[0], s.b[1]);
       gr.addColorStop(0, 'rgba(220,230,240,0)'); gr.addColorStop(0.75, `rgba(230,238,245,${0.75 * k})`); gr.addColorStop(1, `rgba(255,255,255,${0.95 * k})`);
-      g.fillStyle = gr;
+      g.fillStyle = gr; g.shadowColor = `rgba(190,225,255,${0.9 * k})`; g.shadowBlur = Math.min(w, h) * 0.03;
       g.beginPath(); g.moveTo(s.a[0], s.a[1]); g.lineTo(s.a[0] + dx * 0.7 + nx * wd, s.a[1] + dy * 0.7 + ny * wd); g.lineTo(s.b[0], s.b[1]); g.lineTo(s.a[0] + dx * 0.7 - nx * wd, s.a[1] + dy * 0.7 - ny * wd); g.closePath(); g.fill();
     }
+    g.shadowBlur = 0; g.shadowColor = 'rgba(0,0,0,0)';
+    if (this.flash > 0.01) { g.fillStyle = `rgba(255,245,235,${this.flash * 0.35})`; g.fillRect(0, 0, w, h); this.flash *= Math.exp(-dt * 12); }
     const low = 5 - hp, beat = low >= 3 ? 0.22 + 0.16 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 6) : low * 0.05;
     const red = Math.max(this.hurt * (this.reduce ? 0.45 : 0.8), beat);
     const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);

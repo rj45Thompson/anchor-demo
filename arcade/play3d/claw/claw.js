@@ -81,6 +81,7 @@ const neonMats = [0xff4fa8, 0x4fe0ff].map((c) => new T.MeshBasicMaterial({color:
 for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const tube = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1.5 - k * 0.3, 8), neonMats[(k + (sx > 0)) % 2]); tube.position.set(sx * (0.95 + k * 0.42), 0.95 - k * 0.1, -0.5 - k * 0.15); scene.add(tube);   // side neon so a landscape screen has something beside the machine
   const gl = new T.Mesh(new T.PlaneGeometry(0.5, 1.9 - k * 0.3), new T.MeshBasicMaterial({map: glowTex, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, color: (k + (sx > 0)) % 2 ? 0x4fe0ff : 0xff4fa8})); gl.position.copy(tube.position); gl.position.z += 0.02; scene.add(gl); }
 const claw = {x: 0.12, z: 0, y: REST, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0};
+let clockHeld = new URLSearchParams(location.search).has('hold');   // Grab Night's count-in holds the 30 s aim clock until GO (release())
 let drops = 0, state = 'aim', st = 0, timer = 30, won = 0, held = null, grip = 0, slipAt = 1e9, side = 0, camK = 0;
 let tokenRound = false, sk = null, fate = null, skillT = null, zk = 0, shake = 0, secretLoading = false;   // the skill grab: its rules (skill.js), what the grab is decided to do, the prize it is on, the zoom 0..1, the fail rattle
 const input = stick(), camLook = new T.Vector3(), zf = new T.Vector3(), zd = new T.Vector3(), zp = new T.Vector3();
@@ -198,7 +199,7 @@ loop((dt, now) => {
   let tx = 0, tz = 0;
   if (state === 'aim') {
     if (side) { tx = k.y * sp; tz = -k.x * sp; } else { tx = k.x * sp; tz = k.y * sp; }
-    timer -= dt; if (timer <= 0) drop();
+    if (!clockHeld) timer -= dt; if (timer <= 0) drop();
   }
   claw.vx += (tx - claw.vx) * Math.min(1, dt * 9); claw.vz += (tz - claw.vz) * Math.min(1, dt * 9);
   if (state === 'down') {
@@ -281,6 +282,7 @@ loop((dt, now) => {
   cam.lookAt(camLook);
   r.render(scene, cam);
 });
+window.__claw.release = () => { clockHeld = false; };
 window.__claw.api = {cam, claw, prizes, drop, set(x, z) { claw.x = x; claw.z = z; claw.vx = claw.vz = 0; }, get held() { return held; }, get grip() { return grip; }, act, dealSecret, get sk() { return sk; }, get skillOn() { return !SK.box.hidden; }};
 // a first-time visitor gets 3 FREE fake tokens, once (coins.js wallet, no money anywhere) so the mash and the wheel show; a returning player at 0 keeps the free grab
 const FREE_KEY = 'anchor-claw-free-v1', FREE = 3; let firstVisit = false;

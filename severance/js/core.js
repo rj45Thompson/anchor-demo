@@ -219,9 +219,10 @@ export class Game {
 
   // the things it does to make you move
   bait(e, k) {
+    if (this.floor === 0) return;   // the first floor never tricks you: the rule is learnt before it is tested
     const at = [0.3, 0.6];
     const i = e.baited || 0;
-    if (i < at.length && k >= at[i]) { e.baited = i + 1; this.emit('bait', { kind: i ? 'now' : 'lunge' }); }
+    if (i < at.length && k >= at[i]) { e.baited = i + 1; this.emit('bait', { kind: i ? 'turn' : 'lunge' }); }
   }
 
   // A blade crossed these zones of this monster.

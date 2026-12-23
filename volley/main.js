@@ -258,7 +258,7 @@ function playRound() { startMatch({mine: cup.team, foe: ladder(cup.team)[cup.rou
 function startMatch(c) {
   cfg = c; mode = c.mode || 'solo'; setTune('match');
   const foe = TEAMS[c.foe], mine = TEAMS[c.mine ?? 1];
-  m = newMatch({teams: [mine, foe], humans: HUMANS[mode], seed: (Math.random() * 1e9) | 0, to: c.cup ? 11 : 15});
+  m = newMatch({teams: [mine, foe], humans: HUMANS[mode], seed: (Math.random() * 1e9) | 0, to: SHORT ? 2 : c.cup ? 11 : 15});
   call = null;
   m.venue = c.cup ? [0, 1, 2, 3, 3][cup.round] : 0;
   versus = c.cup ? {t: 0} : null;
@@ -838,4 +838,5 @@ window.__slam = {
 
 // ?autostart=1 (or 2 for hard, 0 for easy) goes straight into a solo match against the computer; window.__slam.start(level) does the same
 window.__slam.start = (lvl = 1) => startMatch({...LEVELS[Math.max(0, Math.min(2, lvl))], mode: 'solo'});
-{ const a = /[?&]autostart=(\d)/.exec(location.search); if (a) { const go = setInterval(() => { if (screen === 'title') { clearInterval(go); setTimeout(() => window.__slam.start(+a[1] || 1), 300); } }, 250); } }   // waits for the title screen (assets can take seconds on a slow line)
+var SHORT = /[?&]short=1/.test(location.search);   // ?short=1: straight into a solo match to 2 points (under a minute) with the real result screen and rematch
+{ const a = /[?&]autostart=(\d)/.exec(location.search) || (SHORT ? [0, '1'] : null); if (a) { const go = setInterval(() => { if (screen === 'title') { clearInterval(go); setTimeout(() => window.__slam.start(+a[1] || 1), 300); } }, 250); } }   // waits for the title screen (assets can take seconds on a slow line)
