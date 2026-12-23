@@ -672,7 +672,9 @@ renderer.setAnimationLoop((now) => {
   if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
   const manned = battle.phase === 'run' || (battle.phase === 'shot' && battle.phaseT < SHOT_CUT);
-  for (const c of camera.children) if (!c.userData.keepVisible) c.visible = S.mode !== 'title' && S.mode !== 'room' && manned && !subject;
+  const mountOn = S.mode !== 'title' && S.mode !== 'room' && manned && !subject;
+  mount.lit(mountOn);
+  for (const c of camera.children) if (!c.userData.keepVisible) c.visible = mountOn;
   killcam.hide();
   if (cine.render()) return;
   if (coop.on && manned && !subject) { coop.render(); return; }

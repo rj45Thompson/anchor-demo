@@ -158,11 +158,14 @@ export function makeMount(camera, opts = {}) {
   }
   for (const [k, f] of Object.entries(frames)) { frames[k] = mergeGroup(f); root.add(frames[k]); }
   // a little light inside, or the frames are black against the dawn
-  if (!opts.noLights) { const lamp = new THREE.PointLight(0xffc890, 0.55, 3, 1.6); lamp.position.set(0, 0.15, -0.25); holder.add(lamp); }
+  let lamp = null;
+  if (!opts.noLights) { lamp = new THREE.PointLight(0xffc890, 0.55, 3, 1.6); lamp.position.set(0, 0.15, -0.25); holder.add(lamp); }
   let kick = [0, 0], flip = 0;
   return {
     // how far out from the sight the guns sit: a half-width view brings them in
     spread(x) { guns.forEach((g, i) => { g.position.x = (i ? 1 : -1) * x; }); },
+    // the cockpit lamp is part of the mount: it lights nothing while the mount is hidden (the light itself stays in the scene, so the light set never changes)
+    lit(on) { if (lamp) lamp.intensity = on ? 0.55 : 0; },
     setStation(id) { for (const [k, f] of Object.entries(frames)) f.visible = k === id; },
     fired() { kick = [1, 1]; flip++; },
     update(dt, heat) {

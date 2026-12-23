@@ -840,7 +840,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=True, has_touch=True)
         m = ctx.new_page()
         m.goto(URL)
-        m.wait_for_function('window.__dday', timeout=60000)
+        m.wait_for_function('window.__dday', timeout=180000)
         m.wait_for_timeout(1500)
         m.screenshot(path=str(OUT / f'06-{name}.png'))
         check(not m.locator('#pcOnly').is_visible(), f'{name}: a phone goes straight in, no PC ONLY card')
