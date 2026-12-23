@@ -32,6 +32,7 @@ export class GameRules {
     this.ringRadius = 3;                 // REQ-PHASE-07: the starting ring stands this many cells off the castle
     this.claimTicks = 15 * S;
     this.scoreTicks = 3 * S;
+    this.islandTicks = 3 * S;       // the won island stays in view this long before the next one is loaded
 
     this.homeCastleCannons = 2;          // REQ-REF-02: a player's own castle grants two when it is enclosed
     this.otherCastleCannons = 1;         // REQ-REF-02: every other enclosed castle grants one

@@ -12,7 +12,7 @@ const ITEM_WORDS = Object.freeze({ metal: 'METAL PIECE', trap: 'TRAP', bombPack:
 const FONT = '"Chakra Petch", "Trebuchet MS", system-ui, sans-serif';
 const PHASE_WORD = { [Phase.Claim]: 'CLAIM', [Phase.Cannons]: 'CANNONS', [Phase.Battle]: 'BATTLE', [Phase.Repair]: 'REPAIR',
                      [Phase.Score]: 'SCORE', [Phase.GameOver]: 'GAME OVER', [Phase.Victory]: 'VICTORY', [Phase.Decide]: 'CONTINUE?',
-                     [Phase.Raid]: 'RAID' };
+                     [Phase.Raid]: 'RAID', [Phase.Island]: 'ISLAND' };
 
 // AUTHORED (SETTINGS_UC.md UC-ST4 step 2): the smallest screen the HUD is ever laid out for, CSS px. TEXT SIZE draws the HUD for a
 // screen that much smaller and scales it up, so a size that would push it under this is cut to what fits.

@@ -387,3 +387,13 @@ export class PowerUpBurned extends MatchEvent {
 export class SoftBlockBroken extends MatchEvent {
   constructor(t, at, was, bySlot) { super(t); this.at = at; this.was = was; this.bySlot = bySlot; }
 }
+
+/** The last round on this island was won and the next round is on another map: the old board stays in view for a moment. */
+export class IslandSaved extends MatchEvent {
+  constructor(t, level, castles, points, score) { super(t); this.level = level; this.castles = castles; this.points = points; this.score = score; }
+}
+
+/** The player's home castle was not held at the end of the round but another castle was: that one is home now (the flag moves). */
+export class HomeMoved extends MatchEvent {
+  constructor(t, slot, fromId, toId) { super(t); this.slot = slot; this.fromId = fromId; this.toId = toId; }
+}

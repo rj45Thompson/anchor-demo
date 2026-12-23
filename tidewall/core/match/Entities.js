@@ -3,7 +3,7 @@ import { Cell } from '../cell.js';
 
 /** The round's phases. Decide = the fate screen after a lost round: Fight Again or Give Up. Raid (8, appended) is the bomb rule set's
  *  own beat (BOMBER_UC.md): after a BATTLE that left raiders ashore, Bomberman on land, then REPAIR. Never entered with bombs off. */
-export const Phase = Object.freeze({ Claim: 0, Cannons: 1, Battle: 2, Repair: 3, Score: 4, GameOver: 5, Victory: 6, Decide: 7, Raid: 8 });
+export const Phase = Object.freeze({ Claim: 0, Cannons: 1, Battle: 2, Repair: 3, Score: 4, GameOver: 5, Victory: 6, Decide: 7, Raid: 8, Island: 9 });   // Island: the won island stays on the board for a moment (IslandSaved) before the next one is loaded
 
 /** A RAID power-up's kind (BOMBER_UC.md steps 10-11). Appended only. Fire: the hero's arms +1. Bomb: one more of its bombs lit at
  *  once. Speed: one tick less per square. */

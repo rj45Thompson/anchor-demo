@@ -31,6 +31,7 @@ import { BombWorld } from './Bombs.js';
 import { Phase, ShipKind, GunKind, PartRole, PlayerModel, CannonModel, ShipModel, GruntModel, ShotModel, KiteModel, SerpentModel } from './Entities.js';
 import {
   RejectReason, ThingCause,
+  IslandSaved, HomeMoved,
   PhaseChanged, CastleClaimed, RingBuilt, WallsPlaced, PlacementRejected, CommandRejected, CannonsGranted, CannonPlaced,
   PlayerReady, ShipSpawned, ShipMoved, ShotFired, ShotLanded, WallDamaged, WallBroken, BlocksThrown, CannonDamaged, CannonDestroyed,
   ShipDamaged, ShipSunk, GruntLanded, CannonLost, GruntMoved, GruntKilled, RubbleCleared, LoopClosed, RoundScored, LifeLost, ShoreFightStarted, ShoreFightEnded,
@@ -352,6 +353,9 @@ export class MatchModel {
       case Phase.Score:
         this._afterScore();
         break;
+      case Phase.Island:
+        this.round++; this._loadLevel();
+        break;
     }
   }
 
@@ -373,8 +377,12 @@ export class MatchModel {
       this._enter(Phase.Cannons, this.currentRound.cannonsTicks);
       return;
     }
+    if (this._nextMapDiffersFrom(this.round)) {     // a new island: the won one stays in view for a moment, then _advance loads the next
+      const ls = this._lastScore || { castles: 0, points: 0 };
+      this._events.push(new IslandSaved(this.tick, this.level, ls.castles, ls.points, this.teamScore));
+      this._enter(Phase.Island, this.rules.islandTicks); return;
+    }
     this.round++;
-    if (this._nextMapDiffersFrom(this.round - 1)) { this._loadLevel(); return; }
     this.grant(this.round);
     if (this.isChallenge) this._enter(Phase.Repair, this._repairTicks(this.currentRound));
     else this._enter(Phase.Cannons, this.currentRound.cannonsTicks);
@@ -783,6 +791,8 @@ export class MatchModel {
     const cells = EnclosureRules.enclosedLandCells(g);
     const points = add32(extra, castles.length === 0 ? 0 : add32(this.castleBonusFor(castles.length), Math.imul(cells, this.rules.pointsPerEnclosedCell)));
     this.teamScore = add32(this.teamScore, points);
+    this._lastScore = { castles: castles.length, points };
+    this._rehome();                                                         // a home that is open while another castle is held: the flag moves
     // REQ-TERR-02: EVERY connected player must hold a castle inside their own territory; one who does not costs the team the round.
     const fallen = this.playersWithoutACastle();
     for (const s of fallen) this._events.push(new PlayerFell(this.tick, s));
@@ -796,6 +806,25 @@ export class MatchModel {
     }
     this._events.push(new RoundScored(this.tick, this.round, castles, cells, points, this.lives));
     this.growLandThings();                                                // trees spread, houses appear (the full rules)
+  }
+
+  /** Home open but another castle walled in: that castle becomes home (the flag moves, everything that uses claimedCastle follows). */
+  _rehome() {
+    const terr = EnclosureRules.map(this.grid), isHeld = (s, c) => { const region = terr.regionAt(c.cells[0].x, c.cells[0].y); return region !== 0 && !c.ruined && terr.holds(s, region); };
+    for (const p of this._players) {
+      if (!p.connected || p.claimedCastle === 0) continue;
+      const home = this.castleById(p.claimedCastle);
+      if (home !== null && isHeld(p.slot, home)) continue;
+      let best = null, bd = Infinity;
+      for (const c of this.grid.castles) {
+        if (c.id === p.claimedCastle || !isHeld(p.slot, c)) continue;
+        const d = home === null ? 0 : Math.abs(c.cells[0].x - home.cells[0].x) + Math.abs(c.cells[0].y - home.cells[0].y);
+        if (d < bd) { bd = d; best = c; }
+      }
+      if (best === null) continue;
+      const from = p.claimedCastle; p.claimedCastle = best.id;
+      this._events.push(new HomeMoved(this.tick, p.slot, from, best.id));
+    }
   }
 
   /** The connected players who hold no castle inside their own territory (REQ-TERR-02). */

@@ -13,6 +13,7 @@ import { MatchModel } from '../match/MatchModel.js';
 import {
   PhaseChanged, ShoreFightStarted, LevelStarted, LastPieceGrace, FateAsked, FateChosen, CastleRuined, CastleRestored, FinalBonus, PlayerFell,
   LifeLost, PlacementRejected, CommandRejected, WallsPlaced, RejectReason, ShipSpawned, SerpentRose, ShipRecruited,
+  IslandSaved, RoundScored, HomeMoved, CastleClaimed,
 } from '../match/Events.js';
 
 /** One player's card on the HUD. */
@@ -37,6 +38,7 @@ export class HudViewModel {
   constructor() {
     this.round = 1; this.lives = 0; this.teamScore = 0; this.secondsLeft = 0; this.secondsTotal = 0; this.level = 1;
     this.wave = 0; this.waves = 0; this.continues = 0;
+    this.islandNo = 1; this.islandWords = '';
     this.mapName = ''; this.subtitle = '';   // the level's name under the round line; the banner's second line
     this.challenge = false; this.grace = false;
     /** The full rules' dreadnought is afloat (alive), and its health now and at full: the boss bar. */
@@ -57,22 +59,31 @@ export class HudViewModel {
       this.phase = e.phase; this.round = e.round; this.bannerTick = e.tick; this.bannerTicks = 2 * T;
       this.secondsTotal = Math.trunc((e.ticks + T - 1) / T);
       for (const h of this.players) { h.lastMessage = ''; if (e.phase === Phase.Cannons) h.fell = false; }   // "reloading" belongs to the battle
-      this.banner = e.phase === Phase.Claim ? 'CHOOSE YOUR HOME CASTLE' : e.phase === Phase.Cannons ? 'PLACE CANNONS'
+      this.banner = e.phase === Phase.Island ? 'ISLAND ' + (this.islandNo - 1) + ' SAVED' : e.phase === Phase.Claim ? (this.islandNo > 1 ? 'ISLAND ' + this.islandNo + ': PICK YOUR CASTLE' : 'CHOOSE YOUR HOME CASTLE') : e.phase === Phase.Cannons ? 'PLACE CANNONS'
                   : e.phase === Phase.Battle ? 'PREPARE FOR BATTLE!' : e.phase === Phase.Repair ? (this.challenge ? 'CHALLENGE ROUND - BUILD!' : 'BUILD & REPAIR')
                   : e.phase === Phase.Score ? 'CEASE FIRE!' : e.phase === Phase.Victory ? 'VICTORY!' : e.phase === Phase.Decide ? 'CONTINUE OR GIVE UP?'
                   : e.phase === Phase.Raid ? 'RAIDERS ASHORE!' : 'GAME OVER';
       // the RAID's banner says what to do (BOMBER_UC.md step 1)
-      this.subtitle = e.phase === Phase.Raid ? 'BOMB THEM BEFORE THEY BLOW YOUR WALLS' : '';
+      this.subtitle = e.phase === Phase.Raid ? 'BOMB THEM BEFORE THEY BLOW YOUR WALLS' : e.phase === Phase.Island ? (this.islandWords || 'WELL DONE') : e.phase === Phase.Claim ? (this.islandNo > 1 ? 'YOUR CASTLES ARE LEFT BEHIND: CHOOSE A NEW ONE' : '') : '';
     } else if (e instanceof ShoreFightStarted) {
       // REMIX_UC RX10, RX12: raiders landed in the BATTLE - the heroes go to the beach, a CPU gunner takes their cannons
       this.banner = e.byChoice ? 'ON FOOT' : 'RAIDERS ASHORE!'; this.subtitle = e.byChoice ? 'DROP BOMBS - THE CPU HAS YOUR GUNS' : 'BOMB THEM - THE CPU HAS YOUR GUNS'; this.bannerTick = e.tick; this.bannerTicks = 2 * T;
     } else if (e instanceof LevelStarted) {
-      this.challenge = e.challenge; this.mapName = HudViewModel.pretty(e.map); this.bannerTick = e.tick;
+      this.challenge = e.challenge; this.mapName = HudViewModel.pretty(e.map); this.bannerTick = e.tick; this.islandNo = e.level;
       this.banner = e.challenge ? 'CHALLENGE ROUND' : 'LEVEL ' + e.level; this.subtitle = this.mapName;
     } else if (e instanceof ShipSpawned && e.kind === ShipKind.Dreadnought) {
       this.banner = 'THE DREADNOUGHT!'; this.subtitle = 'SILENCE ITS GUNS, THEN STRIKE ITS FOUR HIDDEN WEAK SPOTS'; this.bannerTick = e.tick;
     } else if (e instanceof SerpentRose) {
       this.banner = 'THE SERPENT RISES!'; this.subtitle = 'SHOOT IT WHILE ITS HEAD IS ABOVE THE WAVES'; this.bannerTick = e.tick;
+    } else if (e instanceof IslandSaved) {
+      this.islandNo = e.level + 1; this.islandWords = e.castles > 0 ? e.castles + (e.castles === 1 ? ' CASTLE +' : ' CASTLES +') + e.points : 'NEXT ISLAND AHEAD';
+      this.banner = 'ISLAND ' + e.level + ' SAVED'; this.subtitle = this.islandWords; this.bannerTick = e.tick; this.bannerTicks = 3 * T;
+    } else if (e instanceof RoundScored) {
+      if (e.enclosedCastles > 0) { this.subtitle = e.enclosedCastles + (e.enclosedCastles === 1 ? ' CASTLE +' : ' CASTLES +') + e.points; this.bannerTick = e.tick; }
+    } else if (e instanceof HomeMoved) {
+      this.banner = 'NEW HOME'; this.subtitle = 'YOUR FLAG MOVED TO THE CASTLE YOU HOLD'; this.bannerTick = e.tick; this.bannerTicks = 3 * T;
+    } else if (e instanceof CastleClaimed && e.auto) {
+      this.banner = 'CASTLE CHOSEN FOR YOU'; this.subtitle = 'TIME RAN OUT'; this.bannerTick = e.tick; this.bannerTicks = 2 * T;
     } else if (e instanceof LastPieceGrace) {
       this.banner = 'LAST PIECE!'; this.subtitle = ''; this.bannerTick = e.tick;
     } else if (e instanceof FateAsked) {
@@ -92,7 +103,7 @@ export class HudViewModel {
       this.players[e.slot].fell = true; this.players[e.slot].lastMessage = 'no castle inside your walls';
     } else if (e instanceof LifeLost) {
       this.banner = e.livesLeft > 0 ? 'ROUND LOST' : 'NO CONTINUES LEFT'; this.bannerTick = e.tick; this.bannerTicks = 5 * T;
-      this.subtitle = this.fallenWords();
+      this.subtitle = 'WALL OPEN: CASTLE LOST' + (this.fallenWords() === '' ? '' : ' - ' + this.fallenWords());
     } else if (e instanceof PlacementRejected && e.slot >= 0 && e.slot < this.players.length) {
       this.players[e.slot].lastMessage = HudViewModel.placementWords(e.reason);
     } else if (e instanceof CommandRejected && e.slot >= 0 && e.slot < this.players.length) {
