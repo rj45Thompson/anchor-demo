@@ -64,9 +64,22 @@ export function poseFighter(ch, m, t, i, faceMats, baseY) { const u = ch.userDat
 // ---- Tripo models (puzzle/shared/models): fighters with idle/cheer/hurt clips, five faced gems. Missing files fall back to the code-made art. ----
 const FN = ['bunny', 'foxcat', 'bear', 'frog'], GN = ['red', 'green', 'blue', 'yellow', 'purple'];
 export const models = { fighters: {}, gems: {}, props: {}, ready: false };
-export async function preloadModels() { try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'); const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-    const get = async (n) => { try { return await ld.loadAsync(new URL('./models/' + n + '.glb', import.meta.url).href); } catch (e) { return null; } };
-    await Promise.all([...['counter-rock', 'garbage-bar', 'stage-meadow', 'stage-sunset', 'stage-night', 'stage-seaside'].map(async (n) => { const g = await get(n); if (g) models.props[n] = g.scene; }), ...FN.map(async (n, i) => { models.fighters[i] = await get('fighter-' + n); }), ...GN.map(async (n, i) => { const g = await get('gem-' + n); if (g) { const bb = new T.Box3().setFromObject(g.scene), sz = bb.getSize(new T.Vector3()), s = .92 / Math.max(sz.x, sz.y); g.scene.scale.setScalar(s); const c = bb.getCenter(new T.Vector3()); const w = new T.Group(); g.scene.position.set(-c.x * s, -c.y * s, -c.z * s); w.add(g.scene); w.traverse(o => { if (o.isMesh) o.castShadow = true; }); models.gems[i] = w; } })]); } catch (e) {} models.ready = true; }
+// Loading is split so a round never waits for art: the code-made stand-ins (flat gems, simple fighters, painted backdrop) play at once,
+// preloadCore() then brings in the gems, two fighters, ONE stage and the two rock props, and preloadRest() the other fighters and stages once idle.
+// Whoever loads models registers with onModels(cb) and swaps the real art in (cb runs after each batch).
+const STAGES = ['stage-meadow', 'stage-sunset', 'stage-night', 'stage-seaside'], listeners = [];
+export const onModels = (cb) => { listeners.push(cb); if (models.ready) cb(); };
+let gltf = null, pending = {};
+async function loader() { if (!gltf) gltf = (async () => { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'); const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); return ld; })(); return gltf; }
+async function get(n) { try { return await (await loader()).loadAsync(new URL('./models/' + n + '.glb', import.meta.url).href); } catch (e) { return null; } }
+function loadPart(key, fn) { return pending[key] || (pending[key] = fn()); }
+const gemPart = () => loadPart('gems', () => Promise.all(GN.map(async (n, i) => { const g = await get('gem-' + n); if (g) { const bb = new T.Box3().setFromObject(g.scene), sz = bb.getSize(new T.Vector3()), s = .92 / Math.max(sz.x, sz.y); g.scene.scale.setScalar(s); const c = bb.getCenter(new T.Vector3()); const w = new T.Group(); g.scene.position.set(-c.x * s, -c.y * s, -c.z * s); w.add(g.scene); w.traverse(o => { if (o.isMesh) o.castShadow = true; }); models.gems[i] = w; } })));
+const fighterPart = (k) => loadPart('f' + k, async () => { models.fighters[k] = await get('fighter-' + FN[k]); });
+const propPart = (n) => loadPart('p' + n, async () => { const g = await get(n); if (g) models.props[n] = g.scene; });
+const fire = () => { for (const cb of listeners) { try { cb(); } catch (e) {} } };
+export async function preloadCore(stageIdx = 0) { try { await Promise.all([gemPart(), fighterPart(0), fighterPart(1), propPart('counter-rock'), propPart('garbage-bar'), propPart(STAGES[stageIdx % 4])]); } catch (e) {} models.ready = true; fire(); }
+export async function preloadRest() { try { await Promise.all([fighterPart(2), fighterPart(3), ...STAGES.map(propPart)]); } catch (e) {} models.full = true; fire(); }
+export async function preloadModels() { await preloadCore(0); await preloadRest(); }
 // fit a prop to a w x h x d box (stretches), cloned with its own clipped materials
 export function propFit(name, w, h, d, planes) { const t = models.props[name]; if (!t) return null; const m = t.clone(true); const bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3()); const g = new T.Group(); m.position.set(-c.x, -c.y, -c.z); const k = new T.Group(); k.add(m); k.scale.set(w / sz.x, h / sz.y, d / sz.z); g.add(k);
   g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); if (planes) o.material.clippingPlanes = planes; o.castShadow = true; } }); return g; }
