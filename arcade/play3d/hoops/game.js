@@ -1,5 +1,6 @@
 // Arcade hoops. Flick the ball at the rim: the length of the drag is the power, its slant the aim. 45 seconds from your first shot; baskets count 3 in the last ten.
 import {T, model, stage, button, beep, jingle, say, best, ready, loop} from '../common.js';
+import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 44});
 const H = 3;
 const [cab, ballSrc] = await Promise.all([model('hoops-cabinet', H, {h: true}), model('basketball', 0.21)]);
@@ -55,7 +56,8 @@ addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 const keys = {}; let charging = false, keyAim = 0;
 addEventListener('keydown', (e) => { keys[e.code] = 1; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { charging = true; power = 0; } } });
 addEventListener('keyup', (e) => { delete keys[e.code]; if (e.code === 'Space' && charging) { charging = false; shoot(power, keyAim); power = 0; } });
-loop((dt, now) => {
+const HALL = await inHall(scene, cab);
+loop((dt, now) => { HALL?.tick(now);
   keyAim = Math.max(-1, Math.min(1, keyAim + ((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0)) * dt * 0.5));
   if (charging) power = Math.min(1.4, power + dt * 0.6);
   cool -= dt;
