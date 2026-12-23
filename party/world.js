@@ -84,6 +84,14 @@ function build(S, A) {
   for (let s = 0; s < 3; s++) for (let i = 0; i < 30; i++) { const t = i / 29, x = -span / 2 + t * span, y = 4.9 - Math.sin(t * Math.PI) * 0.0 - 0.55 * Math.sin(((t * 4) % 1) * Math.PI) - s * 0.0; if (s === 0) { d3.position.set(x, y + 3.4, zr + 0.2); d3.scale.setScalar(1); d3.updateMatrix(); bulbs.setMatrixAt(nb, d3.matrix); bulbs.setColorAt(nb++, c.set(mood.spots ? 0xffb84a : cc[i % 5])); }
     else if (s === 1 && nf < 60) { d3.position.set(x, y + 3.1, zr + 0.2); d3.rotation.set(0, 0, 0); d3.updateMatrix(); flags.setMatrixAt(nf, d3.matrix); flags.setColorAt(nf++, c.set(cc[i % 5])); } }
   bulbs.count = nb; flags.count = nf; root.add(bulbs, flags);
+  // beach props along the back strip: towels, a beach ball, a bucket and spade, a surfboard, a cooler stays by the palm
+  { const pz = -Hz + 0.15, P = (g, x, z, ry = 0) => { g.position.set(x, -0.6, z); g.rotation.y = ry; root.add(g); return g; }, lam = (c) => new T.MeshLambertMaterial({ color: c });
+    const towel = (x, z, c1, c2, ry) => { const g = new T.Group(); for (let k = 0; k < 5; k++) { const m = new T.Mesh(new T.BoxGeometry(1.7, 0.06, 0.32), lam(k % 2 ? c1 : c2)); m.position.set(0, 0.03, (k - 2) * 0.32); g.add(m); } return P(g, x, z, ry); };
+    const ball = (x, z) => { const bt = ctex(128, 64, (x2, w2, h2) => { const cs = ['#ff5a3c', '#fff', '#2f9bff', '#fff', '#ffd23a', '#fff']; cs.forEach((c3, k) => { x2.fillStyle = c3; x2.fillRect(k * w2 / 6, 0, w2 / 6 + 1, h2); }); }); const m = new T.Mesh(new T.SphereGeometry(0.42, 14, 10), new T.MeshLambertMaterial({ map: bt })); m.position.y = 0.42; const g = new T.Group(); g.add(m); return P(g, x, z); };
+    const bucket = (x, z) => { const g = new T.Group(), b = new T.Mesh(new T.CylinderGeometry(0.3, 0.22, 0.4, 12), lam(0xff5a8a)); b.position.y = 0.2; const sp = new T.Mesh(new T.BoxGeometry(0.1, 0.05, 0.55), lam(0x2f9bff)); sp.position.set(0.55, 0.05, 0.1); sp.rotation.y = 0.5; g.add(b, sp); return P(g, x, z); };
+    const board = (x, z, c) => { const g = new T.Group(), b = new T.Mesh(new T.CapsuleGeometry(0.28, 2.6, 4, 10), lam(c)); b.scale.set(1, 1, 0.22); b.position.y = 1.5; b.rotation.z = 0.12; const st = new T.Mesh(new T.BoxGeometry(0.1, 2.9, 0.05), lam(0xffffff)); st.position.set(0, 1.5, 0.08); st.rotation.z = 0.12; g.add(b, st); return P(g, x, z, 0.2); };
+    const cols = [[0xff5a3c, 0xfff1c4], [0x2f9bff, 0xffffff], [0xffd23a, 0xff7a2a]], L2 = LW / 2;
+    towel(-L2 * 0.72, pz, cols[0][0], cols[0][1], 0.1); ball(-L2 * 0.42, pz + 0.1); bucket(-L2 * 0.12, pz); towel(L2 * 0.3, pz, cols[1][0], cols[1][1], -0.12); board(L2 * 0.62, pz - 0.3, 0xff9ad0); towel(L2 * 0.95, pz, cols[2][0], cols[2][1], 0.2); }
   // gulls
   const gulls = []; if (M.seagull) for (let i = 0; i < 1; i++) { const o = place(M.seagull, root, 0, 8, -15, 1.3); o.castShadow = false; gulls.push(o); }
   // night: three spotlight cones over the field
