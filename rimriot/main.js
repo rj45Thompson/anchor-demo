@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
+import { again } from '../gameui/again.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, Thrower, RIM, BR, START, BALLS } from './core.js';
 import { cue, music } from '../audio/arcade/api.js';
@@ -51,7 +52,7 @@ function build(count) {
 build();
 let humans = 1, bots = [];
 function start(players, hubIn, lockIn) {
-  music('play'); ci.start();
+  music('play'); again(false); ci.start();
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
@@ -83,7 +84,7 @@ function frame(now) {
     const sdt = slow > 0 ? dt * 0.35 : dt; slow -= dt;
     lanes.forEach((L, i) => L.update(sdt, ev(i)));
     rigs.forEach((r) => { if (!r.hoop) return; r.jig = Math.max(0, (r.jig || 0) - dt * 1.6); r.rj = Math.max(0, (r.rj || 0) - dt * 3); const j = r.jig, k = r.rj, tt = now / 1000; r.hoop.scale.set(K * (1 + 0.05 * j * Math.sin(tt * 26)), K * (1 + 0.14 * j * Math.sin(tt * 22 + 1)), K * (1 + 0.05 * j * Math.sin(tt * 26))); r.hoop.rotation.x = 0.045 * k * Math.sin(tt * 40); r.hoop.rotation.z = 0.03 * (k + j * 0.5) * Math.sin(tt * 33); });
-    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('rimriot-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
+    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); again(true); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('rimriot-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
