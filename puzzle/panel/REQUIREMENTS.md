@@ -4,7 +4,7 @@ Prior art read: Tetris Attack / Panel de Pon, Puzzle League, Dr. Mario-style gar
 - [x] REQ-SWAP-01..03 swap adjacent blocks (incl. into empty, then fall); no swap of two empties or the preview row
 - [x] REQ-MATCH-01..03 3+ in line clears; 2 do not; the rising row never matches
 - [x] REQ-COMBO-01 4+ cleared at once sends a rock bar width n-1 (3 clears send none)
-- [x] REQ-CHAIN-01 a match made by blocks falling after a clear is chain 2+; sends a 6-wide bar, height chain-1
+- [x] REQ-CHAIN-01 a match made by blocks falling after a clear is chain 2+; sends a 6-wide bar, height chain*(chain-1)/2 (1, 3, 6, 10: a chain pays clearly more than single pops)
 - [x] REQ-GARB-01..03 rocks drop from the top, settle, and break (bottom row to blocks) when a clear touches them
 - [x] REQ-RISE-01..03 stack rises and adds a row; RAISE speeds it; rise pauses while clearing
 - [x] REQ-LOSE-01 block pushed past the top loses; REQ-SPEED-01 speed ramps with time

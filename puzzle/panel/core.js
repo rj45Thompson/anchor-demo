@@ -76,7 +76,7 @@
     for (const id of broke) breakGarbage(p, +id);
     p.score += n * 10 * p.chain; p.clearing = Math.max(p.clearing, CLEAR);
     const send = []; if (n >= 4) send.push({ w: Math.min(n - 1, COLS), h: 1, why: 'combo' });
-    if (p.chain >= 2) send.push({ w: COLS, h: p.chain - 1, why: 'chain' });
+    if (p.chain >= 2) send.push({ w: COLS, h: Math.min(10, p.chain * (p.chain - 1) / 2), why: 'chain' });   // a chain pays clearly more than single pops: 1, 3, 6, 10 rows
     p.sent += send.length; p.events.push({ type: 'match', n, chain: p.chain, cells });
     for (const s of send) out.push(s);
   }
@@ -122,7 +122,7 @@
   }
   // opts.rise (1 = the old speed) and opts.lvEvery (ticks between speed-ups) let a first match be gentler
   function newGame(n, seed, opts) { const g = { players: [], tick: 0, winner: -1, over: false }, o = opts || {};
-    for (let i = 0; i < n; i++) { const q = newPlayer((seed || 1) * 7919 + i * 104729, i); if (o.rise) q.rise = o.rise; if (o.lvEvery) q.lvEvery = o.lvEvery; if (i === 0 && o.rows) for (let r = 6; r < o.rows; r++) fillRow(q, r, 1); g.players.push(q); }
+    for (let i = 0; i < n; i++) { const q = newPlayer((seed || 1) * 7919 + (o.mirror ? 0 : i * 104729), i); if (o.rise) q.rise = o.rise; if (o.lvEvery) q.lvEvery = o.lvEvery; if (i === 0 && o.rows) { for (let r = 6; r < o.rows; r++) fillRow(q, r, 1); for (let r = o.rows; r <= 5; r++) for (let c = 0; c < COLS; c++) q.grid[r][c] = null; } g.players.push(q); }
     if (o.rain) g.rain = o.rain; if (o.rainH) g.rainH = o.rainH; return g; }
   function target(g, i) { const n = g.players.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (g.players[j].alive) return j; } return -1; }
   function step(g) {
@@ -148,7 +148,7 @@
   }
   // level 1..5: reaction delay in ticks per action
   function aiAct(p, level) {
-    const T = [0, 26, 18, 12, 8, 5, 3, 2], lv = Math.max(1, Math.min(7, level)), lo = Math.floor(lv), hi = Math.min(7, lo + 1), delay = Math.round(T[lo] + (T[hi] - T[lo]) * (lv - lo));   // a skill between two whole numbers reacts in between
+    const T = [60, 26, 18, 12, 8, 5, 3, 2], lv = Math.max(0, Math.min(7, level)), lo = Math.floor(lv), hi = Math.min(7, lo + 1), delay = Math.round(T[lo] + (T[hi] - T[lo]) * (lv - lo));   // a skill between two whole numbers reacts in between
     if (p.tick % delay) return null;
     const plan = aiPlan(p); if (!plan) { p.raising = p.chain === 0 && stackLow(p); return null; }
     if (p.cur.x < plan.x) return 'right'; if (p.cur.x > plan.x) return 'left';
@@ -159,13 +159,13 @@
   // The rival ladder (one rule or speed each; fighter and stage are existing art). rise = how fast both stacks climb (kept low: a harder rung is a smarter rival and more rocks, not a faster stack), lv = the rival's skill (fractions allowed),
   // rows = the player's starting height, rain = ticks between rock rows that fall on the player, rainH = how many rows each time.
   const LADDER = [
-    { name: 'KIT', fighter: 1, stage: 0, lv: 1, rise: .28, lvEvery: 2400, note: 'a gentle warm-up' },
-    { name: 'BRUNO', fighter: 2, stage: 1, lv: 1.7, rise: .27, lvEvery: 2400, note: 'a bit sharper' },
-    { name: 'HOP', fighter: 3, stage: 2, lv: 2.4, rise: .26, lvEvery: 2400, rows: 8, note: 'you start with a taller stack' },
-    { name: 'EMBER', fighter: 1, stage: 3, lv: 3, rise: .24, lvEvery: 2400, rows: 8, rain: 1500, note: 'rocks fall now and then' },
-    { name: 'HONEY', fighter: 2, stage: 0, lv: 3.8, rise: .22, lvEvery: 2400, rows: 8, rain: 1000, note: 'rocks fall more often' },
-    { name: 'DEW', fighter: 3, stage: 1, lv: 4.5, rise: .20, lvEvery: 2400, rows: 8, rain: 650, note: 'sharp, and rocks all the time' },
-    { name: 'NOVA', fighter: 1, stage: 2, lv: 5.5, rise: .14, lvEvery: 2400, rows: 9, rain: 420, rainH: 2, note: 'the champion: double rocks' }];
+    { name: 'KIT', fighter: 1, stage: 0, lv: 1, rise: .32, lvEvery: 2400, rain: 2800, note: 'a gentle warm-up' },
+    { name: 'BRUNO', fighter: 2, stage: 1, lv: 1.7, rise: .42, lvEvery: 2400, rain: 1500, note: 'rocks fall now and then' },
+    { name: 'HOP', fighter: 3, stage: 2, lv: 2.4, rise: .32, lvEvery: 2400, rain: 1600, rows: 7, note: 'you start with a taller stack' },
+    { name: 'EMBER', fighter: 1, stage: 3, lv: 3, rise: .30, lvEvery: 2400, rain: 1300, rows: 7, note: 'smarter, and more rocks' },
+    { name: 'HONEY', fighter: 2, stage: 0, lv: 3.8, rise: .30, lvEvery: 2400, rain: 1050, rows: 8, note: 'rocks fall more often' },
+    { name: 'DEW', fighter: 3, stage: 1, lv: 4.5, rise: .28, lvEvery: 2400, rain: 850, rows: 8, note: 'sharp, and rocks all the time' },
+    { name: 'NOVA', fighter: 1, stage: 2, lv: 5.5, rise: .26, lvEvery: 2400, rain: 600, rainH: 2, rows: 9, note: 'the champion: double rocks' }];
   const api = { LADDER, COLS, ROWS, newGame, newPlayer, step, stepPlayer, input, swap, move, matches, aiPlan, aiAct, target, rng, CLEAR };
   if (typeof module !== 'undefined') module.exports = api; else root.PanelCore = api;
 })(this);
