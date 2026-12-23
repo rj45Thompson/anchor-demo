@@ -400,7 +400,7 @@ function smoothPath(pts) {
 }
 export class Lens {
   constructor() {
-    this.drops = []; this.hurt = 0; this.dark = 0; this.blades = [];
+    this.drops = []; this.hurt = 0; this.dark = 0; this.darkHold = 0; this.blades = [];
     this.grain = document.createElement('canvas');
     this.grain.width = this.grain.height = 160;
     const g = this.grain.getContext('2d'), d = g.createImageData(160, 160);
@@ -515,7 +515,7 @@ export class Lens {
     g.fillStyle = v; g.fillRect(0, 0, w, h);
     this.hurt = Math.max(0, this.hurt - dt * 1.4);
     if (this.dark > 0.01) { g.fillStyle = `rgba(0,0,0,${Math.min(1, this.dark)})`; g.fillRect(0, 0, w, h); }
-    this.dark *= Math.exp(-dt * 2.2);
+    if (this.darkHold > 0) { this.darkHold -= dt; this.dark = Math.max(this.dark, 1); } else this.dark *= Math.exp(-dt * 4.5);
     this.pattern ||= g.createPattern(this.grain, 'repeat');
     g.save();
     g.globalAlpha = 0.06;

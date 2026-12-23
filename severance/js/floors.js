@@ -18,6 +18,10 @@ export const KINDS = {
   gaunt: { model: 'gaunt', hp: 6, height: 2.08, ribbed: true },      // the body feels nothing: take its limbs or its head
   cantor: { model: 'cantor', hp: 6, height: 2.1, hears: 2.4 },       // hunts sound: fast while it hears you, slow in silence
   warden: { model: 'warden', hp: 18, height: 2.5, boss: true },
+  // TYPE Z: plated, asleep. nothing cuts the plates; only the back of the neck, one cut, creeping up on it (or in the stumble after its lunge)
+  armoured: { model: 'gaunt', hp: 1, height: 2.15, armoured: true, tint: 0.3 },
+  // THE BLIND ONE: it cannot see; it listens. keep still while it listens, cut it while it is turned away (about eighteen cuts)
+  blind: { model: 'hollow', hp: 18, height: 1.95, blind: true, tint: 0.8 },
   // the small ones: one good cut ends them, but they are quick and they do not come alone
   infant: { model: 'infant', hp: 2, height: 0.95, small: true, froms: ['behind', 'low', 'side-l', 'side-r'] },
   skitter: { model: 'skitter', hp: 2, length: 0.8, small: true, rig: 'any', froms: ['behind', 'vent', 'dark'] },

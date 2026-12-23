@@ -136,6 +136,8 @@ function show(id) {
   $('pausebtn').hidden = state !== 'play';
   $('devbar').hidden = !(state === 'play' && mode === 'dev');
 }
+const seenHints = new Set(store.get('hints', []));
+function hintOnce(key, line) { if (seenHints.has(key)) return; seenHints.add(key); store.set('hints', [...seenHints]); const [a, ...r] = line.split('. '); announce(a + (r.length ? '.' : ''), r.join('. '), 3.4, '#d9cfb8'); }
 function announce(big, small, life = 2.6, color = '#9d0a0d') { banner = { big, small, t: 0, life, color }; }
 function text(s, x, y, size, color, max) {
   g.textAlign = 'center';
@@ -177,6 +179,11 @@ function newGame(m) {
   const floor = back && Date.now() - back.t < 120000 ? back.floor : Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || +params.get('go') || 1) - 1));
   game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV || params.has('go') || (back && Date.now() - back.t < 120000) ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
   swing = null; bodyCuts = 0;
+  if (DEV && params.has('enter')) {   // test hook: ?dev&go=N&enter=door-l[&kind=flayed] stages ONE creature and nothing else, 2 s in
+    const from = params.get('enter'), kind = params.get('kind') || 'flayed';
+    if (from === 'creep') game.plan = { ...game.plan, beats: [{ at: 2, creep: { kind, length: 8 } }] }; else
+    game.plan = { ...game.plan, beats: [from === 'face' ? { at: 2, still: { kind, hold: 3 } } : { at: 2, fight: [{ kind, from, after: 0.3, reach: 5 }] }] };
+  }
   api.game = game;
   state = 'play'; show(null);
   banner = null; overTimer = downTimer = 0;
@@ -203,6 +210,9 @@ function toTitle() {
   audio.setMood('calm');
   show('title');
 }
+
+// a creature is on its way in (its entrance has not finished): no hint text, no banner, no bar competes with it
+function isEntering() { for (const v of views.values()) if (v.entT !== undefined && !v.entered && !v.dead) return true; return false; }
 
 // ---- the slash ----
 let lastSwing = 0, swing = null, bodyCuts = 0;
@@ -294,7 +304,7 @@ function wound(ev) {
     if (d < 6) return;
     dev.speed = d / dt / Math.min(W, Hpx);
     dev.last = [e.clientX, e.clientY, e.timeStamp];
-    if (state === 'play' && mode === 'dev' && dev.speed > 0.9 && game && game.phase !== 'creep' && !curving) stroke([x, y], [e.clientX, e.clientY], touchDevice ? 0.5 : 0.2);
+    if (state === 'play' && mode === 'dev' && dev.speed > 0.9 && game && (game.phase !== 'creep' || neckRange()) && !curving) stroke([x, y], [e.clientX, e.clientY], touchDevice ? 0.5 : 0.2);
   });
   stage.addEventListener('pointerup', (e) => {
     if (mode !== 'dev' || state !== 'play' || !game || !downAt) return;
@@ -472,7 +482,7 @@ const SCARES = {
   },
 };
 
-const SLAM = { moved: 'you-moved', heard: 'it-heard-you', reached: 'it-reached-you', spiders: 'they-got-on-you' };
+const SLAM = { moved: 'you-moved', heard: 'it-heard-you', reached: 'it-reached-you', spiders: 'they-got-on-you', blind: 'it-heard-you' };
 const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED YOU', spiders: 'THEY GOT ON YOU' };
 let squishT = 0;
 let baitNow = 0, lurchT = 0, goT = 0, bossFlared = false;
@@ -481,7 +491,7 @@ let beepCtx = null;
 function goBeep() { audio.sfx('go_cue'); }   // a bright rising bell (severance/sfx/go_cue-1.mp3, audio/tools/make_dm_cues.py): never mistaken for the low falling freeze cue
 // the big ones read as bosses: a named bar across the top for the toughest one in the fight, and a small bar over each head
 const NAMES = { flayed: 'THE FLAYED', bloated: 'THE BLOATED', hollow: 'THE HOLLOW', gaunt: 'THE GAUNT', cantor: 'THE CANTOR', warden: 'THE WARDEN' };
-const _hp = new THREE.Vector3();
+const _hp = new THREE.Vector3(), _ft = new THREE.Vector3();
 function tough(dt) {
   if (!game || (game.phase !== 'fight' && game.phase !== 'dark')) return;
   let top = null;
@@ -489,7 +499,9 @@ function tough(dt) {
     const d = KINDS[m.kind];
     if (d.small || d.swarm || (m.state !== 'coming' && m.state !== 'strike')) continue;
     const v = views.get(m.id);
-    if (!v || v.dead || !v.root.visible) continue;
+    if (!v || v.dead || !v.root.visible || (v.vis ?? 1) < 0.6 || (game.phase === 'dark' && !m.lit)) continue;
+    _hp.copy(v.root.position); _hp.y += d.height; _hp.project(camera); _ft.copy(v.root.position).project(camera);
+    if ((_ft.y - _hp.y) * Hpx / 2 < Hpx * 0.2) continue;   // a name and a bar only for what is lit and at least a fifth of the picture tall
     if (!top || m.maxHp > top.maxHp) top = m;
     if (d.boss) continue;   // a boss has the one big bar across the top, not a second one over its head
     _hp.copy(v.root.position); _hp.y += d.height + 0.3; _hp.project(camera);
@@ -530,7 +542,7 @@ function signal(dt, hold, cutting, windowed) {
     text('CUT NOW', W / 2, Hpx * 0.7, m * 0.05, '#e8ffe8', W * 0.9);
   } else if (cutting) {
     g.strokeStyle = 'rgba(90,255,120,.4)'; g.lineWidth = Math.max(4, m * 0.012) * 2; g.strokeRect(0, 0, W, Hpx);
-    if (!greenSeen) { greenT += dt; g.globalAlpha = Math.min(1, (3.2 - greenT) * 2); text('GREEN = SAFE TO CUT', W / 2, Hpx * 0.2, m * 0.05, '#c8ffd0', W * 0.9); g.globalAlpha = 1; if (greenT > 3.2) { greenSeen = true; store.set('greenSeen', true); } }   // said once, the first time the frame shows
+    if (!greenSeen && !isEntering()) { greenT += dt; g.globalAlpha = Math.min(1, (3.2 - greenT) * 2); text('GREEN = SAFE TO CUT', W / 2, Hpx * 0.2, m * 0.05, '#c8ffd0', W * 0.9); g.globalAlpha = 1; if (greenT > 3.2) { greenSeen = true; store.set('greenSeen', true); } }   // said once, the first time the frame shows
     // while it is safe to swing in a fight that has holds in it, say so for the whole window
     if (windowed) { g.globalAlpha = 0.75 + 0.25 * Math.sin(T * 6); text('STRIKE', W / 2, Hpx * 0.9, m * 0.08, '#8dff9b', W * 0.5); }
   }
@@ -547,8 +559,10 @@ function throwRing() {
   if (r === 'ring') weapons.use('ring');
   return true;
 }
+// the armoured sleeper (Type Z) can be cut, at the back of the neck, once you have crept up close
+function neckRange() { return game.phase === 'creep' && game.enc && game.monsters.some((m) => KINDS[m.kind].armoured && m.mode === 'sleep') && game.enc.p > 0.7; }
 function stabAt(x, y) {
-  if (game.phase === 'creep') return;
+  if (game.phase === 'creep' && !neckRange()) return;
   const targets = [];
   for (const v of views.values()) if (game.phase !== 'dark' || game.monsters.find((q) => q.id === v.id)?.lit) v.targets(targets, camera, W, Hpx);
   const hit = cutBy([x, y], [x + 1, y + 1], targets, touchDevice ? 0.7 : 0.35);
@@ -562,6 +576,8 @@ function stabAt(x, y) {
 }
 const HEARD = ['I heard somebody...', 'I heard somebody scream.', 'Was that you?', 'I can hear you.'];
 function onEvent(ev) {
+  if (ev.type === 'creep' && KINDS[ev.m.kind].armoured) hintOnce('armoured', 'ARMOURED. CUT THE BACK OF THE NECK.');
+  if ((ev.type === 'fight' || ev.type === 'still' || ev.type === 'creep' || ev.type === 'dark' || ev.type === 'jump' || ev.type === 'appear') && banner && banner.life === 3.2) banner = null;   // the place name is for the start of a floor only: it goes when the first thing comes
   switch (ev.type) {
     case 'floor': enterFloor(ev.floor); break;
     case 'scare': SCARES[ev.kind]?.(); break;
@@ -582,24 +598,33 @@ function onEvent(ev) {
     }
     case 'helped': announce('', 'Footsteps. Then a door unlocks ahead of you.', 3.4, '#d9cfb8'); audio.sfx('door'); break;
     case 'wrong': if (ev.screamed) { audio.speak('I heard somebody...'); setTimeout(() => audio.sfx('laugh'), 1500); announce('', 'That is not help.', 2.6, '#ffc2b0'); } break;
-    case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump', ev.m); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
+    case 'appear': if (ev.m.mode === 'still') { audio.cue('lights_cut'); lens.dark = 1.6; lens.darkHold = 0.4; setTimeout(() => audio.sfx('breath'), 220); setTimeout(() => { audio.sfx('jump', ev.m); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); }, 480); } else audio.sfx('breath'); break;
     case 'jump':
       if (KINDS[ev.m.kind].swarm) break;
       if (ev.m.from === 'ceiling') {
         // claws on the ceiling, over your head, before it is anywhere near
         audio.sfx('turning', ev.m);
         setTimeout(() => audio.sfx('door'), 450);
+        setTimeout(() => { shake = Math.max(shake, 0.16); audio.sfx('thud'); }, 880);   // it drops and lands
         navigator.vibrate?.([40, 70, 40, 70, 60]);
       }
       if (KINDS[ev.m.kind].boss && !ev.m.t) announce('THE WARDEN', '', 3);
+      if (KINDS[ev.m.kind].armoured) hintOnce('armoured', 'ARMOURED. CUT THE BACK OF THE NECK.');
       if (ev.m.from === 'door-l' || ev.m.from === 'door-r') {
         const fr = fightFrame.at(0);
         world.door(fr.pos.clone().addScaledVector(fr.fwd, 3).addScaledVector(fr.right, ev.m.from === 'door-l' ? -2 : 2), true);
       }
+      { const f = ev.m.from; if (f === 'door-l' || f === 'door-r') audio.cue('door_slam', ev.m); else if (f === 'side-l' || f === 'side-r') audio.cue('grip_stone', ev.m); else if (f === 'ceiling') { audio.cue('dust_creak', ev.m); setTimeout(() => audio.cue('land_thud', ev.m), 880); } else if (f === 'behind' || f === 'any') audio.cue('breath_behind', ev.m, { delay: 0.2 }); else if (f === 'vent' || f === 'wall' || f === 'low') audio.cue('dust_creak', ev.m); }
       audio.sfx('jump', ev.m);
       shake = Math.max(shake, 0.085);
       navigator.vibrate?.(110);
       break;
+    case 'clang': audio.cue('clang', ev.m); audio.cue('spark', ev.m, { delay: 0.04 }); shake = Math.max(shake, 0.05); lens.hurt = Math.max(lens.hurt, 0); break;
+    case 'neckcut': audio.cue('neck_cut', ev.m); shake = Math.max(shake, 0.12); break;
+    case 'stumble': audio.cue('grip_stone', ev.m); break;
+    case 'blindlisten': audio.cue('blind_listen', ev.m); hintOnce('blind', 'IT IS BLIND. HOLD STILL WHILE IT LISTENS.'); break;
+    case 'blindturn': break;
+    case 'blindswing': audio.cue('blind_swing', ev.m); shake = Math.max(shake, 0.1); break;
     case 'lunge': if (!KINDS[ev.m.kind].swarm) audio.sfx('groan', ev.m); break;
     case 'spiders': announce('SPIDERS', mode === 'camera' ? 'swat them, or draw a circle with your hand' : 'swipe through them, or draw a circle', 2.6); audio.sfx('jump'); break;
     case 'ring':
@@ -684,24 +709,24 @@ function drawHud(dt) {
   const u = Math.min(W, Hpx) / 100;
   if (game && (state === 'play' || state === 'pause')) {
     for (let i = 0; i < MAX_HP; i++) {
-      g.fillStyle = i < game.hp ? '#9d0a0d' : 'rgba(207,198,176,.13)';
-      g.save(); g.translate(18 + i * u * 3.6, 18); g.rotate(-0.12);
-      g.fillRect(0, 0, u * 1.7, u * 6.4);
+      g.fillStyle = i < game.hp ? '#e3161e' : 'rgba(207,198,176,.3)';
+      g.save(); g.translate(20 + i * u * 5.0, 20); g.rotate(-0.12);
+      g.fillRect(0, 0, u * 2.4, u * 9);
       g.restore();
     }
     const ph = game.phase, e = game.enc, y = Hpx * 0.2;
     words.draw(g, W, Hpx, state === 'play' ? dt : 0, u, text);
     for (let i = 0; i < MAX_HP; i++) {
       // the hearts again, on top of the letterbox
-      g.fillStyle = i < game.hp ? '#9d0a0d' : 'rgba(207,198,176,.13)';
-      g.save(); g.translate(18 + i * u * 3.6, 18); g.rotate(-0.12); g.fillRect(0, 0, u * 1.7, u * 6.4); g.restore();
+      g.fillStyle = i < game.hp ? '#e3161e' : 'rgba(207,198,176,.3)';
+      g.save(); g.translate(20 + i * u * 5.0, 20); g.rotate(-0.12); g.fillRect(0, 0, u * 2.4, u * 9); g.restore();
     }
     const hush = mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '';
     if ((ph === 'fight' || ph === 'dark') && game.freeze?.on) {
       words.hold('dont-move', game.freeze.grace > 0 ? 1 : 1 - game.freeze.t / game.freeze.hold, hush);
     } else if (ph === 'still' && e) {
       const mon = game.monsters.find((m) => m.id === e.id);
-      if (mon.state === 'staring') words.hold('dont-move', 1 - e.t / e.hold, hush);
+      if (mon.state === 'staring' && mon.t > 1.0) words.hold('dont-move', 1 - e.t / e.hold, hush);   // after the lights are back and it has been seen
       else if (mon.state === 'opening') words.hold('now');
       else if (mon.state === 'leave') words.hold('leaving');
     } else if (ph === 'creep' && e) {
@@ -715,7 +740,7 @@ function drawHud(dt) {
       const by = e.look === 'asleep' ? y + u * 10 : Hpx * 0.885;
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, by, W * 0.5, u * 1.3);
       g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, by, W * 0.5 * e.p, u * 1.3);
-    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
+    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && !isEntering() && !game.monsters.some((m) => m.bphase === 'listen') && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
       text('swipe across it to cut', W / 2, W < Hpx ? Hpx * 0.14 : Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
     } else if (ph === 'scream' && e) {
       const p = 1 + Math.sin(T * (reduce ? 2 : 7)) * 0.03;
@@ -726,7 +751,8 @@ function drawHud(dt) {
     {
       let hold = null;
       if ((ph === 'fight' || ph === 'dark') && game.freeze?.on) hold = game.freeze.grace > 0 ? game.freeze.hold : game.freeze.hold - game.freeze.t;
-      else if (ph === 'still' && e) { const mn = game.monsters.find((q) => q.id === e.id); if (mn && mn.state === 'staring') hold = e.hold - e.t; }
+      else if (ph === 'fight' && game.monsters.some((q) => q.bphase === 'listen')) { const b = game.monsters.find((q) => q.bphase === 'listen'); hold = Math.max(0.1, 2.4 - b.bt); }
+      else if (ph === 'still' && e) { const mn = game.monsters.find((q) => q.id === e.id); if (mn && mn.state === 'staring' && mn.t > 1.0) hold = e.hold - e.t; }
       if (state === 'play') tough(dt);
       if (state === 'play') { const cut = (ph === 'fight' || ph === 'dark') && game.monsters.some((q) => q.state === 'coming' || q.state === 'strike'); signal(dt, hold, cut, cut && !!game.freeze); }
     }
@@ -741,7 +767,8 @@ function drawHud(dt) {
     if (state === 'play' && (ph === 'fight' || ph === 'dark') && !game.freeze?.on) weapons.hud(g, W, Hpx, u, game, mode);
   }
   if (banner) {
-    const lettersUp = words.hit || words.key;   // the big 3D letters own the top of the screen: the line waits for them
+    const entering = isEntering();
+    const lettersUp = words.hit || words.key || entering;   // the big 3D letters own the top of the screen and an entrance owns the picture: the line waits for them
     if (!lettersUp) banner.t += dt;
     if (banner.t > banner.life) banner = null;
     else if (!lettersUp) {
@@ -945,7 +972,7 @@ async function theRest() {
   await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
   refresh();
   audio.start();
-  await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'infant', 'worm', 'crawler', 'hollow'])]);
+  await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'infant', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three
   refresh();
   await Promise.all([Z.surfacesFor('brick'), Z.surfacesFor('rust'), Z.propsFor('brick'), Z.propsFor('rust'), need(['bloated', 'gaunt', 'cantor'])]);
   await Promise.all([Z.surfacesFor('hive'), Z.surfacesFor('bone'), Z.propsFor('hive'), Z.propsFor('bone'), Z.propsFor('throne'), need(['warden'])]);

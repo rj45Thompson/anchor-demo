@@ -236,6 +236,8 @@ function clearOfLens(p, q, camera, min) {
 }
 const HOLD = ['head', 'headTop', 'neck', 'chest', 'hips', 'lArm', 'lFore', 'lHand', 'rArm', 'rFore', 'rHand', 'lUp', 'lLeg', 'lFoot', 'rUp', 'rLeg', 'rFoot'];
 
+// seconds a creature stays out of sight after its cue (the door slams, the claws scrape): then it comes up out of the fog
+const HIDE = { face: 0.45, 'door-l': 0.45, 'door-r': 0.45, 'side-l': 0.35, 'side-r': 0.35, ceiling: 0.06, low: 0.4, vent: 0.4, wall: 0.35, behind: 0.6, any: 0.3, dark: 0.1, sleep: 0.1 };
 export class MonsterView {
   constructor(scene, mon, frame, fx) {
     this.id = mon.id; this.kind = mon.kind; this.def = KINDS[mon.kind];
@@ -254,8 +256,9 @@ export class MonsterView {
       // wet and dark: it should shine where the light catches it
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.roughnessMap = null; }
       if ('metalness' in o.material) { o.material.metalness = 0.05; o.material.metalnessMap = null; }
-      o.material.color?.multiplyScalar(0.82);
+      o.material.color?.multiplyScalar(0.82 * (this.def.tint ?? 1));
       rimLit(o.material, this.def.boss ? 1.6 : 1, !!this.def.boss);
+      o.material.transparent = true;   // always: the entrance fades the creature in out of the fog, and flipping this later would rebuild the shader
       this.materials.push(o.material);
       if (o.isSkinnedMesh) { o.geometry = o.geometry.clone(); this.meshes.push(o); }
     });
@@ -314,7 +317,7 @@ export class MonsterView {
       case 'face': return at(0.92, 0);
       // it lies beyond the end of the creep, so it is in front of you the whole way
       case 'sleep': return this.frame.at(Math.min(mon.ahead || 4.6, this.frame.room)).pos.clone().addScaledVector(right, mon.lane * 1.25);
-      default: return this.frame.at(Math.min(10, this.frame.room)).pos.clone().addScaledVector(right, mon.lane * 0.6);
+      default: return this.frame.at(Math.min(6.5, this.frame.room)).pos.clone().addScaledVector(right, mon.lane * 0.6);
     }
   }
 
@@ -403,10 +406,15 @@ export class MonsterView {
         const k = 1 - Math.pow(1 - mon.t / 0.38, 3);
         const out = this.spawnAt.clone().lerp(goal, 0.34); out.y = 0;
         this.pos.lerpVectors(this.spawnAt, out, k);
-      } else if (mon.from === 'ceiling') this.pos.y *= Math.max(0, 1 - (u + 0.1) * 6);
+      }
+      if (mon.from === 'ceiling' && !this.entered) {   // the legs hang down out of the ceiling (the body is above it), then it drops; from the very first frame, not on the floor
+        const e = this.entT || 0, drop = Math.max(0, Math.min(1, (e - 0.6) / 0.22));
+        this.pos.copy(this.spawnAt); this.pos.y = (2.75 - 0.8) * (1 - drop * drop);
+      }
       if (mon.state === 'strike') { this.pos.addScaledVector(fwd, -0.3 * Math.min(1, mon.t / 0.9)); lean = mon.crawling ? 0 : 0.12; }
     }
     if (this.held && this.lurch) this.pos.lerp(camera.position.clone().setY(this.pos.y), 0.22 * this.lurch);
+    if (this.entering > 0) this.pos.addScaledVector(fwd, this.entering * 1.6);   // coming in from deeper in the fog
     this.root.position.copy(this.pos);
     const face = Math.atan2(camera.position.x - this.pos.x, camera.position.z - this.pos.z);
     this.root.rotation.y = yaw ?? face + this.turn;
@@ -430,7 +438,17 @@ export class MonsterView {
       if (!this.dead) { this.dead = true; if (mon.vanish) this.root.visible = false; else this.fall(); }
       return;
     }
-    this.root.visible = true;
+    // the entrance: never plain sight out of nowhere. the body stays SOLID and black (no see-through ghost); it is hidden a moment after its cue,
+    // comes in from deeper in the fog as a dark shape, and the light comes up on it. 'face' (the lights go out first) stands there at once.
+    if (!this.entered) {
+      this.entT = (this.entT || 0) + dt;
+      const hide = HIDE[mon.from] ?? 0.3, lit = mon.from === 'face' ? 1 : Math.max(0, Math.min(1, (this.entT - hide - 0.15) / 0.6));
+      this.vis = this.entT > hide ? Math.max(0.03, lit * lit * (3 - 2 * lit)) : 0;   // how much of it can be told from the dark: what the frame test reads
+      this.alpha = 1; if (lit >= 1) { this.entered = true; this.vis = 1; }
+      this.materials.forEach((m) => { m.opacity = 1; if (m.color) { m.userData.c0 ??= m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(this.entered ? 1 : 0.04 + 0.96 * lit * lit); } });
+      this.entering = Math.max(0, 1 - Math.min(1, this.entT / ((HIDE[mon.from] ?? 0.3) + 0.9)));
+    } else this.entering = 0;
+    this.root.visible = this.entered || this.entT > (HIDE[mon.from] ?? 0.3);
     this.clock += dt;
     this.place(mon, camera, dt, enc);
     // how fast it is really crossing the floor, so the feet keep up with it

@@ -101,17 +101,17 @@ export class Weapons {
   // the two corner plates: what you can do besides slice, and whether it is ready
   hud(g, W, H, u, game, mode) {
     const items = mode === 'camera' ? [['ring', 'circle', 7]] : [['ring', 'draw a circle', 7], ['spike', 'tap', 3.5]];
-    const size = u * 15, x0 = 14;
+    const size = u * 21, x0 = 14;   // 1.4x
     let y = H - size - (mode === 'camera' ? 14 : 12);
     for (const [n, label, full] of items.reverse()) {
       const left = game.cd[n === 'spike' ? 'stab' : 'ring'], ready = left <= 0;
       g.save();
-      g.globalAlpha = ready ? 0.95 : 0.5;
-      g.fillStyle = 'rgba(8,4,4,.66)'; g.fillRect(x0, y, size, size);
-      g.strokeStyle = ready ? '#9d0a0d' : '#3d3a34'; g.lineWidth = 2; g.strokeRect(x0, y, size, size);
+      g.globalAlpha = ready ? 1 : 0.6;
+      g.fillStyle = 'rgba(8,4,4,.78)'; g.fillRect(x0, y, size, size);
+      g.strokeStyle = ready ? '#e3161e' : '#5a564c'; g.lineWidth = 3; g.strokeRect(x0, y, size, size);
       if (this.icon[n]) g.drawImage(this.icon[n], x0 + size * 0.06, y, size * 0.88, size * 0.88);
       g.font = `400 ${u * (label.length > 8 ? 2.5 : 3)}px Chakra Petch,sans-serif`;
-      g.textAlign = 'center'; g.fillStyle = '#d9cfb8';
+      g.textAlign = 'center'; g.fillStyle = '#f2ead6';
       g.fillText(label.toUpperCase(), x0 + size / 2, y + size - u * 0.9, size - 4);
       if (!ready) { g.globalAlpha = 0.6; g.fillStyle = '#000'; g.fillRect(x0, y, size, size * Math.min(1, left / full)); }
       g.restore();

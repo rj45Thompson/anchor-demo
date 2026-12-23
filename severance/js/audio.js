@@ -8,7 +8,12 @@ class LaterSound extends Sound {
   start() { this._go?.(); this._go = null; }
 }
 const snd = new LaterSound(new URL('../sfx/', import.meta.url), { unlock: false });
-export function start() { snd.start(); }
+// the entrance moments (door, grip, dust, thud, breath, lights) and Type Z / the Blind One: audio/dontmove/, cut from the professional bank
+// OFF for players until RJ has said which of them are good; a dev build can try them with ?dev&cues
+const CUES = /[?&]dev\b/.test(location.search) && /[?&]cues\b/.test(location.search);
+const scn = CUES ? new LaterSound(new URL('../../audio/dontmove/', import.meta.url), { unlock: false }) : null;
+export function start() { snd.start(); scn?.start(); }
+export function cue(name, m, opts = {}) { if (!enabled || !scn) return null; const h = scn.play(name, { at: m ? where(m) : null, ref: 3, ...opts }); if (h) lastSfx = Math.max(lastSfx, performance.now() + Math.max(0, h.duration - 0.6) * 1000); return h; }
 let enabled = true, lastSfx = 0, mood = null, timer = null, nextBeat = 0, nextCreak = 0, fear = 0, duckUntil = 0;
 let look = () => null;          // main.js hands over { camera, views, game } so sounds come from where things are
 const nextVoice = new Map();

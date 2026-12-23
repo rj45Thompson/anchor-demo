@@ -367,7 +367,7 @@ export class World {
     const mix = Math.min(1, dt * 2.5);
     this.scene.fog.color.lerp(this.tint.setHex(this.dark ? 0x000000 : here.fog), mix);
     this.scene.background.copy(this.scene.fog.color);
-    this.scene.fog.density += (here.density - this.scene.fog.density) * mix;
+    this.scene.fog.density += (here.density * 1.55 - this.scene.fog.density) * mix;   // heavy fog: the far end of the corridor is gone from about 7 m
     this.flash.color.lerp(this.tint.setHex(here.light), mix);
     this.spill.color.copy(this.flash.color);
     if (this.hemi) { this.hemi.color.lerp(this.tint.setHex(here.air), mix); this.hemi.intensity += ((this.dark ? 0.012 : 0.22) - this.hemi.intensity) * mix; }

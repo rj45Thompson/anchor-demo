@@ -22,7 +22,8 @@ function prepare(def, key) {
     o.frustumCulled = false; o.castShadow = o.receiveShadow = false;
     o.material.roughness = 0.4; o.material.roughnessMap = null; o.material.metalness = 0.05; o.material.metalnessMap = null;
     // thin and dark against the wall: a strong rim and a glow of their own so they read at any distance
-    rimLit(o.material, 3);
+    o.material.color?.multiplyScalar(0.5);   // dark bodies, and the rim carries the shape
+    rimLit(o.material, 3.4);
   });
   const s = box.getSize(V());
   const proto = { gltf, box, k: def.length / Math.max(0.001, s.x, s.y, s.z) };
@@ -74,7 +75,9 @@ export class SpiderView {
       this.fall();
       return;
     }
-    this.root.visible = true;
+    // they come out of the vent small and grow to size over a moment: never whole and plain out of nowhere
+    this.entT = (this.entT || 0) + dt; const gs = Math.min(1, Math.max(0, (this.entT - 0.15) / 0.5)); this.root.scale.setScalar(Math.max(0.001, gs * gs * (3 - 2 * gs)));
+    this.root.visible = gs > 0.01; if (gs >= 1) this.entered = true;
     if (this.held || mon.lit) dt *= 0.05;
     const { pos, fwd, right } = this.frame.at(0);
     const u = mon.u, t = performance.now() / 1000 + this.seed;

@@ -55,11 +55,11 @@ ok('with nothing left standing the fight is over', g.phase === 'clear');
 g = fight(); run(g, 0.1); m = g.monsters[0];
 g.slash(m.id, ['torso']);
 ok('one stroke is one cut', g.slash(m.id, ['torso']) === 'no');
-g = fight('flayed', 2); run(g, 2.2); m = g.monsters[0];
+g = fight('flayed', 2); run(g, 3.4); m = g.monsters[0];
 ok('left alone it reaches you and winds up', m.state === 'strike' && g.hp === MAX_HP);
 run(g, WINDUP + 0.2);
 ok('then it takes a heart', g.hp === MAX_HP - 1);
-g = fight('flayed', 1); g.hp = 1; run(g, 3);
+g = fight('flayed', 1); g.hp = 1; run(g, 4.3);
 ok('the last heart ends it', g.phase === 'dead');
 g.retry();
 ok('retry is the same level with full health', g.phase === 'walk' && g.hp === MAX_HP);
@@ -141,6 +141,32 @@ ok('keep making noise and one comes too', g.stats.heard === 1);
 g = walking(); g.heardCool = 10; run(g, 2, 0, 0.95);
 ok('it does not come twice in a row', g.stats.heard === 0);
 
+// ---- Type Z (armoured sleeper) and the Blind One ----
+{
+  let z = beat({ at: 0, creep: { kind: 'armoured', length: 6 } }); run(z, 0.3);
+  let m = z.monsters[0];
+  ok('Type Z: a cut on the plates only rings and wakes it', z.slash(m.id, ['torso']) === 'woke' && m.state !== 'dead');
+  z = beat({ at: 0, creep: { kind: 'armoured', length: 6 } }); run(z, 0.3); m = z.monsters[0];
+  ok('Type Z: the back of the neck kills it asleep, in one cut', z.slash(m.id, ['head']) === 'kill' && m.state === 'dead');
+  z = beat({ at: 0, creep: { kind: 'armoured', length: 6 } }); run(z, 0.3); m = z.monsters[0]; z.wake(m); run(z, 1.2); m.cool = 0;
+  ok('Type Z: awake it lunges, then stumbles with the neck showing', m.exposed > 0);
+  ok('Type Z: a cut on the plates while it stumbles does nothing', z.slash(m.id, ['torso']) === 'no' && m.state !== 'dead');
+  m.cool = 0; ok('Type Z: the neck during the stumble kills it', z.slash(m.id, ['head']) === 'kill');
+  z = beat({ at: 0, creep: { kind: 'armoured', length: 6 } }); run(z, 0.3); m = z.monsters[0]; z.wake(m); run(z, 4);
+  ok('Type Z: miss the stumble and it reaches you', z.hp < 5);
+  let b = beat({ at: 0, fight: [{ kind: 'blind', from: 'door-r', after: 0.1, reach: 30 }] }); run(b, 2.2); m = b.monsters[0];
+  ok('Blind One: it starts by listening', m.bphase === 'listen');
+  ok('Blind One: a cut while it listens is a miss', b.slash(m.id, ['head']) === 'no' && m.bphase === 'swing');
+  run(b, 1.6);
+  ok('Blind One: it heard the cut and hit', b.hp < 5);
+  b = beat({ at: 0, fight: [{ kind: 'blind', from: 'door-r', after: 0.1, reach: 30 }] }); run(b, 1.5); m = b.monsters[0]; run(b, 1.5, 0.9);
+  ok('Blind One: moving while it listens gets you hit', b.hp < 5 || m.bphase === 'swing');
+  b = beat({ at: 0, fight: [{ kind: 'blind', from: 'door-r', after: 0.1, reach: 30 }] }); m = b.monsters[0]; run(b, 4.3);
+  ok('Blind One: keep still and it turns away, exposed', b.hp === 5 && m.bphase === 'exposed');
+  let n = 0; while (m.state !== 'dead' && n < 40) { m.cool = 0; b.slash(m.id, ['head']); n++; if (m.bphase !== 'exposed') run(b, 3.4); }
+  ok('Blind One: about eighteen cuts', m.state === 'dead' && n >= 16 && n <= 22, n);
+}
+
 // ---- all the way down, played by someone perfect ----
 g = new Game({ seed: 9, mic: true });
 const floors = [], seen = new Set();
@@ -151,12 +177,13 @@ while (g.phase !== 'won' && g.phase !== 'dead' && ticks < 2e6) {
   let motion = 0, noise = 0;
   if (g.phase === 'creep' && e && e.look === 'asleep') motion = 0.4;
   if (g.phase === 'scream') noise = 0.95;
+  if (g.phase === 'creep' && e && e.p > 0.9 && g.monsters.some((x) => x.kind === 'armoured' && x.mode === 'sleep')) { const z = g.monsters[0]; z.cool = 0; g.slash(z.id, ['head']); }   // Type Z is not passed: the bot cuts its neck
   g.sense(motion, noise);
   g.step(0.02);
   if (g.phase === 'descend') g.descend();
-  if (ticks % 25 === 0) {
+  if (ticks % 25 === 0 || (ticks % 5 === 0 && g.monsters.some((x) => x.bphase === 'exposed'))) {
     const t = g.monsters.find((x) => x.mode === 'fight' && (x.state === 'coming' || x.state === 'strike'));
-    if (t && (g.phase === 'fight' || g.phase === 'dark')) { t.cool = 0; g.slash(t.id, t.kind === 'gaunt' ? ['head', 'torso'] : ['head']); }
+    if (t && (g.phase === 'fight' || g.phase === 'dark') && (t.kind !== 'blind' || t.bphase === 'exposed')) { t.cool = 0; g.slash(t.id, t.kind === 'gaunt' ? ['head', 'torso'] : ['head']); }
   }
   for (const v of g.drain()) { seen.add(v.type === 'scare' ? v.kind : v.type); if (v.type === 'floor') floors.push(v.floor); }
 }
@@ -304,7 +331,7 @@ ok('the same seed deals the same game', a1() === a2() && a1() === a2());
   run(a, 2, 0, 0.6);
   ok('the Cantor comes much faster while it can hear you', a.monsters[0].u > quiet * 2.2, quiet + ' ' + a.monsters[0].u);
   a = beat({ at: 0, fight: [{ kind: 'warden', from: 'dark', after: 0, reach: 1 }] });
-  run(a, 2.6);
+  run(a, 3.6);
   ok('the Warden bites and is still there', a.hp === MAX_HP - 1 && a.monsters[0].state === 'coming' && a.phase === 'fight');
   a = beat({ at: 0, fight: [{ kind: 'warden', from: 'dark', after: 0, reach: 999 }], freeze: { after: 1, hold: 1.5, again: 1 } });
   run(a, 16);
