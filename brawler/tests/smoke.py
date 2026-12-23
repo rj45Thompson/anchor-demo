@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     for attempt in range(3):   # a cold page can still be settling: try the chord up to three times
         page.wait_for_timeout(1200)
         page.evaluate("() => { const p = __suds.g.players[0]; p.hp = 5000; const f = window.__sf2; f.goal = null; f.state = 'idle'; f.x = p.x + 1.0; f.z = p.z; f.vx = 0; }")   # he keeps stepping back out of reach: stand him in front again
-        page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL')
+        page.keyboard.down('KeyB'); page.wait_for_timeout(120); page.keyboard.up('KeyB')   # the special key alone: no first finger to start a blow that knocks the foe down first
         try: page.wait_for_function("() => __suds.mode === 'super' && !!document.querySelector('#superCv')", timeout=6000); ok = True; break
         except Exception: pass
     dbg2 = page.evaluate("() => { const p = __suds.g.players[0]; return {mode: __suds.mode, busy: __suds.superBusy, foe: !!__suds.superFoe(), pstate: p.state, php: Math.round(p.hp), url: location.search}; }") if not ok else ''
