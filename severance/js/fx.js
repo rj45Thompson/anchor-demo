@@ -391,6 +391,13 @@ function splats(blood) {
 // the blood-splat canvases are built on first use: build them while the game loads instead of under the first cut
 export const warmSplats = (blood) => splats(blood);
 
+// the swipe mark's helpers: a smooth path through the finger's points (two rounds of corner cutting), and a stable pseudo-random number
+const hash = (x) => { const v = Math.sin(x * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+function smoothPath(pts) {
+  let P = [pts[0]]; for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - P[P.length - 1][0], pts[i][1] - P[P.length - 1][1]) >= 3 || i === pts.length - 1) P.push(pts[i]);
+  for (let r = 0; r < 2 && P.length > 2; r++) { const Q = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } Q.push(P[P.length - 1]); P = Q; }
+  return P;
+}
 export class Lens {
   constructor() {
     this.drops = []; this.hurt = 0; this.dark = 0; this.blades = [];
@@ -432,7 +439,12 @@ export class Lens {
 
   // the edge of the blade, for the length of a blink
   bump(k = 1) { this.flash = Math.max(this.flash || 0, k); }
-  blade(a, b) { this.blades.push({ a: [...a], b: [...b], t: 0 }); }
+  // one swipe = ONE stroke: consecutive pieces of the finger's path join the stroke that is still being drawn
+  blade(a, b) {
+    const s = this.blades[this.blades.length - 1];
+    if (s && s.idle < 0.12 && Math.hypot(a[0] - s.pts[s.pts.length - 1][0], a[1] - s.pts[s.pts.length - 1][1]) < 8) { s.pts.push([...b]); s.idle = 0; s.t = Math.min(s.t, 0); return; }
+    this.blades.push({ pts: [[...a], [...b]], t: 0, idle: 0, seed: Math.random() * 1000 });
+  }
 
   clear() { this.drops = []; this.blades = []; this.hurt = 0; this.dark = 0; }
 
@@ -462,18 +474,36 @@ export class Lens {
     g.globalAlpha = 1;
     for (let i = this.blades.length - 1; i >= 0; i--) {
       const s = this.blades[i];
-      s.t += dt;
-      if (s.t > 0.36) { this.blades.splice(i, 1); continue; }
-      const k = 1 - s.t / 0.36, dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, wd = Math.min(w, h) * 0.032 * k;
-      const gr = g.createLinearGradient(s.a[0], s.a[1], s.b[0], s.b[1]);
-      gr.addColorStop(0, 'rgba(220,230,240,0)'); gr.addColorStop(0.75, `rgba(230,238,245,${0.75 * k})`); gr.addColorStop(1, `rgba(255,255,255,${0.95 * k})`);
-      g.fillStyle = gr;
-      // a glow without a blur filter (the first blurred paint cost ~200 ms while the browser built its blur pipeline): the same shape again, wider and faint, under the sharp one
-      for (const [mul, al] of [[2.6, 0.22], [1, 1]]) {
-        const ww = wd * mul;
-        g.globalAlpha = al;
-        g.beginPath(); g.moveTo(s.a[0], s.a[1]); g.lineTo(s.a[0] + dx * 0.7 + nx * ww, s.a[1] + dy * 0.7 + ny * ww); g.lineTo(s.b[0], s.b[1]); g.lineTo(s.a[0] + dx * 0.7 - nx * ww, s.a[1] + dy * 0.7 - ny * ww); g.closePath(); g.fill();
-      }
+      s.idle += dt; if (s.idle > 0.12) s.t += dt;   // it holds while the finger is still drawing it
+      if (s.t > 0.6) { this.blades.splice(i, 1); continue; }
+      const k = s.t < 0.25 ? 1 : 1 - (s.t - 0.25) / 0.35, al = Math.min(1, k * 1.5);
+      const P = smoothPath(s.pts); if (P.length < 2) continue;
+      let len = 0; const cum = [0]; for (let q = 1; q < P.length; q++) { len += Math.hypot(P[q][0] - P[q - 1][0], P[q][1] - P[q - 1][1]); cum.push(len); }
+      if (len < 4) continue;
+      const W = Math.min(w, h) * 0.067 * (0.6 + 0.4 * k);   // about 26 px across the middle at 844x390
+      const N = P.map((p, q) => { const a = P[Math.max(0, q - 1)], b = P[Math.min(P.length - 1, q + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; });
+      const ribbon = (mul, rag, off = 0, from = 0, to = 1) => {   // a ribbon thin at both ends; rag > 0 makes its edge ragged (a painted, torn border stretched along the whole length)
+        const L = [], R = [];
+        for (let q = 0; q < P.length; q++) {
+          const u = cum[q] / len; if (u < from || u > to) continue; const v = (u - from) / (to - from), prof = Math.pow(Math.sin(Math.PI * v), 0.65);
+          const n1 = 1 + rag * (hash(s.seed + q * 1.7) - 0.5) * 1.1, n2 = 1 + rag * (hash(s.seed + q * 2.9 + 40) - 0.5) * 1.1;
+          L.push([P[q][0] + N[q][0] * (W * mul * prof * n1 + off), P[q][1] + N[q][1] * (W * mul * prof * n1 + off)]);
+          R.push([P[q][0] - N[q][0] * (W * mul * prof * n2 - off), P[q][1] - N[q][1] * (W * mul * prof * n2 - off)]);
+        }
+        if (L.length < 2) return; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const p of L) g.lineTo(p[0], p[1]); for (let q = R.length - 1; q >= 0; q--) g.lineTo(R[q][0], R[q][1]); g.closePath(); g.fill();
+      };
+      g.globalAlpha = al;
+      g.fillStyle = 'rgb(46,0,8)'; ribbon(0.95, 0.9);     // the ragged dark red edge
+      g.fillStyle = 'rgb(176,16,26)'; ribbon(0.7, 0.35);
+      g.fillStyle = 'rgb(255,214,196)'; ribbon(0.36, 0.1); // the hot core
+      g.fillStyle = 'rgb(255,255,255)'; ribbon(0.14, 0);
+      g.fillStyle = 'rgb(150,12,22)';                      // two thin scratches beside it, like claws
+      ribbon(0.07, 0.2, W * 0.95, 0.08, 0.92); ribbon(0.07, 0.2, -W * 1.05, 0.15, 0.8);
+      // a few drops fly off along the swipe
+      const e = P[P.length - 1], d0 = P[Math.max(0, P.length - 5)], ex = e[0] - d0[0], ey = e[1] - d0[1], eL = Math.hypot(ex, ey) || 1;
+      for (let q = 0; q < 7; q++) { const sp = 220 + hash(s.seed + q * 5) * 380, ang = (hash(s.seed + q * 3 + 9) - 0.5) * 0.9, c = Math.cos(ang), sn = Math.sin(ang), t = Math.min(0.5, s.t + 0.05);
+        const vx = (ex / eL) * c - (ey / eL) * sn, vy = (ex / eL) * sn + (ey / eL) * c;
+        g.beginPath(); g.fillStyle = 'rgb(170,14,22)'; g.arc(e[0] + vx * sp * t, e[1] + vy * sp * t + 260 * t * t, Math.max(1.5, W * 0.09 * (1 - t)), 0, 7); g.fill(); }
       g.globalAlpha = 1;
     }
     if (this.flash > 0.01) { g.fillStyle = `rgba(255,245,235,${this.flash * 0.35})`; g.fillRect(0, 0, w, h); this.flash *= Math.exp(-dt * 12); }
