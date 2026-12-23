@@ -177,9 +177,11 @@ try {
   await game.waitForFunction(() => { const r = document.querySelector(".padring"); return r && !r.hidden; }, null, { timeout: 5000, polling: 100 }).catch(() => {});
   const first = await ringOn();
   check("with both phones in, the menu ring is on Next", first.shown && /^Next/.test(first.on), JSON.stringify(first));
-  const [x2, y2, x1] = [await keyAt(phones[1], "X"), await keyAt(phones[1], "Y"), await keyAt(phones[0], "X")];
   await wait(700);                                            // player 2's arrival redraws the screen; let it settle
-  await phones[1].touchscreen.tap(...y2); await wait(250);    // yellow: the button before
+  // measured AFTER the settle: the redraw moves the keys, and a tap aimed at where a key used to be lands on nothing (the flaky failure)
+  const [x2, y2, x1] = [await keyAt(phones[1], "X"), await keyAt(phones[1], "Y"), await keyAt(phones[0], "X")];
+  await phones[1].touchscreen.tap(...y2);                     // yellow: the button before
+  await game.waitForFunction(() => { const r = document.querySelector(".padring"); return r && /Player 2/.test(r.textContent); }, null, { timeout: 3000, polling: 50 }).catch(() => {});
   const moved = await ringOn();
   check("the other phone's yellow moves the ring back a button, and takes the tag", moved.shown && moved.on === "Back" && /Player 2/.test(moved.tag), JSON.stringify(moved));
   await phones[1].touchscreen.tap(...x2); await wait(250);    // blue: the next one
