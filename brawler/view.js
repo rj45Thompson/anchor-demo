@@ -124,7 +124,7 @@ function buildPuppet(kind, cast, clips) {
     const m = o.material, gu = gangU; m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
       sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK;
       sh.fragmentShader = 'uniform vec4 uGang; uniform float uRimK;\n' + sh.fragmentShader
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.04, 0.10, mx - mn)) * (1.0 - smoothstep(0.30, 0.48, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); }')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); }')
         .replace('#include <dithering_fragment>', '{ float rm = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 4.5); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * uRimK * 1.4 * uGang.w; }\n#include <dithering_fragment>');
     };
     m.customProgramCacheKey = () => 'fighter';
@@ -191,7 +191,7 @@ function jumpMod(f) {
   };
 }
 const RIMK = {value: 0};   // the cyan edge on both fighters in the zone
-const GANG = {pigeon: {jacket: [0.2, 0.62, 0.78], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.95, 0.32, 0.28], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.55, 0.3, 0.9], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.95, 0.72, 0.18], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
+const GANG = {pigeon: {jacket: [0.1, 0.55, 0.6], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
