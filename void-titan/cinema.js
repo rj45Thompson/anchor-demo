@@ -47,11 +47,11 @@ export function createCinema(c){
   // design-remembered (Hades): from the second visit on, a boss's first line is that he knows you
   const tk='tries.'+id,tries=(+store(tk)||(seen.includes(id)?1:0))+1;store(tk,tries);
   const again=['','','Back again.','Back again. That makes three.','Back again. You do not learn.'][Math.min(tries,4)];
-  intro={id,t:0,lines:sb?(again?[again,...sb.intro.slice(1)]:sb.intro):[],canSkip:seen.includes(id),skipped:false,title:sb?sb.title:''};
+  intro={id,t:0,lines:sb?(again?[again,...sb.intro.slice(1)]:sb.intro):[],canSkip:seen.includes(id),skipped:false,title:sb?sb.title:''};document.body.classList.add('cin-intro');
   if(!seen.includes(id)){seen.push(id);store(SEEN_BOSS,seen.join(','))}
   el.kick.textContent=intro.title;el.name.textContent=(def.mega?'MEGA BOSS · ':'')+def.n.toUpperCase();el.hint.textContent=intro.canSkip?'TAP OR PRESS ANY KEY TO SKIP':'';
   root.classList.add('cinOn')}
- function endIntro(){intro=null;root.classList.remove('cinOn','showName','showCap');el.hint.textContent='';placeCard(false)}
+ function endIntro(){intro=null;document.body.classList.remove('cin-intro');root.classList.remove('cinOn','showName','showCap');el.hint.textContent='';placeCard(false)}
  // aaa-center-stack (boss-namecard-overlap): the card gets its own lane under the boss bar (name, HP bar, chips, team row), measured every frame
  // because chips can add a row; while it shows, move banners (#warn) drop below it so the three never sit on each other
  function placeCard(on){const bar=document.getElementById('bossbar'),r=on&&bar?bar.getBoundingClientRect():null;
@@ -173,7 +173,7 @@ export function createCinema(c){
    for(const p of S.p||[])if(p[10]==='boss')area(p[1],1.5)}
   const tV=Math.tan(camera.fov*Math.PI/360),tX=tV*camera.aspect,pad=o.sidePad??5.2;
   // UC-SBF27 5: on a touch screen the side controls take the screen edges, so the side margin grows with the side padding
-  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):CAMCFG.margin,mB=coarse?(innerHeight<=SHORT_H?CAMCFG.margin:.16):CAMCFG.margin;   // portrait: the controls are under the fight, not at the frame's sides
+  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):CAMCFG.margin,mB=coarse?(innerHeight<=SHORT_H?.24:.16):CAMCFG.margin;   // on a short phone the skill buttons sit over the lower fifth: the feet stay above them   // portrait: the controls are under the fight, not at the frame's sides
   const bounds=V?{x0:-V.bx,x1:V.bx,y0:V.bb,y1:V.bt}:{x0:-(ARENA+pad+3),x1:ARENA+pad+3,y0:-1.6,y1:Infinity};   // UC-SBF27 3: the blast zones; a boss fight: the walkway's span, never below the deck
   // UC-SBF27 1a: one fighter zooms in less
   const dMin=CAM.z*(n<=1?CAMCFG.dSoloFrac:CAMCFG.dMinFrac),dMax=(V?CAMCFG.dFarVs:Math.min(CAMCFG.dFar,CAM.z*CAMCFG.dMaxFrac))*(camera.aspect<1?Math.min(2,1/Math.sqrt(camera.aspect)):1);   // versus has no boss behind the plane to lose in the fog

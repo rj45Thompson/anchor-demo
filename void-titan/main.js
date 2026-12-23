@@ -141,7 +141,7 @@ function enterLobby(ch,msg){hub.enter({ch,msg:msg||''})}
 function hubHeroSafe(){const p=save.data.picks;for(const c of [p.lobbyHero,p.hero])if(Number.isInteger(c)&&ROSTER[c]&&usable(c))return c;const i=ROSTER.findIndex((_,k)=>usable(k));return i<0?null:i}
 
 /* ---------------- local + host fights ---------------- */
-function startLocal(picks,cpus,boss=null){app.S=newState();if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
+function startLocal(picks,cpus,boss=null){app.S=newState();if(new URLSearchParams(location.search).has('short'))app.S.short=1;if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
  const taken=new Set(picks);for(let i=0;i<cpus;i++){const ch=cpuHero(taken,usable);taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+heroName(ch)})}
  if(boss&&!pickBoss(app.S,boss))throw new Error('could not start the fight on '+boss);   // a fight that skips boss select picks before the first screen is drawn (the training room flashed boss select for a frame)
@@ -204,7 +204,10 @@ $('#bIntro').onclick=()=>{hub.toTitle();view.replayIntro()};   // plays the titl
 addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();home()}});
 // training room: the normal fight on the first boss with a dummy that never attacks (learn.js keeps it still); no XP, no end
 $('#bTrain').onclick=()=>pickHero('PICK YOUR HERO · TRAINING',ch=>{app.role='local';app.mode='training';app.training=true;startLocal([ch],0,BOSSES[0].id);learn.trainStart(app.S)});
-$('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],0)});   // UC-PACE 4: no CPU allies
+$('#bSolo').onclick=()=>{
+ // a first visit goes straight into the first fight: the opening hero against the first boss, no hero card, no boss card (the first fight within seconds of PLAY)
+ if(save.isFresh()){const ch=openingHero(save.data.picks.hero,usable);if(ch>=0&&usable(ch)){app.role='local';app.mode='solo';startLocal([ch],0,BOSSES[0].id);return}}
+ pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],0)})};   // UC-PACE 4: no CPU allies
 $('#bCouch2').onclick=()=>$('#bCouch').onclick();
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('OPENING ROOM…');app.mode='room';await startGuest(net.code4(),ch,true)});
@@ -240,7 +243,7 @@ $('#vrSetup').onclick=()=>{toMenu('');vsui.openLocal();show('#vsset')};
 /* ---------------- BossRipperPro Community Game Builder: play a mod solo or in a room (mods_ui.js shows the list and the chat) ---------------- */
 function setMod(m){app.mod=m;app.modC=m?compileMod(m.mod,m.id):null;$('#modTag').hidden=!m;$('#modTag').textContent=m?'MOD · '+m.mod.name:''}
 const modsUI=createModsUI({show,onBack:()=>home(),
- playSolo(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),ch=>{setMod({mod:e.mod,id:e.id});app.role='local';app.mode='solo';startLocal([ch],e.cpus)})},
+ playSolo(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),ch=>{setMod({mod:e.mod,id:e.id});app.role='local';app.mode='solo';startLocal([ch],0)})},   // alone is alone: a mod's CPU allies only join a fight with other people in it
  playRoom(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),async ch=>{wait('OPENING ROOM…');setMod({mod:e.mod,id:e.id});app.mode='room';await startGuest(net.code4(),ch,true)})}});
 $('#bMods').onclick=()=>modsUI.open();
 if(modsUI.pendingLink&&!new URLSearchParams(location.search).get('room'))modsUI.openLink(modsUI.pendingLink);   // a shared mod's link: ?mod=<id>

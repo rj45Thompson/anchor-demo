@@ -128,8 +128,9 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#endTip').textContent = kind === 'loss' ? defeatTip(s) : '';
     const ui = (story && story.ui) || {}, boss = info.boss;
     const label = {win: ui.chooseNextBoss || 'CHOOSE NEXT BOSS', loss: 'RETRY THIS BOSS', complete: ui.newRun || 'NEW RUN'}[kind];
-    $('#bAgain').textContent = label.toUpperCase();
-    $('#bBoss').hidden = kind !== 'loss';
+    const quick = !!((s && s.short) || (app.S && app.S.short));   // ?short=1: a win offers the same boss again at once, with CHOOSE BOSS beside it
+    $('#bAgain').textContent = (quick && kind === 'win' ? 'FIGHT AGAIN' : label).toUpperCase();
+    $('#bBoss').hidden = !(kind === 'loss' || (quick && kind === 'win'));
     $('#bChange').hidden = kind === 'complete';
     // ui-retry-primary, br-victory-next: the main button (gold, first, focused) is RETRY after a defeat and CHOOSE NEXT BOSS after a win; a finished run keeps BACK TO MENU
     const list = $('#end .mlist'), retry = kind !== 'complete';
@@ -145,14 +146,15 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   const retryBoss = () => {
     const id = app.S ? app.S.bossId : app.snap && app.snap.bid;
     if (!id) { console.error('retry: no boss to retry'); return; }
-    app.beginFight(id, () => {   // pit-bets: the bets card first, then the real retry
+    const go = () => {
       if (app.role === 'guest') { app.link.again(); app.link.boss(id); return; }
       toSelect(app.S);
       if (!pickBoss(app.S, id)) console.error('retry: could not restart the boss', id);
-    });
+    };
+    if (app.S && app.S.short && app.role !== 'guest') go(); else app.beginFight(id, go);   // pit-bets: the bets card first, then the real retry (a ?short=1 rematch skips it)
   };
   $('#bAgain').onclick = () => {
-    if (app.endKind === 'loss') retryBoss();
+    if (app.endKind === 'loss' || (app.endKind === 'win' && app.S && app.S.short)) retryBoss();
     else if (app.role === 'guest') app.link.again(); else toSelect(app.S);
   };
   $('#bBoss').onclick = () => { if (app.role === 'guest') app.link.again(); else toSelect(app.S); };

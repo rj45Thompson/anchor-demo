@@ -35,3 +35,6 @@ body.cin-slam #title h1{animation:cinUp .8s both}#cinema .cinCard,#cinema .cinCa
 body:has(#pausemenu:not([hidden])) #cinema :is(.cinCard,.cinCap),body:has(#settings:not([hidden])) #cinema :is(.cinCard,.cinCap),body:has(#movelist:not([hidden])) #cinema :is(.cinCard,.cinCap){opacity:0;transition:none}
 /* aaa-center-stack: while the boss name card shows under the boss bar, move banners take the lane below it (cinema.js placeCard) */
 body.cin-card #warn{top:var(--cinWarnTop,24%)}
+
+/* the boss's opening line: the touch buttons wait under it so the words are readable */
+body.cin-intro #controls{opacity:0;pointer-events:none;transition:opacity .15s}
