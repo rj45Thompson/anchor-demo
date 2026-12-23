@@ -21,7 +21,8 @@ try {
 const view = new View($('#view'), clips, cast);
 window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
-const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
+const SHORT = new URLSearchParams(location.search).get('short') === '1';
+const SKIP_INTRO = new URLSearchParams(location.search).get('intro') === '0' || SHORT || !!new URLSearchParams(location.search).get('demo');   // ?intro=0, ?short=1 and ?demo=... go straight to the street   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
@@ -300,13 +301,13 @@ function showOpener(done, looks) {
   el.innerHTML = '<div class="art"></div><div class="rain"></div><div class="port"><img alt=""></div><div class="said"><b class="name"></b><p></p><small></small></div><button class="plate" id="skip">Skip</button>';
   document.body.appendChild(el);
   const art = el.querySelector('.art'), line = el.querySelector('p'), count = el.querySelector('small'), img = el.querySelector('.port img'), port = el.querySelector('.port'), nameEl = el.querySelector('.name');
-  let i = -1, timer = 0, typer = 0, over = false, pad = [...(navigator.getGamepads?.() || [])].some((q) => q?.buttons[0]?.pressed);   // the press that picked the fighter is not one for this
-  const end = () => { if (over) return; over = true; localStorage.setItem('suds.introSeen', '1'); clearTimeout(timer); clearInterval(typer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
+  let cap = 0, i = -1, timer = 0, typer = 0, over = false, pad = [...(navigator.getGamepads?.() || [])].some((q) => q?.buttons[0]?.pressed);   // the press that picked the fighter is not one for this
+  const end = () => { if (over) return; over = true; clearTimeout(cap); localStorage.setItem('suds.introSeen', '1'); clearTimeout(timer); clearInterval(typer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
   const type = (text) => {   // typewriter: the whole line is in the page from the start (so it reads and tests as one line), the part not yet typed is clear
     clearInterval(typer); let n = 0;
     const draw = () => { line.innerHTML = `${esc(text.slice(0, n))}<span class="rest">${esc(text.slice(n))}</span>`; };
     draw();
-    typer = setInterval(() => { n += 1; draw(); if (n % 4 === 0) A.click(); if (n >= text.length) { clearInterval(typer); clearTimeout(timer); timer = setTimeout(next, 2200); } }, 24);
+    typer = setInterval(() => { n += 1; draw(); if (n % 4 === 0) A.click(); if (n >= text.length) { clearInterval(typer); clearTimeout(timer); timer = setTimeout(next, 700); } }, 20);
   };
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const next = () => {
@@ -318,7 +319,7 @@ function showOpener(done, looks) {
     img.src = view.portrait(k); port.className = 'port ' + (i % 2 ? 'right' : 'left'); void port.offsetWidth; port.classList.add('in');
     nameEl.textContent = st.name || myName; el.classList.toggle('them', st.who !== 'you');
     count.textContent = `${i + 1} / ${STORY.length}`;
-    clearTimeout(timer); type(st.line); timer = setTimeout(next, 9000);
+    clearTimeout(timer); type(st.line); timer = setTimeout(next, 2200);
   };
   const key = (e) => {
     if (!['Enter', 'Space', 'Escape', 'KeyE', 'KeyJ'].includes(e.code)) return;
@@ -326,7 +327,9 @@ function showOpener(done, looks) {
     if (e.code === 'Escape') end(); else next();
   };
   addEventListener('keydown', key, true);
-  el.addEventListener('click', (e) => { if (e.target.closest('#skip')) end(); else next(); });
+  el.addEventListener('click', () => end());   // any tap skips the whole opening
+  cap = setTimeout(end, 6000);   // and it never runs longer than six seconds
+  const hint = document.createElement('div'); hint.className = 'skiphint'; hint.textContent = 'Tap anywhere to skip'; el.appendChild(hint);
   const poll = setInterval(() => {   // a gamepad: its first button goes on, start skips the lot
     const gp = [...(navigator.getGamepads?.() || [])].find(Boolean), now = !!gp && !!gp.buttons[0]?.pressed, start = !!gp && !!gp.buttons[9]?.pressed;
     if (start) end(); else if (now && !pad) next();
@@ -337,7 +340,7 @@ function showOpener(done, looks) {
 
 function begin(players, save, looks, told) {
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
-  if (!save && looks && !told && !net && !localStorage.getItem('suds.introSeen')) { showOpener(() => begin(players, null, looks, true), looks); return; }
+  if (!save && looks && !told && !net && !localStorage.getItem('suds.introSeen') && !SKIP_INTRO) { showOpener(() => begin(players, null, looks, true), looks); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff, short: SHORT}); told = new Set();
   if (save) {
     C.loadData(g, save);

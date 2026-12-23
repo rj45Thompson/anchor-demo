@@ -39,16 +39,11 @@ with sync_playwright() as pw:
     page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL'); page.wait_for_timeout(600)
     dbg0 = page.evaluate("() => { const p = __suds.g.players[0]; return [__suds.mode, p.hp, window.__hp0, p.state, p.move, __suds.g.fighters.filter(f => f.team === 1 && f.state !== 'ko').length]; }")
     check(page.evaluate("() => __suds.g.players[0].hp < window.__hp0 - 13"), f'the special chord (heavy punch + heavy kick) runs the special (costs health) {dbg0}')
-    # the super: the special chord next to a foe opens the close-up duel on its own canvas; Skip hands the street back
-    page.wait_for_timeout(1600)   # the last special has finished
-    page.evaluate("() => { const g = __suds.g, p = g.players[0]; p.hp = 5000; window.__sf = __suds.core.spawnForTest(g, 'baker', p.x + 1.0, p.z); window.__sf.state = 'idle'; }")
-    page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL')
-    try: page.wait_for_function("() => __suds.mode === 'super' && !!document.querySelector('#superCv')", timeout=15000); ok = True
-    except Exception: ok = False
-    dbg = page.evaluate("() => { const p = __suds.g.players[0]; const f = __suds.superFoe(); return {mode: __suds.mode, busy: __suds.superBusy, foe: !!f, pstate: p.state, php: p.hp, foes: __suds.g.fighters.filter(q => q.team === 1 && q.state !== 'ko').map(q => [+(q.x - p.x).toFixed(2), +(q.z - p.z).toFixed(2), q.state])}; }")
-    check(ok, 'the special next to a foe opens the super (its own canvas over the street)' + ('' if ok else f' - state {dbg}'))
-    if ok:
-        page.wait_for_timeout(2500); page.click('#superSkip'); page.wait_for_function("() => __suds.mode === 'play' && !document.querySelector('#superCv')", timeout=15000); check(True, 'Skip hands the street back')
+    # the super is OFF by default: the special next to a foe is the ordinary special (health cost, no canvas); with ?super=1 it opens the duel
+    page.wait_for_timeout(1600)
+    page.evaluate("() => { const g = __suds.g, p = g.players[0]; window.__hp1 = p.hp = 5000; window.__sf = __suds.core.spawnForTest(g, 'baker', p.x + 1.0, p.z); window.__sf.state = 'idle'; }")
+    page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL'); page.wait_for_timeout(800)
+    check(page.evaluate("() => __suds.mode === 'play' && !document.querySelector('#superCv') && __suds.g.players[0].hp < window.__hp1 - 13"), 'super OFF by default: the special next to a foe is the ordinary special (no boxing canvas)')
     page.close()
     page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.goto(BASE + '?autostart=story&demo=chain')
     for _ in range(3):
