@@ -4,6 +4,8 @@ export const CARS = {                                   // UC-DS DS-R2: the clea
   tripo_hotrod: { short: 'Hot Rod', img: 'img/hotrod.webp' },
   tripo_import: { short: 'Tuner', img: 'img/import.webp' },
   tripo_supercar: { short: 'Supercar', img: 'img/supercar.webp' },
+  tripo_muscle_red: { short: 'Red Muscle', img: 'img/muscle.webp' },
+  tripo_hotrod_teal: { short: 'Teal Hot Rod', img: 'img/hotrod.webp' },
 };
 const G = 'tripo_muscle', W = 'tripo_hotrod', I = 'tripo_hotrod';
 

@@ -15,6 +15,8 @@ export const FREE_CAR = 'tripo_muscle';
 export const CARS = [
   { key: 'tripo_muscle', short: 'Muscle', price: 0, z100: 4.39, et: 12.73, skin: true, blurb: 'The first car: big engine, all-wheel grip, forgiving.' },
   { key: 'tripo_hotrod', short: 'Hot Rod', price: 3500, z100: 6.17, et: 13.53, skin: true, blurb: 'Open-wheel noise: cheap, loud, a bit light.' },
+  { key: 'tripo_muscle_red', short: 'Red Muscle', price: 5000, z100: 4.39, et: 12.73, skin: true, blurb: 'The Muscle in cherry red with white stripes.' },
+  { key: 'tripo_hotrod_teal', short: 'Teal Hot Rod', price: 6500, z100: 6.17, et: 13.53, skin: true, blurb: 'The Hot Rod in teal with a cream roof.' },
 ];
 
 CARS.sort((a, b) => a.price - b.price);   // the picker shows them cheapest first

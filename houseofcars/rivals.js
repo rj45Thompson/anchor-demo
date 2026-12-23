@@ -9,7 +9,7 @@
 
 // what a driver calls each car: the model's own name, from its READ title (data/listings.json)
 export const SHORT = {
-  tripo_hotrod: 'Hot Rod', tripo_muscle: 'Muscle', tripo_import: 'Tuner', tripo_supercar: 'Supercar',
+  tripo_hotrod: 'Hot Rod', tripo_muscle: 'Muscle', tripo_muscle_red: 'Red Muscle', tripo_hotrod_teal: 'Teal Hot Rod', tripo_import: 'Tuner', tripo_supercar: 'Supercar',
 };
 // one driver to each car. reaction: s after the green, before the jitter below. {mine} is the rival's car, {yours} the player's
 export const DRIVERS = {
@@ -23,6 +23,16 @@ export const DRIVERS = {
     ahead: ['Toodle-oo!', 'Manners, dear. Slow down.'], passed: ['Oh my.', 'Well, aren\'t you keen.'],
     win: ['Never underestimate a {mine}, sweetheart.', 'That was lovely. For me.'], lose: ['Well done, dear. Truly.', 'My {mine} and I will be back.'],
     red: ['Patience, dear. Wait for the green.'], stall: ['Oh dear. Clutch, sweetheart.'] } },
+  tripo_muscle_red: { name: 'Dez', reaction: 0.44, lines: {
+    stage: ['That {yours} will never beat my {mine}.', 'Hope you brought a tow strap for that {yours}.'],
+    ahead: ['See ya!', 'Enjoy the view of my tail lights.'], passed: ['Oh, you want some?', 'No way.'],
+    win: ['Told you. {mine} all day.', 'Go home and practise, {yours}.'], lose: ['Alright, alright. Rematch.', 'Fine. Respect.'],
+    red: ['Easy! The tree was not done yet.'], stall: ['Stalled it? In a {yours}? Wow.'] } },
+  tripo_hotrod_teal: { name: 'Priya', reaction: 0.38, lines: {
+    stage: ['A teal {mine} is a fast {mine}. Your {yours} is still waking up.', 'I did the maths. You lose.'],
+    ahead: ['Physics says bye.', 'Boost on!'], passed: ['Hm. Interesting.', 'Recalculating...'],
+    win: ['As predicted. {mine} for the win.', 'Numbers do not lie.'], lose: ['Okay, that {yours} has something.', 'Noted. Next time.'],
+    red: ['Your reaction time is negative. That is not good.'], stall: ['Stalled. My {mine} cannot even catch you.'] } },
 };
 export const JITTER = 0.08;            // s: a rival's reaction varies this much either way from run to run (AUTHORED)
 export const SAY_S = 2.6;              // s: a line stays up this long, and the next waits for it to go (one bubble at a time)

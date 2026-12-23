@@ -1524,6 +1524,30 @@
    "wheels": [],
    "wheels_why": "one whole-body Tripo model: wheels are not separate, so none spin; the page pitches and rolls the body instead",
    "src": "Made in Tripo (AI model, 12-21); scaled to the base sim car's READ length"
+  },
+  "tripo_muscle_red": {
+   "glb": "../../../dragrace/models/car-muscle-red.glb",
+   "skin": true,
+   "base": "bentley_flying_spur_2018",
+   "length_m": {
+    "value": 5.299,
+    "src": "READ research/specs.json length_mm: https://en.wikipedia.org/wiki/Bentley_Flying_Spur_(2005) (5299 mm at the source, converted)"
+   },
+   "wheels": [],
+   "wheels_why": "one whole-body Tripo model: wheels are not separate, so none spin; the page pitches and rolls the body instead",
+   "src": "Made in Tripo (AI model, 12-21); scaled to the base sim car's READ length (second paint: the baked colour texture recoloured in HSL, 12-23)"
+  },
+  "tripo_hotrod_teal": {
+   "glb": "../../../dragrace/models/car-hotrod-turq.glb",
+   "skin": true,
+   "base": "rolls_royce_wraith_2017",
+   "length_m": {
+    "value": 5.269,
+    "src": "READ research/specs.json length_mm: https://web.archive.org/web/20170212001810/https://www.rolls-roycemotorcars.com/content/dam/rollsroyce-website/Brochures/World_2017/Models/Wraith/technical-specifications/Rolls-Royce_Wraith_Technical_Specifiaction_2017.pdf (5269 mm at the source, converted)"
+   },
+   "wheels": [],
+   "wheels_why": "one whole-body Tripo model: wheels are not separate, so none spin; the page pitches and rolls the body instead",
+   "src": "Made in Tripo (AI model, 12-21); scaled to the base sim car's READ length (second paint: the baked colour texture recoloured in HSL, 12-23)"
   }
  }
 }
