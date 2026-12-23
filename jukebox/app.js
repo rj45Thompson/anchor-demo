@@ -28,6 +28,7 @@ import { bender, roadAt } from "./js/roadmap.js";
 import { headline } from "./js/results.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
 import { createWizard } from "./js/wizard.js";
+import { createStagePic } from "./js/stagepic.js";
 import { beatLabel, createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
 import { A as PAD_A, B as PAD_B, X as PAD_X, Y as PAD_Y, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection, stepOrder } from "./js/padnav.js";
 
@@ -516,7 +517,7 @@ function drawOne(t, w, h) {
     held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
     settled: lead && lead.role === "guitar" ? lead.settled : new Set(),
     effects: app.effects, vocalState: app.vocalState, seat: lead, singOnly: app.singOnly,
-    bend: roadBend, bassAt: roadBass, overlay: !!app.stage,
+    bend: roadBend, bassAt: roadBass, overlay: !!app.stage, backdrop: !app.stage && !roadBass && app.pic.ok,
   });
   // Only the lead seat's hits move the camera: four players would shake it constantly.
   const feel = cameraFeel(app.effects.filter((e) => e.lead !== false), Math.max(0, t));
@@ -528,9 +529,18 @@ function drawOne(t, w, h) {
     cam.target[0] += roadBend(-12)[0] * 0.35;
     drawRoadMap(Math.max(0, t));
   }
+  { const ms = performance.now(); if (app.running && !app.paused && app.lastMs && app.stage) { const g = ms - app.lastMs; if (g < 400) { app.frameSum = (app.frameSum || 0) + g; app.frameN = (app.frameN || 0) + 1; } } app.lastMs = ms; }   // average frame time of the song, for the 40 fps rule
   app.lastView = { cam, w, h };
   document.body.classList.toggle("starlit", starLit);
-  app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h, !!app.stage);
+  { const look = app.stage ? "A" : "B"; if (app.look !== look) { app.look = look; (app.looks ||= []).push({ at: Math.round(performance.now()), song: +t.toFixed(2), look }); } }   // debug: which look was drawn, and when it changed (window.jukebox.looks)
+  const usePic = !app.stage && !roadBass && app.pic.ok;
+  app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h, !!app.stage || usePic);
+  app.pic.show(usePic);
+  if (usePic) {
+    let hype = 0;
+    for (const s of app.play.seats.values()) hype = Math.max(hype, Math.min(1, s.combo / 40), s.starUntil > t ? 1 : 0);
+    app.pic.update(t, app.song.bpm, hype, w, h);
+  }
   if (app.stage) {
     app.stage.draw(t, app.play, cam, w, h, roadBend, {
       song: app.song, gems: app.gems, now: t, held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
@@ -661,6 +671,7 @@ function togglePause() { return setPaused(!app.paused); }
 // Ends the song where it is, with no results screen (Restart).
 function abortSong() {
   app.running = false;
+  adoptStage();
   app.paused = false;
   cancelAnimationFrame(app.raf);
   if (app.audio) app.audio.stop();
@@ -675,6 +686,12 @@ async function startSong(live = null) {
   if (!app.backend || app.running || app.starting || (!live && !(app.track && app.track.active) && !app.bundle)) return;
   app.bundle?.ctx.resume(); // while the tap that started this still counts
   if (!activeSeats().length) return;
+  if (app.stageDeferred && !app.stage && !live) {
+    app.starting = true;
+    await buildStageBehindCurtain();
+    app.starting = false;
+    if (app.running || app.duetOpen) return;
+  }
   // The 3D stage loads after the menu is up. Building it takes seconds of the page's
   // time, so a song started before it is ready would freeze for those seconds mid-song
   // (and the split screen needs it): wait for it first, at most 4 s.
@@ -683,7 +700,7 @@ async function startSong(live = null) {
     const label = els.maction.textContent;
     els.maction.textContent = "Setting up the stage...";
     els.maction.disabled = true;
-    await Promise.race([app.bandReady, new Promise((r) => setTimeout(r, 4000))]);   // 4G: PLAY waits 4 s for the stage at most, the song starts without it
+    await Promise.race([app.bandReady, new Promise((r) => setTimeout(r, 8000))]);   // PLAY waits up to 8 s for the stage (ready about 7 s after the page opens on a desktop); later than that it takes over after the song
     app.starting = false;
     els.maction.textContent = label;
     renderMenu();
@@ -807,6 +824,12 @@ function showVerdict(rows, stoppedAt = null) {
 function finishSong() {
   if (!app.running) return;
   app.running = false;
+  if (app.stage && app.frameN > 300 && app.frameSum / app.frameN > 25) {   // under 40 fps for the song: the next songs get the flat stage, remembered on this device
+    try { localStorage.setItem("jb-flat", "1"); } catch { /* ok */ }
+    app.stage = null; els.band.hidden = true; clearTags();
+  }
+  app.frameSum = app.frameN = 0;
+  adoptStage();
   cancelAnimationFrame(app.raf);
   // a grade is for the song, so one stopped early gets none
   const at = app.audio ? app.audio.now() : 0;
@@ -911,6 +934,47 @@ function placeTags() {
 }
 
 // A browser drawing in software cannot keep a 3D stage and a song going at once.
+const SLOW_CPU_MS = 190;   // probe time on a desktop is about 110 ms; 190 and over is 1.7x slower or worse
+// A middling device (190 to this) could build the stage once, at PLAY of the first song, behind a curtain. Measured 12-23 at 2x slower CPU and 9 Mbit/s:
+// the build took 23 s (the curtain would not do) and the song then ran with 55 frames over 50 ms, under 40 fps, so there is no middle tier: the same as SLOW_CPU_MS.
+const MID_CPU_MS = SLOW_CPU_MS;
+const flatForGood = () => { try { return localStorage.getItem("jb-flat") === "1"; } catch { return false; } };   // a song ran under 40 fps on this device once: flat from then on
+
+// The 3D stage, once it is built and no song is running: it takes over from the flat stage.
+// A middling device builds the stage once, when the first song is started: a curtain with a SKIP (which takes the flat stage) while it does.
+async function buildStageBehindCurtain() {
+  const cur = document.getElementById("curtain"), btn = document.getElementById("curtainskip");
+  let skip = false;
+  btn.onclick = () => { skip = true; };
+  cur.hidden = false;
+  await new Promise((r) => setTimeout(r, 700));   // a moment to paint the curtain and to be skipped; then the build holds the page
+  app.stageAsked = true;
+  app.stageDeferred = false;
+  if (!skip) { app.bandDone = false; app.bandReady = loadBand().finally(() => { app.bandDone = true; }); await app.bandReady; }
+  cur.hidden = true;
+}
+
+function adoptStage() {
+  const stage = app.stagePending;
+  if (!stage || app.stage) return;
+  app.stagePending = null;
+  app.stage = stage;
+  app.stage.setDuet(app.duetOpen);
+  app.stage.setDrums(drumHits());
+  els.band.hidden = false;
+  els.bandnote.textContent = "";
+  idleBand();
+}
+
+// A fixed bit of arithmetic, timed: the same sum on a phone that is three times slower takes three times as long.
+function cpuProbe() {
+  const t0 = performance.now();
+  let x = 0;
+  for (let i = 0; i < 1.2e6; i++) x += Math.sqrt(i) * Math.sin(i);
+  app.cpuSink = x;
+  return Math.round(performance.now() - t0);
+}
+
 function noGraphicsHardware() {
   const gl = document.createElement("canvas").getContext("webgl2");
   const info = gl && gl.getExtension("WEBGL_debug_renderer_info");
@@ -990,6 +1054,7 @@ async function loadBand() {
       return li;
     }));
     const { createStage } = await import("./js/stage3d.js");
+    if (app.stageMarks) app.stageMarks.imported = Math.round(performance.now());
     const forceWebGL = new URLSearchParams(location.search).get("backend") === "gl";
     // ?stage=keep draws the stage however slow the machine is (for the browser tests)
     const keep = new URLSearchParams(location.search).get("stage") === "keep";
@@ -997,11 +1062,22 @@ async function loadBand() {
       els.bandnote.textContent = "This device has no graphics acceleration, so the song plays on the flat highway.";
       return;
     }
-    app.stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep });
-    app.stage.setDuet(app.duetOpen);
-    app.stage.setDrums(drumHits());
-    els.bandnote.textContent = "";
-    idleBand();
+    // Measured 12-23: building the stage holds the page for 2.6 s on a desktop, 8 s at 2x slower and 20 s at 4x. A song's presses are judged
+    // when the page gets to them, so a slow device never builds it (the flat stage is its show).
+    if (!keep && (app.cpuMs > MID_CPU_MS || flatForGood())) {
+      els.bandnote.textContent = "This device is too slow for the 3D stage, so the song plays on the flat stage.";
+      return;
+    }
+    if (!keep && app.cpuMs > SLOW_CPU_MS && !app.stageAsked) {   // a middling device: not now, at PLAY, behind a curtain
+      app.stageDeferred = true;
+      return;
+    }
+    const stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep });
+    app.stageReadyAt = Math.round(performance.now());   // debug: when the 3D stage was ready
+    if (app.stageMarks) app.stageMarks.created = app.stageReadyAt;
+    app.stagePending = stage;
+    if (!app.running) adoptStage();   // ready while a song plays: it takes over after the song, never in it
+    return;
   } catch (e) {
     // The game plays without the band; the page says why it is missing.
     els.bandnote.textContent = `The band could not load, so the song plays without it: ${e.message}`;
@@ -1442,7 +1518,9 @@ async function boot() {
   }
 
   // The band, loaded alongside the phones; the game does not wait on it.
-  app.bandReady = loadMusic().then(loadBand).finally(() => { app.bandDone = true; });
+  app.cpuMs = Math.min(cpuProbe(), cpuProbe());   // how fast this device thinks (about 20 ms on a desktop); a slow one never builds the 3D stage, its build would freeze the song
+  app.stageMarks = { boot: Math.round(performance.now()) };   // debug: where the seconds before the 3D stage go
+  app.bandReady = loadMusic().then(() => { app.stageMarks.music = Math.round(performance.now()); return loadBand(); }).finally(() => { app.bandDone = true; });
 
   // The phones.
   try {
@@ -1851,6 +1929,7 @@ app.wizard = createWizard(els.wizard, {
 els.setup.addEventListener("click", () => { if (!app.running) app.wizard.open(); });
 if (new URLSearchParams(location.search).get("wizard") !== "off" && !navigator.webdriver && new URLSearchParams(location.search).get("mode") !== "duet") app.wizard.open();
 
+app.pic = createStagePic(document.getElementById("pic"));   // the flat look's stage: pictures of the 3D one behind the highway canvas
 window.jukebox = app;
 
 boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.message}`; });
