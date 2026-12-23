@@ -27,13 +27,15 @@
     var y = base, kk = dropK < 1 ? dropK : 1;
     for (var i = 0; i < N; i++) { var top = i === N - 1 && dropK < 1, rx = 64 * Math.pow(.86, i) * Math.min(1, step / 24 + .35), ry = Math.max(8, step * .62), tilt = Math.sin(i * 2.3) * .07; y -= step * .86; var dy = top ? -(1 - kk) * (1 - kk) * 120 : 0;
       g.save(); g.globalAlpha = top ? Math.min(1, kk * 2.2) : 1; g.translate(cx + (i % 2 ? 3 : -2), y + dy); g.rotate(tilt); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.save(); g.clip(); g.fillStyle = cols[i]; g.fillRect(-rx, -ry, rx * 2, ry * 2); if (rock.complete && rock.naturalWidth) { g.globalAlpha *= .55; g.globalCompositeOperation = 'multiply'; g.drawImage(rock, -rx, -ry, rx * 2, ry * 2); g.globalCompositeOperation = 'source-over'; } g.restore(); g.fillStyle = '#ffffff30'; g.beginPath(); g.ellipse(0, -ry * .4, rx * .8, ry * .35, 0, 0, 7); g.fill(); g.strokeStyle = '#0006'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.stroke(); g.restore(); }
-    g.fillStyle = '#e8e2d6'; g.font = '700 44px "Chakra Petch",sans-serif'; g.textAlign = 'right'; g.fillText('CAIRN', W - 18, v - 28); g.fillStyle = '#e0a13a'; g.font = '700 14px "Chakra Petch",sans-serif'; g.fillText('STACK THE STONES TO 2048', W - 18, v - 8);
+    g.fillStyle = '#e8e2d6'; var small = v < 150; g.font = '700 ' + (small ? 30 : 44) + 'px "Chakra Petch",sans-serif'; g.textAlign = small ? 'center' : 'right'; g.fillText('CAIRN', small ? W * .56 : W - 18, v - (small ? 26 : 28)); g.textAlign = 'right'; g.fillStyle = '#e0a13a'; g.font = '700 14px "Chakra Petch",sans-serif'; g.fillText('STACK THE STONES TO 2048', W - 18, v - 8);
   }
   function maxTile() { var m = 2; document.querySelectorAll('.tile-container .tile:not(.tile-boulder) .tile-inner').forEach(function (e) { var n = parseInt(e.textContent, 10); if (n > m) m = n; }); return m; }
   function grow() { var n = Math.round(Math.log(maxTile()) / Math.LN2); if (n !== nStones) { var up = n > nStones; nStones = n; if (up) { dropK = 0; (function tick() { dropK += .06; vista(lastV, true); if (dropK < 1) requestAnimationFrame(tick); else { dropK = 1; vista(lastV, true); } })(); } else vista(lastV, true); } }
   new MutationObserver(grow).observe(document.querySelector('.tile-container'), { childList: true, subtree: true });
-  addEventListener('resize', fit);
-  fit();
+  // re-fit whenever the screen can have changed: phones report their real size late, rotate, or show/hide the address bar
+  addEventListener('resize', fit); addEventListener('orientationchange', function () { setTimeout(fit, 120); }); addEventListener('load', fit); addEventListener('pageshow', fit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+  fit(); setTimeout(fit, 150); setTimeout(fit, 600); setTimeout(fit, 1800);
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, true);
 

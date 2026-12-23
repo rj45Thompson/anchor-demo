@@ -22,7 +22,7 @@ export function buildMenu(el, o) { // o: {title, sub, cfg, onStart, options:[{la
   const play = document.createElement('button'); play.className = 'plate big'; play.textContent = 'PLAY'; play.style.width = '100%'; play.onclick = () => { Sfx.unlock(); o.onStart(); }; st.appendChild(play);
   if (o.players) { const row = document.createElement('div'); row.className = 'plates'; const draw = () => { row.innerHTML = ''; for (const n of o.players) { const b = document.createElement('button'); b.className = 'plate' + (o.cfg.hu === n ? ' on' : ''); b.setAttribute('aria-label', n + ' player'); b.innerHTML = '<img alt="" src="' + countIcon(n) + '" style="display:block;width:64px;height:22px;image-rendering:pixelated;margin:0 auto"><span style="display:block;font-size:24px;line-height:1;text-align:center">' + n + 'P</span>'; b.onclick = () => { o.cfg.hu = n; o.fix && o.fix(); draw(); }; row.appendChild(b); } }; draw(); st.appendChild(row); }
   const opt = document.createElement('button'); opt.className = 'plate sm'; opt.textContent = 'OPTIONS'; st.appendChild(opt); const box = document.createElement('div'); box.style.display = 'none'; box.className = 'stack'; st.appendChild(box);
-  const rebuild = () => { box.innerHTML = ''; for (const op of o.options) { const l = document.createElement('div'); l.className = 'lbl'; l.textContent = op.label; box.appendChild(l); const r = document.createElement('div'); r.className = 'plates'; for (const v of op.vals) { const b = document.createElement('button'); b.className = 'plate sm' + (o.cfg[op.key] === v ? ' on' : ''); b.textContent = v; b.onclick = () => { o.cfg[op.key] = v; o.fix && o.fix(); rebuild(); }; r.appendChild(b); } box.appendChild(r); } }; rebuild();
+  const rebuild = () => { box.innerHTML = ''; for (const op of o.options) { const l = document.createElement('div'); l.className = 'lbl'; l.textContent = op.label; box.appendChild(l); const r = document.createElement('div'); r.className = 'plates'; for (const v of op.vals) { const b = document.createElement('button'); b.className = 'plate sm' + (o.cfg[op.key] === v ? ' on' : ''); b.textContent = v; b.onclick = () => { o.cfg[op.key] = v; o.cfg[op.key + 'Set'] = true; o.fix && o.fix(); rebuild(); }; r.appendChild(b); } box.appendChild(r); } }; rebuild();
   opt.onclick = () => { box.style.display = box.style.display === 'none' ? 'flex' : 'none'; };
   if (o.hint) { const t = document.createElement('div'); t.className = 'lbl'; t.style.opacity = .75; t.style.fontSize = '12px'; t.textContent = o.hint; st.appendChild(t); }
   return { rebuild }; }
@@ -41,3 +41,12 @@ export function alertBoard(b, n, danger, mine, tick, x, y) {
 
 // an attack the board may swallow within one frame (garbage dropping at once): show the plate anyway
 export function flagIncoming(b, n, mine) { if (!b) return; b.show = Math.max(b.show || 0, Math.max(1, Math.min(12, n))); b.hold = 150; b.incT = 60; b.flagged = 1; if (mine) Sfx.warn(); }
+
+// first-time help: ONE slim line at the bottom that follows what the player has done. No pop-up, never blocks a touch,
+// each step is remembered on the device, so an experienced player sees nothing (a step done early is simply skipped).
+export function coach(key, steps) {
+  const k = 'coach-' + key; let done = {}, on = false; try { done = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
+  const el = document.createElement('div'); el.className = 'coach'; document.body.appendChild(el);
+  const show = () => { const s = steps.find(q => !done[q.id]); el.textContent = s ? s.text : ''; el.style.opacity = s && on ? 1 : 0; };
+  return { on(v) { on = v; show(); }, did(id) { if (done[id]) return; done[id] = 1; try { localStorage.setItem(k, JSON.stringify(done)); } catch (e) {} show(); }, el };
+}
