@@ -112,8 +112,11 @@ export function createView(canvas, opts = {}) {
       return Math.max(-3, Math.round(h * 1.0)); };
     const ground = new Vox(), ore = new Vox(), cols = [0x5e3646, 0x84503a, 0xa06a46], dark = 0x3a2234;
     const veins = new Set(); for (const p of [[[-7.4, 2.6], [-6, 4], [-4.2, 4.4]], [[6.4, 4.6], [7.4, 3], [8.4, 1]], [[-8, -2], [-9, -5]], [[9, -4], [8, -6.5]], [[-2, -3.4], [0, -2.6], [2.4, -3.2], [4.4, -2.4]], [[-5, 1.8], [-3, 2.8], [-0.6, 2.4], [1.6, 3.4]], [[2, 0.4], [4.2, 0.9], [6.6, 0.2]], [[-6.5, -3.2], [-4.2, -2.2], [-2.8, -0.2]]]) for (let i = 0; i < p.length - 1; i++) for (let t = 0; t < 1; t += 0.08) { const ix = Math.round((p[i][0] + (p[i + 1][0] - p[i][0]) * t) / C) - X0, iz = Math.round((p[i][1] + (p[i + 1][1] - p[i][1]) * t) / C) - Z0; veins.add(ix + ',' + iz); veins.add((ix + 1) + ',' + iz); }
-    for (let ix = 0; ix < NX; ix++) for (let iz = 0; iz < NZ; iz++) { const h = hh(ix, iz), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.05, iz * 0.05, 2) * 0.75 + vnoise(ix * 0.16, iz * 0.16, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) ground.set(ix, y, iz, y === h ? top : dark);
+    const izN0 = Math.round(-9 / C) - Z0;   // beyond z = -9 the hills are built from blocks twice as big
+    for (let ix = 0; ix < NX; ix++) for (let iz = izN0; iz < NZ; iz++) { const h = hh(ix, iz), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.05, iz * 0.05, 2) * 0.75 + vnoise(ix * 0.16, iz * 0.16, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) ground.set(ix, y, iz, y === h ? top : dark);
       if (veins.has(ix + ',' + iz) && h <= 1) { ground.clear(ix, h, iz); ore.set(ix, h, iz, hash(ix, iz, 5) > 0.45 ? 0x0d8ce6 : 0xf08c05); } }
+    { const far = new Vox(), C2 = C * 2; for (let ix = 0; ix < NX / 2; ix++) for (let iz = 0; iz < Math.ceil(izN0 / 2); iz++) { const h = Math.round(hh(ix * 2, iz * 2) / 2), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.1, iz * 0.1, 2) * 0.75 + vnoise(ix * 0.32, iz * 0.32, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) far.set(ix, y, iz, y === h ? top : dark); }
+      const fm = solid(far, C2, 13, 0.025); fm.position.set(X0 * C, -C2 * 0.5 - C * 0.5, Z0 * C); scene.add(fm); }
     const gm = solid(ground, C, 11, 0.025); gm.position.set(X0 * C, -C, Z0 * C); scene.add(gm); const om = lit(ore, C, 12); om.position.copy(gm.position); scene.add(om);
     const crs = new Vox(); const crystal = (x, z, h, a, b) => { const bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); for (let y = 0; y < h; y++) { const w = Math.max(0, Math.round((h - y) / 4)); crs.box(bx - w, y, bz - w, bx + w, y, bz + w, y % 3 === 0 ? b : a); } };
     crystal(-8.4, 4.8, 18, 0x0d8ce6, 0x66d9ff); crystal(-7.7, 5.1, 10, 0x0a74d0, 0x4cc8ff); crystal(8.6, 5.2, 14, 0xf08c05, 0xffd24d); crystal(9.3, 4.8, 8, 0xe07a00, 0xffc030);
@@ -161,9 +164,11 @@ export function createView(canvas, opts = {}) {
   })();
   const mkSign = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 96; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false })); sp.scale.set(0.55, 0.55, 1); sp.visible = false; sp.renderOrder = 9; scene.add(sp); return sp; };
   const inkText = (g, txt, x, y, size, col) => { g.font = `700 ${size}px Chakra, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#06101f'; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); };
+  const signsRef = {};
   const signs = (() => { const zzz = mkSign((g) => { inkText(g, 'Z', 26, 66, 44, '#9fb0ff'); inkText(g, 'z', 52, 44, 36, '#b9c6ff'); inkText(g, 'z', 74, 24, 28, '#d6defe'); }),
     bang = mkSign((g) => { g.fillStyle = '#ff4a3a'; g.strokeStyle = '#06101f'; g.lineWidth = 7; g.beginPath(); g.arc(48, 48, 34, 0, 7); g.fill(); g.stroke(); inkText(g, '!', 48, 50, 56, '#ffffff'); }),
     drop = mkSign((g) => { g.fillStyle = '#6fd8ff'; g.strokeStyle = '#06101f'; g.lineWidth = 7; g.beginPath(); g.moveTo(48, 10); g.bezierCurveTo(78, 46, 76, 80, 48, 84); g.bezierCurveTo(20, 80, 18, 46, 48, 10); g.fill(); g.stroke(); g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(38, 56, 5, 10, 0.4, 0, 7); g.fill(); });
+    signsRef.zzz = zzz; signsRef.bang = bang; signsRef.drop = drop;
     return (mood, T) => { const p = bot.root.position, bob = Math.sin(T * 5) * 0.04; zzz.visible = mood === 'tired'; bang.visible = mood === 'scared'; drop.visible = mood === 'scared';
       zzz.position.set(p.x + 0.55, p.y + 2.05 + bob + (Math.sin(T * 1.5) * 0.06), p.z); bang.position.set(p.x - 0.25, p.y + 2.15 + bob, p.z); drop.position.set(p.x + 0.5, p.y + 1.75 - ((T * 1.4) % 1) * 0.25, p.z); drop.material.opacity = 1 - ((T * 1.4) % 1) * 0.6; }; })();
   const dust = []; for (let i = 0; i < 10; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, opacity: 0, depthWrite: false, color: 0xe6c3a8 })); m.visible = false; scene.add(m); dust.push({ m, t: 9, v: new THREE.Vector3() }); }
@@ -172,16 +177,16 @@ export function createView(canvas, opts = {}) {
   /* camera framing: low enough to see the horizon and the planet, high enough to read the whole field */
   function frame() {
     const asp = sw / sh;
-    if (rot) { cam.fov = 68; cam.position.set(0, 6.8, 12.2 + follow.z); cam.lookAt(0, -0.4, follow.z); planetG.position.set(3, 11.5, -52); planetG.scale.setScalar(6.0); }
+    if (rot) { cam.fov = 68; cam.position.set(0, 5.0, 9.0 + follow.z); cam.lookAt(0, -0.3, follow.z + 0.6); planetG.position.set(3, 11.5, -52); planetG.scale.setScalar(6.0); }
     else { cam.fov = 50; cam.position.set(follow.x, 2.8, 8.4 * Math.min(1, 2.1 / asp) + 0.3); cam.lookAt(follow.x, 1.55, 0); planetG.position.set(9, 13.2, -52); planetG.scale.setScalar(6.2); }
     cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
-  let fx0 = 0, fz0 = 0, dprIn = 1, ql = 0, ovS = null, ovC = null; const tmp = new THREE.Vector3(), tmpV = new THREE.Vector3();
+  let fx0 = 0, fz0 = 0, dprIn = 1, ql = 1, ovS = null, ovC = null; const tmp = new THREE.Vector3(), tmpV = new THREE.Vector3();
   const view = {
     get rot() { return rot; },
     resize(w, h, dpr, r) { sw = w; sh = h; rot = r; dprIn = dpr; this.setQuality(ql); },
     get quality() { return ql; },
-    setQuality(n) { ql = n; sun.castShadow = n < 1; R.setPixelRatio(Math.min(dprIn, [1.75, 1.25, 1, 0.75][n])); R.setSize(sw, sh, false); frame(); },
+    setQuality(n) { ql = n; sun.castShadow = n < 2; R.setPixelRatio(Math.min(dprIn, [1.75, 1.25, 1.25, 1, 0.75][n])); R.setSize(sw, sh, false); frame(); },
     project(x, y, hgt = 0) { tmp.copy(pos(x, y, hgt)).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     pxPerUnit() { const a = this.project(FW / 2, FH / 2), b = this.project(FW / 2 + 40, FH / 2); return Math.max(0.4, Math.hypot(a[0] - b[0], a[1] - b[1]) / 40); },
     botScreen() { const p = bot.root.position, v = new THREE.Vector3(p.x, p.y + 0.6, p.z).project(cam); return [(v.x + 1) / 2 * sw, (1 - v.y) / 2 * sh]; },
@@ -265,7 +270,7 @@ export function createView(canvas, opts = {}) {
     for (const dd of dust) { if (dd.t > 0.6) { dd.m.visible = false; continue; } dd.t += dt; dd.m.position.addScaledVector(dd.v, dt); dd.m.material.opacity = 0.55 * (1 - dd.t / 0.6); dd.m.scale.setScalar(0.25 + dd.t * 0.9); }
     // sparks at the drill tip while mining
     sparks.visible = st.mine > 0.5; if (sparks.visible) { bot.tip.getWorldPosition(sparks.position); sparks.rotation.y += dt * 9; sparks.scale.setScalar(0.7 + Math.random() * 0.5); }
-    if (rot) follow.z += (Math.max(-2.2, Math.min(2.2, st.z * 0.4)) - follow.z) * (1 - Math.exp(-1.6 * dt)); else follow.x += (Math.max(-2.6, Math.min(2.6, st.x * 0.45)) - follow.x) * (1 - Math.exp(-1.6 * dt));
+    if (rot) follow.z += (Math.max(-3.2, Math.min(3.2, st.z * 0.6)) - follow.z) * (1 - Math.exp(-1.6 * dt)); else follow.x += (Math.max(-2.6, Math.min(2.6, st.x * 0.45)) - follow.x) * (1 - Math.exp(-1.6 * dt));
     if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
   };
 
@@ -285,6 +290,14 @@ export function createView(canvas, opts = {}) {
     rt.dispose(); return out;
   };
   view.stateText = () => ({ mood: view.mood, ore: bot.root ? 1 : 0 });
+  view.warm = function () {   // first use of a model or shader would otherwise cost a long frame in the middle of a wave
+    const tmpObjs = []; const add = (o) => { o.position.set(0, -50, 0); scene.add(o); tmpObjs.push(o); };
+    for (const arm of [false, true]) { const [v, L] = pirateVox(arm); add(mk([[v], [L, 'lit']], 0.1, 4)); }
+    for (const up of [false, true]) { const [v, h, L] = turretVox(up); const g = new THREE.Group(); g.add(solid(v, 0.09, 31), solid(h, 0.09, 32), lit(L, 0.09, 33)); add(g); }
+    for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) { sg.visible = true; sg.position.set(0, -50, 0); }
+    R.compile(scene, cam); R.render(scene, cam);
+    for (const o of tmpObjs) scene.remove(o); for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) sg.visible = false;
+  };
   view.bot = bot; view.scene = scene; view.camera = cam; view.renderer = R;
   return view;
 }
