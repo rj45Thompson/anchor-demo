@@ -137,7 +137,7 @@ function botTick(dt) {   // a rival whomps like a person: it needs a moment to s
 let tickAt = 0, last = performance.now(); window.__ft = [];
 let slowT = 0, thin = false;
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now();
+  requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
   if (mode === 'play') {
     if (!thin) { slowT = dt > 0.02 ? slowT + dt : Math.max(0, slowT - dt * 2); if (slowT > 2) { thin = true; sun.castShadow = false; for (const q of rigs) q.set3.halve(); } }   // a weak phone (over 20 ms a frame for 2 s): no shadows, half the grass
     const cdOn = ci.tick(dt);
