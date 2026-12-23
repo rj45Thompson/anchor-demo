@@ -4,7 +4,7 @@ export default { models: ['balloon-basket'], id: 'balloon', mood: 'day', name: '
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { c.air[i] = Math.max(0, c.air[i] - dt * .55); if (c.stun[i] > 0) { c.stun[i] -= dt; c.score[i] = Math.max(0, c.score[i] - dt * 2); continue; }
         if (inp[i].a) { c.air[i] += .17; c.score[i] += 1; c.ev.push(['step', i]); if (c.air[i] > 1) { c.air[i] = 0; c.stun[i] = 1.4; c.score[i] = Math.max(0, c.score[i] - 4); c.ev.push(['bad', i]); } } }
       if (c.t >= 25) c.done = true; };
-    c.bot = (i, t, r) => { if (c.stun[i] > 0) return {}; const lim = lm[i]; c._n = c._n || [0, 0, 0, 0]; c._n[i] += (c.air[i] < lim ? 6.5 : 1) / 30 * (.7 + r() * .6); if (c._n[i] >= 1) { c._n[i] -= 1; return { a: true }; } return {}; };
+    c.bot = (i, t, r) => { if (c.stun[i] > 0) return {}; const lim = lm[i]; c._n = c._n || [0, 0, 0, 0]; c._n[i] += (c.air[i] < lim ? 6.5 * [1, .93, .86, .72][c.sk ? c.sk[i] : i] : (r() < [.01, .025, .05, .09][c.sk ? c.sk[i] : i] * 30 ? 40 : 1)) / 30 * (.7 + r() * .6); if (c._n[i] >= 1) { c._n[i] -= 1; return { a: true }; } return {}; };
     return c; },
   build(S, core, COL) { const v = this._b(S, core, COL); this._d(S, v, COL); return v; },
   _d(S, v, COL) { for (let k = 0; k < 18; k++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.5, 1, 3), new THREE.MeshBasicMaterial({ color: [0xff5a3c, 0x2f9bff, 0xffd23a, 0x3ddc84][k % 4] })); f.rotation.z = Math.PI; f.position.set(-8.2 + k * .97, 5.6 + Math.sin(k / 17 * Math.PI) * .7, 1.6); S.root.add(f); }

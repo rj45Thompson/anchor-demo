@@ -6,7 +6,7 @@ export default { models: ['swimmer', ...RUNC.map((c) => 'runner-' + c)], id: 'sw
         else if (d && was && d === c.side[i]) { c.spd[i] *= .7; c.ev.push(['bad', i]); }
         c.spd[i] *= Math.pow(.35, dt); c.score[i] += c.spd[i] * dt; if (c.score[i] >= 100) { c.score[i] = 100 + (30 - c.t); c.done = true; c.ev.push(['fin', i]); } }
       if (c.t >= 30) c.done = true; };
-    c.bot = (i, t, r) => { const per = .2 + i * .02 + r() * .05; c._n = c._n || [0, 0, 0, 0]; if (t - (c._l = c._l || [0, 0, 0, 0])[i] > per && Math.floor(t * 30) % 2 === 0) { c._l[i] = t; c._n[i] = -c._n[i] || 1; return { x: c._n[i] }; } return { x: 0 }; };
+    c.bot = (i, t, r) => { const per = .2 + [0, .015, .03, .07][c.sk ? c.sk[i] : i] + r() * .09; c._n = c._n || [0, 0, 0, 0]; if (t - (c._l = c._l || [0, 0, 0, 0])[i] > per && Math.floor(t * 30) % 2 === 0) { c._l[i] = t; c._n[i] = -c._n[i] || 1; return { x: c._n[i] }; } return { x: 0 }; };
     return c; },
   build(S, core, COL) { const v = this._b(S, core, COL); this._d(S, v, COL); return v; },
   _d(S, v, COL) { v.rope = []; const bm = [new THREE.MeshStandardMaterial({ color: 0xff3a3a, roughness: .5 }), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5 })];

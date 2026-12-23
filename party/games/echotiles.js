@@ -12,7 +12,7 @@ export default {
           if (d === seq[c.pos[i]]) { c.pos[i]++; c.ev.push(['good', i, d]); if (c.pos[i] === c.L) { const first = !c.out.some((o, j) => j !== i && c.pos[j] >= c.L); c.score[i] += c.L + (first ? 2 : 0); c.ev.push(['pop', i, d]); } } else { c.out[i] = true; c.ev.push(['bad', i, d]); } }
         if (c.pt > 3 + c.L * 0.9 || [0, 1, 2, 3].every((i) => c.out[i] || c.pos[i] >= c.L)) next(); }
       if (c.t >= 40) c.done = true; };
-    c.bot = (i, t, r) => { if (c.phase !== 'play') return { x: 0, y: 0 }; const wait = 0.55 + i * 0.07; c._b = c._b || [0, 0, 0, 0]; c._pp = c._pp || [-1, -1, -1, -1];
+    c.bot = (i, t, r) => { if (c.phase !== 'play') return { x: 0, y: 0 }; const wait = 0.5 + (c.sk ? c.sk[i] : i) * 0.13; c._b = c._b || [0, 0, 0, 0]; c._pp = c._pp || [-1, -1, -1, -1];
       if (c._pp[i] !== c.pos[i] + c.L * 100) { c._pp[i] = c.pos[i] + c.L * 100; c._b[i] = t + wait * (.5 + r()); }
       if (t < c._b[i] || c.pos[i] >= c.L || c.out[i]) return { x: 0, y: 0 }; if (Math.floor(t * 30) % 2) return { x: 0, y: 0 };
       let d = seq[c.pos[i]]; if (r() < 0.04 + 0.012 * c.L) d = (d + 1) % 4; return [{ x: -1 }, { x: 1 }, { y: -1 }, { y: 1 }][d]; };

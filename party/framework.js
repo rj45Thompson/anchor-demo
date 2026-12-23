@@ -35,8 +35,10 @@ export class Match {
 export function pickRandom(all, n, seed) { const r = rng(seed), a = all.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } const out = []; for (let i = 0; i < n; i++) out.push(a[i % a.length]); return out; }
 
 // Headless runner used by tests and bots-only play: runs a core to its end.
+// bot skill level per seat for one round: a seeded shuffle of 0 (best) .. 3 (weakest), so no seat is always the strong or the weak bot
+export function skillPerm(seed) { const r = rng(seed * 31 + 5), a = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function simulate(mod, { seed = 1, humans = 0, dt = 1 / 30, maxT = 90 } = {}) {
-  const r = rng(seed + 7), core = mod.make(seed, SEATS); let t = 0;
+  const r = rng(seed + 7), core = mod.make(seed, SEATS); core.sk = skillPerm(seed); let t = 0;
   const inp = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0 }));
   while (!core.done && t < maxT) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0 }, i < humans ? {} : core.bot(i, t, r)); core.step(dt, inp); t += dt; }
   return { scores: core.score.slice(), t, done: core.done, core };

@@ -9,7 +9,7 @@ export default {
       for (let i = 0; i < 4; i++) { if (c.fin[i] >= 0) continue; const nn = inp[i].n !== undefined ? inp[i].n : (inp[i].a ? 1 : 0); if (nn) { c.spd[i] = Math.min(14, c.spd[i] + 1.9 * nn); c.press[i] += nn; c.ev.push(['step', i]); }
         c.spd[i] *= Math.pow(0.18, dt); c.score[i] += c.spd[i] * dt; if (c.score[i] >= 100) { c.fin[i] = c.t; c.score[i] = 100 + (20 - c.t); c.ev.push(['fin', i]); } }
       if (c.t >= 20 || c.fin.some((f) => f >= 0)) c.done = true; };
-    c.bot = (i, t, r) => { const rate = 3.6 + (i * 1.3 % 1.4); c._n = c._n || [0, 0, 0, 0]; c._n[i] += rate / 30 * (0.6 + r() * 0.8); if (c._n[i] >= 1) { c._n[i] -= 1; return { a: true }; } return {}; };
+    c.bot = (i, t, r) => { const rate = 3.6 + [1.3, 1.05, .8, 0][c.sk ? c.sk[i] : i]; c._n = c._n || [0, 0, 0, 0]; c._n[i] += rate / 30 * (0.6 + r() * 0.8); if (c._n[i] >= 1) { c._n[i] -= 1; return { a: true }; } return {}; };
     return c;
   },
   build(S, core, COL) { const v = { sp: [], x0: -5.4 };

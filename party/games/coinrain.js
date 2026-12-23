@@ -10,7 +10,7 @@ export default {
       items.forEach((it, k) => { const tc = it.t + c.FALL; if (t0 < tc && c.t >= tc) for (let i = 0; i < 4; i++) { if (Math.abs(c.px[i] - it.x) < 0.3) { c.got[k][i] = 1; if (it.bomb) { c.score[i] = Math.max(0, c.score[i] - 3); c.stun[i] = 0.9; c.ev.push(['bad', i, it]); } else { const v = it.big ? 3 : 1; c.score[i] += v; c.ev.push(['good', i, it]); } } } });
       if (c.t >= 30) c.done = true; };
     c.bot = (i, t, r) => { let best = null; for (const it of items) { const tc = it.t + c.FALL; if (tc > t && tc < t + 1.4 && !it.bomb) { best = it; break; } } const safe = (x) => !items.some((it) => it.bomb && Math.abs(it.x - x) < .4 && it.t + c.FALL > t && it.t + c.FALL < t + .7);
-      if (!best) return { x: 0 }; const tx = best.x + (i - 1.5) * 0.05, d = tx - c.px[i]; return { x: safe(tx) ? Math.abs(d) < .04 ? 0 : Math.sign(d) * (0.7 + 0.15 * i) : 0 }; };
+      if (!best) return { x: 0 }; const tx = best.x + (i - 1.5) * 0.05, d = tx - c.px[i]; return { x: safe(tx) ? Math.abs(d) < .04 ? 0 : Math.sign(d) * (0.95 - 0.13 * (c.sk ? c.sk[i] : i)) : 0 }; };
     return c; },
   build(S, core, COL) { const v = { cart: [], it: [] };
     for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.6; S.box(3.2, .2, 8, S.wd ? 0xc9a36b + i * 0x040404 : 0x3a2a66 + i * 0x040404, x, -.1, 0); S.box(3.2, 7.4, .2, 0x2c1b52, x, 3.6, -4); S.box(3.2, .5, .3, COL[i], x, .1, 3.9);
