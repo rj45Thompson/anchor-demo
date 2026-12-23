@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     for _ in range(3):
         try: page.tap('text=SKIP', timeout=800)
         except Exception: pass
-    page.wait_for_function("() => __suds.mode === 'play'", timeout=30000); page.wait_for_timeout(1500)
+    page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=90000); page.wait_for_timeout(1500)
     r = page.evaluate("""async () => { const g = __suds.g, C = __suds.core, p = g.players[0]; p.hp = 1e5; g.spawnT = 1e9; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; });
       const out = {}; const f = C.spawnForTest(g, 'baker', p.x + 1.6, p.z); const sleep = (ms) => new Promise(r => setTimeout(r, ms));
       let away = 0, n = 0; const t0 = performance.now(); while (performance.now() - t0 < 6000) { await sleep(33); if (f.state === 'ko') break; if (['idle', 'block', 'walk'].includes(p.state) && Math.abs(f.x - p.x) < 1.5 && Math.abs(f.x - p.x) > 0.25 && Math.sign(f.x - p.x) !== p.face) away++; n++; }

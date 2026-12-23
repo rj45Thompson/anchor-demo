@@ -8,7 +8,7 @@ Status: DONE = in the game and tested | PART = partly | TODO = still to build.
 | # | Requirement (source) | Status | Where / test |
 |---|---|---|---|
 | 1 | One clear facing rule: the blow goes where the body faces, and the body faces the foe (all) | DONE | `aim()` in core.js; tests/faceall.mjs, brisket.mjs, brisket_touch.py |
-| 2 | Models are 3D, so they turn smoothly and aim into the street's depth, not snap side-on (RJ) | DONE | `yawFor()` in view.js; frames pending a browser turn |
+| 2 | Models are 3D, so they turn smoothly and aim into the street's depth, not snap side-on (RJ) | DONE | `yawFor()` in view.js; frames in suds-feel/pad_and_3d_turn.png |
 | 3 | Six-button arcade layout: light / medium / heavy punch over light / medium / heavy kick (Street Fighter) | DONE | pad in index.html/style.css; `data-move` buttons |
 | 4 | A short input buffer, the same for every move (fighting-game design notes) | DONE | 0.18 s buffer in act() |
 | 5 | Hit-stop that scales with the blow: 30 / 45 / 60 / 90 ms (all) | DONE | core.js damage(); tests/feelseq.py |
