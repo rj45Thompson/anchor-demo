@@ -41,7 +41,7 @@ export function createWorld(canvas) {
     if (tiles.length !== nodes.length || tiles.some((q, i) => q.ch !== nodes[i].ch && !nodes[i].swap)) setTiles(geo, nodes);
     nodes.forEach((nd, i) => { const q = tiles[i], p = nodePos(nd), on = path.includes(i); if (q.ch !== nd.ch) { q.ch = nd.ch; q.lt.material.map = letter(nd.ch.toUpperCase()); q.lt.material.needsUpdate = true; } q.m.position.set(p.x, H - p.y, 10 + (on ? 16 : 0) + (nd.sc - 1) * 30); q.m.scale.setScalar(nd.sc); q.mat.color.set(on ? 0xffd24a : PALC[i % 4]); q.mat.emissive.set(on ? 0x553300 : 0x000000); });
     // fighters stand behind the wheel at its two shoulders (the wheel covers their feet), cheering when their player scores
-    ensureFighters(Math.min(4, G.n)); const port = H >= W * .95, hpx = Math.max(90, geo.R * (port ? .6 : .72)), sc = hpx * wpp() / 3.6;
+    ensureFighters(Math.min(4, G.n)); const port = H >= W * .95, hpx = Math.max(70, geo.R * (port ? .52 : .72)), sc = hpx * wpp() / 3.6;
     fighters.forEach((ch, k) => { const side = k % 2 ? 1 : -1, row = k >> 1, px = geo.cx + side * (geo.R * (port ? .68 : 1.2) + row * hpx * .55), py = geo.cy - geo.R * (port ? .98 : .05) - row * hpx * .15, w = toWorld(Math.max(hpx * .38, Math.min(W - hpx * .38, px)), py); ch.scale.setScalar(sc); ch.position.set(w.x, w.y, -2 - row * .5); ch.rotation.y = -side * .35; poseFighter(ch, (moodT[k] || 0) > 0 ? 1 : 0, t, k, faceMats, w.y); });
     st.step(); ren.clear(); ren.render(scene, cam); ren.clearDepth(); ren.render(toy, ortho); }
   // while the menu is on screen: build the toys once and compile their shaders, so the first round starts without a hitch

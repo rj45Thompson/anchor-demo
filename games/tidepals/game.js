@@ -12,7 +12,7 @@ if (q.has('face')) setFace(+q.get('face'));
 const W = await buildPool(scene, cam);
 // ---- camera: the pool across the full width, in the middle third when upright; the full height when sideways ----
 function fit() { const w = innerWidth, h = innerHeight, a = w / h, wide = a > 1.1; ren.setSize(w, h, false); cam.aspect = a; cam.fov = wide ? 34 : 46; cam.updateProjectionMatrix(); W.fitCard();
-  const th = Math.tan(cam.fov * Math.PI / 360), elev = (wide ? 52 : 50) * Math.PI / 180, dist = wide ? 3.05 / th : Math.max(3.35 / (th * a), 3.4 / th) * .9, tgt = new T.Vector3(wide ? .6 : 0, wide ? .9 : .3, wide ? -.4 : -2.0); try { placeSign(wide); } catch (e) { /* the sign is not built yet on the first call */ }
+  const th = Math.tan(cam.fov * Math.PI / 360), elev = (wide ? 52 : 50) * Math.PI / 180, dist = wide ? 3.4 / th : Math.max(3.35 / (th * a), 3.4 / th) * .9, tgt = new T.Vector3(wide ? .5 : 0, wide ? .75 : .3, wide ? -.4 : -2.0); try { placeSign(wide); } catch (e) { /* the sign is not built yet on the first call */ }
   cam.position.set(0, tgt.y + Math.sin(elev) * dist, tgt.z + Math.cos(elev) * dist); cam.lookAt(tgt); }
 addEventListener('resize', fit); fit();
 // ---- sign above the pool: name, score, the next friend as a dark silhouette on a light ground ----
@@ -20,7 +20,9 @@ const signCv = document.createElement('canvas'); signCv.width = 1024; signCv.hei
 const sign = new T.Group(), board = new T.Mesh(new T.BoxGeometry(6.6, 1.7, .22), new T.MeshStandardMaterial({ color: 0xa8673a, roughness: .7 })); board.castShadow = true; sign.add(board);
 const face = new T.Mesh(new T.PlaneGeometry(6.4, 1.55), new T.MeshBasicMaterial({ map: signTex })); face.position.z = .125; sign.add(face);
 for (const sx of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(.28, 2.2, .28), new T.MeshStandardMaterial({ color: 0x7e4a24 })); post.position.set(sx * 3, -.9, -.05); post.castShadow = true; sign.add(post); }
-scene.add(sign); function placeSign(wide) { if (wide) { sign.scale.setScalar(.48); sign.position.set(-5.0, 2.3, .6); sign.rotation.set(0, 0, 0); } else { sign.scale.setScalar(.8); sign.position.set(0, 3.0, -SIZE_Z()); sign.rotation.set(-.2, 0, 0); } } placeSign(innerWidth / innerHeight > 1.1);
+scene.add(sign); const posts = sign.children.filter(o => o.geometry && o.geometry.parameters && o.geometry.parameters.height === 2.2);
+function placeSign(wide) { if (wide) { if (sign.parent !== cam) cam.add(sign); const d = 4, th2 = Math.tan(cam.fov * Math.PI / 360), hw = d * th2 * cam.aspect, hh = d * th2, sc = hw * 2 * .27 / 6.6; sign.scale.setScalar(sc); sign.rotation.set(0, 0, 0); sign.position.set(-hw + 6.6 * sc / 2 + hw * .04, hh - 1.7 * sc / 2 - hh * .07, -d); posts.forEach(o => { o.visible = false; }); }
+  else { if (sign.parent !== scene) scene.add(sign); sign.scale.setScalar(.8); sign.position.set(0, 3.0, -SIZE_Z()); sign.rotation.set(-.2, 0, 0); posts.forEach(o => { o.visible = true; }); } } placeSign(innerWidth / innerHeight > 1.1);
 function SIZE_Z() { return CELL * N / 2 + 1.5; }
 let nextSil = null;
 function nextFriend() { let m = 0; for (const l of seen) m = Math.max(m, l); return Math.min(11, m + 1); }
