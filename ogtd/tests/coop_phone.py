@@ -37,7 +37,19 @@ LOBBY_JS="""()=>{
   const lb=L.querySelector('.lbody');
   return {fonts,btns,boxes,scroll:[lb.scrollHeight,lb.clientHeight],hscroll:[L.scrollWidth,L.clientWidth],start:R(L.querySelector('#bStart')),how:!!L.querySelector('#bHow'),
     slots:[...L.querySelectorAll('.slot')].map(e=>[e.className,R(e).h])}}"""
+BOX_JS="""()=>{
+  const L=document.querySelector('.modal.lobby .lobby2');if(!L)return null;const P=L.getBoundingClientRect();
+  const vis=e=>{const cs=getComputedStyle(e),r=e.getBoundingClientRect();return cs.display!=='none'&&cs.visibility!=='hidden'&&r.width>0&&r.height>0};
+  const bad=[];
+  for(const e of L.querySelectorAll('.btn,.slot,.slot .who,.slot b,.slot .dev,.optline .btn,canvas')){
+    if(!vis(e))continue;const r=e.getBoundingClientRect(),par=e.parentElement.getBoundingClientRect(),id=(e.id||e.className.toString().slice(0,14)||e.tagName)+':'+(e.textContent||'').trim().slice(0,10);
+    if(r.left<par.left-1||r.right>par.right+1||r.top<par.top-1||r.bottom>par.bottom+1)bad.push(['outside parent',id]);
+    if(r.left<P.left+8||r.right>P.right-8||r.top<P.top+8||r.bottom>P.bottom-8)bad.push(['outside panel',id]);
+    if(e.scrollWidth>e.clientWidth+1&&!e.matches('canvas'))bad.push(['text cut',id,e.scrollWidth,e.clientWidth]);
+    if(e.matches('.btn')){const rg=document.createRange();rg.selectNodeContents(e);const q=rg.getBoundingClientRect();if(q.width>0&&(q.left<r.left+8||q.right>r.right-8))bad.push(['text over the ornament',id,Math.round(q.left-r.left),Math.round(r.right-q.right)])}}
+  return bad}"""
 def lobby_checks(pg,label,W,H):
+    bad=pg.evaluate(BOX_JS);ok(f'{label}: every button, seat and picture sits inside its parent and the panel, no text cut or over the ornament',bad==[],bad[:5])
     r=pg.evaluate(LOBBY_JS)
     ok(f'{label}: the lobby is there',r is not None)
     small=[f for f in r['fonts'] if f[1]<14-0.01]
@@ -90,14 +102,20 @@ try:
             ph=pg.evaluate("__coop.phones?{code:__coop.phones.code,join:__coop.phones.join}:null")
             if not ph: print('SKIP live QR: relay not reachable from here');break
             pg.wait_for_timeout(500);pg.screenshot(path=f'{SHOTS}/ogtd_coop_lobby_live_qr_{W}x{H}.png')
-            pg.locator('.lobby2 canvas').screenshot(path=f'{SHOTS}/_qr.png')
+            pg.locator('.lobby2 canvas:not(.preview)').screenshot(path=f'{SHOTS}/_qr.png')
             img=cv2.imread(f'{SHOTS}/_qr.png');val,_,_=cv2.QRCodeDetector().detectAndDecode(cv2.resize(img,None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST))
-            box=pg.evaluate("(()=>{const r=document.querySelector('.lobby2 canvas').getBoundingClientRect();return [r.width,r.height]})()")
+            box=pg.evaluate("(()=>{const r=document.querySelector('.lobby2 canvas:not(.preview)').getBoundingClientRect();return [r.width,r.height]})()")
             ok(f'live QR {W}x{H}: decodes from the screenshot to the join link',val==ph['join'] or ph['join'] in val,(val,ph['join']))
             ok(f'live QR {W}x{H}: the room code on screen is {ph["code"]}, code text >= 28 px',pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.lobby2 .code')).fontSize)")>=28 and pg.inner_text('.lobby2 .code').strip()==ph['code'])
             need=160 if H<=420 else 110
             ok(f'live QR {W}x{H}: the QR is at least {need} px square',min(box)>=need,box)
             lobby_checks(pg,f'live {W}x{H}',W,H)
+            # a player who already tapped something on this screen keeps their seat (it is no longer the waiting default), so three pads make four seats without the join button; otherwise the button is offered
+            pg.evaluate("window.__pads=[{down:[]},{down:[]},{down:[]}]");pg.wait_for_timeout(300)
+            for i in range(3): pg.evaluate(f"window.__pads[{i}]={{down:[0]}}");pg.wait_for_timeout(180);pg.evaluate(f"window.__pads[{i}]={{down:[]}}");pg.wait_for_timeout(180)
+            if pg.locator('#bJoinScreen').count(): pg.click('#bJoinScreen');pg.wait_for_timeout(400)
+            ok(f'live {W}x{H}: four seats at the table',pg.evaluate("__coop.seats.length")==4,pg.evaluate("__coop.seats.map(s=>s.kind)"))
+            lobby_checks(pg,f'live {W}x{H} 4 seats',W,H)
 except ImportError as e: print('SKIP live QR decode:',e)
 if bad: print('FAILED',bad);sys.exit(1)
 print('PASS co-op phone viewports')
