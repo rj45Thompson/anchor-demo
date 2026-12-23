@@ -23,6 +23,7 @@ const view = new View($('#view'), clips, cast);
 window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
 const SHORT = new URLSearchParams(location.search).get('short') === '1';
+globalThis.__ZONE = /[?&](zone=1|demo=zone)/.test(location.search);   // THE ZONE is built but off until RJ says go: ?zone=1
 const SKIP_INTRO = new URLSearchParams(location.search).get('intro') === '0' || SHORT || !!new URLSearchParams(location.search).get('demo');   // ?intro=0, ?short=1 and ?demo=... go straight to the street   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
@@ -802,10 +803,24 @@ function helpLine(dt) {
   if (g.area !== helpArea) { if (helpArea && helpStage < 1) { helpStage++; helpShown = {}; } helpArea = g.area; }   // each line is up for 6 s, and once more after the next street
   let next = on && STEPS.find(([k]) => !helpDone.has(k));
   if (next) { helpShown[next[0]] = (helpShown[next[0]] || 0) + dt; if (helpShown[next[0]] > 3) next = null; }
-  el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next);
+  if (zoneHintT > 0) { el.textContent = 'FULL. HIT THE LIGHTNING.'; el.classList.add('on'); } else { el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next); }
+  zoneHud(dt);
+}
+let zoneHintT = 0, zoneHinted = false, comboNameT = 0;
+const LABEL = {jab: 'LP', hook: 'MP', upper: 'HP', front: 'LK', kick: 'MK', heavykick: 'HK', grab: 'GRAB', body: 'KNEE'};
+function zoneHud(dt) {
+  const p = g.players[0], sp = document.querySelector('[data-pad=special]'), z = g.zone;
+  if (sp && p) { sp.style.setProperty('--m', z ? 0 : (p.meter || 0)); sp.classList.toggle('full', !z && (p.meter || 0) >= 1); }
+  if (p && !z && (p.meter || 0) >= 1 && !zoneHinted) { zoneHinted = true; zoneHintT = 3.2; }
+  zoneHintT = Math.max(0, zoneHintT - dt);
+  const bar = $('#zoneBar'), nm = $('#zoneName'); bar.hidden = !z; document.body.classList.toggle('zone', !!z); if (!globalThis.__ZONE) { if (sp) sp.classList.remove('full'); return; }
+  if (z) { bar.firstElementChild.style.transform = `scaleX(${Math.max(0, z.left / 9)})`; comboNameT = Math.max(0, comboNameT - dt); if (!comboNameT) nm.dataset.big = ''; nm.textContent = (nm.dataset.big ? nm.dataset.big + '  ' : '') + z.chain.map((m) => LABEL[m] || m).join(' '); }
+  else nm.textContent = '';
 }
 function handle(events) {
   for (const e of events) {
+    if (e.type === 'zone') { flash(false, e.on ? 0.55 : 0.4); if (e.on) { banner('THE ZONE'); } }
+    if (e.type === 'combo') { comboNameT = 1.6; $('#zoneName').dataset.big = e.name; flash(false, 0.3); }
     if (e.type === 'hit' && trailT > 0) { trailT = 0.01; }   // the story line is gone at the first blow
     if (demo === 'chain' && e.type === 'hit' && e.id === demoFoe?.id) demoLog.push({t: +demoT.toFixed(3), move: e.move, counter: !!e.counter, heavy: !!e.heavy});
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1 && e.id !== g.players[0]?.id) helpTick('hit');
@@ -944,6 +959,15 @@ function demoInput(dt) {
     if (ph >= 1.4 && ph < 2.7 && demoFoe.state === 'idle') { demoFoe.vx = 0; demoFoe.vz = 0; demoFoe.goal = null; }
     const at = (a) => ph >= a && ph < a + dt * 1.5;
     return {x: ph > 1.5 && ph < 2.4 ? 1 : 0, move: at(0.3) ? 'jab' : at(0.55) ? 'hook' : at(0.85) ? 'upper' : undefined, jump: at(1.55), kick: at(1.8)};
+  }
+  if (demo === 'zone') {   /* ?demo=zone: a full meter, three foes, the special, then a chain of every button: for films of THE ZONE */
+    if (demoT < dt * 1.5) { p.meter = 1; p.face = 1; p.x = 20; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); demoFoe = [C.spawnForTest(g, 'baker', p.x + 1.3, p.z), C.spawnForTest(g, 'pigeon', p.x + 3.1, p.z + 0.2), C.spawnForTest(g, 'pigeon', p.x - 2.4, p.z - 0.2)]; for (const f of demoFoe) { f.hp = f.max = 1e5; } }
+    for (const f of demoFoe || []) { f.hp = Math.max(f.hp, 5e4); f.frozen = !g.zone && demoT < 1.2; if (f.frozen) { f.vx = f.vz = 0; f.goal = null; } }
+    const SEQ = ['jab', 'jab', 'hook', 'upper', 'front', 'kick', 'heavykick', 'jab', 'hook', 'front', 'heavykick', 'jump', 'grab', 'upper'];
+    if (demoT > 0.6 && demoT < 0.6 + dt * 1.5) return {x: 0, special: true};
+    const k = Math.floor((demoT - 1.4) / 0.32), fr = (demoT - 1.4) - k * 0.32;
+    if (g.zone && k >= 0 && k < SEQ.length && fr < dt * 1.5) { const m = SEQ[k]; return m === 'jump' ? {x: 0, jump: true} : m === 'grab' ? {x: 0, grab: true} : {x: k % 4 === 3 ? -1 : 0, move: m}; }
+    return {x: 0};
   }
   g.fighters.forEach((f) => { if (f.team === 1 && f.state !== 'ko') { f.state = 'ko'; f.hp = 0; } });
   if (demo === 'turnrun') {   /* ?demo=turnrun: Suds alone, runs right 1.5 s, turns left while running 1.5 s, right again; 4 times along the street, then 4 times diagonally. For turn-while-running films. */

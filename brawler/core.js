@@ -320,7 +320,48 @@ function bark(g, f, moment, odds) {   // a line now and then, never from the sam
   f.barkAt = g.t; g.events.push({type: 'quip', text, x: f.x, z: f.z, id: f.id, kind: f.kind});
 }
 const LAYER_WALK = 0.3;   // a guard-walk or a punch-and-step moves at this share of walking speed
+function zoneExtra(g, f, k) {   // jump = a knee; grab = a throw into the next foe
+  if (k === 'jump') { startMove(g, f, 'body'); return; }
+  const foes = g.fighters.filter((o) => o.team === 1 && o.state !== 'ko' && o.state !== 'held').sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x));
+  const a = foes[0], b2 = foes[1];
+  if (!a) return;
+  g.zone.chain.push('grab'); g.zone.left = Math.min(g.zone.left + 0.5, 9);
+  const dir = Math.sign(a.x - f.x) || f.face; f.face = dir; set(f, 'attack', 'toss'); f.vx = f.vz = 0; f.t = MOVES.toss.a;
+  a.inv = 0; damage(g, a, 6, dir, 1, true, f);
+  const to = b2 ? Math.sign(b2.x - a.x) || dir : dir; a.vx = to * 3.5; a.vy = Math.max(a.vy || 0, 2.8);
+  if (b2) { b2.inv = 0; damage(g, b2, 8, to, 4, true, f); }
+  g.events.push({type: 'throw', x: a.x, z: a.z});
+}
+const ZONE_COMBOS = [{name: 'ONE TWO FINISH', seq: ['jab', 'jab', 'hook', 'upper']}, {name: 'LOW HIGH SWEEP', seq: ['front', 'kick', 'heavykick']}, {name: 'THE ROUND', seq: ['jab', 'hook', 'front', 'heavykick']}];
+// THE ZONE: each strike dashes to the next foe in the stick's direction (also behind), records the chain, adds time for a new strike, and a named combo ends in a big finish
+function zoneStart(g, f, move) {
+  const z = g.zone, dir = Math.abs(f.stickX || 0) > 0.15 ? Math.sign(f.stickX) : f.face;
+  let best = null, bd = 1e9;
+  for (const o of g.fighters) { if (o.team !== 1 || o.state === 'ko' || o.state === 'held') continue; const dx = (o.x - f.x) * dir; if (dx > 0.2 && dx < bd) { bd = dx; best = o; } }
+  if (!best) for (const o of g.fighters) { if (o.team !== 1 || o.state === 'ko') continue; const d = Math.abs(o.x - f.x); if (d < bd) { bd = d; best = o; } }
+  if (best) { const d2 = Math.sign(best.x - f.x) || dir; if (Math.abs(best.x - f.x) > 1.0 || Math.abs(best.z - f.z) > 0.5) { const from = f.x; f.x = clamp(best.x - d2 * 0.9, 0.6, AREAS[g.area].length - 0.6); f.z = clamp(best.z, 0.2, DEPTH); g.events.push({type: 'dash', x: from, to: f.x, z: f.z, id: f.id}); } f.face = d2; }
+  const prev = z.chain[z.chain.length - 1];
+  z.chain.push(move); if (z.chain.length > 8) z.chain.shift();
+  if (move !== prev) z.left = Math.min(z.left + 0.5, 9);   // a new strike, not a repeat: half a second more
+  for (const c of ZONE_COMBOS) if (z.chain.length >= c.seq.length && c.seq.every((m, i) => z.chain[z.chain.length - c.seq.length + i] === m)) {
+    z.chain = []; z.combos++; g.events.push({type: 'combo', name: c.name, x: f.x, z: f.z});
+    for (const o of g.fighters) if (o.team === 1 && o.state !== 'ko' && Math.abs(o.x - f.x) < 3.2) { damage(g, o, 10, Math.sign(o.x - f.x) || f.face, 3, true, f); o.vy = Math.max(o.vy || 0, 2.6); }
+    g.events.push({type: 'ring', x: f.x, z: f.z, big: true});
+  }
+}
+function startZone(g, f) {
+  g.zone = {id: f.id, left: 6, chain: [], hits: 0, combos: 0, total: 6};
+  f.meter = 0; f.inv = Math.max(f.inv, 0.5); g.hitstop = Math.max(g.hitstop, 0.25);
+  g.events.push({type: 'zone', on: true, x: f.x, z: f.z, id: f.id});
+}
+function endZone(g) {
+  const z = g.zone, h = g.fighters.find((o) => o.id === z.id);
+  g.zone = null; g.hitstop = Math.max(g.hitstop, 0.3);   // the last blow: a still picture, then time snaps back and everyone hit flies
+  if (h) { h.inv = Math.max(h.inv, 0.6); for (const o of g.fighters) if (o.team === 1 && o.state !== 'ko' && Math.abs(o.x - h.x) < 7) { o.inv = 0; if (o.state === 'down') { set(o, 'idle'); o.y = 0; o.vy = 0; } damage(g, o, 9, Math.sign(o.x - h.x) || h.face, 11, true, h); o.vy = Math.max(o.vy || 0, 5.5); } }
+  g.events.push({type: 'zone', on: false, hits: z.hits, combos: z.combos});
+}
 function startMove(g, f, move) {
+  if (g.zone && f.player >= 0) zoneStart(g, f, move);
   bark(g, f, 'taunt', 0.16);
   set(f, 'attack', move);
   f.vx = f.vz = 0;
@@ -343,9 +384,15 @@ function dropHeldObject(g, f) {
 }
 
 export function damage(g, f, amount, dir, kb, down, from) {
+  if (g.zone && f.team === 0 && f.player >= 0) return false;   // THE ZONE: nothing can stop him
   if (f.state === 'ko' || f.inv > 0 || f.away) return false;
+  if (g.zone && from && from.player >= 0 && f.team === 1) { amount *= 2; down = true; kb = 0.5; g.zone.hits++; }   // every blow double damage, and they lift off
+  else if (globalThis.__ZONE && !g.zone && !g.versus) {   // hits given and taken fill the Zone meter (about 12 hits)
+    if (from && from.player >= 0 && f.team === 1) from.meter = Math.min(1, (from.meter || 0) + 1 / 12);
+    if (f.player >= 0 && from) f.meter = Math.min(1, (f.meter || 0) + 1 / 12);
+  }
   if (f.state === 'down') {   // in the air they can be juggled, three times; on the ground they are safe
-    if (f.y <= 0.4 || (f.juggle || 0) >= 3 || !from) return false;
+    if (f.y <= 0.4 || (f.juggle || 0) >= (g.zone ? 99 : 3) || !from) return false;
     f.juggle = (f.juggle || 0) + 1; down = true; amount *= 0.7; kb = Math.min(kb, 2.5);
   } else f.juggle = 0;
   const blocking = f.state === 'block' && f.face === -dir;
@@ -412,7 +459,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (f.enraged && f.inv >= 0.9) return true;
   if (!blocking) wearLimb(g, f, amount, from?.state === 'attack' ? from.move : null, dir);
   if (armoured) return true;
-  if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = 5.2; f.by = null; }
+  if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = g.zone && from && from.player >= 0 ? 2.8 : 5.2; f.by = null; }
   else { set(f, 'hurt'); f.stun = ({1: 0.2, 2: 0.3}[RANK[from?.state === 'attack' ? from.move : ''] || 0] ?? 0.4) * (counter ? 1.5 : 1); f.vx = dir * kb; f.face = -dir; bark(g, f, 'pain', 0.14); }   // hit-stun by strength: light 12 frames, medium 18, heavy 24; a counter hit stuns half as long again
   return true;
 }
@@ -587,10 +634,15 @@ function act(g, f, inp) {
   }
   if (f.state === 'attack' && f.move === 'jumpkick' && f.t < 0.1 && sideOf(inp.x) && sideOf(inp.x) !== f.face) { f.face = sideOf(inp.x); f.vx = f.face * 5.5; }   // a stick that arrives a few frames after the button still aims the kick
   if (inp.cancel && f.state === 'attack' && f.player >= 0 && MOVES[f.move] && f.t < MOVES[f.move].a + 0.12) { set(f, 'idle'); f.vx = f.vz = 0; }   // a chord (light punch + light kick = grab, heavy + heavy = special) takes back the blow its first finger started
-  f.steer = Math.hypot(inp.x || 0, inp.z || 0);
+  f.steer = Math.hypot(inp.x || 0, inp.z || 0); f.stickX = inp.x || 0;
   if (f.state === 'attack' && ['jab', 'cross', 'hook', 'upper', 'body'].includes(f.move) && !f.hold && f.held == null) {   // hands only: the feet keep walking under a punch (upper/lower layers)
     const len = Math.hypot(inp.x || 0, inp.z || 0) || 1, k = Math.min(1, len) / len, sp = KINDS[f.kind].speed * walkFactor(f) * LAYER_WALK;
     f.vx = (inp.x || 0) * k * sp; f.vz = (inp.z || 0) * k * sp * 0.75;
+  }
+  if (g.zone && f.state === 'attack' && f.player >= 0 && f.buffer && ['move', 'jump', 'grab'].includes(f.buffer.k) && MOVES[f.move] && f.t >= MOVES[f.move].a * 0.7 && !f.hold && f.held == null) {   // THE ZONE: any button cancels any strike, in any order, without a wait
+    const b = f.buffer; f.buffer = null; faceForAttack(g, f, inp, b.dir, b.dx);
+    if (b.k === 'move') startMove(g, f, usable(f, b.move)); else zoneExtra(g, f, b.k);
+    f.cancelled = (f.cancelled || 0) + 1; return;
   }
   if (f.state === 'attack' && f.player >= 0 && f.buffer?.k === 'move' && f.hits?.length && RANK[f.buffer.move] > (RANK[f.move] || 99) && f.t >= MOVES[f.move].a && f.t <= MOVES[f.move].dur * 0.85 && !f.hold && f.held == null) {
     const b = f.buffer; f.buffer = null; faceForAttack(g, f, inp, b.dir, b.dx); startMove(g, f, usable(f, b.move)); f.cancelled = (f.cancelled || 0) + 1; return;   // chain cancel: light into medium into heavy, only after the blow has landed
@@ -601,6 +653,7 @@ function act(g, f, inp) {
   const b = f.buffer; f.buffer = null;
   if (b) {
     if (b.k !== 'grab') faceForAttack(g, f, inp, b.dir, b.dx);
+    if (g.zone && f.player >= 0 && (b.k === 'jump' || b.k === 'grab')) { zoneExtra(g, f, b.k); return; }
     if (b.k === 'jump' && legs(f)) { set(f, 'jump'); f.vy = 0; f.takeoff = JUMP.crouch; f.jumpV = legs(f) === 2 ? JUMP.vy : JUMP.vy1; return; }   // crouch first, the legs push off when it ends
     if (f.held != null) {   // holding a person: any attack throws them
       startMove(g, f, 'hurl'); return;
@@ -624,6 +677,7 @@ function act(g, f, inp) {
       if (v) { dropHeldObject(g, v); set(v, 'held'); v.by = f.id; v.vx = v.vz = 0; f.held = v.id; f.holdT = 1.8; g.events.push({type: 'grab', x: f.x, z: f.z}); return; }
     }
     if (b.k === 'special' && !f.hold && f.held == null) {   // everybody has one; a book teaches a better one
+      if (globalThis.__ZONE && (f.meter || 0) >= 1 && f.player >= 0 && !g.zone && !g.versus && g.fighters.some((o) => o.team === 1 && o.state !== 'ko' && Math.abs(o.x - f.x) < 3.2)) { startZone(g, f); return; }   // a full meter and a foe within about 3 m: THE ZONE
       const cost = 14;
       if (f.hp > cost && inp.block && f.player >= 0) { f.hp -= cost; f.grey = (f.grey || 0) + cost; startMove(g, f, 'burst'); f.inv = Math.max(f.inv, 0.42); g.events.push({type: 'burst', x: f.x, z: f.z, id: f.id}); return; }   // special while blocking: a defensive burst
       if (f.hp > cost) { f.hp -= cost; f.grey = (f.grey || 0) + cost; startMove(g, f, usable(f, f.special || 'spin')); return; }
@@ -787,7 +841,7 @@ function fighterStep(g, f, dt) {
   } else if (f.state === 'jump' || f.y > 0 || f.vy > 0) {
     if (!(f.state === 'attack' && f.move === 'slam')) {
       const air = f.state === 'jump' || (f.state === 'attack' && f.move === 'jumpkick');
-      f.vy -= (air ? (f.vy > 0 ? JUMP.up : JUMP.down) : GRAV) * dt; f.y += f.vy * dt;
+      f.vy -= (air ? (f.vy > 0 ? JUMP.up : JUMP.down) : GRAV * (g.zone && f.team === 1 ? 0.18 : 1)) * dt; f.y += f.vy * dt;   // in the zone they hang
       if (f.y <= 0) {
         f.y = 0;
         if ((f.state === 'down' || f.state === 'ko') && f.vy < -7) { f.vy = -f.vy * 0.28; g.events.push({type: 'thud', x: f.x, z: f.z}); }
@@ -941,21 +995,30 @@ export function step(g, dt, inputs) {
     });
     return g;
   }
+  const real = dt; let hdt = dt, wdt = dt;
+  if (g.zone) { wdt = dt * 0.25; hdt = dt * 0.7; g.zone.left -= real; }   // THE ZONE: the world at a quarter speed, Suds at 0.7: faster than all of them
   g.t += dt;
   g.players.forEach((p, i) => {
     const inp = inputs[i] || NO_INPUT;
     if (p.state !== 'ko') act(g, p, inp);
     p.prev = {...inp};
   });
-  for (const f of g.fighters) if (f.team === 1) think(g, f, dt);
+  if (g.zone) {   // foes hang near him and drift back: within 1 m
+    const h = g.fighters.find((o) => o.id === g.zone.id);
+    if (h) for (const o of g.fighters) if (o.team === 1 && o.state === 'down' && o.y > 0.05) { const side = Math.sign(o.x - h.x) || 1; o.vx = clamp((h.x + side * 0.9 - o.x) * 3, -3, 3); o.vz = clamp((h.z - o.z) * 2, -1.5, 1.5); }
+    const live = h && g.fighters.some((o) => o.team === 1 && o.state !== 'ko' && o.state !== 'held' && Math.abs(o.x - h.x) < 5 && (o.state !== 'down' || o.y > 0.4));
+    g.zone.idleT = live ? 0 : (g.zone.idleT || 0) + real;   // nobody standing or in reach for 0.7 s: finish
+  }
+  for (const f of g.fighters) if (f.team === 1) think(g, f, wdt);
   // damage() and spawns add events while we walk the list, never fighters
-  for (const f of g.fighters) fighterStep(g, f, dt);
-  spaceStep(g, dt);
-  flyingStep(g, dt);
-  coinStep(g, dt);
+  for (const f of g.fighters) fighterStep(g, f, f.player >= 0 ? hdt : wdt);
+  spaceStep(g, wdt);
+  flyingStep(g, wdt);
+  coinStep(g, wdt);
+  if (g.zone && (g.zone.left <= 0 || g.zone.idleT >= 0.7 || !g.fighters.some((o) => o.team === 1 && o.state !== 'ko') || g.players.every((p) => p.state === 'ko'))) endZone(g);
   g.fighters = g.fighters.filter((f) => !(f.team === 1 && f.state === 'ko' && f.t > 4.5));
   if (g.versus) { versusStep(g, dt); return g; }
-  spawnStep(g, dt);
+  if (!g.zone) spawnStep(g, dt);
   if (g.players.every((p) => p.state === 'ko' || p.away) && g.players.some((p) => p.state === 'ko')) {
     if (Math.min(...g.players.filter((p) => !p.away).map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }
   }
