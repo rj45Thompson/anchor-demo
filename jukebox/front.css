@@ -39,7 +39,7 @@ body.songopen #songpick { display: block; }
 #songpick .card[aria-current="true"] { border-image-source: url(ui/btn-hover.png); background: #14302a padding-box; }
 #songpick .card:focus-visible, #songpick .card:hover { outline: 2px solid #6ad7ff; }
 #songpick .close { position: fixed; top: 8px; right: 12px; min-height: 48px; padding: 0 18px; border-style: solid; border-width: 12px; border-image: url(ui/btn.png) 32 fill / 12px; background: #10152a padding-box; color: #fff; font: 700 14px 'Chakra Petch', sans-serif; letter-spacing: .08em; cursor: pointer; z-index: 2; }
-@media (max-width: 560px) { #pickbtn { min-width: 120px; } #join .cta { min-width: 140px; font-size: 18px; } #songpick .grid { grid-template-columns: 1fr 1fr; gap: 8px; } #songpick .card canvas { height: 56px; } #songpick h2 { font-size: 17px; margin-left: 58px; } }
+@media (max-width: 560px) { #pickbtn { min-width: 120px; } #join .cta { min-width: 140px; font-size: 18px; padding: 0 6px; letter-spacing: .08em; }   /* "PLAY SOLO" (Band party) at 22px side padding pushed the row off a 390px screen */ #songpick .grid { grid-template-columns: 1fr 1fr; gap: 8px; } #songpick .card canvas { height: 56px; } #songpick h2 { font-size: 17px; margin-left: 58px; } }
 @media (max-height: 460px) { #join .cta, #pickbtn { height: 54px; } #join .menunav { bottom: 10px; } }
 #join .topbar .brand, body:has(#fsBack) #join .topbar .brand { display: block; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: auto; padding: 0; margin: 0; font-size: 22px; letter-spacing: .18em; text-shadow: 0 2px 10px #000; }
 #join .topbar .brand b { display: inline; }
