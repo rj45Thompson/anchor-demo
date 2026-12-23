@@ -6,13 +6,13 @@
 <link rel="stylesheet" href="../shared/ui.css">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;background:#3b1f4f;color:#fff6ea;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
-#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
+html,body{margin:0;height:100%;background:linear-gradient(#ffc9de,#ffe3c9 50%,#c9e7ff);color:#fff6ea;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#c3,#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}#c3{z-index:0}#c{z-index:1}
 #menu,#over{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(42,24,64,.78);z-index:5}
 #menu[hidden],#over[hidden]{display:none}
 #hud{display:none}
 </style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c3"></canvas><canvas id="c"></canvas>
 <div id="over" hidden><div class="title" id="overt"></div><div class="lbl" id="overs"></div><div class="lbl" id="chres"></div><button class="plate big" id="next" style="width:min(80vw,300px)">NEXT LEVEL</button><button class="plate" id="chal">CHALLENGE A FRIEND</button><button class="plate sm" id="again">REPLAY</button></div>
 <div id="menu"></div>
 <script type="importmap">{"imports":{"three":"../shared/vendor/build/three.module.min.js","three/addons/":"../shared/vendor/jsm/"}}</script>
