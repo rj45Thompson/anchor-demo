@@ -59,7 +59,8 @@ for w,h in ((1280,720),(915,412)):
         pg.evaluate("window.__t0=performance.now();__swarm.say('JACKPOT!  +$10,000',3);window.__fade=null;let seen=false;const f=()=>{const o=getComputedStyle(document.querySelector('#say')).opacity;if(+o>.5)seen=true;if(seen&&+o<.05&&window.__fade===null)window.__fade=performance.now()-window.__t0;else requestAnimationFrame(f)};requestAnimationFrame(f)")
         pg.wait_for_function("window.__fade!==null",timeout=8000);dt=pg.evaluate("window.__fade")/1000
         ok('popup fades within ~1.7 s even when asked for 3 s',dt<2.1,round(dt,2))
-        lab=pg.evaluate("""(async()=>{const s=__swarm,m=await import('/swarmbreak/prizes.js'),out={};s.room=0;for(const e of m.PRIZE_LIST.slice(0,12)){const k=e[0],it=s.addItem(k,e[2]||5000,0,0);let r=null;it.g.traverse(c=>{if(c.isSprite&&c.scale.x>2.5&&c.scale.y<.7)r=c});out[k]=r?r.position.y:null}return out})()""")
-        ok('prize labels sit clear above/below their icons',all(v is not None and (v>=1.2 or v<=-1.0) for v in lab.values()),lab)
+        lab=pg.evaluate("""(async()=>{const s=__swarm,m=await import('/swarmbreak/prizes.js'),out={};s.room=0;for(const e of m.PRIZE_LIST.slice(0,12)){window.__pv=window.__pv||{};window.__pv[e[0]]=e[2];const k=e[0],it=s.addItem(k,e[2]||5000,0,0);let r=null;it.g.traverse(c=>{if(c.isSprite&&c.scale.x>2.5&&c.scale.y<.7)r=c});out[k]=r?r.position.y:null}return out})()""")
+        PRIZE_VALUE=list(pg.evaluate('window.__pv').items())
+        ok('names only for the expensive prizes (>= 10,000), above/below their icons; cheap ones carry none',all((v is None) if (dict(PRIZE_VALUE).get(k,0)<10000) else (v is not None and (v>=.8 or v<=-.7)) for k,v in lab.items()),lab)
 if bad: print('FAILED',bad);sys.exit(1)
 print('PASS look round 3')

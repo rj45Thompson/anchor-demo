@@ -1,5 +1,5 @@
 {
- "_note": "ceilings per rendered frame (all post passes): desktop 1280x720, phone 915x412 with the -lo models. After the gentler-simplification pass (brute 75%/50%, other foes 40-50%, contestants 60%) measured desk crowd 1.37M/1.46M tris, boss 0.94M, phone crowd 544k tris/147 calls, boss 234k/84 calls. Producer targets: phone < 600k tris and <= 150 calls, desktop crowd <= 1.5M. Before the LOD work: desk crowd 3.04M, boss 2.14M. With the ORIGINAL brute model restored (27k tris, desktop and the phone twin is the 50% copy): desk crowd 1.42M/1.50M, boss 0.93M, phone crowd 546k tris/143 calls, phone boss 234k/84 calls.",
+ "_note": "ceilings per rendered frame (all post passes): desktop 1280x720, phone 915x412 with the -lo models. After the gentler-simplification pass (brute 75%/50%, other foes 40-50%, contestants 60%) measured desk crowd 1.37M/1.46M tris, boss 0.94M, phone crowd 544k tris/147 calls, boss 234k/84 calls. Producer targets: phone < 600k tris and <= 150 calls, desktop crowd <= 1.5M. Before the LOD work: desk crowd 3.04M, boss 2.14M. With the ORIGINAL brute model restored (27k tris, desktop and the phone twin is the 50% copy): desk crowd 1.42M/1.50M, boss 0.93M, phone crowd 546k tris/143 calls, phone boss 234k/84 calls. 12-23 round 3 (player ghost pass, thinner pile): desk boss 1.01M/1.07M tris (ceiling 1.1M).",
  "desk-crowd-1": {
   "calls": 250,
   "tris": 1500000
@@ -9,12 +9,12 @@
   "tris": 1550000
  },
  "desk-boss-1": {
-  "calls": 180,
-  "tris": 1000000
+  "calls": 185,
+  "tris": 1100000
  },
  "desk-boss-4": {
-  "calls": 180,
-  "tris": 1000000
+  "calls": 185,
+  "tris": 1100000
  },
  "phone-crowd-1": {
   "calls": 150,

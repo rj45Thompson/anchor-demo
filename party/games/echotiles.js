@@ -2,7 +2,7 @@
 import { rng } from '../framework.js';
 const DIR = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1); // left right up down
 export default {
-  id: 'echo', mood: 'night', name: 'ECHO TILES', rule: 'COPY THE PATTERN!', controls: 'ARROWS / D-PAD', secs: 40, theme: [0x1a1040, 0xb04aa0, 0x3a2a66, 0x33265c], fit: { w: 14.8, h: 5, cy: 0 },
+  id: 'echo', mood: 'sunset', name: 'ECHO TILES', rule: 'COPY THE PATTERN!', controls: 'ARROWS / D-PAD', secs: 40, theme: [0x1a1040, 0xb04aa0, 0x3a2a66, 0x33265c], fit: { w: 14.8, h: 5, cy: 0 },
   make(seed) { const r = rng(seed), seq = Array.from({ length: 12 }, () => Math.floor(r() * 4));
     const c = { score: [0, 0, 0, 0], done: false, t: 0, L: 3, phase: 'show', pt: 0, pos: [0, 0, 0, 0], out: [false, false, false, false], idle: [1, 1, 1, 1], lit: -1, litT: [0, 0, 0, 0, 0], seq, ev: [] };
     const next = () => { c.L++; c.phase = 'show'; c.pt = 0; c.pos = [0, 0, 0, 0]; c.out = [false, false, false, false]; if (c.L > 12) c.done = true; };
