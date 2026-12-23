@@ -76,6 +76,7 @@ function crystalVox(c1, c2, h) { const v = new Vox(); for (let y = 0; y < h; y++
 /* ---------- the view ---------- */
 export function createView(canvas, opts = {}) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  R.debug.checkShaderErrors = false;   // the live build does not read every program's info log
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.98;
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x2a2250, 0.03);
   const cam = new THREE.PerspectiveCamera(46, 2, 0.1, 400);
@@ -98,7 +99,7 @@ export function createView(canvas, opts = {}) {
     const pl = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshLambertMaterial({ map: pt, emissive: 0x401a20, emissiveMap: pt, fog: false })); pl.rotation.z = 0.0; planetG.add(pl);
     const atm = new THREE.Mesh(new THREE.SphereGeometry(1.07, 32, 24), new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
       vertexShader: 'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 n;void main(){float a=pow(clamp(.62-dot(n,vec3(0.,0.,1.)),0.,1.),2.2);gl_FragColor=vec4(1.,.55,.3,1.)*a*1.6;}' })); planetG.add(atm);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.65, 80), new THREE.MeshBasicMaterial({ color: 0xffd9b0, transparent: true, opacity: 0.4, side: THREE.DoubleSide, fog: false, depthWrite: false })); ring.rotation.set(1.35, 0.0, 0.12); planetG.add(ring);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.65, 80), new THREE.MeshBasicMaterial({ color: 0xffd9b0, transparent: true, opacity: 0.4, side: THREE.DoubleSide, fog: false, depthWrite: false, forceSinglePass: true }))   // a transparent two-sided material is drawn twice and flips needsUpdate each frame unless it is single pass; ring.rotation.set(1.35, 0.0, 0.12); planetG.add(ring);
     const moon = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshLambertMaterial({ color: 0xb9c6e8, emissive: 0x1a2038, fog: false })); moon.position.set(-0.9, 0.55, 0.3); moon.scale.setScalar(0.16); planetG.add(moon);
     const sp = []; for (let i = 0; i < 260; i++) { const a = hash(i, 9) * 6.283, e = 0.03 + hash(i, 8) * 0.9, r = 120; sp.push(Math.cos(a) * r * Math.cos(e), Math.sin(e) * r * 0.9 + 4, -Math.abs(Math.sin(a)) * r * Math.cos(e) - 20); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 }))); }
