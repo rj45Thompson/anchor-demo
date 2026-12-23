@@ -1,0 +1,37 @@
+// Backdrop slot: painted sky that changes with altitude + parallax layers that move at their own depth as the camera climbs.
+//   const bd = makeBackdrop({ seed, sky:{low:[[0,'#..'],[1,'#..']], high:[...], over:40}, stars:{from:.35}, layers:[{kind:'clouds'|'skyline'|'img', depth:.1..1, color, y:0..1, ...}] });
+//   bd.draw(g, {w,h}, { climb, t })   climb = how high the camera is, in any unit (the layers scroll by climb * depth * unit)
+import { mulberry32 } from './rng.js';
+const lerpHex = (a, b, u) => { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * u).toString(16).padStart(2, '0')).join(''); };
+export function makeBackdrop(th) {
+  const rnd = mulberry32(th.seed || 7), shapes = th.layers.map((L) => {
+    const out = [], n = L.kind === 'clouds' ? 7 : L.kind === 'skyline' ? 22 : L.kind === 'peaks' ? 9 : 0;
+    for (let i = 0; i < n; i++) out.push(L.kind === 'peaks' ? { x: i / n - 0.05 + rnd.range(-0.03, 0.03), w: rnd.range(0.22, 0.4), h: rnd.range(0.12, 0.3) * (L.tall || 1) } : L.kind === 'clouds' ? { x: rnd(), y: rnd(), r: rnd.range(0.08, 0.2), k: rnd.int(3, 5) } : { x: i / n + rnd.range(-0.01, 0.01), w: rnd.range(0.04, 0.09), h: rnd.range(0.05, 0.22) * (L.tall || 1), win: rnd.int(2, 4), roof: rnd.int(0, 2) });
+    return out;
+  }), stars = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), r: rnd.range(0.6, 1.8), p: rnd.range(0, 6) }));
+  return {
+    draw(g, c, { climb = 0, t = 0, unit = 22 } = {}) {
+      const u = Math.min(1, climb / (th.sky.over || 40)), gr = g.createLinearGradient(0, 0, 0, c.h);
+      th.sky.low.forEach(([p, col], i) => gr.addColorStop(p, lerpHex(col, th.sky.high[i][1], u))); g.fillStyle = gr; g.fillRect(0, 0, c.w, c.h);
+      const sa = Math.max(0, (u - (th.stars?.from ?? 0.3)) / (1 - (th.stars?.from ?? 0.3)));
+      if (sa > 0) for (const s of stars) { g.globalAlpha = sa * (0.5 + 0.5 * Math.sin(t * 2 + s.p)); g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(s.x * c.w, s.y * c.h * 0.7, s.r, 0, 6.283); g.fill(); } g.globalAlpha = 1;
+      th.layers.forEach((L, li) => {
+        const off = climb * unit * L.depth, base = c.h * (L.y ?? 0.8) + off, col = L.high ? lerpHex(L.color, L.high, u) : L.color;
+        if (L.kind === 'clouds') { if (L.soft) g.filter = 'blur(3px)'; for (const s of shapes[li]) { const x = ((s.x * c.w * 1.4 + t * 6 * L.depth) % (c.w * 1.4)) - c.w * 0.2, by = base - s.y * c.h * 0.5, r = s.r * c.w * (L.size || 1), a = (L.alpha ?? 0.9) * (1 - u * 0.4);
+            // flat base, domed bumps, lit from the upper left, shadow underside: a painted cumulus
+            g.save(); g.globalAlpha = a; g.beginPath(); g.rect(x - r * 2.2, by - r * 2.2, r * 4.4, r * 2.2); g.clip();
+            const lg = g.createLinearGradient(x - r, by - r * 1.5, x + r * 0.9, by); lg.addColorStop(0, col); lg.addColorStop(0.62, L.mid || col); lg.addColorStop(1, L.shade || '#c98e86'); g.fillStyle = lg; g.beginPath();
+            for (let k = 0; k < s.k; k++) { const cx = x + (k - (s.k - 1) / 2) * r * 0.62, rr = r * (0.5 + 0.28 * Math.sin(k * 2.3 + s.x * 9) ** 2 + (k === (s.k >> 1) ? 0.18 : 0)); g.moveTo(cx + rr, by); g.arc(cx, by, rr, 0, 6.283); }
+            g.fill(); g.fillStyle = L.shade || '#c98e86'; g.globalAlpha = a * 0.35; g.fillRect(x - r * 2.2, by - r * 0.16, r * 4.4, r * 0.16); g.restore(); } g.filter = 'none'; }
+        else if (L.kind === 'peaks') { for (const s of shapes[li]) { const x = s.x * c.w, w = s.w * c.w, h = s.h * c.h, pg = g.createLinearGradient(x, base - h, x + w, base); pg.addColorStop(0, L.lit || col); pg.addColorStop(0.5, col); pg.addColorStop(1, L.shade || col); g.fillStyle = pg; g.beginPath(); g.moveTo(x, base + c.h); g.lineTo(x, base); g.lineTo(x + w * 0.48, base - h); g.lineTo(x + w, base); g.lineTo(x + w, base + c.h); g.fill(); if (L.snow) { g.fillStyle = L.snow; g.beginPath(); g.moveTo(x + w * 0.48, base - h); g.lineTo(x + w * 0.34, base - h * 0.72); g.lineTo(x + w * 0.45, base - h * 0.78); g.lineTo(x + w * 0.52, base - h * 0.68); g.lineTo(x + w * 0.62, base - h * 0.76); g.closePath(); g.fill(); } } }
+        else if (L.kind === 'skyline') { g.fillStyle = col; for (const s of shapes[li]) { const w = s.w * c.w, h = s.h * c.h, x = s.x * c.w; g.fillRect(x, base - h, w + 1, h + c.h); if (s.roof === 1) { g.beginPath(); g.moveTo(x - 2, base - h); g.lineTo(x + w / 2, base - h - w * 0.45); g.lineTo(x + w + 2, base - h); g.fill(); } else if (s.roof === 2) g.fillRect(x + w * 0.2, base - h - h * 0.12, w * 0.15, h * 0.12);
+          if (L.windows) { g.fillStyle = L.windows; for (let wy = 0; wy < s.win + 2; wy++) for (let wx = 0; wx < 2; wx++) if (((s.x * 97 + wy * 7 + wx * 3) | 0) % 3) g.fillRect(x + w * (0.2 + wx * 0.42), base - h + h * 0.12 + wy * h * 0.18, w * 0.18, h * 0.08); g.fillStyle = col; } } }
+      });
+      for (const E of th.extras || []) { if (E.kind === 'aurora') { for (let b = 0; b < 3; b++) { g.save(); g.globalAlpha = 0.22 - b * 0.05; const ay = c.h * (E.y + b * 0.05); const ag = g.createLinearGradient(0, ay - c.h * 0.12, 0, ay + c.h * 0.1); ag.addColorStop(0, 'rgba(120,255,200,0)'); ag.addColorStop(0.5, b % 2 ? '#9a7cff' : '#6dffc4'); ag.addColorStop(1, 'rgba(120,255,200,0)'); g.fillStyle = ag; g.beginPath(); g.moveTo(0, ay + 40); for (let x = 0; x <= c.w; x += 20) g.lineTo(x, ay + Math.sin(x * 0.012 + t * 0.5 + b) * 26 + Math.sin(x * 0.03 - t * 0.7) * 9); g.lineTo(c.w, ay + 120); g.lineTo(0, ay + 120); g.fill(); g.restore(); } continue; } const f = Math.min(1, ((climb ?? 0) - (E.from ?? -99)) / 2); if (f <= 0) continue; g.save(); g.globalAlpha = f;
+        if (E.kind === 'moon') { const mx = c.w * E.x, my = c.h * E.y + climb * unit * 0.02, R = c.w * 0.07; const gl = g.createRadialGradient(mx, my, R * 0.6, mx, my, R * 3); gl.addColorStop(0, 'rgba(255,244,214,.35)'); gl.addColorStop(1, 'rgba(255,244,214,0)'); g.fillStyle = gl; g.fillRect(mx - R * 3, my - R * 3, R * 6, R * 6); g.fillStyle = '#fff1cf'; g.beginPath(); g.arc(mx, my, R, 0, 6.283); g.fill(); g.fillStyle = '#e4cfa0'; for (const [dx, dy, r] of [[-.3, -.2, .18], [.25, .15, .22], [-.1, .4, .12]]) { g.beginPath(); g.arc(mx + dx * R, my + dy * R, r * R, 0, 6.283); g.fill(); } g.fillStyle = 'rgba(30,30,70,.55)'; g.beginPath(); g.arc(mx + R * 0.35, my + R * 0.1, R * 0.95, 0, 6.283); g.arc(mx, my, R, 0, 6.283, true); g.fill(); }
+        else if (E.kind === 'birds') { g.strokeStyle = '#2a2236'; g.lineWidth = 2.2; for (let k = 0; k < 6; k++) { const bx = ((t * 40 + k * 37) % (c.w + 120)) - 60, by = c.h * E.y + Math.sin(k * 1.7) * 26 + (k % 2) * 14 + Math.abs(k - 3) * 8, fl = Math.sin(t * 9 + k) * 5; g.beginPath(); g.moveTo(bx - 9, by - fl); g.quadraticCurveTo(bx - 4, by - 5 + fl, bx, by); g.quadraticCurveTo(bx + 4, by - 5 + fl, bx + 9, by - fl); g.stroke(); } }
+        else if (E.kind === 'plane') { const px = ((t * 28) % (c.w + 200)) - 100, py = c.h * E.y; g.fillStyle = '#3a3448'; g.beginPath(); g.ellipse(px, py, 16, 4, 0, 0, 6.283); g.fill(); g.beginPath(); g.moveTo(px - 3, py); g.lineTo(px - 10, py + 9); g.lineTo(px + 4, py); g.fill(); g.beginPath(); g.moveTo(px - 14, py - 1); g.lineTo(px - 19, py - 8); g.lineTo(px - 11, py - 1); g.fill(); if (Math.sin(t * 6) > 0) { g.fillStyle = '#ff5a4a'; g.beginPath(); g.arc(px + 1, py + 4, 2.2, 0, 6.283); g.fill(); } g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(px - 120, py - 0.5, 104, 1.5); }
+        g.restore(); }
+    },
+  };
+}

@@ -369,7 +369,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   }
   if (g.fight && f.player >= 0) g.fight.hurt += amount * (blocking && !down ? 0.12 : 1);
   if (blocking && !down) {
-    f.hp -= amount * 0.12; f.vx = dir * 1.5;
+    f.hp -= amount * 0.12; { const r = RANK[from?.state === 'attack' ? from.move : ''] || 2; f.vx = dir * [0, 1.5, 2.4, 3.4][r]; f.bstun = [0, 0.12, 0.18, 0.26][r]; }   // block-stun and push-back grow with the blow: light 7 frames, medium 11, heavy 16
     g.events.push({type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir, amount: Math.round(amount * 0.5), zone: broken(f, 'armR') ? 'foreL' : broken(f, 'armL') || f.struck++ % 2 ? 'foreR' : 'foreL'});
     if (f.hp > 0) return true;
   } else f.hp -= amount * (blocking ? 0.5 : 1);
@@ -379,6 +379,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   const armoured = boss && f.state === 'attack' && !down;
   g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null, zone: zoneFor(f, from?.state === 'attack' ? from.move : null), counter: !!counter});
   g.hitstop = Math.max(g.hitstop, f.hp <= 0 ? 0.09 : down ? 0.06 : (from?.move === 'hook' || from?.move === 'upper' || from?.move === 'kick') ? 0.045 : 0.03);   // 30 ms on a jab, 45 on a hook, 60 on a knockdown, 90 on the finisher
+  if (counter) g.hitstop = Math.max(g.hitstop, 0.085);   // a counter hit freezes a beat longer: felt more than read
   if (f.hp <= 0) {
     f.hp = 0; dropHeldObject(g, f);
     set(f, 'ko'); f.vx = dir * Math.max(kb, 4.5); f.vy = 6; f.by = null;
@@ -594,6 +595,7 @@ function act(g, f, inp) {
     const b = f.buffer; f.buffer = null; faceForAttack(g, f, inp, b.dir, b.dx); startMove(g, f, usable(f, b.move)); f.cancelled = (f.cancelled || 0) + 1; return;   // chain cancel: light into medium into heavy, only after the blow has landed
   }
   if (!free(f)) return;
+  if (f.bstun > 0 && f.state === 'block') { f.vx *= 0.85; return; }   // still absorbing the blow
   if (f.landT > 0) { f.vx *= 0.55; f.vz *= 0.55; return; }   // knees bent after a landing: a beat before the next move (the buffered press still fires after it)
   const b = f.buffer; f.buffer = null;
   if (b) {
@@ -675,10 +677,10 @@ function think(g, f, dt) {
     goal.patience -= dt;
     const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : reachOf(f, goal.move) * 0.95);
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
-    if (inRange && target.state !== 'down' && target.inv <= 0 && crowd < 2) {
+    if (inRange && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < 1 && g.t - (g.foeAtkAt ?? -9) > 0.7)) {   // the gang takes turns: one at a time, 0.7 s apart (bosses may overlap one)
       f.face = dx < 0 ? -1 : 1; f.goal = null;
       if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = JUMP.foeKick; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
-      else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; }
+      else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; g.foeAtkAt = g.t; }
       return;
     }
     if (goal.patience <= 0) f.goal = null;
@@ -708,6 +710,7 @@ function fighterStep(g, f, dt) {
   f.inv = Math.max(0, f.inv - dt); f.flash = Math.max(0, f.flash - dt); f.comboT = Math.max(0, f.comboT - dt);
   if (f.buffer) { f.buffer.t -= dt; if (f.buffer.t <= 0) f.buffer = null; }
   if (f.landT > 0) f.landT -= dt;
+  if (f.bstun > 0) f.bstun -= dt;
   const A = AREAS[g.area];
   switch (f.state) {
     case 'attack': {

@@ -4,6 +4,31 @@ from playwright.sync_api import sync_playwright
 ROOT=str(pathlib.Path(__file__).resolve().parents[2])
 SHOTS=os.environ.get('SHOTS','C:/Users/r_jay/.claude/games-polish/for-rj')
 LOCK='C:/Users/r_jay/.claude/games-polish/.browser-lock-mine'
+GP='C:/Users/r_jay/.claude/games-polish/';_turn=[None]
+def acquire(job='swarmbreak tests',minutes=10):
+    if os.environ.get('TURN_WRAPPED'): return   # run under turn.mjs: that already holds the browser turn
+    # old own-lock helper + the PC-wide BROWSER TURNS (GPU_TURNS.md): at most 2 test browsers at once; a turn is released by release()
+    while True:
+        try: os.mkdir(LOCK)
+        except FileExistsError: time.sleep(5);continue
+        for n in (1,2):
+            d=f'{GP}browser-turn-{n}'
+            try: os.mkdir(d)
+            except FileExistsError: continue
+            open(d+'/who.txt','w').write(f'session: Smashed TV lane (loop-guest)\njob: {job}\nstart: {time.strftime("%H:%M")}\nminutes: {minutes}\n');_turn[0]=d;return
+        try: os.rmdir(LOCK)
+        except OSError: pass
+        time.sleep(30)
+def release():
+    d=_turn[0];_turn[0]=None
+    if d:
+        try: os.remove(d+'/who.txt')
+        except OSError: pass
+        try: os.rmdir(d)
+        except OSError: pass
+    try: os.rmdir(LOCK)
+    except OSError: pass
+import atexit;atexit.register(release)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 class S(socketserver.ThreadingTCPServer):
@@ -11,9 +36,7 @@ class S(socketserver.ThreadingTCPServer):
     def handle_error(self,*a): pass
 @contextlib.contextmanager
 def game(w=1280,h=720,mode=None,query=''):
-    for _ in range(600):
-        try: os.mkdir(LOCK); break
-        except FileExistsError: time.sleep(1)
+    acquire()
     srv=S(('127.0.0.1',0),functools.partial(H,directory=ROOT)); threading.Thread(target=srv.serve_forever,daemon=True).start()
     try:
         with sync_playwright() as p:
@@ -26,5 +49,4 @@ def game(w=1280,h=720,mode=None,query=''):
             b.close()
     finally:
         srv.shutdown()
-        try: os.rmdir(LOCK)
-        except OSError: pass
+        release()

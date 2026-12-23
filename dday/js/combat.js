@@ -327,7 +327,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           g.add(s); g.userData.glint = s;
           // a cold outline: the back faces of the coarse model, a little inflated, behind the aircraft. It shows as a thin bright edge in any light.
           const hg = PLAIN ? null : hullOf(e.kind);
-          if (hg) { const h = new THREE.Mesh(hg, hullMat); h.frustumCulled = false; h.renderOrder = -1; g.add(h); g.userData.hull = h; }
+          if (hg) { const h = new THREE.Mesh(hg, hullMat.clone()); h.frustumCulled = false; h.renderOrder = -1; g.add(h); g.userData.hull = h; }
           // a small hot flame at the exhaust: the point you follow. The soft halo behind it is faint (the old red disc hid the aircraft it was for)
           const fm = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, color: 0xffe2b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false}));
           fm.position.copy(s.position); fm.renderOrder = 8; g.add(fm); g.userData.flame = fm;   // after the veil, so murk does not swallow the flame
@@ -345,7 +345,12 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         // far off the exhaust is still a warm point you can follow, and the airframe is drawn a little larger than true size so it never shrinks below
         // about half a degree across: a real gunner's eye does the same with a bright aircraft against dark sky
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
-        if (g.userData.hull) { const h = g.userData.hull, pxw = Math.max(14, 10.5 * planeS0(e) / Math.hypot(...e.p) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight); h.scale.setScalar(Math.min(1.45, 1 + 5.5 / pxw)); h.visible = e.state !== 'down' && !cut; }
+        if (g.userData.hull) { const h = g.userData.hull, pxw = Math.max(14, 10.5 * planeS0(e) / Math.hypot(...e.p) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight); // the outline follows the size on screen: under 40 px a thick near-white edge (the plane is a speck and must be found); 40-120 px a thinner pale blue-grey one
+          // with more of the plane's own skin showing; over 120 px (and in cutscenes and kill cams) none: the soft rim light on the skin is enough
+          const k = Math.min(1, Math.max(0, (pxw - 40) / 30));
+          h.scale.setScalar(Math.min(1.45, 1 + (5.5 - 3.1 * k) / pxw));
+          h.material.color.setRGB(0.93 - 0.35 * k, 0.96 - 0.28 * k, 1 - 0.2 * k);
+          h.visible = e.state !== 'down' && !cut && pxw < 120; }
         const hide = !!this.hideGlow;   // tests measure the aircraft with the glow off
         g.userData.flame.visible = e.state !== 'down' && !hide;
         gl.visible = PLAIN && g.userData.flame.visible;   // the faint halo is gone (a draw item per fighter for almost nothing): the flame and the outline carry the plane

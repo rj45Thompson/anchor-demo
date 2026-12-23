@@ -4,7 +4,6 @@
 //   core.score[i] (number), core.done (bool), core.state (plain data for render), core.bot(i,t,rng)
 import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import { cue as arcadeCue } from '../audio/arcade/api.js';
-import { Sound } from '../audio/sound.js';
 const CUE = { combo: 'streak', tick: 'ui', go: 'gold', hit: 'thump', good: 'pop', bad: 'wrong', pop: 'pop', win: 'win', end: 'cheer', whoosh: 'swish', clunk: 'thump', coin: 'pop', gold: 'gold' };   // recorded sounds for the named events; step stays the little synth blip
 export function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 export const SEATS = 4;
@@ -46,9 +45,7 @@ export function simulate(mod, { seed = 1, humans = 0, dt = 1 / 30, maxT = 90 } =
 export class Sfx {
   constructor() { this.ctx = null; this.on = true; addEventListener('pointerdown', () => this.unlock(), { capture: true, passive: true }); addEventListener('keydown', () => this.unlock(), { capture: true }); }
   unlock() { if (!this.ctx) { const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (AC) this.ctx = new AC(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
-  get on() { return this._on && !Sound.muted(); }
-  set on(v) { this._on = v; }
-  bus() { if (!this.mb) { const c = this.ctx; this.mb = c.createGain(); this.mb.gain.value = 1; this.mv = c.createGain(); this.mv.gain.value = Sound.vol(); this.mb.connect(this.mv); this.mv.connect(c.destination); } return this.mb; }
+  bus() { if (!this.mb) { const c = this.ctx; this.mb = c.createGain(); this.mb.gain.value = 1; this.mb.connect(c.destination); } return this.mb; }
   duck() { if (!this.mb) return; const g = this.mb.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.3, t + .02); g.linearRampToValueAtTime(1, t + .35); }
   // layered music bed: tempo and layers rise with p (0..1 = round progress)
   musicStart() { this.mus = { next: 0, step: 0 }; }
@@ -85,6 +82,7 @@ export class Latch { constructor() { this.n = [0, 0, 0, 0]; } press(i) { this.n[
 export class Pads {
   constructor() { this.s = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0, _p: false })); this.keys = new Set(); this.humans = 1; this.seatsLive = new Set([0]);
     this.L = new Latch(); const ACT = ['Space', 'KeyF', 'KeyH', 'Numpad0']; addEventListener('keydown', (e) => { const li = ACT.indexOf(e.code); if (li >= 0 && !this.keys.has(e.code)) this.L.press(li); this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', (e) => this.keys.delete(e.code)); }
+  poll() { const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; for (const g of gps) if (g.seat !== undefined && g.seat >= 0 && g.seat < 4) this.seatsLive.add(g.seat); return this.seatsLive; }   // who is connected right now, in any screen (read() only runs during play)
   read() {
     const K = (c) => this.keys.has(c), maps = [['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'], ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyF'], ['KeyJ', 'KeyL', 'KeyI', 'KeyK', 'KeyH'], ['Numpad4', 'Numpad6', 'Numpad8', 'Numpad5', 'Numpad0']];
     const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];

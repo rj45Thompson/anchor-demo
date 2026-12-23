@@ -823,10 +823,10 @@ export class View {
       }
       if (e.type === 'hit' && this.fx) {
         const position = new T.Vector3(e.x, e.y, e.z + 0.35);
-        this.fx.play('sparks', {position, scale: e.heavy ? 1.25 : 0.7});   // no cartoon stars, no pixel art: this street is serious
+        this.fx.play('sparks', {position, scale: (e.heavy ? 1.25 : 0.7) * (e.counter ? 1.7 : 1)});   // no cartoon stars, no pixel art: this street is serious
       }
       if (e.type === 'slam' && this.fx) this.fx.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.5});
-      if (e.type === 'hit') { if (!this.fx) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
+      if (e.type === 'hit') { if (!this.fx) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.counter ? 0.3 : e.heavy ? 0.22 : 0.09); }
       if (e.type === 'block') { this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
       if (e.type === 'break') { if (props?.[e.kind]) this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.2}); else if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }

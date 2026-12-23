@@ -1,20 +1,20 @@
 {
- "_note": "ceilings per rendered frame (all post passes) at 1280x720 desktop and 915x412 phone (touch, -lo models); measured 2026-12-22 after the LOD round + headroom. Before the round: desk crowd 244 calls/3.04M tris, boss 173/2.14M; phone path was the desktop assets. Targets set by the producer: phone < 600k tris and <= 150 calls, desktop crowd <= 1.5M.",
+ "_note": "ceilings per rendered frame (all post passes): desktop 1280x720, phone 915x412 with the -lo models. After the gentler-simplification pass (brute 75%/50%, other foes 40-50%, contestants 60%) measured desk crowd 1.37M/1.46M tris, boss 0.94M, phone crowd 544k tris/147 calls, boss 234k/84 calls. Producer targets: phone < 600k tris and <= 150 calls, desktop crowd <= 1.5M. Before the LOD work: desk crowd 3.04M, boss 2.14M. With the ORIGINAL brute model restored (27k tris, desktop and the phone twin is the 50% copy): desk crowd 1.42M/1.50M, boss 0.93M, phone crowd 546k tris/143 calls, phone boss 234k/84 calls.",
  "desk-crowd-1": {
   "calls": 250,
-  "tris": 1000000
+  "tris": 1500000
  },
  "desk-crowd-4": {
   "calls": 260,
-  "tris": 1050000
+  "tris": 1550000
  },
  "desk-boss-1": {
-  "calls": 175,
-  "tris": 720000
+  "calls": 180,
+  "tris": 1000000
  },
  "desk-boss-4": {
-  "calls": 175,
-  "tris": 720000
+  "calls": 180,
+  "tris": 1000000
  },
  "phone-crowd-1": {
   "calls": 150,
@@ -22,6 +22,6 @@
  },
  "phone-boss-1": {
   "calls": 100,
-  "tris": 600000
+  "tris": 350000
  }
 }

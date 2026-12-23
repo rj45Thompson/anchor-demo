@@ -12,10 +12,14 @@ C.setBelt(true);
 let clips, cast;
 try {
   await Promise.all([document.fonts.load('700 20px "Chakra Petch"'), document.fonts.load('500 20px "Chakra Petch"')]);   // the game's own font before anything is drawn, so no system font ever flashes
-  [clips, cast] = await Promise.all([loadClips(clipUrl('fight'), clipUrl('move')),
-    loadCast((n, of) => { const k = Math.round(n / of * 100); $('#bootnum').textContent = `LOADING ${k}%`; $('#bootbar').style.width = k + '%'; })]);
+  const paint = (k, word = 'LOADING') => { k = Math.max(window.__bootK || 0, Math.min(100, Math.round(k))); window.__bootK = k; $('#bootnum').textContent = `${word} ${k}%`; $('#bootbar').style.width = k + '%'; };   // one number for the text and the bar, never backwards
+  window.__bootPaint = paint; let clipsK = 0, castK = 0;
+  [clips, cast] = await Promise.all([loadClips(clipUrl('fight'), clipUrl('move')).then((c) => { clipsK = 20; paint(clipsK + castK); return c; }),   // moves 20%, models and textures 70%, building the street 10%
+    loadCast((n, of) => { castK = n / of * 70; paint(clipsK + castK); })]);
+  paint(90, 'BUILDING');
 } catch (e) { window.bootFail(); throw e; }
 const view = new View($('#view'), clips, cast);
+window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
 const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
@@ -23,6 +27,12 @@ let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
 const says = [];
 const warns = [];   // the marks over anybody winding up
+const lagMap = new Map();   // a white part that stays a moment after a hit and then drains: you see every blow count
+function lagBar(key, k, dt) {
+  const s = lagMap.get(key) || {v: k, hold: 0};
+  if (k >= s.v) { s.v = k; s.hold = 0; } else { if (s.hold <= 0 && !s.holding) { s.hold = 0.45; s.holding = true; } s.hold -= dt; if (s.hold <= 0) { s.v = Math.max(k, s.v - dt * 0.7); if (s.v === k) s.holding = false; } }
+  lagMap.set(key, s); return s.v;
+}
 let pip = null;   // whoever was last hit, and for how much longer their health shows
 // online co-op: null, or {role: 'host' | 'guest', room, N}. N is net.js
 let phones = null;   // phones as controllers: the PhonePad room, once it is open
@@ -728,7 +738,7 @@ function showWon() {
 
 // ---- HUD ----
 function buildBars() {
-  $('#bars').innerHTML = g.players.map((p) => `<div class="bar"><b>${nameOf(p)}</b><div class="meter"><u></u><i></i></div></div>`).join('');
+  $('#bars').innerHTML = g.players.map((p) => `<div class="bar"><b>${nameOf(p)}</b><div class="meter"><s></s><u></u><i></i></div></div>`).join('');
 }
 // Wren's trail: a line on walking into each street, and one as each boss steps out. A street's line is said once a run
 const TRAIL = {
@@ -752,7 +762,7 @@ const CLUES = {
 };
 const cluesFound = () => Object.keys(CLUES).filter((k) => g.beaten.includes(k)).map((k) => CLUES[k][0]);
 let trailT = 0, told = new Set();
-function trail(text) { const t = $('#trail'); if (t.textContent === text && t.classList.contains('on')) return; t.textContent = text; t.classList.add('on'); trailT = 5.5; }
+function trail(text) { const t = $('#trail'); if (t.textContent === text && t.classList.contains('on')) return; t.textContent = text; t.classList.add('on'); trailT = 3; }
 let bannerT = 0;
 function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 2.2; }
 function say(text, id, x, z, secs = 2.1) {
@@ -789,6 +799,8 @@ function helpLine(dt) {
 }
 function handle(events) {
   for (const e of events) {
+    if (e.type === 'hit' && trailT > 0) { trailT = 0.01; }   // the story line is gone at the first blow
+    if (demo === 'chain' && e.type === 'hit' && e.id === demoFoe?.id) demoLog.push({t: +demoT.toFixed(3), move: e.move, counter: !!e.counter, heavy: !!e.heavy});
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1 && e.id !== g.players[0]?.id) helpTick('hit');
     if ((e.type === 'pickup' || e.type === 'grab') && !g.versus) helpTick('grab');
     if (e.type === 'swing' && e.id === g.players[0]?.id && C.SPECIALS[e.move]) helpTick('special');
@@ -836,7 +848,7 @@ function hud(dt) {
     const b = bars[i]; if (!b) return;
     const k = Math.max(0, p.hp / C.maxHp(p));
     b.querySelector('i').style.transform = `scaleX(${k})`;
-    b.querySelector('u').style.transform = `scaleX(${Math.min(1, k + (p.grey || 0) / C.maxHp(p))})`;
+    b.querySelector('u').style.transform = `scaleX(${Math.min(1, k + (p.grey || 0) / C.maxHp(p))})`; const lg = b.querySelector('s'); if (lg) lg.style.transform = `scaleX(${lagBar('p' + i, k, dt)})`;
     b.classList.toggle('low', k < 0.3);
   });
   // one combo from going down: the edges of the screen say so, because nobody watches a health bar mid-fight
@@ -847,7 +859,7 @@ function hud(dt) {
   $('#money').hidden = !!g.versus;
   const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
   $('#boss').hidden = !boss;
-  if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; $('#boss i').style.transform = `scaleX(${boss.hp / (boss.max || C.maxHp(boss))})`; }
+  if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; const bk = boss.hp / (boss.max || C.maxHp(boss)); $('#boss i').style.transform = `scaleX(${bk})`; $('#boss u').style.transform = `scaleX(${lagBar(boss.id, bk, dt)})`; }
   for (let i = says.length - 1; i >= 0; i--) {
     const s = says[i]; s.t -= dt;
     if (s.t <= 0) { s.el.remove(); says.splice(i, 1); continue; }
@@ -865,7 +877,7 @@ function hud(dt) {
       const nm = (f.name ? f.name + ' \u00B7 ' : '') + C.KINDS[f.kind].name.toUpperCase();
       if ($('#foe b').textContent !== nm) $('#foe b').textContent = nm;
       const k = Math.max(0, f.hp / C.maxHp(f));
-      $('#foe i').style.transform = `scaleX(${k})`; $('#foe u').style.transform = `scaleX(${Math.min(1, k + 0.12)})`;
+      $('#foe i').style.transform = `scaleX(${k})`; $('#foe u').style.transform = `scaleX(${lagBar(f.id, k, dt)})`;
     }
   }
   {   // somebody winding up at you wears a mark: white can be blocked, red has to be got out of the way of
@@ -906,11 +918,25 @@ function canTeachGrab() {
 // ---- loop ----
 // for graders and trailers: ?autostart=story&demo=jump (a jump every 2 s) or demo=kick (a running jump kick every 2.2 s); the street is cleared and Suds cannot be hurt
 let demo = new URLSearchParams(location.search).get('demo'), demoT = 0;
+let demoFoe = null, demoLog = [];
 function demoInput(dt) {
-  demoT += dt; const ph = demoT % 2.2, p = g.players[0]; p.hp = C.maxHp(p); g.spawnT = 1e9; g.fighters.forEach((f) => { if (f.team === 1 && f.state !== 'ko') { f.state = 'ko'; f.hp = 0; } });
-  if (demo === 'kick') return {x: ph > 0.25 && ph < 1.5 ? 1 : 0, jump: ph > 0.3 && ph < 0.4, kick: ph > 0.5 && ph < 0.6};
-  return {x: 0, jump: ph > 0.3 && ph < 0.4};
+  demoT += dt; const p = g.players[0]; p.hp = C.maxHp(p); g.spawnT = 1e9;
+  if (demo === 'chain') {   // ?demo=chain: light > medium > heavy, then a running jump kick, on a Butcher in the close-up camera, every 3.6 s; the pad and hints are hidden. Hits are logged in __suds.demoLog as {t, move, counter}.
+    if (!view.close) { view.close = true; for (const sel of ['#touch', '#helpline', '#closeBtn', '#keyhints', '#strikes']) { const el = $(sel); if (el) el.hidden = true; } }
+    const ph = demoT % 3.6, first = ph < dt * 1.5;
+    if (!demoFoe || demoFoe.state === 'ko' || !g.fighters.includes(demoFoe)) { g.fighters.filter((f) => f.team === 1 && f !== demoFoe).forEach((f) => { f.state = 'ko'; f.hp = 0; }); demoFoe = C.spawnForTest(g, 'baker', p.x + 1.15, p.z); }
+    if (first) { Object.assign(demoFoe, {x: p.x + 1.15, z: p.z, vx: 0, vz: 0, vy: 0, y: 0, hp: 1e5, state: 'idle', t: 0, stagger: 0}); p.face = 1; p.x = Math.min(p.x, C.AREAS[g.area].length - 4); }
+    if (ph < 1.4 && demoFoe.state !== 'down') { demoFoe.x = p.x + 1.15; demoFoe.z = p.z; demoFoe.vx = 0; demoFoe.vz = 0; demoFoe.goal = null; if (demoFoe.state !== 'hurt') demoFoe.state = 'idle'; }   // he stands and takes the chain
+    if (ph >= 1.4 && ph < 1.4 + dt * 1.5) { Object.assign(demoFoe, {y: 0, vy: 0, t: 0, x: p.x + 1.9, z: p.z, vx: 0, vz: 0, goal: null, state: 'idle'}); }   // up again, a step further back, for the jump kick
+    if (ph >= 1.4 && ph < 2.7 && demoFoe.state === 'idle') { demoFoe.vx = 0; demoFoe.vz = 0; demoFoe.goal = null; }
+    const at = (a) => ph >= a && ph < a + dt * 1.5;
+    return {x: ph > 1.5 && ph < 2.4 ? 1 : 0, move: at(0.3) ? 'jab' : at(0.55) ? 'hook' : at(0.85) ? 'upper' : undefined, jump: at(1.55), kick: at(1.8)};
+  }
+  g.fighters.forEach((f) => { if (f.team === 1 && f.state !== 'ko') { f.state = 'ko'; f.hp = 0; } });
+  if (demo === 'kick') return {x: ph2(2.2) > 0.25 && ph2(2.2) < 1.5 ? 1 : 0, jump: ph2(2.2) > 0.3 && ph2(2.2) < 0.4, kick: ph2(2.2) > 0.5 && ph2(2.2) < 0.6};
+  return {x: 0, jump: ph2(2.2) > 0.3 && ph2(2.2) < 0.4};
 }
+const ph2 = (n) => demoT % n;
 let slowT = 0;   // the blow that finishes a boss, or a round, is watched in slow motion
 const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : C.AREAS[g.area].inside ? 'spin' : g.area;
 function frame(now) {
@@ -956,10 +982,12 @@ function guestFrame(dt, now) {
 }
 
 showTitle();
+window.__bootPaint?.(100, 'READY');
 document.body.classList.remove('booting');
 requestAnimationFrame(frame);
 // for tests/play.py
 window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() { return slowT; }, core: C, view,
   // straight into a bout, for graders and tests: __suds.start('story' | 'versus', 'mags' | 'dez' ...) or ?autostart=story&fighter=dez
+  get demoLog() { return demoLog; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
   start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
 { const q = new URLSearchParams(location.search), a = q.get('autostart'); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }

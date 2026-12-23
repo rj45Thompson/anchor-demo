@@ -9,9 +9,7 @@ bad=[]
 def ok(n,g,i=''):
     print(('ok   ' if g else 'FAIL ')+n,i)
     if not g: bad.append(n)
-for _ in range(600):
-    try: os.mkdir(LOCK);break
-    except FileExistsError: time.sleep(1)
+_h.acquire() if '_h' in dir() else __import__('_h').acquire()
 srv=_h.S(('127.0.0.1',0),functools.partial(_h.H,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
 URL=f"http://127.0.0.1:{srv.server_address[1]}/swarmbreak/?net=local"
 SAMPLER="""()=>{window.__log=[];setInterval(()=>{const s=__swarm,f=s.foes.find(f=>f.boss);if(!f)return;
@@ -81,7 +79,6 @@ try:
         b.close()
 finally:
     srv.shutdown()
-    try: os.rmdir(LOCK)
-    except OSError: pass
+    __import__('_h').release()
 if bad: print('FAILED',bad);sys.exit(1)
 print('PASS guest sees boss telegraphs in sync')

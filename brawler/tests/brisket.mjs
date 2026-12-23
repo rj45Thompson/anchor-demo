@@ -14,7 +14,7 @@ for (let i = 0; i < N; i++) {
   const g = C.newGame({seed}), p = g.players[0];
   const butcher = C.spawnForTest(g, 'baker', p.x + 1.6, p.z); const second = i % 2 ? C.spawnForTest(g, 'baker', p.x - 3.5, p.z + 0.3) : null;
   g.spawnT = 1e9;
-  let away = 0, longest = 0, prevAtk = false, drift = 0, mode = 0, modeT = 0, tap = 0;
+  let lastFirm = -9, lastFirmX = 0, away = 0, longest = 0, prevAtk = false, drift = 0, mode = 0, modeT = 0, tap = 0;
   for (let t = 0; t < 40 && p.state !== 'ko'; t += DT) {
     if ((modeT -= DT) <= 0) { mode = Math.floor(rnd() * 6); modeT = 0.5 + rnd() * 1.4; }
     drift += (rnd() - 0.5) * 0.12; drift = Math.max(-0.35, Math.min(0.35, drift));
@@ -33,8 +33,10 @@ for (let i = 0; i < N; i++) {
     C.step(g, DT, [inp]); if (TR && seed === TR && t > +(process.env.T0 || 4.3) && t < +(process.env.T0 || 4.3) + 0.65) console.log(t.toFixed(2), p.state, p.move || '', 'face', p.face, 'x', inp.x?.toFixed?.(2), 'foes', g.fighters.filter((f) => f.team === 1 && f.state !== 'ko').map((f) => (f.x - p.x).toFixed(2) + '/' + (f.z - p.z).toFixed(2) + ' ' + f.state).join(' | '));
     const stand = p.held == null && ['idle', 'block'].includes(p.state) || (p.state === 'walk' && Math.abs(inp.x || 0) <= 0.6);   // walking up or down (or gently) counts too: only a firm push sideways may turn you away   // a swing in progress is locked on purpose: its start is judged below, standing and blocking here
     const inReach = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko' && f.state !== 'held' && !(f.state === 'down' && f.y <= 0.4) && Math.abs(f.x - p.x) <= 1.8 && Math.abs(f.x - p.x) > 0.25 && Math.abs(f.z - p.z) <= 0.9).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
-    const near = inReach.length && Math.abs(inReach[0].x - p.x) <= 1.5 && Math.sign(inReach[0].x - p.x) !== p.face ? inReach[0] : null;   // facing away from the NEAREST foe, who is within 1.5 m (the rule looks 1.8 m out)
-    const sd = (inp.x || 0) < 0 ? -1 : 1, firmAway = mode === 5 || (Math.abs(inp.x || 0) > 0.6 && g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && (f.x - p.x) * sd > 0.2 && Math.abs(f.x - p.x) < 4 && Math.abs(f.z - p.z) < 1.5));   // a firm push toward ANOTHER foe may send the blow there   // walking firmly away is allowed to turn you; judged only while not doing that
+    const front = inReach.find((f) => Math.sign(f.x - p.x) === p.face);   // two foes within 0.2 m of equally near are a tie: either side is fine
+    const near = inReach.length && Math.abs(inReach[0].x - p.x) <= 1.5 && Math.sign(inReach[0].x - p.x) !== p.face && (!front || Math.abs(front.x - p.x) > Math.abs(inReach[0].x - p.x) + 0.2) ? inReach[0] : null;   // facing away from the NEAREST foe, who is within 1.5 m (the rule looks 1.8 m out)
+    if (Math.abs(inp.x || 0) > 0.6) { lastFirm = t; lastFirmX = inp.x; }   // the stick as it was when the button went down counts (the buffer keeps it for a moment)
+    const fx = t - lastFirm < 0.3 ? lastFirmX : (inp.x || 0), sd = fx < 0 ? -1 : 1, firmAway = mode === 5 || (Math.abs(fx) > 0.6 && g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && (f.x - p.x) * sd > 0.2 && Math.abs(f.x - p.x) < 4 && Math.abs(f.z - p.z) < 1.5));   // a firm push toward ANOTHER foe may send the blow there   // walking firmly away is allowed to turn you; judged only while not doing that
     const bad = stand && near && Math.sign(near.x - p.x) !== p.face && !firmAway;
     if (bad && process.env.DBG && away === 0 && seed === +process.env.DBG) console.log('start', t.toFixed(2), 'hitstop', g.hitstop.toFixed(2), 'landT', p.landT, 'held', p.held, 'hold', !!p.hold, 'mode', mode, p.state, p.move, 'face', p.face, 'inp', JSON.stringify(inp), 'foe', near.state, (near.x - p.x).toFixed(2), (near.z - p.z).toFixed(2));
     if (bad) { away += DT; longest = Math.max(longest, away); } else away = 0;

@@ -1,0 +1,79 @@
+// createGame: boot, menu, seats, count-in, loop, pause, results, rematch, hidden tab, test hooks. The game supplies rules (init/step/score/over/ai) and a view (draw).
+//   createGame({ id, title, players:{min,max,def}, rules, view:{draw(g,state,ctx)}, controls:{read(seat,io)->input}, audio:{on(ev)}, help:'one line', short:{...}, art })
+// io = { keys:Set of KeyboardEvent.code, pointer:{x,y,down,pressed}, pads:[per-seat object from phone pads, set by kit/pads later] }
+import { newMatch, stepMatch, scoresOf, winnersOf } from './match.js';
+import { startLoop } from './loop.js';
+import { readQuery } from './short.js';
+import { installStyle, mountRoot, showPanel, hidePanel, btn } from './ui.js';
+import { makeCountIn } from './countin.js';
+import { helpLine } from './help.js';
+import { fromHash, share, outcome, fmt } from '../gameui/challenge.js';
+
+export function createGame(spec) {
+  const { id, rules, view, controls, audio } = spec, P = { min: 1, max: 4, def: 2, ...(rules.players || spec.players) };
+  const Q = readQuery(), key = 'kit-' + id + '-cfg';
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } })();
+  const cfg = { humans: Math.max(1, Math.min(P.max, saved.humans ?? 1)), cpu: Math.max(0, Math.min(3, saved.cpu ?? (P.min > 1 ? 1 : 0))) };
+  if (Q.players) cfg.humans = Math.min(P.max, Q.players); if (Q.cpu >= 0) cfg.cpu = Q.cpu;
+  const minCpu = () => (cfg.humans < P.min ? P.min - cfg.humans : 0), fixCpu = () => { cfg.cpu = Math.max(minCpu(), Math.min(Math.min(3, P.max - cfg.humans), cfg.cpu)); };
+  fixCpu();
+  const seatsOf = () => { fixCpu(); const n = Math.min(P.max, cfg.humans + cfg.cpu); return Array.from({ length: n }, (_, i) => (i < cfg.humans ? 'human' : 'cpu')); };
+  installStyle(spec.art); const root = mountRoot();
+  const cv = document.createElement('canvas'); cv.id = 'kit-canvas'; document.body.prepend(cv); const g = cv.getContext('2d');
+  const io = { keys: new Set(), pointer: { x: 0, y: 0, down: false, pressed: false }, pads: [] }, ctx = { w: 0, h: 0, t: 0, dpr: 1, phase: 'menu', seat: 0 };
+  const ch = fromHash(location.hash); let pending = ch.ok && ch.g === id ? ch : null, hold = 0, slowAcc = 0, pending0c = null;
+  let phase = 'menu', m = null, seed = Q.seed || 1, help = null, anyInput = false, count = makeCountIn(Q.short);
+  const size = () => { ctx.dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * ctx.dpr; cv.height = innerHeight * ctx.dpr; ctx.w = innerWidth; ctx.h = innerHeight; g.setTransform(ctx.dpr, 0, 0, ctx.dpr, 0, 0); view.resize?.(ctx); };
+  addEventListener('resize', size); size();
+  addEventListener('keydown', (e) => { io.keys.add(e.code); anyInput = true; if ((e.code === 'Escape' || e.code === 'KeyP') && (phase === 'play' || phase === 'paused')) setPhase(phase === 'play' ? 'paused' : 'play'); });
+  addEventListener('keyup', (e) => io.keys.delete(e.code));
+  cv.addEventListener('pointerdown', (e) => { io.pointer.down = io.pointer.pressed = true; anyInput = true; mv(e); }); cv.addEventListener('pointermove', mv);
+  addEventListener('pointerup', () => { io.pointer.down = false; });
+  function mv(e) { const r = cv.getBoundingClientRect(); io.pointer.x = e.clientX - r.left; io.pointer.y = e.clientY - r.top; }
+  const humanInputs = () => { const out = []; for (let i = 0; i < m.seats.length; i++) if (m.seats[i] === 'human') out[i] = window.__kit?.drive ? window.__kit.drive(m.state, i) : controls?.read ? controls.read(i, io, m.state) : null; io.pointer.pressed = false; return out; };
+  function save() { try { localStorage.setItem(key, JSON.stringify(cfg)); } catch {} }
+  function menu() {
+    phase = 'menu'; ctx.phase = phase; loop.setPaused(true);
+    const hu = btn('', () => { cfg.humans = (cfg.humans % P.max) + 1; if (cfg.humans > 1) cfg.cpu = 0; fixCpu(); menu(); }), cp = btn('', () => { const lo = minCpu(), hi = Math.min(3, P.max - cfg.humans); cfg.cpu = cfg.cpu >= hi ? lo : cfg.cpu + 1; menu(); });
+    hu.textContent = 'PLAYERS: ' + cfg.humans; cp.textContent = cfg.cpu ? (cfg.humans === 1 ? 'RIVALS: ' : 'CPU RIVALS: ') + cfg.cpu : 'CPU RIVALS: OFF'; save();
+    showPanel(root, { title: spec.title || id.toUpperCase(), extra: P.max > 1 ? [hu, ...(rules.ai ? [cp] : [])] : [], buttons: [['PLAY', () => { const c = pending; pending = null; pending0c = c; start(c ? c.s : seed + 1); }]], rows: [...(pending ? [['BEAT', fmt(pending.p)]] : []), ...(spec.help ? [[spec.help, '']] : [])] });
+  }
+  function start(s) {
+    seed = s; m = newMatch(rules, { seed, seats: seatsOf(), short: Q.short }); m.challenge = pending0c; pending0c = null; hidePanel(root); audio?.on?.({ type: 'start' }); count = makeCountIn(Q.short); count.start(); setPhase('count'); loop.setPaused(false);
+    if (!help && spec.help) help = helpLine([{ text: spec.help, done: () => anyInput }], () => phase === 'play', 0); help.style.fontSize = 'clamp(16px,4.6vw,22px)'; help.style.whiteSpace = 'nowrap'; help.style.background = 'rgba(20,16,12,.92)'; help.style.padding = '8px 10px calc(8px + env(safe-area-inset-bottom))';
+  }
+  function setPhase(p) {
+    if (p === 'paused') { phase = p; showPanel(root, { title: 'PAUSED', buttons: [['RESUME', () => setPhase('play')], ['MENU', menu]] }); }
+    else { if (phase === 'paused') hidePanel(root); phase = p; }
+    ctx.phase = phase;
+  }
+  function results() {
+    phase = 'results'; ctx.phase = phase; const sc = scoresOf(m), w = winnersOf(sc), pending0 = m.challenge || null;
+    const bk = 'kit-' + id + '-best'; let best = 0; try { best = +localStorage.getItem(bk) || 0; } catch {} const sc0 = Math.round(sc[0]), fresh = m.seats.length < 2 && sc0 > best; if (fresh) { best = sc0; try { localStorage.setItem(bk, String(best)); } catch {} }
+    showPanel(root, { dock: true, stars: rules.resultStars ? rules.resultStars(m.state) : undefined, big: String(Math.round(Math.max(...sc))), title: rules.resultTitle ? rules.resultTitle(m.state, sc, w) : w.length > 1 ? 'A TIE' : (m.seats.length > 1 ? (m.seats[w[0]] === 'cpu' ? 'CPU ' : 'PLAYER ') + (w[0] + 1) + ' WINS' : 'TIME'), rows: m.seats.length < 2 ? [...(rules.resultRows ? rules.resultRows(m.state) : []), ['BEST', best + (fresh ? '  NEW!' : '')]] : sc.map((s, i) => [(m.seats[i] === 'cpu' ? 'CPU ' : 'P') + (i + 1), String(Math.round(s))]),
+      buttons: [['PLAY AGAIN', () => start(seed + 1)], ['CHALLENGE A FRIEND', async (e) => { const b = e.currentTarget, r = await share({ base: location.href, title: spec.title || id, data: { g: id, s: seed, p: Math.max(0, Math.round(sc[0])), r: '', l: '' } }); b.textContent = r === 'copied' ? 'LINK COPIED' : r === 'shared' ? 'SENT' : 'CHALLENGE A FRIEND'; }], ['MENU', menu]], extra: [] });
+    if (pending0) { const t = document.createElement('div'); t.className = 'kit-row'; t.textContent = outcome(Math.round(sc[0]), pending0).text; root.firstChild.insertBefore(t, root.firstChild.querySelector('button')); }
+    audio?.on?.({ type: 'results', winners: w });
+  }
+  function step(dt) {
+    if (!m) return;
+    if (phase === 'count') { count.tick(dt); if (!count.on) setPhase('play'); return; }
+    if (phase !== 'play') return;
+    if (hold > 0) { hold -= dt; return; }
+    slowAcc += m.state.slow ?? 1; if (slowAcc < 1) return; slowAcc -= 1;
+    stepMatch(m, humanInputs(), dt); ctx.t = m.t;
+    if (m.state.events.length) { for (const ev of m.state.events) { audio?.on?.(ev); view.event?.(ev, m.state, ctx); if (ev.freeze) hold = Math.max(hold, ev.freeze); } m.state.events.length = 0; }
+    if (m.over) results();
+  }
+  function draw(dt) {
+    ctx.dt = dt;
+    g.clearRect(0, 0, ctx.w, ctx.h);
+    if (m) view.draw(g, m.state, ctx); else view.idle?.(g, ctx);
+    if (phase === 'count') count.draw(g, [{ x: 0, y: 0, w: ctx.w, h: ctx.h }]);
+  }
+  const loop = startLoop({ step, draw, onHidden: () => { if (phase === 'play') setPhase('paused'); } });
+  window.__kit = { /** video capture: manual() stops the real-time loop, advance(dt) runs the game logic + one draw for dt seconds; drive(state,seat) supplies human input */ manual() { loop.stop(); }, advance(dt = 1 / 30) { let a = dt; while (a > 1e-9) { const d = Math.min(a, 1 / 60); step(d); a -= d; } draw(dt); }, id, get phase() { return phase; }, get state() { return m?.state; }, get match() { return m; }, cfg, seed: () => seed, start, menu, pause: () => setPhase('paused'), resume: () => setPhase('play'),
+    /** advance n fixed steps from a test (skips the count-in) */ tick(n = 1, inputs) { if (phase === 'count') { count.t = 0; setPhase('play'); } for (let i = 0; i < n && phase === 'play'; i++) { stepMatch(m, inputs || humanInputs()); if (m.over) results(); } }, io };
+  if (Q.short || Q.attract) start(Q.seed || 1); else menu();
+  return window.__kit;
+}

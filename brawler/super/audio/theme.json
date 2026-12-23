@@ -1,0 +1,20 @@
+{
+ "bpm": 84,
+ "beat_s": 0.7142857142857143,
+ "bar_s": 2.857142857142857,
+ "bars": 6,
+ "loop_s": 11.428571428571429,
+ "loopStart": 5.714285714285714,
+ "loopEnd": 11.428571428571429,
+ "stems": [
+  "brass_low",
+  "piano",
+  "drums",
+  "str1",
+  "str2",
+  "str3",
+  "brass_full",
+  "heart"
+ ],
+ "note": "all stems same length, start at 0 = bar 1 beat 1; decoder delay: use WAV or trim 1105 samples if mp3 gap matters"
+}

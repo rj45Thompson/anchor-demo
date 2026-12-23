@@ -1,0 +1,40 @@
+# LIVE smoke test of a deployed build (one browser, ~2 minutes): loads clean, a fight is WON with the keys, a fight is LOST and "Get back up" works, ?demo=chain plays the chain,
+# the special chord works, no console errors.   py -3 brawler/tests/smoke.py [base url, default the live page]
+import sys
+from playwright.sync_api import sync_playwright
+BASE = (sys.argv[1] if len(sys.argv) > 1 else 'https://rj45thompson.github.io/anchor-demo/brawler/'); bad = 0; errs = []
+def check(c, w):
+    global bad
+    if not c: bad += 1
+    print(('ok   ' if c else 'FAIL ') + w, flush=True)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': 844, 'height': 390}, is_mobile=True, has_touch=True)
+    page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    page.goto(BASE + '?autostart=story'); page.wait_for_timeout(2500)
+    for _ in range(3):
+        try: page.tap('text=SKIP', timeout=800)
+        except Exception: pass
+    page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000); page.wait_for_timeout(1500)
+    page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.spawnT = 1e9; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); p.hp = 5000; window.__e = __suds.core.spawnForTest(g, 'baker', p.x + 1.1, p.z); window.__e.hp = 30; }")
+    for i in range(40):
+        for k in ('KeyU', 'KeyI', 'KeyO'):
+            page.keyboard.down(k); page.wait_for_timeout(50); page.keyboard.up(k); page.wait_for_timeout(180)
+        if page.evaluate("() => window.__e.state === 'ko'"): break
+    check(page.evaluate("() => window.__e.state === 'ko'"), 'a fight is won with the keys (the Butcher goes down)')
+    # lost
+    page.evaluate("() => { const g = __suds.g, p = g.players[0]; p.hp = 3; for (let i = 0; i < 3; i++) { const f = __suds.core.spawnForTest(g, 'baker', p.x + 0.9 + i * 0.5, p.z); f.hp = 500; } }")
+    page.wait_for_function("() => __suds.mode === 'over'", timeout=40000); check(True, 'a fight is lost: the "You went down" screen appears')
+    page.click('#again'); page.wait_for_function("() => __suds.mode === 'play'", timeout=15000); check(page.evaluate("() => __suds.g.players[0].hp > 50"), '"Get back up" restores the player and play resumes')
+    # special chord
+    page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); g.spawnT = 1e9; window.__hp0 = p.hp = 5000; }")
+    page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL'); page.wait_for_timeout(600)
+    check(page.evaluate("() => __suds.g.players[0].hp < window.__hp0 - 13"), 'the special chord (heavy punch + heavy kick) runs the special (costs health)')
+    page.close()
+    page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.goto(BASE + '?autostart=story&demo=chain')
+    for _ in range(3):
+        try: page.tap('text=SKIP', timeout=800)
+        except Exception: pass
+    page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000); page.wait_for_timeout(8000)
+    log = page.evaluate("() => __suds.demoLog"); check(len(log) >= 3, f'?demo=chain plays the chain: {len(log)} hits logged {[ (h["t"], h["move"]) for h in log[:5] ]}')
+    check(not errs, f'no console errors ({errs[:2]})'); b.close()
+print('FAIL' if bad else 'ok   smoke test passed'); sys.exit(1 if bad else 0)

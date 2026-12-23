@@ -1,7 +1,7 @@
 // Bomber rules, no DOM and no clock: one fixed step (DT) moves everything. The host runs it; clients only draw snapshots.
 // Level 1 only: 15 x 13 tiles, stone pillars on every odd/odd tile, crates elsewhere, four corners to start from.
 export const W = 15, H = 13, DT = 1 / 30;
-export const ROUND = 75, STONE_EVERY = 0.3;   // sudden death: after ROUND seconds, stones fall in a spiral from the outside in
+export let ROUND = 75; export const STONE_EVERY = 0.3, setRound = (n) => { ROUND = n; };   // ?short=1 in the page brings sudden death forward (live binding: everyone that imports ROUND sees it)   // sudden death: after ROUND seconds, stones fall in a spiral from the outside in
 export const SPIRAL = (() => { const out = []; for (let k = 1; k <= 6; k++) { const x0 = k, y0 = k, x1 = W - 1 - k, y1 = H - 1 - k;
   for (let x = x0; x <= x1; x++) out.push([x, y0]); for (let y = y0 + 1; y <= y1; y++) out.push([x1, y]);
   for (let x = x1 - 1; x >= x0; x--) out.push([x, y1]); for (let y = y1 - 1; y > y0; y--) out.push([x0, y]); }

@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, castFor, MAPS, SPIRAL, warnCells } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, setRound, blastCells, castFor, MAPS, SPIRAL, warnCells } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic, musicLabel, duck, sfxLabel, toggleSfx } from './audio.js';
 
@@ -800,6 +800,7 @@ function frame(nowMs) {
   try { await loadModels(); } catch { /* stand-ins */ }
   g = makeGame(7, 0); g.players.forEach((p) => { p.alive = true; }); buildLevel(g); view = g; g.items.push({ x: 3, y: 1, type: 'kick', born: 0 }, { x: 11, y: 11, type: 'fire', born: 0 });
   mainMenu(); document.body.classList.remove('booting'); requestAnimationFrame(frame);
+  if (new URLSearchParams(location.search).get('short') === '1') { setRound(12); start({ couch: false, online: false, map: 0, rules: 'ffa', target: 1, cpu: 'easy', rivals: '1' }); }   // ?short=1: straight into a one-round match against one CPU that ends within a minute (sudden death at 12 s), with the real result screen and rematch
   const invite = (new URLSearchParams(location.search).get('join') || '').toUpperCase();   // opened from a friend's invite link
   if (/^[A-Z]{4}$/.test(invite)) { history.replaceState(null, '', location.pathname); onlineMenu(); $('oCode').value = invite; joinRoom(invite, true); }   // used once: a refresh is a normal visit
 })();

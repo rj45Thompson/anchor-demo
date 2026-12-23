@@ -16,9 +16,7 @@ MEAS="""async()=>{const s=__swarm,r=s.gl;r.info.autoReset=false;const caps=[];
  const calls=r.info.render.calls/2,tris=r.info.render.triangles/2;r.info.autoReset=true;caps.sort((a,b)=>a-b);
  return {calls:Math.round(calls),tris:Math.round(tris),ms:+caps[1].toFixed(2)}}"""
 out={};bad=[]
-for _ in range(900):
-    try: os.mkdir(LOCK);break
-    except FileExistsError: time.sleep(1)
+_h.acquire() if '_h' in dir() else __import__('_h').acquire()
 srv=S(('127.0.0.1',0),functools.partial(H,directory=_h.ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
 URL=f"http://127.0.0.1:{srv.server_address[1]}/swarmbreak/"
 try:
@@ -46,8 +44,7 @@ try:
     b.close()
 finally:
     srv.shutdown()
-    try: os.rmdir(LOCK)
-    except OSError: pass
+    __import__('_h').release()
 if TAG=='after':
     for k,v in out.items():
         c=CEIL.get(k)

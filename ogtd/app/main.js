@@ -16,6 +16,7 @@ let sel = null;          // {kind:'cell', cx, cy, type:null|id} or {kind:'tower'
 let aiming = null;       // {kind:'ground'|'support', id} while the player picks a spot or a tower
 let armed = null;        // PC: a tower type armed with a number key
 let modal = null, sheetSig = '', hudSig = '', lastType = null, route = null, routeKey = '';
+const DEMO = new URLSearchParams(location.search).get('demo') === 'newbie';   // ?demo=newbie: a scripted new player plays the first minutes at normal speed through the real taps
 const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: no menus, a 5-wave game that ends in under a minute
 const opts = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false };
 
@@ -180,6 +181,29 @@ function endScreen(won) {
   row.append(btn('Title', () => { store.set(null); title(); }));
   m.append(row);
   snd.setMusic(null); snd.play(won ? 'win' : 'lose');
+}
+
+// ------------------------------------------------------------------ ?demo=newbie
+// A new player, played by a script: reads the how-to for about 8 s, then builds a Watchtower, a Drum Cannon and a Watchtower at about 8 s, 35 s and 70 s of game time,
+// by tapping the tile and the cards on the real screen (the same pointer events a finger sends). Normal speed, nothing else is touched; after that the game just runs.
+function demoNewbie() {
+  const mark = el('div', 'demomark', 'demo'); document.body.append(mark);
+  const b = g.board, pts = []; for (const l of b.legs) for (let d = 0; d < l.len; d += 40) { const k = d / l.len; pts.push([l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k]); }
+  const tiles = []; for (let cx = 0; cx < b.cols; cx++) for (let cy = 0; cy < b.rows; cy++) { if (S.canPlace(g, cx, cy)) continue; const x = (cx + 0.5) * b.tile, y = (cy + 0.5) * b.tile; let n = 0; for (const [px, py] of pts) if ((px - x) ** 2 + (py - y) ** 2 < 560 * 560) n++; tiles.push([n, cx, cy]); }
+  tiles.sort((p, q) => q[0] - p[0] || p[1] - q[1] || p[2] - q[2]);
+  const spots = []; for (const t of tiles) if (spots.every((s) => Math.abs(s[0] - t[1]) + Math.abs(s[1] - t[2]) >= 3)) spots.push([t[1], t[2]]);
+  const plan = [[8, 0], [35, 1], [70, 0]];     // [game seconds, card index]
+  let step = 0, busy = false;
+  const tap = (cx, cy) => { const [x, y] = view.screen((cx + 0.5) * b.tile, (cy + 0.5) * b.tile); const ev = new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true, pointerType: 'touch' }); $('#fx').dispatchEvent(ev); };
+  const timer = setInterval(() => {
+    if (!g || g.phase === 'lost' || step >= plan.length) { if (step >= plan.length || (g && g.phase === 'lost')) clearInterval(timer); return; }
+    if (busy || modal || g.t < plan[step][0]) return;
+    busy = true;
+    const [cx, cy] = spots[step], card = plan[step][1];
+    tap(cx, cy);
+    setTimeout(() => { const cards = document.querySelectorAll('#sheet .card.tower'); if (cards[card]) cards[card].click(); }, 700);
+    setTimeout(() => { const go = document.getElementById('bBuild'); if (go && !go.disabled) go.click(); step++; busy = false; }, 1500);
+  }, 400);
 }
 
 // ------------------------------------------------------------------ HUD
@@ -542,7 +566,7 @@ layout();
 view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => {
   $('#loading').remove();
   view.setBoard(S.newGame().board);
-  if (SHORT) start(null); else title();
+  if (SHORT) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();
   requestAnimationFrame(frame);
   window.__ogtd = { get g() { return g; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
 }).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });

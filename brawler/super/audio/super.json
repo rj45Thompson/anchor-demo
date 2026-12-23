@@ -1,0 +1,26 @@
+{
+ "bpm": 96,
+ "beat_s": 0.625,
+ "bar_s": 2.5,
+ "bars": 8,
+ "loop_s": 20.0,
+ "stems": {
+  "A": "low brass + kick",
+  "B": "piano ostinato (eighths)",
+  "C": "snare march + roll",
+  "D": "strings rising every 2 bars",
+  "E": "full brass: bonus only"
+ },
+ "cues": [
+  "heartbeat.ogg",
+  "slowdown.ogg",
+  "snapback.ogg",
+  "impact_big.ogg",
+  "impact_glance.ogg",
+  "thud_block.ogg",
+  "counter_crunch.ogg",
+  "breath_in.ogg",
+  "rain_bed.ogg"
+ ],
+ "note": "stems are wav 44.1k mono-sum-free stereo? no: mono 16-bit; start together at ctx time t0; beat n = t0 + n*0.625; loop whole file"
+}

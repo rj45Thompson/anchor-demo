@@ -26,11 +26,11 @@ test('CO-02: the player count is 1 to 4 whatever is asked for', () => {
 
 test('CO-03: four seats share ONE map, ONE coin pool and ONE set of lives', () => {
   const c = newCoop({ players: 4 });
-  assert.equal(c.g.gold, 250 + 3 * EXTRA.gold);
+  assert.equal(c.g.gold, 250, 'the table opens with the solo purse; each extra seat adds its gold when it first builds');
   const before = c.g.gold, price = S.priceOf(c.g, S.TOWER.ARCHER);
   for (let s = 0; s < 4; s++) assert.ok(coopCommand(c, s, { c: 'build', type: 'ARCHER', cx: AT[s][0], cy: AT[s][1] }).ok, `seat ${s} builds`);
   assert.equal(c.g.towers.length, 4, 'all four towers are on the same map');
-  assert.equal(c.g.gold, before - 4 * price, 'every build paid from the one pool');
+  assert.equal(c.g.gold, before - 4 * price + 3 * EXTRA.gold, 'every build paid from the one pool; seats 2-4 each added their gold on their first build');
   assert.equal(c.g.lives, 50);
   assert.ok(c.g === c.g && !c.p, 'there is one game, not a lane per player');
 });
@@ -76,6 +76,9 @@ test('CO-07: element picks are shared: one seat takes it, the other finds none l
   assert.ok(coopCommand(c, 0, { c: 'pick', el: 'fire' }).ok);
   assert.equal(coopCommand(c, 0, { c: 'pick', el: 'water' }).why, 'picks');
   const d = newCoop({ players: 3 });
+  assert.equal(d.g.picks, 1, 'the extra seats bring their picks when they first build');
+  coopCommand(d, 0, { c: 'build', type: 'ARCHER', cx: 2, cy: 5 }); assert.equal(d.g.picks, 1, 'the first seat to act brings nothing');
+  coopCommand(d, 1, { c: 'build', type: 'ARCHER', cx: 3, cy: 5 }); coopCommand(d, 2, { c: 'build', type: 'ARCHER', cx: 2, cy: 4 });
   assert.equal(d.g.picks, 1 + 2 * EXTRA.picks, 'each extra seat brings a pick');
 });
 
