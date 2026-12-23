@@ -94,7 +94,7 @@ function start(players, h, l) {
   for (const rg of rigs) { rg.hp.forEach((h) => { h.rise = 0; h.sink = 0; h.squash = 0; }); rg.shake = 0; rg.flash = 0; rg.ko = []; rg.seen = []; rg.swing = null; rg.mallet.visible = false; }
   for (const rg of rigs) for (const h of rg.holes) h.visible = true;
   $('menu').hidden = true; $('pause').hidden = false; layout();
-  window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { return thin && !sun.castShadow; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
+  window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.slice(0, lanes.length).forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { return thin && !sun.castShadow; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;

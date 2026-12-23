@@ -1,7 +1,7 @@
 // Suds & Thunder: the loop, the input, the HUD and the menus.
 import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import * as C from './core.js';
-import {View, loadCast, upgradeCast} from './view.js';
+import {View, loadCast, upgradeCast, VP} from './view.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
 import * as A from './audio.js';
 
@@ -23,6 +23,7 @@ const view = new View($('#view'), clips, cast);
 window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
 const SHORT = new URLSearchParams(location.search).get('short') === '1';
+globalThis.__BRAKE = /[?&]brake=1/.test(location.search);   // the 0.11 s reversal brake: measured, it did not cut the slide (median planted foot 0.09 -> 0.15 u/s), so it is OFF; ?brake=1 to try
 globalThis.__ZONE = !/[?&]zone=0/.test(location.search);   // THE ZONE is on for everybody (RJ's "close mode"); ?zone=0 switches it off
 const SKIP_INTRO = new URLSearchParams(location.search).get('intro') === '0' || SHORT || !!new URLSearchParams(location.search).get('demo');   // ?intro=0, ?short=1 and ?demo=... go straight to the street   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
@@ -886,7 +887,7 @@ function hud(dt) {
   { /* a foe the picture does not hold: an arrow at the edge on his side */
     const p0 = g.players[0], ar = $('#edgeArrow'); let side = 0;
     if (ar && mode === 'play' && p0 && !g.versus) { let bd = 1e9, nf = null; for (const o of g.fighters) if (o.team !== p0.team && o.state !== 'ko') { const d = Math.abs(o.x - p0.x); if (d < bd && d < 16) { bd = d; nf = o; } }
-      if (nf) { const sx = view.screen(nf.x, 1, nf.z).x; if (sx < 0) side = -1; else if (sx > innerWidth) side = 1; } }
+      if (nf) { const sx = view.screen(nf.x, 1, nf.z).x; if (sx < 0) side = -1; else if (sx > VP.w) side = 1; } }
     ar.hidden = !side; ar.className = side < 0 ? 'l' : 'r'; }
   for (let i = says.length - 1; i >= 0; i--) {
     const s = says[i]; s.t -= dt;
@@ -894,7 +895,7 @@ function hud(dt) {
     const f = g.fighters.find((o) => o.id === s.id);
     if (f) { s.x = f.x; s.z = f.z; }
     const at = view.screen(s.x, 2.3, s.z), w = s.el.offsetWidth / 2 + 6;
-    s.el.style.left = Math.min(innerWidth - w, Math.max(w, at.x)) + 'px';
+    s.el.style.left = Math.min(VP.w - w, Math.max(w, at.x)) + 'px';
     s.el.style.top = Math.max(s.el.offsetHeight + 56, at.y) + 'px';
   }
   {

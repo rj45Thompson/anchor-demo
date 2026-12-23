@@ -162,7 +162,8 @@ export function buildSmoke(THREE, opts = {}) {
   const tex = T.texture(puffTexture(THREE), vUv);
   const sceneZ = T.perspectiveDepthToViewZ(T.viewportDepthTexture(T.screenUV).x, T.cameraNear, T.cameraFar).negate();
   const soft = T.saturate(sceneZ.sub(T.positionView.z.negate()).div(SMOKE.depthFade));
-  mat.colorNode = T.vec3(...SMOKE.colour).mul(tex.rgb);
+  // ?night (opts.night): the smoke glows, warm low (the lamps, the brake lights, the rubber) and cooler as it climbs into the moonlight; the bloom picks it up
+  mat.colorNode = opts.night ? T.mix(T.vec3(1.0, 0.34, 0.12), T.vec3(0.34, 0.42, 1.0), T.saturate(T.positionWorld.y.mul(0.45))).mul(tex.rgb).mul(1.3) : T.vec3(...SMOKE.colour).mul(tex.rgb);
   mat.opacityNode = T.saturate(tex.a.mul(vA).mul(soft));
   mat.name = 'drag-smoke';
   const mesh = new THREE.Mesh(geo, mat);

@@ -29,6 +29,7 @@
 ## FOR OTHER LANES
 
 ## TICK LOG
+- 2026-12-23 round two (dragrace/LOAD_ROUND2.md): the night look (?night, opt-in), the loading screen is the finished picture, the garage says what each upgrade does and the slip what the setup is worth, the Hot Rod chosen in the garage now survives a reload. Checked: dragrace.test, story.test, strip_times (0.0000 s), strip_sims, garage_gain.test, car_visible 844x390 and 1280x720, launch_dark, no_circuit_data, tri_budget (315k), no_old_models, day and night; bot run 2.075 / 8.200 / 12.667 s both looks, fps 60; a new player by touch (garage item by item, slip after each). Not checked: a real phone, paint masks (not done).
 - 2026-12-16 shifting fix (0cd2584) put on today's main, with 4c6b002 kept. Checked: dragrace.test and story.test, and a quarter mile at 1280x720 reacting to the shift light after 0.18 s (4 PERFECT, 12.29 s), 0.28 s (GOOD, GOOD, PERFECT, PERFECT, 12.46 s) and 0.40 s (LATE, GOOD, GOOD, PERFECT, 12.58 s). Not checked this tick: phone, the clutch and H gate.
 - 2026-12-16 ui-plates-slip. Checked: dragrace.test and story.test; a full quarter mile driven to the result at 1280x720 and 915x412, frames read. Not checked: upright phone, a real phone, the garage screen.
 - 2026-12-16 auto-pill-overlap. Checked: dragrace.test, story.test, auto_check.py (failed before the fix with #mute under AUTO, passes after); a mid-race frame read. Not checked: a phone, a real device.

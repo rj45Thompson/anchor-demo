@@ -8,6 +8,8 @@ import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '.
 import {Machine} from '../anim/state.js';
 const GRAPH = await (await fetch(new URL('../anim/graphs/fighter.json', import.meta.url))).json();
 import {loadFx} from '../vfx/lib/fx.js';
+export const VP = {w: window.innerWidth, h: window.innerHeight};   // reading innerWidth/innerHeight inside a frame forces a layout; the size is kept here and updated on resize
+for (const ev of ['resize', 'orientationchange']) addEventListener(ev, () => { VP.w = window.innerWidth; VP.h = window.innerHeight; });
 import {coinSprites} from '../void-titan/coinsprite.js';   // RJ 12-17: the same spinning pixel coin as the Boss Ripper fight
 const T = window.THREE;
 
@@ -190,6 +192,7 @@ function jumpMod(f) {
     if (mv && air) { B('LeftUpLeg', -0.5, 0, 0, mv * air); B('RightUpLeg', 0.5, 0, 0, mv * air); B('Spine', 0.15, 0, 0, mv * air); B('Hips', 0.12, 0, 0, mv * r); }   // a moving jump leans and splits the legs
   };
 }
+const YAW_OLD = /[?&]yaw=old/.test(location.search);   // before/after films of the turn
 const RIMK = {value: 0};   // the cyan edge on both fighters in the zone
 const GANG = {pigeon: {jacket: [0.1, 0.55, 0.6], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
@@ -747,7 +750,7 @@ export class View {
     this.loose.instanceMatrix.needsUpdate = true;
   }
   resize() {
-    const w = innerWidth, h = innerHeight;
+    const w = VP.w, h = VP.h;
     this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.touch ? 1.35 : 2));
     this.r.setSize(w, h, false);
     this.cam.aspect = w / h;
@@ -766,6 +769,7 @@ export class View {
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
+    { const moving = new Set(this.area.group.userData.cloth || []); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
     document.body.style.setProperty('--sky1', this.area.sky[0]); document.body.style.setProperty('--sky2', this.area.sky[1]);
     this.scene.background = canvasTexture(4, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, this.area.sky[0]); gr.addColorStop(0.62, this.area.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     this.camX = null;
@@ -832,7 +836,8 @@ export class View {
     if (this.yawOverride !== undefined) target = this.yawOverride;
     if (p.yaw === undefined) p.yaw = target;
     let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16));   // 90% of a turn in 0.14 s
+    if (YAW_OLD) p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16)); else { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 13;   // a critically damped spring: the turn starts gently and takes ~0.22 s (6 frames at 25 fps), no snap in the first two frames
+      p.yawV = (p.yawV || 0) + (w * w * d - 2 * w * (p.yawV || 0)) * h; p.yaw += p.yawV * h; }
     let e = p.yaw - logic; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yawErr = Math.abs(e);   // how far the picture is from the logic direction (tests/turn.py)
     return p.yaw;
   }
@@ -1062,7 +1067,7 @@ export class View {
     const [sx, sy] = camShake(this.shake / 2, 0.16);
     const low = 1 - this.zoom;   // coming in, the camera also drops toward eye level
     // head to shoe in every lane: a slow integral control keeps Suds' feet at about 90% of the screen height (front lane: the camera rises and looks lower)
-    if (!tall && this.touch && ps[0]) { const fy = this.screen(ps[0].x, 0, ps[0].z).y / innerHeight; this.feetAdj = Math.max(-0.2, Math.min(1.6, (this.feetAdj || 0) + (fy - 0.88) * 7 * Math.min(dt, 0.05))); }
+    if (!tall && this.touch && ps[0]) { const fy = this.screen(ps[0].x, 0, ps[0].z).y / VP.h; this.feetAdj = Math.max(-0.2, Math.min(1.6, (this.feetAdj || 0) + (fy - 0.88) * 7 * Math.min(dt, 0.05))); }
     const fa = (this.feetAdj || 0) + (!tall && this.touch ? Math.max(0, ((ps[0]?.z ?? 2.2) - 2.2) / 2.0) * 0.5 : 0);   // the integral keeps the feet at ~88% of the height; the lane term moves the camera at once when Suds changes lane
     /* steady size: the camera follows Suds' lane (RJ 12-23: front lane = twice as large, floor only), so his size stays within ~25% and the wall base stays in the picture */
     const zoT = this.touch && ps[0] ? (ps[0].z - DEPTH / 2) * 1.0 : 0; this.zOff = damp(this.zOff || 0, zoT, 14, dt);
@@ -1070,11 +1075,11 @@ export class View {
     this.hy = 0;   // the picture limit below is a correction of this frame only: no wind-up against the feet control
     this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6, 1.2 + this.zOff);
     if (this.touch && ps.length === 1 && L + 3 >= halfW * 2) {   // the hard limit: measure Suds' centre and both shoulders on the screen and move the camera until they are inside the free field
-      const p0 = ps[0], w = innerWidth || 1, mar = 0.42 / (2 * halfW) * 1.0;
+      const p0 = ps[0], w = VP.w || 1, mar = 0.42 / (2 * halfW) * 1.0;
       for (let it = 0; it < 3; it++) {
         this.cam.updateMatrixWorld(true);
         const sx0 = this.screen(p0.x, 1.0, p0.z).x / w; let d = 0;
-        const fyv = this.screen(p0.x, Math.max(0, p0.y || 0), p0.z).y / innerHeight, hdv = this.screen(p0.x, 1.95 + Math.max(0, p0.y || 0), p0.z).y / innerHeight;   // head and feet stay in the picture: feet above 93%, head below 4%
+        const fyv = this.screen(p0.x, Math.max(0, p0.y || 0), p0.z).y / VP.h, hdv = this.screen(p0.x, 1.95 + Math.max(0, p0.y || 0), p0.z).y / VP.h;   // head and feet stay in the picture: feet above 93%, head below 4%
         if (fyv > 0.93 || hdv < 0.05) { const H = 2 * dist * Math.tan(this.cam.fov * Math.PI / 360); this.hy = (this.hy || 0) + (fyv > 0.93 ? (fyv - 0.93) : -(0.05 - hdv)) * H; this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6 - this.hy, 1.2 + this.zOff); this.cam.updateMatrixWorld(true); }
         if (sx0 < this.free[0] + mar) d = (sx0 - (this.free[0] + mar)); else if (sx0 > this.free[1] - mar) d = (sx0 - (this.free[1] - mar));
         if (!d) break;
@@ -1083,10 +1088,11 @@ export class View {
       }
     }
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
-    for (const sg of this.signs) {   // wall signs fade under the HUD (RJ 12-23: NANA BEA'S lay over the SUDS name and bar)
-      this.v.copy(sg.getWorldPosition(new T.Vector3())).project(this.cam);
-      const px = (this.v.x + 1) / 2 * innerWidth, py = (1 - this.v.y) / 2 * innerHeight, under = (px < innerWidth * 0.46 && py < 78) || (px > innerWidth * 0.78 && py < 62);
-      sg.material.opacity = damp(sg.material.opacity, under ? 0.08 : 1, 12, dt);
+    this.signTick = (this.signTick || 0) + 1;
+    if (this.signTick % 3 === 0) for (const sg of this.signs) {   // wall signs fade under the HUD (RJ 12-23: NANA BEA'S lay over the SUDS name and bar)
+      this.v.setFromMatrixPosition(sg.matrixWorld).project(this.cam);
+      const px = (this.v.x + 1) / 2 * VP.w, py = (1 - this.v.y) / 2 * VP.h, under = (px < VP.w * 0.46 && py < 78) || (px > VP.w * 0.78 && py < 62);
+      sg.material.opacity = damp(sg.material.opacity, under ? 0.08 : 1, 12, dt * 3);
     }
     if (this.zoneK > 0.002 && ps[0]) {   // THE ZONE camera: low, close, from the side at chest height, both fighters head to knee in the free field, a slow orbit of at most 15 degrees
       const h = ps[0], hf = g.zone && g.fighters.find((o) => o.id === g.zone.held); let mn = h.x, mx = h.x; if (hf) { mn = Math.min(h.x, hf.x); mx = Math.max(h.x, hf.x); } else for (const o of g.fighters) if (o.team !== h.team && o.state !== 'ko' && Math.abs(o.x - h.x) < 3) { mn = Math.min(mn, o.x); mx = Math.max(mx, o.x); }   // Suds and the foe he holds
@@ -1142,6 +1148,6 @@ export class View {
   // a point in the world as CSS pixels
   screen(x, y, z) {
     this.v.set(x, y, z).project(this.cam);
-    return {x: (this.v.x + 1) / 2 * innerWidth, y: (1 - this.v.y) / 2 * innerHeight};
+    return {x: (this.v.x + 1) / 2 * VP.w, y: (1 - this.v.y) / 2 * VP.h};
   }
 }

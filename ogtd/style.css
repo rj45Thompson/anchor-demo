@@ -67,7 +67,7 @@ body.wide #sheet.left { left: 8px; right: auto; }
 #sheet.mini { padding: 0 2px 2px; border-image-width: 11px; border-width: 11px; width: auto; max-width: min(70vw, 520px); }
 body.wide #sheet.mini, body.coop #sheet.mini { width: max-content; }
 #sheet.mini h3 { font-size: 12px; min-height: 0; margin: 0 38px 0 2px; }
-#sheet.mini .close { min-height: 34px; right: -6px; top: -8px; transform: scale(.82); }
+#sheet.mini .close { min-height: 44px; min-width: 44px; right: -6px; top: -12px; }
 #sheet.mini .info p, #sheet.mini .statline .dot { display: none; }
 #sheet.mini .statline { font-size: 10px; gap: 3px; }
 #sheet.mini .cards { margin: 3px 0; gap: 3px; }
@@ -76,7 +76,8 @@ body.wide #sheet.mini, body.coop #sheet.mini { width: max-content; }
 #sheet.mini .card span, #sheet.mini .card em { display: none; }
 #sheet.mini .card i { font-size: 10.5px; } #sheet.mini .card i s { display: none; }
 .card i s { text-decoration: none; }
-#sheet.mini .btn.big { font-size: 12px; min-height: 34px; border-width: 8px 20px; }
+#sheet.mini .btn.big { font-size: 14px; min-height: 44px; border-width: 8px 20px; }
+#sheet .btn, #sheet .card { min-height: 44px; min-width: 44px; }
 #hint { position: absolute; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 92%; pointer-events: none !important; text-align: center;
   font: 700 14px Cinzel, Georgia, serif; color: #ffe9a8; text-shadow: 0 1px 2px #000;
   border: solid transparent; border-width: 9px 24px; border-image: url(assets/ui/btn.webp) 34 62 fill / 9px 24px stretch; box-shadow: inset 0 0 0 100px rgba(26, 17, 6, .95); background-clip: padding-box;

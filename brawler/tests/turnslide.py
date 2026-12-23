@@ -25,9 +25,9 @@ for a, c in zip(r, r[1:]):
 ys = sorted(x[2] for x in sp); ymin = ys[len(ys)//10]; print('frames', len(sp), 'ground y', round(ymin,3), 'median low-foot y', round(ys[len(ys)//2],3))
 turns = [r[k][0] for k in range(1, len(r)) if (r[k][7] - r[k-1][7]) * (r[k-1][7] - r[k-2][7] if k > 1 else 1) < 0 and abs(r[k][7] - r[k-1][7]) < 1]
 print('turn times', [round(t, 2) for t in turns][:20])
-def planted(sel): v = [s[1] for s in sel if s[2] <= ymin + 0.03 and s[5] > 0.04]; return (sum(v) / len(v), len(v)) if v else (0, 0)
+def planted(sel): v = sorted(s[1] for s in sel if s[2] <= ymin + 0.03 and s[5] > 0.04); return (v[len(v) // 2], len(v)) if v else (0, 0)   # the MEDIAN: single foot-swap spikes do not count
 near = [s for s in sp if any(abs(s[0] - t) < 0.4 for t in turns)]; far = [s for s in sp if not any(abs(s[0] - t) < 0.4 for t in turns)]
-print('median body speed', round(sorted(x[4] for x in sp)[len(sp)//2],2)); print('planted foot u/s: around turns %.2f (%d frames), straight runs %.2f (%d frames)' % (*planted(near), *planted(far)))
+print('median body speed', round(sorted(x[4] for x in sp)[len(sp)//2],2)); print('planted foot MEDIAN u/s: around turns %.2f (%d frames), straight runs %.2f (%d frames)' % (*planted(near), *planted(far)))
 for t in turns[:8]:
     w = [s for s in sp if abs(s[0] - t) < 0.4 and s[2] <= ymin + 0.03 and s[5] > 0.04]
     print('  turn at %.2f: planted-foot speed max %.2f mean %.2f' % (t, max([s[1] for s in w] or [0]), sum(s[1] for s in w) / max(1, len(w))))

@@ -11,7 +11,7 @@ import { rotatorAxes, threeMatrix, threeMatrixFromAxes, toThreePoint, toThreeDir
 import { makeRig, updateRig } from './camera_rig.js';
 import { SLIDES } from './slides.js';
 import { svgIcon, drawIcon } from './icons.js';
-import { studioEnvironment, upgradePaint, polishedTops, glowMaterial, makePost, physicalSky, skyEnv, setPaint, paint, groundDetail, lightBeam, asphaltRoad, concreteWall, contactShadow, showroomFloor, plinthMaterial, makeInset } from './fx.js';
+import { studioEnvironment, upgradePaint, polishedTops, glowMaterial, makePost, physicalSky, skyEnv, fetchProbeFile, loadBakedProbe, setPaint, paint, groundDetail, lightBeam, asphaltRoad, concreteWall, contactShadow, showroomFloor, plinthMaterial, makeInset } from './fx.js';
 import { freeRects, fitSubject, mergeGroups, FRAME } from './lot_frame.js';            // UC-44.3: the subject framed where the panels leave room
 import { focusWeight, level, LIGHT } from './lot_light.js';                             // UC-44.3: the light follows the slide in view
 import { buildRain, wetRoad, sunTracker, overcast, buildShafts } from './weather.js';        // UC-40: rain, a wet road, a grey sky, the strip's shafts (the circuit's: fx.js makePost)
@@ -53,7 +53,7 @@ import { batchStatic } from './batch.js';                                       
 import { makeLotFocus } from './lot_focus.js';                                             // GFX 11-08: the tops' reflection draws only the slides near the one in view
 import { KICK, makeKick, stepKick, kickLens, frameAccel, buildSmoke, emitSmoke, haloMaterial, haloLook, raceResult, verdictWords, FINISH } from './drag_fx.js';   // UC-44.4 / 44.5 the run's drama, read off the sim
 import { warmSlices, warmSteps, drawnInEveryPass } from './warm.js';
-import { night, nightDecals, carLight, NIGHT_ON } from './night.js';
+import { night, nightSky, nightRoad, nightLamps, nightGlow, nightStands, buildNightProbe, NIGHT_PROBE_KEY, carLight, NIGHT_ON } from './night.js';
 import { buildStands } from './crowd.js';                                          // grandstands and a crowd along the strip                                          // ?night: the strip after dark                                  // UC-44.2: shaders built before they are seen (warm.js)
 mark('app.js running');
 const perfFirst = [];                                   // UC-30: the models just added, marked again once a frame has drawn them (declared first: a model can arrive while the page is still setting up)
@@ -113,6 +113,7 @@ const fetchBin = (f) => {
 };
 const canvas = $('view');
 const ONLY = dragOnly(location.search);             // ?drag=only: no lot is built; the strip opens at the end of this file
+const probeFile = ONLY.on && NIGHT_ON ? fetchProbeFile('data/night_probe.bin.gz') : null;   // 12-23 round 2: the night probe, baked (night.js; tools/bake_probe.mjs), asked for with the page. The DAY sky's probe is built as before: baked it saved nothing (see dragrace/LOAD_ROUND2.md)
 // a file the page cannot open without, still missing after its retries: said, with Try again, never the loading screen for ever
 let lotIsOpen = false;
 function lotFailed(e) {
@@ -1229,9 +1230,12 @@ async function buildTrack(stripOnly = false) {   // stripOnly (?drag=only): the 
   // the sun: Unreal's DirectionalLight shines along its rotator's X axis (READ: track actors)
   const L = (await fetchJson('track_lights.json')).directional;
   const dir = toThreePoint(rotatorAxes(L.rotation)[0].map((v) => v * 100));
-  const sky = physicalSky(renderer, dir, 0.32, TRACK.landscape_material.ground_col);   // fx.js; see AUTHORED: sky; UC-37.2 the ground in the probe
-  sky.mesh.name = 'page-sky'; sky.mesh.frustumCulled = false; sky.mesh.renderOrder = -1;
-  scene.add(sky.mesh); mark('bt sky'); await nextFrame();
+  const gcol = TRACK.landscape_material.ground_col;
+  const baked = probeFile && loadBakedProbe(await probeFile, NIGHT_ON ? { key: NIGHT_PROBE_KEY } : { dir: dir.map((v) => +v.toFixed(5)), gain: 0.32, ground: gcol });   // null: another sun, ground or gain than it was baked from, or the file is missing: built as before
+  mark('bt probe', baked ? 'baked' : 'built');
+  const sky = NIGHT_ON ? { mesh: nightSky(THREE, scene), env: null } : physicalSky(renderer, dir, 0.32, gcol, baked);   // fx.js; see AUTHORED: sky; UC-37.2 the ground in the probe   // ?night: no scattering sky is built at all
+  if (!NIGHT_ON) { sky.mesh.name = 'page-sky'; sky.mesh.frustumCulled = false; sky.mesh.renderOrder = -1; scene.add(sky.mesh); }
+  mark('bt sky'); await nextFrame();
   if (!NIGHT_ON) {   // 12-23 day v2: a few soft clouds in a ring high above the strip (sprites, no assets)
     const c = document.createElement('canvas'); c.width = c.height = 128; const g2 = c.getContext('2d'); const gr = g2.createRadialGradient(64, 64, 4, 64, 64, 62);
     gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.5, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
@@ -1248,7 +1252,7 @@ async function buildTrack(stripOnly = false) {   // stripOnly (?drag=only): the 
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 400 });
   scene.add(sun, sun.target);
-  if (NIGHT_ON) { sky.mesh.visible = false; scene.background = new THREE.Color(0x03050c); night(THREE, renderer, scene, sun, hemi); }   // ?night
+  if (NIGHT_ON) night(THREE, renderer, scene, sun, hemi, { probe: baked || { env: buildNightProbe(THREE, renderer) } });   // ?night
   if (stripOnly) {   // 12-23 ?drag=only: the strip runs on drag.js flatStrip (z = 0) and hides the landscape, the road glb, the gates and the dressing (setDragScene), so none of their 9 MB is fetched or built
     const none = () => { const o = new THREE.Group(); o.visible = false; scene.add(o); return o; };   // the parts setDragScene() switches, empty
     return { scene, sun, sunDir: dir, gates: none(), sky: sky.mesh, marker: none(), chev: new THREE.Object3D(), skids: makeSkids(scene), gateGround: [], ground: none(), track: none() };
@@ -1734,8 +1738,8 @@ function buildDragStrip(scene) {
   // replace the screen-space LSPP pass here (the owner 11-08: "god rays ... not visible, do shafts"; Elami replaced it the same way)
   const shafts = buildShafts(THREE, { light: trackView.sun }); g.add(shafts.mesh); rainDay.shaft(shafts);
   shafts.mesh.visible = false;                                         // 12-23: the sun's shaft quads read as thick white beams in the middle of the picture; off
-  if (NIGHT_ON) { shafts.mesh.visible = false; if (scenery.grassMaterial.color) scenery.grassMaterial.color.multiplyScalar(0.1); }   // ?night: no sun shafts, grass in the dark
-  const line = (x0, x1, z, w, color = 0xf2f2f2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, w), mat(color, 0.6)); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.01, z); g.add(m); };
+  if (NIGHT_ON) { shafts.mesh.visible = false; scenery.grassMaterial.colorNode = scenery.grassMaterial.colorNode.mul(0.1); }   // ?night: no sun shafts, grass in the dark
+  const line = (x0, x1, z, w, color = 0xf2f2f2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, w), NIGHT_ON ? mat(new THREE.Color(color).multiplyScalar(color === 0xffd400 ? 0.3 : 0.45), 1) : mat(color, 0.6)); /* ?night: paint is matte (roughness 1: at the road's grazing angle a glossy line caught the sky and glowed) and dim */ m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.01, z); g.add(m); };
   line(-behind, END, -W / 2 + 0.3, 0.2); line(-behind, END, W / 2 - 0.3, 0.2); line(-behind, END, 0, 0.18, 0xffd400);   // the lane edges and the centre line
   line(-0.15, 0.15, -W / 4, W / 2 - 0.8); line(-0.15, 0.15, W / 4, W / 2 - 0.8);                                       // the start line, both lanes
   line(Drag.MARKS.eighth - 0.15, Drag.MARKS.eighth + 0.15, 0, W - 0.8, 0xd9d9d9);                                     // the 1/8 mile
@@ -1773,7 +1777,7 @@ function buildDragStrip(scene) {
   const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.RepeatWrapping; wt.anisotropy = 8; wt.repeat.set((END + behind) / 24, 1);
   for (const side of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(END + behind, STRIP.wall_top_m, STRIP.wall_thick_m), new THREE.MeshStandardNodeMaterial({ map: wt, roughness: 0.9, metalness: 0 }));
-    if (NIGHT_ON) w.material.color.setScalar(0.4); w.position.set((END - behind) / 2, STRIP.wall_top_m / 2, side * STRIP.wall_y_m); w.castShadow = w.receiveShadow = true; g.add(w);
+    if (NIGHT_ON) w.material.color.setScalar(0.22); w.position.set((END - behind) / 2, STRIP.wall_top_m / 2, side * STRIP.wall_y_m); w.castShadow = w.receiveShadow = true; g.add(w);
   }
   const nPoles = Math.floor(END / STRIP.pole_every_m) + 1, poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.16, STRIP.pole_h_m, 8), mat(0x8d9399, 0.45), nPoles * 2);
   const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.22, 1.6), glowMaterial('#fff4dc', 2.5), nPoles * 2), m4 = new THREE.Matrix4();
@@ -1786,9 +1790,9 @@ function buildDragStrip(scene) {
   const lateMats = new Set(), hadBefore = new Set(); g.traverse((o) => hadBefore.add(o));
   const crowdKit = buildStands(THREE, g, { poleY: STRIP.pole_y_m, phone: LO_CARS, figures: true });
   g.traverse((o) => { if (o.isMesh && !hadBefore.has(o)) for (const m of [].concat(o.material)) lateMats.add(m); });   // the stands' materials: late (warmSplit)
-  const pFigs = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => crowdKit.loadFigures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), new URL('../swarmbreak/models/', import.meta.url).href)).then((k) => { if (k) k.forEach((m) => { m.userData.fig = true; m.userData.late = true; }); }).catch((e) => console.warn('drag: the crowd figures did not load', e));   // 12-23: stands with a crowd and phone flashes on both sides, outside the poles
+  const pFigs = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => crowdKit.loadFigures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), new URL('../swarmbreak/models/', import.meta.url).href)).then((k) => { if (k) k.forEach((m) => { m.userData.fig = true; m.userData.late = true; if (NIGHT_ON) for (const mt of [].concat(m.material)) if (mt.map && !mt.emissiveMap) { mt.emissiveMap = mt.map; mt.emissive.setScalar(0.5); } }); }).catch((e) => console.warn('drag: the crowd figures did not load', e));   // 12-23: stands with a crowd and phone flashes on both sides, outside the poles
   window.HOC.crowd = crowdKit;
-  if (NIGHT_ON) { const spots = []; for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) spots.push({ x: i * STRIP.pole_every_m, z: side * (W / 2 - 2.5) }); nightDecals(THREE, g, spots); trackView.scene.userData.carLight = carLight(THREE, trackView.scene); }   // ?night: pools and streaks of lamp light on the wet road
+  if (NIGHT_ON) { trackView.scene.userData.carLight = carLight(THREE, trackView.scene); nightStands(THREE, [...lateMats]); const gl = []; for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) gl.push([i * STRIP.pole_every_m, STRIP.pole_h_m - 0.2, side * (STRIP.pole_y_m - 0.7)]); nightGlow(THREE, g, gl, 0xffe2b0, 6); }   // ?night: pools and streaks of lamp light on the wet road
   // the tree: a post between the lanes behind the start line; each lamp an unlit and a lit material, swapped by the run
   const tree = new THREE.Group(); tree.position.set(5, 0, 0); g.add(tree);          // just past the start line, facing the cars, as on a strip
   const pole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.4, 0.5), mat(0x15171a, 0.6)); pole.position.y = 1.7; tree.add(pole);
@@ -1807,7 +1811,7 @@ function buildDragStrip(scene) {
   // GFX 11-08 (batch.js): the strip's static parts one draw per material; kept as they are: the tree's lamps (their materials swap),
   // the roads and the grass (the rain and the scenery re-material them), the shafts and the scenery (already a few draws)
   // UC-44.4 the tyre smoke: one pool, one draw call, as many puffs as the page's quality allows (drag_fx.js SMOKE)
-  const smoke = buildSmoke(THREE, { quality: GFX_Q }); g.add(smoke.mesh);
+  const smoke = buildSmoke(THREE, { quality: GFX_Q, night: NIGHT_ON }); g.add(smoke.mesh);
   batchStatic(THREE, g, { keep: [scenery.group, shafts.mesh, grass, asphalt, pad, smoke.mesh, poles, heads, ...crowdKit.keep, ...treeBody, ...Object.values(lamps).flatMap((L) => [...L.list, ...L.halos])] });
   // the tree's body is the modelled start lights (dragrace/models/); the bulbs and their glow stay the run's own. The plain post shows only if it fails to load
   const pLights = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../dragrace/models/christmas-tree-start-lights.glb', import.meta.url).href)).then((got) => {
@@ -1855,7 +1859,7 @@ function buildDragStrip(scene) {
   const warmFx = (on) => { smoke.mesh.visible = on; for (const L of Object.values(lamps)) { for (const h of L.halos) h.visible = on; for (const m of L.list) m.material = on ? L.on : L.off; } };
   return { group: g, lamps, smoke, halo, warmFx, lateMats, ready: Promise.all([pLights, pModels, pFigs]) };   // ready: the start lights, gantry, poles and trees are in the strip (the warm-up waits for them)
 }
-function setLamp(dv, name, lit) { const L = dv.lamps[name]; for (const m of L.list) m.material = lit ? L.on : L.off; for (const h of L.halos) h.visible = lit; }   // UC-44.4 its glow with it
+function setLamp(dv, name, lit) { const L = dv.lamps[name]; for (const m of L.list) m.material = lit ? L.on : L.off; for (const h of L.halos) h.visible = lit; if (dv.night) dv.night.setLamp(name, lit); }   // UC-44.4 its glow with it
 // the track's own pieces hide while the strip shows, and come back as they were
 function setDragScene(on) {
   const parts = [trackView.ground, trackView.track, trackView.gates, trackView.marker, trackView.dressing];   // the dressing is the track's, not the strip's
@@ -1929,7 +1933,15 @@ async function startDragRun(entry, o = {}) {
   await trackP; mark('drag: track ready');
   if (!dragView) dragView = buildDragStrip(trackView.scene);
   mark('drag: strip built');
-  if (NIGHT_ON) trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) { m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.3); m.envMapIntensity = 1.6; } });   // ?night: the wet black mirror
+  if (NIGHT_ON) {   // ?night: the wet black mirror; the lamps' and the tree's reflections are in the road's own shader (night.js nightRoad)
+    const lamps = nightLamps(THREE, [['prestage', 3.5, '#ffd27a'], ['stage', 3.3, '#ffd27a'], ['a1', 2.9, '#ffb020'], ['a2', 2.5, '#ffb020'], ['a3', 2.1, '#ffb020'], ['green', 1.6, '#3dff7a'], ['red', 1.15, '#ff3b30']].map(([name, y, color]) => ({ name, y, color })));
+    dragView.night = lamps;
+    trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) {
+      m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.3); m.envMapIntensity = 1.6;
+      if (m.name === 'strip-pad') { o.visible = false; return; }   // the lighter launch pad is not drawn at night: one road material to build (4 s of node build at CPU x4 each), one draw less
+      nightRoad(THREE, m, { every: STRIP.pole_every_m, poleY: STRIP.pole_y_m, headY: STRIP.pole_h_m - 0.1, headIn: 0.7, lamps, treeX: 4.86, finishX: Drag.MARKS.quarter, stands: { y: 1.8, z: STRIP.pole_y_m + 6 } });
+    } });
+  }
   window.HOC.dragView = dragView;                                       // UC-44.4 the page check: the smoke pool, the tree's glows
   window.HOC.track = trackView;
   if (race && race.car) { trackView.scene.remove(race.car.group); if (race.ghostCar) trackView.scene.remove(race.ghostCar); if (race.opp) trackView.scene.remove(race.opp.car.group); }
@@ -3219,7 +3231,7 @@ if (ONLY.story) document.head.insertAdjacentHTML('beforeend', '<style>#dslip but
 // ?drag=only: onto the strip (the garage above)
 if (ONLY.on) {
   const explicit = new URLSearchParams(location.search).has('car');   // a link to one car (?car=): that car as a free test drive
-  const key = pickCar(explicit || !GAR ? ONLY.car : GAR.current(), (k) => SIMS.has(k) && !!modelOf(k));
+  const key = pickCar(explicit || !GAR ? ONLY.car : GAR.current(), (k) => (SIMS.has(k) || CLEAN_CARS.includes(k)) && !!modelOf(k));   // 12-23: the strip's two cars are not in the ghosts' list (SIMS): the Hot Rod chosen in the garage came back as the Muscle on every reload, and ?car=tripo_hotrod too
   initTouch({ garage: () => GAR && GAR.open(), how: () => { if (race && race.kind === 'drag') showFtue(race, true); } });   // a phone: bigger controls and the settings sheet (dragrace/touch.js)
   gfxNotice(BACKEND, !navigator.gpu ? 'this browser has no WebGPU' : 'WebGPU would not start here');   // dragrace/LOAD_FAILURE_NOTE.md 2
   startDrag({ name: key, sim: true, drivable: true }, GAR && explicit ? { test: true, upg: Garage.emptyUpg() } : {});
