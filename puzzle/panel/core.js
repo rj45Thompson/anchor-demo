@@ -161,7 +161,7 @@
   const LADDER = [
     { name: 'KIT', fighter: 1, stage: 0, lv: 1, rise: .32, lvEvery: 2400, rain: 2800, note: 'a gentle warm-up' },
     { name: 'BRUNO', fighter: 2, stage: 1, lv: 1.7, rise: .42, lvEvery: 2400, rain: 1500, note: 'rocks fall now and then' },
-    { name: 'HOP', fighter: 3, stage: 2, lv: 2.4, rise: .32, lvEvery: 2400, rain: 1600, rows: 7, note: 'you start with a taller stack' },
+    { name: 'HOP', fighter: 3, stage: 2, lv: 2.4, rise: .32, lvEvery: 2400, rain: 1450, rows: 7, note: 'you start with a taller stack' },
     { name: 'EMBER', fighter: 1, stage: 3, lv: 3, rise: .30, lvEvery: 2400, rain: 1300, rows: 7, note: 'smarter, and more rocks' },
     { name: 'HONEY', fighter: 2, stage: 0, lv: 3.8, rise: .30, lvEvery: 2400, rain: 1050, rows: 8, note: 'rocks fall more often' },
     { name: 'DEW', fighter: 3, stage: 1, lv: 4.5, rise: .28, lvEvery: 2400, rain: 850, rows: 8, note: 'sharp, and rocks all the time' },
