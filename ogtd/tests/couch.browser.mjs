@@ -119,7 +119,8 @@ try {
   s = await st();
   check('RB calls the wave for both players', s.p[0].wave === 1 && s.p[1].wave === 1, JSON.stringify(s.p.map((x) => [x.wave, x.phase])));
   await wait(6000);
-  await game.evaluate(() => { const a = window.__mp.m.p[0]; a.live[1].left = 0; a.creeps = []; });
+  console.log('lane 1 live waves before clearing:', await game.evaluate(() => JSON.stringify(Object.entries(window.__mp.m.p[0].live).map(([k, w]) => [k, w.left, w.spawned]))), 'wave', await game.evaluate(() => window.__mp.m.p[0].wave));
+  await game.evaluate(() => { const a = window.__mp.m.p[0]; for (const w of Object.values(a.live)) w.left = 0; a.creeps = []; });
   await wait(700);
   s = await st();
   check('player 1 clears wave 1: the countdown starts for player 2 as well', s.p[0].phase === 'break' && s.p[1].phase === 'break', JSON.stringify(s.p.map((x) => [x.wave, x.phase])));
