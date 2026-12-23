@@ -940,6 +940,7 @@ const ph2 = (n) => demoT % n;
 // the close-up boxing super (brawler/super/, built by another session): the special pressed within reach of a foe freezes the street and plays a slow, close duel on its own canvas.
 // start(player, foe, options) -> {hits, damage, taken, winner, throw: 'FAR' | 'WALL' | 'STAGGER' | 'NONE', bonus, chain}; the result is applied here, in the game.
 let prevSpecial = false, superBusy = false;
+const SUPER = new URLSearchParams(location.search).get('super') === '1';   // unfinished, off for players until it looks as good as the street; ?super=1 for work on it
 function superFoe() {
   const p = g.players[0]; if (!p || p.state === 'ko' || p.hp <= 20) return null;
   const early = p.state === 'attack' && C.MOVES[p.move] && p.t < C.MOVES[p.move].a + 0.12;   // a chord's first finger has already started a blow: the chord takes it back
@@ -984,7 +985,7 @@ function frame(now) {
     time += dt;
     const inputs = mode === 'play' ? g.players.map((_, i) => (demo && i === 0 ? demoInput(dt) : readPlayer(i))) : [];
     { const sp = !!inputs[0]?.special, edge = sp && !prevSpecial; prevSpecial = sp;
-      if (edge && mode === 'play' && !g.versus && !net && !demo) { const foe = superFoe(); if (foe) { runSuper(g.players[0], foe); inputs[0] = {}; } } }
+      if (SUPER && edge && mode === 'play' && !g.versus && !net && !demo) { const foe = superFoe(); if (foe) { runSuper(g.players[0], foe); inputs[0] = {}; } } }
     if (inputs[0]?.cancel) window.__chordAt = performance.now();   // for tests/padcheck.py: a chord reached the game
     const n = Math.ceil(sdt / (1 / 60));
     for (let i = 0; i < n; i++) {
