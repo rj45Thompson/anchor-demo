@@ -1,0 +1,17 @@
+// the claw: the neighbour machines go darker while the claw moves (real touch on the stick) and come back; the toys keep their colour. -> arcade/tests/out/claw-{still,moving}-*.png
+import { serve, sleep } from 'file:///C:/Users/r_jay/.claude/games-polish/burndown-tools/lib.mjs';
+import fs, { globSync } from 'node:fs'; import { pathToFileURL } from 'node:url'; import path from 'node:path';
+const { chromium } = await import(pathToFileURL(globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] + '/index.mjs').href);
+const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = ROOT + '/arcade/tests/out'; fs.mkdirSync(OUT, { recursive: true }); let bad = 0;
+const srv = await serve([['/', ROOT + '/']]), b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
+const ok = (c, t, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', t, JSON.stringify(v)); };
+for (const [nm, w, h, box] of [['l', 844, 390, [200, 145, 95, 175]], ['p', 390, 844, null]]) { const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(), err = []; p.on('pageerror', (e) => err.push(String(e).slice(0, 300))); p.on('console', (m) => m.type() === 'error' && err.push(m.text().slice(0, 500)));
+  await p.goto(`http://127.0.0.1:${srv.address().port}/arcade/play3d/claw/index.html?seed=5`); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 50000 }); await sleep(3500);
+  const cdp = await p.context().newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const lum = async (png) => p.evaluate(async ([u, B]) => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(...B.map((v) => v * 2)).data; let s = 0; for (let k = 0; k < d.length; k += 4) s += d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11; return Math.round(s / (d.length / 4) * 10) / 10; }, ['data:image/png;base64,' + png.toString('base64'), box]);
+  const shot = (n) => p.screenshot({ path: `${OUT}/claw-${n}-${nm}.png` }), a = await shot('still'), s = await p.evaluate(() => { const e = document.querySelector('#stick') || document.querySelector('[id*=stick]'); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  const x0 = await p.evaluate(() => window.__claw.api.claw.x); await T('touchStart', ...s); for (let k = 1; k <= 6; k++) { await T('touchMove', s[0] - k * 6, s[1]); await sleep(30); } await sleep(750); const m = await shot('moving'), x1 = await p.evaluate(() => window.__claw.api.claw.x); await T('touchEnd'); await sleep(2200); const c = await shot('after');
+  ok(Math.abs(x1 - x0) > .05, `${nm}: the stick moves the claw`, { x0, x1 });
+  if (box) { const v = { still: await lum(a), moving: await lum(m), after: await lum(c) }; ok(v.moving < v.still * .76 && v.moving > v.still * .55, `${nm}: neighbours about 30% darker while the claw moves`, v); ok(v.after > v.still * .93, `${nm}: and back when it stands still`, v); }
+  ok(!err.length, `${nm}: no errors`, err); await p.context().close(); }
+await b.close(); srv.close(); process.exit(bad ? 1 : 0);

@@ -81,7 +81,15 @@ const glow = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({
 const beam = new T.Mesh(new T.CylinderGeometry(0.045, 0.11, 1, 24, 1, true), new T.MeshBasicMaterial({color: 0xffe9a8, transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide})); beam.visible = false; scene.add(beam);
 const spot = new T.SpotLight(0xfff0c0, 6, 1.4, 0.3, 0.9); spot.visible = false; scene.add(spot, spot.target);
 const HALL = await inHall(scene, cab); window.__claw.hall = HALL;   // the shared arcade hall round the machine; ?hall=0 leaves it out
-if (HALL) { lamp.intensity = 0.35; spot.intensity = 0.9; glow.material.opacity = 0.4; const f = new T.PointLight(0xfff0e0, 1.1, 1.5, 1.4); f.position.set(0.05, FLOOR + 0.42, ZF + 0.42); scene.add(f); }   // light on the toys in front, no white hole in the middle
+if (HALL) { lamp.color.set(0xffc98a); lamp.intensity = 0.7; spot.intensity = 0.7; glow.material.opacity = 0.32; const f = new T.PointLight(0xffc27a, 1.5, 1.5, 1.4); f.position.set(0.05, FLOOR + 0.42, ZF + 0.42); scene.add(f); }   // light on the toys in front, no white hole in the middle
+// the heap: the toys' own colours, deeper, and dark where they touch: the underside and the bottom of the pile get less light, and every toy has a soft shadow on the floor
+for (const k of kinds) k.traverse((n) => { if (!n.isMesh) return; n.material.envMapIntensity = 0.55; n.material.onBeforeCompile = (s) => { s.uniforms.uF = {value: FLOOR};
+  s.vertexShader = 'varying float vOc; uniform float uF;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ float hy = (modelMatrix * vec4(transformed, 1.)).y - uF, ny = normalize(mat3(modelMatrix) * objectNormal).y; vOc = hy < -.03 ? 1. : mix(.42, 1., smoothstep(-.75, .45, ny)) * mix(.55, 1., smoothstep(0., .15, hy)); }');
+  s.fragmentShader = 'varying float vOc;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 c = diffuseColor.rgb; c = max(vec3(0.), mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.55)); diffuseColor.rgb = pow(c, vec3(1.3)) * .82 * vOc; }'); }; n.material.needsUpdate = true; });
+const blobT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 3, 32, 32, 31); r.addColorStop(0, 'rgba(30,8,40,.85)'); r.addColorStop(.55, 'rgba(30,8,40,.45)'); r.addColorStop(1, 'rgba(30,8,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+const blobs = new T.InstancedMesh(new T.PlaneGeometry(0.27, 0.27).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: blobT, transparent: true, depthWrite: false}), 24), blobM = new T.Matrix4(); blobs.frustumCulled = false; scene.add(blobs);
+function blobTick() { let n = 0; for (const p of prizes) { const {x, y, z} = p.b.position, h = y - FLOOR; if (n >= 24 || h < 0 || h > 0.4 || (x < HOLE.x1 && z > HOLE.z0)) continue; const k = 1 - h * 1.8; blobs.setMatrixAt(n++, blobM.makeScale(k, 1, k).setPosition(x, FLOOR + 0.007, z)); } blobs.count = n; blobs.instanceMatrix.needsUpdate = true; }
+let busyT = 0;   // the neighbours go down while the claw moves, and come back a moment after it stands still
 const neonMats = [0xff4fa8, 0x4fe0ff].map((c) => new T.MeshBasicMaterial({color: c}));
 if (!HALL) for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const tube = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1.5 - k * 0.3, 8), neonMats[(k + (sx > 0)) % 2]); tube.position.set(sx * (0.95 + k * 0.42), 0.95 - k * 0.1, -0.5 - k * 0.15); scene.add(tube);   // side neon so a landscape screen has something beside the machine
   const gl = new T.Mesh(new T.PlaneGeometry(0.5, 1.9 - k * 0.3), new T.MeshBasicMaterial({map: glowTex, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, color: (k + (sx > 0)) % 2 ? 0x4fe0ff : 0xff4fa8})); gl.position.copy(tube.position); gl.position.z += 0.02; scene.add(gl); }
@@ -254,7 +262,8 @@ loop((dt, now) => { HALL?.tick(now);
     held.b.position.set(hx + held.off.x, claw.y + held.off.y, hz + held.off.z); held.b.velocity.setZero();
     if (held.t > slipAt && (state === 'up' || state === 'carry')) letGo(true);
   }
-  world.step(1 / 60, dt, 3);
+  world.step(1 / 60, dt, 3); blobTick();
+  busyT = state !== 'aim' || Math.hypot(claw.vx, claw.vz) > 0.03 ? 0.7 : Math.max(0, busyT - dt); HALL?.dim(busyT > 0 ? 0.46 : 1);
   for (const p of [...prizes]) {
     if (p.glow) p.glow.intensity = 1.1 + 0.9 * Math.sin(now * 5);
     p.o.position.copy(p.b.position); p.o.quaternion.copy(p.b.quaternion);
