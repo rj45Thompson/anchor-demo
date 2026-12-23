@@ -1,8 +1,9 @@
 // arcade-hall: the room round the machines: the carpet, the walls, the neon, the signs, the props and the light worn while the hall is on
 // screen. The machines themselves are machines.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
-import {CAMERA, HALL, PLACED, BOSS_ID, ROOM, SMALL, DOORS, WALK, ZONES, zoneOf} from './places.js';
+import {CAMERA, HALL, PLACED, FEATURED_ID, ROOM, SMALL, DOORS, WALK, ZONES, zoneOf} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {mergeStatic} from './merge.js';
+import {createClearView} from './clearview.js';
 import {LAB_NEON, labFloor, labWall, dressLab} from '../school/lab.js';   // the school room is a mad scientist's lab
 import {QUAKE_NEON, STONE, dressQuake, PIECES, SHELL_BACK, SHELL_DOWN} from './quakeroom.js';
 import {PUZZLE_NEON, PASTEL, CAMERA_POSTERS, dressPuzzle, PIECES as PUZZLE_PIECES} from './puzzleroom.js';   // the Puzzle room is light and pastel   // the Quake room is dark stone and torches
@@ -123,8 +124,9 @@ export function buildHall(V, root, {high}) {
   }
 
   /* the door to the other room: a lit frame with the name over it, standing where the left wing meets the entrance */
+  const clear = createClearView(), doors = [];   // a door frame between the camera and the player fades out (clearview.js), so each is a piece of its own
   for (const DOOR of DOORS) {
-    const dc = '#' + DOOR.cab.color.toString(16).padStart(6, '0'), dg = new T.Group(); dg.position.set(DOOR.x, 0, DOOR.z); dg.rotation.y = DOOR.yaw; group.add(dg);
+    const dc = '#' + DOOR.cab.color.toString(16).padStart(6, '0'), dg = new T.Group(); dg.position.set(DOOR.x, 0, DOOR.z); dg.rotation.y = DOOR.yaw; doors.push([DOOR, dg]);
     const dadd = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); dg.add(m); return m; };
     const frameMat = new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.4, metalness: 0.6});
     for (const k of [-1, 1]) { dadd(new T.BoxGeometry(0.2, DOOR.h, 0.3), frameMat, k * 0.9, DOOR.h / 2, 0); dadd(new T.BoxGeometry(0.05, DOOR.h, 0.05), lit(dc), k * 0.78, DOOR.h / 2, 0.14); }
@@ -135,8 +137,8 @@ export function buildHall(V, root, {high}) {
     const mat = dadd(new T.PlaneGeometry(1.7, 1.2), new T.MeshBasicMaterial({map: soft, color: dc, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false}), 0, 0.03, 0.55); mat.rotation.x = -Math.PI / 2;
   }
 
-  /* Boss Ripper's dais: two steps, a ring of light, two beams from above */
-  const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
+  /* the featured cabinet's dais: two steps, a ring of light, two beams from above */
+  const boss = PLACED.find((s) => s.cab.id === FEATURED_ID);
   const stone = new T.MeshStandardMaterial({color: ROOM === 'quake' ? 0x2a2622 : 0x1b1326, roughness: 0.35, metalness: 0.6});
   for (const [r, y] of SMALL && ROOM !== 'puzzle' ? [[2.05, 0.05], [1.7, 0.12]] : []) {   // in the hall the dais is modelled (decor/champion-dais.glb)
     add(new T.CylinderGeometry(r, r + 0.06, y > 0.1 ? 0.24 : 0.1, 48), stone, boss.x, y, boss.z);
@@ -165,13 +167,14 @@ export function buildHall(V, root, {high}) {
     for (const [file, h, x, z, yaw] of CAMERA ? [] : PUZZLE_PIECES) place(file, h, x, 0, z, yaw);
   }
   mergeStatic(T, group, [group]);
+  for (const [D, dg] of doors) { group.add(dg); mergeStatic(T, dg, [dg]); clear.add(D, dg, 1.1, D.h + 0.45); }
   // the hall's modelled decor (decor/): a real frame round the school door. Each simply joins when it arrives
   if (ROOM === 'hall') {
-    const put = (file, h, x, y, z, ry, turn = 0) => loadOnce(V, new URL('./decor/' + file, import.meta.url).href).then((got) => {
+    const put = (file, h, x, y, z, ry, turn = 0, then) => loadOnce(V, new URL('./decor/' + file, import.meta.url).href).then((got) => {
       const probe = new T.Box3().setFromObject(got.scene).getSize(new T.Vector3());
-      const o = stand(T, got.scene, h, x, z, ry + (probe.x < probe.z ? Math.PI / 2 : 0) + turn, high); o.position.y = y; group.add(o);
+      const o = stand(T, got.scene, h, x, z, ry + (probe.x < probe.z ? Math.PI / 2 : 0) + turn, high); o.position.y = y; group.add(o); if (then) then(o);
     }).catch((e) => console.error('arcade hall: ' + file + ' did not load', e));
-    for (const D of DOORS) put('arcade-door.glb', D.h + 0.45, D.x, 0, D.z, D.yaw);
+    for (const D of DOORS) put('arcade-door.glb', D.h + 0.45, D.x, 0, D.z, D.yaw, 0, (o) => clear.add(D, o, 1.1, D.h + 0.45));
     loadOnce(V, new URL('./decor/champion-dais.glb', import.meta.url).href).then((got) => {
       const o = stand(T, got.scene, 0.3, boss.x, boss.z, -Math.PI / 2, high), b = new T.Box3().setFromObject(o.children[0]), k = 4.5 / (b.max.x - b.min.x);
       o.scale.set(k, 1, k); o.position.y = 0.0; group.add(o);
@@ -179,7 +182,7 @@ export function buildHall(V, root, {high}) {
     put('neon-wall-piece.glb', 2.7, 6.9, 6.0, HALL.back + 0.45, 0);
   }
   if (live) group.add(live);   // after the merge: the arcs and bubbles move   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
-  return {group, sign, spill, lit, tick(t) { if (labTick) labTick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
+  return {group, sign, spill, lit, clear, tick(t) { if (labTick) labTick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
 }
 
 // the props load after the machines; the same model is one download and shared geometry. -> the group

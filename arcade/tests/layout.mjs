@@ -4,13 +4,13 @@ import {readFileSync, existsSync, statSync} from 'node:fs';
 import {CABINETS} from '../room.js';
 import {SCREENS} from '../cabinet.js';
 import {STREET} from '../../void-titan/server/lobby.js';
-import {streetCabinets, cabinetAt, walkRound, inBlock, zoneOf, ZONES, WALK, BOSS_ID, START, HALL, DEPTH, WIDTH, DOOR, ROOM} from '../places.js';
+import {streetCabinets, cabinetAt, walkRound, inBlock, zoneOf, ZONES, WALK, BOSS_ID, FEATURED_ID, START, HALL, DEPTH, WIDTH, DOOR, ROOM} from '../places.js';
 import {SCHOOL, INTRO} from '../school.js';
 import {QUAKE_ROOM} from '../quakeroom.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 const list = streetCabinets();
 // the Quake cabinet stands in the Quake room (arcade/quakeroom.js), the rest of the arcade's list in the hall (RJ 12-21)
-const HALLERS = CABINETS.filter((c) => c.id !== 'quake' && c.id !== 'popstack' && c.id !== 'gembrawl' && c.id !== 'wordwheel' && !['ringroll', 'whomp', 'grabnight', 'rimriot'].includes(c.id));   // the puzzle cabinets stand in the Puzzle room (arcade/puzzleroom.js)
+const HALLERS = CABINETS.filter((c) => c.id !== 'quake' && c.id !== 'gembrawl' && c.id !== 'wordwheel' && !['ringroll', 'whomp', 'grabnight', 'rimriot'].includes(c.id));   // the puzzle cabinets stand in the Puzzle room (arcade/puzzleroom.js), Pop Stack also on the hall's dais (12-22)
 ok(list.length === HALLERS.length && HALLERS.every((c) => list.some((s) => s.cab === c)), 'every cabinet of arcade/room.js but Quake stands in the hall');
 ok(!list.some((s) => s.cab.id === 'quake') && QUAKE_ROOM.length === 1 && QUAKE_ROOM[0] === CABINETS.find((c) => c.id === 'quake'), 'the Quake cabinet stands in the Quake room, not the hall');
 for (const s of list) {
@@ -21,8 +21,10 @@ for (const s of list) {
 }
 for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) ok(Math.hypot(list[i].x - list[j].x, list[i].z - list[j].z) >= WIDTH * (list[i].h + list[j].h) / 2, 'cabinets do not touch: ' + list[i].cab.id + '/' + list[j].cab.id);
 for (const s of list) ok(inBlock(s.x, s.z) && Math.abs(s.x) < HALL.x - 1 && s.z > HALL.back + DEPTH * s.h / 2, s.cab.id + ': stands outside the walk area and inside the walls');
-const boss = list.find((s) => s.cab.id === BOSS_ID);
-ok(boss && boss.x === 0 && list.every((s) => s === boss || s.h < boss.h), 'Boss Ripper stands in the middle and is the biggest');
+const boss = list.find((s) => s.cab.id === FEATURED_ID), ripper = list.find((s) => s.cab.id === BOSS_ID);
+ok(boss && boss.x === 0 && list.every((s) => s === boss || s.h < boss.h), 'the featured cabinet stands in the middle and is the biggest');
+ok(ripper && Math.abs(ripper.x) < 3.5, 'Boss Ripper stands right beside the featured cabinet');
+ok(cabinetAt(START.x, START.z) === undefined || cabinetAt(START.x, START.z)?.cab.id === FEATURED_ID, 'a visitor arrives in reach of the featured cabinet');
 // RJ 12-17 "Make the games laid out so the screens show": every machine faces the floor and the camera
 ok(list.every((s) => s.yaw === 0 && s.z === boss.z), 'every machine stands in the back row, facing the player and the camera: ' + list.filter((s) => s.yaw !== 0 || s.z !== boss.z).map((s) => s.cab.id).join(' '));
 // RJ 12-16 "They are very crowded": neighbours stand at least twice as far apart as in the old horseshoe (1.66 m), centre to centre

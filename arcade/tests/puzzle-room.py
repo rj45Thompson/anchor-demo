@@ -55,7 +55,7 @@ with sync_playwright() as p:
         try:
             pg.goto(BASE + 'arcade/?offline'); room(pg, f'{tag}: the hall'); pg.wait_for_function('__arcade.hall.ready', timeout=30000)
             ids = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>s.cab.id))")
-            ok('popstack' not in ids and 'gembrawl' not in ids and 'wordwheel' not in ids and 'doom' in ids, f'{tag}: the hall no longer stands the puzzle cabinets: {ids}')
+            ok('gembrawl' not in ids and 'wordwheel' not in ids and 'doom' in ids, f'{tag}: the hall no longer stands the puzzle cabinets: {ids}')
             P = pg.evaluate("import('../arcade/places.js').then(m=>({s:m.DOOR.front,q:m.QUAKE_DOOR.front,p:m.PUZZLE_DOOR.front}))")
             for k, nm in (('s', 'school'), ('q', 'quakeroom')):
                 pg.evaluate(f"__arcade.lobby.place({P[k]['x']},{P[k]['z']},Math.PI)"); pg.wait_for_function(f"__arcade.near==='{nm}'", timeout=5000)

@@ -16,7 +16,7 @@ import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
 import {createCoins} from './coins.js';
 import {createHoops} from './hoopsgame.js';
-import {CAMERA, PLACED, MACHINES, BOSS_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
+import {CAMERA, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO} from './school.js';
 import {createProfile, AVATARS} from './profile.js';
@@ -59,16 +59,16 @@ function start() {
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => view.AC(), {once: true, capture: true});
 
   const mode = netMode(location.search, !!navigator.webdriver), timing = {enter: performance.now(), ms: null};
-  let cab = null, auto = null, muted = false, netState = 'off', leaving = false, labels = [], panels = [], helped = 0, last1 = null;
-  const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
+  let cab = null, auto = null, muted = false, netState = 'off', leaving = false, labels = [], panels = [], helped = 0, last1 = null, others = 0;
+  const boss = PLACED.find((s) => s.cab.id === BOSS_ID), front = ROOM === 'hall' ? PLACED.find((s) => s.cab.id === FEATURED_ID) : null;   // front: the featured cabinet a visitor arrives before
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
-  const lobby = createLobby({view, net, sfx, status: (m) => m && lobby.note(m),
+  const lobby = createLobby({view, net, sfx, status: (m) => m && !/^Entering/.test(m) && lobby.note(m),   // dialling the shared room is not news
     // a found fight is Boss Ripper's page: the whole party goes to the same room
     onMatch(room, ch) { leaving = true; location.assign(carry(GAME + '?match=' + encodeURIComponent(room) + '&ch=' + ch)); },
     hub: {onEsc: () => menu(true), onAct: () => { if (!cab) return false; play(cab); return true; }, onFrame, pick,
       onInvite: () => { if (!game.cab) { menu(false); if (cardUp()) profile.close(false); } },   // during a game the invite waits for the hall
-      onLost: (w) => { setNet('offline', w); lobby.note('Offline: ' + w); }}});
+      onLost: (w) => { setNet('offline', w); if (others) lobby.note('The other players are out of reach right now.'); others = 0; }}});
   const game = createGameOverlay({
     // the hall stands still and silent under a game, and comes back as it was
     onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
@@ -145,12 +145,15 @@ function start() {
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(GAME + '?play')), 260);
     } else if (coarse) { leaving = true;
       // the game's page comes back to this entry with Back (play.html), so it names the machine to stand at
-      try { sessionStorage.setItem('arcade.from', s.cab.id); const u = new URLSearchParams(location.search); u.set('at', s.cab.id); history.replaceState(null, '', location.pathname + '?' + u); } catch (e) { /* a private window: the game's page replaces itself instead */ }
-      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (CAMERA ? 'camera' : ROOM) : ''))); }
+      try { sessionStorage.setItem('arcade.from', s.cab.id); const u = new URLSearchParams(location.search); u.set('at', s === front ? 'featured' : s.cab.id); history.replaceState(null, '', location.pathname + '?' + u); } catch (e) { /* a private window: the game's page replaces itself instead */ }
+      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (CAMERA ? 'camera' : ROOM) : s === front ? '&room=front' : ''))); }
     else game.open(s.cab);
   }
   function goCabinet(s) { if (s.cab.poster) { poster(true); return; } if (s.cab.board && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
-  function pick(ray) { const h = ray.intersectObjects(machines.picks, false)[0]; if (!h) return false; goCabinet(h.object.userData.cab); return true; }
+  function pick(ray, at) { const h = ray.intersectObjects(machines.picks.filter((o) => lobby.hall.clear.k(o.userData.cab) > 0.5), false)[0];   // what has faded out of the way takes no tap
+    // standing at a game its cabinet fills the view: a tap in the middle of the screen plays it, also where the player's own figure is
+    if (cab && PLACED.includes(cab) && at && Math.abs(at.x - 0.5) < 0.3 && at.y > 0.15 && at.y < 0.72 && (!h || h.object.userData.cab === cab)) { play(cab); return true; }
+    if (!h) return false; goCabinet(h.object.userData.cab); return true; }
   // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
   const finished = (id) => { try { return localStorage.getItem('lab.done.' + id) === '1'; } catch (e) { return false; } };   // a lesson's challenge done on this device (school/lessons/back.js)
   let playAt = 0;   // when WAVE turned into PLAY on a phone
@@ -158,7 +161,7 @@ function start() {
     if (coarse && cab && $('#hubAct').dataset.st !== 'cabinet') playAt = performance.now();
     const b = $('#hubAct');
     if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' is out of order on phones</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
-    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : cab.cab.board ? 'OPEN ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'hoops' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : cab.cab.board ? 'OPEN ' : 'PLAY ') + '<b>' + escH(cab.cab.title) + '</b></span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'hoops' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about && cab !== front ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; b.classList.toggle('long', cab.cab.title.length > 15); }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
   $('#hubAct').onclick = () => { if (!cab) lobby.act.emote(); else if (performance.now() - playAt > 450) play(cab); };   // a tap meant for WAVE, as a machine came into reach, starts nothing
@@ -170,7 +173,7 @@ function start() {
 
   // every machine by name (an upright phone sees only the near ones): a press walks there and plays. In the hall each name carries one
   // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)
-  const PITCH = {bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
+  const PITCH = {popstack: 'swap blocks, chain them, drop rocks on rivals', bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
     dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show, bots fill your seats', bomber: 'drop bombs, trap your friends',
     doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', ogtd: 'build, combine elements, hold the castle', severance: 'it hears you breathe: hold still', airhockey: '4-player air hockey, bots fill your seats', ringroll: 'camera skee-ball: roll underhand, up to four players', 
     whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device', grabnight: 'claw machine night, up to four players', rimriot: 'camera basketball, up to four players side by side',
@@ -196,7 +199,7 @@ function start() {
     const hits = (r) => placed.some((p) => p.l < r.right + 2 && p.r > r.left - 2 && p.t < r.bottom + 2 && p.b > r.top - 2);
     for (const L of labels) {
       tp.set(L.s.x + O[0], L.y, L.s.z + O[2]).project(cam);
-      const on = tp.z < 1 && Math.abs(tp.x) < 1.05 && Math.abs(tp.y) < 1.05;
+      const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < 1.05 && lobby.hall.clear.k(L.s) > 0.5 && !(L.s === front && cab === front) && !(L.name && lobby.me && Math.abs(L.s.x - lobby.me.x) > 7.2);
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s);
       if (!on) continue;
       const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));
@@ -212,7 +215,7 @@ function start() {
   }
 
   function onFrame(dt, a) {
-    machines.tick(dt, a);
+    machines.tick(dt, a); crew();
     if (a) {
       if (a.hero && timing.ms === null) timing.ms = Math.round(performance.now() - timing.enter);
       if (a.m && !helped) helped = setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 5000);   // the walking help fades after the first walk
@@ -239,6 +242,14 @@ function start() {
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'amLast'; $('#amList').before(b); }
     b.textContent = 'PLAY AGAIN: ' + s.cab.title; b.onclick = () => { menu(false); goCabinet(s); };
   }
+  // in the hall the GAMES button stands beside PLAY as MORE GAMES (the same button: a phone's under the thumb, a desktop's in the bottom bar)
+  if (front) { document.body.classList.add('hall'); const g = $('#hubGames'); g.textContent = 'MORE GAMES'; (coarse ? $('#lobby') : $('#lobby .lbar')).appendChild(g); }
+  // full screen is offered here, not over the hall: a phone's first tap goes full screen by itself anyway (fit.js)
+  { const fit = window.arcFit, row = document.createElement('div'); row.className = 'row'; row.id = 'amFull';
+    if (fit && fit.ios) row.innerHTML = '<small>For full screen: tap Share, then Add to Home Screen</small>';
+    else { row.innerHTML = '<button type="button">FULL SCREEN</button>'; row.firstChild.onclick = () => { if (fit) fit.full(); menu(false); }; }
+    row.hidden = !fit || fit.installed() || !(fit.ios || fit.canFull);
+    const net = document.createElement('p'); net.id = 'amNet'; $('#amGfx').after(row, net); }
   $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = $('#amAll').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
@@ -263,11 +274,19 @@ function start() {
   }
 
   /* ---------------- online or not ---------------- */
+  // Whether the shared room was reached is no news to a visitor: the bar only speaks when other people are really here (the walkers marked
+  // BOT are never counted), and the menu says how it stands.
+  let netWhy = '', said = null;
+  function crew() {
+    others = netState === 'online' ? Math.max(0, lobby.avs.size - 1) : 0; const key = netState + others; if (key === said) return; said = key;
+    const chip = $('#hubChip'); chip.textContent = others ? others + (others === 1 ? ' OTHER HERE' : ' OTHERS HERE') : ''; chip.classList.toggle('here', others > 0);
+    $('#lobby').classList.toggle('alone', !others);
+    $('#amNet').textContent = others ? others + (others === 1 ? ' other player is' : ' other players are') + ' in the arcade with you.' : netState === 'online' ? 'Nobody else is here right now.' : netState === 'connecting' ? 'Looking for other players.' : 'You are playing on your own: ' + (netWhy || 'the shared room is not reached from here') + '.';
+  }
   function setNet(state, reason = '') {
-    netState = state; const on = state === 'online';
+    netState = state; netWhy = reason; const on = state === 'online';
     $('#lobby').classList.toggle('offline', !on);
-    const chip = $('#hubChip'); chip.textContent = {online: 'ONLINE', connecting: 'CONNECTING…', offline: 'OFFLINE', off: 'OFFLINE'}[state]; chip.className = state;
-    chip.title = on ? 'Other players walk here with you.' : state === 'connecting' ? 'Dialling the lobby server.' : 'On your own: ' + (reason || 'the lobby server is not reached from here.');
+    const chip = $('#hubChip'); chip.className = state; chip.title = 'Other players walk here with you.'; said = null; crew();
   }
 
   /* ---------------- the frame, and the gamepad ---------------- */
@@ -290,9 +309,11 @@ function start() {
   /* ---------------- in ---------------- */
   const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], cameraroom: ['CAMERA ROOM ▶', 'YOUR HANDS ARE THE CONTROLLER'], segaroom: ['DREAMCAST ROOM ▶', 'PRIVATE'], ringroll: ['★ RING ROLL', 'CAMERA SKEE-BALL'], whomp: ['★ WHOMP HOLLOW', 'WHACK WITH YOUR HANDS'], grabnight: ['★ GRAB NIGHT', 'CLAW MACHINE NIGHT'], rimriot: ['★ RIM RIOT', 'CAMERA BASKETBALL'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS'], wordwheel: ['★ WORD WHEEL', 'SWIPE LETTERS, BEAT RIVALS']};
   for (const s of MACHINES) sub[s.cab.id] = [s.cab.title, s.cab.sub];
-  labels = [boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s.cab.door ? 0.7 : 0.12)}; });
-  panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #fsPrompt')];   // fit.js's TAP FOR FULL SCREEN pill too (it sat on the Boss Ripper sign)
-  const at = SPOTS.find((s) => s.cab.id === want);
+  labels = [...(front && front !== boss ? [front] : []), boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s.cab.door ? 0.7 : 0.12)}; });
+  // a phone's cabinets carry their names as plates: painted on the machine they are a few pixels tall there
+  if (coarse && ROOM === 'hall') for (const s of PLACED) if (s !== boss && s !== front) { const el = document.createElement('div'); el.className = 'hlabel name'; el.textContent = s.cab.title; el.dataset.cab = s.cab.id; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); labels.push({s, el, name: true, y: s.h + 0.08}); }
+  panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #hubGames, #grTab')];
+  const at = want === 'featured' ? null : SPOTS.find((s) => s.cab.id === want);   // back from the featured game: before its cabinet, as on arrival
   if (!profile.made) {   // a guest: a cute name unless this device already has one, kept on this device only
     const had = save.data.name && !/^Hunter\d{3}$/.test(save.data.name) ? save.data.name : '';
     $('#lName').value = had || guestName();
@@ -311,7 +332,7 @@ function start() {
   function online() {
     wentOnline = true;
     if (mode === 'off' || ROOM !== 'hall') setNet('off', ROOM === 'school' ? 'the lab is a quiet room' : ROOM === 'quake' ? 'the Quake room is a quiet room' : ROOM === 'puzzle' ? (CAMERA ? 'the Camera room is a quiet room' : 'the Puzzle room is a quiet room') : 'offline mode');
-    else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => { setNet('offline', e.message); lobby.note('Offline: ' + e.message); }); }
+    else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => setNet('offline', e.message)); }
   }
   if (askProfile) { setNet('off', 'make your profile first'); profile.open(); } else online();
   // Back from a game's page may bring this one out of the browser's cache with a dead link and a faded screen: start it afresh

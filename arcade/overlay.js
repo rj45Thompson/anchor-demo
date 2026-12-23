@@ -44,11 +44,15 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
   let cab = null, splashT = 0, awayT = 0;
   const show = () => { root.classList.remove('away'); clearTimeout(awayT); awayT = setTimeout(() => { root.classList.add('away'); put(); }, 3200); };
   // the tab stands where none of the game's own buttons are, and moves if one appears under it
+  // CLOSE itself too, for the moment it shows on a touch screen: at the top middle it lay on Pop Stack's PLAY with the phone held sideways, and a quick tap left the game
   function put() {
-    if (!cab || !root.classList.contains('away') || !window.arcFit?.spot) return;
-    const f = root.querySelector('iframe:not([data-leaving])'), t = el('arcTab'); let doc = null, b = null;
+    const bar = el('arcBar'), away = root.classList.contains('away'); if (away || !cab) bar.removeAttribute('style');
+    if (!cab || !window.arcFit?.spot || !away && !matchMedia('(pointer:coarse)').matches) return;
+    const f = root.querySelector('iframe:not([data-leaving])'), t = el(away ? 'arcTab' : 'arcClose'); let doc = null, b = null;
     try { doc = f && f.contentDocument; b = f && f.getBoundingClientRect(); } catch { /* another site's game */ }
-    const [x, y] = window.arcFit.spot(doc || document, doc ? b.left : 0, doc ? b.top : 0, t);
+    if (!away && !(doc && doc.body && doc.body.childElementCount)) return;
+    const [x, y] = window.arcFit.spot(doc || document, doc ? b.left : 0, doc ? b.top : 0, t, away ? 44 : t.offsetWidth);
+    if (!away) { for (const [k, v] of [['left', x + 'px'], ['top', y + 'px'], ['transform', 'none']]) bar.style.setProperty(k, v, 'important'); return; }
     t.style.left = x + 'px'; t.style.top = y + 'px';
   }
   setInterval(put, 700);
@@ -70,7 +74,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
       root.classList.remove('ownbar');   // a reloaded game has to ask again
       // Escape pressed inside a game without its own use for it (same site) closes it too; other games keep the key
       if (!c.keepEsc) f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) close(); }, true);
-      f.focus();
+      f.focus(); put(); setTimeout(put, 250);
     });
     root.appendChild(f);
     root.hidden = false; show();

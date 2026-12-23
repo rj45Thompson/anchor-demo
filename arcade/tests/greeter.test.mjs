@@ -37,6 +37,7 @@ check(/automated/i.test(G.HELLO) && /not a person/i.test(G.AUTOMATED) && /not a 
 check(/developer/i.test(G.COMMENT_NOTE) && /automated system/i.test(G.COMMENT_NOTE) && /personal details/i.test(G.COMMENT_NOTE), 'a comment says who reads it and not to send personal details');
 check(G.THANKS === "Thanks! Small fixes we try right away. Bigger ideas need the creator's OK first." && /Lobby Master/.test(G.HELLO) && /try to upgrade/.test(G.HELLO.replace('and we\'ll try','try to').replace(/we'll try to upgrade/,'try to upgrade')) || /we'll try to upgrade/.test(G.HELLO), 'the opening line and the thanks are the agreed words (it says try, promises nothing)');
 check(!/@|thompson|\brj\b|studio|gmail|discord/i.test(words.replace(/(import|from) [^\n]*|\/\/[^\n]*|@tami|[a-z]+@[a-z]/gi, '')), 'no private names, studio or email in the greeter');
+check(G.FIRST_LINE.length < 50 && !/\n/.test(G.FIRST_LINE), 'the first visit gets one short line');
 check(!/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(words), 'no emoji');
 check(!/gradient/.test(readFileSync(new URL('../greeter.css', import.meta.url), 'utf8')) && !/border-radius\s*:\s*[1-9]/.test(readFileSync(new URL('../greeter.css', import.meta.url), 'utf8')), 'no gradients and no rounded corners in its styles');
 check(!/innerHTML\s*=\s*(?!'<button id="grTab")/.test(words.replace(/root\.innerHTML = '[^;]*;/, '')), 'visitor text is never put in as markup (only fixed markup is)');

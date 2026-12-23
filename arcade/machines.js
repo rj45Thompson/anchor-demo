@@ -2,7 +2,7 @@
 // models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
-import {PLACED, MACHINES, POSTER, BOARD, COIN, cabinetAt, BOSS_ID, DOORS, ROOM} from './places.js';
+import {PLACED, MACHINES, POSTER, BOARD, COIN, cabinetAt, BOSS_ID, FEATURED_ID, DOORS, ROOM} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
 
@@ -23,7 +23,7 @@ export function createMachines(T, root, {V, hall, high}) {
   // newest first, the two cabinet shapes take turns
   let turn = 0;
   for (const s of PLACED) {
-    const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, up = boss ? 0.24 : 0;
+    const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, front = ROOM !== 'puzzle' && s.cab.id === FEATURED_ID, up = front ? 0.24 : 0;
     const g = new T.Group(); g.position.set(s.x, up, s.z); g.rotation.y = s.yaw; root.add(g);
     const face = ([w, hh, y, z, lean, x], map, pad) => {
       const back = new T.Mesh(new T.PlaneGeometry(w * h + pad, hh * h + pad), dark); back.position.set(x * h, y * h, z * h); back.rotation.x = lean; g.add(back);
@@ -45,10 +45,10 @@ export function createMachines(T, root, {V, hall, high}) {
     const scr = face(F.screen, tex, 0.02), name = face(F.name, marqueeTex(T, s.cab), 0.01);
     // the machine's own colour: a pool of light on the carpet
     if (s.cab.broken) name.material.color.setScalar(0.4);
-    const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: s.cab.broken ? 0.06 : boss ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
-    pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (boss ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
+    const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: s.cab.broken ? 0.06 : front ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (front ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; hit.visible = false; g.add(hit); picks.push(hit);   // a ray still finds it; it is never drawn
-    screens.push({id: s.cab.id, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw, tex, x: s.x, kind, g, h});
+    screens.push({id: s.cab.id, front, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw, tex, x: s.x, kind, g, h});
   }
   // the working machines: their Tripo cabinets come in one by one after everything else, so they never hold the hall up
   const p3 = (n) => loadOnce(V, new URL('./play3d/models/' + n + '.glb', import.meta.url).href);
@@ -65,6 +65,7 @@ export function createMachines(T, root, {V, hall, high}) {
         const fl = s.h * 0.41;
         await Promise.all([put('plush-bear', 0.34, -0.22, fl, -0.15, 0.4), put('plush-duck', 0.3, 0.24, fl, -0.2, -0.5), put('plush-octopus', 0.25, 0.2, fl, 0.2, 0.2), put('plush-axolotl', 0.31, -0.02, fl, -0.3, 0), put('claw-head', 0.5, 0.05, s.h * 0.59, 0, 0)]);
       }
+      hall.clear.add(s, g, s.r * 0.75, s.h);
     }).catch((e) => console.error('arcade hall: ' + s.cab.model + ' did not load', e));
   }
   for (const s of MACHINES) { const b = new T.Mesh(new T.BoxGeometry(s.r * 1.5, s.h, s.r * 1.6), pickMat); b.position.set(s.x, s.h / 2, s.z); b.rotation.y = s.yaw; b.userData.cab = s; b.visible = false; picks.push(b); root.add(b); }
@@ -76,8 +77,8 @@ export function createMachines(T, root, {V, hall, high}) {
     box(w + 0.14, hh + 0.14, 0.07, 0, y, -0.04, wood);
     for (const k of [-1, 1]) { box(0.09, 0.66, 0.09, k * w * 0.4, 0.33, -0.04, wood); box(0.12, 0.05, 0.55, k * w * 0.4, 0.025, -0.04, wood); }
     const mat = new T.MeshBasicMaterial({color: 0x8d7a58, fog: false}), face = new T.Mesh(new T.PlaneGeometry(w, hh), mat); face.position.set(0, y, 0.002); g.add(face);
-    new T.TextureLoader().load(new URL('./ui/we-want-you.webp', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; mat.color.setScalar(0.92); mat.needsUpdate = true; });
-    const hit = new T.Mesh(new T.BoxGeometry(w + 0.2, hh + 0.7, 0.4), pickMat); hit.position.set(0, (hh + 0.7) / 2, 0); hit.userData.cab = POSTER; hit.visible = false; g.add(hit); picks.push(hit);
+    new T.TextureLoader().load(new URL('./ui/we-want-you.webp', import.meta.url).href, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = face.material; m.map = t; m.color.setScalar(0.92); m.needsUpdate = true; });
+    const hit = new T.Mesh(new T.BoxGeometry(w + 0.2, hh + 0.7, 0.4), pickMat); hit.position.set(0, (hh + 0.7) / 2, 0); hall.clear.add(POSTER, g, 0.9, POSTER.h); hit.userData.cab = POSTER; hit.visible = false; g.add(hit); picks.push(hit);
   }
   // the profile board: a framed sign on two posts, its text drawn here (guests make their profile from it)
   if (BOARD) {
@@ -92,7 +93,7 @@ export function createMachines(T, root, {V, hall, high}) {
     c.fillStyle = '#fff'; c.font = '700 24px system-ui, sans-serif'; c.fillText('YOUR NAME + AVATAR', 192, 168); c.fillStyle = '#ff9bd6'; c.fillText('TAP TO MAKE ONE', 192, 206);
     const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
     const face = new T.Mesh(new T.PlaneGeometry(w, hh), new T.MeshBasicMaterial({map: tex, fog: false})); face.position.set(0, y, 0.002); g.add(face);
-    const hit = new T.Mesh(new T.BoxGeometry(w + 0.2, hh + 0.9, 0.4), pickMat); hit.position.set(0, (hh + 0.9) / 2 + 0.4, 0); hit.userData.cab = BOARD; hit.visible = false; g.add(hit); picks.push(hit);
+    const hit = new T.Mesh(new T.BoxGeometry(w + 0.2, hh + 0.9, 0.4), pickMat); hit.position.set(0, (hh + 0.9) / 2 + 0.4, 0); hall.clear.add(BOARD, g, 0.85, BOARD.h); hit.userData.cab = BOARD; hit.visible = false; g.add(hit); picks.push(hit);
   }
   if (COIN) { const hit = new T.Mesh(new T.BoxGeometry(2.0, COIN.h + 0.6, 1.4), pickMat); hit.position.set(COIN.x, (COIN.h + 0.6) / 2, COIN.z); hit.userData.cab = COIN; hit.visible = false; picks.push(hit); root.add(hit); }
   // the door: a click or tap on its frame walks there and goes through
@@ -105,7 +106,7 @@ export function createMachines(T, root, {V, hall, high}) {
     const src = (await loadOnce(V, MODEL(m.kind))).scene;
     const body = stand(T, src, m.h, 0, 0, 0, high);
     // the hall is dark: the paint gives off a little of itself, so the art reads from the door
-    body.traverse((n) => { if (n.isMesh && n.material.map && !n.material.emissiveMap) { n.material.emissiveMap = n.material.map; n.material.emissive.set(0xffffff); n.material.emissiveIntensity = m.kind === 'boss' ? 0.34 : 0.16; n.material.needsUpdate = true; } });
+    body.traverse((n) => { if (n.isMesh && n.material.map && !n.material.emissiveMap) { n.material.emissiveMap = n.material.map; n.material.emissive.set(0xffffff); n.material.emissiveIntensity = m.kind === 'boss' || m.front ? 0.34 : 0.16; n.material.needsUpdate = true; } });
     if (m.dim) body.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); n.material.color.multiplyScalar(0.28); if (n.material.emissive) n.material.emissiveIntensity = 0; } });
     m.g.add(body); models.push(m.id);
   }));

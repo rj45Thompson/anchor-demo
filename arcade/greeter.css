@@ -56,3 +56,8 @@ body:not(.desk) #grTab{flex-direction:column;gap:0;padding:2px 6px!important;min
 body:not(.desk) #grTab span{display:block;font:800 8px var(--disp);letter-spacing:.08em}body:not(.desk) #grTab img{width:26px;height:26px}
 /* the lobby's one-line notes ("Entering the lobby") sit below both top buttons on a phone, never behind the player chat button */
 body:not(.desk) .card.lobby #lNote{top:calc(max(10px,env(safe-area-inset-top)) + 96px);left:10px;right:10px;max-width:none;margin:0 auto;transform:none;z-index:9;text-align:center}
+/* the first visit's one line: under the hall's picture on an upright phone, in the free top-left corner on one held sideways, by the button on a PC */
+#grSay{position:fixed;margin:0;pointer-events:none;box-sizing:border-box;border:6px solid transparent;border-image:url(ui/plate.svg) 12 fill;padding:3px 8px;color:#fff3d0;font:700 13px/1.25 var(--body);text-align:center;white-space:nowrap;
+  right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 98px)}
+body:not(.desk) #grSay{right:auto;left:50%;transform:translateX(-50%);top:auto;bottom:calc(env(safe-area-inset-bottom) + 218px)}
+@media (max-height:500px){body:not(.desk) #grSay{left:max(10px,env(safe-area-inset-left));transform:none;bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 40px);font-size:12px;padding:0 4px}}

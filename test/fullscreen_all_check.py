@@ -91,8 +91,9 @@ with sync_playwright() as p:
             check(page.evaluate('!!window.arcFit'), f'{tag}: arcFit is not loaded')
             check(page.evaluate("!!document.querySelector('link[rel=manifest]')"), f'{tag}: no manifest link')
             check(page.evaluate("!!document.querySelector('meta[name=theme-color]')"), f'{tag}: no theme-color')
-            pr = page.locator('#fsPrompt')
-            check(pr.count() == 1 and pr.is_visible(), f'{tag}: no TAP FOR FULL SCREEN prompt')
+            pr = page.locator('#fsPrompt'); hall = path == 'arcade/index.html'   # the hall offers full screen in its MENU, not over the picture (12-22)
+            if hall: check(pr.count() == 0, f'{tag}: the full-screen prompt lies over the hall')
+            else: check(pr.count() == 1 and pr.is_visible(), f'{tag}: no TAP FOR FULL SCREEN prompt')
             if pr.count() == 1:
                 check('FULL SCREEN' in pr.inner_text().upper(), f'{tag}: prompt text {pr.inner_text()!r}')
                 check(pr.evaluate('e => getComputedStyle(e).pointerEvents') == 'none', f'{tag}: the prompt blocks taps')
