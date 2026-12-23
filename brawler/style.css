@@ -339,3 +339,7 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #banner, #trail { z-index: 4 !important; }
 body.fresh #touch { opacity: 0; }
 #touch { transition: opacity .3s; }
+
+/* the coin count lies on a dark plate so a street sign behind it never reads through; the CLOSE-UP button sits under the bars, never over a foe's name */
+#money { background: rgba(8, 8, 14, .78); padding: 3px 10px 3px 8px; border-bottom: 2px solid #ff2d6f; }
+@media (orientation: portrait) { #closeBtn { right: auto; left: max(10px, env(safe-area-inset-left)); top: 108px; } }

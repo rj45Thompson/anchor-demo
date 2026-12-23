@@ -659,7 +659,7 @@ export class View {
     }
     this.puppets = new Map(); this.objs = new Map(); this.coins = new Map(); this.sparks = []; this.area = null; this.areaId = null;
     this.loadEffects();
-    this.camX = null; this.shake = 0; this.v = new T.Vector3();
+    this.camX = null; this.shake = 0; this.v = new T.Vector3(); this.camMode = this.touch ? 'C' : 'A'; this.tallFar = 0.8;
     this.close = false; this.shot = null; this.zoom = 1; this.lookX = null;
     for (const name of new Set(Object.values(PAINTED))) { painting(name, 'wall'); painting(name, 'ground'); }
     this.debris = new Debris(matchMedia('(pointer: coarse)').matches ? 700 : 2600);
@@ -816,6 +816,7 @@ export class View {
   events(g) {
     for (const e of g.events) {
       this.direct(g, e);
+      if (e.type === 'ko' || (e.type === 'hit' && e.heavy)) this.heavyT = 0.9;
       if (e.type === 'hit') {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
         this.feel.hit(power, dir);
@@ -864,7 +865,9 @@ export class View {
         p.ring.material.opacity = 0.75;
         p.ring.visible = !['down', 'ko'].includes(f.state);
       }
-      const fl = f.flash > 0 ? 0.75 : 0;
+      if (f.flash > 0.11 && !p.flashOn) { p.flashOn = true; p.flashLeft = 2 / 60; } else if (f.flash <= 0) p.flashOn = false;
+      p.flashLeft = Math.max(0, (p.flashLeft || 0) - Math.max(dt, 1 / 120));   // the pale tint lasts two frames, not the whole hit-stop
+      const fl = p.flashLeft > 0 ? 0.75 : 0;
       for (const m of p.mats) m.emissive?.setRGB(fl * 0.35, fl * 0.12, fl * 0.1);
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(f.team === 0 && f.inv > 0 && f.state !== 'getup' && Math.floor(time * 10) % 3 === 0);
     }
@@ -993,6 +996,14 @@ export class View {
     if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && o.x > ps[0].x && o.x - ps[0].x < 7) padD = Math.max(padD, o.x - ps[0].x); if (padD > 2.4) zoomTo = Math.max(zoomTo, Math.min(1.35, padD / 0.74 / (dist * half))); }
     this.zoom = lerp(this.zoom, zoomTo, 1 - Math.exp(-(zoomTo < this.zoom ? 7 : 2.6) * dt));
     dist *= this.zoom;
+    // camera test (lobby master 12-23): this.camMode 'A' = today; 'B' = both fighters whole, head to shoe, ~7% further and lower; 'C' = B, closing in to today's closeness while a heavy hit or a finish lands
+    this.heavyT = Math.max(0, (this.heavyT || 0) - dt);
+    const mode = this.camMode || 'A', foesNear = g.fighters.filter((o) => o.team !== ps[0].team && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < 6.5).length;
+    const base = tall ? {far: this.tallFar, drop: 0.4} : {far: 1.07, drop: 1};   // sideways: ~7% further and lower so the legs show; upright: closer, the fighters are a tenth of the screen
+    // C: B, and on a heavy hit or a finish 8% closer than today, but only when one foe is near (a third fighter must not leave the picture; with several on the street it stays on B)
+    const tgt = mode === 'A' ? {far: 1, drop: 0} : (mode === 'C' && this.heavyT > 0 && foesNear <= 1) ? {far: (tall ? this.tallFar : 1) * 0.92, drop: 0} : base;
+    this.tune = this.tune || {far: 1, drop: 0}; { const k = 1 - Math.exp(-(tgt.far < this.tune.far ? 14 : 4) * dt); this.tune.far += (tgt.far - this.tune.far) * k; this.tune.drop += (tgt.drop - this.tune.drop) * k; }
+    dist *= this.tune.far;
     const halfW = dist * half;
     // phone on its side: whoever is knocked (or walks) off to the right is followed, so they never end up behind the pad buttons; Suds is held no further left than a quarter of the screen
     if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { let far = -1e9; for (const o of g.fighters) if (o.team !== ps[0].team && (o.state !== 'ko' || o.t < 1.4) && o.x > ps[0].x && o.x - ps[0].x < 9) far = Math.max(far, o.x); if (far > -1e8) focus = Math.min(Math.max(focus, far - 0.3 * halfW), ps[0].x + 0.34 * halfW); }
@@ -1005,8 +1016,8 @@ export class View {
     this.shake *= Math.exp(-9 * dt);
     const [sx, sy] = camShake(this.shake / 2, 0.16);
     const low = 1 - this.zoom;   // coming in, the camera also drops toward eye level
-    this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy, DEPTH / 2 + dist);
-    this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy, 1.2);
+    this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy - this.tune.drop * 0.3, DEPTH / 2 + dist);
+    this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22, 1.2);
     this.fx?.update(dt, this.cam);
     this.feel.step(dt);
     this.feel.apply(this.cam);
