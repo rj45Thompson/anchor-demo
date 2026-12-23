@@ -91,7 +91,9 @@ export async function loadModels() {
   loader.setMeshoptDecoder(MeshoptDecoder);
   // a phone gets the 1024 px skin of our own ship (the full one holds three 2048 px maps, about 100 MB of GPU memory)
   const phone = matchMedia('(pointer:coarse)').matches && !new URLSearchParams(location.search).has('hires');
-  const jobs = Object.entries(MODELLED).map(([kind, m]) => [kind, m, kind === 'b17' && phone ? 'dday-b17-1k.glb' : m.file]);
+  // the full B-24, P-47 and Spitfire are never drawn (the formation and escorts use their 12k and 3k levels): 1.3 MB less to wait for. ?allmodels loads them (the test inspector).
+  const all = location.search.includes('allmodels');
+  const jobs = Object.entries(MODELLED).filter(([kind]) => all || !['b24', 'p47', 'spitfire'].includes(kind)).map(([kind, m]) => [kind, m, kind === 'b17' && phone ? 'dday-b17-1k.glb' : m.file]);
   for (const [kind, file] of Object.entries(LOD)) jobs.push([kind + '#lod', MODELLED[kind], file]);
   for (const [kind, file] of Object.entries(FAR)) jobs.push([kind + '#far', MODELLED[kind], file]);
   await Promise.all(jobs.map(async ([key, m, file]) => {
@@ -326,7 +328,7 @@ function geos(kind) {
 // lod: false = the full model only (hero shots, the cutscene copies); 'ship' = formation and escorts (12k, then 3k); 'enemy' = full, 8k, 2k
 export function makePlane(kind, mat, lod = false) {
   const G = geos(kind), g = new THREE.Group();
-  const keys = !models.has(kind) ? [] : lod === 'enemy' ? [kind, kind + '#lod', kind + '#far'] : lod ? [kind + '#lod', kind + '#far'] : [kind];
+  const keys = !(models.has(kind) || models.has(kind + '#lod')) ? [] : lod === 'enemy' ? [kind, kind + '#lod', kind + '#far'] : lod ? [kind + '#lod', kind + '#far'] : [kind];
   const levels = [];
   for (const k of keys) if (models.has(k)) { const o = models.get(k).clone(); o.visible = levels.length === 0; g.add(o); levels.push(o); }
   if (!levels.length) g.add(new THREE.Mesh(G.skin, mat));

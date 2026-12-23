@@ -1,4 +1,5 @@
 import { plate } from '../gameui/camsetup.js';
+import { friend } from '../gameui/friend.js';
 import { helpLine } from '../gameui/helpline.js';
 import { cue, music } from '../audio/arcade/api.js';
 import { lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
@@ -15,10 +16,11 @@ const restoreWallet = () => { try { const v = localStorage.getItem(SK); if (v !=
 restoreWallet();
 const cin = (() => { let tm = null; return (go) => { const e = $('cin'), skip = q.has('fake') || q.has('seed') || q.has('demo'); if (skip) { e.hidden = true; clearInterval(tm); go(); return; } let k = 3; e.hidden = false; e.textContent = k; cue('ui'); clearInterval(tm); tm = setInterval(() => { k--; if (k > 0) { e.textContent = k; cue('ui'); } else if (k === 0) { e.textContent = 'GO!'; cue('gold'); go(); } else { clearInterval(tm); e.hidden = true; } }, 800); }; })();
 function holdScreen() { const e = $('cin'); if (!(q.has('fake') || q.has('seed') || q.has('demo'))) { e.hidden = false; e.textContent = ''; } }   // the machine is loading: block input, no digits yet
+const pal = friend('grabnight', 'Grab Night'); let seed = 1;
 function begin(count) {
   music('play'); holdScreen(); humans = count; n = lanesFor(count); per = n === 1 ? 5 : 3; bot = null; cur = 0; grab = 0; score = Array(n).fill(0); over = false; seen = false; busy = false; $('menu').hidden = true; $('res').hidden = true;
   fr.onload = () => { fr.onload = null; const w = setInterval(() => { if (cw()?.api) { clearInterval(w); mark(); cin(() => cw()?.release?.()); } }, 200); };
-  fr.src = '../arcade/play3d/claw/index.html?hold=1&round=' + Date.now(); bar();   // a fresh machine every game, and its 30 s aim clock starts only now
+  seed = pal.seed(1 + ((Math.random() * 1e9) | 0)); fr.src = '../arcade/play3d/claw/index.html?hold=1&seed=' + seed + '&round=' + Date.now(); bar();   // a fresh machine every game, and its 30 s aim clock starts only now
   toast(n > 1 ? `<span style="color:${P[0]}">PLAYER 1</span><small>YOUR GRAB</small>` : 'GRAB ONE', 2200);
   window.__turns = { get cur() { return cur; }, get grab() { return grab; }, score, get over() { return over; }, per, n };
 }
@@ -34,7 +36,7 @@ function finish() {
   music('menu'); cue('win');
   const b = Math.max(...score), w = score.map((s, i) => (s === b ? i + 1 : 0)).filter(Boolean);
   $('rt').textContent = n === 1 ? `${b} PRIZE${b === 1 ? '' : 'S'}` : w.length > 1 ? 'A TIE' : `${nameOf(w[0] - 1, humans).replace('P', 'PLAYER ')} WINS`;
-  $('rl').innerHTML = score.map((s, i) => `<div style="color:${P[i]}">${nameOf(i, humans)}: ${s}</div>`).join(''); $('res').hidden = false;
+  $('rl').innerHTML = score.map((s, i) => `<div style="color:${P[i]}">${nameOf(i, humans)}: ${s}</div>`).join(''); const v = pal.over($('arow'), { score: Math.max(...score.slice(0, humans)), seed, cam: false, solo: humans === 1 }); if (v) { $('rt').textContent = v.head; $('rl').textContent = v.line; } $('res').hidden = false;
 }
 let last = performance.now();
 function tick(now) {

@@ -20,6 +20,8 @@ export function bendBone(pose, name, rx = 0, ry = 0, rz = 0, k = 1) {
   if (rx) mul(Math.sin(rx / 2), 0, 0, Math.cos(rx / 2)); if (ry) mul(0, Math.sin(ry / 2), 0, Math.cos(ry / 2)); if (rz) mul(0, 0, Math.sin(rz / 2), Math.cos(rz / 2));
 }
 
+import { Life } from './life.js';
+
 // ---------------------------------------------------------------- clips
 function b64(s) {
   const bin = atob(s), u8 = new Uint8Array(bin.length);
@@ -105,6 +107,25 @@ function nlerp(out, o, A, a, B, b, k) {
 }
 
 const smooth = (k) => { k = Math.min(Math.max(k, 0), 1); return k * k * (3 - 2 * k); };
+
+// ---- inertialised transitions (Bollo, GDC 2018): at a change of clip there is no crossfade; the new clip plays from its first frame and the
+// difference to the pose we were in (and to how fast that pose was moving) is added back on a critically damped spring that dies out in `blend` seconds.
+// Per bone the offset is a rotation vector r, applied on the left: q = exp(r) * q_clip. Hips position has its own 3 numbers.
+function qlogv(out, o, ax, ay, az, aw, bx, by, bz, bw) {   // out[o..o+2] = rotation vector of (a * inverse(b)), the short way round
+  let x = aw * -bx + ax * bw + ay * -bz - az * -by, y = aw * -by - ax * -bz + ay * bw + az * -bx;
+  let z = aw * -bz + ax * -by - ay * -bx + az * bw, w = aw * bw - ax * -bx - ay * -by - az * -bz;
+  if (w < 0) { x = -x; y = -y; z = -z; w = -w; }
+  const sn = Math.hypot(x, y, z);
+  const k = sn < 1e-6 ? 2 : 2 * Math.atan2(sn, w) / sn;
+  out[o] = x * k; out[o + 1] = y * k; out[o + 2] = z * k;
+}
+function qexpmul(P, i, rx, ry, rz) {   // P[i..i+3] = exp(r) * P[i..i+3]
+  const a = Math.hypot(rx, ry, rz); if (a < 1e-7) return;
+  const sn = Math.sin(a / 2) / a, ex = rx * sn, ey = ry * sn, ez = rz * sn, ew = Math.cos(a / 2);
+  const x = P[i], y = P[i + 1], z = P[i + 2], w = P[i + 3];
+  P[i] = ew * x + ex * w + ey * z - ez * y; P[i + 1] = ew * y - ex * z + ey * w + ez * x;
+  P[i + 2] = ew * z + ex * y - ey * x + ez * w; P[i + 3] = ew * w - ex * x - ey * y - ez * z;
+}
 
 // ---------------------------------------------------------------- the ragdoll's points
 // name, bone it sits on, offset from that bone in leg lengths (character axes: x left, y up, z forward), mass, radius in leg lengths
@@ -204,7 +225,13 @@ export class Actor {
     this.tracks = []; this.pose = new Float32Array(POSE); this._tmp = new Float32Array(POSE);
     for (let j = 0; j < N; j++) this.pose[3 + j * 4 + 3] = 1;
     this.settled = false; this.onSettle = null; this._events = [];
+    this.seed = opts.seed ?? Math.random() * 1000;   // makes this actor different from its neighbours (cadence, idle timing)
+    this.inertial = opts.inertial ?? true;      // a change of clip is inertialised, not crossfaded (play(name, {cross: true}) forces the old crossfade)
+    this.turnLag = opts.turn ?? true;           // the body follows root.rotation.y with a lag: head first, then chest, then hips (M02)
+    this._ix = new Float32Array(POSE); this._iv = new Float32Array(POSE); this._o1 = new Float32Array(POSE); this._o2 = new Float32Array(POSE); this._o3 = new Float32Array(POSE);
+    this._dt1 = 1 / 60; this._have = 0; this._pend = null; this._iw = 30; this._turn = null;
     this._bind();
+    this.life = opts.life === false ? null : new Life(this, opts.life || {});   // lean into speed, breathing, glances, look-at (anim/life.js)
     const n3 = NP * 3;
     this.x = new Float32Array(n3); this.px = new Float32Array(n3); this.tgt = new Float32Array(n3); this.tgtPrev = new Float32Array(n3); this.ref = new Float32Array(n3);
     this.loose = new Float32Array(NP); this.looseT = new Float32Array(NP); this.tau = new Float32Array(NP).fill(0.25); this.limpAmt = new Float32Array(NP);
@@ -340,6 +367,7 @@ export class Actor {
       onHit: opts.onHit, onEnd: opts.onEnd, hitDone: false, ended: false, windup: 1 };
     if (opts.hitIn && clip.contact != null) tr.windup = Math.max(0.02, clip.contact - tr.t) / (opts.hitIn * tr.speed);
     if (!this.tracks.length) tr.fade = 0;
+    else if (this.inertial && !opts.cross && this._have > 1) { this.tracks.length = 0; this._pend = { D: Math.max(0.04, opts.fade ?? 0.15) }; tr.fade = 0; tr.inert = true; }
     this.tracks.push(tr);
     return tr;
   }
@@ -402,6 +430,9 @@ export class Actor {
       for (let j = 0; j < N; j++) nlerp(this.pose, 3 + j * 4, this.pose, 3 + j * 4, S, 3 + j * 4, w);
     }
     this._applyLayers(dt);
+    this._inertia(dt, tr);
+    this._turnBody(dt);
+    if (this.life) this.life.apply(this.pose, dt);
     if (this.poseMod) this.poseMod(this.pose);   // hand-made pose edits on top of the clips (see bendBone)
     const last = tr[tr.length - 1];
     if (!last.hitDone && last.clip.contact != null && last.t >= last.clip.contact - 1e-6) {
@@ -414,6 +445,66 @@ export class Actor {
     }
     return true;
   }
+
+  // the offset that replaces a crossfade (see the note above qlogv). Records the pose it ends with, for the next transition's start.
+  _inertia(dt, tr) {
+    const P = this.pose, X = this._ix, V = this._iv;
+    if (this._pend) {
+      const D = this._pend.D; this._pend = null; this._iw = 6.5 / D;
+      const top = tr[tr.length - 1], o1 = this._o1, o2 = this._o2, d2 = this._o3;
+      // where the new clip was one frame ago, to know how fast it is moving
+      sample(top.clip, top.t - Math.max(dt, 1e-3) * top.speed, d2, top.mirror);
+      const idt = 1 / Math.max(this._dt1, 1e-3), kd = 1 / Math.max(dt, 1e-3);
+      for (let c = 0; c < 3; c++) { X[c] = o1[c] - P[c]; V[c] = (o1[c] - o2[c]) * idt - (P[c] - d2[c]) * kd; }
+      const tmp = this._r || (this._r = new Float32Array(3)), tmp2 = this._r2 || (this._r2 = new Float32Array(3));
+      for (let j = 0; j < N; j++) {
+        const i = 3 + j * 4, m = 3 + j * 3;
+        qlogv(tmp, 0, o1[i], o1[i + 1], o1[i + 2], o1[i + 3], P[i], P[i + 1], P[i + 2], P[i + 3]);   // how far the old pose was from the new one
+        // add the old offset still decaying: o1 already contains it, so nothing more to carry
+        qlogv(tmp2, 0, o1[i], o1[i + 1], o1[i + 2], o1[i + 3], o2[i], o2[i + 1], o2[i + 2], o2[i + 3]);   // old angular velocity (per frame)
+        const tv = this._r3 || (this._r3 = new Float32Array(3)); qlogv(tv, 0, P[i], P[i + 1], P[i + 2], P[i + 3], d2[i], d2[i + 1], d2[i + 2], d2[i + 3]);
+        for (let c = 0; c < 3; c++) { X[m + c] = tmp[c]; V[m + c] = tmp2[c] * idt - tv[c] * kd; }
+      }
+      this._have = 2;
+    }
+    // decay (closed form of a critically damped spring) then apply
+    if (dt > 0) {
+      const w = this._iw, e = Math.exp(-w * dt), n = 3 + N * 3;
+      for (let i = 0; i < n; i++) { const x0 = X[i], v0 = V[i], j1 = v0 + w * x0; X[i] = e * (x0 + j1 * dt); V[i] = e * (v0 - w * j1 * dt); }
+    }
+    for (let c = 0; c < 3; c++) P[c] += X[c];
+    for (let j = 0; j < N; j++) { const m = 3 + j * 3; if (X[m] || X[m + 1] || X[m + 2]) qexpmul(P, 3 + j * 4, X[m], X[m + 1], X[m + 2]); }
+    if (dt > 0) { const t = this._o2; this._o2 = this._o1; this._o1 = t; this._dt1 = dt; }
+    this._o1.set(P); this._have = Math.min(this._have + 1, 9);
+  }
+
+  // M02: the body follows the facing the game sets on root.rotation.y with a lag: head first, then chest, then hips. Done in the pose, so the feet turn with the hips.
+  _turnBody(dt) {
+    if (!this.turnLag || this.state === 'ragdoll') return;
+    const target = this.root.rotation.y, tn = this._turn || (this._turn = { y: [target, target, target], v: [0, 0, 0], last: target });
+    if (dt <= 0 && tn.drawn) { this._yawPose(tn, target); return; }
+    // a restless target (the game turning the root a little every frame) is followed closely; a flip is spread over about 0.3 s
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), rate = this.turnRate || 1, hz = [26 * rate, 17 * rate, 11 * rate], vmax = [17 * rate, 12.5 * rate, 9 * rate];
+    const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+    for (let k = 0; k < 3; k++) {
+      // a critically damped spring on the angle, with a speed limit so even a half turn is eased in and out instead of thrown
+      let x = wrap(tn.y[k] - target), v = tn.v[k], w = hz[k]; const h = dt / n;
+      for (let i = 0; i < n; i++) { v += (-w * w * x - 2 * w * v) * h; v = Math.max(-vmax[k], Math.min(vmax[k], v)); x += v * h; }
+      tn.v[k] = v; tn.y[k] = target + x;
+    }
+    tn.drawn = true; this._yawPose(tn, target);
+  }
+  _yawPose(tn, target) {
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), P = this.pose, yh = wrap(tn.y[0] - target), yc = wrap(tn.y[1] - target), yr = wrap(tn.y[2] - target);
+    if (Math.abs(yh) + Math.abs(yc) + Math.abs(yr) < 1e-4) return;
+    const yaw = (name, a) => { const j = BI[name], i = 3 + j * 4, h = a / 2; if (Math.abs(a) < 1e-5) return; const sn = Math.sin(h), cs = Math.cos(h), x = P[i], y = P[i + 1], z = P[i + 2], w = P[i + 3];
+      P[i] = cs * x + sn * z; P[i + 1] = cs * y + sn * w; P[i + 2] = cs * z - sn * x; P[i + 3] = cs * w - sn * y; };   // exp(a about up) * q
+    yaw('Hips', yr);                                   // hips lag most
+    const dc = (yc - yr) / 3; yaw('Spine', dc); yaw('Spine1', dc); yaw('Spine2', dc);   // chest between
+    const dh = (yh - yc) / 2; yaw('Neck', dh); yaw('Head', dh);                          // head leads
+  }
+
+  _motionReset() { this._pend = null; this._have = 0; this._ix.fill(0); this._iv.fill(0); this._turn = null; }
 
   _writePose() {
     const P = this.pose, W = this.W, q = this._q;
@@ -531,7 +622,7 @@ export class Actor {
     this.refRootQ = new this.T.Quaternion();
     this.root.matrixWorld.decompose(this._v, this.refRootQ, this._v2);
     this.state = 'ragdoll'; this.settled = false; this._still = 0; this._koT = 0; this._tone = tone;
-    this.tracks.length = 0;
+    this.tracks.length = 0; this._motionReset();
     this._push(part, dir, power);
     // the blow also tips the whole body over, top more than bottom, and the knees give
     const s = this.size, n = Math.hypot(dir.x, dir.z) || 1, h = 1 / 240;
@@ -579,7 +670,7 @@ export class Actor {
     for (const [o, s] of this.severed) o.scale.copy(s);
     this.severed.clear();
     this.state = 'anim'; this.physics = false; this._haveTargets = false; this.settled = false;
-    this.loose.fill(0); this.limpAmt.fill(0); this.tracks.length = 0;
+    this.loose.fill(0); this.limpAmt.fill(0); this.tracks.length = 0; this._motionReset();
   }
 
   /**
@@ -622,7 +713,7 @@ export class Actor {
     lying[2] = (loc.dot(ax.fwd) - this.hips0.dot(ax.fwd)) / this.leg;
     lying[1] = (loc.dot(ax.up) - this.floor0 - this.ankle) / this.leg;
     this.state = 'anim'; this.physics = false; this._haveTargets = false; this.loose.fill(0); this.settled = false;
-    this.tracks.length = 0;
+    this.tracks.length = 0; this._motionReset();
     this.tracks.push({ clip: { fps: 1, frames: 1, loop: true, pose: lying, duration: 1 }, t: 0, speed: 1, fade: 0, age: 1, windup: 1 });
     return this.play(name, { fade: 0.7, speed: 1.9, ...opts });
   }

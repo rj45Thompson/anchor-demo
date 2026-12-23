@@ -141,6 +141,7 @@ function start() {
 function pause(on) {
   if (state !== 'play') return;
   paused = on;
+  if (on) snd.warn('break', 99, 1, 1);                                   // a pause is silent: no ticks, no heartbeat
   if (!on) return closeModal();
   const p = openModal('pause');
   p.append(el('h2', '', 'Paused'));

@@ -36,9 +36,9 @@ Sources are public pages read on 2026-12-21. Where no source gives a number the 
 | Panel | combo of 5 | 1 block 4x1 | 1 block 4x1 | yes |
 | Panel | combo of 6 | 1 block 5x1 | 1 block 5x1 | yes |
 | Panel | chain x2 | 1 block 6x1 | 1 block 6x1 | yes |
-| Panel | chain x3 (state set directly) | 1 block 6x2 | 1 block 6x2, chain 3 | yes |
-| Panel | chain x4 (state set directly) | 1 block 6x3 | 1 block 6x3, chain 4 | yes |
-| Panel | chain x5 (state set directly) | 1 block 6x4 | 1 block 6x4, chain 5 | yes |
+| Panel | chain x3 (state set directly) | 1 block 6x3 (our rule: a chain pays clearly more than single pops) | 1 block 6x3, chain 3 | yes |
+| Panel | chain x4 (state set directly) | 1 block 6x6 (our rule: a chain pays clearly more than single pops) | 1 block 6x6, chain 4 | yes |
+| Panel | chain x5 (state set directly) | 1 block 6x10 (our rule: a chain pays clearly more than single pops) | 1 block 6x10, chain 5 | yes |
 | Panel | clear touching a 6x2 garbage | bottom row becomes panels, block shrinks to 6x1 | 6 panels, rest 6x1 | yes |
 | Panel | garbage drop | falls in from the top of the field | top row garbage: true | yes |
 | Panel | swap panel with empty space | allowed, horizontal only | swap ok=true, moved to col 1 | yes |

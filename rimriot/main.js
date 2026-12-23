@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
 import { helpLine } from '../gameui/helpline.js';
+import { friend } from '../gameui/friend.js';
 import { again } from '../gameui/again.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, Thrower, RIM, BR, START, BALLS } from './core.js';
@@ -21,43 +22,94 @@ const [hoopG, ballG] = await Promise.all(['basketball-hoop', 'basketball'].map((
 const K = 2.53, SPACE = 40;   // the hoop model is scaled so its rim matches the lobby game's rim (radius .24); lanes sit 40 m apart so no lane sees another
 { const b = new T.Box3().setFromObject(hoopG.scene), c = b.getCenter(new T.Vector3()); hoopG.scene.userData.off = c; }
 function ballMesh() { const m = ballG.scene.clone(true), b = new T.Box3().setFromObject(m), s = b.getSize(new T.Vector3()), k = BR * 2 * 1.55 / Math.max(s.x, s.y, s.z), c = b.getCenter(new T.Vector3()); m.scale.multiplyScalar(k); m.position.sub(c.multiplyScalar(k)); const o = new T.Group(); o.add(m); return o; }
-const floor = new T.Mesh(new T.PlaneGeometry(400, 12), new T.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.55 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 3); scene.add(floor);
+const floor = new T.Mesh(new T.PlaneGeometry(400, 22), new T.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.55 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -2); scene.add(floor);
 const tex = (w, h, fn, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; };
 floor.material.map = tex(256, 256, (x, w, h) => { x.fillStyle = '#b9824a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? 'rgba(255,220,150,.10)' : 'rgba(60,30,0,.10)'; x.fillRect(i * 32, 0, 32, h); x.fillStyle = 'rgba(60,30,0,.35)'; x.fillRect(i * 32, 0, 1.5, h); } }, [60, 3]); floor.material.color.set(0xffffff);
 const wallTex = tex(512, 256, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1b1f3a'); gr.addColorStop(.62, '#2c2a52'); gr.addColorStop(1, '#2c2a52'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
   for (let i = 0; i < 12; i++) { x.fillStyle = ['#e0a82e', '#c8452a', '#e8dcc0'][i % 3]; x.beginPath(); const px = 20 + i * 42; x.moveTo(px, 10); x.lineTo(px + 30, 10); x.lineTo(px + 15, 56); x.fill(); }
   for (let r2 = 0; r2 < 5; r2++) for (let c2 = 0; c2 < 28; c2++) { x.fillStyle = (r2 + c2) % 2 ? '#3a3560' : '#2a2650'; x.fillRect(c2 * 18, 96 + r2 * 10, 18, 10); x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(c2 * 18 + 6, 98 + r2 * 10, 5, 4); }
   x.fillStyle = '#8a3b22'; x.fillRect(0, 170, w, 86); for (let k = 0; k < 16; k++) { x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(k * 32, 170, 2, 86); } x.fillStyle = '#e0a82e'; x.fillRect(0, 166, w, 5); });
-function arena(X) { const wall = new T.Mesh(new T.PlaneGeometry(14, 7), new T.MeshStandardMaterial({ map: wallTex, roughness: 1, emissive: 0x222233, emissiveMap: wallTex, emissiveIntensity: .5 })); wall.position.set(X, 3.4, -3.4); scene.add(wall);
-  const key = new T.Mesh(new T.PlaneGeometry(3.6, 6), new T.MeshBasicMaterial({ map: tex(128, 256, (x, w, h) => { x.fillStyle = 'rgba(180,40,30,.55)'; x.fillRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 5; x.strokeRect(3, 3, w - 6, h - 6); x.beginPath(); x.arc(w / 2, h - 3, 36, Math.PI, 0); x.stroke(); }), transparent: true })); key.rotation.x = -Math.PI / 2; key.position.set(X, 0.01, -0.3 + 0); scene.add(key); }
+const WALL = { w: 22, h: 6.4, z: -8, mat: 0.248 }, CT = 14, CZ = WALL.z - 0.2;   // the crowd picture, repeated so it reaches past a wide screen; the bottom `mat` share is the padded wall, which stands still while the crowd jumps. CT: the painted court, metres each way, from CZ forward
+const lanesArt = [];
+// the painted court: planks (a picture when it has loaded, drawn ones before), then the key, the free-throw circle, the three-point arc and the baseline, with the grain worn through the paint
+function paintCourt(img) {
+  return tex(2048, 2048, (x, w, h) => { const S = w / CT; if (img) { for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) x.drawImage(img, a * w / 4, b * h / 4, w / 4, h / 4); } else { x.fillStyle = '#b9824a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++) { x.fillStyle = i % 2 ? 'rgba(255,220,150,.10)' : 'rgba(60,30,0,.14)'; x.fillRect(i * 32, 0, 32, h); } }
+    const cx = w / 2, hoopY = (RIM.z - CZ) * S, base = (-1.05 - CZ) * S; x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(196,58,38,.86)'; x.fillRect(cx - 1.5 * S, base, 3 * S, 4.3 * S); x.beginPath(); x.arc(cx, base + 4.3 * S, 1.5 * S, 0, 7); x.fill(); x.fillRect(0, 0, w, 3.2 * S); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(250,244,230,.85)'; x.fillRect(0, 3.2 * S, w, 0.09 * S);
+    x.strokeStyle = 'rgba(250,244,230,.9)'; x.lineWidth = 0.07 * S; x.strokeRect(cx - 1.5 * S, base, 3 * S, 4.3 * S); x.beginPath(); x.arc(cx, base + 4.3 * S, 1.5 * S, 0, 7); x.stroke(); x.beginPath(); x.arc(cx, hoopY, 0.9 * S, 0, Math.PI); x.stroke(); x.beginPath(); x.moveTo(0, base); x.lineTo(w, base); x.stroke(); x.beginPath(); x.arc(cx, hoopY, 3.7 * S, 0, Math.PI); x.stroke();
+    let q2 = 11; const rn = () => (q2 = (q2 * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 240; i++) { x.strokeStyle = `rgba(${rn() < 0.5 ? '255,236,200' : '50,24,8'},${0.05 + rn() * 0.1})`; x.lineWidth = 1 + rn() * 2; const a = rn() * w, b = rn() * h, l = 8 + rn() * 60, an = rn() * 6.3; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(an) * l, b + Math.sin(an) * l); x.stroke(); } });
+}
+const courtMat = new T.MeshStandardMaterial({ map: paintCourt(null), roughness: 0.42 }), wallMat = new T.MeshBasicMaterial({ map: wallTex, color: 0xd6d6e0 }), poleMat = new T.MeshStandardMaterial({ color: 0x1c1f2c, roughness: 0.5, metalness: 0.5 });
+const flashT = tex(64, 64, (x) => { const g2 = x.createRadialGradient(32, 32, 1, 32, 32, 31); g2.addColorStop(0, '#fff'); g2.addColorStop(0.25, 'rgba(255,250,230,.8)'); g2.addColorStop(1, 'rgba(255,250,230,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); });
+const rowU = { uT: { value: 0 } };
+// one layer of the picture from height y0 to y1 (shares of the wall). fade > 0: its top edge melts into the row behind. Crowd rows wave in the vertex shader, each out of step with the others
+function slice(y0, y1, fade, ph) {
+  const g2 = new T.PlaneGeometry(WALL.w, WALL.h * (y1 - y0), fade == null ? 1 : 60, fade ? 2 : 1), uv = g2.attributes.uv, po = g2.attributes.position; if (fade == null) { for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) - 0.5) * 2 + 0.5, y0 + uv.getY(k) * (y1 - y0)); return { m: new T.Mesh(g2, wallMat) }; }
+  const col = new Float32Array(uv.count * 4).fill(1); for (let k = 0; k < uv.count; k++) { let v = uv.getY(k); if (fade && v === 0.5) { v = 1 - fade / (y1 - y0); po.setY(k, (v - 0.5) * WALL.h * (y1 - y0)); } if (fade && v === 1) col[k * 4 + 3] = 0; uv.setXY(k, (uv.getX(k) - 0.5) * 2 + 0.5, y0 + v * (y1 - y0)); }
+  g2.setAttribute('color', new T.BufferAttribute(col, 4)); const u = { ...rowU, uJ: { value: 0 }, uS: { value: 0 }, uP: { value: ph } }, mt = wallMat.clone(); mt.transparent = !!fade; mt.vertexColors = true; mt.depthWrite = !fade; crowdMats.push(mt);
+  mt.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = 'uniform float uT, uJ, uS, uP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    transformed.y += (uv.y < 0.25 ? 0.0 : 1.0) * (0.022 * sin(uT * 2.1 + position.x * 0.8 + uP) + uJ * 0.26 * abs(sin(uT * 8.5 + position.x * 1.1 + uP * 2.0)) - uS * (0.5 + 0.1 * sin(position.x * 1.7 + uP)));`); }; mt.customProgramCacheKey = () => 'rim-crowd';
+  const m = new T.Mesh(g2, mt); m.renderOrder = fade ? 1 : 0; return { m, u };
+}
+const crowdMats = [];
+const poolT = tex(128, 128, (x) => { const q2 = x.createRadialGradient(64, 64, 6, 64, 64, 63); q2.addColorStop(0, 'rgba(8,8,26,.86)'); q2.addColorStop(0.5, 'rgba(8,8,26,.66)'); q2.addColorStop(1, 'rgba(8,8,26,0)'); x.fillStyle = q2; x.fillRect(0, 0, 128, 128); });
+function arena(X) {
+  const rows = [slice(WALL.mat, 1, 0, 0), slice(WALL.mat, 0.8, 0.07, 1.9), slice(WALL.mat, 0.49, 0.05, 4.1)]; rows.forEach((q2, k) => { q2.m.position.set(X, WALL.h * (WALL.mat + [1, 0.8, 0.49][k]) / 2, WALL.z - 0.06 + k * 0.02); q2.m.frustumCulled = false; scene.add(q2.m); });
+  const mat = slice(0, WALL.mat).m; mat.position.set(X, WALL.h * WALL.mat / 2, WALL.z + 0.05); scene.add(mat);
+  const court = new T.Mesh(new T.PlaneGeometry(CT, CT), courtMat); court.rotation.x = -Math.PI / 2; court.position.set(X, 0.01, CZ + CT / 2); scene.add(court);
+  for (const sx of [-0.42, 0.42]) { const a = new T.Vector3(X + sx, 2.95, -0.7), b = new T.Vector3(X + sx * 0.8, 6.6, -2.6), arm = new T.Mesh(new T.CylinderGeometry(0.035, 0.05, a.distanceTo(b), 10), poleMat); arm.position.copy(a).lerp(b, 0.5); arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(arm); }   // the board hangs from the roof
+  const pool = new T.Mesh(new T.PlaneGeometry(9, 6.2), new T.MeshBasicMaterial({ map: poolT, transparent: true, depthWrite: false })); pool.position.set(X, 3.5, WALL.z + 0.12); pool.renderOrder = 2; scene.add(pool);   // the crowd behind the hoop is in the dark, so the shot is the brightest thing
+  const cross = new T.Mesh(new T.BoxGeometry(0.95, 0.07, 0.07), poleMat); cross.position.set(X, 3.7, -1.1); scene.add(cross);
+  const fl = Array.from({ length: 14 }, () => { const m = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: flashT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); m.visible = false; scene.add(m); return m; });
+  lanesArt.push({ X, rows, fl });
+}
+// the crowd: three rows that sway out of step, jump on a make (higher on a streak), sink on a miss; phones flash on a swish
+function crowdTick(i, rg, now) {
+  const A = lanesArt[i], hot = rg.hot, e = Math.max(0, 1 - hot / (1.1 + 0.5 * rg.fire)); rowU.uT.value = now / 1000; const sad = now - (rg.sadAt ?? -1e9) < 900 ? 1 : 0;
+  A.rows.forEach((q2, k) => { q2.u.uJ.value = e * (1 + 0.5 * rg.fire) * [0.8, 1, 0.9][k]; q2.u.uS.value += (sad * [0.45, 1, 1][k] - q2.u.uS.value) * 0.12; q2.m.material.color.copy(wallMat.color).multiplyScalar(1 - 0.45 * q2.u.uS.value * (k ? 1 : 2.2)); });
+  A.fl.forEach((m, k) => { const u = (hot - k * 0.085) / 0.2; if (u > 0 && u < 1) { if (!m.visible) m.position.set(A.X + (Math.random() - 0.5) * 12, 1.9 + Math.random() * 3.6, WALL.z + 0.08); m.visible = true; m.scale.setScalar(0.35 + Math.sin(u * 3.14) * 0.6); m.material.opacity = Math.sin(u * 3.14); } else m.visible = false; });
+}
 for (let i = 0; i < 4; i++) arena(i * SPACE);
+wallTex.wrapS = T.RepeatWrapping;
+// the pictures come in behind the first frame; the drawn court stays if they never do
+new T.TextureLoader().load('art/crowd.jpg', (t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; for (const m of [wallMat, ...crowdMats]) { m.map = t; m.needsUpdate = true; } });
+new T.ImageLoader().load('art/floor.jpg', (im) => { courtMat.map = paintCourt(im); courtMat.needsUpdate = true; });
 scene.background = new T.Color(0x23203f); scene.fog = new T.Fog(0x23203f, 14, 60);
 let W = 0, H = 0, mode = 'menu', n = 1, touchN = 1, lanes = [], hub = null, lock = null, cells = [], rigs = [], th = [], dragS = new Map(), over = false;
-const best = +localStorage.getItem('rimriot-best') || 0; $('best').textContent = best ? `BEST: ${best}` : '';
+let best = +localStorage.getItem('rimriot-best') || 0; $('best').textContent = best ? `BEST: ${best}` : '';
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; r.setPixelRatio(d); r.setSize(W, H, false); hud.width = W * d; hud.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); }
 function layout() {
-  const cols = n === 1 ? 1 : n === 2 ? (W > H ? 2 : 1) : n === 3 ? (W > H ? 3 : 2) : (W > H ? 4 : 2), rows = Math.ceil(n / cols), cw = W / cols, ch = (H - 40) / rows; cells = [];
-  for (let i = 0; i < n; i++) cells.push({ x: (i % cols) * cw, y: 40 + Math.floor(i / cols) * ch, w: cw, h: ch });
+  const cols = n === 1 ? 1 : n === 2 ? (W > H ? 2 : 1) : n === 3 ? (W > H ? 3 : 2) : (W > H ? 4 : 2), rows = Math.ceil(n / cols), cw = W / cols, ch = H / rows; cells = [];
+  for (let i = 0; i < n; i++) cells.push({ x: (i % cols) * cw, y: Math.floor(i / cols) * ch, w: cw, h: ch });
 }
 addEventListener('resize', size); size();
+// the net moves, not the whole hoop: vertices under the rim bulge round the ball as it drops through (uB how deep, uA how much) and flick up after it (uF)
+function netMaterial(m, X) {
+  const u = { uRim: { value: new T.Vector3(X + RIM.x, RIM.y, RIM.z) }, uA: { value: 0 }, uB: { value: 0 }, uF: { value: 0 } }; m = m.clone();
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = 'uniform vec3 uRim; uniform float uA, uB, uF;\n' + sh.vertexShader.replace('#include <project_vertex>', `vec4 wp = modelMatrix * vec4(transformed, 1.0); float nd = uRim.y - wp.y; vec2 rv = wp.xz - uRim.xz; float rl = length(rv);
+    if (nd > 0.035 && nd < 0.62 && rl < 0.3) { float k = clamp(nd / 0.42, 0.0, 1.0), bul = uA * exp(-pow((nd - uB) / 0.12, 2.0)); wp.xz += rv / max(rl, 0.001) * bul * 0.085; wp.y += -uA * k * 0.06 + uF * k * k * 0.24; wp.xz += rv * uF * k * 1.1; }
+    if (nd > 0.14 && wp.z < uRim.z - 0.27) wp.y = uRim.y - 0.14;
+    vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`); };
+  m.customProgramCacheKey = () => 'rim-net'; return [m, u];
+}
+const shadeT = tex(64, 64, (x) => { const q2 = x.createRadialGradient(32, 32, 2, 32, 32, 31); q2.addColorStop(0, 'rgba(10,6,4,.75)'); q2.addColorStop(0.55, 'rgba(10,6,4,.4)'); q2.addColorStop(1, 'rgba(10,6,4,0)'); x.fillStyle = q2; x.fillRect(0, 0, 64, 64); });
 function build(count) {
-  for (const x of rigs) { scene.remove(x.hoop, x.ready, ...x.balls.values()); } rigs = [];
+  for (const x of rigs) { scene.remove(...x.sh, x.hoop, x.ready, ...x.balls.values()); } rigs = [];
   for (let i = 0; i < 4; i++) {
     const hoop = hoopG.scene.clone(true), o = hoopG.scene.userData.off, X = i * SPACE, g0 = new T.Group();
-    hoop.position.sub(o); g0.add(hoop); g0.scale.setScalar(K);
+    hoop.position.sub(o); g0.add(hoop); let net; hoop.traverse((o2) => { if (o2.isMesh) [o2.material, net] = netMaterial(o2.material, X); }); g0.scale.setScalar(K);
     g0.position.set(X + RIM.x - 0, RIM.y + 0.079 * K, RIM.z - 0.404 * K);   // rim in the model sits .079 below and .404 in front of its centre
-    scene.add(g0); const ready = ballMesh(); scene.add(ready);
-    rigs.push({ hoop: g0, ready, balls: new Map(), X, cam: new T.PerspectiveCamera(48, 1, 0.1, 100) });
+    scene.add(g0); const ready = ballMesh(); scene.add(ready); const sh = [0, 1].map((k) => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: shadeT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); if (!k) m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; });
+    rigs.push({ sh, net, netT: 9, hot: 9, fire: 0, hoop: g0, ready, balls: new Map(), X, cam: new T.PerspectiveCamera(48, 1, 0.1, 100) });
   }
 }
 build();
-let humans = 1, bots = [];
+let humans = 1, bots = []; const pal = friend('rimriot', 'Rim Riot');   // no luck in Rim Riot: the same five balls for everyone, so the seed is always 1
 function start(players, hubIn, lockIn) {
   music('play'); again(false); ci.start();
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
-  window.__rim = { lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
+  window.__rim = { crowd: lanesArt, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -71,10 +123,19 @@ const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.de
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space') doShoot(0, 0.9, 0); });
 let fxs = [];
-let acted = false;
-function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (i < humans) acted = true; const b = L.shoot(p, a); if (b) { cue('swish', {gain: 0.6}); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
-let slow = 0;
-const ev = (i) => ({ rim: () => { cue('rim'); if (rigs[i]) rigs[i].rj = 1; }, board: () => cue('thump'), basket: (b, L) => { if (rigs[i]) rigs[i].jig = 1; if (L.streak >= 3) slow = 0.7; cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : b.rim ? 'pop' : 'gold'); fxs.push({ i, t: 0, txt: L.msg }); navigator.vibrate?.(40); }, gone: (b) => { const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
+let acted = false, demoT = 0.8;
+function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (i < humans) acted = true; const b = L.shoot(p, a); if (b) { cue('thump', { gain: 0.4 }); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
+const ev = (i) => ({ rim: () => { cue('rim'); rigs[i].rj = 1; }, board: () => { cue('thump'); rigs[i].rj = 0.5; }, basket: (b, L) => {
+  const rg = rigs[i], clean = !b.rim; rg.netBall = b; rg.fire = L.streak >= 3 ? 1 : 0; rg.sadAt = -1e9; if (!clean) rg.hot = 0.5; if (clean) { rg.hot = 0; cue('swish', { gain: 2 }); cue('cheer', { gain: 0.8 }); } if (L.streak >= 3) rg.slow = 0.5;
+  cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : clean ? 'gold' : 'pop'); fxs.push({ i, t: 0, txt: L.msg, clean, hot: L.streak >= 3 }); navigator.vibrate?.(clean ? [30, 40, 60] : 40); }, gone: (b) => { if (!b.scored) rigs[i].sadAt = performance.now(); const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
+// a clean ball dropping on the rim and through the net runs in slow motion, only in its own lane
+const falling = (L) => L.balls.some((b) => !b.rim && !b.board && b.vy < 0 && b.y < RIM.y + 0.26 && b.y > RIM.y - 0.5 && Math.hypot(b.x - RIM.x, b.z - RIM.z) < 0.16);
+function hoopTick(rg, dt, now) {
+  crowdTick(rigs.indexOf(rg), rg, now);
+  rg.rj = Math.max(0, (rg.rj || 0) - dt * 3); rg.hoop.rotation.x = 0.03 * rg.rj * Math.sin(now * 0.04); rg.hot += dt; rg.slow = Math.max(0, (rg.slow || 0) - dt);
+  const u = rg.net, b = rg.netBall; if (b) { const d = RIM.y - b.y; u.uB.value = d; u.uA.value = Math.max(0, Math.min(1, d / 0.08)) * Math.max(0, Math.min(1, (0.62 - d) / 0.14)); if (d > 0.55) { rg.netBall = null; rg.netT = 0; } } else u.uA.value = 0;
+  rg.netT += dt; u.uF.value = rg.netT < 1.6 ? Math.exp(-3.4 * rg.netT) * Math.sin(rg.netT * 15) : 0;
+}
 let last = performance.now(); window.__ft = [];
 function frame(now) {
   requestAnimationFrame(frame);
@@ -83,38 +144,48 @@ function frame(now) {
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
     ci.tick(dt); botTick(dt);
-    const sdt = slow > 0 ? dt * 0.35 : dt; slow -= dt;
-    lanes.forEach((L, i) => L.update(sdt, ev(i)));
-    rigs.forEach((r) => { if (!r.hoop) return; r.jig = Math.max(0, (r.jig || 0) - dt * 1.6); r.rj = Math.max(0, (r.rj || 0) - dt * 3); const j = r.jig, k = r.rj, tt = now / 1000; r.hoop.scale.set(K * (1 + 0.05 * j * Math.sin(tt * 26)), K * (1 + 0.14 * j * Math.sin(tt * 22 + 1)), K * (1 + 0.05 * j * Math.sin(tt * 26))); r.hoop.rotation.x = 0.045 * k * Math.sin(tt * 40); r.hoop.rotation.z = 0.03 * (k + j * 0.5) * Math.sin(tt * 33); });
-    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('rimriot-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
+    lanes.forEach((L, i) => { const f = rigs[i].slow > 0 || falling(L) ? 0.36 : 1; L.update(dt * f, ev(i)); hoopTick(rigs[i], dt * (f < 1 ? 0.6 : 1), now); });
+    if (/^(hit|miss)$/.test(q.get('demo')) && lanes[0] && !lanes[0].balls.length && (demoT -= dt) < 0) { demoT = 1.3; lanes[0].left = Math.max(2, lanes[0].left); q.get('demo') === 'hit' ? doShoot(0, 0.9, 0) : doShoot(0, 0.3, 0.6); }   // for graders: ?demo=hit clean swishes, ?demo=miss short balls, for ever
+    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); const top = Math.max(...sc.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('rimriot-best', top); } $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = n === 1 ? (fresh ? 'NEW BEST!' : `BEST: ${best}`) : sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); const v = pal.over(row, { score: Math.max(...sc.slice(0, humans)), seed: 1, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; } $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
 requestAnimationFrame(frame);
 const P = ['#d9a82b', '#5aa0c8', '#c8506a', '#8fbf6a'];
 function botTick(dt) { for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; if (!L || L.over || L.cool > 0 || L.left <= 0) continue; b.t -= dt; if (b.t > 0) continue; b.t = 1.1 + Math.random() * 1.4; doShoot(i, 0.9 + wobble() * 0.4 * b.k, wobble() * 0.5 * b.k); } }   // shoots like a person: about half go in
+// a long lens from further back: hoop and ball both stay in the picture and the hoop is the big thing in it. Tall lanes are fitted to the width of the board
+function aimCam(cam, X, asp, dx = 0, dy = 0) {
+  const fov = Math.max(26, 2 * Math.atan(0.9 / asp / 5.8) * 180 / Math.PI), top = 13.2 + (fov - 26) * 0.4, mid = (top - fov / 2) * Math.PI / 180; cam.aspect = asp; cam.fov = fov; cam.updateProjectionMatrix();
+  cam.position.set(X + dx, 2.0 + dy, 5.2); cam.lookAt(X, 2.0 + 5.8 * Math.tan(mid), -0.6);
+}
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x23203f); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
-  if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.fov = asp < 0.8 ? 62 : 48; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.4, 1.65, 3.7); cam.lookAt(rg.X, 1.95, -0.3); rg.ready.visible = false; r.render(scene, cam); return; }
+  if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); aimCam(cam, rg.X, asp, sw * 0.5); rg.ready.visible = false; r.render(scene, cam); return; }
   cells.forEach((c, i) => {
-    const rg = rigs[i], cam = rg.cam, X = rg.X; cam.aspect = c.w / c.h; cam.fov = c.w / c.h < 0.8 ? 62 : 48; cam.updateProjectionMatrix();
-    cam.position.set(X, 1.65, 3.0); cam.lookAt(X, 1.95, -0.3);
+    const rg = rigs[i], cam = rg.cam, X = rg.X; 
     const L = lanes[i]; let sh = 0; if (L) { for (const f of fxs) if (f.i === i && f.t < 0.25) sh = 0.012 * (1 - f.t / 0.25) * Math.sin(now * 0.12); }
-    cam.position.x += sh; cam.position.y += sh * 0.7;
+    aimCam(cam, X, c.w / c.h, sh, sh * 0.7);
     rg.ready.position.set(X + START.x, START.y + Math.sin(now / 400 + i) * 0.02, START.z); rg.ready.visible = !!L && !L.over && L.cool === 0;
     if (L) for (const [b, m] of rg.balls) { m.position.set(X + b.x, b.y, b.z); m.rotation.x -= Math.hypot(b.vy, b.vz) * dt * 2.2; }
+    { const b = L && L.balls.reduce((a, q2) => (!a || q2.y > a.y ? q2 : a), null), [fl, bd] = rg.sh; fl.visible = bd.visible = false;   // the ball's shadow on the floor, and on the board as it comes near: that is what tells you how deep it is
+      if (b) { fl.visible = b.y > 0; fl.position.set(X + b.x, 0.02, b.z); fl.scale.setScalar(0.5 + b.y * 0.12); fl.material.opacity = Math.max(0.15, 0.95 - b.y * 0.25); const d = b.z + 0.585; if (d > 0 && d < 1.3 && b.y > 2.3 && b.y < 3.35 && Math.abs(b.x) < 0.7) { bd.visible = true; bd.position.set(X + b.x + 0.06 + d * 0.3, Math.min(3.2, b.y - 0.05 - d * 0.16), -0.553); bd.scale.setScalar(0.36 + d * 0.22); bd.material.opacity = 0.75 * (1 - d / 1.3); } } }
     r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, cam);
   });
   ci.draw(g, cells); g.textBaseline = 'middle'; g.font = '700 24px Impact,sans-serif'; g.textAlign = 'center';
-  fxs = fxs.filter((f) => (f.t += dt) < 0.9);
+  fxs = fxs.filter((f) => (f.t += dt) < 1.25);
   cells.forEach((c, i) => {
     const L = lanes[i]; g.strokeStyle = P[i]; g.lineWidth = 4; g.strokeRect(c.x + 2, c.y + 2, c.w - 4, c.h - 4);
-    g.fillStyle = P[i]; g.textAlign = 'left'; g.font = '700 26px Impact,sans-serif'; g.fillText(`${nameOf(i, humans)}  ${L ? L.score : 0}`, c.x + 12, c.y + 24);
-    if (L && L.streak > 1) { g.font = '700 18px Impact,sans-serif'; g.fillText(`${L.streak} IN A ROW`, c.x + 12, c.y + 48); }
-    if (L) { for (let k = 0; k < BALLS; k++) { g.fillStyle = k < L.left ? P[i] : '#3a3026'; g.beginPath(); g.arc(c.x + c.w - 16 - k * 18, c.y + 20, 6, 0, 7); g.fill(); } }
+    g.fillStyle = P[i]; g.textAlign = 'left'; g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#14100c'; g.font = '700 30px Impact,sans-serif'; const st = `${nameOf(i, humans)}  ${L ? L.score : 0}`; g.strokeText(st, c.x + 12, c.y + 24); g.fillText(st, c.x + 12, c.y + 24);
+    if (L) for (let k = 0; k < BALLS; k++) { g.fillStyle = k < L.left ? '#ff8a3d' : '#3a3026'; g.lineWidth = 3; g.beginPath(); g.arc(c.x + 20 + k * 19, c.y + 53, 6.5, 0, 7); g.stroke(); g.fill(); }
+    if (L && L.streak > 1) { g.lineWidth = 5; g.fillStyle = P[i]; g.font = '700 20px Impact,sans-serif'; g.strokeText(`${L.streak} IN A ROW`, c.x + 12, c.y + 78); g.fillText(`${L.streak} IN A ROW`, c.x + 12, c.y + 78); }
     if (L && L.over) { g.textAlign = 'center'; g.font = '700 34px Impact,sans-serif'; g.fillStyle = P[i]; g.fillText(L.paid ? `+${L.paid} TOKEN${L.paid > 1 ? 'S' : ''} BACK` : 'DONE', c.x + c.w / 2, c.y + c.h / 2); }
   });
-  for (const f of fxs) { const c = cells[f.i]; g.save(); g.globalAlpha = Math.max(0, 1 - f.t / 0.7); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283 + 0.4, d = 20 + f.t * 190 * (0.6 + (k % 3) * 0.25); g.fillStyle = ['#ffd24a', '#ff7a3d', '#fff2a0'][k % 3]; g.beginPath(); g.arc(c.x + c.w / 2 + Math.cos(a) * d, c.y + c.h * 0.34 + Math.sin(a) * d * 0.8 + f.t * 40, 5 - f.t * 4, 0, 7); g.fill(); } g.restore(); g.globalAlpha = 1 - f.t / 0.9; g.font = '700 34px Impact,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff2a0'; g.fillText(f.txt, c.x + c.w / 2, c.y + c.h * 0.3 - f.t * 40); g.globalAlpha = 1; }
+  for (const f of fxs) { const c = cells[f.i], v = new T.Vector3(rigs[f.i].X + RIM.x, RIM.y - 0.1, RIM.z).project(rigs[f.i].cam), x = c.x + (v.x + 1) / 2 * c.w, y = c.y + (1 - v.y) / 2 * c.h, big = f.clean ? 1 : 0.6, S = Math.min(1, c.h / 420);
+    g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip();
+    if (f.clean && f.t < 0.5) { const u = f.t / 0.5; g.globalAlpha = 1 - u; g.strokeStyle = '#fff2a0'; g.lineWidth = 9 * (1 - u) + 1; g.beginPath(); g.ellipse(x, y, (30 + 190 * u) * S, (12 + 90 * u) * S, 0, 0, 7); g.stroke(); }
+    g.globalAlpha = Math.max(0, 1 - f.t / 0.8); for (let k = 0; k < (f.clean ? 30 : 12); k++) { const a = k * 2.4, d = (18 + f.t * 330 * (0.5 + (k % 5) * 0.2)) * S * big; g.fillStyle = ['#ffd24a', '#ff7a3d', '#fff2a0'][k % 3]; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + f.t * f.t * 220 * S, (6 - f.t * 5) * big + 1, 0, 7); g.fill(); }
+    const hot = f.hot, life2 = hot ? 0.95 : 0.55, u = f.t / life2; if (u < 1) { const inn = Math.min(1, f.t / 0.09), out = Math.max(0, (u - 0.75) / 0.25), px = Math.min((hot ? 66 : 42) * S, c.w * (hot ? 0.15 : 0.12)) * (0.5 + 0.5 * inn + 0.25 * Math.sin(inn * 3.14)); g.globalAlpha = 1 - out; g.font = `700 ${Math.round(px)}px Impact,sans-serif`; g.textAlign = 'center'; const tw = g.measureText(f.txt).width / 2, tall = c.w < c.h * 1.2, tx = tall ? c.x + c.w - tw - 16 : Math.min(c.x + c.w - tw - 14, x + 0.30 * c.h + tw + 14), ty = (tall ? y + 0.15 * c.w + px * 0.6 : y - 0.12 * c.h) - out * 26;
+      g.translate(tx, ty); g.rotate(-0.09); g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#14100c'; g.fillStyle = hot ? '#ff8a3d' : f.clean ? '#ffd24a' : '#fff2a0'; g.strokeText(f.txt, 0, 0); g.fillText(f.txt, 0, 0); } g.restore(); }
 }
 helpLine([{ text: () => (hub ? 'PUSH THE BALL UP WITH ONE HAND' : 'DRAG UP, LET GO'), done: () => acted }], () => mode === 'play');

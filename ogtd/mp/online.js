@@ -304,6 +304,7 @@ function hud() {
   const g = mine(), them = m.p[1 - seat], vs = m.opts.kind === 'versus';
   set('gold', $('#gold'), T.fmt(g.gold));
   set('lives', $('#lives'), String(g.lives));
+  snd.warn(g.phase, g.timer, g.lives, g.startLives);                       // build-time ticks and the low-lives heartbeat for this device's lane
   set('them', $('#them'), `${them.lives}<small>${vs ? 'lives' : 'wave ' + Math.max(1, them.wave)}</small>`);
   const it = g.interest;
   set('sub', $('#sub'), vs ? `+${T.fmt(m.income[seat])} in ${Math.ceil(m.payIn)}s` : g.completed >= 55 ? '' : it.leaked.length ? 'interest locked' : !it.on ? '2% interest' : `+${Math.floor(g.gold * 0.02)} in ${Math.ceil(it.t)}s`);

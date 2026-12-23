@@ -51,10 +51,21 @@ export function faceTex(happy) { const c = document.createElement('canvas'); c.w
   g.beginPath(); g.arc(64, 78, happy ? 12 : 7, .1 * Math.PI, .9 * Math.PI); g.stroke(); g.fillStyle = 'rgba(255,120,150,.55)'; for (const x of [22, 106]) { g.beginPath(); g.ellipse(x, 76, 11, 7, 0, 0, 7); g.fill(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
 export const FIGHTERS = [{ name: 'Bun', spell: 'Moonbeam Bloom', kind: 'beam', col: 0xff8ad9, c: 0xfff0f5, a: 0xffb3c7, ears: 'long' }, { name: 'Kit', spell: 'Ember Pounce', kind: 'orb', col: 0xff9a3d, c: 0xffb86b, a: 0xff8a3d, ears: 'tri' },
   { name: 'Bruno', spell: 'Honey Quake', kind: 'rain', col: 0xffd24a, c: 0xc8946a, a: 0x8b5e3c, ears: 'round' }, { name: 'Hop', spell: 'Dew Tide', kind: 'beam', col: 0x4ad8ff, c: 0x8fe3a8, a: 0x3fb36b, ears: 'eyes' }];
+// stand-in gems: the same strong colours and outlines as the real ones (red square, green octagon, blue drop, yellow star, purple heart), so nobody learns twice
+export const GEM_COL = [0xe23b44, 0x3fae3a, 0x2f8fe8, 0xffc21a, 0x9a4be0]; const gemGeos = [];
+export function standInGeo(t) { if (gemGeos[t]) return gemGeos[t]; let g;
+  if (t === 1) { g = new T.CylinderGeometry(.5, .5, .62, 8, 1); g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 8); }
+  else if (t === 0) { g = new T.BoxGeometry(.86, .86, .62, 3, 3, 3); }
+  else { const s = new T.Shape();
+    if (t === 2) { s.moveTo(0, .5); s.bezierCurveTo(.12, .28, .4, .05, .4, -.12); s.absarc(0, -.12, .4, 0, Math.PI, true); s.bezierCurveTo(-.4, .05, -.12, .28, 0, .5); }
+    else if (t === 3) { for (let i = 0; i < 10; i++) { const r = i % 2 ? .24 : .52, a = -Math.PI / 2 + i * Math.PI / 5; i ? s.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, -Math.sin(a) * r); } s.closePath(); }
+    else { s.moveTo(0, -.46); s.bezierCurveTo(-.75, .05, -.45, .52, 0, .2); s.bezierCurveTo(.45, .52, .75, .05, 0, -.46); }
+    g = new T.ExtrudeGeometry(s, { depth: .4, bevelEnabled: true, bevelThickness: .1, bevelSize: .07, bevelSegments: 2, curveSegments: 14 }); g.center(); }
+  g.computeBoundingBox(); const sz = g.boundingBox.getSize(new T.Vector3()), k = .9 / Math.max(sz.x, sz.y); g.scale(k, k, k); gemGeos[t] = g; return g; }
 export function fighter(k, faceMats) { const F = FIGHTERS[k % 4], g = new T.Group(); const body = box(1.3, 1.1, 1.0, F.a, .3); body.position.y = .75; const head = box(1.8, 1.5, 1.5, F.c, .4); head.position.y = 2.2; g.add(body, head);
   const face = new T.Mesh(new T.PlaneGeometry(1.15, 1.15), faceMats[0]); face.position.set(0, 2.15, .76); g.add(face);
   const ear = (x, y, w, h) => { const e = box(w, h, .5, F.c, .2); e.position.set(x, y, 0); g.add(e); };
-  if (F.ears === 'long') { ear(-.5, 3.5, .5, 1.5); ear(.5, 3.5, .5, 1.5); } if (F.ears === 'tri') { ear(-.7, 3.1, .6, .6); ear(.7, 3.1, .6, .6); } if (F.ears === 'round') { ear(-.85, 3.0, .6, .6); ear(.85, 3.0, .6, .6); }
+  if (F.ears === 'long') { ear(-.5, 3.5, .5, 1.5); ear(.5, 3.5, .5, 1.5); } if (F.ears === 'tri') { for (const x of [-.65, .65]) { const e = new T.Mesh(new T.ConeGeometry(.42, 1.1, 4), new T.MeshStandardMaterial({ color: F.a, roughness: .5 })); e.position.set(x, 3.35, 0); e.rotation.y = Math.PI / 4; e.rotation.z = x < 0 ? .12 : -.12; g.add(e); } const tail = box(.5, .5, 1.4, F.a, .22); tail.position.set(0, 1.0, -1.0); tail.rotation.x = -.5; g.add(tail); const tip = box(.52, .52, .5, 0xfff2dc, .2); tip.position.set(0, 1.55, -1.55); g.add(tip); const chest = box(.8, .8, .2, 0xfff2dc, .2); chest.position.set(0, .8, .55); g.add(chest); } if (F.ears === 'round') { ear(-.85, 3.0, .6, .6); ear(.85, 3.0, .6, .6); }
   if (F.ears === 'eyes') for (const x of [-.55, .55]) { const e = new T.Mesh(new T.SphereGeometry(.38, 12, 10), new T.MeshStandardMaterial({ color: 0xffffff })); e.position.set(x, 3.1, 0); g.add(e); }
   const arm = (x) => { const a = box(.45, .9, .45, F.c, .18); a.position.set(x, .85, 0); g.add(a); return a; }; g.userData = { arms: [arm(-.95), arm(.95)], face, F };
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
@@ -64,9 +75,23 @@ export function poseFighter(ch, m, t, i, faceMats, baseY) { const u = ch.userDat
 // ---- Tripo models (puzzle/shared/models): fighters with idle/cheer/hurt clips, five faced gems. Missing files fall back to the code-made art. ----
 const FN = ['bunny', 'foxcat', 'bear', 'frog'], GN = ['red', 'green', 'blue', 'yellow', 'purple'];
 export const models = { fighters: {}, gems: {}, props: {}, ready: false };
-export async function preloadModels() { try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'); const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-    const get = async (n) => { try { return await ld.loadAsync(new URL('./models/' + n + '.glb', import.meta.url).href); } catch (e) { return null; } };
-    await Promise.all([...['counter-rock', 'garbage-bar', 'stage-meadow', 'stage-sunset', 'stage-night', 'stage-seaside'].map(async (n) => { const g = await get(n); if (g) models.props[n] = g.scene; }), ...FN.map(async (n, i) => { models.fighters[i] = await get('fighter-' + n); }), ...GN.map(async (n, i) => { const g = await get('gem-' + n); if (g) { const bb = new T.Box3().setFromObject(g.scene), sz = bb.getSize(new T.Vector3()), s = .92 / Math.max(sz.x, sz.y); g.scene.scale.setScalar(s); const c = bb.getCenter(new T.Vector3()); const w = new T.Group(); g.scene.position.set(-c.x * s, -c.y * s, -c.z * s); w.add(g.scene); w.traverse(o => { if (o.isMesh) o.castShadow = true; }); models.gems[i] = w; } })]); } catch (e) {} models.ready = true; }
+// Loading is split so a round never waits for art: the code-made stand-ins (flat gems, simple fighters, painted backdrop) play at once,
+// preloadCore() then brings in the gems, two fighters, ONE stage and the two rock props, and preloadRest() the other fighters and stages once idle.
+// Whoever loads models registers with onModels(cb) and swaps the real art in (cb runs after each batch).
+const STAGES = ['stage-meadow', 'stage-sunset', 'stage-night', 'stage-seaside'], listeners = [];
+export const onModels = (cb) => { listeners.push(cb); if (models.ready) cb(); };
+let gltf = null, pending = {};
+async function loader() { if (!gltf) gltf = (async () => { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'); const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); return ld; })(); return gltf; }
+async function get(n) { try { return await (await loader()).loadAsync(new URL('./models/' + n + '.glb', import.meta.url).href); } catch (e) { return null; } }
+function loadPart(key, fn) { return pending[key] || (pending[key] = fn()); }
+const gemPart = () => loadPart('gems', () => Promise.all(GN.map(async (n, i) => { const g = await get('gem-' + n); if (g) { const bb = new T.Box3().setFromObject(g.scene), sz = bb.getSize(new T.Vector3()), s = .92 / Math.max(sz.x, sz.y); g.scene.scale.setScalar(s); const c = bb.getCenter(new T.Vector3()); const w = new T.Group(); g.scene.position.set(-c.x * s, -c.y * s, -c.z * s); w.add(g.scene); w.traverse(o => { if (o.isMesh) o.castShadow = true; }); models.gems[i] = w; } })));
+const fighterPart = (k) => loadPart('f' + k, async () => { models.fighters[k] = await get('fighter-' + FN[k]); });
+const propPart = (n) => loadPart('p' + n, async () => { const g = await get(n); if (g) models.props[n] = g.scene; });
+const fire = () => { for (const cb of listeners) { try { cb(); } catch (e) {} } };
+export async function preloadCore(stageIdx = 0) { try { await Promise.all([gemPart(), fighterPart(0), fighterPart(1), propPart('counter-rock'), propPart('garbage-bar'), propPart(STAGES[stageIdx % 4])]); } catch (e) {} models.ready = true; fire(); }
+export async function preloadRest() { try { await Promise.all([fighterPart(2), fighterPart(3), ...STAGES.map(propPart)]); } catch (e) {} models.full = true; fire(); }
+export async function preloadFighters() { try { await Promise.all([0, 1, 2, 3].map(fighterPart)); } catch (e) {} fire(); }
+export async function preloadModels() { await preloadCore(0); await preloadRest(); }
 // fit a prop to a w x h x d box (stretches), cloned with its own clipped materials
 export function propFit(name, w, h, d, planes) { const t = models.props[name]; if (!t) return null; const m = t.clone(true); const bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3()); const g = new T.Group(); m.position.set(-c.x, -c.y, -c.z); const k = new T.Group(); k.add(m); k.scale.set(w / sz.x, h / sz.y, d / sz.z); g.add(k);
   g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); if (planes) o.material.clippingPlanes = planes; o.castShadow = true; } }); return g; }

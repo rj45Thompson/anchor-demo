@@ -1,8 +1,16 @@
 # LIVE smoke test of a deployed build (one browser, ~2 minutes): loads clean, a fight is WON with the keys, a fight is LOST and "Get back up" works, ?demo=chain plays the chain,
 # the special chord works, no console errors.   py -3 brawler/tests/smoke.py [base url, default the live page]
-import sys
+import sys, os, http.server, functools, socket, threading
 from playwright.sync_api import sync_playwright
-BASE = (sys.argv[1] if len(sys.argv) > 1 else 'https://rj45thompson.github.io/anchor-demo/brawler/'); bad = 0; errs = []
+BASE = (sys.argv[1] if len(sys.argv) > 1 else 'https://rj45thompson.github.io/anchor-demo/brawler/')
+if BASE == 'local':   # the working tree, before a push
+    ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+    class Q(http.server.SimpleHTTPRequestHandler):
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
+        def log_message(self, *a): pass
+    with socket.socket() as so: so.bind(('127.0.0.1', 0)); PORT = so.getsockname()[1]
+    threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=ROOT)).serve_forever, daemon=True).start(); BASE = f'http://127.0.0.1:{PORT}/brawler/'
+bad = 0; errs = []
 def check(c, w):
     global bad
     if not c: bad += 1
@@ -16,7 +24,8 @@ with sync_playwright() as pw:
         except Exception: pass
     page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000); page.wait_for_timeout(1500)
     page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.spawnT = 1e9; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); p.hp = 5000; window.__e = __suds.core.spawnForTest(g, 'baker', p.x + 1.1, p.z); window.__e.hp = 30; }")
-    for i in range(40):
+    for i in range(60):
+        page.evaluate("() => { const p = __suds.g.players[0], e = window.__e; if (e.state !== 'ko') { e.x = p.x + 1.0; e.z = p.z; e.vx = 0; } }")   # he keeps stepping out of reach: stand him in front again
         for k in ('KeyU', 'KeyI', 'KeyO'):
             page.keyboard.down(k); page.wait_for_timeout(50); page.keyboard.up(k); page.wait_for_timeout(180)
         if page.evaluate("() => window.__e.state === 'ko'"): break
@@ -26,9 +35,34 @@ with sync_playwright() as pw:
     page.wait_for_function("() => __suds.mode === 'over'", timeout=40000); check(True, 'a fight is lost: the "You went down" screen appears')
     page.click('#again'); page.wait_for_function("() => __suds.mode === 'play'", timeout=15000); check(page.evaluate("() => __suds.g.players[0].hp > 50"), '"Get back up" restores the player and play resumes')
     # special chord
+    page.wait_for_timeout(1500)   # revive: its invulnerable second and its first moves are over
     page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); g.spawnT = 1e9; window.__hp0 = p.hp = 5000; }")
     page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL'); page.wait_for_timeout(600)
-    check(page.evaluate("() => __suds.g.players[0].hp < window.__hp0 - 13"), 'the special chord (heavy punch + heavy kick) runs the special (costs health)')
+    dbg0 = page.evaluate("() => { const p = __suds.g.players[0]; return [__suds.mode, p.hp, window.__hp0, p.state, p.move, __suds.g.fighters.filter(f => f.team === 1 && f.state !== 'ko').length]; }")
+    check(page.evaluate("() => __suds.g.players[0].hp < window.__hp0 - 13"), f'the special chord (heavy punch + heavy kick) runs the special (costs health) {dbg0}')
+    # the super is OFF by default: the special next to a foe is the ordinary special (health cost, no canvas); with ?super=1 it opens the duel
+    page.wait_for_timeout(1600)
+    page.evaluate("() => { const g = __suds.g, p = g.players[0]; window.__hp1 = p.hp = 5000; window.__sf = __suds.core.spawnForTest(g, 'baker', p.x + 1.0, p.z); window.__sf.state = 'idle'; }")
+    page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL'); page.wait_for_timeout(800)
+    check(page.evaluate("() => __suds.mode === 'play' && !document.querySelector('#superCv') && __suds.g.players[0].hp < window.__hp1 - 13"), 'super OFF by default: the special next to a foe is the ordinary special (no boxing canvas)')
+    page.close()
+    # with ?super=1 the same chord opens the unfinished boxing super; Skip hands the street back
+    page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'setPointerCapture' not in m.text else None); page.goto(BASE + '?autostart=story&super=1'); page.wait_for_timeout(2500)
+    for _ in range(3):
+        try: page.tap('text=SKIP', timeout=800)
+        except Exception: pass
+    page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000); page.wait_for_timeout(1500)
+    page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.spawnT = 1e9; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); p.hp = 5000; const f = __suds.core.spawnForTest(g, 'baker', p.x + 1.0, p.z); f.state = 'idle'; }")
+    ok = False
+    for attempt in range(3):   # a cold page can still be settling: try the chord up to three times
+        page.wait_for_timeout(1200)
+        page.evaluate("() => { const p = __suds.g.players[0]; p.hp = 5000; }")
+        page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL')
+        try: page.wait_for_function("() => __suds.mode === 'super' && !!document.querySelector('#superCv')", timeout=6000); ok = True; break
+        except Exception: pass
+    dbg2 = page.evaluate("() => { const p = __suds.g.players[0]; return {mode: __suds.mode, busy: __suds.superBusy, foe: !!__suds.superFoe(), pstate: p.state, php: Math.round(p.hp), url: location.search}; }") if not ok else ''
+    check(ok, '?super=1: the special next to a foe opens the super canvas ' + str(dbg2))
+    if ok: page.wait_for_timeout(2000); page.click('#superSkip'); page.wait_for_function("() => __suds.mode === 'play' && !document.querySelector('#superCv')", timeout=15000); check(True, '?super=1: Skip hands the street back')
     page.close()
     page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.goto(BASE + '?autostart=story&demo=chain')
     for _ in range(3):

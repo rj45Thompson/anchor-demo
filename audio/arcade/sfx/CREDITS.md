@@ -16,7 +16,7 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | whomp-4.mp3 | 0.52 | -21.0 | -2.2 | Kenney (CC0): footstep_wood_002.ogg; Kenney (CC0): impactSoft_heavy_000.ogg |
 | gold-1.mp3 | 1.40 | -19.1 | -3.1 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Success 2a.wav; coin_1.ogg; coin_2.ogg |
 | gold-2.mp3 | 0.64 | -19.7 | -3.3 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Menu Confirm.wav; coin_2.ogg |
-| wrong-1.mp3 | 1.13 | -18.0 | -3.2 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; NenadSimic_-_Muffled_Distant_Explosion.wav |
+| wrong-1.mp3 | 1.13 | -18.0 | -3.2 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0244_explosion_009_01.wav (low-passed; replaced an unlicensed clip, 12-22) |
 | wrong-2.mp3 | 2.30 | -18.0 | -6.7 | Sonniss GDC 2019: 3maze - IMPACTUS/mixed_impact_013.wav; Kenney (CC0): metalPot1.ogg |
 | dink-1.mp3 | 1.12 | -22.0 | -5.6 | Kenney (CC0): metalClick.ogg; Kenney (CC0): metalPot1.ogg |
 | dink-2.mp3 | 1.00 | -22.0 | -5.6 | Kenney (CC0): metalClick.ogg; Kenney (CC0): metalPot1.ogg |
@@ -37,8 +37,10 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | grab-1.mp3 | 0.90 | -22.4 | -2.2 | Sonniss GDC 2019: InspectorJ - UI - Mechanical/UI_Mechanical_Confirm_04_FX.wav; Kenney (CC0): metalClick.ogg |
 | cheer-1.mp3 | 2.60 | -22.0 | -5.7 | crowd_cheer.wav |
 | win-1.mp3 | 2.31 | -17.7 | -2.0 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Success 2a.wav; coin_1.ogg; coin_2.ogg; crowd_cheer.wav |
-| lose-1.mp3 | 2.33 | -19.5 | -2.2 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; NenadSimic_-_Muffled_Distant_Explosion.wav |
+| lose-1.mp3 | 2.33 | -19.5 | -2.2 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0244_explosion_009_01.wav (low-passed; replaced an unlicensed clip, 12-22) |
 | streak-1.mp3 | 1.00 | -20.0 | -5.1 | Sonniss GDC 2019: Chris Logsdon - Sci-Fi SFX Pack/Misc_TechRise.wav; coin_2.ogg |
 | ui-1.mp3 | 0.01 | -27.0 | -2.1 | Kenney (CC0): click_002.ogg |
 | ui-2.mp3 | 0.01 | -26.7 | -2.3 | Kenney (CC0): click_002.ogg |
 | ui-3.mp3 | 0.01 | -27.1 | -2.2 | Kenney (CC0): click_002.ogg |
+
+Extra takes (gold-3/4, wrong-3/4, streak-2/3, grab-2/3, cheer-2, win-2, lose-2): pitch, filter and short-echo variants of the takes above, made by audio/arcade/tools/make_variants.py (own processing, same sources).

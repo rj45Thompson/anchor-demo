@@ -4,10 +4,12 @@
 // A rule may push {type, ...} objects onto state.events; the view/audio drain them.
 import { mulberry32 } from './rng.js';
 export const FIXED_DT = 1 / 60;
-export function newMatch(rules, { seed = 1, seats = ['human', 'cpu'], short = false } = {}) {
-  const rng = mulberry32(seed), cfg = { seed, seats, players: seats.length, short, rng };
+export function newMatch(rules, { seed = 1, seats = ['human', 'cpu'], short = false, level = 0, warmup = 0 } = {}) {
+  const rng = mulberry32(seed), cfg = { seed, seats, players: seats.length, short, rng, level };
   const state = rules.init(cfg); state.events ||= [];
-  return { rules, rng, seats, seed, short, state, t: 0, steps: 0, over: false };
+  const m = { rules, rng, seats, seed, short, state, t: 0, steps: 0, over: false };
+  for (let i = 0; i < warmup * 60 && !m.over; i++) { stepMatch(m, null); state.events.length = 0; }   // attract mode starts a few moments in
+  return m;
 }
 export function stepMatch(m, humanInputs, dt = FIXED_DT) {
   if (m.over) return m;

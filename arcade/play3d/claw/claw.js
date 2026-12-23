@@ -41,6 +41,8 @@ slab(0.008, LIP, (ZF - HOLE.z0) / 2, HOLE.x1, FLOOR + LIP, (ZF + HOLE.z0) / 2); 
 const lipM = new T.MeshPhysicalMaterial({color: 0x8ff3ff, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false});
 for (const [w, d, x, z] of [[0.012, ZF - HOLE.z0, HOLE.x1, (ZF + HOLE.z0) / 2], [HOLE.x1 + X, 0.012, (HOLE.x1 - X) / 2, HOLE.z0]]) { const m = new T.Mesh(new T.BoxGeometry(w, LIP * 2, d), lipM); m.position.set(x, FLOOR + LIP, z); scene.add(m); }
 const dark = new T.Mesh(new T.PlaneGeometry(HOLE.x1 + X, ZF - HOLE.z0), new T.MeshBasicMaterial({color: 0x07030a})); dark.rotation.x = -Math.PI / 2; dark.position.set((HOLE.x1 - X) / 2, FLOOR + 0.004, (ZF + HOLE.z0) / 2); scene.add(dark);
+const SEED = +new URLSearchParams(location.search).get('seed') >>> 0; let rs = SEED;   // ?seed=N deals the same pile to a friend (Grab Night's challenge)
+const rnd = SEED ? () => ((rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296) : Math.random;
 const prizes = [];
 let secretSrc = null;   // the shiny one's model, loaded the first time one is dealt in
 function addPrize(k, x, y, z) {
@@ -49,12 +51,12 @@ function addPrize(k, x, y, z) {
   const b = new C.Body({mass: 0.25, material: mat, linearDamping: 0.12, angularDamping: 0.35, sleepSpeedLimit: 0.04});
   const R = Math.min(s.x, s.y, s.z) * 0.5 + 0.012;
   b.addShape(new C.Sphere(R), new C.Vec3(0, -s.y / 2 + R, 0)); b.addShape(new C.Sphere(R * 0.82), new C.Vec3(0, s.y / 2 - R * 0.82, 0));
-  b.position.set(x, y, z); b.quaternion.setFromEuler((Math.random() - 0.5) * 1.6, Math.random() * 6.28, (Math.random() - 0.5) * 1.6); world.addBody(b);
+  b.position.set(x, y, z); b.quaternion.setFromEuler((rnd() - 0.5) * 1.6, rnd() * 6.28, (rnd() - 0.5) * 1.6); world.addBody(b);
   prizes.push({k, o, b, p: k < 0 ? SECRET : PRIZES[k], name: (k < 0 ? SECRET : PRIZES[k]).name});
 }
 const SPREAD = 1.2, PM = 0.1 - 0.035;   // the pile is spread 20% wider than the first cut (grader: a packed heap with no clear target): a margin of 6.5 cm, and no two prizes dealt closer than 11 cm
 const dealt = [];
-for (let i = 0; i < 16; i++) { let x, z, n = 0; do { x = -X + PM + Math.random() * (2 * X - 2 * PM); z = ZB + PM + Math.random() * (ZF - ZB - 2 * PM); n++; } while ((x < HOLE.x1 + 0.12 && z > HOLE.z0 - 0.12) || (n < 80 && dealt.some((d) => Math.hypot(d[0] - x, d[1] - z) < 0.11 * SPREAD * (1 - n / 100)))); dealt.push([x, z]); addPrize(i % kinds.length, x, FLOOR + 0.14 + Math.floor(i / 8) * 0.2, z); }
+for (let i = 0; i < 16; i++) { let x, z, n = 0; do { x = -X + PM + rnd() * (2 * X - 2 * PM); z = ZB + PM + rnd() * (ZF - ZB - 2 * PM); n++; } while ((x < HOLE.x1 + 0.12 && z > HOLE.z0 - 0.12) || (n < 80 && dealt.some((d) => Math.hypot(d[0] - x, d[1] - z) < 0.11 * SPREAD * (1 - n / 100)))); dealt.push([x, z]); addPrize(i % kinds.length, x, FLOOR + 0.14 + Math.floor(i / 8) * 0.2, z); }
 for (let i = 0; i < 240; i++) world.step(1 / 60);
 for (const p of prizes) if (p.b.position.y < FLOOR) { p.b.position.set(0.18, FLOOR + 0.35, -0.15); p.b.velocity.setZero(); p.b.wakeUp(); }
 for (let i = 0; i < 120; i++) world.step(1 / 60);

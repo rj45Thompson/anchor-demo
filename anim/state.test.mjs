@@ -9,7 +9,7 @@ function run(m, secs, inp) { for (let t = 0; t < secs; t += 1 / 60) { m.update(1
 for (const v of [1.109, 2.2, 3.225]) {
   const a = stub(), m = new Machine(a, G); run(m, 1, {mode: 'walk', speed: v, t: 0}); const p0 = m.phase; run(m, 0.5, {mode: 'walk', speed: v, t: 0});
   const cyc = (((m.phase - p0) + 1) % 1) * 2, w = (v - 1.109) / (3.225 - 1.109), stride = (1 - w) * 1.109 * 1.2667 + w * 3.225 * 0.8;
-  check(Math.abs(cyc - v / stride) < 0.06, `at ${v} m/s the feet make ${cyc.toFixed(2)} cycles a second (want ${(v / stride).toFixed(2)})`);
+  const sk = G.states.loco.strideScale || 1; check(Math.abs(cyc - v / (stride * sk)) < 0.06, `at ${v} m/s the feet make ${cyc.toFixed(2)} cycles a second (want ${(v / (stride * sk)).toFixed(2)})`);
 }
 { const a = stub(), m = new Machine(a, G); run(m, 1, {mode: 'walk', speed: 2.2, t: 0});
   const names = a.tracks.map((k) => k.clip.name); check(names.includes('walk') && names.includes('run'), `between walk and run both captures are playing (${names})`); }

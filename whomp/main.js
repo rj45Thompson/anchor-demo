@@ -6,6 +6,7 @@ import { CamSetup, FakeSource, cursor, plate } from '../gameui/camsetup.js';
 import { beep, noise, jingle, thunk, cue, music } from '../audio/arcade/api.js';
 import { shake, damp, fitFov, distToFit } from '../camkit/camkit.js';
 import { helpLine } from '../gameui/helpline.js';
+import { friend } from '../gameui/friend.js';
 import { again } from '../gameui/again.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, ROUND, HOLES, level } from './core.js';
@@ -63,7 +64,7 @@ for (let i = 0; i < 4; i++) {
   rigs.push({ X, root, moles, holes, mallet, pivot, swing: null, stars, cam: new T.PerspectiveCamera(48, 1, 0.1, 100), shake: 0, flash: 0, hp: Array.from({ length: HOLES }, () => ({ rise: 0, sink: 0, squash: 0 })) });
 }
 let W = 0, H = 0, mode = 'menu', n = 1, lanes = [], t = 0, hub = null, lock = null, cur = [], fx = [], cells = [], over = null;
-const best = +localStorage.getItem('whomp-best') || 0; $('best').textContent = best ? `BEST LANE: ${best}` : '';
+let best = +localStorage.getItem('whomp-best') || 0; $('best').textContent = best ? `BEST LANE: ${best}` : '';
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; r.setPixelRatio(d); r.setSize(W, H, false); hud.width = W * d; hud.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); }
 function layout() {
   const cols = n === 1 ? 1 : n === 2 ? (W > H ? 2 : 1) : n === 3 ? (W > H ? 3 : 2) : (W > H ? 4 : 2), rows = Math.ceil(n / cols), cw = W / cols, ch = H / rows; cells = [];
@@ -83,11 +84,12 @@ function holeXY(i, k) {
   const x = (v3.x * 0.5 + 0.5) * c.w, y = (-v3.y * 0.5 + 0.5) * c.h; v3.set(rigs[i].X + p.x + 0.7, 0.15, p.z).project(cam);
   return { x: c.x + x, y: c.y + y, r: Math.abs((v3.x * 0.5 + 0.5) * c.w - x) };
 }
+const pal = friend('whomp', 'Whomp Hollow'); let seed = 1;
 let humans = 1, bots = [], demoT = 0, ci = new CountIn(q.get('demo') || q.get('seed'));
 function start(players, h, l) {
   music('play'); again(false);
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 0.6 + Math.random() * 0.6, k: i - humans })); hub = h; lock = l; mode = 'play'; t = 0; over = null; fx = []; ci.start();
-  const seed = +q.get('seed') || (Math.random() * 1e9) | 0; lanes = Array.from({ length: n }, () => new Lane(seed));
+  seed = +q.get('seed') || pal.seed(1 + ((Math.random() * 1e9) | 0)); lanes = Array.from({ length: n }, () => new Lane(seed));
   cur = Array.from({ length: n }, () => ({ l: { x: .5, y: .5, px: .5, py: .5, v: 0 }, r: { x: .5, y: .5, px: .5, py: .5, v: 0 } }));
   for (const rg of rigs) { rg.hp.forEach((h) => { h.rise = 0; h.sink = 0; h.squash = 0; }); rg.shake = 0; rg.flash = 0; }
   $('menu').hidden = true; $('pause').hidden = false; layout();
@@ -141,7 +143,7 @@ function frame(now) {
   if (mode === 'play') {
     const cdOn = ci.tick(dt);
     if (!cdOn) { t += dt; botTick(dt); } if (q.get('demo') === 'hit' && lanes[0] && (demoT -= dt) < 0) { demoT = 1.1; const k = [...lanes[0].holes.keys()].find((k) => { const h = lanes[0].holes[k]; return h && !h.hit && h.age > 0.45 && h.kind !== 'decoy'; }); if (k !== undefined) strike(0, k); } if (hub) hands(dt, now); if (!cdOn) for (const L of lanes) L.update(dt, t);
-    if (t >= (+q.get('round') || ROUND)) { mode = 'over'; music('menu'); again(true, { cam: !!hub, n: humans }); cue('cheer'); over = lanes.map((L) => L.score); const b = Math.max(...over); if (b > best) localStorage.setItem('whomp-best', b); jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? winner(over, humans) : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   ') : (b > best ? 'NEW BEST!' : `BEST: ${Math.max(b, best)}`); $('pause').hidden = true; }
+    if (t >= (+q.get('round') || ROUND)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); over = lanes.map((L) => L.score); const b = Math.max(...over); const top = Math.max(...over.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('whomp-best', top); } jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? winner(over, humans) : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   ') : (fresh ? 'NEW BEST!' : `BEST: ${best}`); const v = pal.over(row, { score: Math.max(...over.slice(0, humans)), seed, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; } $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }

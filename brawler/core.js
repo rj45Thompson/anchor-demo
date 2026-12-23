@@ -18,6 +18,7 @@ export const MOVES = {
   headbutt:{a: 0.16, b: 0.28, dur: 0.55, dmg: 9,  reach: 1.3,  stat: 'strength', kb: 3},
   hook:    {a: 0.15, b: 0.27, dur: 0.50, dmg: 11, reach: 1.3,  stat: 'punch', kb: 3},
   body:    {a: 0.11, b: 0.22, dur: 0.38, dmg: 8,  reach: 1.3,  stat: 'punch', kb: 2},
+  burst:   {a: 0.05, b: 0.16, dur: 0.38, dmg: 4,  reach: 1.7,  stat: 'strength', kb: 8, both: true},   // the defensive special: invulnerable, throws everybody around you back
   heavykick:{a: 0.30, b: 0.44, dur: 0.78, dmg: 19, reach: 1.65, stat: 'kick', kb: 7, down: true},   // the strong kick: slow, long reach, knocks them down
   front:   {a: 0.09, b: 0.18, dur: 0.38, dmg: 11, reach: 1.6,  stat: 'kick',  kb: 6},
   jumpkick:{a: 0.1, b: 0.40, dur: 0.50, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
@@ -624,6 +625,7 @@ function act(g, f, inp) {
     }
     if (b.k === 'special' && !f.hold && f.held == null) {   // everybody has one; a book teaches a better one
       const cost = 14;
+      if (f.hp > cost && inp.block && f.player >= 0) { f.hp -= cost; f.grey = (f.grey || 0) + cost; startMove(g, f, 'burst'); f.inv = Math.max(f.inv, 0.42); g.events.push({type: 'burst', x: f.x, z: f.z, id: f.id}); return; }   // special while blocking: a defensive burst
       if (f.hp > cost) { f.hp -= cost; f.grey = (f.grey || 0) + cost; startMove(g, f, usable(f, f.special || 'spin')); return; }
       g.events.push({type: 'tired', x: f.x, z: f.z});
     }
@@ -677,7 +679,7 @@ function think(g, f, dt) {
     goal.patience -= dt;
     const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : reachOf(f, goal.move) * 0.95);
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
-    if (inRange && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < 1 && g.t - (g.foeAtkAt ?? -9) > 0.7)) {   // the gang takes turns: one at a time, 0.7 s apart (bosses may overlap one)
+    if (inRange && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
       f.face = dx < 0 ? -1 : 1; f.goal = null;
       if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = JUMP.foeKick; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
       else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; g.foeAtkAt = g.t; }

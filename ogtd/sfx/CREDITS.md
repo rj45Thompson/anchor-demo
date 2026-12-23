@@ -27,3 +27,5 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | surface-1.mp3 | 0.51 | -17.5 | -2.2 | Sonniss GDC 2019: L.A. Sounds - Transition Movement Pack 002/Whoosh Vacuum Movement Medium.wav; Sonniss GDC 2019: Sound Spark LLC – Gore/Smash_Gore_Juicy_Smash_07.wav |
 | flap-1.mp3 | 0.35 | -17.0 | -3.1 | Sonniss GDC 2019: L.A. Sounds - Transition Movement Pack 002/Power Whoosh Large 05.wav |
 | bossfall-1.mp3 | 2.45 | -22.1 | -1.8 | Sonniss GDC 2019: 344 Audio - Low Frequency Elements/Explosive Hit 10 Filtered, Low End.wav; Sonniss GDC 2019: Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav; Sonniss GDC 2019: Sound Spark LLC – Gore/Smash_Gore_Juicy_Smash_07.wav |
+
+Variants bow/cannon/hit/boom v-1..3: processed (pitch, filter, short echo) from the CC0 recordings in ogtd/assets/sound (see ../ASSETS.md) by audio/tools/make_ogtd_variants.py. Own processing, no other sources.

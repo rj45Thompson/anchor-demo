@@ -182,6 +182,7 @@ addEventListener('pointerdown', () => { const s = screenSeat(); if (state === 'l
 function pause(on) {
   if (state !== 'play') return;
   paused = on;
+  if (on) snd.warn('break', 99, 1, 1);                                   // a pause is silent: no ticks, no heartbeat
   if (!on) return closeModal();
   const p = openModal('pause');
   p.append(el('h2', '', 'Paused'));
@@ -296,6 +297,7 @@ function overlay(x, { ring, quad }) {
 function set(k, node, html) { if (sig[k] !== html) { sig[k] = html; node.innerHTML = html; } }
 function hud() {
   const g = c.g, st = $('#cstats'), q = (s) => st.querySelector(s);
+  snd.warn(g.phase, g.timer, g.lives, g.startLives);                      // build-time ticks and the low-lives heartbeat (shared lives)
   set('gold', q('.gold b'), T.fmt(g.gold)); set('lives', q('.lives b'), String(g.lives));
   const nextN = g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave);
   set('wave', q('.wave b'), nextN > g.last ? 'Boss ' + (nextN - g.last) : `${Math.min(g.last, nextN)}/${g.last}`);

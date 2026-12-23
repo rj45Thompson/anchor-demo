@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'; import { playMany, play } from '../../k
 assert.ok(stable([0, 0.2, 0.4]) && !stable([0, 1.5, 3]) && margin([0, 0]) === 0, 'overhang maths');
 const mk = (tol, lead = 0) => ({ ...rules, init: (c) => ({ ...rules.init(c), tol, lead }) });
 const run = (r, n = 150) => playMany(r, n, { seats: ['cpu'], maxSteps: 60 * 900, seed: 300 });
-const beginner = run(mk(0.41)), good = run(mk(0.15, 0.66)), pro = run(mk(0.07, 0.66));
+const beginner = run(mk(0.41)), good = run(mk(0.15, 0.6)), pro = run(mk(0.07, 0.6));
 console.log('beginner-ish (aims, no lead)', beginner.avgSeconds.toFixed(0), 's  good', good.avgSeconds.toFixed(0), 's  pro', pro.avgSeconds.toFixed(0), 's');
 assert.ok(beginner.avgSeconds > 20 && beginner.avgSeconds < 45, 'a beginner round is 25-40 s: ' + beginner.avgSeconds); assert.ok(good.avgSeconds >= 60, 'a good player lasts 60+ s: ' + good.avgSeconds); assert.ok(pro.avgSeconds > good.avgSeconds, 'skill pays'); assert.equal(beginner.stuck + good.stuck, 0);
 for (const n of [2, 4]) { const r = playMany(rules, 1500, { seats: Array(n).fill('cpu'), seed: 700 }); console.log(n + ' seats wins', r.wins.map((w) => w.toFixed(2)).join('/'), 'avg', r.avgSeconds.toFixed(0) + 's'); assert.equal(r.stuck, 0); r.wins.forEach((w) => assert.ok(Math.abs(w - 1 / n) < 0.05, 'seat shares: ' + r.wins)); }

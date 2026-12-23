@@ -20,7 +20,7 @@ for (const [label, THREE] of [['r128', r128], ['module', rNew]]) {
   const make = () => {
     const sk = makeSkeleton(THREE, { height: 1.78 }), root = new THREE.Group();
     root.add(sk.root);
-    return new Actor(THREE, root, clips);
+    return new Actor(THREE, root, clips, { seed: 1 });
   };
 
   ok('every clip decodes and poses a skeleton without NaN', () => {
@@ -118,6 +118,72 @@ for (const [label, THREE] of [['r128', r128], ['module', rNew]]) {
     assert.ok(a.bones.LeftArm.scale.x < 0.01);
     a.reset();
     assert.equal(a.bones.LeftArm.scale.x, 1);
+  });
+
+
+  // ---- AAA_STANDARD wave 1 (M01 M02 M03 M07 M08 M09): each of these fails if the feature is switched off or broken
+  const yawOf = (v) => Math.atan2(v.x, v.z), wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  const hipYaw = (a) => yawOf(a.where('LeftUpLeg').sub(a.where('RightUpLeg')));        // the left axis: its yaw is the body's yaw plus a quarter turn
+  const chestYaw = (a) => yawOf(a.where('LeftArm').sub(a.where('RightArm')));
+  const headYaw = (a) => yawOf(a.point('face').sub(a.where('Head')));
+
+  ok('M01 a change of clip does not pop: no jump at the switch, also when interrupted', () => {
+    const names = ['LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'Head'], at = (a) => names.map((n) => a.where(n).clone());
+    const jump = (opts, interrupt) => {
+      const a = make(); a.play('guard'); run(a, 0.6);
+      if (interrupt) { a.play('kick_roundhouse', opts); run(a, 3 * DT); }
+      const before = at(a); a.play(interrupt ? 'block_high' : 'kick_roundhouse', opts); a.update(DT); const now = at(a);
+      return Math.max(...now.map((p, k) => p.distanceTo(before[k])));   // how far anything moved in the one frame that holds the switch
+    };
+    const hard = jump({ fade: 0, cross: true }), soft = jump({ fade: 0.12 });
+    assert.ok(hard > 0.05, 'a hard cut has to jump for this test to mean anything: ' + hard.toFixed(3));
+    assert.ok(soft < hard * 0.6, `inertialised: ${soft.toFixed(3)} in the switch frame, hard cut ${hard.toFixed(3)}`);
+    const hardI = jump({ fade: 0, cross: true }, true), softI = jump({ fade: 0.12 }, true);
+    assert.ok(softI < hardI * 0.7, `interrupted: ${softI.toFixed(3)} vs hard cut ${hardI.toFixed(3)}`);
+  });
+
+  ok('M02 turning takes time: head leads, then chest, then hips; never one frame; ends facing the new way', () => {
+    const a = make(); a.play('guard'); run(a, 0.6); const h0 = headYaw(a), p0 = hipYaw(a);
+    a.root.rotation.y = Math.PI;                                  // the game flips the facing
+    a.update(DT); let maxStep = 0, last = headYaw(a), early = null;
+    for (let i = 2; i <= 30; i++) {
+      a.update(DT); const h = headYaw(a); maxStep = Math.max(maxStep, Math.abs(wrap(h - last))); last = h;
+      if (i === 5) early = { head: Math.abs(wrap(a._turn.y[0] - Math.PI)), chest: Math.abs(wrap(a._turn.y[1] - Math.PI)), hips: Math.abs(wrap(a._turn.y[2] - Math.PI)), hipsSeen: Math.abs(wrap(hipYaw(a) - Math.PI)) };
+    }
+    assert.ok(maxStep < 0.45, 'the head turned ' + maxStep.toFixed(2) + ' rad in one frame');
+    assert.ok(early.head < early.chest && early.chest < early.hips && early.hipsSeen > 0.3, `at 4 frames the head is ahead of the chest, the chest of the hips (${JSON.stringify(early)})`);
+    run(a, 0.5);
+    assert.ok(Math.abs(wrap(headYaw(a) - h0 - Math.PI)) < 0.15 && Math.abs(wrap(hipYaw(a) - p0 - Math.PI)) < 0.15, `after half a second it faces the new way (head ${wrap(headYaw(a) - h0).toFixed(2)}, hips ${wrap(hipYaw(a) - p0).toFixed(2)})`);
+  });
+
+  ok('M03 weight in speed: the body leans into a run, and rocks back into the stop', () => {
+    const a = make(); a.play('guard'); run(a, 0.4);
+    const lean = () => a.where('Head').sub(a.where('Hips')).dot(new THREE.Vector3(0, 0, 1));
+    const rest = lean();
+    for (let i = 0; i < 90; i++) { a.root.position.z += 3 * DT; a.update(DT); }   // 3 units a second along the way it faces
+    const run1 = lean();
+    assert.ok(run1 > rest + 0.015, `head ${(run1 - rest).toFixed(3)} ahead of its rest line at speed`);
+    let back = 0; for (let i = 0; i < 20; i++) { a.update(DT); back = Math.min(back, lean() - rest); }
+    assert.ok(back < -0.003 || lean() - rest < run1 - rest, 'and it comes back (rocks) when the root stops');
+  });
+
+  ok('M07 the head follows a target within range and lets go when told', () => {
+    const a = make(); a.play('guard'); run(a, 0.5); const h0 = headYaw(a), p0 = hipYaw(a);
+    a.life.lookAt({ x: 5, y: 1.7, z: 0 });                       // the foe stands to the side
+    run(a, 0.6);
+    assert.ok(Math.abs(wrap(headYaw(a) - h0)) > 0.6, 'head yaw moved ' + wrap(headYaw(a) - h0).toFixed(2));
+    assert.ok(Math.abs(wrap(hipYaw(a) - p0)) < 0.2 && Math.abs(wrap(headYaw(a) - h0)) > 2 * Math.abs(wrap(hipYaw(a) - p0)), 'the hips did not follow');
+    a.life.lookAt(null); run(a, 0.8);
+    assert.ok(Math.abs(wrap(headYaw(a) - h0)) < 0.15, 'and it comes back');
+  });
+
+  ok('M08 idle is alive (breathing moves the chest) and M09 two actors are not in step', () => {
+    const a = make(), b = new Actor(THREE, (() => { const r = new THREE.Group(); r.add(makeSkeleton(THREE, { height: 1.78 }).root); return r; })(), clips, { seed: 77 });
+    for (const x of [a, b]) x.play('guard_still');
+    let lo = 1e9, hi = -1e9, diff = 0;
+    for (let i = 0; i < 60 * 6; i++) { a.update(DT); b.update(DT); const y = a.where('Spine2').y; lo = Math.min(lo, y); hi = Math.max(hi, y); diff = Math.max(diff, a.where('Spine2').distanceTo(b.where('Spine2'))); }
+    assert.ok(hi - lo > 0.0008, 'chest rises and falls ' + (hi - lo).toFixed(4));
+    assert.ok(diff > 0.0008, 'a second actor with another seed breathes out of step: ' + diff.toFixed(4));
   });
 
   ok('mirror throws the jab with the other hand', () => {

@@ -154,7 +154,7 @@ function elementPicker() {
 }
 
 function menu() {
-  const was = paused; paused = true;
+  const was = paused; paused = true; snd.warn('break', 99, 1, 1);        // a pause is silent: no ticks, no heartbeat
   const m = openModal('menu');
   m.append(el('h2', '', 'Paused'));
   const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
@@ -239,6 +239,7 @@ function hud() {
   const sig = [g.gold, g.lives, g.wave, g.phase, Math.ceil(g.timer), left, g.picks, g.essence, speed, Math.ceil(it.t), it.leaked.length, it.on, JSON.stringify(g.elem)].join('|');
   if (sig === hudSig) return;
   hudSig = sig;
+  snd.warn(g.phase, g.timer, g.lives, g.startLives);
   $('#gold').textContent = T.fmt(g.gold);
   $('#lives').textContent = g.lives;
   $('#wave').textContent = nextN > g.last && !g.opts.waves ? 'Boss ' + (nextN - g.last) : `${Math.min(g.last, Math.max(1, nextN))}/${g.last}`;

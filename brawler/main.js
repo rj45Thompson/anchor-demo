@@ -21,7 +21,8 @@ try {
 const view = new View($('#view'), clips, cast);
 window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
-const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
+const SHORT = new URLSearchParams(location.search).get('short') === '1';
+const SKIP_INTRO = new URLSearchParams(location.search).get('intro') === '0' || SHORT || !!new URLSearchParams(location.search).get('demo');   // ?intro=0, ?short=1 and ?demo=... go straight to the street   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
@@ -300,13 +301,13 @@ function showOpener(done, looks) {
   el.innerHTML = '<div class="art"></div><div class="rain"></div><div class="port"><img alt=""></div><div class="said"><b class="name"></b><p></p><small></small></div><button class="plate" id="skip">Skip</button>';
   document.body.appendChild(el);
   const art = el.querySelector('.art'), line = el.querySelector('p'), count = el.querySelector('small'), img = el.querySelector('.port img'), port = el.querySelector('.port'), nameEl = el.querySelector('.name');
-  let i = -1, timer = 0, typer = 0, over = false, pad = [...(navigator.getGamepads?.() || [])].some((q) => q?.buttons[0]?.pressed);   // the press that picked the fighter is not one for this
-  const end = () => { if (over) return; over = true; localStorage.setItem('suds.introSeen', '1'); clearTimeout(timer); clearInterval(typer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
+  let cap = 0, i = -1, timer = 0, typer = 0, over = false, pad = [...(navigator.getGamepads?.() || [])].some((q) => q?.buttons[0]?.pressed);   // the press that picked the fighter is not one for this
+  const end = () => { if (over) return; over = true; clearTimeout(cap); localStorage.setItem('suds.introSeen', '1'); clearTimeout(timer); clearInterval(typer); clearInterval(poll); removeEventListener('keydown', key, true); el.remove(); done(); };
   const type = (text) => {   // typewriter: the whole line is in the page from the start (so it reads and tests as one line), the part not yet typed is clear
     clearInterval(typer); let n = 0;
     const draw = () => { line.innerHTML = `${esc(text.slice(0, n))}<span class="rest">${esc(text.slice(n))}</span>`; };
     draw();
-    typer = setInterval(() => { n += 1; draw(); if (n % 4 === 0) A.click(); if (n >= text.length) { clearInterval(typer); clearTimeout(timer); timer = setTimeout(next, 2200); } }, 24);
+    typer = setInterval(() => { n += 1; draw(); if (n % 4 === 0) A.click(); if (n >= text.length) { clearInterval(typer); clearTimeout(timer); timer = setTimeout(next, 700); } }, 20);
   };
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const next = () => {
@@ -318,7 +319,7 @@ function showOpener(done, looks) {
     img.src = view.portrait(k); port.className = 'port ' + (i % 2 ? 'right' : 'left'); void port.offsetWidth; port.classList.add('in');
     nameEl.textContent = st.name || myName; el.classList.toggle('them', st.who !== 'you');
     count.textContent = `${i + 1} / ${STORY.length}`;
-    clearTimeout(timer); type(st.line); timer = setTimeout(next, 9000);
+    clearTimeout(timer); type(st.line); timer = setTimeout(next, 2200);
   };
   const key = (e) => {
     if (!['Enter', 'Space', 'Escape', 'KeyE', 'KeyJ'].includes(e.code)) return;
@@ -326,7 +327,9 @@ function showOpener(done, looks) {
     if (e.code === 'Escape') end(); else next();
   };
   addEventListener('keydown', key, true);
-  el.addEventListener('click', (e) => { if (e.target.closest('#skip')) end(); else next(); });
+  el.addEventListener('click', () => end());   // any tap skips the whole opening
+  cap = setTimeout(end, 6000);   // and it never runs longer than six seconds
+  const hint = document.createElement('div'); hint.className = 'skiphint'; hint.textContent = 'Tap anywhere to skip'; el.appendChild(hint);
   const poll = setInterval(() => {   // a gamepad: its first button goes on, start skips the lot
     const gp = [...(navigator.getGamepads?.() || [])].find(Boolean), now = !!gp && !!gp.buttons[0]?.pressed, start = !!gp && !!gp.buttons[9]?.pressed;
     if (start) end(); else if (now && !pad) next();
@@ -336,8 +339,9 @@ function showOpener(done, looks) {
 }
 
 function begin(players, save, looks, told) {
+  document.body.classList.add('fresh'); setTimeout(() => document.body.classList.remove('fresh'), 900);
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
-  if (!save && looks && !told && !net && !localStorage.getItem('suds.introSeen')) { showOpener(() => begin(players, null, looks, true), looks); return; }
+  if (!save && looks && !told && !net && !localStorage.getItem('suds.introSeen') && !SKIP_INTRO) { showOpener(() => begin(players, null, looks, true), looks); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff, short: SHORT}); told = new Set();
   if (save) {
     C.loadData(g, save);
@@ -781,7 +785,7 @@ function comboHit() {
 }
 // the help line: one slim sentence at the bottom, the first of five steps not done yet; gone for good once all are
 const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
-let helpDone = new Set(JSON.parse(localStorage.getItem('suds.help') || '[]')), helpMove = 0;
+let helpDone = new Set(JSON.parse(localStorage.getItem('suds.help') || '[]')), helpMove = 0, helpShown = {}, helpStage = 0, helpArea = null;
 const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
 function litPlates() {
   const p = g.players[0]; if (!p || mode !== 'play') return;
@@ -794,7 +798,9 @@ function helpLine(dt) {
   const el = $('#helpline'); if (!el) return;
   const p = g.players[0], on = mode === 'play' && !g.versus && p && STEPS.some(([k]) => !helpDone.has(k));
   if (on) { if (p.state === 'walk') helpMove += dt; if (helpMove > 0.8) helpTick('move'); if (p.state === 'block') helpTick('block'); }
-  const next = on && STEPS.find(([k]) => !helpDone.has(k));
+  if (g.area !== helpArea) { if (helpArea && helpStage < 1) { helpStage++; helpShown = {}; } helpArea = g.area; }   // each line is up for 6 s, and once more after the next street
+  let next = on && STEPS.find(([k]) => !helpDone.has(k));
+  if (next) { helpShown[next[0]] = (helpShown[next[0]] || 0) + dt; if (helpShown[next[0]] > 6) next = null; }
   el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next);
 }
 function handle(events) {
@@ -937,6 +943,39 @@ function demoInput(dt) {
   return {x: 0, jump: ph2(2.2) > 0.3 && ph2(2.2) < 0.4};
 }
 const ph2 = (n) => demoT % n;
+// the close-up boxing super (brawler/super/, built by another session): the special pressed within reach of a foe freezes the street and plays a slow, close duel on its own canvas.
+// start(player, foe, options) -> {hits, damage, taken, winner, throw: 'FAR' | 'WALL' | 'STAGGER' | 'NONE', bonus, chain}; the result is applied here, in the game.
+let prevSpecial = false, superBusy = false;
+const SUPER = new URLSearchParams(location.search).get('super') === '1';   // unfinished, off for players until it looks as good as the street; ?super=1 for work on it
+function superFoe() {
+  const p = g.players[0]; if (!p || p.state === 'ko' || p.hp <= 20) return null;
+  const early = p.state === 'attack' && C.MOVES[p.move] && p.t < C.MOVES[p.move].a + 0.12;   // a chord's first finger has already started a blow: the chord takes it back
+  if (!early && !['idle', 'walk', 'block'].includes(p.state)) return null;
+  let best = null, bd = 1e9; for (const f of g.fighters) { if (f.team === p.team || ['ko', 'held', 'down', 'getup'].includes(f.state) || f.away) continue; const dx = Math.abs(f.x - p.x); if (dx <= 1.8 && Math.abs(f.z - p.z) <= 0.9 && dx < bd) { bd = dx; best = f; } }
+  return best;
+}
+async function runSuper(p, foe) {
+  if (superBusy) return; superBusy = true; const was = mode; mode = 'super';
+  if (p.state === 'attack') { p.state = 'idle'; p.t = 0; p.move = null; p.buffer = null; p.vx = p.vz = 0; }
+  const cv = document.createElement('canvas'); cv.id = 'superCv'; cv.width = 844; cv.height = 390; document.body.appendChild(cv); $('#touch').hidden = true;
+  const skip = document.createElement('button'); skip.className = 'plate'; skip.id = 'superSkip'; skip.textContent = 'Skip'; document.body.appendChild(skip);
+  let res = null; const stats = (q) => ({punch: q.stats?.punch ?? 10, defence: q.stats?.defence ?? 10, stamina: q.stats?.stamina ?? 10});
+  try {
+    const {start} = await import('./super/super.js');
+    res = await Promise.race([start({kind: p.look || p.kind, name: nameOf(p), hp: p.hp, maxHp: C.maxHp(p), stats: stats(p)}, {kind: foe.kind, name: C.KINDS[foe.kind].name, hp: foe.hp, maxHp: foe.max || C.maxHp(foe), stats: stats(foe)}, {level: C.KINDS[foe.kind].boss ? 0.8 : 0.4, canvas: cv, audioCtx: A.context() || undefined}),
+      new Promise((r) => { skip.onclick = () => r(null); setTimeout(() => r(null), 150000); })]);
+  } catch (e) { console.error('Suds & Thunder: the super could not run', e); }
+  cv.remove(); skip.remove(); $('#touch').hidden = !touchy; mode = was === 'super' ? 'play' : was; superBusy = false; last = performance.now();
+  if (res) applySuper(p, foe, res);
+}
+function applySuper(p, foe, r) {
+  const dir = Math.sign(foe.x - p.x) || p.face || 1;
+  p.hp = Math.max(1, p.hp - (r.taken || 0)); p.grey = (p.grey || 0) + Math.min(14, r.taken || 0);
+  const kb = {FAR: 11, WALL: 14, STAGGER: 3, NONE: 0}[r.throw] ?? 0;
+  if (r.damage > 0) { foe.inv = 0; C.damage(g, foe, r.damage, dir, kb, kb >= 11, p); }
+  if (r.winner === 'player' && r.throw === 'NONE') { foe.inv = 0; C.damage(g, foe, 0.01, dir, 6, true, p); }
+  p.inv = Math.max(p.inv, 0.6); g.events.push({type: 'super', hits: r.hits, bonus: !!r.bonus});
+}
 let slowT = 0;   // the blow that finishes a boss, or a round, is watched in slow motion
 const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : C.AREAS[g.area].inside ? 'spin' : g.area;
 function frame(now) {
@@ -951,6 +990,8 @@ function frame(now) {
     slowT = Math.max(0, slowT - dt);
     time += dt;
     const inputs = mode === 'play' ? g.players.map((_, i) => (demo && i === 0 ? demoInput(dt) : readPlayer(i))) : [];
+    { const sp = !!inputs[0]?.special, edge = sp && !prevSpecial; prevSpecial = sp;
+      if (SUPER && edge && mode === 'play' && !g.versus && !net && !demo) { const foe = superFoe(); if (foe) { runSuper(g.players[0], foe); inputs[0] = {}; } } }
     if (inputs[0]?.cancel) window.__chordAt = performance.now();   // for tests/padcheck.py: a chord reached the game
     const n = Math.ceil(sdt / (1 / 60));
     for (let i = 0; i < n; i++) {
@@ -961,7 +1002,7 @@ function frame(now) {
     taps.forEach((t) => t.clear()); touch.tapped.clear();
     if (net?.role === 'host' && (sendT += dt) > 0.045) { sendT = 0; net.room.sendSnap(net.N.encode(g, outEvents, mode)); outEvents = []; }
   } else if (mode === 'title') time += dt;
-  A.music(songFor());
+  if (mode !== 'super') A.music(songFor());
   A.weather(running && view.raining, time % 17 < 0.3);
   view.draw(g, running ? sdt : 0, time);
   hud(running ? dt : 0);
@@ -988,6 +1029,6 @@ requestAnimationFrame(frame);
 // for tests/play.py
 window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() { return slowT; }, core: C, view,
   // straight into a bout, for graders and tests: __suds.start('story' | 'versus', 'mags' | 'dez' ...) or ?autostart=story&fighter=dez
-  get demoLog() { return demoLog; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
+  get demoLog() { return demoLog; }, superFoe, get superBusy() { return superBusy; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
   start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
-{ const q = new URLSearchParams(location.search), a = q.get('autostart'); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }
+{ const q = new URLSearchParams(location.search), a = q.get('autostart') || (q.get('demo') ? 'story' : null); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }

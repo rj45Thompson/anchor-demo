@@ -10,13 +10,13 @@ export function makeBackdrop(th) {
     return out;
   }), stars = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), r: rnd.range(0.6, 1.8), p: rnd.range(0, 6) }));
   return {
-    draw(g, c, { climb = 0, t = 0, unit = 22 } = {}) {
+    draw(g, c, { climb = 0, t = 0, unit = 22, dy = 0 } = {}) {
       const u = Math.min(1, climb / (th.sky.over || 40)), gr = g.createLinearGradient(0, 0, 0, c.h);
       th.sky.low.forEach(([p, col], i) => gr.addColorStop(p, lerpHex(col, th.sky.high[i][1], u))); g.fillStyle = gr; g.fillRect(0, 0, c.w, c.h);
       const sa = Math.max(0, (u - (th.stars?.from ?? 0.3)) / (1 - (th.stars?.from ?? 0.3)));
       if (sa > 0) for (const s of stars) { g.globalAlpha = sa * (0.5 + 0.5 * Math.sin(t * 2 + s.p)); g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(s.x * c.w, s.y * c.h * 0.7, s.r, 0, 6.283); g.fill(); } g.globalAlpha = 1;
       th.layers.forEach((L, li) => {
-        const off = climb * unit * L.depth, base = c.h * (L.y ?? 0.8) + off, col = L.high ? lerpHex(L.color, L.high, u) : L.color;
+        const off = climb * unit * L.depth, base = c.h * (L.y ?? 0.8) + off + dy * (L.kind === 'clouds' ? 0.4 : 1), col = L.high ? lerpHex(L.color, L.high, u) : L.color;
         if (L.kind === 'clouds') { if (L.soft) g.filter = 'blur(3px)'; for (const s of shapes[li]) { const x = ((s.x * c.w * 1.4 + t * 6 * L.depth) % (c.w * 1.4)) - c.w * 0.2, by = base - s.y * c.h * 0.5, r = s.r * c.w * (L.size || 1), a = (L.alpha ?? 0.9) * (1 - u * 0.4);
             // flat base, domed bumps, lit from the upper left, shadow underside: a painted cumulus
             g.save(); g.globalAlpha = a; g.beginPath(); g.rect(x - r * 2.2, by - r * 2.2, r * 4.4, r * 2.2); g.clip();

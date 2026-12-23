@@ -70,6 +70,7 @@ for (const e of ELS) AIM['drum:' + e] = Math.PI;
 const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'obelisk', 'shrine', 'portal', 'pine_lo', 'bushes_lo', 'rocks_lo'];
 // the far ring of props uses simplified copies (gltf-transform simplify, assets/models/low/): about 40% of the triangles, same look from there
 const LOW = { pine: 'pine_lo', bushes: 'bushes_lo', rocks: 'rocks_lo' };
+let lastBossWarn = { n: 0, t: 0 };
 const TOWER_SCALE = 1.35;   // towers read bigger on the lawn; the tiles, ranges and rings stay as they were
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
@@ -628,6 +629,7 @@ export class View {
     if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
+    if (ev.e === 'bossWarn') { this.bossWarn(ev); if (snd.bossWarn && (lastBossWarn.n !== ev.n || now - lastBossWarn.t > 2000)) { lastBossWarn = { n: ev.n, t: now }; snd.bossWarn(ev); } }     // one sound even when two lanes draw it
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
     else if (ev.e === 'pulse') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 520 });
@@ -707,7 +709,7 @@ export class View {
     const w = el.offsetWidth, h = el.offsetHeight;
     const pts = [];
     if (this.b && this.b.legs) for (const l of this.b.legs) for (let d = 0; d <= l.len; d += 16) { const k = d / l.len; pts.push(this.screen(l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k)); }
-    const hits = (x, y) => { let n = 0; for (const [px, py] of pts) if (px > x - 10 && px < x + w + 10 && py > y - 10 && py < y + h + 10) n++; return n; };
+    const hits = (x, y) => { let n = 0; for (const [px, py] of pts) if (px > x - 26 && px < x + w + 26 && py > y - 26 && py < y + h + 26) n++; return n; };   // 26 px: the road is drawn about 40 px wide around its centre line
     const xs = [x0 + (x1 - x0 - w) / 2, x0, x1 - w];
     let best = null;
     scan: for (let y = inset.top + m; y <= H - inset.bottom - h - m; y += 4) for (const x of xs) {      // from the top bar down: the first spot clear of the road wins
@@ -715,6 +717,18 @@ export class View {
       if (n === 0) break scan;
     }
     if (best) { el.style.left = Math.max(x0, best.x) + 'px'; el.style.top = best.y + 'px'; }
+  }
+
+  // "BOSS INCOMING": the same thin strip as the wave banner (placed clear of the bars, the side panels and the road), the boss's small portrait, about 3 s, and a pulse on the HUD.
+  bossWarn(ev) {
+    const host = this.canvas.parentElement, boss = BOSSES.find((b) => b.id === ev.boss); if (!host || !boss) return;
+    const el = document.createElement('div'); el.className = 'wbanner boss bosswarn' + (host === document.body ? '' : ' inpane');
+    el.innerHTML = `<div class="plate"><b class="wn">Boss incoming</b><span class="wt">${boss.name}</span></div>`;
+    const cell = this.mon.cell(boss.id);
+    if (cell) { const p = document.createElement('i'); p.className = 'port'; const k = this.mon.meta.cols; p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`; p.style.backgroundPosition = `${this.mon.meta.cells[boss.id][0] / (k - 1) * 100}% ${this.mon.meta.cells[boss.id][1] / (k - 1) * 100}%`; el.querySelector('.plate').prepend(p); }
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3000);
+    document.body.classList.add('bosspulse'); setTimeout(() => document.body.classList.remove('bosspulse'), 1600);
   }
 
   banner(ev) {

@@ -8,9 +8,19 @@ export function installStyle(art = {}) {
   s.textContent = `#kit-ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:${A.font};color:${A.ink};letter-spacing:.06em;z-index:50}
 #kit-ui[hidden]{display:none}
 .kit-panel{border:24px solid;border-image:url(${A.panel}) 16 fill/24px;padding:10px 24px;min-width:min(86vw,420px);text-align:center;box-sizing:border-box}
-.kit-panel h1{margin:6px 0 14px;font-size:clamp(28px,7vw,48px);font-weight:400}
+.kit-panel h1{margin:6px -10px 14px;padding:4px 0;font-size:clamp(28px,7vw,48px);font-weight:400;background:rgba(0,0,0,.38);border-top:3px solid ${A.ink};border-bottom:3px solid ${A.ink}}
+.menu{align-items:flex-end!important;justify-content:center;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.menu .kit-panel{border:none;border-image:none;background:rgba(10,8,18,.42);min-width:min(94vw,440px);padding:12px 32px 10px;box-sizing:border-box}
+.menu h1{font-size:clamp(40px,12.5vw,76px);line-height:.95;margin:0 0 6px;-webkit-text-stroke:5px #14100c;paint-order:stroke fill;letter-spacing:.04em}
+.menu .kit-sub{font-size:clamp(13px,3.6vw,18px);margin:0 0 14px;-webkit-text-stroke:3px #14100c;paint-order:stroke fill}
+.menu .kit-play{min-height:78px;font-size:clamp(28px,8vw,44px)}
+.menu .kit-small{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.menu .kit-small .kit-btn{min-height:40px;font-size:clamp(13px,3.6vw,17px);margin:2px 0}
+.menu-land{}
+@media (min-aspect-ratio:13/10){#kit-ui.menu{justify-content:flex-start;align-items:center!important;padding:0 0 0 3vw}.menu .kit-panel{min-width:0;width:44vw;max-width:480px}.menu h1{font-size:clamp(30px,6.5vh,60px)!important}}
 .dock{align-items:flex-end!important;padding-bottom:max(10px,env(safe-area-inset-bottom))}
-.dock .kit-panel{min-width:min(94vw,440px);padding:4px 18px}.dock h1{margin:2px 0 4px;font-size:clamp(24px,6vw,36px)}.dock .kit-btns{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.dock .kit-btns .kit-btn:first-child{grid-column:1/3}.dock .kit-btn{margin:4px 0;min-height:42px;font-size:clamp(14px,4vw,20px);padding:0 6px}.dock .kit-row{font-size:clamp(13px,3.6vw,17px);padding:0}.dock .kit-stars{margin:0}.dock .kit-stars{display:flex;justify-content:center;gap:6px;margin:0 0 4px}
+.dock .kit-panel{min-width:min(94vw,440px);padding:4px 18px}.dock h1{margin:2px 0 4px;font-size:clamp(24px,6vw,36px)}.dock .kit-btns{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.dock .kit-btns .kit-btn:first-child{grid-column:1/3}.dock .kit-btn{margin:4px 0;min-height:42px;font-size:clamp(14px,4vw,20px);padding:0 6px}.dock .kit-row{font-size:clamp(13px,3.6vw,17px);padding:0}.dock .kit-bigwrap{position:relative}.kit-burst{position:absolute;left:50%;top:50%;width:230px;height:230px;margin:-115px 0 0 -115px;animation:kitspin 12s linear infinite;pointer-events:none}.kit-new{position:absolute;left:50%;top:-4px;transform:translateX(-50%) rotate(-4deg);background:#d83a2a;color:#fff2a0;border:3px solid #14100c;padding:0 10px;font-size:clamp(14px,4vw,20px);letter-spacing:.08em;z-index:2}.kit-bigwrap .kit-big{position:relative;z-index:1}
+@keyframes kitspin{to{transform:rotate(360deg)}}
+.kit-stars{margin:0}.dock .kit-stars{display:flex;justify-content:center;gap:6px;margin:0 0 4px}
 .kit-big{font-size:clamp(44px,13vw,72px);margin:0 0 6px}
 .kit-big{font-size:clamp(60px,20vw,104px);line-height:1;margin:2px 0 12px;-webkit-text-stroke:4px #14100c;paint-order:stroke fill}
 .kit-row{display:flex;justify-content:space-between;gap:24px;font-size:clamp(16px,4.4vw,24px);padding:3px 0}
@@ -23,14 +33,15 @@ export function installStyle(art = {}) {
 export function mountRoot() { let r = document.getElementById('kit-ui'); if (!r) { r = document.createElement('div'); r.id = 'kit-ui'; r.hidden = true; document.body.appendChild(r); } return r; }
 export function btn(label, onclick) { const b = document.createElement('button'); b.className = 'kit-btn'; b.textContent = label; b.onclick = onclick; return b; }
 /** show a panel with a title, optional rows [[left,right]], and buttons [[label, fn]] */
-export function showPanel(root, { dock, stars, title, big, rows = [], buttons = [], extra = [] }) {
-  root.classList.toggle('dock', !!dock); root.replaceChildren(); const p = document.createElement('div'); p.className = 'kit-panel';
-  const h = document.createElement('h1'); h.textContent = title; p.appendChild(h);
-  if (stars !== undefined) { const r = document.createElement('div'); r.className = 'kit-stars'; for (let i = 0; i < 3; i++) r.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24" width="34" height="34"><polygon points="12,1.5 15,8.6 22.6,9.2 16.8,14.2 18.6,21.7 12,17.7 5.4,21.7 7.2,14.2 1.4,9.2 9,8.6" fill="${i < stars ? '#f2c230' : '#2a2218'}" stroke="#14100c" stroke-width="1.6" stroke-linejoin="miter"/></svg>`); p.appendChild(r); }
-  if (big !== undefined) { const b = document.createElement('div'); b.className = 'kit-big'; b.textContent = big; p.appendChild(b); }
+export function showPanel(root, { burst, menu, sub, after = [], dock, stars, titleColor, title, big, rows = [], buttons = [], extra = [] }) {
+  root.classList.toggle('dock', !!dock); root.classList.toggle('menu', !!menu); root.replaceChildren(); const p = document.createElement('div'); p.className = 'kit-panel';
+  const h = document.createElement('h1'); h.textContent = title; if (menu) h.style.fontSize = Math.min(76, (innerWidth - 96) / (title.length * 0.54)) + 'px'; if (titleColor) { h.style.color = titleColor; h.style.webkitTextStroke = '2px #14100c'; h.style.paintOrder = 'stroke fill'; } p.appendChild(h);
+  if (sub) { const d = document.createElement('div'); d.className = 'kit-sub'; d.textContent = sub; p.appendChild(d); }
+  if (stars !== undefined) { const r = document.createElement('div'); r.className = 'kit-stars'; for (let i = 0; i < 3; i++) { const on = i < stars, c1 = on ? ['#f2c230', '#b8860b', '#fff2a0'][0] : '#2a2218', ring = on ? '#b8860b' : '#14100c'; r.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 40 52" width="40" height="52"><path d="M10 0h8l6 18h-9z M30 0h-8l-6 18h9z" fill="${on ? '#c8452e' : '#2a1a18'}" stroke="#14100c" stroke-width="2"/><circle cx="20" cy="32" r="16" fill="${c1}" stroke="#14100c" stroke-width="3"/><circle cx="20" cy="32" r="11.5" fill="none" stroke="${ring}" stroke-width="2"/><polygon points="20,23 22.6,29.4 29.5,29.8 24.2,34.2 26,41 20,37.2 14,41 15.8,34.2 10.5,29.8 17.4,29.4" fill="${on ? '#fff2a0' : '#14100c'}" stroke="#14100c" stroke-width="1.2" stroke-linejoin="miter"/></svg>`); } p.appendChild(r); }
+  if (big !== undefined) { const w = document.createElement('div'); w.className = 'kit-bigwrap'; if (burst) { let pts = ''; for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283, r = i % 2 ? 34 : 50; pts += (50 + Math.cos(a) * r).toFixed(1) + ',' + (50 + Math.sin(a) * r).toFixed(1) + ' '; } w.insertAdjacentHTML('beforeend', `<svg class="kit-burst" viewBox="-10 -10 120 120"><polygon points="${pts}" fill="#f2c230" opacity=".55"/></svg><div class="kit-new">NEW BEST</div>`); } const b = document.createElement('div'); b.className = 'kit-big'; b.textContent = big; w.appendChild(b); p.appendChild(w); }
   for (const [a, b] of rows) { const r = document.createElement('div'); r.className = 'kit-row'; const x = document.createElement('span'), y = document.createElement('span'); x.textContent = a; y.textContent = b; r.append(x, y); p.appendChild(r); }
   for (const e of extra) p.appendChild(e);
-  const bw = document.createElement('div'); bw.className = 'kit-btns'; for (const [l, f] of buttons) bw.appendChild(btn(l, f)); p.appendChild(bw);
+  const bw = document.createElement('div'); bw.className = 'kit-btns'; for (const [l, f] of buttons) bw.appendChild(btn(l, f)); p.appendChild(bw); if (menu) bw.firstChild?.classList.add('kit-play'); if (after.length) { const sm = document.createElement('div'); sm.className = 'kit-small'; sm.style.gridTemplateColumns = `repeat(${after.length},1fr)`; for (const e of after) sm.appendChild(e); p.appendChild(sm); }
   root.appendChild(p); root.hidden = false; p.querySelector('button')?.focus();
 }
 export const hidePanel = (root) => { root.hidden = true; root.replaceChildren(); };

@@ -24,7 +24,9 @@
   "gold": {
    "files": [
     "gold-1.mp3",
-    "gold-2.mp3"
+    "gold-2.mp3",
+    "gold-3.mp3",
+    "gold-4.mp3"
    ],
    "gain": 0.6,
    "verb": 0.15
@@ -32,7 +34,9 @@
   "wrong": {
    "files": [
     "wrong-1.mp3",
-    "wrong-2.mp3"
+    "wrong-2.mp3",
+    "wrong-3.mp3",
+    "wrong-4.mp3"
    ],
    "gain": 0.7,
    "pitch": 0.04,
@@ -85,33 +89,40 @@
   },
   "grab": {
    "files": [
-    "grab-1.mp3"
+    "grab-1.mp3",
+    "grab-2.mp3",
+    "grab-3.mp3"
    ],
    "gain": 0.5
   },
   "cheer": {
    "files": [
-    "cheer-1.mp3"
+    "cheer-1.mp3",
+    "cheer-2.mp3"
    ],
    "gain": 0.45
   },
   "win": {
    "files": [
-    "win-1.mp3"
+    "win-1.mp3",
+    "win-2.mp3"
    ],
    "gain": 0.65,
    "verb": 0.25
   },
   "lose": {
    "files": [
-    "lose-1.mp3"
+    "lose-1.mp3",
+    "lose-2.mp3"
    ],
    "gain": 0.6,
    "verb": 0.3
   },
   "streak": {
    "files": [
-    "streak-1.mp3"
+    "streak-1.mp3",
+    "streak-2.mp3",
+    "streak-3.mp3"
    ],
    "gain": 0.5
   },

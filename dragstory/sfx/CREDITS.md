@@ -18,7 +18,7 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | car_start-1.mp3 | 1.59 | -19.0 | -3.5 | Sonniss GDC 2019: 3maze - IMPACTUS/mixed_impact_013.wav; Sonniss GDC 2019: Sound Spark LLC – Forge Sound Design Toolkit/Sci-FI_Movement_02.wav |
 | launch-1.mp3 | 1.27 | -18.0 | -5.5 | Sonniss GDC 2019: Chris Logsdon - Sci-Fi SFX Pack/Misc_TechRise.wav; Sonniss GDC 2019: Sound Spark LLC – Forge Sound Design Toolkit/Sci-FI_Movement_02.wav |
 | win-1.mp3 | 2.11 | -18.0 | -2.1 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Success 2a.wav; coin_1.ogg; coin_2.ogg |
-| lose-1.mp3 | 2.46 | -19.2 | -2.2 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; NenadSimic_-_Muffled_Distant_Explosion.wav |
+| lose-1.mp3 | 2.46 | -19.2 | -2.2 | Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0250_impact_metal_01.wav; Sonniss GDC 2019: BlueZone - Cinematic Dark Sound Effects/Bluezone_BC0244_explosion_009_01.wav (low-passed; replaced an unlicensed clip, 12-22) |
 | chapter-1.mp3 | 1.55 | -20.9 | -1.8 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Menu Confirm.wav; Sonniss GDC 2019: Chris Logsdon - Sci-Fi SFX Pack/Misc_TechRise.wav |
 | chapter-2.mp3 | 1.90 | -20.0 | -3.6 | Sonniss GDC 2019: Chris Logsdon - Ambient Puzzle SFX Pack/Success 2a.wav |
 | cash-1.mp3 | 0.41 | -21.0 | -5.3 | coin_1.ogg; coin_2.ogg |

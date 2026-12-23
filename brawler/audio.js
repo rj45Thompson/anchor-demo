@@ -14,6 +14,7 @@ export function unlock() {
   play();
   setInterval(play, 500);
 }
+export function context() { return ctx; }
 export function isMuted() { return muted; }
 export function toggleMute() {
   muted = !muted; localStorage.setItem('suds.muted', muted ? '1' : '0');

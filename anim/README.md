@@ -101,3 +101,11 @@ python tools/c3d2clip.py <folder> tools/recipes.json clips
 node anim.test.mjs
 ```
 No Blender and no retargeting step: clips are stored as rotations from a T-pose and fitted to each rig when it loads.
+
+## Since 12-22: what an Actor does by itself now (AAA_STANDARD M01 to M09)
+- `play()` no longer crossfades: the new clip starts at once and the old pose, with its speed, dies out on a critically damped spring over `fade` seconds (inertialisation, Bollo GDC 2018). `play(name, {cross: true})` is the old crossfade (blend weights inside a state machine use it). `new Actor(T, root, clips, {inertial: false})` turns it off.
+- The body follows `root.rotation.y` in stages: head first (about 0.12 s), then chest, then hips (about 0.35 s), speed limited, done in the pose, so a game keeps setting the facing in one go. `{turn: false}` turns it off.
+- `actor.life` (anim/life.js): lean into speed and acceleration, breathing, weight shift, a glance or shrug every 6 to 12 s, and `actor.life.lookAt(pointOrObject3D | null)`. `{life: false}` turns it all off; `{life: {lean: 0, breath: 0, fidgets: 0}}` tunes it.
+- `new Actor(..., {seed})`: every actor has its own cadence (plus or minus 4 %), start point in the walk cycle and idle timing. Pass a seed to make two actors identical (tests do).
+- `Machine` sets `actor.footLock` itself while it is in the walk/run state.
+- Tests: `node anim/anim.test.mjs` (also on the r182 module build), `node anim/state.test.mjs`.

@@ -36,4 +36,17 @@ button{font-family:"PuzzleSans",sans-serif;font-weight:700}
 .cast.rv{top:40%;font-size:22px;border-color:#ff5a6e}
 @keyframes castin{0%{transform:translateX(-50%) scale(.4);opacity:0}15%{transform:translateX(-50%) scale(1.15);opacity:1}30%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
 .coach{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:94vw;font:600 13px/1.2 "PuzzleSans",sans-serif;color:#e4ecff;background:rgba(8,10,22,.6);border-top:1px solid rgba(160,190,255,.35);padding:4px 12px;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .4s;white-space:nowrap}
-@media (pointer:coarse){.coach{font-size:16px;padding:5px 14px}}
+@media (pointer:coarse){.coach{font-size:16px;padding:5px 14px;left:12px;transform:none;max-width:calc(100vw - 112px);white-space:normal;text-align:left}}
+#mute{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;min-width:64px;min-height:44px;padding:0 8px;font-size:13px;display:block}
+/* a phone held sideways (or a small portal frame): the menu scrolls and everything is tighter, RAISE sits beside the sound button */
+@media (max-height:520px){
+  #menu{overflow-y:auto;justify-content:safe center!important}
+  #menu .stack{gap:6px;padding:8px 0 16px;width:min(92vw,520px)}
+  #menu .title{font-size:30px;margin:0}
+  #menu .plate.big{min-height:56px;font-size:24px;border-width:16px;border-image-width:16px}
+  #menu .plate:not(.big):not(.sm){min-height:50px}
+  #raise{left:auto!important;right:90px;transform:none!important;width:150px!important;min-height:44px!important}
+}
+/* 1P..4P on one row on a phone */
+.plate.pc{border-width:12px;border-image-width:12px;min-width:0;width:calc((min(92vw,380px) - 18px) / 4 - .5px);padding:0 2px}
+.plate.pc img{width:min(56px,100%)!important}
