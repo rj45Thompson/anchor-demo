@@ -267,7 +267,7 @@ loop((dt, now) => { HALL?.tick(now); { const u = (now * 0.9) % 1; arrow.position
     if (held.t > slipAt && (state === 'up' || state === 'carry')) letGo(true);
   }
   world.step(1 / 60, dt, 3); blobTick();
-  busyT = state !== 'aim' || Math.hypot(claw.vx, claw.vz) > 0.03 ? 0.7 : Math.max(0, busyT - dt); HALL?.dim(busyT > 0 ? 0.46 : 1);
+  busyT = state !== 'aim' || Math.hypot(k.x, k.y) > 0.1 || Math.hypot(claw.vx, claw.vz) > 0.03 ? 1.2 : Math.max(0, busyT - dt); HALL?.dim(busyT > 0 ? 0.28 : 1);   // the held stick counts, also when the claw is already against the glass
   for (const p of [...prizes]) {
     if (p.glow) p.glow.intensity = 1.1 + 0.9 * Math.sin(now * 5);
     p.o.position.copy(p.b.position); p.o.quaternion.copy(p.b.quaternion);
