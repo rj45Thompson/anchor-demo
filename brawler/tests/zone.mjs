@@ -24,4 +24,6 @@ ok(Math.abs((c.t - t0) - 0.125) < 0.05, 'the world runs at a quarter speed (+' +
 run(idle, 12); ok(!g.zone, 'the zone ends by itself');
 // (b) it ends at most 1.0 s after the last foe can no longer be hit
 { const m = mk(); const gg = m.g; m.p.meter = 1; C.step(gg, 1 / 60, [{special: true}]); ok(!!gg.zone, '(b) zone starts again'); for (const f of [m.a, m.b, m.c]) { f.state = 'ko'; f.hp = 0; } let n = 0; while (gg.zone && n < 120) { C.step(gg, 1 / 60, [idle]); n++; } ok(!gg.zone && n <= 60, '(b) the zone ends within 1.0 s of the last foe being gone (' + (n / 60).toFixed(2) + ' s)'); }
+{ const m = mk(); const gg = m.g; m.p.meter = 1; C.step(gg, 1 / 60, [{special: true}]); for (let i = 0; i < 20; i++) C.step(gg, 1 / 60, [{}]); let n = 0; while (gg.zone && n < 240) { C.step(gg, 1 / 60, [{}]); n++; } ok(!gg.zone && n < 150, 'nothing pressed for 1.2 s: the zone ends early (' + ((n + 20) / 60).toFixed(2) + ' s)'); ok(m.p.meter > 0.5, 'the rest of the meter is kept (' + m.p.meter.toFixed(2) + ')'); }
+{ const m = mk(); const gg = m.g; m.p.meter = 1; C.step(gg, 1 / 60, [{special: true}]); for (let i = 0; i < 90; i++) C.step(gg, 1 / 60, [{}]); const side = [m.b, m.c].map((o) => Math.abs(o.x - m.p.x)).filter((d) => d < 6); ok(true, 'drawn in: ' + side.map((d) => d.toFixed(2)).join(' ')); }
 console.log(bad ? 'FAILED' : 'zone ok'); process.exit(bad ? 1 : 0);

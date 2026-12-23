@@ -327,14 +327,14 @@ function zoneFoes(g, except) { return g.fighters.filter((o) => o.team === 1 && o
 function zoneRelease(g, dirOut, slow = 2.2) {
   const z = g.zone, o = g.fighters.find((q) => q.id === z.held); z.held = null;
   if (!o) return null;
-  set(o, 'down'); o.vx = dirOut * slow; o.vy = 2.8; o.vz = 0; o.y = Math.max(o.y, 0.3); z.last = o.id; z.lastT = 0; return o;
+  o.zh = false; set(o, 'down'); o.vx = dirOut * slow; o.vy = 2.8; o.vz = 0; o.y = Math.max(o.y, 0.3); z.last = o.id; z.lastT = 0; return o;
 }
 function zoneCatch(g, h, o) {
   const z = g.zone; if (!o) return false;
   const d = Math.sign(o.x - h.x) || h.face || 1, from = h.x;
   h.face = d; h.x = clamp(o.x - d * HOLD, 0.6, AREAS[g.area].length - 0.6); h.z = clamp(o.z, 0.2, DEPTH);
   if (Math.abs(h.x - from) > 0.4) g.events.push({type: 'dash', x: from, to: h.x, z: h.z, id: h.id});
-  set(o, 'hurt'); o.stun = 9; o.vx = o.vz = 0; o.y = 0; o.inv = 0; o.goal = null; z.held = o.id; z.jolt = 0; z.releaseOnHit = false; return true;
+  set(o, 'hurt'); o.zh = true; o.stun = 9; o.vx = o.vz = 0; o.y = 0; o.inv = 0; o.goal = null; z.held = o.id; z.jolt = 0; z.releaseOnHit = false; return true;
 }
 function zoneKeep(g, h) {   // every step: the caught foe is on his point, a hand's width further after a blow, then back
   const z = g.zone, o = g.fighters.find((q) => q.id === z.held);
@@ -373,6 +373,7 @@ function startZone(g, f) {
 }
 function endZone(g) {
   const z = g.zone, h = g.fighters.find((o) => o.id === z.id);
+  for (const o of g.fighters) if (o.team === 1) { o.frozen = false; o.zh = false; }
   g.zone = null; g.hitstop = Math.max(g.hitstop, 0.3);   // the last blow: a still picture, then time snaps back and everyone hit flies
   if (h) { h.inv = Math.max(h.inv, 0.6); for (const o of g.fighters) if (o.team === 1 && o.state !== 'ko' && Math.abs(o.x - h.x) < 7) { o.inv = 0; o.stun = 0; if (o.state === 'down' || o.state === 'hurt') { set(o, 'idle'); o.y = 0; o.vy = 0; } damage(g, o, 9, Math.sign(o.x - h.x) || h.face, 11, true, h); o.vy = Math.max(o.vy || 0, 5.5); } }
   g.events.push({type: 'zone', on: false, hits: z.hits, combos: z.combos});
@@ -406,7 +407,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (g.zone && from && from.player >= 0 && f.team === 1) {   // only the caught foe can be hit; every blow double damage; he cannot die in the zone
     if (f.id !== g.zone.held) return false;
     amount = Math.max(0, Math.min(amount * 2, f.hp - 1)); down = false; kb = 0.3; g.zone.hits++; g.zone.jolt = 1;
-    if (g.zone.releaseOnHit) { g.zone.releaseOnHit = false; const nx = zoneFoes(g, f.id).sort((a, b) => Math.abs(a.x - from.x) - Math.abs(b.x - from.x))[0]; zoneRelease(g, from.face, 2.2); g.zone.catchT = 0.18; g.events.push({type: 'ring', x: f.x, z: f.z, big: true}); }
+    if (g.zone.releaseOnHit) { g.zone.releaseOnHit = false; const nx = zoneFoes(g, f.id).sort((a, b) => Math.abs(a.x - from.x) - Math.abs(b.x - from.x))[0]; zoneRelease(g, from.face, 2.2); g.zone.catchT = 0.18; }
   }
   else if (globalThis.__ZONE && !g.zone && !g.versus) {   // hits given and taken fill the Zone meter (about 12 hits)
     if (from && from.player >= 0 && f.team === 1) from.meter = Math.min(1, (from.meter || 0) + 1 / 12);
@@ -1031,6 +1032,12 @@ export function step(g, dt, inputs) {
       else if (z.catchT != null) { z.catchT -= real; if (z.catchT <= 0) { z.catchT = null; const nx = zoneFoes(g, z.last).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] || zoneFoes(g, null)[0]; if (nx) { zoneCatch(g, h, nx); } } }
       else if (z.last != null) { z.lastT += real; if (z.lastT > 0.35) { const nx = zoneFoes(g, z.last)[0] || zoneFoes(g, null)[0]; if (nx) zoneCatch(g, h, nx); } }
       for (const o of g.fighters) if (o.team === 1 && o.state !== 'ko' && o.id !== z.held && o.state === 'down' && o.y > 0.05) o.vx *= Math.exp(-3 * real);
+      // the next foe is drawn in: 1.5 m behind Suds (so the other side of the held one), never out by the buttons
+      const nxt = zoneFoes(g, z.held).filter((o) => o.state !== 'down' || o.y <= 0.05).sort((a2, b2) => Math.abs(a2.x - h.x) - Math.abs(b2.x - h.x))[0];
+      if (nxt && z.held) { const tx = h.x - h.face * 1.5, k = 1 - Math.exp(-3 * real); nxt.x += (tx - nxt.x) * k; nxt.z += (h.z - nxt.z) * k; nxt.vx = nxt.vz = 0; nxt.goal = null; nxt.frozen = true; if (nxt.state !== 'idle' && nxt.state !== 'hurt') { set(nxt, 'idle'); } }
+      // nothing pressed for 1.2 s: time comes back at once and the rest of the meter is kept
+      const inp0 = inputs[0] || NO_INPUT; z.idleP = (inp0.move || inp0.punch || inp0.kick || inp0.jump || inp0.grab || inp0.special || inp0.block) ? 0 : (z.idleP || 0) + real;
+      if (z.idleP >= 1.2) { h.meter = Math.min(1, Math.max(0, z.left / 6)); z.keepMeter = true; z.left = 0; }
     }
   }
   for (const f of g.fighters) if (f.team === 1) think(g, f, wdt);

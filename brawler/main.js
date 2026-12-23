@@ -777,7 +777,7 @@ function say(text, id, x, z, secs = 2.1) {
 }
 let comboN = 0, comboT = 0;
 const COMBO_WORD = [[12, 'Untouchable'], [8, 'Savage'], [5, 'Brutal'], [3, 'Nice']];
-function flash(red, k) { const f = $('#flash'); f.classList.toggle('red', !!red); f.style.setProperty('--fl', k); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+function flash(red, k, quick) { const f = $('#flash'); f.classList.toggle('red', !!red); f.classList.toggle('quick', !!quick); f.style.setProperty('--fl', k); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 function comboHit() {
   comboN++; comboT = 1.4;
   if (comboN < 2) return;
@@ -819,8 +819,8 @@ function zoneHud(dt) {
 }
 function handle(events) {
   for (const e of events) {
-    if (e.type === 'zone') { flash(false, e.on ? 0.55 : 0.4); if (e.on) { banner('THE ZONE'); } }
-    if (e.type === 'combo') { comboNameT = 1.6; $('#zoneName').dataset.big = e.name; flash(false, 0.3); }
+    if (e.type === 'zone') { flash(false, e.on ? 0.16 : 0.22, true); if (e.on) { banner('THE ZONE'); } }
+    if (e.type === 'combo') { comboNameT = 1.6; $('#zoneName').dataset.big = e.name; }
     if (e.type === 'hit' && trailT > 0) { trailT = 0.01; }   // the story line is gone at the first blow
     if (demo === 'chain' && e.type === 'hit' && e.id === demoFoe?.id) demoLog.push({t: +demoT.toFixed(3), move: e.move, counter: !!e.counter, heavy: !!e.heavy});
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1 && e.id !== g.players[0]?.id) helpTick('hit');
@@ -963,10 +963,10 @@ function demoInput(dt) {
   if (demo === 'zone') {   /* ?demo=zone: a full meter, three foes, the special, then a chain of every button: for films of THE ZONE */
     if (demoT < dt * 1.5) { p.meter = 1; p.face = 1; p.x = 20; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); demoFoe = [C.spawnForTest(g, 'baker', p.x + 1.3, p.z), C.spawnForTest(g, 'pigeon', p.x + 3.1, p.z + 0.2), C.spawnForTest(g, 'pigeon', p.x - 2.4, p.z - 0.2)]; for (const f of demoFoe) { f.hp = f.max = 1e5; } }
     for (const f of demoFoe || []) { f.hp = Math.max(f.hp, 5e4); f.frozen = !g.zone && demoT < 1.2; if (f.frozen) { f.vx = f.vz = 0; f.goal = null; } }
-    const SEQ = ['jab', 'jab', 'hook', 'upper', 'front', 'kick', 'heavykick', 'jab', 'hook', 'front', 'heavykick', 'jump', 'grab', 'upper'];
+    const SEQ = ['jab', 'jab', 'hook', 'upper', 'front', 'kick', 'heavykick', 'jab', 'hook', 'front', 'heavykick', 'jump', 'grab', 'upper', 'heavykick', 'jab', 'jab', 'hook', 'kick', 'upper', 'front', 'front', 'kick', 'heavykick', 'grab', 'hook', 'jab', 'upper', 'jump', 'heavykick', 'kick', 'front', 'jab', 'hook', 'upper', 'heavykick'];
     if (demoT > 0.6 && demoT < 0.6 + dt * 1.5) return {x: 0, special: true};
     const k = Math.floor((demoT - 1.4) / 0.32), fr = (demoT - 1.4) - k * 0.32;
-    if (g.zone && k >= 0 && k < SEQ.length && fr < dt * 1.5) { const m = SEQ[k]; return m === 'jump' ? {x: 0, jump: true} : m === 'grab' ? {x: 0, grab: true} : {x: k % 4 === 3 ? -1 : 0, move: m}; }
+    if (g.zone && k >= 0 && k < SEQ.length && fr < dt * 1.5) { const m = SEQ[k]; const st = (k % 9 === 8) ? 1 : (k % 9 === 4 ? -1 : 0); return m === 'jump' ? {x: 0, jump: true} : m === 'grab' ? {x: 0, grab: true} : {x: st, move: m}; }
     return {x: 0};
   }
   g.fighters.forEach((f) => { if (f.team === 1 && f.state !== 'ko') { f.state = 'ko'; f.hp = 0; } });

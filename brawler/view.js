@@ -124,7 +124,7 @@ function buildPuppet(kind, cast, clips) {
     const m = o.material, gu = gangU; m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
       sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK;
       sh.fragmentShader = 'uniform vec3 uGang; uniform float uRimK;\n' + sh.fragmentShader
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float gr = 1.0 - smoothstep(0.05, 0.13, mx - mn); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang, gr); }')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.04, 0.10, mx - mn)) * (1.0 - smoothstep(0.30, 0.48, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang, gr); }')
         .replace('#include <dithering_fragment>', '{ float rm = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 4.5); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * uRimK * 1.4; }\n#include <dithering_fragment>');
     };
     m.customProgramCacheKey = () => 'fighter';
@@ -191,7 +191,7 @@ function jumpMod(f) {
   };
 }
 const RIMK = {value: 0};   // the cyan edge on both fighters in the zone
-const GANG = {pigeon: {jacket: [0.55, 0.95, 1.25], rim: [0, 0.03, 0.05]}, baker: {jacket: [1.35, 0.7, 0.55], rim: [0.05, 0.01, 0]}, karate: {jacket: [1.0, 0.65, 1.35], rim: [0.03, 0, 0.05]}, presser: {jacket: [1.35, 1.15, 0.5], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
+const GANG = {pigeon: {jacket: [0.5, 1.05, 1.4], rim: [0, 0.03, 0.05]}, baker: {jacket: [1.35, 0.7, 0.55], rim: [0.05, 0.01, 0]}, karate: {jacket: [1.0, 0.65, 1.35], rim: [0.03, 0, 0.05]}, presser: {jacket: [1.35, 1.15, 0.5], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -219,7 +219,7 @@ function animate(p, f, dt) {
     if (!(s === 'block' && moving) && p.guard) { a.stopLayer('block_high'); p.guard = null; }
     (p.sm ||= new Machine(a, GRAPH)).update(dt, {mode, speed: sp, back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 0.48 + 0.07});
     p.clip = p.sm.state; a.footLock = p.clip === 'loco';
-  } else if (['idle', 'walk'].includes(s)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
+  } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;
   a.update(dt);
 }
@@ -857,7 +857,7 @@ export class View {
       if (e.type === 'hit' && g.zone) this.splash(e);   // every blow in the zone: a water sheet from the contact point in the blow's direction, a thin shock line, drops hanging in the air
       if (e.type === 'ring') this.ring(e.x, 1.1, e.z, 0xcfefff, 0.6);
       /* dash: no drawn line, he just slides */
-      if (e.type === 'zone') { this.shake = 0.25; if (e.on) this.ring(e.x, 1.0, e.z, 0x9be7ff, 0.6); }
+      if (e.type === 'zone') { this.shake = 0.25; }
       if (e.type === 'break') { if (props?.[e.kind]) this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.2}); else if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
       if (e.type === 'land') { this.fx?.play('dust', {position: new T.Vector3(e.x, 0.2, e.z), scale: 0.45}); this.shake = Math.max(this.shake, 0.05); }   // knees take it: a puff and a small thud

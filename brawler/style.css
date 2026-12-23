@@ -306,6 +306,7 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #flash { position: fixed; inset: 0; z-index: 7; pointer-events: none; opacity: 0; background: #fff; }
 #flash.go { animation: fl .16s ease-out; }
 #flash.red { background: #ff1c3c; }
+#flash.quick.go { animation-duration: .09s; }
 @keyframes fl { 0% { opacity: var(--fl, .3); } 100% { opacity: 0; } }
 @media (pointer: coarse) and (orientation: landscape) { #combo { top: 28%; left: 70px; } }
 @media (prefers-reduced-motion: reduce) { #flash.go { animation: none; } #combo.pop b { animation: none; } }
@@ -385,6 +386,7 @@ body.fresh #touch { opacity: 0; }
 #zoneBar[hidden] { display: none !important; }
 #zoneName { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); z-index: 8; font: 700 13px "Chakra Petch", sans-serif; letter-spacing: .1em; color: #bfefff; text-shadow: 0 0 8px #2cc6ff, 0 1px 2px #000; white-space: nowrap; pointer-events: none; }
 body.zone #banner, body.zone #trail, body.zone #helpline, body.zone #foe, body.zone #prompt, body.zone #boss { opacity: 0 !important; visibility: hidden; }
+body.zone .say { display: none !important; }
 body.zone #combo { left: 8px !important; top: 76px !important; }
 body.zone #combo b { font-size: 26px !important; }
 body.zone #combo i { font-size: 11px !important; }
