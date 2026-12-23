@@ -12,7 +12,7 @@ if (q.has('face')) setFace(+q.get('face'));
 const W = await buildPool(scene, cam);
 // ---- camera: the pool across the full width, in the middle third when upright; the full height when sideways ----
 function fit() { const w = innerWidth, h = innerHeight, a = w / h, wide = a > 1.1; ren.setSize(w, h, false); cam.aspect = a; cam.fov = wide ? 34 : 46; cam.updateProjectionMatrix(); W.fitCard();
-  const th = Math.tan(cam.fov * Math.PI / 360), elev = (wide ? 52 : 50) * Math.PI / 180, dist = wide ? 4.35 / th : Math.max(3.35 / (th * a), 3.4 / th), tgt = new T.Vector3(0, wide ? .9 : .4, wide ? -.4 : -1.1); try { placeSign(wide); } catch (e) { /* the sign is not built yet on the first call */ }
+  const th = Math.tan(cam.fov * Math.PI / 360), elev = (wide ? 52 : 50) * Math.PI / 180, dist = wide ? 3.05 / th : Math.max(3.35 / (th * a), 3.4 / th) * .9, tgt = new T.Vector3(wide ? .6 : 0, wide ? .9 : .3, wide ? -.4 : -2.0); try { placeSign(wide); } catch (e) { /* the sign is not built yet on the first call */ }
   cam.position.set(0, tgt.y + Math.sin(elev) * dist, tgt.z + Math.cos(elev) * dist); cam.lookAt(tgt); }
 addEventListener('resize', fit); fit();
 // ---- sign above the pool: name, score, the next friend as a dark silhouette on a light ground ----
@@ -20,7 +20,7 @@ const signCv = document.createElement('canvas'); signCv.width = 1024; signCv.hei
 const sign = new T.Group(), board = new T.Mesh(new T.BoxGeometry(6.6, 1.7, .22), new T.MeshStandardMaterial({ color: 0xa8673a, roughness: .7 })); board.castShadow = true; sign.add(board);
 const face = new T.Mesh(new T.PlaneGeometry(6.4, 1.55), new T.MeshBasicMaterial({ map: signTex })); face.position.z = .125; sign.add(face);
 for (const sx of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(.28, 2.2, .28), new T.MeshStandardMaterial({ color: 0x7e4a24 })); post.position.set(sx * 3, -.9, -.05); post.castShadow = true; sign.add(post); }
-scene.add(sign); function placeSign(wide) { if (wide) { sign.scale.setScalar(.58); sign.position.set(-4.9, 2.3, 1.2); sign.rotation.set(-.2, .22, 0); } else { sign.scale.setScalar(1); sign.position.set(0, 3.2, -SIZE_Z()); sign.rotation.set(-.2, 0, 0); } } placeSign(innerWidth / innerHeight > 1.1);
+scene.add(sign); function placeSign(wide) { if (wide) { sign.scale.setScalar(.48); sign.position.set(-5.0, 2.3, .6); sign.rotation.set(0, 0, 0); } else { sign.scale.setScalar(.8); sign.position.set(0, 3.0, -SIZE_Z()); sign.rotation.set(-.2, 0, 0); } } placeSign(innerWidth / innerHeight > 1.1);
 function SIZE_Z() { return CELL * N / 2 + 1.5; }
 let nextSil = null;
 function nextFriend() { let m = 0; for (const l of seen) m = Math.max(m, l); return Math.min(11, m + 1); }
@@ -67,7 +67,7 @@ function startWave(dir) { wave = { dir, t: 0 }; }
 function endGame() { sound.full(); $('end').classList.add('on'); store.set('best', best); let top = null; for (const k of tiles) if (!top || k.level > top.level) top = k; if (top) { top.waving = true; } }
 function hideHint() { if (hintOn) { hintOn = false; $('hint').style.opacity = 0; } }
 function newGame() { for (const k of [...tiles]) dropFriend(k); $('end').classList.remove('on'); game = C.newGame((Date.now() & 0xffffff) || 7); game.rnd = game.rnd; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (game.grid[r][c]) { spawnFriend(game.grid[r][c], r, c, true); meet(game.grid[r][c]); } busy = 0; drawSign(); }
-$('again').onclick = () => { AC(); sound.again(); newGame(); }; $('mute').onclick = () => { muted = !muted; safe(() => Sound.setMuted(muted)); $('mute').textContent = muted ? 'SND OFF' : 'SND ON'; AC(); }; $('mute').textContent = muted ? 'SND OFF' : 'SND ON';
+$('again').onclick = () => { AC(); sound.again(); newGame(); }; const muteIcon = () => { $('mute').innerHTML = '<svg width="34" height="28" viewBox="0 0 17 14" shape-rendering="crispEdges"><g stroke="#3a1c08" stroke-width=".5" fill="#ffe9b0"><path d="M1 5h3l4-3.5v11L4 9H1z"/></g>' + (muted ? '<g stroke="#ff6a5a" stroke-width="1.4" stroke-linecap="round"><path d="M10.5 4.5l5 5M15.5 4.5l-5 5"/></g>' : '<g fill="none" stroke="#ffe9b0" stroke-width="1.2" stroke-linecap="round"><path d="M10.5 4.8q1.6 2.2 0 4.4"/><path d="M12.6 3q3 4 0 8"/></g>') + '</svg>'; $('mute').setAttribute('aria-label', muted ? 'sound off' : 'sound on'); }; $('mute').onclick = () => { muted = !muted; safe(() => Sound.setMuted(muted)); muteIcon(); AC(); }; muteIcon();
 // ---- input: swipe or arrows ----
 let sx = 0, sy = 0, sid = null; const cv = $('c');
 cv.addEventListener('pointerdown', (e) => { AC(); sid = e.pointerId; sx = e.clientX; sy = e.clientY; }); cv.addEventListener('pointerup', (e) => { if (e.pointerId !== sid) return; sid = null; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; play(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); });

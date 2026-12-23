@@ -17,9 +17,10 @@ export function createWorld(canvas) {
   const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 0, 1), 0);
   function toWorld(px, py) { ray.setFromCamera(new T.Vector2(px / W * 2 - 1, -(py / H * 2 - 1)), cam); const p = new T.Vector3(); ray.ray.intersectPlane(plane, p); return p; }
   const wpp = () => 2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.z / H;
-  function setBackdrop(i) { stage = i % 4; st.backdrop(stage); }
+  function setBackdrop(i) { stage = i % 4; st.backdrop(stage); deepSky(); }
+  function deepSky() { const tx = scene.background; const cv = tx && tx.image; if (!cv || !cv.getContext) return; const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, cv.height * .55); gr.addColorStop(0, 'rgba(24,70,170,.78)'); gr.addColorStop(1, 'rgba(24,70,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height * .55); tx.needsUpdate = true; }
   function ensureFighters(n) { while (fighters.length < n) { const k = fighters.length, ch = fighter(k, faceMats); scene.add(ch); fighters.push(ch); if (models.fighters[k]) upgradeFighter(ch, k); } while (fighters.length > n) scene.remove(fighters.pop()); }
-  onModels(() => { fighters.forEach((ch, k) => { if (!ch.userData.model && models.fighters[k]) upgradeFighter(ch, k); }); if (fighters.length) st.backdrop(stage); });
+  onModels(() => { fighters.forEach((ch, k) => { if (!ch.userData.model && models.fighters[k]) upgradeFighter(ch, k); }); if (fighters.length) { st.backdrop(stage); deepSky(); } });
   function buildWheel(g) {
     if (wheel) { toy.remove(wheel); wheel.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     wheel = new T.Group(); const R = g.R, cream = new T.MeshStandardMaterial({ color: 0xfff1da, roughness: .55 }), gold = new T.MeshStandardMaterial({ color: 0xffc83a, roughness: .35, metalness: .15 }), floor = new T.MeshStandardMaterial({ color: 0x5a3480, roughness: .7 });
@@ -40,8 +41,8 @@ export function createWorld(canvas) {
     if (tiles.length !== nodes.length || tiles.some((q, i) => q.ch !== nodes[i].ch && !nodes[i].swap)) setTiles(geo, nodes);
     nodes.forEach((nd, i) => { const q = tiles[i], p = nodePos(nd), on = path.includes(i); if (q.ch !== nd.ch) { q.ch = nd.ch; q.lt.material.map = letter(nd.ch.toUpperCase()); q.lt.material.needsUpdate = true; } q.m.position.set(p.x, H - p.y, 10 + (on ? 16 : 0) + (nd.sc - 1) * 30); q.m.scale.setScalar(nd.sc); q.mat.color.set(on ? 0xffd24a : PALC[i % 4]); q.mat.emissive.set(on ? 0x553300 : 0x000000); });
     // fighters stand behind the wheel at its two shoulders (the wheel covers their feet), cheering when their player scores
-    ensureFighters(Math.min(4, G.n)); const hpx = Math.max(90, geo.R * .72), sc = hpx * wpp() / 3.6, port = H >= W * .95;
-    fighters.forEach((ch, k) => { const side = k % 2 ? 1 : -1, row = k >> 1, px = geo.cx + side * (geo.R * (port ? 1.0 : 1.2) + row * hpx * .55), py = geo.cy - geo.R * (port ? .4 : .05) - row * hpx * .15, w = toWorld(Math.max(hpx * .38, Math.min(W - hpx * .38, px)), py); ch.scale.setScalar(sc); ch.position.set(w.x, w.y, -2 - row * .5); ch.rotation.y = -side * .35; poseFighter(ch, (moodT[k] || 0) > 0 ? 1 : 0, t, k, faceMats, w.y); });
+    ensureFighters(Math.min(4, G.n)); const port = H >= W * .95, hpx = Math.max(90, geo.R * (port ? .6 : .72)), sc = hpx * wpp() / 3.6;
+    fighters.forEach((ch, k) => { const side = k % 2 ? 1 : -1, row = k >> 1, px = geo.cx + side * (geo.R * (port ? .68 : 1.2) + row * hpx * .55), py = geo.cy - geo.R * (port ? .98 : .05) - row * hpx * .15, w = toWorld(Math.max(hpx * .38, Math.min(W - hpx * .38, px)), py); ch.scale.setScalar(sc); ch.position.set(w.x, w.y, -2 - row * .5); ch.rotation.y = -side * .35; poseFighter(ch, (moodT[k] || 0) > 0 ? 1 : 0, t, k, faceMats, w.y); });
     st.step(); ren.clear(); ren.render(scene, cam); ren.clearDepth(); ren.render(toy, ortho); }
   // while the menu is on screen: build the toys once and compile their shaders, so the first round starts without a hitch
   function warm(g) { if (!g || wheel) return; geoKey = [g.cx | 0, g.cy | 0, g.R | 0, W, H].join(); buildWheel(g); setTiles(g, [...'warmup'].map(ch => ({ ch }))); ren.compile(scene, cam); ren.compile(toy, ortho); }
