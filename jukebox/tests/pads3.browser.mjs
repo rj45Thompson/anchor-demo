@@ -23,7 +23,10 @@ const page = await browser.newPage({ viewport: { width: 915, height: 412 }, hasT
 const errors = []; page.on("pageerror", (e) => errors.push(e.message));
 if (BLOCKED) await page.addInitScript(() => {   // what a browser does with no tap yet: contexts start suspended and resume() never answers
   const AC = window.AudioContext;
-  window.AudioContext = class extends AC { constructor(...a) { super(...a); this.suspend(); } resume() { return new Promise(() => {}); } };
+  window.AudioContext = class extends AC {
+    constructor(...a) { super(...a); this.suspend(); }
+    resume() { if (window.__tapped) { const go = () => super.resume(); (window.__pend || []).splice(0).forEach((f) => f()); return go(); } return new Promise((r) => (window.__pend = window.__pend || []).push(() => super.resume().then(r))); }
+  };
 });
 await page.addInitScript((n) => {
   window.__pads = Array.from({ length: n }, (_, i) => ({ index: i, id: "Fake pad " + i, connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, b) => ({ pressed: b === 0, value: b === 0 ? 1 : 0 })) }));
@@ -38,6 +41,15 @@ await page.waitForTimeout(2500);
 const seatsAtStart = await page.evaluate(() => document.querySelectorAll("#seatlist li:not(.empty)").length);
 if (BLOCKED) {
   await page.waitForFunction(() => { const g = document.getElementById("soundgate"); return g && !g.hidden; }, null, { timeout: 30000 }).then(() => check("blocked audio: the TV asks for a tap or key in large type", true), () => check("blocked audio: the TV asks for a tap or key in large type", false));
+}
+if (BLOCKED && process.env.TAPLATE) {   // ten seconds on, the song runs silent with a small corner note; a late tap brings the sound in where the song is
+  await page.waitForFunction(() => window.__jb && window.__jb.audio && window.__jb.audio.silent && window.__jb.audio.silent(), null, { timeout: 40000 });
+  const small = await page.evaluate(() => document.getElementById("soundgate").classList.contains("corner") && !document.getElementById("soundgate").hidden);
+  check("silent: the ask shrinks to a corner note", small);
+  const before = await page.evaluate(() => window.__jb.audio.now());
+  await page.evaluate(() => { window.__tapped = true; }); await page.keyboard.press("KeyZ"); await page.waitForTimeout(1500);
+  const after = await page.evaluate(() => ({ t: window.__jb.audio.now(), silent: window.__jb.audio.silent(), hidden: document.getElementById("soundgate").hidden, state: window.__jb.audio && window.__jb.bundle.ctx.state }));
+  check("a late tap brings the sound in at the right place", !after.silent && after.hidden && after.state === "running" && after.t > before + 1 && after.t < before + 4, JSON.stringify({ before: +before.toFixed(1), ...after }));
 }
 // pause with pad 2, drop pad 2, resume with pad 1: the TV must say it is paused and how to go on, and any pad can resume
 if (PADS >= 2) {

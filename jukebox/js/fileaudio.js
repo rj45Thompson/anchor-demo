@@ -102,16 +102,31 @@ export function createFileAudio(ctx, buffer) {
     levels() { ear.getByteFrequencyData(bins); return { bass: band(0, 4), high: band(40, 140) }; },
     now() { if (wall) return (wall.pausedAt ?? performance.now()) / 1000 - wall.t0 + wall.from; return startedAt === null ? 0 : ctx.currentTime - startedAt; },
     silent() { return !!wall; },
-    // onWait(true) while the browser keeps the sound off until somebody touches the page (a TV nobody touches, a phone press does not count);
-    // onWait(false) when it is on, or when 10 s have passed and the song runs on the normal clock without sound, so a room never hangs
-    async start(fromSongTime = 0, onWait = null) {
+    // The browser keeps the sound off until somebody touches the page (a TV nobody touches: a phone press does not count). Tells the page
+    // through "jb-sound" events (state "wait": ask for a tap in large type; "silent": 10 s passed, the song runs on the wall clock and the ask
+    // shrinks to a corner; "on": the sound is on). A tap while it runs silent brings the sound in at the right place in the song.
+    async start(fromSongTime = 0) {
+      const say = (state) => { try { dispatchEvent(new CustomEvent("jb-sound", { detail: { state, ctx } })); } catch { /* no window */ } };
       const resumed = ctx.resume();
       if (ctx.state !== "running") await Promise.race([resumed, new Promise((r) => setTimeout(r, 200))]);
       if (ctx.state !== "running") {
-        if (onWait) onWait(true);
+        say("wait");
         const ok = await Promise.race([resumed.then(() => true), new Promise((r) => setTimeout(() => r(false), 10000))]);
-        if (onWait) onWait(false);
-        if (!ok || ctx.state !== "running") { wall = { t0: performance.now() / 1000, from: fromSongTime, pausedAt: null }; return; }
+        if (!ok || ctx.state !== "running") {
+          wall = { t0: performance.now() / 1000, from: fromSongTime, pausedAt: null };
+          say("silent");
+          resumed.then(() => {   // somebody tapped later: the sound joins where the song is now
+            if (!wall) return;
+            const songT = wall.pausedAt !== null ? wall.from : this.now(), when = ctx.currentTime + 0.08;
+            wall = null; startedAt = when - songT;
+            src = ctx.createBufferSource(); src.buffer = buffer; src.connect(master);
+            if (!timer) timer = setInterval(tick, 100);
+            if (songT < 0) src.start(when - songT); else if (songT < buffer.duration) src.start(when, songT);
+            say("on");
+          });
+          return;
+        }
+        say("on");
       }
       const at = ctx.currentTime + 0.08;
       startedAt = at - fromSongTime;
@@ -126,6 +141,7 @@ export function createFileAudio(ctx, buffer) {
       try { if (src) src.stop(); } catch { /* already stopped */ }
       src = null;
       startedAt = null; wall = null;
+      try { dispatchEvent(new CustomEvent("jb-sound", { detail: { state: "on", ctx } })); } catch { /* no window */ }
       stopLayers();
       if (padOn) { padOn = false; try { pads.forEach((o) => o.stop(ctx.currentTime + 0.5)); } catch { /* ok */ } }
     },

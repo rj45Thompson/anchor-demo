@@ -310,13 +310,13 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
     root.classList.add("playing");
     let recording = null;
     if (app.ctx) {
-      await app.ctx.resume();
+      await Promise.race([app.ctx.resume(), new Promise((r) => setTimeout(r, 400))]);   // a browser with no tap yet never answers: the sound gate (fileaudio.js) asks for it
       if (!demo) {
         app.opening = true;
         showMic();
         await openMics();
         app.opening = false;
-        await app.ctx.resume(); // opening a mic can interrupt the audio on phones
+        await Promise.race([app.ctx.resume(), new Promise((r) => setTimeout(r, 400))]); // opening a mic can interrupt the audio on phones
       }
       try {
         recording = await loadRecording();

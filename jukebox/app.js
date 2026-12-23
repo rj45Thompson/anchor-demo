@@ -747,13 +747,7 @@ async function startSong(live = null) {
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
   if (app.audio.setBpm) app.audio.setBpm(app.song.bpm);
-  const gate = document.getElementById("soundgate"), ctxA = app.audio === (live && live.audio) ? null : (riding ? app.track.ctx : app.bundle.ctx);
-  const wake = () => { try { ctxA && ctxA.resume(); } catch { /* ok */ } };
-  const onWait = (on) => {
-    if (gate) gate.hidden = !on;
-    for (const ev of ["pointerdown", "keydown", "touchend", "click"]) on ? addEventListener(ev, wake, true) : removeEventListener(ev, wake, true);
-  };
-  if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN, onWait);
+  if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN);
   if (app.stage) {
     app.stage.setTempo(app.song.bpm);
     app.stage.setSound(app.audio.levels ? () => app.audio.levels() : null);
@@ -1863,6 +1857,19 @@ boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.
 
 // ?short=1: straight into the first song and ends it after 28 s, for finishing tests (emu session)
 window.__jb = app;   // for the browser tests
+// the browser's sound lock (fileaudio.js says "jb-sound"): the ask for a tap in large type, then small in a corner once the song runs silent; any input unlocks
+{
+  let gate = null, ctxs = new Set(), on = false;
+  const wake = () => { for (const c of ctxs) { try { c.resume(); } catch { /* ok */ } } };
+  addEventListener("jb-sound", (e) => {
+    const { state, ctx } = e.detail;
+    if (!gate) { gate = document.getElementById("soundgate") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "soundgate", className: "soundgate" })); document.body.appendChild(gate); }
+    gate.hidden = state === "on"; gate.classList.toggle("corner", state === "silent");
+    gate.textContent = state === "silent" ? "TAP OR PRESS A KEY FOR SOUND" : "TAP THE SCREEN OR PRESS A KEY TO TURN ON THE SOUND";
+    if (state === "on") { ctxs.delete(ctx); if (!ctxs.size && on) { on = false; for (const ev of ["pointerdown", "keydown", "touchend", "click"]) removeEventListener(ev, wake, true); } }
+    else { ctxs.add(ctx); if (!on) { on = true; for (const ev of ["pointerdown", "keydown", "touchend", "click"]) addEventListener(ev, wake, true); } }
+  });
+}
 var SHORT = /[?&]short=1/.test(location.search);
 if (SHORT) { const w = setInterval(() => { if (!els.maction.disabled && app.backend && !app.running && !app.starting) { clearInterval(w);
   setTimeout(() => els.maction.click(), 3000); } }, 300); }
