@@ -90,6 +90,7 @@ const propPart = (n) => loadPart('p' + n, async () => { const g = await get(n); 
 const fire = () => { for (const cb of listeners) { try { cb(); } catch (e) {} } };
 export async function preloadCore(stageIdx = 0) { try { await Promise.all([gemPart(), fighterPart(0), fighterPart(1), propPart('counter-rock'), propPart('garbage-bar'), propPart(STAGES[stageIdx % 4])]); } catch (e) {} models.ready = true; fire(); }
 export async function preloadRest() { try { await Promise.all([fighterPart(2), fighterPart(3), ...STAGES.map(propPart)]); } catch (e) {} models.full = true; fire(); }
+export async function preloadStageFighters(stageIdx = 0, n = 2) { try { await Promise.all([...[0, 1, 2, 3].slice(0, n).map(fighterPart), propPart(STAGES[stageIdx % 4])]); } catch (e) {} models.ready = true; fire(); try { await Promise.all([0, 1, 2, 3].map(fighterPart)); } catch (e) {} fire(); }
 export async function preloadFighters() { try { await Promise.all([0, 1, 2, 3].map(fighterPart)); } catch (e) {} fire(); }
 export async function preloadModels() { await preloadCore(0); await preloadRest(); }
 // fit a prop to a w x h x d box (stretches), cloned with its own clipped materials

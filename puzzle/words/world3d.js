@@ -1,0 +1,49 @@
+// Word Wheel's 3D world: the same sky, islands and fighters as Pop Stack behind the board, and the letter wheel as a real toy:
+// a chunky disc with a gold rim, letters as bevelled tiles that lift when you swipe them, soft shadows. The game itself (rules,
+// hit tests, trail, flying tiles, texts) stays on the 2D canvas above; this only draws what is behind and under it.
+import { T, createStage, roundedBox, faceTex, fighter, poseFighter, upgradeFighter, models, onModels, preloadStageFighters } from '../shared/stage.js';
+const PALC = [0xff7a8a, 0x5fd8a8, 0x66b6ff, 0xffd166];
+export function createWorld(canvas) {
+  const st = createStage(canvas), { ren, scene, cam } = st; ren.autoClear = false; scene.traverse(o => { if (o.isLight) o.castShadow = false; });   // the sky world needs no shadows here (they cost start-up time on slow phones)
+  const faceMats = [faceTex(false), faceTex(true)].map(t => new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  let W = 1, H = 1, stage = 0, fighters = [], tiles = [], wheel = null, geoKey = '';
+  // second pass: the toys, in a pixel-for-pixel orthographic view (y down, like the 2D canvas) so touch positions match
+  const toy = new T.Scene(), ortho = new T.OrthographicCamera(0, 1, 0, 1, -2000, 2000); ortho.position.z = 1000;
+  toy.add(new T.HemisphereLight(0xfff4ee, 0xd9b8ff, 1.0)); const sun = new T.DirectionalLight(0xfff0dd, 2.1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; toy.add(sun, sun.target);
+  const letterTex = {}; const INK = '#2a1840';
+  const letter = (ch) => letterTex[ch] || (letterTex[ch] = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = '700 92px "PuzzleSans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText(ch, 64, 70); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })());
+  function resize(w, h, dpr) { W = w; H = h; ren.setPixelRatio(Math.min(2, dpr)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = 32; cam.position.set(0, 7, 38); cam.lookAt(0, 7, 0); cam.updateProjectionMatrix(); ortho.left = 0; ortho.right = w; ortho.top = h; ortho.bottom = 0; ortho.updateProjectionMatrix(); }
+  // where a screen point lands on the z = 0 plane of the 3D world (for placing fighters), and how many world units one pixel is there
+  const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 0, 1), 0);
+  function toWorld(px, py) { ray.setFromCamera(new T.Vector2(px / W * 2 - 1, -(py / H * 2 - 1)), cam); const p = new T.Vector3(); ray.ray.intersectPlane(plane, p); return p; }
+  const wpp = () => 2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.z / H;
+  function setBackdrop(i) { stage = i % 4; st.backdrop(stage); }
+  function ensureFighters(n) { while (fighters.length < n) { const k = fighters.length, ch = fighter(k, faceMats); scene.add(ch); fighters.push(ch); if (models.fighters[k]) upgradeFighter(ch, k); } while (fighters.length > n) scene.remove(fighters.pop()); }
+  onModels(() => { fighters.forEach((ch, k) => { if (!ch.userData.model && models.fighters[k]) upgradeFighter(ch, k); }); if (fighters.length) st.backdrop(stage); });
+  function buildWheel(g) {
+    if (wheel) { toy.remove(wheel); wheel.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    wheel = new T.Group(); const R = g.R, cream = new T.MeshStandardMaterial({ color: 0xfff1da, roughness: .55 }), gold = new T.MeshStandardMaterial({ color: 0xffc83a, roughness: .35, metalness: .15 }), floor = new T.MeshStandardMaterial({ color: 0x5a3480, roughness: .7 });
+    const base = new T.Mesh(new T.CylinderGeometry(R * 1.06, R * 1.1, 26, 64), cream); base.rotation.x = Math.PI / 2; base.position.z = -13; base.receiveShadow = true; base.castShadow = true;
+    const rim = new T.Mesh(new T.TorusGeometry(R * 1.02, R * .055, 16, 80), gold); rim.position.z = 2; rim.castShadow = true;
+    const inner = new T.Mesh(new T.CylinderGeometry(R * .93, R * .93, 6, 64), floor); inner.rotation.x = Math.PI / 2; inner.position.z = 0; inner.receiveShadow = true;
+    const hub = new T.Mesh(new T.CylinderGeometry(R * .34, R * .36, 8, 40), new T.MeshStandardMaterial({ color: 0x7a4aa8, roughness: .6 })); hub.rotation.x = Math.PI / 2; hub.position.z = 4; hub.receiveShadow = true;
+    wheel.add(base, rim, inner, hub); wheel.position.set(g.cx, H - g.cy, 0); toy.add(wheel);
+    sun.position.set(g.cx - R * 1.5, H - g.cy + R * 1.9, 900); sun.target.position.set(g.cx, H - g.cy, 0); Object.assign(sun.shadow.camera, { left: -R * 1.4, right: R * 1.4, top: R * 1.4, bottom: -R * 1.4, near: 100, far: 1800 }); sun.shadow.camera.updateProjectionMatrix();
+  }
+  function setTiles(g, nodes) { for (const t of tiles) { toy.remove(t.m); t.m.geometry.dispose(); } tiles = [];
+    const s = g.lr * 2, geom = roundedBox(s * .94, s * .94, g.lr * .9, g.lr * .3, 3);
+    nodes.forEach((nd, i) => { const mat = new T.MeshStandardMaterial({ color: PALC[i % 4], roughness: .42 }), m = new T.Mesh(geom, mat); m.castShadow = true; m.receiveShadow = true; const lt = new T.Mesh(new T.PlaneGeometry(s * .62, s * .62), new T.MeshBasicMaterial({ map: letter(nd.ch.toUpperCase()), transparent: true, depthWrite: false })); lt.position.z = g.lr * .45 + .8; m.add(lt); toy.add(m); tiles.push({ m, mat, lt, ch: nd.ch, geom }); }); }
+  // one call per frame
+  function frame(t, o) { const { G, geo, nodes, nodePos, path, moodT, levelNo, n } = o;
+    if (!G || !geo) { ren.clear(); ren.render(scene, cam); return; }
+    const key = [geo.cx | 0, geo.cy | 0, geo.R | 0, W, H].join(); if (key !== geoKey) { geoKey = key; buildWheel(geo); tiles.length = 0; }
+    if (tiles.length !== nodes.length || tiles.some((q, i) => q.ch !== nodes[i].ch && !nodes[i].swap)) setTiles(geo, nodes);
+    nodes.forEach((nd, i) => { const q = tiles[i], p = nodePos(nd), on = path.includes(i); if (q.ch !== nd.ch) { q.ch = nd.ch; q.lt.material.map = letter(nd.ch.toUpperCase()); q.lt.material.needsUpdate = true; } q.m.position.set(p.x, H - p.y, 10 + (on ? 16 : 0) + (nd.sc - 1) * 30); q.m.scale.setScalar(nd.sc); q.mat.color.set(on ? 0xffd24a : PALC[i % 4]); q.mat.emissive.set(on ? 0x553300 : 0x000000); });
+    // fighters stand behind the wheel at its two shoulders (the wheel covers their feet), cheering when their player scores
+    ensureFighters(Math.min(4, G.n)); const hpx = Math.max(90, geo.R * .72), sc = hpx * wpp() / 3.6, port = H >= W * .95;
+    fighters.forEach((ch, k) => { const side = k % 2 ? 1 : -1, row = k >> 1, px = geo.cx + side * (geo.R * (port ? 1.0 : 1.2) + row * hpx * .55), py = geo.cy - geo.R * (port ? .4 : .05) - row * hpx * .15, w = toWorld(Math.max(hpx * .38, Math.min(W - hpx * .38, px)), py); ch.scale.setScalar(sc); ch.position.set(w.x, w.y, -2 - row * .5); ch.rotation.y = -side * .35; poseFighter(ch, (moodT[k] || 0) > 0 ? 1 : 0, t, k, faceMats, w.y); });
+    st.step(); ren.clear(); ren.render(scene, cam); ren.clearDepth(); ren.render(toy, ortho); }
+  // while the menu is on screen: build the toys once and compile their shaders, so the first round starts without a hitch
+  function warm(g) { if (!g || wheel) return; geoKey = [g.cx | 0, g.cy | 0, g.R | 0, W, H].join(); buildWheel(g); setTiles(g, [...'warmup'].map(ch => ({ ch }))); ren.compile(scene, cam); ren.compile(toy, ortho); }
+  return { warm, resize, setBackdrop, frame, st, preload: (i, n) => preloadStageFighters(i, n) };
+}

@@ -62,10 +62,11 @@ function arena(X) {
   const fl = Array.from({ length: 14 }, () => { const m = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: flashT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); m.visible = false; scene.add(m); return m; });
   lanesArt.push({ X, rows, fl });
 }
+// the house is dark while you aim, the lights come up on a make and go right down on a miss
 // the crowd: three rows that sway out of step, jump on a make (higher on a streak), sink on a miss; phones flash on a swish
 function crowdTick(i, rg, now) {
-  const A = lanesArt[i], hot = rg.hot, e = Math.max(0, 1 - hot / (1.1 + 0.5 * rg.fire)); rowU.uT.value = now / 1000; const sad = now - (rg.sadAt ?? -1e9) < 900 ? 1 : 0;
-  A.rows.forEach((q2, k) => { q2.u.uJ.value = e * (1 + 0.5 * rg.fire) * [0.8, 1, 0.9][k]; q2.u.uS.value += (sad * [0.45, 1, 1][k] - q2.u.uS.value) * 0.12; q2.m.material.color.copy(wallMat.color).multiplyScalar(1 - 0.45 * q2.u.uS.value * (k ? 1 : 2.2)); });
+  const A = lanesArt[i], hot = rg.hot, e = Math.max(0, 1 - hot / (1.1 + 0.5 * rg.fire)); rowU.uT.value = now / 1000; const sad = now - (rg.sadAt ?? -1e9) < 1300 ? 1 : 0;
+  A.rows.forEach((q2, k) => { q2.u.uJ.value = e * (1 + 0.5 * rg.fire) * [0.8, 1, 0.9][k]; q2.u.uS.value += (sad * [0.45, 1, 1][k] - q2.u.uS.value) * 0.12; q2.m.material.color.copy(wallMat.color).multiplyScalar((0.42 + 0.9 * Math.min(1, e * 1.6)) * (1 - 0.72 * Math.min(1, q2.u.uS.value * (k ? 1 : 2.2)))); });
   A.fl.forEach((m, k) => { const u = (hot - k * 0.085) / 0.2; if (u > 0 && u < 1) { if (!m.visible) m.position.set(A.X + (Math.random() - 0.5) * 12, 1.9 + Math.random() * 3.6, WALL.z + 0.08); m.visible = true; m.scale.setScalar(0.35 + Math.sin(u * 3.14) * 0.6); m.material.opacity = Math.sin(u * 3.14); } else m.visible = false; });
 }
 for (let i = 0; i < 4; i++) arena(i * SPACE);
@@ -127,7 +128,7 @@ let acted = false, demoT = 0.8;
 function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (i < humans) acted = true; const b = L.shoot(p, a); if (b) { cue('thump', { gain: 0.4 }); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
 const ev = (i) => ({ rim: () => { cue('rim'); rigs[i].rj = 1; }, board: () => { cue('thump'); rigs[i].rj = 0.5; }, basket: (b, L) => {
   const rg = rigs[i], clean = !b.rim; rg.netBall = b; rg.fire = L.streak >= 3 ? 1 : 0; rg.sadAt = -1e9; if (!clean) rg.hot = 0.5; if (clean) { rg.hot = 0; cue('swish', { gain: 2 }); cue('cheer', { gain: 0.8 }); } if (L.streak >= 3) rg.slow = 0.5;
-  cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : clean ? 'gold' : 'pop'); fxs.push({ i, t: 0, txt: L.msg, clean, hot: L.streak >= 3 }); navigator.vibrate?.(clean ? [30, 40, 60] : 40); }, gone: (b) => { if (!b.scored) rigs[i].sadAt = performance.now(); const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
+  cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : clean ? 'gold' : 'pop'); fxs.push({ i, t: 0, txt: L.msg, clean, hot: L.streak >= 3 }); navigator.vibrate?.(clean ? [30, 40, 60] : 40); }, gone: (b) => { const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
 // a clean ball dropping on the rim and through the net runs in slow motion, only in its own lane
 const falling = (L) => L.balls.some((b) => !b.rim && !b.board && b.vy < 0 && b.y < RIM.y + 0.26 && b.y > RIM.y - 0.5 && Math.hypot(b.x - RIM.x, b.z - RIM.z) < 0.16);
 function hoopTick(rg, dt, now) {
@@ -145,6 +146,7 @@ function frame(now) {
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
     ci.tick(dt); botTick(dt);
     lanes.forEach((L, i) => { const f = rigs[i].slow > 0 || falling(L) ? 0.36 : 1; L.update(dt * f, ev(i)); hoopTick(rigs[i], dt * (f < 1 ? 0.6 : 1), now); });
+    lanes.forEach((L, i) => { for (const b of L.balls) if (!b.scored && !b.out && b.vy < 0 && b.y < RIM.y - 0.3) { b.out = true; rigs[i].sadAt = now; fxs.push({ i, t: 0, txt: b.rim ? 'OFF THE RIM' : 'AIR BALL', miss: true }); cue('wrong', { gain: 0.35 }); } });   // a miss is felt the moment it drops past the rim, not when it lands
     if (/^(hit|miss)$/.test(q.get('demo')) && lanes[0] && !lanes[0].balls.length && (demoT -= dt) < 0) { demoT = 1.3; lanes[0].left = Math.max(2, lanes[0].left); q.get('demo') === 'hit' ? doShoot(0, 0.9, 0) : doShoot(0, 0.3, 0.6); }   // for graders: ?demo=hit clean swishes, ?demo=miss short balls, for ever
     if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); const top = Math.max(...sc.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('rimriot-best', top); } $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = n === 1 ? (fresh ? 'NEW BEST!' : `BEST: ${best}`) : sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); const v = pal.over(row, { score: Math.max(...sc.slice(0, humans)), seed: 1, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; } $('pause').hidden = true; }
   }
@@ -164,7 +166,7 @@ function draw(dt, now) {
   if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); aimCam(cam, rg.X, asp, sw * 0.5); rg.ready.visible = false; r.render(scene, cam); return; }
   cells.forEach((c, i) => {
     const rg = rigs[i], cam = rg.cam, X = rg.X; 
-    const L = lanes[i]; let sh = 0; if (L) { for (const f of fxs) if (f.i === i && f.t < 0.25) sh = 0.012 * (1 - f.t / 0.25) * Math.sin(now * 0.12); }
+    const L = lanes[i]; let sh = 0; if (L) { for (const f of fxs) if (f.i === i && !f.miss && f.t < 0.25) sh = 0.012 * (1 - f.t / 0.25) * Math.sin(now * 0.12); }
     aimCam(cam, X, c.w / c.h, sh, sh * 0.7);
     rg.ready.position.set(X + START.x, START.y + Math.sin(now / 400 + i) * 0.02, START.z); rg.ready.visible = !!L && !L.over && L.cool === 0;
     if (L) for (const [b, m] of rg.balls) { m.position.set(X + b.x, b.y, b.z); m.rotation.x -= Math.hypot(b.vy, b.vz) * dt * 2.2; }
@@ -184,8 +186,8 @@ function draw(dt, now) {
   for (const f of fxs) { const c = cells[f.i], v = new T.Vector3(rigs[f.i].X + RIM.x, RIM.y - 0.1, RIM.z).project(rigs[f.i].cam), x = c.x + (v.x + 1) / 2 * c.w, y = c.y + (1 - v.y) / 2 * c.h, big = f.clean ? 1 : 0.6, S = Math.min(1, c.h / 420);
     g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip();
     if (f.clean && f.t < 0.5) { const u = f.t / 0.5; g.globalAlpha = 1 - u; g.strokeStyle = '#fff2a0'; g.lineWidth = 9 * (1 - u) + 1; g.beginPath(); g.ellipse(x, y, (30 + 190 * u) * S, (12 + 90 * u) * S, 0, 0, 7); g.stroke(); }
-    g.globalAlpha = Math.max(0, 1 - f.t / 0.8); for (let k = 0; k < (f.clean ? 30 : 12); k++) { const a = k * 2.4, d = (18 + f.t * 330 * (0.5 + (k % 5) * 0.2)) * S * big; g.fillStyle = ['#ffd24a', '#ff7a3d', '#fff2a0'][k % 3]; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + f.t * f.t * 220 * S, (6 - f.t * 5) * big + 1, 0, 7); g.fill(); }
-    const hot = f.hot, life2 = hot ? 0.95 : 0.55, u = f.t / life2; if (u < 1) { const inn = Math.min(1, f.t / 0.09), out = Math.max(0, (u - 0.75) / 0.25), px = Math.min((hot ? 66 : 42) * S, c.w * (hot ? 0.15 : 0.12)) * (0.5 + 0.5 * inn + 0.25 * Math.sin(inn * 3.14)); g.globalAlpha = 1 - out; g.font = `700 ${Math.round(px)}px Impact,sans-serif`; g.textAlign = 'center'; const tw = g.measureText(f.txt).width / 2, tall = c.w < c.h * 1.2, tx = tall ? c.x + c.w - tw - 16 : Math.min(c.x + c.w - tw - 14, x + 0.30 * c.h + tw + 14), ty = (tall ? y + 0.15 * c.w + px * 0.6 : y - 0.12 * c.h) - out * 26;
-      g.translate(tx, ty); g.rotate(-0.09); g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#14100c'; g.fillStyle = hot ? '#ff8a3d' : f.clean ? '#ffd24a' : '#fff2a0'; g.strokeText(f.txt, 0, 0); g.fillText(f.txt, 0, 0); } g.restore(); }
+    g.globalAlpha = Math.max(0, 1 - f.t / 0.8); for (let k = 0; k < (f.miss ? 0 : f.clean ? 30 : 12); k++) { const a = k * 2.4, d = (18 + f.t * 330 * (0.5 + (k % 5) * 0.2)) * S * big; g.fillStyle = ['#ffd24a', '#ff7a3d', '#fff2a0'][k % 3]; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + f.t * f.t * 220 * S, (6 - f.t * 5) * big + 1, 0, 7); g.fill(); }
+    const hot = f.hot, life2 = hot || f.miss ? 0.95 : 0.55, u = f.t / life2; if (u < 1) { const inn = Math.min(1, f.t / 0.09), out = Math.max(0, (u - 0.75) / 0.25), px = Math.min((hot ? 66 : 42) * S, c.w * (hot ? 0.15 : 0.12)) * (0.5 + 0.5 * inn + 0.25 * Math.sin(inn * 3.14)); g.globalAlpha = 1 - out; g.font = `700 ${Math.round(px)}px Impact,sans-serif`; g.textAlign = 'center'; const tw = g.measureText(f.txt).width / 2, tall = c.w < c.h * 1.2, tx = tall ? c.x + c.w - tw - 16 : Math.min(c.x + c.w - tw - 14, x + 0.30 * c.h + tw + 14), ty = (tall ? y + 0.15 * c.w + px * 0.6 : y - 0.12 * c.h) - out * 26;
+      g.translate(tx, ty); g.rotate(-0.09); g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#14100c'; g.fillStyle = f.miss ? '#b9c2d6' : hot ? '#ff8a3d' : f.clean ? '#ffd24a' : '#fff2a0'; g.strokeText(f.txt, 0, 0); g.fillText(f.txt, 0, 0); } g.restore(); }
 }
 helpLine([{ text: () => (hub ? 'PUSH THE BALL UP WITH ONE HAND' : 'DRAG UP, LET GO'), done: () => acted }], () => mode === 'play');

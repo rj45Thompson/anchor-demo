@@ -1,14 +1,13 @@
 // Word Wheel: 2D canvas, pointer-event wheel. One draw loop; every frame is drawn from state + the finger's exact position.
 import { initUI, buildMenu, bindUnlock } from '../shared/ui.js';
 import * as Ch from '../../gameui/challenge.js';
-import { T, models } from '../shared/stage.js';
 import { openRoom, newCode } from './net.js';
 import { Words as S, music } from '../../audio/puzzle/api.js';
 import { Sound } from '../../audio/sound.js';
 initUI(); bindUnlock();
 let me = 0, mode = 'solo', net = null, humans = 0; // the same seat order and names on every phone: PLAYER 1.. are people (seat 0 is the host), RIVAL 1.. are computer players; yours is marked YOU
 const nameOf = (i) => { const people = G.n - (G.ai || 0), room = mode === 'host' || mode === 'guest'; if (i >= people) return 'RIVAL ' + (i - people + 1); return !room ? (i === me ? 'YOU' : 'PLAYER ' + (i + 1)) : 'PLAYER ' + (i + 1) + (i === me ? ' (YOU)' : ''); };
-const C = WordCore, $ = (i) => document.getElementById(i), cv = $('c'), g = cv.getContext('2d');
+const C = WordCore, $ = (i) => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'); let world = null, preloaded = false; // the 3D world is built just after the menu is up, so the first screen is never held back
 const PAL = ['#ff7a8a', '#5fd8a8', '#66b6ff', '#ffd166'], INK = '#2a1840', CREAM = '#fff6ea', PINK = '#ff8ad9', GOLD = '#ffd24a', FONT = '"PuzzleSans",sans-serif';
 const store = { get: (k, d) => { try { const v = localStorage.getItem('ww_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('ww_' + k, JSON.stringify(v)); } catch (e) { } } };
 const SHORT = /[?&]short=1/.test(location.search); // ?short=1: a duel ends after 40 s, the leader wins
@@ -26,7 +25,7 @@ const PENT = [0, 2, 4, 7, 9], note = (k, base = 261.6) => base * Math.pow(2, (PE
 
 // ---------- geometry ----------
 const ease = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, easeOutBack = (t) => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); port = H >= W * .95; layout(); }
+function resize() { dpr = Math.min(3, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); port = H >= W * .95; world && world.resize(W, H, dpr); layout(); }
 function layout() {
   const n = G ? G.lv.letters.length : 6, top = Math.max(76, Math.min(96, H * .11)); let R, cx, cy, bx, by, bw, bh;
   if (port) { R = Math.min(W * .44, (H - top) * .27); cx = W / 2; cy = H - R - Math.max(20, H * .03); bx = 10; by = top + 8; bw = W - 20; bh = cy - R - 74 - by; }
@@ -54,7 +53,7 @@ function loadAvatars() { if (!avatars.length) avatars = [0, 1, 2, 3].map(fallbac
 async function start(gp) {
   if (!L) await new Promise(r => { const t = setInterval(() => L && (clearInterval(t), r()), 30); }); loadAvatars(); music('play'); A(); if (ac.state === 'suspended') ac.resume();
   if (gp) levelNo = gp.levelNo; else if (chalState === 'pending') chalState = 'round'; const sp = C.spec(levelNo), seed = levelNo * 7919 + 13; if (!gp && humans > 0 && !cfg.aiSet) cfg.ai = 0; G = C.newGame(gp ? gp.n : 1 + humans + cfg.ai, seed, L, sp.size, sp.max); G.ai = cfg.ai; if (net && mode === 'host') net.sendCfg({ n: G.n, levelNo, ai: cfg.ai }); rnd = C.rng(seed ^ 77); path = []; finger = null; ptr = null; downBtn = null; ghost = null; flies = []; parts = []; pops = []; cellFx.clear(); over = false; paused = false; typed = ''; bubble.tint = 0; moodT = G.scores.map(() => 0); acc = 0; if (!gp && (levelNo - 1) % 5 === 0) setTimeout(() => { banner = { t: 0, text: 'CHAPTER ' + (Math.floor((levelNo - 1) / 5) + 1) + ': ' + CHAPTERS[chapterOf(levelNo)][0] }; }, 400);
-  const n = G.lv.letters.length; nodes = G.lv.letters.map((ch, i) => ({ ch, i, ang: slotAng(i, n), fromAng: slotAng(i, n), sc: 1, col: PAL[i % 4] })); shuf.t = 1; layout(); $('menu').hidden = true; $('over').hidden = true; banner = { t: 0, text: 'LEVEL ' + levelNo }; }
+  const n = G.lv.letters.length; nodes = G.lv.letters.map((ch, i) => ({ ch, i, ang: slotAng(i, n), fromAng: slotAng(i, n), sc: 1, col: PAL[i % 4] })); shuf.t = 1; world && world.setBackdrop(chapterOf(levelNo)); if (!preloaded) { preloaded = true; setTimeout(() => world && world.preload(chapterOf(levelNo) % 4, 2), 2500); } layout(); $('menu').hidden = true; $('over').hidden = true; banner = { t: 0, text: 'LEVEL ' + levelNo }; }
 function shuffle() { if (!G || over || paused) return; if (ptr !== null && !downBtn) cancelGesture(); const n = nodes.length, chars = nodes.map(x => x.ch);
   for (let tries = 0; tries < 8; tries++) { for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [chars[i], chars[j]] = [chars[j], chars[i]]; } if (chars.join('') !== nodes.map(x => x.ch).join('')) break; }
   const old = nodes.map(x => ({ ch: x.ch, ang: x.ang, used: false })); nodes.forEach((nd, i) => { const j = old.findIndex(o => !o.used && o.ch === chars[i]); old[j].used = true; let d = old[j].ang - nd.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; nd.fromAng = nd.ang + d; }); nodes.forEach((nd, i) => { nd.ch = chars[i]; }); G.lv.letters = chars.slice(); shuf.t = 0; S.shuffle(); }
@@ -127,7 +126,7 @@ function chapterBg() { const ci = chapterOf(levelNo), k = ci + ':' + W + 'x' + H
   q.fillStyle = 'rgba(40,20,70,.22)'; q.fillRect(0, 0, W, H); return c; }
 let wflash = 0;
 function draw(dt) {
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.drawImage(chapterBg(), 0, 0, W, H);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   if (!G || !geo) return; g.save(); if (shakeCam > 0) g.translate((Math.random() - .5) * shakeCam * 6, (Math.random() - .5) * shakeCam * 6); drawHeader(); drawBoard(); drawWheel(); drawFlies(); drawParts(dt); drawPops(); g.restore(); if (wflash > 0) { g.fillStyle = 'rgba(255,240,170,' + wflash + ')'; g.fillRect(0, 0, W, H); wflash = Math.max(0, wflash - dt * 1.6); } drawBanner(); }
 function avPos(i) { const n = G.n, avs = Math.min(geo.top - 30, n >= 4 ? 34 : n === 3 ? 40 : 52), slot = (W - 128) / n; return { x: n === 1 ? W / 2 - 40 : 64 + slot * i + avs / 2, y: geo.top * .42, s: avs }; }
 function drawHeader() { for (let i = 0; i < G.n; i++) { const { x, y, s } = avPos(i), jump = Math.sin(Math.min(1, moodT[i] || 0) * Math.PI) * 10; plate(x, y - jump, s + 10, s + 10, 'c' + (i % 4));plate(x, y - jump, s + 2, s + 2, 'dark'); if (avatars[i % 4]) g.drawImage(avatars[i % 4], x - s / 2, y - s / 2 - jump, s, s);
@@ -139,11 +138,11 @@ function drawBoard() { const cs = geo.cs, cells = C.cellsOf(G), inFlight = new S
   for (const k in cells) { const c = cells[k], [x, y] = k.split(',').map(Number), p = cellXY(x, y); if (c.shown && !cellFx.has(k) && !inFlight.has(k)) { const nw = G.tick > 5; cellFx.set(k, nw ? { t: 0, shown: true, hl: 1 } : { t: 1, shown: true }); if (nw) { burst(p.x, p.y, 7, GOLD); tone(880, .12, 'sine', .12); } } const fx = cellFx.get(k);
     if (fx && fx.shown && c.shown) { const sc = fx.t < 1 ? 1 + Math.sin(Math.max(0, fx.t) * Math.PI) * (fx.hl > 0 ? .42 : .3) : 1; tile(p.x, p.y, cs * sc, fx.hl > 0 ? '#fff0a8' : CREAM, c.ch); }
     else plate(p.x, p.y, cs, cs, 'slot', .9); } }
-function drawWheel() { const { cx, cy, R, lr } = geo; g.save(); g.shadowColor = 'rgba(255,210,74,.55)'; g.shadowBlur = 22; plate(cx, cy, R * 2.1, R * 2.1, 'gold'); g.restore(); plate(cx, cy, R * 2, R * 2, 'cream'); plate(cx, cy, R * 1.82, R * 1.82, 'empty'); plate(cx, cy, R * 1.5, R * 1.5, 'dark', .5);
+function drawWheel() { const { cx, cy, R, lr } = geo; 
   const live = path.length || typed, txt = (live ? curWord() : bubble.label).toUpperCase();
   if (txt) { const fs = live ? 34 : 22, tw = txt.length * (live ? fs * .95 : fs * .72) + 40, sk = bubble.shake > 0 ? Math.sin(bubble.shake * 50) * bubble.shake * 12 : 0; g.save(); g.translate(cx + sk, bubbleY()); const sc = 1 + bubble.pop * .09; g.scale(sc, sc); plate(0, 0, tw, fs * 1.5, bubble.tint === 1 ? 'red' : bubble.tint === 2 ? 'amber' : 'pink'); g.fillStyle = bubble.tint ? '#fff' : INK; g.font = '700 ' + fs + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; if (live) { const sp = fs * .95; [...txt].forEach((c, i) => g.fillText(c, -txt.length * sp / 2 + sp * (i + .5), 2)); } else g.fillText(txt, 0, 2); g.restore(); }
   if (ghost) drawTrail(ghost.pts, ghost.a); if (path.length) drawTrail(path.map(i => nodePos(nodes[i])), 1, finger);
-  for (const i of nodes.map((n, k) => k).sort((a, b) => nodes[a].sc - nodes[b].sc)) { const nd = nodes[i], p = nodePos(nd), on = path.includes(i), s = lr * 2 * nd.sc; plate(p.x, p.y, s, s, on ? 'gold' : 'c' + (i % 4)); g.fillStyle = INK; g.font = '700 ' + Math.round(s * .62) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nd.ch.toUpperCase(), p.x, p.y + s * .04); }
+  // the letter tiles and the disc are drawn by world3d.js (real toy tiles with shadows)
   const b = btn(); plate(b.shuf.x, b.shuf.y, b.shuf.r * 2, b.shuf.r * 2, 'gold'); g.strokeStyle = INK; g.save(); g.translate(b.shuf.x, b.shuf.y); g.rotate(shuf.t < 1 ? ease(shuf.t) * Math.PI * 2 : 0); g.lineWidth = 3.5; g.lineCap = 'round'; for (const a0 of [0, Math.PI]) { const r0 = b.shuf.r * .5; g.beginPath(); g.arc(0, 0, r0, a0 + .3, a0 + 2.6); g.stroke(); const ex = Math.cos(a0 + 2.6) * r0, ey = Math.sin(a0 + 2.6) * r0; g.beginPath(); g.moveTo(ex - 5, ey - 5); g.lineTo(ex, ey); g.lineTo(ex + 5, ey - 4); g.stroke(); } g.restore();
   plate(b.hint.x, b.hint.y, b.hint.r * 2, b.hint.r * 2, 'blue'); g.fillStyle = CREAM; g.beginPath(); g.arc(b.hint.x, b.hint.y - 3, b.hint.r * .38, 0, 7); g.fill(); g.fillRect(b.hint.x - 5, b.hint.y + b.hint.r * .28, 10, 4); g.fillStyle = CREAM; g.font = '700 11px ' + FONT; g.textAlign = 'center'; g.fillText('HINT 5', Math.max(34, b.hint.x), b.hint.y - b.hint.r - 8); }
 function drawFlies() { for (const f of flies) { if (f.t < 0) continue; const e = clamp(f.t / .42, 0, 1), x = f.fx + (f.tx - f.fx) * ease(e), y = f.fy + (f.ty - f.fy) * ease(e) - Math.sin(Math.PI * e) * 46, s = f.bonus ? 28 * (1 - e * .4) : (28 + (geo.cs - 28) * e) * (1 + Math.sin(Math.PI * e) * .2); tile(x, y, s, f.bonus ? GOLD : CREAM, f.ch, 2); } }
@@ -158,7 +157,7 @@ function update(dt) {
   for (const f of flies) { f.t += dt; if (f.t >= .42 && !f.landed) { f.landed = true; if (!f.bonus) { cellFx.set(f.k, { t: 0, shown: true }); burst(f.tx, f.ty, 6, PAL[Math.floor(Math.random() * 4)]); if (f.wk && f.idx === f.wk.length - 1 && f.wk.length > 2) { wflash = .45; pops.push({ x: geo.cx, y: H * .3, text: f.word.toUpperCase() + '!', t: 0, col: GOLD, big: true }); for (let j = 0; j < 3; j++) burst(geo.cx + (j - 1) * W * .25, H * .3, 14, PAL[j]); f.wk.forEach((k, j) => cellFx.set(k, { t: -j * .1, shown: true, hl: 1 })); f.wk.forEach((k, j) => setTimeout(() => { const q = cellXY(...k.split(',').map(Number)); burst(q.x, q.y, 5, GOLD); tone(520 * Math.pow(1.122, j * 2), .09, 'triangle', .1); }, j * 100)); } S.land(f.k.length); shakeCam = Math.max(shakeCam, .2); } else { burst(f.tx, f.ty, 4, GOLD); bonusBump = 1; } } } flies = flies.filter(f => !f.landed); for (const f of cellFx.values()) { if (f.t < 1) f.t += dt * 3.2; if (f.hl > 0 && f.t > 0) f.hl -= dt * 2.2; }
   for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < 1.1); for (let i = 0; i < moodT.length; i++) if (moodT[i] > 0) moodT[i] = Math.max(0, moodT[i] - dt * 2.2);
   if (!paused && !over && mode !== 'guest') { acc += dt * 1000; while (acc >= 16.67) { acc -= 16.67; G.tick++; if (SHORT && G.n > 1 && G.tick > 2400 && !G.over) { const m = Math.max(...G.scores); G.over = true; G.winner = G.scores.filter(q => q === m).length > 1 ? -1 : G.scores.indexOf(m); pushState(); finish(); break; } for (let i = 1 + humans; i < G.n; i++) { if (G.tick < 600) break; const r = C.aiAct(G, i, cfg.lv, rnd); if (r && r.kind === 'word') { const a = avPos(i); fly(i, r.slot, [{ x: a.x, y: a.y }]); pushState(); if (G.over) finish(); } } } } }
-function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - (lastT || t)) / 1000); lastT = t; update(dt); draw(dt); }
+function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - (lastT || t)) / 1000); lastT = t; update(dt); world && world.frame(t, { G, geo, nodes, nodePos, path, moodT, levelNo }); draw(dt); }
 fetch('wordlist.json').then(r => r.json()).then(j => { L = j; });
-resize(); build(); loadAvatars(); requestAnimationFrame(frame);
+resize(); build(); loadAvatars(); setTimeout(async () => { const { createWorld } = await import('./world3d.js'); world = createWorld($('c3')); world.resize(W, H, dpr); world.setBackdrop(chapterOf(levelNo)); setTimeout(() => world.warm(geo), 60); }, 100); requestAnimationFrame(frame);
 window.__word = { get avatars() { return avatars; }, act, start, cfg, get G() { return G; }, submit, get level() { return levelNo; }, set level(v) { levelNo = v; }, info() { return { W, H, dpr, geo, pts: nodes.map(nodePos), chars: nodes.map(n => n.ch), path: path.slice(), word: curWord(), flies: flies.length, ghost: !!ghost, over, paused, btn: btn() }; } };
