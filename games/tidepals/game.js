@@ -33,10 +33,10 @@ const SIL = new T.MeshBasicMaterial({ color: 0x1b2f6a });
 // ---- sound: one note per animal (a pentatonic ladder), a splash for a merge, a whoosh for a swipe ----
 // sound: the recorded Tide Pals pack (audio/tidepals): one voice per animal ('merge1'..'merge11'), 'splash', 'swipe', 'friend', 'full', 'again', and the calm 'beach' loop.
 // Nothing plays before the first touch (audio/sound.js unlocks itself then); M or the plank mutes everything.
-let muted = false, sfx = null, beachOn = false; try { muted = Sound.muted(); sfx = new Sound(new URL('../../audio/tidepals/', import.meta.url)); } catch (e) { /* no sound is better than no game */ }
+let muted = false, sfx = null, beachOn = false; try { muted = Sound.muted(); } catch (e) { /* no sound is better than no game */ }
 const safe = (f) => { try { if (sfx) f(); } catch (e) {} };
 const sound = { say(level) { safe(() => sfx.play('merge' + level)); }, splash() { safe(() => sfx.play('splash')); }, swipe() { safe(() => sfx.play('swipe')); }, full() { safe(() => sfx.play('full')); }, meet() { safe(() => sfx.play('friend')); }, again() { safe(() => sfx.play('again')); },
-  start() { safe(() => { sfx.unlock(); if (!beachOn) { beachOn = true; sfx.loop('beach', 'beach'); } }); } };
+  start() { try { if (!sfx) sfx = new Sound(new URL('../../audio/tidepals/', import.meta.url)); /* the 47 sound files are fetched only now, at the first touch */ sfx.unlock(); if (!beachOn) { beachOn = true; sfx.loop('beach', 'beach'); } } catch (e) {} } };
 const AC = () => sound.start();
 // ---- the friends on the tray ----
 const cellX = (c) => (c - 1.5) * CELL, cellZ = (r) => (r - 1.5) * CELL; const tiles = []; let game = null, busy = 0, lookDir = [0, 0], hintOn = true, wave = null;
@@ -86,6 +86,6 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (no
   W.crowd.forEach((c, i) => { const ch = c.userData.cheer = Math.max(0, (c.userData.cheer || 0) - dt * .7); c.position.y = ch > 0 ? Math.abs(Math.sin(t * 9 + i)) * .22 * ch : Math.sin(t * 2 + i) * .02; const [bx, bz] = c.userData.base; c.rotation.x = (c.userData.kneel ? .55 : .3) + ch * .12; });
   if (nextSil) { nextSil.userData.blink -= dt; const cl = nextSil.userData.blink < 0 && nextSil.userData.blink > -.12; if (nextSil.userData.blink < -.12) nextSil.userData.blink = 2 + Math.random() * 3; for (const e of nextSil.userData.eyes) e.scale.y = cl ? .12 : 1; }
   ren.render(scene, cam); }
-window.__tp = { banner, get game() { return game; }, play, newGame, fps, get tiles() { return tiles; }, C };
+window.__tp = { show(grid) { for (const k of [...tiles]) dropFriend(k); game.grid = grid.map(r => r.slice()); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grid[r][c]) { const k = spawnFriend(grid[r][c], r, c, false); k.pop = 1; } }, banner, get game() { return game; }, play, newGame, fps, get tiles() { return tiles; }, C };
 if (q.has('hide')) q.get('hide').split(',').forEach(n => scene.traverse(o => { if (o.name === n) o.visible = false; })); if (q.has('nosign')) sign.visible = false;
 newGame(); requestAnimationFrame(frame);
