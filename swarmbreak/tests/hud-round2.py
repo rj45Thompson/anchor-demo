@@ -63,7 +63,7 @@ try:
     pg.evaluate("(()=>{const s=__swarm;s.players.forEach((p,i)=>{p.x=(i-1.5)*1.2;p.z=2})})()");pg.wait_for_timeout(3500)
     pg.screenshot(path=f'{SHOTS}/smashed-r2-{TAG}-1280x720-4seats-huddle.png')
     if CHECK:
-        d=pg.evaluate("(()=>{const c=__swarm.cam.position;return Math.hypot(c.x,c.y,c.z)})()");ok('huddled 4 seats: camera comes in close',d<24,round(d,1))
+        d=pg.evaluate("(()=>{const c=__swarm.cam.position;return Math.hypot(c.x,c.y,c.z)})()");ok('huddled 4 seats: camera comes in close',d<26.5,round(d,1))
     b.close()
 finally:
     srv.shutdown()

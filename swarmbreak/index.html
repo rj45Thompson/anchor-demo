@@ -13,11 +13,11 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#05060a;font:700 15px Chakra Petch,sans-serif;color:#eef;touch-action:none;user-select:none}
 canvas{display:block;width:100vw;height:100vh}
-#hud{position:fixed;left:0;right:0;top:6px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none}
+#hud{position:fixed;left:8px;right:auto;max-width:calc(100vw - 190px);top:6px;display:flex;justify-content:flex-start;gap:6px;flex-wrap:wrap;pointer-events:none}
 #hud div{background:#000a;border:2px solid;border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);padding:4px 10px;min-width:120px;text-align:center;font-size:13px}
 #hud .ic{height:1.25em;width:1.25em;vertical-align:-.28em;margin:0 1px}
 #hud.solo div{font-size:17px;padding:6px 14px;min-width:150px}
-#room{position:fixed;left:50%;top:6px;transform:translateX(-50%);padding:5px 22px;border:10px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font:italic 800 15px Chakra Petch,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe14d;white-space:nowrap;pointer-events:none;z-index:1}
+#room{position:fixed;right:8px;top:6px;padding:1px 10px;border:6px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font:italic 800 12px Chakra Petch,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe14d;white-space:nowrap;pointer-events:none;z-index:1}
 #room:empty{display:none}
 .pip{display:inline-block;width:9px;height:9px;margin:0 1.5px;background:#2a2a35;border:1px solid #fff5;vertical-align:-1px}.pip.on{background:#2dff6a;border-color:#fff}
 #bossHp{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(44vw,460px);height:34px;box-sizing:border-box;border:9px solid transparent;border-image:url(../swarmbreak/ui/bar-frame.svg) 12 fill;pointer-events:none;overflow:hidden}
@@ -49,8 +49,8 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 #cover #go{font-size:22px!important;padding:8px 34px!important}
 @media (max-height:520px){#cover button{font-size:12px!important;padding:1px 10px!important;min-height:34px;border-width:6px!important;letter-spacing:.06em}#cover #go{font-size:16px!important;padding:2px 24px!important}#cover #modes,#cover #diffs{gap:4px!important}#cover p{margin:2px 0!important}#cover p[style]{margin:4px 0!important}}
 
-@media (pointer:coarse){#hud{justify-content:flex-end;right:8px;gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
-@media (pointer:fine) and (min-width:1000px){#hud{justify-content:flex-start;left:8px;right:8px;flex-wrap:nowrap}#hud div:nth-child(3){margin-left:auto}}
+@media (pointer:coarse){#hud{gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
+@media (pointer:fine) and (min-width:1000px){#hud{flex-wrap:nowrap}}
 #vote{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:10px;align-items:stretch;z-index:3;font-family:Chakra Petch,sans-serif}
 #vote[hidden]{display:none}
 body.voting #tally{display:none}
@@ -409,14 +409,19 @@ function orbActor() {
   g.add(ball); g.visible = false; root.add(g);
   return {g, used: false, h: {group: ball, update(dt) { ball.children[0].rotation.x += dt * 5; }}};
 }
-// every foe gets a dark rim so the figure stands out from the white floor tiles
+// every foe gets a dark rim so the figure stands out from the white floor tiles; helmets are coloured by type (runner yellow, gunner red, the rest blue) so a pile reads at a glance
+const HELM = {sprinter: [1, .82, .08], gunner: [.92, .1, .08], grunt: [.12, .38, 1]};
 function foeLook(mt, kind, height) {
+  const hc = HELM[kind];
   mt.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+    sh.uniforms.uH = {value: height}; sh.uniforms.uHelm = {value: hc ? new T.Vector3(...hc) : new T.Vector3(-1, 0, 0)};
+    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform vec3 uHelm;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (uHelm.x >= 0. && vWY > uH * .8) { float l = dot(diffuseColor.rgb, vec3(.3, .55, .15)); diffuseColor.rgb = mix(diffuseColor.rgb, uHelm * (.45 + l * .9), .8); }`).replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
       outgoingLight *= 1. - .55 * smoothstep(.62, .95, rim);
       #include <opaque_fragment>`);
   };
-  mt.customProgramCacheKey = () => 'foeRim';
+  mt.customProgramCacheKey = () => 'foe' + kind;
 }
 async function fillPool(kind, k) {
   if (kind === 'orb') { for (let n = 0; n < k.n; n++) pools.orb.push(orbActor()); return; }
@@ -768,14 +773,14 @@ const cardMats = {};
 function cardSprite(id, size) {
   let m = cardMats[id];
   if (!m) { const img = cardImage(id), tex = new T.Texture(img); tex.colorSpace = T.SRGBColorSpace; img.ready.then(() => { tex.needsUpdate = true; }); cardMats[id] = m = new T.SpriteMaterial({map: tex, transparent: true}); }
-  const sp = new T.Sprite(m); sp.scale.set(size, size, 1); sp.position.y = .45; sp.renderOrder = 4; return sp;
+  const sp = new T.Sprite(m); sp.scale.set(size * .5, size * .5, 1); sp.position.y = .3; sp.renderOrder = 4; return sp;
 }
 const PRIZE_NAMES = {GOLD: 'GOLD BARS', CASH: 'BAG OF CASH'};
 const prizeName = (k) => PRIZE_NAMES[k] || prizeInfo(k)?.[1] || k;
 function prizeMesh(kind, color) {
   const g = new T.Group();
-  if (prizeInfo(kind) && PROPS[kind]) { g.add(PROPS[kind].clone()); if (!ROOMS[room]?.prize) g.add(at(tag(kind, prizeInfo(kind)[2] >= 15000 ? 0xffe14d : 0xffffff, prizeName(kind)), 0, 1.35, 0)); return g; }   // the label sits above the model, not across it
-  if (prizeInfo(kind)) { const big = prizeInfo(kind)[2] >= 15000; g.add(cardSprite(kind, big ? 2.5 : 2)); if (!ROOMS[room]?.prize) g.add(at(tag(kind, big ? 0xffe14d : 0xffffff, prizeName(kind)), 0, big ? -1.25 : -1.05, 0)); return g; }
+  if (prizeInfo(kind) && PROPS[kind]) { const m = PROPS[kind].clone(); m.scale.setScalar(.6); g.add(m); if (prizeInfo(kind)[2] >= 10000 && !ROOMS[room]?.prize) g.add(at(tag(kind, 0xffe14d, prizeName(kind)), 0, .85, 0)); return g; }   // half-size models; only the expensive ones carry a name, above the model
+  if (prizeInfo(kind)) { const big = prizeInfo(kind)[2] >= 15000; g.add(cardSprite(kind, big ? 2.5 : 2)); if (prizeInfo(kind)[2] >= 10000 && !ROOMS[room]?.prize) g.add(at(tag(kind, 0xffe14d, prizeName(kind)), 0, -.75, 0)); return g; }
   if (POWER_ICONS[kind]) { g.add(cardSprite(kind, 2)); g.add(at(tag(kind, POWER_ICONS[kind][1], POWER_ICONS[kind][0]), 0, -1.05, 0)); return g; }
   if (PROPS[kind]) { g.add(PROPS[kind].clone()); if (PICKS.some((q) => q[0] === kind)) g.add(tag(kind, color)); return g; }
   if (kind === 'GOLD') for (const [x, y] of [[-.25, 0], [.25, 0], [0, .24]]) mesh(new T.BoxGeometry(.46, .22, .8), std(0xffc21a, {metalness: 1, roughness: .2, emissive: 0x6a4a00}), x, y, 0, g);
@@ -853,11 +858,12 @@ function twistBegin() {   // called at the top of startRoom: the waiting twist b
   twistEnd(); twist = twistNext; twistNext = null; twistCash = twist === 'double' ? 2 : 1; twistShieldT = twist === 'shield' ? 12 : 0;
   if (twist) { const t = TWISTS.find((q) => q.id === twist); slam(t); }
 }
-const BOOM_HURT = 5.5;
+const BOOM_HURT = 3.3;
 // big foes (brutes, the mascot, bosses) that stand between the camera and a player fade to 40% so the player never disappears behind them
 function setFade(g, o) { if (g.userData.fade === o) return; g.userData.fade = o; g.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) { mt.transparent = o < 1; mt.opacity = o; mt.depthWrite = o >= 1; } }); }
 function fadeBlockers() {
   const me = players.filter((p) => p.alive && p.dev !== null && p.a.g.visible);
+  for (const p of players) if (p.a.ghost) { let near = false; if (p.alive && p.dev !== null) for (const f of foes) if ((f.x - p.x) ** 2 + (f.z - p.z) ** 2 < 4.2 * 4.2) { near = true; break; } for (const g of p.a.ghost) g.visible = near; }   // only while enemies crowd round the player
   for (const f of foes) {
     const g = f.boss ? f.boss.g : f.a?.g; if (!g) continue;
     const big = f.boss || (f.k?.h ?? KINDS[f.kind]?.h ?? 0) >= 3; let hide = false;
@@ -1293,8 +1299,8 @@ function update(dt, pads) {
 
   if (queue.length && !foes.length) spawnT = Math.min(spawnT, .35);   // an empty floor does not wait for its next lot
   if (queue.length && (spawnT -= dt) <= 0) {
-    const door = DOORS[Math.floor(Math.random() * 4)], n = queue[0] === 'grunt' ? 7 : 2;
-    for (let i = 0; i < n && queue.length; i++) { if (!addFoe(queue[0], door)) { queue.push(queue.shift()); break; } queue.shift(); }
+    const doors = DOORS.slice().sort(() => Math.random() - .5), n = queue[0] === 'grunt' ? 7 : 2;   // a lot arrives from three sides in groups, not as one lump
+    for (let i = 0; i < n && queue.length; i++) { if (!addFoe(queue[0], doors[i % 3])) { queue.push(queue.shift()); break; } queue.shift(); }
     spawnT = Math.max(.55, 1.5 - room * .12);
   }
   if (prizeT > 0) {   // prize room: three bursts of loot out of the middle, then the doors lock on whatever is left
@@ -1357,7 +1363,7 @@ function update(dt, pads) {
         if (d > f.r + .25 || keep < 0) { f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt; }   // they close to arm's length and ring the player; the touch still hurts
         f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z));
         // spread out: a foe is pushed from every neighbour closer than the two bodies' reach, and (near its target) drifts a little sideways, so they ring the player instead of stacking
-        for (let j = foes.length - 1; j >= 0; j--) { const o = foes[j]; if (j === i || o.boss) continue; const bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz, md = (f.r + o.r) * 1.15; if (q < md * md && q > 1e-6) { const dd = Math.sqrt(q), push = (md - dd) * .5 * Math.min(1, dt * 24); f.x += bx / dd * push; f.z += bz / dd * push; o.x -= bx / dd * push; o.z -= bz / dd * push; } }
+        for (let j = foes.length - 1; j >= 0; j--) { const o = foes[j]; if (j === i || o.boss) continue; const bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz, md = (f.r + o.r) * 1.4; if (q < md * md && q > 1e-6) { const dd = Math.sqrt(q), push = (md - dd) * .5 * Math.min(1, dt * 24); f.x += bx / dd * push; f.z += bz / dd * push; o.x -= bx / dd * push; o.z -= bz / dd * push; } }
         if (d < 5 && d > f.r + .9) { const side = Math.floor(f.wob * 10) % 2 ? 1 : -1, sw = .35 * f.k.speed * dt * Math.min(1, (5 - d) / 3); f.x += -dz / d * sw * side; f.z += dx / d * sw * side; }
         if (f.k.shoot && (f.cd -= dt) <= 0) { const n = f.kind === 'brute' ? 5 : f.kind === 'mascot' ? 7 : 1; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * .28, 9 * D.speed); f.cd = f.k.shoot / D.speed; }
         f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt * (animState(f, d < f.r + (f.anim === 'attack' ? 2.2 : 1.4), dt) === 'attack' ? 1.5 : 1), clock, true);
@@ -1382,8 +1388,8 @@ function hud(dt) {
   $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || (!slim && (!touchSeen || pads.some((x) => x)))).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? `<img class="ic" alt="lives" src="../swarmbreak/ui/life.svg">×${p.lives}` + (D.hits > 1 ? ' ' + Array.from({length: D.hits}, (_, i) => `<img class="ic hp${i < (p.hits || 0) ? ' on' : ''}" alt="" src="../swarmbreak/ui/heart-${i < (p.hits || 0) ? 'on' : 'off'}.svg">`).join('') : '') + (p.gun ? ' · ' + p.gun : '') + (p.x2 > 0 ? ' · x2' : '') + (p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
   $('#bossHp').hidden = !b || state !== 'play'; if (b) $('#bossHp').firstElementChild.style.width = Math.max(0, b.hp / b.max * 100) + '%';
-  { const hb = $('#hud').getBoundingClientRect(), rm = $('#room'); rm.style.top = Math.round(hb.bottom + 4) + 'px'; $('#say').style.top = Math.round(hb.bottom + 4 + (rm.offsetHeight || 40) + 8) + 'px'; }   // the room plate rides under the HUD row, wherever it wraps, so the two never overlap
-  $('#room').textContent = state !== 'play' ? '' : `Room ${room + 1}/${ROOMS.length}  ·  ` + (prizeT > 0 ? `GRAB IT ALL ${Math.ceil(prizeT)}s` : b ? `BOSS ${Math.ceil(b.hp / b.max * 100)}%` : `${queue.length + foes.length} left`);
+  { const hb = $('#hud').getBoundingClientRect(), pb = $('#pauseBtn'); $('#hud').style.left = (pb.hidden ? 8 : 62) + 'px'; $('#say').style.top = Math.round(Math.max(hb.bottom, $('#room').getBoundingClientRect().bottom) + 8) + 'px'; }   // P1 plate top left (after the pause button on a phone), the room plate top right; popups go under both
+  $('#room').textContent = state !== 'play' ? '' : `${room + 1}/${ROOMS.length} ` + (prizeT > 0 ? `GRAB IT ALL ${Math.ceil(prizeT)}S` : b ? `BOSS ${Math.ceil(b.hp / b.max * 100)}%` : `${queue.length + foes.length} LEFT`);
 }
 function sticksUI() {
   for (const k of ['l', 'r']) { const s = sticks[k], e = $('#s' + k); e.style.display = s ? 'block' : 'none'; if (s) { e.style.left = s.x0 + 'px'; e.style.top = s.y0 + 'px'; e.firstElementChild.style.transform = `translate(${s.x * 36}px,${s.y * 36}px)`; } }
@@ -1421,6 +1427,7 @@ function phoneCam(dt, ox, oz) {
   cam.lookAt(px + ox, ly, pz + oz);
 }
 function tickItems(dt) {
+  const near = players.filter((p) => p.alive && p.dev !== null);
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i], q = it.g.position; it.t -= dt; it.g.rotation.y += dt * 2;
     if (it.fly) {   // loot thrown out of a boss or a prize room: arcs, bounces twice, settles
@@ -1428,6 +1435,7 @@ function tickItems(dt) {
       if (q.y <= .7) { q.y = .7; if (it.vy < -3) { it.vy *= -.42; it.vx *= .72; it.vz *= .72; } else it.fly = false; }
     } else q.y = .7 + Math.sin(clock * 3 + i) * .15;
     it.g.visible = it.t > 2 || (clock * 8 & 1) === 1;
+    { let dm = 1e9; for (const p of near) dm = Math.min(dm, Math.hypot(p.x - q.x, p.z - q.z)); it.g.scale.setScalar(Math.max(.12, Math.min(1, (dm - .3) / .7))); }   // loot fades away under the player: it never covers him
     if (it.t <= 0) { root.remove(it.g); items.splice(i, 1); }
   }
 }
@@ -1492,6 +1500,8 @@ jumbo(TITLE, 'live tonight');
     const ring2 = new T.Mesh(new T.RingGeometry(1.02, 1.14, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .85, depthWrite: false, depthTest: false})); ring2.position.y = .04; ring2.renderOrder = 20; a.g.add(ring2);   // an outer ring too: two bands of the player's colour through any crowd
     const nameTag = tag('P' + (i + 1), COLS[i], 'P' + (i + 1)); nameTag.scale.set(1.5, .38, 1); nameTag.position.set(0, 3.75, 0); a.g.add(nameTag);
     const mark = new T.Mesh(new T.ConeGeometry(.3, .55, 4).rotateX(Math.PI), new T.MeshBasicMaterial({color: COLS[i], depthTest: false, depthWrite: false, transparent: true})); mark.position.y = 3.05; mark.renderOrder = 21; mark.userData.mark = 1; a.g.add(mark); a.mark = mark;
+    // the player's figure drawn again, in the player's colour, with no depth test: a second pass that shows through any pile (shares the skeleton: one more draw call per mesh, no extra bones)
+    a.ghost = []; a.g.traverse((o) => { if (o.isSkinnedMesh && o.parent) { const om = new T.SkinnedMesh(o.geometry, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .5, depthTest: false, depthWrite: false})); om.bind(o.skeleton, o.bindMatrix); om.frustumCulled = false; om.renderOrder = 19; om.visible = false; o.parent.add(om); a.ghost.push(om); } });
     const gunM = makeGun(COLS[i]); a.g.add(gunM);
     players.push({i, a, gunM, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0, rapid: 0, x2: 0, prizes: {}, pc: 0, pc0: 0});
   });

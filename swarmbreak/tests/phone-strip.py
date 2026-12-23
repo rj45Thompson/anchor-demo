@@ -43,7 +43,7 @@ try:
             pg=page(q);pg.wait_for_timeout(3500);shot(pg,lab+': the same neon stage in a new colour');pg.context.close()
         # 3) heavy enemies + fading blockers
         pg=page('?room=4');waitpools(pg);pg.wait_for_timeout(5000)
-        pg.evaluate("""(()=>{const s=__swarm,P=s.players[0];P.inv=1e9;P.x=0;P.z=2;let f=s.foes.find(q=>q.kind==='brute');if(!f){s.addFoe('brute',s.DOORS[1]);f=s.foes.find(q=>q.kind==='brute')}f.k={...f.k,speed:0,shoot:0};window.__b=f;f.hp=1e9})()""")
+        pg.evaluate("""(()=>{const s=__swarm,P=s.players[0];P.inv=1e9;P.x=0;P.z=2;let f=s.foes.find(q=>q.kind==='brute');if(!f){s.addFoe('brute',s.DOORS[1]);f=s.foes.find(q=>q.kind==='brute')}f.k={...f.k,speed:0,shoot:0};window.__b=f;f.hp=1e9;for(const o of s.foes)if(o!==f&&!o.boss)o.hp=0})()""")
         pg.wait_for_timeout(500)
         op=1
         for _ in range(6):   # the crowd pushes the brute about: put it back between the camera and the player right before reading
