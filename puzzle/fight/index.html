@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Gem Brawl</title><link rel="icon" href="data:,">
+<title>Gem Brawl</title>
+<meta property="og:title" content="Gem Brawl: can you beat my score?"><meta property="og:description" content="A friend sent you a score to beat. Same puzzle, one minute."><meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/puzzle/fight/og.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="data:,">
 <link rel="preload" href="../shared/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/ui.css">
 <style>
@@ -19,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <canvas id="c"></canvas><div id="flash"></div>
 <div id="hud"></div><div id="strip"></div>
 <button class="plate sm hudbtn" id="pause" aria-label="pause">II</button>
-<div id="over" hidden><div class="title" id="overt"></div><button class="plate big" id="again" style="width:min(80vw,300px)">AGAIN</button><button class="plate" id="tomenu" style="width:min(60vw,220px)">MENU</button></div>
+<div id="over" hidden><div class="title" id="overt"></div><div class="lbl" id="chres"></div><button class="plate" id="chal">CHALLENGE A FRIEND</button><button class="plate big" id="again" style="width:min(80vw,300px)">AGAIN</button><button class="plate" id="tomenu" style="width:min(60vw,220px)">MENU</button></div>
 <div id="menu"></div>
 <script type="importmap">{"imports":{"three":"../shared/vendor/build/three.module.min.js","three/addons/":"../shared/vendor/jsm/"}}</script>
 <script src="core.js"></script><script type="module" src="main.js"></script>
