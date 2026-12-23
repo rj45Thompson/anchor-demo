@@ -16,13 +16,13 @@ const CSS = `
 `;
 export function endCss() { if (document.getElementById('endscene-css')) return; const s = document.createElement('style'); s.id = 'endscene-css'; s.textContent = CSS; document.head.appendChild(s); }
 /* put the sign at the top of `parent` (a column of buttons); stars drop one after another, each with a rising note from tone(freq) */
-export function endSign(parent, { stars = 3, text = '', tone = null, delay = .6, layout = true, plain = false, missing = '#4a3326' } = {}) {   // plain: no sign of our own, just the stars and text: the game draws its own sign and the caller positions this over it
+export function endSign(parent, { stars = 3, text = '', tone = null, delay = .6, layout = true, plain = false, missing = '#4a3326', step = .4 } = {}) {   // plain: no sign of our own, just the stars and text: the game draws its own sign and the caller positions this over it
   endCss(); clearEnd(parent); if (layout) parent.classList.add('scene');
   const el = document.createElement('div'); el.className = 'endsign' + (plain ? ' plain' : ''); el.id = 'endsign';
   const poly = (on) => '<polygon points="12,1 15,8 23,9 17,14 19,22 12,18 5,22 7,14 1,9 9,8" fill="' + (on ? '#ffc933' : missing) + '" stroke="#4e2a12" stroke-width="1.4" stroke-linejoin="round"/>';
-  el.innerHTML = '<div class="stars">' + [0, 1, 2].map(i => '<svg class="st" style="animation-delay:' + (delay + i * .4) + 's" viewBox="0 0 24 23" shape-rendering="crispEdges">' + poly(i < stars) + '</svg>').join('') + '</div><div class="txt">' + text + '</div>';
+  el.innerHTML = '<div class="stars">' + [0, 1, 2].map(i => '<svg class="st" style="animation-delay:' + (delay + i * step) + 's" viewBox="0 0 24 23" shape-rendering="crispEdges">' + poly(i < stars) + '</svg>').join('') + '</div><div class="txt">' + text + '</div>';
   parent.insertBefore(el, parent.firstChild);
-  if (tone) for (let i = 0; i < stars; i++) setTimeout(() => { try { tone(660 * Math.pow(1.26, i)); } catch (e) { /* silence is fine */ } }, (delay + .15 + i * .4) * 1000);
+  if (tone) for (let i = 0; i < stars; i++) setTimeout(() => { try { tone(660 * Math.pow(1.26, i)); } catch (e) { /* silence is fine */ } }, (delay + .15 + i * step) * 1000);
   return el;
 }
 export function clearEnd(parent) { const o = document.getElementById('endsign'); if (o) o.remove(); parent.classList.remove('scene'); }

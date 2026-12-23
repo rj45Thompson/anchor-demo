@@ -731,7 +731,7 @@ function showEndSign() {
   const me = m.players[m.me || 0], won = mode === 'versus' || m.winner === me.team, mine = m.score[me.team], theirs = m.score[1 - me.team], to = m.to || 15;
   const stars = !won ? 1 : theirs <= to * 0.3 ? 3 : 2, name = mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : won ? 'YOU WIN!' : 'THEY TAKE IT';
   const box = document.getElementById('endbox'); if (!box) return;
-  endSign(box, {stars, text: '', plain: true, missing: '#a6a6a6', tone: () => sfx('point'), layout: false}); endShown = true;
+  endSign(box, {stars, text: '', plain: true, missing: '#a6a6a6', delay: .3, step: .22, tone: () => sfx('point'), layout: false}); endShown = true;
 }
 let endShown = false;
 function drawMenus() {
@@ -821,7 +821,7 @@ function frame(now) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   if (m) m.hold = !!versus;
-  world.render(m || (champs() ? champMatch() : demo), clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, !!m && mode === 'versus');
+  world.render(m || (champs() ? champMatch() : demo), clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, !!m && mode === 'versus', screen === 'title');   // no team names on the board behind the logo
   if (m) { drawMarks(); drawFx(screen === 'pause' ? 0 : dt); if (screen !== 'over') drawCall(dt); }
   if (superT > 0) { const bar = H * 0.1 * Math.sin(Math.min(1, superT / 0.5) * Math.PI / 2); g.fillStyle = '#000'; g.fillRect(0, 0, W, bar); g.fillRect(0, H - bar, W, bar); }   // super slam: cinema bars
   if (flash > 0) { g.fillStyle = `rgba(255,240,190,${flash * 0.5})`; g.fillRect(0, 0, W, H); }
@@ -850,7 +850,7 @@ window.__slam = {
   },
   /* where the ball and every player are on the screen right now (feet and head), for the framing test */ proj: () => { const b = m.ball, pj = (x, y, z) => world.project(x, y, z); return {W, H, lens: world.lensInfo(), ball: pj(b.x, b.y, b.z), players: m.players.map((p) => ({team: p.team, feet: pj(p.x, p.y, p.z), head: pj(p.x, p.y + 2.2, p.z)}))}; },
   /* test hook: fire the super slam moment (slow motion, camera in, sand) at the ball */ superNow: (hold = 0) => { const b = m.ball; m.events.push({type: 'super', x: b.x, y: Math.max(1, b.y), z: b.z}); takeEvents(); if (hold > 0) { slowT = hold; world.push(1, hold); } return {slowT}; },
-  /* test hook: you win the match now (2-0) so the end scene can be looked at */ endNow: () => { m.score = [Math.max(0, m.to - 1), 0]; award(m, 0, 'in'); return m.phase; },
+  /* test hook: you win the match now (2-0) so the end scene can be looked at */ endNow: (win = true) => { m.score = win ? [Math.max(0, m.to - 1), 0] : [0, Math.max(0, m.to - 1)]; award(m, win ? 0 : 1, 'in'); return m.phase; },
   fx: () => world.fxProbe(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
 
 // ?autostart=1 (or 2 for hard, 0 for easy) goes straight into a solo match against the computer; window.__slam.start(level) does the same

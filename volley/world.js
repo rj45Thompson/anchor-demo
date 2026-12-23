@@ -641,7 +641,7 @@ export function project(x, y, z) {
 
 let camX = 0, low = 0, zoom = 1, introKey = null, introT = 9, introFov = 0;
 const dummy = new T.Object3D();
-export function render(m, t, dt, cheer, shake, versus) {
+export function render(m, t, dt, cheer, shake, versus, plainBoard) {
   if (versus !== wide) { wide = versus; fitCamera(); }
   // an upright phone opens each match on the whole court, so you see who you are playing, then closes in
   if (m && m !== introKey) { introKey = m; introT = portrait && m.players[0].human !== null ? 0 : 9; }
@@ -662,6 +662,7 @@ export function render(m, t, dt, cheer, shake, versus) {
   if (m && !wide) {
     const me = m.players[m.me || 0], lim = portrait ? 9 : 8.5;
     want = m.ball.x * (me.human !== null ? 0.15 : 0.8) + (me.human !== null ? me.x * 0.85 : 0);   // your kid first: it is never cut off; the ball is shown by an edge arrow when it is outside
+    if (portrait && m.phase === 'serve') want *= 0.6;   // upright: while somebody serves, the court sits in the middle of the picture, not in its right half
     want = Math.max(-lim, Math.min(lim, want));
     // while your toss is up, pull back toward the net so the ring where the serve will land is on screen
     const sv = m.players[m.server];
@@ -707,7 +708,7 @@ export function render(m, t, dt, cheer, shake, versus) {
     g.position.set(((t * (2.5 + i) + i * 22) % 60) - 30, 8 + i * 1.2 + Math.sin(t * 1.7 + i) * 0.4, -15 - i * 4);
     g.rotation.set(0, -Math.PI / 2, Math.sin(t * 2.2 + i * 2) * 0.18);   // they glide, banking a little
   });
-  drawBoard(m);
+  drawBoard(plainBoard ? null : m);
 
   if (m && rigKey !== m) {
     for (const r of rigs) { scene.remove(r.root, r.shadow); r.body.traverse((o) => { if (o.isMesh) o.material.dispose(); }); }
