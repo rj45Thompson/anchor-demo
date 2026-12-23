@@ -42,3 +42,5 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | ui-1.mp3 | 0.01 | -27.0 | -2.1 | Kenney (CC0): click_002.ogg |
 | ui-2.mp3 | 0.01 | -26.7 | -2.3 | Kenney (CC0): click_002.ogg |
 | ui-3.mp3 | 0.01 | -27.1 | -2.2 | Kenney (CC0): click_002.ogg |
+
+Extra takes (gold-3/4, wrong-3/4, streak-2/3, grab-2/3, cheer-2, win-2, lose-2): pitch, filter and short-echo variants of the takes above, made by audio/arcade/tools/make_variants.py (own processing, same sources).
