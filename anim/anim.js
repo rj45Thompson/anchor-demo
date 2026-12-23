@@ -11,6 +11,14 @@ const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 0, 17, 
 const MIRROR = BONES.map((b) => BI[b.startsWith('Left') ? 'Right' + b.slice(4) : b.startsWith('Right') ? 'Left' + b.slice(5) : b]);
 const LAYER_MASK = BONES.map((b) => /Hips|Leg|Foot/.test(b) ? 0 : b === 'Spine' ? 0.5 : 1);
 const N = BONES.length, POSE = 3 + N * 4;
+// pose edits for code that animates by hand (the brawler's jump): turn one bone by euler angles (radians) about its own local axes, k = how much of it.
+export function bendBone(pose, name, rx = 0, ry = 0, rz = 0, k = 1) {
+  const j = BI[name]; if (j === undefined || !k) return;
+  rx *= k; ry *= k; rz *= k; const i = 3 + j * 4;
+  const mul = (x, y, z, w) => { const a = pose[i], b = pose[i + 1], c = pose[i + 2], d = pose[i + 3];
+    pose[i] = a * w + d * x + b * z - c * y; pose[i + 1] = b * w + d * y + c * x - a * z; pose[i + 2] = c * w + d * z + a * y - b * x; pose[i + 3] = d * w - a * x - b * y - c * z; };
+  if (rx) mul(Math.sin(rx / 2), 0, 0, Math.cos(rx / 2)); if (ry) mul(0, Math.sin(ry / 2), 0, Math.cos(ry / 2)); if (rz) mul(0, 0, Math.sin(rz / 2), Math.cos(rz / 2));
+}
 
 // ---------------------------------------------------------------- clips
 function b64(s) {
@@ -394,6 +402,7 @@ export class Actor {
       for (let j = 0; j < N; j++) nlerp(this.pose, 3 + j * 4, this.pose, 3 + j * 4, S, 3 + j * 4, w);
     }
     this._applyLayers(dt);
+    if (this.poseMod) this.poseMod(this.pose);   // hand-made pose edits on top of the clips (see bendBone)
     const last = tr[tr.length - 1];
     if (!last.hitDone && last.clip.contact != null && last.t >= last.clip.contact - 1e-6) {
       last.hitDone = true;

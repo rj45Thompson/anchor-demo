@@ -4,7 +4,7 @@ import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
-import {loadClips, clipUrl, Actor, makeSkeleton, createImpact} from '../anim/anim.js';
+import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '../anim/anim.js';
 import {Machine} from '../anim/state.js';
 const GRAPH = await (await fetch(new URL('../anim/graphs/fighter.json', import.meta.url))).json();
 import {loadFx} from '../vfx/lib/fx.js';
@@ -153,12 +153,35 @@ const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r'
 // the clip that goes with what the rules say the fighter is doing
 // how fast each travelling clip carries the body (m/s, measured from the capture, anim/clips)
 // the jump capture (CMU 16_01) in seconds: push-off, touch-down and the end of the recovery; flight in the rules is 2 * 9.6 / 26 s
-const JUMP_VY = 9.6, JUMP_G = 26;
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+// The jump, by hand on top of the mocap (RJ 12-22: "one stiff upright pose, as if on a lift"): crouch, push-off with the arms driving up and the back foot last,
+// knees tucked at the top, legs reaching down with the arms out to balance, then a deep landing. Angles (radians) were read off the rig with tests/posecalib.py:
+// hip flex = UpLeg -x, knee flex = Leg +x, forward lean = Spine/Hips +x, arm forward/up = Arm -x, arm back = +x, arm out = Left +z / Right -z, elbow flex = Left -y / Right +y.
+function jumpMod(f) {
+  let c = 0, r = 0, t = 0, d = 0, l = 0;   // crouch, rise, top, descent, landing: each 0..1
+  if (f.state === 'jump') {
+    if (f.takeoff > 0) c = 1 - f.takeoff / 0.07;
+    else { const v = f.vy / (f.jumpV || 6.1); c = Math.max(0, 1 - (f.t - 0.07) / 0.07) * 0.7; r = clamp01((v - 0.35) / 0.65); t = clamp01(1 - Math.abs(v) / 0.45); d = clamp01((-v - 0.15) / 0.7); }
+  } else if (f.landT > 0) l = clamp01(f.landT / 0.10);
+  if (!(c || r || t || d || l)) return null;
+  const mv = clamp01(Math.abs(f.vx) / 3), air = r + t * 0.5 + d;
+  return (P) => {
+    const B = (n, x, y, z, w) => bendBone(P, n, x, y, z, w), both = (a, b, x, y, z, w) => { B(a, x, y, z, w); B(b, x, y, z, w); };
+    const sq = Math.max(c, l * 1.15);   // crouch and landing share the squat
+    if (sq) { B('Hips', 0.25, 0, 0, sq); both('LeftUpLeg', 'RightUpLeg', -0.95, 0, 0, sq); both('LeftLeg', 'RightLeg', 1.6, 0, 0, sq); B('Spine', 0.3, 0, 0, sq); P[1] -= 0.33 * sq; }
+    if (c) both('LeftArm', 'RightArm', 1.1, 0, 0, c);                                                   // arms swing back
+    if (l) { B('LeftArm', 0.8, 0, 0, l); B('RightArm', 0.2, 0, 0, l); B('LeftArm', 0, 0, -0.4, l); B('RightArm', 0, 0, 0.4, l); }   // a hand low for balance
+    if (r) { both('LeftArm', 'RightArm', -2.2, 0, 0, r); B('Spine', -0.15, 0, 0, r); B('RightUpLeg', 0.45, 0, 0, r); B('RightLeg', 0.9, 0, 0, r); }   // arms drive up, the back foot leaves last
+    if (t) { both('LeftUpLeg', 'RightUpLeg', -1.55, 0, 0, t); both('LeftLeg', 'RightLeg', 1.9, 0, 0, t); B('Spine', 0.3, 0, 0, t); both('LeftArm', 'RightArm', -0.9, 0, 0, t); B('LeftForeArm', 0, -0.9, 0, t); B('RightForeArm', 0, 0.9, 0, t); }   // knees to the chest, guard up
+    if (d) { B('LeftUpLeg', -0.55, 0, 0, d); B('RightUpLeg', -0.1, 0, 0, d); both('LeftLeg', 'RightLeg', 0.25, 0, 0, d); B('LeftArm', 0, 0, 1.0, d); B('RightArm', 0, 0, -1.0, d); }   // legs reach down, arms out
+    if (mv && air) { B('LeftUpLeg', -0.5, 0, 0, mv * air); B('RightUpLeg', 0.5, 0, 0, mv * air); B('Spine', 0.15, 0, 0, mv * air); B('Hips', 0.12, 0, 0, mv * r); }   // a moving jump leans and splits the legs
+  };
+}
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
-  p.stateT = f.t; a.footLock = false;
+  p.stateT = f.t; a.footLock = false; a.poseMod = jumpMod(f);
   if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
