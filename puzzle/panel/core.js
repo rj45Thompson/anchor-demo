@@ -94,10 +94,10 @@
     p.incoming.shift(); const id = p.gid++; p.garb[id] = { id, x, y, w: s.w, h: s.h };
     for (let r = y; r < y + s.h; r++) for (let c = x; c < x + s.w; c++) p.grid[r][c] = { t: -1, g: id, st: 0 };
   }
-  function riseSpeed(p) { return (0.004 + 0.0007 * (p.level - 1)) * (p.raising ? 12 : 1); }
+  function riseSpeed(p) { return (0.004 + 0.0007 * (p.level - 1)) * (p.rise || 1) * (p.raising ? 12 : 1); }
   function stepPlayer(p, out) {
     if (!p.alive) return; p.tick++; p.events.length = 0;
-    if (p.tick % 900 === 0) p.level = Math.min(20, p.level + 1);
+    if (p.tick % (p.lvEvery || 900) === 0) p.level = Math.min(20, p.level + 1);
     // clearing timers
     let busy = false;
     for (let r = 1; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const k = p.grid[r][c];
@@ -120,8 +120,9 @@
     for (const id in p.garb) p.garb[id].y++;
     if (p.cur.y < ROWS - 1) p.cur.y++;
   }
-  function newGame(n, seed) { const g = { players: [], tick: 0, winner: -1, over: false };
-    for (let i = 0; i < n; i++) g.players.push(newPlayer((seed || 1) * 7919 + i * 104729, i)); return g; }
+  // opts.rise (1 = the old speed) and opts.lvEvery (ticks between speed-ups) let a first match be gentler
+  function newGame(n, seed, opts) { const g = { players: [], tick: 0, winner: -1, over: false }, o = opts || {};
+    for (let i = 0; i < n; i++) { const q = newPlayer((seed || 1) * 7919 + i * 104729, i); if (o.rise) q.rise = o.rise; if (o.lvEvery) q.lvEvery = o.lvEvery; g.players.push(q); } return g; }
   function target(g, i) { const n = g.players.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (g.players[j].alive) return j; } return -1; }
   function step(g) {
     g.tick++;
