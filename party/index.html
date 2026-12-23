@@ -47,6 +47,8 @@ p{margin:0;font-size:min(4.4vw,3.4vh);color:#ffd9a0}
 #menu .lab{color:#fff7e0;-webkit-text-stroke:.5vmin #3a2112;paint-order:stroke fill}#menu .row{max-width:96vw}
 .btn{font-size:min(5vw,4.2vh)!important}
 .row[hidden]{display:none!important}
+#np .btn.on,#bcpu.on{background-image:url(../volley/ui/plank-hot.png)!important;transform:none;box-shadow:0 0 0 .7vmin #ffd23a,0 0 0 1.1vmin #3a2112;border-radius:1vmin}
+@media(orientation:portrait){#menu .big{width:75vw;min-width:0;height:90px;padding:0;font-size:min(13vw,56px)!important}#np .btn{height:64px;min-width:0;padding:0 7vw;font-size:min(8vw,36px)!important}#menu .sub{font-size:min(3.4vw,15px)!important}}
 #hint{position:fixed;left:50%;top:9vh;transform:translateX(-50%);z-index:2;display:none;pointer-events:none;padding:1.4vmin 5vmin 1.8vmin;font-size:min(4.6vw,5vh);color:#3a2112;text-shadow:0 .08em 0 #fff8;background:url(../volley/ui/plank.png) center/100% 100% no-repeat;white-space:nowrap;filter:drop-shadow(0 .5vmin .6vmin #0006)}
 #you{position:fixed;left:0;top:0;pointer-events:none;z-index:2;font-size:4.2vmin;color:#20123a;text-align:center;transform:translate(-50%,-100%);display:none}
 #you b{display:block;background:#fff7e0;border:.6vmin solid #20123a;padding:0 1.6vmin;letter-spacing:.1em}
@@ -55,7 +57,7 @@ p{margin:0;font-size:min(4.4vw,3.4vh);color:#ffd9a0}
 </style></head><body>
 <canvas id="c"></canvas><div id="hud"></div><div id="lightband" style="display:none"></div><div id="big"></div><div id="hint"></div><div id="you"><b>YOU</b><i></i></div>
 <div id="pad"><div id="dl"></div><div id="dd"></div><div id="dr"></div><div id="du"></div><div id="ba"></div></div>
-<div class="ov" id="menu"><h1>PARTY ROOM</h1><p class="sub">FOUR PLAYERS. PHONES AS PADS.</p><button class="btn big" id="bplay">PLAY</button><p class="lab">PLAYERS</p><div class="row" id="np"></div><button class="btn" id="bmore">MORE GAMES / OPTIONS</button><div class="row" id="more" hidden><button class="btn" id="b5">RANDOM 5 ROUNDS</button><button class="btn" id="ball">PLAY ALL</button><button class="btn" id="bpick">PICK ONE</button><button class="btn" id="bph">USE PHONES</button><button class="btn" id="bcpu">CPU PLAYERS: OFF</button></div></div>
+<div class="ov" id="menu"><h1>PARTY ROOM</h1><p class="sub">FOUR PLAYERS. PHONES AS PADS.</p><button class="btn big" id="bplay">PLAY</button><p class="lab">PLAYERS</p><div class="row" id="np"></div><button class="btn" id="bmore">MORE</button><div class="row" id="more" hidden><button class="btn" id="b5">RANDOM 5 ROUNDS</button><button class="btn" id="ball">PLAY ALL</button><button class="btn" id="bpick">PICK ONE</button><button class="btn" id="bph">USE PHONES</button><button class="btn" id="bcpu">CPU PLAYERS: OFF</button></div></div>
 <button class="btn" id="bbackroom" hidden style="position:fixed;left:2vmin;top:2vmin;z-index:3;min-width:0;padding:1.4vmin 6vmin">BACK</button>
 <div class="ov" id="pick" hidden><h2>PICK A GAME</h2><div class="row" id="plist"></div><button class="btn" id="bback">BACK</button></div>
 <div class="ov" id="card" hidden></div>
