@@ -28,7 +28,7 @@ export const rules = {
       s.xs.push(x); s.blocks++;
       if (!stable(s.xs)) { collapse('overhang', h.x, landY); return; }
       s.drops[s.turn]++; s.perfect = perfect ? s.perfect + 1 : 0; if (perfect) s.perfects++; s.bestCombo = Math.max(s.bestCombo, s.perfect); s.score[s.turn] += 10 + (perfect ? 10 + 5 * s.perfect : 0) + Math.floor(top / 5) * 2;
-      s.events.push({ type: 'land', seat: s.turn, perfect, x: h.x, y: landY, freeze: perfect ? 0.04 : 0.07, power: Math.min(1, Math.abs(x - prev) + 0.3), combo: s.perfect, dx: x - prev });
+      s.events.push({ type: 'land', i: s.xs.length - 1, seat: s.turn, perfect, x: h.x, y: landY, freeze: perfect ? 0.04 : 0.07, power: Math.min(1, Math.abs(x - prev) + 0.3), combo: s.perfect, dx: x - prev });
       if (s.blocks >= s.cap) { s.end = true; return; } s.turn = (s.turn + 1) % s.n; h.fall = false; h.x = craneX(s); h.y = HOLD_Y + s.xs.length;
     }
   },
