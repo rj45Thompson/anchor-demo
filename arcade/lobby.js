@@ -386,7 +386,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       C = {y: e[1], z: Math.min(HALL.front - 1, e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0];
     }
 
-    if (board) board.mesh.visible = up < 0.5;   // an upright screen would cut the score board in half
+    if (board) board.mesh.visible = up < 0.5 && !PARTY;   // an upright screen would cut the score board in half
     eye.set(ORG[0] + mix(ex, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + ez, focus.z + 6.5)); look.set(ORG[0] + mix(lookX === null ? ex : lookX, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + ez, focus.z - 2));
     shot.k += (shot.to - shot.k) * Math.min(1, dt * 5); if (Math.abs(shot.to - shot.k) < 0.002) shot.k = shot.to;
     if (shot.k > 0 && a) {   // arcade-profile: the eye in front of the hero's face, looking back at it

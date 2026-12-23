@@ -165,7 +165,7 @@ export function buildHall(V, root, {high}) {
   if (ROOM === 'puzzle') { live = new T.Group(); live.name = 'puzzle-live';
     const place = (file, h, x, y, z, yaw) => loadOnce(V, new URL(file.startsWith('../') ? file + '.glb' : './decor/' + file + '.glb', import.meta.url).href).then((got) => { const o = stand(T, got.scene, h, x, z, yaw, high); o.position.y = y; live.add(o); }).catch((e) => console.error('puzzle room: ' + file + ' did not load', e));
     labTick = PARTY ? null : dressPuzzle(CAMERA ? {T, live, posters: CAMERA_POSTERS} : {T, live});
-    if (PARTY) import('./partyroom.js').then((m) => m.dressParty({T, V, live, floor: group.getObjectByName('floor'), high, HALL, place})).then((tick) => { labTick = tick || null; });   // the beach: loaded only when you are in this room
+    if (PARTY) import('./partyroom.js').then((m) => m.dressParty({T, V, live, floor: group.getObjectByName('floor'), high, HALL, place, loadOnce: (u) => loadOnce(V, u), stand: (src, h, x, z, yaw) => stand(T, src, h, x, z, yaw, high)})).then((tick) => { labTick = tick || null; });   // the beach: loaded only when you are in this room
     for (const [file, h, x, z, yaw] of CAMERA || PARTY ? [] : PUZZLE_PIECES) place(file, h, x, 0, z, yaw);
   }
   mergeStatic(T, group, [group]);
@@ -215,11 +215,11 @@ export function createMood(V, ORG) {
       if (!saved) saved = snap();
       const lab = ROOM === 'school', cave = ROOM === 'quake', cute = ROOM === 'puzzle' && !PARTY, beach = PARTY;
       hemi.color.set(cute ? 0xffffff : lab ? 0xa8ffd0 : cave ? 0xd0ccc8 : 0x9d8cff); hemi.groundColor.set(cute ? 0xe6d0f0 : lab ? 0x10301c : cave ? 0x1c1a18 : 0x35123a); hemi.intensity = cute ? 0.75 : cave ? 1.3 : 1.0;
-      if (beach) { hemi.color.set(0xfff1d6); hemi.groundColor.set(0xf0c690); hemi.intensity = 1.35; }
-      key.color.set(beach ? 0xffd9a0 : 0xfff0e0); key.intensity = beach ? 1.9 : cute ? 0.9 : 1.5;
+      if (beach) { hemi.color.set(0xfff1d6); hemi.groundColor.set(0xf0c690); hemi.intensity = 1.7; }
+      key.color.set(beach ? 0xffd9a0 : 0xfff0e0); key.intensity = beach ? 2.2 : cute ? 0.9 : 1.5;
       fill.color.set(beach ? 0xffc890 : cute ? 0xffd9f0 : lab ? 0x8dff6a : cave ? 0xffb070 : 0xff6ad5); fill.intensity = 0.8;
       key.position.set(ORG[0] - 5, ORG[1] + 13, ORG[2] + 12); key.target.position.set(ORG[0], ORG[1], ORG[2] - 2); key.target.updateMatrixWorld();
-      scene.fog.color.set(beach ? 0xf4d8b0 : cute ? 0xf2b6dc : lab ? 0x04100b : cave ? 0x0d0805 : 0x0b0718); scene.fog.near = beach ? 60 : cute ? 70 : lab || cave ? 30 : 44; scene.fog.far = beach ? 170 : cute ? 200 : lab || cave ? 90 : 120;
+      scene.fog.color.set(beach ? 0xf4d8b0 : cute ? 0xf2b6dc : lab ? 0x04100b : cave ? 0x0d0805 : 0x0b0718); scene.fog.near = beach ? 1e5 : cute ? 70 : lab || cave ? 30 : 44; scene.fog.far = beach ? 2e5 : cute ? 200 : lab || cave ? 90 : 120;
     },
     off() {
       if (!saved) return;

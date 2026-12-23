@@ -15,7 +15,7 @@ export const CAMERA_POSTERS = [
   {file: 'whomp', x: -4.0, y: 4.8, z: -6.55, yaw: 0, w: 2.8}, {file: 'grabnight', x: 4.0, y: 4.8, z: -6.55, yaw: 0, w: 2.8},
 ];
 // the Party Room (12-23): the beach festival of the party games, with the party cabinets. Party Games is the big one in the middle (the first id)
-export const PARTY_IDS = ['partygames', 'airhockey', 'wobbletower', 'rimriot', 'ringroll', 'volley'];
+export const PARTY_IDS = ['partygames', 'airhockey', 'wobbletower', 'rimriot', 'ringroll', 'volley', 'hurdle', 'coinrain'];
 export const PARTY_ROOM = PARTY_IDS.map((id) => CABINETS.find((c) => c.id === id)).filter(Boolean);
 export const PARTY_BOARD = ['PARTY ROOM', 'Beach games for up to four', 'Walk up to a cabinet', 'Party Games is the big one'];
 export const PUZZLE_NEON = {PINK: '#ff2f8a', CYAN: '#5fd4ff', GOLD: '#ffc93d', VIO: '#a98bff'};   // candy tubes on pastel walls

@@ -1,58 +1,72 @@
-// The Party Room's decor (12-23): an open-air beach at late afternoon, the festival of the party games (volley/ art and models: sand, sea,
-// bleachers, spectators, palms, lamp posts). No room box: sand to the sea, stands left and right, bunting between palms, a wooden deck under
-// the half circle of cabinets and a plank arch over Party Games. Loaded only when this room is open (hall.js imports it on demand), about 1.2 MB.
-import {PLACED, MACHINES, HALL} from './places.js';
+// The Party Room's decor (12-23): an open-air beach at late afternoon, the festival of the party games (the look of the Party menu: party/dressbeach.js
+// gives the long stands with the cheering crowd, the ad boards, bunting, palms and parasols; this file adds the clear sky, the cube sea, the plank deck
+// with its rope posts, the plank arch and the four sprouts). Loaded only when this room is open (hall.js imports it on demand), about 1.3 MB.
+import {PLACED, MACHINES} from './places.js';
+import {dressBeach} from '../party/dressbeach.js';
 
 const VOL = (p) => new URL('../volley/' + p, import.meta.url).href;
-const wood = (T, c = 0x9a6a3a) => new T.MeshLambertMaterial({color: c});
+const SPROUTS = ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green'];
 
-function plank(T, text, w, h, big) {   // a painted wooden plank with words, as a texture
-  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w); const g = cv.getContext('2d');
-  g.fillStyle = '#a8743f'; g.fillRect(0, 0, cv.width, cv.height);
-  for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#9a6a38' : '#b07c46'; g.fillRect(0, i * cv.height / 9, cv.width, cv.height / 9 - 3); }
-  g.fillStyle = '#5a3a1c'; g.fillRect(0, 0, cv.width, 10); g.fillRect(0, cv.height - 10, cv.width, 10);
-  g.fillStyle = '#fff3d0'; g.font = `900 ${big}px "Space Grotesk", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cv.width / 2, cv.height / 2, cv.width - 80);
-  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return new T.MeshLambertMaterial({map: t});
-}
-
-export async function dressParty({T, V, live, floor, high, HALL: H, place}) {
-  const scene = V.scene, tl = new T.TextureLoader();
+export async function dressParty({T, V, live, floor, high, HALL: H, place, loadOnce, stand}) {
+  const scene = V.scene, tl = new T.TextureLoader(), ticks = [], tmp = new T.Object3D();
   const tex = (p, rep) => new Promise((ok) => tl.load(VOL(p), (t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; if (rep) t.repeat.set(...rep); ok(t); }, undefined, () => ok(null)));
-  const [sand, sea] = await Promise.all([tex('art/sand.webp', [12, 6]), tex('art/sea.webp', [14, 3])]);
-  // sky: a warm late-afternoon gradient, the sun low behind the sea
+  const [sand, sea] = await Promise.all([tex('art/sand.webp', [14, 8]), tex('art/sea.webp')]);
+  const wood = (c) => new T.MeshLambertMaterial({color: c});
+  // no haze and no vignette in this room: a clear sky and sea (the hall's fog and grade pass are put back when the room is left: it is its own page)
+  // (mood.wear in hall.js pushes the fog out of reach in this room)
+  const grade = V.composer && V.composer.passes && V.composer.passes.find((p) => p.uniforms && p.uniforms.uDrain); if (grade) grade.enabled = false;
+  // sky: clear blue to a pale horizon, a bright sun
   const sc = document.createElement('canvas'); sc.width = 16; sc.height = 256; const sg = sc.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#6fb6e8'); gr.addColorStop(0.55, '#f8d9a6'); gr.addColorStop(1, '#ffe9bf'); sg.fillStyle = gr; sg.fillRect(0, 0, 16, 256);
+  gr.addColorStop(0, '#2f8fe6'); gr.addColorStop(0.5, '#7cc8f2'); gr.addColorStop(0.62, '#bfe9f6'); gr.addColorStop(1, '#e8f8fb'); sg.fillStyle = gr; sg.fillRect(0, 0, 16, 256);
   const skyT = new T.CanvasTexture(sc); skyT.colorSpace = T.SRGBColorSpace; scene.background = skyT;
-  // the sky as a dome (the showcase draws its own backdrop behind scene.background): warm gradient, the sun low over the sea
   const dome = new T.Mesh(new T.SphereGeometry(190, 24, 12), new T.MeshBasicMaterial({map: skyT, side: T.BackSide, fog: false, depthWrite: false})); dome.position.set(0, -20, -20); dome.renderOrder = -10; live.add(dome);
-  // the sand floor: the real sand picture, no glow, no stripes
-  if (floor) { floor.material.map = sand; floor.material.emissiveMap = null; floor.material.emissive.set(0x000000); floor.material.color.set(0xffe9c4); floor.material.needsUpdate = true; }
-  // the sea beyond the back, with a foam line; it drifts
-  const seaM = new T.Mesh(new T.PlaneGeometry(H.x * 6, 60), new T.MeshLambertMaterial({map: sea, color: 0xcfeff2})); seaM.rotation.x = -Math.PI / 2; seaM.position.set(0, -0.05, H.back - 30 + 0.2); live.add(seaM);
-  const foam = new T.Mesh(new T.PlaneGeometry(H.x * 6, 0.8), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.8})); foam.rotation.x = -Math.PI / 2; foam.position.set(0, 0.01, H.back + 0.4); live.add(foam);
-  // the deck: a half disc of planks under the half circle of cabinets, and the boss platform
-  const deckM = wood(T, 0xa88458), edge = wood(T, 0x6a4524);
-  const deck = new T.Mesh(new T.CylinderGeometry(7.4, 7.4, 0.22, 48, 1, false, Math.PI / 2, Math.PI), deckM); deck.position.set(0, 0.11, -2.2); deck.rotation.y = Math.PI; deck.scale.z = 0.5; live.add(deck);
-  const base = new T.Mesh(new T.BoxGeometry(14.8, 0.22, 3.4), deckM); base.position.set(0, 0.11, -6.4); live.add(base);
-  const step = new T.Mesh(new T.BoxGeometry(14.8, 0.1, 0.18), edge); step.position.set(0, 0.17, -4.7); live.add(step);
-  // the arch over Party Games: two palm-trunk posts and a plank
-  for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(0.26, 0.34, 8.2, 10), wood(T, 0x7a5230)); p.position.set(s * 3.5, 4.1, -6.8); live.add(p); }
-  const beam = new T.Mesh(new T.BoxGeometry(8.6, 1.5, 0.3), plank(T, 'PARTY ROOM', 8.6, 1.5, 250)); beam.position.set(0, 7.7, -6.8); live.add(beam);
-  // bunting between the palms and the arch posts: a string of triangle flags
-  const cols = [0xff4d6d, 0xffd23f, 0x3bceac, 0x4cc9f0, 0xf72585], flagG = new T.ConeGeometry(0.28, 0.6, 3).rotateX(Math.PI);
-  const string = (x0, y0, z0, x1, y1, z1, n) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, sag = Math.sin(t * Math.PI) * 0.7;
-    const f = new T.Mesh(flagG, new T.MeshBasicMaterial({color: cols[i % 5]})); f.position.set(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - sag - 0.3, z0 + (z1 - z0) * t); live.add(f); } };
-  string(-14, 7.4, -8.5, -3.5, 8.0, -6.8, 18); string(3.5, 8.0, -6.8, 14, 7.4, -8.5, 18); string(-12, 6.4, -2, -3.5, 7.2, -6.8, 14); string(3.5, 7.2, -6.8, 12, 6.4, -2, 14);
-  // lamps beside each cabinet: a post with a warm bulb
-  const lampM = new T.MeshBasicMaterial({color: 0xffe6a8}), post = wood(T, 0x5a3a1c);
-  for (const s of [...PLACED, ...MACHINES]) { const sd = Math.sign(s.x) || 1, d = s.cab.machine ? 1.4 : 1.3 + (s.h > 4 ? 1.4 : 0), x = s.x + Math.cos(s.yaw) * sd * d, z = s.z - Math.sin(s.yaw) * sd * d;
-    const p = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 2.4, 6), post); p.position.set(x, 1.4, z); const b = new T.Mesh(new T.SphereGeometry(0.17, 10, 8), lampM); b.position.set(x, 2.7, z); live.add(p, b); }
-  // the set pieces: stands with the crowd left and right, palms, parasols, a lamp post by the gate
-  place('../volley/models/bleachers', 3.2, -12.5, 0, -3.5, Math.PI / 2 + 0.35); place('../volley/models/bleachers', 3.2, -12.5, 0, 1.5, Math.PI / 2 + 0.2);
-  place('../volley/models/bleachers', 3.2, 12.5, 0, -3.5, -Math.PI / 2 - 0.35); place('../volley/models/bleachers', 3.2, 12.5, 0, 1.5, -Math.PI / 2 - 0.2);
-  const crowd = []; for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) crowd.push(['spectator-' + ((i + r) % 2 ? 'man' : 'woman'), 1.75, s * (11.4 + r * 0.9), 0.9 + r * 0.8, -5.4 + i * 1.55 + (r % 2) * 0.5, s * -Math.PI / 2 + (i % 3 - 1) * 0.15]);
-  for (const [f, h, x, y, z, yaw] of crowd) place('../volley/models/' + f, h, x, y, z, yaw);
-  for (const [x, z, h, yaw] of [[-8.5, -9.2, 8, 0.3], [8.5, -9.2, 8.6, 2.4], [-14.5, 5, 7.4, 1], [14.5, 5, 7, 2]]) place('../volley/models/palm-tree', h, x, 0, z, yaw);
-  for (const [x, z, yaw] of [[-9.5, 4.2, 0.4], [9.5, 4.0, 2.4]]) place('../volley/models/parasol', 3.4, x, 0, z, yaw);
-  return (t) => { sea && (sea.offset.x = (t * 0.01) % 1); foam.position.z = H.back + 0.4 + Math.sin(t * 0.9) * 0.25; };
+  const sun = new T.Mesh(new T.CircleGeometry(11, 24), new T.MeshBasicMaterial({color: 0xfff6c8, fog: false, depthWrite: false})); sun.position.set(-40, 62, -150); sun.lookAt(0, 0, 0); live.add(sun);
+  // the sand floor: the real sand picture
+  if (floor) { floor.material.map = sand; floor.material.emissiveMap = null; floor.material.emissive.set(0x000000); floor.material.color.set(0xffffff); floor.material.needsUpdate = true; }
+  // the sea: bobbing cubes behind the stands, the first row white foam (as in the party menu)
+  const cell = 3.2, cols = 44, rows = 14, water = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({map: sea}), cols * rows), wd = [], c = new T.Color(), pal = [0x2fb8cf, 0x25a9c4, 0x3ec6d6, 0x1e9bbb];
+  water.frustumCulled = false; let k = 7;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { k = k * 16807 % 2147483647; wd.push({x: (i - cols / 2) * cell, z: H.back - 3.5 - j * cell, k: k / 2147483647 * 6}); water.setColorAt(j * cols + i, c.set(j === 0 ? 0xeafffb : pal[(i + j) % 4])); }
+  live.add(water);
+  // the long stands, the crowd, the ad boards, bunting and palms of the party menu (their room's floor, sea strip and signs are taken out)
+  try {
+    const beach = await dressBeach({T, live: (fn) => ticks.push(fn), add: (o) => { o.position.set(0, 0, -3.6); live.add(o); }, load: (u) => loadOnce(u), light: false});
+    for (const o of [...beach.group.children]) {
+      const g = o.geometry, pr = g && g.parameters;
+      if ((g && g.type === 'PlaneGeometry' && pr && (pr.width === 22 || pr.width === 3.2)) || (o.isInstancedMesh && g.type === 'BoxGeometry' && o.count === 42) || (Math.abs(o.position.x) < 0.1 && Math.abs(o.position.z + 4.25) < 0.1) || (Math.abs(o.position.x - 6.5) < 0.1 && Math.abs(o.position.z - 3.45) < 0.1)) beach.group.remove(o);
+    }
+    beach.cheer(1e6);
+  } catch (e) { console.error('party room: the stands did not load', e); }
+  // the deck: real planks with gaps, an ellipse under the half circle and out to the lower edge, rope posts round its front
+  const planks = [wood(0xb08a58), wood(0xa07a4c), wood(0xbf9a66)], RX = 8.8, RZ = 7.8, CZ = -3.0, step = 0.46, edge = wood(0x6a4524);
+  const parts = {};
+  for (let z = CZ - RZ + 0.3, i = 0; z < CZ + RZ - 0.2; z += step, i++) { const dz = z - CZ, len = 2 * RX * Math.sqrt(Math.max(0, 1 - (dz * dz) / (RZ * RZ))); if (len < 1) continue;
+    (parts[i % 3] ||= []).push([len, z]); }
+  for (const [m, list] of Object.entries(parts)) { const im = new T.InstancedMesh(new T.BoxGeometry(1, 0.2, step - 0.07), planks[m], list.length), o = new T.Object3D();
+    list.forEach(([len, z], j) => { o.position.set(0, 0.1, z); o.scale.set(len, 1, 1); o.updateMatrix(); im.setMatrixAt(j, o.matrix); }); live.add(im); }
+  const rope = new T.MeshLambertMaterial({color: 0xe8d9b0});
+  for (let a = -78; a <= 78; a += 13) { const t = a * Math.PI / 180, x = RX * Math.sin(t), z = CZ + RZ * Math.cos(t), nt = (a + 13) * Math.PI / 180, nx = RX * Math.sin(nt), nz = CZ + RZ * Math.cos(nt);
+    const p = new T.Mesh(new T.CylinderGeometry(0.1, 0.12, 1.1, 8), edge); p.position.set(x, 0.65, z); live.add(p);
+    if (a < 78) { const L = Math.hypot(nx - x, nz - z), r = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, L, 6), rope); r.position.set((x + nx) / 2, 0.95, (z + nz) / 2); r.rotation.z = Math.PI / 2; r.rotation.y = -Math.atan2(nz - z, nx - x); r.rotateOnAxis(new T.Vector3(0, 0, 1), 0); live.add(r); } }
+  // the arch over Party Games: two posts wide of the letters, a rope-bound plank with dark letters
+  for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(0.28, 0.36, 7.2, 10), wood(0x7a5230)); p.position.set(s * 6.2, 3.6, -7.2); live.add(p); }
+  const cv = document.createElement('canvas'); cv.width = 1536; cv.height = 256; const g = cv.getContext('2d');
+  g.fillStyle = '#d9b27a'; g.fillRect(0, 0, 1536, 256); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#cfa56c' : '#e0bb86'; g.fillRect(0, i * 32, 1536, 29); }
+  g.fillStyle = '#e8d9b0'; for (const x of [40, 1496]) g.fillRect(x - 16, 0, 32, 256);
+  g.fillStyle = '#3a2410'; g.font = '900 190px "Space Grotesk", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PARTY ROOM', 768, 136, 1300);
+  const bt = new T.CanvasTexture(cv); bt.colorSpace = T.SRGBColorSpace; const beam = new T.Mesh(new T.BoxGeometry(12.8, 1.4, 0.3), [wood(0x7a5230), wood(0x7a5230), wood(0x7a5230), wood(0x7a5230), new T.MeshLambertMaterial({map: bt}), wood(0x7a5230)]);
+  beam.position.set(0, 5.75, -7.2); live.add(beam);
+  // a warm lamp beside each cabinet: a post, a bulb and a soft glow
+  const bulbM = new T.MeshBasicMaterial({color: 0xfff0b8}), post = wood(0x5a3a1c), glowC = document.createElement('canvas'); glowC.width = glowC.height = 64; const gx = glowC.getContext('2d'), rg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  rg.addColorStop(0, 'rgba(255,225,150,0.9)'); rg.addColorStop(1, 'rgba(255,225,150,0)'); gx.fillStyle = rg; gx.fillRect(0, 0, 64, 64); const glowT = new T.CanvasTexture(glowC);
+  for (const s of [...PLACED, ...MACHINES]) { const sd = Math.sign(s.x) || 1, d = s.cab.machine ? 1.3 : 1.25 + (s.h > 4 ? 1.5 : 0), x = s.x + Math.cos(s.yaw) * sd * d, z = s.z - Math.sin(s.yaw) * sd * d;
+    const p = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 2.4, 6), post); p.position.set(x, 1.4, z); const b = new T.Mesh(new T.SphereGeometry(0.17, 10, 8), bulbM); b.position.set(x, 2.7, z);
+    const gl = new T.Sprite(new T.SpriteMaterial({map: glowT, transparent: true, depthWrite: false, fog: false})); gl.scale.set(1.8, 1.8, 1); gl.position.set(x, 2.7, z); live.add(p, b, gl); }
+  // the four sprouts beside the arch, waving
+  const sp = [];
+  SPROUTS.forEach((n, i) => loadOnce(new URL('../party/shared/models/lo/' + n + '.glb', import.meta.url).href).then((got) => { const s = i < 2 ? -1 : 1, o = stand(got.scene, 1.7, s * (1.9 + (i % 2) * 1.25), -3.7 + (i % 2) * 0.3, s * -0.25); o.userData.k = i; o.traverse((n) => { n.frustumCulled = false; n.layers.enable(0); }); live.add(o); sp.push(o); }).catch((e) => console.error('sprout', n, e)));
+  let last = 0;
+  return (t) => { const dt = Math.min(0.1, t - last); last = t; ticks.forEach((f) => f(t, dt));
+    wd.forEach((q, i) => { const o = tmp; o.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z); o.scale.set(cell, 1.4, cell); o.updateMatrix(); water.setMatrixAt(i, o.matrix); }); water.instanceMatrix.needsUpdate = true;
+    sp.forEach((o) => { o.rotation.z = Math.sin(t * 3 + o.userData.k * 1.7) * 0.12; o.position.y = Math.abs(Math.sin(t * 3 + o.userData.k * 1.7)) * 0.12 + 0.2; }); };
 }

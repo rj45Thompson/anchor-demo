@@ -93,7 +93,7 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'qua
     return {cab, ...p, h, front: {x: +(p.x + Math.sin(p.yaw) * d + Math.cos(p.yaw) * k).toFixed(2), z: +Math.max(WALK.z0, p.z + Math.cos(p.yaw) * d - Math.sin(p.yaw) * k).toFixed(2)}};
   };
   if (PARTY) {   // the Party Room (12-23): a half circle on a wooden deck, every machine turned to the player, Party Games 1.5x in the middle
-    const side = list.filter((c) => c !== boss), A = [-34, 34, -60, 60, -86, 86], R = 5.4, C = {x: 0, z: -1.0};
+    const side = list.filter((c) => c !== boss), A = [-30, 30, -52, 52, -74, 74, -96, 96], R = 5.8, C = {x: 0, z: -1.0};
     return [{...at(boss, {x: 0, z: -6.2, yaw: 0}, BOSS_H), also: {x: 0, z: -4.2}}, ...side.map((c, i) => { const a = A[i] * Math.PI / 180; return at(c, {x: +(R * Math.sin(a)).toFixed(2), z: +(C.z - R * Math.cos(a)).toFixed(2), yaw: +(-a).toFixed(3)}, CAB_H); })];
   }
   // the Puzzle room: every cabinet the same size in one row along the back wall, space between them (no big middle machine)
@@ -131,7 +131,7 @@ export const PARTY_DOOR = ROOM === 'hall' ? mkDoor({id: 'partyroom', title: 'PAR
 export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR, PUZZLE_DOOR, CAMERA_DOOR, PARTY_DOOR] : [DOOR];
 // the working machines on the floor (play3d/list.js), each played from just in front of it
 // Hoops moved from the hall to the Party Room (12-23): a real hoop machine is a party thing
-const HOOPS_PARTY = {x: 5.9, z: -0.7, yaw: -1.3};
+const HOOPS_PARTY = {x: 8.4, z: 1.6, yaw: -1.2};
 export const MACHINES = (ROOM === 'hall' ? MACHINES3D.filter((c) => c.id !== 'hoops') : PARTY ? MACHINES3D.filter((c) => c.id === 'hoops').map((c) => ({...c, ...HOOPS_PARTY})) : []).map((c) => { const d = c.r + 0.6, a = c.yaw + (c.x < 0 ? 0.8 : -0.8); return {cab: c, x: c.x, z: c.z, yaw: c.yaw, h: c.h, r: c.r, front: {x: +(c.x + Math.sin(a) * d).toFixed(2), z: +(c.z + Math.cos(a) * d).toFixed(2)}}; });
 // RJ 12-17 "Show the arcade where we want YOU (war poster) to put your game in the arcade": a poster on a stand, right of where you walk in
 export const POSTER = SMALL ? null : {cab: {id: 'poster', poster: true, title: 'THE POSTER', sub: 'PUT YOUR GAME IN THE ARCADE', released: ''}, x: 3.9, z: 1.6, yaw: -0.16, h: 3.0, r: 0.8, front: {x: 3.1, z: 2.85}};

@@ -297,3 +297,5 @@ body:not(.desk) .card.lobby kbd{display:none}
 body.partyroom .hlabel,body.partyroom .hlabel.boss,body.partyroom .hlabel.on{background:#8a5a2b;border:2px solid #4a2e14;border-radius:2px;color:#fff3d0;box-shadow:none;text-shadow:0 1px 0 #4a2e14}
 body.partyroom .hlabel[data-sub]:not([data-sub=""])::after{color:#ffe7b0}
 body.partyroom .hlabel.on{background:#a8743f;border-color:#fff3d0}
+body.partyroom .hlabel.boss,body.partyroom .hlabel{font-size:12px;padding:2px 8px;letter-spacing:.06em}
+body.partyroom .hlabel:not(.on)::after{display:none}   /* name only; the second line for the one you face */
