@@ -46,15 +46,20 @@ try:
         pg.evaluate("""(()=>{const s=__swarm,P=s.players[0];P.inv=1e9;P.x=0;P.z=2;let f=s.foes.find(q=>q.kind==='brute');if(!f){s.addFoe('brute',s.DOORS[1]);f=s.foes.find(q=>q.kind==='brute')}f.k={...f.k,speed:0,shoot:0};window.__b=f;f.hp=1e9;for(const o of s.foes)if(o!==f&&!o.boss)o.hp=0})()""")
         pg.wait_for_timeout(500)
         op=1
-        for _ in range(6):   # the crowd pushes the brute about: put it back between the camera and the player right before reading
-            pg.evaluate("""(()=>{const s=__swarm,c=s.cam.position,P=s.players[0],f=__b;const t=.55;f.x=c.x+(P.x-c.x)*t;f.z=c.z+(P.z-c.z)*t})()""");pg.wait_for_timeout(350)
+        for _ in range(16):   # the crowd pushes the brute about: put it back between the camera and the player right before reading
+            pg.evaluate("""(()=>{const s=__swarm,c=s.cam.position,P=s.players[0],f=__b;const t=.55;f.x=c.x+(P.x-c.x)*t;f.z=c.z+(P.z-c.z)*t})()""");pg.evaluate('(()=>{const P=__swarm.players[0];P.x=0;P.z=2;P.alive=true;P.inv=1e9})()');pg.wait_for_timeout(300)
             op=pg.evaluate("(()=>{let o=1;__b.a.g.traverse(m=>{if(m.isMesh)o=Math.min(o,[].concat(m.material)[0].opacity)});return o})()")
             if abs(op-.4)<.05: break
         ok(f'{W}x{H}: a brute between the camera and the player fades to 40%',abs(op-.4)<.05,op)
         shot(pg,'heavy enemy between camera and player: faded to 40%, ring + marker + P1 tag through the crowd')
         pg.evaluate("(()=>{const f=__b;f.x=12;f.z=-6})()");pg.wait_for_timeout(700)
         op2=pg.evaluate("(()=>{let o=1;__b.a.g.traverse(m=>{if(m.isMesh)o=Math.min(o,[].concat(m.material)[0].opacity)});return o})()");ok(f'{W}x{H}: and is solid again when it steps aside',op2==1,op2)
-        shot(pg,'room 4: brutes, sprinters, drones in the crowd');pg.context.close()
+        shot(pg,'room 4: brutes, sprinters, drones in the crowd')
+        # a close shot of the player (a crop of the real frame, scaled up)
+        xy=pg.evaluate("(()=>{const s=__swarm,T=s.T,c=s.cam,P=s.players[0];c.updateMatrixWorld(true);const v=new T.Vector3(P.x,1.1,P.z).project(c);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]})()")
+        im=Image.open(io.BytesIO(pg.screenshot())).convert('RGB');r=int(min(W,H)*.2);cx,cy=int(xy[0]),int(xy[1])
+        crop=im.crop((max(0,cx-r),max(0,cy-r),min(W,cx+r),min(H,cy+r))).resize((W,H));d=ImageDraw.Draw(crop);d.rectangle((0,H-14,W,H),fill=(0,0,0));d.text((4,H-12),'close shot of the player in room 4 (crop, scaled up)',fill=(255,225,77));frames.append(crop)
+        pg.context.close()
         # 4) boss rooms by URL
         pg=page('?mode=rush&room=1');waitpools(pg)
         for _ in range(60):
