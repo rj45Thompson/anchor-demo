@@ -12,8 +12,9 @@ const WK = 'anchor-arcade-tokens-v1', SK = 'grabnight-wallet-stash';   // a CPU 
 const stashWallet = () => { try { if (localStorage.getItem(SK) === null) localStorage.setItem(SK, localStorage.getItem(WK) ?? ''); localStorage.setItem(WK, '0'); } catch (e) {} };
 const restoreWallet = () => { try { const v = localStorage.getItem(SK); if (v !== null) { if (v === '') localStorage.removeItem(WK); else localStorage.setItem(WK, v); localStorage.removeItem(SK); } } catch (e) {} };
 restoreWallet();
+const cin = (() => { let tm = null; return () => { const e = $('cin'); if (q.has('fake') || q.has('seed') || q.has('demo')) return; let k = 3; e.hidden = false; e.textContent = k; cue('ui'); clearInterval(tm); tm = setInterval(() => { k--; if (k > 0) { e.textContent = k; cue('ui'); } else if (k === 0) { e.textContent = 'GO!'; cue('gold'); } else { clearInterval(tm); e.hidden = true; } }, 800); }; })();
 function begin(count) {
-  music('play'); cue('ui'); humans = count; n = lanesFor(count); per = n === 1 ? 5 : 3; bot = null; cur = 0; grab = 0; score = Array(n).fill(0); over = false; seen = false; busy = false; $('menu').hidden = true; $('res').hidden = true;
+  music('play'); cin(); humans = count; n = lanesFor(count); per = n === 1 ? 5 : 3; bot = null; cur = 0; grab = 0; score = Array(n).fill(0); over = false; seen = false; busy = false; $('menu').hidden = true; $('res').hidden = true;
   fr.onload = () => { fr.onload = null; const w = setInterval(() => { if (cw()?.api) { clearInterval(w); mark(); } }, 200); };
   fr.src = '../arcade/play3d/claw/index.html?round=' + Date.now(); bar();   // a fresh machine every game, and its 30 s aim clock starts only now
   toast(n > 1 ? `<span style="color:${P[0]}">PLAYER 1</span><small>YOUR GRAB</small>` : 'GRAB ONE', 2200);
