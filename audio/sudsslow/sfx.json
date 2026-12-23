@@ -1,0 +1,52 @@
+{
+ "events": {
+  "slowmo_in": {
+   "files": [
+    "slowmo_in-1.mp3",
+    "slowmo_in-2.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "heartbeat": {
+   "files": [
+    "heartbeat-1.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.03,
+   "max": 2,
+   "loop": true,
+   "bus": "amb"
+  },
+  "stretch_hit": {
+   "files": [
+    "stretch_hit-1.mp3",
+    "stretch_hit-2.mp3",
+    "stretch_hit-3.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "water_sheet": {
+   "files": [
+    "water_sheet-1.mp3",
+    "water_sheet-2.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "snap_back": {
+   "files": [
+    "snap_back-1.mp3",
+    "snap_back-2.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.03,
+   "max": 2
+  }
+ },
+ "trimDb": 0
+}

@@ -1,0 +1,43 @@
+{
+ "events": {
+  "door_lamp": {
+   "files": [
+    "door_lamp-1.mp3",
+    "door_lamp-2.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "charge_warn": {
+   "files": [
+    "charge_warn-1.mp3",
+    "charge_warn-2.mp3"
+   ],
+   "gain": 0.65,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "wall_crash": {
+   "files": [
+    "wall_crash-1.mp3",
+    "wall_crash-2.mp3",
+    "wall_crash-3.mp3"
+   ],
+   "gain": 0.75,
+   "pitch": 0.03,
+   "max": 2,
+   "verb": 0.15
+  },
+  "dizzy": {
+   "files": [
+    "dizzy-1.mp3",
+    "dizzy-2.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.03,
+   "max": 2
+  }
+ },
+ "trimDb": 0
+}
