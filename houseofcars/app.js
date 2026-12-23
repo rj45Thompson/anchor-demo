@@ -1816,6 +1816,8 @@ async function startDragRun(entry, o = {}) {
   onLot = false; if (window.HOC_SALES) window.HOC_SALES.hide();                      // not over the strip's dials
   if (entry.sim) wantModel(entry.name);                  // UC-32.3
   loadingShow('Rolling the car to the strip…', entry.name);
+  // the car models come down while the track is built (they were asked for only after it: 12-23 timeline, track ready at 4.1 s, the first car asked for at 6.5 s, the second at 7.7 s)
+  if (entry.sim && ONLY.on) for (const k of [entry.name, ...CLEAN_CARS]) { const m = modelOf(k); if (m && !m.skin) { const f = LO_CARS && /^listing_/.test(m.glb) ? m.glb.replace(/\.glb$/, '_lo.glb') : m.glb; loadGlb('data/meshes/' + f).catch(() => {}); } }
   await prepareTrack();
   if (!dragView) dragView = buildDragStrip(trackView.scene);
   if (NIGHT_ON) trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) { m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.3); m.envMapIntensity = 1.6; } });   // ?night: the wet black mirror
