@@ -339,6 +339,7 @@ function showOpener(done, looks) {
 }
 
 function begin(players, save, looks, told) {
+  document.body.classList.add('fresh'); setTimeout(() => document.body.classList.remove('fresh'), 900);
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
   if (!save && looks && !told && !net && !localStorage.getItem('suds.introSeen') && !SKIP_INTRO) { showOpener(() => begin(players, null, looks, true), looks); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff, short: SHORT}); told = new Set();
@@ -784,7 +785,7 @@ function comboHit() {
 }
 // the help line: one slim sentence at the bottom, the first of five steps not done yet; gone for good once all are
 const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
-let helpDone = new Set(JSON.parse(localStorage.getItem('suds.help') || '[]')), helpMove = 0;
+let helpDone = new Set(JSON.parse(localStorage.getItem('suds.help') || '[]')), helpMove = 0, helpShown = {}, helpStage = 0, helpArea = null;
 const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
 function litPlates() {
   const p = g.players[0]; if (!p || mode !== 'play') return;
@@ -797,7 +798,9 @@ function helpLine(dt) {
   const el = $('#helpline'); if (!el) return;
   const p = g.players[0], on = mode === 'play' && !g.versus && p && STEPS.some(([k]) => !helpDone.has(k));
   if (on) { if (p.state === 'walk') helpMove += dt; if (helpMove > 0.8) helpTick('move'); if (p.state === 'block') helpTick('block'); }
-  const next = on && STEPS.find(([k]) => !helpDone.has(k));
+  if (g.area !== helpArea) { if (helpArea && helpStage < 1) { helpStage++; helpShown = {}; } helpArea = g.area; }   // each line is up for 6 s, and once more after the next street
+  let next = on && STEPS.find(([k]) => !helpDone.has(k));
+  if (next) { helpShown[next[0]] = (helpShown[next[0]] || 0) + dt; if (helpShown[next[0]] > 6) next = null; }
   el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next);
 }
 function handle(events) {
@@ -1028,4 +1031,4 @@ window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() 
   // straight into a bout, for graders and tests: __suds.start('story' | 'versus', 'mags' | 'dez' ...) or ?autostart=story&fighter=dez
   get demoLog() { return demoLog; }, superFoe, get superBusy() { return superBusy; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
   start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
-{ const q = new URLSearchParams(location.search), a = q.get('autostart'); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }
+{ const q = new URLSearchParams(location.search), a = q.get('autostart') || (q.get('demo') ? 'story' : null); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }

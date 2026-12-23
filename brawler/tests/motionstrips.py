@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     print('foes', page.evaluate("() => __suds.g.fighters.filter(f => f.team === 1).length"))
     # every blow is thrown the real way: the foe is set up, then a real key press goes through the game loop (an event made outside a step is cleared by the next step)
     page.evaluate("() => { const g = __suds.g; g.spawnT = 1e9; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); g.players[0].hp = 1e5; }"); page.evaluate("() => __adv(30)")
-    SAMPLE = """() => { const g = __suds.g, p = g.players[0], pu = __suds.view.puppets.get(p.id); return {face: p.face, yaw: +pu.yaw.toFixed(3), rot: +pu.root.rotation.y.toFixed(3), clip: pu.clip || null, sm: pu.sm && pu.sm.state, state: p.state, vx: +p.vx.toFixed(2)}; }"""
+    SAMPLE = """() => { const g = __suds.g, p = g.players[0], pu = __suds.view.puppets.get(p.id); const T = __suds.view.v.constructor, v = new T(); const feet = []; for (const n of ['LeftFoot', 'RightFoot']) { let b = null; pu.root.traverse((o) => { if (o.name.endsWith(n)) b = o; }); b.getWorldPosition(v); feet.push([v.x, v.y, v.z]); } return {face: p.face, yaw: +pu.yaw.toFixed(3), rot: +pu.root.rotation.y.toFixed(3), clip: pu.clip || null, sm: pu.sm && pu.sm.state, state: p.state, vx: +p.vx.toFixed(2), feet, px: p.x}; }"""
     def strip(name, n, setup, act):
         page.evaluate(setup); page.evaluate("() => __adv(40)"); act('start'); rows = []; ims = []
         for i in range(n):
@@ -46,6 +46,12 @@ with sync_playwright() as pw:
         for i, im in enumerate(ims): sheet.paste(im, ((i % cols) * 380, (i // cols) * 176))
         sheet.save(f'{OUT}/motion_{name}.png')
         jumps = [(i, round(abs(((rows[i]['yaw'] - rows[i - 1]['yaw'] + 3.1416) % 6.2832) - 3.1416), 2)) for i in range(1, n)]; mx = max(jumps, key=lambda x: x[1])
+        # foot slide: the lower foot of each frame, while it is on the ground (y within 4 cm of the lowest point), its horizontal speed in m/s relative to the ground
+        slides = []
+        for i in range(1, n):
+            a, c = rows[i - 1]['feet'], rows[i]['feet']; k = 0 if c[0][1] < c[1][1] else 1
+            if c[k][1] < min(min(r['feet'][0][1], r['feet'][1][1]) for r in rows) + 0.05 and a[k][1] < c[k][1] + 0.05: slides.append(round(((c[k][0] - a[k][0]) ** 2 + (c[k][2] - a[k][2]) ** 2) ** 0.5 * 60, 2))
+        print(name, 'planted-foot speed m/s: max', max(slides) if slides else None, 'median', sorted(slides)[len(slides) // 2] if slides else None, 'frames planted', len(slides))
         print(name, 'largest yaw step per frame', mx, 'sm states', sorted(set(str(r['sm']) for r in rows)), 'face', [r['face'] for r in rows][:12])
     reset = "() => { const p = __suds.g.players[0]; p.x = 20; p.z = 2.2; p.face = 1; p.state = 'idle'; p.vx = 0; }"
     def act_turn(w):
