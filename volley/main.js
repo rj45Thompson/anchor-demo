@@ -550,7 +550,16 @@ function blob(fn, col) {
   g.beginPath(); fn(); g.fillStyle = col; g.fill();
   g.strokeStyle = INK; g.lineWidth = S * 0.05; g.lineJoin = 'round'; g.stroke();
 }
+let youServes = 0, youPrev = '';
+function drawYou() {   // a bobbing YOU arrow over your own kid for the first two serves of a visit
+  if (m.phase === 'serve' && youPrev !== 'serve') youServes++; youPrev = m.phase;
+  const me = m.players[m.me || 0]; if (youServes > 2 || me.human === null || (m.phase !== 'serve' && m.phase !== 'rally')) return;
+  const [x, y] = project(me.x, me.y + 2.7, me.z), bob = Math.sin(clock * 6) * S * 0.12, k = S * 0.8;
+  blob(() => { g.moveTo(x, y + bob); g.lineTo(x + k * 0.55, y + bob - k * 0.7); g.lineTo(x - k * 0.55, y + bob - k * 0.7); g.closePath(); }, '#ffcc33');
+  text('YOU', x, y + bob - k * 1.25, k * 0.95, 'gold');
+}
 function drawMarks() {
+  drawYou();
   const b = m.ball, [bx, by] = project(b.x, b.y, b.z);
   if ((b.sup || b.hot) && !b.held) {
     trail.forEach((q, i) => {
