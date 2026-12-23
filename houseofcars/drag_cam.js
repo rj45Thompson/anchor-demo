@@ -90,6 +90,11 @@ export function framing(dir, car, ctx) {
     const k = (ctx.aspect || 16 / 9) >= 1 ? 0.5 : 0.15;   // right; pushing in for 4 s. Raced: further back, on the centre line, both
     look = [c[0] + (TREE_X_CM - c[0]) * k, ctx.laneY * (1 - k) * (1 - w), 60];   // cars and the tree between them. Upright the
     fill = 0.3; lens = 64;                                                        // frame is narrow: it looks at the car, the tree beside it
+    if (other && w > 0) {                                  // 12-22 two cars on a landscape screen (it used to look straight down the centre line, past both:
+      const sg = Math.sign(ctx.laneY) || 1;                // the visitor's car stood outside the frame): low, behind and a little outside its lane,
+      const e1 = [c[0] - L / 2 - 1100 + 250 * ease(t / 4), ctx.laneY + sg * 250, 105], l1 = [c[0] + 800, ctx.laneY * 0.15, 70];   // its three-quarter rear
+      eye = eye.map((v, i) => lerp(v, e1[i], w)); look = look.map((v, i) => lerp(v, l1[i], w));   // on the left, the other car beside it, far side of the strip
+    }
   } else if (id === 'launch' && upright) {              // upright (11-07, the lightweight loop: a car side-on overflowed the narrow
     eye = [4500, ctx.laneY + 260, 70];                   // frame): low and far down the strip, the car coming head-on, cut before it arrives
     look = [c[0], c[1], c[2] - 10];
