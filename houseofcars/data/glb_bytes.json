@@ -20,6 +20,13 @@
   "data/meshes/SM_SportsCar.glb": 1342416,
   "data/meshes/SM_SportsCar_Glass.glb": 13876,
   "data/meshes/SM_SportsCar_Wheel.glb": 274280,
-  "data/track.glb": 1358664
+  "data/track.glb": 1358664,
+  "data/meshes/listing_audi_s7_lo.glb": 1051464,
+  "data/meshes/listing_bentley_flying_spur_2018_lo.glb": 938708,
+  "data/meshes/listing_bmw_i8_2016_lo.glb": 1545316,
+  "data/meshes/listing_mercedes_amg_e63s_2021_lo.glb": 790740,
+  "data/meshes/listing_porsche_911_c4_2012_lo.glb": 749312,
+  "data/meshes/listing_rolls_royce_ghost_2014_lo.glb": 678816,
+  "data/meshes/listing_rolls_royce_wraith_2017_lo.glb": 490312
  }
 }

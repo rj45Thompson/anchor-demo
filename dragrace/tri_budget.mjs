@@ -3,9 +3,9 @@
 import { createRequire } from 'node:module';
 const require = createRequire((process.env.PW || '.') + '/');
 const { chromium } = require('playwright-core');
-const BUDGET = +(process.env.BUDGET || 1100000);   // 12-22: 1.01M measured (was 1.89M); phone target 600k
+const BUDGET = +(process.env.BUDGET || 600000);   // 12-22 phone (touch, coarse pointer): 367k measured, was 1.89M; the budget is the phone target
 const b = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
-const p = await b.newPage({ viewport: { width: 915, height: 412 }, hasTouch: true });
+const p = await b.newPage({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true });
 await p.goto(process.env.URL || 'http://127.0.0.1:8813/dragrace/');
 await p.locator('#dstart').waitFor({ state: 'visible', timeout: 90000 });
 await p.waitForTimeout(12000);

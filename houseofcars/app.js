@@ -605,13 +605,15 @@ function skinWheelFx(r, v, dt) {
 }
 // a 3D model of a car for sale (Meshy's or hand-made), on its pedestal: scaled so its length is the car's READ length (data/models.json says where
 // the length came from), its lowest point on the pedestal top, its nose along +X like the Unreal cars
+const LO_CARS = ONLY.on && matchMedia('(pointer: coarse)').matches;   // a phone draws the listing cars from ~8 % copies (about 20k triangles instead of 200-300k)
 async function saleModel(m) {
-  const g = (await loadGlb('data/meshes/' + m.glb)).scene.clone(true);
+  const file = LO_CARS && /^listing_/.test(m.glb) ? m.glb.replace(/\.glb$/, '_lo.glb') : m.glb;
+  const g = (await loadGlb('data/meshes/' + file)).scene.clone(true);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   if (m.yaw_deg) g.rotation.y = m.yaw_deg * Math.PI / 180;
   const b2 = new THREE.Box3().setFromObject(g), c = b2.getCenter(new THREE.Vector3()), size = b2.getSize(new THREE.Vector3());
   const len0 = Math.max(size.x, size.z), k0 = m.length_m.value / len0;
-  if (Math.abs(k0 - 1) < 0.03) { g.scale.multiplyScalar(k0); g.updateMatrixWorld(true); b2.setFromObject(g); b2.getCenter(c); b2.getSize(size); }   // meshopt packing moves a body's length by about 1 %: scaled back to its READ length
+  if (Math.abs(k0 - 1) < (LO_CARS ? 0.1 : 0.03)) { g.scale.multiplyScalar(k0); g.updateMatrixWorld(true); b2.setFromObject(g); b2.getCenter(c); b2.getSize(size); }   // meshopt packing moves a body's length by about 1 %: scaled back to its READ length
   if (Math.abs(Math.max(size.x, size.z) - m.length_m.value) > 0.02) throw new Error(m.glb + ' is ' + Math.max(size.x, size.z).toFixed(3) + ' m long, not its READ ' + m.length_m.value + ' m: re-run tools/import_models.py');
   g.position.set(-c.x, -b2.min.y, -c.z);
   const wrap = new THREE.Group(); wrap.add(g); return wrap;
@@ -1758,10 +1760,10 @@ function buildDragStrip(scene) {
     // real trees along both walls, where the cameras look (the far forest stays scenery.js's)
     Promise.all(['roadside-tree-a.glb', 'roadside-tree-b.glb'].map(get)).then((both) => {
       const kinds = both.map((t) => fit(t, 1 / new THREE.Box3().setFromObject(t).getSize(new THREE.Vector3()).y));
-      const far = GFX_Q === 'low' ? 320 : 520;
+      const far = LO_CARS ? 230 : GFX_Q === 'low' ? 320 : 520;   // a phone plants fewer, nearer trees (the triangle budget)
       const crowns = kinds.map((k) => { const b = new THREE.Box3().setFromObject(k); return Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)); });   // of the unit-high tree, whichever way it is turned
       const planted = [];
-      for (let i = 0; TREE_ROW.from_m + i * TREE_ROW.every_m < far; i++) for (const side of [-1, 1]) {
+      for (let i = 0; TREE_ROW.from_m + i * TREE_ROW.every_m < far; i += LO_CARS ? 2 : 1) for (const side of [-1, 1]) {
         const kind = (i + (side > 0 ? 1 : 0)) % 2, o = kinds[kind].clone(true), h = 7.5 + ((i * 7 + (side > 0 ? 3 : 0)) % 5); o.scale.setScalar(h);
         const at = roadsideTree(side, i, crowns[kind] * h);
         o.position.set(at.x, 0, at.z); o.rotation.y = i * 2.3 + side; scene.add(o); planted.push(o);
