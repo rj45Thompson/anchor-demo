@@ -9,7 +9,7 @@ export default {
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; const L = c.light(c.t); if (L === 'red' && !c.red) c.redSince = c.t; c.red = L === 'red'; c.warn = L === 'warn';
       for (let i = 0; i < 4; i++) { if (c.froze[i] > 0) { c.froze[i] -= dt; continue; } if (inp[i].h) { if (c.red && c.t - c.redSince > .28) { c.score[i] = Math.max(0, c.score[i] - 6); c.froze[i] = 1.1; c.ev.push(['bad', i]); } else c.score[i] += 3.2 * dt; } }
       if (c.t >= 30 || c.score.some((s) => s >= 40)) { c.done = true; c.ev.push(['end', 0]); } };
-    c.bot = (i, t, r) => { c._r = c._r || [0, 0, 0, 0]; if (c.warn || c.red) { if (c._r[i] === 0) c._r[i] = t + .15 + r() * .35 + i * .04; if (t > c._r[i]) return { h: r() < .02 }; return { h: true }; } c._r[i] = 0; return { h: r() > .06 }; };
+    c.bot = (i, t, r) => { c._r = c._r || [0, 0, 0, 0]; if (c.warn || c.red) { if (c._r[i] === 0) c._r[i] = t + .08 + r() * .2; if (t > c._r[i]) return { h: r() < .02 }; return { h: true }; } c._r[i] = 0; return { h: r() > [.0, .07, .14, .22][(c.sk ? c.sk[i] : i)] }; };
     return c; },
   build(S, core, COL) { const v = { p: [], lamp: null }; S.box(15, .4, 9, 0x3a2a66, 0, -.3, 0);
     for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 2.05; S.lane(S.box(13, .2, 1.8, 0xc9a36b, -.2, -.05, z), 'dirt', i + 1); S.box(.35, .3, 1.8, 0xffffff, 6.4, .05, z);
