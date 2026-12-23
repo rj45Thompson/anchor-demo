@@ -73,7 +73,9 @@ function zplay(n, vol, loop = false) {
   const c = ZS[n], b = zbank[`${n}-${1 + Math.floor(Math.random() * c)}`]; if (!b) return null;
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = loop; g.gain.value = vol; s.connect(g); g.connect(sfxGain); s.start(); s.__g = g; return s;
 }
+const ZONE_SOUND = /[?&]zonesound=1/.test(location.search);   // the bank sounds ship after RJ's word: ?zonesound=1 until then
 function zoneSfx(events) {
+  if (!ZONE_SOUND) return;
   zload();
   for (const e of events) {
     if (e.type === 'zone' && e.on) { zplay('slowmo_in', 0.8); if (beat) try { beat.stop(); } catch (x) {} beat = zplay('heartbeat', 0.55, true); sfxGain.gain.setTargetAtTime(0.3, ctx.currentTime, 0.05); }
