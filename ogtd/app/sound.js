@@ -5,6 +5,7 @@ const DUCK = { boom: 0.35, leak: 0.6, lose: 0.8, wave: 0.3 };
 const GAP = { bow: 90, cannon: 140, hit: 120, boom: 160, coin: 140, leak: 250 };
 let ctx = null, master = null, mbus = null, layers = {}, heat = 0, music = null, musicName = null, want = 'musicBuild';
 const buf = {}, last = {}, lastVar = {};
+let danger = 0, nextBeat = 0, beatTimer = null, lastCount = 0, thump = null;
 const VAR = { bow: 3, cannon: 3, hit: 3, boom: 3 };   // 3 extra versions of the frequent shots (sfx/<k>v-1..3.mp3, audio/tools/make_ogtd_variants.py); never the same version twice running
 export let muted = false;
 try { muted = localStorage.getItem('ogtd-muted') === '1'; } catch {}
@@ -83,7 +84,7 @@ const LV = 0.22;
 function heatTick() {
   heat = Math.max(0, heat - 0.06);
   if (!ctx || !layers.musicBattle) return;
-  const x = Math.min(1, heat);
+  const x = Math.max(Math.min(1, heat), danger ? 0.85 : 0);   // a last-lives moment keeps the battle layer up even in a lull
   const on = musicName === 'musicBattle';
   layers.musicBattle.gain.setTargetAtTime(on ? LV * (0.35 + 0.65 * x) : 0, ctx.currentTime, 0.6);
   layers.musicBuild.gain.setTargetAtTime(on ? LV * (0.55 - 0.3 * x) : musicName === 'musicBuild' ? LV : 0, ctx.currentTime, 0.8);
@@ -96,7 +97,7 @@ export async function setMusic(name) {
   want = name;
   if (!ctx) return;
   musicName = name;
-  if (!name) { for (const k in layers) layers[k].gain.setTargetAtTime(0, ctx.currentTime, 0.2); return; }
+  if (!name) { danger = 0; for (const k in layers) layers[k].gain.setTargetAtTime(0, ctx.currentTime, 0.2); return; }
   if (!music) {
     music = true;
     const bs = await Promise.all(['musicBuild', 'musicBattle'].map(load));
@@ -114,4 +115,31 @@ export function toggleMute() {
   if (master) master.gain.value = muted ? 0 : 1;
   try { localStorage.setItem('ogtd-muted', muted ? '1' : '0'); } catch {}
   return muted;
+}
+
+// ---- warnings that come before the danger is seen (S09) and music that tightens at the end (S08) ----
+function thumpBuf() {   // own synthesis: a low double heartbeat (lub-dub)
+  if (thump) return thump;
+  const sr = ctx.sampleRate, n = Math.floor(sr * 0.5), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) { const t = i / sr; d[i] = (Math.sin(2 * Math.PI * 52 * t) * Math.exp(-t * 14) + (t > 0.22 ? 0.6 * Math.sin(2 * Math.PI * 46 * (t - 0.22)) * Math.exp(-(t - 0.22) * 16) : 0)) * 0.9; }
+  return (thump = b);
+}
+function beatLoop() {   // faster as the lives run out
+  if (!ctx || muted || !danger) return;
+  const now = ctx.currentTime; if (now < nextBeat) return;
+  const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = thumpBuf(); v.gain.value = 0.35 + 0.25 * danger;
+  s.connect(v); v.connect(master); s.start(now); nextBeat = now + 1.25 - 0.55 * danger;
+}
+/** Call whenever the HUD changes: phase ('break' = build time), seconds left on the build timer, lives and starting lives. */
+export function warn(phase, timer, lives, startLives) {
+  if (!ctx || muted) return;
+  const r = startLives > 0 ? lives / startLives : 1, fighting = phase === 'wave' || phase === 'versus';
+  danger = fighting && r <= 0.3 ? Math.min(1, (0.3 - r) / 0.2) : 0;   // from 30% of the lives left; full at 10%
+  if (danger && !beatTimer) beatTimer = setInterval(beatLoop, 120); else if (!danger && beatTimer) { clearInterval(beatTimer); beatTimer = null; }
+  const c = phase === 'break' ? Math.ceil(timer) : 0;   // the next wave is coming: three soft rising ticks, heard before the creatures are seen
+  if (c >= 1 && c <= 3 && c !== lastCount) {
+    const b = buf[FX.move[0]];
+    if (b) { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; s.playbackRate.value = 0.8 + 0.2 * (4 - c); v.gain.value = 0.45; s.connect(v); v.connect(master); s.start(); }
+  }
+  lastCount = c;
 }

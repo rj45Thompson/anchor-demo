@@ -239,6 +239,7 @@ function hud() {
   const sig = [g.gold, g.lives, g.wave, g.phase, Math.ceil(g.timer), left, g.picks, g.essence, speed, Math.ceil(it.t), it.leaked.length, it.on, JSON.stringify(g.elem)].join('|');
   if (sig === hudSig) return;
   hudSig = sig;
+  snd.warn(g.phase, g.timer, g.lives, g.startLives);
   $('#gold').textContent = T.fmt(g.gold);
   $('#lives').textContent = g.lives;
   $('#wave').textContent = nextN > g.last && !g.opts.waves ? 'Boss ' + (nextN - g.last) : `${Math.min(g.last, Math.max(1, nextN))}/${g.last}`;
