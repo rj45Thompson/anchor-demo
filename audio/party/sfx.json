@@ -1,0 +1,44 @@
+{
+ "events": {
+  "whistle": {
+   "files": [
+    "whistle-1.mp3",
+    "whistle-2.mp3",
+    "whistle-3.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.02,
+   "max": 1
+  },
+  "cheer": {
+   "files": [
+    "cheer-1.mp3",
+    "cheer-2.mp3",
+    "cheer-3.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.03,
+   "max": 1,
+   "verb": 0.2
+  },
+  "cheerS": {
+   "files": [
+    "cheerS-1.mp3",
+    "cheerS-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03,
+   "max": 1
+  },
+  "waves": {
+   "files": [
+    "waves.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0,
+   "loop": true,
+   "bus": "amb"
+  }
+ },
+ "trimDb": 0
+}
