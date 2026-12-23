@@ -1,3 +1,3 @@
-// One thumb: tap anywhere (or Space) drops the crate.
-let sp = false;
-export function read(seat, io) { const k = io.keys.has('Space'), hit = io.pointer.pressed || (k && !sp); if (seat === 0) sp = k; return hit ? { drop: true } : null; }
+// One thumb: tap anywhere (or Space) drops the crate. Built on kit/input.js (tap mode, shared by every hot-seat player).
+import { makeControls } from '../../kit/input.js';
+export const { read, fit, draw } = makeControls({ mode: 'tap', shared: true, buttons: [{ id: 'drop', key: 'Space' }], map: (r) => (r.tap || r.pressed.drop ? { drop: true } : null) });
