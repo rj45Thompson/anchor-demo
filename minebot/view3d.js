@@ -117,19 +117,25 @@ export function createView(canvas, opts = {}) {
     for (let ix = 0; ix < NX; ix++) for (let iz = izN0; iz < NZ; iz++) { const h = hh(ix, iz), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.05, iz * 0.05, 2) * 0.75 + vnoise(ix * 0.16, iz * 0.16, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) ground.set(ix, y, iz, y === h ? top : dark);
       if (veins.has(ix + ',' + iz) && h <= 1) { ground.clear(ix, h, iz); ore.set(ix, h, iz, hash(ix, iz, 5) > 0.45 ? 0x0d8ce6 : 0xf08c05); } }
     { const far = new Vox(), C2 = C * 2; for (let ix = 0; ix < NX / 2; ix++) for (let iz = 0; iz < Math.ceil(izN0 / 2); iz++) { const h = Math.round(hh(ix * 2, iz * 2) / 2), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.1, iz * 0.1, 2) * 0.75 + vnoise(ix * 0.32, iz * 0.32, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) far.set(ix, y, iz, y === h ? top : dark); }
-      const fm = solid(far, C2, 13, 0.025); fm.position.set(X0 * C, -C2 * 0.5 - C * 0.5, Z0 * C); fm.userData.grp = 'terrain'; scene.add(fm); }
-    const gm = solid(ground, C, 11, 0.025); gm.position.set(X0 * C, -C, Z0 * C); gm.userData.grp = 'terrain'; scene.add(gm); const om = lit(ore, C, 12); om.userData.grp = 'terrain'; om.position.copy(gm.position); scene.add(om);
+      const fm = solid(far, C2, 13, 0.025); fm.position.set(X0 * C, -C2 * 0.5 - C * 0.5, Z0 * C); fm.userData.grp = 'terrain'; fm.updateMatrix(); fm.matrixAutoUpdate = false; scene.add(fm); }
+    const gm = solid(ground, C, 11, 0.025); gm.position.set(X0 * C, -C, Z0 * C); gm.userData.grp = 'terrain'; gm.updateMatrix(); gm.matrixAutoUpdate = false; scene.add(gm); const om = lit(ore, C, 12); om.userData.grp = 'terrain'; om.updateMatrix(); om.matrixAutoUpdate = false; om.position.copy(gm.position); scene.add(om);
     const crs = new Vox(); const crystal = (x, z, h, a, b) => { const bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); for (let y = 0; y < h; y++) { const w = Math.max(0, Math.round((h - y) / 4)); crs.box(bx - w, y, bz - w, bx + w, y, bz + w, y % 3 === 0 ? b : a); } };
     crystal(-8.4, 4.8, 18, 0x0d8ce6, 0x66d9ff); crystal(-7.7, 5.1, 10, 0x0a74d0, 0x4cc8ff); crystal(8.6, 5.2, 14, 0xf08c05, 0xffd24d); crystal(9.3, 4.8, 8, 0xe07a00, 0xffc030);
-    { const cm = lit(crs, 0.1, 22); cm.userData.grp = 'terrain'; scene.add(cm); } glow(-8.3, 0.9, 4.9, 0x1fb8e8, 3, 0.4); glow(8.7, 0.7, 5.2, 0xe89a20, 2.6, 0.3); }
+    { const cm = lit(crs, 0.1, 22); cm.userData.grp = 'terrain'; cm.updateMatrix(); cm.matrixAutoUpdate = false; scene.add(cm); } glow(-8.3, 0.9, 4.9, 0x1fb8e8, 3, 0.4); glow(8.7, 0.7, 5.2, 0xe89a20, 2.6, 0.3); }
 
-  { const bo = new Vox(); for (let i = 0; i < 90; i++) { const x = (hash(i, 31) - 0.5) * 17, z = (hash(i, 32) - 0.5) * 14; if (Math.abs(x) < 2.6 && Math.abs(z) < 2.2) continue; const sz = 1 + ((hash(i, 33) * 2) | 0), bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); bo.box(bx, 0, bz, bx + sz, sz - 1 + (hash(i, 34) > 0.6 ? 1 : 0), bz + sz, [0x7a5a6a, 0x946a5a, 0x6a4c60][i % 3]); } const bm = solid(bo, 0.1, 21, 0.09); bm.castShadow = false; bm.userData.grp = 'terrain'; scene.add(bm); }
+  { const bo = new Vox(); for (let i = 0; i < 90; i++) { const x = (hash(i, 31) - 0.5) * 17, z = (hash(i, 32) - 0.5) * 14; if (Math.abs(x) < 2.6 && Math.abs(z) < 2.2) continue; const sz = 1 + ((hash(i, 33) * 2) | 0), bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); bo.box(bx, 0, bz, bx + sz, sz - 1 + (hash(i, 34) > 0.6 ? 1 : 0), bz + sz, [0x7a5a6a, 0x946a5a, 0x6a4c60][i % 3]); } const bm = solid(bo, 0.1, 21, 0.09); bm.castShadow = false; bm.userData.grp = 'terrain'; bm.updateMatrix(); bm.matrixAutoUpdate = false; scene.add(bm); }
   /* home base, turrets, ore, pirates, the bot: groups made on demand */
   const baseG = new THREE.Group(); { const [v, L] = domeVox(); baseG.add(solid(v, 0.12, 81, 0.03), lit(L, 0.12, 82)); baseG.scale.setScalar(0.62); glow(0, 0.9, 1.4, 0xffe6a0, 2.4, 0.45, baseG); scene.add(baseG); }
   const baseLight = new THREE.PointLight(0xffd9a0, 2.6, 6); scene.add(baseLight);
   const oreInst = [0, 1, 2].map((i) => [crystalVox(0x0d8ce6, 0x66d9ff, 6 + i * 3), crystalVox(0xf08c05, 0xffd24d, 6 + i * 3)].map((v) => { const m = new THREE.InstancedMesh(v.geometry(THREE, { size: 0.05, jitter: 0, seed: 3, center: 'bottom' }), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 24); m.frustumCulled = false; m.count = 0; scene.add(m); return m; }));
   const oreDummy = new THREE.Object3D(), oreCount = [0, 0, 0, 0, 0, 0];
-  const pirMap = new Map(), turMap = new Map();
+  const pirMap = new Map(), turMap = new Map(), instD = new THREE.Object3D(), instM = new THREE.Matrix4();
+  const instMesh = (geo, mat, cast) => { const m = new THREE.InstancedMesh(geo, mat, 16); m.frustumCulled = false; m.count = 0; m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
+  const litMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false });
+  const pirParts = [false, true].map((arm) => { const [v, L] = pirateVox(arm), lm = voxelMaterial(THREE); lm.fog = false; return { mS: instMesh(v.geometry(THREE, { size: 0.1, jitter: 0.04, seed: 4, center: false }), lm, true), mL: instMesh(L.geometry(THREE, { size: 0.1, jitter: 0, seed: 4, center: false }), litMat(), false) }; });
+  const pirOff = new THREE.Matrix4().makeTranslation(-0.6, 0, -0.3);
+  const turParts = [false, true].map((up) => { const [v, h, L] = turretVox(up), lm = voxelMaterial(THREE); lm.fog = false; return { base: instMesh(v.geometry(THREE, { size: 0.09, jitter: 0.04, seed: 31, center: false }), lm, true), head: instMesh(h.geometry(THREE, { size: 0.09, jitter: 0.04, seed: 32, center: false }), lm, true), lit: instMesh(L.geometry(THREE, { size: 0.09, jitter: 0, seed: 33, center: false }), litMat(), false) }; });
+  const turBaseOff = new THREE.Matrix4().makeTranslation(-3.5 * 0.09, 0, -3.5 * 0.09), turHeadOff = new THREE.Matrix4().makeTranslation(-2.5 * 0.09, 0, -2.5 * 0.09);
   const mats = { pirate: null };
   // soft round shadows under everything that stands on the ground: one instanced draw, used when the real shadow map is switched off on a slow phone
   const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.6)'], [0.55, 'rgba(0,0,0,.32)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }), 32);
@@ -175,7 +181,12 @@ export function createView(canvas, opts = {}) {
     signsRef.zzz = zzz; signsRef.bang = bang; signsRef.drop = drop;
     return (mood, T) => { const p = bot.root.position, bob = Math.sin(T * 5) * 0.04; zzz.visible = mood === 'tired'; bang.visible = mood === 'scared'; drop.visible = mood === 'scared';
       zzz.position.set(p.x + 0.55, p.y + 2.05 + bob + (Math.sin(T * 1.5) * 0.06), p.z); bang.position.set(p.x - 0.25, p.y + 2.15 + bob, p.z); drop.position.set(p.x + 0.5, p.y + 1.75 - ((T * 1.4) % 1) * 0.25, p.z); drop.material.opacity = 1 - ((T * 1.4) % 1) * 0.6; }; })();
-  const dust = []; for (let i = 0; i < 10; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, opacity: 0, depthWrite: false, color: 0xe6c3a8 })); m.visible = false; scene.add(m); dust.push({ m, t: 9, v: new THREE.Vector3() }); }
+  // dust: ten puffs in ONE points draw (rgba per puff), instead of ten sprites
+  bot.root.traverse((o) => { if (o.material && o.material.fog !== undefined) o.material.fog = false; }); baseG.traverse((o) => { if (o.material && o.material.fog !== undefined) o.material.fog = false; });
+  for (const row of oreInst) for (const m of row) m.material.fog = false;
+  const dust = Array.from({ length: 10 }, () => ({ p: new THREE.Vector3(), t: 9, v: new THREE.Vector3() })), dustPos = new Float32Array(30), dustCol = new Float32Array(40);
+  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3)); dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 4));
+  const dustPts = new THREE.Points(dustGeo, new THREE.PointsMaterial({ map: dustTex, size: 1.0, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, fog: false })); dustPts.frustumCulled = false; scene.add(dustPts);
   const sparks = new THREE.Group(); { const sp = new Vox(); for (let i = 0; i < 14; i++) { const a = hash(i, 61) * 6.283, r = 1 + hash(i, 62) * 4; sp.set(Math.round(Math.cos(a) * r), Math.round(hash(i, 63) * 6), Math.round(Math.sin(a) * r), [0xffcf5a, 0xf08c05, 0x66d9ff][i % 3]); } sparks.add(lit(sp, 0.035, 64)); sparks.visible = false; scene.add(sparks); }
 
   /* camera framing: low enough to see the horizon and the planet, high enough to read the whole field */
@@ -213,21 +224,36 @@ export function createView(canvas, opts = {}) {
     for (const o of w.ore) { const cls = o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2, col = ((o.x * 7 + o.y * 3) | 0) % 2, idx = cls * 2 + col, m = oreInst[cls][col], n = oreCount[idx]; if (n >= 24) continue; oreCount[idx]++;
       if (rot) oreDummy.position.set(-(o.y - FH / 2) * U, 0.02 + Math.sin(T * 1.2 + o.x) * 0.015, (o.x - FW / 2) * U); else oreDummy.position.set((o.x - FW / 2) * U, 0.02 + Math.sin(T * 1.2 + o.x) * 0.015, (o.y - FH / 2) * U);
       oreDummy.rotation.y = o.x; oreDummy.scale.setScalar(0.7 + o.amt / 60); oreDummy.updateMatrix(); m.setMatrixAt(n, oreDummy.matrix); }
-    for (let c = 0; c < 3; c++) for (let k2 = 0; k2 < 2; k2++) { const m = oreInst[c][k2]; m.count = oreCount[c * 2 + k2]; m.instanceMatrix.needsUpdate = true; }
-    // -- pirates
+    for (let c = 0; c < 3; c++) for (let k2 = 0; k2 < 2; k2++) { const m = oreInst[c][k2]; m.count = oreCount[c * 2 + k2]; if (m.count) m.instanceMatrix.needsUpdate = true; }
+    // -- pirates and turrets: every figure of a kind is one instance of one mesh (4 + 6 draws, however many there are)
+    for (const pp of pirParts) { pp.mS.count = 0; pp.mL.count = 0; }
     const ps = new Set(w.pirates);
-    for (const p of w.pirates) { let g = pirMap.get(p); if (!g) { const [v, L] = pirateVox(p.armour); g = mk([[v], [L, 'lit']], 0.1, 4); g.children.forEach((c) => c.position.set(-6 * 0.1, 0, -3 * 0.1)); const w2 = new THREE.Group(); w2.add(g); w2.userData.px = null; scene.add(w2); pirMap.set(p, w2); g = w2; }
-      const target = Math.hypot(p.x - d.x, p.y - d.y) < Math.hypot(p.x - BASE.x, p.y - BASE.y) - 10 ? d : BASE, tp = pos(target.x, target.y), pp = pos(p.x, p.y);
-      if (g.userData.px == null) { g.userData.px = pp.x; g.userData.pz = pp.z; }
-      g.userData.px = smooth(g.userData.px, pp.x, dt, 16); g.userData.pz = smooth(g.userData.pz, pp.z, dt, 16);
-      g.position.set(g.userData.px, 0.55 + Math.sin(T * 3 + p.x) * 0.06, g.userData.pz); const yaw = Math.atan2(-(tp.z - pp.z), tp.x - pp.x); g.rotation.y = smooth(g.rotation.y, g.rotation.y + wrap(yaw - g.rotation.y), dt, 8); g.rotation.z = Math.sin(T * 2 + p.y) * 0.05; g.scale.setScalar(p.armour ? 1.15 : 1); }
-    for (const [p, g] of pirMap) { if (!ps.has(p)) { scene.remove(g); pirMap.delete(p); } else g.visible = view.dbg.enemies; }
-    // -- turrets
+    for (const p of w.pirates) {
+      let g = pirMap.get(p); const pp0 = pos(p.x, p.y);
+      if (!g) { g = { px: pp0.x, pz: pp0.z, ry: 0, arm: p.armour ? 1 : 0 }; pirMap.set(p, g); }
+      const target = Math.hypot(p.x - d.x, p.y - d.y) < Math.hypot(p.x - BASE.x, p.y - BASE.y) - 10 ? d : BASE, tp = pos(target.x, target.y);
+      g.px = smooth(g.px, pp0.x, dt, 16); g.pz = smooth(g.pz, pp0.z, dt, 16);
+      const yaw = Math.atan2(-(tp.z - pp0.z), tp.x - pp0.x); g.ry = g.ry + wrap(yaw - g.ry) * (1 - Math.exp(-8 * dt));
+      if (!view.dbg.enemies) continue;
+      const part = pirParts[g.arm], n = part.mS.count; if (n >= 16) continue;
+      instD.position.set(g.px, 0.55 + Math.sin(T * 3 + p.x) * 0.06, g.pz); instD.rotation.set(0, g.ry, Math.sin(T * 2 + p.y) * 0.05); instD.scale.setScalar(p.armour ? 1.15 : 1); instD.updateMatrix();
+      instM.copy(instD.matrix).multiply(pirOff); part.mS.setMatrixAt(n, instM); part.mL.setMatrixAt(n, instM); part.mS.count = part.mL.count = n + 1;
+    }
+    for (const pp of pirParts) if (pp.mS.count) { pp.mS.instanceMatrix.needsUpdate = true; pp.mL.instanceMatrix.needsUpdate = true; }
+    for (const p of pirMap.keys()) if (!ps.has(p)) pirMap.delete(p);
+    for (const tv of turParts) { tv.base.count = tv.head.count = tv.lit.count = 0; }
     const ts = new Set(w.turrets);
-    for (const t of w.turrets) { let g = turMap.get(t); if (!g || g.userData.up !== !!t.up) { if (g) scene.remove(g); const [v, h, L] = turretVox(!!t.up); g = new THREE.Group(); const base = solid(v, 0.09, 31); base.position.set(-3.5 * 0.09, 0, -3.5 * 0.09); const head = new THREE.Group(), hm = solid(h, 0.09, 32), hl = lit(L, 0.09, 33); hm.position.set(-2.5 * 0.09, 0, -2.5 * 0.09); hl.position.copy(hm.position); head.add(hm, hl); head.position.y = 0.3; g.add(base, head); g.userData = { up: !!t.up, head }; scene.add(g); turMap.set(t, g); const p = pos(t.x, t.y); g.position.set(p.x, 0, p.z); }
+    for (const t of w.turrets) {
+      let g = turMap.get(t); const tpz = pos(t.x, t.y); if (!g) { g = { x: tpz.x, z: tpz.z, yaw: 0 }; turMap.set(t, g); }
       const tg = t.fire ? t.fire : (w.pirates.length ? w.pirates.reduce((a, b) => (Math.hypot(a.x - t.x, a.y - t.y) < Math.hypot(b.x - t.x, b.y - t.y) ? a : b)) : null);
-      if (tg) { const a = pos(t.x, t.y), b = pos(tg.x, tg.y), yaw = Math.atan2(-(b.z - a.z), b.x - a.x), hd = g.userData.head; hd.rotation.y = hd.rotation.y + wrap(yaw - hd.rotation.y) * (1 - Math.exp(-10 * dt)); } }
-    for (const [t, g] of turMap) if (!ts.has(t)) { scene.remove(g); turMap.delete(t); }
+      if (tg) { const bb = pos(tg.x, tg.y), yaw = Math.atan2(-(bb.z - tpz.z), bb.x - tpz.x); g.yaw += wrap(yaw - g.yaw) * (1 - Math.exp(-10 * dt)); }
+      const tv = turParts[t.up ? 1 : 0], n = tv.base.count; if (n >= 8) continue;
+      instD.position.set(tpz.x, 0, tpz.z); instD.rotation.set(0, 0, 0); instD.scale.setScalar(1); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turBaseOff); tv.base.setMatrixAt(n, instM);
+      instD.position.set(tpz.x, 0.3, tpz.z); instD.rotation.set(0, g.yaw, 0); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turHeadOff); tv.head.setMatrixAt(n, instM); tv.lit.setMatrixAt(n, instM);
+      tv.base.count = tv.head.count = tv.lit.count = n + 1;
+    }
+    for (const tv of turParts) if (tv.base.count) { tv.base.instanceMatrix.needsUpdate = true; tv.head.instanceMatrix.needsUpdate = true; tv.lit.instanceMatrix.needsUpdate = true; }
+    for (const t of turMap.keys()) if (!ts.has(t)) turMap.delete(t);
     // -- base
     const bp = pos(BASE.x, BASE.y); baseG.position.set(bp.x, 0.0, bp.z - 0.95); baseLight.position.set(bp.x, 1.2, bp.z + 1.2);
     // -- the bot
@@ -270,16 +296,17 @@ export function createView(canvas, opts = {}) {
     for (const m of [bot.iris, bot.pupil]) { m.position.copy(bc).addScaledVector(st.look, ER * m.userData.off); m.quaternion.setFromUnitVectors(Z_AXIS, st.look); }
     bot.pupil.scale.setScalar(st.pup);
     // dust behind his feet while he walks
-    st.dustT -= dt; if (moving && st.dustT <= 0) { st.dustT = 0.09; const dd = dust.find((x) => x.t > 0.6); if (dd) { dd.t = 0; dd.m.visible = true; dd.m.position.set(st.x - Math.cos(st.yaw) * 0.5 * 1, 0.12, st.z + Math.sin(st.yaw) * 0.5); dd.v.set(-Math.cos(st.yaw) * 0.25 + (Math.random() - 0.5) * 0.2, 0.3, Math.sin(st.yaw) * 0.25 + (Math.random() - 0.5) * 0.2); } }
-    for (const dd of dust) { if (dd.t > 0.6) { dd.m.visible = false; continue; } dd.t += dt; dd.m.position.addScaledVector(dd.v, dt); dd.m.material.opacity = 0.55 * (1 - dd.t / 0.6); dd.m.scale.setScalar(0.25 + dd.t * 0.9); }
+    st.dustT -= dt; if (moving && st.dustT <= 0) { st.dustT = 0.09; const dd = dust.find((x) => x.t > 0.6); if (dd) { dd.t = 0; dd.p.set(st.x - Math.cos(st.yaw) * 0.5, 0.12, st.z + Math.sin(st.yaw) * 0.5); dd.v.set(-Math.cos(st.yaw) * 0.25 + (Math.random() - 0.5) * 0.2, 0.3, Math.sin(st.yaw) * 0.25 + (Math.random() - 0.5) * 0.2); } }
+    dust.forEach((dd, i) => { if (dd.t <= 0.6) { dd.t += dt; dd.p.addScaledVector(dd.v, dt); } const a = dd.t > 0.6 ? 0 : 0.55 * (1 - dd.t / 0.6); dustPos[i * 3] = dd.p.x; dustPos[i * 3 + 1] = dd.p.y; dustPos[i * 3 + 2] = dd.p.z; dustCol[i * 4] = 0.9; dustCol[i * 4 + 1] = 0.76; dustCol[i * 4 + 2] = 0.66; dustCol[i * 4 + 3] = a; });
+    dustGeo.attributes.position.needsUpdate = true; dustGeo.attributes.color.needsUpdate = true;
     // sparks at the drill tip while mining
     sparks.visible = st.mine > 0.5; if (sparks.visible) { bot.tip.getWorldPosition(sparks.position); sparks.rotation.y += dt * 9; sparks.scale.setScalar(0.7 + Math.random() * 0.5); }
     if (rot) follow.z += (Math.max(-3.2, Math.min(3.2, st.z * 0.6)) - follow.z) * (1 - Math.exp(-1.6 * dt)); else follow.x += (Math.max(-2.6, Math.min(2.6, st.x * 0.45)) - follow.x) * (1 - Math.exp(-1.6 * dt));
     if (blobs.visible) {   // soft shadows: the bot, the pirates and the turrets
       let n = 0; const put = (x, z, sx, sz) => { if (n >= 32) return; blobD.position.set(x, 0.025, z); blobD.scale.set(sx, 1, sz); blobD.updateMatrix(); blobs.setMatrixAt(n++, blobD.matrix); };
       put(st.x, st.z, 2.1, 1.8);
-      for (const g of pirMap.values()) put(g.position.x, g.position.z, 1.15, 0.9);
-      for (const g of turMap.values()) put(g.position.x, g.position.z, 1.0, 1.0);
+      for (const g of pirMap.values()) put(g.px, g.pz, 1.15, 0.9);
+      for (const g of turMap.values()) put(g.x, g.z, 1.0, 1.0);
       blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
     }
     if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
