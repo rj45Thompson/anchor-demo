@@ -144,8 +144,8 @@ export function createStage(canvas, W, H) {
   const cam = { y: 8, x: 0, dist: 30 }; let shakeA = 0;
   function fit(Wp, Hp) { renderer.setSize(Wp, Hp, false); camera.aspect = Wp / Hp; camera.updateProjectionMatrix(); }
   function follow(topY, handY, dt, { shake = 0 } = {}) {   // keeps hook, hanging crate, marker and at least three crates in view; tower at a third of the width when it is sideways
-    const aspect = camera.aspect, land = aspect > 1.2, tf = Math.tan(T.MathUtils.degToRad(camera.fov / 2)), lo = topY - 3.4 * CH - 0.8, hi = Math.max(handY + 2.6, topY + 5.5), halfH = Math.max((hi - lo) / 2, land ? 6.3 : 9.5), halfW = land ? halfH * aspect : 5.9;
-    const dist = Math.max(halfH / tf, halfW / (tf * aspect)), fy = land ? (lo + hi) / 2 : lo + halfH * 0.9, k = Math.abs(fy - cam.y) > 7 ? 1 : Math.min(1, dt * 3);
+    const aspect = camera.aspect, land = aspect > 1.2, tf = Math.tan(T.MathUtils.degToRad(camera.fov / 2)), lo = topY - 3.4 * CH - 0.8, hi = Math.max(handY + 2.6, topY + 5.5), halfH = land ? Math.max(6.3, handY + 3 - (topY + 0.4)) : Math.max((hi - lo) / 2, 9.5), halfW = land ? halfH * aspect : 5.9;
+    const dist = Math.max(halfH / tf, halfW / (tf * aspect)), fy = land ? topY + 0.4 : lo + halfH * 0.9, k = Math.abs(fy - cam.y) > 7 ? 1 : Math.min(1, dt * 3);
     cam.y += (fy - cam.y) * k; cam.dist += (dist - cam.dist) * k; const yaw = 0.3, pitch = land ? 0.17 : 0.21, shiftX = land ? (halfH * aspect) / 3 : 0; cam.x += (shiftX - cam.x) * k; shakeA = Math.max(shakeA * Math.exp(-9 * dt), shake);
     const sx = (Math.random() - 0.5) * shakeA, sy = (Math.random() - 0.5) * shakeA * 0.7;
     camera.position.set(cam.x + Math.sin(yaw) * Math.cos(pitch) * cam.dist + sx, cam.y + Math.sin(pitch) * cam.dist + sy, Math.cos(yaw) * Math.cos(pitch) * cam.dist); camera.lookAt(cam.x, cam.y, 0); sun.target.position.set(0, cam.y - 2, 0); sun.position.set(-14, cam.y + 40, 20); sun.shadow.camera.top = land ? 14 : 20; sun.shadow.camera.bottom = land ? -10 : -14; sun.shadow.camera.updateProjectionMatrix(); }
