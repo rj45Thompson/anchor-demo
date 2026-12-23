@@ -113,7 +113,7 @@ function reflect(model) {
 }
 
 function buildPuppet(kind, cast, clips) {
-  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group(), gangU = {value: new T.Vector3(1, 1, 1)};
+  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group(), gangU = {value: new T.Vector4(1, 1, 1, 1)};
   turn.rotation.y = OWN[kind] ? 0 : Math.PI / 2;   // the game's fighters face +X: the Tripo models already do, the older ones face +Z
   turn.add(model); root.add(turn);
   const mats = [];
@@ -123,9 +123,9 @@ function buildPuppet(kind, cast, clips) {
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
     const m = o.material, gu = gangU; m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
       sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK;
-      sh.fragmentShader = 'uniform vec3 uGang; uniform float uRimK;\n' + sh.fragmentShader
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.04, 0.10, mx - mn)) * (1.0 - smoothstep(0.30, 0.48, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang, gr); }')
-        .replace('#include <dithering_fragment>', '{ float rm = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 4.5); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * uRimK * 1.4; }\n#include <dithering_fragment>');
+      sh.fragmentShader = 'uniform vec4 uGang; uniform float uRimK;\n' + sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.04, 0.10, mx - mn)) * (1.0 - smoothstep(0.30, 0.48, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); }')
+        .replace('#include <dithering_fragment>', '{ float rm = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 4.5); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * uRimK * 1.4 * uGang.w; }\n#include <dithering_fragment>');
     };
     m.customProgramCacheKey = () => 'fighter';
   });
@@ -191,7 +191,7 @@ function jumpMod(f) {
   };
 }
 const RIMK = {value: 0};   // the cyan edge on both fighters in the zone
-const GANG = {pigeon: {jacket: [0.5, 1.05, 1.4], rim: [0, 0.03, 0.05]}, baker: {jacket: [1.35, 0.7, 0.55], rim: [0.05, 0.01, 0]}, karate: {jacket: [1.0, 0.65, 1.35], rim: [0.03, 0, 0.05]}, presser: {jacket: [1.35, 1.15, 0.5], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
+const GANG = {pigeon: {jacket: [0.2, 0.62, 0.78], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.95, 0.32, 0.28], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.55, 0.3, 0.9], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.95, 0.72, 0.18], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -902,7 +902,7 @@ export class View {
       const fl = p.flashLeft > 0 ? 0.75 : 0;
       const lift = f.team === 1 ? 0.05 : 0.03;   // a little self-light, foes a touch lighter
       const gc = f.team === 1 && globalThis.__ZONE ? GANG[f.kind] : null;   // each gang has a jacket colour and a rim glow of it, so friend and foe read at phone size
-      if (gc) p.gangU.value.set(...gc.jacket); else p.gangU.value.set(1, 1, 1);
+      if (gc) p.gangU.value.set(...gc.jacket, 0.4); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 0.4);   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
       for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc ? gc.rim[0] : 0), lift + fl * 0.12 + (gc ? gc.rim[1] : 0), lift * 1.2 + zg + fl * 0.1 + (gc ? gc.rim[2] : 0));
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")

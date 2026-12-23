@@ -372,10 +372,11 @@ function startZone(g, f) {
   g.events.push({type: 'zone', on: true, x: f.x, z: f.z, id: f.id});
 }
 function endZone(g) {
-  const z = g.zone, h = g.fighters.find((o) => o.id === z.id);
+  const z = g.zone, h = g.fighters.find((o) => o.id === z.id), keep = h ? (h.meter || 0) : 0;
   for (const o of g.fighters) if (o.team === 1) { o.frozen = false; o.zh = false; }
   g.zone = null; g.hitstop = Math.max(g.hitstop, 0.3);   // the last blow: a still picture, then time snaps back and everyone hit flies
   if (h) { h.inv = Math.max(h.inv, 0.6); for (const o of g.fighters) if (o.team === 1 && o.state !== 'ko' && Math.abs(o.x - h.x) < 7) { o.inv = 0; o.stun = 0; if (o.state === 'down' || o.state === 'hurt') { set(o, 'idle'); o.y = 0; o.vy = 0; } damage(g, o, 9, Math.sign(o.x - h.x) || h.face, 11, true, h); o.vy = Math.max(o.vy || 0, 5.5); } }
+  if (h) h.meter = keep;   // the end throw fills nothing: a new zone has to be earned again
   g.events.push({type: 'zone', on: false, hits: z.hits, combos: z.combos});
 }
 function startMove(g, f, move) {
@@ -1018,7 +1019,7 @@ export function step(g, dt, inputs) {
     return g;
   }
   const real = dt; let hdt = dt, wdt = dt;
-  if (g.zone) { wdt = dt * 0.25; hdt = dt * 0.7; g.zone.left -= real; }   // THE ZONE: the world at a quarter speed, Suds at 0.7: faster than all of them
+  if (g.zone) { wdt = dt * 0.25; hdt = dt * 0.7; g.zone.left -= real; g.zone.age = (g.zone.age || 0) + real; if (g.zone.age >= 9) g.zone.left = 0; }   // at most 9 s real time, however many new strikes   // THE ZONE: the world at a quarter speed, Suds at 0.7: faster than all of them
   g.t += dt;
   g.players.forEach((p, i) => {
     const inp = inputs[i] || NO_INPUT;

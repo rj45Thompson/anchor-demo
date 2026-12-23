@@ -819,7 +819,7 @@ function zoneHud(dt) {
 }
 function handle(events) {
   for (const e of events) {
-    if (e.type === 'zone') { flash(false, e.on ? 0.16 : 0.22, true); if (e.on) { banner('THE ZONE'); } }
+    if (e.type === 'zone') { flash(false, e.on ? 0.16 : 0.11, true); if (e.on) { banner('THE ZONE'); } }
     if (e.type === 'combo') { comboNameT = 1.6; $('#zoneName').dataset.big = e.name; }
     if (e.type === 'hit' && trailT > 0) { trailT = 0.01; }   // the story line is gone at the first blow
     if (demo === 'chain' && e.type === 'hit' && e.id === demoFoe?.id) demoLog.push({t: +demoT.toFixed(3), move: e.move, counter: !!e.counter, heavy: !!e.heavy});
