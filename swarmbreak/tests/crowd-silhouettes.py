@@ -18,7 +18,8 @@ SIG="""()=>{const s=__swarm,T=s.T,out={};
  for(const k of ['grunt','gunner','sprinter','brute','mascot','drone']){const a=s.pool(k).find(q=>q.dressed)||s.pool(k)[0];if(!a)continue;a.g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(a.h.group),e=b.getSize(new T.Vector3());out[k]=[+e.x.toFixed(2),+e.y.toFixed(2),+e.z.toFixed(2),a.h.group.children.length]}
  return out}"""
 res={}
-with game() as pg:
+W=int(os.environ.get('W',1280));H=int(os.environ.get('H',720))
+with game(W,H,query=os.environ.get('LODQ','')) as pg:
     pg.click('#go');pg.wait_for_timeout(1500)
     pg.wait_for_timeout(15000 if BEFORE else 1000)
     if not BEFORE:
@@ -26,7 +27,7 @@ with game() as pg:
             if pg.evaluate("['gunner','sprinter','brute','mascot'].every(k=>__swarm.pool(k).length>0)"):break
             pg.wait_for_timeout(1000)
     r=pg.evaluate(f"({SIM})()");print('pile',r)
-    pg.screenshot(path=SHOTS+'/smashed-pile-'+os.environ.get('TAG','after')+'.png')
+    pg.screenshot(path=SHOTS+f"/smashed-pile-{os.environ.get('TAG','after')}-{W}x{H}.png")
     sig=None if BEFORE else pg.evaluate(f"({SIG})()");print('signatures [w,h,d,children]',sig)
 bad=[]
 if os.environ.get('TAG','after')=='after':
@@ -37,7 +38,7 @@ if os.environ.get('TAG','after')=='after':
         for b in ks[i+1:]:
             A,B=sig[a],sig[b]
             if abs(A[0]-B[0])<.12 and abs(A[1]-B[1])<.12 and A[3]==B[3]: bad.append(('same silhouette',a,b))
-    for k in ('brute','gunner','sprinter'):
+    for k in (('brute','gunner','sprinter') if W>=1000 else ('brute',)):
         if sig[k][3]<2: bad.append(('no prop on',k))
 if bad: print('FAILED',bad);sys.exit(1)
 print('PASS crowd spreads and types differ')

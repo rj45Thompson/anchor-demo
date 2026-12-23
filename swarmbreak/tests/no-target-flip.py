@@ -16,7 +16,7 @@ SIM="""(np)=>{const s=__swarm;s.clearField();s.room=1;s.startRoom();s.queue.leng
  return {foes:cnt,oldSwitches:old,oldAnim:oldA,newSwitches:sw,animSwitches:asw}}"""
 res={}
 with game() as pg:
-    pg.click('#go');pg.wait_for_timeout(1200)
+    pg.click('#go');pg.wait_for_function("__swarm.state==='play'",timeout=60000)
     for n in (2,3,4):
         r=pg.evaluate(f"({SIM})({n})");res[n]=r;print(n,'players',r)
     # per-foe-per-second rates over the same window

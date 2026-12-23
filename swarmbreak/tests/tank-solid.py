@@ -6,7 +6,7 @@ JS="""(()=>{const s=__swarm,f=s.foes.find(f=>f.boss),v=new s.T.Vector3(f.x,2.5,f
 def red(png):
     im=Image.open(io.BytesIO(png)).convert('RGB');return sum(1 for r,g,b in im.get_flattened_data() if r>140 and g<70 and b<70 and r>3*g)
 with game(mode='rush') as pg:
-    pg.click('#go');pg.wait_for_timeout(1500)
+    pg.click('#go');pg.wait_for_function("__swarm.state==='play'",timeout=60000)
     for _ in range(40):   # the tank model loads last: wait for him
         if pg.evaluate("(()=>{const s=__swarm;s.clearField();s.room=2;s.startRoom();s.step(2);const p=s.players[0];p.inv=1e9;p.x=0;p.z=8;return !!s.foes.find(f=>f.boss)})()"): break
         pg.wait_for_timeout(1000)

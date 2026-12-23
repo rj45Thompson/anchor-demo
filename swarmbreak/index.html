@@ -3,6 +3,7 @@
 <title>Smashed TV</title>
 <link rel="icon" href="data:,">
 <base href="../void-titan/">
+<script src="../audio/hidden.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
@@ -14,7 +15,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05060a;font:700 15px 
 canvas{display:block;width:100vw;height:100vh}
 #hud{position:fixed;left:0;right:0;top:6px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none}
 #hud div{background:#000a;border:2px solid;border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);padding:4px 10px;min-width:120px;text-align:center;font-size:13px}
-#room{position:fixed;left:50%;top:6px;transform:translateX(-50%);padding:5px 22px;border:10px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font:800 13px Cinzel,serif;letter-spacing:.1em;color:#ffe9a8;white-space:nowrap;pointer-events:none;z-index:1}
+#room{position:fixed;left:50%;top:6px;transform:translateX(-50%);padding:5px 22px;border:10px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font:italic 800 15px Chakra Petch,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe14d;white-space:nowrap;pointer-events:none;z-index:1}
 #room:empty{display:none}
 .pip{display:inline-block;width:9px;height:9px;margin:0 1.5px;background:#2a2a35;border:1px solid #fff5;vertical-align:-1px}.pip.on{background:#2dff6a;border-color:#fff}
 #bossHp{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(44vw,460px);height:34px;box-sizing:border-box;border:9px solid transparent;border-image:url(../swarmbreak/ui/bar-frame.svg) 12 fill;pointer-events:none;overflow:hidden}
@@ -23,7 +24,7 @@ canvas{display:block;width:100vw;height:100vh}
 #pop{position:fixed;left:0;right:0;top:40%;text-align:center;font:900 italic clamp(30px,7vw,84px) Chakra Petch,sans-serif;letter-spacing:3px;pointer-events:none;opacity:0;z-index:2;text-shadow:0 0 26px #000,4px 4px 0 #000a}
 #pop.go{animation:popin 1.05s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes popin{0%{opacity:0;transform:scale(2.6) rotate(-4deg)}14%{opacity:1;transform:scale(1) rotate(-2deg)}75%{opacity:1;transform:scale(1.04) rotate(-2deg)}100%{opacity:0;transform:scale(.9) translateY(-30px) rotate(-2deg)}}
-#say{position:fixed;left:0;right:0;top:17%;text-align:center;font-size:clamp(26px,5vw,58px);font-weight:900;font-style:italic;color:#ffe14d;text-shadow:0 0 24px #ff2fb3,3px 3px 0 #b0006a;pointer-events:none;opacity:0;transition:opacity .25s}
+#say{position:fixed;left:0;right:0;top:58px;text-align:center;font-size:clamp(18px,2.8vw,34px);font-weight:900;font-style:italic;color:#ffe14d;text-shadow:0 0 24px #ff2fb3,3px 3px 0 #b0006a;pointer-events:none;opacity:0;transition:opacity .25s}
 .stick{position:fixed;width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #fff5;background:#fff1;pointer-events:none;display:none}
 .stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#fff7}
 #cover{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05060ad0;text-align:center;padding:20px}
@@ -66,6 +67,7 @@ Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="vaul
 <div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute">SOUND ON</button> <button id="voice"></button> <button id="online" hidden>Play online with friends</button> <button id="partyBtn" hidden></button><br><span id="link" hidden style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shake as camShake} from '../camkit/camkit.js';
 import {createView} from '../void-titan/view.js';
 import {Sound} from '../audio/sound.js';
@@ -154,21 +156,23 @@ function setTheme(i) {
 /* ---- the studio audience: two stands of instanced fans who bounce harder when something blows up ---- */
 const fans = [], N_FANS = 2 * 4 * 17;
 const bodies = new T.InstancedMesh(new T.CapsuleGeometry(.27, .55, 3, 8), std(0xffffff, {metalness: .05, roughness: .8}), N_FANS), heads = new T.InstancedMesh(new T.SphereGeometry(.24, 12, 10), std(0xffffff, {metalness: 0, roughness: .7}), N_FANS);
+const standG = [], trimGA = [], trimGB = [];
 for (const side of [-1, 1]) for (let row = 0; row < 4; row++) {
   const x = side * (AX + 1.7 + row * 1.15), y = .5 + row * .75;
-  mesh(new T.BoxGeometry(1.15, y, AZ * 2), std(0x161927), x, y / 2, 0);
-  mesh(new T.BoxGeometry(.06, .07, AZ * 2), side < 0 ? trimA : trimB, x - side * .57, y, 0);
+  standG.push(new T.BoxGeometry(1.15, y, AZ * 2).translate(x, y / 2, 0));   // the eight stand blocks and their trims are merged into three meshes below
+  (side < 0 ? trimGA : trimGB).push(new T.BoxGeometry(.06, .07, AZ * 2).translate(x - side * .57, y, 0));
   for (let k = 0; k < 17; k++) {
     const i = fans.length, c = new T.Color();
     bodies.setColorAt(i, c.setHSL(Math.random(), .75, .5)); heads.setColorAt(i, c.setHSL(.07, .5, .3 + Math.random() * .45));
     fans.push({x, y, z: -AZ + .6 + k * (AZ * 2 - 1.2) / 16, ph: Math.random() * 6.28});
   }
 }
+mesh(mergeGeometries(standG), std(0x161927), 0, 0, 0); mesh(mergeGeometries(trimGA), trimA, 0, 0, 0); mesh(mergeGeometries(trimGB), trimB, 0, 0, 0);
 root.add(bodies, heads);
 let hype = 0; const fanM = new T.Matrix4(), crowdModels = [];
 async function loadFrame() {
   try {
-    const m = (await V.loader.loadAsync('../swarmbreak/models/big-screen-frame.glb')).scene, turn = new T.Group(), g = new T.Group();
+    const m = (await V.loader.loadAsync(lodUrl('big-screen-frame'))).scene, turn = new T.Group(), g = new T.Group();
     turn.add(m); turn.updateMatrixWorld(true);
     let b = new T.Box3().setFromObject(turn), e = b.getSize(new T.Vector3());
     if (e.z > e.x) { turn.rotation.y = -Math.PI / 2; turn.updateMatrixWorld(true); b = new T.Box3().setFromObject(turn); e = b.getSize(new T.Vector3()); }
@@ -181,7 +185,7 @@ async function loadFrame() {
 // a studio doorway behind the back and side doors (the front one stays flat, or it would hide the floor)
 async function loadDoors() {
   try {
-    const m = (await V.loader.loadAsync('../swarmbreak/models/studio-wall-with-door.glb')).scene, turn = new T.Group(), one = new T.Group();
+    const m = (await V.loader.loadAsync(lodUrl('studio-wall-with-door'))).scene, turn = new T.Group(), one = new T.Group();
     turn.add(m); turn.updateMatrixWorld(true);
     let b = new T.Box3().setFromObject(turn), e = b.getSize(new T.Vector3());
     if (e.z > e.x) { turn.rotation.y = -Math.PI / 2; turn.updateMatrixWorld(true); b = new T.Box3().setFromObject(turn); e = b.getSize(new T.Vector3()); }
@@ -197,11 +201,11 @@ async function loadCrowd() {
   try {
     const made = [];
     for (const [n, f] of ['spectator-cheer-a', 'spectator-cheer-b', 'spectator-cheer-c'].entries()) {
-      const m = (await V.loader.loadAsync(`../swarmbreak/models/${f}.glb`)).scene;
+      const m = (await V.loader.loadAsync(lodUrl(f))).scene;
       m.updateMatrixWorld(true);
       const b = new T.Box3().setFromObject(m), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = 1.55 / (e.y || 1);
       const fitM = new T.Matrix4().makeScale(sc, sc, sc).multiply(new T.Matrix4().makeTranslation(-c.x, -b.min.y, -c.z));
-      const who = fans.map((q, i) => [q, i]).filter(([, i]) => i % 3 === n);
+      const who = fans.map((q, i) => [q, i]).filter(([, i]) => i % 3 === n && (!LOD_LO || i % 2 === 0));   // phones: half the audience, in the small model
       m.traverse((o) => { if (!o.isMesh) return; o.material.metalness = 0; o.material.roughness = .95; o.material.metalnessMap = o.material.roughnessMap = o.material.normalMap = null; o.material.color.multiplyScalar(.55); const im = new T.InstancedMesh(o.geometry, o.material, who.length); im.frustumCulled = false; made.push({im, who, base: fitM.clone().multiply(o.matrixWorld)}); });
     }
     for (const x of made) root.add(x.im);
@@ -229,7 +233,7 @@ const hosts = []; let podium = null;
 // the host podium: a stage base with a lectern, 2.1 m tall, lectern front towards the floor (Tripo exports face +X, so it is turned a quarter)
 async function loadPodium() {
   try {
-    const m = (await V.loader.loadAsync('../swarmbreak/models/host-podium.glb')).scene, turn = new T.Group(), g = new T.Group();
+    const m = (await V.loader.loadAsync(lodUrl('host-podium'))).scene, turn = new T.Group(), g = new T.Group();
     turn.add(m); turn.rotation.y = PODIUM_YAW; turn.updateMatrixWorld(true);
     const b = new T.Box3().setFromObject(turn), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = 2.1 / e.y;
     turn.position.set(-c.x, -b.min.y, -c.z); g.add(turn); g.scale.setScalar(sc); podium = g;
@@ -280,7 +284,7 @@ const voiceLabel = () => { $('#voice').textContent = voiceOn ? 'ANNOUNCER ON' : 
 voiceLabel();
 $('#voice').onclick = (e) => { voiceOn = !voiceOn; localStorage.setItem('swarmbreak-voice', voiceOn ? '1' : '0'); if (!voiceOn) hush(); voiceLabel(); e.currentTarget.blur(); };
 function say(t, s = 1.8, spoken = false) {
-  $('#say').textContent = t; $('#say').style.opacity = 1; sayT = s;
+  $('#say').textContent = t; $('#say').style.opacity = 1; sayT = spoken ? s : Math.min(s, 1.3);   // a short flash up in the top strip; only the boss's spoken lines stay longer
   const n = performance.now();
   // the announcer talks only for a boss phase line, only while the show is on screen and running, never the same line twice in a row
   if (spoken && voiceOn && !muted && window.speechSynthesis && state === 'play' && !paused && document.visibilityState === 'visible' && t !== lastSpoken && n - spokeAt > 12000) { spokeAt = n; lastSpoken = t; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase()); const v = goodVoice(); if (v) u.voice = v; u.lang = v?.lang || 'en-US'; u.volume = .7; speechSynthesis.speak(u); }
@@ -309,15 +313,16 @@ const COLS = [0x3b82ff, 0xff3b3b, 0x3bff7a, 0xffe14d], PLAYER_CH = [0, 1, 2, 3];
 const ringGeo = new T.RingGeometry(.62, .86, 40).rotateX(-Math.PI / 2);
 // LOD: phones (touch, or a small screen) load the 6k-triangle, 256px "-lo" twin of each big prize model; PC loads the full one. ?lod=lo|hi forces it.
 const LOD_LO = (() => { const q = new URLSearchParams(location.search).get('lod'); return q ? q === 'lo' : (matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 700); })();
-const LOD_BIG = new Set(['prize-jetski', 'prize-trophy', 'prize-car', 'prize-suitcase', 'prize-golden-key', 'prize-vault', 'prize-vcr', 'prize-home-theatre']);
+const LOD_BIG = new Set(['orb-enemy', 'mine', 'pickup-bomb', 'pickup-buzzsaw-ring', 'pickup-riot-shield', 'pickup-rocket-launcher', 'pickup-running-shoes', 'pickup-spread-gun', 'prize-gold-bars', 'prize-cash', 'prize-new-tv', 'prize-toaster', 'projectile-rocket', 'prize-jetski', 'prize-trophy', 'prize-car', 'prize-suitcase', 'prize-golden-key', 'prize-vault', 'prize-vcr', 'prize-home-theatre']);
+const lodUrl = (n) => `../swarmbreak/models/${n}${LOD_LO ? '-lo' : ''}.glb`;   // phones load the small twin of each model
 const KINDS = {
-  grunt:  {url: '../swarmbreak/models/grunt.glb', clip: 'running', n: 34, h: 2, w: 1, hp: 1, speed: 4.3, r: .5, pts: 100},
-  gunner: {url: '../swarmbreak/models/gunner.glb', clip: 'running', n: 8, h: 2.5, w: .88, hp: 4, speed: 2.6, r: .55, pts: 500, shoot: 2.1},
-  brute:  {url: '../swarmbreak/models/brute.glb', clip: 'running', n: 5, h: 3.3, w: 1.4, hp: 26, speed: 2.1, r: .95, pts: 2000, shoot: 3},
+  grunt:  {url: lodUrl('grunt'), clip: 'running', n: 34, h: 2, w: 1, hp: 1, speed: 4.3, r: .5, pts: 100},
+  gunner: {url: lodUrl('gunner'), clip: 'running', n: 8, h: 2.5, w: .88, hp: 4, speed: 2.6, r: .55, pts: 500, shoot: 2.1},
+  brute:  {url: lodUrl('brute'), clip: 'running', n: 5, h: 3.3, w: 1.4, hp: 26, speed: 2.1, r: .95, pts: 2000, shoot: 3},
   orb:    {n: 12, hp: 2, speed: 3.2, r: .6, pts: 800},
-  drone:  {url: '../swarmbreak/models/camera-drone.glb', n: LOD_LO ? 5 : 8, h: 1.2, hp: 3, speed: 3.6, r: .6, pts: 700, shoot: 2.6, hover: 2.3},
-  sprinter: {url: '../swarmbreak/models/stagehand-sprinter.glb', n: LOD_LO ? 8 : 14, h: 2.35, w: .78, hp: 2, speed: 6.6, r: .5, pts: 300},
-  mascot: {url: '../swarmbreak/models/mascot-tank.glb', n: LOD_LO ? 2 : 3, h: 3.9, w: 1.15, hp: 36, speed: 1.9, r: 1.15, pts: 4000, shoot: 3.2},
+  drone:  {url: lodUrl('camera-drone'), n: LOD_LO ? 5 : 8, h: 1.2, hp: 3, speed: 3.6, r: .6, pts: 700, shoot: 2.6, hover: 2.3},
+  sprinter: {url: lodUrl('stagehand-sprinter'), n: LOD_LO ? 8 : 14, h: 2.35, w: .78, hp: 2, speed: 6.6, r: .5, pts: 300},
+  mascot: {url: lodUrl('mascot-tank'), n: LOD_LO ? 2 : 3, h: 3.9, w: 1.15, hp: 36, speed: 1.9, r: 1.15, pts: 4000, shoot: 3.2},
 };
 const pools = {grunt: [], gunner: [], brute: [], orb: [], drone: [], sprinter: [], mascot: []}, bosses = {};
 // props from models/*.glb, each scaled so its longest side is `size` metres; a prop that failed to load keeps its old built-in shape
@@ -360,7 +365,7 @@ async function fillPool(kind, k) {
   for (let n = 0; n < k.n; n++) {
     const m = skClone(src), inner = new T.Group(), g = new T.Group();
     m.scale.multiplyScalar(sc); m.position.y = -b.min.y * sc; inner.add(m); g.add(inner); g.visible = false; root.add(g);
-    m.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (LOD_LO && kind !== 'brute' && kind !== 'mascot') o.castShadow = false; } });   // phones: the small swarm skips the shadow pass
     let mixer = null; if (clip) { mixer = new T.AnimationMixer(m); const a = mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
     const v = VARIANTS[n % VARIANTS.length];   // a crowd of types, not clones: tint + build per body, from the same model
     if (v.c) tintMul(m, v.c);
@@ -370,16 +375,17 @@ async function fillPool(kind, k) {
 }
 // each type carries its own prop from the models we already have, so a pile reads by silhouette: brute = riot shield, gunner = rocket launcher on the shoulder,
 // sprinter = bomb backpack, some grunts = a big spiked-ring hat. [prop key, size m, x, y, z, rot y]
-const KIND_PROP = {brute: ['SHIELD', 1.7, -.75, 1.7, .55, 0], gunner: ['ROCKETS', 1.5, .55, 1.85, 0, 0], sprinter: ['BOMB', .75, 0, 1.45, -.38, 0], grunt: ['RING', .8, 0, 2.05, 0, 0, 1]};
+const KIND_PROP = {brute: ['SHIELD', 1.7, -.75, 1.7, .55, 0], gunner: ['ROCKETS', .95, .5, 1.75, 0, 0], sprinter: ['BOMB', .75, 0, 1.45, -.38, 0], grunt: ['RING', .8, 0, 2.05, 0, 0, 1]};
 function dress(kind, a) {   // idempotent: props may finish loading after the pool was built
   const kp = KIND_PROP[kind]; if (!kp || a.dressed || !PROPS[kp[0]]) return; a.dressed = true;
+  if (LOD_LO && kind !== 'brute') return;   // phones: a prop only on the big silhouette (keeps draw calls down)
   if (kp[6] && !(a.vi % 3 === 1)) return;   // only a third of the grunts wear the hat
   const m = PROPS[kp[0]].clone(), box = new T.Box3().setFromObject(m), e = box.getSize(new T.Vector3()), sc = kp[1] / (Math.max(e.x, e.y, e.z) || 1);
   m.scale.multiplyScalar(sc); m.position.set(kp[2], kp[3], kp[4]); m.rotation.y = kp[5]; m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }); a.h.group.add(m);
 }
 const VARIANTS = [{c: 0, s: [1, 1, 1]}, {c: 0xff9a7a, s: [1.14, 1.06, 1.14]}, {c: 0x86b0ff, s: [.9, .96, .9]}, {c: 0xb6f08a, s: [1.04, 1.12, .96]}];
 function tintMul(o, hex) {   // multiply the colour of each material on this one clone (materials are cloned so the other variants keep theirs)
-  o.traverse((n) => { if (!n.isMesh) return; const f = (m) => { m = m.clone(); if (m.color) m.color.multiply(new T.Color(hex)); return m; }; n.material = Array.isArray(n.material) ? n.material.map(f) : f(n.material); });
+  o.traverse((n) => { if (!n.isMesh) return; const f = (m) => { m = m.clone(); if (m.color) m.color.multiply(new T.Color(0xffffff).lerp(new T.Color(hex), .25)); return m; }; n.material = Array.isArray(n.material) ? n.material.map(f) : f(n.material); });
 }
 function tint(o, hex, k) {
   o.traverse((n) => { if (!n.isMesh) return; const f = (m) => { m = m.clone(); if (m.emissive) { m.emissive.set(hex); m.emissiveIntensity = k; } return m; }; n.material = Array.isArray(n.material) ? n.material.map(f) : f(n.material); });
@@ -418,7 +424,7 @@ function breakParts(f) {
 // a person from models/<file>.glb on the shared mixamorig clips: idle, run and (for the hosts) a wave
 async function makePerson(file, height, fallbackCh) {
   try {
-    const gl = await V.loader.loadAsync(`../swarmbreak/models/${file}.glb`), m = gl.scene;
+    const gl = await V.loader.loadAsync(lodUrl(file)), m = gl.scene;
     const [idleC, runC, waveC] = await Promise.all(['idle', 'running', 'big_wave_hello-v6'].map((c) => V.loadClip(c)));
     const clips = [V.retargetClip(m, idleC, 'idle'), V.retargetClip(m, runC, 'run'), V.retargetClip(m, waveC, 'wave')];
     m.updateMatrixWorld(true);
@@ -703,9 +709,9 @@ const PRIZE_NAMES = {GOLD: 'GOLD BARS', CASH: 'BAG OF CASH', 'NEW TV': 'NEW TV',
 const prizeName = (k) => PRIZE_NAMES[k] || prizeInfo(k)?.[1] || k;
 function prizeMesh(kind, color) {
   const g = new T.Group();
-  if (prizeInfo(kind) && PROPS[kind]) { g.add(PROPS[kind].clone()); if (!ROOMS[room]?.prize) g.add(at(tag(kind, prizeInfo(kind)[2] >= 15000 ? 0xffe14d : 0xffffff, prizeName(kind)), 0, -.8, 0)); return g; }
-  if (prizeInfo(kind)) { const big = prizeInfo(kind)[2] >= 15000; g.add(cardSprite(kind, big ? 2.5 : 2)); if (!ROOMS[room]?.prize) g.add(at(tag(kind, big ? 0xffe14d : 0xffffff, prizeName(kind)), 0, -.8, 0)); return g; }
-  if (POWER_ICONS[kind]) { g.add(cardSprite(kind, 2)); g.add(at(tag(kind, POWER_ICONS[kind][1], POWER_ICONS[kind][0]), 0, -.55, 0)); return g; }
+  if (prizeInfo(kind) && PROPS[kind]) { g.add(PROPS[kind].clone()); if (!ROOMS[room]?.prize) g.add(at(tag(kind, prizeInfo(kind)[2] >= 15000 ? 0xffe14d : 0xffffff, prizeName(kind)), 0, 1.35, 0)); return g; }   // the label sits above the model, not across it
+  if (prizeInfo(kind)) { const big = prizeInfo(kind)[2] >= 15000; g.add(cardSprite(kind, big ? 2.5 : 2)); if (!ROOMS[room]?.prize) g.add(at(tag(kind, big ? 0xffe14d : 0xffffff, prizeName(kind)), 0, big ? -1.25 : -1.05, 0)); return g; }
+  if (POWER_ICONS[kind]) { g.add(cardSprite(kind, 2)); g.add(at(tag(kind, POWER_ICONS[kind][1], POWER_ICONS[kind][0]), 0, -1.05, 0)); return g; }
   if (PROPS[kind]) { g.add(PROPS[kind].clone()); if (PICKS.some((q) => q[0] === kind)) g.add(tag(kind, color)); return g; }
   if (kind === 'GOLD') for (const [x, y] of [[-.25, 0], [.25, 0], [0, .24]]) mesh(new T.BoxGeometry(.46, .22, .8), std(0xffc21a, {metalness: 1, roughness: .2, emissive: 0x6a4a00}), x, y, 0, g);
   else if (kind === 'CASH') for (let i = 0; i < 4; i++) mesh(new T.BoxGeometry(.85, .12, .45), std(0x2fbf5a, {metalness: .1, emissive: 0x0b4a20}), 0, i * .14, 0, g);
@@ -1207,7 +1213,7 @@ function update(dt, pads) {
         for (let j = foes.length - 1; j >= 0; j--) { const o = foes[j]; if (j === i || o.boss) continue; const bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz, md = (f.r + o.r) * 1.15; if (q < md * md && q > 1e-6) { const dd = Math.sqrt(q), push = (md - dd) * .5 * Math.min(1, dt * 24); f.x += bx / dd * push; f.z += bz / dd * push; o.x -= bx / dd * push; o.z -= bz / dd * push; } }
         if (d < 5 && d > f.r + .9) { const side = (f.id ?? (f.id = ++fid)) % 2 ? 1 : -1, sw = .35 * f.k.speed * dt * Math.min(1, (5 - d) / 3); f.x += -dz / d * sw * side; f.z += dx / d * sw * side; }
         if (f.k.shoot && (f.cd -= dt) <= 0) { const n = f.kind === 'brute' ? 5 : f.kind === 'mascot' ? 7 : 1; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * .28, 9 * D.speed); f.cd = f.k.shoot / D.speed; }
-        f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt * (animState(f, d < f.r + 1.4, dt) === 'attack' ? 1.5 : 1), clock, true);
+        f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt * (animState(f, d < f.r + (f.anim === 'attack' ? 2.2 : 1.4), dt) === 'attack' ? 1.5 : 1), clock, true);
       }
       for (const p of live) if ((p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.r + .35) ** 2) down(p);
     }
@@ -1331,7 +1337,9 @@ jumbo('SMASHED TV', 'live tonight');
   await step(loadProps((k) => k === 'gun' || k === 'orb'));
   const made = await Promise.all([0, 1, 2, 3].map((i) => step(makePerson('contestant-' + ['blue', 'red', 'green', 'yellow'][i], 2.1, PLAYER_CH[i]))));
   made.forEach((a, i) => {
-    const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .9, depthWrite: false})); ring.position.y = .04; a.g.add(ring);
+    // the player's ring and a down-pointing marker are drawn on top of everything (no depth test), so you can always find yourself in a pile
+    const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: 1, depthWrite: false, depthTest: false})); ring.position.y = .04; ring.renderOrder = 20; ring.scale.setScalar(1.12); a.g.add(ring);
+    const mark = new T.Mesh(new T.ConeGeometry(.3, .55, 4).rotateX(Math.PI), new T.MeshBasicMaterial({color: COLS[i], depthTest: false, depthWrite: false, transparent: true})); mark.position.y = 3.05; mark.renderOrder = 21; mark.userData.mark = 1; a.g.add(mark); a.mark = mark;
     const gunM = makeGun(COLS[i]); a.g.add(gunM);
     players.push({i, a, gunM, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0, rapid: 0, x2: 0, prizes: {}, pc: 0, pc0: 0});
   });
@@ -1351,6 +1359,6 @@ jumbo('SMASHED TV', 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, get gl() { return V.composer.renderer; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>

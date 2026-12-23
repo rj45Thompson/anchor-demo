@@ -1,7 +1,8 @@
 # every boss attack is telegraphed on the floor for >= 0.7 s before it can hurt, hurts the player for exactly one heart, and phases at 66% / 33% add an attack and a banner
 import sys,os,json;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from _h import *
-SIM="""(roomIx)=>{const s=__swarm;s.clearField();s.room=roomIx;s.startRoom();s.step(2);
+SIM="""(roomIx)=>{const s=__swarm;let seed=7+roomIx;const R0=Math.random;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};   // game's own clock + a seeded dice: same fight every run
+ s.clearField();s.room=roomIx;s.startRoom();s.step(2);
  const p=s.players[0],f=s.foes.find(f=>f.boss);p.x=0;p.z=8;p.inv=0;p.hits=99;p.lives=9;
  const dt=1/30,out={kind:f.bk,types:{},hurt:[],noTelegraph:[],phases:[],banners:[],maxHeartLoss:0};let t=0,cur=null,prev=null,t0=0,seenHit={};
  f.hp=f.max;
@@ -25,7 +26,7 @@ SIM="""(roomIx)=>{const s=__swarm;s.clearField();s.room=roomIx;s.startRoom();s.s
       else if(a.type==='volley'){p.x=f.x+Math.sin(a.aim)*9;p.z=f.z+Math.cos(a.aim)*9}
       p.x=Math.max(-12,Math.min(12,p.x));p.z=Math.max(-7,Math.min(8,p.z));}
   }
-  if(cur&&cur.stage==='tel'&&cur.t>.15&&cur.type!=='volley'&&s.decals.length===0)out.noTelegraph.push(cur.type);
+  if(cur&&f.atk===cur&&cur.stage==='tel'&&cur.t>.15&&cur.type!=='volley'&&s.decals.length===0)out.noTelegraph.push(cur.type);
   if(cur&&cur.stage==='tel'&&f.ph!==undefined&&nextPh<=2&&f.ph===nextPh-1+1&&0){}
   const lives0=p.lives,hb=p.hits;
   s.step(dt);
@@ -35,13 +36,13 @@ SIM="""(roomIx)=>{const s=__swarm;s.clearField();s.room=roomIx;s.startRoom();s.s
   if(loss>0&&loss<50){const late=cur&&cur.stage==='tel'&&(t-t0)<.7;out.maxHeartLoss=Math.max(out.maxHeartLoss,loss);out.hurt.push({t:+t.toFixed(2),after:+(t-t0).toFixed(2),type:late&&prev?prev.type:cur&&cur.type,loss,contact:Math.hypot(p.x-f.x,p.z-f.z)<f.r+.7,early:late&&!(prev&&prev.type==='volley')&&Math.hypot(p.x-f.x,p.z-f.z)>=f.r+.7})}
   if(Object.keys(out.types).length>=4&&nextPh>2&&out.hurt.length>=10)break;
  }
- out.hpEnd=+(f.hp/f.max).toFixed(2);return out}"""
+ out.hpEnd=+(f.hp/f.max).toFixed(2);Math.random=R0;return out}"""
 bad=[]
 def ok(n,g,i=''):
     print(('ok   ' if g else 'FAIL ')+n,i);
     if not g: bad.append(n)
 with game(mode='rush') as pg:
-    pg.click('#go');pg.wait_for_timeout(1500)
+    pg.click('#go');pg.wait_for_function("__swarm.state==='play'",timeout=60000)
     pg.evaluate("__swarm.players[0].alive=true")
     for room,name in ((0,'champion'),(2,'tank')):
         for _ in range(40):

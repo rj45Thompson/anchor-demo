@@ -1,19 +1,27 @@
 {
- "_note": "ceilings = measured 2026-12-22 (1280x720, calls/tris per frame incl. post passes) + ~12%; before this round: crowd-1 209/2.76M, crowd-4 248/2.97M, boss-1 200/2.05M, boss-4 195/2.04M. Most triangles are the studio set + audience, not the foes.",
- "crowd-1": {
-  "calls": 275,
-  "tris": 3450000
+ "_note": "ceilings per rendered frame (all post passes) at 1280x720 desktop and 915x412 phone (touch, -lo models); measured 2026-12-22 after the LOD round + headroom. Before the round: desk crowd 244 calls/3.04M tris, boss 173/2.14M; phone path was the desktop assets. Targets set by the producer: phone < 600k tris and <= 150 calls, desktop crowd <= 1.5M.",
+ "desk-crowd-1": {
+  "calls": 250,
+  "tris": 1000000
  },
- "crowd-4": {
-  "calls": 290,
-  "tris": 3600000
+ "desk-crowd-4": {
+  "calls": 260,
+  "tris": 1050000
  },
- "boss-1": {
-  "calls": 195,
-  "tris": 2400000
+ "desk-boss-1": {
+  "calls": 175,
+  "tris": 720000
  },
- "boss-4": {
-  "calls": 195,
-  "tris": 2400000
+ "desk-boss-4": {
+  "calls": 175,
+  "tris": 720000
+ },
+ "phone-crowd-1": {
+  "calls": 150,
+  "tris": 600000
+ },
+ "phone-boss-1": {
+  "calls": 100,
+  "tris": 600000
  }
 }
