@@ -755,8 +755,8 @@ function drawMenus() {
     const top = r0.y - r0.h * 1.75;
     board((W - bw) / 2, top, bw, rl.y + rl.h + r0.h * 0.5 - top);
     if (screen === 'over' && endShown) {   // the stars sit in the empty top of the game's own plank sign
-      const bx = document.getElementById('endbox'), k = 1;   // the stars rest just above the plank sign, between the two winners
-      bx.style.cssText += `;left:${(W - bw) / 2}px;width:${bw}px;right:auto;top:${Math.max(4, top - 62 * k)}px;transform:scale(${k});transform-origin:50% 0`;
+      const bx = document.getElementById('endbox'), k = Math.max(0.55, Math.min(1, (top - 10) / 62));   // the stars rest just above the plank sign, between the two winners (smaller if the sign starts near the top edge)
+      bx.style.cssText += `;left:${(W - bw) / 2}px;width:${bw}px;right:auto;top:${Math.max(8, top - 62 * k)}px;transform:scale(${k});transform-origin:50% 0`;
     }
     let t = screen === 'friend' ? 'PLAY WITH A FRIEND' : screen === 'online' ? (net && net.host && net.code ? net.code : 'ONLINE') : champs() ? 'CHAMPIONS!' : screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
       : mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : m.winner === m.players[m.me || 0].team ? 'YOU WIN!' : 'THEY TAKE IT';
