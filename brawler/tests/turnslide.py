@@ -10,7 +10,7 @@ with socket.socket() as s: s.bind(('127.0.0.1', 0)); PORT = s.getsockname()[1]
 threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=ROOT)).serve_forever, daemon=True).start()
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); page = b.new_context(viewport={'width': 844, 'height': 390}).new_page()
-    page.goto(f'http://127.0.0.1:{PORT}/brawler/?demo=turnrun&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000)
+    page.goto(f'http://127.0.0.1:{PORT}/brawler/?demo=turnrun&intro=0' + os.environ.get('Q', '')); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000)
     page.evaluate("""() => { window.__r = []; const V = __suds.view.cam.position.constructor, L = new V(), R = new V();
       (function t() { const g = __suds.g, p = g.players[0], q = __suds.view.puppets.get(p.id); if (q) { const B = q.actor.bones; B.LeftFoot.getWorldPosition(L); B.RightFoot.getWorldPosition(R); window.__r.push([performance.now() / 1000, L.x, L.y, L.z, R.x, R.y, R.z, p.x, p.z, p.vx || 0, p.vz || 0, p.face]); } requestAnimationFrame(t); })(); }""")
     page.wait_for_timeout(26000); r = page.evaluate('() => window.__r'); b.close()
@@ -31,3 +31,14 @@ print('median body speed', round(sorted(x[4] for x in sp)[len(sp)//2],2)); print
 for t in turns[:8]:
     w = [s for s in sp if abs(s[0] - t) < 0.4 and s[2] <= ymin + 0.03 and s[5] > 0.04]
     print('  turn at %.2f: planted-foot speed max %.2f mean %.2f' % (t, max([s[1] for s in w] or [0]), sum(s[1] for s in w) / max(1, len(w))))
+
+# pops: a foot that jumps more than 12 u/s in one frame (a pin let go or re-taken) - the visible skate/snap. Per second near the turns and on straight runs.
+pops = []
+for a, c in zip(r, r[1:]):
+    dt = c[0] - a[0]
+    if dt <= 0: continue
+    v = max(((c[1]-a[1])**2 + (c[3]-a[3])**2)**.5 / dt, ((c[4]-a[4])**2 + (c[6]-a[6])**2)**.5 / dt)
+    pops.append((c[0], v > 12))
+tn = [x for x in pops if any(abs(x[0] - t) < 0.4 for t in turns)]; st = [x for x in pops if not any(abs(x[0] - t) < 0.4 for t in turns)]
+rate = lambda L: sum(1 for x in L if x[1]) / max(1e-6, len(L) / 60)
+print('pops/s (a foot >12 u/s in one frame): around turns %.2f, straight runs %.2f' % (rate(tn), rate(st)))
