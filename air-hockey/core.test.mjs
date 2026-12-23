@@ -61,3 +61,14 @@ assert.ok(ghostTouches > 0, 'ghosts do bump the puck');
   assert.ok(mag <= 0.05 && mag <= base + 0.04, 'still hand with magnet wins ' + mag + ' vs no-input baseline ' + base);
   console.log('still-hand magnet win ' + mag.toFixed(3) + ' (no-input baseline ' + base.toFixed(3) + ', novice seat ~0.25)'); }
 console.log('core.test.mjs: all assertions passed (max puck speed ' + worst.toFixed(1) + ', ghost touches ' + ghostTouches + ')');
+
+// off seats (nobody sits there, CPU off): a solid wall, never alive, never scores, match still finishes with 2 or 3 sides
+for (const offSet of [[1, 3], [3], [1, 2, 3]].slice(0, 2)) {
+  const seats2 = [0, 1, 2, 3].map((s) => ({ skill: s === 0 ? 2 : 1, lat: 0, cam: false, assist: false, off: offSet.includes(s) }));
+  const M = createMatch({ seats: seats2, seed: 11, matchIndex: 0 });
+  for (let i = 0; i < 60 * 240 && !isOver(M); i++) step(M, null, DT);
+  assert.ok(isOver(M), 'match with off seats finishes');
+  offSet.forEach((s) => { assert.equal(M.alive[s], false); assert.equal(M.lives[s], 0); assert.equal(M.points[s], 0); });
+  assert.ok(result(M).winner >= 0 && !offSet.includes(result(M).winner), 'winner is a real seat');
+}
+console.log('off-seat walls: ok');

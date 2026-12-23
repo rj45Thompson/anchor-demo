@@ -19,8 +19,12 @@ const LOW = Q.get('low') === '1' || TOUCH || Math.min(innerWidth, innerHeight) <
 const relayQ = Q.get('relay'), RELAY = relayQ && /^http:\/\/(127\.0\.0\.1|localhost):\d+(\/|$)/.test(relayQ) ? relayQ.replace(/\/$/, '') : PHONEPAD_RELAY;   // only a local test relay may replace the real one
 const t3 = (x, y) => [x - 50, 50 - y];                       // table world (x right, y up the page from seat 0) -> three (x, z)
 if (TOUCH) document.body.classList.add('touch');
-const CPU_LV = { easy: [0, 0, 0], normal: [1, 2, 1], hard: [3, 3, 3] };   // seats 1..3; EASY is default: fairness.md shows a finger beats three skill-0 bots ~20% (fair seat = 25%)
-let cpuLevel = (() => { const q = new URLSearchParams(location.search).get('cpu'); if (CPU_LV[q]) return q; try { const v = localStorage.getItem('ah-cpu'); if (CPU_LV[v]) return v; } catch (e) {} return 'easy'; })();
+// CPU players are a MENU CHOICE, never automatic. Alone: 1 or 3 CPU at a level (remembered under 'ah-cpu2'; the old 'ah-cpu' key is ignored on purpose).
+// With 2+ people the default is OFF every visit (empty sides become solid walls); the join screen shows the choice and cycles it on tap.
+const LVS = { easy: [0, 0, 0], normal: [1, 2, 1], hard: [3, 3, 3] };   // skills for CPU seats 1, 2, 3; EASY: a finger beats three skill-0 bots ~20% (fair seat = 25%)
+const Q0 = new URLSearchParams(location.search);
+let cpuSolo = (() => { let v = { n: 3, lv: 'easy' }; try { const j = JSON.parse(localStorage.getItem('ah-cpu2') || 'null'); if (j && (j.n === 1 || j.n === 3) && LVS[j.lv]) v = j; } catch (e) {} if (LVS[Q0.get('cpu')]) v.lv = Q0.get('cpu'); return v; })();
+let cpuGroup = LVS[Q0.get('cpugroup')] ? Q0.get('cpugroup') : 'off';
 let S = null, mode = 'cover', human = [false, false, false, false], names = [], skills = [], hub = null, lock = null, setup = null, phones = null, camTarget = null;
 let scene, camera, renderer, objs = null, thumbs = {}, mats = {}, models = {}, shakeAmt = 0, flash = 0, slow = 0, toastT = 0, fastForward = false, last = performance.now(), over = false;
 const picks = [-1, -1, -1, -1], padDown = [false, false, false, false], lastPU = [null, null, null, null], keys = new Set();
@@ -104,7 +108,7 @@ const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new
 function syncScene(t) {
   const R = S.R;
   S.pads.forEach((p, s) => {
-    const g = objs.pads[s], [x, z] = t3(p.x, p.y), ghost = !S.alive[s]; g.position.set(x, 0, z); g.scale.setScalar(p.r / RULES.padR); const tc = p.frozen > 0 ? PAD_ICE : PAD_TINT[s];
+    const g = objs.pads[s], [x, z] = t3(p.x, p.y), ghost = !S.alive[s]; g.position.set(x, 0, z); g.visible = !S.off[s]; g.scale.setScalar(p.r / RULES.padR); const tc = p.frozen > 0 ? PAD_ICE : PAD_TINT[s];
     for (const mt of g.userData.mats) { mt.color.copy(tc); mt.transparent = ghost; mt.opacity = ghost ? 0.4 : 1; }
     const rg = objs.rings[s]; const showMag = (p.mag && !ghost) || p.magnet > 0; let near = false;
     if (showMag) { const rr = p.magnet > 0 ? R.magnetR : R.magR; for (const q of S.pucks) if (Math.hypot(q.x - p.x, q.y - p.y) < rr) near = true; rg.position.set(x, 0.12, z); rg.scale.setScalar(rr); rg.rotation.z = t * 0.5; rg.material.opacity = near ? 0.7 : 0.34; rg.material.color.set(p.magnet > 0 ? '#ffd36a' : '#fff0b8'); } else rg.material.opacity = 0;
@@ -132,13 +136,13 @@ const fitName = (b, txt) => {                                    // full guest n
 };
 function hud() {
   for (let s = 0; s < 4; s++) {
-    const el = $('s' + s), a = S.alive[s]; el.classList.toggle('out', !a); el.classList.toggle('me', human[s]);
+    const el = $('s' + s), a = S.alive[s]; el.classList.toggle('out', !a); el.style.display = S.off[s] ? 'none' : ''; el.classList.toggle('me', human[s]);
     fitName(el.querySelector('b'), (a ? '' : 'GHOST ') + names[s]); el.querySelector('.pt').textContent = '* ' + S.points[s];
     L.drawBoard(s, names[s], S.points[s], S.lives[s], a, RULES.lives);
     const pw = el.querySelector('.pips'); const key = S.lives[s] + '|' + RULES.lives; if (pw.dataset.k !== key) { pw.dataset.k = key; pw.innerHTML = Array.from({ length: RULES.lives }, (_, i) => `<i class="${i < S.lives[s] ? '' : 'off'}"></i>`).join(''); }
     const f = fxOf(s), im = el.querySelector('.fx'); im.hidden = !f; if (f && thumbs[f[0]]) im.src = thumbs[f[0]];
   }
-  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s); if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; b.innerHTML = `<u>FREEZE</u><i style="color:${COLORS[s]}">${names[s].split(" ")[0].slice(0, 6)}</i>`; } });
+  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s); if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; b.innerHTML = `FREEZE<i style="color:${COLORS[s]}">${names[s].split(' ')[0].slice(0, 7)}</i>`; } });
   const me = human.findIndex(Boolean), sl = $('slot');
   if (me >= 0) { const f = fxOf(me), lp = lastPU[me], ty = f ? f[0] : null, tgt = picks[me] >= 0 ? names[picks[me]] : 'AUTO';
     const k = (ty || 'n') + (ty ? Math.ceil(f[1]) : '') + tgt + (lp && lp.type); if (sl.dataset.k !== k) { sl.dataset.k = k;
@@ -188,11 +192,17 @@ function events() {
 
 // ---------------------------------------------------------------- flow
 function guest(i) { let a = (Q.get('seed') ? +Q.get('seed') : Date.now()) + i * 977; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; return guestName(r); }
+function phoneSeats() { const o = new Set(); if (window.__ahPhoneSeats) return new Set(window.__ahPhoneSeats); for (const g of navigator.getGamepads ? [...navigator.getGamepads()] : []) if (g && /phonepad/i.test(g.id || '')) { const s = seatOfPad(g); if (s !== null && s !== undefined && s >= 0 && s <= 3) o.add(s); } return o; }
 function startMatch(m, o = {}) {
   mode = m; over = false; $('cover').hidden = true; $('over').hidden = true; $('join').hidden = true; picks.fill(-1); lastPU.fill(null); camTarget = null;
-  human = [m === 'one' || m === 'camera' || m === 'phones', false, false, false];
-  const r = Math.floor(Math.random() * 1e6), sk = [3, 1, 2, 1]; const seed = Q.get('seed') ? +Q.get('seed') : r;
-  const lv = CPU_LV[m === 'attract' ? 'normal' : cpuLevel]; skills = [m === 'attract' ? 2 : lv[0], lv[0], lv[1], lv[2]]; const seats = [0, 1, 2, 3].map((s) => ({ skill: s === 0 ? 2 : skills[s], lat: 0, cam: false, assist: false, ...(s === 0 && m === 'camera' ? { magnet: true } : {}) }));
+  const ps = m === 'phones' ? phoneSeats() : new Set();
+  human = [m === 'one' || m === 'camera' || (m === 'phones' && (ps.has(0) || !ps.size)), m === 'phones' && ps.has(1), m === 'phones' && ps.has(2), m === 'phones' && ps.has(3)];
+  const r = Math.floor(Math.random() * 1e6); const seed = Q.get('seed') ? +Q.get('seed') : r;
+  const sk = [2, 0, 0, 0], off = [false, false, false, false];
+  if (m === 'attract') { sk[0] = 2; sk[1] = 1; sk[2] = 2; sk[3] = 1; }
+  else if (m === 'phones') { const L = LVS[cpuGroup]; for (let s = 0; s < 4; s++) if (!human[s]) { if (L) sk[s] = L[Math.min(2, Math.max(0, s - 1))]; else off[s] = true; } }
+  else { const L = LVS[cpuSolo.lv]; if (cpuSolo.n === 3) { sk[1] = L[0]; sk[2] = L[1]; sk[3] = L[2]; } else { sk[2] = L[1]; off[1] = off[3] = true; } }
+  skills = sk; const seats = [0, 1, 2, 3].map((s) => ({ skill: sk[s], lat: 0, cam: false, assist: false, off: off[s], ...(s === 0 && m === 'camera' ? { magnet: true } : {}) }));
   names = [0, 1, 2, 3].map((s) => (s === 0 && human[0] ? (localStorage.getItem('ah-name') || guest(0)) : guest(s + 1)));
   S = createMatch({ seats, seed, matchIndex: seed % 4 }); evInit(); buildMatchObjects(); buildHud(); hint(); size();
   document.body.dataset.mode = m; toast(m === 'attract' ? 'BOTS ONLY' : 'GO!', 1200); soundInit(); if (m === 'phones') phoneEnsure();
@@ -200,7 +210,7 @@ function startMatch(m, o = {}) {
 $('fz').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (!b || b.disabled || !S) return; picks[0] = +b.dataset.s; play('pick', 0.5); toast('FREEZE > ' + names[picks[0]], 900); e.preventDefault(); });
 function hint() { $('fz').style.display = TOUCH && mode === 'one' ? 'flex' : 'none'; $('side').style.display = TOUCH && mode !== 'camera' ? 'none' : ''; $('pad').style.display = TOUCH && (mode === 'one' || mode === 'phones' && false) ? 'block' : 'none'; $('pad').querySelector('.lab').textContent = mode === 'one' ? 'DRAG TO SLIDE YOUR PADDLE' : ''; }
 function finish() {
-  over = true; const r = result(S), w = r.winner; play(human[w] ? 'win' : 'goal', 0.8); const place = r.place.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]);
+  over = true; const r = result(S), w = r.winner; play(human[w] ? 'win' : 'goal', 0.8); const place = r.place.map((p, i) => [p, i]).filter(([, i]) => !S.off[i]).sort((a, b) => a[0] - b[0]);
   $('otitle').innerHTML = `${r.tie ? 'TIE: ' : ''}<em style="color:${COLORS[w]}">${names[w].toUpperCase()}</em> WINS`;
   $('rows').innerHTML = place.map(([p, i], k) => `<div class="rw r${i}${k === 0 ? ' top' : ''}"><span class="pl">${p}.</span><span class="nm" style="color:${COLORS[i]}">${names[i]}</span><span class="st">${S.points[i]} ${S.points[i] === 1 ? 'PT' : 'PTS'} - ${S.lives[i]} ${S.lives[i] === 1 ? 'LIFE' : 'LIVES'}</span></div>`).join('');
   $('over').hidden = false; window.__ahDone = true;
@@ -211,7 +221,9 @@ async function phoneEnsure() {
 async function openJoin() {
   const p = await phoneEnsure(); if (!p) { $('msg').textContent = 'Phones are offline right now. Try 1 PLAYER.'; return; }
   $('cover').hidden = true; $('join').hidden = false; $('code').textContent = p.code || ''; try { p.drawQR($('qr'), 5); } catch (e) {}
-  const tick = () => { if ($('join').hidden) return; const n = [...navigator.getGamepads()].filter((g) => g && /phonepad/i.test(g.id)).length; $('who').textContent = n ? n + ' PHONE' + (n > 1 ? 'S' : '') + ' IN. EMPTY SEATS GET BOTS.' : 'Waiting for phones...'; setTimeout(tick, 600); }; tick();
+  const cl = () => (cpuGroup === 'off' ? 'OFF' : cpuGroup.toUpperCase());
+  $('who').onclick = () => { const o = ['off', 'easy', 'normal', 'hard']; cpuGroup = o[(o.indexOf(cpuGroup) + 1) % 4]; };
+  const tick = () => { if ($('join').hidden) return; const n = phoneSeats().size; $('who').textContent = (n ? n + ' PHONE' + (n > 1 ? 'S' : '') + ' IN. ' : 'Waiting for phones... ') + 'CPU PLAYERS: ' + cl() + ' (TAP TO CHANGE)'; setTimeout(tick, 600); }; tick();
 }
 function openCamera() {
   if (!setup) setup = new CamSetup({ players: 1, source: Q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE KEYBOARD OR TOUCH',
@@ -243,15 +255,16 @@ function frame(now) {
   if (renderer) { L.sk = shake(shakeAmt, 1.4); shakeAmt = damp(shakeAmt, 0, 7, dt); L.update(now / 1000, dt, S); L.render(dt); L.tick(raw); }
 }
 // test + attract hooks: run the sim without waiting for real time (no drawing between steps)
-window.__ah = { get S() { return S; }, get mode() { return mode; }, get pending() { return pending(); }, get names() { return names; }, setTouch: (x, y) => { touch.on = true; touch.x = x; touch.y = y; },
+window.__ah = { startMatch: (...a) => startMatch(...a), get cpuSolo() { return cpuSolo; }, set cpuGroup(v) { cpuGroup = v; }, get S2() { return S; }, get S() { return S; }, get mode() { return mode; }, get pending() { return pending(); }, get names() { return names; }, setTouch: (x, y) => { touch.on = true; touch.x = x; touch.y = y; },
   fast(sec) { let n = Math.round(sec * 60); while (S && !over && n-- > 0) { step(S, buildInputs(DT), DT); events(); if (isOver(S)) { finish(); break; } } hud(); return S && S.t; }, start: startMatch, human: () => human.slice() };
 
 async function boot() {
   const how = await (await fetch(new URL('howto.txt', import.meta.url))).text(); $('how').innerHTML = how.trim().split(/\r?\n/).filter(Boolean).map((l) => `<p>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`).join('');
   texes = buildScene(await loadAll()); thumbsFrom(); size(); window.__ahReady = true; requestAnimationFrame(frame);
-  document.querySelectorAll('#cpu button').forEach((b) => { b.classList.toggle('go', b.dataset.k === cpuLevel); b.onclick = () => { cpuLevel = b.dataset.k; try { localStorage.setItem('ah-cpu', cpuLevel); } catch (e) {} document.querySelectorAll('#cpu button').forEach((o) => o.classList.toggle('go', o === b)); }; });
+  const paintCpu = () => document.querySelectorAll('#cpu button').forEach((b) => b.classList.toggle('go', b.dataset.n ? +b.dataset.n === cpuSolo.n : b.dataset.k === cpuSolo.lv));
+  document.querySelectorAll('#cpu button').forEach((b) => { b.onclick = () => { if (b.dataset.n) cpuSolo.n = +b.dataset.n; else cpuSolo.lv = b.dataset.k; try { localStorage.setItem('ah-cpu2', JSON.stringify(cpuSolo)); } catch (e) {} paintCpu(); }; }); paintCpu();
   $('m1').onclick = () => startMatch('one'); $('mb').onclick = () => startMatch('attract'); $('mp').onclick = openJoin; $('mc').onclick = openCamera;
-  $('jgo').onclick = () => startMatch('phones'); $('jback').onclick = () => { $('join').hidden = true; $('cover').hidden = false; };
+  $('jgo').onclick = () => { if (cpuGroup === 'off' && phoneSeats().size < 2) { toast('NEED 2 PHONES, OR TAP CPU PLAYERS', 1800); return; } startMatch('phones'); }; $('jback').onclick = () => { $('join').hidden = true; $('cover').hidden = false; };
   $('again').onclick = () => startMatch(mode === 'attract' ? 'attract' : mode === 'camera' && hub ? 'camera' : mode); $('home').onclick = toCover;
   if (Q.get('attract')) startMatch('attract'); else if (Q.get('play')) startMatch('one');
 }

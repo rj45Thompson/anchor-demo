@@ -53,6 +53,8 @@ export function createMatch({ seats, seed = 1, matchIndex, rules = RULES } = {})
     lives: [R.lives, R.lives, R.lives, R.lives], alive: [true, true, true, true], points: [0, 0, 0, 0], elimT: [-1, -1, -1, -1], order: [],
     firstPU: {}, snaps: [], touches: [0, 0, 0, 0], ownGoals: [0, 0, 0, 0], ghostTouches: 0, picks: [-1, -1, -1, -1], freezeHits: [0, 0, 0, 0],
     maxNoTouch: 0, serveAt: 0.5, lastTouch: 0, puTimer: R.puInterval, nextSnap: 0, half: R.goalW / 2 };
+  // seats[s].off = nobody sits there (no human, CPU turned off): the side is a solid wall (closed goal, no paddle) and the seat never counts as alive
+  S.off = [0, 1, 2, 3].map((s) => !!(seats[s] && seats[s].off)); S.off.forEach((o, s) => { if (o) { S.alive[s] = false; S.lives[s] = 0; } });
   // rotation: per-match offset (matchIndex if given, else seeded), advanced every serve. Rotates serve order, think stagger, processing order.
   S.rot = (matchIndex !== undefined ? matchIndex : Math.floor(rng() * 4)) % 4;
   const ord = () => [0, 1, 2, 3].map(i => (i + S.rot + S.serveN) % 4);
@@ -148,6 +150,7 @@ export function createMatch({ seats, seed = 1, matchIndex, rules = RULES } = {})
       const a = rng() * 6.283; const q = newPuck(C, C, Math.cos(a) * 34, Math.sin(a) * 34, true); q.ttl = 1e9; S.pucks.push(q); }
     const O = ord();
     for (const s of O) {
+      if (S.off[s]) continue;
       const pad = pads[s], st = seats[s], ghost = !alive[s], inp = inputs && inputs[s];
       if (inp && inp.pick !== undefined) S.picks[s] = inp.pick;
       if (pad.big > 0) pad.big -= DT; if (pad.shield > 0) pad.shield -= DT; if (pad.magnet > 0) pad.magnet -= DT; if (pad.frozen > 0) pad.frozen -= DT;
@@ -211,6 +214,7 @@ export function createMatch({ seats, seed = 1, matchIndex, rules = RULES } = {})
       }
       if (scored >= 0) { concede(p, scored); continue; }
       for (const s of O) { // paddles (ghosts too: they bump but never claim the puck)
+        if (S.off[s]) continue;
         const pad = pads[s], ghost = !alive[s];
         const dx = p.x - pad.x, dy = p.y - pad.y, d = Math.hypot(dx, dy), rr = pad.r + R.puckR;
         if (d < rr && d > 1e-6) {
