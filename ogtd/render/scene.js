@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { TOWER, rangeOf } from '../rules/sim.js';
+import { TOWER, rangeOf, canPlace } from '../rules/sim.js';
+import { pointAt } from '../rules/board.js';
 import { EL_COLOR, EL_MARK } from '../app/text.js';
 import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 import { Monsters, isSprite, LOOK } from './monsters.js';
@@ -94,7 +95,7 @@ export class View {
     this.v = new THREE.Vector3(); this.inset = { top: 0, bottom: 0, left: 0, right: 0 };
     this.cols = 10; this.rows = 17; this.sel = null; this.ghost = null; this.flash = new Map();
     this.portraits = new Map(); this.provisional = new Map(); this.stamp = 0;
-    this.decor = []; this.decorStale = false;
+    this.decor = []; this.decorStale = false; this.stroller = null;
     this.mon = new Monsters(touch); this.pops = []; this.shakeAmp = 0; this.shakeT = 0; this.right = new THREE.Vector3(1, 0, 0);
   }
 
@@ -614,7 +615,7 @@ export class View {
       this.fx.push({ k: 'puff', x: ev.x, y: ev.y, big, t: now, life: big ? 620 : 380 });
       // gold: one running total per area (kills within ~2 tiles and 0.9 s of each other add into one number), one coin per area, four for a big kill
       if (ev.gold > 0) {
-        if (!big && Math.random() < 0.5) this.sparkles(ev.x, ev.y, 2, 24, now);
+        if (!big) this.sparkles(ev.x, ev.y, 3, 30, now);
         const near = this.fx.find((f) => f.k === 'gain' && now - f.t < 900 && (f.x - ev.x) ** 2 + (f.y - ev.y) ** 2 < 320 * 320);
         if (near) { near.sum += ev.gold; near.s = '+' + near.sum; near.t = now; near.life = 900; near.bump = now; }
         else {
@@ -636,6 +637,42 @@ export class View {
     if (this.fx.length > 220) this.fx.splice(0, this.fx.length - 220);
   }
 
+  // The empty first seconds: a friendly Mender strolls from the portal to the castle and back to the start, over and over, until wave 1 begins.
+  // It lives only here in the view: it is not in g.creeps, so towers ignore it, it takes no lives, and it is never part of a wave.
+  stroll(g, dt) {
+    const on = g.wave === 0 && g.phase === 'break' && g.board.kind === 'classic' && this.lib.ver > 0;
+    if (!on) { if (this.stroller) { this.scene.remove(this.stroller.e.obj); this.stroller = null; } return; }
+    if (!this.stroller) {
+      const fake = { id: 1e9, type: 'medic', rank: 'wave', speed: 200, spd: 1, hidden: false, down: 0, fly: false, x: 0, y: 0, hp: 1, max: 1 };
+      const e = this.creepModel(fake); if (!e) return;
+      e.x = null; e.px = undefined; this.scene.add(e.obj); this.stroller = { e, c: fake, d: -300 };
+    }
+    const st = this.stroller, L = g.board.length;
+    st.d += 150 * dt; if (st.d > L + 200) st.d = -400;                    // out of the castle, a pause, then in again from the portal
+    const d = Math.max(0, Math.min(L, st.d)), [wx, wy] = pointAt(g.board, d), [x, z] = this.toScene(wx, wy), e = st.e;
+    st.c.x = wx; st.c.y = wy;
+    const dx = e.x === null ? 0 : x - e.x, dz = e.x === null ? 0 : z - e.z; if (dx * dx + dz * dz > 1e-8) e.ry = Math.atan2(dx, dz);
+    e.x = x; e.z = z; e.obj.visible = st.d >= 0 && st.d <= L;
+    e.obj.position.set(x, 0, z); e.obj.rotation.y += Math.atan2(Math.sin(e.ry - e.obj.rotation.y), Math.cos(e.ry - e.obj.rotation.y)) * Math.min(1, dt * 10);
+    if (e.m3d) { this.animate3d(e, st.c, g.t); e.obj.position.y = Math.abs(Math.sin(performance.now() / 160)) * 0.05; }
+    else if (e.sprite) { const dot = dx * this.right.x + dz * this.right.z; if (Math.abs(dot) > 1e-4) e.face = dot > 0 ? -1 : 1; e.obj.position.y = 0; this.mon.animate(e, st.c, g.t, 0, 1, e.face, 0); }
+  }
+
+  // The first tower: one good tile near the road glows until a tower stands (drawn on the overlay as a pulsing ring).
+  firstSpot(g) {
+    if (this.spotFor === g.board) return this.spot;
+    this.spotFor = g.board; this.spot = null;
+    if (g.board.kind !== 'classic') return null;
+    const b = g.board, pts = []; for (const l of b.legs) for (let d = 0; d < l.len; d += 40) { const k = d / l.len; pts.push([l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k]); }
+    let best = -1;
+    for (let cx = 0; cx < b.cols; cx++) for (let cy = 0; cy < b.rows; cy++) {
+      if (canPlace(g, cx, cy)) continue;
+      const x = (cx + 0.5) * b.tile, y = (cy + 0.5) * b.tile; let n = 0; for (const [px, py] of pts) if ((px - x) ** 2 + (py - y) ** 2 < 560 * 560) n++;
+      if (n > best) { best = n; this.spot = [x, y]; }
+    }
+    return this.spot;
+  }
+
   // code-driven life for a static model: hop, squash and stretch, a white hit flash, sinking when a Digger dives
   animate3d(e, c, t) {
     const L = LOOK[c.type], now = performance.now();
@@ -653,7 +690,9 @@ export class View {
 
   // little gold stars: a positive pop for coins, finished builds and a cleared wave (drawn on the overlay, fading as they rise)
   sparkles(x, y, n, spread, now = performance.now()) {
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (x + y) * 0.01; this.fx.push({ k: 'spark', x: x + Math.cos(a) * spread * 0.5, y: y + Math.sin(a) * spread * 0.5, dx: Math.cos(a) * 16, dy: -10 - (i % 3) * 5, sz: 4 + (i % 3) * 2, t: now + (i % 4) * 40, life: 650 }); }
+    if ((this.sparkCount || 0) > (touch ? 24 : 70)) return;          // capped (and half as many on a phone) so a big wave never costs frame time
+    if (touch) n = Math.max(1, Math.ceil(n / 2));
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (x + y) * 0.01; this.fx.push({ k: 'spark', x: x + Math.cos(a) * spread * 0.5, y: y + Math.sin(a) * spread * 0.5, dx: Math.cos(a) * 16, dy: -10 - (i % 3) * 5, sz: 7 + (i % 3) * 3, t: now + (i % 4) * 40, life: 650 }); }
     if (this.fx.length > 260) this.fx.splice(0, this.fx.length - 260);
   }
 
@@ -723,7 +762,7 @@ export class View {
       const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6);
       // cute: a tower finishing its build pops (squash and bounce, a ring of sparkles); a standing one breathes a little, each on its own beat
       const nowMs = performance.now();
-      if (e.wasBusy && t.busy <= 0) { e.pop = nowMs; this.sparkles(t.x, t.y, 7, 70, nowMs); }
+      if (e.wasBusy && t.busy <= 0) { e.pop = nowMs; this.sparkles(t.x, t.y, 8, 100, nowMs); }
       e.wasBusy = t.busy > 0;
       const pk = e.pop ? Math.max(0, 1 - (nowMs - e.pop) / 520) : 0, bounce = pk * Math.sin(pk * Math.PI * 3.2) * 0.2;
       const breath = t.busy > 0 ? 0 : Math.sin(g.t * 2.3 + t.id * 1.7) * 0.014;
@@ -782,6 +821,7 @@ export class View {
       if (fl) { const k = 1 - (performance.now() - fl) / 140; e.obj.scale.setScalar(k > 0 ? 1 + k * 0.12 : 1); if (k <= 0) this.flash.delete(c.id); }
     }
     for (const [id, e] of this.creeps) if (!seen.has(id)) { this.scene.remove(e.obj); this.creeps.delete(id); this.flash.delete(id); }
+    this.stroll(g, dt);
     this.stepFallen(dt * speed);
     // shots
     seen.clear();
@@ -827,6 +867,8 @@ export class View {
       x.strokeStyle = stroke; x.lineWidth = 2; x.stroke();
     };
     if (ui.overlay) ui.overlay(x, { ring, quad });
+    this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !!this.firstSpot(g);
+    if (!g.towers.length && g.phase !== 'lost' && g.wave <= 1) { const sp = this.firstSpot(g); if (sp) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 320); x.globalAlpha = 0.45 + 0.4 * p; ring(sp[0], sp[1], 62 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(sp[0], sp[1], 40, '#ffd34d', '#ffd34d44', 2); x.globalAlpha = 1; } }
     for (const a of g.areas) if (a.kind === 'pool' || a.kind === 'tornado' || a.kind === 'burn') ring(a.x, a.y, a.r, EL_COLOR[a.el] + 'aa', EL_COLOR[a.el] + '33', 1.5);
     // tier pips and support marks
     x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -863,6 +905,7 @@ export class View {
     }
     const now = performance.now();
     this.fx = this.fx.filter((f) => now - f.t < f.life);
+    let sc = 0; for (const f of this.fx) if (f.k === 'spark') sc++; this.sparkCount = sc;
     for (const f of this.fx) {
       const k = (now - f.t) / f.life;
       x.globalAlpha = 1 - k;
@@ -903,6 +946,7 @@ export class View {
   }
 
   reset() {
+    if (this.stroller) { this.scene.remove(this.stroller.e.obj); this.stroller = null; }
     for (const m of [this.towers, this.creeps]) { for (const e of m.values()) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); } m.clear(); }
     for (const o of this.shots.values()) this.scene.remove(o);
     for (const f of this.fallen) this.scene.remove(f.obj);
