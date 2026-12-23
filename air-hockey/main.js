@@ -40,7 +40,7 @@ async function soundInit() {
 }
 function play(n, vol = 1) {
   const b = snd.bank[n]; if (!snd.ctx || !b || !b.bufs.length) return; const now = performance.now(); if (now - (snd.last[n] || 0) < 45) return; snd.last[n] = now;
-  const s = snd.ctx.createBufferSource(), g = snd.ctx.createGain(); s.buffer = b.bufs[Math.floor(Math.random() * b.bufs.length)]; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = Math.min(1, b.gain * vol); s.connect(g).connect(snd.ctx.destination); s.start();
+  const s = snd.ctx.createBufferSource(), g = snd.ctx.createGain(); s.buffer = b.bufs[Math.floor(Math.random() * b.bufs.length)]; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = Math.min(1, b.gain * vol) * 0.5; /* 12-23: -6 dB, play median was -19 vs -26 target */ s.connect(g).connect(snd.ctx.destination); s.start();
 }
 
 // ---------------------------------------------------------------- models: manifest-driven, with fallback
