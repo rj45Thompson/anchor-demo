@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Join a game with your phone</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Cinzel; src: url(../ogtd/assets/fonts/Cinzel-var.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #1a1208; color: #f6e7c1; font-family: Cinzel, Georgia, serif; }
+body { display: flex; align-items: center; justify-content: center; padding: 16px; }
+main { width: min(420px, 100%); text-align: center; border: solid transparent; border-width: 20px; border-image: url(../ogtd/assets/ui/panel.webp) 52 / 20px stretch; box-shadow: inset 0 0 0 400px #211608; background-clip: padding-box; padding: 8px 6px 14px; }
+h1 { font-size: 22px; color: #ffe9a8; margin-bottom: 8px; }
+p { font: 400 16px/1.4 Georgia, serif; color: #e8d5a4; margin-bottom: 12px; }
+input { width: 100%; font: 900 40px/1.2 Cinzel, Georgia, serif; letter-spacing: .3em; text-align: center; text-transform: uppercase; color: #ffd34d; background: #120c04; border: 3px solid #7b6330; padding: 6px 0; margin-bottom: 14px; border-radius: 0; }
+input:focus { outline: 2px solid #ffe9a8; }
+button { font: 700 20px Cinzel, Georgia, serif; color: #ffe9a8; min-height: 56px; width: 100%; cursor: pointer; background: none; border: solid transparent; border-width: 12px 30px; border-image: url(../ogtd/assets/ui/btn.webp) 34 62 fill / 12px 30px stretch; box-shadow: inset 0 0 0 100px #2b1c0a; background-clip: padding-box; }
+button:disabled { filter: grayscale(1) brightness(.7); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Join with your phone</h1>
+  <p>Type the four letters shown on the big screen.</p>
+  <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="Room code">
+  <button id="go" disabled>Join</button>
+</main>
+<script type="module">
+import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
+const code = document.getElementById('code'), go = document.getElementById('go');
+const clean = () => code.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+const go1 = () => { const c = clean(); if (c.length === 4) location.href = PHONEPAD_RELAY + '/#' + c; };
+code.addEventListener('input', () => { code.value = clean(); go.disabled = code.value.length < 4; });
+code.addEventListener('keydown', (e) => { if (e.key === 'Enter') go1(); });
+go.addEventListener('click', go1);
+const pre = location.hash.slice(1).toUpperCase(); if (pre) { code.value = pre.slice(0, 4); go.disabled = code.value.length < 4; }
+code.focus();
+</script>
+</body>
+</html>

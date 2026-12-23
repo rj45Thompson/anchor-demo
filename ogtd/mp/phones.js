@@ -1,6 +1,9 @@
 // Phones as controllers, over our existing PhonePad relay (the same one Juke Box Legend, D-Day and Suds & Thunder use).
 // The relay hands each phone a seat number; here a seat is given to a player, and keeps that player through locks and reloads.
 import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
+// What players are told to type into a phone browser when they cannot scan: our own join page (it hands the code on), never the relay's host name.
+export const JOIN_PAGE_SHORT = 'rj45thompson.github.io/anchor-demo/join';
+export const JOIN_PAGE = 'https://' + JOIN_PAGE_SHORT;
 export const RELAY = PHONEPAD_RELAY;
 
 export async function openPhones(labels, n = 2) {   // n = how many players the phones can be (2 for the couch match, up to 4 for co-op)

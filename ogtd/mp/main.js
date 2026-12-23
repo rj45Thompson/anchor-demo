@@ -5,7 +5,7 @@ import * as T from '../app/text.js';
 import * as snd from '../app/sound.js';
 import { Pilot, BTN, COLORS } from './pilot.js';
 import { Stage } from './stage.js';
-import { openPhones } from './phones.js';
+import { openPhones, JOIN_PAGE, JOIN_PAGE_SHORT } from './phones.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -87,8 +87,7 @@ function lobby() {
   if (phones) {
     const c = el('canvas'); phones.drawQR(c, 8); left.append(c);
     left.append(el('div', 'code', phones.code));
-    const host = new URL(phones.join).host;
-    left.append(el('p', '', `Each player points their phone's camera at the square.<br>No camera? Open <a href="${phones.join}" target="_blank" rel="noopener">${host}</a> and type the code.`));
+    left.append(el('p', '', `Each player points their phone's camera at the square.<br>No camera? Open <a href="${JOIN_PAGE}" target="_blank" rel="noopener">${JOIN_PAGE_SHORT}</a> and type the code.`));
   } else left.append(el('p', '', phonesError || 'Getting a code for your phones...'));
   const right = el('div', 'col');
   const seats = el('div', 'seats');

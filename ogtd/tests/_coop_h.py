@@ -37,3 +37,34 @@ def coop(w=1280,h=720,mobile=False,relay=False):
         srv.shutdown()
         try: os.rmdir(LOCK)
         except OSError: pass
+
+import mimetypes
+LIVE='https://rj45thompson.github.io/anchor-demo/'
+@contextlib.contextmanager
+def live_coop(w,h,page='coop.html'):
+    # the relay only hands out room codes to the live address, so the checkout is served under it (as couch.browser.mjs does)
+    for _ in range(600):
+        try: os.mkdir(LOCK); break
+        except FileExistsError: time.sleep(1)
+    try:
+        with sync_playwright() as p:
+            b=p.chromium.launch(executable_path="C:/Program Files/Google/Chrome/Application/chrome.exe",args=["--use-angle=d3d11","--ignore-gpu-blocklist"])
+            ctx=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=w<1000,device_scale_factor=2 if w<1000 else 1)
+            ctx.add_init_script(FAKE_PADS)
+            def serve(route):
+                rel=route.request.url[len(LIVE):].split('?')[0]
+                if rel.endswith('/'): rel+='index.html'
+                f=pathlib.Path(ROOT)/rel
+                if f.is_file(): route.fulfill(status=200,body=f.read_bytes(),content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
+                else: route.fulfill(status=404,body='not found')
+            ctx.route(LIVE+'ogtd/**',serve);ctx.route(LIVE+'gameui/**',serve);ctx.route(LIVE+'anim/**',serve);ctx.route(LIVE+'phonepad/**',serve);ctx.route(LIVE+'*.js',serve)
+            pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:200]));pg.errs=errs
+            pg.goto(LIVE+'ogtd/'+page,wait_until='domcontentloaded',timeout=60000)
+            if page=='coop.html': pg.wait_for_function('window.__coop',timeout=90000)
+            pg.wait_for_timeout(1500)
+            yield pg
+            b.close()
+    finally:
+        try: os.rmdir(LOCK)
+        except OSError: pass
+

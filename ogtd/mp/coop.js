@@ -11,7 +11,7 @@ import * as snd from '../app/sound.js';
 import { Pilot, BTN, COLORS, choices, ups, towerAt, cellCenter, lack } from './pilot.js';
 import { drawRoute } from './stage.js';
 import { Keys, Pads, HOW_KEYS } from './seats.js';
-import { openPhones } from './phones.js';
+import { openPhones, JOIN_PAGE, JOIN_PAGE_SHORT } from './phones.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -105,7 +105,7 @@ function lobby() {
   const body = el('div', 'lbody'), left = el('section', 'lphones');
   if (phones) {
     const cv = el('canvas'); phones.drawQR(cv, 6); left.append(cv, el('div', 'code', phones.code));
-    left.append(el('p', 'lnote', `Phone as controller: scan, or open ${new URL(phones.join).host} and type the code.`));
+    left.append(el('p', 'lnote', `Scan, or open ${JOIN_PAGE_SHORT} and type the code.`));
   } else left.append(el('div', 'code off', 'No phone code'), el('p', 'lnote', phonesError || 'Getting a code for phones... Keys, touch and gamepads work already.'));
   const right = el('section', 'lslots'), sx = el('div', 'seats'); sx.id = 'seats';
   for (let i = 0; i < MAX_SEATS; i++) {
