@@ -3,6 +3,7 @@
 //   core.step(dt, inputs)   inputs[i] = { a:bool(just pressed), h:bool(held), x:-1..1, y:-1..1 }  (bots write the same shape via core.bot(i,rng,t))
 //   core.score[i] (number), core.done (bool), core.state (plain data for render), core.bot(i,t,rng)
 import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
+import { Sound } from '../audio/sound.js';
 import { cue as arcadeCue } from '../audio/arcade/api.js';
 const CUE = { combo: 'streak', tick: 'ui', go: 'gold', hit: 'thump', good: 'pop', bad: 'wrong', pop: 'pop', win: 'win', end: 'cheer', whoosh: 'swish', clunk: 'thump', coin: 'pop', gold: 'gold' };   // recorded sounds for the named events; step stays the little synth blip
 export function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
@@ -48,8 +49,11 @@ export class Sfx {
   bus() { if (!this.mb) { const c = this.ctx; this.mb = c.createGain(); this.mb.gain.value = 1; this.mb.connect(c.destination); } return this.mb; }
   duck() { if (!this.mb) return; const g = this.mb.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.3, t + .02); g.linearRampToValueAtTime(1, t + .35); }
   // layered music bed: tempo and layers rise with p (0..1 = round progress)
-  musicStart() { this.mus = { next: 0, step: 0 }; }
-  musicStop() { this.mus = null; }
+  // the beach pack (audio/party): whistle on GO, cheer at the end, a small cheer for a double point, waves under the match
+  get bp() { if (this._bp === undefined) { try { this._bp = new Sound(new URL('../audio/party/', import.meta.url).href); } catch { this._bp = null; } } return this._bp; }
+  beach(n) { const b = this.bp; if (b && this.on && !Sound.muted()) { try { b.play(n); } catch { /* sound is optional */ } } }
+  musicStart() { this.mus = { next: 0, step: 0 }; const b = this.bp; if (b && this.on && !Sound.muted()) try { b.loop('waves', 'waves'); } catch { /* optional */ } }
+  musicStop() { this.mus = null; const b = this.bp; if (b) try { b.loop('waves', null); } catch { /* optional */ } }
   musicTick(p) { const m = this.mus; if (!m || !this.on || !this.ctx) return; const c = this.ctx, B = this.bus(); if (!m.next || m.next < c.currentTime - .3) m.next = c.currentTime + .05;
     const bpm = 108 + 44 * p, sl = 60 / bpm / 2, root = [110, 110, 146.8, 123.5][(m.step >> 4) & 3];
     while (m.next < c.currentTime + .25) { const s = m.step & 15, at = m.next - c.currentTime, T = (f, d, ty, v, sl2 = 0) => this.tone(f, d, ty, v, sl2, at, B);
@@ -65,6 +69,7 @@ export class Sfx {
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(dest || c.destination); o.start(t); o.stop(t + d + 0.02);
   }
   play(n) {
+    if (n === 'go') this.beach('whistle'); else if (n === 'end' || n === 'win') this.beach('cheer'); else if (n === 'pop' && (this._cs || 0) < (this.ctx ? this.ctx.currentTime : 0)) { this.beach('cheerS'); this._cs = (this.ctx ? this.ctx.currentTime : 0) + 1.2; }
     if (CUE[n]) { if (!this.on) return; if (n !== 'tick' && n !== 'go') this.duck(); arcadeCue(CUE[n], n === 'coin' ? { rate: 1.4 } : {}); return; }
     const J = 1 + (Math.random() - .5) * .08, T = (f, ...a) => this.tone(f * J, ...a); if (n !== 'tick' && n !== 'go') this.duck();
     ({ combo: () => [0, 4, 7, 12].forEach((s, i) => T(523 * 2 ** (s / 12), .1, 'square', .07, 0, i * .05)), tick: () => T(660, .06, 'square', .06), go: () => { T(523, .1); T(784, .25, 'square', .09, 0, .1); }, hit: () => T(300, .1, 'triangle', .1, -150), good: () => { T(660, .07); T(990, .1, 'square', .07, 0, .07); },
