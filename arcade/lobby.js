@@ -106,6 +106,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       if (!avs.has(a.id) || a.heroCh !== want) { h.dispose && h.dispose(); return; }
       if (a.hero) { a.holder.remove(a.hero.group); a.hero.dispose && a.hero.dispose(); }
       a.hero = h; a.holder.add(h.group);
+      if (PARTY) h.group.traverse((n) => { const m = n.isMesh && n.material; if (m && !Array.isArray(m) && m.emissive && m.map) { m.emissiveMap = m.map; m.emissive.set(0x504840); m.emissiveIntensity = 0.7; m.needsUpdate = true; } });   // the Party Room (12-23): a soft light of its own so the characters stay bright
       if (a.greet) { a.greet = false; if (h.emote) h.emote(); a.waveT = 1.6; }   // arcade-profile: a newly picked avatar waves hello
     }).catch((e) => console.error('lobby hero ' + ROSTER[c].n, e));
   }
@@ -365,7 +366,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     let C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
     cam.fov = 42 + 20 * up;
     let ex = fx, ez = dz, lookX = null;
-    if (PARTY) { C = {y: 8.6 + 1.0 * up - 1.2 * short, z: 13.0 + 1.6 * up - 2.0 * short, ly: 1.2, lz: -2.4}; ex = px * 0.25; ez = 0; cam.fov = 50 + 12 * up; }   // the Party Room (12-23): the whole half circle in view, the player small in front of it
+    if (PARTY) { C = {y: 8.6 + 1.0 * up - 0.5 * short, z: 13.0 + 1.6 * up - 0.3 * short, ly: 1.2, lz: -2.4}; ex = px * 0.25; ez = 0; cam.fov = 50 + 12 * up; }   // the Party Room (12-23): the whole half circle in view, the player small in front of it
     if (ROOM === 'hall') {
       // the hall's camera (RJ 12-17 "more zoomed in and theatrical"): low, over the player's shoulder. Walking up to a machine eases it in to frame
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.

@@ -148,7 +148,7 @@ export function buildHall(V, root, {high}) {
   spill(7, 7, '#ff5a1f', boss.x, 3, HALL.back + 0.16, 0, 0.4);
   const beam = tex(canvas(64, 256, (g) => { for (let x = 0; x < 64; x++) { const v = Math.sin(x / 63 * Math.PI) ** 2, gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, `rgba(255,255,255,${0.7 * v})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x, 0, 1, 256); } }));
   const beams = [];
-  if (high) for (const s of [-1, 1]) { const b = add(new T.PlaneGeometry(2.2, 9), new T.MeshBasicMaterial({map: beam, color: s < 0 ? '#ff7a2f' : '#ff2fb3', transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, fog: false}), boss.x + s * 1.9, 4.4, boss.z - 0.9); b.rotation.z = s * 0.34; b.userData.keep = true; beams.push(b); }
+  if (high && !PARTY) for (const s of [-1, 1]) { const b = add(new T.PlaneGeometry(2.2, 9), new T.MeshBasicMaterial({map: beam, color: s < 0 ? '#ff7a2f' : '#ff2fb3', transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, fog: false}), boss.x + s * 1.9, 4.4, boss.z - 0.9); b.rotation.z = s * 0.34; b.userData.keep = true; beams.push(b); }
 
   /* the edge of the floor players walk on: a thin lit strip in the carpet */
   if (ROOM === 'hall') { const w = WALK.x * 2, z = WALK.z0 - 0.25, strip = add(new T.PlaneGeometry(w, 0.09), lit(CYAN), 0, 0.012, z); strip.rotation.x = -Math.PI / 2; const g = spill(w * 1.03, 1.0, CYAN, 0, 0.014, z, 0, 0.25); g.rotation.x = -Math.PI / 2; }

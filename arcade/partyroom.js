@@ -22,6 +22,7 @@ export async function dressParty({T, V, live, floor, high, HALL: H, place, loadO
   const dome = new T.Mesh(new T.SphereGeometry(190, 24, 12), new T.MeshBasicMaterial({map: skyT, side: T.BackSide, fog: false, depthWrite: false})); dome.position.set(0, -20, -20); dome.renderOrder = -10; live.add(dome);
   const sun = new T.Mesh(new T.CircleGeometry(11, 24), new T.MeshBasicMaterial({color: 0xfff6c8, fog: false, depthWrite: false})); sun.position.set(-40, 62, -150); sun.lookAt(0, 0, 0); live.add(sun);
   // the sand floor: the real sand picture
+  if (sand) sand.repeat.set(H.x * 2 / 5, (H.front - H.back) / 5);
   if (floor) { floor.material.map = sand; floor.material.emissiveMap = null; floor.material.emissive.set(0x000000); floor.material.color.set(0xffffff); floor.material.needsUpdate = true; }
   // the sea: bobbing cubes behind the stands, the first row white foam (as in the party menu)
   const cell = 3.2, cols = 44, rows = 14, water = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({map: sea}), cols * rows), wd = [], c = new T.Color(), pal = [0x2fb8cf, 0x25a9c4, 0x3ec6d6, 0x1e9bbb];
@@ -30,13 +31,15 @@ export async function dressParty({T, V, live, floor, high, HALL: H, place, loadO
   live.add(water);
   // the long stands, the crowd, the ad boards, bunting and palms of the party menu (their room's floor, sea strip and signs are taken out)
   try {
-    const beach = await dressBeach({T, live: (fn) => ticks.push(fn), add: (o) => { o.position.set(0, 0, -3.6); live.add(o); }, load: (u) => loadOnce(u), light: false});
+    const beach = await dressBeach({T, live: (fn) => ticks.push(fn), add: (o) => { o.position.set(0, 1.5, -3.6); live.add(o); }, load: (u) => loadOnce(u), light: false});
     for (const o of [...beach.group.children]) {
       const g = o.geometry, pr = g && g.parameters;
       if ((g && g.type === 'PlaneGeometry' && pr && (pr.width === 22 || pr.width === 3.2)) || (o.isInstancedMesh && g.type === 'BoxGeometry' && o.count === 42) || (Math.abs(o.position.x) < 0.1 && Math.abs(o.position.z + 4.25) < 0.1) || (Math.abs(o.position.x - 6.5) < 0.1 && Math.abs(o.position.z - 3.45) < 0.1)) beach.group.remove(o);
     }
     beach.cheer(1e6);
   } catch (e) { console.error('party room: the stands did not load', e); }
+  // the stands stand on a raised sand terrace (1.5 m): faces show between and above the cabinets
+  const terr = new T.Mesh(new T.BoxGeometry(24, 1.5, 4.4), new T.MeshLambertMaterial({map: sand, color: 0xf3dfb0})); terr.position.set(0, 0.7, -9.2); live.add(terr);
   // the deck: real planks with gaps, an ellipse under the half circle and out to the lower edge, rope posts round its front
   const planks = [wood(0xb08a58), wood(0xa07a4c), wood(0xbf9a66)], RX = 8.8, RZ = 7.8, CZ = -3.0, step = 0.46, edge = wood(0x6a4524);
   const parts = {};
@@ -55,13 +58,12 @@ export async function dressParty({T, V, live, floor, high, HALL: H, place, loadO
   g.fillStyle = '#e8d9b0'; for (const x of [40, 1496]) g.fillRect(x - 16, 0, 32, 256);
   g.fillStyle = '#3a2410'; g.font = '900 190px "Space Grotesk", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PARTY ROOM', 768, 136, 1300);
   const bt = new T.CanvasTexture(cv); bt.colorSpace = T.SRGBColorSpace; const beam = new T.Mesh(new T.BoxGeometry(12.8, 1.4, 0.3), [wood(0x7a5230), wood(0x7a5230), wood(0x7a5230), wood(0x7a5230), new T.MeshLambertMaterial({map: bt}), wood(0x7a5230)]);
-  beam.position.set(0, 5.75, -7.2); live.add(beam);
+  beam.position.set(0, 5.95, -7.2); live.add(beam);
   // a warm lamp beside each cabinet: a post, a bulb and a soft glow
-  const bulbM = new T.MeshBasicMaterial({color: 0xfff0b8}), post = wood(0x5a3a1c), glowC = document.createElement('canvas'); glowC.width = glowC.height = 64; const gx = glowC.getContext('2d'), rg = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  rg.addColorStop(0, 'rgba(255,225,150,0.9)'); rg.addColorStop(1, 'rgba(255,225,150,0)'); gx.fillStyle = rg; gx.fillRect(0, 0, 64, 64); const glowT = new T.CanvasTexture(glowC);
+  const bulbM = new T.MeshBasicMaterial({color: 0xfff0b8}), post = wood(0x5a3a1c);
   for (const s of [...PLACED, ...MACHINES]) { const sd = Math.sign(s.x) || 1, d = s.cab.machine ? 1.3 : 1.25 + (s.h > 4 ? 1.5 : 0), x = s.x + Math.cos(s.yaw) * sd * d, z = s.z - Math.sin(s.yaw) * sd * d;
-    const p = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 2.4, 6), post); p.position.set(x, 1.4, z); const b = new T.Mesh(new T.SphereGeometry(0.17, 10, 8), bulbM); b.position.set(x, 2.7, z);
-    const gl = new T.Sprite(new T.SpriteMaterial({map: glowT, transparent: true, depthWrite: false, fog: false})); gl.scale.set(1.8, 1.8, 1); gl.position.set(x, 2.7, z); live.add(p, b, gl); }
+    const p = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 2.4, 6), post); p.position.set(x, 1.4, z); const b = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), bulbM); b.position.set(x, 2.7, z);
+live.add(p, b); }
   // the four sprouts beside the arch, waving
   const sp = [];
   SPROUTS.forEach((n, i) => loadOnce(new URL('../party/shared/models/lo/' + n + '.glb', import.meta.url).href).then((got) => { const s = i < 2 ? -1 : 1, o = stand(got.scene, 1.7, s * (1.9 + (i % 2) * 1.25), -3.7 + (i % 2) * 0.3, s * -0.25); o.userData.k = i; o.traverse((n) => { n.frustumCulled = false; n.layers.enable(0); }); live.add(o); sp.push(o); }).catch((e) => console.error('sprout', n, e)));

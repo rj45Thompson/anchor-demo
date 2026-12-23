@@ -54,7 +54,7 @@ const ZONED = SMALL ? null : zoned(HALL_LIST);
 export const WALK = ZONED ? ZONED.walk : PARTY ? {x: 4.2, zf: 0, slope: 0.9, z0: -4.3, z1: 6.5} : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
 export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
 export const START = PARTY ? {x: 0, z: -3.2, f: Math.PI} : ZONED ? {x: 1.05, z: -4.35, f: Math.PI} : {x: 0, z: 2.6, f: Math.PI};     // in the hall right before the featured cabinet, in reach of it and a metre off its middle and close to it (12-23: upright, the figure no longer covers the cabinet); in a small room inside the door
-export const HALL = PARTY ? {x: 16, back: -10, front: 12} : ZONED ? {x: +(ZONED.wall + 1.5).toFixed(2), back: -8.2, front: 22} : {x: 10.6, back: -6.6, front: 15};   // the walls
+export const HALL = PARTY ? {x: 60, back: -10, front: 14} : ZONED ? {x: +(ZONED.wall + 1.5).toFixed(2), back: -8.2, front: 22} : {x: 10.6, back: -6.6, front: 15};   // the walls
 const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.3, WING_STEP = 2.1, WING_FLARE = 0.27, WING_YAW = 0.64;
 
 const wingSlots = Math.max(0, Math.floor((6.5 - 0.8 - WING_Z) / WING_STEP) + 1);   // wing places whose front is still on the walk area
