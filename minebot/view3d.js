@@ -117,13 +117,13 @@ export function createView(canvas, opts = {}) {
     for (let ix = 0; ix < NX; ix++) for (let iz = izN0; iz < NZ; iz++) { const h = hh(ix, iz), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.05, iz * 0.05, 2) * 0.75 + vnoise(ix * 0.16, iz * 0.16, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) ground.set(ix, y, iz, y === h ? top : dark);
       if (veins.has(ix + ',' + iz) && h <= 1) { ground.clear(ix, h, iz); ore.set(ix, h, iz, hash(ix, iz, 5) > 0.45 ? 0x0d8ce6 : 0xf08c05); } }
     { const far = new Vox(), C2 = C * 2; for (let ix = 0; ix < NX / 2; ix++) for (let iz = 0; iz < Math.ceil(izN0 / 2); iz++) { const h = Math.round(hh(ix * 2, iz * 2) / 2), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.1, iz * 0.1, 2) * 0.75 + vnoise(ix * 0.32, iz * 0.32, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) far.set(ix, y, iz, y === h ? top : dark); }
-      const fm = solid(far, C2, 13, 0.025); fm.position.set(X0 * C, -C2 * 0.5 - C * 0.5, Z0 * C); scene.add(fm); }
-    const gm = solid(ground, C, 11, 0.025); gm.position.set(X0 * C, -C, Z0 * C); scene.add(gm); const om = lit(ore, C, 12); om.position.copy(gm.position); scene.add(om);
+      const fm = solid(far, C2, 13, 0.025); fm.position.set(X0 * C, -C2 * 0.5 - C * 0.5, Z0 * C); fm.userData.grp = 'terrain'; scene.add(fm); }
+    const gm = solid(ground, C, 11, 0.025); gm.position.set(X0 * C, -C, Z0 * C); gm.userData.grp = 'terrain'; scene.add(gm); const om = lit(ore, C, 12); om.userData.grp = 'terrain'; om.position.copy(gm.position); scene.add(om);
     const crs = new Vox(); const crystal = (x, z, h, a, b) => { const bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); for (let y = 0; y < h; y++) { const w = Math.max(0, Math.round((h - y) / 4)); crs.box(bx - w, y, bz - w, bx + w, y, bz + w, y % 3 === 0 ? b : a); } };
     crystal(-8.4, 4.8, 18, 0x0d8ce6, 0x66d9ff); crystal(-7.7, 5.1, 10, 0x0a74d0, 0x4cc8ff); crystal(8.6, 5.2, 14, 0xf08c05, 0xffd24d); crystal(9.3, 4.8, 8, 0xe07a00, 0xffc030);
-    scene.add(lit(crs, 0.1, 22)); glow(-8.3, 0.9, 4.9, 0x1fb8e8, 3, 0.4); glow(8.7, 0.7, 5.2, 0xe89a20, 2.6, 0.3); }
+    { const cm = lit(crs, 0.1, 22); cm.userData.grp = 'terrain'; scene.add(cm); } glow(-8.3, 0.9, 4.9, 0x1fb8e8, 3, 0.4); glow(8.7, 0.7, 5.2, 0xe89a20, 2.6, 0.3); }
 
-  { const bo = new Vox(); for (let i = 0; i < 90; i++) { const x = (hash(i, 31) - 0.5) * 17, z = (hash(i, 32) - 0.5) * 14; if (Math.abs(x) < 2.6 && Math.abs(z) < 2.2) continue; const sz = 1 + ((hash(i, 33) * 2) | 0), bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); bo.box(bx, 0, bz, bx + sz, sz - 1 + (hash(i, 34) > 0.6 ? 1 : 0), bz + sz, [0x7a5a6a, 0x946a5a, 0x6a4c60][i % 3]); } const bm = solid(bo, 0.1, 21, 0.09); bm.castShadow = false; scene.add(bm); }
+  { const bo = new Vox(); for (let i = 0; i < 90; i++) { const x = (hash(i, 31) - 0.5) * 17, z = (hash(i, 32) - 0.5) * 14; if (Math.abs(x) < 2.6 && Math.abs(z) < 2.2) continue; const sz = 1 + ((hash(i, 33) * 2) | 0), bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); bo.box(bx, 0, bz, bx + sz, sz - 1 + (hash(i, 34) > 0.6 ? 1 : 0), bz + sz, [0x7a5a6a, 0x946a5a, 0x6a4c60][i % 3]); } const bm = solid(bo, 0.1, 21, 0.09); bm.castShadow = false; bm.userData.grp = 'terrain'; scene.add(bm); }
   /* home base, turrets, ore, pirates, the bot: groups made on demand */
   const baseG = new THREE.Group(); { const [v, L] = domeVox(); baseG.add(solid(v, 0.12, 81, 0.03), lit(L, 0.12, 82)); baseG.scale.setScalar(0.62); glow(0, 0.9, 1.4, 0xffe6a0, 2.4, 0.45, baseG); scene.add(baseG); }
   const baseLight = new THREE.PointLight(0xffd9a0, 2.6, 6); scene.add(baseLight);
@@ -131,6 +131,9 @@ export function createView(canvas, opts = {}) {
   const oreDummy = new THREE.Object3D(), oreCount = [0, 0, 0, 0, 0, 0];
   const pirMap = new Map(), turMap = new Map();
   const mats = { pirate: null };
+  // soft round shadows under everything that stands on the ground: one instanced draw, used when the real shadow map is switched off on a slow phone
+  const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.6)'], [0.55, 'rgba(0,0,0,.32)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, fog: false }), 32);
+  blobs.frustumCulled = false; blobs.count = 0; blobs.visible = false; blobs.renderOrder = 1; scene.add(blobs); const blobD = new THREE.Object3D();
   const mk = (parts, size, seed) => { const g = new THREE.Group(); for (const [v, kind] of parts) { const m = kind === 'lit' ? lit(v, size, seed) : solid(v, size, seed); g.add(m); } return g; };
 
   /* the bot */
@@ -187,7 +190,7 @@ export function createView(canvas, opts = {}) {
     get rot() { return rot; },
     resize(w, h, dpr, r) { sw = w; sh = h; rot = r; dprIn = dpr; this.setQuality(ql); },
     get quality() { return ql; },
-    setQuality(n) { ql = n; sun.castShadow = n < 2; R.setPixelRatio(Math.min(dprIn, [1.75, 1.25, 1.25, 1, 0.75][n])); R.setSize(sw, sh, false); frame(); },
+    setQuality(n) { ql = n; sun.castShadow = n < 2; blobs.visible = n >= 2; R.setPixelRatio(Math.min(dprIn, [1.75, 1.25, 1.25, 1, 0.75][n])); R.setSize(sw, sh, false); frame(); },
     project(x, y, hgt = 0) { tmp.copy(pos(x, y, hgt)).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     pxPerUnit() { const a = this.project(FW / 2, FH / 2), b = this.project(FW / 2 + 40, FH / 2); return Math.max(0.4, Math.hypot(a[0] - b[0], a[1] - b[1]) / 40); },
     botScreen() { const p = bot.root.position, v = new THREE.Vector3(p.x, p.y + 0.6, p.z).project(cam); return [(v.x + 1) / 2 * sw, (1 - v.y) / 2 * sh]; },
@@ -218,7 +221,7 @@ export function createView(canvas, opts = {}) {
       if (g.userData.px == null) { g.userData.px = pp.x; g.userData.pz = pp.z; }
       g.userData.px = smooth(g.userData.px, pp.x, dt, 16); g.userData.pz = smooth(g.userData.pz, pp.z, dt, 16);
       g.position.set(g.userData.px, 0.55 + Math.sin(T * 3 + p.x) * 0.06, g.userData.pz); const yaw = Math.atan2(-(tp.z - pp.z), tp.x - pp.x); g.rotation.y = smooth(g.rotation.y, g.rotation.y + wrap(yaw - g.rotation.y), dt, 8); g.rotation.z = Math.sin(T * 2 + p.y) * 0.05; g.scale.setScalar(p.armour ? 1.15 : 1); }
-    for (const [p, g] of pirMap) if (!ps.has(p)) { scene.remove(g); pirMap.delete(p); }
+    for (const [p, g] of pirMap) { if (!ps.has(p)) { scene.remove(g); pirMap.delete(p); } else g.visible = view.dbg.enemies; }
     // -- turrets
     const ts = new Set(w.turrets);
     for (const t of w.turrets) { let g = turMap.get(t); if (!g || g.userData.up !== !!t.up) { if (g) scene.remove(g); const [v, h, L] = turretVox(!!t.up); g = new THREE.Group(); const base = solid(v, 0.09, 31); base.position.set(-3.5 * 0.09, 0, -3.5 * 0.09); const head = new THREE.Group(), hm = solid(h, 0.09, 32), hl = lit(L, 0.09, 33); hm.position.set(-2.5 * 0.09, 0, -2.5 * 0.09); hl.position.copy(hm.position); head.add(hm, hl); head.position.y = 0.3; g.add(base, head); g.userData = { up: !!t.up, head }; scene.add(g); turMap.set(t, g); const p = pos(t.x, t.y); g.position.set(p.x, 0, p.z); }
@@ -272,6 +275,13 @@ export function createView(canvas, opts = {}) {
     // sparks at the drill tip while mining
     sparks.visible = st.mine > 0.5; if (sparks.visible) { bot.tip.getWorldPosition(sparks.position); sparks.rotation.y += dt * 9; sparks.scale.setScalar(0.7 + Math.random() * 0.5); }
     if (rot) follow.z += (Math.max(-3.2, Math.min(3.2, st.z * 0.6)) - follow.z) * (1 - Math.exp(-1.6 * dt)); else follow.x += (Math.max(-2.6, Math.min(2.6, st.x * 0.45)) - follow.x) * (1 - Math.exp(-1.6 * dt));
+    if (blobs.visible) {   // soft shadows: the bot, the pirates and the turrets
+      let n = 0; const put = (x, z, sx, sz) => { if (n >= 32) return; blobD.position.set(x, 0.025, z); blobD.scale.set(sx, 1, sz); blobD.updateMatrix(); blobs.setMatrixAt(n++, blobD.matrix); };
+      put(st.x, st.z, 2.1, 1.8);
+      for (const g of pirMap.values()) put(g.position.x, g.position.z, 1.15, 0.9);
+      for (const g of turMap.values()) put(g.position.x, g.position.z, 1.0, 1.0);
+      blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
+    }
     if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
   };
 
@@ -298,6 +308,16 @@ export function createView(canvas, opts = {}) {
     for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) { sg.visible = true; sg.position.set(0, -50, 0); }
     R.compile(scene, cam); R.render(scene, cam);
     for (const o of tmpObjs) scene.remove(o); for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) sg.visible = false;
+  };
+  view.dbg = { enemies: true };   // measuring only: hide a group and read the frame time
+  view.hide = function (what, on) {
+    const vis = !on;
+    if (what === 'terrain') scene.traverse((o) => { if (o.userData.grp === 'terrain') o.visible = vis; });
+    else if (what === 'sprites') scene.traverse((o) => { if (o.isSprite) o.material.visible = vis; });
+    else if (what === 'bot') bot.root.visible = vis;
+    else if (what === 'enemies') view.dbg.enemies = vis;
+    else if (what === 'lights') scene.traverse((o) => { if (o.isPointLight || o.isSpotLight) o.visible = vis; });
+    else if (what === 'sky') planetG.visible = vis;
   };
   view.bot = bot; view.scene = scene; view.camera = cam; view.renderer = R;
   return view;
