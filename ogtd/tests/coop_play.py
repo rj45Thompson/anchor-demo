@@ -68,7 +68,7 @@ with coop() as pg:
     pg.evaluate("__coop.press(3,0)");pg.wait_for_timeout(300)   # the screen seat builds too, through the same queue the buttons use
     ts=pg.evaluate("__coop.c.g.towers.length");ok('every seat builds at its own square: 4 towers on the shared map',ts==4,ts)
     ok('owners are seats 0,1,2,3',sorted(pg.evaluate("Object.values(__coop.c.owner)"))==[0,1,2,3])
-    g1=pg.evaluate("__coop.c.g.gold");ok('one shared pool paid for all four',g1<g0 and abs((g0-g1)-sum(pg.evaluate("__coop.c.g.towers.map(t=>t.invested)")))<1e-6,(g0,g1))
+    g1=pg.evaluate("__coop.c.g.gold");ok('one shared pool paid for all four (seats 2-4 each added 75 gold with their first build)',g1<g0+225 and abs((g0-g1)-(sum(pg.evaluate("__coop.c.g.towers.map(t=>t.invested)"))-225))<1e-6,(g0,g1))
     ok('the HUD gold is the shared pool',pg.inner_text('#cstats .gold b').replace(',','')==str(int(g1)),pg.inner_text('#cstats .gold b'))
     # a stick moves only its own seat
     before=pg.evaluate("__coop.pilots.map(p=>[p.cx,p.cy])")

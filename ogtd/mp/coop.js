@@ -118,7 +118,7 @@ function lobby() {
   }
   right.append(sx);
   if (screenSeat() < 0 && seats.length < MAX_SEATS) { const j = btn('Join with keys or touch', () => claim({ kind: 'screen' })); j.id = 'bJoinScreen'; right.append(j); }
-  right.append(el('p', 'lnote pad', `Gamepad: press A to join. Press Start to play alone. Each extra player adds ${EXTRA.gold} gold and ${EXTRA.picks} element pick.`));
+  right.append(el('p', 'lnote pad', `Gamepad: press A to join. Press Start to play alone. Each extra player adds ${EXTRA.gold} gold and ${EXTRA.picks} element pick when they first build.`));
   if (shortWait) { const w = el('p', 'lnote wait', 'Phones: scan the square. Starting in <b id="shortLeft">10</b> s, or press A, Enter or Start now.'); right.append(w); }
   else { const opt = el('div', 'optline'); for (const [k, l, it] of OPTION_CYCLES) opt.append(cycleBtn(k, l, it)); right.append(opt); }
   body.append(left, right); p.append(body);

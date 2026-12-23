@@ -5,7 +5,9 @@
 import * as S from './sim.js';
 
 export const MAX_SEATS = 4;
-// Ours, not the source's: each extra player brings some starting gold and an element pick, so nobody opens with nothing to do.
+// Ours, not the source's: each extra player brings some gold and an element pick, so nobody opens with nothing to do. It arrives when that seat FIRST BUILDS,
+// upgrades or sells (the first seat to act brings nothing, it is the solo game): a seat that only sits there adds no gold and no picks, so nobody can open
+// four seats, leave three idle and play the one that builds with a bigger purse than a solo player.
 export const EXTRA = { gold: 75, picks: 1 };
 
 const fail = (why) => ({ ok: false, why });
@@ -14,8 +16,7 @@ export function newCoop(opts = {}) {
   const n = Math.max(1, Math.min(MAX_SEATS, Math.floor(Number(opts.players) || 1)));
   const o = { mode: 'classic', diff: 'normal', express: false, seed: 1, ...opts, players: n };
   const g = S.newGame({ mode: o.mode, diff: o.diff, express: o.express, seed: o.seed, players: n, source: !!o.source, waves: o.waves, short: !!o.short });
-  g.gold += EXTRA.gold * (n - 1); g.picks += EXTRA.picks * (n - 1);
-  return { v: 1, kind: 'coop', opts: o, n, g, t: 0, over: null, owner: {}, last: Array.from({ length: n }, () => 0), stat: Array.from({ length: n }, () => ({ built: 0, upgraded: 0, sold: 0 })) };
+  return { v: 1, kind: 'coop', opts: o, n, g, t: 0, over: null, owner: {}, acted: [], last: Array.from({ length: n }, () => 0), stat: Array.from({ length: n }, () => ({ built: 0, upgraded: 0, sold: 0 })) };
 }
 
 // A seat that has not built, upgraded, sold or picked for ACTIVE_FOR seconds does not make the next wave bigger: an idle player never sinks the group.
@@ -39,6 +40,10 @@ export function coopCommand(c, seat, cmd) {
   const r = S.command(c.g, cmd);
   if (!r.ok) return r;
   if (cmd.c === 'build' || cmd.c === 'upgrade' || cmd.c === 'sell' || cmd.c === 'pick' || cmd.c === 'swap' || cmd.c === 'call') c.last[seat] = c.t;
+  if ((cmd.c === 'build' || cmd.c === 'upgrade' || cmd.c === 'sell') && !c.acted.includes(seat)) {      // this seat's first real action: its share of gold and picks joins the pool
+    c.acted.push(seat);
+    if (c.acted.length > 1) { S.addGold(c.g, EXTRA.gold); c.g.picks += EXTRA.picks; }
+  }
   const st = c.stat[seat];
   if (cmd.c === 'build') { c.owner[r.id] = seat; st.built++; }
   else if (cmd.c === 'upgrade') st.upgraded++;

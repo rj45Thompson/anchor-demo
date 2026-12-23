@@ -690,7 +690,7 @@ export class View {
 
   // little gold stars: a positive pop for coins, finished builds and a cleared wave (drawn on the overlay, fading as they rise)
   sparkles(x, y, n, spread, now = performance.now()) {
-    if ((this.sparkCount || 0) > (touch ? 24 : 70)) return;          // capped (and half as many on a phone) so a big wave never costs frame time
+    if (this.noSparkles || (this.sparkCount || 0) > (touch ? 24 : 70)) return;          // capped (and half as many on a phone) so a big wave never costs frame time
     if (touch) n = Math.max(1, Math.ceil(n / 2));
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (x + y) * 0.01; this.fx.push({ k: 'spark', x: x + Math.cos(a) * spread * 0.5, y: y + Math.sin(a) * spread * 0.5, dx: Math.cos(a) * 16, dy: -10 - (i % 3) * 5, sz: 7 + (i % 3) * 3, t: now + (i % 4) * 40, life: 650 }); }
     if (this.fx.length > 260) this.fx.splice(0, this.fx.length - 260);

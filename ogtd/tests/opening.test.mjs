@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
-import { newCoop } from '../rules/coop.js';
+import { newCoop, coopCommand } from '../rules/coop.js';
 
 test('OPEN-01 autoPick takes the first element at once and leaves nothing to choose', () => {
   const g = S.newGame(); assert.equal(g.picks, 1);
@@ -17,9 +17,11 @@ test('OPEN-02 swap changes the pick (and only the pick) until the first tower is
   assert.ok(S.command(g, { c: 'build', type: 'ARCHER', cx: 2, cy: 5 }).ok);
   assert.equal(S.command(g, { c: 'swap', el: 'earth' }).ok, false, 'too late once a tower stands'); assert.equal(g.elem.water, 1);
 });
-test('OPEN-03 co-op: extra seats keep their extra picks after the auto pick', () => {
+test('OPEN-03 co-op: the auto pick takes the table\'s one pick; the extra seats bring theirs when they first build', () => {
   const c = newCoop({ players: 3 }); S.autoPick(c.g, 'fire');
-  assert.equal(c.g.picks, 2); assert.equal(c.g.elem.fire, 1);
+  assert.equal(c.g.picks, 0); assert.equal(c.g.elem.fire, 1);
+  coopCommand(c, 0, { c: 'build', type: 'ARCHER', cx: 2, cy: 5 }); coopCommand(c, 1, { c: 'build', type: 'ARCHER', cx: 3, cy: 5 });
+  assert.equal(c.g.picks, 1);
 });
 test('OPEN-04 a swap that cannot be done changes nothing', () => {
   const g = S.newGame(); S.autoPick(g, 'fire'); const before = JSON.stringify([g.elem, g.picks, g.picksUsed, g.auto]);
@@ -82,4 +84,46 @@ test('GROUP-03 a wave for 4 seats with one active is the size of a 1-seat wave',
   c.g.activeSeats = activeSeats(c); S.step(c.g);
   const solo = S.newGame({ players: 1 }); solo.wave = 11; solo.phase = 'break'; solo.timer = 0; S.step(solo);
   assert.equal(c.g.live[12].queue.length, solo.live[12].queue.length);
+});
+
+// ---- cheating with idle helpers, and coming back
+import { EXTRA } from '../rules/coop.js';
+test('GROUP-04 one builder with three idle seats gets a solo game: the same purse, picks and wave size as a solo player', () => {
+  const lone = nc({ players: 4, seed: 5 }), solo = nc({ players: 1, seed: 5 });
+  assert.equal(lone.g.gold, solo.g.gold); assert.equal(lone.g.picks, solo.g.picks);
+  assert.ok(cc(lone, 0, { c: 'build', type: 'ARCHER', cx: 2, cy: 5 }).ok); assert.ok(cc(solo, 0, { c: 'build', type: 'ARCHER', cx: 2, cy: 5 }).ok);
+  for (let i = 0; i < 90 * S.HZ; i++) { sc(lone); sc(solo); lone.g.events.length = solo.g.events.length = 0; }
+  assert.equal(lone.g.gold, solo.g.gold, 'the same gold after 90 s'); assert.equal(lone.g.picks, solo.g.picks);
+  assert.equal(activeSeats(lone), 1);
+  for (const c of [lone, solo]) { c.g.wave = 11; c.g.phase = 'break'; c.g.timer = 0; S.step(c.g); }
+  assert.equal(lone.g.live[12].queue.length, solo.g.live[12].queue.length, 'the wave is a solo wave');
+  assert.deepEqual(lone.g.live[12].queue.map((q) => q.hp), solo.g.live[12].queue.map((q) => q.hp));
+});
+test('GROUP-05 gold and picks join the pool only with a seat\'s first build/upgrade/sell: calling the wave or a failed build brings nothing', () => {
+  const c = nc({ players: 4, seed: 5 });
+  const gold0 = c.g.gold, picks0 = c.g.picks;
+  assert.equal(cc(c, 1, { c: 'call' }).ok, true);                                             // calling the wave is not a build
+  assert.equal(cc(c, 2, { c: 'build', type: 'ARCHER', cx: 1, cy: 0 }).ok, false);            // the portal is on the road: refused
+  assert.equal(cc(c, 3, { c: 'build', type: 'NOPE', cx: 5, cy: 5 }).ok, false);
+  assert.ok(c.g.gold <= gold0 && c.g.picks === picks0, [c.g.gold, c.g.picks].join());
+  assert.ok(cc(c, 0, { c: 'build', type: 'ARCHER', cx: 2, cy: 5 }).ok); assert.equal(c.g.gold, gold0 - 100, 'the first seat to act brings nothing');
+  assert.ok(cc(c, 1, { c: 'build', type: 'ARCHER', cx: 3, cy: 5 }).ok); assert.equal(c.g.gold, gold0 - 200 + EXTRA.gold);
+  assert.equal(cc(c, 1, { c: 'build', type: 'ARCHER', cx: 2, cy: 4 }).ok, true); assert.equal(c.g.gold, gold0 - 300 + EXTRA.gold, 'the second build of the same seat brings nothing more');
+});
+test('GROUP-06 a seat that becomes active in the middle of a wave changes nothing about that wave: it counts from the NEXT wave', () => {
+  const c = nc({ players: 4, seed: 5 }); c.g.lives = c.g.startLives = 9999;
+  for (let i = 0; i < 70 * S.HZ; i++) { sc(c); c.g.events.length = 0; }
+  assert.equal(activeSeats(c), 1);
+  c.g.wave = 11; c.g.phase = 'break'; c.g.timer = 0; sc(c);
+  const w = c.g.live[12], size = w.queue.length, hps = w.queue.map((q) => q.hp).join();
+  for (let i = 0; i < 6 * S.HZ; i++) sc(c);
+  assert.ok(cc(c, 1, { c: 'build', type: 'ARCHER', cx: 3, cy: 5 }).ok); assert.ok(cc(c, 2, { c: 'build', type: 'ARCHER', cx: 2, cy: 4 }).ok); assert.ok(cc(c, 3, { c: 'build', type: 'ARCHER', cx: 3, cy: 4 }).ok);
+  sc(c); assert.equal(activeSeats(c), 3, 'three seats have acted within a minute');
+  assert.equal(w.queue.length, size); assert.equal(w.queue.map((q) => q.hp).join(), hps, 'the wave already spawning is untouched');
+  assert.equal(c.g.live[12], w);
+  for (let i = 0; i < 30 * S.HZ; i++) { sc(c); c.g.events.length = 0; }
+  const spawned = c.g.live[12] ? c.g.live[12].spawned : size; assert.ok(spawned <= size);
+  c.g.wave = 12; c.g.phase = 'break'; c.g.timer = 0; sc(c);
+  const one = nc({ players: 1, seed: 5 }); one.g.wave = 12; one.g.phase = 'break'; one.g.timer = 0; S.step(one.g);
+  assert.ok(c.g.live[13].queue.length > one.g.live[13].queue.length * 1.2, `the next wave counts the three active seats (${c.g.live[13].queue.length} vs solo ${one.g.live[13].queue.length})`);
 });
