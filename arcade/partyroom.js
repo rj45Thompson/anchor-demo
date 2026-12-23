@@ -3,6 +3,7 @@
 // with its rope posts, the plank arch and the four sprouts). Loaded only when this room is open (hall.js imports it on demand), about 1.3 MB.
 import {PLACED, MACHINES} from './places.js';
 import {dressBeach} from '../party/dressbeach.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const VOL = (p) => new URL('../volley/' + p, import.meta.url).href;
 const SPROUTS = ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green'];
@@ -66,9 +67,15 @@ export async function dressParty({T, V, live, floor, high, HALL: H, place, loadO
 live.add(p, b); }
   // the four sprouts beside the arch, waving
   const sp = [];
-  SPROUTS.forEach((n, i) => loadOnce(new URL('../party/shared/models/lo/' + n + '.glb', import.meta.url).href).then((got) => { const s = i < 2 ? -1 : 1, o = stand(got.scene, 1.7, s * (1.9 + (i % 2) * 1.25), -3.7 + (i % 2) * 0.3, s * -0.25); o.userData.k = i; o.traverse((n) => { n.frustumCulled = false; n.layers.enable(0); }); live.add(o); sp.push(o); }).catch((e) => console.error('sprout', n, e)));
+  const mixers = [];   // the sprouts are rigged: a skeleton-aware clone and their own cheer clip (a plain clone leaves the skeleton on the original bones)
+  SPROUTS.forEach((n, i) => loadOnce(new URL('../party/shared/models/lo/' + n + '.glb', import.meta.url).href).then((got) => {
+    const o = SkeletonUtils.clone(got.scene), b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), k = 1.7 / (sz.y || 1), w = new T.Group(), sd = i < 2 ? -1 : 1;
+    o.scale.setScalar(k); o.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k); w.add(o);
+    w.position.set(sd * (1.9 + (i % 2) * 1.25), 0.2, -3.7 + (i % 2) * 0.3); w.rotation.y = sd * -0.25; live.add(w);
+    const mx = new T.AnimationMixer(o), clip = (got.animations || []).find((c) => c.name === 'cheer'); if (clip) mx.clipAction(clip).play(); mixers.push(mx);
+  }).catch((e) => console.error('sprout', n, e)));
   let last = 0;
   return (t) => { const dt = Math.min(0.1, t - last); last = t; ticks.forEach((f) => f(t, dt));
     wd.forEach((q, i) => { const o = tmp; o.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z); o.scale.set(cell, 1.4, cell); o.updateMatrix(); water.setMatrixAt(i, o.matrix); }); water.instanceMatrix.needsUpdate = true;
-    sp.forEach((o) => { o.rotation.z = Math.sin(t * 3 + o.userData.k * 1.7) * 0.12; o.position.y = Math.abs(Math.sin(t * 3 + o.userData.k * 1.7)) * 0.12 + 0.2; }); };
+    mixers.forEach((m) => m.update(dt)); };
 }
