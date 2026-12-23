@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kit demo: Dot Dash</title>
+<script src="../../audio/hidden.js"></script>
+<script type="module">
+import { createGame } from '../index.js'; import { rules } from './rules.js'; import { beep } from '../../audio/arcade/api.js';
+const KEYS = ['Space', 'Enter', 'KeyB', 'KeyM'];
+createGame({ id: 'kit-demo', title: 'DOT DASH', rules, help: 'GRAB THE DOT FIRST: SPACE OR TAP',
+  controls: { read: (seat, io) => ({ grab: io.keys.has(KEYS[seat]) || (seat === 0 && io.pointer.pressed) }) },
+  audio: { on: (ev) => { if (ev.type === 'grab') beep(520 + ev.seat * 120, 0.08, 'square', 0.05); } },
+  view: { draw(g, s, c) { g.fillStyle = '#1a140e'; g.fillRect(0, 0, c.w, c.h); if (s.dot.live) { g.fillStyle = '#fff2a0'; g.fillRect(s.dot.x * (c.w - 60) + 10, s.dot.y * (c.h - 60) + 10, 40, 40); }
+    g.fillStyle = '#fff2a0'; g.font = '28px Impact'; s.score.forEach((v, i) => g.fillText((i ? 'P' + (i + 1) : 'P1') + ': ' + v, 20, 40 + i * 32)); } } });
+</script>
