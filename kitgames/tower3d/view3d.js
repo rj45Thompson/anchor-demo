@@ -2,6 +2,7 @@
 import { createStage, CH } from './stage.js';
 import { topX, stable, HOLD_Y } from '../tower/rules.js';
 const KIND = ['wood', 'steel', 'stone', 'ice'], vr = (i, k) => (((i + 1) * 2654435761 + k * 40503) >>> 0) / 4294967296;
+const gasp = { on: false, t: -9 };
 let S = null, hud = null, last = null, t = 0, lever = 0, perfect = null, bodies = [], splashes = [], menuHide = false;
 const wy = (i) => 0.7 + (i + 0.5) * CH;                               // world y of the centre of crate i
 function makeHud() {
@@ -43,9 +44,11 @@ export function draw(g, s, ctx) {
     if (inSea && b.y < 0.2 && !b.hit) { b.hit = true; S.burst(b.x, 0.3, b.z, 22, { color: 0xbff3ee, speed: 3.6, up: 6, grav: 12, life: 1.1, size: 0.22 }); S.shake(0.4); }
     if (b.y < floor) { b.y = floor; if (b.vy < -3 && !inSea) { S.burst(b.x, floor, b.z, 9, { speed: 3, up: 2, life: 0.8 }); S.shake(0.25); } b.vy *= inSea ? 0.1 : -0.3; b.vx *= 0.7; b.vz *= 0.7; b.wx *= 0.6; b.wy *= 0.6; b.wz *= 0.6; if (inSea) b.sunk += d; }
     b.m.position.set(b.x, b.y, b.z); b.m.visible = b.sunk < 1.6; }
-  const top = s.topple ? 0.7 + CH * Math.max(1, have.length) : topW;
-  S.follow(top, handW, dt, {}); S.drv.g.visible = true;
-  S.frame(t, dt, { headY, lookX: Math.max(-1, Math.min(1, (topX(s) - h.x))), lever });
+  let top = s.topple ? 0.7 + CH * Math.max(1, have.length) : topW, hy = handW, sk = 0;
+  if (s.topple && bodies.length) { const live = bodies.filter((b) => b.sunk < 1.2), my = live.length ? live.reduce((a, b) => a + b.y, 0) / live.length : 1.5; top = Math.max(2.2, my + 1.5); hy = top + 1.2; sk = Math.min(0.5, 0.12 * live.filter((b) => b.y < 2.5).length); }   // the camera follows the falling crates down and shakes when they land
+  S.follow(top, hy, dt, { shake: sk }); S.drv.g.visible = true;
+  S.frame(t, dt, { headY, lookX: Math.max(-1, Math.min(1, (topX(s) - h.x))), lever, crates: n - 1 });
+  const wob = Math.abs(lean); if (n > 8 && wob > 0.75 && !gasp.on && t - gasp.t > 4 && !s.topple) { gasp.on = true; gasp.t = t; window.__sfx?.gasp(); } if (wob < 0.45) gasp.on = false; window.__sfx?.wind(Math.min(1, (n - 1) / 28));
   // hud
   if (!menu) { hud.score.textContent = s.score.reduce((a, b) => a + b, 0); hud.cap.textContent = n - 1 + ' CRATES'; const hh = Array.from({ length: 3 }, (_, i) => HAT(i < s.helmets)).join(''); if (hud.hats.dataset.v !== hh) { hud.hats.innerHTML = hh; hud.hats.dataset.v = hh; }
     if (perfect) { perfect.t += dt; const u = perfect.t / 1.1; hud.pop.style.opacity = u < 1 ? Math.min(1, (1 - u) * 2.4) : 0; hud.pop.style.transform = `translateY(${-u * 40}px) scale(${1 + Math.max(0, 0.3 - perfect.t) * 2})`; hud.pop.innerHTML = (perfect.combo > 1 ? 'x' + perfect.combo : 'PERFECT') + (perfect.combo > 1 ? '<small>PERFECT</small>' : ''); if (u >= 1) perfect = null; } else hud.pop.style.opacity = 0; }

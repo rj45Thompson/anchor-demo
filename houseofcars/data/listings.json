@@ -4,14 +4,14 @@
  "cars": [
   {
    "display": {
-    "value": "2018 Bentley Flying Spur V8",
+    "value": "2018 Norden Fleetwind V8",
     "kind": "DERIVED",
     "src": "DERIVED year, make, model and the trim up to its body style (from the listing name)"
    },
    "key": "bentley_flying_spur_2018",
    "url": "https://www.houseofcars.com/inventory/Used-2018-Bentley-Flying_Spur-V8-SCBET9ZA8JC066912/",
    "name": {
-    "value": "2018 Bentley Flying Spur V8 V8 Sedan Twin Turbo Premium Unleaded V-8 4.0 L/244",
+    "value": "2018 Norden Fleetwind V8 V8 Sedan",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2018-Bentley-Flying_Spur-V8-SCBET9ZA8JC066912/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -21,17 +21,17 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2018-Bentley-Flying_Spur-V8-SCBET9ZA8JC066912/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "make": {
-    "value": "Bentley",
+    "value": "Norden",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2018-Bentley-Flying_Spur-V8-SCBET9ZA8JC066912/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model": {
-    "value": "Flying Spur",
+    "value": "Fleetwind",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2018-Bentley-Flying_Spur-V8-SCBET9ZA8JC066912/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model_as_listed": {
-    "value": "Flying Spur",
+    "value": "Fleetwind",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2018-Bentley-Flying_Spur-V8-SCBET9ZA8JC066912/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -101,14 +101,14 @@
   },
   {
    "display": {
-    "value": "2017 Rolls-Royce Wraith",
+    "value": "2017 Valmont Tempest",
     "kind": "DERIVED",
     "src": "DERIVED year, make, model and the trim up to its body style (from the listing name)"
    },
    "key": "rolls_royce_wraith_2017",
    "url": "https://www.houseofcars.com/inventory/Used-2017-Rolls--Royce-Wraith-SCA665C58HUX86865/",
    "name": {
-    "value": "2017 Rolls-Royce Wraith Coupe Twin Turbo Premium Unleaded V-12 6.6 L/402",
+    "value": "2017 Valmont Tempest",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2017-Rolls--Royce-Wraith-SCA665C58HUX86865/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -118,17 +118,17 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2017-Rolls--Royce-Wraith-SCA665C58HUX86865/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "make": {
-    "value": "Rolls-Royce",
+    "value": "Valmont",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2017-Rolls--Royce-Wraith-SCA665C58HUX86865/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model": {
-    "value": "Wraith",
+    "value": "Tempest",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2017-Rolls--Royce-Wraith-SCA665C58HUX86865/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model_as_listed": {
-    "value": "Wraith",
+    "value": "Tempest",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2017-Rolls--Royce-Wraith-SCA665C58HUX86865/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -198,14 +198,14 @@
   },
   {
    "display": {
-    "value": "2014 Rolls-Royce Ghost",
+    "value": "2014 Valmont Sovereign",
     "kind": "DERIVED",
     "src": "DERIVED year, make, model and the trim up to its body style (from the listing name)"
    },
    "key": "rolls_royce_ghost_2014",
    "url": "https://www.houseofcars.com/inventory/Used-2014-Rolls--Royce-Ghost-SCA664S59EUX52456/",
    "name": {
-    "value": "2014 Rolls-Royce Ghost 4dr Sdn Twin Turbo Premium Unleaded V-12 6.6 L/402",
+    "value": "2014 Valmont Sovereign",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2014-Rolls--Royce-Ghost-SCA664S59EUX52456/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -215,17 +215,17 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2014-Rolls--Royce-Ghost-SCA664S59EUX52456/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "make": {
-    "value": "Rolls-Royce",
+    "value": "Valmont",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2014-Rolls--Royce-Ghost-SCA664S59EUX52456/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model": {
-    "value": "Ghost",
+    "value": "Sovereign",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2014-Rolls--Royce-Ghost-SCA664S59EUX52456/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model_as_listed": {
-    "value": "Ghost",
+    "value": "Sovereign",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2014-Rolls--Royce-Ghost-SCA664S59EUX52456/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -296,14 +296,14 @@
   },
   {
    "display": {
-    "value": "2021 Mercedes-Benz E-Class AMG E 63 S 4MATIC+",
+    "value": "2021 Stellan Apex S",
     "kind": "DERIVED",
     "src": "DERIVED year, make, model and the trim up to its body style (from the listing name)"
    },
    "key": "mercedes_amg_e63s_2021",
    "url": "https://www.houseofcars.com/inventory/Used-2021-Mercedes--Benz-E--Class-AMG_E_63_S-W1KZF8KB5MA954803/",
    "name": {
-    "value": "2021 Mercedes-Benz E-Class AMG E 63 S AMG E 63 S 4MATIC+ Sedan Twin Turbo Premium Gasoline V-8 4.0 L/243",
+    "value": "2021 Stellan Apex S Sedan",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2021-Mercedes--Benz-E--Class-AMG_E_63_S-W1KZF8KB5MA954803/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -313,17 +313,17 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2021-Mercedes--Benz-E--Class-AMG_E_63_S-W1KZF8KB5MA954803/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "make": {
-    "value": "Mercedes-Benz",
+    "value": "Stellan",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2021-Mercedes--Benz-E--Class-AMG_E_63_S-W1KZF8KB5MA954803/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model": {
-    "value": "E-Class",
+    "value": "Apex S",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2021-Mercedes--Benz-E--Class-AMG_E_63_S-W1KZF8KB5MA954803/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model_as_listed": {
-    "value": "E-Class",
+    "value": "Apex S",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2021-Mercedes--Benz-E--Class-AMG_E_63_S-W1KZF8KB5MA954803/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -376,7 +376,7 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2021-Mercedes--Benz-E--Class-AMG_E_63_S-W1KZF8KB5MA954803/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "trim": {
-    "value": "AMG E 63 S 4MATIC+ Sedan",
+    "value": "Apex S Sedan",
     "kind": "DERIVED",
     "src": "DERIVED from the listing name \"2021 Mercedes-Benz E-Class AMG E 63 S AMG E 63 S 4MATIC+ Sedan Twin Turbo Premium Gasoline V-8 4.0 L/243\" (year, make, model, engine and **tags** removed)"
    },
@@ -393,14 +393,14 @@
   },
   {
    "display": {
-    "value": "2016 BMW i8",
+    "value": "2016 Aurion Volt GT",
     "kind": "DERIVED",
     "src": "DERIVED year, make, model and the trim up to its body style (from the listing name)"
    },
    "key": "bmw_i8_2016",
    "url": "https://www.houseofcars.com/inventory/Used-2016-BMW-i8_%2A%2ASUPER_LOW_KM%27S%2A%2A-WBY2Z2C56GV675977/",
    "name": {
-    "value": "2016 BMW i8 **SUPER LOW KM'S** 2dr Cpe Intercooled Turbo Gas/Electric I-3 1.5 L/91",
+    "value": "2016 Aurion Volt GT Coupe",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2016-BMW-i8_%2A%2ASUPER_LOW_KM%27S%2A%2A-WBY2Z2C56GV675977/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -410,17 +410,17 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2016-BMW-i8_%2A%2ASUPER_LOW_KM%27S%2A%2A-WBY2Z2C56GV675977/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "make": {
-    "value": "BMW",
+    "value": "Aurion",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2016-BMW-i8_%2A%2ASUPER_LOW_KM%27S%2A%2A-WBY2Z2C56GV675977/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model": {
-    "value": "i8",
+    "value": "Volt GT",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2016-BMW-i8_%2A%2ASUPER_LOW_KM%27S%2A%2A-WBY2Z2C56GV675977/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model_as_listed": {
-    "value": "i8 **SUPER LOW KM'S**",
+    "value": "Volt GT",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2016-BMW-i8_%2A%2ASUPER_LOW_KM%27S%2A%2A-WBY2Z2C56GV675977/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -473,7 +473,7 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2016-BMW-i8_%2A%2ASUPER_LOW_KM%27S%2A%2A-WBY2Z2C56GV675977/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "trim": {
-    "value": "2dr Cpe",
+    "value": "GT Coupe",
     "kind": "DERIVED",
     "src": "DERIVED from the listing name \"2016 BMW i8 **SUPER LOW KM'S** 2dr Cpe Intercooled Turbo Gas/Electric I-3 1.5 L/91\" (year, make, model, engine and **tags** removed)"
    },
@@ -490,14 +490,14 @@
   },
   {
    "display": {
-    "value": "2012 Porsche 911 Carrera 4",
+    "value": "2012 Kessel R4",
     "kind": "DERIVED",
     "src": "DERIVED year, make, model and the trim up to its body style (from the listing name)"
    },
    "key": "porsche_911_c4_2012",
    "url": "https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/",
    "name": {
-    "value": "2012 Porsche 911 Carrera 4 2dr Cpe Carrera 4 Gas Flat 6 3.6L/221",
+    "value": "2012 Kessel R4 Coupe",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -507,17 +507,17 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "make": {
-    "value": "Porsche",
+    "value": "Kessel",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model": {
-    "value": "911",
+    "value": "R4",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "model_as_listed": {
-    "value": "911",
+    "value": "R4",
     "kind": "READ",
     "src": "READ https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
@@ -571,7 +571,7 @@
     "src": "READ https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/ (schema.org Car, read 2026-11-05T20:07:17-06:00)"
    },
    "trim": {
-    "value": "Carrera 4 2dr Cpe",
+    "value": "R4 Coupe",
     "kind": "DERIVED",
     "src": "DERIVED from the listing name \"2012 Porsche 911 Carrera 4 2dr Cpe Carrera 4 Gas Flat 6 3.6L/221\" (year, make, model, engine and **tags** removed)"
    },

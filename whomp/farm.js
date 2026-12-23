@@ -1,5 +1,6 @@
 // The farm Whomp Hollow stands in: ground with a trodden path and bare earth round every hole, vegetable beds, a red barn, trees, bushes, fences, tufts of grass, clouds.
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const rng = (q) => () => (q = (q * 16807) % 2147483647) / 2147483647;
 const tex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 // 40 x 40 m of ground, painted for this layout of holes
@@ -28,18 +29,20 @@ function barn() {
 function bed(n, kind) { const m = mats(), g = new T.Group(), rn = rng(n * 7 + 3), L = n * .5 + .3, s = box(.85, .14, L, m.soil); s.position.y = .06; g.add(s); for (const x of [-.45, .45]) { const e = box(.08, .2, L + .1, m.wood); e.position.set(x, .1, 0); g.add(e); }
   for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * .5; if (kind === 'pumpkin') { const p = new T.Mesh(new T.SphereGeometry(.21 + rn() * .06, 12, 8), m.pump); p.scale.y = .75; p.position.set((rn() - .5) * .3, .28, z); p.castShadow = true; g.add(p); const st = box(.05, .12, .05, m.leaf); st.position.set(p.position.x, .48, z); g.add(st); } else { const c = new T.Mesh(new T.IcosahedronGeometry(.2 + rn() * .05, 1), m.cab); c.scale.y = .8; c.position.set((rn() - .5) * .16, .27, z); c.castShadow = true; g.add(c); for (let k = 0; k < 5; k++) { const l = new T.Mesh(new T.ConeGeometry(.12, .3, 4), m.leaf); const a = k * 1.257; l.position.set(c.position.x + Math.cos(a) * .2, .2, z + Math.sin(a) * .2); l.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); g.add(l); } } } return g; }
 function fence(len) { const m = mats(), g = new T.Group(), n = Math.round(len / .75); for (let i = 0; i <= n; i++) { const p = box(.13, .85, .13, m.wood); p.position.set((i / n - .5) * len, .42, 0); p.rotation.z = Math.sin(i * 5) * .05; g.add(p); } for (const y of [.32, .64]) { const r = box(len + .1, .1, .07, m.wood); r.position.set(0, y, .06); r.rotation.z = Math.sin(y * 9) * .006; g.add(r); } return g; }
+// one building of many boards becomes one mesh per material: a dozen draws instead of a hundred
+function press(g) { g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(); g.traverse((o) => { if (!o.isMesh) return; const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld)); q.clearGroups(); if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(q); }); const out = new T.Group(); for (const [m, l] of by) { const o = new T.Mesh(mergeGeometries(l), m); o.castShadow = o.receiveShadow = true; out.add(o); } return out; }
 export function farm(root, GL, fit) {
   const m = mats(), rn = rng(21), all = new T.Group(); root.add(all);
   const put = (o, tall, wide, ry = 0) => { o.userData.at = [tall, wide]; o.rotation.y = ry; all.add(o); return o; }, model = (n, size, byH = true) => fit(GL[n], size, byH);
-  put(barn(), [3.0, 0, -8.6], [-4.6, 0, -6.6], .28).userData.ry = [-.3, .3];
+  put(press(barn()), [2.9, 0, -7.7], [-4.3, 0, -5.7], .28).userData.ry = [-.3, .3];
   put(model('hill-meadow', 5.6, false), [-2.2, -.05, -8.2], [1.9, -.05, -7.4]);
-  put(model('farm-scarecrow', 2.3), [-2.75, 0, -4.2], [-4.9, 0, -2.2], .35);
+  put(model('farm-scarecrow', 2.3), [-2.45, 0, -3.9], [-4.6, 0, -2.3], .35);
   put(model('broadleaf-trees', 3.4), [-5.2, 0, -7.2], [6.9, 0, -5.4], .5); put(model('broadleaf-trees', 4.2), [6.4, 0, -11], [-9, 0, -8.4], 2); put(model('broadleaf-trees', 3.8), [-7.5, 0, -12], [5, 0, -11.5], 4); put(model('broadleaf-trees', 3.6), [.6, 0, -13], [-1.6, 0, -11.5], 1);
   for (const [t, w, r, s] of [[[2.7, 0, -3.9], [-3.1, 0, -3.5], 0, .8], [[-3.4, 0, -.6], [5.6, 0, -2.7], 2, .7], [[3.2, 0, .8], [-5.4, 0, 1.4], 4, .7], [[-2.7, 0, 4.3], [3.2, 0, -3.7], 1, .6]]) put(model('bushes-and-mushrooms', s), t, w, r);
   put(model('stump-and-log', .75), [2.55, 0, 3.6], [5.9, 0, 1.3], .6); put(model('barrel', .9), [1.75, 0, -4.6], [-2.3, 0, -4.0]);
-  put(bed(6, 'pumpkin'), [-3.05, 0, 1.6], [-4.55, 0, .1], .06); put(bed(6, 'cabbage'), [3.3, 0, -1.6], [-5.6, 0, -.1], -.05); put(bed(5, 'cabbage'), [-4.1, 0, 1.4], [6.6, 0, -.4]);
-  for (const [t, w] of [[[1.1, .3, -5.5], [-1.4, .3, -4.7]], [[1.75, .3, -5.9], [-.75, .3, -4.95]], [[1.4, .85, -5.7], [-1.1, .85, -4.8]]]) { const h = box(.75, .55, .5, m.hay); put(h, t, w, rn() - .5); }
-  put(fence(7.5), [-3.6, 0, -5.2], [3.4, 0, -4.5]); put(fence(5), [-4.6, 0, 0], [7.6, 0, 0], Math.PI / 2); put(fence(5), [4.6, 0, 1.5], [-6.7, 0, .4], Math.PI / 2);
+  put(press(bed(6, 'pumpkin')), [-3.05, 0, 1.6], [-4.55, 0, .1], .06); put(press(bed(6, 'cabbage')), [3.3, 0, -1.6], [-5.6, 0, -.1], -.05); put(press(bed(5, 'cabbage')), [-4.1, 0, 1.4], [6.6, 0, -.4]);
+  for (const [t, w] of [[[1.1, .3, -5.1], [-1.2, .3, -4.2]], [[1.75, .3, -5.4], [-.45, .3, -4.4]], [[1.4, .85, -5.25], [-.85, .85, -4.3]]]) { const h = box(.75, .55, .5, m.hay); put(h, t, w, rn() - .5); }
+  put(press(fence(7.5)), [-3.6, 0, -5.2], [3.4, 0, -4.5]); put(press(fence(5)), [-4.6, 0, 0], [7.6, 0, 0], Math.PI / 2); put(press(fence(5)), [4.6, 0, 1.5], [-6.7, 0, .4], Math.PI / 2);
   // tufts of grass and flowers, thick at the edges and thin where you play
   const bl = new T.BufferGeometry(), v = [], c = []; for (let k = 0; k < 5; k++) { const a = k * 1.3, x = Math.cos(a) * .05, z = Math.sin(a) * .05, h = .16 + (k % 3) * .05; v.push(x - .022, 0, z, x + .022, 0, z, x * 2.6, h, z * 2.6); c.push(.55, .6, .5, .55, .6, .5, 1.1, 1.15, .9); } bl.setAttribute('position', new T.Float32BufferAttribute(v, 3)); bl.setAttribute('normal', new T.Float32BufferAttribute(v.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); bl.setAttribute('color', new T.Float32BufferAttribute(c, 3)); m.tuft.vertexColors = true;
   const N = 900, F = 90, tufts = new T.InstancedMesh(bl, m.tuft, N), heads = new T.InstancedMesh(new T.IcosahedronGeometry(.055, 1), new T.MeshStandardMaterial({ roughness: .8 }), F), stems = new T.InstancedMesh(new T.CylinderGeometry(.01, .014, 1, 4), m.leaf, F), O = new T.Object3D(), C = new T.Color(); for (const o of [tufts, heads, stems]) { o.frustumCulled = false; all.add(o); }

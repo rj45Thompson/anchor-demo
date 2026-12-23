@@ -9,8 +9,8 @@
 
 // what a driver calls each car: the model's own name, from its READ title (data/listings.json)
 export const SHORT = {
-  bentley_flying_spur_2018: 'Flying Spur', rolls_royce_wraith_2017: 'Wraith', rolls_royce_ghost_2014: 'Ghost',
-  mercedes_amg_e63s_2021: 'E63', bmw_i8_2016: 'i8', porsche_911_c4_2012: '911',
+  bentley_flying_spur_2018: 'Fleetwind', rolls_royce_wraith_2017: 'Tempest', rolls_royce_ghost_2014: 'Sovereign',
+  mercedes_amg_e63s_2021: 'Apex', bmw_i8_2016: 'Volt', porsche_911_c4_2012: 'R4',
   tripo_hotrod: 'Hot Rod', tripo_muscle: 'Muscle', tripo_import: 'Tuner Import', tripo_supercar: 'Supercar',
 };
 // one driver to each car. reaction: s after the green, before the jitter below. {mine} is the rival's car, {yours} the player's

@@ -143,7 +143,7 @@
       el.innerHTML =
         '<button type="button" class="sc-tab" hidden aria-expanded="false"><b>Ask</b> the sales assistant</button>' +
         '<div class="sc-box" hidden>' +
-        '<div class="sc-head"><div class="sc-who"><strong><b>Claude</b>, sales assistant</strong><small>An AI on an unofficial concept page, not House of Cars staff</small></div>' +
+        '<div class="sc-head"><div class="sc-who"><strong><b>Claude</b>, sales assistant</strong><small>An AI on an unofficial concept page, not dealer staff</small></div>' +
         '<button type="button" class="sc-voice"></button><button type="button" class="sc-min" aria-label="Hide the chat">Hide</button></div>' +
         '<div class="sc-log" role="log" aria-live="polite"></div>' +
         '<form><label class="sc-sr" for="sc-in" style="position:absolute;left:-9999px">Your question</label>' +

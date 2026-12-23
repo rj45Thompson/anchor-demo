@@ -52,7 +52,7 @@ const G = { pillar: 0.40, end: 0.352, truss: 0.713, bay: 0.29, banner: { half: 0
 function lettering(THREE, anisotropy) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
   const g = c.getContext('2d');
-  g.font = '800 92px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#14161a'; g.fillText('HOUSE OF CARS', 512, 98);
+  g.font = '800 92px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#14161a'; g.fillText('CAR LOT', 512, 98);
   g.fillStyle = '#f25827'; g.fillRect(150, 114, 724, 12);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy;
   return new THREE.MeshBasicNodeMaterial({ map: t, color: 0xb9b9b9, transparent: true, depthWrite: false });
