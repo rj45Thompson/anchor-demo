@@ -2,6 +2,8 @@
 import {seenFilm, markFilm} from './seen.js';
 const SRC = new URL('../video/raid.mp4', import.meta.url).href;
 const VOL = {quiet: 0.4, normal: 0.7, loud: 1};
+// the film is 22 s: a first visit sees 10 of them (the middle, after the titles, before the tail), and a tap on it goes straight into the turret
+const CUT = {from: 4, to: 14};
 
 export function makeNewsreel({S, sound, lock, start, pause}) {
   if (new URLSearchParams(location.search).has('noclip')) return {play: start, skip() {}};
@@ -25,6 +27,7 @@ export function makeNewsreel({S, sound, lock, start, pause}) {
   const armed = () => on() && performance.now() - t0 > 400;
   function finish(gesture) {
     if (!on()) return;
+    if (gesture) markFilm('intro');   // a tap or a key on the film also skips the flyover: one tap, straight into the turret
     clearTimeout(watchdog);
     v.pause();
     S.mode = 'title';
@@ -47,7 +50,7 @@ export function makeNewsreel({S, sound, lock, start, pause}) {
     // the mouse is taken now, on the click, so it is already held when the film runs out
     lock();
     if (v.error) return fail(v.error);
-    v.currentTime = 0;
+    v.currentTime = CUT.from;
     v.muted = sound.muted; v.volume = VOL[sound.volume] ?? 0.7;
     v.play().catch((e) => {
       if (!on()) return;
@@ -55,11 +58,11 @@ export function makeNewsreel({S, sound, lock, start, pause}) {
       v.muted = true;
       v.play().catch(fail);
     });
-    watchdog = setTimeout(() => { if (v.currentTime < 0.2) fail('no picture after 8 s'); }, 8000);
+    watchdog = setTimeout(() => { if (v.currentTime < CUT.from + 0.2) fail('no picture after 8 s'); }, 8000);
   }
   v.addEventListener('ended', () => finish(false));
   v.addEventListener('error', () => fail(v.error));
-  v.addEventListener('timeupdate', () => { if (!sound.muted !== !v.muted) v.muted = sound.muted; });
+  v.addEventListener('timeupdate', () => { if (!sound.muted !== !v.muted) v.muted = sound.muted; if (on() && v.currentTime >= CUT.to) finish(false); });
   addEventListener('mousedown', (e) => {
     if (!on()) return;
     e.stopImmediatePropagation();

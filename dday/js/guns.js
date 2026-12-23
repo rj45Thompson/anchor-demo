@@ -89,9 +89,13 @@ function tongueTexture() {
 }
 
 // the mount, in the camera's own frame (looking down -z), so it turns with the turret
-export function makeMount(camera) {
+export function makeMount(camera, opts = {}) {
   const flashMap = flashTexture(), root = new THREE.Group();
   camera.add(root);
+  // The mount's lights live in a holder that is never hidden, so the scene has the same lights in the title, in play and in a cutscene: a pipeline is built
+  // for a material AND a set of lights, and a light set that changed with the mode meant every material was built again on the first frame of play.
+  const holder = new THREE.Group(); holder.userData.keepVisible = true;
+  if (!opts.noLights) camera.add(holder);
   const guns = [], flashes = [], tongues = [], lights = [], tongueMap = tongueTexture();
   const sleeveMat = new THREE.MeshStandardMaterial({color: 0x3a3d3b, roughness: 0.4, metalness: 0.88, alphaMap: jacketTexture(), alphaTest: 0.5, side: THREE.DoubleSide});
   for (const s of [-1, 1]) {
@@ -112,7 +116,7 @@ export function makeMount(camera) {
     const tg = new THREE.PlaneGeometry(0.3, 0.75); tg.translate(0, 0.36, 0); tg.rotateX(-Math.PI / 2);
     for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(tg, tm); m.rotation.z = i * Math.PI / 3; fire.add(m); }
     g.add(fire); tongues.push(fire);
-    const lt = new THREE.PointLight(0xffa445, 0, 3.2, 1.6); lt.position.set(-s * 0.1, 0.1, -1.0); g.add(lt); lights.push(lt);
+    if (!opts.noLights) { const lt = new THREE.PointLight(0xffa445, 0, 3.2, 1.6); lt.position.set(s * 0.235, -0.135, -1.5); holder.add(lt); lights.push(lt); }   // where the muzzle is, in the camera's frame
     // the belt climbing into the feed
     const belt = new THREE.Group();
     for (let i = 0; i < 11; i++) {
@@ -154,7 +158,7 @@ export function makeMount(camera) {
   }
   for (const [k, f] of Object.entries(frames)) { frames[k] = mergeGroup(f); root.add(frames[k]); }
   // a little light inside, or the frames are black against the dawn
-  const lamp = new THREE.PointLight(0xffc890, 0.55, 3, 1.6); lamp.position.set(0, 0.15, -0.25); root.add(lamp);
+  if (!opts.noLights) { const lamp = new THREE.PointLight(0xffc890, 0.55, 3, 1.6); lamp.position.set(0, 0.15, -0.25); holder.add(lamp); }
   let kick = [0, 0], flip = 0;
   return {
     // how far out from the sight the guns sit: a half-width view brings them in
@@ -173,7 +177,7 @@ export function makeMount(camera) {
         tongues[i].children[0].material.opacity = lit;
         tongues[i].scale.set(0.75 + r * 0.6, 0.75 + r * 0.6, 0.7 + r * 0.9);
         tongues[i].rotation.z = r * 6.28;
-        lights[i].intensity = lit * (2.2 + r * 2.5);
+        if (lights[i]) lights[i].intensity = lit * (2.2 + r * 2.5);
       }
       barrelMat.emissive.setRGB(heat * heat * 2.2, heat * heat * 0.32, heat ** 4 * 0.05);
     },
