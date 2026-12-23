@@ -48,7 +48,7 @@ try:
     if CHECK:
         h=pg.evaluate("[...document.querySelectorAll('#hud div')].map(e=>e.innerHTML)[0]")
         import re
-        lives=int(re.search(r'lives (\d+)',h).group(1));pips=h.count('class="pip');on=h.count('pip on')
+        lives=int(re.search(r'\u00d7(\d+)',h).group(1));pips=h.count('heart-');on=h.count('heart-on')
         hits=pg.evaluate("__swarm.players[0].hits");ok('hp pips: no heart glyphs, one pip per hit, filled = hits left',('♥' not in h) and on==hits and pips>=hits,(lives,pips,on,hits))
     for d in (1,2,3): pg.evaluate(f"__swarm.join({d})")
     room(pg,'campaign',1,PRE());pg.screenshot(path=f'{SHOTS}/smashed-r2-{TAG}-1280x720-4seats-crowd.png')

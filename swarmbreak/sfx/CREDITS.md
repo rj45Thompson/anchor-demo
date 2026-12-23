@@ -22,3 +22,6 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | cheer-2.mp3 | 2.41 | -17.4 | -1.8 | cheer.wav |
 | over-1.mp3 | 1.70 | -17.0 | -6.8 | gameOver.ogg |
 | over-2.mp3 | 1.91 | -17.0 | -6.7 | gameOver.ogg |
+| votetip-1.mp3 | 0.88 | -21.7 | -1.9 | crowd_cheer.wav |
+| votetip-2.mp3 | 0.79 | -19.8 | -1.8 | crowd_cheer.wav |
+| voteslam-1.mp3 | 1.10 | -17.8 | -2.2 | Sonniss GDC 2019: Airborne Sound - Crisis Accents/Impact,Sound Design,Whoosh to Hit,Glitch,Whoosh Up,Rumble,Long,Resonant Hit,Glitch Accent,Two Tone,Unnerving.wav |

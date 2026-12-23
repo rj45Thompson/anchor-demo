@@ -7,6 +7,7 @@ LOCK='C:/Users/r_jay/.claude/games-polish/.browser-lock-mine'
 GP='C:/Users/r_jay/.claude/games-polish/';_turn=[None]
 def acquire(job='swarmbreak tests',minutes=10):
     if os.environ.get('TURN_WRAPPED'): return   # run under turn.mjs: that already holds the browser turn
+    raise SystemExit('browser tests must run under the turn queue: node C:/Users/r_jay/.claude/games-polish/turn.mjs run browser smashtv-lane "job" 10 -- py -3 <test>  (with TURN_WRAPPED=1 in the environment)')
     # old own-lock helper + the PC-wide BROWSER TURNS (GPU_TURNS.md): at most 2 test browsers at once; a turn is released by release()
     while True:
         try: os.mkdir(LOCK)

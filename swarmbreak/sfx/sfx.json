@@ -57,7 +57,23 @@
    "gain": 0.5,
    "pitch": 0,
    "max": 1
+  },
+  "votetip": {
+   "files": [
+    "votetip-1.mp3",
+    "votetip-2.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0.03,
+   "max": 1
+  },
+  "voteslam": {
+   "files": [
+    "voteslam-1.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.02,
+   "max": 1
   }
- },
- "trimDb": 5
+ }
 }
