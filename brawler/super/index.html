@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Close-up boxing super - ROUGH TEST</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;background:#0a0c10;overflow:hidden;touch-action:none;font-family:Georgia,serif}canvas{display:block;width:100vw;height:100vh;object-fit:contain;touch-action:none}
+#turn{display:none;position:fixed;inset:0;background:#0a0c10;color:#e8b030;font:bold 28px Georgia,serif;text-align:center;align-items:center;justify-content:center;z-index:5}</style></head>
+<body><canvas id="c" width="844" height="390"></canvas><div id="turn">TURN YOUR PHONE SIDEWAYS</div><script type="module">
+const q = new URLSearchParams(location.search);
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 844, H = 390, turn = document.getElementById('turn');
+const auto = q.get('auto') || null;
+let rounds = 0, mode = auto ? 'play' : 'title', result = null, ac = null, mod = null;
+const checkTurn = () => { turn.style.display = innerHeight > innerWidth ? 'flex' : 'none'; };
+addEventListener('resize', checkTurn); checkTurn();
+const BTN = {x: 322, y: 292, w: 200, h: 64};
+function text(lines, x, y, size, color, lh) { g.fillStyle = color; g.font = size + 'px Georgia,serif'; lines.forEach((l, i) => g.fillText(l, x, y + i * lh)); }
+function screen(kind) {
+  g.clearRect(0, 0, W, H); g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e8b030'; g.font = 'bold 30px Georgia,serif'; g.fillText('CLOSE-UP BOXING SUPER', 40, 52);
+  g.fillStyle = '#c55'; g.font = 'bold 14px sans-serif'; g.fillText('ROUGH TEST - grey shapes, the question is how it FEELS', 40, 76);
+  if (kind === 'title') {
+    text(['1. Read his guard from his pose: gloves up = HIGH, elbows down = BODY, one hand out = PARRY.',
+      '2. RIGHT thumb: tap the punch that beats it, ON the beat (the gold mark).',
+      '    Straight beats Body, Hook beats Parry, Body beats High. Wrong guess = he counters.',
+      '3. LEFT thumb, hold: POWER (hits harder, slower, he answers) or RECOVER (breath back).',
+      '    Three punches; a real boxing combination (like 1-2-3) opens six. POWER on the last one throws him.'], 40, 116, 15, '#cfd6e0', 28);
+  } else {
+    const r = result, w = r.winner === 'player';
+    g.fillStyle = w ? '#7f7' : '#f77'; g.font = 'bold 34px Georgia,serif'; g.fillText(w ? 'HE GOES DOWN' : 'HE HOLDS ON', 40, 130);
+    text(['Clean or glancing hits: ' + r.hits, 'Damage dealt: ' + r.damage + '    Taken: ' + r.taken, 'Punches: ' + (r.chain || 'none') + (r.bonus ? '   SIX-PUNCH BONUS' : ''), 'He is thrown: ' + ({FAR: 'across the street', WALL: 'into the wall', STAGGER: 'staggers', NONE: 'not at all'})[r.throw]], 40, 175, 18, '#cfd6e0', 30);
+  }
+  g.fillStyle = '#b02a2a'; g.fillRect(BTN.x, BTN.y, BTN.w, BTN.h); g.strokeStyle = '#e8b030'; g.lineWidth = 3; g.strokeRect(BTN.x, BTN.y, BTN.w, BTN.h);
+  g.fillStyle = '#fff'; g.font = 'bold 28px Georgia,serif'; g.fillText(kind === 'title' ? 'START' : 'AGAIN', BTN.x + 52, BTN.y + 42);
+}
+function pt(e) { const r = c.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H); return {x: (e.clientX - r.left - (r.width - W * s) / 2) / s, y: (e.clientY - r.top - (r.height - H * s) / 2) / s}; }
+async function run() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') await ac.resume().catch(() => {});
+  mod = mod || await import('./super.js'); mode = 'play'; window.__running = true;
+  result = await mod.start({hp: 40, kind: 'suds'}, {kind: 'pigeon'}, {level: +(q.get('level') ?? 0.4), seed: +(q.get('seed') || 0) || undefined, auto, canvas: c, audioCtx: ac, labels: rounds++ < 1});
+  window.__result = result; window.__running = false; mode = 'result'; if (auto) run(); else show();
+}
+function show() { screen(mode === 'title' ? 'title' : 'result'); }
+c.addEventListener('pointerdown', (e) => { if (mode === 'play') return; const p = pt(e); if (p.x >= BTN.x && p.x <= BTN.x + BTN.w && p.y >= BTN.y && p.y <= BTN.y + BTN.h) run(); });
+addEventListener('keydown', (e) => { if (mode !== 'play' && (e.key === 'Enter' || e.key === ' ')) run(); });
+if (auto) run(); else show();
+</script></body></html>
