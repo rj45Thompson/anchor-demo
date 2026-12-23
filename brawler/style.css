@@ -353,3 +353,22 @@ body.fresh #touch { opacity: 0; }
 @media (orientation: portrait) { #helpline { bottom: 196px; max-width: 94vw; white-space: nowrap; font-size: 14px; } #prompt { top: auto; bottom: 236px; } .say { font-size: 17px; max-width: 280px; padding: 9px 12px 10px; } }
 @media (pointer: coarse) and (orientation: landscape) { #prompt { top: auto; bottom: 70px; } }
 #closeBtn[hidden], #prompt[hidden] { display: none !important; }
+
+/* RJ 12-23 camera round: the street sign and the story line sit small at the top centre, never on the fighters; bubbles keep their width; an arrow for a foe off the picture */
+@media (pointer: coarse) and (orientation: landscape) {
+  #banner { left: 50%; top: 5px; max-width: 30vw; font-size: 13px; letter-spacing: .12em; padding: 3px 10px; }
+  #trail { top: 34px; bottom: auto; left: 50%; max-width: 30vw; font-size: 11px; line-height: 1.25; padding: 4px 8px; }
+  #trail .tp { height: 34px; margin-right: 6px; }
+}
+@media (orientation: portrait) {
+  #banner { top: 44px; font-size: 14px; letter-spacing: .12em; max-width: 56vw; }
+  #trail { top: 72px; bottom: auto; max-width: 70vw; font-size: 12px; padding: 4px 8px; }
+  #trail .tp { height: 36px; margin-right: 6px; }
+}
+.say { width: max-content; }
+#edgeArrow { position: fixed; top: 44%; z-index: 6; width: 0; height: 0; pointer-events: none; border: 14px solid transparent; filter: drop-shadow(0 0 6px #ff2d6f); animation: edgeBlink .7s infinite alternate; }
+#edgeArrow.l { left: 6px; border-right: 22px solid #ff2d6f; border-left: 0; }
+#edgeArrow.r { right: 6px; border-left: 22px solid #ff2d6f; border-right: 0; }
+@media (pointer: coarse) and (orientation: landscape) { #edgeArrow.r { right: auto; left: 60%; } }
+#edgeArrow[hidden] { display: none !important; }
+@keyframes edgeBlink { from { opacity: .35; } to { opacity: 1; } }

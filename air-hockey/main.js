@@ -38,7 +38,9 @@ async function soundInit() {
     for (const [n, e] of Object.entries(j.events)) snd.bank[n] = { gain: e.gain || 1, bufs: (await Promise.all(e.files.map(async (f) => { try { return await snd.ctx.decodeAudioData(await (await fetch(new URL('sfx/' + f, import.meta.url))).arrayBuffer()); } catch { return null; } }))).filter(Boolean) };
   } catch (e) { snd.ctx = null; }
 }
+const muted = () => { try { return localStorage.getItem("au.muted") === "1" || localStorage.getItem("muted") === "1"; } catch { return false; } };   // the speaker button (arcade/mutebtn.js) and the other games share this setting
 function play(n, vol = 1) {
+  if (muted()) return;
   const b = snd.bank[n]; if (!snd.ctx || !b || !b.bufs.length) return; const now = performance.now(); if (now - (snd.last[n] || 0) < 45) return; snd.last[n] = now;
   const s = snd.ctx.createBufferSource(), g = snd.ctx.createGain(); s.buffer = b.bufs[Math.floor(Math.random() * b.bufs.length)]; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = Math.min(1, b.gain * vol) * 0.5; /* 12-23: -6 dB, play median was -19 vs -26 target */ s.connect(g).connect(snd.ctx.destination); s.start();
 }

@@ -769,7 +769,7 @@ const cluesFound = () => Object.keys(CLUES).filter((k) => g.beaten.includes(k)).
 let trailT = 0, told = new Set();
 function trail(text) { const t = $('#trail'); if (t.textContent === text && t.classList.contains('on')) return; t.textContent = text; t.classList.add('on'); trailT = 3; }
 let bannerT = 0;
-function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 2.2; }
+function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 1.5; }
 function say(text, id, x, z, secs = 2.1) {
   const el = document.createElement('div'); el.className = 'say'; el.textContent = text;
   $('#says').appendChild(el); says.push({el, id, x, z, t: secs});
@@ -859,7 +859,7 @@ function hud(dt) {
     b.classList.toggle('low', k < 0.3);
   });
   // one combo from going down: the edges of the screen say so, because nobody watches a health bar mid-fight
-  { const near = g.fighters.some((f) => f.team !== 0 && f.state !== 'ko' && Math.abs(f.x - g.players[0].x) < 4.5); $('#closeBtn').hidden = !(view.close || near); }   // the close-up button is only there when there is something to close in on
+  $('#closeBtn').hidden = true;   /* RJ 12-23: the CLOSE-UP / WIDE button and its seven word buttons are gone; the close fight is the special (the Zone) */   // the close-up button is only there when there is something to close in on
   const mine = net?.role === 'guest' ? g.players.slice(1) : g.players;
   document.body.classList.toggle('danger', mode === 'play' && mine.some((p) => p.state !== 'ko' && !p.away && p.hp < C.maxHp(p) * 0.25));
   $('#money b').textContent = g.money;
@@ -868,6 +868,11 @@ function hud(dt) {
   const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
   $('#boss').hidden = !boss;
   if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; const bk = boss.hp / (boss.max || C.maxHp(boss)); $('#boss i').style.transform = `scaleX(${bk})`; $('#boss u').style.transform = `scaleX(${lagBar(boss.id, bk, dt)})`; }
+  { /* a foe the picture does not hold: an arrow at the edge on his side */
+    const p0 = g.players[0], ar = $('#edgeArrow'); let side = 0;
+    if (ar && mode === 'play' && p0 && !g.versus) { let bd = 1e9, nf = null; for (const o of g.fighters) if (o.team !== p0.team && o.state !== 'ko') { const d = Math.abs(o.x - p0.x); if (d < bd && d < 16) { bd = d; nf = o; } }
+      if (nf) { const sx = view.screen(nf.x, 1, nf.z).x; if (sx < 0) side = -1; else if (sx > innerWidth) side = 1; } }
+    ar.hidden = !side; ar.className = side < 0 ? 'l' : 'r'; }
   for (let i = says.length - 1; i >= 0; i--) {
     const s = says[i]; s.t -= dt;
     if (s.t <= 0) { s.el.remove(); says.splice(i, 1); continue; }
@@ -941,6 +946,12 @@ function demoInput(dt) {
     return {x: ph > 1.5 && ph < 2.4 ? 1 : 0, move: at(0.3) ? 'jab' : at(0.55) ? 'hook' : at(0.85) ? 'upper' : undefined, jump: at(1.55), kick: at(1.8)};
   }
   g.fighters.forEach((f) => { if (f.team === 1 && f.state !== 'ko') { f.state = 'ko'; f.hp = 0; } });
+  if (demo === 'turnrun') {   /* ?demo=turnrun: Suds alone, runs right 1.5 s, turns left while running 1.5 s, right again; 4 times along the street, then 4 times diagonally. For turn-while-running films. */
+    if (!document.getElementById('turnrunCss')) { const st = document.createElement('style'); st.id = 'turnrunCss'; st.textContent = '#banner,#helpline,#trail,#prompt{display:none!important}'; document.head.appendChild(st); }   // the story text and hints would cover his feet
+    const k = Math.floor(demoT / 1.5), diag = k >= 8, s = (k % 2 === 0) ? 1 : -1;
+    if (!diag && demoT < dt * 1.5) { p.x = 0.5 * C.AREAS[g.area].length; p.z = 0.5 * C.DEPTH; }
+    return diag ? {x: s, z: s * 0.8} : {x: s, z: 0};
+  }
   if (demo === 'kick') return {x: ph2(2.2) > 0.25 && ph2(2.2) < 1.5 ? 1 : 0, jump: ph2(2.2) > 0.3 && ph2(2.2) < 0.4, kick: ph2(2.2) > 0.5 && ph2(2.2) < 0.6};
   return {x: 0, jump: ph2(2.2) > 0.3 && ph2(2.2) < 0.4};
 }
