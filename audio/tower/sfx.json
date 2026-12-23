@@ -1,0 +1,53 @@
+{
+ "events": {
+  "wind": {
+   "files": [
+    "wind.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0,
+   "loop": true,
+   "bus": "amb"
+  },
+  "gasp": {
+   "files": [
+    "gasp-1.mp3",
+    "gasp-2.mp3",
+    "gasp-3.mp3",
+    "gasp-4.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.06,
+   "max": 2,
+   "verb": 0.4
+  },
+  "beach_a": {
+   "files": [
+    "beach_a.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0,
+   "loop": true,
+   "bus": "music"
+  },
+  "beach_b": {
+   "files": [
+    "beach_b.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0,
+   "loop": true,
+   "bus": "music"
+  },
+  "beach_c": {
+   "files": [
+    "beach_c.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0,
+   "loop": true,
+   "bus": "music"
+  }
+ },
+ "trimDb": 0
+}
