@@ -64,7 +64,7 @@ const money = (n, cur) => new Intl.NumberFormat('en-CA', { style: 'currency', cu
 
 // a car with no listing has no listing title: its name is the one the lot's own card gives it (app.js saleCard), which the page
 // author named on seeing it in the showroom (listings.json absent[].named_by)
-const UNLISTED_NAMES = { audi_s7: 'Audi S7' };
+const UNLISTED_NAMES = { audi_s7: 'Linden S7' };
 
 // the five factory figures as tiles: the sale_specs field that carries the READ number; a car with no listing (the S7) has rows
 // in reviews.json with no field, matched by label
@@ -285,10 +285,10 @@ function listingHTML(car, D, day) {
     const rows = [['Kilometres', l.km, (v) => Number(v).toLocaleString('en-CA') + ' km'], ['Engine', l.engine], ['Colour', l.colour], ['Interior', l.interior],
       ['VIN', l.vin], ['Stock', l.stock], ['Store', l.store]].filter((x) => x[1]);
     return '<div class="card"><h3>The dealer\'s listing</h3><div class="rows">' + rows.map(([lab, f, fmt]) => rowHTML(lab, f && { kind: f.kind, value: f.value, src: srcOf(f) }, fmt, 'not listed')).join('') + '</div>' +
-      (isWeb(l.url) ? '<div class="ctas"><a class="cta" href="' + esc(l.url) + '"' + ext + '>' + svgIcon('link', 16) + ' See it on houseofcars.com</a></div>' : '') +
+      (isWeb(l.url) ? '<div class="ctas"><a class="cta" href="' + esc(l.url) + '"' + ext + '>' + svgIcon('link', 16) + ' See the listing</a></div>' : '') +
       '<p class="srcs">Listing: ' + linkify(srcOf(l.name)) + '</p></div>';
   }
-  return '<div class="card"><h3>The dealer\'s listing</h3><p>houseofcars.com lists no ' + esc(car.name) + ' on ' + esc(day) + ', so this page shows no price for it.</p>' +
+  return '<div class="card"><h3>The dealer\'s listing</h3><p>the dealer lists no ' + esc(car.name) + ' on ' + esc(day) + ', so this page shows no price for it.</p>' +
     (car.x.named_by ? '<p class="meta">' + esc(car.x.named_by) + '.</p>' : '') +
     (car.x.searched && car.x.searched.length ? '<p class="meta">Searched:</p><ul class="meta">' + car.x.searched.map((s) => '<li>' + linkify(s) + '</li>').join('') + '</ul>' : '') + '</div>';
 }
@@ -315,7 +315,7 @@ function render(D) {
       ? '<p class="kick">Car details</p><h1>That car is no longer on this lot\'s list</h1><p>The link names a car (' + esc(key) + ') that the lot does not have now. The cars on the lot today are below.</p>'
       : '<p class="kick">Car details</p><h1>Pick a car</h1><p>This page shows one car at a time.</p>') +
       '<div class="ctas"><a class="cta go" href="index.html">' + svgIcon('lot', 16) + ' Back to the lot</a></div>' + lotList + '</section>';
-    document.title = (key ? 'No longer listed' : 'Car details') + ' · House of Cars 3D Lot';
+    document.title = (key ? 'No longer listed' : 'Car details') + ' · 3D Car Lot Demo';
     document.documentElement.dataset.state = key ? 'gone' : 'pick';
     return;
   }
@@ -337,8 +337,8 @@ function render(D) {
   const l = car.listed ? car.l : null;
   const priceV = l ? V(l.price) : null, cur = l ? V(l.currency) : null;
   const price = priceV !== null && typeof priceV === 'number'
-    ? '<div class="price in" style="--i:3" id="price">' + esc(cur ? money(priceV, cur) : priceV.toLocaleString('en-CA') + ' (currency not listed)') + '<small>as listed on houseofcars.com, ' + esc(day) + '</small></div>'
-    : '<div class="price na in" style="--i:3" id="price">Price not listed<small>' + (car.listed ? 'The listing shows no price' : 'houseofcars.com lists no ' + esc(car.name) + ' on ' + esc(day) + ', so this page shows no price for it') + '</small></div>';
+    ? '<div class="price in" style="--i:3" id="price">' + esc(cur ? money(priceV, cur) : priceV.toLocaleString('en-CA') + ' (currency not listed)') + '<small>as listed by the dealer, ' + esc(day) + '</small></div>'
+    : '<div class="price na in" style="--i:3" id="price">Price not listed<small>' + (car.listed ? 'The listing shows no price' : 'the dealer lists no ' + esc(car.name) + ' on ' + esc(day) + ', so this page shows no price for it') + '</small></div>';
   const kicker = car.listed ? 'For sale · ' + esc(V(l.city)) + (V(l.store) && V(l.store) !== V(l.city) ? ' · ' + esc(V(l.store)) : '') + ' store' : 'In the showroom · not listed online';
   const chips = car.listed ? [V(l.km) !== null ? Number(V(l.km)).toLocaleString('en-CA') + ' km' : null, V(l.colour), V(l.engine)].filter(Boolean) : [];
   const glance = [['power', 'Power'], ['zero100', '0-100 km/h'], ['top', 'Top speed']].map(([id, t]) => {
@@ -346,7 +346,7 @@ function render(D) {
     return m ? '<button data-open="fig-' + id + '"><span class="gl">' + t + '</span><b>' + esc(m[1]) + (m[2] ? '<i>' + esc(m[2]) + '</i>' : '') + '</b></button>' : '';
   }).filter(Boolean);
   const ctas = (drivable ? '<a class="cta go" href="' + esc(lot) + '&drag">' + svgIcon('wheel', 16) + ' Drag race it</a><a class="cta" href="' + esc(lot) + '">Lap the track</a>' : '') +   // UC-23.1
-    (l && isWeb(l.url) ? '<a class="cta" href="' + esc(l.url) + '"' + ext + '>' + svgIcon('link', 16) + ' See it on houseofcars.com</a>' : '') +
+    (l && isWeb(l.url) ? '<a class="cta" href="' + esc(l.url) + '"' + ext + '>' + svgIcon('link', 16) + ' See the listing</a>' : '') +
     '<a class="cta" href="' + esc(lot) + '">' + svgIcon('lot', 16) + ' Back to the lot</a>';
 
   const stage = '<div class="stage in" id="stage">' + (car.mark ? '<div class="mark" aria-hidden="true" style="--n:' + Math.max(4, String(car.mark).length) + '"><span>' + esc(car.mark) + '</span></div>' : '') +
@@ -391,7 +391,7 @@ function render(D) {
 
     '<div class="endcta"><h2>' + esc(car.name) + '</h2><div class="ctas">' + ctas + '</div></div>';
 
-  document.title = car.name + ' · House of Cars 3D Lot (concept)';
+  document.title = car.name + ' · 3D Car Lot Demo (concept)';
   wire(main);
   if (model) startModel(model, !!(hm && hm[2]));
   document.documentElement.dataset.state = 'ready';

@@ -4,7 +4,7 @@
 // and nothing here claims to be House of Cars: the about slide and the footer say so. Icons: icons.js (the page's own).
 // Car slides come from data/showroom.json (READ out of Unreal); `car:` names one. Serves UC-5.1..5.5, UC-6.2, UC-6.3.
 export const SLIDES = [
-  { kind: 'welcome', icon: 'lot', kicker: 'Edmonton · 3D lot concept', title: 'House of Cars',
+  { kind: 'welcome', icon: 'lot', kicker: '3D lot concept', title: '3D car lot demo',
     lines: ['Race it before you buy it.', 'A quarter mile in every car on the lot.', 'Shift on the light. Drive the winner home.'],
     body: ['Every car for sale here runs the quarter mile on its own numbers; where its owners have posted enough Dragy runs, it is set to what their cars really run. Shift on the light, beat the time, then go see the car.',
            'Arrow keys, the buttons, a swipe or a click on any slide: you\'re in the driver\'s seat.'],
@@ -25,8 +25,8 @@ export const SLIDES = [
   // UC-8: the dealer's own cars for sale, read off houseofcars.com (data/listings.json, tools/listings.py); app.js expands
   // `listings` into one slide per listing, then one per pick the site does not list
   { kind: 'sale', icon: 'tag', kicker: 'On the lot now', title: 'For sale now',
-    lines: ['The chain\'s most expensive cars,', 'read off houseofcars.com.', 'Prices as listed, with the date.'],
-    body: ['The most expensive cars House of Cars lists right now, the Edmonton store\'s first. Each one is read off its own listing page: price, kilometres, store and VIN, with the date it was read.'] },
+    lines: ['The chain\'s most expensive cars,', 'read off the dealer\'s listings.', 'Prices as listed, with the date.'],
+    body: ['The most expensive cars a dealer lists right now. Each one is read off its own listing page: price, kilometres, store and VIN, with the date it was read.'] },
   { kind: 'listings' },
   { kind: 'car', car: 'SportsCar' },
   { kind: 'car', car: 'OffroadCar' },
@@ -42,8 +42,8 @@ export const SLIDES = [
            'It runs in the browser on WebGPU, falls back to WebGL 2, and needs nothing installed.',
            'The cars come straight out of Unreal Engine, read by a porting toolkit that keeps every number\'s source.'] },
   { kind: 'about', icon: 'info', kicker: 'About this concept', title: 'Unofficial concept',
-    lines: ['Not affiliated with or endorsed by', 'House of Cars.', 'Vehicles and track: Epic Games\' Unreal Engine template.'],
-    body: ['An unofficial concept by RJ Thompson. It isn\'t affiliated with or endorsed by House of Cars, and it shows no prices, stock or offers.',
+    lines: ['An independent concept, not tied to', 'any dealer or brand.', 'Vehicles and track: Epic Games\' Unreal Engine template.'],
+    body: ['An unofficial concept by RJ Thompson. It isn\'t tied to any dealer or brand, and it shows no prices, stock or offers.',
            'Vehicles and track: Epic Games\' Unreal Engine 5.7 Vehicle template (Time Trial variant) and Automotive concept car, ported to WebGPU.'],
     actions: [{ label: 'RJ Thompson\'s projects', href: '../' }] },
 ];

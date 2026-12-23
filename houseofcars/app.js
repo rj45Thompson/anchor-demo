@@ -202,7 +202,7 @@ function webgl2Available() { try { return !!document.createElement('canvas').get
 if (!navigator.gpu && !webgl2Available()) {
   $('nogpu').style.display = 'grid';
   $('loading').remove();
-  throw new Error('House of Cars: no WebGPU and no WebGL 2');
+  throw new Error('3D car lot: no WebGPU and no WebGL 2');
 }
 const GL_ONLY = /[?&]backend=gl\b/.test(location.search);
 const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: GL_ONLY });
@@ -478,7 +478,7 @@ function panelTexture(def, car) {
   g.font = '600 40px "Chakra Petch", sans-serif'; g.fillStyle = '#d9dddf';
   if (def.picks) def.picks.forEach((p, i) => { drawIcon(g, p.icon, 80, 252 + i * 74, 44, PAL.accent); g.fillText(p.label + '  →  ' + p.car.replace(/([a-z])([A-Z])/g, '$1 $2'), 146, 290 + i * 74); });
   else lines.forEach((l, i) => g.fillText(l, 80, 290 + i * 62));
-  g.fillStyle = PAL.soft; g.font = '600 24px "Chakra Petch", sans-serif'; g.fillText('HOUSE OF CARS · 3D LOT CONCEPT · UNOFFICIAL', 80, 556);
+  g.fillStyle = PAL.soft; g.font = '600 24px "Chakra Petch", sans-serif'; g.fillText('3D CAR LOT · CONCEPT', 80, 556);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
@@ -501,10 +501,10 @@ function salePanel(def) {
     kicker = 'For sale · ' + (V(l.store) === V(l.city) ? V(l.city) : V(l.city) + ', ' + V(l.store));
     title = saleTitle(l);
     lines = [V(l.price) !== null ? money(V(l.price), V(l.currency)) + (V(l.km) !== null ? '  ·  ' + V(l.km).toLocaleString('en-CA') + ' km' : '') : 'Price not listed',
-             [V(l.trim), V(l.engine)].filter(Boolean).join(' · '), 'As listed on houseofcars.com, ' + readDay];
+             [V(l.trim), V(l.engine)].filter(Boolean).join(' · '), 'As listed by the dealer, ' + readDay];
   } else {
-    kicker = 'In the showroom · not listed online'; title = def.unlisted.key === 'audi_s7' ? 'Audi S7' : def.unlisted.key;
-    lines = ['No listing on houseofcars.com', 'on ' + readDay + ': no price shown.', ''];
+    kicker = 'In the showroom · not listed online'; title = def.unlisted.key === 'audi_s7' ? 'Linden S7' : def.unlisted.key;
+    lines = ['No dealer listing', 'on ' + readDay + ': no price shown.', ''];
   }
   g.fillStyle = PAL.soft; g.font = '700 32px "Chakra Petch", sans-serif'; g.fillText(kicker.toUpperCase(), 80, 102);
   let ts = 76; do { g.font = '800 ' + ts + 'px "Chakra Petch", sans-serif'; ts -= 2; } while (g.measureText(title).width > 770 && ts > 44);
@@ -514,7 +514,7 @@ function salePanel(def) {
   let el = lines[1]; while (g.measureText(el).width > 860 && el.length > 8) el = el.slice(0, -2);
   g.fillText(el === lines[1] ? el : el + '…', 80, 350); g.fillText(lines[2], 80, 404);
   if (!def.model && def.kind === 'listing') { g.fillStyle = PAL.accent; g.font = '800 30px "Chakra Petch", sans-serif'; g.fillText(SOON.toUpperCase(), 80, 470); }   // UC-26
-  g.fillStyle = PAL.soft; g.font = '600 24px "Chakra Petch", sans-serif'; g.fillText('HOUSE OF CARS · 3D LOT CONCEPT · UNOFFICIAL', 80, 556);
+  g.fillStyle = PAL.soft; g.font = '600 24px "Chakra Petch", sans-serif'; g.fillText('3D CAR LOT · CONCEPT', 80, 556);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 // a car for sale in the race: its 3D model (Meshy's or hand-made), nose along the body's X, standing on the car's ground line and centred on its
@@ -811,7 +811,7 @@ $('cmpclose').addEventListener('click', () => { $('compare').hidden = true; });
 $('compare').addEventListener('click', (e) => { if (e.target.id === 'compare') $('compare').hidden = true; });
 async function shareCar(key, btn) {
   const url = carLink(key), title = (LOT_CARS.find((c) => c.key === key) || {}).title;
-  if (navigator.share) { try { await navigator.share({ title: title + ' · House of Cars 3D lot (concept)', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (navigator.share) { try { await navigator.share({ title: title + ' · 3D car lot demo (concept)', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   await navigator.clipboard.writeText(url);
   btn.textContent = 'Link copied'; setTimeout(() => { btn.innerHTML = svgIcon('link', 16) + ' Share this car'; }, 2200);
 }
@@ -833,15 +833,15 @@ let pendingGhost = null;                                  // the ghost a 'Race i
 function saleCard(s, card) {
   const d = s.def;
   if (d.kind === 'unlisted') {
-    card.innerHTML = '<p class="kick">In the showroom · not listed online</p><h2>' + svgIcon('tag', 22) + 'Audi S7</h2>' +
-      '<p>houseofcars.com lists no Audi S7 on ' + esc(readDay) + ', so this page shows no price for it: it never types one in.</p>' +
+    card.innerHTML = '<p class="kick">In the showroom · not listed online</p><h2>' + svgIcon('tag', 22) + 'Linden S7</h2>' +
+      '<p>the dealer lists no Linden S7 on ' + esc(readDay) + ', so this page shows no price for it: it never types one in.</p>' +
       '<div class="acts">' + (d.model ? '<button class="pick2" id="aropen">' + svgIcon('lot', 16) + ' In your driveway (AR)</button>' : '') +
       '<a class="act" href="details.html#car=' + esc(d.unlisted.key) + '">Full details</a></div>' +      // UC-16.1: the car's own page (details.js)
       (d.model ? '' : '<p class="soon">' + SOON + '</p>') +   // UC-26
       '<div id="srcline">' + (d.model ? '3D model: ' + esc(d.model.src) + ' Length: ' + esc(d.model.length_m.src) + '<br>' : '') +
       d.unlisted.searched.map(esc).join('<br>') + '</div>' + knownSpecsHTML(d.unlisted.key, REVIEWS) + dragyHUD(d.unlisted.key, DRAGY, 'card') + knowHTML(d.unlisted.key, REVIEWS, RECALLS);
     card.querySelectorAll('button.src').forEach((b) => b.addEventListener('click', () => { $('srcline').textContent = b.title; }));
-    if ($('aropen')) $('aropen').addEventListener('click', () => openAR(d.unlisted.key, 'Audi S7'));
+    if ($('aropen')) $('aropen').addEventListener('click', () => openAR(d.unlisted.key, 'Linden S7'));
     return;
   }
   const l = d.listing;
@@ -849,13 +849,13 @@ function saleCard(s, card) {
   const leads = leadsFor(l.key, LOT_CARS);
   card.innerHTML = '<p class="kick">For sale · ' + esc(V(l.city)) + (V(l.store) !== V(l.city) ? ' · ' + esc(V(l.store)) : '') + ' store</p><h2>' + esc(saleTitle(l)) + '</h2>' +
     (leads.length ? '<div class="leads" title="Best of the ' + LOT_CARS.length + ' cars for sale on this lot, from their published figures and simulated laps">' + leads.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') +
-    (V(l.trim) ? '<div class="sub">' + esc(V(l.trim)) + '</div>' : '') + (modelOf(l.key) ? '' : '<p class="soon">' + SOON + '</p>') + '<div class="price">' + (V(l.price) !== null ? esc(money(V(l.price), V(l.currency))) : 'Price not listed') + '<small>as listed on houseofcars.com, ' + esc(readDay) + '</small></div>' +
+    (V(l.trim) ? '<div class="sub">' + esc(V(l.trim)) + '</div>' : '') + (modelOf(l.key) ? '' : '<p class="soon">' + SOON + '</p>') + '<div class="price">' + (V(l.price) !== null ? esc(money(V(l.price), V(l.currency))) : 'Price not listed') + '<small>as listed by the dealer, ' + esc(readDay) + '</small></div>' +
     '<dl>' + row('Kilometres', l.km, (v) => v.toLocaleString('en-CA') + ' km') + row('Engine', l.engine) + row('Colour', COLOURS.cars[l.key] || l.colour) + row('Interior', l.interior) +
     row('VIN', l.vin) + row('Stock', l.stock) + '</dl>' +
     specRows(l.key) + simLine(l.key) +
     '<div class="acts">' + (modelOf(l.key) && SIMS.has(l.key) ? '<button class="act go" data-drag="' + l.key + '">Drag race it</button><button class="act" data-drive="' + l.key + '">Lap the track</button>' : '') +
     (GHOSTS.ghosts.some((g) => g.car === l.key) ? '<button class="act" data-race="' + l.key + '">Race its ghost</button>' : '') +
-    '<a class="act" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + svgIcon('link', 16) + ' See it on houseofcars.com</a>' +
+    '<a class="act" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + svgIcon('link', 16) + ' See the listing</a>' +
     '<a class="act" href="details.html#car=' + esc(l.key) + '">Full details</a>' +      // UC-16.1: the car's own page (details.js)
     (modelOf(l.key) && modelOf(l.key).interior ? '<a class="act" href="details.html#car=' + esc(l.key) + '&inside">Look inside</a>' : '') + '</div>' +   // UC-17: a model with a cabin
     '<div class="sell"><button class="pick2" id="cmpopen">' + svgIcon('numbers', 16) + ' Compare the lot</button><button class="pick2" id="share">' + svgIcon('link', 16) + ' Share this car</button>' +
@@ -1689,7 +1689,7 @@ function buildDragStrip(scene) {
   const post = (x, z, h) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, h, 10), mat(0x9aa0a6, 0.4)); p.position.set(x, h / 2, z); p.castShadow = true; g.add(p); };
   post(Q, -W / 2 - 1, 7); post(Q, W / 2 + 1, 7);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, W + 2.4), [mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5),
-    new THREE.MeshBasicNodeMaterial({ map: dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent) }), new THREE.MeshBasicNodeMaterial({ map: dragBoard(ONLY.on ? 'DRAG STRIP' : 'HOUSE OF CARS', 1024, 96, '#0a0a0a', '#fefefe') })]);
+    new THREE.MeshBasicNodeMaterial({ map: dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent) }), new THREE.MeshBasicNodeMaterial({ map: dragBoard(ONLY.on ? 'DRAG STRIP' : 'CAR LOT', 1024, 96, '#0a0a0a', '#fefefe') })]);
   bar.position.set(Q, 6.6, 0); g.add(bar);
   for (const [x, label] of [[Drag.MARKS.sixty, '60 FT'], [Drag.MARKS.eighth, '1/8 MILE'], [Q - 0.5, '1/4 MILE']]) {
     post(x, W / 2 + 2.2, 2.6);
@@ -1702,7 +1702,7 @@ function buildDragStrip(scene) {
   { const c = wc.getContext('2d'), im = c.createImageData(1024, 128);
     for (let i = 0; i < 1024 * 128; i++) { const n = 150 + Math.random() * 26; im.data.set([n, n - 2, n - 6, 255], 4 * i); }
     c.putImageData(im, 0, 0); c.fillStyle = PAL.accent; c.fillRect(0, 0, 1024, 22);
-    c.fillStyle = 'rgba(20,20,20,.82)'; c.font = '800 54px "Chakra Petch", sans-serif'; c.textBaseline = 'middle'; const word = ONLY.on ? 'DRAG STRIP' : 'HOUSE OF CARS'; c.fillText(word, 40, 78); c.fillText(word, 552, 78); }
+    c.fillStyle = 'rgba(20,20,20,.82)'; c.font = '800 54px "Chakra Petch", sans-serif'; c.textBaseline = 'middle'; const word = ONLY.on ? 'DRAG STRIP' : 'CAR LOT'; c.fillText(word, 40, 78); c.fillText(word, 552, 78); }
   const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.RepeatWrapping; wt.anisotropy = 8; wt.repeat.set((END + behind) / 24, 1);
   for (const side of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(END + behind, STRIP.wall_top_m, STRIP.wall_thick_m), new THREE.MeshStandardNodeMaterial({ map: wt, roughness: 0.9, metalness: 0 }));
@@ -2599,7 +2599,7 @@ function sellHTML(r, s) {
   const board = cars.map((c) => ({ c, t: readDragBest(c.key) })).sort((a, b) => (a.t === null) - (b.t === null) || (a.t || 0) - (b.t || 0));
   const listing = L && !ONLY.on ? '<div class="sellbox"><div><p class="kick">This car is for sale</p><b>' + esc(V(L.price) !== null ? money(V(L.price), V(L.currency)) : 'Price not listed') + '</b>' +
     (V(L.km) !== null ? ' · ' + esc(V(L.km).toLocaleString('en-CA')) + ' km' : '') + (V(L.store) ? ' · ' + esc(V(L.store)) : '') + '</div>' +
-    '<div class="acts"><a class="act go" href="' + esc(L.url) + '" target="_blank" rel="noopener">See it at House of Cars</a><a class="act" href="details.html#car=' + esc(key) + '">Full details</a></div></div>' : '';
+    '<div class="acts"><a class="act go" href="' + esc(L.url) + '" target="_blank" rel="noopener">See the listing</a><a class="act" href="details.html#car=' + esc(key) + '">Full details</a></div></div>' : '';
   const rows = board.map((x, i) => '<li class="' + (x.c.key === key ? 'me' : '') + '"><span class="n">' + (x.t === null ? '-' : i + 1) + '</span><span class="nm">' + esc(x.c.title) + '</span>' +
     '<b>' + (x.t === null ? 'not run yet' : x.t.toFixed(3) + ' s') + '</b>' + (x.c.key === key ? '' : '<button class="act" data-dragto="' + esc(x.c.key) + '">Race it</button>') + '</li>').join('');
   return (isBest ? '<p class="newbest">Your best in this car</p>' : '') + listing + '<p class="kick">Your quarter mile, every car' + (ONLY.on ? '' : ' on the lot') + '</p><ol class="board">' + rows + '</ol>';
@@ -2910,7 +2910,7 @@ function showDragSlip(r) {
 const PRIZE = {
   tease: (t) => '&#9749; Beat <b>' + t.toFixed(3) + ' s</b> for a free Tim Hortons coffee',
   board: '&#9749; First place on this car\'s board wins a free Tim Hortons coffee from the maker of this page.',
-  terms: 'Your email goes only to the maker of this page, to send the coffee: never on the board, never shared. Your run\'s replay is checked first. One coffee per person. Not from House of Cars or Tim Hortons.'
+  terms: 'Your email goes only to the maker of this page, to send the coffee: never on the board, never shared. Your run\'s replay is checked first. One coffee per person. Not from any dealer or Tim Hortons.'
 };
 function prizeTease(r) {                                               // UC-46.1 while staged: the time to beat for the coffee
   const el = $('dprize'); el.hidden = true; r.prizeOpen = false;
