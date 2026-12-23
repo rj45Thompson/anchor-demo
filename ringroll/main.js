@@ -131,7 +131,7 @@ let bots = [];
 function botTick(dt) { for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; if (!L || L.over || L.busy) continue; b.t -= dt; if (b.t > 0) continue; b.t = 1.6 + Math.random() * 1.6; doShoot(i, Math.max(0.25, Math.min(1.15, 0.75 + wobble() * 0.22)), Math.max(-1, Math.min(1, wobble() * 0.3))); } }   // aims for the middle but swings like a person: sometimes short, sometimes wide
 let last = performance.now(); window.__ft = [];
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now();
+  requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const t0 = performance.now();
   if (mode === 'play') {
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = rl[i][s].feed(h.y, h.x * asp, sh.x * asp, lock.shoulderY[i], sp, dt); if (t) doShoot(i, t.p, t.a); } } }
