@@ -11,7 +11,7 @@ CHK="""()=>{const r=(e)=>e.getBoundingClientRect(),room=r(document.querySelector
  const hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1,out=[];
  const boxes=[...document.querySelectorAll('#hud div')].map(r);const pb=document.querySelector('#pauseBtn');if(pb&&!pb.hidden)boxes.push(r(pb));
  boxes.forEach((b,i)=>{if(hit(room,b))out.push(['room x hud',i])});
- say.style.opacity=1;say.textContent='NEW TV!  +$10,000';const s2=r(say);
+ say.style.opacity=1;say.textContent='JACKPOT!  +$10,000';const s2=r(say);
  const txt=document.createRange();txt.selectNodeContents(say);const tr=txt.getBoundingClientRect();
  boxes.forEach((b,i)=>{if(hit(tr,b))out.push(['popup x hud',i])});if(hit(tr,room))out.push(['popup x room']);
  return {out,room:[room.left,room.top,room.right,room.bottom].map(Math.round),n:boxes.length}}"""

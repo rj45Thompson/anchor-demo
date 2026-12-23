@@ -55,7 +55,7 @@ for w,h in ((1280,720),(915,412)):
         f=pg.evaluate("(()=>{const q=(s)=>getComputedStyle(document.querySelector(s));return [q('#room').fontFamily,q('#room').fontStyle,q('#say').top]})()")
         ok('room plate uses the display font (italic Chakra Petch), not the serif',('Chakra' in f[0]) and f[1]=='italic' and 'Cinzel' not in f[0],f)
         ok('popup sits in the top strip',float(f[2][:-2])<140,f[2])
-        pg.evaluate("window.__t0=performance.now();__swarm.say('NEW TV!  +$10,000',3);window.__fade=null;let seen=false;const f=()=>{const o=getComputedStyle(document.querySelector('#say')).opacity;if(+o>.5)seen=true;if(seen&&+o<.05&&window.__fade===null)window.__fade=performance.now()-window.__t0;else requestAnimationFrame(f)};requestAnimationFrame(f)")
+        pg.evaluate("window.__t0=performance.now();__swarm.say('JACKPOT!  +$10,000',3);window.__fade=null;let seen=false;const f=()=>{const o=getComputedStyle(document.querySelector('#say')).opacity;if(+o>.5)seen=true;if(seen&&+o<.05&&window.__fade===null)window.__fade=performance.now()-window.__t0;else requestAnimationFrame(f)};requestAnimationFrame(f)")
         pg.wait_for_function("window.__fade!==null",timeout=8000);dt=pg.evaluate("window.__fade")/1000
         ok('popup fades within ~1.7 s even when asked for 3 s',dt<2.1,round(dt,2))
         lab=pg.evaluate("""(async()=>{const s=__swarm,m=await import('/swarmbreak/prizes.js'),out={};s.room=0;for(const e of m.PRIZE_LIST.slice(0,12)){const k=e[0],it=s.addItem(k,e[2]||5000,0,0);let r=null;it.g.traverse(c=>{if(c.isSprite&&c.scale.x>2.5&&c.scale.y<.7)r=c});out[k]=r?r.position.y:null}return out})()""")
