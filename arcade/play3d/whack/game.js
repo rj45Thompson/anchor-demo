@@ -42,6 +42,7 @@ addEventListener('pointerdown', (e) => {
 });
 addEventListener('keydown', (e) => { if (e.repeat) return; const h = holes.find((h) => h.key === e.code); if (h) bonk(h); });
 const HALL = await inHall(scene, cab);
+if (HALL) { const l = new T.PointLight(0xffe0b8, 14, 5, 1.6); l.position.set(0, 2.5, 1.5); scene.add(l); HALL.dim(1.7); }   // more light on the player's own machine, and the hall round it up a little
 loop((dt, now) => { HALL?.tick(now);
   if (state === 'play') {
     time -= dt; next -= dt;
