@@ -92,5 +92,5 @@ body.tall .panel .arrows{grid-template-columns:repeat(3,1fr);justify-content:str
 .game-container .game-message .lower a{display:block;width:300px;height:56px;line-height:56px;margin:10px 0 0;padding:0;font-size:20px;text-align:center;cursor:pointer}
 .game-container .game-message a.challenge-button{margin:10px 0 0;width:300px}
 .game-container .game-message a.challenge-button.first{order:-1;background-color:#8a5a22!important}
-#beat.big{top:52px;max-width:88vw;white-space:normal;text-align:center;font-size:22px;line-height:1.2;padding:10px 16px;background-color:#8a5a22}
+#beat.big{white-space:pre-line!important;top:52px;max-width:88vw;white-space:normal;text-align:center;font-size:22px;line-height:1.2;padding:10px 16px;background-color:#8a5a22}
 .game-container .game-message.game-over a.keep-playing-button{display:none!important}

@@ -1,6 +1,7 @@
 // CHALLENGE A FRIEND: everything sits in the link, no server, no login, no name.
 //   https://.../puzzle/words/index.html#c=<token>      token = base64url of one small JSON object
-// The token carries: v (version), g (game id), s (seed: same puzzle), p (score to beat), r (result pattern), l (short label).
+// The token carries: v (version), g (game id), s (seed: same puzzle), p (score to beat), r (result pattern), l (short label),
+// and optionally k (the CPU rival's skill 1..9, so a friend plays the very same rival).
 // A link is untrusted text from anywhere: decode() checks size, characters, version and every field's type before anything
 // uses it, and the result is shown as TEXT only (textContent, never innerHTML).
 // Used by: puzzle/words, games/2048 (Cairn), puzzle/panel, puzzle/fight, and the kit session's games.
@@ -20,7 +21,8 @@ function clean(o) {
   if (!isInt(o.s, 2147483647) || !isInt(o.p, MAX_SCORE)) return null;
   const r = o.r === undefined ? '' : o.r, l = o.l === undefined ? '' : o.l;
   if (typeof r !== 'string' || !PATTERN.test(r) || typeof l !== 'string' || !LABEL.test(l)) return null;
-  return { g: o.g, s: o.s, p: o.p, r, l };
+  if (o.k !== undefined && !(Number.isInteger(o.k) && o.k >= 1 && o.k <= 9)) return null;   // k: rival skill, when the game has a CPU rival
+  return o.k === undefined ? { g: o.g, s: o.s, p: o.p, r, l } : { g: o.g, s: o.s, p: o.p, r, l, k: o.k };
 }
 
 export function encode(o) {

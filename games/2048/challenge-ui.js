@@ -30,7 +30,7 @@ HA.prototype.message = function () {
   const r = origMessage.apply(this, arguments), res = $('.chres'); if (res) res.textContent = chal ? Ch.outcome(last.score, chal).text : '';
   setBanner(true); if (btn) { btn.textContent = label(); btn.classList.toggle('first', !!chal); } return r;
 };
-function setBanner(done) { if (!chal) return; let b = $('#beat'); if (!b) { b = document.createElement('div'); b.id = 'beat'; document.body.appendChild(b); } b.textContent = done ? Ch.outcome(last.score, chal).text : 'A FRIEND SCORED ' + Ch.fmt(chal.p) + '. CAN YOU BEAT IT?'; b.classList.toggle('big', !done && !moved); }
+function setBanner(done) { if (!chal) return; let b = $('#beat'); if (!b) { b = document.createElement('div'); b.id = 'beat'; document.body.appendChild(b); } b.textContent = done ? Ch.outcome(last.score, chal).text : 'A FRIEND SCORED ' + Ch.fmt(chal.p) + '.\nCAN YOU BEAT IT?'; b.classList.toggle('big', !done && !moved); }
 let moved = false;
 const btn = $('.challenge-button'), label = () => chal ? 'Send your score back' : 'Challenge a friend';
 if (btn) btn.addEventListener('click', async () => {

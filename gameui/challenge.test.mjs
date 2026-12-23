@@ -18,6 +18,8 @@ ok(decode(raw({ v: VERSION, g: 'words', s: 1, p: 5, l: 'x'.repeat(40) })).why ==
 ok(decode(raw({ v: VERSION, g: 'words', s: 1, p: 1e12 })).why === 'fields', 'huge score');
 ok(!('x' in decode(raw({ v: VERSION, g: 'words', s: 1, p: 5, x: 'extra' }))), 'unknown keys dropped');
 ok(fromHash('').why === 'empty' && fromHash('#c=%%%').why === 'chars', 'bad hash');
+ok(decode(encode({ g: 'popstack', s: 5, p: 9, k: 3 })).k === 3 && !('k' in decode(encode({ g: 'popstack', s: 5, p: 9 }))), 'rival skill is optional and round-trips');
+ok(decode(raw({ v: VERSION, g: 'popstack', s: 1, p: 5, k: 'x' })).why === 'fields' && decode(raw({ v: VERSION, g: 'popstack', s: 1, p: 5, k: 99 })).why === 'fields', 'bad skill refused');
 // old / new version
 ok(decode(raw({ v: VERSION - 1, g: 'words', s: 1, p: 5 })).why === 'version', 'old version');
 ok(decode(raw({ v: VERSION + 1, g: 'words', s: 1, p: 5 })).why === 'version', 'newer version');
