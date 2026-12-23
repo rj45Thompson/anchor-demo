@@ -1,5 +1,6 @@
 // Whack a mole. START, then tap the moles as they pop up out of the Tripo cabinet's six holes. They come faster as the clock runs down.
 import {T, model, stage, button, beep, jingle, say, best, ready, loop} from '../common.js';
+import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 40}); r.localClippingEnabled = true;
 const H = 1.6;
 const [cab, mole] = await Promise.all([model('whack-cabinet', H, {h: true}), model('mole', 0.36, {h: true})]);
@@ -40,7 +41,8 @@ addEventListener('pointerdown', (e) => {
   bonk(bestH);
 });
 addEventListener('keydown', (e) => { if (e.repeat) return; const h = holes.find((h) => h.key === e.code); if (h) bonk(h); });
-loop((dt) => {
+const HALL = await inHall(scene, cab);
+loop((dt, now) => { HALL?.tick(now);
   if (state === 'play') {
     time -= dt; next -= dt;
     const hard = 1 - time / 40;
