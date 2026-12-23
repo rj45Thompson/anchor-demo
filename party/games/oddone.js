@@ -4,7 +4,7 @@ import { rng } from '../framework.js';
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const dirOf = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1);
 export default {
-  models: [], id: 'oddone', mood: 'night', name: 'ODD ONE OUT', rule: 'FIND THE TILE WITH THE DIFFERENT SHADE. FIRST TAP WINS!', controls: 'MOVE THE CURSOR, PRESS THE BUTTON', secs: 30, theme: [0x4a2a6a, 0xffc2a0, 0x5a3a7a, 0x4d3070], fit: { w: 11, h: 6.1, cy: 2.5 },
+  models: [], id: 'oddone', mood: 'night', name: 'ODD ONE OUT', rule: 'FIND THE TILE WITH THE DIFFERENT SHADE. FIRST TAP WINS!', controls: 'MOVE THE CURSOR, PRESS THE BUTTON', secs: 30, theme: [0x4a2a6a, 0xffc2a0, 0x5a3a7a, 0x4d3070], fit: { pull: 1.25, up: -.9, w: 11, h: 6.1, cy: 2.5 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, round: 0, rt: 0, hue: r(), diff: .45, odd: Math.floor(r() * 9), cur: [0, 2, 6, 8], pd: [-1, -1, -1, -1], stun: [0, 0, 0, 0], pause: 0, win: -1, ev: [] };
     const nr = () => { c.round++; c.rt = 0; c.hue = r(); c.diff = Math.max(.12, .45 - c.round * .02); c.odd = Math.floor(r() * 9); c.pause = 0; c.win = -1; };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; if (c.pause > 0) { c.pause -= dt; if (c.pause <= 0) nr(); return; } c.rt += dt;

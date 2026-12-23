@@ -1,7 +1,7 @@
 // Hot Potato Hop: the bomb hops from player to player. Tap to throw it on; hold to hop (immune, but you tire). Last one standing.
 import { rng } from '../framework.js';
 export default {
-  models: ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green', 'player-pillar', 'bomb', 'platform-plinth'], id: 'potato', mood: 'night', name: 'HOT POTATO HOP', rule: 'THROW THE BOMB. HOP TO DODGE!', controls: 'TAP = THROW / HOLD = HOP', secs: 60, theme: [0x3a1a2a, 0xff7a3a, 0x5a3a4a, 0x4d3041], fit: { w: 11.5, h: 10, cy: 0 },
+  models: ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green', 'player-pillar', 'bomb', 'platform-plinth'], id: 'potato', mood: 'sunset', name: 'HOT POTATO HOP', rule: 'THROW THE BOMB. HOP TO DODGE!', controls: 'TAP = THROW / HOLD = HOP', secs: 60, theme: [0x3a1a2a, 0xff7a3a, 0x5a3a4a, 0x4d3041], fit: { w: 11.5, h: 10, cy: 0 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, alive: [1, 1, 1, 1], holder: 0, fuse: 5, cd: 0.4, hop: [0, 0, 0, 0], sta: [1, 1, 1, 1], order: 0, ev: [], dir: 1 };
     c.holder = Math.floor(r() * 4); c.fuse = 4 + r() * 3;
     const nxt = (from, d) => { for (let k = 1; k < 4; k++) { const j = ((from + d * k) % 4 + 4) % 4; if (c.alive[j] && c.hop[j] <= 0) return j; } return -1; };
