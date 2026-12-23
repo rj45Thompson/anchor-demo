@@ -1,0 +1,12 @@
+// the shared hall round the claw, two stills and the cost -> arcade/tests/out/hall-*.png
+import { serve, sleep } from 'file:///C:/Users/r_jay/.claude/games-polish/burndown-tools/lib.mjs';
+import fs, { globSync } from 'node:fs'; import { pathToFileURL } from 'node:url'; import path from 'node:path';
+const { chromium } = await import(pathToFileURL(globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] + '/index.mjs').href);
+const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = ROOT + '/arcade/tests/out'; fs.mkdirSync(OUT, { recursive: true });
+const srv = await serve([['/', ROOT + '/']]), b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
+const GAME = process.argv[2] || 'claw';
+for (const [nm, w, h, hq] of [['l', 844, 390, 'hall=1&'], ['p', 390, 844, 'hall=1&'], ['without', 844, 390, 'hall=0&']]) { const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(); p.on('pageerror', (e) => console.log('ERROR', String(e).slice(0, 400))); p.on('console', (m) => m.type() === 'error' && console.log('CONSOLE', m.text().slice(0, 400)));
+  await p.addInitScript(() => { const C = { d: 0, t: 0 }; window.__gl = C; for (const P of [WebGL2RenderingContext.prototype]) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = P[k]; P[k] = function (...a) { C.d++; C.t += (k.includes('Elements') ? a[1] : a[2]) / 3 * (k.includes('Instanced') ? a[a.length - 1] : 1); return o.apply(this, a); }; } });
+  await p.goto(`http://127.0.0.1:${srv.address().port}/arcade/play3d/${GAME}/index.html?${hq}seed=5`); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 50000 }); await sleep(1100); if (nm !== 'without') await p.screenshot({ path: `${OUT}/${GAME}-start-${nm}.png` }); await sleep(1700);
+  await p.screenshot({ path: `${OUT}/${GAME}-${nm}.png` }); console.log(nm, JSON.stringify(await p.evaluate(() => new Promise((r) => { __gl.d = __gl.t = 0; let k = 0; const t0 = performance.now(), f = () => { if (++k < 60) requestAnimationFrame(f); else r({ calls: Math.round(__gl.d / 60), tris: Math.round(__gl.t / 60), fps: Math.round(60000 / (performance.now() - t0)) }); }; requestAnimationFrame(f); })))); await p.context().close(); }
+await b.close(); srv.close();

@@ -19,3 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030f;color:#fff;fon
 #loading{position:fixed;z-index:9;inset:0;display:grid;place-content:center;gap:12px;background:#05030f;text-align:center;font-weight:800;letter-spacing:.2em;font-size:14px}
 #loading u{display:block;width:200px;height:6px;background:#1d1438}#loadbar{display:block;height:6px;width:0;background:#22e4ff;transition:width .3s}
 body:not(.ready) .plate,body:not(.ready) #stick,body:not(.ready) .big,body:not(.ready) .small{visibility:hidden}
+#note{left:50%;top:39%;transform:translateX(-50%)}
+/* fit.js's full screen plate: between the stick and the big button, or just over them on a narrow screen; it covered the tokens */
+#fsPrompt{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important}
+@media (max-aspect-ratio:4/5){#note{top:31%}#fsPrompt{bottom:calc(env(safe-area-inset-bottom) + 212px)!important}}

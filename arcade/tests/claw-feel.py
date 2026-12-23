@@ -95,9 +95,9 @@ def layout(br, tag, w, h, touch):   # the meters up, in each phase: sizes, overl
     c.close()
 def first_visit(br, tag, w, h, touch):   # empty storage: 3 FREE TOKENS shown, the pile spread, before the first grab
     c = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); pg = c.new_page()
-    pg.goto(URL); pg.wait_for_function('window.__claw && window.__claw.api', timeout=60000); pg.wait_for_timeout(1500)
+    pg.add_init_script("new MutationObserver(() => { const n = document.getElementById('note'); if (n) window.__note = n.textContent; }).observe(document, {childList: true, subtree: true})"); pg.goto(URL); pg.wait_for_function('window.__claw && window.__claw.api', timeout=60000); pg.wait_for_timeout(1500)
     ok(pg.evaluate("+localStorage.getItem('anchor-arcade-tokens-v1')") == 3, f'{tag}: first visit holds 3 free tokens')
-    ok('FREE TOKENS' in pg.evaluate("document.querySelector('#say').textContent"), f'{tag}: FREE TOKENS message shown')
+    ok('FREE TOKENS' in pg.evaluate("window.__note || ''"), f'{tag}: FREE TOKENS plate shown under the sign')
     pg.screenshot(path=str(OUT / f'claw-first-visit-{tag}.png')); c.close()
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'])

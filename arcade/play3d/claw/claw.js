@@ -1,6 +1,7 @@
 // A claw machine. Aim with the stick, press DROP: the claw falls on its cable, closes, and whatever it has centred well comes up with it. A
 // bad grip slips on the way. The prizes are rigid bodies; one that falls through the hole at the front left comes out of the chute.
 import {T, model, stage, stick, button, beep, jingle, say, best, ready, loop} from '../common.js';
+import {inHall} from '../arcadehall.js';
 import * as C from 'cannon-es';
 import {sfx} from '../../../void-titan/sfx.js';
 import {balance, spend, earn} from '../../coins.js';
@@ -9,7 +10,7 @@ import {COST, secretChance, failedTries, UNLOCKS_KEY, TRIES_KEY} from '../../cla
 import {createSkill, difficulty} from './skill.js';
 const {r, scene, cam} = stage({fov: 40});
 const H = 2;                                      // the cabinet's height, metres
-const [cab, head, ...kinds] = await Promise.all([model('claw-cabinet', H, {h: true}), model('claw-head', 0.5, {h: true}), ...PRIZES.map((p) => model('../../decor/' + p.model.replace('.glb', ''), 0.2))]);   // the Tripo prizes (arcade/decor/prize-*.glb), the same eight the 2D machine named
+const [cab, head, ...kinds] = await Promise.all([model('claw-cabinet', H, {h: true}), model('claw-head', 0.5, {h: true}), ...PRIZES.map((p) => model(p.model.replace('.glb', ''), 0.2))]);   // the Tripo prizes (light copies of arcade/decor/prize-*.glb: 6.5k triangles, not 60k), the same eight the 2D machine named
 scene.add(cab); cab.updateMatrixWorld(true);
 cab.traverse((n) => { if (n.isMesh) { n.receiveShadow = true; n.material.side = T.DoubleSide; } });
 // the inside of the case, read off the model
@@ -79,8 +80,10 @@ const glowTex = (() => { const c = document.createElement('canvas'); c.width = c
 const glow = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({map: glowTex, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending})); glow.renderOrder = 8; glow.rotation.x = -Math.PI / 2; glow.visible = false; scene.add(glow);
 const beam = new T.Mesh(new T.CylinderGeometry(0.045, 0.11, 1, 24, 1, true), new T.MeshBasicMaterial({color: 0xffe9a8, transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide})); beam.visible = false; scene.add(beam);
 const spot = new T.SpotLight(0xfff0c0, 6, 1.4, 0.3, 0.9); spot.visible = false; scene.add(spot, spot.target);
+const HALL = await inHall(scene, cab); window.__claw.hall = HALL;   // the shared arcade hall round the machine; ?hall=0 leaves it out
+if (HALL) { lamp.intensity = 0.35; spot.intensity = 0.9; glow.material.opacity = 0.4; const f = new T.PointLight(0xfff0e0, 1.1, 1.5, 1.4); f.position.set(0.05, FLOOR + 0.42, ZF + 0.42); scene.add(f); }   // light on the toys in front, no white hole in the middle
 const neonMats = [0xff4fa8, 0x4fe0ff].map((c) => new T.MeshBasicMaterial({color: c}));
-for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const tube = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1.5 - k * 0.3, 8), neonMats[(k + (sx > 0)) % 2]); tube.position.set(sx * (0.95 + k * 0.42), 0.95 - k * 0.1, -0.5 - k * 0.15); scene.add(tube);   // side neon so a landscape screen has something beside the machine
+if (!HALL) for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const tube = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1.5 - k * 0.3, 8), neonMats[(k + (sx > 0)) % 2]); tube.position.set(sx * (0.95 + k * 0.42), 0.95 - k * 0.1, -0.5 - k * 0.15); scene.add(tube);   // side neon so a landscape screen has something beside the machine
   const gl = new T.Mesh(new T.PlaneGeometry(0.5, 1.9 - k * 0.3), new T.MeshBasicMaterial({map: glowTex, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, color: (k + (sx > 0)) % 2 ? 0x4fe0ff : 0xff4fa8})); gl.position.copy(tube.position); gl.position.z += 0.02; scene.add(gl); }
 const claw = {x: 0.12, z: 0, y: REST, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0};
 let clockHeld = new URLSearchParams(location.search).has('hold');   // Grab Night's count-in holds the 30 s aim clock until GO (release())
@@ -195,7 +198,8 @@ function win(p) {
   if (prize) scene.remove(prize.o);
   prize = {o: p.o, t: 0, k: p.k};
 }
-loop((dt, now) => {
+loop((dt, now) => { HALL?.tick(now);
+ 
   st += dt;
   const k = input(), sp = 0.42;
   let tx = 0, tz = 0;
@@ -290,5 +294,7 @@ window.__claw.api = {cam, claw, prizes, drop, set(x, z) { claw.x = x; claw.z = z
 const FREE_KEY = 'anchor-claw-free-v1', FREE = 3; let firstVisit = false;
 try { if (!localStorage.getItem(FREE_KEY)) { localStorage.setItem(FREE_KEY, '1'); if (balance() < COST) { earn(FREE); firstVisit = true; } } } catch (e) {}
 window.__claw.firstVisit = firstVisit;
-ready(); refreshTok(); say(firstVisit ? 'FREE TOKENS: ' + FREE : balance() >= COST ? 'SKILL GRAB: 1 TOKEN' : 'GRAB A PRIZE', firstVisit ? 4000 : 1800); rollSecret();
+Object.assign(document.getElementById('say').style, { whiteSpace: 'nowrap', top: '36%' });   // on the glass, not over the name of the machine
+function note(text) { const n = document.createElement('div'); n.className = 'plate'; n.id = 'note'; n.textContent = text; document.body.append(n); setTimeout(() => n.remove(), 2000); }   // a small plate under the sign
+ready(); refreshTok(); note(firstVisit ? 'FREE TOKENS: ' + FREE : balance() >= COST ? 'SKILL GRAB: 1 TOKEN' : 'GRAB A PRIZE'); rollSecret();
 if (new URLSearchParams(location.search).get('demo') === 'target') setTimeout(() => { const p = prizes.slice().sort((a, b) => b.b.position.y - a.b.position.y)[0]; if (p) window.__claw.api.set(p.b.position.x, p.b.position.z); }, 2500);   // grader hook: park the claw over the top prize so the target glow shows
