@@ -12,7 +12,7 @@ if (q.has('face')) setFace(+q.get('face'));
 const W = await buildPool(scene, cam);
 // ---- camera: the pool across the full width, in the middle third when upright; the full height when sideways ----
 function fit() { const w = innerWidth, h = innerHeight, a = w / h, wide = a > 1.1; ren.setSize(w, h, false); cam.aspect = a; cam.fov = wide ? 34 : 46; cam.updateProjectionMatrix(); W.fitCard();
-  const th = Math.tan(cam.fov * Math.PI / 360), elev = (wide ? 52 : 50) * Math.PI / 180, dist = wide ? 3.4 / th : Math.max(3.35 / (th * a), 3.4 / th) * .9, tgt = new T.Vector3(wide ? .5 : 0, wide ? .75 : .3, wide ? -.4 : -2.0); try { placeSign(wide); } catch (e) { /* the sign is not built yet on the first call */ }
+  const th = Math.tan(cam.fov * Math.PI / 360), elev = (wide ? 52 : 50) * Math.PI / 180, dist = wide ? 3.4 / th : Math.max(3.35 / (th * a), 3.4 / th) * .955, tgt = new T.Vector3(wide ? .5 : 0, wide ? .75 : .3, wide ? -.4 : -2.0); try { placeSign(wide); } catch (e) { /* the sign is not built yet on the first call */ }
   cam.position.set(0, tgt.y + Math.sin(elev) * dist, tgt.z + Math.cos(elev) * dist); cam.lookAt(tgt); }
 addEventListener('resize', fit); fit();
 // ---- sign above the pool: name, score, the next friend as a dark silhouette on a light ground ----
@@ -48,7 +48,9 @@ function dropFriend(k) { scene.remove(k.an); W.group.remove(k.ring); const i = t
 function meet(level) { if (seen.has(level)) return; seen.add(level); met = [...seen]; store.set('met', met); if (level >= 3 || level === 11) banner('NEW FRIEND: ' + NAMES[level - 1] + '!', 1500); sound.meet(); drawSign(); }
 function banner(text, ms) { const b = $('banner'); b.textContent = text; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), ms); }
 // ---- splashes: little blocks of water thrown up ----
-const sp = []; const SPM = [new T.MeshStandardMaterial({ color: 0xbfeaff, roughness: .2, emissive: 0x3aa0e0, emissiveIntensity: .3 }), new T.MeshStandardMaterial({ color: 0xffffff, roughness: .3, emissive: 0xffffff, emissiveIntensity: .35 })]; const SPG = new T.BoxGeometry(1, 1, 1);
+const glows = [], GLG = new T.CircleGeometry(1, 28);
+function glow(x, z, c) { const m = new T.Mesh(GLG, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, WATER_Y + .07, z); m.scale.setScalar(.3); scene.add(m); glows.push({ m, t: 0 }); }
+const bub = [], BUBG = new T.SphereGeometry(1, 8, 6), BUBM = new T.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: .7 }); const sp = []; const SPM = [new T.MeshStandardMaterial({ color: 0xbfeaff, roughness: .2, emissive: 0x3aa0e0, emissiveIntensity: .3 }), new T.MeshStandardMaterial({ color: 0xffffff, roughness: .3, emissive: 0xffffff, emissiveIntensity: .35 })]; const SPG = new T.BoxGeometry(1, 1, 1);
 function splash(x, z, n = 18, power = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (.7 + Math.random()) * power, m = new T.Mesh(SPG, SPM[i % 2]), s = .06 + Math.random() * .07; m.scale.setScalar(s); m.position.set(x, WATER_Y, z); scene.add(m); sp.push({ m, vx: Math.cos(a) * v, vz: Math.sin(a) * v * .8, vy: 2.2 + Math.random() * 2.4 * power, life: 0 }); } }
 // ---- one move: animate slides, then the merges (jump together, splash, the new friend pops up) ----
 function play(dir) {
@@ -60,7 +62,7 @@ function play(dir) {
   pairs.forEach(p => p.forEach(k => { k.jump = 1; k.fuse = true; }));
   const now0 = performance.now(); moved.forEach(k => { k.fx = k.x; k.fz = k.z; k.t0 = now0; k.dur = .12; });
   const speak = new Set(r.merges.map((m, k) => [m.level, k]).sort((x, y) => y[0] - x[0]).slice(0, 2).map(x => x[1]));
-  const finishMerge = (p, i) => { const m = r.merges[i]; p.forEach(dropFriend); const nk = spawnFriend(m.level, m.to[0], m.to[1], true); nk.pop = 0; nk.hop = 1; splash(nk.x, nk.z, 14 + m.level * 2, 1 + m.level * .08); nk.ringKick = 1; if (i === 0 || speak.has(i)) sound.splash(); if (speak.has(i)) sound.say(m.level); meet(m.level); if (m.level === 11) banner('YOU MET THE WHALE!', 2200); W.crowd.forEach(c => c.userData.cheer = 1); };
+  const finishMerge = (p, i) => { const m = r.merges[i]; p.forEach(dropFriend); const nk = spawnFriend(m.level, m.to[0], m.to[1], true); nk.pop = 0; nk.hop = 1; splash(nk.x, nk.z, 14 + m.level * 2, 1 + m.level * .08); nk.ringKick = 1; glow(nk.x, nk.z, 0xfff0a0); if (i === 0 || speak.has(i)) sound.splash(); if (speak.has(i)) sound.say(m.level); meet(m.level); if (m.level === 11) banner('YOU MET THE WHALE!', 2200); W.crowd.forEach(c => c.userData.cheer = 1); };
   pairs.forEach((p, i) => setTimeout(() => finishMerge(p, i), 120 + 90 + i * 60));
   const total = 120 + 90 + Math.max(0, pairs.length - 1) * 60 + 160;
   setTimeout(() => { if (r.spawned) { const k = spawnFriend(r.spawned.level, r.spawned.r, r.spawned.c, true); k.pop = 0; meet(r.spawned.level); } drawSign(); if (game.score > best) { best = game.score; store.set('best', best); } if (game.over) endGame(); busy = 0; }, total);
@@ -83,6 +85,9 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (no
     k.an.position.set(k.x, WATER_Y - .18 + jump + bob, k.z); k.an.scale.setScalar(pop); const wv = k.waving ? Math.sin(t * 6) * .3 : 0; k.an.rotation.set(-.36 - (k.waving ? .2 : 0), k.yaw + wv + lookDir[0] * .18, 0);
     k.blink -= dt; const closing = k.blink < 0 && k.blink > -.12; if (k.blink < -.12) k.blink = 2 + Math.random() * 3.5; for (const e of k.an.userData.eyes) { e.scale.y = closing ? .12 : 1; if (e.userData.pupil) { e.userData.pupil.position.x += (lookDir[0] * .06 - e.userData.pupil.position.x) * .2; e.userData.pupil.position.y += (-lookDir[1] * .05 - e.userData.pupil.position.y) * .2; } }
     k.ringT = (k.ringT || Math.random() * 3) + dt; const u = (k.ringT * .6) % 1, s = k.an.userData.height ? 1.2 + u * 1.6 : 1; const kick = k.ringKick ? (k.ringKick = Math.max(0, k.ringKick - dt * 1.4)) : 0; k.ring.position.set(k.x, WATER_Y + .02, k.z); k.ring.scale.setScalar((.5 + (k.level + 2) * .09) * (s + kick * 1.6)); k.ring.material.opacity = (1 - u) * .45 + kick * .4; }
+  for (const k of tiles) if (k.level >= 9 && k.pop >= 1) { k.bub = (k.bub || 0) - dt; if (k.bub < 0) { k.bub = .5 + Math.random() * .5; const m = new T.Mesh(BUBG, BUBM); m.scale.setScalar(.05 + Math.random() * .06); m.position.set(k.x + (Math.random() - .5) * .8, WATER_Y + .35, k.z + (Math.random() - .5) * .6); scene.add(m); bub.push({ m, life: 0 }); } }
+  for (let i = glows.length - 1; i >= 0; i--) { const q2 = glows[i]; q2.t += dt * 2.6; q2.m.scale.setScalar(.3 + q2.t * 1.5); q2.m.material.opacity = Math.max(0, .8 * (1 - q2.t)); if (q2.t >= 1) { scene.remove(q2.m); glows.splice(i, 1); } }
+  for (let i = bub.length - 1; i >= 0; i--) { const b = bub[i]; b.life += dt; b.m.position.y += dt * .8; b.m.material.opacity = Math.max(0, .7 - b.life * .7); if (b.life > 1) { scene.remove(b.m); bub.splice(i, 1); } }
   for (let i = sp.length - 1; i >= 0; i--) { const p = sp[i]; p.life += dt; p.vy -= 9 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.rotation.x += dt * 4; if (p.life > 1.1 || p.m.position.y < WATER_Y - .05) { scene.remove(p.m); sp.splice(i, 1); } }
   if (wave) { wave.t += dt * 2.4; if (wave.t > 1) { wave = null; W.rip.material.opacity = .55; } else W.rip.material.opacity = .55 + Math.sin(wave.t * Math.PI) * .4; }
   W.crowd.forEach((c, i) => { const ch = c.userData.cheer = Math.max(0, (c.userData.cheer || 0) - dt * .7); c.position.y = ch > 0 ? Math.abs(Math.sin(t * 9 + i)) * .22 * ch : Math.sin(t * 2 + i) * .02; const [bx, bz] = c.userData.base; c.rotation.x = (c.userData.kneel ? .55 : .3) + ch * .12; });
