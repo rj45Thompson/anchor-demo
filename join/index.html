@@ -35,7 +35,8 @@ const go1 = () => { const c = clean(); if (c.length === 4) location.href = PHONE
 code.addEventListener('input', () => { code.value = clean(); go.disabled = code.value.length < 4; });
 code.addEventListener('keydown', (e) => { if (e.key === 'Enter') go1(); });
 go.addEventListener('click', go1);
-const pre = location.hash.slice(1).toUpperCase(); if (pre) { code.value = pre.slice(0, 4); go.disabled = code.value.length < 4; }
+const pre = location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g, '');   // a QR or link that carries the code (join/#ABCD) goes straight on
+if (pre.length === 4) { code.value = pre; go.disabled = false; go1(); } else if (pre) { code.value = pre.slice(0, 4); go.disabled = code.value.length < 4; }
 code.focus();
 </script>
 </body>

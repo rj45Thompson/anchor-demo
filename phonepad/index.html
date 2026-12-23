@@ -209,8 +209,8 @@ try {
   const pads = await PhonePad.start({ relay: RELAY, layout: 'pad', seats: SEATS });
   pads.drawQR($('qr'), 8);
   $('code').textContent = pads.code;
-  $('host').textContent = new URL(pads.join).host;
-  $('here').href = pads.join;
+  $('host').textContent = 'rj45thompson.github.io/anchor-demo/join';      // our own join page, never the relay's host name
+  $('here').href = new URL('../join/#' + pads.code, location.href).href;
   for (const b of document.querySelectorAll('.switch button')) {
     b.addEventListener('click', () => {
       for (const o of document.querySelectorAll('.switch button')) o.setAttribute('aria-pressed', String(o === b));

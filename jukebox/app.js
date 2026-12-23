@@ -1471,8 +1471,8 @@ async function boot() {
     }
     app.pads.drawQR(els.qr, 8);
     els.code.textContent = app.pads.code;
-    els.joinhost.textContent = new URL(app.pads.join).host;
-    els.joinhere.href = app.pads.join;
+    els.joinhost.textContent = 'rj45thompson.github.io/anchor-demo/join';      // our own join page, never the relay's host name
+    els.joinhere.href = new URL('../join/#' + app.pads.code, location.href).href;
     window.addEventListener("pagehide", () => app.pads.close());
   } catch (e) {
     // Phones cannot join right now: say so plainly and put the keyboard and touch
