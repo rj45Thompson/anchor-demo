@@ -31,7 +31,7 @@ for W,H,m in SIZES:
                 ok(f'co-op {W}x{H} {label}: it does not cover the road',r['lane']==0,r['lane'])
                 ok(f'co-op {W}x{H} {label}: below the top bar, on screen, a strip (<= 48 px high, text >= 14 px)',r['belowBar'] and r['inside'] and r['h']<=48 and r['font']>=14,r)
                 if W==915 and wave==10: pg.screenshot(path=f'{SHOTS}/ogtd_banner_strip_coop_{W}x{H}_{label.split()[0]}.png')
-            pg.wait_for_timeout(2300);ok(f'co-op {W}x{H} {label}: gone after about 2.2 s',pg.evaluate("!document.querySelector('.wbanner')"))
+            pg.wait_for_timeout(2300 if wave!=10 else 3400);ok(f'co-op {W}x{H} {label}: gone after about 2.2 s (the boss warning 3 s)',pg.evaluate("!document.querySelector('.wbanner')"))
             ok(f'co-op {W}x{H} {label}: no page errors',not pg.errs,pg.errs[:2])
     with coop(W,H,m) as pg:       # solo
         pg.goto(pg.url.replace('coop.html',''),wait_until='domcontentloaded',timeout=90000);pg.wait_for_function('window.__ogtd',timeout=90000);pg.wait_for_timeout(1200)

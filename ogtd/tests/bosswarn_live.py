@@ -17,7 +17,8 @@ def ok(n,g,i=''):
     print(('ok   ' if g else 'FAIL ')+n,i)
     if not g: bad.append(n)
 INIT="""window.__osc=[];const os=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){window.__osc.push(performance.now());return os.apply(this,a)};
-window.__strips=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList&&n.classList.contains('bosswarn'))window.__strips.push([performance.now(),window.__tick?window.__tick():null,n.getBoundingClientRect().toJSON()])}).observe(document.documentElement,{childList:true,subtree:true});"""
+window.__strips=[];const watch=()=>new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList&&n.classList.contains('bosswarn'))window.__strips.push([performance.now(),window.__tick?window.__tick():null,n.getBoundingClientRect().toJSON()])}).observe(document.documentElement,{childList:true,subtree:true});
+if(document.documentElement)watch();else new MutationObserver((_,o)=>{if(document.documentElement){o.disconnect();watch()}}).observe(document,{childList:true});"""
 UNLOCK="import('./app/sound.js').then(s=>s.unlock())"
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="C:/Program Files/Google/Chrome/Application/chrome.exe",args=["--use-angle=d3d11","--ignore-gpu-blocklist","--autoplay-policy=no-user-gesture-required"])
