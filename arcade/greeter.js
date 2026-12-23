@@ -1,14 +1,15 @@
 // The lobby greeter, Token: a small automated host at the arcade's door. It says hi once, helps a visitor pick a game in three taps
 // (greeter-logic.js, all lines pre-written, no AI, no API key), walks them to the cabinet, and takes a short message for the developer.
 //   - It says plainly that it is automated and that a message is not a live chat.
-//   - It is never in the way: a small button, a panel that is dismissed with one tap or Esc and is not opened again by itself, and the
-//     walking keys and the stick keep working while it is open. It opens by itself once per visit (closed once, it stays closed until the visit ends); a device marked known (?known=1) is never greeted.
+//   - It is never in the way: a small button. On the first visit of a device one short line stands by it for 5 seconds, or until the first
+//     touch or key; after that the button is all there is. The panel opens only from the button, closes with one tap or Esc, and the walking
+//     keys and the stick keep working while it is open. A device marked known (?known=1) never gets the line.
 //   - A message goes to the lobby-inbox relay (lobby-inbox/), which cleans it and keeps it 30 days. The visitor's text is only ever put on
 //     screen with textContent, and nothing a visitor writes triggers anything.
-import {NAME, HELLO, AUTOMATED, COMMENT_NOTE, THANKS, QUESTIONS, GAMES, pick, roomOf, ROOM_NAME, CAMERA_NOTE} from './greeter-logic.js';
+import {NAME, HELLO, FIRST_LINE, AUTOMATED, COMMENT_NOTE, THANKS, QUESTIONS, GAMES, pick, roomOf, ROOM_NAME, CAMERA_NOTE} from './greeter-logic.js';
 
 export const INBOX_URL = 'https://lobby-inbox.tami-play.workers.dev/msg', CHAT_URL = 'https://lobby-inbox.tami-play.workers.dev/chat';
-const KEY = 'arcade.greeter', VISIT = 'arcade.greeter.closed', KNOWN = 'arcade.known', SENT = 'arcade.greeter.sent';
+const KEY = 'arcade.greeter', KNOWN = 'arcade.known', SENT = 'arcade.greeter.sent';
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* a private window keeps nothing */ } },
@@ -40,15 +41,15 @@ export async function helperOn({live, url = CHAT_URL, fetchFn = fetch} = {}) {
   try { const j = await (await fetchFn(url)).json(); return !!(j && j.ok && j.on === true); } catch (e) { return false; }
 }
 
-export function createGreeter({find, walk, title = (id) => id, games = [], coarse = false, note = () => {}, host = document.body, search = location.search, now = () => Date.now(), delay = 2400}) {
+export function createGreeter({find, walk, title = (id) => id, games = [], coarse = false, note = () => {}, host = document.body, search = location.search, now = () => Date.now(), delay = 900, stay = 5000}) {
   const q = new URLSearchParams(search);
   if (q.get('known') === '1') store.set(KNOWN, '1'); else if (q.get('known') === '0') { try { localStorage.removeItem(KNOWN); } catch (e) { /* nothing to clear */ } }
   const known = store.get(KNOWN) === '1';
   const live = !navigator.webdriver || q.get('inbox') === 'live';
-  const closedNow = () => { try { return sessionStorage.getItem(VISIT) === '1'; } catch (e) { return false; } };   // closed once during this visit: it stays closed
 
   const root = document.createElement('div'); root.id = 'greeter';
   root.innerHTML = '<button id="grTab" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Open the Lobby Master, an automated helper"><img src="../arcade/ui/token.svg" alt=""><span>' + NAME + '</span></button>'
+    + '<p id="grSay" role="status" hidden></p>'
     + '<section id="grPanel" role="dialog" aria-label="Lobby Master, an automated helper" hidden><div id="grHead"><img src="../arcade/ui/token.svg" alt=""><div><b>' + NAME + '</b><small>AUTOMATED HELPER</small></div>'
     + '<button id="grX" type="button" aria-label="Close the greeter">X</button></div><div id="grBody" aria-live="polite"></div></section>';
   host.appendChild(root);
@@ -62,14 +63,14 @@ export function createGreeter({find, walk, title = (id) => id, games = [], coars
   const btn = (label, fn, cls) => el('button', {type: 'button', ...(cls ? {class: cls} : {}), on: {click: fn}}, label);
   const show = (...nodes) => { body.replaceChildren(...nodes); panel.scrollTop = 0; };
 
-  function open(first) {
-    clearTimeout(timer); panel.hidden = false; tab.setAttribute('aria-expanded', 'true'); hello();
-    if (first) { /* the first greeting: nothing is focused, so the walking keys keep working */ } else (body.querySelector('button') || panel).focus?.({preventScroll: true});
+  function open() {
+    hush(); panel.hidden = false; tab.setAttribute('aria-expanded', 'true'); hello();
+    (body.querySelector('button') || panel).focus?.({preventScroll: true});
   }
-  function close() { clearTimeout(timer); panel.hidden = true; tab.setAttribute('aria-expanded', 'false'); store.set(KEY, String(now())); try { sessionStorage.setItem(VISIT, '1'); } catch (e) { /* kept for this page only */ } tab.focus?.({preventScroll: true}); document.activeElement?.blur?.(); }
+  function close() { panel.hidden = true; tab.setAttribute('aria-expanded', 'false'); store.set(KEY, String(now())); tab.focus?.({preventScroll: true}); document.activeElement?.blur?.(); }
   function hello(lead) {
     answers = {}; step = 0;
-    show(...(lead ? [p(lead, 'gnote')] : []), p(HELLO), el('div', {class: 'gopts row', 'data-hello': '1'}, btn('SEND A COMMENT', compose, 'go'), btn('PICK ME A GAME', () => ask(0)), ...(aiOn ? [btn('CHAT WITH THE AI HELPER', () => helper(), 'go')] : [])));
+    show(...(lead ? [p(lead, 'gnote')] : []), p(HELLO), el('div', {class: 'gopts row', 'data-hello': '1'}, btn('PICK ME A GAME', () => ask(0), 'go'), btn('SEND A COMMENT', compose), ...(aiOn ? [btn('CHAT WITH THE AI HELPER', () => helper(), 'go')] : [])));
   }
   function ask(i) {
     step = i; const Q = QUESTIONS[i];
@@ -142,9 +143,15 @@ export function createGreeter({find, walk, title = (id) => id, games = [], coars
     text.focus({preventScroll: true});
   }
 
-  tab.addEventListener('click', () => (panel.hidden ? open(false) : close()));
+  tab.addEventListener('click', () => (panel.hidden ? open() : close()));
   $('#grX').addEventListener('click', close);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { close(); e.stopImmediatePropagation(); } }, true);
-  if (!known && !closedNow()) timer = setTimeout(() => { if (panel.hidden) { store.set(KEY, String(now())); panel.hidden = false; tab.setAttribute('aria-expanded', 'true'); hello(); } }, delay);
+  // the first visit's one line: text only, it takes no taps and no focus
+  const line = $('#grSay'); let gone = false;
+  function hush() { gone = true; clearTimeout(timer); line.hidden = true; for (const ev of ['pointerdown', 'keydown']) removeEventListener(ev, hush, true); }
+  if (!known && !store.get(KEY)) {
+    for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, hush, true);
+    timer = setTimeout(() => { if (gone) return; store.set(KEY, String(now())); line.textContent = FIRST_LINE; line.hidden = false; timer = setTimeout(hush, stay); }, delay);
+  }
   return {open, close, get isOpen() { return !panel.hidden; }, root, known};
 }

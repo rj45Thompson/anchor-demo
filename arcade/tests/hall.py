@@ -59,7 +59,7 @@ with sync_playwright() as p:
         try:
             pg.goto(BASE + 'arcade/?offline'); pg.wait_for_function('window.__arcade&&__arcade.timing.ms!==null', timeout=60000); pg.evaluate(PROFILE_OK)
             pg.wait_for_function("__arcade.hall.ready", timeout=30000); pg.wait_for_timeout(5000)
-            ids = pg.evaluate("import('../arcade/room.js').then(m=>m.CABINETS.filter(c=>c.id!=='quake'&&c.id!=='popstack'&&c.id!=='gembrawl'&&c.id!=='wordwheel').map(c=>c.id))")   # Quake stands in the Quake room now (RJ 12-21; arcade/tests/quake-room.py)
+            ids = pg.evaluate("import('../arcade/room.js').then(m=>m.CABINETS.filter(c=>c.id!=='quake'&&!['ringroll','whomp','grabnight','rimriot'].includes(c.id)&&c.id!=='gembrawl'&&c.id!=='wordwheel').map(c=>c.id))")   # Quake stands in the Quake room now (RJ 12-21; arcade/tests/quake-room.py)
             hall = pg.evaluate("({screens:__arcade.hall.screens.map(s=>s.id),names:__arcade.hall.screens.map(s=>s.name),models:__arcade.hall.models})")
             ok(sorted(hall['screens']) == sorted(ids), f'{tag}: every cabinet has its own live screen: {hall["screens"]}')
             ok(sorted(hall['models']) == sorted(ids), f'{tag}: every cabinet has its Meshy model: {hall["models"]}')
@@ -74,6 +74,8 @@ with sync_playwright() as p:
             ok(not fight, f'{tag}: the hall downloads the fight: {fight[:5]}')
             total = sum(got.values())
             ok(total < TOWN[tag] - 1e6, f'{tag}: the lobby downloads {total / 1e6:.1f} MB, the town was {TOWN[tag] / 1e6:.1f} MB')
+            first = pg.evaluate(SEEN); ok('popstack' in first, f'{tag}: the featured cabinet is on the first screen: {first}')
+            pg.evaluate('__arcade.lobby.place(0, 2.6, Math.PI)'); pg.wait_for_timeout(2500)   # the middle of the floor, where a visitor stood before 12-22
             seen = pg.evaluate(SEEN)
             ok(len(seen) >= (3 if tag == 'upright' else 5) and 'bossripper' in seen, f'{tag}: machines on screen at the door (the camera is close since RJ 12-17 "more zoomed in"): {len(seen)} {seen}')
             ms = pg.evaluate(FRAMES)

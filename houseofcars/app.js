@@ -1879,7 +1879,7 @@ async function startDragRun(entry, o = {}) {
   // UC-44.4 / UC-30 / UC-44.2 the strip behind the loading screen, a step a frame (the old warm-up's steps 16 ms apart fell inside one frame,
   // so only the first drew anything: measured 11-08 by both the strip's and the speed pass), and the loading screen goes once the GPU has
   // every pipeline the warm-up asked for (warmPieces' pipelinesReady)
-  await warmPieces(trackView.scene, () => { race.post.render(); tyreWarm(race.camera); }, 'strip');   // UC-51.2 each piece drawn into the tyre camera's target too, so its pipelines are built here
+  await warmPieces(trackView.scene, () => { race.post.render(); if (!SHORT_SCREEN.matches) tyreWarm(race.camera); }, 'strip');   // a phone on its side has no tyre camera (tyreOpen), so its pass is not warmed: 6.4 s of warm-up became 3.3 s (MEASURED 12-22, ?notyre A/B, real GPU)   // UC-51.2 each piece drawn into the tyre camera's target too, so its pipelines are built here
   if (warmFx) dragView.warmFx(false);
   if (wxChanged) race.post.render();                                    // UC-40: the weather's new shaders built behind the loading screen too
   await loadingDone();

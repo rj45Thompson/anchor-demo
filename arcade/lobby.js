@@ -9,11 +9,12 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA} from './places.js';
+import {walkRound, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA} from './places.js';
 import {BOARD} from './school.js';
 import {QUAKE_BOARD} from './quakeroom.js';
 import {PUZZLE_BOARD, CAMERA_BOARD} from './puzzleroom.js';   // where the machines stand and where players may walk
 import {buildHall, createMood} from './hall.js';
+import {between} from './clearview.js';
 
 // lobby-run-anim: walk speed follows how far the stick is pushed (keys are a full push)
 export const walkSpeed = (push) => SPEED * Math.min(1, Math.max(0, push));
@@ -96,9 +97,9 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
         V.showcaseHero(b.ch).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
       }
       let df = b.f - o.f; df = Math.atan2(Math.sin(df), Math.cos(df)); o.f += df * Math.min(1, dt * 10);
-      o.holder.position.set(b.x, 0, b.z); o.holder.visible = shot.k < 0.3;   // arcade-profile: no walker steps into the portrait
+      o.holder.position.set(b.x, 0, b.z); o.holder.visible = shot.k < 0.3 && !(me() && between({x: b.x, z: b.z, half: 0, h: 2}, me(), {x: cam.position.x - ORG[0], y: cam.position.y - ORG[1], z: cam.position.z - ORG[2]}));   // arcade-profile: no walker steps into the portrait, nor between the camera and the player
       if (o.hero) { o.hero.group.rotation.y = o.f + P.yawOff; o.hero.update(dt, t, !!b.m); if (b.wave > 1.55 && o.hero.emote) o.hero.emote(); }
-      tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1;
+      tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1 && o.holder.visible;
       o.tag.style.display = on ? '' : 'none'; if (on) o.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
     }
   }
@@ -256,7 +257,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   addEventListener('pointerdown', (e) => {
     if (paused || !open || shot.to > 0 || $('#lobby').hidden || e.target.id !== 'view') return;   // not while the profile card is up
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
-    if (hub.pick(ray)) return;   // a click on a machine walks there and plays it
+    if (hub.pick(ray, {x: e.clientX / innerWidth, y: e.clientY / innerHeight})) return;   // a click on a machine walks there and plays it
     nudge();
   });
 
@@ -317,12 +318,14 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       // that machine's screen; pressing play pushes on into the screen (pushIn). It stays on the floor's side of the machines and inside the walls.
       const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, lp = (u, v, k) => u + (v - u) * k;
       const az = a ? a.z : 2.6, inWall = (v) => Math.max(1.6 - HALL.x, Math.min(HALL.x - 1.6, v));
-      let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.hypot(px - q.front.x, az - q.front.z); if (d < sd) { sd = d; s = q; } }
-      const byDoor = Math.max(...DOORS.map((D) => sm((2.4 - Math.abs(px - D.x)) / 1.6) * sm((D.z + 0.6 - az) / 1.5)));   // the lab's door frame stands between: look over it
-      let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up + 1.5 * byDoor - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
+      let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.min(Math.hypot(px - q.front.x, az - q.front.z), q.also ? Math.hypot(px - q.also.x, az - q.also.z) : 1e9); if (d < sd) { sd = d; s = q; } }
+      let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
       cam.fov = 42 + 17 * up;
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;
-      if (w) { const fe = [s.x - (px - s.x) * 0.35, s.h * 0.92 + 0.75 * up, s.front.z + 3.5 + 2.7 * up], fl = [s.x + (px - s.x) * 0.12, s.h * (0.62 - 0.12 * up), s.z]; e = e.map((v, i) => lp(v, fe[i], w)); l = l.map((v, i) => lp(v, fl[i], w)); }
+      if (w) { const fe = [s.x - (px - s.x) * 0.35, s.h * 0.92 + 0.75 * up, s.front.z + 3.5 + 2.7 * up], fl = [s.x + (px - s.x) * 0.12, s.h * (0.62 - 0.12 * up), s.z];
+        // the featured cabinet is the first thing a visitor sees: whole, large, the player before it, from far enough back that nothing is distorted
+        if (s.cab.id === FEATURED_ID) { fe.splice(0, 3, s.x + (px - s.x) * 0.3, 3.1 - 0.3 * up, s.z + 9.8 + 0.9 * up); fl.splice(0, 3, s.x + (px - s.x) * 0.3, 2.1 - 0.5 * up, s.z); cam.fov = lp(cam.fov, 42 - 2 * up, w); }
+        e = e.map((v, i) => lp(v, fe[i], w)); l = l.map((v, i) => lp(v, fl[i], w)); }
       push.k += ((push.s ? 1 : 0) - push.k) * Math.min(1, dt * 5.5);
       if (push.k > 0.002 && push.at) { const p = push.at, k = sm(push.k), pe = [p.x, p.h * 0.7, p.z + p.h * 0.5 + 0.55 + 1.3 * up], pl = [p.x, p.h * 0.645, p.z]; e = e.map((v, i) => lp(v, pe[i], k)); l = l.map((v, i) => lp(v, pl[i], k)); }
       C = {y: e[1], z: Math.min(HALL.front - 1, e[2]), ly: l[1], lz: l[2]}; ex = inWall(e[0]); ez = 0; lookX = l[0];
@@ -338,6 +341,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
     if (eased.distanceTo(look) > 30) eased.copy(look); else eased.lerp(look, Math.min(1, dt * 7));
     cam.lookAt(eased); cam.updateProjectionMatrix();
+    if (a) hall.clear.tick(dt, a, {x: cam.position.x - ORG[0], y: cam.position.y - ORG[1], z: cam.position.z - ORG[2]});
     V.bloom.strength += ((DETAIL === 'low' ? 0 : 0.3) - V.bloom.strength) * Math.min(1, dt * 4);   // phone-speed: LOW draws no bloom (12 full-screen passes)
     V.tickFx(dt); V.draw();
   }

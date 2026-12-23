@@ -252,3 +252,29 @@ body:not(.desk) #lStick::before{content:'';position:absolute;inset:-22px;border-
 #posterCard .pcb.go:hover{border-image-source:url(ui/plate-gold-hover.svg)}
 #posterCard .pcb.go:active{border-image-source:url(ui/plate-gold-down.svg)}
 @media (orientation:portrait){#posterCard .pcin{flex-direction:column;gap:14px}#posterCard img{height:min(52dvh,520px)}#posterCard .pctx{max-width:340px;text-align:center}}
+
+/* ---- the hall's first screen (12-22): the featured cabinet whole, the player before it, PLAY under the right thumb, MORE GAMES beside it ---- */
+#lobby #hubChip:not(.here){display:none}#lobby #hubChip.here{border-color:#4ade80;color:#86efac;border-radius:0;white-space:nowrap}
+body.hall .card.lobby #lCount{display:none}   /* the chip counts the others */
+#lobby.alone :is(#lChat,.lbar #lInvite){display:none!important}   /* nobody to talk to or invite: the buttons come with the first other player */
+body.hall #lobby #hubAct .hc{border:0;border-radius:0;background:none;padding:0;color:#e8dcc0;font:600 11px/1.25 var(--body);letter-spacing:.01em}
+.hlabel.name{font:800 13px/1.1 var(--disp);padding:4px 8px;letter-spacing:.04em;border:1px solid #22e4ff;border-radius:0;background:#0b0620e6;color:#fff;box-shadow:none}
+body:not(.desk).hall #lobby #hubAct{right:max(12px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 98px);z-index:7}
+body:not(.desk).hall #lobby #hubAct.st{width:min(calc(100vw - 180px),230px);max-width:none;min-height:86px;font-size:21px;line-height:1.12;letter-spacing:.05em}
+#hubAct b{font-weight:inherit}body:not(.desk).hall #lobby #hubAct.st b{display:block;font-size:24px}
+body:not(.desk).hall #lobby #hubAct.st.long,body:not(.desk).hall #lobby #hubAct.st.long b{font-size:15px}
+body:not(.desk).hall #lobby>#hubGames,body.desk #lobby .lbar #hubGames{pointer-events:auto;border:6px solid transparent!important;border-radius:0!important;background:none!important;border-image:url(ui/plate.svg) 12 fill!important;box-shadow:none!important;color:#fff;font:800 13px var(--disp);letter-spacing:.05em;padding:1px 6px!important;white-space:nowrap}
+body.hall #lobby #hubGames:hover{border-image-source:url(ui/plate-hover.svg)!important}
+body.hall #lobby #hubGames:active{border-image-source:url(ui/plate-down.svg)!important}
+body:not(.desk).hall #lobby>#hubGames{position:fixed;z-index:7;right:max(12px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 38px);width:calc(min(100vw - 180px,230px) - 74px);min-height:50px}
+body:not(.desk).hall #grTab{left:auto;transform:none;right:calc(max(12px,env(safe-area-inset-right)) + min(100vw - 180px,230px) - 66px);bottom:calc(env(safe-area-inset-bottom) + 38px);width:66px;min-height:50px;padding:0!important;justify-content:center}
+body:not(.desk).hall #grTab span{font-size:7px;letter-spacing:.02em}
+@media (max-height:500px){
+  body:not(.desk).hall #lobby #hubAct{bottom:calc(env(safe-area-inset-bottom) + 72px)}
+  body:not(.desk).hall #lobby #hubAct.st{width:230px;min-height:70px;font-size:16px;padding:0 6px}
+  body:not(.desk).hall #lobby>#hubGames,body:not(.desk).hall #grTab{bottom:calc(env(safe-area-inset-bottom) + 14px)}
+}
+/* an upright phone's folded party card stands over the stick, not over the cabinet, and unfolds upward */
+@media (max-width:560px){body:not(.desk).hall .card.lobby .lparty{top:auto;bottom:calc(env(safe-area-inset-bottom) + 178px);width:auto}body:not(.desk).hall .card.lobby .lparty.open{width:200px;z-index:8}}
+body.pf #lobby>#hubGames,body.pf #greeter{display:none!important}
+#arcMenu #amFull small{color:#cbbfa6;font:600 13px var(--body)}#arcMenu.games #amFull{display:none}

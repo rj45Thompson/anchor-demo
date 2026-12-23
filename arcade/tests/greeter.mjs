@@ -39,9 +39,15 @@ for (const s of SIZES) {
   await p.goto(BASE + 'arcade/?inbox=live', {waitUntil: 'domcontentloaded'});   // a test browser sends nothing unless asked (the relay is answered by a stand-in below)
   await p.waitForSelector('#grTab', {timeout: 60000});
   await p.waitForFunction(() => !document.querySelector('#load'), null, {timeout: 90000}).catch(() => {});
-  // a first visit: Token says hi by itself, nothing is focused, and the walking stick / action button are not covered
-  await p.waitForSelector('#grPanel:not([hidden])', {timeout: 8000});
-  check(await p.evaluate(() => !document.querySelector('#grPanel').contains(document.activeElement)), 'first greeting: nothing steals the keyboard focus');
+  // a first visit: one short line by itself, no panel; it takes no focus and no taps, covers no control and leaves after 5 s
+  await p.waitForSelector('#grSay:not([hidden])', {timeout: 20000}); const t0 = Date.now();
+  { const l = await rect(p, '#grSay'), all = {}; for (const q of ['#lStick', '#hubAct', '#hubGames', '#grTab', '#lobby .ltop']) all[q] = await rect(p, q);
+    check(within(l, s.w, s.h) && Object.values(all).every((r) => !hit(l, r)), 'the first line is on screen and covers no control');
+    check(l.b - l.t < 40, 'it is one line (' + Math.round(l.b - l.t) + ' px tall)'); }
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden && !document.querySelector('#greeter').contains(document.activeElement)), 'no panel opens by itself and nothing steals the keyboard focus');
+  await p.screenshot({path: path.join(OUT, s.n + '-0-line.png')});
+  await p.waitForSelector('#grSay', {state: 'hidden', timeout: 9000}); check(Date.now() - t0 < 8000, 'the line leaves by itself (' + (Date.now() - t0) + ' ms)');
+  await p.click('#grTab'); await p.waitForSelector('#grPanel:not([hidden])', {timeout: 8000});
   check(/automated/i.test(await p.textContent('#grBody')) && !/live chat/i.test(await p.textContent('#grBody')), 'the greeting says it is automated, and keeps the "not a live chat" note for the comment form');
   { const h = await rect(p, '#grPanel'); check(h.b - h.t <= (s.h < 500 ? 215 : 250), 'the greeting is compact (' + Math.round(h.b - h.t) + ' px tall)'); }
   check(await p.evaluate(() => { const n = document.querySelector('#lNote'), c = document.querySelector('#lChatHead'); if (!n.textContent) return true; const a = n.getBoundingClientRect(), b = c.getBoundingClientRect(); return !(a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top); }), 'the lobby note is not behind the player chat button');
@@ -77,7 +83,7 @@ for (const s of SIZES) {
   // Esc closes, and it is remembered: a reload does not greet again, but the button is still there
   await p.keyboard.press('Escape'); check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'Esc closes it');
   await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
-  check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'closed once in this visit: it stays closed');
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden && document.querySelector('#grSay').hidden), 'the next visit has neither the line nor the panel');
   check(await rect(p, '#grTab') !== null, 'the small button is still there');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await ctx.close();
@@ -85,17 +91,16 @@ for (const s of SIZES) {
 { // a device marked known (?known=1) is never greeted, and the button is just the face
   const sent = [], ctx = await ctxFor(SIZES[2], sent), p = await ctx.newPage();
   await p.goto(BASE + 'arcade/?known=1', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
-  check(await p.evaluate(() => document.querySelector('#grPanel').hidden && document.querySelector('#grTab').classList.contains('known')), 'a known device is not greeted, and its button is small');
+  check(await p.evaluate(() => document.querySelector('#grPanel').hidden && document.querySelector('#grSay').hidden && document.querySelector('#grTab').classList.contains('known')), 'a known device is not greeted, and its button is small');
   await p.screenshot({path: path.join(OUT, 'pc-known.png')});
   await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grTab', {timeout: 60000}); await p.waitForTimeout(3500);
   check(await p.evaluate(() => document.querySelector('#grPanel').hidden), 'and it stays known on the next visit without the link');
   await ctx.close();
 }
-{ // a player who has played here before is greeted too, and the comment box offers the game they last played
+{ // the comment box offers the game they last played
   const sent = [], ctx = await ctxFor(SIZES[2], sent), p = await ctx.newPage(); p.setDefaultTimeout(90000);
   await p.addInitScript(() => localStorage.setItem('arcade.last', 'airhockey'));
-  await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grPanel:not([hidden])');
-  check(true, 'a returning player is greeted when they enter');
+  await p.goto(BASE + 'arcade/', {waitUntil: 'domcontentloaded'}); await p.click('#grTab'); await p.waitForSelector('#grPanel:not([hidden])');
   await p.click("text=SEND A COMMENT");
   check(await p.inputValue('#grGame') === 'airhockey', 'the comment box is about the game they last played');
   await ctx.close();
@@ -107,7 +112,7 @@ for (const s of SIZES) {
     if (q.method() === 'OPTIONS') return r.fulfill({status: 204, headers: {...h, 'access-control-allow-headers': 'Content-Type'}});
     if (q.method() === 'GET') return r.fulfill({status: 200, headers: h, body: JSON.stringify({ok: true, on: true})});
     asked.push(q.postDataJSON()); r.fulfill({status: 200, headers: h, body: JSON.stringify(mode === 'ai' ? {ok: true, mode: 'ai', text: 'Try Air Hockey: up to four can play and bots fill empty seats.', suggest: ['airhockey']} : {ok: true, mode: 'lines', why: 'cap'})}); });
-  await p.goto(BASE + 'arcade/?inbox=live', {waitUntil: 'domcontentloaded'}); await p.waitForSelector('#grPanel:not([hidden])'); await p.click('text=CHAT WITH THE AI HELPER');
+  await p.goto(BASE + 'arcade/?inbox=live', {waitUntil: 'domcontentloaded'}); await p.click('#grTab'); await p.waitForSelector('#grPanel:not([hidden])'); await p.click('text=CHAT WITH THE AI HELPER');
   check(/AI HELPER/.test(await p.textContent('#grBody')) && /not a person/i.test(await p.textContent('#grBody')), 'the chat is labelled AI HELPER and says an AI answers, not a person');
   await p.fill('#grChat', 'what should we play with friends?'); await p.click('#grBody button.go:has-text("ASK")'); await p.waitForSelector('.gline.ai >> nth=1');
   check(asked.length === 1 && asked[0].text === 'what should we play with friends?', 'the question went to the relay');

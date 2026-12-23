@@ -4,6 +4,8 @@
 //  - the first tap asks for full screen (address bar gone) and, if the phone is held sideways, to stay sideways; refused = nothing happens
 //  - a page opened by itself (not inside the arcade's frame) gets ONE small Back button: 45% opaque, whole when pressed
 // <script src="../arcade/fit.js" data-back="none"> leaves the Back button to the page (Boss Ripper has its own menus).
+// <script data-prompt="none"> keeps the full-screen words (the pill, the iPhone's Add to Home Screen line) off the page: the page says it in
+// its own menu (arcFit.canFull, arcFit.ios, arcFit.installed()). The first tap still asks for full screen.
 // A navigation always ends full screen, so on a phone a page marked data-shell (the arcade, the school) never navigates: it becomes a
 // SHELL, and the hall, the games and the way back all load in one same-origin frame inside it. The hall is unloaded while a game runs.
 (function () {
@@ -64,7 +66,7 @@
       if (sideways && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {});
     }).catch(function () {});
   }
-  var api = window.arcFit = {full: full, size: size};
+  var api = window.arcFit = {full: full, size: size, canFull: canFull, ios: ios, installed: installed};
   // where a 44px tab can stand without lying on one of the page's own controls: the first free place from a short list, the top middle first.
   // doc: the page whose controls count; dx, dy: where that page's corner is on this screen; skip: the tab itself
   api.spot = function (doc, dx, dy, skip, bw, pref) {
@@ -137,7 +139,7 @@
       d.addEventListener('fullscreenchange', function () { pillShow(!d.fullscreenElement); });
     }
     var mk = function () {
-      if (!d.body) return;
+      if (!d.body || (me && me.dataset.prompt === 'none')) return;
       if (ios) {   // Safari has no full-screen API: Add to Home Screen is the way, said once, never in the way
         var seen = 0; try { seen = localStorage.getItem('arcFitHint'); } catch (x) {}
         if (seen || d.getElementById('fsHint')) return;

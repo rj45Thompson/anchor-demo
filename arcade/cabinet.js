@@ -424,7 +424,13 @@ const grabnightPic = pic('../thumbs/grabnight.jpg');
 const rimriotPic = pic('../thumbs/rimriot.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
 const whompPic = pic('../thumbs/whomp.jpg');
-const popstackPic = pic('../thumbs/popstack.jpg');
+// Pop Stack plays on its screen: 24 frames of a real round (ui/popstack-clip.webp, 6 x 4 of 256 x 192), its picture until they are in
+const popstackStill = pic('../thumbs/popstack.jpg'), popstackClip = (g, t) => {
+  const im = PICS.clip || (PICS.clip = Object.assign(new Image(), {src: new URL('./ui/popstack-clip.webp', import.meta.url).href}));
+  if (!im.complete || !im.naturalWidth) return popstackStill(g, t);
+  const n = Math.floor(t * 6) % 24; g.drawImage(im, n % 6 * 256, Math.floor(n / 6) * 192, 256, 192, 0, 0, 256, 192);
+};
+const popstackPic = popstackClip;
 const gembrawlPic = pic('../thumbs/gembrawl.jpg');
 const wordwheelPic = pic('../thumbs/wordwheel.jpg');
 
