@@ -348,7 +348,7 @@ function zoneExtra(g, f, k) {   // jump = a knee; grab = a throw into the next f
   z.chain.push('grab'); z.left = Math.min(z.left + 0.5, 9);
   f.face = f.face || 1; set(f, 'attack', 'toss'); f.vx = f.vz = 0; f.t = MOVES.toss.a;
   if (held) { held.inv = 0; damage(g, held, 6, f.face, 0.3, false, f); }
-  if (next) { const d = Math.sign(next.x - f.x) || f.face; zoneRelease(g, d, 3.2); g.events.push({type: 'throw', x: f.x, z: f.z}); zoneCatch(g, f, next); next.inv = 0; damage(g, next, 8, d, 0.3, false, f); }
+  if (next) { const d = Math.sign(next.x - f.x) || f.face; zoneRelease(g, -d, 3.2); g.events.push({type: 'throw', x: f.x, z: f.z}); zoneCatch(g, f, next); next.inv = 0; damage(g, next, 8, d, 0.3, false, f); }
 }
 const ZONE_COMBOS = [{name: 'ONE TWO FINISH', seq: ['jab', 'jab', 'hook', 'upper']}, {name: 'LOW HIGH SWEEP', seq: ['front', 'kick', 'heavykick']}, {name: 'THE ROUND', seq: ['jab', 'hook', 'front', 'heavykick']}];
 function zoneStart(g, f, move) {

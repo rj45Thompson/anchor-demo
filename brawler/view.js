@@ -448,10 +448,9 @@ function paintedArea(id, L) {
     // past the painting's top and bottom it carries on, mirrored, into the dark: a phone held upright sees a lot of both
     const H = W * 512 / PX;
     g.add(fadeOut(wallT, W, x, H, H * 0.62, 1, 1, 0.38), fadeOut(groundT, W, x, -4.2, 2.6, -1, 0, 1));
-    const dark = new T.Mesh(new T.PlaneGeometry(W, 40), black), deep = new T.Mesh(new T.PlaneGeometry(W, 40), black);
-    dark.position.set(x + W / 2, H * 1.62 + 20, -0.45); deep.position.set(x + W / 2, -6.8 - 20, -0.45);
-    g.add(dark, deep);
   }
+  { const H0 = W * 512 / PX, dark = new T.Mesh(new T.PlaneGeometry(span, 40), black), deep = new T.Mesh(new T.PlaneGeometry(span, 40), black);   // two black planes for the whole street, not two per copy
+    dark.position.set(from + span / 2, H0 * 1.62 + 20, -0.45); deep.position.set(from + span / 2, -6.8 - 20, -0.45); g.add(dark, deep); }
   const A = AREAS[id];
   for (const [sid, x] of A.shops || []) g.add(neonSign(SHOP_SIGNS[sid][0], SHOP_SIGNS[sid][1], x));
   if (A.rest != null) g.add(neonSign(THEMES[id].rest, id === 'ledger' ? 0x3dff6a : 0xffa53a, A.rest));
@@ -479,6 +478,27 @@ const LAMPS = {
   pit: [[0.03, 3.3, 0xff2a20, 0.9], [0.51, 3.3, 0xff2a20, 0.9]],
 };
 const name_steam = (indoors) => indoors ? [] : [0.18, 0.62];
+// RJ 12-23 (speed): a phone pays for every separate object. Every glow, ray, steam puff, fog bank and ripple of a street is a quad in ONE mesh per kind (position and colour rewritten each frame).
+class QuadBatch {
+  constructor(n, map, blending, order) {
+    this.n = n; this.pos = new Float32Array(n * 12); this.col = new Float32Array(n * 16);
+    const uv = new Float32Array(n * 8), idx = new Uint32Array(n * 6);
+    for (let i = 0; i < n; i++) { uv.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); }
+    const geo = new T.BufferGeometry(), pa = new T.BufferAttribute(this.pos, 3), ca = new T.BufferAttribute(this.col, 4); pa.setUsage(T.DynamicDrawUsage); ca.setUsage(T.DynamicDrawUsage);
+    geo.setAttribute('position', pa); geo.setAttribute('color', ca); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(new T.BufferAttribute(idx, 1));
+    this.pa = pa; this.ca = ca;
+    this.mesh = new T.Mesh(geo, new T.MeshBasicMaterial({map, vertexColors: true, transparent: true, depthWrite: false, blending, toneMapped: false}));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = order;
+    for (let i = 0; i < n; i++) this.set(i, 0, -999, 0, 0, 0, 0, false, 0, 0, 0, 0);
+  }
+  set(i, x, y, z, sx, sy, rot, flat, r, g, b, a) {
+    const c = Math.cos(rot), sn = Math.sin(rot), P = this.pos, o = i * 12, k = [-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5];
+    for (let v = 0; v < 4; v++) { const lx = k[v * 2] * sx, ly = k[v * 2 + 1] * sy, rx = lx * c - ly * sn, ry = lx * sn + ly * c; P[o + v * 3] = x + rx; P[o + v * 3 + 1] = flat ? y : y + ry; P[o + v * 3 + 2] = flat ? z - ry : z; }
+    const q = i * 16; for (let v = 0; v < 4; v++) { this.col[q + v * 4] = r; this.col[q + v * 4 + 1] = g; this.col[q + v * 4 + 2] = b; this.col[q + v * 4 + 3] = a; }
+  }
+  commit() { this.pa.needsUpdate = true; this.ca.needsUpdate = true; }
+}
+const rgbOf = (c) => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
 function weather(g, wallT, W, from, span, lamps, PX, indoors) {
   g.userData.indoors = indoors;
   const H = W * 512 / PX, tick = [], clock = {value: 0};
@@ -498,68 +518,46 @@ function weather(g, wallT, W, from, span, lamps, PX, indoors) {
         float a = smoothstep(0.04, 0.3, lum) * (1.0 - d * 0.82);
         gl_FragColor = vec4(c * c * 3.4 * a, 1.0);
       }`});
-  for (let x = from, i = 0; x < from + span; x += W, i++) {
+  const copies = []; for (let x = from; x < from + span; x += W) copies.push(x);
+  const nLamp = copies.length * lamps.length, nSteam = indoors ? 0 : copies.length * 2 * (phone ? 4 : 7), nFog = phone ? 6 : 14, nRing = indoors ? 0 : phone ? 14 : 46;
+  const addB = new QuadBatch(nLamp * 2, puff(), T.AdditiveBlending, 3), norB = new QuadBatch(nSteam + nFog, puff(), T.NormalBlending, 2);
+  const ringTex = canvasTexture(64, 64, (c) => { c.strokeStyle = 'rgba(210,225,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(32, 32, 27, 0, 7); c.stroke(); });
+  const ringB = new QuadBatch(Math.max(1, nRing), ringTex, T.AdditiveBlending, 3);
+  g.add(addB.mesh, norB.mesh, ringB.mesh);
+  const lampList = [];
+  for (const x of copies) {
     const m = new T.Mesh(new T.PlaneGeometry(W, 3.4), wet);
     m.position.set(x + W / 2, -0.28 - 1.7, -0.43);
     g.add(m);
-    for (const [u, h, color, power] of lamps) {
-      const lx = x + W * (PX === 994 ? (u * 1144 / 994) % 1 : u);
-      const mat = new T.MeshBasicMaterial({map: puff(), color, transparent: true, opacity: 0.2 * power, depthWrite: false, blending: T.AdditiveBlending});
-      const ray = new T.Mesh(new T.PlaneGeometry(2.6, h * 2.4), mat);
-      ray.position.set(lx, h * 0.55, 0.15); ray.rotation.z = -0.16;
-      const halo = new T.Mesh(new T.PlaneGeometry(3.4, 2.6), mat.clone());
-      halo.position.set(lx, h * 0.72, -0.35);
-      g.add(ray, halo);
-      const seed = lx * 1.7;
-      tick.push((t) => {   // neon never burns quite steady
-        const f = Math.sin(t * 7 + seed) * Math.sin(t * 2.3 + seed * 2) > 0.86 ? 0.35 : 1;
-        ray.material.opacity = (0.17 + 0.05 * Math.sin(t * 1.3 + seed)) * power * f;
-        halo.material.opacity = 0.24 * power * f;
-      });
-    }
-    // two gutters to a copy, breathing steam
-    for (const u of name_steam(indoors)) {
-      const gx = x + W * u;
-      for (let k = 0; k < (phone ? 4 : 7); k++) {
-        const sp = new T.Sprite(new T.SpriteMaterial({map: puff(), color: 0xb9c2cf, transparent: true, opacity: 0, depthWrite: false}));
-        const off = k / (phone ? 4 : 7); g.add(sp);
-        tick.push((t) => {
-          const a = (t * 0.17 + off + u) % 1;
-          sp.position.set(gx + Math.sin(a * 4 + k) * 0.35 + a * 0.7, a * 3.4, -0.1 + a * 0.5);
-          sp.scale.setScalar(0.7 + a * 2.6);
-          sp.material.opacity = Math.sin(a * Math.PI) * 0.3;
-        });
-      }
-    }
+    for (const [u, h, color, power] of lamps) lampList.push({lx: x + W * (PX === 994 ? (u * 1144 / 994) % 1 : u), h, rgb: rgbOf(color), power});
   }
-  // fog lying along the street, in front of and behind the fighters
-  for (let k = 0; k < (phone ? 6 : 14); k++) {
-    const front = k % 3 === 0;
-    const sp = new T.Sprite(new T.SpriteMaterial({map: puff(), color: front ? 0x8d93a8 : 0x9a7f9c, transparent: true, opacity: front ? 0.09 : 0.16, depthWrite: false}));
-    sp.scale.set(9, 2.4, 1); g.add(sp);
-    const z = front ? DEPTH + 1.2 : -0.2 + (k % 4) * 0.5, speed = 0.18 + (k % 5) * 0.05, base = from + k * span / (phone ? 6 : 14);
-    tick.push((t) => { sp.position.set(from + ((base - from + t * speed) % span), 0.55 + Math.sin(t * 0.4 + k) * 0.2, z); });
-  }
-  // drops landing: rings that open on the wet ground
-  const ringTex = canvasTexture(64, 64, (c) => { c.strokeStyle = 'rgba(210,225,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(32, 32, 27, 0, 7); c.stroke(); });
-  const rings = [];
-  for (let k = 0; k < (indoors ? 0 : phone ? 14 : 46); k++) {
-    const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map: ringTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending}));
-    m.rotation.x = -Math.PI / 2; g.add(m); rings.push({m, off: Math.random(), dx: Math.random(), dz: Math.random(), cycle: -1});
-  }
+  const steamList = []; for (const x of copies) for (const u of name_steam(indoors)) for (let k = 0; k < (phone ? 4 : 7); k++) steamList.push({gx: x + W * u, u, k, off: k / (phone ? 4 : 7)});
+  const fogList = []; for (let k = 0; k < nFog; k++) { const front = k % 3 === 0; fogList.push({k, front, rgb: rgbOf(front ? 0x8d93a8 : 0x9a7f9c), op: front ? 0.09 : 0.16, z: front ? DEPTH + 1.2 : -0.2 + (k % 4) * 0.5, speed: 0.18 + (k % 5) * 0.05, base: from + k * span / nFog}); }
+  const rings = []; for (let k = 0; k < nRing; k++) rings.push({off: Math.random(), dx: Math.random(), dz: Math.random(), cycle: -1});
   // lightning, now and then
   const flash = new T.Mesh(new T.PlaneGeometry(span, H * 3), new T.MeshBasicMaterial({color: 0xcfe0ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending}));
   flash.position.set(from + span / 2, H, -0.4); g.add(flash);
   g.userData.weather = (t, camX) => {
     clock.value = t;
-    for (const fn of tick) fn(t);
-    for (const r of rings) {
-      const u = t * 1.4 + r.off, c = Math.floor(u), a = u - c;
-      if (c !== r.cycle) { r.cycle = c; r.dx = Math.random(); r.dz = Math.random(); }
-      r.m.position.set(camX - 9 + r.dx * 18, 0.02, -0.2 + r.dz * (DEPTH + 2.6));
-      r.m.scale.setScalar(0.1 + a * 0.75);
-      r.m.material.opacity = (1 - a) * 0.34;
+    // the lights nearer than 22 m to the camera are drawn, the rest sit parked
+    let qi = 0;
+    for (const L of lampList) {
+      const near = Math.abs(L.lx - camX) < 22, seed = L.lx * 1.7, f = Math.sin(t * 7 + seed) * Math.sin(t * 2.3 + seed * 2) > 0.86 ? 0.35 : 1;   // neon never burns quite steady
+      if (near) { addB.set(qi++, L.lx + Math.sin(0.16) * 0, L.h * 0.55, 0.15, 2.6, L.h * 2.4, 0.16, false, ...L.rgb, (0.17 + 0.05 * Math.sin(t * 1.3 + seed)) * L.power * f); addB.set(qi++, L.lx, L.h * 0.72, -0.35, 3.4, 2.6, 0, false, ...L.rgb, 0.24 * L.power * f); }
     }
+    for (; qi < addB.n; qi++) addB.set(qi, 0, -999, 0, 0, 0, 0, false, 0, 0, 0, 0);
+    addB.commit();
+    let ni = 0;
+    for (const S of steamList) { if (Math.abs(S.gx - camX) > 22) continue; const a = (t * 0.17 + S.off + S.u) % 1; norB.set(ni++, S.gx + Math.sin(a * 4 + S.k) * 0.35 + a * 0.7, a * 3.4, -0.1 + a * 0.5, 0.7 + a * 2.6, 0.7 + a * 2.6, 0, false, 0.725, 0.76, 0.81, Math.sin(a * Math.PI) * 0.3); }
+    for (const F of fogList) norB.set(ni++, from + ((F.base - from + t * F.speed) % span), 0.55 + Math.sin(t * 0.4 + F.k) * 0.2, F.z, 9, 2.4, 0, false, ...F.rgb, F.op);
+    for (; ni < norB.n; ni++) norB.set(ni, 0, -999, 0, 0, 0, 0, false, 0, 0, 0, 0);
+    norB.commit();
+    for (let i = 0; i < nRing; i++) {
+      const r = rings[i], u = t * 1.4 + r.off, c = Math.floor(u), a = u - c;
+      if (c !== r.cycle) { r.cycle = c; r.dx = Math.random(); r.dz = Math.random(); }
+      const sc = 0.1 + a * 0.75; ringB.set(i, camX - 9 + r.dx * 18, 0.02, -0.2 + r.dz * (DEPTH + 2.6), sc, sc, 0, true, 1, 1, 1, (1 - a) * 0.34);
+    }
+    if (nRing) ringB.commit();
     const s = t % 17;
     flash.material.opacity = indoors ? 0 : s < 0.09 || (s > 0.22 && s < 0.3) ? 0.2 : s < 0.6 ? Math.max(0, 0.07 - s * 0.12) : 0;
   };
