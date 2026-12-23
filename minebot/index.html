@@ -173,7 +173,7 @@ const OLD = new URLSearchParams(location.search).has('oldlook'), PROF = new URLS
 let view = null;
 if (!OLD) { try { const m = await import('./view3d.js'); view = m.createView(document.querySelector('#cv3'), {base: BASE, cap: CAP}); document.querySelector('#app').classList.add('nl'); } catch (e) { view = null; console.warn('minebot: the 3D look did not start, the flat one stays', e); } }
 let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) return r.filter((x) => CONDITIONS[x.c] && ACTIONS[x.a]); } catch (_) {} return STARTER.map((r) => ({...r})); })();
-let qAvg = 0, qHold = 6000, frameNo = 0;
+let qAvg = 0, qHold = 6000, frameNo = 0, qDown = false, qFast = 0, qWork = 0;
 let w = createWorld(Date.now() % 100000), running = false, speed = 1, log = '', last = performance.now(), acc = 0, endAt = 0, quiet = 0, offered = null, offeredAt = 0;
 const best = () => +localStorage.getItem('minebot-best') || 0;
 function save() { localStorage.setItem('minebot-rules', JSON.stringify(rules)); }
@@ -316,10 +316,13 @@ function fxSize() { if (fxR) { fxR.setPixelRatio(Math.min(1.5, dpr)); fxR.setSiz
     if (!view) { fxR = new T.WebGLRenderer({canvas: $('#fx'), antialias: false}); fxR.setClearColor(0x000000, 1); } else $('#fx').hidden = true;   // in the 3D look the effects are drawn by the main renderer
     fxS = new T.Scene(); fxC = new T.OrthographicCamera(0, 1, 1, 0, -2000, 2000); fxC.position.z = 500; if (view) view.setOverlay(fxS, fxC);
     fx = await loadFx(T, fxS, ['fire', 'impact', 'reward', 'shock']); fxSize();
+    if (view) { for (const n of ['explosion', 'explosion-small', 'discharge', 'pickup', 'levelup', 'muzzle', 'sparks']) { try { fx.play(n, {position: {x: -9999, y: -9999, z: 0}, scale: 0.1}); } catch (e) {} } fxHot = performance.now() + 400; }   // compile every effect behind the cover card
   } catch (e) { fx = null; $('#fx').hidden = true; console.warn('minebot: no effects', e); }
 })();
 let fxHot = 0;
-function boom(name, x, y, size) { cue(name); fxHot = performance.now() + 2800; if (!fx) return; const p = at(x, y); try { fx.play(name, {position: {x: p[0], y: sh - p[1], z: 0}, scale: size * k / 2}); } catch (e) {} }
+let fxEvery = 0;
+function boom(name, x, y, size) { cue(name); if (view && view.quality >= 2 && (name === 'muzzle' || name === 'sparks') && (fxEvery++ & 1)) return;   // slow phone: the rapid gun effects come every other time, the sound stays
+  fxHot = performance.now() + 2800; if (!fx) return; const p = at(x, y); try { fx.play(name, {position: {x: p[0], y: sh - p[1], z: 0}, scale: size * k / 2}); } catch (e) {} }
 
 /* ---------------- juice: what changed since the last frame becomes motion ---------------- */
 const bits = [], floats = [];
@@ -469,7 +472,7 @@ function hud() {
   put($c('#log'), running ? log : '');
 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const tWork = performance.now(); requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now;
   const held = !$('#sheet').hidden;   // the shift waits while the words box or a picker is open
   if (held) offeredAt += dt * 1000;
   if (running && !w.over && !held) {
@@ -488,20 +491,26 @@ function frame(now) {
     }
   }
   if (view && running && !held && dt < 0.09) {   // slow phone: drop shadows, then pixel ratio, until it runs near 45+ fps
-    qAvg = qAvg ? qAvg * 0.96 + dt * 0.04 : dt; if (now > qHold && qAvg > 0.0225 && view.quality < 3) { view.setQuality(view.quality + 1); qAvg = 0; qHold = now + 3500; fit(); }
+    if (window.__noauto) { /* measuring: the quality stays where it was set */ } else {
+    qAvg = qAvg ? qAvg * 0.96 + dt * 0.04 : dt;
+    if (now > qHold && qAvg > 0.0225 && view.quality < 4) { view.setQuality(view.quality + 1); qAvg = 0; qHold = now + 3500; qDown = true; fit(); }
+    else if (!qDown && view.quality > 0 && qWork < 14) { qFast += dt; if (qFast > 5) { qFast = 0; view.setQuality(view.quality - 1); fit(); } } else qFast = 0;
+    }
   }
   if (PROF) { const t = performance.now(); if (view) view.update(w, dt, now, running); const t1 = performance.now(); hud(); const t2 = performance.now(); draw(dt, now); const t3 = performance.now(); if (view) view.render(); const t4 = performance.now(); if (fx && now < fxHot) { fx.update(dt, fxC); if (fxR) fxR.render(fxS, fxC); if (view) view.overlayOn = true; } else if (view) view.overlayOn = false; const t5 = performance.now(), P = window.__prof || (window.__prof = {n: 0, upd: 0, hud: 0, draw: 0, render: 0, fx: 0}); P.n++; P.upd += t1 - t; P.hud += t2 - t1; P.draw += t3 - t2; P.render += t4 - t3; P.fx += t5 - t4; }
   else {
   if (view) view.update(w, dt, now, running);
-  hud(); if (!(view && view.quality >= 2 && (frameNo++ & 1))) draw(dt, now); if (view) view.render();
-  if (fx && now < fxHot) { fx.update(dt, fxC); if (fxR) fxR.render(fxS, fxC); if (view) view.overlayOn = true; } else if (view) view.overlayOn = false;
+  hud(); if (!window.__dbgNoDraw && !(view && view.quality >= 2 && (frameNo++ & 1))) draw(dt, now); if (view) view.render();
+  if (fx && now < fxHot && !window.__dbgNoFx) { fx.update(dt, fxC); if (fxR) fxR.render(fxS, fxC); if (view) view.overlayOn = true; } else if (view) view.overlayOn = false;
   }
+  qWork = qWork * 0.9 + (performance.now() - tWork) * 0.1;
 }
 if (view) {
   const rb = document.createElement('button'); rb.type = 'button'; rb.id = 'rbtn'; rb.textContent = 'RULES'; rb.setAttribute('aria-label', 'rule cards'); $('#brain header').append(rb);
   const brain = $('#brain'), flip = (on) => { brain.classList.toggle('open', on === undefined ? !brain.classList.contains('open') : on); rb.textContent = brain.classList.contains('open') ? 'CLOSE' : 'RULES'; setTimeout(fit, 0); };
   rb.onclick = () => flip();
   $('#app').addEventListener('pointerdown', (e) => { if (!$('#cover').hidden || !$('#sheet').hidden || e.target.closest('#brain,#teach,button')) return; const p = view.botScreen(), r = stage.getBoundingClientRect(), dx = e.clientX - r.left - p[0], dy = e.clientY - r.top - p[1]; if (Math.hypot(dx, dy) < Math.max(44, 30 * k)) { flip(); handsOff = 0; } else if (brain.classList.contains('open')) flip(false); });
+  try { view.warm(); } catch (e) { console.warn('minebot: warm-up skipped', e); }
   try { icons = view.icons(); dress(); buildPics(); } catch (e) { console.warn('minebot: no card pictures', e); }
   window.__view = view;
 }

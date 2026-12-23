@@ -43,3 +43,5 @@ sega/*.bin
 # personal details stay on this computer
 applications/answers.json
 agentbox/resume_context.txt
+
+jukebox/art/*.src.png

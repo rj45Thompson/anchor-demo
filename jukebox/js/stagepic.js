@@ -13,8 +13,20 @@ export function createStagePic(host) {
     host.append(img);
     return img;
   });
-  let kind = null, failed = false, lastAt = 0;
+  let kind = null, failed = false, lastAt = 0, inMenu = false;
+  const still = () => { lastAt = 0; api.update(0, 0, 0, innerWidth, innerHeight); };
   const api = {
+    // The menu stands on this picture while the 3D stage builds (seconds on a first load), instead of a black screen; the 3D fades in over it.
+    menu() {
+      if (inMenu) return;
+      inMenu = true; host.hidden = false; host.style.opacity = "1"; still();
+      addEventListener("resize", () => { if (inMenu) still(); });
+    },
+    fade() {
+      if (!inMenu) return;
+      inMenu = false; host.style.transition = "opacity .8s"; host.style.opacity = "0";
+      setTimeout(() => { host.hidden = true; host.style.transition = ""; host.style.opacity = ""; }, 850);
+    },
     get ok() { return !failed; },
     show(on) { host.hidden = !on; },
     // `now` is song time, `hype` 0..1 is the streak, `w`/`h` the canvas size (a tall screen gets the tall pictures)

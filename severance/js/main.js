@@ -216,8 +216,7 @@ function stroke(a, b, assist) {
   if (!swing) swing = { touched: false, t: T };
   swing.t = T;
   if (T - lastSwing > 0.25) { lastSwing = T; audio.sfx('swing'); }
-  lens.blade(a, b);
-  weapons.use('blade', a, b);
+  lens.blade(a, b);   // the swipe is only its mark on the glass: no knife is shown
   const targets = [];
   // in the dark you can only cut what the torch is on
   for (const v of views.values()) if (game.phase !== 'dark' || game.monsters.find((x) => x.id === v.id)?.lit) v.targets(targets, camera, W, Hpx);
