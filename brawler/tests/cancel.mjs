@@ -14,4 +14,7 @@ const c3 = when('hook', 'jab', 1.0, 0.3); check(c3 === null || c3 >= C.MOVES.hoo
 const c4 = when('hook', 'upper', 1.0, 0.3); check(c4 !== null && c4 < C.MOVES.hook.dur - 0.01, `hook (landed) -> uppercut cancels at ${c4?.toFixed(2)} s`);
 { const {g, p, e} = setup(1.0); const hps = []; let hp = e.hp; for (let i = 0; i < 4; i++) { e.inv = 0; e.state = 'hurt'; e.stagger = 5; C.damage(g, e, 10, 1, 0, false, p); hps.push(Math.round((hp - e.hp) * 10) / 10); hp = e.hp; }
   check(hps[0] > hps[1] && hps[1] > hps[2] && hps[2] > hps[3], `combo scaling: four blows in a string do ${hps.join(', ')}`); }
+{ const {g, p} = setup(3.0); const seq = []; let last = ''; const rec = () => { const k = p.state + ':' + (p.move || ''); if (k !== last) { last = k; seq.push(k); } };
+  C.step(g, 1 / 60, [{move: 'upper'}]); rec(); C.step(g, 1 / 60, [{}]); rec(); C.step(g, 1 / 60, [{special: true, cancel: true}]); rec(); for (let i = 0; i < 40; i++) { C.step(g, 1 / 60, [{}]); rec(); }
+  check(seq.join('>') === 'attack:upper>attack:spin', `chord (heavy punch + heavy kick): the first finger's uppercut is taken back and the special runs (${seq.join(' > ')})`); }
 console.log(bad ? `FAIL ${bad}` : 'ok   cancels and scaling'); process.exit(bad ? 1 : 0);

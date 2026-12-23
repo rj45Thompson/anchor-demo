@@ -31,6 +31,21 @@ await page.goto(`${base}/jukebox/?short=1&stage=keep`);
 const results = () => page.evaluate(() => !document.getElementById("results").hidden);
 await page.waitForTimeout(2500);
 const seatsAtStart = await page.evaluate(() => document.querySelectorAll("#seatlist li:not(.empty)").length);
+// pause with pad 2, drop pad 2, resume with pad 1: the TV must say it is paused and how to go on, and any pad can resume
+if (PADS >= 2) {
+  await page.waitForFunction(() => window.__jb && window.__jb.running && window.__jb.audio && window.__jb.audio.now() > 3, null, { timeout: 60000 });
+  const press = (i) => page.evaluate((k) => { const p = window.__pads[k]; p.buttons[9].pressed = true; p.buttons[9].value = 1; }, i);
+  const release = (i) => page.evaluate((k) => { const p = window.__pads[k]; p.buttons[9].pressed = false; p.buttons[9].value = 0; }, i);
+  await press(1); await page.waitForTimeout(400); await release(1);
+  const st = await page.evaluate(() => ({ paused: window.__jb.paused, shown: !document.getElementById("pause").hidden, text: document.getElementById("pausewho").textContent }));
+  check("a pad's Start pauses and the TV says how to go on", st.paused && st.shown && /Start or A on any controller/.test(st.text), JSON.stringify(st.text));
+  await page.evaluate(() => { window.__pads[1].connected = false; });
+  await page.waitForTimeout(1500);
+  check("still paused after the pad that paused drops out", await page.evaluate(() => window.__jb.paused), "");
+  await press(0); await page.waitForTimeout(400); await release(0);
+  await page.waitForTimeout(800);
+  check("another pad's Start resumes", await page.evaluate(() => !window.__jb.paused && window.__jb.running), "");
+}
 const deadline = Date.now() + 100000; let got = false;
 while (Date.now() < deadline) { if (await results()) { got = true; break; } await page.waitForTimeout(500); }
 check(`${PADS} pads: the song ends in the result screen`, got, `${((Date.now() - t0) / 1000).toFixed(0)} s, seats listed ${seatsAtStart}`);

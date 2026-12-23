@@ -595,3 +595,5 @@ body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* 
   body.veteran:has(#mslot:empty) #join:not([hidden]) .helpbtn:hover { border-image-source: url(ui/btn-hover.png); }
   body.veteran:has(#mslot:empty) #join:not([hidden]) .helpbtn:active { border-image-source: url(ui/btn-press.png); }
 }
+
+.pausewho { font-size: clamp(16px, 2.6vw, 26px); color: var(--ink); max-width: 80vw; text-align: center; margin: 0 0 14px; line-height: 1.25; }
