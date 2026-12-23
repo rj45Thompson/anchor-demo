@@ -283,6 +283,30 @@ function juiceTick(dt) {
   if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
   if (grabT > 0 && (grabT -= dt) <= 0) grabN = 0;
 }
+/* ---- S08/S09: the music follows the show, and danger is heard before it is seen ---- */
+let musLv = .22, beatAt = 0, hornAt = 0;
+function synth(fn) { try { if (muted || !sfx.ctx || sfx.ctx.state !== 'running') return; fn(sfx.ctx, sfx.bus('sfx'), sfx.ctx.currentTime); } catch (e) {} }
+function heartbeat() {   // two low knocks, "lub-dub", for a player on the last hit of the last life
+  synth((c, out, t) => [0, .17].forEach((d, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(70 - i * 12, t + d); o.frequency.exponentialRampToValueAtTime(38, t + d + .16); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.55 - i * .15, t + d + .015); g.gain.exponentialRampToValueAtTime(.001, t + d + .22); o.connect(g); g.connect(out); o.start(t + d); o.stop(t + d + .25); }));
+}
+function bossHorn() {   // a low horn that sinks, with a rising hiss under it, as the boss's room opens (the music ducks beneath it)
+  synth((c, out, t) => {
+    const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(260, t); lp.frequency.linearRampToValueAtTime(900, t + 1.6);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.34, t + .9); g.gain.linearRampToValueAtTime(.34, t + 2); g.gain.exponentialRampToValueAtTime(.001, t + 3.2); lp.connect(g); g.connect(out);
+    for (const [f] of [[55, 0], [55.8, 0], [82.4, 0]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.12, t); o.frequency.exponentialRampToValueAtTime(f, t + 1.4); o.connect(lp); o.start(t); o.stop(t + 3.3); }
+    const n = c.createBufferSource(), nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    n.buffer = nb; const bp = c.createBiquadFilter(), ng = c.createGain(); bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.setValueAtTime(400, t); bp.frequency.exponentialRampToValueAtTime(3200, t + 2); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(.18, t + 1.8); ng.gain.linearRampToValueAtTime(0, t + 2.1); n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t); n.stop(t + 2.1);
+  });
+  hornAt = 3;
+}
+function followMusic(dt) {   // calm room < fight < boss < last stand; quieter while the horn sounds or the room is clear
+  if (state !== 'play') return;
+  const live = players.filter((p) => p.dev !== null && p.alive), boss = foes.some((f) => f.boss && f.hp > 0), cnt = foes.length + queue.length;
+  const lastStand = live.length > 0 && live.every((p) => p.lives <= 1 && (p.hits || 1) <= 1) && (cnt > 0 || boss);
+  let want = ROOMS[room]?.prize ? .2 : cnt === 0 ? .13 : cnt < 6 ? .17 : .22; if (boss) want = .27; if (lastStand) want = Math.max(want, .26); if (prizeT > 0 && prizeT <= 5) want = .27; if (hornAt > 0) { hornAt -= dt; want = .07; }
+  musLv += (want - musLv) * Math.min(1, dt * 1.2); snd.music.volume = Math.max(0, Math.min(1, musLv));
+  if (lastStand && !muted && (beatAt -= dt) <= 0) { beatAt = 1.1; heartbeat(); } else if (!lastStand) beatAt = 0;
+}
 function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; sfx.play(k); }
 const hush = () => window.speechSynthesis && speechSynthesis.cancel();
 function setMuted(v) {
@@ -876,7 +900,7 @@ function startRoom() {
   prizeT = R.prize ? 21 : 0; prizeWave = 0;
   for (const k of ['grunt', 'gunner', 'brute', 'orb', 'drone', 'sprinter', 'mascot']) for (let i = 0, n = Math.round((R[k] || 0) * crowdFor()); i < n; i++) queue.push(k);
   queue.sort(() => Math.random() - .5);
-  bossDue = !!R.boss; placeBoss();
+  bossDue = !!R.boss; placeBoss(); if (R.boss) bossHorn();
   if (room > 0 && !R.boss && !R.prize) layMines(3 + room * 2);
   cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`);   // the big screen says the room's name once; no second banner over the floor
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
@@ -1133,7 +1157,7 @@ function guestBossLook(f, dt) {
   if (a?.type === 'volley' && a.stage === 'tel') { f.aim = a.aim; showTell(f, gb.cone, a.tel - gb.t); } else tell.visible = false;
 }
 function guestFrame(dt, pads) {
-  clock += dt; tickDecals(dt);
+  clock += dt; tickDecals(dt); followMusic(dt);
   const got = net.take();
   if (got?.gone) { gs = null; snd.music.pause(); $('#cover').hidden = false; $('#msg').textContent = 'The host left the show.'; $('#go').disabled = false; $('#go').textContent = 'Back to the start'; $('#go').onclick = () => { location.search = ''; }; return; }
   if (got) applySnap(got);
