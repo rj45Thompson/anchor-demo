@@ -35,6 +35,6 @@ Frames are 1/60 s. Status: DONE (in the game and tested) | PART | TODO. Rounds: 
 | 13 | Facing rule: one function, the blow goes where the body faces | RJ | `faceall.mjs`, `brisket.mjs`, `brisket_touch.py` | 0.14% of 13,135 blows | < 0.2% | DONE |
 | 14 | Arcade pad: 3x2 grid light/medium/heavy, jump + block at the edges, grab = LP+LK, special = HP+HK, each also one tap on a small plate that lights when usable; every target >= 44 px; old layout kept as an option | SF arcade, RJ | 44 px check at 844x390, no overlap | first version (10 buttons) | round 2 | round 2 |
 | 15 | Juggle limit, wake-up invincibility, wall bounce | SF, SoR4 | `brawler.test.mjs` | 3 juggles, 0.35 s, bounce | same | DONE |
-| 16 | Defensive special (invincible, no direction) | SoR4 | frames of invincibility | none | 20 f, costs health | TODO |
+| 16 | Defensive special (invincible, throws foes back) | SoR4 | tests/defend.mjs | special while blocking: 14 health, 0.42 s untouchable, throws everybody around you back | same | DONE |
 | 17 | Throws beat block; grab break | SF | tech window | no tech | 10 f tech window | TODO |
 | 18 | Jump: low, committed, recovery | Final Fight | `jumpnum.mjs`, `jumpedge.mjs` | 0.77 m, 0.47 s, 6 f recovery | same | DONE |

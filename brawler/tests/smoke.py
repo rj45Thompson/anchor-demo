@@ -45,6 +45,19 @@ with sync_playwright() as pw:
     page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL'); page.wait_for_timeout(800)
     check(page.evaluate("() => __suds.mode === 'play' && !document.querySelector('#superCv') && __suds.g.players[0].hp < window.__hp1 - 13"), 'super OFF by default: the special next to a foe is the ordinary special (no boxing canvas)')
     page.close()
+    # with ?super=1 the same chord opens the unfinished boxing super; Skip hands the street back
+    page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.goto(BASE + '?autostart=story&super=1'); page.wait_for_timeout(2500)
+    for _ in range(3):
+        try: page.tap('text=SKIP', timeout=800)
+        except Exception: pass
+    page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000); page.wait_for_timeout(1500)
+    page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.spawnT = 1e9; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); p.hp = 5000; const f = __suds.core.spawnForTest(g, 'baker', p.x + 1.0, p.z); f.state = 'idle'; }")
+    page.keyboard.down('KeyO'); page.wait_for_timeout(20); page.keyboard.down('KeyL'); page.wait_for_timeout(150); page.keyboard.up('KeyO'); page.keyboard.up('KeyL')
+    try: page.wait_for_function("() => __suds.mode === 'super' && !!document.querySelector('#superCv')", timeout=15000); ok = True
+    except Exception: ok = False
+    check(ok, '?super=1: the special next to a foe opens the super canvas')
+    if ok: page.wait_for_timeout(2000); page.click('#superSkip'); page.wait_for_function("() => __suds.mode === 'play' && !document.querySelector('#superCv')", timeout=15000); check(True, '?super=1: Skip hands the street back')
+    page.close()
     page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.goto(BASE + '?autostart=story&demo=chain')
     for _ in range(3):
         try: page.tap('text=SKIP', timeout=800)

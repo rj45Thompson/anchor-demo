@@ -138,7 +138,7 @@ function dropPuppet(scene, p) {
 const lerp = (a, b, k) => a + (b - a) * k;
 
 // What each state and each move of the rules looks like: a motion-capture clip from anim/.
-const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', heavykick: 'kick_head', jumpkick: 'kick_push', headbutt: 'body_cross',
+const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', heavykick: 'kick_head', burst: 'hook_right', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
 const LAYERED = ['jab', 'cross', 'hook', 'upper', 'body'];   // hand blows ride on the arms while the legs keep walking
 // how far (metres) the body drives into each strike, out and back again around the moment it lands
