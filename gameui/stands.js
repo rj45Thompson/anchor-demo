@@ -30,27 +30,27 @@ const signT = tex(256, 512, (x) => ['GO GO!', 'SWISH', 'NO. 1', 'HOOP!'].forEach
 const railM = new T.MeshStandardMaterial({ color: 0xe0a82e, roughness: 0.3, metalness: 0.6 });
 const footT = tex(8, 64, (x) => { const g3 = x.createLinearGradient(0, 0, 0, 64); g3.addColorStop(0, 'rgba(10,6,16,.75)'); g3.addColorStop(1, 'rgba(10,6,16,0)'); x.fillStyle = g3; x.fillRect(0, 0, 8, 64); });
 return function stands(scene, X = 0) {
-  const u = { uT: { value: 0 }, uJ: { value: 0 }, uS: { value: 0 } }, mats = [], grp = new T.Group(), mir = new T.Group(); grp.position.x = mir.position.x = X; mir.scale.y = -1; scene.add(grp, mir);
+  const u = { uT: { value: 0 }, uJ: { value: 0 }, uS: { value: 0 }, uC: { value: 1 } }, mats = [], grp = new T.Group(), mir = new T.Group(); grp.position.x = mir.position.x = X; mir.scale.y = -1; scene.add(grp, mir);
   const spots = [[], []]; for (let row = 0; row < ROWS; row++) for (let j = 0; j < PER; j++) spots[cr() < 0.5 ? 0 : 1].push({ x: (j - (PER - 1) / 2) * 0.84 + (row % 2) * 0.42 + (cr() - 0.5) * 0.14, y: STEP.y0 + row * STEP.y, z: FRONT - 0.62 - row * STEP.z, s: TALL[Math.floor(cr() * 4)] + cr() * 0.08, r: (cr() - 0.5) * 0.7, c: TEAM[Math.floor(cr() * TEAM.length)], c2: TEAM[Math.floor(cr() * TEAM.length)], p: cr() * 6.28, up: cr() < 0.28 ? 0 : 0.85 + cr() * 0.15, gear: Math.floor(cr() * 9) });
   for (const q2 of spots.flat()) if (Math.abs(q2.x) < 1.5) { q2.up = 1; q2.gear = 9; } else if (q2.gear === 0 || q2.gear === 2) q2.up = 0;   // a finger or a sign is held up; right behind the hoop they keep still and hold nothing, so the board stands out
   // the same moves for a fan and for what the fan holds: hop, sway, fold up after a miss
-  const MOVE = 'float hop = abs(sin(uT * 8.0 + aP)); transformed.y *= 1.0 - 0.36 * uS; transformed.z += transformed.y * transformed.y * 0.3 * uS; transformed.x += transformed.y * 0.05 * sin(uT * 2.0 + aP); transformed.y += 0.02 * abs(sin(uT * 2.6 + aP)) + uJ * 0.4 * hop;';
+  const MOVE = 'vDim = 1.0 - 0.72 * uC * (1.0 - smoothstep(1.3, 3.4, abs(instanceMatrix[3].x)));   /* round the hoop the seats are dark while you aim */ float hop = abs(sin(uT * 8.0 + aP)); transformed.y *= 1.0 - 0.36 * uS; transformed.z += transformed.y * transformed.y * 0.3 * uS; transformed.x += transformed.y * 0.05 * sin(uT * 2.0 + aP); transformed.y += 0.02 * abs(sin(uT * 2.6 + aP)) + uJ * 0.4 * hop;';
   const o3 = new T.Object3D(), crowd = (geo, m, list, col) => {   // sorted from the middle out: narrow lanes just draw fewer
     const im = new T.InstancedMesh(geo, m, list.length), aC = new T.InstancedBufferAttribute(new Float32Array(list.length * 3), 3), aP = new T.InstancedBufferAttribute(new Float32Array(list.length), 1), aD = new T.InstancedBufferAttribute(new Float32Array(list.length), 1); geo.setAttribute('aCol', aC); geo.setAttribute('aP', aP); geo.setAttribute('aD', aD);
     const seat = (l2) => { l2.forEach((q2, i) => { o3.position.set(q2.x, q2.y, q2.z); o3.rotation.y = q2.r; o3.scale.setScalar(q2.s); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); aC.setXYZ(i, q2[col].r, q2[col].g, q2[col].b); aP.setX(i, q2.p); aD.setX(i, q2.up); }); im.instanceMatrix.needsUpdate = aC.needsUpdate = aP.needsUpdate = aD.needsUpdate = true; im.userData.wide = l2.length; im.userData.slim = l2.filter((q2) => Math.abs(q2.x) < 3.3).length; };
     seat(list); im.computeBoundingSphere(); im.userData.halve = () => seat(list.filter((q2) => q2.p < 3.14)); grp.add(im); return im; };
   for (const l2 of spots) l2.sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
-  const HEAD = 'uniform float uT, uJ, uS; attribute float aP, aD; attribute vec3 aCol; varying vec3 vCol;\n';
+  const HEAD = 'uniform float uT, uJ, uS, uC; attribute float aP, aD; attribute vec3 aCol; varying vec3 vCol; varying float vDim;\n';
   const fans = FANS.map(({ g2, mt }, k) => { const m = mt.clone(); mats.push(m); m.envMapIntensity = 0.6;
     m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vCol = aCol; { float side = sign(transformed.x), w = smoothstep(0.145, 0.19, abs(transformed.x)) * smoothstep(0.56, 0.62, transformed.y);   // arms: down at the side until there is something to cheer
           float an = -side * ${k ? '2.45' : '2.1'} * w * max(aD * (1.0 - min(1.0, uJ * 2.5)), uS); vec2 sh0 = vec2(side * 0.15, 0.7), d = transformed.xy - sh0; transformed.xy = sh0 + vec2(d.x * cos(an) - d.y * sin(an), d.x * sin(an) + d.y * cos(an)); } ${MOVE}`);
-      sh.fragmentShader = 'varying vec3 vCol;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        { vec3 c = diffuseColor.rgb; float cloth = clamp(${CLOTH[k]}, 0.0, 1.0); diffuseColor.rgb = mix(c, vCol * (0.35 + 1.1 * max(c.r, max(c.g, c.b))), cloth); }`); };
-    m.customProgramCacheKey = () => 'stand-fan' + k; return crowd(g2.clone(), m, spots[k], 'c'); });
+      sh.fragmentShader = 'varying vec3 vCol; varying float vDim;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 c = diffuseColor.rgb; float cloth = clamp(${CLOTH[k]}, 0.0, 1.0); diffuseColor.rgb = mix(c, vCol * (0.35 + 1.1 * max(c.r, max(c.g, c.b))), cloth) * vDim; }`); };
+    m.customProgramCacheKey = () => 'stand-fan-d' + k; return crowd(g2.clone(), m, spots[k], 'c'); });
   const all = spots.flat().sort((a, b) => Math.abs(a.x) - Math.abs(b.x)), gear = GEAR.map((g2, k) => { const sign = k === 2, m = new T.MeshStandardMaterial({ roughness: 0.85, map: sign ? signT : null }); mats.push(m);
-    m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol = aCol; ' + MOVE + (sign ? ' vMapUv.y = (vMapUv.y + floor(aP * 0.636)) * 0.25;' : '')); sh.fragmentShader = 'varying vec3 vCol;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vCol;'); };
-    m.customProgramCacheKey = () => 'stand-gear' + (sign ? 1 : 0); return crowd(g2.clone(), m, all.filter((q2) => q2.gear === k), 'c2'); });
+    m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol = aCol; ' + MOVE + (sign ? ' vMapUv.y = (vMapUv.y + floor(aP * 0.636)) * 0.25;' : '')); sh.fragmentShader = 'varying vec3 vCol; varying float vDim;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vCol * vDim;'); };
+    m.customProgramCacheKey = () => 'stand-gear-d' + (sign ? 1 : 0); return crowd(g2.clone(), m, all.filter((q2) => q2.gear === k), 'c2'); });
   const woodM = new T.MeshStandardMaterial({ map: woodT, roughness: 0.85 }), W2 = 30; mats.push(woodM);
   for (let row = 0; row < ROWS; row++) { const h2 = STEP.y0 + row * STEP.y, st = new T.Mesh(new T.BoxGeometry(W2, h2, STEP.z), woodM); st.position.set(0, h2 / 2, FRONT - 0.62 - row * STEP.z); grp.add(st); }
   const wallM = new T.MeshStandardMaterial({ map: wallTex, roughness: 1 }); mats.push(wallM); const bw = new T.Mesh(new T.PlaneGeometry(W2, 7), wallM); bw.position.set(0, 6.4, FRONT - 0.9 - ROWS * STEP.z); grp.add(bw);
@@ -68,7 +68,7 @@ return function stands(scene, X = 0) {
   const lit = new T.Mesh(new T.PlaneGeometry(7.5, 6.5), new T.MeshBasicMaterial({ map: flashT, color: 0xffd9a0, transparent: true, opacity: 0.3, blending: T.AdditiveBlending, depthWrite: false })); lit.rotation.x = -Math.PI / 2; lit.position.set(0, 0.02, -0.4); grp.add(lit);   // the lit part of the court, under the hoop
   // on 0..1: house lights up; jump: how high they hop; sad 0 or 1: fold up in the dark; slim: a narrow lane draws only the middle seats
   return { rows: [{ u }, { u }], u, fans, halve() { for (const f of [...fans, ...gear]) f.userData.halve(); }, tick(now, { on = 0, jump = 0, sad = 0, slim = false }) {
-    u.uT.value = now / 1000; u.uJ.value = jump; u.uS.value += (sad - u.uS.value) * 0.12; const s = u.uS.value, b = (0.42 + 0.46 * on) * (1 - 0.75 * s);
+    u.uT.value = now / 1000; u.uJ.value = jump; u.uC.value = 1 - on; u.uS.value += (sad - u.uS.value) * 0.12; const s = u.uS.value, b = (0.42 + 0.46 * on) * (1 - 0.75 * s);
     for (const m of mats) m.userData.c ? m.color.copy(m.userData.c).multiplyScalar(b) : m.color.setScalar(b);
     for (const l of lamps) { l.material.opacity = 0.14 + 0.75 * on - 0.1 * s; l.userData.cone.material.opacity = (0.09 + 0.16 * on) * (1 - 0.6 * s); } lit.material.opacity = 0.1 + 0.16 * on; for (const f of [...fans, ...gear]) f.count = slim ? f.userData.slim : f.userData.wide;
   } };
