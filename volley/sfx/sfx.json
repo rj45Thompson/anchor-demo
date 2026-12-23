@@ -70,7 +70,7 @@
     "super-2.mp3",
     "super-3.mp3"
    ],
-   "gain": 1.0
+   "gain": 0.56
   },
   "block": {
    "files": [
@@ -148,7 +148,7 @@
     "point-2.mp3",
     "point-3.mp3"
    ],
-   "gain": 0.42,
+   "gain": 0.24,
    "max": 2
   },
   "roar": {
@@ -194,7 +194,7 @@
    "files": [
     "music-menu-1.mp3"
    ],
-   "gain": 0.26,
+   "gain": 0.37,
    "loop": true,
    "bus": "music"
   },
@@ -202,7 +202,7 @@
    "files": [
     "music-match-1.mp3"
    ],
-   "gain": 0.2,
+   "gain": 0.28,
    "loop": true,
    "bus": "music"
   }
