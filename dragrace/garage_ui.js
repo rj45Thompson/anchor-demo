@@ -1,6 +1,7 @@
 // garage_ui.js - the garage on the page: the cash, the cars and upgrades with their prices, the test drive, the nitrous button, and the
 // earnings block on the time slip. The rules and the save are garage.js's; this draws them. Play money only: nothing here takes a card.
 import * as G from './garage.js';
+import { GAIN } from './garage_gain.js';   // what each level does alone to each car's quarter mile: the garage shows it, the slip says it (garage_gain.test.mjs holds it to the sim)
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
@@ -24,7 +25,7 @@ html.touchui #ggarage{display:none}
 #dgarage .gc .ga{grid-column:2;grid-row:1 / span 3;display:flex;flex-direction:column;gap:6px;min-width:150px}
 #dgarage .tag{font-size:11px;font-weight:800;letter-spacing:.1em;padding:2px 8px;border-radius:99px;background:#2b3138;color:#cfd6dc;margin-left:6px;vertical-align:middle}
 #dgarage .tag.own{background:#1d3a28;color:#7dffa6}#dgarage .tag.lk{background:#3a2a24;color:#ffb38f}
-#dgarage .pips{letter-spacing:3px;color:#ffd27a}#dgarage .note{font-size:12px;color:#8b949b;margin:4px 2px}
+#dgarage .gn{color:#7dffa6}#dgarage .gn.no{color:#ffb38f}#dgarage .pips{letter-spacing:3px;color:#ffd27a}#dgarage .note{font-size:12px;color:#8b949b;margin:4px 2px}
 #dgarage .gf{padding:6px 12px 10px;border-top:1px solid rgba(255,255,255,.14);display:flex;gap:8px;align-items:center}#dgarage .gf small{flex:1;color:#8b949b;font-size:11px}
 #dgarage .gf button{min-width:140px}
 @media (orientation:portrait){#dgarage .gp{width:100%}#dgarage .gc{grid-template-columns:1fr}#dgarage .gc .ga{grid-column:1;grid-row:auto;flex-direction:row}#dgarage .gc .ga button{flex:1}}
@@ -37,6 +38,7 @@ body.dragover #dnos{display:none}
 .earn .big{display:flex;align-items:baseline;gap:10px}.earn .big b{font-size:26px;color:#7dffa6}.earn .big span{font-size:13px;color:#a3abb0}
 .earn ul{list-style:none;margin:6px 0 0;padding:0;font-size:13px;color:#c4cbd1}.earn li{display:flex;justify-content:space-between;gap:10px}
 .earn p{margin:6px 0 0;font-size:13px;color:#a3abb0}.earn .go2{margin-top:8px;min-height:56px;min-width:56px;width:100%;border-radius:12px;border:2px solid #ffb38f;background:#2a2320;color:#fff;font:800 15px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;touch-action:manipulation}
+.setup{margin:8px 0 0;padding:6px 10px;border-radius:10px;background:rgba(255,210,122,.1);border:1px solid rgba(255,210,122,.45);color:#ffe3a6;font-size:13px}.setup b{color:#ffd27a}
 .earn.none{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
 #dtestb{position:fixed;z-index:31;left:50%;top:calc(46px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:4px 14px;border-radius:99px;background:rgba(40,110,150,.9);color:#fff;font:800 12px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.12em;pointer-events:none}
 #dtestb[hidden]{display:none}
@@ -55,7 +57,11 @@ export function createGarage(hooks) {
   document.body.append(btn, box, nos, tb);
   let tab = 'cars', dirty = false;
 
-  const buyable = () => G.CARS.filter((c) => G.canBuyCar(save, c.key).ok).length + G.UPGRADE_KEYS.filter((k) => G.canBuyUpgrade(save, save.car, k).ok).length;
+  // what the next level of an upgrade adds over the level you have, from the sim (garage_gain.js): [60 ft, quarter] seconds, or null for a car it was not measured on.
+  // A level that adds under 0.05 s to the quarter and under 0.05 s to 60 ft does nothing a player could see: the garage says so and does not sell it
+  const gainOf = (car, k, lvl) => { const t = GAIN[car] && GAIN[car][k]; if (!t || lvl < 1 || lvl > t.length) return null; const prev = lvl > 1 ? t[lvl - 2] : [0, 0]; return [t[lvl - 1][0] - prev[0], t[lvl - 1][1] - prev[1]]; };
+  const dud = (car, k, lvl) => { const g = gainOf(car, k, lvl); return !!g && g[1] > -0.05 && g[0] > -0.05; };
+  const buyable = () => G.CARS.filter((c) => G.canBuyCar(save, c.key).ok).length + G.UPGRADE_KEYS.filter((k) => G.canBuyUpgrade(save, save.car, k).ok && !dud(save.car, k, G.levelOf(save, save.car, k) + 1)).length;
   const paintBtn = () => { const n = buyable(); btn.innerHTML = 'GARAGE <i>' + money(save.cash) + '</i>' + (n ? ' <i>· ' + n + ' to buy</i>' : ''); };
   const stats = (c) => '0-100 ' + c.z100.toFixed(1) + ' s · 1/4 mile ' + c.et.toFixed(1) + ' s';
   const carCard = (c) => {
@@ -69,9 +75,9 @@ export function createGarage(hooks) {
   };
   const upgRow = (k) => {
     const U = G.UPGRADES[k], lvl = G.levelOf(save, save.car, k), n = U.prices.length, t = G.canBuyUpgrade(save, save.car, k), p = G.priceOfNext(save, save.car, k);
-    const pips = '●'.repeat(lvl) + '○'.repeat(n - lvl);
-    return '<div class="gc ' + (lvl ? 'own' : 'lock') + '"><b>' + esc(U.name) + ' <span class="pips">' + pips + '</span></b><span class="st">' + (lvl < n ? 'Next: ' + esc(U.what[lvl]) : 'Fully upgraded: ' + esc(U.what[n - 1])) + '</span><span class="bl">' + esc(U.note) + '</span><div class="ga">' +
-      (p === null ? '<button type="button" disabled>MAXED</button>' : '<button type="button" class="buy" data-buyup="' + k + '"' + (t.ok ? '' : ' disabled') + '>' + (t.ok ? 'BUY ' + money(p) : money(p) + ' · ' + esc(t.why)) + '</button>' +
+    const pips = '●'.repeat(lvl) + '○'.repeat(n - lvl), nope = lvl < n && dud(save.car, k, lvl + 1), g = lvl < n ? gainOf(save.car, k, lvl + 1) : null;
+    return '<div class="gc ' + (lvl ? 'own' : 'lock') + '"><b>' + esc(U.name) + ' <span class="pips">' + pips + '</span></b><span class="st">' + (lvl < n ? 'Next: ' + esc(U.what[lvl]) : 'Fully upgraded: ' + esc(U.what[n - 1])) + (g ? ' · <b class="' + (nope ? 'gn no' : 'gn') + '">' + (nope ? 'adds nothing on this car' : (-g[1]).toFixed(2) + ' s off the quarter' + (g[0] < -0.03 ? ', ' + (-g[0]).toFixed(2) + ' s off 60 ft' : '')) + '</b>' : '') + '</span><span class="bl">' + esc(U.note) + '</span><div class="ga">' +
+      (p === null ? '<button type="button" disabled>MAXED</button>' : '<button type="button" class="buy" data-buyup="' + k + '"' + (t.ok && !nope ? '' : ' disabled') + '>' + (nope ? 'NO GAIN ON THIS CAR' : t.ok ? 'BUY ' + money(p) : money(p) + ' · ' + esc(t.why)) + '</button>' +
         (k === 'nitrous' ? '' : '<button type="button" data-try="' + k + '">TRY IT</button>')) + '</div></div>';
   };
   const paint = () => {
@@ -145,10 +151,12 @@ export function createGarage(hooks) {
       if (!r.paid) { r.paid = true; if (!gz.test && !r.selfDrive) { G.applyPay(save, pay, run.won); keep(); } }
       paintBtn();
       const lines = pay.parts.map(([l, v]) => '<li><span>' + esc(l) + '</span><b>+' + money(v) + '</b></li>').join('');
-      const next = buyable();
-      const html = gz.test ? '<div class="earn none"><p><b>Test drive.</b> No cash on a test drive.</p><button type="button" class="go2" data-garage>BACK TO THE GARAGE</button></div>'
+      const next = buyable(), car = gz.car, sq = GAIN[car] && GAIN[car].stock.q, mq = r.house && r.house.slip && r.house.slip.quarter_s;
+      // what the setup is worth, from the sim's own house run on this car and the stock one (garage_gain.js): the answer to "did my money do anything"
+      const setup = ['tyres', 'weight', 'engine', 'turbo'].some((k) => gz.upg && gz.upg[k]) && sq && mq ? (sq - mq >= 0.05 ? '<p class="setup"><b>Your upgrades: ' + (sq - mq).toFixed(2) + ' s quicker</b> over the quarter than stock (' + mq.toFixed(2) + ' s against ' + sq.toFixed(2) + ' s).</p>' : '<p class="setup"><b>Your upgrades do not change the time on this car.</b></p>') : '';
+      const html = gz.test ? '<div class="earn none"><p><b>Test drive.</b> No cash on a test drive.</p>' + setup + '<button type="button" class="go2" data-garage>BACK TO THE GARAGE</button></div>'
         : r.selfDrive ? '<div class="earn none"><p>AUTO run: no cash in automatic mode.</p></div>'
-          : '<div class="earn' + (pay.total ? '' : ' none') + '"><div class="big"><b>+' + money(pay.total) + '</b><span>cash · now ' + money(save.cash) + '</span></div>' + (lines ? '<ul>' + lines + '</ul>' : '<p>' + (run.foul ? 'A red light pays nothing.' : r.v.stalled ? 'A stall pays nothing.' : 'No cash this run.') + '</p>') +
+          : setup + '<div class="earn' + (pay.total ? '' : ' none') + '"><div class="big"><b>+' + money(pay.total) + '</b><span>cash · now ' + money(save.cash) + '</span></div>' + (lines ? '<ul>' + lines + '</ul>' : '<p>' + (run.foul ? 'A red light pays nothing.' : r.v.stalled ? 'A stall pays nothing.' : 'No cash this run.') + '</p>') +
             '<p>' + (save.streak > 0 ? 'Win streak: ' + save.streak + (save.streak >= 1 ? ' (pays +' + Math.round(Math.min(G.PAY.streakMax, G.PAY.streakStep * save.streak) * 100) + ' % on the next win)' : '') : 'Win to start a streak.') + '</p>' +
             '<button type="button" class="go2" data-garage>GARAGE' + (next ? ' · ' + next + ' you can buy' : '') + '</button></div>';
       return { pay, html };

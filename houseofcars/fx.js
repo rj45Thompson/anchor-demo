@@ -275,7 +275,7 @@ export function makePost(renderer, scene, camera, o) {
 // clear-coated paint reflecting only a sky dome reads as a flat sheen; with the ground in it, every glossy side carries the line
 // where the ground meets the sky, which is what makes paint read as wet
 const GROUND_RADIANCE = 0.42;
-export function physicalSky(renderer, lightDir, gain = 0.32, groundRGB = null) {
+export function physicalSky(renderer, lightDir, gain = 0.32, groundRGB = null, probe = null, size = 256) {   // probe: { env } a baked light probe (loadBakedProbe): then the 100 m probe sky is not built
   const toSun = new THREE.Vector3(-lightDir[0], -lightDir[1], -lightDir[2]).normalize();
   const make = (scale) => {
     const sky = new SkyMesh();
@@ -286,15 +286,33 @@ export function physicalSky(renderer, lightDir, gain = 0.32, groundRGB = null) {
     sky.material.fragmentNode = sky.material.fragmentNode.mul(vec4(gain, gain, gain, 1));   // SkyMesh is built for exposure ~0.3; the page keeps 1
     return sky;
   };
-  return { mesh: make(2800), env: skyEnv(renderer, make(100), groundRGB), toSun };
+  return { mesh: make(2800), env: probe ? probe.env : skyEnv(renderer, make(100), groundRGB, size), toSun };
 }
 // the probe: a sky mesh 100 m across (the clear one above, or UC-40's overcast one: app.js hands a clone of the sky the camera sees,
 // which shares its material) with the ground under its horizon, rendered into the PMREM the paint and the wet road reflect
-export function skyEnv(renderer, skyMesh, groundRGB = null) {
+export function skyEnv(renderer, skyMesh, groundRGB = null, size = 256) {
   const probe = new THREE.Scene(); probe.add(skyMesh);
   if (groundRGB) {
     const g = new THREE.Mesh(new THREE.CircleGeometry(95, 48), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(...groundRGB).multiplyScalar(GROUND_RADIANCE), fog: false }));
     g.rotation.x = -Math.PI / 2; g.position.y = -1.2; probe.add(g);
   }
-  return new THREE.PMREMGenerator(renderer).fromScene(probe, 0.0).texture;
+  return new THREE.PMREMGenerator(renderer).fromScene(probe, 0.0, 0.1, 100, { size }).texture;
+}
+// 12-23 round 2: the day sky's probe BAKED (tools/bake_probe.mjs): the PMREM's pixels of the 100 m sky + ground at 64 px a face, half floats, gzip, ~0.3 MB.
+// Building it at the start was a shader build of the scattering sky plus the PMREM's own (about 2 s of main thread at 4x CPU). meta carries what it was baked
+// from; a probe whose sun, ground or gain differ from the live ones is NOT used (null: the caller builds it as before), so a changed sun can never show a stale sky
+export async function fetchProbeFile(url) {   // the file, read and unzipped: { w, h, size, info, data } or null (any failure: the probe is built as before)
+  try {
+    const r = await fetch(url); if (!r.ok) return null;
+    const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const m = new DataView(buf, 0, 16), n = m.getUint32(12, true);
+    return { w: m.getUint32(0, true), h: m.getUint32(4, true), size: m.getUint32(8, true), info: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 16, n))), data: new Uint16Array(buf.slice(16 + n)) };
+  } catch (e) { return null; }
+}
+export function loadBakedProbe(file, want) {   // -> { env } or null when it was baked from another sun, ground or gain
+  if (!file) return null;
+  for (const k of Object.keys(want)) if (JSON.stringify(file.info[k]) !== JSON.stringify(want[k])) return null;
+  const t = new THREE.DataTexture(file.data, file.w, file.h, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.mapping = THREE.CubeUVReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.LinearSRGBColorSpace; t.needsUpdate = true;
+  return { env: t };
 }

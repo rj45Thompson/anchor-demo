@@ -11,9 +11,20 @@
 <script>if (new URLSearchParams(location.search).get('drag') === 'only') {
   // 12-23: the strip's own models are asked for now, with the page's scripts, not after the strip is built (app.js asks for the same URLs later and gets these)
   // the module graph's later levels (three.webgpu.js imports three.core.js and the rest only once it has arrived) fetched at the start too
+  var NIGHT_DEFAULT = false;   // true: the strip opens after dark unless the address says ?day (night.js reads the class)
+  var night = /[?&]night\b/.test(location.search) || (NIGHT_DEFAULT && !/[?&]day\b/.test(location.search)); if (night) document.documentElement.classList.add('nightlook');
+  // the loading screen shows the finished picture: the staged strip (no HUD) with the car you drive, in the shape of your screen; one small file, asked for FIRST and with high priority
+  // (behind 4 MB of preloads it came after 7 s), and painted on the page itself so the very first paint has it
+  if (night) { var car = (location.search.match(/[?&]car=([a-z_]+)/) || [])[1]; try { car = car || (JSON.parse(localStorage.getItem('dragrace.garage.v1') || 'null') || {}).car; } catch (e) { }
+    var still = 'data/art/strip_still_' + (car === 'tripo_hotrod' ? 'hotrod' : 'muscle') + (matchMedia('(orientation:portrait)').matches ? '_p' : '_l') + '.webp', im = new Image(), root = document.documentElement,
+      tiny = matchMedia('(orientation:portrait)').matches ? 'UklGRtgAAABXRUJQVlA4IMwAAADwBQCdASoeAEAAPslQn0ynpKKiO/bYAPAZCWIAuwBWX7+oUHPK1Qin4Utrl4aoERwS4ilGsEV7kAD++lpTOuyVzGa1YYMt2DsS/bCuZxKObt2b935SRU0Ni2zydOeEMT4x1iPkZctJYCN7oXe4JkdCc9T8ofrpzURuJXDtEf4gkV4MVkcUXmKHP3Oj432vmXT98U6JnflBzrrQrLuIffX4Rz0DQAHR9nXmW7d/0+vlaEvSoIxFj9vH4wYr6rFNOBXyKBMghCyTHx39gAA=' : 'UklGRkwBAABXRUJQVlA4IEABAADwBwCdASpAAB4APt1epk0opSOiLAsxEBuJZgC7M09+hJjQ6Wz/ByW/Fb9sj3TdzQP4ilHTnbeQR8gUlraM5oev5/rLmF84KIAA/vkOOtyLfwEvn/nvOv4j0hUCIJYSjbX4P9SqhmnhfBoH8vhBHTRNBJbppqLJGFvAg23p86UeD7o6R08IZMhB+rdIaSkMrmgZIxuURNJz6h5R6I2UIeEhLQYbonTa1EEO5VP46ihh4PeILHBcr8kZ+LUgIR35oHo02Wco4kzFnxt0BKS9orF8IwVSU7zyUwHe12nap7yhJUdvQ0gMQ5tMTRSsUPgSJ0O1RzZoZFpGLog/tHdofVFPEjLPFlNpcV4jaXpOowqQVTFpegUqvz5s8ArqCE9F5C4mkolzvJd5Rk2m+NUAu+CnuxdmxZrUsjm3V9Ljifo0AA==';   // a 64 px blur of the same picture, inline (about 300 bytes): the first paint is already the right colours, the sharp one replaces it when it is in
+    var show = function (u) { root.style.setProperty('--still', 'url(' + u + ')'); root.style.background = '#04050c url(' + u + ') center/cover no-repeat'; };
+    im.fetchPriority = 'high'; im.onload = function () { show(still); }; im.src = still; show('data:image/webp;base64,' + tiny); root.classList.add('hasstill'); }
   var T = 'https://cdn.jsdelivr.net/npm/three@0.175.0/';
   ['build/three.webgpu.js', 'build/three.core.js', 'build/three.tsl.js', 'examples/jsm/loaders/GLTFLoader.js', 'examples/jsm/utils/BufferGeometryUtils.js', 'examples/jsm/objects/SkyMesh.js', 'examples/jsm/tsl/display/BloomNode.js', 'examples/jsm/libs/meshopt_decoder.module.js'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = T + f; document.head.appendChild(l); });
-  ['car-muscle', 'car-hotrod', 'christmas-tree-start-lights', 'finish-gantry', 'track-light-pole', 'roadside-tree-a', 'roadside-tree-b'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '../dragrace/models/' + f + '.glb'; document.head.appendChild(l); }); }</script>
+  ['car-muscle', 'car-hotrod', 'christmas-tree-start-lights', 'finish-gantry', 'track-light-pole', 'roadside-tree-a', 'roadside-tree-b'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '../dragrace/models/' + f + '.glb'; document.head.appendChild(l); });
+  if (night) { var pb = document.createElement('link'); pb.rel = 'preload'; pb.as = 'fetch'; pb.crossOrigin = 'anonymous'; pb.href = 'data/night_probe.bin.gz'; document.head.appendChild(pb); } }
+</script>
 <meta name="description" content="A 3D car lot concept: fly through the lot, read each car's real numbers out of Unreal Engine, and take a test drive in the browser on WebGPU.">
 <meta property="og:title" content="3D Car Lot Demo (concept)">
 <meta property="og:description" content="Fly through the lot, read each car's real numbers, take a test drive. Unreal Engine cars on WebGPU. Unofficial concept.">
@@ -489,6 +500,10 @@ button,.pill{white-space:nowrap}
 @media (max-width:720px){header #mute{display:inline-block}}
 
 .soon{display:inline-block;margin:6px 0;padding:6px 12px;border-radius:8px;background:rgba(242,88,39,.18);border:1px solid var(--accent);color:#fff;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12.5px}   /* UC-26 */
+/* ?drag=only&night: the loading screen is the finished picture (--still, set at the top of this page) with the bar low in it */
+html.hasstill #loading{background:#04050c var(--still) center/cover no-repeat}
+html.hasstill #loading::before{background:linear-gradient(180deg,rgba(2,3,10,.5),transparent 22%,transparent 62%,rgba(2,3,10,.82))}
+html.hasstill #lbox{position:absolute;left:0;right:0;bottom:max(14px,6%)}html.hasstill #lt{text-shadow:0 1px 6px #000}
 /* ?drag=only: the dealership's name, chat, screens and ways back to the lot are not there; every rule here is under html.dragonly */
 html.dragonly header h1,html.dragonly header #renderer,html.dragonly header #quality,html.dragonly header>span.pill:not([id]),html.dragonly header #donlinebtn{display:none!important}
 html.dragonly #showroom,html.dragonly #salechat,html.dragonly #back,html.dragonly #lhome,html.dragonly #rotate a,html.dragonly #loading .brand,html.dragonly #loading .tag{display:none!important}
