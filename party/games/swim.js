@@ -1,12 +1,12 @@
 const RUNC = ['red', 'blue', 'yellow', 'green'];
 export default { models: ['swimmer', ...RUNC.map((c) => 'runner-' + c)], id: 'swim', mood: 'day', name: 'SWIM SPRINT', rule: 'ALTERNATE LEFT RIGHT. KEEP THE RHYTHM!', controls: 'TAP LEFT, RIGHT, LEFT, RIGHT', secs: 30, theme: [0x2a8ad0, 0xaee8ff, 0x1a6ab0, 0x1d73c0], fit: { turn: true, edge: 1.5, w: 14.2, h: 6.2, cy: .1, cx: -2.2 },
-  make() { const c = { score: [0, 0, 0, 0], done: false, t: 0, side: [0, 0, 0, 0], idle: [1, 1, 1, 1], last: [-9, -9, -9, -9], spd: [0, 0, 0, 0], ev: [] };
+  make(seed) { const c = { score: [0, 0, 0, 0], done: false, t: 0, side: [0, 0, 0, 0], idle: [1, 1, 1, 1], last: [-9, -9, -9, -9], spd: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { const d = inp[i].x < -.5 ? -1 : inp[i].x > .5 ? 1 : 0, was = c.idle[i]; c.idle[i] = d === 0 ? 1 : 0;
         if (d && was && d !== c.side[i]) { const gap = c.t - c.last[i], good = gap > .18 && gap < .34; c.side[i] = d; c.last[i] = c.t; c.spd[i] = Math.min(9, c.spd[i] + (good ? 1.7 : .8)); c.ev.push([good ? 'good' : 'step', i]); }
         else if (d && was && d === c.side[i]) { c.spd[i] *= .7; c.ev.push(['bad', i]); }
         c.spd[i] *= Math.pow(.35, dt); c.score[i] += c.spd[i] * dt; if (c.score[i] >= 100) { c.score[i] = 100 + (30 - c.t); c.done = true; c.ev.push(['fin', i]); } }
       if (c.t >= 30) c.done = true; };
-    c.bot = (i, t, r) => { const per = .2 + [0, .015, .03, .07][c.sk ? c.sk[i] : i] + r() * .09; c._n = c._n || [0, 0, 0, 0]; if (t - (c._l = c._l || [0, 0, 0, 0])[i] > per && Math.floor(t * 30) % 2 === 0) { c._l[i] = t; c._n[i] = -c._n[i] || 1; return { x: c._n[i] }; } return { x: 0 }; };
+    c.bot = (i, t, r) => { const per = .2 + [0, .004, .008, .016][c.sk ? c.sk[i] : i] + ((seed * 7 + i * 3) % 10 - 5) * .004 + r() * .13; c._n = c._n || [0, 0, 0, 0]; if (t - (c._l = c._l || [0, 0, 0, 0])[i] > per && Math.floor(t * 30) % 2 === 0) { c._l[i] = t; c._n[i] = -c._n[i] || 1; return { x: c._n[i] }; } return { x: 0 }; };
     return c; },
   build(S, core, COL) { const v = this._b(S, core, COL); this._d(S, v, COL); return v; },
   _d(S, v, COL) { v.rope = []; const bm = [new THREE.MeshStandardMaterial({ color: 0xff3a3a, roughness: .5 }), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5 })];

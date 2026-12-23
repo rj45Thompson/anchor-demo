@@ -15,9 +15,9 @@ export default {
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;
       for (let i = 0; i < 4; i++) { c.stun[i] = Math.max(0, c.stun[i] - dt); const d = dirOf(inp[i]); if (d >= 0 && d !== c.pd[i] && c.stun[i] <= 0) { const cx = c.cur[i] % 3 + DIRS[d][0], cy = Math.floor(c.cur[i] / 3) + DIRS[d][1]; c.cur[i] = ((cy + 3) % 3) * 3 + (cx + 3) % 3; c.ev.push(['step', i]); } c.pd[i] = d;
         const tap = inp[i].n !== undefined ? inp[i].n > 0 : inp[i].a;
-        if (tap && c.stun[i] <= 0) { if (c.board[i][c.cur[i]] === c.next[i]) { c.next[i]++; c.score[i] += 1; c.ev.push(['good', i]); if (c.next[i] > 9) { c.score[i] += 5; c.clears[i]++; c.next[i] = 1; c.board[i] = shuffle(); c.ver[i]++; c.ev.push(['pop', i]); } } else { c.score[i] = Math.max(0, c.score[i] - 1); c.stun[i] = .5; c.ev.push(['bad', i]); } } }
+        if (tap && c.stun[i] <= 0) { if (c.board[i][c.cur[i]] === c.next[i]) { c.next[i]++; c.score[i] += 1 + Math.max(0, 40 - c.t) * .0001; c.ev.push(['good', i]); if (c.next[i] > 9) { c.score[i] += 5; c.clears[i]++; c.next[i] = 1; c.board[i] = shuffle(); c.ver[i]++; c.ev.push(['pop', i]); } } else { c.score[i] = Math.max(0, c.score[i] - 1); c.stun[i] = .5; c.ev.push(['bad', i]); } } }
       if (c.t >= 30) c.done = true; };
-    c.bot = (i, t, r2) => { c._nt = c._nt || [0, 0, 0, 0].map((_, k) => .8 + k * .15); if (t < c._nt[i] || c.stun[i] > 0) return {}; c._nt[i] = t + .36 +   (c.sk ? c.sk[i] : i) * .07 + r2() * .3;
+    c.bot = (i, t, r2) => { c._nt = c._nt || [0, 0, 0, 0].map((_, k) => .8 + k * .15); if (t < c._nt[i] || c.stun[i] > 0) return {}; c._nt[i] = t + .36 + (c.sk ? c.sk[i] : i) * .03 + r2() * .4;
       const want = c.board[i].indexOf(c.next[i]), cx = c.cur[i] % 3, cy = Math.floor(c.cur[i] / 3), wx = want % 3, wy = Math.floor(want / 3);
       if (r2() < .06) return { x: r2() < .5 ? -1 : 1 }; if (cx !== wx) return { x: ((wx - cx + 3) % 3 === 1) ? 1 : -1 }; if (cy !== wy) return { y: ((wy - cy + 3) % 3 === 1) ? 1 : -1 }; return { a: true }; };
     return c; },

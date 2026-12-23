@@ -14,8 +14,8 @@ export default {
         const tap = inp[i].n !== undefined ? inp[i].n > 0 : inp[i].a;
         if (tap && c.stun[i] <= 0 && c.pause <= 0) { if (c.cur[i] === c.odd) { c.win = i; c.score[i] += (c.rt < 1.5 ? 3 : 2) + Math.max(0, 3 - c.rt) * .01; c.pause = .9; c.ev.push([c.rt < 1.5 ? 'pop' : 'good', i]); break; } else { c.stun[i] = .8; c.score[i] = Math.max(0, c.score[i] - 1); c.ev.push(['bad', i]); } } }
       if (c.t >= 30) c.done = true; };
-    c.bot = (i, t, r2) => { c._bt = c._bt || [0, 0, 0, 0]; c._br = c._br || [-1, -1, -1, -1]; if (c._br[i] !== c.round) { c._br[i] = c.round; c._bt[i] = t + 1.1 + (c.sk ? c.sk[i] : i) * .2 + r2() * 1.6 + c.round * .03; } if (t < c._bt[i] || c.stun[i] > 0 || c.pause > 0) return {};
-      c._bt[i] = t + .26 + r2() * .12; const cx = c.cur[i] % 3, cy = Math.floor(c.cur[i] / 3), tg = r2() < .1 + (c.sk ? c.sk[i] : i) * .05 ? Math.floor(r2() * 9) : c.odd, wx = tg % 3, wy = Math.floor(tg / 3);
+    c.bot = (i, t, r2) => { c._bt = c._bt || [0, 0, 0, 0]; c._br = c._br || [-1, -1, -1, -1]; if (c._br[i] !== c.round) { c._br[i] = c.round; c._bt[i] = t + 1.1 + (c.sk ? c.sk[i] : i) * .1 + r2() * 1.6 + c.round * .03; } if (t < c._bt[i] || c.stun[i] > 0 || c.pause > 0) return {};
+      c._bt[i] = t + .26 + r2() * .12; const cx = c.cur[i] % 3, cy = Math.floor(c.cur[i] / 3), tg = r2() < .15 + (c.sk ? c.sk[i] : i) * .02 ? Math.floor(r2() * 9) : c.odd, wx = tg % 3, wy = Math.floor(tg / 3);
       if (cx !== wx) return { x: ((wx - cx + 3) % 3 === 1) ? 1 : -1 }; if (cy !== wy) return { y: ((wy - cy + 3) % 3 === 1) ? 1 : -1 }; return { a: true }; };
     return c; },
   build(S, core, COL) { const v = { g: new THREE.Group(), tiles: [], cur: [] }; v.g.position.set(0, S.wd ? 2.7 : 3, 0); v.g.rotation.x = -(S.fit.tilt || .95); if (S.wd) v.g.scale.set(S.pt ? 1.0 : .74, S.pt ? 2.0 : .74, S.pt ? 1.0 : .74); S.root.add(v.g);
