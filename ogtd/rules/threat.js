@@ -63,33 +63,34 @@ export const rankOf = (n) => (n % 10 === 0 ? 'boss' : n % 5 === 0 && n >= TUNE.e
 export const bossFor = (n) => BOSSES[(Math.floor(n / 10) - 1) % BOSSES.length];
 
 // The kinds of monster wave n brings (for the banner and the wave preview).
-export function kindsOf(n) {
+export function kindsOf(n, rank = rankOf(n), short = false) {
   if (n <= TUNE.openWaves) return ['grunt'];
   const k = (EARLY[n] || ROT[(n - 10) % ROT.length]).slice();
-  const r = rankOf(n);
+  const r = rank;
   if (r === 'boss') k.unshift(bossFor(n).id);
-  if (r === 'elite') k.unshift('elite:' + ELITE_TYPES[(n / 5 - 1) % ELITE_TYPES.length]);
+  if (r === 'elite') k.unshift('elite:' + (short ? 'brute' : ELITE_TYPES[(n / 5 - 1) % ELITE_TYPES.length]));
   return k;
 }
 
 // info = sim.waveInfo(g, n) (hp already has the difficulty in it, bounty is per creep). Returns { queue, gap, kinds }.
-export function planWave(info, n, players) {
+// opts.short (the ?short=1 game): five small waves, wave 4 brings one elite pack, and a wave is poured out in about 5 s.
+export function planWave(info, n, players, opts = {}) {
   const sm = seatMul(players, n), H = heat(n) * sm.hp, S = speedMul(n);
-  const rank = rankOf(n), kinds = kindsOf(n).filter((k) => !k.includes('boss') && !k.startsWith('elite'));
+  const rank = opts.short ? (n === 4 ? 'elite' : 'wave') : rankOf(n), kinds = kindsOf(n, rank, !!opts.short).filter((k) => !k.includes('boss') && !k.startsWith('elite'));
   const baseHp = info.hp, pool = info.bounty * 30 * sm.bounty;              // gold a wave pays, as it always did, split by hp share
   const groups = [];
   const ramp = Math.min(1, TUNE.rampStart + (1 - TUNE.rampStart) * Math.max(0, n - 2) / TUNE.rampWaves);
-  const count = (t, k, share, kind) => Math.max(1, Math.round(t.n * share * sm.count * (rank === 'wave' ? 1 : 0.7) * 1.15 / k * (kind === 'grunt' ? 1 : ramp)));
+  const count = (t, k, share, kind) => Math.max(1, Math.round(t.n * share * sm.count * (rank === 'wave' ? 1 : 0.7) * 1.15 / k * (kind === 'grunt' ? 1 : ramp) * (opts.short ? 0.5 : 1)));
   const bulky = info.ability === 'bulky';
   for (const kind of kinds) {
     const t = TYPES[kind];
     let c = count(t, kinds.length, 1, kind), hp = baseHp * H * t.hp;
-    if (n <= TUNE.openWaves) c = Math.round((n === 1 ? 12 : 16) * sm.count);
+    if (n <= TUNE.openWaves) c = Math.round((n === 1 ? 12 : 16) * sm.count * (opts.short ? 0.5 : 1));
     if (kind === 'grunt' && bulky) { c = Math.ceil(c / 2); hp *= 2; }
     groups.push({ kind, t, c, hp, spd: t.spd * S, ability: kind === 'grunt' ? info.ability : null, rank: 'wave' });
   }
   if (rank === 'elite') {
-    const kind = ELITE_TYPES[(n / 5 - 1) % ELITE_TYPES.length], t = TYPES[kind];
+    const kind = opts.short ? 'brute' : ELITE_TYPES[(n / 5 - 1) % ELITE_TYPES.length], t = TYPES[kind];
     groups.unshift({ kind, t, c: 2 + Math.floor(n / 12) + Math.floor((players || 1) / 2), hp: baseHp * H * t.hp * TUNE.eliteHp, spd: t.spd * S * 0.9, ability: null, rank: 'elite' });
   }
   if (rank === 'boss') {
@@ -106,7 +107,7 @@ export function planWave(info, n, players) {
   const slots = [];
   for (const g of groups) for (let i = 0; i < g.c; i++) slots.push({ at: g.atFrac !== undefined ? g.atFrac : (i + 0.5 + (g.rank === 'elite' ? 0.3 * g.c : 0)) / (g.rank === 'elite' ? g.c * 1.6 : g.c), g });
   slots.sort((a, b) => a.at - b.at || (a.g.kind < b.g.kind ? -1 : 1));
-  const gap = Math.max(0.12, Math.min(0.6, TUNE.spawnSeconds / slots.length));
+  const gap = Math.max(0.12, Math.min(0.6, (opts.short ? 5 : TUNE.spawnSeconds) / slots.length));
   const queue = slots.map(({ g }) => {
     const t = g.t;
     return { type: g.kind, hp: Math.round(g.hp), bounty: g.gold, spd: g.spd, armor: info.armor, ability: g.ability, fly: !!t.fly || (info.fly || false), rank: g.rank,

@@ -16,6 +16,7 @@ let sel = null;          // {kind:'cell', cx, cy, type:null|id} or {kind:'tower'
 let aiming = null;       // {kind:'ground'|'support', id} while the player picks a spot or a tower
 let armed = null;        // PC: a tower type armed with a number key
 let modal = null, sheetSig = '', hudSig = '', lastType = null, route = null, routeKey = '';
+const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: no menus, a 5-wave game that ends in under a minute
 const opts = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false };
 
 const store = {
@@ -103,9 +104,9 @@ function arcadeLink(wrap) {
 
 function start(saved) {
   closeModal(); route = null; routeKey = ''; lastType = null;
-  g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.express, waves: RELEASE.waves || 0, seed: (Math.random() * 1e9) | 0 });
+  g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.express, waves: SHORT ? 5 : RELEASE.waves || 0, short: SHORT, seed: SHORT ? 7 : (Math.random() * 1e9) | 0 });
   g.events = [];
-  speed = 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
+  speed = SHORT ? 3 : 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
   view.reset(); view.setBoard(g.board);
   $('#hud').hidden = false; hudSig = ''; sheetSig = '';
   snd.unlock(); snd.setMusic('musicBuild');
@@ -174,7 +175,7 @@ function endScreen(won) {
   m.append(el('p', 'stats', `Waves cleared <b>${g.completed}</b><br>Enemies beaten <b>${T.fmt(g.kills)}</b><br>Lives left <b>${g.lives}</b><br>Difficulty <b>${S.DIFF[g.opts.diff].name}</b>`));
   const row = el('div', 'go col');
   if (won && !g.opts.waves) row.append(btn('Keep going: boss waves', closeModal, 'big'));
-  if (won && g.opts.waves) row.append(el('p', 'sub', 'That is all of the first playable. The other 45 waves are coming.'));
+  if (won && g.opts.waves && !g.opts.short) row.append(el('p', 'sub', 'That is all of the first playable. The other 45 waves are coming.'));
   row.append(btn('Play again', () => { store.set(null); start(null); }, 'big'));
   row.append(btn('Title', () => { store.set(null); title(); }));
   m.append(row);
@@ -541,7 +542,7 @@ layout();
 view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => {
   $('#loading').remove();
   view.setBoard(S.newGame().board);
-  title();
+  if (SHORT) start(null); else title();
   requestAnimationFrame(frame);
   window.__ogtd = { get g() { return g; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
 }).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });

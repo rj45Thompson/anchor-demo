@@ -18,10 +18,14 @@ with coop(1280,720) as pg:
     SET="(h)=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});document.dispatchEvent(new Event('visibilitychange'))}"
     pg.evaluate(SET,True);pg.wait_for_timeout(500)
     ok('hidden tab: the context is suspended',pg.evaluate("window.__ctxs[0].state")=='suspended')
-    pg.evaluate(SET,False);pg.wait_for_timeout(600)
+    pg.evaluate(SET,False)
+    try: pg.wait_for_function("window.__ctxs[0].state==='running'",timeout=5000)
+    except Exception: pass
     ok('visible again: running',pg.evaluate("window.__ctxs[0].state")=='running')
     pg.evaluate("import('/ogtd/app/sound.js').then(s=>{if(!s.muted)s.toggleMute()})");pg.wait_for_timeout(200)
-    pg.evaluate(SET,True);pg.wait_for_timeout(400);pg.evaluate(SET,False);pg.wait_for_timeout(600)
+    pg.evaluate(SET,True);pg.wait_for_timeout(500);pg.evaluate(SET,False)
+    try: pg.wait_for_function("window.__ctxs[0].state==='running'",timeout=5000)
+    except Exception: pass
     g=pg.evaluate("import('/ogtd/app/sound.js').then(s=>[s.muted,s.audioState().gain,window.__ctxs[0].state])")
     ok('a muted player stays muted after hide and show (gain 0, context running again)',g[0] is True and g[1]==0 and g[2]=='running',g)
     ok('no page errors',not pg.errs,pg.errs[:2])

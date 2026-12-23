@@ -29,6 +29,7 @@ const HOW = {
   phone: 'Phones: scan the square with the camera and play with the same buttons.',
   touch: 'Touch and mouse: tap a square to move yours, tap it again to build or upgrade. The buttons at the edge do the rest.',
 };
+const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: no lobby, a 5-wave game with the current seats, over in under a minute
 const opts = { mode: 'classic', diff: 'normal', express: false };
 const keys = new Keys(window), pads = new Pads();
 const view = new View($('#gl'), $('#fx'));
@@ -132,7 +133,7 @@ const START_AT = { classic: [[2, 5], [3, 5], [2, 4], [3, 4]], maze: [[6, 6], [8,
 function start() {
   if (!seats.length) return toast('Join first: press A on a gamepad, or use Join with keys or touch');
   closeModal(); $('#gl').style.filter = '';
-  c = newCoop({ ...opts, players: seats.length, seed: (Math.random() * 1e9) | 0 });
+  c = newCoop({ ...opts, players: seats.length, seed: SHORT ? 7 : (Math.random() * 1e9) | 0, ...(SHORT ? { short: true, waves: 5 } : {}) });
   S.autoPick(c.g, 'fire');                                   // the first screen is the map; X changes the element until a tower stands
   pilots = seats.map((_, i) => {
     const p = new Pilot(i); p.reset(c.g);
@@ -352,10 +353,10 @@ function frame(now) {
   } else {
     playInput(now);
     if (state === 'play' && !paused) {
-      acc += dt;
+      acc += dt * (SHORT ? 3 : 1);
       let n = 0;
-      while (acc >= S.DT && n++ < 6) { stepCoop(c); acc -= S.DT; }
-      if (n >= 6) acc = 0;
+      while (acc >= S.DT && n++ < 18) { stepCoop(c); acc -= S.DT; }
+      if (n >= 18) acc = 0;
       drain();
       if (c.over) over();
     }
@@ -376,7 +377,9 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     get c() { return c; }, get state() { return state; }, get paused() { return paused; }, get seats() { return seats; }, get pilots() { return pilots; },
     get phones() { return phones; }, opts, view, start, lobby, pause, claim, leave, keys, pads,
     press(seat, b) { queued.push([seat, b]); },
+    advance(secs) { for (let i = 0; i < secs * S.HZ && c && !c.over; i++) { stepCoop(c); if (i % 30 === 0) drain(); } drain(); if (c && c.over && state === 'play') over(); },
   };
+  if (SHORT) { if (!seats.length) claim({ kind: 'screen' }); start(); }
   try {
     phones = await openPhones(LABELS, MAX_SEATS);
     addEventListener('pagehide', () => phones.pads.close());

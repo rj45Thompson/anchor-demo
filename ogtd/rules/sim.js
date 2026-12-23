@@ -22,14 +22,15 @@ export const TOWER_RADIUS = 64;
 const BASE_SPEED = 300, INTEREST_EVERY = 15, INTEREST_RATE = 0.02;
 
 export function newGame(opts = {}) {
-  const o = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false, seed: 1, players: 1, source: false, ...opts };
+  const o = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false, seed: 1, players: 1, source: false, short: false, ...opts };
+  if (o.short) o.waves = o.waves || 5;
   const board = o.mode === 'maze' ? mazeBoard() : classicBoard();
   const g = {
     v: 1, opts: o, board, rng: o.seed | 0, t: 0, tick: 0, nextId: 1,
-    gold: o.express ? 600 : 250, frac: 0, lives: 50, startLives: 50,
+    gold: o.short ? 900 : o.express ? 600 : 250, frac: 0, lives: o.short ? 20 : 50, startLives: o.short ? 20 : 50,
     picks: o.express ? 2 : 1, picksUsed: 0, essence: 0,
     elem: { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0 },
-    last: o.waves || (o.express ? 30 : 55), order: [], wave: 0, phase: 'break', timer: o.express ? 45 : o.source || o.versus ? 30 : TUNE.firstBreak,
+    last: o.waves || (o.express ? 30 : 55), order: [], wave: 0, phase: 'break', timer: o.short ? 5 : o.express ? 45 : o.source || o.versus ? 30 : TUNE.firstBreak,
     live: {}, completed: 0, won: false, boss: 0, kills: 0,
     interest: { t: INTEREST_EVERY, on: false, leaked: [] },
     creeps: [], towers: [], shots: [], areas: [], events: [],
@@ -62,6 +63,7 @@ export function waveInfo(g, n) {
   return info;
 }
 export function breakBefore(g, n) {
+  if (g.opts.short) return n === 1 ? 5 : 8;
   if (!g.opts.source && !g.opts.express && !g.opts.versus) return Math.max(1, Math.round(breakFor(n, g.last) * DIFF[g.opts.diff].breakMul));
   if (n === 1) return g.opts.express ? 45 : 30;
   if (n === g.last + 1) return 60;
@@ -113,7 +115,7 @@ function startWave(g) {
   g.wave = n; g.phase = 'wave'; g.timer = 0;
   const info = waveInfo(g, n);
   if (info.ability === 'boss') g.boss = info.boss;
-  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.opts.players);
+  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.opts.players, { short: g.opts.short });
   g.live[n] = { left: plan ? plan.queue.length : info.count, spawned: 0, gap: info.gap || 0.5, cool: 0, info, at: g.t };
   if (plan) { g.live[n].queue = plan.queue; g.live[n].plan = { kinds: plan.kinds, rank: plan.rank, count: plan.count }; }
   if (!g.interest.on && n === 1) g.interest.on = true;
