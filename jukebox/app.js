@@ -1858,4 +1858,11 @@ boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.
 // ?short=1: straight into the first song and ends it after 28 s, for finishing tests (emu session)
 window.__jb = app;   // for the browser tests
 var SHORT = /[?&]short=1/.test(location.search);
-if (SHORT) { const w = setInterval(() => { if (!els.maction.disabled && app.backend && !app.running && !app.starting) { clearInterval(w); setTimeout(() => els.maction.click(), 3000); } }, 300); }
+if (SHORT) { const w = setInterval(() => { if (!els.maction.disabled && app.backend && !app.running && !app.starting) { clearInterval(w);
+  const go = () => setTimeout(() => els.maction.click(), 3000);
+  // a browser keeps the audio silent until a tap or key: without one the song clock never starts, so wait for the first (the button says so)
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    els.maction.textContent = "Tap to start";
+    const once = () => { removeEventListener("pointerdown", once, true); removeEventListener("keydown", once, true); go(); };
+    addEventListener("pointerdown", once, true); addEventListener("keydown", once, true);
+  } else go(); } }, 300); }

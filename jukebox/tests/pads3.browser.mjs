@@ -41,6 +41,7 @@ if (PADS >= 2) {
   check("a pad's Start pauses and the TV says how to go on", st.paused && st.shown && /Start or A on any controller/.test(st.text), JSON.stringify(st.text));
   await page.evaluate(() => { window.__pads[1].connected = false; });
   await page.waitForTimeout(1500);
+await page.keyboard.press("KeyZ");   // ?short=1 waits for a first tap or key (the browser keeps audio silent until one)
   check("still paused after the pad that paused drops out", await page.evaluate(() => window.__jb.paused), "");
   await press(0); await page.waitForTimeout(400); await release(0);
   await page.waitForTimeout(800);
