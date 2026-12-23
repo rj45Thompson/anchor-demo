@@ -18,7 +18,7 @@ GM.prototype.setup = function () {
   setBanner();
   return seeded(0, origSetup, this, arguments);
 };
-GM.prototype.move = function () { return seeded(this.moves + 1, origMove, this, arguments); };
+GM.prototype.move = function () { if (!moved) { moved = true; setBanner(); } return seeded(this.moves + 1, origMove, this, arguments); };
 const origActuate = HA.prototype.actuate, origMessage = HA.prototype.message;
 HA.prototype.actuate = function (grid, meta) {
   let m = 0; grid.cells.forEach(c => c.forEach(t => { if (t && t.value > m) m = t.value; }));
@@ -28,12 +28,13 @@ HA.prototype.actuate = function (grid, meta) {
 const $ = (s) => document.querySelector(s);
 HA.prototype.message = function () {
   const r = origMessage.apply(this, arguments), res = $('.chres'); if (res) res.textContent = chal ? Ch.outcome(last.score, chal).text : '';
-  setBanner(true); return r;
+  setBanner(true); if (btn) { btn.textContent = label(); btn.classList.toggle('first', !!chal); } return r;
 };
-function setBanner(done) { if (!chal) return; let b = $('#beat'); if (!b) { b = document.createElement('div'); b.id = 'beat'; document.body.appendChild(b); } b.textContent = done ? Ch.outcome(last.score, chal).text : 'BEAT ' + Ch.fmt(chal.p); }
-const btn = $('.challenge-button');
+function setBanner(done) { if (!chal) return; let b = $('#beat'); if (!b) { b = document.createElement('div'); b.id = 'beat'; document.body.appendChild(b); } b.textContent = done ? Ch.outcome(last.score, chal).text : 'A FRIEND SCORED ' + Ch.fmt(chal.p) + '. CAN YOU BEAT IT?'; b.classList.toggle('big', !done && !moved); }
+let moved = false;
+const btn = $('.challenge-button'), label = () => chal ? 'Send your score back' : 'Challenge a friend';
 if (btn) btn.addEventListener('click', async () => {
-  const r = await Ch.share({ base: location.href, title: 'Cairn', data: { g: 'cairn', s: seed, p: last.score, r: 'o'.repeat(last.n), l: '' } });
-  btn.textContent = r === 'copied' ? 'Link copied' : r === 'failed' ? 'Sharing is not available' : 'Challenge a friend'; setTimeout(() => { btn.textContent = 'Challenge a friend'; }, 2500);
+  const r = await Ch.share({ base: location.href, title: 'Cairn', data: { g: 'cairn', s: seed, p: last.score, r: '', l: '' } });
+  btn.textContent = r === 'copied' ? 'Link copied' : r === 'failed' ? 'Sharing is not available' : label(); setTimeout(() => { btn.textContent = label(); }, 2500);
 });
 window.cairnBoot();

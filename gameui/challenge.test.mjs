@@ -26,7 +26,7 @@ ok(decode(raw({ g: 'words', s: 1, p: 5 })).why === 'version', 'no version');
 let threw = 0; for (const bad of [{ g: 'W', s: 1, p: 1 }, { g: 'words', s: -1, p: 1 }, { g: 'words', s: 1, p: 1, r: '<b>' }]) { try { encode(bad); } catch (e) { threw++; } } ok(threw === 3, 'encode refuses bad fields');
 // text and outcome
 ok(fmt(1240) === '1,240' && fmt(5) === '5' && fmt(1234567) === '1,234,567', 'fmt');
-ok(shareText('Word Wheel', d) === 'Word Wheel L12 1,240 ##.#.## - can you beat it?', 'share text one line');
+ok(shareText('Word Wheel', d) === 'I got 1,240 in Word Wheel. Beat me:\n\u{1F7EA}\u{1F7EA}\u2B1C\u{1F7EA}\u2B1C\u{1F7EA}\u{1F7EA}', 'share text with squares'); ok(shareText('Cairn', { p: 5, r: '' }) === 'I got 5 in Cairn. Beat me:' && !/[#]/.test(shareText('Word Wheel', d)), 'no code, no pattern when none');
 ok(outcome(1300, back).r === 'win' && outcome(1240, back).r === 'tie' && outcome(10, back).text === '1,240 WINS THIS ONE', 'outcome');
 // share: sheet, cancel, clipboard, nothing
 const base = 'https://x.io/g/';

@@ -43,8 +43,18 @@ export const linkFor = (base, o) => String(base).split('#')[0].split('?')[0] + '
 export function fromHash(hash) { const m = /^#?(?:.*&)?c=([^&]*)/.exec(hash || ''); return m ? decode(m[1]) : { ok: false, why: 'empty' }; }
 export const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-// one line: the game, the score, the pattern. No spoilers: the pattern only says how it went, never which words.
-export const shareText = (title, o) => title + (o.l ? ' ' + o.l : '') + ' ' + fmt(o.p) + (o.r ? ' ' + o.r : '') + ' - can you beat it?';
+// one line, said with some pride, no code: "I got 1,240 in Cairn. Beat me:" (the link follows). The pattern is only how it went
+// (# a word, + a bonus word, . a miss), drawn as coloured squares, never which words.
+const SQ = { '#': '\u{1F7EA}', '+': '\u{1F7E8}', '.': '\u2B1C' };
+export const squares = (r) => [...r].map(c => SQ[c] || '').join('');
+export const shareText = (title, o) => 'I got ' + fmt(o.p) + ' in ' + title + '. Beat me:' + (/[#+]/.test(o.r) ? '\n' + squares(o.r) : '');
+
+// small coloured squares for a screen: purple word, gold bonus word. Built from the checked characters only, never from markup.
+export function drawPattern(parent, r, doc = globalThis.document) {
+  const row = doc.createElement('div'); row.style.cssText = 'display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:6px 0';
+  for (const c of r) { if (c !== '#' && c !== '+') continue; const q = doc.createElement('span'); q.style.cssText = 'width:16px;height:16px;border-radius:3px;background:' + (c === '#' ? '#9a5ae0' : '#ffd24a') + ';box-shadow:inset 0 -3px 0 #0003'; row.appendChild(q); }
+  parent.appendChild(row); return row;
+}
 
 // the friend's result against the score to beat (a friend's link is just for fun)
 export function outcome(mine, c) { return mine > c.p ? { r: 'win', text: 'YOU BEAT ' + fmt(c.p) + '!' } : mine === c.p ? { r: 'tie', text: 'TIED AT ' + fmt(c.p) } : { r: 'lose', text: fmt(c.p) + ' WINS THIS ONE' }; }
