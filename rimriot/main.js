@@ -3,9 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
+import { CountIn } from '../gameui/countin.js';
 import { Lane, Thrower, RIM, BR, START, BALLS } from './core.js';
 import { cue, music } from '../audio/arcade/api.js';
-const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 import { rivals, lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
@@ -50,7 +51,7 @@ function build(count) {
 build();
 let humans = 1, bots = [];
 function start(players, hubIn, lockIn) {
-  music('play');
+  music('play'); ci.start();
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
@@ -68,7 +69,7 @@ const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.de
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space') doShoot(0, 0.9, 0); });
 let fxs = [];
-function doShoot(i, p, a) { const L = lanes[i]; if (!L) return; const b = L.shoot(p, a); if (b) { cue('swish', {gain: 0.6}); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
+function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; const b = L.shoot(p, a); if (b) { cue('swish', {gain: 0.6}); rigs[i].balls.set(b, ballMesh().translateX(0)); scene.add(rigs[i].balls.get(b)); navigator.vibrate?.(10); } }
 let slow = 0;
 const ev = (i) => ({ rim: () => { cue('rim'); if (rigs[i]) rigs[i].rj = 1; }, board: () => cue('thump'), basket: (b, L) => { if (rigs[i]) rigs[i].jig = 1; if (L.streak >= 3) slow = 0.7; cue(L.best >= BALLS ? 'win' : L.streak >= 3 ? 'streak' : b.rim ? 'pop' : 'gold'); fxs.push({ i, t: 0, txt: L.msg }); navigator.vibrate?.(40); }, gone: (b) => { const m = rigs[i].balls.get(b); if (m) { scene.remove(m); rigs[i].balls.delete(b); } } });
 let last = performance.now(); window.__ft = [];
@@ -78,7 +79,7 @@ function frame(now) {
   if (mode === 'play') {
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = th[i][s].feed(h.y, h.x * asp, sh.x * asp, sp, dt); if (t) doShoot(i, t.p, t.a); } } }
-    botTick(dt);
+    ci.tick(dt); botTick(dt);
     const sdt = slow > 0 ? dt * 0.35 : dt; slow -= dt;
     lanes.forEach((L, i) => L.update(sdt, ev(i)));
     rigs.forEach((r) => { if (!r.hoop) return; r.jig = Math.max(0, (r.jig || 0) - dt * 1.6); r.rj = Math.max(0, (r.rj || 0) - dt * 3); const j = r.jig, k = r.rj, tt = now / 1000; r.hoop.scale.set(K * (1 + 0.05 * j * Math.sin(tt * 26)), K * (1 + 0.14 * j * Math.sin(tt * 22 + 1)), K * (1 + 0.05 * j * Math.sin(tt * 26))); r.hoop.rotation.x = 0.045 * k * Math.sin(tt * 40); r.hoop.rotation.z = 0.03 * (k + j * 0.5) * Math.sin(tt * 33); });
@@ -102,7 +103,7 @@ function draw(dt, now) {
     if (L) for (const [b, m] of rg.balls) { m.position.set(X + b.x, b.y, b.z); m.rotation.x -= Math.hypot(b.vy, b.vz) * dt * 2.2; }
     r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, cam);
   });
-  g.textBaseline = 'middle'; g.font = '700 24px Impact,sans-serif'; g.textAlign = 'center';
+  ci.draw(g, cells); g.textBaseline = 'middle'; g.font = '700 24px Impact,sans-serif'; g.textAlign = 'center';
   fxs = fxs.filter((f) => (f.t += dt) < 0.9);
   cells.forEach((c, i) => {
     const L = lanes[i]; g.strokeStyle = P[i]; g.lineWidth = 4; g.strokeRect(c.x + 2, c.y + 2, c.w - 4, c.h - 4);

@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, cursor, plate } from '../gameui/camsetup.js';
 import { beep, noise, jingle, thunk, cue, music } from '../audio/arcade/api.js';
 import { shake, damp, fitFov, distToFit } from '../camkit/camkit.js';
+import { CountIn } from '../gameui/countin.js';
 import { Lane, ROUND, HOLES, level } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
@@ -80,10 +81,10 @@ function holeXY(i, k) {
   const x = (v3.x * 0.5 + 0.5) * c.w, y = (-v3.y * 0.5 + 0.5) * c.h; v3.set(rigs[i].X + p.x + 0.7, 0.15, p.z).project(cam);
   return { x: c.x + x, y: c.y + y, r: Math.abs((v3.x * 0.5 + 0.5) * c.w - x) };
 }
-let humans = 1, bots = [], demoT = 0, cd = 0;
+let humans = 1, bots = [], demoT = 0, ci = new CountIn(q.get('demo') || q.get('seed'));
 function start(players, h, l) {
   music('play');
-  humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 0.6 + Math.random() * 0.6, k: i - humans })); hub = h; lock = l; mode = 'play'; t = 0; over = null; fx = []; cd = q.get('demo') || q.get('seed') ? 0 : 2.4;
+  humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 0.6 + Math.random() * 0.6, k: i - humans })); hub = h; lock = l; mode = 'play'; t = 0; over = null; fx = []; ci.start();
   const seed = +q.get('seed') || (Math.random() * 1e9) | 0; lanes = Array.from({ length: n }, () => new Lane(seed));
   cur = Array.from({ length: n }, () => ({ l: { x: .5, y: .5, px: .5, py: .5, v: 0 }, r: { x: .5, y: .5, px: .5, py: .5, v: 0 } }));
   for (const rg of rigs) { rg.hp.forEach((h) => { h.rise = 0; h.sink = 0; h.squash = 0; }); rg.shake = 0; rg.flash = 0; }
@@ -134,7 +135,7 @@ let last = performance.now(); window.__ft = [];
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; const t0 = performance.now();
   if (mode === 'play') {
-    const cdOn = cd > 0; if (cdOn) { const was = Math.ceil(cd); cd -= dt; if (Math.ceil(cd) !== was && cd > 0) beep(520, 0.1, 'square', 0.05); else if (cd <= 0) beep(880, 0.25, 'square', 0.06); }
+    const cdOn = ci.tick(dt);
     if (!cdOn) { t += dt; botTick(dt); } if (q.get('demo') === 'hit' && lanes[0] && (demoT -= dt) < 0) { demoT = 1.1; const k = [...lanes[0].holes.keys()].find((k) => { const h = lanes[0].holes[k]; return h && !h.hit && h.age > 0.45 && h.kind !== 'decoy'; }); if (k !== undefined) strike(0, k); } if (hub) hands(dt, now); if (!cdOn) for (const L of lanes) L.update(dt, t);
     if (t >= (+q.get('round') || ROUND)) { mode = 'over'; music('menu'); cue('cheer'); over = lanes.map((L) => L.score); const b = Math.max(...over); if (b > best) localStorage.setItem('whomp-best', b); jingle(); $('menu').hidden = false; $('menu').querySelector('h1').textContent = lanes.length > 1 ? `${nameOf(over.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = lanes.length > 1 ? over.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   ') : (b > best ? 'NEW BEST!' : `BEST: ${Math.max(b, best)}`); $('pause').hidden = true; }
   }
@@ -174,7 +175,7 @@ function draw(dt, now) {
     if (hub) for (const s of ['l', 'r']) { const h = cur[i][s]; g.strokeStyle = h.v > 0.9 ? '#fff' : P[i]; g.lineWidth = 4; g.beginPath(); g.arc(c.x + h.x * c.w, c.y + h.y * c.h, 16, 0, 7); g.stroke(); g.fillStyle = P[i]; g.fillRect(c.x + h.x * c.w - 3, c.y + h.y * c.h - 3, 6, 6); }
   });
   g.textAlign = 'center'; g.font = '700 34px Impact,sans-serif'; g.lineWidth = 6; g.strokeStyle = '#14100c'; const ts = `${Math.ceil(rem)}`; g.fillStyle = rem < 10 ? '#ff7a5a' : '#e8dcc0';
-  if (cd > 0) { const k = Math.ceil(cd), fr = cd % 1, txt = cd > 0.4 ? `${k}` : 'GO!'; cells.forEach((c) => { g.save(); g.globalAlpha = Math.min(1, fr * 3 + 0.3); g.font = `700 ${Math.round(Math.min(c.w, c.h) * (0.3 + 0.12 * fr))}px Impact,sans-serif`; g.lineWidth = 10; g.strokeStyle = '#14100c'; g.fillStyle = '#fff2a0'; g.strokeText(txt, c.x + c.w / 2, c.y + c.h * 0.45); g.fillText(txt, c.x + c.w / 2, c.y + c.h * 0.45); g.restore(); }); }
+  ci.draw(g, cells);
   cells.forEach((c) => { g.strokeText(ts, c.x + c.w / 2, c.y + c.h - 30); g.fillText(ts, c.x + c.w / 2, c.y + c.h - 30); });
   fx = fx.filter((f) => (f.t += dt) < 0.8);
   for (const f of fx) { if (f.st) for (const q of f.st) { const r = 5 + 7 * (1 - f.t), X = f.x + Math.cos(q.a) * q.v * f.t, Y = f.y + Math.sin(q.a) * q.v * f.t; g.globalAlpha = Math.max(0, 1 - f.t * 1.4); g.fillStyle = '#fff2a0'; g.strokeStyle = '#14100c'; g.lineWidth = 2; g.beginPath(); for (let m = 0; m < 10; m++) { const rr = m % 2 ? r * 0.45 : r, an = f.t * 6 + m * 0.628; g.lineTo(X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } g.closePath(); g.fill(); g.stroke(); } g.globalAlpha = Math.min(1, 1.5 - f.t * 1.5); g.font = `700 ${f.big ? 38 : 30}px Impact,sans-serif`; g.lineWidth = 6; g.strokeStyle = '#14100c'; g.fillStyle = f.col; const y = f.y - 30 - f.t * 60; g.strokeText(f.txt, f.x, y); g.fillText(f.txt, f.x, y); g.globalAlpha = 1; }

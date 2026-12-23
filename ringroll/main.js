@@ -4,8 +4,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CamSetup, FakeSource, plate } from '../gameui/camsetup.js';
 import { beep, jingle, noise, cue, music } from '../audio/arcade/api.js';
+import { CountIn } from '../gameui/countin.js';
 import { Lane, Roller, RINGS, BALLS } from './core.js';
-const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
 import { rivals, lanesFor, nameOf, wobble, rivalButton } from '../gameui/cpu.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
@@ -51,7 +52,7 @@ for (let i = 0; i < 4; i++) {
 }
 let humans = 1;
 function start(players, h, l) {
-  music('play');
+  music('play'); ci.start();
   humans = players; n = lanesFor(players); hub = h; lock = l; mode = 'play'; lanes = Array.from({ length: n }, () => new Lane()); rl = Array.from({ length: n }, () => ({ l: new Roller(), r: new Roller() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
   bots = Array.from({ length: n }, () => ({ t: 1.5 + Math.random() * 2 }));
@@ -70,7 +71,7 @@ addEventListener('pointermove', (e) => { const d = dragS.get(e.pointerId); if (!
 const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.delete(e.pointerId); if (e.type === 'pointerup' && d.p > 0.15) doShoot(d.i, d.p, d.a); };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space' && !e.repeat) doShoot(0, 0.75, 0); });
-function doShoot(i, p, a) { const L = lanes[i]; if (!L) return; if (L.shoot(p, a)) { beep(90, 0.7, 'sawtooth', 0.03, 0, 90); navigator.vibrate?.(10); } }
+function doShoot(i, p, a) { const L = lanes[i]; if (!L || ci.on) return; if (L.shoot(p, a)) { beep(90, 0.7, 'sawtooth', 0.03, 0, 90); navigator.vibrate?.(10); } }
 function landed(i, s) {
   const rg = rigs[i]; fxs.push({ i, t: 0, pts: s.pts, kind: s.kind, sp: s.pts ? Array.from({ length: s.pts === 100 ? 22 : 10 }, () => ({ a: Math.random() * 6.28, v: 60 + Math.random() * 140, r: 2 + Math.random() * 3 })) : [] }); navigator.vibrate?.(s.pts >= 50 ? 60 : 20);
   if (s.pts === 100) { jingle(); rg.shake = 1; } else if (s.pts) { beep(500 + s.pts * 8, 0.2, 'triangle', 0.08); beep(700 + s.pts * 8, 0.25, 'triangle', 0.07, 0.1); rg.shake = 0.4; } else beep(140, 0.3, 'sawtooth', 0.05, 0, -60);
@@ -83,7 +84,7 @@ function frame(now) {
   if (mode === 'play') {
     if (hub) { const ps = hub.poll(now); for (let i = 0; i < n; i++) { const p = ps[i]; if (!p) continue; const asp = p.asp, sp = lock.span[i];
       for (const [s, h, sh] of [['l', p.lh, p.ls], ['r', p.rh, p.rs]]) { const t = rl[i][s].feed(h.y, h.x * asp, sh.x * asp, lock.shoulderY[i], sp, dt); if (t) doShoot(i, t.p, t.a); } } }
-    botTick(dt);
+    ci.tick(dt); botTick(dt);
     lanes.forEach((L, i) => L.update(dt, { land: (s) => landed(i, s) }));
     if (lanes.every((L) => L.over)) { mode = 'over'; music('menu'); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); if (b > best) localStorage.setItem('ringroll-best', b); $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? `${nameOf(sc.indexOf(b), humans).replace('P', 'PLAYER ')} WINS` : `${b} POINTS`; $('best').textContent = sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); $('pause').hidden = true; }
   }
@@ -117,7 +118,7 @@ function draw(dt, now) {
     rg.aim.visible = !!d && !L.busy; if (d) { rg.aim.rotation.y = -d.a * 0.22; rg.aim.scale.y = 0.35 + Math.min(1.25, d.p) * 1.4; rg.aim.material.color.set(d.p > 1.05 ? 0xff3b6b : d.p > 0.6 ? 0x7dff4d : 0x22e4ff); }
     r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, cam);
   });
-  g.textBaseline = 'middle';
+  ci.draw(g, cells); g.textBaseline = 'middle';
   cells.forEach((c, i) => {
     const L = lanes[i]; if (!L) return; g.strokeStyle = P[i]; g.lineWidth = 4; g.strokeRect(c.x + 2, c.y + 2, c.w - 4, c.h - 4);
     const bar = c.y + (i < 2 || cells.length < 3 ? 0 : 0); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#14100c';
