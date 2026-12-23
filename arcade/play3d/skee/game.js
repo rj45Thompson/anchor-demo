@@ -1,5 +1,6 @@
 // Skee ball. Flick the ball up the lane: how hard decides how high it lands on the target, how straight decides how near the middle. Nine balls.
 import {T, model, stage, button, beep, jingle, say, best, ready, loop} from '../common.js';
+import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 42});
 const L = 3.4;
 const [cab, ballSrc] = await Promise.all([model('skee-cabinet', L), model('skee-ball', 0.14)]);
@@ -45,7 +46,8 @@ addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 const keys = {}; let charging = false, keyAim = 0;
 addEventListener('keydown', (e) => { keys[e.code] = 1; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && state === 'aim') { charging = true; power = 0; } } });
 addEventListener('keyup', (e) => { delete keys[e.code]; if (e.code === 'Space' && charging) { charging = false; roll(power, keyAim); power = 0; } });
-loop((dt, now) => {
+const HALL = await inHall(scene, cab);
+loop((dt, now) => { HALL?.tick(now);
   keyAim = Math.max(-1, Math.min(1, keyAim + ((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0)) * dt * 0.8));
   if (charging) power = Math.min(1.25, power + dt * 0.75);
   if (state === 'aim') {
