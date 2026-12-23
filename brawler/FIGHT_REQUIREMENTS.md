@@ -9,9 +9,9 @@ Frames are 1/60 s. Status: DONE (in the game and tested) | PART | TODO. Rounds: 
 |---|---|---|---|---|---|---|---|---|---|
 | jab (LP) | 4 | 5 | 7 | 16 | 6 | 1.25 | 1.6 | 4-5 | DONE |
 | hook (MP) | 9 | 7 | 14 | 30 | 11 | 1.3 | 3 | 8-10 | DONE |
-| upper (HP, launches) | 7 | 7 | 13 | 27 | 12 | 1.3 | 5.5 down | 12-16 (heavy must be slower than medium) | TODO |
-| front kick (LK) | 11 | 7 | 13 | 31 | 11 | 1.6 | 6 | 5-7 (light must be the fastest kick) | TODO |
-| roundhouse (MK) | 13 | 6 | 16 | 35 | 14 | 1.55 | 3.2 | 9-11 | TODO |
+| upper (HP, launches) | 12 | 7 | 16 | 35 | 12 | 1.3 | 5.5 down | 12-16 | DONE |
+| front kick (LK) | 5 | 5 | 12 | 22 | 11 | 1.6 | 6 | 5-7 | DONE |
+| roundhouse (MK) | 10 | 6 | 17 | 33 | 14 | 1.55 | 3.2 | 9-11 | DONE |
 | heavy kick (HK) | 18 | 8 | 20 | 46 | 19 | 1.65 | 7 down | 14-18 | DONE |
 | cross (chain) | 5 | 5 | 7 | 17 | 7 | 1.3 | 1.8 | - | DONE |
 | spin (special) | 6 | 37 | 8 | 51 | 17 | 1.7 | 6 down | - | DONE |
@@ -20,16 +20,16 @@ Frames are 1/60 s. Status: DONE (in the game and tested) | PART | TODO. Rounds: 
 ## B. Requirements
 | # | Requirement | Source | How we measure it | Today | Target | Status |
 |---|---|---|---|---|---|---|
-| 1 | Startup / active / recovery per button, light fastest, heavy slowest and strongest | frame-data design articles; SF | table A, `frames.mjs` | upper 7 and front 11 break the ordering | light 4-7, medium 8-13, heavy 12-18 | TODO (round 3) |
+| 1 | Startup / active / recovery per button, light fastest, heavy slowest and strongest | frame-data design articles; SF | table A, `frames.mjs` | light 4-5, medium 9-10, heavy 12-18 | light 4-7, medium 8-13, heavy 12-18 | DONE (tests/strength.mjs) |
 | 2 | Hit-stop scales with strength | all | `feelseq.py`: frames frozen | 30 / 45 / 60 / 90 ms | same | DONE |
-| 3 | Hit-stun scales with strength (so a light can combo into a medium) | SF "hit confirm", frame advantage | frames in `hurt` after each blow | one value: 0.34 s for all | light 12 f, medium 18 f, heavy = knockdown | TODO |
+| 3 | Hit-stun scales with strength (so a light can combo into a medium) | SF "hit confirm", frame advantage | frames in `hurt` after each blow | light 0.20 s (12 f), medium 0.30 s (18 f), heavy 0.40 s | same | DONE (tests/strength.mjs) |
 | 4 | Cancel: light > medium > heavy > special, only after the blow lands | SF Alpha / Guilty Gear gatling | `cancel.mjs` | light > medium > heavy | add > special (cost health) | PART |
 | 5 | Input buffer, one size for every move | fighting-game buffer notes, Tekken 8 | seconds | 0.18 s (move buffer 0.25 s) | one value, 0.18 s | PART |
 | 6 | Block with block-stun and push-back; chip damage; perfect-block parry | SF, SoR4 (no block, defensive special) | `meet()` in unit tests | chip 12%, push 1.5, parry in 0.3 s, no block-stun | block-stun 8-14 f by strength, push 1.5-3 | PART |
-| 7 | Counter hit: hitting a foe in his startup does more damage and stuns longer | SF6, Tekken | damage on a foe in startup vs after | none (only the post-parry free hit x1.8) | x1.3 damage, +50% stun, banner | TODO |
+| 7 | Counter hit: hitting a foe in his startup does more damage and stuns longer | SF6, Tekken | damage on a foe in startup vs after | x1.3 damage and +50% stun on a foe caught in his own startup; 'counter' flag on the hit event | same; on-screen word TODO | PART (tests/strength.mjs) |
 | 8 | Enemies take turns and announce attacks (no three at once without a tell) | SoR4, Final Fight | max enemies attacking at once; tell length | goal system limits 2; boss growl only | one attacker per 0.8 s per player, 12-frame pose tell for every move | PART |
 | 9 | Combo counter and damage scaling | SF6, juggle points | counter on screen; damage per blow in a string | counter DONE; scaling 10% per blow to 50% | same | DONE |
-| 10 | Whiff punish: a missed heavy leaves the attacker open | all | recovery frames of a miss vs a hit | same recovery | miss = +30% recovery, counter-hit rules apply | TODO |
+| 10 | Whiff punish: a missed heavy leaves the attacker open | all | recovery frames of a miss vs a hit | a miss leaves +30% recovery (hook 0.55 s hit, 0.65 s miss) | +30% | DONE (tests/strength.mjs) |
 | 11 | Camera and sound punch, finisher slow-motion | all | `feelseq.py` | shake, flash, slow-mo, sound variation | same | DONE |
 | 12 | Models are 3D: they turn through the angles (0.12-0.18 s), face the foe's real direction in depth, lean into blows; the LOGIC direction is instant | RJ; Tekken 3D | drawn vs logic angle: never > 30 degrees for > 0.2 s | side-on, snapped | 0.14 s longest stretch over 30 degrees (tests/turn.py), 90% of a turn in 0.14 s | < 0.2 s | DONE |
 | 13 | Facing rule: one function, the blow goes where the body faces | RJ | `faceall.mjs`, `brisket.mjs`, `brisket_touch.py` | 0.14% of 13,135 blows | < 0.2% | DONE |

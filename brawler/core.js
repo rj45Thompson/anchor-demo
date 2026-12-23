@@ -13,13 +13,13 @@ export const STAT_NAMES = ['punch', 'kick', 'weapon', 'throw', 'agility', 'defen
 export const MOVES = {
   jab:     {a: 0.07, b: 0.16, dur: 0.27, dmg: 6,  reach: 1.25, stat: 'punch', kb: 1.6},
   cross:   {a: 0.08, b: 0.17, dur: 0.29, dmg: 7,  reach: 1.3,  stat: 'punch', kb: 1.8},
-  upper:   {a: 0.12, b: 0.24, dur: 0.46, dmg: 12, reach: 1.3,  stat: 'punch', kb: 5.5, down: true},
-  kick:    {a: 0.22, b: 0.32, dur: 0.58, dmg: 14, reach: 1.55, stat: 'kick',  kb: 3.2},
+  upper:   {a: 0.20, b: 0.31, dur: 0.58, dmg: 12, reach: 1.3,  stat: 'punch', kb: 5.5, down: true},
+  kick:    {a: 0.16, b: 0.26, dur: 0.54, dmg: 14, reach: 1.55, stat: 'kick',  kb: 3.2},
   headbutt:{a: 0.16, b: 0.28, dur: 0.55, dmg: 9,  reach: 1.3,  stat: 'strength', kb: 3},
   hook:    {a: 0.15, b: 0.27, dur: 0.50, dmg: 11, reach: 1.3,  stat: 'punch', kb: 3},
   body:    {a: 0.11, b: 0.22, dur: 0.38, dmg: 8,  reach: 1.3,  stat: 'punch', kb: 2},
   heavykick:{a: 0.30, b: 0.44, dur: 0.78, dmg: 19, reach: 1.65, stat: 'kick', kb: 7, down: true},   // the strong kick: slow, long reach, knocks them down
-  front:   {a: 0.18, b: 0.30, dur: 0.52, dmg: 11, reach: 1.6,  stat: 'kick',  kb: 6},
+  front:   {a: 0.09, b: 0.18, dur: 0.38, dmg: 11, reach: 1.6,  stat: 'kick',  kb: 6},
   jumpkick:{a: 0.1, b: 0.40, dur: 0.50, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
   swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},
   toss:    {a: 0.18, b: 0.19, dur: 0.42, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
@@ -357,6 +357,8 @@ export function damage(g, f, amount, dir, kb, down, from) {
     g.events.push({type: 'parry', x: f.x, z: f.z, y: 1.4, id: from.id}, {type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir});
     return true;
   }
+  const counter = f.state === 'attack' && MOVES[f.move] && f.t < MOVES[f.move].a && !!from && f.team !== from.team;   // caught in the startup of his own blow
+  if (counter) amount *= 1.3;
   if (f.stagger > 0) { amount *= 1.8; f.stagger = 0; }   // the free heavy hit
   if (!blocking) { const n = f.chainN || 0; amount *= Math.max(0.5, 1 - 0.1 * n); f.chainN = n + 1; }   // combo scaling: every blow in a string hurts a tenth less, down to half, so a long chain is not the only plan
   if (f.stats) amount *= 10 / f.stats.defence;
@@ -375,7 +377,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   release(g, f);
   const boss = KINDS[f.kind].boss;
   const armoured = boss && f.state === 'attack' && !down;
-  g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null, zone: zoneFor(f, from?.state === 'attack' ? from.move : null)});
+  g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null, zone: zoneFor(f, from?.state === 'attack' ? from.move : null), counter: !!counter});
   g.hitstop = Math.max(g.hitstop, f.hp <= 0 ? 0.09 : down ? 0.06 : (from?.move === 'hook' || from?.move === 'upper' || from?.move === 'kick') ? 0.045 : 0.03);   // 30 ms on a jab, 45 on a hook, 60 on a knockdown, 90 on the finisher
   if (f.hp <= 0) {
     f.hp = 0; dropHeldObject(g, f);
@@ -409,7 +411,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (!blocking) wearLimb(g, f, amount, from?.state === 'attack' ? from.move : null, dir);
   if (armoured) return true;
   if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = 5.2; f.by = null; }
-  else { set(f, 'hurt'); f.vx = dir * kb; f.face = -dir; bark(g, f, 'pain', 0.14); }
+  else { set(f, 'hurt'); f.stun = ({1: 0.2, 2: 0.3}[RANK[from?.state === 'attack' ? from.move : ''] || 0] ?? 0.4) * (counter ? 1.5 : 1); f.vx = dir * kb; f.face = -dir; bark(g, f, 'pain', 0.14); }   // hit-stun by strength: light 12 frames, medium 18, heavy 24; a counter hit stuns half as long again
   return true;
 }
 
@@ -738,10 +740,10 @@ function fighterStep(g, f, dt) {
       doHits(g, f);
       if (f.move === 'slam' && f.t >= m.a && !f.hits.includes('boom')) { f.hits.push('boom'); g.events.push({type: 'slam', x: f.x, z: f.z}); }
       if (f.move === 'jumpkick') { if (f.t > 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; f.landT = JUMP.land; separate(g, f); g.events.push({type: 'land', x: f.x, z: f.z}); } }
-      else if (f.t >= m.dur) set(f, 'idle');
+      else if (f.t >= m.dur * (f.hits && f.hits.length ? 1 : 1.3)) set(f, 'idle');   // a blow that hits nothing leaves its owner open 30% longer: the whiff punish
       break;
     }
-    case 'hurt': f.vx *= Math.exp(-8 * dt); if (f.t > (f.stagger || 0.34)) { f.stagger = 0; set(f, 'idle'); } break;
+    case 'hurt': f.vx *= Math.exp(-8 * dt); if (f.t > (f.stagger || f.stun || 0.34)) { f.stagger = 0; f.stun = 0; set(f, 'idle'); } break;
     case 'down': {
       if (f.y <= 0 && f.t > 0.25) { f.vx *= Math.exp(-7 * dt); f.thrownBy = null; }
       if (f.team === 1 && !f.bounced && Math.abs(f.vx) > 3.5) {   // the edge of the screen is a wall

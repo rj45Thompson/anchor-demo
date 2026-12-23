@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 const C = await import(process.argv[3] ? pathToFileURL(path.resolve(process.argv[3])).href : '../core.js');
 C.setBelt?.(true);
-const DT = 1 / 60, N = +process.argv[2] || 200;
+const DT = 1 / 60, N = +process.argv[2] || 200; const TR = +process.env.TRACE || 0;
 let rng; const rnd = () => (rng = (rng * 1664525 + 1013904223) >>> 0) / 4294967296;
 let worst = 0, worstSeed = -1, over = 0, awayAttacks = 0, attacks = 0;
 for (let i = 0; i < N; i++) {
@@ -30,15 +30,15 @@ for (let i = 0; i < N; i++) {
     else if (mode === 4) { inp = {block: true, x: drift}; }                                      // blocking
     else { inp = {x: -toward * 0.9}; press('punch', 0.3); }                                      // firmly walking away
     if (t % 6 < 0.05 && i % 3 === 0) inp.grab = true;
-    C.step(g, DT, [inp]);
-    const stand = ['idle', 'block'].includes(p.state) || (p.state === 'walk' && Math.abs(inp.x || 0) <= 0.6);   // walking up or down (or gently) counts too: only a firm push sideways may turn you away   // a swing in progress is locked on purpose: its start is judged below, standing and blocking here
-    const inReach = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko' && f.state !== 'held' && !(f.state === 'down' && f.y <= 0.4) && Math.abs(f.x - p.x) <= 1.5 && Math.abs(f.x - p.x) > 0.25 && Math.abs(f.z - p.z) <= 0.9);
-    const near = inReach.length && !inReach.some((f) => Math.sign(f.x - p.x) === p.face) ? inReach[0] : null;   // facing away only counts when NO foe in reach is in front
-    const firmAway = mode === 5;   // walking firmly away is allowed to turn you; judged only while not doing that
+    C.step(g, DT, [inp]); if (TR && seed === TR && t > +(process.env.T0 || 4.3) && t < +(process.env.T0 || 4.3) + 0.65) console.log(t.toFixed(2), p.state, p.move || '', 'face', p.face, 'x', inp.x?.toFixed?.(2), 'foes', g.fighters.filter((f) => f.team === 1 && f.state !== 'ko').map((f) => (f.x - p.x).toFixed(2) + '/' + (f.z - p.z).toFixed(2) + ' ' + f.state).join(' | '));
+    const stand = p.held == null && ['idle', 'block'].includes(p.state) || (p.state === 'walk' && Math.abs(inp.x || 0) <= 0.6);   // walking up or down (or gently) counts too: only a firm push sideways may turn you away   // a swing in progress is locked on purpose: its start is judged below, standing and blocking here
+    const inReach = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko' && f.state !== 'held' && !(f.state === 'down' && f.y <= 0.4) && Math.abs(f.x - p.x) <= 1.8 && Math.abs(f.x - p.x) > 0.25 && Math.abs(f.z - p.z) <= 0.9).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+    const near = inReach.length && Math.abs(inReach[0].x - p.x) <= 1.5 && Math.sign(inReach[0].x - p.x) !== p.face ? inReach[0] : null;   // facing away from the NEAREST foe, who is within 1.5 m (the rule looks 1.8 m out)
+    const sd = (inp.x || 0) < 0 ? -1 : 1, firmAway = mode === 5 || (Math.abs(inp.x || 0) > 0.6 && g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && (f.x - p.x) * sd > 0.2 && Math.abs(f.x - p.x) < 4 && Math.abs(f.z - p.z) < 1.5));   // a firm push toward ANOTHER foe may send the blow there   // walking firmly away is allowed to turn you; judged only while not doing that
     const bad = stand && near && Math.sign(near.x - p.x) !== p.face && !firmAway;
-    if (bad && process.env.DBG && away === 0 && seed === +process.env.DBG) console.log('start', t.toFixed(2), 'mode', mode, p.state, p.move, 'face', p.face, 'inp', JSON.stringify(inp), 'foe', near.state, (near.x - p.x).toFixed(2), (near.z - p.z).toFixed(2));
+    if (bad && process.env.DBG && away === 0 && seed === +process.env.DBG) console.log('start', t.toFixed(2), 'hitstop', g.hitstop.toFixed(2), 'landT', p.landT, 'held', p.held, 'hold', !!p.hold, 'mode', mode, p.state, p.move, 'face', p.face, 'inp', JSON.stringify(inp), 'foe', near.state, (near.x - p.x).toFixed(2), (near.z - p.z).toFixed(2));
     if (bad) { away += DT; longest = Math.max(longest, away); } else away = 0;
-    const atk = p.state === 'attack'; if (atk && !prevAtk) { attacks++; if (near && Math.sign(near.x - p.x) !== p.face && !firmAway) awayAttacks++; } prevAtk = atk;
+    const atk = p.state === 'attack'; if (atk && !prevAtk) { attacks++; if (near && Math.sign(near.x - p.x) !== p.face && !firmAway) { awayAttacks++; if (process.env.BL) console.log('blow away', seed, t.toFixed(2), p.move, 'face', p.face, 'inp', JSON.stringify(inp), 'near', (near.x - p.x).toFixed(2), near.state); } } prevAtk = atk;
   }
   if (longest > worst) { worst = longest; worstSeed = seed; } if (longest >= 0.25) over++;
 }

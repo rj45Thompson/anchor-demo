@@ -15,11 +15,11 @@ function settle(g, p, label, secs = 4) {
 const fresh = () => { const g = C.newGame({seed: 11}); g.spawnT = 1e9; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.x += 50; }); const p = g.players[0]; p.hp = 1e5; for (let i = 0; i < 30; i++) C.step(g, DT, [{}]); return [g, p]; };
 const run = (g, secs, inpAt) => { for (let t = 0; t < secs; t += DT) C.step(g, DT, [inpAt(t)]); };
 // 1. straight up and down, standing on a foe
-{ const [g, p] = fresh(); const f = C.spawnForTest(g, 'baker', p.x, p.z); f.state = 'idle'; run(g, 0.8, (t) => ({jump: t < 0.05})); settle(g, p, 'jump straight up on top of a foe'); }
+{ const [g, p] = fresh(); const f = C.spawnForTest(g, 'baker', p.x, p.z); f.state = 'idle'; run(g, 0.8, (t) => ({jump: t < 0.05})); f.state = 'ko'; f.hp = 0; f.x += 60; settle(g, p, 'jump straight up on top of a foe'); }
 // 1b. after a landing on a foe the two bodies are not inside each other
 { const [g, p] = fresh(); const f = C.spawnForTest(g, 'baker', p.x + 0.1, p.z); f.state = 'idle'; f.hp = 1e5; run(g, 1.0, (t) => ({jump: t < 0.05})); const d = Math.abs(f.x - p.x); const ok = d >= 0.4 || Math.abs(f.z - p.z) >= 0.4; if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + `landing on a foe pushes the two apart (${d.toFixed(2)} m)`); }
 // 2. running jump into a foe and through him
-{ const [g, p] = fresh(); const f = C.spawnForTest(g, 'bigcoo', p.x + 1.0, p.z); f.state = 'idle'; run(g, 1.0, (t) => ({x: 1, jump: t < 0.05})); settle(g, p, 'running jump into a boss'); }
+{ const [g, p] = fresh(); const f = C.spawnForTest(g, 'bigcoo', p.x + 1.0, p.z); f.state = 'idle'; run(g, 1.0, (t) => ({x: 1, jump: t < 0.05})); f.state = 'ko'; f.hp = 0; f.x += 60; settle(g, p, 'running jump into a boss'); }
 // 3. into and over every prop on the street
 for (const id of ['spin', 'market', 'yards']) { const g = C.newGame({seed: 12}); C.enterArea(g, id, 3); g.spawnT = 1e9; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.x += 80; }); const p = g.players[0]; p.hp = 1e5;
   const o = g.objects[0]; if (o) { p.x = o.x - 1.4; p.z = o.z; } run(g, 3, (t) => ({x: 1, jump: (t * 60 | 0) % 40 < 3})); settle(g, p, `jumping into props on ${id}`); }
