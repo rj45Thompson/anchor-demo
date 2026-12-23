@@ -42,6 +42,11 @@ p{margin:0;font-size:min(4.4vw,3.4vh);color:#ffd9a0}
 #hud div.chip .dt{display:none;width:2.6vmin;height:2.6vmin;border-radius:50%;background:var(--c);border:.35vmin solid #fff7e0;vertical-align:middle;margin-right:.8vmin}
 #res.pd h2{display:none}#res .pod{height:auto!important;gap:1vmin;flex-wrap:nowrap}#res .pod div{width:auto!important;height:auto!important;min-height:0;flex-direction:row!important;border:0!important;border-image:none!important;background:url(../volley/ui/score.png) center/100% 100% no-repeat!important;color:#fff7e0!important;text-shadow:0 .1em 0 #000a;padding:1.3vmin 2.6vmin 1.6vmin!important;font-size:min(3.4vw,2.8vh);white-space:nowrap;gap:.8vmin;align-items:center}
 #menu h1,#pick h2{color:#fff7e0;-webkit-text-stroke:.6vmin #3a2112;paint-order:stroke fill;text-shadow:0 .1em 0 #3a2112}#menu p,#pick p{color:#fff7e0;-webkit-text-stroke:.35vmin #3a2112;paint-order:stroke fill}
+#menu .big{font-size:min(9vw,9vh)!important;padding:2.2vmin 18vmin;min-width:50vmin}#menu .lab{font-size:min(4.4vw,3.6vh);margin-top:1vmin}#np .btn{min-width:0;padding:1.4vmin 5.5vmin;font-size:min(6.2vw,5.2vh)}
+#menu .sub,#pick .sub{background:url(../volley/ui/plank.png) center/100% 100% no-repeat;color:#3a2112;-webkit-text-stroke:0;paint-order:normal;text-shadow:0 .08em 0 #fff8;padding:1.6vmin 12vmin;font-size:min(3.6vw,3vh);white-space:nowrap;margin-bottom:1vmin}
+#menu .lab{color:#fff7e0;-webkit-text-stroke:.5vmin #3a2112;paint-order:stroke fill}#menu .row{max-width:96vw}
+.btn{font-size:min(5vw,4.2vh)!important}
+.row[hidden]{display:none!important}
 #hint{position:fixed;left:50%;top:9vh;transform:translateX(-50%);z-index:2;display:none;pointer-events:none;padding:1.4vmin 5vmin 1.8vmin;font-size:min(4.6vw,5vh);color:#3a2112;text-shadow:0 .08em 0 #fff8;background:url(../volley/ui/plank.png) center/100% 100% no-repeat;white-space:nowrap;filter:drop-shadow(0 .5vmin .6vmin #0006)}
 #you{position:fixed;left:0;top:0;pointer-events:none;z-index:2;font-size:4.2vmin;color:#20123a;text-align:center;transform:translate(-50%,-100%);display:none}
 #you b{display:block;background:#fff7e0;border:.6vmin solid #20123a;padding:0 1.6vmin;letter-spacing:.1em}
@@ -50,7 +55,8 @@ p{margin:0;font-size:min(4.4vw,3.4vh);color:#ffd9a0}
 </style></head><body>
 <canvas id="c"></canvas><div id="hud"></div><div id="lightband" style="display:none"></div><div id="big"></div><div id="hint"></div><div id="you"><b>YOU</b><i></i></div>
 <div id="pad"><div id="dl"></div><div id="dd"></div><div id="dr"></div><div id="du"></div><div id="ba"></div></div>
-<div class="ov" id="menu"><h1>PARTY ROOM</h1><p>FOUR PLAYERS. PHONES AS PADS. NO INSTALL.</p><div class="row" id="np"></div><div class="row"><button class="btn" id="b5">RANDOM 5 ROUNDS</button><button class="btn" id="ball">PLAY ALL</button><button class="btn" id="bpick">PICK ONE</button></div><div class="row"><button class="btn" id="bph">USE PHONES</button><button class="btn" id="bcpu">CPU PLAYERS: OFF</button></div></div>
+<div class="ov" id="menu"><h1>PARTY ROOM</h1><p class="sub">FOUR PLAYERS. PHONES AS PADS.</p><button class="btn big" id="bplay">PLAY</button><p class="lab">PLAYERS</p><div class="row" id="np"></div><button class="btn" id="bmore">MORE GAMES / OPTIONS</button><div class="row" id="more" hidden><button class="btn" id="b5">RANDOM 5 ROUNDS</button><button class="btn" id="ball">PLAY ALL</button><button class="btn" id="bpick">PICK ONE</button><button class="btn" id="bph">USE PHONES</button><button class="btn" id="bcpu">CPU PLAYERS: OFF</button></div></div>
+<button class="btn" id="bbackroom" hidden style="position:fixed;left:2vmin;top:2vmin;z-index:3;min-width:0;padding:1.4vmin 6vmin">BACK</button>
 <div class="ov" id="pick" hidden><h2>PICK A GAME</h2><div class="row" id="plist"></div><button class="btn" id="bback">BACK</button></div>
 <div class="ov" id="card" hidden></div>
 <div class="ov" id="res" hidden></div>
