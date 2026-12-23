@@ -42,7 +42,7 @@ export const CABINETS = [
   // Word Wheel: redone and live (12-21), graded SHIP
   {id: 'wordwheel', released: '2026-12-21', title: 'WORD WHEEL', url: '../puzzle/words/', keepEsc: true, about: 'swipe letters, fill the crossword, beat the rivals', color: 0xffc93d, body: 0x5a3a10},
   // the Party Room's cabinets (12-23): they stand in arcade/puzzleroom.js (PARTY_ROOM), not in the hall
-  {id: 'partygames', released: '2026-12-23', title: 'PARTY GAMES', url: '../party/', keepEsc: true, about: 'a minigame party · up to 4 players · bots fill seats', color: 0xffc93d, body: 0x5a3a10},
+  {id: 'partygames', released: '2026-12-23', title: 'PARTY GAMES', url: '../party/?back=../partyroom/', keepEsc: true, about: 'a minigame party · up to 4 players · bots fill seats', color: 0xffc93d, body: 0x5a3a10},
   {id: 'wobbletower', prototype: true, released: '2026-12-22', title: 'WOBBLE TOWER', url: '../kitgames/tower3d/', keepEsc: true, about: 'stack it, do not tip it', color: 0x38bdf8, body: 0x0c2a3a},
   {id: 'quake', released: '1996-06-22', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
   // the corner cabinet is Tide Pals now (sea animals that grow when two meet); the old Cairn (a 2048 fork, MIT, Gabriele Cirulli) opens with ?old=1, its saves untouched

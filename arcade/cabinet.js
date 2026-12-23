@@ -282,7 +282,7 @@ export const SCREENS = {
   ringroll(g, t) { ringrollPic(g, t); },
   grabnight(g, t) { grabnightPic(g, t); },
   rimriot(g, t) { rimriotPic(g, t); },
-  // the Party Room's two new cabinets: their own screenshots (thumbs/partygames.jpg, wobbletower.jpg)
+  // the Party Room's two new cabinets: their own screenshots (thumbs/party-games.jpg, wobbletower.jpg)
   partygames(g, t) { partygamesPic(g, t); },
   wobbletower(g, t) { wobbletowerPic(g, t); },
   // the game's own title screen (thumbs/severance.jpg)
@@ -425,7 +425,7 @@ const airhockeyPic = pic('../thumbs/airhockey.jpg');
 const ringrollPic = pic('../thumbs/ringroll.jpg');
 const grabnightPic = pic('../thumbs/grabnight.jpg');
 const rimriotPic = pic('../thumbs/rimriot.jpg');
-const partygamesPic = pic('../thumbs/partygames.jpg');
+const partygamesPic = pic('../thumbs/party-games.jpg');
 const wobbletowerPic = pic('../thumbs/wobbletower.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
 const whompPic = pic('../thumbs/whomp.jpg');
