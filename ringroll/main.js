@@ -68,11 +68,11 @@ for (let i = 0; i < 4; i++) {
   cab.position.x = X; aim.geometry.translate(0, 0.7, 0); aim.rotation.order = 'YXZ'; aim.rotation.x = -Math.PI / 2; aim.position.set(X, LANE + 0.012, ZB); aim.visible = false;
   venue(X); if (!HALL) neighbours(X); scene.add(cab, ball, aim); rigs.push({ sign: signBoard(X), X, ball, aim, cam: new T.PerspectiveCamera(42, 1, 0.05, 60), camZ: Z0 + 1.25, shake: 0 });
 }
-let noMir = false;   // three or four small pictures: nobody sees the mirror in the floor
+let flatFor = '';   // three or four players: the size the hall's one picture was taken at
 let humans = 1; const pal = friend('ringroll', 'Ring Roll');   // no luck in Ring Roll: the same nine balls for everyone, so the seed is always 1
 function start(players, h, l) {
   music('play'); again(false); ci.start();
-  humans = players; n = lanesFor(players); if (HALL) { if (n > 2 && HALL.mir.visible) { HALL.mir.visible = false; noMir = true; } else if (n < 3 && noMir) { HALL.mir.visible = true; noMir = false; } } hub = h; lock = l; mode = 'play'; lanes = Array.from({ length: n }, () => new Lane()); rl = Array.from({ length: n }, () => ({ l: new Roller(), r: new Roller() })); layout();
+  humans = players; n = lanesFor(players); HALL?.dim(1); HALL?.flat(null); flatFor = ''; hub = h; lock = l; mode = 'play'; lanes = Array.from({ length: n }, () => new Lane()); rl = Array.from({ length: n }, () => ({ l: new Roller(), r: new Roller() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
   bots = Array.from({ length: n }, () => ({ t: 1.5 + Math.random() * 2 }));
   window.__ring = { sign: () => rigs[0].sign.txt, humans, lanes, mode: () => mode, shoot: (i, p, a) => doShoot(i, p, a) };
@@ -158,7 +158,7 @@ function placeBall(rg, L) {
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x2a1c30); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
-  HALL?.tick(now / 1000); if (HALL) HALL.signs[0].visible = HALL.signs[1].visible = mode === 'menu'; /* the signs hang where the score is */ if (mode === 'menu') { HALL?.moveTo(rigs[0].X); rigs[0].sign.set(best ? `HI ${best}` : 'PLAY'); const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.5, 1.7, Z0 + 1.7 + Math.max(0, 1 - asp) * 1.2); cam.lookAt(rg.X, 0.82, -0.55); r.render(scene, cam); return; }
+  HALL?.tick(now / 1000); if (HALL) HALL.signs[0].visible = HALL.signs[1].visible = mode === 'menu'; /* the signs hang where the score is */ HALL?.dim(mode !== 'play' ? 1 : fxs.some((f) => f.pts) ? 1.2 : 0.34); /* your throw: the neighbours go dark; a hit lights the hall */ if (mode === 'menu') { if (HALL?.isFlat) { HALL.flat(null); flatFor = ''; } HALL?.moveTo(rigs[0].X); rigs[0].sign.set(best ? `HI ${best}` : 'PLAY'); const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.5, 1.7, Z0 + 1.7 + Math.max(0, 1 - asp) * 1.2); cam.lookAt(rg.X, 0.82, -0.55); r.render(scene, cam); return; }
   fxs = fxs.filter((f) => (f.t += dt) < 1.1);
   cells.forEach((c, i) => {
     const rg = rigs[i], cam = rg.cam, L = lanes[i], asp = c.w / c.h; if (!L) return; hotTick(i, dt); { const f = fxs.findLast((z) => z.i === i); if (f && f.pts && f.t < 0.9) rg.sign.set(`+${f.pts}`, Math.floor(f.t * 12) % 2 ? '#ffffff' : '#ffe36a'); else rg.sign.set(String(L.score)); }
@@ -168,7 +168,7 @@ function draw(dt, now) {
     const sh = rg.shake * 0.02 * Math.sin(now * 0.09), d = [...dragS.values()].find((x) => x.i === i);
     cam.position.set(rg.X + sh, 1.55 + 0.45 * up + sh * 0.6, rg.camZ); cam.lookAt(rg.X, 0.82 + 0.13 * up + 0.2 * wide, -0.55);
     rg.aim.visible = !!d && !L.busy; if (d) { rg.aim.rotation.y = -d.a * 0.22; rg.aim.scale.y = 0.35 + Math.min(1.25, d.p) * 1.4; rg.aim.material.color.set(d.p > 1.05 ? 0xff3b6b : d.p > 0.6 ? 0x7dff4d : 0x22e4ff); }
-    r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); HALL?.moveTo(rg.X); r.render(scene, cam);
+    r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); if (HALL && n > 2) { const key = `${Math.round(c.w)}x${Math.round(c.h)}`; if (i === 0 && flatFor !== key) { flatFor = key; HALL.moveTo(rg.X); cam.updateMatrixWorld(); const pr = r.getPixelRatio(); HALL.flat(r, cam, c.w * pr, c.h * pr); r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); } } else HALL?.moveTo(rg.X); r.render(scene, cam);
   });
   ci.draw(g, cells); g.textBaseline = 'middle';
   cells.forEach((c, i) => {
