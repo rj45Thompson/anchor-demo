@@ -11,5 +11,5 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True); ctx.add_init_script("localStorage['dday-18']='1'")
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text[:120]) if m.type == 'warning' and 'warm' in m.text.lower() else None)
     pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip'); pg.wait_for_function('window.__dday', timeout=240000)
-    print('warm-up ms', pg.evaluate('window.__warmMs'), errs)
+    print('warm-up ms', pg.evaluate('window.__warmMs'), 'longest single slice ms', pg.evaluate('window.__warmWorst'), errs)
     b.close()

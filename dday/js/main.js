@@ -695,11 +695,21 @@ async function warmUp() {
   await cine.ready;
   const glass = cine.prepare?.();
   if (glass) scene.add(glass);
+  // in slices, so the loading film keeps moving between them: a handful of top-level objects at a time are forced visible, drawn once, put back
+  const tops = [...scene.children, ...camera.children], slice = 5;
+  let worst = 0;
+  for (let i = 0; i < tops.length; i += slice) {
+    const part = [];
+    for (const top of tops.slice(i, i + slice)) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    const t1 = performance.now();
+    try { post.render(); guncam.render(); } catch (e) { console.warn('D-Day: warm-up slice failed', e); }
+    worst = Math.max(worst, performance.now() - t1);
+    for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
+    await new Promise((r) => setTimeout(r, 16));
+  }
+  window.__warmWorst = Math.round(worst);
   for (const root of [scene, camera]) root.traverse((o) => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  try {
-    await renderer.compileAsync(scene, camera);
-    post.render(); guncam.render(); cine.warmCamera?.();
-  } catch (e) { console.warn('D-Day: warm-up did not finish', e); }
+  try { cine.warmCamera?.(); } catch (e) { console.warn('D-Day: warm-up camera failed', e); }
   for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; }
   if (glass) scene.remove(glass);
   combat.update({...fake, enemies: []}, 0);
