@@ -800,7 +800,7 @@ function helpLine(dt) {
 function handle(events) {
   for (const e of events) {
     if (e.type === 'hit' && trailT > 0) { trailT = 0.01; }   // the story line is gone at the first blow
-    if (demo === 'chain' && e.type === 'hit') demoLog.push({t: +demoT.toFixed(3), move: e.move, counter: !!e.counter, heavy: !!e.heavy});
+    if (demo === 'chain' && e.type === 'hit' && e.id === demoFoe?.id) demoLog.push({t: +demoT.toFixed(3), move: e.move, counter: !!e.counter, heavy: !!e.heavy});
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1 && e.id !== g.players[0]?.id) helpTick('hit');
     if ((e.type === 'pickup' || e.type === 'grab') && !g.versus) helpTick('grab');
     if (e.type === 'swing' && e.id === g.players[0]?.id && C.SPECIALS[e.move]) helpTick('special');
@@ -926,6 +926,9 @@ function demoInput(dt) {
     const ph = demoT % 3.6, first = ph < dt * 1.5;
     if (!demoFoe || demoFoe.state === 'ko' || !g.fighters.includes(demoFoe)) { g.fighters.filter((f) => f.team === 1 && f !== demoFoe).forEach((f) => { f.state = 'ko'; f.hp = 0; }); demoFoe = C.spawnForTest(g, 'baker', p.x + 1.15, p.z); }
     if (first) { Object.assign(demoFoe, {x: p.x + 1.15, z: p.z, vx: 0, vz: 0, vy: 0, y: 0, hp: 1e5, state: 'idle', t: 0, stagger: 0}); p.face = 1; p.x = Math.min(p.x, C.AREAS[g.area].length - 4); }
+    if (ph < 1.4 && demoFoe.state !== 'down') { demoFoe.x = p.x + 1.15; demoFoe.z = p.z; demoFoe.vx = 0; demoFoe.vz = 0; demoFoe.goal = null; if (demoFoe.state !== 'hurt') demoFoe.state = 'idle'; }   // he stands and takes the chain
+    if (ph >= 1.4 && ph < 1.4 + dt * 1.5) { Object.assign(demoFoe, {y: 0, vy: 0, t: 0, x: p.x + 1.9, z: p.z, vx: 0, vz: 0, goal: null, state: 'idle'}); }   // up again, a step further back, for the jump kick
+    if (ph >= 1.4 && ph < 2.7 && demoFoe.state === 'idle') { demoFoe.vx = 0; demoFoe.vz = 0; demoFoe.goal = null; }
     const at = (a) => ph >= a && ph < a + dt * 1.5;
     return {x: ph > 1.5 && ph < 2.4 ? 1 : 0, move: at(0.3) ? 'jab' : at(0.55) ? 'hook' : at(0.85) ? 'upper' : undefined, jump: at(1.55), kick: at(1.8)};
   }
