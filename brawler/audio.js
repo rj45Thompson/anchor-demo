@@ -57,8 +57,14 @@ export function lowHp(share, dt) {
   if (!ctx || ctx.state !== 'running') return;
   if (share > 0 && share < 0.25) { lowT -= dt; if (lowT <= 0) { lowT = 0.7 + share * 1.6; fire('lowhp'); } } else lowT = 0;
 }
+// a counter hit has its own sound: a short bright two-tone ping over the punch, made here (no file)
+function counterPing() {
+  const t = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); g.connect(sfxGain);
+  for (const [f, d] of [[1320, 0], [1980, 0.035]]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); o.start(t + d); o.stop(t + 0.22); }
+}
 export function sfx(events) {
   if (!ctx || ctx.state !== 'running') return;
+  for (const e of events) if (e.type === 'hit' && e.counter) { counterPing(); break; }
   const done = new Set();
   for (const e of events) if (e.type === 'swing' && e.boss && e.wind >= 0.3) { fire('windup'); break; }   // a boss starts a big move: the growl climbs into the blow
   for (const e of events) if (SFX[e.type] && !done.has(e.type)) { done.add(e.type); fire(e.type === 'hit' && e.heavy ? 'heavy' : e.type); if (e.type === 'hit' && (e.heavy || e.amount > 12)) fire('thunk'); }   // a heavy blow is two sounds: the punch and the body behind it

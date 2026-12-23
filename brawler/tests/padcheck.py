@@ -19,7 +19,7 @@ with sync_playwright() as pw:
         for vw, vh in ((844, 390), (915, 412)):
             ctx = b.new_context(viewport={'width': vw, 'height': vh}, is_mobile=True, has_touch=True)
             ctx.add_init_script(f"localStorage.setItem('suds.layout', '{layout}')")
-            page = ctx.new_page(); page.goto(f'http://127.0.0.1:{PORT}/brawler/?autostart=story'); page.wait_for_timeout(1500)
+            errs = []; page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e))); page.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'setPointerCapture' not in m.text else None); page.goto(f'http://127.0.0.1:{PORT}/brawler/?autostart=story'); page.wait_for_timeout(1500)
             for _ in range(3):
                 try: page.tap('text=SKIP', timeout=800)
                 except Exception: pass
@@ -50,7 +50,8 @@ with sync_playwright() as pw:
                 for (k1, k2, want) in [('KeyU', 'KeyJ', None), ('KeyO', 'KeyL', 'SPECIAL')]:
                     hp0 = page.evaluate('() => __suds.g.players[0].hp'); page.evaluate("() => { window.__m = []; window.__chordAt = 0; }"); page.keyboard.down(k1); page.wait_for_timeout(20); page.keyboard.down(k2); page.wait_for_timeout(100); page.keyboard.up(k1); page.keyboard.up(k2); page.wait_for_timeout(1000)
                     seq = page.evaluate("() => window.__m"); st = page.evaluate("() => { const p = __suds.g.players[0]; return [window.__chordAt || 0, p.hp, p.state]; }")
-                    check((st[0] > 0) and ((hp1 < hp0 - 13 if want == 'SPECIAL' else hp1 > hp0 - 1)), f'keys {k1}+{k2} chord: reached the game {st[0] > 0}, hp {st[1]}, states {seq}')
+                    check((st[0] > 0) and ((st[1] < hp0 - 13 if want == 'SPECIAL' else st[1] > hp0 - 1)), f'keys {k1}+{k2} chord: reached the game {st[0] > 0}, hp {st[1]}, states {seq}')
+            check(not errs, f'{layout} {vw}x{vh}: no console errors ({errs[:2]})')
             ctx.close()
     b.close()
 print('FAIL' if bad else 'ok   pad checks'); sys.exit(1 if bad else 0)

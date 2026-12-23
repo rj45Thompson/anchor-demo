@@ -61,7 +61,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 #bars { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(52px, calc(env(safe-area-inset-top) + 48px)); display: flex; flex-direction: column; gap: 6px; }
 .bar { width: min(250px, 38vw); }
-.bar b { display: block; font-family: "Chakra Petch", sans-serif; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; text-shadow: 2px 2px 0 #14101c; }
+.bar b { display: block; margin-bottom: 5px; font-family: "Chakra Petch", sans-serif; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; text-shadow: 2px 2px 0 #14101c; }
 .meter { position: relative; height: 16px; background: #3a2234; border: 3px solid #14101c; box-shadow: 3px 3px 0 rgba(20, 16, 28, .55); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .meter u { position: absolute; inset: 0; transform-origin: left; background: #9aa0ab; text-decoration: none; }
 .meter i { position: absolute; inset: 0; transform-origin: left; background: #3fd07a; border-bottom: 4px solid #1f8f4e; }
@@ -103,7 +103,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 /* the trail: one plain line under the street's name that says where Wren's trail has got to */
 #trail { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); width: max-content; max-width: min(640px, calc(100% - 28px)); padding: 8px 14px; text-align: center; font-size: clamp(15px, 2.3vw, 22px); line-height: 1.3; color: #eceef6; background: rgba(4, 4, 9, .8); border-left: 3px solid #ff2d6f; pointer-events: none; opacity: 0; transition: opacity .4s; z-index: 6; }
 #trail.on { opacity: 1; }
-@media (pointer: coarse) and (orientation: landscape) { #trail { top: 40%; } }
+@media (pointer: coarse) and (orientation: landscape) { #trail { top: auto; bottom: 46px; left: 40%; max-width: min(380px, 40vw); font-size: 13px; } }   /* never at head height, and gone at the first blow */
 body::after { content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; box-shadow: inset 0 0 14vmin 3vmin rgba(215, 12, 30, .72); transition: opacity .35s; }
 body.danger::after { animation: danger 1.15s ease-in-out infinite; }
 @keyframes danger { 0%, 100% { opacity: .38; } 14% { opacity: .95; } 28% { opacity: .5; } 42% { opacity: .85; } }
@@ -158,10 +158,14 @@ body.classic #pads [data-pad=punch] { right: 0; bottom: 62px; width: 92px; heigh
 body.classic #pads [data-pad=jump] { right: 98px; bottom: 90px; width: 74px; height: 74px; } body.classic #pads [data-pad=grab] { right: 172px; bottom: 32px; width: 74px; height: 74px; opacity: 1; }
 body.classic #pads [data-pad=block] { right: 8px; bottom: 160px; width: 68px; height: 68px; } body.classic #pads [data-pad=special] { right: 88px; bottom: 168px; width: 64px; height: 64px; opacity: 1; }
 body:not(.classic) #pads [data-pad=punch], body:not(.classic) #pads [data-pad=kick] { display: none; }
-.pad.mv.punch { background-image: url(ui/pad-punch.png); } .pad.mv.punch.down { background-image: url(ui/pad-punch-press.png); }
-.pad.mv.kick { background-image: url(ui/pad-kick.png); } .pad.mv.kick.down { background-image: url(ui/pad-kick-press.png); }
-.pad.mv::after { content: attr(data-tag); position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font: 700 11px "Chakra Petch", sans-serif; letter-spacing: .08em; color: #fff8e7; text-shadow: 0 1px 0 #14101c, 0 0 4px #14101c; pointer-events: none; }
-.pad.mv.punch { filter: hue-rotate(-12deg); }
+.pad[data-move=jab] { background-image: url(ui/mv-jab.png); } .pad[data-move=jab].down { background-image: url(ui/mv-jab-press.png); }
+.pad[data-move=hook] { background-image: url(ui/mv-hook.png); } .pad[data-move=hook].down { background-image: url(ui/mv-hook-press.png); }
+.pad[data-move=upper] { background-image: url(ui/mv-upper.png); } .pad[data-move=upper].down { background-image: url(ui/mv-upper-press.png); }
+.pad[data-move=front] { background-image: url(ui/mv-front.png); } .pad[data-move=front].down { background-image: url(ui/mv-front-press.png); }
+.pad[data-move=kick] { background-image: url(ui/mv-kick.png); } .pad[data-move=kick].down { background-image: url(ui/mv-kick-press.png); }
+.pad[data-move=heavykick] { background-image: url(ui/mv-heavykick.png); } .pad[data-move=heavykick].down { background-image: url(ui/mv-heavykick-press.png); }
+.pad.mv::after { content: attr(data-tag); position: absolute; left: 0; right: 0; bottom: -1px; text-align: center; font: 700 15px "Chakra Petch", sans-serif; letter-spacing: .06em; color: #fff8e7; -webkit-text-stroke: 3px #14101c; paint-order: stroke fill; pointer-events: none; }
+.pad.mv.down { transform: translateY(2px); }
 
 
 @media (max-height: 520px) {
@@ -310,7 +314,7 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #boot > div { width: min(420px, 80vw); }
 #boot b { display: block; font-family: "Chakra Petch", sans-serif; font-size: clamp(22px, 5vw, 40px); letter-spacing: .14em; color: #ff2d6f; margin-bottom: 18px; text-shadow: 0 0 18px rgba(255, 45, 111, .6); }
 #boot .bar { display: block; height: 6px; background: #2a2236; border: 1px solid #4a3d66; }
-#boot .bar i { display: block; height: 100%; width: 0; background: #35e6ff; box-shadow: 0 0 10px #35e6ff; transition: width .15s; }
+#boot .bar i { display: block; height: 100%; width: 0; background: #35e6ff; box-shadow: 0 0 10px #35e6ff; transition: none; }
 #boot small { display: block; margin-top: 12px; font-family: "Chakra Petch", sans-serif; font-size: 13px; letter-spacing: .3em; color: #9aa0b8; }
 @media (pointer: coarse) and (max-height: 430px) { #panel:has(#quick) .tag { display: none; } }
 
@@ -318,3 +322,8 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #helpline { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 5; pointer-events: none; max-width: 34vw; padding: 3px 12px 4px; text-align: center; font-family: "Chakra Petch", sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #e9ecf8; background: rgba(8, 8, 14, .62); border-bottom: 2px solid #ff2d6f; opacity: 0; transition: opacity .3s; }
 #helpline.on { opacity: 1; }
 @media (pointer: fine) { #helpline { max-width: 60vw; font-size: 14px; } }
+
+/* the white "just lost" part of a bar: it stays a moment after a blow and then drains */
+.meter s { position: absolute; inset: 0; transform-origin: left; background: #fff; opacity: .9; }
+#foe .meter u { background: #fff; opacity: .9; } #boss .meter u { position: absolute; inset: 0; transform-origin: left; background: #fff; opacity: .9; }
+@media (pointer: coarse) and (orientation: landscape) { #banner { left: 36%; top: 28%; max-width: 54vw; } }

@@ -14,12 +14,24 @@ with sync_playwright() as pw:
         try: page.tap('text=SKIP', timeout=800)
         except Exception: pass
     page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=60000); page.wait_for_timeout(1000)
-    page.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.spawnT = 1e9; p.hp = 1e5; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); window.__f = C.spawnForTest(g, 'baker', p.x + 1.5, p.z); window.__f.hp = 1e5; setInterval(() => { const f = window.__f; if (f.state === 'ko') return; f.vx = 0; f.vz = 0; if (f.state === 'down' || f.state === 'getup') return; f.x = p.x + 1.5; f.z = p.z + 0.2; if (f.state !== 'hurt') f.state = 'idle'; }, 16); }")
+    page.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.spawnT = 1e9; p.hp = 1e5; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.x += 60; }); window.__f = C.spawnForTest(g, 'baker', p.x + 3.2, p.z); window.__f.hp = 90; setInterval(() => { p.inv = 1; }, 16); }")
     rect = lambda m: page.evaluate("(m) => { const b = document.querySelector(`#pads [data-move=${m}], #pads [data-pad=${m}]`); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }", m)
-    cdp = ctx.new_cdp_session(page)
-    def tap(m, hold=70):
-        x, y = rect(m); cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y, 'id': 1}]}); page.wait_for_timeout(hold); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-    for m in ['jab', 'hook', 'upper', 'front', 'kick', 'heavykick', 'jump', 'jab', 'hook', 'upper']:
-        tap(m); page.wait_for_timeout(650)
-    page.wait_for_timeout(500); ctx.close(); b.close()
+    srect = page.evaluate("() => { const r = document.querySelector('#stick').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width]; }")
+    cdp = ctx.new_cdp_session(page); sx, sy, sw = srect
+    def raw(kind, pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
+    stick = lambda dx, dy: {'x': sx + dx * sw * 0.45, 'y': sy + dy * sw * 0.45, 'id': 1}
+    def tap(m, hold=70, keep=None):
+        x, y = rect(m); pts = ([keep] if keep else []) + [{'x': x, 'y': y, 'id': 2}]; raw('touchStart', pts); page.wait_for_timeout(hold); raw('touchEnd', [keep] if keep else [])
+        if keep: raw('touchStart', [keep])
+    # 1. walk up and down the street (real stick), foe closing in
+    raw('touchStart', [stick(0, 0)])
+    for dx, dy, ms in [(0.3, -1, 900), (0.2, -1, 500), (0.3, 1, 1100), (0.4, 1, 600), (0.6, 0, 500), (0.9, 0, 700)]:
+        raw('touchMove', [stick(dx, dy)]); page.wait_for_timeout(ms)
+    raw('touchMove', [stick(0.15, 0)]); page.wait_for_timeout(250)
+    # 2. one light > medium > heavy chain
+    for m, wait in [('jab', 260), ('hook', 330), ('upper', 900)]:
+        tap(m, keep=stick(0.15, 0)); page.wait_for_timeout(wait)
+    # 3. a running jump kick
+    raw('touchMove', [stick(0.9, 0)]); page.wait_for_timeout(200); tap('jump', keep=stick(0.9, 0)); page.wait_for_timeout(200); tap('kick', keep=stick(0.9, 0)); page.wait_for_timeout(1200)
+    raw('touchEnd', []); page.wait_for_timeout(500); ctx.close(); b.close()
 print('clip saved in', OUT, [f for f in os.listdir(OUT) if f.endswith('.webm')])
