@@ -51,10 +51,21 @@ export function faceTex(happy) { const c = document.createElement('canvas'); c.w
   g.beginPath(); g.arc(64, 78, happy ? 12 : 7, .1 * Math.PI, .9 * Math.PI); g.stroke(); g.fillStyle = 'rgba(255,120,150,.55)'; for (const x of [22, 106]) { g.beginPath(); g.ellipse(x, 76, 11, 7, 0, 0, 7); g.fill(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
 export const FIGHTERS = [{ name: 'Bun', spell: 'Moonbeam Bloom', kind: 'beam', col: 0xff8ad9, c: 0xfff0f5, a: 0xffb3c7, ears: 'long' }, { name: 'Kit', spell: 'Ember Pounce', kind: 'orb', col: 0xff9a3d, c: 0xffb86b, a: 0xff8a3d, ears: 'tri' },
   { name: 'Bruno', spell: 'Honey Quake', kind: 'rain', col: 0xffd24a, c: 0xc8946a, a: 0x8b5e3c, ears: 'round' }, { name: 'Hop', spell: 'Dew Tide', kind: 'beam', col: 0x4ad8ff, c: 0x8fe3a8, a: 0x3fb36b, ears: 'eyes' }];
+// stand-in gems: the same strong colours and outlines as the real ones (red square, green octagon, blue drop, yellow star, purple heart), so nobody learns twice
+export const GEM_COL = [0xe23b44, 0x3fae3a, 0x2f8fe8, 0xffc21a, 0x9a4be0]; const gemGeos = [];
+export function standInGeo(t) { if (gemGeos[t]) return gemGeos[t]; let g;
+  if (t === 1) { g = new T.CylinderGeometry(.5, .5, .62, 8, 1); g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 8); }
+  else if (t === 0) { g = new T.BoxGeometry(.86, .86, .62, 3, 3, 3); }
+  else { const s = new T.Shape();
+    if (t === 2) { s.moveTo(0, .5); s.bezierCurveTo(.12, .28, .4, .05, .4, -.12); s.absarc(0, -.12, .4, 0, Math.PI, true); s.bezierCurveTo(-.4, .05, -.12, .28, 0, .5); }
+    else if (t === 3) { for (let i = 0; i < 10; i++) { const r = i % 2 ? .24 : .52, a = -Math.PI / 2 + i * Math.PI / 5; i ? s.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, -Math.sin(a) * r); } s.closePath(); }
+    else { s.moveTo(0, -.46); s.bezierCurveTo(-.75, .05, -.45, .52, 0, .2); s.bezierCurveTo(.45, .52, .75, .05, 0, -.46); }
+    g = new T.ExtrudeGeometry(s, { depth: .4, bevelEnabled: true, bevelThickness: .1, bevelSize: .07, bevelSegments: 2, curveSegments: 14 }); g.center(); }
+  g.computeBoundingBox(); const sz = g.boundingBox.getSize(new T.Vector3()), k = .9 / Math.max(sz.x, sz.y); g.scale(k, k, k); gemGeos[t] = g; return g; }
 export function fighter(k, faceMats) { const F = FIGHTERS[k % 4], g = new T.Group(); const body = box(1.3, 1.1, 1.0, F.a, .3); body.position.y = .75; const head = box(1.8, 1.5, 1.5, F.c, .4); head.position.y = 2.2; g.add(body, head);
   const face = new T.Mesh(new T.PlaneGeometry(1.15, 1.15), faceMats[0]); face.position.set(0, 2.15, .76); g.add(face);
   const ear = (x, y, w, h) => { const e = box(w, h, .5, F.c, .2); e.position.set(x, y, 0); g.add(e); };
-  if (F.ears === 'long') { ear(-.5, 3.5, .5, 1.5); ear(.5, 3.5, .5, 1.5); } if (F.ears === 'tri') { ear(-.7, 3.1, .6, .6); ear(.7, 3.1, .6, .6); } if (F.ears === 'round') { ear(-.85, 3.0, .6, .6); ear(.85, 3.0, .6, .6); }
+  if (F.ears === 'long') { ear(-.5, 3.5, .5, 1.5); ear(.5, 3.5, .5, 1.5); } if (F.ears === 'tri') { for (const x of [-.65, .65]) { const e = new T.Mesh(new T.ConeGeometry(.42, 1.1, 4), new T.MeshStandardMaterial({ color: F.a, roughness: .5 })); e.position.set(x, 3.35, 0); e.rotation.y = Math.PI / 4; e.rotation.z = x < 0 ? .12 : -.12; g.add(e); } const tail = box(.5, .5, 1.4, F.a, .22); tail.position.set(0, 1.0, -1.0); tail.rotation.x = -.5; g.add(tail); const tip = box(.52, .52, .5, 0xfff2dc, .2); tip.position.set(0, 1.55, -1.55); g.add(tip); const chest = box(.8, .8, .2, 0xfff2dc, .2); chest.position.set(0, .8, .55); g.add(chest); } if (F.ears === 'round') { ear(-.85, 3.0, .6, .6); ear(.85, 3.0, .6, .6); }
   if (F.ears === 'eyes') for (const x of [-.55, .55]) { const e = new T.Mesh(new T.SphereGeometry(.38, 12, 10), new T.MeshStandardMaterial({ color: 0xffffff })); e.position.set(x, 3.1, 0); g.add(e); }
   const arm = (x) => { const a = box(.45, .9, .45, F.c, .18); a.position.set(x, .85, 0); g.add(a); return a; }; g.userData = { arms: [arm(-.95), arm(.95)], face, F };
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
