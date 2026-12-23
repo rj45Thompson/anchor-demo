@@ -29,7 +29,8 @@ async function load(name) {
 export function startAudio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  master = ac.createGain(); master.gain.value = 0.7; master.connect(ac.destination);
+  master = ac.createGain(); master.gain.value = 0.44;   // 12-23: -4 dB so it matches the other games (measured play median -19.5 dB vs -26 target)
+  master.connect(ac.destination);
   musicGain = ac.createGain(); musicGain.gain.value = musicOn ? 0.28 : 0; musicGain.connect(master);
   for (const n of NAMES) load(n).catch((e) => console.error(e));
   load('music').then((b) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(musicGain); s.start(); }).catch((e) => console.error(e));
