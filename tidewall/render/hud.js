@@ -302,7 +302,7 @@ export class Hud {
       this.bannerTop = by - bs * 0.8;
       this.ctx.font = '900 ' + bs + 'px sans-serif';
       const rw = Math.min(W - 16, Math.max(this.ctx.measureText(hud.banner).width, this.ctx.measureText(hud.subtitle || '').width * 0.45) + bs * 2);
-      this.panel(W / 2 - rw / 2, by - bs * 0.8, rw, bs * (hud.subtitle ? 2.35 : 1.6), 12, HUD_PANEL_CSS, UI.gold);
+      this.panel(W / 2 - rw / 2, by - bs * 0.8, rw, bs * (hud.subtitle ? 2.35 : 1.6), 12, /VICTORY|GAME OVER/.test(hud.banner) ? '#3b2814' : HUD_PANEL_CSS, UI.gold);   // the ending plate is solid, the others let the island show through
       this.text(hud.banner, W / 2, by, bs, '#fff', 'center', 900);
       if (hud.subtitle) this.text(hud.subtitle, W / 2, by + bs * 0.95, bs * 0.42, UI.gold);
       this.ctx.globalAlpha = 1;
@@ -643,9 +643,14 @@ export class Hud {
     const W = this.cssW, H = this.cssH, u = Math.min(W / 100, H / 60) * this.s;
     this.dim(0.65);
     this.text(menu.lastWon ? 'VICTORY!' : 'GAME OVER', W / 2, H * 0.34, Math.max(44, u * 10), menu.lastWon ? '#ffe08a' : '#ff8a7a', 'center', 900);
-    this.text('TEAM SCORE  ' + menu.pendingScore, W / 2, H * 0.5, Math.max(22, u * 4), UI.gold);
+    this.text('TEAM SCORE  ' + menu.pendingScore.toLocaleString('en-US'), W / 2, H * 0.5, Math.max(22, u * 4), UI.gold);
+    const b = menu.pendingBonus, fs = Math.max(14, u * 2.4);   // a win pays a bonus: say what it is made of, so a jump from 192 to 2,101,436 is not a mystery
+    if (b) {
+      const lines = [['PLAYED', menu.pendingScore - b.total], ['CAMPAIGN COMPLETE', b.completion], ['SPARE LIVES', b.continues], ['HARDER LEVEL', b.difficulty]].filter((l, i) => i === 0 || l[1] > 0);
+      lines.forEach((l, i) => { const y = H * 0.575 + i * fs * 1.35; this.text(l[0], W / 2 - fs * 0.6, y, fs, 'rgba(255,255,255,0.8)', 'right'); this.text((i ? '+ ' : '') + l[1].toLocaleString('en-US'), W / 2 + fs * 0.6, y, fs, i ? UI.gold : '#fff', 'left'); });
+    }
     this.resultsPrompt = matchMedia('(pointer: coarse)').matches ? 'TAP TO CONTINUE' : 'PRESS ANY BUTTON OR CLICK';   // POLISH_UC.md UC-PL42
-    if (Math.sin(seconds * 4) > -0.4) this.text(this.resultsPrompt, W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
+    if (Math.sin(seconds * 4) > -0.4) this.text(this.resultsPrompt, W / 2, b ? H * 0.9 : H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
   }
 
   drawInitials(menu, seconds) {

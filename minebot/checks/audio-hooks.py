@@ -1,3 +1,5 @@
+import os
+QS = os.environ.get("MB_QS", "")
 import sys,threading,http.server,functools,socketserver,pathlib
 from playwright.sync_api import sync_playwright
 root=sys.argv[1] if len(sys.argv)>1 else str(pathlib.Path(__file__).resolve().parents[2])
@@ -13,7 +15,7 @@ with sync_playwright() as p:
   pg.on('pageerror',lambda e: errs.append(str(e)))
   pg.on('requestfailed',lambda r: bad.append(r.url))
   pg.on('response',lambda r: bad.append(r.url) if r.status>=400 else None)
-  pg.goto(f"http://127.0.0.1:{port}/minebot/");pg.wait_for_timeout(2500)
+  pg.goto(f"http://127.0.0.1:{port}/minebot/{QS}");pg.wait_for_timeout(2500)
   print("label:",pg.inner_text('#snd'))
   pg.click('#start');pg.wait_for_timeout(2500)
   print('ctx states:',pg.evaluate('__ac.map(c=>c.state)'),'sources started:',pg.evaluate('__starts'))

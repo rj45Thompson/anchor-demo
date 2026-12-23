@@ -10,6 +10,9 @@
 <script>if (new URLSearchParams(location.search).get('drag') === 'only') { document.documentElement.classList.add('dragonly'); document.title = 'Drag race'; }</script>
 <script>if (new URLSearchParams(location.search).get('drag') === 'only') {
   // 12-23: the strip's own models are asked for now, with the page's scripts, not after the strip is built (app.js asks for the same URLs later and gets these)
+  // the module graph's later levels (three.webgpu.js imports three.core.js and the rest only once it has arrived) fetched at the start too
+  var T = 'https://cdn.jsdelivr.net/npm/three@0.175.0/';
+  ['build/three.webgpu.js', 'build/three.core.js', 'build/three.tsl.js', 'examples/jsm/loaders/GLTFLoader.js', 'examples/jsm/utils/BufferGeometryUtils.js', 'examples/jsm/objects/SkyMesh.js', 'examples/jsm/tsl/display/BloomNode.js', 'examples/jsm/libs/meshopt_decoder.module.js'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = T + f; document.head.appendChild(l); });
   ['car-muscle', 'car-hotrod', 'christmas-tree-start-lights', 'finish-gantry', 'track-light-pole', 'roadside-tree-a', 'roadside-tree-b'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '../dragrace/models/' + f + '.glb'; document.head.appendChild(l); }); }</script>
 <meta name="description" content="A 3D car lot concept: fly through the lot, read each car's real numbers out of Unreal Engine, and take a test drive in the browser on WebGPU.">
 <meta property="og:title" content="3D Car Lot Demo (concept)">

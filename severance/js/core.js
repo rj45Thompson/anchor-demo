@@ -137,7 +137,7 @@ export class Game {
     const k = KINDS[spec.kind];
     const mon = {
       id: this.nextId++, kind: spec.kind, from: spec.from, mode: 'fight',
-      hp: k.hp, maxHp: k.hp, state: 'pending', wait: spec.after, t: 0, u: 0,
+      hp: k.hp, maxHp: k.hp, state: 'pending', wait: spec.after, t: 0, u: spec.u0 || 0,
       reach: spec.reach * this.ease, lost: {}, crawling: false, stagger: 0, cool: 0,
       lane: this.rand() * 2 - 1, ...extra,
     };

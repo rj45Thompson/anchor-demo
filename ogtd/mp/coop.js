@@ -37,12 +37,18 @@ let seats = [{ kind: 'screen', auto: true }];     // who sits where: { kind: 'sc
 let shortWait = null;   // ?short=1 without &seats: { last } = when a phone last joined; the lobby waits for phones, then starts
 let c = null, pilots = [], state = 'lobby', paused = false, phones = null, phonesError = '', modal = null, acc = 0, last = performance.now();
 let lobbySig = '', sig = {}, queued = [], routeBox = {};
+let prevPhase = '', livesAtWave = 0, previewCv = null;   // for the team line after each wave
 
 // ------------------------------------------------------------------ seats
 const screenSeat = () => seats.findIndex((s) => s.kind === 'screen');
 const padSeat = (i) => seats.findIndex((s) => s.kind === 'pad' && s.pad === i);
 const phoneSeat = (k) => seats.findIndex((s) => s.kind === 'phone' && s.slot === k);
 const DEV = { screen: 'Keys + touch', pad: 'Gamepad', phone: 'Phone' };
+// a seat's device as a small drawn picture (own shapes, no emoji)
+const devIcon = (kind) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 32"><g fill="none" stroke="#ffe9a8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">' + ({
+  pad: '<path d="M10 8h28c4 0 7 4 8 11l1 6c.5 3-3 5-5 2l-4-5H10l-4 5c-2 3-5.500 1-5-2l1-6C3 12 6 8 10 8z"/><path d="M14 13v7M10.500 16.500h7"/><circle cx="31" cy="15" r="1.600" fill="#ffe9a8"/><circle cx="36" cy="18" r="1.600" fill="#ffe9a8"/>',
+  phone: '<rect x="15" y="2" width="18" height="28" rx="3"/><path d="M21 26h6"/>',
+  screen: '<rect x="3" y="8" width="42" height="18" rx="3"/><path d="M9 14h2M15 14h2M21 14h2M27 14h2M33 14h2M39 14h2M12 20h24" />' })[kind] + '</g></svg>');
 function claim(seat) {
   if (state !== 'lobby' || seats.length >= MAX_SEATS) return false;
   if (seat.kind !== 'screen') { const a = seats.findIndex((s) => s.auto); if (a >= 0) seats.splice(a, 1); }   // a gamepad or phone alone replaces the waiting default
@@ -77,7 +83,7 @@ function cycleBtn(key, label, items) {
   const name = () => (items.find(([v]) => String(v) === String(opts[key])) || items[0])[1];
   const b = btn('', () => {
     const i = items.findIndex(([v]) => String(v) === String(opts[key])); opts[key] = items[(i + 1) % items.length][0];
-    b.querySelector('.val').textContent = name();
+    b.querySelector('.val').textContent = name(); drawPreview();
     try { localStorage.setItem('ogtd-coop-opts', JSON.stringify(opts)); } catch { /* ignore */ }
   }, 'cycle');
   b.innerHTML = `<span class="lab">${label}: </span><span class="val">${name()}</span>`; b.dataset.opt = key; b.title = `${label}: tap to change`;
@@ -91,6 +97,18 @@ function howPlate() {
   p.append(el('p', 'how', `${HOW.share}<br><br>${HOW_KEYS}<br><br>${HOW.pad}<br><br>${HOW.phone}<br><br>${HOW.touch}`));
   const close = btn('Close', () => wrap.remove(), 'big'); close.id = 'bHowClose'; p.append(close);
   document.body.append(wrap); close.focus();
+}
+// the map the table will play on, with each seat's starting square (filled = taken, hollow = free)
+function drawPreview() {
+  const cv = previewCv; if (!cv) return; const side = innerWidth > innerHeight * 1.05;   // a wide screen lays the board on its side: the preview does too
+  cv.width = side ? 170 : 100; cv.height = side ? 100 : 170;
+  const x = cv.getContext('2d'), pg = S.newGame({ mode: opts.mode }), b = pg.board, W = cv.width, H = cv.height, k = (side ? H : W) / (b.cols * b.tile), BW = b.cols * b.tile;
+  const P = (wx, wy) => side ? [wy * k, (BW - wx) * k] : [wx * k, wy * k];   // sideways: rows run left to right, the first column is at the bottom
+  x.fillStyle = '#2f5a24'; x.fillRect(0, 0, W, H);
+  const pts = b.kind === 'maze' ? b.points : b.path.map((q) => { const [cx, cy] = q.split(',').map(Number); return [(cx + 0.5) * b.tile, (cy + 0.5) * b.tile]; });
+  x.beginPath(); pts.forEach(([wx, wy], i) => { const [qx, qy] = P(wx, wy); if (i) x.lineTo(qx, qy); else x.moveTo(qx, qy); }); x.strokeStyle = '#8a5a2a'; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke();
+  x.strokeStyle = '#d9b26a'; x.lineWidth = 1.2; x.setLineDash([4, 4]); x.stroke(); x.setLineDash([]);
+  (START_AT[b.kind === 'maze' ? 'maze' : 'classic']).forEach(([cx, cy], i) => { const [px, py] = P((cx + 0.5) * b.tile, (cy + 0.5) * b.tile); x.lineWidth = 2; x.strokeStyle = COLORS[i]; if (seats[i]) { x.fillStyle = COLORS[i]; x.fillRect(px - 6, py - 6, 12, 12); } else x.strokeRect(px - 6, py - 6, 12, 12); });
 }
 function lobby() {
   state = 'lobby'; c = null; paused = false; lobbySig = '';
@@ -108,10 +126,12 @@ function lobby() {
   if (phones) {
     const cv = el('canvas'); phones.drawQR(cv, 6); left.append(cv, el('div', 'code', phones.code));
     left.append(el('p', 'lnote', `Scan, or open ${JOIN_PAGE_SHORT} and type the code.`));
-  } else left.append(el('div', 'code off', 'No phone code'), el('p', 'lnote', phonesError || 'Getting a code for phones... Keys, touch and gamepads work already.'));
+  }   // offline: no dead 'no phone code' text, only what works (pads, keys, touch)
+  const pv = el('canvas', 'preview'); pv.width = 100; pv.height = 170; left.append(pv); previewCv = pv; drawPreview();
+  left.classList.toggle('big', !phones);
   const right = el('section', 'lslots'), sx = el('div', 'seats'); sx.id = 'seats';
   for (let i = 0; i < MAX_SEATS; i++) {
-    const s = seats[i], d = el('div', 'slot' + (s ? ' in' : ''), `<i class="sq"></i><div class="who"><b>Player ${i + 1}</b><span>${s ? DEV[s.kind] : 'free'}</span></div>`);
+    const s = seats[i], d = el('div', 'slot' + (s ? ' in' : ''), `<i class="sq">${i + 1}</i><div class="who"><b>Player ${i + 1}</b><span>${s ? DEV[s.kind] : 'free: press A'}</span></div>` + (s ? `<img class="dev" alt="${DEV[s.kind]}" src="${devIcon(s.kind)}">` : ''));
     d.style.setProperty('--me', COLORS[i]); d.dataset.seat = i;
     if (s) { const l = btn('Leave', () => leave(i), 'small'); l.dataset.leave = i; d.append(l); }
     sx.append(d);
@@ -156,7 +176,7 @@ function buildHud() {
   st.innerHTML = '<div class="n gold"><i>Gold</i><b></b></div><div class="n lives"><i>Lives</i><b></b></div><div class="n wave"><i>Wave</i><b></b><small></small></div><span class="pick" hidden></span>';
   const pb = btn('Pause', () => pause(!paused)); pb.id = 'bPause'; st.append(pb);
   se.style.setProperty('--n', seats.length); se.innerHTML = '';
-  seats.forEach((_, i) => { const d = el('div', 'cp', '<div class="nm"></div><div class="l1"></div><div class="l2"></div><div class="l3"></div>'); d.style.setProperty('--me', COLORS[i]); d.dataset.seat = i; se.append(d); });
+  seats.forEach((_, i) => { const d = el('div', 'cp', '<i class="no">' + (i + 1) + '</i><img class="pi" alt=""><b class="t1"></b><span class="pr"></span><small class="l3"></small>'); d.style.setProperty('--me', COLORS[i]); d.dataset.seat = i; se.append(d); });
   bar.innerHTML = '';
   const has = screenSeat() >= 0;
   bar.hidden = !has; document.body.classList.toggle('nobar', !has);
@@ -168,6 +188,7 @@ function buildHud() {
 function layout() {
   const w = innerWidth, h = innerHeight, wide = w > h * 1.05;
   document.body.classList.toggle('wide', wide);
+  if (state === 'lobby') drawPreview();
   if (!c) return view.resize(w, h, { top: 4, bottom: 4, left: 4, right: 4 });
   const r = (s) => { const e = $(s); return e.hidden ? null : e.getBoundingClientRect(); };
   const st = r('#cstats'), se = r('#cseats'), bar = r('#cbar');
@@ -275,7 +296,7 @@ $('#fx').addEventListener('pointerdown', (e) => {
 function overlay(x, { ring, quad }) {
   const g = c.g;
   drawRoute(view, x, g, routeBox);
-  for (const t of g.towers) { const o = ownerOf(c, t.id); if (o >= 0) ring(t.x, t.y, 30, COLORS[o], COLORS[o] + '55', 2); }
+  for (const t of g.towers) { const o = ownerOf(c, t.id); if (o >= 0) ring(t.x, t.y, 30, COLORS[o], COLORS[o] + '88', 3); }
   if (g.phase === 'lost') return;
   pilots.forEach((p, i) => {
     const col = COLORS[i], t = towerAt(g, p.cx, p.cy);
@@ -297,6 +318,13 @@ function overlay(x, { ring, quad }) {
 function set(k, node, html) { if (sig[k] !== html) { sig[k] = html; node.innerHTML = html; } }
 function hud() {
   const g = c.g, st = $('#cstats'), q = (s) => st.querySelector(s);
+  // one team line when a wave is cleared: leaks, towers, and who killed most (several seats only)
+  if (g.phase === 'wave' && prevPhase !== 'wave') livesAtWave = g.lives;
+  if (prevPhase === 'wave' && g.phase === 'break') {
+    const leaked = Math.max(0, livesAtWave - g.lives); let best = -1, bk = 0; seats.forEach((_, i) => { const k = seatKills(c, i); if (k > bk) { bk = k; best = i; } });
+    toast(`Wave ${g.wave} cleared: ${leaked ? leaked + ' leaked' : 'no leaks'}, ${g.towers.length} tower${g.towers.length === 1 ? '' : 's'}` + (seats.length > 1 && best >= 0 ? `, TOP: P${best + 1}` : ''));
+  }
+  prevPhase = g.phase;
   snd.warn(g.phase, g.timer, g.lives, g.startLives);                      // build-time ticks and the low-lives heartbeat (shared lives)
   set('gold', q('.gold b'), T.fmt(g.gold)); set('lives', q('.lives b'), String(g.lives));
   const nextN = g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave);
@@ -307,25 +335,27 @@ function hud() {
   seats.forEach((s, i) => {
     const p = pilots[i], d = $(`#cseats [data-seat="${i}"]`);
     const gone = (s.kind === 'phone' && phones && !phones.connected(s.slot)) || (s.kind === 'pad' && !pads.list().some((x) => x.index === s.pad));
-    let l1, l2 = '', no = false;
-    if (g.phase === 'lost') l1 = 'Castle fallen';
-    else if (p.menu === 'elements') { const e = ELS[p.el]; l1 = `Element: ${T.EL_NAME[e]}`; l2 = g.picks ? `${g.picks} pick${g.picks === 1 ? '' : 's'} left` : 'no picks left'; no = !g.picks; }
+    // a picture card: the tower, one word, the price (nothing is cut off; a reason a seat cannot act shows as the red price)
+    let word = '', price = '', pic = '', no = false;
+    if (g.phase === 'lost') word = 'FALLEN';
+    else if (p.menu === 'elements') { const e = ELS[p.el]; word = 'ELEMENT'; price = T.EL_NAME[e]; no = !g.picks; }
     else {
       const t = towerAt(g, p.cx, p.cy);
       if (t) {
         const u = ups(g, t);
-        if (t.busy > 0) l1 = 'Building...';
-        else if (u.length) { const def = S.TOWER[u[p.up % u.length]], why = lack(g, def); l1 = `Upgrade: ${T.towerName(def)}`; l2 = why || `${T.fmt(S.priceOf(g, def))} gold`; no = !!why; }
-        else l1 = `${T.towerName(S.TOWER[t.type])}: finished`;
+        if (t.busy > 0) { word = 'BUILDING'; pic = view.portrait(S.TOWER[t.type].id); }
+        else if (u.length) { const def = S.TOWER[u[p.up % u.length]], why = lack(g, def); word = 'UPGRADE'; price = T.fmt(S.priceOf(g, def)); pic = view.portrait(def.id); no = !!why; }
+        else { word = 'DONE'; pic = view.portrait(S.TOWER[t.type].id); }
       } else {
         const list = choices(g), def = list[p.choice % list.length], why = lack(g, def);
-        l1 = `Build: ${T.towerName(def)}`; l2 = why || `${T.fmt(S.priceOf(g, def))} gold`; no = !!why;
+        word = 'BUILD'; price = T.fmt(S.priceOf(g, def)); pic = view.portrait(def.id); no = !!why;
       }
     }
-    const l3 = gone ? (s.kind === 'phone' ? 'phone dropped: unlock or scan again' : 'gamepad unplugged') : p.msg && performance.now() - p.msgAt < 3000 ? p.msg : '';
-    set('nm' + i, d.querySelector('.nm'), `Player ${i + 1}<small>${DEV[s.kind]}</small>`);
-    set('l1' + i, d.querySelector('.l1'), l1); set('l2' + i, d.querySelector('.l2'), l2); set('l3' + i, d.querySelector('.l3'), l3);
-    d.querySelector('.l2').classList.toggle('no', no); d.classList.toggle('gone', gone);
+    const l3 = gone ? (s.kind === 'phone' ? 'phone dropped' : 'pad unplugged') : p.msg && performance.now() - p.msgAt < 3000 ? p.msg : '';
+    const im = d.querySelector('.pi'); if (pic !== im._u) { im._u = pic; if (pic) im.src = pic; im.style.visibility = pic ? 'visible' : 'hidden'; }
+    d.title = `Player ${i + 1}, ${DEV[s.kind]}`;
+    set('t1' + i, d.querySelector('.t1'), word); set('pr' + i, d.querySelector('.pr'), price); set('l3' + i, d.querySelector('.l3'), l3);
+    d.querySelector('.pr').classList.toggle('no', no); d.classList.toggle('gone', gone);
   });
   const sc = screenSeat();
   if (sc >= 0) {

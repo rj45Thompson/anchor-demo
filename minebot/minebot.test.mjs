@@ -22,7 +22,7 @@ for (const [t, want] of [['shoot pirates and mine rocks', 'enemy_near:SHOOT alwa
   check(say2(t) === want, t + ' -> ' + say2(t) + ', wanted ' + want);
 const told = game.programRules(STARTER, parseWords('shoot pirates and mine rocks')).map((r) => r.c + ':' + r.a).join(' ');
 check(told === 'enemy_near:SHOOT cargo_full:SELL always:MINE', 'rules the sentence does not mention stay: ' + told);
-const GOOD = parseWords('build turrets when I can afford them. flee when hurt. repair when the base is hurt. repair when hurt. shoot pirates when near. sell when full. mine.');
+const GOOD = parseWords('build turrets when I can afford them. upgrade turrets when I can afford them. flee when hurt. repair when the base is hurt. repair when hurt. shoot pirates when near. sell when full. mine.');
 const end = (r) => run(r, FIRST_WAVE + WAVE_LEN * WAVES + 60);
 const naive = end(STARTER), smart = end(GOOD);
 check(naive.over === 'lost', 'the starter rules lose to the pirates (the game needs reprogramming): ' + naive.over + ' wave ' + naive.wave);

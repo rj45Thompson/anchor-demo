@@ -187,6 +187,7 @@ export function addCity(scene, now, { lanes = 5, blocks = 26, spacing = 5.2, sta
   }
 }
 
+
 // Song Road's scenery: ridges of wireframe mountains either side of the road, like a
 // synthwave horizon. Each ridge stands for a moment of the song (its distance down the
 // road), and its peaks are as high as the bass is at that moment, so the hills pulse
@@ -467,7 +468,7 @@ export function addStarMeter(scene, song, seat, now) {
 // keeps no copy of the game.
 export function build(scene, state) {
   const { song, gems, now, held, settled, effects, vocalState, seat, singOnly = false, bend = null, bassAt = null,
-    overlay = false } = state;
+    overlay = false, backdrop = false } = state;
   const starLit = !!(seat && seat.starUntil > now);
   scene.reset();
   // Over the 3D stage only the singer's pitch band is drawn here: the stage draws the road itself (track3d.js).
@@ -478,7 +479,7 @@ export function build(scene, state) {
   }
   scene.bend = bend;
   if (bassAt) addMountains(scene, now, bassAt, { lanes: song.lanes, starLit });
-  else addCity(scene, now, { lanes: song.lanes, starLit });
+  else if (!backdrop) addCity(scene, now, { lanes: song.lanes, starLit });   // `backdrop`: a picture of the stage sits behind the canvas (stagepic.js), nothing to draw there
   addHighway(scene, song, now, { starLit });
   if (singOnly) {
     addEffects(scene, song, effects || [], now);

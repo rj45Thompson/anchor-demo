@@ -52,7 +52,7 @@ const ZONED = SMALL ? null : zoned(HALL_LIST);
 // the walk area; z1 = server/lobby.js STREET.z1. The school's is narrow at the back, opening towards the door (x widens past z = zf)
 export const WALK = ZONED ? ZONED.walk : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
 export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
-export const START = ZONED ? {x: 0.45, z: -3.75, f: Math.PI} : {x: 0, z: 2.6, f: Math.PI};     // in the hall right before the featured cabinet, in reach of it and a step off its middle, so its screen and buttons show; in a small room inside the door
+export const START = ZONED ? {x: 1.05, z: -4.35, f: Math.PI} : {x: 0, z: 2.6, f: Math.PI};     // in the hall right before the featured cabinet, in reach of it and a metre off its middle and close to it (12-23: upright, the figure no longer covers the cabinet); in a small room inside the door
 export const HALL = ZONED ? {x: +(ZONED.wall + 1.5).toFixed(2), back: -8.2, front: 22} : {x: 10.6, back: -6.6, front: 15};   // the walls
 const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.3, WING_STEP = 2.1, WING_FLARE = 0.27, WING_YAW = 0.64;
 

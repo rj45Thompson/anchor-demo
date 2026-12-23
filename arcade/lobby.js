@@ -9,7 +9,7 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA} from './places.js';
+import {walkRound, START, FEATURED_ID, PLACED, MACHINES, WALK, ROOM, HALL, DOORS, CAMERA} from './places.js';
 import {BOARD} from './school.js';
 import {QUAKE_BOARD} from './quakeroom.js';
 import {PUZZLE_BOARD, CAMERA_BOARD} from './puzzleroom.js';   // where the machines stand and where players may walk
@@ -37,6 +37,16 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   let pendId = null, carry = null, dialing = null, dialTok = 0;
   // our party's way back after a matched fight: the fight is another page, so the ticket waits in this tab
   const PARTY = 'arcade-party'; let ticket = null; try { ticket = JSON.parse(sessionStorage.getItem(PARTY)); } catch (_) {}
+  // PARTY INVITES: ?party=CODE (a link from a friend, any device) is kept for 2 hours, so a reload, a page change or a dropped link
+  // joins the same party again; the leader's own code is kept the same way. No account, nothing but the code is stored.
+  const INVITES_LIVE = false;   // flip to true only after RJ allows the void-titan server deploy (party codes, GO together): until then the button stays hidden
+  let partyAuto = false;        // the party card opens by itself once, when a second player is in the party
+  const PCODE = 'arcade-pcode', PCODE_TTL = 7200e3; let pcode = null, wantShare = false, shareT = 0, goMsg = null;
+  const readPcode = () => { try { const v = JSON.parse(localStorage.getItem(PCODE)); return v && /^[1-8][A-Z0-9]{6}$/.test(v.code) && Date.now() - v.at < PCODE_TTL ? v.code : null; } catch (_) { return null; } };
+  const keepPcode = (c) => { try { if (c) localStorage.setItem(PCODE, JSON.stringify({code: c, at: Date.now()})); else localStorage.removeItem(PCODE); } catch (_) {} };
+  try { const q = new URLSearchParams(location.search).get('party'); if (q && /^[1-8][A-Za-z0-9]{6}$/.test(q)) { keepPcode(q.toUpperCase()); const u = new URL(location.href); u.searchParams.delete('party'); history.replaceState(null, '', u); } } catch (_) {}
+  // the games a party can start together, and how each takes the shared room code (GO opens the game page; the room code is the party's)
+  const GO_GAMES = [['swarmbreak', 'Smashed TV (online co-op)', '../swarmbreak/'], ['brawler', 'Brawler (online)', '../brawler/?code={room}']];
   const keepTicket = (v) => { ticket = v; try { sessionStorage.setItem(PARTY, JSON.stringify(v)); } catch (_) {} };   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
   const held = {};
   // arcade-profile: while the profile card is up the camera comes round to the front of the player's own hero (main.js setShot)
@@ -72,6 +82,24 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const tag = document.createElement('div'); tag.className = 'ltag'; $('#lTags').appendChild(tag);
     a = {id, holder, ring, tag, hero: null, heroCh: -1, x: 0, z: 0, tx: 0, tz: 0, f: 0, tf: 0, m: 0, party: 0, name: ''}; avs.set(id, a); return a;
   }
+  // 12-23: the widest heroes (weapons, wings, cloaks) cut off at the right edge of an upright picture at the start place. Only the START picture
+  // gives way: while you stand at the start place the camera pulls back and pans towards you until the hero's posed mesh is inside the picture;
+  // only when that is not enough does your hero shrink, and never below FIT_MIN. Once you walk the normal hall camera is back.
+  const FIT_MIN = 0.8, FIT_EDGE = 8;
+  let pull = 0, fitT = 0;
+  const bbv = new T.Box3(), cv = new T.Vector3();
+  function heroRight(a) {   // the right edge (px) of the hero's real posed mesh on the screen
+    const g = a.hero.group; g.updateMatrixWorld(true); bbv.setFromObject(g, true); let x1 = -1e9;
+    for (const x of [bbv.min.x, bbv.max.x]) for (const y of [bbv.min.y, bbv.max.y]) for (const z of [bbv.min.z, bbv.max.z]) { cv.set(x, y, z).project(cam); x1 = Math.max(x1, (cv.x + 1) / 2 * innerWidth); }
+    return x1;
+  }
+  function fitStep(a, dt, atStart) {
+    if (!atStart || !a || !a.hero || !a.hero.group.parent) { pull += (0 - pull) * Math.min(1, dt * 3); return; }
+    fitT -= dt; if (fitT > 0) return; fitT = 0.6;
+    const x1 = heroRight(a), g = a.hero.group;
+    if (x1 > innerWidth - FIT_EDGE) { if (pull < 1) pull = Math.min(1, pull + 0.14); else if (g.scale.x > FIT_MIN) g.scale.setScalar(Math.max(FIT_MIN, g.scale.x - 0.05)); }
+    else if (x1 < innerWidth - 70 && pull > 0) pull = Math.max(0, pull - 0.05);
+  }
   function dress(a, c) {
     if (a.heroCh === c) return; a.heroCh = c; const want = c;
     V.showcaseHero(c).then((h) => {
@@ -87,7 +115,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   let crowd = null;
   function strollers(dt) {
     // phone-speed: LOW walks one stroller (each is a skinned, animated hero)
-    if (!crowd) crowd = makeCrowd({n: DETAIL === 'low' ? 1 : 2, doors: PLACED.map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+    // 12-23: no stroller stops at the featured cabinet or its neighbours (x within 4), nor stands within 1.8 m of you: the start view is yours
+  if (!crowd) crowd = makeCrowd({n: DETAIL === 'low' ? 1 : 2, doors: (PLACED.some((x) => Math.abs(x.front.x) > 4) ? PLACED.filter((x) => Math.abs(x.front.x) > 4) : PLACED).map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
     crowd.step(dt);
     for (const b of crowd.list) {
       let o = b.o;
@@ -97,7 +126,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
         V.showcaseHero(b.ch).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
       }
       let df = b.f - o.f; df = Math.atan2(Math.sin(df), Math.cos(df)); o.f += df * Math.min(1, dt * 10);
-      o.holder.position.set(b.x, 0, b.z); o.holder.visible = shot.k < 0.3 && !(me() && between({x: b.x, z: b.z, half: 0, h: 2}, me(), {x: cam.position.x - ORG[0], y: cam.position.y - ORG[1], z: cam.position.z - ORG[2]}));   // arcade-profile: no walker steps into the portrait, nor between the camera and the player
+      o.holder.position.set(b.x, 0, b.z); o.holder.visible = shot.k < 0.3 && !(me() && Math.hypot(b.x - me().x, b.z - me().z) < 1.8) && !(me() && between({x: b.x, z: b.z, half: 0, h: 2}, me(), {x: cam.position.x - ORG[0], y: cam.position.y - ORG[1], z: cam.position.z - ORG[2]}));   // arcade-profile: no walker steps into the portrait, nor between the camera and the player
       if (o.hero) { o.hero.group.rotation.y = o.f + P.yawOff; o.hero.update(dt, t, !!b.m); if (b.wave > 1.55 && o.hero.emote) o.hero.emote(); }
       tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1 && o.holder.visible;
       o.tag.style.display = on ? '' : 'none'; if (on) o.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
@@ -138,7 +167,9 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     } else if (m.t === 'chat') { if (!chatOn) return; chatLine(m.name, m.text, m.id === myId ? 'me' : ''); $('#lChat').classList.add('fresh'); setTimeout(() => $('#lChat').classList.remove('fresh'), 1500);
     } else if (m.t === 'emote') { const a = avs.get(m.id); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; }
     else if (m.t === 'invite') { invite = {from: m.from, name: m.name, until: t + 20}; ui(); sfx.play('ui_click'); hub.onInvite(); }   // or it lapses unseen behind a menu
-    else if (m.t === 'note') note(m.msg);
+    else if (m.t === 'pcode') { pcode = m.code ? {code: m.code, until: m.until} : null; keepPcode(m.code || null); if (m.code && wantShare) { wantShare = false; share(m.code); } ui(); }
+    else if (m.t === 'go') { goMsg = m; ui(); sfx.play('ui_confirm'); hub.onInvite(); }
+    else if (m.t === 'note') { if (/not valid/.test(m.msg)) keepPcode(null); note(m.msg); }
     else if (m.t === 'match') { const room = m.room; keepTicket(m.ticket || null); note('MATCH FOUND: ' + m.names.join(', ')); sfx.play('ui_confirm'); leave(); onMatch(room, ch, m.names); }
   }
   // UC-HUB 1: the hub's own hero, at once and with no server: walking starts the moment the hero model is in (it is preloaded on the title)
@@ -157,7 +188,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (link) return link; if (dialing) return dialing;
     const nm = $('#lName').value || save.data.name, a = me();
     const tok = ++dialTok;
-    dialing = net.enterLobby({name: nm, ch, party: ticket}, {onMsg, onBye: lost}, status).then((l) => {
+    dialing = net.enterLobby({name: nm, ch, party: ticket, join: readPcode() || undefined}, {onMsg, onBye: lost}, status).then((l) => {
       if (!open || tok !== dialTok) { l.close(); throw new Error('left the hub while dialling'); }
       dialing = null; link = l; pendId = l.id; $('#lShard').textContent = 'LOBBY ' + l.shard.slice(1);
       if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +avs.get(LOCAL_ID).x.toFixed(2), z: +avs.get(LOCAL_ID).z.toFixed(2), f: +avs.get(LOCAL_ID).tf.toFixed(2), m: 0});
@@ -205,8 +236,17 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const find = $('#lFind'); find.textContent = q ? 'CANCEL SEARCH' : 'FIND MATCH'; find.disabled = !lead; $('#lNow').disabled = !lead;
     $('#lSearch').textContent = q ? 'Searching for players… ' + pt[3] + ' s' : lead ? (pt[2].length > 1 ? 'You lead this party.' : 'Find a match, or play now alone.') : 'Your party leader starts the search.';
     $('#lLeaveP').hidden = !pt || pt[2].length < 2;
+    if ($('#lShare')) { $('#lShare').hidden = !INVITES_LIVE; $('#lShare').disabled = !link || !lead; $('#lRevoke').hidden = !INVITES_LIVE || !pcode || !lead; $('#lGoRow').hidden = !INVITES_LIVE || !lead || !pt || pt[2].length < 2; }
+    const two = !!pt && pt[2].length >= 2; if (two && !partyAuto) $('#lobby .lparty').classList.add('open'); partyAuto = two;   // opens itself when somebody joins; closed again by tapping PARTY
+    if ($('#lGo')) { $('#lGo').hidden = !goMsg; if (goMsg) { const g = GO_GAMES.find((x) => x[0] === goMsg.game); $('#lGoText').textContent = 'YOUR PARTY IS STARTING ' + (g ? g[1].toUpperCase() : goMsg.game.toUpperCase()); } }
     $('#lobby .lparty').classList.toggle('q', !!q);   // lobby-buttons-phone: a folded party panel still shows the search line
     $('#lInviteBox').hidden = !invite; if (invite) $('#lInviteWho').textContent = invite.name + ' invites you to their party';
+  }
+  function share(code) {
+    const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('party', code);
+    const url = u.href, text = 'Join my party in the arcade';
+    if (navigator.share) navigator.share({title: 'Arcade party', text, url}).catch(() => {});
+    else (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => note('Invite link copied. It works for 2 hours.'), () => note(url));
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const act = {
@@ -216,10 +256,22 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     decline() { invite = null; ui(); },
     find() { const pt = myParty(); send({t: pt && pt[3] != null ? 'unqueue' : 'queue'}); },
     now() { send({t: 'now'}); },
-    leaveParty() { keepTicket(null); send({t: 'leaveParty'}); },
+    leaveParty() { keepTicket(null); keepPcode(null); pcode = null; send({t: 'leaveParty'}); },
+    share() {   // INVITE A FRIEND: ask the server for (or renew) the code, then hand the link to the share sheet or the clipboard
+      if (!link) { note('You are offline, so there is nobody to invite.'); return; }
+      wantShare = true; clearTimeout(shareT); shareT = setTimeout(() => { if (wantShare) { wantShare = false; note('Invite links are not available yet.'); } }, 3500); send({t: 'pcode'});
+    },
+    revoke() { send({t: 'prevoke'}); },
+    goStart() { send({t: 'go', game: $('#lGoGame').value}); },
+    goNow() { if (!goMsg) return; const g = GO_GAMES.find((x) => x[0] === goMsg.game); try { localStorage.setItem('arcade-party-room', JSON.stringify({code: goMsg.room, lead: !!goMsg.lead, at: Date.now()})); } catch (_) {}
+      const url = g ? g[2].replace('{room}', goMsg.room) : null; goMsg = null; ui(); if (url) location.assign(new URL(url, location.href).href); },
+    goNo() { goMsg = null; ui(); },
 
   };
   $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
+  // the invite controls exist only on the hall's page (the other rooms' pages have their own copy of the card without them)
+  if ($('#lShare')) { $('#lShare').onclick = act.share; $('#lRevoke').onclick = act.revoke; $('#lGoStart').onclick = act.goStart; $('#lGoBtn').onclick = act.goNow; $('#lGoNo').onclick = act.goNo;
+  $('#lGoGame').innerHTML = GO_GAMES.map((g) => '<option value="' + g[0] + '">' + g[1] + '</option>').join(''); }
   $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty;
   $('#lobby .lparty h3').onclick = () => $('#lobby .lparty').classList.toggle('open');   // lobby-buttons-phone: tap PARTY to unfold the members on a phone
   // the name is set on the profile card (profile.js), which saves it and calls setName
@@ -321,10 +373,12 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       let s = null, sd = 1e9; for (const q of [...PLACED, ...MACHINES]) { const d = Math.min(Math.hypot(px - q.front.x, az - q.front.z), q.also ? Math.hypot(px - q.also.x, az - q.also.z) : 1e9); if (d < sd) { sd = d; s = q; } }
       let e = [px * 0.97 + 0.75 * (1 - up), 3.75 + 2.3 * up - 0.25 * short, az + 6.1 + 2.6 * up - 0.5 * short], l = [px * 0.98, 1.85 - 0.45 * up, az - 3.6];
       cam.fov = 42 + 17 * up;
+      fitStep(a, dt, !!a && !CAMERA && ROOM === 'hall' && Math.hypot(a.x - START.x, a.z - START.z) < 0.6 && up > 0.5 && !focus.k && shot.k < 0.05 && !push.s);
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;
       if (w) { const fe = [s.x - (px - s.x) * 0.35, s.h * 0.92 + 0.75 * up, s.front.z + 3.5 + 2.7 * up], fl = [s.x + (px - s.x) * 0.12, s.h * (0.62 - 0.12 * up), s.z];
         // the featured cabinet is the first thing a visitor sees: whole, large, the player before it, from far enough back that nothing is distorted
-        if (s.cab.id === FEATURED_ID) { fe.splice(0, 3, s.x + (px - s.x) * 0.3, 3.1 - 0.3 * up, s.z + 9.8 + 0.9 * up); fl.splice(0, 3, s.x + (px - s.x) * 0.3, 2.1 - 0.5 * up, s.z); cam.fov = lp(cam.fov, 42 - 2 * up, w); }
+        if (s.cab.id === FEATURED_ID) { fe.splice(0, 3, s.x + (px - s.x) * 0.3, 3.1 - 0.3 * up, s.z + 9.8 + 0.9 * up); fl.splice(0, 3, s.x + (px - s.x) * 0.3, 2.1 - 0.5 * up, s.z); cam.fov = lp(cam.fov, 42 - 2 * up, w);
+          fe[0] += (px - fe[0]) * 0.55 * pull; fl[0] += (px - fl[0]) * 0.55 * pull; fe[2] += 3.2 * pull; cam.fov += 9 * pull * w; }   // the START picture's give for a wide hero (fitStep)
         e = e.map((v, i) => lp(v, fe[i], w)); l = l.map((v, i) => lp(v, fl[i], w)); }
       push.k += ((push.s ? 1 : 0) - push.k) * Math.min(1, dt * 5.5);
       if (push.k > 0.002 && push.at) { const p = push.at, k = sm(push.k), pe = [p.x, p.h * 0.7, p.z + p.h * 0.5 + 0.55 + 1.3 * up], pl = [p.x, p.h * 0.645, p.z]; e = e.map((v, i) => lp(v, pe[i], k)); l = l.map((v, i) => lp(v, pl[i], k)); }
@@ -370,7 +424,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
   // lobby-cabs: stop walking and drawing while a game covers the town
   const pause = (on) => { paused = on; stop(); if (stickEl) { stickId = null; knob.style.transform = ''; } };
-  const api = {onMsg, pushIn, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, get arrived() { return arrived; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  const api = {onMsg, pushIn, get crowd() { return crowd; }, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, get arrived() { return arrived; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

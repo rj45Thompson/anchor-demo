@@ -34,7 +34,7 @@ try:
         pg.wait_for_timeout(1000)
     pg.wait_for_timeout(1500)
     v=pg.evaluate("""(()=>{const s=__swarm,cols=new Set(),sc=new Set();for(const f of s.foes){const a=f.a;if(!a||f.kind!=='grunt')continue;let c='';a.h.group.traverse(n=>{if(n.isMesh&&!c){const m=[].concat(n.material)[0];c=m.color?m.color.getHexString():''}});cols.add(c);sc.add(a.h.group.children[0].scale.x.toFixed(2))}return [cols.size,sc.size,s.foes.length]})()""")
-    ok('grunt crowd has >= 3 colour variants and >= 3 sizes',v[0]>=3 and v[1]>=3,v)
+    ok('grunt crowd has >= 3 size variants (colour variants are gone on purpose: colour belongs to the players)',v[1]>=3,v)
     pg.wait_for_timeout(1500);solo=dist();pg.screenshot(path=SHOTS+'/smashed-1280x720-solo-crowd.png')
     for d in (1,2,3): pg.evaluate(f"__swarm.join({d})")
     pg.wait_for_timeout(2500);four=dist();pg.screenshot(path=SHOTS+'/smashed-1280x720-4seats.png')

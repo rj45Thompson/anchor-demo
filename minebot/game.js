@@ -1,7 +1,9 @@
 // THAT TIME I HAD TO PROGRAM AN AI TO MINE AN ASTEROID - the rules, no DOM: a seeded world, the rule list that drives the drone,
 // and the plain-words parser that turns "run home when hurt" into rules. index.html draws it; minebot.test.mjs checks it.
 // The AI is an ordered rule list: the FIRST rule whose condition is true and whose action can be done now is what the drone does.
-export const W = 640, H = 400, BASE = {x: 320, y: 200, r: 24};
+export const W = 640, H = 400, BASE = {x: 100, y: 200, r: 24};   // the base sits at the left, the veins start 110+ units away
+const PULL = 0.45;
+export const CAP = 14;   // ore per trip: the veins are far, so each trip carries more
 export const WAVES = 10, WAVE_LEN = 22, FIRST_WAVE = 12;
 
 export const CONDITIONS = {
@@ -19,7 +21,7 @@ export const CONDITIONS = {
 export const ACTIONS = {MINE: 'mine the nearest ore', SELL: 'sell my ore at the base', SHOOT: 'shoot the nearest pirate', FLEE: 'run to the base', REPAIR: 'repair at the base', BUILD: 'build a turret', UPGRADE: 'upgrade a turret', IDLE: 'do nothing'};
 export const STARTER = [{c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'MINE'}];
 
-const T = {drone: {hull: 100, cap: 10, speed: 95, range: 105, dps: 30}, mine: 4, sellRate: 12, orePrice: 10, repairRate: 18, repairCost: 0.4, turret: 60, turrets: 4, turretRange: 120, turretDps: 20,
+const T = {drone: {hull: 100, cap: CAP, speed: 140, range: 105, dps: 30}, mine: 5.5, sellRate: 12, orePrice: 14, repairRate: 18, repairCost: 0.4, turret: 60, turrets: 4, turretRange: 120, turretDps: 20,
   upgrade: 70, upDps: 1.6, armourFrom: 6, armourTo: 7, armourEvery: 4, armourHp: 1, armourTake: 0.3, armourBite: 1};   // waves 6 and 7 bring armoured pirates: a plain turret does a third of its damage to them, an upgraded one full and more
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -31,8 +33,7 @@ export function createWorld(seed = 1) {
   return w;
 }
 function spawnOre(w) {
-  const a = w.rand() * 6.283, d = 70 + w.rand() * 125;
-  w.ore.push({x: BASE.x + Math.cos(a) * d * 1.4, y: BASE.y + Math.sin(a) * d * 0.9, amt: 20 + Math.floor(w.rand() * 25)});
+  w.ore.push({x: BASE.x + 120 + w.rand() * 230, y: 55 + w.rand() * 290, amt: 20 + Math.floor(w.rand() * 25)});
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = (from, list) => list.reduce((b, o) => (!b || dist(from, o) < dist(from, b) ? o : b), null);
@@ -84,6 +85,7 @@ export function step(w, rules, dt = 0.05) {
     for (let i = 0; i < n; i++) {
       const side = Math.floor(w.rand() * 4), u = w.rand();
       const pos = [{x: u * W, y: -10}, {x: W + 10, y: u * H}, {x: u * W, y: H + 10}, {x: -10, y: u * H}][side];
+      pos.x = pos.x > BASE.x ? BASE.x + (pos.x - BASE.x) * PULL : pos.x;   // the far side is closer to a base that sits at the left
       const armour = w.wave >= T.armourFrom && w.wave <= T.armourTo && i % T.armourEvery === 0, hp = (30 + w.wave * 6) * (armour ? T.armourHp : 1);
       w.pirates.push({...pos, hp, max: hp, armour});
     }

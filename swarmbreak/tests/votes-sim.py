@@ -7,7 +7,7 @@ import sys,os,json,time,threading,functools
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import _h
 from _h import *
-N=int(os.environ.get('N','200'));OUT=os.environ.get('OUT',SHOTS+'/smashed-votes-200-matches.md')
+N=int(os.environ.get('N','200'));SEED0=int(os.environ.get('SEED0','0'));ONLYTABLE=os.environ.get('ONLYTABLE')=='1';OUTJSON=os.environ.get('OUTJSON');OUT=os.environ.get('OUT',SHOTS+'/smashed-votes-200-matches.md')
 bad=[]
 def ok(n,g,i=''):
     print(('ok   ' if g else 'FAIL ')+n,i,flush=True)
@@ -61,7 +61,7 @@ try:
     pg.wait_for_function('__swarm.fxReady',timeout=90000);pg.evaluate('__swarm.fxOff=true;__swarm.pause()')   # the real frame loop stops: only the sims advance the game, so runs are repeatable
     t0=time.time();table={}
     for c in conds:
-        rows=[];seeds=list(range(1,N+1))
+        rows=[];seeds=list(range(1+SEED0,N+1+SEED0))
         for i in range(0,N,25): rows+=pg.evaluate(f"({SIM})('{c}',{seeds[i:i+25]})")
         n=len(rows);table[c]={'n':n,'death':sum(r['lost']>0 for r in rows)/n,'lives':sum(r['lost'] for r in rows)/n,'cleared':sum(r['cleared'] for r in rows)/n,'t':sum(r['t'] for r in rows)/n,'cash':sum(r['cash'] for r in rows)/n,'rows':rows if c=='base' else None}
         print(c,{k:(round(v,3) if isinstance(v,float) else v) for k,v in table[c].items() if k!='rows'},f'{time.time()-t0:.0f}s',flush=True)
@@ -71,6 +71,9 @@ try:
         ok(f'{c}: players die no more than 2x as often as baseline (matches with a death, and lives lost per match)',d<=max(2*base,base+.05) and L<=max(2*BL,BL+.1),f"deaths {d:.3f} vs {base:.3f}; lives lost {L:.2f} vs {BL:.2f}")
     ok('EXPLODES is not a free pass: players still die at least a quarter as often as baseline',table['boom']['death']>=.25*base,f"{table['boom']['death']:.3f} vs base {base:.3f}")
     ok('every sim match ended (cleared or timed out)',all(table[c]['n']==N for c in conds))
+    if OUTJSON: json.dump({c:{k:v for k,v in table[c].items() if k!='rows'} for c in conds},open(OUTJSON,'w'))
+    if ONLYTABLE:
+        b.close();srv.shutdown();_h.release();print('BATCH DONE');sys.exit(0)
     # determinism: the vote's winners repeat exactly for the same seeds; the sim's outcome is stable (the CPU player's fight itself is chaotic, so it is compared as a rate)
     pg.evaluate("__swarm.exitDoorPos=()=>{const d=__swarm.exitDoor;return d?{x:d.x,z:d.z}:null}")
     fa=pg.evaluate(f"({FLOW})({list(range(1,21))})");fb=pg.evaluate(f"({FLOW})({list(range(1,21))})")

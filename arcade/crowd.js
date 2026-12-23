@@ -1,7 +1,7 @@
 /* crowd.js - the lobby's strollers (RJ 12-13 "Make bots in lobby not stuipid looking. Make them more realistic fake users"): computer
    walkers with player names and heroes who wander between the shop doors, stop, look in, and now and then wave. They are scenery: not in
    the player count, not invitable, and they never write in the chat. No DOM and no THREE, so node tests it. */
-export const NAMES = ['Nyx_77', 'kaito', 'Brannok', 'mira.v', 'DustyPete', 'Luma', 'ren_ok', 'Vex', 'JunoB', 'thatGuyAl', 'Sable', 'ozzie', 'Priya_s', 'mooncat', 'Hollis', 'zed42'];
+export const NAMES = ['JANITOR', 'TICKET GUY', 'NIGHT GUARD', 'MASCOT', 'CLAW TECH', 'CHANGE GIRL', 'TOKEN RUNNER', 'MOP CREW'];   // 12-23: arcade staff, never a player-style handle: nobody takes a computer stroller for a visitor
 export function makeCrowd({n = 6, doors, street, heroes, rnd = Math.random, way = (from, to) => to}) {   // way: the step round what stands in the street   // heroes: a count, or the list of hero indexes to dress from
   const pick = a => a[Math.floor(rnd() * a.length)];
   const wardrobe = Array.isArray(heroes) ? [...heroes] : null, dress = () => { if (!wardrobe) return Math.floor(rnd() * heroes); if (!wardrobe.length) wardrobe.push(...heroes); return wardrobe.splice(Math.floor(rnd() * wardrobe.length), 1)[0]; };   // no two alike

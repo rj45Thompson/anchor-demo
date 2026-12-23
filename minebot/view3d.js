@@ -1,0 +1,290 @@
+// Minebot's 3D look: a voxel asteroid, a squat diving-bell bot with one big eye, pirates, turrets and a home dome.
+// The rules (game.js) stay in world units (640 x 400); this file only draws them. createView(canvas) -> view; index.html calls view.update(world, dt, now, running) every frame.
+import * as THREE from 'three';
+import { Vox, voxelMaterial } from '../kit/voxel.js';
+
+const FW = 640, FH = 400, U = 0.0185;                      // world units -> 3D units
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const hash = (x, z, s = 0) => { let h = (x * 374761393 + z * 668265263 + s * 2147483) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+const sm = (t) => t * t * (3 - 2 * t);
+const vnoise = (x, z, s) => { const ix = Math.floor(x), iz = Math.floor(z), fx = sm(x - ix), fz = sm(z - iz); const a = hash(ix, iz, s), b = hash(ix + 1, iz, s), c = hash(ix, iz + 1, s), d = hash(ix + 1, iz + 1, s); return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz; };
+const wrap = (a) => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
+const solid = (v, size, seed, jitter = 0.04) => { const m = new THREE.Mesh(v.geometry(THREE, { size, jitter, seed, center: false }), voxelMaterial(THREE)); m.castShadow = true; m.receiveShadow = true; return m; };
+const lit = (v, size, seed = 1) => new THREE.Mesh(v.geometry(THREE, { size, jitter: 0, seed, center: false }), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false }));
+const radial = (stops, size = 64) => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), gr = g.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2); stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, size, size); return new THREE.CanvasTexture(c); };
+const glowTex = radial([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,.5)'], [1, 'rgba(255,255,255,0)']]);
+const dustTex = radial([[0, 'rgba(214,170,140,.9)'], [0.6, 'rgba(190,140,118,.5)'], [1, 'rgba(180,130,110,0)']]);
+
+/* ---------- the voxel models ---------- */
+const BOT = { S: 0.11, CX: 12, CY: 11, CZ: 12, RX: 10, RY: 9, RZ: 10, SC: 0.85 };
+const TEAL = 0x1cc9c2, TEAL2 = 0x12a6a8, CREAM = 0xfff0c8, DARK = 0x242a44, STEEL = 0xaab6cc, HELM = 0xf0a020, HELM2 = 0xc87810, LEG = 0x3a4468;
+function botBody() {
+  const { CX, CY, CZ, RX, RY, RZ } = BOT, v = new Vox();
+  for (let x = 0; x <= 24; x++) for (let y = 0; y <= 22; y++) for (let z = 0; z <= 24; z++) {
+    const d = ((x + 0.5 - CX) / RX) ** 2 + ((y + 0.5 - CY) / RY) ** 2 + ((z + 0.5 - CZ) / RZ) ** 2; if (d > 1) continue;
+    const dy = y + 0.5 - (CY + 1.5), dz = z + 0.5 - CZ; if (x > CX + 2 && dy * dy + dz * dz < 5.4 * 5.4) continue;     // the porthole is a hole in the shell
+    v.set(x, y, z, y >= CY - 7 && y <= CY - 5 ? CREAM : (y < CY - 7 ? TEAL2 : TEAL));
+  }
+  for (let x = 0; x <= 24; x++) for (let y = CY + 4; y <= CY + 16; y++) for (let z = 0; z <= 24; z++) {                    // helmet
+    const d = ((x + 0.5 - CX + 0.5) / 6.8) ** 2 + ((y + 0.5 - (CY + RY - 3)) / 6.4) ** 2 + ((z + 0.5 - CZ) / 6.8) ** 2; if (d <= 1 && y >= CY + RY - 3) v.set(x, y, z, y > CY + RY + 1 && (z === CZ || z === CZ - 1) ? HELM2 : HELM);
+  }
+  for (let x = 0; x <= 24; x++) for (let z = 0; z <= 24; z++) { const d = Math.hypot(x + 0.5 - CX + 0.5, z + 0.5 - CZ); if (d <= 8.4 && d > 6.2) v.set(x, CY + RY - 3, z, HELM2); }
+  v.box(CX + 5, CY + RY - 1, CZ - 2, CX + 8, CY + RY + 1, CZ + 1, STEEL); v.box(CX + 3, CY + RY + 3, CZ - 1, CX + 4, CY + RY + 5, CZ, 0xd8442a);
+  v.box(CX + 2, CY - 9, CZ + RZ - 1, CX + 7, CY - 4, CZ + RZ + 1, STEEL);                                             // shoulder pad where the drill arm hangs
+  return v;
+}
+function botLeg() { const v = new Vox(); v.box(0, 1, 0, 3, 4, 3, LEG); v.box(0, 0, 0, 3, 0, 3, 0xe8892a); v.box(0, 0, 3, 3, 0, 3, 0xe8892a); return v; }
+function botDrill() {                                                                                                 // a cone on its own axis (x), two clear colour bands
+  const v = new Vox(), L = 12, R = 3.5;
+  for (let x = 0; x < L; x++) { const r = R * (1 - x / (L + 1)); for (let y = -5; y <= 4; y++) for (let z = -5; z <= 4; z++) { if (Math.hypot(y + 0.5, z + 0.5) > r) continue; const band = Math.floor((x + (Math.atan2(z + 0.5, y + 0.5) / 6.2832 + 0.5) * 6) / 3) % 2 === 0; v.set(x, y, z, band ? 0xf08a22 : 0xeaf0fa); } }
+  v.set(L, 0, 0, 0xffd166); return v;
+}
+function botBasket(n) {                                                                                               // the ore basket: wicker box on the back, ore piles up with the cargo
+  const v = new Vox(), L = new Vox(), { CX, CY, CZ, RX } = BOT, x0 = CX - RX - 6, y0 = CY - 1, z0 = CZ - 5;
+  v.hollow(x0, y0, z0 + 1, x0 + 5, y0 + 6, z0 + 9, 0x8a5a2a); for (let y = y0 + 1; y <= y0 + 5; y += 2) for (let z = z0 + 1; z <= z0 + 9; z++) if (z % 2) v.set(x0, y, z, 0xb4803f);
+  v.box(x0, y0 + 6, z0 + 1, x0 + 5, y0 + 6, z0 + 9, STEEL); v.box(x0 + 1, y0 + 1, z0 + 2, x0 + 4, y0 + 5, z0 + 8, 0x3a2a1c);
+  for (let i = 0; i < n; i++) { const col = i % 5, row = (i / 5) | 0, x = x0 + 1 + row * 2, z = z0 + 2 + col * 1.4 | 0, y = y0 + 5 + (i % 3 === 0 ? 1 : 0), c = i % 2 ? 0x0d8ce6 : 0xf08c05; L.box(x, y, z, x + 1, y + 1 + (i % 2) + 1, z + 1, c); L.set(x, y + 3, z, 0x66d9ff); }
+  return [v, L];
+}
+function pirateVox(armour) {
+  const v = new Vox(), L = new Vox(), R = 0x8a2230, R2 = 0x5c1626;
+  v.box(0, 1, 0, 9, 3, 6, R); v.box(10, 1, 1, 12, 3, 5, R2); v.box(13, 2, 2, 14, 2, 4, R2); v.box(2, 4, 2, 6, 5, 4, R2);
+  v.box(2, 2, -3, 6, 2, -1, R2); v.box(2, 2, 7, 6, 2, 9, R2); v.box(-2, 1, 1, -1, 3, 2, 0x39384a); v.box(-2, 1, 4, -1, 3, 5, 0x39384a);
+  v.box(4, 6, 3, 4, 11, 3, 0x6a5a4a); v.box(5, 9, 3, 8, 11, 3, 0x161824);                                              // mast and flag
+  L.box(11, 2, 1, 11, 3, 2, 0xffd166); L.box(11, 2, 4, 11, 3, 5, 0xffd166); L.set(5, 10, 3, 0xffffff); L.set(7, 10, 3, 0xffffff); L.box(-3, 2, 1, -3, 2, 2, 0xff7a40); L.box(-3, 2, 4, -3, 2, 5, 0xff7a40);
+  if (armour) { v.box(1, 4, 0, 9, 4, 6, 0xdfe6f5); v.box(10, 4, 1, 12, 4, 5, 0xdfe6f5); v.box(2, 2, -3, 6, 3, -3, 0xdfe6f5); v.box(2, 2, 9, 6, 3, 9, 0xdfe6f5); }
+  return [v, L];
+}
+function turretVox(up) {
+  const v = new Vox(), h = new Vox(), L = new Vox();
+  v.box(0, 0, 0, 7, 2, 7, 0x6a7a9a); v.box(1, 3, 1, 6, 3, 6, 0x4a5878); v.box(0, 0, 0, 7, 0, 0, up ? 0xffd166 : 0x39e75f); v.box(0, 0, 7, 7, 0, 7, up ? 0xffd166 : 0x39e75f);
+  h.box(0, 0, 0, 5, 3, 5, 0x1fb8b0); h.box(1, 4, 1, 4, 4, 4, 0x12a6a8); h.box(6, 1, 2, 12, 2, 3, 0x2a3050); h.box(13, 1, 2, 13, 2, 3, up ? 0xffd166 : 0xffffff); if (up) h.box(0, 0, 0, 5, 0, 0, 0xffd166);
+  L.box(5, 3, 2, 5, 3, 3, up ? 0xffd166 : 0x66ff88);
+  return [v, h, L];
+}
+function domeVox() {
+  const v = new Vox(), L = new Vox(), r = 13;
+  for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) for (let y = 0; y <= r; y++) { const d = Math.hypot(x, y, z); if (d <= r + 0.3 && d > r - 2) v.set(x, y, z, y % 5 === 4 ? 0x8a96b8 : ((x * 3 + z) % 9 === 0 ? 0xaab6d4 : 0xdfe6f5)); }
+  for (let a = 0; a < 6.28; a += 0.5) for (let y = 3; y < 8; y += 2) L.set(Math.round(Math.cos(a) * 12.2), y, Math.round(Math.sin(a) * 12.2), 0xffe39a);
+  v.box(-3, 0, r, 3, 5, r + 3, 0x7885a8); L.box(-1, 1, r + 3, 1, 3, r + 3, 0xffe39a);
+  for (const [x, z] of [[-17, 0], [17, 2], [0, -17]]) { v.box(x, 0, z, x, 9, z, 0x7885a8); L.box(x - 1, 10, z - 1, x + 1, 11, z + 1, 0xfff2c0); }
+  v.box(0, r + 1, 0, 0, r + 9, 0, 0x7885a8); L.box(-1, r + 10, -1, 1, r + 12, 1, 0xff7a66);
+  return [v, L];
+}
+function crystalVox(c1, c2, h) { const v = new Vox(); for (let y = 0; y < h; y++) { const w = Math.max(0, Math.round((h - y) / 4)); v.box(-w, y, -w, w, y, w, y % 3 === 0 ? c2 : c1); } v.box(3, 0, 1, 3, 3, 1, c1); v.box(-3, 0, -2, -3, 2, -2, c2); return v; }
+
+/* ---------- the view ---------- */
+export function createView(canvas, opts = {}) {
+  const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.98;
+  const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x2a2250, 0.03);
+  const cam = new THREE.PerspectiveCamera(46, 2, 0.1, 400);
+  let rot = false, sw = 2, sh = 1; const BASE = opts.base || { x: 320, y: 200 }, follow = { x: 0, z: 0 };
+  const pos = (x, y, h = 0) => rot ? new THREE.Vector3(-(y - FH / 2) * U, h, (x - FW / 2) * U) : new THREE.Vector3((x - FW / 2) * U, h, (y - FH / 2) * U);
+  const glow = (x, y, z, color, size, op, parent = scene) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.position.set(x, y, z); s.scale.set(size, size, 1); parent.add(s); return s; };
+
+  scene.add(new THREE.HemisphereLight(0x7a6cc8, 0x9a6244, 0.55));
+  const sun = new THREE.DirectionalLight(0xffd2a0, 2.5); sun.position.set(-4.5, 9, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; scene.add(sun, sun.target);
+  const rimL = new THREE.DirectionalLight(0x6fe6ff, 1.0); rimL.position.set(6, 4, -8); scene.add(rimL);
+
+  /* sky */
+  const bg = new THREE.TextureLoader().load('art/space-backdrop.webp'); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bg;
+  const planetG = new THREE.Group(); scene.add(planetG);
+  { const pc = document.createElement('canvas'); pc.width = 512; pc.height = 256; const g = pc.getContext('2d'), bands = ['#e8a36a', '#d9784f', '#f2c58b', '#c25a55', '#e9b07a', '#b8486a', '#f0c9a0'];
+    bands.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * 256 / bands.length, 512, 256 / bands.length + 1); });
+    for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(${hash(i, 1) > 0.5 ? '255,236,200' : '120,40,70'},${0.12 + hash(i, 2) * 0.2})`; g.beginPath(); g.ellipse(hash(i, 3) * 512, hash(i, 4) * 256, 18 + hash(i, 5) * 60, 3 + hash(i, 6) * 7, 0, 0, 7); g.fill(); }
+    const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace;
+    const pl = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshLambertMaterial({ map: pt, emissive: 0x401a20, emissiveMap: pt, fog: false })); pl.rotation.z = 0.0; planetG.add(pl);
+    const atm = new THREE.Mesh(new THREE.SphereGeometry(1.07, 32, 24), new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      vertexShader: 'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 n;void main(){float a=pow(clamp(.62-dot(n,vec3(0.,0.,1.)),0.,1.),2.2);gl_FragColor=vec4(1.,.55,.3,1.)*a*1.6;}' })); planetG.add(atm);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.65, 80), new THREE.MeshBasicMaterial({ color: 0xffd9b0, transparent: true, opacity: 0.4, side: THREE.DoubleSide, fog: false, depthWrite: false })); ring.rotation.set(1.35, 0.0, 0.12); planetG.add(ring);
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshLambertMaterial({ color: 0xb9c6e8, emissive: 0x1a2038, fog: false })); moon.position.set(-0.9, 0.55, 0.3); moon.scale.setScalar(0.16); planetG.add(moon);
+    const sp = []; for (let i = 0; i < 260; i++) { const a = hash(i, 9) * 6.283, e = 0.03 + hash(i, 8) * 0.9, r = 120; sp.push(Math.cos(a) * r * Math.cos(e), Math.sin(e) * r * 0.9 + 4, -Math.abs(Math.sin(a)) * r * Math.cos(e) - 20); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 }))); }
+
+  /* ground: blocky terrain, flat under the field, hills and craters beyond */
+  { const C = 0.3, NX = 130, NZ = 150, X0 = -65, Z0 = -112;
+    const flat = (x, z) => { const t = Math.min(1, Math.max(0, Math.max(Math.abs(x) / 7.4, Math.abs(z) / 7.2) - 1) / 1.1); return t * t; };
+    const hh = (ix, iz) => { const x = (X0 + ix) * C, z = (Z0 + iz) * C, f = flat(x, z); let h = (vnoise(x * 0.22, z * 0.22, 3) * 2.4 + vnoise(x * 0.6, z * 0.6, 4) * 0.9 + vnoise(x * 0.07, z * 0.07, 5) * 4) * f;
+      for (const [cx, cz, cr] of [[-10, -4, 2.2], [11, -7, 2.6], [-14, -12, 4.2], [8, -17, 4.8], [16, -9, 2.8], [-4, -21, 4.6], [-12, 6, 2.4]]) { const d = Math.hypot(x - cx, z - cz) / cr; if (d < 1.5) h += d < 0.95 ? -2 * (1 - d * d) : 1.3 * Math.exp(-((d - 1.1) ** 2) * 18); }
+      const far = Math.min(1, Math.max(0, (-z - 11) / 14)); h += far * (vnoise(x * 0.09, z * 0.09, 9) * 2.6 + vnoise(x * 0.25, z * 0.25, 10) * 0.8) + Math.max(0, -z - 20) * 0.2;
+      return Math.max(-3, Math.round(h * 1.0)); };
+    const ground = new Vox(), ore = new Vox(), cols = [0x5e3646, 0x84503a, 0xa06a46], dark = 0x3a2234;
+    const veins = new Set(); for (const p of [[[-7.4, 2.6], [-6, 4], [-4.2, 4.4]], [[6.4, 4.6], [7.4, 3], [8.4, 1]], [[-8, -2], [-9, -5]], [[9, -4], [8, -6.5]], [[-2, -3.4], [0, -2.6], [2.4, -3.2], [4.4, -2.4]], [[-5, 1.8], [-3, 2.8], [-0.6, 2.4], [1.6, 3.4]], [[2, 0.4], [4.2, 0.9], [6.6, 0.2]], [[-6.5, -3.2], [-4.2, -2.2], [-2.8, -0.2]]]) for (let i = 0; i < p.length - 1; i++) for (let t = 0; t < 1; t += 0.08) { const ix = Math.round((p[i][0] + (p[i + 1][0] - p[i][0]) * t) / C) - X0, iz = Math.round((p[i][1] + (p[i + 1][1] - p[i][1]) * t) / C) - Z0; veins.add(ix + ',' + iz); veins.add((ix + 1) + ',' + iz); }
+    for (let ix = 0; ix < NX; ix++) for (let iz = 0; iz < NZ; iz++) { const h = hh(ix, iz), top = cols[Math.min(2, Math.floor((vnoise(ix * 0.05, iz * 0.05, 2) * 0.75 + vnoise(ix * 0.16, iz * 0.16, 6) * 0.35) * 2.2))]; for (let y = h - 2; y <= h; y++) ground.set(ix, y, iz, y === h ? top : dark);
+      if (veins.has(ix + ',' + iz) && h <= 1) { ground.clear(ix, h, iz); ore.set(ix, h, iz, hash(ix, iz, 5) > 0.45 ? 0x0d8ce6 : 0xf08c05); } }
+    const gm = solid(ground, C, 11, 0.025); gm.position.set(X0 * C, -C, Z0 * C); scene.add(gm); const om = lit(ore, C, 12); om.position.copy(gm.position); scene.add(om);
+    const crs = new Vox(); const crystal = (x, z, h, a, b) => { const bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); for (let y = 0; y < h; y++) { const w = Math.max(0, Math.round((h - y) / 4)); crs.box(bx - w, y, bz - w, bx + w, y, bz + w, y % 3 === 0 ? b : a); } };
+    crystal(-8.4, 4.8, 18, 0x0d8ce6, 0x66d9ff); crystal(-7.7, 5.1, 10, 0x0a74d0, 0x4cc8ff); crystal(8.6, 5.2, 14, 0xf08c05, 0xffd24d); crystal(9.3, 4.8, 8, 0xe07a00, 0xffc030);
+    scene.add(lit(crs, 0.1, 22)); glow(-8.3, 0.9, 4.9, 0x1fb8e8, 3, 0.4); glow(8.7, 0.7, 5.2, 0xe89a20, 2.6, 0.3); }
+
+  { const bo = new Vox(); for (let i = 0; i < 90; i++) { const x = (hash(i, 31) - 0.5) * 17, z = (hash(i, 32) - 0.5) * 14; if (Math.abs(x) < 2.6 && Math.abs(z) < 2.2) continue; const sz = 1 + ((hash(i, 33) * 2) | 0), bx = Math.round(x / 0.1), bz = Math.round(z / 0.1); bo.box(bx, 0, bz, bx + sz, sz - 1 + (hash(i, 34) > 0.6 ? 1 : 0), bz + sz, [0x7a5a6a, 0x946a5a, 0x6a4c60][i % 3]); } const bm = solid(bo, 0.1, 21, 0.09); bm.castShadow = false; scene.add(bm); }
+  /* home base, turrets, ore, pirates, the bot: groups made on demand */
+  const baseG = new THREE.Group(); { const [v, L] = domeVox(); baseG.add(solid(v, 0.12, 81, 0.03), lit(L, 0.12, 82)); baseG.scale.setScalar(0.62); glow(0, 0.9, 1.4, 0xffe6a0, 2.4, 0.45, baseG); scene.add(baseG); }
+  const baseLight = new THREE.PointLight(0xffd9a0, 2.6, 6); scene.add(baseLight);
+  const oreInst = [0, 1, 2].map((i) => [crystalVox(0x0d8ce6, 0x66d9ff, 6 + i * 3), crystalVox(0xf08c05, 0xffd24d, 6 + i * 3)].map((v) => { const m = new THREE.InstancedMesh(v.geometry(THREE, { size: 0.05, jitter: 0, seed: 3, center: 'bottom' }), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 24); m.frustumCulled = false; m.count = 0; scene.add(m); return m; }));
+  const oreDummy = new THREE.Object3D(), oreCount = [0, 0, 0, 0, 0, 0];
+  const pirMap = new Map(), turMap = new Map();
+  const mats = { pirate: null };
+  const mk = (parts, size, seed) => { const g = new THREE.Group(); for (const [v, kind] of parts) { const m = kind === 'lit' ? lit(v, size, seed) : solid(v, size, seed); g.add(m); } return g; };
+
+  /* the bot */
+  const bot = (() => {
+    const { S, CX, CY, CZ, RX, SC } = BOT, root = new THREE.Group(), body = new THREE.Group(), OFF = new THREE.Vector3(-CX * S, 0, -CZ * S);
+    const bm = solid(botBody(), S, 5, 0.03); bm.position.copy(OFF); body.add(bm); root.add(body);
+    const legs = [[-5, -5], [5, -5], [-5, 5], [5, 5]].map(([dx, dz]) => { const p = new THREE.Group(), lm = solid(botLeg(), S, 7, 0.02); lm.position.set(-2 * S, -4 * S, -2 * S); p.add(lm); p.position.set((dx) * S, 4 * S, dz * S); root.add(p); return p; });
+    const arm = new THREE.Group(), dm = solid(botDrill(), S, 9, 0.02); dm.position.set(0, -0.5 * S, -0.5 * S); arm.add(dm); arm.position.set((CX + 8 - CX) * S, (CY - 5 + 0.5) * S, (BOT.RZ + 3.2) * S); body.add(arm);
+    const tip = new THREE.Object3D(); tip.position.set(13 * S, 0, 0); arm.add(tip);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2 * S, 2 * S, 2.4 * S), new THREE.MeshBasicMaterial({ color: 0xfffbe0, toneMapped: false })); lamp.position.set(9.2 * S, (CY + BOT.RY) * S, 0); body.add(lamp);
+    const lampGlow = glow(lamp.position.x, lamp.position.y, 0, 0xfff0c0, 0.5, 0.5, body);
+    // the face: ring, dark backing, one big eye, two metal lids
+    const eye = new THREE.Group(), ex = (RX - 0.1) * S, ey = (CY + 1.5) * S, ER = 4.5 * S; body.add(eye);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(5.5 * S, 0.9 * S, 10, 36), new THREE.MeshStandardMaterial({ color: 0xe8d6a0, roughness: 0.4, metalness: 0.3 })); ring.rotation.y = Math.PI / 2; ring.position.set(ex - 0.7 * S, ey, 0); eye.add(ring);
+    const back = new THREE.Mesh(new THREE.CircleGeometry(5.6 * S, 28), new THREE.MeshBasicMaterial({ color: 0x072636 })); back.rotation.y = Math.PI / 2; back.position.set((RX - 4.6) * S, ey, 0); eye.add(back);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(ER, 24, 18), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xc8d4e0 })); ball.position.set((RX - 3.6) * S, ey, 0); eye.add(ball);
+    const flat = (r, col, off) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: col })); m.userData.off = off; eye.add(m); return m; };
+    const iris = flat(ER * 0.6, 0x7fd4ff, 1.03), pupil = flat(ER * 0.3, 0x000000, 1.06);       // iris light blue, pupil black, both laid on the white ball
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(5.0 * S, 24), new THREE.MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.1, depthWrite: false })); glass.rotation.y = Math.PI / 2; glass.position.set((RX + 1.0) * S, ey, 0); eye.add(glass);
+    // two half shells in front of the ball, in the body's colour: they only cover from above (upper) and from below (lower)
+    const lidMat = new THREE.MeshLambertMaterial({ color: 0x1cc9c2, emissive: 0x0a4a50, side: THREE.DoubleSide });
+    const mkLid = (down) => { const pv = new THREE.Group(); pv.position.copy(ball.position); const m = new THREE.Mesh(new THREE.SphereGeometry(ER * 1.1, 24, 10, 0, 6.2832, 0, 1.5708), lidMat); if (down) m.rotation.x = Math.PI; pv.add(m); eye.add(pv); pv.userData.m = m; return pv; };
+    const lidU = mkLid(false), lidL = mkLid(true);
+    const setLids = (cu, cl, tilt) => { lidU.userData.m.position.y = ER * (1 - 2 * cu); lidU.visible = cu > 0.01; lidU.rotation.x = tilt; lidL.userData.m.position.y = -ER * (1 - 2 * cl); lidL.visible = cl > 0.01; };
+    setLids(0, 0, 0);
+    const lampL = new THREE.Object3D(); body.add(lampL);
+    const ore = new THREE.Group(); body.add(ore); let oreN = -1;
+    const setOre = (n) => { if (n === oreN) return; oreN = n; ore.clear(); const [v, L] = botBasket(n); const a = solid(v, S, 6, 0.04), b = lit(L, S, 6); [a, b].forEach((m) => { m.position.copy(OFF); ore.add(m); }); };
+    setOre(0);
+    root.scale.setScalar(SC); scene.add(root);
+    return { root, body, legs, arm, tip, eye, setLids, iris, pupil, ball, setOre, lampL, lamp, ER, OFF, ex, ey, S };
+  })();
+  const mkSign = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 96; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false })); sp.scale.set(0.55, 0.55, 1); sp.visible = false; sp.renderOrder = 9; scene.add(sp); return sp; };
+  const inkText = (g, txt, x, y, size, col) => { g.font = `700 ${size}px Chakra, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#06101f'; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); };
+  const signs = (() => { const zzz = mkSign((g) => { inkText(g, 'Z', 26, 66, 44, '#9fb0ff'); inkText(g, 'z', 52, 44, 36, '#b9c6ff'); inkText(g, 'z', 74, 24, 28, '#d6defe'); }),
+    bang = mkSign((g) => { g.fillStyle = '#ff4a3a'; g.strokeStyle = '#06101f'; g.lineWidth = 7; g.beginPath(); g.arc(48, 48, 34, 0, 7); g.fill(); g.stroke(); inkText(g, '!', 48, 50, 56, '#ffffff'); }),
+    drop = mkSign((g) => { g.fillStyle = '#6fd8ff'; g.strokeStyle = '#06101f'; g.lineWidth = 7; g.beginPath(); g.moveTo(48, 10); g.bezierCurveTo(78, 46, 76, 80, 48, 84); g.bezierCurveTo(20, 80, 18, 46, 48, 10); g.fill(); g.stroke(); g.fillStyle = '#ffffffcc'; g.beginPath(); g.ellipse(38, 56, 5, 10, 0.4, 0, 7); g.fill(); });
+    return (mood, T) => { const p = bot.root.position, bob = Math.sin(T * 5) * 0.04; zzz.visible = mood === 'tired'; bang.visible = mood === 'scared'; drop.visible = mood === 'scared';
+      zzz.position.set(p.x + 0.55, p.y + 2.05 + bob + (Math.sin(T * 1.5) * 0.06), p.z); bang.position.set(p.x - 0.25, p.y + 2.15 + bob, p.z); drop.position.set(p.x + 0.5, p.y + 1.75 - ((T * 1.4) % 1) * 0.25, p.z); drop.material.opacity = 1 - ((T * 1.4) % 1) * 0.6; }; })();
+  const dust = []; for (let i = 0; i < 10; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, opacity: 0, depthWrite: false, color: 0xe6c3a8 })); m.visible = false; scene.add(m); dust.push({ m, t: 9, v: new THREE.Vector3() }); }
+  const sparks = new THREE.Group(); { const sp = new Vox(); for (let i = 0; i < 14; i++) { const a = hash(i, 61) * 6.283, r = 1 + hash(i, 62) * 4; sp.set(Math.round(Math.cos(a) * r), Math.round(hash(i, 63) * 6), Math.round(Math.sin(a) * r), [0xffcf5a, 0xf08c05, 0x66d9ff][i % 3]); } sparks.add(lit(sp, 0.035, 64)); sparks.visible = false; scene.add(sparks); }
+
+  /* camera framing: low enough to see the horizon and the planet, high enough to read the whole field */
+  function frame() {
+    const asp = sw / sh;
+    if (rot) { cam.fov = 68; cam.position.set(0, 6.8, 12.2 + follow.z); cam.lookAt(0, -0.4, follow.z); planetG.position.set(3, 11.5, -52); planetG.scale.setScalar(6.0); }
+    else { cam.fov = 50; cam.position.set(follow.x, 2.8, 8.4 * Math.min(1, 2.1 / asp) + 0.3); cam.lookAt(follow.x, 1.55, 0); planetG.position.set(9, 13.2, -52); planetG.scale.setScalar(6.2); }
+    cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  }
+  let fx0 = 0, fz0 = 0, dprIn = 1, ql = 0, ovS = null, ovC = null; const tmp = new THREE.Vector3(), tmpV = new THREE.Vector3();
+  const view = {
+    get rot() { return rot; },
+    resize(w, h, dpr, r) { sw = w; sh = h; rot = r; dprIn = dpr; this.setQuality(ql); },
+    get quality() { return ql; },
+    setQuality(n) { ql = n; sun.castShadow = n < 1; R.setPixelRatio(Math.min(dprIn, [1.75, 1.25, 1, 0.75][n])); R.setSize(sw, sh, false); frame(); },
+    project(x, y, hgt = 0) { tmp.copy(pos(x, y, hgt)).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
+    pxPerUnit() { const a = this.project(FW / 2, FH / 2), b = this.project(FW / 2 + 40, FH / 2); return Math.max(0.4, Math.hypot(a[0] - b[0], a[1] - b[1]) / 40); },
+    botScreen() { const p = bot.root.position, v = new THREE.Vector3(p.x, p.y + 0.6, p.z).project(cam); return [(v.x + 1) / 2 * sw, (1 - v.y) / 2 * sh]; },
+    lampScreen() { bot.lamp.getWorldPosition(tmp); tmp.project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
+    tipScreen() { bot.tip.getWorldPosition(tmp); tmp.project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
+    setOverlay(sc, c) { ovS = sc; ovC = c; }, overlayOn: false,
+    headScreen() { const q = bot.root.position; tmp.set(q.x, q.y + 3.0 * (BOT.SC / 0.85) * 0.95, q.z).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
+    render() { R.render(scene, cam); if (ovS && this.overlayOn) { R.autoClear = false; R.clearDepth(); R.render(ovS, ovC); R.autoClear = true; } },
+    dispose() { R.dispose(); },
+  };
+
+  /* ---------- per frame ---------- */
+  const st = { x: null, z: 0, yaw: 0, ph: 0, mine: 0, spin: 0, blink: 3, blinkT: 0, a: 0.3, c: 0.2, pup: 0.28, hurt: 0, last: 0, speed: 0, look: new THREE.Vector3(1, 0, 0), dustT: 0, cargo: -1 };
+  const smooth = (cur, to, dt, k) => cur + (to - cur) * (1 - Math.exp(-k * dt));
+  view.mood = 'happy';
+  view.update = function (w, dt, now, running) {
+    const d = w.drone, T = now / 1000, act = running ? d.act : 'IDLE';
+    // -- ore: six instanced meshes (size class x colour)
+    oreCount.fill(0);
+    for (const o of w.ore) { const cls = o.amt < 27 ? 0 : o.amt < 36 ? 1 : 2, col = ((o.x * 7 + o.y * 3) | 0) % 2, idx = cls * 2 + col, m = oreInst[cls][col], n = oreCount[idx]; if (n >= 24) continue; oreCount[idx]++;
+      if (rot) oreDummy.position.set(-(o.y - FH / 2) * U, 0.02 + Math.sin(T * 1.2 + o.x) * 0.015, (o.x - FW / 2) * U); else oreDummy.position.set((o.x - FW / 2) * U, 0.02 + Math.sin(T * 1.2 + o.x) * 0.015, (o.y - FH / 2) * U);
+      oreDummy.rotation.y = o.x; oreDummy.scale.setScalar(0.7 + o.amt / 60); oreDummy.updateMatrix(); m.setMatrixAt(n, oreDummy.matrix); }
+    for (let c = 0; c < 3; c++) for (let k2 = 0; k2 < 2; k2++) { const m = oreInst[c][k2]; m.count = oreCount[c * 2 + k2]; m.instanceMatrix.needsUpdate = true; }
+    // -- pirates
+    const ps = new Set(w.pirates);
+    for (const p of w.pirates) { let g = pirMap.get(p); if (!g) { const [v, L] = pirateVox(p.armour); g = mk([[v], [L, 'lit']], 0.1, 4); g.children.forEach((c) => c.position.set(-6 * 0.1, 0, -3 * 0.1)); const w2 = new THREE.Group(); w2.add(g); w2.userData.px = null; scene.add(w2); pirMap.set(p, w2); g = w2; }
+      const target = Math.hypot(p.x - d.x, p.y - d.y) < Math.hypot(p.x - BASE.x, p.y - BASE.y) - 10 ? d : BASE, tp = pos(target.x, target.y), pp = pos(p.x, p.y);
+      if (g.userData.px == null) { g.userData.px = pp.x; g.userData.pz = pp.z; }
+      g.userData.px = smooth(g.userData.px, pp.x, dt, 16); g.userData.pz = smooth(g.userData.pz, pp.z, dt, 16);
+      g.position.set(g.userData.px, 0.55 + Math.sin(T * 3 + p.x) * 0.06, g.userData.pz); const yaw = Math.atan2(-(tp.z - pp.z), tp.x - pp.x); g.rotation.y = smooth(g.rotation.y, g.rotation.y + wrap(yaw - g.rotation.y), dt, 8); g.rotation.z = Math.sin(T * 2 + p.y) * 0.05; g.scale.setScalar(p.armour ? 1.15 : 1); }
+    for (const [p, g] of pirMap) if (!ps.has(p)) { scene.remove(g); pirMap.delete(p); }
+    // -- turrets
+    const ts = new Set(w.turrets);
+    for (const t of w.turrets) { let g = turMap.get(t); if (!g || g.userData.up !== !!t.up) { if (g) scene.remove(g); const [v, h, L] = turretVox(!!t.up); g = new THREE.Group(); const base = solid(v, 0.09, 31); base.position.set(-3.5 * 0.09, 0, -3.5 * 0.09); const head = new THREE.Group(), hm = solid(h, 0.09, 32), hl = lit(L, 0.09, 33); hm.position.set(-2.5 * 0.09, 0, -2.5 * 0.09); hl.position.copy(hm.position); head.add(hm, hl); head.position.y = 0.3; g.add(base, head); g.userData = { up: !!t.up, head }; scene.add(g); turMap.set(t, g); const p = pos(t.x, t.y); g.position.set(p.x, 0, p.z); }
+      const tg = t.fire ? t.fire : (w.pirates.length ? w.pirates.reduce((a, b) => (Math.hypot(a.x - t.x, a.y - t.y) < Math.hypot(b.x - t.x, b.y - t.y) ? a : b)) : null);
+      if (tg) { const a = pos(t.x, t.y), b = pos(tg.x, tg.y), yaw = Math.atan2(-(b.z - a.z), b.x - a.x), hd = g.userData.head; hd.rotation.y = hd.rotation.y + wrap(yaw - hd.rotation.y) * (1 - Math.exp(-10 * dt)); } }
+    for (const [t, g] of turMap) if (!ts.has(t)) { scene.remove(g); turMap.delete(t); }
+    // -- base
+    const bp = pos(BASE.x, BASE.y); baseG.position.set(bp.x, 0.0, bp.z - 0.95); baseLight.position.set(bp.x, 1.2, bp.z + 1.2);
+    // -- the bot
+    const dp = pos(d.x, d.y);
+    if (st.x == null) { st.x = dp.x; st.z = dp.z; }
+    const px = st.x, pz = st.z; st.x = smooth(st.x, dp.x, dt, 14); st.z = smooth(st.z, dp.z, dt, 14);
+    const mv = Math.hypot(st.x - px, st.z - pz) / Math.max(dt, 1e-3); st.speed = smooth(st.speed, mv, dt, 10);
+    const moving = st.speed > 0.35;
+    // what he is dealing with
+    let target = null;
+    if (act === 'MINE') { let best = 1e9; for (const o of w.ore) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < best) { best = q; target = o; } } if (best > 30) target = null; }
+    else if (act === 'SHOOT') { let best = 1e9; for (const p of w.pirates) { const q = Math.hypot(p.x - d.x, p.y - d.y); if (q < best) { best = q; target = p; } } }
+    else if (act === 'SELL' || act === 'REPAIR' || act === 'FLEE' || act === 'BUILD' || act === 'UPGRADE') target = { x: BASE.x, y: BASE.y };
+    const camAng = Math.atan2(-(cam.position.z - st.z), cam.position.x - st.x);
+    let heading = st.yaw; const working = target && Math.hypot(target.x - d.x, target.y - d.y) < (act === 'SHOOT' ? 120 : 34);
+    if (moving) heading = Math.atan2(-(st.z - pz), st.x - px); else if (working) { const tp = pos(target.x, target.y); heading = Math.atan2(-(tp.z - st.z), tp.x - st.x); }
+    const wantYaw = heading + Math.max(-1.5, Math.min(1.5, wrap(camAng - heading))) * (working ? 0.85 : 0.8);
+    st.yaw = view.forceYaw != null ? view.forceYaw : st.yaw + wrap(wantYaw - st.yaw) * (1 - Math.exp(-7 * dt));
+    st.mine = smooth(st.mine, act === 'MINE' && working && !moving ? 1 : 0, dt, 8);
+    const R_ = bot.root; R_.position.set(st.x, 0.04, st.z); R_.position.x -= Math.cos(st.yaw) * 0.0; R_.rotation.y = st.yaw;
+    st.ph += dt * (moving ? 11 : 0) * Math.min(1.4, 0.6 + st.speed * 0.25);
+    const wob = moving ? 1 : 0.0; bot.body.rotation.z = smooth(bot.body.rotation.z, Math.sin(st.ph) * 0.09 * wob, dt, 18); bot.body.rotation.x = Math.sin(st.ph * 0.5) * 0.02 * wob;
+    bot.body.position.y = (moving ? Math.abs(Math.sin(st.ph)) * 0.05 : Math.sin(T * 2) * 0.012) + 0.0 + st.mine * Math.sin(T * 38) * 0.01;
+    bot.legs.forEach((l, i) => { const sgn = (i === 0 || i === 3) ? 1 : -1; l.rotation.z = moving ? Math.sin(st.ph) * 0.65 * sgn : smooth(l.rotation.z, 0, dt, 12); l.rotation.x = moving ? Math.cos(st.ph) * 0.18 * sgn : smooth(l.rotation.x, 0, dt, 12); });
+    st.spin += dt * (st.mine > 0.5 ? 16 : act === 'SHOOT' ? 5 : moving ? 2 : 0.6); bot.arm.rotation.x = st.spin; bot.arm.rotation.z = -0.05 - st.mine * 0.12;
+    bot.setOre(Math.max(0, Math.min(10, Math.round(d.cargo * 10 / (opts.cap || 10)))));
+    // the face: mood = what he is doing and how he is
+    const hurt = d.hull < 40, mood = view.forceMood || (act === 'FLEE' || hurt ? 'scared' : act === 'SHOOT' ? 'fierce' : act === 'IDLE' ? 'tired' : 'happy'), M = { happy: [0, 0.25, 0, 1], fierce: [0.35, 0, 0.5, 1], scared: [0, 0, 0, 0.4], tired: [0.55, 0, 0, 1] }[mood]; view.mood = mood;
+    st.a = smooth(st.a, M[0], dt, 12); st.c = smooth(st.c, M[1], dt, 12); st.tilt = smooth(st.tilt || 0, M[2], dt, 12); st.pup = smooth(st.pup, M[3], dt, 12);
+    st.blink -= dt; if (st.blink < 0) { st.blinkT = 0.17; st.blink = 2.2 + Math.random() * 3.4; } st.blinkT = Math.max(0, st.blinkT - dt);
+    const bl = st.blinkT > 0 ? Math.sin((1 - st.blinkT / 0.17) * Math.PI) : 0;
+    bot.setLids(Math.min(1.15, st.a + bl * 1.1), st.c, st.tilt);
+    const trem = mood === 'scared' ? Math.sin(T * 70) * 0.012 : 0; bot.eye.position.z = trem; bot.eye.position.y = mood === 'scared' ? Math.sin(T * 83) * 0.006 : 0;
+    const lampCol = mood === 'fierce' ? 0xff3a2a : 0xfffbe0; if (bot.lamp.material.color.getHex() !== lampCol) bot.lamp.material.color.setHex(lampCol);
+    signs(mood, T);
+    // where he looks: at the thing he works on, with a pull toward the camera
+    const lookW = new THREE.Vector3(Math.cos(camAng), 0.1, -Math.sin(camAng)); if (target) { const tp = pos(target.x, target.y); lookW.lerp(new THREE.Vector3(tp.x - st.x, -0.1, tp.z - st.z).normalize(), 0.5); }
+    const c = Math.cos(-st.yaw), s = Math.sin(-st.yaw); let lx = lookW.x * c + lookW.z * s, lz = -lookW.x * s + lookW.z * c; const L = new THREE.Vector3(Math.max(0.7, lx), lookW.y * 0.5, lz * 0.7).normalize(); st.look.lerp(L, 1 - Math.exp(-9 * dt));
+    const bc = bot.ball.position, ER = bot.ER;
+    for (const m of [bot.iris, bot.pupil]) { m.position.copy(bc).addScaledVector(st.look, ER * m.userData.off); m.quaternion.setFromUnitVectors(Z_AXIS, st.look); }
+    bot.pupil.scale.setScalar(st.pup);
+    // dust behind his feet while he walks
+    st.dustT -= dt; if (moving && st.dustT <= 0) { st.dustT = 0.09; const dd = dust.find((x) => x.t > 0.6); if (dd) { dd.t = 0; dd.m.visible = true; dd.m.position.set(st.x - Math.cos(st.yaw) * 0.5 * 1, 0.12, st.z + Math.sin(st.yaw) * 0.5); dd.v.set(-Math.cos(st.yaw) * 0.25 + (Math.random() - 0.5) * 0.2, 0.3, Math.sin(st.yaw) * 0.25 + (Math.random() - 0.5) * 0.2); } }
+    for (const dd of dust) { if (dd.t > 0.6) { dd.m.visible = false; continue; } dd.t += dt; dd.m.position.addScaledVector(dd.v, dt); dd.m.material.opacity = 0.55 * (1 - dd.t / 0.6); dd.m.scale.setScalar(0.25 + dd.t * 0.9); }
+    // sparks at the drill tip while mining
+    sparks.visible = st.mine > 0.5; if (sparks.visible) { bot.tip.getWorldPosition(sparks.position); sparks.rotation.y += dt * 9; sparks.scale.setScalar(0.7 + Math.random() * 0.5); }
+    if (rot) follow.z += (Math.max(-2.2, Math.min(2.2, st.z * 0.4)) - follow.z) * (1 - Math.exp(-1.6 * dt)); else follow.x += (Math.max(-2.6, Math.min(2.6, st.x * 0.45)) - follow.x) * (1 - Math.exp(-1.6 * dt));
+    if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
+  };
+
+  /* ---------- pictures of his own cast, for the rule cards ---------- */
+  view.icons = function () {
+    const size = 128, rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 }), sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(30, 1, 0.1, 50), out = {}, buf = new Uint8Array(size * size * 4), cv2 = document.createElement('canvas'); cv2.width = cv2.height = size;
+    sc.add(new THREE.HemisphereLight(0xbfc8ff, 0x7a5a4a, 1.7)); const dl = new THREE.DirectionalLight(0xfff0d0, 2.6); dl.position.set(2, 3, 3); sc.add(dl);
+    const shot = (obj, yaw, dist, lift = 0.3) => { const g = new THREE.Group(); g.add(obj); sc.add(g); const bb = new THREE.Box3().setFromObject(g), ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); obj.position.sub(ctr); g.rotation.y = yaw; const dd = Math.max(sz.x, sz.y, sz.z) * dist; c2.position.set(0, dd * lift, dd); c2.lookAt(0, 0, 0);
+      const oc = R.getClearColor(new THREE.Color()), oa = R.getClearAlpha(); R.setClearColor(0x000000, 0); const ob = sc.background; sc.background = null; R.setRenderTarget(rt); R.clear(); R.render(sc, c2); R.setRenderTarget(null); R.setClearColor(oc, oa); sc.background = ob;
+      R.readRenderTargetPixels(rt, 0, 0, size, size, buf); const id = new ImageData(new Uint8ClampedArray(buf), size, size), t = document.createElement('canvas'); t.width = t.height = size; t.getContext('2d').putImageData(id, 0, 0); const f = cv2.getContext('2d'); f.clearRect(0, 0, size, size); f.save(); f.translate(0, size); f.scale(1, -1); f.drawImage(t, 0, 0); f.restore(); sc.remove(g); return cv2.toDataURL(); };
+    const botIcon = () => { const g = new THREE.Group(), body = bot.root.clone(true); body.scale.setScalar(1); body.position.set(0, 0, 0); body.rotation.y = 0; g.add(body); return g; };
+    out.drone = shot(botIcon(), -0.55, 2.2, 0.25);
+    { const [v, L] = pirateVox(false), g = mk([[v], [L, 'lit']], 0.1, 4); out.pirate = shot(g, 0.5, 2.0, 0.45); }
+    { const [v, h, L] = turretVox(false), g = new THREE.Group(); g.add(solid(v, 0.09, 31)); const hm = solid(h, 0.09, 32); hm.position.set(0, 0.3, 0); g.add(hm, lit(L, 0.09, 33)); out.turret = shot(g, 0.6, 2.2, 0.4); }
+    { const [v, L] = domeVox(), g = new THREE.Group(); g.add(solid(v, 0.12, 81), lit(L, 0.12, 82)); out.base = shot(g, 0.3, 2.0, 0.25); }
+    { const g = new THREE.Group(); const mA = new THREE.Mesh(oreInst[2][0].geometry, oreInst[2][0].material), mB = new THREE.Mesh(oreInst[1][1].geometry, oreInst[1][1].material); mB.position.x = 0.35; g.add(mA, mB); out.rock = shot(g, 0.4, 2.2, 0.5); }
+    rt.dispose(); return out;
+  };
+  view.stateText = () => ({ mood: view.mood, ore: bot.root ? 1 : 0 });
+  view.bot = bot; view.scene = scene; view.camera = cam; view.renderer = R;
+  return view;
+}

@@ -296,7 +296,7 @@ export class MenuModel {
 
   /** The match ended: the results screen, with what it scored. */
   _results(match) {
-    this.pendingScore = match.teamScore; this.lastWon = match.phase === Phase.Victory;
+    this.pendingScore = match.teamScore; this.lastWon = match.phase === Phase.Victory; this.pendingBonus = match.finalBonus || null;
     this._go(Screen.Results);
   }
 

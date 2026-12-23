@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {shake as camShake} from '../../camkit/camkit.js';
 import { Game, FLOORS, KINDS, MAX_HP, cutBy, segSeg } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady, need, have, needStump, warmGroup, setCompiler } from './monsters.js';
+import { MonsterView, ready as modelsReady, need, have, needStump, warmGroup, setCompiler, rimBoost } from './monsters.js';
 import { THEMES } from './zones.js';
 import { SmallView } from './small.js';
 import { SpiderView } from './spiders.js';
@@ -35,13 +35,25 @@ function viewFor(m, frame) {
     }
     gore.spray(new THREE.Vector3(0, -300, 0), new THREE.Vector3(0, 1, 0), 2, 0.1);
     const mark = null;
+    gore.warmDecals();
     // programs first (off the main thread), then two real frames with the copy in the scene so the shadow-pass programs build too
     const drop = () => requestAnimationFrame(() => requestAnimationFrame(() => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); }));
     try { (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).then(drop, drop); } catch { drop(); }
+    // and one whole cut on a throw-away copy far below the floor, a moment after it appears: the mesh split, the cap, the loose
+    // piece's skeleton and a batch of blood all run once here, so the first real cut finds them warm
+    setTimeout(() => {
+      try {
+        const v2 = new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, { ...m, id: -1000 - m.id }, frame, gore);
+        v2.root.position.set(0, -300, 0); v2.root.updateMatrixWorld(true);
+        v2.sever('lArm', null, new THREE.Vector3(0, 0, 1));
+        gore.spray(new THREE.Vector3(0, -300, 0), new THREE.Vector3(0, 1, 0), 260, 1);
+        setTimeout(() => { try { v2.dispose(); } catch { /* gone */ } }, 1500);
+      } catch (e) { console.warn('warm cut', e); }
+    }, 700);
   }
   return v;
 }
-import { Gore, Lens, loadBlood } from './fx.js';
+import { Gore, Lens, loadBlood, warmSplats } from './fx.js';
 import { Mic } from './mic.js';
 import * as audio from './audio.js';
 
@@ -464,7 +476,7 @@ const SCARES = {
 const SLAM = { moved: 'you-moved', heard: 'it-heard-you', reached: 'it-reached-you', spiders: 'they-got-on-you' };
 const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED YOU', spiders: 'THEY GOT ON YOU' };
 let squishT = 0;
-let baitNow = 0, lurchT = 0, goT = 0;
+let baitNow = 0, lurchT = 0, goT = 0, bossFlared = false;
 // the signal that you may cut again: a rising two-note chirp of its own
 let beepCtx = null;
 function goBeep() { audio.sfx('go_cue'); }   // a bright rising bell (severance/sfx/go_cue-1.mp3, audio/tools/make_dm_cues.py): never mistaken for the low falling freeze cue
@@ -480,6 +492,7 @@ function tough(dt) {
     const v = views.get(m.id);
     if (!v || v.dead || !v.root.visible) continue;
     if (!top || m.maxHp > top.maxHp) top = m;
+    if (d.boss) continue;   // a boss has the one big bar across the top, not a second one over its head
     _hp.copy(v.root.position); _hp.y += d.height + 0.3; _hp.project(camera);
     if (_hp.z > 1 || Math.abs(_hp.x) > 1.2) continue;
     const x = (_hp.x + 1) / 2 * W, y = (1 - _hp.y) / 2 * Hpx, w = Math.min(W * 0.26, Math.max(Math.min(W, Hpx) * 0.12, W * 0.16 * (1 - _hp.z) * 14)), k = Math.max(0, m.hp / m.maxHp), h = Math.max(5, w * 0.07);
@@ -487,7 +500,7 @@ function tough(dt) {
     g.fillStyle = k > 0.5 ? '#c9361f' : k > 0.25 ? '#d98a1a' : '#e8d21f'; g.fillRect(x - w / 2, y, w * k, h);
   }
   if (!top) return;
-  const u = Math.min(W, Hpx) / 100, boss = KINDS[top.kind].boss, bw = Math.min(W * (boss ? 0.7 : 0.5), 640), bh = u * (boss ? 2.6 : 1.9), bx = (W - bw) / 2, by = u * (boss ? 10 : 9);
+  const u = Math.min(W, Hpx) / 100, boss = KINDS[top.kind].boss, bw = Math.min(W * (boss ? 0.7 : 0.5), 640), bh = u * (boss ? 2.6 : 1.9), bx = (W - bw) / 2, by = u * (boss ? 10 : 9) + (W < Hpx ? u * 8 : 0);   // on a portrait phone the bar drops below the hearts and the pause button
   text(NAMES[top.kind] || top.kind.toUpperCase(), W / 2, by - u * 1.4, u * (boss ? 4.6 : 3.4), boss ? '#ff5a4a' : '#e8dcc0', W * 0.8);
   g.fillStyle = 'rgba(0,0,0,.78)'; g.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
   const k = Math.max(0, top.hp / top.maxHp);
@@ -498,6 +511,7 @@ function tough(dt) {
   g.strokeStyle = boss ? '#e0b26a' : '#8d8472'; g.lineWidth = 2; g.strokeRect(bx - 3, by - 3, bw + 6, bh + 6);
 }
 // red frame and a number while you must keep still, GO and a green frame the moment you may cut
+let greenSeen = store.get('greenSeen', false), greenT = 0;
 function signal(dt, hold, cutting, windowed) {
   const m = Math.min(W, Hpx);
   g.save();
@@ -517,6 +531,7 @@ function signal(dt, hold, cutting, windowed) {
     text('CUT NOW', W / 2, Hpx * 0.7, m * 0.05, '#e8ffe8', W * 0.9);
   } else if (cutting) {
     g.strokeStyle = 'rgba(90,255,120,.4)'; g.lineWidth = Math.max(4, m * 0.012) * 2; g.strokeRect(0, 0, W, Hpx);
+    if (!greenSeen) { greenT += dt; g.globalAlpha = Math.min(1, (3.2 - greenT) * 2); text('GREEN = SAFE TO CUT', W / 2, Hpx * 0.2, m * 0.05, '#c8ffd0', W * 0.9); g.globalAlpha = 1; if (greenT > 3.2) { greenSeen = true; store.set('greenSeen', true); } }   // said once, the first time the frame shows
     // while it is safe to swing in a fight that has holds in it, say so for the whole window
     if (windowed) { g.globalAlpha = 0.75 + 0.25 * Math.sin(T * 6); text('STRIKE', W / 2, Hpx * 0.9, m * 0.08, '#8dff9b', W * 0.5); }
   }
@@ -567,7 +582,7 @@ function onEvent(ev) {
       break;
     }
     case 'helped': announce('', 'Footsteps. Then a door unlocks ahead of you.', 3.4, '#d9cfb8'); audio.sfx('door'); break;
-    case 'wrong': if (ev.screamed) { audio.speak('I heard somebody...'); setTimeout(() => audio.sfx('laugh'), 1500); announce('', 'That is not help.', 2.6); } break;
+    case 'wrong': if (ev.screamed) { audio.speak('I heard somebody...'); setTimeout(() => audio.sfx('laugh'), 1500); announce('', 'That is not help.', 2.6, '#ffc2b0'); } break;
     case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump', ev.m); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
     case 'jump':
       if (KINDS[ev.m.kind].swarm) break;
@@ -727,12 +742,13 @@ function drawHud(dt) {
     if (state === 'play' && (ph === 'fight' || ph === 'dark') && !game.freeze?.on) weapons.hud(g, W, Hpx, u, game, mode);
   }
   if (banner) {
-    banner.t += dt;
+    const lettersUp = words.hit || words.key;   // the big 3D letters own the top of the screen: the line waits for them
+    if (!lettersUp) banner.t += dt;
     if (banner.t > banner.life) banner = null;
-    else {
+    else if (!lettersUp) {
       g.globalAlpha = Math.min(1, banner.t * 3, (banner.life - banner.t) * 2.5);
-      if (banner.big) text(banner.big, W / 2, Hpx * 0.3, u * 13, banner.color, W * 0.9);
-      if (banner.small) text(banner.small, W / 2, Hpx * (banner.big ? 0.3 : 0.84) + (banner.big ? u * 8 : 0), u * 5, banner.color, W * 0.92);
+      if (banner.big) text(banner.big, W / 2, Hpx * 0.2, u * 13, banner.color, W * 0.9);
+      if (banner.small) text(banner.small, W / 2, Hpx * (banner.big ? 0.2 : 0.91) + (banner.big ? u * 8 : 0), u * 5, banner.color, W * 0.92);
       g.globalAlpha = 1;
     }
   }
@@ -854,6 +870,11 @@ function tick(real, now) {
       v.update(m, camera, dt, game && game.enc);
       if (v.gone) { v.dispose(); views.delete(id); }
     }
+    // a boss coming in: its rim light flares, then settles, so a light seems to sweep over it
+    const boss = [...views.values()].some((v) => v.def?.boss && !v.dead && v.root.visible);
+    if (boss && !bossFlared) { bossFlared = true; rimBoost.value = 3.4; lens.bump(0.5); }
+    else if (!boss) bossFlared = false;
+    rimBoost.value += (1 - rimBoost.value) * (1 - Math.exp(-dt * 1.4));
     for (const v of bodies) v.update(null, camera, dt, null);
     if (eyes && eyes.group.visible) {
       eyes.t += dt;
@@ -922,7 +943,7 @@ function refresh() {
 }
 async function theRest() {
   const Z = world.zones;
-  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => gore.ready()), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
+  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
   refresh();
   audio.start();
   await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'infant', 'worm', 'crawler', 'hollow'])]);

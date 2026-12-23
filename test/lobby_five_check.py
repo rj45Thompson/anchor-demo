@@ -57,34 +57,7 @@ def shot(pg, name):
 
 
 def avatar(br):
-    for w, h in SIZES:
-        t = f'avatar {w}x{h}'
-        c, pg = phone(br, w, h)
-        hall(pg)
-        b = pg.locator('#hubAvatar')
-        ok(b.count() == 1 and b.is_visible(), f'{t}: the lobby has an AVATAR button')
-        if not b.count():
-            c.close(); continue
-        b.tap()
-        n = pg.evaluate("import('../void-titan/sim.js').then(s=>import('../void-titan/save.js').then(v=>s.ROSTER.filter(r=>!r.lock||v.save.data.unlocks.heroes).length))")
-        ok(pg.locator('#avPick button[data-ch]').count() == n and n > 10, f'{t}: the picker lists the {n} heroes you can use')
-        try:
-            pg.wait_for_function("[...document.querySelectorAll('#avPick button[data-ch] img')].filter(i=>i.naturalWidth>0).length>=%d" % n, timeout=90000)
-            ok(True, f'{t}: every hero has a portrait')
-        except Exception:
-            ok(False, f'{t}: every hero has a portrait')
-        shot(pg, f'avatar_picker_{w}x{h}')
-        pg.locator('#avPick button[data-ch="3"]').tap()
-        ok(not pg.locator('#avPick').is_visible(), f'{t}: picking closes the picker')
-        try:
-            pg.wait_for_function('__arcade.lobby.me.heroCh===3&&__arcade.lobby.me.hero&&__arcade.lobby.me.hero.group.parent', timeout=30000)
-            ok(True, f'{t}: the walking avatar is the picked hero at once')
-        except Exception:
-            ok(False, f'{t}: the walking avatar is the picked hero at once')
-        shot(pg, f'avatar_applied_{w}x{h}')
-        hall(pg)
-        ok(pg.evaluate('__arcade.lobby.me.heroCh') == 3, f'{t}: the pick is remembered after a reload')
-        c.close()
+    # the picker itself moved to the top bar's profile chip (arcade/tests/profile.py covers it); here only what goes over the wire
     # what the others see: the hello and a later change, on a stand-in lobby socket
     c, pg = phone(br)
     sent = []
@@ -97,8 +70,7 @@ def avatar(br):
     pg.route_web_socket(re.compile(r'.*/lobby/.*'), serve)
     hall(pg, 'arcade/?server=ws://127.0.0.1:9')
     pg.wait_for_function("__arcade.net==='online'", timeout=30000)
-    if pg.locator('#hubAvatar').count():
-        pg.locator('#hubAvatar').tap(); pg.locator('#avPick button[data-ch="7"]').tap(); pg.wait_for_timeout(800)
+    pg.locator('#lMe').tap(); pg.locator('#pfGrid button[data-ch="7"]').tap(); pg.locator('#pfGo').tap(); pg.wait_for_timeout(800)
     ok({'t': 'hero', 'ch': 7} in sent, "avatar: a pick while online is sent to the room server ({t:'hero'}, the message it already takes)")
     hall(pg, 'arcade/?server=ws://127.0.0.1:9')
     pg.wait_for_function("__arcade.net==='online'", timeout=30000)
@@ -264,9 +236,9 @@ def broken(br):
         t = f'broken {w}x{h}'
         c, pg = phone(br, w, h)
         hall(pg)
-        s = pg.evaluate("""import('../arcade/places.js').then(m=>{const all=m.PLACED,s=all.find(s=>s.cab.id==='starfighter');return {broken:!!s.cab.broken,front:s.front,others:all.filter(s=>s.cab.broken).map(s=>s.cab.id),side:all.filter(o=>!o.cab.broken&&o.z>=s.z).length}})""")
+        s = pg.evaluate("""import('../arcade/places.js').then(m=>{const all=m.PLACED,s=all.find(s=>s.cab.id==='starfighter');return {broken:!!s.cab.broken,front:s.front,others:all.filter(s=>s.cab.broken).map(s=>s.cab.id),side:all.filter(o=>!o.cab.broken&&o.x>=s.x).length}})""")
         ok(s['broken'] and s['others'] == ['starfighter'], f'{t}: Star Fighter alone is marked broken (Broke Astro Miner is not)')
-        ok(s['side'] == 0, f'{t}: its machine stands apart from the row, at the side by the door')
+        ok(s['side'] == 0, f'{t}: its machine is the last one of the street, in the back zone')
         ok(pg.evaluate("(__arcade.hall.screens.find(s=>s.id==='starfighter')||{}).dim===true"), f'{t}: its machine is dimmed')
         pg.evaluate(f"__arcade.lobby.place({s['front']['x']},{s['front']['z']},1.57)")
         pg.wait_for_function("__arcade.near==='starfighter'", timeout=10000)

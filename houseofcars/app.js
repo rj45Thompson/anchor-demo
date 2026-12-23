@@ -46,6 +46,7 @@ import { traction, bogRPM } from './traction.js';                               
 import { knowHTML, knownSpecsHTML } from './know.js';                                                   // UC-14: Know this car (know.js)                  // the page's own driver (UC-9.2): the sim's ghosts, and the page check's lap
 import { dragyHUD } from './dragstats.js';                                                  // UC-21: Dragy owners' runs (dragstats.js)
 import { ScoreBoard, HOUSE_NAME, checkName, checkEmail, ranked, qualifies, boardHTML, lastName, keepName, maskWords } from './scores.js';   // UC-25: the shared boards
+import { playerSims, rivalSims } from './strip_sims.js';                    // 12-23 the strip's sims, in a worker (sim_worker.js) or here
 import * as Replay from './drag_replay.js';                                 // UC-46: a drag run's inputs step by step, so a first place can be run again before its coffee (tools/verify_claim.mjs)
 import { mark, timed, ResolutionGovernor } from './perf.js';                                                   // UC-30: ?perf logs where the time goes
 import { batchStatic } from './batch.js';                                                  // GFX 11-08: a car's meshes drawn one draw per material (batch.js)
@@ -1879,13 +1880,53 @@ async function startDrag(entry, o = {}) {
   try { await startDragRun(entry, o); } catch (e) { console.error(e); showLoadFail(e, () => startDrag(entry, o)); }
 }
 function garageHTML(r, s) { return GAR && r.garage ? GAR.finish(r, s, dragResult(r, s)).html : ''; }
+// 12-23 the strip's pre-run sims (the player's best and house run, the rival's house run) cost 3.6 s of the page's thread at CPU x4: they run in a worker
+// (sim_worker.js, the same functions) while the page builds the sky and the strip, and on the page itself if no worker starts
+let simW = null, simSeq = 0; const simPend = new Map();
+function simRun(kind, a) {
+  const direct = async () => { const C = Chaos || await import('./chaos_vehicle.js'); return kind === 'player' ? playerSims(C, Drag, Replay, a) : rivalSims(C, Drag, a); };
+  if (simW === false || typeof Worker === 'undefined') return direct();
+  try {
+    if (!simW) {
+      simW = new Worker(new URL('./sim_worker.js', import.meta.url), { type: 'module' });
+      simW.onmessage = (e) => { const p = simPend.get(e.data.id); if (!p) return; simPend.delete(e.data.id); if (e.data.err) p.fail(e.data.err); else p.ok(e.data.ok); };
+      simW.onerror = (e) => { if (e.preventDefault) e.preventDefault(); simW = false; for (const p of simPend.values()) p.fail('the sim worker failed'); simPend.clear(); };
+    }
+  } catch (e) { simW = false; return direct(); }
+  return new Promise((ok, fail) => { const id = ++simSeq; simPend.set(id, { ok, fail }); simW.postMessage({ id, kind, a }); })
+    .catch((e) => { console.warn('the strip\'s sim worker did not answer, the page runs them itself:', e); return direct(); });
+}
 async function startDragRun(entry, o = {}) {
   onLot = false; if (window.HOC_SALES) window.HOC_SALES.hide();                      // not over the strip's dials
   if (entry.sim) wantModel(entry.name);                  // UC-32.3
   loadingShow('Rolling the car to the strip…', entry.name);
   // the car models come down while the track is built (they were asked for only after it: 12-23 timeline, track ready at 4.1 s, the first car asked for at 6.5 s, the second at 7.7 s)
   if (entry.sim && ONLY.on) for (const k of [entry.name, ...CLEAN_CARS]) { const m = modelOf(k); if (m && m.skin) skinLoad(m).catch(() => {}); else if (m) { const f = LO_CARS && /^listing_/.test(m.glb) ? m.glb.replace(/\.glb$/, '_lo.glb') : m.glb; loadGlb('data/meshes/' + f).catch(() => {}); } }
-  await prepareTrack(); mark('drag: track ready');
+  const trackP = prepareTrack(); trackP.catch(() => {});             // the track builds meanwhile (awaited below)
+  // the car's files, then the sims asked for NOW: a worker runs them while the track is built
+  const [carJson0, gravity, unexported] = await Promise.all([
+    entry.sim ? fetchJson('sim_cars/' + entry.name + '.json') : fetchJson('cars.json').then((c) => c.cars[entry.name]),
+    fetchJson('physics.json').then((x) => x.gravity_z.value),
+    entry.sim ? fetchJson('sim_cars/' + entry.name + '.unexported.json') : fetchJson('chaos_unexported.json').then((x) => x.cars[entry.name])]);
+  const garaged = !!GAR && !!entry.sim && !o.online;                  // dragrace/garage.js: this car's upgrades (or a test drive's) in the sim, on a copy of the car file
+  const carJson = garaged ? Garage.applyUpgrades(carJson0, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name)) : carJson0;
+  const opts = { gravityZ: gravity, unexported, angularDampingOnGround: RULES.angular_damping.on_ground, angularDampingInAir: RULES.angular_damping.in_air };
+  const houseOpts = DRAGBOX.clutch ? { road: WEATHER.rain ? 'wet' : 'dry' } : undefined;
+  const simArgs = { friction: TRACK.surface_friction.road, laneY: DRAG_LANE_Y_CM, step: STEP, houseOpts };
+  const playerP = simRun('player', { ...simArgs, carJson, opts }); playerP.catch(() => {});
+  // UC-38 the car in the other lane: a rival (rivals.js), another car of the lot with its own driver, its own house run on the same
+  // road, replayed a human reaction after the green. A rerun is a rematch with the same driver; a strip entered from the lot brings
+  // the next one
+  const kept = o.rematch && race && race.opp && race.opp.rival && race.entry && race.entry.name === entry.name ? race.opp.rival : null;
+  const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : ONLY.on ? easeFirstWin(pickRival(entry.name, RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)), rivalN++), garageWins()) : pickRival(entry.name, RIVAL_CARS, rivalN++)) : null;
+  let rivalP = null;
+  if (rival && !o.online) {
+    wantModel(rival.key);
+    rivalP = (async () => { const rJson = await fetchJson('sim_cars/' + rival.key + '.json'), ux = await fetchJson('sim_cars/' + rival.key + '.unexported.json');
+      return { rJson, sims: await simRun('rival', { ...simArgs, rJson, opts: { gravityZ: gravity, unexported: ux, angularDampingOnGround: RULES.angular_damping.on_ground, angularDampingInAir: RULES.angular_damping.in_air } }) }; })();
+    rivalP.catch(() => {});
+  }
+  await trackP; mark('drag: track ready');
   if (!dragView) dragView = buildDragStrip(trackView.scene);
   mark('drag: strip built');
   if (NIGHT_ON) trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) { m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.3); m.envMapIntensity = 1.6; } });   // ?night: the wet black mirror
@@ -1895,30 +1936,16 @@ async function startDragRun(entry, o = {}) {
   mode = 'show';
   setDragScene(true);
   clearSkids(trackView.skids);
-  const carJson0 = entry.sim ? await fetchJson('sim_cars/' + entry.name + '.json') : (await fetchJson('cars.json')).cars[entry.name];
-  const garaged = !!GAR && !!entry.sim && !o.online;                  // dragrace/garage.js: this car's upgrades (or a test drive's) in the sim, on a copy of the car file
-  const carJson = garaged ? Garage.applyUpgrades(carJson0, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name)) : carJson0;
   const car = entry.sim ? await simBody(entry.name, carJson) : await buildCar(entry);
   trackView.scene.add(car.group);
   car.group.matrixAutoUpdate = false;
-  const gravity = (await fetchJson('physics.json')).gravity_z.value;
-  const unexported = entry.sim ? await fetchJson('sim_cars/' + entry.name + '.unexported.json') : (await fetchJson('chaos_unexported.json')).cars[entry.name];
-  const opts = { gravityZ: gravity, unexported, angularDampingOnGround: RULES.angular_damping.on_ground, angularDampingInAir: RULES.angular_damping.in_air };
   mark('drag: car body and files');
   const strip = Drag.flatStrip(TRACK.surface_friction.road);                // the template road's READ grip
   const stage = Replay.stagePoint(carJson, DRAG_LANE_Y_CM);           // the nose on the line, in the left lane (drag_replay.js: a claim's check stages it the same way)
   const settle = (v) => Replay.settle(Chaos, v, stage, strip, STEP);  // reset at the stage, settled on its springs (drag_replay.js, shared with the check)
   const v = settle(Chaos.makeVehicle(carJson, opts)); mark('drag: vehicle settled');
-  const best = Drag.bestRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip);   // the sim's own best run, for the slip (DERIVED)
-  const houseOpts = DRAGBOX.clutch ? { road: WEATHER.rain ? 'wet' : 'dry' } : undefined;
-  mark('drag: best run');
-  const house = Drag.houseRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip, null, houseOpts); mark('drag: house run');   // UC-40: the house car on the same road // UC-25.2: R.J.Thompson's run on this car's board (DERIVED)
-  // UC-38 the car in the other lane: a rival (rivals.js), another car of the lot with its own driver, its own house run on the same
-  // road, replayed a human reaction after the green. A rerun is a rematch with the same driver; a strip entered from the lot brings
-  // the next one
-  const kept = o.rematch && race && race.opp && race.opp.rival && race.entry && race.entry.name === entry.name ? race.opp.rival : null;
-  const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : ONLY.on ? easeFirstWin(pickRival(entry.name, RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)), rivalN++), garageWins()) : pickRival(entry.name, RIVAL_CARS, rivalN++)) : null;
-  const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, gravity, strip, houseOpts) : null; mark('drag: rival run');   // UC-42
+  const { best, house } = await playerP; mark('drag: best and house run in');   // the sim's own best run, for the slip (DERIVED); UC-40: the house car on the same road, UC-25.2: R.J.Thompson's run on this car's board (DERIVED) - run by the worker (strip_sims.js)
+  const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, rivalP) : null; mark('drag: rival run');   // UC-42
   const camKey = entry.sim ? 'SportsCar' : entry.name;
   const arm = CAMS.cars[camKey].BackSpringArm, cam = CAMS.cars[camKey].BackCamera;
   audio.setVoice(carVoice(entry));                                      // UC-50.2
@@ -2574,9 +2601,8 @@ async function stageCar(key, gravity, strip) {                        // a lot c
   for (let i = 0; i < 240; i++) Chaos.stepVehicle(v, { throttle: 0, brake: 0, steering: 0, handbrake: 0, transmission: 'manual' }, STEP, strip);
   return { rJson, B, v, x0: v.pos[0] };
 }
-async function rivalRun(rival, gravity, strip, houseOpts) {
-  const key = rival.key, { rJson, B, v, x0 } = await stageCar(key, gravity, strip);
-  const rec = [], run = Drag.houseRun(Chaos, v, strip, rec, houseOpts);
+async function rivalRun(rival, rivalP) {   // its sims were asked for at the start of startDragRun (the worker): here its body, once they are in
+  const key = rival.key, { rJson, sims } = await rivalP, { B, x0, rec } = sims, run = { slip: sims.slip };
   const body = await simBody(key, rJson); body.group.matrixAutoUpdate = false; trackView.scene.add(body.group);
   const fin = rec.find((p) => (p.pos[0] - x0) / 100 >= Drag.MARKS.quarter);
   if (!fin) throw new Error('rivals: the ' + key + ' house run never reached the quarter mile in its recording');

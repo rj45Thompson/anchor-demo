@@ -75,18 +75,22 @@ const CAPS = [
 
 // a creature in a dark corridor was near invisible: every body gets a little glow of its own colour and a cold rim where the
 // surface turns away from you, so its outline always reads against the wall behind it
-export function rimLit(mat, k = 1) {
+// the shared flare: 1 normally, thrown up for a moment when a boss comes in so a light sweeps over it
+export const rimBoost = { value: 1 };
+export function rimLit(mat, k = 1, red = false) {
   if (!mat || mat.userData.rim) return mat;
   mat.userData.rim = true;
+  const col = red ? 'vec3(0.95, 0.18, 0.12)' : 'vec3(0.50, 0.60, 0.74)';
   mat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+    sh.uniforms.uRim = rimBoost;
+    sh.fragmentShader = 'uniform float uRim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
       #ifndef FLAT_SHADED
       float rimK = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
-      outgoingLight += diffuseColor.rgb * ${(0.32 * k).toFixed(2)} + vec3(0.50, 0.60, 0.74) * rimK * ${(0.8 * k).toFixed(2)};
+      outgoingLight += diffuseColor.rgb * ${(0.32 * k).toFixed(2)} * uRim + ${col} * rimK * ${(0.8 * k).toFixed(2)} * uRim;
       #endif
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'rimlit' + k;
+  mat.customProgramCacheKey = () => 'rimlit' + k + (red ? 'r' : '');
   return mat;
 }
 
@@ -123,7 +127,7 @@ const TRAIL = { lArm: ['lArm', 'lFore', 'lHand'], lFore: ['lFore', 'lHand'], rAr
 export function warmGroup(view) {
   const g = new THREE.Group();
   const c = cloneSkinned(view.body);
-  c.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData = {}; rimLit(o.material); o.material.side = THREE.DoubleSide; o.frustumCulled = false; } });
+  c.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData = {}; rimLit(o.material, view.def.boss ? 1.6 : 1, !!view.def.boss); o.material.side = THREE.DoubleSide; o.frustumCulled = false; } });
   g.add(c, cap(0.05, null));
   g.position.y = -300;
   return g;
@@ -251,7 +255,7 @@ export class MonsterView {
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.roughnessMap = null; }
       if ('metalness' in o.material) { o.material.metalness = 0.05; o.material.metalnessMap = null; }
       o.material.color?.multiplyScalar(0.82);
-      rimLit(o.material);
+      rimLit(o.material, this.def.boss ? 1.6 : 1, !!this.def.boss);
       this.materials.push(o.material);
       if (o.isSkinnedMesh) { o.geometry = o.geometry.clone(); this.meshes.push(o); }
     });
@@ -548,9 +552,13 @@ export class MonsterView {
       const geo = mesh.geometry, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, idx = geo.index;
       if (!si || !idx) continue;
       const bones = mesh.skeleton.bones, off = new Uint8Array(geo.attributes.position.count);
-      for (let i = 0; i < off.length; i++) {
+      // straight over the typed arrays: getComponent per vertex per influence was most of the 50 ms a cut cost
+      const goneIdx = new Uint8Array(bones.length); for (let b = 0; b < bones.length; b++) goneIdx[b] = gone.has(bones[b]) ? 1 : 0;
+      const flat = (a) => (a.isInterleavedBufferAttribute ? Float32Array.from({ length: a.count * 4 }, (_, k) => a.getComponent((k / 4) | 0, k % 4)) : a.array);
+      const sia = flat(si), swa = flat(sw), wscale = sw.isInterleavedBufferAttribute || !sw.normalized ? 1 : 1 / (swa instanceof Uint8Array ? 255 : swa instanceof Uint16Array ? 65535 : 1);
+      for (let i = 0, n = off.length; i < n; i++) {
         let w = 0;
-        for (let j = 0; j < 4; j++) if (gone.has(bones[si.getComponent(i, j)])) w += sw.getComponent(i, j);
+        for (let j = 0; j < 4; j++) if (goneIdx[sia[i * 4 + j]]) w += swa[i * 4 + j] * wscale;
         off[i] = w > 0.5 ? 1 : 0;
       }
       const keep = [], take = [], src = idx.array;
@@ -572,11 +580,11 @@ export class MonsterView {
       const g2 = new THREE.BufferGeometry();
       for (const [name, a] of Object.entries(geo.attributes)) if (name !== 'skinIndex' && name !== 'skinWeight') g2.setAttribute(name, a.clone());
       const root = bones.indexOf(best), ni = new Uint16Array(si.count * 4), nw = new Float32Array(si.count * 4);
-      for (let i = 0; i < si.count; i++) {
+      for (let i = 0, n = si.count; i < n; i++) {
         let sum = 0;
         for (let j = 0; j < 4; j++) {
-          const b = si.getComponent(i, j), w = sw.getComponent(i, j);
-          ni[i * 4 + j] = gone.has(bones[b]) ? b : root; nw[i * 4 + j] = w; sum += w;
+          const b = sia[i * 4 + j], w = swa[i * 4 + j] * wscale;
+          ni[i * 4 + j] = goneIdx[b] ? b : root; nw[i * 4 + j] = w; sum += w;
         }
         if (!sum) { ni[i * 4] = root; nw[i * 4] = 1; }
       }
@@ -584,7 +592,7 @@ export class MonsterView {
       g2.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
       g2.setIndex(take);
       m2.geometry = g2;
-      m2.material = rimLit(mesh.material.clone()); m2.material.userData = {}; rimLit(m2.material); m2.material.side = THREE.DoubleSide;
+      m2.material = mesh.material.clone(); m2.material.userData = {}; rimLit(m2.material, this.def.boss ? 1.6 : 1, !!this.def.boss); m2.material.side = THREE.DoubleSide;
       m2.visible = true; m2.castShadow = mesh.castShadow;
       geo.setIndex(keep);
     }

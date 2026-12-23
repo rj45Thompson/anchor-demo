@@ -431,6 +431,7 @@ export class MatchModel {
     const done = this.options.full ? this.rules.pointsCompleteFull : this.rules.pointsCompleteNormal;
     const total = add32(add32(continues, diff), done);
     this.teamScore = add32(this.teamScore, total);
+    this.finalBonus = { continues, difficulty: diff, completion: done, total };   // what the results screen explains
     this._events.push(new FinalBonus(this.tick, continues, diff, done, total));
   }
 

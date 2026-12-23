@@ -192,6 +192,14 @@ export class Gore {
     return d;
   }
 
+  // the decal meshes are made as blood first lands: make the whole pool now, far below the floor, hidden
+  warmDecals() {
+    if (!this.mat) return;
+    const down = new THREE.Vector3(0, -300, 0), up = new THREE.Vector3(0, 1, 0);
+    for (let i = this.decals.length; i < DECALS; i++) { const d = this.decal(down, up, 0.05); if (d) d.visible = false; }
+    this.di = 0;
+  }
+
   wrap(d) {
     const j = d.userData.job;
     d.userData.job = null;
@@ -380,6 +388,9 @@ function splats(blood) {
   return (tinted[key] = out);
 }
 
+// the blood-splat canvases are built on first use: build them while the game loads instead of under the first cut
+export const warmSplats = (blood) => splats(blood);
+
 export class Lens {
   constructor() {
     this.drops = []; this.hurt = 0; this.dark = 0; this.blades = [];
@@ -426,7 +437,14 @@ export class Lens {
   clear() { this.drops = []; this.blades = []; this.hurt = 0; this.dark = 0; }
 
   draw(g, w, h, dt, t, hp) {
-    const imgs = this.drops.length ? splats(this.blood) : null;
+    const imgs = this.drops.length || !this.warmed ? splats(this.blood) : null;
+    // the trace of the first cut: its longest task (290 ms) was the GPU rasterising these canvases the first time they are drawn. draw
+    // each once, tiny and nearly clear, in the first frames, so that happens before anyone is cutting
+    if (imgs && !this.warmed) { this.warmed = true; g.save(); g.globalAlpha = 0.02; for (const im of imgs) g.drawImage(im, 0, 0, 8, 8);
+      // the blade's own paint too (a gradient fill): the browser builds that pipeline the first time anything uses it
+      const gr = g.createLinearGradient(0, 0, 40, 40); gr.addColorStop(0, 'rgba(220,230,240,0)'); gr.addColorStop(1, 'rgba(255,255,255,.95)');
+      g.fillStyle = gr;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(40, 10); g.lineTo(0, 20); g.fill(); g.restore(); }
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i];
       d.t += dt;
@@ -449,10 +467,15 @@ export class Lens {
       const k = 1 - s.t / 0.36, dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, wd = Math.min(w, h) * 0.032 * k;
       const gr = g.createLinearGradient(s.a[0], s.a[1], s.b[0], s.b[1]);
       gr.addColorStop(0, 'rgba(220,230,240,0)'); gr.addColorStop(0.75, `rgba(230,238,245,${0.75 * k})`); gr.addColorStop(1, `rgba(255,255,255,${0.95 * k})`);
-      g.fillStyle = gr; g.shadowColor = `rgba(190,225,255,${0.9 * k})`; g.shadowBlur = Math.min(w, h) * 0.03;
-      g.beginPath(); g.moveTo(s.a[0], s.a[1]); g.lineTo(s.a[0] + dx * 0.7 + nx * wd, s.a[1] + dy * 0.7 + ny * wd); g.lineTo(s.b[0], s.b[1]); g.lineTo(s.a[0] + dx * 0.7 - nx * wd, s.a[1] + dy * 0.7 - ny * wd); g.closePath(); g.fill();
+      g.fillStyle = gr;
+      // a glow without a blur filter (the first blurred paint cost ~200 ms while the browser built its blur pipeline): the same shape again, wider and faint, under the sharp one
+      for (const [mul, al] of [[2.6, 0.22], [1, 1]]) {
+        const ww = wd * mul;
+        g.globalAlpha = al;
+        g.beginPath(); g.moveTo(s.a[0], s.a[1]); g.lineTo(s.a[0] + dx * 0.7 + nx * ww, s.a[1] + dy * 0.7 + ny * ww); g.lineTo(s.b[0], s.b[1]); g.lineTo(s.a[0] + dx * 0.7 - nx * ww, s.a[1] + dy * 0.7 - ny * ww); g.closePath(); g.fill();
+      }
+      g.globalAlpha = 1;
     }
-    g.shadowBlur = 0; g.shadowColor = 'rgba(0,0,0,0)';
     if (this.flash > 0.01) { g.fillStyle = `rgba(255,245,235,${this.flash * 0.35})`; g.fillRect(0, 0, w, h); this.flash *= Math.exp(-dt * 12); }
     const low = 5 - hp, beat = low >= 3 ? 0.22 + 0.16 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 6) : low * 0.05;
     const red = Math.max(this.hurt * (this.reduce ? 0.45 : 0.8), beat);

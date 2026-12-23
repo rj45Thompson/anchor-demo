@@ -75,7 +75,7 @@ function readSwitches() {
   const rules = q.get('rules') ?? 'full';
   if (rules !== 'full' && rules !== 'classic') throw new Error('?rules=' + rules + ' is not full or classic');
   const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
-  return { check: q.get('check') === '1', attract: q.get('attract') === '1', seed: int('seed', 0, 2147483647), speed: int('speed', 1, 16) ?? 1, quality: quality ?? 'high', round: devRound(), bombs: bombs === 1, full: rules === 'full',
+  return { check: q.get('check') === '1', attract: q.get('attract') === '1', seed: int('seed', 0, 2147483647), speed: int('speed', 1, 16) ?? 1, quality: quality ?? 'high', round: devRound(), short: int('short', 0, 1) === 1, bombs: bombs === 1, full: rules === 'full',
            dev: dev === null ? local : dev === 1 };
 }
 
@@ -145,7 +145,7 @@ class Game {
     this.scoresNote = '';
     this.menu = new MenuModel(this.loadScores(), CAMPAIGN_ISLANDS, settings, this.keyBindings);
     this.menu.voyageStart = VOYAGE_ORDER[0];
-    this.menu.scoreless = sw.round !== null && sw.round !== undefined;
+    this.menu.scoreless = (sw.round !== null && sw.round !== undefined) || !!sw.short;
     if (!this.host) this.menu.quitLabel = 'BACK TO TITLE';                  // UC-PL13 step 5: a web page cannot close itself
     const kb = this.keyBindings;
     this.overlay = new Overlay(document.getElementById('ui'), PLAYER_TEXT_CSS, Screen, () => [0, 1].map((s) => 'P' + (s + 1) + ': ' + kb.help(s)), MenuModel.InfoPages);
@@ -348,7 +348,7 @@ class Game {
 
   /** A new match: the demo (all four seats bots) or a game for the seats that joined. */
   startMatch(demo, joined) {
-    const options = new GameOptions({ type: this.sw.full ? GameType.Full : GameType.Normal, field: this.menu.options.field, level: this.menu.options.level, bombs: this.sw.bombs, startRound: this.sw.round ?? 0, islands: this.sw.bombs ? this.menu.options.islands : 4 });
+    const options = new GameOptions({ type: this.sw.full ? GameType.Full : GameType.Normal, field: this.menu.options.field, level: this.menu.options.level, bombs: this.sw.bombs, startRound: this.sw.round ?? 0, short: this.sw.short, islands: this.sw.bombs ? this.menu.options.islands : 4 });
     const seatOf = [];
     for (let s = 0; s < SEATS; s++) if (demo || joined[s]) seatOf.push(s);
     const seed = demo && !this.sw.attract ? (this.seed ^ (this.ticks & 0xffff)) : this.seed;
@@ -760,11 +760,13 @@ class Game {
     // the phone room: opened when a join screen shows and the CONTROLS choice includes phones, closed when LOCAL is chosen; its
     // phones are read by the input hub once it is open
     const phones = this.controls.usesPhones;
-    if (phones && joinScreen && this.phones.state === 'off') {
+    // the title shows the code and QR too: a TV with only phones has nobody at a keyboard to leave the title, and a phone's button press there goes on to the join screen
+    const phoneScreen = joinScreen || (this.menu.screen === Screen.Title && !this.menu.settingsOpen && !this.menu.infoOpen);
+    if (phones && phoneScreen && this.phones.state === 'off') {
       this.phones.open().then((ph) => { if (ph.state === 'open') this.input.attachPhones(ph.pads); });
     }
     if (!phones && this.phones.state !== 'off') { this.phones.close(); this.input.attachPhones(null); }
-    this.phones.show(joinScreen && phones);
+    this.phones.show(phoneScreen && phones);
     // UC-PL13 step 2: a phone that connects is seated at once (no button to hunt for); one that leaves gives its seat back
     this.autoSeated ??= new Set();
     if (joinScreen && this.phones.state === 'open') {
@@ -776,7 +778,7 @@ class Game {
       screen: this.menu.screen, inDemo: this.menu.inDemo, attract: this.sw.attract, devices: this.input.devices,
       phones: { state: this.phones.state, reason: this.phones.reason }, scoresNote: this.scoresNote, controls: this.controls.mode,
       touchControls: this.controls.showsTouch, touchFirst: this.controls.touchFirst,
-      soundNote: this.sound.muted ? 'Sound off (M)' : this.sound.needsGesture ? 'Press any key for sound' : '',
+      soundNote: this.sound.muted ? 'Sound off (M)' : this.sound.needsGesture ? (matchMedia('(pointer: coarse)').matches ? 'TAP FOR SOUND' : 'Press any key for sound') : '',
       soundError: [this.soundNote, this.motionNote, this.keysNote, ...this.sound.loadErrors.map((f) => 'Sound file ' + f.file + ' did not load: ' + f.why)].filter(Boolean).join(' '),
       phonesAllowed: this.controls.phonesAllowed, phonesWhy: this.controls.phonesWhy, hostLines: this.host ? this.host.footer : [],
       settingsButton: this.settingsOffered, settings: this.settingsView(),

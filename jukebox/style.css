@@ -18,6 +18,9 @@ body { overflow: hidden; }
 #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
 #ui { position: relative; z-index: 2; height: 100%; }
 /* The band sits over the highway and under every word; it never takes a click. */
+#pic { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; overflow: hidden; background: #03040a; transform-origin: 50% 62%; }
+#pic[hidden] { display: none; }
+.stagepic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
 #band { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: 0; }
 #tags { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
 #tags .tag { position: absolute; transform: translate(-50%, -100%); padding: 2px 9px; border-radius: 999px;
@@ -536,7 +539,7 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
 @media (max-height: 520px) { #results.versus h1 { font-size: 40px; } .resultsub { font-size: 13px; } #results .scoreboard li { border-width: 10px; padding: 2px 8px; } }
 
 /* A miss: that player's part of the screen flashes red at the edges. */
-.missflash { position: absolute; top: 0; bottom: 0; pointer-events: none; box-shadow: inset 0 0 70px 14px rgba(255,40,60,.6); animation: missflash .4s ease-out forwards; }
+.missflash { position: absolute; top: 0; bottom: 0; pointer-events: none; box-shadow: inset 0 0 56px 4px rgba(255,40,60,.3); animation: missflash .4s ease-out forwards; }
 @keyframes missflash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .missflash { display: none; } }
 
@@ -601,3 +604,14 @@ body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* 
 .soundgate { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); z-index: 60; width: min(86vw, 900px); text-align: center; padding: 14px 20px; font-weight: 700; letter-spacing: .08em; font-size: clamp(20px, 4.2vw, 46px); line-height: 1.15; color: #fff; background: rgba(8,10,24,.82); border: 3px solid #ffd23c; box-shadow: 0 0 40px rgba(255,210,60,.35); pointer-events: none; }
 .soundgate[hidden] { display: none; }
 .soundgate.corner { left: auto; right: 10px; top: 10px; transform: none; width: auto; max-width: 46vw; padding: 6px 10px; font-size: 13px; letter-spacing: .06em; border-width: 2px; box-shadow: none; }
+
+/* the curtain over the screen while a middling device builds the 3D stage (up to about 8 s) */
+.curtain { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0a0612; color: #fff; }
+.curtain[hidden] { display: none; }
+.curtain p { margin: 0; font-weight: 700; letter-spacing: .22em; font-size: clamp(18px, 4vw, 36px); text-shadow: 0 0 24px rgba(255,80,220,.6); }
+.curtainbar { width: min(60vw, 420px); height: 6px; background: #241638; overflow: hidden; border: 1px solid #5b3a8a; }
+.curtainbar::after { content: ""; display: block; width: 40%; height: 100%; background: #ff4fd8; animation: curtainrun 1.6s ease-in-out infinite alternate; }
+@keyframes curtainrun { from { transform: translateX(-30%); } to { transform: translateX(250%); } }
+
+/* Upright, one player: the score plate sits in the upper left so it does not cover the stage's sign. */
+@media (orientation: portrait) { body:not(.split):not(.riding):not(.singing) .hudrow { justify-content: flex-start; padding: 0 0 0 10px; } }

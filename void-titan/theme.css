@@ -370,3 +370,9 @@ body .card #bsig span{border:5px solid transparent!important;border-image:url(ui
 
 /* touch-cooldown-number-on-the-icon: while a special cools down, its seconds have the disc to themselves */
 body .sp:has(.t:not(:empty)) > span{opacity:.14}
+
+/* the title: the champion stands behind a narrower card, not a box on black */
+body #title{background:linear-gradient(90deg,#08040ef2 0,#08040e99 42%,#08040e00 70%),url(bosses/champion.webp) 84% 100%/auto 94% no-repeat,radial-gradient(ellipse at 70% 60%,#4a1830 0,#0b0612 72%)!important}
+body #title .in{max-width:min(94vw,430px)}
+@media (min-aspect-ratio:6/5){body #title{justify-content:flex-start;padding-left:max(14px,6vw)}body #title .in{margin:0}}
+@media (max-aspect-ratio:1/1){body #title{align-items:flex-end;padding-bottom:max(10px,3vh);background:url(bosses/champion.webp) 50% 4%/auto 47% no-repeat,radial-gradient(ellipse at 50% 30%,#4a1830 0,#0b0612 72%)!important}}   /* upright: the champion in the upper half, the card in the lower half */

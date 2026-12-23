@@ -32,8 +32,10 @@ try:
             pg.wait_for_timeout(700)
             vis=pg.evaluate("__swarm.players[0].a.ghost.some(g=>g.visible)")
             ok('the player has a ghost pass (one extra mesh sharing the skeleton) and it shows while the crowd is round him',g>=1 and vis,(g,vis))
-            pg.evaluate("(()=>{const s=__swarm;for(const f of s.foes)f.hp=0})()");pg.wait_for_timeout(1500)
-            ok('and hides again when the crowd is gone',pg.evaluate("!__swarm.players[0].a.ghost.some(g=>g.visible)") )
+            pg.evaluate("(()=>{const s=__swarm;s.queue.length=0;for(const f of s.foes)f.hp=0})()")
+            try: pg.wait_for_function("!__swarm.players[0].a.ghost.some(g=>g.visible)",timeout=15000)
+            except Exception: pass
+            ok('and hides again when the crowd is gone',pg.evaluate("!__swarm.players[0].a.ghost.some(g=>g.visible)"))
             hc=pg.evaluate("""(()=>{const s=__swarm,out={};for(const k of ['sprinter','gunner','grunt','brute']){const a=s.pool(k)[0];let u=null;a.g.traverse(o=>{if(o.isMesh&&!u){const m=[].concat(o.material)[0];u=m.customProgramCacheKey?m.customProgramCacheKey():null}});out[k]=u}return out})()""")
             ok('each foe type has its own helmet shader key',len(set(hc.values()))==4,hc)
             it=pg.evaluate("""(async()=>{const s=__swarm,P=s.players[0],m=await import('/swarmbreak/prizes.js');s.room=0;P.x=0;P.z=0;P.inv=1e9;

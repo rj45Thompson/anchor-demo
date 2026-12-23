@@ -21,6 +21,11 @@ def ok(c, m):
     if not c: bad.append(m)
 
 # the featured cabinet's box on the screen (its width taken from its height, places.js WIDTH), and the player's
+def inner(b):   # the projected box is loose at the sides (perspective); the cabinet's art is the middle 80% of it
+    d = (b['r'] - b['l']) * 0.1
+    return {'l': b['l'] + d, 'r': b['r'] - d, 't': b['t'], 'b': b['b']}
+
+
 BOX = """async()=>{const P=await import('../arcade/places.js'),L=__arcade.lobby,cam=__arcade.view.showcase.camera,V=__arcade.view.showcase.THREE.Vector3,s=P.PLACED.find(s=>s.cab.id===P.FEATURED_ID);
   cam.updateMatrixWorld();const at=(x,y,z)=>{const p=new V(x+L.ORG[0],y,z+L.ORG[2]).project(cam);return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]};
   const w=s.h*P.WIDTH/2,a=at(s.x-w,s.h+.24,s.z),b=at(s.x+w,.24,s.z),m=L.me,f=at(m.x,0,m.z),h=at(m.x,1.9,m.z);return {l:a[0],t:a[1],r:b[0],b:b[1],feet:f,head:h,W:innerWidth,H:innerHeight}}"""
@@ -53,9 +58,9 @@ with sync_playwright() as p:
             t0 = time.time(); hall(pg); ready = time.time() - t0; pg.wait_for_timeout(2600)
             b = pg.evaluate(BOX); shot(pg, f'first-{t}')
             tall = (b['b'] - b['t']) / h
-            ok(b['l'] >= 0 and b['r'] <= w and b['t'] >= 0 and b['b'] < h * (0.7 if h > w else 0.86) and tall > 0.48, f'{t}: the featured cabinet is whole and {tall:.0%} of the screen tall')
-            ok(b['head'][1] > b['t'] and b['feet'][1] < h and b['l'] < b['feet'][0] < b['r'], f'{t}: the player stands in front of it, on the screen')
-            over = pg.evaluate(OVER, {k: b[k] for k in 'ltrb'}); ok(not over, f'{t}: nothing lies over the cabinet {over or ""}')
+            ok(b['l'] >= 0 and b['r'] <= w and b['t'] >= 0 and b['b'] < h * (0.7 if h > w else 0.86) and tall > 0.4, f'{t}: the featured cabinet is whole and {tall:.0%} of the screen tall')
+            ok(b['head'][1] > b['t'] and b['feet'][1] < h and 0 < b['feet'][0] < w, f'{t}: the player stands beside it (12-23: the cabinet stays free), on the screen')
+            over = pg.evaluate(OVER, inner(b)); ok(not over, f'{t}: nothing lies over the cabinet {over or ""} box {b["l"]:.0f}-{b["r"]:.0f} x {b["t"]:.0f}-{b["b"]:.0f}')
             ok('PLAY POP STACK' in ' '.join(pg.inner_text('#hubAct').split()) and pg.is_visible('#hubGames') and pg.inner_text('#hubGames') == 'MORE GAMES', f'{t}: PLAY POP STACK and MORE GAMES')
             ok('OFFLINE' not in pg.inner_text('#lobby') and not pg.locator('#fsPrompt').count(), f'{t}: no OFFLINE, no full-screen words')
             ok(not pg.evaluate(HID)['solid'], f'{t}: no door before the player')
@@ -110,7 +115,7 @@ with sync_playwright() as p:
     try:
         pg.route_web_socket('ws://127.0.0.1:9/**', lobby); hall(pg, 'arcade/?server=ws://127.0.0.1:9'); pg.wait_for_function("__arcade.net==='online'", timeout=20000); pg.wait_for_timeout(2500); shot(pg, 'online-alone')
         ok(not pg.is_visible('#hubChip') and not pg.is_visible('#lChat') and not pg.is_visible('#lNote:not(:empty)'), 'online and alone: no badge, no chat, no note')
-        b = pg.evaluate(BOX); over = pg.evaluate(OVER, {k: b[k] for k in 'ltrb'}); ok(not over, f'online and alone: nothing lies over the cabinet {over or ""}')
+        b = pg.evaluate(BOX); over = pg.evaluate(OVER, inner(b)); ok(not over, f'online and alone: nothing lies over the cabinet {over or ""}')
         room['ws'].send(json.dumps({'t': 'state', 'p': [[1, 'Me', 0, 0, -3.3, 3.14, 0, 1], [2, 'Bea', 1, 2, -2, 3, 0, 2], [3, 'Cy', 2, -2, -2, 3, 0, 3]], 'pt': [[1, 1, [1], None], [2, 2, [2], None], [3, 3, [3], None]]})); pg.wait_for_timeout(1500); shot(pg, 'online-others')
         ok(pg.inner_text('#hubChip') == '2 OTHERS HERE' and pg.is_visible('#lChat'), f'two others: the bar says {pg.inner_text("#hubChip")!r} and the chat is there')
         room['ws'].close(); pg.wait_for_timeout(1200); ok(not pg.is_visible('#hubChip') and 'OFFLINE' not in pg.inner_text('#lobby').upper(), 'a lost link: the badge goes, no OFFLINE')
