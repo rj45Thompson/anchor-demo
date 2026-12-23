@@ -13,8 +13,8 @@ try {
   assert.ok(['count', 'play'].includes(await pg.evaluate(() => window.__kit.phase)), 'short=1 skips the menu');
   await pg.waitForFunction(() => window.__kit.phase === 'play', null, { timeout: 5000 }); // count-in skipped for short
   await pg.evaluate(() => window.__kit.tick(60 * 60)); assert.equal(await pg.evaluate(() => window.__kit.phase), 'results', 'match ends in results');
-  assert.ok(await pg.locator('text=PLAY AGAIN').count(), 'PLAY AGAIN button is shown');
-  const s0 = await pg.evaluate(() => window.__kit.seed()); await pg.click('text=PLAY AGAIN'); await pg.waitForFunction(() => window.__kit.phase === 'play' || window.__kit.phase === 'count');
+  await pg.waitForSelector('.kit-btns .kit-btn', { timeout: 5000 }); assert.ok(await pg.locator('.kit-btns .kit-btn').count() >= 2, 'result buttons are shown (PLAY AGAIN, or the ladder\'s NEXT / REMATCH)');
+  const s0 = await pg.evaluate(() => window.__kit.seed()); await pg.locator('.kit-btns .kit-btn').first().click(); await pg.waitForFunction(() => window.__kit.phase === 'play' || window.__kit.phase === 'count');
   assert.notEqual(await pg.evaluate(() => window.__kit.seed()), s0, 'rematch uses a new seed');
   await pg.evaluate(() => window.__kit.pause()); assert.ok(await pg.locator('text=PAUSED').count(), 'pause panel'); await pg.click('text=RESUME');
   await pg.screenshot({ path: process.env.SHOT || undefined });

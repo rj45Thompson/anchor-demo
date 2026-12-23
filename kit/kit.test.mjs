@@ -10,5 +10,5 @@ const m = newMatch(rules, { seed: 1, seats: ['human', 'cpu'] }); for (let i = 0;
 assert.deepEqual(winnersOf([3, 3, 1]), [0, 1], 'ties list every winner');
 const t0 = Date.now(), many = playMany(rules, 1000, { seats: ['cpu', 'cpu', 'cpu'], short: true }); const ms = Date.now() - t0;
 assert.equal(many.stuck, 0); assert.ok(many.wins.every((w) => w > 0.15), 'no seat dominates: ' + many.wins); assert.ok(ms < 20000, 'a thousand matches in seconds: ' + ms);
-assert.deepEqual(readQuery('?short=1&seed=7&players=3&cpu=1'), { short: true, attract: false, seed: 7, players: 3, cpu: 1 });
+assert.deepEqual(readQuery('?short=1&seed=7&players=3&cpu=1'), { short: true, attract: false, seed: 7, players: 3, cpu: 1, rung: 0 });
 console.log('kit ok: 1000 short matches in', ms, 'ms, wins', many.wins.map((w) => w.toFixed(2)).join('/'));

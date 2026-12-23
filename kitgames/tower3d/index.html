@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Wobble Tower 3D (still)</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}#hud{position:fixed;left:8px;top:8px;width:150px;height:62px;background:url(../../volley/ui/plank.png) 0 0/100% 100% no-repeat;color:#fff2a0;font:700 30px Impact,sans-serif;text-align:center;line-height:50px;-webkit-text-stroke:4px #14100c;paint-order:stroke fill}#hats{position:fixed;right:10px;top:12px;display:flex;gap:6px}#hats svg{width:34px;height:24px}#cap{position:fixed;left:8px;top:74px;font:700 15px Impact,sans-serif;color:#fff;-webkit-text-stroke:3px #14100c;paint-order:stroke fill;letter-spacing:.06em}</style>
+<script type="importmap">{"imports":{"three":"../../volley/vendor/build/three.module.min.js","three/addons/":"../../volley/vendor/jsm/"}}</script>
+<canvas id="c"></canvas><div id="hud">245</div><div id="cap">9 CRATES  x3</div><div id="hats"><svg viewBox="0 0 34 24"><path d="M3 20a14 14 0 0 1 28 0z" fill="#f2c230" stroke="#14100c" stroke-width="3"/><rect x="1" y="19" width="32" height="4" fill="#d9a420" stroke="#14100c" stroke-width="2"/></svg><svg viewBox="0 0 34 24"><path d="M3 20a14 14 0 0 1 28 0z" fill="#f2c230" stroke="#14100c" stroke-width="3"/><rect x="1" y="19" width="32" height="4" fill="#d9a420" stroke="#14100c" stroke-width="2"/></svg><svg viewBox="0 0 34 24"><path d="M3 20a14 14 0 0 1 28 0z" fill="#f2c230" stroke="#14100c" stroke-width="3"/><rect x="1" y="19" width="32" height="4" fill="#d9a420" stroke="#14100c" stroke-width="2"/></svg></div>
+<script type="module">
+import { buildScene } from './scene.js';
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, land = W > H * 1.2;
+const S = await buildScene({ w: W, h: H, canvas: document.getElementById('c') });
+const kinds = ['wood', 'steel', 'stone', 'ice'], list = []; for (let i = 0; i < 9; i++) list.push({ kind: kinds[(i * 3 + 1) % 4], x: Math.sin(i * 1.7) * 0.28 + i * 0.03, z: Math.cos(i * 2.3) * 0.12, tilt: Math.sin(i * 2.9) * 0.012, yaw: Math.sin(i * 1.3) * 0.05 });
+S.set({ crates: list, hand: { kind: 'stone', x: 1.6, y: 0.7 + 1.4 * 9 + 2.7 } });
+land ? S.fit(W, H, 9.2, 5.0, 10.6, 0.3, 0.16) : S.fit(W, H, 10.5, 12.5, 6.6, 0.3, 0.2);
+S.frame(1.2); window.__ready = true; window.__S = S;
+</script>

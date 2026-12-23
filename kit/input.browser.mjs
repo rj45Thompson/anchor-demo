@@ -10,7 +10,7 @@ try {
   const v0 = await pg.evaluate(() => Math.hypot(window.__kit.state.blobs[0].vx, window.__kit.state.blobs[0].vy)); await pg.waitForTimeout(100);
   await pg.mouse.move(195, 300); await pg.mouse.down(); await pg.mouse.move(195, 360, { steps: 6 }); await pg.mouse.move(195, 410, { steps: 6 }); await pg.waitForTimeout(50); await pg.mouse.up(); await pg.waitForTimeout(120);
   const v1 = await pg.evaluate(() => { const b = window.__kit.state.blobs[0]; return { sp: Math.hypot(b.vx, b.vy), vy: b.vy }; }); assert.ok(v1.sp > v0 + 2 && v1.vy < 0, 'pull down flicks the blob up: ' + JSON.stringify(v1));
-  await pg.goto(base + 'kitgames/tower/index.html?short=1&players=1&cpu=0&seed=2'); await pg.waitForFunction(() => window.__kit?.phase === 'play'); await pg.waitForTimeout(300);
+  await pg.goto(base + 'kitgames/tower/flat.html?short=1&players=1&cpu=0&seed=2'); await pg.waitForFunction(() => window.__kit?.phase === 'play'); await pg.waitForTimeout(300);
   await pg.mouse.click(195, 400); await pg.waitForTimeout(150); assert.ok(await pg.evaluate(() => window.__kit.state.hand.fall), 'a tap drops the crate');
   assert.deepEqual(errs, [], errs.join('|')); console.log('input browser ok');
 } finally { await br.close(); srv.close(); }

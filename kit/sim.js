@@ -1,9 +1,9 @@
 // Headless play for node: `import { playMany } from './kit/sim.js'`. No DOM, no timers. 1000 matches take seconds.
 import { newMatch, stepMatch, scoresOf, winnersOf } from './match.js';
 /** play one match; `script(seat, state, step)` may drive human seats, else humans are driven by rules.ai too */
-export function play(rules, { seed = 1, seats, short = false, maxSteps = 60 * 600, script } = {}) {
+export function play(rules, { seed = 1, seats, short = false, maxSteps = 60 * 600, script, opts } = {}) {
   seats ||= Array.from({ length: rules.players?.def || 2 }, () => 'cpu');
-  const m = newMatch(rules, { seed, seats, short });
+  const m = newMatch(rules, { seed, seats, short, opts });
   while (!m.over && m.steps < maxSteps) {
     const hi = script ? seats.map((s, i) => (s === 'human' ? script(i, m.state, m.steps) : null)) : seats.map((s, i) => (s === 'human' && rules.ai ? rules.ai(m.state, i, m.rng, 1 / 60) : null));
     stepMatch(m, hi); m.state.events.length = 0;

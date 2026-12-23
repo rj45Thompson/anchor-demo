@@ -7,8 +7,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), T = { '.html':
 const srv = createServer(async (q, r) => { try { const p = join(ROOT, decodeURIComponent(q.url.split('?')[0])), b = await readFile(p); r.writeHead(200, { 'content-type': T[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0);
 const [page, out, secs = 15, driverFile, query = '?players=1&cpu=0', fps = 30] = process.argv.slice(2), dir = join(dirname(out), '_frames_' + Date.now());
 await mkdir(dir, { recursive: true }); const driver = await readFile(driverFile, 'utf8');
-const br = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
-try { const pg = await br.newPage({ viewport: { width: 390, height: 780 } }); await pg.goto(`http://127.0.0.1:${srv.address().port}/${page}${query}`); await pg.waitForFunction(() => window.__kit);
+const br = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: (process.env.GLARGS || '').split(' ').filter(Boolean) });
+try { const pg = await br.newPage({ viewport: { width: +(process.env.VW || 390), height: +(process.env.VH || 780) } }); await pg.goto(`http://127.0.0.1:${srv.address().port}/${page}${query}`); await pg.waitForFunction(() => window.__kit);
   await pg.evaluate((d) => { const K = window.__kit; K.manual(); const f = eval(d); let fr = 0; K.drive = (s, seat) => f(s, seat, fr); window.__fr = () => fr++; if (K.phase === 'menu') K.start(3); }, driver);
   let end = 0; const N = Math.round(secs * fps);
   for (let i = 0; i < N; i++) { await pg.evaluate((dt) => { window.__fr(); window.__kit.advance(dt * (window.__speed || 1)); }, 1 / fps); await pg.screenshot({ path: join(dir, `f${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 });
