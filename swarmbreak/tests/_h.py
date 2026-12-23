@@ -6,6 +6,7 @@ SHOTS=os.environ.get('SHOTS','C:/Users/r_jay/.claude/games-polish/for-rj')
 LOCK='C:/Users/r_jay/.claude/games-polish/.browser-lock-mine'
 GP='C:/Users/r_jay/.claude/games-polish/';_turn=[None]
 def acquire(job='swarmbreak tests',minutes=10):
+    if os.environ.get('TURN_WRAPPED'): return   # run under turn.mjs: that already holds the browser turn
     # old own-lock helper + the PC-wide BROWSER TURNS (GPU_TURNS.md): at most 2 test browsers at once; a turn is released by release()
     while True:
         try: os.mkdir(LOCK)

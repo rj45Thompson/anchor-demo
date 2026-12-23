@@ -356,6 +356,23 @@ function orbActor() {
   g.add(ball); g.visible = false; root.add(g);
   return {g, used: false, h: {group: ball, update(dt) { ball.children[0].rotation.x += dt * 5; }}};
 }
+// foe paint: the brute's texture is nearly white, so it is re-coloured by body zone (red mask head, steel shoulders, dark leather body, dark legs) keeping the texture's light and shade;
+// every foe gets a dark rim so the figure stands out from the white floor tiles
+function foeLook(mt, kind, height) {
+  mt.onBeforeCompile = (sh) => {
+    sh.uniforms.uH = {value: height}; sh.uniforms.uPaint = {value: kind === 'brute' ? 1 : 0};
+    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uPaint;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (uPaint > .5) {
+        float h = vWY / uH, l = dot(diffuseColor.rgb, vec3(.3, .55, .15));
+        vec3 zone = h > .88 ? vec3(.8, .1, .08) : h > .55 ? vec3(.34, .4, .52) : h > .25 ? vec3(.3, .17, .09) : vec3(.14, .14, .2);
+        diffuseColor.rgb = mix(diffuseColor.rgb * .35, zone * (.3 + l * .8), .85);
+      }`).replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+      outgoingLight *= 1. - .55 * smoothstep(.62, .95, rim);
+      #include <opaque_fragment>`);
+  };
+  mt.customProgramCacheKey = () => 'foe' + (kind === 'brute' ? 'B' : '');
+}
 async function fillPool(kind, k) {
   if (kind === 'orb') { for (let n = 0; n < k.n; n++) pools.orb.push(orbActor()); return; }
   const gl = await V.loader.loadAsync(k.url), src = gl.scene;
@@ -367,6 +384,8 @@ async function fillPool(kind, k) {
     m.scale.multiplyScalar(sc); m.position.y = -b.min.y * sc; inner.add(m); g.add(inner); g.visible = false; root.add(g);
     m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (LOD_LO && kind !== 'brute' && kind !== 'mascot') o.castShadow = false; } });   // phones: the small swarm skips the shadow pass
     let mixer = null; if (clip) { mixer = new T.AnimationMixer(m); const a = mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
+    // the Tripo materials come in fully metallic (metal 1 x map): a metal body only mirrors the white room, so the brute read as a pale chrome lump. Painted-looking instead: low metal, mid rough.
+    m.traverse((o) => { if (!o.isMesh) return; o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); mt.metalnessMap = null; mt.roughnessMap = null; mt.metalness = k.metal ?? .12; mt.roughness = k.rough ?? .72; mt.envMapIntensity = .6; foeLook(mt, kind, k.h); return mt; }).reduce((x, y, i, arr) => arr.length > 1 ? arr : y); });
     const v = VARIANTS[n % VARIANTS.length];   // a crowd of types, not clones: tint + build per body, from the same model
     if (v.c) tintMul(m, v.c);
     m.scale.x *= v.s[0] * (k.w || 1); m.scale.y *= v.s[1]; m.scale.z *= v.s[2] * (k.w || 1); m.position.y *= v.s[1];
