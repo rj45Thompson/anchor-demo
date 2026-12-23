@@ -31,10 +31,12 @@ let SPL = 2.4;
 const dps = (def) => (def.dmg || 0) / def.interval * (def.splash ? SPL : 1);
 
 export function playBot(o = {}) {
-  const { players = 1, seed = 1, diff = 'normal', maxWave = 55, towerCap = 36, opts = {}, spl = 2.4, picks = PICKS, patience = 0 } = o; SPL = spl;
+  const { players = 1, seed = 1, diff = 'normal', maxWave = 55, towerCap = 36, opts = {}, spl = 2.4, picks = PICKS, patience = 0, idleSeats = 0 } = o; SPL = spl;
   const c = newCoop({ players, seed, diff, ...opts }), g = c.g;
   const samples = pathSamples(g);
   const rows = []; let leaks = 0, leakW = {}, seat = 0, nextPick = 0, lastWave = 0, maxAlive = 0;
+  const active = Math.max(1, players - idleSeats);
+  if (idleSeats) { const t0 = freeTiles(g, samples); for (let i = 0; i < 2; i++) coopCommand(c, players - 1, { c: 'build', type: 'ARCHER', cx: t0[i * 3].cx, cy: t0[i * 3].cy }); }   // the idle seat: two towers, then nothing
   const act = () => {
     // elements
     if (g.picks > 0 && nextPick < picks.length && !g.creeps.some((q) => q.kind === 'guardian') && (g.picksUsed === 0 || g.phase === 'break' && g.towers.length >= 2 + g.picksUsed && g.gold < 400)) {
@@ -59,7 +61,7 @@ export function playBot(o = {}) {
       const top = cands[0], now = cands.find((x) => x.p <= g.gold);
       const best = !now ? null : (top.p <= g.gold || now.v * patience >= top.v) ? now : null;
       if (!best) break;
-      const r = coopCommand(c, seat++ % players, best.cmd);
+      const r = coopCommand(c, seat++ % active, best.cmd);
       if (!r.ok) break;
     }
   };

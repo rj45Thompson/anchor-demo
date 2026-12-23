@@ -57,3 +57,29 @@ for (const players of [1, 4]) {
     for (let w = 1; w <= 5; w++) assert.ok(r.perWave[w].quiet <= 12, `wave ${w}: ${r.perWave[w].quiet} s quiet`);
   });
 }
+
+// ---- group fairness: an idle member must not sink the others
+import { newCoop as nc, stepCoop as sc, coopCommand as cc, activeSeats, ACTIVE_FOR } from '../rules/coop.js';
+test('GROUP-01 four seats, one of them idle (two towers, then nothing): the three who play still reach wave 20+', { timeout: 240000 }, () => {
+  const full = bestOf({ players: 4 }).best.waves, group = bestOf({ players: 4, idleSeats: 1 }).best.waves;
+  assert.ok(group >= 20, 'the group of 3+1 idle got to wave ' + group);
+  assert.ok(group >= full - 4, `3+1 idle (${group}) is not far behind 4 playing (${full})`);
+});
+test('GROUP-02 only active seats make the next wave bigger: a seat that has done nothing for a minute stops counting', () => {
+  const c = nc({ players: 4, seed: 3 });
+  for (let i = 0; i < 10 * S.HZ; i++) sc(c);
+  assert.equal(activeSeats(c), 4, 'everyone counts for the first minute');
+  for (let i = 0; i < 61 * S.HZ; i++) { sc(c); c.g.events.length = 0; }
+  assert.equal(activeSeats(c), 1, 'nobody acted in a minute: one seat, never zero');
+  assert.ok(cc(c, 2, { c: 'build', type: 'ARCHER', cx: 2, cy: 5 }).ok); assert.ok(cc(c, 0, { c: 'build', type: 'ARCHER', cx: 3, cy: 5 }).ok);
+  sc(c); assert.equal(activeSeats(c), 2); assert.equal(c.g.activeSeats, 2);
+  for (let i = 0; i < (ACTIVE_FOR + 1) * S.HZ && !c.over; i++) { sc(c); c.g.events.length = 0; }
+  assert.equal(activeSeats(c), 1);
+});
+test('GROUP-03 a wave for 4 seats with one active is the size of a 1-seat wave', () => {
+  const c = nc({ players: 4, seed: 3 }); c.g.wave = 11; c.g.phase = 'break'; c.g.timer = 0;
+  for (let i = 0; i < 70 * S.HZ; i++) { c.t += S.DT; }          // a minute of nobody acting
+  c.g.activeSeats = activeSeats(c); S.step(c.g);
+  const solo = S.newGame({ players: 1 }); solo.wave = 11; solo.phase = 'break'; solo.timer = 0; S.step(solo);
+  assert.equal(c.g.live[12].queue.length, solo.live[12].queue.length);
+});

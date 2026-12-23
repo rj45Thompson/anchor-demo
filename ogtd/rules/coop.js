@@ -15,12 +15,17 @@ export function newCoop(opts = {}) {
   const o = { mode: 'classic', diff: 'normal', express: false, seed: 1, ...opts, players: n };
   const g = S.newGame({ mode: o.mode, diff: o.diff, express: o.express, seed: o.seed, players: n, source: !!o.source, waves: o.waves, short: !!o.short });
   g.gold += EXTRA.gold * (n - 1); g.picks += EXTRA.picks * (n - 1);
-  return { v: 1, kind: 'coop', opts: o, n, g, t: 0, over: null, owner: {}, stat: Array.from({ length: n }, () => ({ built: 0, upgraded: 0, sold: 0 })) };
+  return { v: 1, kind: 'coop', opts: o, n, g, t: 0, over: null, owner: {}, last: Array.from({ length: n }, () => 0), stat: Array.from({ length: n }, () => ({ built: 0, upgraded: 0, sold: 0 })) };
 }
 
+// A seat that has not built, upgraded, sold or picked for ACTIVE_FOR seconds does not make the next wave bigger: an idle player never sinks the group.
+// (Its gold and picks stay in the shared pool; everyone counts as active for the first minute.)
+export const ACTIVE_FOR = 60;
+export const activeSeats = (c) => Math.max(1, c.last.filter((t) => c.t - t < ACTIVE_FOR).length);
 export function stepCoop(c) {
   if (c.over) return c;
   c.t += S.DT;
+  c.g.activeSeats = activeSeats(c);
   S.step(c.g);
   if (c.g.phase === 'lost') c.over = { won: false, wave: c.g.completed };
   else if (c.g.won) c.over = { won: true, wave: c.g.completed };
@@ -33,6 +38,7 @@ export function coopCommand(c, seat, cmd) {
   if (c.over) return fail('over');
   const r = S.command(c.g, cmd);
   if (!r.ok) return r;
+  if (cmd.c === 'build' || cmd.c === 'upgrade' || cmd.c === 'sell' || cmd.c === 'pick' || cmd.c === 'swap' || cmd.c === 'call') c.last[seat] = c.t;
   const st = c.stat[seat];
   if (cmd.c === 'build') { c.owner[r.id] = seat; st.built++; }
   else if (cmd.c === 'upgrade') st.upgraded++;
