@@ -343,3 +343,8 @@ body.fresh #touch { opacity: 0; }
 /* the coin count lies on a dark plate so a street sign behind it never reads through; the CLOSE-UP button sits under the bars, never over a foe's name */
 #money { background: rgba(8, 8, 14, .78); padding: 3px 10px 3px 8px; border-bottom: 2px solid #ff2d6f; }
 @media (orientation: portrait) { #closeBtn { right: auto; left: max(10px, env(safe-area-inset-left)); top: 108px; } }
+
+/* hints between the feet and the buttons when upright; foe names on a dark plate; the pad a little see-through sideways while untouched */
+@media (orientation: portrait) { #helpline { bottom: 236px; } }
+#foe b { background: rgba(8, 8, 14, .74); padding: 1px 10px 2px; display: inline-block; }
+@media (pointer: coarse) and (orientation: landscape) { #pads .mv:not(.down), #pads [data-pad=jump]:not(.down), #pads [data-pad=block]:not(.down) { opacity: .86; } }

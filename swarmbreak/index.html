@@ -15,6 +15,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05060a;font:700 15px 
 canvas{display:block;width:100vw;height:100vh}
 #hud{position:fixed;left:0;right:0;top:6px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none}
 #hud div{background:#000a;border:2px solid;border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);padding:4px 10px;min-width:120px;text-align:center;font-size:13px}
+#hud .ic{height:1.25em;width:1.25em;vertical-align:-.28em;margin:0 1px}
+#hud.solo div{font-size:17px;padding:6px 14px;min-width:150px}
 #room{position:fixed;left:50%;top:6px;transform:translateX(-50%);padding:5px 22px;border:10px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font:italic 800 15px Chakra Petch,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe14d;white-space:nowrap;pointer-events:none;z-index:1}
 #room:empty{display:none}
 .pip{display:inline-block;width:9px;height:9px;margin:0 1.5px;background:#2a2a35;border:1px solid #fff5;vertical-align:-1px}.pip.on{background:#2dff6a;border-color:#fff}
@@ -51,9 +53,19 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 @media (pointer:fine) and (min-width:1000px){#hud{justify-content:flex-start;left:8px;right:8px;flex-wrap:nowrap}#hud div:nth-child(3){margin-left:auto}}
 #vote{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:10px;align-items:stretch;z-index:3;font-family:Chakra Petch,sans-serif}
 #vote[hidden]{display:none}
-.vcard{width:min(210px,42vw);box-sizing:border-box;border:10px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;padding:2px 6px 4px;color:#fff;text-align:center;cursor:pointer;font:italic 800 13px Chakra Petch,sans-serif;letter-spacing:.04em;background:none;min-height:44px}
+body.voting #tally{display:none}
+.vcard{width:min(260px,30vw);display:flex;flex-direction:column;align-items:center;gap:2px;box-sizing:border-box;border:10px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;padding:2px 6px 4px;color:#fff;text-align:center;cursor:pointer;font:italic 800 13px Chakra Petch,sans-serif;letter-spacing:.04em;background:none;min-height:44px}
 .vcard.sel{border-image-source:url(../swarmbreak/ui/plate-gold.svg);color:#ffe9a8}
-.vcard small{display:block;font:700 9px Chakra Petch,sans-serif;opacity:.8;letter-spacing:.06em}
+.vcard small{display:none}
+.vcard img{width:min(64px,11vw);height:min(64px,11vw)}
+.vcard b{font:italic 900 clamp(13px,2.2vw,19px) Chakra Petch,sans-serif;letter-spacing:.04em;line-height:1.05}
+.vcard .vbar{width:100%;height:18px}
+@media (max-height:450px){#vote{bottom:6px;gap:8px}.vcard{width:30vw}}
+#slam{position:fixed;left:0;right:0;top:34%;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:4;opacity:0}
+#slam img{width:96px;height:96px}
+#slam b{font:italic 900 clamp(30px,6vw,64px) Chakra Petch,sans-serif;color:#ffe14d;text-shadow:0 0 22px #ff2fb3,4px 4px 0 #b0006a;letter-spacing:3px}
+#slam.go{animation:slam 1.6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes slam{0%{opacity:0;transform:scale(3.2) rotate(-6deg)}14%{opacity:1;transform:scale(1) rotate(-2deg)}78%{opacity:1;transform:scale(1.04) rotate(-2deg)}100%{opacity:0;transform:scale(.9) translateY(-26px)}}
 .vcard .key{float:left;font:900 11px Chakra Petch,sans-serif;color:#ffe14d}
 .vbar{height:14px;margin-top:3px;border:5px solid transparent;border-image:url(../swarmbreak/ui/bar-frame.svg) 12 fill;box-sizing:content-box;overflow:hidden}
 .vbar i{display:block;height:100%;width:50%;background:url(../swarmbreak/ui/bar-fill.svg) left center/auto 100% repeat-x;transition:width .25s}
@@ -65,7 +77,7 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 <link rel="preload" href="ui/fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="ui/fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(ui/fonts/ChakraPetch-700.woff2) format('woff2')}</style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
-<div id="vote" hidden><button class="vcard" data-i="0"></button><div id="vtime"></div><button class="vcard" data-i="1"></button></div>
+<div id="slam"><img alt=""><b></b></div><div id="vote" hidden><button class="vcard" data-i="0"></button><div id="vtime"></div><button class="vcard" data-i="1"></button></div>
 <div id="turn"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#ffe14d" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="44" height="80" rx="7" transform="rotate(-90 60 54) translate(0 0)" opacity=".35"/><rect x="38" y="20" width="44" height="80" rx="7"/><path d="M96 28a34 34 0 0 1 8 22M104 50l-9-1M104 50l4-8"/></svg><div>TURN YOUR PHONE SIDEWAYS</div></div><div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden><i></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1 id="title"></h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
@@ -160,10 +172,12 @@ const THEMES = [
   {wall: 0x2b2b2b, a: 0xffe14d, b: 0xff7a2f, sky: 0xd0d0d0, l: [0xff7a2f, 0xffe14d], rough: .95, metal: .1, floor() { fillAll('#4a4a48'); for (let i = 0; i < 14000; i++) { const v = 40 + Math.random() * 70; setG.fillStyle = `rgb(${v},${v},${v})`; setG.fillRect(Math.random() * 1024, Math.random() * 660, 3, 3); } setG.save(); setG.beginPath(); setG.rect(0, 0, 1024, 660); setG.rect(48, 48, 928, 564); setG.clip('evenodd'); fillAll('#e8b800'); setG.fillStyle = '#111'; for (let x = -700; x < 1100; x += 90) { setG.beginPath(); setG.moveTo(x, 0); setG.lineTo(x + 45, 0); setG.lineTo(x + 705, 660); setG.lineTo(x + 660, 660); setG.fill(); } setG.restore(); ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].forEach((c, i) => { setG.fillStyle = c + '55'; setG.fillRect(302 + i * 60, 210, 60, 240); }); }},
   {wall: 0x0b0906, a: 0xffc21a, b: 0xfff3b0, sky: 0xffe9b0, l: [0xffc21a, 0xff3b3b], rough: .22, metal: .85, floor() { fillAll('#0d0a04'); for (let i = 0; i < 28; i++) { if (i % 2) continue; setG.fillStyle = '#8a6a0e'; setG.beginPath(); setG.moveTo(512, 330); setG.arc(512, 330, 800, i * Math.PI / 14, (i + 1) * Math.PI / 14); setG.fill(); } setG.strokeStyle = '#ffd76a'; setG.lineWidth = 10; setG.beginPath(); setG.arc(512, 330, 230, 0, 7); setG.stroke(); }},
 ];
+// every room is the same neon stage (floor art, trim, lights, audience) in its own colour: the floor art is tinted per theme (never brighter than the first room's)
+const FLOOR_TINT = [0xffffff, 0x7fcf90, 0xd98a80, 0x86a2e0, 0xdcab6a, 0x78d0d0, 0xb4b4be, 0xe0c878];
 function setTheme(i) {
-  const t = THEMES[ROOMS[i]?.th ?? i % THEMES.length] || THEMES[0];
-  if (t.floor) { setG.clearRect(0, 0, 1024, 660); t.floor(); setTex.needsUpdate = true; floorMat.map = setTex; } else floorMat.map = studioTex;
-  floorMat.roughness = t.rough; floorMat.metalness = t.metal; floorMat.needsUpdate = true;
+  const ti = ROOMS[i]?.th ?? i % THEMES.length, t = THEMES[ti] || THEMES[0];
+  floorMat.map = studioTex; floorMat.color.setHex(FLOOR_TINT[ti] ?? 0xffffff);
+  floorMat.roughness = .42; floorMat.metalness = .55; floorMat.needsUpdate = true;
   wallMat.color.set(t.wall); trimA.color.set(t.a); trimB.color.set(t.b); hemiL.color.set(t.sky); washL.forEach((p, k) => p.color.set(t.l[k]));
 }
 
@@ -801,7 +815,7 @@ function twistEnd() {   // everything a twist changed goes back: cash and crowd 
   if (twistFast) for (const p of players) p.fast = 0;
   twistFast = false; twistCash = 1; twist = null;
 }
-function voteHide() { $('#vote').hidden = true; }
+function voteHide() { $('#vote').hidden = true; document.body.classList.remove('voting'); }
 function voteFinish() {   // the vote is over (time, or the player is walking out of the door): its winner waits for the next room
   if (!vote) return; vote.resolve(); const t = vote.twist; twistNext = t.id; vote = null; voteHide();
   say('NEXT ROOM: ' + t.name, 1.3);
@@ -811,8 +825,8 @@ function voteBegin() {
   if (!votesActive()) return;
   const R = ROOMS[room], N = ROOMS[room + 1]; if (R.prize || R.boss || !N || N.prize || N.boss) return;   // regular rooms only, in and out
   vote = new Vote(VOTE_SEED, room);
-  $('#vote').hidden = false;
-  vote.pair.forEach((ti, i) => { const t = TWISTS[ti]; $('#vote').children[i * 2].innerHTML = `<span class="key">${i + 1}</span>${t.name}<small>${t.sub}</small><div class="vbar"><i></i></div>`; });
+  $('#vote').hidden = false; document.body.classList.add('voting');   // the winnings box steps aside while the cards are up
+  vote.pair.forEach((ti, i) => { const t = TWISTS[ti]; $('#vote').children[i * 2].innerHTML = `<img alt="" src="../swarmbreak/ui/twist-${t.id}.svg"><b>${i + 1} · ${t.name}</b><div class="vbar"><i></i></div>`; });
   voteRender();
 }
 function voteRender() {
@@ -825,18 +839,39 @@ function voteTick(dt) {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
   for (const g of pads) if (g) { const a = !!g.buttons[4]?.pressed, b = !!g.buttons[5]?.pressed; if (a && !voteKeys.a) vote.choose(0); if (b && !voteKeys.b) vote.choose(1); voteKeys.a = a; voteKeys.b = b; }
   vote.tick(dt); voteRender();
+  { const tot = vote.count[0] + vote.count[1], lead = vote.count[0] > vote.count[1] ? 0 : 1; if (tot > 40 && vote.lead !== undefined && lead !== vote.lead) play('votetip', .5, 800); if (tot > 40) vote.lead = lead; }   // the crowd roars as the meter tips
   if (vote.done) voteFinish();
 }
 addEventListener('keydown', (e) => { if (vote && !e.repeat) { if (e.key === '1') vote.choose(0); else if (e.key === '2') vote.choose(1); } });
 $('#vote').addEventListener('pointerdown', (e) => e.stopPropagation());
 $('#vote').addEventListener('click', (e) => { const c = e.target.closest('.vcard'); if (c && vote) vote.choose(+c.dataset.i); });
+function slam(t) {   // the winner slams onto the screen as its room begins
+  const e = $('#slam'); e.querySelector('img').src = `../swarmbreak/ui/twist-${t.id}.svg`; e.querySelector('b').textContent = t.name; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go');
+  play('voteslam', .5, 0); shake = Math.max(shake, .6); flash('#ffffff', .25);
+}
 function twistBegin() {   // called at the top of startRoom: the waiting twist becomes this room's
   twistEnd(); twist = twistNext; twistNext = null; twistCash = twist === 'double' ? 2 : 1; twistShieldT = twist === 'shield' ? 12 : 0;
-  if (twist) { const t = TWISTS.find((q) => q.id === twist); say('TWIST: ' + t.name, 1.3); }
+  if (twist) { const t = TWISTS.find((q) => q.id === twist); slam(t); }
+}
+const BOOM_HURT = 5.5;
+// big foes (brutes, the mascot, bosses) that stand between the camera and a player fade to 40% so the player never disappears behind them
+function setFade(g, o) { if (g.userData.fade === o) return; g.userData.fade = o; g.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) { mt.transparent = o < 1; mt.opacity = o; mt.depthWrite = o >= 1; } }); }
+function fadeBlockers() {
+  const me = players.filter((p) => p.alive && p.dev !== null && p.a.g.visible);
+  for (const f of foes) {
+    const g = f.boss ? f.boss.g : f.a?.g; if (!g) continue;
+    const big = f.boss || (f.k?.h ?? KINDS[f.kind]?.h ?? 0) >= 3; let hide = false;
+    if (big) for (const p of me) {
+      const cx = cam.position.x, cz = cam.position.z, dx = p.x - cx, dz = p.z - cz, L = Math.hypot(dx, dz) || 1, fx = f.x - cx, fz = f.z - cz, along = (fx * dx + fz * dz) / L, side = Math.abs(fx * dz - fz * dx) / L;
+      if (along > 0 && along < L - .3 && side < (f.r ?? KINDS[f.kind]?.r ?? 1) + .9) { hide = true; break; }
+    }
+    setFade(g, hide ? .4 : 1);
+  }
 }
 function boomBlast(f) {   // EVERYTHING EXPLODES: a dropped foe goes off, hurting the foes beside it (and so on down the pile); the BOMB's blast look, kill credit stays with the shooter
   boomFx('explosion-small', f.x, 1, f.z, 2.4) || sprite('fire', f.x, 1, f.z, 3, .35, 0xff7a2f);
   for (const o of foes) if (!o.boss && o !== f && o.hp > 0 && (o.x - f.x) ** 2 + (o.z - f.z) ** 2 < 2.6 * 2.6) { o.hp -= 3; o.by = o.by || f.by; }
+  for (const p of players) if (p.alive && p.inv <= 0 && (p.x - f.x) ** 2 + (p.z - f.z) ** 2 < BOOM_HURT * BOOM_HURT) down(p);   // a blast next to you stings (the twist is not free)
 }
 function addCash(p, v) { p.cash += v * (p.x2 > 0 ? 2 : 1) * twistCash; }
 const vault = (() => { try { return JSON.parse(localStorage.getItem('ratingswar-vault')) || {}; } catch { return {}; } })();
@@ -848,7 +883,7 @@ function take(p, it) {
   if (it.kind === 'HEALTH') { p.hits = D.hits; return; }
   if (it.cash) {
     addCash(p, it.cash); p.prizes[it.kind] = (p.prizes[it.kind] || 0) + 1; p.pc++;
-    if (!vault[it.kind]) { vault[it.kind] = 1; localStorage.setItem('ratingswar-vault', JSON.stringify(vault)); say(`NEW FOR THE VAULT: ${prizeName(it.kind)}`, 1.6); }
+    if (!vault[it.kind]) { vault[it.kind] = 1; if (!NOSAVE) localStorage.setItem('ratingswar-vault', JSON.stringify(vault)); say(`NEW FOR THE VAULT: ${prizeName(it.kind)}`, 1.6); }
     else vault[it.kind]++;
     if (!ROOMS[room]?.prize || it.cash >= 10000) say(`${it.cash >= 10000 ? 'JACKPOT' : prizeName(it.kind)}!  +$${(it.cash * (p.x2 > 0 ? 2 : 1)).toLocaleString('en-US')}`, 1);
   }
@@ -888,7 +923,7 @@ function addFoe(kind, door) {
   return true;
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
-const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (twist === 'double' ? 1.6 : 1) * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
+const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (twist === 'double' ? 1.4 : 1) * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
 let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, cpuN = Math.max(0, Math.min(3, +localStorage.getItem('swarmbreak-cpu-v1') || 0)); // solo = only the player; CPU players only if the player picks 1, 2 or 3
 function placeBoss() {
   const R = ROOMS[room], b = bossDue && bosses[R.boss]; if (!b) return;
@@ -901,6 +936,7 @@ function startRoom() {
   for (const k of ['grunt', 'gunner', 'brute', 'orb', 'drone', 'sprinter', 'mascot']) for (let i = 0, n = Math.round((R[k] || 0) * crowdFor()); i < n; i++) queue.push(k);
   queue.sort(() => Math.random() - .5);
   bossDue = !!R.boss; placeBoss(); if (R.boss) bossHorn();
+  if (testClearArmed && !R.boss && !R.prize) { testClearArmed = false; queue.length = 0; for (const f of foes) f.hp = 0; }   // ?clear=1: this room is cleared at once
   if (room > 0 && !R.boss && !R.prize) layMines(3 + room * 2);
   cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`);   // the big screen says the room's name once; no second banner over the floor
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
@@ -963,7 +999,7 @@ function end(won) {
   state = 'over'; endT = 0; snd.music.pause(); play(won ? 'big' : 'over', .5, 0);
   if (won) { flash('#ffffff', .5); [1, 1.25, 1.5, 2].forEach((r, i) => playR('get', r, .9, .12 + i * .12)); playR('cheer', 1, .9, .5); } else { flash('#ff1a1a', .45); playR('over', .7, .9, .15); playR('boom', .5, 1, .1); }
   const total = players.reduce((s, p) => s + (p.dev !== null ? p.cash : 0), 0);
-  best = Math.max(best, total); localStorage.setItem('swarmbreak-best', best);
+  best = Math.max(best, total); if (!NOSAVE) localStorage.setItem('swarmbreak-best', best);
   $('#msg').innerHTML = resultsHtml(won, total); showVault();
   $('#go').textContent = 'Play again'; if (won) celebrate(total); else $('#cover').hidden = false;
 }
@@ -975,7 +1011,7 @@ function applyPerks() {
 }
 function start(o = {}) {
   ROOMS = MODES[mode].rooms(); vaultAtStart = vaultCount(); humanOutT = 0;
-  vote = null; voteHide(); twistNext = null; twistEnd(); clearField(); room = 0; cont = 0; shortT = 0; $('#over').hidden = true;
+  vote = null; voteHide(); twistNext = null; twistEnd(); clearField(); room = o.room || 0; cont = 0; shortT = 0; $('#over').hidden = true;
   for (const p of players) { p.dev = null; p.alive = false; p.lives = 0; p.cash = 0; p.a.g.visible = false; p.prizes = {}; p.pc = 0; p.pc0 = 0; p.rapid = p.x2 = 0; }
   state = 'play'; trans = null; exitDoor = null; arrow.visible = false; $('#cover').hidden = true; $('#go').blur();
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].findIndex((g) => g) : -1;
@@ -1221,7 +1257,10 @@ function applySnap(n) {
 // ?short=1 (for tests and quick demos): goes straight into a match, solo or with whoever joined (CPU players only if switched on), and ends in about 30 s
 // through the normal finish: the boss is tiny, and a timed finale calls end(true) after SHORT_T seconds of play, so the real results screen (per-player rows) and Play again appear.
 // ?short=1&host=1 also hosts an online room and starts when the first guest arrives; guests join with ?short=1&join=CODE and see the same results screen.
-const SHORT = new URLSearchParams(location.search).get('short') === '1', SHORT_T = 25; let shortT = 0, shortStarted = false;
+// TEST ENTRY (for graders and tests; nothing is saved): ?room=N starts at room N (1-based) of ?mode=campaign|arena|rush (default campaign); &votes=1 adds the audience votes;
+// &clear=1 clears that room at once so its vote opens right away. Boss rooms: ?mode=rush&room=1 (Champion), ?mode=rush&room=3 (Tank), ?room=5 (Sweeps Week boss); heavy foes: ?room=4.
+const QS = new URLSearchParams(location.search), TEST_ROOM = QS.get('room') ? Math.max(1, +QS.get('room') || 1) : 0; let testClearArmed = QS.get('clear') === '1';
+const SHORT = QS.get('short') === '1', NOSAVE = SHORT || !!TEST_ROOM, SHORT_T = 25; let shortT = 0, shortStarted = false;
 function update(dt, pads) {
   voteTick(dt);
   if (twist === 'fast') { twistFast = true; for (const p of players) if (p.dev !== null && p.fast < .5) p.fast = .5; }
@@ -1338,7 +1377,9 @@ let hudT = 0;
 function hud(dt) {
   if ((hudT -= dt) > 0) return; hudT = .15;
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? 'lives ' + p.lives + (D.hits > 1 ? ' · hp ' + Array.from({length: D.hits}, (_, i) => `<b class="pip${i < (p.hits || 0) ? ' on' : ''}"></b>`).join('') : '') + (p.gun ? ' · ' + p.gun : '') + (p.x2 > 0 ? ' · x2' : '') + (p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
+  const slim = innerHeight <= 450 || matchMedia('(pointer:coarse)').matches;   // phones: no empty join boxes
+  $('#hud').classList.toggle('solo', slim && players.filter((p) => p.dev !== null).length <= 1);
+  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || (!slim && (!touchSeen || pads.some((x) => x)))).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? `<img class="ic" alt="lives" src="../swarmbreak/ui/life.svg">×${p.lives}` + (D.hits > 1 ? ' ' + Array.from({length: D.hits}, (_, i) => `<img class="ic hp${i < (p.hits || 0) ? ' on' : ''}" alt="" src="../swarmbreak/ui/heart-${i < (p.hits || 0) ? 'on' : 'off'}.svg">`).join('') : '') + (p.gun ? ' · ' + p.gun : '') + (p.x2 > 0 ? ' · x2' : '') + (p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
   $('#bossHp').hidden = !b || state !== 'play'; if (b) $('#bossHp').firstElementChild.style.width = Math.max(0, b.hp / b.max * 100) + '%';
   { const hb = $('#hud').getBoundingClientRect(), rm = $('#room'); rm.style.top = Math.round(hb.bottom + 4) + 'px'; $('#say').style.top = Math.round(hb.bottom + 4 + (rm.offsetHeight || 40) + 8) + 'px'; }   // the room plate rides under the HUD row, wherever it wraps, so the two never overlap
@@ -1430,7 +1471,7 @@ V.setHook((dt) => {
     const d2 = rig.dd, sk = camShake(shake / 2, .3); cam.position.set(ox + rig.x + sk[0], d2 * .84, oz + rig.z + d2 * .56 + sk[2]); cam.lookAt(ox + rig.x, 0, oz + rig.z - .8);
   }
   if (kick > .004) { const d = cam.getWorldDirection(new T.Vector3()); cam.position.addScaledVector(d, kick * 1.8); }
-  hud(dt); sticksUI();
+  fadeBlockers(); hud(dt); sticksUI();
   $('#pauseBtn').hidden = state !== 'play' || paused || !(touchSeen || matchMedia('(pointer:coarse)').matches) || !!(net && !net.host);
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
   V.draw();
@@ -1448,6 +1489,8 @@ jumbo(TITLE, 'live tonight');
   made.forEach((a, i) => {
     // the player's ring and a down-pointing marker are drawn on top of everything (no depth test), so you can always find yourself in a pile
     const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: 1, depthWrite: false, depthTest: false})); ring.position.y = .04; ring.renderOrder = 20; ring.scale.setScalar(1.12); a.g.add(ring);
+    const ring2 = new T.Mesh(new T.RingGeometry(1.02, 1.14, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .85, depthWrite: false, depthTest: false})); ring2.position.y = .04; ring2.renderOrder = 20; a.g.add(ring2);   // an outer ring too: two bands of the player's colour through any crowd
+    const nameTag = tag('P' + (i + 1), COLS[i], 'P' + (i + 1)); nameTag.scale.set(1.5, .38, 1); nameTag.position.set(0, 3.75, 0); a.g.add(nameTag);
     const mark = new T.Mesh(new T.ConeGeometry(.3, .55, 4).rotateX(Math.PI), new T.MeshBasicMaterial({color: COLS[i], depthTest: false, depthWrite: false, transparent: true})); mark.position.y = 3.05; mark.renderOrder = 21; mark.userData.mark = 1; a.g.add(mark); a.mark = mark;
     const gunM = makeGun(COLS[i]); a.g.add(gunM);
     players.push({i, a, gunM, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0, rapid: 0, x2: 0, prizes: {}, pc: 0, pc0: 0});
@@ -1465,11 +1508,10 @@ jumbo(TITLE, 'live tonight');
     releaseLater();
   })().catch((e) => { console.error(LOG + ': late load', e); releaseLater(); });
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
-  if (SHORT) {
-    mode = 'short'; ROOMS = MODES.short.rooms();
-    const q = new URLSearchParams(location.search);
-    if (q.get('host') === '1') goOnline().catch(() => {});
-    else if (!q.get('join')) { shortStarted = true; start(); }
+  if (SHORT || TEST_ROOM) {
+    mode = SHORT ? 'short' : (MODES[QS.get('mode')] ? QS.get('mode') : 'campaign'); ROOMS = MODES[mode].rooms();
+    if (QS.get('host') === '1') goOnline().catch(() => {});
+    else if (!QS.get('join')) { shortStarted = true; start({room: TEST_ROOM ? Math.min(TEST_ROOM, ROOMS.length) - 1 : 0}); }
   }
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }

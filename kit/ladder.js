@@ -7,7 +7,6 @@ export function makeLadder({ id, rungs, storage = globalThis.localStorage }) {
   L.cur = L.S.r;
   const save = () => { try { storage.setItem(key, JSON.stringify(L.S)); } catch (e) {} };
   Object.assign(L, {
-    get rung() { return rungs[L.cur]; },
     locked: (i) => i > L.S.r, beaten: () => L.S.c.filter(Boolean).length,
     select(i) { if (i > L.S.r) return false; L.cur = i; L.pendingNext = null; return true; },
     playLabel: () => 'PLAY: ' + rungs[L.cur].name,
@@ -24,5 +23,6 @@ export function makeLadder({ id, rungs, storage = globalThis.localStorage }) {
     advance() { if (L.pendingNext !== null) { L.cur = L.pendingNext; L.pendingNext = null; } },
     reset() { L.S = { v: 1, r: 0, c: rungs.map(() => false) }; L.cur = 0; L.pendingNext = null; save(); },
   });
+  Object.defineProperty(L, 'rung', { get: () => rungs[L.cur] });   // a real getter (Object.assign would have frozen it at rung 0)
   return L;
 }

@@ -993,7 +993,7 @@ export class View {
     if (spread > 4) zoomTo = Math.max(zoomTo, 0.85);   // two players far apart both stay in frame
     // phone on its side: a living foe off to the right must stay clear of the pad. Zoom out just enough (never past 1.35) that Suds at ~24% and the foe at ~60% both fit.
     let padD = 0;
-    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && o.x > ps[0].x && o.x - ps[0].x < 7) padD = Math.max(padD, o.x - ps[0].x); if (padD > 2.4) zoomTo = Math.max(zoomTo, Math.min(1.35, padD / 0.74 / (dist * half))); }
+    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { { let nd = 1e9; for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < nd) nd = Math.abs(o.x - ps[0].x); if (nd < 7) padD = nd; } if (padD > 2.4) zoomTo = Math.max(zoomTo, Math.min(1.35, padD / 0.92 / (dist * half))); }
     this.zoom = lerp(this.zoom, zoomTo, 1 - Math.exp(-(zoomTo < this.zoom ? 7 : 2.6) * dt));
     dist *= this.zoom;
     // camera test (lobby master 12-23): this.camMode 'A' = today; 'B' = both fighters whole, head to shoe, ~7% further and lower; 'C' = B, closing in to today's closeness while a heavy hit or a finish lands
@@ -1005,8 +1005,12 @@ export class View {
     this.tune = this.tune || {far: 1, drop: 0}; { const k = 1 - Math.exp(-(tgt.far < this.tune.far ? 14 : 4) * dt); this.tune.far += (tgt.far - this.tune.far) * k; this.tune.drop += (tgt.drop - this.tune.drop) * k; }
     dist *= this.tune.far;
     const halfW = dist * half;
-    // phone on its side: whoever is knocked (or walks) off to the right is followed, so they never end up behind the pad buttons; Suds is held no further left than a quarter of the screen
-    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { let far = -1e9; for (const o of g.fighters) if (o.team !== ps[0].team && (o.state !== 'ko' || o.t < 1.4) && o.x > ps[0].x && o.x - ps[0].x < 9) far = Math.max(far, o.x); if (far > -1e8) focus = Math.min(Math.max(focus, far - 0.3 * halfW), ps[0].x + 0.34 * halfW); }
+    // phone on its side: the camera centres the MIDDLE between Suds and the nearest foe (either side) in the free field between the stick and the buttons (about 18-68% of the width), with a soft limit:
+    // Suds never goes under 20% or over 70%; only a foe too far away to fit may stand behind the buttons (the zoom-out above widens the view first)
+    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) {
+      let near = null, bd = 9; for (const o of g.fighters) { if (o.team === ps[0].team || (o.state === 'ko' && !(o.t < 1.4))) continue; const dd = Math.abs(o.x - ps[0].x); if (dd < bd) { bd = dd; near = o; } }
+      if (near) { const mid = (ps[0].x + near.x) / 2; focus = Math.max(ps[0].x - 0.5 * halfW, Math.min(ps[0].x + 0.5 * halfW, mid)); }
+    }
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
@@ -1016,8 +1020,11 @@ export class View {
     this.shake *= Math.exp(-9 * dt);
     const [sx, sy] = camShake(this.shake / 2, 0.16);
     const low = 1 - this.zoom;   // coming in, the camera also drops toward eye level
-    this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy - this.tune.drop * 0.3, DEPTH / 2 + dist);
-    this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22, 1.2);
+    // head to shoe in every lane: a slow integral control keeps Suds' feet at about 90% of the screen height (front lane: the camera rises and looks lower)
+    if (!tall && this.touch && ps[0]) { const fy = this.screen(ps[0].x, 0, ps[0].z).y / innerHeight; this.feetAdj = Math.max(-0.2, Math.min(1.6, (this.feetAdj || 0) + (fy - 0.88) * 7 * Math.min(dt, 0.05))); }
+    const fa = (this.feetAdj || 0) + (!tall && this.touch ? Math.max(0, ((ps[0]?.z ?? 2.2) - 2.2) / 2.0) * 0.5 : 0);   // the integral keeps the feet at ~88% of the height; the lane term moves the camera at once when Suds changes lane
+    this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy - this.tune.drop * 0.3 + fa * 0.35, DEPTH / 2 + dist);
+    this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6, 1.2);
     this.fx?.update(dt, this.cam);
     this.feel.step(dt);
     this.feel.apply(this.cam);

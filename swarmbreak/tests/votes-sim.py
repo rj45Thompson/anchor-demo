@@ -69,6 +69,7 @@ try:
     for c in conds[1:]:
         d=table[c]['death'];L=table[c]['lives'];BL=table['base']['lives']
         ok(f'{c}: players die no more than 2x as often as baseline (matches with a death, and lives lost per match)',d<=max(2*base,base+.05) and L<=max(2*BL,BL+.1),f"deaths {d:.3f} vs {base:.3f}; lives lost {L:.2f} vs {BL:.2f}")
+    ok('EXPLODES is not a free pass: players still die at least a quarter as often as baseline',table['boom']['death']>=.25*base,f"{table['boom']['death']:.3f} vs base {base:.3f}")
     ok('every sim match ended (cleared or timed out)',all(table[c]['n']==N for c in conds))
     # determinism: the vote's winners repeat exactly for the same seeds; the sim's outcome is stable (the CPU player's fight itself is chaotic, so it is compared as a rate)
     pg.evaluate("__swarm.exitDoorPos=()=>{const d=__swarm.exitDoor;return d?{x:d.x,z:d.z}:null}")

@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         if (q.held != null) window.__g = true; else if (window.__g) { S.grabs++; window.__g = false; }
         S.kos = g.fighters.filter(f => f.team === 1 && f.state === 'ko').length; }, 8);
       window.__ft = []; window.__lt = 0; (function t(n) { if (window.__lt) window.__ft.push(n - window.__lt); window.__lt = n; requestAnimationFrame(t); })(0);
-      window.__sx = []; setInterval(() => { const q = g.players[0], pt = __suds.view.screen(q.x, 1.0, q.z); window.__sx.push(pt.x / innerWidth); }, 100); }""")
+      window.__sx = []; setInterval(() => { const q = g.players[0], pt = __suds.view.screen(q.x, 1.0, q.z); window.__sx.push(pt.x / innerWidth); const fo = g.fighters.filter(f => f.team === 1 && f.state !== 'ko' && Math.abs(f.x - q.x) < 4).sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0]; if (fo) { const fp = __suds.view.screen(fo.x, 1.0, fo.z); (window.__fx = window.__fx || []).push(fp.x / innerWidth); } const ft = __suds.view.screen(q.x, 0.0, q.z); (window.__fy = window.__fy || []).push(ft.y / innerHeight); }, 100); }""")
     key = lambda k, ms=60: (page.keyboard.down(k), page.wait_for_timeout(ms), page.keyboard.up(k))
     ims = []; t0 = time.time(); nextshot = 0; combo = ['KeyU', 'KeyI', 'KeyO']; ci = 0; lastjump = 0
     while time.time() - t0 < DUR:
@@ -47,8 +47,8 @@ with sync_playwright() as pw:
             else: key(combo[ci % 3], 60); ci += 1; page.wait_for_timeout(110)
         page.wait_for_timeout(60)
     for k in ('KeyA', 'KeyD', 'KeyW', 'KeyS'): page.keyboard.up(k)
-    S = page.evaluate('() => window.__S'); sx = page.evaluate('() => window.__sx'); ft = sorted(page.evaluate('() => window.__ft')); mode = page.evaluate('() => __suds.mode'); b.close()
+    S = page.evaluate('() => window.__S'); sx = page.evaluate('() => window.__sx'); fx = page.evaluate('() => window.__fx || []'); fy = page.evaluate('() => window.__fy || []'); ft = sorted(page.evaluate('() => window.__ft')); mode = page.evaluate('() => __suds.mode'); b.close()
 n = min(24, len(ims)); cols = 4; rows = (n + cols - 1) // cols; sheet = Image.new('RGB', (422 * cols, 195 * rows))
 for i, im in enumerate(ims[:n]): d = ImageDraw.Draw(im); d.rectangle((0, 0, 60, 11), fill=(0, 0, 0)); d.text((3, 0), f't {i * 2.5:.1f}s', fill=(255, 255, 0)); sheet.paste(im, ((i % cols) * 422, (i // cols) * 195))
 sheet.save(os.path.join(OUT, 'livefight.png'))
-outside = sum(1 for v in sx if v < 0.2 or v > 0.8); print(f'player screen position: min {min(sx):.2f} max {max(sx):.2f} of the width; outside the middle 60%: {outside} of {len(sx)} samples ({100 * outside / len(sx):.0f}%)'); print(f'frame time: mean {sum(ft)/len(ft):.1f} ms, median {ft[len(ft)//2]:.1f}, p95 {ft[int(len(ft)*0.95)]:.1f} ({len(ft)} frames)'); print('numbers', S, 'mode at the end', mode); print('page errors:', len(errs), errs[:3]); print('frames', n)
+outside = sum(1 for v in sx if v < 0.2 or v > 0.8); print(f'player screen position: min {min(sx):.2f} max {max(sx):.2f} of the width; outside the middle 60%: {outside} of {len(sx)} samples ({100 * outside / len(sx):.0f}%)'); print(f'nearest foe (within 4 m) screen x: {len(fx)} samples, under the buttons (>0.68): {sum(1 for v in fx if v > 0.68)} ({100 * sum(1 for v in fx if v > 0.68) / max(1, len(fx)):.0f}%), behind the stick (<0.18): {sum(1 for v in fx if v < 0.18)}; Suds feet below 96% of the height: {sum(1 for v in fy if v > 0.96)} of {len(fy)}'); print(f'frame time: mean {sum(ft)/len(ft):.1f} ms, median {ft[len(ft)//2]:.1f}, p95 {ft[int(len(ft)*0.95)]:.1f} ({len(ft)} frames)'); print('numbers', S, 'mode at the end', mode); print('page errors:', len(errs), errs[:3]); print('frames', n)
