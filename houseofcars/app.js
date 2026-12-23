@@ -554,13 +554,16 @@ async function simBody(key, carJson) {
 // a Tripo whole-body car (dragrace/models/car-*.glb, meshopt + webp, front +Z, wheels not separate): loaded when it is picked, never with the lot, turned
 // nose along +X and scaled to the base sim car's READ body length, lowest point at 0
 const skinCache = new Map();
-async function skinModel(m, carJson) {
+function skinLoad(m) {   // fetched and parsed once; started early for the strip's cars (startDragRun) so it overlaps the track build
   if (!skinCache.has(m.glb)) {
     skinCache.set(m.glb, import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) =>
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('data/meshes/' + m.glb, document.baseURI).href)).then((got) => got.scene));
     skinCache.get(m.glb).catch(() => skinCache.delete(m.glb));
   }
-  const g = (await skinCache.get(m.glb)).clone(true);
+  return skinCache.get(m.glb);
+}
+async function skinModel(m, carJson) {
+  const g = (await skinLoad(m)).clone(true);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   const turn = new THREE.Group(); turn.add(g); turn.rotation.y = Math.PI / 2;      // +Z (front) -> +X
   const holder = new THREE.Group(); holder.add(turn); holder.updateMatrixWorld(true);
@@ -1835,7 +1838,7 @@ async function startDragRun(entry, o = {}) {
   if (entry.sim) wantModel(entry.name);                  // UC-32.3
   loadingShow('Rolling the car to the strip…', entry.name);
   // the car models come down while the track is built (they were asked for only after it: 12-23 timeline, track ready at 4.1 s, the first car asked for at 6.5 s, the second at 7.7 s)
-  if (entry.sim && ONLY.on) for (const k of [entry.name, ...CLEAN_CARS]) { const m = modelOf(k); if (m && !m.skin) { const f = LO_CARS && /^listing_/.test(m.glb) ? m.glb.replace(/\.glb$/, '_lo.glb') : m.glb; loadGlb('data/meshes/' + f).catch(() => {}); } }
+  if (entry.sim && ONLY.on) for (const k of [entry.name, ...CLEAN_CARS]) { const m = modelOf(k); if (m && m.skin) skinLoad(m).catch(() => {}); else if (m) { const f = LO_CARS && /^listing_/.test(m.glb) ? m.glb.replace(/\.glb$/, '_lo.glb') : m.glb; loadGlb('data/meshes/' + f).catch(() => {}); } }
   await prepareTrack();
   if (!dragView) dragView = buildDragStrip(trackView.scene);
   if (NIGHT_ON) trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) { m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.3); m.envMapIntensity = 1.6; } });   // ?night: the wet black mirror
