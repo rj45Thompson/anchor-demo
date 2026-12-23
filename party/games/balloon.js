@@ -1,5 +1,5 @@
 import { rng } from '../framework.js';
-export default { models: ['balloon-basket'], id: 'balloon', name: 'BALLOON CLIMB', rule: 'PUFF TO RISE. TOO FAST AND IT POPS!', controls: 'TAP, BUT NOT TOO FAST', secs: 25, theme: [0x3a7be0, 0xbfe6ff, 0x6fbd58, 0x6bbd5b], fit: { w: 14, h: 9.5, cy: 3.4 },
+export default { models: ['balloon-basket'], id: 'balloon', mood: 'day', name: 'BALLOON CLIMB', rule: 'PUFF TO RISE. TOO FAST AND IT POPS!', controls: 'TAP, BUT NOT TOO FAST', secs: 25, theme: [0x3a7be0, 0xbfe6ff, 0x6fbd58, 0x6bbd5b], fit: { w: 14, h: 9.5, cy: 3.4 },
   make(seed) { const rr = rng(seed), lm = [0, 1, 2, 3].map(() => .4 + rr() * .45), c = { score: [0, 0, 0, 0], done: false, t: 0, air: [0, 0, 0, 0], stun: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { c.air[i] = Math.max(0, c.air[i] - dt * .55); if (c.stun[i] > 0) { c.stun[i] -= dt; c.score[i] = Math.max(0, c.score[i] - dt * 2); continue; }
         if (inp[i].a) { c.air[i] += .17; c.score[i] += 1; c.ev.push(['step', i]); if (c.air[i] > 1) { c.air[i] = 0; c.stun[i] = 1.4; c.score[i] = Math.max(0, c.score[i] - 4); c.ev.push(['bad', i]); } } }

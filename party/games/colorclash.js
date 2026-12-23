@@ -1,5 +1,5 @@
 import { quizCore } from './_quiz.js'; import { quizBuild, quizUpdate } from './quickmaths.js';
 const W = ['RED', 'BLUE', 'GOLD', 'LIME'], INK = ['#ff5a3c', '#2f9bff', '#ffd23a', '#3ddc84']; // answer slots: left=RED right=BLUE up=GOLD down=LIME
-export default { models: ['answer-plate'], id: 'clash', name: 'COLOUR CLASH', rule: 'TAP THE INK COLOUR, NOT THE WORD!', controls: 'LEFT RED  RIGHT BLUE  UP GOLD  DOWN LIME', secs: 30, fit: { w: 14.5, h: 11, cy: 3.4 },
+export default { models: ['answer-plate'], id: 'clash', mood: 'night', name: 'COLOUR CLASH', rule: 'TAP THE INK COLOUR, NOT THE WORD!', controls: 'LEFT RED  RIGHT BLUE  UP GOLD  DOWN LIME', secs: 30, fit: { pull: 1.14, up: 1.1, w: 14.5, h: 11, cy: 3.4 },
   make(seed) { return quizCore(seed, 30, (r) => { const w = Math.floor(r() * 4); let ink = Math.floor(r() * 4); if (r() < .75) ink = (w + 1 + Math.floor(r() * 3)) % 4; return { p: W[w], ink: INK[ink], ch: W.slice(), ok: ink }; }, .8); },
   build: quizBuild, update: quizUpdate };

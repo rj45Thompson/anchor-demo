@@ -1,6 +1,6 @@
 import { rng } from '../framework.js';
 const RUN = ['red', 'blue', 'yellow', 'green'];
-export default { models: [...RUN.map((c) => 'runner-' + c), 'balance-beam'], id: 'balance', name: 'BALANCE BEAM', rule: 'KEEP YOUR BALANCE AS THE WIND GUSTS!', controls: 'TILT PHONE / LEFT RIGHT', secs: 30, theme: [0x4aa8ff, 0xffd9a0, 0x7acb5b, 0x6bbd5b], fit: { w: 15, h: 8.4, cy: 1.6 },
+export default { models: [...RUN.map((c) => 'runner-' + c), 'balance-beam'], id: 'balance', mood: 'day', name: 'BALANCE BEAM', rule: 'KEEP YOUR BALANCE AS THE WIND GUSTS!', controls: 'TILT PHONE / LEFT RIGHT', secs: 30, theme: [0x4aa8ff, 0xffd9a0, 0x7acb5b, 0x6bbd5b], fit: { w: 15, h: 8.4, cy: 1.6 },
   make(seed) { const r = rng(seed), ph = [r() * 6, r() * 6, r() * 6], c = { score: [0, 0, 0, 0], done: false, t: 0, th: [0, 0, 0, 0], w: [0, 0, 0, 0], out: [0, 0, 0, 0], ev: [], gust: 0 };
     c.wind = (t) => (Math.sin(t * 1.3 + ph[0]) * .6 + Math.sin(t * 2.1 + ph[1]) * .4 + Math.sin(t * .7 + ph[2]) * .5) * (.9 + t * .035);
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; c.gust = c.wind(c.t); for (let i = 0; i < 4; i++) { if (c.out[i]) continue; const u = Math.max(-1, Math.min(1, inp[i].tx || inp[i].x || 0));

@@ -4,21 +4,23 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { shake as camShake } from '../camkit/camkit.js';
-globalThis.THREE = T; // the game modules build with THREE.Group
+import { loadWorld } from './world.js';
+globalThis.THREE = T; const QS = new URLSearchParams(location.search), OLD = QS.get('oldlook') === '1'; // the game modules build with THREE.Group
 export class Stage {
   constructor(canvas) {
     this.canvas = canvas; this.r = new T.WebGLRenderer({ canvas, antialias: true }); this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.scene = new T.Scene(); this.scene.background = new T.Color(0x20123a);
     this.cam = new T.PerspectiveCamera(40, 1, 0.1, 200); this.fit = { w: 14, h: 8, cy: 0, tilt: 0.9 };
-    this.scene.add(new T.HemisphereLight(0xfff1d8, 0x3a2a66, 1.05)); const d = new T.DirectionalLight(0xffffff, 0.9); d.position.set(-6, 14, 8); this.scene.add(d);
+    this.hemi = new T.HemisphereLight(0xfff1d8, 0x3a2a66, 1.05); this.scene.add(this.hemi); const d = this.sun = new T.DirectionalLight(0xffffff, 0.9); d.position.set(7, 15, 10); this.scene.add(d);
+    this.r.shadowMap.enabled = !OLD; this.r.shadowMap.type = T.PCFSoftShadowMap; d.castShadow = true; d.shadow.mapSize.set(1024, 1024); d.shadow.bias = -0.0004; d.shadow.normalBias = 0.03; Object.assign(d.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 2, far: 45 }); this.cheer = 0; this.mood = 'day';
     this.shake = 0; this.theme = undefined; this.parts = []; this.t = 0; this.mats = {}; this.root = new T.Group(); this.scene.add(this.root);
     this.resize(); addEventListener('resize', () => this.resize());
   }
   // models: preload(names) once per game, then model(name, height) returns a normalised clone (feet on y=0, +Z front) or null if it failed
-  async preload(names) { this.mod = this.mod || {}; this.loader = this.loader || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    await Promise.all(names.filter((n) => !(n in this.mod)).map((n) => new Promise((ok) => this.loader.load(`shared/models/${n}.glb`, (g) => { this.mod[n] = g; ok(); }, undefined, () => { this.mod[n] = null; ok(); })))); }
+  async preload(names) { this.mod = this.mod || {}; this.loader = this.loader || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); this.W = this.W || loadWorld(this.loader).catch((e) => { console.warn('world', e); return null; });
+    this.Wr = await this.W; await Promise.all(names.filter((n) => !(n in this.mod)).map((n) => new Promise((ok) => { const lo = !OLD && QS.get('hi') !== '1', hi = () => this.loader.load(`shared/models/${n}.glb`, (g) => { this.mod[n] = g; ok(); }, undefined, () => { this.mod[n] = null; ok(); }); if (lo) this.loader.load(`shared/models/lo/${n}.glb`, (g) => { this.mod[n] = g; ok(); }, undefined, hi); else hi(); }))); }
   model(name, h = 1) { const g = this.mod && this.mod[name]; if (!g) return null; const o = skClone(g.scene), b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), k = h / (sz.y || 1);
-    const w = new T.Group(); o.scale.setScalar(k); o.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k); w.add(o); this.root.add(w); w.userData.size = sz.clone().multiplyScalar(k);
+    if (this.wd && /^(sprout|runner)/.test(name)) o.traverse((m) => { if (m.isMesh) m.castShadow = true; }); const w = new T.Group(); o.scale.setScalar(k); o.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k); w.add(o); this.root.add(w); w.userData.size = sz.clone().multiplyScalar(k); if (this.wd && /^swimmer/.test(name)) this.blob(w, Math.max(sz.x, sz.z) * k * 0.55);
     if (g.animations.length) { const mx = new T.AnimationMixer(o); (this.mixers = this.mixers || []).push(mx); w.userData.act = {}; g.animations.forEach((a) => { w.userData.act[a.name] = mx.clipAction(a); }); w.userData.mixer = mx;
       w.play = (n, ts = 1) => { const a = w.userData.act[n]; if (!a) return; if (w.userData.cur !== n) { Object.values(w.userData.act).forEach((x) => x.fadeOut(.15)); a.reset().fadeIn(.15).play(); w.userData.cur = n; } a.timeScale = ts; }; w.play(w.userData.act.idle ? 'idle' : Object.keys(w.userData.act)[0]); }
     return w; }
@@ -29,27 +31,30 @@ export class Stage {
     g.rotation.x = -(this.fit.tilt || .95); g.userData.fill = fill; g.setColor = (c) => fill.forEach((m) => (m.material = this.mat(c))); this.root.add(g); return g; }
   // like model() but sized by its longest side and laid along x
   modelLen(name, len) { const w = this.model(name, 1); if (!w) return null; const z = w.userData.size, L = Math.max(z.x, z.y, z.z), k = len / L; w.scale.setScalar(k); if (z.z === L) w.rotation.y = Math.PI / 2; else if (z.y === L) w.rotation.z = Math.PI / 2; return w; }
+  blob(w, r) { if (!this.blobT) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(20,10,0,.55)'); g.addColorStop(.6, 'rgba(20,10,0,.3)'); g.addColorStop(1, 'rgba(20,10,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); this.blobT = new T.CanvasTexture(c); }
+    const m = new T.Mesh(new T.CircleGeometry(Math.max(.5, r), 20), new T.MeshBasicMaterial({ map: this.blobT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; w.add(m); (this.blobs = this.blobs || []).push([m, w]); }
   mat(c) { return this.mats[c] || (this.mats[c] = new T.MeshLambertMaterial({ color: c })); }
-  box(w, h, d, c, x = 0, y = 0, z = 0, parent = this.root) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), this.mat(c)); m.position.set(x, y, z); parent.add(m); return m; }
+  box(w, h, d, c, x = 0, y = 0, z = 0, parent = this.root) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), this.mat(c)); m.position.set(x, y, z); parent.add(m); if (this.wd && parent === this.root) { if (h <= 0.5 && w >= 9 && d >= 5) m.visible = false; else if (h >= 5 && w <= 4 && d <= 0.5) m.material = new T.MeshLambertMaterial({ color: c, transparent: true, opacity: .32, depthWrite: false }); } return m; }
   // code-made backdrop: sky gradient, voxel checker ground, hills and clouds. theme = [skyTop, skyBottom, groundA, groundB]
   backdrop(th = [0x2a1b5c, 0xff8a5c, 0x4a3a86, 0x433379]) { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), h = (n) => '#' + n.toString(16).padStart(6, '0'); const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, h(th[0])); g.addColorStop(.62, h(th[1])); g.addColorStop(1, h(th[1])); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
     const tex = new T.CanvasTexture(c); this.scene.background = tex; const gp = new T.Group(); this.root.add(gp);
     for (let i = -9; i <= 9; i++) for (let j = -6; j <= 6; j++) this.box(2, .3, 2, (i + j) & 1 ? th[2] : th[3], i * 2, -.75, j * 2, gp);
     let k = 7; const rr = () => (k = (k * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 14; i++) { const hh = 2 + rr() * 5, x2 = -26 + i * 4 + rr() * 2; this.box(3 + rr() * 3, hh, 3, 0x2f2060 + (i % 3) * 0x0a0a0a, x2, hh / 2 - .5, -16 - rr() * 4, gp); }
     for (let i = 0; i < 6; i++) { const cx = -18 + i * 7 + rr() * 3, cy = 9 + rr() * 5; this.box(4, .9, 1.6, 0xffe9d0, cx, cy, -14, gp); this.box(2.4, .9, 1.4, 0xffe9d0, cx + 1, cy + .8, -14, gp); } }
-  clear() { this.mixers = []; while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; this.backdrop(this.theme); }
+  clear() { this.mixers = []; this.blobs = []; while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; this.wd = null; this.scene.fog = null; this.hemi.color.set(0xfff1d8); this.hemi.groundColor.set(0x3a2a66); this.hemi.intensity = 1.05; this.sun.intensity = 0.9; this.sun.color.set(0xffffff); this.sun.position.set(7, 15, 10);
+    this.turn = !!(this.fit && this.fit.turn && this.cam.aspect < 1 && !OLD); const W = this.Wr; if (W && !OLD && !this.noWorld) this.wd = W.build(this); else this.backdrop(this.theme); }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.place();
   }
   place() { // distance so a fit.w x fit.h footprint fits the view in portrait and landscape
-    const f = this.fit, a = this.cam.aspect, vf = this.cam.fov * Math.PI / 180, th = f.tilt;
-    const needH = (f.h * Math.sin(th) + 1.6) / 2 / Math.tan(vf / 2), needW = (f.w / 2) / (a * Math.tan(vf / 2));
-    const D = Math.max(needH, needW) * 1.1; this.base = [f.cx || 0, f.cy + D * Math.sin(th), D * Math.cos(th)]; this.cam.position.set(...this.base); this.cam.lookAt(f.cx || 0, f.cy, 0);
+    const f = this.fit, a = this.cam.aspect, vf = this.cam.fov * Math.PI / 180, pt = a < 1 && this.wd, th = this.turn ? 0.52 : pt ? Math.min(f.tilt, 0.46) : f.tilt;
+    const fw = this.turn ? f.h + 2 : f.w, fh = this.turn ? f.w : f.h, needH = (fh * Math.sin(th) + 1.6) / 2 / Math.tan(vf / 2), needW = (fw / 2) / (a * Math.tan(vf / 2));
+    const D = Math.max(needH, needW) * (this.wd ? (pt ? 1.0 : 1.14) * (f.pull || 1) : 1.1), ty = f.cy + (this.wd ? (this.turn ? 1.6 : pt ? 6 : 0.7) + (f.up || 0) : 0); this.ty = ty; this.base = this.turn ? [(f.cx || 0) - D * Math.cos(th), ty + D * Math.sin(th), 0] : [f.cx || 0, ty + D * Math.sin(th), D * Math.cos(th)]; this.cam.position.set(...this.base); this.cam.lookAt(f.cx || 0, ty, 0);
   }
   burst(x, y, z, color, n = 10, sp = 4) { for (let i = 0; i < n; i++) { const m = this.box(0.18, 0.18, 0.18, color, x, y, z); this.parts.push({ m, vx: (Math.random() - .5) * sp, vy: Math.random() * sp + 1, vz: (Math.random() - .5) * sp, life: .6 + Math.random() * .4 }); } }
   frame(dt) {
-    this.t += dt; for (let i = this.parts.length - 1; i >= 0; i--) { const p = this.parts[i]; p.life -= dt; p.vy -= 12 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.scale.setScalar(Math.max(.05, p.life * 1.6)); if (p.life <= 0) { this.root.remove(p.m); this.parts.splice(i, 1); } }
-    this.mixers && this.mixers.forEach((m) => m.update(dt)); this.shake = Math.max(0, this.shake - dt * 3); const o = camShake(this.shake * .35, .7); this.cam.position.set(this.base[0] + o[0], this.base[1] + o[1], this.base[2] + o[2]); this.cam.lookAt(this.fit.cx || 0, this.fit.cy, 0);
+    this.t += dt; if (this.blobs) for (const [m, w] of this.blobs) { m.position.y = -0.58 - w.position.y; m.scale.setScalar(1 / Math.max(.5, 1 + w.position.y * .35)); m.parent && m.parent.parent ? 0 : 0; } this.cheer = Math.max(0, this.cheer - dt); this.wd && this.wd.tick(this.t, dt, this.cheer); for (let i = this.parts.length - 1; i >= 0; i--) { const p = this.parts[i]; p.life -= dt; p.vy -= 12 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; p.m.scale.setScalar(Math.max(.05, p.life * 1.6)); if (p.life <= 0) { this.root.remove(p.m); this.parts.splice(i, 1); } }
+    this.mixers && this.mixers.forEach((m) => m.update(dt)); this.shake = Math.max(0, this.shake - dt * 3); const o = camShake(this.shake * .35, .7); this.cam.position.set(this.base[0] + o[0], this.base[1] + o[1], this.base[2] + o[2]); this.cam.lookAt(this.fit.cx || 0, this.ty ?? this.fit.cy, 0);
     this.pz = Math.max(0, (this.pz || 0) - dt * 2.2); this.cam.zoom = 1 + this.pz * .08; this.cam.updateProjectionMatrix();
     this.r.render(this.scene, this.cam);
   }
@@ -63,5 +68,5 @@ export class Stage {
     x.fillStyle = '#ffffff66'; for (let k = 0; k < 3; k++) { const ox = 280 + k * 230; x.beginPath(); x.moveTo(ox, 44); x.lineTo(ox + 26, 64); x.lineTo(ox, 84); x.lineTo(ox + 12, 84); x.lineTo(ox + 38, 64); x.lineTo(ox + 12, 44); x.fill(); }
     for (let ry = 0; ry < 8; ry++) for (let rx = 0; rx < 3; rx++) { x.fillStyle = (rx + ry) % 2 ? '#20123a' : '#ffffff'; x.fillRect(970 + rx * 18, ry * 16, 18, 16); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; m.material = new T.MeshStandardMaterial({ map: t, roughness: 1 }); return m; }
-  punch(k = 1) { this.pz = Math.min(1.5, (this.pz || 0) + k); this.shake = Math.max(this.shake, .25 * k); }
+  punch(k = 1) { this.cheer = Math.max(this.cheer, 1.1); this.pz = Math.min(1.5, (this.pz || 0) + k); this.shake = Math.max(this.shake, .25 * k); }
 }

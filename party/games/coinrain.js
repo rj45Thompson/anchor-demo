@@ -1,7 +1,7 @@
 // Coin Rain: slide under falling coins, dodge bombs. Same seeded rain in every lane (fair).
 import { rng } from '../framework.js';
 export default {
-  models: ['coin-cart', 'pickup-coin', 'pickup-bomb'], id: 'coinrain', name: 'COIN RAIN', rule: 'CATCH COINS. DODGE BOMBS!', controls: 'TILT / SLIDE', secs: 30, theme: [0x1b1450, 0x6a4ac4, 0x3a2a7a, 0x33256b], fit: { w: 14, h: 7, cy: 2.2 },
+  models: ['coin-cart', 'pickup-coin', 'pickup-bomb'], id: 'coinrain', mood: 'day', name: 'COIN RAIN', rule: 'CATCH COINS. DODGE BOMBS!', controls: 'TILT / SLIDE', secs: 30, theme: [0x1b1450, 0x6a4ac4, 0x3a2a7a, 0x33256b], fit: { w: 14, h: 7, cy: 2.2 },
   make(seed) { const r = rng(seed), items = []; for (let t = 0.8; t < 29; t += (0.36 + r() * 0.3) * (1 - .4 * t / 29)) items.push({ t, x: r() * 2 - 1, bomb: r() < .12 + .2 * t / 29, big: r() < .12 }); // ramp: faster drops + more bombs as the round goes
     const c = { score: [0, 0, 0, 0], done: false, t: 0, px: [0, 0, 0, 0], stun: [0, 0, 0, 0], items, got: items.map(() => [0, 0, 0, 0]), ev: [], FALL: 2.2 };
     c.pos = (it, t) => 1 - (t - it.t) / c.FALL; // 1 top -> 0 catch line
