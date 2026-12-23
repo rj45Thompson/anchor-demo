@@ -18,7 +18,7 @@ def ok(n,g,i=''):
     if not g: bad.append(n)
 INIT="""window.__osc=[];const os=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){window.__osc.push(performance.now());return os.apply(this,a)};
 window.__strips=[];new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList&&n.classList.contains('bosswarn'))window.__strips.push([performance.now(),window.__tick?window.__tick():null,n.getBoundingClientRect().toJSON()])}).observe(document.documentElement,{childList:true,subtree:true});"""
-UNLOCK="import('/ogtd/app/sound.js').then(s=>s.unlock())"
+UNLOCK="import('./app/sound.js').then(s=>s.unlock())"
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="C:/Program Files/Google/Chrome/Application/chrome.exe",args=["--use-angle=d3d11","--ignore-gpu-blocklist","--autoplay-policy=no-user-gesture-required"])
     def ctx(w,h,mobile=False):
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     hc=ctx(915,412,True);host=hc.new_page();errs=[];host.on('pageerror',lambda e:errs.append(str(e)[:160]))
     host.goto(LIVE+'ogtd/together.html',wait_until='domcontentloaded',timeout=60000)
     host.wait_for_function('window.__mp&&__mp.phones&&__mp.phones.code',timeout=60000);code=host.evaluate('__mp.phones.code')
-    host.evaluate("window.__tick=()=>[__mp.m.p[0].t,__mp.m.p[1].t]")
+    host.evaluate("(()=>{window.__tick=()=>__mp.m?[__mp.m.p[0].t,__mp.m.p[1].t]:null})()")
     pcs=[]
     for i in range(2):
         pc=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True);pc.route(LIVE+'**',serve);pg=pc.new_page()
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     # ---- co-op, phone-size picture
     cc=ctx(915,412,True);cp=cc.new_page();cerr=[];cp.on('pageerror',lambda e:cerr.append(str(e)[:160]))
     cp.goto(LIVE+'ogtd/coop.html',wait_until='domcontentloaded',timeout=60000);cp.wait_for_function('window.__coop',timeout=60000)
-    cp.evaluate("window.__tick=()=>__coop.c.g.t");cp.mouse.click(300,300);cp.evaluate(UNLOCK);cp.wait_for_timeout(300)
+    cp.evaluate("(()=>{window.__tick=()=>__coop.c?__coop.c.g.t:null})()");cp.mouse.click(300,300);cp.evaluate(UNLOCK);cp.wait_for_timeout(300)
     cp.click('#bStart');cp.wait_for_timeout(800)
     cp.evaluate("(()=>{const g=__coop.c.g;g.lives=g.startLives=99999;g.wave=9;g.phase='break';g.timer=0})()")
     cp.wait_for_function("window.__strips.length>=1",timeout=15000);cp.wait_for_timeout(500)

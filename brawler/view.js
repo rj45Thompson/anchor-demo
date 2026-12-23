@@ -746,7 +746,7 @@ export class View {
     this.cam.aspect = w / h;
     this.cam.fov = w < h ? 46 : 30;
     // landscape phone: the pad covers the right of the screen, so the street is drawn 9% further left and a foe knocked away lands in the open, not under the buttons
-    if (this.touch && w > h) this.cam.setViewOffset(w, h, w * 0.09, 0, w, h); else this.cam.clearViewOffset();
+    if (this.touch && w > h) this.cam.setViewOffset(w, h, w * 0.05, 0, w, h); else this.cam.clearViewOffset();
     this.cam.updateProjectionMatrix();
   }
   get wet() { return !!this.area?.group.userData.weather; }
@@ -978,7 +978,7 @@ export class View {
       focus = near ? (ps[0].x + near.x) / 2 : ps[0].x;
     }
     if (this.shot) { zoomTo = Math.min(zoomTo, this.shot.zoom); focus = (this.shot.x + focus) / 2; }
-    if (this.touch && !tall && !this.shot) focus += 1.25;   // the touch buttons own the right of the screen: the fight sits left of centre
+    if (this.touch && !tall && !this.shot) focus += 0.7;   // the touch buttons own the right of the screen: the fight sits left of centre
     let need = 0;   // upright there are only 2.6 m either side of you: stand back far enough to hold whoever is coming for you
     if (tall && !this.close && !this.shot && up.length) {
       let near = null, bd = 5.5;
@@ -995,7 +995,7 @@ export class View {
     dist *= this.zoom;
     const halfW = dist * half;
     // phone on its side: whoever is knocked (or walks) off to the right is followed, so they never end up behind the pad buttons; Suds is held no further left than a quarter of the screen
-    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { let far = -1e9; for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && o.x > ps[0].x && o.x - ps[0].x < 9) far = Math.max(far, o.x); if (far > -1e8) focus = Math.min(Math.max(focus, far - 0.3 * halfW), ps[0].x + 0.34 * halfW); }
+    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { let far = -1e9; for (const o of g.fighters) if (o.team !== ps[0].team && (o.state !== 'ko' || o.t < 1.4) && o.x > ps[0].x && o.x - ps[0].x < 9) far = Math.max(far, o.x); if (far > -1e8) focus = Math.min(Math.max(focus, far - 0.3 * halfW), ps[0].x + 0.34 * halfW); }
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
