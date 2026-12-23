@@ -7,6 +7,7 @@ import { standsKit } from '../gameui/stands.js';
 import { helpLine } from '../gameui/helpline.js';
 import { friend } from '../gameui/friend.js';
 import { again } from '../gameui/again.js';
+import { endStage } from '../gameui/endstage.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, Thrower, RIM, BR, START, BALLS } from './core.js';
 import { cue, music } from '../audio/arcade/api.js';
@@ -71,6 +72,7 @@ wallTex.wrapS = T.RepeatWrapping;
 // the pictures come in behind the first frame; the drawn court stays if they never do
 new T.ImageLoader().load('art/floor.jpg', (im) => { courtMat.map = paintCourt(im); courtMat.needsUpdate = true; });
 scene.background = new T.Color(0x23203f); scene.fog = new T.Fog(0x23203f, 14, 60);
+const END = await endStage(scene, loader, { base: '../', ball: ballMesh });
 let W = 0, H = 0, mode = 'menu', n = 1, touchN = 1, lanes = [], hub = null, lock = null, cells = [], rigs = [], th = [], dragS = new Map(), over = false;
 let best = +localStorage.getItem('rimriot-best') || 0; $('best').textContent = best ? `BEST: ${best}` : '';
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; r.setPixelRatio(d); r.setSize(W, H, false); hud.width = W * d; hud.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); layout(); }
@@ -102,7 +104,7 @@ function build(count) {
 build();
 let humans = 1, bots = []; const pal = friend('rimriot', 'Rim Riot');   // no luck in Rim Riot: the same five balls for everyone, so the seed is always 1
 function start(players, hubIn, lockIn) {
-  music('play'); again(false); ci.start();
+  music('play'); again(false); END.close(); ci.start();
   humans = players; n = lanesFor(players); bots = Array.from({ length: n }, (_, i) => ({ t: 1.2 + Math.random() * 1.5, k: 1 + 0.12 * (i - humans) })); hub = hubIn; lock = lockIn; mode = 'play'; over = false; lanes = Array.from({ length: n }, () => new Lane());
   th = Array.from({ length: n }, () => ({ l: new Thrower(), r: new Thrower() })); layout();
   $('menu').hidden = true; $('pause').hidden = false;
@@ -147,7 +149,7 @@ function frame(now) {
     lanes.forEach((L, i) => { const f = rigs[i].slow > 0 || falling(L) ? 0.36 : 1; L.update(dt * f, ev(i)); hoopTick(rigs[i], dt * (f < 1 ? 0.6 : 1), now); });
     lanes.forEach((L, i) => { for (const b of L.balls) if (!b.scored && !b.out && b.vy < 0 && b.y < RIM.y - 0.3) { b.out = true; tell('miss', i, { touched: !!b.rim }); rigs[i].sadAt = now; fxs.push({ i, t: 0, txt: b.rim ? 'OFF THE RIM' : 'AIR BALL', miss: true }); rr.play('sigh'); } });   // a miss is felt the moment it drops past the rim, not when it lands
     if (/^(hit|miss)$/.test(q.get('demo')) && lanes[0] && !lanes[0].balls.length && (demoT -= dt) < 0) { demoT = 1.3; lanes[0].left = Math.max(2, lanes[0].left); q.get('demo') === 'hit' ? doShoot(0, 0.9, 0) : doShoot(0, 0.3, 0.6); }   // for graders: ?demo=hit clean swishes, ?demo=miss short balls, for ever
-    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); const top = Math.max(...sc.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('rimriot-best', top); } $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = n === 1 ? (fresh ? 'NEW BEST!' : `BEST: ${best}`) : sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); const v = pal.over(row, { score: Math.max(...sc.slice(0, humans)), seed: 1, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; } $('pause').hidden = true; }
+    if (lanes.every((L) => L.over) && lanes.every((L) => !L.balls.length)) { mode = 'over'; music('menu'); const row = again(true, { cam: !!hub, n: humans }); cue('cheer'); const sc = lanes.map((L) => L.score), b = Math.max(...sc); const top = Math.max(...sc.slice(0, humans)), fresh = top > best; if (fresh) { best = top; localStorage.setItem('rimriot-best', top); } $('menu').hidden = false; $('menu').querySelector('h1').textContent = n > 1 ? winner(sc, humans) : `${b} POINTS`; $('best').textContent = n === 1 ? (fresh ? 'NEW BEST!' : `BEST: ${best}`) : sc.map((s, i) => `${nameOf(i, humans)}: ${s}`).join('   '); const v = pal.over(row, { score: Math.max(...sc.slice(0, humans)), seed: 1, cam: !!hub, solo: humans === 1 }); if (v) { $('menu').querySelector('h1').textContent = v.head; $('best').textContent = v.line; } { const hs = Math.max(...sc.slice(0, humans)); END.open($('menu'), { players: sc.map((s, i) => ({ color: P[i], score: s })), stars: hs >= 12 ? 3 : hs >= 6 ? 2 : hs > 0 ? 1 : 0, text: $('menu').querySelector('h1').textContent, line: $('best').textContent, tone: () => cue('gold') }); } $('pause').hidden = true; }
   }
   draw(dt, now); const ft = window.__ft; ft.push(performance.now() - t0); if (ft.length > 300) ft.shift();
 }
@@ -167,6 +169,10 @@ function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x23203f); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
   if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); aimCam(cam, rg.X, asp, sw * 0.5); rg.ready.visible = false; r.render(scene, cam); return; }
+  if (mode === 'over') {   // the end: the crowd on its feet in half light, so the winner is the bright one, the podium in front
+    const sc = lanes.map((L) => L.score), k = sc.indexOf(Math.max(...sc)), rg = rigs[k], up = sc[k] > 0 ? 1 : 0; for (const x of rigs) { x.ready.visible = false; for (const m of x.sh) m.visible = false; } lanesArt.forEach((A) => { A.rest.visible = false; A.fl.forEach((m) => { m.visible = false; }); });
+    aimCam(rg.cam, rg.X, W / H); lanesArt[k].pool.material.opacity = 0.75; lanesArt[k].tick(now, { on: up ? 0.45 : 0.25, jump: up * (0.55 + 0.35 * Math.sin(now * 0.0021)), sad: 0, slim: W < H }); END.tick(rg.cam, now, g, W, H); r.render(scene, rg.cam); return;
+  }
   cells.forEach((c, i) => {
     const rg = rigs[i], cam = rg.cam, X = rg.X; 
     const L = lanes[i]; let sh = 0; if (L) { for (const f of fxs) if (f.i === i && !f.miss && f.t < 0.25) sh = 0.012 * (1 - f.t / 0.25) * Math.sin(now * 0.12); }
