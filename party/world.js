@@ -91,7 +91,7 @@ function build(S, A) {
     const bucket = (x, z) => { const g = new T.Group(), b = new T.Mesh(new T.CylinderGeometry(0.3, 0.22, 0.4, 12), lam(0xff5a8a)); b.position.y = 0.2; const sp = new T.Mesh(new T.BoxGeometry(0.1, 0.05, 0.55), lam(0x2f9bff)); sp.position.set(0.55, 0.05, 0.1); sp.rotation.y = 0.5; g.add(b, sp); return P(g, x, z); };
     const board = (x, z, c) => { const g = new T.Group(), b = new T.Mesh(new T.CapsuleGeometry(0.28, 2.6, 4, 10), lam(c)); b.scale.set(1, 1, 0.22); b.position.y = 1.5; b.rotation.z = 0.12; const st = new T.Mesh(new T.BoxGeometry(0.1, 2.9, 0.05), lam(0xffffff)); st.position.set(0, 1.5, 0.08); st.rotation.z = 0.12; g.add(b, st); return P(g, x, z, 0.2); };
     const cols = [[0xff5a3c, 0xfff1c4], [0x2f9bff, 0xffffff], [0xffd23a, 0xff7a2a]], L2 = LW / 2;
-    towel(-L2 * 0.72, pz, cols[0][0], cols[0][1], 0.1); ball(-L2 * 0.42, pz + 0.1); bucket(-L2 * 0.12, pz); towel(L2 * 0.3, pz, cols[1][0], cols[1][1], -0.12); board(L2 * 0.62, pz - 0.3, 0xff9ad0); towel(L2 * 0.95, pz, cols[2][0], cols[2][1], 0.2); }
+    towel(-L2 * 0.72, pz, cols[0][0], cols[0][1], 0.1); ball(-L2 * 0.42, pz + 0.1); bucket(-L2 * 0.12, pz); towel(L2 * 0.3, pz, cols[1][0], cols[1][1], -0.12); board(L2 + 2.0, pz - 0.3, 0xff9ad0); towel(L2 * 0.95, pz, cols[2][0], cols[2][1], 0.2); }
   // gulls
   const gulls = []; if (M.seagull) for (let i = 0; i < 1; i++) { const o = place(M.seagull, root, 0, 8, -15, 1.3); o.castShadow = false; gulls.push(o); }
   // night: three spotlight cones over the field
