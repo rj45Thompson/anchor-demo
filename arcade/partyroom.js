@@ -58,10 +58,16 @@ export async function dressParty({T, V, live, floor, high, HALL: H, place, loadO
   g.fillStyle = '#d9b27a'; g.fillRect(0, 0, 1536, 256); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#cfa56c' : '#e0bb86'; g.fillRect(0, i * 32, 1536, 29); }
   g.fillStyle = '#e8d9b0'; for (const x of [40, 1496]) g.fillRect(x - 16, 0, 32, 256);
   g.fillStyle = '#3a2410'; g.font = '900 190px "Space Grotesk", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PARTY ROOM', 768, 136, 1300);
-  const bt = new T.CanvasTexture(cv); bt.colorSpace = T.SRGBColorSpace; const beam = new T.Mesh(new T.BoxGeometry(12.8, 1.4, 0.3), [wood(0x7a5230), wood(0x7a5230), wood(0x7a5230), wood(0x7a5230), new T.MeshLambertMaterial({map: bt}), wood(0x7a5230)]);
-  beam.position.set(0, 5.95, -7.2); live.add(beam);
+  const bt = new T.CanvasTexture(cv); bt.colorSpace = T.SRGBColorSpace;
+  const plain = wood(0xd9b27a), beam = new T.Mesh(new T.BoxGeometry(12.8, 1.4, 0.3), plain); beam.position.set(0, 5.95, -7.2); live.add(beam);
+  // the letters: on the arch upright; sideways the header would cover them, so they are painted on the deck in front of the hero instead
+  const archText = new T.Mesh(new T.PlaneGeometry(12.8, 1.4), new T.MeshLambertMaterial({map: bt})); archText.position.set(0, 5.95, -7.04); live.add(archText);
+  const dc = document.createElement('canvas'); dc.width = 2048; dc.height = 384; const dg = dc.getContext('2d');
+  dg.fillStyle = '#3a2410'; dg.font = '900 330px "Space Grotesk", system-ui, sans-serif'; dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.fillText('PARTY ROOM', 1024, 200, 1950);
+  const dt = new T.CanvasTexture(dc); dt.colorSpace = T.SRGBColorSpace; const deckText = new T.Mesh(new T.PlaneGeometry(10.5, 1.97), new T.MeshBasicMaterial({map: dt, transparent: true, depthWrite: false}));
+  deckText.rotation.x = -Math.PI / 2; deckText.position.set(0, 0.225, 0.4); deckText.renderOrder = 3; live.add(deckText);
   // a warm lamp beside each cabinet: a post, a bulb and a soft glow
-  const bulbM = new T.MeshBasicMaterial({color: 0xfff0b8}), post = wood(0x5a3a1c);
+  const bulbM = new T.MeshBasicMaterial({color: 0xff9a2a, toneMapped: false}), post = wood(0x5a3a1c);
   for (const s of [...PLACED, ...MACHINES]) { const sd = Math.sign(s.x) || 1, d = s.cab.machine ? 1.3 : 1.25 + (s.h > 4 ? 1.5 : 0), x = s.x + Math.cos(s.yaw) * sd * d, z = s.z - Math.sin(s.yaw) * sd * d;
     const p = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 2.4, 6), post); p.position.set(x, 1.4, z); const b = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), bulbM); b.position.set(x, 2.7, z);
 live.add(p, b); }
@@ -75,7 +81,7 @@ live.add(p, b); }
     const mx = new T.AnimationMixer(o), clip = (got.animations || []).find((c) => c.name === 'cheer'); if (clip) mx.clipAction(clip).play(); mixers.push(mx);
   }).catch((e) => console.error('sprout', n, e)));
   let last = 0;
-  return (t) => { const dt = Math.min(0.1, t - last); last = t; ticks.forEach((f) => f(t, dt));
+  return (t) => { const dt = Math.min(0.1, t - last); last = t; const land = innerWidth > innerHeight; archText.visible = !land; deckText.visible = land; ticks.forEach((f) => f(t, dt));
     wd.forEach((q, i) => { const o = tmp; o.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z); o.scale.set(cell, 1.4, cell); o.updateMatrix(); water.setMatrixAt(i, o.matrix); }); water.instanceMatrix.needsUpdate = true;
     mixers.forEach((m) => m.update(dt)); };
 }

@@ -51,7 +51,7 @@ export function zoned(list) {
 const HALL_LIST = CABINETS.filter((c) => c.id === FEATURED_ID || c.id !== 'quake' && !PUZZLE_ROOM.includes(c) && !CAMERA_ROOM.includes(c) && !PARTY_ROOM.includes(c));   // the puzzle cabinets stand in the Puzzle room (RJ 12-21)
 const ZONED = SMALL ? null : zoned(HALL_LIST);
 // the walk area; z1 = server/lobby.js STREET.z1. The school's is narrow at the back, opening towards the door (x widens past z = zf)
-export const WALK = ZONED ? ZONED.walk : PARTY ? {x: 4.2, zf: 0, slope: 0.9, z0: -4.3, z1: 6.5} : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
+export const WALK = ZONED ? ZONED.walk : PARTY ? {x: 4.2, zf: 0, slope: 1.2, z0: -4.3, z1: 8.6} : {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
 export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
 export const START = PARTY ? {x: 0, z: -3.2, f: Math.PI} : ZONED ? {x: 1.05, z: -4.35, f: Math.PI} : {x: 0, z: 2.6, f: Math.PI};     // in the hall right before the featured cabinet, in reach of it and a metre off its middle and close to it (12-23: upright, the figure no longer covers the cabinet); in a small room inside the door
 export const HALL = PARTY ? {x: 60, back: -10, front: 14} : ZONED ? {x: +(ZONED.wall + 1.5).toFixed(2), back: -8.2, front: 22} : {x: 10.6, back: -6.6, front: 15};   // the walls
@@ -118,7 +118,7 @@ export const DOOR = (() => {
     : ROOM === 'quake' ? {...BACK_TO_HALL, href: '../arcade/?at=quakeroom', color: 0xe8801f}
     : ROOM === 'puzzle' ? {...BACK_TO_HALL, href: PARTY ? '../arcade/?at=partyroom' : CAMERA ? '../arcade/?at=cameraroom' : '../arcade/?at=puzzleroom', color: PARTY ? 0xffc93d : 0xff6fa5}
     : {id: 'school', title: 'MAD SCIENTIST LAB FOR WORLD DOMINATION', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
-  return mkDoor(to, ZONED ? -5.2 : PARTY ? -9.2 : -3.0, ZONED ? 5.5 : 5.4, 0.3, 1);   // the Party Room's gate stands off to the side, behind the start
+  return mkDoor(to, ZONED ? -5.2 : PARTY ? -11 : -3.0, ZONED ? 5.5 : PARTY ? 7.6 : 5.4, 0.3, 1);   // the Party Room's gate stands off to the side, behind the start
 })();
 // the hall's second door, the Quake room's, at the front right
 export const QUAKE_DOOR = ROOM === 'hall' ? mkDoor({id: 'quakeroom', title: 'QUAKE ROOM', sub: 'STONE, TORCHES, ONE GREAT CABINET', href: '../quake/', color: 0xe8801f}, 5.2, 5.5, -0.3, -1) : null;

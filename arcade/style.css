@@ -299,3 +299,4 @@ body.partyroom .hlabel[data-sub]:not([data-sub=""])::after{color:#ffe7b0}
 body.partyroom .hlabel.on{background:#a8743f;border-color:#fff3d0}
 body.partyroom .hlabel.boss,body.partyroom .hlabel{font-size:12px;padding:2px 8px;letter-spacing:.06em}
 body.partyroom .hlabel:not(.on)::after{display:none}   /* name only; the second line for the one you face */
+@media (max-height:500px){body.partyroom .hlabel:not(.on){display:none}}   /* sideways: only the cabinet you face shows a sign; the others have their names on their own marquees */
