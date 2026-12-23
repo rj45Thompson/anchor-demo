@@ -141,14 +141,19 @@ body.danger::after { animation: danger 1.15s ease-in-out infinite; }
 #stick { opacity: .42; transition: opacity .2s; }   /* a fighter can stand under it: it is only solid while a thumb is on it */
 #stickZone:active #stick { opacity: 1; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; background: url(ui/stick-knob.png) center / 100% 100%; }
-#pads { position: absolute; right: calc(10px + env(safe-area-inset-right)); bottom: 12px; width: 246px; height: 232px; }
+#pads { position: absolute; right: calc(10px + env(safe-area-inset-right)); bottom: 12px; width: 262px; height: 186px; }
 #pads .pad { position: absolute; width: 74px; height: 74px; pointer-events: auto; }
-#pads [data-pad=punch] { right: 0; bottom: 62px; width: 92px; height: 92px; }
-#pads [data-pad=kick] { right: 82px; bottom: 0; width: 84px; height: 84px; }
-#pads [data-pad=jump] { right: 98px; bottom: 90px; }
-#pads [data-pad=grab] { right: 172px; bottom: 32px; }
-#pads [data-pad=block] { right: 8px; bottom: 160px; width: 68px; height: 68px; }
-#pads [data-pad=special] { right: 88px; bottom: 168px; width: 64px; height: 64px; }
+/* arcade layout (Street Fighter): three punches over three kicks, light to heavy from left to right, jump and block at the left of the grid, grab and special above it */
+#pads .mv { width: 58px; height: 58px; }
+#pads [data-move=jab] { right: 128px; bottom: 64px; } #pads [data-move=hook] { right: 64px; bottom: 64px; } #pads [data-move=upper] { right: 0; bottom: 64px; width: 62px; height: 62px; }
+#pads [data-move=front] { right: 128px; bottom: 0; } #pads [data-move=kick] { right: 64px; bottom: 0; } #pads [data-move=heavykick] { right: 0; bottom: 0; width: 62px; height: 62px; }
+#pads [data-pad=jump] { right: 198px; bottom: 64px; width: 62px; height: 62px; } #pads [data-pad=block] { right: 198px; bottom: 0; width: 62px; height: 62px; }
+#pads [data-pad=grab] { right: 128px; bottom: 134px; width: 50px; height: 50px; } #pads [data-pad=special] { right: 64px; bottom: 134px; width: 50px; height: 50px; }
+.pad.mv.punch { background-image: url(ui/pad-punch.png); } .pad.mv.punch.down { background-image: url(ui/pad-punch-press.png); }
+.pad.mv.kick { background-image: url(ui/pad-kick.png); } .pad.mv.kick.down { background-image: url(ui/pad-kick-press.png); }
+.pad.mv::after { content: attr(data-tag); position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font: 700 11px "Chakra Petch", sans-serif; letter-spacing: .08em; color: #fff8e7; text-shadow: 0 1px 0 #14101c, 0 0 4px #14101c; pointer-events: none; }
+.pad.mv.punch { filter: hue-rotate(-12deg); }
+
 
 @media (max-height: 520px) {
   #panel { border-width: 20px 22px; border-image-width: 20px 22px; gap: 6px; }
@@ -299,3 +304,8 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #boot .bar i { display: block; height: 100%; width: 0; background: #35e6ff; box-shadow: 0 0 10px #35e6ff; transition: width .15s; }
 #boot small { display: block; margin-top: 12px; font-family: "Chakra Petch", sans-serif; font-size: 13px; letter-spacing: .3em; color: #9aa0b8; }
 @media (pointer: coarse) and (max-height: 430px) { #panel:has(#quick) .tag { display: none; } }
+
+/* the help line: one slim sentence at the bottom, the next step not yet done; never takes a tap */
+#helpline { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 5; pointer-events: none; max-width: 34vw; padding: 3px 12px 4px; text-align: center; font-family: "Chakra Petch", sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #e9ecf8; background: rgba(8, 8, 14, .62); border-bottom: 2px solid #ff2d6f; opacity: 0; transition: opacity .3s; }
+#helpline.on { opacity: 1; }
+@media (pointer: fine) { #helpline { max-width: 60vw; font-size: 14px; } }

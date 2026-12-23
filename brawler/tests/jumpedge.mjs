@@ -16,6 +16,8 @@ const fresh = () => { const g = C.newGame({seed: 11}); g.spawnT = 1e9; g.fighter
 const run = (g, secs, inpAt) => { for (let t = 0; t < secs; t += DT) C.step(g, DT, [inpAt(t)]); };
 // 1. straight up and down, standing on a foe
 { const [g, p] = fresh(); const f = C.spawnForTest(g, 'baker', p.x, p.z); f.state = 'idle'; run(g, 0.8, (t) => ({jump: t < 0.05})); settle(g, p, 'jump straight up on top of a foe'); }
+// 1b. after a landing on a foe the two bodies are not inside each other
+{ const [g, p] = fresh(); const f = C.spawnForTest(g, 'baker', p.x + 0.1, p.z); f.state = 'idle'; f.hp = 1e5; run(g, 1.0, (t) => ({jump: t < 0.05})); const d = Math.abs(f.x - p.x); const ok = d >= 0.4 || Math.abs(f.z - p.z) >= 0.4; if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + `landing on a foe pushes the two apart (${d.toFixed(2)} m)`); }
 // 2. running jump into a foe and through him
 { const [g, p] = fresh(); const f = C.spawnForTest(g, 'bigcoo', p.x + 1.0, p.z); f.state = 'idle'; run(g, 1.0, (t) => ({x: 1, jump: t < 0.05})); settle(g, p, 'running jump into a boss'); }
 // 3. into and over every prop on the street

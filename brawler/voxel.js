@@ -115,7 +115,7 @@ function voxelise(shapes, v) {
 }
 
 // Where a blow lands, as a height on a fighter of size 1. Which arm or leg it takes cubes from follows from that.
-export const BLOW_HEIGHT = {headbutt: 1.58, jab: 1.5, cross: 1.38, upper: 1.66, kick: 0.72, jumpkick: 1.5, swing: 1.45, spin: 1.25, cling: 1.2, slam: 0.95, charge: 1.0};
+export const BLOW_HEIGHT = {headbutt: 1.58, jab: 1.5, cross: 1.38, upper: 1.66, kick: 0.72, heavykick: 0.95, jumpkick: 1.5, swing: 1.45, spin: 1.25, cling: 1.2, slam: 0.95, charge: 1.0};
 export const blowSize = (amount) => Math.min(90, Math.max(14, Math.round(amount * 4.5)));
 export const KEEP = 0.45;   // the share of a part that ordinary punishment leaves on it
 

@@ -43,5 +43,7 @@ for (const kind of kinds) for (const np of [1, 2, 3, 4]) {
   const okRow = worst < 0.25 && away <= Math.max(2, blows * 0.005); if (!okRow) bad++;
   rows.push(`${okRow ? 'ok  ' : 'FAIL'} ${kind.padEnd(9)} ${np}P  worst ${worst.toFixed(2)} s  blows away ${away}/${blows}${okRow ? '' : '  (seed ' + wseed + ')'}`);
 }
-console.log(rows.join('\n')); const T = rows.length; console.log(bad ? `FAIL ${bad} of ${rows.length} cases` : `ok   all ${rows.length} kind x player-count cases`);
+let TA = 0, TB = 0; for (const r of rows) { const m = r.match(/blows away (\d+)\/(\d+)/); TA += +m[1]; TB += +m[2]; }
+const total = TA / TB; if (total > 0.002) bad++; rows.push(`${total > 0.002 ? 'FAIL' : 'ok  '} total ${TA} of ${TB} blows started facing away = ${(total * 100).toFixed(2)}% (hard limit 0.2%)`);
+console.log(rows.join('\n')); console.log(bad ? `FAIL ${bad} of ${rows.length} cases` : `ok   all ${rows.length} kind x player-count cases`);
 process.exit(bad ? 1 : 0);

@@ -510,7 +510,7 @@ const meet = (move, blockFor, kind = 'baker') => {
   run(g, 0.6); check(e.state === 'hurt', 'they are still reeling half a second later');
   e.inv = 0; const hp = e.hp; C.damage(g, e, 10, 1, 0, false, p);
   check(Math.abs((hp - e.hp) - 18) < 0.5, 'the hit that follows is a heavy one');
-  e.inv = 0; e.state = 'idle'; const hp2 = e.hp; C.damage(g, e, 10, 1, 0, false, p);
+  e.inv = 0; e.state = 'idle'; e.chainN = 0; const hp2 = e.hp; C.damage(g, e, 10, 1, 0, false, p);
   check(Math.abs((hp2 - e.hp) - 10) < 0.5, 'and only that one'); }
 { const {e, ev} = meet('upper', 0.15); check(ev.some((v) => v.type === 'parry') && e.state === 'hurt', 'an uppercut can be blocked on time too'); }
 { const {e, ev} = meet('jab', 1.2); check(!ev.some((v) => v.type === 'parry') && e.state === 'attack', 'a block held up since before the punch is only a block'); }

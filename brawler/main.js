@@ -17,6 +17,7 @@ try {
 } catch (e) { window.bootFail(); throw e; }
 const view = new View($('#view'), clips, cast);
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
+const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
@@ -95,7 +96,7 @@ function setClose(on) {
   $('#closeBtn').textContent = on ? 'Wide' : 'Close-up';
 }
 $('#closeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); setClose(!view.close); });
-for (const b of document.querySelectorAll('#strikes [data-move]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.move = b.dataset.move; });
+for (const b of document.querySelectorAll('#strikes [data-move], #pads [data-move]')) { b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.move = b.dataset.move; b.classList.add('down'); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('down')); }
 
 // touch: a stick on the left, sewn buttons on the right
 {
@@ -307,7 +308,7 @@ function showOpener(done, looks) {
 function begin(players, save, looks, told) {
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
   if (!save && looks && !told && !net && !localStorage.getItem('suds.introSeen')) { showOpener(() => begin(players, null, looks, true), looks); return; }
-  g = C.newGame({seed: Date.now() & 0x7fffffff}); told = new Set();
+  g = C.newGame({seed: Date.now() & 0x7fffffff, short: SHORT}); told = new Set();
   if (save) {
     C.loadData(g, save);
     g.players = g.players.slice(0, players); g.fighters = [...g.players];
@@ -411,7 +412,7 @@ function showVersus() {
 }
 function beginVersus(looks) {
   if (!Array.isArray(looks)) { showSelect(2, beginVersus); return; }
-  g = C.newGame({seed: Date.now() & 0x7fffffff, versus: true});
+  g = C.newGame({seed: Date.now() & 0x7fffffff, versus: true, short: SHORT});
   dress(looks);
   view.areaId = null;
   buildBars(); resume();
@@ -697,7 +698,8 @@ function showWon() {
     <p>${g.players.map(nameOf).join(' and ')} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
     <p class="small">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     ${statsHtml()}
-    <div class="rows"><button class="plate red" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
+    <div class="rows">${SHORT ? '<button class="plate red" id="again2">Play again</button>' : ''}<button class="plate ${SHORT ? '' : 'red'}" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
+  if ($('#again2')) $('#again2').onclick = () => { const looks = g.players.map((p) => p.look); localStorage.removeItem(SAVE_KEY); begin(looks.length, null, looks, true); };
   $('#keep').onclick = resume;
   $('#title').onclick = () => toTitle();
 }
@@ -745,8 +747,22 @@ function comboHit() {
   c.innerHTML = `<b>${comboN}</b><i>${comboN} hit combo${w ? ' \u00B7 ' + w : ''}</i>`;
   c.classList.add('on'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
 }
+// the help line: one slim sentence at the bottom, the first of five steps not done yet; gone for good once all are
+const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
+let helpDone = new Set(JSON.parse(localStorage.getItem('suds.help') || '[]')), helpMove = 0;
+const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
+function helpLine(dt) {
+  const el = $('#helpline'); if (!el) return;
+  const p = g.players[0], on = mode === 'play' && !g.versus && p && STEPS.some(([k]) => !helpDone.has(k));
+  if (on) { if (p.state === 'walk') helpMove += dt; if (helpMove > 0.8) helpTick('move'); if (p.state === 'block') helpTick('block'); }
+  const next = on && STEPS.find(([k]) => !helpDone.has(k));
+  el.textContent = next ? (touchy ? next[1] : next[2]) : ''; el.classList.toggle('on', !!next);
+}
 function handle(events) {
   for (const e of events) {
+    if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1 && e.id !== g.players[0]?.id) helpTick('hit');
+    if ((e.type === 'pickup' || e.type === 'grab') && !g.versus) helpTick('grab');
+    if (e.type === 'swing' && e.id === g.players[0]?.id && C.SPECIALS[e.move]) helpTick('special');
     if (e.type === 'hit') {
       const tgt = g.fighters.find((f) => f.id === e.id);
       if (tgt?.team === 1) { comboHit(); if (e.heavy) flash(false, 0.22); }
@@ -783,6 +799,7 @@ function handle(events) {
 }
 function hud(dt) {
   if (bannerT > 0 && (bannerT -= dt) <= 0) $('#banner').classList.remove('on');
+  helpLine(dt);
   if (comboT > 0 && (comboT -= dt) <= 0) { comboN = 0; $('#combo').classList.remove('on'); }
   if (trailT > 0 && (trailT -= dt) <= 0) $('#trail').classList.remove('on');
   const bars = $('#bars').children;

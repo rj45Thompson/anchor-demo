@@ -138,11 +138,11 @@ function dropPuppet(scene, p) {
 const lerp = (a, b, k) => a + (b - a) * k;
 
 // What each state and each move of the rules looks like: a motion-capture clip from anim/.
-const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
+const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', heavykick: 'kick_head', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
 const LAYERED = ['jab', 'cross', 'hook', 'upper', 'body'];   // hand blows ride on the arms while the legs keep walking
 // how far (metres) the body drives into each strike, out and back again around the moment it lands
-const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, front: 0.2, headbutt: 0.3, swing: 0.26};
+const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, heavykick: 0.24, front: 0.2, headbutt: 0.3, swing: 0.26};
 function lunge(f) {
   if (f.state !== 'attack' || !LUNGE[f.move]) return 0;
   const m = MOVES[f.move], u = f.t < m.a ? f.t / m.a : 1 - (f.t - m.a) / (m.dur - m.a);
@@ -792,6 +792,21 @@ export class View {
     if (s.x == null) return;
     this.shot = s;
   }
+  // The models are 3D: they turn. A three-quarter stance toward the camera so faces read, aimed into the street's depth at whoever they are fighting (up to ~40 degrees),
+  // and they swing round over about a tenth of a second when they change side instead of snapping.
+  yawFor(g, f, p, dt) {
+    const base = f.face > 0 ? -0.38 : Math.PI + 0.38;
+    let target = base;
+    if (f.state !== 'ko' && f.state !== 'down') {
+      let best = null, bd = 6;
+      for (const o of g.fighters) { if (o.team === f.team || o.state === 'ko' || o.away) continue; const dx = o.x - f.x; if (dx * f.face > -0.3 && Math.abs(dx) < bd) { bd = Math.abs(dx); best = o; } }
+      if (best) { const dz = best.z - f.z, dx = Math.max(0.6, Math.abs(best.x - f.x)); const aim = Math.max(-0.7, Math.min(0.7, Math.atan2(dz, dx))); target = f.face > 0 ? -0.38 - aim * 0.7 : Math.PI + 0.38 + aim * 0.7; }
+    }
+    if (p.yaw === undefined) p.yaw = target;
+    let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16));
+    return p.yaw;
+  }
   events(g) {
     for (const e of g.events) {
       this.direct(g, e);
@@ -826,10 +841,8 @@ export class View {
       const size = KINDS[f.kind].size;
       p.root.position.set(f.x + lunge(f), f.y, f.z);
       p.root.scale.setScalar(p.scale * size);
-      p.root.rotation.y = f.face > 0 ? -0.38 : Math.PI + 0.38;
       animate(p, f, g.hitstop > 0 ? 0 : dt);
-      // three-quarter turn toward the camera, so faces read
-      p.root.rotation.y = f.face > 0 ? -0.38 : Math.PI + 0.38;
+      p.root.rotation.y = this.yawFor(g, f, p, dt);
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
       p.shadow.visible = p.actor.state !== 'ragdoll';

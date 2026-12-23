@@ -18,6 +18,7 @@ export const MOVES = {
   headbutt:{a: 0.16, b: 0.28, dur: 0.55, dmg: 9,  reach: 1.3,  stat: 'strength', kb: 3},
   hook:    {a: 0.15, b: 0.27, dur: 0.50, dmg: 11, reach: 1.3,  stat: 'punch', kb: 3},
   body:    {a: 0.11, b: 0.22, dur: 0.38, dmg: 8,  reach: 1.3,  stat: 'punch', kb: 2},
+  heavykick:{a: 0.30, b: 0.44, dur: 0.78, dmg: 19, reach: 1.65, stat: 'kick', kb: 7, down: true},   // the strong kick: slow, long reach, knocks them down
   front:   {a: 0.18, b: 0.30, dur: 0.52, dmg: 11, reach: 1.6,  stat: 'kick',  kb: 6},
   jumpkick:{a: 0.1, b: 0.40, dur: 0.50, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
   swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},
@@ -35,7 +36,8 @@ export const LIMBS = ['armR', 'armL', 'legR', 'legL'];
 // the belt brawler plays with whole bodies: no lost limbs. Its crates and barrels have food in them
 let belt = false;
 export function setBelt(on) { belt = on; }
-const LEG_MOVES = ['kick', 'slam', 'charge'];
+const RANK = {jab: 1, cross: 1, front: 1, body: 2, hook: 2, kick: 2, upper: 3, heavykick: 3};   // light, medium, heavy: a landed blow may be cancelled into a stronger one
+const LEG_MOVES = ['kick', 'heavykick', 'slam', 'charge'];
 export function freshLimbs(f) {
   const hp = Math.round(maxHp(f) * (KINDS[f.kind].team ? (KINDS[f.kind].boss ? 0.3 : 0.38) : 0.6));
   return {armR: hp, armL: hp, legR: hp, legL: hp};
@@ -50,7 +52,7 @@ export function usable(f, move) {
     case 'jab': return !broken(f, 'armL') ? 'jab' : !broken(f, 'armR') ? 'cross' : 'headbutt';
     case 'cross': case 'upper': case 'swing': case 'cling': return !broken(f, 'armR') ? move : !broken(f, 'armL') ? 'jab' : 'headbutt';
     case 'spin': return arms(f) ? move : 'headbutt';
-    case 'kick': return legs(f) ? move : 'headbutt';
+    case 'kick': case 'heavykick': case 'front': return legs(f) ? move : 'headbutt';
     case 'jumpkick': return legs(f) === 2 ? move : usable(f, 'kick');
     case 'charge': return legs(f) === 2 ? move : usable(f, 'cross');
     default: return move;
@@ -60,7 +62,7 @@ function canLift(f, kind) { return OBJECT_KINDS[kind].swing ? !broken(f, 'armR')
 // where on the body each kind of blow lands, taken in turn
 const ZONES = {
   jab: ['head', 'foreL', 'head', 'upperR', 'torso', 'foreR'], cross: ['head', 'torso', 'foreR', 'upperL', 'head', 'foreL'], upper: ['head', 'torso', 'head', 'upperR'],
-  kick: ['thighR', 'shinL', 'torso', 'thighL', 'shinR', 'upperR', 'hips', 'upperL'], jumpkick: ['head', 'torso', 'upperL', 'head', 'upperR'],
+  kick: ['thighR', 'shinL', 'torso', 'thighL', 'shinR', 'upperR', 'hips', 'upperL'], heavykick: ['head', 'torso', 'upperL', 'thighR', 'shinL', 'hips', 'upperR', 'thighL'], jumpkick: ['head', 'torso', 'upperL', 'head', 'upperR'],
   swing: ['head', 'upperR', 'foreL', 'torso', 'foreR', 'upperL'], spin: ['upperL', 'torso', 'head', 'upperR'], cling: ['torso', 'hips', 'head'],
   slam: ['hips', 'thighR', 'thighL', 'torso'], charge: ['torso', 'hips', 'thighR', 'shinL'], headbutt: ['head'],
   other: ['torso', 'thighL', 'upperR', 'head', 'shinR', 'foreL'],
@@ -195,7 +197,7 @@ function makeFighter(g, kind, x, z) {
 export function spawnForTest(g, kind, x, z) { const f = makeFighter(g, kind, x, z); g.fighters.push(f); return f; }
 
 export function newGame(opts = {}) {
-  const g = {seed: opts.seed ?? 12345, nextId: 1, t: 0, area: null, fighters: [], objects: [], coins: [], flying: [], events: [],
+  const g = {short: !!opts.short, seed: opts.seed ?? 12345, nextId: 1, t: 0, area: null, fighters: [], objects: [], coins: [], flying: [], events: [],
     money: 0, score: 0, beaten: [], progress: {}, wounds: {}, downs: 0, lock: null, rest: 0, spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
   addPlayer(g, 'mags');
   if (opts.versus) {
@@ -214,14 +216,17 @@ function newRound(g) {
   });
   g.objects = A.objects.map(([kind, x, z]) => ({id: g.nextId++, kind, x, z, hp: OBJECT_KINDS[kind].hp}));
   g.coins = []; g.flying = [];
-  g.versus.ending = null; g.versus.t = 0;
+  g.versus.ending = null; g.versus.t = 0; g.versus.rt = 0;
 }
 // a knockout ends the round; first to two rounds has the match
 function versusStep(g, dt) {
   const v = g.versus;
   if (v.over) return;
   if (v.ending == null) {
-    const out = g.players.filter((p) => p.state === 'ko');
+    let out = g.players.filter((p) => p.state === 'ko');
+    if (g.short && !out.length && (v.rt = (v.rt || 0) + dt) > 30) {   // ?short=1: a round is 30 s at most; the one with more health left takes it
+      const h = g.players.map((p) => p.hp / maxHp(p)); if (h[0] === h[1]) out = [g.players[(v.wins[0] + v.wins[1]) % 2]]; else out = [g.players[h[0] < h[1] ? 0 : 1]];
+    }
     if (!out.length) return;
     v.ending = out.length === 2 ? -1 : 1 - out[0].player; v.t = 0;
     if (v.ending >= 0) v.wins[v.ending]++;
@@ -230,7 +235,7 @@ function versusStep(g, dt) {
   }
   v.t += dt;
   if (v.t < 3.5) return;
-  if (v.ending >= 0 && v.wins[v.ending] >= 2) { v.over = true; g.events.push({type: 'match', winner: v.ending}); }
+  if (v.ending >= 0 && v.wins[v.ending] >= (g.short ? 1 : 2)) { v.over = true; g.events.push({type: 'match', winner: v.ending}); }
   else newRound(g);
 }
 
@@ -306,7 +311,7 @@ export function placeAt(g, p) {
 }
 
 const free = (f) => f.state === 'idle' || f.state === 'walk' || f.state === 'block';
-function set(f, state, move = null) { if (state !== 'down') f.bounced = false; f.takeoff = 0; f.state = state; f.t = 0; f.move = move; f.hits = move ? [] : null; }
+function set(f, state, move = null) { if (state !== 'down') f.bounced = false; f.takeoff = 0; if (state === 'idle' || state === 'walk' || state === 'block') f.chainN = 0; f.state = state; f.t = 0; f.move = move; f.hits = move ? [] : null; }
 
 function bark(g, f, moment, odds) {   // a line now and then, never from the same mouth twice in 3.5 s
   if (!f.team || g.t - (f.barkAt ?? -9) < 3.5 || rand(g) > odds) return;
@@ -353,6 +358,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
     return true;
   }
   if (f.stagger > 0) { amount *= 1.8; f.stagger = 0; }   // the free heavy hit
+  if (!blocking) { const n = f.chainN || 0; amount *= Math.max(0.5, 1 - 0.1 * n); f.chainN = n + 1; }   // combo scaling: every blow in a string hurts a tenth less, down to half, so a long chain is not the only plan
   if (f.stats) amount *= 10 / f.stats.defence;
   if (f.player >= 0) f.grey = 0;   // health spent on a special is lost for good if you are hit before winning it back
   if (from?.player >= 0 && from.grey > 0 && f.team !== from.team && !SPECIALS[from.move]) {
@@ -581,6 +587,9 @@ function act(g, f, inp) {
     const len = Math.hypot(inp.x || 0, inp.z || 0) || 1, k = Math.min(1, len) / len, sp = KINDS[f.kind].speed * walkFactor(f) * LAYER_WALK;
     f.vx = (inp.x || 0) * k * sp; f.vz = (inp.z || 0) * k * sp * 0.75;
   }
+  if (f.state === 'attack' && f.player >= 0 && f.buffer?.k === 'move' && f.hits?.length && RANK[f.buffer.move] > (RANK[f.move] || 99) && f.t >= MOVES[f.move].a && f.t <= MOVES[f.move].dur * 0.85 && !f.hold && f.held == null) {
+    const b = f.buffer; f.buffer = null; faceForAttack(g, f, inp, b.dir, b.dx); startMove(g, f, usable(f, b.move)); f.cancelled = (f.cancelled || 0) + 1; return;   // chain cancel: light into medium into heavy, only after the blow has landed
+  }
   if (!free(f)) return;
   if (f.landT > 0) { f.vx *= 0.55; f.vz *= 0.55; return; }   // knees bent after a landing: a beat before the next move (the buffered press still fires after it)
   const b = f.buffer; f.buffer = null;
@@ -683,6 +692,14 @@ function think(g, f, dt) {
   if (f.state !== 'walk') set(f, 'walk');
 }
 
+// two bodies never stay inside each other after a landing: the lander and whoever was under them part about half a metre
+function separate(g, f) {
+  for (const o of g.fighters) {
+    if (o === f || o.away || o.state === 'ko' || o.state === 'held' || o.y > 0.3 || Math.abs(o.x - f.x) >= 0.5 || Math.abs(o.z - f.z) >= 0.5) continue;
+    const s = o.x === f.x ? (f.face || 1) * -1 : Math.sign(f.x - o.x), need = 0.5 - Math.abs(o.x - f.x);
+    f.x += s * need * 0.5; o.x -= s * need * 0.5;
+  }
+}
 function fighterStep(g, f, dt) {
   f.t += dt;
   f.inv = Math.max(0, f.inv - dt); f.flash = Math.max(0, f.flash - dt); f.comboT = Math.max(0, f.comboT - dt);
@@ -719,7 +736,7 @@ function fighterStep(g, f, dt) {
       if (f.move === 'slam') f.y = f.t < m.a ? Math.sin(f.t / m.a * Math.PI) * 2.1 : 0;
       doHits(g, f);
       if (f.move === 'slam' && f.t >= m.a && !f.hits.includes('boom')) { f.hits.push('boom'); g.events.push({type: 'slam', x: f.x, z: f.z}); }
-      if (f.move === 'jumpkick') { if (f.t > 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; f.landT = JUMP.land; g.events.push({type: 'land', x: f.x, z: f.z}); } }
+      if (f.move === 'jumpkick') { if (f.t > 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; f.landT = JUMP.land; separate(g, f); g.events.push({type: 'land', x: f.x, z: f.z}); } }
       else if (f.t >= m.dur) set(f, 'idle');
       break;
     }
@@ -766,7 +783,7 @@ function fighterStep(g, f, dt) {
       if (f.y <= 0) {
         f.y = 0;
         if ((f.state === 'down' || f.state === 'ko') && f.vy < -7) { f.vy = -f.vy * 0.28; g.events.push({type: 'thud', x: f.x, z: f.z}); }
-        else { f.vy = 0; if (f.state === 'jump') { set(f, 'idle'); f.landT = JUMP.land; g.events.push({type: 'land', x: f.x, z: f.z}); } }
+        else { f.vy = 0; if (f.state === 'jump') { set(f, 'idle'); f.landT = JUMP.land; separate(g, f); g.events.push({type: 'land', x: f.x, z: f.z}); } }
       }
     }
   }
@@ -849,14 +866,16 @@ export function grade({secs, hurt, parries}) {
 }
 // a gang comes in waves of three, three, then the rest. While a wave is up the screen is locked.
 const waveEnd = (n, total) => n < 3 ? 3 : n < 6 ? Math.min(6, total) : total;
+const tot = (g, A) => g.short ? Math.min(3, A.total) : A.total;   // ?short=1: a street is three of them, for a round that ends in under a minute
 function spawnStep(g, dt) {
   const A = AREAS[g.area];
   const alive = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko').length;
+  if (g.short && !g.versus && !g.won && g.spawned >= tot(g, A) && !alive) { g.won = true; g.events.push({type: 'won'}); }   // ?short=1: the first street cleared is the end
   const inGang = A.boss && !g.beaten.includes(A.boss) && !g.bossOut;
   if (inGang) {
     if (alive && !g.lock) {
       const up = g.players.filter((p) => p.state !== 'ko');
-      if (up.length) { const xs = up.map((p) => p.x); g.lock = {lo: Math.min(...xs) - 6.5, hi: Math.max(...xs) + 6.5, to: waveEnd(g.spawned - 1, A.total)}; g.fight = {t0: g.t, hurt: 0, parries: 0}; }
+      if (up.length) { const xs = up.map((p) => p.x); g.lock = {lo: Math.min(...xs) - 6.5, hi: Math.max(...xs) + 6.5, to: waveEnd(g.spawned - 1, tot(g, A))}; g.fight = {t0: g.t, hurt: 0, parries: 0}; }
     }
     if (g.lock && !alive && g.spawned >= g.lock.to) {
       g.lock = null; g.rest = 6;
@@ -865,7 +884,7 @@ function spawnStep(g, dt) {
         g.score += r.score; g.fight = null;
         g.events.push({type: 'rank', ...r});
       }
-      if (g.spawned < A.total) g.events.push({type: 'go'});
+      if (g.spawned < tot(g, A)) g.events.push({type: 'go'});
     }
     if (g.lock && g.spawned >= g.lock.to) return;
     if (!g.lock && g.rest > 0) {   // the next wave waits until you have walked on a little, or hung about
@@ -875,7 +894,7 @@ function spawnStep(g, dt) {
   } else g.lock = null;
   g.spawnT -= dt;
   const far = Math.max(...g.players.map((p) => p.x));
-  if (A.boss && !g.beaten.includes(A.boss) && !g.bossOut && g.spawned >= A.total && !alive) {
+  if (A.boss && !g.beaten.includes(A.boss) && !g.bossOut && g.spawned >= tot(g, A) && !alive) {
     g.bossOut = true;
     const b = makeFighter(g, A.boss, clamp(far + 7, 4, A.length + 1), 2.2);
     b.think = 1.2; g.fighters.push(b);
@@ -890,7 +909,7 @@ function spawnStep(g, dt) {
   // a gang whose leader is down only sends stragglers
   const cleared = !A.boss || g.beaten.includes(A.boss);
   const cap = cleared && A.boss ? 1 : Math.min(A.max, 1 + Math.floor(g.spawned / 3));   // one at a time, then pairs, then the crowd
-  if (alive >= cap || g.spawnT > 0 || (!cleared && g.spawned >= A.total)) return;
+  if (alive >= cap || g.spawnT > 0 || (!cleared && g.spawned >= tot(g, A))) return;
   const kind = A.gang[Math.floor(rand(g) * A.gang.length)];
   let side = rand(g) < 0.65 ? 1 : -1;
   if (far + side * 10 < 0) side = 1;
@@ -898,7 +917,7 @@ function spawnStep(g, dt) {
   const f = makeFighter(g, kind, far + side * 10, 0.4 + rand(g) * (DEPTH - 0.6));
   f.think = 0.8;
   g.fighters.push(f); g.spawned++;
-  g.spawnT = cleared ? 9 : A.boss ? 1.5 : g.spawned >= A.total ? 8 : 3;
+  g.spawnT = cleared ? 9 : A.boss ? 1.5 : g.spawned >= tot(g, A) ? 8 : 3;
 }
 
 const NO_INPUT = {};

@@ -35,6 +35,7 @@
 <div id="pip" hidden><div class="meter"><i></i></div></div>
 <div id="banner"></div>
 <div id="combo"></div>
+<div id="helpline"></div>
 <div id="flash"></div>
 <div id="trail"></div>
 <button id="prompt" class="plate" hidden></button>
@@ -42,11 +43,15 @@
   <div id="stickZone"><div id="stick"><i></i></div></div>
   <div id="pads">
     <button class="pad" data-pad="special" aria-label="Special move" hidden></button>
-    <button class="pad" data-pad="block" aria-label="Block"></button>
     <button class="pad" data-pad="grab" aria-label="Grab, pick up or throw"></button>
     <button class="pad" data-pad="jump" aria-label="Jump"></button>
-    <button class="pad" data-pad="kick" aria-label="Kick"></button>
-    <button class="pad" data-pad="punch" aria-label="Punch"></button>
+    <button class="pad" data-pad="block" aria-label="Block"></button>
+    <button class="pad mv punch" data-move="jab" data-tag="LP" aria-label="Light punch"></button>
+    <button class="pad mv punch" data-move="hook" data-tag="MP" aria-label="Medium punch"></button>
+    <button class="pad mv punch" data-move="upper" data-tag="HP" aria-label="Heavy punch, launches"></button>
+    <button class="pad mv kick" data-move="front" data-tag="LK" aria-label="Light kick"></button>
+    <button class="pad mv kick" data-move="kick" data-tag="MK" aria-label="Medium kick"></button>
+    <button class="pad mv kick" data-move="heavykick" data-tag="HK" aria-label="Heavy kick, knocks down"></button>
   </div>
 </div>
 <div id="screen" hidden><div id="panel"></div></div>

@@ -32,4 +32,10 @@ const run = (g, secs, inps = () => [{}]) => { let over = 0; for (let t = 0; t < 
   for (let t = 0; t < 30; t += DT) { C.step(g, DT, [{}, {}]); for (const e of g.events) { if (e.type === 'match') matches++; } }
   check(matches <= 1, `versus: the match end event fires at most once (${matches} after ${rounds} rounds)`);
   const r = C.newGame({seed: 10, versus: true}); check(r.versus.wins[0] === 0 && r.versus.wins[1] === 0 && !r.versus.over && r.players.length === 2 && r.players.every((p) => p.hp === C.maxHp(p) && p.state === 'idle'), 'versus rematch: a fresh game, 0-0, both at full health'); }
+// 6. ?short=1: a co-op street and a versus bout both end in under 60 s
+{ const g = C.newGame({seed: 21, short: true}); C.addPlayer(g, 'dez'); g.players.forEach((p) => { p.hp = 1e5; }); let won = 0, t = 0;
+  for (; t < 90 && !won; t += DT) { g.fighters.forEach((f) => { if (f.team === 1 && f.state !== 'ko' && Math.abs(f.x - g.players[0].x) < 2) { f.hp = 0; f.state = 'ko'; f.t = 9; } }); C.step(g, DT, g.players.map(() => ({x: 1}))); won += g.events.filter((e) => e.type === 'won').length; }   // the fighting is not what is tested here: foes that reach a player fall, the players walk on
+  check(won === 1 && t < 60, `short co-op: the first street ends the run with one 'won' event after ${t.toFixed(0)} s`); }
+{ const g = C.newGame({seed: 22, versus: true, short: true}); let t = 0, matches = 0; for (; t < 90 && !g.versus.over; t += DT) { C.step(g, DT, [{}, {}]); matches += g.events.filter((e) => e.type === 'match').length; }
+  check(g.versus.over && matches === 1 && t < 60, `short versus: even two idle fighters finish a match in ${t.toFixed(0)} s`); }
 console.log(bad ? `FAIL ${bad}` : 'ok   endings and restarts are clean'); process.exit(bad ? 1 : 0);
