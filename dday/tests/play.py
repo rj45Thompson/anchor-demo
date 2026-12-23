@@ -75,7 +75,10 @@ def jam(page):
     page.keyboard.up('Space')
     check(page.evaluate(f'{g}.locked && {g}.heat < 0.2 && {g}.ammo === {n0}'), 'waiting does not fix it: cold, and it still will not fire')
     page.keyboard.down('ShiftLeft')
-    page.wait_for_timeout(450)
+    # the pedal goes down at game speed (frame time is capped at 50 ms), so on a slow page 450 ms is not enough: wait until the clutch is in
+    try: page.wait_for_function(g + '.jam && ' + g + '.jam.pedal >= 0.95', timeout=10000)
+    except Exception: pass
+    page.wait_for_timeout(150)
     page.keyboard.press('KeyS')
     try: page.wait_for_function(g + '.jam.step === 1', timeout=5000)
     except Exception: pass
