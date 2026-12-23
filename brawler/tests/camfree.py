@@ -23,7 +23,7 @@ with sync_playwright() as pw:
         page.goto(BASE + '?autostart=story&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
         page.evaluate("""() => { window.__c = []; let last = null; (function t() { const g = __suds.g, p = g.players[0], v = __suds.view, w = innerWidth, h = innerHeight;
           if (p && v.camX != null) { const c = v.screen(p.x, 1.0, p.z), hd = v.screen(p.x, 1.95 + Math.max(0, p.y || 0), p.z), ft = v.screen(p.x, Math.max(0, p.y || 0), p.z), a = v.screen(p.x - 0.5, 1.2, p.z), b = v.screen(p.x + 0.5, 1.2, p.z);
-            window.__c.push([c.x / w, hd.y / h, ft.y / h, v.camX, a.x / w, b.x / w, v.free ? v.free[0] : 0, v.free ? v.free[1] : 1, p.state, g.area, v.shot ? 1 : 0, g.players.length, g.fighters.length]); } requestAnimationFrame(t); })(); setInterval(() => { const p = __suds.g.players[0]; if (p.hp < 80) p.hp = 150; }, 200); }""")
+            window.__c.push([c.x / w, hd.y / h, ft.y / h, v.camX, a.x / w, b.x / w, v.free ? v.free[0] : 0, v.free ? v.free[1] : 1, p.state, g.area, v.shot ? 1 : 0, g.players.length, g.fighters.length, ft.y / h - hd.y / h, v.screen(p.x, 0, -0.4).y / h, p.z, v.zoom, v.tune.far, v.reach || 0, v.hy || 0, v.feetAdj || 0]); } requestAnimationFrame(t); })(); setInterval(() => { const p = __suds.g.players[0]; if (p.hp < 80) p.hp = 150; }, 200); }""")
         import time; shots = []; lastshot = -9; t0 = time.time(); keys = ['KeyD', 'KeyA', 'KeyW', 'KeyS']; hold = 'KeyD'; nxt = 0; ph = 0
         while time.time() - t0 < DUR:
             n = time.time() - t0
@@ -41,6 +41,7 @@ with sync_playwright() as pw:
             page.wait_for_timeout(100)
         for k in keys: page.keyboard.up(k)
         c = page.evaluate('() => window.__c'); ctx.close()
+        for i in range(len(c)): c[i].insert(13, 0) if False else None
         if shots:
             from PIL import Image, ImageDraw
             ims = [Image.open(io.BytesIO(x)) for x in shots[:16]]; w0, h0 = ims[0].size; k = 0.5 if vw > vh else 0.4; tw, th = int(w0 * k), int(h0 * k); cols = 4 if vw > vh else 8; rows = (len(ims) + cols - 1) // cols
@@ -52,10 +53,18 @@ with sync_playwright() as pw:
             if i and x[9] != c[i-1][9]: skip = 70   # a new street: the camera cuts, once
             if skip > 0: skip -= 1; continue
             adj.append(bool(c2) and len(c2) and adj_prev(i, c, c2) ) if False else None; c2.append(x); x.append(i)
-        c = c2; n = len(c); js = [(i, round(c[i][3]-c[i-1][3],1), c[i][8], c[i][9]) for i in range(1, n) if c[i][13] == c[i-1][13] + 1 and i > 8 and c[i][8] not in ('down', 'hurt', 'ko') and abs(c[i][3]-c[i-1][3]) > 0.25][:5]; print('jumps', js); hb = [(round(x[1],2), round(x[2],2), x[8]) for x in c if not (0.02 <= x[1] and x[2] <= 0.98)][:5]; print('headfeet', hb)
-        fr = lambda r: sum(1 for x in c if r(x)); jmp = max((abs(c[i][3] - c[i-1][3]) for i in range(1, n) if c[i][13] == c[i-1][13] + 1 and i > 8 and c[i][8] not in ('down', 'hurt', 'ko')), default=0)   # not the first frames, not while he is flying
+        c = c2; n = len(c); js = [(i, round(c[i][3]-c[i-1][3],1), c[i][8], c[i][9]) for i in range(1, n) if c[i][-1] == c[i-1][-1] + 1 and i > 8 and c[i][8] not in ('down', 'hurt', 'ko') and abs(c[i][3]-c[i-1][3]) > 0.25][:5]; print('jumps', js); hb = [(round(x[1],2), round(x[2],2), x[8]) for x in c if not (0.02 <= x[1] and x[2] <= 0.98)][:5]; print('headfeet', hb)
+        fr = lambda r: sum(1 for x in c if r(x)); jmp = max((abs(c[i][3] - c[i-1][3]) for i in range(1, n) if c[i][-1] == c[i-1][-1] + 1 and i > 8 and c[i][8] not in ('down', 'hurt', 'ko')), default=0)   # not the first frames, not while he is flying
         inside = fr(lambda x: x[6] <= x[0] <= x[7]); body = fr(lambda x: 0.02 <= x[1] and x[2] <= 0.98); wid = fr(lambda x: x[4] >= x[6] - 0.04 and x[5] <= x[7] + 0.04)
         bads = [(round(x[0],2), x[8], round(x[3],1), x[10], x[11], x[12]) for x in c if not x[6] <= x[0] <= x[7]][:6]; print(bads)
+        hs = sorted(x[13] for x in c if x[8] in ('idle', 'walk') and x[13] > 0); lo, hi = hs[len(hs)//50], hs[-len(hs)//50 - 1]; wall = fr(lambda x: 0 < x[14] < 0.85)
+        import collections; bz = collections.defaultdict(list)
+        for x in c:
+            if x[8] in ('idle','walk'): bz[(round(x[15]), round(x[20],1))].append(x[13])
+        ex = sorted((x for x in c if x[8] in ('idle','walk') and x[13] > 0), key=lambda x: x[13]); print('low', [(round(x[13],2), round(x[15],1), round(x[16],2), round(x[17],2), round(x[19],2)) for x in ex[len(ex)//50:len(ex)//50+2]], 'high', [(round(x[13],2), round(x[15],1), round(x[16],2), round(x[17],2), round(x[19],2)) for x in ex[-len(ex)//50-3:-len(ex)//50-1]])
+        print({k: round(sum(v)/len(v),2) for k, v in sorted(bz.items()) if len(v) > 15})
+        print(f'size (head to feet, share of height) 2-98%: {lo:.2f}-{hi:.2f} ratio {hi/lo:.2f}; wall base in the picture {wall}/{n}')
+        check(hi / lo <= 1.25, f'{name}: size steady within 25% ({hi/lo:.2f})'); check(wall >= n * 0.99, f'{name}: the wall base (horizon) is in the picture ({wall}/{n})')
         print(f'{name}: {n} frames; centre in the free field {inside}; head+feet in the picture {body}; arms span in the field (+-4%) {wid}; max camera step {jmp:.3f} m; errors {errs[:2]}')
         check(inside == n, f'{name}: Suds inside the free field in 100% of frames ({inside}/{n})'); check(body >= n * 0.99, f'{name}: head and feet in the picture'); check(jmp <= 0.251, f'{name}: camera step {jmp:.3f} <= 0.25 m')
     b.close()

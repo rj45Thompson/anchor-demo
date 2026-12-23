@@ -769,7 +769,7 @@ const cluesFound = () => Object.keys(CLUES).filter((k) => g.beaten.includes(k)).
 let trailT = 0, told = new Set();
 function trail(text) { const t = $('#trail'); if (t.textContent === text && t.classList.contains('on')) return; t.textContent = text; t.classList.add('on'); trailT = 3; }
 let bannerT = 0;
-function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 2.2; }
+function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 1.5; }
 function say(text, id, x, z, secs = 2.1) {
   const el = document.createElement('div'); el.className = 'say'; el.textContent = text;
   $('#says').appendChild(el); says.push({el, id, x, z, t: secs});
@@ -868,6 +868,11 @@ function hud(dt) {
   const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
   $('#boss').hidden = !boss;
   if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; const bk = boss.hp / (boss.max || C.maxHp(boss)); $('#boss i').style.transform = `scaleX(${bk})`; $('#boss u').style.transform = `scaleX(${lagBar(boss.id, bk, dt)})`; }
+  { /* a foe the picture does not hold: an arrow at the edge on his side */
+    const p0 = g.players[0], ar = $('#edgeArrow'); let side = 0;
+    if (ar && mode === 'play' && p0 && !g.versus) { let bd = 1e9, nf = null; for (const o of g.fighters) if (o.team !== p0.team && o.state !== 'ko') { const d = Math.abs(o.x - p0.x); if (d < bd && d < 16) { bd = d; nf = o; } }
+      if (nf) { const sx = view.screen(nf.x, 1, nf.z).x; if (sx < 0) side = -1; else if (sx > innerWidth) side = 1; } }
+    ar.hidden = !side; ar.className = side < 0 ? 'l' : 'r'; }
   for (let i = says.length - 1; i >= 0; i--) {
     const s = says[i]; s.t -= dt;
     if (s.t <= 0) { s.el.remove(); says.splice(i, 1); continue; }
