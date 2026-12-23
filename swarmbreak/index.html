@@ -58,7 +58,7 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
 <div id="turn"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#ffe14d" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="44" height="80" rx="7" transform="rotate(-90 60 54) translate(0 0)" opacity=".35"/><rect x="38" y="20" width="44" height="80" rx="7"/><path d="M96 28a34 34 0 0 1 8 22M104 50l-9-1M104 50l4-8"/></svg><div>TURN YOUR PHONE SIDEWAYS</div></div><div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden><i></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
-<div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
+<div id="cover"><h1 id="title"></h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
@@ -74,6 +74,9 @@ import {Sound} from '../audio/sound.js';
 import {loadFx} from '../vfx/lib/fx.js';
 import {PRIZE_LIST, POWER_ICONS, cardImage, randomPrize, prizeInfo, UNLOCKS} from '../swarmbreak/prizes.js';
 const $ = (s) => document.querySelector(s);
+// THE GAME'S NAME LIVES HERE (and in the static <title> fallback and the arcade cards, see swarmbreak/NAME.md): the cover, the page title, the big screen, the floor logo and the log prefix all read it
+const TITLE = 'SMASHED TV', LOG = TITLE.split(' ').map((w) => w.length <= 2 ? w : w[0] + w.slice(1).toLowerCase()).join(' ');   // upper-case title -> title case (two-letter words stay upper)
+document.title = LOG; $('#title').textContent = TITLE;
 // createView also starts fetching Boss Ripper's own props and effects, which this game does not need to begin: hold them until it can be played
 let releaseLater; const later = new Promise((r) => { releaseLater = r; });
 { const real = window.fetch.bind(window);
@@ -91,7 +94,7 @@ function floorTex() {
   g.fillStyle = '#12131c'; g.fillRect(0, 0, 1024, 660);
   for (let x = 0; x < 16; x++) for (let y = 0; y < 10; y++) { const v = 26 + Math.random() * 16; g.fillStyle = `rgb(${v},${v},${v + 14})`; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 62); g.fillStyle = '#ffffff0a'; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 5); }
   g.strokeStyle = '#ff2fb366'; g.lineWidth = 7; g.beginPath(); g.arc(512, 330, 190, 0, 7); g.stroke();
-  g.fillStyle = '#ffe14d22'; g.font = 'italic 900 120px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.fillText('SMASHED TV', 512, 372);
+  g.fillStyle = '#ffe14d22'; g.font = 'italic 900 120px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.fillText(TITLE, 512, 372);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   const im = new Image();   // the stage floor (art/SOURCES.txt); the drawn one stands until it is in
   im.onload = () => { g.drawImage(im, 0, 0, 1024, 660); t.needsUpdate = true; };
@@ -180,7 +183,7 @@ async function loadFrame() {
     turn.position.set(-c.x, -c.y, -b.max.z); g.add(turn);
     g.scale.set(20.6 / e.x, 6.3 / e.y, 1.2 / e.z); g.position.set(0, 4.6, jumboScreen.position.z - .06); root.add(g);
     jumboBox.visible = false;
-  } catch (err) { console.error('Smashed TV: big screen frame', err); }
+  } catch (err) { console.error(LOG + ': big screen frame', err); }
 }
 // a studio doorway behind the back and side doors (the front one stays flat, or it would hide the floor)
 async function loadDoors() {
@@ -195,7 +198,7 @@ async function loadDoors() {
       const g = new T.Group(), fitted = one.clone(); fitted.scale.set(5 / e.x, 2.7 / e.y, .8 / e.z);
       g.add(fitted); g.position.set(x, 0, z); g.rotation.y = ry; root.add(g);
     }
-  } catch (err) { console.error('Smashed TV: studio doors', err); }
+  } catch (err) { console.error(LOG + ': studio doors', err); }
 }
 async function loadCrowd() {
   try {
@@ -210,7 +213,7 @@ async function loadCrowd() {
     }
     for (const x of made) root.add(x.im);
     crowdModels.push(...made); bodies.visible = heads.visible = false;
-  } catch (err) { console.error('Smashed TV: audience models', err); }
+  } catch (err) { console.error(LOG + ': audience models', err); }
 }
 const bob = (f) => Math.abs(Math.sin(clock * (2.2 + hype * 6) + f.ph)) * (.07 + hype * .55);
 function tickFans(dt) {
@@ -237,7 +240,7 @@ async function loadPodium() {
     turn.add(m); turn.rotation.y = PODIUM_YAW; turn.updateMatrixWorld(true);
     const b = new T.Box3().setFromObject(turn), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = 2.1 / e.y;
     turn.position.set(-c.x, -b.min.y, -c.z); g.add(turn); g.scale.setScalar(sc); podium = g;
-  } catch (err) { console.error('Smashed TV: host podium', err); }
+  } catch (err) { console.error(LOG + ': host podium', err); }
 }
 const PODIUM_YAW = Math.PI / 2;
 
@@ -301,7 +304,7 @@ function sprite(kind, x, y, z, size, life, color = 0xffffff) {
   m.position.set(x, y, z); m.scale.setScalar(size); root.add(m); fxs.push({m, t: life, life, size});
 }
 let lib = null; const fxAt = new T.Vector3();
-loadFx(T, root, ['fire', 'impact', 'reward']).then((x) => { lib = x; }).catch((e) => console.error('Smashed TV: effects', e));
+loadFx(T, root, ['fire', 'impact', 'reward']).then((x) => { lib = x; }).catch((e) => console.error(LOG + ': effects', e));
 function boomFx(name, x, y, z, scale) { if (!lib) return false; lib.play(name, {position: fxAt.set(x, y, z).clone(), scale}); return true; }
 function tickFx(dt) {
   lib?.update(dt, cam);
@@ -338,7 +341,7 @@ function loadProps(want) {
       m.updateMatrixWorld(true);
       const b = new T.Box3().setFromObject(m), e = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), sc = size / (Math.max(e.x, e.y, e.z) || 1);
       m.scale.multiplyScalar(sc); m.position.set(-c.x * sc, -c.y * sc, -c.z * sc); g.add(m); g.userData.long = e.x > e.z ? 'x' : 'z'; PROPS[k] = g; if (k === 'ARROW') swapArrow();
-    } catch (err) { console.error('Smashed TV: prop ' + f, err); }
+    } catch (err) { console.error(LOG + ': prop ' + f, err); }
   }));
 }
 function mineModel() {
@@ -457,7 +460,7 @@ async function makePerson(file, height, fallbackCh) {
     return {g, used: false, h: {group: inner,
       update(dt, t, moving) { if (emT > 0) emT -= dt; else to(moving ? run : idle); mixer.update(dt); },
       emote() { to(wave); emT = Math.min(2.4, wave.getClip().duration); }}};
-  } catch (err) { console.error('Smashed TV: ' + file, err); return makeActor(fallbackCh, height / 2); }
+  } catch (err) { console.error(LOG + ': ' + file, err); return makeActor(fallbackCh, height / 2); }
 }
 async function loadBossModel(name, height) {
   const gl = await V.loader.loadAsync(`../swarmbreak/models/${name === 'tank' ? 'tank' : 'boss-champion'}.glb`), m = gl.scene, g = new T.Group();
@@ -1356,7 +1359,7 @@ V.setHook((dt) => {
 });
 let last = performance.now();
 (function loop(now) { view.titleSpin(Math.min(.1, (now - last) / 1000)); last = now; requestAnimationFrame(loop); })(last);
-jumbo('SMASHED TV', 'live tonight');
+jumbo(TITLE, 'live tonight');
 
 (async () => {
   bodies.visible = heads.visible = false;
@@ -1382,7 +1385,7 @@ jumbo('SMASHED TV', 'live tonight');
       hosts.push(a.h); }
     bosses.tank = await loadBossModel('tank', 8);
     releaseLater();
-  })().catch((e) => { console.error('Smashed TV: late load', e); releaseLater(); });
+  })().catch((e) => { console.error(LOG + ': late load', e); releaseLater(); });
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   if (SHORT) {
     mode = 'short'; ROOMS = MODES.short.rooms();
@@ -1393,6 +1396,6 @@ jumbo('SMASHED TV', 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {TITLE, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>
