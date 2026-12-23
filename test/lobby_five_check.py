@@ -149,7 +149,7 @@ def invite(br):
         c, pg = phone(br, w, h)
         hall(pg)
         pg.wait_for_timeout(800)
-        pg.evaluate("document.querySelector('#lobby').classList.remove('offline')")
+        pg.evaluate("document.querySelector('#lobby').classList.remove('offline','alone')")
         r = pg.evaluate("""(()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return [b.left,b.top,b.width,b.height]};return [r('#lInvite'),r('#lobby .lbar')]})()""")
         (x, y, bw, bh), (lx, ly, lw, lh) = r
         ok(40 <= bw <= 48 and 40 <= bh <= 48, f'{t}: INVITE is a small icon button ({bw:.0f}x{bh:.0f})')
@@ -205,7 +205,7 @@ def fullscreen(br):
         f = in_hall('the arcade opens')
         ok(not pg.evaluate(FS), 'fullscreen: not full screen before any tap (a browser needs one)')
         pg.wait_for_timeout(800)
-        pg.touchscreen.tap(206, 135)   # the neon sign: no button, no machine
+        pg.touchscreen.tap(396, 300)   # the bare wall right of the featured cabinet: no button, no machine (the middle of the screen plays it)
         pg.wait_for_timeout(1200)
         ok(pg.evaluate(FS), 'fullscreen: the first tap anywhere in the hall enters full screen')
         play(f, '2048')

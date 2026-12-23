@@ -38,7 +38,7 @@ body:not(.desk) #grTab{right:auto;left:50%;transform:translateX(-50%);top:auto;b
 body:not(.desk) #grTab span{display:none}body:not(.desk) #grTab{padding:0 4px!important}
 body:not(.desk) #grPanel{left:10px;right:10px;width:auto;top:calc(max(10px,env(safe-area-inset-top)) + 100px);max-height:calc(100dvh - 100px - 190px - max(10px,env(safe-area-inset-top)))}
 /* a phone on its side (915x412): the panel is a narrow column on the right, above the big button */
-@media (max-height:500px){body:not(.desk) #grPanel{left:auto;right:max(10px,env(safe-area-inset-right));width:min(340px,54vw);top:58px;max-height:calc(100dvh - 58px - 112px)}
+@media (max-height:500px){body:not(.desk) #grPanel{left:auto;right:max(10px,env(safe-area-inset-right));width:min(340px,54vw);top:58px;max-height:calc(100dvh - 58px - 112px)}body.hall:not(.desk) #grPanel{max-height:calc(100dvh - 58px - 152px)}
   #grHead img{width:40px;height:40px}#grBody p{font-size:12px;margin-bottom:5px}#grPanel{border-width:8px}#greeter button{min-height:36px}}
 @media (prefers-reduced-motion:no-preference){#grPanel{animation:grin .18s ease-out both}@keyframes grin{from{opacity:0;transform:translateY(6px)}}}
 

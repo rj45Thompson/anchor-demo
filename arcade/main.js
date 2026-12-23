@@ -197,14 +197,17 @@ function start() {
     const W = innerWidth, H = innerHeight, cam = view.showcase.camera, O = lobby.ORG, placed = [];
     for (const el of panels) { if (el.hidden || !el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; const r = el.getBoundingClientRect(); if (r.width && r.height) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom}); }
     const hits = (r) => placed.some((p) => p.l < r.right + 2 && p.r > r.left - 2 && p.t < r.bottom + 2 && p.b > r.top - 2);
-    for (const L of labels) {
+    // the one in reach first; a sign the others push well away from its own machine is left out, or a stack of them lies over the player
+    const near = labels.findIndex((L) => L.s === cab), order = near > 0 ? [labels[near], ...labels.filter((L, i) => i !== near)] : labels;
+    for (const L of order) {
       tp.set(L.s.x + O[0], L.y, L.s.z + O[2]).project(cam);
-      const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < 1.05 && lobby.hall.clear.k(L.s) > 0.5 && !(L.s === front && cab === front) && !(L.name && lobby.me && Math.abs(L.s.x - lobby.me.x) > 7.2);
+      const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < (cab === L.s && L.s.cab.door ? 3 : 1.05) && (cab === L.s || lobby.hall.clear.k(L.s) > 0.5) && !(L.s === front && cab === front) && !(L.name && lobby.me && Math.abs(L.s.x - lobby.me.x) > 7.2);
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s);
       if (!on) continue;
       const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));
-      let y = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h));
+      const y0 = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h)); let y = y0;
       for (const p of placed) if (p.l < x + w / 2 && p.r > x - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
+      const away = cab !== L.s && y - y0 > (L.name ? 4 : h); L.el.style.visibility = away ? 'hidden' : ''; if (away) continue;
       L.el.style.transform = `translate(${x - w / 2}px,${y}px)`; placed.push({l: x - w / 2, t: y, r: x + w / 2, b: y + h});
     }
     const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;
