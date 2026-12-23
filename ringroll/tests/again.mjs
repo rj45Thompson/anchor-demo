@@ -23,7 +23,7 @@ for (const [g, hook, dy] of [['ringroll', '__ring', 190], ['rimriot', '__rim', 2
   if (g !== 'whomp') await p.evaluate((h) => { for (const L of window[h].lanes) { L.left = 0; L.balls && (L.balls.length = 0); L.over = true; } }, hook);
   ok(await wait(() => !document.getElementById('menu').hidden, null), g + ': round ends');
   await sleep(300); await p.screenshot({ path: `${OUT}/again-${g}.png` });
-  ok(await vis('#again') && await txt('#again') === 'PLAY AGAIN' && /OR WITH/.test(await txt('#cam')), g + ': PLAY AGAIN first, camera is the small choice');
+  ok(await vis('#again') && await txt('#again') === 'PLAY AGAIN' && await txt('#cam') === 'WITH CAMERA', g + ': PLAY AGAIN first, camera is the small choice');
   if (g !== 'whomp') ok(await txt('#menu h1') === 'A TIE', g + ': level scores are a tie', await txt('#menu h1'));
   await p.tap('#again'); await sleep(500);
   ok(await p.evaluate((h) => window[h].mode() === 'play' && window[h].lanes.length === 2 && !window.__setup.step, hook), g + ': it repeats touch with the same 2 players');

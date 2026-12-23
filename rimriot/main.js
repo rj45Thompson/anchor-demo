@@ -42,6 +42,7 @@ function paintCourt(img) {
     x.strokeStyle = 'rgba(250,244,230,.9)'; x.lineWidth = 0.07 * S; x.strokeRect(cx - 1.5 * S, base, 3 * S, 4.3 * S); x.beginPath(); x.arc(cx, base + 4.3 * S, 1.5 * S, 0, 7); x.stroke(); x.beginPath(); x.arc(cx, hoopY, 0.9 * S, 0, Math.PI); x.stroke(); x.beginPath(); x.moveTo(0, base); x.lineTo(w, base); x.stroke(); x.beginPath(); x.arc(cx, hoopY, 3.7 * S, 0, Math.PI); x.stroke();
     let q2 = 11; const rn = () => (q2 = (q2 * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 240; i++) { x.strokeStyle = `rgba(${rn() < 0.5 ? '255,236,200' : '50,24,8'},${0.05 + rn() * 0.1})`; x.lineWidth = 1 + rn() * 2; const a = rn() * w, b = rn() * h, l = 8 + rn() * 60, an = rn() * 6.3; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(an) * l, b + Math.sin(an) * l); x.stroke(); } });
 }
+const rods = [];
 const courtMat = new T.MeshStandardMaterial({ map: paintCourt(null), color: 0xb39a86, roughness: 0.42, transparent: true, opacity: 0.84 }), poleMat = new T.MeshStandardMaterial({ color: 0x1c1f2c, roughness: 0.5, metalness: 0.5 });
 const flashT = tex(64, 64, (x) => { const g2 = x.createRadialGradient(32, 32, 1, 32, 32, 31); g2.addColorStop(0, '#fff'); g2.addColorStop(0.25, 'rgba(255,250,230,.8)'); g2.addColorStop(1, 'rgba(255,250,230,0)'); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); });
 const makeStands = await standsKit(loader, { base: '../', front: -4.6 }), FRONT = -4.6;
@@ -52,7 +53,7 @@ function arena(X) {
   const st = makeStands(scene, X);
   floor.visible = false; for (const sx of [-1, 1]) { const w = new T.Mesh(new T.PlaneGeometry(12, CT), wingM); w.rotation.x = -Math.PI / 2; w.position.set(X + sx * (CT / 2 + 6), 0.01, CZ + CT / 2); w.renderOrder = -2; scene.add(w); }   // plain planks left and right of the painted court
   const court = new T.Mesh(new T.PlaneGeometry(CT, CT), courtMat); court.rotation.x = -Math.PI / 2; court.position.set(X, 0.01, CZ + CT / 2); court.renderOrder = -2; scene.add(court);
-  for (const sx of [-0.42, 0.42]) { const a = new T.Vector3(X + sx, 2.95, -0.7), b = new T.Vector3(X + sx * 0.25, 6.6, -2.6), arm = new T.Mesh(new T.CylinderGeometry(0.02, 0.026, a.distanceTo(b), 10), poleMat); arm.position.copy(a).lerp(b, 0.5); arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(arm); }   // the board hangs from the roof
+  for (const sx of [-0.42, 0.42]) { const a = new T.Vector3(X + sx, 2.95, -0.7), b = new T.Vector3(X + sx * 0.25, 6.6, -2.6), arm = new T.Mesh(new T.CylinderGeometry(0.02, 0.026, a.distanceTo(b), 10), poleMat); arm.position.copy(a).lerp(b, 0.5); arm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(arm); rods.push(arm); }   // the board hangs from the roof
   const pool = new T.Mesh(new T.PlaneGeometry(6.5, 4.6), new T.MeshBasicMaterial({ map: poolT, transparent: true, depthWrite: false })); pool.position.set(X, 3.15, FRONT + 0.4); pool.renderOrder = 2; scene.add(pool);   // the crowd behind the hoop is in the dark, so the shot is the brightest thing
   const rest = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: restT, transparent: true, depthWrite: false })); rest.rotation.x = -Math.PI / 2; rest.renderOrder = 1; scene.add(rest);   // the waiting ball's soft shadow
   const fl = Array.from({ length: 14 }, () => { const m = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: flashT, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); m.visible = false; scene.add(m); return m; });
@@ -167,6 +168,7 @@ function aimCam(cam, X, asp, dx = 0, dy = 0) {
   return Math.max(-4.2, 5.2 - cy / Math.tan((2.5 - ball) * Math.PI / 180));   // where on the floor the waiting ball's shadow shows, just under it
 }
 function draw(dt, now) {
+  for (const o of rods) o.visible = mode !== 'over' || W > H;   // upright they would run straight through the winner's head
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x23203f); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
   if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); aimCam(cam, rg.X, asp, sw * 0.5); rg.ready.visible = false; r.render(scene, cam); return; }
