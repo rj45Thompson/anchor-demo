@@ -1,7 +1,7 @@
 import { rng } from '../framework.js';
 const DIR = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : -1); // left rock, right paper, up scissors
 const beats = (a, b) => (a - b + 3) % 3 === 1; // paper(1) beats rock(0), scissors(2) beats paper(1), rock(0) beats scissors(2)
-export default { models: ['rps-rock', 'rps-paper', 'rps-scissors'], id: 'rps', mood: 'day', name: 'ROCK PAPER SHOWDOWN', rule: 'BEAT THE TABLE! IT LIKES TO REPEAT', controls: 'LEFT ROCK  RIGHT PAPER  UP SCISSORS', secs: 30, theme: [0x1a2a50, 0x6a8ad0, 0x3a2a66, 0x33265c], fit: { w: 13.6, h: 7, cy: 1.6 },
+export default { models: ['rps-rock', 'rps-paper', 'rps-scissors'], id: 'rps', mood: 'day', name: 'ROCK PAPER SHOWDOWN', rule: 'BEAT THE TABLE! IT LIKES TO REPEAT', controls: 'LEFT ROCK  RIGHT PAPER  UP SCISSORS', secs: 30, theme: [0x1a2a50, 0x6a8ad0, 0x3a2a66, 0x33265c], fitP: { w: 14.6, h: 7, cy: .9, tilt: .8, ptilt: .8, pup: -1.2 }, fit: { w: 13.6, h: 7, cy: 1.6 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, rt: 0, phase: 'pick', pick: [-1, -1, -1, -1], tbl: 0, last: 0, res: [0, 0, 0, 0], idle: [1, 1, 1, 1], ev: [], n: 0 };
     const roll = () => { c.tbl = r() < .55 ? c.last : Math.floor(r() * 3); };
     roll();
