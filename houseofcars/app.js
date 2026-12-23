@@ -269,6 +269,7 @@ async function pipelinesReady(meshes, what) {
   return asked.length;
 }
 const warmed = new WeakSet();
+const warmWho = (m) => { let n = m.name || '', p = m.parent; for (let i = 0; !n && p && i < 4; i++, p = p.parent) n = p.name || ''; const mt = Array.isArray(m.material) ? m.material[0] : m.material; return (n || m.geometry?.type || m.type) + '/' + (mt && (mt.name || mt.type)) + (m.isInstancedMesh ? '/inst' : ''); };   // ?perf: what a warm step was
 // UC-44.2 the pieces' meshes are warmed a frame at a time, each frame at most one lit material (warm.js warmSteps). A warming mesh is
 // prepared, not drawn (warming), so a warm-up frame draws next to nothing and stays cheap even in software: the reason for the old cap
 // (WARM_STEPS 8 frames, 11-07: the strip's 56 pieces, one a frame, took 60 s in software, each frame drawing everything warmed so
@@ -286,12 +287,49 @@ async function warmPieces(scene, render, label, before, told = null) {   // told
       if (told) told(k, steps.length + 1);                         // UC-48: the GPU's wait below is the last step
       for (const m of ms) { m.visible = true; m.frustumCulled = false; }   // unculled, so a piece out of view is built too
       await frameAfter(f); f = renderer.info.frame;               // UC-44.2: in a frame of its own (was a 16 ms timer: two steps could share a frame)
-      await timed('warmed ' + label, ms.length + ' meshes', () => { render(); });
+      await timed('warmed ' + label, ms.length + ' meshes ' + warmWho(ms[0]), () => { render(); });
       for (const m of ms) m.frustumCulled = was.get(m)[1];
     }
     if (told) told(steps.length, steps.length + 1);
     mark('pipelines ready', label + ' (' + await pipelinesReady([...was.keys()], label) + ')');   // UC-44.2: compiled by the GPU while the loading screen ran on
   } finally { for (const m of was.keys()) warming.delete(m); }
+}
+// 12-23 the strip's warm-up in two parts, so START is usable early (the lobby's list; ?drag=only at 9 Mbit/s and a CPU 4x slower, MEASURED:
+// the warm-up was most of the wait). First the pieces the staged picture shows (isCritical), behind the loading screen exactly as
+// warmPieces does; then the late ones (the crowd, the hills and groves, the far models), one step a frame INSIDE the page's own frame loop
+// (it draws the strip every frame once the strip is open: its render is the one that prepares each step, so the late steps' own render is
+// a no-op, renderLate), the late pieces drawn together once the GPU has every pipeline they asked for (a late piece appears, it never stutters in; released one step at a time
+// it drew a mesh whose pipeline was still compiling, a WebGPU setPipeline error on every frame: MEASURED 12-23).
+// Returns { nearDone, allDone }; goLate (a promise) holds the late part back until the page's loop is drawing the strip
+function warmSplit(scene, renderNear, renderLate, label, isCritical, goLate, canStep = () => true) {
+  const pieces = scene.children.filter((p) => !warmed.has(p) && drawables(p).length), was = new Map();
+  let ok, bad, nearIn = false; const nearDone = new Promise((res, rej) => { ok = res; bad = rej; });
+  if (!pieces.length) { ok(); return { nearDone, allDone: Promise.resolve() }; }
+  for (const piece of pieces) for (const m of drawables(piece)) { was.set(m, [m.visible, m.frustumCulled]); m.visible = false; warming.set(m, []); }
+  for (const p of pieces) warmed.add(p);
+  const meshes = [...was.keys()].filter((m) => was.get(m)[0]);                  // a part hidden in its model stays hidden
+  const near = meshes.filter(isCritical), late = meshes.filter((m) => !isCritical(m));
+  let f = renderer.info.frame;
+  const step = async (ms, tag, render) => {
+    for (const m of ms) { m.visible = true; m.frustumCulled = false; }          // unculled, so a piece out of view is built too
+    await frameAfter(f); f = renderer.info.frame;                               // in a frame of its own (warm.js 3)
+    await timed('warmed ' + tag, ms.length + ' meshes ' + [...new Set(ms.map(warmWho))].slice(0, 6).join(' + '), () => { render(); });
+    for (const m of ms) m.frustumCulled = was.get(m)[1];
+  };
+  const job = (async () => {
+    try {
+      const ns = warmSteps(warmSlices(near));
+      for (const ms of ns) await step(ms, label, renderNear);
+      mark('pipelines ready', label + ' (' + await pipelinesReady(near, label) + ')');
+      for (const m of near) warming.delete(m);                                  // the staged picture draws from now
+      nearIn = true; ok();
+      await goLate;
+      for (const ms of warmSteps(warmSlices(late))) { while (!canStep()) await frameAfter(f), f = renderer.info.frame; await step(ms, label + ' late', renderLate); }   // canStep: not while a run is on (a step is 0.1-1 s of the main thread on a slow phone: a hitch in the launch)
+      mark('pipelines ready', label + ' late (' + await pipelinesReady(late, label + ' late') + ')');   // all asked, all ready: then they draw (a mesh released with a pipeline still compiling is drawn without one: setPipeline fails)
+    } catch (e) { if (!nearIn) { bad(e); return; } throw e; }   // before the strip opens the caller says it; after, the late part's own catch does
+    finally { for (const m of was.keys()) warming.delete(m); }
+  })();
+  return { nearDone, allDone: job };
 }
 const warmLot = () => warmPieces(show.scene, () => showPost.render(), 'lot', () => tickShow(0),   // tickShow: the camera where the lot opens
   (done, total) => loadStage(done < total - 1 ? 'warm' : 'gpu', done, total));   // UC-48
@@ -319,12 +357,13 @@ $('renderer').textContent = BACKEND;
 renderer.toneMapping = THREE.NeutralToneMapping;              // UC-37.1 (AUTHORED): Khronos PBR Neutral: a hot highlight rolls off to its own colour (ACES bleached it white; AgX left the picture grey)
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const studioTex = studioEnvironment(renderer, PAL.accent);                  // the showroom's (fx.js)
+const studioTex = ONLY.on ? null : studioEnvironment(renderer, PAL.accent);   // ?drag=only has no showroom: no probe built for it (12-23)                  // the showroom's (fx.js)
 
 const [SHOW, TRACK, RULES, CAMS, INPUT, LISTINGS, MODELS, GLBS] = await Promise.all([fetchJson('showroom.json'), fetchJson('track.json'), fetchJson('timetrial_rules.json'),
   fetchJson('camera.json'), fetchJson('input.json'), fetchJson('listings.json'), fetchJson('models.json'), fetchJson('glb_bytes.json')]);
 GLB_BYTES = GLBS.bytes;
 const GHOSTS = await fetchJson('ghosts/index.json');      // UC-9.3: the simulated laps (tools/ghost_index.py)
+mark('data json in');
 const SCORES = new ScoreBoard(await fetchJson('scores.json'));   // UC-25: where the shared boards live (null: not set up, and said)
 // UC-26 a car's model, or null when it has none or its model is withdrawn ("withheld": why, a model that cannot be fixed). Every
 // lookup goes through here, so a withdrawn model leaves the whole page at once and its car says SOON instead of showing it
@@ -735,7 +774,7 @@ function photoCard(key) {
   card.position.set(0, 2.5, 0); card.name = 'photo_' + key;
   return { card, caption };
 }
-await fontsReady;                                         // the panels below are drawn in the face
+await fontsReady; mark('fonts ready');                    // the panels below are drawn in the face
 // UC-44.1 the lot's own cars' parts, every file at once (buildCar below asks for a car's parts one after another, each once the one
 // before has arrived and been unpacked; their bytes were asked for at the top: lotOwnBytes); the cars for sale only once these are in
 const lotOwn = lotOwnBytes.then(() => Promise.all(lotOwnUrls(SHOW).map(loadGlb)));
@@ -1184,7 +1223,7 @@ let race = null;
 const SLICE_MS = 6;
 const nextFrame = () => new Promise((res) => requestAnimationFrame(() => res()));
 const slicer = () => { let t = performance.now(); return async () => { if (performance.now() - t > SLICE_MS) { await nextFrame(); t = performance.now(); } }; };
-async function buildTrack() {
+async function buildTrack(stripOnly = false) {   // stripOnly (?drag=only): the sky, sun and haze only; the circuit is never drawn there
   const scene = new THREE.Scene();
   // the sun: Unreal's DirectionalLight shines along its rotator's X axis (READ: track actors)
   const L = (await fetchJson('track_lights.json')).directional;
@@ -1209,6 +1248,10 @@ async function buildTrack() {
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 400 });
   scene.add(sun, sun.target);
   if (NIGHT_ON) { sky.mesh.visible = false; scene.background = new THREE.Color(0x03050c); night(THREE, renderer, scene, sun, hemi); }   // ?night
+  if (stripOnly) {   // 12-23 ?drag=only: the strip runs on drag.js flatStrip (z = 0) and hides the landscape, the road glb, the gates and the dressing (setDragScene), so none of their 9 MB is fetched or built
+    const none = () => { const o = new THREE.Group(); o.visible = false; scene.add(o); return o; };   // the parts setDragScene() switches, empty
+    return { scene, sun, sunDir: dir, gates: none(), sky: sky.mesh, marker: none(), chev: new THREE.Object3D(), skids: makeSkids(scene), gateGround: [], ground: none(), track: none() };
+  }
   // the ground: the traced heights and normals, coloured by M_Landscape's own graph (data/track.json landscape_material)
   const G = TRACK.ground.grid, M = TRACK.landscape_material;
   const H = new Float32Array(await fetchBin('ground_height.bin')), N = new Float32Array(await fetchBin('ground_normal.bin')); mark('bt ground bins');
@@ -1356,7 +1399,8 @@ function prepareTrack() {                               // once: the physics mod
   if (!trackReady) trackReady = (async () => {
     mark('track: start');
     Chaos = await timed('track: physics module', 'chaos_vehicle.js', () => import('./chaos_vehicle.js'));
-    const tv = await timed('track: scene', 'buildTrack', () => buildTrack()); trackView = tv;
+    const tv = await timed('track: scene', 'buildTrack', () => buildTrack(ONLY.on)); trackView = tv;
+    if (ONLY.on) { trackView.dressing = new THREE.Group(); trackView.dressing.visible = false; trackView.scene.add(trackView.dressing); await Promise.all(['cars.json', 'physics.json', 'chaos_unexported.json'].map(fetchJson)); window.HOC.trackPreloaded = true; return; }   // the strip's own scene is all it needs (no world: its physics is flatStrip)
     world = await timed('track: world', 'collision + ground', async () => withHoles(await loadWorld(fetchBin, TRACK), await loadHoles(fetchBin, fetchJson, TRACK.ground.grid)));   // the tunnel mouths are holes (UC-2.2)
     trackView.minimap = await timed('track: minimap', '', async () => buildMinimap($('minimap'), await fetchJson('road_spline.json'), TRACK.gates));
     trackView.gateGroundUe = TRACK.gates.map((g) => {          // where each gate's marker stands: the ground under its centre (UE cm)
@@ -1670,7 +1714,7 @@ function buildDragStrip(scene) {
   grass.rotation.x = -Math.PI / 2; grass.position.set(END / 2, -0.03, 0); grass.receiveShadow = true; g.add(grass);
   // UC-37.4 past the walls: mown grass, groves and hills in the haze (scenery.js; low on a phone or without WebGPU, where it costs most)
   const scenery = buildScenery(THREE, { quality: GFX_Q, seed: 1107, anisotropy: 8, fog: scene.fog, groundColour: M.ground_col });
-  grass.material = scenery.grassMaterial; g.add(scenery.group);
+  grass.material = scenery.grassMaterial; g.add(scenery.group); scenery.group.userData.late = true;   // 12-23: the hills and groves are warmed after the strip opens (warmSplit)
   // the asphalt: a fine noise of the page's own, tiled every 4 m (fx.js groundDetail is the landscape's, and 11-06 it went white
   // this far from the track's own ground)
   const grain = document.createElement('canvas'); grain.width = grain.height = 512;
@@ -1698,7 +1742,7 @@ function buildDragStrip(scene) {
   { const c = check.getContext('2d'); for (let j = 0; j < 32; j++) for (let i = 0; i < 4; i++) { c.fillStyle = (i + j) % 2 ? '#111' : '#f4f4f4'; c.fillRect(i * 16, j * 16, 16, 16); } }
   const ct = new THREE.CanvasTexture(check); ct.colorSpace = THREE.SRGBColorSpace;
   const fin = new THREE.Mesh(new THREE.PlaneGeometry(2, W - 0.8), new THREE.MeshStandardNodeMaterial({ map: ct, roughness: 0.7 }));
-  fin.rotation.x = -Math.PI / 2; fin.position.set(Q, 0.012, 0); g.add(fin);                                           // the finish, checkered
+  fin.rotation.x = -Math.PI / 2; fin.position.set(Q, 0.012, 0); fin.userData.late = true; g.add(fin);                                           // the finish, checkered
   if (!NIGHT_ON) asphalt.material.color.multiplyScalar(1.7);          // 12-23 day v2: lighter asphalt
   { // rubber laid down by the cars' tyres on the first 140 m of both lanes and the painted start boxes (white, behind the line)
     const rc = document.createElement('canvas'); rc.width = 256; rc.height = 8; const rg = rc.getContext('2d'); const lg = rg.createLinearGradient(0, 0, 256, 0);
@@ -1708,15 +1752,15 @@ function buildDragStrip(scene) {
     for (const zc of [-W / 4, W / 4]) { line(-6.2, 0.2, zc - 1.5, 0.14); line(-6.2, 0.2, zc + 1.5, 0.14); line(-6.2, -6.06, zc, 3.14); }
   }
   // the finish gantry and the distance boards
-  const post = (x, z, h) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, h, 10), mat(0x9aa0a6, 0.4)); p.position.set(x, h / 2, z); p.castShadow = true; g.add(p); };
+  const post = (x, z, h) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, h, 10), mat(0x9aa0a6, 0.4)); p.position.set(x, h / 2, z); p.castShadow = true; p.userData.late = x > 150; g.add(p); };
   post(Q, -W / 2 - 1, 7); post(Q, W / 2 + 1, 7);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, W + 2.4), [mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5),
     new THREE.MeshBasicNodeMaterial({ map: dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent) }), new THREE.MeshBasicNodeMaterial({ map: dragBoard(ONLY.on ? 'DRAG STRIP' : 'CAR LOT', 1024, 96, '#0a0a0a', '#fefefe') })]);
-  bar.position.set(Q, 6.6, 0); g.add(bar);
+  bar.position.set(Q, 6.6, 0); bar.userData.late = true; g.add(bar);
   for (const [x, label] of [[Drag.MARKS.sixty, '60 FT'], [Drag.MARKS.eighth, '1/8 MILE'], [Q - 0.5, '1/4 MILE']]) {
     post(x, W / 2 + 2.2, 2.6);
     const b = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), new THREE.MeshBasicNodeMaterial({ map: dragBoard(label, 512, 176, '#f4f4f4', '#0a0a0a'), side: THREE.DoubleSide }));
-    b.position.set(x, 2.8, W / 2 + 2.2); b.rotation.y = -Math.PI / 2; g.add(b);
+    b.position.set(x, 2.8, W / 2 + 2.2); b.rotation.y = -Math.PI / 2; b.userData.late = x > 150; g.add(b);
   }
   // UC-35.5 walls along both sides and light poles outside them, so the speed shows as things flashing past (drag_cam.js STRIP;
   // AUTHORED, the page's own): concrete with the page's orange band and its name every 12 m, readable from inside the strip
@@ -1738,8 +1782,10 @@ function buildDragStrip(scene) {
     heads.setMatrixAt(i * 2 + j, m4.makeTranslation(x, STRIP.pole_h_m - 0.1, z - side * 0.7));   // the lamp leans out over the strip
   }
   poles.castShadow = true; g.add(poles, heads);
+  const lateMats = new Set(), hadBefore = new Set(); g.traverse((o) => hadBefore.add(o));
   const crowdKit = buildStands(THREE, g, { poleY: STRIP.pole_y_m, phone: LO_CARS, figures: true });
-  const pFigs = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => crowdKit.loadFigures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), new URL('../swarmbreak/models/', import.meta.url).href)).then((k) => { if (k) k.forEach((m) => { m.userData.fig = true; }); }).catch((e) => console.warn('drag: the crowd figures did not load', e));   // 12-23: stands with a crowd and phone flashes on both sides, outside the poles
+  g.traverse((o) => { if (o.isMesh && !hadBefore.has(o)) for (const m of [].concat(o.material)) lateMats.add(m); });   // the stands' materials: late (warmSplit)
+  const pFigs = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => crowdKit.loadFigures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), new URL('../swarmbreak/models/', import.meta.url).href)).then((k) => { if (k) k.forEach((m) => { m.userData.fig = true; m.userData.late = true; }); }).catch((e) => console.warn('drag: the crowd figures did not load', e));   // 12-23: stands with a crowd and phone flashes on both sides, outside the poles
   window.HOC.crowd = crowdKit;
   if (NIGHT_ON) { const spots = []; for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) spots.push({ x: i * STRIP.pole_every_m, z: side * (W / 2 - 2.5) }); nightDecals(THREE, g, spots); trackView.scene.userData.carLight = carLight(THREE, trackView.scene); }   // ?night: pools and streaks of lamp light on the wet road
   // the tree: a post between the lanes behind the start line; each lamp an unlit and a lit material, swapped by the run
@@ -1780,11 +1826,11 @@ function buildDragStrip(scene) {
     let size = new THREE.Box3().setFromObject(gantry).getSize(new THREE.Vector3());
     const across = fit(gantry, (2 * STRIP.wall_y_m + 3) / Math.max(size.x, size.z));
     if (size.x > size.z) across.rotation.y = Math.PI / 2;
-    across.position.x = Q; scene.add(across);
+    across.position.x = Q; across.userData.late = true; scene.add(across);
     size = new THREE.Box3().setFromObject(pole1).getSize(new THREE.Vector3());
     const one = fit(pole1, STRIP.pole_h_m / size.y);
     for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) {
-      const p = one.clone(true); p.position.set(i * STRIP.pole_every_m, 0, side * STRIP.pole_y_m); p.rotation.y = side < 0 ? 0 : Math.PI; scene.add(p);
+      const p = one.clone(true); p.position.set(i * STRIP.pole_every_m, 0, side * STRIP.pole_y_m); p.rotation.y = side < 0 ? 0 : Math.PI; p.userData.late = true; scene.add(p);
     }
     poles.visible = false; heads.visible = false; window.HOC.trackModels = { gantry: across };
     // real trees along both walls, where the cameras look (the far forest stays scenery.js's)
@@ -1796,7 +1842,7 @@ function buildDragStrip(scene) {
       for (let i = 0; TREE_ROW.from_m + i * TREE_ROW.every_m < far; i += LO_CARS ? 2 : 1) for (const side of [-1, 1]) {
         const kind = (i + (side > 0 ? 1 : 0)) % 2, o = kinds[kind].clone(true), h = 7.5 + ((i * 7 + (side > 0 ? 3 : 0)) % 5); o.scale.setScalar(h);
         const at = roadsideTree(side, i, crowns[kind] * h);
-        o.position.set(at.x, 0, at.z); o.rotation.y = i * 2.3 + side; scene.add(o); planted.push(o);
+        o.position.set(at.x, 0, at.z); o.rotation.y = i * 2.3 + side; o.userData.late = true; scene.add(o); planted.push(o);
       }
       window.HOC.roadsideTrees = planted;
     }).catch((e) => console.warn('drag: the tree model did not load', e));
@@ -1806,7 +1852,7 @@ function buildDragStrip(scene) {
   // the smoke, the glows and the lamps' lit material are not drawn until the run needs them, so the warm-up would never build them: shown
   // for it (the smoke with nothing in it; behind the loading screen), then put back (tickDrag sets the lamps every frame)
   const warmFx = (on) => { smoke.mesh.visible = on; for (const L of Object.values(lamps)) { for (const h of L.halos) h.visible = on; for (const m of L.list) m.material = on ? L.on : L.off; } };
-  return { group: g, lamps, smoke, halo, warmFx, ready: Promise.all([pLights, pModels, pFigs]) };   // ready: the start lights, gantry, poles and trees are in the strip (the warm-up waits for them)
+  return { group: g, lamps, smoke, halo, warmFx, lateMats, ready: Promise.all([pLights, pModels, pFigs]) };   // ready: the start lights, gantry, poles and trees are in the strip (the warm-up waits for them)
 }
 function setLamp(dv, name, lit) { const L = dv.lamps[name]; for (const m of L.list) m.material = lit ? L.on : L.off; for (const h of L.halos) h.visible = lit; }   // UC-44.4 its glow with it
 // the track's own pieces hide while the strip shows, and come back as they were
@@ -1839,8 +1885,9 @@ async function startDragRun(entry, o = {}) {
   loadingShow('Rolling the car to the strip…', entry.name);
   // the car models come down while the track is built (they were asked for only after it: 12-23 timeline, track ready at 4.1 s, the first car asked for at 6.5 s, the second at 7.7 s)
   if (entry.sim && ONLY.on) for (const k of [entry.name, ...CLEAN_CARS]) { const m = modelOf(k); if (m && m.skin) skinLoad(m).catch(() => {}); else if (m) { const f = LO_CARS && /^listing_/.test(m.glb) ? m.glb.replace(/\.glb$/, '_lo.glb') : m.glb; loadGlb('data/meshes/' + f).catch(() => {}); } }
-  await prepareTrack();
+  await prepareTrack(); mark('drag: track ready');
   if (!dragView) dragView = buildDragStrip(trackView.scene);
+  mark('drag: strip built');
   if (NIGHT_ON) trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) { m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.3); m.envMapIntensity = 1.6; } });   // ?night: the wet black mirror
   window.HOC.dragView = dragView;                                       // UC-44.4 the page check: the smoke pool, the tree's glows
   window.HOC.track = trackView;
@@ -1857,19 +1904,21 @@ async function startDragRun(entry, o = {}) {
   const gravity = (await fetchJson('physics.json')).gravity_z.value;
   const unexported = entry.sim ? await fetchJson('sim_cars/' + entry.name + '.unexported.json') : (await fetchJson('chaos_unexported.json')).cars[entry.name];
   const opts = { gravityZ: gravity, unexported, angularDampingOnGround: RULES.angular_damping.on_ground, angularDampingInAir: RULES.angular_damping.in_air };
+  mark('drag: car body and files');
   const strip = Drag.flatStrip(TRACK.surface_friction.road);                // the template road's READ grip
   const stage = Replay.stagePoint(carJson, DRAG_LANE_Y_CM);           // the nose on the line, in the left lane (drag_replay.js: a claim's check stages it the same way)
   const settle = (v) => Replay.settle(Chaos, v, stage, strip, STEP);  // reset at the stage, settled on its springs (drag_replay.js, shared with the check)
-  const v = settle(Chaos.makeVehicle(carJson, opts));
+  const v = settle(Chaos.makeVehicle(carJson, opts)); mark('drag: vehicle settled');
   const best = Drag.bestRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip);   // the sim's own best run, for the slip (DERIVED)
   const houseOpts = DRAGBOX.clutch ? { road: WEATHER.rain ? 'wet' : 'dry' } : undefined;
-  const house = Drag.houseRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip, null, houseOpts);   // UC-40: the house car on the same road // UC-25.2: R.J.Thompson's run on this car's board (DERIVED)
+  mark('drag: best run');
+  const house = Drag.houseRun(Chaos, settle(Chaos.makeVehicle(carJson, opts)), strip, null, houseOpts); mark('drag: house run');   // UC-40: the house car on the same road // UC-25.2: R.J.Thompson's run on this car's board (DERIVED)
   // UC-38 the car in the other lane: a rival (rivals.js), another car of the lot with its own driver, its own house run on the same
   // road, replayed a human reaction after the green. A rerun is a rematch with the same driver; a strip entered from the lot brings
   // the next one
   const kept = o.rematch && race && race.opp && race.opp.rival && race.entry && race.entry.name === entry.name ? race.opp.rival : null;
   const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : ONLY.on ? easeFirstWin(pickRival(entry.name, RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)), rivalN++), garageWins()) : pickRival(entry.name, RIVAL_CARS, rivalN++)) : null;
-  const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, gravity, strip, houseOpts) : null;   // UC-42
+  const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, gravity, strip, houseOpts) : null; mark('drag: rival run');   // UC-42
   const camKey = entry.sim ? 'SportsCar' : entry.name;
   const arm = CAMS.cars[camKey].BackSpringArm, cam = CAMS.cars[camKey].BackCamera;
   audio.setVoice(carVoice(entry));                                      // UC-50.2
@@ -1889,7 +1938,7 @@ async function startDragRun(entry, o = {}) {
   if (race.clutchMode) { const layout = Sim.gateLayout(v.cfg.trans.forward.length); race.gate = { layout, knob: Sim.knobFor(0, layout), gear: 0 }; race.pedal = { depth: 0, held: false, anchor: 0, prev: 0 }; race.cut = null; }
   document.body.classList.toggle('clutchmode', race.clutchMode); drawGate(race); drawPedal(race);
   race.armed = false; race.over = null; document.body.classList.remove('dragover'); $('dfail').hidden = true; $('dstart').hidden = !!race.online;   // UC-22.1b staged, the tree dark (UC-42: the lobby's Ready instead)
-  race.cluster = await buildCluster(entry, v, race.pts);              // UC-36: the car's own cluster, or the page's tach (36.1a)
+  mark('drag: race object'); race.cluster = await buildCluster(entry, v, race.pts); mark('drag: cluster');              // UC-36: the car's own cluster, or the page's tach (36.1a)
   const tachEl = $('hud-speed'); tachEl.querySelector('svg.tach')?.remove();
   race.tach = buildTach(tachEl, v.cfg.engine.maxRPM, Math.min(...race.pts));   // the red band from the earliest derived shift point
   $('dslip').hidden = true; $('dgrade').textContent = '';
@@ -1906,13 +1955,19 @@ async function startDragRun(entry, o = {}) {
   race.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 3000);
   const wxChanged = rainDay.set(WEATHER.rain);                          // UC-40: rain or dry, as the switch says at the start of the run
   dragView.halo(WEATHER.rain); dragView.smoke.clear();                  // UC-44.4 the tree's glow for the day; no smoke left from the last run
-  race.post = makePost(renderer, trackView.scene, race.camera, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08 });   // UC-40.4 the strip's shafts are in its scene, not the post
-  await dragView.ready; warmed.delete(dragView.group);                  // the models join the strip a little after it is built: warmed with it, not built in the frames the player sees (D-Day's lesson, 12-22)
+  mark('drag: hud'); race.post = makePost(renderer, trackView.scene, race.camera, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08 }); mark('drag: post made');   // UC-40.4 the strip's shafts are in its scene, not the post
+  mark('drag: car and rivals built'); await dragView.ready; mark('drag: strip models in'); if (!dragView.warmedOnce) { warmed.delete(dragView.group); dragView.warmedOnce = true; }                  // the models join the strip a little after it is built: warmed with it, not built in the frames the player sees (D-Day's lesson, 12-22)
   const warmFx = !warmed.has(dragView.group); if (warmFx) dragView.warmFx(true);   // UC-44.4 the smoke's and the glows' shaders built here too
   // UC-44.4 / UC-30 / UC-44.2 the strip behind the loading screen, a step a frame (the old warm-up's steps 16 ms apart fell inside one frame,
   // so only the first drew anything: measured 11-08 by both the strip's and the speed pass), and the loading screen goes once the GPU has
-  // every pipeline the warm-up asked for (warmPieces' pipelinesReady)
-  await warmPieces(trackView.scene, () => { race.post.render(); if (!SHORT_SCREEN.matches) tyreWarm(race.camera); }, 'strip');   // a phone on its side has no tyre camera (tyreOpen), so its pass is not warmed: 6.4 s of warm-up became 3.3 s (MEASURED 12-22, ?notyre A/B, real GPU)   // UC-51.2 each piece drawn into the tyre camera's target too, so its pipelines are built here
+  // every pipeline the staged picture asked for. 12-23: the crowd, the hills and the far models (late) are built after the strip opens
+  // (warmSplit), and the tree waits for them (armDrag) for up to 3 s
+  const isLate = (m) => { for (const x of [].concat(m.material)) if (dragView.lateMats.has(x)) return true; for (let o = m; o; o = o.parent) if (o.userData && o.userData.late) return true; return false; };
+  let lateGo; const goLate = new Promise((res) => { lateGo = res; });
+  const W = warmSplit(trackView.scene, () => { race.post.render(); if (!SHORT_SCREEN.matches) tyreWarm(race.camera); },   // a phone on its side has no tyre camera (tyreOpen), so its pass is not warmed: 6.4 s of warm-up became 3.3 s (MEASURED 12-22, ?notyre A/B, real GPU)   // UC-51.2 each piece drawn into the tyre camera's target too, so its pipelines are built here
+    () => { if (!SHORT_SCREEN.matches) tyreWarm(race.camera); }, 'strip', (m) => !isLate(m), goLate,
+    () => { const r = race; return !(r && r.kind === 'drag' && r.armed && !r.over && r.run && r.run.green !== null && !r.run.done); });   // the late pieces wait while a run is on, and go on at its end
+  await W.nearDone;
   if (warmFx) dragView.warmFx(false);
   if (wxChanged) race.post.render();                                    // UC-40: the weather's new shaders built behind the loading screen too
   await loadingDone();
@@ -1920,8 +1975,9 @@ async function startDragRun(entry, o = {}) {
   loadSfx(audio).catch((e) => reportError(e));                         // UC-34 4b the stick's sounds
   window.HOC.state = race;
   mode = 'drag';
-  $('showroom').style.display = 'none'; $('race').style.display = 'block'; document.body.classList.add('inrun');
+  $('showroom').style.display = 'none'; $('race').style.display = 'block'; document.body.classList.add('inrun'); mark('INRUN');
   if (!o.online) setTimeout(() => autoLobby().catch((e) => reportError(e)), LOBBY_DELAY_MS);   // UC-53.1 once the strip is up (mode drag), after its first frames
+  { const late = W.allDone.catch((e) => reportError(e)).finally(() => { if (dragView.lateWarm === late) dragView.lateWarm = null; }); dragView.lateWarm = late; lateGo(); }   // the late pieces, now the loop draws the strip
 }
 document.querySelectorAll('#dtouch button[data-d]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); dragPress(b.dataset.d); }));   // a phone's shift buttons
 { const gas = $('dgas');                                     // UC-35 6b: the strip's gas, on the left, held as the race's own gas button
@@ -2116,6 +2172,10 @@ addEventListener('resize', () => { if (race && race.tyre && race.tyre.cam) tyreC
 // UC-22.1b the tree waits for the driver: the strip opens staged with the tree dark; START (Space or Enter) begins it
 function armDrag() {                                                  // UC-42: online, only GO starts the tree
   if (!(mode === 'drag' && race && race.kind === 'drag') || race.armed || race.over || (race.online && !race.onlineGo)) return;
+  if (dragView && dragView.lateWarm && !race.armGo) {                   // 12-23 the strip's crowd and far models are still being built: the tree starts when they are, at the latest 3 s after START (AUTHORED)
+    if (!race.armHold) { const r0 = race; r0.armHold = true; $('dstart').hidden = true; Promise.race([dragView.lateWarm, pause(3000)]).then(() => { r0.armGo = true; if (race === r0) armDrag(); }); }
+    return;
+  }
   race.armed = true; $('dstart').hidden = true; $('dprize').hidden = true; hideFtue(); hideGfx();   // UC-52.2 the card goes on START
   blip(audio, 'count'); if (race.opp && race.opp.say && race.opp.say.moment === 'stage') race.opp.say = null;   // (round 25 had put the comment above in front of this line, silencing both)
   $('dtracw').hidden = false;                                          // the traction word back for the run, before the two below measure around it
@@ -3120,6 +3180,7 @@ renderer.setAnimationLoop(() => {
   if (photoReq) takePicture();
   adapt(dt);
 });
+mark('module body done');
 // ?drag=only: straight onto the strip (after the loop starts: the strip's warm-up counts frames)
 if (ONLY.story) document.head.insertAdjacentHTML('beforeend', '<style>#dslip button[data-dragto],#dslip #dboard,#dslip .dimp{display:none}</style>');
 // ?drag=only: onto the strip (the garage above)

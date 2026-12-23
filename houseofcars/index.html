@@ -8,6 +8,9 @@
 <title>3D Car Lot Demo</title>
 <!-- ?drag=only (drag_only.js, dragrace/): the strip alone -->
 <script>if (new URLSearchParams(location.search).get('drag') === 'only') { document.documentElement.classList.add('dragonly'); document.title = 'Drag race'; }</script>
+<script>if (new URLSearchParams(location.search).get('drag') === 'only') {
+  // 12-23: the strip's own models are asked for now, with the page's scripts, not after the strip is built (app.js asks for the same URLs later and gets these)
+  ['car-muscle', 'car-hotrod', 'christmas-tree-start-lights', 'finish-gantry', 'track-light-pole', 'roadside-tree-a', 'roadside-tree-b'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '../dragrace/models/' + f + '.glb'; document.head.appendChild(l); }); }</script>
 <meta name="description" content="A 3D car lot concept: fly through the lot, read each car's real numbers out of Unreal Engine, and take a test drive in the browser on WebGPU.">
 <meta property="og:title" content="3D Car Lot Demo (concept)">
 <meta property="og:description" content="Fly through the lot, read each car's real numbers, take a test drive. Unreal Engine cars on WebGPU. Unofficial concept.">
