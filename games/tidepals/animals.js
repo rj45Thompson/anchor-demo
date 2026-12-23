@@ -4,7 +4,7 @@
 import * as T from 'three';
 export const NAMES = ['SHELL', 'STARFISH', 'CRAB', 'FISH', 'PUFFERFISH', 'TURTLE', 'SEAL', 'OCTOPUS', 'DOLPHIN', 'SHARK', 'WHALE'];
 // every animal fits INTO its field (1.3 wide): the little ones are smaller (0.6, 0.7, 0.8, 0.9 of a field), from level 5 on all about 1.05
-export const SIZE = [.78, .91, 1.04, 1.17, 1.36, 1.36, 1.36, 1.36, 1.3, 1.3, 1.36];   // footprint in tiles: the whale is the biggest friend, the shell the smallest
+export const SIZE = [.98, 1.04, 1.1, 1.24, 1.36, 1.36, 1.36, 1.36, 1.3, 1.3, 1.36];   // footprint in tiles: the whale is the biggest friend, the shell the smallest
 const gcache = {};
 function rbox(w, h, d, r) { const key = [w, h, d, r].join(); if (gcache[key]) return gcache[key]; const g = new T.BoxGeometry(w, h, d, 2, 2, 2), p = g.attributes.position, v = new T.Vector3(), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const q = new T.Vector3(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z))); const d2 = v.clone().sub(q); if (d2.lengthSq() > 0) d2.normalize().multiplyScalar(r); p.setXYZ(i, q.x + d2.x, q.y + d2.y, q.z + d2.z); } g.computeVertexNormals(); gcache[key] = g; return g; }
@@ -17,7 +17,7 @@ function face(g, y, z, dx, s = .1, o = {}) { const eyes = []; for (const sx of [
   if (o.cheeks !== false) for (const sx of [-1, 1]) P(g, s * 1.1, s * .7, s * .4, 0xff8aa0, sx * (dx + s * 1.2), y - s * 1.7, z - s * .2, { glow: .15 });
   if (o.smile !== false) { P(g, s * 1.5, s * .35, s * .4, 0x5a2a2a, 0, y - s * 2.1, z - s * .1); } g.userData.eyes = (g.userData.eyes || []).concat(eyes); return eyes; }
 const B = {
-  1() { const g = new T.Group(); E(g, .86, .24, .66, 0xfff0d8, 0, .12, 0, { n: 3 }); const cols = [0xffb0c4, 0xff94b0, 0xff7ca0, 0xff94b0, 0xffb0c4], hs = [.22, .32, .4, .32, .22];
+  1() { const g = new T.Group(); E(g, .86, .24, .66, 0xfff0d8, 0, .12, 0, { n: 3 }); const cols = [0xff7a9c, 0xff5a86, 0xff3f74, 0xff5a86, 0xff7a9c], hs = [.22, .32, .4, .32, .22];
     cols.forEach((c, i) => { const a = (i - 2) * .38; for (let k = 0; k < 3; k++) P(g, .16 - k * .01, hs[i] / 3 + .02, .5 - k * .03, c, Math.sin(a) * (.3 + k * .02), .2 + k * hs[i] / 3 + hs[i] / 6, -.04 + Math.cos(a) * .05 - k * .01, { ry: -a }); }); E(g, .2, .16, .2, 0xffffff, 0, .22, -.02, { n: 3 }); P(g, .34, .1, .12, 0xe8c8a0, 0, .14, -.32); face(g, .26, .33, .15, .075); return g; },
   2() { const g = new T.Group(); E(g, .48, .22, .48, 0xff8a2a, 0, .12, 0, { n: 3 }); for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * Math.PI * 2 / 5, c = Math.cos(a), s = -Math.sin(a); for (let j = 0; j < 3; j++) P(g, .24 - j * .06, .16 - j * .02, .22, 0xff8a2a, c * (.26 + j * .16), .1, s * (.26 + j * .16), { ry: a - Math.PI / 2 }); P(g, .08, .05, .08, 0xffe0a8, c * .3, .2, s * .3); P(g, .06, .05, .06, 0xffe0a8, c * .5, .17, s * .5); } face(g, .22, .17, .1, .06); return g; },
   3() { const g = new T.Group(); E(g, .98, .44, .7, 0xe8412e, 0, .3, 0); E(g, .7, .2, .5, 0xff8a70, 0, .22, .1, { n: 3 }); for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) { P(g, .3, .08, .08, 0xb42e1e, sx * .6, .16, -.18 + k * .18, { rz: sx * .35 }); P(g, .08, .16, .08, 0xb42e1e, sx * .74, .1, -.18 + k * .18); } P(g, .12, .12, .36, 0xe8412e, sx * .52, .36, .38); E(g, .38, .3, .32, 0xe8412e, sx * .6, .38, .68, { n: 3 }); P(g, .12, .12, .16, 0x7a1810, sx * .6, .38, .86); P(g, .05, .22, .05, 0xe8412e, sx * .2, .62, .2); } face(g, .62, .22, .2, .085); return g; },
