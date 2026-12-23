@@ -969,11 +969,14 @@ export class View {
     this.reach = damp(this.reach || dist, Math.max(dist, need), need > (this.reach || 0) ? 5 : 2, dt);
     if (tall) dist = Math.max(dist, this.reach);
     if (spread > 4) zoomTo = Math.max(zoomTo, 0.85);   // two players far apart both stay in frame
+    // phone on its side: a living foe off to the right must stay clear of the pad. Zoom out just enough (never past 1.35) that Suds at ~24% and the foe at ~60% both fit.
+    let padD = 0;
+    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && o.x > ps[0].x && o.x - ps[0].x < 7) padD = Math.max(padD, o.x - ps[0].x); if (padD > 2.4) zoomTo = Math.max(zoomTo, Math.min(1.35, padD / 0.74 / (dist * half))); }
     this.zoom = lerp(this.zoom, zoomTo, 1 - Math.exp(-(zoomTo < this.zoom ? 7 : 2.6) * dt));
     dist *= this.zoom;
     const halfW = dist * half;
     // phone on its side: whoever is knocked (or walks) off to the right is followed, so they never end up behind the pad buttons; Suds is held no further left than a quarter of the screen
-    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { let far = -1e9; for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && o.x > ps[0].x && o.x - ps[0].x < 9) far = Math.max(far, o.x); if (far > -1e8) focus = Math.min(Math.max(focus, far - 0.4 * halfW), ps[0].x + 0.3 * halfW); }
+    if (this.touch && !tall && !this.shot && !this.close && ps.length === 1) { let far = -1e9; for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && o.x > ps[0].x && o.x - ps[0].x < 9) far = Math.max(far, o.x); if (far > -1e8) focus = Math.min(Math.max(focus, far - 0.3 * halfW), ps[0].x + 0.34 * halfW); }
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
