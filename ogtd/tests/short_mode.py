@@ -23,9 +23,10 @@ with coop(1280,720) as pg:
     ok('solo: Play again restarts a fresh short game',pg.evaluate("__ogtd.g.wave===0&&__ogtd.g.opts.short&&__ogtd.g.lives===20&&!document.querySelector('.modal')"))
     # ---- solo, a player who builds: wins, with the elite wave in it
     pg.evaluate(BUILD)
-    kinds=pg.evaluate("(()=>{const g=__ogtd.g,seen=new Set();for(let i=0;i<250*30;i++){__ogtd.S.step(g);for(const e of g.events){if(e.e==='wave'&&e.rank==='elite')seen.add('elite4')}g.events.length=0;if(g.won||g.phase==='lost')break}return [g.won,g.completed,[...seen]]})()")
-    pg.evaluate("__ogtd.advance(1)");pg.wait_for_selector('.modal.end',timeout=20000)
-    ok('solo: with cannons built the short game is won, wave 4 was an elite wave',kinds[0] is True and 'elite4' in kinds[2],kinds)
+    rank4=pg.evaluate("(()=>{const g=__ogtd.g;let r=null;for(let i=0;i<250*30&&g.wave<4;i++){__ogtd.S.step(g);if(g.events.length)g.events.length=0}if(g.live[4])r=g.live[4].plan.rank;return r})()")
+    pg.evaluate("__ogtd.advance(250)");pg.wait_for_selector('.modal.end',timeout=20000)
+    kinds=[pg.evaluate("__ogtd.g.won"),rank4]
+    ok('solo: with cannons built the short game is won, wave 4 was an elite wave',kinds[0] is True and kinds[1]=='elite',kinds)
     ok('solo: the win screen is the real one',pg.inner_text('.modal.end h2').strip()=='The castle stands!')
     ok('solo: no page errors',not pg.errs,pg.errs[:2])
 with coop(1280,720) as pg:
