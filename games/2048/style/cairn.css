@@ -79,3 +79,5 @@ body.tall .panel .arrows{position:static;grid-column:4;grid-row:1/3;margin:0;gri
 .aboutcard a{color:#e8e2d6;text-decoration:underline}
 #aboutx{width:100%;height:48px;border:0;font:700 16px 'Chakra Petch',sans-serif;letter-spacing:.1em;color:#f4efe6;background:#8a5a22 url(../art/rock1.webp) center/160px;background-blend-mode:multiply;box-shadow:inset 0 3px 0 #fff2,inset 0 -4px 0 #0008,0 3px 0 #000}
 body.tall .panel .scores-container>div{padding-top:15px;box-sizing:border-box;font-size:24px}
+body.tall .arrows i{display:none}body.tall .arrows button[data-dir="0"]{grid-column:1/4}
+body.tall .panel .arrows{grid-template-columns:repeat(3,1fr);justify-content:stretch}

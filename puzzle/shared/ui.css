@@ -36,3 +36,4 @@ button{font-family:"PuzzleSans",sans-serif;font-weight:700}
 .cast.rv{top:40%;font-size:22px;border-color:#ff5a6e}
 @keyframes castin{0%{transform:translateX(-50%) scale(.4);opacity:0}15%{transform:translateX(-50%) scale(1.15);opacity:1}30%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
 .coach{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:94vw;font:600 13px/1.2 "PuzzleSans",sans-serif;color:#e4ecff;background:rgba(8,10,22,.6);border-top:1px solid rgba(160,190,255,.35);padding:4px 12px;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .4s;white-space:nowrap}
+@media (pointer:coarse){.coach{font-size:16px;padding:5px 14px}}
