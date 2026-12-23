@@ -29,11 +29,12 @@ const HOW = {
   phone: 'Phones: scan the square with the camera and play with the same buttons.',
   touch: 'Touch and mouse: tap a square to move yours, tap it again to build or upgrade. The buttons at the edge do the rest.',
 };
-const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: no lobby, a 5-wave game with the current seats, over in under a minute
+const SHORT = new URLSearchParams(location.search).get('short') === '1', seatsParam = new URLSearchParams(location.search).get('seats');   // ?short=1: no lobby, a 5-wave game with the current seats, over in under a minute
 const opts = { mode: 'classic', diff: 'normal', express: false };
 const keys = new Keys(window), pads = new Pads();
 const view = new View($('#gl'), $('#fx'));
 let seats = [{ kind: 'screen', auto: true }];     // who sits where: { kind: 'screen' | 'pad' | 'phone', pad?, slot?, auto? }, index = player number - 1
+let shortWait = null;   // ?short=1 without &seats: { last } = when a phone last joined; the lobby waits for phones, then starts
 let c = null, pilots = [], state = 'lobby', paused = false, phones = null, phonesError = '', modal = null, acc = 0, last = performance.now();
 let lobbySig = '', sig = {}, queued = [], routeBox = {};
 
@@ -98,7 +99,7 @@ function lobby() {
   snd.setMusic('musicBuild'); $('#gl').style.filter = 'brightness(.55)';
   const p = openModal('lobby'); p.classList.add('lobby2');
   const head = el('header', 'lhead');
-  head.append(el('h1', 'logo', '<span>OG</span> Tower Defense <em>co-op</em>'));
+  head.append(el('h1', 'logo', shortWait ? '<span>OG</span> Waiting for phones <em></em>' : '<span>OG</span> Tower Defense <em>co-op</em>'));
   const how = btn('How to play', howPlate, 'cycle'); how.id = 'bHow';
   const solo2 = el('a', 'btn cycle solo2', 'Play solo'); solo2.href = './';     // short wide screens keep it up here so the bottom row stays one line
   const hb = el('div', 'hbtns'); hb.append(how, solo2); head.append(hb);
@@ -118,10 +119,11 @@ function lobby() {
   right.append(sx);
   if (screenSeat() < 0 && seats.length < MAX_SEATS) { const j = btn('Join with keys or touch', () => claim({ kind: 'screen' })); j.id = 'bJoinScreen'; right.append(j); }
   right.append(el('p', 'lnote pad', `Gamepad: press A to join. Press Start to play alone. Each extra player adds ${EXTRA.gold} gold and ${EXTRA.picks} element pick.`));
-  const opt = el('div', 'optline'); for (const [k, l, it] of OPTION_CYCLES) opt.append(cycleBtn(k, l, it)); right.append(opt);
+  if (shortWait) { const w = el('p', 'lnote wait', 'Phones: scan the square. Starting in <b id="shortLeft">10</b> s, or press A, Enter or Start now.'); right.append(w); }
+  else { const opt = el('div', 'optline'); for (const [k, l, it] of OPTION_CYCLES) opt.append(cycleBtn(k, l, it)); right.append(opt); }
   body.append(left, right); p.append(body);
   const go = el('div', 'go stick');
-  const st = btn(seats.length > 1 ? `Start with ${seats.length} players` : 'Start', start, 'big'); st.id = 'bStart'; st.disabled = !seats.length; go.append(st);
+  const st = btn(shortWait ? `Start now (${seats.length} ${seats.length === 1 ? 'player' : 'players'})` : seats.length > 1 ? `Start with ${seats.length} players` : 'Start', start, 'big'); st.id = 'bStart'; st.disabled = !seats.length; go.append(st);
   const back = el('a', 'btn cycle', 'Play solo the usual way'); back.href = './'; go.append(back);
   p.append(go);
   lobbySig = seatSig();
@@ -131,6 +133,7 @@ const seatSig = () => seats.map((s) => s.kind + (s.pad ?? '') + (s.slot ?? '')).
 // ------------------------------------------------------------------ play
 const START_AT = { classic: [[2, 5], [3, 5], [2, 4], [3, 4]], maze: [[6, 6], [8, 6], [6, 8], [8, 8]] };
 function start() {
+  shortWait = null;
   if (!seats.length) return toast('Join first: press A on a gamepad, or use Join with keys or touch');
   closeModal(); $('#gl').style.filter = '';
   c = newCoop({ ...opts, players: seats.length, seed: SHORT ? 7 : (Math.random() * 1e9) | 0, ...(SHORT ? { short: true, waves: 5 } : {}) });
@@ -206,14 +209,18 @@ function over() {
 // ------------------------------------------------------------------ input
 const cmdFor = (seat) => async (cmd) => (c && state === 'play' ? coopCommand(c, seat, cmd) : null);
 function lobbyInput() {
-  for (const b of keys.poll()) { const s = screenSeat(); if (s >= 0) { seats[s].auto = false; if (b === BTN.A || b === BTN.START) start(); } }
+  if (shortWait) {
+    const left = Math.max(0, 10 - (performance.now() - shortWait.last) / 1000), el0 = document.getElementById('shortLeft'); if (el0) el0.textContent = Math.ceil(left);
+    if (left <= 0) { start(); return; }
+  }
+  for (const b of keys.poll()) { const s = screenSeat(); if (s >= 0) { seats[s].auto = false; if (b === BTN.A || b === BTN.START) start(); } else if (shortWait && (b === BTN.A || b === BTN.START)) start(); }
   for (const [pi, b] of pads.poll()) {
     const s = padSeat(pi);
     if (s < 0) { if (b === BTN.A) claim({ kind: 'pad', pad: pi }); } else if (b === BTN.START) start();
   }
   if (phones) {
     for (const [k, b] of phones.poll()) { if (b === BTN.START && phoneSeat(k) >= 0) start(); }
-    for (let k = 0; k < MAX_SEATS; k++) if (phones.connected(k) && phoneSeat(k) < 0) claim({ kind: 'phone', slot: k });
+    for (let k = 0; k < MAX_SEATS; k++) if (phones.connected(k) && phoneSeat(k) < 0 && claim({ kind: 'phone', slot: k }) && shortWait) shortWait.last = performance.now();   // a new phone: wait for more, up to 10 s after the last one
   }
   queued.length = 0;
 }
@@ -371,6 +378,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(async () => {
   $('#loading').remove();
   view.setBoard(S.newGame().board); layout();
+  if (SHORT && !seatsParam) shortWait = { last: performance.now() };      // the waiting strip is the first thing shown
   lobby();
   requestAnimationFrame(frame);
   window.__coop = {
@@ -379,8 +387,8 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     press(seat, b) { queued.push([seat, b]); },
     advance(secs) { for (let i = 0; i < secs * S.HZ && c && !c.over; i++) { stepCoop(c); if (i % 30 === 0) drain(); } drain(); if (c && c.over && state === 'play') over(); },
   };
-  if (SHORT) {          // ?short=1&seats=N (1-4): this screen plus N-1 gamepad seats, no lobby (for tests and demos with several players)
-    const want = Math.max(1, Math.min(MAX_SEATS, Number(new URLSearchParams(location.search).get('seats')) || 1));
+  if (SHORT && seatsParam) {          // ?short=1&seats=N (1-4): this screen plus N-1 gamepad seats, no lobby (for tests and demos with several players)
+    const want = Math.max(1, Math.min(MAX_SEATS, Number(seatsParam) || 1));
     if (!seats.length) claim({ kind: 'screen' });
     seats[0].auto = false;
     for (let i = 0; seats.length < want; i++) claim({ kind: 'pad', pad: i });
@@ -390,5 +398,8 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     phones = await openPhones(LABELS, MAX_SEATS);
     addEventListener('pagehide', () => phones.pads.close());
   } catch (e) { console.warn('PhonePad relay:', e.message); phonesError = 'Phone controllers are offline right now. Keyboard, touch and gamepads still work.'; }
-  if (state === 'lobby') lobby();
+  if (SHORT && !seatsParam) {
+    if (!phones) start();                                   // no relay, no phones to wait for
+    else { shortWait.last = performance.now(); lobby(); }
+  } else if (state === 'lobby') lobby();
 }).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });
