@@ -1733,7 +1733,7 @@ function buildDragStrip(scene) {
   const smoke = buildSmoke(THREE, { quality: GFX_Q }); g.add(smoke.mesh);
   batchStatic(THREE, g, { keep: [scenery.group, shafts.mesh, grass, asphalt, pad, smoke.mesh, poles, heads, ...treeBody, ...Object.values(lamps).flatMap((L) => [...L.list, ...L.halos])] });
   // the tree's body is the modelled start lights (dragrace/models/); the bulbs and their glow stay the run's own. The plain post shows only if it fails to load
-  import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../dragrace/models/christmas-tree-start-lights.glb', import.meta.url).href)).then((got) => {
+  const pLights = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../dragrace/models/christmas-tree-start-lights.glb', import.meta.url).href)).then((got) => {
     const o = got.scene, b0 = new THREE.Box3().setFromObject(o), size = b0.getSize(new THREE.Vector3()), k = 3.75 / size.y;
     o.scale.setScalar(k); if (size.x > size.z) o.rotation.y = Math.PI / 2;      // its two columns stand across the lanes
     o.updateMatrixWorld(true);
@@ -1743,7 +1743,7 @@ function buildDragStrip(scene) {
   }).catch((e) => console.warn('drag: the start-lights model did not load, the plain post stays', e));
   scene.add(g);
   // the finish gantry over the quarter-mile line and the light poles down both sides are models (dragrace/models/); the plain poles show only if theirs fails
-  import('three/addons/libs/meshopt_decoder.module.js').then(async ({ MeshoptDecoder }) => {
+  const pModels = import('three/addons/libs/meshopt_decoder.module.js').then(async ({ MeshoptDecoder }) => {
     const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), get = (f) => L.loadAsync(new URL('../dragrace/models/' + f, import.meta.url).href).then((r) => r.scene);
     const fit = (o, k) => { const h = new THREE.Group(); o.scale.setScalar(k); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b.min.y, -c.z); h.add(o); return h; };
     const [gantry, pole1] = await Promise.all([get('finish-gantry.glb'), get('track-light-pole.glb')]);
@@ -1758,7 +1758,7 @@ function buildDragStrip(scene) {
     }
     poles.visible = false; heads.visible = false; window.HOC.trackModels = { gantry: across };
     // real trees along both walls, where the cameras look (the far forest stays scenery.js's)
-    Promise.all(['roadside-tree-a.glb', 'roadside-tree-b.glb'].map(get)).then((both) => {
+    await Promise.all(['roadside-tree-a.glb', 'roadside-tree-b.glb'].map(get)).then((both) => {
       const kinds = both.map((t) => fit(t, 1 / new THREE.Box3().setFromObject(t).getSize(new THREE.Vector3()).y));
       const far = LO_CARS ? 230 : GFX_Q === 'low' ? 320 : 520;   // a phone plants fewer, nearer trees (the triangle budget)
       const crowns = kinds.map((k) => { const b = new THREE.Box3().setFromObject(k); return Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)); });   // of the unit-high tree, whichever way it is turned
@@ -1776,7 +1776,7 @@ function buildDragStrip(scene) {
   // the smoke, the glows and the lamps' lit material are not drawn until the run needs them, so the warm-up would never build them: shown
   // for it (the smoke with nothing in it; behind the loading screen), then put back (tickDrag sets the lamps every frame)
   const warmFx = (on) => { smoke.mesh.visible = on; for (const L of Object.values(lamps)) { for (const h of L.halos) h.visible = on; for (const m of L.list) m.material = on ? L.on : L.off; } };
-  return { group: g, lamps, smoke, halo, warmFx };
+  return { group: g, lamps, smoke, halo, warmFx, ready: Promise.all([pLights, pModels]) };   // ready: the start lights, gantry, poles and trees are in the strip (the warm-up waits for them)
 }
 function setLamp(dv, name, lit) { const L = dv.lamps[name]; for (const m of L.list) m.material = lit ? L.on : L.off; for (const h of L.halos) h.visible = lit; }   // UC-44.4 its glow with it
 // the track's own pieces hide while the strip shows, and come back as they were
@@ -1874,6 +1874,7 @@ async function startDragRun(entry, o = {}) {
   const wxChanged = rainDay.set(WEATHER.rain);                          // UC-40: rain or dry, as the switch says at the start of the run
   dragView.halo(WEATHER.rain); dragView.smoke.clear();                  // UC-44.4 the tree's glow for the day; no smoke left from the last run
   race.post = makePost(renderer, trackView.scene, race.camera, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08 });   // UC-40.4 the strip's shafts are in its scene, not the post
+  await dragView.ready; warmed.delete(dragView.group);                  // the models join the strip a little after it is built: warmed with it, not built in the frames the player sees (D-Day's lesson, 12-22)
   const warmFx = !warmed.has(dragView.group); if (warmFx) dragView.warmFx(true);   // UC-44.4 the smoke's and the glows' shaders built here too
   // UC-44.4 / UC-30 / UC-44.2 the strip behind the loading screen, a step a frame (the old warm-up's steps 16 ms apart fell inside one frame,
   // so only the first drew anything: measured 11-08 by both the strip's and the speed pass), and the loading screen goes once the GPU has
