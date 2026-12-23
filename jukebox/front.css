@@ -4,13 +4,13 @@
 body.optsopen #join .pills { display: flex; }
 #join .pills .pill.song, #join .pills #pillrender { display: none; }
 #join .pills .levels { display: flex; padding: 0; gap: 6px; background: none; border: 0; border-radius: 0; flex-wrap: wrap; }
-#join .pills .levels button, #join .pills select.pill, #join .pills #setup, #join .pills #layersbtn, #join .pills .credits summary,
+#join .pills .levels button, #join .pills select.pill, #join .pills #setup, #join .pills #layersbtn, #join .pills #soundbtn, #join .pills .credits summary,
 #optbtn, #pickbtn, #join .cta, #join .navbtn, #join .helpbtn {
   border-radius: 0; box-shadow: none; border-style: solid; border-color: transparent; background-clip: padding-box; border-image-repeat: stretch;
   border-width: 12px; border-image-source: url(ui/btn.png); border-image-slice: 32 fill; border-image-width: 12px; background-color: #10152a;
   color: #fff; font-family: 'Chakra Petch', sans-serif; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 #join .pills .levels button { flex: 1 1 0; min-height: 44px; padding: 0 8px; font-size: 13px; }
-#join .pills select.pill, #join .pills #setup, #join .pills #layersbtn, #join .pills .credits summary { min-height: 44px; padding: 0 10px; font-size: 13px; width: 100%; box-sizing: border-box; list-style: none; text-align: center; display: flex; align-items: center; justify-content: center; }
+#join .pills select.pill, #join .pills #setup, #join .pills #layersbtn, #join .pills #soundbtn, #join .pills .credits summary { min-height: 44px; padding: 0 10px; font-size: 13px; width: 100%; box-sizing: border-box; list-style: none; text-align: center; display: flex; align-items: center; justify-content: center; }
 #join .pills .levels button[aria-pressed="true"] { border-image-source: url(ui/go.png); background-color: #2fe064; color: #04160a; box-shadow: none; }
 #join .pills .levels.parts button[aria-pressed="true"] { background-color: #2fe064; color: #04160a; }
 #join .pills .credits { width: 100%; }
@@ -105,4 +105,4 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
   body.optsopen #join .moreopts { display: flex; gap: 8px; width: 100%; }
   body.optsopen #join .moreopts button { flex: 1; min-height: 44px; font-size: 15px; }
 }
-@media (max-height: 460px) { body.optsopen #layersbtn, body.optsopen #tvdelay { height: 44px; min-height: 44px; font-size: 13px; white-space: normal; line-height: 1.05; } }
+@media (max-height: 460px) { body.optsopen #layersbtn, body.optsopen #soundbtn, body.optsopen #tvdelay { height: 44px; min-height: 44px; font-size: 13px; white-space: normal; line-height: 1.05; } }
