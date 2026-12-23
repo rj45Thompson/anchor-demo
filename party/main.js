@@ -73,6 +73,8 @@ function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; 
   if (view) mod.update(S, core, view, dt); if (pod) pod.w.position.y = pod.y + Math.abs(Math.sin(S.t * 5)) * .45; S.frame(dt);
   if (mode === 'idle') S.root.rotation.y = Math.sin(S.t * .3) * .2; else S.root.rotation.y = 0; }
 requestAnimationFrame(loop);
+if (QP.get('short') === '1' && !QP.get('game')) QP.set('game', 'sprint');
+if (QP.get('short') === '1' && QP.get('cpu') !== '0') cpuOn = true;
 if (QP.get('game')) { const gi = GAMES.findIndex((g) => g.id === QP.get('game')); if (gi >= 0) { humans = +(QP.get('players') || 1); setTimeout(() => { match = new Match([GAMES[gi]], 1); single = true; next(); }, 400); } }
 window.__party = { get phones() { return phones; }, get pads() { return pads; }, get mode() { return mode; }, get core() { return core; }, get S() { return S; }, get view() { return view; }, start: (n) => { humans = n || 1; $('b5').click(); }, skip: () => { tmr = 3; }, GAMES };
 addEventListener('error', (e) => console.error('ERR', e.message));
