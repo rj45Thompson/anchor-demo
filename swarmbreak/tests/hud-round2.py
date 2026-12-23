@@ -10,9 +10,7 @@ def ok(n,g,i=''):
     if not CHECK: return
     print(('ok   ' if g else 'FAIL ')+n,i)
     if not g: bad.append(n)
-for _ in range(900):
-    try: os.mkdir(LOCK);break
-    except FileExistsError: time.sleep(1)
+_h.acquire() if '_h' in dir() else __import__('_h').acquire()
 srv=S(('127.0.0.1',0),functools.partial(H,directory=ROOT2));threading.Thread(target=srv.serve_forever,daemon=True).start()
 URL=f"http://127.0.0.1:{srv.server_address[1]}/swarmbreak/"
 os.makedirs(SHOTS,exist_ok=True)
@@ -40,7 +38,7 @@ try:
     if CHECK:
         say=ph.evaluate("document.querySelector('#say').textContent");ok('room name not repeated over the floor',say!='THE CHAMPION',say)
         r=ph.evaluate("(()=>{const e=document.querySelector('#room').getBoundingClientRect();return [e.top,e.bottom,e.left,e.right,innerHeight]})()")
-        ok('room label is a top strip, clear of the bottom-left doors',r[1]<90,r)
+        ok('room label is a top strip (under the HUD row), clear of the bottom-left doors',r[1]<130 and r[1]<r[4]*.4,r)
         st=ph.evaluate("(()=>{const q=(s)=>getComputedStyle(document.querySelector(s));return [q('#room').borderImageSource,q('#bossHp').borderImageSource,q('#bossHp i').backgroundImage,q('#bossHp').backgroundImage]})()")
         ok('room label + boss bar are image plates (no gradients)',all('ui/' in x for x in st[:3]) and 'gradient' not in ' '.join(st),st)
     # desktop
@@ -69,7 +67,6 @@ try:
     b.close()
 finally:
     srv.shutdown()
-    try: os.rmdir(LOCK)
-    except OSError: pass
+    __import__('_h').release()
 if bad: print('FAILED',bad);sys.exit(1)
 print('PASS hud round 2' if CHECK else 'frames saved')

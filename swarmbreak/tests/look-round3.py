@@ -7,9 +7,7 @@ import contextlib,threading,functools
 import _h
 @contextlib.contextmanager
 def game(w,h):   # own context: the page needs a live frame loop (the shared helper's bare page can sit throttled)
-    for _ in range(900):
-        try: os.mkdir(_h.LOCK);break
-        except FileExistsError: time.sleep(1)
+    _h.acquire() if '_h' in dir() else __import__('_h').acquire()
     srv=_h.S(('127.0.0.1',0),functools.partial(_h.H,directory=_h.ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
     try:
         with _h.sync_playwright() as p:
@@ -20,8 +18,7 @@ def game(w,h):   # own context: the page needs a live frame loop (the shared hel
             yield pg;b.close()
     finally:
         srv.shutdown()
-        try: os.rmdir(_h.LOCK)
-        except OSError: pass
+        __import__('_h').release()
 bad=[]
 def ok(n,g,i=''):
     print(('ok   ' if g else 'FAIL ')+n,i)
@@ -57,7 +54,7 @@ for w,h in ((1280,720),(915,412)):
     if w==1280:
         f=pg.evaluate("(()=>{const q=(s)=>getComputedStyle(document.querySelector(s));return [q('#room').fontFamily,q('#room').fontStyle,q('#say').top]})()")
         ok('room plate uses the display font (italic Chakra Petch), not the serif',('Chakra' in f[0]) and f[1]=='italic' and 'Cinzel' not in f[0],f)
-        ok('popup sits in the top strip',float(f[2][:-2])<80,f[2])
+        ok('popup sits in the top strip',float(f[2][:-2])<140,f[2])
         pg.evaluate("window.__t0=performance.now();__swarm.say('NEW TV!  +$10,000',3);window.__fade=null;let seen=false;const f=()=>{const o=getComputedStyle(document.querySelector('#say')).opacity;if(+o>.5)seen=true;if(seen&&+o<.05&&window.__fade===null)window.__fade=performance.now()-window.__t0;else requestAnimationFrame(f)};requestAnimationFrame(f)")
         pg.wait_for_function("window.__fade!==null",timeout=8000);dt=pg.evaluate("window.__fade")/1000
         ok('popup fades within ~1.7 s even when asked for 3 s',dt<2.1,round(dt,2))

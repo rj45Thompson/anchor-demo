@@ -465,6 +465,7 @@ const MODES = {
   arena: {label: 'THE ARENA', rooms: () => { const r = []; for (let i = 0; i < 12; i++) {
     r.push(i === 11 ? {name: 'FINAL WAVE', grunt: 120, gunner: 14, boss: 'champion', hp: 700, th: 7} : {name: `WAVE ${i + 1}`, grunt: 60 + i * 14, gunner: 4 + i * 2, brute: i >= 2 ? Math.floor(i / 2) : 0, orb: i >= 3 ? 8 + i * 2 : 0, sprinter: i >= 1 ? 4 + i * 2 : 0, drone: i >= 2 ? 2 + i : 0, mascot: i >= 5 ? Math.floor((i - 3) / 2) : 0, th: i % 8});
     if (i === 3 || i === 7) r.push({name: 'PRIZE ROOM', prize: 34 + i * 2, th: (i + 1) % 8}); } return r; }},
+  short: {label: 'SHORT SHOW', rooms: () => [{name: 'WARM-UP', grunt: 10, gunner: 1, th: 0}, {name: 'THE CHAMPION', grunt: 4, boss: 'champion', hp: 40, th: 3}]},   // ?short=1: two small rooms, ends by itself (see SHORT below)
   rush: {label: 'BOSS RUSH', rooms: () => [
     {name: 'THE CHAMPION', grunt: 24, gunner: 2, boss: 'champion', hp: 500, th: 3}, {name: 'PRIZE ROOM', prize: 36, th: 4}, {name: 'THE TANK', grunt: 30, gunner: 4, boss: 'tank', hp: 950, th: 5},
     {name: 'BONUS ROUND', prize: 44, th: 6}, {name: 'CHAMPION RETURNS', grunt: 40, gunner: 6, boss: 'champion', hp: 900, th: 6}, {name: 'THE FINAL TANK', grunt: 50, gunner: 8, boss: 'tank', hp: 1500, th: 7}]},
@@ -878,7 +879,7 @@ function applyPerks() {
 }
 function start(o = {}) {
   ROOMS = MODES[mode].rooms(); vaultAtStart = vaultCount(); humanOutT = 0;
-  clearField(); room = 0; cont = 0; $('#over').hidden = true;
+  clearField(); room = 0; cont = 0; shortT = 0; $('#over').hidden = true;
   for (const p of players) { p.dev = null; p.alive = false; p.lives = 0; p.cash = 0; p.a.g.visible = false; p.prizes = {}; p.pc = 0; p.pc0 = 0; p.rapid = p.x2 = 0; }
   state = 'play'; trans = null; exitDoor = null; arrow.visible = false; $('#cover').hidden = true; $('#go').blur();
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].findIndex((g) => g) : -1;
@@ -1010,9 +1011,11 @@ function snapshot() {
     s: shots.map((b) => [r2(b.m.position.x), r2(b.m.position.z), r2(b.m.rotation.y), b.p.i]),
     e: enemyShots.map((b) => [r2(b.m.position.x), r2(b.m.position.z)]),
     bs: bossSnap(),
+    res: state === 'over' ? $('#msg').innerHTML : 0,
     it: items.map((i) => [i.kind, r2(i.g.position.x), r2(i.g.position.z)]), m: mines.map((m) => [r2(m.x), r2(m.z)])};
 }
 function hostNet(dt) {
+  if (SHORT && !shortStarted && state !== 'play' && net.peers.size) { shortStarted = true; start(); }
   if (state === 'play') for (const id of net.peers.keys()) join('net:' + id);
   for (const p of players) if (typeof p.dev === 'string' && p.dev.startsWith('net:') && !net.peers.has(p.dev.slice(4))) { p.dev = null; p.alive = false; p.lives = 0; p.a.g.visible = false; }
   if ((netT -= dt) <= 0 && net.peers.size) { netT = .066; net.sendSnap(snapshot()); }
@@ -1082,7 +1085,7 @@ function applySnap(n) {
   const tune = !show && !muted && !document.hidden;   // a guest hears what the host's show is doing
   if (!tune) snd.music.pause(); else if (snd.music.paused) snd.music.play().catch(() => {});
   $('#cover').hidden = !show;
-  if (show) $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.';
+  if (show) { if (n.res) { $('#msg').innerHTML = n.res; $('#go').textContent = 'Waiting for the host…'; $('#go').disabled = true; } else $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.'; }
   if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); }
   if (DIFFS[n.d]) D = DIFFS[n.d];
   n.p.forEach(([on, x, z, f, alive, lives, cash, gun, hits], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun, hits}); });
@@ -1119,7 +1122,12 @@ function applySnap(n) {
 }
 
 /* ---- the loop ---- */
+// ?short=1 (for tests and quick demos): goes straight into a match, solo or with whoever joined (CPU players only if switched on), and ends in about 30 s
+// through the normal finish: the boss is tiny, and a timed finale calls end(true) after SHORT_T seconds of play, so the real results screen (per-player rows) and Play again appear.
+// ?short=1&host=1 also hosts an online room and starts when the first guest arrives; guests join with ?short=1&join=CODE and see the same results screen.
+const SHORT = new URLSearchParams(location.search).get('short') === '1', SHORT_T = 25; let shortT = 0, shortStarted = false;
 function update(dt, pads) {
+  if (SHORT && mode === 'short' && !paused && !trans && (shortT += dt) > SHORT_T) { shortT = 0; return end(true); }
   clock += dt; tickDecals(dt);
   for (let i = 0; i < pads.length && i < 4; i++) { const g = pads[i]; if (g && (g.buttons.some((b) => b.pressed) || g.axes.slice(0, 4).some((v) => Math.abs(v) > .6))) join(i); }
   for (const p of players) {
@@ -1233,6 +1241,7 @@ function hud(dt) {
   $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? 'lives ' + p.lives + (D.hits > 1 ? ' · hp ' + Array.from({length: D.hits}, (_, i) => `<b class="pip${i < (p.hits || 0) ? ' on' : ''}"></b>`).join('') : '') + (p.gun ? ' · ' + p.gun : '') + (p.x2 > 0 ? ' · x2' : '') + (p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
   $('#bossHp').hidden = !b || state !== 'play'; if (b) $('#bossHp').firstElementChild.style.width = Math.max(0, b.hp / b.max * 100) + '%';
+  { const hb = $('#hud').getBoundingClientRect(), rm = $('#room'); rm.style.top = Math.round(hb.bottom + 4) + 'px'; $('#say').style.top = Math.round(hb.bottom + 4 + (rm.offsetHeight || 40) + 8) + 'px'; }   // the room plate rides under the HUD row, wherever it wraps, so the two never overlap
   $('#room').textContent = state !== 'play' ? '' : `Room ${room + 1}/${ROOMS.length}  ·  ` + (prizeT > 0 ? `GRAB IT ALL ${Math.ceil(prizeT)}s` : b ? `BOSS ${Math.ceil(b.hp / b.max * 100)}%` : `${queue.length + foes.length} left`);
 }
 function sticksUI() {
@@ -1356,6 +1365,12 @@ jumbo('SMASHED TV', 'live tonight');
     releaseLater();
   })().catch((e) => { console.error('Smashed TV: late load', e); releaseLater(); });
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
+  if (SHORT) {
+    mode = 'short'; ROOMS = MODES.short.rooms();
+    const q = new URLSearchParams(location.search);
+    if (q.get('host') === '1') goOnline().catch(() => {});
+    else if (!q.get('join')) { shortStarted = true; start(); }
+  }
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
