@@ -36,9 +36,12 @@ with sync_playwright() as pw:
     # every blow is thrown the real way: the foe is set up, then a real key press goes through the game loop (an event made outside a step is cleared by the next step)
     page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; f.x = g.players[0].x + 40; }); g.spawnT = 1e9; }"); page.evaluate("() => __adv(60)")
     STEP = int(os.environ.get('STEP', 3)); N = 12; W, H = 400, 330; sheet = Image.new('RGB', (W * 4, H * 3))
+    MODE = os.environ.get('MODE', 'jump')
+    if MODE != 'jump': page.keyboard.down('KeyD')
     page.keyboard.down('Space'); page.evaluate('() => __adv(2)'); page.keyboard.up('Space')
+    if MODE == 'kick': page.evaluate('() => __adv(10)'); page.keyboard.down('KeyK'); page.evaluate('() => __adv(2)'); page.keyboard.up('KeyK')
     for i in range(N):
         y = page.evaluate("() => +__suds.g.players[0].y.toFixed(2)")
-        im = Image.open(io.BytesIO(page.screenshot(clip={'x': 0, 'y': 60, 'width': 440, 'height': 330}))).resize((W, H)); d = ImageDraw.Draw(im); d.rectangle((0, 0, 230, 14), fill=(0, 0, 0)); d.text((4, 2), f'jump +{int((i * STEP + 2) * 16.7)} ms  height {y} m', fill=(255, 255, 0))
+        im = Image.open(io.BytesIO(page.screenshot(clip={'x': 0, 'y': 60, 'width': 560, 'height': 330}))).resize((W, H)); d = ImageDraw.Draw(im); d.rectangle((0, 0, 230, 14), fill=(0, 0, 0)); d.text((4, 2), f'jump +{int((i * STEP + 2) * 16.7)} ms  height {y} m', fill=(255, 255, 0))
         sheet.paste(im, ((i % 4) * W, (i // 4) * H)); page.evaluate("(k) => __adv(k)", STEP)
     sheet.save(f'{OUT}/' + os.environ.get('NAME', 'jump') + '.png'); print('saved'); b.close(); sys.exit(0)

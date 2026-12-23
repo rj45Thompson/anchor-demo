@@ -718,7 +718,7 @@ function fighterStep(g, f, dt) {
       if (f.move === 'slam') f.y = f.t < m.a ? Math.sin(f.t / m.a * Math.PI) * 2.1 : 0;
       doHits(g, f);
       if (f.move === 'slam' && f.t >= m.a && !f.hits.includes('boom')) { f.hits.push('boom'); g.events.push({type: 'slam', x: f.x, z: f.z}); }
-      if (f.move === 'jumpkick') { if (f.t > 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; } }
+      if (f.move === 'jumpkick') { if (f.t > 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; f.landT = JUMP.land; g.events.push({type: 'land', x: f.x, z: f.z}); } }
       else if (f.t >= m.dur) set(f, 'idle');
       break;
     }

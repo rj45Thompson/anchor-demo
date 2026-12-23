@@ -158,12 +158,13 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
 // knees tucked at the top, legs reaching down with the arms out to balance, then a deep landing. Angles (radians) were read off the rig with tests/posecalib.py:
 // hip flex = UpLeg -x, knee flex = Leg +x, forward lean = Spine/Hips +x, arm forward/up = Arm -x, arm back = +x, arm out = Left +z / Right -z, elbow flex = Left -y / Right +y.
 function jumpMod(f) {
-  let c = 0, r = 0, t = 0, d = 0, l = 0;   // crouch, rise, top, descent, landing: each 0..1
+  let c = 0, r = 0, t = 0, d = 0, l = 0, ch = 0;   // crouch, rise, top, descent, landing, kick chamber: each 0..1
+  if (f.state === 'attack' && f.move === 'jumpkick') ch = clamp01(1.4 - f.t / 0.08) * clamp01(f.t / 0.03 + 0.4);   // knees up first, then the clip snaps the leg out
   if (f.state === 'jump') {
     if (f.takeoff > 0) c = 1 - f.takeoff / 0.07;
-    else { const v = f.vy / (f.jumpV || 6.1); c = Math.max(0, 1 - (f.t - 0.07) / 0.07) * 0.7; r = clamp01((v - 0.35) / 0.65); t = clamp01(1 - Math.abs(v) / 0.45); d = clamp01((-v - 0.15) / 0.7); }
+    else { const v = f.vy / (f.jumpV || 6.1); c = Math.max(0, 1 - (f.t - 0.07) / 0.07) * 0.7; r = clamp01((v - 0.35) / 0.65); t = clamp01((0.7 - Math.abs(v)) / 0.25); /* the tuck is held at full for about 0.2 s around the top */ d = clamp01((-v - 0.15) / 0.7); }
   } else if (f.landT > 0) l = clamp01(f.landT / 0.10);
-  if (!(c || r || t || d || l)) return null;
+  if (!(c || r || t || d || l || ch)) return null;
   const mv = clamp01(Math.abs(f.vx) / 3), air = r + t * 0.5 + d;
   return (P) => {
     const B = (n, x, y, z, w) => bendBone(P, n, x, y, z, w), both = (a, b, x, y, z, w) => { B(a, x, y, z, w); B(b, x, y, z, w); };
@@ -174,6 +175,7 @@ function jumpMod(f) {
     if (r) { both('LeftArm', 'RightArm', -2.2, 0, 0, r); B('Spine', -0.15, 0, 0, r); B('RightUpLeg', 0.45, 0, 0, r); B('RightLeg', 0.9, 0, 0, r); }   // arms drive up, the back foot leaves last
     if (t) { both('LeftUpLeg', 'RightUpLeg', -1.55, 0, 0, t); both('LeftLeg', 'RightLeg', 1.9, 0, 0, t); B('Spine', 0.3, 0, 0, t); both('LeftArm', 'RightArm', -0.9, 0, 0, t); B('LeftForeArm', 0, -0.9, 0, t); B('RightForeArm', 0, 0.9, 0, t); }   // knees to the chest, guard up
     if (d) { B('LeftUpLeg', -0.55, 0, 0, d); B('RightUpLeg', -0.1, 0, 0, d); both('LeftLeg', 'RightLeg', 0.25, 0, 0, d); B('LeftArm', 0, 0, 1.0, d); B('RightArm', 0, 0, -1.0, d); }   // legs reach down, arms out
+    if (ch) { both('LeftUpLeg', 'RightUpLeg', -1.5, 0, 0, ch); both('LeftLeg', 'RightLeg', 1.8, 0, 0, ch); B('Spine', 0.25, 0, 0, ch); both('LeftArm', 'RightArm', -0.7, 0, 0, ch); }   // the chamber
     if (mv && air) { B('LeftUpLeg', -0.5, 0, 0, mv * air); B('RightUpLeg', 0.5, 0, 0, mv * air); B('Spine', 0.15, 0, 0, mv * air); B('Hips', 0.12, 0, 0, mv * r); }   // a moving jump leans and splits the legs
   };
 }

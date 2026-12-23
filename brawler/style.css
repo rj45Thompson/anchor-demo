@@ -111,7 +111,9 @@ body.danger::after { animation: danger 1.15s ease-in-out infinite; }
 #says { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 .say { position: absolute; max-width: 210px; transform: translate(-50%, -100%); padding: 7px 10px 8px; background: #0a0a10; color: #d9dbe4; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; border: 2px solid #ff2d6f; box-shadow: 4px 4px 0 rgba(0, 0, 0, .6);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
-#closeBtn { position: absolute; right: max(72px, calc(env(safe-area-inset-right) + 72px)); top: 62px; pointer-events: auto; min-height: 34px; font-size: 12px; border-width: 10px 15px; border-image-width: 10px 15px; }
+#closeBtn { position: absolute; right: max(72px, calc(env(safe-area-inset-right) + 72px)); top: 62px; pointer-events: auto; min-height: 40px; font-size: 13px; padding: 2px 6px 5px; border-width: 14px 20px; border-image-width: 14px 20px; border-image-source: url(ui/btn-off.png); }
+#closeBtn:hover, #closeBtn:focus-visible { border-image-source: url(ui/btn-hover.png); }
+#closeBtn:active { border-image-source: url(ui/btn-press.png); }
 #strikes { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 5px; pointer-events: auto; }
 #strikes .plate { min-height: 38px; font-size: 12px; padding: 0 2px 3px; border-width: 11px 13px; border-image-width: 11px 13px; white-space: nowrap; }
 /* on a phone on its side they sit along the bottom, between the stick and the pads, thumb-sized */
