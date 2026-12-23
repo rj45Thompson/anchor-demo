@@ -2,7 +2,7 @@
 //  - a crate that lands too far out (> SLIP from the one below) slides off: it costs a HELMET (3), the combo is gone and the tower sways harder
 //  - the tower COLLAPSES (the big scene) when the weight above any joint leans past its crate, or when the last helmet goes
 // Seats take turns (hot seat); the starting seat rotates each round. Score = crate points; seats that missed their turn in the final round get half their average drop.
-export const W = 2, CAP = 60, HOLD_Y = 6, SLIP = 1.0, HELMETS = 3, K_SWAY = 0.08;
+export const FORGIVE = 6, W = 2, CAP = 60, HOLD_Y = 6, SLIP = 1.0, HELMETS = 3, K_SWAY = 0.08;
 export const sway = (s, h, t) => (h < 3 ? 0 : s.amp * (0.045 * Math.pow(h - 2, 1.15) * Math.sin(2.2 * t + s.ph) + s.gust * Math.sin(5.3 * t) * 0.02 * h));
 export const topX = (s) => sway(s, s.xs.length, s.t) + (s.xs.length ? s.xs[s.xs.length - 1] : 0);
 export const craneX = (s) => Math.sin(s.cph) * Math.min(3.4, 1.1 + 0.06 * s.xs.length);
@@ -21,7 +21,8 @@ export const rules = {
       if (top > 5 && margin(s.xs) + K_SWAY * Math.abs(topX(s) - s.xs[top - 1]) * (top / 12) > 1) collapse('lean', topX(s), top); return; }
     h.vy -= 30 * dt; h.y += h.vy * dt; const landY = top + 0.5;
     if (h.y <= landY) {
-      const x = h.x - sway(s, top, s.t), prev = s.xs[top - 1], perfect = Math.abs(x - prev) < 0.12;
+      let x = h.x - sway(s, top, s.t); const prev = s.xs[top - 1]; { const lim = s.blocks < FORGIVE ? 0.55 : s.blocks < FORGIVE + 3 ? 0.85 : 99; if (Math.abs(x - prev) > lim) x = prev + Math.sign(x - prev) * lim; }   // the first crates forgive: a wild one slides into place instead of costing a helmet
+      const perfect = Math.abs(x - prev) < 0.12;
       if (Math.abs(x - prev) > SLIP) {   // slides off: a helmet is lost
         s.helmets--; s.perfect = 0; s.amp += 0.3; s.slow = 0.3; s.slowT = 0.45; s.slips++; s.events.push({ type: 'slip', seat: s.turn, x: h.x, y: landY, dir: Math.sign(x - prev) || 1, helmets: s.helmets });
         if (s.helmets <= 0) { collapse('helmets', h.x, landY); return; } s.turn = (s.turn + 1) % s.n; h.fall = false; h.x = craneX(s); h.y = HOLD_Y + top; return; }
