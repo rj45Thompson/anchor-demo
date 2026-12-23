@@ -321,7 +321,8 @@ const lodUrl = (n) => `../swarmbreak/models/${n}${LOD_LO ? '-lo' : ''}.glb`;   /
 const KINDS = {
   grunt:  {url: lodUrl('grunt'), clip: 'running', n: 34, h: 2, w: 1, hp: 1, speed: 4.3, r: .5, pts: 100},
   gunner: {url: lodUrl('gunner'), clip: 'running', n: 8, h: 2.5, w: .88, hp: 4, speed: 2.6, r: .55, pts: 500, shoot: 2.1},
-  brute:  {url: lodUrl('brute'), clip: 'running', n: 5, h: 3.3, w: 1.4, hp: 26, speed: 2.1, r: .95, pts: 2000, shoot: 3},
+  brute:  {url: lodUrl('brute'), clip: 'running', n: 5, h: 3.5, w: 1.05, hp: 26,   // the Suds & Thunder Butcher at 1.4x: a big man, not a lump
+     speed: 2.1, r: .95, pts: 2000, shoot: 3},
   orb:    {n: 12, hp: 2, speed: 3.2, r: .6, pts: 800},
   drone:  {url: lodUrl('camera-drone'), n: LOD_LO ? 5 : 8, h: 1.2, hp: 3, speed: 3.6, r: .6, pts: 700, shoot: 2.6, hover: 2.3},
   sprinter: {url: lodUrl('stagehand-sprinter'), n: LOD_LO ? 8 : 14, h: 2.35, w: .78, hp: 2, speed: 6.6, r: .5, pts: 300},
@@ -359,22 +360,14 @@ function orbActor() {
   g.add(ball); g.visible = false; root.add(g);
   return {g, used: false, h: {group: ball, update(dt) { ball.children[0].rotation.x += dt * 5; }}};
 }
-// foe paint: the brute's texture is nearly white, so it is re-coloured by body zone (red mask head, steel shoulders, dark leather body, dark legs) keeping the texture's light and shade;
 // every foe gets a dark rim so the figure stands out from the white floor tiles
 function foeLook(mt, kind, height) {
   mt.onBeforeCompile = (sh) => {
-    sh.uniforms.uH = {value: height}; sh.uniforms.uPaint = {value: kind === 'brute' ? 1 : 0};
-    sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uPaint;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if (uPaint > .5) {
-        float h = vWY / uH, l = dot(diffuseColor.rgb, vec3(.3, .55, .15));
-        vec3 zone = h > .88 ? vec3(.8, .1, .08) : h > .55 ? vec3(.34, .4, .52) : h > .25 ? vec3(.3, .17, .09) : vec3(.14, .14, .2);
-        diffuseColor.rgb = mix(diffuseColor.rgb * .35, zone * (.3 + l * .8), .85);
-      }`).replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
       outgoingLight *= 1. - .55 * smoothstep(.62, .95, rim);
       #include <opaque_fragment>`);
   };
-  mt.customProgramCacheKey = () => 'foe' + (kind === 'brute' ? 'B' : '');
+  mt.customProgramCacheKey = () => 'foeRim';
 }
 async function fillPool(kind, k) {
   if (kind === 'orb') { for (let n = 0; n < k.n; n++) pools.orb.push(orbActor()); return; }
@@ -400,7 +393,7 @@ async function fillPool(kind, k) {
 const KIND_PROP = {brute: ['SHIELD', 1.7, -.75, 1.7, .55, 0], gunner: ['ROCKETS', .95, .5, 1.75, 0, 0], sprinter: ['BOMB', .75, 0, 1.45, -.38, 0], grunt: ['RING', .8, 0, 2.05, 0, 0, 1]};
 function dress(kind, a) {   // idempotent: props may finish loading after the pool was built
   const kp = KIND_PROP[kind]; if (!kp || a.dressed || !PROPS[kp[0]]) return; a.dressed = true;
-  if (LOD_LO && kind !== 'brute') return;   // phones: a prop only on the big silhouette (keeps draw calls down)
+  if (LOD_LO) return;   // phones: no props (keeps draw calls down) (keeps draw calls down)
   if (kp[6] && !(a.vi % 3 === 1)) return;   // only a third of the grunts wear the hat
   const m = PROPS[kp[0]].clone(), box = new T.Box3().setFromObject(m), e = box.getSize(new T.Vector3()), sc = kp[1] / (Math.max(e.x, e.y, e.z) || 1);
   m.scale.multiplyScalar(sc); m.position.set(kp[2], kp[3], kp[4]); m.rotation.y = kp[5]; m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }); a.h.group.add(m);
