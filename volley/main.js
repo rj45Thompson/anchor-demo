@@ -850,7 +850,7 @@ window.__slam = {
   },
   /* where the ball and every player are on the screen right now (feet and head), for the framing test */ proj: () => { const b = m.ball, pj = (x, y, z) => world.project(x, y, z); return {W, H, lens: world.lensInfo(), ball: pj(b.x, b.y, b.z), players: m.players.map((p) => ({team: p.team, feet: pj(p.x, p.y, p.z), head: pj(p.x, p.y + 2.2, p.z)}))}; },
   /* test hook: fire the super slam moment (slow motion, camera in, sand) at the ball */ superNow: (hold = 0) => { const b = m.ball; m.events.push({type: 'super', x: b.x, y: Math.max(1, b.y), z: b.z}); takeEvents(); if (hold > 0) { slowT = hold; world.push(1, hold); } return {slowT}; },
-  /* test hook: you win the match now (2-0) so the end scene can be looked at */ endNow: (win = true) => { m.score = win ? [Math.max(0, m.to - 1), 0] : [0, Math.max(0, m.to - 1)]; award(m, win ? 0 : 1, 'in'); return m.phase; },
+  /* test hook: you win the match now (2-0) so the end scene can be looked at */ endNow: (win = true) => { const t = win ? 0 : 1; m.score = [0, 0]; m.score[t] = m.to; m.winner = t; m.wonBy = t; m.phase = 'over'; m.phaseT = 0; m.events.push({type: 'over', team: t}); takeEvents(); return m.phase; },   // works in any phase, also right after a point or a super slam
   fx: () => world.fxProbe(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
 
 // ?autostart=1 (or 2 for hard, 0 for easy) goes straight into a solo match against the computer; window.__slam.start(level) does the same
