@@ -4,7 +4,8 @@ const HEAT = { bow: 0.03, cannon: 0.05, hit: 0.015, boom: 0.06, leak: 0.25, wave
 const DUCK = { boom: 0.35, leak: 0.6, lose: 0.8, wave: 0.3 };
 const GAP = { bow: 90, cannon: 140, hit: 120, boom: 160, coin: 140, leak: 250 };
 let ctx = null, master = null, mbus = null, layers = {}, heat = 0, music = null, musicName = null, want = 'musicBuild';
-const buf = {}, last = {};
+const buf = {}, last = {}, lastVar = {};
+const VAR = { bow: 3, cannon: 3, hit: 3, boom: 3 };   // 3 extra versions of the frequent shots (sfx/<k>v-1..3.mp3, audio/tools/make_ogtd_variants.py); never the same version twice running
 export let muted = false;
 try { muted = localStorage.getItem('ogtd-muted') === '1'; } catch {}
 async function load(name) {
@@ -30,6 +31,7 @@ export function unlock() {
   setInterval(heatTick, 250);
   for (const k in FX) if (k !== 'win') load(FX[k][0]);
   for (const k in SETS) for (let i = 1; i <= SETS[k]; i++) load(`sfx/${k}-${i}`);
+  for (const k in VAR) for (let i = 1; i <= VAR[k]; i++) load(`sfx/${k}v-${i}`);
   const w = want; want = null; setMusic(w);
 }
 // Monster sounds: pro recordings cut by audio/tools/make_sfx.py (ogtd/sfx/). Each set has a few takes; one is picked at random.
@@ -66,7 +68,9 @@ export function play(k) {
   const now = performance.now();
   if (GAP[k] && now - (last[k] || 0) < GAP[k]) return;
   last[k] = now;
-  const [name, vol] = FX[k], b = buf[name];
+  const [base, vol] = FX[k]; let name = base;
+  if (VAR[k]) { let i; do i = Math.floor(Math.random() * (VAR[k] + 1)); while (i === lastVar[k]); lastVar[k] = i; if (i && buf[`sfx/${k}v-${i}`]) name = `sfx/${k}v-${i}`; }
+  const b = buf[name];
   if (!b) { load(name); return; }
   const s = ctx.createBufferSource(), v = ctx.createGain();
   s.buffer = b; v.gain.value = vol * (0.9 + Math.random() * 0.2); s.playbackRate.value = 0.94 + Math.random() * 0.12;   // no two shots sound alike
