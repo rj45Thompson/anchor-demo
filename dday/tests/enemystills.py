@@ -42,16 +42,21 @@ with sync_playwright() as p:
                 pg.evaluate('__dday.combat.hideGlow = true'); pg.wait_for_timeout(250); pg.screenshot(path=str(f.with_name(f.stem + '-bare.png'))); bare = Image.open(f.with_name(f.stem + '-bare.png')).convert('RGB'); pg.evaluate('__dday.combat.hideGlow = false')
                 c = contrast(bare, pos, W, H)   # the aircraft itself, glow hidden
                 if c is not None and c > best[0]: best = (c, im.copy())
-                if c is not None and c >= 0.2: break
+                if c is not None and c >= 0.6: break
                 pg.wait_for_timeout(500)
             im = best[1] or im; W, H = im.size; cx = int((pos[0] + 1) / 2 * W); cy = int((1 - pos[1]) / 2 * H); cx = min(max(cx, 260), W - 260); cy = min(max(cy, 170), H - 170); results.append((sname, rname, best[0] if best[1] is not None else None)); tiles.append(im.crop((cx - 260, cy - 170, cx + 260, cy + 170)).resize((563, 368)))
     b.close()
 sheet = Image.new('RGB', (563 * 4, 368 * 3))
 for i, im in enumerate(tiles): sheet.paste(im, ((i % 4) * 563, (i // 4) * 368))
-sheet.save(OUT); print('wrote', OUT)
+import subprocess
+from PIL import ImageDraw
+rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, cwd=str(ROOT)).stdout.strip()
+dirty = bool(subprocess.run(['git', 'status', '--porcelain', 'dday/js'], capture_output=True, text=True, cwd=str(ROOT)).stdout.strip())
+ImageDraw.Draw(sheet).text((8, 6), f'D-Day {rev}{"+uncommitted js" if dirty else ""}  {query or "default look"}', fill=(255, 255, 255))
+sheet.save(OUT); print('wrote', OUT, rev, 'dirty' if dirty else 'clean')
 
 for sname, rname, c in results: print('contrast', sname, rname, c)
-MIN = 0.2   # plane pixels only (glow hidden) against the 40 px around it
+MIN = 0.6   # the aircraft only (exhaust glow hidden; its cold outline counts as part of the aircraft) against the 40 px around it
 bad = [(a, b, c) for a, b, c in results if c is None or c < MIN]
 print('ok  ' if not bad else 'FAIL', f'every tile has a plane standing out by at least {MIN} background steps with the glow hidden', bad)
 sys.exit(1 if bad else 0)
