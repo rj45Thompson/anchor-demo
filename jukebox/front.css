@@ -95,3 +95,14 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
 
 /* 12-22 phone sideways: How to play sits under OPTIONS, so it no longer covers the song's next arrow */
 @media (max-height: 460px) { body:has(#mslot:empty) #join:not([hidden]) .helpbtn, body.veteran:has(#mslot:empty) #join:not([hidden]) .helpbtn { bottom: auto; top: 66px; right: max(10px, env(safe-area-inset-right)); } }
+
+/* 12-22 front screen on a short (sideways phone) screen: three big plates; the other modes sit behind Options */
+@media (max-height: 460px) {
+  #join .modes { gap: 10px; }
+  #join .modes button { min-height: 64px; height: 64px; width: min(34vw, 250px); font-size: 19px; letter-spacing: .06em; border-width: 12px; border-image-width: 12px; }
+  #join .modes button:nth-child(n+4) { display: none; }
+  #join .moreopts { display: none; }
+  body.optsopen #join .moreopts { display: flex; gap: 8px; width: 100%; }
+  body.optsopen #join .moreopts button { flex: 1; min-height: 44px; font-size: 15px; }
+}
+@media (max-height: 460px) { body.optsopen #layersbtn, body.optsopen #tvdelay { height: 44px; min-height: 44px; font-size: 13px; white-space: normal; line-height: 1.05; } }

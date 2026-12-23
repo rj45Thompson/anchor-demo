@@ -37,3 +37,18 @@ pack.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   const paint = () => { b.setAttribute("aria-pressed", String(on())); b.textContent = "Reactive music: " + (on() ? "on" : "off"); };
   if (b) { paint(); b.addEventListener("click", () => { const n = !on(); try { localStorage.setItem("jb-layers", n ? "on" : "off"); } catch { /* private mode */ } paint(); }); }
 }
+
+// Short screens show three mode plates; the others (Band party, Watch a demo) live in Options and start the same way
+{
+  const modes = $("modes"), pills = $("pills"), act = $("maction");
+  const more = document.createElement("div"); more.className = "moreopts levels";
+  const sync = () => {
+    if (modes.children.length < 4) return;
+    more.replaceChildren(...[...modes.children].slice(3).map((m, k) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = m.textContent;
+      b.onclick = () => { m.click(); act.click(); ob.click(); };
+      return b; }));
+  };
+  pills.prepend(more);
+  new MutationObserver(sync).observe(modes, { childList: true }); sync();
+}
