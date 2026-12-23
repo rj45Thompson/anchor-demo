@@ -52,7 +52,8 @@ import { batchStatic } from './batch.js';                                       
 import { makeLotFocus } from './lot_focus.js';                                             // GFX 11-08: the tops' reflection draws only the slides near the one in view
 import { KICK, makeKick, stepKick, kickLens, frameAccel, buildSmoke, emitSmoke, haloMaterial, haloLook, raceResult, verdictWords, FINISH } from './drag_fx.js';   // UC-44.4 / 44.5 the run's drama, read off the sim
 import { warmSlices, warmSteps, drawnInEveryPass } from './warm.js';
-import { night, nightDecals, carLight, NIGHT_ON } from './night.js';                                          // ?night: the strip after dark                                  // UC-44.2: shaders built before they are seen (warm.js)
+import { night, nightDecals, carLight, NIGHT_ON } from './night.js';
+import { buildStands } from './crowd.js';                                          // grandstands and a crowd along the strip                                          // ?night: the strip after dark                                  // UC-44.2: shaders built before they are seen (warm.js)
 mark('app.js running');
 const perfFirst = [];                                   // UC-30: the models just added, marked again once a frame has drawn them (declared first: a model can arrive while the page is still setting up)
 
@@ -335,7 +336,7 @@ const MOTION = { on: (() => { try { return localStorage.getItem('hoc.motion') !=
 const DRAGCAM = { film: (() => { try { return localStorage.getItem('hoc.dragcam') !== 'chase'; } catch (e) { return true; } })() };
 // UC-34 the strip's gearbox: the clutch and the H gate (the default), or the paddles of UC-22, kept on this device
 // UC-40 the weather: rain (the default, RJ 11-07) or dry, kept on this device; with the clutch the tyres follow the wet or dry curve
-const WEATHER = { rain: (() => { try { return localStorage.getItem('hoc.weather') !== 'dry'; } catch (e) { return true; } })() };
+const WEATHER = { rain: (() => { try { return localStorage.getItem('hoc.weather') === 'rain'; } catch (e) { return false; } })() };
 // UC-56 a new driver on this device: the paddles first (no clutch, no stall), the clutch offered after a clean run, then the clutch
 // with anti-stall (chaos_vehicle.js A14) until NOVICE.CLUTCH_CLEAN_RUNS clean clutch runs. A visitor who had chosen a gearbox or done
 // the clutch coach before this record existed has driven the strip already: a veteran, no aid. Storage blocked or the record
@@ -1675,6 +1676,7 @@ function buildDragStrip(scene) {
   // UC-40.4 the sun's shafts over the strip: Elami's GodRayShaft quads along the sun's own direction (weather.js buildShafts). They
   // replace the screen-space LSPP pass here (the owner 11-08: "god rays ... not visible, do shafts"; Elami replaced it the same way)
   const shafts = buildShafts(THREE, { light: trackView.sun }); g.add(shafts.mesh); rainDay.shaft(shafts);
+  shafts.mesh.visible = false;                                         // 12-23: the sun's shaft quads read as thick white beams in the middle of the picture; off
   if (NIGHT_ON) { shafts.mesh.visible = false; if (scenery.grassMaterial.color) scenery.grassMaterial.color.multiplyScalar(0.1); }   // ?night: no sun shafts, grass in the dark
   const line = (x0, x1, z, w, color = 0xf2f2f2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, w), mat(color, 0.6)); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.01, z); g.add(m); };
   line(-behind, END, -W / 2 + 0.3, 0.2); line(-behind, END, W / 2 - 0.3, 0.2); line(-behind, END, 0, 0.18, 0xffd400);   // the lane edges and the centre line
@@ -1716,6 +1718,8 @@ function buildDragStrip(scene) {
     heads.setMatrixAt(i * 2 + j, m4.makeTranslation(x, STRIP.pole_h_m - 0.1, z - side * 0.7));   // the lamp leans out over the strip
   }
   poles.castShadow = true; g.add(poles, heads);
+  const crowdKit = buildStands(THREE, g, { poleY: STRIP.pole_y_m, phone: LO_CARS });   // 12-23: stands with a crowd and phone flashes on both sides, outside the poles
+  window.HOC.crowd = crowdKit;
   if (NIGHT_ON) { const spots = []; for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) spots.push({ x: i * STRIP.pole_every_m, z: side * (W / 2 - 2.5) }); nightDecals(THREE, g, spots); trackView.scene.userData.carLight = carLight(THREE, trackView.scene); }   // ?night: pools and streaks of lamp light on the wet road
   // the tree: a post between the lanes behind the start line; each lamp an unlit and a lit material, swapped by the run
   const tree = new THREE.Group(); tree.position.set(5, 0, 0); g.add(tree);          // just past the start line, facing the cars, as on a strip
@@ -1736,7 +1740,7 @@ function buildDragStrip(scene) {
   // the roads and the grass (the rain and the scenery re-material them), the shafts and the scenery (already a few draws)
   // UC-44.4 the tyre smoke: one pool, one draw call, as many puffs as the page's quality allows (drag_fx.js SMOKE)
   const smoke = buildSmoke(THREE, { quality: GFX_Q }); g.add(smoke.mesh);
-  batchStatic(THREE, g, { keep: [scenery.group, shafts.mesh, grass, asphalt, pad, smoke.mesh, poles, heads, ...treeBody, ...Object.values(lamps).flatMap((L) => [...L.list, ...L.halos])] });
+  batchStatic(THREE, g, { keep: [scenery.group, shafts.mesh, grass, asphalt, pad, smoke.mesh, poles, heads, ...crowdKit.keep, ...treeBody, ...Object.values(lamps).flatMap((L) => [...L.list, ...L.halos])] });
   // the tree's body is the modelled start lights (dragrace/models/); the bulbs and their glow stay the run's own. The plain post shows only if it fails to load
   const pLights = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../dragrace/models/christmas-tree-start-lights.glb', import.meta.url).href)).then((got) => {
     const o = got.scene, b0 = new THREE.Box3().setFromObject(o), size = b0.getSize(new THREE.Vector3()), k = 3.75 / size.y;
@@ -2356,6 +2360,7 @@ function tickDrag(dt) {
   $('drag').classList.toggle('running', run.leave !== null);   // UC-35.6: the tree steps back once the car has left
   const cp = toThreePoint(v.pos);
   if (trackView.scene.userData.carLight) trackView.scene.userData.carLight.position.set(cp[0], cp[1], cp[2]);   // ?night
+  if (window.HOC.crowd) window.HOC.crowd.tick(performance.now() / 1000);
   trackView.sky.position.copy(cam.position);
   trackView.sun.target.position.set(cp[0], cp[1], cp[2]);
   trackView.sun.position.set(cp[0] - trackView.sunDir[0] * 1.5, cp[1] - trackView.sunDir[1] * 1.5, cp[2] - trackView.sunDir[2] * 1.5);
@@ -2498,7 +2503,7 @@ async function rivalRun(rival, gravity, strip, houseOpts) {
 // most, one at a time), a word at the finish or a failure; shown in a bubble over its car
 function rivalSay(r, moment) {
   const o = r.opp, line = rivalLine(o.rival, moment, r.entry.name);
-  o.said.push(moment); o.say = { moment, line, until: moment === 'stage' ? Infinity : performance.now() + SAY_S * 1000 };
+  o.said.push(moment); o.say = { moment, line, until: moment === 'stage' ? performance.now() + 3500 : performance.now() + SAY_S * 1000 };   // the taunt while staged is gone after 3.5 s (12-23)
   $('dsayw').textContent = line;
   return line;
 }
