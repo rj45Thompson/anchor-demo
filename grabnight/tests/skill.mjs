@@ -11,7 +11,7 @@ const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrom
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
 const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
 await p.goto(`${BASE}/grabnight/index.html`); await sleep(1200);
-await p.evaluate(() => localStorage.setItem('anchor-arcade-tokens-v1', JSON.stringify({ n: 5 })));
+await p.evaluate(() => localStorage.setItem('anchor-arcade-tokens-v1', '5'));
 await p.click('#cnt [data-n="1"]'); await sleep(500); await p.waitForFunction(() => document.getElementById('cin').hidden, null, { timeout: 30000 });
 await p.waitForFunction(() => document.getElementById('fr').contentWindow.__claw?.api, null, { timeout: 40000 });
 const F = (fn, a) => p.evaluate(`(${fn})(${JSON.stringify(a ?? null)})`);
