@@ -1,5 +1,7 @@
 # A new player's first minute, at three sizes: when pirates arrive and the drone has no shooting rule, one press teaches it, and it kills one.
 #   py -3 minebot/checks/first-minute.py [screenshot-folder]
+import os
+QS = os.environ.get('MB_QS', '')   # '' = the 3D look, '?oldlook=1' = the flat one
 import functools, http.server, pathlib, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -31,7 +33,7 @@ def sentence_keeps_rules(pg, press):
 def full_says_why(pg, press):
     # play-test 12-17: sell rule deleted, the drone filled up and floated with no word about selling
     fresh(pg); press('#start'); press('.rule >> nth=0 >> [data-m=x]')
-    pg.evaluate('__minebot.w.nextWave = 1e9; __minebot.w.drone.cargo = 10'); pg.wait_for_timeout(700)
+    pg.evaluate('__minebot.w.nextWave = 1e9; __minebot.w.drone.cargo = 14'); pg.wait_for_timeout(700)
     why = pg.inner_text('#why').lower()
     if 'full' not in why or 'sell' not in why: raise AssertionError('full cargo with no sell rule says only: ' + why)
     if not pg.locator('#teachgo').is_visible() or 'sell' not in pg.inner_text('#teachgo').lower(): raise AssertionError('no one-tap sell rule is offered')
@@ -44,8 +46,12 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True)
     for name, w, h, t in (('desk', 1280, 720, False), ('land', 915, 412, True), ('up', 412, 915, True)):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=t, is_mobile=t); pg = c.new_page()
-        press = (lambda q: pg.locator(q).tap()) if t else (lambda q: pg.locator(q).click())
-        pg.goto('http://127.0.0.1:%d/minebot/' % s.server_address[1]); pg.wait_for_timeout(1200)
+        press0 = (lambda q: pg.locator(q).tap()) if t else (lambda q: pg.locator(q).click())
+        def press(q, press0=press0, pg=pg):   # in the 3D look the cards are closed until RULES is pressed
+            import re
+            if re.match(r'(#tellbtn|#add|\.pick|\.rule)', q) and pg.locator('#rbtn').count() and not pg.evaluate("document.querySelector('#brain').classList.contains('open')"): press0('#rbtn'); pg.wait_for_timeout(300)
+            press0(q)
+        pg.goto('http://127.0.0.1:%d/minebot/%s' % (s.server_address[1], QS)); pg.wait_for_timeout(1200)
         why = ''
         try:
             if pg.locator('#teach').is_visible(): raise AssertionError('the offer shows before any pirate has come')
