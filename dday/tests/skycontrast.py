@@ -10,7 +10,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 HOLD = "(t) => { const d = __dday, b = d.battle; clearInterval(window.__hold); window.__hold = setInterval(() => { b.wave = 99; b.t = t; b.damage = 0; b.lull = 0; }, 30); b.t = t; b.enemies.length = 0; }"
-PUT = """([st, m]) => { const d = __dday, a = d.S.aim[st], c = Math.cos(a.el), p = [Math.sin(a.az + .05) * c * m, (Math.sin(a.el) + .04) * m, -Math.cos(a.az + .05) * c * m]; d.battle.enemies.length = 0; d.combat.hideGlow = true;
+PUT = """([st, m]) => { const d = __dday, a = d.S.aim[st], c = Math.cos(a.el), p = [Math.sin(a.az + .3) * c * m, (Math.sin(a.el) + .1) * m, -Math.cos(a.az + .3) * c * m]; d.battle.enemies.length = 0; d.combat.hideGlow = true;
   if (m) d.battle.enemies.push({id: 900 + m, kind: 'bf109', hp: 99, hp0: 99, p, v: [0, 0, 0], nose: [40, 5, -90], out: [0, 0, 0], state: 'away', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1}); }"""
 FT = "(s) => new Promise(r => { const f = []; let l = performance.now(), t0 = l; const g = n => { f.push(n - l); l = n; n - t0 < s * 1000 ? requestAnimationFrame(g) : (f.sort((a, b) => a - b), r([f.reduce((a, b) => a + b) / f.length, f[f.length >> 1], f[Math.floor(f.length * .95)]].map(x => +x.toFixed(1)))); }; requestAnimationFrame(g); })"
 lum = lambda b: np.asarray(Image.open(io.BytesIO(b)).convert('RGB')).astype(float) @ [0.2126, 0.7152, 0.0722]
@@ -23,7 +23,7 @@ with sync_playwright() as p:
             c = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True, reduced_motion='reduce'); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
             g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&nosky&noassist&{sky}'); g.wait_for_function('window.__dday', timeout=240000); g.wait_for_timeout(800)
             g.tap('#go'); g.wait_for_function('__dday.S.mode === "play"', timeout=30000)
-            hide = g.add_style_tag(content='.bandit, .arrow { visibility: hidden !important; }')
+            hide = g.add_style_tag(content='#hud, #hud *, .bandit, .arrow { visibility: hidden !important; }')
             for part, t in (('open', 30), ('storm', 165), ('city', 262)):
                 g.evaluate(HOLD, t); g.wait_for_timeout(3500)
                 for i, (st, (az, el)) in enumerate(VIEWS.items()):
@@ -32,8 +32,9 @@ with sync_playwright() as p:
                     if tag == 'side':
                         for m in (300, 600, 900):
                             g.evaluate(PUT, [st, m]); g.wait_for_timeout(250); x = g.evaluate("(() => { const d = __dday, V = d.camera.position.constructor, q = new V(...d.battle.enemies[0].p).project(d.camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; })()")
-                            A = lum(g.screenshot()); g.evaluate(PUT, [st, 0]); g.wait_for_timeout(120); B = lum(g.screenshot()); x0, y0 = int(max(0, x[0] - 22)), int(max(0, x[1] - 14)); a, z = A[y0:y0 + 28, x0:x0 + 44], B[y0:y0 + 28, x0:x0 + 44]
-                            D = a - z; k = np.abs(D) > 6; body = D[k] if k.sum() > 8 else np.zeros(1); row.append(f'{m} m: {np.abs(body).mean():.0f} ({(body < 0).mean() * 100:.0f}% darker, {int(k.sum())} px, sky {np.median(z):.0f})')
+                            A = lum(g.screenshot()); g.evaluate(PUT, [st, 0]); g.wait_for_timeout(120); B = lum(g.screenshot()); g.wait_for_timeout(250); C = lum(g.screenshot()); x0, y0 = int(max(0, x[0] - 24)), int(max(0, x[1] - 14)); a, z, w = (q[y0:y0 + 28, x0:x0 + 48] for q in (A, B, C))
+                            D = a - z; noise = np.percentile(np.abs(w - z), 97); k = np.abs(D) > max(8, noise * 1.5); body = np.sort(np.abs(D[k]))[::-1] if k.sum() > 6 else np.zeros(1)   # what changed more than the sky itself moves
+                            row.append(f'{m} m: {body.mean():.0f}, strongest 30 px {body[:30].mean():.0f} ({(D[k] < 0).mean() * 100 if k.any() else 0:.0f}% darker, {int(k.sum())} px, sky {np.median(z):.0f})')
                         print(sky, part, st, ' | '.join(row), flush=True)
                     g.evaluate(PUT, [st, 300]); g.evaluate('__dday.combat.hideGlow = false'); hide.evaluate('e => e.disabled = true'); g.wait_for_timeout(200); g.screenshot(path=str(OUT / f'{part}-{st}-{tag}-{sky}.png')); hide.evaluate('e => e.disabled = false')
             if tag == 'side': pages[sky] = (c, g)
