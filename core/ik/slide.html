@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>core/ik: foot slide on flat ground (measurement page)</title>
+<script type="importmap">{"imports":{"three":"../../volley/vendor/build/three.module.min.js","three/addons/":"../../volley/vendor/jsm/"}}</script></head>
+<body style="background:#10151c;color:#dfe8ee;font:14px system-ui"><pre id="out">running</pre>
+<script type="module">
+// How much a planted foot slides on FLAT ground while a character walks, turns on the spot and stops, with feet IK off and on.
+//   ?char=mags|husk   &ik=on|off   &k=1 (root speed as a multiple of the clip's own speed)
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {loadClips, clipUrl, Actor} from '../../anim/anim.js';
+import {FigureIK} from './three.js';
+const q = new URLSearchParams(location.search), who = q.get('char') || 'mags', ikOn = q.get('ik') !== 'off', K = +q.get('k') || 1;
+const FILES = {mags: ['../../brawler/models/hq/mags.glb', 'walk', 'guard'], husk: ['../../severance/models/the-husk.glb', 'zombie_walk', 'guard_still']};
+const [file, walkClip, idleClip] = FILES[who];
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(file);
+const scene = new THREE.Scene(), root = new THREE.Group(); root.add(gltf.scene); scene.add(root); root.updateMatrixWorld(true);
+// turn the model to face +z
+{ let lf = null, lt = null; root.traverse((o) => { if (/LeftFoot$/.test(o.name)) lf = o; if (/LeftToeBase$/.test(o.name)) lt = o; });
+  const a = new THREE.Vector3().setFromMatrixPosition(lf.matrixWorld), b = new THREE.Vector3().setFromMatrixPosition(lt.matrixWorld); gltf.scene.rotation.y = -Math.atan2(b.x - a.x, b.z - a.z); root.updateMatrixWorld(true); }
+const clips = await loadClips(clipUrl('move'), clipUrl('fight'), clipUrl('horror'));
+const actor = new Actor(THREE, root, clips); root.scale.setScalar(0.84 / actor.size); root.updateMatrixWorld(true);
+const fig = new FigureIK(THREE, root, () => 0); fig.enabled = ikOn;
+const speed = clips[walkClip].speed * K, DT = 1 / 60;
+const phases = [['walk', 5], ['turn', 3], ['walk again', 2], ['stop', 3]];
+const samples = [], v = new THREE.Vector3();
+let yaw = 0, z = 0, x = 0, vel = 0, t = 0;
+actor.play(walkClip);
+for (const [name, len] of phases) {
+  if (name === 'turn') actor.play(idleClip, {fade: 0.25}); if (name === 'walk again') actor.play(walkClip, {fade: 0.25});
+  for (let f = 0; f < len * 60; f++) {
+    let target = name.startsWith('walk') ? speed : 0;
+    if (name === 'stop' && f === 0) actor.play(idleClip, {fade: 0.25});
+    vel += (target - vel) * Math.min(1, 6 * DT);   // the game accelerates and brakes the root
+    if (name === 'turn') yaw += (120 * Math.PI / 180) * DT;
+    x += Math.sin(yaw) * vel * DT; z += Math.cos(yaw) * vel * DT;
+    root.position.set(x, 0, z); root.rotation.y = yaw; t += DT;
+    actor.update(DT); root.updateMatrixWorld(true);
+    const pre = fig.legs.map((l) => v.setFromMatrixPosition(l.foot.matrixWorld).y);
+    fig.update(DT, 0);
+    samples.push({name, feet: fig.legs.map((l, i) => { const p = v.setFromMatrixPosition(l.foot.matrixWorld); return {preY: pre[i], x: p.x, y: p.y, z: p.z}; })});
+  }
+}
+// a foot is on the ground when the ANIMATION has its ankle within 2 cm of the lowest the animation ever takes it (the animation's own floor): the same frames for IK off and on
+const lows = [0, 1].map((i) => { const a = samples.map((s) => s.feet[i].preY).sort((p, q) => p - q); return a[Math.floor(a.length * 0.02)]; });
+const stats = {}; for (const [name] of phases) stats[name] = {slides: [], sink: [], n: 0};
+for (let n = 1; n < samples.length; n++) for (let i = 0; i < 2; i++) {
+  const a = samples[n - 1], c = samples[n], s = stats[c.name], on = (f, i2) => f.feet[i2].preY <= lows[i2] + 0.02;
+  if (on(c, i)) s.sink.push(c.feet[i].y - fig.measured.ankle);
+  if (on(c, i) && on(a, i) && a.name === c.name) s.slides.push(Math.hypot(c.feet[i].x - a.feet[i].x, c.feet[i].z - a.feet[i].z) * 1000);
+}
+const pct = (a, p) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length * p)] : 0; }, mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const res = {char: who, ik: ikOn, k: K, clip: walkClip, idle: idleClip, speed: +speed.toFixed(2), phases: {}};
+for (const [name] of phases) { const s = stats[name]; res.phases[name] = {downFrames: s.slides.length, slideMeanMm: +mean(s.slides).toFixed(2), slideP95Mm: +pct(s.slides, 0.95).toFixed(2), slideMaxMm: +Math.max(0, ...s.slides).toFixed(1), ankleHeightErrMeanMm: +(mean(s.sink) * 1000).toFixed(1)}; }
+document.getElementById('out').textContent = JSON.stringify(res, null, 1); window.__result = res;
+</script></body></html>
