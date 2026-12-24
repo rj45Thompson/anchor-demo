@@ -94,17 +94,17 @@ with sync_playwright() as pw:
         g.fill('#code', code); press(g, 'JOIN')
         return g
     friends = []
-    for n in range(3):
+    for n in range(4):
         friends.append(join())
         host.bring_to_front()
-        check(wait(host, f"window.__slam.net.friends.size === {n + 1}"), f'online: friend {n + 1} is in the room')
+        check(wait(host, f"window.__slam.net.friends.size === {n + 1}"), f'online: friend {n + 1} is in the room (four phones fit: the TV kid is the last seat)')
     check(host.evaluate('window.__slam.screen') == 'online', 'online: a four-player match waits for the host to start it')
     late = join()
     late.bring_to_front()
-    check(wait(late, "window.__slam.net && window.__slam.net.say === 'THAT GAME IS FULL'"), 'online: a fifth person is told the game is full')
+    check(wait(late, "window.__slam.net && window.__slam.net.say === 'THAT GAME IS FULL'"), 'online: a fifth phone is told THAT GAME IS FULL')
     late.close()
     press(host, 'START THE MATCH')
-    check(wait(host, "window.__slam.screen === 'play' && window.__slam.m.players.every(q => q.human !== null)"), 'online: all four kids have a person')
+    check(wait(host, "window.__slam.screen === 'play' && window.__slam.m.players.every(q => q.human !== null)"), 'online: all four kids have a phone')
     time.sleep(1.2)
     seats = []
     for g in friends:
@@ -112,10 +112,33 @@ with sync_playwright() as pw:
         check(wait(g, "window.__slam.screen === 'play' || window.__slam.screen === 'pause'"), 'online: a friend sees the four-player match')
         seats.append(g.evaluate('window.__slam.m.me'))
         host.bring_to_front(); time.sleep(0.3)
-    check(sorted(seats) == [1, 2, 3], f'online: each friend has a different kid {seats}')
+    check(sorted(seats) == [0, 1, 2, 3], f'online: four phones hold four different kids, the TV one included {seats}')
     friends[0].close()
     host.bring_to_front()
-    check(wait(host, f"window.__slam.m.players[{seats[0]}].human === null && window.__slam.net.friends.size === 2"), 'online: one friend leaving hands only their kid to the computer')
+    check(wait(host, f"window.__slam.m.players[{seats[0]}].human === null && window.__slam.net.friends.size === 3"), 'online: one friend leaving hands only their kid to the computer')
+    # the TV takes its kid only when somebody presses a key on it: then only three phones fit
+    host.close()
+    for g in friends: 
+        try: g.close()
+        except Exception: pass
+    host = page()
+    press(host, 'PLAY'); press(host, 'PLAY WITH A FRIEND'); press(host, 'HOST: FOUR PLAYERS')
+    check(wait(host, "window.__slam.net && window.__slam.net.room"), 'online: a second four-player room opens')
+    code = host.evaluate('window.__slam.net.code')
+    f2 = [join()]
+    host.bring_to_front()
+    check(wait(host, "window.__slam.net.friends.size === 1"), 'online: first phone in')
+    press(host, 'START THE MATCH')
+    check(wait(host, "window.__slam.screen === 'play'"), 'online: the match runs')
+    host.bring_to_front(); host.keyboard.press('d'); time.sleep(0.4)
+    check(host.evaluate('window.__slam.net.tv === true && window.__slam.m.players[0].human === 0'), 'online: a key on the TV takes the TV kid')
+    for n in range(2):
+        f2.append(join()); host.bring_to_front()
+        check(wait(host, f"window.__slam.net.friends.size === {n + 2}"), f'online: phone {n + 2} still fits (3 phones + the TV player)')
+    last = join(); last.bring_to_front()
+    check(wait(last, "window.__slam.net && window.__slam.net.say === 'THAT GAME IS FULL'"), 'online: with the TV playing, a fourth phone is told THAT GAME IS FULL')
+    host.bring_to_front()
+    check(host.evaluate('[...window.__slam.net.friends.keys()].sort().join()') == '1,2,3', 'online: the phones hold seats 1, 2 and 3, never the TV kid')
     check(not errors, f'online: no page errors {errors[:3]}')
     br.close()
 print('all ok' if not bad else f'{len(bad)} FAILED')

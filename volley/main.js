@@ -119,7 +119,7 @@ const LEVELS = [
   {label: 'NORMAL', foe: 2, skill: 0.6},
   {label: 'HARD', foe: 5, skill: 0.88},
 ];
-const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versus: [0, null, 1, null], online: [0, 1, null, null], onlineVs: [0, null, 1, null], onlineParty: [0, null, null, null]};
+const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versus: [0, null, 1, null], online: [0, 1, null, null], onlineVs: [0, null, 1, null], onlineParty: [null, null, null, null]};   // party: nobody holds the TV's own kid until somebody presses a key on the TV (net.tv)
 let mode = 'solo';
 const isOnline = () => mode === 'online' || mode === 'onlineVs' || mode === 'onlineParty';
 const oneHere = () => mode === 'solo' || isOnline();   // one person at this screen
@@ -133,23 +133,24 @@ function leaveRoom() {
 }
 function toTitle() { leaveRoom(); m = null; versus = null; setTune('menu'); open('title'); }
 // which kids friends get, in the order they arrive
-const SEATS = {online: [1], onlineVs: [2], onlineParty: [2, 1, 3]};
+const SEATS = {online: [1], onlineVs: [2], onlineParty: [2, 1, 3, 0]};   // party: four phones fit: the TV's own kid (seat 0) is the last seat and goes to a phone unless somebody played on the TV first
 function startOnline() {
   startMatch({foe: 2, mine: 1, skill: 0.6, mode: net.kind});
   for (const [seat, f] of net.friends) m.players[seat].human = f.slot;
+  if (net.kind === 'onlineParty' && net.tv && !net.friends.has(0)) m.players[0].human = 0;   // the TV's kid is a person only if somebody pressed a key on the TV
   net.id++; net.out = [];
 }
 async function hostOnline(kind) {
   open('online'); net = {host: true, kind, friends: new Map(), say: 'OPENING A ROOM...', id: 0, sent: 0};
-  const mine = net, party = kind === 'onlineParty';
-  const count = () => { mine.say = party ? `${mine.friends.size + 1} OF 4 ARE IN` : 'GIVE THIS CODE TO YOUR FRIEND'; };
+  const mine = net, party = kind === 'onlineParty'; mine.seatList = [...SEATS[kind]];
+  const count = () => { mine.say = party ? `${mine.friends.size + (mine.tv ? 1 : 0)} OF 4 ARE IN` : 'GIVE THIS CODE TO YOUR FRIEND'; };
   try {
     mine.N = await import('./net.js');
     mine.code = mine.N.newCode();
-    const room = await mine.N.openRoom(mine.code, true, SEATS[kind], {
+    const room = await mine.N.openRoom(mine.code, true, mine.seatList, {
       onGuest(seat) {
         const taken = new Set([...mine.friends.values()].map((f) => f.slot));
-        const slot = [1, 2, 3].find((n) => !taken.has(n));
+        const slot = [1, 2, 3, 0].find((n) => !taken.has(n));
         mine.friends.set(seat, {slot, input: {mx: 0, mz: 0, a: false, b: false}});
         count();
         if (m && isOnline()) m.players[seat].human = slot;   // somebody arriving mid-match takes their kid at once
@@ -314,6 +315,13 @@ const press = [{a: false, b: false}, {a: false, b: false}];
 const stick = {id: null, ox: 0, oy: 0, x: 0, y: 0};
 const btnTouch = {hit: null, jump: null, pause: null};
 let padPrev = {};
+// the TV's own kid in a party: whoever presses a key on the TV takes it, unless a phone already holds that seat; from then on no phone is given it
+function tvPlays() {
+  if (!net || !net.host || net.kind !== 'onlineParty' || net.tv || net.friends.has(0)) return;
+  net.tv = true; net.seatList.splice(0, net.seatList.length, ...net.seatList.filter((q) => q !== 0));
+  if (m) m.players[0].human = 0;
+  net.say = `${net.friends.size + 1} OF 4 ARE IN`;
+}
 addEventListener('keydown', (e) => {
   wake();
   if (e.target !== codeBox && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -323,6 +331,7 @@ addEventListener('keydown', (e) => {
   if (screen === 'play') {
     if (versus && versus.t > 0.35) { versus = null; return; }
     if (e.code === 'Escape' || e.code === 'KeyP') { open('pause'); return; }
+    if (/^(Key[WASDJKZX]|Arrow(Up|Down|Left|Right)|Space|ShiftLeft)$/.test(e.code)) tvPlays();
     if (['KeyJ', 'KeyZ', 'Space'].includes(e.code)) press[0].a = true;
     if (['KeyK', 'KeyX', 'ShiftLeft'].includes(e.code)) press[0].b = true;
     const two = oneHere() ? 0 : 1;
