@@ -111,7 +111,9 @@ for (const o of B.enemies.slice(1)) o.p = [9000, 9000, 9000];
 check(strike(B, [0, 40, -490], [0, 40, -510]) === null, 'a round that passes wide is a miss');
 check(strike(B, [0, 0, -450], [0, 0, -550])?.id === e0.id, 'a round that crosses him in one frame is a hit');
 let r = null;
-for (let i = 1; i < ENEMY.hp.bf109; i++) r = strike(B, [0, 0, -450], [0, 0, -550]);
+check(e0.hp0 < ENEMY.hp.bf109 && e0.hp0 - 1 === e0.hp, 'the first attack takes fewer hits to bring down');
+for (let i = e0.hp; i > 0; i--) r = strike(B, [0, 0, -450], [0, 0, -550]);
+{ const T = newBattle(); T.wave = 2; T.t = WAVES[2].t; stepBattle(T, 0.01); check(T.enemies.length === WAVES[2].n && T.enemies.every((e) => !e.easy && e.hp === ENEMY.hp[e.kind]), 'from the third attack on they are at full strength'); }
 check(r?.kill && B.kills === 1 && e0.state === 'down', 'enough hits bring him down');
 check(strike(B, [0, 0, -450], [0, 0, -550]) === null, 'a falling fighter soaks up no more rounds');
 ev = [];

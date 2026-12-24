@@ -378,7 +378,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         // the flash sits a little toward the eye, or his own airframe hides it
         if (fl.visible) { g.updateMatrixWorld(); fl.position.copy(g.worldToLocal(camera.getWorldPosition(p))).setLength(14); }
         for (const s of g.userData.spin) s.rotation.z = clock * 40;
-        const hurt = e.state === 'down' ? 1 : 1 - e.hp / ENEMY.hp[e.kind];
+        const hurt = e.state === 'down' ? 1 : 1 - e.hp / (e.hp0 || ENEMY.hp[e.kind]);
         if (g.userData.glass) { g.userData.glass.visible = cut; g.userData.crack.visible = cut && hurt > 0.45; }
         g.userData.puff -= dt;
         if (hurt > 0.3 && g.userData.puff <= 0 && dt > 0) {
