@@ -246,8 +246,8 @@ function results() {
   if (coop.on) rows.find((r) => r[0] === 'Accuracy')[1] = ((n) => (n ? (battle.hits / n * 100).toFixed(1) + '%' : 'no rounds fired'))(rows.find((r) => r[0] === 'Rounds fired')[1]);
   $('#resRows').replaceChildren(...rows.flatMap(([k, x]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = x; return [a, b]; }));
 }
-const muteLabel = () => { $('#mute').textContent = sound.muted ? 'Sound off' : 'Sound on'; };
-$('#mute').onclick = (e) => { sound.toggle(); muteLabel(); e.currentTarget.blur(); };
+const muteLabel = () => { for (const b of document.querySelectorAll('#mute, #mutePause, #muteRes')) b.textContent = sound.muted ? 'Sound off' : 'Sound on'; };
+for (const b of document.querySelectorAll('#mute, #mutePause, #muteRes')) b.onclick = (e) => { sound.toggle(); muteLabel(); e.currentTarget.blur(); };
 muteLabel();
 const volLabel = () => { $('#volume').textContent = 'Volume: ' + sound.volume; };
 $('#volume').onclick = (e) => { sound.nextVolume(); volLabel(); e.currentTarget.blur(); };
