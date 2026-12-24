@@ -43,3 +43,26 @@ About 60 microseconds per step, one step per frame at 60 fps. At 4x slower that 
 - Spheres, capsules and a floor keep the cloth out (tested: never inside). 
 - Not done: the cloth does not collide with itself, so a cape swung round a body can pass through its own folds. Colliders push points, so a thin collider moved faster than about its own radius per frame can be passed through. Wind is a simple push on the face it meets, not airflow. A violent yank of the pins (several m/s) stretches links for a few frames (up to about 15% without a body, 30% with one) before they recover.
 - Lighting looks different on r128 (older light units); that is three.js, not the cloth.
+
+# Strands: dreadlocks, braids, ponytails, ropes, bead curtains (`strands.js`)
+
+One solver family, second shape. `Cloth` is a sheet; `Strands` is chains of points hanging from a moving body. Same rules: plain ES module, no imports, seeded, fixed 1/60 s steps, tested in node.
+
+- `strands.js` the simulation. `STYLES` holds one settings object per hairstyle (`dreadlocks`, `braid`, `ponytail`, `rope`, `beads`); copy one and change it.
+- `three.js` also has the helpers for a rigged body: `bodyColliders` (capsules and a skull sphere from the skeleton, sized from the head height), `followHead` (feeds the head bone to the strands), `makeStrandMesh` (a tube per lock), `aimChain` (if your locks are real bones: turn them along the simulated strand).
+- `strands.test.mjs` tests (`node core/cloth/strands.test.mjs`), `strands-demo.html` (sliders for every setting, a running character, the body colliders on a button), `strands-film.html` (the three-view recording page).
+
+## Put dreadlocks on a rigged character in five steps
+1. Load the model and make sure it faces +z in its bind pose (turn the glTF scene if it does not; `mags.glb` needs `rotation.y = -Math.PI / 2`). Do this before anything reads the pose.
+2. `const strands = new Strands({...STYLES.dreadlocks, count: 16}, {seed: 7});`
+3. `const body = bodyColliders(THREE, root, strands);` finds Head, HeadTop_End, Neck, Spine1/2, shoulders, arms and hands (Mixamo names, with or without `mixamorig:`). `const feed = followHead(THREE, strands, body.head, body.unit);`. The head height is the only measurement; locks are sized in head heights so they fit any character.
+4. `const hair = makeStrandMesh(THREE, strands, material, {sides: 6}); scene.add(hair);`
+5. Every frame, after the animation and `root.updateMatrixWorld(true)`: `body.update(); feed(); strands.setWind(x, y, z, gust); strands.step(dt); hair.update();`
+
+Size and look are in the style object: `count`, `joints`, `length` and `radius` (head heights), `droop` and `out` (rest shape), `stiffRoot` to `stiffTip` (how hard each lock is pulled back to its rest shape, root to tip), `weight`, `damping`, `drag` (wind), `rows`/`from`/`to`/`lat` (where on the scalp).
+
+What it guarantees (all tested): same picture at 30, 60 and 120 fps (the head and colliders glide across the fixed steps); a teleport snaps instead of stretching; a 0.5 s hitch is capped, a long pause settles instead of fast-forwarding; a 1900 degree-a-second spin keeps lengths within about 1.5% and nothing is NaN; locks are pushed out of the head, neck, back, shoulders and arms; `strands.lod = 1` steps every second frame (far away), `2` freezes (very far, costs nothing).
+
+Cost: 16 locks of 6 joints with 6 colliders and wind, about 25 microseconds a step in node. In headless Chrome with the CPU throttled 4x, on the rigged `mags.glb` running, turning, jumping and being knocked down: about 0.23 ms per frame in all, of which 0.13 ms is the simulation, 0.06 ms the tube mesh and 0.04 ms the colliders (`strands-film.html`, `cost` figures from two runs: 0.24 and 0.22 ms; the largest single frame was 16 and 28 ms, one-off hitches while the machine was busy).
+
+Not done yet: strands do not collide with each other; points only collide (a segment is 6 cm, a neck is 8 cm radius: a lock cannot slip through a collider unless something moves faster than 3 m/s into it between two steps); no skinning (the tube is a world-space mesh, not bones, unless you use `aimChain`); the locks are flat-coloured tubes (no bead or wrap texture); the knock-down check is a ragdoll from `anim/` with plain colliders that do not follow its limbs perfectly.
