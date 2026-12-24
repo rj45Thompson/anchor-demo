@@ -152,6 +152,9 @@ for (const b of document.querySelectorAll('#strikes [data-move], #pads [data-mov
   zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
   const up = (e) => { if (e.pointerId !== id) return; id = null; touch.x = touch.z = 0; knob.style.transform = ''; };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+  // an app switch or a lost capture can swallow the finger-up: the stick must not stay pushed or refuse new touches (hunter 12-24)
+  const release = () => { id = null; touch.x = touch.z = 0; knob.style.transform = ''; touch.down.clear(); document.querySelectorAll('#pads .pad.down').forEach((b) => b.classList.remove('down')); };
+  zone.addEventListener('lostpointercapture', up); addEventListener('blur', release); addEventListener('pagehide', release); document.addEventListener('visibilitychange', release);
   for (const b of document.querySelectorAll('#pads .pad')) {
     const a = b.dataset.pad;
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch.down.add(a); touch.tapped.add(a); b.classList.add('down'); });
@@ -1042,6 +1045,7 @@ function frame(now) {
   if (mode !== 'super') A.music(songFor());
   A.weather(running && view.raining, time % 17 < 0.3);
   view.draw(g, running ? sdt : 0, time);
+  { const D = g.door, el = $('#doorFade'); if (el) el.style.opacity = D ? Math.max(0, 1 - Math.abs(D.t - (C.DOOR_IN + C.DOOR_DARK * 0.5)) / 0.3) : 0; }   // the short dark between the door and the next street
   hud(running ? dt : 0);
 }
 

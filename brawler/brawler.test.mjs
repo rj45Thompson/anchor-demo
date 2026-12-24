@@ -229,8 +229,9 @@ for (const [who, from, x, dir, to] of [[1, 'spin', C.AREAS.spin.length - 1, 1, '
   check(out.state === 'ko', `${C.KINDS[out.kind].name} stays down while the street is the same`);
   up.x = x;
   const inp = [{}, {}]; inp[1 - who] = {x: dir};
-  for (let i = 0; i < 90 && g.area === from; i++) C.step(g, DT, inp);
+  for (let i = 0; i < 240 && g.area === from; i++) C.step(g, DT, inp);
   check(g.area === to, `the one still standing walks on to ${to}`);
+  for (let i = 0; i < 200 && g.door; i++) C.step(g, DT, [{}, {}]);   // through the door and out the other side
   check(out.state === 'idle' && out.hp === Math.round(C.maxHp(out) / 2), `${C.KINDS[out.kind].name} is up again there, on half health`);
   check(up.hp === C.maxHp(up), `${C.KINDS[up.kind].name}'s own health is not touched`);
 }

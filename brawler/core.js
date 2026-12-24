@@ -265,6 +265,33 @@ export function enterArea(g, id, x) {
   g.events.push({type: 'area', id});
 }
 
+// DOORS (RJ 12-24: "not like a pop, make a door"): each way to another street is a door you see in the wall, 1.4 m in from the end. Walking into it: he turns to it, goes in (0.8 s), a short dark, and he comes
+// out of the matching door of the next street. The shutter is down while a wave is being fought or a boss stands (it rattles up when the street is won), and while the next street is still locked.
+export const DOOR_IN = 0.8, DOOR_DARK = 0.3, DOOR_OUT = 0.55, DOOR_INSET = 1.4;
+export const doorX = (id, side) => side > 0 ? AREAS[id].length - DOOR_INSET : DOOR_INSET;
+export function doorsOf(id) { const A = AREAS[id], out = []; if (A.left) out.push({side: -1, to: A.left, x: doorX(id, -1)}); if (A.right) out.push({side: 1, to: A.right, x: doorX(id, 1)}); return out; }
+export function doorShut(g, d) { return !areaOpen(g, d.to) || !!g.lock || (!!g.bossOut && g.fighters.some((f) => KINDS[f.kind].boss && f.state !== 'ko')); }
+function startDoor(g, id, d) { g.door = {to: d.to, side: d.side, t: 0, switched: false, fromX: d.x}; g.events.push({type: 'door', phase: 'open', x: d.x, side: d.side, id}); }
+function doorStep(g, dt, inputs) {
+  const D = g.door; D.t += dt; const A = AREAS[g.area];
+  const inFade = DOOR_IN, total = DOOR_IN + DOOR_DARK + DOOR_OUT;
+  if (!D.switched) {
+    g.players.forEach((p, i) => {   // each walks to the door and in: x to the door, z to the wall
+      if (p.state === 'ko') return;
+      const dx = D.fromX - p.x, v = Math.max(-2.6, Math.min(2.6, dx * 4)); p.face = D.side; p.vx = Math.abs(dx) > 0.05 ? v : 0; p.vz = (0.35 - p.z) * 2.2; if (p.state !== 'walk') set(p, 'walk');
+      p.x += p.vx * dt; p.z += p.vz * dt; p.inv = Math.max(p.inv, 0.5);
+    });
+    if (D.t >= DOOR_IN + DOOR_DARK * 0.5) {   // in the dark: the next street
+      D.switched = true; const dir = D.side;
+      enterArea(g, D.to, dir > 0 ? doorX(D.to, -1) : doorX(D.to, 1));
+      g.players.forEach((p, i) => { p.z = 0.35; p.face = dir; if (p.state !== 'ko') { set(p, 'walk'); } p.x += dir * i * 0.8; });
+      g.events.push({type: 'door', phase: 'out', x: doorX(D.to, dir > 0 ? -1 : 1), side: -D.side});
+    }
+  } else {
+    g.players.forEach((p) => { if (p.state === 'ko') return; p.vx = D.side * 1.8; p.vz = (2.2 - p.z) * 2.5; p.x += p.vx * dt; p.z += p.vz * dt; p.face = D.side; p.inv = Math.max(p.inv, 0.5); if (p.state !== 'walk') set(p, 'walk'); });
+  }
+  if (D.t >= total) { g.players.forEach((p) => { if (p.state !== 'ko') { p.vx = p.vz = 0; set(p, 'idle'); } }); g.door = null; }
+}
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
 export function saveData(g) {
@@ -1002,6 +1029,7 @@ export function step(g, dt, inputs) {
   }
   const real = dt; let hdt = dt, wdt = dt;
   if (g.zone) { wdt = dt * 0.25; hdt = dt * 0.7; g.zone.left -= real; g.zone.age = (g.zone.age || 0) + real; if (g.zone.age >= 9) g.zone.left = 0; }   // at most 9 s real time, however many new strikes   // THE ZONE: the world at a quarter speed, Suds at 0.7: faster than all of them
+  if (g.door) { g.dtLast = dt; g.t += dt; doorStep(g, dt, inputs); for (const f of g.fighters) if (f.team === 1) { f.vx = f.vz = 0; } return g; }
   g.dtLast = dt; g.t += dt;
   g.players.forEach((p, i) => {
     const inp = inputs[i] || NO_INPUT;
@@ -1036,17 +1064,17 @@ export function step(g, dt, inputs) {
   if (g.players.every((p) => p.state === 'ko' || p.away) && g.players.some((p) => p.state === 'ko')) {
     if (Math.min(...g.players.filter((p) => !p.away).map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }
   }
-  // walking off the end of the street takes everyone to the next one
+  // walking into a door takes everyone to the next street
   const A = AREAS[g.area];
   const up = g.players.filter((p) => p.state !== 'ko');
-  const busy = g.bossOut && g.fighters.some((f) => KINDS[f.kind].boss && f.state !== 'ko');
-  if (up.length && !busy) {
-    const lead = up.find((p) => p.x >= A.length - 0.75 && (inputs[p.player]?.x || 0) > 0.3);
-    const back = up.find((p) => p.x <= 0.75 && (inputs[p.player]?.x || 0) < -0.3);
-    if (lead && A.right) {
-      if (areaOpen(g, A.right)) enterArea(g, A.right, 2);
-      else if (!g.lockedSaid || g.t - g.lockedSaid > 3) { g.lockedSaid = g.t; g.events.push({type: 'locked', id: A.right}); }
-    } else if (back && A.left) enterArea(g, A.left, AREAS[A.left].length - 2);
+  if (up.length && !g.door) {
+    for (const d of doorsOf(g.area)) {
+      const lead = up.find((p) => (d.side > 0 ? p.x >= d.x - 0.7 : p.x <= d.x + 0.7) && (inputs[p.player]?.x || 0) * d.side > 0.3);
+      if (!lead) continue;
+      if (!areaOpen(g, d.to)) { if (!g.lockedSaid || g.t - g.lockedSaid > 3) { g.lockedSaid = g.t; g.events.push({type: 'locked', id: d.to}); } }
+      else if (doorShut(g, d)) { if (!g.shutSaid || g.t - g.shutSaid > 1.5) { g.shutSaid = g.t; g.events.push({type: 'shutter', x: d.x, side: d.side, rattle: true}); } }
+      else startDoor(g, g.area, d);
+    }
   }
   return g;
 }

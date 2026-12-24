@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, maxHp} from './core.js';
+import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, maxHp, doorsOf, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
@@ -425,6 +425,24 @@ function neonSign(text, color, x) {
   g.add(sign, pool);
   return g;
 }
+// A DOOR to the next street: a frame in the wall, a dark opening, a steel shutter that rattles up when the street is won, the next place's name on a sign, a light, and an arrow when it is open.
+function makeDoor(d) {
+  const grp = new T.Group(), W = 1.7, H = 2.35, z = -0.36, col = 0x22e4ff;
+  const dark = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({color: 0x050508, toneMapped: false})); dark.position.set(0, H / 2, z);
+  const frame = (w, h, x, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({color: 0x2a2630, toneMapped: false})); m.position.set(x, y, z + 0.01); return m; };
+  const lit = new T.Mesh(new T.PlaneGeometry(W, 0.1), new T.MeshBasicMaterial({color: col, toneMapped: false})); lit.position.set(0, H + 0.02, z + 0.02);
+  const stripes = canvasTexture(64, 128, (c, w, h) => { c.fillStyle = '#6b6f7a'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { c.fillStyle = y % 16 ? '#4f535d' : '#868b97'; c.fillRect(0, y, w, 5); } });
+  stripes.wrapS = stripes.wrapT = T.RepeatWrapping; stripes.repeat.set(1, 1);
+  const shutterGeo = new T.PlaneGeometry(W - 0.1, H - 0.05); shutterGeo.translate(0, -(H - 0.05) / 2, 0);
+  const shutter = new T.Mesh(shutterGeo, new T.MeshBasicMaterial({map: stripes, toneMapped: false})); shutter.position.set(0, H, z + 0.03);
+  const halo = new T.Mesh(new T.PlaneGeometry(3.2, 3.4), new T.MeshBasicMaterial({map: puff(), color: col, transparent: true, opacity: 0.25, depthWrite: false, blending: T.AdditiveBlending})); halo.position.set(0, H * 0.6, z + 0.05);
+  const arrow = new T.Mesh(new T.PlaneGeometry(0.7, 0.5), new T.MeshBasicMaterial({map: canvasTexture(128, 96, (c, w, h) => { c.fillStyle = '#7dffb0'; c.shadowColor = '#7dffb0'; c.shadowBlur = 12; c.beginPath(); c.moveTo(14, 26); c.lineTo(70, 26); c.lineTo(70, 8); c.lineTo(114, 48); c.lineTo(70, 88); c.lineTo(70, 70); c.lineTo(14, 70); c.closePath(); c.fill(); }), transparent: true, depthWrite: false, toneMapped: false}));
+  arrow.position.set(0, H + 0.55, z + 0.05); arrow.scale.x = d.side > 0 ? 1 : -1;
+  grp.add(dark, frame(0.12, H + 0.1, -W / 2 - 0.06, H / 2), frame(0.12, H + 0.1, W / 2 + 0.06, H / 2), frame(W + 0.3, 0.14, 0, H + 0.1), shutter, lit, halo, arrow);
+  const sign = neonSign(AREAS[d.to].name.toUpperCase(), col, 0); sign.children[0].position.set(0, H + 0.95, -0.37); sign.children[0].scale.set(0.8, 0.8, 1); sign.children[0].userData.isSign = false; grp.add(sign);
+  grp.position.x = d.x; grp.userData = {shutter, arrow, halo, open: 0, d, shake: 0, baseX: d.x, H};
+  return grp;
+}
 const black = new T.MeshBasicMaterial({color: 0x000000, toneMapped: false});
 // a strip of `map` mirrored over its own edge at height `edge`, going `dir` (1 up, -1 down) for `h` metres and fading to black
 function fadeOut(map, W, x, edge, h, dir, v0, v1) {
@@ -770,7 +788,8 @@ export class View {
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
-    { const moving = new Set(this.area.group.userData.cloth || []); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
+    this.doors = doorsOf(id).map((d) => { const m = makeDoor(d); this.area.group.add(m); return m; });
+    { const moving = new Set((this.area.group.userData.cloth || []).concat(this.doors, this.doors.flatMap((m) => [m.userData.shutter, m.userData.arrow, m.userData.halo]))); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
     document.body.style.setProperty('--sky1', this.area.sky[0]); document.body.style.setProperty('--sky2', this.area.sky[1]);
     this.scene.background = canvasTexture(4, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, this.area.sky[0]); gr.addColorStop(0.62, this.area.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     this.camX = null;
@@ -864,6 +883,7 @@ export class View {
       if (e.type === 'hit' && g.zone) this.splash(e);   // every blow in the zone: a water sheet from the contact point in the blow's direction, a thin shock line, drops hanging in the air
       if (e.type === 'ring') this.ring(e.x, 1.1, e.z, 0xcfefff, 0.6);
       /* dash: no drawn line, he just slides */
+      if (e.type === 'shutter') { const m = (this.doors || []).find((q) => q.userData.d.side === e.side); if (m) m.userData.shake = 0.4; }
       if (e.type === 'zone') { this.shake = 0.25; }
       if (e.type === 'break') { if (props?.[e.kind]) this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.2}); else if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
@@ -912,7 +932,7 @@ export class View {
       if (gc) p.gangU.value.set(...gc.jacket, 0.4); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 0.4);   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
       for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc ? gc.rim[0] : 0), lift + fl * 0.12 + (gc ? gc.rim[1] : 0), lift * 1.2 + zg + fl * 0.1 + (gc ? gc.rim[2] : 0));
-      p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
+      p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(g.door && f.player >= 0 && !g.door.switched && g.door.t > DOOR_IN * 0.7);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
       if (f.team === 0 && f.inv > 0 && f.state !== 'getup') { const pu = 0.18 * (0.5 + 0.5 * Math.sin(time * 22)); for (const m of p.mats) m.emissive?.setRGB(lift + pu, lift + pu, lift * 1.2 + pu); }
     }
     for (const [id, p] of this.puppets) if (!seen.has(id)) { dropPuppet(this.scene, p); this.puppets.delete(id); }
@@ -1092,6 +1112,11 @@ export class View {
       }
     }
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
+    for (const m of this.doors || []) {   // the shutter goes up when the street is won, the arrow shows; a push against a shut one rattles it
+      const u = m.userData, shut = doorShut(g, u.d), want = shut ? 0 : 1; u.open = damp(u.open, want, shut ? 6 : 2.2, dt);
+      u.shutter.scale.y = Math.max(0.04, 1 - u.open); u.shutter.visible = u.open < 0.97; u.arrow.visible = !shut; u.arrow.position.x = Math.sin(time * 5) * 0.12 * u.d.side; u.halo.material.opacity = shut ? 0.12 : 0.3 + 0.08 * Math.sin(time * 4);
+      u.shake = Math.max(0, u.shake - dt); m.position.x = u.baseX + (u.shake > 0 ? Math.sin(time * 70) * 0.04 * u.shake / 0.4 : 0);
+    }
     this.signTick = (this.signTick || 0) + 1;
     if (this.signTick % 3 === 0) for (const sg of this.signs) {   // wall signs fade under the HUD (RJ 12-23: NANA BEA'S lay over the SUDS name and bar)
       this.v.setFromMatrixPosition(sg.matrixWorld).project(this.cam);
