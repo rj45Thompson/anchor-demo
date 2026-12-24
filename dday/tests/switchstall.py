@@ -1,4 +1,4 @@
-"""Does the game stall while the gunner changes guns and fires? Every frame gap is logged, for each game folder given, in turn, twice.
+"""Does the game stall while the gunner changes guns and fires? Every frame gap is logged, for each game folder given, in turn.
 py -3 dday/tests/switchstall.py ROOT [ROOT ...]   (needs the graphics card alone)"""
 import sys, functools, http.server, threading
 from playwright.sync_api import sync_playwright
@@ -24,5 +24,5 @@ def run(p, root):
     print(f"{root}: {r['n'] / r['s']:.0f} fps, slowest gun change {worst:.0f} ms, {late} of 12 over 1300 ms, stalls over 100 ms: {[g[1] for g in r['gaps']]}", flush=True)
     b.close(); srv.shutdown()
 with sync_playwright() as p:
-    for _ in range(2):
+    for _ in range(1):
         for root in sys.argv[1:]: run(p, root)

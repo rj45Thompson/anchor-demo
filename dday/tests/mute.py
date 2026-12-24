@@ -1,5 +1,5 @@
 """Sound off means silence at the page's real outputs: every node that reaches a speaker, and every film element, is measured while the game is played on after pause > Sound off > Resume.
-py -3 dday/tests/mute.py [rounds]"""
+py -3 dday/tests/mute.py [rounds] [sideways|upright]"""
 import sys, functools, http.server, threading, pathlib
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]; N = int(sys.argv[1]) if len(sys.argv) > 1 else 5
@@ -23,7 +23,7 @@ def listen(pg, s):
     return m, films
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
-    for W, H in ((915, 412), (412, 915)):
+    for W, H in [f for f in ((915, 412), (412, 915)) if len(sys.argv) < 3 or sys.argv[2] == ("upright" if f[1] > f[0] else "sideways")]:
         ctx = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True); ctx.add_init_script(HOOK)
         pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(800)
         pg.tap('#go'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000)
