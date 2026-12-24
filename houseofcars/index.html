@@ -11,6 +11,7 @@
 <script>if (new URLSearchParams(location.search).get('drag') === 'only') {
   // 12-23: the strip's own models are asked for now, with the page's scripts, not after the strip is built (app.js asks for the same URLs later and gets these)
   // the module graph's later levels (three.webgpu.js imports three.core.js and the rest only once it has arrived) fetched at the start too
+  if (/[?&]clean\b/.test(location.search)) document.documentElement.classList.add('clean');   // ?clean: nothing but the strip (filming): see the rules under html.clean
   var NIGHT_DEFAULT = false;   // true: the strip opens after dark unless the address says ?day (night.js reads the class)
   var night = /[?&]night\b/.test(location.search) || (NIGHT_DEFAULT && !/[?&]day\b/.test(location.search)); if (night) document.documentElement.classList.add('nightlook');
   // the loading screen shows the finished picture: the staged strip (no HUD) with the car you drive, in the shape of your screen; one small file, asked for FIRST and with high priority
@@ -39,12 +40,12 @@
     function view() { var c = document.getElementById('lpcol'); if (!c) return shownLive; try { var m = new DOMMatrix(getComputedStyle(c).transform); var fs = parseFloat(getComputedStyle(c).fontSize) || 1; return Math.max(0, Math.min(100, Math.round(-m.m42 / fs))); } catch (e) { return shownLive; } }
     function render() {
       var s = 0, k; for (k in W) s += W[k] * Math.min(1, F[k]);
-      var p = Math.floor(100 * s / TOT); if (!finished && p > 99) p = 99; if (finished) p = 100;
+      var p = Math.floor(100 * s / TOT); if (!finished && p > 98) p = 98; if (finished) p = 100;
       if (p > shown) shown = p;
       var now = Date.now(); samples.push([now, shown]); while (samples.length > 2 && now - samples[0][0] > 4000) samples.shift();
       var c = document.getElementById('lpcol'), bar = document.querySelector('#bar i'); if (!c) return;
       var r = Math.max(1.2, (shown - samples[0][1]) / Math.max(0.5, (now - samples[0][0]) / 1000));   // %/s the truth has had lately
-      var cur = view(), tgt = finished ? 100 : Math.min(99, Math.round(shown + 5 * r)), speed = Math.max(r, (shown - cur) / 0.4);
+      var cur = view(), tgt = finished ? 100 : Math.min(98, Math.round(shown + 5 * r)), speed = Math.max(r, (shown - cur) / 0.4);
       if (tgt <= cur && !finished) return;
       var d = Math.max(0.2, (tgt - cur) / speed); shownLive = tgt;
       c.style.transition = 'transform ' + d.toFixed(2) + 's steps(' + Math.max(1, Math.round(tgt - cur)) + ',end)'; c.style.transform = 'translateY(-' + tgt + 'em)';   /* whole numbers: it steps from one to the next, never half way between two */
@@ -536,6 +537,10 @@ button,.pill{white-space:nowrap}
 @media (max-width:720px){header #mute{display:inline-block}}
 
 .soon{display:inline-block;margin:6px 0;padding:6px 12px;border-radius:8px;background:rgba(242,88,39,.18);border:1px solid var(--accent);color:#fff;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12.5px}   /* UC-26 */
+/* ?clean=1 (the film crew): no buttons, no HUD, no hint plates; the loading number and the picture stay, the strip starts a run by itself and goes on racing (app.js CLEAN) */
+html.clean body>*:not(#race):not(#loading):not(canvas):not(script):not(style):not(link){display:none!important}
+html.clean #race>*:not(canvas),html.clean #drag,html.clean #dtouch,html.clean #dstart,html.clean #dslip,html.clean #dpanel,html.clean #dleds,html.clean #dtree,html.clean #dtimes,html.clean #dgear,html.clean #auto,html.clean #fsBack,html.clean #fsTab,html.clean #dnos,html.clean #ggarage,html.clean #hud-speed,html.clean #dsay,html.clean #dcluster,html.clean #dfin,html.clean #dftue,html.clean #dkeys{display:none!important}
+html.clean #loading #lt{display:none}
 /* ?drag=only&night: the loading screen is the finished picture (--still, set at the top of this page) with the bar low in it */
 html.hasstill #loading{background:#04050c var(--still) center/cover no-repeat}
 html.hasstill #loading::before{background:linear-gradient(180deg,rgba(2,3,10,.5),transparent 22%,transparent 62%,rgba(2,3,10,.82))}
@@ -722,7 +727,7 @@ body:has(#dstart:not([hidden])) #dtimes{display:none!important}
 #dpanel{background:rgba(10,12,16,.92)!important;padding:8px 12px!important;border-radius:8px!important;color:#fff!important}
 body:has(#dstart:not([hidden])) #dpanel{display:none!important}
 @media (max-height:500px) and (orientation:landscape){#dsay{top:6px!important;right:44px!important;max-width:30vw!important;font-size:10.5px!important;padding:4px 8px!important}}
-@media (orientation:portrait){#dstart{top:30%!important}}
+@media (orientation:portrait){#dstart{top:50%!important}}   /* 12-24: on the road, not in the sky */
 #dtestb{top:auto!important;bottom:6px!important;font-size:10px!important;padding:3px 10px!important}
 @media (max-height:500px) and (orientation:landscape){#dsay{top:auto!important;bottom:48px!important;right:138px!important;left:auto!important;max-width:26vw!important}}
 @media (orientation:portrait){#dsay{top:150px!important;bottom:auto!important;right:12px!important;left:auto!important;transform:none!important;width:210px!important;max-width:58vw!important}}

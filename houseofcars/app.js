@@ -113,7 +113,7 @@ const fetchBin = (f) => {
   return binCache.get(f).then((b) => b.slice(0));
 };
 const canvas = $('view');
-const ONLY = dragOnly(location.search);             // ?drag=only: no lot is built; the strip opens at the end of this file
+const ONLY = dragOnly(location.search), CLEAN = /[?&]clean\b/.test(location.search);   // ?clean: for filming             // ?drag=only: no lot is built; the strip opens at the end of this file
 const probeFile = ONLY.on && NIGHT_ON ? fetchProbeFile('data/night_probe.bin.gz') : null;   // 12-23 round 2: the night probe, baked (night.js; tools/bake_probe.mjs), asked for with the page. The DAY sky's probe is built as before: baked it saved nothing (see dragrace/LOAD_ROUND2.md)
 // a file the page cannot open without, still missing after its retries: said, with Try again, never the loading screen for ever
 let lotIsOpen = false;
@@ -1771,8 +1771,8 @@ async function buildDragStrip(scene) {
   bar.position.set(Q, 6.6, 0); bar.userData.late = true; g.add(bar);
   for (const [x, label] of [[Drag.MARKS.sixty, '60 FT'], [Drag.MARKS.eighth, '1/8 MILE'], [Q - 0.5, '1/4 MILE']]) {
     post(x, W / 2 + 2.2, 2.6);
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), new THREE.MeshBasicNodeMaterial({ map: dragBoard(label, 512, 176, '#f4f4f4', '#0a0a0a'), side: THREE.DoubleSide }));
-    b.position.set(x, 2.8, W / 2 + 2.2); b.rotation.y = -Math.PI / 2; b.userData.late = x > 150; g.add(b);
+    const bm = new THREE.MeshBasicNodeMaterial({ map: dragBoard(label, 512, 176, '#f4f4f4', '#0a0a0a') });   // 12-24: one plane for each side, each readable (a double-sided plane showed the back mirrored)
+    for (const [ry, dz] of [[-Math.PI / 2, 0], [Math.PI / 2, 0.02]]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), bm); b.position.set(x, 2.8, W / 2 + 2.2 + dz); b.rotation.y = ry; b.userData.late = x > 150; g.add(b); }
   }
   LPs('strip', 0.45); await nextFrame();
   // UC-35.5 walls along both sides and light poles outside them, so the speed shows as things flashing past (drag_cam.js STRIP;
@@ -1798,11 +1798,11 @@ async function buildDragStrip(scene) {
   LPs('strip', 0.6); await nextFrame();   // the loading number: a frame to draw it between the strip's big sections
   const lateMats = new Set(), hadBefore = new Set(); g.traverse((o) => hadBefore.add(o));
   const crowdKit = buildStands(THREE, g, { poleY: STRIP.pole_y_m, phone: LO_CARS, figures: true });
-  g.traverse((o) => { if (o.isMesh && !hadBefore.has(o)) for (const m of [].concat(o.material)) lateMats.add(m); });   // the stands' materials: late (warmSplit)
+  g.traverse((o) => { if ((o.isMesh || o.isPoints) && !hadBefore.has(o)) for (const m of [].concat(o.material)) lateMats.add(m); });   // the stands' materials: late (warmSplit)
   const pFigs = import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => crowdKit.loadFigures(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), new URL('../swarmbreak/models/', import.meta.url).href)).then((k) => { if (k) k.forEach((m) => { m.userData.fig = true; m.userData.late = true; if (NIGHT_ON) for (const mt of [].concat(m.material)) if (mt.map && !mt.emissiveMap) { mt.emissiveMap = mt.map; mt.emissive.setScalar(0.5); } }); }).catch((e) => console.warn('drag: the crowd figures did not load', e));   // 12-23: stands with a crowd and phone flashes on both sides, outside the poles
   window.HOC.crowd = crowdKit;
   LPs('strip', 0.8); await nextFrame();   // the loading number: a frame to draw it between the strip's big sections
-  if (NIGHT_ON) { trackView.scene.userData.carLight = carLight(THREE, trackView.scene); nightStands(THREE, [...lateMats]); const gl = []; for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) gl.push([i * STRIP.pole_every_m, STRIP.pole_h_m - 0.2, side * (STRIP.pole_y_m - 0.7)]); nightGlow(THREE, g, gl, 0xffe2b0, 6); }   // ?night: pools and streaks of lamp light on the wet road
+  if (NIGHT_ON) { trackView.scene.userData.carLight = carLight(THREE, trackView.scene); nightStands(THREE, [...lateMats]); const gl = []; for (let i = 0; i < nPoles; i++) for (const side of [-1, 1]) gl.push([i * STRIP.pole_every_m, STRIP.pole_h_m - 0.2, side * (STRIP.pole_y_m - 0.7)]); nightGlow(THREE, g, gl, 0xffe2b0, 6).userData.late = true; }   // ?night: pools and streaks of lamp light on the wet road
   // the tree: a post between the lanes behind the start line; each lamp an unlit and a lit material, swapped by the run
   const tree = new THREE.Group(); tree.position.set(5, 0, 0); g.add(tree);          // just past the start line, facing the cars, as on a strip
   const pole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.4, 0.5), mat(0x15171a, 0.6)); pole.position.y = 1.7; tree.add(pole);
@@ -1944,14 +1944,19 @@ async function startDragRun(entry, o = {}) {
   await trackP; mark('drag: track ready');
   LPstart('strip'); if (!dragView) dragView = await buildDragStrip(trackView.scene); LPs('strip', 1);
   mark('drag: strip built');
-  if (NIGHT_ON) {   // ?night: the wet black mirror; the lamps' and the tree's reflections are in the road's own shader (night.js nightRoad)
+  if (NIGHT_ON && !dragView.night) {   // ?night (once per strip): the wet black mirror; the lamps' and the tree's reflections are in the road's own shader (night.js nightRoad)
     const lamps = nightLamps(THREE, [['prestage', 3.5, '#ffd27a'], ['stage', 3.3, '#ffd27a'], ['a1', 2.9, '#ffb020'], ['a2', 2.5, '#ffb020'], ['a3', 2.1, '#ffb020'], ['green', 1.6, '#3dff7a'], ['red', 1.15, '#ff3b30']].map(([name, y, color]) => ({ name, y, color })));
     dragView.night = lamps;
-    trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) {
-      m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.5); m.envMapIntensity = 1.6;
-      if (m.name === 'strip-pad') { o.visible = false; return; }   // the lighter launch pad is not drawn at night: one road material to build (4 s of node build at CPU x4 each), one draw less
-      nightRoad(THREE, m, { every: STRIP.pole_every_m, poleY: STRIP.pole_y_m, headY: STRIP.pole_h_m - 0.1, headIn: 0.7, lamps, treeX: 4.86, finishX: Drag.MARKS.quarter, stands: { y: 1.8, z: STRIP.pole_y_m + 6 } });
-    } });
+    const roads = []; trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) roads.push(o); });
+    for (const o of roads) {
+      const m = o.material; m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.5); m.envMapIntensity = 1.6;
+      if (m.name === 'strip-pad') { o.visible = false; continue; }   // the lighter launch pad is not drawn at night: one road material to build (4 s of node build at CPU x4 each), one draw less
+      // the road of the first picture is the plain wet black one; the lamps', the tree's and the crowd's reflections are a second plane just above it (a heavy shader: 1.2 s of node build at CPU x4),
+      // built with the late pieces, once START is up
+      const wm = new THREE.MeshStandardNodeMaterial({ map: m.map, roughness: 0.1, metalness: 0.15 }); wm.color.copy(m.color);   // (not m.clone(): a node material's clone came back with roughness 1 and no map: a lilac matte road)
+      const wet = new THREE.Mesh(o.geometry, wm); wet.material.name = 'strip-asphalt-wet'; wet.rotation.copy(o.rotation); wet.position.copy(o.position); wet.position.y += 0.003; wet.receiveShadow = true; wet.userData.late = true; o.parent.add(wet);
+      nightRoad(THREE, wet.material, { every: STRIP.pole_every_m, poleY: STRIP.pole_y_m, headY: STRIP.pole_h_m - 0.1, headIn: 0.7, lamps, treeX: 4.86, finishX: Drag.MARKS.quarter, stands: { y: 1.8, z: STRIP.pole_y_m + 6 } });
+    }
   }
   window.HOC.dragView = dragView;                                       // UC-44.4 the page check: the smoke pool, the tree's glows
   window.HOC.track = trackView;
@@ -1963,8 +1968,8 @@ async function startDragRun(entry, o = {}) {
   trackView.scene.add(car.group);
   car.group.matrixAutoUpdate = false;
   if (garaged) {   // 12-24: what the upgrades look like on the car (dragrace/upgrade_marks.js)
-    const wp = carJson.wheels.map((x) => { const b = x.bone_location.value; return { x: b[0] / 100, y: b[2] / 100, z: b[1] / 100, r: x.setup.wheel_radius.value / 100 }; });
-    addUpgradeMarks(THREE, car.group, carJson.bounds_cm.value, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name), wp);
+    const wb = carJson.wheels.map((x) => x.bone_location.value), wi = { key: entry.name, cx: wb.reduce((a, p) => a + p[0], 0) / wb.length / 100, ground: Math.min(...carJson.wheels.map((x, i) => wb[i][2] - x.setup.wheel_radius.value)) / 100 };
+    car.marks = addUpgradeMarks(THREE, car.group, carJson.bounds_cm.value, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name), wi);
   }
   if (NIGHT_ON) nightCar(THREE, car.group, carJson.bounds_cm.value, entry.name);   // the car in the dark: gunmetal paint, lit tail lights
   mark('drag: car body and files'); LPs('car', 1);
@@ -2024,7 +2029,7 @@ async function startDragRun(entry, o = {}) {
   let lateGo; const goLate = new Promise((res) => { lateGo = res; });
   const warmNow = (go, only = null) => warmSplit(trackView.scene, () => { race.post.render(); if (!SHORT_SCREEN.matches) tyreWarm(race.camera); },   // a phone on its side has no tyre camera (tyreOpen), so its pass is not warmed: 6.4 s of warm-up became 3.3 s (MEASURED 12-22, ?notyre A/B, real GPU)
     () => { if (!SHORT_SCREEN.matches) tyreWarm(race.camera); }, 'strip', (m) => !isLate(m), go, canStep,
-    (i, n, last) => LPs('warm', last ? 0.97 : 0.9 * i / n), only);   // the loading number
+    (i, n, last) => LPs('warm', last ? 0.93 : 0.85 * i / n), only);   // the loading number
   let W, W1 = null, w1go;
   LPstart('warm');
   if (!dragView.warmedOnce) {
@@ -2046,6 +2051,7 @@ async function startDragRun(entry, o = {}) {
   window.HOC.state = race;
   mode = 'drag';
   $('showroom').style.display = 'none'; $('race').style.display = 'block'; document.body.classList.add('inrun'); mark('INRUN');
+  if (CLEAN) setTimeout(() => { if (race && race.kind === 'drag' && !race.run.done) window.HOC.dragBot(); }, 900);   // ?clean: the house driver runs it
   if (!o.online) setTimeout(() => autoLobby().catch((e) => reportError(e)), LOBBY_DELAY_MS);   // UC-53.1 once the strip is up (mode drag), after its first frames
   { const late = Promise.all([W.allDone, W1 ? W1.allDone : null]).catch((e) => reportError(e)).finally(() => { if (dragView.lateWarm === late) dragView.lateWarm = null; }); dragView.lateWarm = late; lateGo(); }   // the late pieces, now the loop draws the strip
 }
@@ -2482,6 +2488,7 @@ function tickDrag(dt) {
   r.car.group.matrix.fromArray(threeMatrixFromAxes([X, Y, Z], [1, 1, 1], v.pos));
   r.car.wheels.forEach((w, i) => { if (w) { const ws = v.wheels[i]; poseWheel(w, ws.steerDeg, ws.spinRad, ws.suspensionOffsetCm); } });
   if (r.car.skin) { skinFeel(r.car.skin, v, dt, performance.now() / 1000); skinWheelFx(r, v, dt); }
+  if (r.car.marks && r.car.marks.userData.tick) r.car.marks.userData.tick(dt, Math.abs(v.forwardSpeedCmS) / 100);   // the sidewall dashes turn at the road's speed
   if (r.opp) { placeOpponent(r); rivalTalk(r); }                         // UC-38
   if (r.online && online) online.sendPose({ t: run.t, pos: v.pos, axes: [0, 1, 2].map((j) => [v.rot[0][j], v.rot[1][j], v.rot[2][j]]), w: v.wheels.map((ws) => [ws.steerDeg, ws.spinRad, ws.suspensionOffsetCm]) });   // UC-42.4 (20 a second at most, online.js)
   if (!$('dkeys').hidden && r.armed && r.run.t > 3 && !r.coach) $('dkeys').hidden = true;   // UC-34.1d the controls go 3 s after START (UC-51.1 the coach keeps the line)
@@ -3059,6 +3066,7 @@ function showDragSlip(r) {
     fitHTML(r) +
     sellHTML(r, s) + '</div>';
   $('dslip').hidden = false; $('dslip').scrollTop = 0;   // each slip opens at its verdict
+  if (CLEAN) setTimeout(() => dragRerun(), 2200);          // ?clean: and again
   tapOn($('drerun'), dragRerun);
   tapOn($('dmore'), () => { const more = $('dmoreb'), open = more.hidden; more.hidden = !open; $('dmore').textContent = open ? 'HIDE DETAILS' : 'DETAILS'; $('dmore').setAttribute('aria-expanded', String(open)); if (open) more.scrollIntoView({ block: 'nearest' }); });   // 12-23 the result is the verdict, the cash and one tip; the rest is here
   if ($('dlot')) $('dlot').onclick = () => backToShowroom();

@@ -51,19 +51,25 @@ function moonTexture(THREE) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// 12-24 the sky is a PAINTED picture, two meshes (lobby: "first only road, your car, the tree and a painted sky picture"): the dome carries the gradient, the stars and the moon in one
+// canvas; the skyline is one ring. It was seven meshes and five materials (dome, stars, moon, two rings), all built before the first picture
+function paintedSky(THREE) {
+  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = rnd(5);
+  const gr = g.createLinearGradient(0, 0, 0, H);                      // the top row is the zenith, the middle the horizon
+  gr.addColorStop(0, '#02040c'); gr.addColorStop(0.28, '#050a1e'); gr.addColorStop(0.40, '#141238'); gr.addColorStop(0.46, '#3a2257'); gr.addColorStop(0.495, '#8a3b6c'); gr.addColorStop(0.505, '#2a1030'); gr.addColorStop(0.6, '#07060f'); gr.addColorStop(1, '#030308');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 520; i++) { const el = (6 + r() * r() * 84) * Math.PI / 180, y = H / 2 - (el / Math.PI) * H, x = r() * W, a = 0.35 + r() * 0.6; g.fillStyle = 'rgba(223,232,255,' + a.toFixed(2) + ')'; g.fillRect(x, y, r() < 0.12 ? 2 : 1, r() < 0.12 ? 2 : 1); }   // the stars
+  const d = [2300, 800, -820], th = Math.acos(d[1] / Math.hypot(...d)), mu = ((Math.atan2(d[2], -d[0]) / (2 * Math.PI)) + 1) % 1, mx = mu * W, my = (th / Math.PI) * H;   // where the dome's uv puts the moon's direction
+  const halo = g.createRadialGradient(mx, my, 3, mx, my, 70); halo.addColorStop(0, 'rgba(210,225,255,.6)'); halo.addColorStop(0.3, 'rgba(150,175,255,.2)'); halo.addColorStop(1, 'rgba(120,140,255,0)'); g.fillStyle = halo; g.fillRect(mx - 70, my - 70, 140, 140);
+  g.fillStyle = '#eef3ff'; g.beginPath(); g.arc(mx, my, 9, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 export function nightSky(THREE, scene) {
   const grp = new THREE.Group(); grp.name = 'night-sky';
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 16), new THREE.MeshBasicNodeMaterial({ map: skyGradient(THREE), side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = -3; dome.frustumCulled = false; grp.add(dome);
-  const r = rnd(5), pos = [];
-  for (let i = 0; i < 420; i++) { const az = r() * Math.PI * 2, el = (6 + r() * r() * 84) * Math.PI / 180, R = 2500; pos.push(Math.cos(az) * Math.cos(el) * R, Math.sin(el) * R, Math.sin(az) * Math.cos(el) * R); }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xdfe8ff, size: 10, transparent: true, opacity: 0.8, depthWrite: false, fog: false })); stars.renderOrder = -2; stars.frustumCulled = false; grp.add(stars);
-  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTexture(THREE), transparent: true, depthWrite: false, fog: false })); moon.position.set(2300, 800, -820); moon.scale.set(380, 380, 1); moon.renderOrder = -2; grp.add(moon);
-  for (const [R, H, seed, far, y] of [[2000, 420, 23, true, 150], [1500, 520, 11, false, 120]]) {
-    const t = skylineTexture(THREE, seed, far); t.repeat.set(far ? 3 : 2, 1);
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 48, 1, true), new THREE.MeshBasicNodeMaterial({ map: t, transparent: true, side: THREE.BackSide, fog: false, depthWrite: false, color: new THREE.Color(far ? 1 : 1.5, far ? 1 : 1.5, far ? 1 : 1.5) }));
-    ring.position.y = y; ring.name = far ? 'night-city-far' : 'night-city'; ring.renderOrder = far ? -2 : -1; ring.frustumCulled = false; grp.add(ring);
-  }
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 16), new THREE.MeshBasicNodeMaterial({ map: paintedSky(THREE), side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = -3; dome.frustumCulled = false; grp.add(dome);
+  const t = skylineTexture(THREE, 11, false); t.repeat.set(2, 1);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1500, 1500, 520, 48, 1, true), new THREE.MeshBasicNodeMaterial({ map: t, transparent: true, side: THREE.BackSide, fog: false, depthWrite: false, color: new THREE.Color(1.5, 1.5, 1.5) }));
+  ring.position.y = 120; ring.name = 'night-city'; ring.renderOrder = -1; ring.frustumCulled = false; ring.userData.late = true; grp.add(ring);   // the city joins a moment after the first picture (the dome's glow stands behind it)
   scene.add(grp); return grp;
 }
 

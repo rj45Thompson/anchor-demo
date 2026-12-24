@@ -4,12 +4,19 @@
 //   turbo 1-2   a blue-lit ring round the scoop's mouth (the second one doubled)
 //   weight 1-3  carbon patches on the hood (one, two, and the roof)
 //   nitrous 1-2 blue bottles on the rear deck (one, two), their valves lit
-//   tyres 1-3   an orange ring of light round each wheel's rim (the grip that was bought)
-// car.group: the strip car's group (+x forward, +y up, as simBody builds it); B: carJson.bounds_cm.value ({ origin, box_extent } in cm); upg: the level of each upgrade.
+//   tyres 1-3   a wider slick on each wheel with a coloured sidewall line (orange, yellow, white: turning with the road speed) and a chrome, gold, gold-and-lit rim
+// car.group: the strip car's group (+x forward, +y up, as simBody builds it); B: carJson.bounds_cm.value ({ origin, box_extent } in cm); upg: the level of each upgrade;
+// wi: { key, cx, ground } the car's key, the wheels' mean x and the road's height in the group (m), as simBody has them: the wheel marks sit on the MODEL's wheels (measured on the meshes, WHEELS below), not on the sim's bones (which are not where the baked wheels are: the rear ring was cut in half)
 // Returns the Group of marks (already added), or null when the car has no upgrades.
-export function addUpgradeMarks(THREE, group, B, upg, wheelPivots = []) {
+// the baked wheels of each Tripo car in its mesh units (x forward, y up, z across; the model is 65534 units long and its lowest point is ymin): [centre x, centre y, radius, outer face z]
+const WHEELS = {
+  tripo_muscle: { ymin: -9937, w: [[-16670, -4520, 5300, 13073], [20000, -4620, 5250, 12925]] },
+  tripo_hotrod: { ymin: -14725, w: [[-21652, -6762, 7823, 16337], [25518, -7637, 6568, 15433]] },
+};
+const K = 1.33;   // the marks a third larger than first: the strip's cameras are far (lobby 12-24)
+export function addUpgradeMarks(THREE, group, B, upg, wi = null) {
   if (!upg || !['tyres', 'weight', 'engine', 'turbo', 'nitrous'].some((k) => upg[k])) return null;
-  const ex = B.box_extent[0] / 100, ey = B.box_extent[1] / 100, c = B.origin[0] / 100, L = 2 * ex;
+  const ex = B.box_extent[0] / 100, ey = B.box_extent[1] / 100, c = B.origin[0] / 100, L = 2 * ex, sc = L / 65534;
   group.updateMatrixWorld(true);
   const ray = new THREE.Raycaster(), meshes = [];
   group.traverse((o) => { if (o.isMesh && !(o.userData && o.userData.mark)) meshes.push(o); });
@@ -22,27 +29,38 @@ export function addUpgradeMarks(THREE, group, B, upg, wheelPivots = []) {
   const black = std(0x0b0b0d, 0.5, 0.1), chrome = std(0xd8dde2, 0.12, 1), carbon = std(0x141416, 0.28, 0.6), steel = std(0x9aa3ab, 0.25, 0.9);
   const e = upg.engine | 0, t = upg.turbo | 0, w = upg.weight | 0, n = upg.nitrous | 0, ty = upg.tyres | 0;
   if (hoodY !== null && (e || t)) {
-    const s = 0.78 + 0.16 * Math.max(e, 1);
+    const s = (0.78 + 0.16 * Math.max(e, 1)) * K;
     add(new THREE.Mesh(new THREE.BoxGeometry(0.62 * s, 0.13 * s, 0.4 * s), black), hoodX, hoodY + 0.06 * s, 0);                       // the scoop
     add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1 * s, 0.34 * s), chrome), hoodX + 0.31 * s, hoodY + 0.06 * s, 0);                 // its lip, nose end
-    if (e >= 2) for (const z of [-0.26, 0.26]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.26, 12), chrome), hoodX - 0.15, hoodY + 0.12, z * 1.1);   // two stacks
+    if (e >= 2) for (const z of [-0.26, 0.26]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.045 * K, 0.055 * K, 0.26 * K, 12), chrome), hoodX - 0.15, hoodY + 0.12 * K, z * 1.1 * K);   // two stacks
     if (e >= 3) {
-      const blower = add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.62, 18), chrome), hoodX - 0.02, hoodY + 0.2, 0); blower.rotation.x = Math.PI / 2; blower.rotation.z = Math.PI / 2;
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.34), black), hoodX - 0.02, hoodY + 0.4, 0);
+      const blower = add(new THREE.Mesh(new THREE.CylinderGeometry(0.16 * K, 0.16 * K, 0.62 * K, 18), chrome), hoodX - 0.02, hoodY + 0.2 * K, 0); blower.rotation.x = Math.PI / 2; blower.rotation.z = Math.PI / 2;
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.5 * K, 0.1 * K, 0.34 * K), black), hoodX - 0.02, hoodY + 0.4 * K, 0);
       for (const z of [-0.3, 0.3]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), steel), hoodX - 0.02, hoodY + 0.12, z);
     }
-    for (let i = 0; i < t; i++) { const r = add(new THREE.Mesh(new THREE.TorusGeometry(0.13 + 0.05 * i, 0.022, 10, 28), glow(0x3ab8ff, 3.2)), hoodX + 0.34 + 0.04 * i, hoodY + 0.07, 0); r.rotation.y = Math.PI / 2; }   // the turbo's blue ring
+    for (let i = 0; i < t; i++) { const r = add(new THREE.Mesh(new THREE.TorusGeometry((0.13 + 0.05 * i) * K, 0.022 * K, 10, 28), glow(0x3ab8ff, 3.2)), hoodX + 0.34 + 0.04 * i, hoodY + 0.07, 0); r.rotation.y = Math.PI / 2; }   // the turbo's blue ring
   }
   if (hoodY !== null && w) for (let i = 0; i < Math.min(w, 2); i++) {   // carbon patches either side of the scoop
     const x = c + 0.2 * L, z = i ? 0.46 : -0.46, y = top(x, z); if (y !== null) add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.36), carbon), x, y + 0.012, z);
   }
   if (w >= 3 && roofY !== null) add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.012, ey * 0.9), carbon), c - 0.05 * L, roofY + 0.012, 0);
   if (n && deckY !== null) for (let i = 0; i < n; i++) {
-    const z = (i ? 1 : -1) * 0.22, bottle = add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.5 + 0.1 * n, 16), std(0x1f6fd0, 0.25, 0.85)), deckX, deckY + 0.1, z * (n === 1 ? 0 : 1)); bottle.rotation.x = Math.PI / 2; bottle.rotation.z = Math.PI / 2;
-    add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), glow(0x6fd3ff, 3.5)), deckX + 0.28 + 0.05 * n, deckY + 0.1, z * (n === 1 ? 0 : 1));
+    const z = (i ? 1 : -1) * 0.22, bottle = add(new THREE.Mesh(new THREE.CylinderGeometry(0.075 * K, 0.075 * K, (0.5 + 0.1 * n) * K, 16), std(0x1f6fd0, 0.25, 0.85)), deckX, deckY + 0.1, z * (n === 1 ? 0 : 1)); bottle.rotation.x = Math.PI / 2; bottle.rotation.z = Math.PI / 2;
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.05 * K, 12, 8), glow(0x6fd3ff, 3.5)), deckX + 0.28 + 0.05 * n, deckY + 0.1, z * (n === 1 ? 0 : 1));
   }
-  if (ty) for (const p of wheelPivots) {   // a ring of light just outside each wheel: p = { x, y, z, r } in the car group (the wheel's centre and radius, m)
-    const ring = add(new THREE.Mesh(new THREE.TorusGeometry(p.r * 0.62, 0.012 + 0.006 * ty, 8, 36), glow(0xff8a2a, 1.4 + 0.5 * ty)), p.x, p.y, p.z + Math.sign(p.z || 1) * 0.2); ring.userData.wheelRing = true;
+  if (ty && wi && WHEELS[wi.key]) {   // a slick, a coloured sidewall line that turns, a rim: on each of the model's four wheels
+    const WH = WHEELS[wi.key], lineCol = [0xff7a1a, 0xffd23a, 0xfff3d0][ty - 1], rimMat = std(ty === 1 ? 0xdfe4e8 : 0xffc247, 0.18, 1), slick = std(0x0c0c0e, 0.85, 0), spinners = [];
+    for (const [xu, yu, ru, zu] of WH.w) for (const sd of [-1, 1]) {
+      const r = ru * sc, x = wi.cx + xu * sc, y = wi.ground + (yu - WH.ymin) * sc, zo = sd * zu * sc, wide = (0.5 + 0.12 * ty) * r;
+      const G = new THREE.Group(); G.position.set(x, y, zo); G.userData.mark = true; M.add(G);
+      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, wide, 28), slick); tyre.rotation.x = Math.PI / 2; tyre.position.z = -sd * wide * 0.42; tyre.userData.mark = true; G.add(tyre);   // the wider slick: stands a little proud of the baked tyre
+      const sp = new THREE.Group(); sp.position.z = sd * 0.02; sp.userData.mark = true; G.add(sp); spinners.push(sp);
+      const lineM = glow(lineCol, 1.5 + 0.4 * ty);
+      for (let k = 0; k < 10; k++) { const seg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.86, r * 0.026, 6, 10, Math.PI * 2 * 0.06), lineM); seg.rotation.z = k * Math.PI * 2 / 10; seg.userData.mark = true; sp.add(seg); }   // ten dashes: they show the turning
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.5, r * 0.06, 8, 32), rimMat); rim.position.z = sd * 0.03; rim.userData.mark = true; G.add(rim);
+      if (ty >= 3) { const lit = new THREE.Mesh(new THREE.TorusGeometry(r * 0.5, r * 0.018, 6, 32), glow(0xffe08a, 1.6)); lit.position.z = sd * 0.04; lit.userData.mark = true; G.add(lit); }   // softly lit rim
+    }
+    M.userData.tick = (dt, speed) => { const w = speed / (WH.w[0][2] * sc); for (const sp of spinners) sp.rotation.z -= w * dt; };   // the dashes go round at the road's speed
   }
   group.add(M);
   return M;

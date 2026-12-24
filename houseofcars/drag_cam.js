@@ -85,14 +85,15 @@ export function framing(dir, car, ctx) {
   const other = ctx.other && !upright ? checkedCar(ctx.other) : null;
   const w = other ? pairWeight(other.c[0] - c[0]) : 0, d = other ? w * (other.c[0] - c[0]) : 0;
   let eye, look, fill, lens = 8, mounted = false, fixed = false;
-  if (id === 'stage') {                                  // behind the car and between the lanes, down the strip: the car on the left,
+  if (id === 'stage' || (id === 'launch' && upright && ctx.other)) {   // 12-24 upright the launch stays on the stage's chase: the same distance behind the car as at the start (the head-on cut made the car tiny)
+    // behind the car and between the lanes, down the strip: the car on the left,
     eye = [c[0] - L / 2 - 850 - RACE.stage_back_cm * w + 300 * ease(t / 4), (ctx.laneY + 420) * (1 - w), 95];   // the tree on the
     const k = (ctx.aspect || 16 / 9) >= 1 ? 0.5 : 0.15;   // right; pushing in for 4 s. Raced: further back, on the centre line, both
     look = [c[0] + (TREE_X_CM - c[0]) * k, ctx.laneY * (1 - k) * (1 - w), 60];   // cars and the tree between them. Upright the
     fill = 0.3; lens = 64;                                                        // frame is narrow: it looks at the car, the tree beside it
     const other2 = ctx.other ? checkedCar(ctx.other) : null;
     if (upright && other2) {                               // 12-23 upright: both cars in the narrow picture: far back, higher, on the centre line, a wide lens
-      const u = Math.min(1, pairWeight(other2.c[0] - c[0]) * 2);
+      const u = 1;   // 12-24 upright it stays on the chase for the whole start and launch (it eased back to the far shot as the cars drew apart: the car went tiny)
       // 12-24 upright: close and low behind the visitor's car, a little toward the middle of the strip, looking down it past the car at the tree, the other car at the far side (the car was a fifth of the
       // width, the middle of the picture black road). The two lanes are 12 m apart: the car fills about 40 % of the width and the other car stands at the edge
       eye = eye.map((v, i) => lerp(v, [c[0] - L / 2 - 650, ctx.laneY * 0.72, 88][i], u)); look = look.map((v, i) => lerp(v, [c[0] + 520, ctx.laneY * 0.5, 62][i], u)); lens = lerp(lens, 32, u); fill = lerp(fill, 0.45, u);
@@ -142,7 +143,7 @@ export function framing(dir, car, ctx) {
   // compose (UC-35.6): the camera pitched down so what it looks at sits RISE of the half-height above the frame's centre, clear of
   // the dials along the bottom, the lens opened until the whole car is inside the frame. Raced (UC-38.3), the other car's box is held
   // too: turned toward it about the vertical (the visitor's car keeps its height in the frame) and the lens opened for both
-  const aspect = ctx.aspect || 16 / 9, rise = lerp(riseFor(aspect), RACE.rise, w);
+  const aspect = ctx.aspect || 16 / 9, rise = lerp(riseFor(aspect), RACE.rise, w) + (upright && ctx.other && (id === 'stage' || id === 'launch') ? 0.2 : 0);   // upright the horizon at a third from the top: the camera looks further down
   // the other car as framed: slid from the visitor's car to the other one by w, so the box held moves continuously from one frame to
   // the next through the ramp (w 0: the visitor's own box, nothing added)
   const pair = w > 0 ? { c: c.map((v, k) => lerp(v, other.c[k], w)), len: other.len, halfWidth: other.halfWidth, height: other.height } : null;
