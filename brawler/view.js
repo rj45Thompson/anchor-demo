@@ -124,10 +124,10 @@ function buildPuppet(kind, cast, clips) {
     o.frustumCulled = false; o.castShadow = true;
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
     const m = o.material, gu = gangU; m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
-      sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK;
-      sh.fragmentShader = 'uniform vec4 uGang; uniform float uRimK;\n' + sh.fragmentShader
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); }')
-        .replace('#include <dithering_fragment>', '{ float rm = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 4.5); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * uRimK * 1.4 * uGang.w; }\n#include <dithering_fragment>');
+      sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK; sh.uniforms.uNew = NEWLOOK;
+      sh.fragmentShader = 'uniform vec4 uGang; uniform float uRimK; uniform float uNew;\n' + sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + 0.3 * uNew)); }')
+        .replace('#include <dithering_fragment>', '{ vec3 nn = normalize(vNormal); float rm = pow(1.0 - clamp(dot(nn, normalize(vViewPosition)), 0.0, 1.0), mix(4.5, 6.0, uNew)); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * (uRimK * 1.4 + uNew * 0.4) * uGang.w;   /* a narrow cool rim */ gl_FragColor.rgb += uNew * diffuseColor.rgb * pow(max(dot(nn, normalize(vec3(0.75, 0.25, 0.6))), 0.0), 2.4) * vec3(0.95, 0.25, 0.8) * 0.6; /* the pink-violet of the neon side */ }\n#include <dithering_fragment>');
     };
     m.customProgramCacheKey = () => 'fighter';
   });
@@ -208,8 +208,9 @@ function jumpMod(f, p) {
     if (mv && air) { B('LeftUpLeg', -0.5, 0, 0, mv * air); B('RightUpLeg', 0.5, 0, 0, mv * air); B('Spine', 0.15, 0, 0, mv * air); B('Hips', 0.12, 0, 0, mv * r); }   // a moving jump leans and splits the legs
   };
 }
-const RIMK = {value: 0};   // the cyan edge on both fighters in the zone
-const GANG = {pigeon: {jacket: [0.1, 0.55, 0.6], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
+const LOOK_OLD = /[?&]look=old/.test(location.search);   // before/after stills of the figures' light
+const NEWLOOK = {value: LOOK_OLD ? 0 : 1}, RIMK = {value: 0};   // the cyan edge on both fighters in the zone
+const GANG = {pigeon: {jacket: [0.5, 0.1, 0.09], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -740,7 +741,7 @@ export class View {
     this.scene = new T.Scene();
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
     // night: a cold fill, a sodium key light from the left and a magenta rim from the right; soft shadows where the machine can afford them
-    this.scene.add(new T.HemisphereLight(0x78b4ff, 0x9a2f7a, 0.82));   // cold from the shop windows above, magenta from the alley below: dark fighters stay readable against dark walls (no extra light pass)
+    this.scene.add(LOOK_OLD ? new T.HemisphereLight(0x78b4ff, 0x9a2f7a, 0.82) : new T.HemisphereLight(0x8aa0d8, 0x4a2250, 0.5));   // 12-24: the figures were milky; a lower, less blue fill keeps their blacks as deep as the street's   // cold from the shop windows above, magenta from the alley below: dark fighters stay readable against dark walls (no extra light pass)
     const rim = this.rim = new T.DirectionalLight(0xff3b8a, 0.5); rim.position.set(6, 4, 2); rim.target.position.set(0, 1, 2);
     if (!this.touch) this.scene.add(rim, rim.target);   // a second light is a second pass over every pixel: not on a phone
     const sun = this.sun = new T.DirectionalLight(0xffb066, 0.88); sun.position.set(-5, 9, 7);
@@ -854,6 +855,7 @@ export class View {
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
     if (id === 'oddshop') buildShopInterior(this.area.group, AREAS[id], GOODS);
     this.doors = doorsOf(id).map((d) => { const m = makeDoor(d); this.area.group.add(m); return m; });
+    { const seenT = new Set(); this.area.group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && m.map && !seenT.has(m.map)) { seenT.add(m.map); try { this.r.initTexture(m.map); } catch (e) {} } }); }   // every picture of the street goes to the graphics card now, not as a hitch when it first comes into view
     { const moving = new Set((this.area.group.userData.cloth || []).concat(this.doors, this.doors.flatMap((m) => [m.userData.shutter, m.userData.arrow, m.userData.halo]))); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
     document.body.style.setProperty('--sky1', this.area.sky[0]); document.body.style.setProperty('--sky2', this.area.sky[1]);
     this.scene.background = canvasTexture(4, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, this.area.sky[0]); gr.addColorStop(0.62, this.area.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
@@ -992,7 +994,7 @@ export class View {
       if (f.flash > 0.11 && !p.flashOn) { p.flashOn = true; p.flashLeft = 2 / 60; } else if (f.flash <= 0) p.flashOn = false;
       p.flashLeft = Math.max(0, (p.flashLeft || 0) - Math.max(dt, 1 / 120));   // the pale tint lasts two frames, not the whole hit-stop
       const fl = p.flashLeft > 0 ? 0.75 : 0;
-      const lift = f.team === 1 ? 0.05 : 0.03;   // a little self-light, foes a touch lighter
+      const lift = LOOK_OLD ? (f.team === 1 ? 0.05 : 0.03) : (f.team === 1 ? 0.014 : 0.01);   // a little self-light, foes a touch lighter
       const gc = f.team === 1 && globalThis.__ZONE ? GANG[f.kind] : null;   // each gang has a jacket colour and a rim glow of it, so friend and foe read at phone size
       if (gc) p.gangU.value.set(...gc.jacket, 0.4); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 0.4);   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
