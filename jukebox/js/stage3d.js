@@ -32,7 +32,7 @@ export const CHARACTERS = {
   keys: { file: "models/band_keys.glb", keyist: "models/player_keys.glb", at: [-9.4, 0, -8.6], face: 0.55, height: 2.3, high: [2.3, -0.1] },
 };
 // Where the drummer's stool is, in the kit's own units.
-const SEAT = [0.0, 0, 0.5];
+const SEAT = [0.0, 0, 0.32];   // closer to the kit than the stool: the far drums were out of the arms' reach
 // Where the two singers stand for Duet Night, facing out.
 export const DUET = [{ at: [-4.1, 0, -1], face: 0.45 }, { at: [4.1, 0, -1], face: -0.45 }];
 // The camera shape below which the side decks are off the screen.
