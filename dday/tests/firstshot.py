@@ -16,8 +16,9 @@ with sync_playwright() as p:
         if fresh: g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/CREDITS.md'); g.evaluate("localStorage.clear()")
         g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/'); g.wait_for_function("window.__dday && document.querySelector('#go').getBoundingClientRect().width > 0", timeout=240000); g.wait_for_timeout(2500)
         g.tap('#go'); t = time.time()
+        g.evaluate("window.__fly = [0, 0]; window.__n = 0; const f = (n) => { __n++; if (__dday.cine.on) { __fly[0] ||= n; __fly[1] = n; } requestAnimationFrame(f); }; requestAnimationFrame(f); void 0"); n0 = time.time()
         if tap: g.wait_for_timeout(1200); g.touchscreen.tap(400, 200)
         try: g.wait_for_function(SEEN, timeout=40000); s = f'{time.time() - t:.1f} s'
         except Exception: s = 'not in 40 s, mode ' + str(g.evaluate('__dday.S.mode'))
-        print(name + ': START to a fighter in reach', s, flush=True); g.close()
+        fl = g.evaluate('__fly'); print(name + ': START to a fighter in reach', s, f'| flyover {(fl[1] - fl[0]) / 1000:.1f} s, {g.evaluate("__n") / (time.time() - n0):.0f} fps', flush=True); g.close()
     b.close()

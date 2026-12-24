@@ -445,7 +445,7 @@ export function makeCine(o) {
       const down = !!pad && [0, 1, 2, 3, 9].some((i) => pad.buttons[i]?.pressed);
       if (down && !padWas && armed()) { padWas = down; finish(); return false; }
       padWas = down;
-      const rdt = dt * (run.rate || 1);
+      const rdt = (run.rate && dt > 0 ? Math.max(dt, S.rawDt || 0) : dt) * (run.rate || 1);   // the opening flyover runs on real time: on a slow machine it took 9 s instead of 4
       if (!run.hold) run.t += rdt;
       if (run.t >= run.len) { finish(); return S.mode !== 'play'; }
       pose(run.hold ? 0 : rdt);
