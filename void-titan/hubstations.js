@@ -18,7 +18,7 @@ export const STATIONS = [
   {id: 'workshop', label: 'BUILD WITH US', verb: 'SUGGEST + FORK', open: 'direct', glb: true},
   {id: 'theatre', label: 'THEATRE', verb: 'THEATRE', open: 'sheet', kick: 'THE THEATRE', text: 'Watch the intro again, or read who made the game.'},
   // the one gambling store (RJ 12-13): coin games and the boss bet; the id stays 'pit' (the bookie, the tools)
-  {id: 'pit', label: 'CASINO', verb: 'ENTER THE CASINO', open: 'direct', glb: true},
+  {id: 'pit', label: 'THE BET BOOTH', verb: 'ENTER THE BET BOOTH', open: 'direct', glb: true},
   {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', open: 'sheet', kick: 'THE BOSS GATE', text: 'Pick a boss and fight. Go alone, or two players on this device; no CPU heroes come along.'},
   {id: 'armory', label: 'ARMORY', verb: 'ENTER THE ARMORY', open: 'direct', glb: true},
   // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach)
