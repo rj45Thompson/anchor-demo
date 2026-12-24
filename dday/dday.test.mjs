@@ -98,7 +98,7 @@ for (let t = 0; t < WAVES[0].t - 0.5; t += 1 / 60) ev.push(...stepBattle(B, 1 / 
 check(WAVES[0].t <= 6 && !B.enemies.length && !ev.length, 'the first bandits come within six seconds, not before their time');
 for (let t = 0; t < 1; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
 check(B.enemies.length === WAVES[0].n && ev[0]?.type === 'wave', 'the first wave arrives with its call');
-check(B.enemies.every((e) => Math.hypot(...e.p) > 1000 && e.p[2] < 0 && e.p[1] > 0), 'it comes from twelve o\'clock high, a long way out');
+check(B.enemies.every((e) => Math.hypot(...e.p) > 600 && e.p[2] < 0 && e.p[1] > 0), 'it comes from twelve o\'clock high, and near enough to shoot at within seconds');
 let fired = false, passed = false;
 for (let t = 0; t < 30; t += 1 / 60) { for (const e of stepBattle(B, 1 / 60)) if (e.type === 'pass') passed = true; fired ||= B.enemies.some((e) => e.firing); }
 check(fired && B.damage > 0, 'they open fire on the way in and the ship takes damage');
