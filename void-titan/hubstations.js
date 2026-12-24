@@ -7,6 +7,7 @@
 // stands at (sin a, cos a) * r: 180 is the far side (the Rift Gate), 90 is east, 270 is west. HUB_R (12.5) is the walkable radius
 // the lobby server also clamps to, so landmarks stand on platforms just past it and the reach circle sits inside it.
 import {STREET} from './server/lobby.js';
+export {netMode} from './records.js';   // under automation the town never dials the production lobby
 
 export const LAND_Z = -8.6, DOOR_Z = -4.6, GAP = 5.8;   // one row of shop fronts facing the camera, a door in front of each
 // id, the label, what the prompt says, and how the action opens (sheet: hub.js shows #hubsheet; direct: main.js's action for the id).
@@ -48,14 +49,6 @@ export function hubLayout() {
   return {pillar: {x: n.land.x - 3.2, z: n.land.z + 2, yaw: 0.25}, mod: {x: w.land.x + Math.cos(w.yaw) * 2.2, z: w.land.z - Math.sin(w.yaw) * 2.2, yaw: w.yaw}};
 }
 
-// UC-HUB 1a-test: under automation the hub never dials the production lobby. It tries only for a real player, or when the page names a
-// localhost server (?server=ws://127.0.0.1:port, the only kind net.js accepts). ?offline keeps anyone offline.
-export function netMode(search, webdriver) {
-  const q = new URLSearchParams(search);
-  if (q.has('offline')) return 'off';
-  const srv = q.get('server'), local = !!srv && /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(srv);
-  return webdriver && !local ? 'off' : 'try';
-}
 /* ---------------- the landmarks (three.js); built once when the hub first opens ---------------- */
 function signTex(T, lines, w = 512, h = 256, col = '#f0cd7a') {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');

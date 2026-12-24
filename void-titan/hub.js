@@ -5,8 +5,8 @@
 //
 // This file owns: the title press (UC-HUB 1), entering and leaving the hub, the reach and the prompt (3), the labels (2), the station
 // sheets and the pause sheet (5), the gamepad (3b), the online state (1a) and the Pit's hook for the bets branch.
-import {STATIONS, byId, SPAWN, stationAt, buildStations, hubLayout, netMode} from './hubstations.js';
-export {netMode};
+import {STATIONS, byId, SPAWN, stationAt, buildStations, hubLayout} from './hubstations.js';
+import {netMode} from './records.js';
 import {createHub3d} from './hub3d.js';
 import {DETAIL} from './detail.js';
 import {ROSTER} from './sim.js';
