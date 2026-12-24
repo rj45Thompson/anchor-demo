@@ -665,9 +665,9 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   let {g, p, e} = setup();
   run(g, 0.5, () => ({}));
   check(p.face === -1, 'standing still with someone behind you, you turn to face them');
-  ({g, p, e} = setup()); e.x = 14;
+  ({g, p, e} = setup()); e.x = 30;
   run(g, 0.5, () => ({}));
-  check(p.face === 1, 'somebody far off does not turn you round');
+  check(p.face === 1, 'somebody off the street (30 m) does not turn you round');
   ({g, p, e} = setup());
   C.step(g, 1 / 60, [{punch: true}]);
   check(p.state === 'attack' && p.face === -1, 'punching with someone behind you turns you onto them');

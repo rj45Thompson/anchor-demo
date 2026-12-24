@@ -194,7 +194,6 @@ function jumpMod(f, p) {
     if (mv && air) { B('LeftUpLeg', -0.5, 0, 0, mv * air); B('RightUpLeg', 0.5, 0, 0, mv * air); B('Spine', 0.15, 0, 0, mv * air); B('Hips', 0.12, 0, 0, mv * r); }   // a moving jump leans and splits the legs
   };
 }
-const YAW_OLD = /[?&]yaw=old/.test(location.search);   // before/after films of the turn
 const RIMK = {value: 0};   // the cyan edge on both fighters in the zone
 const GANG = {pigeon: {jacket: [0.1, 0.55, 0.6], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
@@ -838,7 +837,7 @@ export class View {
     if (this.yawOverride !== undefined) target = this.yawOverride;
     if (p.yaw === undefined) p.yaw = target;
     let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.turnD = Math.abs(d);
-    if (YAW_OLD) p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16)); else { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 18;   // a critically damped spring: the turn starts gently and takes ~0.16 s; no snap in the first frame
+    { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 18;   // a critically damped spring: the turn starts gently and takes ~0.16 s; no snap in the first frame
       p.yawV = (p.yawV || 0) + (w * w * d - 2 * w * (p.yawV || 0)) * h; p.yaw += p.yawV * h;
       // safety net (RJ 12-24 "stuck the wrong way"): the picture is never more than 60 degrees from where the rules face for longer than 0.22 s, however the spring was chasing
       p.lagT = Math.abs(d) > 1.05 ? (p.lagT || 0) + Math.max(dt, 1 / 240) : 0;

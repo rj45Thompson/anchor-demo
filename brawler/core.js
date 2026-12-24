@@ -483,7 +483,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (!blocking) wearLimb(g, f, amount, from?.state === 'attack' ? from.move : null, dir);
   if (armoured) return true;
   if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = g.zone && from && from.player >= 0 ? 2.8 : 5.2; f.by = null; }
-  else { set(f, 'hurt'); f.stun = ({1: 0.2, 2: 0.3}[RANK[from?.state === 'attack' ? from.move : ''] || 0] ?? 0.4) * (counter ? 1.5 : 1); f.vx = dir * kb; f.face = -dir; bark(g, f, 'pain', 0.14); }   // hit-stun by strength: light 12 frames, medium 18, heavy 24; a counter hit stuns half as long again
+  else { set(f, 'hurt'); f.stun = ({1: 0.2, 2: 0.3}[RANK[from?.state === 'attack' ? from.move : ''] || 0] ?? 0.4) * (counter ? 1.5 : 1); f.vx = dir * kb; if (f.player < 0) f.face = -dir; bark(g, f, 'pain', 0.14); }   // hit-stun by strength: light 12 frames, medium 18, heavy 24; a counter hit stuns half as long again
   return true;
 }
 
@@ -589,56 +589,38 @@ function nearestGrab(g, f) {
 // THE one place an attack's direction is decided (12-21): the stick now, else the stick as it was when the button went down, else the nearest enemy in front/behind.
 // After startMove() the facing is locked for the swing, and doHits, the lunge and the puppet all read f.face, so what you see is what hits.
 const sideOf = (x) => (Math.abs(x || 0) > 0.15 ? (x < 0 ? -1 : 1) : 0);
-// ONE rule (12-22, after RJ got stuck facing away from a Butcher who crowds you): a foe within 1.8 m and 0.9 m deep owns your attacks, your block and your idling.
-// Only a stick pushed firmly (over 0.6) AWAY from him, with another target on that side, sends a blow the other way; walking firmly away still turns you.
-const NEAR_X = 1.8, NEAR_Z = 0.9;
+// ONE rule for which way a player faces (12-24, "stuck the wrong way"; it replaces aim()+turn()+nearFoe()+foeSide(), which each wrote f.face in their own way):
+//  a) the stick is pushed (|x| > 0.15, analog, any strength): face = the stick, at once, always.
+//  b) the stick is at rest: face the nearest living foe on the street (any distance up to 12 m), with a 0.15 s delay so two foes at the same distance do not flicker it.
+//     A blow or a block with the stick at rest goes at once to the nearest foe (or the way the stick was when the button went down).
+//  c) nobody there: keep the last direction.
+// While a blow, a grab or a hit is playing nothing here runs (act() only calls aim() for a free fighter or at the start of a blow), so the next frame after it decides.
 const targetable = (o) => !['ko', 'held'].includes(o.state) && !(o.state === 'down' && o.y <= 0.4) && !o.away;
-function nearFoe(g, f, rx = NEAR_X, rz = NEAR_Z) {
-  let best = null, bd = 1e9;
+function nearestFoeSide(g, f, range = 12) {
+  let best = 0, bd = 1e9;
   for (const o of g.fighters) {
     if (o.team === f.team || !targetable(o)) continue;
-    const dx = o.x - f.x;
-    if (Math.abs(dx) > rx || Math.abs(o.z - f.z) > rz) continue;
-    const key = Math.abs(dx) < 0.25 ? 100 + Math.abs(dx) : Math.abs(dx);   // a body overlapping yours says nothing about the side: a clear one wins
-    if (key < bd) { bd = key; best = o; }
+    const dx = o.x - f.x, ad = Math.abs(dx);
+    if (ad > range || ad < 0.25) continue;   // a body inside yours says nothing about the side
+    if (ad < bd) { bd = ad; best = dx < 0 ? -1 : 1; }
   }
   return best;
 }
-// which side the foe is on; inside a 0.25 m dead band (bodies overlapping) the last clear side is kept so it never flickers
-function foeSide(f, o) { const dx = o.x - f.x; if (Math.abs(dx) >= 0.25) f.aimSide = dx < 0 ? -1 : 1; else if (!f.aimSide) f.aimSide = f.face; return f.aimSide; }
-function otherTargetOn(g, f, near, side) {
-  for (const o of g.fighters) if (o !== near && o.team !== f.team && targetable(o) && (o.x - f.x) * side > 0.2 && Math.abs(o.x - f.x) < 4 && Math.abs(o.z - f.z) < 1.5) return true;
-  return false;
-}
 function aim(g, f, inp, how, pressDx = 0) {
-  const sx = Math.abs(inp.x || 0) > 0.15 ? inp.x : (how === 'attack' || how === 'block') ? pressDx : 0;
-  const near = nearFoe(g, f);
-  if (!near) {   // nobody close: the stick, else the nearest one in the wider reach
-    if (Math.abs(sx) > 0.15) f.face = sx < 0 ? -1 : 1; else turn(g, f, inp, 3.6, 1.5);
+  const sx = Math.abs(inp.x || 0) > 0.15 ? inp.x : 0;
+  if (sx) { f.face = sx < 0 ? -1 : 1; f.turnT = 0; return f.face; }
+  if (how === 'attack' || how === 'block') {   // the stick as it was when the button went down, else the nearest foe, at once
+    if (Math.abs(pressDx) > 0.15) { f.face = pressDx < 0 ? -1 : 1; f.turnT = 0; return f.face; }
+    const want = nearestFoeSide(g, f); if (want) { f.face = want; f.turnT = 0; }
     return f.face;
   }
-  const side = foeSide(f, near);
-  if (how === 'walk') {   // walking only turns you away from a foe on a firm push; up and down turn you to him
-    if (Math.abs(sx) > 0.6 && (sx < 0 ? -1 : 1) !== side) f.face = sx < 0 ? -1 : 1; else f.face = side;
-  } else if (Math.abs(sx) > 0.6 && (sx < 0 ? -1 : 1) !== side && otherTargetOn(g, f, near, sx < 0 ? -1 : 1)) f.face = sx < 0 ? -1 : 1;
-  else f.face = side;
+  if (f.held != null) return f.face;
+  const want = nearestFoeSide(g, f);
+  if (want && want !== f.face) { f.turnT = (f.turnT || 0) + (g.dtLast || 1 / 60); if (f.turnT >= 0.15) { f.face = want; f.turnT = 0; } } else f.turnT = 0;
   return f.face;
 }
 function faceForAttack(g, f, inp, pressDir, pressDx = 0) { return aim(g, f, inp, 'attack', pressDx || pressDir * 0.4); }
 export const attackDir = (f) => f.face;
-function turn(g, f, inp, range, deep) {
-  if (Math.abs(inp.x || 0) > 0.15) { f.face = inp.x < 0 ? -1 : 1; return; }
-  if (f.held != null) return;
-  // no stick: face the NEAREST enemy in reach (a far one in front must not hide a near one behind)
-  let best = null, bd = 1e9;
-  for (const o of g.fighters) {
-    if (o.team === f.team || o.away || ['ko', 'down', 'held'].includes(o.state)) continue;  
-    const dx = o.x - f.x;
-    if (Math.abs(dx) > range || Math.abs(o.z - f.z) > deep || Math.abs(dx) < 0.2) continue;
-    if (Math.abs(dx) < bd) { bd = Math.abs(dx); best = dx; }
-  }
-  if (best != null) f.face = best < 0 ? -1 : 1;
-}
 
 // controls option A, the combo builder: what one PUNCH chains. Classic is jab, straight, uppercut.
 export const CLASSIC_CHAIN = ['jab', 'cross', 'upper'];
@@ -1020,7 +1002,7 @@ export function step(g, dt, inputs) {
   }
   const real = dt; let hdt = dt, wdt = dt;
   if (g.zone) { wdt = dt * 0.25; hdt = dt * 0.7; g.zone.left -= real; g.zone.age = (g.zone.age || 0) + real; if (g.zone.age >= 9) g.zone.left = 0; }   // at most 9 s real time, however many new strikes   // THE ZONE: the world at a quarter speed, Suds at 0.7: faster than all of them
-  g.t += dt;
+  g.dtLast = dt; g.t += dt;
   g.players.forEach((p, i) => {
     const inp = inputs[i] || NO_INPUT;
     if (p.state !== 'ko') act(g, p, inp);
