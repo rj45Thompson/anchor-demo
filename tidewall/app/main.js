@@ -189,6 +189,8 @@ class Game {
       const draw = () => { const off = this.menu.settings.muted; btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>' + (off ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16 9q3 3 0 6M19 6q6 6 0 12"/>') + '</svg>'; btn.setAttribute('aria-label', off ? 'Sound off, tap to turn on' : 'Sound on, tap to turn off'); };
       btn.addEventListener('click', () => { this.menu.settings.toggleMute(); this.applySound(0.05); draw(); wake(); });
       window.addEventListener('keydown', (e) => { if (e.code === 'KeyM') setTimeout(draw, 0); }); draw(); this.drawMute = draw; }
+    // a tap while a new island is still being built: no tick runs, so answer it here at once (the tap itself is kept and acts when the island is ready)
+    addEventListener('pointerdown', (e) => { if (this.preparing !== false && !this.demo && this.model && this.model.phase === core.Phase.Claim && e.target && !e.target.closest('button,[data-nogame]')) this.tapRing(e.clientX, e.clientY); }, {passive: true});
     this.applyMotion(false);                                       // UC-ST2 step 1: the motion the page starts with
     this.applyText(false);                                         // UC-ST4: the text size the page starts with
     this.textAsked = this.menu.settings.text;
@@ -517,6 +519,7 @@ class Game {
       // finger player is not a pointer player (the camera follows their hero, as a stick player's)
       this.pointerMode = false;
       if (p.click && !Number.isNaN(p.x)) {
+        // the finger must see at once that the tap counted, even while the island is still being built: a ring where it touched, and a sound
         this.touchCell = this.renderer.pickCell(p.x, p.y);
         // CLAIM: a tap within TAP_CASTLE_PX of a castle takes the NEAREST unclaimed castle at once (a thumb is not a pixel, and the banner or a hint
         // drawn over the board never swallows the tap: they take none)
@@ -566,6 +569,16 @@ class Game {
   }
 
   /** The unclaimed castle nearest to a screen point, if one of its squares is within `px` CSS px of it: the square of it nearest the point; else null. */
+  /** A ring on the page where a finger tapped in Claim, and the pick sound, at once. */
+  tapRing(x, y) {
+    softly('tap sound', () => this.sound.menu('pick', this.ticks));
+    const r = {left: 0, top: 0};
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed;left:${r.left + x - 24}px;top:${r.top + y - 24}px;width:48px;height:48px;border-radius:50%;border:4px solid #ffe9a8;box-shadow:0 0 0 2px #5a3a12;pointer-events:none;z-index:8;transition:transform .45s ease-out,opacity .45s ease-out`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => { el.style.transform = 'scale(1.6)'; el.style.opacity = '0'; });
+    setTimeout(() => el.remove(), 520);
+  }
   castleNear(x, y, px) {
     const m = this.model, taken = new Set(); for (let s = 0; s < m.playerCount; s++) if (m.player(s).claimedCastle) taken.add(m.player(s).claimedCastle);
     let best = null, bd = px;
