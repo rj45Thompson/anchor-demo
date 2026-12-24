@@ -61,3 +61,13 @@ sim, and the two strip cars are not in it. Fixed (`app.js`, the key is also acce
 - A comment added at the END of a replaced line of app.js swallowed the rest of that line (the page died at parse time). `node --check` a copy named `.mjs` before any browser run.
 - A test snapshot of the tree must be a whole worktree: `void-titan/backkey.js`, `arcade/`, `jukebox/` are read by the page; without them it reloaded itself every 5 s at CPU x4.
 - A comparison of two builds is only fair in the same minutes on the shared PC (the same code gave 21 s and 35 s an hour apart).
+
+## 7. The loading number (RJ 12-24: "loading the drag strip needs a number")
+A big percent and the bar on the loading screen (`index.html`, `LP`; `app.js` calls `LPs(step, fraction)`), made of the real steps, weighted by where the seconds go at CPU x4 after the sims left for the worker:
+files by bytes 6 (PerformanceObserver on the page's own requests, 4.3 MB expected, 165 requests; set to done when the strip's models are in), sky 3, strip 3 (now built in five sections with a frame
+between them), car 1, rival sims 1 (the worker's real finish), warm-up of the staged picture 16 (each warm step, then the GPU's compile). It never goes back (the number is a running max), a started step
+creeps on its own at its expected pace (linear to 80 %, then slower, never past 95 % of itself) so it keeps moving whenever the page is free to draw, and 100 is drawn once, right before the screen closes:
+START works from there. The arcade shows the same screen: its overlay (`arcade/overlay.js`) has no loader of its own, the game's page paints the number from its first frame (the hall's own "Loading..." is the hall's, not a game's).
+Measured at 9 Mbit/s + CPU x4, night look, phone sideways / upright: number history 1 % to 100 % in 30 / 26 changes, never backwards, 100 % at INRUN +0.5 s; the longest time it stood still:
+2.0 s sideways, 4.2 s upright (one shader-build step blocks the page; a build cannot be yielded inside). Day look sideways 4.7 s on a busy PC. The 1-second rule is NOT met: next cut is to split
+the first warm step (the post chain's first render) and the road / car material builds.
