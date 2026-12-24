@@ -41,6 +41,7 @@ export function createHub3d({view, groups, onReady = () => {}}) {
   const jobs = [{id: 'armory', group: groups.armory, load: loadArmory, state: 'idle'},
     ...Object.keys(DIO).map((id) => ({id, group: groups[id], load: (g) => loadDio(id, g), state: 'idle'}))];
   let mixer = null, acts = {}, cur = null, err = null;
+  const upgrades = [], fr = new T.Frustum(), pm = new T.Matrix4();
   const chars = {};   // station id -> {mixer, acts, cur}: the bookie and the coach
 
   // sharp textures at a slant (High), and a building's own tint so the row sits in one night
@@ -55,7 +56,7 @@ export function createHub3d({view, groups, onReady = () => {}}) {
   // UC-SBF32 4/6: a diorama and its character in a station's group: the model scaled to D.w wide and stood on the platform, the character D.k.h tall
   async function loadDio(id, g) {
     const D = DIO[id], high = DETAIL === 'high';
-    const [a, kf] = await Promise.all([loadGlbOnce(V, townUrl(DETAIL, D.scene)), D.keeper ? loadGlbOnce(V, D.keeper) : null]);
+    const [a, kf] = await Promise.all([loadGlbOnce(V, D.scene), D.keeper ? loadGlbOnce(V, D.keeper) : null]);
     // a building fitted into its w x h box, standing on the ground, centred on its spot
     const fit = (src) => {
       const m = src.clone(true); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1);
@@ -63,7 +64,9 @@ export function createHub3d({view, groups, onReady = () => {}}) {
       m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), s = Math.min(D.w / (b.max.x - b.min.x), D.h ? D.h / (b.max.y - b.min.y) : Infinity); m.scale.setScalar(s); m.updateMatrixWorld(true);
       const b2 = new T.Box3().setFromObject(m); m.position.set(-(b2.max.x + b2.min.x) / 2, -b2.min.y, -(b2.max.z + b2.min.z) / 2 + (D.dz || 0)); return m;
     };
-    g.add(fit(a.scene));
+    const body = fit(a.scene); g.add(body);
+    // High: the richer model of the same building loads after every light one is up, and takes its place only while it is out of the camera's sight
+    if (high && townUrl('high', D.scene) !== D.scene) upgrades.push({g, body, fit, url: townUrl('high', D.scene), state: 'wait'});
     // the second row of houses: always the light models (they are small on screen), and Low leaves it to the town painted behind
     if (high && D.back) { const far = fit((await loadGlbOnce(V, D.scene)).scene); for (const x of D.back) { const c = far.clone(true); c.traverse((n) => { if (n.isMesh) n.castShadow = false; }); c.position.x += x; c.position.z += g.position.z + BACK_Z; c.rotation.y = (x % 3) * 0.06; g.parent.add(c); } }
     if (!D.keeper) return;
@@ -93,18 +96,30 @@ export function createHub3d({view, groups, onReady = () => {}}) {
     mixer.addEventListener('finished', () => { if (cur !== acts.idle) { acts.idle.reset().crossFadeFrom(cur, 0.25, false).play(); cur = acts.idle; } });
   }
   // start the next model station's load, nearest to (x,z) first; one at a time so the hero and the hub's first frames are never starved
-  let busy = false;
+  // all the light models at once, nearest first, so every sign has its building within moments of the hero standing
   function pump(x, z) {
-    if (busy) return;
-    const next = jobs.filter((j) => j.state === 'idle').sort((a, b) => Math.hypot(a.group.position.x - x, a.group.position.z - z) - Math.hypot(b.group.position.x - x, b.group.position.z - z))[0];
-    if (!next) return;
-    busy = true; next.state = 'loading';
-    next.load(next.group).then(() => { next.state = 'ready'; onReady(next.id); }, (e) => { next.state = 'failed'; err = e; console.error('hub: the ' + next.id + ' models failed to load', e); }).finally(() => { busy = false; });
+    const todo = jobs.filter((j) => j.state === 'idle').sort((a, b) => Math.hypot(a.group.position.x - x, a.group.position.z - z) - Math.hypot(b.group.position.x - x, b.group.position.z - z));
+    for (const next of todo) {
+    next.state = 'loading';
+    next.load(next.group).then(() => { next.state = 'ready'; onReady(next.id); }, (e) => { next.state = 'failed'; err = e; console.error('hub: the ' + next.id + ' models failed to load', e); });
+    }
   }
   function greet(id = 'armory') {
     if (id !== 'armory') { const C = chars[id], g = C && C.acts.greet; if (!g || C.cur === g) return; g.reset(); g.setLoop(T.LoopOnce, 1); g.clampWhenFinished = true; g.crossFadeFrom(C.cur, 0.25, false); g.play(); C.cur = g; return; }
     const a = acts.greet; if (!a || cur === a) return;
     a.reset(); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.crossFadeFrom(cur, 0.25, false); a.play(); cur = a;
   }
-  return {pump, greet, tick(dt) { if (mixer) mixer.update(dt); for (const id in chars) chars[id].mixer.update(dt); }, get state() { return Object.fromEntries(jobs.map((j) => [j.id, j.state])); }, get error() { return err; }};
+  // High: swap a building for its richer model once all the light ones are up, and only while it is out of the camera's frustum (no pop in sight)
+  function upgrade() {
+    if (!upgrades.length || jobs.some((j) => j.state === 'idle' || j.state === 'loading')) return;
+    const cam = V.camera; cam.updateMatrixWorld(); pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm);
+    for (const u of upgrades) {
+      if (u.state === 'wait') { u.state = 'loading'; loadGlbOnce(V, u.url).then((r) => { u.next = u.fit(r.scene); u.state = 'ready'; }, (e) => { u.state = 'failed'; console.error('hub: a richer building failed to load', e); }); }
+      else if (u.state === 'ready') {
+        u.body.updateMatrixWorld(true); if (fr.intersectsBox(new T.Box3().setFromObject(u.body).union(new T.Box3().setFromObject(u.next)))) continue;
+        u.g.remove(u.body); u.g.add(u.next); u.state = 'done';
+      }
+    }
+  }
+  return {pump, greet, tick(dt) { upgrade(); if (mixer) mixer.update(dt); for (const id in chars) chars[id].mixer.update(dt); }, get state() { return Object.fromEntries(jobs.map((j) => [j.id, j.state])); }, get error() { return err; }};
 }

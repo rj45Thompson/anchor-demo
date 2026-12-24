@@ -8,7 +8,7 @@ export function makeCrowd({n = 6, doors, street, heroes, rnd = Math.random, way 
   const names = [...NAMES], take = () => names.splice(Math.floor(rnd() * names.length), 1)[0];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   // the next place to go: mostly a shop door (stood a little off it), sometimes a stroll along the street
-  const goal = () => rnd() < .7 ? (d => ({x: clamp(d.x + (rnd() - .5) * 2.4, -street.x, street.x), z: clamp(d.z + .6 + rnd() * 1.4, street.z0, street.z1), look: Math.PI}))(pick(doors))
+  const goal = () => rnd() < .7 ? (d => ({x: clamp(d.x + (rnd() - .5) * 2.4, -street.x, street.x), z: clamp(d.z + 1.7 + rnd() * 1.4, street.z0, street.z1), look: Math.PI}))(pick(doors))
     : {x: (rnd() * 2 - 1) * street.x * .8, z: clamp(-1 + rnd() * (street.z1 + 1), street.z0, street.z1), look: null};
   const list = Array.from({length: n}, (_, i) => { const g = goal(); return {id: 'bot' + i, name: take(), ch: dress(), x: g.x, z: g.z, f: g.look ?? rnd() * 6.28, m: 0, wait: rnd() * 4, to: null, speed: 2.4 + rnd() * 1.6, wave: 0}; });
   function step(dt) {

@@ -19,7 +19,7 @@ export const STATIONS = [
   {id: 'theatre', label: 'THEATRE', verb: 'THEATRE', open: 'sheet', kick: 'THE THEATRE', text: 'Watch the intro again, or read who made the game.'},
   // the one gambling store (RJ 12-13): coin games and the boss bet; the id stays 'pit' (the bookie, the tools)
   {id: 'pit', label: 'THE BET BOOTH', verb: 'ENTER THE BET BOOTH', open: 'direct', glb: true},
-  {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', open: 'sheet', kick: 'THE BOSS GATE', text: 'Pick a boss and fight. Go alone, or two players on this device; no CPU heroes come along.'},
+  {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', open: 'sheet', kick: 'THE BOSS GATE', text: 'Pick a boss and fight. Go alone, or two players on this device.'},
   {id: 'armory', label: 'ARMORY', verb: 'ENTER THE ARMORY', open: 'direct', glb: true},
   // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach)
   {id: 'training', label: 'TRAINING GROUNDS', verb: 'TRAIN', open: 'sheet', kick: 'THE TRAINING GROUNDS', text: 'Spar with a dummy that never hits back, or pay the coach to train you up a level.', glb: true},

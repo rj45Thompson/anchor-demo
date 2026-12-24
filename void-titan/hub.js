@@ -207,16 +207,22 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   function setNet(state, reason = '') {
     net = state; why = reason; const on = state === 'online';
     $('#lobby').classList.toggle('offline', !on);
-    const chip = $('#hubChip'); chip.textContent = {online: 'ONLINE', connecting: 'CONNECTING…', offline: 'OFFLINE', off: 'OFFLINE'}[state]; chip.className = state;
-    chip.title = on ? 'Other players walk here with you.' : state === 'connecting' ? 'Dialling the lobby server.' : 'Solo hub: ' + (reason || 'the lobby server is not reached from here.');
-    for (const b of document.querySelectorAll('#hubsheet [data-online]')) b.disabled = !on;
-    // aaa-dev-speak: a short badge, and only on a sheet that has online buttons
-    $('#hsWhy').textContent = on || !document.querySelector('#hubsheet .hsg:not([hidden]) [data-online]') ? '' : state === 'connecting' ? 'CONNECTING…' : 'OFFLINE';
+    // nothing says OFFLINE: the chip shows only while online (or dialling), and an online button pressed without a link says so itself
+    const chip = $('#hubChip'); chip.hidden = !(on || state === 'connecting'); chip.textContent = on ? 'ONLINE' : 'CONNECTING…'; chip.className = state;
+    chip.title = on ? 'Other players walk here with you.' : 'Dialling the lobby server.';
+    $('#hsWhy').textContent = '';
   }
+  // an online button without a link: no fault badge, just a line under the buttons, and a new try at the lobby
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#hubsheet [data-online]'); if (!b || net === 'online') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    $('#hsWhy').textContent = net === 'connecting' ? 'CONNECTING, ONE MOMENT…' : mode === 'off' ? 'NOT AVAILABLE HERE' : 'NO CONNECTION RIGHT NOW. TRY AGAIN IN A MOMENT.';
+    if (net === 'offline') dial();
+  }, true);
   function dial() {
     if (mode === 'off') { setNet('off', 'offline mode'); return; }
     setNet('connecting');
-    lobby.goOnline().then(() => setNet('online'), (e) => { if (!lobby.open) return; setNet('offline', e.message); lobby.note('Offline hub: ' + e.message); });
+    lobby.goOnline().then(() => setNet('online'), (e) => { if (!lobby.open) return; setNet('offline', e.message); });
   }
 
   /* ---------------- UC-HUB 1: the title press, entering and leaving ---------------- */
@@ -276,7 +282,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   }
 
   // lobby.js calls these (createLobby {hub})
-  const hooks = {layout: hubLayout(), onEsc: openPause, onAct: act, onFrame, pick, onShow, over: (id) => OVER.has(id), onLost: (w) => { setNet('offline', w); lobby.note('Offline hub: ' + w); }};
+  const hooks = {layout: hubLayout(), onEsc: openPause, onAct: act, onFrame, pick, onShow, over: (id) => OVER.has(id), onLost: (w) => { setNet('offline', w); }};
   // a station that opens a panel inside the hub card (the Pit's hall) calls this when the panel closes: the walk-out plays
   function leftStation() { onShow('#lobby'); }
   // UC-SBF32 4/6: a sheet's button opens a panel inside the hub card (the coin games, the trainer): the hub card comes back WITHOUT the walk-out,
