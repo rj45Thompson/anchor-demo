@@ -46,7 +46,7 @@ export function lagBots(core) { const raw = core.bot; if (!raw || core._lag) ret
 export function simulate(mod, { seed = 1, humans = 0, dt = 1 / 30, maxT = 90 } = {}) {
   const r = rng(seed + 7), core = mod.make(seed, SEATS); core.sk = skillPerm(seed); if (mod.lag) { core.lagBase = mod.lag; lagBots(core); } let t = 0;
   const inp = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0 }));
-  while (!core.done && t < maxT) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0 }, i < humans ? {} : core.bot(i, t, r)); core.step(dt, inp); t += dt; }
+  while (!core.done && t < maxT) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0, cell: -1 }, i < humans ? {} : core.bot(i, t, r)); core.step(dt, inp); t += dt; }
   return { scores: core.score.slice(), t, done: core.done, core };
 }
 
@@ -100,7 +100,7 @@ export class Pads {
     const K = (c) => this.keys.has(c), maps = [['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'], ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyF'], ['KeyJ', 'KeyL', 'KeyI', 'KeyK', 'KeyH'], ['Numpad4', 'Numpad6', 'Numpad8', 'Numpad5', 'Numpad0']];
     const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
     for (let i = 0; i < 4; i++) {
-      const m = maps[i], s = this.s[i]; let x = (K(m[1]) ? 1 : 0) - (K(m[0]) ? 1 : 0), y = (K(m[3]) ? 1 : 0) - (K(m[2]) ? 1 : 0), h = K(m[4]);
+      const m = maps[i], s = this.s[i]; s.cell = -1; let x = (K(m[1]) ? 1 : 0) - (K(m[0]) ? 1 : 0), y = (K(m[3]) ? 1 : 0) - (K(m[2]) ? 1 : 0), h = K(m[4]);
       const gp = gps.find((g) => g.seat === i || (g.seat === undefined && g.index === i && false));
       if (gp) { this.seatsLive.add(i); const b = (n) => !!(gp.buttons[n] && gp.buttons[n].pressed); x = x || (b(15) ? 1 : 0) - (b(14) ? 1 : 0) || (Math.abs(gp.axes[0]) > .2 ? gp.axes[0] : 0); y = y || (b(13) ? 1 : 0) - (b(12) ? 1 : 0) || (Math.abs(gp.axes[1]) > .2 ? gp.axes[1] : 0); h = h || b(0) || b(1); }
       s.tx = gp ? (Math.abs(gp.axes[2]) > .04 ? gp.axes[2] : 0) : 0; s.ty = gp ? (Math.abs(gp.axes[3]) > .04 ? gp.axes[3] : 0) : 0; s.shake = !!(gp && gp.buttons[16] && gp.buttons[16].pressed);
