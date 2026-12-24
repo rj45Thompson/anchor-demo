@@ -145,6 +145,8 @@ export function makeSight(camera) {
     unit, uniforms: U,
     get kind() { return kind; },
     get gap() { return U.gap.value; },
+    // where to shoot to hit the nearest fighter, as a direction from the gunner, or null
+    get lead() { return U.leadOn.value ? U.lead.value : null; },
     update(station, battle, aim, dt, t, range = Infinity, on = true) {
       kind = KIND[station];
       bodies.k4.visible = kind === 'k4'; bodies.n8.visible = kind === 'n8';

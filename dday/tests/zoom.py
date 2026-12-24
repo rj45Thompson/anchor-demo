@@ -36,6 +36,12 @@ with sync_playwright() as p:
             over = pg.evaluate("() => { const q = document.querySelector('#tZoom').getBoundingClientRect(); return ['#tFire', '#tPause', '#stations', '#gauges', '#officer'].filter(s => { const e = document.querySelector(s); if (!e || getComputedStyle(e).visibility === 'hidden') return false; const r = e.getBoundingClientRect(); return r.width && !(r.right <= q.left || q.right <= r.left || r.bottom <= q.top || q.bottom <= r.top); }); }")
             check(hit[0] == 'tZoom' and hit[1] >= 56, f'{tag}: the zoom button is on top and {hit[1]} px wide'); check(not over, f'{tag}: it covers no other control {over}')
         press(True); pg.wait_for_timeout(900); pg.evaluate(PLACE); pg.wait_for_timeout(250); near = pg.evaluate(T); pg.screenshot(path=str(OUT / f'{tag}-1-zoom.png'))
+        ret = pg.evaluate('''async () => { const d = __dday, V = d.camera.position.constructor; let m = 0; const r = document.querySelector('#scope .ret'); d.fire(true);
+          for (let i = 0; i < 40; i++) { await new Promise(q => requestAnimationFrame(q)); const a = d.S.aim[d.S.station], c = Math.cos(a.el), b = r.getBoundingClientRect();
+            const p = new V(Math.sin(a.az) * c, Math.sin(a.el), -Math.cos(a.az) * c).add(d.camera.position).project(d.camera); if (b.width < 100) { d.fire(false); return 999; }
+            m = Math.max(m, Math.hypot(b.x + b.width / 2 - (p.x + 1) / 2 * innerWidth, b.y + b.height / 2 - (1 - p.y) / 2 * innerHeight)); } d.fire(false); return Math.round(m); }''')
+        check(ret <= 4, f'{tag}: the reticle is there and lies on the guns\' line while they fire (worst {ret} px off)')
+        check(tag != 'pc' or pg.evaluate("document.querySelector('#guncam').hidden || getComputedStyle(document.querySelector('#guncam')).visibility === 'hidden'"), f'{tag}: the gun camera picture is off')
         check(2.3 < wide / near < 2.6, f'{tag}: held, the view closes in {wide / near:.2f}x')
         press(False); pg.wait_for_timeout(900); check(abs(pg.evaluate(T) / wide - 1) < 0.03, f'{tag}: let go, it opens again')
         pg.evaluate('Object.assign(__dday.S.guns[__dday.S.station], {locked: true, heat: 1})'); pg.wait_for_timeout(300); press(True); pg.wait_for_timeout(500)

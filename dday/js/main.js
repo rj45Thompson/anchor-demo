@@ -301,7 +301,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 // Z holds the zoom too (not while a jam has the keys); the round button does it on a phone
 addEventListener('keydown', (e) => { if (e.code === 'KeyZ' && !e.repeat && S.mode === 'play' && !jam.active) S.zoom = true; });
 addEventListener('keyup', (e) => { if (e.code === 'KeyZ') S.zoom = false; });
-const tZoom = $('#tZoom');
+const tZoom = $('#tZoom'), scopeRet = $('#scope .ret'), scopeLead = $('#scope .lead');
 tZoom.addEventListener('pointerdown', (e) => { e.preventDefault(); tZoom.setPointerCapture(e.pointerId); if (S.mode === 'play' && !jam.active) S.zoom = true; });
 for (const t of ['pointerup', 'pointercancel']) tZoom.addEventListener(t, () => { S.zoom = false; });
 // the scratches on the old glass, drawn once
@@ -614,7 +614,7 @@ function step(dt) {
   combat.mark(battle, flying() && S.moving <= 0 && !coop.on, storm.range);
   prof.mark += performance.now() - pm;
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
-  guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
+  guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on && !S.zoom);
   sight.update(id, battle, S.aim[id], dt, t, storm.range, flying() && S.moving <= 0 && !coop.on);
   const base = fitFov(54, camera.aspect, 44);   // held upright, 54 degrees tall was only 26 across: you could not find a fighter
   camera.userData.wide = base;
@@ -623,6 +623,10 @@ function step(dt) {
   document.body.classList.toggle('scoped', S.zoom && flying());
   $('#tZoom').classList.toggle('on', S.zoom);
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
+  if (S.zoom && flying()) {   // the etched reticle lies on the guns' line, not on the middle of a shaking view; the small ring is where to shoot
+    camera.updateMatrixWorld(); const put2 = (el, d) => { el.hidden = !d; if (!d) return; v.copy(d).add(camera.position).project(camera); if (v.z > 1) { el.hidden = true; return; } el.style.transform = `translate(${(v.x * innerWidth / 2).toFixed(1)}px, ${(-v.y * innerHeight / 2).toFixed(1)}px)`; };
+    put2(scopeRet, dir.set(0, 0, -1).applyEuler(aimE.set(S.aim[id].el, -S.aim[id].az, 0, 'YXZ'))); put2(scopeLead, sight.lead);
+  }
   officer(battle, S.mode, dt);
   panic.update(dt, battle, S.mode);
   chatter.update(dt, battle, S);
