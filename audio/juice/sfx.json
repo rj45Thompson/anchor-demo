@@ -1,0 +1,34 @@
+{
+ "events": {
+  "glass_slide": {
+   "files": [
+    "glass_slide-1.mp3",
+    "glass_slide-2.mp3",
+    "glass_slide-3.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.04,
+   "max": 3
+  },
+  "juice_slurp": {
+   "files": [
+    "juice_slurp-1.mp3",
+    "juice_slurp-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "cheer_small": {
+   "files": [
+    "cheer_small-1.mp3",
+    "cheer_small-2.mp3",
+    "cheer_small-3.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.04,
+   "max": 2
+  }
+ },
+ "trimDb": 0
+}

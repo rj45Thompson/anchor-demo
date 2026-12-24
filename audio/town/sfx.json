@@ -1,0 +1,43 @@
+{
+ "events": {
+  "ambience": {
+   "files": [
+    "ambience-1.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0.04,
+   "max": 1,
+   "loop": true,
+   "bus": "amb"
+  },
+  "door": {
+   "files": [
+    "door-1.mp3",
+    "door-2.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "shop_bell": {
+   "files": [
+    "shop_bell-1.mp3",
+    "shop_bell-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 1
+  },
+  "purchase": {
+   "files": [
+    "purchase-1.mp3",
+    "purchase-2.mp3",
+    "purchase-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 2
+  }
+ },
+ "trimDb": 0
+}
