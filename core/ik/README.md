@@ -28,14 +28,15 @@ Four points per sole, fixed to the bones (heel, ball, toe tip, toe cap), against
 The 65 left are the moments a foot is released or put down next to a riser (a few frames each, worst 9 cm for one or two frames) and 1.3 cm of toe tip on the bump. Not zero: do not call it finished.
 Cost on a 66-bone rig, node, best of 8: `FigureIK.update` about 17 us here (about 68 us at 4x slow, includes the rig's matrix update you would do anyway), `reachHand` 18-24 us (73-96 us at 4x; most of it is refreshing 20 finger bones).
 
-## Flat ground, turning on the spot, stopping: NOT better (measured 24 Dec 2026, `slide.html`)
-`slide.html?char=mags|husk&ik=on|off&k=1` walks a character 5 s, turns it on the spot 3 s (120 degrees a second, idle clip), walks 2 s and stops 3 s, and measures the world speed of an ankle while the animation has that foot on the ground (the same frames for IK off and on), mean and 95th percentile in mm per frame (1 mm per frame is 6 cm per second). mags.glb with her `walk` clip, the Don't Move husk with `zombie_walk`, root speed 70%, 100% and 130% of the clip's own speed.
-| mean / p95 mm per frame, root at the clip's speed | walk | turn on the spot | walk again | stop |
-|---|---|---|---|---|
-| mags, IK off | 8.3 / 42 | 14.6 / 25 | 8.9 / 44 | 12.7 / 53 |
-| mags, IK on | 7.8 / 56 | 14.7 / 67 | 8.6 / 67 | 2.3 / 11 |
-| husk, IK off | 3.5 / 16 | 9.8 / 10 | 15.6 / 92 | 4.4 / 38 |
-| husk, IK on | 3.5 / 34 | 9.8 / 53 | 17.8 / 129 | 3.8 / 16 |
-So the foot planter as it is does not stop sliding while walking or turning on flat ground: the mean is the same and the worst frames are worse (a hold that lets go after 5 cm and plants again). It helps in one place: when a character stops (mags 12.7 to 2.3 mm). Turning on the spot slides at about 9 to 15 mm a frame (0.6 to 0.9 m/s) with or without it: fixing that needs turn-in-place steps (lift the foot, put it down turned), which is not built. Do not rely on `FigureIK` to fix foot slide on flat ground. Raw numbers for 70% and 130% root speed: `trials/ik-flat-slide.json` in games-polish.
+## Flat ground, turning on the spot, stopping (measured 24 Dec 2026, `slide.html`)
+`slide.html?char=mags|husk&ik=on|off&match=1` walks a character 5 s, turns it on the spot 3 s (120 degrees a second, idle clip), walks 2 s, stops 3 s, then does a fight turn (180 degrees in 0.3 s). A sole point (heel, ball, toe tip) counts as in contact when its final height above the floor is 2 cm or less in two frames in a row (a foot sunk into the floor counts too); its slide is how far it moved along the floor, mm per frame (1 mm per frame is 6 cm per second). The same rule for IK off and on. mags.glb with her `walk` clip, the Don't Move husk with `zombie_walk`, root speed matched to the real foot speed (below). Mean / 95th percentile:
+| | walk | turn on the spot | walk again | stop | fight turn |
+|---|---|---|---|---|---|
+| mags, IK off | 14.9 / 66 | 14.3 / 25 | 16.5 / 65 | 8.1 / 24 | 13.1 / 50 |
+| mags, IK on | 14.3 / 80 | 7.9 / 29 | 17.1 / 106 | 5.3 / 9 | 7.4 / 18 |
+| husk, IK off | 6.6 / 23 | 12.5 / 18 | 12.1 / 63 | 7.2 / 72 | 10.5 / 51 |
+| husk, IK on | 9.9 / 23 | 5.0 / 9.4 | 10.6 / 60 | 3.6 / 11 | 1.1 / 5.5 |
+What is built: `turn.js` (TurnStepper: lift, swing, put down, one foot after the other, step time 0.12 to 0.24 s from the turn angle; a turn under 25 degrees makes no step; the foot's own heading is held while it is planted) and `FigureIK` uses it by itself when the root has stood still for 0.15 s. `stride.js` (`measureFootSpeed`: the real speed of the animation's planted feet).
+Result, honestly: **not at the bar** (turning mean under 3, p95 under 10; walking mean under 3). Turning on the spot is roughly halved (mags 14.3 to 7.9, husk 12.5 to 5.0) and the husk's fight turn meets the bar (1.1 mean, 5.5 p95); mags' turn still has a p95 of 29 (her idle clip moves its own feet). **Walking is not improved by the foot planter** (mags equal, husk worse: 6.6 to 9.9), so do not use `FigureIK` to fix walking slide on flat ground; `walkPlant: false` leaves walking to the animation but made the turn numbers worse in my run, so the default stays. **Stride matching is the cheap win**: the clips' own `speed` numbers are 17 to 20 percent too high (mags 1.109 claimed, 0.926 measured; husk 0.593 against 0.479). Playing at `speed = rootSpeed / measureFootSpeed(...)` cut walking slide a little (husk 10.4 to 6.6 mean, mags 16.3 to 14.9) but nowhere near under 3: the rest is the clips themselves (heel to toe roll, a foot that is "down" while it still travels). Raw numbers for other speeds: `slide.html?k=0.7|1.3`.
 
 Not done: knees keep the animation's bend direction (the animated knee is the pole), no toe roll while walking off a step, no ankle locking on a fast turn, the hip never rises (so the root must follow the ground a little ahead of the body, as in the demo), no look-at or spine IK, arms hold no weight (no two-hand grips).

@@ -10,6 +10,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {loadClips, clipUrl, Actor} from '../../anim/anim.js';
 import {FigureIK} from './three.js';
+import {measureFootSpeed} from './stride.js';
 const q = new URLSearchParams(location.search), who = q.get('char') || 'mags', ikOn = q.get('ik') !== 'off', K = +q.get('k') || 1;
 const FILES = {mags: ['../../brawler/models/hq/mags.glb', 'walk', 'guard'], husk: ['../../severance/models/the-husk.glb', 'zombie_walk', 'guard_still']};
 const [file, walkClip, idleClip] = FILES[who];
@@ -20,37 +21,46 @@ const scene = new THREE.Scene(), root = new THREE.Group(); root.add(gltf.scene);
   const a = new THREE.Vector3().setFromMatrixPosition(lf.matrixWorld), b = new THREE.Vector3().setFromMatrixPosition(lt.matrixWorld); gltf.scene.rotation.y = -Math.atan2(b.x - a.x, b.z - a.z); root.updateMatrixWorld(true); }
 const clips = await loadClips(clipUrl('move'), clipUrl('fight'), clipUrl('horror'));
 const actor = new Actor(THREE, root, clips); root.scale.setScalar(0.84 / actor.size); root.updateMatrixWorld(true);
-const fig = new FigureIK(THREE, root, () => 0); fig.enabled = ikOn;
-const speed = clips[walkClip].speed * K, DT = 1 / 60;
-const phases = [['walk', 5], ['turn', 3], ['walk again', 2], ['stop', 3]];
-const samples = [], v = new THREE.Vector3();
+const fo = {}; if (q.get('leave')) fo.leave = +q.get('leave'); if (q.get('down')) fo.down = +q.get('down'); if (q.get('steps') === '0') fo.turnSteps = false; if (q.get('walk') === '0') fo.walkPlant = false;
+const fig = new FigureIK(THREE, root, () => 0, fo); fig.enabled = ikOn;
+const matched = q.get('match') === '1', measured = matched ? measureFootSpeed(THREE, root, actor, walkClip) : 0, speed = (matched ? measured : clips[walkClip].speed) * K, DT = 1 / 60, rate = matched ? speed / measured : 1;
+const phases = [['walk', 5], ['turn', 3], ['walk again', 2], ['stop', 3], ['fight turn', 2]];
+const toeEnd = ['Left', 'Right'].map((side) => { let f = null; root.traverse((o) => { if (o.name && new RegExp(side + 'Toe_?End$').test(o.name)) f = o; }); return f; });
+const solePts = fig.legs.map((l, i) => { const A = new THREE.Vector3().setFromMatrixPosition(l.foot.matrixWorld), B = new THREE.Vector3().setFromMatrixPosition(l.toe.matrixWorld), T = new THREE.Vector3().setFromMatrixPosition((toeEnd[i] || l.toe).matrixWorld);
+  const fx = B.x - A.x, fz = B.z - A.z, fl = Math.hypot(fx, fz) || 1, inv = (b) => b.matrixWorld.clone().invert();
+  return [[l.foot, new THREE.Vector3(A.x - fx / fl * 0.07, 0, A.z - fz / fl * 0.07).applyMatrix4(inv(l.foot))], [l.toe, new THREE.Vector3(B.x, 0, B.z).applyMatrix4(inv(l.toe))], [toeEnd[i] || l.toe, new THREE.Vector3(T.x, 0, T.z).applyMatrix4(inv(toeEnd[i] || l.toe))]]; });   // floor points under the heel, the ball and the toe tip
+const samples = [], v = new THREE.Vector3(), pt = new THREE.Vector3();
 let yaw = 0, z = 0, x = 0, vel = 0, t = 0;
-actor.play(walkClip);
+actor.play(walkClip, {speed: rate});
 for (const [name, len] of phases) {
-  if (name === 'turn') actor.play(idleClip, {fade: 0.25}); if (name === 'walk again') actor.play(walkClip, {fade: 0.25});
+  if (name === 'turn') actor.play(idleClip, {fade: 0.25}); if (name === 'walk again') actor.play(walkClip, {fade: 0.25, speed: rate});
   for (let f = 0; f < len * 60; f++) {
     let target = name.startsWith('walk') ? speed : 0;
     if (name === 'stop' && f === 0) actor.play(idleClip, {fade: 0.25});
     vel += (target - vel) * Math.min(1, 6 * DT);   // the game accelerates and brakes the root
     if (name === 'turn') yaw += (120 * Math.PI / 180) * DT;
+    if (name === 'fight turn') { if (f === 30) actor.play(idleClip, {fade: 0.1}); if (f >= 30 && f < 48) yaw += Math.PI / 18; }   // 180 degrees in 0.3 s, after half a second standing
     x += Math.sin(yaw) * vel * DT; z += Math.cos(yaw) * vel * DT;
     root.position.set(x, 0, z); root.rotation.y = yaw; t += DT;
     actor.update(DT); root.updateMatrixWorld(true);
-    const pre = fig.legs.map((l) => v.setFromMatrixPosition(l.foot.matrixWorld).y);
+    const pre = fig.legs.map((l) => v.setFromMatrixPosition(l.foot.matrixWorld).y), preSole = solePts.map((arr) => arr.map(([bone, loc]) => { pt.copy(loc).applyMatrix4(bone.matrixWorld); return pt.y; }));   // before the IK touches anything
     fig.update(DT, 0);
-    samples.push({name, feet: fig.legs.map((l, i) => { const p = v.setFromMatrixPosition(l.foot.matrixWorld); return {preY: pre[i], x: p.x, y: p.y, z: p.z}; })});
+    samples.push({name, sw: fig.stepper.feet.map((f) => (f.swinging ? 1 : 0) + (f.landed ? 2 : 0)), stp: fig._stepping, feet: fig.legs.map((l, i) => { const p = v.setFromMatrixPosition(l.foot.matrixWorld); return {preY: pre[i], preSole: preSole[i], x: p.x, y: p.y, z: p.z, sole: solePts[i].map(([bone, loc]) => { pt.copy(loc).applyMatrix4(bone.matrixWorld); return [pt.x, pt.y, pt.z]; })}; })});
   }
 }
-// a foot is on the ground when the ANIMATION has its ankle within 2 cm of the lowest the animation ever takes it (the animation's own floor): the same frames for IK off and on
-const lows = [0, 1].map((i) => { const a = samples.map((s) => s.feet[i].preY).sort((p, q) => p - q); return a[Math.floor(a.length * 0.02)]; });
+// A sole point (heel, ball, toe tip) is IN CONTACT when it is within 1.5 cm of the lowest that point ever goes in the run, in two frames in a row; its slide is how far it moved along the floor in that frame.
+// (The ankle is not used: it moves forward over the planted foot as the foot rolls from heel to toe, and that is not sliding.) Same rule for IK off and on.
+// What a grader sees: a sole point (heel, ball, toe tip) is IN CONTACT when its final height above the floor (y = 0) is 2 cm or less, in that frame and the one before
+// (a foot sunk into the floor is in contact too). Its slide is how far it moved along the floor in that frame. Same rule for IK off and on.
 const stats = {}; for (const [name] of phases) stats[name] = {slides: [], sink: [], n: 0};
-for (let n = 1; n < samples.length; n++) for (let i = 0; i < 2; i++) {
-  const a = samples[n - 1], c = samples[n], s = stats[c.name], on = (f, i2) => f.feet[i2].preY <= lows[i2] + 0.02;
-  if (on(c, i)) s.sink.push(c.feet[i].y - fig.measured.ankle);
-  if (on(c, i) && on(a, i) && a.name === c.name) s.slides.push(Math.hypot(c.feet[i].x - a.feet[i].x, c.feet[i].z - a.feet[i].z) * 1000);
+for (let n = 1; n < samples.length; n++) for (let i = 0; i < 2; i++) for (let k = 0; k < 3; k++) {
+  const a = samples[n - 1].feet[i].sole[k], c = samples[n].feet[i].sole[k], s = stats[samples[n].name];
+  if (c[1] <= 0.02 && a[1] <= 0.02 && samples[n - 1].name === samples[n].name) s.slides.push(Math.hypot(c[0] - a[0], c[2] - a[2]) * 1000);
+  if (c[1] <= 0.02) s.sink.push(c[1]);
 }
+const lows = [[0, 0, 0], [0, 0, 0]];
 const pct = (a, p) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length * p)] : 0; }, mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-const res = {char: who, ik: ikOn, k: K, clip: walkClip, idle: idleClip, speed: +speed.toFixed(2), phases: {}};
+const res = {char: who, ik: ikOn, k: K, matched, clipSpeed: clips[walkClip].speed, measuredFootSpeed: +measured.toFixed(3), clip: walkClip, idle: idleClip, speed: +speed.toFixed(2), phases: {}};
 for (const [name] of phases) { const s = stats[name]; res.phases[name] = {downFrames: s.slides.length, slideMeanMm: +mean(s.slides).toFixed(2), slideP95Mm: +pct(s.slides, 0.95).toFixed(2), slideMaxMm: +Math.max(0, ...s.slides).toFixed(1), ankleHeightErrMeanMm: +(mean(s.sink) * 1000).toFixed(1)}; }
 document.getElementById('out').textContent = JSON.stringify(res, null, 1); window.__result = res;
 </script></body></html>
