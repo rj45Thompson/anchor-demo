@@ -108,7 +108,7 @@ export const EASY = [
   {speed: 0.84, hp: 0.7, aim: 0.6, weave: 0.6, breakAt: 130},
 ];
 export const WAVES = [
-  {t: 1, spawn: 1250, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
+  {t: 0.5, spawn: 850, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
   {t: 55, kind: 'fw190', n: 3, az: 95, el: 6, call: 'Focke-Wulfs, {}. Son of a bitch'},
   {t: 98, kind: 'bf109', n: 3, az: -85, el: -34, call: 'Coming up under us, {}'},
   {t: 142, kind: 'fw190', n: 4, az: 180, el: 10, call: 'Four of the bastards on our tail, {}'},

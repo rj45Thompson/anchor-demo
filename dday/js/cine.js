@@ -3,6 +3,7 @@
 // returns before anything of the battle runs, so afterwards the run is exactly as it was. Any click or key skips. ?nocine turns them all off.
 import {glassMat} from './combat.js';
 import {seenFilm, markFilm} from './seen.js';
+import {filmed} from './newsreel.js';
 import * as THREE from 'three';
 import {STATIONS, dirOf} from './rules.js';
 import {makeMount} from './guns.js';
@@ -470,7 +471,8 @@ export function makeCine(o) {
     // one frame seen through the cutscene camera, so the pass is built for it before the intro asks
     warmCamera() { const keep = scenePass.camera; scenePass.camera = cam; cam.aspect = camera.aspect; cam.updateProjectionMatrix(); try { post.render(); } finally { scenePass.camera = keep; } },
     intro() {
-      if (seenFilm('intro')) return;   // the intro film plays once per device; a repeat visit is on the guns at once
+      if (seenFilm('intro') || filmed()) return;   // straight after the newsreel nobody waits for a second film: the flyover opens the next visit instead
+      // the intro film plays once per device; a repeat visit is on the guns at once
       markFilm('intro');
       battle = o.battle(); seen = new Set(); killAt = -1;
       begin('intro', intro);
