@@ -48,7 +48,9 @@ with sync_playwright() as p:
         pg.wait_for_function('window.jukebox.bandDone === true && !!window.jukebox.stage', timeout=180000)
         pg.evaluate('document.getElementById("play").click()'); pg.wait_for_function('window.jukebox.running === true', timeout=20000)
         pg.evaluate(SETUP); pg.add_style_tag(content=HIDE)
-        if 'keys' in PARTS: print('keys debug', pg.evaluate('JSON.stringify(window.jukebox.stage.members.keys.keyist.debug())'))
+        if 'keys' in PARTS:
+            try: print('keys debug', pg.evaluate('JSON.stringify(window.jukebox.stage.members.keys.keyist.debug())'))
+            except Exception: pass
         for part in PARTS:
             tiles = []
             for view in ('front', 'side'):
