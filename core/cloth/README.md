@@ -42,6 +42,7 @@ About 60 microseconds per step, one step per frame at 60 fps. At 4x slower that 
 - Pins stay put, stretch stays near the limit when hanging (4%), settles to rest, never explodes in an 8 minute torture run or a 5 second frame hitch.
 - Spheres, capsules and a floor keep the cloth out (tested: never inside). 
 - Not done: the cloth does not collide with itself, so a cape swung round a body can pass through its own folds. Colliders push points, so a thin collider moved faster than about its own radius per frame can be passed through. Wind is a simple push on the face it meets, not airflow. A violent yank of the pins (several m/s) stretches links for a few frames (up to about 15% without a body, 30% with one) before they recover.
+- In a gale the free end of a flag sometimes crumples into itself (seen in the demo stills). Calm to fresh wind (a few m/s, gust under 0.6) looks right; for stronger wind give the cloth more stiffness at the free edge (`stiffness`, `shear`, `bend` above 0) or accept some crumpling.
 - Lighting looks different on r128 (older light units); that is three.js, not the cloth.
 
 # Strands: dreadlocks, braids, ponytails, ropes, bead curtains (`strands.js`)
