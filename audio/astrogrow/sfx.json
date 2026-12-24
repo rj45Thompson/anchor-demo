@@ -1,0 +1,65 @@
+{
+ "events": {
+  "giant_crack": {
+   "files": [
+    "giant_crack-1.mp3",
+    "giant_crack-2.mp3",
+    "giant_crack-3.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.03,
+   "max": 3
+  },
+  "giant_break": {
+   "files": [
+    "giant_break-1.mp3",
+    "giant_break-2.mp3",
+    "giant_break-3.mp3"
+   ],
+   "gain": 0.8,
+   "pitch": 0.03,
+   "max": 1
+  },
+  "block_pop": {
+   "files": [
+    "block_pop-1.mp3",
+    "block_pop-2.mp3",
+    "block_pop-3.mp3",
+    "block_pop-4.mp3",
+    "block_pop-5.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.01,
+   "max": 4
+  },
+  "gem_pull": {
+   "files": [
+    "gem_pull-1.mp3",
+    "gem_pull-2.mp3",
+    "gem_pull-3.mp3",
+    "gem_pull-4.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03,
+   "max": 3
+  },
+  "alert_horn": {
+   "files": [
+    "alert_horn-1.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.03,
+   "max": 1
+  },
+  "arrow_switch": {
+   "files": [
+    "arrow_switch-1.mp3",
+    "arrow_switch-2.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.03,
+   "max": 2
+  }
+ },
+ "trimDb": 0
+}
