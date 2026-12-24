@@ -77,11 +77,11 @@ export const BANK={
  wiper:{from:'slash',rate:1.9,v:.5,p:0,j:.04},wiper_sq:{from:'shard',rate:2.4,v:.22,p:0,j:.1},
  saw_start:{n:1,v:1,p:2,j:.02},saw_gore:{from:'hit_acid',rate:.8,v:.75,p:0},
  saw_run:{n:1,v:1,p:1,loop:1},saw_whine:{n:1,v:.6,p:1,loop:1},saw_cut:{n:1,v:.85,p:1,loop:1},
- ui_click:{n:1,v:.4,p:1,j:0},ui_confirm:{n:1,v:.5,p:1,j:0},ui_unlock:{n:1,v:.7,p:2,j:0},
+ ui_click:{n:1,v:.4,p:1,j:0},ui_door:{n:2,v:.6,p:1,j:.04,mp3:1},ui_shop_bell:{n:2,v:.5,p:1,j:.04,mp3:1},ui_purchase:{n:3,v:.5,p:1,j:.04,mp3:1},ui_confirm:{n:1,v:.5,p:1,j:0},ui_unlock:{n:1,v:.7,p:2,j:0},
  victory:{n:1,v:.8,p:2,j:0},defeat:{n:1,v:.8,p:2,j:0},
  // ambience beds (RJ 12-14), recorded loops that ambience.js holds: the village in the town and its hall, the cave in a fight. loopSec is the
  // length of the loop; the file has a little of its own start appended, so it loops cleanly in mp3 too (sfx_build.py LOOP_PAD)
- amb_town:{n:1,v:.22,p:0,loop:1,loopSec:28},amb_arena:{n:1,v:.35,p:0,loop:1,loopSec:28}};
+ amb_town:{n:1,v:.22,p:0,loop:1,loopSec:28},amb_town_night:{n:1,v:.3,p:0,loop:1,loopSec:4.6,mp3:1},amb_arena:{n:1,v:.35,p:0,loop:1,loopSec:28}};
 
 // sound-mix: every sound belongs to a CLASS, and every class has its own bus with a TRIM (a gain on top of the files' common -16 LUFS and each key's v).
 // The mix is tuned per class here, not per file; polish/tools/sfx_mix.py measures each class's loudness and polish/SFX_MIX.md keeps the table.
@@ -130,7 +130,7 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
  // one analyser per class (fed by every voice of the class) and one gain node per class and bus: the class's TRIM lives there
  function meter(c){if(!an[c]){an[c]=ac.createAnalyser();an[c].fftSize=2048}return an[c]}
  function cbus(c,big){const k=c+(big?'+':'');if(!cb[k]){const g=ac.createGain();g.gain.value=TRIM[c];g.connect(big?bigBus:lowBus);g.connect(meter(c));cb[k]=g}return cb[k]}
- function url(name,i){return base+name+'_'+i+'.'+ext}
+ function url(name,i){return base+name+'_'+i+'.'+(BANK[name]&&BANK[name].mp3?'mp3':ext)}   // the town sounds come as mp3 only, which every browser plays
  function load(name){
   if(loading[name])return loading[name];const b=BANK[name];
   loading[name]=Promise.all(Array.from({length:b.n},(_,k)=>{const u=url(name,k+1);

@@ -66,7 +66,7 @@ const CSS=`
 @media (max-height:470px){#shop .sub{display:none}#shop .top{margin-bottom:4px;gap:6px}#shop h2{font-size:16px}}
 @media (max-width:640px){#shop{background:#05030f66}#shop .in{max-width:none;margin:0 auto}#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* STACK layout (tall or square window, aspect <= 5:4; shop3d.js frames the keeper in the band above): the panel is a scrolling card along the bottom */
-@media (max-aspect-ratio:5/4){#shop{background:linear-gradient(180deg,#05030f00 0,#05030f00 30%,#05030f88 100%)}#shop .in{align-self:end;margin:0 auto 6px;width:min(96vw,680px);max-width:none;max-height:62dvh;box-sizing:border-box}#shop .cols{grid-template-columns:1fr}}`;
+@media (max-aspect-ratio:5/4){#shop{background:linear-gradient(180deg,#05030f00 0,#05030f00 30%,#05030f88 100%)}#shop .in{align-self:end;margin:0 auto 6px;width:min(96vw,680px);max-width:none;max-height:80dvh;box-sizing:border-box}#shop .cols{grid-template-columns:1fr}#shop .cols.lo>.pan:last-child{order:-1}}   /* tall screen: the goods come first, your loadout under them, and the shop picture is the thin band above */`;
 
 export function createShop({app,slots,press,$,view}){
  const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
@@ -128,7 +128,7 @@ export function createShop({app,slots,press,$,view}){
    return `<button class="it ${own?'own':why?'dim':''}" data-lbuy="${it.id}" ${why?'disabled':''} title="${esc(why||'Buy for your next fight')}"><span class="ic">${ic(it.ic)}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor&&!own?'no':''}">${own?'✔ in loadout':L.price(it.id)+' gold'+gap(steps,L.price(it.id),coins)}</span><small>${esc(it.d)}</small></button>`}).join('');
   el.innerHTML=`<div class="in"><div class="top"><div><h2>THE ARMORY</h2><div class="sub">A loadout for your next boss fight, paid in gold. It goes on your hero when a solo or couch fight starts. Sell back for 70%.</div></div>
     <div class="gold" id="loCoins">${ic('🪙')} ${coins}</div></div>
-   <div class="cols"><div class="pan"><h3>YOUR LOADOUT ${list.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div><div class="stats loadds">${list.length?'<span>IT ADDS</span>'+loadoutAdds(list).map(([n,v])=>`<span class="bonus">${n} <i>${esc(v)}</i></span>`).join(''):'<span class="none">Nothing yet: buy an item and what it adds shows here.</span>'}</div></div>
+   <div class="cols lo"><div class="pan"><h3>YOUR LOADOUT ${list.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div><div class="stats loadds">${list.length?'<span>IT ADDS</span>'+loadoutAdds(list).map(([n,v])=>`<span class="bonus">${n} <i>${esc(v)}</i></span>`).join(''):'<span class="none">Nothing yet: buy an item and what it adds shows here.</span>'}</div></div>
     <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · in a run they stay until it ends</h3><div class="items">${grid}</div></div></div>
    <div class="row2"><button class="go" data-close="1">BACK</button></div></div>`}
  function browse(onClose,shopApi){if(!shopApi)throw new Error('shop.browse: the Armory needs the lobby shop');lobbyShop=shopApi;browsing=onClose||(()=>{});renderBrowse();setOpen(true)}
@@ -144,7 +144,7 @@ export function createShop({app,slots,press,$,view}){
   if((b.dataset.sell!=null||b.dataset.lsell!=null)&&!b.dataset.ask){   // br5-sell-asks: the whole slot is the button, and a sale loses 30 %
    const em=b.querySelector('em'),was=em.textContent;b.dataset.ask='1';em.textContent='TAP AGAIN TO '+was;setTimeout(()=>{delete b.dataset.ask;em.textContent=was},3500);return}
   if(browsing){const sy=el.scrollTop;   // UC-SBF32 5: the Armory in the lobby
-   if(b.dataset.lbuy){lobbyShop.buy(b.dataset.lbuy);sfx.play('ui_buy');if(scene3d)scene3d.react('buy')}
+   if(b.dataset.lbuy){lobbyShop.buy(b.dataset.lbuy);sfx.play('ui_purchase');if(scene3d)scene3d.react('buy')}
    else if(b.dataset.lsell!=null){lobbyShop.sell(+b.dataset.lsell);sfx.play('ui_sell');if(scene3d)scene3d.react('sell')}
    renderBrowse();el.scrollTop=sy;return}
   if(b.dataset.tab!=null){tab=+b.dataset.tab;keyShop='';tickShop();return}

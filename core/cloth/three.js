@@ -41,8 +41,9 @@ import {skeletonCapsules} from '../skeleton/capsules.js';
  * (it sits in the shadow of the hair), lighter toward the tip, a little different per lock. Use a material with vertexColors: true
  * (makeStrandMaterial does).
  */
-export function makeStrandMesh(THREE, strands, material, {sides = 6} = {}) {
-  const J = strands.J, C = strands.count, R = J + 4, per = R * sides, nv = C * per;   // rings per lock: the points, then four that round off the tip
+export function makeStrandMesh(THREE, strands, material, {sides = 5, rings = 9} = {}) {
+  // `rings` rings along each lock are placed on a smooth Catmull-Rom curve through the simulated points, then four that round off the tip
+  const J = strands.J, C = strands.count, R = rings + 4, per = R * sides, nv = C * per;
   const position = new THREE.BufferAttribute(new Float32Array(nv * 3), 3), normal = new THREE.BufferAttribute(new Float32Array(nv * 3), 3);
   const uv = new THREE.BufferAttribute(new Float32Array(nv * 2), 2), color = new THREE.BufferAttribute(new Float32Array(nv * 3), 3);
   if (THREE.DynamicDrawUsage !== undefined) { position.setUsage(THREE.DynamicDrawUsage); normal.setUsage(THREE.DynamicDrawUsage); }
@@ -56,29 +57,45 @@ export function makeStrandMesh(THREE, strands, material, {sides = 6} = {}) {
   const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false;
   const cs = [], sn = [];
   for (let s = 0; s < sides; s++) { cs.push(Math.cos(s / sides * 6.2832)); sn.push(Math.sin(s / sides * 6.2832)); }
-  const CAP = [[0.3, 0.88], [0.62, 0.65], [0.88, 0.34], [1.0, 0.0]];   // along the tangent in radii, radius factor: a rounded tip
+  const CAP = [[0.2, 0.9], [0.55, 0.72], [0.85, 0.42], [1.0, 0.0]];   // along the tangent in radii, radius factor: a blunt round tip
   const tint = Array.from({length: C}, (_, c) => 0.9 + 0.2 * (Math.sin(c * 12.9898 + 4.1) * 0.5 + 0.5));   // each lock a little lighter or darker
+  // Catmull-Rom between joint seg and seg + 1: the weights for each ring are the same every frame, so they are worked out once
+  const BP = [], BT = [], SEG = [], TT = [];
+  for (let k = 0; k < rings; k++) {
+    const f = k / (rings - 1) * (J - 1), seg = Math.min(J - 2, Math.floor(f)), t = f - seg, t2 = t * t, t3 = t2 * t; SEG.push(seg); TT.push(t);
+    BP.push([0.5 * (-t + 2 * t2 - t3), 0.5 * (2 - 5 * t2 + 3 * t3), 0.5 * (t + 4 * t2 - 3 * t3), 0.5 * (-t2 + t3)]);   // weights of p0..p3 for the point
+    BT.push([0.5 * (-1 + 4 * t - 3 * t2), 0.5 * (-10 * t + 9 * t2), 0.5 * (1 + 8 * t - 9 * t2), 0.5 * (-2 * t + 3 * t2)]);   // and for the direction
+  }
+  for (let c = 0; c < C; c++) for (let k = 0; k < R; k++) for (let sd = 0; sd < sides; sd++) {   // colour and uv do not change as the lock moves
+    const vi = c * per + k * sides + sd, shade = (0.3 + 0.7 * Math.min(1, k / (R - 1) * 3.2)) * tint[c];
+    color.array[vi * 3] = color.array[vi * 3 + 1] = color.array[vi * 3 + 2] = shade; uv.array[vi * 2] = sd / sides;
+    uv.array[vi * 2 + 1] = Math.min(k, rings - 1) / (rings - 1) * strands.style.length / (strands.rad[c * J] * 2 * Math.PI * 4 || 1) * (strands.lenScale[c] || 1) * 0.22;   // along the lock, one tile is four circumferences
+  }
+  color.needsUpdate = true; uv.needsUpdate = true;
   mesh.update = () => {
-    const P = strands.positions, u = strands.frame.unit, pa = position.array, na = normal.array, ua = uv.array, ca = color.array;
+    const P = strands.positions, u = strands.frame.unit, pa = position.array, na = normal.array, rad = strands.rad;
     for (let c = 0; c < C; c++) {
-      let arc = 0; const r0 = strands.rad[c * J] * u * 2 * Math.PI * 4 || 1;   // texture repeat: one tile is four circumferences long
+      let tx = 0, ty = -1, tz = 0; const base = c * J;
       for (let k = 0; k < R; k++) {
-        const kk = Math.min(k, J - 1), i = c * J + kk, o = i * 3, a = (kk === 0 ? i : i - 1) * 3, b = (kk === J - 1 ? i : i + 1) * 3;
-        let tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-        let sx = ty, sy = -tx, sz = 0, sl = Math.hypot(sx, sy, sz); if (sl < 1e-3) { sx = 1; sy = 0; sz = 0; sl = 1; } sx /= sl; sy /= sl; sz /= sl;   // a side vector that does not turn with the lock
-        const ux = ty * sz - tz * sy, uy = tz * sx - tx * sz, uz = tx * sy - ty * sx, rr = strands.rad[i] * u;
-        let cx = P[o], cy = P[o + 1], cz = P[o + 2], rad = rr;
-        if (k >= J) { const cap = CAP[k - J]; cx += tx * rr * cap[0]; cy += ty * rr * cap[0]; cz += tz * rr * cap[0]; rad = rr * cap[1]; }
-        if (k > 0) { const pk = Math.min(k - 1, J - 1), po = (c * J + pk) * 3; if (k < J) arc += Math.hypot(P[o] - P[po], P[o + 1] - P[po + 1], P[o + 2] - P[po + 2]); }
-        const along = k / (R - 1), shade = (0.3 + 0.7 * Math.min(1, along * 3.2)) * tint[c];
+        const body = k < rings ? k : rings - 1, seg = SEG[body], t = TT[body], w = BP[body], d = BT[body];
+        const i1 = (base + seg) * 3, i0 = (base + (seg > 0 ? seg - 1 : 0)) * 3, i2 = i1 + 3, i3 = (base + (seg + 2 < J ? seg + 2 : J - 1)) * 3;
+        let cx = w[0] * P[i0] + w[1] * P[i1] + w[2] * P[i2] + w[3] * P[i3], cy = w[0] * P[i0 + 1] + w[1] * P[i1 + 1] + w[2] * P[i2 + 1] + w[3] * P[i3 + 1], cz = w[0] * P[i0 + 2] + w[1] * P[i1 + 2] + w[2] * P[i2 + 2] + w[3] * P[i3 + 2];
+        const rr = (rad[base + seg] + (rad[base + seg + 1] - rad[base + seg]) * t) * u;
+        if (k < rings) {
+          const gx = d[0] * P[i0] + d[1] * P[i1] + d[2] * P[i2] + d[3] * P[i3], gy = d[0] * P[i0 + 1] + d[1] * P[i1 + 1] + d[2] * P[i2 + 1] + d[3] * P[i3 + 1], gz = d[0] * P[i0 + 2] + d[1] * P[i1 + 2] + d[2] * P[i2 + 2] + d[3] * P[i3 + 2];
+          const tl = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; tx = gx / tl; ty = gy / tl; tz = gz / tl;
+        }
+        let r = rr;
+        if (k >= rings) { const cap = CAP[k - rings]; cx += tx * rr * cap[0]; cy += ty * rr * cap[0]; cz += tz * rr * cap[0]; r = rr * cap[1]; }
+        let sx = ty, sy = -tx, sz = 0, sl = Math.sqrt(sx * sx + sy * sy); if (sl < 1e-3) { sx = 1; sy = 0; sl = 1; } sx /= sl; sy /= sl;   // a side vector that does not turn with the lock
+        const ux = ty * sz - tz * sy, uy = tz * sx - tx * sz, uz = tx * sy - ty * sx;
         for (let s = 0; s < sides; s++) {
-          const nx = sx * cs[s] + ux * sn[s], ny = sy * cs[s] + uy * sn[s], nz = sz * cs[s] + uz * sn[s], vi = c * per + k * sides + s, v = vi * 3;
-          pa[v] = cx + nx * rad; pa[v + 1] = cy + ny * rad; pa[v + 2] = cz + nz * rad; na[v] = nx; na[v + 1] = ny; na[v + 2] = nz;
-          ua[vi * 2] = s / sides; ua[vi * 2 + 1] = arc / r0; ca[v] = ca[v + 1] = ca[v + 2] = shade;
+          const nx = sx * cs[s] + ux * sn[s], ny = sy * cs[s] + uy * sn[s], nz = sz * cs[s] + uz * sn[s], v = (c * per + k * sides + s) * 3;
+          pa[v] = cx + nx * r; pa[v + 1] = cy + ny * r; pa[v + 2] = cz + nz * r; na[v] = nx; na[v + 1] = ny; na[v + 2] = nz;
         }
       }
     }
-    position.needsUpdate = true; normal.needsUpdate = true; uv.needsUpdate = true; color.needsUpdate = true;
+    position.needsUpdate = true; normal.needsUpdate = true;
   };
   mesh.dispose = () => geometry.dispose();
   mesh.update();

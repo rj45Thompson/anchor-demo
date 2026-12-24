@@ -14,7 +14,7 @@
     var like = document.querySelector(likeSel); btn = document.createElement('button'); btn.type = 'button'; btn.id = 'arcMute';
     btn.className = (like && like.className ? like.className.replace(/\boven\b/, '') : 'btn');
     if (like && like.style.borderImageSource) { btn.style.borderImageSource = like.style.borderImageSource; btn.style.background = 'none'; }
-    btn.style.cssText += ';position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:50;min-width:56px;min-height:56px;width:56px;height:56px;padding:0;display:none;align-items:center;justify-content:center;touch-action:manipulation';
+    btn.style.cssText += ';position:fixed;'+(me.getAttribute('data-pos')==='bottom'?'bottom:max(10px,env(safe-area-inset-bottom))':'top:max(10px,env(safe-area-inset-top))')+';right:max(10px,env(safe-area-inset-right));z-index:50;min-width:56px;min-height:56px;width:56px;height:56px;padding:0;display:none;align-items:center;justify-content:center;touch-action:manipulation'+(me.getAttribute('data-radius')?';border-radius:'+me.getAttribute('data-radius'):'')+(me.getAttribute('data-css')?';'+me.getAttribute('data-css'):'');
     btn.onclick = function (e) { e.stopPropagation(); toggle(); };
     document.body.appendChild(btn); paint();
   }

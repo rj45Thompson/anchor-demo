@@ -83,7 +83,7 @@ for(const k of NEED.filter(k=>BANK[k])){started=[];const seen=new Set();let back
  ok(seen.size>=3&&!back,k+': '+seen.size+' takes, '+back+' back to back')}
 
 // 5. recorded audio only (RJ 12-14: no generated sound): every name plays a recording on disk
-const fake=Object.keys(BANK).filter(k=>BANK[k].syn||!existsSync(new URL(`sfx/${BANK[k].from||k}_1.ogg`,game)));
+const fake=Object.keys(BANK).filter(k=>BANK[k].syn||!existsSync(new URL(`sfx/${BANK[k].from||k}_1.${BANK[k].mp3?'mp3':'ogg'}`,game)));
 ok(!fake.length,'no recording behind: '+fake.join(', '));
 // 6. real recordings where a stand-in was (RJ 12-14): a town and an arena ambience, and coins, cards, chips and footsteps of their own
 const own=(k,n)=>ok(BANK[k]&&!BANK[k].from&&BANK[k].n>=n,k+': needs '+n+'+ recordings of its own');

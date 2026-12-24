@@ -1,5 +1,6 @@
 // main.js - the slides, the replies and the hand-off to the drag strip (USE_CASES.md UC-DS).
 import { CARS, CHAPTERS } from './story.js';
+import { cue, music } from './audio.js';   // the story's own sounds: typing ticks, page and choice sounds, chapter, race hand-off, result; its music stops while the strip runs
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'nightquarter.v1';
@@ -40,7 +41,7 @@ function slide({ who = '', text = '', html = null, acts = [], choices = [] }) {
   if (html !== null) line.innerHTML = html;
   else {                                                 // UC-DS step 2: typed out
     let n = 0; line.textContent = '';
-    typing = setInterval(() => { line.textContent = full.slice(0, n += 2); if (n >= full.length) { clearInterval(typing); typing = 0; } }, 24);
+    typing = setInterval(() => { line.textContent = full.slice(0, n += 2); if (n % 6 === 0) cue('tick', 0.5); if (n >= full.length) { clearInterval(typing); typing = 0; } }, 24);
   }
   $('choices').replaceChildren(...choices);
   $('acts').replaceChildren(...acts);
@@ -55,11 +56,12 @@ function next() {
   const c = chapter();
   if (item.choice) {                                     // UC-DS step 3
     slide({ who: 'You', text: '', html: '', choices: item.choice.map(([say, answer]) => button(say, () => {
-      history.push(['You', say]); queue.unshift([NAMES[c.rival], answer]); chosen = true; next();
+      cue('choice'); history.push(['You', say]); queue.unshift([NAMES[c.rival], answer]); chosen = true; next();
     })) });
     return;
   }
   const [who, text] = item;
+  cue('page');
   history.push([who, text]);
   const theirs = who !== '' && who !== 'You';
   car(theirs ? c.rivalCar : c.car, !theirs);
@@ -71,7 +73,7 @@ function start() {
   if (!c) return ending();
   $('chap').textContent = 'Chapter ' + (save.chapter + 1) + ' of ' + CHAPTERS.length + ' · ' + c.title;
   $('skip').hidden = $('logb').hidden = false;
-  chosen = false;
+  chosen = false; music(true); cue('chapter');
   playLines(c.intro, raceSlide);
 }
 function raceSlide() {
@@ -83,6 +85,7 @@ function raceSlide() {
 function race() {                                        // UC-DS step 4
   const c = chapter();
   result = null;
+  music(false); cue('launch');
   strip = document.createElement('iframe');
   strip.id = 'strip'; strip.title = 'Drag strip';
   strip.allow = 'autoplay; gamepad; fullscreen';
@@ -97,7 +100,7 @@ function race() {                                        // UC-DS step 4
 function leaveStrip() {
   if (strip) strip.remove(); strip = null;
   $('after').hidden = true; $('stage').hidden = false;
-  const r = result; result = null;
+  const r = result; result = null; music(true); if (r) cue(r.result === 'win' ? 'win' : 'lose');
   if (!r || r.auto) {                                    // UC-DS A2, A3
     if (r && r.auto) { slide({ who: '', text: 'AUTO drove that one. It does not count. Drive it yourself.', acts: [button('To the line', race, 'go')] }); return; }
     raceSlide(); return;

@@ -12,11 +12,12 @@ export const STEP = 1 / 60;
 
 // One settings object per hairstyle. Everything a designer would turn is here.
 export const STYLES = {
-  dreadlocks: {count: 16, joints: 6, length: 1.8, radius: 0.08, taper: 0.65,      // radius and length in head units
-    rows: 2, from: 70, to: 290, lat: [8, 38],                                  // roots on the scalp: rows, degrees round the head (0 = face), latitude of each row
-    droop: 1.1, out: 0.5,                                                       // how fast the rest shape bends down, how far out it leaves the scalp
-    stiffRoot: 0.2, stiffTip: 0.006, weight: [1, 1.6], damping: 0.96, drag: 1.3, jitter: 0.06,
-    varyLength: 0.18, varyRadius: 0.22,                                         // each lock a little different (a fraction of the size, seeded)
+  dreadlocks: {count: 22, joints: 6, length: 1.8, radius: 0.105, taper: 0.2,    // radius and length in head units; taper 0.2: the tip is 80% as thick as the root (blunt)
+    rows: 3, from: 60, to: 300, lat: [6, 26, 46],                              // roots on the scalp: rows, degrees round the head (0 = face), latitude of each row
+    droop: 1.4, out: 0.25,                                                       // how fast the rest shape bends down, how far out it leaves the scalp
+    stiffRoot: 0.14, stiffTip: 0.003, weight: [1.6, 2.6], damping: 0.94, drag: 1.0, jitter: 0.06,
+    bendRoot: 22, bendTip: 40,                                                  // most the lock may bend at a joint, in degrees: stiffer at the root
+    varyLength: 0.18, varyRadius: 0.2,                                          // each lock a little different (a fraction of the size, seeded)
     rootSink: 0.06},                                                            // the root starts this far inside the scalp, so it comes out from under hair, a cap or a band
   braid: {count: 1, joints: 9, length: 2.6, radius: 0.12, taper: 0.7, rows: 1, from: 175, to: 185, lat: [-5],
     droop: 0.2, out: 0.3, stiffRoot: 0.35, stiffTip: 0.03, weight: [1, 1.2], damping: 0.97, drag: 1.5, jitter: 0},
@@ -55,6 +56,7 @@ export class Strands {
     this.frame = {p: [0, 0, 0], q: [0, 0, 0, 1], unit: 0.22}; this.framed = false;
     this.from = {p: [0, 0, 0], q: [0, 0, 0, 1]};                              // where the head was at the end of the last update(), to glide to the new one
     this.wind = [0, 0, 0]; this.gust = 0; this.time = 0; this.acc = 0; this.lod = 0; this.skip = 0; this.steps = 0;
+    this.bendRoot = s.bendRoot || 0; this.bendTip = s.bendTip || s.bendRoot || 0;
     this.maxJump = 0.6;                                                       // a root that moves more than this in one update is a teleport: snap
     const rand = mulberry32(seed); this.phase = Array.from({length: 4}, () => rand() * 6.283);
     this.headRadius = headRadius; this.headCenterY = headCenterY;
@@ -231,6 +233,18 @@ export class Strands {
       const dx = pos[k] - pos[a], dy = pos[k + 1] - pos[a + 1], dz = pos[k + 2] - pos[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d < 1e-9) pos[k + 1] = pos[a + 1] - L;
       else { const f = L / d; pos[k] = pos[a] + dx * f; pos[k + 1] = pos[a + 1] + dy * f; pos[k + 2] = pos[a + 2] + dz * f; }
+      const jk = i % J;
+      if (jk >= 2 && this.bendRoot) {   // bending stiffness: the new piece may turn only so far from the piece before it (stiffer at the root)
+        const pk = k - 3, pp = k - 6, ux = pos[pk] - pos[pp], uy = pos[pk + 1] - pos[pp + 1], uz = pos[pk + 2] - pos[pp + 2], ul = Math.hypot(ux, uy, uz) || 1;
+        let vx = pos[k] - pos[pk], vy = pos[k + 1] - pos[pk + 1], vz = pos[k + 2] - pos[pk + 2]; const vl = Math.hypot(vx, vy, vz) || 1;
+        const cosA = (ux * vx + uy * vy + uz * vz) / (ul * vl), lim = Math.cos((this.bendRoot + (this.bendTip - this.bendRoot) * ((jk - 2) / Math.max(1, J - 3))) * Math.PI / 180);
+        if (cosA < lim) {   // turn v toward u until the angle is the limit: v' = cos(l) u + sin(l) w, w = unit part of v perpendicular to u
+          const ex = ux / ul, ey = uy / ul, ez = uz / ul, d = vx * ex + vy * ey + vz * ez;
+          let wx = vx - d * ex, wy = vy - d * ey, wz = vz - d * ez; const wl = Math.hypot(wx, wy, wz) || 1; wx /= wl; wy /= wl; wz /= wl;
+          const sn = Math.sqrt(Math.max(0, 1 - lim * lim)), L = segLen[i] * unit;
+          pos[k] = pos[pk] + (ex * lim + wx * sn) * L; pos[k + 1] = pos[pk + 1] + (ey * lim + wy * sn) * L; pos[k + 2] = pos[pk + 2] + (ez * lim + wz * sn) * L;
+        }
+      }
       if (!nc) continue;
       const kk = i % J, r0 = rad[i] * unit * 0.6 * (kk > 3 ? 1 : (kk - 1) / 3);   // the first joints may sit right on the scalp: no thickness there
       const bb = this.bb;
