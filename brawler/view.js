@@ -221,7 +221,7 @@ function animate(p, f, dt) {
     if (s !== 'attack' && p.layer) { p.layer = null; }
     if (!(s === 'block' && moving) && p.guard) { a.stopLayer('block_high'); p.guard = null; }
     (p.sm ||= new Machine(a, GRAPH)).update(dt, {mode, speed: sp, back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 0.48 + 0.07});
-    p.clip = p.sm.state; a.footLock = p.clip === 'loco';
+    p.clip = p.sm.state; a.footLock = p.clip === 'loco' && !(p.turnD > 0.45);   // no pinned feet while the body is turning more than ~25 degrees: the pins fought the turn and brought the feet together at the reversal (grader 12-24)
   } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;
   a.update(dt);
@@ -835,7 +835,7 @@ export class View {
     }
     if (this.yawOverride !== undefined) target = this.yawOverride;
     if (p.yaw === undefined) p.yaw = target;
-    let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.turnD = Math.abs(d);
     if (YAW_OLD) p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16)); else { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 13;   // a critically damped spring: the turn starts gently and takes ~0.22 s (6 frames at 25 fps), no snap in the first two frames
       p.yawV = (p.yawV || 0) + (w * w * d - 2 * w * (p.yawV || 0)) * h; p.yaw += p.yawV * h; }
     let e = p.yaw - logic; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yawErr = Math.abs(e);   // how far the picture is from the logic direction (tests/turn.py)
