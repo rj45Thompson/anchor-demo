@@ -2,7 +2,7 @@
 // models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
-import {PLACED, MACHINES, POSTER, BOARD, COIN, cabinetAt, BOSS_ID, FEATURED_ID, DOORS, ROOM} from './places.js';
+import {PLACED, MACHINES, POSTER, BOARD, COIN, cabinetAt, BOSS_ID, FEATURED_ID, DOORS, ROOM, TABLE} from './places.js';
 import {mergeStatic} from './merge.js';
 import {dress} from './dressing.js';
 
@@ -17,12 +17,13 @@ const NEAR = 7.5;
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 export function createMachines(T, root, {V, hall, high}) {
-  const picks = [], screens = [], models = [];
+  const picks = [], screens = [], models = [], tables = [...PLACED, ...MACHINES].filter((s) => s.table);
   const glow = new T.CanvasTexture(canvas(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#ffffffcc'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
   const pickMat = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false}), dark = new T.MeshBasicMaterial({color: 0x05040a});
   // newest first, the two cabinet shapes take turns
   let turn = 0;
   for (const s of PLACED) {
+    if (s.table) continue;
     const boss = ROOM !== 'puzzle' && s.cab.id === BOSS_ID, kind = boss ? 'boss' : turn++ % 2 ? 'retro' : 'neon', F = FIT[kind], h = s.h, front = ROOM !== 'puzzle' && s.cab.id === FEATURED_ID, up = front ? 0.24 : 0;
     const g = new T.Group(); g.position.set(s.x, up, s.z); g.rotation.y = s.yaw; root.add(g);
     const face = ([w, hh, y, z, lean, x], map, pad) => {
@@ -52,8 +53,32 @@ export function createMachines(T, root, {V, hall, high}) {
   }
   // the working machines: their Tripo cabinets come in one by one after everything else, so they never hold the hall up
   const p3 = (n) => loadOnce(V, new URL('./play3d/models/' + n + '.glb', import.meta.url).href);
+  // air hockey: the table, its sign on two posts at the far end, puck and paddles on the playing field. In the Party Room the puck is in play
+  const pucks = [];
+  function standTables() {
+    if (!tables.length) return;
+    const ah = (n) => loadOnce(V, new URL('../air-hockey/models/low/' + n + '.glb', import.meta.url).href);
+    Promise.all([loadOnce(V, MODEL('hockey')), ah('puck'), ah('paddle')]).then(([tb, pk, pd]) => { for (const s of tables) {
+      const g = new T.Group(); g.position.set(s.x, ROOM === 'puzzle' ? 0.2 : 0, s.z); g.rotation.y = s.yaw; root.add(g);
+      const body = stand(T, tb.scene, TABLE.th, 0, 0, 0, high); g.add(body); body.updateMatrixWorld(true);
+      body.traverse((n) => { if (n.isMesh && n.material.map && !n.material.emissiveMap) { n.material.emissiveMap = n.material.map; n.material.emissive.set(0xffffff); n.material.emissiveIntensity = 0.22; n.material.needsUpdate = true; } });
+      const o = g.localToWorld(new T.Vector3(0.12, 5, 0.12)), hitAt = new T.Raycaster(o, new T.Vector3(0, -1, 0)).intersectObject(body, true)[0], top = hitAt ? g.worldToLocal(hitAt.point.clone()).y : TABLE.th * 0.9;
+      const put = (src, size, x, z) => { const m = stand(T, src.scene, 1, x, z, 0, high), b = new T.Box3().setFromObject(m), k = size / (b.max.x - b.min.x); m.scale.setScalar(k); m.position.y = top + 0.01; g.add(m); return m; };
+      const puck = put(pk, 0.24, 0.1, 0.15), pads = [put(pd, 0.3, 0, TABLE.l * 0.33), put(pd, 0.3, -TABLE.w * 0.27, -0.1), put(pd, 0.3, TABLE.w * 0.27, -0.1)];
+      if (ROOM === 'puzzle') pucks.push({puck, pads, y: top + 0.01});
+      const sw = 2.3, tex = marqueeTex(T, s.cab), im = tex.image, sh = Math.min(0.75, sw * im.height / im.width), post = new T.MeshStandardMaterial({color: 0x1a1230, roughness: 0.5, metalness: 0.3}), back = -TABLE.l / 2 - 0.12;
+      for (const k of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(0.09, TABLE.h, 0.09), post); p.position.set(k * (sw / 2 - 0.1), TABLE.h / 2, back - 0.07); g.add(p); }
+      const box = new T.Mesh(new T.BoxGeometry(sw + 0.12, sh + 0.12, 0.1), post); box.position.set(0, TABLE.h - sh / 2 - 0.06, back); g.add(box);
+      const sign = new T.Mesh(new T.PlaneGeometry(sw, sh), new T.MeshBasicMaterial({map: tex, fog: false})); sign.position.set(0, TABLE.h - sh / 2 - 0.06, back + 0.056); g.add(sign);
+      const pool = new T.Mesh(new T.PlaneGeometry(TABLE.w * 2, TABLE.l * 1.6), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false}));
+      pool.rotation.x = -Math.PI / 2; pool.position.y = 0.02; g.add(pool);
+      if (MACHINES.includes(s)) hall.clear.add(s, g, TABLE.w / 2, TABLE.h);
+    } }).catch((e) => console.error('arcade hall: the air hockey table did not load', e));
+  }
+  for (const s of tables) { const b = new T.Mesh(new T.BoxGeometry(TABLE.w, TABLE.h, TABLE.l), pickMat); b.position.set(s.x, TABLE.h / 2, s.z); b.rotation.y = s.yaw; b.userData.cab = s; b.visible = false; picks.push(b); root.add(b); }
   function standMachines() {
-    for (const s of MACHINES) p3(s.cab.model).then(async (got) => {
+    standTables();
+    for (const s of MACHINES) if (!s.table) p3(s.cab.model).then(async (got) => {
       const g = new T.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = s.yaw; root.add(g);
       const body = stand(T, got.scene, s.h, 0, 0, 0, high);
       body.traverse((n) => { if (n.isMesh && n.material.map && !n.material.emissiveMap) { n.material.emissiveMap = n.material.map; n.material.emissive.set(0xffffff); n.material.emissiveIntensity = 0.22; n.material.needsUpdate = true; } });
@@ -68,7 +93,7 @@ export function createMachines(T, root, {V, hall, high}) {
       hall.clear.add(s, g, s.r * 0.75, s.h);
     }).catch((e) => console.error('arcade hall: ' + s.cab.model + ' did not load', e));
   }
-  for (const s of MACHINES) { const b = new T.Mesh(new T.BoxGeometry(s.r * 1.5, s.h, s.r * 1.6), pickMat); b.position.set(s.x, s.h / 2, s.z); b.rotation.y = s.yaw; b.userData.cab = s; b.visible = false; picks.push(b); root.add(b); }
+  for (const s of MACHINES) if (!s.table) { const b = new T.Mesh(new T.BoxGeometry(s.r * 1.5, s.h, s.r * 1.6), pickMat); b.position.set(s.x, s.h / 2, s.z); b.rotation.y = s.yaw; b.userData.cab = s; b.visible = false; picks.push(b); root.add(b); }
   // the recruitment poster (ui/we-want-you.webp), framed, on two posts
   if (POSTER) {
     const g = new T.Group(); g.position.set(POSTER.x, 0, POSTER.z); g.rotation.y = POSTER.yaw; root.add(g);
@@ -119,7 +144,9 @@ export function createMachines(T, root, {V, hall, high}) {
     // the attract pictures move
     // phone-speed: LOW repaints only the screens within NEAR metres of the player (each repaint is a texture upload), the far ones hold their picture
     tick(dt, me) {
-      clock += dt; wait -= dt; hall.tick(clock); if (wait > 0) return; wait = high ? 1 / 12 : 1 / 8;
+      clock += dt; wait -= dt;
+      for (const q of pucks) { const a = clock * 1.9, x = Math.cos(a), w = TABLE.w * 0.27 - 0.27; q.puck.position.set(x * w, q.y, -0.1 + Math.sin(clock * 0.7) * 0.25 * (1 - x * x)); q.pads[1].position.x = -TABLE.w * 0.27 + 0.07 * Math.max(0, -x) ** 6; q.pads[2].position.x = TABLE.w * 0.27 - 0.07 * Math.max(0, x) ** 6; }
+      hall.tick(clock); if (wait > 0) return; wait = high ? 1 / 12 : 1 / 8;
       for (const s of screens) { if (!high && me && Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z) > NEAR) continue; s.draw(s.tex.userData.g, clock); s.tex.needsUpdate = true; }
     },
   };
