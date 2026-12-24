@@ -9,9 +9,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {loadClips, clipUrl, Actor} from '../../anim/anim.js';
 import {Strands, STYLES} from './strands.js';
-import {makeStrandMesh, bodyColliders, followHead} from './three.js';
+import {makeStrandMesh, makeStrandMaterial, makeBeads, makeBand, bodyColliders, followHead} from './three.js';
 
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), DIST = +q.get('dist') || 2.5;
 const W = innerWidth, H = innerHeight, DEBUG = q.has('debug'), LOCKS = +q.get('locks') || 16;
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setSize(W, H); renderer.setScissorTest(true); renderer.shadowMap.enabled = true;
@@ -32,7 +32,7 @@ const actor = new Actor(THREE, root, clips); root.scale.setScalar(0.84 / actor.s
 root.updateMatrixWorld(true);
 
 // --- the hair: 16 locks, colliders from the skeleton, the head bone feeds the frame
-const hairMat = new THREE.MeshStandardMaterial({color: 0x2a1a10, roughness: 0.75});
+const hairMat = makeStrandMaterial(THREE, {color: 0x2a1a12});
 const style = {...STYLES.dreadlocks, count: LOCKS};
 let bindQ = null, strands, body, hair, feed, windNow = [0, 0, 0, 0];
 function build(name) {
@@ -40,7 +40,7 @@ function build(name) {
   if (name) Object.assign(style, STYLES[name], name === 'dreadlocks' ? {count: LOCKS} : {});
   strands = new Strands(style, {seed: 7});
   body = bodyColliders(THREE, root, strands);   // the colliders are measured from the head height, so any pose will do
-  hair = makeStrandMesh(THREE, strands, hairMat, {sides: 6}); hair.castShadow = true; scene.add(hair);
+  hair = makeStrandMesh(THREE, strands, hairMat, {sides: 6}); hair.castShadow = true; hair.receiveShadow = true; scene.add(hair);
   feed = followHead(THREE, strands, body.head, body.unit, bindQ); bindQ = feed.bind;
   body.update(); feed(); strands.reset();
 }
@@ -85,7 +85,7 @@ function tick(dt) {
   }
   actor.update(dt); root.updateMatrixWorld(true);
   const t0 = performance.now();
-  body.update(); feed(); const t1 = performance.now(); strands.setWind(windNow[0], 0, windNow[0] * 0.3, windNow[3]); strands.step(dt); const t2 = performance.now(); hair.update();
+  body.update(); feed(); const t1 = performance.now(); strands.setWind(windNow[0], 0, windNow[0] * 0.3, windNow[3]); strands.step(dt); const t2 = performance.now(); hair.update(); if (typeof beads !== 'undefined' && beads) beads.update(); if (typeof band !== 'undefined' && band) band.update();
   const t3 = performance.now(), ms = t3 - t0; cost.colliders = (cost.colliders || 0) + (t1 - t0); cost.sim = (cost.sim || 0) + (t2 - t1); cost.mesh = (cost.mesh || 0) + (t3 - t2); cost.n++; cost.sum += ms; cost.max = Math.max(cost.max, ms);
   // cameras: front, side, back of the character's heading, which trails the real heading a little so the turn shows
   const k = 1 - Math.exp(-dt * 7); camYaw += Math.atan2(Math.sin(yaw - camYaw), Math.cos(yaw - camYaw)) * k;

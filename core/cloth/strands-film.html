@@ -9,9 +9,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {loadClips, clipUrl, Actor} from '../../anim/anim.js';
 import {Strands, STYLES} from './strands.js';
-import {makeStrandMesh, bodyColliders, followHead} from './three.js';
+import {makeStrandMesh, makeStrandMaterial, makeBeads, makeBand, bodyColliders, followHead} from './three.js';
 
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), DIST = +q.get('dist') || 2.5;
 const W = +q.get('w') || 480, H = +q.get('h') || 520, DEBUG = q.has('debug'), LOCKS = +q.get('locks') || 16;
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setSize(W * 3, H); renderer.setScissorTest(true); renderer.shadowMap.enabled = true;
@@ -34,8 +34,10 @@ root.updateMatrixWorld(true);
 // --- the hair: 16 locks, colliders from the skeleton, the head bone feeds the frame
 const strands = new Strands({...STYLES.dreadlocks, count: LOCKS}, {seed: 7});
 const body = bodyColliders(THREE, root, strands);
-const hairMat = new THREE.MeshStandardMaterial({color: 0x2a1a10, roughness: 0.75});
-const hair = makeStrandMesh(THREE, strands, hairMat, {sides: 6}); hair.castShadow = true; scene.add(hair);
+const hairMat = makeStrandMaterial(THREE, {color: 0x2a1a12});
+const hair = makeStrandMesh(THREE, strands, hairMat, {sides: 6}); hair.castShadow = true; hair.receiveShadow = true; scene.add(hair);
+const beads = q.has('beads') ? makeBeads(THREE, strands) : null; if (beads) scene.add(beads);
+const band = q.has('band') ? makeBand(THREE, strands, new THREE.MeshStandardMaterial({color: 0x7a1f1f, roughness: 0.7}), {latitude: 20}) : null; if (band) scene.add(band);
 const feed = followHead(THREE, strands, body.head, body.unit);
 body.update(); feed(); strands.reset();
 
@@ -63,15 +65,15 @@ function tick(dt) {
   }
   actor.update(dt); root.updateMatrixWorld(true);
   const t0 = performance.now();
-  body.update(); feed(); const t1 = performance.now(); strands.setWind(0, 0, 0, 0); strands.step(dt); const t2 = performance.now(); hair.update();
+  body.update(); feed(); const t1 = performance.now(); strands.setWind(0, 0, 0, 0); strands.step(dt); const t2 = performance.now(); hair.update(); if (typeof beads !== 'undefined' && beads) beads.update(); if (typeof band !== 'undefined' && band) band.update();
   const t3 = performance.now(), ms = t3 - t0; cost.colliders = (cost.colliders || 0) + (t1 - t0); cost.sim = (cost.sim || 0) + (t2 - t1); cost.mesh = (cost.mesh || 0) + (t3 - t2); cost.n++; cost.sum += ms; cost.max = Math.max(cost.max, ms);
   // cameras: front, side, back of the character's heading, which trails the real heading a little so the turn shows
   const k = 1 - Math.exp(-dt * 7); camYaw += Math.atan2(Math.sin(yaw - camYaw), Math.cos(yaw - camYaw)) * k;
   const hp = new THREE.Vector3(); body.head.getWorldPosition(hp); window.__head = hp.toArray();
   if (dbg) for (const m of dbg.children) { const p = m.userData.part; if (p.kind === 'capsule') { const a = p.c; m.position.set((a.ax + a.bx) / 2, (a.ay + a.by) / 2, (a.az + a.bz) / 2); m.scale.y = 1; const dir = new THREE.Vector3(a.bx - a.ax, a.by - a.ay, a.bz - a.az); const L = dir.length(); m.geometry.dispose(); m.geometry = new THREE.CapsuleGeometry(p.c.r, L, 4, 10); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); } else m.position.set(p.c.x, p.c.y, p.c.z); }
-  const eye = (a) => [Math.sin(camYaw + a) * 2.5, 0.15, Math.cos(camYaw + a) * 2.5];
+  const eye = (a) => [Math.sin(camYaw + a) * DIST, 0.15, Math.cos(camYaw + a) * DIST];
   const views = [0, Math.PI / 2, Math.PI];   // front (camera ahead of the face looking back), side, back
-  const look = new THREE.Vector3(hp.x, hp.y - 0.3, hp.z);
+  const look = new THREE.Vector3(hp.x, hp.y - (+q.get('lookdy') || 0.3), hp.z);
   views.forEach((a, i) => { const e = eye(a); const cam = (window.__cam ||= new THREE.PerspectiveCamera(30, W / H, 0.05, 60)); cam.position.set(look.x + e[0], look.y + e[1] + 0.05, look.z + e[2]); cam.lookAt(look); cam.updateProjectionMatrix(); renderer.setViewport(i * W, 0, W, H); renderer.setScissor(i * W, 0, W, H); renderer.render(scene, cam); });
 }
 const lf = [], tb = [];

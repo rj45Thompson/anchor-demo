@@ -12,10 +12,12 @@ export const STEP = 1 / 60;
 
 // One settings object per hairstyle. Everything a designer would turn is here.
 export const STYLES = {
-  dreadlocks: {count: 16, joints: 6, length: 1.8, radius: 0.1, taper: 0.4,      // radius and length in head units
+  dreadlocks: {count: 16, joints: 6, length: 1.8, radius: 0.08, taper: 0.65,      // radius and length in head units
     rows: 2, from: 70, to: 290, lat: [8, 38],                                  // roots on the scalp: rows, degrees round the head (0 = face), latitude of each row
     droop: 1.1, out: 0.5,                                                       // how fast the rest shape bends down, how far out it leaves the scalp
-    stiffRoot: 0.2, stiffTip: 0.006, weight: [1, 1.6], damping: 0.96, drag: 1.3, jitter: 0.06},
+    stiffRoot: 0.2, stiffTip: 0.006, weight: [1, 1.6], damping: 0.96, drag: 1.3, jitter: 0.06,
+    varyLength: 0.18, varyRadius: 0.22,                                         // each lock a little different (a fraction of the size, seeded)
+    rootSink: 0.06},                                                            // the root starts this far inside the scalp, so it comes out from under hair, a cap or a band
   braid: {count: 1, joints: 9, length: 2.6, radius: 0.12, taper: 0.7, rows: 1, from: 175, to: 185, lat: [-5],
     droop: 0.2, out: 0.3, stiffRoot: 0.35, stiffTip: 0.03, weight: [1, 1.2], damping: 0.97, drag: 1.5, jitter: 0},
   ponytail: {count: 1, joints: 8, length: 2.2, radius: 0.28, taper: 0.8, rows: 1, from: 178, to: 182, lat: [25],
@@ -47,6 +49,7 @@ export class Strands {
     this.last = new Float64Array(n * 3);                                      // the state one step ago, for smooth drawing
     this.positions = new Float32Array(n * 3);                                 // what to draw (blended between steps)
     this.swS = new Float64Array(n).map((_, i) => Math.sin(i * 1.3)); this.swC = new Float64Array(n).map((_, i) => Math.cos(i * 1.3));
+    this.lenScale = new Float64Array(s.count).fill(1); this.radScale = new Float64Array(s.count).fill(1);
     this.segLen = new Float64Array(n); this.stiff = new Float64Array(n); this.wt = new Float64Array(n); this.rad = new Float32Array(n);
     this.colliders = [];
     this.frame = {p: [0, 0, 0], q: [0, 0, 0, 1], unit: 0.22}; this.framed = false;
@@ -54,6 +57,7 @@ export class Strands {
     this.wind = [0, 0, 0]; this.gust = 0; this.time = 0; this.acc = 0; this.lod = 0; this.skip = 0; this.steps = 0;
     this.maxJump = 0.6;                                                       // a root that moves more than this in one update is a teleport: snap
     const rand = mulberry32(seed); this.phase = Array.from({length: 4}, () => rand() * 6.283);
+    this.headRadius = headRadius; this.headCenterY = headCenterY;
     this._layout(rand, headRadius, headCenterY);
   }
 
@@ -64,12 +68,13 @@ export class Strands {
       const t = per > 1 ? col / (per - 1) : 0.5, th = (s.from + (s.to - s.from) * t + (row % 2 ? 0.5 : 0) * (s.to - s.from) / Math.max(per, 1) + (rand() - 0.5) * s.jitter * 100 * 0.25) * Math.PI / 180;
       const lat = (s.lat[row % s.lat.length] + (rand() - 0.5) * s.jitter * 100 * 0.2) * Math.PI / 180;
       const nx = Math.cos(lat) * Math.sin(th), ny = Math.sin(lat), nz = Math.cos(lat) * Math.cos(th);   // outward normal at the scalp
-      this.rootLocal.set([nx * Rh, cy + ny * Rh, nz * Rh], i * 3);
+      const sink = s.rootSink || 0, lenK = this.lenScale[i] = 1 + (rand() - 0.5) * 2 * (s.varyLength || 0), radK = this.radScale[i] = 1 + (rand() - 0.5) * 2 * (s.varyRadius || 0);
+      this.rootLocal.set([nx * (Rh - sink), cy + ny * (Rh - sink), nz * (Rh - sink)], i * 3);
       // march the rest shape: leaves the scalp outward and down, then bends toward straight down
       let dx = nx * s.out * (s.out ? 1 : 0), dy = ny * s.out - 1 + (s.out ? 0.4 : 0), dz = nz * s.out; if (!s.out) { dx = 0; dy = -1; dz = 0; }
       let l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
-      let x = nx * Rh, y = cy + ny * Rh, z = nz * Rh; const seg = s.length / s.joints;
-      this.restLocal.set([x, y, z], i * J * 3);
+      let x = nx * Rh, y = cy + ny * Rh, z = nz * Rh; const seg = s.length * lenK / s.joints;
+      this.restLocal.set([nx * (Rh - sink), cy + ny * (Rh - sink), nz * (Rh - sink)], i * J * 3);
       for (let k = 1; k < J; k++) {
         const o = i * J + k;
         x += dx * seg; y += dy * seg; z += dz * seg;
@@ -78,14 +83,15 @@ export class Strands {
         const u = (k - 1) / Math.max(1, J - 2);
         this.stiff[o] = s.stiffRoot + (s.stiffTip - s.stiffRoot) * u;
         this.wt[o] = s.weight[0] + (s.weight[1] - s.weight[0]) * u;
-        this.segLen[o] = seg;
+        this.segLen[o] = k === 1 ? Math.hypot(x - nx * (Rh - sink), y - (cy + ny * (Rh - sink)), z - nz * (Rh - sink)) : seg;
       }
-      for (let k = 0; k < J; k++) this.rad[i * J + k] = s.radius * (1 - s.taper * (k / (J - 1)));
+      for (let k = 0; k < J; k++) this.rad[i * J + k] = s.radius * radK * (1 - s.taper * (k / (J - 1)));
     }
   }
 
   /** If the head bone's own axes are not (x left, y up, z forward) in the bind pose, give the rotation (qx,qy,qz,qw) that takes the aligned frame to the bone's frame. Call once, before the first update. */
   bindFrame(q) {
+    this.bindQ = q.slice();   // kept so a band or a cap can sit in the same frame
     for (const arr of [this.rootLocal, this.restLocal]) for (let i = 0; i < arr.length; i += 3) { const r = rotate(q, arr[i], arr[i + 1], arr[i + 2]); arr[i] = r[0]; arr[i + 1] = r[1]; arr[i + 2] = r[2]; }
     return this;
   }

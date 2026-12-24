@@ -35,37 +35,96 @@ import {skeletonCapsules} from '../skeleton/capsules.js';
 // ---------------------------------------------------------------------------------------------------------------------
 // Strands (strands.js). Three helpers: draw them as tubes, make the body's colliders from its skeleton, or drive bones.
 
-/** A tube per strand, one mesh for all of them, in world space (add it to the scene, not to the character). Call mesh.update() after strands.step(). */
-export function makeStrandMesh(THREE, strands, material, {sides = 5} = {}) {
-  const J = strands.J, C = strands.count, per = J * sides, nv = C * per;
+/**
+ * A tube per strand, one mesh for all of them, in world space (add it to the scene, not to the character). Call mesh.update() after strands.step().
+ * Ends are rounded and thin, there are uvs (u round, v along, so a rope texture twists along the lock), and vertex colours: dark at the root
+ * (it sits in the shadow of the hair), lighter toward the tip, a little different per lock. Use a material with vertexColors: true
+ * (makeStrandMaterial does).
+ */
+export function makeStrandMesh(THREE, strands, material, {sides = 6} = {}) {
+  const J = strands.J, C = strands.count, R = J + 4, per = R * sides, nv = C * per;   // rings per lock: the points, then four that round off the tip
   const position = new THREE.BufferAttribute(new Float32Array(nv * 3), 3), normal = new THREE.BufferAttribute(new Float32Array(nv * 3), 3);
+  const uv = new THREE.BufferAttribute(new Float32Array(nv * 2), 2), color = new THREE.BufferAttribute(new Float32Array(nv * 3), 3);
   if (THREE.DynamicDrawUsage !== undefined) { position.setUsage(THREE.DynamicDrawUsage); normal.setUsage(THREE.DynamicDrawUsage); }
   const idx = [];
-  for (let c = 0; c < C; c++) for (let k = 0; k < J - 1; k++) for (let s = 0; s < sides; s++) {
+  for (let c = 0; c < C; c++) for (let k = 0; k < R - 1; k++) for (let s = 0; s < sides; s++) {
     const a = c * per + k * sides + s, b = c * per + k * sides + (s + 1) % sides, d = a + sides, e = b + sides;
     idx.push(a, d, b, b, d, e);
   }
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', position); geometry.setAttribute('normal', normal); geometry.setIndex(idx);
+  geometry.setAttribute('position', position); geometry.setAttribute('normal', normal); geometry.setAttribute('uv', uv); geometry.setAttribute('color', color); geometry.setIndex(idx);
   const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false;
   const cs = [], sn = [];
   for (let s = 0; s < sides; s++) { cs.push(Math.cos(s / sides * 6.2832)); sn.push(Math.sin(s / sides * 6.2832)); }
+  const CAP = [[0.3, 0.88], [0.62, 0.65], [0.88, 0.34], [1.0, 0.0]];   // along the tangent in radii, radius factor: a rounded tip
+  const tint = Array.from({length: C}, (_, c) => 0.9 + 0.2 * (Math.sin(c * 12.9898 + 4.1) * 0.5 + 0.5));   // each lock a little lighter or darker
   mesh.update = () => {
-    const P = strands.positions, u = strands.frame.unit, pa = position.array, na = normal.array;
-    for (let c = 0; c < C; c++) for (let k = 0; k < J; k++) {
-      const i = c * J + k, o = i * 3, a = (k === 0 ? i : i - 1) * 3, b = (k === J - 1 ? i : i + 1) * 3;
-      let tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-      // a side vector that does not turn with the strand: across the tangent and world z (x when it points that way)
-      let sx = ty * 1 - tz * 0, sy = tz * 0 - tx * 1, sz = 0; let sl = Math.hypot(sx, sy, sz); if (sl < 1e-3) { sx = 1; sy = 0; sz = 0; sl = 1; } sx /= sl; sy /= sl; sz /= sl;
-      const ux = ty * sz - tz * sy, uy = tz * sx - tx * sz, uz = tx * sy - ty * sx, r = strands.rad[i] * u;
-      for (let s = 0; s < sides; s++) {
-        const nx = sx * cs[s] + ux * sn[s], ny = sy * cs[s] + uy * sn[s], nz = sz * cs[s] + uz * sn[s], v = (c * per + k * sides + s) * 3;
-        pa[v] = P[o] + nx * r; pa[v + 1] = P[o + 1] + ny * r; pa[v + 2] = P[o + 2] + nz * r; na[v] = nx; na[v + 1] = ny; na[v + 2] = nz;
+    const P = strands.positions, u = strands.frame.unit, pa = position.array, na = normal.array, ua = uv.array, ca = color.array;
+    for (let c = 0; c < C; c++) {
+      let arc = 0; const r0 = strands.rad[c * J] * u * 2 * Math.PI * 4 || 1;   // texture repeat: one tile is four circumferences long
+      for (let k = 0; k < R; k++) {
+        const kk = Math.min(k, J - 1), i = c * J + kk, o = i * 3, a = (kk === 0 ? i : i - 1) * 3, b = (kk === J - 1 ? i : i + 1) * 3;
+        let tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+        let sx = ty, sy = -tx, sz = 0, sl = Math.hypot(sx, sy, sz); if (sl < 1e-3) { sx = 1; sy = 0; sz = 0; sl = 1; } sx /= sl; sy /= sl; sz /= sl;   // a side vector that does not turn with the lock
+        const ux = ty * sz - tz * sy, uy = tz * sx - tx * sz, uz = tx * sy - ty * sx, rr = strands.rad[i] * u;
+        let cx = P[o], cy = P[o + 1], cz = P[o + 2], rad = rr;
+        if (k >= J) { const cap = CAP[k - J]; cx += tx * rr * cap[0]; cy += ty * rr * cap[0]; cz += tz * rr * cap[0]; rad = rr * cap[1]; }
+        if (k > 0) { const pk = Math.min(k - 1, J - 1), po = (c * J + pk) * 3; if (k < J) arc += Math.hypot(P[o] - P[po], P[o + 1] - P[po + 1], P[o + 2] - P[po + 2]); }
+        const along = k / (R - 1), shade = (0.3 + 0.7 * Math.min(1, along * 3.2)) * tint[c];
+        for (let s = 0; s < sides; s++) {
+          const nx = sx * cs[s] + ux * sn[s], ny = sy * cs[s] + uy * sn[s], nz = sz * cs[s] + uz * sn[s], vi = c * per + k * sides + s, v = vi * 3;
+          pa[v] = cx + nx * rad; pa[v + 1] = cy + ny * rad; pa[v + 2] = cz + nz * rad; na[v] = nx; na[v + 1] = ny; na[v + 2] = nz;
+          ua[vi * 2] = s / sides; ua[vi * 2 + 1] = arc / r0; ca[v] = ca[v + 1] = ca[v + 2] = shade;
+        }
       }
     }
-    position.needsUpdate = true; normal.needsUpdate = true;
+    position.needsUpdate = true; normal.needsUpdate = true; uv.needsUpdate = true; color.needsUpdate = true;
   };
   mesh.dispose = () => geometry.dispose();
+  mesh.update();
+  return mesh;
+}
+
+/** The rope textures that ship in tex/ (a twisted three-ply lock with fuzz, made by tools/make_rope_tex.py). */
+export function loadRopeTextures(THREE, base = new URL('./tex/', import.meta.url)) {
+  const L = new THREE.TextureLoader(), set = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const map = set(L.load(new URL('rope-albedo.png', base).href)), normalMap = set(L.load(new URL('rope-normal.png', base).href));
+  if (THREE.SRGBColorSpace !== undefined) map.colorSpace = THREE.SRGBColorSpace; else if (THREE.sRGBEncoding !== undefined) map.encoding = THREE.sRGBEncoding;
+  return {map, normalMap};
+}
+/** A material for the tube: rope texture and normal map, tinted by `color`, vertex colours on (darker at the root). */
+export function makeStrandMaterial(THREE, {color = 0x2a1a10, roughness = 0.85} = {}) {
+  const {map, normalMap} = loadRopeTextures(THREE);
+  return new THREE.MeshStandardMaterial({color, map, normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughness, metalness: 0, vertexColors: true});
+}
+
+/** Beads on the locks, as one instanced mesh. {every: a bead set on every n-th lock, at: [fractions along the lock], size: bead radius in lock radii, material}. Call mesh.update() after strands.step(). */
+export function makeBeads(THREE, strands, {every = 2, at = [0.55, 0.82], size = 1.3, material = null} = {}) {
+  const J = strands.J, locks = []; for (let c = 0; c < strands.count; c += every) locks.push(c);
+  const geo = new THREE.SphereGeometry(1, 10, 8);
+  const mat = material || new THREE.MeshStandardMaterial({color: 0xd9ab3c, metalness: 0.85, roughness: 0.32, emissive: 0x2a1c00});
+  const mesh = new THREE.InstancedMesh(geo, mat, locks.length * at.length); mesh.frustumCulled = false;
+  const m = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3();
+  mesh.update = () => {
+    const P = strands.positions, u = strands.frame.unit; let n = 0;
+    for (const c of locks) for (const f of at) {
+      const x = f * (J - 1), k = Math.min(J - 2, Math.floor(x)), t = x - k, a = (c * J + k) * 3, b = a + 3;
+      p.set(P[a] + (P[b] - P[a]) * t, P[a + 1] + (P[b + 1] - P[a + 1]) * t, P[a + 2] + (P[b + 2] - P[a + 2]) * t);
+      s.setScalar(strands.rad[c * J + k] * u * size); m.compose(p, q, s); mesh.setMatrixAt(n++, m);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  mesh.update();
+  return mesh;
+}
+
+/** A band round the head that covers the roots of the locks, following the head. {latitude: degrees above the equator of the head, thickness in head heights}. mesh.update() each frame. */
+export function makeBand(THREE, strands, material, {latitude = 22, thickness = 0.11} = {}) {
+  const Rh = strands.headRadius, cy = strands.headCenterY, lat = latitude * Math.PI / 180;
+  const geo = new THREE.TorusGeometry(Rh * Math.cos(lat) + thickness * 0.1, thickness, 8, 28); geo.rotateX(Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, material), local = new THREE.Vector3(0, cy + Rh * Math.sin(lat), 0), q = new THREE.Quaternion();
+  const bq = new THREE.Quaternion(...(strands.bindQ || [0, 0, 0, 1])), pos = new THREE.Vector3();   // the layout was turned into the bone's axes by bindFrame: turn the band the same way
+  mesh.update = () => { const f = strands.frame; q.set(f.q[0], f.q[1], f.q[2], f.q[3]).multiply(bq); mesh.quaternion.copy(q); mesh.position.copy(local).multiplyScalar(f.unit).applyQuaternion(q).add(pos.set(f.p[0], f.p[1], f.p[2])); mesh.scale.setScalar(f.unit); };
   mesh.update();
   return mesh;
 }
