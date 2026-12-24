@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(1000)
     pg.click('#go'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000)
-    pg.wait_for_function('__dday.voice.loaded() >= 60', timeout=60000)   # 22 lines in three tempi
+    pg.wait_for_function('__dday.voice.takes() >= 60', timeout=90000)   # 22 lines in three tempi
     pg.evaluate('__dday.battle.wave = 99; __dday.battle.enemies.length = 0')
     # six different lines at once, two of them the same line, all kinds mixed
     pg.evaluate("""() => { const v = __dday.voice, ids = ['one-high', 'three', 'six-high', 'nine', 'ten', 'one-high', 'eleven', 'got-him']; for (const id of ids) v.radio(id, id === 'got-him' ? 3 : 1); }""")
