@@ -212,7 +212,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     if (link) return link; if (dialing) return dialing;
     const nm = $('#lName').value || save.data.name, a = me();
     const tok = ++dialTok;
-    dialing = net.enterLobby({name: nm, ch, party: ticket}, {onMsg, onBye: lost}, status).then((l) => {
+    dialing = net.enterLobby({name: nm, ch, party: ticket}, {onMsg, onBye: lost}, status, new URLSearchParams(location.search).get('town')).then((l) => {
       if (!open || tok !== dialTok) { l.close(); throw new Error('left the hub while dialling'); }
       dialing = null; link = l; pendId = l.id; $('#lShard').textContent = 'LOBBY ' + l.shard.slice(1);
       if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +avs.get(LOCAL_ID).x.toFixed(2), z: +avs.get(LOCAL_ID).z.toFixed(2), f: +avs.get(LOCAL_ID).tf.toFixed(2), m: 0});
@@ -257,6 +257,8 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const act = {
     emote() { if (link) { send({t: 'emote'}); return; } const a = me(); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; },   // UC-HUB 1a: offline, the wave plays here
     invite() { if (!link) { note('Inviting needs the lobby server, and this hub is offline.'); return; } const b = nearest(); if (!b) { note('Walk up to another player to invite them.'); return; } send({t: 'invite', to: b.id}); },
+    // a link that lands a friend in this town, in this shard, beside you
+    async link() { if (!link) { note('A friend link needs the lobby server, and this town is offline.'); return; } const u = location.origin + location.pathname + '?play&town=' + link.shard; try { await navigator.clipboard.writeText(u); note('FRIEND LINK COPIED. Send it: they land in this town with you.'); } catch (_) { note(u); } },
     accept() { if (!invite) return; send({t: 'accept', from: invite.from}); invite = null; ui(); },
     decline() { invite = null; ui(); },
     find() { const pt = myParty(); send({t: pt && pt[3] != null ? 'unqueue' : 'queue'}); },
@@ -265,7 +267,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     hero() { onHero(ch); },
     exit() { leave(); onExit(''); },
   };
-  $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
+  $('#lLink').onclick = act.link; $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
   $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty; $('#lExit').onclick = act.exit;   // UC-SBF32 3: no HERO button in the bar; the Hero Mirror changes the hero
   $('#lobby .lparty h3').onclick = () => $('#lobby .lparty').classList.toggle('open');   // lobby-buttons-phone: tap PARTY to unfold the members on a phone
   $('#lName').onchange = () => { const v = $('#lName').value.trim().slice(0, 14); if (!v) return; save.data.name = v; save.save('name'); send({t: 'name', name: v}); $('#lName').blur(); };

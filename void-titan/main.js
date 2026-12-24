@@ -443,6 +443,7 @@ if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSce
 {const q=new URLSearchParams(location.search),want=q.has('play')?'game':q.get('at'),at=want==='bossripper'?'game':want,match=q.get('match');
  const tidy=()=>{for(const k of ['at','play','match','ch'])q.delete(k);history.replaceState(null,'',location.pathname+(q.size?'?'+q:''))};
  if(match){const ch=hubHero({lobbyHero:+(q.get('ch')??NaN),hero:save.data.picks.hero},usable);tidy();wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';startGuest(match,ch,true)}
+ else if(q.has('town')&&!q.has('room')){q.delete('play');q.delete('at');history.replaceState(null,'',location.pathname+'?town='+encodeURIComponent(q.get('town')));hub.enter({at:'start'})}   // a friend's link: straight into the town, in the shard that holds them
  else if(want!=null&&!q.has('room')){if(at==='game'){tidy();hub.start()}else if(STATION_BY_ID[at]){tidy();hub.enter({at})}else location.replace(arcadeUrl(undefined,at))}}
 // going back out (RJ 12-14). Escape on the screens that had no way out of their own: the mirror's hero select (it went back AND opened the
 // pause sheet), the Armory and the Versus setup. Capture phase, so nothing else acts on the same press.

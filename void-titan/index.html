@@ -37,7 +37,7 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 .hlabel.on{border-color:#fff3c4;color:#fff3c4;box-shadow:0 0 14px #f0cd7a88}
 #lobby #hubChip{font:800 10px var(--disp);letter-spacing:.14em;padding:2px 7px;border-radius:3px;border:1px solid #6b5326;color:#cbbfa6}
 #lobby #hubChip.online{border-color:#4ade80;color:#86efac}#lobby #hubChip.connecting{border-color:#59e6ff;color:#bfe9f5}#lobby #hubChip.off,#lobby #hubChip.offline{border-color:#f59e0b;color:#fcd34d}
-#lobby.offline .lparty,#lobby.offline #lInvite,#lobby.offline #lCount{display:none}
+#lobby.offline .lparty,#lobby.offline #lInvite,#lobby.offline #lLink,#lobby.offline #lCount{display:none}
 body:not(.desk) #lobby #lEmote{display:none}   /* touch: the big action button waves */
 body:not(.desk) #lobby.offline .lbar{display:none}   /* UC-SBF32 3: with HERO gone from the bar, a touch screen offline has nothing left in it (WAVE is the big button, INVITE needs the server) */
 .card.lobby #lChat{position:absolute;pointer-events:auto;left:max(10px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:min(300px,32vw);padding:6px 8px;display:flex;flex-direction:column;gap:4px;z-index:3}
@@ -569,7 +569,7 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
   <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
     <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
   <div class="lp" id="lChat"><button id="lChatHead" type="button">CHAT <kbd>Enter</kbd></button><ul id="lChatLog" aria-live="polite"></ul><form id="lChatForm"><input id="lChatIn" maxlength="140" placeholder="Say something" autocomplete="off" aria-label="chat message"><button type="submit">SEND</button></form></div>
-  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lExit" hidden>LEAVE LOBBY</button></div>
+  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lLink">FRIEND LINK</button><button id="lExit" hidden>LEAVE LOBBY</button></div>
   <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
   <div class="lp" id="hall" hidden><div class="bgl" id="hallBg"></div><div class="bgl" id="trainerBg"></div><div id="hallIn"></div></div>
 </div>

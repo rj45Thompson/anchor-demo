@@ -49,7 +49,9 @@ function lobbyShard(shard,hello,{onMsg,onBye}){
    if(m.t==='lwelcome'){link.id=m.id;if(!done){done=true;res(link)}}else if(m.t==='full')fail(new Error('full'));else onMsg(m)};
   ws.onclose=()=>{if(!done)fail(new Error('Could not reach the game server'));else if(!link.closed&&!dead)onBye('Connection to the lobby was lost')};
   setTimeout(()=>fail(new Error('The lobby did not answer')),10000)})}
-export async function enterLobby(hello,handlers,status){
- for(let i=1;i<=LOBBY_SHARDS;i++){status('Entering the lobby… ('+i+')');
-  try{return await lobbyShard('L'+i,hello,handlers)}catch(e){if(e.message==='full')continue;throw e}}
+// want: the shard a friend's link names (?town=L3), tried first so the two of them meet; full or unknown, the first with space
+export async function enterLobby(hello,handlers,status,want){
+ const order=Array.from({length:LOBBY_SHARDS},(_,i)=>'L'+(i+1));if(order.includes(want))order.unshift(want);
+ for(const sh of order){status('Entering the lobby… ('+sh.slice(1)+')');
+  try{return await lobbyShard(sh,hello,handlers)}catch(e){if(e.message==='full')continue;throw e}}
  throw new Error('Every lobby is full right now')}
