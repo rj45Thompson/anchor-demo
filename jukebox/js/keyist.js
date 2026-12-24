@@ -59,10 +59,10 @@ export function createKeyist(source, body, height) {
   root.rotation.y = -Math.atan2(-(l.z - r.z), l.x - r.x);        // facing the holder's +z, over the keys
   { const f0 = new THREE.Vector3(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y)); if (depth.dot(f0) < 0) depth.negate(); depth.y = 0; depth.normalize(); }
   root.rotation.y = Math.atan2(depth.x, depth.z);                 // square to the keyboard
-  root.scale.setScalar(height / where(top).y);
+  root.scale.setScalar((height * 0.88) / where(top).y);   // a little shorter than the others: the keys are at the belt and the arms must reach them
   holder.updateMatrixWorld(true);
   const h = where(hips);
-  { const front = mid.clone().addScaledVector(depth, -D / 2 - 0.2); root.position.set(front.x - h.x, 0, front.z - h.z); }
+  { const front = mid.clone().addScaledVector(depth, -D / 2 - 0.04); root.position.set(front.x - h.x, 0, front.z - h.z); }
   holder.updateMatrixWorld(true);
   for (const o of rest) o.visible = false;
 
@@ -74,7 +74,7 @@ export function createKeyist(source, body, height) {
     update(now, bpm) {
       for (const [b, rot] of moved) b.quaternion.copy(rot);
       const beat = (now * bpm) / 60;
-      spine.quaternion.multiply(q.setFromAxisAngle(X, 0.22 + 0.05 * Math.sin(beat * Math.PI)));
+      spine.quaternion.multiply(q.setFromAxisAngle(X, 0.3 + 0.05 * Math.sin(beat * Math.PI)));
       neck.quaternion.multiply(q.setFromAxisAngle(X, 0.18 + 0.12 * Math.abs(Math.sin(beat * Math.PI))));
       holder.updateMatrixWorld(true);
       const turn = holder.getWorldQuaternion(new THREE.Quaternion());
