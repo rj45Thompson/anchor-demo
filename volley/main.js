@@ -814,6 +814,7 @@ function frame(now) {
       }
       if (!first) inp[0].a = inp[0].b = false;
       if (!first && !online) for (const q of inp) q.a = q.b = false;
+      if (superPlan >= 0) { const q = m.players[superPlan]; inp[q.human === null ? 0 : q.human] = {mx: 1, mz: 0, a: true, b: false}; if (m.ball.sup || m.phase !== 'rally') superPlan = -1; }   /* superRally: the press that meets the ball */
       if (first) clearPresses();
       first = false;
       step(m, inp);
@@ -862,6 +863,7 @@ Promise.all([load(), world.init(document.getElementById('world'))]).then(() => {
 });
 
 // for the play script
+let superPlan = -1;   /* test hook state: the seat that is made to meet the ball */
 window.__slam = {
   // for the tests
   look: () => {
@@ -870,6 +872,7 @@ window.__slam = {
   },
   /* where the ball and every player are on the screen right now (feet and head), for the framing test */ proj: () => { const b = m.ball, pj = (x, y, z) => world.project(x, y, z); return {W, H, lens: world.lensInfo(), ball: pj(b.x, b.y, b.z), players: m.players.map((p) => ({team: p.team, feet: pj(p.x, p.y, p.z), head: pj(p.x, p.y + 2.2, p.z)}))}; },
   /* test hook: fire the super slam moment (slow motion, camera in, sand) at the ball */ superNow: (hold = 0) => { const b = m.ball; m.events.push({type: 'super', x: b.x, y: Math.max(1, b.y), z: b.z}); takeEvents(); if (hold > 0) { slowT = hold; world.push(1, hold); } return {slowT}; },
+  /* test hook: one REAL super slam (the core's own: jump, contact at the top, ball into the sand); the other side is on the sand so it scores. Call in a match, it plays by itself */ superRally: () => { const p = m.players.find((q) => q.human !== null && q.team === 0) || m.players[0], b = m.ball; for (const q of m.players) if (q.team !== p.team) { q.state = 'down'; q.st = -5; } m.phase = 'rally'; m.phaseT = 1; m.poss = p.team; m.touches = 2; m.last = p.i ^ 1; m.rally = Math.max(m.rally, 3); p.x = -3; p.z = 0; p.y = 1.3; p.vy = 0.2; p.state = 'jump'; p.vx = p.vz = 0; Object.assign(b, {held: false, tossed: false, perfect: true, sup: false, x: -3, z: 0, y: 3.85, vx: 0, vy: 0, vz: 0}); superPlan = p.i; return p.i; },
   /* test hook: you win the match now (2-0) so the end scene can be looked at */ endNow: (win = true) => { const t = win ? 0 : 1; m.score = [0, 0]; m.score[t] = m.to; m.winner = t; m.wonBy = t; m.phase = 'over'; m.phaseT = 0; m.events.push({type: 'over', team: t}); takeEvents(); return m.phase; },   // works in any phase, also right after a point or a super slam
   fx: () => world.fxProbe(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
 
