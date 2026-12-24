@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>core/crowd demo</title>
+<style>html,body{margin:0;height:100%;background:#10151c;color:#dfe8ee;font:14px system-ui,sans-serif;overflow:hidden}canvas{display:block;width:100%;height:100%}
+#bar{position:fixed;left:10px;top:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;text-shadow:0 1px 2px #000}a{color:#9fd0ff;cursor:pointer;border-bottom:1px dotted #9fd0ff}</style></head>
+<body><canvas id="c"></canvas><div id="bar"><b>core/crowd</b><span id="info"></span>
+<span>foes: <a data-n="4">4</a> <a data-n="8">8</a> <a data-n="14">14</a></span><span><a id="mode">using the crowd (click: plain seek)</a></span><span>move the hero with the arrow keys or WASD; click moves the wall</span></div>
+<script type="module">
+import {Crowd} from './crowd.js';
+const cv = document.getElementById('c'), g = cv.getContext('2d'), info = document.getElementById('info');
+const room = {minX: -7, maxX: 7, minZ: -4, maxZ: 4}; let N = 8, useCrowd = true;
+const hero = {x: 0, z: 0, face: 0}, keys = {};
+let foes, crowd, t = 0, hits = {front: 0, behind: 0};
+function reset() { crowd = new Crowd({ring: 1.5, maxAttackers: 1, gap: 0.5, bounds: room, foeRadius: 0.3}); foes = Array.from({length: N}, (_, i) => ({id: i + 1, x: 6 + (i % 3) * 0.3, z: -3 + i * 0.6 % 6, attacking: 0})); hits = {front: 0, behind: 0}; }
+reset();
+for (const a of document.querySelectorAll('[data-n]')) a.onclick = () => { N = +a.dataset.n; reset(); };
+document.getElementById('mode').onclick = (e) => { useCrowd = !useCrowd; e.target.textContent = useCrowd ? 'using the crowd (click: plain seek)' : 'plain seek (click: use the crowd)'; reset(); };
+addEventListener('keydown', (e) => { keys[e.code] = true; }); addEventListener('keyup', (e) => { keys[e.code] = false; });
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now; t += dt;
+  const auto = !Object.values(keys).some(Boolean);
+  let vx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), vz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+  if (auto) { vx = Math.cos(t * 0.5) * 0.6; vz = Math.sin(t * 0.37) * 0.5; }
+  if (vx || vz) { hero.x = Math.max(room.minX + 0.4, Math.min(room.maxX - 0.4, hero.x + vx * 2.2 * dt)); hero.z = Math.max(room.minZ + 0.4, Math.min(room.maxZ - 0.4, hero.z + vz * 2.2 * dt)); hero.face = Math.atan2(vz, vx); }
+  const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio, S = Math.min(W / 16, H / 10);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(W / 2, H / 2); g.scale(S, S);
+  g.fillStyle = '#1d2631'; g.fillRect(room.minX, room.minZ, room.maxX - room.minX, room.maxZ - room.minZ);
+  if (useCrowd) crowd.update(dt, hero, foes);
+  for (const f of foes) {
+    if (f.attacking > 0) { f.attacking -= dt; if (f.attacking <= 0) f.attacking = 0; continue; }
+    let tx = hero.x, tz = hero.z, o = null;
+    if (useCrowd) { o = crowd.of(f.id); tx = o.x; tz = o.z; if (o.mayAttack) { f.attacking = 0.7; crowd.started(f.id); (o.behind ? hits.behind++ : hits.front++); continue; } }
+    else if (Math.hypot(hero.x - f.x, hero.z - f.z) < 0.9) { if (!f.cool || t > f.cool) { f.attacking = 0.7; f.cool = t + 1.2; const to = Math.atan2(f.z - hero.z, f.x - hero.x); (Math.abs(Math.atan2(Math.sin(to - hero.face), Math.cos(to - hero.face))) > 2.1 ? hits.behind++ : hits.front++); } continue; }
+    const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz); if (d > 0.04) { const s = Math.min(2.4 * dt, d); f.x += dx / d * s; f.z += dz / d * s; }
+  }
+  if (useCrowd) { g.strokeStyle = '#3a4a5c'; g.lineWidth = 0.02; for (const s of crowd.slotsFor(hero)) { g.beginPath(); g.arc(s.x, s.z, 0.12, 0, 7); g.stroke(); } }
+  for (const f of foes) { const o = useCrowd && crowd.of(f.id); g.fillStyle = f.attacking > 0 ? '#ff5d5d' : o && o.behind ? '#8a8fb5' : '#e7b34a'; g.beginPath(); g.arc(f.x, f.z, 0.3, 0, 7); g.fill(); if (f.attacking > 0) { g.strokeStyle = '#ff5d5d'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(f.x, f.z); g.lineTo(hero.x, hero.z); g.stroke(); } }
+  g.fillStyle = '#5fd18a'; g.beginPath(); g.arc(hero.x, hero.z, 0.36, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(hero.x, hero.z); g.lineTo(hero.x + Math.cos(hero.face) * 0.6, hero.z + Math.sin(hero.face) * 0.6); g.stroke();
+  let ov = 0; for (let i = 0; i < foes.length; i++) for (let j = i + 1; j < foes.length; j++) if (Math.hypot(foes[i].x - foes[j].x, foes[i].z - foes[j].z) < 0.5) ov++;
+  info.textContent = ` ${N} foes | overlapping pairs now: ${ov} | attacks from the front: ${hits.front}, from behind: ${hits.behind}`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>
