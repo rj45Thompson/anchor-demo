@@ -14,6 +14,8 @@ export function recordKill(store, boss, secs, d = new Date()) {
 export function fastestToday(store, d = new Date()) {
   try { const rec = JSON.parse(store.getItem(FAST_KEY)); return rec && rec.day === dayKey(d) && Array.isArray(rec.rows) ? rec.rows : []; } catch (_) { return []; }
 }
+// the coin games and the fight bets stay off in a family arcade; ?bets=1 brings them back (nothing is deleted)
+export const betsOn = (search) => new URLSearchParams(search).has('bets');
 // UC-HUB 1a-test: under automation the lobby never dials the production server. It tries only for a real player, or when the page names a
 // localhost server (?server=ws://127.0.0.1:port, the only kind net.js accepts). ?offline keeps anyone offline.
 export function netMode(search, webdriver) {

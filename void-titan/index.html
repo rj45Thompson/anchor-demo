@@ -69,6 +69,7 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 @media (max-width:560px){.card.lobby .ltop{gap:6px}.card.lobby #lShard,.card.lobby #lCount{display:none}.card.lobby .ltop{left:max(10px,env(safe-area-inset-left));width:auto}.card.lobby #lName{flex:1;width:auto;min-width:0}}   /* 390x844: the name was clipped; the bar takes the full width and the name the rest of it */
 #lobby.nochat #lChat{display:none}
 .ltag.npc{opacity:.6}.ltag.npc small{font:800 9px var(--disp,sans-serif);letter-spacing:.1em;color:#0b0620;background:#9aa4b8;border-radius:3px;padding:0 3px}
+#chList{display:grid;gap:6px;margin:4px 0 10px;text-align:left}#chList div{border:1px solid #6d5bd0;padding:7px 10px;background:#140c2c}#chList b{color:#fde68a;letter-spacing:.06em}#chList small{display:block;color:#cfc8ea;font-size:12px}#chList em{float:right;font-style:normal;color:#86efac;font:700 12px var(--disp)}
 body.clean :is(#tutor,.tutor,#controls,#hubAct,#lStick,.lhelp,#lChat){display:none!important}/* ?clean=1: nothing over the picture */
 </style>
 <script src="../arcade/fit.js" data-back="none"></script>
@@ -550,6 +551,7 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
   <div class="hsg mlist" data-st="theatre"><button class="go" id="bIntro">WATCH INTRO</button><button id="bCredits">CREDITS</button></div>
   <!-- UC-SBF32 4: the gambling booth's options; UC-SBF32 6: the training yard's -->
   <div class="hsg mlist" data-st="training"><button class="go" id="bTrain">SPAR IN THE TRAINING ROOM</button><button id="bTrainer">THE TRAINER: BUY A LEVEL</button></div>
+  <div class="hsg" data-st="pit"><div id="chList"></div></div>
   <div class="hsg" data-st="versus"><p class="hssoon">OPENS SOON</p></div>
   <p class="mnote" id="hsWhy"></p>
   <div class="mlist"><button id="hsBack" data-back>BACK TO TOWN</button></div>

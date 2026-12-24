@@ -18,7 +18,8 @@ export const STATIONS = [
   {id: 'workshop', label: 'BUILD WITH US', verb: 'SUGGEST + FORK', open: 'direct', glb: true},
   {id: 'theatre', label: 'THEATRE', verb: 'THEATRE', open: 'sheet', kick: 'THE THEATRE', text: 'Watch the intro again, or read who made the game.'},
   // the one gambling store (RJ 12-13): coin games and the boss bet; the id stays 'pit' (the bookie, the tools)
-  {id: 'pit', label: 'THE BET BOOTH', verb: 'ENTER THE BET BOOTH', open: 'direct', glb: true},
+  // the challenge board: fights to win your own way for gold, nothing staked. ?bets=1 turns it back into the bet booth (BET_BOOTH)
+  {id: 'pit', label: 'CHALLENGE BOARD', verb: 'READ THE BOARD', open: 'sheet', kick: 'THE CHALLENGE BOARD', text: 'Win fights your own way for gold, once per boss. Nothing to stake, nothing to lose.', glb: true},
   {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', open: 'sheet', kick: 'THE BOSS GATE', text: 'Pick a boss and fight. Go alone, or two players on this device.'},
   {id: 'armory', label: 'ARMORY', verb: 'ENTER THE ARMORY', open: 'direct', glb: true},
   // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach)
@@ -32,6 +33,7 @@ STATIONS.forEach((s, i) => {
   s.reach = 2.2; s.land = {x, z: LAND_Z}; s.door = {x, z: DOOR_Z}; s.yaw = 0;
   s.labelY = {armory: 2.9, pit: 4.0, training: 4.0, workshop: 3.8, gate: 5.3, theatre: 5.4}[s.id] || 4.4;   // a building's name sits over its roof
 });
+export const BET_BOOTH = {label: 'THE BET BOOTH', verb: 'ENTER THE BET BOOTH', open: 'direct'};
 export const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 
 // UC-HUB 1 and 4: where the hero stands on entering. start: the south side, facing the gate, so the whole ring is in view.
