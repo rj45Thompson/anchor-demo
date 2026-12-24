@@ -715,8 +715,18 @@ function goDoor(to, at) {
   setTimeout(() => { C.enterArea(g, to, at + 2.4); view.areaId = null; banner(C.AREAS[to].name); setTimeout(() => f.classList.remove('on'), 80);
     if (to === 'laundry') { const t = $('#trail'); t.innerHTML = `<img class="tp" alt="" src="${view.portrait('nana')}"><span><b>Nana Bea</b> Sit. Rest. Then bring Wren home. Thunder owes me ten years of ironing: he walks with you.</span>`; t.classList.add('on'); trailT = 6; } }, 230);
 }
+// Mick's counter: the goods stand on it, you walk up to one and grab it
+const GOOD_SOUND = {knuckles: 'brass_knuckles', boots: 'brass_knuckles', jacket: 'foam_flop', bandage: 'bandage', soup: 'slurp', chicken: 'chicken_squeak', foam: 'foam_flop'};
+function buyGood(id) {
+  const p = g.players[net?.role === 'guest' ? 1 : 0], it = C.GOODS[id]; g.events = [];
+  const r = C.buy(g, p, 'odd', id);
+  if (r === 'ok') { A.prop(GOOD_SOUND[id] || 'coin'); A.prop('coin', 0.7); banner(`${it.name}. ${it.line}`); writeSave(); }
+  else if (r === 'known') banner(`You already have the ${it.name.toLowerCase()}.`);
+  else banner(`${it.name} is $${it.price}. You have $${g.money}.`);
+}
 function usePlace() {
   if (place.type === 'door') { if (net?.role === 'guest') net.room.ask({what: 'door', to: place.to, at: place.at}); else goDoor(place.to, place.at); return; }
+  if (place.type === 'good') { buyGood(place.id); return; }
   if (place.type === 'shop') { showShop(place.id); return; }
   if (net?.role === 'guest') { net.room.ask({what: 'rest'}); banner('Rested and saved'); return; }
   g.events = []; C.rest(g); A.sfx(g.events); writeSave();
@@ -823,6 +833,7 @@ function zoneHud(dt) {
 function handle(events) {
   for (const e of events) {
     if (e.type === 'door') A.prop('heavy_door');
+    if (e.type === 'squeak') A.prop('chicken_squeak');
     if (e.type === 'shutterUp') A.prop('shutter_up');
     if (e.type === 'zone') { flash(false, e.on ? 0.16 : 0.11, true); if (e.on) { banner('THE ZONE'); } }
     if (e.type === 'combo') { comboNameT = 1.6; $('#zoneName').dataset.big = e.name; }
@@ -933,7 +944,7 @@ function hud(dt) {
   const lift = !place && mode === 'play' && canTeachGrab();
   pr.hidden = !place && !lift;
   if (place || lift) {
-    const text = lift ? (touchy ? 'GRAB picks it up' : 'Pick it up  [I]') : (place.type === 'door' ? (place.back ? 'Back out to the street' : 'Go in') : place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
+    const text = lift ? (touchy ? 'GRAB picks it up' : 'Pick it up  [I]') : (place.type === 'good' ? `${C.GOODS[place.id].name}  $${C.GOODS[place.id].price}` : place.type === 'door' ? (place.back ? 'Back out to the street' : 'Go in') : place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
     if (pr.textContent !== text) pr.textContent = text;
   }
   $('[data-pad=special]').hidden = false;

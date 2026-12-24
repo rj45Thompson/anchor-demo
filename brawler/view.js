@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, maxHp, doorsOf, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
+import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
@@ -138,6 +138,20 @@ function buildPuppet(kind, cast, clips) {
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(1 / p.scale); root.add(sh); p.shadow = sh;
   return p;
+}
+// what you bought shows on the body at once (bone-local units: the fighter is about 2 units tall): knuckles on both fists, boots, shoulder pads for the jacket, a rubber chicken or a foam finger in the right hand
+function syncGear(p, f) {
+  const key = (f.gear || []).join(','); if (p.gearKey === key) return; p.gearKey = key;
+  for (const o of p.gearObjs || []) o.parent?.remove(o); p.gearObjs = [];
+  const B = p.actor.bones, M = (c, e = 0) => new T.MeshLambertMaterial({color: c, emissive: e});
+  const part = (bone, w, h, d, c, x, y, z, e) => { if (!B[bone]) return; const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c, e)); m.position.set(x, y, z); m.castShadow = true; B[bone].add(m); p.gearObjs.push(m); };
+  for (const gname of f.gear || []) {
+    if (gname === 'knuckles') for (const hand of ['LeftHand', 'RightHand']) { for (let i = 0; i < 4; i++) part(hand, 0.03, 0.035, 0.034, 0xe8b83a, (i - 1.5) * 0.035, 0.115, 0.012, 0x6a4a00); part(hand, 0.15, 0.02, 0.04, 0xc99a28, 0, 0.098, 0.012, 0x3a2800); }
+    if (gname === 'boots') for (const ft of ['LeftFoot', 'RightFoot']) { part(ft, 0.13, 0.12, 0.2, 0x2b2b33, 0, 0.06, 0.04); part(ft, 0.12, 0.08, 0.07, 0xd9b44a, 0, 0.1, 0.12, 0x4a3400); }
+    if (gname === 'jacket') { const sp = 'Spine2' in B ? 'Spine2' : 'Spine'; for (const sx of [-1, 1]) part(sp, 0.09, 0.04, 0.09, 0x3a8f4a, sx * 0.13, 0.1, 0, 0x0a2a10); part(sp, 0.2, 0.03, 0.12, 0x2a6a38, 0, 0.12, 0, 0x061a0a); }
+    if (gname === 'chicken') { part('RightHand', 0.12, 0.1, 0.1, 0xffd92a, 0, 0.16, 0, 0x4a3a00); part('RightHand', 0.07, 0.08, 0.07, 0xffd92a, 0, 0.25, 0.01, 0x4a3a00); part('RightHand', 0.03, 0.03, 0.05, 0xff8a1f, 0, 0.27, 0.06); part('RightHand', 0.02, 0.04, 0.03, 0xd8242f, 0, 0.31, 0.01); }
+    if (gname === 'foam') { part('RightHand', 0.07, 0.1, 0.04, 0xff5fa8, 0, 0.12, 0, 0x4a0a28); part('RightHand', 0.032, 0.2, 0.04, 0xff5fa8, 0, 0.26, 0, 0x4a0a28); }
+  }
 }
 function dropPuppet(scene, p) {
   scene.remove(p.root);
@@ -390,7 +404,7 @@ function landmark(g, id, x) {
 const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit: 10};
 
 // streets that have their painted level art (generated in Meshy): the wall behind the fighters and the ground they stand on
-const PAINTED = {laundry: 'pit', spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
+const PAINTED = {oddshop: 'pit', laundry: 'pit', spin: 'spin', market: 'meat-row', yards: 'docks', ledger: 'ledger', tower: 'tower', pit: 'pit'};
 const ART_PX = {ledger: 954, tower: 734, pit: 644, spin: 1181, 'meat-row': 1210, docks: 1573};   // (spin, meat-row, docks: the 1536x768 pictures, 12-21)   // how wide each painting is, where it is not the full 994: cut at its own repeat
 const INDOORS = ['tower', 'pit'];
 const texLoader = new T.TextureLoader();
@@ -425,22 +439,72 @@ function neonSign(text, color, x) {
   g.add(sign, pool);
   return g;
 }
-// A DOOR to the next street: a frame in the wall, a dark opening, a steel shutter that rattles up when the street is won, the next place's name on a sign, a light, and an arrow when it is open.
+// Mick's counter and what lies on it (RJ 12-24): every good is a small thing you can see; a price tag floats over it
+function goodMesh(id) {
+  const g = new T.Group(), M = (c, e = 0) => new T.MeshLambertMaterial({color: c, emissive: e}), box = (w, h, d, c, x, y, z, e) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c, e)); m.position.set(x, y, z); g.add(m); return m; };
+  if (id === 'knuckles') { for (let i = 0; i < 4; i++) box(0.09, 0.14, 0.12, 0xe8b83a, (i - 1.5) * 0.1, 0.07, 0, 0x4a3300); box(0.42, 0.04, 0.12, 0xc99a28, 0, 0.0, 0); }
+  else if (id === 'boots') { for (const x of [-0.16, 0.16]) { box(0.2, 0.3, 0.14, 0x2b2b33, x, 0.15, 0); box(0.26, 0.12, 0.2, 0x2b2b33, x + 0.03, 0.06, 0.08); box(0.1, 0.08, 0.1, 0xd9b44a, x + 0.1, 0.07, 0.17, 0x3a2a00); } }
+  else if (id === 'jacket') { box(0.5, 0.55, 0.2, 0x3a8f4a, 0, 0.28, 0); box(0.2, 0.12, 0.22, 0x2a6a38, 0, 0.58, 0); box(0.14, 0.4, 0.22, 0x2f7a3e, -0.3, 0.3, 0); box(0.14, 0.4, 0.22, 0x2f7a3e, 0.3, 0.3, 0); box(0.08, 0.08, 0.24, 0xffe27a, 0.1, 0.48, 0, 0x554400); }
+  else if (id === 'bandage') { const r = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.14, 20), M(0xf2f2ee)); r.rotation.x = Math.PI / 2; r.position.y = 0.16; g.add(r); box(0.05, 0.16, 0.16, 0xd8242f, 0, 0.16, 0.075, 0x400000); box(0.16, 0.05, 0.16, 0xd8242f, 0, 0.16, 0.075, 0x400000); }
+  else if (id === 'soup') { const b = new T.Mesh(new T.CylinderGeometry(0.2, 0.13, 0.16, 20), M(0xe8e4da)); b.position.y = 0.1; g.add(b); const l = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.02, 20), M(0xe07a2a, 0x4a2000)); l.position.y = 0.17; g.add(l); for (const x of [-0.05, 0.06]) { const st = new T.Mesh(new T.PlaneGeometry(0.05, 0.22), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.35})); st.position.set(x, 0.34, 0.02); g.add(st); } }
+  else if (id === 'chicken') { box(0.3, 0.22, 0.2, 0xffd92a, 0, 0.2, 0, 0x4a3a00); box(0.14, 0.16, 0.14, 0xffd92a, 0.17, 0.36, 0, 0x4a3a00); box(0.08, 0.04, 0.06, 0xff8a1f, 0.27, 0.34, 0); box(0.04, 0.07, 0.05, 0xd8242f, 0.17, 0.46, 0); box(0.05, 0.05, 0.05, 0x111111, 0.22, 0.4, 0.075); }
+  else if (id === 'foam') { box(0.2, 0.36, 0.1, 0xff5fa8, -0.02, 0.2, 0, 0x4a0a28); box(0.07, 0.5, 0.1, 0xff5fa8, -0.02, 0.46, 0, 0x4a0a28); box(0.3, 0.16, 0.12, 0xff5fa8, 0.02, 0.05, 0, 0x4a0a28); }
+  return g;
+}
+function priceTag(text) { const m = new T.Sprite(new T.SpriteMaterial({map: canvasTexture(160, 64, (c, w, h) => { c.fillStyle = 'rgba(8,8,14,.82)'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd23a'; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4); c.fillStyle = '#ffd23a'; c.font = '700 34px "Chakra Petch", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 2); }), transparent: true, depthTest: false})); m.scale.set(0.6, 0.24, 1); m.renderOrder = 7; return m; }
+function buildShopInterior(group, A, GOODS) {
+  const wood = new T.MeshLambertMaterial({color: 0x4a3322}), top = new T.MeshLambertMaterial({color: 0x6b4a30});
+  const counter = new T.Mesh(new T.BoxGeometry(A.length - 4.2, 0.95, 0.5), wood); counter.position.set(A.length / 2 + 0.2, 0.47, -0.05); group.add(counter);
+  const slab = new T.Mesh(new T.BoxGeometry(A.length - 4.0, 0.08, 0.62), top); slab.position.set(A.length / 2 + 0.2, 0.97, -0.02); group.add(slab);
+  group.userData.goods = [];
+  for (const [id, x] of A.goods || []) {
+    const m = goodMesh(id); m.position.set(x, 1.01, 0.0); m.scale.setScalar(1.35); m.rotation.y = -0.25; group.add(m);
+    const t = priceTag('$' + GOODS[id].price); t.position.set(x, 2.0, 0.1); group.add(t); group.userData.goods.push({id, m, t, x});
+  }
+  new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL('../void-titan/shop/keeper.glb', import.meta.url).href).then((gl) => {
+    const k = gl.scene, box = new T.Box3().setFromObject(k), h = box.max.y - box.min.y || 1, sc = 1.85 / h; k.scale.setScalar(sc);
+    const b2 = new T.Box3().setFromObject(k); k.position.set(A.keeper ?? 8, -b2.min.y, -0.55); k.rotation.y = 0;
+    k.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); group.add(k);
+  }).catch(() => {});
+}
+// A DOOR to the next street: set into the wall in a dark frame, a rusty dented steel shutter with stickers and rain running down it (the neighbours' light on it), a lit stairway behind it in the next street's own colour
+// when it is up, the next place's name on the lintel, a light, and an arrow beside it when it is open.
+const DOORCOL = {spin: 0x35e6ff, market: 0xff4f9d, yards: 0xffa53a, ledger: 0x3dff6a, tower: 0xffdc9a, oddshop: 0xffd23a, laundry: 0x22e4ff, pit: 0xff2a20};
+function steelTexture(seed) {
+  let r = seed * 9301 + 49297; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  return canvasTexture(128, 256, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2c313d'); gr.addColorStop(1, '#3a2c27'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 9) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, y, w, 2); c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(0, y + 2, w, 1); }   // the slats
+    for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h, rr = 6 + rnd() * 20; const g2 = c.createRadialGradient(x, y, 0, x, y, rr); g2.addColorStop(0, `rgba(${120 + rnd() * 40},${60 + rnd() * 25},30,${0.25 + rnd() * 0.3})`); g2.addColorStop(1, 'rgba(120,60,30,0)'); c.fillStyle = g2; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); }   // rust
+    for (let i = 0; i < 7; i++) { const x = rnd() * w, y = rnd() * h, rw = 8 + rnd() * 18, rh = 5 + rnd() * 10; c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, y, rw, rh); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x, y, rw, 1); }   // dents
+    for (const col of ['#ff4f9d', '#35e6ff', '#ffd23a']) { const x = 10 + rnd() * (w - 40), y = 30 + rnd() * (h - 70); c.save(); c.translate(x, y); c.rotate((rnd() - 0.5) * 0.5); c.fillStyle = col; c.globalAlpha = 0.7; c.fillRect(0, 0, 14 + rnd() * 12, 10 + rnd() * 8); c.globalAlpha = 0.5; c.fillStyle = '#000'; c.fillRect(3, 3, 8, 2); c.restore(); }   // stickers
+    for (let i = 0; i < 18; i++) { const x = rnd() * w, y0 = rnd() * h * 0.6, len = 40 + rnd() * 120; const g3 = c.createLinearGradient(0, y0, 0, y0 + len); g3.addColorStop(0, 'rgba(190,215,255,0)'); g3.addColorStop(0.3, 'rgba(190,215,255,.28)'); g3.addColorStop(1, 'rgba(190,215,255,0)'); c.fillStyle = g3; c.fillRect(x, y0, 1.5, len); }   // rain running down
+  });
+}
+function corridorTexture(colorHex) {
+  const col = hex(colorHex);
+  return canvasTexture(128, 256, (c, w, h) => {
+    c.fillStyle = '#05050a'; c.fillRect(0, 0, w, h);
+    const g1 = c.createRadialGradient(w / 2, h * 0.55, 4, w / 2, h * 0.55, h * 0.6); g1.addColorStop(0, col); g1.addColorStop(0.25, col + '88'); g1.addColorStop(1, 'rgba(5,5,10,0)'); c.fillStyle = g1; c.fillRect(0, 0, w, h);   // the lit far end
+    for (let i = 0; i < 9; i++) { const y = h * 0.62 + i * i * 2.6 + i * 6, k = 0.25 + i * 0.1; c.fillStyle = `rgba(0,0,0,${0.55 + i * 0.03})`; c.fillRect(w / 2 - w * 0.5, y, w, 3); c.fillStyle = col + '55'; c.fillRect(w / 2 - w * (0.12 + i * 0.05), y + 3, w * (0.24 + i * 0.1), 2); }   // stairs coming down towards you
+    c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, 0, w * 0.12, h); c.fillRect(w * 0.88, 0, w * 0.12, h);
+  });
+}
 function makeDoor(d) {
-  const grp = new T.Group(), W = 1.7, H = 2.35, z = -0.36, col = 0x22e4ff;
-  const dark = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({color: 0x050508, toneMapped: false})); dark.position.set(0, H / 2, z);
-  const frame = (w, h, x, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({color: 0x2a2630, toneMapped: false})); m.position.set(x, y, z + 0.01); return m; };
-  const lit = new T.Mesh(new T.PlaneGeometry(W, 0.1), new T.MeshBasicMaterial({color: col, toneMapped: false})); lit.position.set(0, H + 0.02, z + 0.02);
-  const stripes = canvasTexture(64, 128, (c, w, h) => { c.fillStyle = '#6b6f7a'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { c.fillStyle = y % 16 ? '#4f535d' : '#868b97'; c.fillRect(0, y, w, 5); } });
-  stripes.wrapS = stripes.wrapT = T.RepeatWrapping; stripes.repeat.set(1, 1);
-  const shutterGeo = new T.PlaneGeometry(W - 0.1, H - 0.05); shutterGeo.translate(0, -(H - 0.05) / 2, 0);
-  const shutter = new T.Mesh(shutterGeo, new T.MeshBasicMaterial({map: stripes, toneMapped: false})); shutter.position.set(0, H, z + 0.03);
+  const grp = new T.Group(), W = 1.7, H = 2.35, z = -0.36, col = DOORCOL[d.to] || 0x22e4ff, seed = d.to.length * 7 + (d.side > 0 ? 3 : 11);
+  const shade = new T.Mesh(new T.PlaneGeometry(W + 1.4, H + 1.0), new T.MeshBasicMaterial({map: puff(), color: 0x000000, transparent: true, opacity: 0.75, depthWrite: false})); shade.position.set(0, H / 2, z - 0.005);   // the wall round it is in shadow: it is set in
+  const corridor = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({map: corridorTexture(col), toneMapped: false})); corridor.position.set(0, H / 2, z);
+  const frame = (w, h, x, y, c = 0x17141c) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({color: c, toneMapped: false})); m.position.set(x, y, z + 0.012); return m; };
+  const lit = new T.Mesh(new T.PlaneGeometry(W + 0.2, 0.06), new T.MeshBasicMaterial({color: col, toneMapped: false})); lit.position.set(0, H + 0.2, z + 0.02);
+  const shutterGeo = new T.PlaneGeometry(W - 0.04, H - 0.04); shutterGeo.translate(0, -(H - 0.04) / 2, 0);
+  const shutter = new T.Mesh(shutterGeo, new T.MeshBasicMaterial({map: steelTexture(seed), toneMapped: false})); shutter.position.set(0, H, z + 0.03);
+  const glow = new T.Mesh(new T.PlaneGeometry(W - 0.04, H - 0.04), new T.MeshBasicMaterial({map: puff(), color: d.side > 0 ? 0xff4f9d : 0x35e6ff, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending})); glow.position.set(0, H / 2, z + 0.035);   // the neighbours' neon on the steel
   const halo = new T.Mesh(new T.PlaneGeometry(3.2, 3.4), new T.MeshBasicMaterial({map: puff(), color: col, transparent: true, opacity: 0.25, depthWrite: false, blending: T.AdditiveBlending})); halo.position.set(0, H * 0.6, z + 0.05);
   const arrow = new T.Mesh(new T.PlaneGeometry(0.7, 0.5), new T.MeshBasicMaterial({map: canvasTexture(128, 96, (c, w, h) => { c.fillStyle = '#7dffb0'; c.shadowColor = '#7dffb0'; c.shadowBlur = 12; c.beginPath(); c.moveTo(14, 26); c.lineTo(70, 26); c.lineTo(70, 8); c.lineTo(114, 48); c.lineTo(70, 88); c.lineTo(70, 70); c.lineTo(14, 70); c.closePath(); c.fill(); }), transparent: true, depthWrite: false, toneMapped: false}));
-  arrow.position.set(0, H + 0.55, z + 0.05); arrow.scale.x = d.side > 0 ? 1 : -1;
-  grp.add(dark, frame(0.12, H + 0.1, -W / 2 - 0.06, H / 2), frame(0.12, H + 0.1, W / 2 + 0.06, H / 2), frame(W + 0.3, 0.14, 0, H + 0.1), shutter, lit, halo, arrow);
-  const sign = neonSign(AREAS[d.to].name.toUpperCase(), col, 0); sign.children[0].position.set(0, H + 0.95, -0.37); sign.children[0].scale.set(0.8, 0.8, 1); sign.children[0].userData.isSign = false; grp.add(sign);
-  grp.position.x = d.x; grp.userData = {shutter, arrow, halo, open: 0, d, shake: 0, baseX: d.x, H};
+  arrow.position.set(d.side * (W / 2 + 0.75), 1.25, z + 0.05); arrow.scale.x = d.side > 0 ? 1 : -1;
+  grp.add(shade, corridor, frame(0.2, H + 0.25, -W / 2 - 0.1, H / 2 + 0.05), frame(0.2, H + 0.25, W / 2 + 0.1, H / 2 + 0.05), frame(W + 0.5, 0.22, 0, H + 0.1), shutter, glow, lit, halo, arrow);
+  const sign = neonSign(AREAS[d.to].name.toUpperCase(), col, 0); sign.children[0].position.set(0, H + 0.5, z + 0.03); sign.children[0].scale.set(0.78, 0.78, 1); sign.children[0].userData.isSign = false; grp.add(sign);   // on the lintel, inside the picture
+  grp.position.x = d.x; grp.userData = {shutter, arrow, halo, glow, open: 0, d, shake: 0, baseX: d.x, H};
   return grp;
 }
 const black = new T.MeshBasicMaterial({color: 0x000000, toneMapped: false});
@@ -476,7 +540,7 @@ function paintedArea(id, L) {
   const A = AREAS[id];
   for (const [sid, x] of A.shops || []) g.add(neonSign(SHOP_SIGNS[sid][0], SHOP_SIGNS[sid][1], x));
   if (A.rest != null) g.add(neonSign(THEMES[id].rest, id === 'ledger' ? 0x3dff6a : 0xffa53a, A.rest));
-  for (const [to, x] of A.doors || []) g.add(neonSign(A.inside ? 'STREET' : 'BACK ROOM', 0x22e4ff, x));   // a door you can walk through
+  for (const [to, x] of A.doors || []) g.add(neonSign(to === 'oddshop' ? 'ODD GOODS' : A.inside ? 'STREET' : 'BACK ROOM', to === 'oddshop' ? 0xffd23a : 0x22e4ff, x));   // a door you can walk through
   weather(g, wallT, W, from, span, LAMPS[name], PX, INDOORS.includes(name));
   return {group: g, sky: ['#05060a', '#0b0a10']};
 }
@@ -788,6 +852,7 @@ export class View {
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
+    if (id === 'oddshop') buildShopInterior(this.area.group, AREAS[id], GOODS);
     this.doors = doorsOf(id).map((d) => { const m = makeDoor(d); this.area.group.add(m); return m; });
     { const moving = new Set((this.area.group.userData.cloth || []).concat(this.doors, this.doors.flatMap((m) => [m.userData.shutter, m.userData.arrow, m.userData.halo]))); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
     document.body.style.setProperty('--sky1', this.area.sky[0]); document.body.style.setProperty('--sky2', this.area.sky[1]);
@@ -908,7 +973,7 @@ export class View {
       p.root.position.set(f.x + lunge(f), f.y, f.z);
       p.root.scale.setScalar(p.scale * size);
       animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
-      p.root.rotation.y = this.yawFor(g, f, p, dt);
+      p.root.rotation.y = this.yawFor(g, f, p, dt); if (f.player >= 0) syncGear(p, f);
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
       p.shadow.visible = p.actor.state !== 'ragdoll';
@@ -1114,7 +1179,7 @@ export class View {
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
     for (const m of this.doors || []) {   // the shutter goes up when the street is won, the arrow shows; a push against a shut one rattles it
       const u = m.userData, shut = doorShut(g, u.d), want = shut ? 0 : 1; u.open = damp(u.open, want, shut ? 6 : 2.2, dt);
-      u.shutter.scale.y = Math.max(0.04, 1 - u.open); u.shutter.visible = u.open < 0.97; u.arrow.visible = !shut; u.arrow.position.x = Math.sin(time * 5) * 0.12 * u.d.side; u.halo.material.opacity = shut ? 0.12 : 0.3 + 0.08 * Math.sin(time * 4);
+      u.shutter.scale.y = Math.max(0.04, 1 - u.open); u.shutter.visible = u.open < 0.97; u.arrow.visible = !shut; u.arrow.position.x = u.d.side * (0.85 + 0.75) + Math.sin(time * 5) * 0.1 * u.d.side; u.halo.material.opacity = shut ? 0.12 : 0.3 + 0.08 * Math.sin(time * 4);
       u.shake = Math.max(0, u.shake - dt); m.position.x = u.baseX + (u.shake > 0 ? Math.sin(time * 70) * 0.04 * u.shake / 0.4 : 0);
     }
     this.signTick = (this.signTick || 0) + 1;

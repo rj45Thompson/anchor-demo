@@ -139,7 +139,7 @@ export const QUIPS = {
 };
 
 export const AREAS = {
-  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, doors: [['laundry', 25.4, 2]],
+  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, doors: [['laundry', 25.4, 2], ['oddshop', 14.2, 2]],
            objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
   yards:  {name: 'The Docks', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
            objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
@@ -150,12 +150,24 @@ export const AREAS = {
            objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
   tower:  {name: 'Stark Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
            objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
+  oddshop: {name: "Mick's Odd Goods", length: 15, inside: true, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 14.2]], objects: [], keeper: 8.2, goods: [['knuckles', 3.6], ['boots', 5.0], ['jacket', 6.4], ['bandage', 10.0], ['soup', 11.4], ['chicken', 12.6], ['foam', 13.8]]},
   laundry: {name: "Nana Bea's Back Room", length: 15, inside: true, rest: 9, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 25.4]], objects: [['crate', 6, 0.8], ['barrel', 12, 0.6]]},
   pit:    {name: 'The Pit', length: 20, gang: [], max: 0, total: 0,
            objects: [['barrel', 3, 0.6], ['pipe', 10, 0.8], ['barrel', 17, 0.6], ['crate', 10, 3.6]]},
 };
 
+// Mick's Odd Goods (RJ 12-24, "like River City"): goods on the counter you can SEE; walk up to one and grab it. Gear shows on the body at once.
+export const GOODS = {
+  knuckles: {name: 'Brass knuckles', price: 30, stats: {punch: 4}, gear: 'knuckles', line: 'Gold. Hurts. Mostly them.'},
+  boots: {name: 'Steel-toe boots', price: 30, stats: {kick: 4}, gear: 'boots', line: 'Kick the door. The door loses.'},
+  jacket: {name: 'Lucky jacket', price: 45, stats: {defence: 4}, gear: 'jacket', line: 'It was lucky for the last owner. Mostly.'},
+  bandage: {name: 'Bandage', price: 12, heal: 30, line: 'Wrap it. Walk it off.'},
+  soup: {name: 'Hot soup', price: 25, heal: 9999, line: 'Mick\'s mother made it. Mick is scared of her.'},
+  chicken: {name: 'Rubber chicken', price: 20, gear: 'chicken', line: 'Squeaks. They always laugh. Always.'},
+  foam: {name: 'Giant foam finger', price: 22, gear: 'foam', line: 'Number one. Huge reach, tiny hurt.'},
+};
 export const SHOPS = {
+  odd: {name: "Mick's Odd Goods", hello: 'Look around. Touch nothing you cannot afford.', items: Object.entries(GOODS).map(([id, v]) => ({id, ...v}))},
   dumpling: {name: 'Lucky Noodle', hello: 'Sit. Eat. Nobody followed you in.', items: [
     {id: 'bun', name: 'Pork bun', price: 6, heal: 25, stats: {punch: 1}},
     {id: 'noodles', name: 'Chili noodles', price: 12, heal: 40, stats: {kick: 2, agility: 1}},
@@ -295,7 +307,7 @@ function doorStep(g, dt, inputs) {
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
 export function saveData(g) {
-  return {v: 1, area: g.area, x: Math.round((g.players[0]?.x ?? 3) * 10) / 10, money: g.money, score: g.score, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
+  return {v: 1, area: g.area, x: Math.round((g.players[0]?.x ?? 3) * 10) / 10, money: g.money, score: g.score, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special, gear: [...(p.gear || [])]}))};
 }
 export function loadData(g, d) {
   if (!d || d.v !== 1 || !Array.isArray(d.players) || !d.players.length) throw new Error('not a Suds & Thunder save');
@@ -303,7 +315,7 @@ export function loadData(g, d) {
   g.players = []; g.fighters = [];
   for (const s of d.players) {
     const p = addPlayer(g, s.kind);
-    p.look = s.look; Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.hp = maxHp(p); p.limbs = freshLimbs(p);
+    p.look = s.look; Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.gear = [...(s.gear || [])]; p.hp = maxHp(p); p.limbs = freshLimbs(p);
   }
   g.won = g.beaten.includes('starch');
   // back to the street they left; anything that cannot be stood in (an old save, a locked door) means home
@@ -316,7 +328,9 @@ export function buy(g, p, shopId, itemId) {
   if (!it) throw new Error('no such item ' + itemId);
   if (g.money < it.price) return 'poor';
   if (it.move && p.moves.includes(it.move)) return 'known';
+  if (it.gear && (p.gear || []).includes(it.gear)) return 'known';
   g.money -= it.price;
+  if (it.gear) (p.gear ||= []).push(it.gear);
   if (it.move) { for (const q of g.players) { if (!q.moves.includes(it.move)) q.moves.push(it.move); q.special = it.move; } }
   for (const [k, v] of Object.entries(it.stats || {})) p.stats[k] += v;
   if (it.heal) { p.hp = Math.min(maxHp(p), p.hp + it.heal); p.limbs = freshLimbs(p); }
@@ -333,6 +347,7 @@ export function rest(g) {
 export function placeAt(g, p) {
   const A = AREAS[g.area];
   if (A.rest != null && Math.abs(p.x - A.rest) < 1.3 && p.z < 1.3) return {type: 'rest'};
+  for (const [id, x] of A.goods || []) if (Math.abs(p.x - x) < 0.7) return {type: 'good', id, x};
   for (const [to, x, at] of A.doors || []) if (Math.abs(p.x - x) < 1.4 && p.z < 1.6) return {type: 'door', to, at, back: !!A.inside};
   for (const [id, x] of A.shops || []) if (Math.abs(p.x - x) < 1.5 && p.z < 1.3) return {type: 'shop', id};
   return null;
@@ -538,7 +553,7 @@ const SEEN = {
 const BODY = 0.4;      // how far in front of its middle the body being hit starts
 const APART = 1.25;    // fighters are held a body apart (spaceStep, 1.1 m), and a blow has to be able to land from there
 export function reachOf(f, move) {
-  const m = MOVES[move], full = m.reach * KINDS[f.kind].size;
+  const m = MOVES[move], full = m.reach * KINDS[f.kind].size * (f.gear?.includes('foam') ? 1.6 : 1);
   if (f.team !== 1 || m.dash || m.both || move === 'jumpkick') return full;   // the ones that carry the body in, or hit all round, do reach
   const seen = SEEN[f.kind]?.[move];
   return Math.min(full, Math.max(APART, seen != null ? seen + BODY : full * 0.75));
@@ -569,10 +584,11 @@ function doHits(g, f) {
     if (o.y > 1.7 && f.move !== 'upper') continue;
     const dir = m.both ? (dx < 0 ? -1 : 1) : f.face;
     const floor = sweep && !KINDS[o.kind].boss;
-    const landed = damage(g, o, m.dmg * power(f, m), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
+    const landed = damage(g, o, m.dmg * power(f, m) * (f.gear?.includes('foam') ? 0.45 : 1), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
     if (f.state !== 'attack') return;   // the blow was turned away and they are reeling
     if (landed) {
       f.hits.push(o.id);
+      if (f.gear?.includes('chicken')) { g.events.push({type: 'squeak', x: o.x, z: o.z}); if (o.state === 'hurt') o.stun = (o.stun || 0) + 0.6; }   // the rubber chicken: they laugh, for a second
       if (f.move === 'swing' && f.hold && !KINDS[f.kind].weapon && --f.hold.hp <= 0) { g.events.push({type: 'break', kind: f.hold.kind, x: f.x, z: f.z}); f.hold = null; }
     }
   }
