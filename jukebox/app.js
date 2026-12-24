@@ -2138,6 +2138,19 @@ if (/[?&]test=1(&|$)/.test(location.search)) {
   arm();
 }
 
+// ?clean=1: for filming. Hides the score plates, buttons and hint panels, takes the keyboard seat and starts the autoplay demo by itself.
+if (new URLSearchParams(location.search).get("clean") === "1") {
+  const css = document.createElement("style");
+  css.textContent = "#hudseats, .hudbtns, #titlecard, #callout, #latejoin, #soundgate, #lyric, #countdown, #pads, #judge { display: none !important; }";
+  document.head.append(css);
+  const go = setInterval(() => {
+    if (!app.backend || !app.bundle || els.demo.disabled) return;
+    clearInterval(go);
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyK", key: "k", bubbles: true }));
+    setTimeout(() => els.demo.click(), 400);
+  }, 250);
+}
+
 boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.message}`; });
 
 // ?short=1: straight into the first song and ends it after 28 s, for finishing tests (emu session)
