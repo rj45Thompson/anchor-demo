@@ -204,7 +204,7 @@ function start() {
     for (const L of order) {
       tp.set(L.s.x + O[0], L.y, L.s.z + O[2]).project(cam);
       const on = tp.z < 1 && Math.abs(tp.x) < (L.name ? 0.98 : 1.05) && Math.abs(tp.y) < (cab === L.s && L.s.cab.door ? 3 : 1.05) && (cab === L.s || lobby.hall.clear.k(L.s) > 0.5) && !(L.s === front && cab === front) && !(L.name && lobby.me && Math.abs(L.s.x - lobby.me.x) > 7.2);
-      L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s);
+      L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s); document.body.classList.toggle('atdoor', !!(cab && cab.cab && cab.cab.door));
       if (!on) continue;
       const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));
       const y0 = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h)); let y = y0;

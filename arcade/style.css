@@ -302,3 +302,5 @@ body.partyroom .hlabel:not(.on)::after{display:none}   /* name only; the second 
 @media (max-height:500px){body.partyroom .hlabel:not(.on){display:none}}   /* sideways: only the cabinet you face shows a sign; the others have their names on their own marquees */
 #partyDoor{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:6;min-height:44px;padding:0 14px;background:#8a5a2b;border:2px solid #4a2e14;border-radius:2px;color:#fff3d0;font:800 14px var(--disp);letter-spacing:.08em;pointer-events:auto;cursor:pointer;text-shadow:0 1px 0 #4a2e14}
 body:not(.hall) #partyDoor{display:none}
+body.partyroom #toArcade,body.partyroom #toArcade:hover{color:#fff!important;opacity:1!important;text-shadow:none}   /* the way out: as bright as GAMES and MENU */
+@media (max-height:500px){body.atdoor .hlabel:not(.on){display:none}}   /* sideways at a door: only the door's sign */
