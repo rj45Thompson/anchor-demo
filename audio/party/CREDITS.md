@@ -1,3 +1,4 @@
 # Party Room beach pack
 - waves: cut from `volley/sfx/sea-1.mp3` (CC0, transitking on freesound; see volley/sfx/CREDITS.md).
 - whistle, cheer, cheerS: synthesised by audio/party/tools/build.py. No recorded crowd or whistle (none available under a licence we own).
+- menu_sting-1..3: cut and layered from Sonniss #GameAudioGDC 2019 recordings (edited form only): Chris Logsdon - Ambient Puzzle SFX Pack / Menu Confirm.wav; Chris Logsdon - Ambient Puzzle SFX Pack / Success 2a.wav; Impact Soundworks - Super FX 8 and 16-bit Video Game SFX / UI_Level_Up.wav; The Chris Alan - Gliss Bliss / Bell Guitar Gliss Up 01.wav; The Chris Alan - Gliss Bliss / Marimba Gliss Up Down Flourish Slow 04.wav; The Chris Alan - Gliss Bliss / Xylophone Gliss Up Down Flourish Slow 01.wav; fascinatedsound - Video Game SFX Mega Pack / Coin02.wav; fascinatedsound - Video Game SFX Mega Pack / PowerUp01.wav; fascinatedsound - Video Game SFX Mega Pack / Warp02.wav
