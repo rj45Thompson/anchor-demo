@@ -181,10 +181,10 @@ def feel(page):
     a = page.screenshot()
     page.wait_for_timeout(900)
     a2 = page.screenshot()
-    page.evaluate("""() => { const c = __dday.camera; window.__puff = c.position.clone().set(0, 0, -110).applyMatrix4(c.matrixWorld); __dday.combat.puff(__puff.toArray(), 22, 4); }""")
+    page.evaluate("""() => { const c = __dday.camera; window.__puff = c.position.clone().set(0, 0, -110).applyMatrix4(c.matrixWorld); __dday.combat.puff(__puff.toArray(), 22, 4); window.__puffT = __dday.S.t; }""")
     page.wait_for_timeout(1500)
-    at = page.evaluate('(() => { const q = __puff.clone(); q.z += 42 * 1.4; q.project(__dday.camera); return [(q.x + 1) * 640, (1 - q.y) * 360]; })()')
     b = page.screenshot(path=str(OUT / '07c-smoke-puff.png'))
+    at = page.evaluate('(() => { const q = __puff.clone(); q.z += 42 * (__dday.S.t - __puffT); q.project(__dday.camera); return [(q.x + 1) * 640, (1 - q.y) * 360]; })()')
     x, y = min(1200, max(80, int(at[0]))), min(640, max(80, int(at[1])))
     box = (x - 70, y - 70, x + 70, y + 70)
     from PIL import Image, ImageStat
