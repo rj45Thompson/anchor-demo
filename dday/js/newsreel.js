@@ -1,9 +1,9 @@
 // The newsreel: real 1944 combat film, shown once between "Man the guns" and the run. Any way it ends, the run starts.
 import {seenFilm, markFilm} from './seen.js';
-const SRC = new URL('../video/raid.mp4', import.meta.url).href;
+const SRC = new URL('../video/raid-cut.mp4', import.meta.url).href;
 const VOL = {quiet: 0.4, normal: 0.7, loud: 1};
-// the film is 22 s: a first visit sees 10 of them (the middle, after the titles, before the tail), and a tap on it goes straight into the turret
-const CUT = {from: 4, to: 14};
+// a 10 s cut of the film (flak over the clouds, the gunner, his gun, a bomber going down); a tap on it goes straight into the turret
+const CUT = {from: 0, to: 10.2};
 
 export function makeNewsreel({S, sound, lock, start, pause}) {
   if (new URLSearchParams(location.search).has('noclip')) return {play: start, skip() {}};

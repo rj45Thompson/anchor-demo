@@ -167,6 +167,7 @@ const glow = () => { const b = bloom(color, 0.22, 0.28, 1.02); if (phone && !PER
 const framed = PERF === 'bare' ? color : PERF === 'nobloom' ? storm.glass(color) : PERF === 'noglass' ? color.add(glow()) : storm.glass(color).add(glow());
 post.outputNode = phone ? framed : guncam.node(framed);
 
+const ZOOM = 2.5;
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 54, zoom: false, moving: 0, next: null, fps: 0};
 for (const id of ORDER) {
   const [az, el] = STATIONS[id].home;
@@ -204,7 +205,7 @@ document.addEventListener('visibilitychange', () => {
   else if (S.mode !== 'pause') { c?.resume?.(); voice.hold(false); }
 });
 const panic = makePanic(sound);
-const chatter = makeChatter(sound, TARGET_AT);
+const chatter = makeChatter(sound, TARGET_AT, voice);
 const killcam = makeKillcam(scene, camera, () => coop.on || !!document.querySelector('#cut.on'));
 const reel = makeNewsreel({S, sound, lock, start, pause});
 const mission = makeMission({S, start, sound, battle: () => battle, leave: () => { reset(); toTitle(); }});
@@ -297,6 +298,15 @@ canvas.addEventListener('mousedown', (e) => {
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) S.firing = false; if (e.button === 2) S.zoom = false; });
 addEventListener('contextmenu', (e) => e.preventDefault());
+// Z holds the zoom too (not while a jam has the keys); the round button does it on a phone
+addEventListener('keydown', (e) => { if (e.code === 'KeyZ' && !e.repeat && S.mode === 'play' && !jam.active) S.zoom = true; });
+addEventListener('keyup', (e) => { if (e.code === 'KeyZ') S.zoom = false; });
+const tZoom = $('#tZoom');
+tZoom.addEventListener('pointerdown', (e) => { e.preventDefault(); tZoom.setPointerCapture(e.pointerId); if (S.mode === 'play' && !jam.active) S.zoom = true; });
+for (const t of ['pointerup', 'pointercancel']) tZoom.addEventListener(t, () => { S.zoom = false; });
+// the scratches on the old glass, drawn once
+{ const c = document.querySelector('#scope canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = rnd() * 1280, y = rnd() * 720, a = rnd() * 6.28, l = 20 + rnd() * 110; g.strokeStyle = `rgba(255,240,210,${0.05 + rnd() * 0.08})`; g.lineWidth = 0.6 + rnd() * 0.9; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l / 2 + rnd() * 6, y + Math.sin(a) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }
 // search assist (not aim assist): while hunting, not firing, the look slows down as a fighter comes within a cone of the reticle, and the view
 // drifts a touch toward the nearest one. Fast turns stay fast when nothing is near; hits still need the player's aim. H toggles it, ?noassist starts it off.
 let assistOn = !location.search.includes('noassist') && localStorage.getItem('dday-assist') !== '0';
@@ -320,7 +330,7 @@ const assistK = () => (threat ? 0.4 + 0.6 * Math.min(1, threat.d / ASSIST_CONE) 
 addEventListener('mousemove', (e) => {
   if (S.mode !== 'play' || S.moving > 0 || jam.takesMouse) return;
   if (!document.pointerLockElement && !(e.buttons & 1)) return;
-  assistScan(); const k = 0.0021 * (S.zoom ? 0.5 : 1) * assistK(), w = S.want[S.station];
+  assistScan(); const k = 0.0021 * (S.zoom ? 1 / ZOOM : 1) * assistK(), w = S.want[S.station];
   if (coop.on) { coop.mouseAim(e.movementX * k, e.movementY * k); return; }
   Object.assign(w, clampAim(STATIONS[S.station], w.az + e.movementX * k, w.el - e.movementY * k));
 });
@@ -606,8 +616,11 @@ function step(dt) {
   for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
   sight.update(id, battle, S.aim[id], dt, t, storm.range, flying() && S.moving <= 0 && !coop.on);
-  const fov = S.zoom ? fitFov(30, camera.aspect, 24) : fitFov(54, camera.aspect, 44);   // held upright, 54 degrees tall was only 26 across: you could not find a fighter
-  S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
+  const base = fitFov(54, camera.aspect, 44);   // held upright, 54 degrees tall was only 26 across: you could not find a fighter
+  const fov = S.zoom && flying() ? 2 * Math.atan(Math.tan(base * D2R / 2) / ZOOM) / D2R : base;   // the gunsight zoom: 2.5x
+  S.fov += (fov - S.fov) * (1 - Math.exp(-18 * dt));   // about 0.15 s in and out
+  document.body.classList.toggle('scoped', S.zoom && flying());
+  $('#tZoom').classList.toggle('on', S.zoom);
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
   officer(battle, S.mode, dt);
   panic.update(dt, battle, S.mode);

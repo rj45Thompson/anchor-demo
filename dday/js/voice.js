@@ -5,6 +5,11 @@ import {newSender, stepSender, clockOf, SEND} from './rules.js';
 
 const LOUD = {quiet: 0.175, normal: 0.45, loud: 0.68};   // trimmed 6 dB with the rest of the sound
 const SPOT = {range: 1500, gap: 6.5, same: 16};
+// one voice on the radio at a time, with room between lines; a line is not repeated for a minute and a kind of line not twice within 8 s (jam shouts excepted);
+// each recording comes in three tempi (voice/var, pitch kept) and no two in a row; each man's voice sits a little higher or lower; the headset filter shifts a little per call
+const GAP = 0.4, SAME_LINE = 60, SAME_KIND = 8, DROP_AFTER = 3;
+const CENTS = {TOP: -70, WAIST: 50, TAIL: 95, BALL: -95, PILOT: -35, GUNNER: 0};   // at most about one semitone
+const PRIO = {hit: 3, spot: 2, chat: 1};
 const HOURS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 // which recording fits a fighter at p, if any. A clip's hour must be the fighter's hour; a clip that says high or low must match that too.
@@ -18,7 +23,8 @@ export function clipFor(clips, p, last = {}) {
 export function makeVoice(sound) {
   let ctx = null, out, chain, noise, clips = [], playing = null, sender = newSender(), battle = null;
   let jamWant = 0, spotWait = 3, clock = 0, lit = null, hits = 0, burning = false, swears = 0, yellAt = 0;
-  const bufs = new Map(), used = {}, spoken = {}, stats = {played: [], clicks: 0};
+  const bufs = new Map(), used = {}, spoken = {}, lastKind = {}, lastVar = {}, queue = [], stats = {played: [], clicks: 0, dropped: 0, variants: [], log: []};
+  let band = null;
   const manifest = fetch(new URL('../voice/clips.json', import.meta.url))
     .then((r) => (r.ok ? r.json() : [])).then((list) => { clips = list; }).catch(() => {});
 
@@ -28,7 +34,7 @@ export function makeVoice(sound) {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -32; comp.knee.value = 4; comp.ratio.value = 14; comp.attack.value = 0.002; comp.release.value = 0.12;
     const trim = ctx.createGain(); trim.gain.value = 0.85;
-    const band = [['highpass', 300], ['highpass', 300], ['lowpass', 3000], ['lowpass', 3000]].map(([type, f]) => {
+    band = [['highpass', 300], ['highpass', 300], ['lowpass', 3000], ['lowpass', 3000]].map(([type, f]) => {
       const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = 0.707; return n;
     });
     band.reduce((a, b) => (a.connect(b), b));
@@ -41,6 +47,9 @@ export function makeVoice(sound) {
       for (const c of clips) fetch(new URL(`../voice/${c.file}`, import.meta.url))
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then((b) => ctx.decodeAudioData(b)).then((b) => bufs.set(c.id, b)).catch((e) => console.error('D-Day voice ' + c.id + ' did not load', e));
+      // the slower and faster takes of every line (a missing one is simply not used)
+      for (const c of clips) for (const k of ['s', 'f']) fetch(new URL(`../voice/var/${c.id}-${k}.mp3`, import.meta.url))
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).then((b) => bufs.set(c.id + '#' + k, b)).catch(() => {});
     });
   }
   const wake = () => { if (!ctx) build(); };
@@ -54,21 +63,45 @@ export function makeVoice(sound) {
     s.connect(g); g.connect(chain); s.start(t, Math.random(), 0.05);
   }
   // key the mic, say it, let go. One man at a time: false if somebody is already talking or the recording is not in yet.
+  const busy = () => !!(playing && playing > ctx.currentTime);
   function play(c) {
-    const buf = bufs.get(c.id);
-    if (!ctx || ctx.state !== 'running' || !buf || (playing && playing > ctx.currentTime) || sound.muted) return false;
-    const t = ctx.currentTime + 0.02, on = t + 0.09, off = on + buf.duration;
+    if (!ctx || ctx.state !== 'running' || sound.muted || busy()) return false;
+    const kind = c.key || 'spot', jam = c.key === 'jam';
+    // not the same line within a minute, not the same kind of line within 8 s (a jam shout is always allowed)
+    if (!jam && ((used[c.id] !== undefined && clock - used[c.id] < SAME_LINE) || clock - (lastKind[kind] ?? -99) < SAME_KIND)) return false;
+    const have = [c.id, c.id + '#s', c.id + '#f'].filter((k) => bufs.has(k)), pool = have.filter((k) => k !== lastVar[c.id]);
+    const pick = (pool.length ? pool : have)[Math.floor(Math.random() * (pool.length ? pool.length : have.length))];
+    if (!pick) return false;
+    const buf = bufs.get(pick); lastVar[c.id] = pick;
+    const cents = CENTS[c.who] || 0, rate = 2 ** (cents / 1200), dur = buf.duration / rate;
+    const r = (k) => 1 + (Math.random() * 2 - 1) * k;
+    if (band) { const lo = 300 * r(0.08), hi = 3000 * r(0.08); band[0].frequency.value = band[1].frequency.value = lo; band[2].frequency.value = band[3].frequency.value = hi; }
+    const t = ctx.currentTime + 0.02, on = t + 0.09 + (Math.random() - 0.5) * 0.02, off = on + dur, crackle = 0.022 * r(0.3);
     click(t, 0.5);
     const hiss = ctx.createBufferSource(); hiss.buffer = noise; hiss.loop = true;
-    const hg = ctx.createGain(); hg.gain.setValueAtTime(0.0001, t); hg.gain.linearRampToValueAtTime(0.022, t + 0.03);
-    hg.gain.setValueAtTime(0.022, off + 0.05); hg.gain.linearRampToValueAtTime(0.0001, off + 0.12);
+    const hg = ctx.createGain(); hg.gain.setValueAtTime(0.0001, t); hg.gain.linearRampToValueAtTime(crackle, t + 0.03);
+    hg.gain.setValueAtTime(crackle, off + 0.05); hg.gain.linearRampToValueAtTime(0.0001, off + 0.12);
     hiss.connect(hg); hg.connect(chain); hiss.start(t); hiss.stop(off + 0.14);
-    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(chain); s.start(on);
-    click(off + 0.1, 0.35);
-    playing = off + 0.35;
-    used[c.id] = clock;
-    stats.played.push(c.id);
+    const s = ctx.createBufferSource(); s.buffer = buf; s.detune.value = cents; s.connect(chain); s.start(on);
+    click(off + 0.1 + (Math.random() - 0.5) * 0.02, 0.35);
+    playing = off + 0.35 + GAP;
+    used[c.id] = clock; lastKind[kind] = clock;
+    stats.played.push(c.id); stats.variants.push(pick); stats.log.push({id: c.id, v: pick, who: c.who, on: ctx.currentTime + (on - ctx.currentTime), off, kind});
     return true;
+  }
+  // a line for the radio from outside (the crew chatter): it waits for the man on the air to finish and for the gap, and is dropped when it is 3 s old or its turn finds the
+  // rules against it. A higher priority goes first.
+  function radio(id, prio = PRIO.chat) {
+    if (!id || !clips.length) return;
+    queue.push({id, prio, born: clock});
+  }
+  function pump() {
+    if (!ctx || !queue.length) return;
+    for (let i = queue.length - 1; i >= 0; i--) if (clock - queue[i].born > DROP_AFTER) { queue.splice(i, 1); stats.dropped++; }
+    if (busy()) return;
+    queue.sort((a, b) => b.prio - a.prio || a.born - b.born);
+    const q = queue.shift(), c = q && clips.find((x) => x.id === q.id);
+    if (c && !play(c)) stats.dropped++;
   }
   const byKey = (key) => {
     const fit = clips.filter((c) => c.key === key);
@@ -83,7 +116,7 @@ export function makeVoice(sound) {
   }
 
   return {
-    stats,
+    stats, radio, PRIO,
     get sender() { return sender; },
     get state() { return ctx?.state || 'off'; },
     hold(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()); },   // a hidden tab: the headset goes quiet too
@@ -143,6 +176,7 @@ export function makeVoice(sound) {
         if (spotWait <= 0 && seen.length) also('wave', 30);
         if (spotWait <= 0) spotWait = 0.5;
       }
+      pump();
       return calls;
     },
   };

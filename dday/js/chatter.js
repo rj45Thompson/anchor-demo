@@ -14,7 +14,7 @@ const SEAT = {top: 'top', ball: 'ball', tail: 'tail'};
 const CALLS = {12: null, 1: 'one-high', 3: 'three', 6: 'six-high', 9: 'nine', 10: 'ten', 11: 'eleven'};
 const WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
-export function makeChatter(sound, TARGET_AT) {
+export function makeChatter(sound, TARGET_AT, radio = null) {
   const css = document.createElement('style');
   css.textContent = `#chatter { position: absolute; left: 50%; bottom: 29%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(520px, 52vw); text-align: center; font: 16px/1.35 "Special Elite", "Courier New", monospace; color: #f0e7cc; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; opacity: 0; transition: opacity .25s; }
     #chatter.on { opacity: 1; }
@@ -29,23 +29,14 @@ export function makeChatter(sound, TARGET_AT) {
   const text = box.querySelector('span'), bufs = {};
   let t = 0, gap = 0, show = 0, run = null, kills = 0, recent = [], contact = false, saidRun, saidLow, fired = 0, close = null, states = new Map();
   const log = [];
-  function voice(name) {
-    const ctx = sound.ctx;
-    if (!ctx || ctx.state !== 'running' || !name) return;
-    const play = (b) => {
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.6; g.gain.value = 0.9;
-      s.connect(f); f.connect(g); g.connect(sound.dry); s.start();
-    };
-    if (bufs[name]) return play(bufs[name]);
-    fetch(new URL(`../voice/${name}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(name + ' ' + r.status); return r.arrayBuffer(); })
-      .then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[name] = b; play(b); }).catch((e) => console.error('D-Day voice', e));
-  }
+  // the recordings go out on the one radio (voice.js): one man at a time, a gap between lines, no quick repeats, three tempi of every line
+  const PRIO = {low: 3, flak: 1, kill: 1, streak: 1, miss: 1};
+  function voice(name, kind, urgent) { if (name && radio) radio.radio(name, PRIO[kind] ?? (urgent ? 2 : 1)); }
   function say(kind, line, clip, urgent = false) {
     if (gap > 0 && !urgent) return;
     log.push(kind);
     text.textContent = line; box.classList.add('on'); show = 3.6; gap = 4.2;
-    voice(clip);
+    voice(clip, kind, urgent);
   }
   const pick = (kind, vars = {}) => { const a = L[kind]; return a[Math.floor(Math.random() * a.length)].replace(/\{(\w+)\}/g, (_, k) => vars[k]); };
   return {

@@ -726,7 +726,7 @@ with sync_playwright() as p:
     check(not ferr, 'newsreel: no errors ' + ' | '.join(ferr[:3]))
     fp.close()
     fp = b.new_page(viewport={'width': 1280, 'height': 720})
-    fp.route('**/video/raid.mp4', lambda r: r.abort())
+    fp.route('**/video/raid-cut.mp4', lambda r: r.abort())
     fp.route('**/video/smoke.mp4', lambda r: r.abort())
     fp.goto(BASE + '?nocine&film')
     fp.wait_for_function('window.__dday && !document.querySelector("#smoke")', timeout=60000)
