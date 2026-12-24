@@ -38,6 +38,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', labels = [];
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
+  const night = sfx.loop('amb_town_night'), SHOPS_WITH_BELL = new Set(['armory', 'pit', 'training', 'workshop']);   // a shop door rings its bell
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
 
   /* ---------------- the stations (built once, into the lobby's hub group) ---------------- */
@@ -90,6 +91,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   /* ---------------- each frame in the hub (lobby.js frame -> onFrame) ---------------- */
   function onFrame(dt, a, t) {
     if (!built) return;
+    night.set(1, 1);   // the town's own night bed under the village recording; sfx holds it silent while muted
     built.tick(dt, t); h3d.tick(dt);
     if (a) {
       last = {x: a.x, z: a.z, f: a.tf};
@@ -131,7 +133,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   function open(id) {
     const s = byId[id]; if (!s) throw new Error('hub: no station ' + id);
     if (anim && anim.kind === 'in') return;
-    sfx.play('ui_confirm'); auto = null; lobby.halt();
+    sfx.play('ui_confirm'); sfx.play('ui_door'); if (SHOPS_WITH_BELL.has(id)) sfx.play('ui_shop_bell'); auto = null; lobby.halt();
     anim = {kind: 'in', s, t: 0, armed: false, t0: performance.now()};
   }
   function enterNow(s) {
@@ -256,10 +258,10 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   $('#title').addEventListener('click', (e) => { const go = titleTap; titleTap = false; if (!go || e.target.closest('#gfx, a')) return; titlePress(); });   // picking Low / High, or the arcade link, is not a press to play
   $('#bEnter').onclick = titlePress; $('#bContinue').onclick = titlePress;
   // a fight starts (main.js startLocal / becomeGuest): the hub's link closes; the spot is kept for the way back
-  function suspend() { if (lobby && lobby.open) lobby.leave(); setNet('off'); }
+  function suspend() { night.stop(1); if (lobby && lobby.open) lobby.leave(); setNet('off'); }
   // the page opens on the title; its intro flight plays over it the first time on this device, and a press walks into the town
   function start() { toTitle(); if (intro && intro.due()) intro.play(); }
-  function toTitle() { if (lobby.open) lobby.leave(); app.role = 'menu'; app.mode = null; $('#status').textContent = ''; show('#title'); }
+  function toTitle() { night.stop(1); if (lobby.open) lobby.leave(); app.role = 'menu'; app.mode = null; $('#status').textContent = ''; show('#title'); }
 
   /* ---------------- UC-HUB 3b: the gamepad (main.js frame calls tick every frame) ---------------- */
   const pp = {};

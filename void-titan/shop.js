@@ -144,7 +144,7 @@ export function createShop({app,slots,press,$,view}){
   if((b.dataset.sell!=null||b.dataset.lsell!=null)&&!b.dataset.ask){   // br5-sell-asks: the whole slot is the button, and a sale loses 30 %
    const em=b.querySelector('em'),was=em.textContent;b.dataset.ask='1';em.textContent='TAP AGAIN TO '+was;setTimeout(()=>{delete b.dataset.ask;em.textContent=was},3500);return}
   if(browsing){const sy=el.scrollTop;   // UC-SBF32 5: the Armory in the lobby
-   if(b.dataset.lbuy){lobbyShop.buy(b.dataset.lbuy);sfx.play('ui_buy');if(scene3d)scene3d.react('buy')}
+   if(b.dataset.lbuy){lobbyShop.buy(b.dataset.lbuy);sfx.play('ui_purchase');if(scene3d)scene3d.react('buy')}
    else if(b.dataset.lsell!=null){lobbyShop.sell(+b.dataset.lsell);sfx.play('ui_sell');if(scene3d)scene3d.react('sell')}
    renderBrowse();el.scrollTop=sy;return}
   if(b.dataset.tab!=null){tab=+b.dataset.tab;keyShop='';tickShop();return}
