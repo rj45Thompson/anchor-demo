@@ -1,0 +1,49 @@
+{
+ "events": {
+  "ui.click": {
+   "files": [
+    "ui_click-1.mp3",
+    "ui_click-2.mp3",
+    "ui_click-3.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.02,
+   "max": 2
+  },
+  "ui.back": {
+   "files": [
+    "ui_back-1.mp3",
+    "ui_back-2.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.02,
+   "max": 2
+  },
+  "ui.confirm": {
+   "files": [
+    "ui_confirm-1.mp3",
+    "ui_confirm-2.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.02,
+   "max": 2
+  },
+  "ui.pause": {
+   "files": [
+    "ui_pause-1.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.02,
+   "max": 2
+  },
+  "ui.resume": {
+   "files": [
+    "ui_resume-1.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.02,
+   "max": 2
+  }
+ },
+ "trimDb": 0
+}
