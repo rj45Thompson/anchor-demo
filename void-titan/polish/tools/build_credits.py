@@ -70,6 +70,10 @@ def main():
         "bosses": [{"boss": b, "author": a, "licence": "CC0", "via": "Meshy community", "read": r, **({} if a else {"why": NOT_RECORDED})} for b, a, r in BOSSES],
         "shop": [{"what": "Weapon shop (cutaway bullet armory)", "author": "bitstyler", "licence": "CC0", "via": "Meshy community", "read": "NIGHT 23:20"},
                  {"what": "Shopkeeper: Dieselpunk Workshop Robot", "author": "MintFern", "licence": "CC0", "via": "Meshy community", "read": "NIGHT 23:20"}],
+        # Boss Ripper's town (2026-12-13): CC0 community buildings, as read on each model's page
+        "town": [{"what": w, "author": a, "licence": "CC0", "via": "Meshy community", "read": "2026-12-13", **({} if a else {"why": NOT_RECORDED})} for w, a in
+                 [("Stylized Red Brick Schoolhouse", "rusty_magpie53"), ("Stylized Fantasy Potion Shop", "Esme Ferris"), ("Simple Fantasy Tavern with Two Stories", "wired_lynx327"),
+                  ("Modern Medieval City", "UmberFern"), ("Stylized Fantasy Medieval Inn", "Marble & Co"), ("Crystal banner gateway", None)]],
         # UC-SBF31: the minions are the game's own geometry (Meshy was planned, 0 credits spent: the session had no Meshy key)
         "minions": [{"what": k, "model": "drawn by the game (armoured parts on the ragdoll skeleton)", "author": None, "licence": None, "via": None, "read": "minions.js KINDS", "why": "no model file"} for k in ("Brood grunt", "Brood shield-bearer")],
         "animation": "Rigging and animation clips: Meshy (Meshy's own Animate clips and its public animation clip library), retargeted in the game.",
