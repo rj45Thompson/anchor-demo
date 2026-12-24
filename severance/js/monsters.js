@@ -55,6 +55,7 @@ export async function ready(keys = ['flayed']) {
 }
 
 const V = () => new THREE.Vector3();
+const RED = new THREE.Color(0.55, 0.03, 0.02);
 const norm = (name) => name.replace(/^mixamorig:?/i, '').toLowerCase();
 const BONES = {
   hips: ['hips'], chest: ['spine02', 'spine2', 'spine1', 'spine01', 'spine'], neck: ['neck'], head: ['head'],
@@ -257,7 +258,7 @@ export class MonsterView {
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.roughnessMap = null; }
       if ('metalness' in o.material) { o.material.metalness = 0.05; o.material.metalnessMap = null; }
       o.material.color?.multiplyScalar(0.82 * (this.def.tint ?? 1));
-      rimLit(o.material, this.def.boss ? 1.6 : 1, !!this.def.boss);
+      rimLit(o.material, this.def.boss ? 1.6 : this.def.armoured ? 0.08 : this.def.tint ? 0.3 : 1, !!this.def.boss);
       o.material.transparent = true;   // always: the entrance fades the creature in out of the fog, and flipping this later would rebuild the shader
       this.materials.push(o.material);
       if (o.isSkinnedMesh) { o.geometry = o.geometry.clone(); this.meshes.push(o); }
@@ -267,6 +268,7 @@ export class MonsterView {
     this.body.traverse((o) => { if (o.isBone) byName[norm(o.name)] ??= o; });
     for (const [k, names] of Object.entries(BONES)) this.b[k] = names.map((n) => byName[n]).find(Boolean) || null;
 
+    if (this.def.armoured) this.materials.forEach((m) => { m.roughness = 0.25; m.metalness = 0.45; m.map = null; m.emissiveMap = null; m.transmission = 0; m.envMapIntensity = 0; m.vertexColors = false; m.color.set(0x15171b); m.userData.armour = true; m.needsUpdate = true; });   // dark, wet, heavy plates: not glass
     this.root.updateMatrixWorld(true);
     const box = new THREE.Box3(), p = V();
     this.body.traverse((o) => { if (o.isBone) box.expandByPoint(o.getWorldPosition(p)); });
@@ -384,6 +386,7 @@ export class MonsterView {
     if (mon.state === 'asleep') {
       this.pos.copy(this.spawnAt);
       yaw = Math.atan2(-fwd.x, -fwd.z) - mon.lane * 0.55;
+      if (this.def.armoured) { yaw = Math.atan2(camera.position.x - this.pos.x, camera.position.z - this.pos.z); lean = -0.5; }   // back to you, slumped forward
     } else if (mon.state === 'staring' || mon.state === 'opening') {
       this.pos.copy(this.spawnAt).addScaledVector(fwd, (this.size - 1) * 0.3 - 0.3 * (this.lurch || 0));
       lean = 0.16;
@@ -418,10 +421,60 @@ export class MonsterView {
     this.root.position.copy(this.pos);
     const face = Math.atan2(camera.position.x - this.pos.x, camera.position.z - this.pos.z);
     this.root.rotation.y = yaw ?? face + this.turn;
+    if (this.def.blind) {   // wounds that add up: a limp, then a knee
+      const st = this.steps || 0;
+      if (st >= 2) roll += 0.1 * Math.sin(this.clock * 3.1);
+      if (st >= 3) { sink -= 0.22; lean += 0.2; }
+      if (this.band) this.tilt.rotation.z += 0;
+    }
     const k = Math.min(1, dt * 7);
     this.tilt.rotation.x += (lean - this.tilt.rotation.x) * k;
     this.tilt.rotation.z += (roll - this.tilt.rotation.z) * k;
     this.tilt.position.y += (sink - this.tilt.position.y) * k;
+  }
+
+  // what makes Type Z and the Blind One read at first sight
+  character(mon, dt) {
+    const d = this.def; if (!d.armoured && !d.blind) return;
+    const head = this.b.head; if (!head) return;
+    if (!this.extra) {
+      this.extra = new THREE.Group(); this.root.add(this.extra);
+      if (d.armoured) {   // the neck: a bare red strip between the plates
+        this.neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.06, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2418, side: THREE.DoubleSide, fog: false }));
+        this.extra.add(this.neck);
+        // breath steam off its head while it sleeps
+        const n = 12; this.steamP = new Float32Array(n * 3); this.steamT = Array.from({ length: n }, (_, i) => i / n);
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(this.steamP, 3));
+        this.steam = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xbfc8d4, size: 0.16, transparent: true, opacity: 0.0, depthWrite: false, fog: false }));
+        this.steam.frustumCulled = false; this.extra.add(this.steam);
+      } else {   // eyes covered: a band of old cloth, tight over the eyes
+        this.band = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.11, 16, 1, true), new THREE.MeshLambertMaterial({ color: 0x5a5040, side: THREE.DoubleSide }));
+        this.extra.add(this.band);
+      }
+    }
+    const p = V(); head.getWorldPosition(p); this.root.worldToLocal(p);
+    const k = this.size, m = d.armoured ? this.neck : this.band;
+    m.position.set(p.x, p.y + (d.armoured ? -0.11 : 0.02) * k, p.z); m.scale.setScalar(k);
+    if (d.armoured) {
+      if (this.steam) {
+        this.steam.material.opacity = mon.state === 'asleep' ? 0.38 : 0;
+        const hp = p.clone();
+        for (let i = 0; i < this.steamT.length; i++) {
+          this.steamT[i] = (this.steamT[i] + dt * 0.4) % 1; const u = this.steamT[i];
+          this.steamP[i * 3] = hp.x + Math.sin(i * 2.1 + this.clock) * 0.05 * k; this.steamP[i * 3 + 1] = hp.y + (0.05 + u * 0.45) * k; this.steamP[i * 3 + 2] = hp.z + Math.cos(i * 1.7) * 0.05 * k + u * 0.2 * k;
+        }
+        this.steam.geometry.attributes.position.needsUpdate = true;
+      }
+      this.neck.material.color.setRGB(0.55 + 0.45 * Math.sin(this.clock * 5), 0.05, 0.03);
+      const asleep = mon.state === 'asleep';   // asleep in the dark it would be lost: a dim cold light on the plates and a bare neck
+      this.materials.forEach((q) => { if (q.emissive) q.emissive.setRGB(asleep ? 0.02 : 0, asleep ? 0.025 : 0, asleep ? 0.04 : 0); });
+    } else {
+      // it listens with its ear to you, it shows its back when it is safe to cut; wounds add up: redder, a limp, a knee
+      const want = mon.bphase === 'exposed' ? Math.PI : mon.bphase === 'listen' ? 1.15 : 0;
+      this.turn += (want - this.turn) * Math.min(1, dt * 3.2);
+      const hp = mon.hp ?? 18; this.steps = (hp <= 12) + (hp <= 7) + (hp <= 3);
+      if (this.entered) this.materials.forEach((q) => { if (q.color && q.userData.c0) q.color.copy(q.userData.c0).lerp(RED, 0.2 * this.steps); });
+    }
   }
 
   update(mon, camera, dt, enc) {
@@ -450,6 +503,7 @@ export class MonsterView {
     } else this.entering = 0;
     this.root.visible = this.entered || this.entT > (HIDE[mon.from] ?? 0.3);
     this.clock += dt;
+    this.character(mon, dt);
     this.place(mon, camera, dt, enc);
     // how fast it is really crossing the floor, so the feet keep up with it
     if (this.lastAt && dt > 1e-4) {
@@ -469,6 +523,7 @@ export class MonsterView {
   perform(mon, dt, enc) {
     const s = mon.state, lie = clips.getup_front;
     const pace = (name, lo, hi) => Math.min(hi, Math.max(lo, this.speed / Math.max(0.2, clips[name].speed * this.actor.size)));
+    if (s === 'asleep' && this.def.armoured) { this.play('creep', 0.04, { fade: 0 }); return; }   // Type Z sleeps standing, slumped forward, back to you
     if (s === 'asleep') {
       // asleep it lies where it dropped. as its head turns it pushes itself up onto its arms, and sinks back after
       const look = enc ? (enc.look === 'looking' ? 1 : enc.look === 'turning' ? enc.t / 0.95 : 0) : 0;
@@ -486,7 +541,7 @@ export class MonsterView {
       this.up = this.play('getup_front', 2.3, { again: true, fade: 0 });
       return;
     }
-    if (mon.from === 'sleep' && !this.up) {
+    if (mon.from === 'sleep' && !this.up && !this.def.armoured) {
       // it wakes: the rest of the same take, fast
       this.up = this.play('getup_front', 2.5, { again: true, from: lie.duration * SLEEP.rest + (SLEEP.look - SLEEP.rest) * lie.duration * (this.lookK || 0) });
       return;
@@ -515,7 +570,9 @@ export class MonsterView {
     const h = this.b.head;
     if (!h || this.lost.head || this.actor.physics) return;
     const t = this.clock, jerk = Math.pow(Math.max(0, Math.sin(t * 2.3 + this.id)), 14);
-    if (mon.state === 'asleep') {
+    if (mon.state === 'asleep' && this.def.armoured) {
+      h.rotateX(0.7);   // head hanging; the neck strip shows
+    } else if (mon.state === 'asleep') {
       h.rotateY(-mon.lane * 0.7 * this.lookK);
     } else if (mon.state === 'staring') {
       h.rotateZ(Math.sin(t * 0.7) * 0.35 + jerk * 0.5); h.rotateX(0.12 + jerk * 0.2);

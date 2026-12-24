@@ -137,7 +137,7 @@ function show(id) {
   $('devbar').hidden = !(state === 'play' && mode === 'dev');
 }
 const seenHints = new Set(store.get('hints', []));
-function hintOnce(key, line) { if (seenHints.has(key)) return; seenHints.add(key); store.set('hints', [...seenHints]); const [a, ...r] = line.split('. '); announce(a + (r.length ? '.' : ''), r.join('. '), 3.4, '#d9cfb8'); }
+function hintOnce(key, line) { if (seenHints.has(key)) return; seenHints.add(key); store.set('hints', [...seenHints]); const [a, ...r] = line.split('. '); announce(a + (r.length ? '.' : ''), r.join('. '), 2.0, '#d9cfb8'); banner.hint = true; }
 function announce(big, small, life = 2.6, color = '#9d0a0d') { banner = { big, small, t: 0, life, color }; }
 function text(s, x, y, size, color, max) {
   g.textAlign = 'center';
@@ -178,7 +178,7 @@ function newGame(m) {
   store.set('resume', null);
   const floor = back && Date.now() - back.t < 120000 ? back.floor : Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || +params.get('go') || 1) - 1));
   game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV || params.has('go') || (back && Date.now() - back.t < 120000) ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
-  swing = null; bodyCuts = 0;
+  swing = null; bodyCuts = 0; blindCuts = 0;
   if (DEV && params.has('enter')) {   // test hook: ?dev&go=N&enter=door-l[&kind=flayed] stages ONE creature and nothing else, 2 s in
     const from = params.get('enter'), kind = params.get('kind') || 'flayed';
     if (from === 'creep') game.plan = { ...game.plan, beats: [{ at: 2, creep: { kind, length: 8 } }] }; else
@@ -215,7 +215,7 @@ function toTitle() {
 function isEntering() { for (const v of views.values()) if (v.entT !== undefined && !v.entered && !v.dead) return true; return false; }
 
 // ---- the slash ----
-let lastSwing = 0, swing = null, bodyCuts = 0;
+let lastSwing = 0, swing = null, bodyCuts = 0, blindCuts = 0;
 // one swing is every stroke until the blade rests. a swing that touched nothing is a miss
 function endSwing() {
   if (swing && !swing.touched && game && state === 'play') game.miss();
@@ -269,13 +269,14 @@ function wound(ev) {
   const out = dir.clone().addScaledVector(camera.position.clone().sub(at).normalize(), 0.55);
   const kill = ev.type === 'kill';
   if (kill) { v.killZone = ev.zones[0]; slowT = 1.25; } else v.flinch(ev.zones, v.impulse);
-  gore.spray(at, out, kill ? 260 : 130, kill ? 1.25 : 1);
+  const half = KINDS[ev.m.kind].armoured ? 0.5 : 1;   // Type Z: half the spray, so the opening is seen
+  gore.spray(at, out, (kill ? 260 : 130) * half, kill ? 1.25 : 1);
   for (const zone of ev.severed) {
     const joint = v.sever(zone, at, dir);
     if (!joint) continue;
-    gore.spray(joint, out.clone().setY(out.y + 0.6), 220, 1.25);
+    gore.spray(joint, out.clone().setY(out.y + 0.6), 220 * half, 1.25);
     // both sides of the cut bleed: the stump in pulses, the piece for a moment
-    gore.squirt(v.wound(), zone === 'head' ? 4.5 : 3.4, zone === 'head' ? 1.25 : 1);
+    gore.squirt(v.wound(), (zone === 'head' ? 4.5 : 3.4) * half, zone === 'head' ? 1.25 : 1);
   }
   if (!ev.severed.length) gore.squirt(v.gash(at, out), 1.3, 0.7);
   if (v.cutScreen && at.distanceTo(camera.position) < 7) {
@@ -530,8 +531,9 @@ function signal(dt, hold, cutting, windowed) {
     const th = Math.max(8, m * 0.035), a = 0.6 + 0.25 * Math.sin(T * 7);
     g.fillStyle = 'rgba(70,100,160,.2)'; g.fillRect(0, 0, W, Hpx);   // cold and still: the picture says it too, with the sound off
     g.strokeStyle = `rgba(214,20,26,${a})`; g.lineWidth = th * 2; g.strokeRect(0, 0, W, Hpx);
-    text(String(Math.max(1, Math.ceil(hold))), W / 2, Hpx * 0.66, m * 0.2, '#ff3a3a', W * 0.5);
-    text('STAY STILL. DO NOT CUT', W / 2, Hpx * 0.74, m * 0.05, '#ffd0d0', W * 0.9);
+    const small = game?.monsters.some((q) => q.bphase === 'listen');   // the Blind One: the count sits at the top, off its face
+    text(String(Math.max(1, Math.ceil(hold))), small ? W * 0.09 : W / 2, small ? Hpx * 0.42 : Hpx * 0.66, small ? m * 0.24 : m * 0.2, '#ff3a3a', W * 0.5);
+    if (!small) text('STAY STILL. DO NOT CUT', W / 2, Hpx * 0.74, m * 0.05, '#ffd0d0', W * 0.9);
   } else if (goT > 0) {
     goT -= dt;
     const k = Math.max(0, goT / 1.1), pop = 1 + 0.5 * Math.max(0, (goT - 0.9) / 0.2);
@@ -542,7 +544,7 @@ function signal(dt, hold, cutting, windowed) {
     text('CUT NOW', W / 2, Hpx * 0.7, m * 0.05, '#e8ffe8', W * 0.9);
   } else if (cutting) {
     g.strokeStyle = 'rgba(90,255,120,.4)'; g.lineWidth = Math.max(4, m * 0.012) * 2; g.strokeRect(0, 0, W, Hpx);
-    if (!greenSeen && !isEntering()) { greenT += dt; g.globalAlpha = Math.min(1, (3.2 - greenT) * 2); text('GREEN = SAFE TO CUT', W / 2, Hpx * 0.2, m * 0.05, '#c8ffd0', W * 0.9); g.globalAlpha = 1; if (greenT > 3.2) { greenSeen = true; store.set('greenSeen', true); } }   // said once, the first time the frame shows
+    if (!greenSeen && !isEntering() && !banner) { greenT += dt; g.globalAlpha = Math.min(1, (3.2 - greenT) * 2); text('GREEN = SAFE TO CUT', W / 2, Hpx * 0.2, m * 0.05, '#c8ffd0', W * 0.9); g.globalAlpha = 1; if (greenT > 3.2) { greenSeen = true; store.set('greenSeen', true); } }   // said once, the first time the frame shows
     // while it is safe to swing in a fight that has holds in it, say so for the whole window
     if (windowed) { g.globalAlpha = 0.75 + 0.25 * Math.sin(T * 6); text('STRIKE', W / 2, Hpx * 0.9, m * 0.08, '#8dff9b', W * 0.5); }
   }
@@ -620,10 +622,10 @@ function onEvent(ev) {
       navigator.vibrate?.(110);
       break;
     case 'clang': audio.cue('clang', ev.m); audio.cue('spark', ev.m, { delay: 0.04 }); shake = Math.max(shake, 0.05); lens.hurt = Math.max(lens.hurt, 0); break;
-    case 'neckcut': audio.cue('neck_cut', ev.m); shake = Math.max(shake, 0.12); break;
+    case 'neckcut': audio.cue('neck_cut', ev.m); shake = Math.max(shake, 0.16); slowT = 1.6; break;
     case 'stumble': audio.cue('grip_stone', ev.m); break;
     case 'blindlisten': audio.cue('blind_listen', ev.m); hintOnce('blind', 'IT IS BLIND. HOLD STILL WHILE IT LISTENS.'); break;
-    case 'blindturn': break;
+    case 'blindturn': announce('CUT!', '', 0.9, '#9dffb0'); break;
     case 'blindswing': audio.cue('blind_swing', ev.m); shake = Math.max(shake, 0.1); break;
     case 'lunge': if (!KINDS[ev.m.kind].swarm) audio.sfx('groan', ev.m); break;
     case 'spiders': announce('SPIDERS', mode === 'camera' ? 'swat them, or draw a circle with your hand' : 'swipe through them, or draw a circle', 2.6); audio.sfx('jump'); break;
@@ -667,7 +669,7 @@ function onEvent(ev) {
     case 'hurt':
       lens.bump(0.6);
       wound(ev);
-      if (game.strict && ev.zones.every((z) => z === 'torso') && ++bodyCuts === 2) announce('', 'the body barely feels it. take the head', 2.6, '#d9cfb8');
+      if (KINDS[ev.m.kind].blind) { if (++blindCuts === 1) announce('', 'KEEP CUTTING', 1.6, '#d9cfb8'); } else if (game.strict && ev.zones.every((z) => z === 'torso') && ++bodyCuts === 2) announce('', 'the body barely feels it. take the head', 2.6, '#d9cfb8');
       break;
     case 'kill': {
       lens.bump(1);
@@ -732,7 +734,7 @@ function drawHud(dt) {
     } else if (ph === 'creep' && e) {
       if (e.look === 'looking') words.hold('freeze');
       else if (e.look === 'turning') words.hold('waking');
-      else {
+      else if (!banner) {
         text('IT IS ASLEEP', W / 2, y, u * 10, '#d9cfb8', W * 0.9);
         text(mode === 'camera' ? 'creep: move slowly, make no sound' : 'hold the screen to creep. let go to freeze', W / 2, y + u * 6.5, u * 3.6, '#8d8472', W * 0.9);
       }
@@ -740,7 +742,7 @@ function drawHud(dt) {
       const by = e.look === 'asleep' ? y + u * 10 : Hpx * 0.885;
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, by, W * 0.5, u * 1.3);
       g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, by, W * 0.5 * e.p, u * 1.3);
-    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && !isEntering() && !game.monsters.some((m) => m.bphase === 'listen') && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
+    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && !isEntering() && !game.monsters.some((m) => KINDS[m.kind].blind) && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
       text('swipe across it to cut', W / 2, W < Hpx ? Hpx * 0.14 : Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
     } else if (ph === 'scream' && e) {
       const p = 1 + Math.sin(T * (reduce ? 2 : 7)) * 0.03;
@@ -770,7 +772,7 @@ function drawHud(dt) {
     const entering = isEntering();
     const lettersUp = words.hit || words.key || entering;   // the big 3D letters own the top of the screen and an entrance owns the picture: the line waits for them
     if (!lettersUp) banner.t += dt;
-    if (banner.t > banner.life) banner = null;
+    if (banner && (banner.t > banner.life || (banner.hint && game?.enc && game.enc.p > 0.3))) banner = null;
     else if (!lettersUp) {
       g.globalAlpha = Math.min(1, banner.t * 3, (banner.life - banner.t) * 2.5);
       if (banner.big) text(banner.big, W / 2, Hpx * 0.2, u * 13, banner.color, W * 0.9);

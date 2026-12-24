@@ -65,6 +65,7 @@ export const FLOORS = [
       { at: 50, scare: 'figure' },
       { at: 56, creep: { kind: 'bloated', length: 9 } },
       { at: 69, scare: 'repeat' },
+      { at: 70.5, fight: [m('blind', 'door-r', 0.2, 30)] },
       { at: 72, spiders: 16, freeze: { after: 4.6, hold: 3 } },
       { at: 75, fight: [m('flayed', 'side-l', 0.2, 3.2), m('hollow', 'door-r', 1.8, 3.0), m('bloated', 'dark', 3.6, 3.8)] },
     ],

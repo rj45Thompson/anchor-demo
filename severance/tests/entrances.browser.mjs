@@ -35,8 +35,12 @@ while (Date.now() - t0 < 420000) {
   const st = await p.evaluate(() => { const sv = window.__sev, g = sv.game; if (!g) return null;
     if (!g.__hook) { let real = g.motion; Object.defineProperty(g, 'motion', { get() { return window.__mo !== undefined ? window.__mo : real; }, set(v) { real = v; }, configurable: true }); g.__hook = 1; }
     if (!g.__hn) { let rn = g.noise; Object.defineProperty(g, 'noise', { get() { return window.__no !== undefined ? window.__no : rn; }, set(v) { rn = v; }, configurable: true }); g.__hn = 1; }
-    window.__no = g.phase === 'scream' ? 1 : undefined; window.__mo = g.phase === 'creep' && g.enc ? (g.enc.look === 'asleep' ? 0.4 : 0) : undefined;
-    for (const m of g.monsters) if (m.state !== 'pending' && m.state !== 'dead' && m.state !== 'gone' && !(m.hp <= 0) && (m.u > 0.1 || m.lit) && (m.mode !== 'still' || m.state === 'opening')) { try { g.slash(m.id, ['torso']); } catch (e) { /* not now */ } }
+    window.__no = g.phase === 'scream' ? 1 : undefined; window.__mo = g.phase === 'creep' && g.enc ? (g.enc.look === 'asleep' ? (g.enc.p > 0.9 ? 0 : 0.4) : 0) : (g.monsters.some((m) => m.bphase === 'listen') ? 0 : undefined);
+    for (const m of g.monsters) {   // the two special patterns: Type Z only at the neck (asleep once close, or in its stumble); the Blind One only while it is turned away
+      if (m.kind === 'armoured') { if ((m.mode === 'sleep' && g.enc && g.enc.p > 0.9) || m.exposed > 0) { m.cool = 0; try { g.slash(m.id, ['head']); } catch (e) { /* not now */ } } m.__skip = 1; }
+      else if (m.kind === 'blind') { if (m.bphase === 'exposed') { try { g.slash(m.id, ['torso']); } catch (e) { /* not now */ } } m.__skip = 1; }
+    }
+    for (const m of g.monsters) if (!m.__skip && m.state !== 'pending' && m.state !== 'dead' && m.state !== 'gone' && !(m.hp <= 0) && (m.u > 0.1 || m.lit) && (m.mode !== 'still' || m.state === 'opening')) { try { g.slash(m.id, ['torso']); } catch (e) { /* not now */ } }
     const aim = (() => { const m = g.monsters.find((x) => x.hp > 0 && x.state !== 'pending' && x.state !== 'dead'); const v = m && sv.views.get(m.id); if (!v || !sv.camera) return null; const q = v.root.position.clone(); q.y += 0.4; q.project(sv.camera); return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight }; })();
     return { phase: g.phase, state: sv.state, aim, ents: g.monsters.filter((m) => m.state === 'coming' && m.mode === 'fight').map((m) => [m.id, m.from, +m.t.toFixed(2)]) }; });
   if (!st) { await p.waitForTimeout(100); continue; }
