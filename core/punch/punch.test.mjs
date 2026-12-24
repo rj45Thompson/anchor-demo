@@ -32,4 +32,8 @@ const rec = () => { const calls = []; const f = (n) => (...a) => calls.push([n, 
 // ---- seeded
 { const run = (seed) => { const r = rec(), pun = createPunch({juice: r.juice, vibrate: false, seed}); for (let i = 0; i < 20; i++) pun({x: i, y: 0, power: 0.7, text: i, frame: i}); return JSON.stringify(r.calls.filter((c) => c[0] === 'burst' || c[0] === 'pop').map((c) => [c[0], c[1], c[3]?.color, c[2]])); };
   check(run(3) === run(3) && run(3) !== run(4), 'same seed and same hits give the same choices (colour, number offsets); another seed differs'); }
+{ const r = rec(), a = createPunch({impact: r.impact, vibrate: false})({point: [0, 0, 0], power: 0.8, frame: 1}), b = createPunch({vibrate: false})({point: [0, 0, 0], power: 0.8});
+  check(a.stop === 0 && a.hitStop > 0 && b.stop > 0 && b.stop === b.hitStop, `with an impact part the returned stop is 0 (createImpact freezes through impact.step()), hitStop still says ${a.hitStop.toFixed(3)} s; without one stop = hitStop`);
+  const got = []; createPunch({popText: (pt, t, sz) => got.push([pt, t, sz]), vibrate: false})({point: [1, 2, 3], power: 0.5, text: '-9'});
+  check(got.length === 1 && got[0][1] === '-9' && got[0][2] > 20, '3D: a popText(point, text, size) part receives the number; without one text is ignored'); }
 console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);

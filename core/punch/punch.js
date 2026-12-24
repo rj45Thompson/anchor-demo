@@ -33,7 +33,7 @@ export function weights(power) {
  * parts: {juice: kit/juice.js createJuice(), impact: anim createImpact(), fx: vfx/lib Fx (play(name, {position, scale})), vibrate: true | false | function(pattern),
  *         seed, minGap: seconds between vibrations (default 0.06), maxSparksPerFrame: stops a pile-up of hits from flooding the screen (default 60)}
  */
-export function createPunch({juice = null, impact = null, fx = null, vibrate = true, seed = 1, minGap = 0.06, maxSparksPerFrame = 60, clock = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0), colors = ['#fff2a0', '#ffd24a', '#ff9d3c']} = {}) {
+export function createPunch({juice = null, impact = null, fx = null, popText = null, vibrate = true, seed = 1, minGap = 0.06, maxSparksPerFrame = 60, clock = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0), colors = ['#fff2a0', '#ffd24a', '#ff9d3c']} = {}) {
   const rnd = mulberry32(seed >>> 0);
   let lastVib = -1e9, frame = -1, sparksThisFrame = 0;
   const vib = (pattern) => {
@@ -47,14 +47,15 @@ export function createPunch({juice = null, impact = null, fx = null, vibrate = t
    * One hit. 2D: {x, y} in the juice's pixels. 3D: {point: [x, y, z]} in world units. power 0..1. Optional: text (a number or string popped up), target (a
    * kit spring: kick(v); or a function(power); or an object with squash(power)), dir ({x, y, z}: the way the blow travelled), vib: false to skip the buzz,
    * color, frame (a number that changes every frame: lets it cap particles per frame; otherwise it counts calls).
-   * Returns {stop: seconds to freeze your clock (take the max over hits in a frame), shake, vibrated: true/false, ...the weights}.
+   * Returns {stop: seconds to freeze your clock (take the max over hits in a frame; 0 when an `impact` part is given, because createImpact freezes through its own
+   * step()), hitStop: the weight's hit-stop whatever the parts, shake, vibrated: true/false, ...the weights}.
    */
   function punch(o = {}) {
     const w = weights(o.power ?? 0.6), is3d = !!o.point, dir = o.dir || {x: 1, y: 0, z: 0};
     if (o.frame !== undefined && o.frame !== frame) { frame = o.frame; sparksThisFrame = 0; }
     const n = Math.max(0, Math.min(w.sparks, maxSparksPerFrame - sparksThisFrame)); sparksThisFrame += n;
     const dirAngle = Math.atan2(-(dir.y || 0), dir.x || 0), color = o.color || colors[(rnd() * colors.length) | 0];
-    const out = {stop: w.stop, ...w, vibrated: false, is3d};
+    const out = {...w, stop: impact ? 0 : w.stop, hitStop: w.stop, vibrated: false, is3d};
     if (!is3d && juice) {
       const x = o.x ?? 0, y = o.y ?? 0;
       juice.shake?.(w.shake);
@@ -64,6 +65,7 @@ export function createPunch({juice = null, impact = null, fx = null, vibrate = t
       if (o.text !== undefined && o.text !== null) juice.pop?.(String(o.text), x + (rnd() - 0.5) * 24, y - 18, {color, size: w.text});
     }
     if (is3d) {
+      if (popText && o.text !== undefined && o.text !== null) popText(o.point, String(o.text), w.text);   // 3D has no number of its own: give createPunch a popText(point, text, size) part to get one
       if (impact) { impact.hit?.(clamp01(o.power ?? 0.6), dir); if (w.big) impact.slow?.(0.35, 0.5); }
       if (fx && n) { try { fx.play(w.big ? 'sparks' : (rnd() < 0.5 ? 'sparks' : 'stars'), {position: Array.isArray(o.point) ? {x: o.point[0], y: o.point[1], z: o.point[2]} : o.point, scale: lerp(0.3, 1.1, clamp01(o.power ?? 0.6))}); } catch { /* the family is not loaded: no sparks, the rest still happens */ } }
     }
