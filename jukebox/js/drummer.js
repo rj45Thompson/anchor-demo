@@ -2,10 +2,12 @@
 // The body keeps the model's own loop; the arms and the right leg are then placed by two-bone IK, so the stick tip
 // is on the drum head at the moment of each hit.
 import * as THREE from "three/webgpu";
+import { makeHand } from "./hands.js";
 import { REST, STRIKES, beatPattern, handAt, kickAt, limbPlan } from "./drumplan.js";
 
 const STICK = 0.62;   // highway units
 const LIFT = 0.34;
+const FIST = 0.09;   // from the wrist to the middle of the closed fist
 
 const bone = (model, name) => {
   const re = new RegExp(`^(mixamorig:?)?${name}(_\\d+)?$`);
@@ -45,6 +47,7 @@ export function createDrummer(member, kit) {
   const arms = ["Left", "Right"].map((side) => ({
     upper: bone(member.model, `${side}Arm`), lower: bone(member.model, `${side}ForeArm`), hand: bone(member.model, `${side}Hand`),
   }));
+  const grips = ["Left", "Right"].map((side) => makeHand(member.model, side));
   const leg = { upper: bone(member.model, "RightUpLeg"), lower: bone(member.model, "RightLeg"), foot: bone(member.model, "RightFoot") };
   const wood = new THREE.MeshStandardMaterial({ color: 0xd9a86c, roughness: 0.55 });
   const sticks = arms.map(() => {
@@ -86,17 +89,20 @@ export function createDrummer(member, kit) {
         const goal = point(h.from).lerp(point(h.to), h.k);
         goal.y += LIFT * h.lift;
         const arm = arms[i];
-        // the stick comes at the head from the shoulder's side and a little above it
-        const back = at(arm.upper).sub(goal).setY(0).normalize();
-        const wrist = goal.clone().addScaledVector(back, STICK * 0.9).addScaledVector(up, STICK * (0.3 + 0.35 * h.lift));
+        // The grip: the stick lies between thumb and first finger a third up from its thick end, the fingers closed round it, the thick
+        // end out behind the fist, the tip forward and down to the drum (up and back when the stroke is raised); palms down.
+        const toward = goal.clone().sub(at(arm.upper)).setY(0).normalize();
+        const pitch = -0.5 + 0.95 * h.lift;
+        const dir = toward.multiplyScalar(Math.cos(pitch)).addScaledVector(up, Math.sin(pitch));
+        const wrist = goal.clone().addScaledVector(dir, -(STICK * 2 / 3 + FIST));
         const pole = new THREE.Vector3(0, -0.7, 0).addScaledVector(right, i ? 0.8 : -0.8).addScaledVector(forward, -0.4);
         reach(arm.upper, arm.lower, arm.hand, wrist, pole);
-        const from = at(arm.hand);
-        const dir = goal.clone().sub(from).normalize();
-        sticks[i].position.copy(from).addScaledVector(dir, -0.06);
+        grips[i].orient(dir, new THREE.Vector3(0, -1, 0));
+        grips[i].curl(0.95, 0.5);
+        const fist = grips[i].fist();
+        sticks[i].position.copy(fist).addScaledVector(dir, -STICK / 3);
         sticks[i].quaternion.setFromUnitVectors(up, dir);
-        // the stick is as long as the reach to the drum, within a short and a long stick
-        sticks[i].scale.set(1, Math.max(0.75, Math.min(1.5, (from.distanceTo(goal) + 0.06) / STICK)), 1);
+        sticks[i].scale.set(1, 1, 1);
         sticks[i].updateMatrixWorld(true);
         state.tips[i].set(0, STICK, 0).applyMatrix4(sticks[i].matrixWorld);
         state.goals[i].copy(goal);

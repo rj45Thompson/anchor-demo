@@ -10,7 +10,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { PARTS, beatPulse, castBand, lightColor, lightFor, loopClock } from "./band.js";
-import { createHeldCopy } from "./instrument.js";
+import { createHeldCopy, holdInstrument } from "./instrument.js";
 import { createDrummer } from "./drummer.js";
 import { createMountains, createTrack } from "./track3d.js";
 import { BACK_RISER, CORRIDOR, DECK, KIT, buildVenue } from "./venue.js";
@@ -201,6 +201,10 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
 
   const bass = createHeldCopy(members.guitar, members.bass);
   scene.add(bass.mesh);
+  // both hands of the visible guitar and bass players are placed on their instruments, fingers closed round them
+  const bassBody = members.bass.puppet ? members.bass.puppet.root : members.bass.model, guitarBody = members.guitar.puppet ? members.guitar.puppet.root : members.guitar.model;
+  const guitarHands = holdInstrument(guitarBody, () => members.guitar.holder.visible && bass.donorGrip());
+  const bassHands = holdInstrument(bassBody, () => bass.copyGrip());
 
   // The second singer: the same model again, with its own skeleton, seen only for Duet Night.
   const second = await load(CHARACTERS.singer.file);
@@ -355,6 +359,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
 
   const api = {
     members,
+    hands: { guitar: guitarHands, bass: bassHands },
     venue,
     track,
     drummer,
@@ -411,6 +416,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         m.mixer.update(0);
         if (m.puppet && m.holder.visible) m.puppet.update();
         if (m.keyist && m.holder.visible) m.keyist.update(now, state.bpm);
+        if (part === "guitar" && m.holder.visible) guitarHands.update();
         const player = m.seat && play ? play.seats.get(m.seat.id) : null;
         const light = lightFor(player, now);
         const [r, g, b] = lightColor(part, light);
@@ -422,6 +428,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         m.spot.intensity = m.spotOn ? level * 60 : 0;
       }
       bass.update();
+      if (members.bass.holder.visible) bassHands.update();
       if (drums.holder.visible) drummer.update(now, state.bpm);
       if (duet) {
         partner.action.time = loopClock(now + 1.7, state.bpm, partner.clip.duration).time;

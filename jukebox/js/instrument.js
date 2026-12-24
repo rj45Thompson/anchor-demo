@@ -2,6 +2,8 @@
 // holds is copied, made longer and a different colour, and placed each frame where the player's own two hands are.
 // The grip (where the two hands sit on the instrument) is read off the guitarist, who already holds it right.
 import * as THREE from "three/webgpu";
+import { reach } from "./drummer.js";
+import { makeHand } from "./hands.js";
 
 const bone = (model, side) => {
   const re = new RegExp(`^(mixamorig:?)?${side}Hand(_\\d+)?$`);
@@ -78,10 +80,50 @@ export function createHeldCopy(donor, player, { tint = 0x6fa8ff } = {}) {
       copy.matrix.copy(turn).scale(new THREE.Vector3(scale, scale, scale)).setPosition(where);
       copy.matrixWorldNeedsUpdate = true;
     },
+    // where the two grips are on the donor's own instrument and on the copy, in the world, and which way each one faces (for holdInstrument)
+    donorGrip() {
+      held.updateWorldMatrix(true, false);
+      return { anchors: grip.map((g) => g.clone().applyMatrix4(held.matrixWorld)), face: face.clone().transformDirection(held.matrixWorld) };
+    },
+    copyGrip() {
+      return { anchors: grip.map((g) => g.clone().applyMatrix4(copy.matrix)), face: face.clone().transformDirection(copy.matrix) };
+    },
     // how far each hand is from its grip, in highway units (for the browser test)
     reach() {
       copy.updateMatrixWorld(true);
       return [left, right].map((h, k) => at(h).distanceTo(grip[k].clone().applyMatrix4(copy.matrixWorld)));
     },
+  };
+}
+
+// Both hands of a player's visible body on an instrument: the fretting hand wraps the neck from below, fingers over the strings; the
+// plucking hand lies over the strings, forearm toward the body. `grip()` gives { anchors: [fretting, plucking] world points, face }.
+// Call after the body's pose is written and the instrument is placed. `body` is the loaded player model (Mixamo bones).
+export function holdInstrument(body, grip) {
+  const bones = new Map();
+  body.traverse((o) => { if (o.isBone) bones.set(o.name.replace(/^mixamorig:?/, "").replace(/_\d+$/, ""), o); });
+  const need = (n) => { const b = bones.get(n); if (!b) throw new Error(`no ${n} bone`); return b; };
+  const arms = ["Left", "Right"].map((s) => ({ upper: need(`${s}Arm`), lower: need(`${s}ForeArm`), hand: need(`${s}Hand`) }));
+  const hands = ["Left", "Right"].map((s) => makeHand(body, s));
+  const miss = [0, 0], up = new THREE.Vector3(0, 1, 0);
+  return {
+    update() {
+      const { anchors, face } = grip();
+      anchors[0].lerp(anchors[1], 0.2);   // the fretting hand sits a few frets in from the nut, not at the very end of the neck
+      const fz = face.clone().normalize();
+      const perp = (v) => v.clone().addScaledVector(fz, -v.dot(fz)).normalize();
+      arms.forEach((arm, i) => {
+        const pole = new THREE.Vector3(i ? 0.8 : -0.8, -0.8, 0.2);
+        reach(arm.upper, arm.lower, arm.hand, anchors[i], pole);
+        miss[i] = arm.hand.getWorldPosition(new THREE.Vector3()).distanceTo(anchors[i]);
+      });
+      // fretting hand (the donor's first grip): fingers go across the neck toward the audience, palm up under the neck
+      hands[0].orient(fz, up.clone().addScaledVector(fz, -up.dot(fz)));
+      hands[0].curl(0.7, 0.45);
+      // plucking hand: over the strings, fingers pointing down the body, palm to the strings
+      hands[1].orient(perp(new THREE.Vector3(0, -1, 0)), fz.clone().negate());
+      hands[1].curl(0.35, 0.3);
+    },
+    miss: () => miss.slice(),
   };
 }
