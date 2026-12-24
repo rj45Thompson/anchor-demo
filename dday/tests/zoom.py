@@ -24,6 +24,10 @@ with sync_playwright() as p:
         pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(800)
         pg.evaluate('document.querySelector("#go").click()'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000); pg.wait_for_timeout(1500)
         pg.evaluate(PLACE); pg.wait_for_timeout(600); wide = pg.evaluate(T); pg.screenshot(path=str(OUT / f'{tag}-0-wide.png'))
+        off = pg.evaluate('''async () => { const d = __dday, V = d.camera.position.constructor; let m = 0; for (let i = 0; i < 40; i++) { await new Promise(r => requestAnimationFrame(r));
+          const e = d.battle.enemies[0], q = new V(...e.p).project(d.camera), b = [...document.querySelectorAll('.bandit')].find(x => !x.hidden); if (!b) return 999; const r = b.getBoundingClientRect();
+          m = Math.max(m, Math.hypot(r.x + r.width / 2 - (q.x + 1) / 2 * innerWidth, r.y + r.height / 2 - (1 - q.y) / 2 * innerHeight)); } return Math.round(m); }''')
+        check(off <= 8, f'{tag}: the red mark stays on the fighter (worst {off} px off over a pulse)')
         def press(on):
             if touch: pg.evaluate("(on) => { const z = document.querySelector('#tZoom'); z.setPointerCapture = () => {}; z.dispatchEvent(new PointerEvent(on ? 'pointerdown' : 'pointerup', {pointerId: 7, bubbles: true})); }", on)
             else: (pg.keyboard.down if on else pg.keyboard.up)('KeyZ')

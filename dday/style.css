@@ -208,7 +208,8 @@ body.touch #gauges { right: calc(env(safe-area-inset-right) + 172px); bottom: ca
 
 /* the markers breathe, so a still fighter on a dark sky is still found */
 .bandit { animation: bpulse 1.2s ease-in-out infinite; }
-@keyframes bpulse { 0%, 100% { scale: 1; opacity: .72; } 50% { scale: 1.14; opacity: 1; } }
+/* brightness only: `scale` is applied outside the translate that places the mark, so a 14% pulse threw it 60 px off the fighter on a phone */
+@keyframes bpulse { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
 .arrow { animation: apulse .9s ease-in-out infinite; }
 @keyframes apulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bandit, .arrow { animation: none; } }
