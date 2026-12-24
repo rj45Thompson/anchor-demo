@@ -834,6 +834,10 @@ function zoneHud(dt) {
 function handle(events) {
   for (const e of events) {
     if (e.type === 'door') A.prop('heavy_door');
+    if (e.type === 'over') A.prop('game_over');
+    if (e.type === 'boss-down') A.prop('boss_down');
+    if (e.type === 'parry') A.prop('parry');
+    if (e.type === 'doorEnd') A.prop('round_end');
     if (e.type === 'squeak') A.prop('chicken_squeak');
     if (e.type === 'shutterUp') A.prop('shutter_up');
     if (e.type === 'zone') { flash(false, e.on ? 0.16 : 0.11, true); if (e.on) { banner('THE ZONE'); } }

@@ -302,7 +302,7 @@ function doorStep(g, dt, inputs) {
   } else {
     g.players.forEach((p) => { if (p.state === 'ko') return; p.vx = D.side * 1.8; p.vz = (2.2 - p.z) * 2.5; p.x += p.vx * dt; p.z += p.vz * dt; p.face = D.side; p.inv = Math.max(p.inv, 0.5); if (p.state !== 'walk') set(p, 'walk'); });
   }
-  if (D.t >= total) { g.players.forEach((p) => { if (p.state !== 'ko') { p.vx = p.vz = 0; set(p, 'idle'); } }); g.door = null; }
+  if (D.t >= total) { g.players.forEach((p) => { if (p.state !== 'ko') { p.vx = p.vz = 0; set(p, 'idle'); } }); g.door = null; g.events.push({type: 'doorEnd'}); }
 }
 // Mick's Odd Goods is shut until its art is finished (RJ: no grey boxes): ?shop=1 opens it
 export const doorList = (A) => (A.doors || []).filter(([to]) => to !== 'oddshop' || globalThis.__SHOP);
