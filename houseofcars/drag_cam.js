@@ -93,7 +93,9 @@ export function framing(dir, car, ctx) {
     const other2 = ctx.other ? checkedCar(ctx.other) : null;
     if (upright && other2) {                               // 12-23 upright: both cars in the narrow picture: far back, higher, on the centre line, a wide lens
       const u = Math.min(1, pairWeight(other2.c[0] - c[0]) * 2);
-      eye = eye.map((v, i) => lerp(v, [c[0] - L / 2 - 1750, 0, 230][i], u)); look = look.map((v, i) => lerp(v, [c[0] + 900, 0, 70][i], u)); lens = lerp(lens, 44, u);
+      // 12-24 upright: close and low behind the visitor's car, a little toward the middle of the strip, looking down it past the car at the tree, the other car at the far side (the car was a fifth of the
+      // width, the middle of the picture black road). The two lanes are 12 m apart: the car fills about 40 % of the width and the other car stands at the edge
+      eye = eye.map((v, i) => lerp(v, [c[0] - L / 2 - 650, ctx.laneY * 0.72, 88][i], u)); look = look.map((v, i) => lerp(v, [c[0] + 520, ctx.laneY * 0.5, 62][i], u)); lens = lerp(lens, 32, u); fill = lerp(fill, 0.45, u);
     }
     if (other && w > 0) {                                  // 12-22 two cars on a landscape screen (it used to look straight down the centre line, past both:
       const sg = Math.sign(ctx.laneY) || 1;                // the visitor's car stood outside the frame): low, behind and a little outside its lane,

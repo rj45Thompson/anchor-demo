@@ -87,7 +87,8 @@ export function night(THREE, renderer, scene, sun, hemi, o = {}) {
   const env = o.probe ? o.probe.env : buildNightProbe(THREE, renderer);
   scene.environment = env; scene.environmentIntensity = nt('env', 3.2);
   scene.fog = new THREE.Fog(0x0b1226, 60, 1400);                   // haze the lamps glow in
-  sun.color.set(0x9db4ff); sun.intensity = nt('moon', 2.2);                    // a blue moon
+  sun.color.set(0x9db4ff); sun.intensity = nt('moon', 2.2);
+  if (!nt('shadow', 0)) sun.castShadow = false;                    // no moon shadow map: every lit material builds a depth pipeline for it too (MEASURED at CPU x4: night 21.1 against 25.6 s, 19.4 against 22.0 s; the first warm step 2.8 against 4.5 s); the car keeps its contact shadow                    // a blue moon
   if (hemi) { hemi.color.set(0x4a5f9c); hemi.groundColor.set(0x1c1420); hemi.intensity = nt('hemi', 1.0); }
   return { env };
 }
@@ -146,7 +147,7 @@ export function nightStands(THREE, materials, k = 0.55) {
 // shows its shape (the specular line along the body) instead of vanishing in the dark
 export function carLight(THREE, scene) {
   const g = new THREE.Group(), add = (color, k, d, x, y, z) => { const l = new THREE.PointLight(color, k * nt('cl', 1), d, 2); l.position.set(x, y, z); g.add(l); };
-  add(0xfff0d8, 6, 12, -1.5, 3.2, 0); add(0xff2fa0, 6, 7, -0.5, 1.1, 2.6); add(0x20d8ff, 2.2, 5, -0.5, 1.1, -2.6);
+  add(0xfff0d8, 6, 12, -1.5, 3.2, 0); add(0xffa860, 14, 11, -4.2, 2.4, 0); add(0xff2fa0, 6, 7, -0.5, 1.1, 2.6);
   scene.add(g); return g;
 }
 
@@ -158,4 +159,21 @@ export function nightGlow(THREE, parent, spots, color = 0xffe2b0, size = 5) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(spots.flat(), 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), color, size, transparent: true, opacity: nt('glow', 1), depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   pts.frustumCulled = false; pts.name = 'night-lamp-glow'; pts.renderOrder = 5; parent.add(pts); return pts;
+}
+
+// the car in the dark (lobby 12-24: "the black car vanishes in the night"): the Muscle's charcoal paint lifted to gunmetal (its materials are shared between runs: once), warm red tail lights that glow
+// (a lit bar on the rear panel, found by a ray from behind), and a warm light behind and above it in carLight()
+export function nightCar(THREE, group, B, key) {
+  const c = B.origin[0] / 100, ex = B.box_extent[0] / 100, ey = B.box_extent[1] / 100;
+  group.updateMatrixWorld(true);
+  const meshes = []; group.traverse((o) => { if (o.isMesh && !(o.userData && o.userData.mark)) meshes.push(o); });
+  if (key === 'tripo_muscle') for (const m of meshes) for (const mt of [].concat(m.material)) if (mt && mt.color && !mt.userData.nightLit) { mt.userData.nightLit = true; mt.color.multiply(new THREE.Color(2.5, 2.8, 3.5)); }
+  const ray = new THREE.Raycaster(), tail = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(1, 0.06, 0.04).multiplyScalar(3.2), fog: false });
+  const hit = (y, z) => { ray.set(new THREE.Vector3(c - ex - 2, y, z).applyMatrix4(group.matrixWorld), new THREE.Vector3(1, 0, 0).transformDirection(group.matrixWorld)); const h = ray.intersectObjects(meshes, false)[0]; return h ? group.worldToLocal(h.point.clone()) : null; };
+  const down = new THREE.Raycaster(); down.set(new THREE.Vector3(c - 0.37 * ex * 2, 4, 0).applyMatrix4(group.matrixWorld), new THREE.Vector3(0, -1, 0));
+  const dk = down.intersectObjects(meshes, false)[0], deckY = dk ? group.worldToLocal(dk.point.clone()).y : null;
+  if (deckY === null) return null;
+  const M = new THREE.Group(); M.name = 'night-car'; M.userData.mark = true;
+  for (const side of [-1, 1]) { const p = hit(deckY - 0.3, side * ey * 0.62); if (!p) continue; const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.4), tail); b.position.set(p.x - 0.02, p.y, p.z); b.userData.mark = true; M.add(b); }
+  group.add(M); return M;
 }
