@@ -1069,8 +1069,11 @@ export function step(g, dt, inputs) {
   const up = g.players.filter((p) => p.state !== 'ko');
   if (up.length && !g.door) {
     for (const d of doorsOf(g.area)) {
+      const key = g.area + ':' + d.side, shut = doorShut(g, d) || !areaOpen(g, d.to), od = (g.doorOpenT ||= {});
+      if (shut) od[key] = 0; else { const was = od[key] === undefined ? 99 : od[key]; od[key] = was + dt; if (was < 0.001) g.events.push({type: 'shutterUp', x: d.x, side: d.side}); }   // the shutter has been rising: nobody passes before it is up (1.0 s)
       const lead = up.find((p) => (d.side > 0 ? p.x >= d.x - 0.7 : p.x <= d.x + 0.7) && (inputs[p.player]?.x || 0) * d.side > 0.3);
       if (!lead) continue;
+      if (!shut && od[key] < 1.0) continue;
       if (!areaOpen(g, d.to)) { if (!g.lockedSaid || g.t - g.lockedSaid > 3) { g.lockedSaid = g.t; g.events.push({type: 'locked', id: d.to}); } }
       else if (doorShut(g, d)) { if (!g.shutSaid || g.t - g.shutSaid > 1.5) { g.shutSaid = g.t; g.events.push({type: 'shutter', x: d.x, side: d.side, rattle: true}); } }
       else startDoor(g, g.area, d);
