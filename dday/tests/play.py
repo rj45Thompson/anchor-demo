@@ -17,7 +17,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{server.server_address[1]}/dday/'
-URL = BASE + '?noclip&nocine'
+URL = BASE + '?noclip&nocine&nosky'
 bad = []
 OURS_SAFE = '__dday.battle.phase === "run" && !__dday.battle.shame && __dday.battle.squad.ships.every(s => s.by !== "you")'
 # keep a mount's sight on one of our own aircraft (window.__on), with cool guns, and pull the trigger while window.__shoot is set
@@ -620,7 +620,7 @@ with sync_playwright() as p:
     sp = b.new_page(viewport={'width': 1280, 'height': 720})
     serr = []
     sp.on('pageerror', lambda e: serr.append(str(e)))
-    sp.goto(BASE + '?noclip')
+    sp.goto(BASE + '?noclip&nosky')
     sp.wait_for_function('window.__dday', timeout=180000)
     sp.wait_for_timeout(2000)
     sp.click('#go')

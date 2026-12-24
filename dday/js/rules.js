@@ -125,7 +125,7 @@ export function makeRandom(seed) {
 // a clear sky does not stay clear for long: after this many seconds with nobody to shoot, the clock runs on to the next contact
 export const LULL = 6;
 // somebody to shoot at: not falling, and not on his way home for good
-const inTheFight = (e) => e.state !== 'down' && !(e.state === 'away' && e.passes <= 1 && len3(e.p) > 1300);
+const inTheFight = (e) => e.state !== 'down' && !e.lone && !(e.state === 'away' && e.passes <= 1 && len3(e.p) > 1300);
 export function stepLull(b, dt) {
   b.lull = b.phase === 'run' && !b.enemies.some(inTheFight) ? b.lull + dt : 0;
   if (b.lull < LULL) return;
@@ -144,6 +144,33 @@ function launch(b, w, i, easy = null) {
   const d = dirOf(az, el), r = (w.spawn || ENEMY.spawn) + i * 260;
   b.enemies.push({id: b.nextId++, kind: w.kind, easy, hp: Math.round(ENEMY.hp[w.kind] * (easy?.hp ?? 1)), hp0: Math.round(ENEMY.hp[w.kind] * (easy?.hp ?? 1)), p: d.map((c) => c * r), v: d.map((c) => -c * ENEMY.speed * (easy?.speed ?? 1)),
     state: 'run', passes: 2 + (b.rnd() < 0.4 ? 1 : 0), aim: [(b.rnd() - 0.5) * 70, (b.rnd() - 0.5) * 50, (b.rnd() - 0.5) * 70], t: 0, firing: false, ph: b.rnd() * 7});
+}
+
+// ---- the full sky. Between and under the attacks lone fighters keep coming, one after another, from ahead of the gun the player is on: each closes in from the dark, flies
+// level with us a wingspan or ten away for a few seconds, where he is big and can be hit, and breaks off. They shoot badly: they are there to be shot at.
+export const SKY = {from: 14, every: [3.2, 5], most: 3, spawn: 1500, near: [70, 125], stay: [4, 6.5], arc: 34, easy: {speed: 1, hp: 0.6, aim: 0.1, weave: 1, breakAt: 0}};
+export function stepSky(b, dt, look) {
+  if (b.phase !== 'run' || b.t < SKY.from || b.t > TARGET_AT - 8) return null;
+  b.skyRnd ||= makeRandom(b.enemies.length + 4111); const r = b.skyRnd, mix = ([lo, hi]) => lo + r() * (hi - lo);
+  b.skyIn = (b.skyIn ?? 0) - dt;
+  const here = b.enemies.filter((e) => e.lone && e.state === 'run').length;
+  if (b.skyIn > 0 || here >= SKY.most || b.enemies.length >= 9) return null;
+  b.skyIn = mix(SKY.every);
+  const az = look.az + (r() - 0.5) * 2 * SKY.arc * D2R, el = clamp(look.el + (r() - 0.5) * 24 * D2R, -1.1, 1.1);
+  const d = dirOf(az, el), kind = r() < 0.5 ? 'bf109' : 'fw190', hp = Math.round(ENEMY.hp[kind] * SKY.easy.hp);
+  const e = {id: b.nextId++, kind, lone: true, easy: SKY.easy, hp, hp0: hp, p: d.map((c) => c * SKY.spawn), v: d.map((c) => -c * 260), state: 'run', passes: 1, aim: [0, 0, 0], t: 0, firing: false, ph: r() * 7,
+    pace: {az: az + (r() - 0.5) * 0.35, el, dist: mix(SKY.near), stay: mix(SKY.stay), slide: (r() < 0.5 ? -1 : 1) * (0.05 + r() * 0.07)}};
+  b.enemies.push(e);
+  return e;
+}
+// a lone fighter's way in: fast from far, easing to our own speed at his place beside us, sliding slowly across. True when he has had enough.
+function stepPace(e, dt) {
+  const w = e.pace; w.az += w.slide * dt;
+  const at = dirOf(w.az, w.el).map((c, k) => c * w.dist + (k === 1 ? Math.sin(e.t * 1.1 + e.ph) * 7 : Math.cos(e.t * 0.8 + e.ph) * 6)), to = at.map((c, k) => c - e.p[k]), l = len3(to) || 1, sp = Math.min(260, l * 0.95);
+  for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * sp - e.v[k]) * Math.min(1, 2.6 * dt);
+  // beside us he flies the way we fly, whatever his drift against us is: the nose is his speed through the air
+  const near = clamp(1 - (l - 60) / 340, 0, 1); e.nose = [e.v[0], e.v[1], e.v[2] - 150 * near];
+  return l < 45 && (w.stay -= dt) <= 0;
 }
 
 // one frame of the air battle. Returns what happened, for the screen and the sound.
@@ -184,20 +211,23 @@ export function stepBattle(b, dt) {
         const prey = e.prey !== undefined && e.prey !== null ? b.squad.ships.find((s) => s.id === e.prey) : null;
         if (prey && ((e.preyT -= dt) <= 0 || prey.state === 'gone')) e.prey = null;
         const to = (prey ? prey.pos : e.aim).map((c, k) => c - e.p[k]), l = len3(to) || 1;
-        for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * ENEMY.speed * (e.easy?.speed ?? 1) - e.v[k]) * Math.min(1, 1.6 * dt);
-        const wv = e.easy?.weave ?? 1;
+        const done = e.pace && stepPace(e, dt);
+        if (!e.pace) for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * ENEMY.speed * (e.easy?.speed ?? 1) - e.v[k]) * Math.min(1, 1.6 * dt);
+        const wv = e.pace ? 0 : e.easy?.weave ?? 1;
         e.v[0] += Math.sin(e.t * 1.9 + e.ph) * 26 * wv * dt; e.v[1] += Math.cos(e.t * 1.5 + e.ph) * 20 * wv * dt;
         if (b.phase === 'run' && prey) e.firing = l < 1300;
         else if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; e.burst = (e.burst || 0) - dt; if (e.burst <= 0) { e.burst += BURST; if (b.hitRnd() < HIT_P * (e.easy?.aim ?? 1)) { b.damage += HIT_DMG * (0.6 + b.hitRnd() * 0.8); ev.push({type: 'hit'}); } } }
-        if (d < (e.easy?.breakAt ?? ENEMY.breakAt) || l < 40) {
+        if (e.pace ? done : d < (e.easy?.breakAt ?? ENEMY.breakAt) || l < 40) {
           e.prey = null;
           e.state = 'away'; e.t = 0;
           const s = b.rnd() < 0.5 ? -1 : 1, out = [e.v[0] * 0.55 + s * 120, (e.p[1] < 0 ? -1 : 1) * 95, e.v[2] * 0.55], ol = len3(out);
           e.out = out.map((c) => c / ol * ENEMY.speed * (e.easy?.speed ?? 1) * 1.12);
+          if (e.pace) { const o = e.p.map((c, k) => c / (d || 1) * 0.8 + (k === 1 ? (e.p[1] < 0 ? -0.6 : 0.6) : 0) + (k === 2 ? 0.7 : 0)), ol2 = len3(o); e.out = o.map((c) => c / ol2 * 230); e.pace = e.nose = null; }   // up or down and away behind, never through us
           ev.push({type: 'pass', id: e.id});
         }
       } else {
         for (let k = 0; k < 3; k++) e.v[k] += (e.out[k] - e.v[k]) * Math.min(1, 2.4 * dt);
+        if (e.lone && d > 1500) { b.enemies.splice(i, 1); continue; }
         if (d > 1500 && e.t > 3) {
           if (--e.passes > 0) { e.state = 'run'; e.t = 0; e.aim = [(b.rnd() - 0.5) * 70, (b.rnd() - 0.5) * 50, (b.rnd() - 0.5) * 70]; }
           else if (d > 2400) { b.enemies.splice(i, 1); continue; }
@@ -497,7 +527,7 @@ function stepSquad(b, dt, ev) {
     if (L && b.t >= L.t && sq.gap <= 0) {
       let cause = L.cause, raider = null;
       if (cause === 'fighter') {
-        raider = b.enemies.find((e) => e.state === 'run' && !e.prey && len3(e.p) < 1700) || null;
+        raider = b.enemies.find((e) => e.state === 'run' && !e.prey && !e.lone && len3(e.p) < 1700) || null;
         if (!raider && b.t >= FLAK.from) cause = 'flak';
       }
       const s = cause === 'flak' || raider ? chooseVictim(sq) : null;

@@ -372,7 +372,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         fl.visible = fl.material.opacity > 0.02 && e.state !== 'down' && !hide;
         fl.scale.setScalar(0.05 * (0.55 + 0.45 * flash));   // the canopy flash is a deliberate signal and keeps its size; only the exhaust glow is capped
         g.position.fromArray(e.p);
-        v.fromArray(e.v);
+        v.fromArray(e.nose || e.v);
         if (v.lengthSq() > 1) g.lookAt(p.copy(g.position).sub(v));
         if (e.state === 'down') g.rotateZ(e.fallT * 3.2);
         // the flash sits a little toward the eye, or his own airframe hides it

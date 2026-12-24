@@ -5,7 +5,7 @@ import {loadFx} from '../../vfx/lib/fx.js';
 import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -167,7 +167,7 @@ const glow = () => { const b = bloom(color, 0.22, 0.28, 1.02); if (phone && !PER
 const framed = PERF === 'bare' ? color : PERF === 'nobloom' ? storm.glass(color) : PERF === 'noglass' ? color.add(glow()) : storm.glass(color).add(glow());
 post.outputNode = phone ? framed : guncam.node(framed);
 
-const ZOOM = 2.5;
+const ZOOM = 2.5, FULL_SKY = !location.search.includes('nosky');   // ?nosky: only the seven attacks (tests that need a quiet sky, and before/after pictures)
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 54, zoom: false, moving: 0, next: null, fps: 0};
 for (const id of ORDER) {
   const [az, el] = STATIONS[id].home;
@@ -545,6 +545,7 @@ function step(dt) {
     restart.update(dt);
     const ev = stepBattle(battle, dt);
     stepLull(battle, dt);
+    if (FULL_SKY) stepSky(battle, dt, coop.on ? coop.gunners[S.t % 10 < 5 ? 0 : 1].aim : S.aim[id]);
     $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
     const crewSaid = stepCrew(crew, battle, ev, coop.on ? coop.gunners.find((q) => q.gun.locked && !q.gun.called)?.gun || {} : g);
     for (const c of crewSaid.concat(voice.step(battle, dt, S, coop.on, crewSaid.concat(ev.filter((e) => e.type === 'say'))))) call(c.who, c.text);
