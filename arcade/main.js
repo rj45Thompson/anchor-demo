@@ -255,6 +255,8 @@ function start() {
     else { row.innerHTML = '<button type="button">FULL SCREEN</button>'; row.firstChild.onclick = () => { if (fit) fit.full(); menu(false); }; }
     row.hidden = !fit || fit.installed() || !(fit.ios || fit.canFull);
     const net = document.createElement('p'); net.id = 'amNet'; $('#amGfx').after(row, net); }
+  // 12-24: the Party Room's way in is easy to find: a plank button on the hall's first screen walks you to its door
+  if (ROOM === 'hall') { const pd = DOORS.find((d) => d.cab.id === 'partyroom'), b = document.createElement('button'); b.id = 'partyDoor'; b.type = 'button'; b.textContent = 'PARTY ROOM \u25B6'; b.onclick = () => goCabinet(pd); $('#lobby').appendChild(b); }
   $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = $('#amAll').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
