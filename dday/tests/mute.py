@@ -3,6 +3,7 @@ py -3 dday/tests/mute.py [rounds]"""
 import sys, functools, http.server, threading, pathlib
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]; N = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+N = min(N, 5)   # five rounds in each format
 class Q(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
     def log_message(self, *a): pass
@@ -22,15 +23,17 @@ def listen(pg, s):
     return m, films
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
-    ctx = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True); ctx.add_init_script(HOOK)
-    pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(800)
-    pg.tap('#go'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000)
-    for i in range(N):
-        pg.evaluate('__dday.battle.damage = 0; __dday.fire(true)'); loud, _ = listen(pg, 2.5); pg.evaluate('__dday.fire(false)')
-        pg.tap('#tPause'); pg.wait_for_timeout(300); pg.tap('#mutePause'); pg.wait_for_timeout(200); off = pg.evaluate('__dday.sound.muted'); pg.evaluate('__mark()'); pg.tap('#resume'); pg.wait_for_timeout(700)
-        pg.evaluate('__dday.fire(true); __dday.voice.radio("nine", 3)'); quiet, films = listen(pg, 5); ran = pg.evaluate('__heard()'); pg.evaluate('__dday.fire(false)')
-        ok = loud > 0.01 and off and quiet < 1e-4 and films == 0 and len(ran) == 2 and min(ran) > 2; bad += not ok
-        print(('ok   ' if ok else 'FAIL ') + f'round {i + 1}: peak {loud:.3f} with sound, {quiet:.6f} after Sound off + Resume, sounding films {films}, outputs ran {ran} s after the switch', flush=True)
-        pg.tap('#tPause'); pg.wait_for_timeout(300); pg.tap('#mutePause'); pg.tap('#resume'); pg.wait_for_timeout(500)
+    for W, H in ((915, 412), (412, 915)):
+        ctx = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True); ctx.add_init_script(HOOK)
+        pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(800)
+        pg.tap('#go'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000)
+        for i in range(N):
+            pg.evaluate('__dday.battle.damage = 0; __dday.fire(true)'); loud, _ = listen(pg, 2.5); pg.evaluate('__dday.fire(false)')
+            pg.tap('#tPause'); pg.wait_for_timeout(300); pg.tap('#mutePause'); pg.wait_for_timeout(200); off = pg.evaluate('__dday.sound.muted'); pg.evaluate('__mark()'); pg.tap('#resume'); pg.wait_for_timeout(700)
+            pg.evaluate('__dday.fire(true); __dday.voice.radio("nine", 3)'); quiet, films = listen(pg, 10); ran = pg.evaluate('__heard()'); pg.evaluate('__dday.fire(false)')
+            ok = loud > 0.01 and off and quiet < 1e-4 and films == 0 and len(ran) == 2 and min(ran) > 2; bad += not ok
+            print(('ok   ' if ok else 'FAIL ') + f'{W}x{H} round {i + 1}: peak {loud:.3f} with sound, {quiet:.6f} after Sound off + Resume, sounding films {films}, outputs ran {ran} s after the switch', flush=True)
+            pg.tap('#tPause'); pg.wait_for_timeout(300); pg.tap('#mutePause'); pg.tap('#resume'); pg.wait_for_timeout(500)
+        ctx.close()
     b.close()
 sys.exit(1 if bad else 0)
