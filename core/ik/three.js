@@ -75,3 +75,30 @@ export function reachHand(THREE, root, arm, target, weight = 1, pole = null) {
   const e = fore.matrixWorld.elements, elbow = pole || [e[12], e[13] - 0.15, e[14]];
   return aimTwoBone(THREE, up, fore, hand, target, elbow, weight);
 }
+
+/**
+ * Lean the body toward a target the arm cannot reach: bends Spine, Spine1 and Spine2 so the shoulder moves toward `target` by up to
+ * the shortfall (how far the target is beyond the arm's straight reach), at most `max` metres. Call BEFORE reachHand (it refreshes the matrices).
+ * Returns the shortfall that is left (0 = the arm can now reach). arm = 'Left' or 'Right'.
+ */
+export function leanToward(THREE, root, arm, target, {max = 0.35, bones = ['Spine', 'Spine1', 'Spine2']} = {}) {
+  const up = find(root, arm + 'Arm'), fore = find(root, arm + 'ForeArm'), hand = find(root, arm + 'Hand'), chain = bones.map((n) => find(root, n)).filter(Boolean);
+  if (!up || !fore || !hand || !chain.length) return 0;
+  root.updateMatrixWorld(true);
+  const sh = new THREE.Vector3().setFromMatrixPosition(up.matrixWorld), el = new THREE.Vector3().setFromMatrixPosition(fore.matrixWorld), ha = new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld);
+  const reach = (sh.distanceTo(el) + el.distanceTo(ha)) * 0.97, to = new THREE.Vector3(target[0], target[1], target[2]).sub(sh), short = to.length() - reach;
+  if (short <= 0) return 0;
+  const shift = Math.min(short, max), base = new THREE.Vector3().setFromMatrixPosition(chain[0].matrixWorld), lever = Math.max(0.2, sh.distanceTo(base));
+  const dir = to.clone().normalize(), q = new THREE.Quaternion(), w = new THREE.Quaternion(), par = new THREE.Quaternion(), sc = new THREE.Vector3(), tp = new THREE.Vector3(), axis = new THREE.Vector3();
+  const angle = Math.asin(Math.min(1, shift / lever)) / chain.length;   // every spine bone takes an equal share of the bend
+  chain.forEach((bone) => {
+    const bp = new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld), arm2 = sh.clone().sub(bp);   // from this bone to the shoulder (the shoulder moves as the bones above it turn)
+    axis.crossVectors(arm2, dir); if (axis.lengthSq() < 1e-12) return; axis.normalize();
+    q.setFromAxisAngle(axis, angle);
+    bone.matrixWorld.decompose(tp, w, sc); w.premultiply(q);
+    if (bone.parent) { bone.parent.matrixWorld.decompose(tp, par, sc); w.premultiply(par.invert()); }
+    bone.quaternion.copy(w); bone.updateWorldMatrix(false, true);
+    sh.setFromMatrixPosition(up.matrixWorld);
+  });
+  return Math.max(0, new THREE.Vector3(target[0], target[1], target[2]).distanceTo(new THREE.Vector3().setFromMatrixPosition(up.matrixWorld)) - reach);
+}

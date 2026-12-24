@@ -14,6 +14,8 @@ root.updateMatrixWorld(true);
 fig.update(dt, floorY);              // plants both feet, lowers the hips if one foot is on a lower step, solves both legs, tilts the feet to the slope
 reachHand(THREE, root, 'Right', [x, y, z], 0.8);   // after that: the right hand goes 80% of the way to a door handle, a stick, a glass
 ```
+`leanToward(THREE, root, 'Right', [x, y, z], {max: 0.35})` (call it before `reachHand`): when the target is beyond the arm's straight reach, bends Spine, Spine1 and Spine2 so the shoulder moves toward it by the shortfall (at most `max` metres) and returns the shortfall left. A target the arm can reach does not move the body.
+
 Foot rules (`FootPlanter`): the foot counts as down while the animation's ankle is within 4.5 cm of the animation's floor; at touchdown it is held where it landed (no sliding, however the root moves); when the animation lifts it, it is released as soon as the animated ankle walks away from the hold. A swinging foot is raised by the step height, looking ahead along its own path so it clears a riser. The ankle is never put below the ground it is over. The hips drop by 40% of what the lowest planted foot needs (`share`), never rise.
 
 ## Measured (walking 8 s past a bump and up 7 steps of 17 cm, mags.glb, `demo.html?manual`)
