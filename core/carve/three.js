@@ -22,9 +22,20 @@ export class RockMesh {
   update() {
     const ids = this.rock.takeDirty(), T = this.T;
     for (const id of ids) {
-      const old = this.meshes.get(id); if (old) { this.group.remove(old); old.geometry.dispose(); this.meshes.delete(id); }
-      const m = meshChunk(this.rock, id, this.opts); if (!m.faces) continue;
-      const mesh = new T.Mesh(geo(T, m), this.material); mesh.castShadow = mesh.receiveShadow = true; this.group.add(mesh); this.meshes.set(id, mesh);
+      const m = meshChunk(this.rock, id, this.opts), e = this.meshes.get(id);
+      if (!m.faces) { if (e) { this.group.remove(e); e.geometry.dispose(); this.meshes.delete(id); } continue; }
+      let mesh = e;
+      if (!mesh || mesh.userData.cap < m.verts) {   // a chunk keeps its buffers and rewrites them in place; only a chunk that outgrows them gets bigger ones
+        if (mesh) { this.group.remove(mesh); mesh.geometry.dispose(); }
+        const cap = Math.max(m.verts, mesh ? mesh.userData.cap * 2 : 256), g = new T.BufferGeometry(), dyn = T.DynamicDrawUsage;
+        const att = (n, size) => { const a = new T.BufferAttribute(new Float32Array(cap * n), size); if (dyn !== undefined) a.setUsage(dyn); return a; };
+        g.setAttribute('position', att(3, 3)); g.setAttribute('normal', att(3, 3)); g.setAttribute('color', att(3, 3));
+        const ia = new T.BufferAttribute(new Uint32Array(cap * 3 / 2), 1); if (dyn !== undefined) ia.setUsage(dyn); g.setIndex(ia);
+        mesh = new T.Mesh(g, this.material); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.userData.cap = cap; this.group.add(mesh); this.meshes.set(id, mesh);
+      }
+      const g = mesh.geometry, A = g.attributes;
+      A.position.array.set(m.position); A.normal.array.set(m.normal); A.color.array.set(m.color); g.index.array.set(m.index);
+      A.position.needsUpdate = A.normal.needsUpdate = A.color.needsUpdate = g.index.needsUpdate = true; g.setDrawRange(0, m.indices);
     }
     return ids.length;
   }

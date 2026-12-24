@@ -40,6 +40,17 @@ const SEEDS = [1, 2, 3, 7, 42];
   for (let t = 0; t < 50 && wait.length; t++) for (const m of wait.splice(0)) { if (b.apply(m) === false) wait.push(m); }
   check(a.hash() === b.hash() && a.seq === 40 && b.seq === 40, 'two devices apply the same 40 hits (one in reverse arrival order, waiting for the missing one): identical rocks');
   check(a.apply(msgs[3]) === null, 'a hit seen twice is ignored'); check(JSON.stringify(msgs[0]).length < 30, `a hit message is ${JSON.stringify(msgs[0]).length} bytes as JSON: ${JSON.stringify(msgs[0])}`); }
+// ---- a late joiner
+{ const a = makeRock({seed: 21, size: 24, radius: 9.5}); let seqn = 0;
+  const hit = (i) => Rock.encodeHit(++seqn, 16 + (i * 37) % 150, 16 + (i * 53) % 150, 16 + (i * 71) % 150, 10 + (i % 4) * 4);
+  for (let i = 0; i < 200; i++) a.apply(hit(i));
+  const recipe = a.toBytes(0), runs = a.toBytes(1), auto = a.toBytes();
+  const b0 = Rock.fromBytes(recipe), b1 = Rock.fromBytes(runs);
+  check(b0.hash() === a.hash() && b1.hash() === a.hash() && b0.seq === 200 && b1.seq === 200, `joining after 200 hits: the recipe (${recipe.length} bytes) and the run-length cells (${runs.length} bytes) both give the same rock (hash ${a.hash().toString(16)}) and hit number 200`);
+  check(auto.length === Math.min(recipe.length, runs.length), `toBytes() picks the smaller form: ${auto.length} bytes`);
+  const next = hit(200); const ra = a.apply(next), r0 = b0.apply(next), r1 = b1.apply(next);
+  check(a.hash() === b0.hash() && a.hash() === b1.hash() && ra.removed.length === r0.removed.length && ra.removed.length === r1.removed.length, 'the joiners take hit 201 and stay identical');
+  const fresh = makeRock({seed: 21, size: 24, radius: 9.5}); check(Rock.fromBytes(fresh.toBytes()).hash() === fresh.hash() && fresh.toBytes().length < 40, `a rock nobody has hit yet is ${fresh.toBytes().length} bytes (just the recipe)`); }
 // ---- meshes
 { const rock = makeRock({seed: 7}); let faces = 0, bytes = 0;
   for (const id of rock.takeDirty()) { const m = meshChunk(rock, id); faces += m.faces; bytes += m.position.byteLength + m.normal.byteLength + m.color.byteLength + m.index.byteLength; }

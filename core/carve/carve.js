@@ -31,6 +31,8 @@ export class Rock {
     this.size = size; this.n = size * size * size; this.seed = seed;
     this.cells = cells || new Uint8Array(this.n);
     this.seq = 0;                                   // hits applied so far (see apply())
+    this.log = [];                                  // every hit as [x8, y8, z8, r8], for snapshots
+    this.params = null;                             // what makeRock was given, for snapshots
     this.count = 0; for (let i = 0; i < this.n; i++) if (this.cells[i]) this.count++;
     this.chunks = Math.ceil(size / CHUNK); this.dirty = new Set();
     const sc = SCRATCH.get(this.n) || (SCRATCH.set(this.n, {label: new Int32Array(this.n), queue: new Int32Array(this.n)}), SCRATCH.get(this.n));
@@ -56,6 +58,7 @@ export class Rock {
    */
   hit(x8, y8, z8, r8) {
     const S = this.size, cells = this.cells, out = {removed: [], pieces: [], exposed: [], gems: []};
+    this.log.push([x8, y8, z8, r8]);
     const r2 = r8 * r8, x0 = Math.max(0, Math.floor((x8 - r8) / 8)), x1 = Math.min(S - 1, Math.floor((x8 + r8) / 8)), y0 = Math.max(0, Math.floor((y8 - r8) / 8)), y1 = Math.min(S - 1, Math.floor((y8 + r8) / 8)), z0 = Math.max(0, Math.floor((z8 - r8) / 8)), z1 = Math.min(S - 1, Math.floor((z8 + r8) / 8));
     for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const i = (z * S + y) * S + x, k = cells[i]; if (!k) continue;
@@ -117,6 +120,42 @@ export class Rock {
     this.seq = seq; return this.hit(x8, y8, z8, r8);
   }
 
+  /**
+   * A snapshot for someone who joins late, as bytes. Two forms, whichever is smaller: the recipe (seed, size, radius, ... and every hit, 4 bytes each:
+   * grows with the number of hits) or the cells run-length coded (grows with how ragged the rock is). Rock.fromBytes(bytes) gives the same rock, same hash.
+   * Layout: [version 1, form 0|1, seq (u16), size, then form 0: seed u32, radius*10, lumpy*100, gems, gemKinds, n hits u16, hits...; form 1: runs of (kind, length u8)...].
+   * `form` forces one. A rock that was not made by makeRock() can only use form 1.
+   */
+  toBytes(form = null) {
+    const S = this.size, hit = [1, 0, this.seq & 255, this.seq >> 8, S];
+    let a = null, b = null;
+    if (this.params && this.log.length < 65536 && S * 8 < 256) {
+      const P = this.params, n = this.log.length; a = new Uint8Array(5 + 4 + 5 + 2 + n * 4); a.set(hit);
+      const dv = new DataView(a.buffer); dv.setUint32(5, P.seed >>> 0); a[9] = Math.round(P.radius * 10); a[10] = Math.round(P.lumpy * 100); a[11] = P.gems; a[12] = P.gemKinds; a[13] = 0; dv.setUint16(14, n);
+      let o = 16; for (const [x, y, z, r] of this.log) { a[o++] = x; a[o++] = y; a[o++] = z; a[o++] = r; }
+      a = a.subarray(0, o);
+    }
+    { const out = [1, 1, this.seq & 255, this.seq >> 8, S]; const c = this.cells; let i = 0;
+      while (i < this.n) { let j = i; while (j < this.n && c[j] === c[i] && j - i < 255) j++; out.push(c[i], j - i); i = j; }
+      b = Uint8Array.from(out); }
+    if (form === 0 && a) return a; if (form === 1 || !a) return b;
+    return a.length <= b.length ? a : b;
+  }
+  static fromBytes(u8) {
+    if (u8[0] !== 1) throw new Error('carve: unknown snapshot version ' + u8[0]);
+    const seq = u8[2] | (u8[3] << 8), S = u8[4];
+    if (u8[1] === 0) {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), params = {seed: dv.getUint32(5), size: S, radius: u8[9] / 10, lumpy: u8[10] / 100, gems: u8[11], gemKinds: u8[12]}, n = dv.getUint16(14);
+      const rock = makeRock(params); let o = 16; for (let i = 0; i < n; i++, o += 4) rock.hit(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+      rock.seq = seq; return rock;
+    }
+    const cells = new Uint8Array(S * S * S); let i = 0; for (let o = 5; o + 1 < u8.length; o += 2) { cells.fill(u8[o], i, i + u8[o + 1]); i += u8[o + 1]; }
+    const rock = new Rock(S, cells); rock.seq = seq;
+    // a gem counts as showing if it touches air now (a gem that came to light only because a loose piece left may be reported as showing here and not on the device that saw it go: cosmetic)
+    for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = cells[(z * S + y) * S + x]; if (k >= GEM && !deep(rock, x, y, z, 1)) rock.exposed[(z * S + y) * S + x] = 1; }
+    return rock;
+  }
+
   /** First solid cell along a ray (origin and direction in cell units, cell (i,j,k) spans i..i+1): {x, y, z, nx, ny, nz, t} or null. Grid walk, no sqrt. */
   raycast(ox, oy, oz, dx, dy, dz, maxT = 1e9) {
     let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
@@ -142,7 +181,8 @@ const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1
  * gems: how many gem clusters hide inside. The same arguments give the same rock on every device.
  */
 export function makeRock({seed = 1, size = 24, radius = 9, lumpy = 0.55, gems = 6, gemKinds = 3} = {}) {
-  const rock = new Rock(size, null, seed), cells = rock.cells, c = size / 2, R2 = radius * radius;
+  const rock = new Rock(size, null, seed); rock.params = {seed, size, radius: Math.round(radius * 10) / 10, lumpy: Math.round(lumpy * 100) / 100, gems, gemKinds}; radius = rock.params.radius; lumpy = rock.params.lumpy;
+  const cells = rock.cells, c = size / 2, R2 = radius * radius;
   const sc = [0.85 + 0.35 * f01(hash3(seed, 1, 0, 0)), 0.85 + 0.35 * f01(hash3(seed, 2, 0, 0)), 0.85 + 0.35 * f01(hash3(seed, 3, 0, 0))];   // not a ball
   for (let z = 0; z < size; z++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const dx = (x + 0.5 - c) / sc[0], dy = (y + 0.5 - c) / sc[1], dz = (z + 0.5 - c) / sc[2], d = 1 - (dx * dx + dy * dy + dz * dz) / R2;
