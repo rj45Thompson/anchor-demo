@@ -18,7 +18,8 @@ reachHand(THREE, root, 'Right', [x, y, z], 0.8);   // after that: the right hand
 
 Foot rules (`FootPlanter`): the foot counts as down while the animation's ankle is within 4.5 cm of the animation's floor; at touchdown it is held where it landed (no sliding, however the root moves); when the animation lifts it, it is released as soon as the animated ankle walks away from the hold. A swinging foot is raised by the step height, looking ahead along its own path so it clears a riser. The ankle is never put below the ground it is over. The hips drop by 40% of what the lowest planted foot needs (`share`), never rise.
 
-## Measured (walking 8 s past a bump and up 7 steps of 17 cm, mags.glb, `demo.html?manual`)
+## Measured (walking 8 s past a bump and up 7 steps of 17 cm, mags.glb, `demo.html?manual`): ANKLES ONLY, see below
+The numbers below count the ankle only. In the stairs picture a boot can still have its toe in a riser or its tip in a tread: the whole sole is being added (heel, ball, toe tip, toe cap against treads and risers).
 | | feet IK off | feet IK on |
 |---|---|---|
 | frames with an ankle below the ground | 460 of 1040 (worst 20 cm) | 0 |
