@@ -15,6 +15,7 @@ let cpuOn = QP.get('cpu') === '1', roundLive = new Set([0]), humans = 1, match =
 function plate(hex, dark) { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); const f = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
   f('#20123a', 4, 0, 40, 48); f('#20123a', 0, 4, 48, 40); f(dark, 4, 4, 40, 40); f(hex, 6, 6, 36, 34); f('#ffffff55', 6, 6, 36, 4); f('#ffffff33', 6, 6, 4, 34); f('#0003', 6, 36, 36, 4); return c.toDataURL(); }
 const SH = ['#7a1f10', '#0f3f80', '#8a6a00', '#126a3a']; const P = COLORS.map((h, i) => plate(h, SH[i])); const PW = plate('#fff1c4', '#a8803a'), PD = plate('#8a7ab0', '#3a2a66');
+if (new URLSearchParams(location.search).get('clean') === '1') document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '#menu,#pick,#res,#card,#pad,#qrbox,#bbackroom,#hint,#big,#arcMute{display:none!important}' }));   // ?clean=1: bare scene for trailers and stills
 const OLD = new URLSearchParams(location.search).get('oldlook') === '1'; if (OLD) document.getElementById('nu').remove();
 const skin = (el, url) => { if (!OLD && (url === PW || url === PD || P.includes(url))) return; el.style.borderImageSource = `url(${url})`; el.style.background = 'none'; };
 document.querySelectorAll('.btn').forEach((b) => skin(b, PW)); ['dl', 'dr', 'du', 'dd', 'ba'].forEach((i) => skin($(i), i === 'ba' ? P[0] : PD));
