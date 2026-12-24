@@ -19,6 +19,14 @@ check(sk.depth(5.45, 1.5, 0, 0).part === 'forearmL' || sk.depth(5.45, 1.5, 0, 0)
 const up = skeletonCapsules(root, {set: 'upper'});
 check(!up.byName.thighL && up.byName.neck, 'set upper: no legs, for hair and capes');
 check(skeletonCapsules(root, {radiusScale: 2}).byName.neck.r === 2 * sk.byName.neck.r, 'radiusScale fattens everything');
+// the face: forward is where the character looks; a lock lying on the cheek must be inside the face capsule's reach
+const f = sk.byName.face;
+const wantRight = ['mixamorig:RightArm', 0.2];
+check(!f, 'face: not made without a RightArm bone to tell which way the head faces');
+root.b.push(mk('mixamorig:RightArm', -0.2 + 5, 1.5, 0)); sk.update();
+const sk2 = skeletonCapsules(root); const f2 = sk2.byName.face;
+check(f2 && f2.az > 0.05 && f2.bz > 0.05 && f2.ay < f2.by, 'face: a character with its left hand on +x faces +z: chin and forehead are in front of the head bone, chin below forehead');
+check(sk2.depth(5, 1.7 + 0.12, 0.07, 0).part !== null && sk2.depth(5, 1.7 + 0.12, 0.07, 0).depth > 0, 'face: a point on the cheek, in front of the skull sphere, is inside a part');
 let threw = false; try { skeletonCapsules({traverse() {}}); } catch (e) { threw = true; } check(threw, 'a rig with no head says so');
-check(PARTS.length === SETS.full.length, 'sets: full lists every part');
+check(PARTS.length + 1 === SETS.full.length, 'sets: full lists every part and the face');
 console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
