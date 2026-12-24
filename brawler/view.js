@@ -166,7 +166,7 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
 // The jump, by hand on top of the mocap (RJ 12-22: "one stiff upright pose, as if on a lift"): crouch, push-off with the arms driving up and the back foot last,
 // knees tucked at the top, legs reaching down with the arms out to balance, then a deep landing. Angles (radians) were read off the rig with tests/posecalib.py:
 // hip flex = UpLeg -x, knee flex = Leg +x, forward lean = Spine/Hips +x, arm forward/up = Arm -x, arm back = +x, arm out = Left +z / Right -z, elbow flex = Left -y / Right +y.
-function jumpMod(f) {
+function jumpMod(f, p) {
   let c = 0, r = 0, t = 0, d = 0, l = 0, ch = 0;   // crouch, rise, top, descent, landing, kick chamber: each 0..1
   if (f.state === 'attack' && f.move === 'jumpkick') ch = clamp01(1.4 - f.t / 0.08) * clamp01(f.t / 0.03 + 0.4);   // knees up first, then the clip snaps the leg out
   if (f.state === 'jump') {
@@ -176,11 +176,13 @@ function jumpMod(f) {
   let lean = 0;   // into a blow: the body drives forward at the strike; rocks back when hit
   if (f.state === 'attack' && f.move !== 'jumpkick' && MOVES[f.move]) lean = 0.22 * Math.sin(clamp01(f.t / MOVES[f.move].dur) * Math.PI);
   else if (f.state === 'hurt') lean = -0.3 * clamp01(1 - f.t / 0.25);
-  if (!(c || r || t || d || l || ch || lean)) return null;
+  const bank = (false && f.state === 'walk' && p && Math.abs(p.yawV || 0) > 0.6) ? Math.max(-0.11, Math.min(0.11, (p.yawV || 0) * 0.035)) : 0;   // 5-8 degrees of lean into a turn while running
+  if (!(c || r || t || d || l || ch || lean || bank)) return null;
   const mv = clamp01(Math.abs(f.vx) / 3), air = r + t * 0.5 + d;
   return (P) => {
     const B = (n, x, y, z, w) => bendBone(P, n, x, y, z, w), both = (a, b, x, y, z, w) => { B(a, x, y, z, w); B(b, x, y, z, w); };
     if (lean) { B('Spine', lean, 0, 0, 1); B('Hips', lean * 0.3, 0, 0, 1); }
+    if (bank) { B('Spine', 0, 0, bank, 1); B('Hips', 0, 0, bank * 0.4, 1); }
     const sq = Math.max(c, l * 1.15);   // crouch and landing share the squat
     if (sq) { B('Hips', 0.25, 0, 0, sq); both('LeftUpLeg', 'RightUpLeg', -0.95, 0, 0, sq); both('LeftLeg', 'RightLeg', 1.6, 0, 0, sq); B('Spine', 0.3, 0, 0, sq); P[1] -= 0.33 * sq; }
     if (c) both('LeftArm', 'RightArm', 1.1, 0, 0, c);                                                   // arms swing back
@@ -199,7 +201,7 @@ const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
-  p.stateT = f.t; a.footLock = false; a.poseMod = jumpMod(f);
+  p.stateT = f.t; a.footLock = false; a.poseMod = jumpMod(f, p);
   if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
@@ -836,8 +838,11 @@ export class View {
     if (this.yawOverride !== undefined) target = this.yawOverride;
     if (p.yaw === undefined) p.yaw = target;
     let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.turnD = Math.abs(d);
-    if (YAW_OLD) p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16)); else { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 13;   // a critically damped spring: the turn starts gently and takes ~0.22 s (6 frames at 25 fps), no snap in the first two frames
-      p.yawV = (p.yawV || 0) + (w * w * d - 2 * w * (p.yawV || 0)) * h; p.yaw += p.yawV * h; }
+    if (YAW_OLD) p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16)); else { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 18;   // a critically damped spring: the turn starts gently and takes ~0.16 s; no snap in the first frame
+      p.yawV = (p.yawV || 0) + (w * w * d - 2 * w * (p.yawV || 0)) * h; p.yaw += p.yawV * h;
+      // safety net (RJ 12-24 "stuck the wrong way"): the picture is never more than 60 degrees from where the rules face for longer than 0.22 s, however the spring was chasing
+      p.lagT = Math.abs(d) > 1.05 ? (p.lagT || 0) + Math.max(dt, 1 / 240) : 0;
+      if (p.lagT > 0.22) { p.yaw = target - Math.max(-0.6, Math.min(0.6, d)); p.yawV = 0; p.lagT = 0; } }
     let e = p.yaw - logic; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yawErr = Math.abs(e);   // how far the picture is from the logic direction (tests/turn.py)
     return p.yaw;
   }
