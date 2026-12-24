@@ -148,7 +148,7 @@ function launch(b, w, i, easy = null) {
 
 // ---- the full sky. Between and under the attacks lone fighters keep coming, one after another, from ahead of the gun the player is on: each closes in from the dark, flies
 // level with us a wingspan or ten away for a few seconds, where he is big and can be hit, and breaks off. They shoot badly: they are there to be shot at.
-export const SKY = {from: 14, every: [3.2, 5], most: 3, spawn: 1500, near: [70, 125], stay: [4, 6.5], arc: 34, easy: {speed: 1, hp: 0.6, aim: 0.1, weave: 1, breakAt: 0}};
+export const SKY = {from: 14, every: [2, 3.4], most: 3, spawn: 1500, near: [60, 105], stay: [4, 6.5], arc: 34, easy: {speed: 1, hp: 1, aim: 0.1, weave: 1, breakAt: 0}};
 export function stepSky(b, dt, look) {
   if (b.phase !== 'run' || b.t < SKY.from || b.t > TARGET_AT - 8) return null;
   b.skyRnd ||= makeRandom(b.enemies.length + 4111); const r = b.skyRnd, mix = ([lo, hi]) => lo + r() * (hi - lo);
@@ -166,7 +166,7 @@ export function stepSky(b, dt, look) {
 // a lone fighter's way in: fast from far, easing to our own speed at his place beside us, sliding slowly across. True when he has had enough.
 function stepPace(e, dt) {
   const w = e.pace; w.az += w.slide * dt;
-  const at = dirOf(w.az, w.el).map((c, k) => c * w.dist + (k === 1 ? Math.sin(e.t * 1.1 + e.ph) * 7 : Math.cos(e.t * 0.8 + e.ph) * 6)), to = at.map((c, k) => c - e.p[k]), l = len3(to) || 1, sp = Math.min(260, l * 0.95);
+  const at = dirOf(w.az, w.el).map((c, k) => c * w.dist + (k === 1 ? Math.sin(e.t * 1.1 + e.ph) * 7 : Math.cos(e.t * 0.8 + e.ph) * 6)), to = at.map((c, k) => c - e.p[k]), l = len3(to) || 1, sp = Math.min(300, l * 1.1);
   for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * sp - e.v[k]) * Math.min(1, 2.6 * dt);
   // beside us he flies the way we fly, whatever his drift against us is: the nose is his speed through the air
   const near = clamp(1 - (l - 60) / 340, 0, 1); e.nose = [e.v[0], e.v[1], e.v[2] - 150 * near];
