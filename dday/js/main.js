@@ -42,6 +42,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 await renderer.init();
+window.__renderer = renderer;   // the tests watch what it builds, from the warm-up on
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(54, 1, 0.05, 90000);
