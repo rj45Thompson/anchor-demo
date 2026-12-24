@@ -226,9 +226,9 @@ body.touch #gauges { right: calc(env(safe-area-inset-right) + 172px); bottom: ca
 
 /* the zoom: an old gunsight. Held, the view closes in 2.5x through a brass ring; outside the ring the world is dark and soft, with a few scratches in the glass. 0.15 s in and out.
    Inside the ring there is only sky: the mount, the dials and the plates step aside. The buttons under the thumbs stay bright on top. */
-#scope { --r: min(46vh, 44vw); position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 1; }
-body.scoped #scope { opacity: 1; }
-#scope::before { content: ''; position: absolute; inset: 0; background: #000a; backdrop-filter: blur(3px); -webkit-mask: radial-gradient(circle var(--r) at center, transparent 99.4%, #000 100%); mask: radial-gradient(circle var(--r) at center, transparent 99.4%, #000 100%); }
+#scope { --r: min(46vh, 44vw); position: absolute; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; z-index: 1; }   /* hidden, not only clear: a clear full-screen layer still costs the graphics card every frame */
+body.scoped #scope { opacity: 1; visibility: visible; transition: opacity .15s; }
+#scope::before { content: ''; position: absolute; inset: 0; background: #000c; -webkit-mask: radial-gradient(circle var(--r) at center, transparent 99.4%, #000 100%); mask: radial-gradient(circle var(--r) at center, transparent 99.4%, #000 100%); }
 #scope canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #scope .rim { position: absolute; left: 50%; top: 50%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%); border-radius: 50%;
   box-shadow: 0 0 0 2px #1a1308, 0 0 0 5px #c49a45, 0 0 0 9px #8a6a2c, 0 0 0 12px #4d3a14, 0 0 0 14px #1a1308, inset 0 0 26px 8px #000c, inset 0 0 2px 1px #e8c46a66; }

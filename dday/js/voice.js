@@ -45,12 +45,16 @@ export function makeVoice(sound) {
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     manifest.then(() => {
-      for (const c of clips) fetch(new URL(`../voice/${c.file}`, import.meta.url))
+      const lines = clips.map((c) => fetch(new URL(`../voice/${c.file}`, import.meta.url))
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then((b) => ctx.decodeAudioData(b)).then((b) => bufs.set(c.id, b)).catch((e) => console.error('D-Day voice ' + c.id + ' did not load', e));
-      // the slower and faster takes of every line (a missing one is simply not used)
-      for (const c of clips) for (const k of ['s', 'f']) fetch(new URL(`../voice/var/${c.id}-${k}.mp3`, import.meta.url))
-        .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).then((b) => bufs.set(c.id + '#' + k, b)).catch(() => {});
+        .then((b) => ctx.decodeAudioData(b)).then((b) => bufs.set(c.id, b)).catch((e) => console.error('D-Day voice ' + c.id + ' did not load', e)));
+      // the slower and faster takes of every line, one at a time once the lines themselves are in, so the first seconds of the fight do not pay for them (a missing one is simply not used)
+      Promise.all(lines).then(async () => {
+        for (const k of ['s', 'f']) for (const c of clips) {
+          await new Promise((r) => setTimeout(r, 400));
+          try { const r = await fetch(new URL(`../voice/var/${c.id}-${k}.mp3`, import.meta.url)); if (r.ok) bufs.set(c.id + '#' + k, await ctx.decodeAudioData(await r.arrayBuffer())); } catch { /* not used */ }
+        }
+      });
     });
   }
   const wake = () => { if (!ctx) build(); };
@@ -122,7 +126,8 @@ export function makeVoice(sound) {
     get state() { return ctx?.state || 'off'; },
     hold(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()); },   // a hidden tab: the headset goes quiet too
     get clips() { return clips; },
-    loaded: () => bufs.size,
+    loaded: () => clips.filter((c) => bufs.has(c.id)).length,   // the lines themselves, without their other takes
+    takes: () => bufs.size,
     // one frame. Returns the calls to put on the plates: [{who, text}]. said: the text calls the rules made this frame.
     step(b, dt, S, coop, said) {
       if (b !== battle) { battle = b; sender = newSender(); spotWait = 3; hits = 0; burning = false; yellAt = 0; }
