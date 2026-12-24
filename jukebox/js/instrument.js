@@ -118,7 +118,11 @@ export function holdInstrument(body, grip) {
         miss[i] = arm.hand.getWorldPosition(new THREE.Vector3()).distanceTo(anchors[i]);
       });
       // fretting hand (the donor's first grip): fingers go across the neck toward the audience, palm up under the neck
-      hands[0].orient(fz, up.clone().addScaledVector(fz, -up.dot(fz)));
+      const neck = anchors[0].clone().sub(anchors[1]).normalize();
+      const across = fz.clone().addScaledVector(neck, -fz.dot(neck)).normalize();     // over the neck toward the audience
+      const under = new THREE.Vector3().crossVectors(neck, across).normalize();        // the palm faces the neck from below
+      if (under.y < 0) under.negate();
+      hands[0].orient(across, under);
       hands[0].curl(0.7, 0.45);
       // plucking hand: over the strings, fingers pointing down the body, palm to the strings
       hands[1].orient(perp(new THREE.Vector3(0, -1, 0)), fz.clone().negate());
