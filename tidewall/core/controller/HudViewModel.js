@@ -56,10 +56,10 @@ export class HudViewModel {
   shown(e) {
     const T = GameRules.TicksPerSecond;
     if (e instanceof PhaseChanged) {
-      this.phase = e.phase; this.round = e.round; this.bannerTick = e.tick; this.bannerTicks = 2 * T;
+      this.phase = e.phase; this.round = e.round; this.bannerTick = e.tick; this.bannerTicks = (e.phase === Phase.Repair ? 1 : 2) * T;   // BUILD & REPAIR covers the castle and the wall: one second, then gone
       this.secondsTotal = Math.trunc((e.ticks + T - 1) / T);
       for (const h of this.players) { h.lastMessage = ''; if (e.phase === Phase.Cannons) h.fell = false; }   // "reloading" belongs to the battle
-      this.banner = e.phase === Phase.Island ? 'ISLAND ' + (this.islandNo - 1) + ' SAVED' : e.phase === Phase.Claim ? (this.islandNo > 1 ? 'ISLAND ' + this.islandNo + ': PICK YOUR CASTLE' : 'CHOOSE YOUR HOME CASTLE') : e.phase === Phase.Cannons ? 'PLACE CANNONS'
+      this.banner = e.phase === Phase.Island ? (this.challenge ? 'BONUS ISLAND SAVED' : 'ISLAND ' + (this.islandNo - 1) + ' SAVED') : e.phase === Phase.Claim ? (this.islandNo > 1 ? 'ISLAND ' + this.islandNo + ': PICK YOUR CASTLE' : 'CHOOSE YOUR HOME CASTLE') : e.phase === Phase.Cannons ? 'PLACE CANNONS'
                   : e.phase === Phase.Battle ? 'PREPARE FOR BATTLE!' : e.phase === Phase.Repair ? (this.challenge ? 'CHALLENGE ROUND - BUILD!' : 'BUILD & REPAIR')
                   : e.phase === Phase.Score ? 'CEASE FIRE!' : e.phase === Phase.Victory ? 'VICTORY!' : e.phase === Phase.Decide ? 'CONTINUE OR GIVE UP?'
                   : e.phase === Phase.Raid ? 'RAIDERS ASHORE!' : 'GAME OVER';
@@ -77,9 +77,9 @@ export class HudViewModel {
       this.banner = 'THE SERPENT RISES!'; this.subtitle = 'SHOOT IT WHILE ITS HEAD IS ABOVE THE WAVES'; this.bannerTick = e.tick;
     } else if (e instanceof IslandSaved) {
       this.islandNo = e.level + 1; this.islandWords = e.castles > 0 ? e.castles + (e.castles === 1 ? ' CASTLE +' : ' CASTLES +') + e.points : 'NEXT ISLAND AHEAD';
-      this.banner = 'ISLAND ' + e.level + ' SAVED'; this.subtitle = this.islandWords; this.bannerTick = e.tick; this.bannerTicks = 3 * T;
+      this.banner = this.challenge ? 'BONUS ISLAND SAVED' : 'ISLAND ' + e.level + ' SAVED'; this.subtitle = this.islandWords; this.bannerTick = e.tick; this.bannerTicks = 3 * T;
     } else if (e instanceof RoundScored) {
-      if (e.enclosedCastles > 0) { this.subtitle = e.enclosedCastles + (e.enclosedCastles === 1 ? ' CASTLE +' : ' CASTLES +') + e.points; this.bannerTick = e.tick; }
+      if (e.enclosedCastles > 0) { this.banner = e.enclosedCastles + (e.enclosedCastles === 1 ? ' CASTLE +' : ' CASTLES +') + e.points; this.subtitle = 'CEASE FIRE!'; this.bannerTick = e.tick; this.bannerTicks = 3 * T; }
     } else if (e instanceof HomeMoved) {
       this.banner = 'NEW HOME'; this.subtitle = 'YOUR FLAG MOVED TO THE CASTLE YOU HOLD'; this.bannerTick = e.tick; this.bannerTicks = 3 * T;
     } else if (e instanceof CastleClaimed && e.auto) {
@@ -103,7 +103,7 @@ export class HudViewModel {
       this.players[e.slot].fell = true; this.players[e.slot].lastMessage = 'no castle inside your walls';
     } else if (e instanceof LifeLost) {
       this.banner = e.livesLeft > 0 ? 'ROUND LOST' : 'NO CONTINUES LEFT'; this.bannerTick = e.tick; this.bannerTicks = 5 * T;
-      this.subtitle = 'WALL OPEN: CASTLE LOST' + (this.fallenWords() === '' ? '' : ' - ' + this.fallenWords());
+      this.subtitle = 'WALL OPEN: CASTLE LOST' + (this.fallenWords() === '' ? '' : ' - ' + this.fallenWords());   // fallenWords says YOU when one person plays alone
     } else if (e instanceof PlacementRejected && e.slot >= 0 && e.slot < this.players.length) {
       this.players[e.slot].lastMessage = HudViewModel.placementWords(e.reason);
     } else if (e instanceof CommandRejected && e.slot >= 0 && e.slot < this.players.length) {
@@ -207,6 +207,7 @@ export class HudViewModel {
     for (let s = 0; s < this.players.length; s++)
       if (this.players[s].fell) who.push('P' + ((this.seatOfSlot !== null && s < this.seatOfSlot.length ? this.seatOfSlot[s] : s) + 1));
     if (who.length === 0) return '';
+    if (this.players.filter((q) => q.present).length === 1) return 'YOU HAVE NO CASTLE';      // one person alone: not "P1"
     return who.join(' + ') + (who.length === 1 ? ' HAS NO CASTLE' : ' HAVE NO CASTLE');
   }
 

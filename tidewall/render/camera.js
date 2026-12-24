@@ -124,7 +124,7 @@ export class CameraDirector {
         case Phase.Claim: {
           const hp = hero ? { x: hero.at.x, z: hero.at.z } : null;
           const free = [...units.castles.values()].filter((e) => !e.castle.ruined && !claimed.has(e.castle.id)).map((e) => ({ x: e.g.position.x, z: e.g.position.z }));
-          if (pointer || !hp) pts.push(...free);
+          if (pointer || !hp || free.length <= 6) pts.push(...free);   // every free castle is in the picture while one is to be picked: a touch player cannot tap one that is off screen
           else pts.push(...free.filter((c) => Math.hypot(c.x - hp.x, c.z - hp.z) <= CLAIM_NEAR)
                             .sort((a, b) => Math.hypot(a.x - hp.x, a.z - hp.z) - Math.hypot(b.x - hp.x, b.z - hp.z)).slice(0, CLAIM_CASTLES));
           const home = match.player(s).claimedCastle;

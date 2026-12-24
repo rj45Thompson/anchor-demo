@@ -9,7 +9,7 @@
 //   measurement, since nobody on the sound lane could listen (tools/sound/build.mjs; full numbers in tools/sound/manifest.json).
 // - MISSING (generated): what the staged library does not have. It is said, never substituted.
 import {
-  ShotFired, ShotLanded, ShipSunk, WallsPlaced, WallBroken, LoopClosed, LastPieceGrace, PhaseChanged,
+  ShotFired, ShotLanded, ShipSunk, WallsPlaced, WallBroken, LoopClosed, LastPieceGrace, PhaseChanged, CastleClaimed,
   DepthChargeHit, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombExploded, PlayerStunned, BombFumbled,
   ItemBought, MetalPlaced, TrapPlaced, TrapSprung, PowerUpTaken, SoftBlockBroken,
 } from '../core/match/Events.js';
@@ -34,6 +34,7 @@ export const EVENT_SOUNDS = Object.freeze([
   { event: MetalPlaced, sound: 'metalPlaced' },
   { event: WallBroken, sound: 'wallBroken' },
   { event: LoopClosed, sound: 'ringClosed' },
+  { event: CastleClaimed, sound: 'ringClosed' },       // a castle taken: the same lock sound as a closed ring (a tap on a castle is answered)
   { event: LastPieceGrace, synth: 'Drum', why: 'kept on purpose: no drum or snare in the staged library (no file named drum, snare or roll in the four Kenney packs or oga/); the synth snare warns that REPAIR is out of time, as before' },
   { event: PhaseChanged, when: (e) => e.phase === Phase.Score, sound: 'ceaseFire' },
   { event: BombDropped, sound: 'bombDropped' },
@@ -76,6 +77,7 @@ export const MENU_SOUNDS = Object.freeze({ move: 'menuMove', pick: 'menuPick' })
 /** The ambience bus: the sea bed always (looped) and a gull now and then. */
 export const AMBIENCE = Object.freeze({ bed: 'sea', calls: 'gull', callGapSec: Object.freeze([6, 16]) });   // AUTHORED gap between gulls
 
+const warnedPhase = new Set();
 const BUILD = new Set([Phase.Claim, Phase.Repair, Phase.Score, Phase.Decide, Phase.Island]);
 const BATTLE = new Set([Phase.Cannons, Phase.Battle, Phase.Raid]);   // the RAID (BOMBER_UC.md) is a fight too: the battle music
 
@@ -94,7 +96,8 @@ export function musicFor(s) {
   if (BATTLE.has(s.phase)) return 'musicBattle';
   if (s.phase === Phase.Victory) return 'musicVictory';
   if (s.phase === Phase.GameOver) return 'gameOver';
-  throw new RangeError('soundbank: no music for phase ' + s.phase);
+  if (!warnedPhase.has(s.phase)) { warnedPhase.add(s.phase); console.warn('soundbank: no music for phase ' + s.phase + ' - the build music plays'); }   // one missing entry must never stop a game
+  return 'musicBuild';
 }
 
 /** The bed under the sea for a level's mood (render/moods.js names; MOOD_UC.md): Procedural Worlds' four ambient pieces, chosen in

@@ -58,6 +58,7 @@ export class TouchPad {
       + '<button class="tb tb-a" data-b="confirm" aria-label="A: place, fire or confirm">A</button></div>'
       + '<button class="tpause" data-b="start" data-nogame="1" aria-label="Pause">II</button>'
       + '<button class="tframe" data-nogame="1" aria-label="Whole island or close camera">&#x26F6;</button>'
+      + '<button class="tmute" data-nogame="1" aria-label="Sound on or off"></button>'
       + '<button class="tshop" data-nogame="1" aria-label="Open or close the shop" hidden>SHOP</button>';
     parent.appendChild(el);
     this.el = el; this.visible = false;

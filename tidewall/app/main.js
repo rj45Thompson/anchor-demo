@@ -16,7 +16,7 @@
 import { GAME_TITLE } from './title.js';
 import { readHost } from './host.js';
 import { InputHub, SEATS, tickMoments, PointerSquare } from './input.js';
-import { Overlay, HintStrip, CoachArrow } from './overlay.js';
+import { Overlay, HintStrip, CoachArrow, PHASE_HINTS } from './overlay.js';
 import { SoundPlayer, SoundLoadError } from './sound.js';
 import { SOUNDS, musicFor, duckFor, bedFor } from './soundbank.js';
 import { DefaultLoadingManager } from 'three';
@@ -44,7 +44,9 @@ const SCORES_KEY = GAME_TITLE.toLowerCase() + '-highscores';
 const SOUND_KEY = GAME_TITLE.toLowerCase() + '-sound';     // R4: mute and the three volumes, kept like the high scores
 const MOTION_KEY = GAME_TITLE.toLowerCase() + '-motion';   // SETTINGS_UC.md UC-ST2: 'full' or 'reduced', the bare word
 const KEYS_KEY = GAME_TITLE.toLowerCase() + '-keys';       // UC-ST3: the rebound keys, KeyBindings.save()
-const GUIDE_HOLD = 1.6;                                    // AUTHORED (UC-T2): seconds a finished phase's ticked goals stay up
+const TAP_CASTLE_PX = 44;                                  // AUTHORED: a tap this close to a castle (CSS px) claims it, the nearest one
+const GUIDE_HOLD = 0;   /* was 1.6: a finished phase's strip stayed up into the next phase ("Pick a castle" under REPAIR: RJ's contradiction). It never does now. */
+const GUIDE_HOLD_UNUSED = 1.6;                                    // AUTHORED (UC-T2): seconds a finished phase's ticked goals stay up
 const GUIDE_DONE = 2;   // POLISH_UC.md UC-PL33 step 2: seconds a finished battle's ticks stay up
 const SMOOTH_FRAMES = 10, SMOOTH_MS = 40, REVEAL_MAX = 4;   // AUTHORED (LOAD_UC.md UC-L7 step 3): the game shows once it runs smoothly
 // AUTHORED (CONTROLS_SMOOTH_UC.md UC-C2 step 1): a started match shows once the GPU keeps up with its island - HOLD_SMOOTH frames in a
@@ -182,6 +184,11 @@ class Game {
       this.menu.settings.toggleMute();
       this.applySound(0.05);
     });
+    // a sound button on the touch pad: a phone has no M key. The same switch as M and the settings' MUTE row.
+    { const btn = this.touchpad.el.querySelector('.tmute');
+      const draw = () => { const off = this.menu.settings.muted; btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>' + (off ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16 9q3 3 0 6M19 6q6 6 0 12"/>') + '</svg>'; btn.setAttribute('aria-label', off ? 'Sound off, tap to turn on' : 'Sound on, tap to turn off'); };
+      btn.addEventListener('click', () => { this.menu.settings.toggleMute(); this.applySound(0.05); draw(); wake(); });
+      window.addEventListener('keydown', (e) => { if (e.code === 'KeyM') setTimeout(draw, 0); }); draw(); this.drawMute = draw; }
     this.applyMotion(false);                                       // UC-ST2 step 1: the motion the page starts with
     this.applyText(false);                                         // UC-ST4: the text size the page starts with
     this.textAsked = this.menu.settings.text;
@@ -372,7 +379,7 @@ class Game {
     this.phaseKey = ''; this.phaseTick = 0;
     this.grid = model.grid;
     this.renderer.setMatch(model, seatOf);
-    this.sound.newMatch();
+    softly('sound.newMatch', () => this.sound.newMatch());
     if (!demo && !this.sw.attract && this.hintMatch === null) {
       this.hintMatch = model; this.hintRound = model.round;
       this.guide = new FirstMatchGuide(0);                            // UC-T2: the first match's first player (slot 0 is a person here)
@@ -385,7 +392,7 @@ class Game {
   present(e) {
     this.events.push(e);
     if (this.guide && this.model === this.hintMatch && this.model.round === this.hintRound) this.guide.see([e]);   // UC-T2
-    this.sound.forEvent(e, !this.silent);
+    softly('sound.forEvent', () => this.sound.forEvent(e, !this.silent));
     if (this.host) this.host.event(e, this.who);
   }
 
@@ -395,10 +402,10 @@ class Game {
       const motionChanged = (this.renderer.reducedMotion === true) !== this.menu.settings.reducedMotion;
       const textChanged = this.textAsked !== this.menu.settings.text;
       this.applyQuality(); this.applySound(0); this.applyMotion(motionChanged); this.applyText(textChanged); this.textAsked = this.menu.settings.text;
-      this.sound.menu('pick', this.ticks); return;
+      softly('menu', () => this.sound.menu('pick', this.ticks)); return;
     }
-    if (a.kind === MenuActionKind.KeysChanged) { this.saveKeys(); this.sound.menu('pick', this.ticks); return; }   // UC-ST3 step 3
-    this.sound.menu('pick', this.ticks);
+    if (a.kind === MenuActionKind.KeysChanged) { this.saveKeys(); softly('menu', () => this.sound.menu('pick', this.ticks)); return; }   // UC-ST3 step 3
+    softly('menu', () => this.sound.menu('pick', this.ticks));
     switch (a.kind) {
       case MenuActionKind.StartGame: this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Setup); break;
       case MenuActionKind.Restart: this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Pause); break;
@@ -511,6 +518,9 @@ class Game {
       this.pointerMode = false;
       if (p.click && !Number.isNaN(p.x)) {
         this.touchCell = this.renderer.pickCell(p.x, p.y);
+        // CLAIM: a tap within TAP_CASTLE_PX of a castle takes the NEAREST unclaimed castle at once (a thumb is not a pixel, and the banner or a hint
+        // drawn over the board never swallows the tap: they take none)
+        if (this.model.phase === core.Phase.Claim) { const snap = this.castleNear(p.x, p.y, TAP_CASTLE_PX); if (snap) this.touchCell = snap; }
         // UC-P1 (11-09): where a ghost is drawn (REPAIR's piece, CANNONS' cannon) a tap ON it places it exactly where it is drawn,
         // and a tap anywhere else only moves it there. A tap used to place at once on the tapped square, where no ghost had been
         // drawn: on a phone the piece never landed on the ghost the player saw (the probe: 116 of 116 taps)
@@ -555,6 +565,17 @@ class Game {
     return out;
   }
 
+  /** The unclaimed castle nearest to a screen point, if one of its squares is within `px` CSS px of it: the square of it nearest the point; else null. */
+  castleNear(x, y, px) {
+    const m = this.model, taken = new Set(); for (let s = 0; s < m.playerCount; s++) if (m.player(s).claimedCastle) taken.add(m.player(s).claimedCastle);
+    let best = null, bd = px;
+    for (const k of m.grid.castles) {
+      if (taken.has(k.id) && m.grid.castles.some((o) => !taken.has(o.id) && !o.ruined)) continue;   // taken castles stay out while others are free
+      for (const c of k.cells) { const q = this.renderer.screenOfCell(c.x, c.y), d = Math.hypot(q.x - x, q.y - y); if (d <= bd) { bd = d; best = new Cell(c.x, c.y); } }
+    }
+    return best;
+  }
+
   /** The pointer cursor: a hand over anything the pointer can act on in a menu, a crosshair over the board in play. */
   pointerCursor() {
     const p = this.input.pointer, screen = this.menu.screen, r = this.canvas.getBoundingClientRect(), hud = this.renderer.hud;
@@ -597,7 +618,7 @@ class Game {
       } else if (!this.menu.settingsOpen && this.infoOffered && (asked === 'open' || infoKey)) this.menu.openInfo();
       const acts = this.menu.update(menuIn, this.demo ? null : this.model);
       for (const a of acts) this.act(a);
-      if (where() !== before) this.sound.menu('move', this.ticks);
+      if (where() !== before) softly('menu', () => this.sound.menu('move', this.ticks));
     }
     const sc = this.menu.screen;
     const run = this.sw.attract || (this.demo ? sc === Screen.Title || sc === Screen.Setup || sc === Screen.HighScores
@@ -656,6 +677,10 @@ class Game {
     // alone hidden, 105 ms).
     // .warmed is the frame after, so the hint strip's opacity fade does not run as they come in.
     document.body.classList.toggle('onmenu', this.menu.screen === Screen.Title || this.menu.screen === Screen.Setup);
+    // a new island is being got ready (its pictures are built before it is played: a second or two where no tap acts, and none is lost: it is
+    // kept and acts when the island is ready): say so, so a player who taps is not left wondering
+    { let el = document.getElementById('prep'); if (!el) { el = document.createElement('div'); el.id = 'prep'; el.textContent = 'GETTING THE ISLAND READY...'; el.style.cssText = 'position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:7;padding:10px 20px;border-radius:12px;background:rgba(40,24,10,.88);border:3px solid #d8b24a;color:#ffe9a8;font:800 18px system-ui,sans-serif;pointer-events:none;display:none'; document.body.appendChild(el); }
+      const on = this.preparing !== false && !this.demo && this.menu.screen === Screen.Playing && this.model.round > 1; if (on !== (el.style.display !== 'none')) el.style.display = on ? 'block' : 'none'; }
     const warming = this.preparing !== false && this.menu.holding, inPlay = this.menu.screen === Screen.Playing || warming;
     const body = document.body.classList;
     if (warming) body.add('warming'); else if (body.contains('warming')) { body.remove('warming'); body.add('warmed'); } else body.remove('warmed');
@@ -681,6 +706,7 @@ class Game {
     const closed = hinting && phaseName === 'Repair' && this.model.phase === core.Phase.Repair
       && core.EnclosureRules.enclosedCastleIds(this.model.grid).includes(this.model.player(0).claimedCastle);
     this.hint.set(hinting && !afoot && !said ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
+    this.hintCheck();                                                       // every drawn frame: the strip must belong to the phase on screen
     this.coach.set(hinting && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     if (playing && !hinting && !warming) this.openWallHint(seconds, inPlay);
     if (playing && !warming && inPlay) this.ashoreHint();
@@ -746,12 +772,12 @@ class Game {
     // UC-S2: the music for what is on screen (crossfaded on a change), the ambience ducked in battle
     const boss = this.model.ships.some((s) => s.alive && s.kind === core.ShipKind.Boss);   // BOSS_UC.md UC-B1: its theme while it is afloat
     const scene = { screen: this.menu.screen, demo: this.demo, attract: this.sw.attract, phase: this.model.phase, boss };
-    this.sound.update({ music: musicFor(scene), duck: duckFor(scene), bed: bedFor(scene, this.renderer.mood.current.name) });
+    softly('sound.update', () => this.sound.update({ music: musicFor(scene), duck: duckFor(scene), bed: bedFor(scene, this.renderer.mood.current.name) }));
     // MOOD_UC.md UC-L6: each lightning strike is heard - the crack at once, the boom a moment later (nearer strikes sooner; AUTHORED
     // 0.25..1.1 s, view-only randomness)
     const strikes = this.renderer.weather.flashes;
     // (the thunder is a store pack's, render/packs.js: without it a strike is seen, not heard)
-    if (STORE_PACKS && strikes > (this.strikesHeard ?? strikes)) { this.sound.play('thunderCrack', this.ticks); this.sound.playIn('thunderBoom', 0.25 + Math.random() * 0.85); }
+    if (STORE_PACKS && strikes > (this.strikesHeard ?? strikes)) softly('thunder', () => { this.sound.play('thunderCrack', this.ticks); this.sound.playIn('thunderBoom', 0.25 + Math.random() * 0.85); });
     this.strikesHeard = strikes;
     // CASTLE_RISE_UC.md UC-L8 3: each landed piece of a castle's rise is heard - the wall's stone thunk, pitched up as the ring fills
     for (const rate of this.renderer.units.rise.takeLandings()) if (!this.silent) this.sound.riseThunk(rate, this.ticks);
@@ -804,6 +830,16 @@ class Game {
     this.hint.set('Repair', this.controls.showsTouch, false, (a) => this.keyBindings.label(0, a), [{ id: 'ring', say: 'Your wall is open: close it or lose the round', done: false }]);
     const g = this.wallLook.gap, p = this.renderer.screenOfCell(g.x, g.y);
     this.coach.set({ x: p.x, y: p.y - 18, say: g.closes ? 'Close the wall here' : 'Build the wall here' });
+  }
+
+  /** The test of the hint strip: while it is shown its first line must be one of the present phase's own lines (window.__hintBad counts every frame it is not). */
+  hintCheck() {
+    const phase = Object.keys(core.Phase).find((k) => core.Phase[k] === this.model.phase), say = this.hint.covering ? this.hint.text.split('|')[0] : '';
+    const OWN = { Claim: ['Claim'], Cannons: ['Cannons'], Battle: ['Battle', 'Raid'], Repair: ['Repair', 'RepairClosed'], Raid: ['Raid', 'Clear'] };
+    window.__hintFrames = (window.__hintFrames || 0) + 1;
+    if (!say) return;
+    const mine = (OWN[phase] || []).map((k) => PHASE_HINTS[k] && PHASE_HINTS[k].say).filter(Boolean), extra = ['Raiders ashore', 'Your wall is open'];
+    if (!mine.includes(say) && !extra.some((e) => say.startsWith(e))) { window.__hintBad = (window.__hintBad || 0) + 1; window.__hintBadFirst ??= phase + ' with "' + say + '"'; }
   }
 
   /** P36: raiders landed while the player is at the guns: the target stays theirs, and the strip says how to go and fight them. */
@@ -932,21 +968,32 @@ class Game {
 /** UC-L7: the loading screen names the step the page is on, and after BOOT_SLOW s on one step says so with the step's name, so a
  *  device where the game never starts tells its player (and us) where it stopped (11-11: it starts in Brave on Android but not in
  *  Chrome or Edge there; nothing said why). */
+/** One missing or broken sound must never stop a game: it is logged once and the game goes on silent for it. */
+const softWarned = new Set();
+function softly(what, fn) { try { return fn(); } catch (e) { const k = what + ': ' + (e && e.message); if (!softWarned.has(k)) { softWarned.add(k); console.warn('Tidewall sound problem (the game goes on): ' + k); } return undefined; } }
 const BOOT_SLOW = 25;                                  // AUTHORED: seconds on one loading step before the screen calls it slow
 let bootStep = '', bootTimer = 0, bootShare = 0;
 /** UC-L7 step 4: the bar's share of the load done; it never goes back. */
+const BOOT_T0 = performance.now(); window.__boot = [];            // when each loading step began (ms since the page started): the load's own record
 function bootProgress(share) {
   bootShare = Math.max(bootShare, share);
   const fill = document.querySelector('#boot .fill');
   if (fill) fill.style.width = Math.round(bootShare * 100) + '%';
+  bootCount();
 }
+/** The loading screen counts up: "LOADING 37%" and the seconds so far, so a slow load is seen moving. */
+function bootCount() {
+  const el = document.getElementById('boot'), small = el && el.querySelector('small:not(.bad)');
+  if (small) small.textContent = bootStep + '  ' + Math.round(bootShare * 100) + '%  ' + ((performance.now() - BOOT_T0) / 1000).toFixed(1) + ' s';
+}
+setInterval(bootCount, 200);
 function bootStage(step, share) {
-  bootStep = step;
+  bootStep = step; window.__boot.push({ step, ms: Math.round(performance.now() - BOOT_T0) });
   const el = document.getElementById('boot');
   if (!el) return;
   el.innerHTML = 'LOADING<span class="bar"><span class="fill" style="width:' + Math.round(bootShare * 100) + '%"></span></span><small></small>';
   bootProgress(share);
-  el.querySelector('small').textContent = step;
+  bootCount();
   clearTimeout(bootTimer);
   bootTimer = setTimeout(() => {
     if (!document.body.classList.contains('booting')) return;
@@ -1026,6 +1073,7 @@ async function boot() {
   }
   bootStage('the first island', 0.75);
   await renderer.settle();        // the first island's pipelines are built before the loop starts (a first-second stall drops a tap)
+  window.__boot.push({ step: 'ready', ms: Math.round(performance.now() - BOOT_T0) });
   window.__game = game;           // the page check reads the model, the menu and the controller through these two
   window.__core = core;
   game.run();

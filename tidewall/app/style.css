@@ -60,7 +60,7 @@ html, body, #view { touch-action: none; overscroll-behavior: none; -webkit-user-
 @keyframes coachbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
 .tpad { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 .tpad[hidden] { display: none; }
-.tstick, .tb, .tpause, .tframe { pointer-events: auto; touch-action: none; }
+.tstick, .tb, .tpause, .tframe, .tmute { pointer-events: auto; touch-action: none; }
 .tstick { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 12vh);
   width: min(36vmin, 170px); height: min(36vmin, 170px); border-radius: 50%; background: rgba(58,36,18,0.45);
   border: 4px solid rgba(181,172,152,0.8); box-sizing: border-box; }
@@ -82,6 +82,9 @@ html, body, #view { touch-action: none; overscroll-behavior: none; -webkit-user-
 .tframe { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: calc(max(12px, env(safe-area-inset-right)) + 52px);
   width: 44px; height: 44px; border-radius: 50%; font: 900 20px/1 var(--font); color: var(--gold); background: var(--wood);
   border: 3px solid var(--stone); box-shadow: 0 2px 0 var(--stone-dark); padding: 0; }
+.tmute { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: calc(max(12px, env(safe-area-inset-right)) + 104px);
+  width: 44px; height: 44px; border-radius: 50%; color: var(--gold); background: var(--wood); border: 3px solid var(--stone); box-shadow: 0 2px 0 var(--stone-dark); padding: 0; }
+.tmute svg { width: 24px; height: 24px; }
 /* a short screen (a phone held sideways): a compact foot, so the join screen's rows end above it (render/hud.js FOOT) */
 @media (max-height: 559px) {
   #ui .foot { bottom: 6px; padding: 4px 10px; font-size: 11px; line-height: 1.35; }
