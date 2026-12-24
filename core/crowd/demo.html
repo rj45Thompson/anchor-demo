@@ -3,7 +3,7 @@
 <style>html,body{margin:0;height:100%;background:#10151c;color:#dfe8ee;font:14px system-ui,sans-serif;overflow:hidden}canvas{display:block;width:100%;height:100%}
 #bar{position:fixed;left:10px;top:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;text-shadow:0 1px 2px #000}a{color:#9fd0ff;cursor:pointer;border-bottom:1px dotted #9fd0ff}</style></head>
 <body><canvas id="c"></canvas><div id="bar"><b>core/crowd</b><span id="info"></span>
-<span>foes: <a data-n="4">4</a> <a data-n="8">8</a> <a data-n="14">14</a></span><span><a id="mode">using the crowd (click: plain seek)</a></span><span>move the hero with the arrow keys or WASD; click moves the wall</span></div>
+<span>foes: <a data-n="4">4</a> <a data-n="8">8</a> <a data-n="14">14</a></span><span><a id="mode">using the crowd (click: plain seek)</a></span><span>move the hero with the arrow keys or WASD (it walks by itself when you do not)</span></div>
 <script type="module">
 import {Crowd} from './crowd.js';
 const cv = document.getElementById('c'), g = cv.getContext('2d'), info = document.getElementById('info');
