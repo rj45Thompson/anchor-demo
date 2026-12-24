@@ -9,7 +9,7 @@ const q = new URLSearchParams(location.search), kind = q.get('kind') || 'hillsid
 const st = createStage(document.getElementById('c')), { ren, scene, cam } = st;
 // a stand-in for a board in the middle so the composition can be judged
 const board = new T.Mesh(new T.BoxGeometry(7.3, 17.4, 1), new T.MeshStandardMaterial({ color: 0x3a2a70 })); board.position.set(0, 7, 0); scene.add(board);
-const world = q.get('old') ? null : createToyWorld(T, scene, { kind });
+const world = q.get('old') ? null : createToyWorld(T, scene, { kind, mood: +(q.get('mood') || 0) });
 function resize() { ren.setPixelRatio(1); ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = 32; cam.position.set(0, 7, Math.max(38, 17.4 / 2 / Math.tan(16 * Math.PI / 180) * 1.05, 7.3 / 2 / (Math.tan(16 * Math.PI / 180) * cam.aspect) * 1.05)); cam.lookAt(0, 7, 0); cam.updateProjectionMatrix(); world?.fit(cam); }
 addEventListener('resize', resize); resize();
 let t = 0, last = performance.now();
