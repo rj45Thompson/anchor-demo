@@ -40,28 +40,52 @@ const find = (root, name) => { let f = null; root.traverse((o) => { if (!f && o.
 export class FigureIK {
   constructor(THREE, root, ground, opts = {}) {
     this.T = THREE; this.root = root; this.ground = ground; this.enabled = true; this.applied = 0;
-    this.legs = ['Left', 'Right'].map((s) => ({upper: find(root, s + 'UpLeg'), lower: find(root, s + 'Leg'), foot: find(root, s + 'Foot')}));
+    this.legs = ['Left', 'Right'].map((s) => ({upper: find(root, s + 'UpLeg'), lower: find(root, s + 'Leg'), foot: find(root, s + 'Foot'), toe: find(root, s + 'ToeBase')}));
     if (this.legs.some((l) => !l.upper || !l.lower || !l.foot)) throw new Error('FigureIK: needs UpLeg, Leg and Foot bones');
-    this.biped = new Biped({ankle: opts.ankle ?? 0.09 * (opts.scale ?? 1), ...opts});
-    this.tilt = opts.tilt ?? 0.8; this.stats = {slide: 0, planted: 0};
-    this._v = new THREE.Vector3(); this._prevAnkle = [null, null];
+    // measure this rig's foot in the pose it has now (stand it on its floor, T-pose or idle, before creating this): ankle height above the floor, and
+    // how far ahead of the ankle the ball of the foot and the toe tip are on the floor
+    root.updateMatrixWorld(true);
+    const wp = (b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld), floor = wp(root).y, l0 = this.legs[0], A = wp(l0.foot), B = l0.toe ? wp(l0.toe) : null;
+    let toeEnd = null; root.traverse((o) => { if (!toeEnd && o.name && /LeftToe_?End$/.test(o.name)) toeEnd = o; });
+    const T = toeEnd ? wp(toeEnd) : null, hz = (P) => Math.hypot(P.x - A.x, P.z - A.z);
+    const measured = {ankle: A.y - floor, ...(B && {ball: hz(B)}), ...(T && {toe: hz(T)})};
+    this.measured = measured;
+    this.toeEnd = ['Left', 'Right'].map((side) => { let f = null; root.traverse((o) => { if (!f && o.name && new RegExp(side + 'Toe_?End$').test(o.name)) f = o; }); return f; });
+    // the angle of the foot (ankle to ball) and of the toe (ball to tip) against the floor in this pose; a planted foot is set to these plus the pitch the ground asks for
+    this.footAngle0 = B ? Math.atan2(B.y - A.y, hz(B)) : 0; this.toeAngle0 = B && T ? Math.atan2(T.y - B.y, Math.hypot(T.x - B.x, T.z - B.z)) : 0;
+    this.biped = new Biped({scale: 1, ...measured, ...opts});
+    this.sole = opts.sole ?? 1;   // 0 turns the sole off (pitch and toe bend): ankles only
+    this._v = new THREE.Vector3(); this._u = new THREE.Vector3(); this._fwd = [[0, 1], [0, 1]];
+    this._q = new THREE.Quaternion(); this._w = new THREE.Quaternion(); this._par = new THREE.Quaternion(); this._sc = new THREE.Vector3(); this._tp = new THREE.Vector3(); this._ax = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0);
+  }
+  _rotate(bone, axis, angle) {   // turn a bone about a world axis through its own position
+    const q = this._q.setFromAxisAngle(axis, angle), w = this._w, par = this._par;
+    bone.matrixWorld.decompose(this._tp, w, this._sc); w.premultiply(q);
+    if (bone.parent) { bone.parent.matrixWorld.decompose(this._tp, par, this._sc); w.premultiply(par.invert()); }
+    bone.quaternion.copy(w); bone.updateWorldMatrix(false, true);
   }
   update(dt, floorY) {
-    const T = this.T, root = this.root, v = this._v;
+    const root = this.root, v = this._v, u = this._u;
     const feet = this.legs.map((l) => v.setFromMatrixPosition(l.foot.matrixWorld).toArray());
-    this.biped.update(dt, {left: feet[0], right: feet[1]}, floorY, this.ground);
+    // which way each foot points on the floor: from the ankle to the ball of the foot
+    this.legs.forEach((l, i) => { if (l.toe) { u.setFromMatrixPosition(l.toe.matrixWorld); const dx = u.x - feet[i][0], dz = u.z - feet[i][2]; if (Math.hypot(dx, dz) > 1e-4) { this._fwd[i][0] = dx; this._fwd[i][1] = dz; } } });
+    const hips = this.legs.map((l) => v.setFromMatrixPosition(l.upper.matrixWorld).toArray()), reach = this.legs.map((l) => { const h = u.setFromMatrixPosition(l.upper.matrixWorld), k = v.setFromMatrixPosition(l.lower.matrixWorld), f = new this.T.Vector3().setFromMatrixPosition(l.foot.matrixWorld); return h.distanceTo(k) + k.distanceTo(f); });
+    this.biped.update(dt, {left: feet[0], right: feet[1]}, floorY, this.ground, {left: this._fwd[0], right: this._fwd[1]}, {left: hips[0], right: hips[1]}, {left: reach[0], right: reach[1]});
     if (!this.enabled) return this;
     this.applied = this.biped.drop; root.position.y = floorY + this.applied; root.updateMatrixWorld(true);   // the game sets root.position.y = floorY each frame before the animation; the hip drop goes on top
     const planters = [this.biped.left, this.biped.right];
     this.legs.forEach((l, i) => {
       const knee = v.setFromMatrixPosition(l.lower.matrixWorld).toArray();
-      aimTwoBone(T, l.upper, l.lower, l.foot, planters[i].target, knee);   // the animated knee is the pole: the knee keeps bending the way the animation bent it
-      if (this.tilt && planters[i].w > 0.05) {   // the foot follows the slope under it
-        const n = planters[i].normal(this.ground, planters[i].target[0], planters[i].target[2]), q = this._q || (this._q = new T.Quaternion()), qi = this._qi || (this._qi = new T.Quaternion()), up = this._up || (this._up = new T.Vector3(0, 1, 0)), nv = this._nv || (this._nv = new T.Vector3());
-        q.setFromUnitVectors(up, nv.set(n[0], n[1], n[2])); q.slerp(qi.identity(), 1 - this.tilt * planters[i].w);
-        const w = this._w || (this._w = new T.Quaternion()), par = this._par || (this._par = new T.Quaternion()), sc = this._sc || (this._sc = new T.Vector3()), tp = this._tp || (this._tp = new T.Vector3());
-        l.foot.matrixWorld.decompose(tp, w, sc); w.premultiply(q); l.foot.parent.matrixWorld.decompose(tp, par, sc);
-        l.foot.quaternion.copy(w.premultiply(par.invert())); l.foot.updateWorldMatrix(false, true);
+      aimTwoBone(this.T, l.upper, l.lower, l.foot, planters[i].target, knee);   // the animated knee is the pole: the knee keeps bending the way the animation bent it
+      if (this.sole && l.toe) {
+        const f = planters[i].fwd, ax = this._ax.set(f[1], 0, -f[0]).normalize();   // the sideways axis of the foot
+        const A = v.setFromMatrixPosition(l.foot.matrixWorld), B = u.setFromMatrixPosition(l.toe.matrixWorld);
+        const now = Math.atan2(B.y - A.y, Math.hypot(B.x - A.x, B.z - A.z));
+        this._rotate(l.foot, ax, -(this.footAngle0 + planters[i].pitch - now));          // the sole lies on the ground line: parallel to it, whatever the animation was doing with the foot
+        if (this.toeEnd[i]) {
+          const B2 = u.setFromMatrixPosition(l.toe.matrixWorld), T = v.setFromMatrixPosition(this.toeEnd[i].matrixWorld), nowT = Math.atan2(T.y - B2.y, Math.hypot(T.x - B2.x, T.z - B2.z));
+          this._rotate(l.toe, ax, -(this.toeAngle0 + planters[i].pitch + planters[i].toe - nowT));   // and the toe bends up or down so its tip follows the edge
+        }
       }
     });
     return this;
