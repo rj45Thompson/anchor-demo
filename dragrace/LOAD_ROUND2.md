@@ -68,6 +68,12 @@ files by bytes 6 (PerformanceObserver on the page's own requests, 4.3 MB expecte
 between them), car 1, rival sims 1 (the worker's real finish), warm-up of the staged picture 16 (each warm step, then the GPU's compile). It never goes back (the number is a running max), a started step
 creeps on its own at its expected pace (linear to 80 %, then slower, never past 95 % of itself) so it keeps moving whenever the page is free to draw, and 100 is drawn once, right before the screen closes:
 START works from there. The arcade shows the same screen: its overlay (`arcade/overlay.js`) has no loader of its own, the game's page paints the number from its first frame (the hall's own "Loading..." is the hall's, not a game's).
-Measured at 9 Mbit/s + CPU x4, night look, phone sideways / upright: number history 1 % to 100 % in 30 / 26 changes, never backwards, 100 % at INRUN +0.5 s; the longest time it stood still:
-2.0 s sideways, 4.2 s upright (one shader-build step blocks the page; a build cannot be yielded inside). Day look sideways 4.7 s on a busy PC. The 1-second rule is NOT met: next cut is to split
-the first warm step (the post chain's first render) and the road / car material builds.
+The number and the bar are moved by the compositor (a transform transition on a column of 0-100 % and on the bar), not by the page's script: a shader build blocks the page for seconds and a transition already
+started goes on drawing during it. Each real step re-aims it, 5 s of the truth's own pace ahead (never past 99, never backwards). Measured from the compositor's own frames at 9 Mbit/s + CPU x4: the longest the
+number and bar stood still was 0.56 s (night, sideways), 1.4 s (night, upright), 1.8 s (day, both; the day look has no still behind the number, the first seconds count) - before: 2.0 s / 4.2 s / 4.7 s. Never backwards, 100 % arrives with INRUN.
+The 1 s rule is met sideways at night and missed by 0.4 - 0.8 s elsewhere; next: split the first warm step (4 - 5 s at CPU x4 on a busy PC, and NOT the bloom: with the bloom node removed it is the same).
+
+## 8. Visible upgrades (RJ 12-24)
+`dragrace/upgrade_marks.js`, added to the car's group in `startDrag` (app.js) from the car's bounds, with rays onto its body for the hood and the rear deck: engine 1-3 a hood scoop, two stacks, a chrome blower;
+turbo 1-2 a blue-lit ring at the scoop; weight 1-3 carbon patches (hood, then the roof); nitrous 1-2 blue bottles on the rear deck; tyres 1-3 an orange ring of light on each wheel. Pictures: scratchpad marksshot.mjs
+(`mk_*_{staged,side,mid}.png`). First version: rings and bottles read clearly, the hood marks are small from the strip's cameras.

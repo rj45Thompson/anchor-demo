@@ -32,7 +32,8 @@ import * as AI from './ai_driver.js';
 import { lotCars, leadsFor, compareHTML, priceVsPace } from './sale.js';
 import { loadingShow, loadingDone } from './loading.js';
 import { dragOnly, pickCar, CLEAN_CARS, STORY_RIVALS } from './drag_only.js';                           // ?drag=only: the strip alone (dragrace/)
-import * as Garage from '../dragrace/garage.js';                                                   // the drag race's cars, upgrades and pay (dragrace/)
+import * as Garage from '../dragrace/garage.js';
+import { addUpgradeMarks } from '../dragrace/upgrade_marks.js';                                                   // the drag race's cars, upgrades and pay (dragrace/)
 import { createGarage } from '../dragrace/garage_ui.js';
 import { initTouch } from '../dragrace/touch.js';
 import { showLoadFail, hideLoadFail, gfxNotice, hideGfx } from '../dragrace/strip.js';
@@ -1961,6 +1962,10 @@ async function startDragRun(entry, o = {}) {
   const car = entry.sim ? await simBody(entry.name, carJson) : await buildCar(entry);
   trackView.scene.add(car.group);
   car.group.matrixAutoUpdate = false;
+  if (garaged) {   // 12-24: what the upgrades look like on the car (dragrace/upgrade_marks.js)
+    const wp = carJson.wheels.map((x) => { const b = x.bone_location.value; return { x: b[0] / 100, y: b[2] / 100, z: b[1] / 100, r: x.setup.wheel_radius.value / 100 }; });
+    addUpgradeMarks(THREE, car.group, carJson.bounds_cm.value, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name), wp);
+  }
   mark('drag: car body and files'); LPs('car', 1);
   const strip = Drag.flatStrip(TRACK.surface_friction.road);                // the template road's READ grip
   const stage = Replay.stagePoint(carJson, DRAG_LANE_Y_CM);           // the nose on the line, in the left lane (drag_replay.js: a claim's check stages it the same way)
