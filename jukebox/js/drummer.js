@@ -94,11 +94,15 @@ export function createDrummer(member, kit) {
         const toward = goal.clone().sub(at(arm.upper)).setY(0).normalize();
         const pitch = -0.5 + 0.95 * h.lift;
         const dir = toward.multiplyScalar(Math.cos(pitch)).addScaledVector(up, Math.sin(pitch));
-        const wrist = goal.clone().addScaledVector(dir, -(STICK * 2 / 3 + FIST));
+        // the hand is bent up at the wrist against the stick (knuckles higher than the stick's line), so the thick end comes out under the heel
+        // of the hand instead of running along the forearm
+        const handDir = dir.clone().addScaledVector(up, 0.6).normalize();
+        const fistAt = goal.clone().addScaledVector(dir, -STICK * 2 / 3);
+        const wrist = fistAt.clone().addScaledVector(handDir, -FIST);
         const pole = new THREE.Vector3(0, -0.7, 0).addScaledVector(right, i ? 0.8 : -0.8).addScaledVector(forward, -0.4);
         reach(arm.upper, arm.lower, arm.hand, wrist, pole);
-        grips[i].orient(dir, new THREE.Vector3(0, -1, 0));
-        grips[i].curl(0.95, 0.5);
+        grips[i].orient(handDir, new THREE.Vector3(0, -1, 0));
+        grips[i].curl(1.1, 0.6);
         const fist = grips[i].fist();
         sticks[i].position.copy(fist).addScaledVector(dir, -STICK / 3);
         sticks[i].quaternion.setFromUnitVectors(up, dir);

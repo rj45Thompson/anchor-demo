@@ -21,12 +21,26 @@ function frame(neck, face) {
   return new THREE.Matrix4().makeBasis(x, new THREE.Vector3().crossVectors(z, x), z);
 }
 
+// A rotation that lifts a neck (pointing along `neck` from `pivot`) to rise `elev` radians above the horizon, keeping the way it points sideways.
+const UP = new THREE.Vector3(0, 1, 0);
+function lifted(pivot, neck, elev) {
+  const n = neck.clone().normalize(), h = new THREE.Vector3(n.x, 0, n.z);
+  if (h.lengthSq() < 1e-6) return new THREE.Matrix4();
+  h.normalize();
+  const axis = new THREE.Vector3().crossVectors(h, UP).normalize();
+  const turn = new THREE.Matrix4().makeRotationAxis(axis, elev - Math.asin(THREE.MathUtils.clamp(n.y, -1, 1)));
+  return new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z).multiply(turn).multiply(new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z));
+}
+const NECK_RISE = 0.44;   // about 25 degrees up and out
+
 // `donor` is a fitted, animated character holding an instrument as a separate mesh; `player` one holding nothing.
 export function createHeldCopy(donor, player, { tint = 0x6fa8ff } = {}) {
   let held = null;
   donor.model.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) held = o; });
   if (!held) throw new Error("the donor holds no instrument");
   donor.holder.updateMatrixWorld(true);
+  held.matrixAutoUpdate = false; held.updateMatrix();
+  const heldLocal = held.matrix.clone();
 
   // the grip, in the instrument's own coordinates, averaged over the donor's loop
   const hands = [bone(donor.model, "Left"), bone(donor.model, "Right")];
@@ -78,10 +92,16 @@ export function createHeldCopy(donor, player, { tint = 0x6fa8ff } = {}) {
       const offset = grip[1].clone().multiplyScalar(scale).applyMatrix4(turn);
       const where = r.clone().sub(offset).addScaledVector(forward, -0.02);
       copy.matrix.copy(turn).scale(new THREE.Vector3(scale, scale, scale)).setPosition(where);
+      copy.matrix.premultiply(lifted(r, l.clone().sub(r), NECK_RISE));
       copy.matrixWorldNeedsUpdate = true;
     },
     // where the two grips are on the donor's own instrument and on the copy, in the world, and which way each one faces (for holdInstrument)
     donorGrip() {
+      // the guitar hangs with its neck rising out to the player's left, about 25 degrees (the loop has it pointing at the floor)
+      held.matrix.copy(heldLocal); held.updateWorldMatrix(true, false);
+      const a0 = grip.map((g) => g.clone().applyMatrix4(held.matrixWorld));
+      const adj = lifted(a0[1], a0[0].clone().sub(a0[1]), NECK_RISE);
+      held.matrix.copy(held.parent.matrixWorld.clone().invert().multiply(adj).multiply(held.parent.matrixWorld).multiply(heldLocal));
       held.updateWorldMatrix(true, false);
       return { anchors: grip.map((g) => g.clone().applyMatrix4(held.matrixWorld)), face: face.clone().transformDirection(held.matrixWorld) };
     },
@@ -109,6 +129,7 @@ export function holdInstrument(body, grip) {
   return {
     update() {
       const { anchors, face } = grip();
+      anchors[1].addScaledVector(face.clone().normalize(), 0.07);   // the strumming hand lies in front of the strings, not behind the body
       anchors[0].lerp(anchors[1], 0.2);   // the fretting hand sits a few frets in from the nut, not at the very end of the neck
       const fz = face.clone().normalize();
       const perp = (v) => v.clone().addScaledVector(fz, -v.dot(fz)).normalize();

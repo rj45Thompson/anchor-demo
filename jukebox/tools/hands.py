@@ -53,12 +53,12 @@ with sync_playwright() as p:
             except Exception: pass
         for part in PARTS:
             tiles = []
-            for view in ('front', 'side'):
+            for view in ('front', 'side', 'top'):
                 for k in range(3):
                     dist = 1.1 if part != 'drums' else 1.4
                     pg.evaluate(AIM, [part, view, T0 + 0.28 * k, dist]); pg.wait_for_timeout(900)
                     f = OUTF / f'{part}-{view}-{k}.png'; pg.screenshot(path=str(f)); tiles.append(Image.open(f).convert('RGB').resize((427, 320)))
-            sheet = Image.new('RGB', (427 * 3, 640))
+            sheet = Image.new('RGB', (427 * 3, 960))
             for i, t in enumerate(tiles): sheet.paste(t, ((i % 3) * 427, (i // 3) * 320))
             sheet.save(OUTF / f'hands-{part}.jpg', quality=82); print(FLIP, part, 'ok')
         pg.close()

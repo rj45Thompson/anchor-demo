@@ -84,13 +84,13 @@ export function createKeyist(source, body, height) {
         const up = 0.07 * Math.abs(Math.sin((beat + i * 0.5) * Math.PI));
         // the wrists level just above the front edge, the fingertips reaching the middle of the keys; the hands walk along them
         const along = (side * 0.21 + run) * L;
-        const top = mid.clone().addScaledVector(thick, 0.07 + up);
+        const top = mid.clone().addScaledVector(thick, 0.045 + up);
         const goal = holder.localToWorld(top.addScaledVector(keyAxis, along).addScaledVector(depth, -D * 0.45));
         const pole = new THREE.Vector3(side * 0.8, -0.6, -0.5).applyQuaternion(turn);
         reach(arm.upper, arm.lower, arm.hand, goal, pole);
         // palms down, wrists level just above the front edge, the fingers curved with their tips on the keys
-        grips[i].orient(new THREE.Vector3(depth.x, -0.12, depth.z).applyQuaternion(turn), new THREE.Vector3(0, -1, 0));
-        grips[i].curl(0.32, 0.2);
+        grips[i].orient(new THREE.Vector3(depth.x, -0.2, depth.z).applyQuaternion(turn), new THREE.Vector3(0, -1, 0));
+        grips[i].curl(0.45, 0.25);
         miss[i] = arm.hand.getWorldPosition(new THREE.Vector3()).distanceTo(goal);
       });
     },
