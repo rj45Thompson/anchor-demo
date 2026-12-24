@@ -62,7 +62,7 @@ export function createKeyist(source, body, height) {
   root.scale.setScalar((height * 0.88) / where(top).y);   // a little shorter than the others: the keys are at the belt and the arms must reach them
   holder.updateMatrixWorld(true);
   const h = where(hips);
-  { const front = mid.clone().addScaledVector(depth, -D / 2 - 0.04); root.position.set(front.x - h.x, 0, front.z - h.z); }
+  { const front = mid.clone().addScaledVector(depth, -D / 2 - 0.14); root.position.set(front.x - h.x, 0, front.z - h.z); }
   holder.updateMatrixWorld(true);
   for (const o of rest) o.visible = false;
 
