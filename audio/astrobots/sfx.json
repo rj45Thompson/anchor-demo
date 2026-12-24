@@ -1,0 +1,92 @@
+{
+ "events": {
+  "hop_out": {
+   "files": [
+    "hop_out-1.mp3",
+    "hop_out-2.mp3",
+    "hop_out-3.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.05,
+   "max": 4
+  },
+  "chirp": {
+   "files": [
+    "chirp-1.mp3",
+    "chirp-2.mp3",
+    "chirp-3.mp3",
+    "chirp-4.mp3",
+    "chirp-5.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0.08,
+   "max": 3
+  },
+  "pick_hit": {
+   "files": [
+    "pick_hit-1.mp3",
+    "pick_hit-2.mp3",
+    "pick_hit-3.mp3",
+    "pick_hit-4.mp3"
+   ],
+   "gain": 0.3,
+   "pitch": 0.06,
+   "max": 4
+  },
+  "got_gem": {
+   "files": [
+    "got_gem-1.mp3",
+    "got_gem-2.mp3",
+    "got_gem-3.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.05,
+   "max": 3
+  },
+  "hand_over": {
+   "files": [
+    "hand_over-1.mp3",
+    "hand_over-2.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.05,
+   "max": 2
+  },
+  "boing": {
+   "files": [
+    "boing-1.mp3",
+    "boing-2.mp3"
+   ],
+   "gain": 0.4,
+   "pitch": 0.05,
+   "max": 3
+  },
+  "harvester_down": {
+   "files": [
+    "harvester_down-1.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.05,
+   "max": 1
+  },
+  "harvester_loop": {
+   "files": [
+    "harvester_loop-1.mp3"
+   ],
+   "gain": 0.25,
+   "pitch": 0.05,
+   "max": 1,
+   "loop": true,
+   "bus": "amb"
+  },
+  "harvester_alarm": {
+   "files": [
+    "harvester_alarm-1.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.05,
+   "max": 1
+  }
+ },
+ "trimDb": 0
+}
