@@ -339,7 +339,7 @@ export class MonsterView {
         const b = this.b[k];
         if (!b || this.cutBones.includes(b)) continue;
         b.getWorldPosition(p);
-        world.push(p.x, p.z, 0.07 * this.size, nudge);
+        world.push(p.x, p.z, 0.1 * this.size, nudge);
         if (nudge.x < x0) x0 = nudge.x; if (nudge.x > x1) x1 = nudge.x;
         if (nudge.z < z0) z0 = nudge.z; if (nudge.z > z1) z1 = nudge.z;
       }
@@ -363,6 +363,10 @@ export class MonsterView {
       if (min - depth > back) back = min - depth;
     }
     if (back > 0) { this.root.position.x += ax * back; this.root.position.z += az * back; this.root.updateMatrixWorld(true); }
+    // the floor: no joint below it (a lying sleeper's legs, a small one that sinks while it comes out)
+    let low = 1e9;
+    for (const k of HOLD) { const b = this.b[k]; if (!b || this.cutBones.includes(b)) continue; b.getWorldPosition(p); if (p.y < low) low = p.y; }
+    if (low < 0.03) this.root.position.y += 0.03 - low;
   }
 
   // the same for one that has gone to physics: every point of it
@@ -371,9 +375,10 @@ export class MonsterView {
     let moved = false;
     for (let i = 0; i < x.length; i += 3) {
       p.set(x[i], x[i + 1], x[i + 2]); q.set(px[i], px[i + 1], px[i + 2]);
-      world.push(p.x, p.z, 0.08 * this.size, nudge);
+      world.push(p.x, p.z, 0.13 * this.size, nudge);
       if (nudge.x || nudge.z) { p.x += nudge.x; p.z += nudge.z; q.x = p.x; q.z = p.z; moved = true; }
       if (p.y > 2.85) { p.y = 2.85; q.y = 2.85; moved = true; }
+      if (p.y < 0.03) { p.y = 0.03; q.y = 0.03; moved = true; }   // never through the floor
       if (clearOfLens(p, q, camera, LENS)) moved = true;
       x[i] = p.x; x[i + 1] = p.y; x[i + 2] = p.z; px[i] = q.x; px[i + 1] = q.y; px[i + 2] = q.z;
     }
