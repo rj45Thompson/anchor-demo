@@ -70,20 +70,23 @@ export async function dressParty({T, V, live, floor, high, HALL: H, place, loadO
   deckText.rotation.x = -Math.PI / 2; deckText.position.set(0, 0.225, 0.4); deckText.renderOrder = 3; live.add(deckText);
   // a warm lamp beside each cabinet: a post, a bulb and a soft glow
   const bulbM = new T.MeshBasicMaterial({color: 0xff9a2a, toneMapped: false}), post = wood(0x5a3a1c);
-  for (const s of [...PLACED, ...MACHINES]) { const sd = Math.sign(s.x) || 1, d = s.cab.machine ? 1.3 : 1.25 + (s.h > 4 ? 1.5 : 0), x = s.x + Math.cos(s.yaw) * sd * d, z = s.z - Math.sin(s.yaw) * sd * d;
+  for (const s of [...PLACED, ...MACHINES]) { if (s.table) continue; const sd = Math.sign(s.x) || 1, d = s.cab.machine ? 1.3 : 1.25 + (s.h > 4 ? 1.5 : 0), x = s.x + Math.cos(s.yaw) * sd * d, z = s.z - Math.sin(s.yaw) * sd * d;
     const p = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 2.4, 6), post); p.position.set(x, 1.4, z); const b = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), bulbM); b.position.set(x, 2.7, z);
 st.add(p, b); }
   mergeStatic(T, st, [st]);
-  // the four sprouts beside the arch, waving
+  // two sprouts beside the arch, waving; the red and the blue one play air hockey at the long sides of the table (up to four can play: you take the end)
+  const table = PLACED.find((s) => s.table);
   const sp = [];
   // the sprouts are rigged, but four skeletons cost a phone too much: each is baked to its rest pose as plain meshes and cheers by hopping and swaying
   const hops = [];
   SPROUTS.forEach((n, i) => loadOnce(new URL('../party/shared/models/lo/' + n + '.glb', import.meta.url).href).then((got) => {
     got.scene.updateMatrixWorld(true); const o = new T.Group();
     got.scene.traverse((m) => { if (!m.isMesh) return; const q = new T.Mesh(m.geometry, m.material); q.applyMatrix4(m.matrixWorld); o.add(q); });
-    const b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), k = 1.7 / (sz.y || 1), w = new T.Group(), sd = i < 2 ? -1 : 1;
+    const b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), at = table && i < 2, k = (at ? 1.35 : 1.7) / (sz.y || 1), w = new T.Group(), sd = i < 2 ? -1 : 1;
     o.scale.setScalar(k); o.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k); w.add(o);
-    w.position.set(sd * (1.9 + (i % 2) * 1.25), 0.2, -3.7 + (i % 2) * 0.3); w.rotation.y = sd * -0.25; w.userData = {k: i, y: 0.2}; live.add(w); hops.push(w);
+    w.position.set(sd * (1.9 + (i % 2) * 1.25), 0.2, -3.7 + (i % 2) * 0.3); w.rotation.y = sd * -0.25;
+    if (at) { const q = i ? 1 : -1, c = Math.cos(table.yaw), n = Math.sin(table.yaw), u = q * 1.36, v = -0.1; w.position.set(table.x + u * c + v * n, 0.2, table.z - u * n + v * c); w.rotation.y = table.yaw - q * 1.15; }
+    w.userData = {k: i, y: 0.2}; live.add(w); hops.push(w);
   }).catch((e) => console.error('sprout', n, e)));
   let last = 0;
   let fr = 0;   // phone speed: the sea moves every third frame and the crowd every second, the room costs no more than the hall

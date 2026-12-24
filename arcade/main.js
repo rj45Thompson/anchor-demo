@@ -147,8 +147,8 @@ function start() {
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(GAME + '?play')), 260);
     } else if (coarse) { leaving = true;
       // the game's page comes back to this entry with Back (play.html), so it names the machine to stand at
-      try { sessionStorage.setItem('arcade.from', s.cab.id); const u = new URLSearchParams(location.search); u.set('at', s === front ? 'featured' : s.cab.id); history.replaceState(null, '', location.pathname + '?' + u); } catch (e) { /* a private window: the game's page replaces itself instead */ }
-      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (PARTY ? 'party' : CAMERA ? 'camera' : ROOM) : s === front ? '&room=front' : ''))); }
+      try { sessionStorage.setItem('arcade.from', s.cab.id); const u = new URLSearchParams(location.search); u.set('at', s === front ? 'featured' : s.at || s.cab.id); history.replaceState(null, '', location.pathname + '?' + u); } catch (e) { /* a private window: the game's page replaces itself instead */ }
+      location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (PARTY ? 'party' : CAMERA ? 'camera' : ROOM) : s === front ? '&room=front' : s.at ? '&room=' + s.at : ''))); }
     else game.open(s.cab);
   }
   function goCabinet(s) { if (s.cab.poster) { poster(true); return; } if (s.cab.board && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
@@ -184,6 +184,7 @@ function start() {
     quake: 'the 1996 shooter', quakeroom: 'the 1996 shooter, in a stone room of its own', cameraroom: 'whomp hollow and grab night: your hands are the controller', partyroom: 'the beach festival: party games, air hockey, wobble tower, rim riot, ring roll, saltwater slam', puzzleroom: 'bright, cute block and gem puzzles with rivals', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'stack the stones to 2048'};
   const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
   for (const s of [...DOORS, ...PLACED, ...MACHINES].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
+    if (s.twin) continue;   // the hall's second air hockey table is the same game
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
     if (ROOM === 'hall' && s.cab.machine) PITCH[s.cab.id] = s.cab.about;
     if (ROOM === 'hall' && PITCH[s.cab.id]) { const d = document.createElement('small'); d.textContent = PITCH[s.cab.id]; el.appendChild(d); }
@@ -315,12 +316,12 @@ function start() {
 
   /* ---------------- in ---------------- */
   const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], quake: ['★ QUAKE', 'THE 1996 SHOOTER'], school: ['MAD SCIENTIST LAB ▶', 'FOR WORLD DOMINATION'], arcade: ['◀ ARCADE', 'BACK TO THE HALL'], quakeroom: ['QUAKE ROOM ▶', 'ONE GREAT CABINET'], puzzleroom: ['PUZZLE ROOM ▶', 'CUTE BRAIN GAMES'], cameraroom: ['CAMERA ROOM ▶', 'YOUR HANDS ARE THE CONTROLLER'], partyroom: ['PARTY ROOM ▶', 'THE BEACH FESTIVAL'], partygames: ['★ PARTY GAMES', 'MINIGAMES FOR UP TO 4'], airhockey: ['★ AIR HOCKEY', 'UP TO 4, BOTS FILL IN'], volley: ['★ SALTWATER SLAM', 'BEACH VOLLEYBALL'], wobbletower: ['★ WOBBLE TOWER', 'STACK IT, DO NOT TIP IT'], hurdle: ['★ HURDLE', 'PARTY MINIGAME'], coinrain: ['★ COIN RAIN', 'PARTY MINIGAME'], segaroom: ['DREAMCAST ROOM ▶', 'PRIVATE'], ringroll: ['★ RING ROLL', 'CAMERA SKEE-BALL'], whomp: ['★ WHOMP HOLLOW', 'WHACK WITH YOUR HANDS'], grabnight: ['★ GRAB NIGHT', 'CLAW MACHINE NIGHT'], rimriot: ['★ RIM RIOT', 'CAMERA BASKETBALL'], popstack: ['★ POP STACK', 'SWAP BLOCKS, CHAIN THEM'], gembrawl: ['★ GEM BRAWL', 'DROP GEMS, CAST SPELLS'], wordwheel: ['★ WORD WHEEL', 'SWIPE LETTERS, BEAT RIVALS']};
-  for (const s of MACHINES) sub[s.cab.id] = [s.cab.title, s.cab.sub];
+  for (const s of MACHINES) if (!s.table) sub[s.cab.id] = [s.cab.title, s.cab.sub];
   labels = [...(front && front !== boss ? [front] : []), boss, ...(ROOM === 'puzzle' ? PLACED.filter((p) => p !== boss) : []), ...DOORS, ...MACHINES].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: PARTY && s === boss ? s.h * 0.8 : s.h + (s.cab.door ? 0.7 : 0.12)}; });
   // a phone's cabinets carry their names as plates: painted on the machine they are a few pixels tall there
   if (coarse && ROOM === 'hall') for (const s of PLACED) if (s !== boss && s !== front) { const el = document.createElement('div'); el.className = 'hlabel name'; el.textContent = s.cab.title; el.dataset.cab = s.cab.id; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); labels.push({s, el, name: true, y: s.h + 0.08}); }
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #hubGames, #grTab')];
-  const at = want === 'featured' ? null : SPOTS.find((s) => s.cab.id === want);   // back from the featured game: before its cabinet, as on arrival
+  const at = want === 'featured' ? null : SPOTS.find((s) => (s.at || s.cab.id) === want);   // back from the featured game: before its cabinet, as on arrival
   if (!profile.made) {   // a guest: a cute name unless this device already has one, kept on this device only
     const had = save.data.name && !/^Hunter\d{3}$/.test(save.data.name) ? save.data.name : '';
     $('#lName').value = had || guestName();

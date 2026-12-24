@@ -378,6 +378,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       fitStep(a, dt, !!a && !CAMERA && ROOM === 'hall' && Math.hypot(a.x - START.x, a.z - START.z) < 0.6 && up > 0.5 && !focus.k && shot.k < 0.05 && !push.s);
       const w = s ? sm((3.4 - sd) / 2.6) * 0.88 : 0;
       if (w) { const fe = [s.x - (px - s.x) * 0.35, s.h * 0.92 + 0.75 * up, s.front.z + 3.5 + 2.7 * up], fl = [s.x + (px - s.x) * 0.12, s.h * (0.62 - 0.12 * up), s.z];
+        if (s.table && ROOM === 'hall') fe[0] = fl[0] = s.x + (px - s.x) * 0.45;   // the air hockey table and the player beside it, both in an upright picture
         // the featured cabinet is the first thing a visitor sees: whole, large, the player before it, from far enough back that nothing is distorted
         if (s.cab.id === FEATURED_ID) { fe.splice(0, 3, s.x + (px - s.x) * 0.3, 3.1 - 0.3 * up, s.z + 9.8 + 0.9 * up); fl.splice(0, 3, s.x + (px - s.x) * 0.3, 2.1 - 0.5 * up, s.z); cam.fov = lp(cam.fov, 42 - 2 * up, w);
           fe[0] += (px - fe[0]) * 0.55 * pull; fl[0] += (px - fl[0]) * 0.55 * pull; fe[2] += 3.2 * pull; cam.fov += 9 * pull * w; }   // the START picture's give for a wide hero (fitStep)

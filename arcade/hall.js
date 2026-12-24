@@ -12,8 +12,8 @@ import {PUZZLE_NEON, PASTEL, BEACH, CAMERA_POSTERS, dressPuzzle, PIECES as PUZZL
 export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
 // the props: model, height, place, turn. Only arcade machines; they stand against the walls, outside where players walk
 export const PROPS = SMALL ? [] : [   // the school is a classroom, not a games floor: no claw machines
-  // the side walls in front of the last machines, and two hockey tables on the open front floor
-  ...[-1, 1].flatMap((s) => [['pinball', 2.5, s * (HALL.x - 1.5), 11.6, s < 0 ? Math.PI : 0], ['pinball', 2.5, s * (HALL.x - 1.5), 14, s < 0 ? Math.PI : 0], ['hockey', 2.4, s * 15, 9.4, -s * 0.2]]),
+  // the side walls in front of the last machines (the two air hockey tables are played: places.js TABLES)
+  ...[-1, 1].flatMap((s) => [['pinball', 2.5, s * (HALL.x - 1.5), 11.6, s < 0 ? Math.PI : 0], ['pinball', 2.5, s * (HALL.x - 1.5), 14, s < 0 ? Math.PI : 0]]),
 ];
 
 // one download and one parse a file, with the game's own loader (meshopt); no import of three here: node tests load lobby.js, which loads this

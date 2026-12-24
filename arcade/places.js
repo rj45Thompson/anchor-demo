@@ -61,6 +61,11 @@ const wingSlots = Math.max(0, Math.floor((6.5 - 0.8 - WING_Z) / WING_STEP) + 1);
 export const sideCap = () => BACK.length + wingSlots;
 const CORNER = [{x: -8.05, z: 7.1, yaw: 1.45}];
 
+// AIR HOCKEY is a table, not a cabinet (RJ 12-24): the hall's CC0 model at playing size, w x l metres, top at th, its sign's upper edge at h.
+// You stand at the near end; off: that far to the side of the middle, so on the open floor the player does not hide the table. table: machines.js builds it, walkRound goes round its real rectangle
+export const TABLE = {w: 1.9, l: 3.1, th: 1.25, h: 2.75};
+const tableAt = (cab, x, z, yaw, off = 0) => { const d = TABLE.l / 2 + (off ? 0.2 : 0.65); return {cab, table: true, x, z, yaw, h: TABLE.h, r: TABLE.w / 2, front: {x: +(x + Math.sin(yaw) * d + Math.cos(yaw) * off).toFixed(2), z: +(z + Math.cos(yaw) * d - Math.sin(yaw) * off).toFixed(2)}}; };
+
 const PUZZLE_GAP = 4.6;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'quake' ? QUAKE_ROOM : ROOM === 'puzzle' ? (PARTY ? PARTY_ROOM : CAMERA ? CAMERA_ROOM : PUZZLE_ROOM) : HALL_LIST, bossId = FEATURED_ID) {
@@ -93,8 +98,8 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : ROOM === 'qua
     return {cab, ...p, h, front: {x: +(p.x + Math.sin(p.yaw) * d + Math.cos(p.yaw) * k).toFixed(2), z: +Math.max(WALK.z0, p.z + Math.cos(p.yaw) * d - Math.sin(p.yaw) * k).toFixed(2)}};
   };
   if (PARTY) {   // the Party Room (12-23): a half circle on a wooden deck, every machine turned to the player, Party Games 1.5x in the middle
-    const side = list.filter((c) => c !== boss), A = [-30, 30, -52, 52, -74, 74, -96, 96], R = 5.8, C = {x: 0, z: -1.0};
-    return [{...at(boss, {x: 0, z: -6.2, yaw: 0}, BOSS_H), also: {x: 0, z: -4.2}}, ...side.map((c, i) => { const a = A[i] * Math.PI / 180; return at(c, {x: +(R * Math.sin(a)).toFixed(2), z: +(C.z - R * Math.cos(a)).toFixed(2), yaw: +(-a).toFixed(3)}, CAB_H); })];
+    const side = list.filter((c) => c !== boss), A = [-32, 30, -60, 52, -82, 74, -104, 96], R = 5.8, C = {x: 0, z: -1.0};   // the table is wider than a cabinet: its side has more room
+    return [{...at(boss, {x: 0, z: -6.2, yaw: 0}, BOSS_H), also: {x: 0, z: -4.2}}, ...side.map((c, i) => { const a = A[i] * Math.PI / 180; if (c.id === 'airhockey') return tableAt(c, +(5.4 * Math.sin(a)).toFixed(2), +(C.z - 5.4 * Math.cos(a)).toFixed(2), +(-a).toFixed(3)); return at(c, {x: +(R * Math.sin(a)).toFixed(2), z: +(C.z - R * Math.cos(a)).toFixed(2), yaw: +(-a).toFixed(3)}, CAB_H); })];
   }
   // the Puzzle room: every cabinet the same size in one row along the back wall, space between them (no big middle machine)
   if (ROOM === 'puzzle') return list.map((c, i) => at(c, {x: +((i - (list.length - 1) / 2) * PUZZLE_GAP).toFixed(2), z: -4.5, yaw: 0}, CAB_H));
@@ -132,7 +137,9 @@ export const DOORS = QUAKE_DOOR ? [DOOR, QUAKE_DOOR, PUZZLE_DOOR, CAMERA_DOOR, P
 // the working machines on the floor (play3d/list.js), each played from just in front of it
 // Hoops moved from the hall to the Party Room (12-23): a real hoop machine is a party thing
 const HOOPS_PARTY = {x: 8.4, z: 1.6, yaw: -1.2};
-export const MACHINES = (ROOM === 'hall' ? MACHINES3D.filter((c) => c.id !== 'hoops') : PARTY ? MACHINES3D.filter((c) => c.id === 'hoops').map((c) => ({...c, ...HOOPS_PARTY})) : []).map((c) => { const d = c.r + 0.6, a = c.yaw + (c.x < 0 ? 0.8 : -0.8); return {cab: c, x: c.x, z: c.z, yaw: c.yaw, h: c.h, r: c.r, front: {x: +(c.x + Math.sin(a) * d).toFixed(2), z: +(c.z + Math.cos(a) * d).toFixed(2)}}; });
+// the hall's two air hockey tables open the game too. at: the name a player comes back to (?at=airhockey is the Party Room's table)
+export const TABLES = ROOM === 'hall' ? [-1, 1].map((s, i) => ({...tableAt(CABINETS.find((c) => c.id === 'airhockey'), s * 15, 1.8, 0, -s * 1.4), at: 'hockeytable' + (i || ''), twin: i > 0})) : [];
+export const MACHINES = [...(ROOM === 'hall' ? MACHINES3D.filter((c) => c.id !== 'hoops') : PARTY ? MACHINES3D.filter((c) => c.id === 'hoops').map((c) => ({...c, ...HOOPS_PARTY})) : []).map((c) => { const d = c.r + 0.6, a = c.yaw + (c.x < 0 ? 0.8 : -0.8); return {cab: c, x: c.x, z: c.z, yaw: c.yaw, h: c.h, r: c.r, front: {x: +(c.x + Math.sin(a) * d).toFixed(2), z: +(c.z + Math.cos(a) * d).toFixed(2)}}; }), ...TABLES];
 // RJ 12-17 "Show the arcade where we want YOU (war poster) to put your game in the arcade": a poster on a stand, right of where you walk in
 export const POSTER = SMALL ? null : {cab: {id: 'poster', poster: true, title: 'THE POSTER', sub: 'PUT YOUR GAME IN THE ARCADE', released: ''}, x: 3.9, z: 1.6, yaw: -0.16, h: 3.0, r: 0.8, front: {x: 3.1, z: 2.85}};
 // RJ 12-19 (BURNDOWN 28d): the satire token machine, the Tripo model on the back wall; you walk up and feed it a bill (coins.js)
@@ -146,7 +153,11 @@ export const around = (s) => Math.atan2(s.x, 2 - s.z);
 
 export const inBlock = (x, z) => Math.abs(x) > halfAt(z) + 1e-9 || z < WALK.z0 - 1e-9 || z > WALK.z1 + 1e-9;
 export function walkRound(from, to) {
-  for (const m of POSTER ? [...MACHINES, POSTER, BOARD, COIN] : MACHINES) { const dx = to.x - m.x, dz = to.z - m.z, d = Math.hypot(dx, dz); if (d < m.r) to = d < 1e-6 ? {x: m.x, z: m.z + m.r} : {x: m.x + dx / d * m.r, z: m.z + dz / d * m.r}; }   // round a machine on the floor, never through it
+  for (const m of POSTER ? [...MACHINES, POSTER, BOARD, COIN] : MACHINES) { const dx = to.x - m.x, dz = to.z - m.z, d = Math.hypot(dx, dz);
+    if (m.table) {   // a long table: its rectangle and a body's half width, out over the nearest side
+      const c = Math.cos(m.yaw), s = Math.sin(m.yaw), u = dx * c - dz * s, v = dx * s + dz * c, hw = TABLE.w / 2 + 0.4, hl = TABLE.l / 2 + 0.4; if (Math.abs(u) >= hw || Math.abs(v) >= hl) continue;
+      const side = hw - Math.abs(u) < hl - Math.abs(v), nu = side ? (u < 0 ? -hw : hw) : u, nv = side ? v : (v < 0 ? -hl : hl); to = {x: m.x + nu * c + nv * s, z: m.z - nu * s + nv * c}; continue; }
+    if (d < m.r) to = d < 1e-6 ? {x: m.x, z: m.z + m.r} : {x: m.x + dx / d * m.r, z: m.z + dz / d * m.r}; }   // round a machine on the floor, never through it
   if (!inBlock(to.x, to.z)) return to;
   const z = clamp(to.z, WALK.z0, WALK.z1), h = halfAt(z); return {x: clamp(to.x, -h, h), z};
 }

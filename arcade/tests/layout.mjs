@@ -4,7 +4,7 @@ import {readFileSync, existsSync, statSync} from 'node:fs';
 import {CABINETS} from '../room.js';
 import {SCREENS} from '../cabinet.js';
 import {STREET} from '../../void-titan/server/lobby.js';
-import {streetCabinets, cabinetAt, walkRound, inBlock, zoneOf, ZONES, WALK, BOSS_ID, FEATURED_ID, START, HALL, DEPTH, WIDTH, DOOR, ROOM} from '../places.js';
+import {streetCabinets, cabinetAt, walkRound, inBlock, zoneOf, ZONES, WALK, BOSS_ID, FEATURED_ID, START, HALL, DEPTH, WIDTH, DOOR, ROOM, TABLES, TABLE, MACHINES} from '../places.js';
 import {SCHOOL, INTRO} from '../school.js';
 import {QUAKE_ROOM} from '../quakeroom.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
@@ -50,6 +50,12 @@ for (const goal of list.map((s) => ({...s.front, n: s.cab.id}))) {
   }
   ok(Math.hypot(goal.x - p.x, goal.z - p.z) < 0.3 && !inside, 'walk from the door to ' + goal.n + ' arrives in front of the machines');
 }
+// the two air hockey tables (RJ 12-24): you can stand at the end, are in reach there, walk round the whole table and never into it
+{ ok(TABLES.length === 2, 'two air hockey tables stand in the hall');
+  for (const m of TABLES) { ok(cabinetAt(m.front.x, m.front.z) === m && !inBlock(m.front.x, m.front.z), m.at + ': in reach from its near end');
+    ok([...list, ...MACHINES.filter((q) => q !== m)].every((q) => Math.hypot(q.x - m.x, q.z - m.z) > 3.4), m.at + ': stands clear of every other machine');
+    for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; let p = {x: m.x + Math.cos(a) * 4, z: Math.max(-4.6, Math.min(6.4, m.z + Math.sin(a) * 4))}, into = 0; for (let i = 0; i < 400; i++) { const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 1; p = walkRound(p, {x: p.x + dx / d * 0.1, z: p.z + dz / d * 0.1}); if (Math.abs(p.x - m.x) < TABLE.w / 2 + 0.3 && Math.abs(p.z - m.z) < TABLE.l / 2 + 0.3) into++; } ok(!into, m.at + ': nobody walks into the table from side ' + k); }
+    let p = {x: START.x, z: START.z}; for (let i = 0; i < 2500; i++) { const dx = m.front.x - p.x, dz = m.front.z - p.z, d = Math.hypot(dx, dz); if (d < 0.25) break; const k = Math.min(d, 6.5 / 60) / d; p = walkRound(p, {x: p.x + dx * k, z: p.z + dz * k}); } ok(Math.hypot(m.front.x - p.x, m.front.z - p.z) < 0.3, m.at + ': a straight walk from the door arrives'); } }
 // the school (RJ 12-15): the same horseshoe with the Blueprint machine up front, and a door each way
 ok(ROOM === 'hall', 'this check runs as the hall');
 const classroom = streetCabinets(SCHOOL, 'blueprint'), blue = classroom.find((s) => s.cab.id === 'blueprint');

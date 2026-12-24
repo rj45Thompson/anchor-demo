@@ -26,7 +26,7 @@ const EXTRA = [
   {id: 'bpasteroids', title: 'BLUEPRINT ASTEROIDS', url: '../blueprint/city/#asteroids', keepEsc: true},
 ];
 const c = (school ? SCHOOL : quake ? QUAKE_ROOM : puzzle ? PUZZLE_ROOM : camera ? CAMERA_ROOM : [...CABINETS, ...MACHINES3D, ...EXTRA]).find((x) => x.id === id);
-q.delete('g'); q.delete('room'); if (c && !EXTRA.includes(c)) q.set('at', room === 'front' ? 'featured' : c.id);   // front: the hall's featured cabinet, whose own room may be another
+q.delete('g'); q.delete('room'); if (c && !EXTRA.includes(c)) q.set('at', room === 'front' ? 'featured' : /^hockeytable1?$/.test(room || '') ? room : c.id);   // front: the hall's featured cabinet, whose own room may be another
 // back to the hall's own history entry when that is where we came from (a second entry per game made Back reload the hall once per game played)
 const back = () => {
   const url = (school ? '../school/?' : quake ? '../quake/?' : puzzle ? '../puzzle/?' : camera ? '../camera/?' : './?') + q; let from = null;
