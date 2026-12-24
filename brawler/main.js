@@ -23,6 +23,7 @@ const view = new View($('#view'), clips, cast);
 window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
 const SHORT = new URLSearchParams(location.search).get('short') === '1';
+globalThis.__SHOP = /[?&]shop=1/.test(location.search);   // Mick's Odd Goods stays shut until its art is real (?shop=1 opens it)
 globalThis.__ZONE = !/[?&]zone=0/.test(location.search);   // THE ZONE is on for everybody (RJ's "close mode"); ?zone=0 switches it off
 const SKIP_INTRO = new URLSearchParams(location.search).get('intro') === '0' || SHORT || !!new URLSearchParams(location.search).get('demo');   // ?intro=0, ?short=1 and ?demo=... go straight to the street   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();

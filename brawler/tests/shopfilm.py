@@ -13,7 +13,7 @@ if BASE == 'local':
 VW, VH = (390, 844) if UP else (844, 390); errs = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': VW, 'height': VH}, is_mobile=True, has_touch=True); page = ctx.new_page(); page.on('pageerror', lambda e: errs.append(str(e)))
-    page.goto(BASE + '?autostart=story&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
+    page.goto(BASE + '?autostart=story&intro=0&shop=1'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
     page.evaluate("() => { const g = __suds.g, p = g.players[0]; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.money = 400; g.spawnT = 1e9; __suds.core.enterArea(g, 'oddshop', 3.0); __suds.view.areaId = null; p.hp = 90; }")
     page.wait_for_timeout(1800); shots = {}; shot = lambda n: shots.__setitem__(n, Image.open(io.BytesIO(page.screenshot())))
     shot('01-shop')

@@ -304,6 +304,8 @@ function doorStep(g, dt, inputs) {
   }
   if (D.t >= total) { g.players.forEach((p) => { if (p.state !== 'ko') { p.vx = p.vz = 0; set(p, 'idle'); } }); g.door = null; }
 }
+// Mick's Odd Goods is shut until its art is finished (RJ: no grey boxes): ?shop=1 opens it
+export const doorList = (A) => (A.doors || []).filter(([to]) => to !== 'oddshop' || globalThis.__SHOP);
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
 export function saveData(g) {
@@ -348,7 +350,7 @@ export function placeAt(g, p) {
   const A = AREAS[g.area];
   if (A.rest != null && Math.abs(p.x - A.rest) < 1.3 && p.z < 1.3) return {type: 'rest'};
   for (const [id, x] of A.goods || []) if (Math.abs(p.x - x) < 0.7) return {type: 'good', id, x};
-  for (const [to, x, at] of A.doors || []) if (Math.abs(p.x - x) < 1.4 && p.z < 1.6) return {type: 'door', to, at, back: !!A.inside};
+  for (const [to, x, at] of doorList(A)) if (Math.abs(p.x - x) < 1.4 && p.z < 1.6) return {type: 'door', to, at, back: !!A.inside};
   for (const [id, x] of A.shops || []) if (Math.abs(p.x - x) < 1.5 && p.z < 1.3) return {type: 'shop', id};
   return null;
 }

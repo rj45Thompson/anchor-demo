@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
+import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
@@ -541,7 +541,7 @@ function paintedArea(id, L) {
   const A = AREAS[id];
   for (const [sid, x] of A.shops || []) g.add(neonSign(SHOP_SIGNS[sid][0], SHOP_SIGNS[sid][1], x));
   if (A.rest != null) g.add(neonSign(THEMES[id].rest, id === 'ledger' ? 0x3dff6a : 0xffa53a, A.rest));
-  for (const [to, x] of A.doors || []) g.add(neonSign(to === 'oddshop' ? 'ODD GOODS' : A.inside ? 'STREET' : 'BACK ROOM', to === 'oddshop' ? 0xffd23a : 0x22e4ff, x));   // a door you can walk through
+  for (const [to, x] of doorList(A)) g.add(neonSign(to === 'oddshop' ? 'ODD GOODS' : A.inside ? 'STREET' : 'BACK ROOM', to === 'oddshop' ? 0xffd23a : 0x22e4ff, x));   // a door you can walk through
   weather(g, wallT, W, from, span, LAMPS[name], PX, INDOORS.includes(name));
   return {group: g, sky: ['#05060a', '#0b0a10']};
 }
