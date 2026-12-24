@@ -29,10 +29,13 @@ for (const kind of kinds) for (const np of [1, 2, 3, 4]) {
       C.step(g, DT, inputs);
       g.players.forEach((p, i) => {
         const S = st[i], inp = inputs[i];
-        const reach = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko' && f.state !== 'held' && !(f.state === 'down' && f.y <= 0.4) && Math.abs(f.x - p.x) <= 1.5 && Math.abs(f.x - p.x) > 0.25 && Math.abs(f.z - p.z) <= 0.9);
-        const side = (inp.x || 0) < 0 ? -1 : 1, firm = Math.abs(inp.x || 0) > 0.6 && reach.length && reach.every((f) => Math.sign(f.x - p.x) !== side) && g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && (f.x - p.x) * side > 0.2 && Math.abs(f.x - p.x) < 4 && Math.abs(f.z - p.z) < 1.5);   // a firm push toward ANOTHER foe is allowed to send the blow there
-        const away_ = reach.length && !reach.some((f) => Math.sign(f.x - p.x) === p.face) && S.mode !== 5 && !firm;
-        const stand = ['idle', 'block'].includes(p.state) || (p.state === 'walk' && Math.abs(inp.x || 0) <= 0.6);
+        // THE rule (12-24): the stick pushed (|x| > 0.15, any strength) decides; at rest the nearest living foe within 12 m decides
+        const sd = Math.abs(inp.x || 0) > 0.15 ? Math.sign(inp.x) : 0;
+        const foes = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko' && f.state !== 'held' && !(f.state === 'down' && f.y <= 0.4) && Math.abs(f.x - p.x) <= 12 && Math.abs(f.x - p.x) > 0.25).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+        if (sd) { S.lastSd = sd; S.lastSdT = t; }
+        const recent = !sd && t - (S.lastSdT ?? -9) < 0.5, want = sd || (foes[0] ? Math.sign(foes[0].x - p.x) : 0), reach = [];   // right after the stick was let go the blow/turn may still follow the last push: not judged
+        const away_ = !recent && want !== 0 && p.face !== want && (p.state !== 'attack' || p.t < 0.05);
+        const stand = ['idle', 'block', 'walk'].includes(p.state);
         if (process.env.DBG && seed === +process.env.DBG && stand && away_ && S.run === 0) console.log('streak start t', t.toFixed(2), 'player', i, p.state, 'face', p.face, 'inp', JSON.stringify(inp), 'aimSide', p.aimSide, 'held', p.held, 'hold', !!p.hold, 'all', g.fighters.filter((f) => f !== p).map((f) => (f.team === 1 ? 'E' : 'P') + (f.x - p.x).toFixed(2) + '/' + (f.z - p.z).toFixed(2) + ' ' + f.state).join(' | '));
         if (stand && away_) { S.run += DT; S.longest = Math.max(S.longest, S.run); } else S.run = 0;
         const atk = p.state === 'attack' && p.move !== 'jumpkick'; if (atk && !S.prev) { blows++; if (away_) { away++; if (process.env.DBG && seed === +process.env.DBG) console.log('away blow', i, p.move, 'face', p.face, 'inp', JSON.stringify(inp), 'reach', reach.map((f) => (f.x - p.x).toFixed(2) + '/' + (f.z - p.z).toFixed(2) + ' ' + f.state).join(' | '), 'mode', S.mode); } } S.prev = atk;

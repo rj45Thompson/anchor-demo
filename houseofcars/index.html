@@ -23,7 +23,41 @@
   var T = 'https://cdn.jsdelivr.net/npm/three@0.175.0/';
   ['build/three.webgpu.js', 'build/three.core.js', 'build/three.tsl.js', 'examples/jsm/loaders/GLTFLoader.js', 'examples/jsm/utils/BufferGeometryUtils.js', 'examples/jsm/objects/SkyMesh.js', 'examples/jsm/tsl/display/BloomNode.js', 'examples/jsm/libs/meshopt_decoder.module.js'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = T + f; document.head.appendChild(l); });
   ['car-muscle', 'car-hotrod', 'christmas-tree-start-lights', 'finish-gantry', 'track-light-pole', 'roadside-tree-a', 'roadside-tree-b'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '../dragrace/models/' + f + '.glb'; document.head.appendChild(l); });
-  if (night) { var pb = document.createElement('link'); pb.rel = 'preload'; pb.as = 'fetch'; pb.crossOrigin = 'anonymous'; pb.href = 'data/night_probe.bin.gz'; document.head.appendChild(pb); } }
+  if (night) { var pb = document.createElement('link'); pb.rel = 'preload'; pb.as = 'fetch'; pb.crossOrigin = 'anonymous'; pb.href = 'data/night_probe.bin.gz'; document.head.appendChild(pb); }
+  // the loading number (RJ 12-24: "loading the drag strip needs a number"): one percent on the screen, made of the REAL steps, weighted by where the seconds go (measured at CPU x4 after the sims left for the worker: the warm-up of the staged picture is 55-60 % of the wait, dragrace/LOAD_ROUND2.md):
+  // the files by bytes, the sky, the strip, the car, the rival sims, the warm-up of the staged picture. It never goes back, creeps between real steps (so it keeps moving while a step is running
+  // and the page is free to draw), and says 100 only when START works (app.js calls LP.done() just before the screen closes)
+  var LP = window.LP = (function () {
+    var W = { files: 6, sky: 3, strip: 3, car: 1, sims: 1, warm: 16 }, TOT = 30, F = {}, ON = {}, shown = 0, finished = false, bytes = 0, nres = 0, EXPECT = 4.3e6, EXPECT_N = 165, t0 = Date.now();
+    for (var k in W) F[k] = 0;
+    // The number and the bar are moved by the COMPOSITOR (a transform transition on a column of numbers and on the bar), not by this script: a shader build blocks the page for seconds,
+    // and a transition already started goes on drawing while it does. Each real step re-aims it: a little ahead of the truth at the pace the truth has had (never past 99, and
+    // never backwards: it only ever moves toward a higher target; the lead is 5 s of the truth's own pace), faster if the truth is already ahead of it.
+    var samples = [], shownLive = 0;
+    function view() { var c = document.getElementById('lpcol'); if (!c) return shownLive; try { var m = new DOMMatrix(getComputedStyle(c).transform); var fs = parseFloat(getComputedStyle(c).fontSize) || 1; return Math.max(0, Math.min(100, Math.round(-m.m42 / fs))); } catch (e) { return shownLive; } }
+    function render() {
+      var s = 0, k; for (k in W) s += W[k] * Math.min(1, F[k]);
+      var p = Math.floor(100 * s / TOT); if (!finished && p > 99) p = 99; if (finished) p = 100;
+      if (p > shown) shown = p;
+      var now = Date.now(); samples.push([now, shown]); while (samples.length > 2 && now - samples[0][0] > 4000) samples.shift();
+      var c = document.getElementById('lpcol'), bar = document.querySelector('#bar i'); if (!c) return;
+      var r = Math.max(1.2, (shown - samples[0][1]) / Math.max(0.5, (now - samples[0][0]) / 1000));   // %/s the truth has had lately
+      var cur = view(), tgt = finished ? 100 : Math.min(99, shown + 5 * r), speed = Math.max(r, (shown - cur) / 0.4);
+      if (tgt <= cur && !finished) return;
+      var d = Math.max(0.2, (tgt - cur) / speed); shownLive = tgt;
+      c.style.transition = 'transform ' + d.toFixed(2) + 's linear'; c.style.transform = 'translateY(-' + tgt.toFixed(2) + 'em)';
+      if (bar) { bar.style.transition = 'transform ' + d.toFixed(2) + 's linear'; bar.style.transform = 'scaleX(' + (tgt / 100).toFixed(4) + ')'; }
+    }
+    function set(k, f) { if (finished) return; if (f > F[k]) F[k] = Math.min(1, f); render(); }
+    try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { nres++; bytes += e.encodedBodySize || e.transferSize || 0; }); set('files', Math.min(0.95, Math.max(bytes / EXPECT, nres / EXPECT_N * 0.9))); }).observe({ type: 'resource', buffered: true }); } catch (e) { }
+    setInterval(function () {   // creep: a started step moves on its own at the profile's pace (never past 95 % of itself) until its real end arrives
+      if (finished) return; var now = Date.now();
+      for (var k in ON) { if (F[k] >= 1) continue; var T = W[k] * 1000 * (k === 'warm' ? 0.9 : 1.3), t = now - ON[k], f = t < T ? 0.8 * t / T : 0.8 + 0.15 * (1 - Math.exp(-(t - T) / (T * 0.7))); /* linear to 80 % of the step at its expected time, then slower but never still, never past 95 % */ if (f > F[k]) F[k] = f; }
+      render();
+    }, 120);
+    return { set: set, start: function (k) { if (!ON[k]) ON[k] = Date.now(); }, done: function () { for (var k in W) F[k] = 1; finished = true; render(); }, get shown() { return shown; }, view: view };
+  })();
+}
 </script>
 <meta name="description" content="A 3D car lot concept: fly through the lot, read each car's real numbers out of Unreal Engine, and take a test drive in the browser on WebGPU.">
 <meta property="og:title" content="3D Car Lot Demo (concept)">
@@ -503,6 +537,9 @@ button,.pill{white-space:nowrap}
 /* ?drag=only&night: the loading screen is the finished picture (--still, set at the top of this page) with the bar low in it */
 html.hasstill #loading{background:#04050c var(--still) center/cover no-repeat}
 html.hasstill #loading::before{background:linear-gradient(180deg,rgba(2,3,10,.5),transparent 22%,transparent 62%,rgba(2,3,10,.82))}
+#lpct{display:none}html.dragonly #lpct{display:block;height:1em;overflow:hidden;font:900 clamp(64px,24vmin,160px)/1 'Chakra Petch',system-ui,sans-serif;color:#fff;text-shadow:0 2px 16px #000,0 0 34px rgba(255,150,60,.55);letter-spacing:.01em;margin:0 0 8px;font-variant-numeric:tabular-nums}
+html.dragonly #lmb,html.dragonly #lstat{display:none}
+#lpcol{will-change:transform}html.dragonly #bar i{width:100%!important;transform:scaleX(0);transform-origin:0 50%;will-change:transform}
 html.hasstill #lbox{position:absolute;left:0;right:0;bottom:max(14px,6%)}html.hasstill #lt{text-shadow:0 1px 6px #000}
 /* ?drag=only: the dealership's name, chat, screens and ways back to the lot are not there; every rule here is under html.dragonly */
 html.dragonly header h1,html.dragonly header #renderer,html.dragonly header #quality,html.dragonly header>span.pill:not([id]),html.dragonly header #donlinebtn{display:none!important}
@@ -689,7 +726,7 @@ body:has(#dstart:not([hidden])) #dpanel{display:none!important}
 })();</script>
 <header><h1>3D car <b>lot</b> demo</h1><span class="pill" id="renderer">starting</span><span class="pill">3D lot concept</span><span class="pill" id="quality"></span><span class="pill" id="padpill" style="display:none"></span><button class="pill" id="phonepill" aria-pressed="false" title="Drive with your phone: scan the code it shows">Phone pad</button><button class="pill" id="mute" aria-pressed="true" title="Sound (M)">Sound on</button><button class="pill" id="radio" aria-pressed="false" title="Radio: next station (N), back (B)">Radio off</button><button class="pill" id="motion" aria-pressed="true" title="The view widening with speed, and the shake (V)">Motion on</button><button class="pill" id="dcam" aria-pressed="true" title="The strip's camera: filmed, or the chase camera (C)">Camera: filmed</button><button class="pill" id="dbox" aria-pressed="true" title="The strip's gearbox: a clutch and an H gate, or paddles (G)">Clutch on</button><button class="pill" id="donlinebtn" title="Race someone online: a lobby of drivers on this page right now">Race online</button><button class="pill" id="rain" aria-pressed="true" title="Rain on the circuit and the strip: a wet road, a grey sky and light shafts (U). It changes from the next run; on the strip, a new run at once">Rain on</button></header>
 <div id="rbanner" aria-live="polite"></div>
-<div id="loading"><div id="lbox"><div class="brand">3D car <b>lot</b> demo</div><div class="tag">3D lot concept</div><div id="lt">Bringing the cars onto the lot…</div><div id="bar"><i></i><span id="lmb"></span></div><div id="lstat" aria-live="off"></div><a id="lhome" href="../">&larr; All projects</a></div></div>
+<div id="loading"><div id="lbox"><div class="brand">3D car <b>lot</b> demo</div><div class="tag">3D lot concept</div><div id="lt">Bringing the cars onto the lot…</div><div id="lpct" aria-hidden="true"><div id="lpcol">0%<br>1%<br>2%<br>3%<br>4%<br>5%<br>6%<br>7%<br>8%<br>9%<br>10%<br>11%<br>12%<br>13%<br>14%<br>15%<br>16%<br>17%<br>18%<br>19%<br>20%<br>21%<br>22%<br>23%<br>24%<br>25%<br>26%<br>27%<br>28%<br>29%<br>30%<br>31%<br>32%<br>33%<br>34%<br>35%<br>36%<br>37%<br>38%<br>39%<br>40%<br>41%<br>42%<br>43%<br>44%<br>45%<br>46%<br>47%<br>48%<br>49%<br>50%<br>51%<br>52%<br>53%<br>54%<br>55%<br>56%<br>57%<br>58%<br>59%<br>60%<br>61%<br>62%<br>63%<br>64%<br>65%<br>66%<br>67%<br>68%<br>69%<br>70%<br>71%<br>72%<br>73%<br>74%<br>75%<br>76%<br>77%<br>78%<br>79%<br>80%<br>81%<br>82%<br>83%<br>84%<br>85%<br>86%<br>87%<br>88%<br>89%<br>90%<br>91%<br>92%<br>93%<br>94%<br>95%<br>96%<br>97%<br>98%<br>99%<br>100%<br></div></div><div id="bar"><i></i><span id="lmb"></span></div><div id="lstat" aria-live="off"></div><a id="lhome" href="../">&larr; All projects</a></div></div>
 
 <section id="showroom">
   <div id="gpunote" role="status" hidden><p id="gpunotetext"></p><button id="gpunoteok" type="button">Got it</button></div>   <!-- UC-31: the lot's, gone with it in a race -->

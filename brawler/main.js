@@ -23,7 +23,6 @@ const view = new View($('#view'), clips, cast);
 window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
 const SHORT = new URLSearchParams(location.search).get('short') === '1';
-globalThis.__BRAKE = /[?&]brake=1/.test(location.search);   // the 0.11 s reversal brake: measured, it did not cut the slide (median planted foot 0.09 -> 0.15 u/s), so it is OFF; ?brake=1 to try
 globalThis.__ZONE = !/[?&]zone=0/.test(location.search);   // THE ZONE is on for everybody (RJ's "close mode"); ?zone=0 switches it off
 const SKIP_INTRO = new URLSearchParams(location.search).get('intro') === '0' || SHORT || !!new URLSearchParams(location.search).get('demo');   // ?intro=0, ?short=1 and ?demo=... go straight to the street   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
@@ -153,6 +152,9 @@ for (const b of document.querySelectorAll('#strikes [data-move], #pads [data-mov
   zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
   const up = (e) => { if (e.pointerId !== id) return; id = null; touch.x = touch.z = 0; knob.style.transform = ''; };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+  // an app switch or a lost capture can swallow the finger-up: the stick must not stay pushed or refuse new touches (hunter 12-24)
+  const release = () => { id = null; touch.x = touch.z = 0; knob.style.transform = ''; touch.down.clear(); document.querySelectorAll('#pads .pad.down').forEach((b) => b.classList.remove('down')); };
+  zone.addEventListener('lostpointercapture', up); addEventListener('blur', release); addEventListener('pagehide', release); document.addEventListener('visibilitychange', release);
   for (const b of document.querySelectorAll('#pads .pad')) {
     const a = b.dataset.pad;
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch.down.add(a); touch.tapped.add(a); b.classList.add('down'); });
@@ -1043,6 +1045,7 @@ function frame(now) {
   if (mode !== 'super') A.music(songFor());
   A.weather(running && view.raining, time % 17 < 0.3);
   view.draw(g, running ? sdt : 0, time);
+  { const D = g.door, el = $('#doorFade'); if (el) el.style.opacity = D ? Math.max(0, 1 - Math.abs(D.t - (C.DOOR_IN + C.DOOR_DARK * 0.5)) / 0.3) : 0; }   // the short dark between the door and the next street
   hud(running ? dt : 0);
 }
 

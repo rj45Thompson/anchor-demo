@@ -57,13 +57,19 @@ const keys = {}; let charging = false, keyAim = 0;
 addEventListener('keydown', (e) => { keys[e.code] = 1; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { charging = true; power = 0; } } });
 addEventListener('keyup', (e) => { delete keys[e.code]; if (e.code === 'Space' && charging) { charging = false; shoot(power, keyAim); power = 0; } });
 const HALL = await inHall(scene, cab);
-if (HALL) HALL.dim(1.7);
+if (HALL) HALL.dim(0.8);
+// a wide calm circle behind the machine: board, rim and ball stand against the dark, the hall stays lively at the edges
+{ const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(10,5,24,.96)'); g.addColorStop(.5, 'rgba(10,5,24,.92)'); g.addColorStop(1, 'rgba(10,5,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(6, 5), new T.MeshBasicMaterial({map: t, transparent: true, depthWrite: false, toneMapped: false})); m.position.set(0, 2.2, -.72); m.renderOrder = -1; scene.add(m); }
 /* ---- dressing: the picture is made of these, the rules never look at them ---- */
 const canvasT = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 cab.updateMatrixWorld(true); const ray = new T.Raycaster(), hit = (o, d) => { ray.set(o, d); return ray.intersectObject(cab, true)[0]?.point; };
 // the net swings and stretches when a ball goes through: the cabinet's own points inside the net are moved in the shader
 const uNet = {value: new T.Vector3()}; let netA = 0, netT = 0;
-cab.traverse((n) => { if (n.isMesh) n.material.onBeforeCompile = (s) => { s.uniforms.uNet = uNet; s.vertexShader = 'uniform vec3 uNet;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+cab.traverse((n) => { if (n.isMesh) n.material.onBeforeCompile = (s) => { s.uniforms.uNet = uNet; s.fragmentShader = 'varying vec3 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  { vec3 q = diffuseColor.rgb; float white = smoothstep(.3, .55, min(q.r, min(q.g, q.b))), net = step(1.72, vW.y) * (1. - step(.3, distance(vW.xz, vec2(0., -.276)))); diffuseColor.rgb = mix(q, vec3(.05, .022, .13), white * (1. - net) * (1. - smoothstep(2.02, 2.08, vW.y))); }   // the column under the board is dark, only board and net are white`);
+  s.vertexShader = 'uniform vec3 uNet; varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  vW = (modelMatrix * vec4(transformed, 1.)).xyz;
   { vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; float k = clamp((2.235 - w.y) / .42, 0., 1.) * step(1.7, w.y) * (1. - smoothstep(.25, .29, distance(w.xz, vec2(0., -.276)))) * smoothstep(-.55, -.5, w.z); transformed += uNet * k * k / length(modelMatrix[0].xyz); }`); }; });
 // a printed column behind the net and a printed ramp: the lower half is no longer plain white
 { const col = canvasT(512, 640, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2b1160'); g.addColorStop(.55, '#7a1f7e'); g.addColorStop(1, '#ff6a2b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -100,8 +106,8 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   aimLine.visible = show; aimLine.position.set(START.x, START.y + 0.12, START.z); aimLine.rotation.z = -a * 0.45; aimLine.scale.y = 0.3 + Math.min(1.4, power);
   aimLine.material.color.set(Math.abs(power - 0.73) < 0.07 ? 0x7dff4d : power > 0.8 ? 0xff3b6b : 0x22e4ff);
   const up = Math.max(0, Math.min(1, (1.3 - cam.aspect) / 0.8));
-  const fov = 23.5 + 20.5 * up; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }   // sideways: a long lens from further back, so the machine is large and the ball is still in the picture
-  cam.position.set(0, 2.05 + 0.35 * up, 5.2 - 0.55 * up); cam.lookAt(0, 1.93 - 0.08 * up, -0.3);
+  const fov = 30 + 11 * up; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }   // low and close: the ball is big, board and rim stand over it
+  cam.position.set(0, 1.72, 3.7); cam.lookAt(0, 1.88 - 0.12 * up, -0.3);
   r.render(scene, cam);
 });
 window.__game = {shoot, get score() { return score; }};

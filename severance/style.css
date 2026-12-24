@@ -47,7 +47,7 @@ body { font-family: Chakra Petch,sans-serif; color: #cfc6b0; touch-action: none;
 .privacy { color: #7fae7a; }
 #cam-err { color: #e05a5f; min-height: 1.2em; }
 
-#pausebtn { position: fixed; z-index: 5; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 48px; height: 48px; border: 0; cursor: pointer;
+#pausebtn { position: fixed; z-index: 5; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 68px; height: 68px; border: 0; cursor: pointer;
   background: url(ui/pause-n.png) center / contain no-repeat; outline: none; }
 #pausebtn:hover, #pausebtn:focus-visible { background-image: url(ui/pause-h.png); }
 #pausebtn:active { background-image: url(ui/pause-p.png); }
@@ -101,3 +101,5 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .fold > summary::-webkit-details-marker { display: none; }
 .fold[open] > summary { opacity: .7; }
 @media (max-height: 520px) { #title .tag { display: none; } #title .logo { max-height: 26vh; width: auto; } }
+#devbar .btn { font-size: 1.4em; min-height: 56px; padding-left: 18px; padding-right: 18px; }   /* the Make noise button: 1.4x */
+#devbar .btn small { font-size: .7em; }

@@ -8,16 +8,20 @@ import {CABINETS} from './room.js';
 export const PUZZLE_IDS = ['popstack', 'gembrawl', 'wordwheel'];
 export const PUZZLE_ROOM = CABINETS.filter((c) => PUZZLE_IDS.includes(c.id));
 // the Camera room (12-22): the hall was full at 11 + 11 machines, so the four camera games stand in a room of their own, same shell as this one
-export const CAMERA_IDS = ['ringroll', 'whomp', 'grabnight', 'rimriot'];
+export const CAMERA_IDS = ['whomp', 'grabnight'];   // Ring Roll and Rim Riot moved to the Party Room (12-23)
 export const CAMERA_ROOM = CABINETS.filter((c) => CAMERA_IDS.includes(c.id));
 export const CAMERA_BOARD = ['CAMERA ROOM', 'Your hands are the controller', 'Walk up to a cabinet', 'Posters: the games'];
 export const CAMERA_POSTERS = [
-  {file: 'ringroll', x: -7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8}, {file: 'whomp', x: 0, y: 5.2, z: -6.55, yaw: 0, w: 2.8}, {file: 'grabnight', x: 7.0, y: 4.5, z: -6.55, yaw: 0, w: 2.8},
-  {file: 'rimriot', x: -10.5, y: 3.4, z: -2.2, yaw: Math.PI / 2, w: 2.4},
+  {file: 'whomp', x: -4.0, y: 4.8, z: -6.55, yaw: 0, w: 2.8}, {file: 'grabnight', x: 4.0, y: 4.8, z: -6.55, yaw: 0, w: 2.8},
 ];
+// the Party Room (12-23): the beach festival of the party games, with the party cabinets. Party Games is the big one in the middle (the first id)
+export const PARTY_IDS = ['partygames', 'airhockey', 'wobbletower', 'rimriot', 'ringroll', 'volley', 'hurdle', 'coinrain'];
+export const PARTY_ROOM = PARTY_IDS.map((id) => CABINETS.find((c) => c.id === id)).filter(Boolean);
+export const PARTY_BOARD = ['PARTY ROOM', 'Beach games for up to four', 'Walk up to a cabinet', 'Party Games is the big one'];
 export const PUZZLE_NEON = {PINK: '#ff2f8a', CYAN: '#5fd4ff', GOLD: '#ffc93d', VIO: '#a98bff'};   // candy tubes on pastel walls
 export const PUZZLE_BOARD = ['PUZZLE ROOM', 'Swap, drop, chain, win', 'Walk up to a cabinet', 'Posters: the games'];
-export const PASTEL = {floor: '#9fe3d0', wall: '#e98cc4', skirt: '#ffb3d9'};   // flat bright colours
+export const PASTEL = {floor: '#9fe3d0', wall: '#e98cc4', skirt: '#ffb3d9'};
+export const BEACH = {floor: '#f0d49a', wall: '#6fcdf0', skirt: '#ffd36b'};   // the Party Room: sand, sky, bunting yellow   // flat bright colours
 
 // the poster wall: real pictures of the games (thumbs/), each a flat quad in a candy frame. {file, x, y, z, yaw, w}
 export const POSTERS = [
@@ -44,6 +48,13 @@ export function dressPuzzle({T, live, posters = POSTERS}) {
     for (const [w, hh, x, y] of [[p.w + 0.3, 0.15, 0, h / 2 + 0.07], [p.w + 0.3, 0.15, 0, -h / 2 - 0.07], [0.15, h, -p.w / 2 - 0.07, 0], [0.15, h, p.w / 2 + 0.07, 0]]) {
       const b = new T.Mesh(new T.BoxGeometry(w, hh, 0.14), frame); b.position.set(x, y, 0.05); g.add(b);
     }
+  }
+  if (posters === CAMERA_POSTERS) {   // Ring Roll and Rim Riot moved to the Party Room (12-23): a sign says so
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const g = cv.getContext('2d');
+    g.fillStyle = '#7a4a22'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff3d0'; g.font = '900 78px "Space Grotesk", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('RIM RIOT, RING ROLL:', 512, 90, 960); g.fillText('PARTY ROOM', 512, 180, 960);
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
+    const sg = new T.Mesh(new T.PlaneGeometry(4.4, 1.1), new T.MeshBasicMaterial({map: t})); sg.position.set(-9.2, 1.6, -5.6); sg.rotation.y = 0.5; live.add(sg);
   }
   return null;
 }

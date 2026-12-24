@@ -38,6 +38,16 @@
    "pitch": 0,
    "loop": true,
    "bus": "amb"
+  },
+  "menu_sting": {
+   "files": [
+    "menu_sting-1.mp3",
+    "menu_sting-2.mp3",
+    "menu_sting-3.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.02,
+   "max": 1
   }
  },
  "trimDb": 0

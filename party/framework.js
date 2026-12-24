@@ -21,11 +21,11 @@ export const pointsFor = (place) => place.map((p) => 4 - p);
 
 // Match: a series of rounds with totals; champion = most points, tie -> most raw score.
 export class Match {
-  constructor(list, rounds) { this.list = list; this.rounds = rounds; this.i = 0; this.total = [0, 0, 0, 0]; this.raw = [0, 0, 0, 0]; this.history = []; }
+  constructor(list, rounds) { this.list = list; this.rounds = rounds; this.i = 0; this.total = [0, 0, 0, 0]; this.raw = [0, 0, 0, 0]; this.history = []; this.kid = [0, 0, 0, 0]; }
   get current() { return this.list[this.i]; }
   get finished() { return this.i >= this.rounds; }
   record(scores) {
-    const pl = rank(scores), pts = pointsFor(pl);
+    const pl = rank(scores), pts = pointsFor(pl).map((p, k) => (this.kid[k] ? Math.max(p, 2) : p));   // a kid never ends a round with less than 2 points
     pts.forEach((p, k) => { this.total[k] += p; this.raw[k] += scores[k]; });
     this.history.push({ id: this.current.id, scores: scores.slice(), pts }); this.i++; return pts;
   }
@@ -33,6 +33,10 @@ export class Match {
 }
 // pick n distinct games (repeat only if the list is short), seeded
 export function pickRandom(all, n, seed) { const r = rng(seed), a = all.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } const out = []; for (let i = 0; i < n; i++) out.push(a[i % a.length]); return out; }
+
+// An evening without repeats: n rounds that continue `hist` (ids of the rounds already played, newest last). No game twice within `gap` rounds, no two luck games in a row; returns the picked modules (hist is NOT changed).
+export function nightPick(all, hist, n, seed, luck = new Set(), gap = 8) { const r = rng(seed * 17 + 3), seq = hist.slice(), out = []; const g = Math.min(gap, all.length - 1);
+  for (let k = 0; k < n; k++) { const recent = seq.slice(-g), prev = seq[seq.length - 1]; let pool = all.filter((m) => !recent.includes(m.id) && !(luck.has(m.id) && luck.has(prev))); if (!pool.length) pool = all.filter((m) => m.id !== prev); const m = pool[Math.floor(r() * pool.length)]; out.push(m); seq.push(m.id); } return out; }
 
 // Headless runner used by tests and bots-only play: runs a core to its end.
 // bot skill level per seat for one round: a seeded shuffle of 0 (best) .. 3 (weakest), so no seat is always the strong or the weak bot

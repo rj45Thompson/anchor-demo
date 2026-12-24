@@ -265,6 +265,33 @@ export function enterArea(g, id, x) {
   g.events.push({type: 'area', id});
 }
 
+// DOORS (RJ 12-24: "not like a pop, make a door"): each way to another street is a door you see in the wall, 1.4 m in from the end. Walking into it: he turns to it, goes in (0.8 s), a short dark, and he comes
+// out of the matching door of the next street. The shutter is down while a wave is being fought or a boss stands (it rattles up when the street is won), and while the next street is still locked.
+export const DOOR_IN = 0.8, DOOR_DARK = 0.3, DOOR_OUT = 0.55, DOOR_INSET = 1.4;
+export const doorX = (id, side) => side > 0 ? AREAS[id].length - DOOR_INSET : DOOR_INSET;
+export function doorsOf(id) { const A = AREAS[id], out = []; if (A.left) out.push({side: -1, to: A.left, x: doorX(id, -1)}); if (A.right) out.push({side: 1, to: A.right, x: doorX(id, 1)}); return out; }
+export function doorShut(g, d) { return !areaOpen(g, d.to) || !!g.lock || (!!g.bossOut && g.fighters.some((f) => KINDS[f.kind].boss && f.state !== 'ko')); }
+function startDoor(g, id, d) { g.door = {to: d.to, side: d.side, t: 0, switched: false, fromX: d.x}; g.events.push({type: 'door', phase: 'open', x: d.x, side: d.side, id}); }
+function doorStep(g, dt, inputs) {
+  const D = g.door; D.t += dt; const A = AREAS[g.area];
+  const inFade = DOOR_IN, total = DOOR_IN + DOOR_DARK + DOOR_OUT;
+  if (!D.switched) {
+    g.players.forEach((p, i) => {   // each walks to the door and in: x to the door, z to the wall
+      if (p.state === 'ko') return;
+      const dx = D.fromX - p.x, v = Math.max(-2.6, Math.min(2.6, dx * 4)); p.face = D.side; p.vx = Math.abs(dx) > 0.05 ? v : 0; p.vz = (0.35 - p.z) * 2.2; if (p.state !== 'walk') set(p, 'walk');
+      p.x += p.vx * dt; p.z += p.vz * dt; p.inv = Math.max(p.inv, 0.5);
+    });
+    if (D.t >= DOOR_IN + DOOR_DARK * 0.5) {   // in the dark: the next street
+      D.switched = true; const dir = D.side;
+      enterArea(g, D.to, dir > 0 ? doorX(D.to, -1) : doorX(D.to, 1));
+      g.players.forEach((p, i) => { p.z = 0.35; p.face = dir; if (p.state !== 'ko') { set(p, 'walk'); } p.x += dir * i * 0.8; });
+      g.events.push({type: 'door', phase: 'out', x: doorX(D.to, dir > 0 ? -1 : 1), side: -D.side});
+    }
+  } else {
+    g.players.forEach((p) => { if (p.state === 'ko') return; p.vx = D.side * 1.8; p.vz = (2.2 - p.z) * 2.5; p.x += p.vx * dt; p.z += p.vz * dt; p.face = D.side; p.inv = Math.max(p.inv, 0.5); if (p.state !== 'walk') set(p, 'walk'); });
+  }
+  if (D.t >= total) { g.players.forEach((p) => { if (p.state !== 'ko') { p.vx = p.vz = 0; set(p, 'idle'); } }); g.door = null; }
+}
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
 export function saveData(g) {
@@ -483,7 +510,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (!blocking) wearLimb(g, f, amount, from?.state === 'attack' ? from.move : null, dir);
   if (armoured) return true;
   if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = g.zone && from && from.player >= 0 ? 2.8 : 5.2; f.by = null; }
-  else { set(f, 'hurt'); f.stun = ({1: 0.2, 2: 0.3}[RANK[from?.state === 'attack' ? from.move : ''] || 0] ?? 0.4) * (counter ? 1.5 : 1); f.vx = dir * kb; f.face = -dir; bark(g, f, 'pain', 0.14); }   // hit-stun by strength: light 12 frames, medium 18, heavy 24; a counter hit stuns half as long again
+  else { set(f, 'hurt'); f.stun = ({1: 0.2, 2: 0.3}[RANK[from?.state === 'attack' ? from.move : ''] || 0] ?? 0.4) * (counter ? 1.5 : 1); f.vx = dir * kb; if (f.player < 0) f.face = -dir; bark(g, f, 'pain', 0.14); }   // hit-stun by strength: light 12 frames, medium 18, heavy 24; a counter hit stuns half as long again
   return true;
 }
 
@@ -589,56 +616,38 @@ function nearestGrab(g, f) {
 // THE one place an attack's direction is decided (12-21): the stick now, else the stick as it was when the button went down, else the nearest enemy in front/behind.
 // After startMove() the facing is locked for the swing, and doHits, the lunge and the puppet all read f.face, so what you see is what hits.
 const sideOf = (x) => (Math.abs(x || 0) > 0.15 ? (x < 0 ? -1 : 1) : 0);
-// ONE rule (12-22, after RJ got stuck facing away from a Butcher who crowds you): a foe within 1.8 m and 0.9 m deep owns your attacks, your block and your idling.
-// Only a stick pushed firmly (over 0.6) AWAY from him, with another target on that side, sends a blow the other way; walking firmly away still turns you.
-const NEAR_X = 1.8, NEAR_Z = 0.9;
+// ONE rule for which way a player faces (12-24, "stuck the wrong way"; it replaces aim()+turn()+nearFoe()+foeSide(), which each wrote f.face in their own way):
+//  a) the stick is pushed (|x| > 0.15, analog, any strength): face = the stick, at once, always.
+//  b) the stick is at rest: face the nearest living foe on the street (any distance up to 12 m), with a 0.15 s delay so two foes at the same distance do not flicker it.
+//     A blow or a block with the stick at rest goes at once to the nearest foe (or the way the stick was when the button went down).
+//  c) nobody there: keep the last direction.
+// While a blow, a grab or a hit is playing nothing here runs (act() only calls aim() for a free fighter or at the start of a blow), so the next frame after it decides.
 const targetable = (o) => !['ko', 'held'].includes(o.state) && !(o.state === 'down' && o.y <= 0.4) && !o.away;
-function nearFoe(g, f, rx = NEAR_X, rz = NEAR_Z) {
-  let best = null, bd = 1e9;
+function nearestFoeSide(g, f, range = 12) {
+  let best = 0, bd = 1e9;
   for (const o of g.fighters) {
     if (o.team === f.team || !targetable(o)) continue;
-    const dx = o.x - f.x;
-    if (Math.abs(dx) > rx || Math.abs(o.z - f.z) > rz) continue;
-    const key = Math.abs(dx) < 0.25 ? 100 + Math.abs(dx) : Math.abs(dx);   // a body overlapping yours says nothing about the side: a clear one wins
-    if (key < bd) { bd = key; best = o; }
+    const dx = o.x - f.x, ad = Math.abs(dx);
+    if (ad > range || ad < 0.25) continue;   // a body inside yours says nothing about the side
+    if (ad < bd) { bd = ad; best = dx < 0 ? -1 : 1; }
   }
   return best;
 }
-// which side the foe is on; inside a 0.25 m dead band (bodies overlapping) the last clear side is kept so it never flickers
-function foeSide(f, o) { const dx = o.x - f.x; if (Math.abs(dx) >= 0.25) f.aimSide = dx < 0 ? -1 : 1; else if (!f.aimSide) f.aimSide = f.face; return f.aimSide; }
-function otherTargetOn(g, f, near, side) {
-  for (const o of g.fighters) if (o !== near && o.team !== f.team && targetable(o) && (o.x - f.x) * side > 0.2 && Math.abs(o.x - f.x) < 4 && Math.abs(o.z - f.z) < 1.5) return true;
-  return false;
-}
 function aim(g, f, inp, how, pressDx = 0) {
-  const sx = Math.abs(inp.x || 0) > 0.15 ? inp.x : (how === 'attack' || how === 'block') ? pressDx : 0;
-  const near = nearFoe(g, f);
-  if (!near) {   // nobody close: the stick, else the nearest one in the wider reach
-    if (Math.abs(sx) > 0.15) f.face = sx < 0 ? -1 : 1; else turn(g, f, inp, 3.6, 1.5);
+  const sx = Math.abs(inp.x || 0) > 0.15 ? inp.x : 0;
+  if (sx) { f.face = sx < 0 ? -1 : 1; f.turnT = 0; return f.face; }
+  if (how === 'attack' || how === 'block') {   // the stick as it was when the button went down, else the nearest foe, at once
+    if (Math.abs(pressDx) > 0.15) { f.face = pressDx < 0 ? -1 : 1; f.turnT = 0; return f.face; }
+    const want = nearestFoeSide(g, f); if (want) { f.face = want; f.turnT = 0; }
     return f.face;
   }
-  const side = foeSide(f, near);
-  if (how === 'walk') {   // walking only turns you away from a foe on a firm push; up and down turn you to him
-    if (Math.abs(sx) > 0.6 && (sx < 0 ? -1 : 1) !== side) f.face = sx < 0 ? -1 : 1; else f.face = side;
-  } else if (Math.abs(sx) > 0.6 && (sx < 0 ? -1 : 1) !== side && otherTargetOn(g, f, near, sx < 0 ? -1 : 1)) f.face = sx < 0 ? -1 : 1;
-  else f.face = side;
+  if (f.held != null) return f.face;
+  const want = nearestFoeSide(g, f);
+  if (want && want !== f.face) { f.turnT = (f.turnT || 0) + (g.dtLast || 1 / 60); if (f.turnT >= 0.15) { f.face = want; f.turnT = 0; } } else f.turnT = 0;
   return f.face;
 }
 function faceForAttack(g, f, inp, pressDir, pressDx = 0) { return aim(g, f, inp, 'attack', pressDx || pressDir * 0.4); }
 export const attackDir = (f) => f.face;
-function turn(g, f, inp, range, deep) {
-  if (Math.abs(inp.x || 0) > 0.15) { f.face = inp.x < 0 ? -1 : 1; return; }
-  if (f.held != null) return;
-  // no stick: face the NEAREST enemy in reach (a far one in front must not hide a near one behind)
-  let best = null, bd = 1e9;
-  for (const o of g.fighters) {
-    if (o.team === f.team || o.away || ['ko', 'down', 'held'].includes(o.state)) continue;  
-    const dx = o.x - f.x;
-    if (Math.abs(dx) > range || Math.abs(o.z - f.z) > deep || Math.abs(dx) < 0.2) continue;
-    if (Math.abs(dx) < bd) { bd = Math.abs(dx); best = dx; }
-  }
-  if (best != null) f.face = best < 0 ? -1 : 1;
-}
 
 // controls option A, the combo builder: what one PUNCH chains. Classic is jab, straight, uppercut.
 export const CLASSIC_CHAIN = ['jab', 'cross', 'upper'];
@@ -712,17 +721,7 @@ function act(g, f, inp) {
   const len = Math.hypot(x, z);
   if (len > 1) { x /= len; z /= len; }
   const sp = KINDS[f.kind].speed * walkFactor(f) * (1 + (f.stats.agility - 10) * 0.025) * (f.held != null ? 0.55 : f.hold ? 0.85 : 1);
-  let braking = false;
-  if (globalThis.__BRAKE === true && f.player >= 0 && f.state === 'walk') {   // a short brake when the stick reverses at running speed (0.11 s); nothing at the start, attacks/jump/grab never come through here
-    const want = x * sp;
-    if (f.brakeT > 0 || (f.vx * want < 0 && Math.abs(f.vx) > 0.6 * sp && Math.abs(want) > 0.5 * sp)) {
-      if (!(f.brakeT > 0)) f.brakeT = 0.11;
-      f.brakeT -= (g.dtLast || 1 / 60);
-      const acc = 2 * sp / 0.11 * (g.dtLast || 1 / 60); f.vx += Math.max(-acc, Math.min(acc, want - f.vx));
-      f.vz = z * sp * 0.75; if (Math.abs(f.vx - want) < 1e-6) f.brakeT = 0; braking = true;
-    }
-  }
-  if (!braking) { f.brakeT = 0; f.vx = x * sp; f.vz = z * sp * 0.75; }
+  f.vx = x * sp; f.vz = z * sp * 0.75;
   if (f.held == null) aim(g, f, inp, len > 0.15 ? 'walk' : 'idle');
   const want = len > 0.15 ? 'walk' : 'idle';
   if (f.state !== want) set(f, want);
@@ -1030,6 +1029,7 @@ export function step(g, dt, inputs) {
   }
   const real = dt; let hdt = dt, wdt = dt;
   if (g.zone) { wdt = dt * 0.25; hdt = dt * 0.7; g.zone.left -= real; g.zone.age = (g.zone.age || 0) + real; if (g.zone.age >= 9) g.zone.left = 0; }   // at most 9 s real time, however many new strikes   // THE ZONE: the world at a quarter speed, Suds at 0.7: faster than all of them
+  if (g.door) { g.dtLast = dt; g.t += dt; doorStep(g, dt, inputs); for (const f of g.fighters) if (f.team === 1) { f.vx = f.vz = 0; } return g; }
   g.dtLast = dt; g.t += dt;
   g.players.forEach((p, i) => {
     const inp = inputs[i] || NO_INPUT;
@@ -1064,17 +1064,17 @@ export function step(g, dt, inputs) {
   if (g.players.every((p) => p.state === 'ko' || p.away) && g.players.some((p) => p.state === 'ko')) {
     if (Math.min(...g.players.filter((p) => !p.away).map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }
   }
-  // walking off the end of the street takes everyone to the next one
+  // walking into a door takes everyone to the next street
   const A = AREAS[g.area];
   const up = g.players.filter((p) => p.state !== 'ko');
-  const busy = g.bossOut && g.fighters.some((f) => KINDS[f.kind].boss && f.state !== 'ko');
-  if (up.length && !busy) {
-    const lead = up.find((p) => p.x >= A.length - 0.75 && (inputs[p.player]?.x || 0) > 0.3);
-    const back = up.find((p) => p.x <= 0.75 && (inputs[p.player]?.x || 0) < -0.3);
-    if (lead && A.right) {
-      if (areaOpen(g, A.right)) enterArea(g, A.right, 2);
-      else if (!g.lockedSaid || g.t - g.lockedSaid > 3) { g.lockedSaid = g.t; g.events.push({type: 'locked', id: A.right}); }
-    } else if (back && A.left) enterArea(g, A.left, AREAS[A.left].length - 2);
+  if (up.length && !g.door) {
+    for (const d of doorsOf(g.area)) {
+      const lead = up.find((p) => (d.side > 0 ? p.x >= d.x - 0.7 : p.x <= d.x + 0.7) && (inputs[p.player]?.x || 0) * d.side > 0.3);
+      if (!lead) continue;
+      if (!areaOpen(g, d.to)) { if (!g.lockedSaid || g.t - g.lockedSaid > 3) { g.lockedSaid = g.t; g.events.push({type: 'locked', id: d.to}); } }
+      else if (doorShut(g, d)) { if (!g.shutSaid || g.t - g.shutSaid > 1.5) { g.shutSaid = g.t; g.events.push({type: 'shutter', x: d.x, side: d.side, rattle: true}); } }
+      else startDoor(g, g.area, d);
+    }
   }
   return g;
 }

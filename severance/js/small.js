@@ -95,6 +95,7 @@ export class SmallView {
       o.material = o.material.clone();
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.5); o.material.roughnessMap = null; }
       if ('metalness' in o.material) { o.material.metalness = 0.05; o.material.metalnessMap = null; }
+      o.material.transparent = true;   // always: the entrance fades it in
       this.materials.push(o.material);
     });
     this.root.updateMatrixWorld(true);
@@ -195,7 +196,14 @@ export class SmallView {
       if (!this.dead) { this.dead = true; if (mon.vanish) this.root.visible = false; else this.fall(); }
       return;
     }
-    this.root.visible = true;
+    // the entrance (as in monsters.js): a solid dark shape first, the light comes up on it
+    if (!this.entered) {
+      this.entT = (this.entT || 0) + dt;
+      const hide = mon.from === 'dark' ? 0.1 : 0.3, lit = mon.from === 'face' ? 1 : Math.max(0, Math.min(1, (this.entT - hide - 0.15) / 0.6));
+      this.vis = this.entT > hide ? Math.max(0.03, lit * lit * (3 - 2 * lit)) : 0; this.alpha = 1; if (lit >= 1) { this.entered = true; this.vis = 1; }
+      this.materials.forEach((m) => { m.opacity = 1; if (m.color) { m.userData.c0 ??= m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(this.entered ? 1 : 0.04 + 0.96 * lit * lit); } });
+    }
+    this.root.visible = this.entered || this.entT > 0.3;
     this.clock += dt;
     if (this.held || mon.lit) dt *= 0.05;
     this.place(mon, camera, dt);

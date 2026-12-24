@@ -1,0 +1,97 @@
+{
+ "events": {
+  "brass_knuckles": {
+   "files": [
+    "brass_knuckles-1.mp3",
+    "brass_knuckles-2.mp3",
+    "brass_knuckles-3.mp3"
+   ],
+   "gain": 0.8,
+   "pitch": 0.04,
+   "max": 3
+  },
+  "chicken_squeak": {
+   "files": [
+    "chicken_squeak-1.mp3",
+    "chicken_squeak-2.mp3",
+    "chicken_squeak-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3
+  },
+  "whoopee": {
+   "files": [
+    "whoopee-1.mp3",
+    "whoopee-2.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "foam_flop": {
+   "files": [
+    "foam_flop-1.mp3",
+    "foam_flop-2.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "bandage": {
+   "files": [
+    "bandage-1.mp3",
+    "bandage-2.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "slurp": {
+   "files": [
+    "slurp-1.mp3",
+    "slurp-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "coin": {
+   "files": [
+    "coin-1.mp3",
+    "coin-2.mp3",
+    "coin-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3
+  },
+  "shop_bell": {
+   "files": [
+    "shop_bell-1.mp3",
+    "shop_bell-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 1
+  },
+  "shutter_up": {
+   "files": [
+    "shutter_up-1.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.04,
+   "max": 1
+  },
+  "heavy_door": {
+   "files": [
+    "heavy_door-1.mp3",
+    "heavy_door-2.mp3"
+   ],
+   "gain": 0.75,
+   "pitch": 0.04,
+   "max": 2
+  }
+ },
+ "trimDb": 0
+}

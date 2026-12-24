@@ -61,3 +61,19 @@ sim, and the two strip cars are not in it. Fixed (`app.js`, the key is also acce
 - A comment added at the END of a replaced line of app.js swallowed the rest of that line (the page died at parse time). `node --check` a copy named `.mjs` before any browser run.
 - A test snapshot of the tree must be a whole worktree: `void-titan/backkey.js`, `arcade/`, `jukebox/` are read by the page; without them it reloaded itself every 5 s at CPU x4.
 - A comparison of two builds is only fair in the same minutes on the shared PC (the same code gave 21 s and 35 s an hour apart).
+
+## 7. The loading number (RJ 12-24: "loading the drag strip needs a number")
+A big percent and the bar on the loading screen (`index.html`, `LP`; `app.js` calls `LPs(step, fraction)`), made of the real steps, weighted by where the seconds go at CPU x4 after the sims left for the worker:
+files by bytes 6 (PerformanceObserver on the page's own requests, 4.3 MB expected, 165 requests; set to done when the strip's models are in), sky 3, strip 3 (now built in five sections with a frame
+between them), car 1, rival sims 1 (the worker's real finish), warm-up of the staged picture 16 (each warm step, then the GPU's compile). It never goes back (the number is a running max), a started step
+creeps on its own at its expected pace (linear to 80 %, then slower, never past 95 % of itself) so it keeps moving whenever the page is free to draw, and 100 is drawn once, right before the screen closes:
+START works from there. The arcade shows the same screen: its overlay (`arcade/overlay.js`) has no loader of its own, the game's page paints the number from its first frame (the hall's own "Loading..." is the hall's, not a game's).
+The number and the bar are moved by the compositor (a transform transition on a column of 0-100 % and on the bar), not by the page's script: a shader build blocks the page for seconds and a transition already
+started goes on drawing during it. Each real step re-aims it, 5 s of the truth's own pace ahead (never past 99, never backwards). Measured from the compositor's own frames at 9 Mbit/s + CPU x4: the longest the
+number and bar stood still was 0.56 s (night, sideways), 1.4 s (night, upright), 1.8 s (day, both; the day look has no still behind the number, the first seconds count) - before: 2.0 s / 4.2 s / 4.7 s. Never backwards, 100 % arrives with INRUN.
+The 1 s rule is met sideways at night and missed by 0.4 - 0.8 s elsewhere; next: split the first warm step (4 - 5 s at CPU x4 on a busy PC, and NOT the bloom: with the bloom node removed it is the same).
+
+## 8. Visible upgrades (RJ 12-24)
+`dragrace/upgrade_marks.js`, added to the car's group in `startDrag` (app.js) from the car's bounds, with rays onto its body for the hood and the rear deck: engine 1-3 a hood scoop, two stacks, a chrome blower;
+turbo 1-2 a blue-lit ring at the scoop; weight 1-3 carbon patches (hood, then the roof); nitrous 1-2 blue bottles on the rear deck; tyres 1-3 an orange ring of light on each wheel. Pictures: scratchpad marksshot.mjs
+(`mk_*_{staged,side,mid}.png`). First version: rings and bottles read clearly, the hood marks are small from the strip's cameras.

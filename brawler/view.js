@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, maxHp} from './core.js';
+import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, maxHp, doorsOf, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
@@ -166,7 +166,7 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
 // The jump, by hand on top of the mocap (RJ 12-22: "one stiff upright pose, as if on a lift"): crouch, push-off with the arms driving up and the back foot last,
 // knees tucked at the top, legs reaching down with the arms out to balance, then a deep landing. Angles (radians) were read off the rig with tests/posecalib.py:
 // hip flex = UpLeg -x, knee flex = Leg +x, forward lean = Spine/Hips +x, arm forward/up = Arm -x, arm back = +x, arm out = Left +z / Right -z, elbow flex = Left -y / Right +y.
-function jumpMod(f) {
+function jumpMod(f, p) {
   let c = 0, r = 0, t = 0, d = 0, l = 0, ch = 0;   // crouch, rise, top, descent, landing, kick chamber: each 0..1
   if (f.state === 'attack' && f.move === 'jumpkick') ch = clamp01(1.4 - f.t / 0.08) * clamp01(f.t / 0.03 + 0.4);   // knees up first, then the clip snaps the leg out
   if (f.state === 'jump') {
@@ -176,11 +176,13 @@ function jumpMod(f) {
   let lean = 0;   // into a blow: the body drives forward at the strike; rocks back when hit
   if (f.state === 'attack' && f.move !== 'jumpkick' && MOVES[f.move]) lean = 0.22 * Math.sin(clamp01(f.t / MOVES[f.move].dur) * Math.PI);
   else if (f.state === 'hurt') lean = -0.3 * clamp01(1 - f.t / 0.25);
-  if (!(c || r || t || d || l || ch || lean)) return null;
+  const bank = (false && f.state === 'walk' && p && Math.abs(p.yawV || 0) > 0.6) ? Math.max(-0.11, Math.min(0.11, (p.yawV || 0) * 0.035)) : 0;   // 5-8 degrees of lean into a turn while running
+  if (!(c || r || t || d || l || ch || lean || bank)) return null;
   const mv = clamp01(Math.abs(f.vx) / 3), air = r + t * 0.5 + d;
   return (P) => {
     const B = (n, x, y, z, w) => bendBone(P, n, x, y, z, w), both = (a, b, x, y, z, w) => { B(a, x, y, z, w); B(b, x, y, z, w); };
     if (lean) { B('Spine', lean, 0, 0, 1); B('Hips', lean * 0.3, 0, 0, 1); }
+    if (bank) { B('Spine', 0, 0, bank, 1); B('Hips', 0, 0, bank * 0.4, 1); }
     const sq = Math.max(c, l * 1.15);   // crouch and landing share the squat
     if (sq) { B('Hips', 0.25, 0, 0, sq); both('LeftUpLeg', 'RightUpLeg', -0.95, 0, 0, sq); both('LeftLeg', 'RightLeg', 1.6, 0, 0, sq); B('Spine', 0.3, 0, 0, sq); P[1] -= 0.33 * sq; }
     if (c) both('LeftArm', 'RightArm', 1.1, 0, 0, c);                                                   // arms swing back
@@ -192,14 +194,13 @@ function jumpMod(f) {
     if (mv && air) { B('LeftUpLeg', -0.5, 0, 0, mv * air); B('RightUpLeg', 0.5, 0, 0, mv * air); B('Spine', 0.15, 0, 0, mv * air); B('Hips', 0.12, 0, 0, mv * r); }   // a moving jump leans and splits the legs
   };
 }
-const YAW_OLD = /[?&]yaw=old/.test(location.search);   // before/after films of the turn
 const RIMK = {value: 0};   // the cyan edge on both fighters in the zone
 const GANG = {pigeon: {jacket: [0.1, 0.55, 0.6], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
-  p.stateT = f.t; a.footLock = false; a.poseMod = jumpMod(f);
+  p.stateT = f.t; a.footLock = false; a.poseMod = jumpMod(f, p);
   if (s === 'down' || s === 'ko') {
     if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
   } else if (s === 'getup') {
@@ -221,7 +222,7 @@ function animate(p, f, dt) {
     if (s !== 'attack' && p.layer) { p.layer = null; }
     if (!(s === 'block' && moving) && p.guard) { a.stopLayer('block_high'); p.guard = null; }
     (p.sm ||= new Machine(a, GRAPH)).update(dt, {mode, speed: sp, back: mode === 'walk' && f.vx * f.face < -0.2, t: f.t, flight: 0.48 + 0.07});
-    p.clip = p.sm.state; a.footLock = p.clip === 'loco';
+    p.clip = p.sm.state; a.footLock = p.clip === 'loco' && !(p.turnD > 0.45);   // no pinned feet while the body is turning more than ~25 degrees: the pins fought the turn and brought the feet together at the reversal (grader 12-24)
   } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;
   a.update(dt);
@@ -423,6 +424,24 @@ function neonSign(text, color, x) {
   pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.015, 0.55);
   g.add(sign, pool);
   return g;
+}
+// A DOOR to the next street: a frame in the wall, a dark opening, a steel shutter that rattles up when the street is won, the next place's name on a sign, a light, and an arrow when it is open.
+function makeDoor(d) {
+  const grp = new T.Group(), W = 1.7, H = 2.35, z = -0.36, col = 0x22e4ff;
+  const dark = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({color: 0x050508, toneMapped: false})); dark.position.set(0, H / 2, z);
+  const frame = (w, h, x, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({color: 0x2a2630, toneMapped: false})); m.position.set(x, y, z + 0.01); return m; };
+  const lit = new T.Mesh(new T.PlaneGeometry(W, 0.1), new T.MeshBasicMaterial({color: col, toneMapped: false})); lit.position.set(0, H + 0.02, z + 0.02);
+  const stripes = canvasTexture(64, 128, (c, w, h) => { c.fillStyle = '#6b6f7a'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { c.fillStyle = y % 16 ? '#4f535d' : '#868b97'; c.fillRect(0, y, w, 5); } });
+  stripes.wrapS = stripes.wrapT = T.RepeatWrapping; stripes.repeat.set(1, 1);
+  const shutterGeo = new T.PlaneGeometry(W - 0.1, H - 0.05); shutterGeo.translate(0, -(H - 0.05) / 2, 0);
+  const shutter = new T.Mesh(shutterGeo, new T.MeshBasicMaterial({map: stripes, toneMapped: false})); shutter.position.set(0, H, z + 0.03);
+  const halo = new T.Mesh(new T.PlaneGeometry(3.2, 3.4), new T.MeshBasicMaterial({map: puff(), color: col, transparent: true, opacity: 0.25, depthWrite: false, blending: T.AdditiveBlending})); halo.position.set(0, H * 0.6, z + 0.05);
+  const arrow = new T.Mesh(new T.PlaneGeometry(0.7, 0.5), new T.MeshBasicMaterial({map: canvasTexture(128, 96, (c, w, h) => { c.fillStyle = '#7dffb0'; c.shadowColor = '#7dffb0'; c.shadowBlur = 12; c.beginPath(); c.moveTo(14, 26); c.lineTo(70, 26); c.lineTo(70, 8); c.lineTo(114, 48); c.lineTo(70, 88); c.lineTo(70, 70); c.lineTo(14, 70); c.closePath(); c.fill(); }), transparent: true, depthWrite: false, toneMapped: false}));
+  arrow.position.set(0, H + 0.55, z + 0.05); arrow.scale.x = d.side > 0 ? 1 : -1;
+  grp.add(dark, frame(0.12, H + 0.1, -W / 2 - 0.06, H / 2), frame(0.12, H + 0.1, W / 2 + 0.06, H / 2), frame(W + 0.3, 0.14, 0, H + 0.1), shutter, lit, halo, arrow);
+  const sign = neonSign(AREAS[d.to].name.toUpperCase(), col, 0); sign.children[0].position.set(0, H + 0.95, -0.37); sign.children[0].scale.set(0.8, 0.8, 1); sign.children[0].userData.isSign = false; grp.add(sign);
+  grp.position.x = d.x; grp.userData = {shutter, arrow, halo, open: 0, d, shake: 0, baseX: d.x, H};
+  return grp;
 }
 const black = new T.MeshBasicMaterial({color: 0x000000, toneMapped: false});
 // a strip of `map` mirrored over its own edge at height `edge`, going `dir` (1 up, -1 down) for `h` metres and fading to black
@@ -769,7 +788,8 @@ export class View {
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
-    { const moving = new Set(this.area.group.userData.cloth || []); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
+    this.doors = doorsOf(id).map((d) => { const m = makeDoor(d); this.area.group.add(m); return m; });
+    { const moving = new Set((this.area.group.userData.cloth || []).concat(this.doors, this.doors.flatMap((m) => [m.userData.shutter, m.userData.arrow, m.userData.halo]))); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
     document.body.style.setProperty('--sky1', this.area.sky[0]); document.body.style.setProperty('--sky2', this.area.sky[1]);
     this.scene.background = canvasTexture(4, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, this.area.sky[0]); gr.addColorStop(0.62, this.area.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     this.camX = null;
@@ -835,9 +855,12 @@ export class View {
     }
     if (this.yawOverride !== undefined) target = this.yawOverride;
     if (p.yaw === undefined) p.yaw = target;
-    let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    if (YAW_OLD) p.yaw += d * (1 - Math.exp(-Math.max(dt, 1 / 120) * 16)); else { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 13;   // a critically damped spring: the turn starts gently and takes ~0.22 s (6 frames at 25 fps), no snap in the first two frames
-      p.yawV = (p.yawV || 0) + (w * w * d - 2 * w * (p.yawV || 0)) * h; p.yaw += p.yawV * h; }
+    let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.turnD = Math.abs(d);
+    { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 18;   // a critically damped spring: the turn starts gently and takes ~0.16 s; no snap in the first frame
+      p.yawV = (p.yawV || 0) + (w * w * d - 2 * w * (p.yawV || 0)) * h; p.yaw += p.yawV * h;
+      // safety net (RJ 12-24 "stuck the wrong way"): the picture is never more than 60 degrees from where the rules face for longer than 0.22 s, however the spring was chasing
+      p.lagT = Math.abs(d) > 1.05 ? (p.lagT || 0) + Math.max(dt, 1 / 240) : 0;
+      if (p.lagT > 0.22) { p.yaw = target - Math.max(-0.6, Math.min(0.6, d)); p.yawV = 0; p.lagT = 0; } }
     let e = p.yaw - logic; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yawErr = Math.abs(e);   // how far the picture is from the logic direction (tests/turn.py)
     return p.yaw;
   }
@@ -860,6 +883,7 @@ export class View {
       if (e.type === 'hit' && g.zone) this.splash(e);   // every blow in the zone: a water sheet from the contact point in the blow's direction, a thin shock line, drops hanging in the air
       if (e.type === 'ring') this.ring(e.x, 1.1, e.z, 0xcfefff, 0.6);
       /* dash: no drawn line, he just slides */
+      if (e.type === 'shutter') { const m = (this.doors || []).find((q) => q.userData.d.side === e.side); if (m) m.userData.shake = 0.4; }
       if (e.type === 'zone') { this.shake = 0.25; }
       if (e.type === 'break') { if (props?.[e.kind]) this.fx?.play('dust', {position: new T.Vector3(e.x, 0.3, e.z), scale: 1.2}); else if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
@@ -908,7 +932,7 @@ export class View {
       if (gc) p.gangU.value.set(...gc.jacket, 0.4); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 0.4);   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
       for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc ? gc.rim[0] : 0), lift + fl * 0.12 + (gc ? gc.rim[1] : 0), lift * 1.2 + zg + fl * 0.1 + (gc ? gc.rim[2] : 0));
-      p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
+      p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(g.door && f.player >= 0 && !g.door.switched && g.door.t > DOOR_IN * 0.7);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
       if (f.team === 0 && f.inv > 0 && f.state !== 'getup') { const pu = 0.18 * (0.5 + 0.5 * Math.sin(time * 22)); for (const m of p.mats) m.emissive?.setRGB(lift + pu, lift + pu, lift * 1.2 + pu); }
     }
     for (const [id, p] of this.puppets) if (!seen.has(id)) { dropPuppet(this.scene, p); this.puppets.delete(id); }
@@ -1088,6 +1112,11 @@ export class View {
       }
     }
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
+    for (const m of this.doors || []) {   // the shutter goes up when the street is won, the arrow shows; a push against a shut one rattles it
+      const u = m.userData, shut = doorShut(g, u.d), want = shut ? 0 : 1; u.open = damp(u.open, want, shut ? 6 : 2.2, dt);
+      u.shutter.scale.y = Math.max(0.04, 1 - u.open); u.shutter.visible = u.open < 0.97; u.arrow.visible = !shut; u.arrow.position.x = Math.sin(time * 5) * 0.12 * u.d.side; u.halo.material.opacity = shut ? 0.12 : 0.3 + 0.08 * Math.sin(time * 4);
+      u.shake = Math.max(0, u.shake - dt); m.position.x = u.baseX + (u.shake > 0 ? Math.sin(time * 70) * 0.04 * u.shake / 0.4 : 0);
+    }
     this.signTick = (this.signTick || 0) + 1;
     if (this.signTick % 3 === 0) for (const sg of this.signs) {   // wall signs fade under the HUD (RJ 12-23: NANA BEA'S lay over the SUDS name and bar)
       this.v.setFromMatrixPosition(sg.matrixWorld).project(this.cam);

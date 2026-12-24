@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>core/cloth demo</title>
+<style>
+  html,body{margin:0;height:100%;background:#10151c;color:#dfe8ee;font:14px system-ui,sans-serif;overflow:hidden}
+  canvas{display:block;width:100%;height:100%}
+  #bar{position:fixed;left:10px;top:8px;right:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;text-shadow:0 1px 2px #000}
+  #bar a{color:#9fd0ff;text-decoration:none;border-bottom:1px dotted #9fd0ff}
+  #bar b{color:#fff}
+</style></head><body>
+<div id="bar"><b>core/cloth</b><span id="info">loading</span>
+  <span>three: <a href="?three=128">r128</a> <a href="?three=175">0.175</a> <a href="?three=182">0.182</a></span>
+  <span>wind: <a href="#" id="w0">still</a> <a href="#" id="w1">breeze</a> <a href="#" id="w2">gale</a></span></div>
+<script type="module">
+import {Cloth, STEP} from './cloth.js';
+import {makeClothMesh} from './three.js';
+
+const q = new URLSearchParams(location.search), want = q.get('three') || '182';
+const load = {
+  '128': () => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../../three.min.js'; s.onload = () => ok(window.THREE); s.onerror = no; document.head.appendChild(s); }),
+  '175': () => import('https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js'),
+  '182': () => import('../../volley/vendor/build/three.module.min.js'),
+};
+const THREE = await load[want]();
+
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fc8e8);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100); camera.position.set(0.6, 2.3, 7.4); camera.lookAt(0, 1.3, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6b8a52, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(3, 6, 5); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({color: 0xd9c79a})); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+const tex = (draw, w = 64, h = 64) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); return t; };
+const flagTex = tex((g, w, h) => { ['#1b6ec2', '#f4f1e8', '#e0702d', '#f4f1e8', '#1b6ec2'].forEach((col, i) => { g.fillStyle = col; g.fillRect(0, i * h / 5, w, h / 5 + 1); }); g.fillStyle = '#f4d03f'; g.beginPath(); g.arc(w * 0.28, h / 2, h * 0.17, 0, 6.3); g.fill(); });
+const capeTex = tex((g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#b3202f'); gr.addColorStop(1, '#6a0f1c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#f2c14e'; g.fillRect(0, h - 5, w, 5); });
+const netTex = tex((g, w, h) => { g.fillStyle = '#f7f7f2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2d3a4a'; g.lineWidth = 3; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * w / 8, 0); g.lineTo(i * w / 8, h); g.moveTo(0, i * h / 8); g.lineTo(w, i * h / 8); g.stroke(); } });
+const mat = (map) => new THREE.MeshStandardMaterial({map, side: THREE.DoubleSide, roughness: 0.85});
+
+// 1. a flag on a pole
+const flag = new Cloth({cols: 18, rows: 11, width: 1.8, height: 1.1, origin: [-3.6 + 0.9, 3.2, 0], seed: 4, gravity: -4, stiffness: 1});
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.5, 12), new THREE.MeshStandardMaterial({color: 0x6a5a48})); pole.position.set(-3.6, 1.75, 0); scene.add(pole);
+const flagMesh = makeClothMesh(THREE, flag, mat(flagTex)); scene.add(flagMesh);
+
+// 2. a cape on a runner (a capsule body)
+const cape = new Cloth({cols: 12, rows: 16, width: 0.7, height: 1.0, origin: [0, 1.55, 0.26], seed: 2});
+const bodyMesh = new THREE.Mesh((THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.22, 0.8, 8, 16) : new THREE.CylinderGeometry(0.22, 0.22, 1.2, 16))   /* r128 has no capsule */, new THREE.MeshStandardMaterial({color: 0x3f5f8a})); scene.add(bodyMesh);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({color: 0xe8b98f})); scene.add(head);
+const spine = cape.addCapsule(0, 0.5, 0, 0, 1.3, 0, 0.24);
+const capeMesh = makeClothMesh(THREE, cape, mat(capeTex)); scene.add(capeMesh);
+
+// 3. a net with a ball pushed up under it
+const net = new Cloth({cols: 16, rows: 16, width: 1.8, height: 1.8, plane: 'xz', origin: [3.6, 0.8, -0.9], seed: 6, stiffness: 1});
+for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) if (r === 0 || c === 0 || r === 15 || c === 15) { const i = net.index(c, r); net.pin(i, net.pos[i * 3], net.pos[i * 3 + 1], net.pos[i * 3 + 2]); }
+const ballC = net.addSphere(3.6, 0.4, 0, 0.5);
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshStandardMaterial({color: 0xe8a33d})); scene.add(ballMesh);
+const netMesh = makeClothMesh(THREE, net, mat(netTex)); scene.add(netMesh);
+
+let gust = q.get('wind') || 'breeze';
+const setWind = (k) => { gust = k; location.hash = ''; };
+for (const [id, k] of [['w0', 'still'], ['w1', 'breeze'], ['w2', 'gale']]) document.getElementById(id).onclick = (e) => { e.preventDefault(); setWind(k); };
+const WIND = {still: [0, 0, 0, 0], breeze: [0.6, 0, 2.6, 0.6], gale: [2.2, 0.3, 6.5, 1]};
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+let t = 0, frames = 0, last = performance.now(), stepMs = 0, steps = 0;
+const info = document.getElementById('info');
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now; t += dt; frames++;
+  const w = WIND[gust];   // the wind blows along the flag, against the way the runner paces, and only a little on the net
+  flag.setWind(w[2], w[1], w[0], w[3]); cape.setWind(-w[2] * 0.7, w[1], w[0] * 0.4, w[3]); net.setWind(w[0] * 0.4, 0, w[0] * 0.4, w[3] * 0.5);
+  // the runner paces left and right
+  const rx = Math.sin(t * 0.8) * 1.4, sway = Math.cos(t * 0.8) * 0.2;
+  bodyMesh.position.set(rx, 0.9, 0); head.position.set(rx, 1.62, 0);
+  cape.moveCapsule(spine, rx, 0.5, 0, rx, 1.3, 0);
+  cape.pinTopEdge(rx - 0.35, 1.55, 0.26, rx + 0.35, 1.55, 0.26); void sway;
+  // the pole holds the flag's left edge
+  flag.pinLeftEdge(-3.6, 3.2, 0, -3.6, 2.1, 0);
+  // the ball rises and falls under the net
+  const by = 0.3 + (Math.sin(t * 1.3) * 0.5 + 0.5) * 0.17;
+  net.moveSphere(ballC, 3.6, by, 0); ballMesh.position.set(3.6, by, 0);
+  const t0 = performance.now(); flag.step(dt); cape.step(dt); net.step(dt); stepMs += performance.now() - t0; steps++;
+  flagMesh.update(); capeMesh.update(); netMesh.update();
+  renderer.render(scene, camera);
+  if (frames % 30 === 0) info.textContent = `three r${THREE.REVISION}  |  cloth ${(stepMs / steps).toFixed(2)} ms per frame for all three (${flag.count + cape.count + net.count} points)`;
+  window.__demo = {revision: THREE.REVISION, frames, t, msPerFrame: stepMs / steps, finite: [flag, cape, net].every((c) => c.pos.every(Number.isFinite)), setWind};
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

@@ -13,6 +13,8 @@ export const MOVE_LIMIT = 0.34;      // more than this is moving
 export const NOISE_LIMIT = 0.38;     // more than this is making a sound
 export const SCREAM_LEVEL = 0.78;    // more than this, held, is a scream
 export const GIVE = 0.28;            // seconds of moving or noise it takes to give you away
+// seconds between a cue (door, claws, thud, breath) and the moment the creature can reach you
+export const LEAD = { 'door-l': 1.3, 'door-r': 1.3, 'side-l': 1.2, 'side-r': 1.2, ceiling: 1.2, low: 1.25, vent: 1.25, wall: 1.2, floor: 1.2, behind: 1.45, any: 1.15, dark: 0.95, sleep: 0, face: 0 };
 export const CREEP_FAST = 0.72;      // while creeping, motion above this is too fast
 export const CREEP_MIN = 0.06;       // and below this you are not going anywhere
 
@@ -202,8 +204,9 @@ export class Game {
     const f = this.freeze;
     if (!f || f.done) return false;
     if (!f.on) {
-      if (this.phaseT < f.after || !this.monsters.some((x) => x.state === 'coming')) return false;
-      f.on = true; f.t = 0; f.give = 0; f.grace = 0.9; f.baited = 0;
+      // DON'T MOVE never lands on top of an entrance: something has to have been seen coming for 1.2 s first
+      if (this.phaseT < f.after || !this.monsters.some((x) => x.state === 'coming' && (x.from === 'dark' || x.t > (LEAD[x.from] ?? 0.8) + 1.2))) return false;
+      f.on = true; f.t = 0; f.give = 0; f.grace = 1.3; f.baited = 0;
       this.emit('freeze');
       return true;
     }
@@ -233,6 +236,16 @@ export class Game {
     const mon = this.monsters.find((x) => x.id === id);
     if (!mon || mon.state === 'pending' || mon.state === 'dead' || mon.state === 'leave' || mon.cool > 0) return 'no';
     if (mon.mode === 'still') { if (mon.state !== 'opening') { this.take(mon, 'moved'); return 'taken'; } mon.mode = 'fight'; this.phase = 'fight'; }
+    const kd = KINDS[mon.kind];
+    if (kd.armoured) {   // plates: only the back of the neck, and only while it sleeps or is stumbling
+      if (zones.includes('head') && (mon.mode === 'sleep' || mon.exposed > 0)) { mon.mode = 'fight'; mon.state = 'coming'; mon.hp = 1; this.phase = 'fight'; this.enc = null; this.emit('neckcut', { m: mon }); }
+      else { mon.cool = 0.35; this.emit('clang', { m: mon }); if (mon.mode === 'sleep') { this.wake(mon); return 'woke'; } return 'no'; }
+    }
+    if (kd.blind) {
+      if (mon.bphase === 'listen') { this.blindSwing(mon); return 'no'; }   // it heard the cut
+      if (mon.bphase !== 'exposed') return 'no';
+      zones = ['torso']; stab = 1; mon.cool = 0.2; mon.u = Math.max(0, mon.u - 0.012);
+    }
     if (mon.mode === 'sleep') { this.wake(mon); return 'woke'; }
     const small = KINDS[mon.kind].small;
     if (small && KINDS[mon.kind].rig === 'any') zones = ['torso'];
@@ -285,7 +298,7 @@ export class Game {
 
   wake(mon) {
     this.lastCause = null;
-    mon.mode = 'fight'; mon.state = 'coming'; mon.t = 0; mon.u = 0; mon.reach = 2.6 * this.ease;
+    mon.mode = 'fight'; mon.state = 'coming'; mon.t = 0; mon.u = 0; mon.reach = (KINDS[mon.kind].armoured ? 1.7 : 2.6) * this.ease;
     this.phase = 'fight'; this.phaseT = 0; this.enc = null;
     this.emit('wake', { m: mon });
     this.emit('jump', { m: mon });
@@ -329,7 +342,7 @@ export class Game {
       this.phase = 'still'; this.phaseT = 0;
       const mon = this.spawn({ kind: b.still.kind, from: 'face', after: 1.3, reach: 4 }, { mode: 'still' });
       mon.lane = 0;
-      this.enc = { id: mon.id, hold: b.still.hold, t: 0, give: 0, grace: 1.0 };
+      this.enc = { id: mon.id, hold: b.still.hold, t: 0, give: 0, grace: 1.3 };
       this.emit('still', { m: mon });
     } else if (b.creep) {
       this.phase = 'creep'; this.phaseT = 0;
@@ -365,11 +378,32 @@ export class Game {
     }
   }
 
+  blindSwing(mon) {
+    mon.bphase = 'swing'; mon.state = 'strike'; mon.t = 0; this.emit('blindswing', { m: mon });
+  }
+
+  updateBlind(mon, dt) {
+    mon.bt = (mon.bt || 0) + dt;
+    if (!mon.bphase) { mon.bphase = 'listen'; mon.bt = 0; this.emit('blindlisten', { m: mon }); }
+    if (mon.bphase === 'listen') {
+      if (mon.bt > 0.5 && (this.motion > 0.5 || this.noise > NOISE_LIMIT)) { this.blindSwing(mon); return; }
+      if (mon.bt >= 2.4) { mon.bphase = 'exposed'; mon.bt = 0; mon.state = 'coming'; this.emit('blindturn', { m: mon }); }
+    } else if (mon.bphase === 'exposed') {
+      mon.u = Math.min(1, mon.u + dt * 0.012);
+      if (mon.bt >= 2.6) { mon.bphase = 'listen'; mon.bt = 0; mon.u = Math.min(1, mon.u + 0.1); this.emit('blindlisten', { m: mon }); if (mon.u >= 1) this.blindSwing(mon); }
+    } else if (mon.bphase === 'swing') {
+      if (mon.bt >= WINDUP * this.ease) { this.bite(mon, 'blind'); if (this.phase === 'dead') return; mon.state = 'coming'; mon.bphase = 'listen'; mon.bt = -0.8; mon.u = Math.min(0.9, mon.u); this.emit('blindlisten', { m: mon }); }
+    }
+  }
+
   updateMonster(mon, dt) {
     if (mon.cool > 0) mon.cool -= dt;
+    if (mon.exposed > 0) mon.exposed -= dt;
     if (mon.state === 'pending') {
       if ((mon.wait -= dt) <= 0) {
         mon.state = mon.mode === 'still' ? 'staring' : mon.mode === 'sleep' ? 'asleep' : 'coming'; mon.t = 0;
+        // a creature that comes at you is heard before it can hurt: for this long it is on its way in and cannot reach you
+        if (mon.mode === 'fight' && !KINDS[mon.kind].swarm) mon.stagger = Math.max(mon.stagger, LEAD[mon.from] ?? 0.8);
         this.emit(mon.mode === 'fight' ? 'jump' : 'appear', { m: mon });
       }
       return;
@@ -377,6 +411,7 @@ export class Game {
     mon.t += dt;
     if (mon.mode !== 'fight' || mon.state === 'dead') return;
     if (mon.stagger > 0) { mon.stagger -= dt; return; }
+    if (KINDS[mon.kind].blind) { if (mon.state !== 'dead') this.updateBlind(mon, dt); return; }
     if (this.phase === 'dark' && (mon.state === 'coming' || mon.state === 'strike')) {
       if (mon.lit) {
         // caught in the beam it locks up. hold it there long enough and it bolts back
@@ -391,6 +426,7 @@ export class Game {
       const k = KINDS[mon.kind];
       const hunt = k.hears ? (this.noise > NOISE_LIMIT ? k.hears : 0.75) : k.hunts && this.motion > 0.5 ? k.hunts : 1;
       mon.u = Math.min(1, mon.u + dt / mon.reach * (mon.crawling ? 0.5 : 1) * hunt);
+      if (k.armoured && !mon.stumbled && mon.u >= 0.62) { mon.stumbled = true; mon.exposed = 0.95; mon.stagger = 0.95; this.emit('stumble', { m: mon }); return; }
       if (mon.u >= 1) { mon.state = 'strike'; mon.t = 0; this.emit('lunge', { m: mon }); }
     } else if (mon.state === 'strike' && KINDS[mon.kind].swarm) {
       if (mon.t >= 0.45 * this.ease) {
@@ -493,7 +529,7 @@ export class Game {
         const bad = this.motion > CREEP_FAST || noisy;
         e.give = bad ? e.give + dt : Math.max(0, e.give - dt);
         if (!bad && this.motion >= CREEP_MIN) {
-          e.p = Math.min(1, e.p + dt * 0.95 / e.length);
+          e.p = Math.min(KINDS[mon.kind].armoured ? 0.93 : 1, e.p + dt * 0.95 / e.length);   // Type Z is not passed: you stop behind it, and cut it or wake it
           this.s = e.from + e.p * e.length;
         }
         if (e.t >= e.next) { e.look = 'turning'; e.t = 0; this.emit('turning', { m: mon }); }

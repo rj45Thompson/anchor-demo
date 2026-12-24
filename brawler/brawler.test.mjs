@@ -229,8 +229,9 @@ for (const [who, from, x, dir, to] of [[1, 'spin', C.AREAS.spin.length - 1, 1, '
   check(out.state === 'ko', `${C.KINDS[out.kind].name} stays down while the street is the same`);
   up.x = x;
   const inp = [{}, {}]; inp[1 - who] = {x: dir};
-  for (let i = 0; i < 90 && g.area === from; i++) C.step(g, DT, inp);
+  for (let i = 0; i < 240 && g.area === from; i++) C.step(g, DT, inp);
   check(g.area === to, `the one still standing walks on to ${to}`);
+  for (let i = 0; i < 200 && g.door; i++) C.step(g, DT, [{}, {}]);   // through the door and out the other side
   check(out.state === 'idle' && out.hp === Math.round(C.maxHp(out) / 2), `${C.KINDS[out.kind].name} is up again there, on half health`);
   check(up.hp === C.maxHp(up), `${C.KINDS[up.kind].name}'s own health is not touched`);
 }
@@ -665,9 +666,9 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   let {g, p, e} = setup();
   run(g, 0.5, () => ({}));
   check(p.face === -1, 'standing still with someone behind you, you turn to face them');
-  ({g, p, e} = setup()); e.x = 14;
+  ({g, p, e} = setup()); e.x = 30;
   run(g, 0.5, () => ({}));
-  check(p.face === 1, 'somebody far off does not turn you round');
+  check(p.face === 1, 'somebody off the street (30 m) does not turn you round');
   ({g, p, e} = setup());
   C.step(g, 1 / 60, [{punch: true}]);
   check(p.state === 'attack' && p.face === -1, 'punching with someone behind you turns you onto them');

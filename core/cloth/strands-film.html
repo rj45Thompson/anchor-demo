@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>core/cloth strands: 16 dreadlocks on a rigged body</title>
+<script type="importmap">{"imports":{"three":"../../volley/vendor/build/three.module.min.js","three/addons/":"../../volley/vendor/jsm/"}}</script>
+<style>html,body{margin:0;background:#0b0e12;color:#cfd8e0;font:13px system-ui,sans-serif;overflow:hidden}canvas{display:block}#hud{position:fixed;left:8px;top:6px;text-shadow:0 1px 2px #000}</style></head>
+<body><div id="hud">loading</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {loadClips, clipUrl, Actor} from '../../anim/anim.js';
+import {Strands, STYLES} from './strands.js';
+import {makeStrandMesh, makeStrandMaterial, makeBeads, makeBand, bodyColliders, followHead} from './three.js';
+
+const q = new URLSearchParams(location.search), DIST = +q.get('dist') || 2.5;
+const W = +q.get('w') || 480, H = +q.get('h') || 520, DEBUG = q.has('debug'), LOCKS = +q.get('locks') || 16;
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setSize(W * 3, H); renderer.setScissorTest(true); renderer.shadowMap.enabled = true;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a2029);
+scene.add(new THREE.HemisphereLight(0xbfd0ff, 0x302820, 1.2));
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(2, 5, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 20}); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({color: 0x3a3f46, roughness: 0.9})); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+for (let i = -10; i <= 10; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 60), new THREE.MeshBasicMaterial({color: 0x59616c})); l.rotation.x = -Math.PI / 2; l.position.set(i * 2, 0.002, 0); scene.add(l); const m = l.clone(); m.rotation.z = Math.PI / 2; m.position.set(0, 0.002, i * 2); scene.add(m); }
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const gltf = await loader.loadAsync('../../brawler/models/hq/mags.glb');
+gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+gltf.scene.rotation.y = -Math.PI / 2;   // this model faces +x as exported; turn it to face +z before anything reads the bind pose
+const root = new THREE.Group(); root.add(gltf.scene); scene.add(root); root.updateMatrixWorld(true);
+const clips = await loadClips(clipUrl('move'));
+const actor = new Actor(THREE, root, clips); root.scale.setScalar(0.84 / actor.size);
+root.updateMatrixWorld(true);
+
+// --- the hair: 16 locks, colliders from the skeleton, the head bone feeds the frame
+const strands = new Strands({...STYLES.dreadlocks, count: LOCKS}, {seed: 7});
+const body = bodyColliders(THREE, root, strands);
+const hairMat = makeStrandMaterial(THREE, {color: 0x2a1a12});
+const hair = makeStrandMesh(THREE, strands, hairMat, {sides: 6}); hair.castShadow = true; hair.receiveShadow = true; scene.add(hair);
+const beads = q.has('beads') ? makeBeads(THREE, strands) : null; if (beads) scene.add(beads);
+const band = q.has('band') ? makeBand(THREE, strands, new THREE.MeshStandardMaterial({color: 0x7a1f1f, roughness: 0.7}), {latitude: 20}) : null; if (band) scene.add(band);
+const feed = followHead(THREE, strands, body.head, body.unit);
+body.update(); feed(); strands.reset();
+
+let dbg = null;
+if (DEBUG) { dbg = new THREE.Group(); scene.add(dbg); for (const p of body.parts) { const g = p.kind === 'capsule' ? new THREE.CapsuleGeometry(p.c.r, 0.001, 4, 10) : new THREE.SphereGeometry(p.c.r, 12, 8); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0x44ff88, wireframe: true})); m.userData.part = p; dbg.add(m); } }
+
+// --- the script: run, turn, run back, jump, knock-down
+const FACE = new THREE.Vector3(0, 0, 1);
+let t = 0, yaw = 0, camYaw = 0, vy = 0, jumpT = -1, knocked = false; const pos = new THREE.Vector3(0, 0, -3);
+actor.play('run'); actor.update(0);
+const cost = {n: 0, sum: 0, max: 0, ragdollSettled: false};
+function tick(dt) {
+  t += dt;
+  const T = (a, b) => t >= a && t < b;
+  if (!knocked) {
+    // heading: 0 facing +z. Turn 180 degrees between 3.0 and 3.45 s, a jump at 6.2 s, knocked down at 7.3 s
+    let target = t < 3.0 ? 0 : Math.PI; const rate = T(3.0, 3.45) ? Math.PI / 0.45 : 40;
+    const d = Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw)); yaw += Math.sign(d) * Math.min(Math.abs(d), rate * dt);
+    const speed = T(0.3, 7.3) ? (T(3.0, 3.45) ? 1.5 : 3.4) : 0;
+    pos.x += Math.sin(yaw) * speed * dt; pos.z += Math.cos(yaw) * speed * dt;
+    if (t >= 6.2 && jumpT < 0) { jumpT = 0; vy = 4.2; actor.play('jump'); }
+    if (jumpT >= 0) { vy -= 9.8 * dt; pos.y += vy * dt; jumpT += dt; if (pos.y <= 0) { pos.y = 0; jumpT = -2; actor.play('run', {fade: 0.15}); } }
+    root.position.copy(pos); root.rotation.y = yaw;
+    if (t >= 7.3) { knocked = true; actor.knockout({part: 'jaw', dir: new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), power: 1}); }
+  }
+  actor.update(dt); root.updateMatrixWorld(true);
+  const t0 = performance.now();
+  body.update(); feed(); const t1 = performance.now(); strands.setWind(0, 0, 0, 0); strands.step(dt); const t2 = performance.now(); hair.update(); if (typeof beads !== 'undefined' && beads) beads.update(); if (typeof band !== 'undefined' && band) band.update();
+  const t3 = performance.now(), ms = t3 - t0; cost.colliders = (cost.colliders || 0) + (t1 - t0); cost.sim = (cost.sim || 0) + (t2 - t1); cost.mesh = (cost.mesh || 0) + (t3 - t2); cost.n++; cost.sum += ms; cost.max = Math.max(cost.max, ms);
+  // cameras: front, side, back of the character's heading, which trails the real heading a little so the turn shows
+  const k = 1 - Math.exp(-dt * 7); camYaw += Math.atan2(Math.sin(yaw - camYaw), Math.cos(yaw - camYaw)) * k;
+  const hp = new THREE.Vector3(); body.head.getWorldPosition(hp); window.__head = hp.toArray();
+  if (dbg) for (const m of dbg.children) { const p = m.userData.part; if (p.kind === 'capsule') { const a = p.c; m.position.set((a.ax + a.bx) / 2, (a.ay + a.by) / 2, (a.az + a.bz) / 2); m.scale.y = 1; const dir = new THREE.Vector3(a.bx - a.ax, a.by - a.ay, a.bz - a.az); const L = dir.length(); m.geometry.dispose(); m.geometry = new THREE.CapsuleGeometry(p.c.r, L, 4, 10); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); } else m.position.set(p.c.x, p.c.y, p.c.z); }
+  const eye = (a) => [Math.sin(camYaw + a) * DIST, 0.15, Math.cos(camYaw + a) * DIST];
+  const views = [0, Math.PI / 2, Math.PI];   // front (camera ahead of the face looking back), side, back
+  const look = new THREE.Vector3(hp.x, hp.y - (+q.get('lookdy') || 0.3), hp.z);
+  views.forEach((a, i) => { const e = eye(a); const cam = (window.__cam ||= new THREE.PerspectiveCamera(30, W / H, 0.05, 60)); cam.position.set(look.x + e[0], look.y + e[1] + 0.05, look.z + e[2]); cam.lookAt(look); cam.updateProjectionMatrix(); renderer.setViewport(i * W, 0, W, H); renderer.setScissor(i * W, 0, W, H); renderer.render(scene, cam); });
+}
+const lf = [], tb = [];
+root.traverse((o) => { if (/LeftFoot$/.test(o.name)) lf.push(o); if (/LeftToeBase$/.test(o.name)) tb.push(o); });
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+window.__facing = () => { tb[0].getWorldPosition(_b); lf[0].getWorldPosition(_a); return Math.atan2(_b.x - _a.x, _b.z - _a.z); };
+window.__tick = tick; window.__cost = cost; window.__t = () => t; window.__ready = true;
+document.getElementById('hud').textContent = `strands film: ${LOCKS} locks x ${strands.joints} joints, three r${THREE.REVISION}`;
+</script></body></html>

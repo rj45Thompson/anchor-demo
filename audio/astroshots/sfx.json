@@ -1,0 +1,92 @@
+{
+ "events": {
+  "cannon": {
+   "files": [
+    "cannon-1.mp3",
+    "cannon-2.mp3",
+    "cannon-3.mp3",
+    "cannon-4.mp3",
+    "cannon-5.mp3"
+   ],
+   "gain": 0.55,
+   "pitch": 0.04,
+   "max": 3
+  },
+  "beam_start": {
+   "files": [
+    "beam_start-1.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 1
+  },
+  "beam_loop": {
+   "files": [
+    "beam_loop-1.mp3"
+   ],
+   "gain": 0.35,
+   "pitch": 0.04,
+   "max": 1,
+   "loop": true,
+   "bus": "amb"
+  },
+  "beam_end": {
+   "files": [
+    "beam_end-1.mp3"
+   ],
+   "gain": 0.45,
+   "pitch": 0.04,
+   "max": 1
+  },
+  "enemy_shot": {
+   "files": [
+    "enemy_shot-1.mp3",
+    "enemy_shot-2.mp3",
+    "enemy_shot-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3
+  },
+  "hit_rock": {
+   "files": [
+    "hit_rock-1.mp3",
+    "hit_rock-2.mp3",
+    "hit_rock-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3
+  },
+  "hit_shield": {
+   "files": [
+    "hit_shield-1.mp3",
+    "hit_shield-2.mp3",
+    "hit_shield-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.04,
+   "max": 3
+  },
+  "boom_small": {
+   "files": [
+    "boom_small-1.mp3",
+    "boom_small-2.mp3",
+    "boom_small-3.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.04,
+   "max": 2
+  },
+  "boom_large": {
+   "files": [
+    "boom_large-1.mp3",
+    "boom_large-2.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.04,
+   "max": 1
+  }
+ },
+ "trimDb": 0
+}

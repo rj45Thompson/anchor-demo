@@ -3,6 +3,7 @@
 //
 // Everything with a rule in it lives in js/ and is tested in Node. This file is the
 // wiring: DOM, the relay, the microphone, and the frame.
+import { onSoundMute, setSoundMuted, soundMuted } from "./js/mute.js";
 import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import { buildGems, parseSong } from "./js/chart.js";
 import {
@@ -1765,8 +1766,11 @@ els.quit.addEventListener("click", () => {
 els.results.addEventListener("click", (e) => {
   if (performance.now() - (app.resultsAt || -1e9) < 900) { e.stopImmediatePropagation(); e.preventDefault(); }
 }, true);
+// Sound on/off: in the Options and in the pause dialog (a phone has no M key).
+for (const b of [document.getElementById("soundbtn"), document.getElementById("soundpause")]) b.addEventListener("click", () => setSoundMuted(!soundMuted()));
+onSoundMute((off) => { for (const id of ["soundbtn", "soundpause"]) { const b = document.getElementById(id); b.textContent = off ? "Sound: off" : "Sound: on"; b.setAttribute("aria-pressed", off ? "false" : "true"); } });
 // A second finger gets no click from the browser, and the first is often holding a fret.
-for (const b of [els.pausebtn, els.quit, els.resume, els.restart, els.quit2]) {
+for (const b of [els.pausebtn, els.quit, els.resume, els.restart, els.quit2, document.getElementById("soundpause")]) {
   b.addEventListener("pointerup", (e) => { if (e.pointerType === "touch" && !e.isPrimary) b.click(); });
 }
 // Past the first fifteen seconds, Restart and Quit ask first, as Stop does.

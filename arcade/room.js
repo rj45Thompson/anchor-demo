@@ -41,6 +41,12 @@ export const CABINETS = [
   {id: 'gembrawl', released: '2026-12-21', title: 'GEM BRAWL', url: '../puzzle/fight/', keepEsc: true, about: 'drop gems, crash them, cast spells on rivals · 1-4 players', color: 0x7c5cff, body: 0x2a1a5a},
   // Word Wheel: redone and live (12-21), graded SHIP
   {id: 'wordwheel', released: '2026-12-21', title: 'WORD WHEEL', url: '../puzzle/words/', keepEsc: true, about: 'swipe letters, fill the crossword, beat the rivals', color: 0xffc93d, body: 0x5a3a10},
+  // the Party Room's cabinets (12-23): they stand in arcade/puzzleroom.js (PARTY_ROOM), not in the hall
+  {id: 'partygames', released: '2026-12-23', title: 'PARTY GAMES', url: '../party/?back=../partyroom/', keepEsc: true, about: 'minigames for up to 4 players', color: 0xffc93d, body: 0x5a3a10},
+  {id: 'wobbletower', prototype: true, released: '2026-12-22', title: 'WOBBLE TOWER', url: '../kitgames/tower3d/', keepEsc: true, about: 'stack it, do not tip it', color: 0x38bdf8, body: 0x0c2a3a},
+  // two favourite party minigames, one cabinet each (12-23): the Party menu's direct links, 1 player against bots
+  {id: 'hurdle', prototype: true, released: '2026-12-23', title: 'HURDLE', url: '../party/?game=hurdle&cpu=1&back=../partyroom/', keepEsc: true, about: 'a party minigame · you against bots', color: 0xff6b3d, body: 0x2a1408},
+  {id: 'coinrain', prototype: true, released: '2026-12-23', title: 'COIN RAIN', url: '../party/?game=coinrain&cpu=1&back=../partyroom/', keepEsc: true, about: 'a party minigame · you against bots', color: 0xffc93d, body: 0x3a2a08},
   {id: 'quake', released: '1996-06-22', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
   // the corner cabinet is Tide Pals now (sea animals that grow when two meet); the old Cairn (a 2048 fork, MIT, Gabriele Cirulli) opens with ?old=1, its saves untouched
   {id: '2048', corner: true, released: '2014-03-09', title: OLD_CAIRN ? 'Cairn' : 'TIDE PALS', url: OLD_CAIRN ? '../games/2048/' : '../games/tidepals/', keepEsc: true, color: OLD_CAIRN ? 0xedc22e : 0x1fb0cf, body: OLD_CAIRN ? 0x3a3012 : 0x0e3f55, about: OLD_CAIRN ? 'by Gabriele Cirulli' : 'swipe the tide pool: two of a kind meet and grow into a bigger sea friend'},
