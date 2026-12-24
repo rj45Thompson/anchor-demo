@@ -9,7 +9,10 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 HOOK = """localStorage['dday-18'] = '1'; window.__taps = []; const co = AudioNode.prototype.connect;
 AudioNode.prototype.connect = function (to, ...a) { const r = co.call(this, to, ...a); if (to instanceof AudioDestinationNode) { const an = this.context.createAnalyser(); an.fftSize = 32768; co.call(this, an); __taps.push(an); } return r; };
-window.__peak = () => { let m = 0; for (const an of __taps) { const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); for (const v of b) m = Math.max(m, Math.abs(v)); } return m; };
+// a suspended context freezes the analyser with what it last heard: only samples rendered after the mark count (32768 samples are 0.74 s)
+window.__mark = () => { for (const an of __taps) an.__from = an.context.currentTime; };
+window.__heard = () => __taps.map(an => +(an.context.currentTime - (an.__from || 0)).toFixed(1));
+window.__peak = () => { let m = 0; for (const an of __taps) { if (an.context.currentTime - (an.__from || 0) < 0.9) continue; const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); for (const v of b) m = Math.max(m, Math.abs(v)); } return m; };
 window.__films = () => [...document.querySelectorAll('video')].filter(v => !v.paused && !v.muted && v.volume > 0).length;"""
 bad = 0
 def listen(pg, s):
@@ -24,10 +27,10 @@ with sync_playwright() as p:
     pg.tap('#go'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000)
     for i in range(N):
         pg.evaluate('__dday.battle.damage = 0; __dday.fire(true)'); loud, _ = listen(pg, 2.5); pg.evaluate('__dday.fire(false)')
-        pg.tap('#tPause'); pg.wait_for_timeout(300); pg.tap('#mutePause'); pg.wait_for_timeout(200); off = pg.evaluate('__dday.sound.muted'); pg.tap('#resume'); pg.wait_for_timeout(700)
-        pg.evaluate('__dday.fire(true); __dday.voice.radio("nine", 3)'); quiet, films = listen(pg, 4); pg.evaluate('__dday.fire(false)')
-        ok = loud > 0.01 and off and quiet < 1e-4 and films == 0; bad += not ok
-        print(('ok   ' if ok else 'FAIL ') + f'round {i + 1}: peak {loud:.3f} with sound, {quiet:.6f} after Sound off + Resume, sounding films {films}', flush=True)
+        pg.tap('#tPause'); pg.wait_for_timeout(300); pg.tap('#mutePause'); pg.wait_for_timeout(200); off = pg.evaluate('__dday.sound.muted'); pg.evaluate('__mark()'); pg.tap('#resume'); pg.wait_for_timeout(700)
+        pg.evaluate('__dday.fire(true); __dday.voice.radio("nine", 3)'); quiet, films = listen(pg, 5); ran = pg.evaluate('__heard()'); pg.evaluate('__dday.fire(false)')
+        ok = loud > 0.01 and off and quiet < 1e-4 and films == 0 and len(ran) == 2 and min(ran) > 2; bad += not ok
+        print(('ok   ' if ok else 'FAIL ') + f'round {i + 1}: peak {loud:.3f} with sound, {quiet:.6f} after Sound off + Resume, sounding films {films}, outputs ran {ran} s after the switch', flush=True)
         pg.tap('#tPause'); pg.wait_for_timeout(300); pg.tap('#mutePause'); pg.tap('#resume'); pg.wait_for_timeout(500)
     b.close()
 sys.exit(1 if bad else 0)
