@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>core/carve demo: cut a rock</title>
+<script type="importmap">{"imports":{"three":"../../volley/vendor/build/three.module.min.js"}}</script>
+<style>html,body{margin:0;height:100%;background:#070a10;color:#dfe8ee;font:14px system-ui,sans-serif;overflow:hidden;touch-action:none}#bar{position:fixed;left:10px;top:8px;text-shadow:0 1px 2px #000;line-height:1.5}a{color:#9fd0ff;cursor:pointer;border-bottom:1px dotted #9fd0ff}</style></head>
+<body><div id="bar"><b>core/carve</b> hold the mouse (or a finger) on the rock to cut it &nbsp; <a id="new">new rock</a> &nbsp; <a id="size">hit size: 1.6</a><div id="info">loading</div></div>
+<script type="module">
+import * as THREE from 'three';
+import {makeRock, Rock, GEM} from './carve.js';
+import {RockMesh, Chips, makePiece, rockMaterial} from './three.js';
+
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, CELL = 0.2;
+let seed = +q.get('seed') || 7, radiusCells = 1.6, auto = q.has('auto'), manual = q.has('manual');
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); renderer.setSize(W, H); renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070a10);
+scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x2a2018, 0.9));
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.6); sun.position.set(4, 5, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20}); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
+const mat = rockMaterial(THREE);
+let rock, rm, chips, hits = 0, gemsTaken = 0, found = 0, pieces = [], glows = [], lastMs = 0, lastRemesh = 0, lastChunks = 0, hitsMs = 0;
+const gemMat = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false});
+const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({color: 0xff9d3c})); beam.visible = false; scene.add(beam);
+const flash = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({color: 0xffd08a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false})); flash.visible = false; scene.add(flash);
+function build() {
+  if (rm) { scene.remove(rm.group); rm.dispose(); scene.remove(chips.mesh); for (const p of pieces) scene.remove(p.mesh); for (const g of glows) scene.remove(g.mesh); }
+  rock = makeRock({seed, size: 24, radius: 9, gems: 6}); rm = new RockMesh(THREE, rock, mat, {cell: CELL}); scene.add(rm.group);
+  chips = new Chips(THREE, {max: 256, cell: CELL, life: 1.6}); scene.add(chips.mesh); hits = gemsTaken = found = 0; pieces = []; glows = [];
+  for (let i = 0; i < rock.n; i++) if (rock.cells[i] >= GEM && rock.exposed[i]) addGlow(i % 24, ((i / 24) | 0) % 24, (i / 576) | 0, rock.cells[i]);
+}
+function addGlow(x, y, z, kind) {
+  const w = rm.toWorld(x + 0.5, y + 0.5, z + 0.5), m = new THREE.Mesh(new THREE.SphereGeometry(CELL * 0.9, 10, 8), gemMat.clone()); m.position.set(w[0], w[1], w[2]);
+  m.material.color.setHex([0, 0, 0, 0x38b6ff, 0x4be08a, 0xffc93a, 0xff5d8a][kind] || 0xffffff); scene.add(m); glows.push({mesh: m, x, y, z});
+}
+build();
+document.getElementById('new').onclick = () => { seed = (seed * 7 + 3) % 1000; build(); makePlan(); };
+document.getElementById('size').onclick = (e) => { radiusCells = radiusCells >= 2.8 ? 1.0 : radiusCells + 0.6; e.target.textContent = 'hit size: ' + radiusCells.toFixed(1); };
+
+// one hit: the cut, then what the game does with the answer
+function doHit(x8, y8, z8, r8, from) {
+  const t0 = performance.now(); const msg = Rock.encodeHit(rock.seq + 1, x8, y8, z8, r8); const res = rock.apply(msg); const t1 = performance.now();
+  if (!res) return null; hits++; lastMs = t1 - t0; hitsMs += lastMs;
+  const hw = rm.toWorld(x8 / 8, y8 / 8, z8 / 8);
+  chips.emit(rm, res.removed, hw, {speed: 2.2, limit: 40});
+  for (const p of res.pieces) { const mesh = makePiece(THREE, rm, p, mat); scene.add(mesh); const c = rm.toWorld(p.centre[0], p.centre[1], p.centre[2]); const d = new THREE.Vector3(c[0] - hw[0], c[1] - hw[1], c[2] - hw[2]); d.y += 0.15; d.normalize().multiplyScalar(0.5); pieces.push({mesh, v: d, w: new THREE.Vector3(Math.sin(hits) * 0.8, Math.cos(hits * 1.7) * 0.8, Math.sin(hits * 2.3) * 0.8), life: 6}); }
+  for (const [x, y, z, k] of res.exposed) { addGlow(x, y, z, k); found++; }
+  gemsTaken += res.gems.length; glows = glows.filter((g) => { if (rock.get(g.x, g.y, g.z)) return true; scene.remove(g.mesh); return false; });
+  flash.position.set(hw[0], hw[1], hw[2]); flash.visible = true; flash.userData.t = 0.12; return res;
+}
+let emitter = new THREE.Vector3(-2.6, -1.8, 3.6), pointer = null, holdT = 0, autoT = 0, autoIdx = 0, orbit = 0.0;
+let autoPlan = [];   // for ?auto: a few holes, a drill down to a hidden gem, then a flat saw cut that sets a piece loose
+function makePlan() {
+  autoPlan = []; const c = 12;
+  for (const [x, y, z] of [[7, 15, 3], [9.5, 13, 2.5], [8, 10, 3], [14, 14, 2.5]]) autoPlan.push([x, y, z, 1.7]);   // holes in the front face
+  let gem = null; for (let i = 0; i < rock.n && !gem; i++) if (rock.cells[i] >= GEM && !rock.exposed[i]) gem = [i % 24, ((i / 24) | 0) % 24, (i / 576) | 0];
+  if (gem) for (let z = 3; z <= gem[2] + 1.5; z += 1.2) autoPlan.push([gem[0] + 0.5, gem[1] + 0.5, z, 1.5]);   // a drill from the front to the gem
+  for (let y = 2; y < 22; y += 1.9) for (let z = 2; z < 22; z += 1.9) autoPlan.push([c + 6, y, z, 1.9]);          // a saw cut off to one side
+  autoIdx = 0;
+}
+makePlan();
+function aimHit(clientX, clientY) {
+  const nx = clientX / innerWidth * 2 - 1, ny = -(clientY / innerHeight * 2 - 1), d = new THREE.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize();
+  const r = rm.raycastWorld(cam.position, d); if (!r) return false;
+  const t = (r.t + 0.45) * CELL, p = cam.position.clone().addScaledVector(d, t), S = rock.size;
+  const cx = p.x / CELL + S / 2, cy = p.y / CELL + S / 2, cz = p.z / CELL + S / 2;
+  const res = doHit(Math.round(cx * 8), Math.round(cy * 8), Math.round(cz * 8), Math.round(radiusCells * 8), p); const w = [p.x, p.y, p.z];
+  beam.geometry.setFromPoints([emitter.clone(), new THREE.Vector3(...w)]); beam.visible = true; return !!res;
+}
+renderer.domElement.addEventListener('pointerdown', (e) => { pointer = [e.clientX, e.clientY]; holdT = 0.2; });
+addEventListener('pointermove', (e) => { if (pointer) pointer = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { pointer = null; beam.visible = false; });
+
+let t = 0;
+function tick(dt, draw = true) {
+  t += dt; orbit += dt * (pointer || auto ? 0.03 : 0.12);
+  if (auto) { autoT += dt; while (autoT >= 0.05 && autoIdx < autoPlan.length) { autoT -= 0.05; const [x, y, z, r] = autoPlan[autoIdx++]; const res = doHit(Math.round(x * 8), Math.round(y * 8), Math.round(z * 8), Math.round(r * 8), null); if (res) { const w = rm.toWorld(x, y, z); beam.geometry.setFromPoints([emitter.clone(), new THREE.Vector3(w[0], w[1], w[2])]); beam.visible = true; } } if (autoIdx >= autoPlan.length) beam.visible = false; }
+  else if (pointer) { holdT += dt; if (holdT >= 0.1) { holdT = 0; aimHit(pointer[0], pointer[1]); } }
+  const tr0 = performance.now(); lastChunks = rm.update(); if (lastChunks) lastRemesh = performance.now() - tr0;   // one remesh pass per frame, however many hits landed
+  chips.update(dt);
+  for (const p of pieces) { p.life -= dt; p.mesh.position.addScaledVector(p.v, dt); p.mesh.rotation.x += p.w.x * dt; p.mesh.rotation.y += p.w.y * dt; p.mesh.rotation.z += p.w.z * dt; p.mesh.scale.setScalar(Math.max(0.001, Math.min(1, p.life / 1.2))); }
+  pieces = pieces.filter((p) => { if (p.life > 0) return true; scene.remove(p.mesh); p.mesh.geometry.dispose(); return false; });
+  for (const g of glows) g.mesh.material.opacity = 0.45 + 0.35 * Math.sin(t * 5 + g.x);
+  if (flash.visible) { flash.userData.t -= dt; if (flash.userData.t <= 0) flash.visible = false; }
+  const a = orbit; cam.position.set(Math.sin(a) * 8.6, 1.4 + Math.sin(a * 0.7) * 0.5, Math.cos(a) * 8.6); cam.lookAt(0, 0, 0);
+  document.getElementById('info').textContent = `cells ${rock.count} | hits ${hits} | last hit ${lastMs.toFixed(2)} ms | remesh ${lastChunks ? lastRemesh.toFixed(2) + ' ms (' + lastChunks + ' chunks)' : '-'} | loose pieces flying ${pieces.length} | chips ${chips.n} | gems showing ${glows.length}, taken ${gemsTaken}`;
+  if (draw) renderer.render(scene, cam);
+}
+let last = performance.now();
+const loop = (now) => { tick(Math.min((now - last) / 1000, 0.05)); last = now; requestAnimationFrame(loop); };
+if (!manual) requestAnimationFrame(loop); else tick(0);
+window.__tick = (dt, draw) => tick(dt, draw); window.__rock = () => ({count: rock.count, hits, seq: rock.seq, hash: rock.hash(), pieces: pieces.length, gemsTaken, found, lastMs, hitsMs}); window.__ready = true;
+</script></body></html>
