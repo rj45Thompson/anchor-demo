@@ -58,7 +58,7 @@ sel.onchange = () => { for (const [k] of SLIDERS) {} Object.assign(style, STYLES
 
 
 let dbg = null;
-const makeDbg = () => { dbg = new THREE.Group(); scene.add(dbg); for (const p of body.parts) { const g = p.b ? new THREE.CapsuleGeometry(p.r, 0.001, 4, 10) : new THREE.SphereGeometry(p.r, 12, 8); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0x44ff88, wireframe: true})); m.userData.part = p; dbg.add(m); } };
+const makeDbg = () => { dbg = new THREE.Group(); scene.add(dbg); for (const p of body.parts) { const g = p.kind === 'capsule' ? new THREE.CapsuleGeometry(p.c.r, 0.001, 4, 10) : new THREE.SphereGeometry(p.c.r, 12, 8); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0x44ff88, wireframe: true})); m.userData.part = p; dbg.add(m); } };
 if (DEBUG) makeDbg();
 dbgBtn.onclick = () => { if (dbg) { scene.remove(dbg); dbg = null; } else makeDbg(); };
 
@@ -90,7 +90,7 @@ function tick(dt) {
   // cameras: front, side, back of the character's heading, which trails the real heading a little so the turn shows
   const k = 1 - Math.exp(-dt * 7); camYaw += Math.atan2(Math.sin(yaw - camYaw), Math.cos(yaw - camYaw)) * k;
   const hp = new THREE.Vector3(); body.head.getWorldPosition(hp); window.__head = hp.toArray();
-  if (dbg) for (const m of dbg.children) { const p = m.userData.part; if (p.b) { const a = p.c; m.position.set((a.ax + a.bx) / 2, (a.ay + a.by) / 2, (a.az + a.bz) / 2); m.scale.y = 1; const dir = new THREE.Vector3(a.bx - a.ax, a.by - a.ay, a.bz - a.az); const L = dir.length(); m.geometry.dispose(); m.geometry = new THREE.CapsuleGeometry(p.r, L, 4, 10); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); } else m.position.set(p.c.x, p.c.y, p.c.z); }
+  if (dbg) for (const m of dbg.children) { const p = m.userData.part; if (p.kind === 'capsule') { const a = p.c; m.position.set((a.ax + a.bx) / 2, (a.ay + a.by) / 2, (a.az + a.bz) / 2); m.scale.y = 1; const dir = new THREE.Vector3(a.bx - a.ax, a.by - a.ay, a.bz - a.az); const L = dir.length(); m.geometry.dispose(); m.geometry = new THREE.CapsuleGeometry(p.c.r, L, 4, 10); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); } else m.position.set(p.c.x, p.c.y, p.c.z); }
   const look = new THREE.Vector3(hp.x, hp.y - 0.35, hp.z), ang = camYaw + Math.PI * 0.75 + Math.sin(t * 0.2) * 0.4;
   cam.position.set(look.x + Math.sin(ang) * 2.3, look.y + 0.3, look.z + Math.cos(ang) * 2.3); cam.lookAt(look);
   renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.render(scene, cam);

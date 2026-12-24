@@ -30,6 +30,8 @@ export function makeClothMesh(THREE, cloth, material) {
   return mesh;
 }
 
+import {skeletonCapsules} from '../skeleton/capsules.js';
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Strands (strands.js). Three helpers: draw them as tubes, make the body's colliders from its skeleton, or drive bones.
 
@@ -79,32 +81,11 @@ const findBone = (root, names) => {
  * Sizes come from the head height, so there is nothing to measure by hand. strands.colliders is filled; call body.update() every frame
  * after the animation has run. Returns {head, unit, update(), debug: [{a,b,r}]}. radiusScale fattens or slims all of them.
  */
-export function bodyColliders(THREE, root, strands, {radiusScale = 1} = {}) {
-  const B = (...n) => findBone(root, n), head = B('Head'), top = B('HeadTop_End'), neck = B('Neck'), s2 = B('Spine2'), s1 = B('Spine1');
-  if (!head || !top) throw new Error('bodyColliders: needs a Head and a HeadTop_End bone');
-  const parts = [];
-  const W = (b, v) => v.setFromMatrixPosition(b.matrixWorld);   // the matrices are current after the animation and updateMatrixWorld; no walk up the skeleton per bone
-  const pa = new THREE.Vector3(), pb = new THREE.Vector3();
-  W(head, pa); W(top, pb); const H = pa.distanceTo(pb);                     // head height in metres
-  const cap = (a, b, r) => { if (a && b) parts.push({a, b, r: r * H * radiusScale, c: strands.addCapsule(0, 0, 0, 0, 0, 0, r * H * radiusScale)}); };
-  const sph = (a, r, up) => parts.push({a, b: null, up, r: r * H * radiusScale, c: strands.addSphere(0, 0, 0, r * H * radiusScale)});
-  sph(head, 0.46, 0.5);                                                     // the skull: centre half a head up the bone
-  cap(neck, head, 0.4);
-  cap(s2, neck, 0.8); cap(s1, s2, 0.85);
-  cap(B('LeftShoulder'), B('LeftArm'), 0.5); cap(B('RightShoulder'), B('RightArm'), 0.5);
-  cap(B('LeftArm'), B('LeftForeArm'), 0.42); cap(B('RightArm'), B('RightForeArm'), 0.42);
-  cap(B('LeftForeArm'), B('LeftHand'), 0.34); cap(B('RightForeArm'), B('RightHand'), 0.34);
-  const body = {head, unit: H, parts, debug: parts.map((p) => ({r: p.r, ref: p.c})),
-    update() {
-      for (const p of parts) {
-        if (!p.b) {   // the skull sphere
-          W(p.a, pa); W(top, pb);
-          p.c.x = pa.x + (pb.x - pa.x) * p.up; p.c.y = pa.y + (pb.y - pa.y) * p.up; p.c.z = pa.z + (pb.z - pa.z) * p.up;
-        } else { W(p.a, pa); W(p.b, pb); const c = p.c; c.ax = pa.x; c.ay = pa.y; c.az = pa.z; c.bx = pb.x; c.by = pb.y; c.bz = pb.z; }
-      }
-    },
-  };
-  return body;
+export function bodyColliders(THREE, root, strands, {radiusScale = 1, set = 'upper'} = {}) {
+  const sk = skeletonCapsules(root, {set, radiusScale});   // core/skeleton/capsules.js: the one place that knows the body shape
+  for (const c of sk.colliders) strands.colliders.push(c);
+  const head = sk.bones.Head;
+  return {head, unit: sk.unit, sk, parts: sk.parts, update: () => sk.update()};
 }
 
 const _q = (THREE) => new THREE.Quaternion();
