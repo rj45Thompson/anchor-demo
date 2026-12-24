@@ -279,6 +279,7 @@ function confirmBuild() {
 
 function card(def, price, ok, why, onTap, extra = '') {
   const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)}<s> gold${def.essence ? ' + 1 essence' : ''}</s></i>${why ? `<em>${why}</em>` : ''}${extra}`);
+  b.dataset.tower = def.id;
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
@@ -584,5 +585,39 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
   view.setBoard(S.newGame().board);
   if (SHORT) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();
   requestAnimationFrame(frame);
-  window.__ogtd = { get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
+  // Test hook: where to tap. Every rect is {x, y, w, h} in CSS px: x,y is the CENTRE, w,h the size. See ogtd/TEST_HOOKS.md.
+  const box = (r) => ({ x: Math.round((r.left + r.width / 2) * 10) / 10, y: Math.round((r.top + r.height / 2) * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
+  const domBox = (e) => { const o = box(e.getBoundingClientRect()); o.visible = !!e.offsetParent && !e.closest('[hidden]'); o.disabled = !!e.disabled || e.classList.contains('locked'); o.text = (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40); return o; };
+  function tapTargets() {
+    const out = { w: innerWidth, h: innerHeight, phase: g && g.phase, cells: [], towers: [], sheet: { open: false } };
+    if (!g) return out;
+    const b = g.board, fx = $('#fx');
+    for (let cx = 0; cx < b.cols; cx++) for (let cy = 0; cy < b.rows; cy++) {
+      if (S.canPlace(g, cx, cy)) continue;                                   // free grass only
+      const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => view.screen((cx + i) * b.tile, (cy + j) * b.tile));
+      const xs = c.map((p) => p[0]), ys = c.map((p) => p[1]), m = view.screen((cx + 0.5) * b.tile, (cy + 0.5) * b.tile);
+      const o = { cx, cy, x: Math.round(m[0] * 10) / 10, y: Math.round(m[1] * 10) / 10, w: Math.round((Math.max(...xs) - Math.min(...xs)) * 10) / 10, h: Math.round((Math.max(...ys) - Math.min(...ys)) * 10) / 10 };
+      const top = document.elementFromPoint(o.x, o.y); o.hit = !!top && (top === fx || fx.contains(top));   // true when a tap there reaches the board
+      out.cells.push(o);
+    }
+    const [ax, ay] = view.screen(0, 0), [bx, by] = view.screen(160, 0), tile = Math.hypot(bx - ax, by - ay);
+    for (const t of g.towers) { const [x, y] = view.screen(t.x, t.y, 0.45); out.towers.push({ id: t.id, type: t.type, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w: Math.round(tile * 1.1 * 10) / 10, h: Math.round(tile * 1.1 * 10) / 10 }); }
+    const sh = $('#sheet');
+    if (!sh.hidden && sel) {
+      const sg = out.sheet; sg.open = true; sg.kind = sel.kind; sg.rect = box(sh.getBoundingClientRect());
+      const cl = sh.querySelector('.close'); if (cl) sg.close = domBox(cl);
+      if (sel.kind === 'cell') {
+        sg.cell = [sel.cx, sel.cy]; sg.chosen = sel.type || null;
+        sg.cards = [...sh.querySelectorAll('.card[data-tower]')].map((e) => Object.assign({ id: e.dataset.tower }, domBox(e)));   // the tower cards: tap one to preview, tap again (or Build) to buy
+        const bb = $('#bBuild'); if (bb) sg.build = domBox(bb);
+      } else {
+        sg.towerId = sel.id;
+        sg.upgrades = [...sh.querySelectorAll('.card[data-up]')].map((e) => Object.assign({ id: e.dataset.up }, domBox(e)));      // UPGRADE cards: one tap buys
+        const by = (re) => [...sh.querySelectorAll('.btn')].filter((e) => re.test(e.textContent)).map(domBox)[0];
+        sg.sell = by(/^Sell/); sg.target = by(/^Target/); sg.aim = by(/Hold a spot|Stop holding|Choose who|Helping/); sg.cancel = by(/^Cancel/);
+      }
+    }
+    return out;
+  }
+  window.__ogtd = { tapTargets, get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
 }).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });
