@@ -692,7 +692,7 @@ renderer.setAnimationLoop((now) => {
   // the mount hangs off the camera and belongs to the gunner's view only
   const manned = battle.phase === 'run' || (battle.phase === 'shot' && battle.phaseT < SHOT_CUT);
   const mountOn = S.mode !== 'title' && S.mode !== 'room' && manned && !subject;
-  mount.lit(mountOn);
+  mount.lit(mountOn && !cine.on);
   for (const c of camera.children) if (!c.userData.keepVisible) c.visible = mountOn && !(S.zoom && S.fov < camera.userData.wide * 0.75);   // through the gunsight there is only sky
   killcam.hide();
   if (cine.render()) return;

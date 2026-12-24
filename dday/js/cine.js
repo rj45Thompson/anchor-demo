@@ -457,12 +457,15 @@ export function makeCine(o) {
     },
     render() {
       if (!run) return false;
-      camera.visible = false;
+      // the gunner's own things step aside one by one and his lights stay: hiding the whole camera took its lamps out of the scene, and another number of lights makes
+      // the renderer rebuild every material (a freeze of 2 to 3 s going into each film shot and again coming out)
+      const shown = camera.children.filter((c) => c.visible && !c.userData.keepVisible);
+      for (const c of shown) c.visible = false;
       storm.frame(1);
       scenePass.camera = cam;
       post.render();
       scenePass.camera = camera;
-      camera.visible = true;
+      for (const c of shown) c.visible = true;
       return true;
     },
     // for the warm-up behind the loading screen: the gunner is loaded and the carved glass ship built, so their shaders compile before the intro needs them
