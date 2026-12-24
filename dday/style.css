@@ -223,16 +223,19 @@ body.touch #gauges { right: calc(env(safe-area-inset-right) + 172px); bottom: ca
   body.touch #stName { top: 8px; }
 }
 
-/* the zoom: an old gunsight. Held, the view closes in 2.5x through a brass ring; outside the ring the glass softens and darkens, with a few scratches. 0.15 s in and out. */
-#scope { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 1; }
+/* the zoom: an old gunsight. Held, the view closes in 2.5x through a brass ring; outside the ring the world is dark and soft, with a few scratches in the glass. 0.15 s in and out.
+   Inside the ring there is only sky: the mount, the dials and the plates step aside. The buttons under the thumbs stay bright on top. */
+#scope { --r: min(46vh, 44vw); position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 1; }
 body.scoped #scope { opacity: 1; }
+#scope::before { content: ''; position: absolute; inset: 0; background: #000a; backdrop-filter: blur(3px); -webkit-mask: radial-gradient(circle var(--r) at center, transparent 99.4%, #000 100%); mask: radial-gradient(circle var(--r) at center, transparent 99.4%, #000 100%); }
 #scope canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#scope .rim { position: absolute; left: 50%; top: 50%; width: min(86vh, 70vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
-  box-shadow: 0 0 0 2px #1a1308, 0 0 0 6px #9a7a35, 0 0 0 9px #4d3a14, 0 0 0 11px #1a1308, 0 0 0 300vmax #000b, inset 0 0 18px 6px #0008, inset 0 0 2px 1px #e8c46a66;
-  backdrop-filter: none; }
-#scope .rim::after { content: ''; position: absolute; inset: -40vmax; border-radius: 50%; -webkit-mask: radial-gradient(circle at center, transparent 0, transparent calc(50% - 40vmax + min(86vh, 70vw) / 2 - 2px), #000 calc(50% - 40vmax + min(86vh, 70vw) / 2 + 3px)); mask: radial-gradient(circle at center, transparent 0, transparent calc(50% - 40vmax + min(86vh, 70vw) / 2 - 2px), #000 calc(50% - 40vmax + min(86vh, 70vw) / 2 + 3px)); backdrop-filter: blur(3px) brightness(.55); }
-body.scoped #sight { filter: drop-shadow(0 0 5px #ffb03a) !important; }
+#scope .rim { position: absolute; left: 50%; top: 50%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%); border-radius: 50%;
+  box-shadow: 0 0 0 2px #1a1308, 0 0 0 5px #c49a45, 0 0 0 9px #8a6a2c, 0 0 0 12px #4d3a14, 0 0 0 14px #1a1308, inset 0 0 26px 8px #000c, inset 0 0 2px 1px #e8c46a66; }
+body.scoped #sight { filter: drop-shadow(0 0 5px #ffb03a) !important; opacity: .8; }
+body.scoped #gauges, body.scoped #stations, body.scoped #officer, body.scoped #calls, body.scoped #guncam, body.scoped #stName, body.scoped #goal, body.scoped #keys { visibility: hidden; }
+body.touch #touch > * { z-index: 2; }
 #tZoom { display: none; }
-body.touch #tZoom { display: block; position: absolute; left: calc(env(safe-area-inset-left) + 22px); top: 44%; width: 74px; height: 74px; min-width: 0; padding: 0; border-radius: 50%; border: 5px solid #9a7a35; background: radial-gradient(circle at 35% 30%, #3b3a2b, #15150f); color: var(--paper); font-size: 15px; pointer-events: auto; touch-action: none; opacity: .85; }
+body.touch #tZoom { display: block; position: absolute; left: calc(env(safe-area-inset-left) + 30px); bottom: calc(env(safe-area-inset-bottom) + 204px); width: 74px; height: 74px; min-width: 0; padding: 0; border-radius: 50%; border: 5px solid #9a7a35; background: radial-gradient(circle at 35% 30%, #3b3a2b, #15150f); color: var(--paper); font-size: 15px; pointer-events: auto; touch-action: none; opacity: .85; }
 body.touch #tZoom:active, body.touch #tZoom.on { opacity: 1; border-color: #ffd27a; color: var(--amber); }
-@media (orientation: portrait) { body.touch #tZoom { top: 52%; left: 14px; } }
+body.coop #tZoom { display: none; }
+@media (orientation: portrait) { body.touch #tZoom { bottom: calc(env(safe-area-inset-bottom) + 96px); left: 18px; width: 88px; height: 88px; } }

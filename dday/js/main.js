@@ -617,6 +617,7 @@ function step(dt) {
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
   sight.update(id, battle, S.aim[id], dt, t, storm.range, flying() && S.moving <= 0 && !coop.on);
   const base = fitFov(54, camera.aspect, 44);   // held upright, 54 degrees tall was only 26 across: you could not find a fighter
+  camera.userData.wide = base;
   const fov = S.zoom && flying() ? 2 * Math.atan(Math.tan(base * D2R / 2) / ZOOM) / D2R : base;   // the gunsight zoom: 2.5x
   S.fov += (fov - S.fov) * (1 - Math.exp(-18 * dt));   // about 0.15 s in and out
   document.body.classList.toggle('scoped', S.zoom && flying());
@@ -687,7 +688,7 @@ renderer.setAnimationLoop((now) => {
   const manned = battle.phase === 'run' || (battle.phase === 'shot' && battle.phaseT < SHOT_CUT);
   const mountOn = S.mode !== 'title' && S.mode !== 'room' && manned && !subject;
   mount.lit(mountOn);
-  for (const c of camera.children) if (!c.userData.keepVisible) c.visible = mountOn;
+  for (const c of camera.children) if (!c.userData.keepVisible) c.visible = mountOn && !(S.zoom && S.fov < camera.userData.wide * 0.75);   // through the gunsight there is only sky
   killcam.hide();
   if (cine.render()) return;
   if (coop.on && manned && !subject) { coop.render(); return; }
