@@ -12,7 +12,7 @@ import {Strands, STYLES} from './strands.js';
 import {makeStrandMesh, makeStrandMaterial, makeBeads, makeBand, bodyColliders, followHead} from './three.js';
 
 const q = new URLSearchParams(location.search), DIST = +q.get('dist') || 2.5;
-const W = +q.get('w') || 480, H = +q.get('h') || 520, DEBUG = q.has('debug'), LOCKS = +q.get('locks') || 16;
+const W = +q.get('w') || 480, H = +q.get('h') || 520, DEBUG = q.has('debug'), LOCKS = +q.get('locks') || STYLES.dreadlocks.count;
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setSize(W * 3, H); renderer.setScissorTest(true); renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
@@ -35,7 +35,7 @@ root.updateMatrixWorld(true);
 const strands = new Strands({...STYLES.dreadlocks, count: LOCKS}, {seed: 7});
 const body = bodyColliders(THREE, root, strands);
 const hairMat = makeStrandMaterial(THREE, {color: 0x2a1a12});
-const hair = makeStrandMesh(THREE, strands, hairMat, {sides: 6}); hair.castShadow = true; hair.receiveShadow = true; scene.add(hair);
+const hair = makeStrandMesh(THREE, strands, hairMat); hair.castShadow = true; hair.receiveShadow = true; scene.add(hair);
 const beads = q.has('beads') ? makeBeads(THREE, strands) : null; if (beads) scene.add(beads);
 const band = q.has('band') ? makeBand(THREE, strands, new THREE.MeshStandardMaterial({color: 0x7a1f1f, roughness: 0.7}), {latitude: 20}) : null; if (band) scene.add(band);
 const feed = followHead(THREE, strands, body.head, body.unit);

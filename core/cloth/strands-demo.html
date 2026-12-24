@@ -12,7 +12,7 @@ import {Strands, STYLES} from './strands.js';
 import {makeStrandMesh, makeStrandMaterial, makeBeads, makeBand, bodyColliders, followHead} from './three.js';
 
 const q = new URLSearchParams(location.search), DIST = +q.get('dist') || 2.5;
-const W = innerWidth, H = innerHeight, DEBUG = q.has('debug'), LOCKS = +q.get('locks') || 16;
+const W = innerWidth, H = innerHeight, DEBUG = q.has('debug'), LOCKS = +q.get('locks') || STYLES.dreadlocks.count;
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setSize(W, H); renderer.setScissorTest(true); renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
@@ -40,7 +40,7 @@ function build(name) {
   if (name) Object.assign(style, STYLES[name], name === 'dreadlocks' ? {count: LOCKS} : {});
   strands = new Strands(style, {seed: 7});
   body = bodyColliders(THREE, root, strands);   // the colliders are measured from the head height, so any pose will do
-  hair = makeStrandMesh(THREE, strands, hairMat, {sides: 6}); hair.castShadow = true; hair.receiveShadow = true; scene.add(hair);
+  hair = makeStrandMesh(THREE, strands, hairMat); hair.castShadow = true; hair.receiveShadow = true; scene.add(hair);
   feed = followHead(THREE, strands, body.head, body.unit, bindQ); bindQ = feed.bind;
   body.update(); feed(); strands.reset();
 }
