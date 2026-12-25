@@ -15,7 +15,7 @@ const BLUR_FS = 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void mai
 const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const POINT_VS = 'attribute vec3 col; attribute float sz; uniform float sc; varying vec3 vC; void main(){ vC = col; vec4 m = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(1., sz * sc / -m.z); gl_Position = projectionMatrix * m; }';
 // 12-22: a hit flash must never burn to white: the bloom composite is clamped per pixel (hue kept), flash rings and sparks have a ceiling
-const GLOW_CAP = 0.32, FLASH_MAX = 0.5, SPARK_GAIN = 0.5;
+const GLOW_CAP = 0.2, FLASH_MAX = 0.5, SPARK_GAIN = 0.5;
 const POINT_FS = 'varying vec3 vC; void main(){ float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard; gl_FragColor = vec4(vC * (1. - r * r), 1.); }';
 
 export class Look {
@@ -90,7 +90,7 @@ export class Look {
     const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const c = cv.getContext('2d'), u = 10.24, X = (v) => (v + 50) * u, Y = (v) => (50 - v) * u;
     c.lineCap = 'round'; c.strokeStyle = 'rgba(215,60,60,.9)'; c.lineWidth = 1.1 * u; c.beginPath(); c.arc(512, 512, 13 * u, 0, Math.PI * 2); c.stroke(); c.fillStyle = 'rgba(215,60,60,.9)'; c.beginPath(); c.arc(512, 512, 1.5 * u, 0, Math.PI * 2); c.fill();
     c.strokeStyle = 'rgba(70,110,200,.55)'; c.lineWidth = 0.7 * u; c.strokeRect(X(-47), Y(47), 94 * u, 94 * u);
-    const cols = this.COLORS; for (let s = 0; s < 4; s++) { c.save(); c.translate(512, 512); c.rotate([0, Math.PI / 2, Math.PI, -Math.PI / 2][s]); c.strokeStyle = cols[s] + 'cc'; c.lineWidth = 1.0 * u; c.beginPath(); c.arc(0, 50 * u, 24 * u, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.restore(); }
+    const cols = this.COLORS; for (let s = 0; s < 4; s++) { c.save(); c.translate(512, 512); c.rotate([0, -Math.PI / 2, Math.PI, Math.PI / 2][s]); c.strokeStyle = cols[s] + 'cc'; c.lineWidth = 1.0 * u; c.beginPath(); c.arc(0, 50 * u, 24 * u, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.restore(); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; this.scene.add(m);
   }
   surface() {
@@ -107,7 +107,7 @@ export class Look {
       const g = new THREE.Group(); g.rotation.y = ROT[s]; scene.add(g);
       const slot = new THREE.Mesh(new THREE.PlaneGeometry(1, RIM_W + 0.4), dark); slot.rotation.x = -Math.PI / 2; slot.position.set(0, 0.3, -50 - RIM_W / 2); g.add(slot);
       const gate = this.PROC ? null : this.clone('gate'); if (gate) { const k = (this.GATE_W || 21) / gate.userData.size.x; gate.scale.setScalar(k); gate.position.set(0, 0.2, -50 - RIM_W * 0.55); gate.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.envMap = this.env; c.material.envMapIntensity = 2.4; c.castShadow = true; } }); g.add(gate); }
-      if (this.PROC) { const c0 = new THREE.Color(COLORS[s]); slot.material = new THREE.MeshStandardMaterial({ color: c0.clone().multiplyScalar(0.22), emissive: c0.clone().multiplyScalar(0.16), roughness: 0.5, metalness: 0.2 }); }   // the goal slot takes the seat's colour, dark
+      if (this.PROC) { const c0 = new THREE.Color(COLORS[s]); slot.material = new THREE.MeshStandardMaterial({ color: c0.clone().multiplyScalar(0.05), emissive: c0.clone().multiplyScalar(0.025), roughness: 0.6, metalness: 0.1 }); }   // the goal reads as a hole: a dark slot, the seat's colour only as a thin lit lip (the led strip)
       const tray = new THREE.Mesh(new THREE.PlaneGeometry(1, 5), dark); tray.rotation.x = -Math.PI / 2; tray.position.set(0, 0.04, -47.5); g.add(tray);
       const ledMat = new THREE.MeshBasicMaterial({ color: COLORS[s], transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
       const led = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.1), ledMat); led.rotation.x = -Math.PI / 2; led.position.set(0, 0.09, -49.4); g.add(led); lay(led, 2);
@@ -124,7 +124,10 @@ export class Look {
       this.seat.push({ g, slot, tray, led, rim, rails, ledMat, gate, blocks });
     }
     for (const [cx, cy] of [[0, 0], [100, 0], [100, 100], [0, 100]]) { const [x, z] = this.t3(cx, cy), R = this.RULES.bumper;
-      if (this.PROC) { const post = new THREE.Mesh(new THREE.CylinderGeometry(R, R, RIM_Y + 6, 56), this.matRail); post.position.set(x, (RIM_Y - 6) / 2, z); post.castShadow = post.receiveShadow = true; scene.add(post); lay(post, 1); const cap = new THREE.Mesh(new THREE.RingGeometry(R - 1.3, R, 56), this.matChrome); cap.rotation.x = -Math.PI / 2; cap.position.set(x, RIM_Y + 0.06, z); scene.add(cap); const top = new THREE.Mesh(new THREE.CircleGeometry(R - 1.3, 56), this.matRail); top.rotation.x = -Math.PI / 2; top.position.set(x, RIM_Y + 0.04, z); scene.add(top); continue; }
+      if (this.PROC) { const sx = Math.sign(x) || 1, sz = Math.sign(z) || 1, pt = [], P = (u, v) => pt.push([sx * (50 + u), -sz * (50 + v)]);   // in the table's plane; u, v run outward from the field corner
+        P(-R, RIM_W); P(-R, 0); for (let i = 1; i <= 18; i++) { const a2 = Math.PI + i / 18 * Math.PI / 2; P(R * Math.cos(a2), R * Math.sin(a2)); } P(RIM_W, -R); P(RIM_W, RIM_W - 5); for (let i = 1; i <= 8; i++) { const a2 = i / 8 * Math.PI / 2; P(RIM_W - 5 + 5 * Math.cos(a2), RIM_W - 5 + 5 * Math.sin(a2)); }
+        const sh = new THREE.Shape(pt.map(([px, py]) => new THREE.Vector2(px, py))), geo = new THREE.ExtrudeGeometry(sh, { depth: RIM_Y + 6, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); geo.translate(0, -6, 0);
+        const guard = new THREE.Mesh(geo, this.matRail); guard.castShadow = guard.receiveShadow = true; scene.add(guard); lay(guard, 1); continue; }
       const b = new THREE.Mesh(new THREE.CylinderGeometry(R, R + 0.6, 3.4, 48), new THREE.MeshStandardMaterial({ color: 0x3a4150, roughness: 0.35, metalness: 0.6, envMap: this.env, envMapIntensity: 0.8 })); b.position.set(x, 1.7, z); b.castShadow = b.receiveShadow = true; scene.add(b); lay(b, 1);
       const cap = new THREE.Mesh(new THREE.RingGeometry(R - 1.4, R, 48), chrome); cap.rotation.x = -Math.PI / 2; cap.position.set(x, 3.45, z); scene.add(cap); }
   }
@@ -212,7 +215,7 @@ export class Look {
       const st = this.seat[s], alive = S ? S.alive[s] : true, gh = S && alive ? S.goalHalf(s) : 0; this.led[s] = Math.max(0, this.led[s] - dt * 1.6); const pulse = 0.55 + 0.25 * Math.sin(t * 2.2 + s * 1.7) + this.led[s] * 0.9;
       st.slot.scale.x = st.led.scale.x = st.tray.scale.x = Math.max(0.001, 2 * gh); st.slot.visible = st.tray.visible = st.led.visible = alive; if (st.gate) st.gate.visible = alive; st.ledMat.opacity = alive ? Math.min(1.4, pulse) : 0.1; st.rim.material.opacity = (alive ? 0.22 : 0.06) + this.led[s] * 0.8;
       const seg = [[-50, -gh], [gh, 50]]; if (st.blocks) st.blocks.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; }); if (!st.blocks) st.rails.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; });
-      this.seatLights[s].intensity = (alive ? 56 : 8) + this.led[s] * 260;
+      this.seatLights[s].intensity = (alive ? 38 : 6) + this.led[s] * 150;
     }
     this.cring.rotation.z = t * 0.2; this.roomPulse = Math.max(0, (this.roomPulse || 0) - dt * 1.8); this.roomLight.intensity = this.roomPulse * 700;
     for (const r of this.rooms) { const h = r.userData.hop = Math.max(0, (r.userData.hop || 0) - dt * 2.4); r.position.y = FLOOR_Y + Math.abs(Math.sin(h * 9)) * h * 3.5; }
@@ -224,7 +227,7 @@ export class Look {
     // puck trail: the last 16 positions of each puck, in the colour of the last seat to touch it
     if (S) { const T = this.trail.geometry.attributes, tp = T.position.array, tc = T.col.array, ts = T.sz.array; S.pucks.forEach((q, i) => { if (i > 3) return; let h = this.th.get(q); if (!h) { h = []; this.th.set(q, h); } const [x, z] = this.t3(q.x, q.y); if (!h.length || Math.hypot(h[0][0] - x, h[0][1] - z) > 0.7) { h.unshift([x, z]); if (h.length > 16) h.pop(); }
         const c = new THREE.Color(q.last >= 0 ? this.COLORS[q.last] : '#cfe6ff'), sp = Math.min(1, Math.hypot(q.vx, q.vy) / 70);
-        for (let j = 0; j < 16; j++) { const k = i * 16 + j, e = h[j]; if (e) { tp[k * 3] = e[0]; tp[k * 3 + 1] = 0.8; tp[k * 3 + 2] = e[1]; const a = (1 - j / 16) * sp * 0.5; tc[k * 3] = c.r * a; tc[k * 3 + 1] = c.g * a; tc[k * 3 + 2] = c.b * a; ts[k] = 1.8 * (1 - j / 22); } else { tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; } } });
+        for (let j = 0; j < 16; j++) { const k = i * 16 + j, e = h[j]; if (e) { tp[k * 3] = e[0]; tp[k * 3 + 1] = 0.8; tp[k * 3 + 2] = e[1]; const a = (1 - j / 16) * sp * 0.26; tc[k * 3] = c.r * a; tc[k * 3 + 1] = c.g * a; tc[k * 3 + 2] = c.b * a; ts[k] = 1.15 * (1 - j / 22); } else { tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; } } });
       for (let i = S.pucks.length; i < 4; i++) for (let j = 0; j < 16; j++) { const k = i * 16 + j; tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; }
       for (const q of [...this.th.keys()]) if (!S.pucks.includes(q)) this.th.delete(q); T.position.needsUpdate = T.col.needsUpdate = T.sz.needsUpdate = true; }
   }
