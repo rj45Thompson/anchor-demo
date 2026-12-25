@@ -44,6 +44,7 @@ export class GameRules {
     // scoring (REQ-SCORE-10)
     this.pointsShipHit = 16;
     this.pointsGruntKilled = 25;
+    this.pointsGruntKnocked = 10;        // a piece placed on a gap square where a raider stands knocks it away (REPAIR)
     this.pointsGruntSurrounded = 25;
     this.pointsHouseDestroyed = 25;
     this.pointsSmallRock = 50;

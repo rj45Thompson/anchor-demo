@@ -315,7 +315,7 @@ export class MatchModel {
     this.phase = phase; this.phaseTicksLeft = ticks; this._sortie = 0;
     for (const p of this._players) { p.ready = false; p.sword = false; }     // REQ-HERO-02: every phase starts with the tool in hand
     this._events.push(new PhaseChanged(this.tick, phase, this.round, ticks));
-    if (phase === Phase.Repair) { this._douseRingPits(); this._mendUnfillable(); this._builderHelp(); this._unfitRun = []; this._dealFittingPieces(); }
+    if (phase === Phase.Repair) { this._douseRingPits(); this._mendUnfillable(); this._builderHelp(); this._clearRaidersFromGaps(); this._unfitRun = []; this._dealFittingPieces(); }
     if (phase === Phase.Raid) { if (this._shore) { this._shore = false; this._bw.enterMissing(); } else this._bw.raidStart(); }   // step 2: the heroes enter (RX11: not again from a shore fight)
   }
 
@@ -361,6 +361,42 @@ export class MatchModel {
         const pick = order.find((shape) => fits(shape.id)); if (pick) this._dealers[s].forceCurrent(pick.id);
       }
     }
+  }
+
+  /** The squares the REPAIR must keep free: every gap square (the minimum cut) of every home ring, as a Set of 'x,y'. Looked at again every few ticks while grunts walk. */
+  _gapSquares() {
+    const set = new Set(), g = this.grid;
+    for (const p of this._players) { const home = g.castles.find((k) => k.id === p.claimedCastle); if (!home) continue; const wh = wallHoles(g, home); for (const c of (wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut)) set.add(c.x + ',' + c.y); }
+    return set;
+  }
+
+  /** A raider (grunt) that stands on or beside a gap square when REPAIR starts steps back at least two squares, so no round is lost to a foe parked on the last gap.
+   *  (C# internal: tests call it; this.noRaiderRule switches the whole rule off for the tests that measure it.) */
+  _clearRaidersFromGaps(reach = 1) {
+    if (reach === 1) this._gapSet = this._gapSquares(); if (this.noRaiderRule || !this._grunts.length) return;
+    const g = this.grid, gaps = [...this._gapSet].map((k) => k.split(',').map(Number)), near = (x, y, d) => gaps.some(([gx, gy]) => Math.max(Math.abs(gx - x), Math.abs(gy - y)) <= d);
+    for (const gr of this._grunts) {
+      if (!gr.alive || !near(gr.at.x, gr.at.y, reach)) continue;
+      const to = this._freeSpotFarFromGaps(gr, near); if (!to) continue; const from = gr.at; gr.at = to; this._events.push(new GruntMoved(this.tick, gr.id, from, to));
+    }
+  }
+
+  _freeSpotFarFromGaps(gr, near) {
+    const g = this.grid, seen = new Set([gr.at.x + ',' + gr.at.y]); let q = [gr.at];
+    for (let d = 0; d < 9 && q.length; d++) { const next = [];
+      for (const c of q) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = c.x + dx, y = c.y + dy, k = x + ',' + y; if (seen.has(k) || !g.in(x, y)) continue; seen.add(k);
+        if (g.terrainAt(x, y) !== Terrain.Land || (g.occupantAt(x, y) !== Occupant.Empty && g.occupantAt(x, y) !== Occupant.Rubble)) continue; next.push(new Cell(x, y));
+        if (!near(x, y, 1) && !this._otherGruntAt(x, y, gr)) return new Cell(x, y); }
+      q = next; }
+    return null;
+  }
+
+  /** A raider that still stands on a square a piece is placed on is knocked away (and the team is paid pointsGruntKnocked). */
+  _knockRaidersFrom(cells, slot) {
+    const gaps = this._gapSet || new Set(), near = (x, y, d) => [...gaps].some((k) => { const [gx, gy] = k.split(',').map(Number); return Math.max(Math.abs(gx - x), Math.abs(gy - y)) <= d; });
+    for (const gr of this._grunts) { if (!gr.alive || !cells.some((c) => c.x === gr.at.x && c.y === gr.at.y)) continue;
+      const to = this._freeSpotFarFromGaps(gr, near) || this._freeSpotFarFromGaps(gr, () => false); if (to) { const from = gr.at; gr.at = to; this._events.push(new GruntMoved(this.tick, gr.id, from, to)); }
+      this._players[slot].score = add32(this._players[slot].score, this.rules.pointsGruntKnocked); this.teamScore = add32(this.teamScore, this.rules.pointsGruntKnocked); }
   }
 
   /** A ring broken too badly to be rebuilt by hand in the time left is no fair loss: at the start of REPAIR the builders mend stones (ThingCause.Mended) until what
@@ -633,7 +669,7 @@ export class MatchModel {
     if (this._players[slot].sword) return { result: PlacementResult.SwordOut, bad: [] };   // REQ-HERO-02
     if (shapeId !== this._dealers[slot].current) return { result: PlacementResult.WrongPiece, bad: [] };
     if (this._grace && this._graceUsed[slot]) return { result: PlacementResult.GraceUsed, bad: [] };
-    const shape = this.catalog.byId(shapeId), enemy = (x, y) => this.gruntAt(x, y);
+    const shape = this.catalog.byId(shapeId), enemy = (x, y) => this.gruntAt(x, y) && !(!this.noRaiderRule && this._gapSet && this._gapSet.has(x + ',' + y));   // a raider on a gap square is knocked away, it never blocks
     const result = PlacementRules.check(this.grid, shape, quarterTurns, at, enemy);
     return { result, bad: result === PlacementResult.Ok ? [] : PlacementRules.offending(this.grid, shape, quarterTurns, at, enemy) };
   }
@@ -653,6 +689,7 @@ export class MatchModel {
     if (metal) player.items.metal--;
     for (const cell of cells) this.grid.setWall(cell.x, cell.y, c.slot, metal ? this.rules.metalWallHealth : this.rules.wallHealth);
     for (const h of houses) this._houseToGrunt(h);
+    if (!this.noRaiderRule) this._knockRaidersFrom(cells, c.slot);
     if (this._grace) this._graceUsed[c.slot] = true;
     dealer.take();
     this._dealFittingPieces(c.slot);   // the next piece: always one that fits the gap in rounds 1-2, and never a long run of pieces that do not fit later
@@ -1310,6 +1347,7 @@ export class MatchModel {
   }
 
   _simulateGrunts() {
+    if (!this.noRaiderRule && (this.tick % 6 === 0 || !this._gapSet)) { this._gapSet = this._gapSquares(); this._clearRaidersFromGaps(0); }
     for (const g of this._grunts) if (g.alive) this._actGrunt(g);
     removeDead(this._grunts);
   }
@@ -1883,7 +1921,7 @@ export class MatchModel {
     gr.moveLeft = this.rules.gruntTicksPerCell;
     const me = gr;
     const r = PathRules.nextStep(g, gr.at,
-      (x, y) => g.terrainAt(x, y) === Terrain.Land && (g.occupantAt(x, y) === Occupant.Empty || g.occupantAt(x, y) === Occupant.Rubble) && !this._otherGruntAt(x, y, me),
+      (x, y) => g.terrainAt(x, y) === Terrain.Land && (g.occupantAt(x, y) === Occupant.Empty || g.occupantAt(x, y) === Occupant.Rubble) && !this._otherGruntAt(x, y, me) && !(this.phase === Phase.Repair && !this.noRaiderRule && this._gapSet && this._gapSet.has(x + ',' + y)),
       (x, y) => this._nextToTarget(x, y));
     if (r.result === PathResult.Stepped) { const from = gr.at; gr.at = r.next; this._events.push(new GruntMoved(this.tick, gr.id, from, r.next)); }
   }

@@ -393,7 +393,7 @@ class Game {
 
   present(e) {
     this.events.push(e);
-    if (e.constructor.name === 'ThingChanged' && e.cause === core.ThingCause.Mended && !this.demo) { const nowT = this.model.tick; if (this._mendTick !== nowT) { this._mendTick = nowT; this._mendIdx = 0; } const d = (this._mendIdx++) * 170; setTimeout(() => this.mendedToast(e.at), d); }   /* the player sees why a wall appeared */
+    if (e.constructor.name === 'ThingChanged' && e.cause === core.ThingCause.Mended && !this.demo) { const nowT = this.model.tick; if (this._mendTick !== nowT) { this._mendTick = nowT; this._mendIdx = 0; } const d = (this._mendIdx++) * 250; setTimeout(() => this.mendedToast(e.at), d); }   /* one stone at a time, 0.25 s apart */   /* the player sees why a wall appeared */
     if (e.constructor.name === 'WallsPlaced' && e.slot === this.mouseSlot && !this.demo) this.controller.pieceNext(this.mouseSlot);   /* the next piece goes straight to the next hole (or rests when closed) */
     if (this.guide && this.model === this.hintMatch && this.model.round === this.hintRound) this.guide.see([e]);   // UC-T2
     softly('sound.forEvent', () => this.sound.forEvent(e, !this.silent));
@@ -574,10 +574,11 @@ class Game {
   /** The unclaimed castle nearest to a screen point, if one of its squares is within `px` CSS px of it: the square of it nearest the point; else null. */
   /** The builders mended a square nothing could cover: a hammer and one word at the square, so a wall never appears from nowhere. */
   mendedToast(cell) {
-    const hold = location.search.includes('board=') ? 12 : 2.2;   /* the localhost hook keeps it long enough to photograph */
-    softly('mend toast', () => { const q = this.renderer.screenOfCell(cell.x, cell.y), el = document.createElement('div'); el.textContent = '\uD83D\uDD28 MENDED';
-      el.style.cssText = `position:fixed;left:${q.x}px;top:${q.y - 34}px;transform:translateX(-50%);z-index:9;padding:4px 10px;border-radius:10px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;color:#ffe9a8;font:900 14px system-ui,sans-serif;pointer-events:none;transition:opacity .5s ease ${hold - 0.8}s;opacity:1`;
-      document.body.appendChild(el); requestAnimationFrame(() => { el.style.opacity = '0'; }); setTimeout(() => el.remove(), hold * 1000 + 500); });
+    const hold = location.search.includes('board=') ? 12 : 0.45;   /* the localhost hook keeps it long enough to photograph */
+    softly('mend toast', () => { for (const old of document.querySelectorAll('.mendtoast')) old.remove();   /* never two at once: the new one replaces the old */
+      const q = this.renderer.screenOfCell(cell.x, cell.y), el = document.createElement('div'); el.className = 'mendtoast'; el.textContent = '\uD83D\uDD28 MENDED';
+      el.style.cssText = `position:fixed;left:${q.x}px;top:${q.y - 34}px;transform:translateX(-50%);z-index:9;padding:3px 8px;border-radius:9px;background:rgba(40,24,10,.92);border:2px solid #ffd24a;color:#ffe9a8;font:900 12px system-ui,sans-serif;pointer-events:none`;
+      document.body.appendChild(el); setTimeout(() => el.remove(), hold * 1000); });
   }
   /** Localhost only (?board=mend): at the first REPAIR the home ring is rebuilt hugging the castle with one gap no piece can cover, then the builders' mend runs. */
   async boardHook() {
