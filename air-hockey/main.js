@@ -134,6 +134,7 @@ function buildHud() {
   $('hud').innerHTML = [0, 1, 2, 3].map((s) => `<div class="seat panel" id="s${s}" style="--c:${COLORS[s]}"><b style="color:${COLORS[s]}"></b><div class="pips"></div><span class="pt"></span><img class="fx" hidden alt=""></div>`).join('');
 }
 const fxOf = (s) => { const p = S.pads[s]; return p.frozen > 0 ? ['freeze', p.frozen] : p.big > 0 ? ['big', p.big] : p.shield > 0 ? ['shield', p.shield] : p.magnet > 0 ? ['magnet', p.magnet] : null; };
+const STAR_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .5 6.3 3.6 9.6 3.9 7.1 6 7.8 9.3 5 7.6 2.2 9.3 2.9 6 .4 3.9 3.7 3.6Z" fill="#ffd36a" stroke="#6b4a12" stroke-width=".7" stroke-linejoin="round"/></svg>';   // star points: a small gold star + the count, hidden at 0
 const fitName = (b, txt) => {                                    // full guest name, wrapped at the space; the font shrinks until it fits the plate (no ellipsis anywhere)
   const key = txt + '|' + innerWidth + 'x' + innerHeight + '|' + b.parentNode.classList.contains('me'); if (b.dataset.k === key) return; b.dataset.k = key; b.textContent = txt; b.style.fontSize = '';
   let fs = parseFloat(getComputedStyle(b).fontSize); while ((b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight + 1) && fs > 8) b.style.fontSize = (--fs) + 'px';
@@ -141,7 +142,7 @@ const fitName = (b, txt) => {                                    // full guest n
 function hud() {
   for (let s = 0; s < 4; s++) {
     const el = $('s' + s), a = S.alive[s]; el.classList.toggle('out', !a); el.style.display = S.off[s] ? 'none' : ''; el.classList.toggle('me', human[s]);
-    fitName(el.querySelector('b'), (a ? '' : 'GHOST ') + names[s]); el.querySelector('.pt').textContent = '* ' + S.points[s];
+    fitName(el.querySelector('b'), (a ? '' : 'GHOST ') + names[s]); { const pt = el.querySelector('.pt'), n = S.points[s]; pt.style.visibility = n > 0 ? '' : 'hidden'; if (pt.dataset.n !== String(n)) { pt.dataset.n = String(n); pt.innerHTML = STAR_SVG + '<i>' + n + '</i>'; } }
     L.drawBoard(s, names[s], S.points[s], S.lives[s], a, RULES.lives);
     const pw = el.querySelector('.pips'); const key = S.lives[s] + '|' + RULES.lives; if (pw.dataset.k !== key) { pw.dataset.k = key; pw.innerHTML = Array.from({ length: RULES.lives }, (_, i) => `<i class="${i < S.lives[s] ? '' : 'off'}"></i>`).join(''); }
     const f = fxOf(s), im = el.querySelector('.fx'); im.hidden = !f; if (f && thumbs[f[0]]) im.src = thumbs[f[0]];
