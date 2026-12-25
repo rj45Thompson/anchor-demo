@@ -97,7 +97,7 @@ function start(players, h, l) {
   $('menu').hidden = true; $('pause').hidden = false; layout();
   window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.slice(0, lanes.length).forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { let cast = 0; rigs[0].root.traverse((o) => { cast += o.castShadow; }); return thin && !cast; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
 }
-const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'PLAY ON TOUCH', onTouch: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
+const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'PLAY WITH MOUSE', onTouch: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 const fresh = setup.o.onReady; $('cam').onclick = () => { setup.o.onReady = fresh; $('menu').hidden = true; setup.open(); };   // a pause lends onReady to the round it stopped
 rivalButton($('cnt')); fewer();
