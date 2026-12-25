@@ -1,5 +1,7 @@
 // D-Day's sound. Engines, guns, strikes, flak and the ambience are recordings (sound/, sources in CREDITS.md and sound/CREDITS.md):
 // one-shots in several takes from sound/sfx.json, loops from sound/loops.json. Only the march, the bomb whistle and the dread are synthesised.
+// the whole game's loudness, the last thing before the speaker (js/voice.js uses it too): 20 s of steady firing measured -20.9, the arcade's games sit at -28 (window -29.5 to -26)
+export const HOUSE = 0.5;
 export function makeSound(store = globalThis.localStorage) {
   let ctx = null, gate = null, master, sfx, amb, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
   // trimmed 6 dB (audio review: play peaked at -2.5 dBFS, RMS -20 dB, against a -26 dB target across the arcade)
@@ -105,7 +107,7 @@ export function makeSound(store = globalThis.localStorage) {
     master = ctx.createGain(); master.gain.value = gainNow();
     const comp = ctx.createDynamicsCompressor();
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
-    master.connect(comp); comp.connect(analyser); gate = ctx.createGain(); gate.gain.value = muted ? 0 : 1; analyser.connect(gate); gate.connect(ctx.destination);   // the mute itself: the last thing before the speaker, set at once, touched by nothing else
+    master.connect(comp); comp.connect(analyser); gate = ctx.createGain(); gate.gain.value = muted ? 0 : HOUSE; analyser.connect(gate); gate.connect(ctx.destination);   // the mute itself: the last thing before the speaker, set at once, touched by nothing else
     muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; muffle.connect(master);
     sfx = ctx.createGain(); sfx.connect(muffle);
     amb = ctx.createGain(); amb.connect(muffle);
@@ -217,7 +219,7 @@ export function makeSound(store = globalThis.localStorage) {
     toggle() {
       muted = !muted;
       try { store.setItem('dday.muted', muted ? '1' : '0'); } catch { /* storage is shut */ }
-      if (ctx) { gate.gain.value = muted ? 0 : 1; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = gainNow(); }   // at once, also while the context is suspended on the pause card
+      if (ctx) { gate.gain.value = muted ? 0 : HOUSE; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = gainNow(); }   // at once, also while the context is suspended on the pause card
       onMute(muted);
       return muted;
     },
