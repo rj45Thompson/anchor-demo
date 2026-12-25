@@ -1,0 +1,24 @@
+{
+ "events": {
+  "launch": {
+   "files": [
+    "launch-1.mp3",
+    "launch-2.mp3",
+    "launch-3.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.05,
+   "max": 1
+  },
+  "perfect_shift": {
+   "files": [
+    "perfect_shift-1.mp3",
+    "perfect_shift-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03,
+   "max": 1
+  }
+ },
+ "trimDb": 0
+}
