@@ -746,6 +746,16 @@ function warmDraw(objs, cam = camera, extra = null) {
   if (extra) scene.remove(extra);
   (window.__warmParts ||= []).push([Math.round(performance.now() - t), (cam === camera ? '' : 'film: ') + objs.map((o) => o.name || o.type).join(' ')]);
 }
+// the same pieces, only their shaders and nothing drawn: the browser builds these side by side on several cores, where a drawing waits for one after the other (7 of the 9 s before START)
+function buildShaders(objs, cam = camera) {
+  const part = [], target = renderer.getRenderTarget(), mrt = renderer.getMRT();
+  for (const top of objs) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  let done = null;
+  try { renderer.setRenderTarget(scenePass.renderTarget); renderer.setMRT(scenePass.getMRT()); done = renderer.compileAsync(scene, cam); } catch (e) { console.warn('D-Day: shaders could not be built ahead', e); }
+  renderer.setRenderTarget(target); renderer.setMRT(mrt);
+  for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
+  return Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e));
+}
 const slices = (list, n) => Array.from({length: Math.ceil(list.length / n)}, (_, i) => list.slice(i * n, i * n + n));
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // until the graphics card has done everything it was given. Shaders are built over there long after our own code has moved on, and while it is behind no touch gets through:
@@ -769,7 +779,12 @@ async function warmUp() {
   await cine.ready; performance.mark('dday gunner figure in');
   for (const id of ORDER) { masked(id, {az: 0, el: 0}); await nap(4); }   // the cut-out's lists
   const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite), glows = tops.filter((o) => o.isSprite);
+  if (!location.search.includes('oneatatime')) {
+    const built = []; for (const part of slices(solid, 12)) { built.push(buildShaders(part)); await nap(4); }
+    await Promise.race([Promise.all(built), nap(12000)]); performance.mark('dday shaders built');
+  }
   for (const part of slices(solid, 12)) { warmDraw(part); await nap(4); }
+  performance.mark('dday first drawing asked for');
   combat.update({...fake, enemies: []}, 0);
   await caughtUp();
   window.__warmMs = Math.round(performance.now() - t0);
