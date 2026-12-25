@@ -19,7 +19,7 @@ export function makeKillcam(scene, camera, blocked = () => false) {
   return {
     get active() { return !!who; },
     frame(dt, battle, S) {
-      if (battle !== run) { run = battle; end(); wait = 8; kills = 0; seen.clear(); }
+      if (battle !== run) { run = battle; end(); wait = 8; kills = battle.kills; seen.clear(); }
       if (S.mode !== 'play' || battle.phase !== 'run') { if (who) end(); return false; }
       wait -= dt;
       if (battle.kills > kills) {

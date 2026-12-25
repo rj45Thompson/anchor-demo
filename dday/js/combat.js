@@ -464,9 +464,11 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       let best = null, bd = Infinity;
       for (const e of b.enemies) {
         if (e.state === 'down') continue;
-        const d = Math.hypot(...e.p);
-        if (d < bd) { bd = d; best = e; }
+        // whoever is coming to shoot at us goes before a lone fighter, however near that one is: he is what sinks the ship
+        const d = Math.hypot(...e.p), k = d + (e.lone || e.prey != null || e.state !== 'run' || d > 1100 ? 5000 : 0);
+        if (k < bd) { bd = k; best = e; }
       }
+      if (best) bd = Math.hypot(...best.p);
       if (!on || !best) { el.hidden = true; return; }
       el.style.left = cx * 100 + '%';
       p.fromArray(best.p);

@@ -7,7 +7,7 @@ import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {makeCutout, triangles} from './cutout.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, saveRaid, takeUp, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -101,7 +101,7 @@ function drawSquad(dt) {
   });
 }
 let blastT = 0;
-let crew = newCrew(), shownDamage = 0;
+let crew = newCrew(), shownDamage = 0, saved = null;   // saved: the raid as it stood when the last attack began
 const gauges = makeGauges($('#gauges'), matchMedia('(pointer:coarse)').matches), said = [];
 // the men on the interphone, drawn: a flat portrait beside each line. Invented names, like everything said aboard (the caption says dramatized).
 const CREW = {PILOT: {name: 'Hanley', cap: '#6b6a52', mask: false}, TOP: {name: 'Kowalczyk', cap: '#6a4a2a', mask: true}, WAIST: {name: 'Dolan', cap: '#5a3c22', mask: true},
@@ -129,7 +129,7 @@ function call(who, text) {
   while (said.length > 3) said.shift().p.remove();
 }
 function reset() {
-  battle = newBattle(); crew = newCrew();
+  battle = newBattle(); crew = newCrew(); saved = null;
   while (said.length) said.shift().p.remove();
   for (const id of ORDER) {
     const [az, el] = STATIONS[id].home;
@@ -204,6 +204,14 @@ function start() {
   lock();
   if (fresh) cine.intro();
 }
+// the ship is lost: not the whole raid again, but from where the last attack came in, patched up, every gun loaded
+function again() {
+  if (S.mode !== 'results' || !saved) return start();
+  const keep = saved; reset(); saved = keep;
+  ({b: battle, crew} = takeUp(keep)); shownDamage = battle.damage;
+  S.mode = 'play'; document.body.dataset.mode = 'play';
+  sound.wake(); sound.mood('fly'); lock();
+}
 const restart = makeRestart({S, battle: () => battle, call});
 // a hidden tab is silent and the run stands by; coming back resumes the sound (the game itself waits on the standing-by card)
 document.addEventListener('visibilitychange', () => {
@@ -217,7 +225,7 @@ const killcam = makeKillcam(scene, camera, () => coop.on || !!document.querySele
 const reel = makeNewsreel({S, sound, lock, start, pause});
 const mission = makeMission({S, start, sound, battle: () => battle, leave: () => { reset(); toTitle(); }});
 const traitor = makeTraitor({S, sound, retry: () => { if (mission.on) { S.mode = 'results'; mission.again(); } else { S.mode = 'results'; start(); } }});
-const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else start(); };
+const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else again(); };
 // whatever is held is let go: a touch or a key that ends while we are not looking never sends its release, and a lost aiming finger kept every new one from aiming
 function letGo() { S.firing = false; S.zoom = false; finger = null; held.clear(); }
 function pause() {
@@ -243,6 +251,8 @@ function results() {
   sound.mood('music');
   document.body.dataset.mode = 'results';
   document.exitPointerLock?.();
+  if (won || battle.shame || coop.on || mission.on) saved = null;
+  $('#retry').hidden = !saved;
   const fired = ORDER.reduce((n, id) => n + S.guns[id].shots * 2, 0);
   const by = (k) => battle.downed.filter((x) => x === k).length;
   const sh = battle.shame, culprit = sh && coop.on ? ({top: 'The top gunner', tail: 'The tail gunner'}[SEATS[sh.owner]] || 'You') : 'You';
@@ -289,7 +299,7 @@ $('#two').onclick = async () => {
 };
 $('#coopGo').onclick = () => { reset(); coop.start(); S.mode = 'play'; document.body.dataset.mode = 'play'; sound.wake(); sound.mood('fly'); lock(); cine.intro(); };
 $('#coopBack').onclick = () => { coop.close(); toTitle(); };
-$('#again').onclick = start;
+$('#again').onclick = start; $('#retry').onclick = again;
 $('#resQuit').onclick = () => { reset(); toTitle(); };
 $('#go').onclick = manTheGuns;
 $('#resume').onclick = start;
@@ -557,6 +567,7 @@ function step(dt) {
     battle.squad.look = coop.on ? coop.gunners.map((q) => ({o: STATIONS[q.id].pivot, d: dirOf(q.aim.az, q.aim.el)})) : [{o: st.pivot, d: dirOf(S.aim[id].az, S.aim[id].el)}];
     restart.update(dt);
     const ev = stepBattle(battle, dt);
+    if (battle.phase === 'run' && ev.some((e) => e.type === 'wave')) saved = saveRaid(battle, crew);
     stepLull(battle, dt);
     if (FULL_SKY) stepSky(battle, dt, coop.on ? coop.gunners[S.t % 10 < 5 ? 0 : 1].aim : {...S.aim[id], half: Math.atan(Math.tan(camera.userData.wide * D2R / 2) * camera.aspect)});
     $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;

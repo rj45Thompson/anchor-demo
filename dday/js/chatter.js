@@ -45,7 +45,7 @@ export function makeChatter(sound, TARGET_AT, radio = null) {
     update(dt, battle, S) {
       t += dt; gap -= dt;
       if (show > 0 && (show -= dt) <= 0) box.classList.remove('on');
-      if (battle !== run) { run = battle; kills = 0; recent = []; contact = false; saidRun = saidLow = false; states = new Map(); close = null; box.classList.remove('on'); }
+      if (battle !== run) { run = battle; kills = battle.kills; recent = []; contact = false; saidRun = saidLow = false; states = new Map(); close = null; box.classList.remove('on'); }
       if (S.mode !== 'play' || battle.phase !== 'run') return;
       const covered = document.querySelector('#record.on, #cut.on');
       box.style.visibility = covered ? 'hidden' : '';

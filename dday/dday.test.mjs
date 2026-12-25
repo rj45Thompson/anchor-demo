@@ -1,6 +1,6 @@
 import {journey, GROUND} from './js/journey.js';
 import {newMini, leverMove, stepMini, workJam, dirFrom, PATH, CLUTCH} from './js/jam.js';
-import {drawnSize, SPAN, clearJam} from './js/rules.js';
+import {RAID, saveRaid, takeUp, drawnSize, SPAN, clearJam} from './js/rules.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
 import {stageOf, BURST, ENG_AT, restartEngine, newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
@@ -123,6 +123,20 @@ check(strike(B, [0, 0, -450], [0, 0, -550])?.id === e0.id, 'a round that crosses
     check(!narrower && jump < 1.012, `${who}: closing from 1900 m he never shrinks or jumps on the screen (${narrower} steps narrower, largest step ${((jump - 1) * 100).toFixed(2)} %)`);
   }
   check(drawnSize(250, false) === 1 && drawnSize(500, false) === 2, 'PC: real size at 250 m, twice at 500 m');
+}
+{ // shooting matters: an attack shot down is patched up after, one left alone is not, and it comes back more than once
+  const T = newBattle(); T.t = WAVES[0].t - 0.001; stepBattle(T, 0.01); T.wave = 99; T.damage = 26; const U = newBattle(); U.t = WAVES[0].t - 0.001; stepBattle(U, 0.01); U.wave = 99; U.damage = 26; let told = 0;
+  check(T.enemies.every((e) => e.passes >= 3), 'an attacker comes back until he is shot down');
+  for (const e of T.enemies) { e.hp = 1; strike(T, [e.p[0], e.p[1], e.p[2] - 20], [e.p[0], e.p[1], e.p[2] + 20]); }
+  U.enemies.length = 0; for (let t = 0; t < 8; t += 1 / 60) { told += stepBattle(T, 1 / 60).filter((e) => e.type === 'mend').length; stepBattle(U, 1 / 60); }
+  check(told === 1 && Math.abs(T.damage - (26 - RAID.mend)) < 0.1 && U.damage === 26, `the crew patches ${RAID.mend} after an attack shot down, nothing after one left alone (${T.damage.toFixed(1)}, ${U.damage.toFixed(1)})`);
+  // the ship is lost and the raid taken up again from the last attack
+  const V = newBattle(); for (let t = 0; t < 56; t += 1 / 60) { V.damage = 0; stepBattle(V, 1 / 60); } V.damage = 72; V.kills = 4; V.eng[0].s = 'out'; V.eng[0].tried = true; V.eng[1].s = 'out'; const C = newCrew(); C.at = 2; const S = saveRaid(V, C);
+  for (let t = 0; t < 30; t += 1 / 60) stepBattle(V, 1 / 60); V.damage = 100; stepBattle(V, 0.01);
+  const copyless = (s, kills) => takeUp({...s, b: {...s.b, kills}}), one = takeUp(S), two = (one.b.enemies.length = 0, takeUp(S));
+  check(V.phase === 'lost' && two.b.phase === 'run' && two.b.wave === 2 && Math.abs(two.b.t - 56) < 0.1 && two.b.damage === RAID.again && two.b.kills === 4 && two.b.enemies.length > 0 && two.crew.at === 2, 'a lost raid goes on from the last attack, with the kills so far and the ship patched, as often as he likes');
+  { const N = copyless(S, 0); check(N.b.damage === 72, 'who shot nobody down gets no patched ship'); }
+  check(two.b.eng[1].s === 'ok' && two.b.eng[0].s === 'out', 'the engines are as good as the ship is');
 }
 let r = null;
 check(e0.hp0 < ENEMY.hp.bf109 && e0.hp0 - 1 === e0.hp, 'the first attack takes fewer hits to bring down');
