@@ -106,7 +106,13 @@ function computeHoles(g, castle, allowPit = false) {
   for (const a of cells) for (const b of cells) if (a !== b && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1) parent.set(find(a), find(b));
   // more than 8 squares needed: no carpet of markers, one marker at the best spot (the cut square nearest the castle)
   const obstacle = (c) => g.occupantAt(c.x, c.y) === Occupant.Pit || g.occupantAt(c.x, c.y) === Occupant.RockSmall, hit = allowPit && cut.some(obstacle);
-  if (cut.length > 8) { const best = [...cut].sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy))[0]; return { cells: [best], cut: [best], cutAll: cut, count: 1, many: true, hit }; }
+  if (cut.length > 8) {   // more than 8 stones needed: no carpet of markers: one marker per stretch of the broken ring (the square nearest the castle in each), and the counter counts the stretches
+    const par = cut.map((_, i) => i), fd = (i) => { while (par[i] !== i) i = par[i]; return i; };
+    for (let i = 0; i < cut.length; i++) for (let j = i + 1; j < cut.length; j++) if (Math.abs(cut[i].x - cut[j].x) <= 1 && Math.abs(cut[i].y - cut[j].y) <= 1) par[fd(i)] = fd(j);
+    const groups = new Map(); cut.forEach((c, i) => { const r = fd(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(c); });
+    const bests = [...groups.values()].map((gr) => gr.slice().sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy))[0]).sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy)).slice(0, 4);
+    return { cells: bests, cut: bests, cutAll: cut, count: Math.max(1, groups.size), many: true, hit };
+  }
   return { cells, cut, cutAll: cut, count: new Set(cells.map(find)).size, noCut, hit };
 }
 
