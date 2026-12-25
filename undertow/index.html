@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><script src="../audio/mute.js" data-game="undertow" data-own="undertow-muted=1"></script><script src="../arcade/mutebtn.js" data-mute="1" data-plate="../arcade/ui/plate.svg" data-size="44" data-when="body"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Neon Undertow</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#02030a;font:600 15px Chakra Petch,sans-serif;color:#eef;touch-action:none;user-select:none}
@@ -58,8 +58,11 @@ addEventListener('resize', size); size();
 let AC = null, master = null;
 const snd = {}; let muted = false;
 try { muted = localStorage.getItem('undertow-muted') === '1'; } catch { /* private mode */ }
-function setMuted(v) { muted = v; if (master) master.gain.setTargetAtTime(v ? 0 : .55, AC.currentTime, .05); try { localStorage.setItem('undertow-muted', v ? '1' : '0'); } catch { /* private mode */ } for (const b of document.querySelectorAll('.snd')) { b.classList.toggle('off', v); b.textContent = v ? 'Sound off' : 'Sound on'; } }
+if (window.__auMute) muted = window.__auMute.muted();   // 12-25: the shared switch is the truth; the old own '.snd' buttons are hidden (the plate speaker replaces them)
+if (window.__auMute) { const st = document.createElement('style'); st.textContent = '.snd{display:none!important}'; document.head.appendChild(st); }
+function setMuted(v) { if (window.__auMute && window.__auMute.muted() !== v) { window.__auMute.set(v); return; } muted = v; if (master) master.gain.setTargetAtTime(v ? 0 : .55, AC.currentTime, .05); try { localStorage.setItem('undertow-muted', v ? '1' : '0'); } catch { /* private mode */ } for (const b of document.querySelectorAll('.snd')) { b.classList.toggle('off', v); b.textContent = v ? 'Sound off' : 'Sound on'; } }
 setMuted(muted);
+if (window.__auMute) window.__auMute.on((m) => { if (m !== muted) setMuted(m); });
 for (const [k, f] of Object.entries({big: 'bigBombBlast', over: 'gameOver'})) snd[k] = new Audio(`../tidewall/assets/sound/${f}.ogg`);
 // 12-25: three takes each for the two most repeated sounds, never the same one twice running (shot-2/3 are Sonniss cuts, see audio/undertow/README.md)
 snd.shot = ['../tidewall/assets/sound/bombThrown.ogg', '../audio/undertow/shot-2.mp3', '../audio/undertow/shot-3.mp3'].map((u) => new Audio(u));
