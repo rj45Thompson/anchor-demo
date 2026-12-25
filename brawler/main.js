@@ -682,6 +682,7 @@ addEventListener('pagehide', keepRun);
 
 function showShop(id, buyer = 0, msg = '') {
   mode = 'shop';
+  if (!msg) A.prop('shop_bell');
   if (net?.role === 'guest') buyer = 1;
   const S = C.SHOPS[id], p = g.players[buyer];
   const label = (it) => it.move ? 'Learn this special move' : [it.heal ? (it.heal > 999 ? 'full health' : `+${it.heal} health`) : null, ...Object.entries(it.stats || {}).map(([k, v]) => `+${v} ${k}`)].filter(Boolean).join(', ');
@@ -703,9 +704,9 @@ function showShop(id, buyer = 0, msg = '') {
     }
     g.events = [];
     const r = C.buy(g, p, id, it.id);
-    if (r === 'ok') { A.sfx(g.events); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}.`); }
+    if (r === 'ok') { A.sfx(g.events); A.prop('coin'); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}.`); }
     else if (r === 'known') { p.special = it.move; writeSave(); showShop(id, buyer, `${it.name} is your special now.`); }
-    else showShop(id, buyer, 'Not enough cash.');
+    else { A.sfx([{type: 'locked'}]); showShop(id, buyer, 'Not enough cash.'); }
   });
   $('#back').onclick = resume;
 }
@@ -837,7 +838,7 @@ function handle(events) {
     if (e.type === 'over') A.prop('game_over');
     if (e.type === 'boss-down') A.prop('boss_down');
     if (e.type === 'parry') A.prop('parry');
-    if (e.type === 'doorEnd') A.prop('round_end');
+    if (e.type === 'doorEnd') A.prop('heavy_door', 0.5);
     if (e.type === 'squeak') A.prop('chicken_squeak');
     if (e.type === 'shutterUp') A.prop('shutter_up');
     if (e.type === 'zone') { flash(false, e.on ? 0.16 : 0.11, true); if (e.on) { banner('THE ZONE'); } }
