@@ -112,7 +112,9 @@ function streakBanner(team) {
     flash = Math.max(flash, 0.35); world.punch(0.35); cheer = Math.max(cheer, 4); stinger('riser');
   }
 }
-function say(k) { const a = SAY[k]; line = a[Math.floor(Math.random() * a.length)]; lineT = 2.4; }
+/* ?clean=1: no floating words, no captions and no scoreboard, for filming the play itself */
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+function say(k) { if (CLEAN) return; const a = SAY[k]; line = a[Math.floor(Math.random() * a.length)]; lineT = 2.4; }
 
 const LEVELS = [
   {label: 'EASY', foe: 0, skill: 0.32},
@@ -269,7 +271,7 @@ function startMatch(c) {
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
 }
 
-function word(str, x, y, z, col, size = 0.8) { fx.push({x, y, z, t: 0, life: 0.95, word: str, col, size}); }
+function word(str, x, y, z, col, size = 0.8) { if (CLEAN) return; fx.push({x, y, z, t: 0, life: 0.95, word: str, col, size}); }
 
 function takeEvents() {
   if (net && net.host && net.out) net.out.push(...m.events);
@@ -846,7 +848,7 @@ function frame(now) {
   if (m) { drawMarks(); drawFx(screen === 'pause' ? 0 : dt); if (screen !== 'over') drawCall(dt); }
   if (superT > 0) { const bar = H * 0.1 * Math.sin(Math.min(1, superT / 0.5) * Math.PI / 2); g.fillStyle = '#000'; g.fillRect(0, 0, W, bar); g.fillRect(0, H - bar, W, bar); }   // super slam: cinema bars
   if (flash > 0) { g.fillStyle = `rgba(255,240,190,${flash * 0.5})`; g.fillRect(0, 0, W, H); }
-  if (m && screen !== 'over') drawHud();
+  if (m && screen !== 'over' && !CLEAN) drawHud();
   drawMenus();
   if (versus && m && screen === 'play') drawVersus(dt);
   requestAnimationFrame(frame);
