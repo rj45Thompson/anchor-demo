@@ -335,11 +335,11 @@ export class MonsterView {
     // where nobody can see a change, do not pay for it: a sleeper at rest is settled once; far ones are checked every third frame (staggered); behind the lens, not at all
     this.fc = (this.fc || 0) + 1;
     const cx = camera.position.x - this.root.position.x, cz = camera.position.z - this.root.position.z, far = Math.hypot(cx, cz);
-    if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 6 && !this.def.armoured) return;
+    if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 25 && !this.def.armoured) return;
     if (far > 8 && (this.fc + this.id) % 3) return;
     const fwdx = -camera.matrixWorld.elements[8], fwdz = -camera.matrixWorld.elements[10];
     if (far > 2 && (-cx * fwdx - cz * fwdz) < -0.2 * far) return;   // behind the camera
-    world.push(this.root.position.x, this.root.position.z, 1.1 * this.size, nudge);
+    world.push(this.root.position.x, this.root.position.z, 1.9 * this.size, nudge);
     const nearWall = !!(nudge.x || nudge.z);   // clear of every wall: the bone passes can be skipped
     for (let pass = 0; nearWall && pass < 3; pass++) {
       this.root.updateMatrixWorld(true);
