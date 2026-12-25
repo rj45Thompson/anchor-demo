@@ -125,6 +125,15 @@ export function explain(e) {
     default: return navigator.mediaDevices ? 'The body tracker could not load. Check your connection and try again.' : 'This browser cannot use a camera here. Use the touch version.';
   }
 }
+/** [big line, how to go on, may trying again help] */
+export function troubleText(e) {
+  const n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return ['The camera is off. You can still play!', 'To use it, allow the camera for this site in your browser, then try again.', true];
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return ['No camera here. You can still play!', matchMedia('(pointer:coarse)').matches ? 'For the camera, open this game on another phone.' : 'Plug one in, or open this game on a phone.', true];
+  if (!navigator.mediaDevices) return ['No camera in this browser. You can still play!', 'For the camera, open the game in Safari or Chrome.', false];
+  if (n === 'NotReadableError') return ['The camera is busy. You can still play!', 'Another app is using it. Close that app, then try again.', true];
+  return ['The camera did not start. You can still play!', explain(e), true];
+}
 /** The real camera. Same shape as FakeSource so tests can swap it. */
 export class CameraSource {
   constructor(num = 4) { this.num = num; this.video = document.createElement('video'); this.video.playsInline = true; this.video.muted = true; this.stream = null; this.lm = null; this.last = -1; this.stamp = 0; this.ms = 0; this.lists = []; }
@@ -200,6 +209,19 @@ const STYLE = `
 #cs button:active{border-image-source:var(--platedn);transform:translateY(2px)}
 #cs button.alt{color:${COL.paper};border-image-source:var(--plateq)}
 #cs button[hidden]{display:none}
+/* before the camera is on (ask, blocked, none): the game's own scene shows through, a picture, one big line, two big buttons */
+#cs .art,#cs .small{display:none}
+#cs.ask{background:radial-gradient(ellipse 95% 75% at 50% 50%,rgba(16,12,8,.8) 0,rgba(16,12,8,.62) 60%,rgba(16,12,8,.3) 100%);gap:0;padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));box-sizing:border-box}
+#cs.ask canvas{display:none}body:has(#cs.ask:not([hidden])) #helpline{display:none!important}
+#cs.ask .art{display:block;position:relative;flex:none;width:min(86vw,440px);aspect-ratio:440/360;background:url(${new URL('./wave.webp', import.meta.url).href}) 0 0/600% 100% no-repeat;animation:cswave 1.1s steps(6) infinite}
+@keyframes cswave{to{background-position:120% 0}}
+#cs.ask.off .art{animation:none;filter:grayscale(.55) brightness(.8)}
+#cs.ask h1{margin:4px 6px 14px;font-size:clamp(28px,7.8vw,38px);line-height:1.18;letter-spacing:.03em;max-width:17em;text-wrap:balance;text-shadow:3px 3px 0 ${COL.rust},0 4px 18px #000}
+#cs.ask p{margin:0 8px 14px;font-size:19px;line-height:1.35;min-height:0;max-width:24em;text-shadow:0 1px 6px #000}#cs.ask p:empty{display:none}
+#cs.ask .row{flex-direction:column;gap:14px;align-items:center}#cs.ask button{width:min(82vw,330px);min-height:62px;font-size:24px;padding:10px 16px}
+#cs.ask button:disabled{opacity:.6}
+@media (prefers-reduced-motion:reduce){#cs.ask .art{animation:none}}
+@media (min-aspect-ratio:1/1){#cs.ask{display:grid;grid-template-columns:minmax(0,46%) minmax(0,54%);grid-template-rows:1fr auto auto auto 1fr;justify-items:center;align-items:center}#cs.ask[hidden]{display:none}#cs.ask .art{grid-column:1;grid-row:1/6;width:min(42vw,104vh,560px)}#cs.ask h1,#cs.ask p,#cs.ask .row{grid-column:2}#cs.ask h1{grid-row:2;font-size:clamp(26px,8vh,46px);margin:0 6px 10px}#cs.ask p{grid-row:3}#cs.ask .row{grid-row:4}#cs.ask button{width:min(40vw,360px);min-height:58px}}
 `;
 // Button plates are drawn here as small bitmaps (a stamped plate with riveted corners), then used as 9-slice border-images.
 export function plate(fill, edge, rivet) {
@@ -210,7 +232,7 @@ export function plate(fill, edge, rivet) {
   return `url(${c.toDataURL()})`;
 }
 export class CamSetup {
-  /** opts: players (1-4 wanted), source, onReady(hub, lock), onCancel(), fallbackLabel (shows a button for the touch version) */
+  /** opts: players (1-4 wanted), source, onReady(hub, lock), onCancel(), fallbackLabel (shows a button for the touch version), onTouch() (that button starts it; without it the button goes back through onCancel) */
   constructor(o = {}) {
     this.o = o; this.want = o.players || 4; this.source = o.source || new CameraSource(4); this.hub = null; this.step = null;
     this.t = 0; this.k = 0; this.good = 0; this.tests = []; this.cur = 0; this.last = 0; this.raf = 0; this.say = '';
@@ -218,6 +240,7 @@ export class CamSetup {
     const el = (this.el = document.createElement('div')); el.id = 'cs'; el.hidden = true;
     el.style.setProperty('--plate', plate(COL.paper, COL.ink, COL.dim)); el.style.setProperty('--platedn', plate('#cdbf9d', COL.ink, COL.dim)); el.style.setProperty('--plateq', plate('#3a3026', COL.paper, COL.rust));
     el.innerHTML = '<h1></h1><canvas width="480" height="360"></canvas><p></p><div class="row"><button id="cs-go"></button><button id="cs-alt" class="alt" hidden></button></div>';
+    el.insertAdjacentHTML('afterbegin', '<div class="art" role="img" aria-label="A player waves at a phone"></div>');
     document.body.appendChild(el);
     this.h = el.querySelector('h1'); this.cv = el.querySelector('canvas'); this.g = this.cv.getContext('2d'); this.p = el.querySelector('p');
     this.go = el.querySelector('#cs-go'); this.alt = el.querySelector('#cs-alt');
@@ -227,9 +250,10 @@ export class CamSetup {
   recalibrate() { if (this.hub) this.hub.lock = null; this.open(); }
   close() { this.el.hidden = true; cancelAnimationFrame(this.raf); this.step = null; }
   enter(name) {
-    this.step = name; this.t = 0; this.k = 0; this.good = 0; this.alt.hidden = !this.o.fallbackLabel; this.alt.textContent = this.o.fallbackLabel || '';
+    this.step = name; this.t = 0; this.k = 0; this.good = 0; const touch = matchMedia('(pointer:coarse)').matches; this.alt.hidden = !this.o.fallbackLabel; this.alt.textContent = !this.o.fallbackLabel ? '' : touch && this.o.onTouch ? 'PLAY ON TOUCH' : this.o.fallbackLabel;
+    this.el.classList.toggle('ask', name === 'allow'); this.el.classList.remove('off');
     const T = {
-      allow: ['TURN ON THE CAMERA', 'Tap Allow when your phone asks. The picture never leaves this phone.', 'TURN ON'],
+      allow: [`Stand back and wave. Your picture stays on this ${touch ? 'phone' : 'computer'}.`, '', 'ALLOW CAMERA'],
       place: ['PROP YOUR PHONE', 'Lean it against something, screen facing you, at chest height. Stand about three big steps back. Everyone fits in the picture.', 'DONE'],
       find: ['STAND IN THE PICTURE', `Step into the outlines. Up to ${this.want} players side by side. Show both hands.`, ''],
       lock: ['HOLD STILL', 'Locking your play area...', ''],
@@ -245,15 +269,18 @@ export class CamSetup {
   }
   async press() {
     if (this.step === 'allow') {
-      this.go.disabled = true; this.p.textContent = 'Waiting for the camera...';
-      try { await this.source.start(); } catch (e) { this.p.textContent = explain(e); this.go.disabled = false; this.go.textContent = 'TRY AGAIN';
-        if (this.o.onNoCamera && (!navigator.mediaDevices || (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')))) { this.p.textContent += ' Starting the touch version.'; setTimeout(() => { if (this.step) { this.close(); this.o.onNoCamera(); } }, 1600); }
-        return; }
+      this.go.disabled = true; this.el.classList.remove('off'); this.p.textContent = 'One moment, the camera is starting...'; const turn = (this.turn = (this.turn || 0) + 1);
+      try { await this.source.start(); } catch (e) { if (turn === this.turn && this.step === 'allow') this.trouble(e); return; }
+      if (turn !== this.turn || this.step !== 'allow') { this.source.stop(); return; }   // the player went on by touch meanwhile: the camera goes off again
       this.enter('place');
     } else if (this.step === 'place') { this.hub = new PoseHub(this.source, 4); this.enter('find'); }
     else if (this.step === 'ready') { this.close(); this.o.onReady?.(this.hub, this.hub.lock); }
   }
-  pressAlt() { this.close(); this.o.onCancel?.(); }
+  /** No camera, or not allowed: say so kindly; the touch version is the way on. */
+  trouble(e) {
+    const T = troubleText(e); this.el.classList.add('off'); this.h.textContent = T[0]; this.p.textContent = T[1]; this.go.disabled = false; this.go.textContent = 'TRY AGAIN'; this.go.hidden = !T[2];
+  }
+  pressAlt() { this.turn = (this.turn || 0) + 1; this.source.stop?.(); this.hub = null; this.close(); (this.o.onTouch || this.o.onCancel)?.(); }
   loop() {
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame((now) => { const dt = Math.min(0.2, (now - this.last) / 1000); this.last = now; if (!this.el.hidden) { this.update(now, dt); this.draw(); this.loop(); } });

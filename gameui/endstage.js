@@ -15,7 +15,7 @@ const CSS = `#menu.scene{background:none!important}#menu.scene h1,#menu.scene #b
 #menu.scene.duo:not(.more) #chal,#menu.scene.duo.more #again{display:none}#menu.scene.duo.more #arow{display:flex;opacity:1;visibility:visible;animation:none}
 #menu.scene #cnt span{color:#fff2c8;padding:4px 8px;background:#3a2314}
 @media (min-aspect-ratio:11/10){#menu.scene{gap:8px!important;padding-left:78vw!important;padding-top:66px!important}#menu.scene .st{width:clamp(40px,min(7.4vw,16vh),90px);height:auto}
-#menu.scene .endsign{max-width:47vw;box-sizing:border-box;padding:10px 20px 8px;font-size:clamp(22px,min(4.4vw,9.5vh),56px)}#menu.scene .endsign small{font-size:clamp(14px,min(2.6vw,5.7vh),34px)}#menu.scene.more .stars{display:none}
+#menu.scene .endsign{max-width:47vw;box-sizing:border-box;padding:10px 20px 8px;font-size:clamp(22px,min(4.4vw,9.5vh),56px)}#menu.scene .endsign small{font-size:clamp(14px,min(2.6vw,5.7vh),34px)}#menu.scene.more .stars,#menu.scene.more .endsign small{display:none}
 #menu.scene #arow{flex-direction:column;gap:8px}#menu.scene #chal,#menu.scene #more,#menu.scene.more .btn{min-height:62px;font-size:24px}}`;
 
 // the players: the four kids of Saltwater Slam (volley/models), one per lane, their green kit in the lane's colour. They come in while the round is played; until then, and if they never do, the stands' folk take the podium.
