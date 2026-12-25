@@ -5,6 +5,8 @@
 | `castle`, `cannon`, `goblin`, `knight`, `kite`, `treasure` (.glb) | Made with Meshy (meshy.ai) on the owner's account (copied from Tidewall) | Owner's |
 | `icons/heart, coins, magnet` (.glb) | Copied from `party/shared/models/lo/` (heart, coin-stack, magnet), already in this repo | as the party game |
 | `icons/boots, fist` (.glb) | Copied from `brawler/models/shop/` (boots, knuckles), already in this repo | as the brawler game |
+| `icons/heart`, `icons/coins`, `icons/magnet` (.glb) | Copied from `party/shared/models/lo/` (heart, coin-stack, magnet), already in this repo | as the party game |
+| `icons/boots`, `icons/fist` (.glb) | Copied from `brawler/models/shop/` (boots, knuckles), already in this repo | as the brawler game |
 | `hollow`, `gaunt`, `bloated`, `flayed` (.glb) | Made with Meshy on the owner's account (copied from DON'T MOVE) | Owner's |
 | `tower.glb` | "Medieval Tower" by farooq.smurf, https://sketchfab.com/3d-models/c4d4b41b87fd427fbfc9c61f3c151ae9 | CC BY 4.0, credited on the title screen |
 | `oak.glb` | "Oak Tree / Game Ready" by mapletree, https://sketchfab.com/3d-models/2f4ae6b907fd4741abda5d1b71c83b10 | CC BY 4.0, credited |
