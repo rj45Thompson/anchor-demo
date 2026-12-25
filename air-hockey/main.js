@@ -84,8 +84,10 @@ function buildScene(tex) {
 }
 function size() {
   const st = $('stage'), w = Math.max(16, st.clientWidth), h = Math.max(16, st.clientHeight); if (!renderer) return;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); L.size(w, h);
-  const rect = st.getBoundingClientRect(); const pd = $('pad'), fz = $('fz'), por = innerHeight > innerWidth;
+  const rect = st.getBoundingClientRect(), wide3d = innerWidth > innerHeight && Q.get('bg') !== 'old' && Q.get('wide') !== '0' && window.__ahWide !== false;   // sideways: the room fills the whole window behind the panels; the table stays framed in the stage rectangle (view offset)
+  document.body.classList.toggle('wide3d', wide3d);
+  camera.aspect = w / h; if (wide3d) { renderer.setSize(innerWidth, innerHeight, false); camera.setViewOffset(w, h, -rect.left, -rect.top, innerWidth, innerHeight); L.size(innerWidth, innerHeight); } else { renderer.setSize(w, h, false); camera.clearViewOffset(); L.size(w, h); }
+  camera.updateProjectionMatrix(); const pd = $('pad'), fz = $('fz'), por = innerHeight > innerWidth;
   if (TOUCH) { const L0 = por ? 8 : rect.right + 8, Tp = por ? rect.bottom + 6 : 8, W = por ? innerWidth - 16 : innerWidth - L0 - 8, H = por ? innerHeight - Tp - 8 : innerHeight - 16, fw = 0, fh = 72;
     Object.assign(pd.style, { left: L0 + 'px', top: Tp + 'px', width: (W - fw) + 'px', height: (H - fh) + 'px' }); Object.assign(fz.style, { left: L0 + 'px', top: (Tp + H - fh + 6) + 'px', width: W + 'px', height: (fh - 6) + 'px' }); }
 }
