@@ -70,8 +70,13 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 #lobby.nochat #lChat{display:none}
 .ltag.npc{opacity:.6}.ltag.npc small{font:800 9px var(--disp,sans-serif);letter-spacing:.1em;color:#0b0620;background:#9aa4b8;border-radius:3px;padding:0 3px}
 #chList{display:grid;gap:6px;margin:4px 0 10px;text-align:left}#chList div{border:1px solid #6d5bd0;padding:7px 10px;background:#140c2c}#chList b{color:#fde68a;letter-spacing:.06em}#chList small{display:block;color:#cfc8ea;font-size:12px}#chList em{float:right;font-style:normal;color:#86efac;font:700 12px var(--disp)}
+#hubLabels .harrow{position:absolute;pointer-events:none;display:flex;align-items:center;gap:6px;padding:3px 9px;background:#07050cd9;border:1px solid #f0cd7a88;color:#f0cd7a;font:800 11px var(--disp);letter-spacing:.1em;white-space:nowrap}
+#hubLabels .harrow[hidden]{display:none}#hubLabels .harrow[data-side=l]{left:0;border-left:0;flex-direction:row}#hubLabels .harrow[data-side=r]{right:0;border-right:0;flex-direction:row-reverse}
+#hubLabels .harrow i{width:0;height:0;border:6px solid transparent;animation:harr 1.1s ease-in-out infinite}#hubLabels .harrow[data-side=l] i{border-right:9px solid #f0cd7a;border-left:0}#hubLabels .harrow[data-side=r] i{border-left:9px solid #f0cd7a;border-right:0}
+@keyframes harr{50%{transform:translateX(3px)}}#hubLabels .harrow[data-side=l] i{animation-name:harl}@keyframes harl{50%{transform:translateX(-3px)}}
 @media (max-height:470px){#chList{gap:3px;margin:2px 0 6px}#chList div{padding:3px 8px}#chList small{display:none}}
-body.clean :is(#tutor,.tutor,#controls,#hubAct,#lStick,.lhelp,#lChat){display:none!important}/* ?clean=1: nothing over the picture */
+body.clean .harrow{display:none!important}
+body.clean :is(#tutor,.tutor,.mobhint,.mobmark,.train,#controls,#hubAct,#lStick,.lhelp,#lChat){display:none!important}/* ?clean=1: nothing over the picture */
 </style>
 <script src="../arcade/fit.js" data-back="none"></script>
 <script src="../arcade/quiet.js"></script>

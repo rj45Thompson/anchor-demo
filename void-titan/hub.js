@@ -104,8 +104,29 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
       // UC-HUB 3a: a clicked station is entered on arrival; a key, stick or new click on the floor takes the walk back
       if (auto) { if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }
     }
-    drawLabels(a);
+    drawLabels(a); drawGuides(a);
   }
+  // the way to the Boss Gate and to the first shop not yet visited: a small arrow at the screen edge while that door is out of sight, gone once it is in view
+  const SEEN_KEY = 'brp-town-visited', GUIDE_SHOPS = ['armory', 'pit', 'training'];
+  const seen = (() => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY)) || []); } catch (_) { return new Set(); } })();
+  const arrows = {}, gp = new view.showcase.THREE.Vector3();
+  function arrow(key, text) {
+    if (arrows[key]) return arrows[key];
+    const el = document.createElement('div'); el.className = 'harrow'; el.innerHTML = '<i></i><span>' + text + '</span>'; el.hidden = true; $('#hubLabels').appendChild(el); return (arrows[key] = el);
+  }
+  function guide(key, st, a, text) {
+    const el = arrow(key, text); if (!st || !a) { el.hidden = true; return; }
+    const cam = view.showcase.camera, O = lobby.ORG; gp.set(st.land.x + O[0], 2.2, st.land.z + O[2]).project(cam);
+    if (gp.z < 1 && Math.abs(gp.x) < 1.02 && Math.abs(gp.y) < 1.02) { el.hidden = true; return; }
+    const left = st.land.x < a.x; el.hidden = false; el.dataset.side = left ? 'l' : 'r';
+    el.style.top = (key === 'gate' ? 38 : 56) + '%';
+  }
+  function drawGuides(a) {
+    const next = GUIDE_SHOPS.find((id) => !seen.has(id));
+    guide('gate', byId.gate, a, 'BOSS GATE'); guide('shop', next ? byId[next] : null, a, next ? byId[next].label : '');
+    if (next && arrows.shop) arrows.shop.querySelector('span').textContent = byId[next].label;
+  }
+
   // UC-HUB 3 / 3a: the prompt. Desktop: a pill over the button bar while a station is in reach. Touch: one big action button that is
   // always there (it waves when nothing is in reach).
   function prompt() {
@@ -139,7 +160,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     anim = {kind: 'in', s, t: 0, armed: false, t0: performance.now()};
   }
   function enterNow(s) {
-    inside = s.id; const id = s.id;
+    inside = s.id; const id = s.id; if (!seen.has(id)) { seen.add(id); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (_) {} }
     if (hooked[id]) { hooked[id]({back: () => show('#lobby')}); return; }   // a registered station opens its own screen
     if (s.open === 'sheet') { openSheet(s); return; }
     if (!actions[id]) throw new Error('hub: nothing registered for the ' + id + ' station');
