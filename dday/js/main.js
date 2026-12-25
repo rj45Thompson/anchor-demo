@@ -1,4 +1,5 @@
 // D-Day: one bomb run, from a gunner's seat. This file owns the loop, the input and the screens.
+import {seenFilm} from './seen.js';
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {loadFx} from '../../vfx/lib/fx.js';
@@ -709,38 +710,44 @@ renderer.setAnimationLoop((now) => {
 // every shader and pipeline is built now, behind the loading screen: the first seconds of play used to stall for 1 to 4 s each (the intro, the first
 // play frame, the first fighters: measured 2.3 fps over the first 10 s after the tap). One frame is drawn with everything in the scene and on the
 // camera made visible, an enemy of each kind present, and nothing frustum-culled, then it is all put back.
-// The scene pass draws once per renderer frame, however often post.render() is called. Without a new frame number the warm-up's slices drew nothing whenever two of them fell between
-// two refreshes of the screen, and never the film camera: 59 pieces were built while loading and 185 after START, in freezes of 2.4 and 1.7 s.
-const newFrame = () => { try { renderer._nodes.nodeFrame.update(); } catch (e) { console.warn('D-Day: no frame counter, the warm-up may skip', e); } };
+// ---- the warm-up: every material is built for the gunner's camera and for the film camera before it is needed, or the first look at it is a freeze. In two parts: the aeroplanes, guns, sky and
+// sea before START; the sparks, glows and smoke and the film camera's own copies behind the title and the films, a few at a time.
+// The slices draw the scene pass itself, off the screen. (Through post.render() the pass draws once per screen frame, and most slices drew nothing: 59 pieces were built while loading and
+// 185 after START, in freezes of 2.4 and 1.7 s.)
+function warmDraw(objs, cam = camera, extra = null) {
+  const part = [], keep = scenePass.camera, t = performance.now();
+  if (extra) scene.add(extra);
+  for (const top of objs) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  try { scenePass.camera = cam; scenePass.updateBefore({renderer}); } catch (e) { console.warn('D-Day: a warm-up slice failed', e); }
+  scenePass.camera = keep;
+  for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
+  if (extra) scene.remove(extra);
+  (window.__warmParts ||= []).push([Math.round(performance.now() - t), (cam === camera ? '' : 'film: ') + objs.map((o) => o.name || o.type).join(' ')]);
+}
+const slices = (list, n) => Array.from({length: Math.ceil(list.length / n)}, (_, i) => list.slice(i * n, i * n + n));
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 async function warmUp() {
-  if (location.search.includes('nowarm')) return;
-  const t0 = performance.now(), saved = [];
-  const mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
+  if (location.search.includes('nowarm')) { window.__warmDone = true; return; }
+  const t0 = performance.now(), mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
   const fake = {enemies: [mk(-1, 'bf109'), mk(-2, 'fw190')], squad: battle.squad, phase: 'run', t: 0};
   combat.update(fake, 0);
   await cine.ready;
-  const glass = cine.prepare?.();
-  if (glass) scene.add(glass);
-  // in slices, so the loading film keeps moving between them: a handful of top-level objects at a time are forced visible, drawn once, put back
-  const tops = [...scene.children, ...camera.children], slice = 5;
-  let worst = 0;
-  for (let i = 0; i < tops.length; i += slice) {
-    const part = [];
-    for (const top of tops.slice(i, i + slice)) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-    const t1 = performance.now();
-    try { newFrame(); post.render(); guncam.render(); } catch (e) { console.warn('D-Day: warm-up slice failed', e); }
-    worst = Math.max(worst, performance.now() - t1); (window.__warmParts ||= []).push([Math.round(performance.now() - t1), tops.slice(i, i + slice).map((o) => o.name || o.type).join(' ')]);
-    for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
-    await new Promise((r) => setTimeout(r, 16));
-  }
-  window.__warmWorst = Math.round(worst);
-  for (const root of [scene, camera]) root.traverse((o) => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  const tFilm = performance.now();
-  try { newFrame(); cine.warmCamera?.(); } catch (e) { console.warn('D-Day: warm-up camera failed', e); }
-  for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; }
-  if (glass) scene.remove(glass);
+  const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite), glows = tops.filter((o) => o.isSprite);
+  for (const part of slices(solid, 12)) { warmDraw(part); await nap(4); }
   combat.update({...fake, enemies: []}, 0);
-  window.__warmMs = Math.round(performance.now() - t0); window.__warmFilm = Math.round(performance.now() - tFilm);
+  window.__warmMs = Math.round(performance.now() - t0);
+  const film = cine.camera, glass = cine.prepare?.() || null, later = solid.filter((o) => o.parent);   // the two model fighters are gone again
+  film.aspect = camera.aspect; film.updateProjectionMatrix();
+  const flyover = [[[], glass], ...slices(later, 8).map((l) => [l, null])].map(([l, g]) => () => warmDraw(g ? [g] : l, film, g)), sparks = slices(glows, 3).map((l) => () => warmDraw(l)), rest = slices(glows, 3).map((l) => () => warmDraw(l, film));
+  const jobs = [...(seenFilm('reel') && !seenFilm('intro') ? [...flyover, ...sparks] : [...sparks, ...flyover]), ...rest];
+  (async () => {
+    for (const job of jobs) {
+      await nap(S.mode === 'play' ? 500 : S.mode === 'clip' ? 60 : 30);   // in the fight only now and then
+      while (document.hidden) await nap(500);
+      job();
+    }
+    window.__warmDone = true; window.__warmAll = Math.round(performance.now() - t0);
+  })();
 }
 await warmUp();
 document.body.classList.remove('booting');

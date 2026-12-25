@@ -471,8 +471,6 @@ export function makeCine(o) {
     // for the warm-up behind the loading screen: the gunner is loaded and the carved glass ship built, so their shaders compile before the intro needs them
     ready: gunnerReady,
     prepare() { if (man && !glass) glass = glassShip(own); return glass; },
-    // one frame seen through the cutscene camera, so the pass is built for it before the intro asks
-    warmCamera() { const keep = scenePass.camera; scenePass.camera = cam; cam.aspect = camera.aspect; cam.updateProjectionMatrix(); try { post.render(); } finally { scenePass.camera = keep; } },
     intro() {
       if (seenFilm('intro') || filmed()) return;   // straight after the newsreel nobody waits for a second film: the flyover opens the next visit instead
       // the intro film plays once per device; a repeat visit is on the guns at once
