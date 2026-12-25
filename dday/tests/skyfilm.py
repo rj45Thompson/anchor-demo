@@ -18,8 +18,8 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
     for tag, W, H, touch in (('phone', 915, 412, True), ('pc', 1280, 720, False)):
         for sky in ('nosky', 'full'):
-            c = b.new_context(viewport={'width': W, 'height': H}, has_touch=touch, is_mobile=touch); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
-            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&{sky}'); g.wait_for_function('window.__dday', timeout=240000); g.wait_for_timeout(800)
+            c = b.new_context(viewport={'width': W, 'height': H}, has_touch=touch, is_mobile=touch); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: (errs.append(str(e)), print('PAGE ERROR', e, flush=True)))
+            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&{sky}'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.wait_for_timeout(800)
             g.click('#go'); g.wait_for_function('__dday.S.mode === "play"', timeout=30000); g.keyboard.press('Digit2'); g.wait_for_timeout(15000 if sky else 0)
             r = g.evaluate(PLAYER, SEC); print(tag, sky, r, errs[:2], flush=True)
             g.evaluate(f'void ({PLAYER})(14)')

@@ -20,8 +20,8 @@ with sync_playwright() as p:
     pages = {}
     for sky in ('darksky', 'moonlit'):
         for tag, W, H in (('side', 915, 412), ('upright', 412, 915)):
-            c = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True, reduced_motion='reduce'); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
-            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&nosky&noassist&{sky}'); g.wait_for_function('window.__dday', timeout=240000); g.wait_for_timeout(800)
+            c = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True, reduced_motion='reduce'); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: (errs.append(str(e)), print('PAGE ERROR', e, flush=True)))
+            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&nosky&noassist&{sky}'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.wait_for_timeout(800)
             g.tap('#go'); g.wait_for_function('__dday.S.mode === "play"', timeout=30000)
             hide = g.add_style_tag(content='#hud, #hud *, .bandit, .arrow { visibility: hidden !important; }')
             for part, t in (('open', 30), ('storm', 165), ('city', 262)):

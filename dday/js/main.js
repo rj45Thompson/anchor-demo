@@ -737,8 +737,12 @@ async function warmUp() {
   combat.update({...fake, enemies: []}, 0);
   window.__warmMs = Math.round(performance.now() - t0);
   const film = cine.camera, glass = cine.prepare?.() || null, later = solid.filter((o) => o.parent);   // the two model fighters are gone again
-  film.aspect = camera.aspect; film.updateProjectionMatrix();
-  const flyover = [[[], glass], ...slices(later, 8).map((l) => [l, null])].map(([l, g]) => () => warmDraw(g ? [g] : l, film, g)), sparks = slices(glows, 3).map((l) => () => warmDraw(l)), rest = slices(glows, 3).map((l) => () => warmDraw(l, film));
+  // one glow of each kind builds its shader (0.4 s), the others of the kind only follow: the kinds one by one first, then the rest in handfuls
+  const kinds = new Map(); for (const o of glows) { const m = o.material, k = [m.blending, m.depthTest, m.depthWrite, m.sizeAttenuation, !!m.map, !!m.alphaMap, m.fog, m.toneMapped, m.alphaTest > 0, m.type, m.colorNode?.id, m.opacityNode?.id].join(); kinds.set(k, [...(kinds.get(k) || []), o]); }
+  const each = [...[...kinds.values()].map((l) => [l[0]]), ...slices([...kinds.values()].flatMap((l) => l.slice(1)), 12)];
+  window.__warmKinds = kinds.size;
+  if (film) { film.aspect = camera.aspect; film.updateProjectionMatrix(); }   // ?nocine has no film camera
+  const flyover = !film ? [] : [[[], glass], ...slices(later, 8).map((l) => [l, null])].map(([l, g]) => () => warmDraw(g ? [g] : l, film, g)), sparks = each.map((l) => () => warmDraw(l)), rest = film ? each.map((l) => () => warmDraw(l, film)) : [];
   const jobs = [...(seenFilm('reel') && !seenFilm('intro') ? [...flyover, ...sparks] : [...sparks, ...flyover]), ...rest];
   (async () => {
     for (const job of jobs) {
