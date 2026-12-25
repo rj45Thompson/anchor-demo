@@ -348,8 +348,11 @@ addEventListener('keydown', (e) => {
   } else menuKey(e.code);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); resetTouch(); if (screen === 'play' && !window.__slamTest) open('pause'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouch(); if (document.hidden && screen === 'play') open('pause'); });
+// whenever the page loses the screen, nothing stays held: keys, the stick, the buttons (an app switch must not leave a thumb pushed)
+function letGo() { keys.clear(); resetTouch(); press[0].a = press[0].b = false; }
+addEventListener('blur', () => { letGo(); if (screen === 'play' && !window.__slamTest) open('pause'); });
+addEventListener('pagehide', letGo);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); if (screen === 'play') open('pause'); } });
 
 let armed = -1;   // on a touch screen, the team whose stats a first tap brought up
 function open(s) { screen = s; focus = 0; armed = -1; keys.clear(); resetTouch(); }
