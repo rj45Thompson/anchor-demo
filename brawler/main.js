@@ -2,6 +2,7 @@
 import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import * as C from './core.js';
 import {View, loadCast, upgradeCast, VP} from './view.js';
+import {createPlayLog} from './playlog.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
 import * as A from './audio.js';
 
@@ -20,6 +21,7 @@ try {
   paint(90, 'BUILDING');
 } catch (e) { window.bootFail(); throw e; }
 const view = new View($('#view'), clips, cast);
+const playLog = createPlayLog();
 window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
 const SHORT = new URLSearchParams(location.search).get('short') === '1';
@@ -1075,8 +1077,9 @@ function frame(now) {
     const n = Math.ceil(sdt / (1 / 60));
     for (let i = 0; i < n; i++) {
       C.step(g, sdt / n, inputs);
-      if (g.events.length) { view.events(g); A.sfx(g.events); handle(g.events); if (net) outEvents.push(...g.events); }
+      if (g.events.length) { for (const e of g.events) playLog.event(e, g, g.area); view.events(g); A.sfx(g.events); handle(g.events); if (net) outEvents.push(...g.events); }
     }
+    if (mode === 'play') playLog.tick(g, dt, view, inputs, g.area);
     if (mode === 'play') A.lowHp(Math.min(1, ...g.players.filter((p) => p.state !== 'ko').map((p) => p.hp / C.maxHp(p))), dt);
     taps.forEach((t) => t.clear()); touch.tapped.clear();
     if (net?.role === 'host' && (sendT += dt) > 0.045) { sendT = 0; net.room.sendSnap(net.N.encode(g, outEvents, mode)); outEvents = []; }
