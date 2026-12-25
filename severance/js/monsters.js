@@ -20,7 +20,7 @@ export const MODELS = {
   gaunt: 'models/the-reliquary-v2.glb',
   cantor: 'models/the-cantor.glb',
   warden: 'models/the-warden-boss.glb',
-  infant: 'models/hunched-infant.glb',
+  scuttler: 'models/hunched-scuttler.glb',
   skitter: 'models/skitterer.glb',
   crawler: 'models/ceiling-crawler.glb',
   worm: 'models/vent-worm.glb',

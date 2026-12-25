@@ -23,7 +23,7 @@ export const KINDS = {
   // THE BLIND ONE: it cannot see; it listens. keep still while it listens, cut it while it is turned away (about eighteen cuts)
   blind: { model: 'hollow', hp: 18, height: 1.95, blind: true, tint: 0.8 },
   // the small ones: one good cut ends them, but they are quick and they do not come alone
-  infant: { model: 'infant', hp: 2, height: 0.95, small: true, froms: ['behind', 'low', 'side-l', 'side-r'] },
+  scuttler: { model: 'scuttler', hp: 2, height: 0.95, small: true, froms: ['behind', 'low', 'side-l', 'side-r'] },
   skitter: { model: 'skitter', hp: 2, length: 0.8, small: true, rig: 'any', froms: ['behind', 'vent', 'dark'] },
   crawler: { model: 'crawler', hp: 2, length: 1.0, small: true, rig: 'any', froms: ['ceiling'] },
   worm: { model: 'worm', hp: 2, length: 1.1, small: true, rig: 'any', froms: ['vent', 'behind'] },
@@ -36,7 +36,7 @@ export const FLOORS = [
     number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF', zones: [[10, 'ward'], [99, 'flesh']],
     beats: [
       { at: 2, spiders: 8 },
-      { at: 5.5, fight: [m('infant', 'behind', 0.2, 4.2), m('skitter', 'vent', 0.9, 4.0), m('infant', 'side-r', 1.6, 4.2)] },
+      { at: 5.5, fight: [m('scuttler', 'behind', 0.2, 4.2), m('skitter', 'vent', 0.9, 4.0), m('scuttler', 'side-r', 1.6, 4.2)] },
       { at: 9, scare: 'breath' },
       { at: 12, fight: [m('flayed', 'dark', 1.2, 6.0)] },
       { at: 16, spiders: 10 },

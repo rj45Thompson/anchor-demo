@@ -491,7 +491,7 @@ let baitNow = 0, lurchT = 0, goT = 0, bossFlared = false;
 let beepCtx = null;
 function goBeep() { audio.sfx('go_cue'); }   // a bright rising bell (severance/sfx/go_cue-1.mp3, audio/tools/make_dm_cues.py): never mistaken for the low falling freeze cue
 // the big ones read as bosses: a named bar across the top for the toughest one in the fight, and a small bar over each head
-const NAMES = { flayed: 'THE FLAYED', bloated: 'THE BLOATED', hollow: 'THE HOLLOW', gaunt: 'THE GAUNT', cantor: 'THE CANTOR', warden: 'THE WARDEN' };
+const NAMES = { flayed: 'THE FLAYED', bloated: 'THE BLOATED', hollow: 'THE HOLLOW', gaunt: 'THE GAUNT', cantor: 'THE CANTOR', warden: 'THE WARDEN', scuttler: 'THE SCUTTLER', skitter: 'THE SKITTER', blind: 'THE BLIND ONE', armoured: 'TYPE Z' };
 const _hp = new THREE.Vector3(), _ft = new THREE.Vector3();
 function tough(dt) {
   if (!game || (game.phase !== 'fight' && game.phase !== 'dark')) return;
@@ -625,7 +625,7 @@ function onEvent(ev) {
     case 'neckcut': audio.cue('neck_cut', ev.m); shake = Math.max(shake, 0.16); slowT = 1.6; break;
     case 'stumble': audio.cue('grip_stone', ev.m); break;
     case 'blindlisten': audio.cue('blind_listen', ev.m); hintOnce('blind', 'IT IS BLIND. HOLD STILL WHILE IT LISTENS.'); break;
-    case 'blindturn': announce('CUT!', '', 0.9, '#9dffb0'); break;
+    case 'blindturn': if (!seenHints.has('blindcut')) { seenHints.add('blindcut'); store.set('hints', [...seenHints]); announce('CUT!', 'GREEN = SAFE TO CUT', 2.0, '#9dffb0'); } else announce('CUT!', '', 0.9, '#9dffb0'); break;
     case 'blindswing': audio.cue('blind_swing', ev.m); shake = Math.max(shake, 0.1); break;
     case 'lunge': if (!KINDS[ev.m.kind].swarm) audio.sfx('groan', ev.m); break;
     case 'spiders': announce('SPIDERS', mode === 'camera' ? 'swat them, or draw a circle with your hand' : 'swipe through them, or draw a circle', 2.6); audio.sfx('jump'); break;
@@ -974,7 +974,7 @@ async function theRest() {
   await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
   refresh();
   audio.start();
-  await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'infant', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three
+  await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'scuttler', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three
   refresh();
   await Promise.all([Z.surfacesFor('brick'), Z.surfacesFor('rust'), Z.propsFor('brick'), Z.propsFor('rust'), need(['bloated', 'gaunt', 'cantor'])]);
   await Promise.all([Z.surfacesFor('hive'), Z.surfacesFor('bone'), Z.propsFor('hive'), Z.propsFor('bone'), Z.propsFor('throne'), need(['warden'])]);

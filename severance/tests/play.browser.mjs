@@ -141,7 +141,7 @@ try {
   await wait(page, 1500);
   await page.screenshot({ path: join(shots, '03-flayed-close.png') });
 
-  for (const kind of ['skitter', 'infant', 'worm', 'crawler']) {
+  for (const kind of ['skitter', 'scuttler', 'worm', 'crawler']) {
     await page.evaluate(() => { const api = window.__sev; api.game.monsters = []; for (const v of api.views.values()) v.dispose(); api.views.clear(); });
     await stage(page, fight(kind), 8);
     await until(page, (k) => window.__sev.game.monsters[0]?.kind === k && window.__sev.game.monsters[0].state === 'coming' && window.__sev.views.size === 1, kind);
