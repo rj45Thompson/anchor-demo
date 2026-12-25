@@ -32,44 +32,70 @@ def join(parts, name):
     bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = name
     # put the item on y(up in glTF)=0: origin at the bottom centre
     bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY'); o.location.z -= min((o.matrix_world @ Vector(c)).z for c in o.bound_box); bpy.ops.object.transform_apply(location=True); return o
+import random
+from mathutils.bvhtree import BVHTree
+def bake_ao(o, strength=0.75, tint=(1, 1, 1)):
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    me = o.data; bm = bmesh.new(); bm.from_mesh(me); bm.normal_update(); tree = BVHTree.FromBMesh(bm); rnd = random.Random(7)
+    ao = {}
+    for v in bm.verts:
+        n = v.normal.normalized(); hit = 0
+        for _ in range(28):
+            d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+            if d.dot(n) < 0: d = -d
+            if tree.ray_cast(v.co + n * 0.004, d, 0.22)[0] is not None: hit += 1
+        ao[v.index] = 1 - strength * hit / 28
+    if 'AO' in me.color_attributes: me.color_attributes.remove(me.color_attributes['AO'])
+    ca = me.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); 
+    for i, v in enumerate(me.vertices): k = ao[i]; ca.data[i].color = (k * tint[0], k * tint[1], k * tint[2], 1)
+    me.color_attributes.active_color = ca; bm.free()
 def export(o, name):
+    bake_ao(o)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + '.glb'), export_format='GLB', use_selection=True, export_yup=True, export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + '.glb'), export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_vertex_color='ACTIVE')
     print(name, 'tris', sum(len(p.vertices) - 2 for p in o.data.polygons))
     bpy.data.objects.remove(o, do_unlink=True)
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True)
 
-# 1 knuckles: standing up, the four holes face the player, daylight through each
-reset(); brass = mat('brass', (1.0, 0.78, 0.25), 0.85, 0.28, (0.35, 0.22, 0.02)); P = []
-for i in range(4): P.append(tor('r%d' % i, 0.085, 0.03, ((i - 1.5) * 0.2, 0, 0.17), brass, (math.pi / 2, 0, 0)))
-P.append(box('palm', (0.84, 0.1, 0.07), (0, 0, 0.035), brass, 0.02))
-for i in range(4): P.append(sph('stud%d' % i, 0.026, ((i - 1.5) * 0.2, 0, 0.29), brass))
-for i in (-0.3, 0.3): P.append(box('post%d' % (i > 0), (0.05, 0.1, 0.1), (i, 0, 0.08), brass, 0.015))
-o = join(P, 'knuckles'); o.rotation_euler.x = math.radians(-12); bpy.ops.object.transform_apply(rotation=True); export(o, 'knuckles')
-# 2 boots: a pair, the front one half a step ahead, turned about 35 degrees; laces and a heel
-reset(); lea = mat('leather', (0.32, 0.17, 0.08), 0, 0.5); sole = mat('sole', (0.04, 0.035, 0.03), 0, 0.9); lace = mat('lace', (0.95, 0.9, 0.75), 0, 0.8); P = []
+# 1 knuckles: ONE solid piece, four round holes, metal between the holes as thick as the holes are wide, flat face, a curved palm piece below
+reset(); brass = mat('brass', (0.95, 0.72, 0.22), 0.8, 0.45); dark = mat('wornbrass', (0.5, 0.33, 0.08), 0.8, 0.55)
+body = box('slab', (1.22, 0.12, 0.3), (0, 0, 0.55), brass, 0.03)
+for i in range(4):
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.075, depth=0.4, vertices=20, location=((i - 1.5) * 0.3, 0, 0.55), rotation=(math.pi / 2, 0, 0)); c = bpy.context.object
+    md = body.modifiers.new('h', 'BOOLEAN'); md.object = c; md.operation = 'DIFFERENCE'; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='h'); bpy.data.objects.remove(c, do_unlink=True)
+bpy.ops.mesh.primitive_cylinder_add(radius=0.7, depth=0.12, vertices=40, location=(0, 0, 0.9), rotation=(math.pi / 2, 0, 0)); ring = bpy.context.object
+bpy.ops.mesh.primitive_cylinder_add(radius=0.6, depth=0.3, vertices=40, location=(0, 0, 0.9), rotation=(math.pi / 2, 0, 0)); cut = bpy.context.object
+bpy.ops.mesh.primitive_cube_add(location=(0, 0, 1.7)); cap = bpy.context.object; cap.scale = (2, 1, 1.25)   # removes everything above z 0.45
+for o_, op in ((cut, 'DIFFERENCE'), (cap, 'DIFFERENCE')):
+    md = ring.modifiers.new('m', 'BOOLEAN'); md.object = o_; md.operation = op; bpy.context.view_layer.objects.active = ring; bpy.ops.object.modifier_apply(modifier='m')
+bpy.data.objects.remove(cut, do_unlink=True); bpy.data.objects.remove(cap, do_unlink=True)
+ring.name = 'palm'; finish(ring, dark, 0.02)
+for o_ in (body,): o_.data.materials.clear(); o_.data.materials.append(brass)
+o = join([body, ring], 'knuckles'); o.scale.z = 1.45; bpy.ops.object.transform_apply(scale=True); o.rotation_euler.x = math.radians(-14); export(o, 'knuckles')
+# 2 boots: a pair side by side with a gap, three-quarter front, toe cap, laces lying on the boot, sole with heel
+reset(); lea = mat('leather', (0.3, 0.16, 0.07), 0, 0.85); cap = mat('cap', (0.2, 0.1, 0.045), 0, 0.8); sole = mat('sole', (0.04, 0.035, 0.03), 0, 0.95); lace = mat('lace', (0.95, 0.9, 0.75), 0, 0.9); P = []
 prof = [(-0.15, 0.06), (0.27, 0.06), (0.3, 0.12), (0.26, 0.18), (0.1, 0.21), (0.07, 0.46), (-0.12, 0.47), (-0.15, 0.14)]
-for z, dx in ((-0.14, 0.0), (0.14, 0.22)):
-    P.append(prism('boot', [(x + dx, y) for x, y in prof], 0.13, (0, z + 0.065, 0), lea, 0.02))
-    P.append(prism('sole', [(-0.16 + dx, 0), (0.31 + dx, 0), (0.32 + dx, 0.06), (-0.16 + dx, 0.06)], 0.145, (0, z + 0.0725, 0), sole, 0.01))
-    P.append(prism('heel', [(-0.16 + dx, 0.06), (-0.02 + dx, 0.06), (-0.04 + dx, 0.12), (-0.15 + dx, 0.12)], 0.13, (0, z + 0.065, 0), sole, 0.01))
-    for k in range(4): P.append(box('lace', (0.17, 0.014, 0.014), (0.08 + dx, z - 0.07, 0.2 + k * 0.065), lace, 0.003))
-    P.append(tor('cuff', 0.065, 0.022, (-0.02 + dx, z, 0.46), sole, (0, 0, 0)))
-for p in P:
-    if p.name.startswith(('boot', 'sole', 'heel')): p.rotation_euler = (math.pi / 2, 0, 0)
-o = join(P, 'boots'); o.rotation_euler.z = math.radians(35); bpy.ops.object.transform_apply(rotation=True); export(o, 'boots')
-# 3 dark leather jacket on a hanger: collar, lapels, zip, two pockets, sleeves hanging down
-reset(); lea = mat('leather', (0.07, 0.045, 0.03), 0, 0.4); zip_ = mat('zip', (0.8, 0.8, 0.82), 0.9, 0.3); stitch = mat('stitch', (0.3, 0.2, 0.1), 0, 0.6); P = []
-P.append(box('body', (0.34, 0.14, 0.46), (0, 0, 0.3), lea, 0.03))
+for z in (-0.17, 0.17):
+    for nm, pts, dep, mt, bv in (('boot', prof, 0.15, lea, 0.02), ('sole', [(-0.16, 0), (0.31, 0), (0.32, 0.06), (-0.16, 0.06)], 0.165, sole, 0.01), ('heel', [(-0.16, 0.06), (-0.02, 0.06), (-0.04, 0.12), (-0.15, 0.12)], 0.15, sole, 0.01)):
+        q = prism(nm, pts, dep, (0, z + dep / 2, 0), mt, bv); q.rotation_euler = (math.pi / 2, 0, 0); P.append(q)
+    for k in range(4): P.append(box('lace', (0.016, 0.12, 0.014), (0.094 - k * 0.003 + 0.0, z, 0.24 + k * 0.055), lace, 0.004))
+    P.append(sph('toe', 0.1, (0.2, z, 0.14), cap, (1.1, 0.8, 0.7)))
+    P.append(tor('cuff', 0.07, 0.022, (-0.025, z, 0.46), sole, (0, 0, 0), (1, 1.05, 1)))
+o = join(P, 'boots'); o.rotation_euler.z = math.radians(-55); export(o, 'boots')
+# 3 dark leather jacket: sloping shoulders into close, slightly bent sleeves, narrow waist, wide folded lapels with a white shirt line, a hook at the top
+reset(); lea = mat('leather', (0.085, 0.05, 0.03), 0, 0.8); zip_ = mat('zip', (0.7, 0.7, 0.72), 0.8, 0.45); shirt = mat('shirt', (0.9, 0.88, 0.8), 0, 0.9); lin = mat('lining', (0.55, 0.45, 0.35), 0, 0.9); P = []
+out = [(-0.14, 0.0), (0.14, 0.0), (0.155, 0.2), (0.215, 0.02), (0.275, 0.05), (0.265, 0.3), (0.2, 0.47), (0.08, 0.52), (-0.08, 0.52), (-0.2, 0.47), (-0.265, 0.3), (-0.275, 0.05), (-0.215, 0.02), (-0.155, 0.2)]
+q = prism('jacket', out, 0.13, (0, 0.065, 0), lea, 0.025); q.rotation_euler = (math.pi / 2, 0, 0); P.append(q)
+P.append(box('shirt', (0.09, 0.02, 0.3), (0, -0.07, 0.38), shirt, 0.004, (0, 0, 0)))
 for s_ in (-1, 1):
-    P.append(box('arm', (0.1, 0.12, 0.42), (s_ * 0.235, 0, 0.27), lea, 0.03, (0, s_ * 0.06, 0)))
-    P.append(box('lapel', (0.07, 0.03, 0.22), (s_ * 0.055, -0.08, 0.46), lea, 0.012, (0, 0, s_ * 0.35)))
-    P.append(box('pocket', (0.09, 0.03, 0.07), (s_ * 0.1, -0.08, 0.17), stitch, 0.01))
-P.append(tor('collar', 0.075, 0.035, (0, 0.0, 0.55), lea, (0, 0, 0), (1.25, 1, 1))); P.append(box('zip', (0.014, 0.145, 0.4), (0, 0, 0.29), zip_, 0.003))
-P.append(cyl('hbar', 0.008, 0.34, (0, 0, 0.6), zip_, (0, math.pi / 2, 0), 8, 0)); P.append(tor('hook', 0.05, 0.006, (0, 0, 0.68), zip_, (math.pi / 2, 0, 0)))
+    P.append(box('lapel', (0.1, 0.03, 0.3), (s_ * 0.08, -0.075, 0.37), lea, 0.012, (0, s_ * 0.0, s_ * 0.33)))
+    P.append(box('lapelfold', (0.012, 0.034, 0.3), (s_ * 0.045, -0.078, 0.38), lin, 0.002, (0, 0, s_ * 0.33)))
+    P.append(box('pocket', (0.1, 0.012, 0.012), (s_ * 0.09, -0.07, 0.19), zip_, 0.002))
+P.append(tor('collar', 0.07, 0.03, (0, 0.0, 0.52), lea, (0, 0, 0), (1.3, 1, 1)))
+P.append(box('zip', (0.012, 0.13, 0.28), (0, 0, 0.14), zip_, 0.002)); P.append(tor('hook', 0.045, 0.007, (0, 0, 0.6), zip_, (math.pi / 2, 0, 0)))
 export(join(P, 'jacket'), 'jacket')
 # 4 bandage roll with a red cross
-reset(); wh = mat('cloth', (0.93, 0.9, 0.8), 0, 0.9); red = mat('blue', (0.1, 0.3, 0.8), 0, 0.5); core = mat('core', (0.35, 0.27, 0.2), 0, 1); P = []
+reset(); wh = mat('cloth', (0.93, 0.9, 0.8), 0, 0.95); red = mat('blue', (0.1, 0.3, 0.8), 0, 0.5); core = mat('core', (0.35, 0.27, 0.2), 0, 1); P = []
 P.append(cyl('roll', 0.15, 0.2, (0, 0, 0.15), wh, (math.pi / 2, 0, 0), 32, 0.01)); P.append(cyl('core', 0.05, 0.19, (0, 0, 0.15), core, (math.pi / 2, 0, 0), 16, 0))
 for y in (-0.102, 0.102):
     P.append(box('cx', (0.12, 0.008, 0.03), (0, y, 0.15), red, 0)); P.append(box('cy', (0.03, 0.008, 0.12), (0, y, 0.15), red, 0))
@@ -95,7 +121,7 @@ for y in (-0.06, 0.06): P.append(sph('eye', 0.02, (0.16, y, 0.37), wht)); P.appe
 for y in (-0.14, 0.14): P.append(sph('wing', 0.07, (-0.02, y, 0.2), yel, (1.3, 0.45, 0.7)))
 export(join(P, 'duck'), 'duck')
 # 7 foam finger: a full hand, thumb and curled fingers, a thick short pointing finger, "#1" big on the palm
-reset(); pink = mat('pink', (1.0, 0.25, 0.6), 0, 0.95); wht = mat('white', (1, 1, 1), 0, 0.9); P = []
+reset(); pink = mat('pink', (1.0, 0.25, 0.6), 0, 1.0); wht = mat('white', (1, 1, 1), 0, 0.9); P = []
 P.append(box('palm', (0.4, 0.14, 0.34), (0, 0, 0.2), pink, 0.05)); P.append(box('point', (0.14, 0.14, 0.3), (0.12, 0, 0.55), pink, 0.05))
 for i in range(3): P.append(box('curl%d' % i, (0.1, 0.15, 0.17), (-0.15 + i * 0.1, -0.02, 0.43), pink, 0.045))
 P.append(box('thumb', (0.2, 0.13, 0.12), (-0.28, -0.02, 0.26), pink, 0.045, (0, -0.5, 0.6)))
