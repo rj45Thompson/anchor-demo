@@ -22,8 +22,8 @@ export const CONDITIONS = {
 export const ACTIONS = {MINE: 'mine the nearest ore', SELL: 'sell my ore at the base', SHOOT: 'shoot the nearest pirate', FLEE: 'run to the base', REPAIR: 'repair at the base', BUILD: 'build a turret', UPGRADE: 'upgrade a turret', IMPROVE: 'improve my robot', IDLE: 'do nothing'};
 // the robot's own upgrades: the player picks which open one it saves for (one card, two choices)
 export const IMPROVE = {
-  drill: {name: 'Bigger drill', line: 'Digs faster', price: 80, from: 3},
-  cargo: {name: 'Second cargo box', line: 'Carries more', price: 120, from: 5},
+  drill: {name: 'Bigger drill', line: 'Digs faster, better ore', price: 80, from: 3},
+  cargo: {name: 'Second cargo box', line: 'Carries more, tougher robot', price: 120, from: 5},
   tracks: {name: 'Faster tracks', line: 'Drives faster', price: 160, from: 7},
 };
 export const openImprovements = (w) => Object.keys(IMPROVE).filter((k) => !w.bot[k] && w.wave >= IMPROVE[k].from);
