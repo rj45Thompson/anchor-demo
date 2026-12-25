@@ -77,10 +77,17 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   }
   if (pop.visible) { popT += dt; pop.position.set(shot.land.x, shot.land.y + 0.35 + popT * 0.35, BZ + 0.3); pop.material.opacity = Math.max(0, 1 - popT / 1.4); if (popT > 1.4) pop.visible = false; }
   const up = Math.max(0, Math.min(1, (1.3 - cam.aspect) / 0.8)), follow = state === 'fly' || state === 'land' ? 0.35 : 0;
-  camZ += ((Z0 + 1.25 + 0.55 * up - follow) - camZ) * Math.min(1, dt * 3);
+  frameView(up); camZ += ((Z0 + 1.25 + 0.55 * up - follow) - camZ) * Math.min(1, dt * 3);
   cam.position.set(0, 1.55 + 0.45 * up, camZ); cam.lookAt(0, 0.82 - 0.2 * up, -0.55);
   r.render(scene, cam);
 });
-let camZ = Z0 + 1.25;
+let camZ = Z0 + 1.25, viewKey = '';
+// the whole ball and about a thumb's width under it stay in the picture: sideways the lens is a little wider, then the picture moves up as far as the ball needs
+function frameView(up) {
+  const W = innerWidth, H = innerHeight, k = W + 'x' + H + ':' + cam.aspect; if (k === viewKey) return; viewKey = k;
+  cam.clearViewOffset(); cam.fov = 42 + 7 * (1 - up); cam.updateProjectionMatrix();
+  cam.position.set(0, 1.55 + 0.45 * up, Z0 + 1.25 + 0.55 * up); cam.lookAt(0, 0.82 - 0.2 * up, -0.55); cam.updateMatrixWorld();
+  const y = (1 - new T.Vector3(0, LANE, Z0 + 0.04).project(cam).y) / 2 * H, dy = Math.max(0, Math.round(y - (H - 58))); if (dy) cam.setViewOffset(W, H, 0, dy, W, H);
+}
 window.__game = {roll, last: null, get state() { return state; }, get score() { return score; }, LANE, BZ, C};
 ready();
