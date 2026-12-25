@@ -14,7 +14,7 @@ export const TUNE = {
   pressBase: 40, pressDrop: 0.4, pressMin: 24,
   // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
   // guided game (opts.guide): waves 3-8 scaled so no wave of 1-9 is more than ~1.6x the one before (tests/guide.test.mjs GD-12)
-  firstBreak: 10, guideBreak: 24, softOpen: 0.55, guideRamp: 0.0075, thiefHp: 0.9, thiefGold: 40, guideBreakMul: 2.5, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
+  firstBreak: 10, guideBreak: 24, softOpen: 0.55, guideRamp: 0.002, thiefHp: 0.9, thiefGold: 40, guideBreakMul: 2.5, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
   // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
   seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
   capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)
@@ -34,7 +34,7 @@ export const TYPES = {
   burrower: { hp: 1.3,  spd: 1.05, n: 16, name: 'Digger',    burrow: true, note: 'dives under the road and cannot be hit' },
   warden:   { hp: 1.6,  spd: 0.9,  n: 13, name: 'Shellback', shield: 0.9, note: 'a ward soaks the first hits and mends when left alone' },
   mini:     { hp: 0.3,  spd: 1.3,  n: 0,  name: 'Mini' },
-  thief:    { hp: 1,    spd: 8,  n: 0,  name: 'Thief',     note: 'small, golden and very fast: catch him for 40 gold, or he takes a life and 40 gold' },
+  thief:    { hp: 1,    spd: 6.5,  n: 0,  name: 'Thief',     note: 'small, golden and very fast: catch him for 40 gold, or he takes a life and 40 gold' },
 };
 // Bosses, one every 10th wave, in this order (then round again, tougher: the wave number does that).
 export const BOSSES = [
@@ -131,12 +131,13 @@ export const TWISTS = [
   { id: 'shield', name: 'Shield wall',  text: 'Shellback leads',     kinds: ['grunt', 'warden'], fixed: 'warden', fixedCount: (n) => 1 + Math.floor(n / 12), pos: 'front', pic: 'warden' },
   { id: 'healer', name: 'Healer pack',  text: 'Mender inside', kinds: ['grunt', 'medic'],  fixed: 'medic',  fixedCount: (n) => 1 + Math.floor(n / 12), pos: 'mid',   pic: 'medic' },
 ];
-export const thiefWave = (n) => n >= 5 && (n - 5) % 3 === 0 && n % 10 !== 0;
+export const thiefWave = (n) => n >= 3 && n % 3 === 0 && n % 10 !== 0;        // 3, 6, 9, 12, 15, 18, 21, 24: the first one is certain by wave 3, then every third wave (never a boss wave)
 export function twistOf(n) {
   if (n < 4 || n % 3 !== 1 || n % 10 === 0) return null;
   return TWISTS[(((n - 4) / 3) - (n > 10 ? 1 : 0)) % 3];
 }
-export const strengthOf = (queue) => queue.reduce((a, q) => a + q.hp, 0) * (queue.reduce((a, q) => a + q.spd, 0) / Math.max(1, queue.length));
+// the gold thief is a bonus creep on top of the wave and is not counted in its strength (one very fast unit would swamp the average speed)
+export const strengthOf = (queue) => { const q = queue.filter((x) => x.type !== 'thief'); return q.reduce((a, x) => a + x.hp, 0) * (q.reduce((a, x) => a + x.spd, 0) / Math.max(1, q.length)); };
 export function planWave(info, n, players, opts = {}) {
   const guided = opts.soft && info.ability !== 'boss';
   const tw = guided && !opts.noTwist ? twistOf(n) : null, th = guided && !opts.noThief && thiefWave(n);

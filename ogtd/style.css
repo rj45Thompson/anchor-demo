@@ -238,3 +238,26 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 #bCall .calm { font: 400 11px Georgia, serif; color: #cfe8b0; }
 #bCall b { font-size: 13px; letter-spacing: 0; } #bCall i.coin { width: 18px; height: 18px; vertical-align: -4px; }
 #bCall { min-width: 0; padding: 0 4px; }
+/* 12-25 rows: the wave sign (5 words, one picture, details on a tap), the element icons at 32 px, the upgrade button on its own row */
+#nextInfo { cursor: pointer; flex-wrap: nowrap; gap: 8px; align-items: center; }
+#nextInfo .foe { flex: none; width: 40px; height: 40px; background-repeat: no-repeat; background-position: center; background-size: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
+#nextInfo .foe.gold { filter: sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
+#nextInfo .sign { flex: 1; min-width: 0; }
+#nextInfo .sign b { font: 900 17px/1.08 Cinzel, Georgia, serif; color: #ffe9a8; text-shadow: 0 1px 0 #3a2508; }
+#nextInfo .tmr { flex: none; font: 900 21px Cinzel, Georgia, serif; color: #fff; text-shadow: 0 1px 0 #000; }
+#nextInfo .more { flex: none; font: italic 700 20px Georgia, serif; color: #d9a93a; min-width: 14px; text-align: center; }
+#nextMore { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; pointer-events: none; padding: 8px 10px; background: rgba(20, 12, 4, .94); border: 3px solid #7a5a2a; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 13px; }
+#nextMore[hidden] { display: none; }
+#nextMore .inc { flex-basis: 100%; font: 400 13px/1.25 Georgia, serif; color: #f1dfb2; white-space: normal; }
+#nextMore .inc b { color: #ffd34d; margin-right: 4px; font-size: 13px; }
+#bElems { border-width: 9px 12px; min-height: 60px; }
+#bElems .pip { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 38px; font: 700 15px system-ui; }
+#bElems .pip i.g { font-style: normal; font-size: 32px; line-height: 34px; }
+#bElems .pip b { position: absolute; right: -1px; top: -3px; font-size: 13px; color: #f6e7c1; text-shadow: 0 1px 2px #000; }
+#bSpeed { min-width: 0; width: 76px; white-space: normal; line-height: 1.05; }
+#bSpeed b { display: block; }
+#bar.three { flex-wrap: wrap; }
+#bar.three #bPerk { flex: 1 0 100%; }
+#bar.three #bElems { border-width: 9px 12px; }
+#bar.three #bElems .pip { font-size: 15px; } #bar.three #bElems .pip i.g { font-size: 32px; } #bar.three #bElems .pip b { font-size: 13px; }
+.wbanner.thiefalert { animation-duration: 1.6s; }

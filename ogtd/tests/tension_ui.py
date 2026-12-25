@@ -42,13 +42,13 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
             pg.wait_for_timeout(40)
         ok(f'{tag}: the wave plate and a toast are never up together ({both} overlaps)',both==0)
         ok(f'{tag}: the wave plate is up for {None if not (shown and gone) else round(gone-shown,2)} s (at most 2.5)',bool(shown and gone) and gone-shown<=2.6)
-        # the thief: wave 5
-        pg.evaluate("(()=>{const g=__ogtd.g;g.creeps.length=0;g.live={};g.wave=4;g.phase='break';g.timer=0.2;})()");pg.wait_for_timeout(900)
+        # the thief: wave 3 (his first, certain by wave 4)
+        pg.evaluate("(()=>{const g=__ogtd.g;g.creeps.length=0;g.live={};g.wave=2;g.phase='break';g.timer=0.2;})()");pg.wait_for_timeout(900)
         pl=pg.evaluate("(()=>{const e=document.querySelector('.wbanner');return e&&{text:e.textContent,port:!!e.querySelector('.port.gold')}})()")
-        ok(f'{tag}: the wave 5 plate announces the thief with his picture',bool(pl) and 'thief' in pl['text'].lower() and pl['port'],pl)
+        ok(f'{tag}: the wave 3 plate announces the thief with his picture',bool(pl) and 'thief' in pl['text'].lower() and pl['port'],pl)
         pg.screenshot(path=OUT+f'ogtd_thieflate_{tag}.png')
-        for i in range(60):
-            pg.evaluate("__ogtd.advance(0.1)")
+        for i in range(120):
+            pg.evaluate("__ogtd.advance(0.25)")
             if pg.evaluate("__ogtd.g.creeps.some(c=>c.type==='thief')"): break
         pg.wait_for_timeout(150);pg.screenshot(path=OUT+f'ogtd_thief_{tag}.png')
         ok(f'{tag}: a thief is on the road',pg.evaluate("__ogtd.g.creeps.some(c=>c.type==='thief')"))

@@ -59,6 +59,8 @@ export function react(ev) {
     case 'die': playSet(ev.rank === 'boss' ? 'bossfall' : ev.type === 'splitter' || ev.type === 'mini' ? 'squish' : 'pop'); if (ev.type === 'runner' || ev.type === 'flyer') playSet('squeak'); break;
     case 'bigspawn': if (ev.rank === 'boss') playSet('roar'); break;
     case 'wave': playSet('banner'); break;
+    case 'thiefSpawn': playSet('squeak', 2.4); setTimeout(() => playSet('coin', 1.2), 130); break;        // he is on the road: a squeal and a coin from the bank
+    case 'built': playSet('banner', 0.9); if (ev.tier >= 3) setTimeout(() => playSet('unshield', 1), 120); break;      // a tower is finished or upgraded: the bank's chime, with a glass ring on level 3 and up
     case 'mend': playSet('mend'); break;
     case 'unshield': playSet('unshield'); break;
     case 'dive': playSet('dive'); break;

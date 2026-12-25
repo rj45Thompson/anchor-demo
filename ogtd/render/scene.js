@@ -27,7 +27,7 @@ const MODELS = {
 // Loaded when first needed, so a phone downloads only the towers and enemies it actually sees. Until a model has
 // arrived something from MODELS stands in for it.
 const LAZY = {
-  'icon:arrow': 'arrow-projectile', 'icon:barrel': 'barrel', 'icon:heart': 'icons/heart', 'icon:coins': 'icons/coins', 'icon:magnet': 'icons/magnet', 'icon:boots': 'icons/boots', 'icon:fist': 'icons/fist',   // the pictures on the upgrade cards
+  'icon:arrow': 'arrow-projectile', 'icon:grunt': 'goblin', 'icon:barrel': 'barrel', 'icon:heart': 'icons/heart', 'icon:coins': 'icons/coins', 'icon:magnet': 'icons/magnet', 'icon:boots': 'icons/boots', 'icon:fist': 'icons/fist',   // the pictures on the upgrade cards
   hollow: 'hollow', bloated: 'bloated', flayed: 'flayed',
   troll: 'regen-troll', healer: 'healer', tinman: 'mechanical', imp: 'time-lapse-imp', giant: 'boss-crowned-giant',
   portal: 'spawn-portal', shrine: 'guardian-shrine', arrow: 'arrow-projectile', scaffold: 'building-scaffold', plinth2: 'tier-2-plinth', plinth3: 'tier-3-plinth',
@@ -363,7 +363,7 @@ export class View {
     if (basic) { if (!plain) { want = [(def.fam === 'ARCHER' ? 'watch:' : 'drum:') + def.el, h]; base = 'plinth' + Math.min(3, def.tier); } }   // the level shows in the shape: a plain tower stands on the grass, an upgraded one on a stone plinth
     else if (OWN[def.fam]) {
       want = OWN[def.fam][Math.min(def.tier, OWN[def.fam].length) - 1];
-      if (OWN[def.fam].length === 1 && def.tier > 1) base = 'plinth' + Math.min(3, def.tier);
+      if (def.tier > 1) base = 'plinth' + Math.min(3, def.tier);                 // every level above the first stands on a bigger stone base
     }
     let own = false;
     if (want) {
@@ -386,7 +386,40 @@ export class View {
     main.position.y = lift;
     main.name = 'body'; g.add(main);
     g.userData.aim = AIM[body]; g.userData.front = own && !basic && !(body in AIM); g.userData.height = lift + main.userData.height;
+    this.crest(def, g, g.userData.height);
     return g;
+  }
+
+  // What each level adds to the outline, on top of the taller model and the bigger stone base: level 2 a pole with a pennant, level 3 a crown of spikes as well,
+  // pure (level 4) the crown, a glowing gem and a second pennant. Plain primitives in the tower's colour.
+  crest(def, g, top) {
+    const tier = def.tier || 1; if (tier < 2) return;
+    const geo = this.crestGeo = this.crestGeo || { pole: new THREE.CylinderGeometry(0.012, 0.014, 0.36, 6), flag: new THREE.ConeGeometry(0.11, 0.26, 3), spike: new THREE.ConeGeometry(0.04, 0.13, 5), gem: new THREE.SphereGeometry(0.075, 12, 8) };
+    const col = new THREE.Color(def.el === 'composite' ? '#e0b860' : EL_COLOR[def.el]);
+    const mat = (c, glow) => new THREE.MeshLambertMaterial({ color: c, emissive: glow ? c : 0x000000, emissiveIntensity: glow ? 0.9 : 0 });
+    const add = (mesh, x, y, z) => { mesh.position.set(x, top + y, z); mesh.name = 'crest'; g.add(mesh); return mesh; };
+    const flag = (side) => { const m = add(new THREE.Mesh(geo.flag, mat(col, true)), side * 0.14, 0.30, 0); m.rotation.z = -side * Math.PI / 2; m.scale.z = 0.25; };
+    add(new THREE.Mesh(geo.pole, mat('#d8c8a0')), 0, 0.18, 0); flag(1);
+    if (tier >= 3) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(new THREE.Mesh(geo.spike, mat('#ffe27a', true)), Math.cos(a) * 0.17, 0.02, Math.sin(a) * 0.17); }
+    if (tier >= 4) { add(new THREE.Mesh(geo.gem, mat('#ffffff', true)), 0, 0.42, 0); flag(-1); }
+  }
+
+  // The moment a tower is finished or upgraded: a column of light and a ring on the ground in its colour for 0.7 s (the sound is the bank's, see sound.js 'built').
+  buildFlash(obj, def) {
+    const col = new THREE.Color(def.el === 'composite' ? '#ffe9a8' : EL_COLOR[def.el]), grp = new THREE.Group();
+    const add = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.46, 2.4, 20, 1, true), add), ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.55, 28), add.clone());
+    beam.position.y = 1.2; ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; grp.add(beam, ring); grp.position.copy(obj.position);
+    this.scene.add(grp); (this.flashes = this.flashes || []).push({ grp, beam, ring, t0: performance.now(), tier: def.tier || 1 });
+  }
+  flashTick(now) {
+    if (!this.flashes) return;
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const f = this.flashes[i], a = (now - f.t0) / 700;
+      if (a >= 1) { this.scene.remove(f.grp); f.beam.geometry.dispose(); f.ring.geometry.dispose(); this.flashes.splice(i, 1); continue; }
+      f.beam.material.opacity = 0.6 * (1 - a); f.beam.scale.set(1 - a * 0.5, 0.5 + a * 0.9, 1 - a * 0.5);
+      f.ring.material.opacity = 0.8 * (1 - a); f.ring.scale.setScalar(1 + a * (1.6 + f.tier * 0.3));
+    }
   }
 
   // A flat decal under a tower so it stands out on the grass: a soft contact shadow, a plate in the tower's element colour (a ring, a faint fill and a glow ring).
@@ -651,6 +684,7 @@ export class View {
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
     if (ev.e === 'hint') this.leakHint(ev);
+    if (ev.e === 'thiefSpawn') this.thiefAlert();
     if (ev.e === 'bossWarn') { this.bossWarn(ev); if (snd.bossWarn && (lastBossWarn.n !== ev.n || now - lastBossWarn.t > 2000)) { lastBossWarn = { n: ev.n, t: now }; snd.bossWarn(ev); } }     // one sound even when two lanes draw it
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
@@ -765,6 +799,17 @@ export class View {
     if (this.b) addLeakLabel(this.fx, name, performance.now(), { x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, c: '#ffd0c0' });
   }
 
+  // The thief enters: his own short sign (one word and his golden picture, 1.6 s); the sound is the bank's (sound.js 'thiefSpawn').
+  thiefAlert() {
+    const host = this.canvas.parentElement; if (!host) return;
+    const el = document.createElement('div'); el.className = 'wbanner twist thiefalert' + (host === document.body ? '' : ' inpane');
+    el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
+    el.innerHTML = '<div class="plate"><b class="wn">Thief!</b></div>';
+    this.addPort(el, 'thief');
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 1600);
+  }
+
   // After the first leak of a game (guided game only): one hint, a strip of words and a pulsing ring with an arrow on a free square that covers the road's last stretch.
   // Neither takes a tap: the strip is pointer-events none and the ring is drawn on the overlay. The ring goes when a tower stands there or after 25 s.
   leakHint(ev) {
@@ -775,6 +820,16 @@ export class View {
     el.innerHTML = '<div class="plate"><b class="wn">It got through</b><span class="wt">Build on the ring</span></div>';
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 8000);
+  }
+
+  // The picture of the foe on the wave sign: a sprite cell of the monster sheet (the thief is the golden Zippit), or a drawn picture of a model (grunt: the goblin).
+  styleFoe(el, id) {
+    if (!el) return; const m = this.mon, k = m && m.meta && m.meta.cols, gold = id === 'thief', cid = gold ? 'runner' : id, cell = m && m.meta && m.meta.cells && m.meta.cells[cid];
+    el.classList.toggle('gold', gold);
+    if (cell && m.img) { el.style.backgroundImage = `url(${m.url('monsters.webp')})`; el.style.backgroundSize = `${k * 100}% ${k * 100}%`; el.style.backgroundPosition = `${cell[0] / (k - 1) * 100}% ${cell[1] / (k - 1) * 100}%`; return; }
+    el.style.backgroundImage = ''; let tries = 0;
+    const fill = () => { const u = this.icon(id); if (u) el.style.backgroundImage = `url(${u})`; else if (tries++ < 40 && el.isConnected) setTimeout(fill, 150); };
+    try { fill(); } catch { /* the sign works without the picture */ }
   }
 
   // The coin picture (the monster sheet's own coin cell) on every <i class="coin"> inside el: a small coin for buttons and plates.
@@ -846,7 +901,7 @@ export class View {
 
   sync(g, dt, speed) {
     this.pullTick(g);
-    this.towerPts = g.towers.map((t) => [t.x, t.y]);
+    this.towerPts = g.towers.map((t) => [t.x, t.y]); this.flashTick(performance.now());
     const fresh = this.seenVer !== this.lib.ver; // a model arrived since the last frame
     if (fresh) {
       this.seenVer = this.lib.ver;
@@ -872,10 +927,10 @@ export class View {
         e.scaffold.position.copy(e.obj.position); this.scene.add(e.scaffold);
       } else if (t.busy <= 0 && e.scaffold) { this.scene.remove(e.scaffold); e.scaffold = null; }
       const grow = t.busy > 0 ? 0.55 + 0.45 * (1 - t.busy) : 1;
-      const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6);
+      const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6), def0 = TOWER[t.type];
       // cute: a tower finishing its build pops (squash and bounce, a ring of sparkles); a standing one breathes a little, each on its own beat
       const nowMs = performance.now();
-      if (e.wasBusy && t.busy <= 0) { e.pop = nowMs; this.sparkles(t.x, t.y, 8, 100, nowMs); }
+      if (e.wasBusy && t.busy <= 0) { e.pop = nowMs; this.sparkles(t.x, t.y, 8 + def0.tier * 3, 100, nowMs); this.buildFlash(e.obj, def0); snd.react({ e: 'built', tier: def0.tier }); }
       e.wasBusy = t.busy > 0;
       const pk = e.pop ? Math.max(0, 1 - (nowMs - e.pop) / 520) : 0, bounce = pk * Math.sin(pk * Math.PI * 3.2) * 0.2;
       const breath = t.busy > 0 ? 0 : Math.sin(g.t * 2.3 + t.id * 1.7) * 0.014;

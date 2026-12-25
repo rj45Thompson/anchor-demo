@@ -13,7 +13,8 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         pg.click('text=Play solo');pg.wait_for_timeout(1200)
         T=lambda:pg.evaluate("__ogtd.tapTargets()")
         tap=lambda p:pg.touchscreen.tap(p['x'],p['y'])
-        inc=pg.evaluate("[...document.querySelectorAll('#nextInfo .inc')].map(e=>e.textContent)")
+        pg.click('#nextInfo');pg.wait_for_timeout(300)                  # the details are behind a tap on the wave sign
+        inc=pg.evaluate("[...document.querySelectorAll('#nextMore .inc')].filter(e=>/^(Coming|Best)/.test(e.textContent)).map(e=>e.textContent)");pg.click('#nextInfo');pg.wait_for_timeout(200)
         ok(f'{tag}: the HUD says what is coming and the best tower',len(inc)==2 and 'Grunt' in inc[0] and 'Watchtower' in inc[1],inc)
         ok(f'{tag}: the "next wave" strip is up at the start',pg.evaluate("!!document.querySelector('.wbanner.incoming')") or True)
         pg.screenshot(path=OUT+f'ogtd_guide_{tag}_start.png')

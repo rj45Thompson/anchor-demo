@@ -6,7 +6,7 @@ import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
 import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
-import { bottomHintHidden, callButtonHtml } from './hintbar.js';
+import { bottomHintHidden, callButtonHtml, waveSign } from './hintbar.js';
 import { mazeRoute } from '../rules/maze.js';
 import * as T from './text.js';
 import * as snd from './sound.js';
@@ -36,6 +36,7 @@ function btn(label, fn, cls = '') {
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('tap'); fn(); });
   return b;
 }
+let moreTimer = 0;
 let toastWait = null, toastPoll = null;
 function toast(msg) {         // a message never covers a wave plate: it waits until the plate is gone (4 s at most), then shows
   if (document.querySelector('.wbanner')) {
@@ -253,13 +254,14 @@ function buildHud() {
     <div class="stat wave"><i>Wave</i><b id="wave"></b></div>
     <button class="btn icon" id="bMenu" aria-label="Menu"><span>II</span></button>
   </div>
-  <div id="next"><div id="nextInfo"></div><button class="btn" id="bCall">Send</button></div>
+  <div id="next"><div id="nextInfo" role="button" tabindex="0"></div><div id="nextMore" hidden></div><button class="btn" id="bCall">Send</button></div>
   <div id="bar">
     <button class="btn" id="bElems"></button>
     <button class="btn" id="bPerk" hidden>Upgrade</button>
     <button class="btn" id="bSpeed"></button>
   </div>
   <div id="hint" hidden>${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the grass to build a tower</div>`;
+  $('#nextInfo').onclick = () => { snd.unlock(); snd.play('tap'); const m = $('#nextMore'); m.hidden = !m.hidden; clearTimeout(moreTimer); if (!m.hidden) moreTimer = setTimeout(() => { m.hidden = true; }, 8000); };          // the details of the wave, only on a tap
   $('#bMenu').onclick = () => { snd.unlock(); menu(); };
   $('#bCall').onclick = () => { snd.unlock(); snd.play('tap'); cmd({ c: 'call' }); };
   $('#bElems').onclick = () => { snd.unlock(); snd.play('tap'); elementPicker(); };
@@ -294,7 +296,12 @@ function hud() {
   if (g.opts.guide && nextN <= g.last) {
     if (advKey !== Math.max(1, nextN)) { adv = S.adviseWave(g, Math.max(1, nextN)); advKey = Math.max(1, nextN); }
     const be = adv.beat ? ` <span class="chip" style="color:${T.EL_COLOR[adv.beat]}">${T.EL_MARK[adv.beat]} ${T.EL_NAME[adv.beat]}</span>` : '';
-    $('#nextInfo').innerHTML += `<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${adv.tower}${be}</span>`;
+    const more = `${$('#nextInfo').innerHTML}<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${adv.tower}${be}</span><span class="inc">${adv.tip}</span>`;
+    const sign = waveSign(adv, Math.max(1, nextN)), cnt = g.phase === 'break' ? `${Math.ceil(g.timer)}s` : g.phase === 'wave' ? String(left) : '';
+    // the sign: at most 5 words in big type and one picture of the foe; everything else sits behind a tap on the panel
+    $('#nextInfo').innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign"><b>${sign.big}</b></span><span class="tmr">${cnt}</span><i class="more">i</i>`;
+    view.styleFoe($('#nextInfo .foe'), sign.pic);
+    $('#nextMore').innerHTML = more;
   }
   $('#bPerk').hidden = !g.choice; $('#bar').classList.toggle('three', !!g.choice);
   $('#bSpeed').classList.toggle('hurry', hurrying);
@@ -305,7 +312,7 @@ function hud() {
     const nm = (BOSSES.find((b) => b.id === boss.type) || {}).name || 'Boss';
     $('#nextInfo').innerHTML = `<span class="bossrow"><b>${nm}</b><span class="bbar"><i style="width:${Math.max(1, Math.round(boss.hp / boss.max * 100))}%"></i></span></span>`;
   }
-  $('#bElems').innerHTML = ELS.map((e) => `<span class="pip${g.elem[e] ? '' : ' off'}" style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}<b>${g.elem[e]}</b></span>`).join('') + (g.essence ? `<span class="pip ess">❖︎<b>${g.essence}</b></span>` : '') + (g.picks ? `<span class="badge">${g.picks}</span>` : '');
+  $('#bElems').innerHTML = ELS.map((e) => `<span class="pip${g.elem[e] ? '' : ' off'}" style="color:${T.EL_COLOR[e]}"><i class="g">${T.EL_MARK[e]}</i><b>${g.elem[e]}</b></span>`).join('') + (g.essence ? `<span class="pip ess">❖︎<b>${g.essence}</b></span>` : '') + (g.picks ? `<span class="badge">${g.picks}</span>` : '');
   $('#bElems').classList.toggle('glow', g.picks > 0 && !g.opts.random);
   $('#bSpeed').innerHTML = `Fast <b>${hurrying ? 'x3' : speed + 'x'}</b>`;
 }
@@ -655,15 +662,19 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     const out = { w: innerWidth, h: innerHeight, phase: g && g.phase, cells: [], towers: [], sheet: { open: false } };
     if (!g) return out;
     const b = g.board, fx = $('#fx');
+    const pathPts = []; for (const l of b.legs) for (let d = 0; d < l.len; d += 40) { const k = d / l.len; pathPts.push([l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k]); }
     for (let cx = 0; cx < b.cols; cx++) for (let cy = 0; cy < b.rows; cy++) {
       if (S.canPlace(g, cx, cy)) continue;                                   // free grass only
       const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => view.screen((cx + i) * b.tile, (cy + j) * b.tile));
       const xs = c.map((p) => p[0]), ys = c.map((p) => p[1]), m = view.screen((cx + 0.5) * b.tile, (cy + 0.5) * b.tile);
       const o = { cx, cy, x: Math.round(m[0] * 10) / 10, y: Math.round(m[1] * 10) / 10, w: Math.round((Math.max(...xs) - Math.min(...xs)) * 10) / 10, h: Math.round((Math.max(...ys) - Math.min(...ys)) * 10) / 10 };
       const top = document.elementFromPoint(o.x, o.y); o.hit = !!top && (top === fx || fx.contains(top));   // true when a tap there reaches the board
+      const wx = (cx + 0.5) * b.tile, wy = (cy + 0.5) * b.tile; o.score = pathPts.reduce((n, [px, py]) => n + ((px - wx) ** 2 + (py - wy) ** 2 < 480 * 480 ? 1 : 0), 0);   // how much of the road a tower here covers
       out.cells.push(o);
     }
     const [ax, ay] = view.screen(0, 0), [bx, by] = view.screen(160, 0), tile = Math.hypot(bx - ax, by - ay);
+    // good[]: the free squares worth building on, best cover first, never two next to each other and none under the bars: pick from here, not from cells[0] (that is a corner of the field)
+    out.good = []; for (const c of out.cells.filter((q) => q.hit && q.y > 130 && q.y < innerHeight - 70).sort((p, q) => q.score - p.score)) if (out.good.length < 12 && out.good.every((d) => Math.abs(d.cx - c.cx) > 1 || Math.abs(d.cy - c.cy) > 1)) out.good.push(c);
     for (const t of g.towers) { const [x, y] = view.screen(t.x, t.y, 0.45); out.towers.push({ id: t.id, type: t.type, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w: Math.round(tile * 1.1 * 10) / 10, h: Math.round(tile * 1.1 * 10) / 10 }); }
     out.hud = { speed: domBox($('#bSpeed')), call: domBox($('#bCall')), perk: domBox($('#bPerk')), elements: domBox($('#bElems')), menu: domBox($('#bMenu')) };
     out.modal = modal ? { kind: modal.kind, cards: [...modal.wrap.querySelectorAll('.perkcard')].map((e) => Object.assign({ id: e.dataset.perk }, domBox(e))), buttons: [...modal.wrap.querySelectorAll('.btn')].map(domBox) } : null;

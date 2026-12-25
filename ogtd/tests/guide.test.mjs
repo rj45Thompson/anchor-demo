@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
 import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
-import { callButtonHtml } from '../app/hintbar.js';
+import { callButtonHtml, waveSign } from '../app/hintbar.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
 import { multiplier } from '../rules/elements.js';
@@ -115,7 +115,7 @@ test('GD-10 gentler start: waves 1 and 2 are smaller in the guided game (and onl
   const count = (g, n) => { g.wave = n - 1; g.timer = 0.01; g.phase = 'break'; for (let i = 0; i < 100 && !g.live[n]; i++) S.step(g); return g.live[n].queue.length; };
   assert.ok(count(guide({ waves: 24 }), 1) < count(S.newGame({ seed: 3, waves: 24 }), 1), 'wave 1 smaller');
   assert.ok(count(guide({ waves: 24 }), 2) < count(S.newGame({ seed: 3, waves: 24 }), 2), 'wave 2 smaller');
-  assert.ok(count(guide({ waves: 24 }), 9) === count(S.newGame({ seed: 3, waves: 24 }), 9), 'wave 9 has the normal number of enemies');
+  assert.ok(count(guide({ waves: 24 }), 11) === count(S.newGame({ seed: 3, waves: 24 }), 11), 'wave 11 has the normal number of enemies');
   assert.ok(guide().timer > S.newGame({ seed: 3 }).timer, 'a longer first break');
 });
 test('GD-11 every upgrade card has a picture from a model that is in the repo, and a word under it', () => {
@@ -132,7 +132,7 @@ test('GD-11 every upgrade card has a picture from a model that is in the repo, a
 function curve(n) {
   const g = guide({ waves: 24, seed: 1 }), rows = []; let prev = null;
   for (let w = 1; w <= n; w++) {
-    const q = planWave(S.waveInfo(g, w), w, 1, { soft: true }).queue, count = q.length, hp = q.reduce((a, x) => a + x.hp, 0), spd = q.reduce((a, x) => a + x.spd, 0) / count, strength = Math.round(hp * spd);
+    const q = planWave(S.waveInfo(g, w), w, 1, { soft: true }).queue.filter((x) => x.type !== 'thief'), count = q.length, hp = q.reduce((a, x) => a + x.hp, 0), spd = q.reduce((a, x) => a + x.spd, 0) / count, strength = Math.round(hp * spd);       // the thief is a bonus on top of the wave
     rows.push({ wave: w, count, hp, speed: +spd.toFixed(2), strength, ratio: prev ? +(strength / prev).toFixed(2) : null }); prev = strength;
   }
   return rows;
@@ -231,9 +231,9 @@ test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (10
   assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); assert.ok(med(ratio) >= 1.25, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
 });
 
-test('GD-19 the thief: from wave 5, every third wave (not boss waves), ONE small golden fast creep, same wave strength; caught = +40 gold, escaped = 1 life and 40 gold', () => {
+test('GD-19 the thief: from wave 3, every third wave (not boss waves), ONE small golden fast creep, same wave strength; caught = +40 gold, escaped = 1 life and 40 gold', () => {
   const g = guide({ waves: 24 }), ws = []; for (let n = 1; n <= 24; n++) if (thiefWave(n)) ws.push(n);
-  assert.deepEqual(ws, [5, 8, 11, 14, 17, 23]);
+  assert.deepEqual(ws, [3, 6, 9, 12, 15, 18, 21, 24]);
   for (let n = 1; n <= 24; n++) {
     const info = S.waveInfo(g, n), p = planWave(info, n, 1, { soft: true }), th = p.queue.filter((q) => q.type === 'thief');
     assert.equal(th.length, thiefWave(n) && info.ability !== 'boss' ? 1 : 0, `wave ${n}`);
@@ -269,4 +269,23 @@ test('GD-21 the Send button says what it does and its price before the tap: "SEN
 test('GD-22 BOT: the thief gets away from the newcomer in 30-60% of his visits (100 seeds)', () => {
   let c = 0, e = 0; for (let s = 1; s <= 100; s++) { const r = playCareful({ seed: s, waves: 24 }); c += r.thiefCaught; e += r.thiefEscaped; }
   const rate = e / (c + e); assert.ok(rate >= 0.3 && rate <= 0.6, `escape rate ${rate.toFixed(2)} (${e} of ${c + e})`);
+});
+
+test('GD-23 the wave sign: at most 5 words in big type and one picture of the foe, for every wave of the first map; the details are separate', () => {
+  const g = guide({ waves: 24 });
+  for (let n = 1; n <= 24; n++) {
+    const a = S.adviseWave(g, n), sg = waveSign(a, n);
+    assert.ok(sg.words <= 5 && sg.big.split(/\s+/).length <= 5, `wave ${n}: "${sg.big}"`); assert.ok(sg.big.startsWith(`Wave ${n}:`)); assert.ok(sg.pic, `wave ${n} has a picture`);
+    if (a.twist) assert.ok(sg.big.includes(a.twist.name)); if (a.thief) assert.ok(sg.big.includes('thief')); if (n % 10 === 0) assert.equal(sg.pic.startsWith('boss'), true);
+    assert.ok(!/Coming|Best|armour/.test(sg.big), 'no paragraph in the big line');
+  }
+  assert.equal(waveSign(S.adviseWave(g, 4), 4).big, 'Wave 4: Runner rush'); assert.equal(waveSign(S.adviseWave(g, 3), 3).pic, 'thief');
+});
+test('GD-24 the thief comes at waves 3, 6, 9, 12, 15, 18, 21, 24: certain by wave 4; he announces himself when he enters (event thiefSpawn)', () => {
+  const g = guide({ waves: 24 }); const seen = [];
+  for (let n = 1; n <= 24 && g.phase !== 'lost'; n++) {
+    g.lives = 50; g.timer = 0.01; g.phase = 'break'; g.wave = n - 1; g.events.length = 0; let spawned = false;
+    for (let i = 0; i < 30 * 60 && g.wave < n + 1; i++) { S.step(g); for (const e of g.events) if (e.e === 'thiefSpawn') { seen.push(e.n); spawned = true; } g.events.length = 0; g.creeps.length = 0; if (g.wave === n && g.live[n] && g.live[n].left === 0) break; }
+  }
+  assert.deepEqual(seen, [3, 6, 9, 12, 15, 18, 21, 24]); assert.ok(seen[0] <= 4);
 });
