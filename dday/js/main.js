@@ -102,7 +102,7 @@ function drawSquad(dt) {
 }
 let blastT = 0;
 let crew = newCrew(), shownDamage = 0;
-const gauges = makeGauges($('#gauges')), said = [];
+const gauges = makeGauges($('#gauges'), matchMedia('(pointer:coarse)').matches), said = [];
 // the men on the interphone, drawn: a flat portrait beside each line. Invented names, like everything said aboard (the caption says dramatized).
 const CREW = {PILOT: {name: 'Hanley', cap: '#6b6a52', mask: false}, TOP: {name: 'Kowalczyk', cap: '#6a4a2a', mask: true}, WAIST: {name: 'Dolan', cap: '#5a3c22', mask: true},
   BALL: {name: 'Okafor', cap: '#4a3320', mask: true}, TAIL: {name: 'Reyes', cap: '#5b4026', mask: true}, RADIO: {name: 'Brandt', cap: '#55503a', mask: false},

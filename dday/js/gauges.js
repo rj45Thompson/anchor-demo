@@ -1,7 +1,7 @@
 // The gunner's instrument panel: round dials drawn on a canvas over the stamped-metal plate.
 import {GUN, D2R, mmss, TARGET_AT} from './rules.js';
 
-const W = 560, H = 236, AMBER = '#ffb03a', PAPER = '#e9dfc3', DIM = '#8d8264', RED = '#e0432a';
+const W = 560, FULL = 236, AMBER = '#ffb03a', PAPER = '#e9dfc3', DIM = '#8d8264', RED = '#e0432a';
 const plate = new Image(); plate.src = new URL('../art/panel.png', import.meta.url);
 
 function face(g, x, y, r, title) {
@@ -39,7 +39,9 @@ function drum(g, x, y, text, color) {
   });
 }
 
-export function makeGauges(canvas) {
+// slim (a phone): only the row a gunner needs, rounds, time, kills, the ship and the barrels, without the four dials
+export function makeGauges(canvas, slim = false) {
+  const H = slim ? 74 : FULL, small = `${slim ? 13 : 10}px 'Special Elite', monospace`;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   canvas.width = W * dpr; canvas.height = H * dpr;
   const g = canvas.getContext('2d');
@@ -53,6 +55,26 @@ export function makeGauges(canvas) {
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
         g.drawImage(plate, xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j], dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]);
     }
+    if (slim) g.translate(0, -141); else dials(v);
+    // the lower row
+    g.font = small; g.fillStyle = DIM; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText('ROUNDS', 28, 162); g.fillText('TO TARGET', 138, 162); g.fillText('KILLS', 248, 162); g.fillText('AIRFRAME', 312, 162);
+    drum(g, 28, 172, String(v.ammo).padStart(4, '0'), v.ammo < 150 ? RED : AMBER);
+    drum(g, 138, 172, v.toTarget > 0 ? mmss(v.toTarget) : '0:00', v.toTarget < 60 ? RED : AMBER);
+    drum(g, 248, 172, String(v.kills).padStart(2, '0'), AMBER);
+    const hull = Math.max(0, Math.round(100 - v.damage));
+    drum(g, 312, 172, String(hull).padStart(3, '0'), hull < 35 ? RED : AMBER);
+    g.textAlign = 'left'; g.font = small; g.fillStyle = v.locked ? RED : DIM;
+    g.fillText(v.locked ? 'BARRELS HOT' : 'BARRELS', 396, 162);
+    g.fillStyle = '#0a0a07'; g.fillRect(396, 172, 136, 34);
+    g.strokeStyle = '#8a7640'; g.strokeRect(396.5, 172.5, 135, 33);
+    for (let i = 0; i < 16; i++) {
+      const on = v.heat > i / 16;
+      g.fillStyle = on ? (v.locked || i > 12 ? RED : i > 8 ? '#f0702a' : AMBER) : '#1d1e15';
+      g.fillRect(401 + i * 8, 178, 6, 22);
+    }
+  };
+  function dials(v) {
     const R = 56, y = 80, UP = -Math.PI / 2, TAU = Math.PI * 2;
     // altimeter: thousands on the short needle, hundreds on the long one
     let x = 82;
@@ -81,22 +103,5 @@ export function makeGauges(canvas) {
     needle(g, x, y, R * 0.84, -v.el);
     g.font = "17px 'Black Ops One', Impact, sans-serif"; g.fillStyle = AMBER;
     g.fillText((v.el < -0.008 ? '−' : '+') + Math.abs(Math.round(v.el / D2R)) + '°', x - 29, y + 22);
-    // the lower row
-    g.font = "10px 'Special Elite', monospace"; g.fillStyle = DIM; g.textAlign = 'left';
-    g.fillText('ROUNDS', 28, 162); g.fillText('TO TARGET', 138, 162); g.fillText('KILLS', 248, 162); g.fillText('AIRFRAME', 312, 162);
-    drum(g, 28, 172, String(v.ammo).padStart(4, '0'), v.ammo < 150 ? RED : AMBER);
-    drum(g, 138, 172, v.toTarget > 0 ? mmss(v.toTarget) : '0:00', v.toTarget < 60 ? RED : AMBER);
-    drum(g, 248, 172, String(v.kills).padStart(2, '0'), AMBER);
-    const hull = Math.max(0, Math.round(100 - v.damage));
-    drum(g, 312, 172, String(hull).padStart(3, '0'), hull < 35 ? RED : AMBER);
-    g.textAlign = 'left'; g.font = "10px 'Special Elite', monospace"; g.fillStyle = v.locked ? RED : DIM;
-    g.fillText(v.locked ? 'BARRELS HOT' : 'BARRELS', 396, 162);
-    g.fillStyle = '#0a0a07'; g.fillRect(396, 172, 136, 34);
-    g.strokeStyle = '#8a7640'; g.strokeRect(396.5, 172.5, 135, 33);
-    for (let i = 0; i < 16; i++) {
-      const on = v.heat > i / 16;
-      g.fillStyle = on ? (v.locked || i > 12 ? RED : i > 8 ? '#f0702a' : AMBER) : '#1d1e15';
-      g.fillRect(401 + i * 8, 178, 6, 22);
-    }
-  };
+  }
 }
