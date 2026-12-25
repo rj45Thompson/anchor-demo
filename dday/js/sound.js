@@ -1,7 +1,7 @@
 // D-Day's sound. Engines, guns, strikes, flak and the ambience are recordings (sound/, sources in CREDITS.md and sound/CREDITS.md):
 // one-shots in several takes from sound/sfx.json, loops from sound/loops.json. Only the march, the bomb whistle and the dread are synthesised.
 export function makeSound(store = globalThis.localStorage) {
-  let ctx = null, master, sfx, amb, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
+  let ctx = null, gate = null, master, sfx, amb, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
   // trimmed 6 dB (audio review: play peaked at -2.5 dBFS, RMS -20 dB, against a -26 dB target across the arcade)
   const STEPS = [['quiet', 0.175], ['normal', 0.45], ['loud', 0.68]];
   let step = 1, dread = null, wasThunder = false, muffle = null, engineSrc = null;
@@ -10,6 +10,7 @@ export function makeSound(store = globalThis.localStorage) {
     const s = STEPS.findIndex(([n]) => n === store.getItem('dday.volume'));
     if (s >= 0) step = s;
   } catch { /* storage is shut: sound starts on, at normal */ }
+  let onMute = () => {};
   const gainNow = () => (muted ? 0 : STEPS[step][1]);
   const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, hurt: 0, bars: 0, clips: 0, jam: {}};
   const clips = {};
@@ -104,7 +105,7 @@ export function makeSound(store = globalThis.localStorage) {
     master = ctx.createGain(); master.gain.value = gainNow();
     const comp = ctx.createDynamicsCompressor();
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
-    master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+    master.connect(comp); comp.connect(analyser); gate = ctx.createGain(); gate.gain.value = muted ? 0 : 1; analyser.connect(gate); gate.connect(ctx.destination);   // the mute itself: the last thing before the speaker, set at once, touched by nothing else
     muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; muffle.connect(master);
     sfx = ctx.createGain(); sfx.connect(muffle);
     amb = ctx.createGain(); amb.connect(muffle);
@@ -161,6 +162,7 @@ export function makeSound(store = globalThis.localStorage) {
   return {
     stats,
     get muted() { return muted; },
+    set onmute(f) { onMute = f; f(muted); },   // the headset has its own output: it is told the moment the switch is thrown
     get ctx() { return ctx; },
     get dry() { return master; },
     deafen() {
@@ -215,7 +217,8 @@ export function makeSound(store = globalThis.localStorage) {
     toggle() {
       muted = !muted;
       try { store.setItem('dday.muted', muted ? '1' : '0'); } catch { /* storage is shut */ }
-      if (ctx) master.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.03);
+      if (ctx) { gate.gain.value = muted ? 0 : 1; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = gainNow(); }   // at once, also while the context is suspended on the pause card
+      onMute(muted);
       return muted;
     },
     gun() {

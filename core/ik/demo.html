@@ -32,13 +32,19 @@ const root = new THREE.Group(); root.add(gltf.scene); scene.add(root); root.upda
 const clips = await loadClips(clipUrl('move'));
 const actor = new Actor(THREE, root, clips); root.scale.setScalar(0.84 / actor.size); root.updateMatrixWorld(true);
 const fig = new FigureIK(THREE, root, ground, {scale: 1});
+// the sole probes for the measurement: heel, ball, toe tip and a toe cap, heights above the floor in the bind pose (root at y 0)
+const toeEnd = ['Left', 'Right'].map((side) => { let f = null; root.traverse((o) => { if (o.name && o.name.endsWith(side + 'Toe_End')) f = o; }); return f; });
+// sole points rigidly fixed to the bones: in the bind pose (standing on y = 0) they are on the floor under the heel, the ball of the foot and the toe tip, and 5 cm above the tip (the toe cap)
+const solePts = fig.legs.map((l, i) => { const A = new THREE.Vector3().setFromMatrixPosition(l.foot.matrixWorld), B = new THREE.Vector3().setFromMatrixPosition(l.toe.matrixWorld), T = new THREE.Vector3().setFromMatrixPosition((toeEnd[i] || l.toe).matrixWorld);
+  const fx = B.x - A.x, fz = B.z - A.z, fl = Math.hypot(fx, fz) || 1, inv = (bone) => bone.matrixWorld.clone().invert();
+  return {heel: new THREE.Vector3(A.x - fx / fl * 0.07, 0, A.z - fz / fl * 0.07).applyMatrix4(inv(l.foot)), ball: new THREE.Vector3(B.x, 0, B.z).applyMatrix4(inv(l.toe)), tip: new THREE.Vector3(T.x, 0, T.z).applyMatrix4(inv(toeEnd[i] || l.toe)), cap: new THREE.Vector3(T.x, 0.05, T.z).applyMatrix4(inv(toeEnd[i] || l.toe))}; });
 actor.play('walk');
 const target = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshStandardMaterial({color: 0xffd23f, emissive: 0x553300})); scene.add(target);
 const cam = new THREE.PerspectiveCamera(36, W / H, 0.05, 60);
 const info = document.getElementById('info'), ikBtn = document.getElementById('ik'), handBtn = document.getElementById('hand');
 let on = !q.has('off'), hand = q.has('hand'); ikBtn.textContent = 'feet IK: ' + (on ? 'on' : 'off'); handBtn.textContent = 'hand reach: ' + (hand ? 'on' : 'off');
 ikBtn.onclick = () => { on = !on; ikBtn.textContent = 'feet IK: ' + (on ? 'on' : 'off'); }; handBtn.onclick = () => { hand = !hand; handBtn.textContent = 'hand reach: ' + (hand ? 'on' : 'off'); };
-let t = 0, z = -2.6, smoothY = 0; const stat = {frames: 0, below: 0, worstBelow: 0, slideSum: 0, slideN: 0, ms: 0};
+let t = 0, z = -2.6, smoothY = 0; const stat = {frames: 0, below: 0, worstBelow: 0, slideSum: 0, slideN: 0, ms: 0, sole: {heel: 0, ball: 0, tip: 0, cap: 0}, soleFrames: 0, soleWorst: 0};
 const prev = [null, null], ankle = new THREE.Vector3();
 function tick(dt, draw = true) {
   t += dt; z += 1.15 * dt; if (z > Z0 + 7 * TREAD + 1.2) { z = -2.6; smoothY = 0; }
@@ -49,13 +55,25 @@ function tick(dt, draw = true) {
   if (hand) { const tx = Math.sin(t * 1.3) * 0.35, ty = smoothY + 1.15 + Math.sin(t * 2.1) * 0.15, tz = z + 0.45; target.position.set(0.35 + tx * 0.3, ty, tz); reachHand(THREE, root, 'Right', target.position.toArray(), 1); }
   stat.ms += performance.now() - t0; stat.frames++;
   // measurements on the final pose: ankles below the ground, and planted ankles sliding
-  fig.legs.forEach((l, i) => { l.foot.getWorldPosition(ankle); const g = ground(ankle.x, ankle.z) + 0.09; if (ankle.y < g - 0.01) { (stat.log ||= []).push([stat.frames, i, +(g - ankle.y).toFixed(3), +ankle.z.toFixed(2), fig.biped.drop.toFixed(2)]); stat.below++; stat.worstBelow = Math.max(stat.worstBelow, g - ankle.y); }
+  fig.legs.forEach((l, i) => {
+    l.foot.getWorldPosition(ankle); const g = ground(ankle.x, ankle.z) + 0.09; if (ankle.y < g - 0.01) { stat.below++; stat.worstBelow = Math.max(stat.worstBelow, g - ankle.y); }
+    const P = solePts[i], pt = (k, bone) => P[k].clone().applyMatrix4(bone.matrixWorld), te = toeEnd[i] || l.toe;
+    const H = pt('heel', l.foot), Bp = pt('ball', l.toe), Tp = pt('tip', te), Cp = pt('cap', te);
+    // penetration into the ground (treads and risers alike: the solid is everything under ground(x, z)) of heel, ball, toe tip and the toe cap
+    const pens = {heel: ground(H.x, H.z) - H.y, ball: ground(Bp.x, Bp.z) - Bp.y, tip: ground(Tp.x, Tp.z) - Tp.y, cap: ground(Cp.x, Cp.z) - Cp.y};
+    if ((pens.ball > 0.01 || pens.tip > 0.01 || pens.cap > 0.01) && (stat.slog ||= []).length < 400) { const pl2 = i ? fig.biped.right : fig.biped.left; stat.slog.push([stat.frames, i, +Bp.z.toFixed(2), +pens.heel.toFixed(3), +pens.ball.toFixed(3), +pens.tip.toFixed(3), +pens.cap.toFixed(3), pl2.on ? 1 : 0, +pl2.w.toFixed(2), +pl2.pitch.toFixed(2), +pl2.toe.toFixed(2), +ground(Tp.x, Tp.z).toFixed(2), +Tp.y.toFixed(3)]); }
+    let any = false; for (const k in pens) { if (pens[k] > 0.01) { stat.sole[k]++; any = true; } stat.soleWorst = Math.max(stat.soleWorst, pens[k]); } if (any) stat.soleFrames++;
     const pl = i ? fig.biped.right : fig.biped.left; if (pl.on && pl.w > 0.95 && prev[i]) { stat.slideSum += Math.hypot(ankle.x - prev[i][0], ankle.z - prev[i][1]); stat.slideN++; } prev[i] = pl.on && pl.w > 0.95 ? [ankle.x, ankle.z] : null; });
+  if (q.has('close')) { cam.position.set(1.7, smoothY + 0.55, root.position.z + 0.6); cam.lookAt(0, smoothY + 0.25, root.position.z + 0.45); } else
   cam.position.set(3.0, smoothY + 0.9, root.position.z + 0.5 + Math.sin(t * 0.15) * 0.4); cam.lookAt(0, smoothY + 0.6, root.position.z + 0.35);
   if (draw) renderer.render(scene, cam);
 }
 let last = performance.now();
 const loop = (now) => { const dt = Math.min((now - last) / 1000, 0.05); last = now; tick(dt); info.textContent = `ankle below the ground: ${stat.worstBelow ? (stat.worstBelow * 100).toFixed(1) + ' cm worst' : 'never'} | planted-foot slide ${stat.slideN ? (stat.slideSum / stat.slideN * 1000).toFixed(2) : 0} mm per frame | ik ${(stat.ms / Math.max(1, stat.frames)).toFixed(3)} ms per frame`; requestAnimationFrame(loop); };
 if (!q.has('manual')) requestAnimationFrame(loop);
+window.__bind = fig.legs.map((l, i) => [l.foot, l.toe, toeEnd[i]].map((b) => b ? +new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).y.toFixed(3) : null));
+window.__probe = () => fig.legs.map((l, i) => { const P = solePts[i], te = toeEnd[i] || l.toe, f = (k, b) => { const v = P[k].clone().applyMatrix4(b.matrixWorld); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; }; return {heel: f('heel', l.foot), ball: f('ball', l.toe), tip: f('tip', te), cap: f('cap', te), ankleY: +new THREE.Vector3().setFromMatrixPosition(l.foot.matrixWorld).y.toFixed(3), on: (i ? fig.biped.right : fig.biped.left).on, tgtY: +(i ? fig.biped.right : fig.biped.left).target[1].toFixed(3), pitch: +(i ? fig.biped.right : fig.biped.left).pitch.toFixed(2), toe: +(i ? fig.biped.right : fig.biped.left).toe.toFixed(2)}; });
+window.__reach = () => fig.legs.map((l, i) => { const w = (b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld), a = w(l.upper), b = w(l.lower), c = w(l.foot), tg = new THREE.Vector3(...(i ? fig.biped.right : fig.biped.left).target); return {l1: +a.distanceTo(b).toFixed(3), l2: +b.distanceTo(c).toFixed(3), hipToTarget: +a.distanceTo(tg).toFixed(3), hipToAnkle: +a.distanceTo(c).toFixed(3), tg: tg.toArray().map((v) => +v.toFixed(3)), c: c.toArray().map((v) => +v.toFixed(3)), rootY: +root.position.y.toFixed(3), drop: +fig.biped.drop.toFixed(3)}; });
+window.__geo = () => fig.legs.map((l, i) => { const w = (b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).toArray().map((v) => +v.toFixed(3)), te = toeEnd[i], P = solePts[i], f = (k, b) => P[k].clone().applyMatrix4(b.matrixWorld).toArray().map((v) => +v.toFixed(3)); return {A: w(l.foot), B: w(l.toe), T: te ? w(te) : null, tip: f('tip', te || l.toe), cap: f('cap', te || l.toe), tipLocal: P.tip.toArray().map((v) => +v.toFixed(3)), capLocal: P.cap.toArray().map((v) => +v.toFixed(3)), same: te === l.toe}; });
 window.__tick = (dt, draw) => tick(dt, draw); window.__stat = stat; window.__ready = true;
 </script></body></html>

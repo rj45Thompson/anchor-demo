@@ -67,6 +67,22 @@
     s.start();
     played++;
   }
+  // bank sounds for the moments that were silent: win, game over, a move that changed nothing (sfx/SOURCES.md)
+  var bank = {}, bankLoading = {}, seq = 0, actedSeq = 0;
+  function bankPlay(name, takes, gain) {
+    window.__snd = window.__snd || {}; window.__snd[name] = (window.__snd[name] || 0) + 1;   // debug counter: every time a bank sound is asked for
+
+    if (muted || !ac || ac.state !== 'running') return;
+    var key = name + '-' + (1 + Math.floor(Math.random() * takes));
+    function go(b) { var src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = gain; src.connect(g).connect(ac.destination); src.start(); played++; }
+    if (bank[key]) { go(bank[key]); return; }
+    if (bankLoading[key]) return; bankLoading[key] = 1;
+    fetch('sfx/' + key + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (a) { return ac.decodeAudioData(a); }).then(function (b) { bank[key] = b; go(b); }).catch(function () { /* sound is optional */ });
+  }
+  function trackMove(game) {                                    // a move the board did not take: no actuate within 90 ms
+    var my = ++seq;
+    setTimeout(function () { if (actedSeq < my && !game.isGameTerminated()) bankPlay('refused', 2, 0.4); }, 90);
+  }
   // stone voices made in code: a low thud under every merge (heavier for a bigger stone), a boulder's crash, its crumble
   function thud(w, rumble) {
     if (muted || !ac || ac.state !== 'running') return;
@@ -101,7 +117,11 @@
   // a sound for each move that did something: higher when tiles merged
   whenGame(function () {
     var game = window.game2048, actuate = game.actuator.actuate.bind(game.actuator), last = game.score;
+    var im = game.inputManager, emit0 = im.emit.bind(im), move0 = game.move.bind(game);
+    im.emit = function (ev, data) { if (ev === 'move') trackMove(game); return emit0(ev, data); };
+    game.move = function (dir) { trackMove(game); return move0(dir); };
     game.actuator.actuate = function (grid, meta) {
+      actedSeq = seq; if (meta.terminated) { if (meta.over) bankPlay('over', 1, 0.8); else if (meta.won) bankPlay('win', 2, 0.8); }
       var gained = meta.score - last;
       last = meta.score;
       blip(gained > 0 ? 330 + 70 * Math.log2(gained) : 220, gained > 0 ? 0.14 : 0.05);

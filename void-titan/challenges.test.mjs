@@ -1,0 +1,15 @@
+import {CHALLENGES, settleChallenges, boardRows} from './challenges.js';
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
+const mem = () => { const m = new Map(); return {getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v))}; };
+const st = mem(), win = {win: true, el: 50, deaths: 0, topCombo: 12, finisher: false};
+let got = settleChallenges(st, 'knight', win);
+ok(got.map((c) => c.id).join() === 'clean,fast', 'a clean win in 50 s completes clean and fast: ' + got.map((c) => c.id));
+ok(settleChallenges(st, 'knight', win).length === 0, 'each is paid once per boss');
+ok(settleChallenges(st, 'hydra', win).length === 2, 'another boss pays again');
+ok(settleChallenges(st, 'knight', {win: false, el: 20, deaths: 3, topCombo: 40, finisher: true}).map((c) => c.id).join() === 'combo', 'a lost fight still counts a 30-hit string and nothing else');
+ok(settleChallenges(st, 'ogre', {win: false, el: 20, deaths: 1, topCombo: 3, finisher: false}).length === 0, 'a lost fight with nothing done pays nothing and costs nothing');
+const rows = boardRows(st, ['knight', 'hydra', 'ogre']);
+ok(rows.find((r) => r.id === 'clean').done === 2 && rows.find((r) => r.id === 'combo').done === 1 && rows.every((r) => r.of === 3), 'the board counts bosses done');
+ok(boardRows({getItem: () => '{broken', setItem() {}}, ['a'])[0].done === 0, 'a broken store reads as empty');
+ok(CHALLENGES.every((c) => c.gold > 0 && c.name && c.text), 'every challenge has a reward and words');
+console.log(bad ? `FAIL challenges (${bad})` : 'PASS challenges: paid once per boss, nothing staked, nothing lost'); process.exit(bad ? 1 : 0);

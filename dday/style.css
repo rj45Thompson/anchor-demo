@@ -208,7 +208,8 @@ body.touch #gauges { right: calc(env(safe-area-inset-right) + 172px); bottom: ca
 
 /* the markers breathe, so a still fighter on a dark sky is still found */
 .bandit { animation: bpulse 1.2s ease-in-out infinite; }
-@keyframes bpulse { 0%, 100% { scale: 1; opacity: .72; } 50% { scale: 1.14; opacity: 1; } }
+/* brightness only: `scale` is applied outside the translate that places the mark, so a 14% pulse threw it 60 px off the fighter on a phone */
+@keyframes bpulse { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
 .arrow { animation: apulse .9s ease-in-out infinite; }
 @keyframes apulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bandit, .arrow { animation: none; } }
@@ -222,3 +223,29 @@ body.touch #gauges { right: calc(env(safe-area-inset-right) + 172px); bottom: ca
   body.touch #calls { top: 150px; width: 92vw; }
   body.touch #stName { top: 8px; }
 }
+
+/* the zoom: an old gunsight. Held, the view closes in 2.5x through a brass ring; outside the ring the world is dark and soft, with a few scratches in the glass. 0.15 s in and out.
+   Inside the ring there is only sky: the mount, the dials and the plates step aside. The buttons under the thumbs stay bright on top. */
+#scope { --r: min(46vh, 44vw); position: absolute; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; z-index: 1; }   /* hidden, not only clear: a clear full-screen layer still costs the graphics card every frame */
+body.scoped #scope { opacity: 1; visibility: visible; transition: opacity .15s; }
+#scope::before { content: ''; position: absolute; inset: 0; background: #000c; -webkit-mask: radial-gradient(circle var(--r) at center, transparent 99.4%, #000 100%); mask: radial-gradient(circle var(--r) at center, transparent 99.4%, #000 100%); }
+#scope canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#scope .rim { position: absolute; left: 50%; top: 50%; width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%); border-radius: 50%;
+  box-shadow: 0 0 0 2px #1a1308, 0 0 0 5px #c49a45, 0 0 0 9px #8a6a2c, 0 0 0 12px #4d3a14, 0 0 0 14px #1a1308, inset 0 0 26px 8px #000c, inset 0 0 2px 1px #e8c46a66; }
+/* the reticle etched in the glass: a ring and four hairs that stop short of the middle, so a far fighter is not covered; the dot is where the guns point */
+#scope .ret, #scope .lead { position: absolute; left: 50%; top: 50%; border-radius: 50%; }
+#scope .lead { width: 18px; height: 18px; margin: -9px; border: 2px solid #ffe9b0; box-shadow: 0 0 5px #ffb03a; }
+#scope .ret { width: calc(var(--r) * 1.7); height: calc(var(--r) * 1.7); margin: calc(var(--r) * -.85); opacity: .85; filter: drop-shadow(0 0 3px #ffb03a88); background:
+  radial-gradient(circle at center, #ffd98a 0 2px, transparent 3px),
+  radial-gradient(circle closest-side at center, transparent calc(36% - 1.5px), #e8b85a calc(36% - .5px) calc(36% + .5px), transparent calc(36% + 1.5px)),
+  linear-gradient(#e8b85a, #e8b85a) 8% 50% / 32% 2px no-repeat, linear-gradient(#e8b85a, #e8b85a) 92% 50% / 32% 2px no-repeat,
+  linear-gradient(#e8b85a, #e8b85a) 50% 8% / 2px 32% no-repeat, linear-gradient(#e8b85a, #e8b85a) 50% 92% / 2px 32% no-repeat; }
+body.scoped #sight { filter: drop-shadow(0 0 5px #ffb03a) !important; opacity: .8; }
+body.scoped #gauges, body.scoped #stations, body.scoped #officer, body.scoped #calls, body.scoped #guncam, body.scoped #stName, body.scoped #goal, body.scoped #keys { visibility: hidden; }
+body.touch #touch > * { z-index: 2; }
+#tZoom { display: none; }
+body.touch #tZoom { display: block; position: absolute; left: calc(env(safe-area-inset-left) + 30px); bottom: calc(env(safe-area-inset-bottom) + 204px); width: 74px; height: 74px; min-width: 0; padding: 0; border-radius: 50%; border: 5px solid #9a7a35; background: radial-gradient(circle at 35% 30%, #3b3a2b, #15150f); color: var(--paper); font-size: 15px; pointer-events: auto; touch-action: none; opacity: .85; }
+body.touch #tZoom:active, body.touch #tZoom.on { opacity: 1; border-color: #ffd27a; color: var(--amber); }
+body.coop #tZoom { display: none; }
+@media (orientation: portrait) { body.touch #tZoom { bottom: calc(env(safe-area-inset-bottom) + 96px); left: 18px; width: 88px; height: 88px; } }
+#scope i[hidden] { display: none; }

@@ -50,6 +50,16 @@ Rules for every tool: plain module, no build step, works alone, no game words in
 - A player notices: the Saltwater look in Wobble Tower and Slingshot Sumo.
 - Lives at `kit/voxel.js`, `kit/stage3d.js`, `kit/ladder.js`, `kit/game.js` (42 KB in 4 files; two games).
 
+## Hit feel (punch)   *young*
+- One call that freezes, shakes, squashes, pops a number, throws sparks and buzzes the phone, all scaled by how hard the hit was.
+- A player notices: hits feel the same weight in every game; a finisher is heavier than a jab; a phone buzzes on a big hit.
+- Lives at `core/punch/` (plain module, node test, 2D and 3D demo pages). It calls `kit/juice.js` (2D), `anim` createImpact and `vfx/lib/fx.js` (3D) and returns the hit-stop in seconds for the game to apply to its own clock. No game uses it yet. See `core/punch/README.md`.
+
+## Cuttable rocks   *young*
+- Rocks made of cubes that get holes where the beam hits, break into loose pieces and show hidden gems.
+- A player notices: mining that digs into the rock and breaks it apart, instead of a rock that just shrinks. The same rock and the same holes on every phone in an online game.
+- Lives at `core/carve/` (on main; plain module, node tests, demo page `core/carve/demo.html`). One hit costs 0.34 ms here, 1.4 ms at 4x slow; one remesh pass per frame; a hit is five small integers. No game uses it yet (Astro Miner next). See `core/carve/README.md`.
+
 ## Online seats   *scattered*
 - Connect players and phones: room codes, seats, reconnect.
 - A player notices: the same join panel and reconnect in every online game. **Today 8 private versions;** only the relay address is shared (17 users, 0.3 KB).

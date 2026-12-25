@@ -73,6 +73,14 @@ function zplay(n, vol, loop = false) {
   const c = ZS[n], b = zbank[`${n}-${1 + Math.floor(Math.random() * c)}`]; if (!b) return null;
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = loop; g.gain.value = vol; s.connect(g); g.connect(sfxGain); s.start(); s.__g = g; return s;
 }
+// doors and shop props (audio/sudsprops, cut from the bank by the audio session; RJ judges them in the game)
+const PS = {shutter_up: [1, 0.6], heavy_door: [2, 0.75], game_over: [3, 0.8], boss_down: [3, 0.85], parry: [3, 0.65], round_end: [3, 0.6], brass_knuckles: [3, 0.8], chicken_squeak: [3, 0.5], whoopee: [2, 0.55], foam_flop: [2, 0.55], bandage: [2, 0.55], slurp: [2, 0.5], coin: [3, 0.5], shop_bell: [2, 0.5]}, pbank = {}; let ploaded = false;
+function pload() { if (ploaded) return; ploaded = true; for (const [n, [c]] of Object.entries(PS)) for (let i = 1; i <= c; i++) fetch(new URL(`../audio/sudsprops/${n}-${i}.mp3`, import.meta.url)).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { pbank[`${n}-${i}`] = b; }).catch(() => {}); }
+export function prop(name, gain = 1) {
+  if (!ctx || ctx.state !== 'running' || !PS[name]) return; pload();
+  const [c, v] = PS[name], b = pbank[`${name}-${1 + Math.floor(Math.random() * c)}`]; if (!b) return;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = 0.97 + Math.random() * 0.06; g.gain.value = v * gain; s.connect(g); g.connect(sfxGain); s.start();
+}
 const ZONE_SOUND = /[?&]zonesound=1/.test(location.search);   // the bank sounds ship after RJ's word: ?zonesound=1 until then
 function zoneSfx(events) {
   if (!ZONE_SOUND) return;

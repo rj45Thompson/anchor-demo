@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>core/punch demo (3D)</title>
+<script type="importmap">{"imports":{"three":"../../volley/vendor/build/three.module.min.js"}}</script>
+<style>html,body{margin:0;height:100%;background:#12161d;color:#dfe8ee;font:14px system-ui,sans-serif;overflow:hidden;touch-action:none}#bar{position:fixed;left:10px;top:8px;text-shadow:0 1px 2px #000;line-height:1.6}a{color:#9fd0ff;cursor:pointer;border-bottom:1px dotted #9fd0ff;margin-right:12px}</style></head>
+<body><div id="bar"><b>core/punch 3D</b> tap the cube: <a data-p="0.25">jab</a><a data-p="0.6">punch</a><a data-p="1">finisher</a> <span id="info"></span><br><a href="demo.html">the 2D version</a></div>
+<script type="module">
+import * as THREE from 'three';
+import {createImpact} from '../../anim/anim.js';
+import {loadFx} from '../../vfx/lib/fx.js';
+import {createPunch} from './punch.js';
+const renderer = new THREE.WebGLRenderer({antialias: true}); renderer.setSize(innerWidth, innerHeight); document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x12161d); scene.add(new THREE.HemisphereLight(0xbfd0ff, 0x302820, 1.4)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 4, 3); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 50); cam.position.set(0, 1.2, 5);
+const cube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({color: 0xc9703a})); scene.add(cube);
+let fx = null; try { fx = await loadFx(THREE, scene, ['impact']); } catch (e) { console.warn('no effects', e); }
+const impact = createImpact(), punch = createPunch({impact, fx, seed: 3});
+let squash = 0, squashV = 0, power = 0.6, hits = 0, last = performance.now(), frame = 0, lastR = null;
+for (const a of document.querySelectorAll('[data-p]')) a.onclick = () => { power = +a.dataset.p; go(); };
+function go() { lastR = punch({point: [0, 0.5, 0.5], power, dir: {x: 0, y: 0, z: -1}, target: {kick: (v) => { squashV += v; }}, frame}); hits++; }
+renderer.domElement.addEventListener('pointerdown', go);
+function loop(now) {
+  const real = Math.min((now - last) / 1000, 0.05); last = now; frame++;
+  const dt = impact.step(real);                                   // createImpact owns the 3D hit-stop and slow motion: its step() gives the game's dt
+  squashV += (-220 * squash - 9 * squashV) * dt; squash += squashV * dt; cube.scale.set(1 + squash * 0.03, 1 - squash * 0.03, 1 + squash * 0.03); cube.rotation.y += dt * 0.4;
+  if (fx) fx.update(real, cam);
+  impact.apply(cam); renderer.render(scene, cam); impact.release(cam);
+  document.getElementById('info').textContent = `power ${power} | hits ${hits} | ${lastR ? 'returned hit-stop ' + lastR.stop.toFixed(3) + ' s (createImpact applies its own through impact.step())' : ''} | effects ${fx ? 'loaded' : 'not loaded'}`;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop); window.__ready = true; window.__hit = (p) => { power = p; go(); };
+</script></body></html>

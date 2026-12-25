@@ -31,7 +31,7 @@ export function arcadeUrl(search = BOOT, at = 'bossripper') {
 const SKIP_KEY = /^(Tab|Escape|Shift.*|Control.*|Alt.*|Meta.*|OS.*|F\d+|CapsLock|NumLock|ScrollLock|PrintScreen|ContextMenu|Pause)$/;
 
 // chips(): UC-SBF32 1/5, what is set up for the next fight: {bet: 'slip text' or '', loadout: 'loadout text' or '', note: 'what applies where'}
-export function createHub({view, show, app, sfx, usable, actions, chips = () => ({bet: '', loadout: '', note: ''}), onModels = () => {}, onNear = () => {}, intro = null}) {
+export function createHub({view, show, app, sfx, usable, actions, chips = () => ({bet: '', loadout: '', note: ''}), onModels = () => {}, onNear = () => {}, intro = null, onSheet = () => {}}) {
   const $ = (s) => document.querySelector(s), coarse = () => !document.body.classList.contains('desk');
   const mode = netMode(location.search, !!navigator.webdriver);
   const hooked = {};   // station id -> the function another branch registered for it (the Pit: bets; the Versus Arena: versus)
@@ -186,7 +186,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     box.innerHTML = html; box.hidden = !html;
     for (const g of document.querySelectorAll('#hubsheet .hsg')) g.hidden = g.dataset.st !== s.id;
     if (s.id === 'gate' && lobby.partyN > 1) $('#hsText').textContent = 'You are in a party. To fight together, walk into the gate. SOLO leaves your party behind.';
-    setNet(net, why); show('#hubsheet');
+    onSheet(s.id); setNet(net, why); show('#hubsheet');
   }
   const back = () => { show('#lobby'); };
   $('#hsBack').onclick = back;

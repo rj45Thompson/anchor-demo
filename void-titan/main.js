@@ -13,7 +13,8 @@ import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, aft
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createBackGuard} from './backkey.js';
 import {createModsUI} from './mods_ui.js';   // BUILD WITH US: suggest a change, fork the game, saved and shared mods
-import {recordKill} from './records.js';
+import {recordKill,betsOn} from './records.js';
+import {settleChallenges,boardRows} from './challenges.js';   // the challenge board: gold for fights won your own way, nothing staked
 import {addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels
 import {save,wallet,fastestStore,nextOf} from './save.js';   // one versioned save for everything kept on this device (save.js)
 import {createWallet} from './wallet.js';   // the pit's wallet adapter over save.js's wallet
@@ -26,7 +27,8 @@ import {padActions} from './pad.js';   // pad-items-surge: gamepad buttons to ac
 import {createLobby} from './lobby.js';   // the town: walk Boss Ripper's night street, meet the party, find a match
 import {createHub,hubHero,arcadeUrl} from './hub.js';   // Boss Ripper's town: its shop doors and gate; the arcade (../arcade/) is the parent page
 import {createAmbience,ambienceFor} from './ambience.js';
-import {byId as STATION_BY_ID} from './hubstations.js';
+import {byId as STATION_BY_ID,BET_BOOTH} from './hubstations.js';
+const BETS_ON=betsOn(location.search);if(BETS_ON)Object.assign(STATION_BY_ID.pit,BET_BOOTH,{open:'direct'});   // ?bets=1: the board is the bet booth again
 import * as loadout from './loadout.js';   // UC-SBF32 5: the Armory's loadout for the next fight, bought with coins
 import {registerBackdrop} from './backdrops.js';   // UC-SBF32 4/6: the dioramas behind the bets card, the coin games and the trainer
 import {mountBets} from './bets3d.js';import {mountHall} from './hall3d.js';import {mountTrainer} from './trainer3d.js';
@@ -132,8 +134,11 @@ const hub=createHub({view,show,app,sfx,usable,actions:{
  shrine(){show('#settings');menus.openSettings()}},
  chips:()=>({bet:bets.chipText(),loadout:loadout.loadoutChip(nextOf(save.data)),note:'The loadout goes on your hero in a solo or couch fight; an online room keeps it for later.'}),   // UC-SBF32 1/5
  intro:{due:()=>view.introDue(),play:()=>view.replayIntro()},   // Boss Ripper's title flight, the first time its cabinet is used
+ onSheet(id){if(id==='pit')fillBoard()},
  onNear(id){if(id==='training'||id==='mirror'||id==='gate'||id==='party')warmHero()},   // the hero ring's next model loads while the player stands at a door that opens it
  onModels(id){if(id==='armory')shop.warm().catch(e=>console.error('shop scene preload',e))}});   // the shop scene is ready before the first walk-in
+// the challenge board's rows: what each asks, what it pays, and on how many bosses it is done
+function fillBoard(){const ids=BOSSES.map(b=>b.id);$('#chList').innerHTML=boardRows(localStorage,ids).map(r=>`<div><em>${r.done} OF ${r.of}</em><b>${esc(r.name)}</b> &middot; ${r.gold} GOLD<small>${esc(r.text)}. Once per boss.</small></div>`).join('')}
 function heroMirror(){pickHero('CHANGE HERO',c=>{save.data.picks.lobbyHero=c;save.save('lobby hero');lobby.setHero(c);show('#lobby')},lobby.me?lobby.me.heroCh:null)}
 const lobby=createLobby({view,net,sfx,status,hub:hub.hooks,
  onMatch(room,ch){hub.suspend();app.role='menu';wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';startGuest(room,ch,true)},
@@ -296,6 +301,7 @@ showLevel();   // player-levels: the title card shows your level from the start
 const betWallet=createWallet({save,wallet});betWallet.grantStarter();   // one wallet: save.js's; the 100-coin starter purse is granted once and recorded in the save
 const saveProfile=p=>{save.data.profile=p;save.save('trainer')};
 const bets=createBets({app,$,view,sfx,show,loadProfile,wallet:betWallet,ROSTER,BOSSES,next:()=>nextOf(save.data),onSaved:why=>save.save(why)});
+if(!BETS_ON&&nextOf(save.data).slip){const back=cancelNext(nextOf(save.data),betWallet);save.save('bets are off: slip returned');console.log('bets off: slip stake of '+back+' returned')}   // a slip placed before the coin games went behind ?bets=1 gets its stake back
 app.note=m=>lobby.note(m);
 // the casino's BOSS BET: the floor closes for the bet slip and opens again when the slip does (no walk-out in between)
 let slipUp=false;
@@ -329,7 +335,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
- const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);putReward($('#endXp'),!settled&&!save.broken?[xpLine,`You have ${wallet.get()} gold`].filter(Boolean).join('\n'):xpLine);   // aaa-money-one-name: one total per card
+ const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);const chDone=!BETS_ON&&app.role==='local'&&!app.training&&!s.vs&&!app.mod&&bets.tracker?settleChallenges(localStorage,b.id,bets.tracker.result(s)):[];if(chDone.length)betWallet.add(chDone.reduce((a,c)=>a+c.gold,0),'challenge board');const chLines=chDone.map(c=>`CHALLENGE DONE: ${c.name} +${c.gold} gold`);putReward($('#endXp'),!settled&&!save.broken?[xpLine,...chLines,`You have ${wallet.get()} gold`].filter(Boolean).join('\n'):[xpLine,...chLines].filter(Boolean).join('\n'));   // aaa-money-one-name: one total per card
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.n).join(', ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
@@ -365,7 +371,7 @@ if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.t
 const EFF={shock:ic('⚡')+' SHOCK',chill:ic('❄️')+' CHILL',freeze:ic('🧊')+' FROZEN',burn:ic('🔥')+' BURN',weaken:ic('💀')+' WEAK',root:ic('🌿')+' ROOT',tstop:ic('⏱️')+' TIME STOP',mark:ic('🎯')+' MARK',corrode:ic('🧪')+' CORRODE'};
 let bossLag=1,hudT=0;
 // aaa-low-hp-feedback: danger at the edge of vision. Your lowest living hero under 30 % -> a red edge that grows toward 0 % and beats faster
-import {gainWords} from './bets.js';
+import {gainWords,cancelNext} from './bets.js';
 import {LOW_HP,lowHpLevel} from './heartbeat.js';   // low-hp-heartbeat: one threshold for the edge and the sound
 function lowHp(s){const k=lowHpLevel(s,app.myIds),e=$('#lowEdge');if(!e)return;const p=.5+.5*Math.sin(performance.now()/1000*(5+5*k)*Math.PI);e.style.opacity=k>0?(Math.min(1,k*1.4)*(.55+.45*p)).toFixed(3):'0';e.dataset.k=k.toFixed(2);
  // low-hp-red-stages: a red edge vanishes on a red stage, so the scene greys toward its edges under it (not over the kill)

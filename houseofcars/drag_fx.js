@@ -92,15 +92,15 @@ export const SMOKE = {
   depthFade: 0.6,                      // m: a puff fades where it meets the road or the car instead of cutting into it
 };
 const QK = (q) => { if (!SMOKE.count[q]) throw new Error('drag_fx.js: no quality "' + q + '" (high, low)'); return q; };
-export function makeSmoke(quality) {
+export function makeSmoke(quality, from = null) {
   const n = SMOKE.count[QK(quality)];
-  return { n, quality, pos: new Float32Array(n * 3), vel: new Float32Array(n * 3), age: new Float32Array(n), life: new Float32Array(n), ang: new Float32Array(n),
+  return { n, quality, from, pos: new Float32Array(n * 3), vel: new Float32Array(n * 3), age: new Float32Array(n), life: new Float32Array(n), ang: new Float32Array(n),
            spin: new Float32Array(n), next: 0, acc: [], live: 0 };
 }
 /** a tyre's puffs this frame: at (m, three space), its spin back along the car (m/s, three space: the slip speed, signed, times the
  *  car's forward axis), the car's velocity (m/s), the slide 0..1. rnd: () => 0..1. Returns how many were born */
 export function emitSmoke(P, wheel, at, slipVel, carVel, slide, dt, rnd) {
-  if (!(slide >= SMOKE.from) || !(dt > 0)) { P.acc[wheel] = 0; return 0; }
+  if (!(slide >= (P.from ?? SMOKE.from)) || !(dt > 0)) { P.acc[wheel] = 0; return 0; }   // P.from: ?night asks for a real burnout (0.5)
   P.acc[wheel] = (P.acc[wheel] || 0) + SMOKE.rate[P.quality] * slide * dt;
   let born = 0;
   while (P.acc[wheel] >= 1) {
@@ -141,7 +141,7 @@ export function clearSmoke(P) { P.life.fill(0); P.acc = []; P.live = 0; }
 // the pool as one mesh: four corners a puff, turned to the camera in the vertex stage (the camera's right and up, set each frame),
 // a generated puff texture (soft blobs inside a round falloff: the page's own, no image file), faded where it meets the scene
 export function buildSmoke(THREE, opts = {}) {
-  const T = THREE.TSL, P = makeSmoke(opts.quality || 'high'), n = P.n;
+  const T = THREE.TSL, P = makeSmoke(opts.quality || 'high', opts.night ? 0.5 : null), n = P.n;
   const centre = new Float32Array(n * 12), corner = new Float32Array(n * 8), prm = new Float32Array(n * 16), index = new Uint32Array(n * 6);
   for (let i = 0; i < n; i++) { corner.set([0, 0, 1, 0, 1, 1, 0, 1], 8 * i); index.set([0, 1, 2, 0, 2, 3].map((j) => j + 4 * i), 6 * i); }
   const geo = new THREE.BufferGeometry();
@@ -159,11 +159,17 @@ export function buildSmoke(THREE, opts = {}) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
   mat.forceSinglePass = true;
   mat.positionNode = pos;                                                               // the mesh stays at the origin, unturned
-  const tex = T.texture(puffTexture(THREE), vUv);
+  const tex = T.texture(opts.night ? puffTextureNight(THREE) : puffTexture(THREE), vUv);
   const sceneZ = T.perspectiveDepthToViewZ(T.viewportDepthTexture(T.screenUV).x, T.cameraNear, T.cameraFar).negate();
   const soft = T.saturate(sceneZ.sub(T.positionView.z.negate()).div(SMOKE.depthFade));
-  // ?night (opts.night): the smoke glows, warm low (the lamps, the brake lights, the rubber) and cooler as it climbs into the moonlight; the bloom picks it up
-  mat.colorNode = opts.night ? T.mix(T.vec3(1.0, 0.34, 0.12), T.vec3(0.34, 0.42, 1.0), T.saturate(T.positionWorld.y.mul(0.45))).mul(tex.rgb).mul(1.3) : T.vec3(...SMOKE.colour).mul(tex.rgb);
+  // ?night (opts.night): billows with a lit side and a dark side (the texture's own brightness), lit by the lamps along the strip only: the nearer a puff is to a lamp head,
+  // the warmer and brighter its lit side; away from them it is a dark blue-grey
+  if (opts.night) {
+    const wp = T.positionWorld, lx = T.round(wp.x.div(40)).mul(40), dz = T.min(T.abs(wp.z.sub(15)), T.abs(wp.z.add(15))), dy = wp.y.sub(9.9);
+    const d2 = wp.x.sub(lx).mul(wp.x.sub(lx)).add(dz.mul(dz)).add(dy.mul(dy)), lamp = T.float(1).div(T.float(1).add(d2.div(260)));
+    const lit = T.vec3(1.0, 0.8, 0.56).mul(lamp.mul(2.4).add(0.25)), shade = T.vec3(0.09, 0.11, 0.2);
+    mat.colorNode = T.mix(shade, lit, tex.r);
+  } else mat.colorNode = T.vec3(...SMOKE.colour).mul(tex.rgb);
   mat.opacityNode = T.saturate(tex.a.mul(vA).mul(soft));
   mat.name = 'drag-smoke';
   const mesh = new THREE.Mesh(geo, mat);
@@ -185,6 +191,22 @@ export function buildSmoke(THREE, opts = {}) {
 export function rng(seed) {                             // mulberry32 (weather.js makeRng's): the same puff every visit
   let t = seed >>> 0;
   return () => { t = (t + 0x6d2b79f5) >>> 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+// the night puff: many overlapping blobs, each lit from its upper left, so the whole puff has billows (bright rims, dark folds) and ragged edges; grey values are the LIGHT (the shader tints them)
+function puffTextureNight(THREE) {
+  const S = 128, c = document.createElement('canvas'), R = rng(7717); c.width = c.height = S;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 46; i++) {
+    const a = R() * 2 * Math.PI, d = Math.sqrt(R()) * 0.3 * S, x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d, r = (0.07 + R() * 0.13) * S;
+    const rg = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r), v = Math.round(70 + 185 * (1 - y / S) * (0.6 + 0.4 * R()));
+    rg.addColorStop(0, 'rgba(255,255,255,0.7)'); rg.addColorStop(0.55, 'rgba(' + v + ',' + v + ',' + v + ',0.55)'); rg.addColorStop(1, 'rgba(' + Math.round(v * 0.4) + ',' + Math.round(v * 0.4) + ',' + Math.round(v * 0.4) + ',0)');
+    g.fillStyle = rg; g.fillRect(0, 0, S, S);
+  }
+  g.globalCompositeOperation = 'destination-in';
+  const edge = g.createRadialGradient(S / 2, S / 2, S * 0.12, S / 2, S / 2, S / 2);
+  edge.addColorStop(0, 'rgba(0,0,0,1)'); edge.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = edge; g.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function puffTexture(THREE) {
   const S = 128, c = document.createElement('canvas'), R = rng(4404); c.width = c.height = S;

@@ -50,7 +50,7 @@ function physics(b, dt) {
 }
 let drag = null;
 addEventListener('pointerdown', (e) => { if (e.target.id !== 'c' || drag) return; drag = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
-addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; const dy = drag.y - e.clientY; power = Math.max(0, dy / (innerHeight * (innerHeight > innerWidth ? 0.28 : 0.5))); aim = dy > 12 ? (e.clientX - drag.x) / dy : 0; });
+addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; const dy = drag.y - e.clientY; const q = Math.max(0, dy / (innerHeight * (innerHeight > innerWidth ? 0.28 : 0.5))); power = q < 0.73 ? q : 0.73 + (q - 0.73) * 0.28; aim = dy > 12 ? (e.clientX - drag.x) / dy * 0.65 : 0; });   // a long swipe or a thumb's lean is forgiven: upright only 160-246 px used to score, straight up
 const lift = (e) => { if (!drag || e.pointerId !== drag.id) return; if (e.type === 'pointerup' && power > 0.15) shoot(power, aim); drag = null; power = 0; aim = 0; };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 const keys = {}; let charging = false, keyAim = 0;
@@ -72,11 +72,16 @@ cab.traverse((n) => { if (n.isMesh) n.material.onBeforeCompile = (s) => { s.unif
   vW = (modelMatrix * vec4(transformed, 1.)).xyz;
   { vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; float k = clamp((2.235 - w.y) / .42, 0., 1.) * step(1.7, w.y) * (1. - smoothstep(.25, .29, distance(w.xz, vec2(0., -.276)))) * smoothstep(-.55, -.5, w.z); transformed += uNet * k * k / length(modelMatrix[0].xyz); }`); }; });
 // a printed column behind the net and a printed ramp: the lower half is no longer plain white
-{ const col = canvasT(512, 640, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2b1160'); g.addColorStop(.55, '#7a1f7e'); g.addColorStop(1, '#ff6a2b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+// sideways the ball lies before the printed words: there they hang as two signs beside the machine (side) and the column is plain
+let side = () => {};
+{ const paint = (words) => canvasT(512, 640, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2b1160'); g.addColorStop(.55, '#7a1f7e'); g.addColorStop(1, '#ff6a2b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
     x.save(); x.translate(w / 2, h * .62); for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); x.fillStyle = i % 2 ? 'rgba(255,190,60,.26)' : 'rgba(255,60,150,.14)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(-70, -620); x.lineTo(70, -620); x.fill(); } x.restore();
-    x.strokeStyle = '#ffb648'; x.lineWidth = 14; x.strokeRect(12, 12, w - 24, h - 24); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.save(); x.translate(w / 2, h * .66); x.rotate(-.07); x.font = '700 170px Impact,sans-serif'; x.strokeStyle = '#1a0b30'; x.lineWidth = 26; x.strokeText('HOOPS', 0, 0, w - 90); x.fillStyle = '#fff3c4'; x.fillText('HOOPS', 0, 0, w - 90); x.font = '700 54px Impact,sans-serif'; x.lineWidth = 12; x.strokeText('LAST 10 SECONDS: 3 POINTS', 0, 122, w - 100); x.fillStyle = '#7fe9ff'; x.fillText('LAST 10 SECONDS: 3 POINTS', 0, 122, w - 100); x.restore(); });
+    x.strokeStyle = '#ffb648'; x.lineWidth = 14; x.strokeRect(12, 12, w - 24, h - 24); if (!words) return; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.save(); x.translate(w / 2, h * .66); x.rotate(-.07); x.font = '700 170px Impact,sans-serif'; x.strokeStyle = '#1a0b30'; x.lineWidth = 26; x.strokeText('HOOPS', 0, 0, w - 90); x.fillStyle = '#fff3c4'; x.fillText('HOOPS', 0, 0, w - 90); x.font = '700 54px Impact,sans-serif'; x.lineWidth = 12; x.strokeText('LAST 10 SECONDS: 3 POINTS', 0, 122, w - 100); x.fillStyle = '#7fe9ff'; x.fillText('LAST 10 SECONDS: 3 POINTS', 0, 122, w - 100); x.restore(); }), col = paint(true);
   const a = hit(new T.Vector3(.3, 1.95, 3), new T.Vector3(0, 0, -1)), b = hit(new T.Vector3(.3, 1.35, 3), new T.Vector3(0, 0, -1));
-  if (a && b) { const m = new T.Mesh(new T.PlaneGeometry(.94, 1.0), new T.MeshStandardMaterial({map: col, roughness: .6, envMapIntensity: .5, emissive: 0xffffff, emissiveMap: col, emissiveIntensity: .22})); m.position.set(0, 1.6, Math.max(a.z, b.z) + .02); m.rotation.x = Math.atan2(b.z - a.z, a.y - b.y) * -1; scene.add(m); window.__col = {a, b}; }
+  if (a && b) { const m = new T.Mesh(new T.PlaneGeometry(.94, 1.0), new T.MeshStandardMaterial({map: col, roughness: .6, envMapIntensity: .5, emissive: 0xffffff, emissiveMap: col, emissiveIntensity: .22})); m.position.set(0, 1.6, Math.max(a.z, b.z) + .02); m.rotation.x = Math.atan2(b.z - a.z, a.y - b.y) * -1; scene.add(m); window.__col = {a, b};
+    const sign = (sx, lines) => { const t = canvasT(512, 240, (x, w, h) => { x.fillStyle = '#ffb648'; x.fillRect(0, 0, w, h); x.fillStyle = '#2b1160'; x.fillRect(10, 10, w - 20, h - 20); x.textAlign = 'center'; x.textBaseline = 'middle'; lines.forEach(([txt, size, y, c]) => { x.font = '700 ' + size + 'px Impact,sans-serif'; x.fillStyle = c; x.fillText(txt, w / 2, y, w - 50); }); }); const q = new T.Mesh(new T.PlaneGeometry(.86, .403), new T.MeshBasicMaterial({map: t, toneMapped: false, color: 0xe0e0e0})); q.position.set(sx * 1.2, 2.2, -.3); q.rotation.y = -sx * .18; scene.add(q); return q; };
+    const plain = paint(false), signs = [sign(-1, [['HOOPS', 190, 126, '#fff3c4']]), sign(1, [['LAST 10 SECONDS', 74, 76, '#7fe9ff'], ['3 POINTS', 106, 166, '#fff3c4']])];
+    let was = null; side = (on) => { if (on === was) return; was = on; for (const q of signs) q.visible = on; m.material.map = m.material.emissiveMap = on ? plain : col; }; }
   const rampT = canvasT(512, 512, (x, w, h) => { x.fillStyle = '#ff7a2e'; x.fillRect(0, 0, w, h); for (let i = -1; i < 5; i++) { x.fillStyle = i % 2 ? '#ffb23e' : '#e2481f'; x.beginPath(); x.moveTo(0, i * 128 + 128); x.lineTo(w / 2, i * 128); x.lineTo(w, i * 128 + 128); x.lineTo(w, i * 128 + 192); x.lineTo(w / 2, i * 128 + 64); x.lineTo(0, i * 128 + 192); x.fill(); } x.fillStyle = 'rgba(40,8,30,.35)'; x.fillRect(0, 0, w, 26); });
   const rows = []; for (let k = 0; k <= 14; k++) { const z = -.45 + k * .1, q = hit(new T.Vector3(.25, 2.0, z), new T.Vector3(0, -1, 0)); if (q && q.y < 1.3) rows.push(q); }   // the ramp is curved: the print lies on it row by row
   if (rows.length > 3 && window.__col?.b) { const top = new T.Vector3(.25, 1.1, Math.max(__col.a.z, __col.b.z) + .012), foot = rows[0].clone(); for (const u of [.67, .33, 0]) rows.unshift(foot.clone().lerp(top, 1 - u)); }   // and it runs on up to the panel: no white strip between them
@@ -104,10 +109,11 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   ready_.visible = !over && cool <= 0; ready_.position.copy(START);
   const a = drag ? aim : keyAim, show = ready_.visible && (drag || charging || Math.abs(keyAim) > 0.02);
   aimLine.visible = show; aimLine.position.set(START.x, START.y + 0.12, START.z); aimLine.rotation.z = -a * 0.45; aimLine.scale.y = 0.3 + Math.min(1.4, power);
-  aimLine.material.color.set(Math.abs(power - 0.73) < 0.07 ? 0x7dff4d : power > 0.8 ? 0xff3b6b : 0x22e4ff);
+  aimLine.material.color.set(Math.abs(power - 0.73) < 0.07 ? 0x7dff4d : power > 1.02 ? 0xff3b6b : 0x22e4ff);
   const up = Math.max(0, Math.min(1, (1.3 - cam.aspect) / 0.8));
-  const fov = 30 + 11 * up; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }   // low and close: the ball is big, board and rim stand over it
-  cam.position.set(0, 1.72, 3.7); cam.lookAt(0, 1.88 - 0.12 * up, -0.3);
+  side(up < 0.5);
+  const fov = 24 + 17 * up; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }   // low and close: the ball is big, board and rim stand over it
+  cam.position.set(0, 1.15 + 0.57 * up, 3.5 + 0.2 * up); cam.lookAt(0, 1.95 - 0.19 * up, -0.3);
   r.render(scene, cam);
 });
 window.__game = {shoot, get score() { return score; }};

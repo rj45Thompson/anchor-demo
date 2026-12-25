@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>core/punch demo (2D)</title>
+<style>html,body{margin:0;height:100%;background:#12161d;color:#dfe8ee;font:14px system-ui,sans-serif;overflow:hidden;touch-action:none}canvas{display:block;width:100%;height:100%}#bar{position:fixed;left:10px;top:8px;text-shadow:0 1px 2px #000;line-height:1.6}a{color:#9fd0ff;cursor:pointer;border-bottom:1px dotted #9fd0ff;margin-right:12px}</style></head>
+<body><canvas id="c"></canvas><div id="bar"><b>core/punch</b> tap the box: <a data-p="0.25">jab</a><a data-p="0.6">punch</a><a data-p="1">finisher</a> <span id="info"></span><br><a href="demo3d.html">the 3D version</a></div>
+<script type="module">
+import {createPunch, weights} from './punch.js';
+import {createJuice, spring} from '../../kit/juice.js';
+const cv = document.getElementById('c'), g = cv.getContext('2d'), info = document.getElementById('info');
+const juice = createJuice(), squash = spring(220, 9), box = {x: 0, y: 0}, punch = createPunch({juice, seed: 7});
+let power = 0.6, hold = 0, clockHeld = 0, last = performance.now(), frame = 0, hits = 0, lastResult = null;
+for (const a of document.querySelectorAll('[data-p]')) a.onclick = (e) => { power = +a.dataset.p; hitIt(innerWidth / 2 + (Math.random() - 0.5) * 120, innerHeight / 2 + (Math.random() - 0.5) * 60); e.stopPropagation(); };
+function hitIt(x, y) { lastResult = punch({x, y, power, text: Math.round(8 + power * 40), target: squash, dir: {x: 1, y: -0.2}, frame}); hold = Math.max(hold, lastResult.stop); hits++; }
+cv.addEventListener('pointerdown', (e) => hitIt(e.clientX, e.clientY));
+function loop(now) {
+  const real = Math.min((now - last) / 1000, 0.05); last = now; frame++;
+  const frozen = hold > 0; if (frozen) hold -= real;                 // the hit-stop is applied HERE, to this page's own clock
+  const dt = frozen ? 0 : real; if (frozen) clockHeld += real;
+  const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio; g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  g.fillStyle = '#12161d'; g.fillRect(0, 0, innerWidth, innerHeight);
+  juice.update(real);   // effects keep running while the game is frozen, so the freeze reads as a freeze of the world and not of the screen
+  const s = squash.update(dt), sc = 1 - s * 0.012;
+  juice.begin(g);
+  g.save(); g.translate(innerWidth / 2, innerHeight / 2); g.scale(1 / sc, sc); g.fillStyle = frozen ? '#ffffff' : '#c9703a'; g.fillRect(-70, -70, 140, 140); g.restore();
+  juice.end(g);
+  info.textContent = `power ${power} | hits ${hits} | ${lastResult ? 'hit-stop returned ' + lastResult.stop.toFixed(3) + ' s, shake ' + lastResult.shake.toFixed(0) + ' px, buzz ' + (lastResult.vibrated ? 'sent' : (navigator.vibrate ? 'not sent' : 'no vibration here')) : 'tap the box'} | clock held for ${clockHeld.toFixed(2)} s in all`;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop); window.__ready = true; window.__hit = (p) => { power = p; hitIt(innerWidth / 2, innerHeight / 2); };
+</script></body></html>

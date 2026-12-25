@@ -91,6 +91,46 @@
    "gain": 0.75,
    "pitch": 0.04,
    "max": 2
+  },
+  "game_over": {
+   "files": [
+    "game_over-1.mp3",
+    "game_over-2.mp3",
+    "game_over-3.mp3"
+   ],
+   "gain": 0.8,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "boss_down": {
+   "files": [
+    "boss_down-1.mp3",
+    "boss_down-2.mp3",
+    "boss_down-3.mp3"
+   ],
+   "gain": 0.85,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "parry": {
+   "files": [
+    "parry-1.mp3",
+    "parry-2.mp3",
+    "parry-3.mp3"
+   ],
+   "gain": 0.65,
+   "pitch": 0.03,
+   "max": 2
+  },
+  "round_end": {
+   "files": [
+    "round_end-1.mp3",
+    "round_end-2.mp3",
+    "round_end-3.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.03,
+   "max": 2
   }
  },
  "trimDb": 0

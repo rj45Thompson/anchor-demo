@@ -18,7 +18,7 @@ const CSS = `
 .ldg-tip{min-height:1.4em;font-size:max(14px,2.6vmin);letter-spacing:.08em;text-transform:uppercase}
 .ldg-pct{font-size:max(44px,12vmin);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .ldg-bar{width:min(80vw,640px);height:max(18px,3.4vmin);border:max(3px,.5vmin) solid var(--ldg-color,#fff);box-sizing:border-box;position:relative;overflow:hidden}
-.ldg-plate{border:solid transparent;border-width:20px;border-image:var(--ldg-plate,none) 52 / 20px stretch;padding:2vmin 4vmin}
+.ldg-bar.ldg-plate{border-style:solid;border-color:transparent;border-width:var(--ldg-pw,12px);border-image-source:var(--ldg-plate,none);border-image-slice:var(--ldg-ps,52) fill;border-image-width:var(--ldg-pw,12px);border-image-repeat:stretch;padding:0;height:var(--ldg-bh,max(44px,7vmin))}
 .ldg-fill{height:100%;width:0;background:var(--ldg-fill,#e0a020);transition:width .25s linear}
 .ldg-work .ldg-fill::after{content:"";position:absolute;top:0;bottom:0;width:12%;left:-12%;background:var(--ldg-bg,#111);opacity:.45;animation:ldg-run 1.1s steps(8) infinite}
 @keyframes ldg-run{to{left:100%}}
@@ -35,6 +35,7 @@ export const Loading = {
     const s = root.style; if (look.font) s.setProperty('--ldg-font', look.font + ',system-ui,sans-serif'); if (look.color) s.setProperty('--ldg-color', look.color);
     if (look.bg) s.setProperty('--ldg-bg', look.bg); if (look.fill) s.setProperty('--ldg-fill', look.fill);
     if (look.plate) s.setProperty('--ldg-plate', 'url(' + look.plate + ')');
+    if (look.plateSlice) s.setProperty('--ldg-ps', look.plateSlice); if (look.plateWidth) s.setProperty('--ldg-pw', look.plateWidth); if (look.barHeight) s.setProperty('--ldg-bh', look.barHeight);
     const el = (cls, tag = 'div') => { const e = doc.createElement(tag); e.className = cls; return e; };
     const model = new LoadingModel(steps, { stallMs });
     const filmBox = el('ldg-film'), tip = el('ldg-tip'), pct = el('ldg-pct'), bar = el('ldg-bar' + (look.plate ? ' ldg-plate' : '')), fill = el('ldg-fill'), label = el('ldg-label'), err = el('ldg-err'), btn = el('ldg-btn', 'button');

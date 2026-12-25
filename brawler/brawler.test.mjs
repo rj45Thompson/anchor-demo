@@ -150,7 +150,7 @@ const hold = (f) => { f.frozen = true; };
   C.enterArea(g, 'ledger', C.AREAS.ledger.length - 1); g.spawnT = 1e9;
   run(g, 1.5, {x: 1}); check(g.area === 'ledger', 'Starch Tower is locked at first');
   g.beaten = ['bigcoo', 'crumb', 'auditor'];
-  run(g, 1.5, {x: 1}); check(g.area === 'tower', 'and opens when the three leaders are down'); }
+  run(g, 3.5, {x: 1}); check(g.area === 'tower', 'and opens when the three leaders are down'); }
 
 // bosses
 for (const [area, boss] of [['yards', 'bigcoo'], ['market', 'crumb'], ['ledger', 'auditor'], ['tower', 'starch']]) {

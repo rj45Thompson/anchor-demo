@@ -102,6 +102,11 @@ export const TARGET_AT = 360;   // seconds from the start of the run to the drop
 export const FLAK = {from: 208, perSec: [2, 8], nearChance: 0.0125, hit: [3, 6]};
 export const FALL_TIME = 11, LOST_TIME = 5;
 
+// The first two attacks teach the guns: slower, straighter, closer in before they break, fewer hits to bring down, and worse shots. From the third on, full strength.
+export const EASY = [
+  {speed: 0.7, hp: 0.5, aim: 0.3, weave: 0.25, breakAt: 105},
+  {speed: 0.84, hp: 0.7, aim: 0.6, weave: 0.6, breakAt: 130},
+];
 export const WAVES = [
   {t: 1, spawn: 1250, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
   {t: 55, kind: 'fw190', n: 3, az: 95, el: 6, call: 'Focke-Wulfs, {}. Son of a bitch'},
@@ -134,10 +139,10 @@ export function newBattle(seed = 1944) {
 
 const len3 = (v) => Math.hypot(v[0], v[1], v[2]);
 
-function launch(b, w, i) {
+function launch(b, w, i, easy = null) {
   const az = (w.az + (b.rnd() - 0.5) * 36) * D2R, el = (w.el + (b.rnd() - 0.5) * 16) * D2R;
   const d = dirOf(az, el), r = (w.spawn || ENEMY.spawn) + i * 260;
-  b.enemies.push({id: b.nextId++, kind: w.kind, hp: ENEMY.hp[w.kind], p: d.map((c) => c * r), v: d.map((c) => -c * ENEMY.speed),
+  b.enemies.push({id: b.nextId++, kind: w.kind, easy, hp: Math.round(ENEMY.hp[w.kind] * (easy?.hp ?? 1)), hp0: Math.round(ENEMY.hp[w.kind] * (easy?.hp ?? 1)), p: d.map((c) => c * r), v: d.map((c) => -c * ENEMY.speed * (easy?.speed ?? 1)),
     state: 'run', passes: 2 + (b.rnd() < 0.4 ? 1 : 0), aim: [(b.rnd() - 0.5) * 70, (b.rnd() - 0.5) * 50, (b.rnd() - 0.5) * 70], t: 0, firing: false, ph: b.rnd() * 7});
 }
 
@@ -160,7 +165,7 @@ export function stepBattle(b, dt) {
   }
   while (b.phase !== 'shot' && b.wave < WAVES.length && b.t >= WAVES[b.wave].t) {
     const w = WAVES[b.wave++];
-    for (let i = 0; i < w.n; i++) launch(b, w, i);
+    for (let i = 0; i < w.n; i++) launch(b, w, i, EASY[b.wave - 1]);
     // the call gives the clock the leader is really at
     ev.push({type: 'wave', call: waveCall(w, b.enemies[b.enemies.length - w.n].p)});
   }
@@ -179,15 +184,16 @@ export function stepBattle(b, dt) {
         const prey = e.prey !== undefined && e.prey !== null ? b.squad.ships.find((s) => s.id === e.prey) : null;
         if (prey && ((e.preyT -= dt) <= 0 || prey.state === 'gone')) e.prey = null;
         const to = (prey ? prey.pos : e.aim).map((c, k) => c - e.p[k]), l = len3(to) || 1;
-        for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * ENEMY.speed - e.v[k]) * Math.min(1, 1.6 * dt);
-        e.v[0] += Math.sin(e.t * 1.9 + e.ph) * 26 * dt; e.v[1] += Math.cos(e.t * 1.5 + e.ph) * 20 * dt;
+        for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * ENEMY.speed * (e.easy?.speed ?? 1) - e.v[k]) * Math.min(1, 1.6 * dt);
+        const wv = e.easy?.weave ?? 1;
+        e.v[0] += Math.sin(e.t * 1.9 + e.ph) * 26 * wv * dt; e.v[1] += Math.cos(e.t * 1.5 + e.ph) * 20 * wv * dt;
         if (b.phase === 'run' && prey) e.firing = l < 1300;
-        else if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; e.burst = (e.burst || 0) - dt; if (e.burst <= 0) { e.burst += BURST; if (b.hitRnd() < HIT_P) { b.damage += HIT_DMG * (0.6 + b.hitRnd() * 0.8); ev.push({type: 'hit'}); } } }
-        if (d < ENEMY.breakAt || l < 40) {
+        else if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; e.burst = (e.burst || 0) - dt; if (e.burst <= 0) { e.burst += BURST; if (b.hitRnd() < HIT_P * (e.easy?.aim ?? 1)) { b.damage += HIT_DMG * (0.6 + b.hitRnd() * 0.8); ev.push({type: 'hit'}); } } }
+        if (d < (e.easy?.breakAt ?? ENEMY.breakAt) || l < 40) {
           e.prey = null;
           e.state = 'away'; e.t = 0;
           const s = b.rnd() < 0.5 ? -1 : 1, out = [e.v[0] * 0.55 + s * 120, (e.p[1] < 0 ? -1 : 1) * 95, e.v[2] * 0.55], ol = len3(out);
-          e.out = out.map((c) => c / ol * ENEMY.speed * 1.12);
+          e.out = out.map((c) => c / ol * ENEMY.speed * (e.easy?.speed ?? 1) * 1.12);
           ev.push({type: 'pass', id: e.id});
         }
       } else {

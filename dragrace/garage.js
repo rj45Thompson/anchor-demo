@@ -21,14 +21,17 @@ CARS.sort((a, b) => a.price - b.price);   // the picker shows them cheapest firs
 
 // level prices, level 1 first; the shape of the effect of each level (applyUpgrades, nitrousOf)
 export const UPGRADES = {
-  tyres: { name: 'Tyres', prices: [1000, 2200, 4000], what: ['+12 % grip', '+25 % grip', '+40 % grip'], note: 'Launch without the wheelspin' },
-  weight: { name: 'Weight', prices: [1200, 2600, 4800], what: ['6 % lighter', '12 % lighter', '18 % lighter'], note: 'Stripped seats, thinner glass' },
+  tyres: { name: 'Tyres', prices: [1000, 2200, 4000], what: ['+12 % grip, lighter wheels', '+25 % grip, lighter wheels', '+40 % grip, lighter wheels'], note: 'Launch without the wheelspin; the wheels spin up quicker' },
+  weight: { name: 'Weight', prices: [1200, 2600, 4800], what: ['6 % lighter', '12 % lighter, flat floor', '18 % lighter, smooth panels'], note: 'Stripped seats, thinner glass; the last levels cut the air drag' },
   engine: { name: 'Engine', prices: [1800, 3800, 6500], what: ['+10 % torque', '+20 % torque', '+32 % torque'], note: 'Tune, intake, exhaust' },
-  turbo: { name: 'Turbo', prices: [3000, 6500], what: ['more top-end pull', 'much more top-end pull'], note: 'Needs Engine 1', needs: { engine: 1 } },
+  turbo: { name: 'Turbo', prices: [3000, 6500], what: ['+7 % torque on top of the engine', '+14 % torque on top of the engine'], note: 'Needs Engine 1', needs: { engine: 1 } },
   nitrous: { name: 'Nitrous', prices: [2000, 4500], what: ['a 2.5 s shot a run', 'a 4 s shot a run'], note: 'Once a run: X or the NOS button' },
 };
 export const UPGRADE_KEYS = Object.keys(UPGRADES);
-const TORQUE = [1, 1.1, 1.2, 1.32], GRIP = [1, 1.12, 1.25, 1.4], MASS = [1, 0.94, 0.88, 0.82], BOOST = [0, 0.2, 0.4];
+// 12-24 rebalanced so that EVERY level of every upgrade on both strip cars is worth at least 0.05 s of the quarter mile over the level before it (dragrace/garage_gain.test.mjs holds it):
+// before, the Muscle's tyres gave 0.03 s in all, its turbo's second level was slower than the first, the Hot Rod's turbo did nothing and its last weight level nothing.
+// Tyres also lighten the wheels (a rotating mass, 1.5 % a level), the last two weight levels also cut the air drag (flat floor, smooth panels), the turbo is a torque on top of the engine's
+const TORQUE = [1, 1.1, 1.2, 1.32], GRIP = [1, 1.12, 1.25, 1.4], MASS = [1, 0.94, 0.88, 0.82], TYREMASS = [1, 0.985, 0.97, 0.955], DRAGK = [1, 1, 0.95, 0.8], TURBOK = [1, 1.07, 1.14];
 export const NITROUS = { seconds: [0, 2.5, 4], torque: 1.45 };
 
 // what a run pays
@@ -113,20 +116,11 @@ export function applyPay(save, pay, won) {
 export function applyUpgrades(carJson, upg) {
   const c = structuredClone(carJson);
   if (!upg) return c;
-  c.engine.max_torque.value *= TORQUE[upg.engine || 0];
-  const boost = BOOST[upg.turbo || 0];
-  if (boost > 0) {   // the turbo pulls harder the higher the revs: the curve's keys weighted from nothing at idle to the full boost at 6000 rpm
-    const m = /Keys=\(([\s\S]*)\)\)/.exec(c.engine.torque_curve.t3d);
-    if (!m) throw new Error('garage: the torque curve has no keys');
-    const lo = c.engine.torque_curve.range[0], hi = Math.min(6000, c.engine.max_rpm.value * 6 / 7);
-    c.engine.torque_curve.t3d = c.engine.torque_curve.t3d.replace(/\(Time=([\d.]+),Value=([\d.]+)\)/g, (all, t, v) => {
-      const w = Math.max(0, Math.min(1, (+t - lo) / (hi - lo)));
-      return '(Time=' + t + ',Value=' + (+v * (1 + boost * w)).toFixed(6) + ')';
-    });
-  }
+  c.engine.max_torque.value *= TORQUE[upg.engine || 0] * TURBOK[upg.turbo || 0];
   for (const w of c.wheels) w.setup.friction_force_multiplier.value *= GRIP[upg.tyres || 0];   // the paddle tyre; the clutch tyre's own peak reads upgrades.grip (chaos_vehicle.js gripScale)
   c.upgrades = { grip: GRIP[upg.tyres || 0] };
-  c.movement.mass.value *= MASS[upg.weight || 0];
+  c.movement.mass.value *= MASS[upg.weight || 0] * TYREMASS[upg.tyres || 0];
+  c.movement.drag_coefficient.value *= DRAGK[upg.weight || 0];
   return c;
 }
 export const nitrousOf = (upg) => ({ level: (upg && upg.nitrous) || 0, seconds: NITROUS.seconds[(upg && upg.nitrous) || 0], torque: NITROUS.torque });

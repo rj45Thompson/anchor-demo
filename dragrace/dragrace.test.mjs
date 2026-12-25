@@ -102,13 +102,13 @@ const back = G.loadSave(JSON.stringify(sv));
   check('garage: a save that owns or selected a removed car falls back to the free car, no error', back2.car === G.FREE_CAR && !!back2.owned[G.FREE_CAR] && !back2.owned.tripo_muscle_red && !back2.owned.rolls_royce_ghost_2014 && back2.cash === 500); }
 check('garage: a save survives storage; a damaged one is a fresh save', JSON.stringify(back) === JSON.stringify(sv) && G.loadSave('{nope').cash === 0 && G.loadSave(null).car === G.FREE_CAR && G.loadSave('{"v":1,"cash":5,"owned":{},"car":"x"}').car === G.FREE_CAR);
 const base = JSON.parse(read('houseofcars/data/sim_cars/' + G.FREE_CAR + '.json')), up = G.applyUpgrades(base, { tyres: 3, weight: 3, engine: 3, turbo: 2, nitrous: 0 });
-check('garage: upgrades change the sim file on a copy: torque up, mass down, grip up, turbo curve up at 6000 rpm; the original untouched',
+check('garage: upgrades change the sim file on a copy: torque up, mass down, grip up, less air drag; the original untouched',
   up.engine.max_torque.value > base.engine.max_torque.value * 1.3 && up.movement.mass.value < base.movement.mass.value * 0.85 && up.upgrades.grip > 1.3 && up !== base
-  && up.engine.torque_curve.t3d !== base.engine.torque_curve.t3d && base.upgrades === undefined && (() => { const v = (c) => [...c.engine.torque_curve.t3d.matchAll(/Value=([0-9.]+)/g)].reduce((a, m) => a + +m[1], 0); return v(up) > v(base); })());
+  && base.upgrades === undefined && up.movement.drag_coefficient.value < base.movement.drag_coefficient.value && base.movement.drag_coefficient.value === JSON.parse(read('houseofcars/data/sim_cars/' + G.FREE_CAR + '.json')).movement.drag_coefficient.value);
 if (!process.env.NO_SIM) {
   const { et } = await import(pathToFileURL(join(root, 'dragrace/garage_balance.mjs')));
   const t0 = et(G.FREE_CAR, G.emptyUpg()).quarter_s, t1 = et(G.FREE_CAR, { ...G.emptyUpg(), engine: 3 }).quarter_s, t2 = et(G.FREE_CAR, { ...G.emptyUpg(), tyres: 3 }).quarter_s, t3 = et(G.FREE_CAR, { tyres: 3, weight: 3, engine: 3, turbo: 2, nitrous: 0 }).quarter_s;
-  check('garage: in the sim, engine and tyres each cut the quarter mile and all of them together cut over a second (' + [t0, t1, t2, t3].map((x) => x.toFixed(2)).join(' ') + ')', Math.abs(t0 - G.CARS[0].et) < 0.05 && t1 < t0 - 0.2 && t2 < t0 - 0.03 && t3 < t0 - 1);   // tyres help an all-wheel-drive Muscle little
+  check('garage: in the sim, engine and tyres each cut the quarter mile and all of them together cut over a second (' + [t0, t1, t2, t3].map((x) => x.toFixed(2)).join(' ') + ')', Math.abs(t0 - G.CARS[0].et) < 0.05 && t1 < t0 - 0.2 && t2 < t0 - 0.05 && t3 < t0 - 1);   // tyres: lighter wheels now count too
 }
 const { failWords } = await import(pathToFileURL(join(root, 'dragrace/strip.js')));
 check('strip: a car file that did not download says so plainly; anything else says the strip did not start', failWords(new Error('data/meshes/a.glb: HTTP 404')).title === 'The car did not download' && failWords(new TypeError('Failed to fetch')).title === 'The car did not download' && failWords(new Error('boom')).title === 'The drag strip did not start');
