@@ -10,7 +10,7 @@ export { CellMath } from './rules/CellMath.js';
 export { PlacementResult, PlacementRules } from './rules/PlacementRules.js';
 export { PathResult, PathRules } from './rules/PathRules.js';
 export { EnclosureRules, Territory } from './rules/EnclosureRules.js';
-export { findWallGap } from './rules/WallGap.js';
+export { findWallGap, wallHoles, holeSpot } from './rules/WallGap.js';
 export { GameRules, BombRules, ItemKind, ItemNames, RoundKind, RoundSpec, RoundTable } from './rules/GameRules.js';
 export { GameType, Battlefield, Difficulty, GameOptions, Campaign } from './rules/Campaign.js';
 export { MapCheck } from './rules/MapCheck.js';
