@@ -255,3 +255,6 @@ export class Sound {
 }
 Sound.all = new Set();
 if (globalThis.addEventListener) addEventListener('storage', () => Sound.all.forEach((s) => s._level()));
+
+// 12-25: the shared switch (audio/mute.js) announces every change on the window; every Sound re-levels itself, so the speaker button / M key / any game's toggle reach the sound that is already playing
+if (typeof addEventListener === 'function') addEventListener('au-mute', () => Sound.all.forEach((s) => s._level()));
