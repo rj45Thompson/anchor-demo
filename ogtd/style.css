@@ -219,3 +219,4 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 .perkcard { min-height: 188px; }
 .perkcard .perkimg { width: 104px; height: 104px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
 .perkcard .perkimg:not([src]) { visibility: hidden; }
+.wbanner.hintbar { animation-duration: 8s; }

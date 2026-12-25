@@ -13,7 +13,8 @@ export const TUNE = {
   // Seconds a wave may keep spawning/walking before the next one starts anyway (the previous keeps coming).
   pressBase: 40, pressDrop: 0.4, pressMin: 24,
   // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
-  firstBreak: 10, guideBreak: 26, softOpen: 0.55, bigBreak: 9, breaks: [4, 4, 3, 3],
+  // guided game (opts.guide): waves 3-8 scaled so no wave of 1-9 is more than ~1.6x the one before (tests/guide.test.mjs GD-12)
+  firstBreak: 10, guideBreak: 26, softOpen: 0.55, guideRamp: 0.009, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
   // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
   seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
   capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)
@@ -75,12 +76,12 @@ export function kindsOf(n, rank = rankOf(n), short = false) {
 // info = sim.waveInfo(g, n) (hp already has the difficulty in it, bounty is per creep). Returns { queue, gap, kinds }.
 // opts.short (the ?short=1 game): five small waves, wave 4 brings one elite pack, and a wave is poured out in about 5 s.
 export function planWave(info, n, players, opts = {}) {
-  const sm = seatMul(players, n), H = heat(n) * sm.hp, S = speedMul(n);
+  const sm = seatMul(players, n), H = heat(n) * sm.hp * (opts.soft && n > 8 ? 1 + TUNE.guideRamp * (n - 8) : 1), S = speedMul(n);
   const rank = opts.short ? (n === 4 ? 'elite' : 'wave') : rankOf(n), kinds = kindsOf(n, rank, !!opts.short).filter((k) => !k.includes('boss') && !k.startsWith('elite'));
   const baseHp = info.hp, pool = info.bounty * 30 * sm.bounty;              // gold a wave pays, as it always did, split by hp share
   const groups = [];
   const ramp = Math.min(1, TUNE.rampStart + (1 - TUNE.rampStart) * Math.max(0, n - 2) / TUNE.rampWaves);
-  const count = (t, k, share, kind) => Math.max(1, Math.round(t.n * share * sm.count * (rank === 'wave' ? 1 : 0.7) * 1.15 / k * (kind === 'grunt' ? 1 : ramp) * (opts.short ? 0.5 : 1)));
+  const count = (t, k, share, kind) => Math.max(1, Math.round(t.n * share * sm.count * (rank === 'wave' ? 1 : 0.7) * 1.15 / k * (kind === 'grunt' ? 1 : ramp) * (opts.short ? 0.5 : 1) * (opts.soft && TUNE.softCurve[n] ? TUNE.softCurve[n] : 1)));
   const bulky = info.ability === 'bulky';
   for (const kind of kinds) {
     const t = TYPES[kind];

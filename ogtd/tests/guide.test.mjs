@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
+import { planWave } from '../rules/threat.js';
+import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
 import { multiplier } from '../rules/elements.js';
 import { existsSync, readFileSync } from 'node:fs';
@@ -112,7 +114,7 @@ test('GD-10 gentler start: waves 1 and 2 are smaller in the guided game (and onl
   const count = (g, n) => { g.wave = n - 1; g.timer = 0.01; g.phase = 'break'; for (let i = 0; i < 100 && !g.live[n]; i++) S.step(g); return g.live[n].queue.length; };
   assert.ok(count(guide({ waves: 24 }), 1) < count(S.newGame({ seed: 3, waves: 24 }), 1), 'wave 1 smaller');
   assert.ok(count(guide({ waves: 24 }), 2) < count(S.newGame({ seed: 3, waves: 24 }), 2), 'wave 2 smaller');
-  assert.ok(count(guide({ waves: 24 }), 3) === count(S.newGame({ seed: 3, waves: 24 }), 3), 'wave 3 is the normal wave');
+  assert.ok(count(guide({ waves: 24 }), 9) === count(S.newGame({ seed: 3, waves: 24 }), 9), 'wave 9 has the normal number of enemies');
   assert.ok(guide().timer > S.newGame({ seed: 3 }).timer, 'a longer first break');
 });
 test('GD-11 every upgrade card has a picture from a model that is in the repo, and a word under it', () => {
@@ -123,4 +125,60 @@ test('GD-11 every upgrade card has a picture from a model that is in the repo, a
     assert.ok(existsSync(new URL(`../assets/models/${m[1]}.glb`, import.meta.url)), `${m[1]}.glb exists`);
     assert.ok(p.name && p.text);
   }
+});
+
+// strength of a wave = number x health x speed = total health x average speed
+function curve(n) {
+  const g = guide({ waves: 24, seed: 1 }), rows = []; let prev = null;
+  for (let w = 1; w <= n; w++) {
+    const q = planWave(S.waveInfo(g, w), w, 1, { soft: true }).queue, count = q.length, hp = q.reduce((a, x) => a + x.hp, 0), spd = q.reduce((a, x) => a + x.spd, 0) / count, strength = Math.round(hp * spd);
+    rows.push({ wave: w, count, hp, speed: +spd.toFixed(2), strength, ratio: prev ? +(strength / prev).toFixed(2) : null }); prev = strength;
+  }
+  return rows;
+}
+test('GD-12 the first waves climb smoothly: no wave of 1-9 is more than 1.6x the strength of the one before (number x health x speed)', (t) => {
+  const rows = curve(10); t.diagnostic('wave count hp speed strength ratio\n' + rows.map((r) => [r.wave, r.count, r.hp, r.speed, r.strength, r.ratio].join('\t')).join('\n'));
+  for (const r of rows.filter((x) => x.wave >= 2 && x.wave <= 9)) assert.ok(r.ratio <= 1.6, `wave ${r.wave}: ${r.ratio}x the one before`);
+  for (const r of rows.filter((x) => x.wave >= 2 && x.wave <= 9)) assert.ok(r.ratio >= 1.2, `wave ${r.wave}: climbs, ${r.ratio}`);
+  assert.ok(rows[2].count <= 15, 'wave 3 is not a crowd of 39');
+});
+test('GD-13 an undefended wave 1 costs a small, bounded number of lives (one enemy, one leak, one price): nobody loses the game by forgetting to build', () => {
+  const g = guide({ waves: 24, seed: 5 }); g.timer = 0.01; let leaks = 0, lives0 = g.lives, spawned = 0;
+  for (let i = 0; i < 30 * 200 && g.wave < 2; i++) { S.step(g); for (const e of g.events) if (e.e === 'leak') leaks++; g.events.length = 0; }
+  spawned = g.nextId - 1; const lost = lives0 - g.lives;
+  assert.ok(lost >= 1 && lost <= 8, `lost ${lost} lives in wave 1`); assert.equal(leaks, lost, 'each leak costs 1 life and happens once'); assert.ok(leaks <= spawned, 'an enemy leaks at most once');
+  // and two undefended waves are a lesson, not the end
+  const h = guide({ waves: 24, seed: 5 }); h.timer = 0.01; for (let i = 0; i < 30 * 300 && h.wave < 3; i++) { S.step(h); h.events.length = 0; }
+  assert.ok(h.lives >= 30 && h.phase !== 'lost', `after two undefended waves: ${h.lives} lives`);
+  // the old game (no guide) still loops a leaker round the road
+  const o = S.newGame({ seed: 5, waves: 24 }); o.timer = 0.01; for (let i = 0; i < 30 * 200 && o.wave < 2; i++) { S.step(o); o.events.length = 0; }
+  assert.ok(o.lives < g.lives, 'unchanged outside the guided game');
+});
+test('GD-14 what a leak costs: small 1, sturdy 2, elite 5, boss 12, guardian 3; and it is spent', () => {
+  assert.equal(leakCost({ type: 'grunt' }), 1); assert.equal(leakCost({ type: 'runner' }), 1); assert.equal(leakCost({ type: 'flyer' }), 1);
+  assert.equal(leakCost({ type: 'brute' }), 2); assert.equal(leakCost({ type: 'medic' }), 2);
+  assert.equal(leakCost({ type: 'brute', rank: 'elite' }), 5); assert.equal(leakCost({ type: 'bossBrute', rank: 'boss' }), 12); assert.equal(leakCost({ kind: 'boss' }), 12);
+  assert.equal(leakCost({ kind: 'guardian' }), 3); assert.ok(leakCost({ type: 'grunt', ability: 'bulky', rank: 'boss' }) <= 15);
+  const g = guide(); const c = S.spawnCreep(g, { wave: 1, armor: 'composite', hp: 9999, type: 'brute', rank: 'elite', spd: 3 }); g.phase = 'wave'; g.live[1] = { left: 0, info: S.waveInfo(g, 1) };
+  for (let i = 0; i < 3000 && !c.gone; i++) S.step(g);
+  assert.equal(50 - g.lives, 5); assert.ok(c.gone && c.hp === 0, 'spent at the castle');
+  for (let i = 0; i < 600; i++) S.step(g); assert.equal(50 - g.lives, 5, 'it does not come round again');
+});
+test('GD-15 after the first leak, once per game: a hint with a free square near the road (guided game only)', () => {
+  const g = guide({ waves: 24 }); g.phase = 'wave'; g.live[1] = { left: 0, info: S.waveInfo(g, 1) };
+  S.spawnCreep(g, { wave: 1, armor: 'composite', hp: 99999, type: 'runner', spd: 3 }); S.spawnCreep(g, { wave: 1, armor: 'composite', hp: 99999, type: 'runner', spd: 3.2 });
+  let hints = [], leaks = 0;
+  for (let i = 0; i < 3000 && leaks < 2; i++) { S.step(g); for (const e of g.events) { if (e.e === 'hint') hints.push(e); if (e.e === 'leak') leaks++; } g.events.length = 0; }
+  assert.equal(leaks, 2); assert.equal(hints.length, 1, 'one hint for two leaks');
+  const h = hints[0]; assert.ok(!S.canPlace(g, h.cx, h.cy), 'a free square (canPlace says nothing against it)');
+  const b = g.board, x = (h.cx + 0.5) * b.tile, y = (h.cy + 0.5) * b.tile; let near = 1e9;
+  for (const l of b.legs) for (let d = 0; d < l.len; d += 20) { const k = d / l.len; near = Math.min(near, Math.hypot(l.ax + (l.bx - l.ax) * k - x, l.ay + (l.by - l.ay) * k - y)); }
+  assert.ok(near < 480, `${near} units from the road`);
+  // not in the old game
+  const o = S.newGame({ seed: 3, waves: 24 }); o.phase = 'wave'; o.live[1] = { left: 0, info: S.waveInfo(o, 1) }; S.spawnCreep(o, { wave: 1, armor: 'composite', hp: 99999, type: 'runner', spd: 3 });
+  let oh = 0; for (let i = 0; i < 3000; i++) { S.step(o); for (const e of o.events) if (e.e === 'hint') oh++; o.events.length = 0; } assert.equal(oh, 0);
+  // a game with a tower at the best spot does not point at the tower
+  const t = S.newGame({ guide: true, waves: 24, seed: 4 }); S.command(t, { c: 'build', type: 'ARCHER', cx: h.cx, cy: h.cy });
+  t.phase = 'wave'; t.live[1] = { left: 0, info: S.waveInfo(t, 1) }; S.spawnCreep(t, { wave: 1, armor: 'composite', hp: 99999, type: 'runner', spd: 3 }); let th = null;
+  for (let i = 0; i < 3000 && !th; i++) { S.step(t); th = t.events.find((e) => e.e === 'hint'); t.events.length = 0; } if (th) assert.ok(Math.abs(th.cx - h.cx) > 1 || Math.abs(th.cy - h.cy) > 1);
 });

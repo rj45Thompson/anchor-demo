@@ -7,7 +7,7 @@ import { classicBoard, pointAt } from './board.js';
 import { mazeBoard, mazeInit, mazeMoveCreep, mazePlace, mazeRemove, mazeCheck, mazeFlies } from './maze.js';
 import { SPECIALS, DEFAULT_MODE, AREAS } from './specials.js';
 import { planWave, pressure, breakFor, TUNE } from './threat.js';
-import { newPerks, perkMul, offerPerks, advise, PERKS } from './guide.js';
+import { newPerks, perkMul, offerPerks, advise, PERKS, leakCost, hintSpot } from './guide.js';
 
 export const HZ = 30, DT = 1 / HZ;
 export const TOWER = Object.fromEntries(TOWERS.map((t) => [t.id, t]));
@@ -223,11 +223,14 @@ function leak(g, c) {
   }
   let cost = c.kind === 'guardian' || c.kind === 'boss' || c.rank === 'boss' ? 3 : c.rank === 'elite' ? 2 : 1;
   if (c.ability === 'bulky') cost *= 2;
+  if (g.opts.guide) cost = leakCost(c);
   g.lives = Math.max(0, g.lives - cost);
   if (c.kind !== 'guardian' && g.live[c.wave] && !g.interest.leaked.includes(c.wave)) g.interest.leaked.push(c.wave);
   g.events.push({ e: 'leak', lives: g.lives, cost, type: c.type, rank: c.rank, x: c.x, y: c.y });
-  placeAtStart(g, c);
-  c.loopUntil = g.t + 10; c.hist = [];
+  if (g.opts.guide) {                  // spent at the castle: one leak, one price (the old game sent it round the road again, so one enemy could cost many lives)
+    c.hp = 0; c.gone = true;
+    if (!g.hinted && g.lives > 0) { g.hinted = true; const sp = hintSpot(g, canPlace); if (sp) g.events.push({ e: 'hint', ...sp }); }   // once per game: where to build
+  } else { placeAtStart(g, c); c.loopUntil = g.t + 10; c.hist = []; }
   if (g.lives <= 0 && g.phase !== 'lost') { g.phase = 'lost'; g.events.push({ e: 'lost' }); }
 }
 

@@ -648,6 +648,7 @@ export class View {
     if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
+    if (ev.e === 'hint') this.leakHint(ev);
     if (ev.e === 'bossWarn') { this.bossWarn(ev); if (snd.bossWarn && (lastBossWarn.n !== ev.n || now - lastBossWarn.t > 2000)) { lastBossWarn = { n: ev.n, t: now }; snd.bossWarn(ev); } }     // one sound even when two lanes draw it
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
@@ -758,6 +759,18 @@ export class View {
     host.append(f); setTimeout(() => f.remove(), 900);
     const name = ev.type && TYPES[ev.type] ? TYPES[ev.type].name : (BOSSES.find((b) => b.id === ev.type) || {}).name || 'An enemy';
     if (this.b) this.fx.push({ k: 'text', x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, s: name + ' got through!', c: '#ffd0c0', t: performance.now(), life: 1800 });
+  }
+
+  // After the first leak of a game (guided game only): one hint, a strip of words and a pulsing ring with an arrow on a free square that covers the road's last stretch.
+  // Neither takes a tap: the strip is pointer-events none and the ring is drawn on the overlay. The ring goes when a tower stands there or after 25 s.
+  leakHint(ev) {
+    const b = this.b, host = this.canvas.parentElement; if (!b || !host) return;
+    this.hintSpot = { cx: ev.cx, cy: ev.cy, x: (ev.cx + 0.5) * b.tile, y: (ev.cy + 0.5) * b.tile, until: performance.now() + 25000 };
+    const el = document.createElement('div'); el.className = 'wbanner hintbar' + (host === document.body ? '' : ' inpane');
+    el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
+    el.innerHTML = '<div class="plate"><b class="wn">It got through</b><span class="wt">Build on the ring</span></div>';
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 8000);
   }
 
   // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
@@ -921,8 +934,19 @@ export class View {
       x.strokeStyle = stroke; x.lineWidth = 2; x.stroke();
     };
     if (ui.overlay) ui.overlay(x, { ring, quad });
-    this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !!this.firstSpot(g);
-    if (!g.towers.length && g.phase !== 'lost' && g.wave <= 1) { const sp = this.firstSpot(g); if (sp) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 320); x.globalAlpha = 0.45 + 0.4 * p; ring(sp[0], sp[1], 62 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(sp[0], sp[1], 40, '#ffd34d', '#ffd34d44', 2); x.globalAlpha = 1; } }
+    this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot && !!this.firstSpot(g);
+    if (!g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot) { const sp = this.firstSpot(g); if (sp) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 320); x.globalAlpha = 0.45 + 0.4 * p; ring(sp[0], sp[1], 62 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(sp[0], sp[1], 40, '#ffd34d', '#ffd34d44', 2); x.globalAlpha = 1; } }
+    const hs = this.hintSpot;
+    if (hs) {
+      if (performance.now() > hs.until || g.towers.some((t) => Math.abs(t.x - hs.x) < 80 && Math.abs(t.y - hs.y) < 80)) this.hintSpot = null;
+      if (this.hintSpot) {
+        const p = 0.5 + 0.5 * Math.sin(performance.now() / 280); x.globalAlpha = 0.5 + 0.4 * p;
+        ring(hs.x, hs.y, 60 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(hs.x, hs.y, 38, '#ffd34d', '#ffd34d55', 2);
+        const [sx, sy] = this.screen(hs.x, hs.y), bob = Math.sin(performance.now() / 220) * 4, ay = sy - 46 + bob;     // an arrow above the ring, pointing down at it
+        x.beginPath(); x.moveTo(sx, ay + 14); x.lineTo(sx - 11, ay - 6); x.lineTo(sx + 11, ay - 6); x.closePath(); x.fillStyle = '#ffd34d'; x.fill(); x.strokeStyle = '#3a2508'; x.lineWidth = 2; x.stroke();
+        x.globalAlpha = 1;
+      }
+    }
     for (const a of g.areas) if (a.kind === 'pool' || a.kind === 'tornado' || a.kind === 'burn') ring(a.x, a.y, a.r, EL_COLOR[a.el] + 'aa', EL_COLOR[a.el] + '33', 1.5);
     // tier pips and support marks
     x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -1000,6 +1024,7 @@ export class View {
   }
 
   reset() {
+    this.hintSpot = null;
     if (this.stroller) { this.scene.remove(this.stroller.e.obj); this.stroller = null; }
     for (const m of [this.towers, this.creeps]) { for (const e of m.values()) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); } m.clear(); }
     for (const o of this.shots.values()) this.scene.remove(o);

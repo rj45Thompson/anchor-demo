@@ -25,6 +25,31 @@ export function offerPerks(g, rand) {
   return [a, b].filter(Boolean).map((p) => p.id);
 }
 
+// What a creep that gets through costs in the guided game, and it is spent (it does not run the road again): a small one 1 life, a sturdy one 2,
+// an elite 5, a boss 12, an element guardian 3. A beginner who forgets to build loses a few lives per wave, not the game.
+const STURDY = new Set(['brute', 'warden', 'medic', 'splitter']);
+export function leakCost(c) {
+  let cost = c.kind === 'guardian' ? 3 : c.kind === 'boss' || c.rank === 'boss' ? 12 : c.rank === 'elite' ? 5 : STURDY.has(c.type) ? 2 : 1;
+  if (c.ability === 'bulky') cost *= 2;
+  return Math.min(15, cost);
+}
+// One free square near the path where a tower would have stopped what just got through: the one that covers most of the last stretch of the road,
+// not touching a tower already there. canPlace(g, cx, cy) is the rules' own check (falsy = free).
+export function hintSpot(g, canPlace) {
+  const b = g.board; if (b.kind !== 'classic') return null;
+  const pts = []; let acc = 0; const total = b.legs.reduce((a, l) => a + l.len, 0);
+  for (const l of b.legs) { for (let d = 0; d < l.len; d += 40) { if (acc + d >= total * 0.5) { const k = d / l.len; pts.push([l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k]); } } acc += l.len; }
+  let best = null, bn = -1;
+  for (let cx = 0; cx < b.cols; cx++) for (let cy = 0; cy < b.rows; cy++) {
+    if (canPlace(g, cx, cy)) continue;
+    const x = (cx + 0.5) * b.tile, y = (cy + 0.5) * b.tile;
+    if (g.towers.some((t) => Math.abs(t.x - x) < b.tile * 1.5 && Math.abs(t.y - y) < b.tile * 1.5)) continue;
+    let n = 0; for (const [px, py] of pts) if ((px - x) ** 2 + (py - y) ** 2 < 480 * 480) n++;
+    if (n > bn) { bn = n; best = { cx, cy }; }
+  }
+  return best;
+}
+
 // Which tower deals with a kind, in words a newcomer knows.
 const COUNTER = {
   grunt:    ['Watchtower', 'plain walkers: anything works'],
