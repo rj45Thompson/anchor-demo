@@ -7,7 +7,7 @@ window.Deep = (() => {
   if (!D.on) return D;
   const CITY = {src: 'art/deep-city.webp', w: 1480, h: 1300, slide: .8}, WHALE = {src: 'art/deep-whale.webp'}, TITLE = {src: 'art/deep-title.webp'};
   let fade = 0, last = 0, dimmed = false, lit = 0;   // lit: how much of the title's full light shows
-  const cover = document.querySelector('#cover'), veil = 'radial-gradient(ellipse 58% 62% at 50% 50%,#02030ad0 0%,#02030ab0 45%,#02030a00 100%)';   // on the title it is dark only behind the words
+  const cover = document.querySelector('#cover'), veil = 'radial-gradient(ellipse 58% 62% at 50% 50%,#02030ad0 0%,#02030ac4 60%,#02030a00 100%)';   // on the title it is dark only behind the words
   // Fetched beside the game's own files at low priority; a failed load is tried again (after .5, 1, 2, 4, then every 8 seconds) until it is there.
   const load = (l, n = 0) => { const im = new Image(); im.fetchPriority = 'low'; im.src = l.src + (n ? '?again=' + n : ''); im.decode().then(() => window.createImageBitmap ? createImageBitmap(im) : im).then((b) => { l.im = b; }).catch(() => setTimeout(load, Math.min(8000, 500 * 2 ** n), l, n + 1)); };
   load(TITLE); load(CITY); load(WHALE);
@@ -20,7 +20,7 @@ window.Deep = (() => {
     if (!menu && !lit) TITLE.im = null;   // the title comes only once
     if (!dimmed && fade > 0) { dimmed = true; for (const z of ZONES) z.grid = z.grid.slice(0, 7) + '33'; }   // the grid a little fainter once there is something to see under it
     if (!last) last = now; if (CITY.im) fade = Math.min(1, fade + step / 700); last = now; D.full = fade >= 1 || lit >= 1;
-    const t = now / 1000, x = cx * CITY.slide + Math.sin(t * .11) * (5 + 35 * lit), y = cy * CITY.slide + Math.cos(t * .083) * 5; gx = x; gy = y;
+    const t = now / 1000, x = cx * CITY.slide + Math.sin(t * .11) * (5 + 7 * lit) - 20 * lit, y = cy * CITY.slide + Math.cos(t * .083) * 5; gx = x; gy = y;
     if (CITY.im && lit < 1) { g.globalAlpha = fade; g.drawImage(CITY.im, x - CITY.w / 2, y - CITY.h / 2, CITY.w, CITY.h); }
     if (lit) { g.globalAlpha = lit * lit * (3 - 2 * lit); g.drawImage(TITLE.im, x - CITY.w / 2, y - CITY.h / 2, CITY.w, CITY.h); }
     g.globalAlpha = fade * .94;

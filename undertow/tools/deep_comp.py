@@ -26,7 +26,7 @@ def main():
     c[...,1]=np.minimum(c[...,1],c[...,0]*.85)                                                                    # never towards cyan
     E_=float(os.environ.get('EXP','.30'));c=np.maximum(0,c*E_-np.array([.0036,.0022,.0062]))+np.array([.0004,.0002,.0012]);c=c/(1+c*1.2);s=np.clip(c,0,1)**(1/2.2);pk=s.max(-1,keepdims=True);K,T=.20,float(os.environ.get('TOP','.30'));s=s*np.where(pk>K,(K+(T-K)*(1-np.exp(-(pk-K)/(T-K))))/np.maximum(pk,1e-6),1)
     win=np.clip((ni.gaussian_filter(a.max(-1),.8*k)-.35)/.5,0,1)*np.clip((r-.70)/.45,0,1);hot=a.max(-1);box=lambda x0,x1,y0,y1,q=12:np.clip((x-x0)/q,0,1)*np.clip((x1-x)/q,0,1)*np.clip((y-y0)/q,0,1)*np.clip((y1-y)/q,0,1)
-    sg=np.clip((ni.gaussian_filter(hot,.5*k)-1.6)/1.6,0,1)*np.maximum(box(-440,-355,-105,110),box(-285,-115,-390,-285))                          # the signs OPERA and CLUB
+    sg=np.clip((ni.gaussian_filter(hot,.5*k)-1.6)/1.6,0,1)*np.maximum(box(-485,-385,-90,135),box(-285,-115,-390,-285))                          # the signs OPERA and CLUB
     ln=np.clip((ni.gaussian_filter(hot,.5*k)-.25)/.35,0,1)*box(-540,620,-20,290,30)                                                             # the lines of the bridge
     dark=np.clip((1.22-r)/.42,0,1);band=np.clip((abs(y)-430)/110,0,1)                                                                           # the skyline band above and below the play
     s=s*(1+.48*win-.60*dark+dark*(.42*sg+.21*ln*(1-sg))+band*(.12+.40*np.clip((hot-.35)/.5,0,1)))[...,None]                                  # the lit windows brighter far out, everything at half light where the play is, full light only near the edges
