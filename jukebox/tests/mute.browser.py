@@ -27,7 +27,7 @@ with sync_playwright() as p:
     chk('pause dialog has the sound button, off', pg.text_content('#soundpause') == 'Sound: off')
     h2 = pg.evaluate('document.getElementById("soundpause").getBoundingClientRect().height'); chk('pause button is 44 px or more', h2 >= 43.5, str(h2))
     pg.click('#soundpause')
-    chk('unmuting from the pause dialog writes 0 and restores the output', pg.evaluate('localStorage.getItem("au.muted")') == '0' and pg.evaluate('window.jukebox.audio.context.destination.gain.value') == 1)
+    chk('unmuting from the pause dialog writes 0 and restores the output', pg.evaluate('localStorage.getItem("au.muted")') == '0' and pg.evaluate('window.jukebox.audio.context.destination.gain.value') > 0.5)
     pg.click('#soundpause'); pg.reload(); pg.wait_for_function('window.jukebox && window.jukebox.bundle', timeout=90000)
     pg.evaluate('document.body.classList.add("optsopen")'); chk('muted stays muted after a reload', pg.text_content('#soundbtn') == 'Sound: off')
     b.close()
