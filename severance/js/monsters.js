@@ -392,12 +392,19 @@ export class MonsterView {
   }
 
   // after the take has posed it: move the whole body so no part is in a wall, then so no part is in the lens
+  liftFloor() {
+    const p = V(); let low = 1e9;
+    this.root.updateMatrixWorld(true);
+    for (const k of HOLD) { const b = this.b[k]; if (!b || this.cutBones.includes(b)) continue; b.getWorldPosition(p); if (p.y < low) low = p.y; }
+    if (low < 0.03) this.root.position.y += 0.03 - low;
+  }
+
   keepClear(camera, mon) {
     const world = this.fx.world, p = V();
     // where nobody can see a change, do not pay for it: a sleeper at rest is settled once; far ones are checked every third frame (staggered); behind the lens, not at all
     this.fc = (this.fc || 0) + 1;
     const cx = camera.position.x - this.root.position.x, cz = camera.position.z - this.root.position.z, far = Math.hypot(cx, cz);
-    if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 25 && !this.def.armoured) return;
+    if (mon && mon.state === 'asleep' && !this.lookK && this.fc > 25 && !this.def.armoured) { this.liftFloor(); return; }   // walls and lens are settled; a twitch or the breathing can still dip a hand or foot into the floor
     if (far > 8 && (this.fc + this.id) % 3) return;
     const fwdx = -camera.matrixWorld.elements[8], fwdz = -camera.matrixWorld.elements[10];
     if (far > 2 && (-cx * fwdx - cz * fwdz) < -0.2 * far) return;   // behind the camera
