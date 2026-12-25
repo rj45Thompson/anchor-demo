@@ -62,7 +62,7 @@
     receive(p); settle(p); p.phase = 'fall'; spawn(p); }
   function newGame(n, seed) { const g = { players: [], tick: 0, over: false, winner: -1 }; for (let i = 0; i < n; i++) { const p = newPlayer((seed || 1) * 7919 + i * 104729, i); p.out = { dmg: 0, rows: 0 }; g.players.push(p); } return g; }
   function target(g, i) { const n = g.players.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (g.players[j].alive) return j; } return -1; }
-  function step(g) { g.tick++; g.players.forEach((p, i) => { const before = p.out.rows; stepPlayer(p, p.out); const sent = p.out.rows - before; if (sent > 0) { const t = target(g, i); if (t >= 0) g.players[t].incoming += (p.aiLevel === 1 ? Math.ceil(sent * SKILL1_ATTACK) : sent) * 6; p.out.rows = 0; } });
+  function step(g) { g.tick++; g.players.forEach((p, i) => { const before = p.out.rows; stepPlayer(p, p.out); const sent = p.out.rows - before; if (sent > 0) { const t = target(g, i); if (t >= 0) g.players[t].incoming += (p.aiLevel === 1 ? Math.ceil(sent * SKILL1_ATTACK) : p.aiLevel === 2 ? Math.ceil(sent * SKILL2_ATTACK) : p.aiLevel === 3 ? Math.ceil(sent * SKILL3_ATTACK) : sent) * 6; p.out.rows = 0; } });
     const alive = g.players.filter(p => p.alive); if (g.players.length > 1 ? alive.length <= 1 : !alive.length) { g.over = true; g.winner = alive.length ? alive[0].id : -1; } return g; }
   // AI: try every column/rotation, score the resulting board
   function heights(p) { const h = []; for (let x = 0; x < COLS; x++) { let y = ROWS; while (y > 0 && !p.grid[y - 1][x]) y--; h.push(y); } return h; }
@@ -75,9 +75,9 @@
       if (cs.some(c => c[1] >= ROWS - 2)) sc -= 40; if (!best || sc > best.sc) best = { x, rot, sc }; }
     return best; }
   /* the easiest rival is for a first game: it moves slower and its attacks are smaller (skills 2-5 unchanged) */
-  const SKILL1_DELAY = 22, SKILL1_ATTACK = 0.5;
-  function aiAct(p, level) { p.aiLevel = level; const delay = [0, SKILL1_DELAY, 10, 7, 4, 2][Math.max(1, Math.min(5, level))]; if (!p.alive || p.phase !== 'fall' || !p.piece || p.tick % delay) return null;
-    const pl = aiPlan(p); if (!pl) return null; if (p.piece.rot !== pl.rot) return 'rot'; if (p.piece.x < pl.x) return 'right'; if (p.piece.x > pl.x) return 'left'; return level >= 3 ? 'hard' : 'down'; }
+  const SKILL1_DELAY = 22, SKILL1_ATTACK = 0.5, SKILL_DELAY = [0, 0, 17, 12], SKILL2_ATTACK = 0.75, SKILL3_ATTACK = 0.75;
+  function aiAct(p, level) { p.aiLevel = level; const delay = [0, SKILL1_DELAY, SKILL_DELAY[2], SKILL_DELAY[3], 4, 2][Math.max(1, Math.min(5, level))]; if (!p.alive || p.phase !== 'fall' || !p.piece || p.tick % delay) return null;
+    const pl = aiPlan(p); if (!pl) return null; if (p.piece.rot !== pl.rot) return 'rot'; if (p.piece.x < pl.x) return 'right'; if (p.piece.x > pl.x) return 'left'; return level >= 4 ? 'hard' : 'down'; }
   const api = { COLS, ROWS, NCOL, newGame, newPlayer, step, stepPlayer, input, aiAct, aiPlan, target, cells, gem, crashes, powerize, settle, rng };
   if (typeof module !== 'undefined') module.exports = api; else root.GemCore = api;
 })(this);

@@ -11,5 +11,7 @@ function win(level, wrongP) { let w = 0; for (let s = 1; s <= N; s++) { const R 
   if (g.over && g.winner === 0) w++; } return w; }
 const out = {}; for (const level of [1, 2, 3, 4, 5]) { out[level] = [win(level, 0), win(level, 1 / 3)]; console.log(`skill ${level}: child wins ${out[level][0]}/${N} with no mistakes, ${out[level][1]}/${N} with a third wrong`); }
 let bad = 0; if (out[1][0] < 0.6 * N || out[1][0] > 0.8 * N) { bad++; console.log('FAIL skill 1 should be beaten 60-80 of 100 by this child'); }
+if (out[2][0] < 0.35 * N || out[2][0] > 0.55 * N) { bad++; console.log('FAIL skill 2 should be beaten about 45 of 100'); }
+if (out[3][0] < 0.15 * N || out[3][0] > 0.35 * N) { bad++; console.log('FAIL skill 3 should be beaten about 25 of 100'); }
 for (let l = 2; l <= 5; l++) if (out[l][0] > out[l - 1][0] + 0.05 * N) { bad++; console.log('FAIL skill ' + l + ' is easier than skill ' + (l - 1)); }
 process.exit(bad ? 1 : 0);
