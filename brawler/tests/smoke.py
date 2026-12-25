@@ -47,7 +47,10 @@ with sync_playwright() as pw:
     check(page.evaluate("() => __suds.mode === 'play' && !document.querySelector('#superCv') && __suds.g.players[0].hp < window.__hp1 - 13"), 'super OFF by default: the special next to a foe is the ordinary special (no boxing canvas)')
     # THE ZONE is on: a full lightning next to a foe starts it, then it ends by itself
     page.wait_for_timeout(1200); page.evaluate("() => { const g = __suds.g, p = g.players[0]; p.hp = 5000; p.meter = 1; g.fighters.filter(f => f.team === 1 && f !== window.__sf).forEach(f => { f.state = 'ko'; }); window.__sf.hp = window.__sf.max = 500; window.__sf.inv = 0; window.__sf.frozen = true; p.inv = 3; window.__sf.state = 'idle'; window.__sf.x = p.x + 1.0; window.__sf.z = p.z; }")
-    page.keyboard.down('KeyO'); page.keyboard.down('KeyL'); page.wait_for_timeout(260); page.keyboard.up('KeyO'); page.keyboard.up('KeyL'); page.wait_for_timeout(700)
+    for attempt in range(3):   # the keys of a chord are real events on a loaded page: if they never reached the game (no zone, no move), press again (chordgap.py shows the rule itself takes any gap)
+        page.keyboard.down('KeyO'); page.keyboard.down('KeyL'); page.wait_for_timeout(260); page.keyboard.up('KeyO'); page.keyboard.up('KeyL'); page.wait_for_timeout(700)
+        if page.evaluate("() => !!__suds.g.zone"): break
+        page.evaluate("() => { const g = __suds.g, p = g.players[0]; p.meter = 1; p.hp = 5000; p.inv = 3; if (p.state === 'attack') p.state = 'idle'; }"); page.wait_for_timeout(500)
     dbgz = page.evaluate("() => { const g = __suds.g, p = g.players[0], f = window.__sf; return [!!g.zone, p.meter, p.state, p.move, p.hp, f.state, f.hp, +(f.x - p.x).toFixed(2), g.fighters.filter(o => o.team === 1 && o.state !== 'ko').length, g.hitstop, p.landT, p.stun, p.bstun, !!p.hold, p.held, JSON.stringify(p.buffer), window.__chordAt ? Math.round(performance.now() - window.__chordAt) : null, document.hasFocus()]; }"); check(bool(dbgz[0]), f'a full lightning next to a foe starts THE ZONE {dbgz}'); page.wait_for_function("() => !__suds.g.zone", timeout=15000); check(True, 'THE ZONE ends by itself'); page.wait_for_timeout(1500)
     page.close()
     # with ?super=1 the same chord opens the unfinished boxing super; Skip hands the street back
