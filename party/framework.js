@@ -78,6 +78,7 @@ export class Sfx {
   }
   play(n, o = {}) {
     if (n === 'go') this.beach('whistle'); else if (n === 'end' || n === 'win') this.beach('cheer'); else if (n === 'pop' && (this._cs || 0) < (this.ctx ? this.ctx.currentTime : 0)) { this.beach('cheerS'); this._cs = (this.ctx ? this.ctx.currentTime : 0) + 1.2; }
+    if (n === 'step') { this.beach('step'); return; }
     if (CUE[n]) { if (!this.on || Sound.muted()) return; if (n !== 'tick' && n !== 'go') this.duck(); arcadeCue(CUE[n], n === 'coin' ? { rate: 1.4 } : o); return; }
     const J = 1 + (Math.random() - .5) * .08, T = (f, ...a) => this.tone(f * J, ...a); if (n !== 'tick' && n !== 'go') this.duck();
     ({ combo: () => [0, 4, 7, 12].forEach((s, i) => T(523 * 2 ** (s / 12), .1, 'square', .07, 0, i * .05)), tick: () => T(660, .06, 'square', .06), go: () => { T(523, .1); T(784, .25, 'square', .09, 0, .1); }, hit: () => T(300, .1, 'triangle', .1, -150), good: () => { T(660, .07); T(990, .1, 'square', .07, 0, .07); },
