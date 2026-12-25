@@ -303,9 +303,9 @@ try {
   // the song time a frame is logged at is when it finally came, so a freeze began `g` ms before it
   const freezes = gaps.filter(([t, g]) => t - g / 1000 >= 0 && g > 250);
   const firstNote = gems.length ? gems[0].t : 0;
-  const late = gaps.filter(([t, g]) => t - g / 1000 >= firstNote - 0.2 && g > 50);
-  console.log(`TV frames over 50 ms from the first note on: ${late.length}${late.length ? ` (${late.slice(0, 8).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
-  check("no TV frame over 50 ms from the first note on", late.length === 0, late.map(([t, g]) => `${g}ms at ${t}s`).join(", "));
+  const afterNote = gaps.filter(([t, g]) => t - g / 1000 >= firstNote - 0.2 && g > 50);
+  console.log(`TV frames over 50 ms from the first note on: ${afterNote.length}${afterNote.length ? ` (${afterNote.slice(0, 8).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
+  check("no TV frame over 50 ms from the first note on", afterNote.length === 0, afterNote.map(([t, g]) => `${g}ms at ${t}s`).join(", "));
   check("the TV never freezes for more than a quarter second while the song plays", freezes.length === 0, freezes.map(([t, g]) => `${g}ms at ${t}s`).join(", "));
   console.log(`first gems at ${gems.slice(0, 6).map((g) => g.t.toFixed(2)).join(", ")}`);
   console.log(`slow draws: ${(await game.evaluate(() => window.__slow)).slice(0, 12).join(", ") || "none"}`);
