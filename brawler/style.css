@@ -418,3 +418,5 @@ body.shopmode #pads, body.shopmode #prompt, body.shopmode #helpline, body.shopmo
 
 #shopBtns .plate:disabled { filter: grayscale(1) brightness(.55); opacity: .75; }
 @media (orientation: portrait) { #shopBtns { left: auto; right: 10px; bottom: 24px; flex-direction: column; justify-content: flex-end; } #shopBtns .plate { min-width: 128px; min-height: 70px; } #goodCard { top: 92px; } }
+
+body.shopmode #place, body.shopmode #closeBtn { display: none !important; }   /* the card names the shop; LEAVE is the way out */

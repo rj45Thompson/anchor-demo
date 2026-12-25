@@ -163,7 +163,7 @@ function syncGear(p, f) {
       const lea = new T.MeshStandardMaterial({color: 0x17100a, roughness: 0.8}); const collar = new T.Mesh(new T.TorusGeometry(0.1, 0.035, 8, 16), lea); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.13 / rs, -0.01 / rs); collar.scale.setScalar(1 / rs); B[sp]?.add(collar); p.gearObjs.push(collar);
       for (const sx of [-1, 1]) { const sh = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), lea); sh.position.set(sx * 0.15 / rs, 0.09 / rs, 0); sh.scale.set(1 / rs, 0.7 / rs, 1 / rs); B[sp]?.add(sh); p.gearObjs.push(sh); } }
     if (gname === 'chicken') on('RightShoulder' in B ? 'RightShoulder' : 'Spine2' in B ? 'Spine2' : 'Spine', gearModel('duck', 0.22, {x: 0.08, y: 0.04, z: 0.0}));
-    if (gname === 'foam') on('RightHand', gearModel('foam', 0.3, {rx: -0.5, rz: -0.9, y: 0.03, z: 0.0}));
+    if (gname === 'foam') on('LeftHand', gearModel('foam', 0.3, {rx: -0.5, rz: -0.9, y: 0.03, z: 0.0}));
   }
 }
 function dropPuppet(scene, p) {
@@ -465,7 +465,7 @@ function neonSign(text, color, x) {
 }
 // Mick's counter and what lies on it (RJ 12-24): every good is a small thing you can see; a price tag floats over it
 // Mick's goods are real models made in Blender (tools/make_goods.py), loaded once and shared; each stands on the counter about 0.55 m big
-const GOOD_FILE = {chicken: 'duck'}, goodCache = {};
+const GOOD_FILE = {chicken: 'duck'}, GOOD_SIZE = {jacket: 0.9, knuckles: 0.55, boots: 0.5}, goodCache = {};
 function loadGood(id) {
   const f = GOOD_FILE[id] || id;
   return goodCache[f] ||= new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL(`models/shop/${f}.glb`, import.meta.url).href).then((gl) => gl.scene);
@@ -473,7 +473,7 @@ function loadGood(id) {
 function goodMesh(id) {
   const holder = new T.Group(); holder.userData.mats = [];
   loadGood(id).then((src) => {
-    const o = src.clone(true), b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), k = 0.6 / Math.max(sz.x, sz.y, sz.z, 0.1);
+    const o = src.clone(true), b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), k = (GOOD_SIZE[id] || 0.6) / Math.max(sz.x, sz.y, sz.z, 0.1);
     o.scale.setScalar(k); const b2 = new T.Box3().setFromObject(o); o.position.set(-(b2.min.x + b2.max.x) / 2, -b2.min.y, -(b2.min.z + b2.max.z) / 2);
     o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.roughness = Math.max(m.material.roughness ?? 0.6, 0.45); holder.userData.mats.push([m.material, m.material.color.clone()]); m.frustumCulled = false; } });
     holder.add(o);
@@ -508,30 +508,46 @@ function buildShopInterior(group, A, GOODS, mk) {
   wallTex.wrapS = T.MirroredRepeatWrapping; wallTex.repeat.set(rl / (wallH * 2420 / 1024), 1); wallTex.encoding = T.sRGBEncoding;
   const roomWall = new T.Mesh(new T.PlaneGeometry(rl, wallH), new T.MeshBasicMaterial({map: wallTex, toneMapped: false})); roomWall.position.set(A.length / 2, wallH / 2 - 0.2, -1.3); group.add(roomWall);   // the painted shop wall: shelves, a window to the street, brick at the ends; the counter covers its plain lower part
   const floor = new T.Mesh(new T.PlaneGeometry(rl, 7), new T.MeshLambertMaterial({map: woodTexture(), color: 0x4a3c3a})); floor.rotation.x = -Math.PI / 2; floor.position.set(A.length / 2, 0.015, 1.9); floor.material.map.wrapS = floor.material.map.wrapT = T.RepeatWrapping; floor.material.map.repeat.set(rl / 2, 3); group.add(floor);
-  const curtain = new T.Mesh(new T.PlaneGeometry(1.6, 2.6, 12, 1), new T.MeshLambertMaterial({color: 0x7a2530, side: T.DoubleSide})); { const pa = curtain.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin(pa.getX(i) * 11) * 0.06); curtain.geometry.computeVertexNormals(); } curtain.position.set(1.6, 1.4, -1.2); group.add(curtain);
+  { const geo = new T.PlaneGeometry(1.7, 2.9, 34, 1), pa = geo.attributes.position, col = []; for (let i = 0; i < pa.count; i++) { const f = Math.sin(pa.getX(i) * 15); pa.setZ(i, f * 0.1); const k = 0.55 + 0.45 * (f * 0.5 + 0.5); col.push(0.2 * k, 0.07 * k, 0.1 * k); } geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+    const curtain = new T.Mesh(geo, new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide})); curtain.position.set(1.7, 1.5, -1.15); group.add(curtain);   // a dark cloth curtain with deep folds on a rod: the way to the back room
+    const rod = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1.9, 8), new T.MeshLambertMaterial({color: 0x1c1410})); rod.rotation.z = Math.PI / 2; rod.position.set(1.7, 2.98, -1.12); group.add(rod); }
   group.userData.goods = [];
   for (const [id, x] of A.goods || []) {
     const m = goodMesh(id); m.position.set(x, 1.03, 0.0); m.rotation.y = -0.25; m.userData.base = -0.25; group.add(m);
-    const glow = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), warm(0xffc070)); glow.position.set(x, 1.5, -0.4); glow.material.opacity = 0.35; group.add(glow);
-    const t = priceTag('$' + GOODS[id].price); t.position.set(x, 1.95, 0.1); group.add(t); group.userData.goods.push({id, m, t, x, k: 1, glow, price: GOODS[id].price, gear: GOODS[id].gear});
+    const glow = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), warm(0xffc070)); glow.position.set(x, 1.5, -0.4); glow.material.opacity = 0.12; group.add(glow);
+    const t = priceTag('$' + GOODS[id].price); t.position.set(x, 0.72, 0.42); group.add(t); group.userData.goods.push({id, m, t, x, k: 1, glow, price: GOODS[id].price, gear: GOODS[id].gear});
   }
   // Mick: a middle-aged shopkeeper (the coach's build) in an apron and a flat cap with a towel on his shoulder, behind the counter, facing the street, really idling (the game's own idle animation)
   const mick = new T.Group(); group.add(mick); group.userData.mick = mick; mick.position.set(A.keeper ?? 8, 0.3, -0.62); { const step = new T.Mesh(new T.BoxGeometry(1.6, 0.3, 0.9), new T.MeshLambertMaterial({color: 0x2a1c16})); step.position.set(A.keeper ?? 8, 0.15, -0.62); group.add(step); group.userData.mickStep = step;
     const lamps = [];
     for (let i = 0; i < 3; i++) {   // three hanging lamps over the counter: warm amber, each with its own light and a glow cone
-      const ml = new T.Group(); const pl = new T.PointLight(0xffa850, 1.5, 7, 1.3); pl.position.set(0, 2.5, 0.7); ml.add(pl);
+      const ml = new T.Group(); const pl = new T.PointLight(0xffa850, 0.55, 7, 1.3); pl.position.set(0, 2.5, 0.7); ml.add(pl);
       const cord = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 1.4, 6), new T.MeshBasicMaterial({color: 0x1a120c})); cord.position.set(0, 3.5, 0.7); ml.add(cord);
       const shade = new T.Mesh(new T.ConeGeometry(0.34, 0.26, 20, 1, true), new T.MeshBasicMaterial({color: 0x1d2a24, side: T.DoubleSide})); shade.position.set(0, 2.82, 0.7); ml.add(shade);
       const bulb = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), new T.MeshBasicMaterial({color: 0xfff0c0})); bulb.position.set(0, 2.7, 0.7); ml.add(bulb);
-      const cone = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), warm(0xffc070)); cone.position.set(0, 2.0, 0.75); cone.material.opacity = 0.3; ml.add(cone);
+      const cone = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), warm(0xffc070)); cone.position.set(0, 2.0, 0.75); cone.material.opacity = 0.12; ml.add(cone);
       group.add(ml); lamps.push(ml);
     }
     const vio = new T.PointLight(0x7a55ff, 0.9, 9, 1.4); vio.position.set(A.keeper ?? 8, 2.2, -1.0); group.add(vio);   // the violet of the street through the window at the back
     group.userData.lamps = lamps; group.userData.violet = vio; }
   group.userData.live = [mick, group.userData.mickStep, group.userData.violet, ...group.userData.lamps, ...group.userData.goods.flatMap((q) => [q.m, q.t, q.glow])];
   const mp = mk(); mp.root.scale.setScalar(mp.scale * 1.1); mp.root.rotation.y = -1.35; mick.add(mp.root); group.userData.mickP = mp;
-  const H = 1.8, apron = new T.Mesh(new T.PlaneGeometry(0.44, 0.6), new T.MeshLambertMaterial({map: apronTexture(), side: T.DoubleSide})); apron.position.set(0.0, H * 0.5, 0.2); mick.add(apron);
-  const towel = new T.Mesh(new T.BoxGeometry(0.1, 0.34, 0.16), new T.MeshLambertMaterial({color: 0xe8e2d0})); towel.position.set(-0.26, H * 0.72, 0.02); towel.rotation.z = 0.12; mick.add(towel);
+  // (no apron or towel planes: they read as white boxes)
+}
+// two-bone arm IK in world space (any rig axes): the shoulder-elbow-wrist chain is bent so the wrist lands on `target`, the elbow towards `pole`
+const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new T.Vector3(), _q = new T.Quaternion(), _q2 = new T.Quaternion();
+function aimBone(bone, child, want) {   // rotate `bone` so that the direction to `child` becomes `want` (world)
+  bone.updateWorldMatrix(true, true); bone.getWorldPosition(_a); child.getWorldPosition(_b); _c.subVectors(_b, _a).normalize(); _d.copy(want).normalize();
+  _q.setFromUnitVectors(_c, _d); bone.getWorldQuaternion(_q2); _q2.premultiply(_q);
+  if (bone.parent) { bone.parent.getWorldQuaternion(_q); _q.invert(); _q2.premultiply(_q); }
+  bone.quaternion.copy(_q2); bone.updateMatrixWorld(true);
+}
+function ikArm(up, fore, hand, target, pole) {
+  up.updateWorldMatrix(true, true); const S = up.getWorldPosition(new T.Vector3()), E0 = fore.getWorldPosition(new T.Vector3()), H0 = hand.getWorldPosition(new T.Vector3());
+  const l1 = S.distanceTo(E0), l2 = E0.distanceTo(H0), v = new T.Vector3().subVectors(target, S); let d = v.length(); const dir = v.clone().normalize(); d = Math.min(d, l1 + l2 - 0.01);
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), n = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
+  const E = S.clone().add(dir.clone().multiplyScalar(a)).add(n.multiplyScalar(h)), tgt = S.clone().add(dir.clone().multiplyScalar(d));
+  aimBone(up, fore, E.clone().sub(S)); aimBone(fore, hand, tgt.clone().sub(E));
 }
 // every frame in the shop: the good you stand at turns and grows, what you can't afford is dim and crossed, what you own leaves the shelf, Mick breathes and looks about
 function shopUpdate(group, g, dt, time) {
@@ -539,14 +555,14 @@ function shopUpdate(group, g, dt, time) {
   const poor = g.money;
   for (const it of st.goods) {
     const owned = it.gear && g.players.some((p) => (p.gear || []).includes(it.gear)); it.m.visible = it.t.visible = it.glow.visible = !owned; if (owned) continue;
-    const near = g.players.some((p) => Math.abs(p.x + 1.0 - it.x) < 0.7), ok = poor >= it.price;
+    const near = g.players.some((p) => Math.abs(p.x + 0.5 - it.x) < 0.7), ok = poor >= it.price;
     it.k += ((near ? 1.45 : 1) - it.k) * Math.min(1, dt * 9); it.m.scale.setScalar(it.k); it.m.position.y = 1.03 + (it.k - 1) * 0.12;
     if (near) it.m.rotation.y += dt * 2.4; else it.m.rotation.y += (it.m.userData.base - it.m.rotation.y) * Math.min(1, dt * 6);
-    it.t.position.y = 1.95 + (it.k - 1) * 0.5; it.glow.material.opacity += ((near ? 0.65 : ok ? 0.35 : 0.12) - it.glow.material.opacity) * Math.min(1, dt * 8);
+    it.t.position.y = 0.72; it.glow.material.opacity += ((near ? 0.3 : ok ? 0.12 : 0.03) - it.glow.material.opacity) * Math.min(1, dt * 8);
     if (it.t.userData.ok !== ok) { const t2 = priceTag('$' + it.price, ok), par = it.t.parent; t2.position.copy(it.t.position); par.add(t2); par.remove(it.t); it.t.material.map.dispose(); it.t = t2; }
     const dim = ok ? 1 : 0.4; for (const [mt, c0] of it.m.userData.mats) mt.color.setRGB(c0.r * dim, c0.g * dim, c0.b * dim);
   }
-  const pl = g.players[0], camC = pl.x + 0.9;   // the camera looks 0.9 m to the hero's right: the goods stand to his right, not behind him
+  const pl = g.players[0], camC = pl.x + 0.7;   // the camera looks 0.9 m to the hero's right: the goods stand to his right, not behind him
   if (st.mick) { st.mickX = (st.mickX ?? st.mick.position.x) + (Math.max(4.4, Math.min(13.4, pl.x + 2.4)) - (st.mickX ?? st.mick.position.x)) * Math.min(1, dt * 2.5); st.mick.position.x = st.mickX; st.mickStep.position.x = st.mickX; }
   if (st.lamps) st.lamps.forEach((l, i) => { l.position.x = camC + (i - 1) * 2.7; }); if (st.violet) st.violet.position.x = camC;
   if (st.mickP) { const a = st.mickP.actor, mode = new URLSearchParams(location.search).get('mick') || 'victory:0.3:0';
@@ -555,7 +571,10 @@ function shopUpdate(group, g, dt, time) {
     { const hero = g.players[0], dxh = hero.x - st.mick.position.x, want = Math.max(-0.9, Math.min(0.9, -dxh * 0.35)); st.headY = (st.headY ?? want) + (want - (st.headY ?? want)) * Math.min(1, dt * 3);
       const br = Math.sin(time * 1.9), sway = Math.sin(time * 0.55), nod = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.35 : 0, hy = st.headY;
       a.poseMod = (P) => { bendBone(P, 'Spine', 0.03 + br * 0.025, sway * 0.02, 0, 1); bendBone(P, 'Spine2', br * 0.02, 0, 0, 1); bendBone(P, 'Head', 0.05 + nod, hy, sway * 0.03, 1); bendBone(P, 'Neck', 0, hy * 0.4, 0, 1); }; }
-    a.update(dt); st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.14; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = 0.3 + Math.sin(time * 1.8) * 0.007; }
+    a.update(dt);
+    { const B = a.bones, mp = st.mick.position, mx = mp.x; st.mickP.root.updateMatrixWorld(true);   // both hands lie on the counter, one each side of him
+      if (B.LeftArm && B.LeftForeArm && B.LeftHand && B.RightArm && B.RightForeArm && B.RightHand) { ikArm(B.LeftArm, B.LeftForeArm, B.LeftHand, new T.Vector3(mx - 0.3, 1.06, -0.12), new T.Vector3(-0.6, -0.5, -0.6)); ikArm(B.RightArm, B.RightForeArm, B.RightHand, new T.Vector3(mx + 0.3, 1.06, -0.12), new T.Vector3(0.6, -0.5, -0.6)); } }
+    st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.14; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = 0.3 + Math.sin(time * 1.8) * 0.007; }
 }
 // A DOOR to the next street: set into the wall in a dark frame, a rusty dented steel shutter with stickers and rain running down it (the neighbours' light on it), a lit stairway behind it in the next street's own colour
 // when it is up, the next place's name on the lintel, a light, and an arrow beside it when it is open.
@@ -1289,7 +1308,7 @@ export class View {
       }
     }
     if (g.area === 'oddshop' && ps[0]) {   // shop mode: a close fixed-height camera on the goods, Mick waist-up behind the counter, the chosen good in the middle
-      this.shopX = damp(this.shopX ?? ps[0].x + 0.9, ps[0].x + 0.9, 8, dt);
+      this.shopX = damp(this.shopX ?? ps[0].x + 0.7, ps[0].x + 0.7, 8, dt);
       const dd = tall ? 7.4 : 5.8; this.cam.position.set(this.shopX, tall ? 1.95 : 1.8, dd); this.cam.lookAt(this.shopX, tall ? 1.55 : 1.4, 0);
     } else this.shopX = null;
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
