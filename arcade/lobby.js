@@ -303,6 +303,9 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     stickEl.addEventListener('pointerdown', (e) => {e.preventDefault();stickId = e.pointerId;try {stickEl.setPointerCapture(stickId)} catch (_) {}set(e)});
     stickEl.addEventListener('pointermove', (e) => {if (e.pointerId === stickId) set(e)});
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(ev, off);
+    // an app switch, a call or a lock screen can swallow the finger's lift: the walker must not walk on (keys: the same)
+    const letGo = () => { off(); for (const k in held) held[k] = false; };
+    addEventListener('blur', letGo); addEventListener('pagehide', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
   }
   // a press on a machine plays it. A press on the floor moves nobody (RJ 12-17 "Get rid of click to walk"): it points at the way that does
   const ray = new T.Raycaster(), ndc = new T.Vector2(); let nudgeT = 0;
