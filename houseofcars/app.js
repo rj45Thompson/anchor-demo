@@ -15,7 +15,7 @@ import { studioEnvironment, upgradePaint, polishedTops, glowMaterial, makePost, 
 import { freeRects, fitSubject, mergeGroups, FRAME } from './lot_frame.js';            // UC-44.3: the subject framed where the panels leave room
 import { focusWeight, level, LIGHT } from './lot_light.js';                             // UC-44.3: the light follows the slide in view
 import { buildRain, wetRoad, sunTracker, overcast, buildShafts } from './weather.js';        // UC-40: rain, a wet road, a grey sky, the strip's shafts (the circuit's: fx.js makePost)
-import { makeAudio, driveSound, silence, blip, loadSfx, sfx, grind, crack, launchBark, crowd } from './audio.js';
+import { makeAudio, driveSound, silence, blip, loadSfx, loadTakes, playTake, sfx, grind, crack, launchBark, crowd } from './audio.js';
 import { engineOf } from './engine_voice.js';                                  // UC-50.2 the engine's voice from its listing's engine line
 import { Radio } from './radio.js';                                                       // UC-27: the car radio
 import { makeWalker, stepWalker, facing, EYE_M } from './walk.js';                        // UC-28: walking the lot
@@ -33,7 +33,7 @@ import { lotCars, leadsFor, compareHTML, priceVsPace } from './sale.js';
 import { loadingShow, loadingDone } from './loading.js';
 import { dragOnly, pickCar, CLEAN_CARS, STORY_RIVALS } from './drag_only.js';                           // ?drag=only: the strip alone (dragrace/)
 import * as Garage from '../dragrace/garage.js';
-import { addUpgradeMarks } from '../dragrace/upgrade_marks.js';                                                   // the drag race's cars, upgrades and pay (dragrace/)
+import { addUpgradeMarks, addTyreShadows } from '../dragrace/upgrade_marks.js';                                                   // the drag race's cars, upgrades and pay (dragrace/)
 import { createGarage } from '../dragrace/garage_ui.js';
 import { initTouch } from '../dragrace/touch.js';
 import { showLoadFail, hideLoadFail, gfxNotice, hideGfx } from '../dragrace/strip.js';
@@ -125,7 +125,7 @@ function lotFailed(e) {
 }
 firstFiles.catch(lotFailed);
 // the garage: cash, cars and upgrades (dragrace/garage_ui.js) - the drag race alone, not the story's strip, which keeps its fixed cars
-const GAR = ONLY.on && !ONLY.story && !ONLY.vs ? createGarage({ drive: (key, o) => startDrag({ name: key, sim: true, drivable: true }, o), race: () => race }) : null;
+const GAR = ONLY.on && !ONLY.story && !ONLY.vs ? createGarage({ drive: (key, o) => startDrag({ name: key, sim: true, drivable: true }, o), race: () => race, bought: (key, up) => garageBought(key, up) }) : null;
 import { MeshoptDecoder as MESHOPT } from 'three/addons/libs/meshopt_decoder.module.js';
 const loader = new GLTFLoader().setMeshoptDecoder(MESHOPT);
 const glbCache = new Map();
@@ -227,6 +227,9 @@ const BACKEND = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
 }
 mark('renderer ready', BACKEND);
 // the scenery's and the weather's level of detail: low on a phone or without WebGPU, where they cost most (scenery.js, weather.js)
+// 12-24 the low tier, MEASURED not named (lobby): a fixed 0.5 M-step loop on the page's own thread, timed once at boot (this PC 20-25 ms, the same at CPU x4 about 90 ms). A slow one (> 60 ms) draws the strip without the second wet-road plane, without bloom and without 4x multisampling:
+// the first picture is the same dark wet road, the lamps' streaks and the glow are what goes. ?tier=low / ?tier=high force it (the page checks)
+const LOW_TIER = /[?&]tier=low\b/.test(location.search) || (!/[?&]tier=high\b/.test(location.search) && (() => { let best = 1e9; for (let k = 0; k < 2; k++) { const t = performance.now(); let a = 0; for (let i = 0; i < 500000; i++) a += Math.sin(i * 0.001) * Math.sqrt(i + 1); best = Math.min(best, performance.now() - t + (a < 0 ? 1 : 0)); } window.__benchMs = best; return best > 60; })());
 const GFX_Q = BACKEND !== 'WebGPU' || matchMedia('(pointer: coarse)').matches ? 'low' : 'high';
 // UC-30 the first full frame builds every shader it meets: 11-07 ?perf on WebGL 2, the lot's first frame took 8.3 s, and with one
 // frame drawn behind the loading screen first, the next took 26 ms. So the lot is drawn behind the loading screen a piece at a time
@@ -411,7 +414,7 @@ const pad = makeGamepad(INPUT);                                    // UC-7.5a: t
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;   // UC-7.2b
 const START_HASH = decodeURIComponent(location.hash);     // read once: select() rewrites the hash to follow the slide
 const KIOSK = START_HASH === '#kiosk';                     // UC-11.5
-window.HOC = { BACKEND, SHOW, TRACK, RULES, state: null, paint, saleModels: { want: [], on: [], soon: [] } };   // saleModels.on: in the order they joined (UC-32)   // for the page check (test/page_check.py) and for review in devtools; saleModels: the Meshy models asked for and those on their pedestals
+window.HOC = { BACKEND, SHOW, TRACK, RULES, tier: LOW_TIER ? 'low' : 'high', benchMs: window.__benchMs, state: null, paint, saleModels: { want: [], on: [], soon: [] } };   // saleModels.on: in the order they joined (UC-32)   // for the page check (test/page_check.py) and for review in devtools; saleModels: the Meshy models asked for and those on their pedestals
 window.HOC.weather = WEATHER;                                                 // UC-40 for the page check
 window.HOC.renderer = renderer;                                               // the page check and devtools: renderer.info (draw calls, triangles)
 
@@ -564,6 +567,10 @@ function salePanel(def) {
 }
 // a car for sale in the race: its 3D model (Meshy's or hand-made), nose along the body's X, standing on the car's ground line and centred on its
 // wheelbase (data/sim_cars: the wheels are the physics', not drawn separately; the model carries its own)
+function wheelInfo(key, carJson) {   // where the wheels stand in the car's group (m): the marks and the tyre shadows (dragrace/upgrade_marks.js) use it
+  const wb = carJson.wheels.map((x) => x.bone_location.value);
+  return { key, cx: wb.reduce((a, p) => a + p[0], 0) / wb.length / 100, ground: Math.min(...carJson.wheels.map((x, i) => wb[i][2] - x.setup.wheel_radius.value)) / 100, bones: wb.map((p, i) => [p[0] / 100, p[1] / 100, carJson.wheels[i].setup.wheel_radius.value / 100]) };
+}
 async function simBody(key, carJson) {
   const m = modelOf(key);
   if (!m) throw new Error('no 3D model of ' + key + ' yet: it can be raced as a ghost, not driven');
@@ -1518,6 +1525,8 @@ $('dcam').addEventListener('click', toggleDragCam); syncDragCam();
 function syncWeather() { $('rain').textContent = 'Rain ' + (WEATHER.rain ? 'on' : 'off'); $('rain').setAttribute('aria-pressed', String(WEATHER.rain)); }
 function toggleWeather() { WEATHER.rain = !WEATHER.rain; try { localStorage.setItem('hoc.weather', WEATHER.rain ? 'rain' : 'dry'); } catch (e) { /* not kept */ } syncWeather(); if (mode === 'drag') dragRerun(); }
 $('rain').addEventListener('click', toggleWeather); syncWeather();
+// 12-24 the look, by night or by day, a choice in the menu (it is built into the page's first picture, so it reloads): index.html reads hoc.look
+if (ONLY.on) { const lk = $('look'); lk.hidden = false; lk.textContent = 'Look: ' + (NIGHT_ON ? 'night' : 'day'); lk.addEventListener('click', () => { try { localStorage.setItem('hoc.look', NIGHT_ON ? 'day' : 'night'); } catch (e) { /* kept for this visit only: the address then says it */ } const u = new URL(location.href); u.searchParams.delete('night'); u.searchParams.delete('day'); u.searchParams.set(NIGHT_ON ? 'day' : 'night', '1'); location.href = u.href; }); }
 window.HOC.dragCam = DRAGCAM;
 window.HOC.motion = MOTION;
 // UC-50.2 a car's engine voice: its listing's engine line, READ (data/listings.json); a car with none (the template's) has the page's own
@@ -1725,7 +1734,8 @@ async function buildDragStrip(scene) {
   grass.rotation.x = -Math.PI / 2; grass.position.set(END / 2, -0.03, 0); grass.receiveShadow = true; g.add(grass);
   // UC-37.4 past the walls: mown grass, groves and hills in the haze (scenery.js; low on a phone or without WebGPU, where it costs most)
   const scenery = buildScenery(THREE, { quality: GFX_Q, seed: 1107, anisotropy: 8, fog: scene.fog, groundColour: M.ground_col });
-  grass.material = scenery.grassMaterial; g.add(scenery.group); scenery.group.userData.late = true;   // 12-23: the hills and groves are warmed after the strip opens (warmSplit)
+  // 12-24 at night the flat ground is nearly black (the grass shader x 0.1): a plain dark material for it, so the first warm step does not build the grass shader (3.6 s of the first step at CPU x4 in the boot timeline; ?nt=grass:1 asks for the old one)
+  grass.material = NIGHT_ON && !(/[?&]nt=[^&]*grass:1/.test(location.search)) ? new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(...M.ground_col).multiplyScalar(0.05), roughness: 1, metalness: 0 }) : scenery.grassMaterial; g.add(scenery.group); scenery.group.userData.late = true;   // 12-23: the hills and groves are warmed after the strip opens (warmSplit)
   LPs('strip', 0.25); await nextFrame();   // the loading number: a frame to draw it between the strip's big sections
   // the asphalt: a fine noise of the page's own, tiled every 4 m (fx.js groundDetail is the landscape's, and 11-06 it went white
   // this far from the track's own ground)
@@ -1948,12 +1958,15 @@ async function startDragRun(entry, o = {}) {
     const lamps = nightLamps(THREE, [['prestage', 3.5, '#ffd27a'], ['stage', 3.3, '#ffd27a'], ['a1', 2.9, '#ffb020'], ['a2', 2.5, '#ffb020'], ['a3', 2.1, '#ffb020'], ['green', 1.6, '#3dff7a'], ['red', 1.15, '#ff3b30']].map(([name, y, color]) => ({ name, y, color })));
     dragView.night = lamps;
     const roads = []; trackView.scene.traverse((o) => { const m = o.material; if (m && (m.name === 'strip-asphalt' || m.name === 'strip-pad')) roads.push(o); });
+    // 12-24 the road is lit by the moon and the sky only: the car's own point lights (carLight) printed pink and orange glints on it that started far below the tyres ("the car hovers"); the lamps', tree's and crowd's streaks are the road's own shader
+    const roadLights = THREE.TSL.lights([trackView.sun, ...trackView.scene.children.filter((c) => c.isHemisphereLight)]);
     for (const o of roads) {
-      const m = o.material; m.roughness = 0.1; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.35 : 0.5); m.envMapIntensity = 1.6;
+      const m = o.material; m.roughness = 0.3; m.metalness = 0.15; if (m.color) m.color.multiplyScalar(m.name === 'strip-pad' ? 0.3 : 0.32); m.envMapIntensity = 0.12; m.lightsNode = roadLights;   // 12-24 (lobby: a giant blurred cyan/white patch in the road): the neon panels of the probe were mirrored in it at 1.6; now a blurrier, weaker reflection, the lamps' streaks are the road's own shader
       if (m.name === 'strip-pad') { o.visible = false; continue; }   // the lighter launch pad is not drawn at night: one road material to build (4 s of node build at CPU x4 each), one draw less
       // the road of the first picture is the plain wet black one; the lamps', the tree's and the crowd's reflections are a second plane just above it (a heavy shader: 1.2 s of node build at CPU x4),
       // built with the late pieces, once START is up
-      const wm = new THREE.MeshStandardNodeMaterial({ map: m.map, roughness: 0.1, metalness: 0.15 }); wm.color.copy(m.color);   // (not m.clone(): a node material's clone came back with roughness 1 and no map: a lilac matte road)
+      if (LOW_TIER) continue;   // the low tier: no second plane
+      const wm = new THREE.MeshStandardNodeMaterial({ map: m.map, roughness: 0.3, metalness: 0.15 }); wm.color.copy(m.color); wm.envMapIntensity = 0.12; wm.lightsNode = roadLights;   // (not m.clone(): a node material's clone came back with roughness 1 and no map: a lilac matte road)
       const wet = new THREE.Mesh(o.geometry, wm); wet.material.name = 'strip-asphalt-wet'; wet.rotation.copy(o.rotation); wet.position.copy(o.position); wet.position.y += 0.003; wet.receiveShadow = true; wet.userData.late = true; o.parent.add(wet);
       nightRoad(THREE, wet.material, { every: STRIP.pole_every_m, poleY: STRIP.pole_y_m, headY: STRIP.pole_h_m - 0.1, headIn: 0.7, lamps, treeX: 4.86, finishX: Drag.MARKS.quarter, stands: { y: 1.8, z: STRIP.pole_y_m + 6 } });
     }
@@ -1967,8 +1980,10 @@ async function startDragRun(entry, o = {}) {
   const car = entry.sim ? await simBody(entry.name, carJson) : await buildCar(entry);
   trackView.scene.add(car.group);
   car.group.matrixAutoUpdate = false;
+  const wi = wheelInfo(entry.name, carJson);
+  addTyreShadows(THREE, car.group, carJson.bounds_cm.value, wi);   // 12-24 a dark patch under each tyre, day and night
+  car.wi = wi;
   if (garaged) {   // 12-24: what the upgrades look like on the car (dragrace/upgrade_marks.js)
-    const wb = carJson.wheels.map((x) => x.bone_location.value), wi = { key: entry.name, cx: wb.reduce((a, p) => a + p[0], 0) / wb.length / 100, ground: Math.min(...carJson.wheels.map((x, i) => wb[i][2] - x.setup.wheel_radius.value)) / 100 };
     car.marks = addUpgradeMarks(THREE, car.group, carJson.bounds_cm.value, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name), wi);
   }
   if (NIGHT_ON) nightCar(THREE, car.group, carJson.bounds_cm.value, entry.name);   // the car in the dark: gunmetal paint, lit tail lights
@@ -2015,7 +2030,7 @@ async function startDragRun(entry, o = {}) {
   race.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 3000);
   const wxChanged = rainDay.set(WEATHER.rain);                          // UC-40: rain or dry, as the switch says at the start of the run
   dragView.halo(WEATHER.rain); dragView.smoke.clear();                  // UC-44.4 the tree's glow for the day; no smoke left from the last run
-  mark('drag: hud'); race.post = makePost(renderer, trackView.scene, race.camera, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08 }); mark('drag: post made');   // UC-40.4 the strip's shafts are in its scene, not the post
+  mark('drag: hud'); race.post = makePost(renderer, trackView.scene, race.camera, { bloomStrength: 0.35, bloomRadius: 0.3, bloomThreshold: 1.2, vignette: 0.45, bloomCap: 6, saturation: 1.08, lowTier: LOW_TIER }); mark('drag: post made');   // UC-40.4 the strip's shafts are in its scene, not the post
   mark('drag: car and rivals built');
   // UC-44.4 / UC-30 / UC-44.2 the strip behind the loading screen, a step a frame (the old warm-up's steps 16 ms apart fell inside one frame,
   // so only the first drew anything: measured 11-08 by both the strip's and the speed pass), and the loading screen goes once the GPU has
@@ -2048,6 +2063,7 @@ async function startDragRun(entry, o = {}) {
   await loadingDone();
   audio.start();
   loadSfx(audio).catch((e) => reportError(e));                         // UC-34 4b the stick's sounds
+  loadTakes(audio, new URL('../audio/dragrace/', import.meta.url).href).catch((e) => console.warn('drag: the recorded launch and shift takes did not load', e));   // 12-24 the audio session's takes (audio/dragrace)
   window.HOC.state = race;
   mode = 'drag';
   $('showroom').style.display = 'none'; $('race').style.display = 'block'; document.body.classList.add('inrun'); mark('INRUN');
@@ -2277,7 +2293,7 @@ function gradePop(text, kind) { const el = $('dgrade'); el.textContent = text; e
 function gradeShift(r, gear, rpm) {                                   // UC-22.3 an upshift graded against the gear it leaves
   const grade = Drag.noteShift(r.run, gear, rpm, r.pts[gear - 1], r.v.cfg.engine.maxRPM, r.rpmRate || 0);
   gradePop(grade === 'PERFECT' ? 'PERFECT SHIFT!' : grade === 'GOOD' ? 'GOOD SHIFT' : (grade === 'EARLY' ? 'EARLY · ' : 'LATE · ') + Math.round(rpm) + ' rpm', grade.toLowerCase());
-  blip(audio, grade === 'PERFECT' || grade === 'GOOD' ? 'go' : 'gate');
+  blip(audio, grade === 'PERFECT' || grade === 'GOOD' ? 'go' : 'gate'); if (grade === 'PERFECT') playTake(audio, 'perfect_shift');   // 12-24 a recorded ting on a perfect shift
   // shift-fun: a perfect shift kicks (more torque for a moment, a green flash); a good one a little. The house driver and the page
   // check's bot shift on the points every run, so they get no kick and their times stay what the tests know
   if (!r.bot && !r.selfDrive && (grade === 'PERFECT' || grade === 'GOOD')) {
@@ -2398,6 +2414,24 @@ function dragRerun() {
 }
 function fmt(s, d = 3) { return s === null || s === undefined ? '--' : s.toFixed(d); }
 const coveredBy = () => ['dset', 'dgarage', 'dftue'].some((id) => { const e = $(id); return e && !e.hidden && (id !== 'dftue' || e.classList.contains('asked')); }) || getComputedStyle($('rotate')).display !== 'none';
+// 12-24 (lobby): right after buying an upgrade the camera goes to the new part for 2 s: the car's marks are made again with the new level, and the garage panel steps aside (garage_ui.js)
+function garageBought(key, up) {
+  const r = race; if (!r || r.kind !== 'drag' || r.armed || r.over || !r.car || r.entry.name !== key || !r.car.wi || !r.carJson) return false;
+  if (r.car.marks) r.car.group.remove(r.car.marks);
+  r.car.marks = addUpgradeMarks(THREE, r.car.group, r.carJson.bounds_cm.value, GAR.upgOf(key), r.car.wi);
+  const a = r.car.marks && r.car.marks.userData.anchor && r.car.marks.userData.anchor[up]; if (!a) return false;
+  r.partCam = { t: 0, dur: 2.3, up, a }; return true;
+}
+// the close-up: from in front and beside the new part, low and near, turning a quarter way round it while it lasts
+function partCamTick(r, cam, dt) {
+  const p = r.partCam; p.t += Math.min(dt, 0.1); const k = Math.min(1, p.t / p.dur);
+  document.body.classList.toggle('partcam', p.t < p.dur);   // the START card and the dials step aside (index.html)
+  if (p.t >= p.dur) { r.partCam = null; return; }
+  const rear = p.up === 'nitrous', wheel = p.up === 'tyres', ang = (wheel ? -0.35 : rear ? 2.9 : 0.45) + 0.55 * k, d = wheel ? 1.5 : 1.9, h = wheel ? 0.1 : 0.95;
+  const eye = wheel ? [p.a[0] + 2.0 - 0.9 * k, p.a[1] + 0.25, p.a[2] + 2.6] : [p.a[0] + Math.cos(ang) * d, p.a[1] + h, p.a[2] + Math.sin(ang) * d];
+  const to = (x) => r.car.group.localToWorld(new THREE.Vector3(...x));
+  cam.position.copy(to(eye)); cam.up.set(0, 1, 0); cam.lookAt(to([p.a[0], p.a[1] + (wheel ? 0 : 0.05), p.a[2]])); cam.fov = 46; cam.updateProjectionMatrix();
+}
 function tickDrag(dt) {
   const r = race, v = r.v, c = v.cfg, run = r.run;
   if (r.armed && !r.over && !run.done && !r.online && (!r.bot || r.selfDrive) && coveredBy()) { touch.throttle = false; return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS
@@ -2462,7 +2496,7 @@ function tickDrag(dt) {
     Chaos.stepVehicle(v, took, STEP, r.strip);
     const ev = Drag.tick(run, { dt: r.armed ? STEP : 0, distM: (v.pos[0] - r.x0) / 100, speedKmh: v.forwardSpeedCmS * 0.036, rpm: v.trans.engineRPM, gear: v.trans.target, maxRPM: c.engine.maxRPM });
     for (const e of ev) {
-      if (e === 'green') { blip(audio, 'go'); launchBark(audio, 1); document.body.classList.remove('launchflash'); void document.body.offsetWidth; document.body.classList.add('launchflash'); }
+      if (e === 'green') { blip(audio, 'go'); if (!playTake(audio, 'launch')) launchBark(audio, 1); document.body.classList.remove('launchflash'); void document.body.offsetWidth; document.body.classList.add('launchflash'); }
       if (e === 'red') blip(audio, 'count');
       if (e === 'finish') crossed = true;
     }
@@ -2505,7 +2539,7 @@ function tickDrag(dt) {
   stepDirector(r.director, { left: run.leave !== null, distM: (v.pos[0] - r.x0) / 100, carX: centre[0], quarterX: Drag.MARKS.quarter * 100 }, dt);   // UC-35.1-4
   r.shot = DRAGCAM.film ? shotId(r.director) : 'chase';
   if (DRAGCAM.film) {
-    const f = framing(r.director, { c: centre, len: B.box_extent[0] * 2, halfWidth: B.box_extent[1], height: B.box_extent[2] * 2 }, { laneY: DRAG_LANE_Y_CM, quarterX: Drag.MARKS.quarter * 100, aspect: cam.aspect,
+    const f = framing(r.director, { c: centre, len: B.box_extent[0] * 2, halfWidth: B.box_extent[1], height: B.box_extent[2] * 2 }, { laneY: DRAG_LANE_Y_CM, quarterX: Drag.MARKS.quarter * 100, aspect: cam.aspect, burn: run.green !== null ? (run.t - run.green) / 0.5 : 0,
       other: r.opp && r.opp.centre ? { c: r.opp.centre, len: B.box_extent[0] * 2, halfWidth: B.box_extent[1], height: B.box_extent[2] * 2 } : undefined });   // UC-38.3: both cars while near
     cam.position.fromArray(toThreePoint(f.eye)); cam.up.set(0, 1, 0); cam.lookAt(...toThreePoint(f.look));
     const kw = f.mounted ? 1 : KICK.FIXED_SHARE;                       // UC-44.4 the kick: whole riding with the car, half standing beside it (its lens punches in)
@@ -2516,6 +2550,7 @@ function tickDrag(dt) {
     cam.position.fromArray(toThreePoint(rig.eye)); cam.up.set(0, 1, 0); cam.lookAt(...toThreePoint(rig.look));
     cam.fov = verticalFovDeg(r.fov + sf.fovDeg + kick.fovDeg, cam.aspect); cam.rotateX((sf.pitchDeg + kick.pitchDeg) * DEG); cam.rotateZ((sf.rollDeg + kick.rollDeg) * DEG); cam.rotateY((sf.yawDeg + kick.yawDeg) * DEG);
   }
+  if (r.partCam) partCamTick(r, cam, dt);                              // 12-24 the garage's close-up on a part just bought
   cam.updateProjectionMatrix();
   $('drag').classList.toggle('running', run.leave !== null);   // UC-35.6: the tree steps back once the car has left
   const cp = toThreePoint(v.pos);
@@ -2654,6 +2689,7 @@ async function stageCar(key, gravity, strip) {                        // a lot c
 async function rivalRun(rival, rivalP) {   // its sims were asked for at the start of startDragRun (the worker): here its body, once they are in
   const key = rival.key, { rJson, sims } = await rivalP, { B, x0, rec } = sims, run = { slip: sims.slip };
   const body = await simBody(key, rJson); body.group.matrixAutoUpdate = false; trackView.scene.add(body.group);
+  addTyreShadows(THREE, body.group, rJson.bounds_cm.value, wheelInfo(key, rJson));   // 12-24
   const fin = rec.find((p) => (p.pos[0] - x0) / 100 >= Drag.MARKS.quarter);
   if (!fin) throw new Error('rivals: the ' + key + ' house run never reached the quarter mile in its recording');
   return { car: body, rec, i: 0, laneShift: -2 * DRAG_LANE_Y_CM, rival, x0, body: B, slip: run.slip, finishT: fin.t + rival.reaction, distM: 0, lead: null, lines: 0, said: [], say: null };

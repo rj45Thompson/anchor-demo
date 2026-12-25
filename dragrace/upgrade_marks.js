@@ -14,6 +14,25 @@ const WHEELS = {
   tripo_hotrod: { ymin: -14725, w: [[-21652, -6762, 7823, 16337], [25518, -7637, 6568, 15433]] },
 };
 const K = 1.33;   // the marks a third larger than first: the strip's cameras are far (lobby 12-24)
+// 12-24 (lobby: "the car seems to hover"): a dark blot under every tyre's contact patch and a tight one under the body, on the car's own group, day and night. The tyres are found where
+// the marks found them (WHEELS: the baked wheels, measured on the meshes) and, for a car without that table, at the sim's wheel bones.
+// wi: { key, cx, ground, bones? (the sim's wheel centres [x, z-across] in m, in the group) }
+let blotTex = null;
+export function addTyreShadows(THREE, group, B, wi) {
+  if (!wi) return null;
+  if (!blotTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.5, 'rgba(0,0,0,.9)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); blotTex = new THREE.CanvasTexture(c);
+  }
+  const ex = B.box_extent[0] / 100, ey = B.box_extent[1] / 100, L = 2 * ex, sc = L / 65534, WH = WHEELS[wi.key];
+  const spots = WH ? WH.w.flatMap(([xu, , ru, zu]) => [-1, 1].map((sd) => [wi.cx + xu * sc, sd * (zu * sc - ru * sc * 0.35), ru * sc])) : (wi.bones || []);
+  const S = new THREE.Group(); S.name = 'tyre-shadows'; S.userData.mark = true;
+  const mat = new THREE.MeshBasicNodeMaterial({ map: blotTex, transparent: true, opacity: 0.95, depthWrite: false, color: 0x000000 });
+  const add = (x, z, l, w) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, w), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, wi.ground + 0.02, z); m.renderOrder = 3; m.userData.mark = true; S.add(m); };
+  for (const [x, z, r] of spots) add(x, z, r * 3.1, r * 1.5);                                   // under each tyre: long as the patch plus its shadow, wide as the tyre
+  add(B.origin[0] / 100, 0, L * 0.9, ey * 2 * 0.86);                                            // under the body: tight, so the sill and the gap under the car are dark
+  group.add(S); return S;
+}
 export function addUpgradeMarks(THREE, group, B, upg, wi = null) {
   if (!upg || !['tyres', 'weight', 'engine', 'turbo', 'nitrous'].some((k) => upg[k])) return null;
   const ex = B.box_extent[0] / 100, ey = B.box_extent[1] / 100, c = B.origin[0] / 100, L = 2 * ex, sc = L / 65534;
@@ -22,6 +41,7 @@ export function addUpgradeMarks(THREE, group, B, upg, wi = null) {
   group.traverse((o) => { if (o.isMesh && !(o.userData && o.userData.mark)) meshes.push(o); });
   const top = (x, z) => { ray.set(new THREE.Vector3(x, 4, z).applyMatrix4(group.matrixWorld), new THREE.Vector3(0, -1, 0)); const h = ray.intersectObjects(meshes, false)[0]; return h ? group.worldToLocal(h.point.clone()).y : null; };
   const M = new THREE.Group(); M.name = 'upgrade-marks'; M.userData.mark = true;
+  M.userData.anchor = {};   // where each upgrade's mark sits in the car's group (m), for the garage's close-up after a purchase (app.js partCam)
   const std = (color, rough, metal) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(color), roughness: rough, metalness: metal });
   const glow = (color, k) => new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(color).multiplyScalar(k), fog: false });
   const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.userData.mark = true; mesh.castShadow = true; M.add(mesh); return mesh; };
@@ -54,14 +74,16 @@ export function addUpgradeMarks(THREE, group, B, upg, wi = null) {
       const r = ru * sc, x = wi.cx + xu * sc, y = wi.ground + (yu - WH.ymin) * sc, zo = sd * zu * sc, wide = (0.5 + 0.12 * ty) * r;
       const G = new THREE.Group(); G.position.set(x, y, zo); G.userData.mark = true; M.add(G);
       const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, wide, 28), slick); tyre.rotation.x = Math.PI / 2; tyre.position.z = -sd * wide * 0.42; tyre.userData.mark = true; G.add(tyre);   // the wider slick: stands a little proud of the baked tyre
-      const sp = new THREE.Group(); sp.position.z = sd * 0.02; sp.userData.mark = true; G.add(sp); spinners.push(sp);
-      const lineM = glow(lineCol, 1.5 + 0.4 * ty);
-      for (let k = 0; k < 10; k++) { const seg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.86, r * 0.026, 6, 10, Math.PI * 2 * 0.06), lineM); seg.rotation.z = k * Math.PI * 2 / 10; seg.userData.mark = true; sp.add(seg); }   // ten dashes: they show the turning
+      const sp = new THREE.Group(); sp.position.z = sd * 0.05; sp.userData.mark = true; G.add(sp); spinners.push(sp);
+      const lineM = glow(lineCol, 2.4 + 0.6 * ty);
+      for (let k = 0; k < 10; k++) { const seg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.74, r * 0.055, 8, 10, Math.PI * 2 * 0.075), lineM); seg.rotation.z = k * Math.PI * 2 / 10; seg.userData.mark = true; sp.add(seg); }   // ten dashes: they show the turning
       const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.5, r * 0.06, 8, 32), rimMat); rim.position.z = sd * 0.03; rim.userData.mark = true; G.add(rim);
       if (ty >= 3) { const lit = new THREE.Mesh(new THREE.TorusGeometry(r * 0.5, r * 0.018, 6, 32), glow(0xffe08a, 1.6)); lit.position.z = sd * 0.04; lit.userData.mark = true; G.add(lit); }   // softly lit rim
     }
+    { const [xu, yu, ru, zu] = WH.w[0]; M.userData.anchor.tyres = [wi.cx + xu * sc, wi.ground + (yu - WH.ymin) * sc, zu * sc]; }   // the rear-left... the first wheel of the table, on its outer face
     M.userData.tick = (dt, speed) => { const w = speed / (WH.w[0][2] * sc); for (const sp of spinners) sp.rotation.z -= w * dt; };   // the dashes go round at the road's speed
   }
+  M.userData.anchor.engine = M.userData.anchor.turbo = hoodY !== null ? [hoodX, hoodY + 0.15, 0] : null; M.userData.anchor.weight = hoodY !== null ? [c + 0.2 * L, hoodY, 0] : null; M.userData.anchor.nitrous = deckY !== null ? [deckX, deckY + 0.1, 0] : null;
   group.add(M);
   return M;
 }

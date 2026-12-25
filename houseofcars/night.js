@@ -121,16 +121,16 @@ export function nightRoad(THREE, mat, o) {
   for (let k = -1; k <= (o.reach ?? 3); k++) for (const side of [-1, 1]) {   // 10 lamps: every lobe is shader to build, and at 4x CPU the whole road material was 4 s
     const L = T.vec3(i0.add(k).mul(o.every), o.headY, side * (o.poleY - o.headIn));
     const hd = P.xz.sub(T.vec2(L.x, side * 7)), pool = T.exp(hd.dot(hd).div(-nt('poolr', 60))).mul(nt('pool', 0.05));   // the pool of light the lamp throws on the strip
-    acc = acc.add(lampCol.mul(pool)).add(lobe(L, lampCol, 2500, 200, nt('lamp', 5)));
+    acc = acc.add(lampCol.mul(pool)).add(lobe(L, lampCol, 3800, 320, nt('lamp', 3.2)));
   }
   // the crowd: bright colour along the far stands (x every 9 m, a colour each), reflected as smeared streaks in the road beside the far wall
   if (o.stands) for (let k = -1; k <= 4; k++) {
     const cx = T.floor(P.x.div(18)).add(k), h = T.fract(T.sin(cx.mul(12.9898)).mul(43758.5453)), hue = T.vec3(T.sin(h.mul(6.283)).mul(0.5).add(0.5), T.sin(h.mul(6.283).add(2.1)).mul(0.5).add(0.5), T.sin(h.mul(6.283).add(4.2)).mul(0.5).add(0.5));
-    acc = acc.add(lobe(T.vec3(cx.mul(18).add(9), o.stands.y, o.stands.z), hue.mul(0.8).add(0.35), 900, 120, nt('crowd', 1.4)));
+    acc = acc.add(lobe(T.vec3(cx.mul(18).add(9), o.stands.y, o.stands.z), hue.mul(0.8).add(0.35), 1800, 260, nt('crowd', 0.55)));
   }
   const L = o.lamps, tx = o.treeX, tz = o.treeZ ?? 0.42;
-  for (const b of L.bulbs) acc = acc.add(lobe(T.vec3(tx, b.y, 0), L.u[b.name], 3500, 300, nt('tree', 2)));   // the two bulbs of a row as one streak
-  acc = acc.add(lobe(T.vec3(o.finishX, 6.6, 0), L.fin, 400, 200, 2));
+  for (const b of L.bulbs) acc = acc.add(lobe(T.vec3(tx, b.y, 0), L.u[b.name], 4500, 400, nt('tree', 1.3)));   // the two bulbs of a row as one streak
+  acc = acc.add(lobe(T.vec3(o.finishX, 6.6, 0), L.fin, 900, 300, 1.2));
   const base = mat.emissiveNode || T.vec3(mat.emissive.r, mat.emissive.g, mat.emissive.b);
   mat.emissiveNode = base.add(acc.mul(wet).mul(nt('road', 1)));
   mat.needsUpdate = true;
