@@ -139,11 +139,10 @@ const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite:
 
 const hullMat = new THREE.MeshBasicMaterial({color: 0xeef4ff, side: THREE.BackSide, fog: false});   // opaque: the storm veil is a transparent dome drawn last, and dimmed a transparent outline
 const planeS0 = (e) => { const d = Math.hypot(...e.p); return Math.min(7, Math.max(1, d * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)); };
-const REUSE = !location.search.includes('noreuse');
 const LIT = !location.search.includes('darksky');   // a moonlit sky behind them: they are dark shapes, and the shine that made them findable on black is turned down
 const PLAIN = location.search.includes('plainfighters'), SMALL = matchMedia('(pointer:coarse)').matches || innerHeight < 500;
 export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
-  const planes = new Map(), idle = {bf109: [], fw190: []};   // fighters that are gone wait here for the next of their kind: building one anew cost a dropped frame, and with a full sky there is a new one every two or three seconds
+  const planes = new Map();
   // puffs of baked smoke: each is left where it was made and carried back on the slipstream
   const trails = [];
   let puffGap = 0;
@@ -321,9 +320,8 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       for (const e of b.enemies) {
         seen.add(e.id);
         let g = planes.get(e.id);
-        if (!g && (g = idle[e.kind]?.pop())) { scene.add(g); planes.set(e.id, g); g.rotation.set(0, 0, 0); g.userData.puff = g.userData.cloud = 0; }
         if (!g) {
-          g = makePlane(e.kind, skin, 'enemy'); scene.add(g); planes.set(e.id, g); g.userData.puff = 0; g.userData.kind = e.kind;
+          g = makePlane(e.kind, skin, 'enemy'); scene.add(g); planes.set(e.id, g); g.userData.puff = 0;
           g.traverse((n) => { if (n.isMesh) n.material = litSkin(n.material); });
           // exhaust flame: what gives a fighter away in the dark, and through cloud
           const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false}));
@@ -404,7 +402,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           fire.add(from, p.fromArray(e.v), 0.09, 4, 7, 1);
         }
       }
-      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); planes.delete(id); if (REUSE && idle[g.userData.kind]?.length < 5) { idle[g.userData.kind].push(g); continue; } g.userData.hull?.material.dispose(); g.userData.glint?.material.dispose(); g.userData.flame?.material.dispose(); g.userData.flash?.material.dispose(); }
+      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); g.userData.glint?.material.dispose(); g.userData.flame?.material.dispose(); g.userData.flash?.material.dispose(); planes.delete(id); }
       // the rim brightens as the reticle nears a fighter (visual only)
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }

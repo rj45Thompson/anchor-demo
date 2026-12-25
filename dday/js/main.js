@@ -6,6 +6,7 @@ import {loadFx} from '../../vfx/lib/fx.js';
 import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
+import {makeCutout, triangles} from './cutout.js';
 import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
@@ -412,6 +413,7 @@ const flying = () => S.mode === 'play' && battle.phase === 'run';
 // the cut-out: the mount will not fire while its sight line runs into our own wing, tail or fuselage
 const sightLine = new THREE.Raycaster();
 sightLine.near = 1.6; sightLine.far = 45;
+const cutouts = {}; let ownTris = null;   // written down at the warm-up, while she stands at the origin
 const coop = makeCoop(renderer, scene, masked, sound);
 // the crew teach the clutch, and give hell to a gunner who grinds the gears: worse each time, none twice in a row
 const GRIND_HELL = ["Clutch! You need the clutch!", "You're stripping the gears! Clutch in first!", "Jesus Christ, use the clutch, you idiot!", "You're grinding it to scrap, you useless son of a bitch!", "Clutch! CLUTCH! Are you fucking deaf?", "Fuck's sake, hold the clutch down before you touch the lever, you dumb bastard!", "Wreck it then, you goddamn moron, see if I care!"];
@@ -431,9 +433,11 @@ function skip() {
 }
 $('#skip').onclick = (e) => { e.currentTarget.blur(); skip(); };
 function masked(id = S.station, a = S.aim[S.station]) {
-  sightLine.ray.origin.fromArray(STATIONS[id].pivot);
-  sightLine.ray.direction.fromArray(dirOf(a.az, a.el));
-  own.updateMatrixWorld();
+  return (cutouts[id] ||= makeCutout(ownTris ||= triangles(THREE, own.children[0]), STATIONS[id].pivot, sightLine.near, sightLine.far))(dirOf(a.az, a.el));
+}
+// the raycaster's answer, for tests/cutout.py
+function maskedSlow(id, a) {
+  sightLine.ray.origin.fromArray(STATIONS[id].pivot); sightLine.ray.direction.fromArray(dirOf(a.az, a.el)); own.updateMatrixWorld();
   return sightLine.intersectObject(own.children[0], true).length > 0;
 }
 function aimCamera(t) {
@@ -735,6 +739,7 @@ async function warmUp() {
   const fake = {enemies: [mk(-1, 'bf109'), mk(-2, 'fw190')], squad: battle.squad, phase: 'run', t: 0};
   combat.update(fake, 0);
   await cine.ready;
+  for (const id of ORDER) { masked(id, {az: 0, el: 0}); await nap(4); }   // the cut-out's lists
   const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite), glows = tops.filter((o) => o.isSprite);
   for (const part of slices(solid, 12)) { warmDraw(part); await nap(4); }
   combat.update({...fake, enemies: []}, 0);
@@ -759,7 +764,7 @@ async function warmUp() {
 await warmUp();
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {restart, drs, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {masked, maskedSlow, restart, drs, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
