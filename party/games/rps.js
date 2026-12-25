@@ -1,6 +1,7 @@
 import { rng } from '../framework.js';
 const DIR = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : -1); // left rock, right paper, up scissors
 const beats = (a, b) => (a - b + 3) % 3 === 1; // paper(1) beats rock(0), scissors(2) beats paper(1), rock(0) beats scissors(2)
+const KIDCOUNTER = .2;   // a kid's computer players only counter the table's last pick this often (else they guess)
 export default { kidStall: 0, models: ['rps-rock', 'rps-paper', 'rps-scissors'], id: 'rps', mood: 'day', name: 'ROCK PAPER SHOWDOWN', rule: 'BEAT THE TABLE! IT LIKES TO REPEAT', controls: 'LEFT ROCK  RIGHT PAPER  UP SCISSORS', secs: 30, theme: [0x1a2a50, 0x6a8ad0, 0x3a2a66, 0x33265c], fitP: { w: 14.6, h: 7, cy: .9, tilt: .8, ptilt: .8, pup: -1.2 }, fit: { w: 13.6, h: 7, cy: 1.6 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, rt: 0, phase: 'pick', pick: [-1, -1, -1, -1], tbl: 0, last: 0, res: [0, 0, 0, 0], idle: [1, 1, 1, 1], ev: [], n: 0 };
     const roll = () => { c.tbl = r() < .55 ? c.last : Math.floor(r() * 3); };
@@ -10,7 +11,7 @@ export default { kidStall: 0, models: ['rps-rock', 'rps-paper', 'rps-scissors'],
         if (c.rt > 2.2 || c.pick.every((p) => p >= 0)) { c.phase = 'show'; c.rt = 0; for (let i = 0; i < 4; i++) { const p = c.pick[i]; c.res[i] = p < 0 ? -1 : p === c.tbl ? 0 : beats(p, c.tbl) ? 2 : -1; c.score[i] = Math.max(0, c.score[i] + c.res[i]); c.ev.push([c.res[i] > 0 ? 'pop' : c.res[i] < 0 ? 'bad' : 'good', i]); } } }
       else if (c.rt > 1.1) { c.phase = 'pick'; c.rt = 0; c.pick = [-1, -1, -1, -1]; c.last = c.tbl; c.n++; roll(); }
       if (c.t >= 30) c.done = true; };
-    c.bot = (i, t, r2) => { if (c.phase !== 'pick' || c.pick[i] >= 0 || c.rt < .5 + (c.sk ? c.sk[i] : i) * .2 || Math.floor(t * 30) % 2) return { x: 0, y: 0 }; const want = (c.last + 1) % 3 === 0 ? 0 : 0; let d = r2() < .5 + (c.sk ? c.sk[i] : i) * .08 ? [1, 2, 0][c.last] : Math.floor(r2() * 3); return [{ x: -1 }, { x: 1 }, { y: -1 }][d]; };
+    c.bot = (i, t, r2) => { if (c.phase !== 'pick' || c.pick[i] >= 0 || c.rt < .5 + (c.sk ? c.sk[i] : i) * .2 || Math.floor(t * 30) % 2) return { x: 0, y: 0 }; const want = (c.last + 1) % 3 === 0 ? 0 : 0; let d = r2() < (c.kidCpu && c.kidCpu[i] ? KIDCOUNTER : .5 + (3 - (c.sk ? c.sk[i] : i)) * .08) ? [1, 2, 0][c.last] : Math.floor(r2() * 3); return [{ x: -1 }, { x: 1 }, { y: -1 }][d]; };   // level 0 = best player = counters the table's last pick most often (this was inverted: the weakest level played the best strategy)
     return c; },
   build(S, core, COL) { const v = this._b(S, core, COL); this._d(S, v, COL); return v; },
   _d(S, v, COL) { v.bm = []; v.bl = []; for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 3.2; const c = new THREE.Mesh(new THREE.ConeGeometry(1.7, 7, 18, 1, true), new THREE.MeshBasicMaterial({ color: COL[i], transparent: true, opacity: .14, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); c.position.set(x, 3.4, 1.5); S.root.add(c); v.bm.push(c); }

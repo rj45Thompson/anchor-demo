@@ -1,15 +1,15 @@
 // Sprint Sprout: mash the button, sprouts race a 100 m lane. Headless core + view.
 import { rng } from '../framework.js';
 const SPR = ['red', 'blue', 'yellow', 'green'];
-export default { kidStall: 0.08,
+export default { kidStall: 0.065,
   models: SPR.map((c) => 'sprout-' + c), id: 'sprint', mood: 'day', name: 'SPRINT SPROUT', rule: 'MASH THE BUTTON TO RUN!', controls: 'TAP FAST', secs: 20, theme: [0x4aa8ff, 0xcfeeff, 0x7acb5b, 0x6bbd5b], fit: { turn: true, edge: 3, w: 15.6, h: 7.6, cy: .2 },
-  make(seed) {
-    const c = { score: [0, 0, 0, 0], done: false, t: 0, spd: [0, 0, 0, 0], fin: [-1, -1, -1, -1], press: [0, 0, 0, 0], ev: [] };
+  make(seed) { const rs = rng(seed ^ 12345);
+    const c = { _o: [0, 1, 2, 3].map(() => Math.floor(rs() * 10)), score: [0, 0, 0, 0], done: false, t: 0, spd: [0, 0, 0, 0], fin: [-1, -1, -1, -1], press: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;
       for (let i = 0; i < 4; i++) { if (c.fin[i] >= 0) continue; const nn = inp[i].n !== undefined ? inp[i].n : (inp[i].a ? 1 : 0); if (nn) { c.spd[i] = Math.min(14, c.spd[i] + 1.9 * nn); c.press[i] += nn; c.ev.push(['step', i]); }
         c.spd[i] *= Math.pow(0.18, dt); c.score[i] += c.spd[i] * dt; if (c.score[i] >= 100) { c.fin[i] = c.t; c.score[i] = 100 + (20 - c.t); c.ev.push(['fin', i]); } }
       if (c.t >= 20 || c.fin.some((f) => f >= 0)) c.done = true; };
-    c.bot = (i, t, r) => { const rate = 3.6 + [1.2, .95, .7, .1][c.sk ? c.sk[i] : i] + ((seed * 7 + i * 13) % 10 - 5) * .11; c._n = c._n || [0, 0, 0, 0]; c._n[i] += rate / 30 * (0.6 + r() * 0.8); if (c._n[i] >= 1) { c._n[i] -= 1; return { a: true }; } return {}; };
+    c.bot = (i, t, r) => { const rate = 3.6 + [1.2, .95, .7, .1][c.sk ? c.sk[i] : i] + (c._o[i] - 5) * .11; c._n = c._n || [0, 0, 0, 0]; c._n[i] += rate / 30 * (0.6 + r() * 0.8); if (c._n[i] >= 1) { c._n[i] -= 1; return { a: true }; } return {}; };
     return c;
   },
   build(S, core, COL) { const v = { sp: [], x0: -5.4 };
