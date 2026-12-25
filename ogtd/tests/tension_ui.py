@@ -15,7 +15,7 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         boot(pg)
         pg.evaluate("(()=>{const g=__ogtd.g;g.gold=3000;g.lives=60;for(const [x,y] of [[3,6],[5,8],[2,10],[6,12]])__ogtd.cmd({c:'build',type:'ARCHER',cx:x,cy:y});g.wave=1;g.phase='break';g.timer=20;})()");pg.wait_for_timeout(700)
         t=pg.evaluate("__ogtd.tapTargets()");c=t['hud']['call']
-        ok(f'{tag}: the Send button is big ({c["w"]}x{c["h"]}) and says what it pays: {c["text"]!r}',c['w']>=43.5 and c['h']>=43.5 and 'gold' in c['text'] and c['visible'],c)
+        ok(f'{tag}: the Send button is big ({c["w"]}x{c["h"]}) and says what it pays: {c["text"]!r}',c['w']>=43.5 and c['h']>=43.5 and 'send now' in c['text'].lower() and '+' in c['text'] and c['visible'],c)
         pg.screenshot(path=OUT+f'ogtd_send_{tag}.png')
         g0=pg.evaluate("__ogtd.g.gold");pg.touchscreen.tap(c['x'],c['y']);pg.wait_for_timeout(300)
         ok(f'{tag}: tapping it by touch pays the gold and starts the wave',pg.evaluate("__ogtd.g.gold")>g0+5 or pg.evaluate("__ogtd.g.phase")=='wave',(g0,pg.evaluate("__ogtd.g.gold")))

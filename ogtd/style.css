@@ -236,3 +236,5 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 .wbanner .port.gold { filter: sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
 #bCall i.coin { display: inline-block; width: 20px; height: 20px; vertical-align: -5px; margin: 0 2px; background-repeat: no-repeat; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
 #bCall .calm { font: 400 11px Georgia, serif; color: #cfe8b0; }
+#bCall b { font-size: 13px; letter-spacing: 0; } #bCall i.coin { width: 18px; height: 18px; vertical-align: -4px; }
+#bCall { min-width: 0; padding: 0 4px; }
