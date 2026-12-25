@@ -807,7 +807,7 @@ export class Units {
       drawAllRoom(e.outline, n);
       const refused = e.refused && seconds - e.refused.t < REFUSED_SECONDS ? e.refused : null;
       e.shown = { cells: gh.cells.map((c) => [c.x, c.y]), legal: gh.legal, kind: gh.kind, result: gh.result, bad: gh.bad.map((c) => [c.x, c.y]),
-                  text: this.quietWords ? '' : HudViewModel.ghostWords(gh, m.grid), refused: this.quietWords ? null : refused, at: new THREE.Vector3(cx / k, top + 0.25, cz / k) };
+                  text: this.quietWords ? '' : HudViewModel.ghostWords(gh, m.grid), refused, at: new THREE.Vector3(cx / k, top + 0.25, cz / k) };
     }
   }
   /** The ghosts' notes for the HUD (UC-P1): the reason at a red ghost, and a refusal's reason flashed there. */

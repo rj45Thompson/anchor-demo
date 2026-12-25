@@ -58,8 +58,8 @@ export const PHASE_HINTS = Object.freeze({
   // VOXEL_UC.md UC-V4 step 4: the RAID with no raider left, only thrown blocks
   Clear: { say: 'Bomb the fallen blocks', touch: 'stick walks, A drops a bomb', desk: (k) => k('up') + k('left') + k('down') + k('right') + ' walk, ' + k('confirm') + ' drops a bomb' },
   // POLISH_UC.md UC-PL35 step 1: REPAIR with the player's ring intact has nothing to close
-  RepairClosed: { say: 'Your walls are closed', touch: 'drag a piece, lift to place', desk: (k) => 'click to place, ' + k('rotate') + ' turns; 1-4 shop' },
-  Repair: { say: 'Close the ring with pieces', touch: 'drag a piece, lift to place', desk: (k) => 'click to place, ' + k('rotate') + ' turns; 1-4 shop' },
+  RepairClosed: { say: 'Your walls are closed', touch: 'get ready: the next battle is coming', desk: (k) => 'the next battle is coming; 1-4 shop' },
+  Repair: { say: 'Close the ring with pieces', touch: 'tap the hole, tap again to build', desk: (k) => 'click to place, ' + k('rotate') + ' turns; 1-4 shop' },
 });
 
 /** The CSS zoom an element is drawn at (TEXT SIZE, style.css --ts): a px offset written to its style is multiplied by it, so a place

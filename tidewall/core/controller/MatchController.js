@@ -290,6 +290,20 @@ export class MatchController {
     this._turns[s] = (this._turns[s] + best.t) & 3; return best.at;
   }
 
+  /** After a stone: the next piece appears straight at the next hole (where it fits, a calm ghost), or rests clear of the wall when the ring is closed. */
+  pieceNext(s) {
+    const m = this.model; if (m.phase !== Phase.Repair || this._bots[s] !== null) return;
+    const home = m.grid.castles.find((k) => k.id === m.player(s).claimedCastle), wh = home ? wallHoles(m.grid, home) : null;
+    if (!wh || wh.count === 0 || wh.cut.length === 0) { this.restPiece(s); return; }
+    const at = this.cursor(s), from = wh.cut.slice().sort((p, q) => (p.x - at.x) ** 2 + (p.y - at.y) ** 2 - ((q.x - at.x) ** 2 + (q.y - at.y) ** 2))[0];
+    let put = this.snapToHole(s, new Cell(from.x, from.y));
+    if (put === null) {   /* nothing in hand fits the gap: the nearest legal square to it, so the ghost is calm, never red */
+      const shapeId = m.heldShapeId(s); let far = Infinity;
+      for (let y = 0; y < m.grid.height; y++) for (let x = 0; x < m.grid.width; x++) { const d = (x - from.x) ** 2 + (y - from.y) ** 2; if (d < far && m.wallVerdict(s, shapeId, this._turns[s], new Cell(x, y)).result === PlacementResult.Ok) { put = new Cell(x, y); far = d; } }
+    }
+    if (put !== null) { this._qx[s] = put.x * 65536 + 32768; this._qy[s] = put.y * 65536 + 32768; this._pqx[s] = this._qx[s]; this._pqy[s] = this._qy[s]; this.offers[s]++; }
+  }
+
   /** True when `cell` is within two squares of a gap square of the player's own ring (a tap meant for the gap). */
   nearGap(s, cell) {
     const m = this.model, home = m.grid.castles.find((k) => k.id === m.player(s).claimedCastle); if (!home || m.phase !== Phase.Repair) return false;
