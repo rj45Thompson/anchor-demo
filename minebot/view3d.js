@@ -170,7 +170,7 @@ export function createView(canvas, opts = {}) {
     const setOre = (n) => { if (n === oreN) return; oreN = n; ore.clear(); const [v, L] = botBasket(n); const a = solid(v, S, 6, 0.04), b = lit(L, S, 6); [a, b].forEach((m) => { m.position.copy(OFF); ore.add(m); }); };
     setOre(0);
     root.scale.setScalar(SC); scene.add(root);
-    return { root, body, legs, arm, tip, eye, setLids, iris, pupil, ball, setOre, lampL, lamp, ER, OFF, ex, ey, S };
+    return { root, body, legs, arm, tip, eye, ore, setLids, iris, pupil, ball, setOre, lampL, lamp, ER, OFF, ex, ey, S };
   })();
   const mkSign = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 96; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false })); sp.scale.set(0.55, 0.55, 1); sp.visible = false; sp.renderOrder = 9; scene.add(sp); return sp; };
   const inkText = (g, txt, x, y, size, col) => { g.font = `700 ${size}px Chakra, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#06101f'; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); };
@@ -217,6 +217,14 @@ export function createView(canvas, opts = {}) {
   const st = { x: null, z: 0, yaw: 0, ph: 0, mine: 0, spin: 0, blink: 3, blinkT: 0, a: 0.3, c: 0.2, pup: 0.28, hurt: 0, last: 0, speed: 0, look: new THREE.Vector3(1, 0, 0), dustT: 0, cargo: -1 };
   const smooth = (cur, to, dt, k) => cur + (to - cur) * (1 - Math.exp(-k * dt));
   view.mood = 'happy';
+  // the robot's own improvements, on the robot: a bigger drill with a gold collar, a second ore box on its back, tracks with a glowing strip
+  const fitted = {drill: false, cargo: false, tracks: false};
+  function fitParts(b) {
+    if (!b) return;
+    if (b.drill && !fitted.drill) { fitted.drill = true; bot.arm.scale.setScalar(1.4); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2 * bot.S * 10, 0.045 * bot.S * 10, 8, 20), new THREE.MeshBasicMaterial({ color: 0xffd166 })); ring.rotation.y = Math.PI / 2; bot.tip.add(ring); }
+    if (b.cargo && !fitted.cargo) { fitted.cargo = true; const box2 = bot.ore.clone(true); box2.position.z += 0.0; box2.position.y += 0.34 * bot.S * 10; box2.scale.setScalar(0.85); bot.body.add(box2); bot.box2 = box2; }
+    if (b.tracks && !fitted.tracks) { fitted.tracks = true; for (const l of bot.legs) { l.scale.x *= 1.3; l.scale.z *= 1.3; const strip = new THREE.Mesh(new THREE.BoxGeometry(0.05 * bot.S * 10, 0.9 * bot.S * 10, 0.05 * bot.S * 10), new THREE.MeshBasicMaterial({ color: 0xffb347 })); strip.position.y = -0.2 * bot.S * 10; l.add(strip); } }
+  }
   view.update = function (w, dt, now, running) {
     const d = w.drone, T = now / 1000, act = running ? d.act : 'IDLE';
     // -- ore: six instanced meshes (size class x colour)
@@ -279,7 +287,8 @@ export function createView(canvas, opts = {}) {
     bot.body.position.y = (moving ? Math.abs(Math.sin(st.ph)) * 0.05 : Math.sin(T * 2) * 0.012) + 0.0 + st.mine * Math.sin(T * 38) * 0.01;
     bot.legs.forEach((l, i) => { const sgn = (i === 0 || i === 3) ? 1 : -1; l.rotation.z = moving ? Math.sin(st.ph) * 0.65 * sgn : smooth(l.rotation.z, 0, dt, 12); l.rotation.x = moving ? Math.cos(st.ph) * 0.18 * sgn : smooth(l.rotation.x, 0, dt, 12); });
     st.spin += dt * (st.mine > 0.5 ? 16 : act === 'SHOOT' ? 5 : moving ? 2 : 0.6); bot.arm.rotation.x = st.spin; bot.arm.rotation.z = -0.05 - st.mine * 0.12;
-    bot.setOre(Math.max(0, Math.min(10, Math.round(d.cargo * 10 / (opts.cap || 10)))));
+    fitParts(w.bot);
+    bot.setOre(Math.max(0, Math.min(10, Math.round(d.cargo * 10 / ((opts.cap || 10) + (w.bot && w.bot.cargo ? 14 : 0))))));
     // the face: mood = what he is doing and how he is
     const hurt = d.hull < 40, mood = view.forceMood || (act === 'FLEE' || hurt ? 'scared' : act === 'SHOOT' ? 'fierce' : act === 'IDLE' ? 'tired' : 'happy'), M = { happy: [0, 0.25, 0, 1], fierce: [0.35, 0, 0.5, 1], scared: [0, 0, 0, 0.4], tired: [0.55, 0, 0, 1] }[mood]; view.mood = mood;
     st.a = smooth(st.a, M[0], dt, 12); st.c = smooth(st.c, M[1], dt, 12); st.tilt = smooth(st.tilt || 0, M[2], dt, 12); st.pup = smooth(st.pup, M[3], dt, 12);

@@ -144,7 +144,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
     </div>
     <div id="banner"></div>
     <div id="now"><b id="act"></b><span id="why"></span><span id="log"></span></div>
-    <div id="teach" hidden><img id="teachimg" alt=""><span></span><button type="button" class="go" id="teachgo">Teach it to shoot</button></div>
+    <div id="teach" hidden><img id="teachimg" alt=""><span></span><button type="button" class="go" id="teachgo">Teach it to shoot</button><button type="button" class="go" id="teachgo2" hidden></button></div>
   </div>
   <div id="brain">
     <header><h2>DRONE BRAIN<small>The top rule that fits wins.</small></h2><button type="button" id="speed">x1</button><button type="button" id="pause">PAUSE</button><button type="button" id="snd">SOUND</button></header>
@@ -171,7 +171,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
 <script type="module">
 import * as Sprites from './sprites.js';
-import {W, H, BASE, CAP, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules} from './game.js';
+import {W, H, BASE, CAP, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules, IMPROVE, openImprovements, save as saveFor, capOf} from './game.js';
 import {cue, tick, setMuted, isMuted} from './audio.js';
 const $ = (s) => document.querySelector(s), cv3 = $('#cv3'), cv = $('#cv'), g = cv.getContext('2d'), stage = $('#stage');
 const OLD = new URLSearchParams(location.search).has('oldlook'), PROF = new URLSearchParams(location.search).has('prof');
@@ -185,7 +185,7 @@ function save() { localStorage.setItem('minebot-rules', JSON.stringify(rules)); 
 
 // the pictures on the rule cards and the start card are the game's own models, once they are photographed
 let icons = null;
-const ICON = {MINE: 'rock', SELL: 'base', SHOOT: 'pirate', FLEE: 'drone', REPAIR: 'base', BUILD: 'turret', UPGRADE: 'turret', IDLE: 'drone'};
+const ICON = {MINE: 'rock', SELL: 'base', SHOOT: 'pirate', FLEE: 'drone', REPAIR: 'base', BUILD: 'turret', UPGRADE: 'turret', IMPROVE: 'drone', IDLE: 'drone'};
 const SHORT_C = {always: 'Always', enemy_near: 'Pirate near', enemy_close: 'Pirate on me', hull_low: 'Hull low', base_hurt: 'Base hurt', cargo_full: 'Cargo full', cargo_some: 'Carrying ore', at_base: 'At base', can_build: 'Turret money', can_upgrade: 'Upgrade money'};
 const SHORT_A = {MINE: 'Mine ore', SELL: 'Sell ore', SHOOT: 'Shoot', FLEE: 'Run home', REPAIR: 'Repair', BUILD: 'Build turret', UPGRADE: 'Upgrade', IDLE: 'Do nothing'};
 function dress() { if (!icons) return; document.querySelectorAll('img[data-art]').forEach((im) => { const u = icons[im.dataset.art]; if (im.getAttribute('src') !== u) im.src = u; }); }
@@ -256,6 +256,7 @@ function offer() {
   if (performance.now() < quiet) return null;
   if (w.pirates.length && w.turrets.length && w.pirates.some((p) => p.armour) && !has('UPGRADE')) return {c: 'can_upgrade', a: 'UPGRADE', why: 'Armour! Your turrets barely scratch these. Upgraded ones ($70 each) cut straight through.', say: 'Teach it to upgrade'};
   if (w.wave >= 1 && w.kills >= 2 && w.money >= 60 && !has('BUILD')) return {c: 'can_build', a: 'BUILD', why: 'You can afford a gun turret ($60). It will shoot pirates while you mine.', say: 'Teach it to build turrets'};
+  if (w.wave >= 3 && !w.saving && w.turrets.length && openImprovements(w).length) return {c: 'can_improve', a: 'IMPROVE', choices: openImprovements(w).slice(0, 2), why: 'Your robot can be improved. Pick what it saves for:', say: ''};
   if (w.wave >= 2 && w.drone.hull < 45 && !has('FLEE') && !has('REPAIR')) return {c: 'hull_low', a: 'FLEE', why: 'It is getting wrecked and it has not occurred to it to leave.', say: 'Teach it to run home'};
   return null;
 }
@@ -263,7 +264,10 @@ function learn(c, a) {
   const at = rules.findIndex((r) => r.c === 'always');
   rules.splice(a === 'SHOOT' || a === 'FLEE' || at < 0 ? 0 : at, 0, {c, a}); save(); drawRules();
 }
-$('#teachgo').onclick = () => { const o = offered; if (!o || rules.some((r) => r.a === o.a)) return; learn(o.c, o.a); quiet = performance.now() + 7000; banner('LESSON LEARNED', ACTIONS[o.a], true); };
+const pickLabel = (k) => IMPROVE[k].name + ': ' + IMPROVE[k].line.toLowerCase() + ' ($' + IMPROVE[k].price + ')';
+const chosen = (k) => { if (!saveFor(w, k)) return; if (!rules.some((r) => r.a === 'IMPROVE')) learn('can_improve', 'IMPROVE'); quiet = performance.now() + 7000; banner('SAVING FOR', IMPROVE[k].name, true); };
+$('#teachgo2').onclick = () => chosen($('#teachgo2').dataset.pick);
+$('#teachgo').onclick = () => { const o = offered; if (o && o.choices) { chosen($('#teachgo').dataset.pick); return; } if (!o || rules.some((r) => r.a === o.a)) return; learn(o.c, o.a); quiet = performance.now() + 7000; banner('LESSON LEARNED', ACTIONS[o.a], true); };
 
 /* ---------------- a loss says what was missing, and offers that one rule ---------------- */
 const LESSONS = [
@@ -367,6 +371,7 @@ function watch(dt) {
   // repairing shows: green +HULL over the base and a chime, every little while it is mending
   repAcc += Math.max(0, d.hull - (prev.hull ?? d.hull)) + Math.max(0, w.base.hull - (prev.bhull ?? w.base.hull)); prev.hull = d.hull; prev.bhull = w.base.hull; repT += dt;
   if (repAcc >= 2.5 && repT > 0.8) { float('+HULL', BASE.x, BASE.y - 26, '#57f287', 26); boom('pickup', BASE.x, BASE.y, view ? 38 : 80); repAcc = 0; repT = 0; }
+  if (w.improved > (prev.improved || 0)) { const e = w.events.find((x) => x.improve); prev.improved = w.improved; boom('levelup', BASE.x, BASE.y, 150); float(w.lastImprove ? w.lastImprove : 'ROBOT IMPROVED', w.drone.x, w.drone.y - 24, '#ffd166', 24); }
   if (w.turrets.length > prev.turrets) { const t = w.turrets.at(-1); boom('levelup', t.x, t.y, 130); float('TURRET ONLINE', t.x, t.y - 20, '#57f287', 22); }
   prev.turrets = w.turrets.length;
   const ups = w.turrets.filter((t) => t.up);
@@ -476,11 +481,11 @@ function hud() {
   const d = w.drone, t = Math.max(0, w.nextWave - w.t), bar = (id, v, low) => { const u = $c(id), q = Math.round(Math.max(0, Math.min(1, v)) * 100), l = !!low; if (u._q !== q) { u._q = q; u.style.transform = `scaleX(${q / 100})`; } if (u._l !== l) { u._l = l; u.parentNode.classList.toggle('low', l); } };
   if (view) { const sp = $c('#speed'), pz = $c('#pause'), sn = $c('#snd'), rb = $c('#rbtn'), o1 = $c('#brain').classList.contains('open') ? 1 : 0, m1 = isMuted() ? 1 : 0, r1 = running ? 'run' : 'stop'; if (sp._sp !== speed) { sp._sp = speed; sp.dataset.sp = speed; } if (pz._s !== r1) { pz._s = r1; pz.dataset.s = r1; } if (sn._m !== m1) { sn._m = m1; sn.dataset.m = m1; } if (rb._o !== o1) { rb._o = o1; rb.dataset.o = o1; } }
   put($c('#sMoney'), '$' + Math.floor(w.money)); put($c('#sWave'), w.wave + '/' + WAVES); put($c('#sNext'), w.wave < WAVES && running ? 'next in ' + Math.ceil(t) + 's' : '');
-  put($c('#sCargo'), Math.round(d.cargo) + '/' + CAP); bar('#bCargo', d.cargo / CAP);
+  put($c('#sCargo'), Math.round(d.cargo) + '/' + capOf(w)); bar('#bCargo', d.cargo / capOf(w));
   put($c('#sDrone'), String(Math.max(0, Math.round(d.hull)))); bar('#bDrone', d.hull / 100, d.hull < 40);
   put($c('#sBase'), String(Math.max(0, Math.round(w.base.hull)))); bar('#bBase', w.base.hull / 100, w.base.hull < 40);
   const o = offer();
-  if ((o && o.a) !== (offered && offered.a)) { offered = o; offeredAt = performance.now(); if (o) { if (icons) $('#teachimg').src = icons[ICON[o.a]] || ''; $('#teach span').textContent = o.why; $('#teachgo').textContent = o.say; } }
+  if ((o && o.a) !== (offered && offered.a)) { offered = o; offeredAt = performance.now(); if (o) { if (icons) $('#teachimg').src = icons[ICON[o.a]] || ''; $('#teach span').textContent = o.why; $('#teachgo').textContent = o.choices ? pickLabel(o.choices[0]) : o.say; $('#teachgo').dataset.pick = o.choices ? o.choices[0] : ''; const g2 = $('#teachgo2'); g2.hidden = !(o.choices && o.choices[1]); if (o.choices && o.choices[1]) { g2.textContent = pickLabel(o.choices[1]); g2.dataset.pick = o.choices[1]; } } }
   const tg = $c('#teach'); if (tg.hidden !== !o) tg.hidden = !o;
   const rows = $c('#rules').children;
   if (lastRule !== d.rule || lastOffer !== running) { lastRule = d.rule; lastOffer = running; for (let i = 0; i < rows.length; i++) rows[i].classList.toggle('fire', running && i === d.rule); if (running && rows[d.rule]?.classList.contains('rule') && performance.now() > handsOff) keepInView(rows[d.rule]); }
