@@ -44,7 +44,8 @@
   // a recorded tile click (sources in sfx/SOURCES.md), pitched by what the move earned
   var ac = null, muted = window.__auMute ? window.__auMute.muted() : (function () { try { return localStorage.getItem('classics.muted') === '1'; } catch (e) { return false; } })(), played = 0, tile = null, button = document.querySelector('.sound');
   if (muted) button.textContent = 'Sound off';
-  if (window.__auMute) window.__auMute.on(function (m) { muted = m; button.textContent = m ? 'Sound off' : 'Sound on'; });   // 12-25 pilot: the one shared switch (audio/mute.js)
+  if (window.__auMute) window.__auMute.on(function (m) { muted = m; button.textContent = m ? 'Sound off' : 'Sound on'; });
+  if (window.__auMute) button.style.display = 'none';   // the shared plate speaker button (arcade/mutebtn.js) is the one control; no second 'Sound' button   // 12-25 pilot: the one shared switch (audio/mute.js)
   function wake() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!ac && Ctx) {
@@ -59,13 +60,14 @@
   }
   addEventListener('pointerdown', wake, true);
   addEventListener('keydown', wake, true);
+  var outG = null; function out() { if (!outG) { outG = ac.createGain(); outG.gain.value = 0.42; outG.connect(ac.destination); } return outG; }   // 12-25: -7.5 dB for every sound here (the peak was 0.0 dB, then -2.6 at -6 dB; the house limit is -3)
   function blip(freq, len) {
     if (muted || !ac || ac.state !== 'running' || !tile) return;
     var s = ac.createBufferSource(), g = ac.createGain();
     s.buffer = tile;
     s.playbackRate.value = Math.min(2, freq / 300);
     g.gain.value = len > 0.1 ? 0.9 : 0.45;
-    s.connect(g).connect(ac.destination);
+    s.connect(g).connect(out());
     s.start();
     played++;
   }
@@ -77,7 +79,7 @@
     if (muted || !ac || ac.state !== 'running') return;
     var pick = 1 + Math.floor(Math.random() * takes), key = name + '-' + pick;
     if (name === 'refused') gain *= [1.0, 0.42][pick - 1];                // the two takes have different peaks: both land about 6 dB under the tile blip
-    function go(b) { var src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = gain; src.connect(g).connect(ac.destination); src.start(); played++; }
+    function go(b) { var src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = gain; src.connect(g).connect(out()); src.start(); played++; }
     if (bank[key]) { go(bank[key]); return; }
     if (bankLoading[key]) return; bankLoading[key] = 1;
     fetch('sfx/' + key + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (a) { return ac.decodeAudioData(a); }).then(function (b) { bank[key] = b; go(b); }).catch(function () { /* sound is optional */ });
@@ -97,7 +99,7 @@
   function stonePlay(key, gain) {
     var b = stones[key]; if (!b) { stoneLoad(key); return false; }
     window.__snd = window.__snd || {}; window.__snd[key] = (window.__snd[key] || 0) + 1;
-    var src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = gain; src.connect(g).connect(ac.destination); src.start(); played++; return true;
+    var src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = gain; src.connect(g).connect(out()); src.start(); played++; return true;
   }
   function thud(w, rumble) {
     if (muted || !ac || ac.state !== 'running') return;
@@ -115,14 +117,14 @@
     var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(rumble ? 70 : 140 - w * 8, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.22);
     g.gain.setValueAtTime(rumble ? 0.9 : Math.min(0.7, 0.25 + w * 0.05), t); g.gain.exponentialRampToValueAtTime(0.001, t + (rumble ? 0.5 : 0.24));
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.55);
+    o.connect(g).connect(out()); o.start(t); o.stop(t + 0.55);
     gritSynth(rumble ? 0.35 : 0.12, rumble ? 900 : 2400);
   }
   function gritSynth(len, hz) {
     var n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
     for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
     var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    f.type = 'lowpass'; f.frequency.value = hz; g.gain.value = 0.5; s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start();
+    f.type = 'lowpass'; f.frequency.value = hz; g.gain.value = 0.5; s.buffer = b; s.connect(f).connect(g).connect(out()); s.start();
   }
   function shake() { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); }
   window.__cairnSound = { thud: thud, grit: grit };

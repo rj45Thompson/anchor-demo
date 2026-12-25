@@ -56,8 +56,11 @@ function start() {
   const amb = createAmbience({sfx}); let walked = 0;   // the hall's recorded bed, and a footstep every 1.15 m walked
   const usable = (i) => !ROSTER[i].lock || save.data.unlocks.heroes;
   const hero = () => { const p = save.data.picks; for (const c of [p.lobbyHero, p.hero]) if (Number.isInteger(c) && ROSTER[c] && usable(c)) return c; return ROSTER.findIndex((_, k) => usable(k)); };
-  const sound = () => { view.audio.muted = save.data.settings.sound === false || !!(window.__auMute && window.__auMute.muted()); };
-  if (window.__auMute) window.__auMute.on(() => { try { sound(); } catch (e) { /* the hall is not ready yet */ } });   // 12-25 pilot: the shared switch also silences the hall's own engine
+  const sound = () => { view.audio.muted = !!(window.__auMute ? window.__auMute.muted() : save.data.settings.sound === false); };
+  if (window.__auMute) {   // 12-25: ONE source of truth = the shared au.muted. An old hall OFF (settings.sound === false) moves into it once; afterwards the hall's own setting follows it
+    try { if (save.data.settings.sound === false && localStorage.getItem('au.hallsound') !== '1') { localStorage.setItem('au.hallsound', '1'); window.__auMute.set(true); } else localStorage.setItem('au.hallsound', '1'); } catch (e) { /* blocked storage: nothing to migrate */ }
+    window.__auMute.on((m) => { try { if (save.data.settings.sound !== !m) { save.data.settings.sound = !m; save.save('settings'); } sound(); } catch (e) { /* the hall is not ready yet */ } });
+  }
   sound();
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => view.AC(), {once: true, capture: true});
 

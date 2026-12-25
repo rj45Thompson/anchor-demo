@@ -24,14 +24,21 @@
     try { window.dispatchEvent(new CustomEvent('au-mute', { detail: m })); } catch (e) { /* old browser */ }
   }
   var media = [], playOrig = window.HTMLMediaElement && HTMLMediaElement.prototype.play;
+  function drop() { var i = media.indexOf(this); if (i >= 0) media.splice(i, 1); }   // a finished or paused element is forgotten (500 shots must not pile up); play() tracks it again
   if (playOrig) HTMLMediaElement.prototype.play = function () {
-    try { if (media.indexOf(this) < 0) { media.push(this); this.__auWas = this.muted; } if (muted()) this.muted = true; } catch (e) { /* keep playing */ }
+    try {
+      if (this.__auWas === undefined) this.__auWas = this.muted;
+      if (media.indexOf(this) < 0) media.push(this);
+      if (!this.__auL) { this.__auL = true; this.addEventListener('ended', drop); this.addEventListener('pause', drop); }
+      this.muted = muted() ? true : this.__auWas;
+    } catch (e) { /* keep playing */ }
     return playOrig.apply(this, arguments);
   };
   var proto = window.BaseAudioContext && BaseAudioContext.prototype, desc = proto && Object.getOwnPropertyDescriptor(proto, 'destination');
   if (desc && desc.get) {
     try {
       Object.defineProperty(proto, 'destination', { configurable: true, get: function () {
+        if (window.OfflineAudioContext && this instanceof OfflineAudioContext) return desc.get.call(this);   // a pre-rendered buffer must never be silenced
         if (!this.__auOut) { var out = this.createGain(); out.connect(desc.get.call(this)); out.gain.value = muted() ? 0 : 1; this.__auOut = out; outs.push(out); }
         return this.__auOut;
       } });
@@ -41,7 +48,8 @@
   window.__auMute = {
     muted: muted,
     set: function (m) { m = !!m; mem = m; put('au.muted', m ? '1' : '0'); if (!m) put('muted', '0'); apply(); },
-    on: function (f) { fns.push(f); try { f(muted()); } catch (e) { /* ignore */ } }
+    on: function (f) { fns.push(f); try { f(muted()); } catch (e) { /* ignore */ } },
+    tracked: function () { return media.length; }
   };
   if (game) {
     try {

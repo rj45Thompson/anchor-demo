@@ -307,6 +307,7 @@ function toggleSound(){
   soundLabels(); if(muted){ if(music) music.pause(); } else if(state === 'play') setMusic(musicName || 'combat');
 }
 
+if(window.__auMute) ['sndBtn2','sndBtn3'].forEach(i => { const e = document.getElementById(i); if(e) e.style.display = 'none'; });   // the plate speaker button covers the start and pause screens: no second Sound button there
 if(window.__auMute) window.__auMute.on(m => { try { if(m === muted && soundLabels.done) return; muted = m; soundLabels.done = 1; soundLabels(); try { localStorage.setItem('bx_sound', m ? 'off' : 'on'); } catch(e){} if(m){ if(music) music.pause(); } else if(state === 'play') setMusic(musicName || 'combat'); } catch(e){ /* page not ready yet: the first paint reads muted itself */ } });
 /* ---- two looks for the same game: warbirds, or high-tech space ships (Tripo models rendered from above). */
 const LOOKS = {
