@@ -772,6 +772,8 @@ export class MatchModel {
   _fire(c) {
     if (this.phase !== Phase.Battle) return this._reject(c, RejectReason.WrongPhase);
     if (this._players[c.slot].sword) return this._reject(c, RejectReason.SwordOut);                    // REQ-HERO-02
+    /* review 12-25 (48): at clock 0, or with no enemy afloat and the beach settled, the battle only waits for balls already in the air; a held fire button must not keep it open */
+    if (this.phaseTicksLeft === 0 || (!this.enemiesAfloat() && this._beachSettled())) return this._reject(c, RejectReason.WrongPhase);
     if (!this.grid.in(c.at.x, c.at.y)) return this._reject(c, RejectReason.Blocked);
     let best = null; let bestD = Number.MAX_SAFE_INTEGER;
     for (const k of this._cannons) {      // id order = placement order: the tie goes to the cannon placed first
@@ -868,6 +870,8 @@ export class MatchModel {
       for (let x = x0 - r; x <= x1 + r; x++) {
         const dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0, dy = y < y0 ? y0 - y : y > y1 ? y - y1 : 0;
         if (Math.max(dx, dy) !== r || !g.in(x, y)) continue;
+        /* review 12-25 (66): a replay clears the rocks, pits and rubble that landed on the ring, or the ring stays open and the round has no cannons */
+        if (crush && g.terrainAt(x, y) === Terrain.Land) { const o = g.occupantAt(x, y); if (o === Occupant.Pit || o === Occupant.RockSmall || o === Occupant.Rubble) g.clearCell(x, y); }
         if (crush && g.terrainAt(x, y) === Terrain.Land && g.occupantAt(x, y) === Occupant.Empty) this._crushGruntsAt(x, y);
         if (g.terrainAt(x, y) !== Terrain.Land || g.occupantAt(x, y) !== Occupant.Empty || this.gruntAt(x, y)) continue;
         g.setWall(x, y, slot, this.rules.wallHealth);

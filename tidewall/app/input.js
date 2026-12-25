@@ -262,7 +262,7 @@ export class InputHub {
 
     for (const c of this.bindings.clusters) {
       const s = c.seat, L = rec[s], held = (keys) => keys.some((k) => this.down.has(k)), hit = (keys) => keys.some((k) => this.pressed.has(k));
-      this.devices[s].keyboard = true;
+      this.devices[s].keyboard = true;                                /* settled below once the pads are read (review 12-25, 19) */
       if (held(c.left)) sticks[s][0] -= STICK_FULL;
       if (held(c.right)) sticks[s][0] += STICK_FULL;
       if (held(c.up)) sticks[s][1] -= STICK_FULL;
@@ -334,6 +334,12 @@ export class InputHub {
       L.info ||= edge(PAD.X);                                         // X is held for fast in a match; at the menus a press is info
       if (rise.size) { this.touched[seat] = true; this.anyKey = true; }
     }
+
+    /* review 12-25 (19): a seat that has had a pad, phone or finger counts its keyboard as present only while keys (or, seat 1, the mouse) are in use,
+       or the seat never had another device: else a phone that leaves keeps the seat for ever and costs the team a round each time */
+    if (!this.otherSeen) this.otherSeen = new Array(SEATS).fill(false);
+    for (let s = 0; s < SEATS; s++) { const d = this.devices[s]; if (d.pad || d.phone || d.touch) this.otherSeen[s] = true;
+      d.keyboard = !this.otherSeen[s] || this.keysUsed[s] || (s === 0 && this.mouseUsed); }
 
     for (let s = 0; s < SEATS; s++) {
       const L = rec[s];

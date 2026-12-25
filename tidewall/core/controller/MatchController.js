@@ -165,7 +165,8 @@ export class MatchController {
   _hasKite(s) { return this.model.kites.some((k) => !k.used && k.owner === s); }
 
   /** The team's answer on the fate screen (the menu sends it; any seat speaks for the team). */
-  decide(fightAgain) { this._pending.push(Command.decide(0, ++this._seq[0], fightAgain, this._pending.length)); }
+  decide(fightAgain) { let slot = 0; for (let i = 0; i < this._seq.length; i++) if (this.model.player(i).connected) { slot = i; break; }   /* review 12-25 (163): the first seat still here speaks */
+    this._pending.push(Command.decide(slot, ++this._seq[slot], fightAgain, this._pending.length)); }
 
   cursor(slot) { return new Cell(CellMath.cellOfQ16(this._qx[slot]), CellMath.cellOfQ16(this._qy[slot])); }
 
