@@ -1070,6 +1070,7 @@ $('#go').onclick = () => paused ? resume() : cont > 0 ? carryOn() : start();
 function pickMode(k) {
   if (!MODES[k] || state === 'play') return;
   mode = k; localStorage.setItem('ratingswar-mode', k); ROOMS = MODES[k].rooms();
+  if (state === 'over' && cont) { cont = 0; room = 0; $('#go').textContent = 'Start the show'; }   // a new show on the cancelled card starts at its first room, not at the old room number
   for (const b of document.querySelectorAll('#modes button[data-m]')) b.classList.toggle('sel', b.dataset.m === k);
 }
 function pickBots() { for (const b of document.querySelectorAll('#cpu button')) b.classList.toggle('sel', +b.dataset.cpu === cpuN); }
