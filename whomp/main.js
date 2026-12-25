@@ -14,7 +14,7 @@ import { Lane, ROUND, HOLES, level, waveOf, resting } from './core.js';
 import { endStage } from '../gameui/endstage.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); r.debug.checkShaderErrors = false;   /* asking for the shader log stops the picture */ r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(); { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f98d8'); gr.addColorStop(.55, '#a9d6f0'); gr.addColorStop(1, '#f6ecc8'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; scene.background = tx; }
@@ -100,7 +100,7 @@ function start(players, h, l) {
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 $('cam').onclick = () => { $('menu').hidden = true; setup.open(); };
-rivalButton($('cnt'));
+rivalButton($('cnt')); fewer();
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else { $('menu').hidden = false; $('menu').querySelector('h1').textContent = 'WHOMP HOLLOW'; } };
 // touch / mouse: every finger is a hand. A tap or a swipe over a hole whomps it.

@@ -353,7 +353,7 @@ function frame(now) {
   g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W / 2 + (Math.random() - .5) * shake, H / 2 + (Math.random() - .5) * shake); g.scale(S, S); g.translate(-cx, -cy);
   if (back.naturalWidth && !window.Deep?.full) g.drawImage(back, cx * .35 - 1100, cy * .35 - 1100, 2200, 2200);
-  if (window.Deep?.on) Deep.draw(g, cx, cy, W, H, S, now);   // the drowned city (backdrop.js); ?bg=old is the sheet above
+  if (window.Deep?.on) Deep.draw(g, cx, cy, W, H, S, now);   // the drowned city (backdrop.js); only with ?bg=city for now, else the sheet above
   g.globalCompositeOperation = 'lighter';
   const beat = Math.exp(-Math.max(0, now - beatAt) / 190) * (state === 'play' ? 1 : .4);   // the grid and the motes breathe with the kick
   for (const m of motes) { m.y += m.vy * dt; if (m.y < -820) m.y = 820; const px = m.x + cx * (1 - m.z) , py = m.y + cy * (1 - m.z); g.globalAlpha = (.25 + .35 * Math.sin(now / 700 + m.ph) ** 2 + beat * .4) * m.z; g.fillStyle = ZONES[zone % 4].frame; g.beginPath(); g.arc(px, py, m.r * (1 + beat * .6), 0, 6.283); g.fill(); }

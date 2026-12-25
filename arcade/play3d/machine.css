@@ -23,3 +23,7 @@ body:not(.ready) .plate,body:not(.ready) #stick,body:not(.ready) .big,body:not(.
 /* fit.js's full screen plate: between the stick and the big button, or just over them on a narrow screen; it covered the tokens */
 #fsPrompt{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important}
 @media (max-aspect-ratio:4/5){#note{top:31%}#fsPrompt{bottom:calc(env(safe-area-inset-bottom) + 212px)!important}}
+/* the scoreboard of Hoops, Skee Ball and Whack a Mole: read from arm's length (28 px on a phone), on a solid plate; upright it stands under the back tab */
+.plate.hud{font-size:28px;line-height:32px;letter-spacing:.04em;padding:0 6px}.plate.hud b{font-size:32px;line-height:32px}
+#left.hud,#right.hud{top:max(8px,env(safe-area-inset-top))}
+@media (max-aspect-ratio:4/5){#left.hud,#right.hud{top:calc(env(safe-area-inset-top) + 48px)}}

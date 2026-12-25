@@ -62,7 +62,7 @@ ok(await p.waitForFunction(() => window.__whomp.mode() === 'over', null, { timeo
 {
   const t = await c.newPage(); t.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
   await t.goto(`${process.env.BASE || 'http://127.0.0.1:' + port}/whomp/index.html?seed=5&round=20`); await sleep(1500);
-  await t.click('#cnt [data-n="1"]'); await sleep(300);
+  await t.click('#touch1'); await sleep(300);
   ok(await t.evaluate(() => window.__whomp.lanes.length) === 1, 'touch: one tap on 1 starts ONE player');
   let shot = false;
   for (let k = 0; k < 90; k++) {

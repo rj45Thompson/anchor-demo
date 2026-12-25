@@ -15,7 +15,7 @@ import { Sound } from '../audio/sound.js';
 const rr = new Sound(new URL('../audio/rimriot/', import.meta.url));   // the net, the crowd's rise on the last two balls, its sigh on a miss; it unlocks itself on the first touch
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x14100c);
@@ -114,7 +114,7 @@ function start(players, hubIn, lockIn) {
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE TOUCH', onNoCamera: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
 $('cam').onclick = () => { $('menu').hidden = true; setup.open(); };
-rivalButton($('cnt'));
+rivalButton($('cnt')); fewer();
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else { $('menu').hidden = false; $('menu').querySelector('h1').textContent = 'RIM RIOT'; } };
 // touch and mouse: drag up inside your lane and let go. Length is the power, slant the aim (the lobby game's flick).
@@ -168,7 +168,7 @@ function aimCam(cam, X, asp, dx = 0, dy = 0) {
   return Math.max(-4.2, 5.2 - cy / Math.tan((2.5 - ball) * Math.PI / 180));   // where on the floor the waiting ball's shadow shows, just under it
 }
 function draw(dt, now) {
-  for (const o of rods) o.visible = mode !== 'over' || W > H;   // upright they would run straight through the winner's head
+  for (const o of rods) o.visible = W > H;   // upright they would be long black bars across the crowd and the winner's head; the board's own bracket is enough there
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x23203f); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
   if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); aimCam(cam, rg.X, asp, sw * 0.5); rg.ready.visible = false; r.render(scene, cam); return; }

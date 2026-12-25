@@ -15,7 +15,7 @@ for (const [game, hook] of [['ringroll', '__ring'], ['rimriot', '__rim'], ['whom
   await p.goto(`${BASE}/${game}/index.html`); await sleep(1500);
   const scores = [];
   for (let rd = 0; rd < 3; rd++) {
-    await p.click('#cnt [data-n="1"]'); await sleep(900);
+    await p.click(await p.locator('#touch1').isVisible() ? '#touch1' : '#cnt [data-n="1"]'); await sleep(900);
     const t0 = Date.now(); let k = 0;
     while (Date.now() - t0 < 60000 && (await p.evaluate((h) => window[h].mode(), hook)) === 'play') {
       if (game === 'whomp') { const hq = await p.evaluate(() => { const w = window.__whomp, c = w.cells()[0], hp = []; for (let j = 0; j < 6; j++) { const q = w.holeXY(0, j); hp.push([q.x + c.x, q.y + c.y]); } return hp; }); const q = hq[k++ % 6]; await touch([[q[0], q[1] - 20], [q[0], q[1]]]); await sleep(120); }

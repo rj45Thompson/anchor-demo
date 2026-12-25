@@ -1,9 +1,9 @@
 // The drowned city under the arena: one dark painted picture that slides slower than the ship, and a whale that crosses
 // in front of the lights. Violet, magenta and amber only: cyan belongs to the ship and the enemies. Picture only.
-// index.html calls Deep.draw() before the grid. ?bg=old keeps the old dark sheet. Our own render (art/deep-SOURCES.txt); it loads after
+// index.html calls Deep.draw() before the grid. Off for now: the old dark sheet reads clearer. ?bg=city shows it. Our own render (art/deep-SOURCES.txt); it loads after
 // the first frame and fades in. Two drawImage calls a frame at most; it takes the place of the sheet.
 window.Deep = (() => {
-  const D = {on: new URLSearchParams(location.search).get('bg') !== 'old', full: false};
+  const D = {on: new URLSearchParams(location.search).get('bg') === 'city', full: false};
   if (!D.on) return D;
   const CITY = {src: 'art/deep-city.webp', w: 1480, h: 1300, slide: .8}, WHALE = {src: 'art/deep-whale.webp'};
   let fade = 0, last = 0, dimmed = false;
