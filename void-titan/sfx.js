@@ -28,7 +28,7 @@ export const BANK={
  coin_flip:{from:'coin',rate:1.25,v:.45,p:1},coin_land:{from:'coin',rate:.8,v:.55,p:1},reel_tick:{from:'ui_click',rate:.8,v:.35,p:0,j:.06},reel_stop:{from:'hit_phys',rate:1.1,v:.45,p:1},
  card_deal:{n:6,v:.9,p:1},chip:{n:6,v:.85,p:1,j:.04},casino_win:{from:'revive',rate:1.2,v:.6,p:2,j:0},casino_lose:{from:'defeat',rate:1.2,v:.4,p:1,j:.02},
  ui_back:{from:'ui_click',rate:.72,v:.45,p:1,j:.03},ui_buy:{from:'ui_confirm',rate:1.6,v:.5,p:1,j:.02},ui_sell:{from:'ui_confirm',rate:.85,v:.45,p:1,j:.03},
- town_step:{from:'step',rate:.95,v:.55,p:0,j:.08},station:{from:'ui_click',rate:1.4,v:.45,p:1,j:0},
+ town_step:{n:4,v:.5,p:0,j:.08,mp3:1},npc_greet:{n:2,v:.45,p:1,j:.04,mp3:1},station:{from:'ui_click',rate:1.4,v:.45,p:1,j:0},
  blink:{from:'zap',rate:1.4,v:.5,p:1},star_spawn:{from:'bolt',rate:.7,v:.4,p:0},
  // voices-mf: hero voices (voices.js picks the gender and the hero's pitch). Male down = the hurt grunt deeper; female super = her attack shout lower and louder
  vo_m_attack:{n:1,v:.7,p:1,j:.03},vo_m_super:{n:1,v:.85,p:2,j:.02},vo_m_hurt:{n:1,v:.65,p:1,j:.04},vo_m_down:{from:'vo_m_hurt',rate:.8,v:.8,p:1},
@@ -81,14 +81,14 @@ export const BANK={
  victory:{n:1,v:.8,p:2,j:0},defeat:{n:1,v:.8,p:2,j:0},
  // ambience beds (RJ 12-14), recorded loops that ambience.js holds: the village in the town and its hall, the cave in a fight. loopSec is the
  // length of the loop; the file has a little of its own start appended, so it loops cleanly in mp3 too (sfx_build.py LOOP_PAD)
- amb_town:{n:1,v:.22,p:0,loop:1,loopSec:28},amb_town_night:{n:1,v:.3,p:0,loop:1,loopSec:4.6,mp3:1},amb_arena:{n:1,v:.35,p:0,loop:1,loopSec:28}};
+ amb_town:{n:1,v:.3,p:0,loop:1,loopSec:28},amb_town_night:{n:1,v:.22,p:0,loop:1,loopSec:4.6,mp3:1},amb_arena:{n:1,v:.35,p:0,loop:1,loopSec:28}};
 
 // sound-mix: every sound belongs to a CLASS, and every class has its own bus with a TRIM (a gain on top of the files' common -16 LUFS and each key's v).
 // The mix is tuned per class here, not per file; polish/tools/sfx_mix.py measures each class's loudness and polish/SFX_MIX.md keeps the table.
 // The targets are authored for this game (nobody has listened): voices sit above hits, specials above the boss, music and footsteps well below.
 export const CLASSES=['voice','hit','special','boss','move','saw','ui','stinger','music','amb'];
 const BOSS=new Set(['roar','slam','shockwave','charge','beam_charge','beam','laser','blackhole','meteor','meteor_hit','shard_rain','nova_charge','nova','thunder','big']);
-const MOVE=new Set(['jump','land','step','drop','town_step']),UI=new Set(['join','levelup','combo','station','coin_flip','coin_land','reel_tick','reel_stop','card_deal','chip','casino_win','casino_lose']),HIT=new Set(['hurt','down','saw_gore']);
+const MOVE=new Set(['jump','land','step','drop','town_step']),UI=new Set(['npc_greet','join','levelup','combo','station','coin_flip','coin_land','reel_tick','reel_stop','card_deal','chip','casino_win','casino_lose']),HIT=new Set(['hurt','down','saw_gore']);
 export function classOf(name){
  if(/^vo_._(jump|land)$/.test(name))return 'move';   // a jump breath is a movement sound: it sits with the jumps and steps
  if(name.startsWith('vo_'))return 'voice';

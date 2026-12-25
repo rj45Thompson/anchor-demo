@@ -89,7 +89,7 @@ ok(!fake.length,'no recording behind: '+fake.join(', '));
 const own=(k,n)=>ok(BANK[k]&&!BANK[k].from&&BANK[k].n>=n,k+': needs '+n+'+ recordings of its own');
 own('coin',4);own('card_deal',6);own('chip',6);own('step',6);
 ok(['coin_flip','coin_land'].every(k=>BANK[k]?.from==='coin'),'the coin toss does not sound like a coin');
-ok(BANK.town_step?.from==='step','town_step is not a footstep recording');
+own('town_step',4);own('npc_greet',2);   // the town's own footsteps and greeting, cut from the bank
 for(const k of['amb_town','amb_arena'])ok(BANK[k]?.loop&&BANK[k].loopSec>=20&&existsSync(new URL(`sfx/${k}_1.ogg`,game))&&existsSync(new URL(`sfx/${k}_1.mp3`,game)),k+': no recorded ambience loop of 20 s or more');
 if(existsSync(new URL('ambience.js',game))){const {createAmbience,ambienceFor}=await imp('ambience.js');
  ok(ambienceFor('lobby')==='amb_town'&&ambienceFor('local','play')==='amb_arena'&&ambienceFor('guest','play')==='amb_arena'&&ambienceFor('menu')===null&&ambienceFor('local','select')===null,'ambience is heard in the wrong places');

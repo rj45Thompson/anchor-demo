@@ -151,12 +151,12 @@ export function createShop({app,slots,press,$,view}){
   if(!m)return;
   if(b.dataset.buy){send(m.h.id,{t:'buy',id:b.dataset.buy});sfx.play('ui_buy');if(scene3d)scene3d.react('buy')}
   else if(b.dataset.sell!=null){send(m.h.id,{t:'sell',i:+b.dataset.sell});sfx.play('ui_sell');if(scene3d)scene3d.react('sell')}
-  else if(b.dataset.tal){const [t,c]=b.dataset.tal.split(':').map(Number);send(m.h.id,{t:'talent',tier:t,c});sfx.play('ui_confirm')}
+  else if(b.dataset.tal){const [t,c]=b.dataset.tal.split(':').map(Number);send(m.h.id,{t:'talent',tier:t,c});sfx.play('ui_purchase')}
   if(app.role==='guest')setTimeout(()=>{keyShop=''},150)});   // an online answer arrives with the next snapshot
 
  /* ---- the chip: a talent waiting, or a buyback on offer ---- */
  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=+b.dataset.h;
-  if(b.dataset.tal){const [t,c]=b.dataset.tal.split(':').map(Number);send(h,{t:'talent',tier:t,c});sfx.play('ui_confirm')}
+  if(b.dataset.tal){const [t,c]=b.dataset.tal.split(':').map(Number);send(h,{t:'talent',tier:t,c});sfx.play('ui_purchase')}
   else if(b.dataset.bb){send(h,{t:'buyback'});sfx.play('ui_buy')}});
  function renderBar(){const m=mine(),out=[];
   if(snap.ph==='play')for(const {h} of m)if(h.down&&!h.bbU){const ok=h.gold>=h.bbc;

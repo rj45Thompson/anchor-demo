@@ -38,6 +38,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', labels = [];
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
+  let stepD = 0;
   const night = sfx.loop('amb_town_night'), SHOPS_WITH_BELL = new Set(['armory', 'pit', 'training', 'workshop']);   // a shop door rings its bell
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
 
@@ -94,11 +95,12 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     night.set(1, 1);   // the town's own night bed under the village recording; sfx holds it silent while muted
     built.tick(dt, t); h3d.tick(dt);
     if (a) {
+      if (last && a.m) { stepD += Math.hypot(a.x - last.x, a.z - last.z); if (stepD >= 1.4) { stepD = 0; sfx.play('town_step'); } } else stepD = 0;   // every other footfall of the walking hero
       last = {x: a.x, z: a.z, f: a.tf};
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const s = stationAt(a.x, a.z);
-      if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training' || s.id === 'workshop')) h3d.greet(s.id); /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
+      if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training' || s.id === 'workshop')) { h3d.greet(s.id); sfx.play('npc_greet'); } /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
       // UC-HUB 3a: a clicked station is entered on arrival; a key, stick or new click on the floor takes the walk back
       if (auto) { if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }
     }
@@ -133,7 +135,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   function open(id) {
     const s = byId[id]; if (!s) throw new Error('hub: no station ' + id);
     if (anim && anim.kind === 'in') return;
-    sfx.play('ui_confirm'); sfx.play('ui_door'); if (SHOPS_WITH_BELL.has(id)) sfx.play('ui_shop_bell'); auto = null; lobby.halt();
+    sfx.play('ui_door'); if (SHOPS_WITH_BELL.has(id)) sfx.play('ui_shop_bell'); auto = null; lobby.halt();
     anim = {kind: 'in', s, t: 0, armed: false, t0: performance.now()};
   }
   function enterNow(s) {
@@ -152,7 +154,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   // camera leans back out of the door while the screen fades up
   function onShow(id) {
     if (id !== '#lobby' || !inside || !lobby.open) return;
-    const s = byId[inside]; inside = null;
+    const s = byId[inside]; inside = null; sfx.play('ui_door');   // the shop door closes behind you
     lobby.place(s.door.x, s.door.z, s.yaw);
     lobby.setFocus(s.door.x, s.door.z, 1); fadeEl.style.opacity = 1; anim = {kind: 'out', s, t: 0, t0: performance.now(), armed: false};
   }
