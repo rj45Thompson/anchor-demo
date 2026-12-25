@@ -335,9 +335,10 @@ export class MatchModel {
 
   /** In the first two rounds a person's first piece of REPAIR can close the gap in the ring: if the one held cannot (no turn of it fits in the gap),
    *  the first piece left in the bag that can is held instead. (C# internal: tests call it.) */
-  _dealFittingPieces() {
+  _dealFittingPieces(only = -1) {
     const g = this.grid;
     for (let s = 0; s < this._players.length; s++) {
+      if (only >= 0 && s !== only) continue;
       const home = g.castles.find((k) => k.id === this._players[s].claimedCastle); if (!home) continue;
       const wh = wallHoles(g, home), cut = wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut; if (!cut.length || wh.many) continue;
       const set = new Set(cut.map((c) => c.x + ',' + c.y)), enemy = (x, y) => this.gruntAt(x, y);
@@ -345,7 +346,10 @@ export class MatchModel {
         for (let t = 0; t < 4; t++) for (const c of cut) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const at = new Cell(c.x + dx, c.y + dy);
           if (PlacementRules.check(g, shape, t, at, enemy) === PlacementResult.Ok && PlacementRules.cellsOf(shape, t, at).some((q) => set.has(q.x + ',' + q.y))) return true; }
         return false; };
-      this._dealers[s].promoteFitting(fits);
+      if (!this._dealers[s].promoteFitting(fits)) {   // nothing left in this bag fits (the one piece that did was dealt earlier): the smallest piece that fits is dealt now
+        const order = []; for (let i = 0; i < this.catalog.count; i++) order.push(this.catalog.at(i)); order.sort((a, b) => a.cellCount - b.cellCount);
+        const pick = order.find((shape) => fits(shape.id)); if (pick) this._dealers[s].forceCurrent(pick.id);
+      }
     }
   }
 
@@ -616,6 +620,7 @@ export class MatchModel {
     for (const h of houses) this._houseToGrunt(h);
     if (this._grace) this._graceUsed[c.slot] = true;
     dealer.take();
+    if (this.round <= 2) this._dealFittingPieces(c.slot);   // the next piece fits the gap that is left, in the first two rounds
     this._events.push(new WallsPlaced(this.tick, c.slot, c.seq, c.shapeId, c.quarterTurns & 3, cells, dealer.current));
     if (metal) this._events.push(new MetalPlaced(this.tick, c.slot, c.seq, cells));
     if (this._bw !== null) for (const cell of cells) this._bw.removeTrapAt(cell.x, cell.y);

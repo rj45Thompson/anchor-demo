@@ -60,6 +60,9 @@ export class PieceDealer {
     return false;
   }
 
+  /** Hold `shapeId` now, in place of the piece dealt (the bag had nothing left that fits the gap: the smallest piece that does is dealt). */
+  forceCurrent(shapeId) { this._bag[this._next] = shapeId; }
+
   /** The piece after the one held, or null when it opens the next bag. Read only: the card's NEXT (POLISH design-next-piece). */
   get upcoming() { return this._next + 1 < this._bagLen ? this._bag[this._next + 1] : null; }
 

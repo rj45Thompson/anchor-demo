@@ -393,6 +393,7 @@ class Game {
 
   present(e) {
     this.events.push(e);
+    if (e.constructor.name === 'ThingChanged' && e.cause === core.ThingCause.Mended && !this.demo) this.mendedToast(e.at);   /* the player sees why a wall appeared */
     if (e.constructor.name === 'WallsPlaced' && e.slot === this.mouseSlot && !this.demo) this.controller.pieceNext(this.mouseSlot);   /* the next piece goes straight to the next hole (or rests when closed) */
     if (this.guide && this.model === this.hintMatch && this.model.round === this.hintRound) this.guide.see([e]);   // UC-T2
     softly('sound.forEvent', () => this.sound.forEvent(e, !this.silent));
@@ -571,6 +572,19 @@ class Game {
   }
 
   /** The unclaimed castle nearest to a screen point, if one of its squares is within `px` CSS px of it: the square of it nearest the point; else null. */
+  /** The builders mended a square nothing could cover: a hammer and one word at the square, so a wall never appears from nowhere. */
+  mendedToast(cell) {
+    const hold = location.search.includes('board=') ? 12 : 2.2;   /* the localhost hook keeps it long enough to photograph */
+    softly('mend toast', () => { const q = this.renderer.screenOfCell(cell.x, cell.y), el = document.createElement('div'); el.textContent = '\uD83D\uDD28 MENDED';
+      el.style.cssText = `position:fixed;left:${q.x}px;top:${q.y - 34}px;transform:translateX(-50%);z-index:9;padding:4px 10px;border-radius:10px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;color:#ffe9a8;font:900 14px system-ui,sans-serif;pointer-events:none;transition:opacity .5s ease ${hold - 0.8}s;opacity:1`;
+      document.body.appendChild(el); requestAnimationFrame(() => { el.style.opacity = '0'; }); setTimeout(() => el.remove(), hold * 1000 + 500); });
+  }
+  /** Localhost only (?board=mend): at the first REPAIR the home ring is rebuilt hugging the castle with one gap no piece can cover, then the builders' mend runs. */
+  async boardHook() {
+    if (this._boardDone || !this.sw.dev || new URLSearchParams(location.search).get('board') !== 'mend' || this.model.phase !== core.Phase.Repair) return;
+    this._boardDone = true; const { ringWithGap } = await import('../core/fixtures.js'), m = this.model; ringWithGap(m, this.mouseSlot, 'top', 1, 1);
+    const real = m.catalog; m.catalog = { count: 0, at: () => null, byId: real.byId.bind(real) }; m._mendUnfillable(); m.catalog = real;
+  }
   /** A tap at a gap the piece in hand cannot fill: a short shake and one sentence at the tap, so the child is never left with nothing happening. */
   fitToast(x, y) {
     softly('fit sound', () => this.sound.play('placementRejected', this.ticks));
@@ -734,6 +748,7 @@ class Game {
       if (rep && hh === 0 && this._holesBefore > 0) softly('leak closed sound', () => { this.sound.play('leakClosed', this.ticks); this.sound.play('leakSting', this.ticks); });
       if (rep && hh === 0 && this._holesBefore > 0) this.controller.restPiece(this.mouseSlot);   /* closed: the piece leaves the wall it was on (no red piece, no red label) */
       this._holesBefore = rep ? hh : -1; }
+    this.boardHook();
     if (this.renderer.units) this.renderer.units.quietWords = holeOpen || (this.model.phase === core.Phase.Repair && this.controller.hud.holes === 0);   /* no "already a wall" label next to the plate at the hole */
     this.hint.set(hinting && !afoot && !said && !holeOpen ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
     this.hintCheck();                                                       // every drawn frame: the strip must belong to the phase on screen
