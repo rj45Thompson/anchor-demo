@@ -31,18 +31,18 @@ export function survive(blocks, seed) {
       const inp = bot(g, p, t, blocks);
       if (p.x < 3 || p.x > C.AREAS[area].length - 3) inp.x = Math.sign(C.AREAS[area].length / 2 - p.x);
       C.step(g, DT, [inp]); t += DT;
-      if (p.state === 'ko') return t;
+      if (p.state === 'ko') { survive.hp = 0; return t; }
     }
   }
-  return t;
+  survive.hp = p.hp; return t;
 }
 export function compare(seeds = 12) {
-  let mash = 0, block = 0, mashDone = 0, blockDone = 0;
+  let mash = 0, block = 0, mashDone = 0, blockDone = 0, mashHp = 0, blockHp = 0;
   for (let s = 1; s <= seeds; s++) {
-    const a = survive(false, s * 7919), b = survive(true, s * 7919);
+    const a = survive(false, s * 7919); mashHp += survive.hp / seeds; const b = survive(true, s * 7919); blockHp += survive.hp / seeds;
     mash += a / seeds; block += b / seeds; mashDone += a > 149; blockDone += b > 149;
   }
-  return {mash, block, mashDone, blockDone, seeds};
+  return {mash, block, mashDone, blockDone, seeds, mashHp, blockHp};
 }
 if (process.argv[1]?.endsWith('duel.mjs')) {
   const r = compare();

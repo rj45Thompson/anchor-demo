@@ -151,14 +151,14 @@ export const QUIPS = {
 export const AREAS = {
   spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, coinMul: 4, doors: [['laundry', 25.4, 2], ['oddshop', 14.2, 2]],
            objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
-  yards:  {name: 'The Docks', length: 56, pace: 0.3, attackers: 2, dmgMul: 1.4, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
+  yards:  {name: 'The Docks', length: 56, pace: 0.3, attackers: 2, dmgMul: 1.5, bossMul: 1.5, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
            objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
-  market: {name: 'Meat Row', length: 60, pace: 0.2, attackers: 3, dmgMul: 1.9, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
+  market: {name: 'Meat Row', length: 60, pace: 0.2, attackers: 3, dmgMul: 1.8, bossMul: 2.0, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
            shops: [['dumpling', 14], ['gym', 27], ['books', 40]],
            objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
-  ledger: {name: 'Ledger Row', length: 58, pace: 0.08, attackers: 3, dmgMul: 5.5, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
+  ledger: {name: 'Ledger Row', length: 58, pace: 0.08, attackers: 3, dmgMul: 2.2, bossMul: 2.8, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
            objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
-  tower:  {name: 'Stark Tower', length: 44, pace: 0.1, attackers: 3, dmgMul: 5.0, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
+  tower:  {name: 'Stark Tower', length: 44, pace: 0.1, attackers: 3, dmgMul: 2.0, bossMul: 2.0, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
            objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
   oddshop: {name: "Mick's Odd Goods", length: 15, inside: true, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 14.2]], objects: [], keeper: 8.2, goods: [['knuckles', 3.6], ['boots', 5.0], ['jacket', 6.4], ['bandage', 10.0], ['soup', 11.4], ['chicken', 12.6], ['foam', 13.8]]},
   laundry: {name: "Nana Bea's Back Room", length: 15, inside: true, rest: 9, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 25.4]], objects: [['crate', 6, 0.8], ['barrel', 12, 0.6]]},
@@ -212,6 +212,8 @@ function makeFighter(g, kind, x, z) {
     state: 'idle', t: 0, move: null, hits: null, combo: 0, comboT: 0, inv: 0, flash: 0, hold: null, held: null, by: null,
     stats: k.team ? null : freshStats(), moves: [], special: null, prev: {}, think: 0, goal: null, buffer: null, player: -1, kills: 0};
   f.hp = maxHp(f); f.limbs = freshLimbs(f); f.wear = 0; f.struck = 0;
+  if (k.team && !k.boss && AREAS[g.area]?.hpMul) { f.hp = Math.round(f.hp * AREAS[g.area].hpMul); f.max = f.hp; }   // tougher foes on later streets: a longer fight, more blows to answer
+  if (k.boss && AREAS[g.area]?.bossHp) { f.hp = Math.round(f.hp * AREAS[g.area].bossHp); f.max = f.hp; }   // a longer leader fight: more of her blows to answer, none harder
   if (k.team && !k.boss) f.name = nameFor(g, kind);
   if (k.weapon) f.hold = {kind: k.weapon, hp: 9999};
   return f;
@@ -434,6 +436,7 @@ function endZone(g) {
   g.events.push({type: 'zone', on: false, hits: z.hits, combos: z.combos});
 }
 function startMove(g, f, move) {
+  f.lastMove = move;
   if (g.zone && f.player >= 0) zoneStart(g, f, move);
   bark(g, f, 'taunt', 0.16);
   set(f, 'attack', move);
@@ -495,13 +498,15 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (g.fight && f.player >= 0) g.fight.hurt += amount * (blocking && !down ? 0.12 : 1);
   if (blocking && !down) {
     f.hp -= amount * 0.12; { const r = RANK[from?.state === 'attack' ? from.move : ''] || 2; f.vx = dir * [0, 1.5, 2.4, 3.4][r]; f.bstun = [0, 0.12, 0.18, 0.26][r]; }   // block-stun and push-back grow with the blow: light 7 frames, medium 11, heavy 16
+    if (from?.team === 1 && f.player >= 0 && from.player < 0 && !KINDS[from.kind].boss) { from.chain = 1; from.thinkCap = 0.12; }   // a blocked foe follows up at once with a DIFFERENT blow (variety, not damage)
     g.events.push({type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir, amount: Math.round(amount * 0.5), zone: broken(f, 'armR') ? 'foreL' : broken(f, 'armL') || f.struck++ % 2 ? 'foreR' : 'foreL'});
     if (f.hp > 0) return true;
   } else f.hp -= amount * (blocking ? 0.5 : 1);
   f.flash = 0.12;
   release(g, f);
   const boss = KINDS[f.kind].boss;
-  const armoured = KINDS[f.kind].team && f.player < 0 && f.state === 'attack' && !down && (boss || f.t > 0.12);   // bosses always; any other foe once its blow is under way (the long wind-ups would otherwise be free to punish with a jab)
+  const mvA = f.state === 'attack' && f.player < 0 && KINDS[f.kind].team ? moveOf(f.kind, f.move) : null;
+  const armoured = !!mvA && !down && (boss || (KINDS[f.kind].hp >= 70 ? f.t > 0.12 : f.t >= mvA.a * 0.6));   // bosses always; any other foe once its blow is under way (the long wind-ups would otherwise be free to punish with a jab)
   g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null, zone: zoneFor(f, from?.state === 'attack' ? from.move : null), counter: !!counter});
   g.hitstop = Math.max(g.hitstop, f.hp <= 0 ? 0.09 : down ? 0.06 : (from?.move === 'hook' || from?.move === 'upper' || from?.move === 'kick') ? 0.045 : 0.03);   // 30 ms on a jab, 45 on a hook, 60 on a knockdown, 90 on the finisher
   if (counter) g.hitstop = Math.max(g.hitstop, 0.085);   // a counter hit freezes a beat longer: felt more than read
@@ -571,8 +576,19 @@ export function reachOf(f, move) {
   return Math.min(full, Math.max(APART, seen != null ? seen + BODY : full * 0.75));
 }
 
+// two foes' blows may not land within STAGGER s of each other: the second waits (so two or three attackers still come one answer at a time)
+const STAGGER = 0.35;
+function contactClash(g, f, move) {
+  const mine = moveOf(f.kind, move).a;
+  for (const o of g.fighters) {
+    if (o === f || o.team !== f.team || o.state !== 'attack' || !MOVES[o.move]?.dmg) continue;
+    const left = moveOf(o.kind, o.move).a - o.t; if (left < -0.1) continue;   // its contact has passed
+    if (Math.abs(mine - left) < STAGGER) return true;
+  }
+  return false;
+}
 function power(f, m, g) {
-  if (!f.stats) return KINDS[f.kind].dmg * (AREAS[g.area]?.dmgMul || 1);   // dmgMul: how hard a street's foes hit, rising along the story
+  if (!f.stats) return KINDS[f.kind].dmg * (KINDS[f.kind].boss ? (AREAS[g.area]?.bossMul || 1) : (AREAS[g.area]?.dmgMul || 1));   // dmgMul: how hard a street's foes hit, rising along the story
   return f.stats[m.stat] / 10;
 }
 
@@ -765,11 +781,14 @@ function think(g, f, dt) {
   }
   if (!target) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
   const k = KINDS[f.kind];
+  if (f.thinkCap != null) { f.think = Math.min(f.think, f.thinkCap); f.thinkCap = null; }
   f.think -= dt;
   const dx = target.x - f.x, dz = target.z - f.z;
   if (f.think <= 0) {
     f.think = (k.wait[0] + rand(g) * (k.wait[1] - k.wait[0])) * (f.enraged ? 0.65 : 1) * (AREAS[g.area].pace || 1);   // pace: shorter pauses between a street's blows make up for the long, readable wind-ups
-    const move = usable(f, k.moves[Math.floor(rand(g) * k.moves.length)]);
+    let move = usable(f, k.moves[Math.floor(rand(g) * k.moves.length)]);
+    if (f.chain && f.lastMove && move === f.lastMove && new Set(k.moves).size > 1) { const alt = [...new Set(k.moves)].filter((q) => q !== f.lastMove); move = usable(f, alt[Math.floor(rand(g) * alt.length)]); }
+    f.chain = 0;
     f.goal = {move, patience: 3.5};
     // until the first leader falls only two come in at once; the rest circle and wait their turn
     if (!g.beaten.length && !k.boss && g.fighters.filter((o) => o !== f && o.team === 1 && (o.state === 'attack' || (o.goal && o.goal.move))).length >= 2) f.goal = null;
@@ -793,7 +812,7 @@ function think(g, f, dt) {
     goal.patience -= dt;
     const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : reachOf(f, goal.move) * 0.95);
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
-    if (inRange && (!g.lock || f.inFence) && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(AREAS[g.area].attackers || 1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > (AREAS[g.area].pace || 1) * Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
+    if (inRange && (!g.lock || f.inFence) && !contactClash(g, f, goal.move) && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(AREAS[g.area].attackers || 1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > (AREAS[g.area].pace || 1) * Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
       f.face = dx < 0 ? -1 : 1; f.goal = null;
       if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = JUMP.foeKick; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
       else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; g.foeAtkAt = g.t; }
