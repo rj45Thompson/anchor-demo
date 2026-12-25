@@ -12,6 +12,7 @@ export function makeSound(store = globalThis.localStorage) {
     const s = STEPS.findIndex(([n]) => n === store.getItem('dday.volume'));
     if (s >= 0) step = s;
   } catch { /* storage is shut: sound starts on, at normal */ }
+  if (window.__auMute) muted = window.__auMute.muted();   // 12-25: the shared switch is the truth at start (audio/mute.js)
   let onMute = () => {};
   const gainNow = () => (muted ? 0 : STEPS[step][1]);
   const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, hurt: 0, bars: 0, clips: 0, jam: {}};
@@ -219,6 +220,7 @@ export function makeSound(store = globalThis.localStorage) {
     toggle() {
       muted = !muted;
       try { store.setItem('dday.muted', muted ? '1' : '0'); } catch { /* storage is shut */ }
+      if (window.__auMute) window.__auMute.set(muted);
       if (ctx) { gate.gain.value = muted ? 0 : HOUSE; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = gainNow(); }   // at once, also while the context is suspended on the pause card
       onMute(muted);
       return muted;
