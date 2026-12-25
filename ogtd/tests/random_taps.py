@@ -35,6 +35,7 @@ PH={
  'game over':"(()=>{const g=__ogtd.g;g.lives=0;g.phase='lost'})()",
 }
 for W,H,tag in ((390,844,'upright 390x844'),(915,412,'landscape 915x412')):
+    if os.environ.get('ONLY') and os.environ['ONLY'] not in tag: continue            # ONLY=upright or ONLY=landscape: half a run, for the 10-minute browser turns
     with coop(W,H,True) as pg:
         pg.goto(pg.url.replace('coop.html',''),wait_until='domcontentloaded',timeout=90000);pg.wait_for_function('window.__ogtd',timeout=90000);pg.wait_for_timeout(800)
         pg.click('text=Play solo');pg.wait_for_timeout(900);rng=random.Random(11)
