@@ -17,7 +17,7 @@ with sync_playwright() as p:
         at = serve(where)
         c = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True); c.add_init_script(INIT)
         for who in ('new', 'returning'):
-            g = c.new_page(); d = c.new_cdp_session(g); g.goto(at)
+            g = c.new_page(); d = c.new_cdp_session(g); g.goto(at, wait_until='commit', timeout=90000)
             g.wait_for_function("window.__dday && !document.querySelector('#smoke') && document.querySelector('#go').getBoundingClientRect().width > 0 && (window.__shown ??= performance.now())", timeout=240000); g.wait_for_timeout(wait)
             x, y, sent = g.evaluate("(() => { const r = document.querySelector('#go').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, performance.now()]; })()")
             d.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); d.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
