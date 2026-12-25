@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     page.goto(BASE + '?autostart=story&intro=0&shop=1'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
     say(page.evaluate("() => JSON.stringify(__suds.g.players[0].gear || []) === '[]' && __suds.g.money === 0"), 'fresh save: no gear, no money')
     page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.money = 36; g.players[0].hp = 1e5; }")
-    hold_stick(1, "() => __suds.g.players[0].x > 13.0")
+    hold_stick(1, "() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return !!pl && pl.type === 'door'; }")
     say(page.evaluate("() => __suds.g.players[0].x > 12"), f"walked to Mick's door by finger: x = {page.evaluate('() => __suds.g.players[0].x'):.1f}"); snap('1-door')
     page.wait_for_function("() => !document.querySelector('#prompt').hidden", timeout=6000); tap('#prompt'); page.wait_for_function("() => __suds.g.area === 'oddshop'", timeout=8000); page.wait_for_timeout(1800)
     say(page.evaluate("() => __suds.g.area === 'oddshop'"), 'tapped the door prompt: inside the shop'); snap('2-inside')
