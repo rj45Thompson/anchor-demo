@@ -7,6 +7,7 @@ import { classicBoard, pointAt } from './board.js';
 import { mazeBoard, mazeInit, mazeMoveCreep, mazePlace, mazeRemove, mazeCheck, mazeFlies } from './maze.js';
 import { SPECIALS, DEFAULT_MODE, AREAS } from './specials.js';
 import { planWave, pressure, breakFor, TUNE } from './threat.js';
+import { newPerks, perkMul, offerPerks, advise, PERKS, leakCost, hintSpot } from './guide.js';
 
 export const HZ = 30, DT = 1 / HZ;
 export const TOWER = Object.fromEntries(TOWERS.map((t) => [t.id, t]));
@@ -22,7 +23,7 @@ export const TOWER_RADIUS = 64;
 const BASE_SPEED = 300, INTEREST_EVERY = 15, INTEREST_RATE = 0.02;
 
 export function newGame(opts = {}) {
-  const o = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false, seed: 1, players: 1, source: false, short: false, ...opts };
+  const o = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false, seed: 1, players: 1, source: false, short: false, guide: false, ...opts };
   if (o.short) o.waves = o.waves || 5;
   const board = o.mode === 'maze' ? mazeBoard() : classicBoard();
   const g = {
@@ -30,12 +31,13 @@ export function newGame(opts = {}) {
     gold: o.short ? 900 : o.express ? 600 : 250, frac: 0, lives: o.short ? 20 : 50, startLives: o.short ? 20 : 50,
     picks: o.express ? 2 : 1, picksUsed: 0, essence: 0,
     elem: { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0 },
-    last: o.waves || (o.express ? 30 : 55), order: [], wave: 0, phase: 'break', timer: o.short ? 5 : o.express ? 45 : o.source || o.versus ? 30 : TUNE.firstBreak,
+    last: o.waves || (o.express ? 30 : 55), order: [], wave: 0, phase: 'break', timer: o.short ? 5 : o.express ? 45 : o.source || o.versus ? 30 : o.guide ? TUNE.guideBreak : TUNE.firstBreak,
     live: {}, completed: 0, won: false, boss: 0, kills: 0,
     interest: { t: INTEREST_EVERY, on: false, leaked: [] },
-    creeps: [], towers: [], shots: [], areas: [], events: [],
+    perks: o.guide ? newPerks() : null, choice: null, creeps: [], towers: [], shots: [], areas: [], events: [],
   };
   g.order = waveOrder(g);
+  if (o.guide) g.events.push({ e: 'incoming', ...adviseWave(g, 1) });
   if (o.mode === 'maze') mazeInit(g);
   if (o.random) while (g.picks > 0) randomPick(g);
   return g;
@@ -61,6 +63,22 @@ export function waveInfo(g, n) {
   const info = { n, armor: w.armor, ability: w.ability, hp: Math.round(waveHp(g, n) * DIFF[g.opts.diff].hp * (bulky ? 2 : 1)), count: bulky ? 15 : 30, bounty: waveBounty(g, n) * (bulky ? 2 : 1), gap: bulky ? 1 : 0.5 };
   if (g.board.kind === 'maze' && mazeFlies(n)) info.fly = true;
   return info;
+}
+// What wave n will bring and what beats it, from the same plan startWave will play (opts.guide).
+export function adviseWave(g, n) {
+  n = Math.max(1, Math.min(n, g.opts.waves ? g.last : n));
+  const info = waveInfo(g, n);
+  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short, soft: g.opts.guide });
+  return advise(info, plan, n);
+}
+export const TAIL_SPEED = 3;
+// The last enemies of a wave never make anyone wait: with nothing left to spawn and two or fewer on the road, the game runs at least TAIL_SPEED times as fast.
+export function tailHurry(g) {
+  if (g.phase !== 'wave') return false;
+  let n = 0;
+  for (const k in g.live) if (g.live[k].left > 0) return false;
+  for (const c of g.creeps) if (c.kind !== 'guardian' && !c.dead && !c.gone) n++;
+  return n >= 1 && n <= 2;
 }
 export function breakBefore(g, n) {
   if (g.opts.short) return n === 1 ? 5 : 8;
@@ -115,7 +133,7 @@ function startWave(g) {
   g.wave = n; g.phase = 'wave'; g.timer = 0;
   const info = waveInfo(g, n);
   if (info.ability === 'boss') g.boss = info.boss;
-  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short });
+  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short, soft: g.opts.guide });
   g.live[n] = { left: plan ? plan.queue.length : info.count, spawned: 0, gap: info.gap || 0.5, cool: 0, info, at: g.t };
   if (plan) { g.live[n].queue = plan.queue; g.live[n].plan = { kinds: plan.kinds, rank: plan.rank, count: plan.count }; }
   if (plan && plan.rank === 'boss' && !g.opts.short) {            // a warning 4 s of game time before the first boss spawns (at the wave start if it comes sooner), once per boss wave
@@ -174,6 +192,7 @@ function waveProgress(g) {
     if (g.opts.rush && g.wave === g.last && cur) return;
     g.phase = 'break'; g.timer = breakBefore(g, g.wave + 1);
     g.events.push({ e: 'break', n: g.wave + 1 });
+    if (g.opts.guide && g.wave + 1 <= g.last) g.events.push({ e: 'incoming', ...adviseWave(g, g.wave + 1) });
   }
 }
 
@@ -185,6 +204,10 @@ function completeWave(g, n) {
     const every = g.opts.express ? 3 : 5, lastPick = g.opts.express ? 27 : 50;
     if (n % every === 0 && n <= lastPick) { g.picks++; g.events.push({ e: 'pick' }); if (g.opts.random) randomPick(g); }
     if (!g.opts.express && (n === 50 || n === 55)) { g.essence++; g.events.push({ e: 'essence' }); }
+  }
+  if (g.opts.guide && n % 2 === 1 && n < g.last) {               // a choice between two real upgrades after waves 1, 3, 5, ...
+    const o = offerPerks(g, rand);
+    if (o.length === 2) { g.choice = { n, opts: o }; g.events.push({ e: 'choice', n, opts: o }); }
   }
   if (n === g.last && !g.won && g.lives > 0) { g.won = true; g.events.push({ e: 'win' }); }
 }
@@ -200,11 +223,14 @@ function leak(g, c) {
   }
   let cost = c.kind === 'guardian' || c.kind === 'boss' || c.rank === 'boss' ? 3 : c.rank === 'elite' ? 2 : 1;
   if (c.ability === 'bulky') cost *= 2;
+  if (g.opts.guide) cost = leakCost(c);
   g.lives = Math.max(0, g.lives - cost);
   if (c.kind !== 'guardian' && g.live[c.wave] && !g.interest.leaked.includes(c.wave)) g.interest.leaked.push(c.wave);
-  g.events.push({ e: 'leak', lives: g.lives, cost });
-  placeAtStart(g, c);
-  c.loopUntil = g.t + 10; c.hist = [];
+  g.events.push({ e: 'leak', lives: g.lives, cost, type: c.type, rank: c.rank, x: c.x, y: c.y });
+  if (g.opts.guide) {                  // spent at the castle: one leak, one price (the old game sent it round the road again, so one enemy could cost many lives)
+    c.hp = 0; c.gone = true;
+    if (!g.hinted && g.lives > 0) { g.hinted = true; const sp = hintSpot(g, canPlace); if (sp) g.events.push({ e: 'hint', ...sp }); }   // once per game: where to build
+  } else { placeAtStart(g, c); c.loopUntil = g.t + 10; c.hist = []; }
   if (g.lives <= 0 && g.phase !== 'lost') { g.phase = 'lost'; g.events.push({ e: 'lost' }); }
 }
 
@@ -212,7 +238,7 @@ export function creepSpeed(g, c) {
   if (c.down > 0 || c.stunUntil > g.t) return 0;
   const k = c.spd * (c.hidden ? 1.5 : 1);
   if (c.ability === 'fast' && c.fastT >= 3 - 1e-6) return 750 * k;
-  let s = BASE_SPEED;
+  let s = BASE_SPEED * perkMul(g, 'slow', -1);
   for (const key in c.slows) if (c.slows[key].until > g.t) s *= 1 - c.slows[key].pct;
   return Math.max(50, s) * k;
 }
@@ -380,14 +406,14 @@ function kill(g, c, t, overkill) {
     t.kills++;
     if (sp && sp.bounty) b *= sp.bounty(t);
   }
-  if (b > 0) addGold(g, b);
+  if (b > 0) addGold(g, b * perkMul(g, 'gold'));
   if (c.kind !== 'image') g.kills++;
   g.events.push({ e: 'die', id: c.id, x: c.x, y: c.y, gold: Math.floor(b), type: c.type, rank: c.rank });
   if (sp && sp.kill) sp.kill(g, t, c, overkill);
 }
 
 export function towerDamageMult(g, t) {
-  let m = 1;
+  let m = perkMul(g, 'dmg');
   if (t.buffDmg && t.buffDmg.until > g.t) m *= 1 + t.buffDmg.pct;
   if (t.weakUntil > g.t) m *= 0.9;
   const sp = SPECIALS[TOWER[t.type].fam];
@@ -429,13 +455,13 @@ export function pickTarget(g, t, mode = t.mode, range = null) {
 }
 export function rangeOf(g, t) {
   const def = TOWER[t.type], sp = SPECIALS[def.fam];
-  return sp && sp.range ? sp.range(g, t) : def.range;
+  return (sp && sp.range ? sp.range(g, t) : def.range) * perkMul(g, 'range');
 }
 export function intervalOf(g, t) {
   const def = TOWER[t.type], sp = SPECIALS[def.fam];
   let i = sp && sp.interval ? sp.interval(g, t) : def.interval;
   if (t.buffSpeed && t.buffSpeed.until > g.t) i /= 1 + t.buffSpeed.pct;
-  return i;
+  return i / perkMul(g, 'speed');
 }
 
 export function fire(g, t, target, o = {}) {
@@ -582,7 +608,8 @@ export function step(g) {
 // ---------------------------------------------------------------- commands
 // What a tower or upgrade costs in this game. Versus plays on a smaller purse (opts.price).
 export function priceOf(g, def) {
-  return g.opts.price ? Math.max(1, Math.round(def.step * g.opts.price)) : def.step;
+  const p = g.opts.price ? Math.max(1, Math.round(def.step * g.opts.price)) : def.step;
+  return g.perks ? Math.max(1, Math.round(p * perkMul(g, 'cheap', -1))) : p;
 }
 export function meets(g, def) {
   for (const e in def.req) if (g.elem[e] < def.req[e]) return false;
@@ -710,6 +737,15 @@ export function command(g, c) {
       const t = towerById(g, c.id);
       if (!t) return fail('tower');
       t.s.pref = c.target || 0;
+      return { ok: true };
+    }
+    case 'perk': {
+      if (!g.choice || !g.choice.opts.includes(c.id)) return fail('choice');
+      const p = PERKS.find((x) => x.id === c.id);
+      g.perks[p.id]++;
+      if (p.id === 'life') g.lives += p.per;
+      g.events.push({ e: 'perk', id: p.id, name: p.name, level: g.perks[p.id] });
+      g.choice = null;
       return { ok: true };
     }
     case 'call': {

@@ -148,18 +148,45 @@ function launch(b, w, i, easy = null) {
 
 // ---- the full sky. Between and under the attacks lone fighters keep coming, one after another, from ahead of the gun the player is on: each closes in from the dark, flies
 // level with us a wingspan or ten away for a few seconds, where he is big and can be hit, and breaks off. They shoot badly: they are there to be shot at.
-export const SKY = {from: 14, every: [2, 3.4], most: 3, spawn: 1500, near: [60, 105], stay: [4, 6.5], arc: 34, easy: {speed: 1, hp: 1, aim: 0.1, weave: 1, breakAt: 0}};
+export const SKY = {from: 14, every: [2, 3.4], most: 2, spawn: 1500, near: [60, 88], stay: [4, 6.5], arc: 34, big: 130, bare: 0.1, side: 300, want: 2, follow: 0.22, easy: {speed: 1, hp: 1, aim: 0.1, weave: 1, breakAt: 0}};
 export function stepSky(b, dt, look) {
   if (b.phase !== 'run' || b.t < SKY.from || b.t > TARGET_AT - 8) return null;
   b.skyRnd ||= makeRandom(b.enemies.length + 4111); const r = b.skyRnd, mix = ([lo, hi]) => lo + r() * (hi - lo);
   b.skyIn = (b.skyIn ?? 0) - dt;
+  const half = look.half ?? 0.8, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), off = (e) => Math.abs(turn(Math.atan2(e.p[0], -e.p[2]) - look.az)), rise = (e) => Math.abs(Math.asin(clamp(e.p[1] / (len3(e.p) || 1), -1, 1)) - look.el);
+  let close = 0;
+  for (const e of b.enemies) {
+    if (e.state === 'down') continue;
+    const inView = off(e) < half * 0.92 && rise(e) < 0.42, d = len3(e.p);
+    let counts = inView && d < SKY.big;
+    if (!e.pace) { if (counts) close++; continue; }
+    e.seenFor = inView ? (e.seenFor || 0) + dt : 0;   // he does not shoot before the gunner has had him in view for a moment
+    // his place beside us keeps to where the gunner looks: he slides back in when the gun has swung away from him
+    const o = turn(e.pace.az - look.az), ho = look.el - e.pace.el;
+    if (Math.abs(o) > half * 0.6) e.pace.az -= Math.sign(o) * SKY.follow * dt;
+    if (Math.abs(ho) > 0.25) e.pace.el = clamp(e.pace.el + Math.sign(ho) * SKY.follow * dt, -1.1, 1.1);
+    if (Math.abs(turn(e.pace.az - look.az)) < half * 0.8 && d < SKY.side * 1.1) counts = true;
+    if (counts) close++;
+  }
+  b.skyBare = close >= SKY.want ? 0 : (b.skyBare || 0) + dt;
+  // fewer than two close in view or about to be (one is shot down in two seconds, and the next needs two to arrive): the next one sweeps in from just outside the edge of the glass, on the side the gun is turning to
+  const swing = turn(look.az - (b.skyLook ?? look.az)); b.skyLook = look.az; if (Math.abs(swing) > 0.002) b.skySide = Math.sign(swing);
+  if (b.skyBare > SKY.bare && b.enemies.length < 9 && b.enemies.filter((e) => e.lone && e.state === 'run').length < SKY.most + 1) {
+    b.skyBare = 0; b.skyIn = Math.max(b.skyIn, 1.2);
+    const s = b.skySide || (r() < 0.5 ? -1 : 1);
+    return lone(b, r, look.az + s * (half + 0.3), clamp(look.el + (r() - 0.5) * 0.3, -1.1, 1.1), SKY.side, look.az + s * half * (0.1 + r() * 0.35), mix);
+  }
   const here = b.enemies.filter((e) => e.lone && e.state === 'run').length;
   if (b.skyIn > 0 || here >= SKY.most || b.enemies.length >= 9) return null;
   b.skyIn = mix(SKY.every);
   const az = look.az + (r() - 0.5) * 2 * SKY.arc * D2R, el = clamp(look.el + (r() - 0.5) * 24 * D2R, -1.1, 1.1);
+  return lone(b, r, az, el, SKY.spawn, az + (r() - 0.5) * 0.35, mix);
+}
+// one lone fighter: from az, el and this far out, to his place beside us at toAz
+function lone(b, r, az, el, from, toAz, mix) {
   const d = dirOf(az, el), kind = r() < 0.5 ? 'bf109' : 'fw190', hp = Math.round(ENEMY.hp[kind] * SKY.easy.hp);
-  const e = {id: b.nextId++, kind, lone: true, easy: SKY.easy, hp, hp0: hp, p: d.map((c) => c * SKY.spawn), v: d.map((c) => -c * 260), state: 'run', passes: 1, aim: [0, 0, 0], t: 0, firing: false, ph: r() * 7,
-    pace: {az: az + (r() - 0.5) * 0.35, el, dist: mix(SKY.near), stay: mix(SKY.stay), slide: (r() < 0.5 ? -1 : 1) * (0.05 + r() * 0.07)}};
+  const e = {id: b.nextId++, kind, lone: true, easy: SKY.easy, hp, hp0: hp, p: d.map((c) => c * from), v: d.map((c) => -c * 260), state: 'run', passes: 1, aim: [0, 0, 0], t: 0, firing: false, ph: r() * 7,
+    pace: {az: toAz, el, dist: mix(SKY.near), stay: mix(SKY.stay), slide: (r() < 0.5 ? -1 : 1) * (0.05 + r() * 0.07)}};
   b.enemies.push(e);
   return e;
 }
@@ -216,7 +243,7 @@ export function stepBattle(b, dt) {
         const wv = e.pace ? 0 : e.easy?.weave ?? 1;
         e.v[0] += Math.sin(e.t * 1.9 + e.ph) * 26 * wv * dt; e.v[1] += Math.cos(e.t * 1.5 + e.ph) * 20 * wv * dt;
         if (b.phase === 'run' && prey) e.firing = l < 1300;
-        else if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; e.burst = (e.burst || 0) - dt; if (e.burst <= 0) { e.burst += BURST; if (b.hitRnd() < HIT_P * (e.easy?.aim ?? 1)) { b.damage += HIT_DMG * (0.6 + b.hitRnd() * 0.8); ev.push({type: 'hit'}); } } }
+        else if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo && (!e.lone || e.seenFor > 0.7)) { e.firing = true; e.burst = (e.burst || 0) - dt; if (e.burst <= 0) { e.burst += BURST; if (b.hitRnd() < HIT_P * (e.easy?.aim ?? 1)) { b.damage += HIT_DMG * (0.6 + b.hitRnd() * 0.8); ev.push({type: 'hit'}); } } }
         if (e.pace ? done : d < (e.easy?.breakAt ?? ENEMY.breakAt) || l < 40) {
           e.prey = null;
           e.state = 'away'; e.t = 0;

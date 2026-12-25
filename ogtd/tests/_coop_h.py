@@ -28,7 +28,7 @@ def coop(w=1280,h=720,mobile=False,relay=False):
             if not relay: ctx.route('**/phonepad-relay*/**',lambda r:r.abort())
             pg=ctx.new_page(); errs=[]
             pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
-            pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/ogtd/coop.html")
+            pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/ogtd/coop.html",wait_until="domcontentloaded",timeout=120000)
             pg.wait_for_function('window.__coop',timeout=90000);pg.wait_for_timeout(500)
             pg.errs=errs
             yield pg

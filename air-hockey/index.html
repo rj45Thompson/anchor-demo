@@ -34,9 +34,9 @@ button.sel:active,button.go:active{border-image-source:url(ui/plate-gold-down.sv
 .seat .pips{display:flex;gap:2px;margin-top:3px}
 .seat .pips i{width:20px;height:20px;background:url(ui/pip.svg) center/100% 100%;image-rendering:pixelated}
 .seat .pips i.off{background-image:url(ui/pip-off.svg)}
-.seat .pt{position:absolute;right:10px;top:34px;font-size:30px;color:#ffe9a8}
+.seat .pt{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:3px;font-size:24px;line-height:1;color:#ffe9a8}.seat .pt svg{width:.8em;height:.8em}.seat .pt i{font-style:normal}.seat .pt[data-n="0"]{width:1px;height:1px;overflow:hidden;visibility:hidden}
 .seat.out{opacity:.55}.seat.me b::after{content:' (YOU)'}
-@media (max-width:1000px){.seat.me b::after{content:'*'}}
+@media (max-width:1000px){.seat.me b::after{content:'YOU';display:block;font-size:.72em;letter-spacing:.1em;color:#ffd36a;line-height:1.1}}
 .seat .fx{position:absolute;right:4px;bottom:2px;height:22px;width:22px;image-rendering:auto}
 #side{display:flex;flex-direction:column;justify-content:center;gap:10px;justify-self:start;width:100%}
 #slot{display:flex;align-items:center;gap:10px;padding:2px 8px;min-height:84px;font-size:18px}
@@ -77,15 +77,16 @@ button.sel:active,button.go:active{border-image-source:url(ui/plate-gold-down.sv
 #over .row button{min-height:56px;min-width:min(40vw,200px)}
 @media (max-height:480px) and (orientation:landscape){#over{gap:4px;padding:4px}#rows{gap:3px;width:min(70vw,520px)}#rows .rw{min-height:40px;border-width:8px;border-image-width:8px;font-size:16px}#over .win{border-width:8px;border-image-width:8px;padding:0 8px}#over .win small{display:none}#over h2{font-size:24px}}
 @media (orientation:portrait){
+ #pad .ring{width:auto;height:72%;top:42%}
  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;align-content:start;gap:4px;padding:6px}
- #stage{width:100%;height:min(calc(100vw * 1.06),52vh);justify-self:center}
+ #stage{width:100%;height:min(calc(100vw * 1.2),56vh);justify-self:center}
  #hud{flex-direction:row;width:100%;justify-self:stretch;order:-1;gap:3px;grid-column:1;grid-row:1}#stage{grid-column:1;grid-row:2}#side{grid-column:1;grid-row:3}
- .seat{flex:1;min-width:0;min-height:62px;font-size:14px;padding:0 2px}.seat b{font-size:13px;line-height:1.05;min-height:2.1em}.seat .pips i{width:11px;height:11px}.seat .pt{display:none}.seat.me b::after{content:'*'}
+ .seat{flex:1;min-width:0;min-height:62px;font-size:14px;padding:0 2px}.seat b{font-size:13px;line-height:1.05;min-height:2.1em}.seat .pips i{width:11px;height:11px}.seat .pt{font-size:14px!important;right:4px!important;top:4px!important}.seat b{margin-right:24px}.seat.me b::after{content:'YOU';display:block;font-size:.72em;letter-spacing:.1em;color:#ffd36a;line-height:1.1}
  #side{order:3;width:100%;justify-self:stretch;flex-direction:row}#slot{min-height:64px;flex:0 0 auto}#hint{display:none}
 }
 @media (max-height:480px) and (orientation:landscape){
- #app{grid-template-columns:98px minmax(0,1fr);gap:4px;padding:4px}body.touch #app{padding-right:198px}#pad .ring{width:min(89%,62vh)}#stage,#hud{grid-column:auto}#stage{grid-column:2}#hud{grid-column:1}
- #hud{gap:4px}.seat{min-height:66px;font-size:12px;padding:2px 4px}.seat b{font-size:13px}.seat .pips i{width:11px;height:11px}.seat .pt{font-size:18px!important;top:auto!important;bottom:2px!important;right:-10px!important}.seat b{margin-right:26px}
+ #app{grid-template-columns:124px minmax(0,1fr);gap:4px;padding:4px}body.touch #app{padding-right:198px}#pad .ring{width:min(89%,62vh)}#stage,#hud{grid-column:auto}#stage{grid-column:2}#hud{grid-column:1}
+ #hud{gap:4px}.seat{min-height:66px;font-size:12px;padding:2px 4px}.seat b{font-size:13px}.seat .pips i{width:11px;height:11px}.seat .pt{font-size:16px!important;top:auto!important;bottom:5px!important;right:8px!important}.seat b{margin-right:0;font-size:13px}
  #fz{gap:4px}#fz button{min-width:64px;min-height:60px;padding:0 1px;font-size:13px}#fz button i{font-size:15px}
 #fz button{min-width:0!important}
  #side{display:none}#how{max-height:none;font-size:13px;line-height:1.2}#how p{margin:3px 0}#cover{gap:4px;padding:6px}#cover h1{font-size:clamp(20px,9vh,34px)}#cover .sub{font-size:12px;margin:0}#cover button{min-height:44px;padding-top:4px;padding-bottom:4px}

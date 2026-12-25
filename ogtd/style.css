@@ -192,3 +192,31 @@ body.wide #toast { top: 68px; }
 .wbanner.bosswarn .wn { color: #ff9a6a; letter-spacing: .08em; }
 @keyframes bpulse { 0%, 100% { filter: none; } 50% { filter: brightness(1.7) saturate(1.4); } }
 body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
+
+/* 12-25: what is coming, the choice of upgrade, fast forward, a creep got through */
+#nextInfo .inc { flex-basis: 100%; font: 400 11px/1.2 Georgia, serif; color: #f1dfb2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nextInfo .inc b { font-size: 11px; color: #ffd34d; margin-right: 4px; }
+#bPerk { flex: none; min-height: 48px; min-width: 88px; padding: 0 4px; font-size: 14px; white-space: nowrap; animation: glow 1.1s infinite alternate; }
+#bPerk[hidden] { display: none; }
+#bSpeed { flex: none; min-width: 96px; min-height: 48px; font-size: 14px; white-space: nowrap; }
+#bElems { min-width: 0; }
+#bSpeed b { font-size: 17px; }
+#bSpeed.hurry { animation: glow .6s infinite alternate; }
+.perkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.perkcard { width: auto; min-height: 132px; justify-content: center; gap: 6px; }
+.perkcard b { font: 900 16px Cinzel, Georgia, serif; color: #ffe9a8; }
+.perkcard span { font-size: 13px; line-height: 1.25; }
+.perkcard i { font-size: 11px; color: #cdb884; font-style: normal; }
+.leakflash { position: fixed; inset: 0; z-index: 8; pointer-events: none; border: 10px solid rgba(255, 70, 40, .9); box-shadow: inset 0 0 46px 8px rgba(255, 40, 20, .65); animation: leakf .85s ease-out forwards; }
+.leakflash.big { border-width: 18px; }
+.leakflash.inpane { position: absolute; }
+@keyframes leakf { from { opacity: 1; } to { opacity: 0; } }
+.wbanner.incoming { animation-duration: 3.3s; }
+.stat.lives.hit { animation: livesbump .7s ease-out; }
+@keyframes livesbump { 0% { transform: scale(1.25); filter: drop-shadow(0 0 8px #ff4a30); } 100% { transform: scale(1); } }
+#bar.three #bElems { border-width: 9px 12px; min-width: 0; }
+#bar.three #bElems .pip { font-size: 12px; } #bar.three #bElems .pip b { font-size: 10px; }
+.perkcard { min-height: 188px; }
+.perkcard .perkimg { width: 104px; height: 104px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+.perkcard .perkimg:not([src]) { visibility: hidden; }
+.wbanner.hintbar { animation-duration: 8s; }

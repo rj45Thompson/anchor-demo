@@ -89,7 +89,7 @@ function size() {
   camera.aspect = w / h; if (wide3d) { renderer.setSize(innerWidth, innerHeight, false); camera.setViewOffset(w, h, -rect.left, -rect.top, innerWidth, innerHeight); L.size(innerWidth, innerHeight); } else { renderer.setSize(w, h, false); camera.clearViewOffset(); L.size(w, h); }
   camera.updateProjectionMatrix(); const pd = $('pad'), fz = $('fz'), por = innerHeight > innerWidth;
   if (TOUCH) { const L0 = por ? 8 : rect.right + 8, Tp = por ? rect.bottom + 6 : 8, W = por ? innerWidth - 16 : innerWidth - L0 - 8, H = por ? innerHeight - Tp - 8 : innerHeight - 16, fw = 0, fh = 72;
-    Object.assign(pd.style, { left: L0 + 'px', top: Tp + 'px', width: (W - fw) + 'px', height: (H - fh) + 'px' }); Object.assign(fz.style, { left: L0 + 'px', top: (Tp + H - fh + 6) + 'px', width: W + 'px', height: (fh - 6) + 'px' }); }
+    Object.assign(pd.style, { left: L0 + 'px', top: Tp + 'px', width: (W - fw) + 'px', height: (por ? Math.min(H - fh, innerHeight * 0.3) : H - fh) + 'px' }); Object.assign(fz.style, { left: L0 + 'px', top: (Tp + H - fh + 6) + 'px', width: W + 'px', height: (fh - 6) + 'px' }); }
 }
 addEventListener('resize', size);
 
@@ -100,7 +100,7 @@ function buildMatchObjects() {
   const add = (o) => { scene.add(o); all.push(o); return o; };
   for (let s = 0; s < 4; s++) {
     const g = new THREE.Group(), pad = clone('paddle'), mats = [];
-    if (pad) { pad.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = L.env; o.material.envMapIntensity = 0.8; if (o.material.emissive) { o.material.emissive = new THREE.Color(COLORS[s]); o.material.emissiveIntensity = 0.12; } o.castShadow = true; mats.push(o.material); } }); g.add(pad); }
+    if (pad) { pad.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = L.env; o.material.envMapIntensity = 0.8; if (o.material.emissive) { o.material.emissive = new THREE.Color(COLORS[s]); o.material.emissiveIntensity = 0.08; } o.castShadow = true; mats.push(o.material); } }); g.add(pad); }
     else { const body = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.2, 4, 36), new THREE.MeshStandardMaterial({ color: COLORS[s] })); body.position.y = 2; g.add(body); mats.push(body.material); }
     g.userData = { mats }; lay(g, 1); objs.pads.push(add(g)); objs.gates.push(null); objs.rails.push([]);
     const sh = clone('pu-shield'); if (sh) { sh.visible = false; objs.shields.push(add(sh)); } else objs.shields.push(null);
@@ -108,7 +108,7 @@ function buildMatchObjects() {
     const mk = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texes.mark, transparent: true, opacity: 0, depthWrite: false })); mk.rotation.x = -Math.PI / 2; mk.position.y = 0.14; objs.marks.push(add(mk));
   }
 }
-const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(RULES.puckR, RULES.puckR, 1.8, 28), new THREE.MeshStandardMaterial({ color: 0x222222 })); m.position.y = 0.9; } m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color = new THREE.Color(0x16233d); o.material.emissive = new THREE.Color(0x2a6cff); o.material.emissiveIntensity = 0.55; } } }); lay(m, 1); return m; };
+const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(RULES.puckR, RULES.puckR, 1.8, 28), new THREE.MeshStandardMaterial({ color: 0x222222 })); m.position.y = 0.9; } m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color = new THREE.Color(0x16233d); o.material.emissive = new THREE.Color(0x6f96d0); o.material.emissiveIntensity = 0.4; } } }); { const rim = new THREE.Mesh(new THREE.TorusGeometry(RULES.puckR * 1.02, 0.34, 8, 40), new THREE.MeshBasicMaterial({ color: 0xb0c0e0 })); rim.rotation.x = Math.PI / 2; rim.position.y = 1.9; m.add(rim); m.userData.rim = rim; } lay(m, 1); return m; };
 function syncScene(t) {
   const R = S.R;
   S.pads.forEach((p, s) => {
@@ -121,7 +121,7 @@ function syncScene(t) {
     const mk = objs.marks[s]; const me = human.findIndex((h, i) => h && picks[i] === s && S.alive[i]); mk.material.opacity = me >= 0 ? 0.9 : 0; if (me >= 0) { mk.position.set(x, 0.14, z); mk.scale.setScalar(p.r * 1.8); mk.rotation.z = t * 2; }
   });
   while (objs.pucks.length < S.pucks.length) { const m = puckMesh(); scene.add(m); objs.all.push(m); objs.pucks.push(m); }
-  objs.pucks.forEach((m, i) => { const q = S.pucks[i]; m.visible = !!q; if (q) { const [x, z] = t3(q.x, q.y); m.position.x = x; m.position.z = z; m.scale.set(1, 1, 1); } });
+  objs.pucks.forEach((m, i) => { const q = S.pucks[i]; m.visible = !!q; if (q) { const [x, z] = t3(q.x, q.y); m.position.x = x; m.position.z = z; m.scale.setScalar(innerHeight > innerWidth ? 1.25 : 1); const rm = m.userData.rim; if (rm) rm.material.color.setRGB(0.62, 0.7, 0.88).multiplyScalar(1 - 0.9 * (L.hitT || 0)); } });
   const seen = new Set();
   for (const it of S.items) { seen.add(it); let m = objs.items.get(it); if (!m) { m = clone(PU_SLOT[it.type] && PU_SLOT[it.type]) || null; m = clone(PU_SLOT[it.type]); if (!m) { m = new THREE.Group(); } scene.add(m); objs.all.push(m); objs.items.set(it, m); }
     const [x, z] = t3(it.x, it.y); m.position.set(x, 3.2 + Math.sin(t * 3 + it.x) * 0.8, z); m.rotation.y = t * 1.6; m.scale.setScalar(Math.min(1, it.ttl * 2, (12 - it.ttl) * 3 + 0.2 > 1 ? 1 : 0.5) * (it.ttl < 2 ? 0.7 + 0.3 * Math.sin(t * 20) : 1)); }
@@ -134,19 +134,28 @@ function buildHud() {
   $('hud').innerHTML = [0, 1, 2, 3].map((s) => `<div class="seat panel" id="s${s}" style="--c:${COLORS[s]}"><b style="color:${COLORS[s]}"></b><div class="pips"></div><span class="pt"></span><img class="fx" hidden alt=""></div>`).join('');
 }
 const fxOf = (s) => { const p = S.pads[s]; return p.frozen > 0 ? ['freeze', p.frozen] : p.big > 0 ? ['big', p.big] : p.shield > 0 ? ['shield', p.shield] : p.magnet > 0 ? ['magnet', p.magnet] : null; };
+const STAR_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .5 6.3 3.6 9.6 3.9 7.1 6 7.8 9.3 5 7.6 2.2 9.3 2.9 6 .4 3.9 3.7 3.6Z" fill="#ffd36a" stroke="#6b4a12" stroke-width=".7" stroke-linejoin="round"/></svg>';   // star points: a small gold star + the count, hidden at 0
 const fitName = (b, txt) => {                                    // full guest name, wrapped at the space; the font shrinks until it fits the plate (no ellipsis anywhere)
   const key = txt + '|' + innerWidth + 'x' + innerHeight + '|' + b.parentNode.classList.contains('me'); if (b.dataset.k === key) return; b.dataset.k = key; b.textContent = txt; b.style.fontSize = '';
-  let fs = parseFloat(getComputedStyle(b).fontSize); while ((b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight + 1) && fs > 8) b.style.fontSize = (--fs) + 'px';
+  let fs = parseFloat(getComputedStyle(b).fontSize); b.style.whiteSpace = '';
+  if (matchMedia('(max-height:480px) and (orientation:landscape)').matches) {             // sideways side cards: the name on ONE line at >= 12 px; only a name too long for that wraps (and shrinks) as before
+    b.style.whiteSpace = 'nowrap'; b.style.fontSize = ''; fs = Math.max(12, parseFloat(getComputedStyle(b).fontSize)); b.style.fontSize = fs + 'px';
+    while (b.scrollWidth > b.clientWidth && fs > 12) b.style.fontSize = (--fs) + 'px';
+    if (b.scrollWidth <= b.clientWidth) return; b.style.whiteSpace = ''; b.style.fontSize = ''; fs = parseFloat(getComputedStyle(b).fontSize);
+  }
+  while ((b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight + 1) && fs > 8) b.style.fontSize = (--fs) + 'px';
 };
 function hud() {
   for (let s = 0; s < 4; s++) {
     const el = $('s' + s), a = S.alive[s]; el.classList.toggle('out', !a); el.style.display = S.off[s] ? 'none' : ''; el.classList.toggle('me', human[s]);
-    fitName(el.querySelector('b'), (a ? '' : 'GHOST ') + names[s]); el.querySelector('.pt').textContent = '* ' + S.points[s];
+    fitName(el.querySelector('b'), (a ? '' : 'GHOST ') + names[s]); { const pt = el.querySelector('.pt'), n = S.points[s]; pt.style.visibility = n > 0 ? '' : 'hidden'; if (pt.dataset.n !== String(n)) { pt.dataset.n = String(n); pt.innerHTML = STAR_SVG + '<i>' + n + '</i>'; } }
     L.drawBoard(s, names[s], S.points[s], S.lives[s], a, RULES.lives);
     const pw = el.querySelector('.pips'); const key = S.lives[s] + '|' + RULES.lives; if (pw.dataset.k !== key) { pw.dataset.k = key; pw.innerHTML = Array.from({ length: RULES.lives }, (_, i) => `<i class="${i < S.lives[s] ? '' : 'off'}"></i>`).join(''); }
     const f = fxOf(s), im = el.querySelector('.fx'); im.hidden = !f; if (f && thumbs[f[0]]) im.src = thumbs[f[0]];
   }
-  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s); if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; b.innerHTML = `FREEZE<i style="color:${COLORS[s]}">${names[s].split(' ')[0].slice(0, 7)}</i>`; } });
+  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s) + '|' + b.clientWidth; if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; const w1 = names[s].split(' ')[0]; b.innerHTML = `FREEZE<i style="color:${COLORS[s]}">${w1}</i>`;
+    if (!b.clientWidth) delete b.dataset.k; const nm = b.querySelector('i'); let fs = parseFloat(getComputedStyle(nm).fontSize); const av = b.getBoundingClientRect().width - 4; while (nm.scrollWidth > av && fs > 11) nm.style.fontSize = (--fs) + 'px';      // the whole first name, the font shrinks to fit (never a cut word)
+    if (nm.scrollWidth > av) { nm.style.fontSize = ''; nm.textContent = w1.slice(0, 5); } } });   // a very long name: first 5 letters (as before)
   const me = human.findIndex(Boolean), sl = $('slot');
   if (me >= 0) { const f = fxOf(me), lp = lastPU[me], ty = f ? f[0] : null, tgt = picks[me] >= 0 ? names[picks[me]] : 'AUTO';
     const k = (ty || 'n') + (ty ? Math.ceil(f[1]) : '') + tgt + (lp && lp.type); if (sl.dataset.k !== k) { sl.dataset.k = k;

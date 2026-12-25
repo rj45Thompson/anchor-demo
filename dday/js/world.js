@@ -14,6 +14,7 @@ const load = async (name) => {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
+performance.mark('dday sky and city asked for');   // tests/loadsteps.py reads these marks
 const [skyTex, cityTex, deckTex, seaTex] = await Promise.all([load('sky-night.jpg'), load('city.jpg'), load('cloud-deck.webp'), load('sea.webp')]);
 for (const t of [deckTex, seaTex]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
 skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;

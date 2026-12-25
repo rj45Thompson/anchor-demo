@@ -48,7 +48,7 @@ canvas{display:block}
 <button class="b bomb" id="bBomb" hidden>Bomb</button>
 <div id="pause" hidden><h2>PAUSED</h2><button class="b lg resume" id="bResume">Resume</button><button class="b lg snd" id="bSound2">Sound</button><button class="b lg arcade" id="bArcade">Arcade</button></div>
 <div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span></p><div id="podium" hidden></div><button id="go">Play</button><button class="b sm arcade" id="bHome">Arcade</button></div>
-<script src="../arcade/again.js"></script><script src="backdrop.js"></script><script>
+<script src="../arcade/again.js"></script><script src="backdrop.js"></script><script src="hud.js"></script><script>
 const $ = (s) => document.querySelector(s), c = $('#c'), g = c.getContext('2d');
 const touch = matchMedia('(pointer:coarse)').matches;
 if (touch) $('#how').textContent = 'Left thumb moves, right thumb fires. For a bomb, hit BOMB or tap with both thumbs at once.';
@@ -185,18 +185,18 @@ let tip = {text: '', t: 0, col: '#fff'};
 function bomb() { if (state !== 'play' || bombs < 1) return; bombs--; for (const f of foes) kill(f); foes = []; ripple(me.x, me.y, 2600, 900); shake = 22; hold = .07; sting('bomb'); }
 function showPodium() {
   const me1 = {s: Math.round(score), t: Math.round(t), z: zone, me: 1}; tops = tops.filter((r) => !r.me); tops.push(me1); tops.sort((a, b) => b.s - a.s); tops = tops.slice(0, 5);
-  try { localStorage.setItem('undertow-top', JSON.stringify(tops.map(({s, t, z}) => ({s, t, z})))); } catch { /* private mode */ }
+  if (!Hud.test) try { localStorage.setItem('undertow-top', JSON.stringify(tops.map(({s, t, z}) => ({s, t, z})))); } catch { /* private mode */ }
   const row = (i) => { const r = tops[i]; return r ? `<div class="pl p${i + 1}${r.me ? ' me' : ''}"><b>${i + 1}</b><span>${r.s.toLocaleString('en-US')}</span><i>${r.t}s · ZONE ${(r.z || 0) + 1}</i></div>` : `<div class="pl p${i + 1}"><b>${i + 1}</b><span>-</span></div>`; };
   $('#podium').innerHTML = row(1) + row(0) + row(2); $('#podium').hidden = false;
 }
 function hurt() {
   burst(me.x, me.y, '#fff', 220); shatter(art['player-ship'], me.x, me.y, 66, me.a + 1.5708, 10, 0, 0, 380); ripple(me.x, me.y, 2200, 800); shake = 26; foes = []; mult = 1; lastMultInt = 1; lives--; me.inv = 2; me.x = me.y = 0; hold = .08; sting('hurt'); dyn = Math.max(.55, dyn - .18); spawnT = 2.6;
   if (lives < 1) {
-    state = 'over'; play('over', .4, 0); sting('over'); best = Math.max(best, Math.round(score)); localStorage.setItem('undertow-best', best); showPodium();
+    state = 'over'; play('over', .4, 0); sting('over'); best = Math.max(best, Math.round(score)); if (!Hud.test) localStorage.setItem('undertow-best', best); showPodium();
     $('#msg').textContent = `Pulled under after ${Math.round(t)} seconds. Score ${Math.round(score)}. Best ${best}.`; $('#go').textContent = 'Play again'; $('#go').classList.add('again'); $('#cover').hidden = false;
   }
 }
-function start() { initAudio(); crys = []; picks = []; rapidT = 0; for (let i = 0; i < 5; i++) crystal(); zone = 0; zoneT = 0; dyn = 1; hold = 0; lastMultInt = 1; $('#podium').hidden = true; foes = []; shots = []; shards = []; Object.assign(me, {x: 0, y: 0, inv: 3}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; state = 'play'; for (let i = 0; i < 7; i++) spawn(i < 5 ? 'drifter' : 'hunter'); $('#cover').hidden = true; $('#go').blur(); }
+function start() { initAudio(); crys = []; picks = []; rapidT = 0; for (let i = 0; i < 5; i++) crystal(); zone = 0; zoneT = 0; dyn = 1; hold = 0; lastMultInt = 1; $('#podium').hidden = true; foes = []; shots = []; shards = []; Object.assign(me, {x: 0, y: 0, inv: 3}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; Hud.from(); state = 'play'; for (let i = 0; i < 7; i++) spawn(i < 5 ? 'drifter' : 'hunter'); $('#cover').hidden = true; $('#go').blur(); }
 $('#go').onclick = start;
 function pause(on) {
   if (on ? state !== 'play' : state !== 'paused') return;
@@ -244,7 +244,7 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 let cx = 0, cy = 0;
 function update(dt) {
   t += dt; me.cd -= dt; me.inv -= dt; rapidT = Math.max(0, rapidT - dt); tip.t -= dt; dyn = Math.min(1.12, dyn + dt * .012);   // fair rubber band: a death eases the next spawns, calm play earns the pressure back
-  const zn = Math.floor(t / 40); if (zn !== zone && zn > 0) { zone = zn; zoneT = 3; sting('zone'); ripple(me.x, me.y, 1800, 1000); shake = Math.max(shake, 10); if (bombs < 5) bombs++; sting('extra'); }
+  const zn = Math.floor(t / 40); if (zn !== zone && zn > 0) { zone = zn; zoneT = 2; sting('zone'); ripple(me.x, me.y, 1800, 1000); shake = Math.max(shake, 10); if (bombs < 5) bombs++; sting('extra'); }
   let mx = (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft')), my = (keys.has('KeyS') || keys.has('ArrowDown')) - (keys.has('KeyW') || keys.has('ArrowUp'));
   if (sticks.l) { mx = sticks.l.x; my = sticks.l.y; }
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
@@ -297,20 +297,14 @@ function poly(x, y, r, n, a, col, w) {
   g.strokeStyle = col; g.globalAlpha = .22; g.lineWidth = w * 4; g.stroke(); g.globalAlpha = 1; g.lineWidth = w; g.stroke();
 }
 function drawHUD(now) {
-  const sc = Math.round(score), ahead = tops.filter((r) => !r.me && r.s > sc), rank = ahead.length + 1, nxt = ahead.length ? Math.min(...ahead.map((r) => r.s)) : 0, top = Math.max(10, 6), x0 = 14;
-  g.save(); g.textAlign = 'left'; g.shadowColor = '#4df3ff'; g.shadowBlur = 10; g.fillStyle = '#eef'; g.font = '800 30px Chakra Petch,sans-serif'; g.fillText(sc.toLocaleString('en-US'), x0, top + 28);
-  g.shadowBlur = 0; g.font = '700 13px Chakra Petch,sans-serif'; g.fillStyle = '#9fe9ff'; g.fillText(tops.length ? `RANK ${rank}${nxt ? ' · NEXT ' + nxt.toLocaleString('en-US') : ' · TOP RUN'}` : `BEST ${best.toLocaleString('en-US')}`, x0, top + 46);
-  const mw = 130, f = (mult - 1) / 9; g.fillStyle = '#ffffff22'; g.fillRect(x0, top + 54, mw, 7); g.fillStyle = mult >= 4 ? '#ffe14d' : '#4df3ff'; g.fillRect(x0, top + 54, mw * f, 7); g.fillStyle = '#eef'; g.fillText(`x${mult.toFixed(1)}`, x0 + mw + 8, top + 62);
-  for (let i = 0; i < lives; i++) { if (art['player-ship']) g.drawImage(art['player-ship'], x0 + i * 26, top + 70, 24, 24); else { g.fillStyle = '#fff'; g.fillRect(x0 + i * 26, top + 74, 16, 16); } }
-  for (let i = 0; i < bombs; i++) { g.fillStyle = '#ffb020'; g.shadowColor = '#ffb020'; g.shadowBlur = 8; g.beginPath(); g.arc(x0 + 8 + i * 20, top + 108, 7, 0, 6.3); g.fill(); } g.shadowBlur = 0;
-  g.fillStyle = '#9fe9ff'; g.font = '700 12px Chakra Petch,sans-serif'; g.fillText(`ZONE ${zone % 4 + 1} · ${ZONES[zone % 4].name}`, x0, top + 128);
+  g.save();   // the score block is in hud.js
   for (const f2 of foes) if (f2.kind === 'well') {   // a well off the edge of the screen: an amber arrow at the rim, pulsing
     const [sx, sy] = [(f2.x - cx) * S + W / 2, (f2.y - cy) * S + H / 2]; if (sx > 0 && sx < W && sy > 0 && sy < H) continue;
     const a = Math.atan2(sy - H / 2, sx - W / 2), ex = W / 2 + Math.cos(a) * (W / 2 - 22), ey = H / 2 + Math.sin(a) * (H / 2 - 22), ex2 = Math.max(22, Math.min(W - 22, ex)), ey2 = Math.max(22, Math.min(H - 22, ey));
     g.save(); g.translate(ex2, ey2); g.rotate(a); g.globalAlpha = .55 + .45 * Math.sin(now / 120); g.fillStyle = '#ffb020'; g.shadowColor = '#ffb020'; g.shadowBlur = 12; g.beginPath(); g.moveTo(14, 0); g.lineTo(-10, -10); g.lineTo(-10, 10); g.closePath(); g.fill(); g.restore();
   }
   if (tip.t > 0) { g.globalAlpha = Math.min(1, tip.t * 2); g.textAlign = 'center'; g.fillStyle = tip.col; g.shadowColor = tip.col; g.shadowBlur = 16; g.font = '800 26px Chakra Petch,sans-serif'; g.fillText(tip.text, W / 2, H * .2); g.globalAlpha = 1; g.shadowBlur = 0; }
-  if (zoneT > 0) { g.globalAlpha = Math.min(1, zoneT); g.textAlign = 'center'; g.fillStyle = ZONES[zone % 4].frame; g.shadowColor = ZONES[zone % 4].frame; g.shadowBlur = 24; g.font = '800 44px Chakra Petch,sans-serif'; g.fillText(`ZONE ${zone % 4 + 1}`, W / 2, H * .3); g.font = '700 18px Chakra Petch,sans-serif'; g.fillText(ZONES[zone % 4].name + ' · +1 BOMB', W / 2, H * .3 + 28); }
+  if (zoneT > 0) { g.globalAlpha = Math.min(1, zoneT); g.textAlign = 'center'; g.fillStyle = ZONES[zone % 4].frame; g.shadowColor = ZONES[zone % 4].frame; g.shadowBlur = 24; g.font = '800 44px Chakra Petch,sans-serif'; g.fillText(`ZONE ${zone % 4 + 1}`, W / 2, H * .3); g.font = '700 18px Chakra Petch,sans-serif'; g.fillText(ZONES[zone % 4].name + (Hud.bonus() ? ' · +1 BOMB' : ''), W / 2, H * .3 + 28); }
   g.restore();
 }
 function drawSticks() {
@@ -318,7 +312,7 @@ function drawSticks() {
     const s = sticks[k], col = k === 'l' ? '77,243,255' : '225,43,255';
     const x = s ? s.x0 : k === 'l' ? 112 : W - 112, y = s ? s.y0 : H - 104, a = s ? .85 : .34;
     let nx = s ? s.x : 0, ny = s ? s.y : 0; const l = Math.hypot(nx, ny); if (l > 1) { nx /= l; ny /= l; }
-    g.save();
+    g.save(); g.globalAlpha = Hud.a[k];
     g.shadowColor = `rgb(${col})`; g.shadowBlur = 16; g.lineWidth = 2.5;
     g.strokeStyle = `rgba(${col},${a})`; g.fillStyle = `rgba(${col},${a * .12})`;
     g.beginPath(); g.arc(x, y, 62, 0, 6.2832); g.fill(); g.stroke();
@@ -353,12 +347,12 @@ function frame(now) {
   g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W / 2 + (Math.random() - .5) * shake, H / 2 + (Math.random() - .5) * shake); g.scale(S, S); g.translate(-cx, -cy);
   if (back.naturalWidth && !window.Deep?.full) g.drawImage(back, cx * .35 - 1100, cy * .35 - 1100, 2200, 2200);
-  if (window.Deep?.on) Deep.draw(g, cx, cy, W, H, S, now);   // the drowned city (backdrop.js); only with ?bg=city for now, else the sheet above
+  if (window.Deep?.on) Deep.draw(g, cx, cy, W, H, S, now);   // the drowned city (backdrop.js); off with ?bg=sheet, then the sheet above
   g.globalCompositeOperation = 'lighter';
   const beat = Math.exp(-Math.max(0, now - beatAt) / 190) * (state === 'play' ? 1 : .4);   // the grid and the motes breathe with the kick
   for (const m of motes) { m.y += m.vy * dt; if (m.y < -820) m.y = 820; const px = m.x + cx * (1 - m.z) , py = m.y + cy * (1 - m.z); g.globalAlpha = (.25 + .35 * Math.sin(now / 700 + m.ph) ** 2 + beat * .4) * m.z; g.fillStyle = ZONES[zone % 4].frame; g.beginPath(); g.arc(px, py, m.r * (1 + beat * .6), 0, 6.283); g.fill(); }
   g.globalAlpha = 1;
-  g.strokeStyle = ZONES[zone % 4].grid; g.lineWidth = 1.4 + beat * 1.2; g.beginPath();
+  g.strokeStyle = window.Deep?.on ? Deep.grid(g, ZONES[zone % 4].grid) : ZONES[zone % 4].grid; g.lineWidth = 1.4 + beat * 1.2; g.beginPath();
   for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = grid[i * (M + 1) + j]; if (j) { const q = grid[i * (M + 1) + j - 1]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } if (i) { const q = grid[(i - 1) * (M + 1) + j]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } }
   g.stroke(); g.globalAlpha = .13 + beat * .22; g.lineWidth = 7; g.stroke(); g.globalAlpha = 1;   // a soft bloom pass over the same lines
   if (state === 'play') {   // the grid lights up round the ship
@@ -367,6 +361,7 @@ function frame(now) {
     g.globalAlpha = .35 + beat * .25; g.stroke(); g.globalAlpha = 1;
   }
   g.strokeStyle = ZONES[zone % 4].frame; g.lineWidth = 3; g.strokeRect(-AW / 2, -AH / 2, AW, AH);
+  Hud.under(g, dt, now);   // score block and pads (hud.js), below everything that moves
   for (const b of bits) { g.strokeStyle = b.col; g.globalAlpha = Math.min(1, b.t * 2); g.lineWidth = 2.4; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx * .03, b.y - b.vy * .03); g.stroke(); }
   g.globalAlpha = 1; g.strokeStyle = '#fff6a0'; g.lineWidth = 3.5; g.beginPath();
   for (const s of shots) { g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .018, s.y - s.vy * .018); }
@@ -380,12 +375,13 @@ function frame(now) {
   }
   for (const c of crys) {   // breakable crystals: three hits, then a pickup
     const wob = Math.sin(c.t * 2) * 3, r = c.r + wob * .4; g.save(); g.translate(c.x, c.y); g.rotate(c.t * .3); g.globalCompositeOperation = 'lighter';
-    const gl = g.createRadialGradient(0, 0, 0, 0, 0, r * 3); gl.addColorStop(0, c.hit > 0 ? '#ffffff88' : '#4df3ff44'); gl.addColorStop(1, '#4df3ff00'); g.fillStyle = gl; g.fillRect(-r * 3, -r * 3, r * 6, r * 6);
+    const q = window.Deep?.glow ? 2.2 : 3, gl = g.createRadialGradient(0, 0, 0, 0, 0, r * q); gl.addColorStop(0, c.hit > 0 ? '#ffffff88' : '#4df3ff44'); gl.addColorStop(1, '#4df3ff00'); g.fillStyle = gl; g.fillRect(-r * q, -r * q, r * q * 2, r * q * 2);
     g.strokeStyle = c.hit > 0 ? '#fff' : '#7dfcff'; g.lineWidth = 2.6; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.0472, rr = i % 2 ? r * .62 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.stroke();
     g.globalAlpha = .5 + .5 * c.hp / 3; g.beginPath(); g.moveTo(0, -r); g.lineTo(r * .3, 0); g.lineTo(0, r); g.lineTo(-r * .3, 0); g.closePath(); g.stroke(); g.restore();
   }
   for (const pk of picks) { const [col, ch] = PICK[pk.kind]; g.save(); g.translate(pk.x, pk.y); g.rotate(pk.t * 2); g.globalCompositeOperation = 'lighter'; g.strokeStyle = col; g.fillStyle = col + '55'; g.lineWidth = 2.6; g.beginPath(); g.rect(-11, -11, 22, 22); g.fill(); g.stroke(); g.rotate(-pk.t * 2); g.fillStyle = '#fff'; g.font = '800 15px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.fillText(ch, 0, 5); g.restore(); }
-  for (const f of foes) { const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.k.r * 3.4); gr.addColorStop(0, f.k.col + '55'); gr.addColorStop(1, f.k.col + '00'); g.fillStyle = gr; g.fillRect(f.x - f.k.r * 3.4, f.y - f.k.r * 3.4, f.k.r * 6.8, f.k.r * 6.8); }
+  const GL = window.Deep?.glow || 3.4;   // the glow round an enemy, in radii; tighter over the city
+  for (const f of foes) { const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.k.r * GL); gr.addColorStop(0, f.k.col + '55'); gr.addColorStop(1, f.k.col + '00'); g.fillStyle = gr; g.fillRect(f.x - f.k.r * GL, f.y - f.k.r * GL, f.k.r * GL * 2, f.k.r * GL * 2); }
   for (const f of foes) {
     const im = art[f.k.art];
     g.save(); if (f.born > 0) g.globalAlpha = .3;
@@ -399,7 +395,6 @@ function frame(now) {
   }
   g.restore();
   if (state === 'play' || state === 'paused') drawHUD(now);
-  if (touch && state === 'play') drawSticks();
   hudButtons();
   requestAnimationFrame(frame);
 }

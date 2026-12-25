@@ -1,5 +1,5 @@
 // Recorded CC0 sounds (see ASSETS.md). Nothing plays until the first tap.
-const FX = { bow: ['bombThrown', 0.18], cannon: ['cannonOwn', 0.22], hit: ['hitShip', 0.1], boom: ['bombBlast-1', 0.3], coin: ['itemBought', 0.3], tap: ['menuPick', 0.5], move: ['menuMove', 0.4], build: ['wallsPlaced-1', 0.6], sell: ['metalPlaced', 0.6], leak: ['wallBroken-1', 0.7], wave: ['ringClosed', 0.5], lose: ['gameOver', 0.6], win: ['musicVictory', 0.6] };
+const FX = { bow: ['bombThrown', 0.18], cannon: ['cannonOwn', 0.22], hit: ['hitShip', 0.1], boom: ['bombBlast-1', 0.3], coin: ['itemBought', 0.3], tap: ['menuPick', 0.5], move: ['menuMove', 0.4], build: ['wallsPlaced-1', 0.6], sell: ['metalPlaced', 0.6], leak: ['wallBroken-1', 0.95], wave: ['ringClosed', 0.5], lose: ['gameOver', 0.6], win: ['musicVictory', 0.6] };
 const HEAT = { bow: 0.03, cannon: 0.05, hit: 0.015, boom: 0.06, leak: 0.25, wave: 0.4 };   // combat adds heat; heat fades, and the battle layer follows it
 const DUCK = { boom: 0.35, leak: 0.6, lose: 0.8, wave: 0.3 };
 const GAP = { bow: 90, cannon: 140, hit: 120, boom: 160, coin: 140, leak: 250 };
@@ -7,6 +7,8 @@ let ctx = null, master = null, mbus = null, layers = {}, heat = 0, music = null,
 const buf = {}, last = {}, lastVar = {};
 let danger = 0, nextBeat = 0, beatTimer = null, lastCount = 0, thump = null;
 const VAR = { bow: 3, cannon: 3, hit: 3, boom: 3 };   // 3 extra versions of the frequent shots (sfx/<k>v-1..3.mp3, audio/tools/make_ogtd_variants.py); never the same version twice running
+export const soundLog = [];   // the last sounds that really started, for tests: [name, ms]
+const logged = (n) => { soundLog.push([n, Math.round(performance.now())]); if (soundLog.length > 60) soundLog.shift(); };
 export let muted = false;
 try { muted = localStorage.getItem('ogtd-muted') === '1'; } catch {}
 async function load(name) {
@@ -39,7 +41,7 @@ export function unlock() {
 const SETS = { pop: 3, squish: 2, coin: 6, roar: 2, squeak: 2, banner: 1, mend: 1, unshield: 1, dive: 1, surface: 1, bossfall: 1 };
 const SET_VOL = { pop: 0.5, squish: 0.55, coin: 0.5, roar: 0.8, squeak: 0.35, banner: 0.6, mend: 0.3, unshield: 0.5, dive: 0.35, surface: 0.35, bossfall: 0.9 };
 const SET_GAP = { pop: 55, squish: 80, coin: 70, mend: 1500, dive: 160, surface: 160, unshield: 120, squeak: 150 };
-export function playSet(set) {
+export function playSet(set, mul = 1) {
   if (!ctx || muted || !SETS[set]) return;
   const now = performance.now();
   if (SET_GAP[set] && now - (last['s:' + set] || 0) < SET_GAP[set]) return;
@@ -47,8 +49,8 @@ export function playSet(set) {
   const name = `sfx/${set}-${1 + Math.floor(Math.random() * SETS[set])}`, b = buf[name];
   if (!b) { load(name); return; }
   const s = ctx.createBufferSource(), v = ctx.createGain();
-  s.buffer = b; v.gain.value = SET_VOL[set] * (0.9 + Math.random() * 0.2); s.playbackRate.value = 0.96 + Math.random() * 0.1;
-  s.connect(v); v.connect(master); s.start();
+  s.buffer = b; v.gain.value = Math.min(1, SET_VOL[set] * mul) * (0.9 + Math.random() * 0.2); s.playbackRate.value = 0.96 + Math.random() * 0.1;
+  s.connect(v); v.connect(master); s.start(); logged(set);
   if (set === 'bossfall') duck(0.4);
 }
 // What the rules report about the new monsters, as sound. Called by the view for every event.
@@ -63,6 +65,13 @@ export function react(ev) {
     case 'surface': playSet('surface'); break;
   }
 }
+/** An enemy got through (sim event 'leak'): the wall breaks, the creep squeals (a boss or elite roars, a big leak adds the heavy fall), and the music ducks. Bank sounds only. */
+export function leak(ev) {
+  play('leak');
+  const big = ev && ev.cost > 1;
+  playSet(big ? 'roar' : 'squeak', big ? 1.1 : 2.6);
+  if (ev && ev.cost > 2) playSet('bossfall', 0.8);
+}
 export function play(k) {
   if (k === 'coin') { playSet('coin'); return; }
   if (!ctx || muted) return;
@@ -75,7 +84,7 @@ export function play(k) {
   if (!b) { load(name); return; }
   const s = ctx.createBufferSource(), v = ctx.createGain();
   s.buffer = b; v.gain.value = vol * (0.9 + Math.random() * 0.2); s.playbackRate.value = 0.94 + Math.random() * 0.12;   // no two shots sound alike
-  s.connect(v); v.connect(master); s.start();
+  s.connect(v); v.connect(master); s.start(); logged(k);
   if (HEAT[k]) heat = Math.min(1.5, heat + HEAT[k]);
   if (DUCK[k]) duck(DUCK[k]);
 }

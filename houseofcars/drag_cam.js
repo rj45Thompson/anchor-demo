@@ -34,7 +34,7 @@ export const SHOTS = [
   { id: 'launch', to_m: 30 },                           // UC-35.2
   { id: 'side', to_m: 110 },                            // UC-35.3
   { id: 'trackside', to_m: 215, at_m: 210 },            // a fixed camera at 210 m, past the eighth-mile board, between two poles
-  { id: 'nose', to_m: 320 },
+  { id: 'nose', to_m: 270 },                           // 12-24 about 0.8 s at that speed (it was 1.5 s), and never while the shift light is in its window (stepDirector: s.shiftNow)
   { id: 'finish', cut_before_m: 20 },                   // a fixed camera FINISH_CAM_PAST_LINE_M past the line; cut this far before the car reaches it
   { id: 'roll' },                                       // UC-35.4
 ];
@@ -57,6 +57,8 @@ export function stepDirector(dir, s, dt) {
     if (dir.i === SHOTS.length - 1) break;
     const done = cur.id === 'stage' ? s.left
       : cur.id === 'finish' ? s.carX > s.quarterX + (FINISH_CAM_PAST_LINE_M - cur.cut_before_m) * 100
+      : cur.id === 'trackside' ? s.distM >= cur.to_m && !s.shiftNow        // the cut to the nose camera waits while the player has to watch the shift light
+      : cur.id === 'nose' ? s.distM >= cur.to_m || !!s.shiftNow            // and ends the moment the shift window opens
       : s.distM >= cur.to_m;
     if (!done) break;
     dir.i++;

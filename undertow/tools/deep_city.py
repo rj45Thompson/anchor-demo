@@ -55,7 +55,7 @@ for (x,y),h,k,cr in zip(hero,(6.4,5.2,6.0,6.6,5.6),('wV','wV','wV','wV','wA'),('
 def wall(i,z,out=.12):                              # a place in front of the left-hand front of a hero tower
     x,y=hero[i];a=-1.05-out;return x-a*s*1,y+a*c,z
 sign('HOTEL','mag',*wall(0,4.6),1.0,YAW,True);x,y=hero[1];sign('CLUB','amb',x-(-1.25)*s,y+(-1.25)*c,2.7,1.0,YAW,False)
-sign('OPERA','amb',*wall(2,4.2),.9,YAW,True);sign('CINEMA','mag',*wall(3,5.0),.86,YAW,True)
+x,y,z=wall(2,4.2);sign('OPERA','amb',x-.72*c,y-.72*s,z,.9,YAW,True);sign('CINEMA','mag',*wall(3,5.0),.86,YAW,True)
 # the wheel: legs, two rims, spokes, cabins with a light
 wx,wy=wheel;rr=3.3;cz=3.0
 for k in(-.28,.28):

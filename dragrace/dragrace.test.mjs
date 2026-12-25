@@ -88,15 +88,19 @@ check('garage: cheapest first, the first car is free (with two generic cars the 
 const sv = G.newSave();
 check('garage: nothing can be bought without the cash', !G.canBuyCar(sv, G.CARS[1].key).ok && !G.canBuyUpgrade(sv, G.FREE_CAR, 'tyres').ok);
 const typical = G.payout({ finished: true, won: true, reaction_s: 0.3, perfects: 3 }, 0).total, weak = G.payout({ finished: true, won: false, reaction_s: 0.8, perfects: 0 }, 0).total;
-check('garage: a typical win pays about 400-700 and a weak loss about 120 (first upgrade within 3-4 races)', typical >= 400 && typical <= 700 && weak === G.PAY.finish && 4 * typical >= G.UPGRADES.tyres.prices[0] && 3 * typical < G.UPGRADES.engine.prices[0] * 3);
+check('garage: a typical win pays about 600-900 and a weak loss the finish money (the first part after race 1; a loss pays about 40 % of a win)', typical >= 600 && typical <= 900 && weak === G.PAY.finish && weak >= G.UPGRADES.tyres.prices[0] && weak / G.payout({ finished: true, won: true, reaction_s: 0.8, perfects: 0 }, 0).total < 0.5);
 check('garage: no pay for a red light, a stall, AUTO or a test drive; a loss ends the streak; a streak pays more',
   [{ finished: true, foul: true }, { finished: false }, { finished: true, auto: true }, { finished: true, test: true, won: true }].every((r) => G.payout(r, 2).total === 0)
   && G.payout({ finished: true, won: false }, 3).streak === 0 && G.payout({ finished: true, won: true, perfects: 2 }, 4).total > G.payout({ finished: true, won: true, perfects: 2 }, 0).total);
 for (let i = 0; i < 3; i++) G.applyPay(sv, G.payout({ finished: true, won: true, reaction_s: 0.3, perfects: 3 }, sv.streak), true);
-check('garage: the first purchase is within 3-4 races', sv.races === 3 && G.canBuyUpgrade(sv, G.FREE_CAR, 'tyres').ok);
+check('garage: the first purchase is after race 1', sv.races === 3 && G.canBuyUpgrade({ ...G.newSave(), cash: G.payout({ finished: true, won: false, reaction_s: 0.9, perfects: 0 }, 0).total }, G.FREE_CAR, 'tyres').ok);
 G.buyUpgrade(sv, G.FREE_CAR, 'tyres');
-check('garage: buying takes the price and the level is kept; turbo needs engine 1; maxed is refused', sv.owned[G.FREE_CAR].tyres === 1 && sv.cash < 3 * typical && G.canBuyUpgrade({ ...sv, cash: 1e6 }, G.FREE_CAR, 'turbo').why === 'needs Engine 1'
+check('garage: buying takes the price and the level is kept; turbo needs engine 1; maxed is refused', sv.owned[G.FREE_CAR].tyres === 1 && sv.cash < 3 * typical + 1 && G.canBuyUpgrade({ ...sv, cash: 1e6 }, G.FREE_CAR, 'turbo').why === 'needs Engine 1'
   && !G.canBuyUpgrade({ ...sv, cash: 1e6, owned: { [G.FREE_CAR]: { ...G.emptyUpg(), nitrous: 2 } } }, G.FREE_CAR, 'nitrous').ok);
+{ const E = await import('./economy_sim.mjs'), med = (v) => { v = v.slice().sort((x, y) => x - y); return (v[9] + v[10]) / 2; }, rows = (p) => Array.from({ length: 20 }, (_, i) => E.run(p, i + 1));
+  const care = rows('careful'), weakr = rows('weak'), firsts = (rs) => rs.map((x) => Math.min(...Object.values(x))), seconds = (rs) => rs.map((x) => Object.values(x).sort((a, b) => a - b)[1] ?? 99);
+  check('garage money curve (economy_sim.mjs, 20 seeds each): a first part after race 1 and a second by race 3, for a careful and a weak newcomer', Math.max(...firsts(care), ...firsts(weakr)) === 1 && Math.max(...seconds(care), ...seconds(weakr)) <= 3);
+  check('garage money curve: every level-1 part by about race 8 and the Hot Rod by about race 12 (the careful newcomer, medians)', med(care.map((x) => Math.max(x.tyres, x.engine, x.nitrous, x.weight, x.turbo))) <= 9 && med(care.map((x) => x.hotrod ?? 99)) <= 13); }
 const back = G.loadSave(JSON.stringify(sv));
 { const old = JSON.stringify({ v: 1, cash: 500, car: 'tripo_muscle_red', owned: { tripo_muscle_red: G.emptyUpg(), rolls_royce_ghost_2014: G.emptyUpg() }, streak: 0, races: 3, wins: 1, earned: 500, size: 'M' }), back2 = G.loadSave(old);
   check('garage: a save that owns or selected a removed car falls back to the free car, no error', back2.car === G.FREE_CAR && !!back2.owned[G.FREE_CAR] && !back2.owned.tripo_muscle_red && !back2.owned.rolls_royce_ghost_2014 && back2.cash === 500); }

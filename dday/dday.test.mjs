@@ -432,10 +432,15 @@ check(B.phase === 'run' && q.ff === 0, 'a ship already burning from flak cannot 
 }
 
 { // the full sky: lone fighters come to the gun, stop beside us, and go; they never fly through us and never keep the clock from running on
-  const {stepSky, SKY} = await import('./js/rules.js'); const T = newBattle(5); T.wave = 99; T.t = SKY.from; const look = {az: 1.2, el: 0.2}; let close = 1e9, mostN = 0, inArc = true, held = 0, n = 0, start = 1e9;
-  for (let i = 0; i < 60 * 40; i++) { T.t = SKY.from + 1; const e = stepSky(T, 1 / 60, look); if (e) { n++; start = Math.min(start, Math.hypot(...e.p)); const a = Math.atan2(e.p[0], -e.p[2]); inArc &&= Math.abs(a - look.az) < 0.7; } stepBattle(T, 1 / 60);
+  const {stepSky, SKY} = await import('./js/rules.js'); const T = newBattle(5); T.wave = 99; T.t = SKY.from; const look = {az: 1.2, el: 0.2}; let close = 1e9, mostN = 0, inArc = true, held = 0, n = 0, start = 1e9, side = 0;
+  for (let i = 0; i < 60 * 40; i++) { T.t = SKY.from + 1; const e = stepSky(T, 1 / 60, look); if (e) { n++; const far = Math.hypot(...e.p), a = Math.abs(Math.atan2(e.p[0], -e.p[2]) - look.az); if (a < 0.8 + 0.2) start = Math.min(start, far); else side++; inArc &&= a < 1.2; } stepBattle(T, 1 / 60);
     for (const x of T.enemies) { const d = Math.hypot(...x.p); close = Math.min(close, d); if (d < 150) held += 1 / 60; } mostN = Math.max(mostN, T.enemies.filter((x) => x.state === 'run').length); }
-  check(n >= 6 && inArc, `lone fighters keep coming, ahead of the gun the player is on (${n} in 40 s)`); check(start >= 1400, 'they come out of the dark from far off, never out of nothing'); check(close > 45, `and never through our own ship (closest ${close.toFixed(0)} m)`);
-  check(mostN <= SKY.most && held > 20, `at most ${SKY.most} at once, and there is somebody within 150 m most of the time (${held.toFixed(0)} fighter seconds in 40)`);
+  check(n >= 6 && inArc, `lone fighters keep coming, ahead of the gun the player is on (${n} in 40 s)`); check(start >= 1400 && side > 0, `they come out of the dark from far off or in past the edge of the glass (${side}), never out of nothing inside the view`); check(close > 45, `and never through our own ship (closest ${close.toFixed(0)} m)`);
+  check(mostN <= SKY.most + 1 && held > 20, `at most ${SKY.most + 1} at once, and there is somebody within 150 m most of the time (${held.toFixed(0)} fighter seconds in 40)`);
+  { // a lone fighter the gunner cannot see does not shoot; a fighter close and in view most of the time (tests/inview.mjs plays a gunner who shoots them down)
+    const U = newBattle(9); U.wave = 99; U.t = SKY.from + 1; const e = stepSky(U, 1 / 60, look) || (U.skyIn = 0, stepSky(U, 1 / 60, look)); let blind = 0, seen = 0;
+    for (let i = 0; i < 60 * 12; i++) { U.t = SKY.from + 1; stepSky(U, 1 / 60, {az: look.az + Math.PI, el: 0.2}); stepBattle(U, 1 / 60); if (U.enemies.includes(e) && e.firing && Math.cos(Math.atan2(e.p[0], -e.p[2]) - look.az - Math.PI) < 0.4) blind++; }
+    for (let i = 0; i < 60 * 12; i++) { U.t = SKY.from + 1; stepSky(U, 1 / 60, look); stepBattle(U, 1 / 60); seen += U.enemies.some((x) => x.firing); }
+    check(blind === 0 && seen > 0, `a lone fighter never fires from where the gunner is not looking (${blind} frames; ${seen} from in front)`); }
   T.lull = 0; T.enemies = T.enemies.filter((x) => x.lone); stepLull(T, 1); check(T.lull === 1, 'a lone fighter does not hold up the clock'); }
 process.exit(bad ? 1 : 0);

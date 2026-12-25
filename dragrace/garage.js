@@ -14,18 +14,18 @@ export const FREE_CAR = 'tripo_muscle';
 
 export const CARS = [
   { key: 'tripo_muscle', short: 'Muscle', price: 0, z100: 4.39, et: 12.73, skin: true, blurb: 'The first car: big engine, all-wheel grip, forgiving.' },
-  { key: 'tripo_hotrod', short: 'Hot Rod', price: 3500, z100: 6.17, et: 13.53, skin: true, blurb: 'Open-wheel noise: cheap, loud, a bit light.' },
+  { key: 'tripo_hotrod', short: 'Hot Rod', price: 3200, z100: 6.17, et: 13.53, skin: true, blurb: 'Open-wheel noise: cheap, loud, a bit light.' },
 ];
 
 CARS.sort((a, b) => a.price - b.price);   // the picker shows them cheapest first
 
 // level prices, level 1 first; the shape of the effect of each level (applyUpgrades, nitrousOf)
 export const UPGRADES = {
-  tyres: { name: 'Tyres', prices: [1000, 2200, 4000], what: ['+12 % grip, lighter wheels', '+25 % grip, lighter wheels', '+40 % grip, lighter wheels'], note: 'Launch without the wheelspin; the wheels spin up quicker' },
-  weight: { name: 'Weight', prices: [1200, 2600, 4800], what: ['6 % lighter', '12 % lighter, flat floor', '18 % lighter, smooth panels'], note: 'Stripped seats, thinner glass; the last levels cut the air drag' },
-  engine: { name: 'Engine', prices: [1800, 3800, 6500], what: ['+10 % torque', '+20 % torque', '+32 % torque'], note: 'Tune, intake, exhaust' },
-  turbo: { name: 'Turbo', prices: [3000, 6500], what: ['+7 % torque on top of the engine', '+14 % torque on top of the engine'], note: 'Needs Engine 1', needs: { engine: 1 } },
-  nitrous: { name: 'Nitrous', prices: [2000, 4500], what: ['a 2.5 s shot a run', 'a 4 s shot a run'], note: 'Once a run: X or the NOS button' },
+  tyres: { name: 'Tyres', prices: [250, 1500, 3000], what: ['+12 % grip, lighter wheels', '+25 % grip, lighter wheels', '+40 % grip, lighter wheels'], note: 'Launch without the wheelspin; the wheels spin up quicker' },
+  weight: { name: 'Weight', prices: [450, 2000, 3800], what: ['6 % lighter', '12 % lighter, flat floor', '18 % lighter, smooth panels'], note: 'Stripped seats, thinner glass; the last levels cut the air drag' },
+  engine: { name: 'Engine', prices: [650, 3000, 5500], what: ['+10 % torque', '+20 % torque', '+32 % torque'], note: 'Tune, intake, exhaust' },
+  turbo: { name: 'Turbo', prices: [1000, 5000], what: ['+7 % torque on top of the engine', '+14 % torque on top of the engine'], note: 'Needs Engine 1', needs: { engine: 1 } },
+  nitrous: { name: 'Nitrous', prices: [600, 3500], what: ['a 2.5 s shot a run', 'a 4 s shot a run'], note: 'Once a run: X or the NOS button' },
 };
 export const UPGRADE_KEYS = Object.keys(UPGRADES);
 // 12-24 rebalanced so that EVERY level of every upgrade on both strip cars is worth at least 0.05 s of the quarter mile over the level before it (dragrace/garage_gain.test.mjs holds it):
@@ -35,7 +35,9 @@ const TORQUE = [1, 1.1, 1.2, 1.32], GRIP = [1, 1.12, 1.25, 1.4], MASS = [1, 0.94
 export const NITROUS = { seconds: [0, 2.5, 4], torque: 1.45 };
 
 // what a run pays
-export const PAY = { finish: 120, win: 220, perfectShift: 35, reaction: [[0.2, 150], [0.35, 90], [0.6, 40]], streakStep: 0.1, streakMax: 0.5 };
+// 12-24 the curve (the grader: 8-9 wins before a first purchase): a first part after race 1 (a win or a close loss), a second by race 3, every level-1 part by about race 8, the Hot Rod by about race 12; a loss pays
+// about 40 % of a win. dragrace/economy_sim.mjs prints the race number of each purchase for a careful and a weak newcomer
+export const PAY = { finish: 250, win: 300, perfectShift: 30, reaction: [[0.2, 150], [0.35, 90], [0.6, 40]], streakStep: 0.1, streakMax: 0.5 };
 
 export const emptyUpg = () => ({ tyres: 0, weight: 0, engine: 0, turbo: 0, nitrous: 0 });
 export const newSave = () => ({ v: 1, cash: 0, car: FREE_CAR, owned: { [FREE_CAR]: emptyUpg() }, streak: 0, races: 0, wins: 0, earned: 0, size: 'M' });

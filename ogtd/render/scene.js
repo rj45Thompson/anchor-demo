@@ -8,7 +8,8 @@ import { pointAt } from '../rules/board.js';
 import { EL_COLOR, EL_MARK } from '../app/text.js';
 import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 import { Monsters, isSprite, LOOK } from './monsters.js';
-import { BOSSES, kindNames } from '../rules/threat.js';
+import { BOSSES, TYPES, kindNames } from '../rules/threat.js';
+import { fitCamera } from './fit.js';
 import * as snd from '../app/sound.js';
 import { dressValley } from './valley.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -25,6 +26,7 @@ const MODELS = {
 // Loaded when first needed, so a phone downloads only the towers and enemies it actually sees. Until a model has
 // arrived something from MODELS stands in for it.
 const LAZY = {
+  'icon:arrow': 'arrow-projectile', 'icon:barrel': 'barrel', 'icon:heart': 'icons/heart', 'icon:coins': 'icons/coins', 'icon:magnet': 'icons/magnet', 'icon:boots': 'icons/boots', 'icon:fist': 'icons/fist',   // the pictures on the upgrade cards
   hollow: 'hollow', bloated: 'bloated', flayed: 'flayed',
   troll: 'regen-troll', healer: 'healer', tinman: 'mechanical', imp: 'time-lapse-imp', giant: 'boss-crowned-giant',
   portal: 'spawn-portal', shrine: 'guardian-shrine', arrow: 'arrow-projectile', scaffold: 'building-scaffold', plinth2: 'tier-2-plinth', plinth3: 'tier-3-plinth',
@@ -72,7 +74,7 @@ const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'o
 // the far ring of props uses simplified copies (gltf-transform simplify, assets/models/low/): about 40% of the triangles, same look from there
 const LOW = { pine: 'pine_lo', bushes: 'bushes_lo', rocks: 'rocks_lo' };
 let lastBossWarn = { n: 0, t: 0 };
-const TOWER_SCALE = 1.35;   // towers read bigger on the lawn; the tiles, ranges and rings stay as they were
+const TOWER_SCALE = 1.75;   // towers read bigger on the lawn (1.35 before the 12-25 pass, +30%); the tiles, ranges and rings stay as they were
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
 export class View {
@@ -334,26 +336,7 @@ export class View {
     const full = this.inset, wide0 = (w - full.left - full.right) > (h - full.top - full.bottom) * 1.1;
     // a wide, short screen lets the lawn run a little under the HUD bars (they are drawn over it): half of the top and bottom inset counts
     const k = wide0 ? 0.5 : 1, inset = { left: full.left, right: full.right, top: full.top * k, bottom: full.bottom * k };
-    const aw = w - inset.left - inset.right, ah = h - inset.top - inset.bottom;
-    const wide = aw > ah * 1.1;
-    this.wide = wide;
-    const az = wide ? -Math.PI / 2 : 0, el = wide ? 0.95 : 1.13;
-    const cam = this.cam; cam.aspect = w / h; cam.clearViewOffset();
-    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-    const hx = this.cols / 2, hz = this.rows / 2;
-    const pts = [];
-    for (const x of [-hx, hx]) for (const z of wide ? [-hz - 0.35, hz + 0.55] : [-hz - 0.7, hz + 0.9]) for (const y of [0, 0.6]) pts.push(new THREE.Vector3(x, y, z));
-    let lo = 5, hi = 150, box = null;
-    for (let i = 0; i < 26; i++) {
-      const d = (lo + hi) / 2;
-      cam.position.copy(dir).multiplyScalar(d); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      for (const p of pts) { const q = p.clone().project(cam); const sx = (q.x + 1) / 2 * w, sy = (1 - q.y) / 2 * h; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
-      box = { x0, x1, y0, y1 };
-      if (x1 - x0 > aw || y1 - y0 > ah) lo = d; else hi = d;
-    }
-    cam.setViewOffset(w, h, (box.x0 + box.x1) / 2 - (inset.left + aw / 2), (box.y0 + box.y1) / 2 - (inset.top + ah / 2), w, h);
-    cam.updateProjectionMatrix();
+    this.wide = fitCamera(THREE, this.cam, { w, h, inset, cols: this.cols, rows: this.rows });
     this.decorStale = true;
   }
 
@@ -376,7 +359,7 @@ export class View {
     const grow = basic ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.22, 1.38][def.tier - 1];
     let [body, h] = def.fam === 'ARCHER' ? ['tower', 1.45] : def.fam === 'CANNON' ? ['cannon', 0.82] : def.splash ? ['cannon', 0.82] : ['tower', 1.45];
     let want = null, base = null;
-    if (basic) { if (!plain) want = [(def.fam === 'ARCHER' ? 'watch:' : 'drum:') + def.el, h]; }
+    if (basic) { if (!plain) { want = [(def.fam === 'ARCHER' ? 'watch:' : 'drum:') + def.el, h]; base = 'plinth' + Math.min(3, def.tier); } }   // the level shows in the shape: a plain tower stands on the grass, an upgraded one on a stone plinth
     else if (OWN[def.fam]) {
       want = OWN[def.fam][Math.min(def.tier, OWN[def.fam].length) - 1];
       if (OWN[def.fam].length === 1 && def.tier > 1) base = 'plinth' + Math.min(3, def.tier);
@@ -414,6 +397,11 @@ export class View {
     obj.add(flat(new THREE.CircleGeometry(0.43, 36), basic({ color: col, opacity: 0.3 }), up));
     obj.add(flat(new THREE.RingGeometry(0.37, 0.45, 36), basic({ color: col, opacity: 0.95 }), up + 0.004));
     obj.add(flat(new THREE.RingGeometry(0.45, 0.62, 36), basic({ color: col, opacity: 0.2, blending: THREE.AdditiveBlending }), up + 0.006));
+    const tier = Math.max(1, Math.min(4, def.tier || 1));               // level pips on the plate: one dot per level, in a row in front of the tower
+    for (let k = 0; k < tier; k++) {
+      const x = (k - (tier - 1) / 2) * 0.2, dot = flat(new THREE.CircleGeometry(0.075, 14), basic({ color: '#fff3c4', opacity: 1 }), up + 0.012), ring = flat(new THREE.CircleGeometry(0.105, 14), basic({ color: '#2a1a08', opacity: 0.85 }), up + 0.009);
+      dot.position.x = ring.position.x = x; dot.position.z = ring.position.z = 0.62; obj.add(ring, dot);
+    }
   }
 
   // A Tripo monster, if its model has arrived and the on-screen budget allows; otherwise null (the sprite stands in and swaps when the model lands).
@@ -567,6 +555,35 @@ export class View {
     return this.make('stone', 0.22, { width: 0.26, tint: EL_COLOR[s.el], amount: 0.75 });
   }
 
+  // A picture for a card (the upgrade choice): one of the icon models drawn once on a clear background. null until the model has arrived; ask again.
+  icon(id) {
+    this.icons = this.icons || new Map();
+    if (this.icons.has(id)) return this.icons.get(id);
+    const key = 'icon:' + id; if (this.iconBad && this.iconBad.has(id) || !this.want(key)) return null;
+    try { return this.drawIcon(id, key); } catch (e) { (this.iconBad = this.iconBad || new Set()).add(id); console.warn('icon', id, e); return null; }   // a picture that cannot be drawn is given up on, not retried every frame
+  }
+  drawIcon(id, key) {
+    const size = 192, rt = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace });
+    const sc = new THREE.Scene();
+    sc.add(new THREE.HemisphereLight('#fff6e0', '#6a5a4a', 2.4));
+    const l = new THREE.DirectionalLight('#fff1cf', 2.8); l.position.set(-3, 5, 4); sc.add(l);
+    const m = this.make(key, 1, { max: 1.2 }); m.rotation.y = -0.5; sc.add(m);
+    const b = new THREE.Box3().setFromObject(m, true), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() * 0.55;
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50), d = r / Math.tan(cam.fov * Math.PI / 360);
+    cam.position.set(c.x + d * 0.2, c.y + d * 0.45, c.z + d * 0.87); cam.lookAt(c);
+    const old = this.r.getRenderTarget(), bg = new THREE.Color(); this.r.getClearColor(bg); const ba = this.r.getClearAlpha();
+    const px = new Uint8Array(size * size * 4);
+    try {      // whatever happens, the game's own render target and clear colour come back
+      this.r.setRenderTarget(rt); this.r.setClearColor(0x000000, 0); this.r.clear(); this.r.render(sc, cam);
+      this.r.readRenderTargetPixels(rt, 0, 0, size, size, px);
+    } finally { this.r.setRenderTarget(old); this.r.setClearColor(bg, ba); rt.dispose(); }
+    const cv = document.createElement('canvas'); cv.width = cv.height = size;
+    const img = new ImageData(size, size);
+    for (let y = 0; y < size; y++) img.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
+    cv.getContext('2d').putImageData(img, 0, 0);
+    const url = cv.toDataURL(); this.icons.set(id, url); return url;
+  }
+
   // A small picture of a tower for the menus, rendered from its own model.
   portrait(type) {
     if (this.portraits.has(type)) return this.portraits.get(type);
@@ -631,13 +648,14 @@ export class View {
     if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
+    if (ev.e === 'hint') this.leakHint(ev);
     if (ev.e === 'bossWarn') { this.bossWarn(ev); if (snd.bossWarn && (lastBossWarn.n !== ev.n || now - lastBossWarn.t > 2000)) { lastBossWarn = { n: ev.n, t: now }; snd.bossWarn(ev); } }     // one sound even when two lanes draw it
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
     else if (ev.e === 'pulse') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 520 });
     else if (ev.e === 'hit') this.flash.set(ev.id, now);
     else if (ev.e === 'interest' && ev.gold > 0) this.fx.push({ k: 'text', x: this.b ? (this.b.castle[0] + 0.5) * 160 : 0, y: this.b ? this.b.castle[1] * 160 : 0, s: '+' + ev.gold + ' interest', c: '#b6ff7a', t: now, life: 1500 });
-    else if (ev.e === 'leak') { this.shake(ev.cost > 1 ? 9 : 4, 280); this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.5) * 160, s: '-' + ev.cost, c: '#ff5b4a', t: now, life: 1100 }); }
+    else if (ev.e === 'leak') { this.leakFlash(ev); this.shake(ev.cost > 1 ? 14 : 8, 420); this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.5) * 160, s: '-' + ev.cost, c: '#ff5b4a', t: now, life: 1100 }); }
     if (this.fx.length > 220) this.fx.splice(0, this.fx.length - 220);
   }
 
@@ -731,6 +749,39 @@ export class View {
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3000);
     document.body.classList.add('bosspulse'); setTimeout(() => document.body.classList.remove('bosspulse'), 1600);
+  }
+
+  // A creep got through: a red frame round the screen, its name and the lives it cost over the castle (the sound is played by the app: snd.leak).
+  leakFlash(ev) {
+    const host = this.canvas.parentElement; if (!host) return;
+    host.querySelectorAll('.leakflash').forEach((x) => x.remove());
+    const f = document.createElement('div'); f.className = 'leakflash' + (ev.cost > 1 ? ' big' : '') + (host === document.body ? '' : ' inpane');
+    host.append(f); setTimeout(() => f.remove(), 900);
+    const name = ev.type && TYPES[ev.type] ? TYPES[ev.type].name : (BOSSES.find((b) => b.id === ev.type) || {}).name || 'An enemy';
+    if (this.b) this.fx.push({ k: 'text', x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, s: name + ' got through!', c: '#ffd0c0', t: performance.now(), life: 1800 });
+  }
+
+  // After the first leak of a game (guided game only): one hint, a strip of words and a pulsing ring with an arrow on a free square that covers the road's last stretch.
+  // Neither takes a tap: the strip is pointer-events none and the ring is drawn on the overlay. The ring goes when a tower stands there or after 25 s.
+  leakHint(ev) {
+    const b = this.b, host = this.canvas.parentElement; if (!b || !host) return;
+    this.hintSpot = { cx: ev.cx, cy: ev.cy, x: (ev.cx + 0.5) * b.tile, y: (ev.cy + 0.5) * b.tile, until: performance.now() + 25000 };
+    const el = document.createElement('div'); el.className = 'wbanner hintbar' + (host === document.body ? '' : ' inpane');
+    el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
+    el.innerHTML = '<div class="plate"><b class="wn">It got through</b><span class="wt">Build on the ring</span></div>';
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 8000);
+  }
+
+  // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
+  incoming(ev) {
+    const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
+    const rank = ev.rank || 'wave', el = document.createElement('div');
+    el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
+    el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
+    el.innerHTML = `<div class="plate"><b class="wn">Next: wave ${ev.n}</b><span class="wt">${ev.text}</span></div>`;
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3300);
   }
 
   banner(ev) {
@@ -883,8 +934,19 @@ export class View {
       x.strokeStyle = stroke; x.lineWidth = 2; x.stroke();
     };
     if (ui.overlay) ui.overlay(x, { ring, quad });
-    this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !!this.firstSpot(g);
-    if (!g.towers.length && g.phase !== 'lost' && g.wave <= 1) { const sp = this.firstSpot(g); if (sp) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 320); x.globalAlpha = 0.45 + 0.4 * p; ring(sp[0], sp[1], 62 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(sp[0], sp[1], 40, '#ffd34d', '#ffd34d44', 2); x.globalAlpha = 1; } }
+    this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot && !!this.firstSpot(g);
+    if (!g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot) { const sp = this.firstSpot(g); if (sp) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 320); x.globalAlpha = 0.45 + 0.4 * p; ring(sp[0], sp[1], 62 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(sp[0], sp[1], 40, '#ffd34d', '#ffd34d44', 2); x.globalAlpha = 1; } }
+    const hs = this.hintSpot;
+    if (hs) {
+      if (performance.now() > hs.until || g.towers.some((t) => Math.abs(t.x - hs.x) < 80 && Math.abs(t.y - hs.y) < 80)) this.hintSpot = null;
+      if (this.hintSpot) {
+        const p = 0.5 + 0.5 * Math.sin(performance.now() / 280); x.globalAlpha = 0.5 + 0.4 * p;
+        ring(hs.x, hs.y, 60 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(hs.x, hs.y, 38, '#ffd34d', '#ffd34d55', 2);
+        const [sx, sy] = this.screen(hs.x, hs.y), bob = Math.sin(performance.now() / 220) * 4, ay = sy - 46 + bob;     // an arrow above the ring, pointing down at it
+        x.beginPath(); x.moveTo(sx, ay + 14); x.lineTo(sx - 11, ay - 6); x.lineTo(sx + 11, ay - 6); x.closePath(); x.fillStyle = '#ffd34d'; x.fill(); x.strokeStyle = '#3a2508'; x.lineWidth = 2; x.stroke();
+        x.globalAlpha = 1;
+      }
+    }
     for (const a of g.areas) if (a.kind === 'pool' || a.kind === 'tornado' || a.kind === 'burn') ring(a.x, a.y, a.r, EL_COLOR[a.el] + 'aa', EL_COLOR[a.el] + '33', 1.5);
     // tier pips and support marks
     x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -962,6 +1024,7 @@ export class View {
   }
 
   reset() {
+    this.hintSpot = null;
     if (this.stroller) { this.scene.remove(this.stroller.e.obj); this.stroller = null; }
     for (const m of [this.towers, this.creeps]) { for (const e of m.values()) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); } m.clear(); }
     for (const o of this.shots.values()) this.scene.remove(o);

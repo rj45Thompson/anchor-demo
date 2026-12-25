@@ -98,7 +98,7 @@ export async function loadModels() {
   for (const [kind, file] of Object.entries(FAR)) jobs.push([kind + '#far', MODELLED[kind], file]);
   await Promise.all(jobs.map(async ([key, m, file]) => {
     const kind = key.replace('#lod', '');
-    const scene = (await loader.loadAsync(new URL('../models/' + file, import.meta.url).href)).scene;
+    const scene = (await loader.loadAsync(new URL('../models/' + file, import.meta.url).href)).scene, t0 = performance.now();
     const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
     scene.scale.multiplyScalar(m.span / Math.max(size.x, size.z));
     scene.rotation.y = m.yaw;
@@ -110,6 +110,7 @@ export async function loadModels() {
     const out = level ? mergeGroup(root) : root;
     if (level && ['b17', 'b24', 'p47', 'spitfire'].includes(kind)) out.traverse((n) => { if (n.isMesh) n.material = moonlit(n.material); });
     models.set(key, out);
+    performance.measure('dday work on ' + key, {start: t0});
   }));
 }
 
