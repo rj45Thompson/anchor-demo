@@ -78,12 +78,14 @@ export class Look {
     this.matRail = new THREE.MeshPhysicalMaterial({ color: 0x1d2a52, roughness: 0.26, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 1.1 });
     this.matChrome = new THREE.MeshStandardMaterial({ color: 0xe4e8ee, metalness: 1, roughness: 0.14, envMap: env, envMapIntensity: 1.4 });
     const body = new THREE.MeshStandardMaterial({ color: 0x141b36, roughness: 0.45, metalness: 0.3, envMap: env, envMapIntensity: 0.7 }), g = new THREE.Group(); scene.add(g); this.cabP = g;
-    const add = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; g.add(m); lay(m, 1); return m; };
+    const add = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = false; g.add(m); lay(m, 1); return m; };   // the cabinet body casts shadows on the floor but never receives its own (that was the black jagged acne on the front wall)
     const W2 = 50 + RIM_W;
-    add(new THREE.BoxGeometry(W2 * 2, 6, W2 * 2), body, 0, -3.1, 0);                                    // the deck the playfield and rails sit on (its top is just under the playfield)
-    add(new THREE.BoxGeometry(W2 * 2 - 4, 44, W2 * 2 - 4), body, 0, -28, 0);                             // the skirt
-    add(new THREE.BoxGeometry(W2 * 2 - 2, 1.4, W2 * 2 - 2), this.matChrome, 0, -6.7, 0);                 // a chrome trim under the deck
-    add(new THREE.BoxGeometry(W2 * 2 - 2, 1.0, W2 * 2 - 2), this.matChrome, 0, -48.6, 0);                // and one at the foot of the skirt
+    const rbox = (w, h, r) => { const sh = new THREE.Shape(), a = w / 2; sh.moveTo(-a + r, -a); sh.lineTo(a - r, -a); sh.absarc(a - r, -a + r, r, -Math.PI / 2, 0, false); sh.lineTo(a, a - r); sh.absarc(a - r, a - r, r, 0, Math.PI / 2, false); sh.lineTo(-a + r, a); sh.absarc(-a + r, a - r, r, Math.PI / 2, Math.PI, false); sh.lineTo(-a, -a + r); sh.absarc(-a + r, -a + r, r, Math.PI, Math.PI * 1.5, false);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 10 }); geo.rotateX(-Math.PI / 2); geo.translate(0, -h / 2, 0); return geo; };   // a box with rounded plan corners (the rail corner guards are rounded; square boxes poked out as black corners)
+    add(rbox(W2 * 2, 6, 5), body, 0, -3.1, 0);                                                           // the deck the playfield and rails sit on (its top is just under the playfield)
+    add(rbox(W2 * 2 - 4, 44, 3.5), body, 0, -28, 0);                                                      // the skirt
+    add(rbox(W2 * 2 - 2, 1.4, 4.4), this.matChrome, 0, -6.7, 0);                                          // a chrome trim under the deck
+    add(rbox(W2 * 2 - 2, 1.0, 4.4), this.matChrome, 0, -48.6, 0);                                         // and one at the foot of the skirt
     const legH = -48 - FLOOR_Y; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(new THREE.CylinderGeometry(3.6, 2.8, legH, 24), this.matChrome, sx * (W2 - 7), -48 + FLOOR_Y * 0 - legH / 2, sz * (W2 - 7)); add(new THREE.CylinderGeometry(3.9, 3.9, 1.2, 24), body, sx * (W2 - 7), FLOOR_Y + 0.6, sz * (W2 - 7)); }
   }
   playfieldLines() {                                               // the printed lines of the playfield: centre circle and dot, a crease in front of each goal in the seat's colour, a thin border
@@ -200,9 +202,9 @@ export class Look {
     this.blur.uniforms.d.value.set(1 / this.ga.width, 1 / this.ga.height); this.ptsc = ch / 2 / Math.tan(0.5 * this.camera.fov * Math.PI / 180) * 0; this.sparks.material.uniforms.sc.value = this.trail.material.uniforms.sc.value = ch / (2 * Math.tan(this.camera.fov * Math.PI / 360));
   }
   camFit(aspect) {                                                  // distance at which the whole table (and the boards) fits the frame, at the chosen lower 3/4 angle
-    const key = aspect.toFixed(3) + (this.H < 480 ? 's' : ''); if (this.fit[key]) return this.fit[key]; const por = aspect < 1.1, wide = aspect > 1.25, el = por ? 0.92 : wide ? (this.H < 480 ? 0.66 : 0.98) : 0.64, vf = 34, c = new THREE.PerspectiveCamera(vf, aspect, 1, 900);
+    const key = aspect.toFixed(3) + (this.H < 480 ? 's' : ''); if (this.fit[key]) return this.fit[key]; const por = aspect < 1.1, wide = aspect > 1.25, el = por ? 1.15 : wide ? (this.H < 480 ? 0.66 : 0.98) : 0.64, vf = por ? 50 : 34, c = new THREE.PerspectiveCamera(vf, aspect, 1, 900);
     const pts = []; for (const x of [-58, 58]) for (const z of [-58, 58]) for (const y of wide || por ? [-2, RIM_Y + 1] : [-4, RIM_Y + 1, 18]) pts.push(new THREE.Vector3(x, y, z)); if (!wide && !por) for (const x of [-14, 14]) pts.push(new THREE.Vector3(x, RIM_Y + 10, -66)); if (this.PROC && !por) for (const x of [-47, 47]) pts.push(new THREE.Vector3(x, RIM_Y + 22, -63));   // upright: only the table itself must fit; the scoreboard may leave the top of the picture
-    const mx = por ? 0.985 : wide ? 0.99 : 0.9, my = por ? 0.95 : wide ? 0.99 : 0.88; let lo = 40, hi = 600, aim = new THREE.Vector3(0, 0, por ? -8 : wide ? 0 : 4);
+    const mx = por ? 0.985 : wide ? 0.99 : 0.9, my = por ? 0.95 : wide ? 0.99 : 0.88; let lo = 40, hi = 600, aim = new THREE.Vector3(0, 0, por ? -14 : wide ? 0 : 4);
     for (let i = 0; i < 22; i++) { const d = (lo + hi) / 2; c.position.set(0, aim.y + Math.sin(el) * d, aim.z + Math.cos(el) * d); c.lookAt(aim); c.updateMatrixWorld(); c.updateProjectionMatrix(); let ok = true; for (const p of pts) { const v = p.clone().project(c); if (Math.abs(v.x) > mx || Math.abs(v.y) > my) { ok = false; break; } } if (ok) hi = d; else lo = d; }
     return (this.fit[key] = { d: hi, el, vf, aim });
   }

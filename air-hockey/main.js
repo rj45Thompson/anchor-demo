@@ -153,7 +153,9 @@ function hud() {
     const pw = el.querySelector('.pips'); const key = S.lives[s] + '|' + RULES.lives; if (pw.dataset.k !== key) { pw.dataset.k = key; pw.innerHTML = Array.from({ length: RULES.lives }, (_, i) => `<i class="${i < S.lives[s] ? '' : 'off'}"></i>`).join(''); }
     const f = fxOf(s), im = el.querySelector('.fx'); im.hidden = !f; if (f && thumbs[f[0]]) im.src = thumbs[f[0]];
   }
-  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s); if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; b.innerHTML = `FREEZE<i style="color:${COLORS[s]}">${names[s].split(' ')[0].slice(0, 5)}</i>`; } });
+  if (mode === 'one') $('fz').querySelectorAll('button').forEach((b) => { const s = +b.dataset.s, k = names[s] + (S.alive[s] ? '' : 'x') + (picks[0] === s) + '|' + b.clientWidth; if (b.dataset.k !== k) { b.dataset.k = k; b.className = picks[0] === s ? 'sel' : ''; b.disabled = !S.alive[s]; const w1 = names[s].split(' ')[0]; b.innerHTML = `FREEZE<i style="color:${COLORS[s]}">${w1}</i>`;
+    if (!b.clientWidth) delete b.dataset.k; const nm = b.querySelector('i'); let fs = parseFloat(getComputedStyle(nm).fontSize); const av = b.getBoundingClientRect().width - 4; while (nm.scrollWidth > av && fs > 11) nm.style.fontSize = (--fs) + 'px';      // the whole first name, the font shrinks to fit (never a cut word)
+    if (nm.scrollWidth > av) { nm.style.fontSize = ''; nm.textContent = w1.slice(0, 5); } } });   // a very long name: first 5 letters (as before)
   const me = human.findIndex(Boolean), sl = $('slot');
   if (me >= 0) { const f = fxOf(me), lp = lastPU[me], ty = f ? f[0] : null, tgt = picks[me] >= 0 ? names[picks[me]] : 'AUTO';
     const k = (ty || 'n') + (ty ? Math.ceil(f[1]) : '') + tgt + (lp && lp.type); if (sl.dataset.k !== k) { sl.dataset.k = k;
