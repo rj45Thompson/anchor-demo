@@ -1,8 +1,8 @@
 """Where the seconds before START go, from the game's own time marks: a slowed computer and a slowed line, the pieces side by side.
-py -3 dday/tests/loadsteps.py [cpu slowdown 4] [Mbps 4, 0 = no limit] [tries 3]   (a quiet computer)"""
+py -3 dday/tests/loadsteps.py [cpu slowdown 4] [Mbps 4, 0 = no limit] [tries 2]   (a quiet computer)"""
 import sys, functools, http.server, threading, pathlib, statistics
 from playwright.sync_api import sync_playwright
-ROOT = pathlib.Path(__file__).resolve().parents[2]; arg = lambda i, d: float(sys.argv[i]) if len(sys.argv) > i else d; CPU, NET, N = arg(1, 4), arg(2, 4), int(arg(3, 3))
+ROOT = pathlib.Path(__file__).resolve().parents[2]; arg = lambda i, d: float(sys.argv[i]) if len(sys.argv) > i else d; CPU, NET, N = arg(1, 4), arg(2, 4), int(arg(3, 2))
 class Q(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
     def log_message(self, *a): pass
@@ -18,7 +18,7 @@ with sync_playwright() as p:
             g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/', wait_until='commit'); g.wait_for_function("performance.getEntriesByName('dday ready').length", timeout=240000)
             for n, s in g.evaluate("performance.getEntriesByType('mark').filter(m => m.name.startsWith('dday ')).map(m => [m.name.slice(5), m.startTime / 1000])"): rows.setdefault((cpu, net), {}).setdefault(n, []).append(s)
             for n, s in g.evaluate("performance.getEntriesByType('measure').filter(m => m.name.startsWith('dday work on ')).map(m => [m.name.slice(13), m.duration / 1000])"): work.setdefault((cpu, net), {}).setdefault(n, []).append(s)
-            c.close()
+            c.close(); print(f'computer {cpu:g}x slower, line {net or "unlimited"}:', ' | '.join(f'{n} {v[-1]:.1f}' for n, v in sorted(rows[cpu, net].items(), key=lambda q: q[1][-1])), '| own work on aeroplanes', round(sum(v[-1] for v in work[cpu, net].values()), 1), flush=True)
     b.close()
 for k, r in rows.items():
     print(f'--- computer {k[0]:g}x slower, line {k[1] or "unlimited"} Mbps: seconds from opening the page (middle of {N}), and since the line before'); was = 0
