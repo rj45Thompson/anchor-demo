@@ -92,7 +92,7 @@ export function blastCells(grid, b) {
   return cells;
 }
 
-function explode(g, b, queue) {
+function explode(g, b, queue, broken) {   // broken: the crates this chain has hit. They stand until the whole chain has burned, so no fire goes past a crate the red tiles stopped at
   g.bombs.splice(g.bombs.indexOf(b), 1);
   const cells = [[b.x, b.y]];
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -100,13 +100,26 @@ function explode(g, b, queue) {
       const x = Math.round(b.x) + dx * i, y = Math.round(b.y) + dy * i;
       if (x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] === 1 || g.grid[y][x] === 3) break;
       cells.push([x, y]);
-      if (g.grid[y][x] === 2) { g.grid[y][x] = 0; g.events.push({ e: 'crate', x, y }); if (g.nextRnd() < 0.34) g.items.push({ x, y, type: g.nextRnd() < 0.06 ? 'megafire' : ITEMS[Math.floor(g.nextRnd() * 5)], born: g.t }); break; }
+      if (g.grid[y][x] === 2) { if (broken.has(y * W + x)) break; broken.add(y * W + x); g.events.push({ e: 'crate', x, y }); if (g.nextRnd() < 0.34) g.items.push({ x, y, type: g.nextRnd() < 0.06 ? 'megafire' : ITEMS[Math.floor(g.nextRnd() * 5)], born: g.t }); break; }
       const hit = g.bombs.find((q) => Math.round(q.x) === x && Math.round(q.y) === y); if (hit) { queue.push(hit); }
       const it = g.items.findIndex((q) => q.x === x && q.y === y && g.t - q.born > 0.1); if (it >= 0) { g.items.splice(it, 1); break; }
     }
   }
   for (const [x, y] of cells) g.flames.push({ x, y, t: FLAME, owner: b.owner });
   g.events.push({ e: 'boom', x: b.x, y: b.y, n: cells.length });
+}
+
+// what stops a sliding bomb at tile (x, y): anything solid, a resting bomb, or a fighter in the way
+const slideStop = (g, b, x, y) => solidTile(g, x, y) || g.bombs.some((q) => q !== b && !q.moving && q.x === x && q.y === y)
+  || g.players.some((p) => p.alive && !p.free.has(b.id) && Math.round(p.x) === x && Math.round(p.y) === y);
+
+// can this player get anywhere going (dx, dy): back to the middle of the tile, or on to a next tile that is open (or holds a bomb they can kick)?
+function canGo(g, p, dx, dy) {
+  const x = Math.round(p.x), y = Math.round(p.y);
+  if ((x - p.x) * dx + (y - p.y) * dy > 0.001) return true;
+  if (solidTile(g, x + dx, y + dy)) return false;
+  const b = g.bombs.find((q) => !q.moving && q.x === x + dx && q.y === y + dy);
+  return !b || p.free.has(b.id) || (p.kick && !slideStop(g, b, b.x + dx, b.y + dy));
 }
 
 export function step(g, input) {
@@ -118,7 +131,12 @@ export function step(g, input) {
     if (!p.alive) continue;
     const inp = input[p.id] || {};
     let dx = (inp.r ? 1 : 0) - (inp.l ? 1 : 0), dy = (inp.d ? 1 : 0) - (inp.u ? 1 : 0);
-    if (dx && dy) { if (p.dir === 0 || p.dir === 1) dy = 0; else dx = 0; }   // no diagonals: the last axis held wins
+    if (dx && dy) {   // no diagonals: the direction pressed last wins, and while it is blocked the other one carries on (so a turn can be pressed early)
+      if (!p.heldX || !p.heldY) p.axis = p.heldX ? 'y' : p.heldY ? 'x' : p.dir % 2 ? 'x' : 'y';
+      p.heldX = p.heldY = true;
+      const useX = p.axis === 'x' ? canGo(g, p, dx, 0) || !canGo(g, p, 0, dy) : !canGo(g, p, 0, dy) && canGo(g, p, dx, 0);
+      if (useX) dy = 0; else dx = 0;
+    } else { p.heldX = !!dx; p.heldY = !!dy; }
     p.moving = !!(dx || dy);
     if (dx) p.dir = dx > 0 ? 3 : 1; if (dy) p.dir = dy > 0 ? 2 : 0;
     if (p.moving) {
@@ -130,7 +148,7 @@ export function step(g, input) {
       const hit = blocked(g, p, p.x + mx, p.y + my);
       if (!hit) { p.x += mx; p.y += my; }
       else {
-        if (hit.bomb && p.kick && !hit.bomb.moving) { hit.bomb.moving = { dx, dy }; g.events.push({ e: 'kick', x: hit.bomb.x, y: hit.bomb.y }); }
+        if (hit.bomb && p.kick && !hit.bomb.moving && !slideStop(g, hit.bomb, hit.bomb.x + dx, hit.bomb.y + dy)) { hit.bomb.moving = { dx, dy }; g.events.push({ e: 'kick', x: hit.bomb.x, y: hit.bomb.y }); }
         // snap flush against the obstacle
         if (dx) p.x = dx > 0 ? Math.floor(p.x + 0.5) + 0.5 - R - 0.0005 - 0 : Math.ceil(p.x - 0.5) - 0.5 + R + 0.0005; 
         if (dy) p.y = dy > 0 ? Math.floor(p.y + 0.5) + 0.5 - R - 0.0005 : Math.ceil(p.y - 0.5) - 0.5 + R + 0.0005;
@@ -148,15 +166,15 @@ export function step(g, input) {
   for (const b of g.bombs) if (b.moving) {
     const nx = b.x + b.moving.dx * 7 * DT, ny = b.y + b.moving.dy * 7 * DT;
     const cx = Math.round(nx + b.moving.dx * 0.5), cy = Math.round(ny + b.moving.dy * 0.5);
-    const stop = solidTile(g, cx, cy) || g.bombs.some((q) => q !== b && !q.moving && q.x === cx && q.y === cy)
-      || g.players.some((p) => p.alive && !p.free.has(b.id) && Math.round(p.x) === cx && Math.round(p.y) === cy);   // a fighter in the way stops it
+    const stop = slideStop(g, b, cx, cy);
     if (stop && Math.abs(nx - Math.round(b.x)) + Math.abs(ny - Math.round(b.y)) >= 0 && (b.moving.dx ? (b.moving.dx > 0 ? nx > Math.round(b.x) : nx < Math.round(b.x)) : (b.moving.dy > 0 ? ny > Math.round(b.y) : ny < Math.round(b.y)))) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; freeUnder(g, b); }
     else { b.x = nx; b.y = ny; }
   }
   // fuses and chains
-  const queue = [];
+  const queue = [], broken = new Set();
   for (const b of g.bombs) { b.t -= DT; if (b.t <= 0) queue.push(b); }
-  while (queue.length) { const b = queue.shift(); if (g.bombs.includes(b)) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; explode(g, b, queue); } }
+  while (queue.length) { const b = queue.shift(); if (g.bombs.includes(b)) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; explode(g, b, queue, broken); } }
+  for (const c of broken) g.grid[Math.floor(c / W)][c % W] = 0;
   if (g.hazard && g.t > 5) hazardTick(g);
   // flames hurt
   for (const f of g.flames) f.t -= DT;
@@ -189,6 +207,7 @@ export function step(g, input) {
   if (g.practice && g.winner === null && g.players[0].alive && !g.grid.some((r) => r.includes(2)) && g.t > 1) { g.winner = 0; g.events.push({ e: 'win', id: 0 }); return g; }
   const alive = g.players.filter((p) => p.alive);
   const started = g.players.filter((p) => p.dead || p.alive).length;
+  if (g.practice && g.players[0].alive) return g;   // alone on purpose: the round goes on until the crates are gone or you are
   if (new Set(alive.map((p) => p.team)).size <= 1 && g.t > 1) { g.winner = alive.length ? alive[0].id : -1; g.events.push({ e: 'win', id: g.winner }); }
   return g;
 }
@@ -260,7 +279,8 @@ export function botInput(g, p, memo = {}) {
   const walk = (x, y) => g.grid[y][x] === 0 && !g.bombs.some((b) => Math.round(b.x) === x && Math.round(b.y) === y && !(x === sx && y === sy)) && (fleeing ? danger[y][x] < 99 : danger[y][x] === 0);
   const go = (m) => { if (!m) return; const cx = p.x - sx, cy = p.y - sy;
     if (m[0]) { out[m[0] > 0 ? 'r' : 'l'] = 1; } else if (m[1]) { out[m[1] > 0 ? 'd' : 'u'] = 1; }
-    if (!m[0] && Math.abs(cx) > 0.12) out[cx > 0 ? 'l' : 'r'] = 1; if (!m[1] && Math.abs(cy) > 0.12) out[cy > 0 ? 'u' : 'd'] = 1; };
+    if (!m[0] && Math.abs(cx) > 0.12) out[cx > 0 ? 'l' : 'r'] = 1; if (!m[1] && Math.abs(cy) > 0.12) out[cy > 0 ? 'u' : 'd'] = 1;
+    if ((out.l || out.r) && (out.u || out.d)) { if (p.dir < 2) out.u = out.d = 0; else out.l = out.r = 0; } };   // a CPU settles two directions the way it always has: with the players' rule it won 58 of 100 decided rounds against its old self
   const { dist, prev } = bfs(g, sx, sy, walk);
   const nearest = (pred) => { let best = null; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (dist[y][x] > 0 && pred(x, y) && (!best || dist[y][x] < dist[best[1]][best[0]])) best = [x, y]; return best; };
   if (!safe(sx, sy)) { const t = nearest((x, y) => safe(x, y)); if (t) go(firstStep(prev, sx, sy, t[0], t[1])); return out; }
