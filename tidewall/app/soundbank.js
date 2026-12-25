@@ -384,7 +384,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/lifeLost.ogg",
-        "frames": 62400,
+        "frames": 62208,
         "bytes": 12381,
         "budget": 65536,
         "channels": 1
@@ -404,7 +404,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/cannonDestroyed.ogg",
-        "frames": 60000,
+        "frames": 59808,
         "bytes": 13107,
         "budget": 65536,
         "channels": 1
@@ -424,7 +424,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/placementRejected.ogg",
-        "frames": 14400,
+        "frames": 14208,
         "bytes": 6352,
         "budget": 65536,
         "channels": 1
@@ -444,7 +444,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/commandRejected.ogg",
-        "frames": 6537,
+        "frames": 6345,
         "bytes": 4560,
         "budget": 65536,
         "channels": 1
@@ -464,7 +464,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/victory.ogg",
-        "frames": 76800,
+        "frames": 76608,
         "bytes": 15893,
         "budget": 65536,
         "channels": 1
@@ -484,7 +484,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/leakClosed.ogg",
-        "frames": 38400,
+        "frames": 38208,
         "bytes": 8175,
         "budget": 65536,
         "channels": 1
@@ -504,7 +504,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/leakSting.ogg",
-        "frames": 48000,
+        "frames": 47808,
         "bytes": 10722,
         "budget": 65536,
         "channels": 1
