@@ -11,6 +11,7 @@ export const soundLog = [];   // the last sounds that really started, for tests:
 const logged = (n) => { soundLog.push([n, Math.round(performance.now())]); if (soundLog.length > 60) soundLog.shift(); };
 export let muted = false;
 try { muted = localStorage.getItem('ogtd-muted') === '1'; } catch {}
+if (globalThis.__auMute) muted = globalThis.__auMute.muted();   // 12-25: the shared switch is the truth (audio/mute.js); the game's own M / Sound row still toggles it
 async function load(name) {
   if (name in buf) return buf[name];
   buf[name] = null;
@@ -124,6 +125,7 @@ export async function setMusic(name) {
   heatTick();
 }
 export function toggleMute() {
+  if (globalThis.__auMute) { globalThis.__auMute.set(!muted); muted = globalThis.__auMute.muted(); if (master) master.gain.value = muted ? 0 : 1; return muted; }
   muted = !muted;
   if (master) master.gain.value = muted ? 0 : 1;
   try { localStorage.setItem('ogtd-muted', muted ? '1' : '0'); } catch {}
