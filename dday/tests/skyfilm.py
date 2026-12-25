@@ -1,8 +1,8 @@
 """The full sky against the old one, played by a gunner who follows the nearest fighter and fires: share of the time a fighter is over 40 px wide in view, frames a second, pictures and film.
-py -3 dday/tests/skyfilm.py OUTDIR [seconds] [phone|pc]   (one device: old and new sky in turn, twice, so a busy computer shows;  needs the graphics card alone)"""
+py -3 dday/tests/skyfilm.py OUTDIR [seconds] [phone|pc] [arms, e.g. full,full&noreuse]   (one device: old and new sky in turn, twice, so a busy computer shows;  needs the graphics card alone)"""
 import sys, functools, http.server, threading, pathlib
 from playwright.sync_api import sync_playwright
-ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); SEC = int(sys.argv[2]) if len(sys.argv) > 2 else 50; ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
+ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); SEC = int(sys.argv[2]) if len(sys.argv) > 2 else 50; ARMS = tuple(sys.argv[4].split(',')) if len(sys.argv) > 4 else ('nosky', 'full'); ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
 class Q(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
     def log_message(self, *a): pass
@@ -18,7 +18,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
     for tag, W, H, touch in (('phone', 915, 412, True), ('pc', 1280, 720, False)):
         if ONLY and tag != ONLY: continue
-        for sky in ('nosky', 'full') * 2 if ONLY else ('nosky', 'full') + (() if touch else ('full&noguncam',)):
+        for sky in ARMS * 2 if ONLY else ('nosky', 'full') + (() if touch else ('full&noguncam',)):
             c = b.new_context(viewport={'width': W, 'height': H}, has_touch=touch, is_mobile=touch); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: (errs.append(str(e)), print('PAGE ERROR', e, flush=True)))
             g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&{sky}'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.wait_for_timeout(800)
             'noguncam' in sky and g.evaluate('__dday.guncam.render = () => {}'); g.click('#go'); g.wait_for_function('__dday.S.mode === "play"', timeout=30000); g.keyboard.press('Digit2'); g.wait_for_timeout(15000 if sky else 0)
