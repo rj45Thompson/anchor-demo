@@ -7,7 +7,8 @@ const LEVEL = 0.47;
 const isMuted = () => { try { return localStorage.getItem("au.muted") === "1" || localStorage.getItem("muted") === "1"; } catch { return false; } };
 const apply = () => { const g = isMuted() ? 0 : LEVEL; for (const o of outs) o.gain.value = g; for (const f of listeners) f(!!g === false); };
 const listeners = new Set();
-const proto = globalThis.BaseAudioContext && BaseAudioContext.prototype;
+const AU = globalThis.__auMute;   // 12-25: when audio/mute.js is on the page it owns the gain and the setting: this module only forwards to it (two layers would disagree)
+const proto = !AU && globalThis.BaseAudioContext && BaseAudioContext.prototype;
 const desc = proto && Object.getOwnPropertyDescriptor(proto, "destination");
 if (desc && desc.get) {
   Object.defineProperty(proto, "destination", { configurable: true, get() {
@@ -18,10 +19,11 @@ if (desc && desc.get) {
     return this.__jbOut;
   } });
 }
-export const soundMuted = isMuted;
+export const soundMuted = AU ? () => AU.muted() : isMuted;
 export function setSoundMuted(m) {
+  if (AU) { AU.set(m); return; }
   try { localStorage.setItem("au.muted", m ? "1" : "0"); if (!m) localStorage.setItem("muted", "0"); } catch {}
   apply();
 }
-export function onSoundMute(f) { listeners.add(f); f(isMuted()); }
-addEventListener("storage", apply);
+export function onSoundMute(f) { if (AU) { AU.on(f); return; } listeners.add(f); f(isMuted()); }
+if (!AU) addEventListener("storage", apply);
