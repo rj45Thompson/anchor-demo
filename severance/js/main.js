@@ -894,7 +894,7 @@ function tick(real, now) {
     world.update(dt, T);
     gore.update(dt);
     if (game && fightFrame) {
-      for (const m of game.monsters) if (!views.has(m.id)) views.set(m.id, viewFor(m, fightFrame));
+      for (const m of game.monsters) if (!views.has(m.id)) { views.set(m.id, viewFor(m, fightFrame)); break; }   // one body per frame: building a view (and, the first time for a kind, measuring its reach, 6-20 ms) never lands on one frame together with the others
     }
     for (const [id, v] of views) {
       const m = game && game.monsters.find((x) => x.id === id);
@@ -976,7 +976,7 @@ function refresh() {
 }
 async function theRest() {
   const Z = world.zones;
-  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
+  await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }).catch((e) => console.warn('no blood picture, the walk goes on without it', e)), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
   refresh();
   audio.start();
   await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'scuttler', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three

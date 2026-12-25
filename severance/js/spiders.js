@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
-import { getLoaded, GROUND, LENS, rimLit } from './monsters.js';
+import { getLoaded, anyLoaded, GROUND, LENS, rimLit } from './monsters.js';
 
 const V = () => new THREE.Vector3();
 const nudge = { x: 0, z: 0 };
@@ -11,7 +11,7 @@ const KIN = ['spider', 'spiderBone', 'spiderSac'], protos = new Map();
 
 function prepare(def, key) {
   if (protos.has(key)) return protos.get(key);
-  const gltf = getLoaded(key);
+  const gltf = getLoaded(key) || anyLoaded();   // stand-in when the file never arrived; not remembered, so a later retry can replace it
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
   const box = new THREE.Box3(), p = V();
@@ -27,7 +27,7 @@ function prepare(def, key) {
   });
   const s = box.getSize(V());
   const proto = { gltf, box, k: def.length / Math.max(0.001, s.x, s.y, s.z) };
-  protos.set(key, proto);
+  if (getLoaded(key)) protos.set(key, proto);
   return proto;
 }
 

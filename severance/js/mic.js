@@ -6,17 +6,21 @@ export class Mic {
   constructor(quietFor) {
     this.quietFor = quietFor;
     this.ctx = null; this.stream = null; this.level = 0; this.on = false;
-    this.clip = null; this.chunks = null; this.tail = 0; this.muteUntil = 0;
+    this.clip = null; this.chunks = null; this.tail = 0; this.muteUntil = 0; this.gen = 0;
   }
 
   async start() {
     if (this.on) return true;
+    const gen = ++this.gen;   // stop() moves it on: an answer that arrives after the player has left must not switch the microphone on (review 12-25, MOVE-1)
+    let stream;
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }, video: false });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }, video: false });
     } catch (e) {
       console.info('microphone off:', e && e.name);
       return false;
     }
+    if (gen !== this.gen) { stream.getTracks().forEach((t) => t.stop()); return false; }
+    this.stream = stream;
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = (this.ctx = new AC());
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -80,6 +84,7 @@ export class Mic {
   }
 
   stop() {
+    this.gen++;
     this.stream?.getTracks().forEach((t) => t.stop());
     if (this.node) { this.node.onaudioprocess = null; this.node.disconnect(); }
     this.ctx?.close().catch(() => {});

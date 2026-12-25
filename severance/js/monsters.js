@@ -33,12 +33,15 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const loaded = new Map();
 export const getLoaded = (k) => loaded.get(k);
+// the body to wear when the one a creature needs did not arrive: any that did
+export const anyLoaded = () => loaded.values().next().value;
 
 // Bodies load when they are asked for: need(['flayed']) before the first one, the rest behind the game.
 const asked = new Map();
 export function need(keys) {
   return Promise.all(keys.map((k) => {
-    if (!asked.has(k)) asked.set(k, loader.loadAsync(MODELS[k]).then((g) => { loaded.set(k, g); }, (e) => { console.warn('no body for', k, e); }));
+    // a file that fails is asked for once more, and if that fails too the next need() tries again (review 12-25, MOVE-2: one failed download used to be final)
+    if (!asked.has(k)) asked.set(k, loader.loadAsync(MODELS[k]).catch(() => new Promise((r) => setTimeout(r, 800)).then(() => loader.loadAsync(MODELS[k]))).then((g) => { loaded.set(k, g); }, (e) => { console.warn('no body for', k, e); asked.delete(k); }));
     return asked.get(k);
   }));
 }

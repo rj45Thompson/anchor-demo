@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
-import { getLoaded, GROUND, LENS } from './monsters.js';
+import { getLoaded, anyLoaded, GROUND, LENS } from './monsters.js';
 
 const V = () => new THREE.Vector3();
 const nudge = { x: 0, z: 0 };
@@ -83,7 +83,7 @@ export class SmallView {
   constructor(scene, mon, frame, fx) {
     this.id = mon.id; this.kind = mon.kind; this.def = KINDS[mon.kind];
     this.scene = scene; this.frame = frame; this.fx = fx;
-    const gltf = getLoaded(this.def.model);
+    const gltf = getLoaded(this.def.model) || anyLoaded();   // a body that never arrived is stood in for by any other
     this.root = new THREE.Group(); this.tilt = new THREE.Group();
     this.body = cloneSkinned(gltf.scene);
     this.tilt.add(this.body); this.root.add(this.tilt);

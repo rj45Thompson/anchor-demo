@@ -235,7 +235,7 @@ export class Game {
     if (this.recover > 0) return 'no';
     const mon = this.monsters.find((x) => x.id === id);
     if (!mon || mon.state === 'pending' || mon.state === 'dead' || mon.state === 'leave' || mon.cool > 0) return 'no';
-    if (mon.mode === 'still') { if (mon.state !== 'opening') { this.take(mon, 'moved'); return 'taken'; } mon.mode = 'fight'; this.phase = 'fight'; }
+    if (mon.mode === 'still') { if (mon.state !== 'opening') { this.take(mon, 'moved'); return 'taken'; } mon.mode = 'fight'; this.phase = 'fight'; if (mon.state === 'opening') { mon.state = 'coming'; mon.t = 0; mon.u = 0.75; mon.reach = 3; this.enc = null; } }   // a cut in the opening must not leave it standing with its back turned (review 12-25, MOVE-4)
     const kd = KINDS[mon.kind];
     if (kd.armoured) {   // plates: only the back of the neck, and only while it sleeps or is stumbling
       if (zones.includes('head') && (mon.mode === 'sleep' || mon.exposed > 0)) { mon.mode = 'fight'; mon.state = 'coming'; mon.hp = 1; this.phase = 'fight'; this.enc = null; this.emit('neckcut', { m: mon }); }

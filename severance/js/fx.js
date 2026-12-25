@@ -10,7 +10,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 let atlas = null, atlasImage = null;
 export function loadBlood() {
-  return new THREE.TextureLoader().loadAsync('fx/blood.webp').then((t) => {
+  const get = () => new THREE.TextureLoader().loadAsync('fx/blood.webp');
+  return get().catch(() => new Promise((r) => setTimeout(r, 800)).then(get)).then((t) => {   // asked twice (review 12-25, MOVE-3)
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     atlas = t; atlasImage = t.image;
