@@ -1095,6 +1095,7 @@ export function step(g, dt, inputs) {
     g.players.forEach((p, i) => {   // presses during the freeze are kept
       const inp = inputs[i] || NO_INPUT;
       for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (inp[k] && !p.prev[k]) p.buffer = {k, t: 0.18};
+      if (inp.move && inp.move !== p.prev.move && MOVES[inp.move]) p.buffer = {k: 'move', move: inp.move, t: 0.25, dir: sideOf(inp.x), dx: inp.x || 0};   // the six default buttons are 'move' presses: kept through the freeze too (SUDS-6)
       p.prev = {...inp};
     });
     return g;
