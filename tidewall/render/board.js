@@ -809,7 +809,7 @@ export class Board {
     if (this.holeDrops) for (const d of this.holeDrops) d.visible = false;   /* the leak stops at once when the hole is closed */
     if (!this.holeMarks) {
       this.holeMarks = [];
-      const box = new THREE.BoxGeometry(0.94, 0.42, 0.94).translate(0, 0.21, 0), edges = new THREE.EdgesGeometry(box);
+      const box = new THREE.BoxGeometry(0.98, 0.9, 0.98).translate(0, 0.45, 0), edges = new THREE.EdgesGeometry(box);
       for (let k = 0; k < 40; k++) {
         const fill = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xffc933, transparent: true, opacity: 0.35, depthWrite: false }));
         const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xfff0a0 }));
