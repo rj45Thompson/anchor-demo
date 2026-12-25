@@ -736,6 +736,9 @@ function warmDraw(objs, cam = camera, extra = null) {
 }
 const slices = (list, n) => Array.from({length: Math.ceil(list.length / n)}, (_, i) => list.slice(i * n, i * n + n));
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+// until the graphics card has done everything it was given. Shaders are built over there long after our own code has moved on, and while it is behind no touch gets through:
+// START was on the screen and answered 4 to 7 s later.
+const caughtUp = () => Promise.race([Promise.resolve(renderer.backend?.device?.queue?.onSubmittedWorkDone?.()).catch(() => {}), nap(6000)]);
 async function warmUp() {
   if (location.search.includes('nowarm')) { window.__warmDone = true; return; }
   const t0 = performance.now(), mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
@@ -746,6 +749,7 @@ async function warmUp() {
   const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite), glows = tops.filter((o) => o.isSprite);
   for (const part of slices(solid, 12)) { warmDraw(part); await nap(4); }
   combat.update({...fake, enemies: []}, 0);
+  await caughtUp();
   window.__warmMs = Math.round(performance.now() - t0);
   const film = cine.camera, glass = cine.prepare?.() || null, later = solid.filter((o) => o.parent);   // the two model fighters are gone again
   // one glow of each kind builds its shader (0.4 s), the others of the kind only follow: the kinds one by one first, then the rest in handfuls
@@ -759,7 +763,7 @@ async function warmUp() {
     for (const job of jobs) {
       await nap(S.mode === 'play' ? 500 : S.mode === 'clip' ? 60 : 30);   // in the fight only now and then
       while (document.hidden) await nap(500);
-      job();
+      job(); await caughtUp();
     }
     window.__warmDone = true; window.__warmAll = Math.round(performance.now() - t0);
   })();
