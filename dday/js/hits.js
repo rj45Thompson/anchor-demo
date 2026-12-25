@@ -71,9 +71,9 @@ export function makeHits(camera, fx) {
         const h = holes[next++ % holes.length];
         h.s.position.set(cx * edge, cy * edge, -z); h.at.position.copy(h.s.position);
         h.s.material.rotation = Math.random() * 7;
-        h.t = 0; h.life = 3.5 + Math.random() * 3; h.size = hh * (0.2 + 0.2 * strength) * (0.8 + Math.random() * 0.5);
+        h.t = 0; h.life = 2.4 + Math.random() * 0.6; h.size = hh * (0.2 + 0.2 * strength) * (0.8 + Math.random() * 0.5);
         for (const o of [h.puff, h.flash]) { o.position.copy(h.s.position); o.material.rotation = Math.random() * 7; }
-        h.drift = [(Math.random() - 0.5) * hh * 0.1, hh * (0.05 + Math.random() * 0.06)]; h.smoky = 2 + Math.random();
+        h.drift = [(Math.random() - 0.5) * hh * 0.1, hh * (0.05 + Math.random() * 0.06)]; h.smoky = 2 + Math.random() * 0.4;
         h.s.visible = h.puff.visible = h.flash.visible = true;
         fx?.play('sparks', {follow: h.at, scale: hh * (0.2 + 0.2 * strength)});   // small: at full size its beams were straight white sticks across the view
       }
