@@ -8,7 +8,7 @@
 // Behind the menus (title, join, scores) it drops to a low wide angle that shows the horizon and the sky (sky.js) and drifts slowly
 // round the island (graphics round 2). A match with no human player (the attract demo) shows the whole island.
 import * as THREE from 'three/webgpu';
-import { Phase, ShipSunk, CastleRuined, Occupant } from '../core/index.js';
+import { Phase, ShipSunk, CastleRuined, Occupant, LifeLost, RingBuilt, wallHoles } from '../core/index.js';
 import { keepsSecond } from './framing.js';
 
 export const FOV = 38;                                          // AUTHORED: vertical field of view, degrees
@@ -186,6 +186,19 @@ export class CameraDirector {
             const p = { x: x + 0.5, z: y + 0.5 };
             if (forts.some((c) => Math.max(Math.abs(p.x - c.x), Math.abs(p.z - c.z)) <= HOME_WALLS)) home.push(p);
           }
+          // a ring with a gap (and not a carpet of them): the frame is the castle and the gap, close, so the hole reads at a glance; the walls
+          // and the far side of the ring stay out of it
+          const hc = g.castles.find((c) => c.id === match.player(s).claimedCastle), hh = hc ? wallHoles(g, hc) : null;
+          if (hh && hh.cut.length > 0 && hh.cut.length <= 8) {
+            // castle + its ring (the walls, not the whole territory) + the gap: the ring fills the picture; the piece joins while it is near
+            const ring = home.slice(own.length);
+            pts.push(...ring, ...hh.cut.map((c) => ({ x: c.x + 0.5, z: c.y + 0.5 })), ...hc.cells.map((c) => ({ x: c.x + 0.5, z: c.y + 0.5 })));
+            pts.push(...this.bombPoints(match, ring, hero));
+            const wh = heroPts.slice(); if (!pointer) { const gh = ctl.ghostOf(s); if (gh.cells) for (const c of gh.cells) wh.push({ x: c.x + 0.5, z: c.y + 0.5 }); }
+            if (wh.length && wh.every((p) => near(p, ring, REPAIR_NEAR))) pts.push(...wh);
+            else if (wh.length) away.push({ slot: s, x: wh[0].x, z: wh[0].z });
+            break;
+          }
           pts.push(...home);
           pts.push(...this.bombPoints(match, home, hero));
           const withHero = heroPts.slice();
@@ -214,6 +227,11 @@ export class CameraDirector {
       if (e instanceof ShipSunk) p = { x: e.at.x + 0.5, z: e.at.y + 0.5 };
       else if (e instanceof CastleRuined) { const k = units.castles.get(e.castleId); if (k) p = { x: k.g.position.x, z: k.g.position.z }; }
       if (p && near(p, all, EVENT_NEAR)) this.focusEvents.push({ p, until: seconds + EVENT_SECONDS });
+    }
+    // a lost round: the free ring that fills in IS the hole that cost the castle (renderer.breach keeps it lit); the camera goes to it and stays through SCORE and the fate card
+    if (events.some((e) => e instanceof LifeLost)) {
+      const cells = events.filter((e) => e instanceof RingBuilt).flatMap((e) => e.cells);
+      if (cells.length) { const p = { x: cells.reduce((a, c) => a + c.x + 0.5, 0) / cells.length, z: cells.reduce((a, c) => a + c.y + 0.5, 0) / cells.length }; this.focusEvents.push({ p, until: seconds + 6 }); }
     }
     this.focusEvents = this.focusEvents.filter((f) => f.until > seconds);
     for (const f of this.focusEvents) pts.push(f.p);

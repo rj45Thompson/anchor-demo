@@ -24,7 +24,7 @@ import { uniform, pass, mrt, output, emissive, normalView, vec3, vec4, float, uv
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import BloomNode from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
-import { Phase, Occupant, LifeLost, RingBuilt, WallBroken, CannonDestroyed, ShipSunk, BombExploded, Screen, LoopClosed, ShipSpawned, ShipKind } from '../core/index.js';
+import { Phase, Occupant, Terrain, EnclosureRules, wallHoles, LifeLost, RingBuilt, WallBroken, CannonDestroyed, ShipSunk, BombExploded, Screen, LoopClosed, ShipSpawned, ShipKind } from '../core/index.js';
 import { GAME_TITLE } from '../app/title.js';
 import { Board, BoardLook } from './board.js';
 import { Units, gruntFigure, shipModel } from './units.js';
@@ -455,6 +455,52 @@ class Renderer {
   hudBarHeight() { return this.hud.layout(0).barH + (Renderer.bossBarUp(this.match) ? this.hud.layout(0).bossH : 0); }
 
   /** A boss's bar is under the top bar (hud.js drawBossBar): a boss afloat, in BATTLE. */
+  /** The ground that leaks, for the board to colour: only during REPAIR, only near a home ring that is open. Help by level: easy pulses the
+   *  hole squares, normal pulses them after 6 s without progress, hard shows the water only. Looked at five times a second. */
+  leakFor(m, seconds) {
+    if (m.phase !== Phase.Repair) { this._leak = null; return null; }
+    if (this._leak && seconds - this._leakAt < 0.2 && seconds >= this._leakAt) { this._leak.pulse = this._leakPulse(m, seconds); return this._leak; }
+    this._leakAt = seconds;
+    const g = m.grid, w = g.width, outside = EnclosureRules.outside(g), cells = new Set(), holes = new Set(), needed = new Set(), centers = new Map(); let progress = 0;
+    const holeNow = []; for (let s = 0; s < m.playerCount; s++) { const p = m.player(s), hm = p.connected && g.castles.find((k) => k.id === p.claimedCastle); if (hm) for (const c of wallHoles(g, hm).cells) holeNow.push(c); }
+    const nearHole = (x, y) => holeNow.some((c) => Math.hypot(c.x - x, c.y - y) <= 3);
+    for (let s = 0; s < m.playerCount; s++) {
+      const p = m.player(s); if (!p.connected) continue;
+      const home = g.castles.find((k) => k.id === p.claimedCastle); if (!home || !home.cells.some((c) => outside[c.y * w + c.x])) continue;
+      const cx = home.cells.reduce((a, c) => a + c.x, 0) / home.cells.length, cy = home.cells.reduce((a, c) => a + c.y, 0) / home.cells.length;
+      for (let y = Math.max(0, Math.floor(cy - 9)); y <= Math.min(g.height - 1, Math.ceil(cy + 9)); y++) for (let x = Math.max(0, Math.floor(cx - 9)); x <= Math.min(w - 1, Math.ceil(cx + 9)); x++) {
+        if (Math.hypot(x - cx, y - cy) > 9 || !outside[y * w + x] || g.terrainAt(x, y) === Terrain.Water) continue;
+        // only the yard the ring should hold (squares within the ring's reach of the castle) and a short run out through the hole: not the whole coast
+        const xs = home.cells.map((c) => c.x), ys = home.cells.map((c) => c.y), reach = m.rules.ringRadius + 1;
+        const inYard = x >= Math.min(...xs) - reach && x <= Math.max(...xs) + reach && y >= Math.min(...ys) - reach && y <= Math.max(...ys) + reach;
+        if (!inYard && !nearHole(x, y)) continue;
+        const occ = g.occupantAt(x, y); if (occ !== Occupant.Empty && occ !== Occupant.Rubble) continue;
+        cells.add(y * w + x);
+      }
+      const wh = wallHoles(g, home); for (const c of wh.cells) { holes.add(c.y * w + c.x); centers.set(c.y * w + c.x, { cx, cy }); } for (const c of wh.cut) needed.add(c.y * w + c.x);
+      progress += cells.size * 7 + holes.size;
+    }
+    if (progress !== this._leakProgress) { this._leakProgress = progress; this._leakIdleSince = seconds; }
+    if (cells.size === 0) { this._leak = null; return null; }
+    // the water runs in from the hole: how far each wet square is from a hole (4 ways), and which wet squares touch the wall or the shore (the darker edge)
+    const dist = new Map(), queue = []; for (const h of holes) if (cells.has(h)) { dist.set(h, 0); queue.push(h); }
+    for (let q = 0; q < queue.length; q++) { const i = queue[q], x = i % w, y = (i - x) / w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, j = ny * w + nx; if (nx < 0 || ny < 0 || nx >= w || ny >= g.height || dist.has(j) || !cells.has(j)) continue; dist.set(j, dist.get(i) + 1); queue.push(j); } }
+    const edge = new Set(); for (const i of cells) { const x = i % w, y = (i - x) / w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= g.height || !cells.has(ny * w + nx)) { edge.add(i); break; } } }
+    const holeList = [...holes].map((i) => {
+      const x = i % w, y = (i - x) / w, ce = centers.get(i) || { cx: x, cy: y }, free = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter((q) => q.x >= 0 && q.y >= 0 && q.x < w && q.y < g.height && g.occupantAt(q.x, q.y) !== Occupant.Wall)
+        .sort((a, b) => Math.hypot(a.x - ce.cx, a.y - ce.cy) - Math.hypot(b.x - ce.cx, b.y - ce.cy));
+      /* in = the open neighbour nearest the castle, out = the farthest: the leak runs from out through the hole to in */
+      return { x, y, extra: !needed.has(i), ix: free.length ? free[0].x : x, iy: free.length ? free[0].y : y, ox: free.length ? free[free.length - 1].x : x, oy: free.length ? free[free.length - 1].y : y };
+    });   /* extra = the rest of the broken stretch: drawn paler, not needed to close the ring */
+    this._leak = { cells, holes, holeList, dist, edge, pulse: false };
+    this._leak.pulse = this._leakPulse(m, seconds); return this._leak;
+  }
+
+  _leakPulse(m, seconds) {
+    const level = m.options ? m.options.level : 0;
+    return level <= 1;   /* the gold squares stand for the whole REPAIR on easy and normal; hard shows the arrow only */
+  }
+
   static bossBarUp(m) { return !!m && m.phase === Phase.Battle && m.ships.some((s) => s.alive && s.kind === ShipKind.Boss); }
 
   /** The height in CSS px the match HUD's player-card row takes at the window's foot (card plus its gap): the page puts its action bar above it. */
@@ -552,6 +598,7 @@ class Renderer {
       if (view.events.some((e) => e instanceof LifeLost)) this.breach = view.events.filter((e) => e instanceof RingBuilt).flatMap((e) => e.cells.map((c) => ({ x: c.x, y: c.y, slot: e.slot })));
       if (this.breach && m.phase !== Phase.Score && m.phase !== Phase.Decide) this.breach = null;
       this.board.setBreach(this.breach || null);
+      this.board.setLeak(this.leakFor(m, seconds));
       this.board.events(view.events);
       this.board.update(dt, seconds, this.rig.k);
       this.units.events(view.events);

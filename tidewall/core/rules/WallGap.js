@@ -57,7 +57,7 @@ export function wallHoles(g, castle) {
 }
 function computeHoles(g, castle, allowPit = false) {
   const w = g.width, h = g.height, outside = EnclosureRules.outside(g);
-  if (!castle.cells.some((c) => outside[c.y * w + c.x])) return { cells: [], cut: [], count: 0 };
+  if (!castle.cells.some((c) => outside[c.y * w + c.x])) return { cells: [], cut: [], cutAll: [], count: 0 };
   const cx = castle.cells.reduce((a, c) => a + c.x, 0) / castle.cells.length, cy = castle.cells.reduce((a, c) => a + c.y, 0) / castle.cells.length;
   const open = (x, y) => x >= 0 && y >= 0 && x < w && y < h && g.occupantAt(x, y) !== Occupant.Wall;   /* the enclosure rule: only a wall blocks; water is the outside itself */
   const buildable = (x, y) => g.terrainAt(x, y) !== Terrain.Water && (g.occupantAt(x, y) === Occupant.Empty || g.occupantAt(x, y) === Occupant.Rubble || (allowPit && (g.occupantAt(x, y) === Occupant.Pit || g.occupantAt(x, y) === Occupant.RockSmall)));   /* second pass only: a burning pit is not a wall and cannot be built on, but it is where the ring leaks */
@@ -91,7 +91,7 @@ function computeHoles(g, castle, allowPit = false) {
   for (let h0 = 0; h0 < st; h0++) for (let e = head[qa[h0]]; e !== -1; e = nxt[e]) if (cap[e] > 0 && !seen[to[e]]) { seen[to[e]] = 1; qa[st++] = to[e]; }
   const cells = [], at = new Set();
   if (flow < (allowPit ? 400 : 90)) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = id(x, y); if (open(x, y) && buildable(x, y) && !isCastle(x, y) && seen[2 * k] && !seen[2 * k + 1]) { cells.push({ x, y }); at.add(y * w + x); } }
-  if (cells.length === 0 && !allowPit) { const r = computeHoles(g, castle, true); if (r.cut.length && r.cells.length) { if (r.cut.some((c) => g.occupantAt(c.x, c.y) === Occupant.Pit || g.occupantAt(c.x, c.y) === Occupant.RockSmall)) r.pits = true; else r.noCut = true; return r; } }
+  if (cells.length === 0 && !allowPit) { const r = computeHoles(g, castle, true); if (r.cut.length && r.cells.length) { if (r.hit) r.pits = true; else r.noCut = true; return r; } }
   const noCut = cells.length === 0;   /* no wall can close it (a burning pit or a cannon is in the ring's line): the old finder's square, flagged */
   if (cells.length === 0) { const gap = oldGap(g, castle); if (gap) { cells.push({ x: gap.x, y: gap.y }); at.add(gap.y * w + gap.x); } }
   const cut = cells.map((c) => ({ x: c.x, y: c.y }));   /* the pure minimum cut: every one of these is needed */
@@ -105,8 +105,9 @@ function computeHoles(g, castle, allowPit = false) {
   const parent = new Map(cells.map((c) => [c, c])), find = (c) => { while (parent.get(c) !== c) c = parent.get(c); return c; };
   for (const a of cells) for (const b of cells) if (a !== b && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1) parent.set(find(a), find(b));
   // more than 8 squares needed: no carpet of markers, one marker at the best spot (the cut square nearest the castle)
-  if (cut.length > 8) { const best = [...cut].sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy))[0]; return { cells: [best], cut: [best], count: 1, many: true }; }
-  return { cells, cut, count: new Set(cells.map(find)).size, noCut };
+  const obstacle = (c) => g.occupantAt(c.x, c.y) === Occupant.Pit || g.occupantAt(c.x, c.y) === Occupant.RockSmall, hit = allowPit && cut.some(obstacle);
+  if (cut.length > 8) { const best = [...cut].sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy))[0]; return { cells: [best], cut: [best], cutAll: cut, count: 1, many: true, hit }; }
+  return { cells, cut, cutAll: cut, count: new Set(cells.map(find)).size, noCut, hit };
 }
 
 /** The one square the arrows point at: a square of a real hole (wallHoles), the nearest to the castle; closes = a wall there alone shuts the

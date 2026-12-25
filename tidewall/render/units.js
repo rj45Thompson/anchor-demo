@@ -738,20 +738,22 @@ export class Units {
     // InstancedMesh's shader per mesh AND material at its first draw, so a swap built the refused one when a piece first went red
     // (measured 11-13, as CANNONS began); two meshes are both drawn by the renderer's one warm-up draw (warmGhosts)
     const im = new THREE.InstancedMesh(geo, ok, 16); drawAllRoom(im, 0); im.renderOrder = 3; im.frustumCulled = false;
+    const gold = glowing(new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(0xffd23a), transparent: true, opacity: 0.9, depthWrite: false }));   // easy: the piece that shuts the ring turns gold
+    const imGold = new THREE.InstancedMesh(geo, gold, 16); drawAllRoom(imGold, 0); imGold.renderOrder = 3; imGold.frustumCulled = false;
     const imBad = new THREE.InstancedMesh(geo, bad, 16); drawAllRoom(imBad, 0); imBad.renderOrder = 3; imBad.frustumCulled = false;
     // UC-P1: the squares behind a refusal, outlined in red over everything (a square frame: a 4-sided ring turned to the grid)
     const frame = new THREE.RingGeometry(0.6, 0.72, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2);
     const outline = new THREE.InstancedMesh(frame, this.badOutline, 16); drawAllRoom(outline, 0); outline.renderOrder = 5; outline.frustumCulled = false;
     const castleRing = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.42, 40).rotateX(-Math.PI / 2), this.glowP[s]); castleRing.visible = false;
-    this.group.add(im, imBad, outline, castleRing);
-    return { im, imBad, ok, bad, outline, castleRing, shown: null, refused: null };
+    this.group.add(im, imGold, imBad, outline, castleRing);
+    return { im, imGold, imBad, ok, bad, outline, castleRing, shown: null, refused: null };
   }
   /** CONTROLS_SMOOTH_UC.md UC-C2: every player's ghost in view at matrix m for renderer.prepareLevel's draw. A ghost's legal and
    *  refused pieces and its refusal outline are InstancedMeshes made with the level, so three builds their shaders at their first draw
    *  (measured 11-13: built as CANNONS began after the first claim), and the castle ring showed first at the claim. updateGhosts lays
    *  them out again from the next frame; the returned undo hides them until it does. */
   warmGhosts(m) {
-    const meshes = (e) => [e.im, e.imBad, e.outline];
+    const meshes = (e) => [e.im, e.imGold, e.imBad, e.outline];
     for (const e of this.ghosts) { for (const im of meshes(e)) { im.setMatrixAt(0, m); drawAllRoom(im, 1); } e.castleRing.visible = true; }
     return () => { for (const e of this.ghosts) { for (const im of meshes(e)) drawAllRoom(im, 0); e.castleRing.visible = false; } };
   }
@@ -765,7 +767,7 @@ export class Units {
     const at = (c) => (m.grid.in(c.x, c.y) ? this.board.groundAt(c.x, c.y) : 0);   // a square off the board is drawn on the sea
     for (let s = 0; s < this.ghosts.length; s++) {
       const e = this.ghosts[s], p = m.player(s);
-      e.im.visible = false; e.imBad.visible = false; e.outline.visible = false; e.castleRing.visible = false; e.shown = null;
+      e.im.visible = false; e.imGold.visible = false; e.imBad.visible = false; e.outline.visible = false; e.castleRing.visible = false; e.shown = null;
       if (!p.connected || m.ended) continue;
       if (m.phase === Phase.Claim) {
         if (p.claimedCastle !== 0) continue;
@@ -782,7 +784,13 @@ export class Units {
       if (m.phase === Phase.Cannons && p.cannonsToPlace === 0) continue;
       const gh = ctl.ghostOf(s, terr);
       if (!gh.cells) continue;
-      const im = gh.legal ? e.im : e.imBad;   // the legal piece or the refused one (two meshes, makeGhost)
+      // easy: a legal piece that would shut the home ring turns gold (the help by level; normal and hard never mark the piece)
+      let closes = false;
+      if (gh.legal && m.phase === Phase.Repair && m.options && m.options.level === 0) {
+        const home = m.grid.castles.find((k) => k.id === p.claimedCastle), w = m.grid.width;
+        if (home && home.cells.some((k) => EnclosureRules.outside(m.grid)[k.y * w + k.x])) { const o = EnclosureRules.outside(m.grid, new Set(gh.cells.map((c) => c.y * w + c.x))); closes = !home.cells.some((k) => o[k.y * w + k.x]); }
+      }
+      const im = gh.legal ? (closes ? e.imGold : e.im) : e.imBad;   // the legal piece, the one that closes the ring (easy) or the refused one (three meshes, makeGhost)
       const hover = 0.12 + Math.sin(seconds * 5 + s) * 0.05, low = m.phase === Phase.Cannons ? 0.45 : 1;
       // EVERY square of the piece, on the board or not (until 11-09 squares off the board were skipped, so a piece hanging off the
       // edge showed as a shorter red piece with nothing to say why: UC-P1)
@@ -799,7 +807,7 @@ export class Units {
       drawAllRoom(e.outline, n);
       const refused = e.refused && seconds - e.refused.t < REFUSED_SECONDS ? e.refused : null;
       e.shown = { cells: gh.cells.map((c) => [c.x, c.y]), legal: gh.legal, kind: gh.kind, result: gh.result, bad: gh.bad.map((c) => [c.x, c.y]),
-                  text: HudViewModel.ghostWords(gh, m.grid), refused, at: new THREE.Vector3(cx / k, top + 0.25, cz / k) };
+                  text: this.quietWords ? '' : HudViewModel.ghostWords(gh, m.grid), refused: this.quietWords ? null : refused, at: new THREE.Vector3(cx / k, top + 0.25, cz / k) };
     }
   }
   /** The ghosts' notes for the HUD (UC-P1): the reason at a red ghost, and a refusal's reason flashed there. */

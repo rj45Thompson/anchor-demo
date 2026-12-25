@@ -271,6 +271,17 @@ export class MatchController {
     }
   }
 
+  /** After a ring closes the piece must not rest red on a wall: it goes to the nearest legal square from where it is (no jump to a far place). */
+  restPiece(s) {
+    const m = this.model; if (m.phase !== Phase.Repair || this._bots[s] !== null) return;
+    const at = this.cursor(s), shape = m.heldShapeId(s); let best = null, far = Infinity;
+    for (let y = 0; y < m.grid.height; y++) for (let x = 0; x < m.grid.width; x++) {
+      const d = (x - at.x) * (x - at.x) + (y - at.y) * (y - at.y);
+      if (d < far && m.wallVerdict(s, shape, this._turns[s], new Cell(x, y)).result === PlacementResult.Ok) { best = new Cell(x, y); far = d; }
+    }
+    if (best !== null) { this._qx[s] = best.x * 65536 + 32768; this._qy[s] = best.y * 65536 + 32768; this._pqx[s] = this._qx[s]; this._pqy[s] = this._qy[s]; this.offers[s]++; }
+  }
+
   /** POLISH_UC.md UC-PL34 step 1: as REPAIR begins, a person's cursor goes to the nearest square where their piece fits, so the first
    *  ghost they see is not a red refusal on their own castle. */
   _offerPieceSquares(phaseBefore) {

@@ -91,10 +91,17 @@ export class CoachArrow {
     if (!target) { el.hidden = true; return; }
     if (target.say !== this.text) { this.text = target.say; this.say.textContent = target.say; }
     el.hidden = false;
-    const W = window.innerWidth, H = window.innerHeight, half = Math.max(80, el.offsetWidth / 2 + 6), x = Math.min(W - half, Math.max(half, target.x)), y = Math.min(H - 60, Math.max(90, target.y));
+    const W = window.innerWidth, H = window.innerHeight, half = Math.max(80, el.offsetWidth / 2 + 6), x = Math.min(W - half, Math.max(half, target.x)), y = Math.min(H - 60, Math.max(target.above ? 90 : 20, target.y));
     // under the top banners the arrow stands BELOW the target and points up, so its words never cover "CHOOSE YOUR HOME CASTLE"
-    const below = y < 260;
-    if (below !== this.below) { this.below = below; el.classList.toggle('below', below); this.arrow.textContent = below ? '▲' : '▼'; }
+    // a gap near the top of the screen (under the hint strip): the plate goes BESIDE the arrow, on the side away from the screen's middle
+    if (target.side) {
+      const left = target.x > W / 2, cls = left ? 'side left' : 'side right';
+      if (this.cls !== cls) { this.cls = cls; el.className = 'coach ' + cls; this.arrow.textContent = left ? '\u25B6' : '\u25C0'; this.below = null; }
+      el.style.left = Math.round(target.x + (left ? -1 : 1) * ((target.halfW || 10) + 2)) + 'px'; el.style.top = Math.round(Math.min(H - 60, Math.max(20, (target.cy ?? target.y) + (target.above === false ? 40 : -4)))) + 'px'; el.hidden = false; return;
+    }
+    if (this.cls) { this.cls = null; el.className = 'coach'; this.below = null; }
+    const below = target.above === undefined ? y < 260 : !target.above;
+    if (below !== this.below) { this.below = below; el.classList.toggle('below', below); this.arrow.textContent = below ? '\u25B2' : '\u25BC'; }
     el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(below ? y + 62 : y) + 'px';
     el.hidden = false;
   }

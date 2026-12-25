@@ -251,6 +251,17 @@ export class Hud {
     this.bossShown = { health: b.health, max: b.maxHealth };
   }
 
+  /** The wall counter under the top bar while REPAIR: how many holes the ring still has, or WALL CLOSED (a flash for a second after it shuts). */
+  drawWallChip(hud, m, W, u, barH) {
+    if (hud.holes < 0 || m.phase !== Phase.Repair) return;
+    const closed = hud.holes === 0, since = Number(m.tick - hud.closedTick), flash = closed && since >= 0 && since < 30 ? 1 - since / 30 : 0;
+    const label = closed ? 'WALL CLOSED' : hud.holes + (hud.holes === 1 ? ' HOLE' : ' HOLES'), fs = Math.max(13, u * 1.8);
+    this.ctx.font = '800 ' + fs + 'px system-ui, sans-serif';
+    const tw = this.ctx.measureText(label).width + fs * 1.6, x = 8, y = barH * 1.15, hh = fs * 1.9;
+    this.panel(x, y, tw, hh, 10, closed ? 'rgba(30,90,40,0.88)' : 'rgba(20,50,95,0.88)', flash > 0 ? 'rgba(255,240,150,' + (0.5 + 0.5 * flash) + ')' : (closed ? '#7be08b' : '#7ab8ff'));
+    this.text(label, x + tw / 2, y + hh / 2, fs, '#fff', 'center');
+  }
+
   drawMatch(view, seconds, banner) {
     this.bossShown = null;
     const hud = view.hud, m = view.match, W = this.cssW, H = this.cssH, ctl = view.controllers[0];
@@ -260,6 +271,7 @@ export class Hud {
     const g = this.ctx.createLinearGradient(0, 0, 0, barH * 1.4); g.addColorStop(0, 'rgba(36,20,8,0.7)'); g.addColorStop(1, 'rgba(36,20,8,0)');
     this.ctx.fillStyle = g; this.ctx.fillRect(0, 0, W, barH * 1.4);
     this.drawBossBar(m, L);                                   // UC-B1: under the top bar while a boss is afloat
+    this.drawWallChip(hud, m, W, u, barH);                   // "2 HOLES" / "WALL CLOSED" while building
     const fs = Math.max(14, u * 2.1);
     const narrow = W < 640;                                   // a phone held upright: the short form, so nothing runs into the phase chip
     // the round and level: the longest form that ends before the phase chip (at 150 % text the island's name ran under it, 11-10)
@@ -292,7 +304,7 @@ export class Hud {
     }
     // the banner: big for a moment after it changes
     const since = Number(m.tick - hud.bannerTick);
-    if (banner && hud.banner && since >= 0 && since < hud.bannerTicks) {
+    if (banner && hud.banner && !(m.phase === Phase.Repair && hud.holes > 0) && since >= 0 && since < hud.bannerTicks) {
       const k = since / hud.bannerTicks, a = Math.min(1, k * 8, (1 - k) * 5), pop = 1 + 0.25 * Math.max(0, 1 - k * 10);
       this.ctx.globalAlpha = a;
       // POLISH_UC.md UC-PL5: a ribbon in the top third, so the castle stays in sight under it

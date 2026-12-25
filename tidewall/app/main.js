@@ -718,10 +718,18 @@ class Game {
     // UC-PL35: a ring that is already closed is not asked for again, by the strip or the arrow
     const closed = hinting && phaseName === 'Repair' && this.model.phase === core.Phase.Repair
       && core.EnclosureRules.enclosedCastleIds(this.model.grid).includes(this.model.player(0).claimedCastle);
-    this.hint.set(hinting && !afoot && !said ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
+    const holeOpen = !!(this.wallLook && this.wallLook.open && this.model.phase === core.Phase.Repair);   /* a hole is open: only the counter and the plate at the hole */
+    { /* the leak's sounds: a trickle again every 1.3 s while a hole is open in REPAIR; the stone thud and the sting when it closes */
+      const hh = this.controller.hud.holes, rep = this.model.phase === core.Phase.Repair;
+      if (rep && hh > 0 && seconds - (this._trickleAt ?? -9) > 1.3) { this._trickleAt = seconds; softly('leak sound', () => this.sound.play('leakTrickle', this.ticks)); }
+      if (rep && hh === 0 && this._holesBefore > 0) softly('leak closed sound', () => { this.sound.play('leakClosed', this.ticks); this.sound.play('leakSting', this.ticks); });
+      if (rep && hh === 0 && this._holesBefore > 0) this.controller.restPiece(this.mouseSlot);   /* closed: the piece leaves the wall it was on (no red piece, no red label) */
+      this._holesBefore = rep ? hh : -1; }
+    if (this.renderer.units) this.renderer.units.quietWords = holeOpen || (this.model.phase === core.Phase.Repair && this.controller.hud.holes === 0);   /* no "already a wall" label next to the plate at the hole */
+    this.hint.set(hinting && !afoot && !said && !holeOpen ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
     this.hintCheck();                                                       // every drawn frame: the strip must belong to the phase on screen
-    this.coach.set(hinting && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
-    if (playing && !hinting && !warming) this.openWallHint(seconds, inPlay);
+    this.coach.set(hinting && !holeOpen && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
+    if (playing && (!hinting || holeOpen) && !warming) this.openWallHint(seconds, inPlay);
     if (playing && !warming && inPlay) this.ashoreHint();
     this.salvageSay(seconds, playing && !warming && inPlay);
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
@@ -837,12 +845,14 @@ class Game {
     if (!this.wallLook || seconds - this.wallLook.at > 0.2 || seconds < this.wallLook.at) {
       const me = m.player(slot), home = m.grid.castles.find((k) => k.id === me.claimedCastle);
       this.wallLook = { at: seconds, open: !!home && me.heroAt === null && m.playersWithoutACastle().includes(slot), gap: null };
-      if (this.wallLook.open) this.wallLook.gap = core.findWallGap(m.grid, home) || { x: home.cells[0].x, y: home.cells[0].y, closes: false };
+      if (this.wallLook.open) this.wallLook.gap = core.holeSpot(m.grid, home) || core.findWallGap(m.grid, home) || { x: home.cells[0].x, y: home.cells[0].y, closes: false };
     }
     if (!this.wallLook.open) return;
-    this.hint.set('Repair', this.controls.showsTouch, false, (a) => this.keyBindings.label(0, a), [{ id: 'ring', say: 'Your wall is open: close it or lose the round', done: false }]);
-    const g = this.wallLook.gap, p = this.renderer.screenOfCell(g.x, g.y);
-    this.coach.set({ x: p.x, y: p.y - 18, say: g.closes ? 'Close the wall here' : 'Build the wall here' });
+    this.hint.set(null, false, true, () => '');   /* the strip stays away while a hole is open: the plate at the hole says it */
+    const g = this.wallLook.gap, p = this.renderer.screenOfCell(g.x, g.y), pe = this.renderer.screenOfCell(g.x + 1, g.y), ps = this.renderer.screenOfCell(g.x, g.y + 1), halfW = Math.abs(pe.x - p.x) / 2, halfH = Math.abs(ps.y - p.y) / 2;
+    // the plate goes on the side of the arrow AWAY from the castle (and so away from the player's own panel and piece)
+    const home = m.grid.castles.find((k) => k.id === m.player(slot).claimedCastle), hc = home ? this.renderer.screenOfCell(home.cells[0].x, home.cells[0].y) : null;
+    this.coach.set({ x: p.x, y: p.y - halfH - 2, say: g.closes ? 'Close it here' : 'Build here', above: hc ? hc.y >= p.y : undefined, side: p.y < 250, halfW, cy: p.y });
   }
 
   /** The test of the hint strip: while it is shown its first line must be one of the present phase's own lines (window.__hintBad counts every frame it is not). */
@@ -915,8 +925,8 @@ class Game {
       }
       case 'piece': case 'ring': {                                   // UC-PL15 step 4: the arrow stands on the gap in the ring (the castle when none is found)
         if (!home) return null;
-        const gap = core.findWallGap(grid, home);
-        return gap ? at(gap, gap.closes ? 'Close the ring here' : 'Build the wall here') : at(mid(home.cells), 'Close the ring with pieces');
+        const gap = core.holeSpot(grid, home) || core.findWallGap(grid, home);
+        return gap ? at(gap, gap.closes ? 'Close it here' : 'Build here') : at(mid(home.cells), 'Close the ring with pieces');
       }
       default: return null;
     }

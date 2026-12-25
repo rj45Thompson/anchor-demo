@@ -769,13 +769,19 @@ export class Board {
 
   drawTerritory(dt) {
     const t = this.territory, w = this.w, g = this.grid, d = this.fillData, f = this.flashData;
-    let flashing = false, changed = false, scorching = false;
+    let flashing = false, changed = false, scorching = false, leaking = false;
+    const lk = this.leak || null;
     const put = (k, v) => { if (d[k] !== v) { d[k] = v; changed = true; } };   // the fill is uploaded only when a byte of it changed
     for (let y = 0; y < this.h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x, r = t ? t.regionAt(x, y) : 0, owner = r > 0 ? t.mainOwner(r) : -1;
       if (owner >= 0 && this.occAt(x, y) !== Occupant.Wall) {
         const c = this.colourOf(owner);
         put(i * 4, c.r * 255 | 0); put(i * 4 + 1, c.g * 255 | 0); put(i * 4 + 2, c.b * 255 | 0); put(i * 4 + 3, 44);                      // P07: a light wash, the lawn shows through (at 150 the yard read as a pool)
+      } else if (lk && lk.cells.has(i)) {                                                                        // ground the outside still reaches near a home ring: water flowing in from the hole
+        const d = lk.dist.get(i) ?? 12, edge = lk.edge.has(i), flow = 0.5 + 0.5 * Math.sin(this.now * 4.5 - d * 0.85 + y * 0.15);   // ripples run from the hole toward the castle
+        const near = Math.max(0, 1 - d / 14);
+        put(i * 4, edge ? 5 : 12); put(i * 4 + 1, edge ? 38 : 78 + 50 * flow | 0); put(i * 4 + 2, edge ? 120 : 225); put(i * 4 + 3, Math.round(edge ? 185 : 130 + 55 * near + 60 * flow * (0.4 + near)));
+        leaking = true;
       } else put(i * 4 + 3, 0);
       // the capture sweep: a bright front as it passes, then a glow that fades over FLASH_SECONDS
       const e = this.now - this.flashAt[i];
@@ -786,15 +792,49 @@ export class Board {
       f[i * 4 + 1] = Math.round(255 * this.scorch[i]);
     }
     if (changed || !this._filled) { this.fillTex.needsUpdate = true; this._filled = true; }
+    this._leaking = leaking;
     this.scorchClock = (this.scorchClock ?? 0) + dt;
     const scorchDue = (scorching || this._wasScorching) && this.scorchClock >= SCORCH_UPLOAD;   // a fading scorch: 10 uploads a second
     if (flashing || this._wasFlashing || scorchDue) { this.flashTex.needsUpdate = true; this.scorchClock = 0; this._wasScorching = scorching; }
     this._wasFlashing = flashing;
   }
 
+  /** The leak view for the display: { cells: Set of square indexes the outside reaches near a home ring, holes: Set of the hole squares, pulse: bool } or null. */
+  setLeak(info) {
+    this.leak = info;
+    const cells = info && info.pulse ? info.holeList : [];                                 // the squares to stand a gold marker on
+    const key = cells.map((c) => c.x + ',' + c.y).join(';');
+    if (key === this._holeKey) return;
+    this._holeKey = key; this.holeCells = cells;
+    if (this.holeDrops) for (const d of this.holeDrops) d.visible = false;   /* the leak stops at once when the hole is closed */
+    if (!this.holeMarks) {
+      this.holeMarks = [];
+      const box = new THREE.BoxGeometry(0.94, 0.42, 0.94).translate(0, 0.21, 0), edges = new THREE.EdgesGeometry(box);
+      for (let k = 0; k < 40; k++) {
+        const fill = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xffc933, transparent: true, opacity: 0.35, depthWrite: false }));
+        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xfff0a0 }));
+        fill.renderOrder = 4; line.renderOrder = 5; fill.visible = line.visible = false; fill.frustumCulled = line.frustumCulled = false;
+        this.group.add(fill, line); this.holeMarks.push({ fill, line });
+      }
+    }
+    if (!this.holeDrops) { this.holeDrops = []; const geo = new THREE.SphereGeometry(0.09, 8, 6), mat = new THREE.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0.95, depthWrite: false });
+      for (let k = 0; k < 36; k++) { const d = new THREE.Mesh(geo, mat); d.visible = false; d.renderOrder = 6; d.frustumCulled = false; this.group.add(d); this.holeDrops.push(d); } }
+    this.holeMarks.forEach((m, k) => { const c = cells[k]; m.fill.visible = m.line.visible = !!c; if (c) { m.fill.material.opacity = c.extra ? 0.14 : 0.35; m.line.material.color.setHex(c.extra ? 0xb8a860 : 0xfff0a0); const y = this.groundAt(c.x, c.y); m.fill.position.set(c.x + 0.5, y, c.y + 0.5); m.line.position.copy(m.fill.position); } });
+  }
+  /** Pulse the standing gold hole squares (called each frame). */
+  pulseHoles(seconds) {
+    if (!this.holeMarks || !this.holeCells || this.holeCells.length === 0) return;
+    const w = 0.5 + 0.5 * Math.sin(seconds * 6), sy = 0.8 + 0.5 * w;
+    /* the leak itself: three drops run from the outside through the hole to the castle side, only while the hole is open */
+    if (this.holeDrops) { let n = 0; for (const c of this.holeCells) { if (c.extra || n + 3 > this.holeDrops.length) continue;
+      for (let j = 0; j < 3; j++) { const d = this.holeDrops[n++], t = (seconds * 0.8 + j / 3) % 1, X = c.ox + (c.ix - c.ox) * t + 0.5, Z = c.oy + (c.iy - c.oy) * t + 0.5; d.visible = true; d.position.set(X, this.groundAt(Math.floor(X), Math.floor(Z)) + 0.28 + 0.1 * Math.sin(t * 6.28), Z); d.scale.setScalar(0.7 + 0.5 * Math.sin(t * 3.14)); } }
+      for (; n < this.holeDrops.length; n++) this.holeDrops[n].visible = false; }
+    for (let k = 0; k < this.holeCells.length && k < this.holeMarks.length; k++) { const m = this.holeMarks[k]; m.fill.scale.set(1, sy, 1); m.line.scale.set(1, sy, 1); if (!this.holeCells[k].extra) m.fill.material.opacity = 0.4 + 0.6 * w; }
+  }
+
   update(dt, seconds, repairK) {
     this.look.uTime.value = seconds;
-    this.now = seconds;
+    this.now = seconds; this.pulseHoles(seconds);
     this.look.uGrid.value = repairK;
     this.sync(dt);
   }

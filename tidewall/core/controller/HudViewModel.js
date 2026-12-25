@@ -10,6 +10,7 @@ import { Terrain, Occupant } from '../grid.js';
 import { PlacementResult } from '../rules/PlacementRules.js';
 import { Phase, ShipKind } from '../match/Entities.js';
 import { MatchModel } from '../match/MatchModel.js';
+import { wallHoles } from '../rules/WallGap.js';
 import {
   PhaseChanged, ShoreFightStarted, LevelStarted, LastPieceGrace, FateAsked, FateChosen, CastleRuined, CastleRestored, FinalBonus, PlayerFell,
   LifeLost, PlacementRejected, CommandRejected, WallsPlaced, RejectReason, ShipSpawned, SerpentRose, ShipRecruited,
@@ -39,6 +40,7 @@ export class HudViewModel {
     this.round = 1; this.lives = 0; this.teamScore = 0; this.secondsLeft = 0; this.secondsTotal = 0; this.level = 1;
     this.wave = 0; this.waves = 0; this.continues = 0;
     this.islandNo = 1; this.islandWords = '';
+    this.holes = -1; this.holesTick = -1; this.closedTick = -1000;   // the wall counter: -1 not shown, 0 closed, n holes (slot 0's home ring, while REPAIR)
     this.mapName = ''; this.subtitle = '';   // the level's name under the round line; the banner's second line
     this.challenge = false; this.grace = false;
     /** The full rules' dreadnought is afloat (alive), and its health now and at full: the boss bar. */
@@ -122,6 +124,12 @@ export class HudViewModel {
     for (const s of m.ships)
       if (s.alive && s.kind === ShipKind.Dreadnought) { this.bossAfloat = true; this.bossHealth = s.health; this.bossMaxHealth = s.maxHealth; }
     this.secondsLeft = Math.trunc((m.phaseTicksLeft + T - 1) / T);
+    if (m.tick - this.holesTick >= 6 || m.tick < this.holesTick) {          // five looks a second: the ring is read off the walls
+      this.holesTick = m.tick; const p0 = m.player(0), home = p0 && p0.connected && m.phase === Phase.Repair ? m.grid.castles.find((k) => k.id === p0.claimedCastle) : null;
+      const n = home ? wallHoles(m.grid, home).count : -1;
+      if (this.holes > 0 && n === 0) this.closedTick = m.tick;
+      this.holes = n;
+    }
     for (let s = 0; s < this.players.length; s++) {
       const h = this.players[s];
       h.present = s < m.playerCount;
