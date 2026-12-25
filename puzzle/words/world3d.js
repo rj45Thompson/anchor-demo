@@ -6,7 +6,7 @@ import { T, createStage, roundedBox, faceTex, fighter, poseFighter, upgradeFight
 const PALC = [0xff7a8a, 0x5fd8a8, 0x66b6ff, 0xffd166];
 export function createWorld(canvas) {
   const st = createStage(canvas), { ren, scene, cam } = st; ren.autoClear = false; scene.traverse(o => { if (o.isLight) o.castShadow = false; });   // the sky world needs no shadows here (they cost start-up time on slow phones)
-  const toyBg = new URLSearchParams(location.search).get('bg') === 'old' ? null : createToyWorld(T, scene, { kind: 'hillside' });   // the toy hillside behind everything; ?bg=old brings the painted sky back
+  const toyBg = new URLSearchParams(location.search).get('bg') === 'old' ? null : createToyWorld(T, scene, { kind: 'hillside', renderer: ren });   // the toy hillside behind everything; ?bg=old brings the painted sky back
   const faceMats = [faceTex(false), faceTex(true)].map(t => new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
   let W = 1, H = 1, stage = 0, fighters = [], tiles = [], wheel = null, geoKey = '';
   // second pass: the toys, in a pixel-for-pixel orthographic view (y down, like the 2D canvas) so touch positions match
