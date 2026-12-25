@@ -519,7 +519,7 @@ function buildShopInterior(group, A, GOODS, mk) {
     const t = priceTag('$' + GOODS[id].price); t.position.set(x, 1.16, 0.34); group.add(t); group.userData.goods.push({id, m, t, x, k: 1, glow, price: GOODS[id].price, gear: GOODS[id].gear});
   }
   // Mick: a middle-aged shopkeeper (the coach's build) in an apron and a flat cap with a towel on his shoulder, behind the counter, facing the street, really idling (the game's own idle animation)
-  const mick = new T.Group(); group.add(mick); group.userData.mick = mick; mick.position.set(A.keeper ?? 8, 0, -0.5); { const step = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.1), new T.MeshBasicMaterial({visible: false})); step.position.set(A.keeper ?? 8, 0, -0.5); group.add(step); group.userData.mickStep = step;
+  const mick = new T.Group(); group.add(mick); group.userData.mick = mick; mick.position.set(A.keeper ?? 8, 0, -0.3); { const step = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.1), new T.MeshBasicMaterial({visible: false})); step.position.set(A.keeper ?? 8, 0, -0.3); group.add(step); group.userData.mickStep = step;
     const lamps = [];
     for (let i = 0; i < 3; i++) {   // three hanging lamps over the counter: warm amber, each with its own light and a glow cone
       const ml = new T.Group(); const pl = new T.PointLight(0xffa850, 0.55, 7, 1.3); pl.position.set(0, 2.5, 0.7); ml.add(pl);
@@ -574,7 +574,7 @@ function shopUpdate(group, g, dt, time) {
       a.poseMod = (P) => { bendBone(P, 'Spine', 0.03 + br * 0.025, sway * 0.02, 0, 1); bendBone(P, 'Spine2', br * 0.02, 0, 0, 1); bendBone(P, 'Head', 0.05 + nod, hy, sway * 0.03, 1); bendBone(P, 'Neck', 0, hy * 0.4, 0, 1); }; }
     a.update(dt);
     { const B = a.bones, mp = st.mick.position, mx = mp.x; st.mickP.root.updateMatrixWorld(true);   // both hands lie on the counter, one each side of him
-      if (B.LeftArm && B.LeftForeArm && B.LeftHand && B.RightArm && B.RightForeArm && B.RightHand) { ikArm(B.LeftArm, B.LeftForeArm, B.LeftHand, new T.Vector3(mx + 0.25, 1.07, 0.08), new T.Vector3(0.8, -0.5, -0.5)); ikArm(B.RightArm, B.RightForeArm, B.RightHand, new T.Vector3(mx - 0.25, 1.07, 0.08), new T.Vector3(-0.8, -0.5, -0.5)); } }
+      if (B.LeftArm && B.LeftForeArm && B.LeftHand && B.RightArm && B.RightForeArm && B.RightHand) { ikArm(B.LeftArm, B.LeftForeArm, B.LeftHand, new T.Vector3(mx + 0.25, 1.05, 0.06), new T.Vector3(0.8, -0.5, -0.5)); ikArm(B.RightArm, B.RightForeArm, B.RightHand, new T.Vector3(mx - 0.25, 1.05, 0.06), new T.Vector3(-0.8, -0.5, -0.5)); } }
     st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.06; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = Math.sin(time * 1.8) * 0.007; }
 }
 // A DOOR to the next street: set into the wall in a dark frame, a rusty dented steel shutter with stickers and rain running down it (the neighbours' light on it), a lit stairway behind it in the next street's own colour
