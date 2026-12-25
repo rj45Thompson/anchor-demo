@@ -129,7 +129,7 @@
   }
   // opts.rise (1 = the old speed) and opts.lvEvery (ticks between speed-ups) let a first match be gentler
   function newGame(n, seed, opts) { const g = { players: [], tick: 0, winner: -1, over: false }, o = opts || {};
-    for (let i = 0; i < n; i++) { const q = newPlayer((seed || 1) * 7919 + (o.mirror ? 0 : i * 104729), i); if (o.rise) q.rise = o.rise; if (o.lvEvery) q.lvEvery = o.lvEvery; if (i === 0 && o.rows) { for (let r = 6; r < o.rows; r++) fillRow(q, r, 1); for (let r = o.rows; r <= 5; r++) for (let c = 0; c < COLS; c++) q.grid[r][c] = null; } g.players.push(q); }
+    for (let i = 0; i < n; i++) { const q = newPlayer((seed || 1) * 7919 + (o.mirror ? 0 : i * 104729), i); if (o.rise) q.rise = o.rise; if (o.rr && i >= 1) q.rise = (q.rise || 1) * o.rr;  /* rr: the rival's stack climbs this many times faster (the gentle first rivals) */ if (o.lvEvery) q.lvEvery = o.lvEvery; if (i === 0 && o.rows) { for (let r = 6; r < o.rows; r++) fillRow(q, r, 1); for (let r = o.rows; r <= 5; r++) for (let c = 0; c < COLS; c++) q.grid[r][c] = null; } g.players.push(q); }
     if (o.rain) g.rain = o.rain; if (o.rainH) g.rainH = o.rainH; return g; }
   function target(g, i) { const n = g.players.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (g.players[j].alive) return j; } return -1; }
   function step(g) {
@@ -166,9 +166,9 @@
   // The rival ladder (one rule or speed each; fighter and stage are existing art). rise = how fast both stacks climb (kept low: a harder rung is a smarter rival and more rocks, not a faster stack), lv = the rival's skill (fractions allowed),
   // rows = the player's starting height, rain = ticks between rock rows that fall on the player, rainH = how many rows each time.
   const LADDER = [
-    { name: 'KIT', fighter: 1, stage: 0, lv: 1, rise: .32, lvEvery: 2400, rain: 2800, note: 'a gentle warm-up' },
-    { name: 'BRUNO', fighter: 2, stage: 1, lv: 1.7, rise: .42, lvEvery: 2400, rain: 1500, note: 'rocks fall now and then' },
-    { name: 'HOP', fighter: 3, stage: 2, lv: 2.4, rise: .32, lvEvery: 2400, rain: 1450, rows: 7, note: 'you start with a taller stack' },
+    { name: 'KIT', fighter: 1, stage: 0, lv: 1, rise: .32, rr: 3.2, lvEvery: 2400, rain: 2800, note: 'a gentle warm-up' },
+    { name: 'BRUNO', fighter: 2, stage: 1, lv: 1.7, rise: .42, rr: 2.2, lvEvery: 2400, rain: 1500, note: 'rocks fall now and then' },
+    { name: 'HOP', fighter: 3, stage: 2, lv: 2.4, rise: .32, rr: 1.6, lvEvery: 2400, rain: 1450, rows: 7, note: 'you start with a taller stack' },
     { name: 'EMBER', fighter: 1, stage: 3, lv: 3, rise: .30, lvEvery: 2400, rain: 1300, rows: 7, note: 'smarter, and more rocks' },
     { name: 'HONEY', fighter: 2, stage: 0, lv: 3.8, rise: .30, lvEvery: 2400, rain: 1050, rows: 8, note: 'rocks fall more often' },
     { name: 'DEW', fighter: 3, stage: 1, lv: 4, rise: .16, lvEvery: 3000, rain: 740, note: 'slow and steady, rocks all the time' },
