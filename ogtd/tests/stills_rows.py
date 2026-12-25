@@ -13,8 +13,8 @@ for W,H,fmt in ((390,844,'upright'),(915,412,'landscape')):
         t=pg.evaluate("__ogtd.tapTargets()")
         cells=[c for c in t['cells'] if c['hit'] and 140<c['y']<t['h']-150]
         chosen=[]
-        for c in cells:                                   # spread out: never next to a tower already chosen
-            if all(abs(c['cx']-d['cx'])>1 or abs(c['cy']-d['cy'])>1 for d in chosen): chosen.append(c)
+        for c in sorted(cells,key=lambda c:((c['cx']*7+c['cy']*13)%11,c['cy'])):       # spread over the field, at least 3 squares between towers
+            if all(max(abs(c['cx']-d['cx']),abs(c['cy']-d['cy']))>=3 for d in chosen): chosen.append(c)
         pg.evaluate("(()=>{__ogtd.view.hintSpot=null})()")
         for typ,c in zip(LINEUP,chosen):
             ok=pg.evaluate(f"(()=>{{const S=__ogtd.S,g=__ogtd.g;try{{const t=S.makeTower(g,{typ!r},{c['cx']},{c['cy']});if(t){{t.busy=0;g.towers.push(t)}}return !!t}}catch(e){{return String(e)}}}})()")
