@@ -64,7 +64,7 @@ def jam(page):
     check(True, "and the gunner swears it is jammed (one of several lines)")
     try: page.wait_for_function('__dday.voice.stats.played.includes("jam")', timeout=20000)
     except Exception: pass
-    check(page.evaluate('__dday.voice.stats.played.includes("jam")'), 'with a crewman from the 1944 film shouting on the headset under it')
+    check(page.evaluate('__dday.voice.stats.played.includes("jam")'), 'with a crewman from the 1944 film shouting on the headset under it ' + page.evaluate('JSON.stringify({audio: __dday.voice.state, loaded: __dday.voice.loaded(), of: __dday.voice.clips.length, dropped: __dday.voice.stats.dropped, played: __dday.voice.stats.played.slice(-4), fps: Math.round(__dday.S.fps)})'))
     page.wait_for_function('(v => v.readyState >= 2 && !v.paused && v.currentTime > 1)(document.querySelector("#jam video"))', timeout=15000)
     check(True, 'with the film of a gunner on the malfunction range running')
     page.screenshot(path=str(OUT / '04b-jammed.png'))
