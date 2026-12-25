@@ -3,7 +3,7 @@ import {seenFilm, markFilm} from './seen.js';
 let justSeen = -1e9;
 export const filmed = () => performance.now() - justSeen < 3000;   // the newsreel has just ended
 const SRC = new URL('../video/raid-cut.mp4', import.meta.url).href;
-const VOL = {quiet: 0.4, normal: 0.7, loud: 1};
+const VOL = {quiet: 0.16, normal: 0.28, loud: 0.4};   // as loud as the turret it leads into: -27.6 (js/sound.js, HOUSE)
 // a 10 s cut of the film (flak over the clouds, the gunner, his gun, a bomber going down); a tap on it goes straight into the turret
 const CUT = {from: 0, to: 10.2};
 
