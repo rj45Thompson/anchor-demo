@@ -33,6 +33,7 @@ import {makeMount, makeRounds} from './guns.js';
 import {makeCine} from './cine.js';
 import {makeRestart} from './restart.js';
 
+performance.mark('dday code and parts in');
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
 // ?perf=nolog,noaa,ts (measuring only): no logarithmic depth, no MSAA, GPU timestamps in renderer.info
@@ -43,7 +44,7 @@ const renderer = new THREE.WebGPURenderer({canvas, antialias: !PERFS.has('noaa')
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
-await renderer.init();
+await renderer.init(); performance.mark('dday renderer started');
 window.__renderer = renderer;   // the tests watch what it builds, from the warm-up on
 
 const scene = new THREE.Scene();
@@ -53,7 +54,8 @@ const world = makeWorld(scene);
 const storm = makeStorm(scene, camera);
 scene.environment = skyEnvironment(renderer);
 scene.environmentIntensity = 0.75;
-await loadModels();
+performance.mark('dday world built');
+await loadModels(); performance.mark('dday aeroplanes in');
 const skin = skinMaterial();
 const own = makeOwnShip(skin);
 scene.add(own);
@@ -74,6 +76,7 @@ const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 // the baked smoke, sparks and fireballs; without them the game still flies, on its own sprites, and says so
 const fx = await loadFx(THREE, scene, ['fire', 'impact']).catch((e) => { console.error('D-Day: the effects did not load', e); return null; });
+performance.mark('dday effects in');
 const sight = makeSight(camera);
 const lampBtn = $('#lamp'), lampSay = () => { lampBtn.textContent = 'Gunsight lamp: ' + lampName(); };
 lampBtn.onclick = () => { turnLamp(); lampSay(); lampBtn.blur(); };
@@ -738,7 +741,7 @@ async function warmUp() {
   const t0 = performance.now(), mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
   const fake = {enemies: [mk(-1, 'bf109'), mk(-2, 'fw190')], squad: battle.squad, phase: 'run', t: 0};
   combat.update(fake, 0);
-  await cine.ready;
+  await cine.ready; performance.mark('dday gunner figure in');
   for (const id of ORDER) { masked(id, {az: 0, el: 0}); await nap(4); }   // the cut-out's lists
   const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite), glows = tops.filter((o) => o.isSprite);
   for (const part of slices(solid, 12)) { warmDraw(part); await nap(4); }
@@ -761,7 +764,8 @@ async function warmUp() {
     window.__warmDone = true; window.__warmAll = Math.round(performance.now() - t0);
   })();
 }
-await warmUp();
+performance.mark('dday game built');
+await warmUp(); performance.mark('dday ready');
 document.body.classList.remove('booting');
 toTitle();
 window.__dday = {masked, maskedSlow, restart, drs, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
