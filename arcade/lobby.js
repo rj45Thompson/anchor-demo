@@ -4,6 +4,7 @@
 // It draws inside the game's renderer and scene (void-titan/view.js) through view.showcase.setHook.
 //   keys: WASD / arrows walk (a phone has a thumb stick), E play or wave, F invite the nearest player, Y join an invite, Q search, Esc menu
 import {ROSTER, MAX_HEROES} from '../void-titan/sim.js';
+import {isChar, charOf, loadChar, packFace, unpackFace, FALLBACK} from './chars.js';
 import {SHARD_CAP, STREET} from '../void-titan/server/lobby.js';
 import {save, fastestStore} from '../void-titan/save.js';   // the player's name and the fastest-kill board live in the save
 import {fastestToday} from '../void-titan/records.js';
@@ -100,15 +101,16 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (x1 > innerWidth - FIT_EDGE) { if (pull < 1) pull = Math.min(1, pull + 0.14); else if (g.scale.x > FIT_MIN) g.scale.setScalar(Math.max(FIT_MIN, g.scale.x - 0.05)); }
     else if (x1 < innerWidth - 70 && pull > 0) pull = Math.max(0, pull - 0.05);
   }
+  const wire = (c) => isChar(c) ? FALLBACK : c;   // the server and pages from before 12-24 know Void Titan's numbers only (chars.js packFace carries the rest)
   function dress(a, c) {
     if (a.heroCh === c) return; a.heroCh = c; const want = c;
-    V.showcaseHero(c).then((h) => {
+    (isChar(c) ? loadChar(V, c) : V.showcaseHero(c)).then((h) => {   // chars.js: the lobby's own characters
       if (!avs.has(a.id) || a.heroCh !== want) { h.dispose && h.dispose(); return; }
       if (a.hero) { a.holder.remove(a.hero.group); a.hero.dispose && a.hero.dispose(); }
       a.hero = h; a.holder.add(h.group);
       if (PARTY) h.group.traverse((n) => { const m = n.isMesh && n.material; if (m && !Array.isArray(m) && m.emissive && m.map) { m.emissiveMap = m.map; m.emissive.set(0x504840); m.emissiveIntensity = 0.7; m.needsUpdate = true; } });   // the Party Room (12-23): a soft light of its own so the characters stay bright
       if (a.greet) { a.greet = false; if (h.emote) h.emote(); a.waveT = 1.6; }   // arcade-profile: a newly picked avatar waves hello
-    }).catch((e) => console.error('lobby hero ' + ROSTER[c].n, e));
+    }).catch((e) => console.error('lobby hero ' + (charOf(c) || ROSTER[c] || {n: c}).n, e));
   }
   function drop(id) { const a = avs.get(id); if (!a) return; root.remove(a.holder); a.tag.remove(); if (a.hero && a.hero.dispose) a.hero.dispose(); avs.delete(id); }
 
@@ -157,7 +159,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       const seen = new Set();
       // UC-HUB 1a: the first state that lists our server id takes over from the local hero, which stays where it stood (carry)
       if (pendId != null && m.p.some((p) => p[0] === pendId)) { const l = avs.get(LOCAL_ID); carry = l ? {x: l.x, z: l.z, f: l.tf} : null; myId = pendId; pendId = null; lastKey = ''; }
-      for (const [id, name, c, x, z, f, mv, party] of m.p) {
+      for (const [id, name, c0, x, z, f0, mv, party] of m.p) {
+        const u = unpackFace(f0, c0), f = u.f, c = id === myId && isChar(ch) ? ch : u.ch;
         seen.add(id); const fresh = !avs.has(id), a = avatar(id); a.name = name; a.party = party; dress(a, c);
         if (id === myId && fresh && carry) { a.x = a.tx = carry.x; a.z = a.tz = carry.z; a.f = a.tf = carry.f; carry = null; continue; }
         if (id !== myId || fresh) { a.tx = x; a.tz = z; a.tf = f; a.m = mv; if (fresh) { a.x = x; a.z = z; a.f = f; } }
@@ -189,10 +192,10 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (link) return link; if (dialing) return dialing;
     const nm = $('#lName').value || save.data.name, a = me();
     const tok = ++dialTok;
-    dialing = net.enterLobby({name: nm, ch, party: ticket, join: readPcode() || undefined}, {onMsg, onBye: lost}, status).then((l) => {
+    dialing = net.enterLobby({name: nm, ch: wire(ch), party: ticket, join: readPcode() || undefined}, {onMsg, onBye: lost}, status).then((l) => {
       if (!open || tok !== dialTok) { l.close(); throw new Error('left the hub while dialling'); }
       dialing = null; link = l; pendId = l.id; $('#lShard').textContent = 'LOBBY ' + l.shard.slice(1);
-      if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +avs.get(LOCAL_ID).x.toFixed(2), z: +avs.get(LOCAL_ID).z.toFixed(2), f: +avs.get(LOCAL_ID).tf.toFixed(2), m: 0});
+      if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +avs.get(LOCAL_ID).x.toFixed(2), z: +avs.get(LOCAL_ID).z.toFixed(2), f: +packFace(avs.get(LOCAL_ID).tf, ch).toFixed(2), m: 0});
       ui(); return l;
     }, (e) => { if (tok === dialTok) dialing = null; throw e; });
     return dialing;
@@ -231,8 +234,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const pt = myParty(), lead = pt && pt[1] === myId, q = pt && pt[3] != null;
     if (link) partyRoom(pt, lead);
     $('#lCount').textContent = avs.size <= 1 ? 'only you here' : avs.size + '/' + SHARD_CAP + ' players';   // the walkers marked BOT are not counted
-    $('#lMembers').innerHTML = pt ? pt[2].map((id) => { const a = avs.get(id); if (!a) return ''; const r = ROSTER[a.heroCh] || ROSTER[0];
-      return `<li style="--c:${r.col}">${id === pt[1] ? '★ ' : ''}${esc(a.name)}${id === myId ? ' (you)' : ''}<small>${r.ic} ${r.n}</small></li>`; }).join('') : '';
+    $('#lMembers').innerHTML = pt ? pt[2].map((id) => { const a = avs.get(id); if (!a) return ''; const r = charOf(a.heroCh) || ROSTER[a.heroCh] || ROSTER[0];
+      return `<li style="--c:${r.col}">${id === pt[1] ? '★ ' : ''}${esc(a.name)}${id === myId ? ' (you)' : ''}<small>${r.ic || ''} ${r.n}</small></li>`; }).join('') : '';
     $('#lPartyN').textContent = pt ? pt[2].length + '/' + MAX_HEROES : '';
     const find = $('#lFind'); find.textContent = q ? 'CANCEL SEARCH' : 'FIND MATCH'; find.disabled = !lead; $('#lNow').disabled = !lead;
     $('#lSearch').textContent = q ? 'Searching for players… ' + pt[3] + ' s' : lead ? (pt[2].length > 1 ? 'You lead this party.' : 'Find a match, or play now alone.') : 'Your party leader starts the search.';
@@ -328,8 +331,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       const L = Math.hypot(vx, vz), push = stickV.x || stickV.z || padV.x || padV.z ? Math.min(1, L) : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
       if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = walkRound(a, to); a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(-STREET.x, Math.min(STREET.x, a.x)); a.z = Math.max(STREET.z0, Math.min(STREET.z1, a.z)); }
       a.tx = a.x; a.tz = a.z;
-      sendT -= dt; const k = [a.x.toFixed(2), a.z.toFixed(2), a.tf.toFixed(2), a.m].join();
-      if (k !== lastKey && sendT <= 0) { send({t: 'pos', x: +a.x.toFixed(2), z: +a.z.toFixed(2), f: +a.tf.toFixed(2), m: a.m}); lastKey = k; sendT = SEND_DT; }
+      sendT -= dt; const k = [a.x.toFixed(2), a.z.toFixed(2), a.tf.toFixed(2), a.m, ch].join();
+      if (k !== lastKey && sendT <= 0) { send({t: 'pos', x: +a.x.toFixed(2), z: +a.z.toFixed(2), f: +packFace(a.tf, ch).toFixed(2), m: a.m}); lastKey = k; sendT = SEND_DT; }
     }
     strollers(dt);
     hub.onFrame(dt, a, t);   // the machines, their labels and the prompt
@@ -416,7 +419,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     scene.traverse((o) => { if ((o.isPointLight || o.isSpotLight) && o.visible && o.distance > 0 && !mine.has(o) && o.getWorldPosition(at).distanceTo(mid) > o.distance + 24) { o.visible = false; dark.push(o); } });
   }
   function stop() { for (const k in held) held[k] = false; target = null; stickV.x = stickV.z = padV.x = padV.z = 0; }
-  function setHero(c, greet) { ch = c; const a = me(); if (a && greet && a.heroCh !== c) a.greet = true; if (a) dress(a, c); if (link) send({t: 'hero', ch: c}); }   // dressed here at once; the server's state agrees after
+  function setHero(c, greet) { ch = c; const a = me(); if (a && greet && a.heroCh !== c) a.greet = true; if (a) dress(a, c); if (link) send({t: 'hero', ch: wire(c)}); }   // dressed here at once; the server's state agrees after
   // arcade-profile: the camera's front shot of the player's hero (k 0 = the hall's own camera); the hero turns to face it
   function setShot(o) { Object.assign(shot, o); const a = me(); if (a && o.to > 0) { a.tf = 0; target = null; } }
   function setName(v) { send({t: 'name', name: v}); const a = me(); if (a) a.name = v; }

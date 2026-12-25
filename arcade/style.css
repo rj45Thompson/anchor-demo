@@ -146,6 +146,7 @@ body .card.prof #lName:focus{border-color:var(--gold,#f0cd7a);outline:none;box-s
 body .card.prof #pfDice{min-height:32px;padding:3px 12px;font-size:11px;letter-spacing:.1em}
 .pfgrid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-content:start;padding:4px 4px 6px 2px;scrollbar-width:thin;scrollbar-color:#6b5326 transparent}
 body .card.prof .pftile{position:relative;display:block;min-height:0;height:auto;padding:0;border:2px solid #3a2d4f;border-radius:6px;background:radial-gradient(circle at 50% 28%,#2a1d46,#0a0614);overflow:hidden;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .15s}
+.pfhead{grid-column:1/-1;font:800 12px var(--disp);letter-spacing:.14em;color:#f0cd7a;padding:6px 2px 0}
 body .card.prof .pftile::before{content:"";display:block;padding-top:125%}   /* 4:5, held by its content: an aspect-ratio tile let the rows of a short grid shrink under it */
 body .card.prof .pftile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 8%;pointer-events:none}
 body .card.prof .pftile span{position:absolute;left:0;right:0;bottom:0;padding:10px 2px 3px;font:800 10px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:#f2ead6;text-align:center;background:linear-gradient(180deg,#0000,#05030fe6 60%);text-shadow:0 1px 2px #000}
