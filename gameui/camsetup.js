@@ -180,6 +180,8 @@ export function makeLandmarks(o) {
 export class PoseHub {
   constructor(source, n = 4) { this.source = source; this.n = n; this.slots = new Array(n).fill(null); this.poses = new Array(n).fill(null); this.lost = new Array(n).fill(0); this.frames = 0; this.t = 0; this.lock = null; }
   get ms() { return this.source.ms || 0; }
+  /** Somebody who was in the picture has left: the others move up, so players are always 0, 1, 2 without a hole. */
+  close() { const here = this.poses.filter(Boolean); for (let s = 0; s < this.n; s++) { const p = (this.poses[s] = here[s] || null); this.lost[s] = 0; this.slots[s] = p ? p.cx : null; if (p) p.slot = s; } }
   /** Call every animation frame. Returns this.poses (slot -> pose or null); poses only change when the camera has a new frame. */
   poll(now) {
     const lists = this.source.detect(now);
@@ -301,7 +303,7 @@ export class CamSetup {
       const ready = good.length >= need && good.length === here.length;
       this.k = Math.max(0, Math.min(1, this.k + (ready ? dt / 1.2 : -dt)));
       this.p.textContent = this.say + (ready ? ' \u2014 HOLD STILL' : '');
-      if (this.k >= 1) { this.hub.lock = lockFrom(poses, here.length); this.hub.lock.laneW = 1 / here.length; this.enter('test'); }
+      if (this.k >= 1) { this.hub.close(); this.hub.lock = lockFrom(this.hub.poses, here.length); this.hub.lock.laneW = 1 / here.length; this.enter('test'); }
     } else if (s === 'test') {
       const t = this.tests[this.cur]; if (!t) return;
       const r = t.step(poses[this.cur], dt), m = t.move || MOVES[MOVES.length - 1];
