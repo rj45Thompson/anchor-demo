@@ -14,7 +14,7 @@ const wait = (f, a, ms = 40000) => p.waitForFunction(f, a, { timeout: ms }).then
 for (const [g, hook, dy] of [['ringroll', '__ring', 190], ['rimriot', '__rim', 228], ['whomp', '__whomp', 0]]) {
   await p.goto(`${BASE}/${g}/index.html${g === 'whomp' ? '?round=6' : ''}`); await wait((h) => !!window[h] || !!document.querySelector('#cnt'), hook); await sleep(1500);
   ok(!(await vis('#again')) && !(await vis('#helpline')), g + ': title screen has no PLAY AGAIN and no help line');
-  await p.tap('#cnt [data-n="2"]'); await sleep(3200);
+  await p.evaluate(() => document.getElementById('tmore')?.offsetWidth && document.getElementById('tmore').click()); await p.tap('#cnt [data-n="2"]'); await sleep(3200);
   ok(await vis('#helpline'), g + ': help line shows', await txt('#helpline')); await p.screenshot({ path: `${OUT}/help-${g}.png` });
   ok(await p.evaluate(() => { const r = document.getElementById('helpline').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.id !== 'helpline'; }), g + ': help line never takes a touch');
   if (g === 'whomp') { for (let i = 0; i < 40 && await vis('#helpline'); i++) { const h = await p.evaluate(() => { const w = window.__whomp, L = w.lanes[0], k = Object.keys(L.holes).find((k) => L.holes[k] && !L.holes[k].hit); return k === undefined ? null : w.holeXY(0, +k); }); if (h) { await T('touchStart', h.x, h.y); await T('touchEnd'); } await sleep(120); } }

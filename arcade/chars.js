@@ -32,7 +32,7 @@ export const CHARS = [
   {id: 'robot', n: 'Robot', group: 'SILLY', col: '#7fc8ff', file: './play3d/models/prize-robot', move: 'hop', stiff: 0.45},
   {id: 'puff', n: 'Puff', group: 'SILLY', col: '#a06be0', file: '../ogtd/assets/models/monsters/puff', move: 'float'},
   {id: 'blobbo', n: 'Blobbo', group: 'SILLY', col: '#ff9a3a', file: '../ogtd/assets/models/monsters/low/blobbo', move: 'hop'},
-  {id: 'shellback', n: 'Shellback', group: 'SILLY', col: '#4a90ff', file: '../ogtd/assets/models/monsters/low/shellback', move: 'crawl', yaw: -Math.PI / 2},
+  {id: 'shellback', n: 'Shelly', group: 'SILLY', col: '#4a90ff', file: '../ogtd/assets/models/monsters/low/shellback', move: 'crawl', yaw: -Math.PI / 2},
   {id: 'zippit', n: 'Zippit', group: 'SILLY', col: '#ffb03a', file: '../ogtd/assets/models/monsters/low/zippit', move: 'hop'},
 ];
 export const isChar = (c) => Number.isInteger(c) && c >= CHAR0 && c < CHAR0 + CHARS.length;

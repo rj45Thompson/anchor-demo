@@ -2,8 +2,11 @@
 #menu{background:radial-gradient(ellipse 80% 70% at 50% 52%,rgba(16,12,8,.86) 0,rgba(16,12,8,.6) 55%,rgba(16,12,8,.18) 100%)!important}
 #menu h1{text-shadow:3px 3px 0 #b3441f,0 6px 22px rgba(0,0,0,.7)}
 #menu p{text-shadow:0 1px 6px #000}
-@media (max-height:480px){#menu{gap:8px}#menu h1{font-size:clamp(30px,9vh,52px)}#menu p{font-size:12px;max-width:44em}.btn{padding:8px 18px;min-height:40px}#cnt .btn{padding:8px 14px}}
+@media (max-height:480px){#menu{gap:8px}#menu h1{font-size:clamp(30px,9vh,52px)}#menu p{font-size:12px;max-width:44em}.btn{padding:8px 18px;min-height:48px}#cnt .btn{padding:8px 14px}}
 #best{font-size:clamp(20px,5.6vw,30px)!important;white-space:pre-wrap}
 #arow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}#arow[hidden],#menu p[hidden]{display:none}
 #menu.over h1{order:-2}#menu.over #best{order:-1;color:#fff2a0;margin-bottom:6px}
-#menu.over #cam,#menu.over #cnt .btn,#menu.over #rival{font-size:clamp(14px,3.8vw,18px);min-height:44px;padding:8px 14px}#menu.over #cnt span{font-size:clamp(14px,3.8vw,18px)}
+#menu.over #cam,#menu.over #cnt .btn,#menu.over #rival{font-size:clamp(14px,3.8vw,18px);min-height:48px;padding:8px 14px}#menu.over #cnt span{font-size:clamp(14px,3.8vw,18px)}
+/* title: three big buttons, the rest behind MORE (fewer.js) */
+#menu:not(.over):not(.tmore) #cnt,#menu:not(.over):not(.tmore) #rival,#menu.tmore:not(.over) #cam,#menu.tmore:not(.over) #touch1,#menu.over #touch1,#menu.over #tmore{display:none}
+#menu:not(.over) #cam,#menu:not(.over) #touch1{min-width:min(78vw,330px);min-height:56px}#menu:not(.over) #rival,#menu:not(.over) #tmore{font-size:20px!important;min-height:48px;padding:8px 26px}

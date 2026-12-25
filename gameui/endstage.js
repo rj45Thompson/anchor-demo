@@ -10,13 +10,13 @@ const CSS = `#menu.scene{background:none!important}#menu.scene h1,#menu.scene #b
 #menu.scene .endsign{max-width:min(86vw,430px);font-family:Impact,sans-serif;font-weight:400;font-size:28px;letter-spacing:.04em}#menu.scene .endsign small{display:block;font-size:17px;letter-spacing:.03em;color:#ffdf9a;white-space:pre-wrap;margin-top:2px}
 #menu.scene:not(.more) #cam,#menu.scene:not(.more) #cnt,#menu.scene:not(.more) #rival,#menu.scene.more #arow{display:none}
 #menu.scene.more #cam,#menu.scene.more #cnt,#menu.scene.more #rival{opacity:1;visibility:visible;animation:none}
-#more{opacity:0;visibility:hidden;order:9;font-size:clamp(14px,3.8vw,18px);min-height:44px;padding:8px 22px;animation:endshow .35s 1.5s forwards}
+#more{opacity:0;visibility:hidden;order:9;font-size:20px;min-height:48px;padding:8px 26px;animation:endshow .35s 1.5s forwards}
 #menu.scene #again{font-size:clamp(24px,7vw,32px);min-height:62px;padding:12px 34px}#menu.scene #chal{font-size:clamp(18px,5.2vw,24px);min-height:54px}
 #menu.scene.duo:not(.more) #chal,#menu.scene.duo.more #again{display:none}#menu.scene.duo.more #arow{display:flex;opacity:1;visibility:visible;animation:none}
 #menu.scene #cnt span{color:#fff2c8;padding:4px 8px;background:#3a2314}
 @media (min-aspect-ratio:11/10){#menu.scene{gap:8px!important;padding-left:78vw!important;padding-top:66px!important}#menu.scene .st{width:clamp(40px,min(7.4vw,16vh),90px);height:auto}
 #menu.scene .endsign{max-width:47vw;box-sizing:border-box;padding:10px 20px 8px;font-size:clamp(22px,min(4.4vw,9.5vh),56px)}#menu.scene .endsign small{font-size:clamp(14px,min(2.6vw,5.7vh),34px)}#menu.scene.more .stars{display:none}
-#menu.scene #arow{flex-direction:column;gap:8px}}`;
+#menu.scene #arow{flex-direction:column;gap:8px}#menu.scene #chal,#menu.scene #more,#menu.scene.more .btn{min-height:62px;font-size:24px}}`;
 
 // the players: the four kids of Saltwater Slam (volley/models), one per lane, their green kit in the lane's colour. They come in while the round is played; until then, and if they never do, the stands' folk take the podium.
 const KID = [['boy', 0.62, [0, 0, 0, 0.5263, 0.1428]], ['girl', 0.62, [0, 0, 0, 0.5263, 0.2322]], ['ginger', 0.687, [0, 0, 0, 0.5263, 0.1213]], ['blonde', 0.66, [0, 0, 0, 0.5263, 0.1879]]];   // how high the mouth sits; then x, y, z, scale to stand 1 high at 0, and the front of the face
@@ -75,7 +75,7 @@ export async function endStage(scene, loader, { base = '../', ball = null, rende
         const lay = HEAP[+!solo].filter((q) => Math.abs(q[0]) < pw / 2), size = solo ? 0.44 : 0.38; heap.made.slice(0, lay.length).forEach((m, k) => { const [x, y, z, lean, turn] = lay[k], o = new T.Group(), t = new T.Group(); m.scale.multiplyScalar(size); m.position.multiplyScalar(size); t.add(m); m.position.y -= size * 0.5; o.add(t); o.position.set(x, y + size * (Math.abs(lean) > 0.8 ? 0.42 : 0.5), z); t.rotation.set(0, turn, lean); g.add(o); const stars = k < 3 && heap.star ? [0, 1, 2].map(() => { const q = heap.star(); o.add(q); return q; }) : []; pile.push({ o, t, lean, stars, size, k }); });
         if (heap.tag && solo) { const s = tagSprite(heap.tag, heap.col || '#ffe27a'), q = pile[0].o.position; s.scale.multiplyScalar(0.85); s.position.set(q.x - 0.05, q.y + size * 1.05, 0.75); g.add(s); pile[0].tag = s; } all.add(g); pile.g = g; }
       parent.classList.toggle('duo', two);
-      if (!more) { more = document.createElement('button'); more.id = 'more'; more.className = 'btn alt'; more.onclick = () => { const m = el.classList.toggle('more'); more.textContent = m ? 'BACK' : 'MENU'; }; } more.textContent = 'MENU'; parent.classList.remove('more'); parent.append(more);
+      if (!more) { more = document.createElement('button'); more.id = 'more'; more.className = 'btn alt'; more.onclick = () => { const m = el.classList.toggle('more'); more.textContent = m ? 'BACK' : 'MORE'; }; } more.textContent = 'MORE'; parent.classList.remove('more'); parent.append(more);
       endSign(parent, { stars, text: text + (line ? `<small>${line}</small>` : ''), tone });
     },
     tick(cam, now, g, W, H) {
