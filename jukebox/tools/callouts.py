@@ -18,6 +18,6 @@ with sync_playwright() as p:
     pg.wait_for_function('!document.getElementById("titlecard").hidden', timeout=60000); pg.wait_for_timeout(450)
     pg.screenshot(path=f'{OUT}-titlecard.png')
     # a callout: the multiplier callout shows when the combo passes 10
-    pg.wait_for_function('document.getElementById("callout").classList.contains("go")', timeout=120000); pg.wait_for_timeout(180)
+    pg.wait_for_function('!!document.querySelector(".callout.go")', timeout=120000); pg.wait_for_timeout(180)
     pg.screenshot(path=f'{OUT}-callout.png')
     b.close()
