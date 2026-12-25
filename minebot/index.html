@@ -172,7 +172,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
 <script type="module">
 import * as Sprites from './sprites.js';
-import {W, H, BASE, CAP, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules, IMPROVE, openImprovements, save as saveFor, capOf} from './game.js';
+import {W, H, BASE, CAP, WAVES, createWorld, step, STARTER, CONDITIONS, ACTIONS, parseWords, programRules, nextLesson, applyLesson, IMPROVE, openImprovements, save as saveFor, capOf} from './game.js';
 import {cue, tick, setMuted, isMuted} from './audio.js';
 const $ = (s) => document.querySelector(s), cv3 = $('#cv3'), cv = $('#cv'), g = cv.getContext('2d'), stage = $('#stage');
 const OLD = new URLSearchParams(location.search).has('oldlook'), PROF = new URLSearchParams(location.search).has('prof');
@@ -284,8 +284,9 @@ function shiftSplit() {
   const e = Object.entries(w.spent || {}), all = e.reduce((a, x) => a + x[1], 0);
   return all < 1 ? '' : ' Your drone spent the shift: ' + e.sort((a, b) => b[1] - a[1]).map(([k, t]) => [DID[k], Math.round(100 * t / all)]).filter((x) => x[1] >= 3).slice(0, 4).map((x) => x[0] + ' ' + x[1] + '%').join(', ') + '.';
 }
-function lesson() { return LESSONS.find((l) => w.wave >= (l.after || 0) && !has(l.a)); }
-$('#fix').onclick = () => { const l = lesson(); if (l) learn(l.c, l.a); begin(); };
+function lesson() { return nextLesson(rules, w.wave); }
+function glowRow(a) { const row = $('#rules').querySelector('.rule[data-i="' + rules.findIndex((r) => r.a === a) + '"]'); if (row) { row.classList.add('glow'); row.scrollIntoView?.({block: 'nearest'}); } }
+$('#fix').onclick = () => { const l = lesson(); if (l) { applyLesson(rules, l); save(); drawRules(); glowRow(l.a); } begin(); };
 function begin() {
   w = createWorld(Date.now() % 100000); if (!best()) w.nextWave = 7;   // a first shift meets its pirates fast
   log = ''; running = true; endAt = 0; quiet = 0; track(); bits.length = floats.length = 0; shake = 0;

@@ -205,3 +205,27 @@ export function programRules(old, told) {
   return [...told, ...old.filter((r) => !told.some((t) => t.a === r.a))].map((r) => ({...r})).sort((x, y) => (x.c === 'always') - (y.c === 'always'));
 }
 export const describe = (r) => (r.c === 'always' ? 'Always' : 'When ' + CONDITIONS[r.c]) + ', ' + ACTIONS[r.a];
+
+// What a loss teaches: the ONE rule that matters most and is wrong or missing, most harmful first. It names the rule: a missing one is added; a rule that
+// has the right condition but the wrong action is put right where it stands (the child is told which row).
+const IDEAL = [
+  {c: 'enemy_near', a: 'SHOOT', why: 'Your drone had no rule for pirates, so it mined while they took the base.', say: 'Teach it to shoot and go again'},
+  {c: 'cargo_full', a: 'SELL', why: 'Its cargo is full and nothing tells it to sell, so the money never came.', say: 'Teach it to sell and go again'},
+  {c: 'can_build', a: 'BUILD', why: 'You never told it to build turrets, so the base had nothing shooting back.', say: 'Teach it to build and go again'},
+  {c: 'can_upgrade', a: 'UPGRADE', after: 3, why: 'The armoured pirates walked through your turrets, and you never told it to upgrade them.', say: 'Teach it to upgrade and go again'},
+  {c: 'hull_low', a: 'REPAIR', why: 'It never goes home to repair when it is hurt, so it kept getting wrecked.', say: 'Teach it to repair and go again'},
+];
+export function nextLesson(rules, wave = 99) {
+  for (const l of IDEAL) {
+    if (wave < (l.after || 0)) continue;
+    if (rules.some((r) => r.a === l.a && (l.a === 'SHOOT' || r.c === l.c))) continue;
+    const wrongAt = rules.findIndex((r) => r.c === l.c && r.c !== 'always');
+    return {...l, fixAt: wrongAt};   // fixAt >= 0: that row has the right condition and the wrong action
+  }
+  return null;
+}
+export function applyLesson(rules, l) {
+  if (l.fixAt >= 0 && rules[l.fixAt]) { rules[l.fixAt] = {c: l.c, a: l.a}; return; }
+  const at = rules.findIndex((r) => r.c === 'always');
+  rules.splice(l.a === 'SHOOT' || at < 0 ? 0 : at, 0, {c: l.c, a: l.a});
+}
