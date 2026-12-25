@@ -3,6 +3,7 @@ import * as S from '../rules/sim.js';
 import { ELS, multiplier } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
+import { PERKS } from '../rules/guide.js';
 import { mazeRoute } from '../rules/maze.js';
 import * as T from './text.js';
 import * as snd from './sound.js';
@@ -15,10 +16,12 @@ let g = null, speed = 1, paused = false, acc = 0, last = performance.now();
 let sel = null;          // {kind:'cell', cx, cy, type:null|id} or {kind:'tower', id}
 let aiming = null;       // {kind:'ground'|'support', id} while the player picks a spot or a tower
 let armed = null;        // PC: a tower type armed with a number key
+let adv = null, advKey = 0, hurrying = false;   // adv: what the next wave brings (rules/guide.js); hurrying: the last enemies are on the road and the game runs faster
 let modal = null, sheetSig = '', hudSig = '', lastType = null, route = null, routeKey = '';
 const DEMO = new URLSearchParams(location.search).get('demo') === 'newbie';   // ?demo=newbie: a scripted new player plays the first minutes at normal speed through the real taps
 const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: no menus, a 5-wave game that ends in under a minute
-const opts = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false };
+const FIRST_MAP = 24;       // the first map: 24 waves, two boss fights (10, 20) and three elite packs; a careful newcomer wins it 60-80% of the time (tools/careful_sim.mjs)
+const opts = { mode: 'classic', diff: 'normal', len: 'first', chaos: false, rush: false, random: false };
 
 const store = {
   get() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } },
@@ -71,7 +74,7 @@ function title() {
   if (RELEASE.maze) group('Field', [['classic', 'Road'], ['maze', 'Maze: build the road yourself']], () => opts.mode, (v) => { opts.mode = v; }, advBox);
   group('Difficulty', Object.entries(S.DIFF).map(([k, d]) => [k, d.name]), () => opts.diff, (v) => { opts.diff = v; });
   if (!RELEASE.waves) {
-    group('Length', [[false, '55 waves'], [true, '30 waves']], () => opts.express, (v) => { opts.express = v; }, advBox);
+    group('Length', [['first', `First map, ${FIRST_MAP} waves`], ['full', '55 waves'], ['express', '30 waves, fast']], () => opts.len, (v) => { opts.len = v; }, advBox);
     const extra = el('details', 'extra');
     extra.append(el('summary', '', 'Extra rules'));
     const flags = el('div', 'choices');
@@ -83,7 +86,7 @@ function title() {
   }
   const go = el('div', 'go');
   const saved = store.get();
-  if (saved && saved.v === 1 && saved.phase !== 'lost' && !!saved.opts.waves === !!RELEASE.waves) go.append(btn(`Continue, wave ${saved.wave + 1}`, () => start(saved), 'big'));
+  if (saved && saved.v === 1 && saved.phase !== 'lost' && (!!saved.opts.waves === !!RELEASE.waves || saved.opts.guide)) go.append(btn(`Continue, wave ${saved.wave + 1}`, () => start(saved), 'big'));
   go.append(btn('Play solo', () => start(null), 'big huge'));
   const co = el('a', 'btn small', 'Co-op, 1 to 4 players'); co.href = 'coop.html'; co.id = 'bCoop';
   const two = el('a', 'btn small', 'Race or versus for 2'); two.href = 'together.html'; two.id = 'bTogether';
@@ -105,10 +108,10 @@ function arcadeLink(wrap) {
 
 function start(saved) {
   closeModal(); route = null; routeKey = ''; lastType = null;
-  g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.express, waves: SHORT ? 5 : RELEASE.waves || 0, short: SHORT, seed: SHORT ? 7 : (Math.random() * 1e9) | 0 });
+  g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.len === 'express', waves: SHORT ? 5 : RELEASE.waves || (opts.len === 'first' && !DEMO ? FIRST_MAP : 0), guide: !SHORT && !DEMO, short: SHORT, seed: SHORT ? 7 : (Math.random() * 1e9) | 0 });
   g.events = [];
   speed = SHORT ? 3 : 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
-  view.reset(); view.setBoard(g.board);
+  view.reset(); view.setBoard(g.board); adv = null; advKey = 0; hurrying = false;
   $('#hud').hidden = false; hudSig = ''; sheetSig = '';
   snd.unlock(); snd.setMusic('musicBuild');
   layout();
@@ -153,6 +156,23 @@ function elementPicker() {
   m.append(row);
 }
 
+// The choice between two real upgrades (rules/guide.js), offered after waves 1, 3, 5, ... The game waits while it is open.
+function perkPicker() {
+  if (!g || !g.choice) return;
+  const m = openModal('perk');
+  m.append(el('h2', '', `Choose an upgrade <small>one of two, it lasts the whole game</small>`));
+  const grid = el('div', 'perkgrid');
+  for (const id of g.choice.opts) {
+    const p = PERKS.find((x) => x.id === id), lv = g.perks[id];
+    const b = el('button', 'card perkcard', `<b>${p.name}</b><span>${p.text}</span><i>${lv ? 'level ' + lv + ' to ' + (lv + 1) : 'new'}</i>`);
+    b.dataset.perk = id;
+    b.addEventListener('click', () => { snd.unlock(); snd.play('build'); if (cmd({ c: 'perk', id }).ok) { closeModal(); toast(`${p.name}: ${p.text}`); } });
+    grid.append(b);
+  }
+  m.append(grid);
+  const row = el('div', 'go'); row.append(btn('Later', closeModal)); m.append(row);
+}
+
 function menu() {
   const was = paused; paused = true; snd.warn('break', 99, 1, 1);        // a pause is silent: no ticks, no heartbeat
   const m = openModal('menu');
@@ -176,7 +196,7 @@ function endScreen(won) {
   m.append(el('p', 'stats', `Waves cleared <b>${g.completed}</b><br>Enemies beaten <b>${T.fmt(g.kills)}</b><br>Lives left <b>${g.lives}</b><br>Difficulty <b>${S.DIFF[g.opts.diff].name}</b>`));
   const row = el('div', 'go col');
   if (won && !g.opts.waves) row.append(btn('Keep going: boss waves', closeModal, 'big'));
-  if (won && g.opts.waves && !g.opts.short) row.append(el('p', 'sub', 'That is all of the first playable. The other 45 waves are coming.'));
+  if (won && g.opts.waves && !g.opts.short) row.append(el('p', 'sub', g.opts.guide ? 'You held the first map! The full game runs 55 waves: try it under Length.' : 'That is all of the first playable. The other 45 waves are coming.'));
   row.append(btn('Play again', () => { store.set(null); start(null); }, 'big'));
   row.append(btn('Title', () => { store.set(null); title(); }));
   m.append(row);
@@ -219,6 +239,7 @@ function buildHud() {
   <div id="next"><div id="nextInfo"></div><button class="btn" id="bCall">Send</button></div>
   <div id="bar">
     <button class="btn" id="bElems"></button>
+    <button class="btn" id="bPerk" hidden>Upgrade</button>
     <button class="btn" id="bSpeed"></button>
   </div>
   <div id="hint" hidden>${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the grass to build a tower</div>`;
@@ -226,6 +247,7 @@ function buildHud() {
   $('#bCall').onclick = () => { snd.unlock(); snd.play('tap'); cmd({ c: 'call' }); };
   $('#bElems').onclick = () => { snd.unlock(); snd.play('tap'); elementPicker(); };
   $('#bSpeed').onclick = () => { snd.unlock(); snd.play('tap'); speed = speed % 3 + 1; hudSig = ''; };
+  $('#bPerk').onclick = () => { snd.unlock(); snd.play('tap'); perkPicker(); };
 }
 
 function hud() {
@@ -236,7 +258,7 @@ function hud() {
   const info = S.waveInfo(g, Math.max(1, nextN));
   const left = g.phase === 'wave' ? g.creeps.filter((c) => c.kind !== 'guardian').length + Object.values(g.live).reduce((s, w) => s + w.left, 0) : 0;
   const it = g.interest;
-  const sig = [g.gold, g.lives, g.wave, g.phase, Math.ceil(g.timer), left, g.picks, g.essence, speed, Math.ceil(it.t), it.leaked.length, it.on, JSON.stringify(g.elem)].join('|');
+  const sig = [g.gold, g.lives, g.wave, g.phase, Math.ceil(g.timer), left, g.picks, g.essence, speed, Math.ceil(it.t), it.leaked.length, it.on, hurrying, !!g.choice, JSON.stringify(g.elem)].join('|');
   if (sig === hudSig) return;
   hudSig = sig;
   snd.warn(g.phase, g.timer, g.lives, g.startLives);
@@ -250,10 +272,17 @@ function hud() {
   const ab = info.ability ? T.ABILITY[info.ability] : null;
   const head = g.phase === 'break' ? `Next in <b>${Math.ceil(g.timer)}s</b>` : g.phase === 'wave' ? `<b>${left}</b> to go` : g.phase === 'done' ? 'All clear' : '';
   $('#nextInfo').innerHTML = `${head} <span class="chip" style="color:${T.EL_COLOR[info.armor]}">${T.EL_MARK[info.armor]} ${T.EL_NAME[info.armor]}</span>${ab ? ` <span class="chip ab">${ab[0]}</span><small>${ab[1]}</small>` : ''}${info.fly ? ' <span class="chip ab">Flying</span>' : ''}`;
+  if (g.opts.guide && nextN <= g.last) {
+    if (advKey !== Math.max(1, nextN)) { adv = S.adviseWave(g, Math.max(1, nextN)); advKey = Math.max(1, nextN); }
+    const be = adv.beat ? ` <span class="chip" style="color:${T.EL_COLOR[adv.beat]}">${T.EL_MARK[adv.beat]} ${T.EL_NAME[adv.beat]}</span>` : '';
+    $('#nextInfo').innerHTML += `<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${adv.tower}${be}</span>`;
+  }
+  $('#bPerk').hidden = !g.choice; $('#bar').classList.toggle('three', !!g.choice);
+  $('#bSpeed').classList.toggle('hurry', hurrying);
   $('#bCall').hidden = g.phase !== 'break';
   $('#bElems').innerHTML = ELS.map((e) => `<span class="pip${g.elem[e] ? '' : ' off'}" style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}<b>${g.elem[e]}</b></span>`).join('') + (g.essence ? `<span class="pip ess">❖︎<b>${g.essence}</b></span>` : '') + (g.picks ? `<span class="badge">${g.picks}</span>` : '');
   $('#bElems').classList.toggle('glow', g.picks > 0 && !g.opts.random);
-  $('#bSpeed').textContent = speed + '×';
+  $('#bSpeed').innerHTML = `Fast <b>${hurrying ? 'x3' : speed + 'x'}</b>`;
 }
 
 // ------------------------------------------------------------------ build and tower sheet
@@ -493,7 +522,9 @@ function drainEvents() {
       case 'hit': snd.play('hit'); break;
       case 'splash': snd.play('boom'); break;
       case 'die': if (ev.gold) snd.play('coin'); break;
-      case 'leak': snd.play('leak'); break;
+      case 'leak': snd.leak(ev); { const l = document.querySelector('.stat.lives'); if (l) { l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); } } break;
+      case 'incoming': if (g.opts.guide) view.incoming(ev); break;
+      case 'choice': if (!modal) perkPicker(); break;
       case 'wave': snd.play('wave'); snd.setMusic('musicBattle'); break;
       case 'break': snd.setMusic('musicBuild'); store.set({ ...g, events: [] }); break;
       case 'stuck': toast('An enemy was stuck and jumped ahead'); break;
@@ -558,8 +589,9 @@ function portalPoint() {
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (g && !paused && !(modal && (modal.kind === 'pick' || modal.kind === 'menu'))) {
-    acc += dt * speed;
+  if (g && !paused && !(modal && (modal.kind === 'pick' || modal.kind === 'menu' || modal.kind === 'perk'))) {
+    hurrying = S.tailHurry(g);
+    acc += dt * (hurrying ? Math.max(speed, S.TAIL_SPEED) : speed);
     let n = 0;
     while (acc >= S.DT && n++ < 12) { S.step(g); acc -= S.DT; }
     if (n >= 12) acc = 0;
@@ -602,6 +634,8 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     }
     const [ax, ay] = view.screen(0, 0), [bx, by] = view.screen(160, 0), tile = Math.hypot(bx - ax, by - ay);
     for (const t of g.towers) { const [x, y] = view.screen(t.x, t.y, 0.45); out.towers.push({ id: t.id, type: t.type, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w: Math.round(tile * 1.1 * 10) / 10, h: Math.round(tile * 1.1 * 10) / 10 }); }
+    out.hud = { speed: domBox($('#bSpeed')), call: domBox($('#bCall')), perk: domBox($('#bPerk')), elements: domBox($('#bElems')), menu: domBox($('#bMenu')) };
+    out.modal = modal ? { kind: modal.kind, cards: [...modal.wrap.querySelectorAll('.perkcard')].map((e) => Object.assign({ id: e.dataset.perk }, domBox(e))), buttons: [...modal.wrap.querySelectorAll('.btn')].map(domBox) } : null;
     const sh = $('#sheet');
     if (!sh.hidden && sel) {
       const sg = out.sheet; sg.open = true; sg.kind = sel.kind; sg.rect = box(sh.getBoundingClientRect());
@@ -619,5 +653,5 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     }
     return out;
   }
-  window.__ogtd = { tapTargets, get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
+  window.__ogtd = { tapTargets, sounds: snd.soundLog, get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
 }).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });

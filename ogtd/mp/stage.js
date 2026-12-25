@@ -88,7 +88,7 @@ export class Stage {
           case 'hit': snd.play('hit'); break;
           case 'splash': snd.play('boom'); break;
           case 'die': if (ev.gold) snd.play('coin'); break;
-          case 'leak': snd.play('leak'); if (this.onLeak) this.onLeak(x.p, ev); break;
+          case 'leak': snd.leak(ev); if (this.onLeak) this.onLeak(x.p, ev); break;
           case 'wave': snd.play('wave'); snd.setMusic('musicBattle'); break;
           case 'break': snd.setMusic('musicBuild'); break;
           case 'pick': who?.say('New element pick: press X'); break;

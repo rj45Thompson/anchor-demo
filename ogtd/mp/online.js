@@ -437,7 +437,7 @@ function drain() {
         case 'shot': snd.play(S.TOWER[S.towerById(g, ev.src)?.type]?.splash ? 'cannon' : 'bow'); break;
         case 'splash': snd.play('boom'); break;
         case 'die': if (ev.gold) snd.play('coin'); break;
-        case 'leak': snd.play('leak'); if (ev.owner !== undefined) toast('An enemy got through and stole a life'); break;
+        case 'leak': snd.leak(ev); if (ev.owner !== undefined) toast('An enemy got through and stole a life'); break;
         case 'stole': toast(ev.n === 1 ? 'You stole a life!' : `You stole ${ev.n} lives!`); snd.play('coin'); break;
         case 'wave': snd.play('wave'); snd.setMusic('musicBattle'); break;
         case 'break': snd.setMusic('musicBuild'); break;

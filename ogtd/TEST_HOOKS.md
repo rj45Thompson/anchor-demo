@@ -17,7 +17,7 @@ Returns where to tap, in CSS px, from the live layout. Every rectangle is `{x, y
 | `sheet.upgrades[]` | tower sheet UPGRADE cards `{id, ...}`. One tap buys. Skip `disabled` ones. |
 | `sheet.sell`, `sheet.target`, `sheet.aim`, `sheet.cancel` | the other tower sheet buttons, when present (`aim` is "Hold a spot" / "Choose who to help") |
 
-Also `w`, `h` (the window) and `phase`. Call it again after every tap: the sheet is rebuilt on the next frame (wait about 300 ms).
+Also `hud` (`speed` = the fast-forward button, `call` = Send, `perk` = the "Choose an upgrade" button, `elements`, `menu`), `modal` (`null`, or `{kind, cards[], buttons[]}`; on the choice of upgrade `kind` is `'perk'` and `cards[]` are the two upgrades, one tap takes one), `w`, `h` (the window) and `phase`. `__ogtd.sounds` lists the sounds that really started (`[name, ms]`). Call it again after every tap: the sheet is rebuilt on the next frame (wait about 300 ms).
 
 ## Example: buy a tower, then upgrade it (only taps at hook coordinates)
 

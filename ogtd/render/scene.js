@@ -8,7 +8,7 @@ import { pointAt } from '../rules/board.js';
 import { EL_COLOR, EL_MARK } from '../app/text.js';
 import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 import { Monsters, isSprite, LOOK } from './monsters.js';
-import { BOSSES, kindNames } from '../rules/threat.js';
+import { BOSSES, TYPES, kindNames } from '../rules/threat.js';
 import * as snd from '../app/sound.js';
 import { dressValley } from './valley.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -72,7 +72,7 @@ const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'o
 // the far ring of props uses simplified copies (gltf-transform simplify, assets/models/low/): about 40% of the triangles, same look from there
 const LOW = { pine: 'pine_lo', bushes: 'bushes_lo', rocks: 'rocks_lo' };
 let lastBossWarn = { n: 0, t: 0 };
-const TOWER_SCALE = 1.35;   // towers read bigger on the lawn; the tiles, ranges and rings stay as they were
+const TOWER_SCALE = 1.75;   // towers read bigger on the lawn (1.35 before the 12-25 pass, +30%); the tiles, ranges and rings stay as they were
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
 export class View {
@@ -376,7 +376,7 @@ export class View {
     const grow = basic ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.22, 1.38][def.tier - 1];
     let [body, h] = def.fam === 'ARCHER' ? ['tower', 1.45] : def.fam === 'CANNON' ? ['cannon', 0.82] : def.splash ? ['cannon', 0.82] : ['tower', 1.45];
     let want = null, base = null;
-    if (basic) { if (!plain) want = [(def.fam === 'ARCHER' ? 'watch:' : 'drum:') + def.el, h]; }
+    if (basic) { if (!plain) { want = [(def.fam === 'ARCHER' ? 'watch:' : 'drum:') + def.el, h]; base = 'plinth' + Math.min(3, def.tier); } }   // the level shows in the shape: a plain tower stands on the grass, an upgraded one on a stone plinth
     else if (OWN[def.fam]) {
       want = OWN[def.fam][Math.min(def.tier, OWN[def.fam].length) - 1];
       if (OWN[def.fam].length === 1 && def.tier > 1) base = 'plinth' + Math.min(3, def.tier);
@@ -414,6 +414,11 @@ export class View {
     obj.add(flat(new THREE.CircleGeometry(0.43, 36), basic({ color: col, opacity: 0.3 }), up));
     obj.add(flat(new THREE.RingGeometry(0.37, 0.45, 36), basic({ color: col, opacity: 0.95 }), up + 0.004));
     obj.add(flat(new THREE.RingGeometry(0.45, 0.62, 36), basic({ color: col, opacity: 0.2, blending: THREE.AdditiveBlending }), up + 0.006));
+    const tier = Math.max(1, Math.min(4, def.tier || 1));               // level pips on the plate: one dot per level, in a row in front of the tower
+    for (let k = 0; k < tier; k++) {
+      const x = (k - (tier - 1) / 2) * 0.2, dot = flat(new THREE.CircleGeometry(0.075, 14), basic({ color: '#fff3c4', opacity: 1 }), up + 0.012), ring = flat(new THREE.CircleGeometry(0.105, 14), basic({ color: '#2a1a08', opacity: 0.85 }), up + 0.009);
+      dot.position.x = ring.position.x = x; dot.position.z = ring.position.z = 0.62; obj.add(ring, dot);
+    }
   }
 
   // A Tripo monster, if its model has arrived and the on-screen budget allows; otherwise null (the sprite stands in and swaps when the model lands).
@@ -637,7 +642,7 @@ export class View {
     else if (ev.e === 'pulse') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 520 });
     else if (ev.e === 'hit') this.flash.set(ev.id, now);
     else if (ev.e === 'interest' && ev.gold > 0) this.fx.push({ k: 'text', x: this.b ? (this.b.castle[0] + 0.5) * 160 : 0, y: this.b ? this.b.castle[1] * 160 : 0, s: '+' + ev.gold + ' interest', c: '#b6ff7a', t: now, life: 1500 });
-    else if (ev.e === 'leak') { this.shake(ev.cost > 1 ? 9 : 4, 280); this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.5) * 160, s: '-' + ev.cost, c: '#ff5b4a', t: now, life: 1100 }); }
+    else if (ev.e === 'leak') { this.leakFlash(ev); this.shake(ev.cost > 1 ? 14 : 8, 420); this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.5) * 160, s: '-' + ev.cost, c: '#ff5b4a', t: now, life: 1100 }); }
     if (this.fx.length > 220) this.fx.splice(0, this.fx.length - 220);
   }
 
@@ -731,6 +736,27 @@ export class View {
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3000);
     document.body.classList.add('bosspulse'); setTimeout(() => document.body.classList.remove('bosspulse'), 1600);
+  }
+
+  // A creep got through: a red frame round the screen, its name and the lives it cost over the castle (the sound is played by the app: snd.leak).
+  leakFlash(ev) {
+    const host = this.canvas.parentElement; if (!host) return;
+    host.querySelectorAll('.leakflash').forEach((x) => x.remove());
+    const f = document.createElement('div'); f.className = 'leakflash' + (ev.cost > 1 ? ' big' : '') + (host === document.body ? '' : ' inpane');
+    host.append(f); setTimeout(() => f.remove(), 900);
+    const name = ev.type && TYPES[ev.type] ? TYPES[ev.type].name : (BOSSES.find((b) => b.id === ev.type) || {}).name || 'An enemy';
+    if (this.b) this.fx.push({ k: 'text', x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, s: name + ' got through!', c: '#ffd0c0', t: performance.now(), life: 1800 });
+  }
+
+  // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
+  incoming(ev) {
+    const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
+    const rank = ev.rank || 'wave', el = document.createElement('div');
+    el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
+    el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
+    el.innerHTML = `<div class="plate"><b class="wn">Next: wave ${ev.n}</b><span class="wt">${ev.text}</span></div>`;
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3300);
   }
 
   banner(ev) {

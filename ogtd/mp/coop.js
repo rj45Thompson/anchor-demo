@@ -373,7 +373,7 @@ function drain() {
       case 'hit': snd.play('hit'); break;
       case 'splash': snd.play('boom'); break;
       case 'die': if (ev.gold) snd.play('coin'); break;
-      case 'leak': snd.play('leak'); break;
+      case 'leak': snd.leak(ev); break;
       case 'wave': snd.play('wave'); snd.setMusic('musicBattle'); break;
       case 'break': snd.setMusic('musicBuild'); break;
       case 'pick': for (const p of pilots) p.say('New element pick: press X / E'); break;
