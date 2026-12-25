@@ -1,0 +1,1 @@
+Everything in this folder is our own: shape, light, ground and rock pictures are computed by ogtd/tools/valley/ (Python + Blender 5, no downloads, no third-party art). The trees, rocks, houses and other props standing on it are the models already listed in ogtd/ASSETS.md.

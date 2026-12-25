@@ -10,6 +10,7 @@ import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 import { Monsters, isSprite, LOOK } from './monsters.js';
 import { BOSSES, kindNames } from '../rules/threat.js';
 import * as snd from '../app/sound.js';
+import { dressValley } from './valley.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const U = 1 / 160; // world units -> scene units (one tower tile = 1)
@@ -259,6 +260,7 @@ export class View {
     put('houseA', 1.4, b.cols + 1.9, b.rows * 0.18, -1.9, { max: 2.2 });
     this.scenery = new Set([...SCENERY, 'rockS']); // what still has to be placed
     for (const k of [...SCENERY, 'scaffold', 'arrow', 'troll', 'healer', 'tinman', 'imp', 'giant']) this.want(k); // in the background: the game does not wait for these
+    dressValley(this);   // the valley round the board (render/valley.js); ?bg=old keeps the flat lawn
     this.decorate();
   }
 
