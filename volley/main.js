@@ -267,13 +267,13 @@ function playRound() { startMatch({mine: cup.team, foe: ladder(cup.team)[cup.rou
 
 function startMatch(c) {
   cfg = c; mode = c.mode || 'solo'; setTune('match');
-  const foe = TEAMS[c.foe], mine = TEAMS[c.mine ?? 1];
+  const foe = TEAMS[mode === 'versus' ? 1 : c.foe], mine = TEAMS[mode === 'versus' ? 0 : (c.mine ?? 1)];   // two people against each other: evenly matched sides (DUNE DOGS against GULL GANG, 56:44 in the sim) and alike partners
   m = newMatch({teams: [mine, foe], humans: HUMANS[mode], seed: (Math.random() * 1e9) | 0, to: SHORT ? 2 : c.cup ? 11 : 15});
-  call = null;
+  call = null; padOwner = {};
   m.venue = c.cup ? [0, 1, 2, 3, 3][cup.round] : 0;
   versus = c.cup ? {t: 0} : null;
   did = {touches: 0, jumps: 0, out: 0, dives: 0, calls: 0};
-  for (const p of m.players) p.skill = p.team ? c.skill : 0.78;
+  for (const p of m.players) p.skill = mode === 'versus' ? 0.6 : p.team ? c.skill : 0.78;
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
 }
 
@@ -304,11 +304,13 @@ function takeEvents() {
       case 'net': sfx('net'); break;
       case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
       case 'land': sfx('land'); if (!e.inside) sfx('ohh'); world.effect('dust', e.x, 0.2, e.z, e.sup ? 1.8 : 1); if (e.sup) shake = 0.6; break;
-      case 'point': sfx('point'); cheer = 2; streakBanner(e.team); say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
+      case 'point': if (cfg && cfg.cup && m.winner === 0 && !m.cupSaved) { m.cupSaved = true; saveCup({team: cup.team, round: cup.round + 1}); }   // saved the moment the last point lands, not 2 s later at the result sign
+        sfx('point'); cheer = 2; streakBanner(e.team); say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
         sfx('over'); screen = 'over'; focus = 0; cheer = 6; showEndSign();
         stinger(mode === 'versus' || m.winner === m.players[m.me || 0].team ? 'win' : 'lose');
-        if (cfg && cfg.cup && m.winner === 0) saveCup({team: cup.team, round: cup.round + 1});
+        if (cfg && cfg.cup && m.winner === 0 && !m.cupSaved) { m.cupSaved = true; saveCup({team: cup.team, round: cup.round + 1}); }
+        overAt = clock;
         break;
     }
     if (e.type === 'serve') continue;
@@ -410,14 +412,17 @@ function pointerEnd(e) {
 cv.addEventListener('pointerup', pointerEnd);
 cv.addEventListener('pointercancel', pointerEnd);
 
+let padOwner = {};   // pad index -> 0 or 1, for this match
 function readPads() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   // with two people and one gamepad, the gamepad is the second person's
-  const owner = oneHere() || pads.length > 1 ? [0, 1] : [1];
   const out = [{mx: 0, mz: 0}, {mx: 0, mz: 0}];
   const seen = {};
-  pads.slice(0, oneHere() ? 1 : owner.length).forEach((p, n) => {
-    const who = owner[n], r = readPad(p, who, padPrev[who] || {});
+  // each pad keeps its person for the whole match: when the second pad sleeps, the first one does not become player 2
+  const taken = new Set(Object.values(padOwner));
+  pads.slice(0, oneHere() ? 1 : 2).forEach((p) => {
+    if (padOwner[p.index] === undefined) { const free = (oneHere() || pads.length > 1 ? [0, 1] : [1]).find((w) => !taken.has(w)); if (free === undefined) return; padOwner[p.index] = free; taken.add(free); }
+    const who = padOwner[p.index], r = readPad(p, who, padPrev[who] || {});
     out[who] = r.move; seen[who] = r.now;
   });
   padPrev = seen;
@@ -544,9 +549,10 @@ function buttonAt(x, y) {
   if (!FONT) return -1;
   return menuLayout().rects.findIndex((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
 }
+let overAt = -9;
 function choose(i) {
   const it = menuItems()[i];
-  if (!it) return;
+  if (!it || (screen === 'over' && clock - overAt < 1)) return;   // a thumb still tapping HIT when the result comes must not skip it
   sfx('ui'); it.fn();
 }
 function menuKey(code) {

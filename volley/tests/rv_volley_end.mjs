@@ -1,0 +1,10 @@
+// The last point of a cup round is won for real (the ball lands in their court at 10-3). a) QUIT from the pause sign before the result sign; b) HIT mashed as the result sign comes; c) control.
+import {loadVolley, check, done} from './rv_volley.mjs';
+const P = await loadVolley(); const cup = () => JSON.parse(P.mem.get('slam.cup') || 'null'); await P.menu('PLAY'); await P.menu('TOURNAMENT'); await P.menu('GULL GANG');
+async function matchPoint() { await P.menu(`PLAY ROUND ${cup().round + 1}`); await P.frame(16, 260); const m = __slam.m; m.score = [10, 3]; Object.assign(m, {phase: 'rally', touches: 1, poss: 0, last: 0, rally: 5, freeze: 0}); Object.assign(m.ball, {held: false, tossed: false, x: 6, y: 0.4, z: 4, vx: 0, vy: -6, vz: 0}); for (const p of m.players) if (p.team) Object.assign(p, {x: 1.2, z: -3}); for (let i = 0; i < 60 && m.score[0] < 11; i++) await P.frame(16); return m; }
+let m = await matchPoint(); console.log('score', m.score, m.phase); for (let i = 0; i < 400 && __slam.screen !== 'over'; i++) await P.frame(16);
+check(cup().round === 1, 'control: waiting for the sign saves the win, next is round ' + (cup().round + 1)); await P.frame(16, 90); await P.menu('CONTINUE');   // the sign takes taps only after a second (VOLLEY-5)
+m = await matchPoint(); await P.frame(16, 60); P.tap ? 0 : 0; P.key('Escape'); await P.frame(16, 2); console.log('one second after the winning point:', m.score.join('-'), m.phase, __slam.screen, __slam.buttons().map((b) => b.label).join(',')); await P.menu('QUIT'); await P.frame(16, 200);
+check(cup().round === 2, 'QUIT one second after winning 11-3 keeps the win: next is round ' + (cup().round + 1) + ' (3 is right)');
+await P.menu('PLAY'); await P.menu('TOURNAMENT'); m = await matchPoint(); let up = 0; for (let i = 0; i < 600; i++) { if (i % 12 === 0) P.key('KeyJ'); if (i % 12 === 5) P.key('KeyJ', false); await P.frame(16); if (__slam.screen === 'over') up++; else if (up) break; }
+check(up * 16 > 1000, `mashing HIT at the end of the match: the result was up for ${up * 16} ms, now the screen is ${__slam.screen}`); done();
