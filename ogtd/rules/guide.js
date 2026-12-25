@@ -83,6 +83,7 @@ export function advise(info, plan, n) {
   return {
     n, rank: plan ? plan.rank : 'boss', armor: info.armor, kinds, tower, why, beat: el,
     twist: twist ? { id: twist.id, name: twist.name, text: twist.text, pic: twist.pic } : null,
+    thief: plan && plan.thief ? { name: 'Gold thief', text: 'Catch him: +40 gold', pic: 'thief' } : null,
     text: (twist ? twist.name + ': ' : '') + kinds.slice(0, 3).map((k) => `${k.name} x${k.count}`).join(', '),
     tip: `Use ${tower}s (${why}).` + (el ? ` ${EL_NAME[el]} towers hit ${EL_NAME[info.armor]} armour double.` : ''),
   };

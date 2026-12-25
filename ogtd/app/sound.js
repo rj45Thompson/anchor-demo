@@ -66,8 +66,10 @@ export function react(ev) {
   }
 }
 /** An enemy got through (sim event 'leak'): the wall breaks, the creep squeals (a boss or elite roars, a big leak adds the heavy fall), and the music ducks. Bank sounds only. */
+export function coinBurst() { for (let i = 0; i < 4; i++) setTimeout(() => playSet('coin', 1.4), i * 80); }       // the thief is caught: bank coin sounds
 export function leak(ev) {
   play('leak');
+  if (ev && ev.type === 'thief') { playSet('squeak', 2.6); setTimeout(() => playSet('coin', 1.2), 140); return; }          // he got away with the gold
   const big = ev && ev.cost > 1;
   playSet(big ? 'roar' : 'squeak', big ? 1.1 : 2.6);
   if (ev && ev.cost > 2) playSet('bossfall', 0.8);

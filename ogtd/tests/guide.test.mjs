@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
-import { planWave, twistOf, strengthOf, TWISTS, TUNE } from '../rules/threat.js';
+import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
+import { callButtonHtml } from '../app/hintbar.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
 import { multiplier } from '../rules/elements.js';
@@ -228,4 +229,43 @@ test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (10
     if (a.earned12 && b.earned12) ratio.push(b.earned12 / a.earned12);
   }
   assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); assert.ok(med(ratio) >= 1.25, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
+});
+
+test('GD-19 the thief: from wave 5, every third wave (not boss waves), ONE small golden fast creep, same wave strength; caught = +40 gold, escaped = 1 life and 40 gold', () => {
+  const g = guide({ waves: 24 }), ws = []; for (let n = 1; n <= 24; n++) if (thiefWave(n)) ws.push(n);
+  assert.deepEqual(ws, [5, 8, 11, 14, 17, 23]);
+  for (let n = 1; n <= 24; n++) {
+    const info = S.waveInfo(g, n), p = planWave(info, n, 1, { soft: true }), th = p.queue.filter((q) => q.type === 'thief');
+    assert.equal(th.length, thiefWave(n) && info.ability !== 'boss' ? 1 : 0, `wave ${n}`);
+    if (th.length) {
+      assert.equal(th[0].bounty, 40); assert.ok(th[0].spd > 3 * 1.5, 'very fast'); const at = p.queue.indexOf(th[0]) / p.queue.length; assert.ok(at > 0.3 && at < 0.7, 'in the middle of the wave');
+      const base = planWave(info, n, 1, { soft: true, noThief: true, noTwist: true }); const r = strengthOf(p.queue) / strengthOf(base.queue); assert.ok(r <= 1.006 && r >= 0.8, `wave ${n} with the thief: ${r.toFixed(3)} of the plain wave`);
+      assert.equal(p.thief, true); assert.ok(S.adviseWave(g, n).thief.name);
+    }
+  }
+  assert.equal(planWave(S.waveInfo(g, 5), 5, 1, { soft: false }).queue.some((q) => q.type === 'thief'), false, 'no thief outside the guided game');
+  // caught
+  const c = guide(); const t = S.spawnCreep(c, { wave: 5, armor: 'composite', hp: 5, type: 'thief', bounty: 40, spd: 8 }); c.phase = 'wave'; c.live[5] = { left: 0, info: S.waveInfo(c, 1) };
+  const g0 = c.gold; S.hurt(c, t, 999, 'composite', null); assert.ok(c.gold - g0 >= 40 && t.dead); const die = c.events.find((e) => e.e === 'die'); assert.equal(die.type, 'thief'); assert.ok(die.gold >= 40);
+  // escaped
+  const e = guide(); e.gold = 100; const t2 = S.spawnCreep(e, { wave: 5, armor: 'composite', hp: 99999, type: 'thief', bounty: 40, spd: 8 }); e.phase = 'wave'; e.live[5] = { left: 0, info: S.waveInfo(e, 1) };
+  for (let i = 0; i < 3000 && !t2.gone; i++) S.step(e);
+  const lk = e.events.find((x) => x.e === 'leak'); assert.equal(lk.type, 'thief'); assert.equal(lk.stolen, 40); assert.equal(e.gold, 60); assert.equal(50 - e.lives, 1);
+  const poor = guide(); poor.gold = 10; const t3 = S.spawnCreep(poor, { wave: 5, armor: 'composite', hp: 99999, type: 'thief', bounty: 40, spd: 8 }); poor.phase = 'wave'; poor.live[5] = { left: 0, info: S.waveInfo(poor, 1) };
+  for (let i = 0; i < 3000 && !t3.gone; i++) S.step(poor); assert.equal(poor.gold, 0, 'he cannot take more than there is');
+});
+test('GD-20 breaks: the first is at most 25 s, the one before wave 2 at most 25 s, and from wave 3 on none is longer than 40 s', () => {
+  const g = guide({ waves: 24 }); assert.ok(g.timer <= 25, `first break ${g.timer}`);
+  const b = []; for (let n = 2; n <= 24; n++) b.push(S.breakBefore(g, n));
+  assert.ok(b[0] <= 25, 'before wave 2'); assert.ok(Math.max(...b.slice(1)) <= 40, `longest later break ${Math.max(...b)}`);
+});
+test('GD-21 the Send button says its price before the tap: two lines, the gold and (from wave 3) enemies +N % in red', () => {
+  const plain = callButtonHtml(28, 0), priced = callButtonHtml(28, 0.5);
+  assert.ok(plain.includes('+28 gold') && !plain.includes('enemies')); assert.ok(priced.includes('+28 gold') && priced.includes('enemies +50 %') && priced.includes('class="price"'));
+  assert.equal(callButtonHtml(0, 0.5), 'Send'); assert.equal((priced.match(/<(b|span)\b/g) || []).length, 2, 'two lines');
+  const g = guide({ waves: 24 }); g.wave = 1; assert.equal(S.callPenalty(g), 0); g.wave = 2; assert.equal(S.callPenalty(g), TUNE.callHp);
+});
+test('GD-22 BOT: the thief gets away from the newcomer in 30-60% of his visits (100 seeds)', () => {
+  let c = 0, e = 0; for (let s = 1; s <= 100; s++) { const r = playCareful({ seed: s, waves: 24 }); c += r.thiefCaught; e += r.thiefEscaped; }
+  const rate = e / (c + e); assert.ok(rate >= 0.3 && rate <= 0.6, `escape rate ${rate.toFixed(2)} (${e} of ${c + e})`);
 });

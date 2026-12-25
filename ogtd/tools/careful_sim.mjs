@@ -27,12 +27,14 @@ export function playCareful(o = {}) {
   const tiles = spots(g), used = new Set();
   let want = 'ARCHER', nextAct = 5 + r() * 9 + (1 - skill) * 15, choiceAt = null, livesAtW = {}, firstLossWave = 0, leaks = 0;
   const tail = {}; let tailRun = 0, worstTail = 0;       // seconds of game time with 1-2 enemies left and nothing to spawn, and what the hurry makes of it
-  let hurried = 0, earned12 = null;
+  let hurried = 0, earned12 = null, thiefCaught = 0, thiefEscaped = 0;
   const picks = ['water', 'earth', 'nature', 'light', 'dark'];
   while (g.phase !== 'lost' && !g.won && g.phase !== 'done' && g.t < maxT) {
     for (const e of g.events) {
       if (e.e === 'incoming') want = r() < 0.5 + 0.5 * skill ? FIRST_OF[e.tower] || 'ARCHER' : (r() < 0.5 ? 'ARCHER' : 'CANNON');
       if (e.e === 'choice') choiceAt = r() < 0.6 + 0.4 * skill ? g.t + 2 + r() * 4 + (1 - skill) * 10 : null;
+      if (e.e === 'die' && e.type === 'thief') thiefCaught++;
+      if (e.e === 'leak' && e.type === 'thief') thiefEscaped++;
       if (e.e === 'leak') { leaks += e.cost; if (!firstLossWave) firstLossWave = g.wave; livesAtW[g.wave] = g.lives; }
     }
     g.events.length = 0;
@@ -63,7 +65,7 @@ export function playCareful(o = {}) {
     if (S.tailHurry(g)) { tailRun += 1 / S.HZ; worstTail = Math.max(worstTail, tailRun); hurried += 1 / S.HZ; } else tailRun = 0;
     S.step(g);
   }
-  return { seed, earned12, earned: Math.round(g.earned || 0), skill: +skill.toFixed(2), won: !!g.won || g.phase === 'done', lost: g.phase === 'lost', wave: g.wave, lives: g.lives, leaks, firstLossWave, towers: g.towers.length, t: Math.round(g.t), worstTail: +(worstTail / S.TAIL_SPEED).toFixed(1), perks: g.perks };
+  return { seed, thiefCaught, thiefEscaped, earned12, earned: Math.round(g.earned || 0), skill: +skill.toFixed(2), won: !!g.won || g.phase === 'done', lost: g.phase === 'lost', wave: g.wave, lives: g.lives, leaks, firstLossWave, towers: g.towers.length, t: Math.round(g.t), worstTail: +(worstTail / S.TAIL_SPEED).toFixed(1), perks: g.perks };
 }
 
 if (process.argv[1]?.endsWith('careful_sim.mjs')) {

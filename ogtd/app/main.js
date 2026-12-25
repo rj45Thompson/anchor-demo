@@ -6,7 +6,7 @@ import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
 import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
-import { bottomHintHidden } from './hintbar.js';
+import { bottomHintHidden, callButtonHtml } from './hintbar.js';
 import { mazeRoute } from '../rules/maze.js';
 import * as T from './text.js';
 import * as snd from './sound.js';
@@ -36,7 +36,19 @@ function btn(label, fn, cls = '') {
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('tap'); fn(); });
   return b;
 }
-function toast(msg) {
+let toastWait = null, toastPoll = null;
+function toast(msg) {         // a message never covers a wave plate: it waits until the plate is gone (4 s at most), then shows
+  if (document.querySelector('.wbanner')) {
+    toastWait = { msg, at: performance.now() };
+    if (!toastPoll) toastPoll = setInterval(() => {
+      if (document.querySelector('.wbanner') && toastWait && performance.now() - toastWait.at < 4000) return;
+      clearInterval(toastPoll); toastPoll = null; const w = toastWait; toastWait = null; if (w && performance.now() - w.at < 4500) showToast(w.msg);
+    }, 150);
+    return;
+  }
+  showToast(msg);
+}
+function showToast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
 const WHY = { gold: 'Not enough gold', element: 'You need that element first', essence: 'You need an essence', lane: 'That is the road', taken: 'Something is already there', outside: 'Outside the field', blocks: 'That would block the road', reserved: 'That spot has to stay open', creep: 'An enemy is standing there', sealed: 'That would trap enemies', range: 'Out of range', max: 'That element is already on its way', picks: 'No element picks left' };
@@ -287,7 +299,7 @@ function hud() {
   $('#bPerk').hidden = !g.choice; $('#bar').classList.toggle('three', !!g.choice);
   $('#bSpeed').classList.toggle('hurry', hurrying);
   $('#bCall').hidden = g.phase !== 'break';
-  $('#bCall').innerHTML = bonus > 0 ? `Send now<b>+${bonus} gold</b>${S.callPenalty(g) ? `<small>next wave +${Math.round(S.callPenalty(g) * 100)}% health</small>` : ''}` : 'Send';
+  $('#bCall').innerHTML = callButtonHtml(bonus, S.callPenalty(g));
   $('#bCall').classList.toggle('pays', bonus > 0);
   if (boss) {                                    // a boss on the road: its name and health take the top panel
     const nm = (BOSSES.find((b) => b.id === boss.type) || {}).name || 'Boss';
@@ -534,7 +546,7 @@ function drainEvents() {
       case 'shot': snd.play(S.TOWER[S.towerById(g, ev.src)?.type]?.splash ? 'cannon' : 'bow'); break;
       case 'hit': snd.play('hit'); break;
       case 'splash': snd.play('boom'); break;
-      case 'die': if (ev.gold) snd.play('coin'); break;
+      case 'die': if (ev.type === 'thief') snd.coinBurst(); else if (ev.gold) snd.play('coin'); break;
       case 'call': toast(`+${ev.bonus} gold for calling the wave early`); break;
       case 'leak': snd.leak(ev); { const l = document.querySelector('.stat.lives'); if (l) { l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); } } break;
       case 'incoming': if (g.opts.guide) view.incoming(ev); break;

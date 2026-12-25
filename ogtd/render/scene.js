@@ -644,6 +644,7 @@ export class View {
           for (let i = 0; i < (big ? 4 : 1); i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 1.5) * 14 * (big ? 1 : 0), t: now + i * 60, life: 700 });
         }
       }
+      if (ev.type === 'thief') { for (let i = 0; i < 9; i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 4) * 16, t: now + i * 45, life: 800 }); this.sparkles(ev.x, ev.y, 12, 90, now); }   // caught: a burst of coins
       if (ev.rank === 'boss') this.shake(16, 650); else if (ev.rank === 'elite') this.shake(6, 300);
     }
     if (ev.e === 'bigspawn' && ev.rank === 'boss') { this.shake(10, 700); if (!this.touching) this.pull = { t0: now, off: [0, 0] }; }          // the camera drifts toward the boss for 1.2 s, never while a finger is down
@@ -730,6 +731,7 @@ export class View {
     const w = el.offsetWidth, h = el.offsetHeight;
     const pts = [];
     if (this.b && this.b.legs) for (const l of this.b.legs) for (let d = 0; d <= l.len; d += 16) { const k = d / l.len; pts.push(this.screen(l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k)); }
+    for (const [tx, ty] of this.towerPts || []) for (const y of [0, 0.7, 1.4]) pts.push(this.screen(tx, ty, y));      // a plate never sits on a tower either
     const hits = (x, y) => { let n = 0; for (const [px, py] of pts) if (px > x - 26 && px < x + w + 26 && py > y - 26 && py < y + h + 26) n++; return n; };   // 26 px: the road is drawn about 40 px wide around its centre line
     const xs = [x0 + (x1 - x0 - w) / 2, x0, x1 - w];
     let best = null;
@@ -759,6 +761,7 @@ export class View {
     const f = document.createElement('div'); f.className = 'leakflash' + (ev.cost > 1 ? ' big' : '') + (host === document.body ? '' : ' inpane');
     host.append(f); setTimeout(() => f.remove(), 900);
     const name = ev.type && TYPES[ev.type] ? TYPES[ev.type].name : (BOSSES.find((b) => b.id === ev.type) || {}).name || 'An enemy';
+    if (this.b && ev.stolen) this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.2) * 160, s: '-' + ev.stolen + ' gold', c: '#ffd34d', t: performance.now(), life: 1400 });
     if (this.b) addLeakLabel(this.fx, name, performance.now(), { x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, c: '#ffd0c0' });
   }
 
@@ -776,8 +779,9 @@ export class View {
 
   // A little monster picture at the left of a wave plate (a boss, or the monster that is the wave's twist), from the monster sheet.
   addPort(el, id) {
+    const gold = id === 'thief'; if (gold) id = 'runner';
     const cell = id && this.mon.cell(id); if (!cell) return;
-    const p = document.createElement('i'), k = this.mon.meta.cols; p.className = 'port';
+    const p = document.createElement('i'), k = this.mon.meta.cols; p.className = 'port' + (gold ? ' gold' : '');
     p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`;
     p.style.backgroundPosition = `${this.mon.meta.cells[id][0] / (k - 1) * 100}% ${this.mon.meta.cells[id][1] / (k - 1) * 100}%`;
     el.querySelector('.plate').prepend(p);
@@ -790,17 +794,17 @@ export class View {
     el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
     el.innerHTML = `<div class="plate"><b class="wn">Next: wave ${ev.n}</b><span class="wt">${ev.text}</span></div>`;
-    if (ev.twist) this.addPort(el, ev.twist.pic);
+    const tp = ev.twist || ev.thief; if (tp) { el.classList.add('twist'); this.addPort(el, tp.pic); }
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
-    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3300);
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2400);
   }
 
   banner(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', kinds = ev.kinds || [];
-    const names = ev.kinds ? kindNames(ev.n, ev.kinds) : ev.rank === 'boss' ? ['Endless boss'] : [], tw = ev.twist || null;
+    const names = ev.kinds ? kindNames(ev.n, ev.kinds) : ev.rank === 'boss' ? ['Endless boss'] : [], tw = ev.twist || (ev.thief ? { name: ev.thief.name, text: ev.thief.text, pic: ev.thief.pic } : null);
     const boss = BOSSES.find((b) => kinds.includes(b.id));
-    const el = document.createElement('div'); el.className = 'wbanner ' + rank + (host === document.body ? '' : ' inpane');
+    const el = document.createElement('div'); el.className = 'wbanner ' + rank + (tw ? ' twist' : '') + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';     // a thin strip BELOW the top bar: never over lives, gold, the lane or the build sheet
     const what = tw ? tw.text : (boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ');
     el.innerHTML = `<div class="plate"><b class="wn">${tw ? `Wave ${ev.n}: ${tw.name}` : `${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'} ${ev.n}`}</b><span class="wt">${what}</span></div>`;
@@ -832,6 +836,7 @@ export class View {
 
   sync(g, dt, speed) {
     this.pullTick(g);
+    this.towerPts = g.towers.map((t) => [t.x, t.y]);
     const fresh = this.seenVer !== this.lib.ver; // a model arrived since the last frame
     if (fresh) {
       this.seenVer = this.lib.ver;

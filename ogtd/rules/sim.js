@@ -152,8 +152,8 @@ function startWave(g) {
     if (b) g.live[n].warn = { at: Math.max(0, t - 4), boss: b.type, spawnIn: t };
   }
   if (!g.interest.on && n === 1) g.interest.on = true;
-  const tw = plan && plan.twist ? advise(info, plan, n).twist : null;
-  g.events.push({ e: 'wave', n, armor: info.armor, ability: info.ability, rank: plan ? plan.rank : 'wave', kinds: plan ? plan.kinds : null, twist: tw });
+  const adv = plan && (plan.twist || plan.thief) ? advise(info, plan, n) : null;
+  g.events.push({ e: 'wave', n, armor: info.armor, ability: info.ability, rank: plan ? plan.rank : 'wave', kinds: plan ? plan.kinds : null, twist: adv ? adv.twist : null, thief: adv ? adv.thief : null });
 }
 
 function spawnTick(g) {
@@ -237,7 +237,9 @@ function leak(g, c) {
   if (g.opts.guide) cost = leakCost(c);
   g.lives = Math.max(0, g.lives - cost);
   if (c.kind !== 'guardian' && g.live[c.wave] && !g.interest.leaked.includes(c.wave)) g.interest.leaked.push(c.wave);
-  g.events.push({ e: 'leak', lives: g.lives, cost, type: c.type, rank: c.rank, x: c.x, y: c.y });
+  let stolen = 0;
+  if (g.opts.guide && c.type === 'thief') { stolen = Math.min(g.gold, TUNE.thiefGold); g.gold -= stolen; }      // the thief takes gold as well as a life
+  g.events.push({ e: 'leak', lives: g.lives, cost, type: c.type, rank: c.rank, x: c.x, y: c.y, stolen });
   if (g.opts.guide) {                  // spent at the castle: one leak, one price (the old game sent it round the road again, so one enemy could cost many lives)
     c.hp = 0; c.gone = true;
     if (!g.hinted && g.lives > 0) { g.hinted = true; const sp = hintSpot(g, canPlace); if (sp) g.events.push({ e: 'hint', ...sp }); }   // once per game: where to build

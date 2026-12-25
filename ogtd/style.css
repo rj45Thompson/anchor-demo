@@ -211,7 +211,7 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 .leakflash.big { border-width: 18px; }
 .leakflash.inpane { position: absolute; }
 @keyframes leakf { from { opacity: 1; } to { opacity: 0; } }
-.wbanner.incoming { animation-duration: 3.3s; }
+.wbanner.incoming { animation-duration: 2.4s; }
 .stat.lives.hit { animation: livesbump .7s ease-out; }
 @keyframes livesbump { 0% { transform: scale(1.25); filter: drop-shadow(0 0 8px #ff4a30); } 100% { transform: scale(1); } }
 #bar.three #bElems { border-width: 9px 12px; min-width: 0; }
@@ -227,3 +227,10 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 #nextInfo .bossrow b { font: 900 15px Cinzel, Georgia, serif; color: #ffb070; white-space: nowrap; }
 #nextInfo .bbar { flex: 1; height: 16px; background: #2a1408; border: 2px solid #8a6a32; box-sizing: border-box; }
 #nextInfo .bbar i { display: block; height: 100%; background: #d8452e; }
+#bCall .price { font: 700 12px Cinzel, Georgia, serif; color: #ff5a45; text-shadow: 0 1px 0 #1a0a04; }
+/* wave plates with a twist or a thief: the picture on the left, the name over one short line (never cut off on a phone) */
+.wbanner.twist .plate { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding-top: 4px; padding-bottom: 4px; }
+.wbanner.twist .port { grid-row: 1 / 3; margin: -4px 0 -4px -14px; }
+.wbanner.twist .wn, .wbanner.twist .wt { grid-column: 2; white-space: normal; }
+.wbanner.twist .wt { font-size: 13px; }
+.wbanner .port.gold { filter: sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }

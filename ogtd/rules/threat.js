@@ -14,7 +14,7 @@ export const TUNE = {
   pressBase: 40, pressDrop: 0.4, pressMin: 24,
   // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
   // guided game (opts.guide): waves 3-8 scaled so no wave of 1-9 is more than ~1.6x the one before (tests/guide.test.mjs GD-12)
-  firstBreak: 10, guideBreak: 26, softOpen: 0.55, guideRamp: 0.0075, guideBreakMul: 2.5, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
+  firstBreak: 10, guideBreak: 24, softOpen: 0.55, guideRamp: 0.0075, thiefHp: 0.9, thiefGold: 40, guideBreakMul: 2.5, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
   // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
   seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
   capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)
@@ -34,6 +34,7 @@ export const TYPES = {
   burrower: { hp: 1.3,  spd: 1.05, n: 16, name: 'Digger',    burrow: true, note: 'dives under the road and cannot be hit' },
   warden:   { hp: 1.6,  spd: 0.9,  n: 13, name: 'Shellback', shield: 0.9, note: 'a ward soaks the first hits and mends when left alone' },
   mini:     { hp: 0.3,  spd: 1.3,  n: 0,  name: 'Mini' },
+  thief:    { hp: 1,    spd: 8,  n: 0,  name: 'Thief',     note: 'small, golden and very fast: catch him for 40 gold, or he takes a life and 40 gold' },
 };
 // Bosses, one every 10th wave, in this order (then round again, tougher: the wave number does that).
 export const BOSSES = [
@@ -87,7 +88,8 @@ function planCore(info, n, players, opts = {}) {
   for (const kind of kinds) {
     const t = TYPES[kind];
     let c = count(t, kinds.length, 1, kind), hp = baseHp * H * t.hp;
-    if (tw) c = kind === tw.fixed ? tw.fixedCount(n) : Math.max(1, Math.round(c * (opts.twistScale || 1)));       // the twist keeps its special few and scales the rest
+    if (tw && kind === tw.fixed) c = tw.fixedCount(n);                                                // the twist keeps its special few
+    else if (opts.scale) c = Math.max(1, Math.round(c * opts.scale));                                  // and the rest is scaled to the wave's strength
     if (n <= TUNE.openWaves) c = Math.round((n === 1 ? 12 : 16) * sm.count * (opts.short ? 0.5 : 1) * (opts.soft && n <= 2 ? TUNE.softOpen : 1));
     if (kind === 'grunt' && bulky) { c = Math.ceil(c / 2); hp *= 2; }
     groups.push({ kind, t, c, hp, spd: t.spd * S, ability: kind === 'grunt' ? info.ability : null, rank: 'wave', pos: tw && kind === tw.fixed ? tw.pos : null });
@@ -100,12 +102,15 @@ function planCore(info, n, players, opts = {}) {
     const b = bossFor(n);
     groups.push({ kind: b.id, t: { ...b, n: 0 }, c: 1, hp: baseHp * H * 30 * TUNE.bossPool * b.hp, spd: b.spd * S, ability: null, rank: 'boss', boss: true, atFrac: 0.35 });
   }
+  // the thief (guided game): from wave 5, every third wave, ONE small golden creep that runs for the castle; 40 gold if he is caught, a life and 40 gold if he is not
+  const thief = !!(opts.soft && !opts.noThief && thiefWave(n));
   // total creeps capped for phones: the rest becomes health
   let total = groups.reduce((a, g) => a + g.c, 0);
   if (total > TUNE.capCreeps) { const f = TUNE.capCreeps / total; for (const g of groups) if (g.rank === 'wave') { const nc = Math.max(1, Math.round(g.c * f)); g.hp *= g.c / nc; g.c = nc; } total = groups.reduce((a, g) => a + g.c, 0); }
   // gold by hp share
   const sumHp = groups.reduce((a, g) => a + g.hp * g.c, 0);
   for (const g of groups) g.gold = pool * (g.hp * g.c / sumHp) * (g.rank === 'wave' ? 1 : 1.2) / g.c;
+  if (thief) groups.push({ kind: 'thief', t: TYPES.thief, c: 1, hp: baseHp * H * TUNE.thiefHp, spd: TYPES.thief.spd * S, ability: null, rank: 'wave', gold: TUNE.thiefGold, atFrac: 0.5 });
   // merge: each unit gets a slot in [0,1) by its place in its group, then sort (a mix, with the boss coming in after the first third)
   const slots = [];
   for (const g of groups) for (let i = 0; i < g.c; i++) slots.push({ at: g.pos === 'front' ? (i + 0.5) / g.c * 0.02 : g.pos === 'mid' ? 0.5 + (i - (g.c - 1) / 2) * 0.03 : g.atFrac !== undefined ? g.atFrac : (i + 0.5 + (g.rank === 'elite' ? 0.3 * g.c : 0)) / (g.rank === 'elite' ? g.c * 1.6 : g.c), g });
@@ -116,29 +121,33 @@ function planCore(info, n, players, opts = {}) {
     return { type: g.kind, hp: Math.round(g.hp), bounty: g.gold, spd: g.spd, armor: info.armor, ability: g.ability, fly: !!t.fly || (info.fly || false), rank: g.rank,
       plate: t.plate ? Math.round(baseHp * t.plate * TUNE.plateMul) : 0, shield: t.shield ? Math.round(g.hp * t.shield) : 0, aura: !!t.aura, kids: t.kids || 0, burrow: !!t.burrow, gap: g.t.spd > 1.5 ? gap * 0.6 : gap };
   });
-  return { queue, gap, kinds: tw ? kinds : kindsOf(n), rank, count: queue.length, twist: tw ? tw.id : null };
+  return { queue, gap, kinds: tw ? kinds : kindsOf(n), rank, count: queue.length, twist: tw ? tw.id : null, thief };
 }
 
 // Twists (guided game, opts.soft): from wave 4 every third wave has ONE clear twist, with the same total strength (number x health x speed) as the wave it replaces,
 // so the 1.6x climb of the early waves holds: a rush of runners, a shielded Shellback in front, a Mender in the middle. Boss waves are their own twist.
 export const TWISTS = [
-  { id: 'rush',   name: 'Runner rush',  text: 'A swarm of Zippits',       kinds: ['runner'],         fixed: null,     fixedCount: () => 0,                       pos: null,    pic: 'runner' },
-  { id: 'shield', name: 'Shield wall',  text: 'A Shellback leads',     kinds: ['grunt', 'warden'], fixed: 'warden', fixedCount: (n) => 1 + Math.floor(n / 12), pos: 'front', pic: 'warden' },
-  { id: 'healer', name: 'Healer pack',  text: 'A Mender in the pack', kinds: ['grunt', 'medic'],  fixed: 'medic',  fixedCount: (n) => 1 + Math.floor(n / 12), pos: 'mid',   pic: 'medic' },
+  { id: 'rush',   name: 'Runner rush',  text: 'Zippit swarm',       kinds: ['runner'],         fixed: null,     fixedCount: () => 0,                       pos: null,    pic: 'runner' },
+  { id: 'shield', name: 'Shield wall',  text: 'Shellback leads',     kinds: ['grunt', 'warden'], fixed: 'warden', fixedCount: (n) => 1 + Math.floor(n / 12), pos: 'front', pic: 'warden' },
+  { id: 'healer', name: 'Healer pack',  text: 'Mender inside', kinds: ['grunt', 'medic'],  fixed: 'medic',  fixedCount: (n) => 1 + Math.floor(n / 12), pos: 'mid',   pic: 'medic' },
 ];
+export const thiefWave = (n) => n >= 5 && (n - 5) % 3 === 0 && n % 10 !== 0;
 export function twistOf(n) {
   if (n < 4 || n % 3 !== 1 || n % 10 === 0) return null;
   return TWISTS[(((n - 4) / 3) - (n > 10 ? 1 : 0)) % 3];
 }
 export const strengthOf = (queue) => queue.reduce((a, q) => a + q.hp, 0) * (queue.reduce((a, q) => a + q.spd, 0) / Math.max(1, queue.length));
 export function planWave(info, n, players, opts = {}) {
-  const tw = opts.soft && !opts.noTwist && info.ability !== 'boss' ? twistOf(n) : null;
-  if (!tw) return planCore(info, n, players, opts);
-  const base = planCore(info, n, players, opts), want = strengthOf(base.queue);
+  const guided = opts.soft && info.ability !== 'boss';
+  const tw = guided && !opts.noTwist ? twistOf(n) : null, th = guided && !opts.noThief && thiefWave(n);
+  const run = (o) => planCore(info, n, players, { ...opts, ...o });
+  if (!tw && !th) return run({ noThief: true });
+  // a twist or a thief changes the make-up of the wave, never its total strength: the rest of the pack is scaled until it matches the plain wave
+  const want = strengthOf(run({ noThief: true, noTwist: true, twist: null }).queue);
   let lo = 0.05, hi = 4, best = null;
   for (let i = 0; i < 16; i++) {
-    const mid = (lo + hi) / 2, p = planCore(info, n, players, { ...opts, twist: tw, twistScale: mid }), st = strengthOf(p.queue);
-    if (st <= want * 1.005 && (!best || best.st > want * 1.005 || st > best.st) || (!best && true)) best = { p, st };       // the strongest plan that is not stronger than the wave it replaces
+    const mid = (lo + hi) / 2, p = run({ noThief: !th, twist: tw, scale: mid }), st = strengthOf(p.queue);
+    if (st <= want * 1.005 && (!best || best.st > want * 1.005 || st > best.st) || !best) best = { p, st };
     if (st < want) lo = mid; else hi = mid;
   }
   return best.p;
