@@ -615,3 +615,6 @@ body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* 
 
 /* Upright, one player: the score plate sits in the upper left so it does not cover the stage's sign. */
 @media (orientation: portrait) { body:not(.split):not(.riding):not(.singing) .hudrow { justify-content: flex-start; padding: 0 0 0 10px; } }
+
+/* The big animated words are painted once on their own layer and then only moved, so a new callout does not re-raster glowing text mid-song. */
+.callout, .countdown, .titlecard { will-change: transform, opacity; }
