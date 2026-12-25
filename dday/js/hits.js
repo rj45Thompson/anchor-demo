@@ -20,7 +20,7 @@ export function smokeTexture(seed = 5) {
     }
   });
 }
-const coreTexture = () => canvas(64, (g) => {
+export const coreTexture = () => canvas(64, (g) => {
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,252,240,1)'); gr.addColorStop(0.18, 'rgba(255,232,180,.85)'); gr.addColorStop(0.45, 'rgba(255,150,60,.28)'); gr.addColorStop(1, 'rgba(255,90,20,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
@@ -49,7 +49,7 @@ export function makeHits(camera, fx) {
   const maps = [3, 17, 91].map(holeTexture), cloud = smokeTexture(), core = coreTexture();
   const sprite = (map, blending, order, color) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({map, color, transparent: true, depthWrite: false, depthTest: false, blending, fog: false, opacity: 0})); s.renderOrder = order; s.visible = false; root.add(s); return s; };
   const holes = Array.from({length: 16}, (_, i) => {
-    const s = sprite(maps[i % 3], THREE.NormalBlending, 900, 0xffffff), puff = sprite(cloud, THREE.NormalBlending, 901, 0x3a3634), flash = sprite(core, THREE.AdditiveBlending, 902, 0xffffff);
+    const s = sprite(maps[i % 3], THREE.NormalBlending, 900, 0xffffff), puff = sprite(cloud, THREE.NormalBlending, 901, 0x77757c), flash = sprite(core, THREE.AdditiveBlending, 902, 0xffffff);
     const at = new THREE.Object3D(); root.add(at);
     return {s, puff, flash, at, t: 0, life: 0, size: 0};
   });
@@ -75,7 +75,7 @@ export function makeHits(camera, fx) {
         for (const o of [h.puff, h.flash]) { o.position.copy(h.s.position); o.material.rotation = Math.random() * 7; }
         h.drift = [(Math.random() - 0.5) * hh * 0.1, hh * (0.05 + Math.random() * 0.06)]; h.smoky = 2 + Math.random();
         h.s.visible = h.puff.visible = h.flash.visible = true;
-        fx?.play('sparks', {follow: h.at, scale: hh * (0.5 + 0.7 * strength)});
+        fx?.play('sparks', {follow: h.at, scale: hh * (0.2 + 0.2 * strength)});   // small: at full size its beams were straight white sticks across the view
       }
       const amp = 0.006 + 0.034 * strength;
       if (jolt.t > 0.25 || amp > jolt.amp) Object.assign(jolt, {t: 0, amp, x: -Math.cos(a), y: -Math.sin(a), roll: (Math.random() - 0.5) * 1.2});
@@ -107,7 +107,7 @@ export function makeHits(camera, fx) {
         if (f < 1) { h.flash.material.opacity = (1 - f) ** 1.5; h.flash.scale.setScalar(h.size * (2.6 - 0.9 * f)); }
         // the smoke swells quickly, then slowly, and thins out as it goes
         const p = h.t / h.smoky; h.puff.visible = p < 1;
-        if (p < 1) { h.puff.material.opacity = 0.72 * Math.min(1, h.t * 9) * (1 - p) ** 1.3; h.puff.scale.setScalar(h.size * (0.7 + 2.1 * Math.sqrt(p))); h.puff.position.set(h.s.position.x + h.drift[0] * p, h.s.position.y + h.drift[1] * p, h.s.position.z); }
+        if (p < 1) { h.puff.material.opacity = 0.9 * Math.min(1, h.t * 9) * (1 - p) ** 0.9; h.puff.scale.setScalar(h.size * (0.9 + 2.3 * Math.sqrt(p))); h.puff.position.set(h.s.position.x + h.drift[0] * p, h.s.position.y + h.drift[1] * p, h.s.position.z); }
       }
     },
     // added to the camera's rotation: [pitch, yaw, roll]

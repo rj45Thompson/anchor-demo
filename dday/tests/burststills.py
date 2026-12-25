@@ -25,6 +25,6 @@ with sync_playwright() as p:
                 g.screenshot(path=str(OUT / f'fire-{who}-rest.png'))
                 q = g.evaluate("(() => { const r = document.querySelector('#tFire').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()"); cdp = c.new_cdp_session(g)
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': q[0], 'y': q[1]}]}); g.wait_for_timeout(250)
-                print('Fire held:', g.evaluate("[document.querySelector('#tFire').matches(':active'), __dday.S.firing]")); g.screenshot(path=str(OUT / f'fire-{who}-held.png')); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+                print('Fire held:', g.evaluate("[document.querySelector('#tFire').classList.contains('down'), __dday.S.firing]")); g.screenshot(path=str(OUT / f'fire-{who}-held.png')); cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
             print(tag, who, 'errors', errs[:2] or 'none'); sys.stdout.flush(); c.close(); srv.shutdown()
     b.close()
