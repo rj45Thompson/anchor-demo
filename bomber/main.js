@@ -32,7 +32,7 @@ function resize() {
   // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
   const upright = h > w * 1.2, pitch = THREE.MathUtils.degToRad(upright ? 78 : 67), sy = Math.sin(pitch), cz = Math.cos(pitch);   // held upright: look more from above, so the board uses the height
   const halfW = upright ? W / 2 - 0.8 : W / 2 - 0.45, edgeX = upright ? 0.995 : 0.985;   // and let the outer wall run off the sides
-  const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : h <= 520 ? 50 : w > 1000 ? 82 : w >= 800 ? 158 : 205) / h), bot = -0.97;
+  const touch = matchMedia('(pointer:coarse)').matches, side = !upright && h <= 520, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 128 : 30) : h <= 520 ? 30 : w > 1000 ? 82 : w >= 800 ? 158 : 205) / h), bot = touch && upright ? -1 + 2 * 196 / h : side ? -1 : -0.97;   // sideways: the player chips live in the side margins, so only the clock is reserved at the top; upright: the stick and the bomb sit entirely UNDER the board
   camera.updateProjectionMatrix();
   const v = new THREE.Vector3(), place = (d, lz) => {
     camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();
@@ -46,6 +46,7 @@ function resize() {
     for (let j = 0; j < 22; j++) { const z = (zl + zh) / 2; r = place(m, z); if (r.y0 + r.y1 > top + bot) zh = z; else zl = z; }
     if (r.x <= edgeX && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
   }
+  { const r = place(d, lz); document.documentElement.style.setProperty('--bw', Math.round(r.x * w) + 'px'); document.documentElement.style.setProperty('--bh', Math.round((r.y1 - r.y0) / 2 * h) + 'px'); window.__bbBoard = {w: r.x * w, h: (r.y1 - r.y0) / 2 * h, x0: w / 2 - r.x * w / 2, y0: (1 - r.y1) / 2 * h}; }   // how wide the board stands on the screen: the side margins (cards, how-to) are sized from it
   scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
   camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz);
 }
@@ -268,18 +269,23 @@ let flashA = 0, chainN = 0, chainT = 0, hitHold = 0;
 const flash = (a, col = '#fff') => { flashA = Math.max(flashA, a); $('bflash').style.background = col; };
 // The name of a charm, popping up over whoever just took it.
 const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Survive one blast', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
-const pops = [], charmTex = {};
+const pops = [], charmTex = {}, popV = new THREE.Vector3(), popV2 = new THREE.Vector3(), popR = new THREE.Vector3();
 function popCharm(id, type) {
   const d = dyn.players[id], c = CHARM[type]; if (!d || !c) return;
   charmTex[type] ??= tex((g, w, h) => { g.font = '900 54px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0f24'; g.strokeText(c[0], w / 2, h / 2, w - 16); g.fillStyle = c[1]; g.fillText(c[0], w / 2, h / 2, w - 16); }, 512, 96);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: charmTex[type], transparent: true, depthTest: false })); s.renderOrder = 11; scene.add(s); pops.push({ s, d, t: 0 });
 }
+window.__bbTest = { popCharm: (i, t) => popCharm(i, t), dyn: () => dyn, pops, camera, THREE };   // (test hook: the checks drop a charm name at the board's edge and measure it)
 function popTick(dt) {
   for (let i = pops.length - 1; i >= 0; i--) {
     const q = pops[i]; q.t += dt;
     if (q.t > 1.4 || !dyn.players.includes(q.d)) { scene.remove(q.s); q.s.material.dispose(); pops.splice(i, 1); continue; }
     const k = 1 - (1 - Math.min(1, q.t / 0.25)) ** 3, p = q.d.root.position;
     q.s.position.set(p.x, 2.5 + q.t * 0.7, p.z); q.s.scale.set(3.4 * k, 0.64 * k, 1); q.s.material.opacity = Math.min(1, (1.4 - q.t) * 2.5);
+    { // the name never runs off the side of the screen: shift it back along the camera's right
+      popV.copy(q.s.position).project(camera); const nx = popV.x; popR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(1.7 * k); popV2.copy(q.s.position).add(popR).project(camera);
+      const hw = Math.abs(popV2.x - nx) || 0.1, over = Math.abs(nx) + hw - 0.97; if (over > 0) { const sgn = Math.sign(nx), shift = over / hw * 1.7 * k; popR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(-sgn * shift); q.s.position.add(popR); }
+    }
   }
 }
 function clearDyn() {
@@ -466,7 +472,8 @@ function pickMap() {   // -1 is Random: a different stage every round
   let m; do { m = Math.floor(Math.random() * MAPS.length); } while (g && m === g.map); return m;
 }
 const readyBanner = (v) => { startAudio(); setTimeout(() => sfx.round(), 650); const m = MAPS[v.map || 0]; showBanner('はじめ！', `${m.jp} · ${m.name}`, '#ffd166', 1300); };
-const howToLines = () => [matchMedia('(pointer:coarse)').matches ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
+const compactHow = () => matchMedia('(max-height:520px) and (orientation:landscape)').matches || matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
+const howToLines = () => compactHow() ? ['<p>' + (matchMedia('(pointer:coarse)').matches ? 'Stick moves. Bomb drops one.' : 'WASD / arrows move. Space bombs.') + '</p><p>Red tiles = blast. Get clear!</p><p>Smash crates for charms. Last one standing wins.</p>'][0] : [matchMedia('(pointer:coarse)').matches ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
 function howTo(asked = false) {   // three lines: by themselves on the first round anyone plays here, and from the pause menu after that
   if (!asked) try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
   const el = $('howto'); el.innerHTML = howToLines();
@@ -588,7 +595,7 @@ const labelFor = (i, v) => {
 const ic = (k, label) => `<img class="ic" src="ui/ic-${k}.svg" alt="${label}" title="${label}">`;
 function drawHud() {
   const v = view; if (!v) return;
-  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}${teamed(v) ? ' team' + v.teams[i] : ''}" data-f="${cast[i]}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[cast[i]]}"><div class="badge">${'狸狐猫兎'[cast[i]]}</div><div><div class="n">${NAMES[cast[i]]}${labelFor(i, v)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
+  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}${teamed(v) ? ' team' + v.teams[i] : ''}" data-f="${cast[i]}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[cast[i]]}"><div class="badge">${'狸狐猫兎'[cast[i]]}</div><div><div class="n">${NAMES[cast[i]]}<small class="lb">${labelFor(i, v)}</small></div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
   const left = Math.ceil(ROUND - (v.t || 0)), ck = $('clock'); ck.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '突然死  SUDDEN DEATH'; ck.classList.toggle('hot', left <= 15);
   v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); const stats = `${ic('bomb', 'Bombs')}${p.maxBombs}${ic('fire', 'Flame length')}${p.mega ? 'MAX' : p.range}${ic('speed', 'Speed')}${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ic('kick', 'Can kick bombs') : ''}${p.shield ? ic('shield', 'Shield') : ''}`, se = c.querySelector('.s'); if (se.dataset.v !== stats) { se.dataset.v = stats; se.innerHTML = stats; } const won = p.wins || 0, stars = Array.from({ length: v.target || 3 }, (_, n) => `<img src="ui/star-${n < won ? 'on' : 'off'}.svg" alt="${n < won ? 'won' : 'to win'}">`).join(''), we = c.querySelector('.w'); if (we.dataset.v !== stars) { we.dataset.v = stars; we.innerHTML = stars; } });
 }
