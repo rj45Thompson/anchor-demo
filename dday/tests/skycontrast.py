@@ -15,13 +15,20 @@ PUT = """([st, m]) => { const d = __dday, a = d.S.aim[st], c = Math.cos(a.el), p
 FT = "(s) => new Promise(r => { const f = []; let l = performance.now(), t0 = l; const g = n => { f.push(n - l); l = n; n - t0 < s * 1000 ? requestAnimationFrame(g) : (f.sort((a, b) => a - b), r([f.reduce((a, b) => a + b) / f.length, f[f.length >> 1], f[Math.floor(f.length * .95)]].map(x => +x.toFixed(1)))); }; requestAnimationFrame(g); })"
 lum = lambda b: np.asarray(Image.open(io.BytesIO(b)).convert('RGB')).astype(float) @ [0.2126, 0.7152, 0.0722]
 VIEWS = {'top': (0.6, 0.12), 'ball': (1.2, -0.5), 'tail': (3.1, 0.08)}
+def ready(g):   # once an upright page never got here and said nothing: now it says where it stopped, and is opened again once
+    for go in (1, 2):
+        try: g.wait_for_function('window.__dday && window.__warmDone', timeout=90000, polling=200); return
+        except Exception:
+            print('STUCK', go, g.evaluate("({game: !!window.__dday, mode: document.body.dataset.mode, hidden: document.hidden, lost: window.__renderer?._isDeviceLost, parts: (window.__warmParts || []).length, last: (window.__warmParts || []).slice(-2)})"), g.said[-5:], flush=True)
+            if go == 2: raise
+            g.reload()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
     pages = {}
-    for sky in ('darksky', 'moonlit'):
+    for sky in ('moonlit', 'darksky'):
         for tag, W, H in (('side', 915, 412), ('upright', 412, 915)):
-            c = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True, reduced_motion='reduce'); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: (errs.append(str(e)), print('PAGE ERROR', e, flush=True)))
-            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&nosky&noassist&{sky}'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.wait_for_timeout(800)
+            c = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True, reduced_motion='reduce'); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.said = []; g.on('console', lambda m, g=g: g.said.append(m.text[:160]) if m.type in ('error', 'warning') else None); g.on('pageerror', lambda e: (errs.append(str(e)), print('PAGE ERROR', e, flush=True)))
+            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&nosky&noassist&{sky}'); ready(g); g.wait_for_timeout(800)
             g.tap('#go'); g.wait_for_function('__dday.S.mode === "play"', timeout=30000)
             hide = g.add_style_tag(content='#hud, #hud *, .bandit, .arrow { visibility: hidden !important; }')
             for part, t in (('open', 30), ('storm', 165), ('city', 262)):
