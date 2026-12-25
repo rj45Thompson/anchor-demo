@@ -110,6 +110,7 @@ export const OBJECT_KINDS = {
 
 
 // RJ's rule: no unavoidable hits. A foe's blow takes at least FOE_WIND s to land (a person answers in about 0.3 s and a guard takes a moment to come up); the hit window and the whole move shift by the same amount. Players' moves are untouched.
+const SPIN_PURSE = 30;   // the cheapest gear
 export const FOE_WIND = {default: 0.45, slam: 0.65};
 const foeMoves = {}, shifted = {};
 // the move of THIS fighter: a foe that starts a blow behind the player's back gets BEHIND_WIND s more wind-up (and a cue), so a hit from behind is never a surprise
@@ -531,6 +532,10 @@ export function damage(g, f, amount, dir, kb, down, from) {
       const parts = Math.min(n, 8);
       for (let i = 0; i < parts; i++) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 6, vz: (rand(g) - 0.5) * 3, vy: 4 + rand(g) * 3, value: Math.floor(n / parts) + (i < n % parts ? 1 : 0), t: 0});
       g.events.push({type: 'quip', text: pick(g, f.kind, 'ko', () => rand(g)) || 'Ugh.', x: f.x, z: f.z, id: f.id, kind: f.kind});
+      if (g.area === 'spin' && !k.boss && g.spawned >= tot(g, AREAS.spin) && !g.fighters.some((o) => o !== f && o.team === 1 && o.state !== 'ko')) {   // whoever clears Spin Street has at least $30 for the first buy: the last foe drops what is missing as ONE big coin bag (nothing for richer players)
+        const have = g.money + g.coins.reduce((a, c) => a + (c.value || 0), 0), missing = SPIN_PURSE - have;
+        if (missing > 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 2, vz: 0.4, vy: 5, value: missing, bag: true, t: 0});
+      }
       if (!k.boss) {
         g.progress[g.area] = (g.progress[g.area] || 0) + 1;
         if (++g.downs % 3 === 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1.2, vx: 0, vz: 0.6, vy: 5, value: 0, heal: 30, t: 0});

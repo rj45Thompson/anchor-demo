@@ -1147,7 +1147,7 @@ export class View {
       if (!c.heal) {   // quarters: Boss Ripper's spinning pixel coin, always facing the camera
         let st = this.coinState.get(c.id);
         if (!st) { st = {id: c.id, ph: (c.id * 2.399) % 6.283, fly: -1, rest: false, sc: 1}; this.coinState.set(c.id, st); }
-        st.dx = c.x; st.dy = c.y + 0.12; st.z = c.z;
+        st.dx = c.x; st.dy = c.y + 0.12 + (c.bag ? 0.2 : 0); st.z = c.z; st.sc = c.bag ? 2.8 : 1;
         if (nc < 200) cs.put(nc++, st, dt, time);
         continue;
       }
