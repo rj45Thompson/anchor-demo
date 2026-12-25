@@ -8,7 +8,8 @@ import { loadWorld } from './world.js';
 globalThis.THREE = T; const QS = new URLSearchParams(location.search), OLD = QS.get('oldlook') === '1'; // the game modules build with THREE.Group
 export class Stage {
   constructor(canvas) {
-    this.canvas = canvas; this.r = new T.WebGLRenderer({ canvas, antialias: true }); this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.canvas = canvas; this.r = new T.WebGLRenderer({ canvas, antialias: true }); this.r.setPixelRatio(1);   // the first frame is drawn at pixel ratio 1; hiDpi() raises it once the menu is usable
+
     this.scene = new T.Scene(); this.scene.background = new T.Color(0x20123a);
     this.cam = new T.PerspectiveCamera(40, 1, 0.1, 200); this.fit = { w: 14, h: 8, cy: 0, tilt: 0.9 };
     this.hemi = new T.HemisphereLight(0xfff1d8, 0x3a2a66, 1.05); this.scene.add(this.hemi); const d = this.sun = new T.DirectionalLight(0xffffff, 0.9); d.position.set(7, 15, 10); this.scene.add(d);
@@ -48,6 +49,7 @@ export class Stage {
     for (let i = 0; i < 6; i++) { const cx = -18 + i * 7 + rr() * 3, cy = 9 + rr() * 5; this.box(4, .9, 1.6, 0xffe9d0, cx, cy, -14, gp); this.box(2.4, .9, 1.4, 0xffe9d0, cx + 1, cy + .8, -14, gp); } }
   clear() { this.mixers = []; this.blobs = []; this.stOff = null; this.stGroups = []; this.pscale = 0; while (this.root.children.length) this.root.remove(this.root.children[0]); this.parts.length = 0; this.wd = null; this.scene.fog = null; this.hemi.color.set(0xfff1d8); this.hemi.groundColor.set(0x3a2a66); this.hemi.intensity = 1.05; this.sun.intensity = 0.9; this.sun.color.set(0xffffff); this.sun.position.set(7, 15, 10);
     this.turn = !!(this.fit && this.fit.turn && this.cam.aspect < 1 && !OLD); const W = this.Wr; if (W && !OLD && !this.noWorld) this.wd = W.build(this); else this.backdrop(this.theme); }
+  hiDpi() { const p = Math.min(devicePixelRatio || 1, 2); if (this.r.getPixelRatio() !== p) { this.r.setPixelRatio(p); this.resize(); } }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.place();
   }
