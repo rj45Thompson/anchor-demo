@@ -559,7 +559,10 @@ export class View {
   icon(id) {
     this.icons = this.icons || new Map();
     if (this.icons.has(id)) return this.icons.get(id);
-    const key = 'icon:' + id; if (!this.want(key)) return null;
+    const key = 'icon:' + id; if (this.iconBad && this.iconBad.has(id) || !this.want(key)) return null;
+    try { return this.drawIcon(id, key); } catch (e) { (this.iconBad = this.iconBad || new Set()).add(id); console.warn('icon', id, e); return null; }   // a picture that cannot be drawn is given up on, not retried every frame
+  }
+  drawIcon(id, key) {
     const size = 192, rt = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace });
     const sc = new THREE.Scene();
     sc.add(new THREE.HemisphereLight('#fff6e0', '#6a5a4a', 2.4));
@@ -569,9 +572,11 @@ export class View {
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50), d = r / Math.tan(cam.fov * Math.PI / 360);
     cam.position.set(c.x + d * 0.2, c.y + d * 0.45, c.z + d * 0.87); cam.lookAt(c);
     const old = this.r.getRenderTarget(), bg = new THREE.Color(); this.r.getClearColor(bg); const ba = this.r.getClearAlpha();
-    this.r.setRenderTarget(rt); this.r.setClearColor(0x000000, 0); this.r.clear(); this.r.render(sc, cam);
-    const px = new Uint8Array(size * size * 4); this.r.readRenderTargetPixels(rt, 0, 0, size, size, px);
-    this.r.setRenderTarget(old); this.r.setClearColor(bg, ba); rt.dispose();
+    const px = new Uint8Array(size * size * 4);
+    try {      // whatever happens, the game's own render target and clear colour come back
+      this.r.setRenderTarget(rt); this.r.setClearColor(0x000000, 0); this.r.clear(); this.r.render(sc, cam);
+      this.r.readRenderTargetPixels(rt, 0, 0, size, size, px);
+    } finally { this.r.setRenderTarget(old); this.r.setClearColor(bg, ba); rt.dispose(); }
     const cv = document.createElement('canvas'); cv.width = cv.height = size;
     const img = new ImageData(size, size);
     for (let y = 0; y < size; y++) img.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
