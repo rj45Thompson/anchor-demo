@@ -408,16 +408,16 @@ export class MonsterView {
     if (far > 8 && (this.fc + this.id) % 3) return;
     const fwdx = -camera.matrixWorld.elements[8], fwdz = -camera.matrixWorld.elements[10];
     if (far > 2 && (-cx * fwdx - cz * fwdz) < -0.2 * far) return;   // behind the camera
-    world.push(this.root.position.x, this.root.position.z, 1.9 * this.size, nudge);
+    world.push(this.root.position.x, this.root.position.z, 2.4 * this.size, nudge);
     const nearWall = !!(nudge.x || nudge.z);   // clear of every wall: the bone passes can be skipped
-    for (let pass = 0; nearWall && pass < 3; pass++) {
+    for (let pass = 0; nearWall && pass < 6; pass++) {
       this.root.updateMatrixWorld(true);
       let x0 = 0, x1 = 0, z0 = 0, z1 = 0;
       for (const k of HOLD) {
         const b = this.b[k];
         if (!b || this.cutBones.includes(b)) continue;
         b.getWorldPosition(p);
-        world.push(p.x, p.z, 0.1 * this.size, nudge);
+        world.push(p.x, p.z, 0.14 * this.size, nudge);
         if (nudge.x < x0) x0 = nudge.x; if (nudge.x > x1) x1 = nudge.x;
         if (nudge.z < z0) z0 = nudge.z; if (nudge.z > z1) z1 = nudge.z;
       }
@@ -453,7 +453,7 @@ export class MonsterView {
     let moved = false;
     for (let i = 0; i < x.length; i += 3) {
       p.set(x[i], x[i + 1], x[i + 2]); q.set(px[i], px[i + 1], px[i + 2]);
-      world.push(p.x, p.z, 0.17 * this.size, nudge);
+      world.push(p.x, p.z, 0.26 * this.size, nudge);
       if (nudge.x || nudge.z) { p.x += nudge.x; p.z += nudge.z; q.x = p.x; q.z = p.z; moved = true; }
       if (p.y > 2.85) { p.y = 2.85; q.y = 2.85; moved = true; }
       const fl = 0.1 * this.size + (this.def.height < 1.2 ? 0.1 : 0); if (p.y < fl) { p.y = fl; q.y = fl; moved = true; }   // never through the floor: a body has thickness
