@@ -121,7 +121,7 @@ function syncScene(t) {
     const mk = objs.marks[s]; const me = human.findIndex((h, i) => h && picks[i] === s && S.alive[i]); mk.material.opacity = me >= 0 ? 0.9 : 0; if (me >= 0) { mk.position.set(x, 0.14, z); mk.scale.setScalar(p.r * 1.8); mk.rotation.z = t * 2; }
   });
   while (objs.pucks.length < S.pucks.length) { const m = puckMesh(); scene.add(m); objs.all.push(m); objs.pucks.push(m); }
-  objs.pucks.forEach((m, i) => { const q = S.pucks[i]; m.visible = !!q; if (q) { const [x, z] = t3(q.x, q.y); m.position.x = x; m.position.z = z; m.scale.set(1, 1, 1); const rm = m.userData.rim; if (rm) rm.material.color.setRGB(0.62, 0.7, 0.88).multiplyScalar(1 - 0.9 * (L.hitT || 0)); } });
+  objs.pucks.forEach((m, i) => { const q = S.pucks[i]; m.visible = !!q; if (q) { const [x, z] = t3(q.x, q.y); m.position.x = x; m.position.z = z; m.scale.setScalar(innerHeight > innerWidth ? 1.25 : 1); const rm = m.userData.rim; if (rm) rm.material.color.setRGB(0.62, 0.7, 0.88).multiplyScalar(1 - 0.9 * (L.hitT || 0)); } });
   const seen = new Set();
   for (const it of S.items) { seen.add(it); let m = objs.items.get(it); if (!m) { m = clone(PU_SLOT[it.type] && PU_SLOT[it.type]) || null; m = clone(PU_SLOT[it.type]); if (!m) { m = new THREE.Group(); } scene.add(m); objs.all.push(m); objs.items.set(it, m); }
     const [x, z] = t3(it.x, it.y); m.position.set(x, 3.2 + Math.sin(t * 3 + it.x) * 0.8, z); m.rotation.y = t * 1.6; m.scale.setScalar(Math.min(1, it.ttl * 2, (12 - it.ttl) * 3 + 0.2 > 1 ? 1 : 0.5) * (it.ttl < 2 ? 0.7 + 0.3 * Math.sin(t * 20) : 1)); }
@@ -137,7 +137,13 @@ const fxOf = (s) => { const p = S.pads[s]; return p.frozen > 0 ? ['freeze', p.fr
 const STAR_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .5 6.3 3.6 9.6 3.9 7.1 6 7.8 9.3 5 7.6 2.2 9.3 2.9 6 .4 3.9 3.7 3.6Z" fill="#ffd36a" stroke="#6b4a12" stroke-width=".7" stroke-linejoin="round"/></svg>';   // star points: a small gold star + the count, hidden at 0
 const fitName = (b, txt) => {                                    // full guest name, wrapped at the space; the font shrinks until it fits the plate (no ellipsis anywhere)
   const key = txt + '|' + innerWidth + 'x' + innerHeight + '|' + b.parentNode.classList.contains('me'); if (b.dataset.k === key) return; b.dataset.k = key; b.textContent = txt; b.style.fontSize = '';
-  let fs = parseFloat(getComputedStyle(b).fontSize); while ((b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight + 1) && fs > 8) b.style.fontSize = (--fs) + 'px';
+  let fs = parseFloat(getComputedStyle(b).fontSize); b.style.whiteSpace = '';
+  if (matchMedia('(max-height:480px) and (orientation:landscape)').matches) {             // sideways side cards: the name on ONE line at >= 12 px; only a name too long for that wraps (and shrinks) as before
+    b.style.whiteSpace = 'nowrap'; b.style.fontSize = ''; fs = Math.max(12, parseFloat(getComputedStyle(b).fontSize)); b.style.fontSize = fs + 'px';
+    while (b.scrollWidth > b.clientWidth && fs > 12) b.style.fontSize = (--fs) + 'px';
+    if (b.scrollWidth <= b.clientWidth) return; b.style.whiteSpace = ''; b.style.fontSize = ''; fs = parseFloat(getComputedStyle(b).fontSize);
+  }
+  while ((b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight + 1) && fs > 8) b.style.fontSize = (--fs) + 'px';
 };
 function hud() {
   for (let s = 0; s < 4; s++) {
