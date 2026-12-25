@@ -28,34 +28,6 @@
    "gain": 0.6,
    "max": 3
   },
-  "join_5": {
-   "files": [
-    "join-5.mp3"
-   ],
-   "gain": 0.6,
-   "max": 3
-  },
-  "join_6": {
-   "files": [
-    "join-6.mp3"
-   ],
-   "gain": 0.6,
-   "max": 3
-  },
-  "join_7": {
-   "files": [
-    "join-7.mp3"
-   ],
-   "gain": 0.6,
-   "max": 3
-  },
-  "join_8": {
-   "files": [
-    "join-8.mp3"
-   ],
-   "gain": 0.6,
-   "max": 3
-  },
   "lost": {
    "files": [
     "lost-1.mp3"
