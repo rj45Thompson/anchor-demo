@@ -380,7 +380,7 @@ function frame(now) {
   }
   for (const c of crys) {   // breakable crystals: three hits, then a pickup
     const wob = Math.sin(c.t * 2) * 3, r = c.r + wob * .4; g.save(); g.translate(c.x, c.y); g.rotate(c.t * .3); g.globalCompositeOperation = 'lighter';
-    const gl = g.createRadialGradient(0, 0, 0, 0, 0, r * 3); gl.addColorStop(0, c.hit > 0 ? '#ffffff88' : '#4df3ff44'); gl.addColorStop(1, '#4df3ff00'); g.fillStyle = gl; g.fillRect(-r * 3, -r * 3, r * 6, r * 6);
+    const q = window.Deep?.glow ? 2.2 : 3, gl = g.createRadialGradient(0, 0, 0, 0, 0, r * q); gl.addColorStop(0, c.hit > 0 ? '#ffffff88' : '#4df3ff44'); gl.addColorStop(1, '#4df3ff00'); g.fillStyle = gl; g.fillRect(-r * q, -r * q, r * q * 2, r * q * 2);
     g.strokeStyle = c.hit > 0 ? '#fff' : '#7dfcff'; g.lineWidth = 2.6; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.0472, rr = i % 2 ? r * .62 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.stroke();
     g.globalAlpha = .5 + .5 * c.hp / 3; g.beginPath(); g.moveTo(0, -r); g.lineTo(r * .3, 0); g.lineTo(0, r); g.lineTo(-r * .3, 0); g.closePath(); g.stroke(); g.restore();
   }

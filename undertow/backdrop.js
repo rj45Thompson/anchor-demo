@@ -1,22 +1,28 @@
 // The drowned city under the arena: one dark painted picture that slides slower than the ship, and a whale that crosses
 // in front of the lights. Violet only: cyan, red, green and amber belong to the ship and the enemies. Picture only.
 // index.html calls Deep.draw() before the grid. On by default since round 4 (graded 4.35 against 4.2 for the sheet); ?bg=sheet shows the old dark sheet. Our own render (art/deep-SOURCES.txt); it loads beside
-// the game and fades in. Two drawImage calls a frame at most; it takes the place of the sheet.
+// the game and fades in. The title screen shows the same place at full light (deep-title.webp) and fades to the dark one when a run starts. In play two drawImage calls a frame at most; it takes the place of the sheet.
 window.Deep = (() => {
   const D = {on: new URLSearchParams(location.search).get('bg') === null || new URLSearchParams(location.search).get('bg') === 'city', full: false};
   if (!D.on) return D;
-  const CITY = {src: 'art/deep-city.webp', w: 1480, h: 1300, slide: .8}, WHALE = {src: 'art/deep-whale.webp'};
-  let fade = 0, last = 0, dimmed = false;
+  const CITY = {src: 'art/deep-city.webp', w: 1480, h: 1300, slide: .8}, WHALE = {src: 'art/deep-whale.webp'}, TITLE = {src: 'art/deep-title.webp'};
+  let fade = 0, last = 0, dimmed = false, lit = 0;   // lit: how much of the title's full light shows
+  const cover = document.querySelector('#cover'), veil = 'radial-gradient(ellipse 58% 62% at 50% 50%,#02030ad0 0%,#02030ab0 45%,#02030a00 100%)';   // on the title it is dark only behind the words
   // Fetched beside the game's own files at low priority; a failed load is tried again (after .5, 1, 2, 4, then every 8 seconds) until it is there.
   const load = (l, n = 0) => { const im = new Image(); im.fetchPriority = 'low'; im.src = l.src + (n ? '?again=' + n : ''); im.decode().then(() => window.createImageBitmap ? createImageBitmap(im) : im).then((b) => { l.im = b; }).catch(() => setTimeout(load, Math.min(8000, 500 * 2 ** n), l, n + 1)); };
-  load(CITY); load(WHALE);
+  load(TITLE); load(CITY); load(WHALE);
   // called inside the arena's own transform (world units, camera at cx, cy); W, H, S as in index.html
   D.draw = (g, cx, cy, W, H, S, now) => {
-    if (!CITY.im) return;
+    const menu = state === 'menu', step = last ? Math.min(60, now - last) : 0;
+    if (!CITY.im && !(menu && TITLE.im)) { D.full = false; return; }   // the sheet stands in
+    if (menu !== !!cover.style.background) cover.style.background = menu ? veil : '';
+    lit = !TITLE.im ? 0 : menu ? Math.min(1, lit + step / 700) : Math.max(0, lit - step / 900);
+    if (!menu && !lit) TITLE.im = null;   // the title comes only once
     if (!dimmed && fade > 0) { dimmed = true; for (const z of ZONES) z.grid = z.grid.slice(0, 7) + '33'; }   // the grid a little fainter once there is something to see under it
-    if (!last) last = now; fade = Math.min(1, fade + Math.min(60, now - last) / 700); last = now; D.full = fade >= 1;
-    const t = now / 1000, x = cx * CITY.slide + Math.sin(t * .11) * 5, y = cy * CITY.slide + Math.cos(t * .083) * 5; gx = x; gy = y;
-    g.globalAlpha = fade; g.drawImage(CITY.im, x - CITY.w / 2, y - CITY.h / 2, CITY.w, CITY.h);
+    if (!last) last = now; if (CITY.im) fade = Math.min(1, fade + step / 700); last = now; D.full = fade >= 1 || lit >= 1;
+    const t = now / 1000, x = cx * CITY.slide + Math.sin(t * .11) * (5 + 35 * lit), y = cy * CITY.slide + Math.cos(t * .083) * 5; gx = x; gy = y;
+    if (CITY.im && lit < 1) { g.globalAlpha = fade; g.drawImage(CITY.im, x - CITY.w / 2, y - CITY.h / 2, CITY.w, CITY.h); }
+    if (lit) { g.globalAlpha = lit * lit * (3 - 2 * lit); g.drawImage(TITLE.im, x - CITY.w / 2, y - CITY.h / 2, CITY.w, CITY.h); }
     g.globalAlpha = fade * .94;
     const T = 46, n = Math.floor(t / T + .35), u = (t / T + .35 - n) * 2 - 1, d = n % 2 ? 1 : -1, a = (n * 1.7 % 1 - .5) * .7, wx = cx * .66 + d * u * 1250;
     if (WHALE.im && Math.abs(wx - cx) < W / S / 2 + 260) { const c = d * Math.cos(a), s = d * Math.sin(a), k = 1 + .025 * Math.sin(t * 1.1); g.save(); g.transform(c, s, -s, c, wx, cy * .66 + (n * 97 % 5 - 2) * 90 + d * u * 1250 * Math.tan(a)); g.drawImage(WHALE.im, -230 * k, -112 / k, 460 * k, 224 / k); g.restore(); }
@@ -25,7 +31,7 @@ window.Deep = (() => {
   D.glow = 2.5;
   // the grid is weaker over the bright outer parts of the city (gx, gy: the middle of the picture)
   let gx = 0, gy = 0;
-  D.grid = (g, col) => { if (!CITY.im) return col; const a = parseInt(col.slice(7), 16), h = (k) => col.slice(0, 7) + Math.round(a * k).toString(16).padStart(2, '0'), r = g.createRadialGradient(gx, gy, 280, gx, gy, 640); r.addColorStop(0, col); r.addColorStop(1, h(.55)); return r; };
+  D.grid = (g, col) => { if (!CITY.im) return col; const a = parseInt(col.slice(7), 16) * (1 - .6 * lit), h = (k) => col.slice(0, 7) + Math.round(a * k).toString(16).padStart(2, '0'), r = g.createRadialGradient(gx, gy, 280, gx, gy, 640); r.addColorStop(0, h(1)); r.addColorStop(1, h(.55)); return r; };
   // the lit part of the grid round the ship fades out evenly instead of ending in a ragged square, and is weaker over those same bright parts
   D.halo = (g, me, col) => { const k = 1 - .4 * Math.min(1, Math.max(0, (Math.hypot(me.x - gx, me.y - gy) - 280) / 360)), h = (v) => col + Math.round(255 * v * k).toString(16).padStart(2, '0'), r = g.createRadialGradient(me.x, me.y, 30, me.x, me.y, 292); r.addColorStop(0, h(1)); r.addColorStop(.45, h(.5)); r.addColorStop(1, h(0)); return r; };
   return D;
