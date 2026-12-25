@@ -28,7 +28,7 @@ export const MOVES = {
   spin:    {a: 0.10, b: 0.72, dur: 0.86, dmg: 17, reach: 1.7,  stat: 'punch', kb: 6,   down: true, both: true},
   cling:   {a: 0.12, b: 0.48, dur: 0.68, dmg: 24, reach: 1.5,  stat: 'punch', kb: 8,   down: true, dash: 9},
   slam:    {a: 0.42, b: 0.54, dur: 0.95, dmg: 32, reach: 2.7,  stat: 'strength', kb: 7, down: true, both: true, wide: true},
-  breaker: {a: 0.80, b: 0.94, dur: 1.35, dmg: 17, reach: 1.5,  stat: 'strength', kb: 6, down: true, unblock: true},   // the GUARD BREAKER (Ledger and the tower): announced, cannot be blocked; a step back or a jump avoids it
+  breaker: {a: 0.60, b: 0.74, dur: 1.15, dmg: 17, reach: 1.5,  stat: 'strength', kb: 6, down: true, unblock: true},   // the GUARD BREAKER (Ledger and the tower): announced, cannot be blocked; a step back or a jump avoids it
   charge:  {a: 0.55, b: 1.20, dur: 1.55, dmg: 18, reach: 1.6,  stat: 'strength', kb: 8, down: true, dash: 7},
 };
 export const SPECIALS = {spin: 'Whirlwind', cling: 'Blitz', slam: 'Ground Breaker'};
@@ -622,6 +622,7 @@ function doHits(g, f) {
     if (m.both ? Math.abs(dx) > reach : (ahead < -0.3 || ahead > reach)) continue;
     if (Math.abs(o.z - f.z) > (m.wide ? 1.6 : sweep ? 1.25 : 0.75) * Math.max(1, size * 0.9)) continue;
     if (o.y > 1.7 && f.move !== 'upper') continue;
+    if (f.move === 'breaker' && o.y > 0.35) continue;   // the guard breaker is a low heave: airborne at contact, it misses (a jump answers it, as a step back does)
     const dir = m.both ? (dx < 0 ? -1 : 1) : f.face;
     const floor = sweep && !KINDS[o.kind].boss;
     const landed = damage(g, o, m.dmg * power(f, m, g) * (f.gear?.includes('foam') ? 0.45 : 1), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
