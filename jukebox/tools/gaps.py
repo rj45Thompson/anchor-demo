@@ -23,5 +23,5 @@ with sync_playwright() as p:
     g = pg.evaluate('window.__gaps'); big = [x for x in g if x[1] > 50]
     print(f'frames {len(g)}, median gap {sorted(x[1] for x in g)[len(g)//2]} ms; over 50 ms: {len(big)}', big[:20])
     print('first note on:', [x for x in big if x[0] - x[1] / 1000 >= 0])
-    print('app frames over 20 ms:', pg.evaluate('window.__prof.slice(0, 12)'))
+    print('pipelines built after the song started:', pg.evaluate('window.__prof.filter(x => x.pipeline && x.song > -2.5)'))
     b.close()

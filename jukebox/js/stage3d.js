@@ -518,8 +518,9 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   if (globalThis.__prof) {
     let rendering = 0; const r0 = renderer.render.bind(renderer);
     renderer.render = (...a) => { const t = performance.now(); r0(...a); rendering += performance.now() - t; };
+    try { const be = renderer.backend; const cp = be.createRenderPipeline.bind(be); let at = -9; be.createRenderPipeline = (ro, ...r) => { globalThis.__prof.push({ pipeline: ro.material && (ro.material.name || ro.material.type), obj: ro.object && (ro.object.name || ro.object.type), song: at }); return cp(ro, ...r); }; globalThis.__pipeAt = (t) => { at = t; }; } catch (e) { console.warn('pipeline hook:', e); }
     const d0 = api.draw;
-    api.draw = (...a) => { rendering = 0; const t = performance.now(); d0(...a); const dt = performance.now() - t; if (dt > 25) globalThis.__prof.push({ song: +a[0].toFixed(2), draw: Math.round(dt), render: Math.round(rendering), split: !!a[8] }); };
+    api.draw = (...a) => { rendering = 0; if (globalThis.__pipeAt) globalThis.__pipeAt(+a[0].toFixed(2)); const t = performance.now(); d0(...a); const dt = performance.now() - t; if (dt > 25) globalThis.__prof.push({ song: +a[0].toFixed(2), draw: Math.round(dt), render: Math.round(rendering), split: !!a[8] }); };
   }
   return api;
 }
