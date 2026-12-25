@@ -74,7 +74,7 @@ function start() {
     onMatch(room, ch) { leaving = true; location.assign(carry(GAME + '?match=' + encodeURIComponent(room) + '&ch=' + ch)); },
     hub: {onEsc: () => menu(true), onAct: () => { if (!cab) return false; play(cab); return true; }, onFrame, pick,
       onInvite: () => { if (!game.cab) { menu(false); if (cardUp()) profile.close(false); } },   // during a game the invite waits for the hall
-      onLost: (w) => { setNet('offline', w); if (others) lobby.note('The other players are out of reach right now.'); others = 0; }}});
+      onLost: (w) => { setNet('offline', w); again(); if (others) lobby.note('The other players are out of reach right now.'); others = 0; }}});
   const game = createGameOverlay({
     // the hall stands still and silent under a game, and comes back as it was
     onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
@@ -125,10 +125,10 @@ function start() {
     box.hidden = !open; if (open) { auto = null; lobby.halt(); sfx.play('ui_click'); }
   }
   function play(s) {
-    if (s.cab.poster) { poster(true); return; }
+    if (s.cab.poster) { poster(true); back.sync(); return; }
     if (s.cab.board) { auto = null; lobby.halt(); profile.open(); return; }
-    if (s.cab.coin) { auto = null; lobby.halt(); coins.open(); return; }
-    if (s.cab.id === 'hoops' && ROOM === 'hall') { auto = null; lobby.halt(); hoopsAt = s; hoops.open(); return; }
+    if (s.cab.coin) { auto = null; lobby.halt(); coins.open(); back.sync(); return; }
+    if (s.cab.id === 'hoops' && ROOM === 'hall') { auto = null; lobby.halt(); hoopsAt = s; hoops.open(); back.sync(); return; }
     if (leaving || pushing) return;
     // in the hall the camera pushes into the machine's screen first, then the game starts
     if (ROOM === 'hall' && !s.cab.door && !(s.cab.broken && coarse)) {
@@ -155,7 +155,7 @@ function start() {
       location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM !== 'hall' ? '&room=' + (PARTY ? 'party' : CAMERA ? 'camera' : ROOM) : s === front ? '&room=front' : s.at ? '&room=' + s.at : ''))); }
     else game.open(s.cab);
   }
-  function goCabinet(s) { if (s.cab.poster) { poster(true); return; } if (s.cab.board && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
+  function goCabinet(s) { stuckT = 0; if (s.cab.poster) { play(s); return; } if (s.cab.board && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (s.cab.coin && cab !== s) { auto = s; lobby.walkTo(s.front.x, s.front.z); return; } if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
   function pick(ray, at) { const h = ray.intersectObjects(machines.picks.filter((o) => lobby.hall.clear.k(o.userData.cab) > 0.5), false)[0];   // what has faded out of the way takes no tap
     // standing at a game its cabinet fills the view: a tap in the middle of the screen plays it, also where the player's own figure is
     if (cab && PLACED.includes(cab) && at && Math.abs(at.x - 0.5) < 0.3 && at.y > 0.15 && at.y < 0.72 && (!h || h.object.userData.cab === cab)) { play(cab); return true; }
@@ -224,6 +224,8 @@ function start() {
     }
   }
 
+  let stuckT = 0, was = null;
+  const moved = (a) => { const m = !was || Math.hypot(a.x - was.x, a.z - was.z) > 0.002; was = {x: a.x, z: a.z}; return m; };
   function onFrame(dt, a) {
     machines.tick(dt, a); crew();
     if (a) {
@@ -233,7 +235,7 @@ function start() {
       last1 = {x: a.x, z: a.z};
       const c = machines.at(a.x, a.z);
       if (c !== cab) { cab = c; prompt(); if (c) sfx.play('station'); }
-      if (auto) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { auto = null; if (cab && lobby.arrived) play(cab); } }   // a walk that was called off starts nothing
+      if (auto) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { const s = auto; auto = null; if (lobby.arrived) play(s); } else if ((stuckT = moved(a) ? 0 : stuckT + dt) > 1) { const s = auto; auto = null; lobby.halt(); if (Math.hypot(s.front.x - a.x, s.front.z - a.z) < 3) play(s); } }   // the one that was asked for, not the nearest; a walk that was called off, starts nothing. No step forward for a second: beside it (the wrong side of a table) it opens, else the walk ends
     }
     drawLabels();
   }
@@ -267,7 +269,10 @@ function start() {
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
   const cardUp = () => profile.isOpen();   // a guest can always go back to being a guest
-  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden || cardUp(), close: () => { if (!$('#arcMenu').hidden) menu(false); else profile.close(false); }, hist: history});
+  // the small cards over the hall: the token machine, hoops, the poster. One list for the gamepad and a phone's Back
+  const press = (id) => () => { const b = $(id); if (b && !b.disabled && !b.hidden) b.click(); };
+  const openCard = () => coins.isOpen ? {close: () => coins.close(), act: press('#coinAgain')} : hoops.isOpen ? {close: () => hoops.close(), act: press('#hoopGo')} : $('#posterCard') && !$('#posterCard').hidden ? {close: () => poster(false)} : null;
+  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden || cardUp() || !!openCard(), close: () => { if (!$('#arcMenu').hidden) menu(false); else if (openCard()) openCard().close(); else profile.close(false); }, hist: history});
   addEventListener('popstate', () => back.pop());
   for (const el of [$('#arcMenu'), $('#profile')]) if (el) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
   const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving && !introOpen() && !profile.isOpen()) lobby.key(e, down); };
@@ -302,17 +307,22 @@ function start() {
   }
 
   /* ---------------- the frame, and the gamepad ---------------- */
-  const pad = {a: false, s: false, mv: false};
+  const padOf = [];   // the buttons of each gamepad on its own: a second one at rest must not let go of the first one's
+  let padMv = false;
   function pads() {
     if (game.cab) return;
+    let sx = 0, sz = 0;
     for (const g of navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []) {
+      const pad = padOf[g.index || 0] || (padOf[g.index || 0] = {a: false, s: false, b: false}), card = openCard();
       if (profile.isOpen()) { pad.a = !!(g.buttons[0] && g.buttons[0].pressed); profile.gamepad(g); continue; }   // the A that says DONE is not a press in the hall
       if (introOpen()) { const a = !!(g.buttons[0] && g.buttons[0].pressed); if (a && !pad.a) $('#siGo').click(); pad.a = a; continue; }   // nor the A that shuts the welcome card
-      const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9);
-      if ($('#arcMenu').hidden) { if (x || z || pad.mv) { lobby.setPad(x, z); pad.mv = !!(x || z); } if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
+      const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9), b = B(1);
+      if (card) { if (b && !pad.b) card.close(); else if (a && !pad.a && card.act) card.act(); pad.a = a; pad.s = st; pad.b = b; continue; }   // a card is up: B closes it, A presses its button, the hero stands still
+      if ($('#arcMenu').hidden) { sx += x; sz += z; if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
       else if (st && !pad.s || B(1)) menu(false);
-      pad.a = a; pad.s = st;
+      pad.a = a; pad.s = st; pad.b = b;
     }
+    if (sx || sz || padMv) { lobby.setPad(Math.max(-1, Math.min(1, sx)), Math.max(-1, Math.min(1, sz))); padMv = !!(sx || sz); }
   }
   let last = performance.now();
   const frame = (now) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; pads(); amb.frame(game.cab || leaving ? null : 'amb_town'); view.titleSpin(dt); };
@@ -344,8 +354,13 @@ function start() {
   function online() {
     wentOnline = true;
     if (mode === 'off' || ROOM !== 'hall') setNet('off', ROOM === 'school' ? 'the lab is a quiet room' : ROOM === 'quake' ? 'the Quake room is a quiet room' : ROOM === 'puzzle' ? (PARTY ? 'the Party room is a quiet room' : CAMERA ? 'the Camera room is a quiet room' : 'the Puzzle room is a quiet room') : 'offline mode');
-    else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => setNet('offline', e.message)); }
+    else { setNet('connecting'); lobby.goOnline().then(() => { tries = 0; setNet('online'); }, (e) => { setNet('offline', e.message); again(); }); }
   }
+  // the shared room is out of reach: ask again after 5, 10, 20 and then every 40 seconds, and at once when the device says it is back on the net
+  let tries = 0, retryT = 0;
+  function again() { clearTimeout(retryT); if (!leaving) retryT = setTimeout(retry, [5, 10, 20, 40][Math.min(3, tries++)] * 1000); }
+  function retry() { clearTimeout(retryT); if (netState !== 'offline' || leaving) return; if (document.hidden) { again(); return; } online(); }
+  addEventListener('online', () => { tries = 0; retry(); });
   if (askProfile) { setNet('off', 'make your profile first'); profile.open(); } else online();
   // Back from a game's page may bring this one out of the browser's cache with a dead link and a faded screen: start it afresh
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
