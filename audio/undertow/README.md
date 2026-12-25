@@ -1,0 +1,2 @@
+## Shot takes (12-25)
+`shot-2.mp3`, `shot-3.mp3` (0.41 / 0.52 s, -26 LUFS, TP -11.7/-15.7, measured not listened to): Sonniss cuts, "Whoosh Blast Energy Crispy Very Slow Crackling Approach" (speed 1.5, low-passed 6.5 kHz) and BlueZone "BC0245_103_whoosh_hit_metal" (speed 1.2). Take 1 is the existing tidewall bombThrown.ogg. `undertow/index.html` now picks among the three shot files and among bombBlast-2/-1/-3 for the explosion (those three files already exist in tidewall/assets/sound), never the same twice running. Built by audio/scenes/tools/build_utshot.py.
