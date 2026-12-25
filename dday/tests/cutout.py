@@ -12,7 +12,8 @@ with sync_playwright() as p:
     g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); bad = 0
     for gun, lo, hi in (('ball', -90, 4), ('top', -3, 85), ('tail', -32, 42)):
         r = g.evaluate("""([gun, lo, hi]) => { let n = 0, hit = 0, diff = [], a = 0, b = 0, worst = 0; const R = Math.PI / 180;
-          for (let i = 0; i < 2500; i++) { const q = {az: (i * 137.508 % 360) * R, el: (lo + (hi - lo) * ((i * .754877) % 1)) * R}; let t = performance.now(); const s = __dday.maskedSlow(gun, q); a += performance.now() - t;
+          for (let i = 0; i < 4500; i++) { const tail = i >= 2500, q = {az: (tail ? 168 + (i * 137.508 % 24) : i * 137.508 % 360) * R, el: (lo + (tail ? Math.min(25, hi - lo) : hi - lo) * ((i * .754877) % 1)) * R};   // the last 2000 close round the tail: from the top turret only the fin is in the way
+            let t = performance.now(); const s = __dday.maskedSlow(gun, q); a += performance.now() - t;
             t = performance.now(); const f = __dday.masked(gun, q); const m = performance.now() - t; b += m; worst = Math.max(worst, m); n++; hit += s; if (s !== f) diff.push([+(q.az / R).toFixed(2), +(q.el / R).toFixed(2), s, f]); }
           return {n, hit, differ: diff.length, first: diff.slice(0, 5), oldMs: +(a / n).toFixed(2), newMs: +(b / n).toFixed(3), newWorst: +worst.toFixed(1)}; }""", [gun, lo, hi])
         bad += r['differ'] or not 0 < r['hit'] < r['n']; print('FAIL' if r['differ'] else 'ok  ', gun, r, flush=True)
