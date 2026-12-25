@@ -29,19 +29,25 @@ export const BALLS = 5, PAY_STREAK = 3, PAY_SMALL = 1, PAY_PERFECT = 3;
 export const payout = (best) => (best >= BALLS ? PAY_PERFECT : best >= PAY_STREAK ? PAY_SMALL : 0);
 // Same round as the lobby's HOOPS machine (arcade/hoops.js): 5 balls, a clean swish scores 3, any other make 2, a streak of 3 pays a token back, all 5 pays 3.
 export class Lane {
-  constructor() { this.left = BALLS; this.score = 0; this.streak = 0; this.best = 0; this.over = false; this.cool = 0; this.balls = []; this.msg = null; this.made = 0; this.paid = 0; }
+  constructor() { this.left = BALLS; this.score = 0; this.streak = 0; this.best = 0; this.over = false; this.cool = 0; this.balls = []; this.msg = null; this.made = 0; this.paid = 0; this.row = []; }
   get started() { return this.left < BALLS; }
   shoot(p, a) {
     if (this.over || this.cool > 0 || this.left <= 0) return null;
     this.left--; this.cool = 0.55;
-    const b = launch(p, a); this.balls.push(b); return b;
+    const b = launch(p, a); b.idx = this.row.push(null) - 1; this.balls.push(b); return b;
+  }
+  // The streak follows the order of the throws, not the order in which balls come down: a ball still in the air holds back the ones thrown after it.
+  settle(b, made) {
+    if (this.row[b.idx] !== null) return; this.row[b.idx] = made; this.streak = 0;
+    for (const m of this.row) { if (m === null) break; this.streak = m ? this.streak + 1 : 0; this.best = Math.max(this.best, this.streak); }
   }
   update(dt, on = {}) {
     this.cool = Math.max(0, this.cool - dt);
     for (let i = this.balls.length - 1; i >= 0; i--) {
       const b = this.balls[i]; let alive = true;
-      for (let k = 0; k < 4 && alive; k++) alive = step(b, dt / 4, { ...on, basket: (q) => { this.streak++; this.best = Math.max(this.best, this.streak); this.made++; this.score += q.rim ? 2 : 3; this.msg = this.best >= BALLS ? 'PERFECT!' : this.streak >= 3 ? this.streak + ' IN A ROW' : q.rim ? 'IN!' : 'SWISH!'; on.basket?.(q, this); } });
-      if (!alive) { if (!b.scored) this.streak = 0; this.balls.splice(i, 1); on.gone?.(b, this); }
+      for (let k = 0; k < 4 && alive; k++) alive = step(b, dt / 4, { ...on, basket: (q) => { this.settle(q, true); this.made++; this.score += q.rim ? 2 : 3; this.msg = this.best >= BALLS ? 'PERFECT!' : this.streak >= 3 ? this.streak + ' IN A ROW' : q.rim ? 'IN!' : 'SWISH!'; on.basket?.(q, this); } });
+      if (!b.scored && (!alive || b.vy < 0 && b.y < RIM.y - BR - TUBE - 0.01)) this.settle(b, false);   // fallen past the rim: a miss for good
+      if (!alive) { this.balls.splice(i, 1); on.gone?.(b, this); }
     }
     if (!this.over && this.left === 0 && !this.balls.length) { this.over = true; this.paid = payout(this.best); }
   }
