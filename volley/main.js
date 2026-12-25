@@ -273,7 +273,7 @@ function startMatch(c) {
   m.venue = c.cup ? [0, 1, 2, 3, 3][cup.round] : 0;
   versus = c.cup ? {t: 0} : null;
   did = {touches: 0, jumps: 0, out: 0, dives: 0, calls: 0};
-  for (const p of m.players) p.skill = mode === 'versus' ? 0.6 : p.team ? c.skill : 0.78;
+  for (const p of m.players) p.skill = mode === 'versus' ? [0.45, 0.6, 0.75][Math.max(0, LEVELS.findIndex((l) => l.label === c.label))] : p.team ? c.skill : 0.78;   // versus: the level sets how good BOTH computer partners are, always alike
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
 }
 
