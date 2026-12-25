@@ -73,7 +73,8 @@
     window.__snd = window.__snd || {}; window.__snd[name] = (window.__snd[name] || 0) + 1;   // debug counter: every time a bank sound is asked for
 
     if (muted || !ac || ac.state !== 'running') return;
-    var key = name + '-' + (1 + Math.floor(Math.random() * takes));
+    var pick = 1 + Math.floor(Math.random() * takes), key = name + '-' + pick;
+    if (name === 'refused') gain *= [1.0, 0.42][pick - 1];                // the two takes have different peaks: both land about 6 dB under the tile blip
     function go(b) { var src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = gain; src.connect(g).connect(ac.destination); src.start(); played++; }
     if (bank[key]) { go(bank[key]); return; }
     if (bankLoading[key]) return; bankLoading[key] = 1;
@@ -81,7 +82,7 @@
   }
   function trackMove(game) {                                    // a move the board did not take: no actuate within 90 ms
     var my = ++seq;
-    setTimeout(function () { if (actedSeq < my && !game.isGameTerminated()) bankPlay('refused', 2, 0.4); }, 90);
+    setTimeout(function () { if (actedSeq < my && !game.isGameTerminated()) bankPlay('refused', 2, 1.0); }, 90);
   }
   // stone voices made in code: a low thud under every merge (heavier for a bigger stone), a boulder's crash, its crumble
   function thud(w, rumble) {
