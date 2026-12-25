@@ -1,7 +1,7 @@
 // Pillow Royale: four players in a ring. Tap = swing your pillow at the next player (push LEFT to swing the other way).
 // Hold = guard (a swing that lands on a guard bounces back and stuns the attacker), but guarding tires you. Last one standing.
 import { rng } from '../framework.js';
-export default {
+export default { kidStall: 0.5,
   hitstop: true, models: ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green', 'player-pillar', 'pillow', 'platform-plinth'], id: 'pillow', lag: .03, mood: 'sunset', name: 'PILLOW ROYALE', rule: 'RED ARROW = HIT COMING. HOLD TO GUARD!', controls: 'TAP = SWING / HOLD = GUARD', secs: 45, theme: [0x3a2a6a, 0xffb6d9, 0x6a4a9a, 0x5a3f8a], fit: { pull: 1.26, up: -.5, pup: -2.2, w: 10.4, h: 7.7, cy: 1.2 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, hp: [5, 5, 5, 5], alive: [1, 1, 1, 1], hits: [0, 0, 0, 0], sw: [0, 0, 0, 0], tg: [-1, -1, -1, -1], stun: [0, 0, 0, 0], grd: [0, 0, 0, 0], sta: [1, 1, 1, 1], cd: [0, 0, 0, 0], order: 0, ev: [] };
     const nxt = (from, d) => { for (let k = 1; k < 4; k++) { const j = ((from + d * k) % 4 + 4) % 4; if (c.alive[j]) return j; } return -1; };

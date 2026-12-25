@@ -1,6 +1,6 @@
 const RUNC = ['red', 'blue', 'yellow', 'green'];
-const KIDSLOW = .012;   // a kid's computer players swim at a slower rhythm
-export default { models: [...RUNC.map((c) => 'sprout-' + c)], id: 'swim', mood: 'day', name: 'SWIM SPRINT', rule: 'ALTERNATE LEFT RIGHT. KEEP THE RHYTHM!', controls: 'TAP LEFT, RIGHT, LEFT, RIGHT', secs: 30, theme: [0x2a8ad0, 0xaee8ff, 0x1a6ab0, 0x1d73c0], fit: { turn: true, edge: 1.5, w: 14.2, h: 6.2, cy: .1, cx: -2.2 },
+const KIDSLOW = .016;   // a kid's computer players swim at a slower rhythm
+export default { kidStall: 0, models: [...RUNC.map((c) => 'sprout-' + c)], id: 'swim', mood: 'day', name: 'SWIM SPRINT', rule: 'ALTERNATE LEFT RIGHT. KEEP THE RHYTHM!', controls: 'TAP LEFT, RIGHT, LEFT, RIGHT', secs: 30, theme: [0x2a8ad0, 0xaee8ff, 0x1a6ab0, 0x1d73c0], fit: { turn: true, edge: 1.5, w: 14.2, h: 6.2, cy: .1, cx: -2.2 },
   make(seed) { const c = { score: [0, 0, 0, 0], done: false, t: 0, side: [0, 0, 0, 0], idle: [1, 1, 1, 1], last: [-9, -9, -9, -9], spd: [0, 0, 0, 0], ev: [] };
     c.step = (dt, inp) => { if (c.done) return; c.t += dt; for (let i = 0; i < 4; i++) { const d = inp[i].x < -.5 ? -1 : inp[i].x > .5 ? 1 : 0, was = c.idle[i]; c.idle[i] = d === 0 ? 1 : 0;
         if (d && was && d !== c.side[i]) { const gap = c.t - c.last[i], good = gap > .18 && gap < .34; c.side[i] = d; c.last[i] = c.t; c.spd[i] = Math.min(9, c.spd[i] + (good ? 1.7 : .8)); c.ev.push([good ? 'good' : 'step', i]); }
