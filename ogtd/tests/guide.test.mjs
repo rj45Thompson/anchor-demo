@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
-import { planWave } from '../rules/threat.js';
+import { planWave, twistOf, strengthOf, TWISTS, TUNE } from '../rules/threat.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
 import { multiplier } from '../rules/elements.js';
@@ -181,4 +181,51 @@ test('GD-15 after the first leak, once per game: a hint with a free square near 
   const t = S.newGame({ guide: true, waves: 24, seed: 4 }); S.command(t, { c: 'build', type: 'ARCHER', cx: h.cx, cy: h.cy });
   t.phase = 'wave'; t.live[1] = { left: 0, info: S.waveInfo(t, 1) }; S.spawnCreep(t, { wave: 1, armor: 'composite', hp: 99999, type: 'runner', spd: 3 }); let th = null;
   for (let i = 0; i < 3000 && !th; i++) { S.step(t); th = t.events.find((e) => e.e === 'hint'); t.events.length = 0; } if (th) assert.ok(Math.abs(th.cx - h.cx) > 1 || Math.abs(th.cy - h.cy) > 1);
+});
+
+test('GD-16 twists: from wave 4 every third wave has ONE clear twist at the same strength as the wave it replaces; boss waves are their own', () => {
+  const g = guide({ waves: 24 }), waves = []; for (let n = 1; n <= 24; n++) if (twistOf(n)) waves.push(n);
+  assert.deepEqual(waves, [4, 7, 13, 16, 19, 22], 'every third wave from 4, not the boss waves'); assert.ok(!twistOf(10) && !twistOf(20));
+  assert.deepEqual([4, 7, 13, 16, 19, 22].map((n) => twistOf(n).id), ['rush', 'shield', 'healer', 'rush', 'shield', 'healer']);
+  for (const n of waves) {
+    const info = S.waveInfo(g, n), tw = planWave(info, n, 1, { soft: true }), base = planWave(info, n, 1, { soft: true, noTwist: true });
+    const r = strengthOf(tw.queue) / strengthOf(base.queue);
+    assert.ok(r <= 1.006 && r >= 0.85, `wave ${n} ${twistOf(n).id}: twist strength ${r.toFixed(3)} of the normal wave`);
+    const kinds = tw.queue.map((q) => q.type), id = twistOf(n).id;
+    if (id === 'rush') assert.ok(kinds.every((k) => k === 'runner'), 'a rush is runners only');
+    if (id === 'shield') { assert.equal(kinds[0], 'warden'); assert.ok(tw.queue[0].shield > 0, 'the front one carries a ward'); assert.ok(kinds.slice(1).every((k) => k === 'grunt' || k === 'warden')); assert.ok(kinds.filter((k) => k === 'warden').length <= 3); }
+    if (id === 'healer') { const at = kinds.indexOf('medic') / kinds.length; assert.ok(at > 0.35 && at < 0.65, `the healer is in the middle (${at})`); assert.ok(tw.queue.find((q) => q.type === 'medic').aura); }
+    assert.equal(tw.twist, id);
+    const a = S.adviseWave(g, n); assert.equal(a.twist.id, id); assert.ok(a.twist.name && a.twist.text && a.twist.pic && a.text.startsWith(a.twist.name));
+  }
+  assert.equal(S.adviseWave(g, 5).twist, null);
+  const ev = (() => { const h = guide({ waves: 24 }); h.wave = 3; h.phase = 'break'; h.timer = 0.01; h.events.length = 0; for (let i = 0; i < 100 && h.wave < 4; i++) S.step(h); return h.events.find((e) => e.e === 'wave'); })();
+  assert.equal(ev.twist.id, 'rush', 'the wave event carries the twist for the wave plate');
+  assert.equal(S.adviseWave(S.newGame({ seed: 3, waves: 24 }), 4).twist, null, 'no twist outside the guided game');
+});
+test('GD-17 calling the next wave: gold in proportion to the time saved, written on the button; the wave that comes early is tougher; once only', () => {
+  const g = guide({ waves: 24 }); g.timer = 20;
+  const bonus = S.callBonus(g); assert.equal(bonus, Math.floor(19.5 * TUNE.callRate * (1 + TUNE.callGrow * 1)));
+  g.timer = 10; assert.ok(S.callBonus(g) < bonus && S.callBonus(g) > 0, 'less time saved, less gold');
+  g.timer = 20; const gold0 = g.gold, r = S.command(g, { c: 'call' }); assert.ok(r.ok); assert.equal(g.gold - gold0, bonus); assert.equal(g.timer, 0); assert.equal(g.events.at(-1).bonus, bonus);
+  assert.equal(S.callBonus(g), 0, 'a second tap pays nothing');
+  assert.ok(S.command(g, { c: 'call' }).ok); assert.equal(g.gold - gold0, bonus, 'still the same gold');
+  // the next wave carries the price
+  const hp3 = (h) => { h.wave = 2; h.phase = 'break'; h.timer = 0.01; for (let i = 0; i < 100 && h.wave < 3; i++) S.step(h); return h.live[3].queue.reduce((a, q) => a + q.hp, 0); };
+  const early = guide({ waves: 24 }); early.wave = 2; early.phase = 'break'; early.timer = 20; S.command(early, { c: 'call' });
+  const calm = guide({ waves: 24 }); const ratio = hp3(early) / hp3(calm);
+  const soft = guide({ waves: 24 }); soft.wave = 1; soft.phase = 'break'; soft.timer = 20; S.command(soft, { c: 'call' }); assert.equal(soft.rushHp || 1, 1, 'waves 1 and 2 are never made tougher');
+  assert.ok(Math.abs(ratio - (1 + TUNE.callHp)) < 0.02, `an early wave is ${ratio}x`); 
+  const after = guide({ waves: 24 }); after.wave = 2; after.phase = 'break'; after.timer = 20; S.command(after, { c: 'call' }); for (let i = 0; i < 100 && after.wave < 3; i++) S.step(after);
+  assert.equal(after.rushHp, 1, 'the price is paid once');
+  const old = S.newGame({ seed: 3, waves: 24 }); old.phase = 'break'; old.timer = 20; const gold1 = old.gold; S.command(old, { c: 'call' }); assert.equal(old.gold, gold1, 'no gold outside the guided game'); assert.equal(S.callBonus(old), 0);
+});
+test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (100 seeds) with at least 25% more gold; the normal newcomer still wins 60-80%; nobody loses before wave 3', () => {
+  const N = 100, med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]; let nw = 0, cw = 0, early = 0; const ratio = [];
+  for (let s = 1; s <= N; s++) {
+    const a = playCareful({ seed: s, waves: 24 }), b = playCareful({ seed: s, waves: 24, caller: true });
+    if (a.won) nw++; if (b.won) cw++; if (a.firstLossWave && a.firstLossWave < 3) early++;
+    if (a.earned12 && b.earned12) ratio.push(b.earned12 / a.earned12);
+  }
+  assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); assert.ok(med(ratio) >= 1.25, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
 });

@@ -1,7 +1,7 @@
 // The guide layer of the solo game (opts.guide): what is coming and what beats it, and the small choice between two real upgrades after every second wave.
 // Pure data and functions; sim.js calls into it. Off by default, so co-op, versus and the old numbers are untouched.
 import { RING, EL_NAME } from './elements.js';
-import { TYPES, BOSSES } from './threat.js';
+import { TYPES, BOSSES, TWISTS } from './threat.js';
 
 // pic: the picture on its card, a model that already is in the repo (assets/models/icons/ from the party and brawler games; arrow and barrel are ogtd's own), drawn by View.icon().
 // Real upgrades: every one changes a number in the rules (see sim.js: towerDamageMult, intervalOf, rangeOf, kill, priceOf, creepSpeed, takePerk).
@@ -79,9 +79,11 @@ export function advise(info, plan, n) {
   const lead = kinds.find((k) => !k.boss || kinds.length === 1) || kinds[0];
   const [tower, why] = (lead && COUNTER[lead.id]) || (lead && lead.boss ? ['Upgraded towers', 'a boss: everything you have'] : ['Watchtower', '']);
   const el = beatenBy(info.armor);
+  const twist = plan && plan.twist ? TWISTS.find((t) => t.id === plan.twist) : null;
   return {
     n, rank: plan ? plan.rank : 'boss', armor: info.armor, kinds, tower, why, beat: el,
-    text: kinds.slice(0, 3).map((k) => `${k.name} x${k.count}`).join(', '),
+    twist: twist ? { id: twist.id, name: twist.name, text: twist.text, pic: twist.pic } : null,
+    text: (twist ? twist.name + ': ' : '') + kinds.slice(0, 3).map((k) => `${k.name} x${k.count}`).join(', '),
     tip: `Use ${tower}s (${why}).` + (el ? ` ${EL_NAME[el]} towers hit ${EL_NAME[info.armor]} armour double.` : ''),
   };
 }

@@ -220,3 +220,10 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 .perkcard .perkimg { width: 104px; height: 104px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
 .perkcard .perkimg:not([src]) { visibility: hidden; }
 .wbanner.hintbar { animation-duration: 8s; }
+#bCall { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 124px; min-height: 60px; padding: 0 6px; line-height: 1.1; }
+#bCall b { font-size: 15px; color: #ffe27a; } #bCall small { font: 400 10px Georgia, serif; color: #f0c0a0; }
+#bCall.pays { animation: glow 1.1s infinite alternate; }
+#nextInfo .bossrow { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
+#nextInfo .bossrow b { font: 900 15px Cinzel, Georgia, serif; color: #ffb070; white-space: nowrap; }
+#nextInfo .bbar { flex: 1; height: 16px; background: #2a1408; border: 2px solid #8a6a32; box-sizing: border-box; }
+#nextInfo .bbar i { display: block; height: 100%; background: #d8452e; }

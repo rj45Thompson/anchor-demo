@@ -14,7 +14,7 @@ export const TUNE = {
   pressBase: 40, pressDrop: 0.4, pressMin: 24,
   // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
   // guided game (opts.guide): waves 3-8 scaled so no wave of 1-9 is more than ~1.6x the one before (tests/guide.test.mjs GD-12)
-  firstBreak: 10, guideBreak: 26, softOpen: 0.55, guideRamp: 0.009, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
+  firstBreak: 10, guideBreak: 26, softOpen: 0.55, guideRamp: 0.0075, guideBreakMul: 2.5, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
   // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
   seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
   capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)
@@ -75,9 +75,10 @@ export function kindsOf(n, rank = rankOf(n), short = false) {
 
 // info = sim.waveInfo(g, n) (hp already has the difficulty in it, bounty is per creep). Returns { queue, gap, kinds }.
 // opts.short (the ?short=1 game): five small waves, wave 4 brings one elite pack, and a wave is poured out in about 5 s.
-export function planWave(info, n, players, opts = {}) {
-  const sm = seatMul(players, n), H = heat(n) * sm.hp * (opts.soft && n > 8 ? 1 + TUNE.guideRamp * (n - 8) : 1), S = speedMul(n);
-  const rank = opts.short ? (n === 4 ? 'elite' : 'wave') : rankOf(n), kinds = kindsOf(n, rank, !!opts.short).filter((k) => !k.includes('boss') && !k.startsWith('elite'));
+function planCore(info, n, players, opts = {}) {
+  const sm = seatMul(players, n), H = heat(n) * sm.hp * (opts.hpMul || 1) * (opts.soft && n > 8 ? 1 + TUNE.guideRamp * (n - 8) : 1), S = speedMul(n);
+  const rank = opts.short ? (n === 4 ? 'elite' : 'wave') : rankOf(n), tw = opts.twist || null;
+  const kinds = tw ? tw.kinds.slice() : kindsOf(n, rank, !!opts.short).filter((k) => !k.includes('boss') && !k.startsWith('elite'));
   const baseHp = info.hp, pool = info.bounty * 30 * sm.bounty;              // gold a wave pays, as it always did, split by hp share
   const groups = [];
   const ramp = Math.min(1, TUNE.rampStart + (1 - TUNE.rampStart) * Math.max(0, n - 2) / TUNE.rampWaves);
@@ -86,9 +87,10 @@ export function planWave(info, n, players, opts = {}) {
   for (const kind of kinds) {
     const t = TYPES[kind];
     let c = count(t, kinds.length, 1, kind), hp = baseHp * H * t.hp;
+    if (tw) c = kind === tw.fixed ? tw.fixedCount(n) : Math.max(1, Math.round(c * (opts.twistScale || 1)));       // the twist keeps its special few and scales the rest
     if (n <= TUNE.openWaves) c = Math.round((n === 1 ? 12 : 16) * sm.count * (opts.short ? 0.5 : 1) * (opts.soft && n <= 2 ? TUNE.softOpen : 1));
     if (kind === 'grunt' && bulky) { c = Math.ceil(c / 2); hp *= 2; }
-    groups.push({ kind, t, c, hp, spd: t.spd * S, ability: kind === 'grunt' ? info.ability : null, rank: 'wave' });
+    groups.push({ kind, t, c, hp, spd: t.spd * S, ability: kind === 'grunt' ? info.ability : null, rank: 'wave', pos: tw && kind === tw.fixed ? tw.pos : null });
   }
   if (rank === 'elite') {
     const kind = opts.short ? 'brute' : ELITE_TYPES[(n / 5 - 1) % ELITE_TYPES.length], t = TYPES[kind];
@@ -106,7 +108,7 @@ export function planWave(info, n, players, opts = {}) {
   for (const g of groups) g.gold = pool * (g.hp * g.c / sumHp) * (g.rank === 'wave' ? 1 : 1.2) / g.c;
   // merge: each unit gets a slot in [0,1) by its place in its group, then sort (a mix, with the boss coming in after the first third)
   const slots = [];
-  for (const g of groups) for (let i = 0; i < g.c; i++) slots.push({ at: g.atFrac !== undefined ? g.atFrac : (i + 0.5 + (g.rank === 'elite' ? 0.3 * g.c : 0)) / (g.rank === 'elite' ? g.c * 1.6 : g.c), g });
+  for (const g of groups) for (let i = 0; i < g.c; i++) slots.push({ at: g.pos === 'front' ? (i + 0.5) / g.c * 0.02 : g.pos === 'mid' ? 0.5 + (i - (g.c - 1) / 2) * 0.03 : g.atFrac !== undefined ? g.atFrac : (i + 0.5 + (g.rank === 'elite' ? 0.3 * g.c : 0)) / (g.rank === 'elite' ? g.c * 1.6 : g.c), g });
   slots.sort((a, b) => a.at - b.at || (a.g.kind < b.g.kind ? -1 : 1));
   const gap = Math.max(0.12, Math.min(0.6, (opts.short ? 5 : TUNE.spawnSeconds) / slots.length));
   const queue = slots.map(({ g }) => {
@@ -114,10 +116,35 @@ export function planWave(info, n, players, opts = {}) {
     return { type: g.kind, hp: Math.round(g.hp), bounty: g.gold, spd: g.spd, armor: info.armor, ability: g.ability, fly: !!t.fly || (info.fly || false), rank: g.rank,
       plate: t.plate ? Math.round(baseHp * t.plate * TUNE.plateMul) : 0, shield: t.shield ? Math.round(g.hp * t.shield) : 0, aura: !!t.aura, kids: t.kids || 0, burrow: !!t.burrow, gap: g.t.spd > 1.5 ? gap * 0.6 : gap };
   });
-  return { queue, gap, kinds: kindsOf(n), rank, count: queue.length };
+  return { queue, gap, kinds: tw ? kinds : kindsOf(n), rank, count: queue.length, twist: tw ? tw.id : null };
+}
+
+// Twists (guided game, opts.soft): from wave 4 every third wave has ONE clear twist, with the same total strength (number x health x speed) as the wave it replaces,
+// so the 1.6x climb of the early waves holds: a rush of runners, a shielded Shellback in front, a Mender in the middle. Boss waves are their own twist.
+export const TWISTS = [
+  { id: 'rush',   name: 'Runner rush',  text: 'A swarm of Zippits',       kinds: ['runner'],         fixed: null,     fixedCount: () => 0,                       pos: null,    pic: 'runner' },
+  { id: 'shield', name: 'Shield wall',  text: 'A Shellback leads',     kinds: ['grunt', 'warden'], fixed: 'warden', fixedCount: (n) => 1 + Math.floor(n / 12), pos: 'front', pic: 'warden' },
+  { id: 'healer', name: 'Healer pack',  text: 'A Mender in the pack', kinds: ['grunt', 'medic'],  fixed: 'medic',  fixedCount: (n) => 1 + Math.floor(n / 12), pos: 'mid',   pic: 'medic' },
+];
+export function twistOf(n) {
+  if (n < 4 || n % 3 !== 1 || n % 10 === 0) return null;
+  return TWISTS[(((n - 4) / 3) - (n > 10 ? 1 : 0)) % 3];
+}
+export const strengthOf = (queue) => queue.reduce((a, q) => a + q.hp, 0) * (queue.reduce((a, q) => a + q.spd, 0) / Math.max(1, queue.length));
+export function planWave(info, n, players, opts = {}) {
+  const tw = opts.soft && !opts.noTwist && info.ability !== 'boss' ? twistOf(n) : null;
+  if (!tw) return planCore(info, n, players, opts);
+  const base = planCore(info, n, players, opts), want = strengthOf(base.queue);
+  let lo = 0.05, hi = 4, best = null;
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) / 2, p = planCore(info, n, players, { ...opts, twist: tw, twistScale: mid }), st = strengthOf(p.queue);
+    if (st <= want * 1.005 && (!best || best.st > want * 1.005 || st > best.st) || (!best && true)) best = { p, st };       // the strongest plan that is not stronger than the wave it replaces
+    if (st < want) lo = mid; else hi = mid;
+  }
+  return best.p;
 }
 
 // Names for the wave banner and the next-wave line: "Zippit, Puff", an elite pack as "Elite Bumble", a boss by its own name.
-export function kindNames(n) {
-  return kindsOf(n).map((k) => (k.startsWith('elite:') ? 'Elite ' + TYPES[k.slice(6)].name : TYPES[k] ? TYPES[k].name : (BOSSES.find((b) => b.id === k) || {}).name)).filter(Boolean);
+export function kindNames(n, kinds = kindsOf(n)) {
+  return kinds.map((k) => (k.startsWith('elite:') ? 'Elite ' + TYPES[k.slice(6)].name : TYPES[k] ? TYPES[k].name : (BOSSES.find((b) => b.id === k) || {}).name)).filter(Boolean);
 }

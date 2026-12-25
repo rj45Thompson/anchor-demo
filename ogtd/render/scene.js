@@ -337,7 +337,7 @@ export class View {
     const full = this.inset, wide0 = (w - full.left - full.right) > (h - full.top - full.bottom) * 1.1;
     // a wide, short screen lets the lawn run a little under the HUD bars (they are drawn over it): half of the top and bottom inset counts
     const k = wide0 ? 0.5 : 1, inset = { left: full.left, right: full.right, top: full.top * k, bottom: full.bottom * k };
-    this.wide = fitCamera(THREE, this.cam, { w, h, inset, cols: this.cols, rows: this.rows });
+    this.wide = fitCamera(THREE, this.cam, { w, h, inset, cols: this.cols, rows: this.rows }); this.pullOff = [0, 0];
     this.decorStale = true;
   }
 
@@ -646,7 +646,7 @@ export class View {
       }
       if (ev.rank === 'boss') this.shake(16, 650); else if (ev.rank === 'elite') this.shake(6, 300);
     }
-    if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
+    if (ev.e === 'bigspawn' && ev.rank === 'boss') { this.shake(10, 700); if (!this.touching) this.pull = { t0: now, off: [0, 0] }; }          // the camera drifts toward the boss for 1.2 s, never while a finger is down
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
     if (ev.e === 'hint') this.leakHint(ev);
@@ -774,6 +774,15 @@ export class View {
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 8000);
   }
 
+  // A little monster picture at the left of a wave plate (a boss, or the monster that is the wave's twist), from the monster sheet.
+  addPort(el, id) {
+    const cell = id && this.mon.cell(id); if (!cell) return;
+    const p = document.createElement('i'), k = this.mon.meta.cols; p.className = 'port';
+    p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`;
+    p.style.backgroundPosition = `${this.mon.meta.cells[id][0] / (k - 1) * 100}% ${this.mon.meta.cells[id][1] / (k - 1) * 100}%`;
+    el.querySelector('.plate').prepend(p);
+  }
+
   // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
   incoming(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
@@ -781,6 +790,7 @@ export class View {
     el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
     el.innerHTML = `<div class="plate"><b class="wn">Next: wave ${ev.n}</b><span class="wt">${ev.text}</span></div>`;
+    if (ev.twist) this.addPort(el, ev.twist.pic);
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3300);
   }
@@ -788,20 +798,40 @@ export class View {
   banner(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', kinds = ev.kinds || [];
-    const names = ev.kinds ? kindNames(ev.n) : ev.rank === 'boss' ? ['Endless boss'] : [];
+    const names = ev.kinds ? kindNames(ev.n, ev.kinds) : ev.rank === 'boss' ? ['Endless boss'] : [], tw = ev.twist || null;
     const boss = BOSSES.find((b) => kinds.includes(b.id));
     const el = document.createElement('div'); el.className = 'wbanner ' + rank + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';     // a thin strip BELOW the top bar: never over lives, gold, the lane or the build sheet
-    const what = (boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ');
-    el.innerHTML = `<div class="plate"><b class="wn">${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'} ${ev.n}</b><span class="wt">${what}</span></div>`;
-    const cell = boss && this.mon.cell(boss.id);
-    if (cell) { const p = document.createElement('i'); p.className = 'port'; const k = this.mon.meta.cols; p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`; p.style.backgroundPosition = `${this.mon.meta.cells[boss.id][0] / (k - 1) * 100}% ${this.mon.meta.cells[boss.id][1] / (k - 1) * 100}%`; el.querySelector('.plate').prepend(p); }
+    const what = tw ? tw.text : (boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ');
+    el.innerHTML = `<div class="plate"><b class="wn">${tw ? `Wave ${ev.n}: ${tw.name}` : `${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'} ${ev.n}`}</b><span class="wt">${what}</span></div>`;
+    this.addPort(el, boss ? boss.id : tw ? tw.pic : null);
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2250);
     if (rank !== 'wave') snd.react({ e: 'bigspawn', rank });
   }
 
+  // The boss pull: for 1.2 s the view slides a third of the way toward the boss and back (at most 70 px). A finger going down ends it at once.
+  pullTick(g) {
+    const cam = this.cam, base = cam.userData.baseOff; if (!base) return;
+    const cur = this.pullOff || [0, 0]; let next = null;
+    const p = this.pull;
+    if (p) {
+      const t = (performance.now() - p.t0) / 1200, boss = g.creeps.find((c) => (c.rank === 'boss' || c.kind === 'boss') && c.hp > 0 && !c.dead);
+      if (this.touching || t >= 1 || !boss) this.pull = null;
+      else {
+        const [sx, sy] = this.screen(boss.x, boss.y), bx = sx + cur[0], by = sy + cur[1], k = Math.sin(Math.PI * t) * 0.33;   // the boss without the pull, then a third of the way to the middle at the peak
+        const lim = (v) => Math.max(-70, Math.min(70, v));
+        next = [lim((bx - this.w / 2) * k), lim((by - this.h / 2) * k)];
+      }
+    }
+    if (!next) { next = [cur[0] * 0.5, cur[1] * 0.5]; if (Math.abs(next[0]) < 0.3 && Math.abs(next[1]) < 0.3) next = [0, 0]; }    // released: settles back in a few frames
+    if (next[0] === cur[0] && next[1] === cur[1]) return;
+    this.pullOff = next;
+    cam.setViewOffset(this.w, this.h, base[0] + next[0], base[1] + next[1], this.w, this.h); cam.updateProjectionMatrix();
+  }
+
   sync(g, dt, speed) {
+    this.pullTick(g);
     const fresh = this.seenVer !== this.lib.ver; // a model arrived since the last frame
     if (fresh) {
       this.seenVer = this.lib.ver;
@@ -1026,7 +1056,7 @@ export class View {
   }
 
   reset() {
-    this.hintSpot = null;
+    this.hintSpot = null; this.pull = null;
     if (this.stroller) { this.scene.remove(this.stroller.e.obj); this.stroller = null; }
     for (const m of [this.towers, this.creeps]) { for (const e of m.values()) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); } m.clear(); }
     for (const o of this.shots.values()) this.scene.remove(o);

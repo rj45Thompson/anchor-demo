@@ -71,6 +71,14 @@ export function adviseWave(g, n) {
   const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short, soft: g.opts.guide });
   return advise(info, plan, n);
 }
+// "Send the next wave now" in the guided game pays gold in proportion to the break time saved (the number written on the button).
+export function callBonus(g) {
+  if (!g.opts.guide || g.phase !== 'break') return 0;
+  const n = g.wave + 1, rate = TUNE.callRate * (1 + TUNE.callGrow * n);
+  return Math.max(0, Math.floor(Math.max(0, g.timer - 0.5) * rate));
+}
+// ...and the price: from wave 3 on, a wave that is called early has this much more health (written on the button). Waves 1 and 2 stay gentle.
+export const callPenalty = (g) => (g.opts.guide && g.wave + 1 >= 3 ? TUNE.callHp : 0);
 export const TAIL_SPEED = 3;
 // The last enemies of a wave never make anyone wait: with nothing left to spawn and two or fewer on the road, the game runs at least TAIL_SPEED times as fast.
 export function tailHurry(g) {
@@ -82,7 +90,7 @@ export function tailHurry(g) {
 }
 export function breakBefore(g, n) {
   if (g.opts.short) return n === 1 ? 5 : 8;
-  if (!g.opts.source && !g.opts.express && !g.opts.versus) return Math.max(1, Math.round(breakFor(n, g.last) * DIFF[g.opts.diff].breakMul));
+  if (!g.opts.source && !g.opts.express && !g.opts.versus) return Math.max(1, Math.round(breakFor(n, g.last) * DIFF[g.opts.diff].breakMul * (g.opts.guide ? TUNE.guideBreakMul : 1)));
   if (n === 1) return g.opts.express ? 45 : 30;
   if (n === g.last + 1) return 60;
   if ((n - 1) % 5 === 0) return 30;
@@ -98,6 +106,7 @@ export function autoPick(g, el = 'fire') {
 }
 
 export function addGold(g, x) {
+  if (g.perks) g.earned = (g.earned || 0) + x;          // guided game: gold earned in total (tests compare the pace of a player who calls waves early)
   const whole = Math.floor(x);
   g.gold += whole;
   g.frac += x - whole;
@@ -133,7 +142,8 @@ function startWave(g) {
   g.wave = n; g.phase = 'wave'; g.timer = 0;
   const info = waveInfo(g, n);
   if (info.ability === 'boss') g.boss = info.boss;
-  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short, soft: g.opts.guide });
+  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short, soft: g.opts.guide, hpMul: g.rushHp || 1 });
+  g.rushHp = 1;
   g.live[n] = { left: plan ? plan.queue.length : info.count, spawned: 0, gap: info.gap || 0.5, cool: 0, info, at: g.t };
   if (plan) { g.live[n].queue = plan.queue; g.live[n].plan = { kinds: plan.kinds, rank: plan.rank, count: plan.count }; }
   if (plan && plan.rank === 'boss' && !g.opts.short) {            // a warning 4 s of game time before the first boss spawns (at the wave start if it comes sooner), once per boss wave
@@ -142,7 +152,8 @@ function startWave(g) {
     if (b) g.live[n].warn = { at: Math.max(0, t - 4), boss: b.type, spawnIn: t };
   }
   if (!g.interest.on && n === 1) g.interest.on = true;
-  g.events.push({ e: 'wave', n, armor: info.armor, ability: info.ability, rank: plan ? plan.rank : 'wave', kinds: plan ? plan.kinds : null });
+  const tw = plan && plan.twist ? advise(info, plan, n).twist : null;
+  g.events.push({ e: 'wave', n, armor: info.armor, ability: info.ability, rank: plan ? plan.rank : 'wave', kinds: plan ? plan.kinds : null, twist: tw });
 }
 
 function spawnTick(g) {
@@ -750,8 +761,11 @@ export function command(g, c) {
     }
     case 'call': {
       if (g.phase !== 'break') return fail('phase');
+      const bonus = callBonus(g);
       g.timer = 0;
-      return { ok: true };
+      if (callPenalty(g) > 0 && bonus > 0) g.rushHp = 1 + callPenalty(g);           // the price of the gold: the wave that comes early is tougher (not the first two waves)
+      if (bonus > 0) { addGold(g, bonus); g.events.push({ e: 'call', bonus }); }
+      return { ok: true, bonus };
     }
     case 'pick': {
       const e = c.el;

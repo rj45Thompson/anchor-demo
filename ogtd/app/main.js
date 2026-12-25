@@ -4,6 +4,7 @@ import { ELS, multiplier } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
+import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
 import { bottomHintHidden } from './hintbar.js';
 import { mazeRoute } from '../rules/maze.js';
@@ -262,7 +263,9 @@ function hud() {
   const info = S.waveInfo(g, Math.max(1, nextN));
   const left = g.phase === 'wave' ? g.creeps.filter((c) => c.kind !== 'guardian').length + Object.values(g.live).reduce((s, w) => s + w.left, 0) : 0;
   const it = g.interest;
-  const sig = [g.gold, g.lives, g.wave, g.phase, Math.ceil(g.timer), left, g.picks, g.essence, speed, Math.ceil(it.t), it.leaked.length, it.on, hurrying, !!g.choice, JSON.stringify(g.elem)].join('|');
+  const boss = g.creeps.find((c) => (c.rank === 'boss' || c.kind === 'boss') && c.hp > 0 && !c.dead) || null, bossBar = boss ? Math.ceil(boss.hp / boss.max * 60) : 0;
+  const bonus = g.opts.guide ? S.callBonus(g) : 0;
+  const sig = [bossBar, bonus, g.gold, g.lives, g.wave, g.phase, Math.ceil(g.timer), left, g.picks, g.essence, speed, Math.ceil(it.t), it.leaked.length, it.on, hurrying, !!g.choice, JSON.stringify(g.elem)].join('|');
   if (sig === hudSig) return;
   hudSig = sig;
   snd.warn(g.phase, g.timer, g.lives, g.startLives);
@@ -284,6 +287,12 @@ function hud() {
   $('#bPerk').hidden = !g.choice; $('#bar').classList.toggle('three', !!g.choice);
   $('#bSpeed').classList.toggle('hurry', hurrying);
   $('#bCall').hidden = g.phase !== 'break';
+  $('#bCall').innerHTML = bonus > 0 ? `Send now<b>+${bonus} gold</b>${S.callPenalty(g) ? `<small>next wave +${Math.round(S.callPenalty(g) * 100)}% health</small>` : ''}` : 'Send';
+  $('#bCall').classList.toggle('pays', bonus > 0);
+  if (boss) {                                    // a boss on the road: its name and health take the top panel
+    const nm = (BOSSES.find((b) => b.id === boss.type) || {}).name || 'Boss';
+    $('#nextInfo').innerHTML = `<span class="bossrow"><b>${nm}</b><span class="bbar"><i style="width:${Math.max(1, Math.round(boss.hp / boss.max * 100))}%"></i></span></span>`;
+  }
   $('#bElems').innerHTML = ELS.map((e) => `<span class="pip${g.elem[e] ? '' : ' off'}" style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}<b>${g.elem[e]}</b></span>`).join('') + (g.essence ? `<span class="pip ess">❖︎<b>${g.essence}</b></span>` : '') + (g.picks ? `<span class="badge">${g.picks}</span>` : '');
   $('#bElems').classList.toggle('glow', g.picks > 0 && !g.opts.random);
   $('#bSpeed').innerHTML = `Fast <b>${hurrying ? 'x3' : speed + 'x'}</b>`;
@@ -526,6 +535,7 @@ function drainEvents() {
       case 'hit': snd.play('hit'); break;
       case 'splash': snd.play('boom'); break;
       case 'die': if (ev.gold) snd.play('coin'); break;
+      case 'call': toast(`+${ev.bonus} gold for calling the wave early`); break;
       case 'leak': snd.leak(ev); { const l = document.querySelector('.stat.lives'); if (l) { l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); } } break;
       case 'incoming': if (g.opts.guide) view.incoming(ev); break;
       case 'choice': if (!modal) perkPicker(); break;
@@ -612,6 +622,8 @@ function layout() {
   view.resize(w, h, wide ? { top: 62, bottom: 56, left: 8, right: 8 } : { top: 126, bottom: 62, left: 4, right: 4 });
 }
 addEventListener('resize', layout);
+addEventListener('pointerdown', () => { view.touching = true; }, true);                 // the boss camera pull never moves the view under a finger
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { view.touching = false; }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden && g && g.phase !== 'lost' && !modal) paused = true; });
 
 buildHud();
