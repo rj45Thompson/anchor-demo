@@ -524,6 +524,7 @@ class Game {
         // CLAIM: a tap within TAP_CASTLE_PX of a castle takes the NEAREST unclaimed castle at once (a thumb is not a pixel, and the banner or a hint
         // drawn over the board never swallows the tap: they take none)
         if (this.model.phase === core.Phase.Claim) { const snap = this.castleNear(p.x, p.y, TAP_CASTLE_PX); if (snap) this.touchCell = snap; }
+        else if (this.model.phase === core.Phase.Repair && this.touchCell) { const hole = this.controller.snapToHole(this.mouseSlot, this.touchCell); if (hole) this.touchCell = hole; }   /* a tap at a gap puts the piece INTO the gap (turned if need be) */
         // UC-P1 (11-09): where a ghost is drawn (REPAIR's piece, CANNONS' cannon) a tap ON it places it exactly where it is drawn,
         // and a tap anywhere else only moves it there. A tap used to place at once on the tapped square, where no ghost had been
         // drawn: on a phone the piece never landed on the ghost the player saw (the probe: 116 of 116 taps)

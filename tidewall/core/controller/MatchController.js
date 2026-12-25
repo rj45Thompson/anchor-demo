@@ -271,6 +271,25 @@ export class MatchController {
     }
   }
 
+  /** A tap near a hole in REPAIR: the square where the held piece (turned if need be) FITS and covers the most of the hole's squares, nearest the
+   *  tap; null when the tap is not near a hole or nothing fits (the plain tapped square is used then). A child taps the gap, the piece goes into it. */
+  snapToHole(s, cell) {
+    const m = this.model; if (m.phase !== Phase.Repair) return null;
+    const home = m.grid.castles.find((k) => k.id === m.player(s).claimedCastle); if (!home) return null;
+    const wh = wallHoles(m.grid, home); const cut = wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut; if (!cut.length) return null;
+    if (!cut.some((c) => Math.abs(c.x - cell.x) <= 2 && Math.abs(c.y - cell.y) <= 2)) return null;
+    const shapeId = m.heldShapeId(s), shape = m.catalog.byId(shapeId), set = new Set(cut.map((c) => c.x + ',' + c.y)); let best = null;
+    for (let t = 0; t < 4; t++) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const at = new Cell(cell.x + dx, cell.y + dy);
+      if (m.wallVerdict(s, shapeId, (this._turns[s] + t) & 3, at).result !== PlacementResult.Ok) continue;
+      const cover = PlacementRules.cellsOf(shape, (this._turns[s] + t) & 3, at).filter((c) => set.has(c.x + ',' + c.y)).length; if (cover === 0) continue;
+      const score = cover * 100 - (dx * dx + dy * dy) - t * 0.5;
+      if (best === null || score > best.score) best = { score, at, t };
+    }
+    if (best === null) return null;
+    this._turns[s] = (this._turns[s] + best.t) & 3; return best.at;
+  }
+
   /** After a ring closes the piece must not rest red on a wall: it goes to the nearest legal square from where it is (no jump to a far place). */
   restPiece(s) {
     const m = this.model; if (m.phase !== Phase.Repair || this._bots[s] !== null) return;

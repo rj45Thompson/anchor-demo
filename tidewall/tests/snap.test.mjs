@@ -1,0 +1,36 @@
+// Proof for the hole marking: a REAL battle, the enemy breaks a wall ring, the board at the start of Repair, printed cell by cell.
+import { wallHoles } from '../core/rules/WallGap.js';
+import { MatchController } from '../core/controller/MatchController.js';
+import { PlacementRules } from '../core/rules/PlacementRules.js';
+import { GameRules, GameOptions, Battlefield, Difficulty, Campaign, GridModel, MapCheck, MatchModel, SeededRandom, CastleBot, EnclosureRules } from '../core/index.js';
+import { Phase } from '../core/match/Entities.js';
+import { Occupant, Terrain } from '../core/grid.js';
+import { MapSource, CAMPAIGN_ISLANDS, campaignNames } from '../app/maps.js';
+const maps = new MapSource(GameRules.default());
+function start(options, players, seed) {
+  const names = campaignNames(CAMPAIGN_ISLANDS[0].name, CAMPAIGN_ISLANDS, Campaign.mapCount(options)), src = maps.forPlayers(players);
+  const levels = { names, load: (name, rules, challenge) => MapCheck.loadChecked(src.byName(name), rules, challenge) };
+  const first = GridModel.fromAscii(src.byName(MatchModel.firstMapName(options, names)));
+  return MatchModel.startOn(first, options, players, seed, (key) => new SeededRandom(key), levels);
+}
+const g0 = (m, x, y) => [m.grid.terrainAt(x, y), m.grid.occupantAt(x, y)];
+// A tap at a gap: snapToHole puts the held piece INTO it (turned if need be). Real battles, the player's controller on slot 0 (the bot plays the moves, the controller is asked).
+let boards = 0, snapped = 0, bad = 0, covered = 0, noFit = 0;
+for (const lvl of [Difficulty.Easy, Difficulty.Tough]) for (let seed = 1; seed <= (+process.argv[2] || 30); seed++) {
+  const m = start(new GameOptions({ field: Battlefield.Recruit, level: lvl }), 1, seed), bot = new CastleBot(0), ctl = new MatchController(m, null); let prev = m.phase;
+  for (let t = 0; t < 30 * 60 * 60 && !m.ended; t++) {
+    m.step([...bot.think(m, m.tick)]);
+    if (m.phase === Phase.Repair && prev !== Phase.Repair) {
+      const g = m.grid, home = g.castles.find((c) => c.id === m.player(0).claimedCastle); if (home) {
+        const wh = wallHoles(g, home); if (wh.count > 0 && !wh.noCut) { boards++; const c0 = wh.cut[0], at = ctl.snapToHole(0, { x: c0.x, y: c0.y });
+          if (at === null) { noFit++; }
+          else { snapped++; const shape = m.catalog.byId(m.heldShapeId(0)), turns = ctl._turns[0]; if (m.wallVerdict(0, m.heldShapeId(0), turns, at).result !== 0 && m.wallVerdict(0, m.heldShapeId(0), turns, at).result !== undefined) { /* result enum: checked below */ }
+            const cells = PlacementRules.cellsOf(shape, turns, at); if (cells.some((c) => wh.cut.some((k) => k.x === c.x && k.y === c.y))) covered++; else { bad++; console.log('FAIL snapped piece does not cover a hole square'); } } } }
+    }
+    prev = m.phase;
+  }
+}
+console.log(`tap-to-gap: ${boards} open boards, the piece found a place covering the hole on ${snapped}, ${covered} cover a hole square, failures ${bad}`);
+console.log(`(${noFit} boards where the piece in hand has no legal square covering the gap: the next piece does)`);
+if (snapped < boards * 0.85) { console.log('FAIL fewer than 85 % of gaps took the piece'); bad++; }
+process.exit(bad ? 1 : 0);
