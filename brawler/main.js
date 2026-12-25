@@ -530,7 +530,7 @@ function showOnline(message = '') {
       <button class="plate" id="back">Back</button>
     </div><div class="msg">${message}</div>`);
   $('#back').onclick = () => { leaveNet(); showTitle(); };
-  $('#host').onclick = hostRoom;
+  $('#host').onclick = () => hostRoom();
   $('#join').onclick = () => {
     const code = $('#code').value.trim().toUpperCase();
     if (code.length !== 4) { $('#panel .msg').textContent = 'The code is four letters.'; return; }
