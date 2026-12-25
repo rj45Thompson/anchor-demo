@@ -1146,7 +1146,7 @@ $('#partyBtn').onclick = () => { party = readParty(); if (party) goOnline(party.
 const ghosts = new Map(), ghostShots = [], ghostItems = new Map();
 const PREFIX = new URL('../swarmbreak/', document.baseURI).href;
 async function goOnline(code, host = !code) {
-  const N = await import(PREFIX + 'net.js');
+  const N = await import(PREFIX + 'net.js'); safeCard = N.safeCard;
   code = code || N.newCode();
   $('#partyBtn').hidden = true;
   net = await N.openRoom(code, host);
@@ -1242,6 +1242,7 @@ function guestFrame(dt, pads) {
     net.sendInput(readInput({dev: touchSeen ? 'touch' : pad >= 0 ? pad : 'keys', x: mine?.x || 0, z: mine?.z || 0}, pads));
   }
 }
+let resSeen = null, safeCard = null;   // safeCard comes with net.js; there are no snapshots before it
 function applySnap(n) {
   gs = n; state = n.st === 'play' ? 'play' : 'over'; room = n.r;
   if (n.md && n.md !== mode && MODES[n.md]) { mode = n.md; ROOMS = MODES[mode].rooms(); }
@@ -1249,7 +1250,7 @@ function applySnap(n) {
   const tune = !show && !muted && !document.hidden;   // a guest hears what the host's show is doing
   if (!tune) snd.music.pause(); else if (snd.music.paused) snd.music.play().catch(() => {});
   $('#cover').hidden = !show;
-  if (show) { if (n.res) { $('#msg').innerHTML = n.res; $('#go').textContent = 'Waiting for the host…'; $('#go').disabled = true; } else $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.'; }
+  if (show) { if (n.res) { if (n.res !== resSeen) { resSeen = n.res; $('#msg').replaceChildren(safeCard ? safeCard(n.res) : 'THE SHOW IS OVER'); } $('#go').textContent = 'Waiting for the host…'; $('#go').disabled = true; } else { resSeen = null; $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.'; } }
   if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); }
   if (DIFFS[n.d]) D = DIFFS[n.d];
   n.p.forEach(([on, x, z, f, alive, lives, cash, gun, hits], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun, hits}); });
