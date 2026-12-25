@@ -297,7 +297,7 @@ export class SoundPlayer {
     if (s.lazy && !this.buffers.has(f.file)) {
       // decoded first: the piece starts (crossfaded in) when it is ready, if it is still the one wanted
       this.music = { key, src: null, gain: null, pending: true };
-      this._decode(f).then(() => { if (this.music && this.music.key === key && this.music.pending) { this.music = null; this._startMusic(key); } });
+      this._decode(f).then((buf) => { if (this.music && this.music.key === key && this.music.pending) { if (buf === null) { this.music.pending = false; return; } /* failed file: stay silent, never retry */ this.music = null; this._startMusic(key); } });
       return;
     }
     const buf = this._buffer(f.file);
