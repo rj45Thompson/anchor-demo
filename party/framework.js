@@ -90,7 +90,8 @@ export class Sfx {
 
 // ---- phones as pads: the same PhonePad relay the other games use; each phone is an ordinary standard-layout gamepad ----
 export const RELAY = PHONEPAD_RELAY;
-export async function startPhones(labels) { const { PhonePad } = await import(RELAY + '/phonepad-host.js'); return PhonePad.start({ relay: RELAY, layout: 'pad', seats: SEATS, labels }); }
+export async function startPhones(labels, fam) { if (fam) { fam.attach(window); fam.useButtons('padlite', labels); return fam.pads; }   // inside the family page: its room, not a second one
+  const { PhonePad } = await import(RELAY + '/phonepad-host.js'); return PhonePad.start({ relay: RELAY, layout: 'pad', seats: SEATS, labels }); }
 
 // Latch: counts presses between frames, consumed once per frame, so a quick tap (or several) between two slow frames is never lost.
 export class Latch { constructor() { this.n = [0, 0, 0, 0]; } press(i) { this.n[i]++; } take(i) { const v = this.n[i]; this.n[i] = 0; return v; } }
