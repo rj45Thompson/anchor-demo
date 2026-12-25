@@ -550,7 +550,11 @@ function shopUpdate(group, g, dt, time) {
   if (st.mick) { st.mickX = (st.mickX ?? st.mick.position.x) + (Math.max(4.4, Math.min(13.4, pl.x + 2.4)) - (st.mickX ?? st.mick.position.x)) * Math.min(1, dt * 2.5); st.mick.position.x = st.mickX; st.mickStep.position.x = st.mickX; }
   if (st.lamps) st.lamps.forEach((l, i) => { l.position.x = camC + (i - 1) * 2.7; }); if (st.violet) st.violet.position.x = camC;
   if (st.mickP) { const a = st.mickP.actor, mode = new URLSearchParams(location.search).get('mick') || 'victory:0.3:0';
-    if (!st.mickInit) { st.mickInit = true; a.reset(); { const q = new URLSearchParams(location.search).get('mickmod') || 'none', k = {m1: [-0.7, 1.2, 0.2], m2: [-0.45, 0.8, 0.12], m3: [-0.9, 1.5, 0.25], none: null}[q]; a.poseMod = k ? ((P) => { bendBone(P, 'LeftArm', k[0], 0, k[2], 1); bendBone(P, 'RightArm', k[0], 0, -k[2], 1); bendBone(P, 'LeftForeArm', 0, -k[1], 0, 1); bendBone(P, 'RightForeArm', 0, k[1], 0, 1); bendBone(P, 'Spine', 0.1, 0, 0, 1); }) : null; } if (mode !== 'reset') { const [nm, fr, sp] = mode.split(':'); a.play(nm, {fade: 0, from: +(fr || 0), speed: sp === undefined ? 1 : +sp}); } }
+    if (!st.mickInit) { st.mickInit = true; a.reset(); if (mode !== 'reset') { const [nm, fr, sp] = mode.split(':'); a.play(nm, {fade: 0, from: +(fr || 0), speed: sp === undefined ? 1 : +sp}); } }
+    // alive, not frozen: he breathes, shifts his weight a little and turns his head towards the hero (smoothed), nodding once on a sale
+    { const hero = g.players[0], dxh = hero.x - st.mick.position.x, want = Math.max(-0.9, Math.min(0.9, -dxh * 0.35)); st.headY = (st.headY ?? want) + (want - (st.headY ?? want)) * Math.min(1, dt * 3);
+      const br = Math.sin(time * 1.9), sway = Math.sin(time * 0.55), nod = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.35 : 0, hy = st.headY;
+      a.poseMod = (P) => { bendBone(P, 'Spine', 0.03 + br * 0.025, sway * 0.02, 0, 1); bendBone(P, 'Spine2', br * 0.02, 0, 0, 1); bendBone(P, 'Head', 0.05 + nod, hy, sway * 0.03, 1); bendBone(P, 'Neck', 0, hy * 0.4, 0, 1); }; }
     a.update(dt); st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.14; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = 0.3 + Math.sin(time * 1.8) * 0.007; }
 }
 // A DOOR to the next street: set into the wall in a dark frame, a rusty dented steel shutter with stickers and rain running down it (the neighbours' light on it), a lit stairway behind it in the next street's own colour
