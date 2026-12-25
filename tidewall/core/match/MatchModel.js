@@ -406,8 +406,12 @@ export class MatchModel {
   _builderHelp() {
     if (this.noBuilders) return;
     const g = this.grid; this.mended = this.mended || 0;
-    const secs = this.phaseTicksLeft / GameRules.TicksPerSecond, pct = this.round <= 2 ? 0.6 : this.options && this.options.level >= 2 ? 1 : this.options && this.options.level === 1 ? 0.8 : 0.6;
-    const budget = Math.max(1, Math.floor(Math.max(0, secs / 2.5 - 1) * pct * STONES_PER_PLACEMENT));   /* one placement is always kept as slack (a misplaced piece, a late start) */
+    const secs = this.phaseTicksLeft / GameRules.TicksPerSecond, level = this.options ? this.options.level : 0, r = this.round;
+    // what a slow newcomer finishes: rounds 1-2 count on ONE piece per 6 s (one in three wasted) with the builders' full help; round 3: 5 s, 80 %; round 4: 4 s, 70 %; from round 5 today's values
+    // (a piece per 2.5 s, 60 / 80 / 100 % by level); on hard today's values from round 3
+    const today = level >= 2 ? 1 : level === 1 ? 0.8 : 0.6;
+    const [per, pct, keep] = this.noSlowHelp ? [2.5, r <= 2 ? 0.6 : today, 1] : r <= 2 ? [6, 1, 2 / 3] : level >= 2 ? [2.5, today, 1] : r === 3 ? [5, 0.8, 0.8] : r === 4 ? [4, 0.7, 0.9] : [2.5, today, 1];
+    const budget = Math.max(1, Math.floor(Math.max(0, secs / per - 1) * keep * pct * STONES_PER_PLACEMENT));   /* one placement is always kept as slack (a misplaced piece, a late start) */
     for (let s = 0; s < this._players.length; s++) {
       const home = g.castles.find((k) => k.id === this._players[s].claimedCastle); if (!home) continue;
       for (let k = 0; k < 60; k++) {
@@ -490,6 +494,11 @@ export class MatchModel {
    *  changes), the next round on this map, or the next level. */
   _afterScore() {
     if (this._lostAtScore && this.lives === 0) { this._enter(Phase.GameOver, 0); this._events.push(new GameEnded(this.tick, false, this.round, this.teamScore)); return; }
+    if (this._lostAtScore && this.round <= 2 && this.lives > 0 && !this.isChallenge && !this.noNewcomerRule) {
+      // a newcomer's first two rounds: an open ring costs ONE shield, the builders have already closed it (_replayHome), and play goes on (the next round, or this one again when the island ends here): no game over, no fate screen
+      if (!this.table.isLast(this.round) && !this._nextMapDiffersFrom(this.round)) this.round++;
+      this.grant(this.round); this._enter(Phase.Cannons, this.currentRound.cannonsTicks); return;
+    }
     if (this._lostAtScore) {
       this._enter(Phase.Decide, 0);       // it WAITS for the team
       this._events.push(new FateAsked(this.tick, this.lives - 1));
@@ -930,6 +939,7 @@ export class MatchModel {
     if (this._lostAtScore) {
       if (this._bw !== null) this._bw.clear(false);          // the fuses go out with the lost round
       this.lives--;
+      if (this.lives === 0 && this.round <= 2 && !this.noNewcomerRule && !this.isChallenge && (this._newcomerSaves || 0) < 4) { this.lives = 1; this._newcomerSaves = (this._newcomerSaves || 0) + 1; }   // a newcomer's first rounds: the last shield is never the one that ends the game (four times at most, so an idle player still loses)
       this._events.push(new LifeLost(this.tick, this.lives));
       if (this.lives > 0) for (const p of this._players) this._replayHome(p);
     }

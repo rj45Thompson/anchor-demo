@@ -42,10 +42,14 @@ if (won) { check(won.m.teamScore > 0, 'the score counts: ' + won.m.teamScore + '
 { const m = start(short({ field: Battlefield.Veteran }), 1, 3), r = GameRules.default(); check(m.teamScore === r.pointsVeteranStart && r.pointsVeteranStart > 0, 'a Veteran start carries its starting bonus: ' + m.teamScore); }
 
 // LOSE: nobody builds a thing, the round is lost, and when the fate screen asks whether to go on the team gives up: GameOver, not Victory
-{ const m = start(short(), 1, 2); let asked = false, seq = 0;
+{ const m = start(short(), 1, 2); m.noNewcomerRule = true; let asked = false, seq = 0;   // (the newcomer rule below lets rounds 1-2 go on without asking)
   for (let t = 0; t < 60 * 60 * 30 && !m.ended; t++) { const cmds = []; if (m.phase === Phase.Decide) { asked = true; cmds.push(Command.decide(0, ++seq, false, m.tick)); } m.step(cmds); }
   check(asked, 'an idle team loses its round and is asked whether to go on (Decide)');
   check(m.ended && m.phase === Phase.GameOver && m.lives === 0, 'giving up ends the match in GameOver with no lives: phase ' + m.phase + ', lives ' + m.lives); }
+
+// a newcomer's first rounds: an idle team is never asked in rounds 1-2 and the first open ring costs one shield; it still loses in the end (the shields run out)
+{ const m = start(short(), 1, 2); let asked = 0, firstLoss = null; for (let t = 0; t < 60 * 60 * 30 && !m.ended; t++) { const ph = m.phase; if (m.phase === Phase.Decide) { asked++; if (m.round <= 2) asked += 1000; } m.step(m.phase === Phase.Decide ? [Command.decide(0, 1, false, m.tick)] : []); if (firstLoss === null && m.lives < 3) firstLoss = { round: m.round, lives: m.lives }; }
+  check(asked < 1000, 'rounds 1-2 never ask the fate question'); check(firstLoss && firstLoss.lives === 2, 'the first open ring costs exactly one shield: ' + JSON.stringify(firstLoss)); check(m.ended && m.phase === Phase.GameOver, 'an idle newcomer still loses in the end: phase ' + m.phase + ', round ' + m.round); }
 
 // the same seed gives the same match
 { const a = start(short(), 1, 5), b = start(short(), 1, 5); play(a, true, 60 * 60 * 3); play(b, true, 60 * 60 * 3); check(a.teamScore === b.teamScore && a.tick === b.tick && a.phase === b.phase, 'the same seed plays the same match'); }
