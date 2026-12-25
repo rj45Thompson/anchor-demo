@@ -49,7 +49,8 @@
     muted: muted,
     set: function (m) { m = !!m; mem = m; put('au.muted', m ? '1' : '0'); if (!m) put('muted', '0'); apply(); },
     on: function (f) { fns.push(f); try { f(muted()); } catch (e) { /* ignore */ } },
-    tracked: function () { return media.length; }
+    tracked: function () { return media.length; },
+    gain: function () { return outs.length ? outs[0].gain.value : -1; }
   };
   if (game) {
     try {
@@ -63,4 +64,14 @@
     } catch (e) { /* migration is a courtesy */ }
   }
   window.addEventListener('storage', apply);
+  // A game that flips the setting itself (audio/sound.js Sound.setMuted, a page's own toggle) writes au.muted / muted: follow that write in this same page
+  // at once (a 'storage' event never fires in the page that wrote), or a mute carried in from another game would stay on after the player taps Sound on.
+  try {
+    var setItem0 = Storage.prototype.setItem, again = false;
+    Storage.prototype.setItem = function (k, v) {
+      var r = setItem0.apply(this, arguments);
+      if ((k === 'au.muted' || k === 'muted') && !again && this === window.localStorage) { again = true; try { apply(); } catch (e) { /* ignore */ } again = false; }
+      return r;
+    };
+  } catch (e) { /* storage is blocked or read-only: the page keeps working */ }
 })();
