@@ -3,8 +3,7 @@
 // The grip (where the two hands sit on the instrument) is read off the guitarist, who already holds it right.
 import * as THREE from "three/webgpu";
 import { reach } from "./drummer.js";
-import { leanToward } from "../../core/ik/three.js";
-import { makeHand } from "./hands.js";
+import { leanIfShort, makeHand } from "./hands.js";
 
 const bone = (model, side) => {
   const re = new RegExp(`^(mixamorig:?)?${side}Hand(_\\d+)?$`);
@@ -136,7 +135,7 @@ export function holdInstrument(body, grip) {
       const perp = (v) => v.clone().addScaledVector(fz, -v.dot(fz)).normalize();
       arms.forEach((arm, i) => {
         const pole = new THREE.Vector3(i ? 0.8 : -0.8, -0.8, 0.2);
-        leanToward(THREE, body, i ? "Right" : "Left", anchors[i].toArray(), { max: 0.3 });
+        leanIfShort(body, i ? "Right" : "Left", arm, anchors[i], 0.3);
         reach(arm.upper, arm.lower, arm.hand, anchors[i], pole);
         miss[i] = arm.hand.getWorldPosition(new THREE.Vector3()).distanceTo(anchors[i]);
       });

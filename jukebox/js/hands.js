@@ -1,6 +1,7 @@
 // Hands that hold things. A Mixamo hand bone with its fingers: where the fingers point and which way the palm faces are read off the
 // bones themselves (no rest pose needed), so a hand can be turned to any grip and its fingers closed round what it holds.
 import * as THREE from "three/webgpu";
+import { leanToward } from "../../core/ik/three.js";
 
 const FINGERS = ["Index", "Middle", "Ring", "Pinky"];
 const find = (model, name) => {
@@ -61,4 +62,12 @@ export function makeHand(model, side) {
     fingerWorld: () => finger.clone().transformDirection(hand.matrixWorld),
     palmWorld: () => palm.clone().transformDirection(hand.matrixWorld),
   };
+}
+
+// Lean the body toward `target` only when the arm cannot reach it (leanToward refreshes the whole skeleton's matrices, so do not call it for nothing).
+export function leanIfShort(root, side, arm, target, max = 0.3) {
+  const sh = arm.upper.getWorldPosition(new THREE.Vector3());
+  const reach = (sh.distanceTo(arm.lower.getWorldPosition(new THREE.Vector3())) + arm.lower.getWorldPosition(new THREE.Vector3()).distanceTo(arm.hand.getWorldPosition(new THREE.Vector3()))) * 0.97;
+  if (sh.distanceTo(target) <= reach) return 0;
+  return leanToward(THREE, root, side, target.toArray(), { max });
 }

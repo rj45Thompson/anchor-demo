@@ -2,8 +2,7 @@
 // The body keeps the model's own loop; the arms and the right leg are then placed by two-bone IK, so the stick tip
 // is on the drum head at the moment of each hit.
 import * as THREE from "three/webgpu";
-import { leanToward } from "../../core/ik/three.js";
-import { makeHand } from "./hands.js";
+import { leanIfShort, makeHand } from "./hands.js";
 import { REST, STRIKES, beatPattern, handAt, kickAt, limbPlan } from "./drumplan.js";
 
 const STICK = 0.62;   // highway units
@@ -101,7 +100,7 @@ export function createDrummer(member, kit) {
         const fistAt = goal.clone().addScaledVector(dir, -STICK * 2 / 3);
         const wrist = fistAt.clone().addScaledVector(handDir, -FIST);
         const pole = new THREE.Vector3(0, -0.7, 0).addScaledVector(right, i ? 0.8 : -0.8).addScaledVector(forward, -0.4);
-        leanToward(THREE, member.model, i ? "Right" : "Left", wrist.toArray(), { max: 0.5 });   // a far drum: the body leans in
+        leanIfShort(member.model, i ? "Right" : "Left", arm, wrist, 0.5);
         reach(arm.upper, arm.lower, arm.hand, wrist, pole);
         grips[i].orient(handDir, new THREE.Vector3(0, -1, 0));
         grips[i].curl(1.1, 0.6);
