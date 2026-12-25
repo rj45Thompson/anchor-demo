@@ -12,8 +12,13 @@ export default {
       if (c.fuse <= 0) { c.alive[h] = 0; c.score[h] = c.order * 10; c.order++; c.ev.push(['boom', h]); const left = [0, 1, 2, 3].filter((k) => c.alive[k]);
         if (left.length <= 1) { if (left.length) c.score[left[0]] = c.order * 10 + 5; c.done = true; } else { c.holder = left[Math.floor(left.length / 2)]; c.fuse = 3 + (left.length) * 1; c.cd = .6; } }
       if (c.t >= 60 && !c.done) { [0, 1, 2, 3].filter((k) => c.alive[k]).forEach((k) => (c.score[k] = c.order * 10)); c.done = true; } };
-    c.bot = (i, t, r) => { if (!c.alive[i]) return {}; if (i === c.holder) { if (c._rt === undefined || c._ri !== i + ':' + c.t.toFixed(0) + c.order) { } c._bh = c._bh || {}; const k = i + ':' + c.holder + ':' + c.order + ':' + Math.floor(c.fuse * 0); if (c._lh !== c.holder) { c._lh = c.holder; c._wait = t + .12 + (c.sk ? c.sk[i] : i) * .16 + r() * .45; } return t > c._wait ? { a: Math.floor(t * 30) % 2 === 0, x: r() < .5 ? -1 : 1 } : {}; }
-      return { h: c.fuse < 1.6 + r() * .5 && c.sta[i] > .3 && r() < .3 }; };
+    // bots: level 0 throws fast at the neighbour who cannot hop, and hops only when it can be the next target; level 3 (and a kid's computer players) wait, throw at random and hop at random
+    c.bot = (i, t, r) => { if (!c.alive[i]) return {}; const lv = c.sk ? c.sk[i] : i, kd = c.kidCpu && c.kidCpu[i] ? 1 : 0;
+      if (i === c.holder) { if (c._lh !== c.holder) { c._lh = c.holder; c._wait = t + .12 + lv * .16 + r() * .45 + kd * .8; }
+        if (t <= c._wait) return {}; const L = nxt(i, -1), R = nxt(i, 1); let x = r() < .5 ? -1 : 1; if (lv <= 1 && !kd && L >= 0 && R >= 0) x = c.sta[L] > c.sta[R] ? 1 : -1; return { a: Math.floor(t * 30) % 2 === 0, x }; }
+      const adj = c.alive[c.holder] && (nxt(c.holder, -1) === i || nxt(c.holder, 1) === i);
+      if (lv <= 1 && !kd) return { h: adj && c.sta[i] > .1 && c.fuse < 9 };
+      return { h: c.fuse < 1.6 + r() * .5 && c.sta[i] > .3 && r() < (kd ? .08 : .3) }; };
     return c; },
   build(S, core, COL) { const v = { p: [], bomb: null }; S.box(11, .4, 11, 0x3a2a66, 0, -.4, 0); S.box(9, .3, 9, 0x4a3a86, 0, -.15, 0);
     for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; let g = S.model('sprout-' + ['red', 'blue', 'yellow', 'green'][i], 2.4); if (g) { S.box(1.9, .25, 1.9, COL[i], 0, .05, 0, g); } else { g = new THREE.Group(); S.box(1.5, 1.7, 1.5, COL[i], 0, .9, 0, g); S.box(1.7, .3, 1.7, 0xffffff, 0, 1.85, 0, g); S.box(.3, .3, .3, 0x111111, -.35, 1.2, .76, g); S.box(.3, .3, .3, 0x111111, .35, 1.2, .76, g); S.root.add(g); } g.position.set([-2.6, 2.6, -2.6, 2.6][i], 0, [2.6, 2.6, -2.6, -2.6][i]); g.rotation.y = Math.atan2(-g.position.x, -g.position.z); S.root.add(g); v.p.push(g); }
