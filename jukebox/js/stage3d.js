@@ -338,7 +338,11 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     venue.update(0, bpm, 0);
     const was = [];
     scene.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
-    try { await renderer.compileAsync(scene, camera); } finally { for (const [o, v] of was) o.visible = v; }
+    try {
+      await renderer.compileAsync(scene, camera);
+      // one whole frame, bloom and post included, so their pipelines and targets exist before the first shown frame
+      if (post) await (post.renderAsync ? post.renderAsync() : post.render()); else await renderer.renderAsync(scene, camera);
+    } finally { for (const [o, v] of was) o.visible = v; }
   } catch (e) { console.warn("shaders compile on first use:", e); }
 
   const api = {

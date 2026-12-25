@@ -337,6 +337,7 @@ function frame() {
   app.raf = requestAnimationFrame(frame);
   if (app.paused) return;                      // the last frame stays on screen under the menu
   const t = app.audio.now();
+  const P = globalThis.__prof, p0 = P ? performance.now() : 0; let p1 = 0, p2 = 0;
 
   if (t < 0) {
     els.countdown.hidden = false;
@@ -382,17 +383,20 @@ function frame() {
   }
 
   // Draw.
+  if (P) p1 = performance.now();
   dropSlowStage();
   const { w, h } = sizeCanvas();
   const split = !!(app.split && app.stage);
   document.body.classList.toggle("split", split);
   if (split) drawSplit(t, w, h); else drawOne(t, w, h);
 
+  if (P) p2 = performance.now();
   if (app.effects.length > 40) app.effects = app.effects.slice(-24);
   renderHud();
   placePads();
   placeSingWords(Math.max(0, t));
   showLyric(t);
+  if (P) { const p3 = performance.now(); if (p3 - p0 > 20) P.push({ frame: +t.toFixed(2), input: Math.round(p1 - p0), draw: Math.round(p2 - p1), hud: Math.round(p3 - p2) }); }
 
   if (app.live) {
     // UC-Y: the tempo is read as the song plays; the song ends when its music stops
