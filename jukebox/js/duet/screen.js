@@ -304,6 +304,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
   async function begin(demo) {
     if (app.finished || demo !== app.demo) restart();
     app.demo = demo;
+    const run = app.run = (app.run || 0) + 1;       // restart() or a new song bumps this: a start that is still waiting then stands down (review JUKEBOX-3)
     els.results.hidden = true;
     if (AudioContextClass && !app.ctx) app.ctx = new AudioContextClass();
     els.start.disabled = els.demo.disabled = true;
@@ -325,6 +326,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
       }
     }
     if (!app.open) { closeMics(); return; } // left while the mic was being asked for
+    if (run !== app.run) return;            // Restart or another song while this was starting: the newer start owns the sound now
     app.lastSound = app.lastPitch = performance.now();
     if (!app.team) {
       app.team = new Team(app.song.notes, (phrase) => app.parts[phrase], demo ? 2 : Math.max(1, app.mics.length));
@@ -332,6 +334,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
     }
     app.recording = recording;
     if (recording) await recording.start(app.clockBase);
+    if (run !== app.run) { recording?.stop(); return; }
     app.clockStart = performance.now();
     app.playing = true;
     app.taps = app.clockBase === 0 ? [] : app.taps;
@@ -354,6 +357,7 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
   }
 
   function restart() {
+    app.run = (app.run || 0) + 1;
     if (app.playing) halt();
     app.finished = false;
     app.clockBase = 0;
