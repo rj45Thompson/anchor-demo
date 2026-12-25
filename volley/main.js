@@ -2,10 +2,14 @@
 import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, award, whenAt, claimant, canReach, serveTarget, advice, gamePoint, SERVE_CLOCK} from './core.js';
 import {stinger, play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
 import * as world from './world.js';
+import { Loading } from '../core/loading/loading.js';
 import { endSign, clearEnd } from '../puzzle/shared/endscene.js';
 const project = world.project;
 
 const cv = document.getElementById('view'), g = cv.getContext('2d');
+// the loading screen (core/loading): real steps, 100 only when the title answers to a tap
+const LD = Loading.show({ steps: [{id: 'ui', weight: 2}, {id: 'world', weight: 6}, {id: 'first', weight: 2}], look: {font: '"Chakra Petch"', color: '#fffae8', bg: '#0b2a3a', fill: '#ffcc33'} });
+document.getElementById('boot')?.remove();
 let W = 0, H = 0, dpr = 1, portrait = false, S = 40, worldOk = false;
 const touchy = matchMedia('(pointer:coarse)').matches;
 
@@ -22,13 +26,14 @@ async function withRetry(name, get) {
     }
   }
 }
+let uiDone = 0;
 async function load() {
   // the court's painted words (world.js canvas text) are drawn once: the own font must be in before that, never a system face baked in
   await Promise.all(['500', '700'].map((w) => document.fonts.load(w + ' 38px "Chakra Petch"'))).catch(() => {});
   const url = (f) => new URL('./ui/' + f, import.meta.url);
   await Promise.all(NAMES.map((n) => withRetry(n + '.png', () => new Promise((ok, no) => {
     const im = new Image();
-    im.onload = () => { IMG[n] = im; ok(); }; im.onerror = no;
+    im.onload = () => { IMG[n] = im; LD.progress('ui', (++uiDone) / (NAMES.length + 1)); ok(); }; im.onerror = no;
     im.src = url(n + '.png');
   }))));
   FONT = await withRetry('font.json', async () => {
@@ -36,6 +41,7 @@ async function load() {
     if (!r.ok) throw new Error(r.status);
     return r.json();
   });
+  LD.done('ui');
 }
 function textW(str, size) {
   let w = 0;
@@ -853,13 +859,13 @@ function frame(now) {
 }
 
 resize();
-Promise.all([load(), world.init(document.getElementById('world'))]).then(() => {
-  worldOk = true; resize();
-  document.getElementById('boot').remove();
+Promise.all([load(), world.init(document.getElementById('world'), (f) => LD.progress('world', f))]).then(() => {
+  worldOk = true; resize(); LD.done('world');
   screen = 'title';
   requestAnimationFrame(frame);
+  requestAnimationFrame(() => requestAnimationFrame(() => LD.ready()));   // the first two pictures are drawn and the title takes taps: now it is 100
 }, (err) => {
-  document.getElementById('boot').textContent = 'Saltwater Slam did not load (' + err.message + '). Check your connection and reload.';
+  LD.fail('Saltwater Slam did not load (' + err.message + '). Check your connection and reload.', () => location.reload());
 });
 
 // for the play script

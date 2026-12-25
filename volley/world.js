@@ -514,11 +514,12 @@ function buildBall(src) {
   scene.add(ball, ballShadow, marker);
 }
 
-export async function init(canvas) {
+export async function init(canvas, onProgress = () => {}) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  let loaded = 0; const total = 13 + KIDS.length;   // the models asked for below
   const get = async (n) => {   // three tries each: one dropped request must not stop the game from starting
     for (let t = 1; ; t++) {
-      try { return await loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href); } catch (e) {
+      try { const r = await loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href); onProgress(++loaded / total); return r; } catch (e) {
         if (t === 3) throw new Error(n + '.glb: ' + e.message);
         await new Promise((r) => setTimeout(r, 400 * t));
       }
