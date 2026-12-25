@@ -131,6 +131,6 @@ with sync_playwright() as pw:
     c, p = page(b, 412, 915, touch=True); ready(p, 'seed=6&mute=1'); p.tap('#mc'); p.wait_for_function("window.__setup", timeout=5000)
     if p.evaluate("window.__setup.step==='allow'"): p.click('#cs-go'); p.wait_for_timeout(1500)
     ok(p.is_visible('#cs'), 'camera denied: setup stays up with a message'); txt = p.inner_text('#cs p'); ok(len(txt) > 10, 'camera denied: says why (' + txt[:50] + ')')
-    p.click('#cs-alt'); p.wait_for_timeout(300); ok(p.is_visible('#cover') and p.inner_text('#msg') != '', 'camera denied: back to the cover with a hint')
-    p.tap('#m1'); p.wait_for_timeout(400); ok(p.evaluate('window.__ah.mode') == 'one', 'camera denied: 1 PLAYER still starts'); ok(not p.errs, 'denied: 0 page errors ' + str(p.errs[:2])); c.close(); b.close()
+    p.click('#cs-alt'); p.wait_for_timeout(300); ok(p.evaluate('window.__ah.mode') == 'one' and not p.is_visible('#cover'), 'camera denied: PLAY ON TOUCH starts a round')
+    ok(not p.errs, 'denied: 0 page errors ' + str(p.errs[:2])); c.close(); b.close()
 print('\nFAILED: ' + '; '.join(fails) if fails else '\nALL PASS'); sys.exit(1 if fails else 0)
