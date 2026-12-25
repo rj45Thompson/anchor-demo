@@ -287,6 +287,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
   // ---------------------------------------------------------------- every frame
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), S3 = new T.Vector3(), V3 = new T.Vector3(), E = new T.Euler(); let armTick = 0;
   function update(t) {
+    if (!enabled) return;
     if (needBake && baked) bake();
     if (blades) blades.rotation.z = -t * 0.6;
     for (const c of clouds) { const { span, speed } = c.userData; c.position.x = -((t * speed * 2) % span); }
@@ -299,5 +300,10 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
   }
   function setMood(i) { i = Math.round(i) | 0; if (i === mood) return; mood = i; camState = ''; if (lastCam) fit(lastCam); }
   function dispose() { scene.remove(root); for (const g of layers) g.traverse((o) => o.geometry?.dispose?.()); for (const d of disposables) d.dispose?.(); glow.dispose(); skyTex?.dispose(); for (const g of [SUNG, SPH, CONE, CYL, BOX, PRISM, GABLE]) g.dispose(); scene.background = old.background; disposeBake(); }
-  return { fit, update, setMood, dispose, root, layers, get baked() { return baked; }, get kind() { return kind; }, get mood() { return mood; } };
+  let enabled = true;
+  /** for measuring: switch the whole toy world off and on again (off: nothing drawn, no rebaking) */
+  function setEnabled(on) { enabled = !!on; root.visible = enabled; if (baked) scene.background = enabled ? rt.texture : old.background; else if (skyTex) scene.background = enabled ? skyTex : old.background; if (enabled && baked) needBake = true; }
+  const api = { fit, update, setMood, setEnabled, dispose, root, layers, get baked() { return baked; }, get kind() { return kind; }, get mood() { return mood; } };
+  if (typeof location !== 'undefined' && /[?&]probe=1/.test(location.search)) window.__toy = api;   // ?probe=1: the measuring script reaches the world here
+  return api;
 }
