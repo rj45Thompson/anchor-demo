@@ -25,3 +25,12 @@ export function ringWithGap(model, slot, side = 'top', gapSquares = 1, rocks = 1
   }
   return gaps;
 }
+
+/** A ring broken badly: `ringWithGap` (one open gap), then `count` more stones of the hugging ring knocked out at deterministic pseudo-random places. Returns how many were removed. */
+export function breakRing(model, slot, count, seed = 1) {
+  const g = model.grid, home = g.castles.find((k) => k.id === model.player(slot).claimedCastle);
+  const xs = home.cells.map((c) => c.x), ys = home.cells.map((c) => c.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const ring = []; for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if ((x === x0 - 1 || x === x1 + 1 || y === y0 - 1 || y === y1 + 1) && g.in(x, y) && g.occupantAt(x, y) === Occupant.Wall) ring.push({ x, y });
+  let r = seed * 2654435761 % 2147483647, n = 0; while (n < count && ring.length) { r = (r * 1103515245 + 12345) & 0x7fffffff; const i = r % ring.length, c = ring.splice(i, 1)[0]; g.clearCell(c.x, c.y); n++; }
+  return n;
+}

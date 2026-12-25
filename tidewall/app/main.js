@@ -393,7 +393,7 @@ class Game {
 
   present(e) {
     this.events.push(e);
-    if (e.constructor.name === 'ThingChanged' && e.cause === core.ThingCause.Mended && !this.demo) this.mendedToast(e.at);   /* the player sees why a wall appeared */
+    if (e.constructor.name === 'ThingChanged' && e.cause === core.ThingCause.Mended && !this.demo) { const nowT = this.model.tick; if (this._mendTick !== nowT) { this._mendTick = nowT; this._mendIdx = 0; } const d = (this._mendIdx++) * 170; setTimeout(() => this.mendedToast(e.at), d); }   /* the player sees why a wall appeared */
     if (e.constructor.name === 'WallsPlaced' && e.slot === this.mouseSlot && !this.demo) this.controller.pieceNext(this.mouseSlot);   /* the next piece goes straight to the next hole (or rests when closed) */
     if (this.guide && this.model === this.hintMatch && this.model.round === this.hintRound) this.guide.see([e]);   // UC-T2
     softly('sound.forEvent', () => this.sound.forEvent(e, !this.silent));

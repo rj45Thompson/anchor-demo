@@ -60,6 +60,8 @@ function isTarget(o) { return o === Occupant.Wall || o === Occupant.Cannon; }
 /** What a grunt bites: walls, cannons, and castles - the only way a castle can be destroyed. */
 function isGruntTarget(o) { return o === Occupant.Wall || o === Occupant.Cannon || o === Occupant.Castle; }
 
+/** AUTHORED: stones of a gap one placement fills, on average (measured with a bot that always takes the placement covering most of the gap squares: 1.3-1.8; 1.1 keeps a clumsy player able to finish). */
+const STONES_PER_PLACEMENT = 1.1;
 export class MatchModel {
   static MaxPlayers = 4;
 
@@ -313,7 +315,7 @@ export class MatchModel {
     this.phase = phase; this.phaseTicksLeft = ticks; this._sortie = 0;
     for (const p of this._players) { p.ready = false; p.sword = false; }     // REQ-HERO-02: every phase starts with the tool in hand
     this._events.push(new PhaseChanged(this.tick, phase, this.round, ticks));
-    if (phase === Phase.Repair) { this._douseRingPits(); this._mendUnfillable(); this._unfitRun = []; this._dealFittingPieces(); }
+    if (phase === Phase.Repair) { this._douseRingPits(); this._mendUnfillable(); this._builderHelp(); this._unfitRun = []; this._dealFittingPieces(); }
     if (phase === Phase.Raid) { if (this._shore) { this._shore = false; this._bw.enterMissing(); } else this._bw.raidStart(); }   // step 2: the heroes enter (RX11: not again from a shore fight)
   }
 
@@ -357,6 +359,31 @@ export class MatchModel {
       if (!this._dealers[s].promoteFitting(fits)) {   // nothing left in this bag fits (the one piece that did was dealt earlier): the smallest piece that fits is dealt now
         const order = []; for (let i = 0; i < this.catalog.count; i++) order.push(this.catalog.at(i)); order.sort((a, b) => a.cellCount - b.cellCount);
         const pick = order.find((shape) => fits(shape.id)); if (pick) this._dealers[s].forceCurrent(pick.id);
+      }
+    }
+  }
+
+  /** A ring broken too badly to be rebuilt by hand in the time left is no fair loss: at the start of REPAIR the builders mend stones (ThingCause.Mended) until what
+   *  is left fits the budget: placements a normal player makes in the time (one per 2.5 s; 60 % of that on easy and in rounds 1-2, 80 % on medium, 100 % on hard),
+   *  about two stones of the gap per placement. They mend the stones furthest from the player's biggest gap first, and at least one gap square always stays
+   *  for the player. (C# internal: tests call it; this.noBuilders switches it off for the tests that measure it.) */
+  _builderHelp() {
+    if (this.noBuilders) return;
+    const g = this.grid; this.mended = this.mended || 0;
+    const secs = this.phaseTicksLeft / GameRules.TicksPerSecond, pct = this.round <= 2 ? 0.6 : this.options && this.options.level >= 2 ? 1 : this.options && this.options.level === 1 ? 0.8 : 0.6;
+    const budget = Math.max(1, Math.floor(Math.max(0, secs / 2.5 - 1) * pct * STONES_PER_PLACEMENT));   /* one placement is always kept as slack (a misplaced piece, a late start) */
+    for (let s = 0; s < this._players.length; s++) {
+      const home = g.castles.find((k) => k.id === this._players[s].claimedCastle); if (!home) continue;
+      for (let k = 0; k < 60; k++) {
+        const wh = wallHoles(g, home), cut = (wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut).filter((c) => g.occupantAt(c.x, c.y) !== Occupant.Wall);
+        if (wh.count === 0 || wh.pits || wh.noCut || cut.length <= budget || cut.length <= 1) break;
+        // the player's biggest gap = the biggest 8-way group of the cut; mend the stone furthest from it, never the last one
+        const par = cut.map((_, i) => i), fd = (i) => { while (par[i] !== i) i = par[i]; return i; };
+        for (let i = 0; i < cut.length; i++) for (let j = i + 1; j < cut.length; j++) if (Math.abs(cut[i].x - cut[j].x) <= 1 && Math.abs(cut[i].y - cut[j].y) <= 1) par[fd(i)] = fd(j);
+        const groups = new Map(); cut.forEach((c, i) => { const r = fd(i); (groups.get(r) || groups.set(r, []).get(r)).push(c); });
+        const big = [...groups.values()].sort((a, b) => b.length - a.length)[0], bx = big.reduce((a, c) => a + c.x, 0) / big.length, by = big.reduce((a, c) => a + c.y, 0) / big.length;
+        const far = cut.filter((c) => !big.includes(c)).concat(big.length > 1 ? big : []).sort((a, b) => Math.hypot(b.x - bx, b.y - by) - Math.hypot(a.x - bx, a.y - by))[0]; if (!far) break;
+        g.setWall(far.x, far.y, s, this.rules.wallHealth); this.mended++; this._events.push(new ThingChanged(this.tick, new Cell(far.x, far.y), Occupant.Wall, g.terrainAt(far.x, far.y), ThingCause.Mended, s));
       }
     }
   }
