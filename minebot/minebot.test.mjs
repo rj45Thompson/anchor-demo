@@ -34,5 +34,20 @@ const wins = (text) => { let n = 0; for (let s = 1; s <= 24; s++) n += run(parse
 const plain = wins(five + 'mine ore.'), upg = wins(five + 'upgrade turrets when I can afford them, mine ore.');
 check(parseWords('upgrade turrets when I can afford them').map((r) => r.c + ':' + r.a).join() === 'can_upgrade:UPGRADE', 'plain words teach the upgrade');
 check(upg >= 22 && upg - plain >= 6, 'after wave 4 a new rule matters: ' + plain + '/24 without the upgrade, ' + upg + '/24 with it');
+// robot improvements: the player picks which open one it saves for; it is bought at the base when affordable; each changes the numbers
+{
+  const {save, openImprovements, IMPROVE, capOf, mineOf, speedOf} = game;
+  const rules = [...parseWords('shoot pirates. mine rocks.'), {c: 'can_improve', a: 'IMPROVE'}, {c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'MINE'}];
+  const w = createWorld(3);
+  check(openImprovements(w).length === 0, 'nothing to improve before wave 3');
+  w.wave = 3; check(openImprovements(w).join() === 'drill', 'the drill opens at wave 3');
+  w.wave = 5; check(openImprovements(w).join() === 'drill,cargo', 'the cargo box opens at wave 5');
+  check(save(w, 'tracks') === false && w.saving === null, 'a closed improvement cannot be picked');
+  check(save(w, 'cargo') && w.saving === 'cargo', 'an open one can');
+  w.money = 119; for (let i = 0; i < 200; i++) step(w, rules); check(!w.bot.cargo || w.money >= 0, 'no buying below the price');
+  const w2 = createWorld(4); w2.wave = 5; save(w2, 'cargo'); w2.money = 500; w2.nextWave = 1e9; for (let i = 0; i < 400 && !w2.bot.cargo; i++) step(w2, rules);
+  check(w2.bot.cargo && capOf(w2) === 28 && w2.money <= 500 - 120 + 40, 'the cargo box is fitted at the base and costs $120 (money ' + Math.floor(w2.money) + ')');
+  check(mineOf(createWorld(1)) === 5.5 && speedOf(createWorld(1)) === 140, 'the plain robot is unchanged');
+}
 console.log(bad ? bad + ' failed' : 'ok', '| starter: wave', naive.wave, naive.over, '$' + Math.round(naive.earned), '| smart: wave', smart.wave, smart.over, '$' + Math.round(smart.earned), 'base', Math.round(smart.base.hull), 'turrets', smart.turrets.length, 'deaths', smart.deaths);
 process.exit(bad ? 1 : 0);
