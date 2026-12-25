@@ -31,7 +31,9 @@ export function createGame(spec) {
   addEventListener('keydown', (e) => { io.keys.add(e.code); anyInput = true; if ((e.code === 'Escape' || e.code === 'KeyP') && (phase === 'play' || phase === 'paused')) setPhase(phase === 'play' ? 'paused' : 'play'); });
   addEventListener('keyup', (e) => io.keys.delete(e.code));
   cv.addEventListener('pointerdown', (e) => { io.pointer.down = io.pointer.pressed = true; anyInput = true; mv(e); const r = cv.getBoundingClientRect(); io.touches.set(e.pointerId, { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, sx: e.clientX - r.left, sy: e.clientY - r.top }); }); cv.addEventListener('pointermove', (e) => { mv(e); const t = io.touches.get(e.pointerId); if (t) { const r = cv.getBoundingClientRect(); t.x = e.clientX - r.left; t.y = e.clientY - r.top; } });
-  addEventListener('pointerup', (e) => { io.pointer.down = false; io.touches.delete(e.pointerId); }); addEventListener('pointercancel', (e) => { io.touches.delete(e.pointerId); });
+  addEventListener('pointerup', (e) => { io.pointer.down = false; io.touches.delete(e.pointerId); }); addEventListener('pointercancel', (e) => { io.touches.delete(e.pointerId); if (!io.touches.size) io.pointer.down = false; });
+  // an app switch, a call or a lock screen can swallow the finger-up or the key-up: nothing may stay held (core/input lost-finger rules)
+  const letGo = () => { io.pointer.down = false; io.touches.clear(); io.keys.clear(); }; addEventListener('blur', letGo); addEventListener('pagehide', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
   function mv(e) { const r = cv.getBoundingClientRect(); io.pointer.x = e.clientX - r.left; io.pointer.y = e.clientY - r.top; }
   const humanInputs = () => { const out = []; for (let i = 0; i < m.seats.length; i++) if (m.seats[i] === 'human') out[i] = window.__kit?.drive ? window.__kit.drive(m.state, i) : controls?.read ? controls.read(i, io, m.state) : null; io.pointer.pressed = false; return out; };
   function save() { try { localStorage.setItem(key, JSON.stringify(cfg)); } catch {} }
@@ -62,10 +64,10 @@ export function createGame(spec) {
     const won = w.length === 1 && w[0] === 0, lr = m.ladder ? ladder.result({ won, me: Math.round(sc[0]), them: Math.round(Math.max(...sc.slice(1), 0)) }) : null;
     if (lr && won) view.event?.({ type: 'celebrate' }, m.state, ctx);
     const show = () => { if (phase !== 'results') return;
-    showPanel(root, { burst: fresh && prevBest > 0, dock: true, stars: rules.resultStars ? rules.resultStars(m.state) : undefined, big: String(Math.round(Math.max(...sc))), title: rules.resultTitle ? rules.resultTitle(m.state, sc, w) : w.length > 1 ? 'A TIE' : (m.seats.length > 1 ? (rules.names ? rules.names[w[0]] : (m.seats[w[0]] === 'cpu' ? 'CPU ' : 'PLAYER ') + (w[0] + 1)) + ' WINS' : 'TIME'), titleColor: rules.colors && m.seats.length > 1 && w.length === 1 ? rules.colors[w[0]] : undefined, rows: m.seats.length < 2 ? [...(rules.resultRows ? rules.resultRows(m.state) : []), ['BEST', best + (fresh ? '  NEW!' : '')]] : sc.map((s, i) => [rules.names ? rules.names[i] + (m.seats[i] === 'cpu' ? ' (CPU)' : '') : (m.seats[i] === 'cpu' ? 'CPU ' : 'P') + (i + 1), String(Math.round(s))]),
-      buttons: [[lr ? lr.btn : 'PLAY AGAIN', () => start(seed + 1)], ['CHALLENGE A FRIEND', async (e) => { const b = e.currentTarget, r = await share({ base: location.href, title: spec.title || id, data: { g: id, s: seed, p: Math.max(0, Math.round(sc[0])), r: '', l: '' } }); b.textContent = r === 'copied' ? 'LINK COPIED' : r === 'shared' ? 'SENT' : 'CHALLENGE A FRIEND'; }], ['MENU', menu]], extra: [] });
+    showPanel(root, { burst: fresh && prevBest > 0, dock: true, stars: rules.resultStars ? rules.resultStars(m.state) : undefined, big: (rules.resultBig && rules.resultBig(m.state, sc)) || String(Math.round(Math.max(...sc))), title: rules.resultTitle ? rules.resultTitle(m.state, sc, w) : w.length > 1 ? 'A TIE' : (m.seats.length > 1 ? (rules.names ? rules.names[w[0]] : (m.seats[w[0]] === 'cpu' ? 'CPU ' : 'PLAYER ') + (w[0] + 1)) + ' WINS' : 'TIME'), titleColor: rules.colors && m.seats.length > 1 && w.length === 1 ? rules.colors[w[0]] : undefined, rows: spec.noRows && m.seats.length > 1 ? (spec.endNote ? [[spec.endNote(m.state, sc, w), '']] : []) : spec.oneRow && m.seats.length > 1 ? [[sc.map((x, i) => (rules.names ? rules.names[i] : 'P' + (i + 1)) + ' ' + Math.round(x)).join('   '), ''], ...(spec.endNote ? [[spec.endNote(m.state, sc, w), '']] : [])] : m.seats.length < 2 ? [...(rules.resultRows ? rules.resultRows(m.state) : []), ['BEST', best + (fresh ? '  NEW!' : '')]] : sc.map((s, i) => [rules.names ? rules.names[i] + (m.seats[i] === 'cpu' ? ' (CPU)' : '') : (m.seats[i] === 'cpu' ? 'CPU ' : 'P') + (i + 1), String(Math.round(s))]),
+      buttons: [[lr ? lr.btn : 'PLAY AGAIN', () => start(seed + 1)], ...(spec.noChallenge ? [] : [['CHALLENGE A FRIEND', async (e) => { const b = e.currentTarget, r = await share({ base: location.href, title: spec.title || id, data: { g: id, s: seed, p: Math.max(0, Math.round(sc[0])), r: '', l: '' } }); b.textContent = r === 'copied' ? 'LINK COPIED' : r === 'shared' ? 'SENT' : 'CHALLENGE A FRIEND'; }]]), ['MENU', menu]], extra: [] });
     if (pending0) { const t = document.createElement('div'); t.className = 'kit-row'; t.textContent = outcome(Math.round(sc[0]), pending0).text; root.firstChild.insertBefore(t, root.firstChild.querySelector('button')); }
-    if (lr) { const t = document.createElement('div'); t.className = 'kit-row'; t.textContent = lr.line; root.firstChild.insertBefore(t, root.firstChild.querySelector('.kit-btns')); } };
+    if (lr && !spec.noLadderLine) { const t = document.createElement('div'); t.className = 'kit-row'; t.textContent = lr.line; root.firstChild.insertBefore(t, root.firstChild.querySelector('.kit-btns')); } };
     audio?.on?.({ type: 'results', winners: w }); if (lr && won) setTimeout(show, 1300); else show();
   }
   function step(dt) {
@@ -75,9 +77,12 @@ export function createGame(spec) {
     if (phase !== 'play') return;
     if (hold > 0) { hold -= dt; return; }
     slowAcc += m.state.slow ?? 1; if (slowAcc < 1) return; slowAcc -= 1;
-    stepMatch(m, humanInputs(), dt); ctx.t = m.t;
-    if (m.state.events.length) { for (const ev of m.state.events) { audio?.on?.(ev); view.event?.(ev, m.state, ctx); if (ev.freeze) hold = Math.max(hold, ev.freeze); } m.state.events.length = 0; }
-    if (m.over) results();
+    const reps = spec.fastWhenOut && m.seats.some((x) => x === 'human') && m.seats.every((x, k) => x !== 'human' || (m.state.blobs?.[k]?.alive === false && (m.state.blobs[k].fall || 0) > 1.5)) ? 4 : 1;   // all humans are out: the rest of the match runs 4x
+    for (let r = 0; r < reps && phase === 'play'; r++) {
+      stepMatch(m, humanInputs(), dt); ctx.t = m.t;
+      if (m.state.events.length) { for (const ev of m.state.events) { audio?.on?.(ev); view.event?.(ev, m.state, ctx); if (ev.freeze) hold = Math.max(hold, ev.freeze); } m.state.events.length = 0; }
+      if (m.over) results();
+    }
   }
   function draw(dt) {
     ctx.dt = dt; ctx.shift = phase === 'menu' && ctx.w > ctx.h * 1.3 ? 0.27 : 0;

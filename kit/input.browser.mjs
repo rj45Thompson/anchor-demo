@@ -6,7 +6,7 @@ const srv = createServer(async (q, r) => { try { const p = join(ROOT, decodeURIC
 const base = `http://127.0.0.1:${srv.address().port}/`, br = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true }), errs = [];
 try {
   const pg = await br.newPage({ viewport: { width: 390, height: 780 } }); pg.on('pageerror', (e) => errs.push(String(e)));
-  await pg.goto(base + 'kitgames/sumo/index.html?short=1&players=1&cpu=1&seed=2'); await pg.waitForFunction(() => window.__kit?.phase === 'play');
+  await pg.goto(base + 'kitgames/sumo/flat.html?short=1&players=1&cpu=1&seed=2'); await pg.waitForFunction(() => window.__kit?.phase === 'play');
   const v0 = await pg.evaluate(() => Math.hypot(window.__kit.state.blobs[0].vx, window.__kit.state.blobs[0].vy)); await pg.waitForTimeout(100);
   await pg.mouse.move(195, 300); await pg.mouse.down(); await pg.mouse.move(195, 360, { steps: 6 }); await pg.mouse.move(195, 410, { steps: 6 }); await pg.waitForTimeout(50); await pg.mouse.up(); await pg.waitForTimeout(120);
   const v1 = await pg.evaluate(() => { const b = window.__kit.state.blobs[0]; return { sp: Math.hypot(b.vx, b.vy), vy: b.vy }; }); assert.ok(v1.sp > v0 + 2 && v1.vy < 0, 'pull down flicks the blob up: ' + JSON.stringify(v1));

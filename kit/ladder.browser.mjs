@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'; import { createServer } from 'node:
 const require = createRequire(pathToFileURL(join(process.env.PW, 'x.js')).href); const { chromium } = require('playwright-core');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), T = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.json': 'application/json' };
 const srv = createServer(async (q, r) => { try { const p = join(ROOT, decodeURIComponent(q.url.split('?')[0])), b = await readFile(p); r.writeHead(200, { 'content-type': T[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0);
-const base = `http://127.0.0.1:${srv.address().port}/kitgames/sumo/index.html`, br = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const base = `http://127.0.0.1:${srv.address().port}/kitgames/sumo/flat.html`, br = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
 try { const ctx = await br.newContext({ viewport: { width: 390, height: 780 } }), pg = await ctx.newPage(), errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
   await pg.goto(base); await pg.waitForFunction(() => window.__kit); await pg.waitForSelector('text=PLAY: PIP'); 
   const finish = async (won) => { await pg.evaluate((won) => { const s = window.__kit.state; s.blobs.forEach((b, i) => { if (won ? i > 0 : i === 0) { b.alive = false; b.out = s.t; b.kos = 0; } }); }, won); await pg.evaluate(() => window.__kit.tick(240)); };

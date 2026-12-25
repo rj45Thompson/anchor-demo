@@ -1,0 +1,2 @@
+// driver for kit/video.mjs: the human (red) pulls back and flicks at the nearest blob about once a second; CPU rivals play themselves
+(() => (s, seat, fr) => { const m = s.blobs[0]; if (!m.alive || m.cd > 0 || s.t < 0.6) return null; let b = null, bd = 1e9; s.blobs.forEach((o, i) => { if (i && o.alive) { const e = Math.hypot(o.x - m.x, o.y - m.y); if (e < bd) { bd = e; b = o; } } }); return b ? { flick: { x: (b.x - m.x) / bd * 0.85, y: (b.y - m.y) / bd * 0.85 } } : null; })()

@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Slingshot Sumo</title>
+<script src="../../audio/hidden.js"></script>
+<script type="module">
+import { createGame } from '../../kit/index.js'; import { cue, music } from '../../audio/arcade/api.js';
+import { rules } from './rules.js'; import * as controls from './controls.js'; import * as view from './view.js';
+const E = { erode: true };
+const rungs = [{ name: 'PIP', note: 'warm up', level: 0, rivals: 1, kind: 1, color: '#3aa8e8' }, { name: 'ROSIE', note: 'the rim crumbles', level: 0, rivals: 1, kind: 2, color: '#e8c53a', opts: E }, { name: 'BRUNO', note: 'four on a crumbling floe', level: 1, rivals: 3, kind: 0, color: '#e8553a', opts: E }, { name: 'TITAN', note: 'heavy hitters', level: 1, rivals: 3, kind: 3, color: '#6bd45a', opts: E }, { name: 'FROSTY', note: 'no mercy', level: 2, rivals: 3, kind: 1, color: '#7fc4ea', opts: E }, { name: 'KRAKEN', note: 'final boss', level: 2, rivals: 3, kind: 0, color: '#b02a8a', opts: E }];
+createGame({ id: 'sumo', title: 'SLINGSHOT SUMO', ladder: { rungs }, rules, controls, view, help: 'PULL BACK AND FLICK. LAST ONE WINS', helpLine: false, art: { plate: 'ui/plate.svg', hover: 'ui/plate-hover.svg', down: 'ui/plate-down.svg', panel: 'ui/panel.svg', ink: '#cfeaf7' },
+  audio: { on(ev) { if (ev.type === 'start') music('play'); else if (ev.type === 'flick') cue('swish', { rate: 0.8 + ev.power * 0.5 }); else if (ev.type === 'bump') cue(ev.power > 0.5 ? 'thump' : 'dink', { rate: 0.8 + ev.power * 0.4 }); else if (ev.type === 'bite') { cue('rim'); } else if (ev.type === 'fall') { cue('whomp'); cue('cheer'); } else if (ev.type === 'results') cue('win'); } } });
+</script>
