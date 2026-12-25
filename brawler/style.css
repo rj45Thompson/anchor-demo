@@ -395,3 +395,23 @@ body.zone::after { content: ''; position: fixed; inset: 0; z-index: 3; pointer-e
 #doorFade { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; }
 
 @media (orientation: portrait) { #trail { top: 100px; } #banner { top: 62px; } }
+
+/* SHOP MODE (Mick's): no fight buttons; the stick walks along the goods, one big BUY and one LEAVE; a card names the good in the middle */
+#shopUI { display: none; position: fixed; inset: 0; z-index: 8; pointer-events: none; }
+body.shopmode #shopUI { display: block; }
+body.shopmode #pads, body.shopmode #prompt, body.shopmode #helpline, body.shopmode #keyhints { display: none !important; }
+#goodCard { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); min-width: 230px; max-width: 86vw; text-align: center; padding: 8px 18px 10px; color: #ffe9c4; background: rgba(34, 18, 8, .88); border: 2px solid #e9b44c; box-shadow: 0 0 0 2px #2b1608; }
+#goodCard b { display: block; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; }
+#goodCard i { font-style: normal; font-weight: 700; font-size: 22px; color: #ffd23a; margin-right: 10px; }
+#goodCard span { font-size: 16px; }
+#goodCard.poor i { color: #a99; text-decoration: line-through; }
+#shopBtns { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: 14px; display: flex; gap: 14px; pointer-events: auto; }
+#shopBtns .plate { min-width: 130px; min-height: 76px; font-size: 24px; font-weight: 800; letter-spacing: .08em; }
+@media (orientation: portrait) { #shopBtns { left: 0; right: 0; justify-content: center; bottom: 26px; } #shopBtns .plate { min-width: 150px; min-height: 84px; } #goodCard { top: 54px; } }
+
+/* a foe starting a blow BEHIND you: a white arrow at the hero's ring on the side it comes from, 44 px, pulsing twice, with a dark edge (white and a shape: readable without colour; the guard breaker's glow is orange) */
+#behindMark { position: fixed; left: -99px; top: -99px; width: 44px; height: 44px; z-index: 9; opacity: 0; pointer-events: none; background: #fff; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #000); }
+#behindMark.l { clip-path: polygon(0 50%, 60% 0, 60% 30%, 100% 30%, 100% 70%, 60% 70%, 60% 100%); }
+#behindMark.r { clip-path: polygon(100% 50%, 40% 0, 40% 30%, 0 30%, 0 70%, 40% 70%, 40% 100%); }
+#behindMark.on { animation: behindPulse 0.9s linear 1 both; }
+@keyframes behindPulse { 0% { opacity: 0; transform: scale(.8); } 10% { opacity: 1; transform: scale(1.15); } 30% { opacity: .35; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.15); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }

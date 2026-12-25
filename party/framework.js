@@ -54,12 +54,14 @@ export function simulate(mod, { seed = 1, humans = 0, dt = 1 / 30, maxT = 90 } =
 export class Sfx {
   constructor() { this.ctx = null; this.on = true; addEventListener('pointerdown', () => this.unlock(), { capture: true, passive: true }); addEventListener('keydown', () => this.unlock(), { capture: true }); }
   unlock() { if (!this.ctx) { const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (AC) this.ctx = new AC(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
-  bus() { if (!this.mb) { const c = this.ctx; this.mb = c.createGain(); this.mb.gain.value = 1; this.mb.connect(c.destination); } return this.mb; }
-  duck() { if (!this.mb) return; const g = this.mb.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.3, t + .02); g.linearRampToValueAtTime(1, t + .35); }
+  bus() { if (!this.mb) { const c = this.ctx; this.mb = c.createGain(); this.mb.gain.value = this.bedK || 1; this.mb.connect(c.destination); } return this.mb; }
+  duck() { if (!this.mb) return; const g = this.mb.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.3, t + .02); g.linearRampToValueAtTime(this.bedK || 1, t + .35); }
   // layered music bed: tempo and layers rise with p (0..1 = round progress)
   // the beach pack (audio/party): whistle on GO, cheer at the end, a small cheer for a double point, waves under the match
   get bp() { if (this._bp === undefined) { try { this._bp = new Sound(new URL('../audio/party/', import.meta.url).href); } catch { this._bp = null; } } return this._bp; }
-  beach(n) { const b = this.bp; if (b && this.on && !Sound.muted()) { try { b.play(n); } catch { /* sound is optional */ } } }
+  beach(n) { const b = this.bp; if (b && this.on && !Sound.muted()) { try { b.play(n, { gain: this.peakK || 1 }); } catch { /* sound is optional */ } } }
+  // per game loudness: bed = music-bed level (1.5 = +3.5 dB), peak = every recorded cue and cheer (.89 = -1 dB)
+  mix(mod) { this.bedK = (mod && mod.bed) || 1; this.peakK = (mod && mod.peak) || 1; if (this.mb && this.ctx) this.mb.gain.setTargetAtTime(this.bedK, this.ctx.currentTime, .05); }
   musicStart() { this.mus = { next: 0, step: 0 }; const b = this.bp; if (b && this.on && !Sound.muted()) try { b.loop('waves', 'waves'); } catch { /* optional */ } }
   musicStop() { this.mus = null; const b = this.bp; if (b) try { b.loop('waves', null); } catch { /* optional */ } }
   musicTick(p) { const m = this.mus; if (!m || !this.on || !this.ctx) return; const c = this.ctx, B = this.bus(); if (!m.next || m.next < c.currentTime - .3) m.next = c.currentTime + .05;
@@ -79,7 +81,7 @@ export class Sfx {
   play(n, o = {}) {
     if (n === 'go') this.beach('whistle'); else if (n === 'end' || n === 'win') this.beach('cheer'); else if (n === 'pop' && (this._cs || 0) < (this.ctx ? this.ctx.currentTime : 0)) { this.beach('cheerS'); this._cs = (this.ctx ? this.ctx.currentTime : 0) + 1.2; }
     if (n === 'step') { this.beach('step'); return; }
-    if (CUE[n]) { if (!this.on || Sound.muted()) return; if (n !== 'tick' && n !== 'go') this.duck(); arcadeCue(CUE[n], n === 'coin' ? { rate: 1.4 } : o); return; }
+    if (CUE[n]) { if (!this.on || Sound.muted()) return; if (n !== 'tick' && n !== 'go') this.duck(); arcadeCue(CUE[n], Object.assign({}, n === 'coin' ? { rate: 1.4 } : o, { gain: (o.gain || 1) * (this.peakK || 1) })); return; }
     const J = 1 + (Math.random() - .5) * .08, T = (f, ...a) => this.tone(f * J, ...a); if (n !== 'tick' && n !== 'go') this.duck();
     ({ combo: () => [0, 4, 7, 12].forEach((s, i) => T(523 * 2 ** (s / 12), .1, 'square', .07, 0, i * .05)), tick: () => T(660, .06, 'square', .06), go: () => { T(523, .1); T(784, .25, 'square', .09, 0, .1); }, hit: () => T(300, .1, 'triangle', .1, -150), good: () => { T(660, .07); T(990, .1, 'square', .07, 0, .07); },
       bad: () => T(200, .25, 'sawtooth', .08, -120), pop: () => T(880, .08, 'sine', .1, 200), win: () => [523, 659, 784, 1046].forEach((f, i) => T(f, .2, 'square', .08, 0, i * .12)), end: () => T(440, .3, 'triangle', .1, -200), step: () => T(180, .04, 'triangle', .05), coin: () => { T(1318, .05, 'square', .06); T(1760, .12, 'sine', .09, 0, .05); }, gold: () => [784, 988, 1318, 1568].forEach((q, i) => T(q, .1, 'triangle', .09, 0, i * .05)), clunk: () => { T(110, .2, 'sawtooth', .1, -50); T(70, .25, 'square', .08, 0, .04); }, whoosh: () => T(500, .18, 'sine', .05, -380) }[n] || (() => {}))();

@@ -28,7 +28,7 @@ globalThis.__ZONE = !/[?&]zone=0/.test(location.search);   // THE ZONE is on for
 const SKIP_INTRO = new URLSearchParams(location.search).get('intro') === '0' || SHORT || !!new URLSearchParams(location.search).get('demo');   // ?intro=0, ?short=1 and ?demo=... go straight to the street   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
-let place = null, time = 0, last = performance.now();
+let behind = null, place = null, time = 0, last = performance.now();
 const says = [];
 const warns = [];   // the marks over anybody winding up
 const lagMap = new Map();   // a white part that stays a moment after a hit and then drains: you see every blow count
@@ -839,6 +839,7 @@ function handle(events) {
     if (e.type === 'boss-down') A.prop('boss_down');
     if (e.type === 'parry') A.prop('parry');
     if (e.type === 'doorEnd') A.prop('heavy_door', 0.5);
+    if (e.type === 'behind' && g.players.some((q) => q.id === e.to)) { A.sfx([{type: 'behind'}]); behind = {until: performance.now() + 900, side: e.side < 0 ? -1 : 1, id: e.to}; const bm = $('#behindMark'); bm.className = (e.side < 0 ? 'l' : 'r'); void bm.offsetWidth; bm.classList.add('on'); }
     if (e.type === 'squeak') A.prop('chicken_squeak');
     if (e.type === 'shutterUp') A.prop('shutter_up');
     if (e.type === 'zone') { flash(false, e.on ? 0.16 : 0.11, true); if (e.on) { banner('THE ZONE'); } }
@@ -942,6 +943,8 @@ function hud(dt) {
       el.style.left = at.x + 'px'; el.style.top = Math.max(64, at.y) + 'px';
     });
   }
+  { const bm = $('#behindMark'); if (behind && performance.now() < behind.until) { const q = g.players.find((x) => x.id === behind.id); if (q) { const sp = view.screen(q.x + behind.side * 1.0, 0.1, q.z); bm.style.left = (sp.x - 22) + 'px'; bm.style.top = (sp.y - 22) + 'px'; } } else if (bm.classList.contains('on')) { bm.classList.remove('on'); behind = null; } }   // the arrow sits at the hero's ring on the side of the threat
+  const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop);
   place = null;
   if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
   const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
@@ -954,7 +957,15 @@ function hud(dt) {
     if (pr.textContent !== text) pr.textContent = text;
   }
   $('[data-pad=special]').hidden = false;
+  if (inShop) {   // the card for the good in the middle; BUY only while you stand at one
+    const gd = place?.type === 'good' ? C.GOODS[place.id] : null, card = $('#goodCard'), pl = g.players[0], own = gd?.gear && g.players.some((q) => (q.gear || []).includes(gd.gear));
+    card.classList.toggle('poor', !!gd && !own && g.money < gd.price);
+    $('#gcName').textContent = gd ? gd.name : 'Mick\'s Odd Goods'; $('#gcPrice').textContent = gd ? (own ? 'yours' : '$' + gd.price) : ''; $('#gcWhat').textContent = gd ? (own ? 'You are wearing it' : gd.does + (g.money < gd.price ? ' (you have $' + g.money + ')' : '')) : 'Walk along the counter';
+    $('#shopBuy').disabled = !gd || own; $('#shopBuy').style.opacity = !gd || own ? 0.5 : 1;
+  }
 }
+$('#shopBuy').addEventListener('click', () => { if (mode === 'play' && place?.type === 'good') buyGood(place.id); });
+$('#shopLeave').addEventListener('click', () => { if (mode === 'play' && g.area === 'oddshop') goDoor('spin', 14.2); });
 
 // until somebody has picked something up once, standing next to a thing says how
 let grabKnown = !!localStorage.getItem('suds.grabTip');

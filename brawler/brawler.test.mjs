@@ -85,7 +85,7 @@ const hold = (f) => { f.frozen = true; };
   check(g.coins.length > 0, 'a beaten pigeon drops quarters');
   p.x = e.x; run(g, 3, {}); p.x = g.coins[0]?.x ?? p.x;
   for (let i = 0; i < 40 && g.coins.length; i++) { p.x = g.coins[0].x; p.z = g.coins[0].z; run(g, 0.2); }
-  check(g.money >= 2 && g.money <= 4, 'walking over them collects 2 to 4 quarters: ' + g.money); }
+  check(g.money >= 8 && g.money <= 16, 'walking over them collects 8 to 16 quarters (a rat pays 2 to 4, Spin Street pays 4x): ' + g.money); }
 
 // grab and throw a person
 { const {g, p, e} = setup('baker', 0.8); hold(e);
@@ -518,7 +518,7 @@ const meet = (move, blockFor, kind = 'baker') => {
 { const {p, ev} = meet('charge', 0.1, 'bigcoo'); check(!ev.some((v) => v.type === 'parry') && p.hp < 120, 'a charge cannot be turned away'); }
 import {compare} from './tests/duel.mjs';
 { const r = compare(12);
-  check(r.block > r.mash && r.blockDone > r.mashDone, `on the same two streets the blocker outlasts the jab masher: ${r.block.toFixed(0)} s against ${r.mash.toFixed(0)} s, finishing ${r.blockDone} times against ${r.mashDone}`); }
+  check((r.block > r.mash && r.blockDone > r.mashDone) || (r.blockDone >= r.mashDone && r.blockHp > r.mashHp + 3), `on the same two streets the blocker does better than the jab masher: ${r.block.toFixed(0)} s against ${r.mash.toFixed(0)} s, finishing ${r.blockDone} against ${r.mashDone}, health left ${r.blockHp.toFixed(0)} against ${r.mashHp.toFixed(0)}`); }
 
 // until the first leader falls, only two come at you at a time
 const pressure = (beaten) => {

@@ -33,41 +33,70 @@ const stripes = () => texture(512, 64, (g) => {
 const TOP = new THREE.Euler(-Math.PI / 2, 0, 0), BOTTOM = new THREE.Euler(Math.PI / 2, 0, 0);
 const SIDE = {1: new THREE.Euler(0, Math.PI / 2, 0), '-1': new THREE.Euler(0, -Math.PI / 2, 0)};
 
+// Parts of one mesh, by where its triangles are in the world. The rays and the decals below only ever concern a thin strip or a small box of the aeroplane, and went through all of it
+// every time: 17 of the 27 s before START. A part keeps the triangles' own order and the mesh's own numbers, so the marks come out the same to the last bit (tests/markings.py).
+function makeParts(skin) {
+  const g = skin.geometry, pos = g.attributes.position, n = g.index ? g.index.count : pos.count, at = (i) => (g.index ? g.index.getX(i) : i);
+  const W = new Float64Array(pos.count * 3), v = new THREE.Vector3(), box = new Float64Array(n * 2);   // six numbers a triangle: low x y z, high x y z
+  for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(skin.matrixWorld).toArray(W, i * 3);
+  for (let i = 0; i + 2 < n; i += 3) for (let k = 0; k < 3; k++) {
+    const a = W[at(i) * 3 + k], b = W[at(i + 1) * 3 + k], c = W[at(i + 2) * 3 + k];
+    box[i * 2 + k] = Math.min(a, b, c); box[i * 2 + 3 + k] = Math.max(a, b, c);
+  }
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  // the triangles that reach into the box lo..hi (null: no limit that way), as a mesh in the same place
+  return (lo, hi) => {
+    const keep = [], e = 1e-3;
+    for (let i = 0; i + 2 < n; i += 3) {
+      let ok = true;
+      for (let k = 0; k < 3 && ok; k++) ok = (hi[k] === null || box[i * 2 + k] <= hi[k] + e) && (lo[k] === null || box[i * 2 + 3 + k] >= lo[k] - e);
+      if (ok) keep.push(at(i), at(i + 1), at(i + 2));
+    }
+    const geo = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(g.attributes)) geo.setAttribute(k, a);
+    geo.setIndex(new THREE.BufferAttribute(new Uint32Array(keep), 1)); geo.boundingSphere = g.boundingSphere;
+    const m = new THREE.Mesh(geo, skin.material); m.matrixAutoUpdate = false; m.matrixWorld.copy(skin.matrixWorld);
+    return m;
+  };
+}
+
 // root: the aircraft in its flying frame (nose -z, span on x, metres). Adds the decals to it.
 export function paintMarkings(kind, root, span) {
   root.updateMatrixWorld(true);
   const meshes = [];
   root.traverse((n) => { if (n.isMesh) meshes.push(n); });
   const skin = meshes[0], box = new THREE.Box3().setFromObject(root), ray = new THREE.Raycaster();
-  const cast = (from, dir) => { ray.set(from, dir); return ray.intersectObject(skin, false)[0] || null; };
+  const part = makeParts(skin), cast = (from, dir, among) => { ray.set(from, dir); return ray.intersectObject(among, false)[0] || null; };
+  const strip = (k, at) => { const l = [null, null, null]; l[k] = at; return part(l, l); };   // what a ray lying in the plane x (0) or z (2) = at can meet
   const down = new THREE.Vector3(0, -1, 0), up = new THREE.Vector3(0, 1, 0);
   // the middle of the wing's chord at a spanwise station, found by probing the skin
-  const chord = (x) => {
+  const chord = (x, among) => {
     let lo = null, hi = null;
-    for (let z = box.min.z; z <= box.max.z; z += span / 160) if (cast(new THREE.Vector3(x, box.max.y + 1, z), down)) { lo ??= z; hi = z; }
+    for (let z = box.min.z; z <= box.max.z; z += span / 160) if (cast(new THREE.Vector3(x, box.max.y + 1, z), down, among)) { lo ??= z; hi = z; }
     return lo === null ? null : {z: (lo + hi) / 2, len: hi - lo};
   };
   const out = [];
   const put = (map, hit, rot, size) => {
     if (!hit) return;
     const mat = new THREE.MeshStandardMaterial({map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.62, metalness: 0.2});
-    out.push(new THREE.Mesh(new DecalGeometry(skin, hit.point, rot, size), mat));
+    const reach = size.length() / 2, p = hit.point, near = part([p.x - reach, p.y - reach, p.z - reach], [p.x + reach, p.y + reach, p.z + reach]);
+    out.push(new THREE.Mesh(new DecalGeometry(near, p, rot, size), mat));
   };
   const wing = (map, frac, side, above, w, h, rot) => {
-    const x = side * span * frac, c = chord(x);
+    const x = side * span * frac, among = strip(0, x), c = chord(x, among);
     if (!c) return;
-    const hit = cast(new THREE.Vector3(x, above ? box.max.y + 1 : box.min.y - 1, c.z), above ? down : up);
+    const hit = cast(new THREE.Vector3(x, above ? box.max.y + 1 : box.min.y - 1, c.z), above ? down : up, among);
     put(map, hit, rot || (above ? TOP : BOTTOM), new THREE.Vector3(w(c), h(c), span * 0.035));
   };
   const flank = (map, w, h) => {
-    const z = box.min.z + (box.max.z - box.min.z) * 0.68, ys = [];
+    const z = box.min.z + (box.max.z - box.min.z) * 0.68, ys = [], among = strip(2, z);
     for (let y = box.min.y; y <= box.max.y; y += (box.max.y - box.min.y) / 60) {
-      const hit = cast(new THREE.Vector3(span, y, z), new THREE.Vector3(-1, 0, 0));
+      const hit = cast(new THREE.Vector3(span, y, z), new THREE.Vector3(-1, 0, 0), among);
       if (hit && hit.point.x > 0 && hit.point.x < span * 0.09 && hit.point.x > span * 0.025) ys.push(y);
     }
     if (!ys.length) return;
     const y = ys[Math.floor(ys.length * 0.4)];
-    for (const s of [1, -1]) put(map, cast(new THREE.Vector3(s * span, y, z), new THREE.Vector3(-s, 0, 0)), SIDE[s], new THREE.Vector3(w, h, span * 0.06));
+    for (const s of [1, -1]) put(map, cast(new THREE.Vector3(s * span, y, z), new THREE.Vector3(-s, 0, 0), among), SIDE[s], new THREE.Vector3(w, h, span * 0.06));
   };
   if (kind === 'bf109' || kind === 'fw190') {
     const map = cross();

@@ -85,6 +85,15 @@ for z in (-0.17, 0.17):
     P.append(sph('toe', 0.1, (0.2, z, 0.14), cap, (1.1, 0.8, 0.7)))
     P.append(tor('cuff', 0.07, 0.022, (-0.025, z, 0.46), sole, (0, 0, 0), (1, 1.05, 1)))
 o = join(P, 'boots'); o.rotation_euler.z = math.radians(-55); export(o, 'boots')
+
+# 2b one boot for the hero's foot (toe along +x, standing on the ground), no rotation
+reset(); lea = mat('leather', (0.3, 0.16, 0.07), 0, 0.85); cap = mat('cap', (0.2, 0.1, 0.045), 0, 0.8); sole = mat('sole', (0.04, 0.035, 0.03), 0, 0.95); lace = mat('lace', (0.95, 0.9, 0.75), 0, 0.9); P = []
+prof = [(-0.15, 0.06), (0.27, 0.06), (0.3, 0.12), (0.26, 0.18), (0.1, 0.21), (0.07, 0.46), (-0.12, 0.47), (-0.15, 0.14)]
+for nm, pts, dep, mt, bv in (('boot', prof, 0.15, lea, 0.02), ('sole', [(-0.16, 0), (0.31, 0), (0.32, 0.06), (-0.16, 0.06)], 0.165, sole, 0.01), ('heel', [(-0.16, 0.06), (-0.02, 0.06), (-0.04, 0.12), (-0.15, 0.12)], 0.15, sole, 0.01)):
+    q = prism(nm, pts, dep, (0, dep / 2, 0), mt, bv); q.rotation_euler = (math.pi / 2, 0, 0); P.append(q)
+for k in range(4): P.append(box('lace', (0.016, 0.12, 0.014), (0.094 - k * 0.003, 0, 0.24 + k * 0.055), lace, 0.004))
+P.append(sph('toe', 0.1, (0.2, 0, 0.14), cap, (1.1, 0.8, 0.7))); P.append(tor('cuff', 0.07, 0.022, (-0.025, 0, 0.46), sole))
+export(join(P, 'boot1'), 'boot1')
 # 3 dark leather jacket: sloping shoulders into close, slightly bent sleeves, narrow waist, wide folded lapels with a white shirt line, a hook at the top
 reset(); lea = mat('leather', (0.085, 0.05, 0.03), 0, 0.8); zip_ = mat('zip', (0.7, 0.7, 0.72), 0.8, 0.45); shirt = mat('shirt', (0.9, 0.88, 0.8), 0, 0.9); lin = mat('lining', (0.55, 0.45, 0.35), 0, 0.9); P = []
 out = [(-0.14, 0.0), (0.14, 0.0), (0.155, 0.2), (0.215, 0.02), (0.275, 0.05), (0.265, 0.3), (0.2, 0.47), (0.08, 0.52), (-0.08, 0.52), (-0.2, 0.47), (-0.265, 0.3), (-0.275, 0.05), (-0.215, 0.02), (-0.155, 0.2)]

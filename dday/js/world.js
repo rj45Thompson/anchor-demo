@@ -15,10 +15,16 @@ const load = async (name) => {
   return t;
 };
 performance.mark('dday sky and city asked for');   // tests/loadsteps.py reads these marks
-const [skyTex, cityTex, deckTex, seaTex] = await Promise.all([load('sky-night.jpg'), load('city.jpg'), load('cloud-deck.webp'), load('sea.webp')]);
+const [skyTex, deckTex, seaTex] = await Promise.all([load('sky-night.jpg'), load('cloud-deck.webp'), load('sea.webp')]);
 for (const t of [deckTex, seaTex]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
 skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;
-cityTex.anisotropy = 8;
+// The city is the biggest file of the game (1.9 MB) and lies under the overcast until 176 s into the raid (js/journey.js): START does not wait for it. Black until it is in.
+const cityTex = new THREE.Texture(); cityTex.colorSpace = THREE.SRGBColorSpace; cityTex.anisotropy = 8;
+export async function loadCity() {
+  const img = await new THREE.ImageLoader().loadAsync(new URL('../art/city.jpg', import.meta.url).href);
+  await img.decode?.().catch(() => {});   // unpacked off the game's own thread
+  return (renderer) => { cityTex.image = img; cityTex.needsUpdate = true; renderer.initTexture(cityTex); };
+}
 
 // Moonlight, so that an aeroplane is a dark shape against something and not black on black: a pale haze along the horizon, brighter under the moon, lit cloud below, and the city's glow
 // once we are under the overcast. ?darksky is the old sky, for before/after pictures. Linear values; tracers, fires and the moon stay far above them.

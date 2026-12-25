@@ -28,6 +28,7 @@ export const MOVES = {
   spin:    {a: 0.10, b: 0.72, dur: 0.86, dmg: 17, reach: 1.7,  stat: 'punch', kb: 6,   down: true, both: true},
   cling:   {a: 0.12, b: 0.48, dur: 0.68, dmg: 24, reach: 1.5,  stat: 'punch', kb: 8,   down: true, dash: 9},
   slam:    {a: 0.42, b: 0.54, dur: 0.95, dmg: 32, reach: 2.7,  stat: 'strength', kb: 7, down: true, both: true, wide: true},
+  breaker: {a: 0.60, b: 0.74, dur: 1.15, dmg: 17, reach: 1.5,  stat: 'strength', kb: 6, down: true, unblock: true},   // the GUARD BREAKER (Ledger and the tower): announced, cannot be blocked; a step back or a jump avoids it
   charge:  {a: 0.55, b: 1.20, dur: 1.55, dmg: 18, reach: 1.6,  stat: 'strength', kb: 8, down: true, dash: 7},
 };
 export const SPECIALS = {spin: 'Whirlwind', cling: 'Blitz', slam: 'Ground Breaker'};
@@ -107,17 +108,34 @@ export const OBJECT_KINDS = {
   leg:      {hp: 4, dmg: 14, swing: true,  fly: 11},
 };
 
+
+// RJ's rule: no unavoidable hits. A foe's blow takes at least FOE_WIND s to land (a person answers in about 0.3 s and a guard takes a moment to come up); the hit window and the whole move shift by the same amount. Players' moves are untouched.
+const SPIN_PURSE = 30;   // the cheapest gear
+export const FOE_WIND = {default: 0.45, slam: 0.65};
+const foeMoves = {}, shifted = {};
+// the move of THIS fighter: a foe that starts a blow behind the player's back gets BEHIND_WIND s more wind-up (and a cue), so a hit from behind is never a surprise
+export const BEHIND_WIND = 0.15;
+export function moveFor(f, move = f.move) {
+  const m = moveOf(f.kind, move), x = f.windExtra || 0; if (!x || !m) return m;
+  const key = f.kind + ':' + move + ':' + x; return shifted[key] ||= {...m, a: m.a + x, b: m.b + x, dur: m.dur + x};
+}
+export function moveOf(kind, move) {
+  const m = MOVES[move]; if (!m || !KINDS[kind]?.team || !m.dmg || m.dash && move !== 'cling') return m;
+  const key = kind + ':' + move; if (foeMoves[key]) return foeMoves[key];
+  const min = FOE_WIND[move] ?? FOE_WIND.default, d = Math.max(0, min - m.a);
+  return foeMoves[key] = d ? {...m, a: m.a + d, b: m.b + d, dur: m.dur + d} : m;
+}
 export const KINDS = {
   mags:    {name: 'Suds', hp: 120, speed: 4.3, size: 1, team: 0},
   dez:     {name: 'Thunder', hp: 130, speed: 4.1, size: 1.03, team: 0},
   pigeon:  {name: 'Dock Rat', hp: 34, speed: 3.3, size: 0.95, team: 1, dmg: 0.45, coins: [2, 4], wait: [0.7, 1.5], block: 0.08, moves: ['jab', 'jab', 'kick']},
-  baker:   {name: 'Butcher', hp: 60, speed: 2.5, size: 1.08, team: 1, dmg: 0.55, coins: [4, 7], wait: [1.0, 2.0], block: 0.18, moves: ['jab', 'upper', 'kick']},
+  baker:   {name: 'Butcher', hp: 60, speed: 2.5, size: 1.08, team: 1, dmg: 0.55, coins: [4, 7], wait: [1.0, 2.0], block: 0.18, moves: ['jab', 'upper', 'kick', 'breaker', 'breaker', 'breaker']},
   karate:  {name: 'Suit', hp: 54, speed: 4.0, size: 1.0, team: 1, dmg: 0.5, coins: [5, 9], wait: [0.8, 1.6], block: 0.12, moves: ['kick', 'kick', 'cross', 'jumpkick']},
-  presser: {name: 'Enforcer', hp: 72, speed: 3.6, size: 1.06, team: 1, dmg: 0.58, coins: [7, 11], wait: [0.8, 1.5], block: 0.16, moves: ['cross', 'kick', 'upper', 'jumpkick']},
+  presser: {name: 'Enforcer', hp: 72, speed: 3.6, size: 1.06, team: 1, dmg: 0.58, coins: [7, 11], wait: [0.8, 1.5], block: 0.16, moves: ['cross', 'kick', 'upper', 'jumpkick', 'breaker', 'breaker', 'breaker']},
   bigcoo:  {name: 'Big Cole', hp: 420, speed: 2.8, size: 1.55, team: 1, dmg: 0.7, coins: [45, 45], wait: [0.9, 1.7], block: 0.08, boss: true, moves: ['cross', 'charge', 'kick', 'charge']},
   crumb:   {name: 'Mother Iron', hp: 400, speed: 3.0, size: 1.42, team: 1, dmg: 0.58, coins: [70, 70], wait: [0.9, 1.7], block: 0.16, boss: true, weapon: 'baguette', moves: ['swing', 'swing', 'kick', 'slam']},
-  auditor: {name: 'The Auditor', hp: 480, speed: 4.3, size: 1.3, team: 1, dmg: 0.6, coins: [100, 100], wait: [0.7, 1.4], block: 0.2, boss: true, moves: ['kick', 'cross', 'spin', 'jumpkick']},
-  starch:  {name: 'Silas Stark', hp: 640, speed: 3.9, size: 1.5, team: 1, dmg: 0.62, coins: [250, 250], wait: [0.7, 1.3], block: 0.2, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge']},
+  auditor: {name: 'The Auditor', hp: 480, speed: 4.3, size: 1.3, team: 1, dmg: 0.6, coins: [100, 100], wait: [0.7, 1.4], block: 0.2, boss: true, moves: ['kick', 'cross', 'spin', 'jumpkick', 'breaker', 'breaker', 'breaker']},
+  starch:  {name: 'Silas Stark', hp: 640, speed: 3.9, size: 1.5, team: 1, dmg: 0.62, coins: [250, 250], wait: [0.7, 1.3], block: 0.2, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge', 'breaker', 'breaker', 'breaker']},
 };
 
 // how each kind fights, beyond the moves it knows: where it waits, how fast it circles, how much it guards, and whether it backs off after a blow
@@ -139,16 +157,16 @@ export const QUIPS = {
 };
 
 export const AREAS = {
-  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, doors: [['laundry', 25.4, 2], ['oddshop', 14.2, 2]],
+  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, coinMul: 4, doors: [['laundry', 25.4, 2], ['oddshop', 14.2, 2]],
            objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
-  yards:  {name: 'The Docks', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
+  yards:  {name: 'The Docks', length: 56, pace: 0.3, attackers: 2, dmgMul: 1.5, bossMul: 1.5, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
            objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
-  market: {name: 'Meat Row', length: 60, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
+  market: {name: 'Meat Row', length: 60, pace: 0.2, attackers: 3, dmgMul: 1.8, bossMul: 2.0, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
            shops: [['dumpling', 14], ['gym', 27], ['books', 40]],
            objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
-  ledger: {name: 'Ledger Row', length: 58, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
+  ledger: {name: 'Ledger Row', length: 58, breakers: true, pace: 0.08, attackers: 3, hpMul: 1.8, dmgMul: 2.2, bossMul: 2.8, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
            objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
-  tower:  {name: 'Stark Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
+  tower:  {name: 'Stark Tower', length: 44, breakers: true, pace: 0.1, attackers: 3, hpMul: 2.0, dmgMul: 2.0, bossMul: 2.0, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
            objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
   oddshop: {name: "Mick's Odd Goods", length: 15, inside: true, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 14.2]], objects: [], keeper: 8.2, goods: [['knuckles', 3.6], ['boots', 5.0], ['jacket', 6.4], ['bandage', 10.0], ['soup', 11.4], ['chicken', 12.6], ['foam', 13.8]]},
   laundry: {name: "Nana Bea's Back Room", length: 15, inside: true, rest: 9, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 25.4]], objects: [['crate', 6, 0.8], ['barrel', 12, 0.6]]},
@@ -158,13 +176,13 @@ export const AREAS = {
 
 // Mick's Odd Goods (RJ 12-24, "like River City"): goods on the counter you can SEE; walk up to one and grab it. Gear shows on the body at once.
 export const GOODS = {
-  knuckles: {name: 'Brass knuckles', price: 30, stats: {punch: 4}, gear: 'knuckles', line: 'Gold. Hurts. Mostly them.'},
-  boots: {name: 'Steel-toe boots', price: 30, stats: {kick: 4}, gear: 'boots', line: 'Kick the door. The door loses.'},
-  jacket: {name: 'Lucky jacket', price: 45, stats: {defence: 4}, gear: 'jacket', line: 'It was lucky for the last owner. Mostly.'},
-  bandage: {name: 'Bandage', price: 12, heal: 30, line: 'Wrap it. Walk it off.'},
-  soup: {name: 'Hot soup', price: 25, heal: 9999, line: 'Mick\'s mother made it. Mick is scared of her.'},
-  chicken: {name: 'Rubber duck', price: 20, gear: 'chicken', line: 'Squeaks. They always laugh. Always.'},
-  foam: {name: 'Giant foam finger', price: 22, gear: 'foam', line: 'Number one. Huge reach, tiny hurt.'},
+  knuckles: {name: 'Brass knuckles', price: 30, does: 'Hits harder', stats: {punch: 4}, gear: 'knuckles', line: 'Gold. Hurts. Mostly them.'},
+  boots: {name: 'Steel-toe boots', price: 30, does: 'Kicks harder', stats: {kick: 4}, gear: 'boots', line: 'Kick the door. The door loses.'},
+  jacket: {name: 'Lucky jacket', price: 45, does: 'Takes less damage', stats: {defence: 4}, gear: 'jacket', line: 'It was lucky for the last owner. Mostly.'},
+  bandage: {name: 'Bandage', price: 12, does: 'Heals a little', heal: 30, line: 'Wrap it. Walk it off.'},
+  soup: {name: 'Hot soup', price: 25, does: 'Heals everything', heal: 9999, line: 'Mick\'s mother made it. Mick is scared of her.'},
+  chicken: {name: 'Rubber duck', price: 20, does: 'Stuns them for a moment', gear: 'chicken', line: 'Squeaks. They always laugh. Always.'},
+  foam: {name: 'Giant foam finger', price: 22, does: 'Reaches far, hits soft', gear: 'foam', line: 'Number one. Huge reach, tiny hurt.'},
 };
 export const SHOPS = {
   odd: {name: "Mick's Odd Goods", hello: 'Look around. Touch nothing you cannot afford.', items: Object.entries(GOODS).map(([id, v]) => ({id, ...v}))},
@@ -202,6 +220,8 @@ function makeFighter(g, kind, x, z) {
     state: 'idle', t: 0, move: null, hits: null, combo: 0, comboT: 0, inv: 0, flash: 0, hold: null, held: null, by: null,
     stats: k.team ? null : freshStats(), moves: [], special: null, prev: {}, think: 0, goal: null, buffer: null, player: -1, kills: 0};
   f.hp = maxHp(f); f.limbs = freshLimbs(f); f.wear = 0; f.struck = 0;
+  if (k.team && !k.boss && AREAS[g.area]?.hpMul) { f.hp = Math.round(f.hp * AREAS[g.area].hpMul); f.max = f.hp; }   // tougher foes on later streets: a longer fight, more blows to answer
+  if (k.boss && AREAS[g.area]?.bossHp) { f.hp = Math.round(f.hp * AREAS[g.area].bossHp); f.max = f.hp; }   // a longer leader fight: more of her blows to answer, none harder
   if (k.team && !k.boss) f.name = nameFor(g, kind);
   if (k.weapon) f.hold = {kind: k.weapon, hp: 9999};
   return f;
@@ -424,11 +444,17 @@ function endZone(g) {
   g.events.push({type: 'zone', on: false, hits: z.hits, combos: z.combos});
 }
 function startMove(g, f, move) {
+  f.lastMove = move;
   if (g.zone && f.player >= 0) zoneStart(g, f, move);
   bark(g, f, 'taunt', 0.16);
   set(f, 'attack', move);
   f.vx = f.vz = 0;
-  g.events.push({type: 'swing', move, x: f.x, z: f.z, id: f.id, boss: !!KINDS[f.kind].boss, wind: MOVES[move].a});
+  f.windExtra = 0;
+  if (KINDS[f.kind].team && f.player < 0) {
+    const tg = g.players.filter((q) => q.state !== 'ko' && !q.away).sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
+    if (tg && (f.x - tg.x) * tg.face < -0.3 && Math.abs(f.x - tg.x) < 4) { f.windExtra = BEHIND_WIND; g.events.push({type: 'behind', x: f.x, z: f.z, id: f.id, side: Math.sign(f.x - tg.x), to: tg.id}); }
+  }
+  g.events.push({type: 'swing', move, x: f.x, z: f.z, id: f.id, boss: !!KINDS[f.kind].boss, wind: moveFor(f, move).a});
 }
 
 function release(g, f) {
@@ -462,7 +488,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
     if (f.y <= 0.4 || (f.juggle || 0) >= 3 || !from) return false;
     f.juggle = (f.juggle || 0) + 1; down = true; amount *= 0.7; kb = Math.min(kb, 2.5);
   } else f.juggle = 0;
-  const blocking = f.state === 'block' && f.face === -dir;
+  const blocking = f.state === 'block' && f.face === -dir && from?.move !== 'breaker';
   // a block raised just as the blow arrives turns it away and leaves the attacker reeling
   if (blocking && f.team !== 1 && f.t < 0.3 && from?.kind && from.state === 'attack' && !['charge', 'slam'].includes(from.move)) {
     set(from, 'hurt'); from.stagger = KINDS[from.kind].boss ? 0.75 : 1.15; from.vx = -dir * 1.5; from.face = -dir;
@@ -472,7 +498,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
     g.events.push({type: 'parry', x: f.x, z: f.z, y: 1.4, id: from.id}, {type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir});
     return true;
   }
-  const counter = f.state === 'attack' && MOVES[f.move] && f.t < MOVES[f.move].a && !!from && f.team !== from.team;   // caught in the startup of his own blow
+  const counter = f.state === 'attack' && MOVES[f.move] && f.t < moveFor(f).a && !!from && f.team !== from.team;   // caught in the startup of his own blow
   if (counter) amount *= 1.3;
   if (f.stagger > 0) { amount *= 1.8; f.stagger = 0; }   // the free heavy hit
   if (!blocking) { const n = f.chainN || 0; amount *= Math.max(0.5, 1 - 0.1 * n); f.chainN = n + 1; }   // combo scaling: every blow in a string hurts a tenth less, down to half, so a long chain is not the only plan
@@ -485,13 +511,15 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (g.fight && f.player >= 0) g.fight.hurt += amount * (blocking && !down ? 0.12 : 1);
   if (blocking && !down) {
     f.hp -= amount * 0.12; { const r = RANK[from?.state === 'attack' ? from.move : ''] || 2; f.vx = dir * [0, 1.5, 2.4, 3.4][r]; f.bstun = [0, 0.12, 0.18, 0.26][r]; }   // block-stun and push-back grow with the blow: light 7 frames, medium 11, heavy 16
+    if (from?.team === 1 && f.player >= 0 && from.player < 0 && !KINDS[from.kind].boss) { from.chain = 1; from.thinkCap = 0.12; }   // a blocked foe follows up at once with a DIFFERENT blow (variety, not damage)
     g.events.push({type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir, amount: Math.round(amount * 0.5), zone: broken(f, 'armR') ? 'foreL' : broken(f, 'armL') || f.struck++ % 2 ? 'foreR' : 'foreL'});
     if (f.hp > 0) return true;
   } else f.hp -= amount * (blocking ? 0.5 : 1);
   f.flash = 0.12;
   release(g, f);
   const boss = KINDS[f.kind].boss;
-  const armoured = boss && f.state === 'attack' && !down;
+  const mvA = f.state === 'attack' && f.player < 0 && KINDS[f.kind].team ? moveFor(f) : null;
+  const armoured = !!mvA && !down && (boss || (KINDS[f.kind].hp >= 70 ? f.t > 0.12 : f.t >= mvA.a * 0.6));   // bosses always; any other foe once its blow is under way (the long wind-ups would otherwise be free to punish with a jab)
   g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null, zone: zoneFor(f, from?.state === 'attack' ? from.move : null), counter: !!counter});
   g.hitstop = Math.max(g.hitstop, f.hp <= 0 ? 0.09 : down ? 0.06 : (from?.move === 'hook' || from?.move === 'upper' || from?.move === 'kick') ? 0.045 : 0.03);   // 30 ms on a jab, 45 on a hook, 60 on a knockdown, 90 on the finisher
   if (counter) g.hitstop = Math.max(g.hitstop, 0.085);   // a counter hit freezes a beat longer: felt more than read
@@ -500,10 +528,14 @@ export function damage(g, f, amount, dir, kb, down, from) {
     set(f, 'ko'); f.vx = dir * Math.max(kb, 4.5); f.vy = 6; f.by = null;
     const k = KINDS[f.kind];
     if (k.team) {
-      const n = k.coins[0] + Math.floor(rand(g) * (k.coins[1] - k.coins[0] + 1));
+      const n = Math.round((k.coins[0] + Math.floor(rand(g) * (k.coins[1] - k.coins[0] + 1))) * (AREAS[g.area].coinMul || 1));   // Spin Street pays 4x: about one buy ($30) before the Docks
       const parts = Math.min(n, 8);
       for (let i = 0; i < parts; i++) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 6, vz: (rand(g) - 0.5) * 3, vy: 4 + rand(g) * 3, value: Math.floor(n / parts) + (i < n % parts ? 1 : 0), t: 0});
       g.events.push({type: 'quip', text: pick(g, f.kind, 'ko', () => rand(g)) || 'Ugh.', x: f.x, z: f.z, id: f.id, kind: f.kind});
+      if (g.area === 'spin' && !k.boss && g.spawned >= tot(g, AREAS.spin) && !g.fighters.some((o) => o !== f && o.team === 1 && o.state !== 'ko')) {   // whoever clears Spin Street has at least $30 for the first buy: the last foe drops what is missing as ONE big coin bag (nothing for richer players)
+        const have = g.money + g.coins.reduce((a, c) => a + (c.value || 0), 0), missing = SPIN_PURSE - have;
+        if (missing > 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 2, vz: 0.4, vy: 5, value: missing, bag: true, t: 0});
+      }
       if (!k.boss) {
         g.progress[g.area] = (g.progress[g.area] || 0) + 1;
         if (++g.downs % 3 === 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1.2, vx: 0, vz: 0.6, vy: 5, value: 0, heal: 30, t: 0});
@@ -555,19 +587,30 @@ const SEEN = {
 const BODY = 0.4;      // how far in front of its middle the body being hit starts
 const APART = 1.25;    // fighters are held a body apart (spaceStep, 1.1 m), and a blow has to be able to land from there
 export function reachOf(f, move) {
-  const m = MOVES[move], full = m.reach * KINDS[f.kind].size * (f.gear?.includes('foam') ? 1.6 : 1);
+  const m = moveFor(f, move), full = m.reach * KINDS[f.kind].size * (f.gear?.includes('foam') ? 1.6 : 1);
   if (f.team !== 1 || m.dash || m.both || move === 'jumpkick') return full;   // the ones that carry the body in, or hit all round, do reach
   const seen = SEEN[f.kind]?.[move];
   return Math.min(full, Math.max(APART, seen != null ? seen + BODY : full * 0.75));
 }
 
-function power(f, m) {
-  if (!f.stats) return KINDS[f.kind].dmg;
+// two foes' blows may not land within STAGGER s of each other: the second waits (so two or three attackers still come one answer at a time)
+const STAGGER = 0.35;
+function contactClash(g, f, move) {
+  const mine = moveOf(f.kind, move).a;
+  for (const o of g.fighters) {
+    if (o === f || o.team !== f.team || o.state !== 'attack' || !MOVES[o.move]?.dmg) continue;
+    const left = moveFor(o).a - o.t; if (left < -0.1) continue;   // its contact has passed
+    if (Math.abs(mine - left) < STAGGER) return true;
+  }
+  return false;
+}
+function power(f, m, g) {
+  if (!f.stats) return KINDS[f.kind].dmg * (KINDS[f.kind].boss ? (AREAS[g.area]?.bossMul || 1) : (AREAS[g.area]?.dmgMul || 1));   // dmgMul: how hard a street's foes hit, rising along the story
   return f.stats[m.stat] / 10;
 }
 
 function doHits(g, f) {
-  const m = MOVES[f.move];
+  const m = moveFor(f);
   if (f.t < m.a || f.t > m.b) return;
   const size = KINDS[f.kind].size;
   // a player's kick with two or more in front is a sweep: a little longer and wider, and everybody it touches goes down (leaders stand)
@@ -584,9 +627,10 @@ function doHits(g, f) {
     if (m.both ? Math.abs(dx) > reach : (ahead < -0.3 || ahead > reach)) continue;
     if (Math.abs(o.z - f.z) > (m.wide ? 1.6 : sweep ? 1.25 : 0.75) * Math.max(1, size * 0.9)) continue;
     if (o.y > 1.7 && f.move !== 'upper') continue;
+    if (f.move === 'breaker' && o.y > 0.35) continue;   // the guard breaker is a low heave: airborne at contact, it misses (a jump answers it, as a step back does)
     const dir = m.both ? (dx < 0 ? -1 : 1) : f.face;
     const floor = sweep && !KINDS[o.kind].boss;
-    const landed = damage(g, o, m.dmg * power(f, m) * (f.gear?.includes('foam') ? 0.45 : 1), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
+    const landed = damage(g, o, m.dmg * power(f, m, g) * (f.gear?.includes('foam') ? 0.45 : 1), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
     if (f.state !== 'attack') return;   // the blow was turned away and they are reeling
     if (landed) {
       f.hits.push(o.id);
@@ -755,11 +799,15 @@ function think(g, f, dt) {
   }
   if (!target) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
   const k = KINDS[f.kind];
+  if (f.thinkCap != null) { f.think = Math.min(f.think, f.thinkCap); f.thinkCap = null; }
   f.think -= dt;
   const dx = target.x - f.x, dz = target.z - f.z;
   if (f.think <= 0) {
-    f.think = (k.wait[0] + rand(g) * (k.wait[1] - k.wait[0])) * (f.enraged ? 0.65 : 1);
-    const move = usable(f, k.moves[Math.floor(rand(g) * k.moves.length)]);
+    f.think = (k.wait[0] + rand(g) * (k.wait[1] - k.wait[0])) * (f.enraged ? 0.65 : 1) * (AREAS[g.area].pace || 1);   // pace: shorter pauses between a street's blows make up for the long, readable wind-ups
+    let move = usable(f, k.moves[Math.floor(rand(g) * k.moves.length)]);
+    if (f.chain && f.lastMove && move === f.lastMove && new Set(k.moves).size > 1) { const alt = [...new Set(k.moves)].filter((q) => q !== f.lastMove); move = usable(f, alt[Math.floor(rand(g) * alt.length)]); }
+    if (move === 'breaker' && !AREAS[g.area].breakers) move = usable(f, k.moves[0]);
+    f.chain = 0;
     f.goal = {move, patience: 3.5};
     // until the first leader falls only two come in at once; the rest circle and wait their turn
     if (!g.beaten.length && !k.boss && g.fighters.filter((o) => o !== f && o.team === 1 && (o.state === 'attack' || (o.goal && o.goal.move))).length >= 2) f.goal = null;
@@ -776,14 +824,14 @@ function think(g, f, dt) {
   let tx, tz;
   const side = dx < 0 ? 1 : -1;
   if (goal) {
-    const m = MOVES[goal.move];
+    const m = moveOf(f.kind, goal.move);
     const long = goal.move === 'charge' || goal.move === 'cling';
     const want = (long ? 4.2 : reachOf(f, goal.move) * 0.78);
     tx = target.x + side * want; tz = target.z;
     goal.patience -= dt;
     const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : reachOf(f, goal.move) * 0.95);
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
-    if (inRange && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
+    if (inRange && (!g.lock || f.inFence) && !contactClash(g, f, goal.move) && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(AREAS[g.area].attackers || 1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > (AREAS[g.area].pace || 1) * Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
       f.face = dx < 0 ? -1 : 1; f.goal = null;
       if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = JUMP.foeKick; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
       else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; g.foeAtkAt = g.t; }
@@ -820,7 +868,7 @@ function fighterStep(g, f, dt) {
   const A = AREAS[g.area];
   switch (f.state) {
     case 'attack': {
-      const m = MOVES[f.move];
+      const m = moveFor(f);
       if (f.move === 'toss' && f.t >= m.a && f.hold) {
         const str = f.stats ? f.stats.strength / 10 : 1;
         g.flying.push({id: g.nextId++, ...f.hold, x: f.x + f.face * 0.6, z: f.z, y: 1.7, vx: f.face * OBJECT_KINDS[f.hold.kind].fly * str, vy: 2.6, team: f.team, by: f.id,
@@ -904,13 +952,18 @@ function fighterStep(g, f, dt) {
   const wide = f.team && f.player < 0;   // story enemies walk in from past the street ends; a second player in versus (team 2) has the same fence as the first
   f.x = clamp(f.x, wide ? lo - 2 : lo, wide ? hi + 2 : hi);
   if (g.lock && f.player >= 0) f.x = clamp(f.x, Math.max(lo, g.lock.lo), Math.min(hi, g.lock.hi));
+  // a foe that has walked in past the wave's lines is held inside the same lines (0.5 m in, so it cannot be pinned at the edge); foes still walking in are untouched, and none may strike from outside (see the attack start)
+  if (f.team === 1 && f.player < 0) {
+    if (!g.lock) f.inFence = false;
+    else { if (!f.inFence && f.x >= g.lock.lo && f.x <= g.lock.hi) f.inFence = true; if (f.inFence) { const want = clamp(f.x, g.lock.lo + 0.5, g.lock.hi - 0.5); f.x += clamp(want - f.x, -7 * dt, 7 * dt); } }   // slides back in at 7 m/s, no snap
+  }
   f.z = clamp(f.z, 0.15, DEPTH);
 }
 
 // people facing each other off keep a body's width between them, or their faces and gloves merge into one shape
 function solid(f) {
   if (f.y > 0.3) return false;
-  if (f.state === 'attack') return !MOVES[f.move].dash;
+  if (f.state === 'attack') return !moveFor(f).dash;
   return free(f) || f.state === 'hurt';
 }
 function spaceStep(g, dt) {
