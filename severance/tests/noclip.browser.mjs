@@ -76,5 +76,6 @@ const rep = await p.evaluate(() => window.__nc.report(10));
 console.log(`floor ${floor} ${W}x${H}: ${rep.frames} frames, ${rep.hitFrames} with a body part clipping (${(100 * rep.hitFrames / Math.max(1, rep.frames)).toFixed(1)} %), VISIBLE (in the picture, < 9 m): ${rep.visHitFrames} (${(100 * rep.visHitFrames / Math.max(1, rep.frames)).toFixed(1)} %), ${rep.all} kinds of clipping, errors: ${errs.join(' | ') || 'none'}`);
 for (const r of rep.top) console.log(`  ${r.label.padEnd(9)} ${r.state.padEnd(12)} ${r.kind.padEnd(8)} ${String(r.frames).padStart(5)} frames, deepest ${r.max.toFixed(2)} m (${r.part})`);
 for (const l of rep.byLabel) console.log(`  per creature ${l.label.padEnd(9)} ${String(l.frames).padStart(6)} part-frames, visible ${String(l.visFrames).padStart(6)}, deepest ${l.max.toFixed(2)} m`);
+console.log('reach sampling ms per body:', JSON.stringify(await p.evaluate(() => globalThis.__reachMs || null)));
 require('node:fs').writeFileSync(join(shots, `noclip-f${floor}-${W}x${H}.json`), JSON.stringify(rep, null, 1));
 await b.close(); server?.close(); process.exit(0);
