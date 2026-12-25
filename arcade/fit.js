@@ -229,15 +229,21 @@
     });
     d.body.appendChild(b); tuck(b);
     // the chip stands in the top-left corner unless a game's own words are there (a stat, a hint line): then the first free place from api.spot
-    var seenV = 0, settle = function () {
-      if (!b.isConnected || b.style.display === 'none' || d.hidden || seenV === ver) return;
-      seenV = ver;
+    // asked only while the chip is on screen (a game may hide it with its own style); it appearing, a resize or a turn of the phone asks at once; while the answer stays the same and the page keeps changing, at most once in 3 s
+    var seenV = 0, lastAt = 0, same = false;
+    var settle = function (force) {
+      if (!b.isConnected || d.hidden || !b.getClientRects().length) return;
+      if (force !== true) { if (seenV === ver) return; if (same && Date.now() - lastAt < 3000) return; }
+      seenV = ver; lastAt = Date.now();
       b.style.left = ''; b.style.top = '';
       var r = b.getBoundingClientRect(), p = api.spot(d, 0, 0, b, r.width, [r.left, r.top]);
-      if (Math.abs(p[0] - r.left) > 1 || Math.abs(p[1] - r.top) > 1) { b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; }
+      same = !(Math.abs(p[0] - r.left) > 1 || Math.abs(p[1] - r.top) > 1);
+      if (!same) { b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; same = true; }
     };
-    [300, 900, 2200].forEach(function (ms) { setTimeout(settle, ms); });
-    setInterval(settle, 1500); addEventListener('resize', function () { setTimeout(settle, 120); });
+    var now = function () { same = false; settle(true); };
+    if (window.ResizeObserver) { try { new ResizeObserver(function () { now(); }).observe(b); } catch (e) {} }   // fires when the chip appears (size 0 -> real)
+    [300, 900, 2200].forEach(function (ms) { setTimeout(now, ms); });
+    setInterval(settle, 1500); addEventListener('resize', function () { ver++; setTimeout(now, 120); }); addEventListener('orientationchange', function () { ver++; setTimeout(now, 200); });
     ['-hover', '-down'].forEach(function (s) { new Image().src = art(s); });
     if (me && me.dataset.page !== undefined) de.classList.add('fsPage');
   }
