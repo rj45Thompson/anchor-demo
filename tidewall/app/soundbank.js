@@ -135,6 +135,20 @@ export const SOUNDS = Object.freeze({
         "bytes": 14707,
         "budget": 65536,
         "channels": 1
+      },
+      {
+        "file": "assets/sound/cannonOwn-2.ogg",
+        "frames": 144000,
+        "bytes": 13456,
+        "budget": 65536,
+        "channels": 1
+      },
+      {
+        "file": "assets/sound/cannonOwn-3.ogg",
+        "frames": 144000,
+        "bytes": 16612,
+        "budget": 65536,
+        "channels": 1
       }
     ],
     "credit": {
@@ -142,7 +156,7 @@ export const SOUNDS = Object.freeze({
       "licence": "CC0+",
       "page": "https://opengameart.org/content/battle-at-sea"
     },
-    "why": "lowest spectral centroid of the 6 cannon-fire files: cannon_fire_1.ogg (centroid 113, duration 3.576) - the heaviest boom, for the players' own guns"
+    "why": "lowest spectral centroid of the 6 cannon-fire files: cannon_fire_1.ogg (centroid 113, duration 3.576) - the heaviest boom, for the players' own guns + takes 2 and 3 (audio lane, Sonniss cuts, sources and measurements in assets/sound/SOURCES_TAKES.md): the same sound never plays twice in a row by ear"
   },
   "cannonShip": {
     "bus": "fx",
@@ -175,6 +189,20 @@ export const SOUNDS = Object.freeze({
         "bytes": 9773,
         "budget": 65536,
         "channels": 1
+      },
+      {
+        "file": "assets/sound/splash-2.ogg",
+        "frames": 72000,
+        "bytes": 7788,
+        "budget": 65536,
+        "channels": 1
+      },
+      {
+        "file": "assets/sound/splash-3.ogg",
+        "frames": 72000,
+        "bytes": 8113,
+        "budget": 65536,
+        "channels": 1
       }
     ],
     "credit": {
@@ -182,7 +210,7 @@ export const SOUNDS = Object.freeze({
       "licence": "CC0+",
       "page": "https://opengameart.org/content/ocean-splash"
     },
-    "why": "the one staged file made for a shot falling in the sea (thimras \"Ocean splash\"); measured cannon_miss.ogg (centroid 1589, duration 1.648)"
+    "why": "the one staged file made for a shot falling in the sea (thimras \"Ocean splash\"); measured cannon_miss.ogg (centroid 1589, duration 1.648) + takes 2 and 3 (audio lane, Sonniss cuts, sources and measurements in assets/sound/SOURCES_TAKES.md): the same sound never plays twice in a row by ear"
   },
   "hitWall": {
     "bus": "fx",
@@ -195,6 +223,20 @@ export const SOUNDS = Object.freeze({
         "bytes": 17569,
         "budget": 65536,
         "channels": 1
+      },
+      {
+        "file": "assets/sound/hitWall-2.ogg",
+        "frames": 115200,
+        "bytes": 9676,
+        "budget": 65536,
+        "channels": 1
+      },
+      {
+        "file": "assets/sound/hitWall-3.ogg",
+        "frames": 115200,
+        "bytes": 12657,
+        "budget": 65536,
+        "channels": 1
       }
     ],
     "credit": {
@@ -202,7 +244,7 @@ export const SOUNDS = Object.freeze({
       "licence": "CC0+",
       "page": "https://opengameart.org/content/battle-at-sea"
     },
-    "why": "the one staged file made for a cannonball striking a wall (thimras \"Battle at sea\"); measured cannon_hit_wall_1.ogg (centroid 1061, duration 3.008)"
+    "why": "the one staged file made for a cannonball striking a wall (thimras \"Battle at sea\"); measured cannon_hit_wall_1.ogg (centroid 1061, duration 3.008) + takes 2 and 3 (audio lane, Sonniss cuts, sources and measurements in assets/sound/SOURCES_TAKES.md): the same sound never plays twice in a row by ear"
   },
   "hitShip": {
     "bus": "fx",
@@ -215,6 +257,20 @@ export const SOUNDS = Object.freeze({
         "bytes": 17792,
         "budget": 65536,
         "channels": 1
+      },
+      {
+        "file": "assets/sound/hitShip-2.ogg",
+        "frames": 105600,
+        "bytes": 9406,
+        "budget": 65536,
+        "channels": 1
+      },
+      {
+        "file": "assets/sound/hitShip-3.ogg",
+        "frames": 105600,
+        "bytes": 11015,
+        "budget": 65536,
+        "channels": 1
       }
     ],
     "credit": {
@@ -222,7 +278,7 @@ export const SOUNDS = Object.freeze({
       "licence": "CC0+",
       "page": "https://opengameart.org/content/battle-at-sea"
     },
-    "why": "the one staged file made for a cannonball striking a ship (thimras \"Battle at sea\"); measured cannon_hit_ship_short.ogg (centroid 196, duration 3.397)"
+    "why": "the one staged file made for a cannonball striking a ship (thimras \"Battle at sea\"); measured cannon_hit_ship_short.ogg (centroid 196, duration 3.397) + takes 2 and 3 (audio lane, Sonniss cuts, sources and measurements in assets/sound/SOURCES_TAKES.md): the same sound never plays twice in a row by ear"
   },
   "shipSunk": {
     "bus": "fx",
