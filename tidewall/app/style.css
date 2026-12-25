@@ -64,6 +64,8 @@ html, body, #view { touch-action: none; overscroll-behavior: none; -webkit-user-
 .coach .cmain { display: block; }
 .coach .cwhy { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 3px; font: 800 12px/1.2 var(--font); color: #f3e7c8; white-space: nowrap; }
 .coach .cwhy[hidden] { display: none; }
+.coach .cgoal { display: block; margin-top: 3px; font: 800 12px/1.2 var(--font); color: #cfe3b0; letter-spacing: 0.02em; }
+.coach .cgoal[hidden] { display: none; }
 .coach .craider { flex: none; }
 .coach .carrow { display: block; font-size: 30px; line-height: 1; color: var(--gold); text-shadow: 0 2px 0 var(--inkline); animation: coachbob 0.9s ease-in-out infinite; }
 @keyframes coachbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }

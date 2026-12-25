@@ -279,15 +279,35 @@ export class MatchController {
     const wh = wallHoles(m.grid, home); const cut = wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut; if (!cut.length) return null;
     if (!cut.some((c) => Math.abs(c.x - cell.x) <= 2 && Math.abs(c.y - cell.y) <= 2)) return null;
     const shapeId = m.heldShapeId(s), shape = m.catalog.byId(shapeId), set = new Set(cut.map((c) => c.x + ',' + c.y)); let best = null;
-    for (let t = 0; t < 4; t++) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-      const at = new Cell(cell.x + dx, cell.y + dy);
+    // the gap square nearest the tap: the placement that covers IT wins (the one the finger meant); one that covers only another gap square still counts (rounds 1-4 place it: a piece is never refused while one fits somewhere)
+    const aim = cut.slice().sort((p, q) => (p.x - cell.x) ** 2 + (p.y - cell.y) ** 2 - ((q.x - cell.x) ** 2 + (q.y - cell.y) ** 2))[0], seen = new Set();
+    for (let t = 0; t < 4; t++) for (const c of cut) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const at = new Cell(c.x + dx, c.y + dy), key = t + ',' + at.x + ',' + at.y; if (seen.has(key)) continue; seen.add(key);
       if (m.wallVerdict(s, shapeId, (this._turns[s] + t) & 3, at).result !== PlacementResult.Ok) continue;
-      const cover = PlacementRules.cellsOf(shape, (this._turns[s] + t) & 3, at).filter((c) => set.has(c.x + ',' + c.y)).length; if (cover === 0) continue;
-      const score = cover * 100 - (dx * dx + dy * dy) - t * 0.5;
-      if (best === null || score > best.score) best = { score, at, t };
+      const cells = PlacementRules.cellsOf(shape, (this._turns[s] + t) & 3, at), cover = cells.filter((q) => set.has(q.x + ',' + q.y)).length; if (cover === 0) continue;
+      const hitsAim = cells.some((q) => q.x === aim.x && q.y === aim.y), d2 = (at.x - cell.x) ** 2 + (at.y - cell.y) ** 2;
+      if (!hitsAim && d2 > 18) continue;   // the older reach: a placement far from the tap that does not cover the gap square it was aimed at is not "the tapped gap"
+      const score = (hitsAim ? 300 : 0) + cover * 100 - d2 - t * 0.5;
+      if (best === null || score > best.score) best = { score, at, t, hitsAim };
+    }
+    if (best === null && m.round <= m.assistRounds) {   // the assisted rounds: the piece in hand fits SOME gap square (the dealing rule): take the nearest placement that covers any
+      for (let t = 0; t < 4; t++) for (const c of cut) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+        const at = new Cell(c.x + dx, c.y + dy); if (m.wallVerdict(s, shapeId, (this._turns[s] + t) & 3, at).result !== PlacementResult.Ok) continue;
+        const cover = PlacementRules.cellsOf(shape, (this._turns[s] + t) & 3, at).filter((q) => set.has(q.x + ',' + q.y)).length; if (cover === 0) continue;
+        const score = cover * 100 - ((c.x - cell.x) ** 2 + (c.y - cell.y) ** 2) - t * 0.5; if (best === null || score > best.score) best = { score, at, t, hitsAim: false };
+      }
     }
     if (best === null) return null;
     this._turns[s] = (this._turns[s] + best.t) & 3; return best.at;
+  }
+
+  /** What a finger tap at `cell` means in REPAIR (the page's rule, here so the tests tap through the same code): { cell, oneTap, fit }.
+   *  cell: the square the piece goes to (the snapped hole, or the tapped square); oneTap: build it NOW (rounds 1-4, a tap within 1.5 squares of a gap);
+   *  fit: the tap was at a gap the piece in hand cannot fill ("Doesn't fit"). */
+  tapAtGap(s, cell) {
+    const m = this.model, aimed = this.nearGap(s, cell, 1.5), hole = this.snapToHole(s, cell);
+    if (hole) return { cell: hole, oneTap: aimed && m.round <= m.assistRounds, fit: false };
+    return { cell, oneTap: false, fit: this.nearGap(s, cell) };
   }
 
   /** After a stone: the next piece appears straight at the next hole (where it fits, a calm ghost), or rests clear of the wall when the ring is closed. */
@@ -305,9 +325,11 @@ export class MatchController {
   }
 
   /** True when `cell` is within two squares of a gap square of the player's own ring (a tap meant for the gap). */
-  nearGap(s, cell) {
+  nearGap(s, cell, radius = 0) {
     const m = this.model, home = m.grid.castles.find((k) => k.id === m.player(s).claimedCastle); if (!home || m.phase !== Phase.Repair) return false;
-    const wh = wallHoles(m.grid, home); return wh.cut.some((c) => Math.abs(c.x - cell.x) <= 2 && Math.abs(c.y - cell.y) <= 2);
+    const wh = wallHoles(m.grid, home), cut = wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut;
+    if (radius > 0) return cut.some((c) => Math.hypot(c.x - cell.x, c.y - cell.y) <= radius);   // a tap this close is meant for the gap
+    return wh.cut.some((c) => Math.abs(c.x - cell.x) <= 2 && Math.abs(c.y - cell.y) <= 2);
   }
 
   /** After a ring closes the piece must not rest red on a wall: it goes to the nearest legal square from where it is (no jump to a far place). */

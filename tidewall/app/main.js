@@ -411,8 +411,8 @@ class Game {
     if (a.kind === MenuActionKind.KeysChanged) { this.saveKeys(); softly('menu', () => this.sound.menu('pick', this.ticks)); return; }   // UC-ST3 step 3
     softly('menu', () => this.sound.menu('pick', this.ticks));
     switch (a.kind) {
-      case MenuActionKind.StartGame: this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Setup); break;
-      case MenuActionKind.Restart: this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Pause); break;
+      case MenuActionKind.StartGame: this.readyThen(Screen.Setup, () => { this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Setup); }); break;
+      case MenuActionKind.Restart: this.readyThen(Screen.Pause, () => { this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Pause); }); break;
       case MenuActionKind.QuitToTitle: this.menu.toTitle(); this.startMatch(true, null); break;
       case MenuActionKind.PlayAgain: this.startMatch(true, null); break;       // UC-PL13 step 6: the join screen again, the demo behind it, the seats kept
       case MenuActionKind.StartDemo: break;                                   // the demo is already playing behind the title
@@ -424,6 +424,16 @@ class Game {
       default: throw new Error('no handler for menu action ' + a.kind);
     }
   }
+
+  /** The island's build and its first draw take up to a second on a cold start (about 0.4 s of one long task, then the GPU building its pipelines): the note is painted FIRST
+   *  (two frames), so the screen never just stops after PLAY; settleLevel / a failed build takes it away. */
+  readyThen(screen, work) {
+    if (this._readying) return; this._readying = true; this.menu.hold(screen);   // the join / pause screen stays up and takes no input until the island is ready
+    let el = document.querySelector('.readynote'); if (!el) { el = document.createElement('div'); el.className = 'readynote'; el.textContent = 'Getting the island ready\u2026'; el.style.cssText = 'position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:9;padding:10px 18px;border-radius:12px;background:rgba(40,24,10,.9);border:3px solid #ffd24a;color:#ffe9a8;font:900 17px system-ui,sans-serif;pointer-events:none'; document.body.appendChild(el); }
+    el.hidden = false; this._readyNote = el;
+    requestAnimationFrame(() => requestAnimationFrame(() => { try { work(); } finally { this._readying = false; } }));
+  }
+  hideReadyNote() { if (this._readyNote) this._readyNote.hidden = true; }
 
   /** CONTROLS_SMOOTH_UC.md UC-C2 step 1: the island setMatch just built has its pipelines built before it is played. A started match
    *  (`screen`: the join screen or the pause menu it was started from) holds that screen, taking no input, until the renderer's one
@@ -459,7 +469,7 @@ class Game {
       queueMicrotask(() => this.renderer.gpuDone().then(() => { f.done = performance.now(); }));
       return;
     }
-    this.preparing = false; this.settle = null; this.acc = 0;
+    this.preparing = false; this.settle = null; this.acc = 0; this.hideReadyNote();
     Object.assign(this.prepared, { ms: Math.round(now - s.from), smooth: s.run >= HOLD_SMOOTH, at: Math.round(now) });
     // UC-C2 3b: what was pressed on the held screen is dropped (a second START must not pause the match it started); a press made
     // while a new island got ready mid-match is kept for the first tick, as any press is
@@ -521,12 +531,13 @@ class Game {
       // finger player is not a pointer player (the camera follows their hero, as a stick player's)
       this.pointerMode = false;
       if (p.click && !Number.isNaN(p.x)) {
+        this.oneTap = false;
         // the finger must see at once that the tap counted, even while the island is still being built: a ring where it touched, and a sound
         this.touchCell = this.renderer.pickCell(p.x, p.y);
         // CLAIM: a tap within TAP_CASTLE_PX of a castle takes the NEAREST unclaimed castle at once (a thumb is not a pixel, and the banner or a hint
         // drawn over the board never swallows the tap: they take none)
         if (this.model.phase === core.Phase.Claim) { const snap = this.castleNear(p.x, p.y, TAP_CASTLE_PX); if (snap) this.touchCell = snap; }
-        else if (this.model.phase === core.Phase.Repair && this.touchCell) { const hole = this.controller.snapToHole(this.mouseSlot, this.touchCell); if (hole) this.touchCell = hole; else if (this.controller.nearGap(this.mouseSlot, this.touchCell)) this.fitToast(p.x, p.y); }   /* a tap at a gap puts the piece INTO the gap (turned if need be) */
+        else if (this.model.phase === core.Phase.Repair && this.touchCell) { const d = this.controller.tapAtGap(this.mouseSlot, this.touchCell); this.touchCell = d.cell; this.oneTap = d.oneTap; if (d.fit) this.fitToast(p.x, p.y); }   /* rounds 1-4: a tap within 1.5 squares of a gap turns the piece into it and builds it, in ONE tap */   /* a tap at a gap puts the piece INTO the gap (turned if need be) */
         // UC-P1 (11-09): where a ghost is drawn (REPAIR's piece, CANNONS' cannon) a tap ON it places it exactly where it is drawn,
         // and a tap anywhere else only moves it there. A tap used to place at once on the tapped square, where no ghost had been
         // drawn: on a phone the piece never landed on the ghost the player saw (the probe: 116 of 116 taps)
@@ -543,6 +554,7 @@ class Game {
         if (this.dragCell) { out.hasPointer = true; out.pointer = new Cell(this.dragCell.x, this.dragCell.y); }
         if (p.dragged) this.dragCell = null;                                                  // placed (confirm stays: step 2)
       } else {
+        if (this.oneTap && p.click && this.touchCell) { out.hasPointer = true; out.pointer = new Cell(this.touchCell.x, this.touchCell.y); p = { ...p, confirm: true }; this.touchGhost = false; this.oneTap = false; }
         const onGhost = this.touchGhost && this.touchOnGhost;
         if ((p.click || p.confirm) && this.touchCell && !onGhost) { out.hasPointer = true; out.pointer = new Cell(this.touchCell.x, this.touchCell.y); }
         if (this.touchGhost && !this.touchOnGhost) p = { ...p, confirm: false };   // the tap moved the ghost; it places nothing
@@ -751,7 +763,8 @@ class Game {
       this._holesBefore = rep ? hh : -1; }
     this.boardHook();
     if (this.renderer.units) this.renderer.units.quietWords = holeOpen || (this.model.phase === core.Phase.Repair && this.controller.hud.holes === 0);   /* no "already a wall" label next to the plate at the hole */
-    this.hint.set(hinting && !afoot && !said && !holeOpen ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
+    const plateUp = hinting && this.model.phase === core.Phase.Repair && this.controller.hud.holes > 0;   /* round 1: the plate at the hole is up, so the strip says nothing more (its goal ticks sit in the plate) */
+    this.hint.set(hinting && !afoot && !said && !holeOpen && !plateUp ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
     this.hintCheck();                                                       // every drawn frame: the strip must belong to the phase on screen
     this.coach.set(hinting && !holeOpen && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     if (playing && (!hinting || holeOpen) && !warming) this.openWallHint(seconds, inPlay);
@@ -960,7 +973,8 @@ class Game {
       case 'piece': case 'ring': {                                   // UC-PL15 step 4: the arrow stands on the gap in the ring (the castle when none is found)
         if (!home) return null;
         const gap = core.holeSpot(grid, home) || core.findWallGap(grid, home);
-        return gap ? this.gapPlate(gap, home) : at(mid(home.cells), 'Close the ring with pieces');
+        if (!gap) return at(mid(home.cells), 'Close the ring with pieces');
+        const plate = this.gapPlate(gap, home); plate.goal = (goal.done ? '\u2713 ' : '\u25CB ') + goal.say; return plate;
       }
       default: return null;
     }

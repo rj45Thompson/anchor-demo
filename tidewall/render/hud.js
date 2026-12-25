@@ -280,6 +280,13 @@ export class Hud {
                    'R' + hud.round + ' · L' + hud.level];
     const said = forms.slice(narrow ? 2 : 0).find((t) => this.textWidth(t, fs) <= room) ?? forms[2];
     this.text(said, left, barH / 2, fs, '#fff', 'left');
+    // how near the island is to being won: a row of rounds under the phase chip, the ones done filled, this one lit
+    if (hud.islandRounds > 1 && hud.phase !== undefined) {
+      const c = this.ctx, n = hud.islandRounds, d = Math.max(7, u * 1.15), gap = d * 0.55, tw = n * d + (n - 1) * gap, y0 = barH * 1.0 + d * 0.35, x0 = W / 2 - tw / 2;
+      for (let i = 0; i < n; i++) { const cx = x0 + d / 2 + i * (d + gap), done = i < hud.islandRound - 1, here = i === hud.islandRound - 1;
+        c.beginPath(); c.arc(cx, y0, d / 2, 0, Math.PI * 2); c.fillStyle = done ? UI.gold : here ? '#fff' : 'rgba(0,0,0,0.35)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = UI.ink; c.stroke(); }
+      this.text('ISLAND ' + hud.level + (hud.islands > 1 ? ' OF ' + hud.islands : '') + ' · ROUND ' + hud.islandRound + ' OF ' + n, W / 2, y0 + d * 1.25, Math.max(10, fs * 0.5), 'rgba(255,255,255,0.85)', 'center', 800, false);
+    }
     const lives = Math.max(0, hud.lives);
     let lx = W - 18;
     this.text('SCORE ' + hud.teamScore, lx, barH / 2, fs, UI.gold, 'right');
@@ -379,13 +386,14 @@ export class Hud {
       else {                                                                // UC-PL10 step 4: the shape is named for what it is
         this.text('PIECE', mid, row, fs * 0.62, 'rgba(255,255,255,0.85)', 'left', 800, false);
         const px0 = mid + this.textWidth('PIECE', fs * 0.62) + fs * 0.6;
-        this.piece(shape.rotated(ctl.ghostOf(s).quarterTurns), px0, row, fs * 0.55, col);
+        const held = shape.rotated(ctl.ghostOf(s).quarterTurns), tall = Math.max(...held.map((q) => q.y)) - Math.min(...held.map((q) => q.y)) + 1, sqHeld = Math.min(fs * 1.1, (h * 0.56) / tall);   // twice the old size, as large as the card's height allows
+        this.piece(held, px0, row, sqHeld, col);
         // design-next-piece: what comes after it, so a gap can be left for it (the last piece of a bag shows none)
         const nid = m.nextShapeId(s), ns = nid === null ? null : m.catalog.byId(nid);
         (this.nextShown ||= {})[s] = ns ? nid : null;
         if (ns) {
           const wide = (cells) => Math.max(...cells.map((q) => q.x)) - Math.min(...cells.map((q) => q.x)) + 1;
-          const nx0 = px0 + wide(shape.rotated(ctl.ghostOf(s).quarterTurns)) * fs * 0.55 + fs * 0.55, sq = fs * 0.38;
+          const nx0 = px0 + wide(held) * sqHeld + fs * 0.55, sq = fs * 0.38;
           this.text('NEXT', nx0, row, fs * 0.56, 'rgba(255,255,255,0.6)', 'left', 800, false);
           this.piece(ns.rotated(0), nx0 + this.textWidth('NEXT', fs * 0.56) + fs * 0.35, row, sq, 'rgba(255,255,255,0.4)');
         }

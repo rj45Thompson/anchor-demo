@@ -38,7 +38,7 @@ function enumName(e, v) {
 export class HudViewModel {
   constructor() {
     this.round = 1; this.lives = 0; this.teamScore = 0; this.secondsLeft = 0; this.secondsTotal = 0; this.level = 1;
-    this.wave = 0; this.waves = 0; this.continues = 0;
+    this.wave = 0; this.waves = 0; this.islandRound = 1; this.islandRounds = 1; this.islands = 1; this.continues = 0;
     this.islandNo = 1; this.islandWords = '';
     this.holes = -1; this.holesTick = -1; this.closedTick = -1000;   // the wall counter: -1 not shown, 0 closed, n holes (slot 0's home ring, while REPAIR)
     this.mapName = ''; this.subtitle = '';   // the level's name under the round line; the banner's second line
@@ -117,7 +117,7 @@ export class HudViewModel {
 
   refresh(m) {
     const T = GameRules.TicksPerSecond;
-    this.lives = m.lives; this.teamScore = m.teamScore; this.level = m.level; this.wave = m.wave; this.waves = m.table.waveCount;
+    this.lives = m.lives; this.teamScore = m.teamScore; this.level = m.level; this.wave = m.wave; this.waves = m.table.waveCount; this.islandRound = m.islandRound; this.islandRounds = m.islandRounds; this.islands = m.islandCount;
     this.continues = Math.max(0, m.lives - 1); this.grace = m.inGrace; this.challenge = m.isChallenge;
     if (this.mapName.length === 0 && m.mapName !== null) this.mapName = HudViewModel.pretty(m.mapName);
     this.bossAfloat = false; this.bossHealth = 0; this.bossMaxHealth = 0;

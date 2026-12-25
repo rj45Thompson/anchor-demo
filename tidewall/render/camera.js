@@ -28,7 +28,7 @@ const SWING_SECONDS = 1.1;                                      // AUTHORED: the
 const FIT_MARGIN = 0.04;                                        // AUTHORED: fraction of the free rect kept clear inside its edges
 // AUTHORED framing (squares): a target box is padded by PAD, at least MIN_ACROSS across the free rect, never past the board;
 // LOOK_AHEAD seconds of the hero's motion lead the frame (at most LOOK_MAX squares)
-const PAD = 1.5, MIN_ACROSS = 15, REPAIR_PAD = 3, REPAIR_MIN_ACROSS = 9, LOOK_AHEAD = 0.5, LOOK_MAX = 3;
+const PAD = 1.5, MIN_ACROSS = 15, REPAIR_PAD = 1, REPAIR_MIN_ACROSS = 9, LOOK_AHEAD = 0.5, LOOK_MAX = 3;
 const CLAIM_NEAR = 18, CLAIM_CASTLES = 2;                       // AUTHORED: free castles near a hero framed in CLAIM
 // AUTHORED (round 5, REPAIRFAR): in REPAIR home is the player's territory, castles and their own walls within HOME_WALLS squares
 // of those castles (a broken ring encloses nothing, so territory alone framed the castle and cut the ring it is mending), and the

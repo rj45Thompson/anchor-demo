@@ -163,7 +163,13 @@ export class MatchModel {
   _repairTicks(r) { return Math.trunc(r.repairTicks * this.options.repairPercent / 100); }
 
   get level() { return this.table.levelOf(this.round); }
+  /** The rounds in which the player is helped to the hilt: the piece in hand always fits a gap, a tap near a gap builds in one tap, a raider never blocks a piece (6 rounds, 4 on hard; from then on choosing and turning matter). */
+  get assistRounds() { return this.options && this.options.level >= 2 ? 4 : 5; }
   get wave() { return this.table.waveOf(this.round); }
+  /** Which round of this island it is (1-based) and how many the island has: the HUD's "ISLAND 1: ROUND 2 OF 4". */
+  get islandRound() { return this.round - (this._islandFirst || 1) + 1; }
+  get islandCount() { let n = 0, last = null; for (let r = 1; r <= 400; r++) { const m = this.table.for(r).map; if (m !== last) { n++; last = m; } if (this.table.isLast(r)) break; } return n; }
+  get islandRounds() { let r = this.round, n = 0; while (!this.table.isLast(r) && this.table.for(r + 1).map === this.mapName) { r++; n++; } return this.islandRound + n; }
   get isChallenge() { return this.currentRound.kind === RoundKind.Challenge; }
   get continuesUsed() { return this._continuesUsed; }
   get inGrace() { return this._grace; }
@@ -343,15 +349,15 @@ export class MatchModel {
       if (only >= 0 && s !== only) continue;
       const home = g.castles.find((k) => k.id === this._players[s].claimedCastle); if (!home) continue;
       const wh = wallHoles(g, home), cut = wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut; if (!cut.length || wh.many) continue;
-      const set = new Set(cut.map((c) => c.x + ',' + c.y)), enemy = (x, y) => this.gruntAt(x, y);
+      const set = new Set(cut.map((c) => c.x + ',' + c.y)), enemy = (x, y) => this._raiderBlocks(x, y);
       const fits = (shapeId) => { const shape = this.catalog.byId(shapeId);
         for (let t = 0; t < 4; t++) for (const c of cut) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const at = new Cell(c.x + dx, c.y + dy);
           if (PlacementRules.check(g, shape, t, at, enemy) === PlacementResult.Ok && PlacementRules.cellsOf(shape, t, at).some((q) => set.has(q.x + ',' + q.y))) return true; }
         return false; };
-      // rounds 1-2: the piece in hand always fits. Later rounds keep the challenge but cap it: at most one piece in a row that does not fit on easy/medium, two on hard
+      // rounds 1-4: the piece in hand always fits. Later rounds keep the challenge but cap it: at most one piece in a row that does not fit on easy/medium, two on hard
       // (so a fitting piece arrives within 2 / 3 deals); the cap is off only for the tests that measure it (this.noFitCap)
       this._unfitRun = this._unfitRun || [];
-      const allowed = this.round <= 2 ? 0 : this.options && this.options.level >= 2 ? 2 : 1;
+      const allowed = this.round <= this.assistRounds ? 0 : this.options && this.options.level >= 2 ? 2 : 1;
       if (this.noFitCap) continue;   // tests only: the natural deal, no guarantee at all
       if (fits(this._dealers[s].current)) { this._unfitRun[s] = 0; continue; }
       if ((this._unfitRun[s] || 0) < allowed) { this._unfitRun[s] = (this._unfitRun[s] || 0) + 1; this.unfitDeals = (this.unfitDeals || 0) + 1; continue; }
@@ -410,7 +416,8 @@ export class MatchModel {
     // what a slow newcomer finishes: rounds 1-2 count on ONE piece per 6 s (one in three wasted) with the builders' full help; round 3: 5 s, 80 %; round 4: 4 s, 70 %; from round 5 today's values
     // (a piece per 2.5 s, 60 / 80 / 100 % by level); on hard today's values from round 3
     const today = level >= 2 ? 1 : level === 1 ? 0.8 : 0.6;
-    const [per, pct, keep] = this.noSlowHelp ? [2.5, r <= 2 ? 0.6 : today, 1] : r <= 2 ? [6, 1, 2 / 3] : level >= 2 ? [2.5, today, 1] : r === 3 ? [5, 0.8, 0.8] : r === 4 ? [4, 0.7, 0.9] : [2.5, today, 1];
+    // the help fades round by round (not a cliff): the pace it counts on goes from 6 s a piece (rounds 1-2) down to today's 2.5 s by round 11, the share of wasted pieces and the builders' share likewise; hard has today's values from round 3
+    const fade = Math.max(0, Math.min(1, (r - 2) / 8)), [per, pct, keep] = this.noSlowHelp ? [2.5, r <= 2 ? 0.6 : today, 1] : r <= 2 ? [6, 1, 2 / 3] : level >= 2 ? [2.5, today, 1] : [6 - 3.5 * fade, 1 - (1 - today) * fade, 2 / 3 + (1 / 3) * fade];
     const budget = Math.max(1, Math.floor(Math.max(0, secs / per - 1) * keep * pct * STONES_PER_PLACEMENT));   /* one placement is always kept as slack (a misplaced piece, a late start) */
     for (let s = 0; s < this._players.length; s++) {
       const home = g.castles.find((k) => k.id === this._players[s].claimedCastle); if (!home) continue;
@@ -543,7 +550,8 @@ export class MatchModel {
     if (problems.length > 0) throw new Error("map '" + spec.map + "' is not playable: " + problems.join('; '));
     this.grid = g;
     if (!this.options.full) MatchModel.plain(this.grid);
-    this.mapName = spec.map;
+    if (this.round > 1 && !this.noIslandRefill && !this.isChallenge && this.lives > 0) this.lives = Math.max(this.lives, this.rules.lives);   // a new island: the shields are full again (three tries on every island)
+    this.mapName = spec.map; this._islandFirst = this.round;   // the round this island began on (the HUD's "round 2 of 4")
     this._cannons.length = 0; this._ships.length = 0; this._grunts.length = 0; this._shots.length = 0; this._clearFullState();
     if (this._bw !== null) { this._bw.newLevel(); this._shore = false; }              // a new board: nothing lit, no traps, every hero's power-ups gone
     for (const p of this._players) { p.claimedCastle = 0; p.cannonsFresh = 0; p.cannonsCarried = 0; }
@@ -678,10 +686,13 @@ export class MatchModel {
     if (this._players[slot].sword) return { result: PlacementResult.SwordOut, bad: [] };   // REQ-HERO-02
     if (shapeId !== this._dealers[slot].current) return { result: PlacementResult.WrongPiece, bad: [] };
     if (this._grace && this._graceUsed[slot]) return { result: PlacementResult.GraceUsed, bad: [] };
-    const shape = this.catalog.byId(shapeId), enemy = (x, y) => this.gruntAt(x, y) && !(!this.noRaiderRule && this._gapSet && this._gapSet.has(x + ',' + y));   // a raider on a gap square is knocked away, it never blocks
+    const shape = this.catalog.byId(shapeId), enemy = (x, y) => this._raiderBlocks(x, y);
     const result = PlacementRules.check(this.grid, shape, quarterTurns, at, enemy);
     return { result, bad: result === PlacementResult.Ok ? [] : PlacementRules.offending(this.grid, shape, quarterTurns, at, enemy) };
   }
+
+  /** Does a raider on (x, y) stop a wall piece there? In rounds 1-4 never (the piece knocks it away, +points: a newcomer is not refused for a raider walking by); later only off the gap squares (a raider on a gap square is knocked away, it never blocks). */
+  _raiderBlocks(x, y) { return this.gruntAt(x, y) && !(!this.noRaiderRule && (this.round <= this.assistRounds || (this._gapSet && this._gapSet.has(x + ',' + y)))); }
 
   _placeWall(c) {
     const result = this.wallVerdict(c.slot, c.shapeId, c.quarterTurns, c.at).result;

@@ -84,15 +84,16 @@ export class CoachArrow {
   constructor(parent) {
     const el = document.createElement('div');
     el.className = 'coach'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<span class="csay"><span class="cmain"></span><span class="cwhy" hidden>' + RAIDER_ICON + '<span class="cwhytext"></span></span></span><span class="carrow">▼</span>';
+    el.innerHTML = '<span class="csay"><span class="cmain"></span><span class="cwhy" hidden>' + RAIDER_ICON + '<span class="cwhytext"></span></span><span class="cgoal" hidden></span></span><span class="carrow">▼</span>';
     parent.appendChild(el);
-    this.el = el; this.say = el.firstChild.firstChild; this.whyEl = el.firstChild.lastChild; this.whyText = this.whyEl.lastChild; this.arrow = el.lastChild; this.text = ''; this.why = ''; this.below = false;
+    this.el = el; this.say = el.firstChild.firstChild; this.whyEl = el.firstChild.children[1]; this.whyText = this.whyEl.lastChild; this.goalEl = el.firstChild.lastChild; this.goal = ''; this.arrow = el.lastChild; this.text = ''; this.why = ''; this.below = false;
   }
   /** target: { x, y, say } in CSS px of the page, or null. */
   set(target) {
     const el = this.el;
     if (!target) { el.hidden = true; return; }
     if (target.say !== this.text) { this.text = target.say; this.say.textContent = target.say; }
+    const goal = target.goal || ''; if (goal !== this.goal) { this.goal = goal; this.goalEl.textContent = goal; this.goalEl.hidden = !goal; }
     const why = target.why || ''; if (why !== this.why) { this.why = why; this.whyText.textContent = why; this.whyEl.hidden = !why; }
     el.hidden = false;
     const W = window.innerWidth, H = window.innerHeight, half = Math.max(80, el.offsetWidth / 2 + 6), x = Math.min(W - half, Math.max(half, target.x)), y = Math.min(H - 60, Math.max(target.above ? 90 : 20, target.y));
