@@ -30,7 +30,7 @@ const SFX = {
   grab: ['hit_phys', 4, 0.35, 0.95], pickup: ['coin', 4, 0.4, 1.3], ko: ['down', 1, 0.8, 1], slam: ['slam', 3, 0.9, 1], boss: ['roar', 3, 0.6, 1],
   buy: ['ui_confirm', 1, 0.5, 1], eat: ['ui_confirm', 1, 0.45, 1.2], rest: ['revive', 1, 0.55, 1], tired: ['defeat', 1, 0.3, 1.2], locked: ['ui_click', 3, 0.5, 0.6],
   land: ['land', 2, 0.4, 1.25], won: ['victory', 1, 0.7, 1], click: ['ui_click', 3, 0.35, 1],
-  lowhp: ['lowhp', 1, 0.55, 1], windup: ['windup', 2, 0.75, 1], behind: ['roar', 3, 0.28, 1.6],   // made here (audio/tools/make_suds_cues.py)
+  lowhp: ['heart', 1, 0.32, 1], windup: ['growl', 2, 0.7, 1], counter: ['counter', 2, 0.6, 1], behind: ['roar', 3, 0.28, 1.6],   // all recordings (no made-here cues left)
 };
 const bank = {}, turn = {};
 function load() {
@@ -57,11 +57,6 @@ let lowT = 0;
 export function lowHp(share, dt) {
   if (!ctx || ctx.state !== 'running') return;
   if (share > 0 && share < 0.25) { lowT -= dt; if (lowT <= 0) { lowT = 0.7 + share * 1.6; fire('lowhp'); } } else lowT = 0;
-}
-// a counter hit has its own sound: a short bright two-tone ping over the punch, made here (no file)
-function counterPing() {
-  const t = ctx.currentTime, g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); g.connect(sfxGain);
-  for (const [f, d] of [[1320, 0], [1980, 0.035]]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); o.start(t + d); o.stop(t + 0.22); }
 }
 // THE ZONE sounds (audio/sudsslow, cut from the bank by the audio session; wired locally, not shipped until RJ has picked): slowmo_in, a heartbeat loop, stretch_hit and water_sheet on blows, snap_back at the end
 const ZS = {slowmo_in: 2, heartbeat: 1, stretch_hit: 3, water_sheet: 2, snap_back: 2}, zbank = {}; let zloaded = false, beat = null;
@@ -96,7 +91,7 @@ export function sfx(events) {
   if (!ctx || ctx.state !== 'running') return;
   for (const e of events) if (e.type === 'zone') zoneOn = e.on;
   zoneSfx(events);
-  for (const e of events) if (e.type === 'hit' && e.counter) { counterPing(); break; }
+  for (const e of events) if (e.type === 'hit' && e.counter) { fire('counter'); break; }
   const done = new Set();
   for (const e of events) if (e.type === 'swing' && e.boss && e.wind >= 0.3) { fire('windup'); break; }   // a boss starts a big move: the growl climbs into the blow
   for (const e of events) if (SFX[e.type] && !done.has(e.type)) { done.add(e.type); fire(e.type === 'hit' && e.heavy ? 'heavy' : e.type); if (e.type === 'hit' && (e.heavy || e.amount > 12)) fire('thunk'); }   // a heavy blow is two sounds: the punch and the body behind it
