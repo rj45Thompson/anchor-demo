@@ -44,7 +44,7 @@ export function makeWorld(scene) {
     const s = max(dot(d, sun), 0);
     const disc = c.add(vec3(0.8, 0.86, 1.0).mul(smoothstep(0.99992, 0.99996, s).mul(1.6)));
     if (DARK) return disc;
-    return disc.add(moonHaze(d).mul(exp(abs(d.y).mul(-3.4)))).add(vec3(0.012, 0.017, 0.032)).add(vec3(0.16, 0.2, 0.3).mul(pow(s, 14)));
+    return disc.add(moonHaze(d).mul(exp(abs(d.y).mul(-3.4)))).add(vec3(0.02, 0.028, 0.05)).add(vec3(0.16, 0.2, 0.3).mul(pow(s, 14)));
   });
   const murkCol = lit3([0.016, 0.02, 0.032], [0.04, 0.05, 0.075]).add(vec3(0.5, 0.56, 0.75).mul(uFlash.mul(0.55))).add(vec3(0.5, 0.2, 0.05).mul(uFlak.mul(0.12)));
 

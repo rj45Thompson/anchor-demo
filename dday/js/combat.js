@@ -350,8 +350,8 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         if (g.userData.hull) { const h = g.userData.hull, pxw = Math.max(14, 10.5 * planeS0(e) / Math.hypot(...e.p) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight); // the outline follows the size on screen: under 40 px a thick near-white edge (the plane is a speck and must be found); 40-120 px a thinner pale blue-grey one
           // with more of the plane's own skin showing; over 120 px (and in cutscenes and kill cams) none: the soft rim light on the skin is enough
           const k = Math.min(1, Math.max(0, (pxw - 40) / 30));
-          h.scale.setScalar(LIT ? Math.min(1.7, 1 + (8 - 5 * k) / pxw) : Math.min(1.45, 1 + (5.5 - 3.1 * k) / pxw));
-          if (LIT) h.material.color.setRGB(0.003, 0.0035, 0.006); else h.material.color.setRGB(0.93 - 0.35 * k, 0.96 - 0.28 * k, 1 - 0.2 * k);   // a dark edge thickens the dark shape
+          h.scale.setScalar(LIT ? Math.min(1.5, 1 + (6 - 3.6 * k) / pxw) : Math.min(1.45, 1 + (5.5 - 3.1 * k) / pxw));
+          if (LIT) h.material.color.setRGB(0.62 - 0.3 * k, 0.7 - 0.3 * k, 0.85 - 0.3 * k); else h.material.color.setRGB(0.93 - 0.35 * k, 0.96 - 0.28 * k, 1 - 0.2 * k);   // lit sky: a dark aeroplane with a thin moonlit edge. High up the sky is still deep blue, and a dark edge there left nothing to see
           h.visible = e.state !== 'down' && !cut && pxw < 120; }
         const hide = !!this.hideGlow;   // tests measure the aircraft with the glow off
         g.userData.flame.visible = e.state !== 'down' && !hide;

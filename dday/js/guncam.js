@@ -10,7 +10,7 @@ export function makeGunCam(renderer, scene, plate) {
   const cam = new THREE.PerspectiveCamera(34, 1.6, 0.5, 90000);
   const rect = uniform(new THREE.Vector4(2, 2, 1, 1)), on = uniform(0);
   const caption = plate.querySelector('span');
-  let subject = null, hold = 0, live = false;
+  let subject = null, hold = 0, live = false, odd = false, drawn = null;
   const at = new THREE.Vector3(), want = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 
   function choose(b, aim) {
@@ -62,7 +62,9 @@ export function makeGunCam(renderer, scene, plate) {
       if (caption.textContent !== text) caption.textContent = text;
     },
     render() {
-      if (!live) return;
+      if (!live) { drawn = null; return; }
+      odd = !odd; if (odd && drawn === subject) return;   // every second frame is plenty for a small picture, and it draws the whole scene again
+      drawn = subject;
       renderer.setRenderTarget(rt);
       renderer.render(scene, cam);
       renderer.setRenderTarget(null);
