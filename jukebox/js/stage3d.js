@@ -252,7 +252,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
       }
       const seen = roadMode ? RIDERS.includes(part) : !(duet && (RIDERS.includes(part) || part === "keys"));
       m.holder.visible = seen;
-      m.spot.visible = seen && state.quality < 3;
+      m.spotOn = seen && state.quality < 3; // the light stays in the scene (intensity 0) so the lit shaders keep one variant
     }
     seatDrummer();
     if (portrait && !roadMode) { drums.holder.rotation.y = 0; }
@@ -302,7 +302,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     if (level >= 2) { venue.setCrowd(false); show.fx.visible = false; }
     if (level >= 3) {
       scene.environment = null;
-      for (const part of PARTS) members[part].spot.visible = false;
+      for (const part of PARTS) members[part].spotOn = false;
     }
   }
   const projected = new THREE.Vector3();
@@ -332,7 +332,14 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   }
 
   // build the shaders before the first frame, so the page does not freeze on it
-  try { venue.update(0, bpm, 0); await renderer.compileAsync(scene, camera); } catch (e) { console.warn("shaders compile on first use:", e); }
+  // Everything the show can reveal later (kit, road, partner, sky fx, mountains) is switched on for the compile and put
+  // back, so no shader is built in the middle of a song.
+  try {
+    venue.update(0, bpm, 0);
+    const was = [];
+    scene.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
+    try { await renderer.compileAsync(scene, camera); } finally { for (const [o, v] of was) o.visible = v; }
+  } catch (e) { console.warn("shaders compile on first use:", e); }
 
   return {
     members,
@@ -400,7 +407,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         m.spot.position.set(at.x * 0.9, at.y + 6, at.z + 2);
         m.spot.target.position.set(at.x, at.y + 0.8, at.z);
         m.spot.color.setRGB(r, g, b);
-        m.spot.intensity = level * 60;
+        m.spot.intensity = m.spotOn ? level * 60 : 0;
       }
       bass.update();
       if (drums.holder.visible) drummer.update(now, state.bpm);
