@@ -249,3 +249,34 @@ body.touch #tZoom:active, body.touch #tZoom.on { opacity: 1; border-color: #ffd2
 body.coop #tZoom { display: none; }
 @media (orientation: portrait) { body.touch #tZoom { bottom: calc(env(safe-area-inset-bottom) + 96px); left: 18px; width: 88px; height: 88px; } }
 #scope i[hidden] { display: none; }
+
+/* less in the way of the sky: the guns you are not at stand back until somebody calls you to one; on a phone the lit button already says where you are, and the dials are gone (js/gauges.js) */
+#stations button:not(.on):not(.call) { opacity: .4; transition: opacity .2s; }
+#stations button:hover, #stations button:focus-visible { opacity: 1; }
+body:not(.touch) #stations button { min-width: 108px; }
+body.touch #stName, body.touch #skip .key { display: none; }
+body.touch #skip { top: calc(env(safe-area-inset-top) + 8px); font-size: 14px; min-height: 44px; }
+body.touch #stations button { min-width: 92px; min-height: 46px; font-size: 14px; padding: 0 4px; }
+body.touch #stations { gap: 4px; }
+body.touch #gauges { aspect-ratio: 560 / 74; width: min(330px, 36vw); }
+@media (orientation: landscape) { body.touch #tZoom { left: calc(env(safe-area-inset-left) + 22px); bottom: calc(env(safe-area-inset-bottom) + 158px); width: 66px; height: 66px; } }
+@media (orientation: portrait) {
+  body.touch #gauges { top: calc(env(safe-area-inset-top) + 9px); left: 8px; right: auto; transform: none; width: calc(100vw - 112px); max-width: 420px; }
+  body.touch #skip { top: calc(env(safe-area-inset-top) + 60px); }
+  body.touch #goal { top: calc(env(safe-area-inset-top) + 64px); max-width: 94vw; }
+  body.touch #calls { top: calc(env(safe-area-inset-top) + 112px); }
+}
+/* one thing at a time over the sky: the crew's words stand free at the top without a box, the first orders under them; the officer's card waits until the orders are gone */
+body.touch:not(.coop) #calls p { border: 0; padding: 0; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+body.touch:not(.coop) .crewcall { padding: 0 !important; min-height: 0; }
+body.touch:not(.coop) .crewcall .face { display: none; }
+body.touch:has(#goal:not([hidden])) #officer { display: none; }
+@media (orientation: landscape) {
+  body.touch:not(.coop) #calls { left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 8px); width: min(420px, 48vw); }
+  body.touch #goal { top: calc(env(safe-area-inset-top) + 56px); }
+  body.touch:not(.coop) #skip { left: calc(env(safe-area-inset-left) + 14px); transform: none; }
+}
+body:not(.touch) #goal { top: 58px; font-size: 16px; }
+/* a PC: two crew lines at most, and the officer's card no bigger than it has to be */
+body:not(.touch):not(.coop) #calls p:nth-last-child(n+3) { display: none; }
+body:not(.touch):not(.coop) #officer { width: min(190px, 15vw); left: 146px; }

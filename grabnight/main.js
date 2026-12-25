@@ -51,10 +51,12 @@ function finish() {
   $('rl').innerHTML = score.map((s, i) => `<div class="row" style="color:${P[i]}">${nameOf(i, humans)}: ${s}${took[i].map((id) => `<img alt="${id}" src="../arcade/decor/${id === 'secret-prize' ? id : 'prize-' + id}.png">`).join('')}</div>`).join(''); const v = pal.over($('arow'), { score: Math.max(...score.slice(0, humans)), seed, cam: false, solo: humans === 1 }); if (v) { $('rt').textContent = v.head; $('rl').textContent = v.line; } $('res').hidden = false;
 }
 let last = performance.now();
+let mpos = null, motorAt = 0;
 function tick(now) {
   requestAnimationFrame(tick); const dt = Math.max(0, (now - last) / 1000); last = now; if (over) return; const c = cw(); if (!c || !c.api) return; watchCase(c);
   // a grab is under way once the claw leaves aim; it is over when the claw is back at aim and the prizes have stopped falling
   const st = c.state || 'aim';
+  { const k = c.api.claw; if (k) { const sp = mpos && dt > 0 ? Math.hypot(k.x - mpos[0], k.z - mpos[1]) / dt : 0; mpos = [k.x, k.z]; if (sp > 0.05 && now - motorAt > 1300) { motorAt = now; cue('motor'); } } }   // 12-25: the claw's motor was silent; a recorded motor clip (2 takes in audio/arcade) while it travels
   if (cur >= humans && st === 'aim' && !seen && !over) {   // a CPU rival: picks a prize on top of the heap, drifts over with a human's aim error, drops
     if (!bot) { stashWallet(); const top = c.api.prizes.slice().sort((a, b) => b.b.position.y - a.b.position.y).slice(0, 7), pr = top[(Math.random() * top.length) | 0]; bot = { w: 1.3 + Math.random(), x: pr.b.position.x + wobble() * 0.075, z: pr.b.position.z + wobble() * 0.075, ok: 0 }; }
     bot.w -= dt; if (bot.w <= 0) { const k = c.api.claw, dx = bot.x - k.x, dz = bot.z - k.z, d = Math.hypot(dx, dz), sp = Math.min(d, 0.5 * dt); if (d > 0.01) c.api.set(k.x + dx / d * sp, k.z + dz / d * sp); else if ((bot.ok += dt) > 0.4) c.api.drop(); }

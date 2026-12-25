@@ -102,7 +102,7 @@ function drawSquad(dt) {
 }
 let blastT = 0;
 let crew = newCrew(), shownDamage = 0;
-const gauges = makeGauges($('#gauges')), said = [];
+const gauges = makeGauges($('#gauges'), matchMedia('(pointer:coarse)').matches), said = [];
 // the men on the interphone, drawn: a flat portrait beside each line. Invented names, like everything said aboard (the caption says dramatized).
 const CREW = {PILOT: {name: 'Hanley', cap: '#6b6a52', mask: false}, TOP: {name: 'Kowalczyk', cap: '#6a4a2a', mask: true}, WAIST: {name: 'Dolan', cap: '#5a3c22', mask: true},
   BALL: {name: 'Okafor', cap: '#4a3320', mask: true}, TAIL: {name: 'Reyes', cap: '#5b4026', mask: true}, RADIO: {name: 'Brandt', cap: '#55503a', mask: false},
@@ -144,7 +144,7 @@ const A = [0, 0, 0], B = [0, 0, 0], earV = new THREE.Vector3();
 // which ear a thing at p is nearer: -1 hard left, 1 hard right
 const panOf = (p) => { earV.fromArray(p).applyMatrix4(camera.matrixWorldInverse); return earV.x / (earV.length() || 1); };
 function roundHits(r) {
-  const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
+  const h = strike(battle, r.prev.toArray(A), r.p.toArray(B), combat.sizeAt);
   if (!h) {
     const f = strikeFriend(battle, A, B, r.owner);
     if (!f) return false;

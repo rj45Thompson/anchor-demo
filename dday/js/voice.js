@@ -2,6 +2,7 @@
 // through the headset: a mic click, 300-3000 Hz, hard compression, a little static, a click off. This file has its own AudioContext
 // and takes only mute and volume from sound.js. A call with no recording that fits it is text on the plates and nothing else.
 import {newSender, stepSender, clockOf, SEND} from './rules.js';
+import {HOUSE} from './sound.js';
 
 const LOUD = {quiet: 0.175, normal: 0.45, loud: 0.68};   // trimmed 6 dB with the rest of the sound
 const SPOT = {range: 1500, gap: 6.5, same: 16};
@@ -25,13 +26,13 @@ export function makeVoice(sound) {
   let jamWant = 0, spotWait = 3, clock = 0, lit = null, hits = 0, burning = false, swears = 0, yellAt = 0;
   const bufs = new Map(), used = {}, spoken = {}, lastKind = {}, lastVar = {}, queue = [], stats = {played: [], clicks: 0, dropped: 0, variants: [], log: []};
   let band = null, gate = null;
-  sound.onmute = (m) => { if (gate) gate.gain.value = m ? 0 : 1; };
+  sound.onmute = (m) => { if (gate) gate.gain.value = m ? 0 : HOUSE; };
   const manifest = fetch(new URL('../voice/clips.json', import.meta.url))
     .then((r) => (r.ok ? r.json() : [])).then((list) => { clips = list; }).catch(() => {});
 
   function build() {
     ctx = new AudioContext();
-    out = ctx.createGain(); gate = ctx.createGain(); gate.gain.value = sound.muted ? 0 : 1; out.connect(gate); gate.connect(ctx.destination);
+    out = ctx.createGain(); gate = ctx.createGain(); gate.gain.value = sound.muted ? 0 : HOUSE; out.connect(gate); gate.connect(ctx.destination);
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -32; comp.knee.value = 4; comp.ratio.value = 14; comp.attack.value = 0.002; comp.release.value = 0.12;
     const trim = ctx.createGain(); trim.gain.value = 0.85;

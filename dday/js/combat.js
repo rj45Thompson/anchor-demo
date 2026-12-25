@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {uniform, color as tslColor, normalWorld, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
 import {makePlane, pickLevel, hullOf} from './planes.js';
-import {ENEMY, clockOf} from './rules.js';
+import {ENEMY, clockOf, drawnSize} from './rules.js';
 import {HIDDEN} from './guns.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -138,7 +138,10 @@ const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite:
 { const tx = crackTexture(); crackMat.colorNode = tslColor(0xdfeaf0); crackMat.opacityNode = tslTexture(tx, uv().mul(tslFloat(2.2))).a.mul(0.95); }
 
 const hullMat = new THREE.MeshBasicMaterial({color: 0xeef4ff, side: THREE.BackSide, fog: false});   // opaque: the storm veil is a transparent dome drawn last, and dimmed a transparent outline
-const planeS0 = (e) => { const d = Math.hypot(...e.p); return Math.min(7, Math.max(1, d * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)); };
+// how many times its true size a fighter is drawn at d metres (the drawing only: the hit rules know nothing of it). Close by it is true; from about 150 m out it stops shrinking,
+// at up to 1.6 times the least size it had before, and a little less far out, so that a man coming in still grows all the way.
+const planeSize = (d) => drawnSize(d, SMALL);
+const planeS0 = (e) => planeSize(Math.hypot(...e.p));
 const LIT = !location.search.includes('darksky');   // a moonlit sky behind them: they are dark shapes, and the shine that made them findable on black is turned down
 const PLAIN = location.search.includes('plainfighters'), SMALL = matchMedia('(pointer:coarse)').matches || innerHeight < 500;
 export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
@@ -251,7 +254,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     }
   };
   return {
-    boom, puff,
+    boom, puff, sizeAt: (d) => PLAIN ? 1 : planeSize(d),
     set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
     get cut() { return cut; },
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
@@ -354,19 +357,19 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           // with more of the plane's own skin showing; over 120 px (and in cutscenes and kill cams) none: the soft rim light on the skin is enough
           const k = Math.min(1, Math.max(0, (pxw - 40) / 30));
           h.scale.setScalar(LIT ? Math.min(1.5, 1 + (6 - 3.6 * k) / pxw) : Math.min(1.45, 1 + (5.5 - 3.1 * k) / pxw));
-          if (LIT) { const n = Math.min(1, Math.max(0, (pxw - 24) / 26)); h.material.color.setRGB(0.62 - 0.52 * n, 0.7 - 0.57 * n, 0.85 - 0.62 * n); } else h.material.color.setRGB(0.93 - 0.35 * k, 0.96 - 0.28 * k, 1 - 0.2 * k);   // lit sky: a dark aeroplane with a thin moonlit edge. High up the sky is still deep blue, and a dark edge there left nothing to see
+          if (LIT) { const n = Math.min(1, Math.max(0, (pxw - 24) / 26)) * Math.min(1, Math.max(0, (650 - Math.hypot(...e.p)) / 350)); h.material.color.setRGB(0.8 - 0.7 * n, 0.9 - 0.77 * n, 1.05 - 0.82 * n); }   // far off a bright rim, whatever the screen else h.material.color.setRGB(0.93 - 0.35 * k, 0.96 - 0.28 * k, 1 - 0.2 * k);   // lit sky: a dark aeroplane with a thin moonlit edge. High up the sky is still deep blue, and a dark edge there left nothing to see
           h.visible = e.state !== 'down' && !cut && pxw < 120; }
         const hide = !!this.hideGlow;   // tests measure the aircraft with the glow off
         g.userData.flame.visible = e.state !== 'down' && !hide;
         gl.visible = PLAIN && g.userData.flame.visible;   // the faint halo is gone (a draw item per fighter for almost nothing): the flame and the outline carry the plane
-        pickLevel(g, 10.5 * (PLAIN ? 1 : Math.min(7, Math.max(1, Math.hypot(...e.p) * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1))) / Math.hypot(...e.p) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight, cut);
+        pickLevel(g, 10.5 * (PLAIN ? 1 : planeS0(e)) / Math.hypot(...e.p) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight, cut);
         const flick = 0.75 + 0.25 * Math.sin(clock * 9 + e.ph) ** 2;
         gl.material.opacity = PLAIN ? glintK * (0.8 - 0.1 * far) * flick : Math.max(glintK, 0.6) * 0.22 * flick;   // halo at most 22%
         g.userData.flame.material.opacity = PLAIN ? 0 : Math.max(glintK, 0.6) * 0.95 * flick;
         // a fighter must be findable in a second on a 390 px tall screen: drawn at least 2 degrees across on a phone (0.9 on a PC), and a phone also
         // draws everything a little larger (the same wingspan is half as many pixels). ?plainfighters is the old, true-size look.
         const dist = Math.hypot(...e.p), boost = PLAIN ? 1 : SMALL ? 1.4 : 1;
-        const planeS = PLAIN ? 1 : Math.min(7, Math.max(1, dist * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)), planeW = 10.5 * planeS / dist / (2 * Math.tan(camera.fov * Math.PI / 360));   // the plane's width in screen heights
+        const planeS = PLAIN ? 1 : planeSize(dist), planeW = 10.5 * planeS / dist / (2 * Math.tan(camera.fov * Math.PI / 360));   // the plane's width in screen heights
         // the exhaust glow never grows past twice the plane's own width: a big red ball hides the aircraft it is meant to point at
         // a sprite with sizeAttenuation off is about 4.9 screen heights per unit of scale: a glow twice the plane's width is 0.4 x planeW
         gl.scale.setScalar(PLAIN ? (0.014 + 0.014 * far) * boost : Math.min((0.014 + 0.014 * far) * boost, Math.max(0.004, planeW * 0.3)));

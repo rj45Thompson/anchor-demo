@@ -241,7 +241,7 @@ async function openJoin() {
   const tick = () => { if ($('join').hidden) return; const n = phoneSeats().size; $('who').textContent = (n ? n + ' PHONE' + (n > 1 ? 'S' : '') + ' IN. ' : 'Waiting for phones... ') + 'CPU PLAYERS: ' + cl() + ' (TAP TO CHANGE)'; setTimeout(tick, 600); }; tick();
 }
 function openCamera() {
-  if (!setup) setup = new CamSetup({ players: 1, source: Q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'USE KEYBOARD OR TOUCH',
+  if (!setup) setup = new CamSetup({ players: 1, source: Q.get('fake') ? (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'PLAY WITH MOUSE OR KEYS', onTouch: () => startMatch('one'),
     onReady: (h, l) => { hub = h; lock = l; startMatch('camera'); }, onCancel: () => { $('cover').hidden = false; $('msg').textContent = 'No camera. 1 PLAYER works with keys, mouse or touch.'; } });
   window.__setup = setup; $('cover').hidden = true; setup.open();
 }

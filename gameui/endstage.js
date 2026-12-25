@@ -15,8 +15,11 @@ const CSS = `#menu.scene{background:none!important}#menu.scene h1,#menu.scene #b
 #menu.scene.duo:not(.more) #chal,#menu.scene.duo.more #again{display:none}#menu.scene.duo.more #arow{display:flex;opacity:1;visibility:visible;animation:none}
 #menu.scene #cnt span{color:#fff2c8;padding:4px 8px;background:#3a2314}
 @media (min-aspect-ratio:11/10){#menu.scene{gap:8px!important;padding-left:78vw!important;padding-top:66px!important}#menu.scene .st{width:clamp(40px,min(7.4vw,16vh),90px);height:auto}
-#menu.scene .endsign{max-width:47vw;box-sizing:border-box;padding:10px 20px 8px;font-size:clamp(22px,min(4.4vw,9.5vh),56px)}#menu.scene .endsign small{font-size:clamp(14px,min(2.6vw,5.7vh),34px)}#menu.scene.more .stars{display:none}
-#menu.scene #arow{flex-direction:column;gap:8px}#menu.scene #chal,#menu.scene #more,#menu.scene.more .btn{min-height:62px;font-size:24px}}`;
+#menu.scene .endsign{max-width:47vw;box-sizing:border-box;padding:10px 20px 8px;font-size:clamp(22px,min(4.4vw,9.5vh),56px)}#menu.scene .endsign small{font-size:clamp(14px,min(2.6vw,5.7vh),34px)}#menu.scene.more .stars,#menu.scene.more .endsign small{display:none}
+#menu.scene #arow{flex-direction:column;gap:8px}#menu.scene #chal,#menu.scene #more,#menu.scene.more .btn,#menu.scene.more #cam,#menu.scene.more #cnt .btn,#menu.scene.more #rival{min-height:62px;font-size:24px}#menu.scene.more #cnt{gap:13px}#menu.scene.more #cnt .btn{min-width:60px;padding:8px}}
+@media (min-aspect-ratio:11/10) and (min-height:350px){#menu.scene,#menu.scene #arow{gap:13px!important}}
+@media (min-aspect-ratio:11/10) and (min-height:380px){#menu.scene:not(.duo.more){padding-top:80px!important}}
+@media (min-aspect-ratio:11/10){#menu.scene.duo.more .endsign{font-size:clamp(20px,7.6vh,46px)}#menu.scene.duo.more,#menu.scene.duo.more #arow{gap:9px!important}#menu.scene.duo.more .btn,#menu.scene.duo.more #cam,#menu.scene.duo.more #cnt .btn,#menu.scene.duo.more #rival,#menu.scene.duo.more #chal{min-height:57px;padding-top:6px;padding-bottom:6px}}`;
 
 // the players: the four kids of Saltwater Slam (volley/models), one per lane, their green kit in the lane's colour. They come in while the round is played; until then, and if they never do, the stands' folk take the podium.
 const KID = [['boy', 0.62, [0, 0, 0, 0.5263, 0.1428]], ['girl', 0.62, [0, 0, 0, 0.5263, 0.2322]], ['ginger', 0.687, [0, 0, 0, 0.5263, 0.1213]], ['blonde', 0.66, [0, 0, 0, 0.5263, 0.1879]]];   // how high the mouth sits; then x, y, z, scale to stand 1 high at 0, and the front of the face

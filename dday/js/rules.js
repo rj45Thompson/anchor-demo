@@ -287,14 +287,24 @@ function flak(b, dt, ev) {
   }
 }
 
-// a round flew from a to c this frame: does it strike a fighter that is still flying?
-export function strike(b, a, c) {
+// how many times his real size a fighter d metres off is drawn, on a PC or a small screen; strike() uses the same number, so what is drawn is what is hit.
+// PC: real size inside 250 m, d / 250 up to twice at 500 m (that keeps him the same width on the screen all the way in: he never shrinks or jumps), and a least width far out
+export const SPAN = 10.5;
+export function drawnSize(d, small) {
+  const least = d * (small ? 0.046 : 0.015) * (1.6 - 0.2 * Math.min(1, Math.max(0, (d - 300) / 1000))) / SPAN;
+  return small ? Math.min(11.2, Math.max(1, least) * 1.25) : Math.min(11.2, Math.max(1, Math.min(2, d / 250), least));
+}
+// how near a round must pass: 0.8 of the drawn half span (the last of the wing tip forgives), and never less than ENEMY.radius
+export const hitRadius = (size) => Math.max(ENEMY.radius, 0.8 * SPAN / 2 * size);
+
+// a round flew from a to c this frame: does it strike a fighter that is still flying? size(d) is how big he is drawn
+export function strike(b, a, c, size = () => 1) {
   const s = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], ss = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
   for (const e of b.enemies) {
     if (e.state === 'down') continue;
     const w = [e.p[0] - a[0], e.p[1] - a[1], e.p[2] - a[2]];
     const k = ss ? clamp((w[0] * s[0] + w[1] * s[1] + w[2] * s[2]) / ss, 0, 1) : 0;
-    if (Math.hypot(w[0] - s[0] * k, w[1] - s[1] * k, w[2] - s[2] * k) > ENEMY.radius) continue;
+    if (Math.hypot(w[0] - s[0] * k, w[1] - s[1] * k, w[2] - s[2] * k) > hitRadius(size(Math.hypot(...e.p)))) continue;
     b.hits++;
     if (--e.hp <= 0) { e.state = 'down'; e.fallT = 0; b.kills++; b.downed.push(e.kind); return {id: e.id, kill: true, kind: e.kind, p: [...e.p]}; }
     return {id: e.id, kill: false, kind: e.kind, p: [...e.p]};

@@ -1,6 +1,6 @@
 import {journey, GROUND} from './js/journey.js';
 import {newMini, leverMove, stepMini, workJam, dirFrom, PATH, CLUTCH} from './js/jam.js';
-import {clearJam} from './js/rules.js';
+import {drawnSize, SPAN, clearJam} from './js/rules.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
 import {stageOf, BURST, ENG_AT, restartEngine, newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
@@ -110,6 +110,20 @@ let e0 = B.enemies[0]; e0.p = [0, 0, -500];
 for (const o of B.enemies.slice(1)) o.p = [9000, 9000, 9000];
 check(strike(B, [0, 40, -490], [0, 40, -510]) === null, 'a round that passes wide is a miss');
 check(strike(B, [0, 0, -450], [0, 0, -550])?.id === e0.id, 'a round that crosses him in one frame is a hit');
+{ // the bug hunter's case: rounds went through the drawn wing with no hit, because the hit zone stayed 8 m while a phone draws far fighters many times their size. Drawn and hit are one size now
+  for (const small of [false, true]) {
+    const size = (d) => drawnSize(d, small), who = small ? 'phone' : 'PC', bad = [];
+    for (const d of [200, 400, 720, 1000, 1500, 1900]) {
+      const half = SPAN / 2 * size(d), T = newBattle(); T.t = WAVES[0].t - 0.001; stepBattle(T, 0.01); T.enemies.length = 1; const e = T.enemies[0], at = (x) => { e.p = [0, 0, -d]; return strike(T, [x, 0, -d + 50], [x, 0, -d - 50], size) !== null; };
+      if (!at(0.78 * half) || at(Math.max(8, half) + 0.1)) bad.push(d);
+    }
+    check(!bad.length, `${who}: a round through the drawn wing hits, one clear of it misses, at 200 to 1900 m (wrong at: ${bad.join(', ') || 'none'})`);
+    let was = 0, narrower = 0, jump = 0;
+    for (let d = 1900; d >= 100; d--) { const w = size(d) / d; if (was && w < was * 0.9999) narrower++; if (was) jump = Math.max(jump, w / was); was = w; }
+    check(!narrower && jump < 1.012, `${who}: closing from 1900 m he never shrinks or jumps on the screen (${narrower} steps narrower, largest step ${((jump - 1) * 100).toFixed(2)} %)`);
+  }
+  check(drawnSize(250, false) === 1 && drawnSize(500, false) === 2, 'PC: real size at 250 m, twice at 500 m');
+}
 let r = null;
 check(e0.hp0 < ENEMY.hp.bf109 && e0.hp0 - 1 === e0.hp, 'the first attack takes fewer hits to bring down');
 for (let i = e0.hp; i > 0; i--) r = strike(B, [0, 0, -450], [0, 0, -550]);
