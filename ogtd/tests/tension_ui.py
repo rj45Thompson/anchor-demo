@@ -27,8 +27,8 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         pg.screenshot(path=OUT+f'ogtd_twist_{tag}.png')
         # the price is on the button BEFORE the tap (two lines, red), from wave 3
         pg.evaluate("(()=>{__ogtd.closeModal();const g=__ogtd.g;g.choice=null;g.creeps.length=0;g.live={};g.wave=4;g.phase='break';g.timer=20;})()");pg.wait_for_timeout(600)
-        bt=pg.evaluate("(()=>{const b=document.getElementById('bCall');const p=b.querySelector('.price');return {lines:b.innerText.split('\\n').filter(x=>x.trim()).length,text:b.innerText.replace(/\\n/g,' | '),color:p&&getComputedStyle(p).color,h:b.getBoundingClientRect().height,w:b.getBoundingClientRect().width}})()")
-        ok(f'{tag}: the button shows two lines with the red price before the tap: {bt["text"]!r}',bt['lines']==2 and 'enemies +50 %' in bt['text'] and bt['color'] and bt['color'].startswith('rgb(255') and bt['h']>=43.5 and bt['w']>=43.5,bt)
+        bt=pg.evaluate("(()=>{const b=document.getElementById('bCall');const p=b.querySelector('.price');return {coin:!!(b.querySelector('i.coin')&&b.querySelector('i.coin').style.backgroundImage),lines:b.innerText.split('\\n').filter(x=>x.trim()).length,text:b.innerText.replace(/\\n/g,' | '),color:p&&getComputedStyle(p).color,h:b.getBoundingClientRect().height,w:b.getBoundingClientRect().width}})()")
+        ok(f'{tag}: the button shows two lines with the red price before the tap: {bt["text"]!r}',bt['lines']==2 and 'enemies +50 %' in bt['text'] and 'SEND NOW' in bt['text'].upper() and bt['coin'] and bt['color'] and bt['color'].startswith('rgb(255') and bt['h']>=43.5 and bt['w']>=43.5,bt)
         pg.screenshot(path=OUT+f'ogtd_button_{tag}.png')
         # a plate never shares the screen with a toast, and goes within 2.5 s
         pg.evaluate("(()=>{const g=__ogtd.g;g.wave=3;g.phase='break';g.timer=0.2;})()");both=0;shown=None;gone=None

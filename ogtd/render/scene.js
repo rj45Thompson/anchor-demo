@@ -777,6 +777,16 @@ export class View {
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 8000);
   }
 
+  // The coin picture (the monster sheet's own coin cell) on every <i class="coin"> inside el: a small coin for buttons and plates.
+  styleCoins(el) {
+    const m = this.mon, cell = m && m.meta && m.meta.cells && m.meta.cells.coin; if (!cell || !m.img) return;
+    const k = m.meta.cols;
+    for (const i of el.querySelectorAll('i.coin')) {
+      i.style.backgroundImage = `url(${m.url('monsters.webp')})`; i.style.backgroundSize = `${k * 100}% ${k * 100}%`;
+      i.style.backgroundPosition = `${cell[0] / (k - 1) * 100}% ${cell[1] / (k - 1) * 100}%`;
+    }
+  }
+
   // A little monster picture at the left of a wave plate (a boss, or the monster that is the wave's twist), from the monster sheet.
   addPort(el, id) {
     const gold = id === 'thief'; if (gold) id = 'runner';
@@ -972,6 +982,22 @@ export class View {
     if (ui.overlay) ui.overlay(x, { ring, quad });
     this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot && !!this.firstSpot(g);
     if (!g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot) { const sp = this.firstSpot(g); if (sp) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 320); x.globalAlpha = 0.45 + 0.4 * p; ring(sp[0], sp[1], 62 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(sp[0], sp[1], 40, '#ffd34d', '#ffd34d44', 2); x.globalAlpha = 1; } }
+    // the gold thief: a gold ring on the ground under him and a glinting trail behind him, so he is seen at once
+    this.trails = this.trails || new Map(); const nowT = performance.now(), liveIds = new Set();
+    for (const c of g.creeps) {
+      if (c.type !== 'thief' || c.dead || c.gone) continue;
+      liveIds.add(c.id); let tr = this.trails.get(c.id); if (!tr) this.trails.set(c.id, tr = []);
+      const last = tr[tr.length - 1]; if (!last || (last.x - c.x) ** 2 + (last.y - c.y) ** 2 > 40 * 40) tr.push({ x: c.x, y: c.y, t: nowT }); if (tr.length > 12) tr.shift();
+      const pulse = 0.5 + 0.5 * Math.sin(nowT / 140);
+      x.globalAlpha = 0.9; ring(c.x, c.y, 40 + pulse * 6, '#ffd34d', '#ffd34d44', 3);
+      for (const p of tr) {                            // glints: little four-point stars that fade over 0.9 s
+        const age = (nowT - p.t) / 900; if (age >= 1) continue;
+        const [sx, sy] = this.screen(p.x, p.y, 0.35), r = 7 * (1 - age * 0.6);
+        x.globalAlpha = 1 - age; x.fillStyle = '#ffe27a'; x.beginPath(); x.moveTo(sx, sy - r); x.lineTo(sx + r * 0.3, sy - r * 0.3); x.lineTo(sx + r, sy); x.lineTo(sx + r * 0.3, sy + r * 0.3); x.lineTo(sx, sy + r); x.lineTo(sx - r * 0.3, sy + r * 0.3); x.lineTo(sx - r, sy); x.lineTo(sx - r * 0.3, sy - r * 0.3); x.closePath(); x.fill();
+      }
+      x.globalAlpha = 1;
+    }
+    for (const id of [...this.trails.keys()]) if (!liveIds.has(id)) this.trails.delete(id);
     const hs = this.hintSpot;
     if (hs) {
       if (performance.now() > hs.until || g.towers.some((t) => Math.abs(t.x - hs.x) < 80 && Math.abs(t.y - hs.y) < 80)) this.hintSpot = null;

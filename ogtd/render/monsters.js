@@ -12,7 +12,7 @@ export const LOOK = {
   burrower: { h: 1.0, bob: 0.06, sq: 0.10, hop: 0.26 },
   warden:   { h: 1.2, bob: 0.04, sq: 0.06, hop: 0.40 },
   mini:     { h: 0.6, bob: 0.10, sq: 0.18, hop: 0.18 },
-  thief:    { h: 0.62, bob: 0.12, sq: 0.16, hop: 0.10 },       // the gold thief: the Zippit picture, small and golden
+  thief:    { h: 0.8, bob: 0.12, sq: 0.16, hop: 0.10 },       // the gold thief: the Zippit picture, small and golden
   bossBrute:   { h: 2.5, bob: 0.03, sq: 0.04, hop: 0.6 },
   bossQueen:   { h: 2.5, bob: 0.03, sq: 0.05, hop: 0.55 },
   bossWyrm:    { h: 2.4, bob: 0.0,  sq: 0.06, hop: 0.3, air: 1.1 },

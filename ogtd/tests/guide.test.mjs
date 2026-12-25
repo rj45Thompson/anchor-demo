@@ -259,9 +259,10 @@ test('GD-20 breaks: the first is at most 25 s, the one before wave 2 at most 25 
   const b = []; for (let n = 2; n <= 24; n++) b.push(S.breakBefore(g, n));
   assert.ok(b[0] <= 25, 'before wave 2'); assert.ok(Math.max(...b.slice(1)) <= 40, `longest later break ${Math.max(...b)}`);
 });
-test('GD-21 the Send button says its price before the tap: two lines, the gold and (from wave 3) enemies +N % in red', () => {
-  const plain = callButtonHtml(28, 0), priced = callButtonHtml(28, 0.5);
-  assert.ok(plain.includes('+28 gold') && !plain.includes('enemies')); assert.ok(priced.includes('+28 gold') && priced.includes('enemies +50 %') && priced.includes('class="price"'));
+test('GD-21 the Send button says what it does and its price before the tap: "SEND NOW" with a coin and the gold, and (from wave 3) enemies +N % in red', () => {
+  const plain = callButtonHtml(28, 0), priced = callButtonHtml(42, 0.5);
+  assert.ok(/Send now/.test(plain) && plain.includes('class="coin"') && plain.includes('+28') && !plain.includes('enemies'));
+  assert.ok(/Send now/.test(priced) && priced.includes('class="coin"') && priced.includes('+42') && priced.includes('enemies +50 %') && priced.includes('class="price"'));
   assert.equal(callButtonHtml(0, 0.5), 'Send'); assert.equal((priced.match(/<(b|span)\b/g) || []).length, 2, 'two lines');
   const g = guide({ waves: 24 }); g.wave = 1; assert.equal(S.callPenalty(g), 0); g.wave = 2; assert.equal(S.callPenalty(g), TUNE.callHp);
 });

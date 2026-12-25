@@ -299,7 +299,7 @@ function hud() {
   $('#bPerk').hidden = !g.choice; $('#bar').classList.toggle('three', !!g.choice);
   $('#bSpeed').classList.toggle('hurry', hurrying);
   $('#bCall').hidden = g.phase !== 'break';
-  $('#bCall').innerHTML = callButtonHtml(bonus, S.callPenalty(g));
+  $('#bCall').innerHTML = callButtonHtml(bonus, S.callPenalty(g)); view.styleCoins($('#bCall'));
   $('#bCall').classList.toggle('pays', bonus > 0);
   if (boss) {                                    // a boss on the road: its name and health take the top panel
     const nm = (BOSSES.find((b) => b.id === boss.type) || {}).name || 'Boss';
