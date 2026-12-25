@@ -38,6 +38,8 @@ async function soundInit() {
     for (const [n, e] of Object.entries(j.events)) snd.bank[n] = { gain: e.gain || 1, bufs: (await Promise.all(e.files.map(async (f) => { try { return await snd.ctx.decodeAudioData(await (await fetch(new URL('sfx/' + f, import.meta.url))).arrayBuffer()); } catch { return null; } }))).filter(Boolean) };
   } catch (e) { snd.ctx = null; }
 }
+let paused = false;   // 12-25: a hidden tab or a locked phone really pauses the match (the computers stop too) and suspends the sound; coming back resumes both
+document.addEventListener('visibilitychange', () => { paused = document.hidden; try { if (snd.ctx) { if (paused) snd.ctx.suspend(); else snd.ctx.resume(); } } catch (e) { /* no context yet */ } });
 const muted = () => { try { return localStorage.getItem("au.muted") === "1" || localStorage.getItem("muted") === "1"; } catch { return false; } };   // the speaker button (arcade/mutebtn.js) and the other games share this setting
 function play(n, vol = 1) {
   if (muted()) return;
@@ -265,7 +267,7 @@ function toCover() { mode = 'cover'; S = null; over = false; $('over').hidden = 
 // ---------------------------------------------------------------- loop
 function frame(now) {
   requestAnimationFrame(frame); const raw = now - last, dt = Math.min(0.05, raw / 1000); last = now;
-  if (S && !over) { if (mode === 'camera' && hub) camRead(now); const inp = buildInputs(dt); step(S, inp, dt * (slow > 0 ? 0.3 + 0.7 * (1 - slow / 0.5) : 1)); events(); hud(); if (isOver(S) || S.done) finish(); }
+  if (S && !over && !paused) { if (mode === 'camera' && hub) camRead(now); const inp = buildInputs(dt); step(S, inp, dt * (slow > 0 ? 0.3 + 0.7 * (1 - slow / 0.5) : 1)); events(); hud(); if (isOver(S) || S.done) finish(); }
   if (S) syncScene(now / 1000); if (flash > 0) flash = Math.max(0, flash - dt * 3); if (slow > 0) slow = Math.max(0, slow - dt);
   if (renderer) { L.sk = shake(shakeAmt, 1.4); shakeAmt = damp(shakeAmt, 0, 7, dt); L.update(now / 1000, dt, S); L.render(dt); L.tick(raw); }
 }
