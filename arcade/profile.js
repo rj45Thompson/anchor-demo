@@ -7,10 +7,15 @@
 // It is kept in the save as picks.avatar (an index into ROSTER) and name; the top bar's chip and the menu open the card again.
 //   keys on the card: arrows move, Enter / Space picks and enters, Esc closes (once a profile exists). A gamepad: stick moves, A enters.
 import {ROSTER} from '../void-titan/sim.js';
+import {CHARS, CHAR0, isChar, charOf, charImg} from './chars.js';
 const hasSecret = () => { try { return JSON.parse(localStorage.getItem('anchor-arcade-unlocks-v1') || '{}').secretPrize === true; } catch (e) { return false; } };   // same key as claw.js UNLOCKS_KEY (not imported: profile.js stays light)
 
-export const AVATARS = ROSTER.map((r, i) => (r.stick ? -1 : i)).filter((i) => i >= 0);   // the Meshy heroes, not the drawn stick figures
-export const avatarImg = (ch) => new URL('./avatars/' + ROSTER[ch].n.toLowerCase() + '.webp', import.meta.url).href;
+export const CUTE = CHARS.map((r, i) => (r.group === 'CUTE' ? CHAR0 + i : -1)).filter((i) => i >= 0);
+const HEROES = ROSTER.map((r, i) => (r.stick ? -1 : i)).filter((i) => i >= 0);
+const GROUPS = [...['CUTE', 'KIDS', 'SILLY'].map((g) => [g, CHARS.map((r, i) => (r.group === g ? CHAR0 + i : -1)).filter((i) => i >= 0)]), ['HEROES', HEROES]].filter(([, l]) => l.length);
+export const AVATARS = GROUPS.flatMap(([, l]) => l);   // the Meshy heroes, not the drawn stick figures
+const rowOf = (ch) => charOf(ch) || ROSTER[ch];
+export const avatarImg = (ch) => isChar(ch) ? charImg(ch) : new URL('./avatars/' + ROSTER[ch].n.toLowerCase() + '.webp', import.meta.url).href;
 export const isAvatar = (c) => Number.isInteger(c) && AVATARS.includes(c);
 export const cleanName = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 14);
 const ROLE = {DPS: 'Damage', TANK: 'Tank', SUP: 'Support', HEAL: 'Healer'};
@@ -25,19 +30,21 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
   }
   let pick = isAvatar(save.data.picks.avatar) ? save.data.picks.avatar : isAvatar(first) ? first : AVATARS[0];
   const tiles = new Map();
-  for (const ch of AVATARS) {
-    const r = ROSTER[ch], b = document.createElement('button');
+  for (const [group, list] of GROUPS) {
+    const hd = document.createElement('div'); hd.className = 'pfhead'; hd.textContent = group; hd.setAttribute('role', 'presentation'); grid.appendChild(hd);
+  for (const ch of list) {
+    const r = rowOf(ch), b = document.createElement('button');
     b.type = 'button'; b.className = 'pftile'; b.dataset.ch = ch; b.setAttribute('role', 'option'); b.style.setProperty('--c', r.col);
     b.setAttribute('aria-label', r.n); b.title = r.n;
     const img = document.createElement('img'); img.src = avatarImg(ch); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.draggable = false;
     const nm = document.createElement('span'); nm.textContent = r.n;
     b.append(img, nm); b.onclick = () => { if (pick === ch) done(); else choose(ch, true); };
     grid.appendChild(b); tiles.set(ch, b);
-  }
+  } }
   function paint() {
-    const r = ROSTER[pick];
+    const r = rowOf(pick);
     for (const [ch, b] of tiles) b.setAttribute('aria-selected', String(ch === pick));
-    $('#pfPic').src = avatarImg(pick); $('#pfPic').alt = r.n; $('#pfHero').textContent = r.n; $('#pfRole').textContent = (r.ic ? r.ic + ' ' : '') + (ROLE[r.role] || r.role);
+    $('#pfPic').src = avatarImg(pick); $('#pfPic').alt = r.n; $('#pfHero').textContent = r.n; $('#pfRole').textContent = isChar(pick) ? r.group.toLowerCase() : (r.ic ? r.ic + ' ' : '') + (ROLE[r.role] || r.role);
     box.style.setProperty('--c', r.col);
     chip();
   }
@@ -92,8 +99,13 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
   name.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done(); } else if (e.key === 'Escape') { e.preventDefault(); close(false); } });
   // arrows move across the grid as it is laid out (the column count is read from the page, so a phone's 4 and a desktop's 5 both work)
   function step(dx, dy) {
-    const list = [...tiles.keys()], i = list.indexOf(pick), cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length);
-    let j = i + dx + dy * cols; if (j < 0 || j >= list.length) j = Math.max(0, Math.min(list.length - 1, j)); if (j !== i) choose(list[j], true);
+    const list = [...tiles.keys()], i = list.indexOf(pick);
+    let j = i + dx;
+    if (dy) {   // up and down over the groups' headings: the nearest tile of the next line, as it is laid out
+      const at = (ch) => { const e = tiles.get(ch); return [e.offsetLeft, e.offsetTop]; }, [x0, y0] = at(pick), ys = list.map((ch) => at(ch)[1]).filter((y) => (y - y0) * dy > 4), y1 = ys.length ? (dy > 0 ? Math.min(...ys) : Math.max(...ys)) : null;
+      if (y1 !== null) j = list.map((ch, k) => [k, at(ch)]).filter(([, p]) => p[1] === y1).sort((a, b) => Math.abs(a[1][0] - x0) - Math.abs(b[1][0] - x0))[0][0];
+    }
+    j = Math.max(0, Math.min(list.length - 1, j)); if (j !== i) choose(list[j], true);
   }
   addEventListener('keydown', (e) => {
     if (!isOpen()) return;

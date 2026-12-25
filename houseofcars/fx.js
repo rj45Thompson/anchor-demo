@@ -252,7 +252,7 @@ export function makeInset(renderer, w, h) {
 }
 export function makePost(renderer, scene, camera, o) {
   const post = new THREE.PostProcessing(renderer);
-  const scenePass = pass(scene, camera, { samples: 4 });
+  const scenePass = pass(scene, camera, { samples: o.lowTier ? 1 : 4 });   // 12-24 the low tier: 1x, no bloom (app.js LOW_TIER)
   const raw = scenePass.getTextureNode('output');
   // UC-40 o.godRays { sun: weather.js sunTracker, quality }: weather.js godRays (LSPP's light scattering) added to the scene's colour
   // before the bloom, as test/weather_view.html draws it; without it the chain is the one below, unchanged (the lot's)
@@ -262,7 +262,7 @@ export function makePost(renderer, scene, camera, o) {
   const b = bloom(min(col, vec4(o.bloomCap ?? 6, o.bloomCap ?? 6, o.bloomCap ?? 6, 1)), o.bloomStrength, o.bloomRadius, o.bloomThreshold);
   const d = length(uv().sub(0.5));
   const vig = oneMinus(smoothstep(0.35, 0.85, d).mul(o.vignette));
-  const lit = col.rgb.add(b.rgb), grey = luminance(lit);
+  const lit = o.lowTier ? col.rgb : col.rgb.add(b.rgb), grey = luminance(lit);
   post.outputNode = vec4(mix(vec3(grey, grey, grey), lit, o.saturation ?? 1).mul(vig), 1);
   return { post, scenePass, bloomNode: b, rays: o.godRays ? col : null, render: () => post.render() };
 }

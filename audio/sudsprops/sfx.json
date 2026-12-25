@@ -131,6 +131,15 @@
    "gain": 0.6,
    "pitch": 0.03,
    "max": 2
+  },
+  "cash_no": {
+   "files": [
+    "cash_no-1.mp3",
+    "cash_no-2.mp3"
+   ],
+   "gain": 0.5,
+   "pitch": 0.03,
+   "max": 2
   }
  },
  "trimDb": 0

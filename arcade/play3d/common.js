@@ -45,7 +45,11 @@ export function stick() {
   const K = {KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0]};
   addEventListener('keydown', (e) => { if (K[e.code]) { keys[e.code] = 1; e.preventDefault(); } });
   addEventListener('keyup', (e) => { delete keys[e.code]; });
-  addEventListener('blur', () => { for (const k in keys) delete keys[k]; off(); });
+  const letGo = () => { for (const k in keys) delete keys[k]; if (el) off(); };
+  addEventListener('blur', letGo);
+  // an app switch, a call or a lock screen can swallow the finger's lift: the stick must not stay pushed. A lift only the window sees counts too (off() knows its finger)
+  addEventListener('pagehide', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+  if (el) for (const k of ['pointerup', 'pointercancel']) addEventListener(k, off, true);
   return () => { let x = v.x, y = v.y; for (const k in keys) { x += K[k][0]; y += K[k][1]; } return {x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y))}; };
 }
 // a big button: fires on press (not release), so a second thumb works while the first holds the stick

@@ -19,7 +19,7 @@ import {createHoops} from './hoopsgame.js';
 import {CAMERA, PARTY, PLACED, MACHINES, BOSS_ID, FEATURED_ID, START, ROOM, DOOR, DOORS, SPOTS, BOARD} from './places.js';
 import {guestName} from './guest.js';
 import {INTRO} from './school.js';
-import {createProfile, AVATARS} from './profile.js';
+import {createProfile, AVATARS, CUTE} from './profile.js';
 import {createGreeter} from './greeter.js';
 import {CABINETS} from './room.js';
 import {MACHINES3D} from './play3d/list.js';
@@ -79,7 +79,7 @@ function start() {
   let wentOnline = false;
   // a new profile starts on the Boss Ripper hero you play, else on a random avatar (a lobby of first-timers is not a crowd of one hero)
   const bossPick = save.data.picks.hero, seenGuest = (() => { try { return JSON.parse(sessionStorage.getItem('arcade.guest')); } catch (e) { return null; } })(),   // the guest hero stays the same from room to room of one visit
-    firstLook = seenGuest && AVATARS.includes(seenGuest.a) ? seenGuest.a : Number.isInteger(bossPick) && ROSTER[bossPick] && !ROSTER[bossPick].stick ? bossPick : AVATARS[Math.floor(Math.random() * AVATARS.length)];
+    firstLook = seenGuest && AVATARS.includes(seenGuest.a) ? seenGuest.a : Number.isInteger(bossPick) && ROSTER[bossPick] && !ROSTER[bossPick].stick ? bossPick : CUTE[Math.floor(Math.random() * CUTE.length)];   // a new visitor is a cute one (RJ 12-24)
   const profile = createProfile({save, lobby, sfx, first: firstLook,
     onShot(on) { document.body.classList.toggle('pf', on); lobby.setShot(on ? shotFor() : {to: 0}); },
     onClose() { boardText(); prompt(); if (!wentOnline) online(); }});

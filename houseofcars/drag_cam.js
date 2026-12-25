@@ -97,6 +97,9 @@ export function framing(dir, car, ctx) {
       // 12-24 upright: close and low behind the visitor's car, a little toward the middle of the strip, looking down it past the car at the tree, the other car at the far side (the car was a fifth of the
       // width, the middle of the picture black road). The two lanes are 12 m apart: the car fills about 40 % of the width and the other car stands at the edge
       eye = eye.map((v, i) => lerp(v, [c[0] - L / 2 - 650, ctx.laneY * 0.72, 88][i], u)); look = look.map((v, i) => lerp(v, [c[0] + 520, ctx.laneY * 0.5, 62][i], u)); lens = lerp(lens, 32, u); fill = lerp(fill, 0.45, u);
+      // 12-24 the burnout (lobby: "upright's best picture"): from the green the camera drops low and close behind the rear tyres, the car most of the width, the smoke round it (ctx.burn: 0 at the green, 1 half a second on)
+      const b = ease(ctx.burn || 0);
+      if (b > 0) { const eb = [c[0] - L / 2 - 440, ctx.laneY, 55], lb = [c[0] + 260, ctx.laneY, 44]; eye = eye.map((v, i) => lerp(v, eb[i], b)); look = look.map((v, i) => lerp(v, lb[i], b)); lens = lerp(lens, 39, b); fill = lerp(fill, 0.7, b); }
     }
     if (other && w > 0) {                                  // 12-22 two cars on a landscape screen (it used to look straight down the centre line, past both:
       const sg = Math.sign(ctx.laneY) || 1;                // the visitor's car stood outside the frame): low, behind and a little outside its lane,
@@ -143,7 +146,8 @@ export function framing(dir, car, ctx) {
   // compose (UC-35.6): the camera pitched down so what it looks at sits RISE of the half-height above the frame's centre, clear of
   // the dials along the bottom, the lens opened until the whole car is inside the frame. Raced (UC-38.3), the other car's box is held
   // too: turned toward it about the vertical (the visitor's car keeps its height in the frame) and the lens opened for both
-  const aspect = ctx.aspect || 16 / 9, rise = lerp(riseFor(aspect), RACE.rise, w) + (upright && ctx.other && (id === 'stage' || id === 'launch') ? 0.2 : 0);   // upright the horizon at a third from the top: the camera looks further down
+  const aspect = ctx.aspect || 16 / 9, rise = lerp(riseFor(aspect), RACE.rise, w) + (upright && ctx.other && (id === 'stage' || id === 'launch') ? 0.2 - 0.46 * ease(ctx.burn || 0) : 0);   // the burnout: the car lower in the picture, the smoke has the top and the road under it is not empty
+     // upright the horizon at a third from the top: the camera looks further down
   // the other car as framed: slid from the visitor's car to the other one by w, so the box held moves continuously from one frame to
   // the next through the ramp (w 0: the visitor's own box, nothing added)
   const pair = w > 0 ? { c: c.map((v, k) => lerp(v, other.c[k], w)), len: other.len, halfWidth: other.halfWidth, height: other.height } : null;

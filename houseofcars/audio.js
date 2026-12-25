@@ -172,6 +172,22 @@ export async function loadSfx(A) {
   await Promise.all(SFX.map(async (n) => { const r = await fetch('data/sfx/' + n + '.wav'); if (!r.ok) throw new Error('data/sfx/' + n + '.wav: ' + r.status); got[n] = await A.ctx.decodeAudioData(await r.arrayBuffer()); }));
   A.sfx = got;
 }
+// 12-24 (the audio session, audio/dragrace/sfx.json): recorded takes for the launch (a rev-up, three takes) and a perfect shift (a damped metal ting, two takes), read from the bank's own folder.
+// playTake picks one of an event's files at random with a little random detune; a take that is not in (yet, or the folder is missing) is silent, and the synth sound the page had stands
+export async function loadTakes(A, base) {
+  if (!A.ctx || A.takes) return;
+  const j = await (await fetch(base + 'sfx.json')).json(), got = {};
+  await Promise.all(Object.entries(j.events || {}).map(async ([ev, d]) => {
+    const bufs = await Promise.all(d.files.map(async (f) => { try { const r = await fetch(base + f); return r.ok ? await A.ctx.decodeAudioData(await r.arrayBuffer()) : null; } catch (e) { return null; } }));
+    got[ev] = { bufs: bufs.filter(Boolean), gain: d.gain ?? 0.5, pitch: d.pitch ?? 0 };
+  }));
+  A.takes = got;
+}
+export function playTake(A, ev) {   // true when a take played
+  const t = A.takes && A.takes[ev]; if (!A.ctx || !A.nodes || !t || !t.bufs.length) return false;
+  const s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = t.bufs[Math.floor(Math.random() * t.bufs.length)];
+  s.playbackRate.value = 1 + (Math.random() * 2 - 1) * (t.pitch || 0); g.gain.value = t.gain; s.connect(g).connect(A.nodes.master); s.start(); return true;
+}
 export function sfx(A, name, gain = 0.8, rate = 1) {
   if (!A.ctx || !A.nodes || !A.sfx) return;
   const b = A.sfx[name]; if (!b) throw new Error('audio.js: no recorded sound called ' + name);

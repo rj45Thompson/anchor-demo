@@ -12,8 +12,9 @@
   // 12-23: the strip's own models are asked for now, with the page's scripts, not after the strip is built (app.js asks for the same URLs later and gets these)
   // the module graph's later levels (three.webgpu.js imports three.core.js and the rest only once it has arrived) fetched at the start too
   if (/[?&]clean\b/.test(location.search)) document.documentElement.classList.add('clean');   // ?clean: nothing but the strip (filming): see the rules under html.clean
-  var NIGHT_DEFAULT = false;   // true: the strip opens after dark unless the address says ?day (night.js reads the class)
-  var night = /[?&]night\b/.test(location.search) || (NIGHT_DEFAULT && !/[?&]day\b/.test(location.search)); if (night) document.documentElement.classList.add('nightlook');
+  var NIGHT_DEFAULT = true;   // true: the strip opens after dark unless the address says ?day (night.js reads the class)
+  var look = ''; try { look = localStorage.getItem('hoc.look') || ''; } catch (e) { }   // the visitor's choice in the menu (Look: night / day) outlasts the default
+  var night = /[?&]night\b/.test(location.search) || (!/[?&]day\b/.test(location.search) && /[?&]drag=only\b/.test(location.search) && (look === 'night' || (NIGHT_DEFAULT && look !== 'day'))); if (night) document.documentElement.classList.add('nightlook');
   // the loading screen shows the finished picture: the staged strip (no HUD) with the car you drive, in the shape of your screen; one small file, asked for FIRST and with high priority
   // (behind 4 MB of preloads it came after 7 s), and painted on the page itself so the very first paint has it
   if (night) { var car = (location.search.match(/[?&]car=([a-z_]+)/) || [])[1]; try { car = car || (JSON.parse(localStorage.getItem('dragrace.garage.v1') || 'null') || {}).car; } catch (e) { }
@@ -22,9 +23,10 @@
     var show = function (u) { root.style.setProperty('--still', 'url(' + u + ')'); root.style.background = '#04050c url(' + u + ') center/cover no-repeat'; };
     im.fetchPriority = 'high'; im.onload = function () { show(still); }; im.src = still; show('data:image/webp;base64,' + tiny); root.classList.add('hasstill'); }
   var T = 'https://cdn.jsdelivr.net/npm/three@0.175.0/';
-  try {   // a browser that resolves a modulepreload's bare 'three' before the importmap below throws here (seen in an older Chromium): the preloads are an extra, the loading number after them must still run
-  ['build/three.webgpu.js', 'build/three.core.js', 'build/three.tsl.js', 'examples/jsm/loaders/GLTFLoader.js', 'examples/jsm/utils/BufferGeometryUtils.js', 'examples/jsm/objects/SkyMesh.js', 'examples/jsm/tsl/display/BloomNode.js', 'examples/jsm/libs/meshopt_decoder.module.js'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = T + f; document.head.appendChild(l); });
-  ['car-muscle', 'car-hotrod', 'christmas-tree-start-lights', 'finish-gantry', 'track-light-pole', 'roadside-tree-a', 'roadside-tree-b'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '../dragrace/models/' + f + '.glb'; document.head.appendChild(l); });
+  try {
+  // 12-24 the models share the pipe with three.js (the critical path): at 9 Mbit/s the page's 4 MB take 3.6 s all together and three.js came last of the first dozen (2.7 s). So: the two cars and the start tree at the
+  // normal priority; the gantry and the poles (late pieces) at LOW; the roadside trees only by day (at night they are not planted: 0.9 MB less)
+  [['car-muscle', 0], ['car-hotrod', 0], ['christmas-tree-start-lights', 0], ['finish-gantry', 1], ['track-light-pole', 1], ['roadside-tree-a', 2], ['roadside-tree-b', 2]].forEach(function (a) { if (a[1] === 2 && night) return; var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; if (a[1]) l.setAttribute('fetchpriority', 'low'); l.href = '../dragrace/models/' + a[0] + '.glb'; document.head.appendChild(l); });
   } catch (e) { }
   if (night) { var pb = document.createElement('link'); pb.rel = 'preload'; pb.as = 'fetch'; pb.crossOrigin = 'anonymous'; pb.href = 'data/night_probe.bin.gz'; document.head.appendChild(pb); }
   // the loading number (RJ 12-24: "loading the drag strip needs a number"): one percent on the screen, made of the REAL steps, weighted by where the seconds go (measured at CPU x4 after the sims left for the worker: the warm-up of the staged picture is 55-60 % of the wait, dragrace/LOAD_ROUND2.md):
@@ -391,7 +393,7 @@ body.dragover #dkeys,body.dragover #dsay,body.dragover #dpedalk,body.dragover #d
 /* a phone on its side: the times top right beside a shorter shift-light bar, clear of the buttons and of the car's band */
 @media (pointer:coarse) and (orientation:landscape){body.clutchmode #dslider{height:clamp(84px,24vmin,150px)}#dpanel{top:54px;bottom:auto;min-width:150px;max-width:210px;padding:8px 12px}#dcar{margin-bottom:3px}#dleds{width:min(46vw,820px,calc(100vw - 480px))}#dtrac{width:min(46vw,640px,calc(100vw - 480px))}#dtimes div{line-height:1.15}}
 /* upright: the tach above the buttons, the grade below the times */
-@media (orientation:portrait){body.dragmode #hud-speed{bottom:calc(clamp(84px,24vmin,150px) + clamp(46px,11vmin,80px) + 40px)}body.dragmode.clutchmode #hud-speed{bottom:calc(clamp(180px,48vmin,360px) + 30px)}#dgrade{top:34%}#dpanel{top:calc(54px + clamp(14px,3.6vmin,34px) + 10px + clamp(20px,3.2vmin,30px) + 30px);bottom:auto;left:96px;max-width:none;min-width:0}}
+@media (orientation:portrait){body.dragmode #hud-speed{bottom:calc(clamp(84px,24vmin,150px) + clamp(46px,11vmin,80px) + 40px)}body.dragmode.clutchmode #hud-speed{bottom:calc(clamp(180px,48vmin,360px) + 30px)}#dgrade{top:27%}#dpanel{top:calc(54px + clamp(14px,3.6vmin,34px) + 10px + clamp(20px,3.2vmin,30px) + 30px);bottom:auto;left:96px;max-width:none;min-width:0}}
 /* UC-20 the loading screen: a car for sale in its own listing photo (loading.js), and a shooter to play while it loads */
 #lphoto{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s ease}
 #lphoto.on{opacity:.55;animation:drift 18s ease-out both}
@@ -603,8 +605,8 @@ html.dragonly #dhelplot{display:none}html.dragonly #auto{left:16px}html.dragonly
 }
 @media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
   body{--gate:clamp(130px,38vmin,190px)}
-  body.dragmode:has(#dstart[hidden]) #dgrade{top:calc(7px + clamp(8px,2vmin,14px) + 3px)}   /* in the bar's own place: lower it sat on the other car */
-  body.dragmode:has(#dstart[hidden]) #dtrac{width:27vw;height:12px}body.dragmode:has(#dstart[hidden]) #dtrac span{display:none}body.dragmode #dgrade{font-size:13px}   /* short and slim: the other car passes under them */
+  body.dragmode:has(#dstart[hidden]) #dgrade{top:calc(7px + clamp(8px,2vmin,14px) + 4px + 12px + 7px)}   /* 12-24 under the bar (it covered the shift lights in the bar's own place) */
+  body.dragmode:has(#dstart[hidden]) #dtrac{width:27vw;height:12px}body.dragmode:has(#dstart[hidden]) #dtrac span{display:none}body.dragmode #dgrade{font-size:16px}   /* short and slim: the other car passes under them */
   /* the times along the very bottom, under the cluster: at the top they sat on the other car */
   body.dragmode #dcar{display:none}
   body.dragmode #dpanel{top:auto;bottom:2px;left:calc(16px + clamp(84px,24vmin,150px) + 14px);right:calc(16px + clamp(84px,24vmin,150px) + 14px);width:max-content;margin:0 auto;max-width:none;padding:1px 10px}
@@ -612,13 +614,15 @@ html.dragonly #dhelplot{display:none}html.dragonly #auto{left:16px}html.dragonly
   body.dragmode #dtimes{gap:9px}body.dragmode #dtimes div{flex-direction:row;gap:4px;align-items:baseline}
   body.dragmode #dtimes span{font-size:9px}body.dragmode #dtimes b{font-size:11px}
   body.dragmode #dtimes [data-k="kmh100"]{display:none}
-  body.dragmode.hascluster #dcluster{bottom:22px;width:min(calc(100vw - 2 * (30px + clamp(84px,24vmin,150px))),calc(26.5vh * var(--clar,1.6)))}
+  body.dragmode.hascluster #dcluster{bottom:48px;width:min(calc(100vw - 2 * (30px + clamp(84px,24vmin,150px))),calc(25vh * var(--clar,1.6)))}   /* 12-24 the gauge above the times line (the panel cut its bottom) */
   body.dragmode.clutchmode.hascluster #dcluster{width:min(calc(100vw - 16px - clamp(72px,17vmin,116px) - 14px - 8px - var(--gate) - 10px - clamp(84px,24vmin,150px) - 14px),calc(26.5vh * var(--clar,1.6)))}
 }
 
 /* shift-fun (RJ 12-16): the grade sits on its own plate (it garbled over the launch meter in the bar's place), PERFECT glows,
    and on a phone the page's BACK button moves to the top right (it covered the MENU gear and AUTO) */
-body.dragmode #dgrade{background:rgba(8,10,14,.86);padding:2px 14px;border-radius:10px;z-index:41}
+body.partcam #dsay,body.partcam header>.pill,body.partcam #dstart,body.partcam #dcluster,body.partcam #dtree,body.partcam #dkeys,body.partcam #dpanel,body.partcam #dleds,body.partcam #dtrac,body.partcam #dtouch,body.partcam #hud-speed{visibility:hidden}   /* 12-24 the garage close-up on a bought part */
+body.dragmode #dgrade{background:#070a0e;border:1px solid rgba(255,255,255,.18);padding:2px 14px;border-radius:10px;z-index:41}   /* 12-24: a solid plate (it was see-through over the houses), kept fully opaque until the last fifth */
+#dgrade.pop{animation-name:gradepop2;animation-duration:1.7s}@keyframes gradepop2{0%{opacity:0;transform:translate(-50%,8px) scale(.92)}12%{opacity:1;transform:translate(-50%,0) scale(1.04)}22%{transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 #dgrade.g-perfect{text-shadow:0 0 16px rgba(93,255,169,.9),0 2px 6px #000}
 html.touchui body.dragmode #fsBack{left:auto!important;right:max(8px,env(safe-area-inset-right))!important}
 /* 12-24 one row at the top left: the back tab, MENU, AUTO; and the shift lights start to the right of them (they sat under AUTO, and the tab stood alone at the top middle) */
@@ -702,6 +706,12 @@ html body.dragmode #fsBack{border:solid transparent!important;border-width:6px 1
   "model-viewer":"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"
 }}
 </script>
+<script>
+/* 12-24 the three.js modules asked for early, AFTER the import map (a module preload that starts before the map exists caches a failed 'three' and the page never starts: seen in an older Chromium on a fast or cached load) */
+(function () { var T = 'https://cdn.jsdelivr.net/npm/three@0.175.0/'; try {
+  ['build/three.webgpu.js', 'build/three.core.js', 'build/three.tsl.js', 'examples/jsm/loaders/GLTFLoader.js', 'examples/jsm/utils/BufferGeometryUtils.js', 'examples/jsm/objects/SkyMesh.js', 'examples/jsm/tsl/display/BloomNode.js', 'examples/jsm/libs/meshopt_decoder.module.js'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = T + f; document.head.appendChild(l); });
+} catch (e) { } })();
+</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -736,7 +746,7 @@ body:has(#dstart:not([hidden])) #dpanel{display:none!important}
 <script>(function () {   // upright is allowed once the player says so (kept on this device); the drag race alone has its own button (dragrace/touch.js)
   document.documentElement.classList.add('upright');   // it plays held upright too (2026-12-17): no turn-your-phone wall
 })();</script>
-<header><h1>3D car <b>lot</b> demo</h1><span class="pill" id="renderer">starting</span><span class="pill">3D lot concept</span><span class="pill" id="quality"></span><span class="pill" id="padpill" style="display:none"></span><button class="pill" id="phonepill" aria-pressed="false" title="Drive with your phone: scan the code it shows">Phone pad</button><button class="pill" id="mute" aria-pressed="true" title="Sound (M)">Sound on</button><button class="pill" id="radio" aria-pressed="false" title="Radio: next station (N), back (B)">Radio off</button><button class="pill" id="motion" aria-pressed="true" title="The view widening with speed, and the shake (V)">Motion on</button><button class="pill" id="dcam" aria-pressed="true" title="The strip's camera: filmed, or the chase camera (C)">Camera: filmed</button><button class="pill" id="dbox" aria-pressed="true" title="The strip's gearbox: a clutch and an H gate, or paddles (G)">Clutch on</button><button class="pill" id="donlinebtn" title="Race someone online: a lobby of drivers on this page right now">Race online</button><button class="pill" id="rain" aria-pressed="true" title="Rain on the circuit and the strip: a wet road, a grey sky and light shafts (U). It changes from the next run; on the strip, a new run at once">Rain on</button></header>
+<header><h1>3D car <b>lot</b> demo</h1><span class="pill" id="renderer">starting</span><span class="pill">3D lot concept</span><span class="pill" id="quality"></span><span class="pill" id="padpill" style="display:none"></span><button class="pill" id="phonepill" aria-pressed="false" title="Drive with your phone: scan the code it shows">Phone pad</button><button class="pill" id="mute" aria-pressed="true" title="Sound (M)">Sound on</button><button class="pill" id="radio" aria-pressed="false" title="Radio: next station (N), back (B)">Radio off</button><button class="pill" id="motion" aria-pressed="true" title="The view widening with speed, and the shake (V)">Motion on</button><button class="pill" id="dcam" aria-pressed="true" title="The strip's camera: filmed, or the chase camera (C)">Camera: filmed</button><button class="pill" id="dbox" aria-pressed="true" title="The strip's gearbox: a clutch and an H gate, or paddles (G)">Clutch on</button><button class="pill" id="donlinebtn" title="Race someone online: a lobby of drivers on this page right now">Race online</button><button class="pill" id="rain" aria-pressed="true" title="Rain on the circuit and the strip: a wet road, a grey sky and light shafts (U). It changes from the next run; on the strip, a new run at once">Rain on</button><button class="pill" id="look" hidden title="The strip by night or by day (reloads the page)">Look: day</button></header>
 <div id="rbanner" aria-live="polite"></div>
 <div id="loading"><div id="lbox"><div class="brand">3D car <b>lot</b> demo</div><div class="tag">3D lot concept</div><div id="lt">Bringing the cars onto the lot…</div><div id="lpct" aria-hidden="true"><div id="lpcol">0%<br>1%<br>2%<br>3%<br>4%<br>5%<br>6%<br>7%<br>8%<br>9%<br>10%<br>11%<br>12%<br>13%<br>14%<br>15%<br>16%<br>17%<br>18%<br>19%<br>20%<br>21%<br>22%<br>23%<br>24%<br>25%<br>26%<br>27%<br>28%<br>29%<br>30%<br>31%<br>32%<br>33%<br>34%<br>35%<br>36%<br>37%<br>38%<br>39%<br>40%<br>41%<br>42%<br>43%<br>44%<br>45%<br>46%<br>47%<br>48%<br>49%<br>50%<br>51%<br>52%<br>53%<br>54%<br>55%<br>56%<br>57%<br>58%<br>59%<br>60%<br>61%<br>62%<br>63%<br>64%<br>65%<br>66%<br>67%<br>68%<br>69%<br>70%<br>71%<br>72%<br>73%<br>74%<br>75%<br>76%<br>77%<br>78%<br>79%<br>80%<br>81%<br>82%<br>83%<br>84%<br>85%<br>86%<br>87%<br>88%<br>89%<br>90%<br>91%<br>92%<br>93%<br>94%<br>95%<br>96%<br>97%<br>98%<br>99%<br>100%<br></div></div><div id="bar"><i></i><span id="lmb"></span></div><div id="lstat" aria-live="off"></div><a id="lhome" href="../">&larr; All projects</a></div></div>
 

@@ -103,7 +103,9 @@ export function createGarage(hooks) {
     if ('close' in d) { close(); return; }
     if (d.tab) { tab = d.tab; paint(); return; }
     if (d.buycar) { G.buyCar(save, d.buycar); keep(); dirty = true; tab = 'up'; paint(); return; }
-    if (d.buyup) { G.buyUpgrade(save, save.car, d.buyup); keep(); dirty = true; paint(); return; }
+    if (d.buyup) { const had = G.levelOf(save, save.car, d.buyup); G.buyUpgrade(save, save.car, d.buyup); keep(); dirty = true; paint();
+      if (G.levelOf(save, save.car, d.buyup) > had && hooks.bought && hooks.bought(save.car, d.buyup, G.levelOf(save, save.car, d.buyup))) { box.style.visibility = 'hidden'; setTimeout(() => { box.style.visibility = ''; }, 2400); }   // 12-24 the camera goes to the new part for 2 s, the panel steps aside
+      return; }
     if (d.drive) { save.car = d.drive; keep(); dirty = true; close(); return; }
     if (d.test) { box.hidden = true; dirty = false; hooks.drive(d.test, { test: true, upg: G.emptyUpg() }); return; }
     if (d.try) { const u = { ...save.owned[save.car] }; u[d.try] = Math.min(G.UPGRADES[d.try].prices.length, u[d.try] + 1); if (d.try === 'turbo' && !u.engine) u.engine = 1; box.hidden = true; dirty = false; hooks.drive(save.car, { test: true, upg: u }); }

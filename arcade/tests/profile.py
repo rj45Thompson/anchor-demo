@@ -45,7 +45,7 @@ with sync_playwright() as p:
             ok(not pg.evaluate(OPEN), f'{tag}: a first visit does not open the profile card (a guest walks in)')
             pg.click('#lMe'); pg.wait_for_function(OPEN, timeout=5000)
             n = pg.evaluate("document.querySelectorAll('#pfGrid .pftile').length")
-            ok(n == 20, f'{tag}: every Meshy hero is an avatar ({n})')
+            heads = pg.evaluate("[...document.querySelectorAll('.pfhead')].length"); ok(n == pg.evaluate("import('../arcade/profile.js').then(m=>m.AVATARS.length)") and n >= 32 and heads >= 2, f'{tag}: every Meshy hero and every character of the lobby is an avatar ({n}, {heads} rows)')
             ok(pg.evaluate("[...document.querySelectorAll('#pfGrid img')].every(i=>i.getAttribute('src').includes('/avatars/'))"), f'{tag}: every tile has its portrait')
             # every tile is whole (a short grid once squashed its rows) and inside the card's scroller
             ok(pg.evaluate("[...document.querySelectorAll('.pftile')].every(t=>{const r=t.getBoundingClientRect();return r.height>=r.width*1.2})"), f'{tag}: the tiles keep their 4:5 shape')
