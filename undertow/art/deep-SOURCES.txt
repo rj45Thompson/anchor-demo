@@ -1,0 +1,1 @@
+deep-far.webp, deep-near.webp, deep-whale.webp: our own Blender 5 render of a city built by code (undertow/tools/deep_city.py), water, haze and light added by undertow/tools/deep_comp.py; the whale is computed by undertow/tools/deep_whale.py. No third-party art, no lettering, no brands.

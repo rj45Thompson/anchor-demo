@@ -48,7 +48,7 @@ canvas{display:block}
 <button class="b bomb" id="bBomb" hidden>Bomb</button>
 <div id="pause" hidden><h2>PAUSED</h2><button class="b lg resume" id="bResume">Resume</button><button class="b lg snd" id="bSound2">Sound</button><button class="b lg arcade" id="bArcade">Arcade</button></div>
 <div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span></p><div id="podium" hidden></div><button id="go">Play</button><button class="b sm arcade" id="bHome">Arcade</button></div>
-<script src="../arcade/again.js"></script><script>
+<script src="../arcade/again.js"></script><script src="backdrop.js"></script><script>
 const $ = (s) => document.querySelector(s), c = $('#c'), g = c.getContext('2d');
 const touch = matchMedia('(pointer:coarse)').matches;
 if (touch) $('#how').textContent = 'Left thumb moves, right thumb fires. For a bomb, hit BOMB or tap with both thumbs at once.';
@@ -352,7 +352,8 @@ function frame(now) {
   cx += (me.x * .75 - cx) * Math.min(1, 6 * dt); cy += (me.y * .75 - cy) * Math.min(1, 6 * dt);
   g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W / 2 + (Math.random() - .5) * shake, H / 2 + (Math.random() - .5) * shake); g.scale(S, S); g.translate(-cx, -cy);
-  if (back.naturalWidth) g.drawImage(back, cx * .35 - 1100, cy * .35 - 1100, 2200, 2200);
+  if (back.naturalWidth && !window.Deep?.full) g.drawImage(back, cx * .35 - 1100, cy * .35 - 1100, 2200, 2200);
+  if (window.Deep?.on) Deep.draw(g, cx, cy, W, H, S, now);   // the drowned city (backdrop.js); ?bg=old is the sheet above
   g.globalCompositeOperation = 'lighter';
   const beat = Math.exp(-Math.max(0, now - beatAt) / 190) * (state === 'play' ? 1 : .4);   // the grid and the motes breathe with the kick
   for (const m of motes) { m.y += m.vy * dt; if (m.y < -820) m.y = 820; const px = m.x + cx * (1 - m.z) , py = m.y + cy * (1 - m.z); g.globalAlpha = (.25 + .35 * Math.sin(now / 700 + m.ph) ** 2 + beat * .4) * m.z; g.fillStyle = ZONES[zone % 4].frame; g.beginPath(); g.arc(px, py, m.r * (1 + beat * .6), 0, 6.283); g.fill(); }
@@ -361,7 +362,7 @@ function frame(now) {
   for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = grid[i * (M + 1) + j]; if (j) { const q = grid[i * (M + 1) + j - 1]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } if (i) { const q = grid[(i - 1) * (M + 1) + j]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } }
   g.stroke(); g.globalAlpha = .13 + beat * .22; g.lineWidth = 7; g.stroke(); g.globalAlpha = 1;   // a soft bloom pass over the same lines
   if (state === 'play') {   // the grid lights up round the ship
-    g.strokeStyle = ZONES[zone % 4].frame; g.lineWidth = 2.2; g.beginPath(); const R2 = 300 * 300;
+    g.strokeStyle = window.Deep?.on ? Deep.halo(g, me, ZONES[zone % 4].frame) : ZONES[zone % 4].frame; g.lineWidth = 2.2; g.beginPath(); const R2 = 300 * 300;
     for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = grid[i * (M + 1) + j]; if ((p.x - me.x) ** 2 + (p.y - me.y) ** 2 > R2) continue; if (j) { const q = grid[i * (M + 1) + j - 1]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } if (i) { const q = grid[(i - 1) * (M + 1) + j]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } }
     g.globalAlpha = .35 + beat * .25; g.stroke(); g.globalAlpha = 1;
   }
