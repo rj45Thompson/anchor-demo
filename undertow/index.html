@@ -360,7 +360,7 @@ function frame(now) {
     for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = grid[i * (M + 1) + j]; if ((p.x - me.x) ** 2 + (p.y - me.y) ** 2 > R2) continue; if (j) { const q = grid[i * (M + 1) + j - 1]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } if (i) { const q = grid[(i - 1) * (M + 1) + j]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } }
     g.globalAlpha = .35 + beat * .25; g.stroke(); g.globalAlpha = 1;
   }
-  g.strokeStyle = ZONES[zone % 4].frame; g.lineWidth = 3; g.strokeRect(-AW / 2, -AH / 2, AW, AH);
+  g.strokeStyle = ZONES[zone % 4].frame; g.lineWidth = 3; g.globalAlpha = window.Deep?.rim?.() ?? 1; g.strokeRect(-AW / 2, -AH / 2, AW, AH); g.globalAlpha = 1;
   Hud.under(g, dt, now);   // score block and pads (hud.js), below everything that moves
   for (const b of bits) { g.strokeStyle = b.col; g.globalAlpha = Math.min(1, b.t * 2); g.lineWidth = 2.4; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx * .03, b.y - b.vy * .03); g.stroke(); }
   g.globalAlpha = 1; g.strokeStyle = '#fff6a0'; g.lineWidth = 3.5; g.beginPath();
