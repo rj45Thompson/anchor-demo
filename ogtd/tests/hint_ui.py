@@ -38,7 +38,7 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
             pg.evaluate(f"(()=>{{const g=__ogtd.g;g.creeps.length=0;g.live={{}};g.wave={w-1};g.phase='break';g.timer=0.01}})()")
             for i in range(40):
                 pg.evaluate("__ogtd.advance(0.5)")
-                if pg.evaluate("__ogtd.g.creeps.length")>=6: break
+                if pg.evaluate("__ogtd.g.creeps.length")>=3: break
             pg.evaluate("(()=>{__ogtd.closeModal();const g=__ogtd.g;g.choice=null})()");pg.wait_for_timeout(700)
             c=pg.evaluate("__ogtd.g.creeps.length");pg.screenshot(path=OUT+f'ogtd_wave{w}_{tag}.png')
             ok(f'{tag}: wave {w} on screen ({c} creeps so far)',c>=1)

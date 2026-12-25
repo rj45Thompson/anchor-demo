@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="80" viewBox="0 0 64 80">
+<!-- a pointing hand for "flick up", drawn for this hall -->
+<path d="M22 6q0-5 6-5t6 5v26l4-1q5-1 6 4 6-1 7 4 6 0 6 7v14q0 18-17 18H28q-8 0-13-7L4 54q-3-5 1-8 5-3 9 1l8 8z" fill="#fff" stroke="#1a0b33" stroke-width="4" stroke-linejoin="round"/>
+<path d="M34 32v10M44 35v9M51 39v7" stroke="#1a0b33" stroke-width="3" stroke-linecap="round" fill="none"/>
+<path d="M25 5q3-2 6 0v6h-6z" fill="#ffc7a8"/><path d="M20 70h29v8H20z" fill="#ff2fb3" stroke="#1a0b33" stroke-width="3"/>
+</svg>

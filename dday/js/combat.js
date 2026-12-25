@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {uniform, color as tslColor, normalWorld, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
 import {makePlane, pickLevel, hullOf} from './planes.js';
 import {ENEMY, clockOf, drawnSize} from './rules.js';
+import {smokeTexture, coreTexture} from './hits.js';
 import {HIDDEN} from './guns.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -79,7 +80,7 @@ function particles(scene, n, map, additive) {
     add(p, v, life, from, to, peak = 1, color = 0xffffff) {
       const q = list[next++ % n];
       q.s.position.copy(p); q.v.copy(v); q.t = 0; q.life = life; q.from = from; q.to = to; q.peak = peak;
-      q.s.material.color.set(color); q.s.visible = true;
+      q.s.material.color.set(color); q.s.material.rotation = Math.random() * 6.283; q.s.visible = true;
     },
     update(dt) {
       for (const q of list) {
@@ -155,6 +156,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     o.position.fromArray(at);
     trails.push({o, h: fx.play('smoke', {follow: o, scale, gain: 1.5}), t: 0, emit});
   }
+  const hot = particles(scene, 90, coreTexture(), true), cloud = particles(scene, 110, smokeTexture(11), false);   // flak: lumps of dark smoke
   const smoke = particles(scene, 420, blob('rgba(40,36,34,.95)', 'rgba(40,36,34,0)'), false);
   const fire = particles(scene, 260, blob('rgba(255,210,130,1)', 'rgba(255,90,10,0)'), true);
   // red corners round every fighter in view: at night a black aeroplane on a black sky cannot be found without them
@@ -275,11 +277,15 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     flak(at, near) {
       p.fromArray(at);
       const s = near ? 11 : 26;
-      fire.add(p, v.set(0, 0, 70), 0.3, s, s * 2.6, 1);
-      for (let i = 0; i < (near ? 8 : 4); i++) {
-        v.randomDirection().multiplyScalar(s * 0.7);
+      // a short white-hot core in an orange flash, sparks that die on the way out, and dark smoke that hangs two to three seconds and falls behind
+      hot.add(p.multiplyScalar(0.93), v.set(0, 0, 70), 0.26, s * 2, s * 2.8, 1); hot.add(p, v, 0.12, s * 1.6, s * 2, 1);   // a little nearer than the smoke, or the smoke is drawn over it
+      fire.add(p, v, 0.3, s, s * 2.2, 0.45, 0xffd9a0);
+      for (let i = 0; i < 9; i++) { v.randomDirection().multiplyScalar(s * (2 + Math.random() * 2.5)); v.z += 70; hot.add(p, v, 0.4 + Math.random() * 0.45, s * 0.36, s * 0.1, 1); }
+      p.fromArray(at);
+      for (let i = 0; i < (near ? 8 : 6); i++) {
+        v.randomDirection().multiplyScalar(s * 0.45);
         v.z += 75;
-        smoke.add(p, v, 3 + Math.random() * 2.5, s, s * (2.6 + Math.random() * 1.6), 0.7, 0x2c2a2d);
+        cloud.add(p, v, 2.2 + Math.random() * 0.8, s * 1.1, s * (2.2 + Math.random() * 1.2), 1, i % 3 ? 0x24222a : 0x5b5560);   // black lumps with a few the moon catches
       }
     },
     drop(ships) {
@@ -424,7 +430,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       trDrawn = n; tr.count = Math.min(1024, n + 1); tr.instanceMatrix.needsUpdate = true;
       if (falling.length) stepBombs(dt);
       if (jumpers.length || chutes.visible) stepChutes(dt);
-      smoke.update(dt); fire.update(dt);
+      smoke.update(dt); cloud.update(dt); hot.update(dt); fire.update(dt);
     },
     mark(b, on, range = Infinity) {
       let n = 0;

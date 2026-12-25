@@ -12,6 +12,7 @@ export const LOOK = {
   burrower: { h: 1.0, bob: 0.06, sq: 0.10, hop: 0.26 },
   warden:   { h: 1.2, bob: 0.04, sq: 0.06, hop: 0.40 },
   mini:     { h: 0.6, bob: 0.10, sq: 0.18, hop: 0.18 },
+  thief:    { h: 0.8, bob: 0.12, sq: 0.16, hop: 0.10 },       // the gold thief: the Zippit picture, small and golden
   bossBrute:   { h: 2.5, bob: 0.03, sq: 0.04, hop: 0.6 },
   bossQueen:   { h: 2.5, bob: 0.03, sq: 0.05, hop: 0.55 },
   bossWyrm:    { h: 2.4, bob: 0.0,  sq: 0.06, hop: 0.3, air: 1.1 },
@@ -36,7 +37,9 @@ export class Monsters {
         this.mats[id] = new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: 0.3, depthWrite: false });
       }
       this.flashMats = {};
+      if (this.mats.runner) this.mats.thief = new THREE.SpriteMaterial({ map: this.mats.runner.map, color: 0xffcf3a, transparent: true, alphaTest: 0.3, depthWrite: false });    // the same painted Zippit, tinted gold
       for (const [id, m] of Object.entries(this.mats)) this.flashMats[id] = new THREE.SpriteMaterial({ map: m.map, color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: 0.3 });
+      if (this.flashMats.runner) this.flashMats.thief = this.flashMats.runner;
       this.ready = true;
     } catch (e) { console.warn('monster sheet', e.message); }
   }

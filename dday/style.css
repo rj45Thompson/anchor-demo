@@ -280,3 +280,8 @@ body:not(.touch) #goal { top: 58px; font-size: 16px; }
 /* a PC: two crew lines at most, and the officer's card no bigger than it has to be */
 body:not(.touch):not(.coop) #calls p:nth-last-child(n+3) { display: none; }
 body:not(.touch):not(.coop) #officer { width: min(190px, 15vw); left: 146px; }
+
+/* Fire reads as a button: a bright brass edge and a raised face at rest, pushed in and lit while it is held */
+body.touch #tFire { opacity: .86; color: #fff3cf; border-radius: 10px; box-shadow: 0 0 0 2px #14110a, 0 0 0 4px #d9a441, 0 7px 0 3px #0009; transition: transform .06s, box-shadow .06s; }
+body.touch #tFire.down { opacity: 1; color: #fff; transform: translateY(5px) scale(.98); filter: brightness(1.25); box-shadow: 0 0 0 2px #14110a, 0 0 0 5px #ffd27a, 0 0 22px 4px #ff9a2ecc; }
+body:has(#goal:not([hidden])) #skip { display: none; }   /* the aim of the mission is read first; the button lay on top of it */

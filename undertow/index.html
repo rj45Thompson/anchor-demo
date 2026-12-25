@@ -60,9 +60,14 @@ const snd = {}; let muted = false;
 try { muted = localStorage.getItem('undertow-muted') === '1'; } catch { /* private mode */ }
 function setMuted(v) { muted = v; if (master) master.gain.setTargetAtTime(v ? 0 : .55, AC.currentTime, .05); try { localStorage.setItem('undertow-muted', v ? '1' : '0'); } catch { /* private mode */ } for (const b of document.querySelectorAll('.snd')) { b.classList.toggle('off', v); b.textContent = v ? 'Sound off' : 'Sound on'; } }
 setMuted(muted);
-for (const [k, f] of Object.entries({shot: 'bombThrown', boom: 'bombBlast-2', big: 'bigBombBlast', over: 'gameOver'})) snd[k] = new Audio(`../tidewall/assets/sound/${f}.ogg`);
+for (const [k, f] of Object.entries({big: 'bigBombBlast', over: 'gameOver'})) snd[k] = new Audio(`../tidewall/assets/sound/${f}.ogg`);
+// 12-25: three takes each for the two most repeated sounds, never the same one twice running (shot-2/3 are Sonniss cuts, see audio/undertow/README.md)
+snd.shot = ['../tidewall/assets/sound/bombThrown.ogg', '../audio/undertow/shot-2.mp3', '../audio/undertow/shot-3.mp3'].map((u) => new Audio(u));
+snd.boom = ['bombBlast-2', 'bombBlast-1', 'bombBlast-3'].map((f) => new Audio(`../tidewall/assets/sound/${f}.ogg`));
+const lastTake = {};
 const last = {};
-function play(k, v, gap) { const n = performance.now(); if (muted || n - (last[k] || 0) < gap) return; last[k] = n; const a = snd[k].cloneNode(); a.volume = v; a.play().catch(() => {}); }
+function play(k, v, gap) { const n = performance.now(); if (muted || n - (last[k] || 0) < gap) return; last[k] = n; let src = snd[k]; if (Array.isArray(src)) { let i; do i = Math.random() * src.length | 0; while (i === lastTake[k] && src.length > 1); lastTake[k] = i; src = src[i]; }
+  const a = src.cloneNode(); a.volume = v; a.play().catch(() => {}); }
 /* ---- music: a synth loop whose layers fade in with the heat of the run; stingers per hazard ---- */
 let beatAt = 0, bassLP = null, noiseBuf = null, nextT = 0, step16 = 0, inten = 0, duck = 0;
 const L = {};
@@ -360,7 +365,7 @@ function frame(now) {
     for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = grid[i * (M + 1) + j]; if ((p.x - me.x) ** 2 + (p.y - me.y) ** 2 > R2) continue; if (j) { const q = grid[i * (M + 1) + j - 1]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } if (i) { const q = grid[(i - 1) * (M + 1) + j]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } }
     g.globalAlpha = .35 + beat * .25; g.stroke(); g.globalAlpha = 1;
   }
-  g.strokeStyle = ZONES[zone % 4].frame; g.lineWidth = 3; g.strokeRect(-AW / 2, -AH / 2, AW, AH);
+  g.strokeStyle = ZONES[zone % 4].frame; g.lineWidth = 3; g.globalAlpha = window.Deep?.rim?.() ?? 1; g.strokeRect(-AW / 2, -AH / 2, AW, AH); g.globalAlpha = 1;
   Hud.under(g, dt, now);   // score block and pads (hud.js), below everything that moves
   for (const b of bits) { g.strokeStyle = b.col; g.globalAlpha = Math.min(1, b.t * 2); g.lineWidth = 2.4; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx * .03, b.y - b.vy * .03); g.stroke(); }
   g.globalAlpha = 1; g.strokeStyle = '#fff6a0'; g.lineWidth = 3.5; g.beginPath();

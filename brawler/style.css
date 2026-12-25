@@ -415,3 +415,6 @@ body.shopmode #pads, body.shopmode #prompt, body.shopmode #helpline, body.shopmo
 #behindMark.r { clip-path: polygon(100% 50%, 40% 0, 40% 30%, 0 30%, 0 70%, 40% 70%, 40% 100%); }
 #behindMark.on { animation: behindPulse 0.9s linear 1 both; }
 @keyframes behindPulse { 0% { opacity: 0; transform: scale(.8); } 10% { opacity: 1; transform: scale(1.15); } 30% { opacity: .35; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.15); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+
+#shopBtns .plate:disabled { filter: grayscale(1) brightness(.55); opacity: .75; }
+@media (orientation: portrait) { #shopBtns { left: auto; right: 10px; bottom: 24px; flex-direction: column; justify-content: flex-end; } #shopBtns .plate { min-width: 128px; min-height: 70px; } #goodCard { top: 92px; } }

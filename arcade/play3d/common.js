@@ -73,6 +73,11 @@ export function say(text, ms = 1800) {
   const el = document.querySelector('#say'); el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(say.t); if (ms) say.t = setTimeout(() => el.classList.remove('on'), ms);
 }
+// "flick up": the words just above the ball (under: just below it, where the machine's own words are above) and a finger that moves up beside it, until the first throw (body.live also puts the full screen plate away)
+export function flickHint(text) {
+  const el = document.createElement('div'), v = new T.Vector3(); el.id = 'flick'; el.innerHTML = '<span></span><i></i>'; el.firstChild.textContent = text; document.body.append(el);
+  return { at(pos, r, cam, under = false) { if (!el.isConnected) return; el.classList.toggle('under', under); v.copy(pos); v.y += under ? -r : r; v.project(cam); el.style.left = (v.x + 1) * 50 + '%'; el.style.top = (1 - v.y) * 50 + '%'; }, done() { el.remove(); document.body.classList.add('live'); } };
+}
 export const best = (id, v) => { const k = 'arcade.best.' + id; let b = 0; try { b = +localStorage.getItem(k) || 0; if (v > b) { b = v; localStorage.setItem(k, String(v)); } } catch (_) {} return b; };
 export function ready() { document.querySelector('#loading')?.remove(); document.body.classList.add('ready'); }
 export function loop(fn) { let last = performance.now(); const f = (now) => { requestAnimationFrame(f); const dt = Math.min(0.05, (now - last) / 1000); last = now; fn(dt, now / 1000); }; requestAnimationFrame(f); }

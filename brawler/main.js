@@ -175,7 +175,8 @@ function panel(html, cls = '') {
 }
 // keys on screen for PC players: each one fades the first time you press it, and stays gone on later runs
 const HINTS = [['move', 'WASD', 'Move', ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']], ...(ARCADE ? [['punch', 'UIO', 'Punches', ['KeyU', 'KeyI', 'KeyO']], ['kick', 'JKL', 'Kicks', ['KeyJ', 'KeyK', 'KeyL']], ['block', 'Shift', 'Block', ['ShiftLeft', 'KeyH']], ['grab', 'G', 'Grab', ['KeyG']]] : [['punch', 'J', 'Punch', ['KeyJ']], ['kick', 'K', 'Kick', ['KeyK']], ['block', 'L', 'Block', ['KeyL']], ['grab', 'I', 'Grab', ['KeyI']]]), ['jump', 'Space', 'Jump', ['Space']], ['pause', 'Esc', 'Pause', ['Escape', 'KeyP']]];
-let hintsUsed = new Set(JSON.parse(localStorage.getItem('suds.keysUsed') || '[]'));
+const savedList = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };   // a broken or wrong-shaped save must never stop the game from drawing
+let hintsUsed = new Set(savedList('suds.keysUsed'));
 function buildHints() {
   const box = $('#keyhints'); box.innerHTML = '';
   if (touchy) { box.hidden = true; return; }
@@ -802,7 +803,7 @@ function comboHit() {
 }
 // the help line: one slim sentence at the bottom, the first of five steps not done yet; gone for good once all are
 const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
-let helpDone = new Set(JSON.parse(localStorage.getItem('suds.help') || '[]')), helpMove = 0, helpShown = {}, helpStage = 0, helpArea = null;
+let helpDone = new Set(savedList('suds.help')), helpMove = 0, helpShown = {}, helpStage = 0, helpArea = null;
 const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
 function litPlates() {
   const p = g.players[0]; if (!p || mode !== 'play') return;
@@ -961,7 +962,7 @@ function hud(dt) {
     const gd = place?.type === 'good' ? C.GOODS[place.id] : null, card = $('#goodCard'), pl = g.players[0], own = gd?.gear && g.players.some((q) => (q.gear || []).includes(gd.gear));
     card.classList.toggle('poor', !!gd && !own && g.money < gd.price);
     $('#gcName').textContent = gd ? gd.name : 'Mick\'s Odd Goods'; $('#gcPrice').textContent = gd ? (own ? 'yours' : '$' + gd.price) : ''; $('#gcWhat').textContent = gd ? (own ? 'You are wearing it' : gd.does + (g.money < gd.price ? ' (you have $' + g.money + ')' : '')) : 'Walk along the counter';
-    $('#shopBuy').disabled = !gd || own; $('#shopBuy').style.opacity = !gd || own ? 0.5 : 1;
+    const cant = !gd || own || g.money < gd.price; $('#shopBuy').disabled = cant; $('#shopBuy').classList.toggle('red', !cant);
   }
 }
 $('#shopBuy').addEventListener('click', () => { if (mode === 'play' && place?.type === 'good') buyGood(place.id); });

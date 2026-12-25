@@ -362,8 +362,8 @@ canvas.addEventListener('pointermove', (e) => {
 });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => { if (finger && e.pointerId === finger.id) finger = null; });
 const tFire = $('#tFire');
-tFire.addEventListener('pointerdown', (e) => { tFire.setPointerCapture(e.pointerId); if (S.mode === 'play') S.firing = S.moving <= 0; });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tFire.addEventListener(t, () => { S.firing = false; });
+tFire.addEventListener('pointerdown', (e) => { tFire.setPointerCapture(e.pointerId); tFire.classList.add('down'); if (S.mode === 'play') S.firing = S.moving <= 0; });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tFire.addEventListener(t, () => { S.firing = false; tFire.classList.remove('down'); });
 $('#tPause').onclick = () => pause();
 const held = new Set();
 addEventListener('keydown', (e) => {

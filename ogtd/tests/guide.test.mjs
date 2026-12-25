@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
-import { planWave } from '../rules/threat.js';
+import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
+import { callButtonHtml } from '../app/hintbar.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
 import { multiplier } from '../rules/elements.js';
@@ -181,4 +182,91 @@ test('GD-15 after the first leak, once per game: a hint with a free square near 
   const t = S.newGame({ guide: true, waves: 24, seed: 4 }); S.command(t, { c: 'build', type: 'ARCHER', cx: h.cx, cy: h.cy });
   t.phase = 'wave'; t.live[1] = { left: 0, info: S.waveInfo(t, 1) }; S.spawnCreep(t, { wave: 1, armor: 'composite', hp: 99999, type: 'runner', spd: 3 }); let th = null;
   for (let i = 0; i < 3000 && !th; i++) { S.step(t); th = t.events.find((e) => e.e === 'hint'); t.events.length = 0; } if (th) assert.ok(Math.abs(th.cx - h.cx) > 1 || Math.abs(th.cy - h.cy) > 1);
+});
+
+test('GD-16 twists: from wave 4 every third wave has ONE clear twist at the same strength as the wave it replaces; boss waves are their own', () => {
+  const g = guide({ waves: 24 }), waves = []; for (let n = 1; n <= 24; n++) if (twistOf(n)) waves.push(n);
+  assert.deepEqual(waves, [4, 7, 13, 16, 19, 22], 'every third wave from 4, not the boss waves'); assert.ok(!twistOf(10) && !twistOf(20));
+  assert.deepEqual([4, 7, 13, 16, 19, 22].map((n) => twistOf(n).id), ['rush', 'shield', 'healer', 'rush', 'shield', 'healer']);
+  for (const n of waves) {
+    const info = S.waveInfo(g, n), tw = planWave(info, n, 1, { soft: true }), base = planWave(info, n, 1, { soft: true, noTwist: true });
+    const r = strengthOf(tw.queue) / strengthOf(base.queue);
+    assert.ok(r <= 1.006 && r >= 0.85, `wave ${n} ${twistOf(n).id}: twist strength ${r.toFixed(3)} of the normal wave`);
+    const kinds = tw.queue.map((q) => q.type), id = twistOf(n).id;
+    if (id === 'rush') assert.ok(kinds.every((k) => k === 'runner'), 'a rush is runners only');
+    if (id === 'shield') { assert.equal(kinds[0], 'warden'); assert.ok(tw.queue[0].shield > 0, 'the front one carries a ward'); assert.ok(kinds.slice(1).every((k) => k === 'grunt' || k === 'warden')); assert.ok(kinds.filter((k) => k === 'warden').length <= 3); }
+    if (id === 'healer') { const at = kinds.indexOf('medic') / kinds.length; assert.ok(at > 0.35 && at < 0.65, `the healer is in the middle (${at})`); assert.ok(tw.queue.find((q) => q.type === 'medic').aura); }
+    assert.equal(tw.twist, id);
+    const a = S.adviseWave(g, n); assert.equal(a.twist.id, id); assert.ok(a.twist.name && a.twist.text && a.twist.pic && a.text.startsWith(a.twist.name));
+  }
+  assert.equal(S.adviseWave(g, 5).twist, null);
+  const ev = (() => { const h = guide({ waves: 24 }); h.wave = 3; h.phase = 'break'; h.timer = 0.01; h.events.length = 0; for (let i = 0; i < 100 && h.wave < 4; i++) S.step(h); return h.events.find((e) => e.e === 'wave'); })();
+  assert.equal(ev.twist.id, 'rush', 'the wave event carries the twist for the wave plate');
+  assert.equal(S.adviseWave(S.newGame({ seed: 3, waves: 24 }), 4).twist, null, 'no twist outside the guided game');
+});
+test('GD-17 calling the next wave: gold in proportion to the time saved, written on the button; the wave that comes early is tougher; once only', () => {
+  const g = guide({ waves: 24 }); g.timer = 20;
+  const bonus = S.callBonus(g); assert.equal(bonus, Math.floor(19.5 * TUNE.callRate * (1 + TUNE.callGrow * 1)));
+  g.timer = 10; assert.ok(S.callBonus(g) < bonus && S.callBonus(g) > 0, 'less time saved, less gold');
+  g.timer = 20; const gold0 = g.gold, r = S.command(g, { c: 'call' }); assert.ok(r.ok); assert.equal(g.gold - gold0, bonus); assert.equal(g.timer, 0); assert.equal(g.events.at(-1).bonus, bonus);
+  assert.equal(S.callBonus(g), 0, 'a second tap pays nothing');
+  assert.ok(S.command(g, { c: 'call' }).ok); assert.equal(g.gold - gold0, bonus, 'still the same gold');
+  // the next wave carries the price
+  const hp3 = (h) => { h.wave = 2; h.phase = 'break'; h.timer = 0.01; for (let i = 0; i < 100 && h.wave < 3; i++) S.step(h); return h.live[3].queue.reduce((a, q) => a + q.hp, 0); };
+  const early = guide({ waves: 24 }); early.wave = 2; early.phase = 'break'; early.timer = 20; S.command(early, { c: 'call' });
+  const calm = guide({ waves: 24 }); const ratio = hp3(early) / hp3(calm);
+  const soft = guide({ waves: 24 }); soft.wave = 1; soft.phase = 'break'; soft.timer = 20; S.command(soft, { c: 'call' }); assert.equal(soft.rushHp || 1, 1, 'waves 1 and 2 are never made tougher');
+  assert.ok(Math.abs(ratio - (1 + TUNE.callHp)) < 0.02, `an early wave is ${ratio}x`); 
+  const after = guide({ waves: 24 }); after.wave = 2; after.phase = 'break'; after.timer = 20; S.command(after, { c: 'call' }); for (let i = 0; i < 100 && after.wave < 3; i++) S.step(after);
+  assert.equal(after.rushHp, 1, 'the price is paid once');
+  const old = S.newGame({ seed: 3, waves: 24 }); old.phase = 'break'; old.timer = 20; const gold1 = old.gold; S.command(old, { c: 'call' }); assert.equal(old.gold, gold1, 'no gold outside the guided game'); assert.equal(S.callBonus(old), 0);
+});
+test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (100 seeds) with at least 25% more gold; the normal newcomer still wins 60-80%; nobody loses before wave 3', () => {
+  const N = 100, med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]; let nw = 0, cw = 0, early = 0; const ratio = [];
+  for (let s = 1; s <= N; s++) {
+    const a = playCareful({ seed: s, waves: 24 }), b = playCareful({ seed: s, waves: 24, caller: true });
+    if (a.won) nw++; if (b.won) cw++; if (a.firstLossWave && a.firstLossWave < 3) early++;
+    if (a.earned12 && b.earned12) ratio.push(b.earned12 / a.earned12);
+  }
+  assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); assert.ok(med(ratio) >= 1.25, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
+});
+
+test('GD-19 the thief: from wave 5, every third wave (not boss waves), ONE small golden fast creep, same wave strength; caught = +40 gold, escaped = 1 life and 40 gold', () => {
+  const g = guide({ waves: 24 }), ws = []; for (let n = 1; n <= 24; n++) if (thiefWave(n)) ws.push(n);
+  assert.deepEqual(ws, [5, 8, 11, 14, 17, 23]);
+  for (let n = 1; n <= 24; n++) {
+    const info = S.waveInfo(g, n), p = planWave(info, n, 1, { soft: true }), th = p.queue.filter((q) => q.type === 'thief');
+    assert.equal(th.length, thiefWave(n) && info.ability !== 'boss' ? 1 : 0, `wave ${n}`);
+    if (th.length) {
+      assert.equal(th[0].bounty, 40); assert.ok(th[0].spd > 3 * 1.5, 'very fast'); const at = p.queue.indexOf(th[0]) / p.queue.length; assert.ok(at > 0.3 && at < 0.7, 'in the middle of the wave');
+      const base = planWave(info, n, 1, { soft: true, noThief: true, noTwist: true }); const r = strengthOf(p.queue) / strengthOf(base.queue); assert.ok(r <= 1.006 && r >= 0.8, `wave ${n} with the thief: ${r.toFixed(3)} of the plain wave`);
+      assert.equal(p.thief, true); assert.ok(S.adviseWave(g, n).thief.name);
+    }
+  }
+  assert.equal(planWave(S.waveInfo(g, 5), 5, 1, { soft: false }).queue.some((q) => q.type === 'thief'), false, 'no thief outside the guided game');
+  // caught
+  const c = guide(); const t = S.spawnCreep(c, { wave: 5, armor: 'composite', hp: 5, type: 'thief', bounty: 40, spd: 8 }); c.phase = 'wave'; c.live[5] = { left: 0, info: S.waveInfo(c, 1) };
+  const g0 = c.gold; S.hurt(c, t, 999, 'composite', null); assert.ok(c.gold - g0 >= 40 && t.dead); const die = c.events.find((e) => e.e === 'die'); assert.equal(die.type, 'thief'); assert.ok(die.gold >= 40);
+  // escaped
+  const e = guide(); e.gold = 100; const t2 = S.spawnCreep(e, { wave: 5, armor: 'composite', hp: 99999, type: 'thief', bounty: 40, spd: 8 }); e.phase = 'wave'; e.live[5] = { left: 0, info: S.waveInfo(e, 1) };
+  for (let i = 0; i < 3000 && !t2.gone; i++) S.step(e);
+  const lk = e.events.find((x) => x.e === 'leak'); assert.equal(lk.type, 'thief'); assert.equal(lk.stolen, 40); assert.equal(e.gold, 60); assert.equal(50 - e.lives, 1);
+  const poor = guide(); poor.gold = 10; const t3 = S.spawnCreep(poor, { wave: 5, armor: 'composite', hp: 99999, type: 'thief', bounty: 40, spd: 8 }); poor.phase = 'wave'; poor.live[5] = { left: 0, info: S.waveInfo(poor, 1) };
+  for (let i = 0; i < 3000 && !t3.gone; i++) S.step(poor); assert.equal(poor.gold, 0, 'he cannot take more than there is');
+});
+test('GD-20 breaks: the first is at most 25 s, the one before wave 2 at most 25 s, and from wave 3 on none is longer than 40 s', () => {
+  const g = guide({ waves: 24 }); assert.ok(g.timer <= 25, `first break ${g.timer}`);
+  const b = []; for (let n = 2; n <= 24; n++) b.push(S.breakBefore(g, n));
+  assert.ok(b[0] <= 25, 'before wave 2'); assert.ok(Math.max(...b.slice(1)) <= 40, `longest later break ${Math.max(...b)}`);
+});
+test('GD-21 the Send button says what it does and its price before the tap: "SEND NOW" with a coin and the gold, and (from wave 3) enemies +N % in red', () => {
+  const plain = callButtonHtml(28, 0), priced = callButtonHtml(42, 0.5);
+  assert.ok(/Send now/.test(plain) && plain.includes('class="coin"') && plain.includes('+28') && !plain.includes('enemies'));
+  assert.ok(/Send now/.test(priced) && priced.includes('class="coin"') && priced.includes('+42') && priced.includes('enemies +50 %') && priced.includes('class="price"'));
+  assert.equal(callButtonHtml(0, 0.5), 'Send'); assert.equal((priced.match(/<(b|span)\b/g) || []).length, 2, 'two lines');
+  const g = guide({ waves: 24 }); g.wave = 1; assert.equal(S.callPenalty(g), 0); g.wave = 2; assert.equal(S.callPenalty(g), TUNE.callHp);
+});
+test('GD-22 BOT: the thief gets away from the newcomer in 30-60% of his visits (100 seeds)', () => {
+  let c = 0, e = 0; for (let s = 1; s <= 100; s++) { const r = playCareful({ seed: s, waves: 24 }); c += r.thiefCaught; e += r.thiefEscaped; }
+  const rate = e / (c + e); assert.ok(rate >= 0.3 && rate <= 0.6, `escape rate ${rate.toFixed(2)} (${e} of ${c + e})`);
 });

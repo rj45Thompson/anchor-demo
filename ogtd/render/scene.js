@@ -10,6 +10,7 @@ import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 import { Monsters, isSprite, LOOK } from './monsters.js';
 import { BOSSES, TYPES, kindNames } from '../rules/threat.js';
 import { fitCamera } from './fit.js';
+import { addLeakLabel } from './leaklabel.js';
 import * as snd from '../app/sound.js';
 import { dressValley } from './valley.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -336,7 +337,7 @@ export class View {
     const full = this.inset, wide0 = (w - full.left - full.right) > (h - full.top - full.bottom) * 1.1;
     // a wide, short screen lets the lawn run a little under the HUD bars (they are drawn over it): half of the top and bottom inset counts
     const k = wide0 ? 0.5 : 1, inset = { left: full.left, right: full.right, top: full.top * k, bottom: full.bottom * k };
-    this.wide = fitCamera(THREE, this.cam, { w, h, inset, cols: this.cols, rows: this.rows });
+    this.wide = fitCamera(THREE, this.cam, { w, h, inset, cols: this.cols, rows: this.rows }); this.pullOff = [0, 0];
     this.decorStale = true;
   }
 
@@ -643,9 +644,10 @@ export class View {
           for (let i = 0; i < (big ? 4 : 1); i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 1.5) * 14 * (big ? 1 : 0), t: now + i * 60, life: 700 });
         }
       }
+      if (ev.type === 'thief') { for (let i = 0; i < 9; i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 4) * 16, t: now + i * 45, life: 800 }); this.sparkles(ev.x, ev.y, 12, 90, now); }   // caught: a burst of coins
       if (ev.rank === 'boss') this.shake(16, 650); else if (ev.rank === 'elite') this.shake(6, 300);
     }
-    if (ev.e === 'bigspawn' && ev.rank === 'boss') this.shake(10, 700);
+    if (ev.e === 'bigspawn' && ev.rank === 'boss') { this.shake(10, 700); if (!this.touching) this.pull = { t0: now, off: [0, 0] }; }          // the camera drifts toward the boss for 1.2 s, never while a finger is down
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
     if (ev.e === 'hint') this.leakHint(ev);
@@ -729,6 +731,7 @@ export class View {
     const w = el.offsetWidth, h = el.offsetHeight;
     const pts = [];
     if (this.b && this.b.legs) for (const l of this.b.legs) for (let d = 0; d <= l.len; d += 16) { const k = d / l.len; pts.push(this.screen(l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k)); }
+    for (const [tx, ty] of this.towerPts || []) for (const y of [0, 0.7, 1.4]) pts.push(this.screen(tx, ty, y));      // a plate never sits on a tower either
     const hits = (x, y) => { let n = 0; for (const [px, py] of pts) if (px > x - 26 && px < x + w + 26 && py > y - 26 && py < y + h + 26) n++; return n; };   // 26 px: the road is drawn about 40 px wide around its centre line
     const xs = [x0 + (x1 - x0 - w) / 2, x0, x1 - w];
     let best = null;
@@ -758,7 +761,8 @@ export class View {
     const f = document.createElement('div'); f.className = 'leakflash' + (ev.cost > 1 ? ' big' : '') + (host === document.body ? '' : ' inpane');
     host.append(f); setTimeout(() => f.remove(), 900);
     const name = ev.type && TYPES[ev.type] ? TYPES[ev.type].name : (BOSSES.find((b) => b.id === ev.type) || {}).name || 'An enemy';
-    if (this.b) this.fx.push({ k: 'text', x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, s: name + ' got through!', c: '#ffd0c0', t: performance.now(), life: 1800 });
+    if (this.b && ev.stolen) this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.2) * 160, s: '-' + ev.stolen + ' gold', c: '#ffd34d', t: performance.now(), life: 1400 });
+    if (this.b) addLeakLabel(this.fx, name, performance.now(), { x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, c: '#ffd0c0' });
   }
 
   // After the first leak of a game (guided game only): one hint, a strip of words and a pulsing ring with an arrow on a free square that covers the road's last stretch.
@@ -773,6 +777,26 @@ export class View {
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 8000);
   }
 
+  // The coin picture (the monster sheet's own coin cell) on every <i class="coin"> inside el: a small coin for buttons and plates.
+  styleCoins(el) {
+    const m = this.mon, cell = m && m.meta && m.meta.cells && m.meta.cells.coin; if (!cell || !m.img) return;
+    const k = m.meta.cols;
+    for (const i of el.querySelectorAll('i.coin')) {
+      i.style.backgroundImage = `url(${m.url('monsters.webp')})`; i.style.backgroundSize = `${k * 100}% ${k * 100}%`;
+      i.style.backgroundPosition = `${cell[0] / (k - 1) * 100}% ${cell[1] / (k - 1) * 100}%`;
+    }
+  }
+
+  // A little monster picture at the left of a wave plate (a boss, or the monster that is the wave's twist), from the monster sheet.
+  addPort(el, id) {
+    const gold = id === 'thief'; if (gold) id = 'runner';
+    const cell = id && this.mon.cell(id); if (!cell) return;
+    const p = document.createElement('i'), k = this.mon.meta.cols; p.className = 'port' + (gold ? ' gold' : '');
+    p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`;
+    p.style.backgroundPosition = `${this.mon.meta.cells[id][0] / (k - 1) * 100}% ${this.mon.meta.cells[id][1] / (k - 1) * 100}%`;
+    el.querySelector('.plate').prepend(p);
+  }
+
   // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
   incoming(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
@@ -780,27 +804,49 @@ export class View {
     el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
     el.innerHTML = `<div class="plate"><b class="wn">Next: wave ${ev.n}</b><span class="wt">${ev.text}</span></div>`;
+    const tp = ev.twist || ev.thief; if (tp) { el.classList.add('twist'); this.addPort(el, tp.pic); }
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
-    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 3300);
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2400);
   }
 
   banner(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', kinds = ev.kinds || [];
-    const names = ev.kinds ? kindNames(ev.n) : ev.rank === 'boss' ? ['Endless boss'] : [];
+    const names = ev.kinds ? kindNames(ev.n, ev.kinds) : ev.rank === 'boss' ? ['Endless boss'] : [], tw = ev.twist || (ev.thief ? { name: ev.thief.name, text: ev.thief.text, pic: ev.thief.pic } : null);
     const boss = BOSSES.find((b) => kinds.includes(b.id));
-    const el = document.createElement('div'); el.className = 'wbanner ' + rank + (host === document.body ? '' : ' inpane');
+    const el = document.createElement('div'); el.className = 'wbanner ' + rank + (tw ? ' twist' : '') + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';     // a thin strip BELOW the top bar: never over lives, gold, the lane or the build sheet
-    const what = (boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ');
-    el.innerHTML = `<div class="plate"><b class="wn">${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'} ${ev.n}</b><span class="wt">${what}</span></div>`;
-    const cell = boss && this.mon.cell(boss.id);
-    if (cell) { const p = document.createElement('i'); p.className = 'port'; const k = this.mon.meta.cols; p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`; p.style.backgroundPosition = `${this.mon.meta.cells[boss.id][0] / (k - 1) * 100}% ${this.mon.meta.cells[boss.id][1] / (k - 1) * 100}%`; el.querySelector('.plate').prepend(p); }
+    const what = tw ? tw.text : (boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ');
+    el.innerHTML = `<div class="plate"><b class="wn">${tw ? `Wave ${ev.n}: ${tw.name}` : `${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'} ${ev.n}`}</b><span class="wt">${what}</span></div>`;
+    this.addPort(el, boss ? boss.id : tw ? tw.pic : null);
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2250);
     if (rank !== 'wave') snd.react({ e: 'bigspawn', rank });
   }
 
+  // The boss pull: for 1.2 s the view slides a third of the way toward the boss and back (at most 70 px). A finger going down ends it at once.
+  pullTick(g) {
+    const cam = this.cam, base = cam.userData.baseOff; if (!base) return;
+    const cur = this.pullOff || [0, 0]; let next = null;
+    const p = this.pull;
+    if (p) {
+      const t = (performance.now() - p.t0) / 1200, boss = g.creeps.find((c) => (c.rank === 'boss' || c.kind === 'boss') && c.hp > 0 && !c.dead);
+      if (this.touching || t >= 1 || !boss) this.pull = null;
+      else {
+        const [sx, sy] = this.screen(boss.x, boss.y), bx = sx + cur[0], by = sy + cur[1], k = Math.sin(Math.PI * t) * 0.33;   // the boss without the pull, then a third of the way to the middle at the peak
+        const lim = (v) => Math.max(-70, Math.min(70, v));
+        next = [lim((bx - this.w / 2) * k), lim((by - this.h / 2) * k)];
+      }
+    }
+    if (!next) { next = [cur[0] * 0.5, cur[1] * 0.5]; if (Math.abs(next[0]) < 0.3 && Math.abs(next[1]) < 0.3) next = [0, 0]; }    // released: settles back in a few frames
+    if (next[0] === cur[0] && next[1] === cur[1]) return;
+    this.pullOff = next;
+    cam.setViewOffset(this.w, this.h, base[0] + next[0], base[1] + next[1], this.w, this.h); cam.updateProjectionMatrix();
+  }
+
   sync(g, dt, speed) {
+    this.pullTick(g);
+    this.towerPts = g.towers.map((t) => [t.x, t.y]);
     const fresh = this.seenVer !== this.lib.ver; // a model arrived since the last frame
     if (fresh) {
       this.seenVer = this.lib.ver;
@@ -936,6 +982,22 @@ export class View {
     if (ui.overlay) ui.overlay(x, { ring, quad });
     this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot && !!this.firstSpot(g);
     if (!g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot) { const sp = this.firstSpot(g); if (sp) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 320); x.globalAlpha = 0.45 + 0.4 * p; ring(sp[0], sp[1], 62 + p * 16, '#ffe9a0', '#ffe9a022', 3); ring(sp[0], sp[1], 40, '#ffd34d', '#ffd34d44', 2); x.globalAlpha = 1; } }
+    // the gold thief: a gold ring on the ground under him and a glinting trail behind him, so he is seen at once
+    this.trails = this.trails || new Map(); const nowT = performance.now(), liveIds = new Set();
+    for (const c of g.creeps) {
+      if (c.type !== 'thief' || c.dead || c.gone) continue;
+      liveIds.add(c.id); let tr = this.trails.get(c.id); if (!tr) this.trails.set(c.id, tr = []);
+      const last = tr[tr.length - 1]; if (!last || (last.x - c.x) ** 2 + (last.y - c.y) ** 2 > 40 * 40) tr.push({ x: c.x, y: c.y, t: nowT }); if (tr.length > 12) tr.shift();
+      const pulse = 0.5 + 0.5 * Math.sin(nowT / 140);
+      x.globalAlpha = 0.9; ring(c.x, c.y, 40 + pulse * 6, '#ffd34d', '#ffd34d44', 3);
+      for (const p of tr) {                            // glints: little four-point stars that fade over 0.9 s
+        const age = (nowT - p.t) / 900; if (age >= 1) continue;
+        const [sx, sy] = this.screen(p.x, p.y, 0.35), r = 7 * (1 - age * 0.6);
+        x.globalAlpha = 1 - age; x.fillStyle = '#ffe27a'; x.beginPath(); x.moveTo(sx, sy - r); x.lineTo(sx + r * 0.3, sy - r * 0.3); x.lineTo(sx + r, sy); x.lineTo(sx + r * 0.3, sy + r * 0.3); x.lineTo(sx, sy + r); x.lineTo(sx - r * 0.3, sy + r * 0.3); x.lineTo(sx - r, sy); x.lineTo(sx - r * 0.3, sy - r * 0.3); x.closePath(); x.fill();
+      }
+      x.globalAlpha = 1;
+    }
+    for (const id of [...this.trails.keys()]) if (!liveIds.has(id)) this.trails.delete(id);
     const hs = this.hintSpot;
     if (hs) {
       if (performance.now() > hs.until || g.towers.some((t) => Math.abs(t.x - hs.x) < 80 && Math.abs(t.y - hs.y) < 80)) this.hintSpot = null;
@@ -997,7 +1059,8 @@ export class View {
         const [px, py] = this.screen(f.x, f.y, 0.8);
         x.font = '700 14px Cinzel, serif'; x.lineWidth = 3; x.strokeStyle = '#1c140a';
         const tx = Math.max(50, Math.min(this.w - 50, px));
-        x.strokeText(f.s, tx, py - k * 26); x.fillStyle = f.c; x.fillText(f.s, tx, py - k * 26);
+        const ty = py - k * 26 - (f.row || 0) * 22;
+        x.strokeText(f.s, tx, ty); x.fillStyle = f.c; x.fillText(f.s, tx, ty);
       } else if (f.k === 'ring') ring(f.x, f.y, f.r * (0.55 + 0.45 * k), f.c, f.c + '30', 2);
       else if (f.k === 'puff' || f.k === 'coin') {
         const cell = this.mon.cell(f.k), kk = Math.max(0, k);
@@ -1024,7 +1087,7 @@ export class View {
   }
 
   reset() {
-    this.hintSpot = null;
+    this.hintSpot = null; this.pull = null;
     if (this.stroller) { this.scene.remove(this.stroller.e.obj); this.stroller = null; }
     for (const m of [this.towers, this.creeps]) { for (const e of m.values()) { this.scene.remove(e.obj); if (e.scaffold) this.scene.remove(e.scaffold); } m.clear(); }
     for (const o of this.shots.values()) this.scene.remove(o);

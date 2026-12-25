@@ -1,8 +1,8 @@
 // Four sprouts standing in a game's picture: hop and cheer on a right answer, droop on a wrong one.
 //   const m = mascots(S, [[x, y, z], ...], 2);  every frame m.tick(dt, positions?)  main.js calls m.hit(seat, 'good'|'pop'|'bad'|...) on every game event
 const SPR = ['red', 'blue', 'yellow', 'green'];
-export function mascots(S, spots, h = 2, tilt = 0) {
-  const list = spots.map(([x, y, z], i) => { const g = S.model('sprout-' + SPR[i], h); if (!g) return null; g.position.set(x, y, z); return { g, y0: y, ch: 0, dr: 0 }; });
+export function mascots(S, spots, h = 2, tilt = 0, off = 0) {
+  const list = spots.map(([x, y, z], i) => { const g = S.model('sprout-' + SPR[(i + off) % 4], h); if (!g) return null; g.position.set(x, y, z); return { g, y0: y, ch: 0, dr: 0 }; });
   return {
     list,
     hit(seat, kind) { const m = list[seat]; if (!m) return; if (kind === 'bad' || kind === 'boom') m.dr = .9; else if (kind === 'good' || kind === 'pop' || kind === 'fin') m.ch = .9; },

@@ -28,6 +28,7 @@ Where each game's sounds come from (exact pack and file names):
 - Minebot: [minebot/sfx/CREDITS.md](minebot/sfx/CREDITS.md)
 - OG Tower Defense: [ogtd/sfx/CREDITS.md](ogtd/sfx/CREDITS.md), [ogtd/sfx/SOURCES.md](ogtd/sfx/SOURCES.md)
 - Don't Move: [severance/sfx/CREDITS.md](severance/sfx/CREDITS.md)
+- Resume Squadron: [games/assets/audio/SOURCES_TAKES.md](games/assets/audio/SOURCES_TAKES.md)
 - Smashed TV: [swarmbreak/sfx/CREDITS.md](swarmbreak/sfx/CREDITS.md)
 - Void Titan: [void-titan/sfx/SOURCES.md](void-titan/sfx/SOURCES.md)
 - Volley: [volley/sfx/CREDITS.md](volley/sfx/CREDITS.md)

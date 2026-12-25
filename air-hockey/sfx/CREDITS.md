@@ -22,3 +22,5 @@ Sonniss #GameAudioGDC 2019: royalty-free for use in games, no attribution requir
 | freeze-1.mp3 | 0.51 | -17.0 | -5.3 | Sonniss GDC 2019: Airborne Sound - Crisis Accents/Impact,Sound Design,Hit,Chime,Resonant Hit,Chime Accent,Tinkle,Fast.wav; Sonniss GDC 2019: Soundopolis - Icy Snow 2 HD/Snowball_Impact_Snow_Single_Fienup_004_SIS2.wav |
 | win-1.mp3 | 3.00 | -17.0 | -6.8 | musicVictory.ogg |
 | win-2.mp3 | 2.50 | -17.1 | -2.0 | Sonniss GDC 2019: Airborne Sound - Crisis Accents/Impact,Sound Design,Hit,Chime,Resonant Hit,Chime Accent,Tinkle,Fast.wav; cheer.wav |
+
+goal-3.mp3 (12-25): Sonniss #GameAudioGDC 2019, Federico Soler Fernandez "Effective Trailer Booms" / "Boom 036", cut 1.6 s, sped up 1.15, low-passed 5 kHz, -22.4 LUFS, true peak -3.7 (measured, not listened to). Built by audio/scenes/tools/build_ahgoal.py. Licence: see THIRD_PARTY_AUDIO.md.

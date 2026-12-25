@@ -20,7 +20,8 @@ export function fitCamera(THREE, cam, { w, h, inset, cols, rows }) {
     box = { x0, x1, y0, y1 };
     if (x1 - x0 > aw || y1 - y0 > ah) lo = d; else hi = d;
   }
-  cam.setViewOffset(w, h, (box.x0 + box.x1) / 2 - (inset.left + aw / 2), (box.y0 + box.y1) / 2 - (inset.top + ah / 2), w, h);
+  const ox = (box.x0 + box.x1) / 2 - (inset.left + aw / 2), oy = (box.y0 + box.y1) / 2 - (inset.top + ah / 2);
+  cam.setViewOffset(w, h, ox, oy, w, h); cam.userData.baseOff = [ox, oy];          // the boss pull (View.pullTick) moves the view from here and back
   cam.updateProjectionMatrix();
   return wide;
 }
