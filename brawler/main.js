@@ -86,12 +86,13 @@ function readPlayer(i) {
     for (const a of ACTS) inp[a] ||= touch.down.has(a) || touch.tapped.has(a);
   }
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
-  // with phones in the room, the first phone is Suds and the second is Thunder
-  const gp = phones ? pads.find((q) => q.seat === i) : pads[i];
+  // with phones in the room, the first phone is Suds and the second is Thunder; a pad belongs to the player of its own index, and in a two-player game a lone pad is player 2's (player 1 has the keyboard)
+  const gp = phones ? pads.find((q) => q.seat === i) : (g.players.length === 2 && !net && pads.length === 1 && pads[0].index === 0) ? (i === 1 ? pads[0] : undefined) : g.players.length === 1 ? pads[0] : pads.find((q) => q.index === i);
   if (gp) {
     const b = (n) => !!gp.buttons[n]?.pressed;
     const ax = gp.axes[0] + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), az = gp.axes[1] + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
     if (Math.hypot(ax, az) > 0.25) { inp.x = ax; inp.z = az; }
+    { const k8 = 'u' + i, k9 = 'p' + i, e8 = b(8) && !gpEdge.has(k8), e9 = b(9) && !gpEdge.has(k9); if (b(8)) gpEdge.add(k8); else gpEdge.delete(k8); if (b(9)) gpEdge.add(k9); else gpEdge.delete(k9); if (e8) padUse = true; if (e9) padPause = true; padSeen = true; }   // Back uses the shop, the rest spot or the door; Start pauses
     if (ARCADE) {   // X Y RB = light, medium, heavy punch; A B RT = light, medium, heavy kick; LB jumps, LT blocks; X+A grabs, RB+RT is the special
       const edge = (n) => { const k = i + ':' + n, now = b(n), was = gpEdge.has(k); if (now) gpEdge.add(k); else gpEdge.delete(k); return now && !was; };
       const e = {lp: edge(2), mp: edge(3), hp: edge(5), lk: edge(0), mk: edge(1), hk: edge(7)};
@@ -493,7 +494,7 @@ async function showPhones() {
   try {
     if (!phones) {
       const {PhonePad} = await import(`${RELAY}/phonepad-host.js`);
-      phones = await PhonePad.start({relay: RELAY, layout: 'pad', seats: 2, labels: {b0: 'Jump', b1: 'Kick', b2: 'Punch', b3: 'Grab', b4: 'Special', b5: 'Block'}, onJoin: seated, onLeave: seated});
+      phones = await PhonePad.start({relay: RELAY, layout: 'pad', seats: 2, labels: {b0: 'Kick', b1: 'Hard kick', b2: 'Punch', b3: 'Hook', b4: 'Jump', b5: 'Uppercut', b6: 'Block', b7: 'Heavy kick'}, ...(ARCADE ? {} : {labels: {b0: 'Jump', b1: 'Kick', b2: 'Punch', b3: 'Grab', b4: 'Special', b5: 'Block'}}), onJoin: seated, onLeave: seated});
     }
     if (!$('#qr')) return;
     phones.drawQR($('#qr'), 5);
@@ -805,6 +806,7 @@ function comboHit() {
   c.classList.add('on'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
 }
 // the help line: one slim sentence at the bottom, the first of five steps not done yet; gone for good once all are
+let padUse = false, padPause = false, padSeen = false;
 const STEPS = [['move', 'Drag the stick to move', 'WASD to move'], ['hit', 'Tap LP or LK to hit', 'J to hit'], ['block', 'Hold the shield to block', 'L to block'], ['grab', 'Tap the hand to grab', 'I to grab'], ['special', 'Tap the lightning for your special', 'U for your special']];
 let helpDone = new Set(savedList('suds.help')), helpMove = 0, helpShown = {}, helpStage = 0, helpArea = null;
 const helpTick = (step) => { if (helpDone.has(step)) return; helpDone.add(step); localStorage.setItem('suds.help', JSON.stringify([...helpDone])); };
@@ -957,7 +959,7 @@ function hud(dt) {
   const lift = !place && mode === 'play' && canTeachGrab();
   pr.hidden = !place && !lift;
   if (place || lift) {
-    const text = lift ? (touchy ? 'GRAB picks it up' : 'Pick it up  [I]') : (place.type === 'good' ? `${C.GOODS[place.id].name}  $${C.GOODS[place.id].price}` : place.type === 'door' ? (place.back ? 'Back out to the street' : 'Go in') : place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
+    const text = lift ? (touchy ? 'GRAB picks it up' : 'Pick it up  [I]') : (place.type === 'good' ? `${C.GOODS[place.id].name}  $${C.GOODS[place.id].price}` : place.type === 'door' ? (place.back ? 'Back out to the street' : 'Go in') : place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : padSeen ? '  [Back]' : '  [E]');
     if (pr.textContent !== text) pr.textContent = text;
   }
   $('[data-pad=special]').hidden = false;
@@ -1059,6 +1061,8 @@ function frame(now) {
   if (net?.role === 'guest' && mode !== 'title') { guestFrame(dt, now); return; }
   // with a friend connected the street does not stop for a menu
   if (wonPending && mode === 'play' && performance.now() >= wonPending) showWon();
+  if (padUse) { padUse = false; if (mode === 'play' && place) usePlace(); }
+  if (padPause) { padPause = false; if (mode === 'play') showPause(); }
   const running = mode === 'play' || mode === 'over' || (net?.role === 'host' && net.room.joined && (mode === 'pause' || mode === 'shop'));
   const sdt = slowT > 0.25 ? dt * 0.28 : slowT > 0 ? dt * (1 - 2.88 * slowT) : dt;   // and eases back up to speed
   if (running) {
