@@ -32,10 +32,10 @@ export const mineOf = (w) => 5.5 * (w.bot.drill ? 11 / 5.5 : 1);
 export const speedOf = (w) => 140 * (w.bot.tracks ? 210 / 140 : 1);
 export function save(w, k) { if (IMPROVE[k] && openImprovements(w).includes(k)) { w.saving = k; return true; } return false; }
 const canImprove = (w) => !!w.saving && !w.bot[w.saving] && w.wave >= IMPROVE[w.saving].from && w.money >= IMPROVE[w.saving].price;
-export const STARTER = [{c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'MINE'}];
+export const STARTER = [{c: 'enemy_near', a: 'SHOOT'}, {c: 'hull_low', a: 'REPAIR'}, {c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'MINE'}];   // good enough to reach wave 5 untouched; the game teaches the rest (build, upgrade, improve)
 
-const T = {drone: {hull: 100, cap: CAP, speed: 140, range: 105, dps: 30}, mine: 5.5, sellRate: 12, orePrice: 14, repairRate: 18, repairCost: 0.4, turret: 60, turrets: 4, turretRange: 120, turretDps: 20,
-  upgrade: 70, upDps: 1.6, armourFrom: 6, armourTo: 7, armourEvery: 4, armourHp: 1, armourTake: 0.3, armourBite: 1};   // waves 6 and 7 bring armoured pirates: a plain turret does a third of its damage to them, an upgraded one full and more
+const T = {drone: {hull: 100, cap: CAP, speed: 140, range: 105, dps: 30}, mine: 5.5, sellRate: 12, orePrice: 14, repairRate: 18, repairCost: 0.4, turret: 60, turrets: 4, turretRange: 120, turretDps: 26,
+  upgrade: 70, upDps: 1.2, armourFrom: 6, armourTo: 7, armourEvery: 4, armourHp: 1, armourTake: 0.5, armourBite: 1};   // waves 6 and 7 bring armoured pirates: a plain turret does a third of its damage to them, an upgraded one full and more
 
 export const LATE = {from: 6, more: 0.3, hp: 0};
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

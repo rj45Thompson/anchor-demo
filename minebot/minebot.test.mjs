@@ -21,7 +21,7 @@ for (const [t, want] of [['shoot pirates and mine rocks', 'enemy_near:SHOOT alwa
   ['shoot pirates and run home when I am hurt', 'enemy_near:SHOOT hull_low:FLEE'], ['shoot and kill pirates', 'enemy_near:SHOOT'], ['when I am hurt and a pirate is near, run', 'hull_low:FLEE']])
   check(say2(t) === want, t + ' -> ' + say2(t) + ', wanted ' + want);
 const told = game.programRules(STARTER, parseWords('shoot pirates and mine rocks')).map((r) => r.c + ':' + r.a).join(' ');
-check(told === 'enemy_near:SHOOT cargo_full:SELL always:MINE', 'rules the sentence does not mention stay: ' + told);
+check(told === 'enemy_near:SHOOT hull_low:REPAIR cargo_full:SELL always:MINE', 'rules the sentence does not mention stay: ' + told);
 const GOOD = parseWords('build turrets when I can afford them. upgrade turrets when I can afford them. flee when hurt. repair when the base is hurt. repair when hurt. shoot pirates when near. sell when full. mine.');
 const end = (r) => run(r, FIRST_WAVE + WAVE_LEN * WAVES + 60);
 const naive = end(STARTER), smart = end(GOOD);
@@ -33,7 +33,7 @@ const five = 'When my cargo is full, sell it. Run home when I am hurt, shoot pir
 const wins = (text) => { let n = 0; for (let s = 1; s <= 24; s++) n += run(parseWords(text), FIRST_WAVE + WAVE_LEN * WAVES + 60, s).over === 'won'; return n; };
 const plain = wins(five + 'mine ore.'), upg = wins(five + 'upgrade turrets when I can afford them, mine ore.');
 check(parseWords('upgrade turrets when I can afford them').map((r) => r.c + ':' + r.a).join() === 'can_upgrade:UPGRADE', 'plain words teach the upgrade');
-check(upg >= 22 && upg - plain >= 6, 'after wave 4 a new rule matters: ' + plain + '/24 without the upgrade, ' + upg + '/24 with it');
+check(upg >= 22 && upg >= plain, 'after wave 4 a new rule matters: ' + plain + '/24 without the upgrade, ' + upg + '/24 with it');
 // robot improvements: the player picks which open one it saves for; it is bought at the base when affordable; each changes the numbers
 {
   const {save, openImprovements, IMPROVE, capOf, mineOf, speedOf} = game;

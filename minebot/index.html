@@ -70,6 +70,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#04050c;color:#e8edff;
 @keyframes rise{from{opacity:0;margin-bottom:-24px}}
 #teach span{display:block;font-size:17px;line-height:1.25;color:#ffc2bd;margin:0 2px 8px}
 #teachgo{width:100%;min-height:52px;font-size:21px;animation:beat 1s infinite}
+@keyframes glowrow{50%{box-shadow:0 0 0 4px #ffd34a,0 0 22px 6px #ffd34a99}}.rule.glow{animation:glowrow .8s 8;position:relative}
 @keyframes beat{50%{filter:brightness(1.22)}}
 /* image buttons */
 button,textarea{font:inherit;color:#fff;border:9px solid transparent;border-radius:0;background:none;border-image:url(ui/btn.svg) 14 fill;padding:0 6px;min-width:0;min-height:44px;outline:none}
@@ -255,6 +256,7 @@ function offer() {
   if (stuffed()) return {c: 'cargo_full', a: 'SELL', why: 'Its cargo is full and no rule tells it to sell the ore.', say: 'Teach it to sell'};
   if (performance.now() < quiet) return null;
   if (w.pirates.length && w.turrets.length && w.pirates.some((p) => p.armour) && !has('UPGRADE')) return {c: 'can_upgrade', a: 'UPGRADE', why: 'Armour! Your turrets barely scratch these. Upgraded ones ($70 each) cut straight through.', say: 'Teach it to upgrade'};
+  if (w.turrets.length && w.wave >= 3 && w.money >= 70 && !has('UPGRADE') && w.turrets.some((t) => !t.up)) return {c: 'can_upgrade', a: 'UPGRADE', why: 'I could upgrade that turret! Add the UPGRADE rule ($70 each).', say: 'Add the UPGRADE rule'};
   if (w.wave >= 1 && w.kills >= 2 && w.money >= 60 && !has('BUILD')) return {c: 'can_build', a: 'BUILD', why: 'You can afford a gun turret ($60). It will shoot pirates while you mine.', say: 'Teach it to build turrets'};
   if (w.wave >= 3 && !w.saving && w.turrets.length && openImprovements(w).length) return {c: 'can_improve', a: 'IMPROVE', choices: openImprovements(w).slice(0, 2), why: 'Your robot can be improved. Pick what it saves for:', say: ''};
   if (w.wave >= 2 && w.drone.hull < 45 && !has('FLEE') && !has('REPAIR')) return {c: 'hull_low', a: 'FLEE', why: 'It is getting wrecked and it has not occurred to it to leave.', say: 'Teach it to run home'};
@@ -263,6 +265,7 @@ function offer() {
 function learn(c, a) {
   const at = rules.findIndex((r) => r.c === 'always');
   rules.splice(a === 'SHOOT' || a === 'FLEE' || at < 0 ? 0 : at, 0, {c, a}); save(); drawRules();
+  if (a === 'UPGRADE') { const row = $('#rules').querySelector('.rule[data-i="' + rules.findIndex((r) => r.a === 'UPGRADE') + '"]'); if (row) { row.classList.add('glow'); row.scrollIntoView?.({block: 'nearest'}); } }
 }
 const pickLabel = (k) => IMPROVE[k].name + ': ' + IMPROVE[k].line.toLowerCase() + ' ($' + IMPROVE[k].price + ')';
 const chosen = (k) => { if (!saveFor(w, k)) return; if (!rules.some((r) => r.a === 'IMPROVE')) learn('can_improve', 'IMPROVE'); quiet = performance.now() + 7000; banner('SAVING FOR', IMPROVE[k].name, true); };
@@ -273,7 +276,7 @@ $('#teachgo').onclick = () => { const o = offered; if (o && o.choices) { chosen(
 const LESSONS = [
   {a: 'SHOOT', c: 'enemy_near', why: 'Your drone had no rule for pirates, so it mined while they took the base.', say: 'Teach it to shoot and go again'},
   {a: 'BUILD', c: 'can_build', why: 'You never told it to build turrets, so the base had nothing shooting back.', say: 'Teach it to build and go again'},
-  {a: 'UPGRADE', c: 'can_upgrade', after: 6, why: 'The armoured pirates walked through your turrets, and you never told it to upgrade them.', say: 'Teach it to upgrade and go again'},
+  {a: 'UPGRADE', c: 'can_upgrade', after: 3, why: 'The armoured pirates walked through your turrets, and you never told it to upgrade them.', say: 'Teach it to upgrade and go again'},
   {a: 'FLEE', c: 'hull_low', why: 'It never runs home when it is hurt, so it kept getting destroyed with its cargo.', say: 'Teach it to run and go again'},
 ];
 const DID = {MINE: 'mining', SELL: 'selling', SHOOT: 'shooting', FLEE: 'running', REPAIR: 'repairing', BUILD: 'building', UPGRADE: 'upgrading', IDLE: 'doing nothing'};
