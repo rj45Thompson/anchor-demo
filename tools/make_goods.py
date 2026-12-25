@@ -71,7 +71,10 @@ for o_, op in ((cut, 'DIFFERENCE'), (cap, 'DIFFERENCE')):
 bpy.data.objects.remove(cut, do_unlink=True); bpy.data.objects.remove(cap, do_unlink=True)
 ring.name = 'palm'; finish(ring, dark, 0.02)
 for o_ in (body,): o_.data.materials.clear(); o_.data.materials.append(brass)
-o = join([body, ring], 'knuckles'); o.scale.z = 1.45; bpy.ops.object.transform_apply(scale=True); o.rotation_euler.x = math.radians(-14); export(o, 'knuckles')
+humps = []
+for i in range(4):
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.14, depth=0.12, vertices=20, location=((i - 1.5) * 0.3, 0, 0.62), rotation=(math.pi / 2, 0, 0)); h = bpy.context.object; h.name = 'hump'; finish(h, brass, 0.012); humps.append(h)
+o = join([body, ring] + humps, 'knuckles'); o.scale.z = 1.45; bpy.ops.object.transform_apply(scale=True); o.rotation_euler.x = math.radians(-14); export(o, 'knuckles')
 # 2 boots: a pair side by side with a gap, three-quarter front, toe cap, laces lying on the boot, sole with heel
 reset(); lea = mat('leather', (0.3, 0.16, 0.07), 0, 0.85); cap = mat('cap', (0.2, 0.1, 0.045), 0, 0.8); sole = mat('sole', (0.04, 0.035, 0.03), 0, 0.95); lace = mat('lace', (0.95, 0.9, 0.75), 0, 0.9); P = []
 prof = [(-0.15, 0.06), (0.27, 0.06), (0.3, 0.12), (0.26, 0.18), (0.1, 0.21), (0.07, 0.46), (-0.12, 0.47), (-0.15, 0.14)]

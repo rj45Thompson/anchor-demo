@@ -441,32 +441,75 @@ function neonSign(text, color, x) {
   return g;
 }
 // Mick's counter and what lies on it (RJ 12-24): every good is a small thing you can see; a price tag floats over it
-function goodMesh(id) {
-  const g = new T.Group(), M = (c, e = 0) => new T.MeshLambertMaterial({color: c, emissive: e}), box = (w, h, d, c, x, y, z, e) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c, e)); m.position.set(x, y, z); g.add(m); return m; };
-  if (id === 'knuckles') { for (let i = 0; i < 4; i++) box(0.09, 0.14, 0.12, 0xe8b83a, (i - 1.5) * 0.1, 0.07, 0, 0x4a3300); box(0.42, 0.04, 0.12, 0xc99a28, 0, 0.0, 0); }
-  else if (id === 'boots') { for (const x of [-0.16, 0.16]) { box(0.2, 0.3, 0.14, 0x2b2b33, x, 0.15, 0); box(0.26, 0.12, 0.2, 0x2b2b33, x + 0.03, 0.06, 0.08); box(0.1, 0.08, 0.1, 0xd9b44a, x + 0.1, 0.07, 0.17, 0x3a2a00); } }
-  else if (id === 'jacket') { box(0.5, 0.55, 0.2, 0x3a8f4a, 0, 0.28, 0); box(0.2, 0.12, 0.22, 0x2a6a38, 0, 0.58, 0); box(0.14, 0.4, 0.22, 0x2f7a3e, -0.3, 0.3, 0); box(0.14, 0.4, 0.22, 0x2f7a3e, 0.3, 0.3, 0); box(0.08, 0.08, 0.24, 0xffe27a, 0.1, 0.48, 0, 0x554400); }
-  else if (id === 'bandage') { const r = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.14, 20), M(0xf2f2ee)); r.rotation.x = Math.PI / 2; r.position.y = 0.16; g.add(r); box(0.05, 0.16, 0.16, 0xd8242f, 0, 0.16, 0.075, 0x400000); box(0.16, 0.05, 0.16, 0xd8242f, 0, 0.16, 0.075, 0x400000); }
-  else if (id === 'soup') { const b = new T.Mesh(new T.CylinderGeometry(0.2, 0.13, 0.16, 20), M(0xe8e4da)); b.position.y = 0.1; g.add(b); const l = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.02, 20), M(0xe07a2a, 0x4a2000)); l.position.y = 0.17; g.add(l); for (const x of [-0.05, 0.06]) { const st = new T.Mesh(new T.PlaneGeometry(0.05, 0.22), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.35})); st.position.set(x, 0.34, 0.02); g.add(st); } }
-  else if (id === 'chicken') { box(0.3, 0.22, 0.2, 0xffd92a, 0, 0.2, 0, 0x4a3a00); box(0.14, 0.16, 0.14, 0xffd92a, 0.17, 0.36, 0, 0x4a3a00); box(0.08, 0.04, 0.06, 0xff8a1f, 0.27, 0.34, 0); box(0.04, 0.07, 0.05, 0xd8242f, 0.17, 0.46, 0); box(0.05, 0.05, 0.05, 0x111111, 0.22, 0.4, 0.075); }
-  else if (id === 'foam') { box(0.2, 0.36, 0.1, 0xff5fa8, -0.02, 0.2, 0, 0x4a0a28); box(0.07, 0.5, 0.1, 0xff5fa8, -0.02, 0.46, 0, 0x4a0a28); box(0.3, 0.16, 0.12, 0xff5fa8, 0.02, 0.05, 0, 0x4a0a28); }
-  return g;
+// Mick's goods are real models made in Blender (tools/make_goods.py), loaded once and shared; each stands on the counter about 0.55 m big
+const GOOD_FILE = {chicken: 'duck'}, goodCache = {};
+function loadGood(id) {
+  const f = GOOD_FILE[id] || id;
+  return goodCache[f] ||= new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL(`models/shop/${f}.glb`, import.meta.url).href).then((gl) => gl.scene);
 }
-function priceTag(text) { const m = new T.Sprite(new T.SpriteMaterial({map: canvasTexture(160, 64, (c, w, h) => { c.fillStyle = 'rgba(8,8,14,.82)'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd23a'; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4); c.fillStyle = '#ffd23a'; c.font = '700 34px "Chakra Petch", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 2); }), transparent: true, depthTest: false})); m.scale.set(0.6, 0.24, 1); m.renderOrder = 7; return m; }
-function buildShopInterior(group, A, GOODS) {
-  const wood = new T.MeshLambertMaterial({color: 0x4a3322}), top = new T.MeshLambertMaterial({color: 0x6b4a30});
-  const counter = new T.Mesh(new T.BoxGeometry(A.length - 4.2, 0.95, 0.5), wood); counter.position.set(A.length / 2 + 0.2, 0.47, -0.05); group.add(counter);
-  const slab = new T.Mesh(new T.BoxGeometry(A.length - 4.0, 0.08, 0.62), top); slab.position.set(A.length / 2 + 0.2, 0.97, -0.02); group.add(slab);
+function goodMesh(id) {
+  const holder = new T.Group(); holder.userData.mats = [];
+  loadGood(id).then((src) => {
+    const o = src.clone(true), b = new T.Box3().setFromObject(o), sz = b.getSize(new T.Vector3()), k = 0.6 / Math.max(sz.x, sz.y, sz.z, 0.1);
+    o.scale.setScalar(k); const b2 = new T.Box3().setFromObject(o); o.position.set(-(b2.min.x + b2.max.x) / 2, -b2.min.y, -(b2.min.z + b2.max.z) / 2);
+    o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.roughness = Math.max(m.material.roughness ?? 0.6, 0.45); holder.userData.mats.push([m.material, m.material.color.clone()]); m.frustumCulled = false; } });
+    holder.add(o);
+  }).catch(() => {});
+  return holder;
+}
+function priceTag(text, ok = true) {
+  const tint = ok ? '#ffd23a' : '#9a8f84';
+  const m = new T.Sprite(new T.SpriteMaterial({map: canvasTexture(160, 64, (c, w, h) => { c.fillStyle = ok ? 'rgba(40,22,8,.9)' : 'rgba(22,18,16,.9)'; c.fillRect(0, 0, w, h); c.strokeStyle = tint; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4); c.fillStyle = tint; c.font = '700 34px "Chakra Petch", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 2); if (!ok) { c.strokeStyle = 'rgba(200,70,50,.9)'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, h - 14); c.lineTo(w - 14, 14); c.stroke(); } }), transparent: true, depthTest: false})); m.scale.set(0.6, 0.24, 1); m.renderOrder = 7; m.userData.ok = ok; return m;
+}
+function woodTexture() {
+  return canvasTexture(256, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7a5232'); gr.addColorStop(1, '#4b2f1b'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(${Math.random() < 0.5 ? '30,15,5' : '255,210,150'},${0.04 + Math.random() * 0.08})`; c.fillRect(Math.random() * w, Math.random() * h, 30 + Math.random() * 80, 1 + Math.random()); }
+    c.fillStyle = 'rgba(0,0,0,.35)'; for (let x = 0; x < w; x += 64) c.fillRect(x, 0, 2, h); });
+}
+function apronTexture() {
+  return canvasTexture(128, 160, (c, w, h) => { c.fillStyle = '#d9cfb6'; c.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(90,60,30,${Math.random() * 0.1})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2 + Math.random() * 3); }
+    c.fillStyle = '#b9ac8c'; c.fillRect(14, 96, 42, 36); c.fillRect(w - 56, 96, 42, 36); c.strokeStyle = '#8a7b5a'; c.lineWidth = 2; c.strokeRect(14, 96, 42, 36); c.strokeRect(w - 56, 96, 42, 36);
+    c.fillStyle = '#6b4a2a'; c.fillRect(0, 0, 10, 40); c.fillRect(w - 10, 0, 10, 40); c.fillStyle = 'rgba(160,40,30,.55)'; c.beginPath(); c.arc(70, 60, 11, 0, 7); c.fill(); });
+}
+const warm = (c) => new T.MeshBasicMaterial({map: puff(), color: c, transparent: true, opacity: 0.4, depthWrite: false, blending: T.AdditiveBlending});
+function buildShopInterior(group, A, GOODS, mk) {
+  const wood = new T.MeshLambertMaterial({map: woodTexture()}), top = new T.MeshLambertMaterial({color: 0x9a6a40, map: woodTexture()});
+  const cx = A.length / 2 + 0.2, cw = A.length - 4.2;
+  const counter = new T.Mesh(new T.BoxGeometry(cw, 0.95, 0.5), wood); counter.position.set(cx, 0.47, -0.05); group.add(counter);
+  const slab = new T.Mesh(new T.BoxGeometry(cw + 0.2, 0.08, 0.66), top); slab.position.set(cx, 0.99, -0.02); group.add(slab);
+  // warm light: a glow wall behind the goods, a lamp over each good, and one real light over the counter
+  const wall = new T.Mesh(new T.PlaneGeometry(cw + 1.5, 2.6), warm(0xff9a40)); wall.position.set(cx, 1.9, -0.9); wall.material.opacity = 0.28; group.add(wall);
+  const lamp = new T.PointLight(0xffb468, 1.6, 9, 1.4); lamp.position.set(cx, 2.7, 1.0); group.add(lamp);
   group.userData.goods = [];
   for (const [id, x] of A.goods || []) {
-    const m = goodMesh(id); m.position.set(x, 1.01, 0.0); m.scale.setScalar(1.35); m.rotation.y = -0.25; group.add(m);
-    const t = priceTag('$' + GOODS[id].price); t.position.set(x, 2.0, 0.1); group.add(t); group.userData.goods.push({id, m, t, x});
+    const m = goodMesh(id); m.position.set(x, 1.03, 0.0); m.rotation.y = -0.25; m.userData.base = -0.25; group.add(m);
+    const glow = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), warm(0xffc070)); glow.position.set(x, 1.5, -0.4); glow.material.opacity = 0.35; group.add(glow);
+    const t = priceTag('$' + GOODS[id].price); t.position.set(x, 1.95, 0.1); group.add(t); group.userData.goods.push({id, m, t, x, k: 1, glow, price: GOODS[id].price, gear: GOODS[id].gear});
   }
-  new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL('../void-titan/shop/keeper.glb', import.meta.url).href).then((gl) => {
-    const k = gl.scene, box = new T.Box3().setFromObject(k), h = box.max.y - box.min.y || 1, sc = 1.85 / h; k.scale.setScalar(sc);
-    const b2 = new T.Box3().setFromObject(k); k.position.set(A.keeper ?? 8, -b2.min.y, -0.55); k.rotation.y = 0;
-    k.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); group.add(k);
-  }).catch(() => {});
+  // Mick: a middle-aged shopkeeper (the coach's build) in an apron and a flat cap with a towel on his shoulder, behind the counter, facing the street, really idling (the game's own idle animation)
+  const mick = new T.Group(); group.add(mick); group.userData.mick = mick; mick.position.set(A.keeper ?? 8, 0.3, -0.62); { const ml = new T.PointLight(0xffc27a, 1.4, 5, 1.2); ml.position.set(A.keeper ?? 8, 2.4, 0.8); group.add(ml); const step = new T.Mesh(new T.BoxGeometry(1.6, 0.3, 0.9), new T.MeshLambertMaterial({color: 0x3a2a1e})); step.position.set(A.keeper ?? 8, 0.15, -0.62); group.add(step); const halo = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), warm(0xffc070)); halo.position.set(A.keeper ?? 8, 1.7, -1.05); halo.material.opacity = 0.6; group.add(halo); } group.userData.live = [mick, ...group.userData.goods.flatMap((q) => [q.m, q.t])];
+  const mp = mk(); mp.root.scale.setScalar(mp.scale * 1.1); mp.root.rotation.y = -1.35; mick.add(mp.root); group.userData.mickP = mp;
+  const H = 1.8, apron = new T.Mesh(new T.PlaneGeometry(0.44, 0.6), new T.MeshLambertMaterial({map: apronTexture(), side: T.DoubleSide})); apron.position.set(0.0, H * 0.5, 0.2); mick.add(apron);
+  const capM = new T.MeshLambertMaterial({color: 0x3a3f4a}), cap = new T.Mesh(new T.CylinderGeometry(0.13, 0.15, 0.09, 18), capM); cap.position.set(0, H - 0.05, 0.02); mick.add(cap);
+  const brim = new T.Mesh(new T.BoxGeometry(0.2, 0.02, 0.12), capM); brim.position.set(0, H - 0.09, 0.15); mick.add(brim);
+  const towel = new T.Mesh(new T.BoxGeometry(0.1, 0.34, 0.16), new T.MeshLambertMaterial({color: 0xe8e2d0})); towel.position.set(-0.26, H * 0.72, 0.02); towel.rotation.z = 0.12; mick.add(towel);
+}
+// every frame in the shop: the good you stand at turns and grows, what you can't afford is dim and crossed, what you own leaves the shelf, Mick breathes and looks about
+function shopUpdate(group, g, dt, time) {
+  const st = group.userData; if (!st.goods) return;
+  const poor = g.money;
+  for (const it of st.goods) {
+    const owned = it.gear && g.players.some((p) => (p.gear || []).includes(it.gear)); it.m.visible = it.t.visible = it.glow.visible = !owned; if (owned) continue;
+    const near = g.players.some((p) => Math.abs(p.x - it.x) < 0.7), ok = poor >= it.price;
+    it.k += ((near ? 1.45 : 1) - it.k) * Math.min(1, dt * 9); it.m.scale.setScalar(it.k); it.m.position.y = 1.03 + (it.k - 1) * 0.12;
+    if (near) it.m.rotation.y += dt * 2.4; else it.m.rotation.y += (it.m.userData.base - it.m.rotation.y) * Math.min(1, dt * 6);
+    it.t.position.y = 1.95 + (it.k - 1) * 0.5; it.glow.material.opacity += ((near ? 0.65 : ok ? 0.35 : 0.12) - it.glow.material.opacity) * Math.min(1, dt * 8);
+    if (it.t.userData.ok !== ok) { const t2 = priceTag('$' + it.price, ok), par = it.t.parent; t2.position.copy(it.t.position); par.add(t2); par.remove(it.t); it.t.material.map.dispose(); it.t = t2; }
+    const dim = ok ? 1 : 0.4; for (const [mt, c0] of it.m.userData.mats) mt.color.setRGB(c0.r * dim, c0.g * dim, c0.b * dim);
+  }
+  if (st.mickP) { const a = st.mickP.actor, mode = new URLSearchParams(location.search).get('mick') || 'taunt';
+    if (!st.mickInit) { st.mickInit = true; a.reset(); if (mode !== 'reset') a.play(mode, {fade: 0}); }
+    a.update(dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.14; }
 }
 // A DOOR to the next street: set into the wall in a dark frame, a rusty dented steel shutter with stickers and rain running down it (the neighbours' light on it), a lit stairway behind it in the next street's own colour
 // when it is up, the next place's name on the lintel, a light, and an arrow beside it when it is open.
@@ -853,10 +896,10 @@ export class View {
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
-    if (id === 'oddshop') buildShopInterior(this.area.group, AREAS[id], GOODS);
+    if (id === 'oddshop') buildShopInterior(this.area.group, AREAS[id], GOODS, () => buildPuppet('coach', this.cast, this.clips));
     this.doors = doorsOf(id).map((d) => { const m = makeDoor(d); this.area.group.add(m); return m; });
     { const seenT = new Set(); this.area.group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && m.map && !seenT.has(m.map)) { seenT.add(m.map); try { this.r.initTexture(m.map); } catch (e) {} } }); }   // every picture of the street goes to the graphics card now, not as a hitch when it first comes into view
-    { const moving = new Set((this.area.group.userData.cloth || []).concat(this.doors, this.doors.flatMap((m) => [m.userData.shutter, m.userData.arrow, m.userData.halo]))); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
+    { const moving = new Set((this.area.group.userData.cloth || []).concat(this.doors, this.doors.flatMap((m) => [m.userData.shutter, m.userData.arrow, m.userData.halo]))); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); for (const lv of this.area.group.userData.live || []) lv.traverse((o) => { o.matrixAutoUpdate = true; }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
     document.body.style.setProperty('--sky1', this.area.sky[0]); document.body.style.setProperty('--sky2', this.area.sky[1]);
     this.scene.background = canvasTexture(4, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, this.area.sky[0]); gr.addColorStop(0.62, this.area.sky[1]); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     this.camX = null;
@@ -923,11 +966,14 @@ export class View {
     if (this.yawOverride !== undefined) target = this.yawOverride;
     if (p.yaw === undefined) p.yaw = target;
     let d = target - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.turnD = Math.abs(d);
-    { const h = Math.min(Math.max(dt, 1 / 240), 1 / 20), w = 18;   // a critically damped spring: the turn starts gently and takes ~0.16 s; no snap in the first frame
-      p.yawV = (p.yawV || 0) + (w * w * d - 2 * w * (p.yawV || 0)) * h; p.yaw += p.yawV * h;
-      // safety net (RJ 12-24 "stuck the wrong way"): the picture is never more than 60 degrees from where the rules face for longer than 0.22 s, however the spring was chasing
-      p.lagT = Math.abs(d) > 1.05 ? (p.lagT || 0) + Math.max(dt, 1 / 240) : 0;
-      if (p.lagT > 0.22) { p.yaw = target - Math.max(-0.6, Math.min(0.6, d)); p.yawV = 0; p.lagT = 0; } }
+    {   // a critically damped spring (exact solution, stable at any frame time), faster when the picture faces the wrong SIDE, and a hard catch-up timed on the real clock (slow or stalled frames cannot stretch it)
+      const now = performance.now() / 1000, real = Math.min(0.5, Math.max(0, now - (p.yawClock ?? now))); p.yawClock = now;
+      const wrong = Math.cos(p.yaw - axis) < 0, hh = Math.min(Math.max(dt, 1 / 240), 0.25);
+      p.wrongT = wrong ? (p.wrongT || 0) + real : 0;
+      const w = p.wrongT > 0.05 ? 42 : 18, x0 = -d, v0 = p.yawV || 0, ex = Math.exp(-w * hh), tmp = v0 + w * x0;
+      p.yaw = target + (x0 + tmp * hh) * ex; p.yawV = (v0 - tmp * w * hh) * ex;
+      p.lagT = Math.abs(d) > 1.05 ? (p.lagT || 0) + real : 0;
+      if (p.wrongT > 0.2 || p.lagT > 0.22) { p.yaw = target - Math.max(-0.6, Math.min(0.6, d * 0.2)); p.yawV = 0; p.lagT = 0; p.wrongT = 0; } }
     let e = p.yaw - logic; e = Math.atan2(Math.sin(e), Math.cos(e)); p.yawErr = Math.abs(e);   // how far the picture is from the logic direction (tests/turn.py)
     return p.yaw;
   }
@@ -963,6 +1009,7 @@ export class View {
     if (this.area && this.dimFor !== this.area) { this.dimFor = this.area; this.dimMats = []; const seenM = new Set(); this.area.group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && m.color && !seenM.has(m)) { seenM.add(m); this.dimMats.push([m, m.color.clone()]); } }); this.dimK = 0; }
     if (this.dimMats && Math.abs((this.dimK || 0) - this.zoneK) > 0.003) { this.dimK = this.zoneK; const k = this.zoneK; for (const [m, c] of this.dimMats) m.color.setRGB(c.r * (1 - 0.72 * k), c.g * (1 - 0.68 * k), c.b * (1 - 0.55 * k)); }   // the street, walls and floor go dark and nearly colourless; the fighters keep their colour
     if (this.areaId !== g.area) { this.setArea(g.area); this.debris.clear(); this.looseDirty = true; }
+    if (this.areaId === 'oddshop') shopUpdate(this.area.group, g, dt, time);
     this.drawLoose(dt);
     const seen = new Set();
     for (const f of g.fighters) {
