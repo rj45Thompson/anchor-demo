@@ -23,6 +23,7 @@ export class Look {
     Object.assign(this, o);                                       // scene renderer camera models clone tex LOW TOUCH COLORS RULES t3 toWorld
     const { scene, renderer, tex, LOW } = this;
     const QP = new URLSearchParams(location.search); this.tier = Number(QP.get('tier') || QP.get('start') || (this.TOUCH ? 1 : 2)); this.tier = Math.max(0, Math.min(2, this.tier)); this.ft = []; this.frames = 0; this.stats = [];
+    this.PROC = QP.get('table') !== 'old';                       // the table built in code (clean rails, white playfield, one scoreboard); ?table=old brings the scanned cabinet back
     this.led = [0, 0, 0, 0]; this.shake = 0; this.rooms = []; this.fit = {}; this.t = 0; this.board = [];
     scene.background = new THREE.Color(0x07090d);
     this.env = this.makeEnv();
@@ -62,16 +63,40 @@ export class Look {
     for (let i = 0; i < B.ph.length / 2; i++) { const k = 0.08 + 0.92 * Math.max(0, Math.sin(t * B.ph[i * 2 + 1] * 2.2 + B.ph[i * 2])) ** 2; a[i * 3] = B.base[i * 3] * k; a[i * 3 + 1] = B.base[i * 3 + 1] * k; a[i * 3 + 2] = B.base[i * 3 + 2] * k; }
     B.colA.needsUpdate = true;
   }
-  cabinet() {                                                      // the real table model: heavy dark cabinet, rim, legs; the playfield is drawn over its baked top
+  cabinet() {
+    if (this.PROC) return this.tableProc();
+    this.cabinetOld();
+  }
+  cabinetOld() {                                                   // the real table model: heavy dark cabinet, rim, legs; the playfield is drawn over its baked top
     const t = this.clone('table'); if (!t) return; t.scale.set(1, 1, 1);
     const wrap = new THREE.Group(); wrap.add(t); wrap.scale.set(TB.kx, TB.ky, TB.kz); wrap.position.y = -TB.surf * TB.sy - 0.25;
     t.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.envMap = this.env; c.material.envMapIntensity = this.CAB_ENV || 4.2; c.castShadow = true; c.receiveShadow = true; } });   // the model's own maps: only the environment is set, so the rails read chrome
     this.scene.add(wrap); this.cab = wrap;
   }
+  tableProc() {                                                    // a clean air hockey table in code: a deck and a skirt, four legs, corner guards flush with the rails, rails that open at the goals (see seatsDressing), a printed playfield
+    const { scene } = this, env = this.env, H = RIM_Y;
+    this.matRail = new THREE.MeshPhysicalMaterial({ color: 0x1d2a52, roughness: 0.26, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 1.1 });
+    this.matChrome = new THREE.MeshStandardMaterial({ color: 0xe4e8ee, metalness: 1, roughness: 0.14, envMap: env, envMapIntensity: 1.4 });
+    const body = new THREE.MeshStandardMaterial({ color: 0x141b36, roughness: 0.45, metalness: 0.3, envMap: env, envMapIntensity: 0.7 }), g = new THREE.Group(); scene.add(g); this.cabP = g;
+    const add = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; g.add(m); lay(m, 1); return m; };
+    const W2 = 50 + RIM_W;
+    add(new THREE.BoxGeometry(W2 * 2, 6, W2 * 2), body, 0, -3.1, 0);                                    // the deck the playfield and rails sit on (its top is just under the playfield)
+    add(new THREE.BoxGeometry(W2 * 2 - 4, 44, W2 * 2 - 4), body, 0, -28, 0);                             // the skirt
+    add(new THREE.BoxGeometry(W2 * 2 - 2, 1.4, W2 * 2 - 2), this.matChrome, 0, -6.7, 0);                 // a chrome trim under the deck
+    add(new THREE.BoxGeometry(W2 * 2 - 2, 1.0, W2 * 2 - 2), this.matChrome, 0, -48.6, 0);                // and one at the foot of the skirt
+    const legH = -48 - FLOOR_Y; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(new THREE.CylinderGeometry(3.6, 2.8, legH, 24), this.matChrome, sx * (W2 - 7), -48 + FLOOR_Y * 0 - legH / 2, sz * (W2 - 7)); add(new THREE.CylinderGeometry(3.9, 3.9, 1.2, 24), body, sx * (W2 - 7), FLOOR_Y + 0.6, sz * (W2 - 7)); }
+  }
+  playfieldLines() {                                               // the printed lines of the playfield: centre circle and dot, a crease in front of each goal in the seat's colour, a thin border
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const c = cv.getContext('2d'), u = 10.24, X = (v) => (v + 50) * u, Y = (v) => (50 - v) * u;
+    c.lineCap = 'round'; c.strokeStyle = 'rgba(215,60,60,.9)'; c.lineWidth = 1.1 * u; c.beginPath(); c.arc(512, 512, 13 * u, 0, Math.PI * 2); c.stroke(); c.fillStyle = 'rgba(215,60,60,.9)'; c.beginPath(); c.arc(512, 512, 1.5 * u, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(70,110,200,.55)'; c.lineWidth = 0.7 * u; c.strokeRect(X(-47), Y(47), 94 * u, 94 * u);
+    const cols = this.COLORS; for (let s = 0; s < 4; s++) { c.save(); c.translate(512, 512); c.rotate([0, Math.PI / 2, Math.PI, -Math.PI / 2][s]); c.strokeStyle = cols[s] + 'cc'; c.lineWidth = 1.0 * u; c.beginPath(); c.arc(0, 50 * u, 24 * u, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.restore(); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; this.scene.add(m);
+  }
   surface() {
     const { scene, tex } = this; tex.pin.wrapS = tex.pin.wrapT = THREE.RepeatWrapping; tex.pin.repeat.set(10, 10); tex.pin.anisotropy = 8;
-    this.surfMat = new THREE.MeshPhysicalMaterial({ map: tex.pin, color: 0xa4b3cb, roughness: 0.6, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04, envMap: this.env, envMapIntensity: 0.9 });
-    const surf = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), this.surfMat); surf.rotation.x = -Math.PI / 2; surf.receiveShadow = true; scene.add(surf); this.surf = surf;
+    this.surfMat = new THREE.MeshPhysicalMaterial({ map: tex.pin, color: this.PROC ? 0xb0bcd0 : 0xa4b3cb, roughness: 0.6, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04, envMap: this.env, envMapIntensity: 0.9 });
+    const surf = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), this.surfMat); surf.rotation.x = -Math.PI / 2; surf.receiveShadow = true; scene.add(surf); this.surf = surf; if (this.PROC) this.playfieldLines();
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: tex.ring, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, color: 0x88ddff })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; scene.add(ring); lay(ring, 2); this.cring = ring;
     const bar = new THREE.Mesh(new THREE.PlaneGeometry(80, 2.2), new THREE.MeshBasicMaterial({ color: 0xdcecff, side: THREE.DoubleSide })); bar.rotation.x = Math.PI / 2; bar.position.set(0, 46, -18); bar.layers.set(1); scene.add(bar); this.bar = bar;   // the overhead LED bar: seen only in the glossy top
   }
@@ -81,23 +106,39 @@ export class Look {
     for (let s = 0; s < 4; s++) {
       const g = new THREE.Group(); g.rotation.y = ROT[s]; scene.add(g);
       const slot = new THREE.Mesh(new THREE.PlaneGeometry(1, RIM_W + 0.4), dark); slot.rotation.x = -Math.PI / 2; slot.position.set(0, 0.3, -50 - RIM_W / 2); g.add(slot);
-      const gate = this.clone('gate'); if (gate) { const k = (this.GATE_W || 21) / gate.userData.size.x; gate.scale.setScalar(k); gate.position.set(0, 0.2, -50 - RIM_W * 0.55); gate.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.envMap = this.env; c.material.envMapIntensity = 2.4; c.castShadow = true; } }); g.add(gate); }
+      const gate = this.PROC ? null : this.clone('gate'); if (gate) { const k = (this.GATE_W || 21) / gate.userData.size.x; gate.scale.setScalar(k); gate.position.set(0, 0.2, -50 - RIM_W * 0.55); gate.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.envMap = this.env; c.material.envMapIntensity = 2.4; c.castShadow = true; } }); g.add(gate); }
+      if (this.PROC) { const c0 = new THREE.Color(COLORS[s]); slot.material = new THREE.MeshStandardMaterial({ color: c0.clone().multiplyScalar(0.22), emissive: c0.clone().multiplyScalar(0.16), roughness: 0.5, metalness: 0.2 }); }   // the goal slot takes the seat's colour, dark
       const tray = new THREE.Mesh(new THREE.PlaneGeometry(1, 5), dark); tray.rotation.x = -Math.PI / 2; tray.position.set(0, 0.04, -47.5); g.add(tray);
       const ledMat = new THREE.MeshBasicMaterial({ color: COLORS[s], transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
       const led = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.1), ledMat); led.rotation.x = -Math.PI / 2; led.position.set(0, 0.09, -49.4); g.add(led); lay(led, 2);
       const rim = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ledMat.clone()); rim.rotation.x = -Math.PI / 2; rim.position.set(0, RIM_Y + 0.14, -51.5); rim.scale.set(100, 1.1, 1); g.add(rim); lay(rim, 2);
       const rails = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.2), chrome); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.07, -48.9); g.add(m); lay(m, 1); return m; });
-      this.seat.push({ g, slot, tray, led, rim, rails, ledMat, gate });
+      if (this.PROC) tray.material = new THREE.MeshBasicMaterial({ visible: false });   // no dark strip in front of the goal
+      let blocks = null;
+      if (this.PROC) {   // the rail on each side of the goal: a real block (scaled like the flat strips were), a chrome edge, the seat's colour as a lit line on its top
+        rails.forEach((m) => { m.visible = false; });
+        blocks = [0, 1].map(() => { const b = new THREE.Group(), body2 = new THREE.Mesh(new THREE.BoxGeometry(1, RIM_Y + 6, RIM_W), this.matRail); body2.position.set(0, (RIM_Y - 6) / 2, -50 - RIM_W / 2); body2.castShadow = body2.receiveShadow = true; b.add(body2);
+          const edge = new THREE.Mesh(new THREE.BoxGeometry(1, 0.7, 1.4), this.matChrome); edge.position.set(0, RIM_Y + 0.05, -50.7); b.add(edge); const lit = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.0), rim.material); lit.rotation.x = -Math.PI / 2; lit.position.set(0, RIM_Y + 0.42, -54.5); b.add(lit); lay(lit, 2); lay(b, 1); g.add(b); return b; });
+        rim.visible = false;
+      }
+      this.seat.push({ g, slot, tray, led, rim, rails, ledMat, gate, blocks });
     }
     for (const [cx, cy] of [[0, 0], [100, 0], [100, 100], [0, 100]]) { const [x, z] = this.t3(cx, cy), R = this.RULES.bumper;
+      if (this.PROC) { const post = new THREE.Mesh(new THREE.CylinderGeometry(R, R, RIM_Y + 6, 56), this.matRail); post.position.set(x, (RIM_Y - 6) / 2, z); post.castShadow = post.receiveShadow = true; scene.add(post); lay(post, 1); const cap = new THREE.Mesh(new THREE.RingGeometry(R - 1.3, R, 56), this.matChrome); cap.rotation.x = -Math.PI / 2; cap.position.set(x, RIM_Y + 0.06, z); scene.add(cap); const top = new THREE.Mesh(new THREE.CircleGeometry(R - 1.3, 56), this.matRail); top.rotation.x = -Math.PI / 2; top.position.set(x, RIM_Y + 0.04, z); scene.add(top); continue; }
       const b = new THREE.Mesh(new THREE.CylinderGeometry(R, R + 0.6, 3.4, 48), new THREE.MeshStandardMaterial({ color: 0x3a4150, roughness: 0.35, metalness: 0.6, envMap: this.env, envMapIntensity: 0.8 })); b.position.set(x, 1.7, z); b.castShadow = b.receiveShadow = true; scene.add(b); lay(b, 1);
       const cap = new THREE.Mesh(new THREE.RingGeometry(R - 1.4, R, 48), chrome); cap.rotation.x = -Math.PI / 2; cap.position.set(x, 3.45, z); scene.add(cap); }
   }
   scoreboards() {                                                   // a lit plate per seat: the plate picture + digits drawn with the Pixel font as a texture
     const { scene, COLORS, tex } = this; this.board = [];
+    let housing = null; if (this.PROC) {   // ONE scoreboard over the far side: a housing on two posts, four screens side by side
+      housing = new THREE.Group(); housing.position.set(0, RIM_Y + 15, -63); housing.rotation.x = -0.18; scene.add(housing); this.scoreP = housing;
+      const dark = new THREE.MeshStandardMaterial({ color: 0x0f1428, roughness: 0.4, metalness: 0.4, envMap: this.env, envMapIntensity: 0.6 }); const frame = new THREE.Mesh(new THREE.BoxGeometry(94, 13, 2.6), dark); frame.castShadow = true; housing.add(frame);
+      for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 20, 12), this.matChrome); post.position.set(sx * 44, -9, -0.5); post.rotation.x = 0.18; housing.add(post); }
+    }
     for (let s = 0; s < 4; s++) {
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(26, 13), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); const g = new THREE.Group();
+      if (housing) { m.geometry = new THREE.PlaneGeometry(22, 11); m.position.set((s - 1.5) * 23, 0, 1.4); housing.add(m); lay(m, 2); this.board.push({ cv, tx, key: '', m }); continue; }
       const [x, z] = this.t3(...this.toWorld(s, 50, -17, 100)); g.position.set(x, RIM_Y + 5.8, z); g.rotation.y = ROT[s]; m.rotation.x = -0.62; g.add(m); scene.add(g); lay(m, 2); this.board.push({ cv, tx, key: '', m });
     }
   }
@@ -156,7 +197,7 @@ export class Look {
   }
   camFit(aspect) {                                                  // distance at which the whole table (and the boards) fits the frame, at the chosen lower 3/4 angle
     const key = aspect.toFixed(3) + (this.H < 480 ? 's' : ''); if (this.fit[key]) return this.fit[key]; const por = aspect < 0.85, wide = aspect > 1.25, el = por ? 0.80 : wide ? (this.H < 480 ? 0.66 : 0.98) : 0.64, vf = 34, c = new THREE.PerspectiveCamera(vf, aspect, 1, 900);
-    const pts = []; for (const x of [-58, 58]) for (const z of [-58, 58]) for (const y of wide ? [-2, RIM_Y + 1] : [-4, RIM_Y + 1, 18]) pts.push(new THREE.Vector3(x, y, z)); if (!wide) for (const x of [-14, 14]) pts.push(new THREE.Vector3(x, RIM_Y + 10, -66));
+    const pts = []; for (const x of [-58, 58]) for (const z of [-58, 58]) for (const y of wide ? [-2, RIM_Y + 1] : [-4, RIM_Y + 1, 18]) pts.push(new THREE.Vector3(x, y, z)); if (!wide) for (const x of [-14, 14]) pts.push(new THREE.Vector3(x, RIM_Y + 10, -66)); if (this.PROC) for (const x of [-47, 47]) pts.push(new THREE.Vector3(x, RIM_Y + 22, -63));
     const mx = por ? 0.96 : wide ? 0.99 : 0.9, my = por ? 0.9 : wide ? 0.99 : 0.88; let lo = 40, hi = 600, aim = new THREE.Vector3(0, 0, por ? 8 : wide ? 0 : 4);
     for (let i = 0; i < 22; i++) { const d = (lo + hi) / 2; c.position.set(0, aim.y + Math.sin(el) * d, aim.z + Math.cos(el) * d); c.lookAt(aim); c.updateMatrixWorld(); c.updateProjectionMatrix(); let ok = true; for (const p of pts) { const v = p.clone().project(c); if (Math.abs(v.x) > mx || Math.abs(v.y) > my) { ok = false; break; } } if (ok) hi = d; else lo = d; }
     return (this.fit[key] = { d: hi, el, vf, aim });
@@ -170,7 +211,7 @@ export class Look {
     for (let s = 0; s < 4; s++) {
       const st = this.seat[s], alive = S ? S.alive[s] : true, gh = S && alive ? S.goalHalf(s) : 0; this.led[s] = Math.max(0, this.led[s] - dt * 1.6); const pulse = 0.55 + 0.25 * Math.sin(t * 2.2 + s * 1.7) + this.led[s] * 0.9;
       st.slot.scale.x = st.led.scale.x = st.tray.scale.x = Math.max(0.001, 2 * gh); st.slot.visible = st.tray.visible = st.led.visible = alive; if (st.gate) st.gate.visible = alive; st.ledMat.opacity = alive ? Math.min(1.4, pulse) : 0.1; st.rim.material.opacity = (alive ? 0.22 : 0.06) + this.led[s] * 0.8;
-      const seg = [[-50, -gh], [gh, 50]]; st.rails.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; });
+      const seg = [[-50, -gh], [gh, 50]]; if (st.blocks) st.blocks.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; }); if (!st.blocks) st.rails.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; });
       this.seatLights[s].intensity = (alive ? 56 : 8) + this.led[s] * 260;
     }
     this.cring.rotation.z = t * 0.2; this.roomPulse = Math.max(0, (this.roomPulse || 0) - dt * 1.8); this.roomLight.intensity = this.roomPulse * 700;
