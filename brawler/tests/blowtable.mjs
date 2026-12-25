@@ -3,7 +3,7 @@ import * as C from '../core.js';
 const HP = 120; let bad = 0; const rows = [];
 for (const [aid, A] of Object.entries(C.AREAS)) {
   const kinds = [...new Set([...(A.gang || []), ...(A.boss ? [A.boss] : [])])]; if (!kinds.length) continue;
-  for (const kind of kinds) { const k = C.KINDS[kind]; for (const mv of new Set(k.moves)) { const m = C.moveOf(kind, mv); if (!m.dmg) continue;
+  for (const kind of kinds) { const k = C.KINDS[kind]; for (const mv of new Set(k.moves)) { const m = C.moveOf(kind, mv); if (!m.dmg || (mv === 'breaker' && !A.breakers)) continue;
     const pct = 100 * m.dmg * k.dmg * (k.boss ? (A.bossMul || 1) : (A.dmgMul || 1)) / HP, cap = (k.boss && mv === 'slam') ? 35 : 25; if (pct > cap) bad++;
     rows.push(`${aid.padEnd(7)} ${kind.padEnd(8)} ${mv.padEnd(9)} ${pct.toFixed(0).padStart(3)}%  (blocked ${(pct / 2).toFixed(0)}%)  cap ${cap}%${pct > cap ? '  FAIL' : ''}`); } }
 }

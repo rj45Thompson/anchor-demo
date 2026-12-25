@@ -3,11 +3,11 @@
 //   node brawler/tests/ironfair.mjs [kind] [R]        exit 1 if any move has no working answer
 import * as C from '../core.js';
 C.setBelt(true);
-const DT = 1 / 60, only = process.argv[2], R = +process.argv[3] || 0.30, K = 24; let bad = 0;
+const BEHIND = !!process.env.BEHIND, DT = 1 / 60, only = process.argv[2], R = +process.argv[3] || 0.30, K = 24; let bad = 0;
 function start(kind, move, seed) {
   const g = C.newGame({seed}); C.enterArea(g, 'market', 20); const p = g.players[0]; p.hp = 1e9;
   g.fighters = g.fighters.filter((f) => f.player >= 0); g.spawnT = 1e9; g.spawned = 99;
-  const dx = 4.5 + (seed % 7) * 0.3, b = C.spawnForTest(g, kind, p.x + (seed % 2 ? dx : -dx), p.z + ((seed % 3) - 1) * 0.25); b.hp = b.max = 1e9; 
+  const dx = 4.5 + (seed % 7) * 0.3, b = C.spawnForTest(g, kind, p.x + (BEHIND ? -p.face * dx : (seed % 2 ? dx : -dx)), p.z + ((seed % 3) - 1) * 0.25); b.hp = b.max = 1e9; 
   for (let i = 0; i < 60 * 12; i++) {
     if (b.state !== 'attack') { b.goal = {move, patience: 9}; b.think = 9; }
     C.step(g, DT, [{}]);
@@ -24,7 +24,7 @@ function replay(s, answer) {
   }
   return hp0 - p.hp;
 }
-console.log(`R = ${R} s. Share of starts where the answer works (block: at most half the damage; others: no damage)`);
+console.log(`${BEHIND ? 'FOES BEHIND the player (a block does not cover them; they get 0.15 s more wind-up). ' : ''}R = ${R} s. Share of starts where the answer works (block: at most half the damage; others: no damage)`);
 for (const [kind, k] of Object.entries(C.KINDS)) {
   if (!k.team || (only && only !== kind)) continue;
   for (const move of [...new Set(k.moves)]) {
@@ -36,7 +36,7 @@ for (const [kind, k] of Object.entries(C.KINDS)) {
       if (replay(s, 'block') <= d0 * 0.55) r.block++; for (const a of ['back', 'side', 'jump']) if (replay(s, a) <= 0) r[a]++;
     }
     if (!n) { console.log(`${kind}.${move}: never started`); continue; }
-    const mo = C.moveOf ? C.moveOf(kind, move) : C.MOVES[move], big = move === 'slam', ok = big ? Math.max(r.back, r.side, r.jump) : Math.max(r.block, r.back, r.side, r.jump);
+    const mo = C.moveOf ? C.moveOf(kind, move) : C.MOVES[move], big = move === 'slam' || move === 'breaker', ok = big ? Math.max(r.back, r.side, r.jump) : Math.max(BEHIND ? 0 : r.block, r.back, r.side, r.jump);
     const fair = ok / n >= 0.95; if (!fair) bad++;
     console.log(`${fair ? 'ok  ' : 'FAIL'} ${kind}.${move}`.padEnd(22) + ` wind-up ${mo.a.toFixed(2)} s dmg ${String(mo.dmg).padStart(2)}  ` + ['block', 'back', 'side', 'jump'].map((a) => `${a} ${(100 * r[a] / n).toFixed(0)}%`).join('  ') + `  (n ${n})`);
   }

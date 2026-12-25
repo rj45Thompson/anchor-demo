@@ -839,6 +839,7 @@ function handle(events) {
     if (e.type === 'boss-down') A.prop('boss_down');
     if (e.type === 'parry') A.prop('parry');
     if (e.type === 'doorEnd') A.prop('heavy_door', 0.5);
+    if (e.type === 'behind' && g.players.some((q) => q.id === e.to)) { A.sfx([{type: 'windup'}]); const bm = $('#behindMark'); bm.className = (e.side < 0 ? 'l' : 'r') + ' on'; clearTimeout(bm._t); bm._t = setTimeout(() => bm.classList.remove('on'), 650); }
     if (e.type === 'squeak') A.prop('chicken_squeak');
     if (e.type === 'shutterUp') A.prop('shutter_up');
     if (e.type === 'zone') { flash(false, e.on ? 0.16 : 0.11, true); if (e.on) { banner('THE ZONE'); } }
