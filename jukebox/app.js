@@ -332,6 +332,23 @@ function sizeCanvas() {
   return { w, h };
 }
 
+// The first frames of a show are the slowest (render targets at the real size, first uploads). They are drawn here, before the
+// count-in clock starts, until two frames in a row are calm, so the count-in itself does not stutter. At most 3 s.
+async function warmStage() {
+  if (!app.stage) return;
+  try {
+    let calm = 0, n = 0, last = performance.now();
+    const t0 = last;
+    while (calm < 2 && performance.now() - t0 < 3000) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const now = performance.now(), gap = now - last; last = now;
+      const { w, h } = sizeCanvas();
+      if (app.split && app.stage) drawSplit(-COUNT_IN, w, h); else drawOne(-COUNT_IN, w, h);
+      if (++n > 2) calm = gap < 28 ? calm + 1 : 0;
+    }
+  } catch (e) { console.warn("stage warm-up:", e); }
+}
+
 function frame() {
   if (!app.running) return;
   app.raf = requestAnimationFrame(frame);
@@ -781,6 +798,7 @@ async function startSongOnce(live, id) {
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
   if (audio.setBpm) audio.setBpm(app.song.bpm);
+  if (!live) await warmStage();
   if (app.startId !== id) { standDown(); return; }
   if (live) await audio.start(); else await audio.start(-COUNT_IN);
   if (app.startId !== id) { audio.stop(); standDown(); return; }

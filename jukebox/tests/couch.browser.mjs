@@ -112,6 +112,8 @@ try {
     const p = await ctx.newPage();
     await p.goto(room.join, { waitUntil: "domcontentloaded" });
     await p.waitForFunction(() => !document.getElementById("pad").hidden && document.querySelector("#controls [data-button], #controls .key"), null, { timeout: 20000, polling: 200 });
+    // PHONES_NO_ANIM=1: the phone pages draw no animations (proof that stalls on the TV are the phones sharing this test browser's GPU)
+    if (process.env.PHONES_NO_ANIM) await p.addStyleTag({ content: "*{animation:none!important;transition:none!important;box-shadow:none!important;filter:none!important}" });
     // PHONES_IGNORE_MOODS=1: the TV still sends each player's mood; the test phones do not redraw for it
     if (process.env.PHONES_IGNORE_MOODS) await p.evaluate(() => { if (window.phonePad.guitar) window.phonePad.guitar.mood = () => {}; });
     await p.evaluate(() => { window.__pgaps = []; let last = performance.now(); const tick = (now) => { if (now - last > 80) window.__pgaps.push([Math.round(now - last), document.body.dataset.skin]); last = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
