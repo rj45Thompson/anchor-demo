@@ -14,7 +14,7 @@
   if (/[?&]clean\b/.test(location.search)) document.documentElement.classList.add('clean');   // ?clean: nothing but the strip (filming): see the rules under html.clean
   var NIGHT_DEFAULT = true;   // true: the strip opens after dark unless the address says ?day (night.js reads the class)
   var look = ''; try { look = localStorage.getItem('hoc.look') || ''; } catch (e) { }   // the visitor's choice in the menu (Look: night / day) outlasts the default
-  var night = /[?&]night\b/.test(location.search) || (!/[?&]day\b/.test(location.search) && (look === 'night' || (NIGHT_DEFAULT && look !== 'day'))); if (night) document.documentElement.classList.add('nightlook');
+  var night = /[?&]night\b/.test(location.search) || (!/[?&]day\b/.test(location.search) && /[?&]drag=only\b/.test(location.search) && (look === 'night' || (NIGHT_DEFAULT && look !== 'day'))); if (night) document.documentElement.classList.add('nightlook');
   // the loading screen shows the finished picture: the staged strip (no HUD) with the car you drive, in the shape of your screen; one small file, asked for FIRST and with high priority
   // (behind 4 MB of preloads it came after 7 s), and painted on the page itself so the very first paint has it
   if (night) { var car = (location.search.match(/[?&]car=([a-z_]+)/) || [])[1]; try { car = car || (JSON.parse(localStorage.getItem('dragrace.garage.v1') || 'null') || {}).car; } catch (e) { }
