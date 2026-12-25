@@ -245,6 +245,7 @@ function addReach(sec, x, z) { const i = (Math.round(Math.atan2(x, z) / (Math.PI
 function measureReach(v) {
   const key = v.def.model + '|' + v.size.toFixed(2);
   if (REACH.has(key)) return REACH.get(key);
+  const t0 = performance.now();
   const out = { sleep: sectors(), walk: sectors() }, p = V();
   const run = (grp, name, a, b) => {
     const c = clips[name]; if (!c) return;
@@ -256,7 +257,7 @@ function measureReach(v) {
   };
   run('sleep', 'getup_front', SLEEP.rest, SLEEP.look);
   for (const n of ['zombie_walk', 'creep', 'crawl', 'hook_right', 'getup_front']) run('walk', n, 0, 1);
-  REACH.set(key, out); return out;
+  REACH.set(key, out); (globalThis.__reachMs ||= {})[key] = +(performance.now() - t0).toFixed(1); return out;
 }
 // the deepest any reach point of the shape is in the walls, with the body at (x, z) turned yaw
 function depthAt(world, sec, x, z, yaw, r) {
@@ -677,7 +678,20 @@ export class MonsterView {
       up(dt);
       if (!thump && this.actor.point('chest').y < GROUND + 0.3) { thump = true; this.fx?.land(this.actor.point('chest'), 5); }
     };
-    this.actor.knockout({ part: PART[this.killZone] || 'body', dir: { x: d.x, y: 0, z: d.z || 0.01 }, power: 0.85, tone: 0.35 });
+    // it falls where there is room: the way the shot sends it if that is clear, else the turn with the most room, and the body is moved off a near wall first (at most 0.5 m)
+    const w = this.fx.world, L = (this.def.height || this.def.length || 1.5) * 0.9, rr = 0.17 * this.size, ang0 = Math.atan2(d.x, d.z || 0.01), mag = Math.max(0.3, Math.hypot(d.x, d.z));
+    this.root.updateMatrixWorld(true);
+    w.push(this.root.position.x, this.root.position.z, L * 0.55, nudge);
+    const sx = Math.max(-0.5, Math.min(0.5, nudge.x)), sz = Math.max(-0.5, Math.min(0.5, nudge.z));
+    if (sx || sz) { this.root.position.x += sx; this.root.position.z += sz; this.root.updateMatrixWorld(true); }
+    let bd = null;
+    for (const da of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) {
+      const a = ang0 + da, ex = this.root.position.x + Math.sin(a) * L, ez = this.root.position.z + Math.cos(a) * L;
+      let dep = 0; for (const f of [0.4, 0.7, 1]) { w.push(this.root.position.x + (ex - this.root.position.x) * f, this.root.position.z + (ez - this.root.position.z) * f, rr, nudge); dep = Math.max(dep, Math.hypot(nudge.x, nudge.z)); }
+      const score = dep * 10 + Math.abs(da) * 0.05;
+      if (!bd || score < bd.score) bd = { score, a };
+    }
+    this.actor.knockout({ part: PART[this.killZone] || 'body', dir: { x: Math.sin(bd.a) * mag, y: 0, z: Math.cos(bd.a) * mag }, power: 0.85, tone: 0.35 });
   }
 
   // Cut `zone` off at the joint nearest `at` (a world position). Returns where the wound is.
