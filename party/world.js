@@ -5,6 +5,7 @@
 import * as T from 'three';
 
 const U = (p) => new URL('../volley/' + p, import.meta.url).href;
+const HI = new URLSearchParams(location.search).get('hi') === '1';
 const CUBE = new T.BoxGeometry(1, 1, 1);
 const CLOTH = ['smoothstep(1.15, 1.5, max(c.g, c.b) / max(c.r, 0.004))', 'smoothstep(0.55, 0.65, c.g / max(c.r, 0.004)) * (1.0 - smoothstep(0.25, 0.4, c.b / max(c.g, 0.004)))'];
 export const MOODS = {
@@ -22,14 +23,15 @@ const ctex = (w, h, fn) => { const c = document.createElement('canvas'); c.width
 export async function loadWorld(loader) {
   const tl = new T.TextureLoader(), tex = (p, rep) => new Promise((ok) => tl.load(U(p), (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = T.RepeatWrapping; ok(t); }, undefined, () => ok(null)));
   const names = ['bleachers', 'palm-tree', 'parasol', 'cooler', 'seagull', 'boardwalk-lamp-post', 'scoreboard-frame', 'spectator-man', 'spectator-woman'];
-  const [sand, sea, sheet, ...g] = await Promise.all([tex('art/sand.webp'), tex('art/sea.webp'), tex('art/sponsor-boards-6-on-one-sheet.webp'), ...names.map((n) => loader.loadAsync(U('models/' + n + '.glb')).catch(() => null))]);
-  const M = {}; names.forEach((n, i) => { M[n] = g[i] && meshOf(g[i]); });
+  const [sand, sea, sheet] = await Promise.all([tex('art/sand.webp'), tex('art/sea.webp'), tex('art/sponsor-boards-6-on-one-sheet.webp')]);
+  const M = {}; let fp = null; const full = () => fp || (fp = Promise.all(names.map((n) => (HI ? Promise.reject() : loader.loadAsync(new URL('shared/models/lo/w-' + n + '.glb', import.meta.url).href)).catch(() => loader.loadAsync(U('models/' + n + '.glb'))).catch(() => null))).then((g) => { names.forEach((n, i) => { M[n] = g[i] && meshOf(g[i]); });
   // the bleachers without their awning
   if (M.bleachers) { const flat = M.bleachers.geo.clone().rotateY(-Math.PI / 2).toNonIndexed(), pos = flat.attributes.position, keep = [];
     for (let t = 0; t < pos.count; t += 3) if ((pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3 < 0.745) keep.push(t, t + 1, t + 2);
     const seats = new T.BufferGeometry(); for (const [nm, a] of Object.entries(flat.attributes)) { const out = new Float32Array(keep.length * a.itemSize); keep.forEach((v, i) => { for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a.array[v * a.itemSize + j]; }); seats.setAttribute(nm, new T.BufferAttribute(out, a.itemSize)); }
     M.seats = { geo: seats, material: M.bleachers.material }; }
-  return { sand, sea, sheet, M, build: (S) => build(S, { sand, sea, sheet, M }) };
+  return true; }));   // the props are fetched on the first full() call, after the menu is usable
+  return { sand, sea, sheet, M, full, build: (S) => build(S, { sand, sea, sheet, M }) };
 }
 
 function build(S, A) {
@@ -53,7 +55,8 @@ function build(S, A) {
   root.add(water);
   // bleachers, crowd, boards
   const D = Hz, stands = new T.Group(), span = Math.max(24, LW * 1.7); root.add(stands);
-  const crowd = [], crowdData = [[], []]; let sticks = null;
+  const PP = []; const crowd = [], crowdData = [[], []]; let sticks = null;
+
   if (M.seats) { const n = Math.ceil(span / 4.75), w = span / n, sc = w / 0.9; for (let i = 0; i < n; i++) { const o = new T.Mesh(M.seats.geo, M.seats.material); o.position.set(-span / 2 + w * (i + 0.5), 0, -D - 3.25); o.scale.setScalar(sc); o.scale.y = sc * 0.68; o.receiveShadow = true; stands.add(o); } }
   stands.updateMatrixWorld(true);
   const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), per = Math.round(span / 1.15), nrows = 2;
@@ -85,7 +88,7 @@ function build(S, A) {
     else if (s === 1 && nf < 60) { d3.position.set(x, y + 3.1, zr + 0.2); d3.rotation.set(0, 0, 0); d3.updateMatrix(); flags.setMatrixAt(nf, d3.matrix); flags.setColorAt(nf++, c.set(cc[i % 5])); } }
   bulbs.count = nb; flags.count = nf; root.add(bulbs, flags);
   // beach props along the back strip: towels, a beach ball, a bucket and spade, a surfboard, a cooler stays by the palm
-  { const pz = -Hz + 0.15, P = (g, x, z, ry = 0) => { g.position.set(x, -0.6, z); g.rotation.y = ry; root.add(g); return g; }, lam = (c) => new T.MeshLambertMaterial({ color: c });
+  { const pz = -Hz + 0.15, P = (g, x, z, ry = 0) => { g.position.set(x, -0.6, z); g.rotation.y = ry; root.add(g); PP.push([g, z]); return g; }, lam = (c) => new T.MeshLambertMaterial({ color: c });
     const towel = (x, z, c1, c2, ry) => { const g = new T.Group(); for (let k = 0; k < 5; k++) { const m = new T.Mesh(new T.BoxGeometry(1.7, 0.06, 0.32), lam(k % 2 ? c1 : c2)); m.position.set(0, 0.03, (k - 2) * 0.32); g.add(m); } return P(g, x, z, ry); };
     const ball = (x, z) => { const bt = ctex(128, 64, (x2, w2, h2) => { const cs = ['#ff5a3c', '#fff', '#2f9bff', '#fff', '#ffd23a', '#fff']; cs.forEach((c3, k) => { x2.fillStyle = c3; x2.fillRect(k * w2 / 6, 0, w2 / 6 + 1, h2); }); }); const m = new T.Mesh(new T.SphereGeometry(0.42, 14, 10), new T.MeshLambertMaterial({ map: bt })); m.position.y = 0.42; const g = new T.Group(); g.add(m); return P(g, x, z); };
     const bucket = (x, z) => { const g = new T.Group(), b = new T.Mesh(new T.CylinderGeometry(0.3, 0.22, 0.4, 12), lam(0xff5a8a)); b.position.y = 0.2; const sp = new T.Mesh(new T.BoxGeometry(0.1, 0.05, 0.55), lam(0x2f9bff)); sp.position.set(0.55, 0.05, 0.1); sp.rotation.y = 0.5; g.add(b, sp); return P(g, x, z); };
@@ -97,7 +100,10 @@ function build(S, A) {
   // night: three spotlight cones over the field
   const cones = []; if (mood.spots) for (let k = 0; k < 3; k++) { const m = new T.Mesh(new T.ConeGeometry(1.7, 11, 20, 1, true), new T.MeshBasicMaterial({ color: k === 1 ? 0xfff2c8 : 0x9ad8ff, transparent: true, opacity: 0.07, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.position.set((k - 1) * 5, 5.5, -1); root.add(m); cones.push(m); }
   const dm = new T.Object3D(); let signOn = false, signAt = 0, lastT = 0;
-  return { root, setSign: (txt) => { if (!setSign) return; setSign(txt); signOn = !!txt; signAt = lastT; }, tick(t, dt, cheer) { lastT = t; if (signOn && t - signAt > 0.85) { setSign(''); signOn = false; }
+  // props that arrive after the menu rise out of the sand, far ones first (S.fadeProps)
+  const rise = []; if (S.fadeProps) { const z0 = -Hz - 8, zs = 2 * Hz + 16; [stands, ...crowd.map((c) => c[0]), ...PP.map((q) => q[0])].forEach((o, n) => { const z = n < 1 + crowd.length ? -Hz : PP[n - 1 - crowd.length][1]; o.userData.sy = o.scale.y; o.scale.y = 0.001; rise.push([o, Math.max(0, Math.min(1, (z - z0) / zs)) * 0.7]); }); }
+  let riseT = 0;
+  return { root, setSign: (txt) => { if (!setSign) return; setSign(txt); signOn = !!txt; signAt = lastT; }, tick(t, dt, cheer) { lastT = t; if (rise.length) { riseT += dt; let live = 0; for (const [o, d] of rise) { const k = Math.max(0, Math.min(1, (riseT - d) / 0.5)); o.scale.y = o.userData.sy * Math.max(0.001, 1 - (1 - k) * (1 - k)); if (k < 1) live++; } if (!live) rise.length = 0; } if (signOn && t - signAt > 0.85) { setSign(''); signOn = false; }
     wd.forEach((q, i) => { dm.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z); dm.scale.set(3.2, 1.4, 3.2); dm.updateMatrix(); water.setMatrixAt(i, dm.matrix); }); water.instanceMatrix.needsUpdate = true;
     crowd.forEach(([im, list]) => { list.forEach((q, i) => { const bob = Math.abs(Math.sin(t * (cheer > 0 ? 7 : 1.8) * q.hop + q.k)) * (cheer > 0 ? 0.5 : 0.07); dm.position.set(q.x, q.y + bob, q.z); dm.rotation.set(0, q.turn, 0); dm.scale.setScalar(q.size); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); im.instanceMatrix.needsUpdate = true; }); dm.rotation.set(0, 0, 0);
     if (sticks) { sticks[1].forEach((q, i) => { const bob = Math.abs(Math.sin(t * (cheer > 0 ? 7 : 1.8) * q.hop + q.k)) * (cheer > 0 ? 0.5 : 0.07); dm.position.set(q.x + 0.28, q.y + bob + 1.05, q.z + 0.1); dm.rotation.set(0, 0, Math.sin(t * 3 + q.k) * 0.5); dm.scale.setScalar(1); dm.updateMatrix(); sticks[0].setMatrixAt(i, dm.matrix); }); sticks[0].instanceMatrix.needsUpdate = true; dm.rotation.set(0, 0, 0); }
