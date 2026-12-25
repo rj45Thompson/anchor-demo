@@ -155,13 +155,13 @@ function gearModel(file, size, fix) {   // size: the longest side in metres; fix
 function syncGear(p, f) {
   const key = (f.gear || []).join(','); if (p.gearKey === key) return; p.gearKey = key;
   for (const o of p.gearObjs || []) o.parent?.remove(o); p.gearObjs = [];
-  const B = p.actor.bones, on = (bone, obj) => { if (!B[bone]) return; B[bone].add(obj); p.gearObjs.push(obj); };
+  const B = p.actor.bones, rs = p.root.scale.x || 1, on = (bone, obj) => { if (!B[bone]) return; obj.scale.setScalar(1 / rs); B[bone].add(obj); p.gearObjs.push(obj); };   // sizes are in metres; the bones live in the body's scaled space
   for (const gname of f.gear || []) {
     if (gname === 'knuckles') for (const hand of ['LeftHand', 'RightHand']) on(hand, gearModel('knuckles', 0.19, {rx: -Math.PI / 2, y: 0.075, z: 0.0}));
     if (gname === 'boots') for (const ft of ['LeftFoot', 'RightFoot']) on(ft, gearModel('boot1', 0.3, {ry: -Math.PI / 2, y: -0.01, z: 0.05}));
     if (gname === 'jacket') { const sp = 'Spine2' in B ? 'Spine2' : 'Spine'; on(sp, gearModel('jacket', 0.62, {y: -0.18, z: 0.0, ry: 0}));
-      const lea = new T.MeshStandardMaterial({color: 0x17100a, roughness: 0.8}); const collar = new T.Mesh(new T.TorusGeometry(0.1, 0.035, 8, 16), lea); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.13, -0.01); B[sp]?.add(collar); p.gearObjs.push(collar);
-      for (const sx of [-1, 1]) { const sh = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), lea); sh.position.set(sx * 0.15, 0.09, 0); sh.scale.set(1, 0.7, 1); B[sp]?.add(sh); p.gearObjs.push(sh); } }
+      const lea = new T.MeshStandardMaterial({color: 0x17100a, roughness: 0.8}); const collar = new T.Mesh(new T.TorusGeometry(0.1, 0.035, 8, 16), lea); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.13 / rs, -0.01 / rs); collar.scale.setScalar(1 / rs); B[sp]?.add(collar); p.gearObjs.push(collar);
+      for (const sx of [-1, 1]) { const sh = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), lea); sh.position.set(sx * 0.15 / rs, 0.09 / rs, 0); sh.scale.set(1 / rs, 0.7 / rs, 1 / rs); B[sp]?.add(sh); p.gearObjs.push(sh); } }
     if (gname === 'chicken') on('RightShoulder' in B ? 'RightShoulder' : 'Spine2' in B ? 'Spine2' : 'Spine', gearModel('duck', 0.22, {x: 0.08, y: 0.04, z: 0.0}));
     if (gname === 'foam') on('RightHand', gearModel('foam', 0.42, {rx: 0, y: 0.05, z: 0.02}));
   }
@@ -936,6 +936,7 @@ export class View {
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
+    if (id === 'oddshop') this.area.group.traverse((o) => { if (o.isMesh && Math.abs(o.position.z + 0.45) < 0.01) o.visible = false; });   // the painted alley wall goes: the shop is a ROOM of its own
     if (id === 'oddshop') buildShopInterior(this.area.group, AREAS[id], GOODS, () => buildPuppet(new URLSearchParams(location.search).get('mickkind') || 'karate', this.cast, this.clips));
     this.doors = doorsOf(id).map((d) => { const m = makeDoor(d); this.area.group.add(m); return m; });
     { const seenT = new Set(); this.area.group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && m.map && !seenT.has(m.map)) { seenT.add(m.map); try { this.r.initTexture(m.map); } catch (e) {} } }); }   // every picture of the street goes to the graphics card now, not as a hitch when it first comes into view
@@ -1268,7 +1269,7 @@ export class View {
     }
     if (g.area === 'oddshop' && ps[0]) {   // shop mode: a close fixed-height camera on the goods, Mick waist-up behind the counter, the chosen good in the middle
       this.shopX = damp(this.shopX ?? ps[0].x, ps[0].x, 8, dt);
-      const dd = tall ? 6.6 : 5.0; this.cam.position.set(this.shopX, tall ? 1.95 : 1.8, dd); this.cam.lookAt(this.shopX, tall ? 1.55 : 1.4, 0);
+      const dd = tall ? 7.4 : 5.8; this.cam.position.set(this.shopX, tall ? 1.95 : 1.8, dd); this.cam.lookAt(this.shopX, tall ? 1.55 : 1.4, 0);
     } else this.shopX = null;
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
     for (const m of this.doors || []) {   // the shutter goes up when the street is won, the arrow shows; a push against a shut one rattles it
