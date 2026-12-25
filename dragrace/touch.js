@@ -53,8 +53,9 @@ html.touchui #dset[hidden]{display:none}
   html.touchui body.dragmode.clutchmode #dslider{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;width:var(--sw);height:var(--sh)}
   html.touchui body.dragmode.clutchmode #dgate{right:6px;bottom:calc(8px + env(safe-area-inset-bottom,0px))}
   html.touchui body.dragmode #dtree{top:72px}
-  html.touchui body.dragmode.hascluster #dcluster{bottom:8px;left:var(--L);right:var(--R);margin:0 auto;transform:none;width:min(calc(100vw - var(--L) - var(--R)),calc(27vh*var(--clar,1.6)))}
+  html.touchui body.dragmode.hascluster #dcluster{bottom:46px;left:var(--L);right:var(--R);margin:0 auto;transform:none;width:min(calc(100vw - var(--L) - var(--R)),calc(25vh*var(--clar,1.6)))}   /* 12-24 above the times line, not behind it (the panel cut the gauge's lower rim) */
   html.touchui body.dragmode #dpanel{left:var(--L);right:var(--R)}
+  html.touchui body.dragmode:not(.hascluster) #hud-speed{bottom:calc(46px + env(safe-area-inset-bottom,0px));width:clamp(96px,24vmin,200px);height:clamp(96px,24vmin,200px)}   /* 12-24 landscape: the round gauge above the times line (the panel cut its lower rim) */
   html.touchui body.dragmode #dnos{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:var(--nos);height:var(--nos)}
   html.touchui body.dragmode:not(.clutchmode) #dnos{left:calc(10px + var(--gz) + 8px)}
   html.touchui body.dragmode.clutchmode #dnos{right:calc(6px + var(--gate) + 8px + var(--pk) + 8px)}
