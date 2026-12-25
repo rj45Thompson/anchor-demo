@@ -30,7 +30,7 @@ const glowTexture = (T) => {
 };
 
 // ------------------------------------------------------------------ the moods: the colours and the few parts that change
-const HILL = [
+const HILL0 = [
   // 0 meadow, morning
   { sky: [[0, '#6ab4ee'], [0.5, '#a8d8f6'], [0.8, '#d9efff'], [1, '#f4f7e6']], haze: 0xdcecff, mount: 0xaebfe2, hills: [0x9bd78e, 0x86c97f, 0x6fb86f], foliage: [0x5fb260, 0x6cbf6a, 0x7fcf78], pine: [0x3f8f5a, 0x4aa266, 0x58b574], roofs: [0xe0705a, 0x6a8fd0, 0xd9604a, 0x5a9a6a, 0xe0a050], walls: [0xfff1d6, 0xffe3b8, 0xf7dcc0], flowers: [0xff8aa8, 0xffd166, 0xffffff, 0xb28cff], light: [1.1, 1.05, 0.9], shade: [0.62, 0.7, 0.9], sun: 0xfffbe8, glow: 0xfff0a8, cloud: 0xffffff, extra: 'windmill', shadow: 0x5ea462 },
   // 1 seaside
@@ -39,6 +39,13 @@ const HILL = [
   { sky: [[0, '#8fb6dc'], [0.5, '#f0c8a0'], [0.8, '#ffd9a8'], [1, '#ffe9c0']], haze: 0xffe0bc, mount: 0xb8a0a8, hills: [0xd8a84a, 0xc98a3a, 0xa8742e], foliage: [0xe0601e, 0xf0902a, 0xd8382a], pine: [0x6a8a3a, 0x7a9a44, 0x5a7a30], roofs: [0x9a4a2a, 0x7a5a8a, 0xb8602a, 0x4a7a5a, 0xc89a3a], walls: [0xfff0d6, 0xf7dcb8, 0xf0d0a8], flowers: [0xffb040, 0xe05a2a, 0xffe08a, 0xffffff], light: [1.12, 1.0, 0.82], shade: [0.6, 0.64, 0.82], sun: 0xffeec0, glow: 0xffc880, cloud: 0xfffaf0, extra: 'windmill', pumpkins: true, shadow: 0x8a5a24 },
   // 3 snow
   { sky: [[0, '#a9c4e0'], [0.5, '#cfdff0'], [0.8, '#e8f0f8'], [1, '#f6f9fc']], haze: 0xe8f0fa, mount: 0xc6d4ea, hills: [0xf4f8ff, 0xe6eef9, 0xd6e2f2], foliage: [0xdfe9f4, 0xcddcee, 0xeaf1fa], pine: [0x3f7f6a, 0x4a8f78, 0x58a088], roofs: [0xc8504a, 0x4a6aa8, 0xb8503a, 0x4a8a6a, 0xd89a3a], walls: [0xfff4e0, 0xffe9c8, 0xf7e2c8], flowers: [0xffffff, 0xc8e0ff], light: [1.04, 1.04, 1.04], shade: [0.64, 0.72, 0.96], sun: 0xfffdf0, glow: 0xffffff, cloud: 0xffffff, extra: 'windmill', snow: true, shadow: 0xb4c4e0 },
+];
+// the six Word Wheel chapters, in the game's order: meadow, seaside, TWILIGHT, AUTUMN, SNOWFIELD, CANDY LAND (the same parts, other colours)
+const HILL = [HILL0[0], HILL0[1],
+  { ...HILL0[0], sky: [[0, '#2c2268'], [0.3, '#6a3f98'], [0.58, '#d8607e'], [0.82, '#ff9a6e'], [1, '#ffc88a']], haze: 0xe89a8a, mount: 0x5a3f86, hills: [0x5f9070, 0x4a7a62, 0x3a6450], foliage: [0x3a7a62, 0x468a6c, 0x2f6a58], pine: [0x2a6a58, 0x347a64, 0x1f5a4a], roofs: [0xc2554a, 0x5a6ab0, 0xb04a5a, 0x4a8a7a, 0xd09040], walls: [0xf0d8c0, 0xe8c8b0, 0xe0c0b0], flowers: [0xff9ac0, 0xffd98a, 0xffffff, 0xc0a0ff], light: [1.2, 0.92, 0.78], shade: [0.5, 0.5, 0.84], sun: 0xffc468, glow: 0xff9060, cloud: 0xffb8a8, shadow: 0x2a2a58, dusk: true, stars: true },
+  { ...HILL0[2], sky: [[0, '#5a9ae0'], [0.5, '#9ccaf0'], [0.8, '#d4e8f4'], [1, '#f8efd2']], haze: 0xe8e6d8, mount: 0xa8a4bc, cloud: 0xffffff },
+  HILL0[3],
+  { ...HILL0[0], sky: [[0, '#b8a0ff'], [0.5, '#ffc4ea'], [0.8, '#ffe4f4'], [1, '#fff4d4']], haze: 0xffe6f4, mount: 0xe0c4ff, hills: [0xaef0d2, 0xffc8e4, 0xff9fcf], foliage: [0xff7ac0, 0x7ae0c0, 0xb08cff, 0xffd166], pine: [0xff7ac0, 0x7ae0c0, 0xb08cff], roofs: [0xff7aa8, 0x7ad8ff, 0xffd166, 0xb08cff, 0x7ae0c0], walls: [0xfff0f8, 0xf0fff8, 0xfff8e0], flowers: [0xffffff, 0xff5a9a, 0xffe06a, 0x5ad8ff], light: [1.08, 1.04, 1.0], shade: [0.72, 0.7, 0.92], sun: 0xfffbe8, glow: 0xffe8f4, cloud: 0xffc4e4, shadow: 0xd090b8, candy: true },
 ];
 const ARENA = [
   // 0 day
@@ -90,12 +97,13 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
   const root = new T.Group(); root.name = 'toyworld'; scene.add(root);
   const layers = depth.map((z) => { const g = new T.Group(); g.userData.z = z; root.add(g); return g; });
   const glow = glowTexture(T);
-  let mood = mood0, built = -1, builtMood = -1, glowPts = null, snowPts = null, starPts = null, clouds = [], blades = null, flames = null, fans = null, sun = null, sunGlow = null, camState = '', skyTex = null, lastCam = null;
+  let winPos = [], winPts = null, flyPts = null, mood = mood0, built = -1, builtMood = -1, glowPts = null, snowPts = null, starPts = null, clouds = [], blades = null, flames = null, fans = null, sun = null, sunGlow = null, camState = '', skyTex = null, lastCam = null;
   const L = (i) => layers[i];
   const pick = (arr, r) => arr[(r() * arr.length) | 0];
 
   // ---------------------------------------------------------------- the parts
   function tree(p, x, y, s, round, M2, r) {
+    if (M2.candy) { for (let i = 0; i < 4; i++) p.add(CYL, i % 2 ? 0xffffff : 0xff4a6a, x, y - 0.01 + i * 0.045 * s, 0, 0.012 * s, 0.046 * s, 0.012 * s); const c = pick(M2.foliage, r); p.add(SPH, c, x, y + 0.2 * s, 0, 0.1 * s, 0.1 * s, 0.07 * s); p.add(SPH, 0xffffff, x, y + 0.2 * s, 0.04 * s, 0.066 * s, 0.066 * s, 0.03 * s); p.add(SPH, c, x, y + 0.2 * s, 0.06 * s, 0.04 * s, 0.04 * s, 0.025 * s); return; }   // a lollipop: a ball with a swirl on a striped stick
     if (round) { p.add(CYL, 0x7a5636, x, y - 0.01, 0, 0.034 * s, 0.15 * s, 0.034 * s); p.add(SPH, pick(M2.foliage, r), x, y + 0.2 * s, 0, 0.13 * s, 0.14 * s, 0.11 * s); p.add(SPH, pick(M2.foliage, r), x - 0.05 * s, y + 0.16 * s, 0.02, 0.085 * s, 0.09 * s, 0.08 * s); p.add(SPH, pick(M2.foliage, r), x + 0.05 * s, y + 0.15 * s, 0.02, 0.08 * s, 0.085 * s, 0.075 * s); }
     else { p.add(CYL, 0x6b4a2e, x, y - 0.01, 0, 0.03 * s, 0.07 * s, 0.03 * s); for (let i = 0; i < 3; i++) p.add(CONE, M2.pine[i], x, y + (0.03 + i * 0.1) * s, 0, (0.13 - i * 0.03) * s, (0.17 - i * 0.012) * s, (0.11 - i * 0.025) * s); if (M2.snow) for (let i = 0; i < 3; i++) p.add(CONE, 0xf6faff, x, y + (0.07 + i * 0.1) * s, 0.01, (0.1 - i * 0.025) * s, (0.1 - i * 0.01) * s, (0.085 - i * 0.02) * s); }
   }
@@ -110,6 +118,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
     p.add(BOX, 0x7a4a2a, x + 0.026 * s, y - 0.01, 0.054 * s, 0.036 * s, 0.062 * s, 0.008 * s); p.add(SPH, 0xffd166, x + 0.04 * s, y + 0.02 * s, 0.062 * s, 0.004, 0.004, 0.004);   // door, knob
     p.add(BOX, 0x5a3a2a, x - 0.052 * s, y + 0.03 * s, 0.054 * s, 0.04 * s, 0.04 * s, 0.006 * s); p.add(BOX, 0xffe08a, x - 0.052 * s, y + 0.034 * s, 0.058 * s, 0.032 * s, 0.032 * s, 0.006 * s);   // window frame, lit glass
     if (M2.snow) p.add(GABLE, 0xf6faff, x, y - 0.01 + wh + rh * 1.0 - 0.012 * s, 0, rw * 0.5, rh * 0.18, 0.14 * s);
+    if (M2.dusk) winPos.push(x - 0.052 * s, y + 0.034 * s, 0.07);   // a lit window glows at dusk
   }
   function houseOld(p, x, y, s, wall, roof, M2) {
     p.add(BOX, wall, x, y - 0.01, 0, 0.17 * s, 0.11 * s, 0.1 * s); p.add(PRISM, roof, x, y + 0.1 * s, 0, 0.125 * s, 0.17 * s, 0.078 * s, Math.PI / 2, 0);
@@ -124,9 +133,9 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
   function build(a, moodIndex) {
     for (const g of layers) { g.traverse((o) => { o.geometry?.dispose?.(); }); for (const c of [...g.children]) g.remove(c); }
     for (const d of disposables.splice(0)) d.dispose?.();
-    clouds = []; glowPts = snowPts = starPts = blades = flames = fans = sun = sunGlow = null;
+    winPos = []; winPts = flyPts = null; clouds = []; glowPts = snowPts = starPts = blades = flames = fans = sun = sunGlow = null;
     const wide = a > 1, A = Math.max(a, 0.46) * 1.06, os = wide ? 1 : clamp(a * 1.25, 0.55, 1), r = rnd(seed + moodIndex * 31 + 5);   // os: how big the toys are (smaller on a narrow view)
-    const mm = kind === 'arena' ? ARENA[ARENA_OF[((moodIndex % 4) + 4) % 4]] : HILL[((moodIndex % 4) + 4) % 4];
+    const mm = kind === 'arena' ? ARENA[ARENA_OF[((moodIndex % 4) + 4) % 4]] : HILL[((moodIndex % HILL.length) + HILL.length) % HILL.length];
     const far = new Pile(T), mid = new Pile(T), near = new Pile(T);
     if (skyTex) skyTex.dispose(); skyTex = gradientTexture(T, mm.sky); scene.background = skyTex;
     if (kind === 'hillside') {
@@ -142,8 +151,9 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
       } else far.hill(hFar, -A * 1.1, A * 1.1, mm.mount);
       if (mm.snow) for (let x = -A; x < A; x += 0.5) { const y = hFar(x); if (y > ridgeFar + 0.1) far.add(CONE, 0xffffff, x, y - 0.03, 0.01, 0.09, 0.07, 0.05); }
       L(0).add(far.mesh(T, mm, 0.28, mm.haze));
-      sun = new T.Mesh(SUNG, keep(new T.MeshBasicMaterial({ color: mm.sun, toneMapped: false, fog: false }))); const sunX = A * 0.66, sunY = wide ? 0.62 : 0.78; sun.scale.setScalar(0.12 * os + 0.02); sun.position.set(sunX, sunY, 0.1); L(0).add(sun);
-      sunGlow = new T.Sprite(keep(new T.SpriteMaterial({ toneMapped: false, fog: false, map: glow, color: mm.glow, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending }))); sunGlow.scale.setScalar(0.5 * os + 0.15); sunGlow.position.set(sunX, sunY, 0.05); L(0).add(sunGlow);
+      sun = new T.Mesh(SUNG, keep(new T.MeshBasicMaterial({ color: mm.sun, toneMapped: false, fog: false }))); const sunX = A * (mm.dusk ? 0.5 : 0.66), sunY = mm.dusk ? (wide ? 0.0 : 0.3) : (wide ? 0.62 : 0.78), sunZ = mm.dusk ? -0.05 : 0.1; sun.scale.setScalar(0.12 * os + 0.02); sun.position.set(sunX, sunY, sunZ); L(0).add(sun);
+      sunGlow = new T.Sprite(keep(new T.SpriteMaterial({ toneMapped: false, fog: false, map: glow, color: mm.glow, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending }))); sunGlow.scale.setScalar(0.5 * os + 0.15); sunGlow.position.set(sunX, sunY, sunZ - 0.01); L(0).add(sunGlow);
+      if (mm.stars) { const n = 70, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (r() * 2 - 1) * A; pos[i * 3 + 1] = 0.3 + r() * 0.8; pos[i * 3 + 2] = -0.1; } const g = keep(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(pos, 3)); starPts = new T.Points(g, keep(new T.PointsMaterial({ toneMapped: false, fog: false, map: glow, color: 0xffffff, size: 0.024, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }))); L(0).add(starPts); }
       mid.hill(hMid, -A * 1.1, A * 1.1, mm.hills[0]);
       // what stands on the middle ridge. Landscape: the windmill in the gap between crossword and wheel, the village in the free strip bottom-left; upright: left and right above the wheel.
       const place = wide ? { mill: [A * 0.04, 0.9], village: [-A * 0.62, -A * 0.4, -A * 0.22], trees: [-0.95, -0.5, 0.18, 0.5, 0.78] } : { mill: [-A * 0.55, 1.0], village: [A * 0.3, A * 0.5, A * 0.72], trees: [-0.9, -0.2, 0.15, 0.95] };
@@ -152,16 +162,19 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
       place.village.forEach((x, i) => { const s = (0.8 + r() * 0.35) * os; shadowOf(mid, x, hMid(x), 0.1 * s, mm.shadow); house(mid, x, hMid(x), s, pick(mm.walls, r), mm.roofs[i % mm.roofs.length], mm); });
       for (const t of place.trees) { const x = t * A, s = (0.75 + r() * 0.35) * os; shadowOf(mid, x, hMid(x), 0.08 * s, mm.shadow); if (mm.sea && r() < 0.6) palm(mid, x, hMid(x), s, mm); else tree(mid, x, hMid(x), s, r() < 0.55, mm, r); }
       L(1).add(mid.mesh(T, mm, 0.03, mm.haze));
+      if (mm.dusk) { const g = keep(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(winPos, 3)); winPts = new T.Points(g, keep(new T.PointsMaterial({ toneMapped: false, fog: false, map: glow, color: 0xffc860, size: 0.17, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }))); L(1).add(winPts); }
       if (mm.extra !== 'lighthouse') { blades = new T.Group(); blades.position.set(mx, hMid(mx) + 0.28 * os * ms, 0.09); L(1).add(blades); const bp = new Pile(T); for (let k = 0; k < 4; k++) { const a2 = k * Math.PI / 2; bp.add(BOX, 0x8a5a3a, 0, 0, 0, 0.012, 0.012, 0.012); bp.add(BOX, 0xfdf6e6, -Math.sin(a2) * 0.11 * os, Math.cos(a2) * 0.11 * os, 0, k % 2 ? 0.2 * os : 0.04 * os, k % 2 ? 0.04 * os : 0.2 * os, 0.008); } blades.add(bp.mesh(T, mm)); }
       // near ground: big framing hills, a fence that follows the ground, flowers or pumpkins or a snowman, trees at the edges
       near.hill(hNear, -A * 1.1, A * 1.1, mm.hills[2]);
       for (const side of [-1, 1]) for (let i = 0; i < 2; i++) { const x = side * A * (0.78 + i * 0.13) + (r() - 0.5) * 0.05, s = (1.0 + r() * 0.3) * os; shadowOf(near, x, hNear(x), 0.1 * s, mm.shadow); if (mm.sea) palm(near, x, hNear(x), s * 1.2, mm); else tree(near, x, hNear(x), s * 1.2, (i + (side > 0 ? 1 : 0)) % 2, mm, r); }
       const f0 = wide ? -A * 0.62 : -A * 0.7, f1 = wide ? -A * 0.18 : A * 0.2;   // the fence: posts and two rails, on the ground
-      for (let x = f0; x <= f1; x += 0.07) near.add(BOX, 0xc99a68, x, hNear(x) - 0.01, 0.03, 0.016 * os + 0.004, 0.08 * os, 0.016);
-      for (let x = f0; x < f1; x += 0.07) { const y0 = hNear(x), y1 = hNear(x + 0.07), ang = Math.atan2(y1 - y0, 0.07); for (const hh of [0.032, 0.06]) near.add(BOX, 0xd8aa78, x + 0.035, (y0 + y1) / 2 + hh * os, 0.04, 0.074, 0.014 * os + 0.003, 0.012, 0, ang); }
+      if (mm.candy) { for (let x = f0; x <= f1; x += 0.09) { const y = hNear(x); for (let i = 0; i < 4; i++) near.add(CYL, i % 2 ? 0xffffff : 0xff4a6a, x, y - 0.01 + i * 0.022 * os, 0.03, 0.009 * os + 0.003, 0.024 * os, 0.009 * os + 0.003); near.add(CYL, 0xff4a6a, x + 0.012, y + 0.082 * os, 0.03, 0.026, 0.01 * os + 0.003, 0.012, 0, Math.PI / 2); } }
+      else { for (let x = f0; x <= f1; x += 0.07) near.add(BOX, 0xc99a68, x, hNear(x) - 0.01, 0.03, 0.016 * os + 0.004, 0.08 * os, 0.016);
+      for (let x = f0; x < f1; x += 0.07) { const y0 = hNear(x), y1 = hNear(x + 0.07), ang = Math.atan2(y1 - y0, 0.07); for (const hh of [0.032, 0.06]) near.add(BOX, 0xd8aa78, x + 0.035, (y0 + y1) / 2 + hh * os, 0.04, 0.074, 0.014 * os + 0.003, 0.012, 0, ang); } }
       for (let i = 0; i < 28; i++) { const x = (r() * 2 - 1) * A, y = hNear(x) + 0.02 + r() * 0.07; if (mm.pumpkins) near.add(SPH, 0xf08a2a, x, y, 0.1, 0.028, 0.022, 0.028); else if (!mm.snow || r() < 0.3) near.add(SPH, pick(mm.flowers, r), x, y, 0.1, 0.012, 0.012, 0.012); }
       if (mm.snow) { const x = A * 0.42, y = hNear(x); near.add(SPH, 0xffffff, x, y + 0.05, 0.1, 0.06, 0.06, 0.05).add(SPH, 0xffffff, x, y + 0.13, 0.1, 0.045, 0.045, 0.04).add(CONE, 0xf08a2a, x, y + 0.135, 0.14, 0.008, 0.03, 0.008, 0, -Math.PI / 2).add(CYL, 0x3a3a44, x, y + 0.165, 0.1, 0.04, 0.03, 0.04); }
       L(2).add(near.mesh(T, mm, 0, mm.haze));
+      if (mm.dusk) { const n = 16, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (r() * 2 - 1) * A; pos[i * 3 + 1] = hNear(pos[i * 3]) + 0.05 + r() * 0.25; pos[i * 3 + 2] = 0.12; } const g = keep(new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.userData.base = pos.slice(); flyPts = new T.Points(g, keep(new T.PointsMaterial({ toneMapped: false, fog: false, map: glow, color: 0xd8ff7a, size: 0.03, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }))); L(2).add(flyPts); }
       // clouds: two bands that drift across and wrap
       for (let band = 0; band < 2; band++) {
         const p = new Pile(T), n = wide ? 4 : 3, span = A * 2.4, spots = []; for (let i = 0; i < n; i++) spots.push([(i / n * 2 - 1) * A * 1.1 + r() * 0.2, (0.8 + r() * 0.8) * (0.6 + 0.4 * os)]);
@@ -230,6 +243,8 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
     if (glowPts) glowPts.material.size = 0.22 * layers[1].userData.scale;   // the dots are sized in world units: follow the layer's size
     if (snowPts) snowPts.material.size = 0.018 * layers[2].userData.scale;
     if (starPts) starPts.material.size = 0.016 * layers[0].userData.scale;
+    if (winPts) winPts.material.size = 0.17 * layers[1].userData.scale;
+    if (flyPts) flyPts.material.size = 0.03 * layers[2].userData.scale;
   }
 
   // ---------------------------------------------------------------- every frame
@@ -238,6 +253,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
     if (blades) blades.rotation.z = -t * 0.6;
     for (const c of clouds) { const { span, speed } = c.userData; c.position.x = -((t * speed * 2) % span); }
     if (snowPts) { const p = snowPts.geometry.attributes.position, A = snowPts.userData.A; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - 0.0035 - (i % 5) * 0.0006, x = p.getX(i) + Math.sin(t * 0.8 + i) * 0.0008; if (y < -1) y = 1; p.setXY(i, x > A ? -A : x, y); } p.needsUpdate = true; }
+    if (flyPts) { const p = flyPts.geometry.attributes.position, b = flyPts.geometry.userData.base; for (let i = 0; i < p.count; i++) p.setXY(i, b[i * 3] + Math.sin(t * 0.7 + i * 1.7) * 0.05, b[i * 3 + 1] + Math.sin(t * 0.9 + i * 2.3) * 0.035); p.needsUpdate = true; flyPts.material.opacity = 0.6 + Math.sin(t * 2.2) * 0.3; }
     if (starPts) starPts.material.opacity = 0.75 + Math.sin(t * 1.3) * 0.1;
     if (flames) { const p = flames.userData.p; for (let i = 0; i < p.length; i++) { const f = 1 + Math.sin(t * 11 + i * 2.1) * 0.2 + Math.sin(t * 17 + i) * 0.12; V3.set(p[i][0], p[i][1] - 0.01, p[i][2]); S3.set(0.02 * f, 0.065 * f, 0.02 * f); M4.compose(V3, Q.identity(), S3); flames.setMatrixAt(i, M4); } flames.instanceMatrix.needsUpdate = true; }
     if (fans && (armTick++ & 1) === 0) { const p = fans.userData.p; S3.set(0.008, 0.045, 0.008); for (let i = 0; i < p.length; i++) { const w = Math.sin(t * 5 + p[i][3] * 9) * 0.6 - 0.3; E.set(0, 0, w + 2.4 + (Math.sin(t * 3 + p[i][3] * 20) > 0.7 ? 0.6 : 0)); Q.setFromEuler(E); V3.set(p[i][0], p[i][1], p[i][2]); M4.compose(V3, Q, S3); fans.setMatrixAt(i, M4); } fans.instanceMatrix.needsUpdate = true; }

@@ -19,7 +19,7 @@ export function createWorld(canvas) {
   const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 0, 1), 0);
   function toWorld(px, py) { ray.setFromCamera(new T.Vector2(px / W * 2 - 1, -(py / H * 2 - 1)), cam); const p = new T.Vector3(); ray.ray.intersectPlane(plane, p); return p; }
   const wpp = () => 2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.z / H;
-  function setBackdrop(i) { stage = i % 4; if (toyBg) { toyBg.setMood(stage); toyBg.fit(cam); return; } st.backdrop(stage); deepSky(); }
+  function setBackdrop(i) { stage = i % 4; if (toyBg) { toyBg.setMood(i % 6); toyBg.fit(cam); return; } st.backdrop(stage); deepSky(); }
   function deepSky() { const tx = scene.background; const cv = tx && tx.image; if (!cv || !cv.getContext) return; const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, cv.height * .55); gr.addColorStop(0, 'rgba(24,70,170,.78)'); gr.addColorStop(1, 'rgba(24,70,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height * .55); tx.needsUpdate = true; }
   function ensureFighters(n) { while (fighters.length < n) { const k = fighters.length, ch = fighter(k, faceMats); scene.add(ch); fighters.push(ch); if (models.fighters[k]) upgradeFighter(ch, k); } while (fighters.length > n) scene.remove(fighters.pop()); }
   onModels(() => { fighters.forEach((ch, k) => { if (!ch.userData.model && models.fighters[k]) upgradeFighter(ch, k); }); if (fighters.length && !toyBg) { st.backdrop(stage); deepSky(); } });
