@@ -37,6 +37,16 @@
    "gain": 0.55,
    "pitch": 0.03,
    "max": 2
+  },
+  "gunner_warn": {
+   "files": [
+    "gunner_warn-1.mp3",
+    "gunner_warn-2.mp3",
+    "gunner_warn-3.mp3"
+   ],
+   "gain": 0.6,
+   "pitch": 0.03,
+   "max": 2
   }
  },
  "trimDb": 0
