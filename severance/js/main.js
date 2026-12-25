@@ -317,9 +317,12 @@ function wound(ev) {
   const up = () => { dev.down = false; dev.last = null; dev.speed = 0; endSwing(); };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);
+  addEventListener('pointerup', up); addEventListener('blur', up); addEventListener('pagehide', up);   // a finger lifted outside the stage, an app switch: the swing ends
   const nb = $('dev-noise');
   nb.addEventListener('pointerdown', (e) => { e.preventDefault(); dev.noiseHeld = 0.001; });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) nb.addEventListener(t, () => { if (dev.noiseHeld > 0 && dev.noiseHeld < 0.45) dev.noiseT = 0.9; dev.noiseHeld = 0; });
+  const nup = () => { if (dev.noiseHeld > 0 && dev.noiseHeld < 0.45) dev.noiseT = 0.9; dev.noiseHeld = 0; };
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) nb.addEventListener(t, nup);
+  addEventListener('blur', nup); addEventListener('pagehide', nup);
 }
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && !e.repeat) {
@@ -330,7 +333,7 @@ addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setPause(true); });
 // a finger that was down when the page lost focus or went away must not stay down (held control released)
-for (const ev of ['blur', 'pagehide']) addEventListener(ev, () => { dev.down = false; if (ev === 'pagehide' && state === 'play') setPause(true); });
+addEventListener('pagehide', () => { if (state === 'play') setPause(true); });
 
 // what the player is doing right now: how much they move, how loud they are
 function senses(dt) {
