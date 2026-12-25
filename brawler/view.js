@@ -201,7 +201,13 @@ function jumpMod(f, p) {
     else { const v = f.vy / (f.jumpV || 6.1); c = Math.max(0, 1 - (f.t - 0.07) / 0.07) * 0.7; r = clamp01((v - 0.35) / 0.65); t = clamp01((0.7 - Math.abs(v)) / 0.25); /* the tuck is held at full for about 0.2 s around the top */ d = clamp01((-v - 0.15) / 0.7); }
   } else if (f.landT > 0) l = clamp01(f.landT / 0.10);
   let lean = 0;   // into a blow: the body drives forward at the strike; rocks back when hit
-  if (f.state === 'attack' && f.move !== 'jumpkick' && MOVES[f.move]) lean = 0.22 * Math.sin(clamp01(f.t / moveFor(f).dur) * Math.PI);
+  if (f.state === 'attack' && f.move !== 'jumpkick' && MOVES[f.move]) {
+    const mvf = moveFor(f); lean = 0.22 * Math.sin(clamp01(f.t / mvf.dur) * Math.PI);
+    if (f.team === 1 && f.player < 0) {   // a foe's long wind-up is SEEN from the first frame: the body coils back (more for the guard breaker), then drives into the blow
+      const back = (f.move === 'breaker' ? -0.5 : -0.34) * (1 - Math.pow(1 - clamp01(f.t / (mvf.a * 0.7)), 2)), w = clamp01((f.t - mvf.a) / 0.08);
+      lean = back * (1 - w) + lean * w;
+    }
+  }
   else if (f.state === 'hurt') lean = -0.3 * clamp01(1 - f.t / 0.25);
   const bank = (false && f.state === 'walk' && p && Math.abs(p.yawV || 0) > 0.6) ? Math.max(-0.11, Math.min(0.11, (p.yawV || 0) * 0.035)) : 0;   // 5-8 degrees of lean into a turn while running
   if (!(c || r || t || d || l || ch || lean || bank)) return null;
@@ -229,8 +235,8 @@ function animate(p, f, dt) {
   const a = p.actor, s = f.state;
   // the GUARD BREAKER: an orange glow builds on the foe through the wind-up (its own pose, and a colour you can see from across the street)
   { const on = s === 'attack' && f.move === 'breaker' && f.t < moveFor(f).a + 0.15;
-    if (on && !p.warn) { p.warn = new T.Sprite(new T.SpriteMaterial({map: puff(), color: 0xff7a1a, transparent: true, depthWrite: false, blending: T.AdditiveBlending, depthTest: false})); p.warn.position.set(0, 1.15, 0.2); p.warn.renderOrder = 6; p.root.add(p.warn); }
-    if (p.warn) { p.warn.visible = on; if (on) { const k = Math.min(1, f.t / moveFor(f).a); p.warn.scale.setScalar((0.9 + 1.3 * k) / p.root.scale.x); p.warn.material.opacity = 0.35 + 0.6 * k * (0.7 + 0.3 * Math.sin(f.t * 28)); } } }
+    if (on && !p.warn) { p.warn = new T.Sprite(new T.SpriteMaterial({map: puff(), color: 0xff7a1a, transparent: true, depthWrite: false, blending: T.AdditiveBlending, depthTest: false})); p.warn.renderOrder = 6; const hb = p.actor.bones.LeftHand; if (hb) { hb.add(p.warn); p.warn.position.set(0, 0.08, 0.02); } else { p.root.add(p.warn); p.warn.position.set(0, 1.15, 0.2); } }   // in the fist that throws it (the uppercut clip's left hand), not at the hips
+    if (p.warn) { p.warn.visible = on; if (on) { const k = Math.min(1, f.t / moveFor(f).a); p.warn.scale.setScalar((0.35 + 0.75 * k) / p.root.scale.x); p.warn.material.opacity = 0.35 + 0.6 * k * (0.7 + 0.3 * Math.sin(f.t * 28)); } } }
   const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
   p.stateT = f.t; a.footLock = false; a.poseMod = jumpMod(f, p);
   if (s === 'down' || s === 'ko') {
@@ -512,7 +518,7 @@ function buildShopInterior(group, A, GOODS, mk) {
       }
     }
   });
-  const wall = new T.Mesh(new T.PlaneGeometry(rl, 4.6), new T.MeshLambertMaterial({map: wallT})); wall.position.set(A.length / 2, 2.3, -1.3); group.add(wall); wallT.wrapS = T.RepeatWrapping; wallT.repeat.set(rl / 9, 1);
+  const roomWall = new T.Mesh(new T.PlaneGeometry(rl, 4.6), new T.MeshLambertMaterial({map: wallT})); roomWall.position.set(A.length / 2, 2.3, -1.3); group.add(roomWall); wallT.wrapS = T.RepeatWrapping; wallT.repeat.set(rl / 9, 1);
   const floor = new T.Mesh(new T.PlaneGeometry(rl, 7), new T.MeshLambertMaterial({map: woodTexture()})); floor.rotation.x = -Math.PI / 2; floor.position.set(A.length / 2, 0.015, 1.9); floor.material.map.wrapS = floor.material.map.wrapT = T.RepeatWrapping; floor.material.map.repeat.set(rl / 2, 3); group.add(floor);
   const curtain = new T.Mesh(new T.PlaneGeometry(1.6, 2.6, 12, 1), new T.MeshLambertMaterial({color: 0x7a2530, side: T.DoubleSide})); { const pa = curtain.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin(pa.getX(i) * 11) * 0.06); curtain.geometry.computeVertexNormals(); } curtain.position.set(1.6, 1.4, -1.2); group.add(curtain);
   group.userData.goods = [];
