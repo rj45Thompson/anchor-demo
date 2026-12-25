@@ -709,6 +709,9 @@ renderer.setAnimationLoop((now) => {
 // every shader and pipeline is built now, behind the loading screen: the first seconds of play used to stall for 1 to 4 s each (the intro, the first
 // play frame, the first fighters: measured 2.3 fps over the first 10 s after the tap). One frame is drawn with everything in the scene and on the
 // camera made visible, an enemy of each kind present, and nothing frustum-culled, then it is all put back.
+// The scene pass draws once per renderer frame, however often post.render() is called. Without a new frame number the warm-up's slices drew nothing whenever two of them fell between
+// two refreshes of the screen, and never the film camera: 59 pieces were built while loading and 185 after START, in freezes of 2.4 and 1.7 s.
+const newFrame = () => { try { renderer._nodes.nodeFrame.update(); } catch (e) { console.warn('D-Day: no frame counter, the warm-up may skip', e); } };
 async function warmUp() {
   if (location.search.includes('nowarm')) return;
   const t0 = performance.now(), saved = [];
@@ -725,14 +728,14 @@ async function warmUp() {
     const part = [];
     for (const top of tops.slice(i, i + slice)) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     const t1 = performance.now();
-    try { post.render(); guncam.render(); } catch (e) { console.warn('D-Day: warm-up slice failed', e); }
+    try { newFrame(); post.render(); guncam.render(); } catch (e) { console.warn('D-Day: warm-up slice failed', e); }
     worst = Math.max(worst, performance.now() - t1);
     for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
     await new Promise((r) => setTimeout(r, 16));
   }
   window.__warmWorst = Math.round(worst);
   for (const root of [scene, camera]) root.traverse((o) => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  try { cine.warmCamera?.(); } catch (e) { console.warn('D-Day: warm-up camera failed', e); }
+  try { newFrame(); cine.warmCamera?.(); } catch (e) { console.warn('D-Day: warm-up camera failed', e); }
   for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; }
   if (glass) scene.remove(glass);
   combat.update({...fake, enemies: []}, 0);

@@ -15,7 +15,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
     c = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True); c.add_init_script(HOOK); g = c.new_page(); g.on('pageerror', lambda e: print('ERR', e))
     g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/'); g.wait_for_function('window.__dday', timeout=240000); g.wait_for_timeout(2500)
-    t0 = g.evaluate('performance.now() / 1000'); g.evaluate("document.querySelector('#go').click()"); g.wait_for_timeout(11000); log = g.evaluate('__log'); cams = g.evaluate('({gunner: __dday.camera.id, film: __dday.cine.camera.id})'); b.close()
+    t0 = g.evaluate('performance.now() / 1000'); g.evaluate("document.querySelector('#go').click()"); g.wait_for_timeout(11000); log = g.evaluate('__log'); cams = g.evaluate('({gunner: __dday.camera.id, film: __dday.cine.camera.id})'); info = g.evaluate('({warmMs: window.__warmMs, worst: window.__warmWorst, ready: performance.now()})'); b.close(); print(info)
 warm = [x for x in log if x['s'] < t0]; late = [x for x in log if x['s'] >= t0]; print('START at', round(t0, 1), 'cameras', cams, '| built while loading', len(warm), collections.Counter(x['cam'] for x in warm), '| after', len(late))
 print('light sets while loading', collections.Counter((x['cam'], x['lights'], x['ln']) for x in warm).most_common(8)); print('light sets after', collections.Counter((x['cam'], x['lights'], x['ln']) for x in late).most_common(8))
 why = collections.Counter(); ex = {}
