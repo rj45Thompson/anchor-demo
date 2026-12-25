@@ -1,0 +1,38 @@
+// Two real pages, one room, no relays: the Trystero file is swapped for a stand-in over a BroadcastChannel. node online2.mjs [url]
+import { chromium } from 'playwright-core';
+const URL_ = process.argv[2] || 'http://localhost:8765/bomber/';
+const FAKE = `export const selfId = 'p' + Math.random().toString(36).slice(2); export function joinRoom(cfg, code) { const ch = new BroadcastChannel('bb-test-' + code), me = selfId + '-' + Math.random().toString(36).slice(2), acts = {}, seen = new Set(); let gone = false;
+  const post = (m) => { if (!gone) ch.postMessage({ ...m, from: me }); };
+  const room = { onPeerJoin: null, onPeerLeave: null, makeAction(k) { const a = { onMessage: null, send(data, o) { post({ k, data, to: o?.target }); return Promise.resolve(); } }; acts[k] = a; return a; }, leave() { post({ bye: 1 }); gone = true; ch.close(); return Promise.resolve(); } };
+  ch.onmessage = ({ data: m }) => { if (m.to && m.to !== me) return; if (m.bye) { if (seen.delete(m.from)) room.onPeerLeave?.(m.from); return; } if (!seen.has(m.from)) { seen.add(m.from); post({ here: 1, to: m.from }); room.onPeerJoin?.(m.from); } if (m.k) acts[m.k]?.onMessage?.(m.data, { peerId: m.from }); };
+  setTimeout(() => post({ here: 1 }), 30); return room; }`;
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const c = await b.newContext({ viewport: { width: 700, height: 420 } }), errs = []; let bad = 0;
+await c.route('**/npm/trystero@*/**', (r) => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE }));
+const ok = (v, m) => { if (!v) bad = 1; console.log((v ? 'PASS ' : 'FAIL ') + m); };
+const open = async () => { const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.addInitScript(() => { window.__bbNoDraw = true; localStorage.setItem('bakudan.seen', '1'); localStorage.setItem('bakudan.match', JSON.stringify({ map: 0, rules: 'ffa', target: 3, cpu: 'easy', lights: 'out', rivals: '3' })); });
+  await p.goto(URL_); await p.waitForFunction(() => !document.body.classList.contains('booting'), null, { timeout: 90000 }); return p; };
+const click = (p, s) => p.evaluate((q) => document.querySelector(q).click(), s), until = (p, f, a, t = 20000) => p.waitForFunction(f, a, { timeout: t, polling: 150 }).then(() => true, () => false);
+const join = (p, code) => p.evaluate((q) => { document.getElementById('oCode').value = q; document.getElementById('oJoin').click(); }, code);
+const h = await open(), g = await open();
+await click(h, '#mOnline'); await click(h, '#oHost'); await h.waitForSelector('.roomcode', { timeout: 20000 }); const code = (await h.textContent('.roomcode')).trim();
+const count = (n) => until(h, (q) => document.getElementById('lobbyRoster')?.textContent.startsWith(q + ' of 4'), n);
+await click(g, '#mOnline'); await join(g, code === 'QQQQ' ? 'WWWW' : 'QQQQ'); await g.waitForTimeout(2000); await join(g, code); const t0 = Date.now();
+ok(await count(2), 'a wrong code, then the right one: host sees 2 of 4');
+await click(g, '#oBack'); ok(await count(1), 'BACK leaves the room: host sees 1 of 4');
+await click(g, '#mOnline'); await join(g, code); ok(await count(2), 'and joining again works');
+await g.waitForTimeout(Math.max(0, 16500 - (Date.now() - t0))); ok(await g.evaluate(() => /Joined as/.test(document.getElementById('oMsg')?.textContent)) && await count(2), '16 s after the wrong code: still in the room');
+await click(h, '#lGo'); ok(await until(g, () => !document.getElementById('menu').innerHTML && window.__bb.view?.players.length === 4), 'the host starts, the friend is in the match');
+ok(await g.evaluate(() => window.__bb.view.dark === true), 'Lights out reaches the friend');
+await h.evaluate(() => { const q = window.__bb.g; window.__k = setInterval(() => { const w = window.__bb.g; for (let y = 1; y < 12; y++) for (let x = 1; x < 14; x++) if (w.grid[y][x] === 2) w.grid[y][x] = 0; w.players.forEach((p) => { p.shield = 1; p.hurtCool = 9; }); }, 20); });
+const at = () => h.evaluate(() => { const p = window.__bb.g.players[1]; return [p.x, p.y]; }); await h.waitForTimeout(1600); const a = await at();
+await g.keyboard.down('ArrowUp'); await g.keyboard.down('ArrowLeft'); await g.waitForTimeout(1500); await g.keyboard.up('ArrowUp'); await g.keyboard.up('ArrowLeft'); const z = await at();
+ok(Math.hypot(z[0] - a[0], z[1] - a[1]) > 1, `the friend walks on the host's screen with two keys held (${a.map((v) => v.toFixed(1))} -> ${z.map((v) => v.toFixed(1))})`);
+await h.evaluate(() => { const w = window.__bb.g; w.t = Math.max(w.t, 3); w.players.forEach((p) => { p.alive = p.id === 1; }); });
+ok(await until(g, () => /takes the round/.test(document.getElementById('board').textContent)), 'the friend sees the standings');
+ok(await until(g, () => window.__bb.view.winner === null && window.__bb.view.players[1].wins === 1 && document.querySelectorAll('#c1 .w img[src*="star-on"]').length === 1, null, 30000), "next round: the winner's star stays on the friend's screen");
+ok(await until(h, () => document.querySelectorAll('#c1 .w img[src*="star-on"]').length === 1), "and on the host's");
+await click(h, '#pauseBtn'); await click(h, '#pQ'); ok(await until(g, () => /host left/i.test(document.getElementById('banner').innerText)), 'the host quits: the friend is told');
+// Lights out, seen on one page: the board goes dark after 6 s
+await click(h, '#mSolo'); await click(h, '#sGo'); await h.waitForTimeout(1600); await h.evaluate(() => { window.__bb.g.t = 8; }); ok(await until(h, () => /brightness/.test(document.getElementById('view').style.filter), null, 6000), 'solo Lights out: the board goes dark');
+ok(!errs.length, 'no page errors ' + errs.join(' | ')); await b.close(); process.exit(bad);

@@ -627,3 +627,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 101 (12-17)
 - Round clock: top right corner on screens 1260 px and wider, off the board's wall. Checked at 1280x720, 1440x900, 1920x1080. Phones and narrow windows unchanged.
+
+## Code review fixes (12-25)
+- Stars stay between rounds and Lights out works (both had slid behind a comment). Up+right walks; the direction pressed last wins. A solo round with no rivals lasts until the crates are gone.
+- Online: BACK leaves the room, a wrong code no longer ends a later room, only the host's messages count and text from others loses its markup.
+- Small: BACK then Keep playing brings the champion screen back, a tapping controller does not skip it, resuming drops no bomb, a stuck bomb makes no kick noise, a chain stops at the crate the red tiles stop at.
+- Tests: tests/rules.mjs, flow.mjs, online-*.mjs, online2.mjs.
