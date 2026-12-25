@@ -34,7 +34,7 @@ for (const kind of kinds) for (const np of [1, 2, 3, 4]) {
         const foes = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko' && f.state !== 'held' && !(f.state === 'down' && f.y <= 0.4) && Math.abs(f.x - p.x) <= 12 && Math.abs(f.x - p.x) > 0.25).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
         if (sd) { S.lastSd = sd; S.lastSdT = t; }
         const recent = !sd && t - (S.lastSdT ?? -9) < 0.5, want = sd || (foes[0] ? Math.sign(foes[0].x - p.x) : 0), reach = [];   // right after the stick was let go the blow/turn may still follow the last push: not judged
-        const away_ = !recent && want !== 0 && p.face !== want && (p.state !== 'attack' || p.t < 0.05);
+        const away_ = !g.door && !recent && want !== 0 && p.face !== want && (p.state !== 'attack' || p.t < 0.05);
         const stand = ['idle', 'block', 'walk'].includes(p.state);
         if (process.env.DBG && seed === +process.env.DBG && stand && away_ && S.run === 0) console.log('streak start t', t.toFixed(2), 'player', i, p.state, 'face', p.face, 'inp', JSON.stringify(inp), 'aimSide', p.aimSide, 'held', p.held, 'hold', !!p.hold, 'all', g.fighters.filter((f) => f !== p).map((f) => (f.team === 1 ? 'E' : 'P') + (f.x - p.x).toFixed(2) + '/' + (f.z - p.z).toFixed(2) + ' ' + f.state).join(' | '));
         if (stand && away_) { S.run += DT; S.longest = Math.max(S.longest, S.run); } else S.run = 0;
