@@ -2073,7 +2073,10 @@ async function startDragRun(entry, o = {}) {
 document.querySelectorAll('#dtouch button[data-d]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); dragPress(b.dataset.d); }));   // a phone's shift buttons
 { const gas = $('dgas');                                     // UC-35 6b: the strip's gas, on the left, held as the race's own gas button
   gas.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.throttle = true; gas.classList.add('on'); });   // UC-50.4 lit while held
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) gas.addEventListener(ev, () => { touch.throttle = false; gas.classList.remove('on'); }); }
+  const letGo = () => { touch.throttle = false; touch.brake = false; touch.left = false; touch.right = false; try { mouseGas.clear(); } catch (e) { /* not built yet */ } gas.classList.remove('on'); };
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) gas.addEventListener(ev, letGo);
+  // 12-24 (Kit's test with real touches): hold the gas, then switch app / hide the tab / leave the page: the finger's release never arrives and the car kept accelerating
+  addEventListener('blur', letGo); addEventListener('pagehide', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); }); }
 // UC-41 the sales chat: what is on the visitor's page (relay rules.js readPage checks every field) and the two things it may do
 window.HOC.salesPage = () => {
   const lot = show.slides[show.index], lotCar = lot && lot.def.kind === 'listing' ? lot.def.listing.key : null;
