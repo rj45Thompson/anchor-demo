@@ -27,13 +27,14 @@ import {makeVoice} from './voice.js';
 const sound = makeSound(), voice = makeVoice(sound);
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels, pickLevel, modelSize} from './planes.js';
-import {makeWorld, skyEnvironment} from './world.js';
+import {makeWorld, skyEnvironment, loadCity} from './world.js';
 import {makeStorm} from './storm.js';
 import {makeMount, makeRounds} from './guns.js';
 import {makeCine} from './cine.js';
 import {makeRestart} from './restart.js';
 
 performance.mark('dday code and parts in');
+const modelsIn = loadModels(); modelsIn.catch(() => {});   // asked for now, waited for below: they travel while the renderer starts and the world is built
 const $ = (s) => document.querySelector(s);
 const canvas = $('#view');
 // ?perf=nolog,noaa,ts (measuring only): no logarithmic depth, no MSAA, GPU timestamps in renderer.info
@@ -55,7 +56,7 @@ const storm = makeStorm(scene, camera);
 scene.environment = skyEnvironment(renderer);
 scene.environmentIntensity = 0.75;
 performance.mark('dday world built');
-await loadModels(); performance.mark('dday aeroplanes in');
+await modelsIn; performance.mark('dday aeroplanes in');
 const skin = skinMaterial();
 const own = makeOwnShip(skin);
 scene.add(own);
@@ -739,8 +740,18 @@ const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // until the graphics card has done everything it was given. Shaders are built over there long after our own code has moved on, and while it is behind no touch gets through:
 // START was on the screen and answered 4 to 7 s later.
 const caughtUp = () => Promise.race([Promise.resolve(renderer.backend?.device?.queue?.onSubmittedWorkDone?.()).catch(() => {}), nap(6000)]);
+// what START does not wait for: the city, the bomb, the parachutist, the gunner of the flyover. Each is warmed up as it comes in, before the pieces still in line.
+const arrived = [];
+let coming = 0;
+function fetchLate(warm) {
+  const pieces = [...combat.late().map((w) => [w, warm]), ...(cine.late?.() || []).map((w) => [w, warm]), [loadCity(), (show) => arrived.push(() => show(renderer))]];
+  for (const [wait, then] of pieces) {
+    coming++;
+    wait.then(then).catch((e) => console.error('D-Day: a late piece did not load', e)).then(() => { if (!--coming) performance.mark('dday late pieces in'); });
+  }
+}
 async function warmUp() {
-  if (location.search.includes('nowarm')) { window.__warmDone = true; return; }
+  if (location.search.includes('nowarm')) { fetchLate(() => {}); (async () => { while (coming || arrived.length) { arrived.shift()?.(); await nap(100); } window.__warmDone = true; })(); return; }
   const t0 = performance.now(), mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
   const fake = {enemies: [mk(-1, 'bf109'), mk(-2, 'fw190')], squad: battle.squad, phase: 'run', t: 0};
   combat.update(fake, 0);
@@ -758,12 +769,15 @@ async function warmUp() {
   window.__warmKinds = kinds.size;
   if (film) { film.aspect = camera.aspect; film.updateProjectionMatrix(); }   // ?nocine has no film camera
   const flyover = !film ? [] : [[[], glass], ...slices(later, 8).map((l) => [l, null])].map(([l, g]) => () => warmDraw(g ? [g] : l, film, g)), sparks = each.map((l) => () => warmDraw(l)), rest = film ? each.map((l) => () => warmDraw(l, film)) : [];
+  const both = (o) => { arrived.push(() => warmDraw([o])); if (film) arrived.push(() => warmDraw([o], film)); };
+  fetchLate(both);
   const jobs = [...(seenFilm('reel') && !seenFilm('intro') ? [...flyover, ...sparks] : [...sparks, ...flyover]), ...rest];
   (async () => {
-    for (const job of jobs) {
+    while (jobs.length || arrived.length || coming) {
       await nap(S.mode === 'play' ? 500 : S.mode === 'clip' ? 60 : 30);   // in the fight only now and then
       while (document.hidden) await nap(500);
-      job(); await caughtUp();
+      const job = arrived.shift() || jobs.shift();
+      if (job) { job(); await caughtUp(); }
     }
     window.__warmDone = true; window.__warmAll = Math.round(performance.now() - t0);
   })();

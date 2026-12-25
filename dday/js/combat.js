@@ -8,7 +8,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 // an airman under his parachute, modelled, as one geometry for the instanced jumpers: upright on y, metres
-const chuteModel = await (async () => {
+const loadChute = async () => {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const scene = (await loader.loadAsync(new URL('../models/dday-parachutist.glb', import.meta.url).href)).scene;
@@ -30,11 +30,11 @@ const chuteModel = await (async () => {
   const material = mesh.material;
   if (material.emissive) { material.emissive.set(0x3a3830); material.emissiveMap = material.map; }
   return {geo, material};
-})();
+};
 
 // the modelled 500 lb bomb, as one geometry for the instanced stick: long axis on y, nose up +y, metres
 const BOMB = {length: 2.2, flip: false};
-const bombModel = await (async () => {
+const loadBomb = async () => {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const scene = (await loader.loadAsync(new URL('../models/dday-bomb.glb', import.meta.url).href)).scene;
@@ -56,7 +56,7 @@ const bombModel = await (async () => {
   geo.center();
   geo.scale(BOMB.length / long, BOMB.length / long, BOMB.length / long);
   return {geo, material: mesh.material};
-})();
+};
 import {GROUND} from './journey.js';
 
 function blob(inner, outer) {
@@ -192,15 +192,16 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
   let clock = 0, glintK = 1;
   // bombs falling from the box
-  const bombs = new THREE.InstancedMesh(bombModel.geo, bombModel.material, 1024);
-  bombs.frustumCulled = false; bombs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(bombs);
+  // (the bomb and the parachutist come after START: until late() has them, these two are not in the scene)
+  const bombs = new THREE.InstancedMesh(new THREE.BufferGeometry(), undefined, 1024);
+  bombs.frustumCulled = false; bombs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for (let i = 0; i < 1024; i++) bombs.setMatrixAt(i, HIDDEN);
   bombs.count = 240; bombs.visible = false;   // only 240 are ever used: the rest were drawn, hidden, 22M triangles a frame
   let falling = [], fallT = 0, flashT = 0;
   const up = new THREE.Vector3(0, 1, 0);
   // parachutes out of a ship going down: they lose the formation's speed and drop behind
-  const chutes = new THREE.InstancedMesh(chuteModel.geo, chuteModel.material, 1024);
-  chutes.frustumCulled = false; chutes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(chutes);
+  const chutes = new THREE.InstancedMesh(new THREE.BufferGeometry(), undefined, 1024);
+  chutes.frustumCulled = false; chutes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for (let i = 0; i < 1024; i++) chutes.setMatrixAt(i, HIDDEN);
   chutes.count = 48; chutes.visible = false;
   let jumpers = [];
@@ -294,7 +295,9 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       }
     },
     clear() { bombs.visible = chutes.visible = false; for (const q of trails.splice(0)) q.h.stop(true); falling = []; shots.length = 0; jumpers = []; for (const im of [bombs, chutes]) { for (let i = 0; i < 1024; i++) im.setMatrixAt(i, HIDDEN); im.instanceMatrix.needsUpdate = true; } },
-    chute(at) { if (jumpers.length < 48) jumpers.push({x: at[0], y: at[1], z: at[2], t: 0, ph: Math.random() * 7}); },
+    // the models no first minute needs, each giving back the mesh it filled, to be warmed up
+    late: () => [[loadChute, chutes], [loadBomb, bombs]].map(async ([load, im]) => { const m = await load(); im.geometry = m.geo; im.material = m.material; scene.add(im); return im; }),
+    chute(at) { if (chutes.parent && jumpers.length < 48) jumpers.push({x: at[0], y: at[1], z: at[2], t: 0, ph: Math.random() * 7}); },
     // one of ours in trouble: smoke streaming back from her, and flame once she is alight
     burn(at, alight, dt, small) {
       const k = small ? 0.45 : 1;

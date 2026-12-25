@@ -170,7 +170,11 @@ export function makeCine(o) {
   manYaw.position.fromArray(DOME);
   turret.add(manYaw);
   let man = null, glass = null;
-  const gunnerReady = loadGunner(manYaw).then((m) => { man = m; }, (e) => console.error('D-Day: the gunner model did not load', e));
+  // he is only seen in the opening flyover: START waits for him when that is about to play, otherwise he comes after it
+  const introNext = seenFilm('reel') && !seenFilm('intro');
+  let gunnerIn = null, gunnerSettled = false;
+  const loadMan = () => (gunnerIn ??= loadGunner(manYaw).then((m) => { man = m; }, (e) => console.error('D-Day: the gunner model did not load', e)).then(() => { gunnerSettled = true; return turret; }));
+  if (introNext) loadMan();
 
   function setTurret(az, el) {
     gunHolder.quaternion.copy(aimQuat(az, el));
@@ -468,11 +472,12 @@ export function makeCine(o) {
       for (const c of shown) c.visible = true;
       return true;
     },
-    // for the warm-up behind the loading screen: the gunner is loaded and the carved glass ship built, so their shaders compile before the intro needs them
-    ready: gunnerReady,
-    prepare() { if (man && !glass) glass = glassShip(own); return glass; },
+    // for the warm-up: the gunner (only if the flyover is next) and the carved glass ship, so their shaders compile before the intro needs them
+    ready: introNext ? loadMan() : null,
+    late: () => [loadMan()],   // gives back the turret he sits in
+    prepare() { if (!glass) glass = glassShip(own); return glass; },
     intro() {
-      if (seenFilm('intro') || filmed()) return;   // straight after the newsreel nobody waits for a second film: the flyover opens the next visit instead
+      if (!gunnerSettled || seenFilm('intro') || filmed()) return;   // straight after the newsreel nobody waits for a second film: the flyover opens the next visit instead
       // the intro film plays once per device; a repeat visit is on the guns at once
       markFilm('intro');
       battle = o.battle(); seen = new Set(); killAt = -1;
