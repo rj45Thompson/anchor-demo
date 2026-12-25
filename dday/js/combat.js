@@ -259,6 +259,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     boom, puff, sizeAt: (d) => PLAIN ? 1 : planeSize(d),
     set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
     get cut() { return cut; },
+    hideOutlines() { const seen = [...planes.values()].map((g) => g.userData.hull).filter((h) => h?.visible); for (const h of seen) h.visible = false; return () => { for (const h of seen) h.visible = true; }; },
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
     // in the storm the veil dims the world, but a fighter keeps at least 70% of its starlight and rim: at 230 m in the murk it was a black hole
     veil(skin, glow) { glintK = glow; const k = PLAIN ? skin : Math.max(skin, 0.7); skinK.value = SKIN * k; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = SKIN * k; },

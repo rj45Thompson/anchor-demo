@@ -21,6 +21,7 @@ with sync_playwright() as p:
         # shot down: the crew patches up
         g.evaluate("() => { clearInterval(window.__pin); const b = __dday.battle; b.enemies.length = 0; b.waves = {0: {n: 2, down: 2}}; b.damage = 26; }"); g.wait_for_timeout(1500); g.screenshot(path=str(OUT / f'{tag}-2-patching.png')); print(tag, 'damage after 1.5 s of patching:', round(g.evaluate('__dday.battle.damage'), 1))
         g.evaluate('__dday.battle.kills = 5; __dday.battle.damage = 101'); g.wait_for_function("__dday.S.mode === 'results'", timeout=60000); g.wait_for_timeout(700); g.screenshot(path=str(OUT / f'{tag}-3-lost.png'))
+        print(tag, 'Ship lost, all in view (top, bottom of the card):', g.evaluate("(() => { const r = document.querySelector('#results .card').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; })()"))
         box = g.evaluate("(() => { const r = document.querySelector('#retry').getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(Math.round); })()"); press('#retry'); g.wait_for_timeout(1200)
         print(tag, 'retry button at', box, 'of', [W, H], '| goes on:', g.evaluate('({mode: __dday.S.mode, wave: __dday.battle.wave, foes: __dday.battle.enemies.length, damage: Math.round(__dday.battle.damage)})'), '| errors', errs[:2] or 'none'); g.screenshot(path=str(OUT / f'{tag}-4-again.png')); sys.stdout.flush(); c.close()
     b.close()

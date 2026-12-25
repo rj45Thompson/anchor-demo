@@ -166,7 +166,7 @@ const scenePass = pass(scene, camera);
 const color = scenePass.getTextureNode();
 // the gun camera is a second render of the scene: PC only, a phone that ran the game anyway goes without it
 const phone = matchMedia('(pointer:coarse)').matches;
-const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'));
+const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'), () => combat.hideOutlines());
 const PERF = [...PERFS].find((p) => ['bare', 'nobloom', 'noglass'].includes(p)) || '';   // measuring: nobloom | noglass | bare
 // the glow: on a phone three of bloom's five blur levels (6 passes instead of 10, wide lobes dropped, the rest a little stronger). ?perf=fullbloom for the full chain.
 // BloomNode keeps its level count in a private field of three r175 (pinned in index.html), read each frame: lowering it after construction is enough.

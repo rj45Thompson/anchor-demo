@@ -5,7 +5,8 @@ import {texture, uniform, screenUV, vec4, mix, step} from 'three/tsl';
 import {dirOf} from './rules.js';
 import {KIND_NAMES} from './planes.js';
 
-export function makeGunCam(renderer, scene, plate) {
+// outlines(on): the bright edge that makes a far fighter stand out is made for the turret's view; this close it is a white aeroplane stuck to the real one
+export function makeGunCam(renderer, scene, plate, outlines = () => {}) {
   const rt = new THREE.RenderTarget(720, 450, {type: THREE.HalfFloatType, samples: 4});
   const cam = new THREE.PerspectiveCamera(34, 1.6, 0.5, 90000);
   const rect = uniform(new THREE.Vector4(2, 2, 1, 1)), on = uniform(0);
@@ -66,7 +67,9 @@ export function makeGunCam(renderer, scene, plate) {
       odd = !odd; if (odd && drawn === subject) return;   // every second frame is plenty for a small picture, and it draws the whole scene again
       drawn = subject;
       renderer.setRenderTarget(rt);
+      const back = outlines();
       renderer.render(scene, cam);
+      back?.();
       renderer.setRenderTarget(null);
     },
     get subject() { return subject; },
