@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {KINDS, MOVES, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
+import {KINDS, MOVES, moveOf, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
@@ -181,7 +181,7 @@ const LAYERED = ['jab', 'cross', 'hook', 'upper', 'body'];   // hand blows ride 
 const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, heavykick: 0.24, front: 0.2, headbutt: 0.3, swing: 0.26};
 function lunge(f) {
   if (f.state !== 'attack' || !LUNGE[f.move]) return 0;
-  const m = MOVES[f.move], u = f.t < m.a ? f.t / m.a : 1 - (f.t - m.a) / (m.dur - m.a);
+  const m = moveOf(f.kind, f.move), u = f.t < m.a ? f.t / m.a : 1 - (f.t - m.a) / (m.dur - m.a);
   const k = Math.max(0, Math.min(1, u));
   return LUNGE[f.move] * (f.t < m.a ? k * k * k : k * k * (3 - 2 * k)) * f.face;
 }
@@ -201,7 +201,7 @@ function jumpMod(f, p) {
     else { const v = f.vy / (f.jumpV || 6.1); c = Math.max(0, 1 - (f.t - 0.07) / 0.07) * 0.7; r = clamp01((v - 0.35) / 0.65); t = clamp01((0.7 - Math.abs(v)) / 0.25); /* the tuck is held at full for about 0.2 s around the top */ d = clamp01((-v - 0.15) / 0.7); }
   } else if (f.landT > 0) l = clamp01(f.landT / 0.10);
   let lean = 0;   // into a blow: the body drives forward at the strike; rocks back when hit
-  if (f.state === 'attack' && f.move !== 'jumpkick' && MOVES[f.move]) lean = 0.22 * Math.sin(clamp01(f.t / MOVES[f.move].dur) * Math.PI);
+  if (f.state === 'attack' && f.move !== 'jumpkick' && MOVES[f.move]) lean = 0.22 * Math.sin(clamp01(f.t / moveOf(f.kind, f.move).dur) * Math.PI);
   else if (f.state === 'hurt') lean = -0.3 * clamp01(1 - f.t / 0.25);
   const bank = (false && f.state === 'walk' && p && Math.abs(p.yawV || 0) > 0.6) ? Math.max(-0.11, Math.min(0.11, (p.yawV || 0) * 0.035)) : 0;   // 5-8 degrees of lean into a turn while running
   if (!(c || r || t || d || l || ch || lean || bank)) return null;
@@ -236,7 +236,7 @@ function animate(p, f, dt) {
   } else if (s === 'attack' && !(LAYERED.includes(f.move) && (fresh ? f.steer > 0.3 : p.layer))) {
     if (a.layered) a.stopLayer();
     if (fresh || p.was !== 'attack') {
-      const m = MOVES[f.move];
+      const m = moveOf(f.kind, f.move);
       p.kickN = (p.kickN || 0) + (f.move === 'kick' ? 1 : 0);   // the roundhouse and the left-leg kick take turns, so a run of kicks is not one pose
       a.play(f.move === 'kick' && p.kickN % 2 ? 'kick_left' : STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
       p.clip = null; if (p.sm) p.sm.state = null;
@@ -245,7 +245,7 @@ function animate(p, f, dt) {
     // the state machine (anim/state.js, graph in anim/graphs/fighter.json) owns the legs; arms ride on top as a layer (walk while punching, block while moving)
     const sp = Math.hypot(f.vx, f.vz), moving = sp > 0.4;
     const mode = (s === 'walk' || (moving && (s === 'block' || s === 'attack'))) ? 'walk' : s === 'block' ? 'block' : s === 'jump' ? 'jump' : s === 'hurt' ? 'hurt' : 'idle';
-    if (s === 'attack' && (fresh || !p.layer)) { const m = MOVES[f.move]; p.layer = a.playLayer(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); }
+    if (s === 'attack' && (fresh || !p.layer)) { const m = moveOf(f.kind, f.move); p.layer = a.playLayer(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); }
     else if (s === 'block' && moving && !p.guard) p.guard = a.playLayer('block_high', {hold: true, fade: 0.1});
     if (s !== 'attack' && p.layer) { p.layer = null; }
     if (!(s === 'block' && moving) && p.guard) { a.stopLayer('block_high'); p.guard = null; }

@@ -9,7 +9,7 @@ function bot(g, p, clock) {
   const dx = e.x - p.x, dz = e.z - p.z, beat = Math.floor(clock / 0.14) % 2 === 0;
   for (const f of g.fighters) {
     if (f.team !== 1 || f.state !== 'attack' || Math.abs(f.z - p.z) > 1) continue;
-    const m = C.MOVES[f.move], until = m.a - f.t, near = Math.abs(f.x - p.x) < m.reach * C.KINDS[f.kind].size + 0.5;
+    const m = C.moveOf(f.kind, f.move), until = m.a - f.t, near = Math.abs(f.x - p.x) < m.reach * C.KINDS[f.kind].size + 0.5;
     if (near && until < 0.14 && f.t < m.b) { if ((f.x > p.x) !== (p.face > 0)) return {x: Math.sign(f.x - p.x) * 0.3}; return {block: true}; }
   }
   if (Math.abs(dz) > 0.4 || Math.abs(dx) > 1.3) return {x: Math.abs(dx) > 1.15 ? Math.sign(dx) : 0, z: Math.abs(dz) > 0.2 ? Math.sign(dz) : 0};
