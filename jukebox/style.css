@@ -123,8 +123,8 @@ kbd { font: 600 12px Chakra Petch,sans-serif; background: rgba(255,255,255,.1);
 .callout.star { color: #ffe27a; text-shadow: 0 0 20px rgba(255,200,60,.95), 0 0 60px rgba(255,170,40,.7); }
 .callout.lost { color: #ff7a8a; font-size: clamp(20px, 3vw, 34px); text-shadow: 0 0 16px rgba(255,60,90,.7); }
 @keyframes callout {
-  0% { opacity: 0; transform: scale(1.9); filter: blur(6px); }
-  14% { opacity: 1; transform: scale(.96); filter: blur(0); }
+  0% { opacity: 0; transform: scale(1.9); }
+  14% { opacity: 1; transform: scale(.96); }
   22% { transform: scale(1.02); }
   70% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-36px) scale(1); }
@@ -144,7 +144,7 @@ body[data-screen="play"] { touch-action: none; -webkit-user-select: none; user-s
 .titlecard[hidden] { display: none; }
 .titlecard b { font: 800 clamp(30px, 6vw, 72px)/1 Chakra Petch,sans-serif; letter-spacing: .04em; text-transform: uppercase;
   background: linear-gradient(90deg, #6ad7ff, #ff4fd8, #ffd36a); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 0 18px rgba(255,79,216,.45)); }
+  /* no drop-shadow filter here: a filter on gradient-clipped text stalled the GPU for 300-800 ms when the count-in began */ }
 .titlecard span { font: 600 clamp(13px, 1.8vw, 18px)/1 Chakra Petch,sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
 @keyframes card { 0% { opacity: 0; transform: translateY(14px); } 15% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
 .countdown.tick { animation: tick .5s cubic-bezier(.2,.9,.3,1); }
