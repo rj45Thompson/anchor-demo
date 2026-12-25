@@ -85,7 +85,7 @@ const hold = (f) => { f.frozen = true; };
   check(g.coins.length > 0, 'a beaten pigeon drops quarters');
   p.x = e.x; run(g, 3, {}); p.x = g.coins[0]?.x ?? p.x;
   for (let i = 0; i < 40 && g.coins.length; i++) { p.x = g.coins[0].x; p.z = g.coins[0].z; run(g, 0.2); }
-  check(g.money >= 2 && g.money <= 4, 'walking over them collects 2 to 4 quarters: ' + g.money); }
+  check(g.money >= 8 && g.money <= 16, 'walking over them collects 8 to 16 quarters (a rat pays 2 to 4, Spin Street pays 4x): ' + g.money); }
 
 // grab and throw a person
 { const {g, p, e} = setup('baker', 0.8); hold(e);

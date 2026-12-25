@@ -139,7 +139,7 @@ export const QUIPS = {
 };
 
 export const AREAS = {
-  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, doors: [['laundry', 25.4, 2], ['oddshop', 14.2, 2]],
+  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, coinMul: 4, doors: [['laundry', 25.4, 2], ['oddshop', 14.2, 2]],
            objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
   yards:  {name: 'The Docks', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
            objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
@@ -500,7 +500,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
     set(f, 'ko'); f.vx = dir * Math.max(kb, 4.5); f.vy = 6; f.by = null;
     const k = KINDS[f.kind];
     if (k.team) {
-      const n = k.coins[0] + Math.floor(rand(g) * (k.coins[1] - k.coins[0] + 1));
+      const n = Math.round((k.coins[0] + Math.floor(rand(g) * (k.coins[1] - k.coins[0] + 1))) * (AREAS[g.area].coinMul || 1));   // Spin Street pays 4x: about one buy ($30) before the Docks
       const parts = Math.min(n, 8);
       for (let i = 0; i < parts; i++) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 6, vz: (rand(g) - 0.5) * 3, vy: 4 + rand(g) * 3, value: Math.floor(n / parts) + (i < n % parts ? 1 : 0), t: 0});
       g.events.push({type: 'quip', text: pick(g, f.kind, 'ko', () => rand(g)) || 'Ugh.', x: f.x, z: f.z, id: f.id, kind: f.kind});
