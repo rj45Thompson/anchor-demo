@@ -5,6 +5,7 @@ import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
+import { bottomHintHidden } from './hintbar.js';
 import { mazeRoute } from '../rules/maze.js';
 import * as T from './text.js';
 import * as snd from './sound.js';
@@ -255,7 +256,7 @@ function buildHud() {
 
 function hud() {
   if (!g) return;
-  const hide = g.towers.length > 0 || !!sel || !!modal || !!armed || g.phase === 'lost';
+  const hide = bottomHintHidden(g, { sel, modal, armed, leakHint: !!view.hintSpot });
   if ($('#hint').hidden !== hide) $('#hint').hidden = hide;
   const nextN = g.phase === 'break' ? g.wave + 1 : g.wave;
   const info = S.waveInfo(g, Math.max(1, nextN));

@@ -10,6 +10,7 @@ import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 import { Monsters, isSprite, LOOK } from './monsters.js';
 import { BOSSES, TYPES, kindNames } from '../rules/threat.js';
 import { fitCamera } from './fit.js';
+import { addLeakLabel } from './leaklabel.js';
 import * as snd from '../app/sound.js';
 import { dressValley } from './valley.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -758,7 +759,7 @@ export class View {
     const f = document.createElement('div'); f.className = 'leakflash' + (ev.cost > 1 ? ' big' : '') + (host === document.body ? '' : ' inpane');
     host.append(f); setTimeout(() => f.remove(), 900);
     const name = ev.type && TYPES[ev.type] ? TYPES[ev.type].name : (BOSSES.find((b) => b.id === ev.type) || {}).name || 'An enemy';
-    if (this.b) this.fx.push({ k: 'text', x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, s: name + ' got through!', c: '#ffd0c0', t: performance.now(), life: 1800 });
+    if (this.b) addLeakLabel(this.fx, name, performance.now(), { x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, c: '#ffd0c0' });
   }
 
   // After the first leak of a game (guided game only): one hint, a strip of words and a pulsing ring with an arrow on a free square that covers the road's last stretch.
@@ -997,7 +998,8 @@ export class View {
         const [px, py] = this.screen(f.x, f.y, 0.8);
         x.font = '700 14px Cinzel, serif'; x.lineWidth = 3; x.strokeStyle = '#1c140a';
         const tx = Math.max(50, Math.min(this.w - 50, px));
-        x.strokeText(f.s, tx, py - k * 26); x.fillStyle = f.c; x.fillText(f.s, tx, py - k * 26);
+        const ty = py - k * 26 - (f.row || 0) * 22;
+        x.strokeText(f.s, tx, ty); x.fillStyle = f.c; x.fillText(f.s, tx, ty);
       } else if (f.k === 'ring') ring(f.x, f.y, f.r * (0.55 + 0.45 * k), f.c, f.c + '30', 2);
       else if (f.k === 'puff' || f.k === 'coin') {
         const cell = this.mon.cell(f.k), kk = Math.max(0, k);
