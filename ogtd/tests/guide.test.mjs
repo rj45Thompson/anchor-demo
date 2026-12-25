@@ -19,6 +19,8 @@ test('GD-01 every wave is announced: kinds with counts, the tower that deals wit
     assert.ok(a.text.length > 0 && a.tip.includes(a.tower));
     if (info.armor !== 'composite') { assert.equal(multiplier(a.beat, info.armor), 2, `wave ${n}: ${a.beat} does double to ${info.armor}`); }
   }
+  assert.doesNotThrow(() => S.adviseWave(guide({ waves: 24 }), 0), 'wave 0 (game over before the first wave) does not crash the HUD');
+  assert.doesNotThrow(() => S.adviseWave(guide({ waves: 24 }), 99));
   assert.equal(beatenBy('earth'), 'nature');
   assert.ok(S.adviseWave(g, 10).kinds[0].boss, 'a boss wave leads with the boss');
 });
