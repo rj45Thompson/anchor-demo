@@ -385,7 +385,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/lifeLost.ogg",
-        "frames": 62208,
+        "frames": 62400,
         "bytes": 12381,
         "budget": 65536,
         "channels": 1
@@ -405,7 +405,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/cannonDestroyed.ogg",
-        "frames": 59808,
+        "frames": 60000,
         "bytes": 13107,
         "budget": 65536,
         "channels": 1
@@ -465,7 +465,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/victory.ogg",
-        "frames": 76608,
+        "frames": 76800,
         "bytes": 15893,
         "budget": 65536,
         "channels": 1
@@ -485,7 +485,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/leakClosed.ogg",
-        "frames": 38208,
+        "frames": 38400,
         "bytes": 8175,
         "budget": 65536,
         "channels": 1
@@ -505,7 +505,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/leakSting.ogg",
-        "frames": 47808,
+        "frames": 48000,
         "bytes": 10722,
         "budget": 65536,
         "channels": 1
@@ -517,6 +517,26 @@ export const SOUNDS = Object.freeze({
       "page": "https://sonniss.com/gameaudiogdc"
     },
     "why": "a silent moment given a sound: cut from the Sonniss bank by the audio lane, see audio/tidewall/CREDITS.md"
+  },
+  "leakTrickle": {
+    "bus": "fx",
+    "mode": "oneshot",
+    "vol": 0.5,
+    "files": [
+      {
+        "file": "assets/sound/leakTrickle.ogg",
+        "frames": 69198,
+        "bytes": 12277,
+        "budget": 65536,
+        "channels": 1
+      }
+    ],
+    "credit": {
+      "author": "Sonniss GameAudioGDC 2019 bundle (various authors, edited cut)",
+      "licence": "Sonniss GDC royalty-free licence",
+      "page": "https://sonniss.com/gameaudiogdc"
+    },
+    "why": "the water running in through an open hole in the ring (played again every 1.3 s while the hole is open), from the audio lane, see audio/tidewall/CREDITS.md"
   },
   "menuMove": {
     "bus": "fx",

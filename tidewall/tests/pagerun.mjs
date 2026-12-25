@@ -11,7 +11,7 @@ const b = await chromium.launch({ channel: 'chrome', args: ['--use-gl=angle', '-
 let bad = 0; const check = (ok, what) => { if (!ok) { bad++; console.log('FAIL', what); } else console.log('ok  ', what); };
 for (const [W, H] of [[844, 390], [390, 844]]) {
   const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = [];
-  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 160)));
+  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 900)));
   p.on('requestfailed', (r) => errs.push('request failed ' + r.url().slice(-60))); p.on('response', (r) => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url().slice(-70)); });
   await p.goto(base); try { await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); } catch (e) { console.log('FAIL the page never booted (120 s). errors: ' + JSON.stringify(errs.slice(0, 8)) + ' boot: ' + JSON.stringify(await p.evaluate(() => ({ boot: window.__boot && window.__boot.slice(-3), text: document.body.innerText.slice(0, 120) })).catch(() => null))); process.exit(1); } await p.waitForTimeout(2000);
   const seen = await p.evaluate(async () => {

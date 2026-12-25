@@ -4,6 +4,7 @@ import { Terrain, Occupant } from '../grid.js';
 import { CellMath } from '../rules/CellMath.js';
 import { PlacementRules, PlacementResult } from '../rules/PlacementRules.js';
 import { EnclosureRules } from '../rules/EnclosureRules.js';
+import { wallHoles } from '../rules/WallGap.js';
 import { GameRules } from '../rules/GameRules.js';
 import { Phase, ShipKind } from '../match/Entities.js';
 import { RejectReason, CannonPlaced } from '../match/Events.js';
@@ -277,7 +278,10 @@ export class MatchController {
     if (!this.stepCursor || m.phase !== Phase.Repair || phaseBefore === Phase.Repair) return;
     for (let s = 0; s < m.playerCount; s++) {
       if (this._bots[s] !== null || !m.player(s).connected) continue;
-      const at = this.cursor(s), shape = m.heldShapeId(s);
+      let at = this.cursor(s); const shape = m.heldShapeId(s);
+      // the piece starts AT the hole: from the cut square nearest the cursor (a piece beside the ring's gap, not off on a wall of the far side)
+      const home = m.grid.castles.find((k) => k.id === m.player(s).claimedCastle), wh = home ? wallHoles(m.grid, home) : null;
+      if (wh && wh.cut.length) at = wh.cut.slice().sort((p, q) => (p.x - at.x) ** 2 + (p.y - at.y) ** 2 - ((q.x - at.x) ** 2 + (q.y - at.y) ** 2))[0];
       let best = null, far = Infinity;
       for (let y = 0; y < m.grid.height; y++)
         for (let x = 0; x < m.grid.width; x++) {
