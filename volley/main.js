@@ -348,8 +348,8 @@ addEventListener('keydown', (e) => {
   } else menuKey(e.code);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); if (screen === 'play' && !window.__slamTest) open('pause'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play') open('pause'); });
+addEventListener('blur', () => { keys.clear(); resetTouch(); if (screen === 'play' && !window.__slamTest) open('pause'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouch(); if (document.hidden && screen === 'play') open('pause'); });
 
 let armed = -1;   // on a touch screen, the team whose stats a first tap brought up
 function open(s) { screen = s; focus = 0; armed = -1; keys.clear(); resetTouch(); }
