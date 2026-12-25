@@ -703,6 +703,7 @@ function adaptResolution(ms) {
 }
 const prof = {step: 0, render: 0, frames: 0, mark: 0};   // CPU ms in the game step and in the render submit; read by tests/prof.py
 let prev = performance.now();
+let drawing = location.search.includes('oneatatime') || location.search.includes('nowarm');   // nothing is drawn behind the loading film until the shaders are built: a drawing builds them one after the other
 renderer.setAnimationLoop((now) => {
   if (now - prev < 400) adaptResolution(now - prev);
   const dt = Math.min(0.05, (now - prev) / 1000);
@@ -719,6 +720,7 @@ renderer.setAnimationLoop((now) => {
   mount.lit(mountOn && !cine.on);
   for (const c of camera.children) if (!c.userData.keepVisible) c.visible = mountOn && !(S.zoom && S.fov < camera.userData.wide * 0.75);   // through the gunsight there is only sky
   killcam.hide();
+  if (!drawing) return;
   if (cine.render()) return;
   if (coop.on && manned && !subject) { coop.render(); return; }
   coop.hideViews();
@@ -747,11 +749,12 @@ function warmDraw(objs, cam = camera, extra = null) {
   (window.__warmParts ||= []).push([Math.round(performance.now() - t), (cam === camera ? '' : 'film: ') + objs.map((o) => o.name || o.type).join(' ')]);
 }
 // the same pieces, only their shaders and nothing drawn: the browser builds these side by side on several cores, where a drawing waits for one after the other (7 of the 9 s before START)
-function buildShaders(objs, cam = camera) {
+function buildShaders(objs, cam = camera, into = scenePass.renderTarget) {
   const part = [], target = renderer.getRenderTarget(), mrt = renderer.getMRT();
+  if (into === scenePass.renderTarget) { into.samples = renderer.samples; into.texture.type = renderer.getColorBufferType(); }   // the pass sets these at its first drawing, which has not been yet
   for (const top of objs) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
   let done = null;
-  try { renderer.setRenderTarget(scenePass.renderTarget); renderer.setMRT(scenePass.getMRT()); done = renderer.compileAsync(scene, cam); } catch (e) { console.warn('D-Day: shaders could not be built ahead', e); }
+  try { renderer.setRenderTarget(into); renderer.setMRT(into === scenePass.renderTarget ? scenePass.getMRT() : null); done = renderer.compileAsync(scene, cam); } catch (e) { console.warn('D-Day: shaders could not be built ahead', e); }
   renderer.setRenderTarget(target); renderer.setMRT(mrt);
   for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
   return Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e));
@@ -772,7 +775,7 @@ function fetchLate(warm) {
   }
 }
 async function warmUp() {
-  if (location.search.includes('nowarm')) { fetchLate(() => {}); (async () => { while (coming || arrived.length) { arrived.shift()?.(); await nap(100); } window.__warmDone = true; })(); return; }
+  if (location.search.includes('nowarm')) { guncam.ready = true; fetchLate(() => {}); (async () => { while (coming || arrived.length) { arrived.shift()?.(); await nap(100); } window.__warmDone = true; })(); return; }
   const t0 = performance.now(), mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
   const fake = {enemies: [mk(-1, 'bf109'), mk(-2, 'fw190')], squad: battle.squad, phase: 'run', t: 0};
   combat.update(fake, 0);
@@ -783,11 +786,15 @@ async function warmUp() {
     const built = []; for (const part of slices(solid, 12)) { built.push(buildShaders(part)); await nap(4); }
     await Promise.race([Promise.all(built), nap(12000)]); performance.mark('dday shaders built');
   }
+  drawing = true;
   for (const part of slices(solid, 12)) { warmDraw(part); await nap(4); }
   performance.mark('dday first drawing asked for');
   combat.update({...fake, enemies: []}, 0);
   await caughtUp();
   window.__warmMs = Math.round(performance.now() - t0);
+  // the gun camera's small picture needs its own copies (a freeze of 1.1 s on its first look): built side by side behind the title, and it stays away until they are done
+  if (location.search.includes('oneatatime')) guncam.ready = true;
+  else buildShaders(solid.filter((o) => o.parent), guncam.camera, guncam.target).then(() => { guncam.ready = true; performance.mark('dday gun camera built'); });
   const film = cine.camera, glass = cine.prepare?.() || null, later = solid.filter((o) => o.parent);   // the two model fighters are gone again
   // one glow of each kind builds its shader (0.4 s), the others of the kind only follow: the kinds one by one first, then the rest in handfuls
   const kinds = new Map(); for (const o of glows) { const m = o.material, k = [m.blending, m.depthTest, m.depthWrite, m.sizeAttenuation, !!m.map, !!m.alphaMap, m.fog, m.toneMapped, m.alphaTest > 0, m.type, m.colorNode?.id, m.opacityNode?.id].join(); kinds.set(k, [...(kinds.get(k) || []), o]); }

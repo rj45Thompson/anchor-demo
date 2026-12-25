@@ -27,6 +27,7 @@ export function makeGunCam(renderer, scene, plate, outlines = () => {}) {
   }
 
   return {
+    ready: false, camera: cam, target: rt,
     node(color) {
       const uv = screenUV.sub(rect.xy).div(rect.zw);
       const inside = step(0, uv.x).mul(step(uv.x, 1)).mul(step(0, uv.y)).mul(step(uv.y, 1)).mul(on);
@@ -45,7 +46,7 @@ export function makeGunCam(renderer, scene, plate, outlines = () => {}) {
         if (next !== subject) { subject = next; live = false; hold = 1.3; }
       }
       if (subject && hold <= 0 && !b.enemies.includes(subject)) subject = null;
-      const visible = show && !!subject;
+      const visible = show && !!subject && this.ready;
       plate.hidden = !visible; on.value = visible ? 1 : 0;
       if (!visible) { live = false; return; }
       const r = plate.firstElementChild.getBoundingClientRect();
