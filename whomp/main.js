@@ -8,7 +8,7 @@ import { shake, damp, fitFov, distToFit } from '../camkit/camkit.js';
 import { farm, groundTex } from './farm.js';
 import { helpLine } from '../gameui/helpline.js';
 import { friend } from '../gameui/friend.js';
-import { again } from '../gameui/again.js';
+import { again, pauseMenu } from '../gameui/again.js';
 import { CountIn } from '../gameui/countin.js';
 import { Lane, ROUND, HOLES, level, waveOf, resting } from './core.js';
 import { endStage } from '../gameui/endstage.js';
@@ -102,7 +102,7 @@ window.__setup = setup;
 const fresh = setup.o.onReady; $('cam').onclick = () => { setup.o.onReady = fresh; $('menu').hidden = true; setup.open(); };   // a pause lends onReady to the round it stopped
 rivalButton($('cnt')); fewer();
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
-$('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else { $('menu').hidden = false; $('menu').querySelector('h1').textContent = 'WHOMP HOLLOW'; } };
+$('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else pauseMenu('WHOMP HOLLOW', () => { mode = 'play'; $('pause').hidden = false; }); };
 // touch / mouse: every finger is a hand. A tap or a swipe over a hole whomps it.
 function pointer(e) {
   if (mode !== 'play' || hub || e.target.closest('button')) return;

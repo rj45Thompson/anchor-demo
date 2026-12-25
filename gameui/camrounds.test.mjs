@@ -1,8 +1,8 @@
-// The camera and the rounds of Ring Roll, Rim Riot and Whomp Hollow, on the shipped pages (graphics are stand-ins). node gameui/camrounds.test.mjs [game] [off]
+// The camera and the rounds of Ring Roll, Rim Riot and Whomp Hollow, on the shipped pages (graphics are stand-ins). node gameui/camrounds.test.mjs [game] [off|pause]
 import { spawnSync } from 'node:child_process';
 const [, , game, what] = process.argv;
 if (!game) {
-  let bad = 0; for (const g of ['ringroll', 'rimriot', 'whomp']) for (const w of ['off']) { const r = spawnSync(process.execPath, [import.meta.filename, g, w], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { bad++; process.stdout.write(r.stderr.slice(-600)); } }
+  let bad = 0; for (const g of ['ringroll', 'rimriot', 'whomp']) for (const w of ['off', 'pause']) { const r = spawnSync(process.execPath, [import.meta.filename, g, w], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { bad++; process.stdout.write(r.stderr.slice(-600)); } }
   { const r = spawnSync(process.execPath, [import.meta.filename, 'air-hockey', 'off'], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { bad++; process.stdout.write(r.stderr.slice(-600)); } }
   console.log(bad ? `${bad} FAILED` : 'camrounds ok'); process.exit(bad ? 1 : 0);
 }
@@ -32,5 +32,12 @@ if (what === 'off') {
   end(); await run(2); await camRound(); end(); await run(30); ok(!on, 'left on the result: off by itself');
   await camRound(); ok(on && A().mode() === 'play', 'PLAY WITH CAMERA afterwards works again');
   end(); await run(2); $('cam').click(); await run(40); ok(on, 'not turned off under the camera screen');
+}
+if (what === 'pause') {
+  touch(1); await run(3); const L = A().lanes[0]; L.score = 120; $('pause').click(); await run(5);
+  const b = $('resume'); ok(b && !b.hidden && !$('menu').hidden, 'pause in a touch round shows RESUME'); b?.click(); await run(0.5);
+  ok(A().lanes[0] === L && L.score === 120 && A().mode() === 'play' && $('menu').hidden && !$('pause').hidden, 'RESUME goes on with the same round');
+  $('pause').click(); await run(0.2); touch(1); await run(0.5); ok(A().lanes[0] !== L, 'a new round can still be started from the pause');
+  end(); await run(2); ok(!$('resume') || $('resume').hidden, 'no RESUME on the result');
 }
 process.exit(bad ? 1 : 0);
