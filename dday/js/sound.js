@@ -2,7 +2,9 @@
 // one-shots in several takes from sound/sfx.json, loops from sound/loops.json. Only the march, the bomb whistle and the dread are synthesised.
 // the whole game's loudness, the last thing before the speaker (js/voice.js uses it too): 20 s of steady firing measured -20.9, the arcade's games sit at -28 (window -29.5 to -26)
 export const HOUSE = 0.5;
-export function makeSound(store = globalThis.localStorage) {
+// a browser that shuts site storage throws at the mere mention of it
+const storage = () => { try { return globalThis.localStorage; } catch { return null; } };
+export function makeSound(store = storage()) {
   let ctx = null, gate = null, master, sfx, amb, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
   // trimmed 6 dB (audio review: play peaked at -2.5 dBFS, RMS -20 dB, against a -26 dB target across the arcade)
   const STEPS = [['quiet', 0.175], ['normal', 0.45], ['loud', 0.68]];

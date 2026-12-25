@@ -63,8 +63,8 @@ export function makeCoop(renderer, scene, masked, sound) {
       if (!post) build();
       on = true;
       for (const g of gunners) {
+        g.id = SEATS[g.seat];   // first: the last run may have ended in the ball
         const [az, el] = g.id === 'top' ? [0, 20 * Math.PI / 180] : STATIONS.tail.home;
-        g.id = SEATS[g.seat];
         g.mount.setStation(g.id);
         const guns = {[g.id]: newGun(STATIONS[g.id].ammo), ball: newGun(STATIONS.ball.ammo)};
         Object.assign(g, {aim: {az, el}, want: {az, el}, guns, gun: guns[g.id], held3: false, kills: 0, shake: 0, firing: false});

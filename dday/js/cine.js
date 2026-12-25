@@ -209,7 +209,7 @@ export function makeCine(o) {
     S.mode = 'play';
     r.then?.();
     // the mouse needs a click or a key to be taken back: without it the run waits on the standing-by card
-    setTimeout(() => { if (S.mode === 'play' && !document.pointerLockElement && !document.body.classList.contains('touch')) o.pause(); }, 500);
+    setTimeout(() => { if (S.mode === 'play' && !document.pointerLockElement && !S.pad && !document.body.classList.contains('touch')) o.pause(); }, 500);   // S.pad: played on a controller, the mouse is not needed
   }
 
   function pose(dt) {

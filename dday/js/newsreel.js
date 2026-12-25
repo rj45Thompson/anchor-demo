@@ -35,7 +35,7 @@ export function makeNewsreel({S, sound, lock, start, pause}) {
     S.mode = 'title';
     start();
     // pointer lock needs a click or a key: without one the run waits on the standing-by card
-    if (!gesture) setTimeout(() => { if (S.mode === 'play' && !document.pointerLockElement && !document.body.classList.contains('touch')) pause(); }, 500);
+    if (!gesture) setTimeout(() => { if (S.mode === 'play' && !document.pointerLockElement && !S.pad && !document.body.classList.contains('touch')) pause(); }, 500);
   }
   function fail(e) {
     if (!on()) return;
@@ -44,6 +44,7 @@ export function makeNewsreel({S, sound, lock, start, pause}) {
   }
   function play() {
     if (on()) return;
+    if (seenFilm('reel')) return start();   // seen a moment ago, in this same sitting
     document.activeElement?.blur?.();
     S.mode = 'clip';
     document.body.dataset.mode = 'clip';
