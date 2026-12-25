@@ -277,3 +277,6 @@ body.touch:has(#goal:not([hidden])) #officer { display: none; }
   body.touch:not(.coop) #skip { left: calc(env(safe-area-inset-left) + 14px); transform: none; }
 }
 body:not(.touch) #goal { top: 58px; font-size: 16px; }
+/* a PC: two crew lines at most, and the officer's card no bigger than it has to be */
+body:not(.touch):not(.coop) #calls p:nth-last-child(n+3) { display: none; }
+body:not(.touch):not(.coop) #officer { width: min(190px, 15vw); left: 146px; }
