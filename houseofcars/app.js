@@ -228,8 +228,8 @@ const BACKEND = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
 mark('renderer ready', BACKEND);
 // the scenery's and the weather's level of detail: low on a phone or without WebGPU, where they cost most (scenery.js, weather.js)
 // 12-24 the low tier, MEASURED not named (lobby): a fixed 0.25 M-step loop on the page's own thread, timed once at boot (this PC about 10-12 ms, at CPU x4 about 45 ms; it cost 340 ms at x4 when it ran twice at 0.5 M). A slow one (> 30 ms) draws the strip without the second wet-road plane, without bloom and without 4x multisampling:
-// the first picture is the same dark wet road, the lamps' streaks and the glow are what goes. ?tier=low / ?tier=high force it (the page checks)
-const LOW_TIER = /[?&]tier=low\b/.test(location.search) || (!/[?&]tier=high\b/.test(location.search) && (() => { const t = performance.now(); let a = 0; for (let i = 0; i < 250000; i++) a += Math.sin(i * 0.001) * Math.sqrt(i + 1); const ms = performance.now() - t + (a < 0 ? 1 : 0); window.__benchMs = ms; return ms > 30; })());
+// the first picture is the same dark wet road, the lamps' streaks and the glow are what goes. ?tier=low / ?tier=high force it (the page checks); a device that drove slowly for its first 3 s is remembered as low (tickDrag, tierDt)
+const LOW_TIER = /[?&]tier=low\b/.test(location.search) || (!/[?&]tier=high\b/.test(location.search) && ((() => { try { return localStorage.getItem('hoc.tier') === 'low'; } catch (e) { return false; } })() || (() => { const t = performance.now(); let a = 0; for (let i = 0; i < 250000; i++) a += Math.sin(i * 0.001) * Math.sqrt(i + 1); const ms = performance.now() - t + (a < 0 ? 1 : 0); window.__benchMs = ms; return ms > 30; })()));
 const GFX_Q = BACKEND !== 'WebGPU' || matchMedia('(pointer: coarse)').matches ? 'low' : 'high';
 // UC-30 the first full frame builds every shader it meets: 11-07 ?perf on WebGL 2, the lot's first frame took 8.3 s, and with one
 // frame drawn behind the loading screen first, the next took 26 ms. So the lot is drawn behind the loading screen a piece at a time
@@ -325,7 +325,7 @@ function warmSplit(scene, renderNear, renderLate, label, isCritical, goLate, can
   };
   const job = (async () => {
     try {
-      const ns = warmSteps(warmSlices(near));
+      const ns = warmSteps(warmSlices(near));   // (12-24: 3 lit materials a step in the low tier was measured against 1 in four interleaved pairs: no gain, 18.2 vs 20.1 s, so one it stays)
       let si = 0; for (const ms of ns) { await step(ms, label, renderNear); if (onStep) onStep(++si, ns.length); }
       if (onStep) onStep(ns.length, ns.length, true);   // the steps are in; the GPU's compile of what they asked for is the rest
       mark('pipelines ready', label + ' (' + await pipelinesReady(near, label) + ')');
@@ -2438,6 +2438,8 @@ function tickDrag(dt) {
   const r = race, v = r.v, c = v.cfg, run = r.run;
   if (r.armed && !r.over && !run.done && !r.online && (!r.bot || r.selfDrive) && coveredBy()) { touch.throttle = false; return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS
   if (online || liveTest || noteUntil) syncLive();                    // UC-53 the lobby's line follows the run (painted only on a change)
+  // 12-24 the boot's bench can pick wrong on a busy device: if the first 3 s of driving ran under about 22 frames a second, the page remembers the device as low for the next load (hoc.tier); ?tier=high ignores it and forgets it
+  if (run.green !== null && !r.tierDone && !document.hidden) { (r.tierDt || (r.tierDt = [])).push(dt); if (run.t - run.green > 3 && r.tierDt.length > 20) { r.tierDone = true; const ds = r.tierDt.slice().sort((a, b) => a - b), med = ds[ds.length >> 1]; try { if (med > 0.045 && !LOW_TIER) localStorage.setItem('hoc.tier', 'low'); else if (/[?&]tier=high\b/.test(location.search)) localStorage.removeItem('hoc.tier'); } catch (e) { /* not kept */ } } }
   coachTick(r);                                                       // UC-51.1
   document.body.classList.toggle('tachbig', !COARSE.matches || (running(r) && $('dkeys').hidden));   // UC-51.3 a phone: in the run, once the controls' line is gone
   const raw = readInput();

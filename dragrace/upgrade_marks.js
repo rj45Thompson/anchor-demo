@@ -17,6 +17,38 @@ const K = 1.33;   // the marks a third larger than first: the strip's cameras ar
 // 12-24 (lobby: "the car seems to hover"): a dark blot under every tyre's contact patch and a tight one under the body, on the car's own group, day and night. The tyres are found where
 // the marks found them (WHEELS: the baked wheels, measured on the meshes) and, for a car without that table, at the sim's wheel bones.
 // wi: { key, cx, ground, bones? (the sim's wheel centres [x, z-across] in m, in the group) }
+// 12-24 real parts (lobby: "a plain black box and a bare blue cylinder is below our bar"): all made in code, nothing downloaded
+// scoop: a wedge with a rounded top (bevelled extrusion), an open mouth with a chrome frame, mesh and two butterfly valves; its base sinks a little into whatever it sits on. +x is the nose, base at y = 0
+function makeScoop(THREE, sz, mats) {
+  const g = new THREE.Group(), L = 0.62 * sz, H = 0.17 * sz, W = 0.42 * sz, b = 0.02 * sz;
+  const sh = new THREE.Shape(); sh.moveTo(-L / 2, -0.06); sh.lineTo(L / 2, -0.06); sh.lineTo(L / 2, H); sh.lineTo(L / 2 - 0.1 * sz, H); sh.lineTo(-L / 2 + 0.04 * sz, 0.4 * H); sh.lineTo(-L / 2, 0.3 * H); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: W - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 6 }); geo.translate(0, 0, -(W - 2 * b) / 2);
+  const body = new THREE.Mesh(geo, mats.body); g.add(body);
+  const mh = H * 0.78, mw = W * 0.84, mx = L / 2 + b + 0.002;   // the mouth
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.01, mh, mw), mats.dark); back.position.set(mx - 0.004, H * 0.5, 0); g.add(back);
+  for (const [dy, bh, bw] of [[mh / 2, 0.016 * sz, mw + 0.03], [-mh / 2, 0.016 * sz, mw + 0.03]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, bh, bw), mats.chrome); f.position.set(mx, H * 0.5 + dy, 0); g.add(f); }   // the metal rim: top and bottom
+  for (const dz of [-mw / 2, mw / 2]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, mh + 0.016 * sz, 0.016 * sz), mats.chrome); f.position.set(mx, H * 0.5, dz); g.add(f); }   // and the two sides
+  for (let i = 1; i < 4; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.011 * sz, mw), mats.chrome); r.position.set(mx + 0.004, H * 0.5 - mh / 2 + i * mh / 4, 0); g.add(r); }   // the mesh: bars across
+  for (let i = 1; i < 5; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.014, mh, 0.01 * sz), mats.chrome); r.position.set(mx + 0.004, H * 0.5, -mw / 2 + i * mw / 5); g.add(r); }   // and up and down
+  for (const dz of [-mw / 4, mw / 4]) { const v = new THREE.Mesh(new THREE.CylinderGeometry(mh * 0.3, mh * 0.3, 0.008, 20), mats.steel); v.rotation.z = Math.PI / 2; v.rotation.y = 0.5; v.position.set(mx - 0.02, H * 0.5, dz); g.add(v); }   // two butterflies inside
+  return g;
+}
+// the nitrous bottle: domed ends (a lathe), a brass valve with a knob, two straps, a label band that says NITROUS, a black hose to the body. Lies across the car (axis z)
+function makeBottle(THREE, R, Lb, mats, labelTex) {
+  const g = new THREE.Group(), pts = [], half = Lb / 2 - R;
+  for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * R, -half - Math.cos(a) * R)); }
+  for (let i = 8; i >= 0; i--) { const a = (i / 8) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * R, half + Math.cos(a) * R)); }
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), mats.bottle); body.rotation.x = Math.PI / 2; g.add(body);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.008, R * 1.008, Lb * 0.34, 28, 1, true), new THREE.MeshStandardNodeMaterial({ map: labelTex, roughness: 0.5, metalness: 0.1 })); band.rotation.x = Math.PI / 2; g.add(band);
+  for (const z of [-Lb * 0.3, Lb * 0.3]) { const st = new THREE.Mesh(new THREE.TorusGeometry(R * 1.04, 0.011 * R / 0.075, 8, 28), mats.steel); st.position.z = z; g.add(st); }   // the straps
+  const vz = Lb / 2 + R * 0.25;   // the valve on the end dome
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.28, R * 0.34, R * 0.55, 16), mats.brass); neck.rotation.x = Math.PI / 2; neck.position.z = vz; g.add(neck);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(R * 0.3, 14, 10), mats.brass); knob.position.z = vz + R * 0.42; g.add(knob);
+  const side = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.1, R * 0.1, R * 0.8, 10), mats.brass); side.position.set(R * 0.4, 0, vz); side.rotation.z = Math.PI / 2; g.add(side);   // the outlet
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(R * 0.8, 0, vz), new THREE.Vector3(R * 1.8, -R * 0.2, vz + R * 0.2), new THREE.Vector3(R * 2.2, -R * 1.3, vz - R * 0.2), new THREE.Vector3(R * 2.2, -R * 2.4, vz - R * 0.6)]), 20, R * 0.09, 8), mats.rubber); g.add(hose);
+  for (const z of [-Lb * 0.3, Lb * 0.3]) { const br = new THREE.Mesh(new THREE.BoxGeometry(R * 1.6, R * 0.35, R * 0.3), mats.steel); br.position.set(0, -R * 1.05, z); g.add(br); }   // the brackets under it
+  return g;
+}
 let blotTex = null;
 export function addTyreShadows(THREE, group, B, wi) {
   if (!wi) return null;
@@ -47,15 +79,18 @@ export function addUpgradeMarks(THREE, group, B, upg, wi = null) {
   const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.userData.mark = true; mesh.castShadow = true; M.add(mesh); return mesh; };
   const hoodX = c + 0.27 * L, hoodY = top(hoodX, 0), deckX = c - 0.37 * L, deckY = top(deckX, 0), roofY = top(c - 0.05 * L, 0);
   const black = std(0x0b0b0d, 0.5, 0.1), chrome = std(0xd8dde2, 0.12, 1), carbon = std(0x141416, 0.28, 0.6), steel = std(0x9aa3ab, 0.25, 0.9);
+  const lbl = document.createElement('canvas'); lbl.width = 512; lbl.height = 256; { const c = lbl.getContext('2d'); c.fillStyle = '#1f6fd0'; c.fillRect(0, 0, 512, 256); c.fillStyle = '#eef1f5'; c.fillRect(176, 10, 160, 236); c.fillStyle = '#0d1218'; c.font = '800 46px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.translate(256, 128); c.rotate(-Math.PI / 2); c.fillText('NITROUS', 0, 2); c.restore(); }   // the word runs along the bottle, on the side that faces up
+  const labelTex = new THREE.CanvasTexture(lbl); labelTex.colorSpace = THREE.SRGBColorSpace; labelTex.wrapS = THREE.RepeatWrapping;
+  const pm = { body: std(0x6b7480, 0.2, 0.85), dark: std(0x08090b, 0.9, 0), chrome, steel, brass: std(0xc9a227, 0.3, 1), bottle: std(0x1f6fd0, 0.22, 0.85), rubber: std(0x0b0b0c, 0.9, 0) };
   const e = upg.engine | 0, t = upg.turbo | 0, w = upg.weight | 0, n = upg.nitrous | 0, ty = upg.tyres | 0;
   if (hoodY !== null && (e || t)) {
     const s = (0.78 + 0.16 * Math.max(e, 1)) * K;
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.62 * s, 0.13 * s, 0.4 * s), black), hoodX, hoodY + 0.06 * s, 0);                       // the scoop
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1 * s, 0.34 * s), chrome), hoodX + 0.31 * s, hoodY + 0.06 * s, 0);                 // its lip, nose end
+    const onBlower = e >= 3;   // with the blower the scoop sits on it, not on the hood
+    { const sc = makeScoop(THREE, s * (onBlower ? 0.62 : 1), pm); sc.traverse((o) => { o.userData.mark = true; o.castShadow = true; }); add(sc, hoodX, onBlower ? hoodY + 0.2 * K + 0.15 * K : hoodY, 0); }   // the scoop
     if (e >= 2) for (const z of [-0.26, 0.26]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.045 * K, 0.055 * K, 0.26 * K, 12), chrome), hoodX - 0.15, hoodY + 0.12 * K, z * 1.1 * K);   // two stacks
     if (e >= 3) {
       const blower = add(new THREE.Mesh(new THREE.CylinderGeometry(0.16 * K, 0.16 * K, 0.62 * K, 18), chrome), hoodX - 0.02, hoodY + 0.2 * K, 0); blower.rotation.x = Math.PI / 2; blower.rotation.z = Math.PI / 2;
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.5 * K, 0.1 * K, 0.34 * K), black), hoodX - 0.02, hoodY + 0.4 * K, 0);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.46 * K, 0.05 * K, 0.3 * K), pm.body), hoodX - 0.02, hoodY + 0.37 * K, 0);   // the blower's plate the scoop is bolted to
       for (const z of [-0.3, 0.3]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), steel), hoodX - 0.02, hoodY + 0.12, z);
     }
     for (let i = 0; i < t; i++) { const r = add(new THREE.Mesh(new THREE.TorusGeometry((0.13 + 0.05 * i) * K, 0.022 * K, 10, 28), glow(0x3ab8ff, 3.2)), hoodX + 0.34 + 0.04 * i, hoodY + 0.07, 0); r.rotation.y = Math.PI / 2; }   // the turbo's blue ring
@@ -65,18 +100,23 @@ export function addUpgradeMarks(THREE, group, B, upg, wi = null) {
   }
   if (w >= 3 && roofY !== null) add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.012, ey * 0.9), carbon), c - 0.05 * L, roofY + 0.012, 0);
   if (n && deckY !== null) for (let i = 0; i < n; i++) {
-    const z = (i ? 1 : -1) * 0.22, bottle = add(new THREE.Mesh(new THREE.CylinderGeometry(0.075 * K, 0.075 * K, (0.5 + 0.1 * n) * K, 16), std(0x1f6fd0, 0.25, 0.85)), deckX, deckY + 0.1, z * (n === 1 ? 0 : 1)); bottle.rotation.x = Math.PI / 2; bottle.rotation.z = Math.PI / 2;
-    add(new THREE.Mesh(new THREE.SphereGeometry(0.05 * K, 12, 8), glow(0x6fd3ff, 3.5)), deckX + 0.28 + 0.05 * n, deckY + 0.1, z * (n === 1 ? 0 : 1));
+    const R = 0.075 * K, Lb = (0.5 + 0.1 * n) * K * 0.8;
+    const bt = makeBottle(THREE, R, Lb, pm, labelTex); bt.traverse((o) => { o.userData.mark = true; o.castShadow = true; }); add(bt, deckX + (n === 1 ? 0 : (i ? 0.2 : -0.2)), deckY + R * 1.7, 0);   // lying across the deck (axis along the car's width)
   }
   if (ty && wi && WHEELS[wi.key]) {   // a slick, a coloured sidewall line that turns, a rim: on each of the model's four wheels
-    const WH = WHEELS[wi.key], lineCol = [0xff7a1a, 0xffd23a, 0xfff3d0][ty - 1], rimMat = std(ty === 1 ? 0xdfe4e8 : 0xffc247, 0.18, 1), slick = std(0x0c0c0e, 0.85, 0), spinners = [];
+    const WH = WHEELS[wi.key], lineCol = [0xff7a1a, 0xffd23a, 0xfff3d0][ty - 1], rimMat = std(ty === 1 ? 0xdfe4e8 : 0xffc247, 0.18, 1), spinners = [];
+    // rubber with a tread: a canvas of blocks and grooves round the circumference (12-24: "rubber with tread and a side line instead of the dashed ring")
+    const tc = document.createElement('canvas'); tc.width = 256; tc.height = 64; { const c = tc.getContext('2d'); c.fillStyle = '#121214'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#050506'; for (let x = 0; x < 256; x += 16) { c.save(); c.translate(x, 0); c.transform(1, 0, 0.5, 1, 0, 0); c.fillRect(0, 0, 3, 64); c.restore(); } c.fillRect(0, 30, 256, 4); c.fillStyle = '#1c1c20'; c.fillRect(0, 0, 256, 3); c.fillRect(0, 61, 256, 3); }
+    const treadTex = new THREE.CanvasTexture(tc); treadTex.wrapS = treadTex.wrapT = THREE.RepeatWrapping; treadTex.repeat.set(2, 1); treadTex.colorSpace = THREE.SRGBColorSpace;
+    const slick = new THREE.MeshStandardNodeMaterial({ map: treadTex, roughness: 0.9, metalness: 0 }), wallM = std(0x0b0b0c, 0.85, 0);
     for (const [xu, yu, ru, zu] of WH.w) for (const sd of [-1, 1]) {
       const r = ru * sc, x = wi.cx + xu * sc, y = wi.ground + (yu - WH.ymin) * sc, zo = sd * zu * sc, wide = (0.5 + 0.12 * ty) * r;
       const G = new THREE.Group(); G.position.set(x, y, zo); G.userData.mark = true; M.add(G);
-      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, wide, 28), slick); tyre.rotation.x = Math.PI / 2; tyre.position.z = -sd * wide * 0.42; tyre.userData.mark = true; G.add(tyre);   // the wider slick: stands a little proud of the baked tyre
+      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, wide, 48), [slick, wallM, wallM]); tyre.rotation.x = Math.PI / 2; tyre.position.z = -sd * wide * 0.42; tyre.userData.mark = true; G.add(tyre);   // the wider slick: stands a little proud of the baked tyre
       const sp = new THREE.Group(); sp.position.z = sd * 0.05; sp.userData.mark = true; G.add(sp); spinners.push(sp);
-      const lineM = glow(lineCol, 2.4 + 0.6 * ty);
-      for (let k = 0; k < 10; k++) { const seg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.74, r * 0.055, 8, 10, Math.PI * 2 * 0.075), lineM); seg.rotation.z = k * Math.PI * 2 / 10; seg.userData.mark = true; sp.add(seg); }   // ten dashes: they show the turning
+      const lineM = glow(lineCol, 1.6 + 0.4 * ty);
+      { const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.8, r * 0.024, 8, 64), lineM); ring.userData.mark = true; sp.add(ring);   // the coloured line round the sidewall
+        for (const a of [0, Math.PI]) { const tick = new THREE.Mesh(new THREE.BoxGeometry(r * 0.05, r * 0.14, r * 0.02), glow(0xffffff, 1.4)); tick.position.set(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68, 0); tick.rotation.z = a + Math.PI / 2; tick.userData.mark = true; sp.add(tick); } }   // and a white tick on two sides: they show the turning
       const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.5, r * 0.06, 8, 32), rimMat); rim.position.z = sd * 0.03; rim.userData.mark = true; G.add(rim);
       if (ty >= 3) { const lit = new THREE.Mesh(new THREE.TorusGeometry(r * 0.5, r * 0.018, 6, 32), glow(0xffe08a, 1.6)); lit.position.z = sd * 0.04; lit.userData.mark = true; G.add(lit); }   // softly lit rim
     }

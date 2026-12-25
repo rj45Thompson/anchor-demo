@@ -55,13 +55,13 @@ export function warmSlices(meshes) {
 
 /** slices (warmSlices) gathered into frames: each frame the unlit slices up to and including one lit slice (a multi-material mesh is
  *  lit if any of its materials is); the meshes of each frame, in order */
-export function warmSteps(slices) {
+export function warmSteps(slices, litPerStep = 1) {   // litPerStep: how many lit materials one step holds (12-24: the low tier warms 3 at a time behind the loading screen: 22 steps of one frame each were most of the wait after the first step)
   const lit = (m) => (Array.isArray(m.material) ? m.material.some(litMaterial) : litMaterial(m.material));
   const steps = [];
-  let cur = [];
+  let cur = [], nLit = 0;
   for (const sl of slices) {
     cur.push(...sl);
-    if (sl.some(lit)) { steps.push(cur); cur = []; }
+    if (sl.some(lit) && ++nLit >= litPerStep) { steps.push(cur); cur = []; nLit = 0; }
   }
   if (cur.length) steps.push(cur);
   return steps;

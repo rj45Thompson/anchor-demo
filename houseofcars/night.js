@@ -180,6 +180,15 @@ export function nightCar(THREE, group, B, key) {
   const dk = down.intersectObjects(meshes, false)[0], deckY = dk ? group.worldToLocal(dk.point.clone()).y : null;
   if (deckY === null) return null;
   const M = new THREE.Group(); M.name = 'night-car'; M.userData.mark = true;
-  for (const side of [-1, 1]) { const p = hit(deckY - 0.3, side * ey * 0.62); if (!p) continue; const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.4), tail); b.position.set(p.x - 0.02, p.y, p.z); b.userData.mark = true; M.add(b); }
+  const chromeM = new THREE.MeshStandardNodeMaterial({ color: 0xd8dde2, roughness: 0.15, metalness: 1 }), lampM = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(0.85, 0.02, 0.015).multiplyScalar(1.5), fog: false });
+  for (const side of [-1, 1]) {
+    const p = hit(deckY - 0.3, side * ey * (key === 'tripo_hotrod' ? 0.5 : 0.62)); if (!p) continue;
+    if (key === 'tripo_hotrod') {   // 12-24 two round lamps in chrome rings (flat pink bars looked wrong on the Hot Rod)
+      const lamp = new THREE.Group(); lamp.userData.mark = true; lamp.position.set(p.x - 0.03, p.y, p.z);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.017, 10, 28), chromeM); ring.rotation.y = Math.PI / 2; ring.userData.mark = true; lamp.add(ring);
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.068, 18, 12), lampM); lens.scale.x = 0.55; lens.userData.mark = true; lamp.add(lens); M.add(lamp); continue;
+    }
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.4), tail); b.position.set(p.x - 0.02, p.y, p.z); b.userData.mark = true; M.add(b);
+  }
   group.add(M); return M;
 }
