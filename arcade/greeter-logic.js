@@ -33,6 +33,7 @@ export const GAMES = {
   grabnight:  {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'A claw machine night: grab prizes, steal them from your friends.'},
   rimriot:    {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Shoot hoops with your hands in front of the camera. Up to four players.'},
   airhockey:  {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Air hockey for up to four. Bots fill the empty seats.'},
+  sumo:       {mood: ['funny', 'any'], solo: 1, phone: 1, line: 'Pull back, let go and bump the other fruit off the ring.'},
   bomber:     {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Drop bombs and trap your friends.'},
   swarmbreak: {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Survive a murderous game show. Bots fill your seats.'},
   brawler:    {mood: ['funny', 'any'], solo: 1, friends: 1, phone: 1, line: 'Punch your way across town, alone or together.'},
