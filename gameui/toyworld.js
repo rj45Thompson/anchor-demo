@@ -236,7 +236,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
         for (let i = 0; i < per; i++) { const x = s * cx + (i / (per - 1) - 0.5) * wd * 0.94 + (r() - 0.5) * 0.015, c = [0xe2573d, 0x4a7ee0, 0xffd166, 0x5cc08a, 0xb87ae0, 0xffffff][(r() * 6) | 0]; people.push([x, y, zz + 0.04, c, r(), r()]); }
       }
       for (const s of [-1, 1]) mid.add(BOX, dim(s * cx, mm.wood), s * cx, wallY - 0.5, 0, wd * 1.04, 0.34, 0.1);   // the terrace the tiers stand on
-      const armP = [], pp = new Pile(T);
+      const pp = new Pile(T);
       for (const [x, y, z, c, h1, h2] of people) {
         const body = dim(x, c), skin = dim(x, 0xf0c9a0);
         pp.add(SPH, body, x, y, z, 0.034, 0.042, 0.028).add(SPH, skin, x, y + 0.062, z, 0.03, 0.03, 0.028);
@@ -244,12 +244,18 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
         else if (h1 < 0.68) { pp.add(CONE, dim(x, [0xe2402a, 0x4a7ee0, 0xffd166][(h2 * 3) | 0]), x, y + 0.085, z, 0.02, 0.05, 0.02); pp.add(SPH, dim(x, 0xffffff), x, y + 0.138, z, 0.008, 0.008, 0.008); }   // a party hat with a bobble
         else { pp.add(CYL, dim(x, [0x2f49c8, 0xe2402a][(h2 * 2) | 0]), x, y + 0.078, z, 0.034, 0.016, 0.032); pp.add(BOX, dim(x, 0x222222), x, y + 0.084, z + 0.03, 0.03, 0.006, 0.03); }   // a flat cap with a peak
         if (h2 > 0.82) flags.push([x - 0.036, y + 0.02, z]);
-        armP.push([x + 0.036, y + 0.016, z, h1]);
+        // a face (eyes, a mouth) and two arms in one of a few poses, all in the baked picture
+        pp.add(SPH, dim(x, 0x2a1e2a), x - 0.0105, y + 0.066, z + 0.025, 0.0062, 0.0075, 0.004).add(SPH, dim(x, 0x2a1e2a), x + 0.0105, y + 0.066, z + 0.025, 0.0062, 0.0075, 0.004).add(SPH, dim(x, 0xc0504a), x, y + 0.052, z + 0.027, 0.0085, 0.0035, 0.003);
+        const pose = (h2 * 997 % 1) * 4 | 0, hasFlag = h2 > 0.82, arm = (sgn, out) => { const ang = -sgn * out, bx = x + sgn * 0.034, by = y + 0.016, len = 0.05; pp.add(CYL, dim(x, c), bx, by, z + 0.004, 0.0085, len, 0.0085, 0, ang); pp.add(SPH, skin, bx - Math.sin(ang) * len, by + Math.cos(ang) * len, z + 0.004, 0.0085, 0.0085, 0.0085); };   // an arm: a sleeve and a hand; out 0 = straight up, 3.14 = straight down, away from the body
+        if (hasFlag) { arm(-1, 0.28); arm(1, 2.7); }                                   // the flag arm is up
+        else if (pose === 0) { arm(-1, 2.6); arm(1, 2.6); }                           // arms down
+        else if (pose === 1) { arm(-1, 0.45); arm(1, 0.45); }                         // cheering, both up
+        else if (pose === 2) { arm(-1, 2.7); arm(1, 0.3); }                          // one waves
+        else { arm(-1, 0.3); arm(1, 2.0); }                                            // one up, one out
       }
       for (const [x, y, z] of flags) { pp.add(CYL, 0x6a4a3a, x, y, z + 0.01, 0.004, 0.14, 0.004); pp.add(BOX, [0xe2402a, 0xffd166, 0x4a7ee0][(Math.abs(x * 100) | 0) % 3], x + 0.03, y + 0.1, z + 0.01, 0.06, 0.04, 0.006); }
       mid.geos.push(...pp.geos); pp.geos = [];
       S(1).add(mid.mesh(T, mm, 0.05, mm.haze));
-      const arms = new T.InstancedMesh(CYL, keep(new T.MeshBasicMaterial({ color: hex(T, 0xf0c9a0).multiplyScalar(0.85).getHex(), toneMapped: false, fog: false })), armP.length); arms.userData.p = armP; arms.frustumCulled = false; fans = arms; L(1).add(arms);
       // torches: a bracket, an animated flame and a glow, along the wall
       const tp = new Pile(T), fl = []; for (let i = -4; i <= 4; i++) { const x = i * A * 0.2; if (Math.abs(x) > A * 0.78) continue; tp.add(CYL, 0x4a3a30, x, wallY + 0.02, 0.08, 0.009, 0.075, 0.009); fl.push([x, wallY + 0.115, 0.09]); }
       S(1).add(tp.mesh(T, mm, 0));
