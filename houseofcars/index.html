@@ -12,7 +12,7 @@
   // 12-23: the strip's own models are asked for now, with the page's scripts, not after the strip is built (app.js asks for the same URLs later and gets these)
   // the module graph's later levels (three.webgpu.js imports three.core.js and the rest only once it has arrived) fetched at the start too
   if (/[?&]clean\b/.test(location.search)) document.documentElement.classList.add('clean');   // ?clean: nothing but the strip (filming): see the rules under html.clean
-  var NIGHT_DEFAULT = false;   // true: the strip opens after dark unless the address says ?day (night.js reads the class)
+  var NIGHT_DEFAULT = true;   // true: the strip opens after dark unless the address says ?day (night.js reads the class)
   var look = ''; try { look = localStorage.getItem('hoc.look') || ''; } catch (e) { }   // the visitor's choice in the menu (Look: night / day) outlasts the default
   var night = /[?&]night\b/.test(location.search) || (!/[?&]day\b/.test(location.search) && (look === 'night' || (NIGHT_DEFAULT && look !== 'day'))); if (night) document.documentElement.classList.add('nightlook');
   // the loading screen shows the finished picture: the staged strip (no HUD) with the car you drive, in the shape of your screen; one small file, asked for FIRST and with high priority
@@ -614,7 +614,7 @@ html.dragonly #dhelplot{display:none}html.dragonly #auto{left:16px}html.dragonly
   body.dragmode #dtimes{gap:9px}body.dragmode #dtimes div{flex-direction:row;gap:4px;align-items:baseline}
   body.dragmode #dtimes span{font-size:9px}body.dragmode #dtimes b{font-size:11px}
   body.dragmode #dtimes [data-k="kmh100"]{display:none}
-  body.dragmode.hascluster #dcluster{bottom:36px;width:min(calc(100vw - 2 * (30px + clamp(84px,24vmin,150px))),calc(26.5vh * var(--clar,1.6)))}   /* 12-24 the gauge above the times line (the panel cut its bottom) */
+  body.dragmode.hascluster #dcluster{bottom:48px;width:min(calc(100vw - 2 * (30px + clamp(84px,24vmin,150px))),calc(25vh * var(--clar,1.6)))}   /* 12-24 the gauge above the times line (the panel cut its bottom) */
   body.dragmode.clutchmode.hascluster #dcluster{width:min(calc(100vw - 16px - clamp(72px,17vmin,116px) - 14px - 8px - var(--gate) - 10px - clamp(84px,24vmin,150px) - 14px),calc(26.5vh * var(--clar,1.6)))}
 }
 
@@ -622,7 +622,7 @@ html.dragonly #dhelplot{display:none}html.dragonly #auto{left:16px}html.dragonly
    and on a phone the page's BACK button moves to the top right (it covered the MENU gear and AUTO) */
 body.partcam #dsay,body.partcam header>.pill,body.partcam #dstart,body.partcam #dcluster,body.partcam #dtree,body.partcam #dkeys,body.partcam #dpanel,body.partcam #dleds,body.partcam #dtrac,body.partcam #dtouch,body.partcam #hud-speed{visibility:hidden}   /* 12-24 the garage close-up on a bought part */
 body.dragmode #dgrade{background:#070a0e;border:1px solid rgba(255,255,255,.18);padding:2px 14px;border-radius:10px;z-index:41}   /* 12-24: a solid plate (it was see-through over the houses), kept fully opaque until the last fifth */
-#dgrade.pop{animation-name:gradepop2}@keyframes gradepop2{0%{opacity:0;transform:translate(-50%,8px) scale(.92)}12%{opacity:1;transform:translate(-50%,0) scale(1.04)}22%{transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+#dgrade.pop{animation-name:gradepop2;animation-duration:1.7s}@keyframes gradepop2{0%{opacity:0;transform:translate(-50%,8px) scale(.92)}12%{opacity:1;transform:translate(-50%,0) scale(1.04)}22%{transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 #dgrade.g-perfect{text-shadow:0 0 16px rgba(93,255,169,.9),0 2px 6px #000}
 html.touchui body.dragmode #fsBack{left:auto!important;right:max(8px,env(safe-area-inset-right))!important}
 /* 12-24 one row at the top left: the back tab, MENU, AUTO; and the shift lights start to the right of them (they sat under AUTO, and the tab stood alone at the top middle) */

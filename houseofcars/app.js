@@ -2439,6 +2439,9 @@ function tickDrag(dt) {
   coachTick(r);                                                       // UC-51.1
   document.body.classList.toggle('tachbig', !COARSE.matches || (running(r) && $('dkeys').hidden));   // UC-51.3 a phone: in the run, once the controls' line is gone
   const raw = readInput();
+  // 12-24 (lobby: "GAS practice while the rest loads") before START the gas only revs the engine: the sim gets no throttle (the car used to drive off backwards: the stage's gear is reverse), the tach and the sound follow a rev of their own
+  const staged = !r.armed && !r.over && !run.done && run.green === null && !r.bot;
+  r.pracGas = staged ? raw.throttle : 0; if (staged) { raw.throttle = 0; raw.brake = 0; }
   // the pad's shift buttons, edges only: RB up, Y down (no Unreal binding: the page's own)
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard') : null;
   if (pad) { for (const [b, dir] of [[5, 'up'], [3, 'down']]) { const d = !!(pad.buttons[b] && pad.buttons[b].pressed); if (d && !r.padPrev[b]) dragPress(dir); r.padPrev[b] = d; } }
@@ -2562,6 +2565,7 @@ function tickDrag(dt) {
   // the cluster: speed, gear, tach, and the shift light for the gear the car is in
   $('speed').textContent = Rules.speedText(v.forwardSpeedCmS, RULES); $('unit').textContent = RULES.speed.unit;
   $('gear').textContent = Rules.gearText(v.gear, RULES);
+  if (staged) { const idle = c.engine.idleRPM, top = idle + (c.engine.maxRPM - idle) * 0.6; r.pracRpm = r.pracRpm ?? idle; r.pracRpm += ((r.pracGas ? top : idle) - r.pracRpm) * Math.min(1, dt * (r.pracGas ? 3.2 : 2)); if (r.pracRpm > idle + 30) v.engineRPM = r.pracRpm; } else r.pracRpm = undefined;   // the practice rev (tach, sound)
   updateTach(r.tach, v.engineRPM);
   if (r.cluster) updateCluster(r);                                      // UC-36
   drawTraction(r);                                                      // UC-39
@@ -2607,7 +2611,7 @@ function tickDrag(dt) {
     else if (!burn && V.nos) { V.nos.stop(); V.nos = null; }
     V.f.update(Math.min(dt, 0.1), cam);
   }
-  r.throttle += (input.throttle - r.throttle) * Math.min(1, dt * 8);
+  r.throttle += (Math.max(input.throttle, r.pracGas || 0) - r.throttle) * Math.min(1, dt * 8);
   const slide = v.wheels.reduce((a, w) => a + slideAmount(w), 0) / v.wheels.length;
   driveSound(audio, { rpm: v.engineRPM, throttle: r.throttle, speedCmS: v.forwardSpeedCmS, slide, gear: v.gear, running: true });
   // UC-44.4 the held frame at the line (drag_fx.js FINISH): the crossing frame stays on screen as a copy (#dphoto) and nothing is drawn
