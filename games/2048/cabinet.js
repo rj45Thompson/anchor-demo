@@ -52,6 +52,7 @@
         if (!r.ok) throw new Error('tile.mp3: HTTP ' + r.status);
         return r.arrayBuffer();
       }).then(function (a) { return ac.decodeAudioData(a); }).then(function (b) { tile = b; });
+      setTimeout(function () { stoneKeys().forEach(stoneLoad); }, 300);   // the stone takes load right after the first touch
     }
     if (ac && ac.state !== 'running') ac.resume();
   }
@@ -84,16 +85,39 @@
     var my = ++seq;
     setTimeout(function () { if (actedSeq < my && !game.isGameTerminated()) bankPlay('refused', 2, 1.0); }, 90);
   }
-  // stone voices made in code: a low thud under every merge (heavier for a bigger stone), a boulder's crash, its crumble
+  // stone voices: recorded takes (sfx/SOURCES.md); the voices made in code below play only until a take has loaded, so a missing file is never silence
+  var stones = {}, stoneLoading = {}, lastCrumble = -1;
+  function stoneLoad(key) {
+    if (!ac || stones[key] || stoneLoading[key]) return; stoneLoading[key] = 1;
+    fetch('sfx/' + key + '.mp3').then(function (r) { if (!r.ok) throw new Error(key + ': HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(function (a) { return ac.decodeAudioData(a); }).then(function (b) { stones[key] = b; }).catch(function () { /* the code voice stays */ });
+  }
+  function stoneKeys() { return ['thud-1', 'thud-2', 'thud-3', 'thud-4', 'boulder-1', 'boulder-2', 'crumble-1', 'crumble-2', 'crumble-3']; }
+  function stonePlay(key, gain) {
+    var b = stones[key]; if (!b) { stoneLoad(key); return false; }
+    window.__snd = window.__snd || {}; window.__snd[key] = (window.__snd[key] || 0) + 1;
+    var src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = gain; src.connect(g).connect(ac.destination); src.start(); played++; return true;
+  }
   function thud(w, rumble) {
     if (muted || !ac || ac.state !== 'running') return;
+    if (rumble) { if (stonePlay('boulder-' + (1 + Math.floor(Math.random() * 2)), 0.9)) return; }
+    else if (stonePlay('thud-' + (1 + Math.min(3, Math.floor(w / 3))), Math.min(0.7, 0.25 + w * 0.05) * 1.4)) return;
+    thudSynth(w, rumble);
+  }
+  function grit(len, hz) {
+    if (muted || !ac || ac.state !== 'running') return;
+    var k = Math.floor(Math.random() * 3); if (k === lastCrumble) k = (k + 1 + Math.floor(Math.random() * 2)) % 3; lastCrumble = k;   // never the same take twice
+    if (stonePlay('crumble-' + (k + 1), 0.5)) return;
+    gritSynth(len, hz);
+  }
+  function thudSynth(w, rumble) {
     var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(rumble ? 70 : 140 - w * 8, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.22);
     g.gain.setValueAtTime(rumble ? 0.9 : Math.min(0.7, 0.25 + w * 0.05), t); g.gain.exponentialRampToValueAtTime(0.001, t + (rumble ? 0.5 : 0.24));
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.55);
-    grit(rumble ? 0.35 : 0.12, rumble ? 900 : 2400);
+    gritSynth(rumble ? 0.35 : 0.12, rumble ? 900 : 2400);
   }
-  function grit(len, hz) {
+  function gritSynth(len, hz) {
     var n = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
     for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
     var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
