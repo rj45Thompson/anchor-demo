@@ -250,7 +250,7 @@ function keepInView(row) {
 
 /* ---------------- what the game offers to teach, at the moment it matters ---------------- */
 const has = (a) => rules.some((r) => r.a === a);
-const stuffed = () => w.drone.cargo >= 10 - 1e-6 && !has('SELL');
+const stuffed = () => w.drone.cargo >= capOf(w) - 1e-6 && !has('SELL');
 function offer() {
   if (!running || w.over) return null;
   if (w.pirates.length && !has('SHOOT')) return {c: 'enemy_near', a: 'SHOOT', why: 'Pirates! Your drone has no idea what to do about them.', say: 'Teach it to shoot'};
@@ -368,7 +368,7 @@ function watch(dt) {
   if (running && d.cargo > prev.cargo + 1e-6 && mineT <= 0) { mineT = 0.16; cue('mine'); const o = nearestOre(); if (o) { bits.push({a: {x: o.x + (Math.random() - 0.5) * 20, y: o.y + (Math.random() - 0.5) * 20}, b: d, t: 0, life: 0.5, bend: (Math.random() - 0.5) * 70}); if (Math.random() < 0.5) boom('sparks', o.x, o.y, 55); } }
   prev.cargo = d.cargo;
   if (w.sold > prev.sold) {
-    sellAcc += (w.sold - prev.sold) * 10; sellT += dt;
+    sellAcc += (w.sold - prev.sold) * 14 * (w.bot.drill ? 1.2 : 1); sellT += dt;
     if (mineT <= 0) { mineT = 0.11; bits.push({a: {x: d.x, y: d.y}, b: BASE, t: 0, life: 0.55, bend: (Math.random() - 0.5) * 110}); }
   }
   if (sellAcc >= 1 && (sellT > 0.45 || w.sold === prev.sold)) { float('+$' + Math.round(sellAcc), BASE.x, BASE.y - 26, '#57f287', 32); boom('pickup', BASE.x, BASE.y, view ? 38 : 110); sellAcc = 0; sellT = 0; const m = $('.money'); m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }

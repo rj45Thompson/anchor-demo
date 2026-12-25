@@ -81,13 +81,16 @@ export function doable(w, a) {
     case 'BUILD': return w.money >= T.turret && w.turrets.length < T.turrets;
     case 'UPGRADE': return w.money >= T.upgrade && w.turrets.some((t) => !t.up);
     case 'IMPROVE': return canImprove(w);
-    case 'FLEE': return dist(d, BASE) > BASE.r;
+    case 'FLEE': return true;   // at home it stays (and mends) while its rule holds
     default: return true;
   }
 }
 export function decide(w, rules) {
-  for (let i = 0; i < rules.length; i++) if (CONDITIONS[rules[i].c] && ACTIONS[rules[i].a] && holds(w, rules[i].c) && doable(w, rules[i].a)) return i;
-  return -1;
+  let at = -1;
+  for (let i = 0; i < rules.length; i++) if (CONDITIONS[rules[i].c] && ACTIONS[rules[i].a] && holds(w, rules[i].c) && doable(w, rules[i].a)) { at = i; break; }
+  // once it has begun to sell at the base it finishes the hold: a full-cargo rule stops holding after one step of selling, and the drone flew off with the load (review 12-25, MINE-1). Shooting, fleeing and repairing still come first.
+  if (w.drone.selling && w.drone.cargo > 0 && (at < 0 || rules[at].a === 'MINE')) { const k = rules.findIndex((r) => r.a === 'SELL'); if (k >= 0) return k; }
+  return at;
 }
 const go = (d, to, dt, speed = 140) => { const k = dist(d, to); if (k < 1) return true; const s = Math.min(k, speed * dt); d.x += (to.x - d.x) / k * s; d.y += (to.y - d.y) / k * s; return k - s < 1; };
 
@@ -116,8 +119,8 @@ export function step(w, rules, dt = 0.05) {
     const o = nearest(d, w.ore);
     if (o && go(d, o, dt, SPD)) { const m = Math.min(MINE * dt, o.amt, CAPW - d.cargo); o.amt -= m; d.cargo += m; if (o.amt <= 0.01) w.ore.splice(w.ore.indexOf(o), 1); }
   } else if (d.act === 'SELL') {
-    if (go(d, BASE, dt, SPD) || home) { const m = Math.min(d.cargo, T.sellRate * dt); d.cargo -= m; { const pr = T.orePrice * (w.bot.drill ? 1.2 : 1); w.money += m * pr; w.earned += m * pr; } w.sold += m; }
-  } else if (d.act === 'FLEE') go(d, BASE, dt, SPD * 1.25);
+    if (go(d, BASE, dt, SPD) || home) { const m = Math.min(d.cargo, T.sellRate * dt); d.cargo -= m; d.selling = d.cargo > 1e-6; { const pr = T.orePrice * (w.bot.drill ? 1.2 : 1); w.money += m * pr; w.earned += m * pr; } w.sold += m; }
+  } else if (d.act === 'FLEE') { go(d, BASE, dt, SPD * 1.25); if (dist(d, BASE) <= BASE.r) d.hull = Math.min(T.drone.hull, d.hull + 4 * dt); }   // at home it mends slowly, so running home is never a dead end (review 12-25, MINE-2)
   else if (d.act === 'REPAIR') {
     if (go(d, BASE, dt, SPD) || home) {
       const dh = Math.min(T.repairRate * dt, T.drone.hull - d.hull); const cost = dh * T.repairCost;
