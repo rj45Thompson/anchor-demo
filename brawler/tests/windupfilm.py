@@ -32,6 +32,11 @@ with sync_playwright() as pw:
     page.add_style_tag(content='#trail,#says,#banner,#helpline,#keyhints{display:none!important}')
     film(page, 'breaker', ['ledger', 'presser', 1, 'breaker'], label='breaker')
     film(page, 'rat-jab', ['spin', 'pigeon', 1, 'jab'], label='rat jab')
-    # behind: the hero faces away from the foe
-    page.evaluate(SETUP, ['ledger', 'baker', -1, 'kick']); page.wait_for_timeout(800); page.evaluate("() => { __suds.g.players[0].face = 1; window.__go(); }"); page.wait_for_timeout(500)
-    Image.open(io.BytesIO(page.screenshot())).save(os.path.join(OUT, 'behind-mark.png')); print('errors', errs[:2]); b.close()
+    # behind: the hero faces away from the foe; the white arrow shows at his ring on that side
+    page.evaluate(SETUP, ['ledger', 'baker', -1, 'kick']); page.wait_for_timeout(800); page.evaluate("() => { __suds.g.players[0].face = 1; window.__go(); }")
+    page.wait_for_function("() => document.querySelector('#behindMark').classList.contains('on')", timeout=8000); page.wait_for_timeout(480)
+    Image.open(io.BytesIO(page.screenshot())).save(os.path.join(OUT, 'behind-mark.png'))
+    # a Dock Rat on Spin Street in front of the smoke, and Ledger Row's floor
+    page.evaluate(SETUP, ['spin', 'pigeon', 1, 'jab']); page.wait_for_timeout(1500); page.screenshot(path=os.path.join(OUT, 'rat-spin.png'))
+    page.evaluate(SETUP, ['ledger', 'karate', 1, 'kick']); page.wait_for_timeout(1500); page.screenshot(path=os.path.join(OUT, 'ledger-floor.png'))
+    print('errors', errs[:2]); b.close()

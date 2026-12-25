@@ -409,8 +409,9 @@ body.shopmode #pads, body.shopmode #prompt, body.shopmode #helpline, body.shopmo
 #shopBtns .plate { min-width: 130px; min-height: 76px; font-size: 24px; font-weight: 800; letter-spacing: .08em; }
 @media (orientation: portrait) { #shopBtns { left: 0; right: 0; justify-content: center; bottom: 26px; } #shopBtns .plate { min-width: 150px; min-height: 84px; } #goodCard { top: 54px; } }
 
-/* a foe starting a blow BEHIND you: a white arrow with a dark edge at the side it comes from (and a sound); white and a shape, so it also reads without colour (the guard breaker's glow is orange) */
-#behindMark { position: fixed; top: 44%; width: 44px; height: 56px; z-index: 6; opacity: 0; pointer-events: none; transition: opacity .08s; background: #fff; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000); }
-#behindMark.l { left: 6px; clip-path: polygon(0 50%, 100% 0, 100% 28%, 52% 50%, 100% 72%, 100% 100%); }
-#behindMark.r { right: 6px; clip-path: polygon(100% 50%, 0 0, 0 28%, 48% 50%, 0 72%, 0 100%); }
-#behindMark.on { opacity: 1; }
+/* a foe starting a blow BEHIND you: a white arrow at the hero's ring on the side it comes from, 44 px, pulsing twice, with a dark edge (white and a shape: readable without colour; the guard breaker's glow is orange) */
+#behindMark { position: fixed; left: -99px; top: -99px; width: 44px; height: 44px; z-index: 9; opacity: 0; pointer-events: none; background: #fff; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #000); }
+#behindMark.l { clip-path: polygon(0 50%, 60% 0, 60% 30%, 100% 30%, 100% 70%, 60% 70%, 60% 100%); }
+#behindMark.r { clip-path: polygon(100% 50%, 40% 0, 40% 30%, 0 30%, 0 70%, 40% 70%, 40% 100%); }
+#behindMark.on { animation: behindPulse 0.9s linear 1 both; }
+@keyframes behindPulse { 0% { opacity: 0; transform: scale(.8); } 10% { opacity: 1; transform: scale(1.15); } 30% { opacity: .35; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.15); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }

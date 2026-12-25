@@ -123,10 +123,10 @@ function buildPuppet(kind, cast, clips) {
     if (!o.isMesh) return;
     o.frustumCulled = false; o.castShadow = true;
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
-    const m = o.material, gu = gangU; m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
+    const m = o.material, gu = gangU; m.customProgramCacheKey = () => (kind === 'pigeon' ? 'hood' : 'std'); m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
       sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK; sh.uniforms.uNew = NEWLOOK;
       sh.fragmentShader = 'uniform vec4 uGang; uniform float uRimK; uniform float uNew;\n' + sh.fragmentShader
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + 0.3 * uNew)); }')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); ' + (kind === 'pigeon' ? 'gr = max(gr, smoothstep(0.0, 0.04, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.55, 0.8, mx)));' : '') + 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + 0.3 * uNew)); }')
         .replace('#include <dithering_fragment>', '{ vec3 nn = normalize(vNormal); float rm = pow(1.0 - clamp(dot(nn, normalize(vViewPosition)), 0.0, 1.0), mix(4.5, 6.0, uNew)); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * (uRimK * 1.4 + uNew * 0.4) * uGang.w;   /* a narrow cool rim */ gl_FragColor.rgb += uNew * diffuseColor.rgb * pow(max(dot(nn, normalize(vec3(0.75, 0.25, 0.6))), 0.0), 2.4) * vec3(0.95, 0.25, 0.8) * 0.6; /* the pink-violet of the neon side */ }\n#include <dithering_fragment>');
     };
     m.customProgramCacheKey = () => 'fighter';
@@ -604,9 +604,21 @@ function fadeOut(map, W, x, edge, h, dir, v0, v1) {
   m.position.set(x + W / 2, edge + dir * h / 2, -0.45);
   return m;
 }
+// calm dark wet paving: slabs of blue-grey stone with dark joints, a faint wet sheen and soft streaks of the street's lamps (amber and green), tiling sideways
+function wetStone() {
+  return canvasTexture(512, 256, (c, w, h) => {
+    let r = 91; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    c.fillStyle = '#12161c'; c.fillRect(0, 0, w, h);
+    const rows = 5, sw = 128;
+    for (let j = 0; j < rows; j++) { const y = j * h / rows, off = (j % 2) * sw / 2; for (let x = -sw; x < w + sw; x += sw) { const v = 24 + Math.floor(rnd() * 14); c.fillStyle = `rgb(${v},${v + 3},${v + 9})`; c.fillRect(x + off + 2, y + 2, sw - 4, h / rows - 4); } }
+    for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '120,140,170'},${rnd() * 0.07})`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 2); }
+    for (const [x, col] of [[60, '255,180,70'], [190, '70,230,150'], [330, '255,200,110'], [450, '70,200,230']]) { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `rgba(${col},0.0)`); g.addColorStop(0.35, `rgba(${col},0.10)`); g.addColorStop(1, `rgba(${col},0.0)`); c.fillStyle = g; c.fillRect(x - 14, 0, 28, h); }
+    const sh = c.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = sh; c.fillRect(0, 0, w, h);
+  });
+}
 function paintedArea(id, L) {
   const g = new T.Group(), name = PAINTED[id], PX = ART_PX[name] || 994, W = 11.9 * PX / 1144, span = L + 60, from = -30;
-  const wallT = painting(name, 'wall'), groundT = painting(name, 'ground');
+  const wallT = painting(name, 'wall'), groundT = name === 'ledger' ? wetStone() : painting(name, 'ground');   // Ledger Row's painted pavement was a blotchy rust and turquoise pattern: calm dark wet paving instead
   // the art is cut so its right edge runs on into its left: the copies simply butt up
   for (let x = from, i = 0; x < from + span; x += W, i++) {
     const wall = new T.Mesh(new T.PlaneGeometry(W, W * 512 / PX), new T.MeshBasicMaterial({map: wallT, side: T.DoubleSide, toneMapped: false}));
@@ -1085,7 +1097,7 @@ export class View {
       const fl = p.flashLeft > 0 ? 0.75 : 0;
       const lift = LOOK_OLD ? (f.team === 1 ? 0.05 : 0.03) : (f.team === 1 ? 0.014 : 0.01);   // a little self-light, foes a touch lighter
       const gc = f.team === 1 && globalThis.__ZONE ? GANG[f.kind] : null;   // each gang has a jacket colour and a rim glow of it, so friend and foe read at phone size
-      if (gc) p.gangU.value.set(...gc.jacket, 0.4); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 0.4);   // the cyan edge is thinner on the foes: Suds is found at once
+      if (gc) p.gangU.value.set(...gc.jacket, f.kind === 'pigeon' ? 0.9 : 0.4); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 0.4);   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
       for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc ? gc.rim[0] : 0), lift + fl * 0.12 + (gc ? gc.rim[1] : 0), lift * 1.2 + zg + fl * 0.1 + (gc ? gc.rim[2] : 0));
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(g.door && f.player >= 0 && !g.door.switched && g.door.t > DOOR_IN * 0.7);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
