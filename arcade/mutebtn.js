@@ -15,6 +15,9 @@
     btn.className = (like && like.className ? like.className.replace(/\boven\b/, '') : 'btn');
     if (like && like.style.borderImageSource) { btn.style.borderImageSource = like.style.borderImageSource; btn.style.background = 'none'; }
     btn.style.cssText += ';position:fixed;'+(me.getAttribute('data-pos')==='bottom'?'bottom:max(10px,env(safe-area-inset-bottom))':'top:max(10px,env(safe-area-inset-top))')+';right:max(10px,env(safe-area-inset-right));z-index:50;min-width:56px;min-height:56px;width:56px;height:56px;padding:0;display:none;align-items:center;justify-content:center;touch-action:manipulation'+(me.getAttribute('data-radius')?';border-radius:'+me.getAttribute('data-radius'):'')+(me.getAttribute('data-css')?';'+me.getAttribute('data-css'):'');
+    var plate = me.getAttribute('data-plate');   // 12-25: a wooden/plate picture instead of borrowing a page button: data-plate="../arcade/ui/plate.svg" data-size="44"
+    var topPx = me.getAttribute('data-top'); if (topPx) btn.style.cssText += ';top:' + topPx;   // a page whose top-right corner is taken: e.g. the hall (data-top="112px", under the PARTY ROOM plate)
+    if (plate) { var px = (+me.getAttribute('data-size') || 44) + 'px', pu = new URL(plate, me.src).href; btn.className = ''; btn.style.cssText += ';box-sizing:border-box;width:' + px + ';height:' + px + ';min-width:' + px + ';min-height:' + px + ';border:6px solid transparent;border-radius:0;background:none;border-image:url(' + pu + ') 12 fill;color:#f3e6c8;box-shadow:none'; }
     btn.onclick = function (e) { e.stopPropagation(); toggle(); };
     document.body.appendChild(btn); paint();
   }
