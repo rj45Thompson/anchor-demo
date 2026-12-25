@@ -729,17 +729,18 @@ async function warmUp() {
     for (const top of tops.slice(i, i + slice)) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     const t1 = performance.now();
     try { newFrame(); post.render(); guncam.render(); } catch (e) { console.warn('D-Day: warm-up slice failed', e); }
-    worst = Math.max(worst, performance.now() - t1);
+    worst = Math.max(worst, performance.now() - t1); (window.__warmParts ||= []).push([Math.round(performance.now() - t1), tops.slice(i, i + slice).map((o) => o.name || o.type).join(' ')]);
     for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
     await new Promise((r) => setTimeout(r, 16));
   }
   window.__warmWorst = Math.round(worst);
   for (const root of [scene, camera]) root.traverse((o) => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  const tFilm = performance.now();
   try { newFrame(); cine.warmCamera?.(); } catch (e) { console.warn('D-Day: warm-up camera failed', e); }
   for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; }
   if (glass) scene.remove(glass);
   combat.update({...fake, enemies: []}, 0);
-  window.__warmMs = Math.round(performance.now() - t0);
+  window.__warmMs = Math.round(performance.now() - t0); window.__warmFilm = Math.round(performance.now() - tFilm);
 }
 await warmUp();
 document.body.classList.remove('booting');
