@@ -113,6 +113,10 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 #steps div{flex:1;max-width:150px;font-size:15px;line-height:1.15;color:#cfd9ff}
 #steps img{display:block;width:min(86px,100%);aspect-ratio:1;margin:0 auto 4px;object-fit:contain}#steps img:not([src]){visibility:hidden}
 #cover .go{width:min(340px,100%);min-height:58px;font-size:22px;margin-top:6px}
+#cEnd{margin:6px 0 10px}#cEnd img{display:block;width:min(120px,36vw);aspect-ratio:1;margin:0 auto 6px;object-fit:contain}#cEnd img:not([src]){visibility:hidden}
+#cNums{display:flex;gap:8px;justify-content:center}#cNums div{flex:1;max-width:130px;padding:6px 4px;border:2px solid #3b4d8f;border-radius:6px;background:#0c1330;color:#cfd9ff}#cNums b{display:block;font-size:30px;line-height:1.05;color:#ffd166}#cNums i{font-style:normal;font-size:13px;letter-spacing:.06em}
+#cTip{margin:8px 0 0;font-size:16px;line-height:1.2;color:#cfd9ff}
+#cover.end .go{min-height:72px;font-size:28px}
 #best{margin:10px 0 0;font-size:14px;color:#8fa0d6}
 @media(max-height:520px){.card{border-width:10px}.card h2{margin:4px 0;font-size:25px}.card p{font-size:15px;margin:4px auto 8px}#steps{margin:6px 0 8px}#steps img{width:54px}#steps div{font-size:13px}#cover .go{min-height:48px;font-size:18px}#best{display:none}}
 #sheet .card{text-align:left}#sheet .card::before{content:"SHIFT PAUSED";display:block;margin-bottom:6px;font-size:12px;letter-spacing:.2em;color:#ffd166}#sheet h3{margin:0 0 10px;font-size:20px;letter-spacing:.1em;color:#7df3ff}
@@ -153,6 +157,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
   <h2 id="cTitle">You can't fly it. You can only teach it.</h2>
   <div id="steps"><div><img data-art="rock" alt="">It mines and gets you paid</div><div><img data-art="pirate" alt="">Pirates come for your base</div><div><img data-art="turret" alt="">You teach it to fight back</div></div>
   <p id="cText" hidden></p>
+  <div id="cEnd" hidden><img data-art="base" alt=""><div id="cNums"></div><p id="cTip"></p></div>
   <button class="go" id="fix" hidden></button> <button class="go" id="start">START THE SHIFT</button><p id="best"></p>
 </div></div>
 <div id="sheet" hidden><div class="card">
@@ -249,8 +254,8 @@ function offer() {
   if (w.pirates.length && !has('SHOOT')) return {c: 'enemy_near', a: 'SHOOT', why: 'Pirates! Your drone has no idea what to do about them.', say: 'Teach it to shoot'};
   if (stuffed()) return {c: 'cargo_full', a: 'SELL', why: 'Its cargo is full and no rule tells it to sell the ore.', say: 'Teach it to sell'};
   if (performance.now() < quiet) return null;
-  if (w.pirates.length && w.turrets.length && w.pirates.some((p) => p.armour) && !has('UPGRADE')) return {c: 'can_upgrade', a: 'UPGRADE', why: 'Armour! Your turrets barely scratch these. Upgraded ones cut straight through.', say: 'Teach it to upgrade'};
-  if (w.wave >= 1 && w.kills >= 2 && w.money >= 60 && !has('BUILD')) return {c: 'can_build', a: 'BUILD', why: 'You can afford a gun turret. It will shoot pirates while you mine.', say: 'Teach it to build turrets'};
+  if (w.pirates.length && w.turrets.length && w.pirates.some((p) => p.armour) && !has('UPGRADE')) return {c: 'can_upgrade', a: 'UPGRADE', why: 'Armour! Your turrets barely scratch these. Upgraded ones ($70 each) cut straight through.', say: 'Teach it to upgrade'};
+  if (w.wave >= 1 && w.kills >= 2 && w.money >= 60 && !has('BUILD')) return {c: 'can_build', a: 'BUILD', why: 'You can afford a gun turret ($60). It will shoot pirates while you mine.', say: 'Teach it to build turrets'};
   if (w.wave >= 2 && w.drone.hull < 45 && !has('FLEE') && !has('REPAIR')) return {c: 'hull_low', a: 'FLEE', why: 'It is getting wrecked and it has not occurred to it to leave.', say: 'Teach it to run home'};
   return null;
 }
@@ -283,6 +288,16 @@ $('#start').onclick = begin;
 function cover(title, text) {
   running = false; $('#cover').hidden = false; $('#sheet').hidden = true; $('#steps').hidden = true; $('#cTitle').textContent = title; $('#cText').hidden = false; $('#cText').textContent = text;
   $('#start').textContent = 'ANOTHER SHIFT'; $('#best').textContent = 'Best on this device: $' + best();
+  $('#cover').classList.remove('end'); $('#cEnd').hidden = true;
+}
+// the end card: the base, three numbers, one tip at most, one big AGAIN
+function endCard(won, tip) {
+  cover(won ? 'Contract complete' : 'Base lost', '');
+  $('#cText').hidden = true; $('#cover').classList.add('end'); $('#cEnd').hidden = false;
+  const nums = [['WAVE', Math.min(w.wave, WAVES) + '/' + WAVES], ['EARNED', '$' + Math.floor(w.earned)], ['PIRATES', String(w.kills)]];
+  $('#cNums').replaceChildren(...nums.map(([k, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; const i = document.createElement('i'); i.textContent = k; d.append(b, i); return d; }));
+  $('#cTip').textContent = tip || ''; $('#cTip').hidden = !tip;
+  $('#start').textContent = 'AGAIN';
 }
 $('#best').textContent = best() ? 'Best on this device: $' + best() : '';
 let bannerN = 0;
@@ -326,7 +341,7 @@ function boom(name, x, y, size) { cue(name); if (view && view.quality >= 2 && (n
 
 /* ---------------- juice: what changed since the last frame becomes motion ---------------- */
 const bits = [], floats = [];
-let prev = null, shake = 0, sellAcc = 0, sellT = 0, mineT = 0, gunT = 0, hurtT = 0;
+let prev = null, shake = 0, repAcc = 0, repT = 0, sellAcc = 0, sellT = 0, mineT = 0, gunT = 0, hurtT = 0;
 function track() { prev = {p: new Map(w.pirates.map((p) => [p, {hp: p.hp, x: p.x, y: p.y, flash: 0}])), cargo: w.drone.cargo, sold: w.sold, turrets: w.turrets.length, ups: 0, base: w.base.hull, deaths: w.deaths, wave: w.wave, x: w.drone.x, y: w.drone.y, over: w.over, money: w.money}; }
 track();
 const nearestOre = () => w.ore.reduce((b, o) => (!b || Math.hypot(o.x - w.drone.x, o.y - w.drone.y) < Math.hypot(b.x - w.drone.x, b.y - w.drone.y) ? o : b), null);
@@ -349,6 +364,9 @@ function watch(dt) {
   }
   if (sellAcc >= 1 && (sellT > 0.45 || w.sold === prev.sold)) { float('+$' + Math.round(sellAcc), BASE.x, BASE.y - 26, '#57f287', 32); boom('pickup', BASE.x, BASE.y, view ? 38 : 110); sellAcc = 0; sellT = 0; const m = $('.money'); m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
   prev.sold = w.sold;
+  // repairing shows: green +HULL over the base and a chime, every little while it is mending
+  repAcc += Math.max(0, d.hull - (prev.hull ?? d.hull)) + Math.max(0, w.base.hull - (prev.bhull ?? w.base.hull)); prev.hull = d.hull; prev.bhull = w.base.hull; repT += dt;
+  if (repAcc >= 2.5 && repT > 0.8) { float('+HULL', BASE.x, BASE.y - 26, '#57f287', 26); boom('pickup', BASE.x, BASE.y, view ? 38 : 80); repAcc = 0; repT = 0; }
   if (w.turrets.length > prev.turrets) { const t = w.turrets.at(-1); boom('levelup', t.x, t.y, 130); float('TURRET ONLINE', t.x, t.y - 20, '#57f287', 22); }
   prev.turrets = w.turrets.length;
   const ups = w.turrets.filter((t) => t.up);
@@ -486,7 +504,7 @@ function frame(now) {
     else if (now >= endAt) {
       const sc = Math.floor(w.earned); if (sc > best()) localStorage.setItem('minebot-best', sc);
       const l = w.over === 'won' ? null : lesson();
-      cover(w.over === 'won' ? 'Contract complete' : 'Base lost', (w.over === 'won' ? 'You survived all ' + WAVES + ' waves. You earned $' + sc + '.' : 'The pirates took the base on wave ' + w.wave + '. ' + (l ? l.why : 'You had the right rules in there somewhere: try moving shooting higher up.') + ' You earned $' + sc + '.') + shiftSplit());
+      endCard(w.over === 'won', w.over === 'won' ? '' : (l ? l.why : 'You had the right rules in there somewhere: try moving shooting higher up.'));
       $('#fix').hidden = !l; if (l) $('#fix').textContent = l.say;
     }
   }
