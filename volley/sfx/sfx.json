@@ -9,7 +9,7 @@
     "bump-5.mp3",
     "bump-6.mp3"
    ],
-   "gain": 0.6
+   "gain": 0.5
   },
   "set": {
    "files": [
@@ -31,7 +31,7 @@
     "free-5.mp3",
     "free-6.mp3"
    ],
-   "gain": 0.55
+   "gain": 0.5
   },
   "shank": {
    "files": [
@@ -40,7 +40,7 @@
     "shank-3.mp3",
     "shank-4.mp3"
    ],
-   "gain": 0.55
+   "gain": 0.5
   },
   "dig": {
    "files": [
@@ -51,7 +51,7 @@
     "dig-5.mp3",
     "dig-6.mp3"
    ],
-   "gain": 0.7
+   "gain": 0.42
   },
   "spike": {
    "files": [
@@ -62,7 +62,7 @@
     "spike-5.mp3",
     "spike-6.mp3"
    ],
-   "gain": 0.95
+   "gain": 0.42
   },
   "super": {
    "files": [
@@ -70,7 +70,7 @@
     "super-2.mp3",
     "super-3.mp3"
    ],
-   "gain": 0.56
+   "gain": 0.45
   },
   "block": {
    "files": [
@@ -79,7 +79,7 @@
     "block-3.mp3",
     "block-4.mp3"
    ],
-   "gain": 0.8
+   "gain": 0.31
   },
   "crush": {
    "files": [
@@ -94,7 +94,7 @@
     "dive-2.mp3",
     "dive-3.mp3"
    ],
-   "gain": 0.55
+   "gain": 0.5
   },
   "jump": {
    "files": [
@@ -105,7 +105,7 @@
     "jump-5.mp3",
     "jump-6.mp3"
    ],
-   "gain": 0.2
+   "gain": 0.32
   },
   "toss": {
    "files": [
@@ -113,7 +113,7 @@
     "toss-2.mp3",
     "toss-3.mp3"
    ],
-   "gain": 0.26
+   "gain": 0.42
   },
   "land": {
    "files": [
@@ -124,7 +124,7 @@
     "land-5.mp3",
     "land-6.mp3"
    ],
-   "gain": 0.8
+   "gain": 0.38
   },
   "net": {
    "files": [
@@ -133,7 +133,7 @@
     "net-3.mp3",
     "net-4.mp3"
    ],
-   "gain": 0.6
+   "gain": 0.4
   },
   "perfect": {
    "files": [
@@ -156,7 +156,7 @@
     "roar-1.mp3",
     "roar-2.mp3"
    ],
-   "gain": 0.75,
+   "gain": 0.45,
    "max": 2
   },
   "ohh": {
@@ -164,14 +164,14 @@
     "ohh-1.mp3",
     "ohh-2.mp3"
    ],
-   "gain": 0.55,
+   "gain": 0.5,
    "max": 1
   },
   "over": {
    "files": [
     "over-1.mp3"
    ],
-   "gain": 0.6,
+   "gain": 0.35,
    "max": 1
   },
   "ui": {
