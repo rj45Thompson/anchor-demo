@@ -8,12 +8,12 @@ const isMuted = () => { try { return localStorage.getItem("au.muted") === "1" ||
 const apply = () => { const g = isMuted() ? 0 : LEVEL; for (const o of outs) o.gain.value = g; for (const f of listeners) f(!!g === false); };
 const listeners = new Set();
 const AU = globalThis.__auMute;   // 12-25: when audio/mute.js is on the page it owns the gain and the setting: this module only forwards to it (two layers would disagree)
-const proto = !AU && globalThis.BaseAudioContext && BaseAudioContext.prototype;
+const proto = globalThis.BaseAudioContext && BaseAudioContext.prototype;
 const desc = proto && Object.getOwnPropertyDescriptor(proto, "destination");
 if (desc && desc.get) {
   Object.defineProperty(proto, "destination", { configurable: true, get() {
     if (!this.__jbOut) {
-      const out = this.createGain(); out.connect(desc.get.call(this)); out.gain.value = isMuted() ? 0 : LEVEL;
+      const out = this.createGain(); out.connect(desc.get.call(this)); out.gain.value = AU ? LEVEL : (isMuted() ? 0 : LEVEL);   // with audio/mute.js this node carries only the level; its own 0/1 node after ours does the muting
       this.__jbOut = out; outs.add(out);
     }
     return this.__jbOut;
