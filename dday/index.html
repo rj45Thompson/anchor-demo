@@ -19,6 +19,51 @@
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
 }}
 </script>
+<!-- every code file at once, instead of each one asking for the next (dday.test.mjs keeps this list whole). In a template: nothing is fetched until the age question is answered -->
+<template id="code">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.webgpu.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.core.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.tsl.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/tsl/display/BloomNode.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/geometries/DecalGeometry.js">
+<link rel="modulepreload" href="js/loading.js"><link rel="modulepreload" href="js/images.js"><link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/seen.js">
+<link rel="modulepreload" href="../vfx/lib/fx.js">
+<link rel="modulepreload" href="../camkit/camkit.js">
+<link rel="modulepreload" href="js/hits.js">
+<link rel="modulepreload" href="js/cutout.js">
+<link rel="modulepreload" href="js/rules.js">
+<link rel="modulepreload" href="js/gauges.js">
+<link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/guncam.js">
+<link rel="modulepreload" href="js/sight.js">
+<link rel="modulepreload" href="js/coop.js">
+<link rel="modulepreload" href="js/jam.js">
+<link rel="modulepreload" href="js/newsreel.js">
+<link rel="modulepreload" href="js/mission.js">
+<link rel="modulepreload" href="js/panic.js">
+<link rel="modulepreload" href="js/traitor.js">
+<link rel="modulepreload" href="js/chatter.js">
+<link rel="modulepreload" href="js/killcam.js">
+<link rel="modulepreload" href="js/officer.js">
+<link rel="modulepreload" href="js/voice.js">
+<link rel="modulepreload" href="js/combat.js">
+<link rel="modulepreload" href="js/planes.js">
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="js/storm.js">
+<link rel="modulepreload" href="js/guns.js">
+<link rel="modulepreload" href="js/cine.js">
+<link rel="modulepreload" href="js/restart.js">
+<link rel="modulepreload" href="../vfx/shuriken.js">
+<link rel="modulepreload" href="js/journey.js">
+<link rel="modulepreload" href="../gameui/relay-url.js">
+<link rel="modulepreload" href="js/markings.js">
+<link rel="modulepreload" href="js/merge.js">
+<link rel="modulepreload" href="js/weather.js">
+</template>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="booting" data-mode="boot">
@@ -96,6 +141,7 @@
     <h2 id="resTitle"></h2>
     <p class="sub" id="resLine"></p>
     <dl id="resRows"></dl>
+    <button class="btn" id="retry" hidden>Try again from the last wave</button>
     <button class="btn" id="again">Fly it again</button>
     <button class="btn" id="muteRes">Sound on</button>
     <button class="btn" id="resQuit">Stand down</button>
@@ -139,6 +185,7 @@ if (!adult()) {
   document.body.classList.add('booting');
   document.body.dataset.mode = 'boot';
 }
+document.head.append(document.getElementById('code').content);
 const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
 const load = async () => {
   const {loadingClip} = await import('./js/loading.js');

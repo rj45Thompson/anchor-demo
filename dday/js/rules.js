@@ -108,14 +108,21 @@ export const EASY = [
   {speed: 0.84, hp: 0.7, aim: 0.6, weave: 0.6, breakAt: 130},
 ];
 export const WAVES = [
-  {t: 0.5, spawn: 850, kind: 'bf109', n: 3, az: 0, el: 22, call: 'Bandits, {}'},
-  {t: 55, kind: 'fw190', n: 3, az: 95, el: 6, call: 'Focke-Wulfs, {}. Son of a bitch'},
-  {t: 98, kind: 'bf109', n: 3, az: -85, el: -34, call: 'Coming up under us, {}'},
-  {t: 142, kind: 'fw190', n: 4, az: 180, el: 10, call: 'Four of the bastards on our tail, {}'},
-  {t: 190, kind: 'bf109', n: 4, az: 35, el: -55, call: 'Shit. {}, climbing at us'},
-  {t: 238, kind: 'fw190', n: 5, az: -30, el: 38, call: 'Five of them, {}. Jesus Christ'},
-  {t: 288, kind: 'bf109', n: 5, az: 165, el: -18, call: 'Here come the last of the sons of bitches, {}'},
+  // two at a time for the first two minutes
+  {t: 0.5, spawn: 850, kind: 'bf109', n: 2, az: 0, el: 22, call: 'Bandits, {}'},
+  {t: 55, kind: 'fw190', n: 2, az: 95, el: 6, call: 'Focke-Wulfs, {}. Son of a bitch'},
+  {t: 98, kind: 'bf109', n: 2, az: -85, el: -34, call: 'Coming up under us, {}'},
+  {t: 142, kind: 'fw190', n: 3, az: 180, el: 10, call: 'Three of the bastards on our tail, {}'},
+  {t: 190, kind: 'bf109', n: 3, az: 35, el: -55, call: 'Shit. {}, climbing at us'},
+  {t: 238, kind: 'fw190', n: 4, az: -30, el: 38, call: 'Four of them, {}. Jesus Christ'},
+  {t: 288, kind: 'bf109', n: 4, az: 165, el: -18, call: 'Here come the last of the sons of bitches, {}'},
 ];
+
+// Shooting has to matter: whoever shoots nobody never sees the target, an average gunner mostly does (tests/average.mjs flies it a hundred times).
+// passes: how often an attacker comes back while nobody shoots him down. mend: what the crew patches up after an attack, times the share of it that was shot down
+// lone: what each lone fighter shot down gives the crew time to patch. again: a raid tried again starts with no more damage than this,
+// if he has shot down at least earn fighters: trying again must not carry somebody home who does not shoot
+export const RAID = {passes: 3, mend: 14, lone: 0.4, rate: 2.5, again: 35, earn: 3};
 
 export function makeRandom(seed) {
   let s = seed >>> 0 || 1;
@@ -139,11 +146,11 @@ export function newBattle(seed = 1944) {
 
 const len3 = (v) => Math.hypot(v[0], v[1], v[2]);
 
-function launch(b, w, i, easy = null) {
+function launch(b, w, i, easy = null, wave = b.wave - 1) {
   const az = (w.az + (b.rnd() - 0.5) * 36) * D2R, el = (w.el + (b.rnd() - 0.5) * 16) * D2R;
   const d = dirOf(az, el), r = (w.spawn || ENEMY.spawn) + i * 260;
-  b.enemies.push({id: b.nextId++, kind: w.kind, easy, hp: Math.round(ENEMY.hp[w.kind] * (easy?.hp ?? 1)), hp0: Math.round(ENEMY.hp[w.kind] * (easy?.hp ?? 1)), p: d.map((c) => c * r), v: d.map((c) => -c * ENEMY.speed * (easy?.speed ?? 1)),
-    state: 'run', passes: 2 + (b.rnd() < 0.4 ? 1 : 0), aim: [(b.rnd() - 0.5) * 70, (b.rnd() - 0.5) * 50, (b.rnd() - 0.5) * 70], t: 0, firing: false, ph: b.rnd() * 7});
+  b.enemies.push({id: b.nextId++, kind: w.kind, wave, easy, hp: Math.round(ENEMY.hp[w.kind] * (easy?.hp ?? 1)), hp0: Math.round(ENEMY.hp[w.kind] * (easy?.hp ?? 1)), p: d.map((c) => c * r), v: d.map((c) => -c * ENEMY.speed * (easy?.speed ?? 1)),
+    state: 'run', passes: RAID.passes + (b.rnd() < 0.4 ? 1 : 0), aim: [(b.rnd() - 0.5) * 70, (b.rnd() - 0.5) * 50, (b.rnd() - 0.5) * 70], t: 0, firing: false, ph: b.rnd() * 7});
 }
 
 // ---- the full sky. Between and under the attacks lone fighters keep coming, one after another, from ahead of the gun the player is on: each closes in from the dark, flies
@@ -208,6 +215,7 @@ export function stepBattle(b, dt) {
   stepSquad(b, dt, ev);
   if (b.phase === 'run') {
     stepEngines(b, dt, ev);
+    mend(b, dt, ev);
     if (b.damage >= 100) { b.damage = 100; b.phase = 'lost'; b.phaseT = 0; ev.push({type: 'lost'}); }
     else if (b.t >= TARGET_AT) { b.phase = 'drop'; b.phaseT = 0; ev.push({type: 'drop'}); }
     else if (b.t >= FLAK.from) flak(b, dt, ev);
@@ -218,7 +226,7 @@ export function stepBattle(b, dt) {
     if (b.phase === 'lost' && b.phaseT >= LOST_TIME) { b.phase = 'dead'; ev.push({type: 'end'}); }
   }
   while (b.phase !== 'shot' && b.wave < WAVES.length && b.t >= WAVES[b.wave].t) {
-    const w = WAVES[b.wave++];
+    const w = WAVES[b.wave++]; (b.waves ||= {})[b.wave - 1] = {n: w.n, down: 0};
     for (let i = 0; i < w.n; i++) launch(b, w, i, EASY[b.wave - 1]);
     // the call gives the clock the leader is really at
     ev.push({type: 'wave', call: waveCall(w, b.enemies[b.enemies.length - w.n].p)});
@@ -266,6 +274,27 @@ export function stepBattle(b, dt) {
   return ev;
 }
 
+// once nobody of an attack is left (shot down, or gone home) the crew patches holes, as much as the share of it the gunner got
+function mend(b, dt, ev) {
+  for (const k in b.waves || {}) {
+    if (b.enemies.some((e) => e.wave === +k && e.state !== 'down')) continue;
+    const w = b.waves[k]; delete b.waves[k];
+    const much = Math.min(b.damage, RAID.mend * w.down / w.n);
+    if (much >= 1) { b.mending = (b.mending || 0) + much; ev.push({type: 'mend', much, all: w.down === w.n}); }
+  }
+  if (b.mending > 0) { const x = Math.min(b.mending, RAID.rate * dt, b.damage); b.damage -= x; b.mending = b.damage > 0 ? b.mending - x : 0; }
+}
+
+// the raid as it stands, kept when an attack begins, and taken up again after the ship is lost: everything is copied, the dice go on rolling
+const copyOf = (v) => (Array.isArray(v) ? v.map(copyOf) : v && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copyOf(x)])) : v);
+export const saveRaid = (b, crew = null) => copyOf({b, crew});
+export function takeUp(save) {
+  const {b, crew} = copyOf(save);
+  if (b.kills >= RAID.earn) b.damage = Math.min(b.damage, RAID.again); b.mending = 0; b.lull = 0;
+  b.eng.forEach((e, k) => { if (b.damage < ENG_AT[k]) Object.assign(e, {s: 'ok', t: 0, tried: false}); });
+  return {b, crew};
+}
+
 // while the sky is clear the gunner may skip ahead. Where to, or null if there is nothing to skip:
 // never past the next wave's approach, and never past the start of the flak.
 export function skipTo(b) {
@@ -290,9 +319,11 @@ function flak(b, dt, ev) {
 // how many times his real size a fighter d metres off is drawn, on a PC or a small screen; strike() uses the same number, so what is drawn is what is hit.
 // PC: real size inside 250 m, d / 250 up to twice at 500 m (that keeps him the same width on the screen all the way in: he never shrinks or jumps), and a least width far out
 export const SPAN = 10.5;
-export function drawnSize(d, small) {
-  const least = d * (small ? 0.046 : 0.015) * (1.6 - 0.2 * Math.min(1, Math.max(0, (d - 300) / 1000))) / SPAN;
-  return small ? Math.min(11.2, Math.max(1, least) * 1.25) : Math.min(11.2, Math.max(1, Math.min(2, d / 250), least));
+// SIDEWAYS: a phone held sideways shows an angle on 383 pixels where upright has 483 (390 x 844, main.js fitFov), so a far fighter there is drawn 1.26 times larger to come out the same
+export const SIDEWAYS = 1.26;
+export function drawnSize(d, small, held = 1) {
+  const least = d * (small ? 0.046 * held : 0.015) * (1.6 - 0.2 * Math.min(1, Math.max(0, (d - 300) / 1000))) / SPAN;
+  return small ? Math.min(11.2 * held, Math.max(1, least) * 1.25) : Math.min(11.2, Math.max(1, Math.min(2, d / 250), least));
 }
 // how near a round must pass: 0.8 of the drawn half span (the last of the wing tip forgives), and never less than ENEMY.radius
 export const hitRadius = (size) => Math.max(ENEMY.radius, 0.8 * SPAN / 2 * size);
@@ -306,7 +337,7 @@ export function strike(b, a, c, size = () => 1) {
     const k = ss ? clamp((w[0] * s[0] + w[1] * s[1] + w[2] * s[2]) / ss, 0, 1) : 0;
     if (Math.hypot(w[0] - s[0] * k, w[1] - s[1] * k, w[2] - s[2] * k) > hitRadius(size(Math.hypot(...e.p)))) continue;
     b.hits++;
-    if (--e.hp <= 0) { e.state = 'down'; e.fallT = 0; b.kills++; b.downed.push(e.kind); return {id: e.id, kill: true, kind: e.kind, p: [...e.p]}; }
+    if (--e.hp <= 0) { e.state = 'down'; e.fallT = 0; b.kills++; if (b.waves?.[e.wave]) b.waves[e.wave].down++; else if (e.lone) b.mending = Math.min(b.damage, (b.mending || 0) + RAID.lone); b.downed.push(e.kind); return {id: e.id, kill: true, kind: e.kind, p: [...e.p]}; }
     return {id: e.id, kill: false, kind: e.kind, p: [...e.p]};
   }
   return null;
@@ -426,6 +457,7 @@ export function stepCrew(c, b, ev, gun) {
     if (b.t - c.lastKill < 2.5) out.push({who: 'TOP', text: 'Two of them! Double kill!'});
     c.lastKill = b.t;
   }
+  if (ev.some((e) => e.type === 'mend')) out.push({who: 'WAIST', text: ev.some((e) => e.type === 'mend' && e.all) ? 'Got them all. Patching the holes while it is quiet.' : 'Patching what we can.'});
   for (const e of ev) if (e.type === 'engine') {
     const n = ENG_WORD[e.k];
     out.push(e.to === 'mal' ? {who: 'TOP', text: `Engine ${n} malfunction, attempting restart.`}

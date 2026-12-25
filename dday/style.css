@@ -72,7 +72,8 @@ body.touch .crewcall .face { width: 30px; height: 30px; left: 3px; }
 .arrow span { font-size: 13px; letter-spacing: .08em; color: #ffd7c8; text-shadow: 0 1px 0 #000, 0 0 6px #000; white-space: nowrap; }
 
 body[data-mode=results] #results { display: flex; justify-content: center; }
-#results { background: #0008; }
+#results { background: #0008; align-items: safe center; overflow-y: auto; }   /* too tall for the screen: the top stays in reach */
+@media (min-height: 561px) and (max-height: 800px) and (min-width: 601px) { #results .card.small { width: min(480px, 92vw); gap: 8px; } #results #resRows { gap: 3px 18px; } }
 #results .card { gap: 12px; padding: 6px 14px; }
 #results h2 { font-size: 34px; color: var(--amber); }
 #resRows { display: grid; grid-template-columns: 1fr auto; gap: 7px 18px; padding: 8px 6px; border-top: 1px solid #8a764066; border-bottom: 1px solid #8a764066; }
@@ -105,6 +106,10 @@ body.touch #gauges { right: 8px; bottom: 8px; width: min(300px, 40vw); }
   #resRows { gap: 2px 14px !important; }
   #resRows dt, #resRows dd { font-size: 12px !important; }
   .screen { overflow-y: auto; }
+  /* a phone held sideways: the figures in two columns, the buttons two by two, so all of it is on the screen */
+  #results .card.small { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; width: min(640px, 92vw); }
+  #results .card > :not(.btn), #retry[hidden] + #again { grid-column: 1 / -1; }
+  #results #resRows { grid-template-columns: 1fr auto 1fr auto; }
 }
 @media (max-width: 600px) {
   .screen { padding: 0 3vw; justify-content: center; }

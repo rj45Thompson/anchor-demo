@@ -7,7 +7,7 @@ import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {makeCutout, triangles} from './cutout.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, saveRaid, takeUp, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -101,7 +101,7 @@ function drawSquad(dt) {
   });
 }
 let blastT = 0;
-let crew = newCrew(), shownDamage = 0;
+let crew = newCrew(), shownDamage = 0, saved = null;   // saved: the raid as it stood when the last attack began
 const gauges = makeGauges($('#gauges'), matchMedia('(pointer:coarse)').matches), said = [];
 // the men on the interphone, drawn: a flat portrait beside each line. Invented names, like everything said aboard (the caption says dramatized).
 const CREW = {PILOT: {name: 'Hanley', cap: '#6b6a52', mask: false}, TOP: {name: 'Kowalczyk', cap: '#6a4a2a', mask: true}, WAIST: {name: 'Dolan', cap: '#5a3c22', mask: true},
@@ -129,7 +129,7 @@ function call(who, text) {
   while (said.length > 3) said.shift().p.remove();
 }
 function reset() {
-  battle = newBattle(); crew = newCrew();
+  battle = newBattle(); crew = newCrew(); saved = null;
   while (said.length) said.shift().p.remove();
   for (const id of ORDER) {
     const [az, el] = STATIONS[id].home;
@@ -166,7 +166,7 @@ const scenePass = pass(scene, camera);
 const color = scenePass.getTextureNode();
 // the gun camera is a second render of the scene: PC only, a phone that ran the game anyway goes without it
 const phone = matchMedia('(pointer:coarse)').matches;
-const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'));
+const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'), () => combat.hideOutlines());
 const PERF = [...PERFS].find((p) => ['bare', 'nobloom', 'noglass'].includes(p)) || '';   // measuring: nobloom | noglass | bare
 // the glow: on a phone three of bloom's five blur levels (6 passes instead of 10, wide lobes dropped, the rest a little stronger). ?perf=fullbloom for the full chain.
 // BloomNode keeps its level count in a private field of three r175 (pinned in index.html), read each frame: lowering it after construction is enough.
@@ -204,6 +204,14 @@ function start() {
   lock();
   if (fresh) cine.intro();
 }
+// the ship is lost: not the whole raid again, but from where the last attack came in, patched up, every gun loaded
+function again() {
+  if (S.mode !== 'results' || !saved) return start();
+  const keep = saved; reset(); saved = keep;
+  ({b: battle, crew} = takeUp(keep)); shownDamage = battle.damage;
+  S.mode = 'play'; document.body.dataset.mode = 'play';
+  sound.wake(); sound.mood('fly'); lock();
+}
 const restart = makeRestart({S, battle: () => battle, call});
 // a hidden tab is silent and the run stands by; coming back resumes the sound (the game itself waits on the standing-by card)
 document.addEventListener('visibilitychange', () => {
@@ -217,7 +225,7 @@ const killcam = makeKillcam(scene, camera, () => coop.on || !!document.querySele
 const reel = makeNewsreel({S, sound, lock, start, pause});
 const mission = makeMission({S, start, sound, battle: () => battle, leave: () => { reset(); toTitle(); }});
 const traitor = makeTraitor({S, sound, retry: () => { if (mission.on) { S.mode = 'results'; mission.again(); } else { S.mode = 'results'; start(); } }});
-const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else start(); };
+const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else again(); };
 // whatever is held is let go: a touch or a key that ends while we are not looking never sends its release, and a lost aiming finger kept every new one from aiming
 function letGo() { S.firing = false; S.zoom = false; finger = null; held.clear(); }
 function pause() {
@@ -243,6 +251,8 @@ function results() {
   sound.mood('music');
   document.body.dataset.mode = 'results';
   document.exitPointerLock?.();
+  if (won || battle.shame || coop.on || mission.on) saved = null;
+  $('#retry').hidden = !saved;
   const fired = ORDER.reduce((n, id) => n + S.guns[id].shots * 2, 0);
   const by = (k) => battle.downed.filter((x) => x === k).length;
   const sh = battle.shame, culprit = sh && coop.on ? ({top: 'The top gunner', tail: 'The tail gunner'}[SEATS[sh.owner]] || 'You') : 'You';
@@ -289,7 +299,7 @@ $('#two').onclick = async () => {
 };
 $('#coopGo').onclick = () => { reset(); coop.start(); S.mode = 'play'; document.body.dataset.mode = 'play'; sound.wake(); sound.mood('fly'); lock(); cine.intro(); };
 $('#coopBack').onclick = () => { coop.close(); toTitle(); };
-$('#again').onclick = start;
+$('#again').onclick = start; $('#retry').onclick = again;
 $('#resQuit').onclick = () => { reset(); toTitle(); };
 $('#go').onclick = manTheGuns;
 $('#resume').onclick = start;
@@ -557,6 +567,7 @@ function step(dt) {
     battle.squad.look = coop.on ? coop.gunners.map((q) => ({o: STATIONS[q.id].pivot, d: dirOf(q.aim.az, q.aim.el)})) : [{o: st.pivot, d: dirOf(S.aim[id].az, S.aim[id].el)}];
     restart.update(dt);
     const ev = stepBattle(battle, dt);
+    if (battle.phase === 'run' && ev.some((e) => e.type === 'wave')) saved = saveRaid(battle, crew);
     stepLull(battle, dt);
     if (FULL_SKY) stepSky(battle, dt, coop.on ? coop.gunners[S.t % 10 < 5 ? 0 : 1].aim : {...S.aim[id], half: Math.atan(Math.tan(camera.userData.wide * D2R / 2) * camera.aspect)});
     $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
@@ -692,6 +703,7 @@ function adaptResolution(ms) {
 }
 const prof = {step: 0, render: 0, frames: 0, mark: 0};   // CPU ms in the game step and in the render submit; read by tests/prof.py
 let prev = performance.now();
+let drawing = location.search.includes('oneatatime') || location.search.includes('nowarm');   // nothing is drawn behind the loading film until the shaders are built: a drawing builds them one after the other
 renderer.setAnimationLoop((now) => {
   if (now - prev < 400) adaptResolution(now - prev);
   const dt = Math.min(0.05, (now - prev) / 1000);
@@ -708,6 +720,7 @@ renderer.setAnimationLoop((now) => {
   mount.lit(mountOn && !cine.on);
   for (const c of camera.children) if (!c.userData.keepVisible) c.visible = mountOn && !(S.zoom && S.fov < camera.userData.wide * 0.75);   // through the gunsight there is only sky
   killcam.hide();
+  if (!drawing) return;
   if (cine.render()) return;
   if (coop.on && manned && !subject) { coop.render(); return; }
   coop.hideViews();
@@ -735,6 +748,18 @@ function warmDraw(objs, cam = camera, extra = null) {
   if (extra) scene.remove(extra);
   (window.__warmParts ||= []).push([Math.round(performance.now() - t), (cam === camera ? '' : 'film: ') + objs.map((o) => o.name || o.type).join(' ')]);
 }
+// the same pieces, only their shaders and nothing drawn: the browser builds these side by side on several cores, where a drawing waits for one after the other (7 of the 9 s before START)
+function buildShaders(objs, cam = camera, into = scenePass.renderTarget, alone = false) {
+  const part = [], target = renderer.getRenderTarget(), mrt = renderer.getMRT();
+  if (into === scenePass.renderTarget) { into.samples = renderer.samples; into.texture.type = renderer.getColorBufferType(); }   // the pass sets these at its first drawing, which has not been yet
+  for (const top of objs) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  const away = alone ? scene.children.filter((o) => o.visible && !objs.includes(o) && !o.getObjectByProperty('isLight', true)) : []; for (const o of away) o.visible = false;   // only these pieces, so that a slice stays short
+  let done = null;
+  try { renderer.setRenderTarget(into); renderer.setMRT(into === scenePass.renderTarget ? scenePass.getMRT() : null); done = renderer.compileAsync(scene, cam); } catch (e) { console.warn('D-Day: shaders could not be built ahead', e); }
+  renderer.setRenderTarget(target); renderer.setMRT(mrt); for (const o of away) o.visible = true;
+  for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
+  return Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e));
+}
 const slices = (list, n) => Array.from({length: Math.ceil(list.length / n)}, (_, i) => list.slice(i * n, i * n + n));
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // until the graphics card has done everything it was given. Shaders are built over there long after our own code has moved on, and while it is behind no touch gets through:
@@ -751,17 +776,30 @@ function fetchLate(warm) {
   }
 }
 async function warmUp() {
-  if (location.search.includes('nowarm')) { fetchLate(() => {}); (async () => { while (coming || arrived.length) { arrived.shift()?.(); await nap(100); } window.__warmDone = true; })(); return; }
+  if (location.search.includes('nowarm')) { guncam.ready = true; fetchLate(() => {}); (async () => { while (coming || arrived.length) { arrived.shift()?.(); await nap(100); } window.__warmDone = true; })(); return; }
   const t0 = performance.now(), mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
   const fake = {enemies: [mk(-1, 'bf109'), mk(-2, 'fw190')], squad: battle.squad, phase: 'run', t: 0};
   combat.update(fake, 0);
   await cine.ready; performance.mark('dday gunner figure in');
   for (const id of ORDER) { masked(id, {az: 0, el: 0}); await nap(4); }   // the cut-out's lists
   const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite), glows = tops.filter((o) => o.isSprite);
+  if (!location.search.includes('oneatatime')) {
+    const built = []; for (const part of slices(solid, 12)) { built.push(buildShaders(part)); await nap(4); }
+    await Promise.race([Promise.all(built), nap(12000)]); performance.mark('dday shaders built');
+  }
+  drawing = true;
   for (const part of slices(solid, 12)) { warmDraw(part); await nap(4); }
+  performance.mark('dday first drawing asked for');
   combat.update({...fake, enemies: []}, 0);
   await caughtUp();
   window.__warmMs = Math.round(performance.now() - t0);
+  // the gun camera's small picture needs its own copies (a freeze of 1.1 s on its first look): built side by side behind the title, and it stays away until they are done
+  if (location.search.includes('oneatatime') || !guncam.target) guncam.ready = true;   // a phone has no gun camera
+  else (async () => {
+    await nap(50);   // START first
+    const built = []; for (const part of slices(solid.filter((o) => o.parent === scene), 6)) { built.push(buildShaders(part, guncam.camera, guncam.target, true)); await nap(S.mode === 'play' ? 120 : 16); }
+    await Promise.all(built); guncam.ready = true; performance.mark('dday gun camera built');
+  })();
   const film = cine.camera, glass = cine.prepare?.() || null, later = solid.filter((o) => o.parent);   // the two model fighters are gone again
   // one glow of each kind builds its shader (0.4 s), the others of the kind only follow: the kinds one by one first, then the rest in handfuls
   const kinds = new Map(); for (const o of glows) { const m = o.material, k = [m.blending, m.depthTest, m.depthWrite, m.sizeAttenuation, !!m.map, !!m.alphaMap, m.fog, m.toneMapped, m.alphaTest > 0, m.type, m.colorNode?.id, m.opacityNode?.id].join(); kinds.set(k, [...(kinds.get(k) || []), o]); }

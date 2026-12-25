@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {uniform, color as tslColor, normalWorld, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
 import {makePlane, pickLevel, hullOf} from './planes.js';
-import {ENEMY, clockOf, drawnSize} from './rules.js';
+import {ENEMY, clockOf, drawnSize, SIDEWAYS} from './rules.js';
 import {smokeTexture, coreTexture} from './hits.js';
 import {HIDDEN} from './guns.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -141,7 +141,8 @@ const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite:
 const hullMat = new THREE.MeshBasicMaterial({color: 0xeef4ff, side: THREE.BackSide, fog: false});   // opaque: the storm veil is a transparent dome drawn last, and dimmed a transparent outline
 // how many times its true size a fighter is drawn at d metres (the drawing only: the hit rules know nothing of it). Close by it is true; from about 150 m out it stops shrinking,
 // at up to 1.6 times the least size it had before, and a little less far out, so that a man coming in still grows all the way.
-const planeSize = (d) => drawnSize(d, SMALL);
+let held = 1; const turned = () => { held = innerWidth > innerHeight ? SIDEWAYS : 1; }; turned(); addEventListener('resize', turned);
+const planeSize = (d) => drawnSize(d, SMALL, held);
 const planeS0 = (e) => planeSize(Math.hypot(...e.p));
 const LIT = !location.search.includes('darksky');   // a moonlit sky behind them: they are dark shapes, and the shine that made them findable on black is turned down
 const PLAIN = location.search.includes('plainfighters'), SMALL = matchMedia('(pointer:coarse)').matches || innerHeight < 500;
@@ -259,6 +260,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     boom, puff, sizeAt: (d) => PLAIN ? 1 : planeSize(d),
     set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
     get cut() { return cut; },
+    hideOutlines() { const seen = [...planes.values()].map((g) => g.userData.hull).filter((h) => h?.visible); for (const h of seen) h.visible = false; return () => { for (const h of seen) h.visible = true; }; },
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
     // in the storm the veil dims the world, but a fighter keeps at least 70% of its starlight and rim: at 230 m in the murk it was a black hole
     veil(skin, glow) { glintK = glow; const k = PLAIN ? skin : Math.max(skin, 0.7); skinK.value = SKIN * k; for (const m of lit.values()) if (m.emissive && !m.transparent) m.emissiveIntensity = SKIN * k; },
@@ -464,9 +466,11 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       let best = null, bd = Infinity;
       for (const e of b.enemies) {
         if (e.state === 'down') continue;
-        const d = Math.hypot(...e.p);
-        if (d < bd) { bd = d; best = e; }
+        // whoever is coming to shoot at us goes before a lone fighter, however near that one is: he is what sinks the ship
+        const d = Math.hypot(...e.p), k = d + (e.lone || e.prey != null || e.state !== 'run' || d > 1100 ? 5000 : 0);
+        if (k < bd) { bd = k; best = e; }
       }
+      if (best) bd = Math.hypot(...best.p);
       if (!on || !best) { el.hidden = true; return; }
       el.style.left = cx * 100 + '%';
       p.fromArray(best.p);

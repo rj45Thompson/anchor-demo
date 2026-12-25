@@ -142,6 +142,10 @@ class Game {
     // the settings (SETTINGS_UC.md UC-ST1): the stored sound settings and the quality the page started on, one SettingsModel the
     // menu's settings rows, M and G all change; applySound / applyQuality hand it to the SoundPlayer and the renderer
     const settings = this.loadSettings();
+    if (window.__auMute) {   // 12-25: the shared switch is the truth at start; an old saved Tidewall mute moves into it ONCE (nobody who muted it is startled by sound)
+      try { if (settings.muted && localStorage.getItem('au.twmig') !== '1') window.__auMute.set(true); localStorage.setItem('au.twmig', '1'); } catch (e) { /* blocked storage: nothing to carry */ }
+      settings.muted = window.__auMute.muted();
+    }
     this.sound = new SoundPlayer(Synth, settings.sound());
     this.maps = new MapSource(GameRules.default());
     this.scoresNote = '';
@@ -185,7 +189,7 @@ class Game {
       this.applySound(0.05);
     });
     // a sound button on the touch pad: a phone has no M key. The same switch as M and the settings' MUTE row.
-    { const btn = this.touchpad.el.querySelector('.tmute');
+    { const btn = this.touchpad.el.querySelector('.tmute'); if (window.__auMute) btn.style.display = 'none';   // the plate speaker (arcade/mutebtn.js) replaces it
       const draw = () => { const off = this.menu.settings.muted; btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>' + (off ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16 9q3 3 0 6M19 6q6 6 0 12"/>') + '</svg>'; btn.setAttribute('aria-label', off ? 'Sound off, tap to turn on' : 'Sound on, tap to turn off'); };
       btn.addEventListener('click', () => { this.menu.settings.toggleMute(); this.applySound(0.05); draw(); wake(); });
       window.addEventListener('keydown', (e) => { if (e.code === 'KeyM') setTimeout(draw, 0); }); draw(); this.drawMute = draw; }
@@ -328,6 +332,10 @@ class Game {
   /** The settings' sound onto the SoundPlayer's master and bus gains (ramped over `secs`; 0 = at once: a time constant of 1 ms, so
    *  the pick that follows a settings change is heard at the new level), then stored. */
   applySound(secs) {
+    if (window.__auMute) {   // 12-25: settings.muted and the shared switch stay one value
+      if (!this._auHooked) { this._auHooked = true; window.__auMute.on((m) => { if (this.menu && this.menu.settings && this.menu.settings.muted !== m) { this.menu.settings.muted = m; this.applySound(0); if (this.drawMute) this.drawMute(); } }); }
+      if (window.__auMute.muted() !== this.menu.settings.muted) { window.__auMute.set(this.menu.settings.muted); return; }
+    }
     this.sound.settings = this.menu.settings.sound();
     this.sound.applySettings(secs);
     this.saveSoundSettings();

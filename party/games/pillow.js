@@ -1,7 +1,7 @@
 // Pillow Royale: four players in a ring. Tap = swing your pillow at the next player (push LEFT to swing the other way).
 // Hold = guard (a swing that lands on a guard bounces back and stuns the attacker), but guarding tires you. Last one standing.
 import { rng } from '../framework.js';
-export default { kidStall: 0.5,
+export default { kidStall: 0.58,
   hitstop: true, models: ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green', 'player-pillar', 'pillow', 'platform-plinth'], id: 'pillow', lag: .03, mood: 'sunset', name: 'PILLOW ROYALE', rule: 'RED ARROW = HIT COMING. HOLD TO GUARD!', controls: 'TAP = SWING / HOLD = GUARD', secs: 45, theme: [0x3a2a6a, 0xffb6d9, 0x6a4a9a, 0x5a3f8a], fit: { pull: 1.26, up: -.5, pup: -2.2, w: 10.4, h: 7.7, cy: 1.2 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, hp: [5, 5, 5, 5], alive: [1, 1, 1, 1], hits: [0, 0, 0, 0], sw: [0, 0, 0, 0], tg: [-1, -1, -1, -1], stun: [0, 0, 0, 0], grd: [0, 0, 0, 0], sta: [1, 1, 1, 1], cd: [0, 0, 0, 0], order: 0, ev: [] };
     const nxt = (from, d) => { for (let k = 1; k < 4; k++) { const j = ((from + d * k) % 4 + 4) % 4; if (c.alive[j]) return j; } return -1; };
@@ -17,9 +17,9 @@ export default { kidStall: 0.5,
     c.bot = (i, t, r2) => { if (!c.alive[i]) return {}; const lv = 3 - (c.sk ? c.sk[i] : 3 - i); c._b = c._b || [0, 1, 2, 3].map((k) => 1 + r2() * 1.2); c._g = c._g || [0, 0, 0, 0]; c._gs = c._gs || {};
       const inc = [0, 1, 2, 3].some((k) => k !== i && c.alive[k] && c.sw[k] > 0 && c.tg[k] === i);
       if (inc && c._g[i] <= t) { c._g[i] = t + .5; c._gs[i] = r2() < .35 + lv * .1; } if (inc && c._gs[i]) return { h: true };
-      if (c._b[i] <= t) { const tg = (() => { for (let k = 1; k < 4; k++) { const j = (i + k) % 4; if (c.alive[j]) return j; } return -1; })(); if (tg < 0) return {};
+      if (c._b[i] <= t) { const dir = r2() < .5 ? -1 : 1, tg = nxt(i, dir); if (tg < 0) return {};   // a random neighbour, not always the next seat (that favoured some seats)
         const open = c.stun[tg] > 0 || !c.grd[tg]; if (!open && r2() < .2 + lv * .12) { c._b[i] = t + .15; return {}; }
-        c._b[i] = t + 1.2 + r2() * 1.2 - lv * .1; return { a: true, x: 1 }; } return {}; };
+        c._b[i] = t + 1.2 + r2() * 1.2 - lv * .1; return { a: true, x: dir }; } return {}; };
     return c; },
   build(S, core, COL) { const v = { p: [], pw: [], rg: [], wn: [], fl: [0, 0, 0, 0] }; S.box(11, .4, 11, 0x5a3a86, 0, -.4, 0); { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) { x.fillStyle = (a + b) % 2 ? '#ffd9ec' : '#fff3fa'; x.fillRect(a * 64, b * 64, 64, 64); x.fillStyle = '#ff9ac8'; x.fillRect(a * 64 + 30, b * 64 + 30, 4, 4); } x.strokeStyle = '#ff7ab8'; x.lineWidth = 14; x.strokeRect(7, 7, 498, 498); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; S.box(9, .3, 9, 0xffffff, 0, -.15, 0).material = new THREE.MeshStandardMaterial({ map: t, roughness: 1 }); }
     for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; let g = S.model('sprout-' + ['red', 'blue', 'yellow', 'green'][i], 2.4); if (g) { S.box(1.9, .25, 1.9, COL[i], 0, .05, 0, g); g.traverse((o) => { if (false && o.isMesh && o.geometry.type !== 'BoxGeometry') { o.material = o.material.clone(); o.material.color.set(COL[i]).lerp(new THREE.Color(0xffffff), .12); } }); } else { g = new THREE.Group(); S.box(1.5, 1.7, 1.5, COL[i], 0, .9, 0, g); S.root.add(g); } g.position.set([-2.6, 2.6, -2.6, 2.6][i], 0, [1.9, 1.9, -2.7, -2.7][i]); g.rotation.y = Math.atan2(-g.position.x, -g.position.z); S.root.add(g); v.p.push(g);
