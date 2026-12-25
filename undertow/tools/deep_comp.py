@@ -18,7 +18,7 @@ def main():
     c=ni.gaussian_filter(c,(.4*k,.4*k,0))
     c[...,1]=np.minimum(c[...,1],c[...,0]*.85)                                                                    # never towards cyan
     E_=float(os.environ.get('EXP','.30'));c=np.maximum(0,c*E_-np.array([.0036,.0022,.0062]))+np.array([.0004,.0002,.0012]);c=c/(1+c*1.2);s=np.clip(c,0,1)**(1/2.2);pk=s.max(-1,keepdims=True);K,T=.20,float(os.environ.get('TOP','.30'));s=s*np.where(pk>K,(K+(T-K)*(1-np.exp(-(pk-K)/(T-K))))/np.maximum(pk,1e-6),1)
-    win=np.clip((ni.gaussian_filter(a.max(-1),.8*k)-.35)/.5,0,1)*np.clip((r-.70)/.45,0,1);s=s*(1+.48*win-.26*np.clip((1.15-r)/.45,0,1))[...,None]                                  # the lit windows brighter far out, everything a quarter darker where the play is
+    win=np.clip((ni.gaussian_filter(a.max(-1),.8*k)-.35)/.5,0,1)*np.clip((r-.70)/.45,0,1);s=s*(1+.48*win-.49*np.clip((1.22-r)/.42,0,1))[...,None]                                  # the lit windows brighter far out, everything at half light where the play is, full light only near the edges
     s[...,1]=np.minimum(s[...,1],s[...,2]*.54);s[...,0]=np.minimum(s[...,0],s[...,2]*.70)                       # bright lamps stay violet, not grey or pink
     im=Image.fromarray((s*255+np.random.RandomState(1).rand(h,w,1)*.99).astype('u1')).resize((2000,1757),Image.LANCZOS);im.save(D+"city.webp",quality=74,method=6);im.save(D+'city.png');Image.fromarray((np.clip(s*2.4,0,1)*255).astype('u1')).save(D+'bright.png');print(os.path.getsize(D+'city.webp'),'mean',s.mean()*255,'p99',np.percentile(s.max(-1),99)*255)
 if __name__=='__main__': main()

@@ -358,7 +358,7 @@ function frame(now) {
   const beat = Math.exp(-Math.max(0, now - beatAt) / 190) * (state === 'play' ? 1 : .4);   // the grid and the motes breathe with the kick
   for (const m of motes) { m.y += m.vy * dt; if (m.y < -820) m.y = 820; const px = m.x + cx * (1 - m.z) , py = m.y + cy * (1 - m.z); g.globalAlpha = (.25 + .35 * Math.sin(now / 700 + m.ph) ** 2 + beat * .4) * m.z; g.fillStyle = ZONES[zone % 4].frame; g.beginPath(); g.arc(px, py, m.r * (1 + beat * .6), 0, 6.283); g.fill(); }
   g.globalAlpha = 1;
-  g.strokeStyle = ZONES[zone % 4].grid; g.lineWidth = 1.4 + beat * 1.2; g.beginPath();
+  g.strokeStyle = window.Deep?.on ? Deep.grid(g, ZONES[zone % 4].grid) : ZONES[zone % 4].grid; g.lineWidth = 1.4 + beat * 1.2; g.beginPath();
   for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = grid[i * (M + 1) + j]; if (j) { const q = grid[i * (M + 1) + j - 1]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } if (i) { const q = grid[(i - 1) * (M + 1) + j]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } }
   g.stroke(); g.globalAlpha = .13 + beat * .22; g.lineWidth = 7; g.stroke(); g.globalAlpha = 1;   // a soft bloom pass over the same lines
   if (state === 'play') {   // the grid lights up round the ship
@@ -385,7 +385,8 @@ function frame(now) {
     g.globalAlpha = .5 + .5 * c.hp / 3; g.beginPath(); g.moveTo(0, -r); g.lineTo(r * .3, 0); g.lineTo(0, r); g.lineTo(-r * .3, 0); g.closePath(); g.stroke(); g.restore();
   }
   for (const pk of picks) { const [col, ch] = PICK[pk.kind]; g.save(); g.translate(pk.x, pk.y); g.rotate(pk.t * 2); g.globalCompositeOperation = 'lighter'; g.strokeStyle = col; g.fillStyle = col + '55'; g.lineWidth = 2.6; g.beginPath(); g.rect(-11, -11, 22, 22); g.fill(); g.stroke(); g.rotate(-pk.t * 2); g.fillStyle = '#fff'; g.font = '800 15px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.fillText(ch, 0, 5); g.restore(); }
-  for (const f of foes) { const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.k.r * 3.4); gr.addColorStop(0, f.k.col + '55'); gr.addColorStop(1, f.k.col + '00'); g.fillStyle = gr; g.fillRect(f.x - f.k.r * 3.4, f.y - f.k.r * 3.4, f.k.r * 6.8, f.k.r * 6.8); }
+  const GL = window.Deep?.glow || 3.4;   // the glow round an enemy, in radii; tighter over the city
+  for (const f of foes) { const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.k.r * GL); gr.addColorStop(0, f.k.col + '55'); gr.addColorStop(1, f.k.col + '00'); g.fillStyle = gr; g.fillRect(f.x - f.k.r * GL, f.y - f.k.r * GL, f.k.r * GL * 2, f.k.r * GL * 2); }
   for (const f of foes) {
     const im = art[f.k.art];
     g.save(); if (f.born > 0) g.globalAlpha = .3;

@@ -15,14 +15,18 @@ window.Deep = (() => {
     if (!CITY.im) return;
     if (!dimmed && fade > 0) { dimmed = true; for (const z of ZONES) z.grid = z.grid.slice(0, 7) + '33'; }   // the grid a little fainter once there is something to see under it
     if (!last) last = now; fade = Math.min(1, fade + Math.min(60, now - last) / 700); last = now; D.full = fade >= 1;
-    const t = now / 1000, x = cx * CITY.slide + Math.sin(t * .11) * 5, y = cy * CITY.slide + Math.cos(t * .083) * 5;
+    const t = now / 1000, x = cx * CITY.slide + Math.sin(t * .11) * 5, y = cy * CITY.slide + Math.cos(t * .083) * 5; gx = x; gy = y;
     g.globalAlpha = fade; g.drawImage(CITY.im, x - CITY.w / 2, y - CITY.h / 2, CITY.w, CITY.h);
     g.globalAlpha = fade * .94;
     const T = 46, n = Math.floor(t / T + .35), u = (t / T + .35 - n) * 2 - 1, d = n % 2 ? 1 : -1, a = (n * 1.7 % 1 - .5) * .7, wx = cx * .66 + d * u * 1250;
     if (WHALE.im && Math.abs(wx - cx) < W / S / 2 + 260) { const c = d * Math.cos(a), s = d * Math.sin(a), k = 1 + .025 * Math.sin(t * 1.1); g.save(); g.transform(c, s, -s, c, wx, cy * .66 + (n * 97 % 5 - 2) * 90 + d * u * 1250 * Math.tan(a)); g.drawImage(WHALE.im, -230 * k, -112 / k, 460 * k, 224 / k); g.restore(); }
     g.globalAlpha = 1;
   };
-  // the lit part of the grid round the ship fades out evenly instead of ending in a ragged square
-  D.halo = (g, me, col) => { const r = g.createRadialGradient(me.x, me.y, 30, me.x, me.y, 292); r.addColorStop(0, col); r.addColorStop(.45, col + '88'); r.addColorStop(1, col + '00'); return r; };
+  D.glow = 2.5;
+  // the grid is weaker over the bright outer parts of the city (gx, gy: the middle of the picture)
+  let gx = 0, gy = 0;
+  D.grid = (g, col) => { if (!CITY.im) return col; const a = parseInt(col.slice(7), 16), h = (k) => col.slice(0, 7) + Math.round(a * k).toString(16).padStart(2, '0'), r = g.createRadialGradient(gx, gy, 280, gx, gy, 640); r.addColorStop(0, col); r.addColorStop(1, h(.55)); return r; };
+  // the lit part of the grid round the ship fades out evenly instead of ending in a ragged square, and is weaker over those same bright parts
+  D.halo = (g, me, col) => { const k = 1 - .4 * Math.min(1, Math.max(0, (Math.hypot(me.x - gx, me.y - gy) - 280) / 360)), h = (v) => col + Math.round(255 * v * k).toString(16).padStart(2, '0'), r = g.createRadialGradient(me.x, me.y, 30, me.x, me.y, 292); r.addColorStop(0, h(1)); r.addColorStop(.45, h(.5)); r.addColorStop(1, h(0)); return r; };
   return D;
 })();
