@@ -2549,7 +2549,8 @@ function tickDrag(dt) {
   if (stepped > 0) r.fxSpeed = v.forwardSpeedCmS;
   r.kickOut = kick;                                                     // the page check reads what the camera was given
   const B = r.body, centre = [0, 1, 2].map((k) => v.pos[k] + X[k] * B.origin[0] + Y[k] * B.origin[1] + Z[k] * B.origin[2]);
-  stepDirector(r.director, { left: run.leave !== null, distM: (v.pos[0] - r.x0) / 100, carX: centre[0], quarterX: Drag.MARKS.quarter * 100 }, dt);   // UC-35.1-4
+  const gNow = v.trans.target, shiftNow = gNow >= 1 && gNow < c.trans.forward.length && !!Drag.shiftLight(v.engineRPM, r.pts[gNow - 1]).shift;   // the shift light's window is open
+  stepDirector(r.director, { left: run.leave !== null, distM: (v.pos[0] - r.x0) / 100, carX: centre[0], quarterX: Drag.MARKS.quarter * 100, shiftNow }, dt);   // UC-35.1-4
   r.shot = DRAGCAM.film ? shotId(r.director) : 'chase';
   if (DRAGCAM.film) {
     const f = framing(r.director, { c: centre, len: B.box_extent[0] * 2, halfWidth: B.box_extent[1], height: B.box_extent[2] * 2 }, { laneY: DRAG_LANE_Y_CM, quarterX: Drag.MARKS.quarter * 100, aspect: cam.aspect, burn: run.green !== null ? (run.t - run.green) / 0.5 : 0,
