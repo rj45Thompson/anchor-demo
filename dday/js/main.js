@@ -144,7 +144,7 @@ const A = [0, 0, 0], B = [0, 0, 0], earV = new THREE.Vector3();
 // which ear a thing at p is nearer: -1 hard left, 1 hard right
 const panOf = (p) => { earV.fromArray(p).applyMatrix4(camera.matrixWorldInverse); return earV.x / (earV.length() || 1); };
 function roundHits(r) {
-  const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
+  const h = strike(battle, r.prev.toArray(A), r.p.toArray(B), combat.sizeAt);
   if (!h) {
     const f = strikeFriend(battle, A, B, r.owner);
     if (!f) return false;

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {uniform, color as tslColor, normalWorld, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
 import {makePlane, pickLevel, hullOf} from './planes.js';
-import {ENEMY, clockOf} from './rules.js';
+import {ENEMY, clockOf, drawnSize} from './rules.js';
 import {HIDDEN} from './guns.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -140,7 +140,7 @@ const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite:
 const hullMat = new THREE.MeshBasicMaterial({color: 0xeef4ff, side: THREE.BackSide, fog: false});   // opaque: the storm veil is a transparent dome drawn last, and dimmed a transparent outline
 // how many times its true size a fighter is drawn at d metres (the drawing only: the hit rules know nothing of it). Close by it is true; from about 150 m out it stops shrinking,
 // at up to 1.6 times the least size it had before, and a little less far out, so that a man coming in still grows all the way.
-const planeSize = (d) => Math.min(11.2, Math.max(1, d * (SMALL ? 0.046 : 0.015) * (location.search.includes('oldsize') ? 1 : 1.6 - 0.2 * Math.min(1, Math.max(0, (d - 300) / 1000))) / 10.5) * (SMALL ? 1.25 : 1));
+const planeSize = (d) => drawnSize(d, SMALL);
 const planeS0 = (e) => planeSize(Math.hypot(...e.p));
 const LIT = !location.search.includes('darksky');   // a moonlit sky behind them: they are dark shapes, and the shine that made them findable on black is turned down
 const PLAIN = location.search.includes('plainfighters'), SMALL = matchMedia('(pointer:coarse)').matches || innerHeight < 500;
@@ -254,7 +254,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     }
   };
   return {
-    boom, puff,
+    boom, puff, sizeAt: (d) => PLAIN ? 1 : planeSize(d),
     set cut(on) { cut = on; for (const g of planes.values()) if (g.userData.glass) { g.userData.glass.visible = on; } },
     get cut() { return cut; },
     // the storm: how much light the fighters' skins still give off, and how far their exhausts carry (both 0..1)
