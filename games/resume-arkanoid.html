@@ -281,13 +281,14 @@ function addProp(m){
 let smokeT = 0;
 
 /* ---- sound: the recorded CC0 files the game already shipped */
-let muted = (() => { try { return localStorage.getItem('bx_sound') !== 'on'; } catch(e){ return true; } })();
-const snd = {}, last = {};
+let muted = (() => { try { return localStorage.getItem('bx_sound') === 'off'; } catch(e){ return false; } })();   // 12-25: sound ON by default; a player who switched it off (stored 'off') stays off
+const snd = {}, last = {}, lastTake = {}, TAKES = { shot: 3, hitWall: 3, warp: 3 };   // three recorded takes each, never the same one twice running
 const EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? '.ogg' : '.mp3';   // Safari on an iPhone does not decode Ogg Vorbis
 function play(name, vol){
   if(muted || document.hidden) return;
   const now = performance.now(); if(now - (last[name] || 0) < 70) return; last[name] = now;
-  const a = (snd[name] = snd[name] || new Audio('./assets/audio/' + name + EXT)).cloneNode();
+  let file = name; if(TAKES[name]){ let k; do k = 1 + (Math.random() * TAKES[name] | 0); while(k === lastTake[name] && TAKES[name] > 1); lastTake[name] = k; if(k > 1) file = name + '-' + k; }
+  const a = (snd[file] = snd[file] || new Audio('./assets/audio/' + file + EXT)).cloneNode();
   a.volume = vol || .35; a.play().catch(() => {});
 }
 let music = null, musicName = '';
