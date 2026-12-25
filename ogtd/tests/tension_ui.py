@@ -35,7 +35,7 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         import time
         t0=time.time()
         for i in range(160):
-            st=pg.evaluate("(()=>({b:!!document.querySelector('.wbanner'),t:document.getElementById('toast').classList.contains('show')}))()")
+            st=pg.evaluate("(()=>({b:!!document.querySelector('.wbanner'),t:parseFloat(getComputedStyle(document.getElementById('toast')).opacity)>0.05}))()")
             if st['b'] and st['t']: both+=1
             if st['b'] and shown is None: shown=time.time()
             if shown and not st['b'] and gone is None: gone=time.time()
