@@ -229,7 +229,9 @@ mark('renderer ready', BACKEND);
 // the scenery's and the weather's level of detail: low on a phone or without WebGPU, where they cost most (scenery.js, weather.js)
 // 12-24 the low tier, MEASURED not named (lobby): a fixed 0.25 M-step loop on the page's own thread, timed once at boot (this PC about 10-12 ms, at CPU x4 about 45 ms; it cost 340 ms at x4 when it ran twice at 0.5 M). A slow one (> 30 ms) draws the strip without the second wet-road plane, without bloom and without 4x multisampling:
 // the first picture is the same dark wet road, the lamps' streaks and the glow are what goes. ?tier=low / ?tier=high force it (the page checks); a device that drove slowly for its first 3 s is remembered as low (tickDrag, tierDt)
-const LOW_TIER = /[?&]tier=low\b/.test(location.search) || (!/[?&]tier=high\b/.test(location.search) && ((() => { try { return localStorage.getItem('hoc.tier') === 'low'; } catch (e) { return false; } })() || (() => { const t = performance.now(); let a = 0; for (let i = 0; i < 250000; i++) a += Math.sin(i * 0.001) * Math.sqrt(i + 1); const ms = performance.now() - t + (a < 0 ? 1 : 0); window.__benchMs = ms; return ms > 30; })()));
+const TIER_V = 'r8', PIC = (() => { try { return localStorage.getItem('hoc.pic') || 'auto'; } catch (e) { return 'auto'; } })();   // PIC: the menu's Picture: auto / best / fast
+const storedLow = () => { try { const j = JSON.parse(localStorage.getItem('hoc.tier') || 'null'); if (!j || j.v !== TIER_V) { localStorage.removeItem('hoc.tier'); return false; } j.n = (j.n || 0) + 1; if (j.n > 5) { localStorage.removeItem('hoc.tier'); return false; } localStorage.setItem('hoc.tier', JSON.stringify(j)); return j.low === true; } catch (e) { return false; } };   // a remembered low is tried again after 5 visits or a new version
+const LOW_TIER = /[?&]tier=low\b/.test(location.search) || (!/[?&]tier=high\b/.test(location.search) && PIC !== 'best' && (PIC === 'fast' || storedLow() || (() => { const t = performance.now(); let a = 0; for (let i = 0; i < 250000; i++) a += Math.sin(i * 0.001) * Math.sqrt(i + 1); const ms = performance.now() - t + (a < 0 ? 1 : 0); window.__benchMs = ms; return ms > 30; })()));
 const GFX_Q = BACKEND !== 'WebGPU' || matchMedia('(pointer: coarse)').matches ? 'low' : 'high';
 // UC-30 the first full frame builds every shader it meets: 11-07 ?perf on WebGL 2, the lot's first frame took 8.3 s, and with one
 // frame drawn behind the loading screen first, the next took 26 ms. So the lot is drawn behind the loading screen a piece at a time
@@ -1526,6 +1528,7 @@ function syncWeather() { $('rain').textContent = 'Rain ' + (WEATHER.rain ? 'on' 
 function toggleWeather() { WEATHER.rain = !WEATHER.rain; try { localStorage.setItem('hoc.weather', WEATHER.rain ? 'rain' : 'dry'); } catch (e) { /* not kept */ } syncWeather(); if (mode === 'drag') dragRerun(); }
 $('rain').addEventListener('click', toggleWeather); syncWeather();
 // 12-24 the look, by night or by day, a choice in the menu (it is built into the page's first picture, so it reloads): index.html reads hoc.look
+if (ONLY.on) { const pc = $('pic'); pc.hidden = false; pc.textContent = 'Picture: ' + { auto: 'Auto', best: 'Best', fast: 'Fast' }[PIC]; pc.addEventListener('click', () => { const nx = { auto: 'best', best: 'fast', fast: 'auto' }[PIC]; try { localStorage.setItem('hoc.pic', nx); localStorage.removeItem('hoc.tier'); } catch (e) { /* kept for this visit only */ } location.reload(); }); }
 if (ONLY.on) { const lk = $('look'); lk.hidden = false; lk.textContent = 'Look: ' + (NIGHT_ON ? 'night' : 'day'); lk.addEventListener('click', () => { try { localStorage.setItem('hoc.look', NIGHT_ON ? 'day' : 'night'); } catch (e) { /* kept for this visit only: the address then says it */ } const u = new URL(location.href); u.searchParams.delete('night'); u.searchParams.delete('day'); u.searchParams.set(NIGHT_ON ? 'day' : 'night', '1'); location.href = u.href; }); }
 window.HOC.dragCam = DRAGCAM;
 window.HOC.motion = MOTION;
@@ -1964,7 +1967,9 @@ async function startDragRun(entry, o = {}) {
       if (m.name === 'strip-pad') { o.visible = false; continue; }   // the lighter launch pad is not drawn at night: one road material to build (4 s of node build at CPU x4 each), one draw less
       // the road of the first picture is the plain wet black one; the lamps', the tree's and the crowd's reflections are a second plane just above it (a heavy shader: 1.2 s of node build at CPU x4),
       // built with the late pieces, once START is up
-      if (LOW_TIER) continue;   // the low tier: no second plane
+      if (LOW_TIER) {   // the low tier: no second plane, and an unlit road (map x a dark blue) until the first race is over: the lit shader (lights node, env, 0.4 s at x4) is built for the first picture otherwise
+        const bm = new THREE.MeshBasicNodeMaterial({ map: m.map, color: m.color.clone().multiply(new THREE.Color(1.2, 1.5, 2.4)) }); bm.name = 'strip-asphalt-simple'; o.userData.fullMat = m; o.material = bm; (dragView.simpleRoads || (dragView.simpleRoads = [])).push(o); continue;
+      }
       const wm = new THREE.MeshStandardNodeMaterial({ map: m.map, roughness: 0.3, metalness: 0.15 }); wm.color.copy(m.color); wm.envMapIntensity = 0.12; wm.lightsNode = roadLights;   // (not m.clone(): a node material's clone came back with roughness 1 and no map: a lilac matte road)
       const wet = new THREE.Mesh(o.geometry, wm); wet.material.name = 'strip-asphalt-wet'; wet.rotation.copy(o.rotation); wet.position.copy(o.position); wet.position.y += 0.003; wet.receiveShadow = true; wet.userData.late = true; o.parent.add(wet);
       nightRoad(THREE, wet.material, { every: STRIP.pole_every_m, poleY: STRIP.pole_y_m, headY: STRIP.pole_h_m - 0.1, headIn: 0.7, lamps, treeX: 4.86, finishX: Drag.MARKS.quarter, stands: { y: 1.8, z: STRIP.pole_y_m + 6 } });
@@ -2291,7 +2296,7 @@ function dragPress(dir, bot = false) {
   if (!(mode === 'drag' && race && race.kind === 'drag' && !race.run.done) || (race.selfDrive && !bot)) return;   // UC-45: under AUTO only the house driver shifts
   if (race.clutchMode) requestGear(race, race.gate.gear + (dir === 'up' ? 1 : -1)); else race.presses.push(dir);   // UC-34: through the gate
 }
-function gradePop(text, kind) { const el = $('dgrade'); el.textContent = text; el.className = 'g-' + kind; void el.offsetWidth; el.classList.add('pop'); }
+function gradePop(text, kind) { const el = $('dgrade'); el.textContent = text; el.className = 'g-' + kind; void el.offsetWidth; el.classList.add('pop'); document.body.classList.add('gradeon'); clearTimeout(gradePop.t); gradePop.t = setTimeout(() => document.body.classList.remove('gradeon'), 1700); }   // the shift word wins over the traction word (index.html body.gradeon)
 function gradeShift(r, gear, rpm) {                                   // UC-22.3 an upshift graded against the gear it leaves
   const grade = Drag.noteShift(r.run, gear, rpm, r.pts[gear - 1], r.v.cfg.engine.maxRPM, r.rpmRate || 0);
   gradePop(grade === 'PERFECT' ? 'PERFECT SHIFT!' : grade === 'GOOD' ? 'GOOD SHIFT' : (grade === 'EARLY' ? 'EARLY · ' : 'LATE · ') + Math.round(rpm) + ' rpm', grade.toLowerCase());
@@ -2429,7 +2434,7 @@ function partCamTick(r, cam, dt) {
   const p = r.partCam; p.t += Math.min(dt, 0.1); const k = Math.min(1, p.t / p.dur);
   document.body.classList.toggle('partcam', p.t < p.dur);   // the START card and the dials step aside (index.html)
   if (p.t >= p.dur) { r.partCam = null; return; }
-  const rear = p.up === 'nitrous', wheel = p.up === 'tyres', ang = (wheel ? -0.35 : rear ? 2.9 : 0.45) + 0.55 * k, d = wheel ? 1.5 : 1.9, h = wheel ? 0.1 : 0.95;
+  const rear = p.up === 'nitrous', wheel = p.up === 'tyres', mouth = p.up === 'engine' || p.up === 'turbo', ang = (wheel ? -0.35 : rear ? 2.9 : mouth ? 0.25 : 0.45) + (mouth ? 0.35 : 0.55) * k, d = wheel ? 1.5 : mouth ? 1.7 : 1.9, h = wheel ? 0.1 : mouth ? 0.85 : 0.95;   // the engine's close-up looks into the scoop's mouth (nose on, a little to the left)
   const eye = wheel ? [p.a[0] + 2.0 - 0.9 * k, p.a[1] + 0.25, p.a[2] + 2.6] : [p.a[0] + Math.cos(ang) * d, p.a[1] + h, p.a[2] + Math.sin(ang) * d];
   const to = (x) => r.car.group.localToWorld(new THREE.Vector3(...x));
   cam.position.copy(to(eye)); cam.up.set(0, 1, 0); cam.lookAt(to([p.a[0], p.a[1] + (wheel ? 0 : 0.05), p.a[2]])); cam.fov = 46; cam.updateProjectionMatrix();
@@ -2439,7 +2444,7 @@ function tickDrag(dt) {
   if (r.armed && !r.over && !run.done && !r.online && (!r.bot || r.selfDrive) && coveredBy()) { touch.throttle = false; return; }   // the run waits behind the menu, the garage and TURN SIDEWAYS
   if (online || liveTest || noteUntil) syncLive();                    // UC-53 the lobby's line follows the run (painted only on a change)
   // 12-24 the boot's bench can pick wrong on a busy device: if the first 3 s of driving ran under about 22 frames a second, the page remembers the device as low for the next load (hoc.tier); ?tier=high ignores it and forgets it
-  if (run.green !== null && !r.tierDone && !document.hidden) { (r.tierDt || (r.tierDt = [])).push(dt); if (run.t - run.green > 3 && r.tierDt.length > 20) { r.tierDone = true; const ds = r.tierDt.slice().sort((a, b) => a - b), med = ds[ds.length >> 1]; try { if (med > 0.045 && !LOW_TIER) localStorage.setItem('hoc.tier', 'low'); else if (/[?&]tier=high\b/.test(location.search)) localStorage.removeItem('hoc.tier'); } catch (e) { /* not kept */ } } }
+  if (run.green !== null && !r.tierDone && !document.hidden) { (r.tierDt || (r.tierDt = [])).push(dt); if (run.t - run.green > 3 && r.tierDt.length > 20) { r.tierDone = true; const ds = r.tierDt.slice().sort((a, b) => a - b), med = ds[ds.length >> 1]; try { if (med > 0.045 && !LOW_TIER && PIC === 'auto') localStorage.setItem('hoc.tier', JSON.stringify({ v: TIER_V, low: true, n: 0 })); else if (/[?&]tier=high\b/.test(location.search)) localStorage.removeItem('hoc.tier'); } catch (e) { /* not kept */ } } }
   coachTick(r);                                                       // UC-51.1
   document.body.classList.toggle('tachbig', !COARSE.matches || (running(r) && $('dkeys').hidden));   // UC-51.3 a phone: in the run, once the controls' line is gone
   const raw = readInput();
@@ -2529,6 +2534,7 @@ function tickDrag(dt) {
   r.car.group.matrix.fromArray(threeMatrixFromAxes([X, Y, Z], [1, 1, 1], v.pos));
   r.car.wheels.forEach((w, i) => { if (w) { const ws = v.wheels[i]; poseWheel(w, ws.steerDeg, ws.spinRad, ws.suspensionOffsetCm); } });
   if (r.car.skin) { skinFeel(r.car.skin, v, dt, performance.now() / 1000); skinWheelFx(r, v, dt); }
+  { const tr = r.car.marks && r.car.marks.userData.turboRings; if (tr) { const on = !!((r.nos && r.nos.t > 0 && !r.over) || (r.partCam && r.partCam.up === 'turbo')); for (const m of tr) m.visible = on; } }   // the turbo's blue ring: only while the nitrous fires (or in its own close-up)
   if (r.car.marks && r.car.marks.userData.tick) r.car.marks.userData.tick(dt, Math.abs(v.forwardSpeedCmS) / 100);   // the sidewall dashes turn at the road's speed
   if (r.opp) { placeOpponent(r); rivalTalk(r); }                         // UC-38
   if (r.online && online) online.sendPose({ t: run.t, pos: v.pos, axes: [0, 1, 2].map((j) => [v.rot[0][j], v.rot[1][j], v.rot[2][j]]), w: v.wheels.map((ws) => [ws.steerDeg, ws.spinRad, ws.suspensionOffsetCm]) });   // UC-42.4 (20 a second at most, online.js)
@@ -3086,6 +3092,7 @@ function noviceRun(r, s) {
 }
 window.HOC.driver = () => JSON.parse(JSON.stringify(DRIVER));                 // the novice check (test/novice_check.py)
 function showDragSlip(r) {
+  if (dragView && dragView.simpleRoads) { for (const o of dragView.simpleRoads) o.material = o.userData.fullMat; dragView.simpleRoads = null; }   // the first race is over: the lit road takes over (its shader builds now, not while driving)
   const s = Drag.slip(r.run), b = r.best.slip;
   const dg = DRAGY.cars[r.entry.name], q = dg && dg.tests['1/4 mile'], e8 = dg && dg.tests['1/8 mile'], z = dg && dg.tests['0-100 km/h'];
   const own = (rec) => rec && rec.kind === 'READ' ? (rec.no_mods_listed || rec.all) : null;

@@ -251,6 +251,7 @@ export function makeInset(renderer, w, h) {
   };
 }
 export function makePost(renderer, scene, camera, o) {
+  if (o.lowTier) return { post: null, scenePass: null, bloomNode: null, rays: null, render: () => renderer.render(scene, camera) };   // 12-24 the low tier draws straight to the canvas: no scene pass, no bloom, no vignette (the post chain is most of the first warm step)
   const post = new THREE.PostProcessing(renderer);
   const scenePass = pass(scene, camera, { samples: o.lowTier ? 1 : 4 });   // 12-24 the low tier: 1x, no bloom (app.js LOW_TIER)
   const raw = scenePass.getTextureNode('output');
