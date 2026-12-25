@@ -3,6 +3,7 @@
 // returns before anything of the battle runs, so afterwards the run is exactly as it was. Any click or key skips. ?nocine turns them all off.
 import {glassMat} from './combat.js';
 import {seenFilm, markFilm} from './seen.js';
+import {filmed} from './newsreel.js';
 import * as THREE from 'three';
 import {STATIONS, dirOf} from './rules.js';
 import {makeMount} from './guns.js';
@@ -444,7 +445,7 @@ export function makeCine(o) {
       const down = !!pad && [0, 1, 2, 3, 9].some((i) => pad.buttons[i]?.pressed);
       if (down && !padWas && armed()) { padWas = down; finish(); return false; }
       padWas = down;
-      const rdt = dt * (run.rate || 1);
+      const rdt = (run.rate && dt > 0 ? Math.max(dt, S.rawDt || 0) : dt) * (run.rate || 1);   // the opening flyover runs on real time: on a slow machine it took 9 s instead of 4
       if (!run.hold) run.t += rdt;
       if (run.t >= run.len) { finish(); return S.mode !== 'play'; }
       pose(run.hold ? 0 : rdt);
@@ -456,21 +457,23 @@ export function makeCine(o) {
     },
     render() {
       if (!run) return false;
-      camera.visible = false;
+      // the gunner's own things step aside one by one and his lights stay: hiding the whole camera took its lamps out of the scene, and another number of lights makes
+      // the renderer rebuild every material (a freeze of 2 to 3 s going into each film shot and again coming out)
+      const shown = camera.children.filter((c) => c.visible && !c.userData.keepVisible);
+      for (const c of shown) c.visible = false;
       storm.frame(1);
       scenePass.camera = cam;
       post.render();
       scenePass.camera = camera;
-      camera.visible = true;
+      for (const c of shown) c.visible = true;
       return true;
     },
     // for the warm-up behind the loading screen: the gunner is loaded and the carved glass ship built, so their shaders compile before the intro needs them
     ready: gunnerReady,
     prepare() { if (man && !glass) glass = glassShip(own); return glass; },
-    // one frame seen through the cutscene camera, so the pass is built for it before the intro asks
-    warmCamera() { const keep = scenePass.camera; scenePass.camera = cam; cam.aspect = camera.aspect; cam.updateProjectionMatrix(); try { post.render(); } finally { scenePass.camera = keep; } },
     intro() {
-      if (seenFilm('intro')) return;   // the intro film plays once per device; a repeat visit is on the guns at once
+      if (seenFilm('intro') || filmed()) return;   // straight after the newsreel nobody waits for a second film: the flyover opens the next visit instead
+      // the intro film plays once per device; a repeat visit is on the guns at once
       markFilm('intro');
       battle = o.battle(); seen = new Set(); killAt = -1;
       begin('intro', intro);

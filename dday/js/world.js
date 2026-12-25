@@ -19,6 +19,14 @@ for (const t of [deckTex, seaTex]) { t.colorSpace = THREE.NoColorSpace; t.wrapS 
 skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;
 cityTex.anisotropy = 8;
 
+// Moonlight, so that an aeroplane is a dark shape against something and not black on black: a pale haze along the horizon, brighter under the moon, lit cloud below, and the city's glow
+// once we are under the overcast. ?darksky is the old sky, for before/after pictures. Linear values; tracers, fires and the moon stay far above them.
+const DARK = new URLSearchParams(location.search).has('darksky'), lit3 = (dark, light) => vec3(...(DARK ? dark : light));
+const moonHaze = Fn(([d]) => {   // the haze's light in direction d
+  const m = max(d.x.mul(MOON.x).add(d.z.mul(MOON.z)).div(Math.hypot(MOON.x, MOON.z)), 0);
+  return vec3(0.085, 0.112, 0.17).mul(m.mul(m).mul(0.75).add(0.72));
+});
+
 const SPEED = 95, CITY_W = 30000, CITY_H = CITY_W * 2 / 3;
 const hash = (v) => fract(sin(dot(v, vec2(127.1, 311.7))).mul(43758.5453));
 
@@ -34,15 +42,17 @@ export function makeWorld(scene) {
     const r = vec3(d.x.mul(ct).sub(d.z.mul(st)), d.y, d.x.mul(st).add(d.z.mul(ct)));
     const c = texture(skyTex, equirectUV(r)).rgb;
     const s = max(dot(d, sun), 0);
-    return c.add(vec3(0.8, 0.86, 1.0).mul(smoothstep(0.99992, 0.99996, s).mul(1.6)));
+    const disc = c.add(vec3(0.8, 0.86, 1.0).mul(smoothstep(0.99992, 0.99996, s).mul(1.6)));
+    if (DARK) return disc;
+    return disc.add(moonHaze(d).mul(exp(abs(d.y).mul(-3.4)))).add(vec3(0.02, 0.028, 0.05)).add(vec3(0.16, 0.2, 0.3).mul(pow(s, 14)));
   });
-  const murkCol = vec3(0.016, 0.02, 0.032).add(vec3(0.5, 0.56, 0.75).mul(uFlash.mul(0.55))).add(vec3(0.5, 0.2, 0.05).mul(uFlak.mul(0.12)));
+  const murkCol = lit3([0.016, 0.02, 0.032], [0.04, 0.05, 0.075]).add(vec3(0.5, 0.56, 0.75).mul(uFlash.mul(0.55))).add(vec3(0.5, 0.2, 0.05).mul(uFlak.mul(0.12)));
 
   const skyMat = new THREE.MeshBasicNodeMaterial({side: THREE.BackSide, depthWrite: false, fog: false});
   {
     const d = normalize(positionLocal);
     const open = skyCol(d);
-    const dark = vec3(0.004, 0.005, 0.009).add(vec3(0.05, 0.03, 0.012).mul(exp(abs(d.y).mul(-7)))).add(vec3(0.3, 0.33, 0.45).mul(uFlash.mul(0.25)));
+    const dark = lit3([0.004, 0.005, 0.009], [0.012, 0.013, 0.02]).add(lit3([0.05, 0.03, 0.012], [0.17, 0.1, 0.045]).mul(exp(abs(d.y).mul(DARK ? -7 : -4)))).add(vec3(0.3, 0.33, 0.45).mul(uFlash.mul(0.25)));
     skyMat.colorNode = mix(mix(open, dark, uUnder), murkCol, uMurk);
   }
   const sky = new THREE.Mesh(new THREE.SphereGeometry(70000, 48, 32), skyMat);
@@ -60,13 +70,13 @@ export function makeWorld(scene) {
     const lit = mx_fractal_noise_float(vec3(at.add(vec2(sun.x, sun.z).mul(0.06)), seed), 3, 2.1, 0.52, 1).mul(0.5).add(0.5);
     const view = normalize(positionWorld.sub(cameraPosition));
     const sh = smoothstep(-0.08, 0.1, n.sub(lit));
-    let c = mix(vec3(0.010, 0.014, 0.028), vec3(0.15, 0.185, 0.28), sh).mul(texture(deckTex, at.mul(0.62)).r.mul(1.55).add(0.2));   // the billows are a picture (art/SOURCES.txt)
+    let c = mix(lit3([0.010, 0.014, 0.028], [0.034, 0.045, 0.075]), lit3([0.15, 0.185, 0.28], [0.25, 0.31, 0.45]), sh).mul(texture(deckTex, at.mul(0.62)).r.mul(1.55).add(0.2));   // the billows are a picture (art/SOURCES.txt)
     c = c.add(vec3(0.32, 0.4, 0.62).mul(pow(max(dot(view, sun), 0), 7).mul(0.3)));
     // lightning inside the layer lights it from within, in patches
     c = c.add(vec3(0.55, 0.62, 0.9).mul(uFlash.mul(pow(n, 2)).mul(2.2)));
     const far = length(positionWorld.xz);
     const haze = float(1).sub(exp(far.mul(-0.000055)));
-    m.colorNode = mix(c, vec3(0.009, 0.013, 0.028), haze);
+    m.colorNode = mix(c, DARK ? vec3(0.009, 0.013, 0.028) : moonHaze(view), haze);
     m.opacityNode = max(smoothstep(lo, hi, n), haze.mul(0.96)).mul(float(1).sub(smoothstep(42000, 58000, far))).mul(float(1).sub(uUnder)).mul(float(1).sub(uMurk));
     const mesh = new THREE.Mesh(new THREE.CircleGeometry(60000, 64), m);
     mesh.rotation.x = -Math.PI / 2;
@@ -80,11 +90,11 @@ export function makeWorld(scene) {
     const at = drift(positionWorld, SPEED, 0.00022);
     const n = mx_fractal_noise_float(vec3(at, 5.1), 5, 2.1, 0.55, 1).mul(0.5).add(0.5);
     const far = length(positionWorld.xz);
-    let c = mix(vec3(0.004, 0.005, 0.009), vec3(0.06, 0.04, 0.022), pow(n, 1.6).mul(uCity));
+    let c = mix(lit3([0.004, 0.005, 0.009], [0.012, 0.013, 0.02]), lit3([0.06, 0.04, 0.022], [0.15, 0.095, 0.05]), pow(n, 1.6).mul(uCity));
     c = c.add(vec3(0.6, 0.66, 0.95).mul(uFlash.mul(pow(n, 2.5)).mul(2.4)));
     c = c.add(vec3(0.6, 0.25, 0.06).mul(uFlak.mul(n).mul(0.16)));
     const haze = float(1).sub(exp(far.mul(-0.00007)));
-    ceilMat.colorNode = mix(c, vec3(0.022, 0.015, 0.009), haze);
+    ceilMat.colorNode = mix(c, lit3([0.022, 0.015, 0.009], [0.12, 0.074, 0.038]), haze);
     ceilMat.opacityNode = max(smoothstep(0.2, 0.55, n), haze).mul(float(1).sub(smoothstep(42000, 58000, far))).mul(uUnder);
   }
   const ceiling = new THREE.Mesh(new THREE.CircleGeometry(60000, 64), ceilMat);
@@ -135,8 +145,8 @@ export function makeWorld(scene) {
     c = c.add(mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.85, 0.6), exp(max(age, 0).mul(-5))).mul(hit.mul(burst.add(burn))));
     c = c.add(vec3(0.5, 0.13, 0.02).mul(smoothstep(8, 11, uDrop).mul(exp(home.mul(-1.6)))));
     const haze = float(1).sub(exp(length(positionWorld.xz).mul(-0.000048)));
-    c = mix(c.add(vec3(0.25, 0.27, 0.36).mul(uFlash.mul(0.06))), vec3(0.022, 0.015, 0.009), haze);
-    groundMat.colorNode = mix(mix(sea, vec3(0.009, 0.013, 0.028), haze), c, uCity);
+    c = mix(c.add(vec3(0.25, 0.27, 0.36).mul(uFlash.mul(0.06))), lit3([0.022, 0.015, 0.009], [0.12, 0.074, 0.038]), haze);
+    groundMat.colorNode = mix(mix(sea, DARK ? vec3(0.009, 0.013, 0.028) : moonHaze(view), haze), c, uCity);
   }
   const ground = new THREE.Mesh(new THREE.CircleGeometry(65000, 96), groundMat);
   ground.rotation.x = -Math.PI / 2;
@@ -227,7 +237,7 @@ export function makeWorld(scene) {
       ground.position.y = J.ground;
       for (const s of shells) s.visible = J.murk > 0.005;
       scene.fog.density = 0.000001 + 0.0016 * J.murk;
-      scene.fog.color.setRGB(0.016, 0.02, 0.032);
+      scene.fog.color.setRGB(...(DARK ? [0.016, 0.02, 0.032] : [0.04, 0.05, 0.075]));
 
       // lightning is the storm's (js/storm.js); this is how much of it is lighting the sky now
       uFlash.value = flash;

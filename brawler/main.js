@@ -706,7 +706,7 @@ function showShop(id, buyer = 0, msg = '') {
     const r = C.buy(g, p, id, it.id);
     if (r === 'ok') { A.sfx(g.events); A.prop('coin'); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}.`); }
     else if (r === 'known') { p.special = it.move; writeSave(); showShop(id, buyer, `${it.name} is your special now.`); }
-    else { A.sfx([{type: 'locked'}]); showShop(id, buyer, 'Not enough cash.'); }
+    else { A.prop('cash_no'); showShop(id, buyer, 'Not enough cash.'); }
   });
   $('#back').onclick = resume;
 }

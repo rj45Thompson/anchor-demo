@@ -163,7 +163,7 @@ export const GOODS = {
   jacket: {name: 'Lucky jacket', price: 45, stats: {defence: 4}, gear: 'jacket', line: 'It was lucky for the last owner. Mostly.'},
   bandage: {name: 'Bandage', price: 12, heal: 30, line: 'Wrap it. Walk it off.'},
   soup: {name: 'Hot soup', price: 25, heal: 9999, line: 'Mick\'s mother made it. Mick is scared of her.'},
-  chicken: {name: 'Rubber chicken', price: 20, gear: 'chicken', line: 'Squeaks. They always laugh. Always.'},
+  chicken: {name: 'Rubber duck', price: 20, gear: 'chicken', line: 'Squeaks. They always laugh. Always.'},
   foam: {name: 'Giant foam finger', price: 22, gear: 'foam', line: 'Number one. Huge reach, tiny hurt.'},
 };
 export const SHOPS = {
@@ -901,7 +901,8 @@ function fighterStep(g, f, dt) {
   }
   f.x += f.vx * dt; f.z += f.vz * dt;
   const lo = 0.6, hi = A.length - 0.6;
-  f.x = clamp(f.x, f.team ? lo - 2 : lo, f.team ? hi + 2 : hi);
+  const wide = f.team && f.player < 0;   // story enemies walk in from past the street ends; a second player in versus (team 2) has the same fence as the first
+  f.x = clamp(f.x, wide ? lo - 2 : lo, wide ? hi + 2 : hi);
   if (g.lock && f.player >= 0) f.x = clamp(f.x, Math.max(lo, g.lock.lo), Math.min(hi, g.lock.hi));
   f.z = clamp(f.z, 0.15, DEPTH);
 }

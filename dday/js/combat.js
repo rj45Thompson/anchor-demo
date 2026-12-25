@@ -139,6 +139,7 @@ const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite:
 
 const hullMat = new THREE.MeshBasicMaterial({color: 0xeef4ff, side: THREE.BackSide, fog: false});   // opaque: the storm veil is a transparent dome drawn last, and dimmed a transparent outline
 const planeS0 = (e) => { const d = Math.hypot(...e.p); return Math.min(7, Math.max(1, d * (SMALL ? 0.046 : 0.015) / 10.5) * (SMALL ? 1.25 : 1)); };
+const LIT = !location.search.includes('darksky');   // a moonlit sky behind them: they are dark shapes, and the shine that made them findable on black is turned down
 const PLAIN = location.search.includes('plainfighters'), SMALL = matchMedia('(pointer:coarse)').matches || innerHeight < 500;
 export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const planes = new Map();
@@ -163,12 +164,13 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   // and their skins give off a little light of their own, enough to read as aeroplanes up close
   let cut = false;   // a cutscene or kill-cam camera is looking: the cockpit glass shows
   const lit = new Map();
-  const SKIN = PLAIN ? 1.2 : 4.2;   // how much starlight an enemy skin gives back: a fighter on a black sky was a black shape you could not find
+  const SKIN = PLAIN ? 1.2 : LIT ? 0.35 : 4.2;   // how much starlight an enemy skin gives back: a fighter on a black sky was a black shape you could not find
   const skinK = uniform(SKIN), rimK = uniform(PLAIN ? 0.8 : 2.2), aimD = new THREE.Vector3(), camP = new THREE.Vector3(), toE = new THREE.Vector3();
   const litSkin = (mat) => {
     if (!lit.has(mat)) {
       const c = mat.clone();
       if (c.emissive && !c.transparent) {
+        if (LIT) { c.color.multiplyScalar(0.3); c.envMapIntensity = 0.35; }   // moonlight from above made the top of him white against the cloud
         c.emissive.set(0x7f92b8); c.emissiveMap = c.map || null; c.emissiveIntensity = SKIN;
         // moon and starlight on the skin: one shared rim (fresnel) for every fighter, brighter as the reticle nears one, no lights per plane
         const rim = tslColor(0xbcd2ff).mul(pow(tslFloat(1).sub(saturate(dot(normalView, positionViewDirection))), 3)).mul(rimK);
@@ -348,8 +350,8 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         if (g.userData.hull) { const h = g.userData.hull, pxw = Math.max(14, 10.5 * planeS0(e) / Math.hypot(...e.p) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight); // the outline follows the size on screen: under 40 px a thick near-white edge (the plane is a speck and must be found); 40-120 px a thinner pale blue-grey one
           // with more of the plane's own skin showing; over 120 px (and in cutscenes and kill cams) none: the soft rim light on the skin is enough
           const k = Math.min(1, Math.max(0, (pxw - 40) / 30));
-          h.scale.setScalar(Math.min(1.45, 1 + (5.5 - 3.1 * k) / pxw));
-          h.material.color.setRGB(0.93 - 0.35 * k, 0.96 - 0.28 * k, 1 - 0.2 * k);
+          h.scale.setScalar(LIT ? Math.min(1.5, 1 + (6 - 3.6 * k) / pxw) : Math.min(1.45, 1 + (5.5 - 3.1 * k) / pxw));
+          if (LIT) { const n = Math.min(1, Math.max(0, (pxw - 24) / 26)); h.material.color.setRGB(0.62 - 0.52 * n, 0.7 - 0.57 * n, 0.85 - 0.62 * n); } else h.material.color.setRGB(0.93 - 0.35 * k, 0.96 - 0.28 * k, 1 - 0.2 * k);   // lit sky: a dark aeroplane with a thin moonlit edge. High up the sky is still deep blue, and a dark edge there left nothing to see
           h.visible = e.state !== 'down' && !cut && pxw < 120; }
         const hide = !!this.hideGlow;   // tests measure the aircraft with the glow off
         g.userData.flame.visible = e.state !== 'down' && !hide;
@@ -372,7 +374,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         fl.visible = fl.material.opacity > 0.02 && e.state !== 'down' && !hide;
         fl.scale.setScalar(0.05 * (0.55 + 0.45 * flash));   // the canopy flash is a deliberate signal and keeps its size; only the exhaust glow is capped
         g.position.fromArray(e.p);
-        v.fromArray(e.v);
+        v.fromArray(e.nose || e.v);
         if (v.lengthSq() > 1) g.lookAt(p.copy(g.position).sub(v));
         if (e.state === 'down') g.rotateZ(e.fallT * 3.2);
         // the flash sits a little toward the eye, or his own airframe hides it
@@ -404,7 +406,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       // the rim brightens as the reticle nears a fighter (visual only)
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
-      rimK.value += (((PLAIN ? 0.8 : 2.2) + (PLAIN ? 1.1 : 1.6) * near) * (PLAIN ? glintK : Math.max(glintK, 0.75)) - rimK.value) * Math.min(1, dt * 8 + 0.02);
+      rimK.value += (((PLAIN ? 0.8 : LIT ? 0.25 : 2.2) + (PLAIN ? 1.1 : LIT ? 0.3 : 1.6) * near) * (PLAIN ? glintK : Math.max(glintK, 0.75)) - rimK.value) * Math.min(1, dt * 8 + 0.02);
       let n = 0;
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];

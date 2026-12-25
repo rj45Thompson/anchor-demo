@@ -126,6 +126,8 @@ export function makeJam({S, sound, coopOn, flying, gun}) {
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', letGo);
+  addEventListener('pagehide', letGo);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
   addEventListener('mousedown', (e) => { if (e.button === 2 && active) { rmb = true; kind = 'keys'; drag = {x: 0, y: 0}; } });
   addEventListener('mouseup', (e) => { if (e.button === 2) rmb = false; });
   addEventListener('mousemove', (e) => {
@@ -137,7 +139,7 @@ export function makeJam({S, sound, coopOn, flying, gun}) {
   });
   const pedalBtn = $('.clutch');
   pedalBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); pedalBtn.setPointerCapture(e.pointerId); finger = true; kind = 'touch'; });
-  for (const t of ['pointerup', 'pointercancel']) pedalBtn.addEventListener(t, () => { finger = false; });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pedalBtn.addEventListener(t, () => { finger = false; });
   const svg = $('svg');
   svg.addEventListener('pointerdown', (e) => { if (!active) return; e.preventDefault(); svg.setPointerCapture(e.pointerId); touch = {id: e.pointerId, x: e.clientX, y: e.clientY}; kind = 'touch'; });
   svg.addEventListener('pointermove', (e) => {
@@ -145,7 +147,7 @@ export function makeJam({S, sound, coopOn, flying, gun}) {
     const d = dirFrom(e.clientX - touch.x, e.clientY - touch.y, 26);
     if (d) { asked = d; touch.x = e.clientX; touch.y = e.clientY; }
   });
-  for (const t of ['pointerup', 'pointercancel']) svg.addEventListener(t, (e) => { if (touch?.id === e.pointerId) touch = null; });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) svg.addEventListener(t, (e) => { if (touch?.id === e.pointerId) touch = null; });
 
   function pad() {
     const p = [...(navigator.getGamepads?.() || [])].find(Boolean);

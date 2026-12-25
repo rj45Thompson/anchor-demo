@@ -98,7 +98,7 @@ for (let t = 0; t < WAVES[0].t - 0.5; t += 1 / 60) ev.push(...stepBattle(B, 1 / 
 check(WAVES[0].t <= 6 && !B.enemies.length && !ev.length, 'the first bandits come within six seconds, not before their time');
 for (let t = 0; t < 1; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
 check(B.enemies.length === WAVES[0].n && ev[0]?.type === 'wave', 'the first wave arrives with its call');
-check(B.enemies.every((e) => Math.hypot(...e.p) > 1000 && e.p[2] < 0 && e.p[1] > 0), 'it comes from twelve o\'clock high, a long way out');
+check(B.enemies.every((e) => Math.hypot(...e.p) > 600 && e.p[2] < 0 && e.p[1] > 0), 'it comes from twelve o\'clock high, and near enough to shoot at within seconds');
 let fired = false, passed = false;
 for (let t = 0; t < 30; t += 1 / 60) { for (const e of stepBattle(B, 1 / 60)) if (e.type === 'pass') passed = true; fired ||= B.enemies.some((e) => e.firing); }
 check(fired && B.damage > 0, 'they open fire on the way in and the ship takes damage');
@@ -431,4 +431,11 @@ check(B.phase === 'run' && q.ff === 0, 'a ship already burning from flak cannot 
   check(instruments(10, 50, E4.eng).airspeed < instruments(10, 50, newBattle().eng).airspeed, 'a lost engine costs airspeed');
 }
 
+{ // the full sky: lone fighters come to the gun, stop beside us, and go; they never fly through us and never keep the clock from running on
+  const {stepSky, SKY} = await import('./js/rules.js'); const T = newBattle(5); T.wave = 99; T.t = SKY.from; const look = {az: 1.2, el: 0.2}; let close = 1e9, mostN = 0, inArc = true, held = 0, n = 0, start = 1e9;
+  for (let i = 0; i < 60 * 40; i++) { T.t = SKY.from + 1; const e = stepSky(T, 1 / 60, look); if (e) { n++; start = Math.min(start, Math.hypot(...e.p)); const a = Math.atan2(e.p[0], -e.p[2]); inArc &&= Math.abs(a - look.az) < 0.7; } stepBattle(T, 1 / 60);
+    for (const x of T.enemies) { const d = Math.hypot(...x.p); close = Math.min(close, d); if (d < 150) held += 1 / 60; } mostN = Math.max(mostN, T.enemies.filter((x) => x.state === 'run').length); }
+  check(n >= 6 && inArc, `lone fighters keep coming, ahead of the gun the player is on (${n} in 40 s)`); check(start >= 1400, 'they come out of the dark from far off, never out of nothing'); check(close > 45, `and never through our own ship (closest ${close.toFixed(0)} m)`);
+  check(mostN <= SKY.most && held > 20, `at most ${SKY.most} at once, and there is somebody within 150 m most of the time (${held.toFixed(0)} fighter seconds in 40)`);
+  T.lull = 0; T.enemies = T.enemies.filter((x) => x.lone); stepLull(T, 1); check(T.lull === 1, 'a lone fighter does not hold up the clock'); }
 process.exit(bad ? 1 : 0);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {Fn, If, vec2, vec3, vec4, float, uniform, attribute, screenUV, positionLocal, cameraPosition, normalize, mix, smoothstep, pow, max, dot, cross, length, abs, exp, sin, acos, atan, floor, fract, step, mx_fractal_noise_float} from 'three/tsl';
 import {weather, fogDensity, markRange, newLightning, stepLightning, strikeLight} from './weather.js';
+const DARK = new URLSearchParams(location.search).has('darksky');   // the old sky (js/world.js)
 
 const AIR = [0, -9, 71];   // how rain moves past the ship, m/s: falling, and 160 mph of slipstream
 const DROPS = 9000, BOX = [44, 34, 64];
@@ -20,7 +21,7 @@ export function makeStorm(scene, camera) {
     const n = mx_fractal_noise_float(vec3(d.x, d.y.mul(1.9), d.z).mul(2.3).add(vec3(0, uT.mul(0.02), uT.mul(-0.42))), 4, 2.2, 0.55, 1).mul(0.5).add(0.5);
     const toward = max(dot(d, uStrike), 0);
     const lit = vec3(0.5, 0.57, 0.84).mul(uFlash).mul(float(0.07).add(pow(toward, 3).mul(0.55)).add(pow(toward, 24).mul(0.8))).mul(pow(n, 1.5).mul(2.4).add(0.15));
-    veilMat.colorNode = vec3(0.008, 0.011, 0.018).add(vec3(0.02, 0.026, 0.04).mul(n)).add(lit);
+    veilMat.colorNode = vec3(...(DARK ? [0.008, 0.011, 0.018] : [0.026, 0.034, 0.052])).add(vec3(0.02, 0.026, 0.04).mul(DARK ? n : n.mul(1.6))).add(lit);
     veilMat.opacityNode = smoothstep(0.0, 0.85, uVeil).mul(n.mul(0.4).add(0.72)).min(0.99);
   }
   const veil = new THREE.Mesh(new THREE.SphereGeometry(820, 40, 24), veilMat);
@@ -144,7 +145,7 @@ export function makeStorm(scene, camera) {
   scene.add(back);
 
   const L = newLightning();
-  const fogDark = new THREE.Color(0.010, 0.013, 0.022), fogLit = new THREE.Color(0.07, 0.085, 0.14);
+  const fogDark = DARK ? new THREE.Color(0.010, 0.013, 0.022) : new THREE.Color(0.034, 0.044, 0.066), fogLit = new THREE.Color(0.07, 0.085, 0.14);
   let clock = 0, shock = 0, gunner = false;
   const api = {
     flash: 0, range: Infinity, rain: 0, veil: 0, density: 0, lightning: L,

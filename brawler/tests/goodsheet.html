@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#1a120c">
+<script src="../../three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script type="module">
+import {MAKE} from '../goods.js';
+const GL = {}; const USE = new URLSearchParams(location.search).get('glb'); const NAME = {chicken: 'duck'};
+const T = THREE, ids = Object.keys(MAKE), W = +new URLSearchParams(location.search).get('w') || 1200;
+const r = new T.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); r.setPixelRatio(1); document.body.appendChild(r.domElement);
+const cols = 7, cw = Math.floor(W / cols), ch = Math.round(cw * 1.1); r.setSize(cw * cols, ch * 2);
+r.setScissorTest(true);
+function scene(id) {
+  const s = new T.Scene(); s.background = new T.Color(0x2a1a10);
+  s.add(new T.HemisphereLight(0xffe2b0, 0x4a2a1a, 0.9)); const k = new T.DirectionalLight(0xffc27a, 1.7); k.position.set(-3, 3, 4); s.add(k); const rim = new T.DirectionalLight(0xffcfa0, 1.1); rim.position.set(3, 1.5, -2); s.add(rim);
+  const top = new T.Mesh(new T.BoxGeometry(2, 0.06, 1), new T.MeshStandardMaterial({color: 0x6b4a30, roughness: 0.7})); top.position.y = -0.03; s.add(top);
+  const m = GL[id] ? GL[id].clone() : MAKE[id](); if (!GL[id]) m.scale.setScalar(1.35); m.rotation.y = -0.25; s.add(m); return s;
+}
+const cam = new T.PerspectiveCamera(30, cw / ch, 0.1, 20); cam.position.set(0, 1.0, 3.4); cam.lookAt(0, 0.62, 0);
+if (USE) for (const id of Object.keys(MAKE)) { const gl = await new T.GLTFLoader().loadAsync(`../models/shop/${NAME[id] || id}.glb`); const o = gl.scene; const b = new T.Box3().setFromObject(o), h = b.max.y - b.min.y; o.scale.setScalar(1.3 / Math.max(h, b.max.x - b.min.x, b.max.z - b.min.z, 0.3)); const b2 = new T.Box3().setFromObject(o); o.position.y -= b2.min.y; o.position.x -= (b2.min.x + b2.max.x) / 2; const w = new T.Group(); w.add(o); GL[id] = w; }
+ids.forEach((id, i) => { const s = scene(id); r.setViewport(i * cw, ch, cw, ch); r.setScissor(i * cw, ch, cw, ch); r.render(s, cam);
+  const sm = 64; r.setViewport(i * cw, 0, sm, sm); r.setScissor(i * cw, 0, sm, sm); const c2 = cam.clone(); c2.aspect = 1; c2.updateProjectionMatrix(); r.render(s, c2); });
+window.done = true;
+</script>

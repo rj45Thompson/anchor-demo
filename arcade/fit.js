@@ -80,38 +80,56 @@
   var api = window.arcFit = {full: full, size: size, canFull: canFull, ios: ios, installed: installed};
   // where a 44px tab can stand without lying on one of the page's own controls: the first free place from a short list, the top middle first.
   // doc: the page whose controls count; dx, dy: where that page's corner is on this screen; skip: the tab itself
+  // the page changed since the last placement (words, controls, size): the chip's place is only worked out again then
+  var ver = 1; api.dirty = function () { ver++; };
+  addEventListener('resize', api.dirty);
+  try { new MutationObserver(function () { ver++; }).observe(d.documentElement, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden']}); } catch (e) {}
   api.spot = function (doc, dx, dy, skip, bw, pref) {
     bw = bw || 44;
-    var W = innerWidth, H = innerHeight, busy = [], w = doc.defaultView;
-    var els = doc.querySelectorAll('button,a[href],input,select,textarea,summary,[role=button],[onclick],.btn,[class*=btn],[class*=button],[id*=btn]');
+    var W = innerWidth, H = innerHeight, w = doc.defaultView;
+    // cheap first: every rectangle is read once, nothing is written; the costly questions (style, what is on top, text rectangles) are asked only of what lies under a place being tried, and the first free place wins
+    var els = doc.querySelectorAll('button,a[href],input,select,textarea,summary,[role=button],[onclick],.btn,[class*=btn],[class*=button],[id*=btn]'), ctl = [];
     for (var i = 0; i < els.length; i++) {
       var e = els[i], b = e.getBoundingClientRect();
       if (e === skip || e.id === 'fsBack' || e.id === 'fsPrompt' || !b.width || !b.height || (b.width > W * 0.9 && b.height > H * 0.6)) continue;
-      var c = w.getComputedStyle(e);
-      if (c.visibility === 'hidden' || c.display === 'none' || c.pointerEvents === 'none' || +c.opacity === 0) continue;
-      var on = doc.elementFromPoint(Math.min(Math.max(b.left + b.width / 2, 0), w.innerWidth - 1), Math.min(Math.max(b.top + b.height / 2, 0), w.innerHeight - 1));
-      if (on && on !== e && !e.contains(on) && on !== skip) continue;   // under a menu or a card: it cannot be pressed now
-      busy.push([b.left + dx - 6, b.top + dy - 6, b.right + dx + 6, b.bottom + dy + 6]);
+      ctl.push({e: e, b: b, ok: 0});   // ok: 0 not asked yet, 1 blocks, -1 does not
     }
-    // the page's own words count too (a HUD stat, a hint line): a chip never stands on text
-    var tw = doc.createTreeWalker(doc.body || doc.documentElement, 4), tn, seen = 0;
+    var tw = doc.createTreeWalker(doc.body || doc.documentElement, 4), tn, seen = 0, txt = [], okP = new Map(), prc = new Map();
     while ((tn = tw.nextNode()) && seen++ < 4000) {
       if (!tn.nodeValue || !tn.nodeValue.trim()) continue;
-      var pe = tn.parentElement; if (!pe || pe === skip || (pe.closest && pe.closest('#fsBack,#fsTab,#fsPrompt,script,style,noscript'))) continue;
-      var pc = w.getComputedStyle(pe); if (pc.visibility === 'hidden' || pc.display === 'none' || +pc.opacity === 0) continue;
-      var rg = doc.createRange(); rg.selectNodeContents(tn);
-      var rs = rg.getClientRects();
-      for (var q = 0; q < rs.length; q++) { var t = rs[q]; if (t.width < 2 || t.height < 2 || t.right < 0 || t.bottom < 0 || t.left > W || t.top > H) continue; busy.push([t.left + dx - 4, t.top + dy - 4, t.right + dx + 4, t.bottom + dy + 4]); }
+      var pe = tn.parentElement; if (!pe || pe === skip) continue;
+      var pr = prc.get(pe); if (!pr) { pr = pe.getBoundingClientRect(); prc.set(pe, pr); }
+      txt.push({n: tn, p: pe, r: pr});
     }
+    var hit = function (x, y, x2, y2, a, m) { return x < a.right + m && x2 > a.left - m && y < a.bottom + m && y2 > a.top - m; };
+    var blocked = function (x, y) {
+      var x2 = x + bw, y2 = y + 44, k, o, b2, c;
+      for (k = 0; k < ctl.length; k++) {
+        o = ctl[k]; b2 = o.b; if (o.ok < 0 || !hit(x - dx, y - dy, x2 - dx, y2 - dy, b2, 6)) continue;
+        if (!o.ok) {
+          c = w.getComputedStyle(o.e); o.ok = -1;
+          if (!(c.visibility === 'hidden' || c.display === 'none' || c.pointerEvents === 'none' || +c.opacity === 0)) {
+            var on = doc.elementFromPoint(Math.min(Math.max(b2.left + b2.width / 2, 0), w.innerWidth - 1), Math.min(Math.max(b2.top + b2.height / 2, 0), w.innerHeight - 1));
+            if (!(on && on !== o.e && !o.e.contains(on) && on !== skip)) o.ok = 1;   // under a menu or a card: it cannot be pressed now
+          }
+        }
+        if (o.ok > 0) return true;
+      }
+      for (k = 0; k < txt.length; k++) {   // the page's own words count too: a chip never stands on text
+        o = txt[k]; if (o.bad || !hit(x - dx, y - dy, x2 - dx, y2 - dy, o.r, 40)) continue;
+        var ok = okP.get(o.p);
+        if (ok === undefined) { ok = !(o.p.closest && o.p.closest('#fsBack,#fsTab,#fsPrompt,script,style,noscript')); if (ok) { var pc = w.getComputedStyle(o.p); ok = !(pc.visibility === 'hidden' || pc.display === 'none' || +pc.opacity === 0); } okP.set(o.p, ok); }
+        if (!ok) { o.bad = 1; continue; }
+        if (!o.rs) { var rg = doc.createRange(); rg.selectNodeContents(o.n); o.rs = rg.getClientRects(); }
+        for (var q = 0; q < o.rs.length; q++) { var t = o.rs[q]; if (t.width < 2 || t.height < 2 || t.right < 0 || t.bottom < 0 || t.left > W || t.top > H) continue; if (x < t.right + dx + 4 && x2 > t.left + dx - 4 && y < t.bottom + dy + 4 && y2 > t.top + dy - 4) return true; }
+      }
+      return false;
+    };
     var cs = getComputedStyle(document.documentElement), top = parseFloat(cs.getPropertyValue('--fs-sat')) || 0;
     var at = [[W / 2 - bw / 2, top], [W * 0.3 - bw / 2, top], [W * 0.7 - bw / 2, top], [0, H * 0.3], [W - bw, H * 0.3], [0, H * 0.45], [W - bw, H * 0.45], [0, top], [W - bw, top], [0, H * 0.18], [W - bw, H * 0.18]];
     for (var gy = 0; gy < H - 44; gy += 46) { at.push([0, gy], [W - bw, gy]); } for (var gx = 0; gx < W - bw; gx += 46) at.push([gx, top], [gx, H - 44]);
     if (pref) at.unshift(pref);
-    for (var k = 0; k < at.length; k++) {
-      var x = at[k][0], y = at[k][1], free = true;
-      for (var j = 0; j < busy.length && free; j++) { var r = busy[j]; if (x < r[2] && x + bw > r[0] && y < r[3] && y + 44 > r[1]) free = false; }
-      if (free) return [Math.round(x), Math.round(y)];
-    }
+    for (var kk = 0; kk < at.length; kk++) if (!blocked(at[kk][0], at[kk][1])) return [Math.round(at[kk][0]), Math.round(at[kk][1])];
     return [0, Math.round(H * 0.3)];
   };
   (d.head || de).appendChild((function () { var s = d.createElement('style'); s.textContent = ':root{--fs-sat:env(safe-area-inset-top)}'; return s; })());
@@ -193,9 +211,9 @@
     if (!touchy || (me && me.dataset.page !== undefined)) return;
     var t = d.createElement('div'), n = 0; t.id = 'fsTab'; t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Show the back button');
     t.setAttribute('style', 'display:none;position:fixed;z-index:2147483000;left:0;top:0;width:44px;height:44px;background:url("' + new URL('ui/tab.svg', mySrc).href + '") center/28px no-repeat;opacity:.5;touch-action:manipulation;-webkit-tap-highlight-color:transparent');
-    var put = function () { if (t.style.display === 'none') return; var p = api.spot(d, 0, 0, t); t.style.left = p[0] + 'px'; t.style.top = p[1] + 'px'; };
+    var seenV = 0, put = function (force) { if (t.style.display === 'none' || (!force && seenV === ver)) return; seenV = ver; var p = api.spot(d, 0, 0, t); t.style.left = p[0] + 'px'; t.style.top = p[1] + 'px'; };
     setInterval(put, 700);
-    var show = function () { t.style.display = 'none'; b.style.display = ''; clearTimeout(n); n = setTimeout(function () { if (getComputedStyle(b).display === 'none') return; b.style.display = 'none'; t.style.display = 'block'; put(); }, 3500); };
+    var show = function () { t.style.display = 'none'; b.style.display = ''; clearTimeout(n); n = setTimeout(function () { if (getComputedStyle(b).display === 'none') return; b.style.display = 'none'; t.style.display = 'block'; put(true); }, 3500); };
     ['pointerup', 'touchend'].forEach(function (k) { addEventListener(k, function (e) { if (e.target === t) { e.preventDefault(); setTimeout(show, 60); } }, {capture: true, passive: false}); });   // on the window, first: games stop these events
     d.body.appendChild(t); show();
   }
@@ -211,8 +229,9 @@
     });
     d.body.appendChild(b); tuck(b);
     // the chip stands in the top-left corner unless a game's own words are there (a stat, a hint line): then the first free place from api.spot
-    var settle = function () {
-      if (!b.isConnected || b.style.display === 'none' || d.hidden) return;
+    var seenV = 0, settle = function () {
+      if (!b.isConnected || b.style.display === 'none' || d.hidden || seenV === ver) return;
+      seenV = ver;
       b.style.left = ''; b.style.top = '';
       var r = b.getBoundingClientRect(), p = api.spot(d, 0, 0, b, r.width, [r.left, r.top]);
       if (Math.abs(p[0] - r.left) > 1 || Math.abs(p[1] - r.top) > 1) { b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; }

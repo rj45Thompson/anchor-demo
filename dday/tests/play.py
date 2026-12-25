@@ -17,7 +17,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{server.server_address[1]}/dday/'
-URL = BASE + '?noclip&nocine'
+URL = BASE + '?noclip&nocine&nosky'
 bad = []
 OURS_SAFE = '__dday.battle.phase === "run" && !__dday.battle.shame && __dday.battle.squad.ships.every(s => s.by !== "you")'
 # keep a mount's sight on one of our own aircraft (window.__on), with cool guns, and pull the trigger while window.__shoot is set
@@ -64,7 +64,7 @@ def jam(page):
     check(True, "and the gunner swears it is jammed (one of several lines)")
     try: page.wait_for_function('__dday.voice.stats.played.includes("jam")', timeout=20000)
     except Exception: pass
-    check(page.evaluate('__dday.voice.stats.played.includes("jam")'), 'with a crewman from the 1944 film shouting on the headset under it')
+    check(page.evaluate('__dday.voice.stats.played.includes("jam")'), 'with a crewman from the 1944 film shouting on the headset under it ' + page.evaluate('JSON.stringify({audio: __dday.voice.state, loaded: __dday.voice.loaded(), of: __dday.voice.clips.length, dropped: __dday.voice.stats.dropped, played: __dday.voice.stats.played.slice(-4), fps: Math.round(__dday.S.fps)})'))
     page.wait_for_function('(v => v.readyState >= 2 && !v.paused && v.currentTime > 1)(document.querySelector("#jam video"))', timeout=15000)
     check(True, 'with the film of a gunner on the malfunction range running')
     page.screenshot(path=str(OUT / '04b-jammed.png'))
@@ -183,14 +183,19 @@ def feel(page):
     a2 = page.screenshot()
     page.evaluate("""() => { const c = __dday.camera; window.__puff = c.position.clone().set(0, 0, -110).applyMatrix4(c.matrixWorld); __dday.combat.puff(__puff.toArray(), 22, 4); window.__puffT = __dday.S.t; }""")
     page.wait_for_timeout(1500)
+    # the puff drifts back at 42 m/s and a busy computer takes its time over a picture: look all along the way it went between just before and just after
+    where = '(() => { const q = __puff.clone(); q.z += 42 * (__dday.S.t - __puffT); q.project(__dday.camera); return [(q.x + 1) * 640, (1 - q.y) * 360]; })()'
+    p0 = page.evaluate(where)
     b = page.screenshot(path=str(OUT / '07c-smoke-puff.png'))
-    at = page.evaluate('(() => { const q = __puff.clone(); q.z += 42 * (__dday.S.t - __puffT); q.project(__dday.camera); return [(q.x + 1) * 640, (1 - q.y) * 360]; })()')
-    x, y = min(1200, max(80, int(at[0]))), min(640, max(80, int(at[1])))
-    box = (x - 70, y - 70, x + 70, y + 70)
+    p1 = page.evaluate(where)
     from PIL import Image, ImageStat
-    lum = lambda k: ImageStat.Stat(Image.open(io.BytesIO(k)).convert('L').crop(box)).mean[0]
-    still, puffed = abs(lum(a2) - lum(a)), abs(lum(b) - lum(a2))
-    check(puffed > still + 2, f'a baked smoke puff is drawn by WebGPU ({puffed:.1f} against {still:.1f} for an empty sky)')
+    lum = lambda k, box: ImageStat.Stat(Image.open(io.BytesIO(k)).convert('L').crop(box)).mean[0]
+    spots = []
+    for f in (0, .25, .5, .75, 1):
+        x, y = (min(hi, max(80, int(p0[n] + (p1[n] - p0[n]) * f))) for n, hi in ((0, 1200), (1, 640)))
+        box = (x - 70, y - 70, x + 70, y + 70); spots.append((abs(lum(b, box) - lum(a2, box)), abs(lum(a2, box) - lum(a, box)), x, y))
+    puffed, still, x, y = max(spots, key=lambda q: q[0] - q[1])
+    check(puffed > still + 2, f'a baked smoke puff is drawn by WebGPU ({puffed:.1f} against {still:.1f} for an empty sky, at {x},{y}; it went from {p0} to {p1})')
     page.evaluate('__dday.combat.clear()')
     page.evaluate("""() => { const c = __dday.camera, q = c.position.clone().set(90, 40, -1500).applyMatrix4(c.matrixWorld);
       __dday.combat.forceGlint = 0;
@@ -223,10 +228,10 @@ with sync_playwright() as p:
     check(ag.locator('#age').is_visible() and '18 or over' in ag.inner_text('#age'), 'a first visit is asked whether you are 18 or over')
     check(ag.evaluate('!window.__dday && !performance.getEntriesByType("resource").some(e => e.name.includes("main.js"))'), 'and nothing of the game loads before the answer')
     ag.click('#ageYes')
-    ag.wait_for_function('window.__dday', timeout=180000)
+    ag.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     check(not ag.locator('#age').is_visible(), 'I AM 18 OR OVER loads the game')
     ag.reload()
-    ag.wait_for_function('window.__dday', timeout=180000)
+    ag.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     check(not ag.locator('#age').is_visible(), 'and the answer is remembered')
     ctx.close()
     ctx = b.new_context(viewport={'width': 915, 'height': 412}, is_mobile=True, has_touch=True)
@@ -237,7 +242,7 @@ with sync_playwright() as p:
     check(ag.locator('#age').is_visible() and not ag.locator('#pcOnly').is_visible(), 'on a phone the age gate comes before the PC ONLY card')
     ag.tap('#ageYes')
     ag.wait_for_timeout(600)
-    ag.wait_for_function('window.__dday', timeout=180000)
+    ag.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     check(not ag.locator('#pcOnly').is_visible(), 'and a phone then goes straight in, no PC ONLY card')
     ctx.close()
     ctx = b.new_context(viewport={'width': 1280, 'height': 720})
@@ -269,7 +274,7 @@ with sync_playwright() as p:
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.goto(URL)
     try:
-        page.wait_for_function('window.__dday', timeout=180000)
+        page.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     except Exception:
         page.screenshot(path=str(OUT / 'boot-failed.png'))
         print('\n'.join(errors))
@@ -281,7 +286,7 @@ with sync_playwright() as p:
     page.click('#volume')
     check(page.inner_text('#volume').lower() == 'volume: loud', 'the volume plate steps normal to loud')
     page.reload()
-    page.wait_for_function('window.__dday', timeout=180000)
+    page.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     page.wait_for_timeout(800)
     check(page.evaluate('__dday.sound.volume') == 'loud', 'the volume is remembered')
     page.click('#volume')
@@ -620,8 +625,8 @@ with sync_playwright() as p:
     sp = b.new_page(viewport={'width': 1280, 'height': 720})
     serr = []
     sp.on('pageerror', lambda e: serr.append(str(e)))
-    sp.goto(BASE + '?noclip')
-    sp.wait_for_function('window.__dday', timeout=180000)
+    sp.goto(BASE + '?noclip&nosky')
+    sp.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     sp.wait_for_timeout(2000)
     sp.click('#go')
     sp.wait_for_function('__dday.cine.name === "intro" && __dday.cine.t > 2.5', timeout=30000)
@@ -681,7 +686,7 @@ with sync_playwright() as p:
     seen = fp.wait_for_function('(v => v && v.currentTime > 1.6 && [v.muted, v.loop, v.paused].join())(document.querySelector("#smoke video"))', timeout=120000).json_value()
     fp.screenshot(path=str(OUT / '00-loading-smoke.png'), timeout=120000)
     check(seen == 'true,true,false', 'loading: a muted looping film of an airman smoking plays while the game loads')
-    fp.wait_for_function('window.__dday', timeout=180000)
+    fp.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     fp.wait_for_function('!document.querySelector("#smoke")', timeout=15000)
     check(fp.locator('#go').is_visible(), 'loading: the title takes over once the game is ready and the film has played')
     held = []
@@ -696,7 +701,7 @@ with sync_playwright() as p:
     fp.wait_for_function('!!window.__dday', timeout=60000)
     check(fp.evaluate('!document.querySelector("#smoke") || !document.querySelector("#smoke .btn").hidden'), 'loading: CONTINUE shows once the game is ready')
     fp.unroute('**/js/main.js')
-    fp.wait_for_function('window.__dday', timeout=180000)
+    fp.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     fp.wait_for_timeout(1500)
     fp.click('#go')
     fp.wait_for_function('document.querySelector("#reel video").currentTime > 1.2', timeout=15000)
@@ -749,7 +754,7 @@ with sync_playwright() as p:
       window.__join = (i) => { p.pads.get(i).connected = true; o.onJoin(); };
       window.__pads = p.pads; return p; } };''')
     cp.goto(URL)
-    cp.wait_for_function('window.__dday', timeout=180000)
+    cp.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
     cp.click('#two')
     cp.wait_for_function('window.__pads')
     cp.wait_for_timeout(500)
@@ -823,7 +828,7 @@ with sync_playwright() as p:
     for w, h in [(1280, 1024), (1920, 1080), (1024, 640)]:
         wp = b.new_page(viewport={'width': w, 'height': h})
         wp.goto(URL)
-        wp.wait_for_function('window.__dday', timeout=180000)
+        wp.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
         wp.click('#go')
         wp.wait_for_timeout(3500)
         wp.evaluate('__dday.battle.damage = 80')
@@ -840,7 +845,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=True, has_touch=True)
         m = ctx.new_page()
         m.goto(URL)
-        m.wait_for_function('window.__dday', timeout=180000)
+        m.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
         m.wait_for_timeout(1500)
         m.screenshot(path=str(OUT / f'06-{name}.png'))
         check(not m.locator('#pcOnly').is_visible(), f'{name}: a phone goes straight in, no PC ONLY card')

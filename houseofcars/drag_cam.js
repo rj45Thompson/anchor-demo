@@ -103,7 +103,7 @@ export function framing(dir, car, ctx) {
     }
     if (other && w > 0) {                                  // 12-22 two cars on a landscape screen (it used to look straight down the centre line, past both:
       const sg = Math.sign(ctx.laneY) || 1;                // the visitor's car stood outside the frame): low, behind and a little outside its lane,
-      const e1 = [c[0] - L / 2 - 1100 + 250 * ease(t / 4), ctx.laneY + sg * 250, 105], l1 = [c[0] + 800, ctx.laneY * 0.15, 70];   // its three-quarter rear
+      const e1 = [c[0] - L / 2 - 820 + 200 * ease(t / 4), ctx.laneY - sg * 200, 88], l1 = [c[0] + 700, ctx.laneY * 0.1, 48];   // 12-24 lower and closer: both cars were small in the upper half and a third of the picture was wall   // its three-quarter rear
       eye = eye.map((v, i) => lerp(v, e1[i], w)); look = look.map((v, i) => lerp(v, l1[i], w));   // on the left, the other car beside it, far side of the strip
     }
   } else if (id === 'launch' && upright) {              // upright (11-07, the lightweight loop: a car side-on overflowed the narrow
@@ -180,7 +180,7 @@ export const RACE = {
   clear_m: 40,         // past it only the visitor's ("well clear"). The 20 m between is the ramp: the gap there changes at up to
                        // 9.9 m/s, so the ramp takes 2 s at its quickest. A 10 m ramp put the lens at 7.7 % a frame against the
                        // test's 8 % limit; a 5 m one at 14.6 % and the aim at 6.3 deg a frame (pops)
-  rise: 0.25,          // where the visitor's car sits up a landscape frame while both are held (0.36 alone): the other car, further
+  rise: 0.04,          // where the visitor's car sits up a landscape frame while both are held (0.36 alone): the other car, further
                        // off, sits above it; at 0.36 (0.28 until 12-14) it went out of the top of a 19.5:9 frame (side and roll). Still above the
                        // dials: the test holds the car's centre at 0.2 or higher
   stage_back_cm: 400,  // the staging camera pulled back, onto the centre line, behind both cars: 1.5 m back left both partly out
