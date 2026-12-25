@@ -77,19 +77,23 @@ const COMPACT = () => matchMedia('(max-width: 639px), (max-height: 559px)').matc
  *  phase's goal and how to do it; it fades out when that round ends and does not come back. It is its own element (not the overlay's
  *  rebuilt HTML) so it can fade, and its screen rect is one of the camera's cover rects (main.js), so the camera frames round it. */
 /** UC-PL15: the first round's pointer: a bobbing gold arrow with a few words, over the thing to look at (null hides it). */
+/** A small raider (a helmeted grunt), drawn here: the picture beside the because-line. */
+const RAIDER_ICON = '<svg class="craider" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 11a7 7 0 0 1 14 0z" fill="#c8402f"/><rect x="2.5" y="10" width="15" height="2.4" rx="1" fill="#7a2218"/><circle cx="10" cy="14.4" r="4.4" fill="#e8b98a"/><circle cx="8.2" cy="14.2" r="1" fill="#222"/><circle cx="11.8" cy="14.2" r="1" fill="#222"/><path d="M7.4 16.6q2.6 1.5 5.2 0" stroke="#222" stroke-width="1" fill="none"/></svg>';
+
 export class CoachArrow {
   constructor(parent) {
     const el = document.createElement('div');
     el.className = 'coach'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<span class="csay"></span><span class="carrow">▼</span>';
+    el.innerHTML = '<span class="csay"><span class="cmain"></span><span class="cwhy" hidden>' + RAIDER_ICON + '<span class="cwhytext"></span></span></span><span class="carrow">▼</span>';
     parent.appendChild(el);
-    this.el = el; this.say = el.firstChild; this.arrow = el.lastChild; this.text = ''; this.below = false;
+    this.el = el; this.say = el.firstChild.firstChild; this.whyEl = el.firstChild.lastChild; this.whyText = this.whyEl.lastChild; this.arrow = el.lastChild; this.text = ''; this.why = ''; this.below = false;
   }
   /** target: { x, y, say } in CSS px of the page, or null. */
   set(target) {
     const el = this.el;
     if (!target) { el.hidden = true; return; }
     if (target.say !== this.text) { this.text = target.say; this.say.textContent = target.say; }
+    const why = target.why || ''; if (why !== this.why) { this.why = why; this.whyText.textContent = why; this.whyEl.hidden = !why; }
     el.hidden = false;
     const W = window.innerWidth, H = window.innerHeight, half = Math.max(80, el.offsetWidth / 2 + 6), x = Math.min(W - half, Math.max(half, target.x)), y = Math.min(H - 60, Math.max(target.above ? 90 : 20, target.y));
     // under the top banners the arrow stands BELOW the target and points up, so its words never cover "CHOOSE YOUR HOME CASTLE"
@@ -102,7 +106,7 @@ export class CoachArrow {
     if (this.cls) { this.cls = null; el.className = 'coach'; this.below = null; }
     const below = target.above === undefined ? y < 260 : !target.above;
     if (below !== this.below) { this.below = below; el.classList.toggle('below', below); this.arrow.textContent = below ? '\u25B2' : '\u25BC'; }
-    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(below ? y + 62 : y) + 'px';
+    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(below ? (target.bottom !== undefined ? target.bottom : y + 62) : y) + 'px';
     el.hidden = false;
   }
 }

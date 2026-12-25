@@ -24,6 +24,7 @@ import { uniform, pass, mrt, output, emissive, normalView, vec3, vec4, float, uv
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import BloomNode from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { loopToast } from './framing.js';
 import { Phase, Occupant, Terrain, EnclosureRules, wallHoles, LifeLost, RingBuilt, WallBroken, CannonDestroyed, ShipSunk, BombExploded, Screen, LoopClosed, ShipSpawned, ShipKind } from '../core/index.js';
 import { GAME_TITLE } from '../app/title.js';
 import { Board, BoardLook } from './board.js';
@@ -608,8 +609,10 @@ class Renderer {
         if (e instanceof ShipSpawned && e.kind === ShipKind.Boss) this.toast = { text: 'A boss ship approaches!', until: this.clock + TOAST_SECONDS + 0.8, from: this.clock, loop: false, big: true };   // low, off the boss it is framing
       for (const e of view.events) {                                        // UC-P2: a closing brick says so (with the board's sweep and the fanfare)
         if (!(e instanceof LoopClosed)) continue;
+        const kind = loopToast(e.castleId, m.player(e.slot) && m.player(e.slot).claimedCastle, !!(view.controllers[0] && view.controllers[0].isBot(e.slot)));   // only a person's own rings speak; the same ring the HOLES chip counts
+        if (kind === null) continue;
         const two = this.toast && this.toast.loop && this.clock - this.toast.from < 0.5;   // two castles in one ring: one toast
-        this.toast = { text: two ? 'Castles secured!' : 'Castle secured!', until: this.clock + TOAST_SECONDS, from: this.clock, loop: true };
+        this.toast = { text: kind === 'second' ? 'Second castle secured!' : two ? 'Castles secured!' : 'Castle secured!', until: this.clock + TOAST_SECONDS, from: this.clock, loop: true };
         this.toastLog.push({ text: this.toast.text, castleId: e.castleId, slot: e.slot, at: performance.now() });
       }
       for (const e of view.events) {                                        // a gentle shake on the big hits (AUTHORED strengths)

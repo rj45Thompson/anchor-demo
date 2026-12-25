@@ -862,6 +862,8 @@ class Game {
    *  gap; a lost round points at where the wall was open. Looked at five times a second. */
   openWallHint(seconds, inPlay) {
     const m = this.model, slot = this.mouseSlot, breach = this.renderer.breach;
+    if (m.phase === core.Phase.Repair && this._rp !== core.Phase.Repair) this._repairs = (this._repairs || 0) + 1;   // which REPAIR this is (the because-line is said in the first two)
+    this._rp = m.phase;
     if (breach && (m.phase === core.Phase.Score || m.phase === core.Phase.Decide)) {
       const mine = breach.filter((c) => c.slot === slot), c = (mine.length ? mine : breach)[0];
       if (c) { const p = this.renderer.screenOfCell(c.x, c.y); this.coach.set({ x: p.x, y: p.y - 18, say: 'Your wall was open here' }); return; }
@@ -874,10 +876,17 @@ class Game {
     }
     if (!this.wallLook.open) return;
     this.hint.set(null, false, true, () => '');   /* the strip stays away while a hole is open: the plate at the hole says it */
-    const g = this.wallLook.gap, p = this.renderer.screenOfCell(g.x, g.y), pe = this.renderer.screenOfCell(g.x + 1, g.y), ps = this.renderer.screenOfCell(g.x, g.y + 1), halfW = Math.abs(pe.x - p.x) / 2, halfH = Math.abs(ps.y - p.y) / 2;
-    // the plate goes on the side of the arrow AWAY from the castle (and so away from the player's own panel and piece)
-    const home = m.grid.castles.find((k) => k.id === m.player(slot).claimedCastle), hc = home ? this.renderer.screenOfCell(home.cells[0].x, home.cells[0].y) : null;
-    this.coach.set({ x: p.x, y: p.y - halfH - 2, say: g.closes ? 'Close it here' : 'Build here', above: hc ? hc.y >= p.y : undefined, side: p.y < 250, halfW, cy: p.y });
+    this.coach.set(this.gapPlate(this.wallLook.gap, m.grid.castles.find((k) => k.id === m.player(slot).claimedCastle)));
+  }
+
+  /** The plate at a gap: on the side with room (away from the castle when both have it), its arrow touching the glowing square's own edge; the because-line in the first two REPAIRs. */
+  gapPlate(g, home) {
+    const p = this.renderer.screenOfCell(g.x, g.y), pe = this.renderer.screenOfCell(g.x + 1, g.y), ps = this.renderer.screenOfCell(g.x, g.y + 1), halfW = Math.abs(pe.x - p.x) / 2, halfH = Math.abs(ps.y - p.y) / 2;
+    const hc = home ? this.renderer.screenOfCell(home.cells[0].x, home.cells[0].y) : null;
+    // the plate stands on the side with room (away from the castle when both have it) and its arrow touches the glowing square's own edge: the top edge from above, the bottom edge from below
+    const fr = this.renderer.rig.free, PLATE = 70, top = p.y - halfH - 2, bottom = p.y + halfH + 2, roomAbove = top - PLATE >= (fr ? fr.y0 : 0), roomBelow = bottom + PLATE <= (fr ? fr.y1 : innerHeight);
+    const wantAbove = hc ? hc.y >= p.y : undefined, above = wantAbove === undefined ? roomAbove : wantAbove ? (roomAbove || !roomBelow) : (!roomBelow && roomAbove);
+    return ({ x: p.x, y: top, bottom, say: g.closes ? 'Close it here' : 'Build here', why: (this._repairs || 0) <= 2 ? 'Close the wall, or raiders get in!' : '', above, side: !roomAbove && !roomBelow, halfW, cy: p.y });
   }
 
   /** The test of the hint strip: while it is shown its first line must be one of the present phase's own lines (window.__hintBad counts every frame it is not). */
@@ -951,7 +960,7 @@ class Game {
       case 'piece': case 'ring': {                                   // UC-PL15 step 4: the arrow stands on the gap in the ring (the castle when none is found)
         if (!home) return null;
         const gap = core.holeSpot(grid, home) || core.findWallGap(grid, home);
-        return gap ? at(gap, gap.closes ? 'Close it here' : 'Build here') : at(mid(home.cells), 'Close the ring with pieces');
+        return gap ? this.gapPlate(gap, home) : at(mid(home.cells), 'Close the ring with pieces');
       }
       default: return null;
     }

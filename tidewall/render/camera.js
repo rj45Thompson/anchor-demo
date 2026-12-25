@@ -28,7 +28,7 @@ const SWING_SECONDS = 1.1;                                      // AUTHORED: the
 const FIT_MARGIN = 0.04;                                        // AUTHORED: fraction of the free rect kept clear inside its edges
 // AUTHORED framing (squares): a target box is padded by PAD, at least MIN_ACROSS across the free rect, never past the board;
 // LOOK_AHEAD seconds of the hero's motion lead the frame (at most LOOK_MAX squares)
-const PAD = 1.5, MIN_ACROSS = 15, LOOK_AHEAD = 0.5, LOOK_MAX = 3;
+const PAD = 1.5, MIN_ACROSS = 15, REPAIR_PAD = 3, REPAIR_MIN_ACROSS = 9, LOOK_AHEAD = 0.5, LOOK_MAX = 3;
 const CLAIM_NEAR = 18, CLAIM_CASTLES = 2;                       // AUTHORED: free castles near a hero framed in CLAIM
 // AUTHORED (round 5, REPAIRFAR): in REPAIR home is the player's territory, castles and their own walls within HOME_WALLS squares
 // of those castles (a broken ring encloses nothing, so territory alone framed the castle and cut the ring it is mending), and the
@@ -106,7 +106,7 @@ export class CameraDirector {
     }
     const near = (p, list, d) => list.some((q) => Math.max(Math.abs(p.x - q.x), Math.abs(p.z - q.z)) <= d);
     const claimed = new Set(); for (let s = 0; s < match.playerCount; s++) if (match.player(s).claimedCastle) claimed.add(match.player(s).claimedCastle);
-    const away = [];
+    const away = []; let repairFrame = false;
     for (const s of humans) {
       const own = area.get(s), pointer = hints.pointerSlot === s, hero = units.heroes[s];
       // the hero, led by its motion (not the pointer player's: its hero follows a still pointer, so the camera would chase it)
@@ -189,7 +189,8 @@ export class CameraDirector {
           // a ring with a gap (and not a carpet of them): the frame is the castle and the gap, close, so the hole reads at a glance; the walls
           // and the far side of the ring stay out of it
           const hc = g.castles.find((c) => c.id === match.player(s).claimedCastle), hh = hc ? wallHoles(g, hc) : null;
-          if (hh && hh.cut.length > 0 && hh.cut.length <= 8) {
+          if (hh && hh.cut.length > 0) {
+            repairFrame = true;   // the ring and three squares of margin fill the width (REPAIR_PAD / REPAIR_MIN_ACROSS in CameraRig.update)
             // castle + its ring (the walls, not the whole territory) + the gap: the ring fills the picture; the piece joins while it is near
             const ring = home.slice(own.length);
             pts.push(...ring, ...hh.cut.map((c) => ({ x: c.x + 0.5, z: c.y + 0.5 })), ...hc.cells.map((c) => ({ x: c.x + 0.5, z: c.y + 0.5 })));
@@ -218,7 +219,7 @@ export class CameraDirector {
       const at = { x: solo.at.x, z: solo.at.z }, close = [];
       for (const dx of [-SOLO_R, SOLO_R]) for (const dz of [-SOLO_R, SOLO_R]) close.push({ x: at.x + dx, z: at.z + dz });
       for (const p of pts) if (Math.hypot(p.x - at.x, p.z - at.z) <= SOLO_R * 1.5) close.push(p);
-      return { points: close, dropped: pts.length, land: board.landBounds(), away };
+      return { points: close, dropped: pts.length, land: board.landBounds(), away, repair: false };
     }
     // an event near a focus area holds the camera's attention for a moment (it only widens the frame)
     const all = [...area.values()].flat();
@@ -239,7 +240,7 @@ export class CameraDirector {
     const L = board.landBounds();
     const inside = (p) => p.x >= -1 && p.x <= g.width + 1 && p.z >= -1 && p.z <= g.height + 1;
     const framed = pts.filter(inside);
-    return { points: framed, extra: extra.filter(inside), dropped: pts.length - framed.length, land: L, away };
+    return { points: framed, extra: extra.filter(inside), dropped: pts.length - framed.length, land: L, away, repair: repairFrame };
   }
 }
 
@@ -349,27 +350,28 @@ export class CameraRig {
       const boxOf = (list) => {
         let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
         for (const p of list) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
-        return { x0: x0 - PAD, y0: z0 - PAD, x1: x1 + PAD, y1: z1 + PAD };
+        const pd = aim.repair ? REPAIR_PAD : PAD;
+        return { x0: x0 - pd, y0: z0 - pd, x1: x1 + pd, y1: z1 + pd };
       };
       box = boxOf(aim.points);
       state = 'action';
       if (aim.extra && aim.extra.length) {                          // UC-PL3 steps 2 and 4
         const wide = boxOf([...aim.points, ...aim.extra]);
-        const dMin = MIN_ACROSS * H / (freeW * 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+        const dMin = (aim.repair ? REPAIR_MIN_ACROSS : MIN_ACROSS) * H / (freeW * 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
         const away = (b) => Math.max(dMin, this.fit(b, P[0], 1.6, ndc, turn).d);
         this.second = keepsSecond(away(box), away(wide), this.second);
         if (this.second) box = wide;
       } else this.second = false;
     }
     const q = (v) => Math.round(v * 4) / 4;                         // a quarter square: the solve is redone only when the box moves
-    const key =[box.x0, box.y0, box.x1, box.y1].map(q).join(',') + '|' + Object.values(ndc).map((v) => v.toFixed(3)).join(',') + '|' + this.camera.aspect.toFixed(4) + '|' + turn + '|' + P.join(',');
+    const key =[box.x0, box.y0, box.x1, box.y1].map(q).join(',') + '|' + Object.values(ndc).map((v) => v.toFixed(3)).join(',') + '|' + this.camera.aspect.toFixed(4) + '|' + turn + '|' + P.join(',') + '|' + (aim && aim.repair ? 'r' : '');
     if (key !== this.key) {
       this.key = key;
       // the box fitted at both angles; then never closer than MIN_ACROSS squares across the free rect at the target (a small
       // target set still shows the ground round it). need: the distance the targets alone ask for (the report's yardstick)
       this.want = [this.fit(box, P[0], 1.6, ndc, turn), this.fit(box, P[1], 1.6, ndc, turn)];
       this.need = this.want.map((w) => w.d);
-      if (state === 'action') { const dMin = MIN_ACROSS * H / (freeW * 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))); for (const w of this.want) w.d = Math.max(w.d, dMin); }
+      if (state === 'action') { const dMin = (aim && aim.repair ? REPAIR_MIN_ACROSS : MIN_ACROSS) * H / (freeW * 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))); for (const w of this.want) w.d = Math.max(w.d, dMin); }
       this.menuPose = this.fit(whole, MENU_PITCH, 1.6, { x0: -0.92, x1: 0.92, y0: -0.8, y1: 0.8 }, 0, MENU_FOV);
     }
     const want = { t: this.want[0].t.clone().lerp(this.want[1].t, s), d: this.want[0].d + (this.want[1].d - this.want[0].d) * s };
