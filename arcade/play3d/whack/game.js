@@ -22,7 +22,7 @@ const stars = [], sc = document.createElement('canvas'); sc.width = sc.height = 
 const starMat = new T.SpriteMaterial({map: new T.CanvasTexture(sc), depthTest: false});
 let state = 'idle', time = 40, score = 0, combo = 0, next = 0, shake = 0;
 const $ = (s) => document.querySelector(s);
-const go = button('#go', () => { if (state === 'play') return; state = 'play'; time = 40; score = 0; combo = 0; next = 0.4; $('#score').textContent = '0'; go.hidden = true; say('BONK THEM!', 1200); jingle(); }, 'Space');
+const go = button('#go', () => { if (state === 'play') return; state = 'play'; document.body.classList.add('live'); time = 40; score = 0; combo = 0; next = 0.4; $('#score').textContent = '0'; go.hidden = true; say('BONK THEM!', 1200); jingle(); }, 'Space');
 function bonk(h) {
   if (state !== 'play') return;
   if (h && h.up && h.k > 0.25 && !h.hit) {

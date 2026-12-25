@@ -18,7 +18,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030f;color:#fff;fon
 .small.down{border-image-source:url(../ui/plate-down.svg)}
 #loading{position:fixed;z-index:9;inset:0;display:grid;place-content:center;gap:12px;background:#05030f;text-align:center;font-weight:800;letter-spacing:.2em;font-size:14px}
 #loading u{display:block;width:200px;height:6px;background:#1d1438}#loadbar{display:block;height:6px;width:0;background:#22e4ff;transition:width .3s}
-body:not(.ready) .plate,body:not(.ready) #stick,body:not(.ready) .big,body:not(.ready) .small{visibility:hidden}
+body.live #fsPrompt{display:none!important}
+#flick{position:fixed;z-index:3;transform:translate(-50%,-100%);padding-bottom:12px;pointer-events:none}#flick span{display:block;font-weight:900;font-size:24px;letter-spacing:.06em;white-space:nowrap;color:#fff;-webkit-text-stroke:6px #1a0b33;paint-order:stroke fill}
+#flick i{position:absolute;left:calc(50% + 34px);top:100%;width:44px;height:55px;background:url(../ui/finger.svg) center/contain no-repeat;animation:flickup 1.5s ease-in-out infinite}#flick.under{transform:translate(-50%,0);padding:14px 0 0}#flick.under i{top:-54px}@keyframes flickup{0%{transform:translateY(46px);opacity:0}20%{transform:translateY(46px);opacity:1}70%{transform:translateY(-8px);opacity:1}90%,to{transform:translateY(-14px);opacity:0}}
+body:not(.ready) #flick,body:not(.ready) .plate,body:not(.ready) #stick,body:not(.ready) .big,body:not(.ready) .small{visibility:hidden}
 #note{left:50%;top:39%;transform:translateX(-50%)}
 /* fit.js's full screen plate: between the stick and the big button, or just over them on a narrow screen; it covered the tokens */
 #fsPrompt{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important}
