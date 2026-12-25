@@ -104,6 +104,10 @@ export class TouchPad {
       };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
     }
+    // an app switch, a hidden tab or a page hide can swallow the finger-up: everything the fingers held is let go, so the stick never stays pushed
+    const letGo = () => { finger = null; this.stickX = 0; this.stickY = 0; knob.style.transform = ''; this.grabbing = false; for (const b of el.querySelectorAll('[data-b]')) b.classList.remove('down'); };
+    addEventListener('blur', letGo); addEventListener('pagehide', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+    stick.addEventListener('lostpointercapture', (e) => { if (e.pointerId === finger) letGo(); });
   }
 
   show(on) {
