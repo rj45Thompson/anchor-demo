@@ -205,7 +205,8 @@ function readSave() {
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (e) { console.error('Suds & Thunder: the save could not be read', e); return null; }
 }
-function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
+let quickRun = false;   // QUICK FIGHT plays without touching the saved story: it neither erases it nor writes over it
+function writeSave() { if (!g.versus && !quickRun) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 // ---- character select: the one you are looking at is big on the left, the roster is on the right ----
 const ROSTER = [['mags', 'Suds'], ['dez', 'Thunder'], ['kai', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
@@ -346,6 +347,7 @@ function showOpener(done, looks) {
 }
 
 function begin(players, save, looks, told) {
+  quickRun = !!globalThis.__quickNext; globalThis.__quickNext = false;
   document.body.classList.add('fresh'); setTimeout(() => document.body.classList.remove('fresh'), 900);
   if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
   if (!save && looks && !told && !net && !localStorage.getItem('suds.introSeen') && !SKIP_INTRO) { showOpener(() => begin(players, null, looks, true), looks); return; }
@@ -376,7 +378,7 @@ function showTitle(pressed) {
     panel(`${keyArt()}${LOGO}<button class="start" id="start">${touchy ? 'Tap to start' : 'Press start'}</button><button class="plate lg red" id="quick">Quick fight<small>${(ROSTER.find(([r]) => r === localStorage.getItem('suds.lastFighter')) || ROSTER[0])[1]}, straight in</small></button><p class="tag">Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>`, 'title press');
     $('#start').onclick = () => { pressedOnce = true; showTitle(true); };
     // one tap into a fight with the fighter you used last (Suds the first time), and the story's opening is not played twice
-    $('#quick').onclick = (e) => { e.stopPropagation(); const k = localStorage.getItem('suds.lastFighter'); localStorage.setItem('suds.introSeen', '1'); localStorage.removeItem(SAVE_KEY); pressedOnce = true; begin(1, null, [ROSTER.some(([r]) => r === k) ? k : 'mags']); };
+    $('#quick').onclick = (e) => { e.stopPropagation(); const k = localStorage.getItem('suds.lastFighter'); localStorage.setItem('suds.introSeen', '1'); pressedOnce = true; globalThis.__quickNext = true; begin(1, null, [ROSTER.some(([r]) => r === k) ? k : 'mags']); };
     $('#screen').onclick = (e) => { if (e.target.id !== 'start' && !e.target.closest('#quick')) $('#start')?.click(); };
     return;
   }
