@@ -50,6 +50,7 @@ try {
   // ------------------------------------------------------------ the TV
   const tv = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   await tv.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+  await tv.addInitScript(() => { window.__prof = []; });
   // REAL=1 plays the live site itself (after a deploy) instead of these files.
   if (process.env.REAL !== "1") await tv.route(LIVE + "**", async (route) => {
     let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length));
@@ -302,6 +303,7 @@ try {
   console.log(`TV frames over 40 ms: ${gaps.length}${gaps.length ? ` (${gaps.slice(0, 12).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
   // the song time a frame is logged at is when it finally came, so a freeze began `g` ms before it
   const freezes = gaps.filter(([t, g]) => t - g / 1000 >= 0 && g > 250);
+  console.log("stage frames over 25 ms (draw ms, of which renderer.render): " + JSON.stringify(await game.evaluate(() => window.__prof)));
   const firstNote = gems.length ? gems[0].t : 0;
   const afterNote = gaps.filter(([t, g]) => t - g / 1000 >= firstNote - 0.2 && g > 50);
   console.log(`TV frames over 50 ms from the first note on: ${afterNote.length}${afterNote.length ? ` (${afterNote.slice(0, 8).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);

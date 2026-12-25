@@ -341,7 +341,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     try { await renderer.compileAsync(scene, camera); } finally { for (const [o, v] of was) o.visible = v; }
   } catch (e) { console.warn("shaders compile on first use:", e); }
 
-  return {
+  const api = {
     members,
     venue,
     track,
@@ -510,4 +510,12 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     state,
     backendName,
   };
+  // Browser-test hook: with window.__prof set, a frame whose draw took over 25 ms is logged with the time spent inside renderer.render.
+  if (globalThis.__prof) {
+    let rendering = 0; const r0 = renderer.render.bind(renderer);
+    renderer.render = (...a) => { const t = performance.now(); r0(...a); rendering += performance.now() - t; };
+    const d0 = api.draw;
+    api.draw = (...a) => { rendering = 0; const t = performance.now(); d0(...a); const dt = performance.now() - t; if (dt > 25) globalThis.__prof.push({ song: +a[0].toFixed(2), draw: Math.round(dt), render: Math.round(rendering), split: !!a[8] }); };
+  }
+  return api;
 }
