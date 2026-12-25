@@ -312,7 +312,7 @@ $('#best').textContent = best() ? 'Best on this device: $' + best() : '';
 let bannerN = 0;
 function banner(big, small, good) {
   cue(big === 'CONTRACT COMPLETE' ? 'win' : big === 'BASE LOST' ? 'lose' : 'wave');
-  const b = $('#banner'); b.textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; b.appendChild(s); }
+  const b = $('#banner'); { const h = $('#hud').getBoundingClientRect(), st = b.offsetParent?.getBoundingClientRect(); if (st) b.style.top = Math.round(h.bottom - st.top + 8) + 'px'; } b.textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; b.appendChild(s); }
   b.classList.remove('show'); b.classList.toggle('good', !!good); void b.offsetWidth; b.classList.add('show'); bannerN++;
 }
 
