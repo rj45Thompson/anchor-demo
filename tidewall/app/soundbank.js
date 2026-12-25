@@ -485,7 +485,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/leakClosed.ogg",
-        "frames": 38400,
+        "frames": 38208,
         "bytes": 8175,
         "budget": 65536,
         "channels": 1
@@ -505,7 +505,7 @@ export const SOUNDS = Object.freeze({
     "files": [
       {
         "file": "assets/sound/leakSting.ogg",
-        "frames": 48000,
+        "frames": 47808,
         "bytes": 10722,
         "budget": 65536,
         "channels": 1
