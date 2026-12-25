@@ -271,6 +271,7 @@ export class Hud {
     const g = this.ctx.createLinearGradient(0, 0, 0, barH * 1.4); g.addColorStop(0, 'rgba(36,20,8,0.7)'); g.addColorStop(1, 'rgba(36,20,8,0)');
     this.ctx.fillStyle = g; this.ctx.fillRect(0, 0, W, barH * 1.4);
     this.drawBossBar(m, L);                                   // UC-B1: under the top bar while a boss is afloat
+    this._holesNow = hud.holes;
     this.drawWallChip(hud, m, W, u, barH);                   // "2 HOLES" / "WALL CLOSED" while building
     const fs = Math.max(14, u * 2.1);
     const narrow = W < 640;                                   // a phone held upright: the short form, so nothing runs into the phase chip
@@ -282,10 +283,10 @@ export class Hud {
     this.text(said, left, barH / 2, fs, '#fff', 'left');
     // how near the island is to being won: a row of rounds under the phase chip, the ones done filled, this one lit
     if (hud.islandRounds > 1 && hud.phase !== undefined) {
-      const c = this.ctx, n = hud.islandRounds, d = Math.max(7, u * 1.15), gap = d * 0.55, tw = n * d + (n - 1) * gap, y0 = barH * 1.0 + d * 0.35, x0 = W / 2 - tw / 2;
+      const c = this.ctx, n = hud.islandRounds, d = Math.max(9, u * 1.3), gap = d * 0.55, tw = n * d + (n - 1) * gap, y0 = barH * 1.0 + d * 0.35, x0 = W / 2 - tw / 2;
       for (let i = 0; i < n; i++) { const cx = x0 + d / 2 + i * (d + gap), done = i < hud.islandRound - 1, here = i === hud.islandRound - 1;
         c.beginPath(); c.arc(cx, y0, d / 2, 0, Math.PI * 2); c.fillStyle = done ? UI.gold : here ? '#fff' : 'rgba(0,0,0,0.35)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = UI.ink; c.stroke(); }
-      this.text('ISLAND ' + hud.level + (hud.islands > 1 ? ' OF ' + hud.islands : '') + ' · ROUND ' + hud.islandRound + ' OF ' + n, W / 2, y0 + d * 1.25, Math.max(10, fs * 0.5), 'rgba(255,255,255,0.85)', 'center', 800, false);
+      this.text('ISLAND ' + hud.level + (hud.islands > 1 ? ' OF ' + hud.islands : '') + ' · ROUND ' + hud.islandRound + ' OF ' + n, W / 2, y0 + d * 1.25, Math.max(12, fs * 0.6), 'rgba(255,255,255,0.85)', 'center', 800, false);
     }
     const lives = Math.max(0, hud.lives);
     let lx = W - 18;
@@ -321,9 +322,18 @@ export class Hud {
       this.bannerTop = by - bs * 0.8;
       this.ctx.font = '900 ' + bs + 'px sans-serif';
       const rw = Math.min(W - 16, Math.max(this.ctx.measureText(hud.banner).width, this.ctx.measureText(hud.subtitle || '').width * 0.45) + bs * 2);
+      if (/SAVED/.test(hud.banner)) {   // the reward moment: the wooden sign of "Castle secured!", bigger, with pennants and falling confetti
+        const c = this.ctx, bz = bs * 1.25, bw = Math.min(W - 16, Math.max(c.measureText(hud.banner).width * 1.25, c.measureText(hud.subtitle || '').width * 0.5) + bz * 2), bh = bz * (hud.subtitle ? 2.3 : 1.6), bx = W / 2 - bw / 2, bt = by - bz * 0.8;
+        this.woodPanel(bx, bt, bw, bh, bh / 4, { rim: '#ffd257' });
+        for (const side of [-1, 1]) { const fx = W / 2 + side * (bw / 2 - bz * 0.5), fy = bt - bz * 0.55; c.fillStyle = '#5a3b1c'; c.fillRect(fx - 2, fy, 4, bz * 0.62); c.fillStyle = side < 0 ? '#e84f3a' : '#3a8ee8'; c.beginPath(); c.moveTo(fx + 2, fy); c.lineTo(fx + 2 + side * bz * 0.7, fy + bz * 0.18); c.lineTo(fx + 2, fy + bz * 0.36); c.closePath(); c.fill(); }
+        for (let i = 0; i < 26; i++) { const r1 = ((i * 7919) % 100) / 100, r2 = ((i * 104729) % 97) / 97, px = bx + r1 * bw, py = bt - bz * 0.5 + ((k * 2.2 + r2) % 1) * (bh + bz * 1.6); c.fillStyle = ['#ffd257', '#e84f3a', '#3a8ee8', '#6fd36b', '#ffffff'][i % 5]; c.fillRect(px, py, Math.max(3, bz * 0.12), Math.max(3, bz * 0.12)); }
+        this.text(hud.banner, W / 2, by, bz, '#ffd257', 'center', 900);
+        if (hud.subtitle) this.text(hud.subtitle, W / 2, by + bz * 0.95, bz * 0.42, '#ffffff');
+      } else {
       this.panel(W / 2 - rw / 2, by - bs * 0.8, rw, bs * (hud.subtitle ? 2.35 : 1.6), 12, /VICTORY|GAME OVER/.test(hud.banner) ? '#3b2814' : HUD_PANEL_CSS, UI.gold);   // the ending plate is solid, the others let the island show through
       this.text(hud.banner, W / 2, by, bs, '#fff', 'center', 900);
       if (hud.subtitle) this.text(hud.subtitle, W / 2, by + bs * 0.95, bs * 0.42, UI.gold);
+      }
       this.ctx.globalAlpha = 1;
     }
     // the player cards along the bottom
@@ -363,6 +373,7 @@ export class Hud {
     const mid = x + 22, row = y + h * 0.68;
     // why the last command was refused, or that the player fell, takes the line: it is what they need to read now
     let status = p.fell ? 'NO CASTLE INSIDE YOUR WALLS' : fresh ? note.text : p.lastMessage;
+    if (!p.fell && m.phase === Phase.Repair && this._holesNow === 0) status = '';   // the wall is closed: a player who did it right does not read a refusal
     if ((m.afoot(s) || ctl.isBot(s)) && /^reloading$/i.test(status)) status = '';   // POLISH_UC.md UC-PL43 step 1: on foot that is the CPU gunner's refused shot; UC-PL59 step 1: a bot's is noise
     (this.statusShown || (this.statusShown = []))[s] = status;
     // BOMBER_UC.md: the hero is on foot in the RAID, and on the beach inside the BATTLE when it has a hero (REMIX_UC RX10)
@@ -384,8 +395,9 @@ export class Hud {
       // the tool in hand is named: the bombs when they are out (a piece cannot be placed then), else the piece itself
       if (pl.sword) this.text(bombs ? 'BOMBS' : 'SWORD OUT', mid, row, fs * 0.72, 'rgba(255,255,255,0.85)', 'left', 800, false);
       else {                                                                // UC-PL10 step 4: the shape is named for what it is
-        this.text('PIECE', mid, row, fs * 0.62, 'rgba(255,255,255,0.85)', 'left', 800, false);
-        const px0 = mid + this.textWidth('PIECE', fs * 0.62) + fs * 0.6;
+        const lab = Math.max(12, fs * 0.62);
+        this.text('PIECE', mid, row, lab, 'rgba(255,255,255,0.85)', 'left', 800, false);
+        const px0 = mid + this.textWidth('PIECE', lab) + fs * 0.6;
         const held = shape.rotated(ctl.ghostOf(s).quarterTurns), tall = Math.max(...held.map((q) => q.y)) - Math.min(...held.map((q) => q.y)) + 1, sqHeld = Math.min(fs * 1.1, (h * 0.56) / tall);   // twice the old size, as large as the card's height allows
         this.piece(held, px0, row, sqHeld, col);
         // design-next-piece: what comes after it, so a gap can be left for it (the last piece of a bag shows none)
@@ -394,8 +406,9 @@ export class Hud {
         if (ns) {
           const wide = (cells) => Math.max(...cells.map((q) => q.x)) - Math.min(...cells.map((q) => q.x)) + 1;
           const nx0 = px0 + wide(held) * sqHeld + fs * 0.55, sq = fs * 0.38;
-          this.text('NEXT', nx0, row, fs * 0.56, 'rgba(255,255,255,0.6)', 'left', 800, false);
-          this.piece(ns.rotated(0), nx0 + this.textWidth('NEXT', fs * 0.56) + fs * 0.35, row, sq, 'rgba(255,255,255,0.4)');
+          const nl = Math.max(12, fs * 0.56);
+          this.text('NEXT', nx0, row, nl, 'rgba(255,255,255,0.6)', 'left', 800, false);
+          this.piece(ns.rotated(0), nx0 + this.textWidth('NEXT', nl) + fs * 0.35, row, sq, 'rgba(255,255,255,0.4)');
         }
       }
     } else if (m.phase === Phase.Claim) {
