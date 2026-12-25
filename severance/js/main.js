@@ -329,6 +329,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') setPause(true); else if (state === 'pause') setPause(false); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setPause(true); });
+// a finger that was down when the page lost focus or went away must not stay down (held control released)
+for (const ev of ['blur', 'pagehide']) addEventListener(ev, () => { dev.down = false; if (ev === 'pagehide' && state === 'play') setPause(true); });
 
 // what the player is doing right now: how much they move, how loud they are
 function senses(dt) {

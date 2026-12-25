@@ -20,7 +20,7 @@ const nextVoice = new Map();
 import { heartGap } from './heart.js';
 const KINDS = ['flayed', 'bloated', 'hollow', 'gaunt'];
 // the two that are not cut from anybody else: they have their own takes, and nobody borrows them
-const OWN = ['cantor', 'warden'];
+const OWN = ['cantor', 'warden', 'scuttler'];
 const ROOM = { calm: 'room.calm', fight: 'room.fight', boss: 'room.fight' };
 
 function where(m) {
