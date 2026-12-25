@@ -183,16 +183,19 @@ def feel(page):
     a2 = page.screenshot()
     page.evaluate("""() => { const c = __dday.camera; window.__puff = c.position.clone().set(0, 0, -110).applyMatrix4(c.matrixWorld); __dday.combat.puff(__puff.toArray(), 22, 4); window.__puffT = __dday.S.t; }""")
     page.wait_for_timeout(1500)
+    # the puff drifts back at 42 m/s and a busy computer takes its time over a picture: look all along the way it went between just before and just after
+    where = '(() => { const q = __puff.clone(); q.z += 42 * (__dday.S.t - __puffT); q.project(__dday.camera); return [(q.x + 1) * 640, (1 - q.y) * 360]; })()'
+    p0 = page.evaluate(where)
     b = page.screenshot(path=str(OUT / '07c-smoke-puff.png'))
-    at = page.evaluate('(() => { const q = __puff.clone(); q.z += 42 * (__dday.S.t - __puffT); q.project(__dday.camera); return [(q.x + 1) * 640, (1 - q.y) * 360]; })()')
-    x, y = min(1200, max(80, int(at[0]))), min(640, max(80, int(at[1])))
-    box = (x - 70, y - 70, x + 70, y + 70)
-    from PIL import Image, ImageChops, ImageFilter, ImageStat
-    # point by point on softened pictures: on a lit sky grey smoke has the same average as the sky, and softening takes the stars out
-    soft_box = lambda k: Image.open(io.BytesIO(k)).convert('L').filter(ImageFilter.GaussianBlur(9)).crop(box)
-    apart = lambda k, l: ImageStat.Stat(ImageChops.difference(soft_box(k), soft_box(l))).mean[0]
-    still, puffed = apart(a, a2), apart(a2, b)
-    check(puffed > still + 2, f'a baked smoke puff is drawn by WebGPU ({puffed:.1f} against {still:.1f} for an empty sky, at {x},{y})')
+    p1 = page.evaluate(where)
+    from PIL import Image, ImageStat
+    lum = lambda k, box: ImageStat.Stat(Image.open(io.BytesIO(k)).convert('L').crop(box)).mean[0]
+    spots = []
+    for f in (0, .25, .5, .75, 1):
+        x, y = (min(hi, max(80, int(p0[n] + (p1[n] - p0[n]) * f))) for n, hi in ((0, 1200), (1, 640)))
+        box = (x - 70, y - 70, x + 70, y + 70); spots.append((abs(lum(b, box) - lum(a2, box)), abs(lum(a2, box) - lum(a, box)), x, y))
+    puffed, still, x, y = max(spots, key=lambda q: q[0] - q[1])
+    check(puffed > still + 2, f'a baked smoke puff is drawn by WebGPU ({puffed:.1f} against {still:.1f} for an empty sky, at {x},{y}; it went from {p0} to {p1})')
     page.evaluate('__dday.combat.clear()')
     page.evaluate("""() => { const c = __dday.camera, q = c.position.clone().set(90, 40, -1500).applyMatrix4(c.matrixWorld);
       __dday.combat.forceGlint = 0;
