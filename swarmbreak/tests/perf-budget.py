@@ -8,13 +8,13 @@ from _h import *
 if os.environ.get('ROOT2'): _h.ROOT=os.environ['ROOT2']
 TAG=os.environ.get('TAG','after');HERE=os.path.dirname(os.path.abspath(__file__))
 CEIL=json.load(open(HERE+'/perf-ceilings.json')) if os.path.exists(HERE+'/perf-ceilings.json') else {}
-MEAS="""async()=>{const s=__swarm,r=s.gl;r.info.autoReset=false;const caps=[];
+MEAS="""async()=>{const s=__swarm,r=s.gl;r.info.autoReset=false;const caps=[],all=[];
  for(let c=0;c<3;c++){const ts=[];let last=performance.now();
   await new Promise(res=>{let n=0;const f=(t)=>{ts.push(t-last);last=t;if(++n<120)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
-  ts.splice(0,15);ts.sort((a,b)=>a-b);caps.push(ts[Math.floor(ts.length/2)])}
+  ts.splice(0,15);all.push(...ts);ts.sort((a,b)=>a-b);caps.push(ts[Math.floor(ts.length/2)])}
  r.info.reset();await new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res)));
  const calls=r.info.render.calls/2,tris=r.info.render.triangles/2;r.info.autoReset=true;caps.sort((a,b)=>a-b);
- return {calls:Math.round(calls),tris:Math.round(tris),ms:+caps[1].toFixed(2)}}"""
+ return {calls:Math.round(calls),tris:Math.round(tris),ms:+caps[1].toFixed(2),within16_7:+(all.filter(x=>x<=16.9).length/all.length).toFixed(3),frames:all.length}}"""
 out={};bad=[]
 _h.acquire() if '_h' in dir() else __import__('_h').acquire()
 srv=S(('127.0.0.1',0),functools.partial(H,directory=_h.ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()

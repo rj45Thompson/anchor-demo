@@ -34,6 +34,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 class S(socketserver.ThreadingTCPServer):
     daemon_threads=True
+    request_queue_size=256   # the default backlog of 5 refuses connections when the page fetches many sound files at once (seen as ERR_CONNECTION_REFUSED in phone-polish)
     def handle_error(self,*a): pass
 @contextlib.contextmanager
 def game(w=1280,h=720,mode=None,query=''):
