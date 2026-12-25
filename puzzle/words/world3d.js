@@ -38,7 +38,11 @@ export function createWorld(canvas) {
     nodes.forEach((nd, i) => { const mat = new T.MeshStandardMaterial({ color: PALC[i % 4], roughness: .42 }), m = new T.Mesh(geom, mat); m.castShadow = true; m.receiveShadow = true; const lt = new T.Mesh(new T.PlaneGeometry(s * .62, s * .62), new T.MeshBasicMaterial({ map: letter(nd.ch.toUpperCase()), transparent: true, depthWrite: false })); lt.position.z = g.lr * .45 + .8; m.add(lt); toy.add(m); tiles.push({ m, mat, lt, ch: nd.ch, geom }); }); }
   // one call per frame
   function frame(t, o) { const { G, geo, nodes, nodePos, path, moodT, levelNo, n, scene: es } = o;
-    if (!G || !geo) { ren.clear(); ren.render(scene, cam); return; }
+    if (!G || !geo) {   // the start screen: the bunny stands beside the title and waves now and then
+      const mb = o.menuBunny; fighters.forEach((ch, k) => { ch.visible = !!mb && k === 0; });
+      if (mb) { ensureFighters(1); const ch = fighters[0], sc = mb.h * wpp() / 3.6, w = toWorld(mb.x, mb.y); ch.visible = true; ch.scale.setScalar(sc); ch.position.set(w.x, w.y, -2); ch.rotation.y = mb.turn || 0; poseFighter(ch, (t / 1000) % 3.2 < 1.5 ? 1 : 0, t, 0, faceMats, w.y); }
+      toyBg && toyBg.update(performance.now() / 1000); st.step(); ren.clear(); ren.render(scene, cam); return; }
+    fighters.forEach((ch) => { ch.visible = true; });
     const key = [geo.cx | 0, geo.cy | 0, geo.R | 0, W, H].join(); if (key !== geoKey) { geoKey = key; buildWheel(geo); tiles.length = 0; }
     if (tiles.length !== nodes.length || tiles.some((q, i) => q.ch !== nodes[i].ch && !nodes[i].swap)) setTiles(geo, nodes);
     const endS = es && !es.dur, sink = endS ? Math.min(1, Math.max(0, (es.t - .25) / .8)) : 0, sunk = sink * sink * (3 - 2 * sink) * geo.R * 2.6; wheel.position.y = H - geo.cy - sunk;
