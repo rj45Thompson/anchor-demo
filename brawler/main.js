@@ -205,7 +205,7 @@ function readSave() {
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (e) { console.error('Suds & Thunder: the save could not be read', e); return null; }
 }
-let quickRun = false;   // QUICK FIGHT plays without touching the saved story: it neither erases it nor writes over it
+let wonPending = 0, wonShownAt = 0, quickRun = false;   // QUICK FIGHT plays without touching the saved story: it neither erases it nor writes over it
 function writeSave() { if (!g.versus && !quickRun) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 // ---- character select: the one you are looking at is big on the left, the roster is on the right ----
@@ -741,6 +741,7 @@ $('#prompt').addEventListener('click', () => { if (mode === 'play' && place) use
 $('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(); });
 
 function showOver() {
+  if (g.won || mode === 'won') return;   // the ending is never replaced by "You went down" (Stark's Enforcers may still be standing)
   mode = 'over';
   const cost = Math.floor(g.money / 3);   // what revive() takes
   panel(`<h2>You went down</h2><p>Nana dragged you off the street.${cost ? ` Patching you up costs $${cost}.` : ''}</p>
@@ -748,7 +749,7 @@ function showOver() {
   $('#again').onclick = () => { C.revive(g); view.areaId = null; resume(); };
 }
 function showWon() {
-  mode = 'won';
+  mode = 'won'; wonPending = 0; wonShownAt = performance.now();
   panel(`<h2>Wren is home</h2><p>Stark is finished. You found Wren on the top floor, sitting in his chair with her arms folded. She had already worked the lock. By morning the lights are back on in Nana Bea's window, and the till is counted.</p>
     <h2>Credits</h2>
     <p>${g.players.map(nameOf).join(' and ')} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
@@ -756,8 +757,8 @@ function showWon() {
     ${statsHtml()}
     <div class="rows">${SHORT ? '<button class="plate red" id="again2">Play again</button>' : ''}<button class="plate ${SHORT ? '' : 'red'}" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
   if ($('#again2')) $('#again2').onclick = () => { const looks = g.players.map((p) => p.look); localStorage.removeItem(SAVE_KEY); begin(looks.length, null, looks, true); };
-  $('#keep').onclick = resume;
-  $('#title').onclick = () => toTitle();
+  $('#keep').onclick = () => { if (performance.now() - wonShownAt > 1000) resume(); };   // a mashing finger does not skip the ending
+  $('#title').onclick = () => { if (performance.now() - wonShownAt > 1000) toTitle(); };
 }
 
 // ---- HUD ----
@@ -868,7 +869,7 @@ function handle(events) {
     if (e.type === 'locked') banner('Locked. Beat all three gang leaders first');
     if (e.type === 'tired') banner('Too hurt for that. Eat something');
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
-    if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
+    if (e.type === 'won') { wonPending = performance.now() + 2600; }   // the ending shows 2.6 s later, however the player was occupied (a pause or another tab no longer loses it)
     if (e.type === 'parry') banner('Counter');
     if (e.type === 'ko' && (C.KINDS[e.kind].boss || g.versus)) { slowT = 1.5; banner('K.O.'); }
     if (e.type === 'pickup' && !grabKnown) { grabKnown = true; localStorage.setItem('suds.grabTip', '1'); }
@@ -1057,7 +1058,8 @@ function frame(now) {
   selectWithPad();
   if (net?.role === 'guest' && mode !== 'title') { guestFrame(dt, now); return; }
   // with a friend connected the street does not stop for a menu
-  const running = mode === 'play' || mode === 'over' || mode === 'won' || (net?.role === 'host' && net.room.joined && (mode === 'pause' || mode === 'shop'));
+  if (wonPending && mode === 'play' && performance.now() >= wonPending) showWon();
+  const running = mode === 'play' || mode === 'over' || (net?.role === 'host' && net.room.joined && (mode === 'pause' || mode === 'shop'));
   const sdt = slowT > 0.25 ? dt * 0.28 : slowT > 0 ? dt * (1 - 2.88 * slowT) : dt;   // and eases back up to speed
   if (running) {
     slowT = Math.max(0, slowT - dt);
