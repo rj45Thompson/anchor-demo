@@ -227,9 +227,9 @@ const BACKEND = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
 }
 mark('renderer ready', BACKEND);
 // the scenery's and the weather's level of detail: low on a phone or without WebGPU, where they cost most (scenery.js, weather.js)
-// 12-24 the low tier, MEASURED not named (lobby): a fixed 0.5 M-step loop on the page's own thread, timed once at boot (this PC 20-25 ms, the same at CPU x4 about 90 ms). A slow one (> 60 ms) draws the strip without the second wet-road plane, without bloom and without 4x multisampling:
+// 12-24 the low tier, MEASURED not named (lobby): a fixed 0.25 M-step loop on the page's own thread, timed once at boot (this PC about 10-12 ms, at CPU x4 about 45 ms; it cost 340 ms at x4 when it ran twice at 0.5 M). A slow one (> 30 ms) draws the strip without the second wet-road plane, without bloom and without 4x multisampling:
 // the first picture is the same dark wet road, the lamps' streaks and the glow are what goes. ?tier=low / ?tier=high force it (the page checks)
-const LOW_TIER = /[?&]tier=low\b/.test(location.search) || (!/[?&]tier=high\b/.test(location.search) && (() => { let best = 1e9; for (let k = 0; k < 2; k++) { const t = performance.now(); let a = 0; for (let i = 0; i < 500000; i++) a += Math.sin(i * 0.001) * Math.sqrt(i + 1); best = Math.min(best, performance.now() - t + (a < 0 ? 1 : 0)); } window.__benchMs = best; return best > 60; })());
+const LOW_TIER = /[?&]tier=low\b/.test(location.search) || (!/[?&]tier=high\b/.test(location.search) && (() => { const t = performance.now(); let a = 0; for (let i = 0; i < 250000; i++) a += Math.sin(i * 0.001) * Math.sqrt(i + 1); const ms = performance.now() - t + (a < 0 ? 1 : 0); window.__benchMs = ms; return ms > 30; })());
 const GFX_Q = BACKEND !== 'WebGPU' || matchMedia('(pointer: coarse)').matches ? 'low' : 'high';
 // UC-30 the first full frame builds every shader it meets: 11-07 ?perf on WebGL 2, the lot's first frame took 8.3 s, and with one
 // frame drawn behind the loading screen first, the next took 26 ms. So the lot is drawn behind the loading screen a piece at a time
@@ -1734,13 +1734,12 @@ async function buildDragStrip(scene) {
   grass.rotation.x = -Math.PI / 2; grass.position.set(END / 2, -0.03, 0); grass.receiveShadow = true; g.add(grass);
   // UC-37.4 past the walls: mown grass, groves and hills in the haze (scenery.js; low on a phone or without WebGPU, where it costs most)
   const scenery = buildScenery(THREE, { quality: GFX_Q, seed: 1107, anisotropy: 8, fog: scene.fog, groundColour: M.ground_col });
-  // 12-24 at night the flat ground is nearly black (the grass shader x 0.1): a plain dark material for it, so the first warm step does not build the grass shader (3.6 s of the first step at CPU x4 in the boot timeline; ?nt=grass:1 asks for the old one)
-  grass.material = NIGHT_ON && !(/[?&]nt=[^&]*grass:1/.test(location.search)) ? new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(...M.ground_col).multiplyScalar(0.05), roughness: 1, metalness: 0 }) : scenery.grassMaterial; g.add(scenery.group); scenery.group.userData.late = true;   // 12-23: the hills and groves are warmed after the strip opens (warmSplit)
+  grass.material = scenery.grassMaterial; g.add(scenery.group); scenery.group.userData.late = true;   // 12-23: the hills and groves are warmed after the strip opens (warmSplit)
   LPs('strip', 0.25); await nextFrame();   // the loading number: a frame to draw it between the strip's big sections
   // the asphalt: a fine noise of the page's own, tiled every 4 m (fx.js groundDetail is the landscape's, and 11-06 it went white
   // this far from the track's own ground)
   const grain = document.createElement('canvas'); grain.width = grain.height = 512;
-  { const c = grain.getContext('2d'), im = c.createImageData(512, 512); for (let i = 0; i < 512 * 512; i++) { const n = 38 + Math.random() * 22; im.data.set([n, n + 1, n + 3, 255], 4 * i); } c.putImageData(im, 0, 0); }
+  { const c = grain.getContext('2d'), im = c.createImageData(512, 512); const d = im.data; for (let i = 0, j = 0; i < 512 * 512; i++, j += 4) { const n = 38 + Math.random() * 22; d[j] = n; d[j + 1] = n + 1; d[j + 2] = n + 3; d[j + 3] = 255; } c.putImageData(im, 0, 0); }   // (12-24: written straight into the pixel array; data.set([..]) made 262 144 little arrays, the boot's CPU profile at x4)
   const gt = new THREE.CanvasTexture(grain); gt.colorSpace = THREE.SRGBColorSpace; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set((END + behind) / 4, W / 4); gt.anisotropy = 8;
   { const photo = new Image();                                 // the aggregate (data/art/SOURCES.txt); the noise stands until it is in
     photo.onload = () => { grain.getContext('2d').drawImage(photo, 0, 0, 512, 512); gt.needsUpdate = true; };
@@ -1789,7 +1788,7 @@ async function buildDragStrip(scene) {
   // AUTHORED, the page's own): concrete with the page's orange band and its name every 12 m, readable from inside the strip
   const wc = document.createElement('canvas'); wc.width = 1024; wc.height = 128;
   { const c = wc.getContext('2d'), im = c.createImageData(1024, 128);
-    for (let i = 0; i < 1024 * 128; i++) { const n = 150 + Math.random() * 26; im.data.set([n, n - 2, n - 6, 255], 4 * i); }
+    { const d = im.data; for (let i = 0, j = 0; i < 1024 * 128; i++, j += 4) { const n = 150 + Math.random() * 26; d[j] = n; d[j + 1] = n - 2; d[j + 2] = n - 6; d[j + 3] = 255; } }
     c.putImageData(im, 0, 0); c.fillStyle = PAL.accent; c.fillRect(0, 0, 1024, 22);
     c.fillStyle = 'rgba(20,20,20,.82)'; c.font = '800 54px "Chakra Petch", sans-serif'; c.textBaseline = 'middle'; const word = ONLY.on ? 'DRAG STRIP' : 'CAR LOT'; c.fillText(word, 40, 78); c.fillText(word, 552, 78); }
   const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.RepeatWrapping; wt.anisotropy = 8; wt.repeat.set((END + behind) / 24, 1);
