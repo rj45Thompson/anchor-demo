@@ -40,6 +40,18 @@ try:
     host.wait_for_function(OVER,timeout=60000);guest.wait_for_function("!document.querySelector('#cover').hidden&&document.querySelector('#msg').innerHTML.includes('Winnings')",timeout=30000)
     ok('host and guest both reach the results screen in under 60 s',time.time()-t1<60,round(time.time()-t1,1))
     gh=guest.inner_html('#msg');ok('guest sees the real results rows for both players',('P1' in gh) and ('P2' in gh) and ('SHORT SHOW' in gh),gh[:140])
+    a,bb=host.inner_text('#msg').split(),guest.inner_text('#msg').split()
+    ok('guest card has the same words as the host card',a==bb,(a[:6],bb[:6]))
+    ok('guest card keeps the prize pictures',host.evaluate("document.querySelectorAll('#msg img').length")==guest.evaluate("document.querySelectorAll('#msg img').length"))
+    # a stranger in the same room: says "hi", then sends pictures and markup of its own; and the real host turning bad
+    evil=c.new_page();evil.goto(URL+'TEST_URLS.md');hid=guest.evaluate("__net.hostId")
+    EV='<img src=x onerror="window.__owned=1"><script>window.__owned=1</script><div style="position:fixed;background:url(//evil.example/x)" onclick="window.__owned=1">WORDS<svg onload="window.__owned=1"></svg><iframe srcdoc="x"></iframe></div>'
+    evil.evaluate("""([code,EV])=>{const ch=new BroadcastChannel('smashed-'+code);window.ch=ch;ch.postMessage({kind:'msg',name:'hi',data:{},from:'evil'});ch.postMessage({kind:'msg',name:'snap',data:{st:'over',res:EV,p:[]},from:'evil'})}""",[code,EV]);guest.wait_for_timeout(500)
+    ok('a stranger who says hi does not become the host',guest.evaluate("__net.hostId")==hid)
+    r=guest.evaluate("""async(EV)=>{const N=await import(new URL('../swarmbreak/net.js',document.baseURI).href),d=document.createElement('div');document.body.append(d);d.append(N.safeCard(EV));await new Promise(r=>setTimeout(r,600));const q=N.clean({res:EV,p:[[true,1,2,0,true,3,EV,EV]],ids:[EV]});const h=document.createElement('p');h.innerHTML=q.p[0][6]+q.ids[0];const out={owned:!!window.__owned,html:d.innerHTML,kids:h.children.length};d.remove();return out}""",EV)
+    ok('markup from the network never runs and only words are left',not r['owned'] and 'WORDS' in r['html'] and not any(w in r['html'].lower() for w in ('onerror','onclick','script','svg','iframe','evil.example','fixed')),r)
+    ok('words in the score line cannot make markup',r['kids']==0)
+    evil.close()
     guest.screenshot(path=SHOTS+'/smashed-short-result-guest.png')
     host.click('#go');guest.wait_for_function("__swarm.state==='play'&&document.querySelector('#cover').hidden",timeout=30000)
     ok('host Play again puts the guest back in the show',True)

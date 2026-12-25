@@ -18,6 +18,30 @@ function localRoom(code) {
   return room;
 }
 
+// What another browser sends is never trusted: words lose the characters that make markup, everything else must be plain data.
+// `res` (the results card) is the one piece of markup; the page shows it through safeCard only.
+export function clean(v, key = '', deep = 0) {
+  if (typeof v === 'string') return key === 'res' && deep === 1 ? v.slice(0, 20000) : v.slice(0, 200).replace(/[<>&"'`]/g, '');
+  if (typeof v === 'number' || typeof v === 'boolean' || v == null) return v;
+  if (deep > 6 || typeof v !== 'object') return null;
+  if (Array.isArray(v)) return v.slice(0, 2000).map((q) => clean(q, '', deep + 1));
+  return Object.fromEntries(Object.entries(v).slice(0, 200).map(([k, q]) => [k, clean(q, k, deep + 1)]));
+}
+// Builds the card anew from its words, line boxes, colours and our own pictures. DOMParser makes a dead document: nothing in it loads or runs.
+export function safeCard(text) {
+  const from = new DOMParser().parseFromString(String(text), 'text/html').body, out = document.createDocumentFragment();
+  const copy = (a, b, deep) => { for (const n of a.childNodes) {
+    if (n.nodeType === 3) { b.append(n.data); continue; }
+    if (n.nodeType !== 1 || deep > 12 || !/^(DIV|SPAN|B|BR|IMG)$/.test(n.tagName)) continue;
+    const e = document.createElement(n.tagName), st = n.getAttribute('style') || '';
+    if (/^[\w\s:;,.#%()-]*$/.test(st) && !/url|fixed|absolute/i.test(st)) e.style.cssText = st;
+    if (n.tagName === 'IMG') { let u; try { u = new URL(n.getAttribute('src'), location.href); } catch { continue; }
+      if (u.origin !== location.origin && !/^data:image\//.test(u.href)) continue;
+      e.src = u.href; e.alt = e.title = n.getAttribute('alt') || ''; e.width = e.height = 30; }
+    copy(n, e, deep + 1); b.append(e); } };
+  copy(from, out, 0); return out;
+}
+
 export async function openRoom(code, host) {
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && new URLSearchParams(location.search).get('net') === 'local';
   let room, selfId;
@@ -28,9 +52,9 @@ export async function openRoom(code, host) {
   const hi = room.makeAction('hi'), inp = room.makeAction('inp'), sn = room.makeAction('snap');
   let warned = false;   // one quiet note, not a line per snapshot when the relay or the other browser drops out
   const send = (a, data, target) => a.send(data, target ? {target} : undefined).catch((e) => { if (!warned) { warned = true; console.debug('online: a message was not sent', e); } });
-  hi.onMessage = (d, meta) => { if (!host) hostId = meta.peerId; };
-  inp.onMessage = (d, meta) => { if (host && peers.has(meta.peerId)) peers.set(meta.peerId, {input: d, at: performance.now()}); };
-  sn.onMessage = (d, meta) => { if (!host && meta.peerId === hostId) snap = d; };
+  hi.onMessage = (d, meta) => { if (!host && !hostId) hostId = meta.peerId; };   // the first one to answer runs the show; nobody can take it over later
+  inp.onMessage = (d, meta) => { if (host && peers.has(meta.peerId)) peers.set(meta.peerId, {input: clean(d), at: performance.now()}); };
+  sn.onMessage = (d, meta) => { if (!host && meta.peerId === hostId) snap = clean(d); };
   room.onPeerJoin = (id) => { if (host && peers.size < 3) { peers.set(id, {input: null, at: 0}); send(hi, {}, id); } };
   room.onPeerLeave = (id) => { peers.delete(id); if (id === hostId) { hostId = null; snap = {gone: true}; } };
   return {host, peers, selfId, get hostId() { return hostId; }, take() { const s = snap; snap = null; return s; },

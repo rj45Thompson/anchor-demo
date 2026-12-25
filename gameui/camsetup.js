@@ -246,7 +246,12 @@ export class CamSetup {
     this.go = el.querySelector('#cs-go'); this.alt = el.querySelector('#cs-alt');
     this.go.onclick = () => this.press(); this.alt.onclick = () => this.pressAlt();
   }
-  open() { this.el.hidden = false; this.hub = null; this.enter(this.source.running ? 'place' : 'allow'); this.last = performance.now(); this.loop(); }
+  /** A round starts. Without a camera hub (touch, mouse, keys, phones) the camera goes off at once. Every camera game calls this at each start. */
+  round(hub) { clearTimeout(this.idle); if (!hub) this.off(); }
+  /** The result is on the screen: the camera stays on a moment for a quick PLAY AGAIN, then goes off by itself. */
+  result(ms = 20000) { clearTimeout(this.idle); this.idle = setTimeout(() => this.off(), ms); }
+  off() { clearTimeout(this.idle); this.turn = (this.turn || 0) + 1; this.source.stop?.(); this.hub = null; }
+  open() { clearTimeout(this.idle); this.el.hidden = false; this.hub = null; this.enter(this.source.running ? 'place' : 'allow'); this.last = performance.now(); this.loop(); }
   recalibrate() { if (this.hub) this.hub.lock = null; this.open(); }
   close() { this.el.hidden = true; cancelAnimationFrame(this.raf); this.step = null; }
   enter(name) {
@@ -280,7 +285,7 @@ export class CamSetup {
   trouble(e) {
     const T = troubleText(e); this.el.classList.add('off'); this.h.textContent = T[0]; this.p.textContent = T[1]; this.go.disabled = false; this.go.textContent = 'TRY AGAIN'; this.go.hidden = !T[2];
   }
-  pressAlt() { this.turn = (this.turn || 0) + 1; this.source.stop?.(); this.hub = null; this.close(); (this.o.onTouch || this.o.onCancel)?.(); }
+  pressAlt() { this.off(); this.close(); (this.o.onTouch || this.o.onCancel)?.(); }
   loop() {
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame((now) => { const dt = Math.min(0.2, (now - this.last) / 1000); this.last = now; if (!this.el.hidden) { this.update(now, dt); this.draw(); this.loop(); } });
