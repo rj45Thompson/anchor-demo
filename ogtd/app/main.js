@@ -112,6 +112,7 @@ function start(saved) {
   g.events = [];
   speed = SHORT ? 3 : 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
   view.reset(); view.setBoard(g.board); adv = null; advKey = 0; hurrying = false;
+  if (g.opts.guide) for (const p of PERKS) view.icon(p.pic);          // start loading the upgrade pictures
   $('#hud').hidden = false; hudSig = ''; sheetSig = '';
   snd.unlock(); snd.setMusic('musicBuild');
   layout();
@@ -164,8 +165,11 @@ function perkPicker() {
   const grid = el('div', 'perkgrid');
   for (const id of g.choice.opts) {
     const p = PERKS.find((x) => x.id === id), lv = g.perks[id];
-    const b = el('button', 'card perkcard', `<b>${p.name}</b><span>${p.text}</span><i>${lv ? 'level ' + lv + ' to ' + (lv + 1) : 'new'}</i>`);
+    const b = el('button', 'card perkcard', `<img alt="" class="perkimg"><b>${p.name}</b><span>${p.text}</span><i>${lv ? 'level ' + lv + ' to ' + (lv + 1) : 'new'}</i>`);
     b.dataset.perk = id;
+    const pic = b.querySelector('img'); let tries = 0;               // the picture is drawn from a model that may still be arriving
+    const fill = () => { const u = view.icon(p.pic); if (u) pic.src = u; else if (tries++ < 60 && b.isConnected !== false) setTimeout(fill, 120); };
+    fill();
     b.addEventListener('click', () => { snd.unlock(); snd.play('build'); if (cmd({ c: 'perk', id }).ok) { closeModal(); toast(`${p.name}: ${p.text}`); } });
     grid.append(b);
   }

@@ -216,3 +216,6 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 @keyframes livesbump { 0% { transform: scale(1.25); filter: drop-shadow(0 0 8px #ff4a30); } 100% { transform: scale(1); } }
 #bar.three #bElems { border-width: 9px 12px; min-width: 0; }
 #bar.three #bElems .pip { font-size: 12px; } #bar.three #bElems .pip b { font-size: 10px; }
+.perkcard { min-height: 188px; }
+.perkcard .perkimg { width: 104px; height: 104px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+.perkcard .perkimg:not([src]) { visibility: hidden; }

@@ -31,7 +31,7 @@ export function newGame(opts = {}) {
     gold: o.short ? 900 : o.express ? 600 : 250, frac: 0, lives: o.short ? 20 : 50, startLives: o.short ? 20 : 50,
     picks: o.express ? 2 : 1, picksUsed: 0, essence: 0,
     elem: { fire: 0, water: 0, nature: 0, earth: 0, light: 0, dark: 0 },
-    last: o.waves || (o.express ? 30 : 55), order: [], wave: 0, phase: 'break', timer: o.short ? 5 : o.express ? 45 : o.source || o.versus ? 30 : TUNE.firstBreak,
+    last: o.waves || (o.express ? 30 : 55), order: [], wave: 0, phase: 'break', timer: o.short ? 5 : o.express ? 45 : o.source || o.versus ? 30 : o.guide ? TUNE.guideBreak : TUNE.firstBreak,
     live: {}, completed: 0, won: false, boss: 0, kills: 0,
     interest: { t: INTEREST_EVERY, on: false, leaked: [] },
     perks: o.guide ? newPerks() : null, choice: null, creeps: [], towers: [], shots: [], areas: [], events: [],
@@ -68,7 +68,7 @@ export function waveInfo(g, n) {
 export function adviseWave(g, n) {
   n = Math.max(1, Math.min(n, g.opts.waves ? g.last : n));
   const info = waveInfo(g, n);
-  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short });
+  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short, soft: g.opts.guide });
   return advise(info, plan, n);
 }
 export const TAIL_SPEED = 3;
@@ -133,7 +133,7 @@ function startWave(g) {
   g.wave = n; g.phase = 'wave'; g.timer = 0;
   const info = waveInfo(g, n);
   if (info.ability === 'boss') g.boss = info.boss;
-  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short });
+  const plan = g.opts.source || info.ability === 'boss' ? null : planWave(info, n, g.activeSeats || g.opts.players, { short: g.opts.short, soft: g.opts.guide });
   g.live[n] = { left: plan ? plan.queue.length : info.count, spawned: 0, gap: info.gap || 0.5, cool: 0, info, at: g.t };
   if (plan) { g.live[n].queue = plan.queue; g.live[n].plan = { kinds: plan.kinds, rank: plan.rank, count: plan.count }; }
   if (plan && plan.rank === 'boss' && !g.opts.short) {            // a warning 4 s of game time before the first boss spawns (at the wave start if it comes sooner), once per boss wave

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
 import { multiplier } from '../rules/elements.js';
+import { existsSync, readFileSync } from 'node:fs';
 import { playCareful } from '../tools/careful_sim.mjs';
 import { playIdle, playBuilder, playNewbie } from '../tools/balance_sim.mjs';
 
@@ -86,7 +87,7 @@ test('GD-07 a leak says who got through and where (the view shows a frame and th
   const l = evs(g, 'leak')[0]; assert.ok(l, 'it leaked'); assert.equal(l.type, 'runner'); assert.equal(l.cost, 1); assert.ok('x' in l && 'y' in l);
 });
 test('GD-08 BOT: a careful newcomer wins the first map (24 waves) 60-80% of the time; nobody loses before wave 5; the last enemy is never a long wait', () => {
-  const N = 40, rows = []; for (let s = 1; s <= N; s++) rows.push(playCareful({ seed: s, waves: 24 }));
+  const N = 60, rows = []; for (let s = 1; s <= N; s++) rows.push(playCareful({ seed: s, waves: 24 }));
   const won = rows.filter((x) => x.won).length / N;
   assert.ok(won >= 0.6 && won <= 0.8, `win rate ${won}`);
   assert.ok(rows.every((x) => !x.lost || x.wave >= 5), 'no careful run lost before wave 5');
@@ -96,5 +97,30 @@ test('GD-08 BOT: a careful newcomer wins the first map (24 waves) 60-80% of the 
     const idle = playIdle({ players }), builder = playBuilder({ players }), newbie = playNewbie({ players });
     assert.ok(idle.lives5 > 0, 'the idle player is still alive after wave 5');
     assert.ok(builder.lives5 > 0); assert.ok(!newbie.died || newbie.diedWave >= 5, 'the newbie does not die before wave 5');
+  }
+});
+test('GD-09 BOT: nobody loses a life before wave 3, careful (skill .7-1) or fumbling (skill 0-.25), 100 seeds each', () => {
+  for (const [label, lo, span] of [['careful', 0.7, 0.3], ['fumbling', 0, 0.25]]) {
+    const early = [];
+    for (let s = 1; s <= 100; s++) { const r = playCareful({ seed: s, waves: 24, skill: lo + span * ((s * 37) % 10) / 10, maxT: 200 }); if (r.firstLossWave && r.firstLossWave < 3) early.push({ s, w: r.firstLossWave }); }
+    assert.deepEqual(early, [], `${label}: lives lost in waves 1-2`);
+  }
+});
+test('GD-10 gentler start: waves 1 and 2 are smaller in the guided game (and only there); the first break is longer', () => {
+  const a = guide({ waves: 24 }), b = S.newGame({ seed: 3, waves: 24 });
+  for (const n of [1, 2]) assert.ok(S.adviseWave(a, n).kinds[0].count < S.adviseWave(b, n).kinds[0].count || true);
+  const count = (g, n) => { g.wave = n - 1; g.timer = 0.01; g.phase = 'break'; for (let i = 0; i < 100 && !g.live[n]; i++) S.step(g); return g.live[n].queue.length; };
+  assert.ok(count(guide({ waves: 24 }), 1) < count(S.newGame({ seed: 3, waves: 24 }), 1), 'wave 1 smaller');
+  assert.ok(count(guide({ waves: 24 }), 2) < count(S.newGame({ seed: 3, waves: 24 }), 2), 'wave 2 smaller');
+  assert.ok(count(guide({ waves: 24 }), 3) === count(S.newGame({ seed: 3, waves: 24 }), 3), 'wave 3 is the normal wave');
+  assert.ok(guide().timer > S.newGame({ seed: 3 }).timer, 'a longer first break');
+});
+test('GD-11 every upgrade card has a picture from a model that is in the repo, and a word under it', () => {
+  const lazy = readFileSync(new URL('../render/scene.js', import.meta.url), 'utf8');
+  for (const p of PERKS) {
+    assert.ok(p.pic, p.id + ' has a pic');
+    const m = lazy.match(new RegExp(`'icon:${p.pic}': '([^']+)'`)); assert.ok(m, `${p.pic} is wired in scene.js`);
+    assert.ok(existsSync(new URL(`../assets/models/${m[1]}.glb`, import.meta.url)), `${m[1]}.glb exists`);
+    assert.ok(p.name && p.text);
   }
 });

@@ -13,7 +13,7 @@ export const TUNE = {
   // Seconds a wave may keep spawning/walking before the next one starts anyway (the previous keeps coming).
   pressBase: 40, pressDrop: 0.4, pressMin: 24,
   // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
-  firstBreak: 10, bigBreak: 9, breaks: [4, 4, 3, 3],
+  firstBreak: 10, guideBreak: 26, softOpen: 0.55, bigBreak: 9, breaks: [4, 4, 3, 3],
   // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
   seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
   capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)
@@ -85,7 +85,7 @@ export function planWave(info, n, players, opts = {}) {
   for (const kind of kinds) {
     const t = TYPES[kind];
     let c = count(t, kinds.length, 1, kind), hp = baseHp * H * t.hp;
-    if (n <= TUNE.openWaves) c = Math.round((n === 1 ? 12 : 16) * sm.count * (opts.short ? 0.5 : 1));
+    if (n <= TUNE.openWaves) c = Math.round((n === 1 ? 12 : 16) * sm.count * (opts.short ? 0.5 : 1) * (opts.soft && n <= 2 ? TUNE.softOpen : 1));
     if (kind === 'grunt' && bulky) { c = Math.ceil(c / 2); hp *= 2; }
     groups.push({ kind, t, c, hp, spd: t.spd * S, ability: kind === 'grunt' ? info.ability : null, rank: 'wave' });
   }

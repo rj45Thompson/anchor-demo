@@ -3,15 +3,16 @@
 import { RING, EL_NAME } from './elements.js';
 import { TYPES, BOSSES } from './threat.js';
 
+// pic: the picture on its card, a model that already is in the repo (assets/models/icons/ from the party and brawler games; arrow and barrel are ogtd's own), drawn by View.icon().
 // Real upgrades: every one changes a number in the rules (see sim.js: towerDamageMult, intervalOf, rangeOf, kill, priceOf, creepSpeed, takePerk).
 export const PERKS = [
-  { id: 'dmg',   name: 'Sharper Points', text: 'Every tower hits 12% harder',        max: 4, per: 0.12 },
-  { id: 'speed', name: 'Quick Hands',    text: 'Every tower shoots 10% faster',      max: 4, per: 0.10 },
-  { id: 'range', name: 'Eagle Eyes',     text: 'Every tower reaches 8% further',     max: 3, per: 0.08 },
-  { id: 'gold',  name: 'Lucky Coins',    text: 'Enemies drop 15% more gold',         max: 3, per: 0.15 },
-  { id: 'cheap', name: 'Bargain Bin',    text: 'New towers cost 8% less',            max: 3, per: 0.08 },
-  { id: 'slow',  name: 'Muddy Road',     text: 'Enemies walk 6% slower',             max: 3, per: 0.06 },
-  { id: 'life',  name: 'Mended Gate',    text: 'The castle gets 3 lives back',       max: 9, per: 3 },
+  { id: 'dmg',   name: 'Sharper Points', pic: 'arrow', text: 'Every tower hits 12% harder',        max: 4, per: 0.12 },
+  { id: 'speed', name: 'Quick Hands',    pic: 'fist',  text: 'Every tower shoots 10% faster',      max: 4, per: 0.10 },
+  { id: 'range', name: 'Long Reach',     pic: 'magnet', text: 'Every tower reaches 8% further',     max: 3, per: 0.08 },
+  { id: 'gold',  name: 'Lucky Coins',    pic: 'coins', text: 'Enemies drop 15% more gold',         max: 3, per: 0.15 },
+  { id: 'cheap', name: 'Bargain Bin',    pic: 'barrel', text: 'New towers cost 8% less',            max: 3, per: 0.08 },
+  { id: 'slow',  name: 'Muddy Road',     pic: 'boots', text: 'Enemies walk 6% slower',             max: 3, per: 0.06 },
+  { id: 'life',  name: 'Mended Gate',    pic: 'heart', text: 'The castle gets 3 lives back',       max: 9, per: 3 },
 ];
 export const newPerks = () => Object.fromEntries(PERKS.map((p) => [p.id, 0]));
 // the factor a perk gives, 1 when the game has no guide layer
