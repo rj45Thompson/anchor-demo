@@ -208,8 +208,9 @@ const warn = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.92, 0.92).rotateX
 warn.renderOrder = 6;
 warn.frustumCulled = false; for (let i = 0; i < W * H; i++) warn.setMatrixAt(i, PARKED); scene.add(warn);
 const warnM = new THREE.Matrix4();
+let lastDanger = new Set();   // the tiles marked red this frame (names keep off them)
 function drawWarn(v, now) {
-  const seen = new Set();
+  const seen = new Set(); lastDanger = seen;
   for (const b of v.bombs) if (b.range) for (const [x, y] of blastCells(v.grid, b)) seen.add(y * W + x);
   for (const f of v.flames) seen.add(f.y * W + f.x);   // and the tiles that are on fire right now
   if (v.winner === null && (v.t || 0) > ROUND - 1.5) {   // and where the next sudden-death stones will land
@@ -396,7 +397,9 @@ function sync(v, dt, now) {
     }
     const KO = 1.1, out = d.ko > 0 && d.ko < KO;   // knocked out: popped into the air, spinning, gone by the top of the arc
     if (out) { d.ko += dt; const u = Math.min(1, d.ko / KO); d.root.visible = true; d.root.position.y = 3.4 * Math.sin(u * 2.2); d.m.obj.rotation.set(-0.5, d.face + u * 16, u * 2.4, 'XYZ'); d.m.obj.scale.setScalar(1 - u * u * 0.85); d.m.obj.visible = true; d.shield.visible = false; }
-    d.ring.visible = d.label.visible = pl.alive; if (!pl.alive) d.ghost.visible = false;
+    d.ring.visible = pl.alive;
+    { const ly = pl.y < 2.5 ? pl.y + 1 : pl.y - 0.62, tiles = [[pl.x, pl.y], [pl.x, ly]], hot = tiles.some(([tx, ty]) => lastDanger.has(Math.round(ty) * W + Math.round(tx)) || v.bombs.some((b) => b.x === Math.round(tx) && b.y === Math.round(ty))), show = (v.t || 0) < 3 || performance.now() < (d.showUntil || 0) || (v.winner !== null && (v.over || 0) < 1);   // a name is a hint: the first 3 s, 1 s after a charm or a win, never over a red tile or a bomb
+      d.label.visible = pl.alive && show && !hot; } if (!pl.alive) d.ghost.visible = false;
   });
 }
 
@@ -568,7 +571,7 @@ function handleEvents(evs) {
       if (chainN >= 2) { shake = Math.min(1, shake + 0.12 * chainN); flash(Math.min(0.55, 0.18 * chainN)); ringAt(p.x, p.z, 0xfff2c0, true); if (chainN >= 3) { hitHold = Math.max(hitHold, 0.05 + 0.01 * Math.min(chainN, 6)); sfx.gong?.(0.35); } if (chainN === 3 || chainN === 5) showBanner(`連鎖 x${chainN}`, 'CHAIN REACTION', '#ffb347', 900); } }
     else if (e.e === 'warn') { sfx.stone?.(0.5); }
     else if (e.e === 'zap') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e) * 0.8); shake = Math.min(1, shake + 0.3); if (e.k === 'storm') { boltAt(p.x, p.z); flash(0.5, '#cfe6ff'); } else { flash(0.15, '#ffb060'); ringAt(p.x, p.z, 0xff7a1a, true); } }
-    else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); sfx.pickup(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }
+    else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); sfx.pickup(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { d.showUntil = performance.now() + 1000; puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }
     else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[cast[e.id]]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
   }
