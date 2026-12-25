@@ -49,8 +49,10 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         lab=pg.evaluate("document.getElementById('bSpeed').textContent");ok(f'{tag}: one enemy left: the game says it is hurrying',lab.endswith('x3'),lab)
         # a leak: seen and heard
         pg.evaluate("(()=>{const g=__ogtd.g;const c=__ogtd.S.spawnCreep(g,{wave:1,armor:'composite',hp:99999,type:'runner',spd:1});c.d=g.board.length-30})()")
-        n0=pg.evaluate("Math.round(performance.now())");pg.wait_for_timeout(700)
-        seen=pg.evaluate("!!document.querySelector('.leakflash')");pg.screenshot(path=OUT+f'ogtd_guide_{tag}_leak.png')
+        n0=pg.evaluate("Math.round(performance.now())");seen=False
+        for _ in range(40):                                     # the frame lives 0.9 s: look for it every 40 ms instead of once at 0.7 s (a loaded machine moved it)
+            pg.wait_for_timeout(40)
+            if pg.evaluate("!!document.querySelector('.leakflash')"): seen=True;pg.screenshot(path=OUT+f'ogtd_guide_{tag}_leak.png');break
         pg.wait_for_timeout(500)
         snd=pg.evaluate(f"__ogtd.sounds.filter(x=>x[1]>={n0}).map(x=>x[0])")
         ok(f'{tag}: a leak shows the red frame',seen);ok(f'{tag}: a leak is heard (bank: wall break + squeal)','leak' in snd and 'squeak' in snd,snd)
