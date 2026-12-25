@@ -140,17 +140,30 @@ function buildPuppet(kind, cast, clips) {
   return p;
 }
 // what you bought shows on the body at once (bone-local units: the fighter is about 2 units tall): knuckles on both fists, boots, shoulder pads for the jacket, a rubber chicken or a foam finger in the right hand
+// worn gear: the same Blender models as the shelf, hung on the hero's bones (knuckles on both fists, a boot on each foot, a leather jacket shell, the duck on the shoulder, the foam hand in the right fist)
+function gearModel(file, size, fix) {   // size: the longest side in metres; fix: {rx, ry, rz, x, y, z} in the bone's own axes
+  const h = new T.Group();
+  const src = goodCache[file] || (goodCache[file] = new T.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync(new URL(`models/shop/${file}.glb`, import.meta.url).href).then((gl) => gl.scene));
+  src.then((sc) => {
+    const o = sc.clone(true), bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3()), k = size / Math.max(sz.x, sz.y, sz.z, 0.05);
+    o.scale.setScalar(k); const b2 = new T.Box3().setFromObject(o); o.position.set(-(b2.min.x + b2.max.x) / 2, -b2.min.y, -(b2.min.z + b2.max.z) / 2);
+    o.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } });
+    const w = new T.Group(); w.add(o); w.rotation.set(fix.rx || 0, fix.ry || 0, fix.rz || 0); w.position.set(fix.x || 0, fix.y || 0, fix.z || 0); h.add(w);
+  }).catch(() => {});
+  return h;
+}
 function syncGear(p, f) {
   const key = (f.gear || []).join(','); if (p.gearKey === key) return; p.gearKey = key;
   for (const o of p.gearObjs || []) o.parent?.remove(o); p.gearObjs = [];
-  const B = p.actor.bones, M = (c, e = 0) => new T.MeshLambertMaterial({color: c, emissive: e});
-  const part = (bone, w, h, d, c, x, y, z, e) => { if (!B[bone]) return; const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c, e)); m.position.set(x, y, z); m.castShadow = true; B[bone].add(m); p.gearObjs.push(m); };
+  const B = p.actor.bones, on = (bone, obj) => { if (!B[bone]) return; B[bone].add(obj); p.gearObjs.push(obj); };
   for (const gname of f.gear || []) {
-    if (gname === 'knuckles') for (const hand of ['LeftHand', 'RightHand']) { for (let i = 0; i < 4; i++) part(hand, 0.03, 0.035, 0.034, 0xe8b83a, (i - 1.5) * 0.035, 0.115, 0.012, 0x6a4a00); part(hand, 0.15, 0.02, 0.04, 0xc99a28, 0, 0.098, 0.012, 0x3a2800); }
-    if (gname === 'boots') for (const ft of ['LeftFoot', 'RightFoot']) { part(ft, 0.13, 0.12, 0.2, 0x2b2b33, 0, 0.06, 0.04); part(ft, 0.12, 0.08, 0.07, 0xd9b44a, 0, 0.1, 0.12, 0x4a3400); }
-    if (gname === 'jacket') { const sp = 'Spine2' in B ? 'Spine2' : 'Spine'; for (const sx of [-1, 1]) part(sp, 0.09, 0.04, 0.09, 0x3a8f4a, sx * 0.13, 0.1, 0, 0x0a2a10); part(sp, 0.2, 0.03, 0.12, 0x2a6a38, 0, 0.12, 0, 0x061a0a); }
-    if (gname === 'chicken') { part('RightHand', 0.12, 0.1, 0.1, 0xffd92a, 0, 0.16, 0, 0x4a3a00); part('RightHand', 0.07, 0.08, 0.07, 0xffd92a, 0, 0.25, 0.01, 0x4a3a00); part('RightHand', 0.03, 0.03, 0.05, 0xff8a1f, 0, 0.27, 0.06); part('RightHand', 0.02, 0.04, 0.03, 0xd8242f, 0, 0.31, 0.01); }
-    if (gname === 'foam') { part('RightHand', 0.07, 0.1, 0.04, 0xff5fa8, 0, 0.12, 0, 0x4a0a28); part('RightHand', 0.032, 0.2, 0.04, 0xff5fa8, 0, 0.26, 0, 0x4a0a28); }
+    if (gname === 'knuckles') for (const hand of ['LeftHand', 'RightHand']) on(hand, gearModel('knuckles', 0.19, {rx: -Math.PI / 2, y: 0.075, z: 0.0}));
+    if (gname === 'boots') for (const ft of ['LeftFoot', 'RightFoot']) on(ft, gearModel('boot1', 0.3, {ry: -Math.PI / 2, y: -0.01, z: 0.05}));
+    if (gname === 'jacket') { const sp = 'Spine2' in B ? 'Spine2' : 'Spine'; on(sp, gearModel('jacket', 0.62, {y: -0.18, z: 0.0, ry: 0}));
+      const lea = new T.MeshStandardMaterial({color: 0x17100a, roughness: 0.8}); const collar = new T.Mesh(new T.TorusGeometry(0.1, 0.035, 8, 16), lea); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.13, -0.01); B[sp]?.add(collar); p.gearObjs.push(collar);
+      for (const sx of [-1, 1]) { const sh = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), lea); sh.position.set(sx * 0.15, 0.09, 0); sh.scale.set(1, 0.7, 1); B[sp]?.add(sh); p.gearObjs.push(sh); } }
+    if (gname === 'chicken') on('RightShoulder' in B ? 'RightShoulder' : 'Spine2' in B ? 'Spine2' : 'Spine', gearModel('duck', 0.22, {x: 0.08, y: 0.04, z: 0.0}));
+    if (gname === 'foam') on('RightHand', gearModel('foam', 0.42, {rx: 0, y: 0.05, z: 0.02}));
   }
 }
 function dropPuppet(scene, p) {
@@ -480,6 +493,24 @@ function buildShopInterior(group, A, GOODS, mk) {
   // warm light: a glow wall behind the goods, a lamp over each good, and one real light over the counter
   const wall = new T.Mesh(new T.PlaneGeometry(cw + 1.5, 2.6), warm(0xff9a40)); wall.position.set(cx, 1.9, -0.9); wall.material.opacity = 0.28; group.add(wall);
   const lamp = new T.PointLight(0xffb468, 1.6, 9, 1.4); lamp.position.set(cx, 2.7, 1.0); group.add(lamp);
+  // the ROOM: a warm wooden back wall with shelves of odd things (a painted placeholder), a plank floor, a curtain to the back room
+  const rl = A.length + 6, wallT = canvasTexture(1024, 256, (c, w, h) => {
+    const g1 = c.createLinearGradient(0, 0, 0, h); g1.addColorStop(0, '#5a3a22'); g1.addColorStop(1, '#3a2414'); c.fillStyle = g1; c.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 42) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x, 0, 2, h); }
+    for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(255,200,140,${Math.random() * 0.05})`; c.fillRect(Math.random() * w, Math.random() * h, 20 + Math.random() * 40, 1); }
+    let r = 7; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    for (const y of [70, 150, 230]) {   // three shelves of jars, tins, boxes, a clock, a fish
+      c.fillStyle = '#6e4a2a'; c.fillRect(0, y, w, 9); c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, y + 9, w, 4);
+      for (let x = 12; x < w - 20; x += 22 + rnd() * 40) {
+        const k = Math.floor(rnd() * 5), bh = 26 + rnd() * 30, bw = 16 + rnd() * 22, col = ['#b4482a', '#d9a02e', '#3f7f6a', '#7a5ab0', '#d8d0b8'][Math.floor(rnd() * 5)];
+        c.fillStyle = col; if (k === 0) { c.beginPath(); c.arc(x + bw / 2, y - bw / 2, bw / 2, 0, 7); c.fill(); } else c.fillRect(x, y - bh, bw, bh);
+        c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x + 2, y - bh + 3, 3, bh - 6);
+      }
+    }
+  });
+  const wall = new T.Mesh(new T.PlaneGeometry(rl, 4.6), new T.MeshLambertMaterial({map: wallT})); wall.position.set(A.length / 2, 2.3, -1.3); group.add(wall); wallT.wrapS = T.RepeatWrapping; wallT.repeat.set(rl / 9, 1);
+  const floor = new T.Mesh(new T.PlaneGeometry(rl, 7), new T.MeshLambertMaterial({map: woodTexture()})); floor.rotation.x = -Math.PI / 2; floor.position.set(A.length / 2, 0.015, 1.9); floor.material.map.wrapS = floor.material.map.wrapT = T.RepeatWrapping; floor.material.map.repeat.set(rl / 2, 3); group.add(floor);
+  const curtain = new T.Mesh(new T.PlaneGeometry(1.6, 2.6, 12, 1), new T.MeshLambertMaterial({color: 0x7a2530, side: T.DoubleSide})); { const pa = curtain.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin(pa.getX(i) * 11) * 0.06); curtain.geometry.computeVertexNormals(); } curtain.position.set(1.6, 1.4, -1.2); group.add(curtain);
   group.userData.goods = [];
   for (const [id, x] of A.goods || []) {
     const m = goodMesh(id); m.position.set(x, 1.03, 0.0); m.rotation.y = -0.25; m.userData.base = -0.25; group.add(m);
@@ -487,11 +518,9 @@ function buildShopInterior(group, A, GOODS, mk) {
     const t = priceTag('$' + GOODS[id].price); t.position.set(x, 1.95, 0.1); group.add(t); group.userData.goods.push({id, m, t, x, k: 1, glow, price: GOODS[id].price, gear: GOODS[id].gear});
   }
   // Mick: a middle-aged shopkeeper (the coach's build) in an apron and a flat cap with a towel on his shoulder, behind the counter, facing the street, really idling (the game's own idle animation)
-  const mick = new T.Group(); group.add(mick); group.userData.mick = mick; mick.position.set(A.keeper ?? 8, 0.3, -0.62); { const ml = new T.PointLight(0xffc27a, 1.4, 5, 1.2); ml.position.set(A.keeper ?? 8, 2.4, 0.8); group.add(ml); const step = new T.Mesh(new T.BoxGeometry(1.6, 0.3, 0.9), new T.MeshLambertMaterial({color: 0x3a2a1e})); step.position.set(A.keeper ?? 8, 0.15, -0.62); group.add(step); const halo = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), warm(0xffc070)); halo.position.set(A.keeper ?? 8, 1.7, -1.05); halo.material.opacity = 0.6; group.add(halo); } group.userData.live = [mick, ...group.userData.goods.flatMap((q) => [q.m, q.t])];
+  const mick = new T.Group(); group.add(mick); group.userData.mick = mick; mick.position.set(A.keeper ?? 8, 0.3, -0.62); { const ml = new T.Group(); ml.position.set(A.keeper ?? 8, 0, 0); { const pl = new T.PointLight(0xffb468, 2.2, 8, 1.2); pl.position.set(0, 2.5, 0.7); ml.add(pl); const cord = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 1.2, 6), new T.MeshBasicMaterial({color: 0x1a120c})); cord.position.set(0, 3.5, 0.7); ml.add(cord); const shade = new T.Mesh(new T.ConeGeometry(0.34, 0.26, 20, 1, true), new T.MeshBasicMaterial({color: 0x2f6b4a, side: T.DoubleSide})); shade.position.set(0, 2.82, 0.7); ml.add(shade); const bulb = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), new T.MeshBasicMaterial({color: 0xfff0c0})); bulb.position.set(0, 2.7, 0.7); ml.add(bulb); const cone = new T.Mesh(new T.PlaneGeometry(2.4, 2.4), warm(0xffd08a)); cone.position.set(0, 2.0, 0.75); cone.material.opacity = 0.35; ml.add(cone); } group.add(ml); const step = new T.Mesh(new T.BoxGeometry(1.6, 0.3, 0.9), new T.MeshLambertMaterial({color: 0x3a2a1e})); step.position.set(A.keeper ?? 8, 0.15, -0.62); group.add(step); const halo = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), warm(0xffc070)); halo.position.set(A.keeper ?? 8, 1.7, -1.05); halo.material.opacity = 0.6; group.add(halo); group.userData.mickStep = step; group.userData.mickHalo = halo; group.userData.mickLamp = ml; } group.userData.live = [mick, ...group.userData.goods.flatMap((q) => [q.m, q.t])];
   const mp = mk(); mp.root.scale.setScalar(mp.scale * 1.1); mp.root.rotation.y = -1.35; mick.add(mp.root); group.userData.mickP = mp;
   const H = 1.8, apron = new T.Mesh(new T.PlaneGeometry(0.44, 0.6), new T.MeshLambertMaterial({map: apronTexture(), side: T.DoubleSide})); apron.position.set(0.0, H * 0.5, 0.2); mick.add(apron);
-  const capM = new T.MeshLambertMaterial({color: 0x3a3f4a}), cap = new T.Mesh(new T.CylinderGeometry(0.13, 0.15, 0.09, 18), capM); cap.position.set(0, H - 0.05, 0.02); mick.add(cap);
-  const brim = new T.Mesh(new T.BoxGeometry(0.2, 0.02, 0.12), capM); brim.position.set(0, H - 0.09, 0.15); mick.add(brim);
   const towel = new T.Mesh(new T.BoxGeometry(0.1, 0.34, 0.16), new T.MeshLambertMaterial({color: 0xe8e2d0})); towel.position.set(-0.26, H * 0.72, 0.02); towel.rotation.z = 0.12; mick.add(towel);
 }
 // every frame in the shop: the good you stand at turns and grows, what you can't afford is dim and crossed, what you own leaves the shelf, Mick breathes and looks about
@@ -507,9 +536,10 @@ function shopUpdate(group, g, dt, time) {
     if (it.t.userData.ok !== ok) { const t2 = priceTag('$' + it.price, ok), par = it.t.parent; t2.position.copy(it.t.position); par.add(t2); par.remove(it.t); it.t.material.map.dispose(); it.t = t2; }
     const dim = ok ? 1 : 0.4; for (const [mt, c0] of it.m.userData.mats) mt.color.setRGB(c0.r * dim, c0.g * dim, c0.b * dim);
   }
-  if (st.mickP) { const a = st.mickP.actor, mode = new URLSearchParams(location.search).get('mick') || 'taunt';
-    if (!st.mickInit) { st.mickInit = true; a.reset(); if (mode !== 'reset') a.play(mode, {fade: 0}); }
-    a.update(dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.14; }
+  if (st.mick) { const pl = g.players[0]; st.mickX = (st.mickX ?? st.mick.position.x) + (Math.max(4.4, Math.min(13, pl.x + 0.9)) - (st.mickX ?? st.mick.position.x)) * Math.min(1, dt * 2.5); st.mick.position.x = st.mickX; st.mickStep.position.x = st.mickX; st.mickHalo.position.x = st.mickX; st.mickLamp.position.x = st.mickX; }
+  if (st.mickP) { const a = st.mickP.actor, mode = new URLSearchParams(location.search).get('mick') || 'victory:0.3:0';
+    if (!st.mickInit) { st.mickInit = true; a.reset(); if (mode !== 'reset') { const [nm, fr, sp] = mode.split(':'); a.play(nm, {fade: 0, from: +(fr || 0), speed: sp === undefined ? 1 : +sp}); } }
+    a.update(dt); st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.14; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = 0.3 + Math.sin(time * 1.8) * 0.007; }
 }
 // A DOOR to the next street: set into the wall in a dark frame, a rusty dented steel shutter with stickers and rain running down it (the neighbours' light on it), a lit stairway behind it in the next street's own colour
 // when it is up, the next place's name on the lintel, a light, and an arrow beside it when it is open.
@@ -896,7 +926,7 @@ export class View {
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
-    if (id === 'oddshop') buildShopInterior(this.area.group, AREAS[id], GOODS, () => buildPuppet('coach', this.cast, this.clips));
+    if (id === 'oddshop') buildShopInterior(this.area.group, AREAS[id], GOODS, () => buildPuppet(new URLSearchParams(location.search).get('mickkind') || 'karate', this.cast, this.clips));
     this.doors = doorsOf(id).map((d) => { const m = makeDoor(d); this.area.group.add(m); return m; });
     { const seenT = new Set(); this.area.group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m && m.map && !seenT.has(m.map)) { seenT.add(m.map); try { this.r.initTexture(m.map); } catch (e) {} } }); }   // every picture of the street goes to the graphics card now, not as a hitch when it first comes into view
     { const moving = new Set((this.area.group.userData.cloth || []).concat(this.doors, this.doors.flatMap((m) => [m.userData.shutter, m.userData.arrow, m.userData.halo]))); this.area.group.traverse((o) => { if (o !== this.area.group && !moving.has(o)) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); for (const lv of this.area.group.userData.live || []) lv.traverse((o) => { o.matrixAutoUpdate = true; }); this.area.group.updateMatrixWorld(true); }   // the street never moves: its matrices are worked out once, not every frame (speed)
@@ -980,6 +1010,7 @@ export class View {
   events(g) {
     for (const e of g.events) {
       this.direct(g, e);
+      if (e.type === 'buy' && this.area?.group.userData.mick) this.area.group.userData.nodT = 0.4;   // Mick nods once on a sale
       if (e.type === 'ko' || (e.type === 'hit' && e.heavy)) this.heavyT = 0.9;
       if (e.type === 'hit') {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
@@ -1225,6 +1256,10 @@ export class View {
         this.cam.position.x += shift; this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy - this.tune.drop * 0.22 - fa * 0.6 - (this.hy || 0), 1.2 + this.zOff);
       }
     }
+    if (g.area === 'oddshop' && ps[0]) {   // shop mode: a close fixed-height camera on the goods, Mick waist-up behind the counter, the chosen good in the middle
+      this.shopX = damp(this.shopX ?? ps[0].x, ps[0].x, 8, dt);
+      const dd = tall ? 6.6 : 5.0; this.cam.position.set(this.shopX, tall ? 1.95 : 1.8, dd); this.cam.lookAt(this.shopX, tall ? 1.55 : 1.4, 0);
+    } else this.shopX = null;
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
     for (const m of this.doors || []) {   // the shutter goes up when the street is won, the arrow shows; a push against a shut one rattles it
       const u = m.userData, shut = doorShut(g, u.d), want = shut ? 0 : 1; u.open = damp(u.open, want, shut ? 6 : 2.2, dt);

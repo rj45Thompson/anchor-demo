@@ -158,13 +158,13 @@ export const AREAS = {
 
 // Mick's Odd Goods (RJ 12-24, "like River City"): goods on the counter you can SEE; walk up to one and grab it. Gear shows on the body at once.
 export const GOODS = {
-  knuckles: {name: 'Brass knuckles', price: 30, stats: {punch: 4}, gear: 'knuckles', line: 'Gold. Hurts. Mostly them.'},
-  boots: {name: 'Steel-toe boots', price: 30, stats: {kick: 4}, gear: 'boots', line: 'Kick the door. The door loses.'},
-  jacket: {name: 'Lucky jacket', price: 45, stats: {defence: 4}, gear: 'jacket', line: 'It was lucky for the last owner. Mostly.'},
-  bandage: {name: 'Bandage', price: 12, heal: 30, line: 'Wrap it. Walk it off.'},
-  soup: {name: 'Hot soup', price: 25, heal: 9999, line: 'Mick\'s mother made it. Mick is scared of her.'},
-  chicken: {name: 'Rubber duck', price: 20, gear: 'chicken', line: 'Squeaks. They always laugh. Always.'},
-  foam: {name: 'Giant foam finger', price: 22, gear: 'foam', line: 'Number one. Huge reach, tiny hurt.'},
+  knuckles: {name: 'Brass knuckles', price: 30, does: 'Hits harder', stats: {punch: 4}, gear: 'knuckles', line: 'Gold. Hurts. Mostly them.'},
+  boots: {name: 'Steel-toe boots', price: 30, does: 'Kicks harder', stats: {kick: 4}, gear: 'boots', line: 'Kick the door. The door loses.'},
+  jacket: {name: 'Lucky jacket', price: 45, does: 'Takes less damage', stats: {defence: 4}, gear: 'jacket', line: 'It was lucky for the last owner. Mostly.'},
+  bandage: {name: 'Bandage', price: 12, does: 'Heals a little', heal: 30, line: 'Wrap it. Walk it off.'},
+  soup: {name: 'Hot soup', price: 25, does: 'Heals everything', heal: 9999, line: 'Mick\'s mother made it. Mick is scared of her.'},
+  chicken: {name: 'Rubber duck', price: 20, does: 'Stuns them for a moment', gear: 'chicken', line: 'Squeaks. They always laugh. Always.'},
+  foam: {name: 'Giant foam finger', price: 22, does: 'Reaches far, hits soft', gear: 'foam', line: 'Number one. Huge reach, tiny hurt.'},
 };
 export const SHOPS = {
   odd: {name: "Mick's Odd Goods", hello: 'Look around. Touch nothing you cannot afford.', items: Object.entries(GOODS).map(([id, v]) => ({id, ...v}))},
@@ -783,7 +783,7 @@ function think(g, f, dt) {
     goal.patience -= dt;
     const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : reachOf(f, goal.move) * 0.95);
     const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
-    if (inRange && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
+    if (inRange && (!g.lock || f.inFence) && target.state !== 'down' && target.inv <= 0 && (KINDS[f.kind].boss ? crowd < 2 : crowd < Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length) && g.t - (g.foeAtkAt ?? -9) > Math.max(0.3, 0.7 - 0.12 * g.beaten.length) / Math.max(1, g.players.filter((q) => !q.away && q.state !== 'ko').length * 0.7))) {   // the gang takes turns: one attacker per hero, and the gap between starts (0.7 s) shortens by 0.12 s for every boss beaten and with more heroes
       f.face = dx < 0 ? -1 : 1; f.goal = null;
       if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = JUMP.foeKick; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
       else { startMove(g, f, goal.move); f.retreatT = AI[f.kind]?.retreat || 0; g.foeAtkAt = g.t; }
@@ -904,6 +904,11 @@ function fighterStep(g, f, dt) {
   const wide = f.team && f.player < 0;   // story enemies walk in from past the street ends; a second player in versus (team 2) has the same fence as the first
   f.x = clamp(f.x, wide ? lo - 2 : lo, wide ? hi + 2 : hi);
   if (g.lock && f.player >= 0) f.x = clamp(f.x, Math.max(lo, g.lock.lo), Math.min(hi, g.lock.hi));
+  // a foe that has walked in past the wave's lines is held inside the same lines (0.5 m in, so it cannot be pinned at the edge); foes still walking in are untouched, and none may strike from outside (see the attack start)
+  if (f.team === 1 && f.player < 0) {
+    if (!g.lock) f.inFence = false;
+    else { if (!f.inFence && f.x >= g.lock.lo && f.x <= g.lock.hi) f.inFence = true; if (f.inFence) { const want = clamp(f.x, g.lock.lo + 0.5, g.lock.hi - 0.5); f.x += clamp(want - f.x, -7 * dt, 7 * dt); } }   // slides back in at 7 m/s, no snap
+  }
   f.z = clamp(f.z, 0.15, DEPTH);
 }
 

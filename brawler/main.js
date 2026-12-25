@@ -942,6 +942,7 @@ function hud(dt) {
       el.style.left = at.x + 'px'; el.style.top = Math.max(64, at.y) + 'px';
     });
   }
+  const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop);
   place = null;
   if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
   const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
@@ -954,7 +955,15 @@ function hud(dt) {
     if (pr.textContent !== text) pr.textContent = text;
   }
   $('[data-pad=special]').hidden = false;
+  if (inShop) {   // the card for the good in the middle; BUY only while you stand at one
+    const gd = place?.type === 'good' ? C.GOODS[place.id] : null, card = $('#goodCard'), pl = g.players[0], own = gd?.gear && g.players.some((q) => (q.gear || []).includes(gd.gear));
+    card.classList.toggle('poor', !!gd && !own && g.money < gd.price);
+    $('#gcName').textContent = gd ? gd.name : 'Mick\'s Odd Goods'; $('#gcPrice').textContent = gd ? (own ? 'yours' : '$' + gd.price) : ''; $('#gcWhat').textContent = gd ? (own ? 'You are wearing it' : gd.does + (g.money < gd.price ? ' (you have $' + g.money + ')' : '')) : 'Walk along the counter';
+    $('#shopBuy').disabled = !gd || own; $('#shopBuy').style.opacity = !gd || own ? 0.5 : 1;
+  }
 }
+$('#shopBuy').addEventListener('click', () => { if (mode === 'play' && place?.type === 'good') buyGood(place.id); });
+$('#shopLeave').addEventListener('click', () => { if (mode === 'play' && g.area === 'oddshop') goDoor('spin', 14.2); });
 
 // until somebody has picked something up once, standing next to a thing says how
 let grabKnown = !!localStorage.getItem('suds.grabTip');
