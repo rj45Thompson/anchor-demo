@@ -317,7 +317,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     for (const part of PARTS) if (level >= 3) members[part].spotOn = false;
   }
   { const start = FORCED !== null ? FORCED : startQuality; if (start > 0) shed(Math.min(3, start)); }   // a slow phone starts low; ?quality=N forces a level (proof stills)
-  const projected = new THREE.Vector3();
+  const projected = new THREE.Vector3(), pa = new THREE.Vector3(), pb = new THREE.Vector3();
   arrange();
 
   function aim(cam, aspect) {
@@ -409,14 +409,32 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
       }
       state.drawnAt = now;
       const pulse = beatPulse(now, state.bpm);
+      // Hands cost frame time: a character that is not the player's own, or is under 60 px tall, or is in a narrow split-screen half, is posed every
+      // second frame (the pose simply stays), so the band's arms are solved at half rate where nobody looks closely.
+      state.frame = (state.frame || 0) + 1;
+      camera.updateMatrixWorld();
+      const narrow = split && w / split.length < 560;
+      const skipped = {};
+      PARTS.forEach((part, idx) => {
+        const m = members[part];
+        let slow = !(m.seat && play) || narrow;
+        if (!slow) {
+          const hp = m.holder.position;
+          pa.set(hp.x, hp.y + m.height, hp.z).project(camera); pb.set(hp.x, hp.y, hp.z).project(camera);
+          slow = Math.abs(pa.y - pb.y) * 0.5 * h < 60;
+        }
+        skipped[part] = slow && ((state.frame + idx) & 1) === 1;
+      });
       for (const part of PARTS) {
         const m = members[part];
-        const clock = loopClock(now, state.bpm, m.clip.duration);
-        m.action.time = clock.time;
-        m.mixer.update(0);
-        if (m.puppet && m.holder.visible) m.puppet.update();
-        if (m.keyist && m.holder.visible) m.keyist.update(now, state.bpm);
-        if (part === "guitar" && m.holder.visible) guitarHands.update();
+        if (!skipped[part]) {
+          const clock = loopClock(now, state.bpm, m.clip.duration);
+          m.action.time = clock.time;
+          m.mixer.update(0);
+          if (m.puppet && m.holder.visible) m.puppet.update();
+          if (m.keyist && m.holder.visible) m.keyist.update(now, state.bpm);
+          if (part === "guitar" && m.holder.visible) guitarHands.update();
+        }
         const player = m.seat && play ? play.seats.get(m.seat.id) : null;
         const light = lightFor(player, now);
         const [r, g, b] = lightColor(part, light);
@@ -427,9 +445,8 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         m.spot.color.setRGB(r, g, b);
         m.spot.intensity = m.spotOn ? level * 60 : 0;
       }
-      bass.update();
-      if (members.bass.holder.visible) bassHands.update();
-      if (drums.holder.visible) drummer.update(now, state.bpm);
+      if (!skipped.bass) { bass.update(); if (members.bass.holder.visible) bassHands.update(); }
+      if (drums.holder.visible && !skipped.drums) drummer.update(now, state.bpm);
       if (duet) {
         partner.action.time = loopClock(now + 1.7, state.bpm, partner.clip.duration).time;
         partner.mixer.update(0);

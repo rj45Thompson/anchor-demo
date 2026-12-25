@@ -18,28 +18,37 @@ const bone = (model, name) => {
 };
 const at = (o) => o.getWorldPosition(new THREE.Vector3());
 
-// Turns `joint` so that `end` (somewhere below it) points at `target`.
+// scratch objects: this runs for every arm every frame, so it allocates nothing
+const S = Array.from({ length: 8 }, () => new THREE.Vector3()), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), Qc = new THREE.Quaternion(), Ps = new THREE.Vector3(), Sc = new THREE.Vector3();
+const EL = new THREE.Vector3(), TIP = new THREE.Vector3();
+const here = (o, out) => out.setFromMatrixPosition(o.matrixWorld);
+
+// Turns `joint` so that `end` (somewhere below it) points at `target`. The matrices of both are current when this is called.
 function aim(joint, end, target) {
-  const from = at(end).sub(at(joint)).normalize();
-  const to = target.clone().sub(at(joint)).normalize();
-  const turn = new THREE.Quaternion().setFromUnitVectors(from, to);
-  const world = joint.getWorldQuaternion(new THREE.Quaternion()).premultiply(turn);
-  const parent = joint.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-  joint.quaternion.copy(parent.multiply(world));
+  here(joint, S[0]);
+  const from = here(end, S[1]).sub(S[0]).normalize();
+  const to = S[2].copy(target).sub(S[0]).normalize();
+  Qa.setFromUnitVectors(from, to);
+  joint.matrixWorld.decompose(Ps, Qb, Sc);
+  Qb.premultiply(Qa);
+  joint.parent.matrixWorld.decompose(Ps, Qc, Sc);
+  joint.quaternion.copy(Qc.invert().multiply(Qb));
   joint.updateWorldMatrix(false, true);
 }
 
 // Two-bone reach: upper and lower bone bend toward `pole` so that `end` lands on `target` (or as near as it can).
 export function reach(upper, lower, end, target, pole) {
-  const s = at(upper), a = s.distanceTo(at(lower)), b = at(lower).distanceTo(at(end));
-  const line = target.clone().sub(s);
+  upper.updateWorldMatrix(true, true);
+  const s = here(upper, S[3]), a = s.distanceTo(here(lower, S[4])), b = S[4].distanceTo(here(end, S[5]));
+  const line = S[6].copy(target).sub(s);
   const d = Math.max(Math.abs(a - b) + 1e-4, Math.min(a + b - 1e-4, line.length()));
   line.normalize();
-  const side = pole.clone().addScaledVector(line, -pole.dot(line)).normalize();
+  const side = S[7].copy(pole).addScaledVector(line, -pole.dot(line)).normalize();
   const x = (a * a - b * b + d * d) / (2 * d);
-  const elbow = s.clone().addScaledVector(line, x).addScaledVector(side, Math.sqrt(Math.max(0, a * a - x * x)));
+  const elbow = EL.copy(s).addScaledVector(line, x).addScaledVector(side, Math.sqrt(Math.max(0, a * a - x * x)));
+  const tip = TIP.copy(s).addScaledVector(line, d);
   aim(upper, lower, elbow);
-  aim(lower, end, s.clone().addScaledVector(line, d));
+  aim(lower, end, tip);
 }
 
 // `member` is the loaded drummer (model, holder), `kit` the placed drum kit model (its local units are STRIKES').

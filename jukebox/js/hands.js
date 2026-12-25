@@ -14,6 +14,8 @@ const wp = (o) => o.getWorldPosition(new THREE.Vector3());
 const wq = (o) => o.getWorldQuaternion(new THREE.Quaternion());
 // PALM_SIGN: which way the palm faces, in the hand bone's own frame, is across x fingers for the left hand and the opposite for the right.
 // (measured against the character: see tools/hands.py; flip here if a fist closes the wrong way)
+const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), fw = new THREE.Vector3(), nw = new THREE.Vector3(), ft = new THREE.Vector3(), nt = new THREE.Vector3();
+const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), cur = new THREE.Matrix4(), tar = new THREE.Matrix4();
 const PALM_SIGN = { Left: -1, Right: 1 };
 
 export function makeHand(model, side) {
@@ -46,14 +48,15 @@ export function makeHand(model, side) {
     // turn the hand so its fingers point along `f` and its palm faces `n` (world directions)
     orient(f, n) {
       hand.updateWorldMatrix(true, false);
-      const Q = wq(hand);
-      const fw = finger.clone().applyQuaternion(Q), nw = palm.clone().applyQuaternion(Q);
-      const basis = (a, b) => new THREE.Matrix4().makeBasis(a, b, new THREE.Vector3().crossVectors(a, b));
-      const cur = basis(fw, nw.addScaledVector(fw, -nw.dot(fw)).normalize());
-      const tar = basis(f.clone().normalize(), n.clone().addScaledVector(f, -n.dot(f) / f.lengthSq()).normalize());
-      const delta = new THREE.Quaternion().setFromRotationMatrix(tar.multiply(cur.invert()));
-      const parent = wq(hand.parent).invert();
-      hand.quaternion.copy(parent.multiply(delta.multiply(Q)));
+      hand.matrixWorld.decompose(T1, Q1, T2);
+      fw.copy(finger).applyQuaternion(Q1); nw.copy(palm).applyQuaternion(Q1);
+      nw.addScaledVector(fw, -nw.dot(fw)).normalize();
+      ft.copy(f).normalize(); nt.copy(n).addScaledVector(ft, -n.dot(ft)).normalize();
+      cur.makeBasis(fw, nw, T1.crossVectors(fw, nw));
+      tar.makeBasis(ft, nt, T2.crossVectors(ft, nt));
+      Q2.setFromRotationMatrix(tar.multiply(cur.invert()));
+      hand.parent.matrixWorld.decompose(T1, Q3, T2);
+      hand.quaternion.copy(Q3.invert().multiply(Q2.multiply(Q1)));
       hand.updateWorldMatrix(false, true);
     },
     pos: () => wp(hand),
