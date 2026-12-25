@@ -152,6 +152,7 @@ function gearModel(file, size, fix) {   // size: the longest side in metres; fix
   }).catch(() => {});
   return h;
 }
+const _kq = new T.Quaternion();
 function syncGear(p, f) {
   const key = (f.gear || []).join(','); if (p.gearKey === key) return; p.gearKey = key;
   for (const o of p.gearObjs || []) o.parent?.remove(o); p.gearObjs = [];
@@ -163,7 +164,7 @@ function syncGear(p, f) {
       const lea = new T.MeshStandardMaterial({color: 0x17100a, roughness: 0.8}); const collar = new T.Mesh(new T.TorusGeometry(0.1, 0.035, 8, 16), lea); collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.13 / rs, -0.01 / rs); collar.scale.setScalar(1 / rs); B[sp]?.add(collar); p.gearObjs.push(collar);
       for (const sx of [-1, 1]) { const sh = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), lea); sh.position.set(sx * 0.15 / rs, 0.09 / rs, 0); sh.scale.set(1 / rs, 0.7 / rs, 1 / rs); B[sp]?.add(sh); p.gearObjs.push(sh); } }
     if (gname === 'chicken') on('RightShoulder' in B ? 'RightShoulder' : 'Spine2' in B ? 'Spine2' : 'Spine', gearModel('duck', 0.22, {x: 0.08, y: 0.04, z: 0.0}));
-    if (gname === 'foam') on('LeftHand', gearModel('foam', 0.3, {rx: -0.5, rz: -0.9, y: 0.03, z: 0.0}));
+    if (gname === 'foam') { const fo = gearModel('foam', 0.3, {y: 0.0}); fo.userData.keepUp = true; on('LeftHand', fo); }   // held up like a stadium finger: its world orientation is kept upright, front to the camera
   }
 }
 function dropPuppet(scene, p) {
@@ -515,10 +516,10 @@ function buildShopInterior(group, A, GOODS, mk) {
   for (const [id, x] of A.goods || []) {
     const m = goodMesh(id); m.position.set(x, 1.03, 0.0); m.rotation.y = -0.25; m.userData.base = -0.25; group.add(m);
     const glow = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), warm(0xffc070)); glow.position.set(x, 1.5, -0.4); glow.material.opacity = 0.12; group.add(glow);
-    const t = priceTag('$' + GOODS[id].price); t.position.set(x, 0.72, 0.42); group.add(t); group.userData.goods.push({id, m, t, x, k: 1, glow, price: GOODS[id].price, gear: GOODS[id].gear});
+    const t = priceTag('$' + GOODS[id].price); t.position.set(x, 1.16, 0.34); group.add(t); group.userData.goods.push({id, m, t, x, k: 1, glow, price: GOODS[id].price, gear: GOODS[id].gear});
   }
   // Mick: a middle-aged shopkeeper (the coach's build) in an apron and a flat cap with a towel on his shoulder, behind the counter, facing the street, really idling (the game's own idle animation)
-  const mick = new T.Group(); group.add(mick); group.userData.mick = mick; mick.position.set(A.keeper ?? 8, 0.3, -0.62); { const step = new T.Mesh(new T.BoxGeometry(1.6, 0.3, 0.9), new T.MeshLambertMaterial({color: 0x2a1c16})); step.position.set(A.keeper ?? 8, 0.15, -0.62); group.add(step); group.userData.mickStep = step;
+  const mick = new T.Group(); group.add(mick); group.userData.mick = mick; mick.position.set(A.keeper ?? 8, 0, -0.5); { const step = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.1), new T.MeshBasicMaterial({visible: false})); step.position.set(A.keeper ?? 8, 0, -0.5); group.add(step); group.userData.mickStep = step;
     const lamps = [];
     for (let i = 0; i < 3; i++) {   // three hanging lamps over the counter: warm amber, each with its own light and a glow cone
       const ml = new T.Group(); const pl = new T.PointLight(0xffa850, 0.55, 7, 1.3); pl.position.set(0, 2.5, 0.7); ml.add(pl);
@@ -531,7 +532,7 @@ function buildShopInterior(group, A, GOODS, mk) {
     const vio = new T.PointLight(0x7a55ff, 0.9, 9, 1.4); vio.position.set(A.keeper ?? 8, 2.2, -1.0); group.add(vio);   // the violet of the street through the window at the back
     group.userData.lamps = lamps; group.userData.violet = vio; }
   group.userData.live = [mick, group.userData.mickStep, group.userData.violet, ...group.userData.lamps, ...group.userData.goods.flatMap((q) => [q.m, q.t, q.glow])];
-  const mp = mk(); mp.root.scale.setScalar(mp.scale * 1.1); mp.root.rotation.y = -1.35; mick.add(mp.root); group.userData.mickP = mp;
+  const mp = mk(); mp.root.scale.setScalar(mp.scale * 1.1); mp.root.rotation.y = -Math.PI / 2; mick.add(mp.root); group.userData.mickP = mp;
   // (no apron or towel planes: they read as white boxes)
 }
 // two-bone arm IK in world space (any rig axes): the shoulder-elbow-wrist chain is bent so the wrist lands on `target`, the elbow towards `pole`
@@ -557,8 +558,8 @@ function shopUpdate(group, g, dt, time) {
     const owned = it.gear && g.players.some((p) => (p.gear || []).includes(it.gear)); it.m.visible = it.t.visible = it.glow.visible = !owned; if (owned) continue;
     const near = g.players.some((p) => Math.abs(p.x + 0.5 - it.x) < 0.7), ok = poor >= it.price;
     it.k += ((near ? 1.45 : 1) - it.k) * Math.min(1, dt * 9); it.m.scale.setScalar(it.k); it.m.position.y = 1.03 + (it.k - 1) * 0.12;
-    if (near) it.m.rotation.y += dt * 2.4; else it.m.rotation.y += (it.m.userData.base - it.m.rotation.y) * Math.min(1, dt * 6);
-    it.t.position.y = 0.72; it.glow.material.opacity += ((near ? 0.3 : ok ? 0.12 : 0.03) - it.glow.material.opacity) * Math.min(1, dt * 8);
+    if (it.id === 'jacket') it.m.rotation.y = (near ? Math.sin(time * 1.5) * 0.26 : -0.2) ;   /* the jacket stays front to the camera, a gentle 15 degree swing */ else if (near) it.m.rotation.y += dt * 2.4; else it.m.rotation.y += (it.m.userData.base - it.m.rotation.y) * Math.min(1, dt * 6);
+    it.t.position.y = 1.16; it.glow.material.opacity += ((near ? 0.3 : ok ? 0.12 : 0.03) - it.glow.material.opacity) * Math.min(1, dt * 8);
     if (it.t.userData.ok !== ok) { const t2 = priceTag('$' + it.price, ok), par = it.t.parent; t2.position.copy(it.t.position); par.add(t2); par.remove(it.t); it.t.material.map.dispose(); it.t = t2; }
     const dim = ok ? 1 : 0.4; for (const [mt, c0] of it.m.userData.mats) mt.color.setRGB(c0.r * dim, c0.g * dim, c0.b * dim);
   }
@@ -573,8 +574,8 @@ function shopUpdate(group, g, dt, time) {
       a.poseMod = (P) => { bendBone(P, 'Spine', 0.03 + br * 0.025, sway * 0.02, 0, 1); bendBone(P, 'Spine2', br * 0.02, 0, 0, 1); bendBone(P, 'Head', 0.05 + nod, hy, sway * 0.03, 1); bendBone(P, 'Neck', 0, hy * 0.4, 0, 1); }; }
     a.update(dt);
     { const B = a.bones, mp = st.mick.position, mx = mp.x; st.mickP.root.updateMatrixWorld(true);   // both hands lie on the counter, one each side of him
-      if (B.LeftArm && B.LeftForeArm && B.LeftHand && B.RightArm && B.RightForeArm && B.RightHand) { ikArm(B.LeftArm, B.LeftForeArm, B.LeftHand, new T.Vector3(mx - 0.3, 1.06, -0.12), new T.Vector3(-0.6, -0.5, -0.6)); ikArm(B.RightArm, B.RightForeArm, B.RightHand, new T.Vector3(mx + 0.3, 1.06, -0.12), new T.Vector3(0.6, -0.5, -0.6)); } }
-    st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.14; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = 0.3 + Math.sin(time * 1.8) * 0.007; }
+      if (B.LeftArm && B.LeftForeArm && B.LeftHand && B.RightArm && B.RightForeArm && B.RightHand) { ikArm(B.LeftArm, B.LeftForeArm, B.LeftHand, new T.Vector3(mx + 0.25, 1.07, 0.08), new T.Vector3(0.8, -0.5, -0.5)); ikArm(B.RightArm, B.RightForeArm, B.RightHand, new T.Vector3(mx - 0.25, 1.07, 0.08), new T.Vector3(-0.8, -0.5, -0.5));   // facing the street his left is on the screen's right: 50 cm apart on the counter's top edge, elbows a little out } }
+    st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.06; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = Math.sin(time * 1.8) * 0.007; }
 }
 // A DOOR to the next street: set into the wall in a dark frame, a rusty dented steel shutter with stickers and rain running down it (the neighbours' light on it), a lit stairway behind it in the next street's own colour
 // when it is up, the next place's name on the lintel, a light, and an arrow beside it when it is open.
@@ -1105,6 +1106,7 @@ export class View {
       p.root.scale.setScalar(p.scale * size);
       animate(p, f, g.hitstop > 0 ? 0 : dt * (g.zone ? (f.player >= 0 ? 0.7 : 0.25) : 1));   // THE ZONE: the world at a quarter speed, Suds at 0.7
       p.root.rotation.y = this.yawFor(g, f, p, dt); if (f.player >= 0) syncGear(p, f);
+      if (p.gearObjs?.some((o) => o.userData.keepUp)) { p.root.updateMatrixWorld(true); for (const o of p.gearObjs) if (o.userData.keepUp) { o.parent.getWorldQuaternion(_kq); _kq.invert(); o.quaternion.copy(_kq); o.rotateZ(f.face > 0 ? -0.18 : 0.18); } }
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
       p.shadow.visible = p.actor.state !== 'ragdoll';
