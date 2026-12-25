@@ -19,7 +19,8 @@
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
 }}
 </script>
-<!-- every code file at once, instead of each one asking for the next (tests/dday.test.mjs keeps this list whole) -->
+<!-- every code file at once, instead of each one asking for the next (dday.test.mjs keeps this list whole). In a template: nothing is fetched until the age question is answered -->
+<template id="code">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.webgpu.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.core.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.tsl.js">
@@ -62,6 +63,7 @@
 <link rel="modulepreload" href="js/markings.js">
 <link rel="modulepreload" href="js/merge.js">
 <link rel="modulepreload" href="js/weather.js">
+</template>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="booting" data-mode="boot">
@@ -183,6 +185,7 @@ if (!adult()) {
   document.body.classList.add('booting');
   document.body.dataset.mode = 'boot';
 }
+document.head.append(document.getElementById('code').content);
 const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
 const load = async () => {
   const {loadingClip} = await import('./js/loading.js');

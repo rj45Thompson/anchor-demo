@@ -1,6 +1,6 @@
 import {journey, GROUND} from './js/journey.js';
 import {newMini, leverMove, stepMini, workJam, dirFrom, PATH, CLUTCH} from './js/jam.js';
-import {RAID, saveRaid, takeUp, drawnSize, SPAN, clearJam} from './js/rules.js';
+import {RAID, saveRaid, takeUp, drawnSize, SPAN, SIDEWAYS, clearJam} from './js/rules.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
 import {stageOf, BURST, ENG_AT, restartEngine, newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
@@ -111,8 +111,8 @@ for (const o of B.enemies.slice(1)) o.p = [9000, 9000, 9000];
 check(strike(B, [0, 40, -490], [0, 40, -510]) === null, 'a round that passes wide is a miss');
 check(strike(B, [0, 0, -450], [0, 0, -550])?.id === e0.id, 'a round that crosses him in one frame is a hit');
 { // the bug hunter's case: rounds went through the drawn wing with no hit, because the hit zone stayed 8 m while a phone draws far fighters many times their size. Drawn and hit are one size now
-  for (const small of [false, true]) {
-    const size = (d) => drawnSize(d, small), who = small ? 'phone' : 'PC', bad = [];
+  for (const [small, held] of [[false, 1], [true, 1], [true, SIDEWAYS]]) {
+    const size = (d) => drawnSize(d, small, held), who = small ? (held > 1 ? 'phone sideways' : 'phone') : 'PC', bad = [];
     for (const d of [200, 400, 720, 1000, 1500, 1900]) {
       const half = SPAN / 2 * size(d), T = newBattle(); T.t = WAVES[0].t - 0.001; stepBattle(T, 0.01); T.enemies.length = 1; const e = T.enemies[0], at = (x) => { e.p = [0, 0, -d]; return strike(T, [x, 0, -d + 50], [x, 0, -d - 50], size) !== null; };
       if (!at(0.78 * half) || at(Math.max(8, half) + 0.1)) bad.push(d);
@@ -122,6 +122,8 @@ check(strike(B, [0, 0, -450], [0, 0, -550])?.id === e0.id, 'a round that crosses
     for (let d = 1900; d >= 100; d--) { const w = size(d) / d; if (was && w < was * 0.9999) narrower++; if (was) jump = Math.max(jump, w / was); was = w; }
     check(!narrower && jump < 1.012, `${who}: closing from 1900 m he never shrinks or jumps on the screen (${narrower} steps narrower, largest step ${((jump - 1) * 100).toFixed(2)} %)`);
   }
+  { const px = (d, held, W, H, fov) => SPAN * drawnSize(d, true, held) / d * H / 2 / Math.tan(fov / 2 * D2R), up = 2 * Math.atan(Math.tan(22 * D2R) * 844 / 390) / D2R, w = [350, 490, 800, 1200, 1800].map((d) => px(d, SIDEWAYS, 844, 390, 54) / px(d, 1, 390, 844, up));
+    check(w.every((x) => Math.abs(x - 1) < 0.02), `phone: a far fighter is as wide on the screen sideways as upright (490 m: ${px(490, SIDEWAYS, 844, 390, 54).toFixed(0)} and ${px(490, 1, 390, 844, up).toFixed(0)} pixels)`); }
   check(drawnSize(250, false) === 1 && drawnSize(500, false) === 2, 'PC: real size at 250 m, twice at 500 m');
 }
 { // shooting matters: an attack shot down is patched up after, one left alone is not, and it comes back more than once
@@ -479,5 +481,6 @@ check(B.phase === 'run' && q.ff === 0, 'a ship already burning from flak cannot 
       const k = Object.keys(map).find((x) => x === m[1] || (x.endsWith('/') && m[1].startsWith(x))); look(k ? map[k] + m[1].slice(k.length) : new URL(m[1], u).href); } };
   for (const f of ['loading', 'images', 'main']) look(new URL(`./js/${f}.js`, import.meta.url).href);
   const missing = [...need].filter((u) => !asked.includes(u)), extra = asked.filter((u) => !need.has(u) && !u.includes('/three.core.js'));
+  check(/<template id="code">[^]*modulepreload[^]*<\/template>/.test(html) && !html.replace(/<template id="code">[^]*?<\/template>/, '').includes('modulepreload') && html.indexOf("getElementById('code')") > html.indexOf("getElementById('ageYes')"), 'and none of them before the age question is answered');
   check(need.size > 35 && !missing.length && !extra.length, `every code file is asked for at once (${need.size}; missing: ${missing.join(', ') || 'none'}; not needed: ${extra.join(', ') || 'none'})`); }
 process.exit(bad ? 1 : 0);

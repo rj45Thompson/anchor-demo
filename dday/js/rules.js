@@ -319,9 +319,11 @@ function flak(b, dt, ev) {
 // how many times his real size a fighter d metres off is drawn, on a PC or a small screen; strike() uses the same number, so what is drawn is what is hit.
 // PC: real size inside 250 m, d / 250 up to twice at 500 m (that keeps him the same width on the screen all the way in: he never shrinks or jumps), and a least width far out
 export const SPAN = 10.5;
-export function drawnSize(d, small) {
-  const least = d * (small ? 0.046 : 0.015) * (1.6 - 0.2 * Math.min(1, Math.max(0, (d - 300) / 1000))) / SPAN;
-  return small ? Math.min(11.2, Math.max(1, least) * 1.25) : Math.min(11.2, Math.max(1, Math.min(2, d / 250), least));
+// SIDEWAYS: a phone held sideways shows an angle on 383 pixels where upright has 483 (390 x 844, main.js fitFov), so a far fighter there is drawn 1.26 times larger to come out the same
+export const SIDEWAYS = 1.26;
+export function drawnSize(d, small, held = 1) {
+  const least = d * (small ? 0.046 * held : 0.015) * (1.6 - 0.2 * Math.min(1, Math.max(0, (d - 300) / 1000))) / SPAN;
+  return small ? Math.min(11.2 * held, Math.max(1, least) * 1.25) : Math.min(11.2, Math.max(1, Math.min(2, d / 250), least));
 }
 // how near a round must pass: 0.8 of the drawn half span (the last of the wing tip forgives), and never less than ENEMY.radius
 export const hitRadius = (size) => Math.max(ENEMY.radius, 0.8 * SPAN / 2 * size);

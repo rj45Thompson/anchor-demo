@@ -1,6 +1,6 @@
 // A person on a phone flies the whole raid, from the rules alone: how many see the ending? He notices a new fighter late, turns no faster than a thumb does, wobbles, changes guns when one
 // cannot reach, overheats and has to clear the jam, and has the game's own rounds, heat, ammunition, sky and clock.
-// node dday/tests/average.mjs [average|weak|none|good|all] [runs] [phone|pc]     RULES=file:///... measures another version
+// node dday/tests/average.mjs [average|weak|none|good|all] [runs] [phone|side|pc]     RULES=file:///... measures another version
 const R = await import(process.env.RULES || '../js/rules.js');
 // see: seconds before he goes for a new fighter; turn: radians a second; err: degrees his aim wanders; swap: seconds to think of another gun; clear: seconds to clear a jam; open: how far off the sight he still fires;
 // arrow: how much rather he goes for the attacker the arrow points at than for a fighter in front of him (ARROW=0: the old arrow, which pointed at whoever was nearest)
@@ -16,9 +16,9 @@ export function person(m, seed) {
   const r = R.makeRandom(seed * 7 + 3), k = Math.exp(0.35 * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.2832 * r()));
   return {...m, see: m.see * k, turn: m.turn / k, err: m.err * k, swap: m.swap * k, clear: m.clear * k, arrow: m.arrow / k};
 }
-export function raid(who, seed, {small = true, from = null, keep = null} = {}) {
+export function raid(who, seed, {small = true, held = 1, from = null, keep = null} = {}) {
   const dt = 1 / 60, m = person(PEOPLE[who], seed), b = from ? from.b : R.newBattle(seed), r = R.makeRandom(seed + 5), guns = Object.fromEntries(R.ORDER.map((k) => [k, R.newGun(R.STATIONS[k].ammo)]));
-  const size = R.drawnSize ? (d) => R.drawnSize(d, small) : undefined, out = {fired: 0, hit: 0, flak: 0, wave: 0, lone: 0, secs: 0, saves: 0, mended: 0};
+  const size = R.drawnSize ? (d) => R.drawnSize(d, small, held) : undefined, out = {fired: 0, hit: 0, flak: 0, wave: 0, lone: 0, secs: 0, saves: 0, mended: 0};
   let st = 'top', aim = {az: 0, el: 0.37}, look = null, seen = 0, wa = 0, we = 0, ta = 0, te = 0, shots = [], burst = 0, t = 0, cant = 0, move = 0, jam = 0, save = keep;
   for (; b.phase === 'run' && t < 600; t += dt) {
     const d0 = b.damage, lone = b.enemies.filter((e) => e.firing).every((e) => e.lone), ev = R.stepBattle(b, dt), up = b.damage - d0;
@@ -57,10 +57,10 @@ for (const kv of (process.env.SET || '').split(',').filter(Boolean)) { const [k,
 if (process.argv[1]?.endsWith('average.mjs')) {
   const [who = 'all', runs = 100, form = 'phone'] = process.argv.slice(2);
   for (const w of who === 'all' ? ['average', 'weak', 'none'] : [who]) {
-    const o = many(w, +runs, {small: form === 'phone'});
+    const o = many(w, +runs, {small: form !== 'pc', held: form === 'side' ? R.SIDEWAYS : 1});
     // the lost ones try again from the last attack
     let left = o.all.map((x, i) => [x, i]).filter(([x]) => !x.done && x.save), tries = [];
-    for (let n = 0; n < 2 && R.takeUp; n++) { left = left.map(([x, i]) => [raid(w, 1000 + i * 17, {small: form === 'phone', from: R.takeUp(x.save), keep: x.save}), i]).filter(([x]) => !x.done); tries.push(Math.round(100 - left.length / runs * 100)); }
+    for (let n = 0; n < 2 && R.takeUp; n++) { left = left.map(([x, i]) => [raid(w, 1000 + i * 17, {small: form !== 'pc', held: form === 'side' ? R.SIDEWAYS : 1, from: R.takeUp(x.save), keep: x.save}), i]).filter(([x]) => !x.done); tries.push(Math.round(100 - left.length / runs * 100)); }
     if (tries.length) console.log(`${w.padEnd(8)} finish with one more try from the last attack ${tries[0]}, with two ${tries[1]} of 100`);
     console.log(`${w.padEnd(8)} finish ${o.done.toFixed(0).padStart(3)} of 100 | lost at clock ${o.lostAt?.toFixed(0) ?? '-'} of ${R.TARGET_AT} | rounds that hit ${o.rate.toFixed(0)} % | shot down ${o.kills.toFixed(0)} | damage: attacks ${o.wave.toFixed(0)}, lone ${o.lone.toFixed(0)}, flak ${o.flak.toFixed(0)}, mended ${o.mended.toFixed(0)} | ${o.secs.toFixed(0)} s | rounds left ${o.ammo.toFixed(0)}`);
   }
