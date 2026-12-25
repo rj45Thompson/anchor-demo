@@ -1082,7 +1082,8 @@ const keys = new Set(), mouse = {x: 0, y: 0, down: false}, sticks = {l: null, r:
 let touchSeen = false;
 addEventListener('keydown', (e) => { keys.add(e.code); if (e.code === 'KeyM' && !e.repeat) setMuted(!muted); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (state === 'play' && /^(Key[WASD]|Arrow)/.test(e.code)) join('keys'); });
 addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); mouse.down = false; });
+addEventListener('blur', () => { keys.clear(); mouse.down = false; sticks.l = sticks.r = null; });
+addEventListener('pagehide', () => { sticks.l = sticks.r = null; });
 addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') { touchSeen = true; if (state !== 'play') return; join('touch'); const k = e.clientX < innerWidth / 2 ? 'l' : 'r'; sticks[k] = {id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0}; }
   else if (e.target.id === 'view') { mouse.down = true; if (state === 'play') join('keys'); }
