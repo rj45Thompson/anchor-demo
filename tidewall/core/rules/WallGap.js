@@ -60,7 +60,7 @@ function computeHoles(g, castle, allowPit = false) {
   if (!castle.cells.some((c) => outside[c.y * w + c.x])) return { cells: [], cut: [], count: 0 };
   const cx = castle.cells.reduce((a, c) => a + c.x, 0) / castle.cells.length, cy = castle.cells.reduce((a, c) => a + c.y, 0) / castle.cells.length;
   const open = (x, y) => x >= 0 && y >= 0 && x < w && y < h && g.occupantAt(x, y) !== Occupant.Wall;   /* the enclosure rule: only a wall blocks; water is the outside itself */
-  const buildable = (x, y) => g.terrainAt(x, y) !== Terrain.Water && (g.occupantAt(x, y) === Occupant.Empty || g.occupantAt(x, y) === Occupant.Rubble || (allowPit && g.occupantAt(x, y) === Occupant.Pit));   /* second pass only: a burning pit is not a wall and cannot be built on, but it is where the ring leaks */
+  const buildable = (x, y) => g.terrainAt(x, y) !== Terrain.Water && (g.occupantAt(x, y) === Occupant.Empty || g.occupantAt(x, y) === Occupant.Rubble || (allowPit && (g.occupantAt(x, y) === Occupant.Pit || g.occupantAt(x, y) === Occupant.RockSmall)));   /* second pass only: a burning pit is not a wall and cannot be built on, but it is where the ring leaks */
   let dw = 0; for (let y = Math.max(0, Math.floor(cy - NEAR)); y <= Math.min(h - 1, Math.ceil(cy + NEAR)); y++) for (let x = Math.max(0, Math.floor(cx - NEAR)); x <= Math.min(w - 1, Math.ceil(cx + NEAR)); x++) if (g.occupantAt(x, y) === Occupant.Wall && Math.hypot(x - cx, y - cy) <= NEAR) dw = Math.max(dw, Math.hypot(x - cx, y - cy));
   const R = Math.ceil(dw) + 3, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(w - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(h - 1, Math.ceil(cy + R));
   const isCastle = (x, y) => castle.cells.some((k) => k.x === x && k.y === y);
@@ -74,13 +74,13 @@ function computeHoles(g, castle, allowPit = false) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!open(x, y)) continue;
     const k = id(x, y), unlimited = isCastle(x, y) || far(x, y) || !buildable(x, y);
-    edge(2 * k, 2 * k + 1, unlimited ? 99 : g.occupantAt(x, y) === Occupant.Rubble ? 1 : g.occupantAt(x, y) === Occupant.Pit ? 6 : 2);   /* a broken wall's rubble is the cheap place to cut: that is where the wall stood */
+    edge(2 * k, 2 * k + 1, unlimited ? 99 : g.occupantAt(x, y) === Occupant.Rubble ? 1 : (g.occupantAt(x, y) === Occupant.Pit || g.occupantAt(x, y) === Occupant.RockSmall) ? 6 : 2);   /* a broken wall's rubble is the cheap place to cut: that is where the wall stood */
     if (isCastle(x, y)) edge(2 * k + 1, T, 99);
     else if (g.terrainAt(x, y) === Terrain.Water || (far(x, y) && outside[y * w + x])) edge(S, 2 * k, 99);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const qx = x + dx, qy = y + dy; if (qx >= x0 && qy >= y0 && qx <= x1 && qy <= y1 && open(qx, qy)) edge(2 * k + 1, 2 * id(qx, qy), 99); }
   }
   let flow = 0; const prev = new Int32Array(2 * n + 2), qa = new Int32Array(2 * n + 2);
-  for (; flow < 90; flow++) {
+  for (const LIM = allowPit ? 400 : 90; flow < LIM; flow++) {
     prev.fill(-1); prev[S] = -2; let qt = 0; qa[qt++] = S;
     for (let h0 = 0; h0 < qt && prev[T] === -1; h0++) for (let e = head[qa[h0]]; e !== -1; e = nxt[e]) if (cap[e] > 0 && prev[to[e]] === -1) { prev[to[e]] = e; qa[qt++] = to[e]; }
     if (prev[T] === -1) break;
@@ -90,8 +90,8 @@ function computeHoles(g, castle, allowPit = false) {
   const seen = new Uint8Array(2 * n + 2); seen[S] = 1; let st = 0; qa[st++] = S;
   for (let h0 = 0; h0 < st; h0++) for (let e = head[qa[h0]]; e !== -1; e = nxt[e]) if (cap[e] > 0 && !seen[to[e]]) { seen[to[e]] = 1; qa[st++] = to[e]; }
   const cells = [], at = new Set();
-  if (flow < 90) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = id(x, y); if (open(x, y) && buildable(x, y) && !isCastle(x, y) && seen[2 * k] && !seen[2 * k + 1]) { cells.push({ x, y }); at.add(y * w + x); } }
-  if (cells.length === 0 && !allowPit) { const r = computeHoles(g, castle, true); if (r.cut.length && r.cells.length) { if (r.cut.some((c) => g.occupantAt(c.x, c.y) === Occupant.Pit)) r.pits = true; else r.noCut = true; return r; } }
+  if (flow < (allowPit ? 400 : 90)) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = id(x, y); if (open(x, y) && buildable(x, y) && !isCastle(x, y) && seen[2 * k] && !seen[2 * k + 1]) { cells.push({ x, y }); at.add(y * w + x); } }
+  if (cells.length === 0 && !allowPit) { const r = computeHoles(g, castle, true); if (r.cut.length && r.cells.length) { if (r.cut.some((c) => g.occupantAt(c.x, c.y) === Occupant.Pit || g.occupantAt(c.x, c.y) === Occupant.RockSmall)) r.pits = true; else r.noCut = true; return r; } }
   const noCut = cells.length === 0;   /* no wall can close it (a burning pit or a cannon is in the ring's line): the old finder's square, flagged */
   if (cells.length === 0) { const gap = oldGap(g, castle); if (gap) { cells.push({ x: gap.x, y: gap.y }); at.add(gap.y * w + gap.x); } }
   const cut = cells.map((c) => ({ x: c.x, y: c.y }));   /* the pure minimum cut: every one of these is needed */

@@ -326,9 +326,9 @@ export class MatchModel {
       const home = g.castles.find((k) => k.id === p.claimedCastle); if (!home) continue;
       if (easy) {
         const cx = home.cells.reduce((a, c) => a + c.x, 0) / home.cells.length, cy = home.cells.reduce((a, c) => a + c.y, 0) / home.cells.length, R = this.rules.ringRadius + 3;
-        for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(g.height - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(g.width - 1, Math.ceil(cx + R)); x++) if (g.occupantAt(x, y) === Occupant.Pit && Math.hypot(x - cx, y - cy) <= R) put(x, y);
+        for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(g.height - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(g.width - 1, Math.ceil(cx + R)); x++) { const o = g.occupantAt(x, y); if ((o === Occupant.Pit || o === Occupant.RockSmall) && Math.hypot(x - cx, y - cy) <= R) put(x, y); }
       } else {
-        for (let k = 0; k < 4; k++) { const h = wallHoles(g, home); if (!h.pits && !h.noCut) break; for (const c of h.cut) if (g.occupantAt(c.x, c.y) === Occupant.Pit) put(c.x, c.y); }
+        for (let k = 0; k < 4; k++) { const h = wallHoles(g, home); if (!h.pits && !h.noCut) break; for (const c of h.cut) { const o = g.occupantAt(c.x, c.y); if (o === Occupant.Pit || o === Occupant.RockSmall) put(c.x, c.y); } }
       }
     }
   }
