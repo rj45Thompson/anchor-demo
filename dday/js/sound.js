@@ -162,6 +162,13 @@ export function makeSound(store = globalThis.localStorage) {
   }
 
   const ready = () => ctx && ctx.state === 'running';
+  // one place for what a change of the mute switch does (the button, the shared switch from another page or tab): gate and master gains at once, also while the
+  // context is suspended on the pause, and the crew headset (own output) is told
+  function applyMute() {
+    if (ctx) { gate.gain.value = muted ? 0 : HOUSE; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = gainNow(); }
+    onMute(muted);
+  }
+  if (window.__auMute) window.__auMute.on((m) => { if (m !== muted) { muted = m; try { store.setItem('dday.muted', m ? '1' : '0'); } catch { /* storage is shut */ } applyMute(); } });   // 12-25: __auMute may be missing (script not loaded): then only the button works
   return {
     stats,
     get muted() { return muted; },
@@ -220,9 +227,8 @@ export function makeSound(store = globalThis.localStorage) {
     toggle() {
       muted = !muted;
       try { store.setItem('dday.muted', muted ? '1' : '0'); } catch { /* storage is shut */ }
-      if (window.__auMute) window.__auMute.set(muted);
-      if (ctx) { gate.gain.value = muted ? 0 : HOUSE; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = gainNow(); }   // at once, also while the context is suspended on the pause card
-      onMute(muted);
+      if (window.__auMute) window.__auMute.set(muted);   // the shared switch; its listener below sees muted already equal and does nothing
+      applyMute();
       return muted;
     },
     gun() {
