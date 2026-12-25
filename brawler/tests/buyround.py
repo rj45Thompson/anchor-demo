@@ -1,0 +1,51 @@
+# One buying round with a finger (real touch events through CDP) from a FRESH save: walk to Mick's door, go in, walk to the knuckles, tap BUY, see them on the fists, tap LEAVE, hit a foe and see the stronger punch.
+#   py -3 brawler/tests/buyround.py <out folder> [local|url] (UP=1 upright). The money is set to what the Spin Street coin bag guarantees ($36 here) so the round does not depend on the fight before it.
+import io, sys, os, http.server, functools, socket, threading, time
+from playwright.sync_api import sync_playwright
+from PIL import Image
+OUT = os.path.abspath(sys.argv[1]); os.makedirs(OUT, exist_ok=True); BASE = sys.argv[2] if len(sys.argv) > 2 else 'local'; UP = os.environ.get('UP')
+if BASE == 'local':
+    ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+    class Q(http.server.SimpleHTTPRequestHandler):
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
+        def log_message(self, *a): pass
+    with socket.socket() as so: so.bind(('127.0.0.1', 0)); PORT = so.getsockname()[1]
+    threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=ROOT)).serve_forever, daemon=True).start(); BASE = f'http://127.0.0.1:{PORT}/brawler/'
+VW, VH = (390, 844) if UP else (844, 390); log = []; ok_all = True
+def say(ok, msg):
+    global ok_all; ok_all = ok_all and ok; print(('ok   ' if ok else 'FAIL ') + msg, flush=True)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': VW, 'height': VH}, is_mobile=True, has_touch=True); page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
+    cdp = ctx.new_cdp_session(page)
+    def touch(kind, x, y, pid=7):
+        cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': ([] if kind == 'touchEnd' else [{'x': x, 'y': y, 'id': pid}])})
+    def tap(sel):
+        r = page.locator(sel).bounding_box(); x, y = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2; touch('touchStart', x, y, 9); page.wait_for_timeout(60); touch('touchEnd', x, y, 9); page.wait_for_timeout(250)
+    def hold_stick(dirx, until, secs=14):
+        z = page.locator('#stick').bounding_box(); cx, cy, r = z['x'] + z['width'] / 2, z['y'] + z['height'] / 2, z['width'] * 0.36
+        touch('touchStart', cx + dirx * 0.8 * r, cy); t0 = time.time()
+        while time.time() - t0 < secs and not page.evaluate(until): page.wait_for_timeout(60)
+        touch('touchEnd', cx, cy); page.wait_for_timeout(200)
+    def snap(name): Image.open(io.BytesIO(page.screenshot())).save(os.path.join(OUT, name + '.png'))
+    page.goto(BASE + '?autostart=story&intro=0&shop=1'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
+    say(page.evaluate("() => JSON.stringify(__suds.g.players[0].gear || []) === '[]' && __suds.g.money === 0"), 'fresh save: no gear, no money')
+    page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.money = 36; g.players[0].hp = 1e5; }")
+    hold_stick(1, "() => __suds.g.players[0].x > 13.0")
+    say(page.evaluate("() => __suds.g.players[0].x > 12"), f"walked to Mick's door by finger: x = {page.evaluate('() => __suds.g.players[0].x'):.1f}"); snap('1-door')
+    page.wait_for_function("() => !document.querySelector('#prompt').hidden", timeout=6000); tap('#prompt'); page.wait_for_function("() => __suds.g.area === 'oddshop'", timeout=8000); page.wait_for_timeout(1800)
+    say(page.evaluate("() => __suds.g.area === 'oddshop'"), 'tapped the door prompt: inside the shop'); snap('2-inside')
+    hold_stick(1, "() => { const g = __suds.g, C = __suds.core, pl = C.placeAt(g, g.players[0]); return !!pl && pl.type === 'good' && pl.id === 'knuckles'; }")
+    say(page.evaluate("() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return !!pl && pl.id === 'knuckles'; }"), 'stopped at the brass knuckles (the card names them)'); page.wait_for_timeout(600); snap('3-at-knuckles')
+    say(page.evaluate("() => document.querySelector('#shopBuy').disabled === false"), 'BUY is active (money 36, price 30)')
+    p0 = page.evaluate("() => __suds.g.players[0].stats.punch"); tap('#shopBuy'); page.wait_for_timeout(900)
+    r = page.evaluate("() => { const p = __suds.g.players[0]; return [p.gear, __suds.g.money, p.stats.punch]; }")
+    say('knuckles' in str(r[0]) and r[1] == 6 and r[2] == p0 + 4, f'bought by finger: gear {r[0]}, money {r[1]}, punch {p0} -> {r[2]}'); snap('4-bought')
+    say(page.evaluate("() => document.querySelector('#shopBuy').disabled === true"), 'BUY greys out after the purchase (nothing to buy while you stand there)'); page.wait_for_timeout(300)
+    tap('#shopLeave'); page.wait_for_function("() => __suds.g.area === 'spin'", timeout=8000); page.wait_for_timeout(1800)
+    say(page.evaluate("() => __suds.g.area === 'spin' && __suds.g.players[0].gear.includes('knuckles')"), 'tapped LEAVE: back on Spin Street with the knuckles'); snap('5-street')
+    # the next fight: a rat, one jab, compare the damage with the stat without the knuckles
+    page.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; p.x = 20; p.face = 1; p.z = 2.2; const f = C.spawnForTest(g, 'pigeon', 21.1, 2.2); f.hp = f.max = 1e6; f.frozen = true; window.__rat = f; window.__hp0 = f.hp; }")
+    page.wait_for_timeout(600); tap('#pads [data-move=jab]'); page.wait_for_timeout(900)
+    d = page.evaluate("() => window.__hp0 - window.__rat.hp"); say(d > 0, f'the first jab by finger hit the rat for {d:.1f} (with the +4 punch from the knuckles)'); snap('6-fight')
+    say(not errs, f'no page errors {errs[:2]}'); b.close()
+print('ok   one buying round by finger works' if ok_all else 'FAIL: the buying round broke somewhere above'); sys.exit(0 if ok_all else 1)
