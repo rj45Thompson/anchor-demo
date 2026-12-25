@@ -332,7 +332,7 @@ export class MonsterView {
   // after the take has posed it: move the whole body so no part is in a wall, then so no part is in the lens
   keepClear(camera) {
     const world = this.fx.world, p = V();
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < 5; pass++) {
       this.root.updateMatrixWorld(true);
       let x0 = 0, x1 = 0, z0 = 0, z1 = 0;
       for (const k of HOLD) {
@@ -378,7 +378,7 @@ export class MonsterView {
       world.push(p.x, p.z, 0.13 * this.size, nudge);
       if (nudge.x || nudge.z) { p.x += nudge.x; p.z += nudge.z; q.x = p.x; q.z = p.z; moved = true; }
       if (p.y > 2.85) { p.y = 2.85; q.y = 2.85; moved = true; }
-      if (p.y < 0.03) { p.y = 0.03; q.y = 0.03; moved = true; }   // never through the floor
+      const fl = 0.1 * this.size + (this.def.height < 1.2 ? 0.1 : 0); if (p.y < fl) { p.y = fl; q.y = fl; moved = true; }   // never through the floor: a body has thickness
       if (clearOfLens(p, q, camera, LENS)) moved = true;
       x[i] = p.x; x[i + 1] = p.y; x[i + 2] = p.z; px[i] = q.x; px[i + 1] = q.y; px[i + 2] = q.z;
     }

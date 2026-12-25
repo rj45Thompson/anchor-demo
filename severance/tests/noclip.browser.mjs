@@ -40,7 +40,7 @@ await p.evaluate(async () => {   // core/noclip on every frame (+ the player's h
       for (const m of g.monsters) {
         const v = sv.views.get(m.id); if (!v || !v.root.visible || m.state === 'pending') continue;
         v.root.updateMatrixWorld(true); const pts = [];
-        for (const [k, bone] of Object.entries(v.b)) { if (!bone) continue; bone.getWorldPosition(q); pts.push({ x: q.x, y: q.y, z: q.z, r: (/arm|hand|leg|foot|shin|calf/i.test(k) ? 0.07 : 0.11) * (v.size || 1), part: k }); }
+        for (const [k, bone] of Object.entries(v.b)) { if (!bone) continue; bone.getWorldPosition(q); const nd = q.clone().project(sv.camera); pts.push({ vis: nd.z < 1 && Math.abs(nd.x) < 1 && Math.abs(nd.y) < 1 && q.distanceTo(sv.camera.position) < 9, x: q.x, y: q.y, z: q.z, r: (/arm|hand|leg|foot|shin|calf/i.test(k) ? 0.07 : 0.11) * (v.size || 1), part: k }); }
         const entering = v.entT !== undefined && !v.entered;
         bodies.push({ id: m.id, label: m.kind, state: m.state === 'dead' ? 'death' : entering ? 'entrance' : m.state + (m.crawling ? '-crawl' : ''), points: pts });
       }
@@ -73,7 +73,8 @@ while (Date.now() - t0 < 420000) {
   await p.waitForTimeout(60);
 }
 const rep = await p.evaluate(() => window.__nc.report(10));
-console.log(`floor ${floor} ${W}x${H}: ${rep.frames} frames, ${rep.hitFrames} with a body part clipping (${(100 * rep.hitFrames / Math.max(1, rep.frames)).toFixed(1)} %), ${rep.all} kinds of clipping, errors: ${errs.join(' | ') || 'none'}`);
+console.log(`floor ${floor} ${W}x${H}: ${rep.frames} frames, ${rep.hitFrames} with a body part clipping (${(100 * rep.hitFrames / Math.max(1, rep.frames)).toFixed(1)} %), VISIBLE (in the picture, < 9 m): ${rep.visHitFrames} (${(100 * rep.visHitFrames / Math.max(1, rep.frames)).toFixed(1)} %), ${rep.all} kinds of clipping, errors: ${errs.join(' | ') || 'none'}`);
 for (const r of rep.top) console.log(`  ${r.label.padEnd(9)} ${r.state.padEnd(12)} ${r.kind.padEnd(8)} ${String(r.frames).padStart(5)} frames, deepest ${r.max.toFixed(2)} m (${r.part})`);
+for (const l of rep.byLabel) console.log(`  per creature ${l.label.padEnd(9)} ${String(l.frames).padStart(6)} part-frames, visible ${String(l.visFrames).padStart(6)}, deepest ${l.max.toFixed(2)} m`);
 require('node:fs').writeFileSync(join(shots, `noclip-f${floor}-${W}x${H}.json`), JSON.stringify(rep, null, 1));
 await b.close(); server?.close(); process.exit(0);
