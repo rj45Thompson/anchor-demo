@@ -130,7 +130,7 @@ function setClose(on) {
 }
 $('#closeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); setClose(!view.close); });
 for (const b of document.querySelectorAll('#strikes [data-move], #pads [data-move]')) { b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('down'); const now = performance.now(), pair = CHORD[b.dataset.move];
-    if (pair && b.closest('#pads')) { const o = document.querySelector(`#pads [data-move=${pair[0]}]`); if (o && (o.classList.contains('down') && o !== b || now - (o._at || -1e9) < 90)) { touch.chord = pair[1]; touch.move = null; return; } }
+    if (pair && b.closest('#pads')) { const o = document.querySelector(`#pads [data-move=${pair[0]}]`); if (o && (o.classList.contains('down') && o !== b || now - (o._at || -1e9) < 120)) { touch.chord = pair[1]; touch.move = null; return; } }
     b._at = now; touch.move = b.dataset.move; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('down')); }
 
 // touch: a stick on the left, sewn buttons on the right
