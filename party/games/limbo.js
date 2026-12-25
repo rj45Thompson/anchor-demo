@@ -1,7 +1,7 @@
 import { rng } from '../framework.js';
 const RUN = ['red', 'blue', 'yellow', 'green'];
 const KIDMISS = .1;   // a kid's computer players miss this share of the beams more often
-export default { models: [...RUN.map((c) => 'sprout-' + c), 'laser-post'], id: 'limbo', mood: 'night', name: 'LASER LIMBO', rule: 'DUCK THE HIGH BEAMS. JUMP THE LOW ONES!', controls: 'HOLD DOWN = DUCK / TAP = JUMP', secs: 35, theme: [0x0a0a1a, 0x7a1a6a, 0x2a1a4a, 0x241642], fit: { turn: true, w: 15, h: 8.4, cy: 0 },
+export default { kidStall: 0, models: [...RUN.map((c) => 'sprout-' + c), 'laser-post'], id: 'limbo', mood: 'night', name: 'LASER LIMBO', rule: 'DUCK THE HIGH BEAMS. JUMP THE LOW ONES!', controls: 'HOLD DOWN = DUCK / TAP = JUMP', secs: 35, theme: [0x0a0a1a, 0x7a1a6a, 0x2a1a4a, 0x241642], fit: { turn: true, w: 15, h: 8.4, cy: 0 },
   make(seed) { const r = rng(seed), bm = []; for (let t = 2; t < 34; t += .9 + r() * .8) bm.push({ t, hi: r() < .5 }); // beam passes players at t
     const c = { score: [0, 0, 0, 0], done: false, t: 0, air: [0, 0, 0, 0], duck: [0, 0, 0, 0], lives: [3, 3, 3, 3], bm, nx: 0, ev: [], hurt: [0, 0, 0, 0], idle: [1, 1, 1, 1] }; c.T = 1.6;
     c.step = (dt, inp) => { if (c.done) return; const t0 = c.t; c.t += dt; for (let i = 0; i < 4; i++) { if (c.lives[i] <= 0) continue; c.air[i] = Math.max(0, c.air[i] - dt); c.hurt[i] = Math.max(0, c.hurt[i] - dt); c.duck[i] = inp[i].y > .5 || (inp[i].h && false) ? 1 : 0; const up = inp[i].a || inp[i].y < -.5; if (up && c.idle[i] && c.air[i] <= 0) { c.air[i] = .6; c.ev.push(['hit', i]); } c.idle[i] = up ? 0 : 1; }

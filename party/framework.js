@@ -113,3 +113,9 @@ export class Pads {
     return this.s;
   }
 }
+
+// Kid mode for the computer players of ANY game: each kid-mode bot is "dazed" (does nothing) in a share of short windows, so it reacts less often.
+// core.kidCpu[i] = 1 marks a kid-mode computer player, core.kidStall = share of dazed windows (tuned per game in skill_tune.mjs; games with their own kid handling set 0).
+export function kidify(core) { if (!core.kidCpu || !core.kidCpu.some((k) => k) || core._kidified) return core; core._kidified = true; const b0 = core.bot, p = core.kidStall ?? .45, st = [{}, {}, {}, {}];
+  core.bot = (i, t, r) => { if (core.kidCpu[i] && p > 0) { const q = st[i]; if (q.until === undefined || t >= q.until) { q.until = t + .3; q.dazed = (((Math.floor(t * 3.3) * 2654435761 + i * 40503 + (core.n || 0) * 977) >>> 0) % 1000) / 1000 < p; } if (q.dazed) return {}; } return b0(i, t, r); };
+  return core; }

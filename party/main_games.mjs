@@ -1,0 +1,24 @@
+// the 22 games for headless tools (main.js needs a browser); kept in the same order as main.js
+import sprint from './games/sprint.js';
+import coin from './games/coinrain.js';
+import echo from './games/echotiles.js';
+import potato from './games/potato.js';
+import red from './games/redlight.js';
+import maths from './games/quickmaths.js';
+import clash from './games/colorclash.js';
+import cake from './games/cakestack.js';
+import balloon from './games/balloon.js';
+import hurdle from './games/hurdle.js';
+import rps from './games/rps.js';
+import heart from './games/heartbeat.js';
+import swim from './games/swim.js';
+import pit from './games/pitstop.js';
+import limbo from './games/limbo.js';
+import balance from './games/balance.js';
+import whack from './games/whack.js';
+import boulder from './games/boulder.js';
+import magnet from './games/magnet.js';
+import pillow from './games/pillow.js';
+import numrush from './games/numberrush.js';
+import oddone from './games/oddone.js';
+export const GAMES = [sprint, coin, echo, potato, red, maths, clash, cake, balloon, hurdle, rps, heart, swim, pit, limbo, balance, whack, boulder, magnet, pillow, numrush, oddone];

@@ -1,7 +1,7 @@
 // Red Light Race: hold to run on green, let go on red. Moving on red sends you back.
 import { rng } from '../framework.js';
 const SPR = ['red', 'blue', 'yellow', 'green'];
-export default {
+export default { kidStall: 0.4,
   models: [...SPR.map((c) => 'sprout-' + c), 'traffic-lamp'], id: 'redlight', mood: 'day', name: 'RED LIGHT RACE', rule: 'HOLD TO RUN. FREEZE ON RED!', controls: 'HOLD = RUN', secs: 30, theme: [0xff9a4a, 0xffe2a0, 0xc9a36b, 0xbd9760], fit: { turn: true, edge: 2, w: 15.8, h: 8.4, cy: -.2 },
   make(seed) { const r = rng(seed), sched = []; let t = 1.2; while (t < 40) { const g = 1.4 + r() * 2.2, rd = 1 + r() * 1.3; sched.push([t, t + g, t + g + rd]); t += g + rd; }
     const c = { score: [0, 0, 0, 0], done: false, t: 0, red: false, warn: false, froze: [0, 0, 0, 0], ev: [], sched, redSince: 0 };

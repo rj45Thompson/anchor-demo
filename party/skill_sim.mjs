@@ -1,14 +1,17 @@
-// node skill_sim.mjs [game ...]  headless numbers (no browser): sole wins of 100 seeds.
-//  best  = seat 0 is the strongest bot (level 0, no lag) against three level-3 bots           (target >= 45 in skill games)
-//  kid   = seat 0 plays like a child (level 3 bot) against three KID-MODE computer players     (target 45-55: the kid's CPUs are clearly weaker)
-//  norm  = seat 0 level 3 against three level-3 normal CPUs                                    (chance is about 25)
-import { rng, SEATS, rank } from './framework.js';
-const F = process.argv.slice(2).length ? process.argv.slice(2) : ['potato', 'limbo', 'swim'];
-const FILES = { potato: 'potato', limbo: 'limbo', swim: 'swim', magnet: 'magnet', sprint: 'sprint' };
-function run(mod, seed, hsk, oth, kidCpus) { const h = seed % 4, sk = [0, 1, 2, 3].map((i) => (i === h ? hsk : oth)); const r = rng(seed + 7), core = mod.make(seed, SEATS); core.sk = sk; core.kidCpu = [0, 1, 2, 3].map((i) => (kidCpus && i !== h ? 1 : 0)); let t = 0; const inp = [0, 1, 2, 3].map(() => ({})); const dt = 1 / 30;
-  while (!core.done && t < 90) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0, cell: -1 }, core.bot(i, t, r)); core.step(dt, inp); t += dt; } return [core.score.slice(), h]; }
-const sole = ([s, h]) => { const pl = rank(s); return pl[h] === 0 && pl.filter((p) => p === 0).length === 1; };
-console.log('game'.padEnd(8), 'best-vs-3 (>=45)', 'kid-vs-kidCPUs (45-55)', 'level3-vs-level3 (~25)');
-for (const f of F) { const mod = (await import('./games/' + (FILES[f] || f) + '.js')).default; let b = 0, k = 0, n = 0; const N = 200;
-  for (let s = 1; s <= N; s++) { if (sole(run(mod, s * 13 + 1, 0, 3, false))) b++; if (sole(run(mod, s * 13 + 1, 3, 3, true))) k++; if (sole(run(mod, s * 13 + 1, 3, 3, false))) n++; }
-  console.log(f.padEnd(8), String(Math.round(b / N * 100)).padStart(10), String(Math.round(k / N * 100)).padStart(16), String(Math.round(n / N * 100)).padStart(22)); }
+// node skill_sim.mjs [game ...]  headless numbers, ALWAYS per seat (sole wins of 200 seeds, hero fixed in each seat 0..3):
+//  kid  = a child-level bot (level 3) against three KID-MODE computer players          target 45-55 in skill games, ~25 chance in pure luck games
+//  best = the strongest bot (level 0) against three level-3 bots                        target 45+ in skill games
+//  seats of one row must be at most 8 points apart
+import { rng, SEATS, rank, kidify } from './framework.js';
+import { GAMES } from './main_games.mjs';
+const argv = process.argv.slice(2), N = +(process.env.N || 200);
+export function run(mod, seed, h, hsk, oth, kid, stall) { const r = rng(seed + 7), core = mod.make(seed, SEATS); core.sk = [0, 1, 2, 3].map((i) => (i === h ? hsk : oth)); core.kidCpu = [0, 1, 2, 3].map((i) => (kid && i !== h ? 1 : 0));
+  if (kid) core.kidStall = stall ?? mod.kidStall; kidify(core); let t = 0; const inp = [0, 1, 2, 3].map(() => ({})); const dt = 1 / 30;
+  while (!core.done && t < 90) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0, cell: -1 }, core.bot(i, t, r)); core.step(dt, inp); t += dt; } return core.score.slice(); }
+const sole = (s, h) => { const pl = rank(s); return pl[h] === 0 && pl.filter((p) => p === 0).length === 1; };
+export function rate(mod, kid, stall) { const out = []; for (let h = 0; h < 4; h++) { let w = 0; for (let s = 1; s <= N; s++) if (sole(run(mod, s * 131 + 17, h, kid ? 3 : 0, 3, kid, stall), h)) w++; out.push(Math.round(w / N * 100)); } return out; }
+if (import.meta.url === new URL(process.argv[1], 'file:///').href || process.argv[1].endsWith('skill_sim.mjs')) {
+  console.log('game'.padEnd(10), 'KID seats 0-3'.padEnd(18), 'mean', ' BEST seats 0-3'.padEnd(18), 'mean', ' flags');
+  for (const mod of GAMES.filter((g) => !argv.length || argv.includes(g.id))) { const k = rate(mod, true), b = rate(mod, false), m = (a) => Math.round(a.reduce((x, y) => x + y, 0) / 4), sp = (a) => Math.max(...a) - Math.min(...a);
+    const fl = []; if (m(k) < 45 || m(k) > 55) fl.push('KID MEAN'); if (sp(k) > 8) fl.push('KID SEAT SPREAD ' + sp(k)); if (m(b) < 45) fl.push('BEST<45'); if (sp(b) > 8) fl.push('BEST SPREAD ' + sp(b));
+    console.log(mod.id.padEnd(10), k.join('/').padEnd(18), String(m(k)).padStart(3), ' ', b.join('/').padEnd(16), String(m(b)).padStart(3), ' ', fl.join(' ')); } }

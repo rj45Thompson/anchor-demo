@@ -3,7 +3,7 @@ import { rng } from '../framework.js';
 import { mascots } from '../mascot.js';
 
 const DIR = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1); // left right up down
-export default {
+export default { kidStall: 0.6,
   models: ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green'],
   id: 'echo', mood: 'sunset', name: 'ECHO TILES', rule: 'COPY THE PATTERN!', controls: 'ARROWS / D-PAD', secs: 40, theme: [0x1a1040, 0xb04aa0, 0x3a2a66, 0x33265c], fitP: { w: 8.4, h: 10.6, cy: .3, tilt: .95, ptilt: .95, pup: -2.5 }, fit: { pull: 1.08, w: 14.8, h: 6.4, cy: .3 },
   make(seed) { const r = rng(seed), seq = Array.from({ length: 12 }, () => Math.floor(r() * 4));

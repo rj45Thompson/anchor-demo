@@ -1,5 +1,5 @@
 import { rng } from '../framework.js';
-export default { sfxmap: { good: 'coin', pop: 'gold', bad: 'clunk', step: 'whoosh' }, models: ['magnet', 'coin-stack'], id: 'magnet', mood: 'sunset', name: 'MAGNET GRAB', rule: 'DROP THE MAGNET ON COINS. AVOID JUNK!', controls: 'TAP TO DROP', secs: 30, theme: [0x1a2a4a, 0x4a7ab0, 0x3a3a50, 0x333346], fitP: { w: 9.8, h: 10.6, cy: .3, tilt: .95, ptilt: .95, pup: -2.0 }, fit: { w: 15.4, h: 6.3, cy: 2.7 },
+export default { kidStall: 0.5, sfxmap: { good: 'coin', pop: 'gold', bad: 'clunk', step: 'whoosh' }, models: ['magnet', 'coin-stack'], id: 'magnet', mood: 'sunset', name: 'MAGNET GRAB', rule: 'DROP THE MAGNET ON COINS. AVOID JUNK!', controls: 'TAP TO DROP', secs: 30, theme: [0x1a2a4a, 0x4a7ab0, 0x3a3a50, 0x333346], fitP: { w: 9.8, h: 10.6, cy: .3, tilt: .95, ptilt: .95, pup: -2.0 }, fit: { w: 15.4, h: 6.3, cy: 2.7 },
   make(seed) { const r = rng(seed), it = Array.from({ length: 5 }, () => ({ ph: r() * 6.28, sp: .9 + r() * 1.1, kind: r() < .25 ? 'junk' : r() < .2 ? 'gold' : 'coin' }));
     const c = { score: [0, 0, 0, 0], done: false, t: 0, ph: [0, 1.5, 3, 4.5], cl: [0, 0, 0, 0], cd: [0, 0, 0, 0], it, got: [0, 0, 0, 0], ev: [], W: 1.15 };
     c.mxAt = (i, t) => Math.sin(t * 1.9 + c.ph[i]) * 1.15; c.ixAt = (k, t) => Math.sin(t * it[k].sp + it[k].ph) * 1.3; c.mx = (i) => c.mxAt(i, c.t); c.ix = (k) => c.ixAt(k, c.t);
