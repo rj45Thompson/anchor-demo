@@ -527,10 +527,18 @@ function menuLayout() {
   else if (screen === 'team') { top = H * (portrait ? 0.43 : 0.2); avail = H * 0.99 - top; }
   else if (screen === 'how') { top = H * (portrait ? 0.79 : 0.83); avail = H - top - 6; }
   else { top = H * (portrait ? 0.38 : 0.34); avail = H * 0.97 - top; }
+  if (screen === 'pause' && !portrait) {   // sideways: two columns, RESUME / START OVER large on the left, the rest on the right, every button at least a thumb high
+    const nL = Math.max(1, items.findIndex((it) => /^SOUND/.test(it.label))), nR = n - nL;
+    const bhL = Math.min(84, avail / (nL * 1.15)), wL = Math.min(bhL * 4.4, W * 0.44), hL = wL / 4.4;
+    const bhR = Math.min(64, avail / (nR * 1.1)), wR = Math.min(bhR * 4.4, W * 0.4), hR = wR / 4.4;
+    return {items, logoH, rects: items.map((it, i) => i < nL
+      ? {x: W * 0.27 - wL / 2, y: top + i * hL * 1.15, w: wL, h: hL}
+      : it.small ? {x: W * 0.73 - wR * 0.3, y: top + (i - nL) * hR * 1.1, w: wR * 0.6, h: Math.max(44, hR)} : {x: W * 0.73 - wR / 2, y: top + (i - nL) * hR * 1.1, w: wR, h: hR})};
+  }
   const bh = Math.min(64, avail / (n * 1.1), W * 0.8 / 4.4), bw = bh * 4.4;
   // the team list stands to the left of its stats when the screen is wide
   const bx = screen === 'team' && !portrait ? W * 0.27 - bw / 2 : (W - bw) / 2;
-  return {items, logoH, rects: items.map((it, i) => it.small ? {x: bx + bw * 0.2, y: top + i * bh * 1.1 + bh * 0.2, w: bw * 0.6, h: bh * 0.6} : {x: bx, y: top + i * bh * 1.1, w: bw, h: bh})};
+  return {items, logoH, rects: items.map((it, i) => it.small ? {x: bx + bw * 0.2, y: top + i * bh * 1.1 + (bh - Math.min(bh, Math.max(44, bh * 0.6))) / 2, w: bw * 0.6, h: Math.min(bh, Math.max(44, bh * 0.6))} : {x: bx, y: top + i * bh * 1.1, w: bw, h: bh})};
 }
 function buttonAt(x, y) {
   if (!FONT) return -1;
