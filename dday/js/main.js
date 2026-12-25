@@ -203,7 +203,7 @@ const restart = makeRestart({S, battle: () => battle, call});
 // a hidden tab is silent and the run stands by; coming back resumes the sound (the game itself waits on the standing-by card)
 document.addEventListener('visibilitychange', () => {
   const c = sound.ctx;
-  if (document.hidden) { if (S.mode === 'play') pause(); c?.suspend?.(); voice.hold(true); }
+  if (document.hidden) { letGo(); if (S.mode === 'play') pause(); c?.suspend?.(); voice.hold(true); }
   else if (S.mode !== 'pause') { c?.resume?.(); voice.hold(false); }
 });
 const panic = makePanic(sound);
@@ -213,9 +213,11 @@ const reel = makeNewsreel({S, sound, lock, start, pause});
 const mission = makeMission({S, start, sound, battle: () => battle, leave: () => { reset(); toTitle(); }});
 const traitor = makeTraitor({S, sound, retry: () => { if (mission.on) { S.mode = 'results'; mission.again(); } else { S.mode = 'results'; start(); } }});
 const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else start(); };
+// whatever is held is let go: a touch or a key that ends while we are not looking never sends its release, and a lost aiming finger kept every new one from aiming
+function letGo() { S.firing = false; S.zoom = false; finger = null; held.clear(); }
 function pause() {
   if (S.mode !== 'play') return;
-  S.mode = 'pause'; S.firing = false;
+  S.mode = 'pause'; letGo();
   sound.mood('paused');
   document.body.dataset.mode = 'pause';
   document.exitPointerLock?.();
@@ -291,7 +293,8 @@ $('#back').onclick = leave;
 for (const b of document.querySelectorAll('#stations button')) b.onclick = () => moveTo(b.dataset.st);
 
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && S.mode === 'play') pause(); });
-addEventListener('blur', () => { S.firing = false; });
+addEventListener('blur', letGo);
+addEventListener('pagehide', letGo);
 canvas.addEventListener('mousedown', (e) => {
   if (S.mode !== 'play' || document.body.classList.contains('touch')) return;
   if (!document.pointerLockElement) lock();
@@ -305,7 +308,7 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyZ' && !e.repeat && S.mod
 addEventListener('keyup', (e) => { if (e.code === 'KeyZ') S.zoom = false; });
 const tZoom = $('#tZoom'), scopeRet = $('#scope .ret'), scopeLead = $('#scope .lead');
 tZoom.addEventListener('pointerdown', (e) => { e.preventDefault(); tZoom.setPointerCapture(e.pointerId); if (S.mode === 'play' && !jam.active) S.zoom = true; });
-for (const t of ['pointerup', 'pointercancel']) tZoom.addEventListener(t, () => { S.zoom = false; });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tZoom.addEventListener(t, () => { S.zoom = false; });
 // the scratches on the old glass, drawn once
 { const c = document.querySelector('#scope canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = rnd() * 1280, y = rnd() * 720, a = rnd() * 6.28, l = 20 + rnd() * 110; g.strokeStyle = `rgba(255,240,210,${0.05 + rnd() * 0.08})`; g.lineWidth = 0.6 + rnd() * 0.9; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l / 2 + rnd() * 6, y + Math.sin(a) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }
@@ -352,10 +355,10 @@ canvas.addEventListener('pointermove', (e) => {
   }
   finger.x = e.clientX; finger.y = e.clientY;
 });
-for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, (e) => { if (finger && e.pointerId === finger.id) finger = null; });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => { if (finger && e.pointerId === finger.id) finger = null; });
 const tFire = $('#tFire');
 tFire.addEventListener('pointerdown', (e) => { tFire.setPointerCapture(e.pointerId); if (S.mode === 'play') S.firing = S.moving <= 0; });
-for (const t of ['pointerup', 'pointercancel']) tFire.addEventListener(t, () => { S.firing = false; });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tFire.addEventListener(t, () => { S.firing = false; });
 $('#tPause').onclick = () => pause();
 const held = new Set();
 addEventListener('keydown', (e) => {
