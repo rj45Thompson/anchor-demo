@@ -237,6 +237,38 @@ function clearOfLens(p, q, camera, min) {
 }
 const HOLD = ['head', 'headTop', 'neck', 'chest', 'hips', 'lArm', 'lFore', 'lHand', 'rArm', 'rFore', 'rHand', 'lUp', 'lLeg', 'lFoot', 'rUp', 'rLeg', 'rFoot'];
 
+// How far every clip of a body reaches from its root, per direction (8 sectors, metres): measured once per body from the real poses.
+// Placement only accepts a spot and a turn where all of that is clear of the walls (RJ 12-25: feet in the stone).
+const REACH = new Map();
+const sectors = () => Array.from({ length: 8 }, () => ({ x: 0, z: 0, d: 0 }));
+function addReach(sec, x, z) { const i = (Math.round(Math.atan2(x, z) / (Math.PI / 4)) + 8) % 8, d = Math.hypot(x, z); if (d > sec[i].d) { sec[i].x = x; sec[i].z = z; sec[i].d = d; } }
+function measureReach(v) {
+  const key = v.def.model + '|' + v.size.toFixed(2);
+  if (REACH.has(key)) return REACH.get(key);
+  const out = { sleep: sectors(), walk: sectors() }, p = V();
+  const run = (grp, name, a, b) => {
+    const c = clips[name]; if (!c) return;
+    const tr = v.actor.play(name, { fade: 0, speed: 1 });
+    for (let i = 0; i <= 10; i++) {
+      tr.t = c.duration * (a + (b - a) * i / 10); v.actor.update(1e-4); v.root.updateMatrixWorld(true);
+      for (const k of HOLD) { const bn = v.b[k]; if (!bn) continue; bn.getWorldPosition(p); addReach(out[grp], p.x - v.root.position.x, p.z - v.root.position.z); }
+    }
+  };
+  run('sleep', 'getup_front', SLEEP.rest, SLEEP.look);
+  for (const n of ['zombie_walk', 'creep', 'crawl', 'hook_right', 'getup_front']) run('walk', n, 0, 1);
+  REACH.set(key, out); return out;
+}
+// the deepest any reach point of the shape is in the walls, with the body at (x, z) turned yaw
+function depthAt(world, sec, x, z, yaw, r) {
+  const c = Math.cos(yaw), s = Math.sin(yaw); let worst = 0;
+  for (const q of sec) {
+    if (!q.d) continue;
+    world.push(x + q.x * c + q.z * s, z - q.x * s + q.z * c, r, nudge);
+    const w = Math.hypot(nudge.x, nudge.z); if (w > worst) worst = w;
+  }
+  return worst;
+}
+
 // seconds a creature stays out of sight after its cue (the door slams, the claws scrape): then it comes up out of the fog
 const HIDE = { face: 0.45, 'door-l': 0.45, 'door-r': 0.45, 'side-l': 0.35, 'side-r': 0.35, ceiling: 0.06, low: 0.4, vent: 0.4, wall: 0.35, behind: 0.6, any: 0.3, dark: 0.1, sleep: 0.1 };
 export class MonsterView {
@@ -286,6 +318,7 @@ export class MonsterView {
     // real motion capture drives the body, and physics takes whatever is hit (anim/ is shared by the arcade's games)
     this.actor = new Actor(THREE, this.root, clips, { groundY: GROUND, fists: 0.35 });
     this.track = null;
+    this.reach = this.def.armoured ? null : measureReach(this);
     this.play('zombie_walk');
     this.actor.update(0.01);
     this.lastAt = null; this.speed = 0;
@@ -305,7 +338,35 @@ export class MonsterView {
     return this.track;
   }
 
+  // the spot a creature starts at, moved (never far) to one where the whole shape of its clips is clear of the walls
   anchor(mon) {
+    const v = this.anchor0(mon);
+    if (!this.reach || mon.from === 'face' || mon.from === 'dark') return v;
+    const world = this.fx.world, { pos, fwd, right } = this.frame.at(0), r = 0.1 * this.size;
+    if (mon.from === 'sleep') {
+      const base = this.frame.at(Math.min(mon.ahead || 4.6, this.frame.room)).pos, sg = mon.lane < 0 ? -1 : 1, y0 = Math.atan2(-fwd.x, -fwd.z);
+      let best = null;
+      for (const l of [1.25, 1, 0.7, 0.4, 0, -0.4, -0.7]) for (const yo of [0.55, 0.3, 0]) {
+        const x = base.x + right.x * sg * l, z = base.z + right.z * sg * l, d = depthAt(world, this.reach.sleep, x, z, y0 - sg * yo, r);
+        const score = d * 10 + (1.25 - l) * 0.1 + (0.55 - yo) * 0.1;
+        if (!best || score < best.score) best = { score, x, z, yo: sg * yo };
+      }
+      this.sleepYaw = best.yo; v.x = best.x; v.z = best.z; this.fitDepth = best.score;
+      return v;
+    }
+    const lat = (v.x - pos.x) * right.x + (v.z - pos.z) * right.z, fw = (v.x - pos.x) * fwd.x + (v.z - pos.z) * fwd.z;
+    let best = null;
+    for (const f of [0, -0.4, 0.4, -0.8, 0.8]) for (const k of [1, 0.75, 0.5, 0.25, 0]) {
+      const x = pos.x + fwd.x * (fw + f) + right.x * lat * k, z = pos.z + fwd.z * (fw + f) + right.z * lat * k;
+      const d = depthAt(world, this.reach.walk, x, z, Math.atan2(pos.x - x, pos.z - z), r);
+      const score = d * 10 + Math.abs(f) * 0.1 + (1 - k) * 0.2;
+      if (!best || score < best.score) best = { score, x, z };
+    }
+    v.x = best.x; v.z = best.z; this.fitDepth = best.score;
+    return v;
+  }
+
+  anchor0(mon) {
     const { pos, fwd, right } = this.frame.at(0);
     const at = (f, r) => pos.clone().addScaledVector(fwd, f).addScaledVector(right, r);
     switch (mon.from) {
@@ -384,7 +445,7 @@ export class MonsterView {
     let moved = false;
     for (let i = 0; i < x.length; i += 3) {
       p.set(x[i], x[i + 1], x[i + 2]); q.set(px[i], px[i + 1], px[i + 2]);
-      world.push(p.x, p.z, 0.13 * this.size, nudge);
+      world.push(p.x, p.z, 0.17 * this.size, nudge);
       if (nudge.x || nudge.z) { p.x += nudge.x; p.z += nudge.z; q.x = p.x; q.z = p.z; moved = true; }
       if (p.y > 2.85) { p.y = 2.85; q.y = 2.85; moved = true; }
       const fl = 0.1 * this.size + (this.def.height < 1.2 ? 0.1 : 0); if (p.y < fl) { p.y = fl; q.y = fl; moved = true; }   // never through the floor: a body has thickness
@@ -399,7 +460,7 @@ export class MonsterView {
     let yaw = null, lean = 0, roll = 0, sink = 0;
     if (mon.state === 'asleep') {
       this.pos.copy(this.spawnAt);
-      yaw = Math.atan2(-fwd.x, -fwd.z) - mon.lane * 0.55;
+      yaw = Math.atan2(-fwd.x, -fwd.z) - (this.sleepYaw ?? mon.lane * 0.55);
       if (this.def.armoured) { yaw = Math.atan2(camera.position.x - this.pos.x, camera.position.z - this.pos.z); lean = -0.5; }   // back to you, slumped forward
     } else if (mon.state === 'staring' || mon.state === 'opening') {
       this.pos.copy(this.spawnAt).addScaledVector(fwd, (this.size - 1) * 0.3 - 0.3 * (this.lurch || 0));
