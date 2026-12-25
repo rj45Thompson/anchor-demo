@@ -286,6 +286,7 @@ export const SCREENS = {
   partygames(g, t) { partygamesPic(g, t); },
   wobbletower(g, t) { wobbletowerPic(g, t); },
   hurdle(g, t) { hurdlePic(g, t); },
+  sumo(g, t) { sumoPic(g, t); },
   coinrain(g, t) { coinrainPic(g, t); },
   // the game's own title screen (thumbs/severance.jpg)
   severance(g, t) { severancePic(g, t); },
@@ -430,6 +431,7 @@ const rimriotPic = pic('../thumbs/rimriot.jpg');
 const partygamesPic = pic('../thumbs/party-games.jpg');
 const wobbletowerPic = pic('../thumbs/wobbletower.jpg');
 const hurdlePic = pic('../thumbs/party-hurdle.jpg');
+const sumoPic = pic('../thumbs/sumo.jpg');
 const coinrainPic = pic('../thumbs/party-coinrain.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
 const whompPic = pic('../thumbs/whomp.jpg');

@@ -313,7 +313,8 @@ export function gamePoint(m) {
 export function step(m, inputs = [], dt = DT) {
   if (m.freeze > 0) {
     m.freeze -= dt;
-    for (const p of m.players) if (p.human !== null && inputs[p.human] && inputs[p.human].a) p.buf = 0.22;
+    // a press in the freeze is kept and acted on at the first step after it (dive, jump, hit), never counted as a swing at the air
+    for (const p of m.players) if (p.human !== null && inputs[p.human]) { if (inputs[p.human].a) p.heldA = true; if (inputs[p.human].b) p.heldB = true; }
     return;
   }
   m.t += dt; m.phaseT += dt;
@@ -325,6 +326,7 @@ export function step(m, inputs = [], dt = DT) {
   for (const p of m.players) {
     let inp = p.human === null ? think(m, p, dt) : (inputs[p.human] || IDLE);
     if (m.phase === 'point' || m.phase === 'over') inp = IDLE;
+    if (p.heldA || p.heldB) { inp = {...inp, a: inp.a || !!p.heldA, b: inp.b || !!p.heldB}; p.heldA = p.heldB = false; }
     if (p.human !== null && m.phase === 'serve' && p.i === m.server && m.phaseT > SERVE_CLOCK)
       inp = {...inp, a: !b.tossed || (b.vy < 0 && b.y < 2.75)};
     p.poseT += dt; p.st += dt;
