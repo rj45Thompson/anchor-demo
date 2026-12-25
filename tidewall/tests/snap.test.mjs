@@ -22,18 +22,28 @@ for (const lvl of [Difficulty.Easy, Difficulty.Tough]) for (let seed = 1; seed <
     m.step([...bot.think(m, m.tick)]);
     if (m.phase === Phase.Repair && prev !== Phase.Repair) {
       const g = m.grid, home = g.castles.find((c) => c.id === m.player(0).claimedCastle); if (home) {
-        const wh = wallHoles(g, home); if (wh.count > 0 && !wh.noCut) { boards++; const c0 = wh.cut[0], at = ctl.snapToHole(0, { x: c0.x, y: c0.y });
+        const wh = wallHoles(g, home); if (wh.count > 0 && !wh.noCut) { boards++; const c0 = wh.cut[0], at = ctl.snapToHole(0, { x: c0.x, y: c0.y }), turnsSnap = ctl._turns[0];
           { const far = ctl.snapToHole(0, { x: Math.min(g.width - 1, c0.x + 7), y: Math.min(g.height - 1, c0.y + 7) }); const far2 = ctl.snapToHole(0, { x: Math.max(0, c0.x - 7), y: Math.max(0, c0.y - 7) }); if (far !== null && wh.cut.every((k) => Math.abs(k.x - (c0.x + 7)) > 2 || Math.abs(k.y - (c0.y + 7)) > 2)) { bad++; console.log('FAIL a tap far from the gap was snapped'); } if (far2 !== null && wh.cut.every((k) => Math.abs(k.x - (c0.x - 7)) > 2 || Math.abs(k.y - (c0.y - 7)) > 2)) { bad++; console.log('FAIL a tap far from the gap was snapped (2)'); } }
           { ctl.pieceNext(0); const gh = ctl.ghostOf(0); if (gh.legal) calm++; else { notCalm++; if (m.round <= 2) { bad++; console.log('FAIL round', m.round, 'the piece after a stone is not on a legal square'); } } }
           if (at === null) { noFit++; if (m.round <= 2) { bad++; console.log('FAIL round', m.round, 'the piece in hand does not fit the gap (seed', seed + ')'); } }
-          else { snapped++; const shape = m.catalog.byId(m.heldShapeId(0)), turns = ctl._turns[0]; if (m.wallVerdict(0, m.heldShapeId(0), turns, at).result !== 0 && m.wallVerdict(0, m.heldShapeId(0), turns, at).result !== undefined) { /* result enum: checked below */ }
-            const cells = PlacementRules.cellsOf(shape, turns, at); if (cells.some((c) => wh.cut.some((k) => k.x === c.x && k.y === c.y))) covered++; else { bad++; console.log('FAIL snapped piece does not cover a hole square'); } } } }
+          else { snapped++; const shape = m.catalog.byId(m.heldShapeId(0)), turns = turnsSnap; if (m.wallVerdict(0, m.heldShapeId(0), turns, at).result !== 0 && m.wallVerdict(0, m.heldShapeId(0), turns, at).result !== undefined) { /* result enum: checked below */ }
+            const cells = PlacementRules.cellsOf(shape, turns, at); if (cells.some((c) => (wh.cutAll || wh.cut).some((k) => k.x === c.x && k.y === c.y))) covered++; else { bad++; console.log('FAIL snapped piece does not cover a hole square'); } } } }
     }
     prev = m.phase;
   }
+  globalThis.__mended = (globalThis.__mended || 0) + (m.mended || 0);
 }
+console.log(`gap squares no piece could cover, mended by the builders at the start of REPAIR: ${globalThis.__mended || 0}`);
 console.log(`tap-to-gap: ${boards} open boards, the piece found a place covering the hole on ${snapped}, ${covered} cover a hole square, failures ${bad}`);
 console.log(`piece after a stone: ${calm} on a legal square, ${notCalm} not`);
 console.log(`(${noFit} boards where the piece in hand has no legal square covering the gap: the next piece does)`);
 if (snapped < boards * 0.85) { console.log('FAIL fewer than 85 % of gaps took the piece'); bad++; }
+{ /* the builders' mend works: with no piece able to cover anything, every gap square is mended and the ring closes */
+  const m = start(new GameOptions({ field: Battlefield.Recruit, level: Difficulty.Easy }), 1, 3), bot = new CastleBot(0); let prev = m.phase, tested = false;
+  for (let t = 0; t < 30 * 60 * 60 && !m.ended && !tested; t++) { m.step([...bot.think(m, m.tick)]);
+    if (m.phase === Phase.Repair && prev !== Phase.Repair) { const g = m.grid, home = g.castles.find((c) => c.id === m.player(0).claimedCastle);
+      if (home && wallHoles(g, home).count > 0 && !wallHoles(g, home).many) { const real = m.catalog; m.catalog = { count: 0, at: () => null }; m._mendUnfillable(); m.catalog = real; tested = true;
+        if (wallHoles(g, home).count !== 0 || !(m.mended > 0)) { bad++; console.log('FAIL the mend did not close the ring'); } else console.log('ok   mend: ' + m.mended + ' stone(s) mended, ring closed'); } }
+    prev = m.phase; }
+  if (!tested) console.log('note: no open ring found for the mend test'); }
 process.exit(bad ? 1 : 0);

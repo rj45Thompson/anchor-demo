@@ -313,7 +313,7 @@ export class MatchModel {
     this.phase = phase; this.phaseTicksLeft = ticks; this._sortie = 0;
     for (const p of this._players) { p.ready = false; p.sword = false; }     // REQ-HERO-02: every phase starts with the tool in hand
     this._events.push(new PhaseChanged(this.tick, phase, this.round, ticks));
-    if (phase === Phase.Repair) { this._douseRingPits(); if (this.round <= 2) this._dealFittingPieces(); }
+    if (phase === Phase.Repair) { this._douseRingPits(); this._mendUnfillable(); if (this.round <= 2) this._dealFittingPieces(); }
     if (phase === Phase.Raid) { if (this._shore) { this._shore = false; this._bw.enterMissing(); } else this._bw.raidStart(); }   // step 2: the heroes enter (RX11: not again from a shore fight)
   }
 
@@ -346,6 +346,24 @@ export class MatchModel {
           if (PlacementRules.check(g, shape, t, at, enemy) === PlacementResult.Ok && PlacementRules.cellsOf(shape, t, at).some((q) => set.has(q.x + ',' + q.y))) return true; }
         return false; };
       this._dealers[s].promoteFitting(fits);
+    }
+  }
+
+  /** A gap square that NO piece can cover (it is walled in by the castle, a cannon or other walls) is mended by the builders at the start of REPAIR:
+   *  a ring must never be open through the board's fault. Each such square gets a wall (ThingCause.Mended) and the ring is looked at again. */
+  _mendUnfillable() {
+    const g = this.grid, enemy = (x, y) => this.gruntAt(x, y); this.mended = this.mended || 0;
+    const coverable = (cell) => { for (let i = 0; i < this.catalog.count; i++) { const shape = this.catalog.at(i);
+        for (let t = 0; t < 4; t++) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const at = new Cell(cell.x + dx, cell.y + dy);
+          if (PlacementRules.check(g, shape, t, at, enemy) === PlacementResult.Ok && PlacementRules.cellsOf(shape, t, at).some((q) => q.x === cell.x && q.y === cell.y)) return true; } }
+      return false; };
+    for (let s = 0; s < this._players.length; s++) {
+      const home = g.castles.find((k) => k.id === this._players[s].claimedCastle); if (!home) continue;
+      for (let k = 0; k < 8; k++) {
+        const wh = wallHoles(g, home); if (wh.count === 0 || wh.many || wh.noCut || wh.pits) break;
+        const dead = wh.cut.filter((c) => g.occupantAt(c.x, c.y) !== Occupant.Wall && !coverable(c)); if (dead.length === 0) break;
+        for (const c of dead) { g.setWall(c.x, c.y, s, this.rules.wallHealth); this.mended++; this._events.push(new ThingChanged(this.tick, new Cell(c.x, c.y), Occupant.Wall, g.terrainAt(c.x, c.y), ThingCause.Mended, s)); }
+      }
     }
   }
 

@@ -35,7 +35,8 @@ export const EVENT_SOUNDS = Object.freeze([
   { event: WallBroken, sound: 'wallBroken' },
   { event: LoopClosed, sound: 'ringClosed' },
   { event: CastleClaimed, sound: 'ringClosed' },
-  { event: ThingChanged, when: (e) => e.cause === ThingCause.Doused, sound: 'splash' },   /* a burning pit beside the ring goes out at the start of REPAIR: a hiss */
+  { event: ThingChanged, when: (e) => e.cause === ThingCause.Doused, sound: 'splash' },
+  { event: ThingChanged, when: (e) => e.cause === ThingCause.Mended, sound: 'wallsPlaced' },   /* a stone no piece could fill is mended by the builders */   /* a burning pit beside the ring goes out at the start of REPAIR: a hiss */
   { event: LifeLost, sound: 'lifeLost' },
   { event: CannonDestroyed, sound: 'cannonDestroyed' },
   { event: PlacementRejected, sound: 'placementRejected' },
