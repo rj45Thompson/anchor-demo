@@ -278,9 +278,10 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       p.fromArray(at);
       const s = near ? 11 : 26;
       // a short white-hot core in an orange flash, sparks that die on the way out, and dark smoke that hangs two to three seconds and falls behind
-      hot.add(p, v.set(0, 0, 70), 0.24, s * 1.6, s * 2.4, 1);
-      fire.add(p, v, 0.34, s, s * 2.4, 0.7, 0xffb070);
-      for (let i = 0; i < 9; i++) { v.randomDirection().multiplyScalar(s * (2 + Math.random() * 2.5)); v.z += 70; hot.add(p, v, 0.4 + Math.random() * 0.45, s * 0.3, s * 0.08, 1); }
+      hot.add(p.multiplyScalar(0.93), v.set(0, 0, 70), 0.26, s * 2, s * 2.8, 1); hot.add(p, v, 0.12, s * 1.6, s * 2, 1);   // a little nearer than the smoke, or the smoke is drawn over it
+      fire.add(p, v, 0.3, s, s * 2.2, 0.45, 0xffd9a0);
+      for (let i = 0; i < 9; i++) { v.randomDirection().multiplyScalar(s * (2 + Math.random() * 2.5)); v.z += 70; hot.add(p, v, 0.4 + Math.random() * 0.45, s * 0.36, s * 0.1, 1); }
+      p.fromArray(at);
       for (let i = 0; i < (near ? 8 : 6); i++) {
         v.randomDirection().multiplyScalar(s * 0.45);
         v.z += 75;
