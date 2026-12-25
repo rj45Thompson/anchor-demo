@@ -89,7 +89,7 @@ function size() {
   camera.aspect = w / h; if (wide3d) { renderer.setSize(innerWidth, innerHeight, false); camera.setViewOffset(w, h, -rect.left, -rect.top, innerWidth, innerHeight); L.size(innerWidth, innerHeight); } else { renderer.setSize(w, h, false); camera.clearViewOffset(); L.size(w, h); }
   camera.updateProjectionMatrix(); const pd = $('pad'), fz = $('fz'), por = innerHeight > innerWidth;
   if (TOUCH) { const L0 = por ? 8 : rect.right + 8, Tp = por ? rect.bottom + 6 : 8, W = por ? innerWidth - 16 : innerWidth - L0 - 8, H = por ? innerHeight - Tp - 8 : innerHeight - 16, fw = 0, fh = 72;
-    Object.assign(pd.style, { left: L0 + 'px', top: Tp + 'px', width: (W - fw) + 'px', height: (H - fh) + 'px' }); Object.assign(fz.style, { left: L0 + 'px', top: (Tp + H - fh + 6) + 'px', width: W + 'px', height: (fh - 6) + 'px' }); }
+    Object.assign(pd.style, { left: L0 + 'px', top: Tp + 'px', width: (W - fw) + 'px', height: (por ? Math.min(H - fh, innerHeight * 0.3) : H - fh) + 'px' }); Object.assign(fz.style, { left: L0 + 'px', top: (Tp + H - fh + 6) + 'px', width: W + 'px', height: (fh - 6) + 'px' }); }
 }
 addEventListener('resize', size);
 
