@@ -142,7 +142,10 @@ class Game {
     // the settings (SETTINGS_UC.md UC-ST1): the stored sound settings and the quality the page started on, one SettingsModel the
     // menu's settings rows, M and G all change; applySound / applyQuality hand it to the SoundPlayer and the renderer
     const settings = this.loadSettings();
-    if (window.__auMute) settings.muted = window.__auMute.muted();   // 12-25: the shared switch is the truth at start
+    if (window.__auMute) {   // 12-25: the shared switch is the truth at start; an old saved Tidewall mute moves into it ONCE (nobody who muted it is startled by sound)
+      try { if (settings.muted && localStorage.getItem('au.twmig') !== '1') window.__auMute.set(true); localStorage.setItem('au.twmig', '1'); } catch (e) { /* blocked storage: nothing to carry */ }
+      settings.muted = window.__auMute.muted();
+    }
     this.sound = new SoundPlayer(Synth, settings.sound());
     this.maps = new MapSource(GameRules.default());
     this.scoresNote = '';
