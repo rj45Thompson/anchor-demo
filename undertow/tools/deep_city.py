@@ -37,32 +37,32 @@ def tower(x,y,w,d,h,rot,kind,crown=None):
     return z
 quad('floor',[(-40,-60,0),(40,-60,0),(40,60,0),(-40,60,0)])
 c,s=math.cos(YAW),math.sin(YAW);B=2.75
-hero=[ground(150,-250),ground(-215,-235),ground(395,150),ground(-520,-150),ground(560,-60)]
-wheel=ground(-395,215);BY=ground(0,350)[1]
+hero=[ground(330,-300),ground(-235,-235),ground(-430,110),ground(-520,-150),ground(640,-120)]
+wheel=ground(400,88);BY=ground(0,278)[1];mast=ground(60,-215)
 for i in range(-13,14):
     for j in range(-13,14):
         gx,gy=i*B,j*B;x,y=gx*c-gy*s+R.uniform(-.2,.2),gx*s+gy*c+R.uniform(-.2,.2);sx,sy=x*PX,-y*SE*PX
         if abs(sx)>860 or not -760<sy<1050: continue
         if abs(y-BY)<2.3: continue                                              # the river the bridge crosses
         if math.hypot(sx/250,(sy-20)/190)<1: continue                           # open water under the middle of the arena
-        if any(math.hypot(x-a,y-b)<2.1 for a,b in hero) or math.hypot(x-wheel[0],(y-wheel[1])*.8)<3.7: continue
+        if any(math.hypot(x-a,y-b)<2.1 for a,b in hero) or math.hypot(x-wheel[0],(y-wheel[1])*.8)<3.7 or math.hypot(x-mast[0],y-mast[1])<2.2: continue
         if R.random()<.12: continue
         far=min(1,max(0,(math.hypot(sx/520,sy/480)-.45)));h=(1.2+R.random()**1.6*4.2)*(.55+.75*far)
-        if 0<sy<700 and abs(sx)<330: h=min(h,2.0)                               # nothing tall in front of the bridge
+        if 90<sy<640 and abs(sx-90)<560: h=min(h,1.7)                               # nothing tall in front of the bridge
         w,d=R.uniform(1.25,1.95),R.uniform(1.25,1.95)
         tower(x,y,w,d,h,YAW+R.choice([0,0,0,.06,-.05]),R.choices(['wA','wM','wV','wD'],[5,.9,4,3])[0],R.choices([None,'mast','edge'],[7,1,1.3])[0])
 for (x,y),h,k,cr in zip(hero,(6.4,5.2,6.0,6.6,5.6),('wV','wV','wV','wV','wA'),('mast','edge','edge','mast','edge')): tower(x,y,2.1,2.1,h,YAW,k,cr)
 def wall(i,z,out=.12):                              # a place in front of the left-hand front of a hero tower
     x,y=hero[i];a=-1.05-out;return x-a*s*1,y+a*c,z
 sign('HOTEL','mag',*wall(0,4.6),1.0,YAW,True);x,y=hero[1];sign('CLUB','amb',x-(-1.25)*s,y+(-1.25)*c,2.7,1.0,YAW,False)
-sign('OPERA','amb',*wall(2,4.2),.9,YAW,True);sign('CINEMA','mag',*wall(3,5.0),.86,YAW,True);sign('BAR','mag',*wall(4,3.4),1.1,YAW,True)
+sign('OPERA','amb',*wall(2,4.2),.9,YAW,True);sign('CINEMA','mag',*wall(3,5.0),.86,YAW,True)
 # the wheel: legs, two rims, spokes, cabins with a light
 wx,wy=wheel;rr=3.3;cz=3.0
 for k in(-.28,.28):
     P=[(wx+rr*math.cos(a),wy+k,cz+rr*math.sin(a)) for a in np.linspace(0,2*math.pi,33)]
-    for a,b in zip(P,P[1:]): beam('steel',a,b,.10)
-    for a in P[::2]: beam('steel',(wx,wy+k,cz),a,.045)
-    for q in(-1.7,1.7): beam('steel',(wx+q,wy+k*3.4,-.2),(wx,wy+k*1.4,cz),.17)
+    for a,b in zip(P,P[1:]): beam('line',a,b,.13)
+    for a in P[::2]: beam('line2',(wx,wy+k,cz),a,.05)
+    for q in(-1.7,1.7): beam('line',(wx+q,wy+k*3.4,-.2),(wx,wy+k*1.4,cz),.17)
 for i in range(16):
     a=i*math.pi/8;p=(wx+(rr+.0)*math.cos(a),wy,cz+rr*math.sin(a)-.28);box('steel',p[0],p[1],p[2]-.2,.42,.5,.34,0);
     if i not in(3,8,13): lamp('mag' if i%2 else 'amb',(p[0],p[1]-.3,p[2]),.17)
@@ -70,29 +70,38 @@ lamp('amb',(wx,wy-.4,cz),.3)
 # the bridge: deck, two gates, hanging cables with lamps; the right end has given way
 X0,X1=-15,15;pyl=(-4.3,4.9);dz=1.0
 for q in(-.62,.62):
-    beam('steel',(X0,BY+q,dz),(9.5,BY+q,dz),.17);beam('steel',(9.5,BY+q,dz),(13,BY+q,-.4),.17)
+    beam('line',(X0,BY+q,dz),(9.5,BY+q,dz),.15);beam('steel',(9.5,BY+q,dz),(13,BY+q,-.4),.17)
 box('steel',(X0+9.5)/2,BY,dz-.06,9.5-X0,1.2,.1,0,'road')
 for p in pyl:
-    for q in(-.62,.62): beam('steel',(p,BY+q,-.2),(p,BY+q,dz+4.1),.30)
-    for z in(1.7,2.9,3.9): beam('steel',(p,BY-.62,dz+z),(p,BY+.62,dz+z),.2)
+    for q in(-.62,.62): beam('line',(p,BY+q,-.2),(p,BY+q,dz+4.1),.26)
+    for z in(1.7,2.9,3.9): beam('line',(p,BY-.62,dz+z),(p,BY+.62,dz+z),.18)
     lamp('red',(p,BY-.62,dz+4.3),.17)
 def cable(a,b,za,zb,sag):
     for q in(-.62,.62):
         pt=[]
         for t in np.linspace(0,1,25): pt.append((a+(b-a)*t,BY+q,za+(zb-za)*t-sag*4*t*(1-t)))
-        for u,v in zip(pt,pt[1:]): beam('steel',u,v,.08)
+        for u,v in zip(pt,pt[1:]): beam('line',u,v,.09)
         for k,u in enumerate(pt[1:-1]):
-            if k%2: beam('steel',u,(u[0],u[1],dz),.035)
+            if k%2: beam('line2',u,(u[0],u[1],dz),.04)
             if q<0 and k%2==0 and R.random()<.86: lamp('amb',(u[0],u[1]-.08,u[2]),.12)
 cable(pyl[0],pyl[1],dz+4,dz+4,3.2);cable(X0,pyl[0],dz+1.4,dz+4,1.0);cable(pyl[1],10.5,dz+4,dz+.2,.7)
 for x in np.arange(X0,9.5,1.15):
     if R.random()<.8: lamp('amb',(x,BY-.72,dz+.24),.10)
+# a broadcast tower of open steel, for the tall screen
+mx_,my_=mast;hw=lambda z:1.35*(1-z/7.4)**1.5+.07;lv=[0,1.3,2.4,3.4,4.3,5.1,5.8,6.4]
+for z0,z1 in zip(lv,lv[1:]):
+    K=[(-1,-1),(1,-1),(1,1),(-1,1)]
+    for i in range(4):
+        a,b=K[i],K[(i+1)%4];P=lambda k,z:(mx_+k[0]*hw(z),my_+k[1]*hw(z),z)
+        beam('line',P(a,z0),P(a,z1),.12);beam('line2',P(a,z0),P(b,z1),.05);beam('line2',P(b,z0),P(a,z1),.05);beam('line',P(a,z1),P(b,z1),.07)
+beam('line',(mx_,my_,6.3),(mx_,my_,8.2),.09);lamp('amb',(mx_,my_,8.2),.2)
 def mat(n,col,em=0,ec=None):
     m=bpy.data.materials.new(n);m.use_nodes=True;b=m.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(*col,1);b.inputs['Roughness'].default_value=.85
     b.inputs['Emission Color'].default_value=(*(ec or col),1);b.inputs['Emission Strength'].default_value=em;return m,m.node_tree,b
 M={'roof':mat('roof',(.075,.06,.15))[0],'trim':mat('trim',(.11,.08,.21))[0],'floor':mat('floor',(.03,.022,.07))[0],'steel':mat('steel',(.34,.22,.60))[0],'road':mat('road',(.05,.035,.10))[0]}
-AMB,MAG,VIO=(1,.40,.07),(1,.05,.55),(.36,.10,1)
-M['amb']=mat('amb',AMB,7)[0];M['mag']=mat('mag',MAG,7)[0];M['vio']=mat('vio',VIO,8)[0];M['red']=mat('red',(1,.05,.10),6)[0]
+AMB,MAG,VIO=(.44,.25,1),(.55,.17,1),(.30,.12,1)       # all cool: red, amber, green and cyan are the enemies' colours
+M['line']=mat('line',(.2,.12,.5),1.5,(.36,.22,1))[0];M['line2']=mat('line2',(.2,.12,.5),.8,(.32,.18,1))[0]
+M['amb']=mat('amb',AMB,7)[0];M['mag']=mat('mag',MAG,7)[0];M['vio']=mat('vio',VIO,8)[0];M['red']=mat('red',(.6,.3,1),5)[0]
 def windows(name,col,col2,p):
     m,t,b=mat(name,(.055,.040,.125));N=t.nodes;L=t.links
     def ma(op,*a):
@@ -107,14 +116,14 @@ def windows(name,col,col2,p):
     k=ma('MULTIPLY',ma('MULTIPLY',ma('GREATER_THAN',fu,.2),ma('LESS_THAN',fu,.84)),ma('MULTIPLY',ma('GREATER_THAN',fv,.28),ma('LESS_THAN',fv,.76)))
     face=ma('FLOOR',ma('DIVIDE',sp.outputs[0],11.));fl=noise(ma('ADD',iv,.5),ma('ADD',face,.5))                  # whole floors are lit or dark
     on=ma('GREATER_THAN',ma('ADD',ma('MULTIPLY',noise(iu,iv),.45),ma('MULTIPLY',fl,.55)),1-p);mix=N.new('ShaderNodeMix');mix.data_type='RGBA';mix.inputs[6].default_value=(*col,1);mix.inputs[7].default_value=(*col2,1);L.new(ma('GREATER_THAN',noise(iv,iu),.8),mix.inputs[0]);L.new(mix.outputs[2],b.inputs['Emission Color']);L.new(ma('MULTIPLY',ma('MULTIPLY',k,on),2.6),b.inputs['Emission Strength']);return m
-M['wA']=windows('wA',AMB,MAG,.50);M['wM']=windows('wM',MAG,VIO,.46);M['wV']=windows('wV',(.45,.16,1),AMB,.48);M['wD']=windows('wD',AMB,VIO,.27)
+M['wA']=windows('wA',(.34,.20,1),AMB,.40);M['wM']=windows('wM',(.44,.15,1),VIO,.36);M['wV']=windows('wV',(.26,.13,1),(.34,.20,1),.40);M['wD']=windows('wD',VIO,VIO,.2)
 for k in V:
     me=bpy.data.meshes.new(k);me.from_pydata(V[k],[],F[k]);l=me.uv_layers.new(name='UVMap');l.data.foreach_set('uv',np.array(U[k],'f').ravel());me.update();o=bpy.data.objects.new(k,me);sc.collection.objects.link(o);me.materials.append(M[k])
 for o,m in signs: o.data.materials.append(M[m])
 W=bpy.data.worlds.new('w');sc.world=W;W.use_nodes=True;bg=W.node_tree.nodes['Background'];bg.inputs[0].default_value=(.16,.09,.42,1);bg.inputs[1].default_value=.5
 L=bpy.data.lights.new('s','SUN');L.energy=1.5;L.color=(.50,.30,1);L.angle=.3;lo=bpy.data.objects.new('s',L);lo.rotation_euler=(.75,-.65,0);sc.collection.objects.link(lo)
 cam=bpy.data.cameras.new('c');cam.type='ORTHO';cam.ortho_scale=W_/PX;cam.clip_end=300;co=bpy.data.objects.new('c',cam);co.location=(0,-80*CE,80*SE);co.rotation_euler=(math.pi/2-EL,0,0);sc.collection.objects.link(co);sc.camera=co
-r=sc.render;r.resolution_x=W_;r.resolution_y=H_;r.resolution_percentage=50 if FAST else 100;r.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=24 if FAST else 128;sc.cycles.use_denoising=True;sc.cycles.max_bounces=3;sc.view_settings.view_transform='Raw';r.image_settings.file_format='OPEN_EXR';r.image_settings.color_mode='RGBA'
+r=sc.render;r.resolution_x=W_;r.resolution_y=H_;r.resolution_percentage=70 if FAST else 135;r.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=24 if FAST else 128;sc.cycles.use_denoising=True;sc.cycles.max_bounces=3;sc.view_settings.view_transform='Raw';r.image_settings.file_format='OPEN_EXR';r.image_settings.color_mode='RGBA'
 def shot(n):
     r.filepath=f'{D}/{n}.exr';bpy.ops.render.render(write_still=True);im=bpy.data.images.load(f'{D}/{n}.exr');w,h=im.size;a=np.empty(w*h*4,'f');im.pixels.foreach_get(a);np.save(f'{D}/{n}.npy',a.reshape(h,w,4)[::-1])
 shot('city')

@@ -136,7 +136,7 @@ const KINDS = {
 const art = {};
 for (const n of ['player-ship', 'drifter', 'hunter', 'dodger', 'gravity-well']) { const im = new Image(); im.onload = () => { art[n] = im; }; im.src = `assets/${n}.webp`; }
 function sprite(im, x, y, size, a) { g.save(); g.translate(x, y); g.rotate(a); g.globalCompositeOperation = 'source-over'; g.drawImage(im, -size / 2, -size / 2, size, size); g.restore(); }
-const foeSize = (f) => f.k.r * (f.kind === 'well' ? 2.9 : 3.5);
+const foeSize = (f) => f.k.r * (f.kind === 'well' ? 2.9 : touch && H > W ? 4.03 : 3.5);   // 15 % larger on an upright phone; picture only, the hit circle stays k.r
 const foeAngle = (f) => f.k.spin ? f.t * f.k.spin : (f.vx || f.vy ? Math.atan2(f.vy, f.vx) : Math.atan2(me.y - f.y, me.x - f.x)) + 1.5708;
 // A destroyed model breaks into wedges of itself that keep their speed, spin and fall away.
 let shards = [];
