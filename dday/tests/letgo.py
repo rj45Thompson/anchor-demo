@@ -21,7 +21,7 @@ with sync_playwright() as p:
     S = lambda k: g.evaluate(f'__dday.S.{k}'); aim = lambda: g.evaluate('__dday.S.want[__dday.S.station].az')
     back = lambda: g.evaluate("__dday.S.mode === 'play' || __dday.start()") or g.wait_for_function('__dday.S.mode === "play" && __dday.S.moving <= 0', timeout=60000)
     for name, sel, key in (('fire', '#tFire', 'firing'), ('zoom', '#tZoom', 'zoom')):
-        at = mid(sel)
+        back(); at = mid(sel)
         touch('touchStart', at); ok(f'{name}: held', S(key), True)
         touch('touchMove', (at[0], at[1] - 120)); ok(f'{name}: the thumb slid off, still held', S(key), True)
         touch('touchEnd'); ok(f'{name}: lifted off the button', S(key), False)

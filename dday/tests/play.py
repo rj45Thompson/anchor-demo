@@ -187,10 +187,12 @@ def feel(page):
     at = page.evaluate('(() => { const q = __puff.clone(); q.z += 42 * (__dday.S.t - __puffT); q.project(__dday.camera); return [(q.x + 1) * 640, (1 - q.y) * 360]; })()')
     x, y = min(1200, max(80, int(at[0]))), min(640, max(80, int(at[1])))
     box = (x - 70, y - 70, x + 70, y + 70)
-    from PIL import Image, ImageStat
-    lum = lambda k: ImageStat.Stat(Image.open(io.BytesIO(k)).convert('L').crop(box)).mean[0]
-    still, puffed = abs(lum(a2) - lum(a)), abs(lum(b) - lum(a2))
-    check(puffed > still + 2, f'a baked smoke puff is drawn by WebGPU ({puffed:.1f} against {still:.1f} for an empty sky)')
+    from PIL import Image, ImageChops, ImageFilter, ImageStat
+    # point by point on softened pictures: on a lit sky grey smoke has the same average as the sky, and softening takes the stars out
+    soft_box = lambda k: Image.open(io.BytesIO(k)).convert('L').filter(ImageFilter.GaussianBlur(9)).crop(box)
+    apart = lambda k, l: ImageStat.Stat(ImageChops.difference(soft_box(k), soft_box(l))).mean[0]
+    still, puffed = apart(a, a2), apart(a2, b)
+    check(puffed > still + 2, f'a baked smoke puff is drawn by WebGPU ({puffed:.1f} against {still:.1f} for an empty sky, at {x},{y})')
     page.evaluate('__dday.combat.clear()')
     page.evaluate("""() => { const c = __dday.camera, q = c.position.clone().set(90, 40, -1500).applyMatrix4(c.matrixWorld);
       __dday.combat.forceGlint = 0;
