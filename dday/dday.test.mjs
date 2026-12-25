@@ -471,4 +471,13 @@ check(B.phase === 'run' && q.ff === 0, 'a ship already burning from flak cannot 
     for (let i = 0; i < 60 * 12; i++) { U.t = SKY.from + 1; stepSky(U, 1 / 60, look); stepBattle(U, 1 / 60); seen += U.enemies.some((x) => x.firing); }
     check(blind === 0 && seen > 0, `a lone fighter never fires from where the gunner is not looking (${blind} frames; ${seen} from in front)`); }
   T.lull = 0; T.enemies = T.enemies.filter((x) => x.lone); stepLull(T, 1); check(T.lull === 1, 'a lone fighter does not hold up the clock'); }
+// the page asks for every code file at once; a file missing from that list costs one more trip before START
+{ const {readFileSync} = await import('node:fs'), page = new URL('./index.html', import.meta.url), html = readFileSync(page, 'utf8'), asked = [...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => new URL(m[1], page).href);
+  const map = JSON.parse(html.match(/<script type="importmap">([^]*?)<\/script>/)[1]).imports, need = new Set(), look = (u) => {
+    if (need.has(u)) return; need.add(u); if (!u.startsWith('file:')) return;
+    for (const m of readFileSync(new URL(u), 'utf8').matchAll(/^\s*(?:import|export)\b[^;]*?from\s*['"]([^'"]+)['"]/gm)) {
+      const k = Object.keys(map).find((x) => x === m[1] || (x.endsWith('/') && m[1].startsWith(x))); look(k ? map[k] + m[1].slice(k.length) : new URL(m[1], u).href); } };
+  for (const f of ['loading', 'images', 'main']) look(new URL(`./js/${f}.js`, import.meta.url).href);
+  const missing = [...need].filter((u) => !asked.includes(u)), extra = asked.filter((u) => !need.has(u) && !u.includes('/three.core.js'));
+  check(need.size > 35 && !missing.length && !extra.length, `every code file is asked for at once (${need.size}; missing: ${missing.join(', ') || 'none'}; not needed: ${extra.join(', ') || 'none'})`); }
 process.exit(bad ? 1 : 0);
