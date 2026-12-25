@@ -394,14 +394,14 @@ export class View {
   // pure (level 4) the crown, a glowing gem and a second pennant. Plain primitives in the tower's colour.
   crest(def, g, top) {
     const tier = def.tier || 1; if (tier < 2) return;
-    const geo = this.crestGeo = this.crestGeo || { pole: new THREE.CylinderGeometry(0.012, 0.014, 0.36, 6), flag: new THREE.ConeGeometry(0.11, 0.26, 3), spike: new THREE.ConeGeometry(0.04, 0.13, 5), gem: new THREE.SphereGeometry(0.075, 12, 8) };
+    const geo = this.crestGeo = this.crestGeo || { pole: new THREE.CylinderGeometry(0.017, 0.02, 0.5, 6), flag: new THREE.ConeGeometry(0.16, 0.38, 3), spike: new THREE.ConeGeometry(0.06, 0.2, 5), gem: new THREE.SphereGeometry(0.1, 12, 8) };
     const col = new THREE.Color(def.el === 'composite' ? '#e0b860' : EL_COLOR[def.el]);
     const mat = (c, glow) => new THREE.MeshLambertMaterial({ color: c, emissive: glow ? c : 0x000000, emissiveIntensity: glow ? 0.9 : 0 });
     const add = (mesh, x, y, z) => { mesh.position.set(x, top + y, z); mesh.name = 'crest'; g.add(mesh); return mesh; };
-    const flag = (side) => { const m = add(new THREE.Mesh(geo.flag, mat(col, true)), side * 0.14, 0.30, 0); m.rotation.z = -side * Math.PI / 2; m.scale.z = 0.25; };
-    add(new THREE.Mesh(geo.pole, mat('#d8c8a0')), 0, 0.18, 0); flag(1);
-    if (tier >= 3) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(new THREE.Mesh(geo.spike, mat('#ffe27a', true)), Math.cos(a) * 0.17, 0.02, Math.sin(a) * 0.17); }
-    if (tier >= 4) { add(new THREE.Mesh(geo.gem, mat('#ffffff', true)), 0, 0.42, 0); flag(-1); }
+    const flag = (side) => { const m = add(new THREE.Mesh(geo.flag, mat(col, true)), side * 0.2, 0.42, 0); m.rotation.z = -side * Math.PI / 2; m.scale.z = 0.25; };
+    add(new THREE.Mesh(geo.pole, mat('#d8c8a0')), 0, 0.25, 0); flag(1);
+    if (tier >= 3) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(new THREE.Mesh(geo.spike, mat('#ffe27a', true)), Math.cos(a) * 0.23, 0.05, Math.sin(a) * 0.23); }
+    if (tier >= 4) { add(new THREE.Mesh(geo.gem, mat('#ffffff', true)), 0, 0.6, 0); flag(-1); }
   }
 
   // The moment a tower is finished or upgraded: a column of light and a ring on the ground in its colour for 0.7 s (the sound is the bank's, see sound.js 'built').
