@@ -47,19 +47,19 @@ export class Look {
     this.blinkInit(wall, [[0.164,0.582,255,126,42],[0.858,0.517,236,94,32],[0.958,0.298,245,115,45],[0.223,0.355,14,170,222],[0.229,0.564,240,110,42],[0.089,0.432,16,191,221],[0.897,0.24,15,180,220],[0.127,0.263,52,222,244],[0.37,0.353,232,100,40],[0.423,0.344,231,98,43],[0.973,0.215,250,113,70],[0.537,0.418,228,82,40],[0.289,0.357,252,114,79],[0.867,0.31,69,209,244],[0.896,0.589,239,126,64],[0.175,0.257,72,218,244],[0.178,0.46,226,83,52],[0.678,0.353,228,137,63],[0.8,0.342,73,229,235],[0.555,0.341,224,61,68],[0.347,0.422,206,76,47],[0.465,0.454,209,83,55],[0.617,0.343,81,132,222],[0.751,0.353,59,93,206],[0.847,0.39,73,201,211]]);   // soft blinking lights on the machines of the room picture (the brightest marquee spots of arena.webp), one Points draw call
     scene.fog = new THREE.Fog(0x07090d, 230, 520);
     const place = (n, x, z, ry) => { const m = this.clone(n); if (!m) return null; m.position.set(x, FLOOR_Y, z); m.rotation.y = ry; scene.add(m); m.traverse((c) => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = true; } }); this.rooms.push(m); return m; };
-    place('room-couch', -128, -100, 0.5); place('room-shelf', 128, -122, Math.PI - 0.5);
+    place('room-couch', -128, -100, 0.5); const shelf = place('room-shelf', 150, -140, Math.PI - 0.5); shelf && shelf.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.color.multiplyScalar(0.42); } });   // the plain brown cabinet side right of the table: darker, further back
   }
   blinkInit(wall, spots) {
     const pos = [], col = [], ph = [], WZ = wall.position.z + 0.6;
     for (const copy of [0, -1, 1]) for (const [u, v, r, g, b] of spots) { const x = copy === 0 ? (u - 0.5) * 330 : copy * 330 - copy * (u - 0.5) * 330; pos.push(x, wall.position.y + (0.5 - v) * 165, WZ); col.push(r / 255, g / 255, b / 255); ph.push(Math.random() * 6.28, 0.6 + Math.random() * 1.8); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const colA = new THREE.Float32BufferAttribute(col.slice(), 3); g.setAttribute('color', colA);
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-    const m = new THREE.PointsMaterial({ size: 9, sizeAttenuation: true, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.8 });
+    const m = new THREE.PointsMaterial({ size: 16, sizeAttenuation: true, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 1 });
     const pts = new THREE.Points(g, m); pts.frustumCulled = false; this.scene.add(pts); this.blink = { pts, base: col, ph, colA };
   }
   blinkUpdate(t) {
     const B = this.blink; if (!B) return; const a = B.colA.array;
-    for (let i = 0; i < B.ph.length / 2; i++) { const k = 0.25 + 0.75 * Math.max(0, Math.sin(t * B.ph[i * 2 + 1] * 2 + B.ph[i * 2])) ** 2; a[i * 3] = B.base[i * 3] * k * 0.55; a[i * 3 + 1] = B.base[i * 3 + 1] * k * 0.55; a[i * 3 + 2] = B.base[i * 3 + 2] * k * 0.55; }
+    for (let i = 0; i < B.ph.length / 2; i++) { const k = 0.08 + 0.92 * Math.max(0, Math.sin(t * B.ph[i * 2 + 1] * 2.2 + B.ph[i * 2])) ** 2; a[i * 3] = B.base[i * 3] * k; a[i * 3 + 1] = B.base[i * 3 + 1] * k; a[i * 3 + 2] = B.base[i * 3 + 2] * k; }
     B.colA.needsUpdate = true;
   }
   cabinet() {                                                      // the real table model: heavy dark cabinet, rim, legs; the playfield is drawn over its baked top
