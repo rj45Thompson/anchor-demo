@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     film(page, 'breaker', ['ledger', 'presser', 1, 'breaker'], label='breaker')
     film(page, 'rat-jab', ['spin', 'pigeon', 1, 'jab'], label='rat jab')
     # behind: the hero faces away from the foe; the white arrow shows at his ring on that side
-    page.evaluate(SETUP, ['ledger', 'baker', -1, 'kick']); page.wait_for_timeout(800); page.evaluate("() => { __suds.g.players[0].face = 1; window.__go(); }")
+    page.evaluate(SETUP, ['ledger', 'baker', -1, 'kick']); page.wait_for_timeout(800); page.evaluate("() => { const g = __suds.g, d = __suds.core.spawnForTest(g, 'pigeon', 21.3, 2.2); d.hp = d.max = 1e9; d.frozen = true; g.players[0].face = 1; window.__go(); }")   # a frozen decoy in front keeps him facing right while the Butcher comes from behind
     page.wait_for_function("() => document.querySelector('#behindMark').classList.contains('on')", timeout=8000); page.wait_for_timeout(480)
     Image.open(io.BytesIO(page.screenshot())).save(os.path.join(OUT, 'behind-mark.png'))
     # a Dock Rat on Spin Street in front of the smoke, and Ledger Row's floor
