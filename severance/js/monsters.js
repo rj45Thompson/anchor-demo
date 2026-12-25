@@ -332,7 +332,7 @@ export class MonsterView {
   // after the take has posed it: move the whole body so no part is in a wall, then so no part is in the lens
   keepClear(camera) {
     const world = this.fx.world, p = V();
-    for (let pass = 0; pass < 5; pass++) {
+    for (let pass = 0; pass < 3; pass++) {
       this.root.updateMatrixWorld(true);
       let x0 = 0, x1 = 0, z0 = 0, z1 = 0;
       for (const k of HOLD) {
@@ -354,18 +354,18 @@ export class MonsterView {
     ax /= L; az /= L;
     const min = LENS + 0.1 * this.size;
     this.root.updateMatrixWorld(true);
-    let back = 0;
+    let back = 0, low = 1e9;
     for (const k of HOLD) {
       const b = this.b[k];
       if (!b || this.cutBones.includes(b)) continue;
       b.getWorldPosition(p);
       const depth = (p.x - c.x) * ax + (p.z - c.z) * az;
       if (min - depth > back) back = min - depth;
+      if (p.y < low) low = p.y;
     }
     if (back > 0) { this.root.position.x += ax * back; this.root.position.z += az * back; this.root.updateMatrixWorld(true); }
-    // the floor: no joint below it (a lying sleeper's legs, a small one that sinks while it comes out)
-    let low = 1e9;
-    for (const k of HOLD) { const b = this.b[k]; if (!b || this.cutBones.includes(b)) continue; b.getWorldPosition(p); if (p.y < low) low = p.y; }
+    // the floor: no joint below it (a lying sleeper's legs, a small one that sinks while it comes out); the heights were read in the lens loop
+    if (back > 0) low += 0;   // (a push back along the floor does not change heights)
     if (low < 0.03) this.root.position.y += 0.03 - low;
   }
 
