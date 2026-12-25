@@ -11,7 +11,7 @@
 import {
   ShotFired, ShotLanded, ShipSunk, WallsPlaced, WallBroken, LoopClosed, LastPieceGrace, PhaseChanged, CastleClaimed,
   DepthChargeHit, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombExploded, PlayerStunned, BombFumbled,
-  ItemBought, MetalPlaced, TrapPlaced, TrapSprung, PowerUpTaken, SoftBlockBroken,
+  ItemBought, MetalPlaced, TrapPlaced, TrapSprung, PowerUpTaken, SoftBlockBroken, LifeLost, CannonDestroyed, PlacementRejected, CommandRejected,
 } from '../core/match/Events.js';
 import { Phase } from '../core/match/Entities.js';
 import { STORE_PACKS } from '../render/packs.js';
@@ -34,7 +34,12 @@ export const EVENT_SOUNDS = Object.freeze([
   { event: MetalPlaced, sound: 'metalPlaced' },
   { event: WallBroken, sound: 'wallBroken' },
   { event: LoopClosed, sound: 'ringClosed' },
-  { event: CastleClaimed, sound: 'ringClosed' },       // a castle taken: the same lock sound as a closed ring (a tap on a castle is answered)
+  { event: CastleClaimed, sound: 'ringClosed' },
+  { event: LifeLost, sound: 'lifeLost' },
+  { event: CannonDestroyed, sound: 'cannonDestroyed' },
+  { event: PlacementRejected, sound: 'placementRejected' },
+  { event: CommandRejected, sound: 'commandRejected' },
+  { event: PhaseChanged, when: (e) => e.phase === Phase.Victory, sound: 'victory' },       // a castle taken: the same lock sound as a closed ring (a tap on a castle is answered)
   { event: LastPieceGrace, synth: 'Drum', why: 'kept on purpose: no drum or snare in the staged library (no file named drum, snare or roll in the four Kenney packs or oga/); the synth snare warns that REPAIR is out of time, as before' },
   { event: PhaseChanged, when: (e) => e.phase === Phase.Score, sound: 'ceaseFire' },
   { event: BombDropped, sound: 'bombDropped' },
@@ -60,7 +65,7 @@ export const EVENT_SOUNDS = Object.freeze([
  *  11-13: what a move achieved outranks its parts and its repeats (the ring closing over the piece that closed it, the metal piece's
  *  own thunk over the plain placement it also makes, a sinking over the hits). Unlisted keys rank 0; a synth sound is 'synth:<name>'. */
 export const VOICE_RANK = Object.freeze({
-  ringClosed: 3, shipSunk: 3,
+  ringClosed: 3, shipSunk: 3, lifeLost: 3, victory: 3, cannonDestroyed: 2,
   metalPlaced: 2, trapSprung: 2, bigBombBlast: 2, ceaseFire: 2, 'synth:Drum': 2,
   wallsPlaced: 1, wallBroken: 1, bombBlast: 1, hitShip: 1, hitWall: 1, stunned: 1,
 });
@@ -371,6 +376,146 @@ export const SOUNDS = Object.freeze({
       "page": "https://kenney.nl"
     },
     "why": "the longest of the 5 Kenney heavy bell strikes (the bell at the end of each round, when the walls are judged): impactBell_heavy_001.ogg (duration 1.741, centroid 355)"
+  },
+  "lifeLost": {
+    "bus": "fx",
+    "mode": "oneshot",
+    "vol": 0.8,
+    "files": [
+      {
+        "file": "assets/sound/lifeLost.ogg",
+        "frames": 62400,
+        "bytes": 12381,
+        "budget": 65536,
+        "channels": 1
+      }
+    ],
+    "credit": {
+      "author": "Sonniss GameAudioGDC 2019 bundle (various authors, edited cut)",
+      "licence": "Sonniss GDC royalty-free licence",
+      "page": "https://sonniss.com/gameaudiogdc"
+    },
+    "why": "a silent moment given a sound: cut from the Sonniss bank by the audio lane, see audio/tidewall/CREDITS.md"
+  },
+  "cannonDestroyed": {
+    "bus": "fx",
+    "mode": "oneshot",
+    "vol": 0.8,
+    "files": [
+      {
+        "file": "assets/sound/cannonDestroyed.ogg",
+        "frames": 60000,
+        "bytes": 13107,
+        "budget": 65536,
+        "channels": 1
+      }
+    ],
+    "credit": {
+      "author": "Sonniss GameAudioGDC 2019 bundle (various authors, edited cut)",
+      "licence": "Sonniss GDC royalty-free licence",
+      "page": "https://sonniss.com/gameaudiogdc"
+    },
+    "why": "a silent moment given a sound: cut from the Sonniss bank by the audio lane, see audio/tidewall/CREDITS.md"
+  },
+  "placementRejected": {
+    "bus": "fx",
+    "mode": "oneshot",
+    "vol": 0.45,
+    "files": [
+      {
+        "file": "assets/sound/placementRejected.ogg",
+        "frames": 14400,
+        "bytes": 6352,
+        "budget": 65536,
+        "channels": 1
+      }
+    ],
+    "credit": {
+      "author": "Sonniss GameAudioGDC 2019 bundle (various authors, edited cut)",
+      "licence": "Sonniss GDC royalty-free licence",
+      "page": "https://sonniss.com/gameaudiogdc"
+    },
+    "why": "a silent moment given a sound: cut from the Sonniss bank by the audio lane, see audio/tidewall/CREDITS.md"
+  },
+  "commandRejected": {
+    "bus": "fx",
+    "mode": "oneshot",
+    "vol": 0.4,
+    "files": [
+      {
+        "file": "assets/sound/commandRejected.ogg",
+        "frames": 6537,
+        "bytes": 4560,
+        "budget": 65536,
+        "channels": 1
+      }
+    ],
+    "credit": {
+      "author": "Sonniss GameAudioGDC 2019 bundle (various authors, edited cut)",
+      "licence": "Sonniss GDC royalty-free licence",
+      "page": "https://sonniss.com/gameaudiogdc"
+    },
+    "why": "a silent moment given a sound: cut from the Sonniss bank by the audio lane, see audio/tidewall/CREDITS.md"
+  },
+  "victory": {
+    "bus": "fx",
+    "mode": "oneshot",
+    "vol": 0.8,
+    "files": [
+      {
+        "file": "assets/sound/victory.ogg",
+        "frames": 76800,
+        "bytes": 15893,
+        "budget": 65536,
+        "channels": 1
+      }
+    ],
+    "credit": {
+      "author": "Sonniss GameAudioGDC 2019 bundle (various authors, edited cut)",
+      "licence": "Sonniss GDC royalty-free licence",
+      "page": "https://sonniss.com/gameaudiogdc"
+    },
+    "why": "a silent moment given a sound: cut from the Sonniss bank by the audio lane, see audio/tidewall/CREDITS.md"
+  },
+  "leakClosed": {
+    "bus": "fx",
+    "mode": "oneshot",
+    "vol": 0.8,
+    "files": [
+      {
+        "file": "assets/sound/leakClosed.ogg",
+        "frames": 38400,
+        "bytes": 8175,
+        "budget": 65536,
+        "channels": 1
+      }
+    ],
+    "credit": {
+      "author": "Sonniss GameAudioGDC 2019 bundle (various authors, edited cut)",
+      "licence": "Sonniss GDC royalty-free licence",
+      "page": "https://sonniss.com/gameaudiogdc"
+    },
+    "why": "a silent moment given a sound: cut from the Sonniss bank by the audio lane, see audio/tidewall/CREDITS.md"
+  },
+  "leakSting": {
+    "bus": "fx",
+    "mode": "oneshot",
+    "vol": 0.6,
+    "files": [
+      {
+        "file": "assets/sound/leakSting.ogg",
+        "frames": 48000,
+        "bytes": 10722,
+        "budget": 65536,
+        "channels": 1
+      }
+    ],
+    "credit": {
+      "author": "Sonniss GameAudioGDC 2019 bundle (various authors, edited cut)",
+      "licence": "Sonniss GDC royalty-free licence",
+      "page": "https://sonniss.com/gameaudiogdc"
+    },
+    "why": "a silent moment given a sound: cut from the Sonniss bank by the audio lane, see audio/tidewall/CREDITS.md"
   },
   "menuMove": {
     "bus": "fx",
