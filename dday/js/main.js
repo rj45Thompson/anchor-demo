@@ -557,7 +557,7 @@ function step(dt) {
     restart.update(dt);
     const ev = stepBattle(battle, dt);
     stepLull(battle, dt);
-    if (FULL_SKY) stepSky(battle, dt, coop.on ? coop.gunners[S.t % 10 < 5 ? 0 : 1].aim : S.aim[id]);
+    if (FULL_SKY) stepSky(battle, dt, coop.on ? coop.gunners[S.t % 10 < 5 ? 0 : 1].aim : {...S.aim[id], half: Math.atan(Math.tan(camera.userData.wide * D2R / 2) * camera.aspect)});
     $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
     const crewSaid = stepCrew(crew, battle, ev, coop.on ? coop.gunners.find((q) => q.gun.locked && !q.gun.called)?.gun || {} : g);
     for (const c of crewSaid.concat(voice.step(battle, dt, S, coop.on, crewSaid.concat(ev.filter((e) => e.type === 'say'))))) call(c.who, c.text);
