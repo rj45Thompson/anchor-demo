@@ -524,7 +524,7 @@ class Game {
         // CLAIM: a tap within TAP_CASTLE_PX of a castle takes the NEAREST unclaimed castle at once (a thumb is not a pixel, and the banner or a hint
         // drawn over the board never swallows the tap: they take none)
         if (this.model.phase === core.Phase.Claim) { const snap = this.castleNear(p.x, p.y, TAP_CASTLE_PX); if (snap) this.touchCell = snap; }
-        else if (this.model.phase === core.Phase.Repair && this.touchCell) { const hole = this.controller.snapToHole(this.mouseSlot, this.touchCell); if (hole) this.touchCell = hole; }   /* a tap at a gap puts the piece INTO the gap (turned if need be) */
+        else if (this.model.phase === core.Phase.Repair && this.touchCell) { const hole = this.controller.snapToHole(this.mouseSlot, this.touchCell); if (hole) this.touchCell = hole; else if (this.controller.nearGap(this.mouseSlot, this.touchCell)) this.fitToast(p.x, p.y); }   /* a tap at a gap puts the piece INTO the gap (turned if need be) */
         // UC-P1 (11-09): where a ghost is drawn (REPAIR's piece, CANNONS' cannon) a tap ON it places it exactly where it is drawn,
         // and a tap anywhere else only moves it there. A tap used to place at once on the tapped square, where no ghost had been
         // drawn: on a phone the piece never landed on the ghost the player saw (the probe: 116 of 116 taps)
@@ -570,6 +570,13 @@ class Game {
   }
 
   /** The unclaimed castle nearest to a screen point, if one of its squares is within `px` CSS px of it: the square of it nearest the point; else null. */
+  /** A tap at a gap the piece in hand cannot fill: a short shake and one sentence at the tap, so the child is never left with nothing happening. */
+  fitToast(x, y) {
+    softly('fit sound', () => this.sound.play('placementRejected', this.ticks));
+    const el = document.createElement('div'); el.textContent = "Doesn't fit: turn it or place it elsewhere";
+    el.style.cssText = `position:fixed;left:${Math.min(window.innerWidth - 10, Math.max(10, x))}px;top:${Math.max(70, y - 60)}px;transform:translateX(-50%);z-index:9;padding:6px 12px;border-radius:10px;background:rgba(60,18,10,.92);border:3px solid #ffd24a;color:#ffe9a8;font:800 15px system-ui,sans-serif;pointer-events:none;animation:fitshake .32s linear`;
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1800);
+  }
   /** A ring on the page where a finger tapped in Claim, and the pick sound, at once. */
   tapRing(x, y) {
     softly('tap sound', () => this.sound.menu('pick', this.ticks));

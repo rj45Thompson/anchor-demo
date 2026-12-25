@@ -290,6 +290,12 @@ export class MatchController {
     this._turns[s] = (this._turns[s] + best.t) & 3; return best.at;
   }
 
+  /** True when `cell` is within two squares of a gap square of the player's own ring (a tap meant for the gap). */
+  nearGap(s, cell) {
+    const m = this.model, home = m.grid.castles.find((k) => k.id === m.player(s).claimedCastle); if (!home || m.phase !== Phase.Repair) return false;
+    const wh = wallHoles(m.grid, home); return wh.cut.some((c) => Math.abs(c.x - cell.x) <= 2 && Math.abs(c.y - cell.y) <= 2);
+  }
+
   /** After a ring closes the piece must not rest red on a wall: it goes to the nearest legal square from where it is (no jump to a far place). */
   restPiece(s) {
     const m = this.model; if (m.phase !== Phase.Repair || this._bots[s] !== null) return;

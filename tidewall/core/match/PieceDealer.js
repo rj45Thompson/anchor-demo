@@ -53,6 +53,13 @@ export class PieceDealer {
   /** The piece the player holds now (not consumed until take). */
   get current() { return this._bag[this._next]; }
 
+  /** Make the held piece one of those left in this bag for which `fits(shapeId)` is true, by swapping it forward; false when none fits (the held piece stays). */
+  promoteFitting(fits) {
+    if (fits(this._bag[this._next])) return true;
+    for (let i = this._next + 1; i < this._bagLen; i++) if (fits(this._bag[i])) { const t = this._bag[this._next]; this._bag[this._next] = this._bag[i]; this._bag[i] = t; return true; }
+    return false;
+  }
+
   /** The piece after the one held, or null when it opens the next bag. Read only: the card's NEXT (POLISH design-next-piece). */
   get upcoming() { return this._next + 1 < this._bagLen ? this._bag[this._next + 1] : null; }
 

@@ -313,7 +313,7 @@ export class MatchModel {
     this.phase = phase; this.phaseTicksLeft = ticks; this._sortie = 0;
     for (const p of this._players) { p.ready = false; p.sword = false; }     // REQ-HERO-02: every phase starts with the tool in hand
     this._events.push(new PhaseChanged(this.tick, phase, this.round, ticks));
-    if (phase === Phase.Repair) this._douseRingPits();
+    if (phase === Phase.Repair) { this._douseRingPits(); if (this.round <= 2) this._dealFittingPieces(); }
     if (phase === Phase.Raid) { if (this._shore) { this._shore = false; this._bw.enterMissing(); } else this._bw.raidStart(); }   // step 2: the heroes enter (RX11: not again from a shore fight)
   }
 
@@ -330,6 +330,22 @@ export class MatchModel {
       } else {
         for (let k = 0; k < 4; k++) { const h = wallHoles(g, home); if (!h.pits && !h.noCut) break; for (const c of (h.cutAll || h.cut)) { const o = g.occupantAt(c.x, c.y); if (o === Occupant.Pit || o === Occupant.RockSmall) put(c.x, c.y); } }
       }
+    }
+  }
+
+  /** In the first two rounds a person's first piece of REPAIR can close the gap in the ring: if the one held cannot (no turn of it fits in the gap),
+   *  the first piece left in the bag that can is held instead. (C# internal: tests call it.) */
+  _dealFittingPieces() {
+    const g = this.grid;
+    for (let s = 0; s < this._players.length; s++) {
+      const home = g.castles.find((k) => k.id === this._players[s].claimedCastle); if (!home) continue;
+      const wh = wallHoles(g, home), cut = wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut; if (!cut.length || wh.many) continue;
+      const set = new Set(cut.map((c) => c.x + ',' + c.y)), enemy = (x, y) => this.gruntAt(x, y);
+      const fits = (shapeId) => { const shape = this.catalog.byId(shapeId);
+        for (let t = 0; t < 4; t++) for (const c of cut) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const at = new Cell(c.x + dx, c.y + dy);
+          if (PlacementRules.check(g, shape, t, at, enemy) === PlacementResult.Ok && PlacementRules.cellsOf(shape, t, at).some((q) => set.has(q.x + ',' + q.y))) return true; }
+        return false; };
+      this._dealers[s].promoteFitting(fits);
     }
   }
 

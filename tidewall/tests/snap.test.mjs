@@ -23,7 +23,8 @@ for (const lvl of [Difficulty.Easy, Difficulty.Tough]) for (let seed = 1; seed <
     if (m.phase === Phase.Repair && prev !== Phase.Repair) {
       const g = m.grid, home = g.castles.find((c) => c.id === m.player(0).claimedCastle); if (home) {
         const wh = wallHoles(g, home); if (wh.count > 0 && !wh.noCut) { boards++; const c0 = wh.cut[0], at = ctl.snapToHole(0, { x: c0.x, y: c0.y });
-          if (at === null) { noFit++; }
+          { const far = ctl.snapToHole(0, { x: Math.min(g.width - 1, c0.x + 7), y: Math.min(g.height - 1, c0.y + 7) }); const far2 = ctl.snapToHole(0, { x: Math.max(0, c0.x - 7), y: Math.max(0, c0.y - 7) }); if (far !== null && wh.cut.every((k) => Math.abs(k.x - (c0.x + 7)) > 2 || Math.abs(k.y - (c0.y + 7)) > 2)) { bad++; console.log('FAIL a tap far from the gap was snapped'); } if (far2 !== null && wh.cut.every((k) => Math.abs(k.x - (c0.x - 7)) > 2 || Math.abs(k.y - (c0.y - 7)) > 2)) { bad++; console.log('FAIL a tap far from the gap was snapped (2)'); } }
+          if (at === null) { noFit++; if (m.round <= 2) { bad++; console.log('FAIL round', m.round, 'the piece in hand does not fit the gap (seed', seed + ')'); } }
           else { snapped++; const shape = m.catalog.byId(m.heldShapeId(0)), turns = ctl._turns[0]; if (m.wallVerdict(0, m.heldShapeId(0), turns, at).result !== 0 && m.wallVerdict(0, m.heldShapeId(0), turns, at).result !== undefined) { /* result enum: checked below */ }
             const cells = PlacementRules.cellsOf(shape, turns, at); if (cells.some((c) => wh.cut.some((k) => k.x === c.x && k.y === c.y))) covered++; else { bad++; console.log('FAIL snapped piece does not cover a hole square'); } } } }
     }
