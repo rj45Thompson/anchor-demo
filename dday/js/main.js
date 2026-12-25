@@ -793,7 +793,7 @@ async function warmUp() {
   await caughtUp();
   window.__warmMs = Math.round(performance.now() - t0);
   // the gun camera's small picture needs its own copies (a freeze of 1.1 s on its first look): built side by side behind the title, and it stays away until they are done
-  if (location.search.includes('oneatatime')) guncam.ready = true;
+  if (location.search.includes('oneatatime') || !guncam.target) guncam.ready = true;   // a phone has no gun camera
   else buildShaders(solid.filter((o) => o.parent), guncam.camera, guncam.target).then(() => { guncam.ready = true; performance.mark('dday gun camera built'); });
   const film = cine.camera, glass = cine.prepare?.() || null, later = solid.filter((o) => o.parent);   // the two model fighters are gone again
   // one glow of each kind builds its shader (0.4 s), the others of the kind only follow: the kinds one by one first, then the rest in handfuls
