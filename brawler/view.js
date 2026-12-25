@@ -127,7 +127,7 @@ function buildPuppet(kind, cast, clips) {
       sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK; sh.uniforms.uNew = NEWLOOK;
       sh.fragmentShader = 'uniform vec4 uGang; uniform float uRimK; uniform float uNew;\n' + sh.fragmentShader
         .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); ' + (kind === 'pigeon' ? 'gr = max(gr, smoothstep(0.0, 0.04, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.55, 0.8, mx)));' : '') + 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + 0.3 * uNew)); }')
-        .replace('#include <dithering_fragment>', '{ vec3 nn = normalize(vNormal); float rm = pow(1.0 - clamp(dot(nn, normalize(vViewPosition)), 0.0, 1.0), mix(4.5, 6.0, uNew)); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * (uRimK * 1.4 + uNew * 0.4) * uGang.w;   /* a narrow cool rim */ gl_FragColor.rgb += uNew * diffuseColor.rgb * pow(max(dot(nn, normalize(vec3(0.75, 0.25, 0.6))), 0.0), 2.4) * vec3(0.95, 0.25, 0.8) * 0.6; /* the pink-violet of the neon side */ }\n#include <dithering_fragment>');
+        .replace('#include <dithering_fragment>', '{ vec3 nn = normalize(vNormal); float rm = pow(1.0 - clamp(dot(nn, normalize(vViewPosition)), 0.0, 1.0), mix(4.5, 6.0, uNew)); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * (uRimK * 1.4 + uNew * 0.4) * uGang.w;   /* a narrow cool rim */  gl_FragColor.rgb += uNew * diffuseColor.rgb * pow(max(dot(nn, normalize(vec3(0.75, 0.25, 0.6))), 0.0), 2.4) * vec3(0.95, 0.25, 0.8) * 0.6; /* the pink-violet of the neon side */ }\n#include <dithering_fragment>');
     };
     m.customProgramCacheKey = () => 'fighter';
   });
@@ -229,7 +229,7 @@ function jumpMod(f, p) {
 }
 const LOOK_OLD = /[?&]look=old/.test(location.search);   // before/after stills of the figures' light
 const NEWLOOK = {value: LOOK_OLD ? 0 : 1}, RIMK = {value: 0};   // the cyan edge on both fighters in the zone
-const GANG = {pigeon: {jacket: [0.5, 0.1, 0.09], rim: [0, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
+const GANG = {pigeon: {jacket: [0.85, 0.18, 0.14], rim: [0.02, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
