@@ -32,7 +32,7 @@ function resize() {
   // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
   const upright = h > w * 1.2, pitch = THREE.MathUtils.degToRad(upright ? 78 : 67), sy = Math.sin(pitch), cz = Math.cos(pitch);   // held upright: look more from above, so the board uses the height
   const halfW = upright ? W / 2 - 0.8 : W / 2 - 0.45, edgeX = upright ? 0.995 : 0.985;   // and let the outer wall run off the sides
-  const touch = matchMedia('(pointer:coarse)').matches, side = !upright && h <= 520, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 128 : 30) : h <= 520 ? 30 : w > 1000 ? 82 : w >= 800 ? 158 : 205) / h), bot = touch && upright ? -1 + 2 * 196 / h : side ? -1 : -0.97;   // sideways: the player chips live in the side margins, so only the clock is reserved at the top; upright: the stick and the bomb sit entirely UNDER the board
+  const touch = matchMedia('(pointer:coarse)').matches, side = !upright && h <= 520, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 178 : 30) : h <= 520 ? 30 : w > 1000 ? 82 : w >= 800 ? 158 : 205) / h), bot = touch && upright ? -1 + 2 * 196 / h : side ? -1 : -0.97;   // sideways: the player chips live in the side margins, so only the clock is reserved at the top; upright: the stick and the bomb sit entirely UNDER the board
   camera.updateProjectionMatrix();
   const v = new THREE.Vector3(), place = (d, lz) => {
     camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();
@@ -269,6 +269,7 @@ let flashA = 0, chainN = 0, chainT = 0, hitHold = 0;
 const flash = (a, col = '#fff') => { flashA = Math.max(flashA, a); $('bflash').style.background = col; };
 // The name of a charm, popping up over whoever just took it.
 const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Survive one blast', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
+const nameV = new THREE.Vector3();
 const pops = [], charmTex = {}, popV = new THREE.Vector3(), popV2 = new THREE.Vector3(), popR = new THREE.Vector3();
 function popCharm(id, type) {
   const d = dyn.players[id], c = CHARM[type]; if (!d || !c) return;
@@ -378,6 +379,10 @@ function sync(v, dt, now) {
     let under = 0; for (let j = 0; j < i; j++) { const o = v.players[j]; if (o.alive && Math.abs(o.x - pl.x) < 1.1 && Math.abs(o.y - pl.y) < 0.6) under++; }
     if (pl.y < 2.5) d.label.position.set(0, 0.2 - under * 0.27, 1.0); else d.label.position.set(0, 1.78 + under * 0.27, -0.62);   /* the far rows are under the player cards: names go below the fighter there */
     if (d.you && pl.y < 2.5 && d.you.visible) d.label.position.z = 1.75;
+    for (const sp of [d.label, d.you]) if (sp && sp.visible !== false) {   // a name on the board is never under 11 px, and never runs off the side of the screen
+      sp.position.x = 0; sp.getWorldPosition(nameV); const dist = camera.position.distanceTo(nameV), tn = Math.tan(camera.fov * Math.PI / 360), ppu = innerHeight / 2 / (tn * dist), sy = Math.max(sp === d.label ? 0.225 : 0.3, 20.7 / ppu); sp.scale.set(sy * 4, sy, 1);
+      nameV.project(camera); const hw = sy * 2 * ppu / (innerWidth / 2), over = Math.abs(nameV.x) + hw * 0.62 - 0.985; if (over > 0) sp.position.x = -Math.sign(nameV.x) * over * tn * camera.aspect * dist;
+    }
     if (d.you) { d.you.visible = pl.alive && (v.t || 0) < 1.6 && mode === 'play'; d.you.position.set(0, 0.35, 0.95 + Math.abs(Math.sin(now * 5)) * 0.3); /* below them: above is under the player cards at the top spawns */ d.you.scale.set(1.3, 0.325, 1); }   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.stride += ((pl.alive && pl.moving ? 1 : 0) - d.stride) * Math.min(1, dt * 10);
@@ -473,7 +478,7 @@ function pickMap() {   // -1 is Random: a different stage every round
 }
 const readyBanner = (v) => { startAudio(); setTimeout(() => sfx.round(), 650); const m = MAPS[v.map || 0]; showBanner('はじめ！', `${m.jp} · ${m.name}`, '#ffd166', 1300); };
 const compactHow = () => matchMedia('(max-height:520px) and (orientation:landscape)').matches || matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
-const howToLines = () => compactHow() ? ['<p>' + (matchMedia('(pointer:coarse)').matches ? 'Stick moves. Bomb drops one.' : 'WASD / arrows move. Space bombs.') + '</p><p>Red tiles = blast. Get clear!</p><p>Smash crates for charms. Last one standing wins.</p>'][0] : [matchMedia('(pointer:coarse)').matches ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
+const howToLines = () => compactHow() && matchMedia('(orientation:landscape) and (max-width:760px)').matches ? '<p>Stick moves · Bomb drops</p><p>Red = blast · Last one wins</p>' : compactHow() ? ['<p>' + (matchMedia('(pointer:coarse)').matches ? 'Stick moves. Bomb drops one.' : 'WASD / arrows move. Space bombs.') + '</p><p>Red tiles = blast. Get clear!</p><p>Smash crates for charms. Last one standing wins.</p>'][0] : [matchMedia('(pointer:coarse)').matches ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
 function howTo(asked = false) {   // three lines: by themselves on the first round anyone plays here, and from the pause menu after that
   if (!asked) try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
   const el = $('howto'); el.innerHTML = howToLines();

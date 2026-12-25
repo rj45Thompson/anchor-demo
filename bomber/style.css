@@ -341,3 +341,11 @@ body:has(#board:not([hidden])) #touch *{pointer-events:none}
   #stick i{width:52px;height:52px;margin:-26px 0 0 -26px}
   #bombBtn{width:86px;height:86px;right:calc(8px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom))}
 }
+
+/* the chips' stars: a clear outline when empty, gold when won; at 667x375 the how-to is two short lines beside the clock */
+#hud .card .w img{width:12px;height:12px;vertical-align:middle}
+@media (orientation:portrait) and (pointer:coarse){#hud .card .w img{width:11px;height:11px}}
+@media (orientation:landscape) and (max-height:520px) and (max-width:760px){
+  #howto{left:calc(50% + 46px);right:auto;top:calc(2px + env(safe-area-inset-top));width:auto;max-width:calc(50% - 112px);padding:2px 8px;border:0;border-image:none;background:rgba(26,10,36,.88);border-radius:8px;font-size:10px;line-height:1.25;box-sizing:border-box}
+  #howto p{display:block;margin:0;white-space:nowrap}
+}
