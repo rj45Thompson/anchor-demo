@@ -89,10 +89,14 @@
   }
   function dropGarbage(p) {
     if (!p.incoming.length || p.clearing > 0) return;
-    const s = p.incoming[0], y = ROWS - s.h; let x = s.w === COLS ? 0 : Math.floor(p.rnd() * (COLS - s.w + 1));
-    for (let r = y; r < y + s.h; r++) for (let c = x; c < x + s.w; c++) if (p.grid[r][c]) return;
-    p.incoming.shift(); const id = p.gid++; p.garb[id] = { id, x, y, w: s.w, h: s.h };
-    for (let r = y; r < y + s.h; r++) for (let c = x; c < x + s.w; c++) p.grid[r][c] = { t: -1, g: id, st: 0 };
+    const s = p.incoming[0]; let x = s.w === COLS ? 0 : Math.floor(p.rnd() * (COLS - s.w + 1));
+    /* review 12-25 (67): a block too tall for the free height at the top is cut to what fits; the rest stays queued */
+    let free = 0; for (let r = ROWS - 1; r >= 0 && free < s.h; r--) { let any = false; for (let c = x; c < x + s.w; c++) if (p.grid[r][c]) any = true; if (any) break; free++; }
+    if (free === 0) return;
+    const h = Math.min(s.h, free), y = ROWS - h;
+    if (h === s.h) p.incoming.shift(); else s.h -= h;
+    const id = p.gid++; p.garb[id] = { id, x, y, w: s.w, h };
+    for (let r = y; r < y + h; r++) for (let c = x; c < x + s.w; c++) p.grid[r][c] = { t: -1, g: id, st: 0 };
   }
   function riseSpeed(p) { return (0.004 + 0.0007 * (p.level - 1)) * (p.rise || 1) * (p.raising ? 12 : 1); }
   function stepPlayer(p, out) {
@@ -113,7 +117,10 @@
     if (!moving) { p.scroll += riseSpeed(p); if (p.scroll >= 1) { p.scroll = 0; push(p); } } else p.raising = false;
     if (!moving && p.raising && p.tick % 30 === 0) p.raising = false;
   }
+  function garbCanFall(p, g) { if (!g || g.y <= 1) return false; for (let c = g.x; c < g.x + g.w; c++) if (p.grid[g.y - 1][c]) return false; return true; }
   function push(p) {
+    /* review 12-25 (68): a rock block still falling in the top row is not "over the top": wait for it to land */
+    for (let c = 0; c < COLS; c++) { const k = p.grid[ROWS - 1][c]; if (k && k.g && garbCanFall(p, p.garb[k.g])) return; }
     for (let c = 0; c < COLS; c++) if (p.grid[ROWS - 1][c]) { p.alive = false; p.events.push({ type: 'dead' }); return; }
     for (let r = ROWS - 1; r >= 1; r--) p.grid[r] = p.grid[r - 1];
     p.grid[0] = new Array(COLS).fill(null); fillRow(p, 0, 1);
