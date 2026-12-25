@@ -19,6 +19,21 @@ export const CHARS = [
   {id: 'ruby', n: 'Ruby', group: 'KIDS', col: '#e0596a', file: './chars/ruby', wide: 0.75},
   {id: 'finn', n: 'Finn', group: 'KIDS', col: '#ff9a3a', file: './chars/finn', wide: 0.75},
   {id: 'daisy', n: 'Daisy', group: 'KIDS', col: '#ffd86a', file: './chars/daisy', wide: 0.75},
+  {id: 'cat', n: 'Cat', group: 'CUTE', col: '#ffb46a', file: './play3d/models/prize-cat', move: 'hop'},
+  {id: 'duck', n: 'Duck', group: 'CUTE', col: '#ffd84a', file: './play3d/models/prize-duck', move: 'hop'},
+  {id: 'dino', n: 'Dino', group: 'CUTE', col: '#6fd08a', file: './play3d/models/prize-dino', move: 'hop'},
+  {id: 'cubby', n: 'Cubby', group: 'CUTE', col: '#c98a5a', file: './play3d/models/prize-bear', move: 'hop'},
+  {id: 'axolotl', n: 'Axolotl', group: 'CUTE', col: '#8fe0b8', file: './chars/axolotl', move: 'hop'},
+  {id: 'octopus', n: 'Octopus', group: 'CUTE', col: '#b98aff', file: './chars/octopus', move: 'slide'},
+  {id: 'mole', n: 'Mole', group: 'SILLY', col: '#b98a6a', file: '../whomp/models/mole-normal', move: 'hop'},
+  {id: 'miner', n: 'Miner Mole', group: 'SILLY', col: '#ffc23a', file: './chars/miner', move: 'hop'},
+  {id: 'goldie', n: 'Gold Mole', group: 'SILLY', col: '#ffd23f', file: '../whomp/models/mole-golden', move: 'hop'},
+  {id: 'ghost', n: 'Ghost', group: 'SILLY', col: '#d8e6ff', file: './play3d/models/prize-ghost', move: 'float'},
+  {id: 'robot', n: 'Robot', group: 'SILLY', col: '#7fc8ff', file: './play3d/models/prize-robot', move: 'hop', stiff: 0.45},
+  {id: 'puff', n: 'Puff', group: 'SILLY', col: '#a06be0', file: '../ogtd/assets/models/monsters/puff', move: 'float'},
+  {id: 'blobbo', n: 'Blobbo', group: 'SILLY', col: '#ff9a3a', file: '../ogtd/assets/models/monsters/low/blobbo', move: 'hop'},
+  {id: 'shellback', n: 'Shellback', group: 'SILLY', col: '#4a90ff', file: '../ogtd/assets/models/monsters/low/shellback', move: 'crawl', yaw: -Math.PI / 2},
+  {id: 'zippit', n: 'Zippit', group: 'SILLY', col: '#ffb03a', file: '../ogtd/assets/models/monsters/low/zippit', move: 'hop'},
 ];
 export const isChar = (c) => Number.isInteger(c) && c >= CHAR0 && c < CHAR0 + CHARS.length;
 export const charOf = (c) => isChar(c) ? CHARS[c - CHAR0] : null;
@@ -61,9 +76,41 @@ function transfer(T, SK, from, onto, k, wide = 0) {   // wide: raised arms go th
   return new T.AnimationClip(k, clip.duration, [...names.map((n) => new T.QuaternionKeyframeTrack(b[n].name + '.quaternion', times, q[n])), new T.VectorKeyframeTrack(b.Hips.name + '.position', times, pos)]);
 }
 
+// A body without bones: it hops, crawls, slides or floats as a whole. The pivot is on the floor; what gets flatter gets wider by as much.
+// hop: crouch, off the floor, down with a squash; it turns only in the air. Stopping in mid-air ends the hop first. A small shadow stays on the floor.
+const HOP = 0.46, GROUND = 0.3;
+function soft(T, m, row, width) {
+  const group = new T.Group(), body = new T.Group(), soul = row.move, give = row.stiff || 1; body.add(m); group.add(body);
+  const shade = new T.Mesh(new T.CircleGeometry(width * 0.46, 24), new T.MeshBasicMaterial({color: 0x05030e, transparent: true, opacity: 0.38, depthWrite: false})); shade.rotation.x = -Math.PI / 2; shade.position.y = 0.025; group.add(shade);
+  let t = Math.random() * 9, ph = 0, on = false, joy = 0, face = null, go = 0;
+  const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  return {group, update(dt, _t, run) {
+    t += dt; go += ((run ? 1 : 0) - go) * Math.min(1, dt * 9); joy = Math.max(0, joy - dt);
+    const want = group.rotation.y; if (face === null) face = want;
+    let y = 0, tall = 1 + Math.sin(t * 2.6) * 0.018 * give, long = 1, lean = 0, roll = Math.sin(t * 1.3) * 0.02 * (1 - go), spin = 0, turn = 10; const off = Math.abs(near(want - face));
+    if (soul === 'hop') {
+      if (!on && (run || joy > 0 || off > 0.25)) { on = true; ph = 0; }
+      if (on) {
+        ph += dt / (joy > 0 ? HOP * 1.25 : HOP); const high = joy > 0 ? 0.95 : run ? 0.42 : 0.2;
+        if (ph >= 1) { ph -= 1; if (!run && joy <= 0 && off < 0.25) { on = false; ph = 0; } }
+        if (on && ph < GROUND) { const k = Math.sin(ph / GROUND * Math.PI); tall = 1 - 0.2 * k * give; turn = 0; }   // on the floor: down and up again
+        else if (on) { const k = (ph - GROUND) / (1 - GROUND); y = 4 * k * (1 - k) * high; tall = 1 + 0.1 * Math.abs(1 - 2 * k) * Math.sin(k * Math.PI) * 2 * give; lean = run ? 0.13 * Math.cos(k * Math.PI) : 0; turn = 16; if (joy > 0) spin = k * k * (3 - 2 * k) * Math.PI * 2; }
+      }
+    } else if (soul === 'float') { y = 0.28 + Math.sin(t * 2.1) * 0.09 + (joy > 0 ? Math.sin(joy * 5) ** 2 * 0.5 : 0); lean = 0.2 * go; spin = joy > 0 ? joy * Math.PI * 2 / 1.1 : 0; }
+    else { const w = Math.sin(t * (soul === 'crawl' ? 9 : 6)) * go; long = 1 + 0.09 * w; tall *= 1 - 0.07 * w; if (soul === 'crawl') roll += Math.sin(t * 4.5) * 0.07 * go; else lean = 0.08 * go; if (joy > 0) { tall = 1 + 0.16 * Math.sin(joy * 11); roll = Math.sin(joy * 8) * 0.14; } }
+    face += near(want - face) * Math.min(1, dt * turn);
+    const wide = 1 / Math.sqrt(tall); body.position.y = y; body.scale.set(wide / Math.sqrt(long), tall, wide * long); body.rotation.set(lean, near(face - want) + spin, roll); const k = Math.max(0.5, 1 - y * 0.55); shade.scale.setScalar(k * wide); shade.material.opacity = 0.38 * k;
+  }, emote() { joy = soul === 'hop' ? HOP * 1.25 * 2 - 0.02 : 1.1; if (soul === 'hop') { on = true; ph = 0; } }, strike() { this.emote(); }, flinch() {}, dispose() { shade.geometry.dispose(); shade.material.dispose(); }};
+}
+
 // the same handle as view.js showcaseHero: {group, update(dt, t, run), emote, strike, flinch, dispose}
 export async function loadChar(V, c) {
   const row = charOf(c), [[T, SK], src] = await Promise.all([lib(), once(V, row.file)]);
+  if (row.move) {
+    const m = new T.Group(), inner = src.scene.clone(true); inner.rotation.y += row.yaw || 0; m.add(inner); m.updateMatrixWorld(true);   // yaw: a model that does not look forward m.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); n.frustumCulled = false; n.castShadow = true; } });
+    const b = new T.Box3().setFromObject(m, true), w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), k = Math.min(H * 0.9 / (b.max.y - b.min.y), 2.3 / w); m.scale.multiplyScalar(k); m.position.set(-(b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k);
+    return soft(T, m, row, w * k);
+  }
   const own = (k) => src.animations.find((a) => a.name === k), moves = own('idle') && own('run') && own('cheer') ? null : await once(V, './chars/moves');
   const m = SK.clone(src.scene), group = new T.Group(); group.add(m); m.updateMatrixWorld(true);
   m.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); n.frustumCulled = false; n.castShadow = true; } });
