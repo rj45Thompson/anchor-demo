@@ -91,7 +91,7 @@ function computeHoles(g, castle, allowPit = false) {
   for (let h0 = 0; h0 < st; h0++) for (let e = head[qa[h0]]; e !== -1; e = nxt[e]) if (cap[e] > 0 && !seen[to[e]]) { seen[to[e]] = 1; qa[st++] = to[e]; }
   const cells = [], at = new Set();
   if (flow < 90) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = id(x, y); if (open(x, y) && buildable(x, y) && !isCastle(x, y) && seen[2 * k] && !seen[2 * k + 1]) { cells.push({ x, y }); at.add(y * w + x); } }
-  if (cells.length === 0 && !allowPit) { const r = computeHoles(g, castle, true); if (r.cut.length && r.cells.length) { r.pits = true; return r; } }
+  if (cells.length === 0 && !allowPit) { const r = computeHoles(g, castle, true); if (r.cut.length && r.cells.length) { if (r.cut.some((c) => g.occupantAt(c.x, c.y) === Occupant.Pit)) r.pits = true; else r.noCut = true; return r; } }
   const noCut = cells.length === 0;   /* no wall can close it (a burning pit or a cannon is in the ring's line): the old finder's square, flagged */
   if (cells.length === 0) { const gap = oldGap(g, castle); if (gap) { cells.push({ x: gap.x, y: gap.y }); at.add(gap.y * w + gap.x); } }
   const cut = cells.map((c) => ({ x: c.x, y: c.y }));   /* the pure minimum cut: every one of these is needed */

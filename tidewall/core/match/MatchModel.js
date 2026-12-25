@@ -21,6 +21,7 @@ import { PieceCatalog } from '../pieces.js';
 import { PlacementRules, PlacementResult } from '../rules/PlacementRules.js';
 import { PathRules, PathResult } from '../rules/PathRules.js';
 import { EnclosureRules } from '../rules/EnclosureRules.js';
+import { wallHoles } from '../rules/WallGap.js';
 import { GameRules, BombRules, RoundKind, RoundTable } from '../rules/GameRules.js';
 import { GameOptions, GameType, Battlefield, Difficulty, Campaign } from '../rules/Campaign.js';
 import { MapCheck } from '../rules/MapCheck.js';
@@ -312,7 +313,24 @@ export class MatchModel {
     this.phase = phase; this.phaseTicksLeft = ticks; this._sortie = 0;
     for (const p of this._players) { p.ready = false; p.sword = false; }     // REQ-HERO-02: every phase starts with the tool in hand
     this._events.push(new PhaseChanged(this.tick, phase, this.round, ticks));
+    if (phase === Phase.Repair) this._douseRingPits();
     if (phase === Phase.Raid) { if (this._shore) { this._shore = false; this._bw.enterMissing(); } else this._bw.raidStart(); }   // step 2: the heroes enter (RX11: not again from a shore fight)
+  }
+
+  /** A ring that no stone can close is a loss nobody could prevent, so none is allowed at the start of REPAIR: on easy and normal the burning pits
+   *  on or beside a home ring go out when REPAIR starts (a hiss, ThingCause.Doused); on hard they burn on, except the pits that alone keep a ring
+   *  from being closable (the cut is found with pits as the only way through). (C# internal: tests call it.) */
+  _douseRingPits() {
+    const g = this.grid, easy = !this.options || this.options.level <= 1, put = (x, y) => { g.clearCell(x, y); this._events.push(new ThingChanged(this.tick, new Cell(x, y), Occupant.Empty, g.terrainAt(x, y), ThingCause.Doused, -1)); };
+    for (const p of this._players) {
+      const home = g.castles.find((k) => k.id === p.claimedCastle); if (!home) continue;
+      if (easy) {
+        const cx = home.cells.reduce((a, c) => a + c.x, 0) / home.cells.length, cy = home.cells.reduce((a, c) => a + c.y, 0) / home.cells.length, R = this.rules.ringRadius + 3;
+        for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(g.height - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(g.width - 1, Math.ceil(cx + R)); x++) if (g.occupantAt(x, y) === Occupant.Pit && Math.hypot(x - cx, y - cy) <= R) put(x, y);
+      } else {
+        for (let k = 0; k < 4; k++) { const h = wallHoles(g, home); if (!h.pits && !h.noCut) break; for (const c of h.cut) if (g.occupantAt(c.x, c.y) === Occupant.Pit) put(c.x, c.y); }
+      }
+    }
   }
 
   _advance() {

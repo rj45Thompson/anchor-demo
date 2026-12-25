@@ -11,7 +11,7 @@
 import {
   ShotFired, ShotLanded, ShipSunk, WallsPlaced, WallBroken, LoopClosed, LastPieceGrace, PhaseChanged, CastleClaimed,
   DepthChargeHit, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombExploded, PlayerStunned, BombFumbled,
-  ItemBought, MetalPlaced, TrapPlaced, TrapSprung, PowerUpTaken, SoftBlockBroken, LifeLost, CannonDestroyed, PlacementRejected, CommandRejected,
+  ItemBought, MetalPlaced, TrapPlaced, TrapSprung, PowerUpTaken, SoftBlockBroken, LifeLost, CannonDestroyed, PlacementRejected, CommandRejected, ThingChanged, ThingCause,
 } from '../core/match/Events.js';
 import { Phase } from '../core/match/Entities.js';
 import { STORE_PACKS } from '../render/packs.js';
@@ -35,6 +35,7 @@ export const EVENT_SOUNDS = Object.freeze([
   { event: WallBroken, sound: 'wallBroken' },
   { event: LoopClosed, sound: 'ringClosed' },
   { event: CastleClaimed, sound: 'ringClosed' },
+  { event: ThingChanged, when: (e) => e.cause === ThingCause.Doused, sound: 'splash' },   /* a burning pit beside the ring goes out at the start of REPAIR: a hiss */
   { event: LifeLost, sound: 'lifeLost' },
   { event: CannonDestroyed, sound: 'cannonDestroyed' },
   { event: PlacementRejected, sound: 'placementRejected' },

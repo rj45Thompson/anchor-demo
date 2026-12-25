@@ -32,7 +32,7 @@ export const RejectReason = Object.freeze({
 
 /** Why the board changed under a thing: a player's ball, enclosing at SCORE, a tree spreading, a house appearing, a pit burning out,
  *  the serpent's boulder, a pit lit, built over, a RAID blast (Blast, appended: a soft block broken, BOMBER_UC.md step 8). */
-export const ThingCause = Object.freeze({ Shot: 0, Enclosed: 1, Grew: 2, Appeared: 3, BurnedOut: 4, Boulder: 5, Pit: 6, BuiltOver: 7, Blast: 8 });
+export const ThingCause = Object.freeze({ Shot: 0, Enclosed: 1, Grew: 2, Appeared: 3, BurnedOut: 4, Boulder: 5, Pit: 6, BuiltOver: 7, Blast: 8, Doused: 9 });
 
 export class MatchEvent {
   constructor(tick) { this.tick = tick; }
