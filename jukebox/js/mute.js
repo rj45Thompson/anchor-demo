@@ -2,15 +2,17 @@
 // audio/sound.js). Every audio context's output goes through a gain that is 0 while muted, so the song clock keeps running
 // (a suspended context would stop the game) and a phone, which has no M key, can switch the sound off.
 const outs = new Set();
+// Output level of the whole page: -3.5 dB, so the song sits at the arcade's house loudness (median -25 dB, peaks under -3 dB).
+const LEVEL = 0.668;
 const isMuted = () => { try { return localStorage.getItem("au.muted") === "1" || localStorage.getItem("muted") === "1"; } catch { return false; } };
-const apply = () => { const g = isMuted() ? 0 : 1; for (const o of outs) o.gain.value = g; for (const f of listeners) f(!!g === false); };
+const apply = () => { const g = isMuted() ? 0 : LEVEL; for (const o of outs) o.gain.value = g; for (const f of listeners) f(!!g === false); };
 const listeners = new Set();
 const proto = globalThis.BaseAudioContext && BaseAudioContext.prototype;
 const desc = proto && Object.getOwnPropertyDescriptor(proto, "destination");
 if (desc && desc.get) {
   Object.defineProperty(proto, "destination", { configurable: true, get() {
     if (!this.__jbOut) {
-      const out = this.createGain(); out.connect(desc.get.call(this)); out.gain.value = isMuted() ? 0 : 1;
+      const out = this.createGain(); out.connect(desc.get.call(this)); out.gain.value = isMuted() ? 0 : LEVEL;
       this.__jbOut = out; outs.add(out);
     }
     return this.__jbOut;
