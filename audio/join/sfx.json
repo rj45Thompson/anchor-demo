@@ -1,0 +1,60 @@
+{
+ "events": {
+  "join_1": {
+   "files": [
+    "join-1.mp3"
+   ],
+   "gain": 0.6,
+   "max": 3
+  },
+  "join_2": {
+   "files": [
+    "join-2.mp3"
+   ],
+   "gain": 0.6,
+   "max": 3
+  },
+  "join_3": {
+   "files": [
+    "join-3.mp3"
+   ],
+   "gain": 0.6,
+   "max": 3
+  },
+  "join_4": {
+   "files": [
+    "join-4.mp3"
+   ],
+   "gain": 0.6,
+   "max": 3
+  },
+  "lost": {
+   "files": [
+    "lost-1.mp3"
+   ],
+   "gain": 0.55,
+   "max": 1
+  },
+  "back": {
+   "files": [
+    "back-1.mp3"
+   ],
+   "gain": 0.55,
+   "max": 1
+  },
+  "all_in": {
+   "files": [
+    "all_in-1.mp3"
+   ],
+   "gain": 0.65,
+   "max": 1
+  },
+  "start": {
+   "files": [
+    "start-1.mp3"
+   ],
+   "gain": 0.7,
+   "max": 1
+  }
+ }
+}

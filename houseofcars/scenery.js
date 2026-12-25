@@ -103,7 +103,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 /** a point's distance (m) from the strip's centre line: the segment x = STRIP_X0..STRIP_X1 on z = 0 */
 export function distToStrip(x, z) {
   const cx = Math.min(Math.max(x, STRIP_X0), STRIP_X1);
-  return Math.hypot(x - cx, z);
+  const dx = x - cx; return Math.sqrt(dx * dx + z * z);   // (was Math.hypot: the CPU profile of the boot at x4 had it among the top: this is called for every candidate tree)
 }
 
 // ---------------------------------------------------------------- tree geometry (pure; a unit tree: base at 0, 1 high)
@@ -241,7 +241,8 @@ export function layoutTrees(seed, quality) {
   if (!Q) throw new Error('scenery: quality must be high or low, not ' + quality);
   if (!Number.isInteger(seed)) throw new Error('scenery: seed must be an integer, not ' + seed);
   const G = geoInfo(), rng = makeRng(seed), gapNoise = valueNoise(seed + 77);
-  const reach = (sp) => Math.max(...VARIANTS.filter((v) => v === sp || variantFor(sp, true, 'high') === v).map((v) => G.high[v].extentXZ));
+  const reachMemo = new Map();   // 12-24 per species once (the boot's CPU profile at x4: the filter + map + spread ran for every planted tree)
+  const reach = (sp) => { let r = reachMemo.get(sp); if (r === undefined) { r = Math.max(...VARIANTS.filter((v) => v === sp || variantFor(sp, true, 'high') === v).map((v) => G.high[v].extentXZ)); reachMemo.set(sp, r); } return r; };
   const field = { angle: (rng() - 0.5) * 0.24, u_m: FIELDS.u_m, v_m: FIELDS.v_m, offU: rng() * FIELDS.u_m, offV: rng() * FIELDS.v_m };
   const ca = Math.cos(field.angle), sa = Math.sin(field.angle);
   const toUV = (x, z) => [x * ca + z * sa - field.offU, z * ca - x * sa - field.offV], fromUV = (u, v) => [(u + field.offU) * ca - (v + field.offV) * sa, (u + field.offU) * sa + (v + field.offV) * ca];
@@ -249,7 +250,7 @@ export function layoutTrees(seed, quality) {
   const crowded = (x, z, r, isShrub) => {
     const ix = Math.floor(x / cell), iz = Math.floor(z / cell);
     for (let i = ix - 2; i <= ix + 2; i++) for (let k = iz - 2; k <= iz + 2; k++) for (const t of hash.get(i + ',' + k) || []) {
-      if (Math.hypot(t.x - x, t.z - z) < (isShrub || t.species === 'shrub' ? 0.45 : 0.72) * (r + t.crown)) return true;
+      const ddx = t.x - x, ddz = t.z - z, lim = (isShrub || t.species === 'shrub' ? 0.45 : 0.72) * (r + t.crown); if (ddx * ddx + ddz * ddz < lim * lim) return true;
     }
     return false;
   };

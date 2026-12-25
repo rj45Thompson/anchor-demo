@@ -1,0 +1,69 @@
+{
+ "events": {
+  "scuttler.idle": {
+   "files": [
+    "scuttler-idle-1.mp3",
+    "scuttler-idle-2.mp3",
+    "scuttler-idle-3.mp3",
+    "scuttler-idle-4.mp3"
+   ],
+   "gain": 0.7,
+   "pitch": 0.06,
+   "bus": "voice",
+   "verb": 0.2,
+   "max": 2
+  },
+  "scuttler.jump": {
+   "files": [
+    "scuttler-jump-1.mp3",
+    "scuttler-jump-2.mp3",
+    "scuttler-jump-3.mp3",
+    "scuttler-jump-4.mp3"
+   ],
+   "gain": 0.85,
+   "pitch": 0.06,
+   "bus": "voice",
+   "verb": 0.2,
+   "max": 2
+  },
+  "scuttler.lunge": {
+   "files": [
+    "scuttler-lunge-1.mp3",
+    "scuttler-lunge-2.mp3",
+    "scuttler-lunge-3.mp3",
+    "scuttler-lunge-4.mp3"
+   ],
+   "gain": 0.85,
+   "pitch": 0.06,
+   "bus": "voice",
+   "verb": 0.2,
+   "max": 2
+  },
+  "scuttler.hurt": {
+   "files": [
+    "scuttler-hurt-1.mp3",
+    "scuttler-hurt-2.mp3",
+    "scuttler-hurt-3.mp3",
+    "scuttler-hurt-4.mp3"
+   ],
+   "gain": 0.85,
+   "pitch": 0.06,
+   "bus": "voice",
+   "verb": 0.2,
+   "max": 2
+  },
+  "scuttler.die": {
+   "files": [
+    "scuttler-die-1.mp3",
+    "scuttler-die-2.mp3",
+    "scuttler-die-3.mp3",
+    "scuttler-die-4.mp3"
+   ],
+   "gain": 0.85,
+   "pitch": 0.06,
+   "bus": "voice",
+   "verb": 0.2,
+   "max": 2
+  }
+ }
+}

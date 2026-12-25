@@ -97,7 +97,7 @@ html.touchui body.dragover #dgear{top:auto!important;bottom:calc(8px + env(safe-
 
 // it plays held upright too (2026-12-17): the layout above has its own portrait places, and no turn-your-phone wall
 function uprightOption() { document.documentElement.classList.add('upright'); }
-const PILLS = ['mute', 'radio', 'motion', 'dcam', 'dbox', 'rain'];
+const PILLS = ['mute', 'radio', 'motion', 'dcam', 'dbox', 'rain', 'look'];   // 12-24 'look': night or day (app.js)
 
 /** hooks: { garage(): open the garage, how(): show the controls card } */
 export function initTouch(hooks) {

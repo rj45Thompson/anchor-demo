@@ -1,0 +1,6 @@
+*.npy
+*.exr
+*.png
+*.json
+*.webp
+__pycache__/

@@ -4,7 +4,7 @@
 //   core.score[i] (number), core.done (bool), core.state (plain data for render), core.bot(i,t,rng)
 import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import { Sound } from '../audio/sound.js';
-import { cue as arcadeCue } from '../audio/arcade/api.js';
+let arcadeCue = () => {}; let audioP = null; export const loadAudio = () => (audioP = audioP || import('../audio/arcade/api.js').then((m) => { arcadeCue = m.cue; }).catch(() => {}));   // the recorded sounds (about 0.7 MB) come after the menu is usable
 const CUE = { combo: 'streak', tick: 'ui', go: 'gold', hit: 'thump', good: 'pop', bad: 'wrong', pop: 'pop', win: 'win', end: 'cheer', whoosh: 'swish', clunk: 'thump', coin: 'pop', gold: 'gold' };   // recorded sounds for the named events; step stays the little synth blip
 export function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 export const SEATS = 4;
