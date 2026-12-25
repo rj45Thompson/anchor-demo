@@ -42,8 +42,9 @@
   addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, true);
 
   // a recorded tile click (sources in sfx/SOURCES.md), pitched by what the move earned
-  var ac = null, muted = localStorage.getItem('classics.muted') === '1', played = 0, tile = null, button = document.querySelector('.sound');
+  var ac = null, muted = window.__auMute ? window.__auMute.muted() : (function () { try { return localStorage.getItem('classics.muted') === '1'; } catch (e) { return false; } })(), played = 0, tile = null, button = document.querySelector('.sound');
   if (muted) button.textContent = 'Sound off';
+  if (window.__auMute) window.__auMute.on(function (m) { muted = m; button.textContent = m ? 'Sound off' : 'Sound on'; });   // 12-25 pilot: the one shared switch (audio/mute.js)
   function wake() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!ac && Ctx) {
@@ -125,7 +126,7 @@
   }
   function shake() { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); }
   window.__cairnSound = { thud: thud, grit: grit };
-  button.addEventListener('click', function () { muted = !muted; try { localStorage.setItem('classics.muted', muted ? '1' : ''); } catch (e) {} button.textContent = muted ? 'Sound off' : 'Sound on'; button.blur(); });
+  button.addEventListener('click', function () { if (window.__auMute) { window.__auMute.set(!muted); button.blur(); return; } muted = !muted; try { localStorage.setItem('classics.muted', muted ? '1' : ''); } catch (e) {} button.textContent = muted ? 'Sound off' : 'Sound on'; button.blur(); });
 
   // full screen, for phones: the browser's own bars go away (hidden where a browser cannot)
   var full = document.getElementById('full');

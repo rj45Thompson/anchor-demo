@@ -1,8 +1,10 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="../audio/mute.js" data-game="resume" data-own="bx_sound=off"></script>
 <script src="../arcade/fit.js"></script>
 <script src="../arcade/quiet.js"></script>
+<script src="../arcade/mutebtn.js" data-mute="1" data-like="#go" data-when="#go,#pause"></script>
 <link rel="icon" type="image/webp" href="assets/squadron/player.webp">
 <title>Résumé Squadron - R.J. Thompson</title>
 <style>
@@ -281,7 +283,7 @@ function addProp(m){
 let smokeT = 0;
 
 /* ---- sound: the recorded CC0 files the game already shipped */
-let muted = (() => { try { return localStorage.getItem('bx_sound') === 'off'; } catch(e){ return false; } })();   // 12-25: sound ON by default; a player who switched it off (stored 'off') stays off
+let muted = window.__auMute ? window.__auMute.muted() : (() => { try { return localStorage.getItem('bx_sound') === 'off'; } catch(e){ return false; } })();   // 12-25: sound ON by default; a player who switched it off (stored 'off') stays off
 const snd = {}, last = {}, lastTake = {}, TAKES = { shot: 3, hitWall: 3, warp: 3 };   // three recorded takes each, never the same one twice running
 const EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? '.ogg' : '.mp3';   // Safari on an iPhone does not decode Ogg Vorbis
 function play(name, vol){
@@ -300,10 +302,12 @@ function setMusic(name){
 }
 function soundLabels(){ ['sndBtn', 'sndBtn2', 'sndBtn3'].forEach(i => $(i).textContent = muted ? 'Sound: OFF' : 'Sound: ON'); }
 function toggleSound(){
+  if(window.__auMute){ window.__auMute.set(!muted); return; }   // pilot: the shared switch (audio/mute.js); the listener below does the rest
   muted = !muted; try { localStorage.setItem('bx_sound', muted ? 'off' : 'on'); } catch(e){}
   soundLabels(); if(muted){ if(music) music.pause(); } else if(state === 'play') setMusic(musicName || 'combat');
 }
 
+if(window.__auMute) window.__auMute.on(m => { try { if(m === muted && soundLabels.done) return; muted = m; soundLabels.done = 1; soundLabels(); try { localStorage.setItem('bx_sound', m ? 'off' : 'on'); } catch(e){} if(m){ if(music) music.pause(); } else if(state === 'play') setMusic(musicName || 'combat'); } catch(e){ /* page not ready yet: the first paint reads muted itself */ } });
 /* ---- two looks for the same game: warbirds, or high-tech space ships (Tripo models rendered from above). */
 const LOOKS = {
   squadron: { p_player: 'player', p_ace: 'ace', p_bomber: 'bomber', fighter: 'fighter', ace: 'ace', bomber: 'bomber', boss: 'boss', giant: 'giant-tank',

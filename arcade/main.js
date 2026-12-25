@@ -56,7 +56,8 @@ function start() {
   const amb = createAmbience({sfx}); let walked = 0;   // the hall's recorded bed, and a footstep every 1.15 m walked
   const usable = (i) => !ROSTER[i].lock || save.data.unlocks.heroes;
   const hero = () => { const p = save.data.picks; for (const c of [p.lobbyHero, p.hero]) if (Number.isInteger(c) && ROSTER[c] && usable(c)) return c; return ROSTER.findIndex((_, k) => usable(k)); };
-  const sound = () => { view.audio.muted = save.data.settings.sound === false; };
+  const sound = () => { view.audio.muted = save.data.settings.sound === false || !!(window.__auMute && window.__auMute.muted()); };
+  if (window.__auMute) window.__auMute.on(() => { try { sound(); } catch (e) { /* the hall is not ready yet */ } });   // 12-25 pilot: the shared switch also silences the hall's own engine
   sound();
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => view.AC(), {once: true, capture: true});
 
@@ -259,7 +260,7 @@ function start() {
   // 12-24: the Party Room's way in is easy to find: a plank button on the hall's first screen walks you to its door
   if (ROOM === 'hall') { const pd = DOORS.find((d) => d.cab.id === 'partyroom'), b = document.createElement('button'); b.id = 'partyDoor'; b.type = 'button'; b.textContent = 'PARTY ROOM \u25B6'; b.onclick = () => goCabinet(pd); $('#lobby').appendChild(b); }
   $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = $('#amAll').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
-  for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
+  for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); if (window.__auMute) window.__auMute.set(!save.data.settings.sound); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
   const cardUp = () => profile.isOpen();   // a guest can always go back to being a guest
