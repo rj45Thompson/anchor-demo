@@ -17,7 +17,8 @@ with sync_playwright() as p:
     pg.evaluate('document.getElementById("demo").click()')
     pg.wait_for_function('!document.getElementById("titlecard").hidden', timeout=60000); pg.wait_for_timeout(450)
     pg.screenshot(path=f'{OUT}-titlecard.png')
-    # a callout: the multiplier callout shows when the combo passes 10
-    pg.wait_for_function('!!document.querySelector(".callout.go")', timeout=120000); pg.wait_for_timeout(180)
+    # a multiplier callout, put up the way the game does (text + classes), caught just after its punch-in
+    pg.evaluate('''() => { const c = document.getElementById("callout"); c.textContent = "4x multiplier"; c.className = "callout level go"; }''')
+    pg.wait_for_timeout(260)
     pg.screenshot(path=f'{OUT}-callout.png')
     b.close()
