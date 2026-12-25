@@ -100,7 +100,7 @@ function buildMatchObjects() {
   const add = (o) => { scene.add(o); all.push(o); return o; };
   for (let s = 0; s < 4; s++) {
     const g = new THREE.Group(), pad = clone('paddle'), mats = [];
-    if (pad) { pad.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = L.env; o.material.envMapIntensity = 0.8; if (o.material.emissive) { o.material.emissive = new THREE.Color(COLORS[s]); o.material.emissiveIntensity = 0.12; } o.castShadow = true; mats.push(o.material); } }); g.add(pad); }
+    if (pad) { pad.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.envMap = L.env; o.material.envMapIntensity = 0.8; if (o.material.emissive) { o.material.emissive = new THREE.Color(COLORS[s]); o.material.emissiveIntensity = 0.08; } o.castShadow = true; mats.push(o.material); } }); g.add(pad); }
     else { const body = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.2, 4, 36), new THREE.MeshStandardMaterial({ color: COLORS[s] })); body.position.y = 2; g.add(body); mats.push(body.material); }
     g.userData = { mats }; lay(g, 1); objs.pads.push(add(g)); objs.gates.push(null); objs.rails.push([]);
     const sh = clone('pu-shield'); if (sh) { sh.visible = false; objs.shields.push(add(sh)); } else objs.shields.push(null);
@@ -108,7 +108,7 @@ function buildMatchObjects() {
     const mk = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texes.mark, transparent: true, opacity: 0, depthWrite: false })); mk.rotation.x = -Math.PI / 2; mk.position.y = 0.14; objs.marks.push(add(mk));
   }
 }
-const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(RULES.puckR, RULES.puckR, 1.8, 28), new THREE.MeshStandardMaterial({ color: 0x222222 })); m.position.y = 0.9; } m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color = new THREE.Color(0x16233d); o.material.emissive = new THREE.Color(0x2a6cff); o.material.emissiveIntensity = 0.55; } } }); lay(m, 1); return m; };
+const puckMesh = () => { let m = clone('puck'); if (!m) { m = new THREE.Mesh(new THREE.CylinderGeometry(RULES.puckR, RULES.puckR, 1.8, 28), new THREE.MeshStandardMaterial({ color: 0x222222 })); m.position.y = 0.9; } m.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.color = new THREE.Color(0x16233d); o.material.emissive = new THREE.Color(0x6f96d0); o.material.emissiveIntensity = 0.4; } } }); { const rim = new THREE.Mesh(new THREE.TorusGeometry(RULES.puckR * 1.02, 0.34, 8, 40), new THREE.MeshBasicMaterial({ color: 0xb0c0e0 })); rim.rotation.x = Math.PI / 2; rim.position.y = 1.9; m.add(rim); m.userData.rim = rim; } lay(m, 1); return m; };
 function syncScene(t) {
   const R = S.R;
   S.pads.forEach((p, s) => {
@@ -121,7 +121,7 @@ function syncScene(t) {
     const mk = objs.marks[s]; const me = human.findIndex((h, i) => h && picks[i] === s && S.alive[i]); mk.material.opacity = me >= 0 ? 0.9 : 0; if (me >= 0) { mk.position.set(x, 0.14, z); mk.scale.setScalar(p.r * 1.8); mk.rotation.z = t * 2; }
   });
   while (objs.pucks.length < S.pucks.length) { const m = puckMesh(); scene.add(m); objs.all.push(m); objs.pucks.push(m); }
-  objs.pucks.forEach((m, i) => { const q = S.pucks[i]; m.visible = !!q; if (q) { const [x, z] = t3(q.x, q.y); m.position.x = x; m.position.z = z; m.scale.set(1, 1, 1); } });
+  objs.pucks.forEach((m, i) => { const q = S.pucks[i]; m.visible = !!q; if (q) { const [x, z] = t3(q.x, q.y); m.position.x = x; m.position.z = z; m.scale.set(1, 1, 1); const rm = m.userData.rim; if (rm) rm.material.color.setRGB(0.62, 0.7, 0.88).multiplyScalar(1 - 0.9 * (L.hitT || 0)); } });
   const seen = new Set();
   for (const it of S.items) { seen.add(it); let m = objs.items.get(it); if (!m) { m = clone(PU_SLOT[it.type] && PU_SLOT[it.type]) || null; m = clone(PU_SLOT[it.type]); if (!m) { m = new THREE.Group(); } scene.add(m); objs.all.push(m); objs.items.set(it, m); }
     const [x, z] = t3(it.x, it.y); m.position.set(x, 3.2 + Math.sin(t * 3 + it.x) * 0.8, z); m.rotation.y = t * 1.6; m.scale.setScalar(Math.min(1, it.ttl * 2, (12 - it.ttl) * 3 + 0.2 > 1 ? 1 : 0.5) * (it.ttl < 2 ? 0.7 + 0.3 * Math.sin(t * 20) : 1)); }

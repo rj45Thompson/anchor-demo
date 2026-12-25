@@ -36,7 +36,7 @@ button.sel:active,button.go:active{border-image-source:url(ui/plate-gold-down.sv
 .seat .pips i.off{background-image:url(ui/pip-off.svg)}
 .seat .pt{position:absolute;right:10px;top:34px;font-size:30px;color:#ffe9a8}
 .seat.out{opacity:.55}.seat.me b::after{content:' (YOU)'}
-@media (max-width:1000px){.seat.me b::after{content:'*'}}
+@media (max-width:1000px){.seat.me b::after{content:'YOU';display:block;font-size:.72em;letter-spacing:.1em;color:#ffd36a;line-height:1.1}}
 .seat .fx{position:absolute;right:4px;bottom:2px;height:22px;width:22px;image-rendering:auto}
 #side{display:flex;flex-direction:column;justify-content:center;gap:10px;justify-self:start;width:100%}
 #slot{display:flex;align-items:center;gap:10px;padding:2px 8px;min-height:84px;font-size:18px}
@@ -77,10 +77,11 @@ button.sel:active,button.go:active{border-image-source:url(ui/plate-gold-down.sv
 #over .row button{min-height:56px;min-width:min(40vw,200px)}
 @media (max-height:480px) and (orientation:landscape){#over{gap:4px;padding:4px}#rows{gap:3px;width:min(70vw,520px)}#rows .rw{min-height:40px;border-width:8px;border-image-width:8px;font-size:16px}#over .win{border-width:8px;border-image-width:8px;padding:0 8px}#over .win small{display:none}#over h2{font-size:24px}}
 @media (orientation:portrait){
+ #pad .ring{width:auto;height:72%;top:42%}
  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;align-content:start;gap:4px;padding:6px}
  #stage{width:100%;height:min(calc(100vw * 1.2),56vh);justify-self:center}
  #hud{flex-direction:row;width:100%;justify-self:stretch;order:-1;gap:3px;grid-column:1;grid-row:1}#stage{grid-column:1;grid-row:2}#side{grid-column:1;grid-row:3}
- .seat{flex:1;min-width:0;min-height:62px;font-size:14px;padding:0 2px}.seat b{font-size:13px;line-height:1.05;min-height:2.1em}.seat .pips i{width:11px;height:11px}.seat .pt{display:none}.seat.me b::after{content:'*'}
+ .seat{flex:1;min-width:0;min-height:62px;font-size:14px;padding:0 2px}.seat b{font-size:13px;line-height:1.05;min-height:2.1em}.seat .pips i{width:11px;height:11px}.seat .pt{display:none}.seat.me b::after{content:'YOU';display:block;font-size:.72em;letter-spacing:.1em;color:#ffd36a;line-height:1.1}
  #side{order:3;width:100%;justify-self:stretch;flex-direction:row}#slot{min-height:64px;flex:0 0 auto}#hint{display:none}
 }
 @media (max-height:480px) and (orientation:landscape){

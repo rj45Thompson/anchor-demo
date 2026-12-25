@@ -166,7 +166,8 @@ export class Look {
     const c = new THREE.Color(col); for (let i = 0; i < n; i++) { const p = this.sp[this.spi++ % this.NS], a = Math.random() * 6.283, v = spd * (0.3 + Math.random());
       p.l = 0.35 + Math.random() * 0.4; p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = Math.random() * up; p.c = [c.r * SPARK_GAIN, c.g * SPARK_GAIN, c.b * SPARK_GAIN]; }
   }
-  hit(tx, ty, power, seat, wall) {                                  // a puck contact: flash ring + sparks, in the toucher's colour
+  hit(tx, ty, power, seat, wall) {
+    this.hitT = 1;                                                   // the puck's white rim dims while a contact flash is up                                  // a puck contact: flash ring + sparks, in the toucher's colour
     const [x, z] = this.t3(tx, ty), col = seat >= 0 ? this.COLORS[seat] : '#cfe6ff', f = this.flash[this.fi++ % this.flash.length]; f.l = 1; f.k = 6 + power * 12; f.m.visible = true; f.m.position.set(x, 0.2, z); f.m.material.color.set(col);
     this.burst(x, 1.5, z, wall ? 6 : 8 + Math.round(power * 14), col, wall ? 14 : 24);
   }
@@ -215,7 +216,7 @@ export class Look {
       const st = this.seat[s], alive = S ? S.alive[s] : true, gh = S && alive ? S.goalHalf(s) : 0; this.led[s] = Math.max(0, this.led[s] - dt * 1.6); const pulse = 0.55 + 0.25 * Math.sin(t * 2.2 + s * 1.7) + this.led[s] * 0.9;
       st.slot.scale.x = st.led.scale.x = st.tray.scale.x = Math.max(0.001, 2 * gh); st.slot.visible = st.tray.visible = st.led.visible = alive; if (st.gate) st.gate.visible = alive; st.ledMat.opacity = alive ? Math.min(1.4, pulse) : 0.1; st.rim.material.opacity = (alive ? 0.22 : 0.06) + this.led[s] * 0.8;
       const seg = [[-50, -gh], [gh, 50]]; if (st.blocks) st.blocks.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; }); if (!st.blocks) st.rails.forEach((m, k) => { const [a, b] = seg[k], len = Math.max(0.001, b - a); m.visible = len > 0.5; m.scale.x = len; m.position.x = (a + b) / 2; });
-      this.seatLights[s].intensity = (alive ? 38 : 6) + this.led[s] * 150;
+      this.seatLights[s].intensity = (alive ? 26 : 4) + this.led[s] * 100;
     }
     this.cring.rotation.z = t * 0.2; this.roomPulse = Math.max(0, (this.roomPulse || 0) - dt * 1.8); this.roomLight.intensity = this.roomPulse * 700;
     for (const r of this.rooms) { const h = r.userData.hop = Math.max(0, (r.userData.hop || 0) - dt * 2.4); r.position.y = FLOOR_Y + Math.abs(Math.sin(h * 9)) * h * 3.5; }
@@ -223,11 +224,12 @@ export class Look {
     const P = this.sparks.geometry.attributes, pos = P.position.array, col = P.col.array;
     this.sp.forEach((p, i) => { if (p.l > 0) { p.l -= dt; p.x += p.vx * dt; p.z += p.vz * dt; p.vy -= 60 * dt; p.y = Math.max(0.3, p.y + p.vy * dt); if (p.y <= 0.3) p.vy *= -0.3; const k = Math.max(0, p.l * 2); pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; col[i * 3] = p.c[0] * k; col[i * 3 + 1] = p.c[1] * k; col[i * 3 + 2] = p.c[2] * k; } else { col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; } });
     P.position.needsUpdate = P.col.needsUpdate = true;
+    this.hitT = Math.max(0, (this.hitT || 0) - dt * 4);
     for (const f of this.flash) if (f.l > 0) { f.l -= dt * 4; f.m.visible = f.l > 0; f.m.scale.setScalar(f.k * (1.2 - f.l * 0.9)); f.m.material.opacity = Math.max(0, f.l) * FLASH_MAX; }
     // puck trail: the last 16 positions of each puck, in the colour of the last seat to touch it
     if (S) { const T = this.trail.geometry.attributes, tp = T.position.array, tc = T.col.array, ts = T.sz.array; S.pucks.forEach((q, i) => { if (i > 3) return; let h = this.th.get(q); if (!h) { h = []; this.th.set(q, h); } const [x, z] = this.t3(q.x, q.y); if (!h.length || Math.hypot(h[0][0] - x, h[0][1] - z) > 0.7) { h.unshift([x, z]); if (h.length > 16) h.pop(); }
-        const c = new THREE.Color(q.last >= 0 ? this.COLORS[q.last] : '#cfe6ff'), sp = Math.min(1, Math.hypot(q.vx, q.vy) / 70);
-        for (let j = 0; j < 16; j++) { const k = i * 16 + j, e = h[j]; if (e) { tp[k * 3] = e[0]; tp[k * 3 + 1] = 0.8; tp[k * 3 + 2] = e[1]; const a = (1 - j / 16) * sp * 0.26; tc[k * 3] = c.r * a; tc[k * 3 + 1] = c.g * a; tc[k * 3 + 2] = c.b * a; ts[k] = 1.15 * (1 - j / 22); } else { tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; } } });
+        const c = new THREE.Color(q.last >= 0 ? this.COLORS[q.last] : '#cfe6ff').lerp(new THREE.Color(0xffffff), 0.15), sp = Math.min(1, Math.hypot(q.vx, q.vy) / 70);
+        for (let j = 0; j < 16; j++) { const k = i * 16 + j, e = h[j]; if (e) { tp[k * 3] = e[0]; tp[k * 3 + 1] = 0.8; tp[k * 3 + 2] = e[1]; const a = (1 - j / 16) * sp * 0.3; tc[k * 3] = c.r * a; tc[k * 3 + 1] = c.g * a; tc[k * 3 + 2] = c.b * a; ts[k] = 1.15 * (1 - j / 22); } else { tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; } } });
       for (let i = S.pucks.length; i < 4; i++) for (let j = 0; j < 16; j++) { const k = i * 16 + j; tc[k * 3] = tc[k * 3 + 1] = tc[k * 3 + 2] = 0; }
       for (const q of [...this.th.keys()]) if (!S.pucks.includes(q)) this.th.delete(q); T.position.needsUpdate = T.col.needsUpdate = T.sz.needsUpdate = true; }
   }
