@@ -313,7 +313,7 @@ export class MatchModel {
     this.phase = phase; this.phaseTicksLeft = ticks; this._sortie = 0;
     for (const p of this._players) { p.ready = false; p.sword = false; }     // REQ-HERO-02: every phase starts with the tool in hand
     this._events.push(new PhaseChanged(this.tick, phase, this.round, ticks));
-    if (phase === Phase.Repair) { this._douseRingPits(); this._mendUnfillable(); if (this.round <= 2) this._dealFittingPieces(); }
+    if (phase === Phase.Repair) { this._douseRingPits(); this._mendUnfillable(); this._unfitRun = []; this._dealFittingPieces(); }
     if (phase === Phase.Raid) { if (this._shore) { this._shore = false; this._bw.enterMissing(); } else this._bw.raidStart(); }   // step 2: the heroes enter (RX11: not again from a shore fight)
   }
 
@@ -346,6 +346,14 @@ export class MatchModel {
         for (let t = 0; t < 4; t++) for (const c of cut) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const at = new Cell(c.x + dx, c.y + dy);
           if (PlacementRules.check(g, shape, t, at, enemy) === PlacementResult.Ok && PlacementRules.cellsOf(shape, t, at).some((q) => set.has(q.x + ',' + q.y))) return true; }
         return false; };
+      // rounds 1-2: the piece in hand always fits. Later rounds keep the challenge but cap it: at most one piece in a row that does not fit on easy/medium, two on hard
+      // (so a fitting piece arrives within 2 / 3 deals); the cap is off only for the tests that measure it (this.noFitCap)
+      this._unfitRun = this._unfitRun || [];
+      const allowed = this.round <= 2 ? 0 : this.options && this.options.level >= 2 ? 2 : 1;
+      if (this.noFitCap) continue;   // tests only: the natural deal, no guarantee at all
+      if (fits(this._dealers[s].current)) { this._unfitRun[s] = 0; continue; }
+      if ((this._unfitRun[s] || 0) < allowed) { this._unfitRun[s] = (this._unfitRun[s] || 0) + 1; this.unfitDeals = (this.unfitDeals || 0) + 1; continue; }
+      this._unfitRun[s] = 0;
       if (!this._dealers[s].promoteFitting(fits)) {   // nothing left in this bag fits (the one piece that did was dealt earlier): the smallest piece that fits is dealt now
         const order = []; for (let i = 0; i < this.catalog.count; i++) order.push(this.catalog.at(i)); order.sort((a, b) => a.cellCount - b.cellCount);
         const pick = order.find((shape) => fits(shape.id)); if (pick) this._dealers[s].forceCurrent(pick.id);
@@ -620,7 +628,7 @@ export class MatchModel {
     for (const h of houses) this._houseToGrunt(h);
     if (this._grace) this._graceUsed[c.slot] = true;
     dealer.take();
-    if (this.round <= 2) this._dealFittingPieces(c.slot);   // the next piece fits the gap that is left, in the first two rounds
+    this._dealFittingPieces(c.slot);   // the next piece: always one that fits the gap in rounds 1-2, and never a long run of pieces that do not fit later
     this._events.push(new WallsPlaced(this.tick, c.slot, c.seq, c.shapeId, c.quarterTurns & 3, cells, dealer.current));
     if (metal) this._events.push(new MetalPlaced(this.tick, c.slot, c.seq, cells));
     if (this._bw !== null) for (const cell of cells) this._bw.removeTrapAt(cell.x, cell.y);
