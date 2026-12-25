@@ -211,6 +211,8 @@ function guest(i) { let a = (Q.get('seed') ? +Q.get('seed') : Date.now()) + i * 
 function phoneSeats() { const o = new Set(); if (window.__ahPhoneSeats) return new Set(window.__ahPhoneSeats); for (const g of navigator.getGamepads ? [...navigator.getGamepads()] : []) if (g && /phonepad/i.test(g.id || '')) { const s = seatOfPad(g); if (s !== null && s !== undefined && s >= 0 && s <= 3) o.add(s); } return o; }
 function startMatch(m, o = {}) {
   if (m === 'phones' && cpuGroup === 'off' && phoneSeats().size < 2) { $('msg').textContent = ''; toast('NEED 2 PHONES, OR TAP CPU PLAYERS', 1800); if ($('join').hidden) openJoin(); return; }   // never start a match with one live seat: it would end at once
+  if (m === 'camera' && !setup?.source.running) { $('over').hidden = true; openCamera(); return; }   // it went off on the result screen: ask again
+  setup?.round(m === 'camera');
   mode = m; over = false; $('cover').hidden = true; $('over').hidden = true; $('join').hidden = true; picks.fill(-1); lastPU.fill(null); camTarget = null;
   const ps = m === 'phones' ? phoneSeats() : new Set();
   human = [m === 'one' || m === 'camera' || (m === 'phones' && (ps.has(0) || !ps.size)), m === 'phones' && ps.has(1), m === 'phones' && ps.has(2), m === 'phones' && ps.has(3)];
@@ -227,7 +229,7 @@ function startMatch(m, o = {}) {
 $('fz').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (!b || b.disabled || !S) return; picks[0] = +b.dataset.s; play('pick', 0.5); toast('FREEZE > ' + names[picks[0]], 900); e.preventDefault(); });
 function hint() { $('fz').style.display = TOUCH && mode === 'one' ? 'flex' : 'none'; $('side').style.display = TOUCH && mode !== 'camera' ? 'none' : ''; $('pad').style.display = TOUCH && (mode === 'one' || mode === 'phones' && false) ? 'block' : 'none'; $('pad').querySelector('.lab').textContent = mode === 'one' ? 'DRAG TO SLIDE YOUR PADDLE' : ''; }
 function finish() {
-  over = true; const r = result(S), w = r.winner; play(human[w] ? 'win' : 'goal', 0.8); const place = r.place.map((p, i) => [p, i]).filter(([, i]) => !S.off[i]).sort((a, b) => a[0] - b[0]);
+  over = true; setup?.result(); const r = result(S), w = r.winner; play(human[w] ? 'win' : 'goal', 0.8); const place = r.place.map((p, i) => [p, i]).filter(([, i]) => !S.off[i]).sort((a, b) => a[0] - b[0]);
   $('otitle').innerHTML = `${r.tie ? 'TIE: ' : ''}<em style="color:${COLORS[w]}">${names[w].toUpperCase()}</em> WINS`;
   $('rows').innerHTML = place.map(([p, i], k) => `<div class="rw r${i}${k === 0 ? ' top' : ''}"><span class="pl">${p}.</span><span class="nm" style="color:${COLORS[i]}">${names[i]}</span><span class="st">${S.points[i]} ${S.points[i] === 1 ? 'PT' : 'PTS'} - ${S.lives[i]} ${S.lives[i] === 1 ? 'LIFE' : 'LIVES'}</span></div>`).join('');
   $('over').hidden = false; window.__ahDone = true;
@@ -262,7 +264,7 @@ padEl.addEventListener('pointerup', padUp); padEl.addEventListener('pointercance
 $('c').addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !S || mode !== 'one' || !human[0]) return; const r = $('c').getBoundingClientRect(), v = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(v, camera); const pt = new THREE.Vector3(); if (rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt)) { mouse.on = true; mouse.x = pt.x + 50; mouse.y = 50 - pt.z; } });
 addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (S && human[0] && !over) cyclePick(0); } if (e.code === 'Escape' && mode !== 'cover') toCover(); keys.add(e.code); soundInit(); });
 addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
-function toCover() { mode = 'cover'; S = null; over = false; $('over').hidden = true; $('join').hidden = true; $('cover').hidden = false; $('pad').style.display = 'none'; camTarget = null; delete document.body.dataset.mode; }
+function toCover() { setup?.off(); mode = 'cover'; S = null; over = false; $('over').hidden = true; $('join').hidden = true; $('cover').hidden = false; $('pad').style.display = 'none'; camTarget = null; delete document.body.dataset.mode; }
 
 // ---------------------------------------------------------------- loop
 function frame(now) {
