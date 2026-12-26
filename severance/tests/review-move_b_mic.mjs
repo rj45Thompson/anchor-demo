@@ -22,7 +22,7 @@ function page() {
   tracks = []; micAsk = null;
   const els = {}, $ = (id) => (els[id] ||= { classList: { toggle() {}, add() {}, remove() {} }, play: async () => {}, videoWidth: 640, videoHeight: 480, readyState: 4 });
   const hooks = { leave() {} }, mic = new Mic(() => 0), shown = [], log = { swipe: 0 };
-  const no = () => {}, S = { state: 'title', tutNext: 0, game: null, clearViews: no, gore: { clear: no }, lens: { clear: no }, words: { clear: no }, world: { build: no }, FLOORS: [0], hooks, mic, audio: { suspend: no, setMood: no }, show: (x) => shown.push(x) };
+  const no = () => {}, S = { prewarm: { gate: null }, state: 'title', tutNext: 0, game: null, clearViews: no, gore: { clear: no }, lens: { clear: no }, words: { clear: no }, world: { build: no }, FLOORS: [0], hooks, mic, audio: { suspend: no, setMood: no }, show: (x) => shown.push(x) };
   const api = { $, hooks, mic, show: S.show, store: { get: () => true, set() {} }, audio: S.audio, touchDevice: false, playSwipe() { S.state = 'play'; log.swipe++; }, newGame: no, get state() { return S.state; }, set state(v) { S.state = v; } };
   S.api = api;
   const toTitle = new Function('S', 'with(S){' + src + '; return toTitle}')(S);

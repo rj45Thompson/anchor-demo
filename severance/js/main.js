@@ -67,7 +67,13 @@ function viewFor(m, frame, onDone) {
 }
 // every kind this floor will show is built and drawn once, out of sight, in the quiet at the start (one at a time, one mesh a frame), so the first
 // real appearance in a fight finds its programs ready; the late kinds follow in the walk's quiet
-const prewarm = { cur: null, quietAt: 0, fake: 0, done: new Set(), gate: null };
+const prewarm = { cur: null, quietAt: 0, fake: 0, done: new Set(), gate: null, keep: [], finished: 0 };
+// programs are kept for the whole visit: the throw-away bodies stay (out of the scene, never disposed), so a floor change or a retired creature
+// cannot take a program away from the next one. They are drawn once each on the title screen and behind the cards, one at a time, and never
+// within 300 ms of a touch.
+let lastTouch = 0;
+for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { lastTouch = performance.now(); }, true);
+const allKinds = () => Object.keys(KINDS).filter((q) => KINDS[q].model);
 const wantedKinds = () => { const want = new Set(); for (const b of game.plan.beats) { for (const x of (b.fight || [])) want.add(x.kind); for (const x of [b.still, b.creep, b.scream]) if (x) want.add(x.kind); if (b.spiders) want.add('spider'); if (b.dark) SMALL.forEach((k) => want.add(k)); } return [...want].filter((q) => KINDS[q]); };   // swarm kinds too (the spiders, the skitterers): their first draw was the 0.6 s hits that were left
 // before the floor is shown: a black cover with a bar, and every kind of the floor drawn once behind it (the game does not run meanwhile)
 function openGate() {
@@ -87,17 +93,20 @@ function gateProgress() {
   if (!prewarm.cur && left === 0 && (missing === 0 || api.loaded || waited > 8000)) { g.el.remove(); prewarm.gate = null; prewarm.quietAt = performance.now() + 300; api.visibleAt = performance.now(); api.gateMs = Math.round(api.visibleAt - g.t0); api.programsAtVisible = renderer.info.programs.length; }   // done, or whatever has not arrived yet is warmed later in the quiet
 }
 function prewarmStep(now) {
-  if (!game || state !== 'play') return;
+  const idle = !game && (state === 'title' || state === 'warn' || state === 'how');
+  if (!idle && (!game || state !== 'play')) return;
   if (prewarm.gate) gateProgress();
   if (prewarm.cur) return;
-  if (!prewarm.gate) {
+  if (idle) {
+    if (!api.firstBatch || document.visibilityState !== 'visible' || now - lastTouch < 300 || now < prewarm.quietAt) return;
+  } else if (!prewarm.gate) {
     if (game.phase !== 'walk' || game.monsters.some((m) => m.state && m.state !== 'pending' && m.state !== 'gone')) return;
     if (!prewarm.quietAt) prewarm.quietAt = now + 400; if (now < prewarm.quietAt) return;
   }
-  const k = wantedKinds().find((q) => !warmed.has(q) && !prewarm.done.has(q) && have(KINDS[q].model)); if (!k) return; if (k !== 'spider' || (prewarm.spiderN = (prewarm.spiderN || 0) + 1) >= 3) prewarm.done.add(k);   /* the spiders come in three models (by id): all three are drawn once */
-  const fr = fightFrame || frameFor(game.s);   // the same kind of frame the fights use
+  const k = (idle ? allKinds() : wantedKinds()).find((q) => !warmed.has(q) && !prewarm.done.has(q) && have(KINDS[q].model)); if (!k) return; if (k !== 'spider' || (prewarm.spiderN = (prewarm.spiderN || 0) + 1) >= 3) prewarm.done.add(k);   /* the spiders come in three models (by id): all three are drawn once */
+  const fr = idle ? frameFor(0) : (fightFrame || frameFor(game.s));   // the same kind of frame the fights use
   const mon = { kind: k, id: k === 'spider' ? 9000 + ((prewarm.spiderN || 1) - 1) : -5000 - (prewarm.fake++), x: 0, z: 0, state: 'pending', from: (KINDS[k].froms || ['floor'])[0], lane: 0, prewarm: true };
-  try { const v = viewFor(mon, fr, () => { try { v.dispose(); } catch { /* gone */ } prewarm.cur = null; prewarm.quietAt = performance.now() + (prewarm.gate ? 0 : 250); if (prewarm.gate) gateProgress(); }); prewarm.cur = v; v.root.position.y = -300; v.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); } catch (e) { console.warn('prewarm', k, e); prewarm.cur = null; prewarm.quietAt = performance.now() + 2000; }
+  try { const v = viewFor(mon, fr, () => { scene.remove(v.root); prewarm.keep.push(v); prewarm.finished++; prewarm.cur = null; prewarm.quietAt = performance.now() + (prewarm.gate ? 0 : idle ? 150 : 250); if (prewarm.gate) gateProgress(); }); prewarm.cur = v; v.root.position.y = -300; v.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); } catch (e) { console.warn('prewarm', k, e); prewarm.cur = null; prewarm.quietAt = performance.now() + 2000; prewarm.fails = prewarm.fails || {}; if ((prewarm.fails[k] = (prewarm.fails[k] || 0) + 1) < 3) prewarm.done.delete(k); }   /* tried again (twice), then given up */
 }
 import { Gore, Lens, loadBlood, warmSplats } from './fx.js';
 import { Mic } from './mic.js';
@@ -232,7 +241,7 @@ function newGame(m) {
   }
   api.game = game;
   state = 'play'; show(null);
-  prewarm.done.clear(); openGate();
+  openGate();
   banner = null; overTimer = downTimer = 0;
   dev.down = false; dev.last = null; dev.speed = 0; dev.noiseHeld = dev.noiseT = 0;
 }
@@ -247,6 +256,7 @@ function setPause(on) {
 }
 
 function toTitle() {
+  if (prewarm.gate) { prewarm.gate.el.remove(); prewarm.gate = null; }   // never leave the cover up behind the title
   state = 'title'; tutNext = false; game = null; api.game = null;
   clearViews();
   gore.clear(); lens.clear(); words.clear();
@@ -1025,6 +1035,7 @@ function refresh() {
 async function theRest() {
   const Z = world.zones;
   await Promise.all([need(['spider', 'spiderBone', 'spiderSac']), needStump(), loadBlood().then(() => { gore.ready(); warmSplats(gore.blood); }).catch((e) => console.warn('no blood picture, the walk goes on without it', e)), weapons.load(), world.loadDoor(), Z.propsFor('ward')]);
+  api.firstBatch = true;
   refresh();
   audio.start();
   await Promise.all([world.interior.load(), torch.load(), need(['skitter', 'scuttler', 'worm', 'crawler', 'hollow', 'warden'])]);   // the Warden's model comes with the first floor's, long before floor three
@@ -1056,9 +1067,9 @@ track([modelsReady(), world.zones.surfacesFor('ward'), new Promise((r) => { cons
   world.build(game ? game.plan : FLOORS[0]);
   api.ready = true;
   $('loadbar').hidden = true;
-  $('play').disabled = $('play-swipe').disabled = false;
-  $('play').textContent = 'Play with camera';
-  $('play-swipe').textContent = 'Play with swipe';
+  // the buttons wait until the first creature kind has been drawn once (its stall carries the programs everything shares): that is the one long hitch, and it happens while the title still says Loading
+  const t0 = performance.now(), enable = () => { $('play').disabled = $('play-swipe').disabled = false; $('play').textContent = 'Play with camera'; $('play-swipe').textContent = 'Play with swipe'; };
+  const waitFirst = setInterval(() => { if (prewarm.finished > 0 || performance.now() - t0 > 15000) { clearInterval(waitFirst); enable(); } }, 100);
   theRest().catch((e) => console.error(e));
 }).catch((e) => {
   console.error(e);

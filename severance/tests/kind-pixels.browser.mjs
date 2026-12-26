@@ -12,6 +12,7 @@ for (const kind of kinds) {
   await p.click('#warn-go'); await p.waitForTimeout(800); for (let i = 0; i < 4; i++) { if (await p.locator('#how-skip').isVisible().catch(() => false)) { await p.click('#how-skip'); await p.waitForTimeout(500); } }
   await p.waitForFunction(() => window.__sev.game, null, { timeout: 20000 });
   await p.waitForFunction(() => window.__sev.visibleAt !== undefined ? !!window.__sev.visibleAt && !document.getElementById('warmcover') : true, null, { timeout: 60000 }).catch(() => {});
-  await p.waitForTimeout(4200); await p.screenshot({ path: `${out}/${kind}.png` }); console.log(`${kind}: errors ${errs.join('|') || 'none'}`); await p.close();
+  const st = await p.waitForFunction(() => { const g = window.__sev.game, m = g && g.monsters[0]; return !!m && m.state === 'staring' && window.__sev.views.size > 0; }, null, { timeout: 25000 }).then(() => 'staring', () => 'never staring');
+  await p.waitForTimeout(600); await p.evaluate(() => { window.__sev.setPause(true); window.__sev.show(null); });   /* frozen, with the pause menu taken off the picture */ await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${kind}.png` }); console.log(`${kind}: ${st}, errors ${errs.join('|') || 'none'}`); await p.close();
 }
 await b.close();
