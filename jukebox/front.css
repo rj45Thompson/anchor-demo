@@ -128,3 +128,10 @@ body.touchfirst #join .modes button[aria-current="true"] { border-image-source: 
 #join .cta { position: relative; }
 #join .cta.starting::after { content: ""; position: absolute; left: 14px; right: auto; bottom: 8px; height: 4px; background: #04160a; width: 0; animation: ctafill 6s linear forwards; }
 @keyframes ctafill { to { width: calc(100% - 28px); } }
+
+/* Upright on a phone: the song plate and PLAY are two full-width rows (the 100vw PLAY pushed the plate off the screen) */
+@media (max-aspect-ratio: 5/4) {
+  body.touchfirst #join .menunav { flex-wrap: wrap; }
+  body.touchfirst #join .cta { width: 100%; flex: 1 1 100%; order: 2; }
+  body.touchfirst #pickbtn { flex: 1 1 100%; width: 100%; order: 1; }
+}

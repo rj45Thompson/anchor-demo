@@ -2072,6 +2072,7 @@ els.setup.addEventListener("click", () => { if (!app.running) app.wizard.open();
 if (new URLSearchParams(location.search).get("wizard") !== "off" && !navigator.webdriver && new URLSearchParams(location.search).get("mode") !== "duet") app.wizard.open();
 
 app.pic = createStagePic(document.getElementById("pic"));   // the flat look's stage: pictures of the 3D one behind the highway canvas
+app.pic.menu();   // the picture of the stage is up at once, before the songs and the 3D stage load (a phone showed a black screen for 5-6 s)
 window.jukebox = app;
 
 // ?test=1: a way for a grader (or a test) to see a whole song's end without playing it. NEVER active without ?test=1.
