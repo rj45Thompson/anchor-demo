@@ -19,7 +19,7 @@ import { transform, viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
 import { PART_COLORS, PARTS } from "./js/band.js";
 import { createLiveAudio, shareTab } from "./js/capture.js";
-import { createDemo, demoStep } from "./js/demo.js";
+import { createDemo, demoStep, DEMO } from "./js/demo.js";
 import { LEVELS, forLevel } from "./js/difficulty.js";
 import { DRUM_PADS, PART_LABEL, PART_LIST } from "./js/parts.js";
 import { karaokeAt, parseLrc, timeWords, wordNotes } from "./js/lyrics.js";
@@ -1677,7 +1677,7 @@ async function boot() {
 // for a key held across frames (which produces no edge and so costs nothing).
 // Watch a demo: the keyboard seat plays itself (js/demo.js decides the presses).
 function pumpDemo(t) {
-  if (!app.running || !app.demo) return;
+  if (!app.running || !(app.demo || app.testAuto)) return;
   const seat = app.play.seats.get(KEYBOARD_SEAT);
   const ready = !!(seat && starReady(seat) && seat.starUntil <= t);
   for (const ev of demoStep(app.demoState, app.gems, t, ready)) handle({ seat: KEYBOARD_SEAT, ...ev }, t);
@@ -1732,7 +1732,7 @@ for (const type of ["pointerdown", "pointerup", "pointercancel"]) {
 }
 
 function pumpKeyboard(t) {
-  if (app.demo) return pumpDemo(Math.max(0, t));
+  if (app.demo || app.testAuto) return pumpDemo(Math.max(0, t));
   if (!app.running || !app.keyboardIn || app.roles.get(KEYBOARD_SEAT) !== "guitar") return;
   const down = lanesDownFromKeys(app.keys);
   for (const lane of app.touches.values()) down.add(lane);
@@ -2025,6 +2025,53 @@ if (new URLSearchParams(location.search).get("wizard") !== "off" && !navigator.w
 
 app.pic = createStagePic(document.getElementById("pic"));   // the flat look's stage: pictures of the 3D one behind the highway canvas
 window.jukebox = app;
+
+// ?test=1: a way for a grader (or a test) to see a whole song's end without playing it. NEVER active without ?test=1.
+//   ?test=1&hit=0.8   the player plays itself on the keyboard seat and hits that share of the notes (default 0.85); the run is a real run
+//                     (results, personal best, "played" flag), unlike Watch a demo
+//   ?test=1&end=1     the song jumps to 10 s before its end as soon as it starts (the skipped notes are played at the same hit rate)
+//   window.jukebox.test.state()  what can be read after a song: screen, results, personal best, the "played" flag, the arcade's Close bar
+//   window.jukebox.test.jumpToEnd(s = 10)   the same jump, by hand.   Juke Box has no locked songs: nothing to unlock besides the "played" flag
+//   and the personal best, which state() reports.
+if (/[?&]test=1(&|$)/.test(location.search)) {
+  const q = new URLSearchParams(location.search), hit = Math.min(1, Math.max(0, Number(q.get("hit") ?? 0.85)));
+  DEMO.dropRate = 1 - hit;
+  const state = () => {
+    let bar = null; try { const b = window.frameElement?.ownerDocument.getElementById("arcBar"); bar = b ? getComputedStyle(b).visibility !== "hidden" : null; } catch { /* another page */ }
+    const part = app.song && app.song.partKind && app.song.partKind !== "guitar" ? `.${app.song.partKind}` : "";
+    const key = app.song ? `jukebox.best.${app.song.title}.${app.song.level || "hard"}${part}` : null;
+    const best = key ? (() => { try { const v = localStorage.getItem(key); return v === null ? [] : [[key, v]]; } catch { return []; } })() : [];
+    return { screen: document.body.dataset.screen, running: app.running, paused: app.paused, song: app.song && app.song.title, time: app.audio ? +app.audio.now().toFixed(2) : null,
+      duration: app.song ? app.song.duration : null, resultsShown: !els.results.hidden, verdict: els.results.textContent.replace(/\s+/g, " ").trim().slice(0, 200),
+      playedFlag: (() => { try { return localStorage.getItem("jukebox.played"); } catch { return null; } })(), veteran: document.body.classList.contains("veteran"), personalBests: best, arcadeCloseVisible: bar, hitRate: hit };
+  };
+  const jumpToEnd = async (left = 10) => {
+    if (!app.running || !app.audio || !app.song) return false;
+    const target = Math.max(0, app.song.duration - left), t0 = Math.max(0, app.audio.now());
+    if (!(target > t0)) return true;
+    app.testAuto = app.testAuto || !app.demo;
+    app.demoState = app.demoState || createDemo();
+    const seat = app.play.seats.get(KEYBOARD_SEAT);
+    for (let tt = t0; tt < target; tt += 1 / 30) {                   // the skipped part is played at the same hit rate, so the results are an honest run
+      const ready = !!(seat && starReady(seat) && seat.starUntil <= tt);
+      for (const ev of demoStep(app.demoState, app.gems, tt, ready)) handle({ seat: KEYBOARD_SEAT, ...ev }, tt);
+      advance(app.play, tt);
+    }
+    app.audio.stop();
+    await app.audio.start(target);
+    return true;
+  };
+  app.test = { state, jumpToEnd, hit };
+  // a solo run plays itself, and ?end=1 jumps as soon as the song runs
+  const arm = () => {
+    if (!app.running) { setTimeout(arm, 250); return; }
+    if (!app.demo && app.roles.get(KEYBOARD_SEAT) === "guitar") { app.testAuto = true; app.demoState = createDemo(); } else app.testAuto = false;
+    if (q.get("end") === "1") setTimeout(() => jumpToEnd(10), 1500);
+    const wait = () => { if (app.running) setTimeout(wait, 500); else setTimeout(arm, 500); };
+    wait();
+  };
+  arm();
+}
 
 boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.message}`; });
 
