@@ -272,7 +272,9 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 #nextInfo .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
 #nextInfo .row1 .l1 { min-width: 0; overflow: hidden; }
 #nextInfo .sign b.l2 { overflow: hidden; }
-#nextInfo .elmark { font-weight: 900; text-shadow: 0 1px 0 #000; }
+#nextInfo .elmark { font-weight: 900; text-shadow: 0 1px 0 #000; font-size: 1.35em; line-height: .7; vertical-align: -1px; }
+#nextInfo .sign b.l2.hint { font-size: 16px; color: #fff3c8; }
+@media (max-width: 480px) { #nextInfo .sign b.l2.hint { font-size: 16px; } }
 #nextInfo .more { flex: none; font: italic 700 20px Georgia, serif; color: #d9a93a; min-width: 14px; text-align: center; }
 #nextMore { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; pointer-events: none; padding: 8px 10px; background: rgba(20, 12, 4, .94); border: 3px solid #7a5a2a; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 13px; }
 #nextMore[hidden] { display: none; }
@@ -292,4 +294,4 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 .card.beat { animation: glow .9s infinite alternate; }
 .card.beat span { color: #ffe27a; }
 #top .stat, #bMenu, #nextInfo, #bCall { transition: opacity .25s; }
-.faded { opacity: .35 !important; }
+.faded { opacity: .8 !important; background-color: rgba(16, 11, 4, .72); }      /* a plate with a tower behind it stays at least 75% visible and gets a dark backing, it never fades away */

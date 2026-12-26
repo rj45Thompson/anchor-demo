@@ -358,13 +358,14 @@ function card(def, price, ok, why, onTap, extra = '') {
 // and two names that still do not fit become the first name and "+1". Names are never cut with dots.
 function drawSign(sign, cnt) {
   const info = $('#nextInfo');
-  info.innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign" title="${sign.big}"><span class="row1"><b class="l1">${sign.line1}</b><span class="tmr">${cnt}</span></span><b class="l2">${sign.hint ? `<span class="elmark" style="color:${T.EL_COLOR[sign.hint.el]}">${T.EL_MARK[sign.hint.el]}</span> Use ${T.EL_NAME[sign.hint.el]}` : sign.line2}</b></span><i class="more">i</i>`;
+  info.innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign" title="${sign.big}"><span class="row1"><b class="l1">${sign.line1}</b><span class="tmr">${cnt}</span></span><b class="l2${sign.hint ? ' hint' : ''}">${sign.hint ? `<span class="elmark" style="color:${T.EL_COLOR[sign.hint.el]}">${T.EL_MARK[sign.hint.el]}</span> Use ${T.EL_NAME[sign.hint.el]}` : sign.line2}</b></span><i class="more">i</i>`;
   view.styleFoe(info.querySelector('.foe'), sign.pic);
   const s = info.querySelector('.sign'), l1 = s.querySelector('.l1'), l2 = s.querySelector('.l2');
   if (!s.clientWidth) return;                                   // plate hidden: nothing to measure
   const over = (e) => e.scrollWidth > e.clientWidth + 0.5;
   const shrink = (e, min) => { let fs = parseFloat(getComputedStyle(e).fontSize); while (over(e) && fs > min) { fs -= 0.5; e.style.fontSize = fs + 'px'; } };
-  shrink(l1, 10); shrink(l2, 9);
+  shrink(l1, 10);
+  if (sign.hint) { if (over(l2)) l2.innerHTML = l2.innerHTML.replace(' Use ', ' '); shrink(l2, 14); } else shrink(l2, 9);      // the element line stays 16 px: if "Use Dawn" does not fit, "Dawn" with its big sign does
   if (over(l2) && sign.alt && !sign.hint) { l2.textContent = sign.alt; l2.style.fontSize = ''; shrink(l2, 9); }
 }
 window.__drawSign = drawSign;
