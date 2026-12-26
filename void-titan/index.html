@@ -75,6 +75,20 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 #hubLabels .harrow i{width:0;height:0;border:6px solid transparent;animation:harr 1.1s ease-in-out infinite}#hubLabels .harrow[data-side=l] i{border-right:9px solid #f0cd7a;border-left:0}#hubLabels .harrow[data-side=r] i{border-left:9px solid #f0cd7a;border-right:0}
 @keyframes harr{50%{transform:translateX(3px)}}#hubLabels .harrow[data-side=l] i{animation-name:harl}@keyframes harl{50%{transform:translateX(-3px)}}
 @media (max-height:470px){#chList{gap:3px;margin:2px 0 6px}#chList div{padding:3px 8px}#chList small{display:none}}
+/* upright fight HUD: row one is the hero card (picture and bars only), the boss bar, the coins and MENU, each with air; the boss's tell takes its own row under it, two lines if needed, and never runs off the edge */
+@media (max-aspect-ratio:3/4){
+ html body #party{width:94px}html body #party .pf .nm{display:none}
+ html body #bossbar{left:108px;right:150px;width:auto;transform:none;padding:2px 6px 5px}html body #bossname{font-size:10px;letter-spacing:.1em;line-height:1.15}
+ html body #bossbar #team{display:none}   /* the TEAM row lay over the hero plates on a narrow screen */
+ html body #coinhud{left:max(8px,env(safe-area-inset-left));right:auto;top:calc(max(8px,env(safe-area-inset-top)) + 54px)}
+ html body #warn,html body #warn2{left:5%;right:5%;width:auto;top:calc(max(8px,env(safe-area-inset-top)) + 90px);transform:none;max-width:none;white-space:normal;font-size:14px;letter-spacing:.05em;line-height:1.2;padding:3px 8px;background:#05030fc0;text-align:center}
+ html body #warn2{top:calc(max(8px,env(safe-area-inset-top)) + 146px);font-size:13px}
+}
+#hubLabels .hlabel.glow{color:#fff3c0;text-shadow:0 0 8px #ffd16a,0 0 18px #ff9d00;animation:shopglow 1.1s ease-in-out infinite}@keyframes shopglow{50%{text-shadow:0 0 14px #ffe08a,0 0 30px #ffb300;transform:scale(1.08)}}
+/* two players on one phone: each pad wears its player's badge and colour */
+.ctl.two .pbadge{position:absolute;top:-20px;left:50%;transform:translateX(-50%);padding:1px 10px;font:700 12px var(--disp);letter-spacing:.12em;color:#fff;background:#0b0818e0;border:2px solid var(--c);border-radius:2px;pointer-events:none;text-shadow:0 0 6px var(--c)}
+.ctl.two .btn,.ctl.two .sp,.ctl.two .stick{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 85%,transparent)}
+#end .shophint{margin:8px 0 0;color:#ffd16a;font-size:1.05em;text-shadow:0 0 10px #ff9d00aa}
 body.clean .harrow{display:none!important}
 body.clean :is(#tutor,.tutor,.mobhint,.mobmark,.train,#controls,#hubAct,#lStick,.lhelp,#lChat){display:none!important}/* ?clean=1: nothing over the picture */
 </style>
@@ -345,6 +359,7 @@ body.vs .tsb{display:none!important}
 @media (max-aspect-ratio:5/4) and (max-width:520px){#bstory{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}
 /* the turn-sideways card only guards the FIGHT (touch + portrait); the menus, selects and the shop are laid out for a tall screen */
 #rot{display:none!important}/* the fight plays held upright (2026-12-17) */
+@media (orientation:portrait) and (pointer:coarse){body.couch2 #rot{display:grid!important;z-index:9}}   /* ... except two players on ONE phone: each half a screen needs the width */
 @media (pointer:coarse){#tuSkip{min-width:64px;min-height:44px}}
 @media (orientation:portrait) and (pointer:coarse){body:not(.desk) .ctl.one.R{grid-template-columns:repeat(3,54px)!important;gap:8px!important;justify-items:center;opacity:.8}body:not(.desk) .one.R .sp{width:54px}body:not(.desk) .one.R .wts{gap:8px}body:not(.desk) .one.R .wts .btn{width:52px!important;height:52px!important}body:not(.desk) .one.R .atk{grid-column:span 2;justify-self:end;width:92px!important;height:92px!important}body:not(.desk) .one.L .stick{width:128px}}   /* align-sweep-2: the results card is a menu and reads upright; TURN SIDEWAYS drew over its text */
 /* ui-movelist: the header and BACK stay put; only the rows scroll, with a fade on the cut edge (UI_REVIEW Boss Ripper 2) */

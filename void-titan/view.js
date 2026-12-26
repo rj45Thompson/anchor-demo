@@ -69,7 +69,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  let sidePad=5.2,drain=0;const clamp01=x=>Math.max(0,Math.min(1,x));
  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;
   const sm=clamp01((900-Math.min(h,w*.5))/480),half=(ARENA+sidePad-3.8*sm)/camera.aspect;   // readability: the shorter the screen, the closer the camera frames the walkway (heroes stay in: cinema.js eases back for them)
-  camera.fov=Math.max(44-9*sm,Math.min(72,2*Math.atan(half/CAM.z)*180/Math.PI));camera.updateProjectionMatrix()}
+  camera.fov=Math.max(44-9*sm,Math.min(72,2*Math.atan(half/CAM.z)*180/Math.PI));camera.updateProjectionMatrix();for(const l of scene.userData.deckLegs||[])l.visible=camera.aspect>=.9;if(scene.userData.deckFade)scene.userData.deckFade.visible=false;if(scene.userData.deckFront)scene.userData.deckFront.visible=camera.aspect>=.9;if(scene.userData.apron)scene.userData.apron.visible=camera.aspect<.9}
  addEventListener('resize',resize);resize();
  // Automatic resolution (fights only): a machine that cannot hold ~48 fps for a 2 s window drops the pixel ratio a quarter step, down to 1;
  // it never climbs back (no see-saw). A fast machine never trips it and keeps full sharpness. globalThis.__sbfRes is for the polish tools.
@@ -114,9 +114,20 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
  // floor-glare-wedge: the walkway gloss; a stage whose rim light is white (Heaven) sets deckRough higher so it does not lay a grey band on the floor
  const DECK_ROUGH=.45;
- const deckSide=new THREE.MeshStandardMaterial({color:0x0d0820,metalness:.7,roughness:.5});   // one material for the five side faces (it was five identical copies)
- const deck=new THREE.Mesh(new THREE.BoxGeometry(W,1.2,D_FRONT-D_BACK),[0,0,new THREE.MeshStandardMaterial({map:deckTex,emissiveMap:deckTex,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:DECK_ROUGH}),0,0,0].map(m=>m||deckSide));mergeFaces(deck.geometry,deck.material);
+ const deckSide=new THREE.MeshStandardMaterial({color:0x0d0820,metalness:.7,roughness:.5});
+ const deckFront=deckSide.clone();   // the face toward the camera: hidden on an upright screen, where the haze quad below replaces it (no hard black band)   // one material for the five side faces (it was five identical copies)
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(W,1.2,D_FRONT-D_BACK),[0,0,new THREE.MeshStandardMaterial({map:deckTex,emissiveMap:deckTex,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:DECK_ROUGH}),0,deckFront,0].map(m=>m||deckSide));mergeFaces(deck.geometry,deck.material);
  deck.position.set(0,-.6,(D_FRONT+D_BACK)/2);deck.receiveShadow=true;scene.add(deck);
+ // upright: below the floor's front edge the deck's dark face ended in a hard-edged flat band; a haze quad hangs from it, the deck's own dark at the edge and clear a few metres down
+ {const cv=document.createElement('canvas');cv.width=4;cv.height=64;const g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(8,5,22,.92)');gr.addColorStop(.25,'rgba(8,5,22,.7)');gr.addColorStop(.6,'rgba(8,5,22,.25)');gr.addColorStop(1,'rgba(8,5,22,0)');g.fillStyle=gr;g.fillRect(0,0,4,64);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;const fade=new THREE.Mesh(new THREE.PlaneGeometry(W*1.6,4.6),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,fog:false}));
+  fade.position.set(0,-.1-2.3,D_FRONT+.03);fade.renderOrder=2;fade.visible=false;deckFront.visible=camera.aspect>=.9;scene.userData.deckFront=deckFront;scene.add(fade);(scene.userData.deckFade=globalThis.__sbfDeckFade=fade)}
+ // upright: the floor goes on toward the camera (an apron of the same grid, darker the nearer it is), so the lower quarter of the picture is arena, not an empty dark band
+ {const AD=44,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,AD/(D_FRONT-D_BACK));t.needsUpdate=true;
+  const cv=document.createElement('canvas');cv.width=4;cv.height=64;const g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(8,5,22,.35)');gr.addColorStop(.5,'rgba(8,5,22,.62)');gr.addColorStop(1,'rgba(8,5,22,.9)');g.fillStyle=gr;g.fillRect(0,0,4,64);
+  const apron=new THREE.Mesh(new THREE.PlaneGeometry(W,AD),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:DECK_ROUGH}));apron.rotation.x=-Math.PI/2;apron.position.set(0,-.005,D_FRONT+AD/2);apron.receiveShadow=true;apron.visible=camera.aspect<.9;
+  const gt=new THREE.CanvasTexture(cv);gt.colorSpace=THREE.SRGBColorSpace;const shade=new THREE.Mesh(new THREE.PlaneGeometry(W,AD),new THREE.MeshBasicMaterial({map:gt,transparent:true,depthWrite:false,toneMapped:false,fog:false}));shade.rotation.x=-Math.PI/2;shade.position.set(0,.004,D_FRONT+AD/2);shade.renderOrder=1;apron.add(shade);shade.position.set(0,0,.01);shade.rotation.x=0;
+  scene.add(apron);scene.userData.apron=apron}
  const trimMats=[],glowMat=c=>{const m=new THREE.MeshBasicMaterial({color:hdr(c,1.1),toneMapped:false});trimMats.push(m);return m};
  const trim=(z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(W,.07,.07),glowMat(c));m.position.set(0,.02,z);scene.add(m)};trim(D_FRONT,'#7c3aed');trim(D_BACK+.15,'#c084fc');
  // ledge-posts-too-thin: the rail post and its glowing cap, shared by the walkway and the per-stage inner posts
@@ -179,7 +190,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  for(const x of [-ARENA,ARENA])railPost(x);
  // vharaxis-end-pylon-dark: shorter, mid-tone stone instead of near-black metal, so the eye goes to the boss first.  knight-end-posts: the two end pylons stand on the back rail, never on the fight line, so they cannot cover a hero at the walkway's end
   // rj-tripo-1: the two end pylons are props/end-pylon.glb, placed by propLoad below
- for(const x of [-ARENA*.6,ARENA*.6]){const sup=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.6,40,10),new THREE.MeshStandardMaterial({color:0x0f0a20,metalness:.6,roughness:.6}));sup.position.set(x,-21,-.5);scene.add(sup)}
+ for(const x of [-ARENA*.6,ARENA*.6]){const sup=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.6,40,10),new THREE.MeshStandardMaterial({color:0x0f0a20,metalness:.6,roughness:.6}));sup.position.set(x,-21,-.5);sup.visible=camera.aspect>=.9;(scene.userData.deckLegs||(scene.userData.deckLegs=[])).push(sup);scene.add(sup)}   // upright: no table legs hanging into the black below the deck
  {const arena=new Set(scene.children.slice(arena0));mergeStatic(scene,arena,'arena');for(const o of scene.children.slice(arena0))if(arena.has(o)||o.isMesh)freezeStatic(o)}   // D1 + D3: the rail, posts, caps and supports are one mesh per look and never move
  scene.matrixAutoUpdate=!on('root');   // D3: the root no longer forces every object's matrix every frame; anything that moves still has matrixAutoUpdate on
  // the void: layers of moving mist hide where the colossus's body ends
@@ -370,7 +381,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  function setBanner(el,big,small){el.innerHTML=big+(small?'<small>'+small+'</small>':'')}
  // clear-view: the banners sit on the boss bar's name line, which already covers that spot, instead of across the middle of the fight; a tell's hint is shown the first two times only
  const nameEl=document.getElementById('bossname'),hintSeen=new Map();
- function onName(el){const r=rectOf(nameEl);el.style.top=r.height?Math.max(2,Math.round(r.top+r.height/2-el.offsetHeight/2))+'px':''}
+ function onName(el){if(innerWidth/innerHeight<.75){const lane=Math.max(...['bossbar','party','coinhud'].map(i=>{const e=document.getElementById(i);return e&&e.offsetParent?e.getBoundingClientRect().bottom:0}));el.style.top=Math.round(lane+4)+'px';return}   /* upright: the tell is its own plate under the boss bar, the hero plate and the coins */const r=rectOf(nameEl);el.style.top=r.height?Math.max(2,Math.round(r.top+r.height/2-el.offsetHeight/2))+'px':''}
  function warn(big,small,kind){
   if(kind==='tell'){const n=(hintSeen.get(big)||0)+1;hintSeen.set(big,n);const order=innerHeight<500&&ORDERS[big];warnEl.style.minWidth=order?'250px':'';   /* h-feel2: a phone reads the order, every time, not a 9 px sentence; wide enough to hide the name under it */setBanner(warnEl,big,order?'<b style="color:#ffd166;font-size:14px">'+order+'</b>':n>2?'':small);warnEl.style.opacity=1;warnT=2.2;onName(warnEl);return}
   if(w2T>0&&big===w2Big){w2N++;setBanner(warn2El,big+' ×'+w2N,small);w2T=1.8;return}
@@ -380,12 +391,14 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  // now, white with the hero's colour either side, at once (it does not wait in the callout queue). shownTx has already kept it to your own hero.
  const MOVE_NAMES=new Map(Object.entries(STRINGS).flatMap(([hero,s])=>['n','up','mid','end'].flatMap(k=>[s[k],...Object.values(STR_DIR).map(d=>s[k]+' \u00b7 '+d.n)].map(n=>[n,[hero,k]]))));   // a landed string's name -> whose it is and which ender (rj-chain-5)
  function moveCall(txt,col){const m='<i style="font-style:normal;color:'+col+'">\u25c6</i>';w2Big=txt;w2N=1;setBanner(warn2El,m+' <b style="color:#fff">'+txt+'</b> '+m,'');warn2El.style.opacity=1;w2T=1.3;w2Age=0}
- function updWarn(dt){if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
+ const bossClipPlane=new THREE.Plane(new THREE.Vector3(0,1,0),.2);
+ let coinLaneT=0;function coinLane(dt){coinLaneT-=dt;if(coinLaneT>0)return;coinLaneT=.25;if(innerWidth/innerHeight>=.75)return;const p=document.getElementById('party'),c=document.getElementById('coinhud');if(p&&c&&!c.hidden){const r=p.getBoundingClientRect();if(r.height)c.style.top=Math.round(r.bottom+4)+'px'}}   // upright: the coins sit under however many hero cards there are
+ function updWarn(dt){coinLane(dt);if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
   w2Age+=dt;if(w2T>0){w2T-=dt;if(w2T<=0){warn2El.style.opacity=0;w2Big=''}}
   if(w2Q.length&&w2Age>=W2MIN){const o=w2Q.shift();w2Big=o.big;w2N=o.n;setBanner(warn2El,o.big+(o.n>1?' ×'+o.n:''),o.small);warn2El.style.opacity=1;w2T=1.8;w2Age=0}
   if(warnT>0)onName(warnEl);
   nameEl.style.visibility=warnT>0||w2T>0?'hidden':'';   // a banner on the name line must not print over the name
-  if(w2T>0){const b=warnT>0?rectOf(bossbarEl):null;if(b&&b.height)warn2El.style.top=Math.round(b.bottom+2)+'px';else onName(warn2El)}}   // under the boss bar while a tell has the name line
+  if(w2T>0){const upr=innerWidth/innerHeight<.75,b=warnT>0?(upr?rectOf(warnEl):rectOf(bossbarEl)):null;if(b&&b.height)warn2El.style.top=Math.round(b.bottom+2)+'px';else onName(warn2El)}}   // under the boss bar while a tell has the name line
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
  const audio={muted:false};sfx.useMuteFlag(audio);
  const coins=createCoins(THREE,scene,camera,{sfx,plats:PLATS,coarse});globalThis.__sbfCoins=coins;   // one InstancedMesh, in the scene from the start so the warm-up compiles its shader
@@ -434,11 +447,12 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   const bossQ=[];let bossBusy=false,fetchHold=0;
  function pumpBoss(){if(bossBusy||fetchHold||!bossQ.length)return;bossBusy=true;bossQ.shift()().then(()=>{bossBusy=false;pumpBoss()})}
  function holdFetch(p){fetchHold++;const go=()=>{fetchHold--;pumpBoss()};Promise.resolve(p).then(go,go);return p}
- function loadBoss(id,urgent=false){const M0=models[id];if(M0){if(urgent&&M0.job){const i=bossQ.indexOf(M0.job);if(i>0){bossQ.splice(i,1);bossQ.unshift(M0.job)}}return M0.p}const def=bossDef(id),H=def.h,M=models[id]={};
+ const bossFail={};   // review 69: a failed download is forgotten (not kept as a dead entry), and asked for again after 3 s
+ function loadBoss(id,urgent=false){const M0=models[id];if(!M0&&bossFail[id]&&Date.now()-bossFail[id]<3000)return new Promise(()=>{});if(M0){if(urgent&&M0.job){const i=bossQ.indexOf(M0.job);if(i>0){bossQ.splice(i,1);bossQ.unshift(M0.job)}}return M0.p}const def=bossDef(id),H=def.h,M=models[id]={};
   M.p=new Promise((res,rej)=>{const job=()=>new Promise(done=>loader.load(modelUrl('bosses/'+id+'.glb'),gl=>{done();const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=H/sz.y,mats=[];
    m.scale.setScalar(s);m.position.set(-c.x*s,-box.min.y*s-H*.47,-c.z*s);m.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=1.4;voidClip(o.material);prepareWound(o.material,40);prepareBossDamage(o);mats.push(o.material);o.frustumCulled=false}});
-   bodyRig.ready.then(()=>{models[id].m=m;models[id].mats=mats;res(models[id])},rej)},undefined,e=>{done();rej(e)}));M.job=job;if(urgent)bossQ.unshift(job);else bossQ.push(job);pumpBoss()});return M.p}
- function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id,true);return}
+   bodyRig.ready.then(()=>{models[id].m=m;models[id].mats=mats;res(models[id])},e=>{if(models[id]===M)delete models[id];bossFail[id]=Date.now();rej(e)})},undefined,e=>{done();if(models[id]===M)delete models[id];bossFail[id]=Date.now();rej(e)}));M.job=job;if(urgent)bossQ.unshift(job);else bossQ.push(job);pumpBoss()});return M.p}
+ function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id,true).catch(()=>{});return}
   if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;markDirty();bodyRig.bind(id,M.m);const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
  const loaded=stage?loadBoss('colossus').then(()=>setBoss('colossus')):Promise.resolve();
  // Shader warm-up. three.js links a material's shader the first time it is drawn and waits for it on the main thread (getProgramParameter):
@@ -508,6 +522,12 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const novaZone=new THREE.Mesh(new THREE.PlaneGeometry(ARENA+1,3.4),new THREE.MeshBasicMaterial({color:new THREE.Color(3,.3,.9),transparent:true,opacity:0,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));novaZone.rotation.x=-Math.PI/2;novaZone.position.y=.05;scene.add(novaZone);
  const hole=new THREE.Mesh(new THREE.TorusGeometry(1.2,.18,12,48),new THREE.MeshBasicMaterial({color:new THREE.Color(2.5,.6,4),toneMapped:false}));hole.add(new THREE.Mesh(new THREE.SphereGeometry(.9,24,16),new THREE.MeshBasicMaterial({color:0})));hole.visible=false;hole.position.set(0,2.2,0);scene.add(hole);
  const headW=()=>boss.pivot.localToWorld(boss.headLocal.clone());
+ // the boss's real size for the camera: its body's left and right edge and its top in the world, measured once per model (the rest pose) and moved with the pivot
+ const spanCache={},_sb=new THREE.Box3(),_sp=new THREE.Vector3();
+ const bossSpan=()=>{const M=curId&&models[curId];if(!M||!M.m||!boss.pivot.visible)return null;
+  boss.pivot.getWorldPosition(_sp);let c=spanCache[curId];
+  if(!c){boss.pivot.updateMatrixWorld(true);_sb.setFromObject(M.m);if(_sb.isEmpty())return null;c=spanCache[curId]={dx0:_sb.min.x-_sp.x,dx1:_sb.max.x-_sp.x,top:_sb.max.y-_sp.y}}
+  return {x0:_sp.x+c.dx0,x1:_sp.x+c.dx1,top:_sp.y+c.top,z:_sp.z}};
 
  /* weapons, held by the hero models */
  /* rj-tripo-4-weapons: the scythe and the staff are props/scythe.glb and props/staff.glb, stood along +Y from the hand like the parts below:
@@ -930,7 +950,14 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    rim.rotation.x=Math.PI/2;rim.position.y=-.06;g.add(rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
   vsPads.forEach((g,i)=>{g.visible=i<pads.length;if(!g.visible)return;const [x,y]=pads[i];g.position.set(x,y,0);
    const h=S.h.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),t=V.h.find(v=>v[0]===h.id);if(t)g.userData.ring.color.set(t[1]?'#38bdf8':'#ff4d5e')})}
+ const liveFlash=new Set();
  function drawHero(h,o,dt,clock,mine,all,ids){o.t+=dt;const r=ROSTER[h.ch];
+  // safe time after a hit: the hero blinks for as long as it lasts (1 s)
+  if(!h.down&&!vsHid.has(h.id))o.g.visible=!(h.inv>0&&h.inv<=1.001&&((clock*14)|0)%2);
+  // while someone is held, everybody else is a faint ghost (allies standing in one spot made the held hero impossible to tell apart)
+  {const ghost=!!all&&all.some(x=>x.held)&&!h.held;if(ghost){o.g.visible=false;o.shadow.visible=false}}   // while someone is held the other fighters step out of the picture (ghosts at 28 % still muddied it)
+  // colossus hold: a held hero is drawn on top of everything with a bright rim, so the player always sees who to free and where
+  {const held=!!h.held;if(held!==!!o.top){o.top=held;o.g.traverse(m=>{if(!m.isMesh)return;m.renderOrder=held?60:0;for(const mt of [].concat(m.material)){if(held){mt.userData.hold=[mt.depthTest,mt.emissive?mt.emissive.getHex():null,mt.emissiveIntensity];mt.depthTest=false;if(mt.emissive){mt.emissive.set('#9fe8ff');mt.emissiveIntensity=.45}}else if(mt.userData.hold){mt.depthTest=mt.userData.hold[0];if(mt.emissive&&mt.userData.hold[1]!=null){mt.emissive.setHex(mt.userData.hold[1]);mt.emissiveIntensity=mt.userData.hold[2]}}mt.needsUpdate=true}})}}
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every
   // move); online guests and everyone else keep the smoothing that hides network and step jitter
@@ -987,8 +1014,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   o.me.visible=!!mine&&!h.down&&!o.rag;if(o.me.visible){o.me.position.set(o.x,(h.ground?o.y:0)+.05,z);o.me.scale.setScalar(1+.06*Math.sin(clock*5));const ex=o.me.userData.ex;for(const k in ex){ex[k].visible=k===ringStyle;if(k===ringStyle)ex[k].rotation.z+=dt*(k==='void'?-.9:k==='gold'?.5:.35)}}   // on the floor it stands on; on the walkway below while in the air
   o.shadow.position.set(o.x,.03,z);o.shadow.scale.setScalar(Math.max(.3,1-Math.max(0,o.y)*.08));o.shadow.visible=!o.rag;
   const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.35+o.y,z);const bw=1+.04*Math.sin(clock*12);o.bubble.scale.set(.62*bw,1.02*bw,.62*bw);o.bubble.material.opacity=mine?.45:.18;/* clear-view: a close faint outline, fainter on the party */o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
+  if(all&&all.some(x=>x.held)&&!h.held)o.me.visible=false;   // held by the boss: the ring is only under the held one
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
-  /* name-tags-float-on-boss: the tag sits just over this hero's own head bone (heads are 2.0-2.5 up); a fixed 3.5 hung it on the boss. A stickman has no bones and keeps 3.5. */let top=3.5;const hb=o.bones&&(o.bones.Head||o.bones.Neck);if(hb){hb.updateWorldMatrix(true,false);const raw=hb.matrixWorld.elements[13]-o.y+(o.bones.Head?.58:.88);o.hh=o.hh==null?raw:o.hh+(raw-o.hh)*(1-Math.exp(-dt*12));top=o.hh}const tp=_v.set(o.x,o.y+top,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine);o.x-=o.sx}
+  /* name-tags-float-on-boss: the tag sits just over this hero's own head bone (heads are 2.0-2.5 up); a fixed 3.5 hung it on the boss. A stickman has no bones and keeps 3.5. */let top=3.5;const hb=o.bones&&(o.bones.Head||o.bones.Neck);if(hb){hb.updateWorldMatrix(true,false);const raw=hb.matrixWorld.elements[13]-o.y+(o.bones.Head?.58:.88);o.hh=o.hh==null?raw:o.hh+(raw-o.hh)*(1-Math.exp(-dt*12));top=o.hh}const tp=_v.set(o.x,o.y+top+(h.held?.7:0),z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine);o.x-=o.sx}
  function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
   const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS,STICK_REACH),f=h.face||1,v=deathKick(h,f),s=Math.sign(v[0]);
   rd.kick(v,1/60,{hd:[s*1.6,2,0],ch:[s*.9,.8,0]});return rd}
@@ -1082,14 +1110,16 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
  function drawProjs(S,dt,client){const summonsNow=[];
   for(const k in pools)pools[k].n=0;
   for(const p of S.p){let [k,x,y,z,col,vx,vy,vz,t,sc]=p;
+   // fair-warning: a boss shot cannot hurt in its first half second, so it looks harmless then: small, pale, growing; a short flash when it goes live
+   const young=p[10]==='boss'&&p[14]!=null&&p[14]<.6?.3+.7*(p[14]/.6):1;if(p[10]==='boss'&&p[14]>=.6&&p[14]<.72&&!liveFlash.has(p[12])){liveFlash.add(p[12]);fx.spawn('flare',x,y,z,{scale:1.4})}
    if(client){p[1]+=vx*dt;p[2]+=vy*dt;p[3]+=vz*dt;if(k==='shard'){p[8]+=dt;const fall=1.25;if(p[8]>fall-.45)p[2]=22*(1-Math.min(1,(p[8]-(fall-.45))/.45))+.5}x=p[1];y=p[2];z=p[3];t=p[8]}
    if(k==='shard'){const r=pooled('shardRing',()=>ringMesh('#ff7a1a',1.15));r.position.set(x,.04,0);r.visible=t>-.05;r.material.opacity=.4+.4*Math.sin(S.t*25);
     if(t>-.05)fx.attach('pr'+p[12],'circle.fire',x,.1,0,{scale:2.2});if(t>1.25-.45)fx.attach('p'+p[12],projFx(p),x,y,0,{scale:3,noDecals:1});continue}   // UC-SBF11: Hovl Meteor falling onto a Hovl fire circle
-   if(k==='wave'&&vy===0&&y<1){const m=pooled('shock',()=>new THREE.Mesh(projGeo.shock,new THREE.MeshBasicMaterial({color:new THREE.Color(1.4,.8,4),toneMapped:false,transparent:true,opacity:.85,blending:THREE.AdditiveBlending})));m.position.set(x,.55,0);m.scale.y=1+.15*Math.sin(S.t*30);m.visible=true;
+   if(k==='wave'&&vy===0&&y<1){const m=pooled('shock',()=>new THREE.Mesh(projGeo.shock,new THREE.MeshBasicMaterial({color:new THREE.Color(1.4,.8,4),toneMapped:false,transparent:true,opacity:.85,blending:THREE.AdditiveBlending})));m.position.set(x,.55,0);m.scale.y=(1+.15*Math.sin(S.t*30))*young;m.material.opacity=young<1?.25:.85;m.visible=true;
     // polish shockring-colour: a ring wears the colour its attack sends (Star Slam gold, Event Horizon orange); purple stays the default shock wave
-    if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4});continue}
+    if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4*young});continue}
    // UC-SBF11: a projectile IS its pack effect; the boss's hoops and clone heads keep their shape too, because the shape is the tell
-   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});
+   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2)*young,noDecals:1,dir:[vx,vy,vz]});
    if(k==='arrow'||k==='rocket'){const m=pooled('shot_'+k,()=>shotModel(k));m.position.set(x,y,z);m.scale.setScalar(sc||1);if(vx||vy||vz)m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize());m.visible=true;continue}   // rj-tripo-9-projectiles
    if(k==='flask'&&p[10]!=='boss'){const m=pooled('shot_flask',()=>shotModel('flask'));m.position.set(x,y,z);m.scale.setScalar(sc||1);m.rotation.z=-1.4*x;m.visible=true;continue}   // rj-tripo-10-leftovers: Brew's flask turns end over end as it flies
    if(p[10]!=='boss'&&k!=='shard'){   // RJ 12-18: "hard to see his projectile": every hero shot gets a hot white core, a coloured halo and a streak, drawn over the boss
@@ -1101,7 +1131,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    // clone-heads: a Void Clone is a shaded horned head that stays upright and faces the player (it was a flat pale hexagon)
    if(p[11]==='clone'){const h=pooled('voidhead',voidHead);h.position.set(x,y,z);h.scale.setScalar(sc||1);h.rotation.set(0,.3*Math.sin(S.t*1.7+x),.08*Math.sin(S.t*2.3+x));h.visible=true;continue}
    const m=pooled('p_'+k+col,()=>new THREE.Mesh(projGeo[k]||projGeo.orb,new THREE.MeshBasicMaterial({color:hdr(col,k==='bolt'?4:3),toneMapped:false})));
-   m.position.set(x,y,z);m.scale.setScalar(sc||1);m.visible=true;
+   m.position.set(x,y,z);m.scale.setScalar((sc||1)*young);m.visible=true;if(!m.material.userData.pl){m.material.userData.pl=1;m.material.transparent=true}m.material.opacity=young<1?.25:1;   // one rule for every shot: pale until it can hurt
    if(k==='wave')m.rotation.set(0,0,vx>0?-Math.PI/2:Math.PI/2);else m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize())}
   for(const z of S.z){const [k,x,w,t,dur,col]=z;
    if(k==='wall'){const m=pooled('wall'+col,()=>new THREE.Mesh(new THREE.BoxGeometry(1,4,2.4),new THREE.MeshBasicMaterial({color:hdr(col,1.6),transparent:true,opacity:.14,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending})));
@@ -1178,7 +1208,8 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
  // blood, shower and death effects do not land in one frame. A queue longer than 6 is drained at once so a crowded fight never lags behind.
  const goreQ=[];let goreFr=0;function goreEv(ev){if(ev[0]==='tx')goreQ.push([goreFr,ev]);else gore.play(ev)}
  function goreDrain(){goreFr++;let n=goreQ.length>6?goreQ.length:1;while(n-->0&&goreQ.length&&goreQ[0][0]<goreFr)gore.play(goreQ.shift()[1])}   // an event is taken the frame AFTER it arrived
- function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}if(ev[0]==='mh'){mobs.event(ev);return}if(ev[0]==='k')contact=Math.max(contact,contactWeight(ev[1],ev[2]));goreEv(ev);cin.event(ev);bossAnim.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
+ let holdOn=false;
+ function play(ev){if(holdOn&&(ev[0]==='b'||ev[0]==='z'||ev[0]==='f'))return;if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}if(ev[0]==='mh'){mobs.event(ev);return}if(ev[0]==='k')contact=Math.max(contact,contactWeight(ev[1],ev[2]));goreEv(ev);cin.event(ev);bossAnim.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
   if(k==='saw'){const [id,st,x,y]=a,h=lastS&&lastS.h.find(o=>o.id===id),now=performance.now();
    if(now-sawSparkT>70){sawSparkT=now;fx.spawn('spark',x,y,-.4,{tint:h?ROSTER[h.ch].col:'#ffd27a'})}
    if(mineNow.includes(id)){lensMist(x,y,-.6,.3+.18*st,.18+.12*st);const p=[0,.05,.1,.22,.4][st]||0;if(Math.random()<p)lensAt(x,y+3,-.6,.55+.15*st,.3+.12*st,st>=4?2:1,{grace:false,avoid:true})}   // aimed above the cut: the spray flies up at the lens
@@ -1191,7 +1222,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
-  else if(k==='tx'){if(MOVE_NAMES.has(a[0]))finisher(a);if(shownTx(a)){if(MOVE_NAMES.has(a[0]))moveCall(a[0],a[4]);else floatText(a[0],a[1],a[2],a[3],a[4],a[5])}}
+  else if(k==='tx'){if(MOVE_NAMES.has(a[0]))finisher(a);if(/ joined the fight$/.test(a[0])&&(document.body.classList.contains('cin-intro')||document.body.classList.contains('cin-fly'))){}else if(shownTx(a)){if(MOVE_NAMES.has(a[0]))moveCall(a[0],a[4]);else floatText(a[0],a[1],a[2],a[3],a[4],a[5])}}
   else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */{/* critical-word-on-boss-chest: smaller, at body height, on the side away from the boss (the boss stands at x 0) */const hx=h?h.x:a[1],e=floatText('CRITICAL!',hx,h?(h.y||0)+1.2:a[2],0,'#ff3d6e',coarse?15:19,'crit');if(e){e._side=hx>0?1:-1;e._hid=a[0]}}flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
   else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;if(a[2]==='tell'||a[2]==='stage'||mine(a[3]))warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;const h=lastS&&lastS.h.find(o=>o.id===a[1]);sfx.play(n,{who:h&&ROSTER[h.ch].n,boss:lastS&&lastS.b&&lastS.b.id})}}
@@ -1212,7 +1243,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
  function loadCrew(ids){return Promise.all(ids.map(ch=>showcaseHero(ch))).then(list=>{crew=list.map((h,k)=>{const holder=new THREE.Group();holder.add(h.group);holder.visible=false;scene.add(holder);return {ch:ids[k],h,holder}});
   return prewarm(crew.map(m=>m.holder),false)})}
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
- const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew,mine:id=>!mineNow.length||mineNow.includes(id)});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
+ const cin=createCinema({camera,CAM,reduce,coarse,headW,bossSpan,atm,loadBoss,loadCrew,mine:id=>!mineNow.length||mineNow.includes(id)});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
  // UC-SBF24 1: while the boss dies (snapshot b.state 'dying', never in team versus) gore runs at FULL: the boost goes on for the whole sequence and off when the fight leaves 'play'
  // (results). It rides the snapshot, so every client of a room does it. At Options 0 the boost is inert (goremeter.getGore keeps 0): nothing to splat, no sound.
@@ -1250,7 +1281,9 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
   drawTells(S,myIds);
   const br=Math.sin(clock*1.3);
+  {const want=b.state==='intro'&&!S.vs,m0=boss.mats&&boss.mats[0];if(m0&&want!==!!m0.clippingPlanes){for(const m of boss.mats){m.clippingPlanes=want?[bossClipPlane]:null;m.needsUpdate=true}}}   // the intro: the boss rises out of the floor, whatever is below the deck is cut off (it hung upside down under the floor edge)
   bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*wdt*6;q.t.offset.y+=q.sp*wdt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=wdt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);boss.pivot.position.x=0;boss.pivot.position.z=0;
+  {const held=!S.vs&&S.h.some(x=>x.held);if(held!==holdOn){holdOn=held;if(held)gore.hold()}}   // colossus hold: the boss stays solid; for the length of the hold no new bursts/decals/shards, the old ones are cleared, the held hero is drawn on top
   if(b.id&&!S.vs){bossAnim.update(b,bossDef(b.id),S.h,dt);const h0=headW();bossAnim.applyRoot(boss.pivot);bossShift.copy(headW()).sub(h0)}else bossShift.set(0,0,0)   // UC-SBF29 (bossanim.js): offsets on top of the sim's rise / lean / yaw
   if(S.ph==='end'&&S.win){boss.pivot.position.set(innerWidth>innerHeight?-15:0,REST-2,0);boss.pivot.rotation.set(.3,.3,.14)}   // br-victory-next: the beaten boss, slumped, stays in the picture behind the victory card
   if(b.id&&curId===b.id&&!S.vs)bossDmg.frame(b,boss.mats,dt);   // UC-SBF30 1: the damage levels, drawn at every gore level

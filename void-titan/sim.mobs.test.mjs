@@ -19,7 +19,7 @@ const swing=(S,h,k)=>{tap(S,h,k);let i=0;while(h.act&&i++<90)idle(S,h);idle(S,h,
  at();swing(S,h,'m');ok(m.guard===1,'a medium takes 2 guard (left '+m.guard+')');at();swing(S,h,'a');ok(m.guard<=0&&m.stun>0,'a light breaks the last point: stunned');
  const hp=m.hp;at();swing(S,h,'a');ok(m.hp<hp,'a stunned shield-bearer takes damage');ok(!guardedFor(S,h),'a stunned shield-bearer guards nothing')}
 // a grunt telegraphs: it hits a hero standing on the walkway, misses one in the air
-{const {S,h}=quiet();h.inv=0;const g=plant(S,'grunt',.8);g.cd=0;idle(S,h,2);ok(g.wind>0,'the grunt winds up first');const hp=h.hp;idle(S,h,Math.ceil(.4/WORLD_SPEED/DT));ok(h.hp<hp,'the wind-up hits a grounded hero')}   // UC-SBF26: the wind-up is world time: .4 WORLD s (was 40 steps = .4 world s at world speed .6)
+{const {S,h}=quiet();h.inv=0;const g=plant(S,'grunt',.8);g.cd=0;idle(S,h,2);ok(g.wind>0,'the grunt winds up first');const hp=h.hp;idle(S,h,Math.ceil(.6/WORLD_SPEED/DT));ok(h.hp<hp,"the wind-up hits a grounded hero")}   // UC-SBF26: the wind-up is world time: .55 WORLD s (fair-warning: at least .45 s visible) (was 40 steps = .4 world s at world speed .6)
 {const {S,h}=quiet();h.inv=0;const g=plant(S,'grunt',.8);g.cd=0;idle(S,h,2);tap(S,h,'u');const hp=h.hp;idle(S,h,30);ok(h.hp===hp,'jumping the wind-up dodges it')}
 // ranged basics clear the walkway first
 {const {S,h}=quiet('Hawk');const g=plant(S,'grunt',4);const hp=S.boss.hp,mhp=g.hp;swing(S,h,'a');ok(g.hp<mhp&&S.boss.hp===hp,'a ranged basic hits the nearby minion, not the boss')}

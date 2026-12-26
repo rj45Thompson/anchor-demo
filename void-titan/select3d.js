@@ -323,7 +323,7 @@ export function createSelect3d({ view, sfx, usable }) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const g of pads) {
       if (!g) continue;
-      const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), p = padPrev[g.index] || (padPrev[g.index] = {});
+      const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), p = padPrev[g.index] || (padPrev[g.index] = {a: true, b: true});   // review 32: a pad seen for the first time counts as holding A and B
       const dir = (g.axes[0] > 0.55 || B(15)) ? 1 : (g.axes[0] < -0.55 || B(14)) ? -1 : 0;
       if (dir && (dir !== p.dir || padT <= 0)) { step(dir); padT = 0.28; }
       if (!dir) padT = Math.min(padT, 0);
@@ -414,7 +414,7 @@ export function createSelect3d({ view, sfx, usable }) {
   function setMode(m) {
     if (m === mode) return;
     if (mode && !m) { V.setHook(null); cam.clearViewOffset(); V.bossRoot.position.x = 0; ring.visible = false; spot.intensity = 0; cone.visible = false; dispatchEvent(new Event('resize')); }
-    if (!mode && m) { V.setHook(frame); entered = 0; px.init = false; t = t || 0; }
+    if (!mode && m) { V.setHook(frame); entered = 0; px.init = false; t = t || 0; for (const k of Object.keys(padPrev)) padPrev[k] = {a: true, b: true}; }   // review 32: the A that opened the ring is still down: it must be let go before it picks
     mode = m;
     ring.visible = m === 'hero'; spot.intensity = m === 'hero' ? SPOT_I : 0; cone.visible = m === 'hero';
     if (m === 'boss') { bState = 'out'; shown = null; bx = 0; }

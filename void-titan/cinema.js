@@ -23,13 +23,13 @@ const SEEN_BOSS='sbf-intro-seen',SEEN_TITLE='sbf-title-seen';
 const B_VOID=3.4,B_MONT=9.4,B_CREW=14.0,FLIGHT=18.6,MONT=['champion','knight','seraph','sovereign','vharaxis'],MSEG=(B_MONT-B_VOID)/MONT.length;
 const CAPS=[[.4,3.2],[3.7,6.4],[6.6,9.3],[10.2,13.8],[14.6,18.4]];   // when each titleIntro line shows, seconds
 const CREW=[0,1,2,4],CREW_X=[-4.5,-1.5,1.5,4.5],CREW_Z=.4;           // Storm, Blade, Frost, Aegis: open from the start
-const CAP_AT=.9,CAP_LEN=2.0,CARD_AT=.95,CARD_LEN=3.2;  // a boss intro: the name card, then each of three lines about 2 s
+const CAP_AT=.9,CAP_LEN=2.0,CARD_AT=.95,CARD_LEN=3.2,HEAD_UP=7,NAME_LEN=1.8,INTRO_TILT=9,INTRO_AIM=25;  // a boss intro: the name card, then each of three lines about 2 s
 // the card waits for the projector disc (projector.js) to finish its 1.0 s descent through the top of the frame, and leaves before it rises at 3.3 s
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const store=(k,v)=>{const f=save.data.story.flags;if(v===undefined)return k in f?f[k]:null;f[k]=String(v);save.save('seen '+k)};   // the "seen" marks live in the save (save.js)
 
 export function createCinema(c){
- const {camera,CAM,reduce,coarse,headW,atm,loadBoss,mine}=c;
+ const {camera,CAM,reduce,coarse,headW,bossSpan,atm,loadBoss,mine}=c;
  const P=new THREE.Vector3(),L=new THREE.Vector3(),P0=new THREE.Vector3(),L0=new THREE.Vector3(),T=new THREE.Vector3(),Q=new THREE.Vector3(),W=new THREE.Vector3();
  let hold=0,lastHold=-9,clock=0,punch=0,push=null,minor=null,lastS=null,ts=1,wasIntro=false,swell=0,story=null,baseZoom=1;
  fetch('story.json').then(r=>{if(!r.ok)throw new Error('story.json '+r.status);return r.json()}).then(j=>{story=j}).catch(e=>console.error('cinema: no story lines for the boss intros',e));
@@ -56,10 +56,12 @@ export function createCinema(c){
  // because chips can add a row; while it shows, move banners (#warn) drop below it so the three never sit on each other
  function placeCard(on){const bar=document.getElementById('bossbar'),r=on&&bar?bar.getBoundingClientRect():null;
   if(!r||!r.height){el.card.style.top='';document.body.classList.remove('cin-card');return}
-  el.card.style.top=Math.round(r.bottom+6)+'px';document.body.style.setProperty('--cinWarnTop',Math.round(el.card.getBoundingClientRect().bottom+8)+'px');document.body.classList.add('cin-card')}
- function tickIntro(dt){if(!intro)return;intro.t+=dt;const t=intro.t,n=intro.lines.length;
+  let top=r.bottom+6;if(innerWidth/innerHeight<.9){const pr=document.getElementById('party');const q=pr&&pr.getBoundingClientRect();if(q&&q.height)top=Math.max(top,q.bottom+8);const ch=document.getElementById('coinhud'),cq=ch&&!ch.hidden&&ch.getBoundingClientRect();if(cq&&cq.height)top=Math.max(top,cq.bottom+6)}   // upright: the lane also starts under the hero plate and the coins, which hang lower than the boss bar
+  el.card.style.top=Math.round(top)+'px';document.body.style.setProperty('--cinWarnTop',Math.round(el.card.getBoundingClientRect().bottom+8)+'px');document.body.classList.add('cin-card')}
+ function tickIntro(dt,b){if(!intro)return;intro.t+=dt;const t=intro.t,n=intro.lines.length;
   if(!intro.canSkip&&t>1.5){intro.canSkip=true;el.hint.textContent='TAP OR PRESS ANY KEY TO SKIP'}   // first sight: the story plays, but a skip is offered after 1.5 s (G-bossripper-1)
-  const nameOn=t>=CARD_AT&&t<CARD_LEN;root.classList.toggle('showName',nameOn);placeCard(nameOn);
+  if(intro.nameT==null&&t>=CARD_AT&&(!b||b.rise+(b.hy||(b.h||30)*.41)>=HEAD_UP))intro.nameT=t;   // the name stands when the boss's head is up in the picture (it used to show at 0.95 s, with the boss still under the floor)
+  const nameOn=intro.nameT!=null&&t<intro.nameT+NAME_LEN;root.classList.toggle('showName',nameOn);placeCard(nameOn);
   const i=Math.floor((t-CAP_AT)/CAP_LEN),inCap=t>=CAP_AT&&i<n;
   if(inCap){const line=intro.lines[i];if(el.cap.textContent!==line)el.cap.textContent=line;const u=(t-CAP_AT)-i*CAP_LEN;root.classList.toggle('showCap',u<CAP_LEN-.25)}else root.classList.remove('showCap');
   if(t>CAP_AT+n*CAP_LEN)endIntro()}
@@ -99,23 +101,26 @@ export function createCinema(c){
   dynFrame(S,rdt,o);   // UC-SBF27: or the dynamic frame replaces it; every cinematic below blends from this base (step 4)
   // boss intro: starts when the sim's intro state starts (local or online), follows its timer
   const isIntro=S.ph==='play'&&b.state==='intro';if(isIntro&&!wasIntro){if(intro)endIntro();startIntro(b.id)}if(!isIntro&&wasIntro&&intro&&intro.t<1)endIntro();wasIntro=isIntro;
-  tickIntro(rdt);
+  tickIntro(rdt,b);
   const introT=intro?intro.t:0;swell=intro?clamp(sstep(0,1.2,introT)*(1-sstep(3.2,6.8,introT))):swell*Math.pow(.2,rdt);
   const head=headW();const hv=W.copy(head).project(camera);const headSeen=Math.abs(hv.x)<1&&hv.y<1&&hv.y>-1;const headP=headSeen?head.clone():null;
   pts.length=0;for(const h of S.h)if(!h.down)pts.push(new THREE.Vector3(h.x,h.y+1.7,0),new THREE.Vector3(h.x,0,0));
   P.copy(P0);L.copy(L0);
   // 1 the boss-intro dolly: from low and far, looking up at the rising boss, to the fight camera
-  if(isIntro&&!(intro&&intro.skipped)){const e=sstep(0,1,b.st/3.2),e2=e*e*(3-2*e);Q.set(mx,2.0,31);T.set(0,Math.max(9,head.y*.55),-22);P.lerpVectors(Q,P,e2);L.lerpVectors(T,L,e2)}
+  if(isIntro&&!(intro&&intro.skipped)){const e=sstep(0,1,b.st/3.2),e2=e*e*(3-2*e);Q.set(mx,2.0,31);T.set(0,Math.max(9,head.y*.55),-22);P.lerpVectors(Q,P,e2);L.lerpVectors(T,L,e2);
+   if(camera.aspect>=1&&innerHeight<=SHORT_H){   // sideways: tilt until the deck's front edge stands at 93 % of the height (no black band under the deck, whatever the boss), eased away as the fight camera takes over
+    const dz=P.z-3.5,dy=P.y-0,hl=Math.hypot(L.x-P.x,L.z-P.z)||1,phi=Math.atan2(-dy,dz),th=phi+Math.atan(.86*Math.tan(camera.fov*Math.PI/360)),need=P.y+Math.tan(th)*hl,w=1-sstep(.8,1,e);L.y+=(need-L.y)*w}}
   // 2 a super: push in on the hero who cast it (the other heroes keep the frame honest, see the loop below)
   let kPush=0;
   if(push){push.t+=rdt;const t=push.t;kPush=(sstep(0,.25,t)*(1-sstep(.8,1.7,t)));const h=S.h.find(x=>x.id===push.id);
    if(!h||t>1.7)push=null;else{const hx=h.x;Q.set(hx*.78+mx*.2,4.1,9.2);T.set(hx*.5,3.6,-7);P.lerp(Q,.6*kPush);L.lerp(T,.6*kPush)}}
   else if(minor){minor.t+=rdt;const t=minor.t,km=sstep(0,.2,t)*(1-sstep(.5,1.2,t));if(t>1.2)minor=null;else{Q.set(mx*.7,5.0,12.4);P.lerp(Q,.4*km);L.y+=.3*km}}
   // UC-SBF28 2/3: the crit beat's cut and a special's framed angle, blended on the dynamic frame like the push above; a dutch tilt rolls the up vector
+  if(camera.aspect<.9){beat=null;ang=null}   // upright: no angled crit shots or dutch tilts, the picture stays steady
   roll=0;if(S.ph==='play'&&b.state!=='intro'&&b.state!=='dying'){for(const A of [beat,ang])if(A){A.t+=rdt;const w=A.w(A.t);if(A.t>A.len){if(A===beat)beat=null;else ang=null;continue}
     const h=S.h.find(x=>x.id===A.id);if(!h)continue;angleShot(A.kind,h,S,head);P.lerp(Q,w*A.k);L.lerp(T,w*A.k);roll+=A.roll*w}}else{beat=null;ang=null}
   // UC-SBF28 3: a gentle push-in while the boss winds up (its telegraph shows): the camera leans in a little, and eases back after
-  windup+=(((b.tele!=null||(b.eye||0)>.5)&&S.ph==='play'&&!S.vs&&dynOn()?1:0)-windup)*(1-Math.exp(-2*rdt));if(windup>.002){Q.copy(L).sub(P).normalize();P.addScaledVector(Q,windup*.9);L.y+=windup*.15}
+  windup+=(((b.tele!=null||(b.eye||0)>.5)&&S.ph==='play'&&!S.vs&&dynOn()?1:0)-windup)*(1-Math.exp(-2*rdt));if(windup>.002){Q.copy(L).sub(P).normalize();P.addScaledVector(Q,windup*(camera.aspect<.9?.2:.9));L.y+=windup*.15}
   // 3 the kill cam: while the boss dies, a slow orbit round the middle of the fight
   if(S.ph==='play'&&b.state==='dying'&&!reduce){const u=clamp(b.st/4.2),w=sstep(0,.5,b.st)*(1-sstep(3.7,4.2,b.st));const ang=(b.id.length%2?-1:1)*(.15+.8*u*u*(3-2*u)*.9);
    T.set(0,6+Math.max(0,head.y-6)*.35,-11);Q.set(T.x+Math.sin(ang)*25,3.2+u*3.6,T.z+Math.cos(ang)*26);P.lerp(Q,.85*w);L.lerp(T,w)}
@@ -123,7 +128,7 @@ export function createCinema(c){
   punch*=Math.pow(.03,rdt);if(punch<.003)punch=0;P.z-=punch*1.1;P.y-=punch*.12;
   // 4b RJ 12-18 "we are not a 2D game": the camera slowly swings round the fight on a wide arc, higher and lower, so the arena and the boss read as a 3D room.
   // Only while the plain dynamic camera is in charge (not in the boss intro, a beat or angle, the kill cam, Fixed or reduced motion); inFrame below still eases it back if a hero would leave the screen.
-  {const on=S.ph==='play'&&!isIntro&&b.state!=='dying'&&!push&&!beat&&!ang&&!minor&&dynOn()&&!S.vs;orbit+=((on?1:0)-orbit)*(1-Math.exp(-1.4*rdt));
+  {const on=S.ph==='play'&&!isIntro&&b.state!=='dying'&&!push&&!beat&&!ang&&!minor&&dynOn()&&!S.vs&&camera.aspect>=.9;orbit+=((on?1:0)-orbit)*(1-Math.exp(-1.4*rdt));
    if(orbit>.002){const sw=Math.sin(clock*.19),sw2=Math.sin(clock*.071+1.3);P.x+=sw*9*orbit;P.z-=(1-Math.cos(clock*.19))*1.8*orbit;P.y+=(1.6+sw2*1.8)*orbit;L.x+=sw*-1.2*orbit}}
   // 5 the handheld drift (not with reduced motion)
   if(!reduce){const a=.06;P.x+=(Math.sin(clock*.71)+Math.sin(clock*1.9)*.4)*a;P.y+=(Math.sin(clock*.93+1)+Math.sin(clock*2.3)*.3)*a*.7;L.x+=Math.sin(clock*.53+2)*.05;L.y+=Math.sin(clock*.67)*.04}
@@ -156,31 +161,46 @@ export function createCinema(c){
   else if(kind==='shoulder'){Q.set(hx+side*1.8,hy+2.9,5.2);if(V)T.set(foeX,1.6,-2);else T.set(head.x*.3+hx*.2,Math.max(4,head.y*.6),head.z*.5)}
   else{Q.set(hx*.7+P0.x*.3,P0.y-.6,P0.z*.8);T.set(hx*.6+L0.x*.4,L0.y+.4,L0.z)}}   // dutch: a slight push toward the hitter; the roll does the rest
  /* ---------------- UC-SBF27: the dynamic frame (camera.js does the maths) ---------------- */
- const rig=createFrameRig(),FP=[],SLOPE=(CAM.ly-CAM.y)/(CAM.z-CAM.lz);let leadX=0,dyn=null,headY=null;
+ const rigCfg={...CAMCFG},rig=createFrameRig(rigCfg),FP=[],SLOPE=(CAM.ly-CAM.y)/(CAM.z-CAM.lz);let leadX=0,dyn=null,headY=null,dynThrown=false;
  const camMode=()=>save.data.settings&&save.data.settings.camera==='fixed'?'fixed':'dynamic';
  const fp=(x,y,z,w,more)=>{FP.push(more?{x,y,z,w,...more}:{x,y,z,w})};
+ // upright: the share of the screen's height the thumb controls cover, from the bottom edge; the floor (and every warning on it) stays above that band
+ let bandN=0,bandV=.2;const bandShare=()=>{if(--bandN<=0){bandN=20;let top=innerHeight;for(const e of document.querySelectorAll('.ctl'))if(e.offsetParent){const r=e.getBoundingClientRect();if(r.height)top=Math.min(top,r.top)}bandV=Math.max(.12,Math.min(.4,(innerHeight-top)/innerHeight+.03))}return bandV};
  function dynFrame(S,rdt,o){
   if(camMode()==='fixed'||S.ph==='select'||!S.h){rig.drop();dyn=null;return}
   const V=S.vs,b=S.b;FP.length=0;
   // UC-SBF27 1 / 3: every live fighter (feet and head); in versus the gone and the rung-out leave the frame
   const out=V?new Set(V.h.filter(v=>v[7]||v[9]).map(v=>v[0])):null;let vx=0,n=0;
-  for(const h of S.h){if(V?out.has(h.id):h.down)continue;const y=h.y||0;fp(h.x,y-.1,0,.5);fp(h.x,y+1.9,0,.5);vx+=h.vx||0;n++}
+  const hw0=!V&&b&&b.gp&&camera.aspect<.9?1.1:.5;   // a held hero's body is wider on screen (he is zoomed in): keep a whole body width inside the margins
+  let thrown=false;for(const h of S.h){if(V?out.has(h.id):h.down)continue;const y=h.y||0;fp(h.x,y-.1,0,hw0);fp(h.x,y+1.9,0,hw0);vx+=h.vx||0;n++;
+   if(!V&&Math.abs(h.vx||0)>9&&y>.2){thrown=true;const tx=h.x+h.vx*.35,ty=y+Math.max(0,Math.min(h.vy||0,9))*.2;fp(tx,ty-.1,0,.3);fp(tx,ty+1.9,0,.3)}}   // a hero thrown by the boss: the frame also holds where he is about to be, and may zoom out for that half second
+   dynThrown=thrown;
   // UC-SBF27 1: the boss's readable body (its head: the eyes and lasers) is held but does not pull the centre; its live attack area pulls a little
   if(!V&&b){const H=headW();headY=headY==null||!rig.live?H.y:headY+(H.y-headY)*(1-Math.exp(-rdt));const bb=innerHeight<=SHORT_H?document.getElementById('bossbar'):null;fp(H.x,headY+1.5,H.z,0,{s:headShareFor(bb?bb.getBoundingClientRect().bottom:0,innerHeight),soft:1});   // fight-head-under-bar   // the head's breathing is eased out, so the frame does not breathe with it
-   const area=(x,w)=>{const r=Math.min(w/2,3);fp(x,0,0,.4);if(r>0){fp(x-r,0,0,0);fp(x+r,0,0,0)}};
+   // an upright screen: the whole boss, left to right and up to its crown, must be in the picture (a wide or tall boss cut off at the edge was the weakest thing about upright)
+   if(camera.aspect<.9){const sp=bossSpan();if(sp){const m=(sp.x0+sp.x1)/2,hw=Math.min((sp.x1-sp.x0)*.36,7);   // the body, not every tip of staff and cape: three quarters of the width must show, so the zoom does not shrink the hero to a thumb
+   const heldB={s:.97,soft:1};   // while he holds a hero (colossus) the whole body counts: the camera backs off until his hand and the hero are both whole
+   fp(m-hw,sp.top*.5,sp.z,0,heldB);fp(m+hw,sp.top*.5,sp.z,0,heldB);fp(m,sp.top,sp.z,0,heldB);fp(m,sp.top*.45,sp.z,.5,{s:.97,soft:1})}}   // the last point pulls the centre up toward the boss, which sets the heroes lower in the picture
+   const AS=camera.aspect<.9||(coarse&&camera.aspect>=1&&innerHeight<=SHORT_H&&n<=1&&(b.h||0)>=38)?{soft:1}:null;   // (the Mega Boss on a phone on its side: its attack areas are held when they fit, they never push the hero below 90 px)
+     // upright: a boss attack area is held when it fits, but never costs a hero the frame
+   const area=(x,w)=>{const r=Math.min(w/2,3);fp(x,0,0,.4,AS);if(r>0){fp(x-r,0,0,0,AS);fp(x+r,0,0,0,AS)}};
    if(b.tele!=null)area(b.tele,1);if(b.beam)area(b.beam[1],(b.beam[2]||.5)*2);if((b.nova||0)>.05)area((b.side||1)*(ARENA+1)/2,ARENA+1);
    for(const z of S.z||[])if(z[6]==='boss')area(z[1],z[2]||1);
    for(const p of S.p||[])if(p[10]==='boss')area(p[1],1.5)}
   const tV=Math.tan(camera.fov*Math.PI/360),tX=tV*camera.aspect,pad=o.sidePad??5.2;
   // UC-SBF27 5: on a touch screen the side controls take the screen edges, so the side margin grows with the side padding
-  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):CAMCFG.margin,mB=coarse?(innerHeight<=SHORT_H?.24:.16):CAMCFG.margin;   // on a short phone the skill buttons sit over the lower fifth: the feet stay above them   // portrait: the controls are under the fight, not at the frame's sides
-  const bounds=V?{x0:-V.bx,x1:V.bx,y0:V.bb,y1:V.bt}:{x0:-(ARENA+pad+3),x1:ARENA+pad+3,y0:-1.6,y1:Infinity};   // UC-SBF27 3: the blast zones; a boss fight: the walkway's span, never below the deck
+  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):camera.aspect<.9?.2:CAMCFG.margin,mB=coarse?(innerHeight<=SHORT_H?.24:camera.aspect<.9?bandShare():.16):CAMCFG.margin;   // on a short phone the skill buttons sit over the lower fifth: the feet stay above them   // portrait: the controls are under the fight, not at the frame's sides
+  const bounds=V?{x0:-V.bx,x1:V.bx,y0:V.bb,y1:V.bt}:{x0:-(ARENA+pad+3),x1:ARENA+pad+3,y0:-Infinity,y1:Infinity};   // no floor on the frame: with a tall boss (colossus) the fit needs a far zoom and the old floor at y -1.6 lifted the whole frame until the heroes' feet sat on the bottom edge, behind the buttons   // UC-SBF27 3: the blast zones; a boss fight: the walkway's span, never below the deck
   // UC-SBF27 1a: one fighter zooms in less
-  const dMin=CAM.z*(n<=1?CAMCFG.dSoloFrac:CAMCFG.dMinFrac),dMax=(V?CAMCFG.dFarVs:Math.min(CAMCFG.dFar,CAM.z*CAMCFG.dMaxFrac))*(camera.aspect<1?Math.min(2,1/Math.sqrt(camera.aspect)):1);   // versus has no boss behind the plane to lose in the fog
+  const dMin0=CAM.z*(n<=1?CAMCFG.dSoloFrac:CAMCFG.dMinFrac),dMin=(coarse&&camera.aspect>=.9&&n>=2)?Math.max(dMin0,innerHeight/(75*tV)):dMin0,   // two on one phone, sideways: the frame never closes in past a 75 px hero, so both stay between the two pads
+  dMax=(V?CAMCFG.dFarVs:Math.min(CAMCFG.dFar,CAM.z*CAMCFG.dMaxFrac))*(camera.aspect<1?Math.min(2,Math.pow(1/camera.aspect,.8)):1);   // versus has no boss behind the plane to lose in the fog
   // the lead: a low-passed share of the group's velocity (a flip of the stick does not jerk the frame)
+  // upright: a hero stays in the middle 70 % of the width, even when the spring lags (the hard edge pushes at the same line), and a lone hero stays readable: at least 110 px tall at 390 wide (100 at 360)
+  rigCfg.marginHard=camera.aspect<.9?.21:CAMCFG.marginHard;rigCfg.wPan=camera.aspect<.9?9:CAMCFG.wPan;rigCfg.panMax=camera.aspect<.9?24:CAMCFG.panMax;let dMaxU=dMax;if(camera.aspect<.9){const px=n<=1?Math.max(100,Math.min(110,100+(innerWidth-360)/3)):80;dMaxU=dynThrown?dMax:Math.min(dMax,innerHeight/((b&&b.gp?.2*innerHeight:px)*tV))}else if(b&&b.gp){dMaxU=Math.min(dMax,innerHeight/(.2*innerHeight*tV))}
+  if(coarse&&camera.aspect>=1&&innerHeight<=SHORT_H&&n<=1&&b&&(b.h||0)>=38)dMaxU=Math.min(dMaxU,innerHeight/(140*tV));   // the Mega Boss on a phone on its side: the one hero stays at least 90 px high (he was 50; cap 140: the picture settles 15-40 % short of the cap), the boss may be cut off at the top   // sideways too: a held hero is at least a fifth of the picture high (78 px on a phone on its side)   // a held hero is at least a fifth of the picture high; the boss may be cut off
   const mv=n?vx/n:0,want=Math.abs(mv)<CAMCFG.leadDead?0:Math.max(-CAMCFG.leadMax,Math.min(CAMCFG.leadMax,(mv-Math.sign(mv)*CAMCFG.leadDead)*CAMCFG.lead));leadX+=(want-leadX)*(1-Math.exp(-CAMCFG.leadRate*rdt));   // a melee's back-and-forth (under leadDead) does not swing the frame
   if(!rig.live)rig.reset({cx:o.mx,cy:CAM.y+SLOPE*CAM.z,d:CAM.z});   // the first frame starts from the fixed camera and glides
-  dyn=rig.step(FP,{tX,tV,mX,mT:CAMCFG.marginTop,mB,dMin,dMax,bounds,lead:[leadX,0],cx0:o.mx,cy0:CAM.y},rdt);
+  dyn=rig.step(FP,{tX,tV,mX,mT:CAMCFG.marginTop,mB,dMin,dMax:dMaxU,bounds,lead:[leadX,0],cx0:o.mx,cy0:CAM.y},rdt);
   P0.set(dyn.cx,dyn.cy-SLOPE*dyn.d,dyn.d);L0.set(dyn.cx,P0.y+SLOPE*(dyn.d-CAM.lz),CAM.lz)}
  const state={fit:1,get cam(){return dyn},get camMode(){return camMode()},get beat(){return beat},get angle(){return ang},get roll(){return roll},get windup(){return windup},get crits(){return nCrit},get hold(){return hold},get intro(){return intro},get swell(){return swell},get punch(){return punch},get slow(){return ts},get push(){return push},get flight(){return fl}};
 

@@ -16,7 +16,7 @@ export function settleChallenges(store, boss, res) {
     const k = boss + ':' + c.id;
     if (!rec.done[k] && c.holds(res)) { rec.done[k] = 1; won.push({id: c.id, name: c.name, gold: c.gold}); }
   }
-  if (won.length) store.setItem(KEY, JSON.stringify(rec));
+  if (won.length) { try { store.setItem(KEY, JSON.stringify(rec)); } catch (_) {} }   // review 70: a full or blocked store must not stop the result card; the gold is still paid, the slip is simply not remembered
   return won;
 }
 // the board's rows: each challenge with how many of the bosses it has been done on

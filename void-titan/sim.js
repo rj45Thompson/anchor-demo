@@ -155,12 +155,12 @@ export const ROSTER = [
    (used from phase 2), laser = laser colour.                                                        */
 const ALL=['sweep','volley','shock','starfall','brood'];
 export const BOSSES=[
- {id:'champion',n:'Cosmic Champion',wake:'THE CHAMPION AWAKENS',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock','maceslam','rally','brood'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Star Slam and a Rally of homing stars.'},
- {id:'knight',n:'Celestial Knight',wake:'THE KNIGHT AWAKENS',stars:2,h:33,hp:.7,spd:.95,atk:[...ALL,'lance','shieldwall'],sups:[],laser:'#60a5fa',tip:'Lance Charge (jump the low one) and a Shield Wall that bounces shots back.'},
- {id:'seraph',n:'Gilded Seraph',wake:'THE SERAPH AWAKENS',stars:3,h:34,hp:.8,spd:1,atk:['sweep','volley','starfall','halo','feathers','grab'],sups:['nova'],laser:'#fef08a',tip:'Halo Rings, Judgement Feathers, the Nova Cannon, and a Grab.'},
- {id:'sovereign',n:'Void Sovereign',wake:'THE SOVEREIGN AWAKENS',stars:3,h:36,hp:.9,spd:1.05,atk:[...ALL,'gravwell','clones','grab'],sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Gravity Well, Void Clones, the Black Hole, and a Grab.'},
- {id:'vharaxis',n:'Vharaxis the World Eater',wake:'VHARAXIS AWAKENS',stars:4,h:38,hp:1,spd:1.12,atk:[...ALL,'devour','meteors','grab'],sups:['nova','blackhole'],laser:'#ff4d2e',glow:1.6,tip:'Fast. Devours you to heal, calls Meteor Swarms, grabs, both super moves.'},
- {id:'colossus',n:'Void Colossus',wake:'THE COLOSSUS AWAKENS',stars:5,h:40,hp:1.5,spd:1.2,atk:[...ALL,'collapse','horizon','grab'],sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Collapse, Event Horizon and a Grab. Beat the other five to face it.'}];
+ {id:'champion',n:'Cosmic Champion',wake:'THE CHAMPION AWAKENS',stars:1,h:30,hp:1.1,spd:.85,atk:['sweep','volley','shock','maceslam','rally','brood'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Star Slam and a Rally of homing stars.'},
+ {id:'knight',n:'Celestial Knight',wake:'THE KNIGHT AWAKENS',stars:2,h:33,hp:1.82,pause:.5,spd:.95,atk:[...ALL,'lance','shieldwall'],sups:[],laser:'#60a5fa',tip:'Lance Charge (jump the low one) and a Shield Wall that bounces shots back.'},
+ {id:'seraph',n:'Gilded Seraph',wake:'THE SERAPH AWAKENS',stars:3,h:34,hp:1.44,dmg:1,dmgBare:2,spd:1,atk:['sweep','volley','starfall','halo','feathers','grab'],sups:['nova'],laser:'#fef08a',tip:'Halo Rings, Judgement Feathers, the Nova Cannon, and a Grab.'},
+ {id:'sovereign',n:'Void Sovereign',wake:'THE SOVEREIGN AWAKENS',stars:3,h:36,hp:2.7,dmg:1,spd:1.05,atk:[...ALL,'gravwell','clones','grab'],sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Gravity Well, Void Clones, the Black Hole, and a Grab.'},
+ {id:'vharaxis',n:'Vharaxis the World Eater',wake:'VHARAXIS AWAKENS',stars:4,h:38,hp:2.3,pause:.25,dmg:1,spd:1.12,atk:[...ALL,'devour','meteors','grab'],sups:['nova','blackhole'],laser:'#ff4d2e',glow:1.6,tip:'Fast. Devours you to heal, calls Meteor Swarms, grabs, both super moves.'},
+ {id:'colossus',n:'Void Colossus',wake:'THE COLOSSUS AWAKENS',stars:5,h:40,hp:4.65,pause:.1,dmg:1,big:.3,bigBare:.25,spd:1.2,atk:[...ALL,'collapse','horizon','grab'],sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Collapse, Event Horizon and a Grab. Beat the other five to face it.'}];
 export const bossDef=id=>BOSSES.find(b=>b.id===id)||BOSSES[5];
 // Platform-fighter stages (2026-12-10): soft platforms over the walkway, one layout per boss, [x0, x1, top y]. A hero jumps up through
 // them from below and lands when falling onto the top; Down drops through. One jump (apex 2.51 since UC-SBF26 4) reaches 2.2-2.4, the double jump (about 4.4)
@@ -187,9 +187,10 @@ function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp)
 export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d)return false;if(S.short)return true;   // ?short=1: any boss, beaten or not, can be fought again at once
  if(S.done.includes(id))return false;return d.mega?S.done.length>=BOSSES.length-1:true}
 export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=defOf(S,id);
- S.boss=newBoss(def,S.heroes.length);if(S.short){S.boss.hp=S.boss.max=Math.max(1,Math.round(S.boss.max*.08))}S.bossId=id;   // ?short=1: a boss with a twelfth of the health, a result in under a minute
+ S.boss=newBoss(def,S.heroes.length);if(def.hpBare&&S.heroes.every(h=>!(h.items&&h.items.length))){S.boss.hp=S.boss.max=Math.round(S.boss.max*def.hpBare)}   // nobody wears an item: the last boss has less health (the geared fight keeps its length)
+ if(S.short){S.boss.hp=S.boss.max=Math.max(1,Math.round(S.boss.max*.08))}S.bossId=id;   // ?short=1: a boss with a twelfth of the health, a result in under a minute
 S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.team=0;S.meter=0;S.surge=0;S.fullT=0;S.loseT=0;S.win=null;S.timeUp=false;S.phase='play';
- S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
+ S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,x:(i-(S.heroes.length-1)/2)*2.6+(S.introX||0)});fresh(S,h)});   // S.introX: a phone on its side stands the heroes in the left third, so the boss is seen whole in its intro
  fx(S,'w',def.n.toUpperCase(),S.mod&&S.mod.text.intro||(def.mega?'THE MEGA BOSS RISES':'rises from the void'),'stage');fx(S,'s','roar');return true}
 export function toSelect(S){coinsFlush(S);S.coins=[];if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];
  S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0,held:0,fling:0}));S.heroes.forEach(h=>{fresh(S,h);if(h.cpu)cpuShop(S,h)})}
@@ -201,7 +202,8 @@ export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
   act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:0,link:0,nextX2:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,...mobaInit(S,ROSTER[ch].role)};
  kitOf(S,h);if(!name&&h.kit)h.name=h.kit.name;S.heroes.push(h);recalc(S,h,true);
  if(S.phase==='play'&&S.heroes.length>1){S.boss.max+=S.boss.per;S.boss.hp+=S.boss.per}
- fx(S,'b',x,1.2,0,ROSTER[ch].col,40,8,.8);fx(S,'tx',h.name+' joined the fight',x,3.4,0,'#fff',16);fx(S,'s','join');
+ fx(S,'b',x,1.2,0,ROSTER[ch].col,40,8,.8);if(S.phase!=='select')fx(S,'tx',h.name+' joined the fight',x,3.4,0,'#fff',16);   // the heroes who start the fight do not 'join' it (the line lay over the boss intro)
+ fx(S,'s','join');
  return h}
 /* a hero's kit in this fight: a mod's tuned hero (mods.js compileMod: name, multipliers, the three buttons) or null for the normal one.
    Also keeps h.dn (the name to show) and h.cdm (each button's cooldown) for the snapshot. Rebuilt only when the hero changes. */
@@ -266,6 +268,7 @@ function hurtBoss(S,h,d,o={}){const ck=critRoll(S,h,o);d*=ck;const critAt=(y)=>f
  let counter=false;if(h&&o.w===2&&ATTACKS[b.state]&&!b.fired){m*=1.5;counter=true}
  if(h&&o.w!=null&&!o.quiet)fx(S,'k',0,0,o.w);   // boss-hitreact: no shake, only the weight of the hit for the view's flinch
  let dmg=Math.round(d*m);
+ if(h&&(!o.dot||h.sup))b.lb=[h.id,(o.w===2||o.w==null||o.big||o.fin||h.sup)?1:0];   // review 49: who landed the last blow and was it a heavy or a special (the challenge tracker reads this, not the pose)
  if(duo){teamMove(S);fx(S,'w','DUO STRIKE!','two heavies together');fx(S,'s','combo');fx(S,'k',1,.1);stag(S,.8)}
  if(counter){fx(S,'w','COUNTER!','a heavy into its wind-up');fx(S,'s','combo');fx(S,'k',1.1,.14)}
  // elemental reactions: different heroes' effects combine
@@ -292,12 +295,14 @@ function hurtBoss(S,h,d,o={}){const ck=critRoll(S,h,o);d*=ck;const critAt=(y)=>f
 // impact-sf: taking a hit holds the view a beat (fx 'k' hold 0.06). voices-mf: a hurt voice at most every 0.9 s per hero.
 // pt-first-boss-phone: in a player's first fight ever (S.rookie, set by learn.js) hits are softer and the boss waits longer between attacks
 const ROOKIE_DMG=.6,ROOKIE_PACE=.7;
-function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play'||S.safe)return false;   // pt-first-boss-phone: S.safe = nothing hurts while MOVE and JUMP are learned
+function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play'||S.safe)return false;if(!S.vs&&S.boss.state==='dying')return false;   // review 10: a boss that is already dead hurts nobody, so the win at the end of its death scene cannot turn into a DEFEAT
+    // pt-first-boss-phone: S.safe = nothing hurts while MOVE and JUMP are learned
  if(h.bf.stealth>0||h.bf.blink>0)return false;
  if(h.bf.inv>0||h.bf.shield>0){fx(S,'b',h.x,1.3,0,h.bf.inv>0?'#e2e8f0':'#ffd23f',8,5,.3,'block');return false}
+ if(!S.vs&&S.boss.def&&S.boss.def.dmg){const D=S.boss.def,bare=!(h.items&&h.items.length),f=d<=12?.09:d<=20?.155:(bare&&D.bigBare?D.bigBare:D.big||.235);d=Math.round(h.maxHp*f*D.dmg*(bare&&D.dmgBare?D.dmgBare:1))}   // no item worn: seraph hits harder (dmgBare), colossus' big hit is 25 % instead of 30 % (bigBare)   // balance: three hit sizes by the move's own size (small jab 9 %, medium 15.5 %, big slam 23.5 %, colossus 30 % of max health), times a per-boss factor; a small warning never costs a big hit
  if(S.rookie)d*=ROOKIE_DMG;if(S.mod)d*=S.mod.r.bossDamage;if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;if(h.mod)d*=1-h.mod.arm;
  if(h.link){const v=S.heroes.find(o=>o.id===h.link&&!o.down&&o.bf.guard>0);if(v&&v!==h){d*=.5;v.hp=Math.max(1,v.hp-d);fx(S,'tx','-'+Math.round(d),v.x,v.y+2.8,0,'#fde68a',14)}}
- d=Math.round(d);h.hp-=d;h.inv=.9;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
+ d=Math.round(d);if(globalThis.__hitProbe)globalThis.__hitProbe(S,h,d,new Error().stack);h.hp-=d;h.inv=S.boss&&S.boss.state==='horizon'?1.2:1;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
  fx(S,'s','hurt',h.id);if(!(S.t-(h.voT??-9)<.9)){h.voT=S.t;fx(S,'vo',h.id,'hurt')}fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.4,.06);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
  if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.teamRev=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8,ROSTER[h.ch].el+'.big');fx(S,'s','down',h.id);fx(S,'vo',h.id,'down')}return true}
 function bossDie(S){const b=S.boss;killBonus(S);finaleFountain(S);   // UC-SBF24 2
@@ -391,7 +396,7 @@ function bossShot(S,t,sp=26){const H=head(S);const tx=t.x+t.vx*.25,ty=t.y+1.3;co
    within GUARD_R of a hero, that hero's HEAVY on the boss is BLOCKED. Light and medium hits break a guard (a light takes 1, a medium 2 of its 3);
    a broken guard leaves it stunned for 3 s, then the guard comes back. A heavy into a raised guard is blocked too. So the team splits:
    quick hits clear guards while heavies wait for the boss. Ranged basics aim at the nearest minion. */
-export const MOB={grunt:{hp:60,spd:3.2,dmg:8,cd:1.3,reach:1.1,wind:.38},shield:{hp:110,spd:2.2,dmg:6,cd:1.8,reach:1.2,wind:.45,guard:3}},GUARD_R=4;
+export const MOB={grunt:{hp:60,spd:3.2,dmg:8,cd:1.3,reach:1.1,wind:.55},shield:{hp:110,spd:2.2,dmg:6,cd:1.8,reach:1.2,wind:.55,guard:3}},GUARD_R=4;
 // a mod's minion stats, else the normal ones
 const mobDef=(S,k)=>S.mod?S.mod.mobs[k]:MOB[k];
 // a mod's wave size: count x the normal wave, at most 12 minions in one wave (the walkway holds about that many)
@@ -426,7 +431,7 @@ function updMobs(S,dt){if(!S.mobs||!S.mobs.length)return;
   const goal=m.k==='shield'?Math.max(-5,Math.min(5,t.x*.55)):t.x-Math.sign(t.x-m.x||1)*.8;m.face=Math.sign(t.x-m.x)||m.face;
   if(m.wind>0){m.wind-=dt;if(m.wind<=0){if(Math.abs(t.x-m.x)<d.reach+.3&&t.y<1.4)hitHero(S,t,d.dmg,m.face);m.cd=d.cd}continue}
   if(Math.abs(goal-m.x)>.25)m.x+=Math.sign(goal-m.x)*d.spd*dt;
-  if(m.cd<=0&&Math.abs(t.x-m.x)<d.reach&&t.y<1.4){m.wind=d.wind;fx(S,'s','charge')}}}
+  if(m.cd<=0&&Math.abs(t.x-m.x)<d.reach&&t.y<1.4&&!S.mobs.some(o=>o!==m&&o.wind>0)){m.wind=d.wind;fx(S,'s','charge')}}}
 
 const ATTACKS={
  sweep:{w:3,run(S,b,dt){const tele=1.0/b.spd,dur=1.5/b.spd;
@@ -485,7 +490,7 @@ function setZone(z,x,w){z.x=r2(x);z.w=r2(Math.max(.05,w))}
 function dropZones(S,k){S.zones=S.zones.filter(z=>!(z.owner==='boss'&&!z.src&&(!k||z.k===k)))}
 function shotFrom(S,x,y,z,t,sp,col){const dx=t.x+t.vx*.25-x,dy=t.y+1.3-y,dz=-z,L=Math.hypot(dx,dy,dz)||1;
  S.projs.push({k:'bolt',team:'boss',x,y,z,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:3,col:col||S.boss.col||'#ff4fa8',s:1});fx(S,'s','bolt')}
-function ring(S,x,sp,col){for(const d of[-1,1])S.projs.push({k:'wave',team:'boss',x:x+d*1.5,y:.55,z:0,vx:d*sp,vy:0,vz:0,l:3,col,s:1})}
+function ring(S,x,sp,col,young){for(const d of[-1,1])S.projs.push({k:'wave',team:'boss',x:x+d*1.5,y:.55,z:0,vx:d*sp,vy:0,vz:0,l:3,col,s:1,age:young?0:9,wn:young?0:1})}   // young: no slam before it (Event Horizon): the ring is in the picture, pale, for 0.6 s before it can hurt   // wn: the slam's own tell (about a second) already warned of this ring
 /* UC-SBF13: the boss attacks with its body. b.body says what an arm does, for view.js to pose: [kind, side, phase, u, x, y]
    kind 'slam' (Shock, Star Slam) or 'grab'; side -1 = the boss's right hand (the -x side of the screen), 1 = its left;
    phase 0 rear / reach, 1 strike / hold, 2 recover / throw, 3 a grab that closed on nothing; u 0..1 through the phase;
@@ -509,7 +514,7 @@ function sigProj(S,p,dt){const b=S.boss;
  const wallHit=(pad,yMax)=>{for(const z of S.zones)if(z.k==='wall'&&Math.abs(p.x-z.x)<z.w+pad&&p.y<yMax&&Math.abs(p.z)<1.5){fx(S,'b',p.x,p.y,p.z,z.col,12,6,.4);return true}return false};
  if(p.ai==='hoop'){p.x+=p.vx*dt;   // Halo Rings: the rim hits low and high, the hollow middle is safe
   for(const z of S.zones)if(z.k==='wall'&&z.stopWaves&&Math.abs(p.x-z.x)<z.w){fx(S,'b',p.x,1.8,0,z.col,16,6,.4);return true}
-  for(const h of S.heroes)if(!h.down&&Math.abs(h.x-p.x)<.55&&(h.y<.45||h.y>3))hitHero(S,h,p.dmg,Math.sign(p.vx)||1);
+  for(const h of S.heroes)if(!h.down&&p.age>.5&&Math.abs(h.x-p.x)<.55&&(h.y<.45||h.y>3))hitHero(S,h,p.dmg,Math.sign(p.vx)||1);
   if(Math.random()<.25)fx(S,'b',p.x,.2,0,p.col,1,3,.3);return Math.abs(p.x)>ARENA+2}
  if(p.ai==='home'){p.l-=dt;let t=S.heroes.find(h=>h.id===p.tid&&!h.down);if(!t){t=pick(targetable(S));if(t)p.tid=t.id}   // Champion's Rally
   if(t){const dx=t.x-p.x,dy=t.y+1.3-p.y,dz=-p.z,L=Math.hypot(dx,dy,dz)||1,k=Math.min(1,dt*1.6);p.vx+=(dx/L*p.sp-p.vx)*k;p.vy+=(dy/L*p.sp-p.vy)*k;p.vz+=(dz/L*p.sp-p.vz)*k}
@@ -629,12 +634,12 @@ const SIG={
   if(live){if(every(b,dt,.5))fx(S,'s','laser');S.heroes.forEach(h=>{if(Math.abs(h.x)>e&&h.y<1.6)hitHero(S,h,14,-Math.sign(h.x))})}}},
  // Void Colossus: a hole at the centre pulls everyone in and pushes shock rings out; at 6+ meteors land on every hero too
  horizon:{sig:'colossus',n:'Event Horizon',run(S,b,dt){const dur=4.6,L=lvl(b),gap=Math.max(.75,1.15-.15*(L-5))/b.spd*1.2;
-  if(b.st===0){b.k=0;tell(S,'EVENT HORIZON','stay off the core and jump the rings');fx(S,'s','blackhole');b.leanT=.12}
+  if(b.st===0){b.k=0;bossZone(S,'horizon',0,2.8,'#ff2d75');tell(S,'EVENT HORIZON','stay off the core and jump the rings');fx(S,'s','blackhole');b.leanT=.12}
   b.hole=Math.min(1,b.st*2)*Math.max(0,1-Math.max(0,b.st/dur-.9)*10);
   if(b.st>.5&&b.st<dur){S.heroes.forEach(h=>{if(h.down||h.sup)return;const dx=-h.x;h.vx+=Math.sign(dx)*10*dt;h.pull=Math.sign(dx)*3.4;if(Math.abs(h.x)<1.4&&h.y<3.4)hitHero(S,h,14,-Math.sign(dx)||1)});
-   if(b.st>=.9+b.k*gap){b.k++;ring(S,0,8,'#ff2d75');fx(S,'r',0,'#ff2d75',5,.4);fx(S,'s','shockwave')}
+   if(b.st>=.9+b.k*gap){b.k++;ring(S,0,8,'#ff2d75',1);fx(S,'r',0,'#ff2d75',5,.4);fx(S,'s','shockwave')}
    if(L>=6&&!b.fired&&b.st>dur/2){b.fired=1;for(const h of alive(S))meteor(S,h.x,18)}}
-  if(b.st>=dur){b.hole=0;S.heroes.forEach(h=>h.pull=0);b.leanT=0;return true}}}};
+  if(b.st>=dur){b.hole=0;S.heroes.forEach(h=>h.pull=0);b.leanT=0;dropZones(S,'horizon');return true}}}};
 Object.assign(ATTACKS,SIG);
 /* UC-SBF13 Grab (3-5 star bosses): a hand reaches over the walkway and its shadow follows one hero (the tell). When it closes on
    someone they are held up in the air and cannot act. Counters: step out of the shadow or jump over it before it closes; a shield,
@@ -660,7 +665,7 @@ ATTACKS.grab={w:2,n:'Grab',run(S,b,dt){const tele=1.25/b.spd,hold=2.6/b.spd,L=lv
   if(b.gdmg>=b.gneed){release(S,t,1.2);t.vy=3;fx(S,'w','FREED: '+t.name,'the hand let go - it reels','stage');fx(S,'s','slam');fx(S,'k',.8,.05);fx(S,'b',b.gx,b.gh,0,'#ffffff',40,10,.7,'boss.big');
    sigCleanup(S);b.state='stag';b.stagger=1.4;b.st=0;return false}
   if(b.gt>=hold){const dir=sideOf(t.x);release(S,t,0);t.inv=0;b.gp=2;b.gt=0;hitHero(S,t,24+3*L,dir);t.vx=dir*16;t.vy=9;t.fling=.5;
-   fx(S,'s','slam');fx(S,'k',1,.06);fx(S,'tx','THROWN',t.x,t.y+3,0,'#fb7185',20)}
+   fx(S,'s','slam');fx(S,'k',1,.06);fx(S,'tx','THROWN',t.x,t.y+4.6,0,'#fb7185',20)}
   return false}
  body(b.gp,b.gt/.6);if(b.gt>=.6){b.body=null;b.gp=0;b.leanT=0;return true}return false}};
 /* what each boss attack is called and whose signature it is (read-only, for the UI and the tests) */
@@ -681,7 +686,7 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
  b.lean+=(b.leanT-b.lean)*Math.min(1,dt*(b.leanT>b.lean?10:3));
  if(b.state==='intro'){const u=Math.min(1,b.st/3.2);b.rise=b.rest-30*Math.pow(1-u,3);if(Math.random()<.3)fx(S,'b',(Math.random()-.5)*16,.2,-10,'#8b5cf6',2,10,.8);if(u>=1){b.state='idle';b.st=0;b.next=1.2;fx(S,'s','roar');fx(S,'k',.8,0)}return}
  if(b.state==='dying'){b.rise-=dt*(b.st<1.7?.7:2+(b.st-1.7)*10);b.lean=Math.sin(b.st*30)*.04;if(Math.random()<.5){const H=head(S);fx(S,'b',H.x+(Math.random()-.5)*12,Math.max(1,H.y-Math.random()*16),H.z+4,Math.random()<.5?'#e879f9':'#38bdf8',6,12,.9)}
-  if(b.st>4.2&&S.phase==='play'&&S.mod&&S.mod.r.bossRush){if(!S.done.includes(b.id))S.done.push(b.id);const nx=rushNext(S);if(nx){S.phase='select';pickBoss(S,nx);fx(S,'s','victory');return}}
+  if(b.st>4.2&&S.phase==='play'&&S.mod&&S.mod.r.bossRush){if(!S.done.includes(b.id))S.done.push(b.id);const nx=rushNext(S);if(nx){const cn=S.heroes.map(h=>h.cn||0);S.phase='select';pickBoss(S,nx);S.heroes.forEach((h,i)=>{h.cn=cn[i]});fx(S,'s','victory');return}}
   if(b.st>4.2&&S.phase==='play'){S.phase='end';S.win=true;fx(S,'s','victory');S.heroes.forEach((h,i)=>{if(!h.down)fx(S,'vo',h.id,'win',.6+i*.5)});if(!S.done.includes(b.id))S.done.push(b.id);if(b.def&&b.def.mega)S.complete=true}return}
  if(b.fz.freeze>0||b.fz.tstop>0){b.beam=null;b.tele=null;b.eye=0;b.st-=dt;S.heroes.forEach(h=>h.pull=0);return}   // frozen: no attack moves, no pull
  b.spd=(b.phase>2?1.35:b.phase>1?1.15:1)*(b.def?b.def.spd:1)*(b.fz.chill>0?.75:1)*(b.fz.root>0?.8:1);
@@ -699,7 +704,7 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
  if(done){const D=b.def||BOSSES[5];b.chain=null;
   // stars 4-5 chain their signature attacks: one ends, the other starts at once
   if(A.sig&&D.stars>=4&&Math.random()<.25+.15*(b.phase-1)){const o=D.atk.filter(k=>ATTACKS[k]&&ATTACKS[k].sig&&k!==b.state);if(o.length)b.chain=pick(o)}
-  b.state='idle';b.st=0;b.next=b.chain?.35:(b.phase>2?.7:b.phase>1?1.0:1.5)+Math.random()*.6-.1*(S.heroes.length-1)}}
+  b.state='idle';b.st=0;b.next=(b.chain?.35:(b.phase>2?.7:b.phase>1?1.0:1.5)+Math.random()*.6-.1*(S.heroes.length-1))*(b.def.pause||1)*(b.def.pauseBare&&S.heroes.every(h=>!(h.items&&h.items.length))?b.def.pauseBare:1)}}   // def.pause: the rest between two attacks (tuning with pauses never touches a tell)
 
 /* ---------------- heroes ---------------- */
 const STYLE=r=>r.heavy?[{dur:.36,a0:.12,a1:.22,dmg:22},{dur:.38,a0:.12,a1:.24,dmg:24},{dur:.55,a0:.2,a1:.36,dmg:44}]
@@ -742,7 +747,10 @@ function attack(S,h,w,pressed,held){const r=ROSTER[h.ch];
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=fin?2:w===0?(alt?1:0):w;if(fin)d.dmg=Math.round(d.dmg*mul);if(dv==='f'){d.a1+=STR_DIR.f.ext;d.dur+=STR_DIR.f.ext}
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0,str,fin,dv};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground&&!h.airAtk){h.airAtk=1;h.vy=Math.max(h.vy,2)}}   // UC-PACE 3: one small lift per jump; a jab chain no longer holds the hero up or climbs
 function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;h.str=null;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');const ab=['ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]];S.fx.push(ab);AB[f[0]][f[1]](S,h);ab[5]=h.face||1}   // UC-FACING: a special's shot may turn the hero toward the boss (shoot), so the event carries the facing the move ENDED with, not the one it was pressed in; its fan, sweep and front anchors read it   // UC-SBF12: which special fired, for its own effect recipe in view.js
-export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED),adt=dt*(S.actPace??ACTION_SPEED);   // UC-SBF26 1+2: world clock, hero action clock
+/* upright, two or more players: the farther heroes are apart than S.leash (world units), the harder the two outermost are drawn toward each other (the pull grows with the excess (2.4 per unit, up to the 7.2 run speed): soft at first, firm only at the end, so a dodge across it still works) */
+function leashCalc(S){const L=S.leash;if(!(L>0)||S.vs){for(const h of S.heroes)h.leash=0;return}let lo=1e9,hi=-1e9,n=0;for(const h of S.heroes)if(!h.down&&!h.cpu){n++;if(h.x<lo)lo=h.x;if(h.x>hi)hi=h.x}
+ for(const h of S.heroes){h.leash=0;if(n<2||h.down||h.cpu)continue;const over=hi-lo-L;if(over<=0)continue;const k=Math.min(7.4,over*2.4);if(h.x>=hi-.01)h.leash=-k;else if(h.x<=lo+.01)h.leash=k}}
+export function step(S,dt,inputs){leashCalc(S);S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED),adt=dt*(S.actPace??ACTION_SPEED);   // UC-SBF26 1+2: world clock, hero action clock
  if(S.phase!=='play'){coinsFlush(S);S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;surgeTick(S,dt);
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=t.a?adt:dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
@@ -750,7 +758,7 @@ export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED),adt
  for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{},wdt,adt);
  CUR=null;coinsStep(S,dt,surfaceOf(platsFor(S)));if(S.vs){updProjs(S,dt,wdt,adt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;vsTick(S,dt,wdt);return}   // team versus: no boss, minions or boss attacks
  updBoss(S,wdt);updMobs(S,wdt);updProjs(S,dt,wdt,adt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;
- if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
+ if(S.heroes.length&&S.heroes.every(h=>h.down)&&S.boss.state!=='dying'){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
 function updHero(S,h,dt,I,wdt=dt,adt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*(S.mod?S.mod.r.manaRegen:1)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;if(h.str&&!(h.act&&h.act.w===2)&&(h.str.t+=dt)>STR_WIN)h.str=null;
  const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr)*(S.mod?S.mod.r.cooldowns:1);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
  for(const k in h.bf)if(h.bf[k]>0)h.bf[k]-=dt;if(!(h.bf.guard>0)&&h.link&&!(h.bf.linked>0))h.link=0;
@@ -789,14 +797,14 @@ if(pw>=0)h.buf={w:pw,t:.35,dv:strDir(h,I,dir)};else if(h.buf){h.buf.t-=dt;if(h.b
     if(a.con&&!a.blk&&!a.strDone&&(a.str||a.fin)){a.strDone=1;if(a.fin)strLanded(S,h,a.fin,a.dv);else strHit(h,a.str)}   // rj-chain-1: counted once, on the swing's first contact
     if(r.el==='shock')fx(S,'z',h.x+h.face*.6,h.y+1.6,.35,h.x+h.face*1.8,h.y+1.6,.35,r.col,.05,.4)}
    h.vx=a.dv==='f'?(a.t<a.d.a1&&!a.con&&!strNear(S,h,a.dv)?h.face*STR_DIR.f.v:0):a.dv==='b'?(a.t>a.d.a1?-h.face*STR_DIR.b.v:0):h.face*(a.v===2?5:2.5)*(a.t<a.dur*.5?1:0)}
-  if(a.k==='dash'){h.vx=h.face*26;h.vy=0;if(!a.hit&&Math.abs(h.x)<BOSS_REACH){a.hit=1;hurtBoss(S,h,70,{el:'shock',st:['shock',3],big:1,y:4})}
+  if(a.k==='dash'){h.vx=h.face*26;h.vy=0;if(!a.hit&&(S.vs||Math.abs(h.x)<BOSS_REACH)){const r=hurtBoss(S,h,70,S.vs?{el:'shock',st:['shock',3],big:1}:{el:'shock',st:['shock',3],big:1,y:4});if(!S.vs||r)a.hit=1}   // review 61: in versus the dash looks for a foe on every step until it connects
    fx(S,'z',h.x-h.face*1.5,h.y+1.2,0,h.x,h.y+1.2,0,r.col,.06,.5)}
   if(a.k==='cast'||a.k==='wave'||a.k==='shoot')h.vx=a.dv==='f'&&a.t<a.dur*.6?(Math.abs(h.x)<BOSS_REACH-1?0:h.face*STR_DIR.f.v):a.dv==='b'&&a.t<a.dur*.6?-h.face*STR_DIR.b.v:h.vx*.8;
   // lmh-attacks target combo: once this swing has connected, a buffered HEAVIER press cancels straight into it
   if(a.k==='atk'&&a.con&&h.buf&&h.buf.w>(a.w??0)&&a.t>=a.d.a0)   // a.con: the swing touched something (a whiff, 'too far', cannot cancel)
 {const {w,dv}=h.buf;h.buf=null;fx(S,'s','combo');attack(S,h,w,true,dv)}
   else if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
- else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(S.mod?S.mod.r.heroSpeed*(h.kit?h.kit.spd:1):1)*(saw&&I.a?SAW.move:1);if(!(h.fling>0)){if(!h.ground&&(S.vs||!h.cpu))h.vx+=(dir*spd-h.vx)*Math.min(1,wdt*(S.vs?(dir?6:1.2):(dir?11:5))/.6);else   /* RJ 12-18 (Suds & Thunder feel): in the air a hero steers with momentum in the boss fight too, not an instant turn or stop */ h.vx=dir*spd+(h.pull||0)}if(dir)h.face=dir;   // team versus: in the air a launched hero keeps its momentum and steers back by easing toward its walk speed (UC-SBF26 1: on the world clock; the rates 6 and 1.2 were tuned per real second at world speed .6)
+ else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(S.mod?S.mod.r.heroSpeed*(h.kit?h.kit.spd:1):1)*(saw&&I.a?SAW.move:1);if(!(h.fling>0)){if(!h.ground&&(S.vs||!h.cpu))h.vx+=(dir*spd-h.vx)*Math.min(1,wdt*(S.vs?(dir?6:1.2):(dir?11:5))/.6);else   /* RJ 12-18 (Suds & Thunder feel): in the air a hero steers with momentum in the boss fight too, not an instant turn or stop */ h.vx=dir*spd+(h.pull||0)+(h.leash||0)}if(dir)h.face=dir;   // team versus: in the air a launched hero keeps its momentum and steers back by easing toward its walk speed (UC-SBF26 1: on the world clock; the rates 6 and 1.2 were tuned per real second at world speed .6)
 
   if(h.jbuf>0)h.jbuf-=dt;if(eU&&!h.cpu)h.jbuf=.15;   /* RJ 12-18 (Suds & Thunder: a jump pressed just before landing is kept for .15 s and goes off the moment the feet touch) */
   if((eU||h.jbuf>0&&h.ground)&&h.jumps<2){h.jbuf=0;h.vy=h.jumps?JUMP_V2:JUMP_V;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
@@ -850,10 +858,11 @@ function updSuper(S,h,dt){const s=h.sup,r=ROSTER[h.ch];s.t+=dt;h.inv=.3;const H=
   while(s.k<Math.floor(s.t/tick)&&s.k<s.n){s.k++;if(Math.abs(h.x)<BOSS_REACH)hurtBoss(S,h,s.per,{x:h.x+h.face,y:3+Math.random()*4});fx(S,'s','punch')}
   if(s.fin&&s.t>=s.dur-.05&&!s.done){s.done=1;hurtBoss(S,h,s.fin,{big:1,y:5})}}
  if(s.st==='leap'){h.vy-=gv(S)*dt;h.y+=h.vy*dt;h.x+=(0-h.x)*Math.min(1,dt*2);if(h.y<=0&&s.t>.3&&!s.fin){s.fin=1;h.y=0;hurtBoss(S,h,300,{big:1,y:4,col:'#fde68a'});fx(S,'k',1.6,.1);fx(S,'b',h.x,.2,0,'#d6a46b',60,12,.8);fx(S,'s','slam');S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'))}}
- if(s.t>=s.dur||(s.st==='leap'&&s.fin)){h.sup=null;h.vy=s.st==='leap'?0:-2;h.y=Math.max(0,h.y)}}
+ if((s.st==='leap'?(s.fin||s.t>=s.dur+3):s.t>=s.dur)){h.sup=null;h.vy=s.st==='leap'?0:-2;h.y=Math.max(0,h.y)}}
 
 function updProjs(S,ldt,dt,adt=ldt){const b=S.boss,stop=b.fz.tstop>0;
- for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];if(!p)continue;let gone=!!p.dead;
+ for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];if(!p)continue;let gone=!!p.dead;p.age=(p.age||0)+dt;   // fair-warning: a shot is in the picture for 0.6 s before it can hurt (p.age)
+
   if(gone){S.projs.splice(i,1);continue}
   if(p.team==='hero'){const hdt=p.w===0?ldt:adt;   // UC-SBF26 2+3: a hero's shot flies on the action clock, a light shot (w 0) in real time
    if(S.vs){if(vsProj(S,p,hdt))S.projs.splice(i,1);continue}p.l-=hdt;p.x+=p.vx*hdt;p.y+=p.vy*hdt;p.z+=p.vz*hdt;
@@ -867,8 +876,8 @@ function updProjs(S,ldt,dt,adt=ldt){const b=S.boss,stop=b.fz.tstop>0;
    p.l-=dt;p.x+=p.vx*dt*sp;p.y+=p.vy*dt*sp;p.z+=p.vz*dt*sp;gone=p.l<=0||p.y<.1;
    if(p.y<.3)fx(S,'b',p.x,.2,p.z,'#ff5ca8',8,6,.35);
    for(const z of S.zones)if(z.k==='wall'&&Math.abs(p.x-z.x)<z.w&&p.z>-1.5){gone=true;fx(S,'b',p.x,p.y,p.z,z.col,8,5,.3)}
-   if(!gone&&Math.abs(p.z)<1.2)for(const h of S.heroes){if(Math.abs(h.x-p.x)<.6&&Math.abs(h.y+1.3-p.y)<1.2){if(hitHero(S,h,14,Math.sign(p.vx)||1)||h.bf.shield>0||h.bf.inv>0){gone=true;fx(S,'b',p.x,p.y,p.z,'#ff5ca8',10,6,.35,'boss.hit')}}}}
-  else if(p.k==='wave'){p.x+=p.vx*dt;S.heroes.forEach(h=>{if(Math.abs(h.x-p.x)<.5&&h.y<1.05)hitHero(S,h,16,Math.sign(p.vx))});if(Math.random()<.3)fx(S,'b',p.x,.1,0,'#8b5cf6',1,4,.3);
+   if(!gone&&p.age>.6&&Math.abs(p.z)<1.2)for(const h of S.heroes){if(Math.abs(h.x-p.x)<.6&&Math.abs(h.y+1.3-p.y)<1.2){if(hitHero(S,h,14,Math.sign(p.vx)||1)||h.bf.shield>0||h.bf.inv>0){gone=true;fx(S,'b',p.x,p.y,p.z,'#ff5ca8',10,6,.35,'boss.hit')}}}}
+  else if(p.k==='wave'){p.x+=p.vx*dt;S.heroes.forEach(h=>{if(p.age>.6&&Math.abs(h.x-p.x)<.5&&h.y<1.05)hitHero(S,h,16,Math.sign(p.vx))});if(Math.random()<.3)fx(S,'b',p.x,.1,0,'#8b5cf6',1,4,.3);
    for(const z of S.zones)if(z.k==='wall'&&z.stopWaves&&Math.abs(p.x-z.x)<z.w){gone=true;fx(S,'b',p.x,.5,0,z.col,16,6,.4)}
    if(Math.abs(p.x)>ARENA+2)gone=true}
   else if(p.k==='shard'){p.t+=dt;const fall=1.25;if(p.t>fall-.45){const u=Math.min(1,(p.t-(fall-.45))/.45);p.y=22*(1-u)+.5}
@@ -882,7 +891,7 @@ function updZones(S,hdt,wdt){for(let i=S.zones.length-1;i>=0;i--){const z=S.zone
  if(z.t<=0)S.zones.splice(i,1)}}
 function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t-=dt;s.cd-=dt;const o=S.heroes.find(h=>h.id===s.owner);
  if(s.k==='turret'&&s.cd<=0&&o){s.cd=.4;const tg={...o,x:s.x,y:.4,face:s.face||1};shoot(S,tg,12,{k:'bullet',col:'#fdba74',sp:40});s.face=tg.face;fx(S,'b',s.x+tg.face*.95,2.1,0,'#fff1d6',12,5,.1);fx(S,'b',s.x+tg.face*.7,2.1,0,'#fb923c',8,3,.16)   /* RJ 12-18: the turret now keeps the way it turned (the throwaway copy took it with it, so it never swung round), and every shot has a muzzle flash */   /* UC-FACING: the turret fires the way it was set down facing (it was always +1: in versus, set down facing left, it shot behind itself); at a boss, shoot turns it to the boss */}
- if(s.k==='treant'){s.x+=(Math.sign(-s.x)*Math.max(0,Math.abs(s.x)-3))*dt;if(s.cd<=0&&o){s.cd=.8;hurtBoss(S,o,40,{x:s.x,y:5,col:'#a3e635'});fx(S,'k',.3,0);fx(S,'s','slam')}}
+ if(s.k==='treant'){s.x+=(Math.sign(-s.x)*Math.max(0,Math.abs(s.x)-3))*dt;if(s.cd<=0&&o){s.cd=.8;hurtBoss(S,o,40,{x:s.x,y:S.vs?1.2:5,col:'#a3e635'});fx(S,'k',.3,0);fx(S,'s','slam')}}
  if(s.k==='clone'&&s.cd<=0&&o){s.cd=.3;hurtBoss(S,o,20,{x:s.x,y:3+Math.random()*4,col:'#f43f5e'});fx(S,'s','slash')}
  if(s.t<=0)S.sums.splice(i,1)}}
 
@@ -919,6 +928,8 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  if(danger&&(h.ground||(h.jumps===1&&h.vy<0&&h.y<1.2)))A.pc.u++;   // UC-SBF26 4: a jump now outlasts the gap between rings/hoops, so a CPU landing into the next one double-jumps
  // on a platform: get down for a high lance, a friend to revive, or a goal off its end (so a CPU that landed up there does not stay stuck)
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
+ // no parking: after 8 s on a platform without being hit, a CPU drops back to the walkway (and keeps trying every .6 s until it is down), whatever its goal
+ if(h.ground&&h.y>.05){A.platT=h.hurtT>0?0:(A.platT||0)+dt;if(A.platT>8&&(A.platDrop=(A.platDrop||0)-dt)<=0){A.platDrop=.6;A.pc.d++}}else A.platT=0;
  if(hasSaw(h)&&!danger&&!G&&Math.abs(h.x)<BOSS_REACH-.5)I.a=1;   // chainsaw upgrade: a CPU with the saw holds the trigger in reach
  // team meter: a CPU spends a full meter once nobody has for 3 s (a player gets the first chance), the first living CPU only
  const staged=b.state==='intro'||b.state==='dying'||!!S.lesson;   // cpu-super-moments: the boss's intro and death are the player's - a CPU starts no special, super or team surge
@@ -940,9 +951,9 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
   h:S.heroes.map(h=>{const o={};for(const k of HF)o[k]=Array.isArray(h[k])?h[k].map(R):R(h[k]);
    o.act=h.act?{k:h.act.k,v:h.act.v||0,t:r2(h.act.t),dur:h.act.dur}:null;o.sup=h.sup?{t:r2(h.sup.t),st:h.sup.st}:null;o.mc=[0,1,2].map(s=>manaCost(h,s));o.bbc=buybackCost(h);
    o.bf={};for(const k in h.bf)if(h.bf[k]>0)o.bf[k]=r2(h.bf[k]);return o}),
-  b:(()=>{const b=S.boss,o={};for(const k of ['id','n','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side','wall'])o[k]=R(b[k]);
-   o.beam=b.beam?b.beam.map(R):null;o.body=b.body?b.body.map(R):null;/* UC-SBF13: what the boss's arm is doing */o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
-  p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1),p.owner??0]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11), [13] the hero that fired it (0 = the boss; UC-FACING: versus effects follow that hero's shot)
+  b:(()=>{const b=S.boss,o={};for(const k of ['id','n','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side','wall','gp'])o[k]=R(b[k]);
+   o.lb=b.lb||null;o.beam=b.beam?b.beam.map(R):null;o.body=b.body?b.body.map(R):null;/* UC-SBF13: what the boss's arm is doing */o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
+  p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1),p.owner??0,r2(p.age||0)]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11), [13] the hero that fired it (0 = the boss; UC-FACING: versus effects follow that hero's shot)
   z:S.zones.map(z=>{const o=z.owner==='boss'?null:S.heroes.find(h=>h.id===z.owner);return [z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'',z.owner==='boss'?'boss':o?ROSTER[o.ch].el:'phys']}),
   m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner,s.face||0]),
   cc:S.coins.length,...(S.vs?{vs:vsSnap(S)}:{}),pl:S.vs?platsOf(S.vs.stage):S.mod&&S.mod.plats[S.boss.id]||null,   // a mod's own stage for this boss (view.js draws it); null = the boss's normal platforms

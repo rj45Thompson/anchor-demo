@@ -780,5 +780,7 @@ export function createGore(ctx) {
     hitBoss(x, y, dmg, big) { hitBoss(x, y, -.6, dmg, big); }, hitHero(id, dmg) { const h = S.h.find((x) => x.id === id); hitHero(heroes.get(id), h, dmg); },
     get chunks() { return chunks; }, get splats() { return {deck: deckSplats.items, boss: bossSplats.items, wounds: bossWounds.items}; },
   };
-  return {play, frame, debug, get mode() { return getGore(); }};
+  // the boss's hold: blood and shards already lying about go, so the held hero can be seen
+  function hold() { clearFloor(); bossSplats.clear(); bossWounds.clear(); bossSplats.update(0); bossWounds.update(0); }
+  return {play, frame, hold, debug, get mode() { return getGore(); }};
 }

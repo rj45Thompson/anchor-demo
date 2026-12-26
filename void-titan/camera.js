@@ -68,6 +68,7 @@ export function fitFrame(P, o) {
   const aX = 1 - 2 * mX, aT = 1 - 2 * mT, aB = 1 - 2 * mB, B = o.bounds || {x0: -Infinity, x1: Infinity, y0: -Infinity, y1: Infinity};
   let d = o.dMin;
   if (P.length) d = Math.max(d, fitAxis(P, 'x', o.tX, aX, aX), fitAxis(P, 'y', o.tV, aB, aT));
+  const need = d;   // what every point asked for; a cap below it (upright: the hero must stay readable) is paid by the boss's soft points, never by a fighter
   // UC-SBF27 3: a frame wider or taller than the bounds would show past them, so the bounds cap the distance
   let dB = o.dMax;
   if (isFinite(B.x0) && isFinite(B.x1)) dB = Math.min(dB, (B.x1 - B.x0) / 2 / o.tX);
@@ -75,13 +76,14 @@ export function fitFrame(P, o) {
   // the side bounds already cap it and a height cap would cut the fighters off at the sides, so there the frame may show sky
   if (isFinite(B.y0) && isFinite(B.y1) && o.tX >= o.tV) dB = Math.min(dB, (B.y1 - B.y0) / 2 / o.tV);
   d = Math.min(d, dB);
+  const Pc = d < need - 1e-6 ? P.filter(p => !p.soft) : P;
   // the weighted centre
   let sx = 0, sy = 0, sw = 0;
   for (const p of P) if (p.w > 0) { sx += p.x * p.w; sy += p.y * p.w; sw += p.w }
   let cx = sw ? sx / sw : (o.cx0 ?? 0), cy = sw ? sy / sw : (o.cy0 ?? 0);
   const L = o.lead || [0, 0]; cx += L[0]; cy += L[1];
   if (P.length) {
-    const [xl, xh] = centreRange(P, 'x', o.tX, aX, aX, d), [yl, yh] = centreRange(P, 'y', o.tV, aB, aT, d);
+    const [xl, xh] = centreRange(Pc, 'x', o.tX, aX, aX, d), [yl, yh] = centreRange(Pc, 'y', o.tV, aB, aT, d);
     cx = clampTo(cx, xl, xh); cy = clampTo(cy, yl, yh);
   }
   // the bounds win over the fit: the frame's edges (at the plane) stay inside them

@@ -206,7 +206,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   const steering = (on) => { if (on) document.documentElement.dataset.nav = 'key'; else delete document.documentElement.dataset.nav; };
   addEventListener('keydown', () => steering(true), true);
   addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
+    if ((e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown')) return;
     const D = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.code];
     if (D && activeMenu()) { move(D[0], D[1]); e.preventDefault(); e.stopPropagation(); return; }
     if (e.code === 'Escape' && !e.repeat && (!$('#settings').hidden || !$('#movelist').hidden)) { e.stopPropagation(); e.preventDefault(); togglePause(); }
@@ -240,10 +240,10 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     else if (rotPaused) { rotPaused = false; if (!isOpen()) app.paused = false; }
     $('#rotNote').hidden = app.role === 'local';
   }
-  const rotMq = matchMedia('not all') /* nothing waits for the phone to turn: the fight plays upright */; let rotPaused = false;
+  const rotMq = {get matches() { return document.body.classList.contains('couch2') && matchMedia('(orientation:portrait) and (pointer:coarse)').matches; }} /* one player plays upright; two on one phone wait for it to be turned sideways */; let rotPaused = false;
   // everything a fight leaves behind on the way to the title
   function reset() {
-    rotPaused = false; closePause(); app.menuOpen = false; app.paused = false; if (app.pitReset) app.pitReset(); app.pickFrom = null; app.endKind = null;
+    rotPaused = false; document.body.classList.remove('couch2'); closePause(); app.menuOpen = false; app.paused = false; if (app.pitReset) app.pitReset(); app.pickFrom = null; app.endKind = null;
     slots.forEach((s, i) => { for (const k in s.held) press(i, k, false); for (const k in s.pc) s.pc[k] = 0; });
     app.fxLocal.length = 0; app.acc = 0; app.lastSent = null; app.sendT = 0; app.hudBoss = null; app.screen = undefined;
   }

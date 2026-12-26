@@ -48,7 +48,7 @@ export function createGoreUI({getLens, active = () => true}) {
   }
   btn.addEventListener('pointerdown', (e) => { e.preventDefault(); wipe(); });
   btn.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); wipe(); } });
-  addEventListener('keydown', (e) => { if (e.code === 'KeyQ' && e.target.tagName !== 'INPUT' && !e.repeat) wipe(); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyQ' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) && !e.target.isContentEditable && !e.repeat) wipe(); });
   draw();
   return {wipe, draw, level: getGore, get sweeping() { return !!sweep; }};
 }

@@ -59,6 +59,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     const W = innerWidth, H = innerHeight, cam = view.showcase.camera, O = lobby.ORG, placed = [], small = W < 560 || H < 470;
     // the hub's own panels (party, top bar, buttons, prompt, stick) count as placed: a label is never drawn under one
     for (const el of panels) { if (el.hidden || !el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; const r = el.getBoundingClientRect(); if (r.width && r.height) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom}); }
+    {let hint = false; try { hint = localStorage.getItem('brp-shop-hint') === '1'; } catch (_) {} for (const L of labels) L.el.classList.toggle('glow', hint && L.s.id === 'armory'); }   // after a loss with gold and empty slots: the shop door glows until you walk in
     const order = labels.map((L) => ({L, d: a ? Math.hypot(L.s.land.x - a.x, L.s.land.z - a.z) : 0})).sort((p, q) => p.d - q.d);
     for (const {L, d} of order) {
       tp.set(L.s.land.x + O[0], L.s.labelY, L.s.land.z + O[2]).project(cam);
@@ -97,7 +98,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     if (a) {
       if (last && a.m) { stepD += Math.hypot(a.x - last.x, a.z - last.z); if (stepD >= 1.4) { stepD = 0; sfx.play('town_step'); } } else stepD = 0;   // every other footfall of the walking hero
       last = {x: a.x, z: a.z, f: a.tf};
-      if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
+      if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; try { if (sessionStorage.getItem('brp-go-armory')) { sessionStorage.removeItem('brp-go-armory'); setTimeout(() => goStation('armory'), 500); } } catch (_) {} }   // TO THE ARMORY on a loss card: walk in as soon as the hero stands
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const s = stationAt(a.x, a.z);
       if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training' || s.id === 'workshop')) { h3d.greet(s.id); sfx.play('npc_greet'); } /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
@@ -160,7 +161,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     anim = {kind: 'in', s, t: 0, armed: false, t0: performance.now()};
   }
   function enterNow(s) {
-    inside = s.id; const id = s.id; if (!seen.has(id)) { seen.add(id); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (_) {} }
+    inside = s.id; const id = s.id; if (id === 'armory') { try { localStorage.removeItem('brp-shop-hint'); } catch (_) {} } if (!seen.has(id)) { seen.add(id); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (_) {} }
     if (hooked[id]) { hooked[id]({back: () => show('#lobby')}); return; }   // a registered station opens its own screen
     if (s.open === 'sheet') { openSheet(s); return; }
     if (!actions[id]) throw new Error('hub: nothing registered for the ' + id + ' station');
@@ -224,7 +225,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   // the settings card was closed (menus.js stBack): back to where it was opened from
   function settingsClosed() { if (app.role === 'lobby' && lobby.open) show('#lobby'); }   // UC-SBF32 3: settings open only from the Shrine
   addEventListener('keydown', (e) => {
-    if (e.code !== 'Escape' || e.defaultPrevented || e.target.tagName === 'INPUT') return;   // defaultPrevented: this Esc just opened the sheet (lobby.js)
+    if (e.code !== 'Escape' || e.defaultPrevented || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;   // defaultPrevented: this Esc just opened the sheet (lobby.js)
     if (!$('#hubsheet').hidden) { e.preventDefault(); back(); } else if (!$('#hubpause').hidden) { e.preventDefault(); back(); }
   });
 
@@ -271,7 +272,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     timing.press = performance.now(); enter({at: 'last'});
   }
   addEventListener('keydown', (e) => {
-    if ($('#title').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || SKIP_KEY.test(e.code) || e.target.tagName === 'INPUT') return;
+    if ($('#title').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || SKIP_KEY.test(e.code) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;   // review 58: typing is never a tap on the title
     if (!document.body.classList.contains('cin-fly')) { e.preventDefault(); titlePress(); }
   });
   // pt-play-tap: the town opens on the finished tap (click). Opened on pointerdown, the same tap's click landed on whatever the town put under the finger.

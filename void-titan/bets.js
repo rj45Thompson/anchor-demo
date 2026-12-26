@@ -69,13 +69,14 @@ export function createTracker(myIds) {
  T.feed = (s, dt) => {
   T.ev.length = 0; const b = s.b, mine = s.h.filter(h => myIds.includes(h.id)), big = mine.some(h => isBig(h.act));
   const hpNow = b.hp;
-  const mineActing = mine.some(h => h.act) || T.prevAct;
+  const lb = b.lb, mineActing = lb ? myIds.includes(lb[0]) : mine.some(h => h.act) || T.prevAct;   // review 49: the sim names who landed the last blow
   if (T.hp != null && hpNow < T.hp - b.max * HIT_MIN && mineActing) {
    T.comboT = 0; T.combo++; T.hits++; T.lastHit = s.el; T.ev.push('hit');
    if (T.combo > T.topCombo) T.topCombo = T.combo;
    if (T.combo % 5 === 0) T.ev.push('string');
-   if (hpNow <= 0 && !T.dead) { T.dead = true; T.finisher = big || T.prevBig; T.ev.push('kill'); }
+   if (hpNow <= 0 && !T.dead) { T.dead = true; T.finisher = lb ? lb[1] === 1 && myIds.includes(lb[0]) : big || T.prevBig; T.ev.push('kill'); }
   }
+  if (hpNow <= 0 && T.hp != null && T.hp > 0 && !T.dead && mineActing) { T.dead = true; T.finisher = lb ? lb[1] === 1 && myIds.includes(lb[0]) : big || T.prevBig; T.ev.push('kill'); }   // review 49: a last blow smaller than a hit's minimum (the end of a flurry) still kills
   T.comboT += dt; if (T.comboT > COMBO_GAP) T.combo = 0;
   for (const h of mine) {
    if (h.down && !T.downSeen[h.id]) { T.downSeen[h.id] = true; T.deaths++; T.ev.push('down'); }

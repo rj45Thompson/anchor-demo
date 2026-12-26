@@ -122,7 +122,8 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
  const ext=pickExt(),bufs={},loading={},bad={},voices=[],warned={},takeCache={},limit=createLimiter(),next=createBag();
  function ctx(){
   if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C){console.error('sfx: this browser has no Web Audio');return null}
-   ac=opts.ctx||new C();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=4;master.attack.value=.003;master.release.value=.15;master.connect(ac.destination);
+   ac=opts.ctx||new C();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=4;master.attack.value=.003;master.release.value=.15;const outGain=ac.createGain();outGain.gain.value=.52;master.connect(outGain);outGain.connect(ac.destination);   // -5.6 dB after the compressor: the sound lane measured the fight at -22.4 dB median, -1.7 peak, against the target -28 with peaks under -3
+   
    bigBus=ac.createGain();bigBus.connect(master);lowBus=ac.createGain();lowBus.connect(master);
    // sound-mix: the music has its own bus (class 'music') and a duck node it shares with no one; effects pull it down for a moment (duck())
    musicDuck=ac.createGain();musicDuck.connect(master);musicBus=ac.createGain();musicBus.gain.value=TRIM.music;musicBus.connect(musicDuck);musicBus.connect(meter('music'));an.master=ac.createAnalyser();an.master.fftSize=2048;master.connect(an.master)}

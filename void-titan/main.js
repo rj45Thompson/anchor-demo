@@ -1,6 +1,6 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
 import {putReward} from './reward.js';
-import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,TEAM_SURGE_S,buyItem,talentsPending} from './sim.js';
+import {ROSTER,MAX_ITEMS,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,TEAM_SURGE_S,buyItem,talentsPending} from './sim.js';
 import {openingHero,cpuHero} from './heroes.js';
 import {createView} from './view.js';
 import * as net from './net.js';
@@ -50,9 +50,11 @@ function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]){S.n=
 const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3',KeyT:'ts'};
 const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3',NumpadDecimal:'ts'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(app.role==='lobby'&&lobby.key(e,true))return;if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
+const typingIn=t=>!!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);   // review 58: the suggestion box is a TEXTAREA, letters (and P) must reach it
+addEventListener('keydown',e=>{if(typingIn(e.target))return;if(app.role==='lobby'&&lobby.key(e,true))return;if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{if(app.role==='lobby'&&lobby.key(e,false))return;const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
+addEventListener('pagehide',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));   // iOS fires pagehide, not blur, when the app is swiped away: nothing stays held
 const padPrev=[{},{}],padMem=[{},{}],wpPrev=[false,false];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
  const now=padActions(B,q.axes,padMem[i]);if(B(8)&&!wpPrev[i])gore.wipe();wpPrev[i]=B(8);   // bindings in pad.js (pad-items-surge). Back / Select: the windshield wiper (full gore only)
@@ -67,7 +69,7 @@ function buildControls(){const box=$('#controls');box.innerHTML='';const two=app
  const spHtml=(r,s,key)=>{const a=kitAb(r,s);return `<div class="sp${s===2?' super':''}" data-k="s${s}" title="${esc(a.n)}"><span>${ic(a.ic)}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div><em class="nm">${esc(a.n)}</em></div>`};
  app.local.forEach((p,i)=>{const r=ROSTER[p.ch],keys=i?['.',';',"'"]:['G','H','J'];
   if(two){const el=document.createElement('div');el.className='ctl two '+(i?'R':'L');el.dataset.slot=i;el.style.setProperty('--c',r.col);
-   el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">LIGHT</div><div class="btn atk med" data-k="m">MED</div><div class="btn atk hvy" data-k="hv">HEAVY</div>`;box.appendChild(el)}
+   el.innerHTML=`<div class="pbadge">P${i+1}</div>`+[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">LIGHT</div><div class="btn atk med" data-k="m">MED</div><div class="btn atk hvy" data-k="hv">HEAVY</div>`;box.appendChild(el)}
   else{const L=document.createElement('div');L.className='ctl one L';L.dataset.slot=0;L.innerHTML=`<div class="stick"><i></i><b>JUMP ▲</b></div>`;
    const R=document.createElement('div');R.className='ctl one R';R.dataset.slot=0;R.style.setProperty('--c',r.col);R.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="wts"><div class="btn atk hvy" data-k="hv">HVY</div><div class="btn atk med" data-k="m">MED</div></div><div class="btn atk" data-k="a">LIGHT</div><button class="tsb" id="surgeBtn" data-k="ts" title="Team Surge" hidden><span>TEAM</span><span>SURGE</span><i class="k">T</i></button>`;/* team-surge-ready-silent: the ready button sits over the super */box.append(L,R)}});
  box.querySelectorAll('.ctl').forEach(el=>{const s=+el.dataset.slot;
@@ -151,7 +153,8 @@ function enterLobby(ch,msg){hub.enter({ch,msg:msg||''})}
 function hubHeroSafe(){const p=save.data.picks;for(const c of [p.lobbyHero,p.hero])if(Number.isInteger(c)&&ROSTER[c]&&usable(c))return c;const i=ROSTER.findIndex((_,k)=>usable(k));return i<0?null:i}
 
 /* ---------------- local + host fights ---------------- */
-function startLocal(picks,cpus,boss=null){hub.suspend();app.S=newState();if(new URLSearchParams(location.search).has('short'))app.S.short=1;if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
+function startLocal(picks,cpus,boss=null){document.body.classList.toggle('couch2',picks.length>1);hub.suspend();   // two players on one phone play sideways: upright shows TURN SIDEWAYS and the fight waits
+ app.S=newState();if(new URLSearchParams(location.search).has('short'))app.S.short=1;if(app.testDone)app.S.done=app.testDone.slice();if(innerWidth>=innerHeight*1.2)app.S.introX=-5;if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
  const taken=new Set(picks);for(let i=0;i<cpus;i++){const ch=cpuHero(taken,usable);taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+heroName(ch)})}
  if(boss&&!pickBoss(app.S,boss))throw new Error('could not start the fight on '+boss);   // a fight that skips boss select picks before the first screen is drawn (the training room flashed boss select for a frame)
@@ -277,7 +280,8 @@ async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$(
  if(app.barTok!==tok)return;label(r.profile.level,r.profile.xp);if(r.gained.length){lv.classList.add('up');tag.hidden=false}set(pct(r.profile.level,r.profile.xp),900)}
 // THE ONE WRITE of the persistent coin wallet (RJ 12-10: all persistent-currency writes behind one function): save.js's wallet. Returns the new total.
 function bankCoins(n){return n>0?wallet.add(n,'fight'):wallet.get()}
-function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p){$('#endBar').hidden=true;return app.xpLine=''}
+function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;if(app.role!=='local'&&app.playedBid!==s.bid){$('#endBar').hidden=true;return app.xpLine=''}   // review 37: joining on the result card is not a fight played: no XP, no kill, no best time (and a reload pays nothing)
+ const p=loadProfile();if(!p){$('#endBar').hidden=true;return app.xpLine=''}
  const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),coins=s.h.filter(h=>app.myIds.includes(h.id)).reduce((a,h)=>a+(h.cn||0),0),   // coins: the gold this player's own heroes picked up this fight
   r={...addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0}),xp};
  save.data.profile=r.profile;
@@ -329,15 +333,20 @@ function equipLoadout(){const n=nextOf(save.data);if(!n.loadout.length||app.role
  const got=loadout.equip(n,app.S,h,buyItem);if(!got.length)return;save.save('loadout equipped');view.warn('LOADOUT EQUIPPED',got.map(loadout.iconOf).join(' '))}
 // UC-SBF32 1: no card before a fight: the loadout goes on, the saved slip rides the fight when it names this boss, and the pick is made
 app.beginFight=(id,go)=>{if(app.training){go();return}equipLoadout();bets.arm(id,go)};app.pitReset=()=>bets.reset();app.landScreen=landScreen;
+// "had N% left" only when the boss really took damage (5 % or more); the old Math.ceil turned 99.5 % into 100 % and the line sat next to nothing done
+const left=b=>{const lost=100-b.hp/b.max*100;return lost>=5?` ${b.n||'The boss'} had ${Math.round(b.hp/b.max*100)}% left.`:''};
 function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
  $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete${app.role==='local'?'':' in this room'}.`
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
-  :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
-  :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
- const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);const chDone=!BETS_ON&&app.role==='local'&&!app.training&&!s.vs&&!app.mod&&bets.tracker?settleChallenges(localStorage,b.id,bets.tracker.result(s)):[];if(chDone.length)betWallet.add(chDone.reduce((a,c)=>a+c.gold,0),'challenge board');const chLines=chDone.map(c=>`CHALLENGE DONE: ${c.name} +${c.gold} gold`);putReward($('#endXp'),!settled&&!save.broken?[xpLine,...chLines,`You have ${wallet.get()} gold`].filter(Boolean).join('\n'):[xpLine,...chLines].filter(Boolean).join('\n'));   // aaa-money-one-name: one total per card
+  :s.tu?`Time ran out.${left(b)} Progress kept: ${n} of 5 beaten.`
+  :`Everyone is down.${left(b)} Progress kept: ${n} of 5 beaten.`;
+ const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);const chDone=!BETS_ON&&app.role==='local'&&!app.training&&!s.vs&&!app.mod&&bets.tracker?settleChallenges(localStorage,b.id,bets.tracker.result(s)):[];if(chDone.length)betWallet.add(chDone.reduce((a,c)=>a+c.gold,0),'challenge board');const chLines=chDone.map(c=>`CHALLENGE DONE: ${c.name} +${c.gold} gold`);const meH=(!s.win&&!s.complete&&!app.mod&&!s.vs)?(s.h||[]).find(x=>!x.cpu):null,walG=wallet.get(),hintOn=!!(meH&&!save.broken&&(meH.items||[]).length<MAX_ITEMS&&walG>=80);   // the armory sells for the wallet's gold (the card's own total), so that is the one number   // review of the card: after a loss with the shop hint there is ONE gold number on the card (the shop's), not the bank total as well
+ putReward($('#endXp'),!settled&&!save.broken&&!hintOn?[xpLine,...chLines,`You have ${wallet.get()} gold`].filter(Boolean).join('\n'):[xpLine,...chLines].filter(Boolean).join('\n'));   // aaa-money-one-name: one total per card
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.n).join(', ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
+ // a loss with empty item slots and the gold to fill one: say so, with the way there
+ if(hintOn){const p=document.createElement('p');p.className='shophint';p.innerHTML='<b>You have '+walG+' gold. Visit the shop!</b>';const bt=document.createElement('button');bt.id='bToArmory';bt.textContent='TO THE ARMORY';bt.onclick=()=>{try{sessionStorage.setItem('brp-go-armory','1')}catch(_){}$('#bLeave').click()};const ml=document.createElement('div');ml.className='mlist';ml.style.marginTop='8px';ml.appendChild(bt);p.appendChild(ml);$('#endS').appendChild(p);try{localStorage.setItem('brp-shop-hint','1')}catch(_){}}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
 function buildBossGrid(s){$('#bsVersus').hidden=!(app.role==='guest'&&hostOf(s));const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
@@ -421,7 +430,8 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
   const inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,u:sl.held.u,a:sl.held.a,pc:{...sl.pc}}});
   for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];
   for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);
-  stashPrev(S);step(S,DT,inputs);if(app.training)learn.trainStep(S)}
+  stashPrev(S);S.leash=app.role==='local'&&!S.vs&&app.local.length>1?(innerWidth/innerHeight<.75?3.6:matchMedia('(pointer:coarse)').matches?8*Math.min(1,innerWidth/innerHeight/2.16):0):0;   // upright, two or more players on one phone: a gentle pull keeps them in one picture (sim.js leashCalc)
+  step(S,DT,inputs);if(app.training)learn.trainStep(S)}
   if(app.acc>DT*15)app.acc=0}
  if(S.fx.length){app.fxLocal.push(...S.fx);if(app.fxLocal.length>300)app.fxLocal.splice(0,app.fxLocal.length-300);S.fx.length=0}
  }
@@ -430,7 +440,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)
  amb.frame(ambienceFor(app.role==='lobby'?'menu':app.role,app.role==='guest'?app.snap?.ph:app.S?.phase),app.paused?.4:1);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
  if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true,press:{[app.myIds[0]]:slots[0].n}});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
- const snap=tweenSnap(snapshot(app.S),app.paused?0:app.acc/DT);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
+ const snap=tweenSnap(snapshot(app.S),app.paused?0:app.acc/DT);if(snap.ph==='play'&&app.myIds&&snap.h.some(h=>app.myIds.includes(h.id)))app.playedBid=snap.bid;   // review 37: this page saw its own hero in this fight
+ if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
  view.render(snap,dt,{myIds:app.myIds,press:Object.fromEntries(app.local.map(p=>[p.heroId,slots[p.slot].n]))});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
 requestAnimationFrame(frame);
 const amb=createAmbience({sfx});addEventListener('visibilitychange',()=>{if(document.hidden)amb.frame(null)});   // no frames while hidden, so the loop is let go here
@@ -449,6 +460,7 @@ if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSce
 {const q=new URLSearchParams(location.search),want=q.has('play')?'game':q.get('at'),at=want==='bossripper'?'game':want,match=q.get('match');
  const tidy=()=>{for(const k of ['at','play','match','ch'])q.delete(k);history.replaceState(null,'',location.pathname+(q.size?'?'+q:''))};
  if(match){const ch=hubHero({lobbyHero:+(q.get('ch')??NaN),hero:save.data.picks.hero},usable);tidy();wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';startGuest(match,ch,true)}
+ else if(q.get('test')==='1'&&want==='game'&&!q.has('room')){import('./testmode.js').then(t=>{const p=t.testParams(location.search);return t.runTest(p,{app,startLocal,view,save})}).catch(e=>console.error('test entrance',e))}   // ?play&test=1&boss=..&seed=..: the grader's entrance (testmode.js), nothing without the flag
  else if(q.has('town')&&!q.has('room')){q.delete('play');q.delete('at');history.replaceState(null,'',location.pathname+'?town='+encodeURIComponent(q.get('town')));hub.enter({at:'start'})}   // a friend's link: straight into the town, in the shard that holds them
  else if(q.has('clean')&&want==='game'&&!q.has('room')){tidy();document.body.classList.add('clean');save.data.learn={...save.data.learn,tut:1,mob:1};if(q.has('solo')){const c=hubHeroSafe();view.loaded.then(()=>{app.role='local';app.mode='solo';startLocal([c],0,BOSSES[0].id)})}else hub.enter({at:'start'})}   // ?play&clean=1 (films): straight into the town (with &solo=1: straight into the first solo fight), no title, no hint plates, no touch buttons
  else if(want!=null&&!q.has('room')){if(at==='game'){tidy();hub.start()}else if(STATION_BY_ID[at]){tidy();hub.enter({at})}else location.replace(arcadeUrl(undefined,at))}}

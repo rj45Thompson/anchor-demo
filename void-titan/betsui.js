@@ -16,7 +16,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', 
 
 export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER, BOSSES, next, onSaved = () => {}}) {   // next(): save.data.next (save.js nextOf); onSaved(why): save it   // every coin goes through `wallet` (wallet.js): get / add / spend
  let rows = [], boss = null, stars = 1, level = 1, purse = 0, closeFn = null, slip = null, tracker = null, favour = null, callN = 0, callT = 0, firstBlood = false, lastEv = 0;
- let startHeroes = null, barsKey = '', hpLow = false, phase60 = false, phase30 = false, near = false, pouch = 0, drops = [], chipT = 0, settledOut = null, timers = [], barTimers = [];
+ let startHeroes = null, prevPh = '', prevEl = 0, barsKey = '', hpLow = false, phase60 = false, phase30 = false, near = false, pouch = 0, drops = [], chipT = 0, settledOut = null, timers = [], barTimers = [];
  const total = () => rows.reduce((a, r) => a + r.stake, 0);
 
  // ---- the crowd: a recorded cheer (sfx/SOURCES.md) that swells and falls, a little higher or lower each time ----
@@ -163,7 +163,11 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
   c.innerHTML = `<span class="bc"><b>${slip.bets.length}</b> BET${slip.bets.length > 1 ? 'S' : ''} &middot; <b>${slipTotal(slip)}</b> STAKED &middot; UP TO <b>${up}</b></span>`;
   c.title = 'Your bets on this fight: ' + slip.bets.map(b => `${rowLabel(b)} ${b.stake} at x${b.mult}`).join(', ');
  }
+
  function feed(s, dt) {
+  // review 31: every client, picker or not, takes its starting levels and XP at the select -> play change (a guest used to keep the last fight's, or none after NEW RUN)
+  if (s.ph === 'play' && (prevPh !== 'play' || s.el < prevEl - 0.5)) startHeroes = null; prevPh = s.ph; prevEl = s.el || 0;   // (the clock running backwards is a new fight even if no frame saw the card between)
+  if (s.ph === 'play' && !startHeroes) { startHeroes = {}; for (const h of s.h) startHeroes[h.id] = {lv: h.lv, xp: h.xp}; }
   if (!tracker) return;
   if (s.ph !== 'play') { pit().hidden = true; return; }
   if (!startHeroes) { startHeroes = {}; for (const h of s.h) startHeroes[h.id] = {lv: h.lv, xp: h.xp}; }   // each hero's level and XP when the fight began
