@@ -44,6 +44,8 @@ const RELAY = (() => {
 const noSplit = new URLSearchParams(location.search).get("split") === "off";
 const SEATS = 4;
 const KEYBOARD_SEAT = 99;          // the player at this machine, not on a phone
+const TOUCH = matchMedia("(pointer: coarse)").matches;   // a touch screen: one tap on any mode starts it, PLAY is never dead
+if (TOUCH) document.body.classList.add("touchfirst");
 const COUNT_IN = 3;                // seconds of countdown before the song starts
 const SMOOTHING = 5;
 
@@ -1291,8 +1293,16 @@ function renderMenu() {
   els.maction.style.setProperty("--c", item.color);
   const seats = activeSeats().length;
   els.maction.textContent = app.starting ? els.maction.textContent : item.id === "party" && !seats ? "Play solo" : item.action;   // while the stage sets up the button keeps saying so (review JUKEBOX-1)
-  els.maction.disabled = item.id === "sing" ? !app.duet : item.id === "road" ? !app.backend : !canPlay();
-  if (app.booting) els.maction.disabled = true;   // a song is starting: a second press would start a second copy (review JUKEBOX-2)
+  els.maction.disabled = !modeReady(item);
+  if (TOUCH) {
+    // On a touch screen PLAY is never dead grey: a tap before everything is loaded is remembered, the button says STARTING with a filling bar
+    // and the mode starts by itself the moment it can (pendingMode, the 120 ms timer below).
+    els.maction.disabled = false;
+    const wait = app.pendingMode != null || !!app.booting;
+    els.maction.classList.toggle("starting", wait);
+    if (app.pendingMode != null) els.maction.textContent = "Starting";
+  }
+  if (app.booting && !TOUCH) els.maction.disabled = true;   // a song is starting: a second press would start a second copy (review JUKEBOX-2)
   els.mcount.textContent = `${app.menuIndex + 1} / ${MENU.length}`;
   if (els.modes.children.length !== MENU.length) {
     els.modes.replaceChildren(...MENU.map((m, i) => {
@@ -1300,13 +1310,25 @@ function renderMenu() {
       b.type = "button";
       b.textContent = m.title;
       b.style.setProperty("--c", m.color);
-      b.addEventListener("click", () => selectMenu(i));
+      b.addEventListener("click", () => { selectMenu(i); if (TOUCH) pressMode(i); });   // on a phone one tap goes into the mode
       return b;
     }));
   }
   [...els.modes.children].forEach((b, i) => b.setAttribute("aria-current", String(i === app.menuIndex)));
 }
 
+// A touch screen: no button does nothing. Every mode button, and PLAY, starts its mode on ONE tap; before the page is ready the tap is remembered.
+function modeReady(item) { return item.id === "sing" ? !!app.duet : item.id === "road" ? !!app.backend : canPlay(); }
+function pressMode(i) {
+  if (app.running || app.booting) return;
+  if (modeReady(MENU[i])) { app.pendingMode = null; MENU[i].run(); } else { app.pendingMode = i; }
+  renderMenu();
+}
+setInterval(() => {
+  if (app.pendingMode == null || app.running || app.booting) return;
+  const i = app.pendingMode;
+  if (modeReady(MENU[i])) { app.pendingMode = null; MENU[i].run(); renderMenu(); }
+}, 120);
 function selectMenu(i) {
   app.menuIndex = ((i % MENU.length) + MENU.length) % MENU.length;
   renderMenu();
@@ -1834,7 +1856,7 @@ document.addEventListener("drop", (e) => {
 });
 els.mprev.addEventListener("click", () => selectMenu(app.menuIndex - 1));
 els.mnext.addEventListener("click", () => selectMenu(app.menuIndex + 1));
-els.maction.addEventListener("click", () => { if (!els.maction.disabled) MENU[app.menuIndex].run(); });
+els.maction.addEventListener("click", () => { if (TOUCH) pressMode(app.menuIndex); else if (!els.maction.disabled) MENU[app.menuIndex].run(); });
 // Arrow keys step through the modes, Enter starts; a swipe over the stage steps too.
 window.addEventListener("keydown", (e) => {
   if (els.join.hidden || app.wizard?.isOpen || e.target.closest?.("input, textarea")) return;
