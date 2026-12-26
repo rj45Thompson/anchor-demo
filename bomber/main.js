@@ -46,7 +46,7 @@ function resize() {
     for (let j = 0; j < 22; j++) { const z = (zl + zh) / 2; r = place(m, z); if (r.y0 + r.y1 > top + bot) zh = z; else zl = z; }
     if (r.x <= edgeX && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
   }
-  { const r = place(d, lz); document.documentElement.style.setProperty('--bw', Math.round(r.x * w) + 'px'); document.documentElement.style.setProperty('--bh', Math.round((r.y1 - r.y0) / 2 * h) + 'px'); window.__bbBoard = {w: r.x * w, h: (r.y1 - r.y0) / 2 * h, x0: w / 2 - r.x * w / 2, y0: (1 - r.y1) / 2 * h}; }   // how wide the board stands on the screen: the side margins (cards, how-to) are sized from it
+  { const r = place(d, lz); document.documentElement.style.setProperty('--bw', Math.round(r.x * w) + 'px'); document.documentElement.style.setProperty('--bh', Math.round((r.y1 - r.y0) / 2 * h) + 'px'); document.documentElement.style.setProperty('--bmid', Math.round((2 - r.y0 - r.y1) / 4 * h) + 'px'); window.__bbBoard = {w: r.x * w, h: (r.y1 - r.y0) / 2 * h, x0: w / 2 - r.x * w / 2, y0: (1 - r.y1) / 2 * h}; }   // how wide the board stands on the screen: the side margins (cards, how-to) are sized from it
   scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
   camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz);
 }
@@ -485,10 +485,12 @@ function pickMap() {   // -1 is Random: a different stage every round
 const readyBanner = (v) => { startAudio(); setTimeout(() => sfx.round(), 650); const m = MAPS[v.map || 0]; showBanner('はじめ！', `${m.jp} · ${m.name}`, '#ffd166', 1300); };
 const compactHow = () => matchMedia('(max-height:520px) and (orientation:landscape)').matches || matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
 const howToLines = () => compactHow() && matchMedia('(orientation:landscape) and (max-width:760px)').matches ? '<p>Stick moves · Bomb drops</p><p>Red = blast · Last one wins</p>' : compactHow() ? ['<p>' + (matchMedia('(pointer:coarse)').matches ? 'Stick moves. Bomb drops one.' : 'WASD / arrows move. Space bombs.') + '</p><p>Red tiles = blast. Get clear!</p><p>Smash crates for charms. Last one standing wins.</p>'][0] : [matchMedia('(pointer:coarse)').matches ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
-function howTo(asked = false) {   // three lines: by themselves on the first round anyone plays here, and from the pause menu after that
+const howLine = () => matchMedia('(pointer:coarse)').matches ? 'Drag to move, tap the bomb. Red tiles burn!' : cfg.couch ? 'P1 WASD + Space, P2 arrows + Enter. Red tiles burn!' : 'WASD or arrows move, Space drops a bomb. Red tiles burn!';
+const howDone = () => { clearTimeout(howTo.t); $('howto').hidden = true; };
+function howTo(asked = false) {   // the first round anyone plays here: one line over the middle of the board from GO until your first bomb. The pause menu has the longer text
   if (!asked) try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
-  const el = $('howto'); el.innerHTML = howToLines();
-  el.hidden = false; howTo.at = performance.now(); clearTimeout(howTo.t); howTo.t = setTimeout(() => { el.hidden = true; }, 7000);
+  const el = $('howto'); el.textContent = howLine(); el.hidden = true; clearTimeout(howTo.t);
+  howTo.t = setTimeout(() => { el.hidden = false; howTo.t = setTimeout(howDone, 12000); }, 1300);   // after the map's name has gone
 }
 let lastT = 0;
 function bell(v) {   // the moment the clock runs out, for the host and for guests alike
@@ -520,7 +522,7 @@ function simStep() {
     if (local >= 0 && tapped[local]) { inp[s] = { ...inp[s], b: 1 }; tapped[local] = false; }
     if (cfg.online && remoteTap[s]) { inp[s] = { ...inp[s], b: 1 }; remoteTap[s] = false; }
   }
-  { const i0 = inp[0], el = $('howto'); if (!el.hidden && i0 && (i0.u || i0.d || i0.l || i0.r || i0.b) && performance.now() - (howTo.at || 0) > 900) el.hidden = true; }   // the card goes away on your first move or bomb, so it never hides the board
+  if (inp[0]?.b || (cfg.couch && inp[1]?.b)) howDone();
   step(g, inp); handleEvents(g.events); if (net) pendingEv.push(...g.events);
   if (g.winner !== null && !g.scored) { g.scored = true; onRoundEnd(); }   // once per round, however many frames the end lasts
   if (g.winner !== null && g.over > 4.2 && !g.champ) newRound();
@@ -625,15 +627,20 @@ function mainMenu() {
 $('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSfx').onclick = (e) => { startAudio(); toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
   $('mSound').onclick = (e) => { startAudio(); toggleMusic(); e.currentTarget.textContent = musicLabel(); };
 }
+const optLine = (solo) => [solo && cfg.rules === 'ffa' ? (+cfg.rivals ? `${cfg.rivals} CPU` : 'No rivals') : '', cfg.map < 0 ? 'Random map' : MAPS[cfg.map].name, RULES[cfg.rules], cfg.target === 1 ? '1 round' : `First to ${cfg.target}`, cfg.cpu === 'easy' ? 'Easy' : 'Normal', cfg.lights === 'out' ? 'Lights out' : ''].filter(Boolean).join(', ');
+const roomy = () => innerHeight >= 1000 && !matchMedia('(pointer:coarse)').matches;   // the whole list fits: no need to fold it
 function optionsHtml(solo = false) {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return `<div class="opts">${solo ? `<label>CPU rivals</label>${seg('rivals', [['0', 'None<small>clear the crates</small>'], ['1', '1'], ['2', '2'], ['3', '3']])}` : ''}<label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}<label>Lights</label>${seg('lights', [['on', 'Lights on'], ['out', 'Lights out']])}</div>`;
+  return `<button type="button" class="b ghost" id="optFold" data-solo="${solo ? 1 : ''}" aria-expanded="${roomy()}"><span>Match options</span><small>${optLine(solo)}</small></button><div class="opts"${roomy() ? '' : ' hidden'}>${solo ? `<label>CPU rivals</label>${seg('rivals', [['0', 'None<small>clear the crates</small>'], ['1', '1'], ['2', '2'], ['3', '3']])}` : ''}<label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}<label>Lights</label>${seg('lights', [['on', 'Lights on'], ['out', 'Lights out']])}</div>`;
 }
 function wireOptions() {
+  const fold = $('optFold'), opts = menu.querySelector('.opts');
+  if (fold) fold.onclick = () => { opts.hidden = !opts.hidden; fold.setAttribute('aria-expanded', String(!opts.hidden)); if (!opts.hidden) fold.scrollIntoView({ block: 'start' }); };
   menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
     const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' || k === 'cpu' || k === 'lights' || k === 'rivals' ? b.dataset.v : +b.dataset.v;
     try { localStorage.setItem('bakudan.match', JSON.stringify({ map: cfg.map, rules: cfg.rules, target: cfg.target, cpu: cfg.cpu, lights: cfg.lights, rivals: cfg.rivals })); } catch { /* storage blocked */ }
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    if (fold) fold.lastElementChild.textContent = optLine(!!fold.dataset.solo);
     if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: Math.max(0, cfg.map) }); buildLevel(g); view = g; }
   }; });
 }
@@ -712,8 +719,8 @@ async function hostRoom() {
     const room = await openRoom(code, true, { onRoster: (r) => { if (!live()) return; for (const k of Object.keys(picks)) if (!r.includes(+k)) delete picks[k]; here = r; lobbyChanged(); }, onPick: (seat, f) => { if (mode === 'play' || here.some((x) => x !== seat && picks[x] === f)) return; picks[seat] = f; lobbyChanged(); }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     if (!live()) { room.leave(); return; } net = room;
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
-    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill roster" id="lobbyRoster"></div><div id="lPick"></div>
-    <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b alt" id="lLink">Copy invite link</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
+    menu.innerHTML = `<div class="panel setup room"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><button class="b alt" id="lLink">Copy invite link</button><div class="pill roster" id="lobbyRoster"></div><div id="lPick"></div>
+    <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
     here = [0]; lobbyChanged();
     $('lLink').onclick = async (e) => {
       const b = e.currentTarget, url = `${location.origin}${location.pathname}?join=${code}`;
@@ -805,7 +812,7 @@ function frame(nowMs) {
     $('ff').hidden = !out;
     if (hitHold > 0) { hitHold -= dt; acc = 0; } else if (nowMs < startHold) acc = 0; else acc += dt * speed;   // nobody moves until GO
     let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
-  if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
+  if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } if (i.b) howDone(); const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   padMenu(); duck(paused); $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }

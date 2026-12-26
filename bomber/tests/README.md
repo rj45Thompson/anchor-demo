@@ -28,6 +28,8 @@
 | `node modes.mjs` | maps, co-op, team battle, standings, champion screen, rematch |
 | `node couchpad.mjs` | two players on one keyboard; a mocked gamepad in play |
 | `node online2.mjs <url>` | two real pages in one room without relays: wrong code, BACK, rejoin, stars, Lights out, host quits |
+| `node startfit.mjs <url>` | setup screen at 390x844, 360x640, 844x390: Start on screen and hit by a tap, two taps to play, map and fighter names fit, the first game's one line |
+| `node roomfit.mjs <url>` | the host's room on a phone, without relays: options fold, a changed option is what the match plays, Start on screen |
 | `node padmenu.mjs` | a mocked gamepad through the menus and pause |
 | `node shortfit.mjs` | on a phone held sideways (844x390): every button on the title, champion and guest screens is on screen |
 | `node pausefit.mjs after` | same, for the pause menu |
