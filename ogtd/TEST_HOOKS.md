@@ -9,6 +9,7 @@ Returns where to tap, in CSS px, from the live layout. Every rectangle is `{x, y
 | name | what |
 |---|---|
 | `cells[]` | each free grass square: `{cx, cy, x, y, w, h, hit}`. `hit` is true when nothing covers the centre, so a tap there reaches the board. Only squares you can build on are listed. |
+| `good[]` | the free squares worth building on, best road cover first, never two next to each other, none under the bars (`{cx, cy, x, y, w, h, hit, score}`). **Build from here.** `cells[0]` is a corner of the field: a script that always takes the first cell puts every tower in one corner. |
 | `towers[]` | each placed tower: `{id, type, x, y, w, h}` (x, y is the body, where a tap selects it) |
 | `sheet.open`, `sheet.kind` | `'cell'` (build sheet) or `'tower'` (tower sheet) |
 | `sheet.cards[]` | build sheet tower cards `{id, x, y, w, h, disabled, visible, text}`. One tap previews, a second tap on the same card buys. |
@@ -24,7 +25,7 @@ Also `hud` (`speed` = the fast-forward button, `call` = Send, `perk` = the "Choo
 ```js
 const tap = (p) => page.touchscreen.tap(p.x, p.y);
 let t = await page.evaluate(() => __ogtd.tapTargets());
-await tap(t.cells.find((c) => c.hit && c.y > 130 && c.y < t.h - 140));      // a free square away from the bars
+await tap(t.good[0]);                                                       // the best free square (NOT cells[0], that is a corner of the field); the next tower: t.good[1] ...
 await page.waitForTimeout(400);
 t = await page.evaluate(() => __ogtd.tapTargets());
 await tap(t.sheet.cards.find((c) => !c.disabled));                           // preview a tower

@@ -16,7 +16,8 @@ export const rules = {
   },
   step(s, inputs, dt, rng) {
     if (s.breakT > 0) { s.breakT -= dt; return; }   // between rounds the ring waits
-    s.t += dt; s.R = plateRadius(s.t, s.short); const B = s.blobs;
+    s.t += dt; if (s.human.some(Boolean) && s.human.every((h, i) => !h || !s.blobs[i].alive)) s.bonus = (s.bonus || 0) + 2 * dt;
+    s.R = plateRadius(s.t + (s.bonus || 0), s.short); const B = s.blobs;
     if (s.erode && s.t >= s.nextBite && s.bitesMade < (s.t > 60 ? 8 : 5)) { const a = (s.bitesMade * 2.4 + 0.7 + (s.n % 3) * 0.5) % 6.283; s.bites.push({ x: Math.cos(a) * (s.R + 0.2), y: Math.sin(a) * (s.R + 0.2), r: 1.5 + 0.15 * s.bitesMade, at: s.t + 1.4 }); s.bitesMade++; s.nextBite = s.t + (s.short || s.t > 60 ? 2.5 : 6); s.events.push({ type: 'bite', x: s.bites[s.bites.length - 1].x, y: s.bites[s.bites.length - 1].y }); }
     B.forEach((b, i) => {
       b.cd -= dt;
@@ -41,7 +42,7 @@ export const rules = {
       const rs = roundScore(s), hi = Math.max(...rs), w = rs.map((x, i) => (x === hi ? i : -1)).filter((i) => i >= 0); if (w.length === 1) s.wins[w[0]]++;
       s.events.push({ type: 'round', n: s.round, winner: w.length === 1 ? w[0] : -1 });
       const need = Math.floor(s.rounds / 2) + 1; if (s.wins.some((x) => x >= need) || s.round >= s.rounds) { s.final = true; return; }
-      s.round++; s.t = 0; s.end = 0; s.slow = 1; s.R = R0; s.bites = []; s.nextBite = 5; s.bitesMade = 0; s.breakT = 2.4;
+      s.round++; s.t = 0; s.bonus = 0; s.end = 0; s.slow = 1; s.R = R0; s.bites = []; s.nextBite = 5; s.bitesMade = 0; s.breakT = 2.4;
       const n = s.n, ph = rng.range(-0.2, 0.2); B.forEach((b, i) => { const a = (i / n) * Math.PI * 2 + ph; Object.assign(b, { x: Math.cos(a) * 3.9, y: Math.sin(a) * 3.9, vx: 0, vy: 0, cd: 0.4, alive: true, fall: 0, out: 0, last: -1, pend: null, softUsed: 0, teeter: 0, hitAt: -9 }); });
     }
   },

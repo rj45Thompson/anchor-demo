@@ -22,7 +22,8 @@ const stars = [], sc = document.createElement('canvas'); sc.width = sc.height = 
 const starMat = new T.SpriteMaterial({map: new T.CanvasTexture(sc), depthTest: false});
 let state = 'idle', time = 40, score = 0, combo = 0, next = 0, shake = 0;
 const $ = (s) => document.querySelector(s);
-const go = button('#go', () => { if (state === 'play') return; state = 'play'; document.body.classList.add('live'); time = 40; score = 0; combo = 0; next = 0.4; $('#score').textContent = '0'; go.hidden = true; say('BONK THEM!', 1200); jingle(); }, 'Space');
+let againT = 0;
+const go = button('#go', () => { if (state === 'play') return; clearTimeout(againT); state = 'play'; document.body.classList.add('live'); time = 40; score = 0; combo = 0; next = 0.4; $('#score').textContent = '0'; go.hidden = true; say('BONK THEM!', 1200); jingle(); }, 'Space');
 function bonk(h) {
   if (state !== 'play') return;
   if (h && h.up && h.k > 0.25 && !h.hit) {
@@ -50,7 +51,7 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
     const hard = 1 - time / 40;
     if (next <= 0) { const free = holes.filter((h) => !h.up && h.k < 0.02 && !h.hit); if (free.length) { const h = free[Math.floor(Math.random() * free.length)]; h.up = true; h.t = 1.25 - 0.65 * hard; beep(330, 0.08, 'sine', 0.03, 0, 220); } next = (0.85 - 0.5 * hard) * (0.6 + Math.random() * 0.8); }
     for (const h of holes) if (h.up && (h.t -= dt) <= 0) { h.up = false; combo = 0; }
-    if (time <= 0) { time = 0; state = 'over'; holes.forEach((h) => { h.up = false; }); const b = best('whack', score); say(score >= b ? 'NEW BEST: ' + score : 'TIME! ' + score + '  (best ' + b + ')', 0); jingle(); setTimeout(() => { go.textContent = 'AGAIN'; go.hidden = false; }, 1200); }
+    if (time <= 0) { time = 0; state = 'over'; holes.forEach((h) => { h.up = false; }); const was = best('whack', 0), b = best('whack', score); say(score > was ? 'NEW BEST: ' + score : 'TIME! ' + score + '  (best ' + b + ')', 0); jingle(); againT = setTimeout(() => { go.textContent = 'AGAIN'; go.hidden = false; }, 1200); }
   }
   $('#time').textContent = Math.ceil(time);
   for (const h of holes) {

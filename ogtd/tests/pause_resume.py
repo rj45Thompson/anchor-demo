@@ -1,6 +1,6 @@
 # Leaving the app and coming back (visibilitychange / pagehide / pageshow) must leave the solo game with a Paused card whose Resume really goes on,
 # and the pause button, Fast and Send must keep working afterwards.  (Review finding OGTD-1: the game stayed frozen and Resume did nothing.)
-#   py -3 ogtd/tests/pause_resume.py
+#   py -3 ogtd/tests/pause_resume.py            (LIVE_URL=https://rj45thompson.github.io/anchor-demo/ogtd/ py -3 ... runs it on the published page)
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from _coop_h import *
 bad=[]
@@ -10,7 +10,7 @@ def ok(n,g,i=''):
 HIDE="(h)=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>h});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>h?'hidden':'visible'});document.dispatchEvent(new Event('visibilitychange'))}"
 for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
     with coop(W,H,True) as pg:
-        pg.goto(pg.url.replace('coop.html',''),wait_until='domcontentloaded',timeout=120000);pg.wait_for_function('window.__ogtd',timeout=90000);pg.wait_for_timeout(800)
+        pg.goto(os.environ.get('LIVE_URL') or pg.url.replace('coop.html',''),wait_until='domcontentloaded',timeout=120000)       # LIVE_URL=https://.../ogtd/ runs the same test on the published page;pg.wait_for_function('window.__ogtd',timeout=90000);pg.wait_for_timeout(800)
         pg.click('text=Play solo');pg.wait_for_timeout(1200)
         pg.evaluate("(()=>{const g=__ogtd.g;g.timer=0.2;g.lives=60;g.gold=3000;__ogtd.closeModal()})()")
         moves=lambda s:(lambda a:(pg.wait_for_timeout(int(s*1000)),round(pg.evaluate("__ogtd.g.t")-a,1))[1])(pg.evaluate("__ogtd.g.t"))

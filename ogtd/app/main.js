@@ -4,9 +4,10 @@ import { ELS, multiplier } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
+import { testWave, testStart } from '../rules/testsetup.js';
 import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
-import { bottomHintHidden, callButtonHtml } from './hintbar.js';
+import { bottomHintHidden, callButtonHtml, waveSign, behindRects } from './hintbar.js';
 import { mazeRoute } from '../rules/maze.js';
 import * as T from './text.js';
 import * as snd from './sound.js';
@@ -22,6 +23,7 @@ let armed = null;        // PC: a tower type armed with a number key
 let adv = null, advKey = 0, hurrying = false;   // adv: what the next wave brings (rules/guide.js); hurrying: the last enemies are on the road and the game runs faster
 let modal = null, sheetSig = '', hudSig = '', lastType = null, route = null, routeKey = '';
 const DEMO = new URLSearchParams(location.search).get('demo') === 'newbie';   // ?demo=newbie: a scripted new player plays the first minutes at normal speed through the real taps
+const TEST_WAVE = testWave(location.search);       // ?test=1&wave=N: the grader's start at wave N with a fair set of towers (null without test=1)
 const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: no menus, a 5-wave game that ends in under a minute
 const FIRST_MAP = 24;       // the first map: 24 waves, two boss fights (10, 20) and three elite packs; a careful newcomer wins it 60-80% of the time (tools/careful_sim.mjs)
 const opts = { mode: 'classic', diff: 'normal', len: 'first', chaos: false, rush: false, random: false };
@@ -36,6 +38,7 @@ function btn(label, fn, cls = '') {
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('tap'); fn(); });
   return b;
 }
+let moreTimer = 0;
 let toastWait = null, toastPoll = null;
 function toast(msg) {         // a message never covers a wave plate: it waits until the plate is gone (4 s at most), then shows
   if (document.querySelector('.wbanner')) {
@@ -125,6 +128,7 @@ function start(saved) {
   closeModal(); route = null; routeKey = ''; lastType = null;
   g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.len === 'express', waves: SHORT ? 5 : RELEASE.waves || (opts.len === 'first' && !DEMO ? FIRST_MAP : 0), guide: !SHORT && !DEMO, short: SHORT, seed: SHORT ? 7 : (Math.random() * 1e9) | 0 });
   g.events = [];
+  if (TEST_WAVE && !saved) { testStart(S, g, TEST_WAVE); g.events = g.events.filter((e) => e.e !== 'incoming'); view.setBoard(g.board); }
   speed = SHORT ? 3 : 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
   view.reset(); view.setBoard(g.board); adv = null; advKey = 0; hurrying = false;
   if (g.opts.guide) for (const p of PERKS) safeIcon(view, p.pic);       // start loading the upgrade pictures
@@ -253,13 +257,14 @@ function buildHud() {
     <div class="stat wave"><i>Wave</i><b id="wave"></b></div>
     <button class="btn icon" id="bMenu" aria-label="Menu"><span>II</span></button>
   </div>
-  <div id="next"><div id="nextInfo"></div><button class="btn" id="bCall">Send</button></div>
+  <div id="next"><div id="nextInfo" role="button" tabindex="0"></div><div id="nextMore" hidden></div><button class="btn" id="bCall">Send</button></div>
   <div id="bar">
     <button class="btn" id="bElems"></button>
     <button class="btn" id="bPerk" hidden>Upgrade</button>
     <button class="btn" id="bSpeed"></button>
   </div>
   <div id="hint" hidden>${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the grass to build a tower</div>`;
+  $('#nextInfo').onclick = () => { snd.unlock(); snd.play('tap'); const m = $('#nextMore'); m.hidden = !m.hidden; clearTimeout(moreTimer); if (!m.hidden) moreTimer = setTimeout(() => { m.hidden = true; }, 8000); };          // the details of the wave, only on a tap
   $('#bMenu').onclick = () => { snd.unlock(); menu(); };
   $('#bCall').onclick = () => { snd.unlock(); snd.play('tap'); cmd({ c: 'call' }); };
   $('#bElems').onclick = () => { snd.unlock(); snd.play('tap'); elementPicker(); };
@@ -294,7 +299,12 @@ function hud() {
   if (g.opts.guide && nextN <= g.last) {
     if (advKey !== Math.max(1, nextN)) { adv = S.adviseWave(g, Math.max(1, nextN)); advKey = Math.max(1, nextN); }
     const be = adv.beat ? ` <span class="chip" style="color:${T.EL_COLOR[adv.beat]}">${T.EL_MARK[adv.beat]} ${T.EL_NAME[adv.beat]}</span>` : '';
-    $('#nextInfo').innerHTML += `<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${adv.tower}${be}</span>`;
+    const more = `${$('#nextInfo').innerHTML}<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${adv.tower}${be}</span><span class="inc">${adv.tip}</span>`;
+    const sign = waveSign(adv, Math.max(1, nextN)), cnt = g.phase === 'break' ? `${Math.ceil(g.timer)}s` : g.phase === 'wave' ? String(left) : '';
+    // the sign: at most 5 words in big type and one picture of the foe; everything else sits behind a tap on the panel
+    $('#nextInfo').innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign"><b>${sign.big}</b></span><span class="tmr">${cnt}</span><i class="more">i</i>`;
+    view.styleFoe($('#nextInfo .foe'), sign.pic);
+    $('#nextMore').innerHTML = more;
   }
   $('#bPerk').hidden = !g.choice; $('#bar').classList.toggle('three', !!g.choice);
   $('#bSpeed').classList.toggle('hurry', hurrying);
@@ -305,7 +315,7 @@ function hud() {
     const nm = (BOSSES.find((b) => b.id === boss.type) || {}).name || 'Boss';
     $('#nextInfo').innerHTML = `<span class="bossrow"><b>${nm}</b><span class="bbar"><i style="width:${Math.max(1, Math.round(boss.hp / boss.max * 100))}%"></i></span></span>`;
   }
-  $('#bElems').innerHTML = ELS.map((e) => `<span class="pip${g.elem[e] ? '' : ' off'}" style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}<b>${g.elem[e]}</b></span>`).join('') + (g.essence ? `<span class="pip ess">❖︎<b>${g.essence}</b></span>` : '') + (g.picks ? `<span class="badge">${g.picks}</span>` : '');
+  $('#bElems').innerHTML = ELS.map((e) => `<span class="pip${g.elem[e] ? '' : ' off'}" style="color:${T.EL_COLOR[e]}"><i class="g">${T.EL_MARK[e]}</i><b>${g.elem[e]}</b></span>`).join('') + (g.essence ? `<span class="pip ess">❖︎<b>${g.essence}</b></span>` : '') + (g.picks ? `<span class="badge">${g.picks}</span>` : '');
   $('#bElems').classList.toggle('glow', g.picks > 0 && !g.opts.random);
   $('#bSpeed').innerHTML = `Fast <b>${hurrying ? 'x3' : speed + 'x'}</b>`;
 }
@@ -334,6 +344,7 @@ function confirmBuild() {
 function card(def, price, ok, why, onTap, extra = '') {
   const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)}<s> gold${def.essence ? ' + 1 essence' : ''}</s></i>${why ? `<em>${why}</em>` : ''}${extra}`);
   b.dataset.tower = def.id;
+  if (adv && ((adv.beat && def.el === adv.beat) || (def.tier === 1 && ((adv.tower === 'Watchtower' && def.fam === 'ARCHER') || (adv.tower === 'Drum Cannon' && def.fam === 'CANNON'))))) { b.classList.add('beat'); b.dataset.beat = '1'; }      // the wave's weakness: the card of the tower that beats it glows
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
@@ -505,6 +516,7 @@ $('#fx').addEventListener('pointerdown', (e) => {
     let want = prev || (g.board.kind === 'maze' ? lastType : null) || (list.length === 1 ? list[0].id : null);
     if (!list.some((d) => d.id === want)) want = null;
     if (want) setPreview(want);
+    else if (!why && list.length) { const [gx, gy] = cellCenter(cx, cy); view.setGhost(list[0].id, gx, gy); }          // no tower chosen yet: a see-through one stands on the square so the choice is unmistakable
     if (why) toast(WHY[why]);
     else if (g.board.kind === 'maze') sel.route = mazeRoute(g.board, [cx, cy]);
     snd.play('move');
@@ -566,7 +578,7 @@ function drainEvents() {
 function overlay(x, { ring, quad }) {
   if (sel && sel.kind === 'cell') {
     const [wx, wy] = cellCenter(sel.cx, sel.cy), bad = sel.why;
-    quad(wx, wy, 80, bad ? '#ff5b4a' : '#ffe9a8', bad ? 'rgba(255,70,50,.25)' : 'rgba(255,233,168,.22)');
+    quad(wx, wy, 80, bad ? '#ff5b4a' : '#fff3c0', bad ? 'rgba(255,70,50,.25)' : 'rgba(255,233,168,.3)', 4.5 + Math.sin(performance.now() / 160) * 1.5);      // the chosen square: a thick pulsing frame
     if (sel.type) ring(wx, wy, S.TOWER[sel.type].range + S.TOWER_RADIUS, 'rgba(255,233,168,.95)', 'rgba(255,233,168,.10)', 2, [7, 5]);
   } else if (sel && sel.kind === 'tower') {
     const t = S.towerById(g, sel.id);
@@ -612,6 +624,19 @@ function portalPoint() {
   return b.kind === 'maze' ? b.points[0] : [(b.portal[0] + 0.5) * b.tile, (b.portal[1] + 0.5) * b.tile];
 }
 
+// A gauge with a tower or a foe behind it fades to 35% so nothing disappears under it (a tall tower on the top row, a creep on the road under the panel).
+let fadeAt = 0;
+function fadeGauges(now) {
+  if (now - fadeAt < 120 || !g) return; fadeAt = now;
+  const els = [...document.querySelectorAll('#top .stat, #bMenu, #nextInfo, #bCall')].filter((e) => !e.closest('[hidden]') && e.offsetParent);
+  const rects = els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+  const pts = [];
+  for (const t of g.towers) for (const y of [0, 1, 2, TOWER_H(t)]) pts.push(view.screen(t.x, t.y, y));
+  for (const c of g.creeps) if (!c.dead && !c.gone && c.hp > 0) pts.push(view.screen(c.x, c.y, 0.4));
+  const hit = new Set(behindRects(rects, pts, 8));
+  els.forEach((e, i) => e.classList.toggle('faded', hit.has(i)));
+}
+const TOWER_H = (t) => (S.TOWER[t.type].tier >= 3 ? 3.4 : 2.6);          // roughly how high a tower of that level stands (scene units)
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -623,7 +648,7 @@ function frame(now) {
     if (n >= 12) acc = 0;
     drainEvents();
   }
-  if (g) { hud(); sheet(); view.sync(g, paused ? 0 : dt, speed); }
+  if (g) { hud(); sheet(); view.sheetOpen = !$('#sheet').hidden; view.sync(g, paused ? 0 : dt, speed); fadeGauges(now); }
   else view.cam.updateMatrixWorld();
   view.draw(g, { overlay });
 }
@@ -646,7 +671,7 @@ layout();
 view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => {
   $('#loading').remove();
   view.setBoard(S.newGame().board);
-  if (SHORT) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();
+  if (SHORT || TEST_WAVE) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();
   requestAnimationFrame(frame);
   // Test hook: where to tap. Every rect is {x, y, w, h} in CSS px: x,y is the CENTRE, w,h the size. See ogtd/TEST_HOOKS.md.
   const box = (r) => ({ x: Math.round((r.left + r.width / 2) * 10) / 10, y: Math.round((r.top + r.height / 2) * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
@@ -655,15 +680,19 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     const out = { w: innerWidth, h: innerHeight, phase: g && g.phase, cells: [], towers: [], sheet: { open: false } };
     if (!g) return out;
     const b = g.board, fx = $('#fx');
+    const pathPts = []; for (const l of b.legs) for (let d = 0; d < l.len; d += 40) { const k = d / l.len; pathPts.push([l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k]); }
     for (let cx = 0; cx < b.cols; cx++) for (let cy = 0; cy < b.rows; cy++) {
       if (S.canPlace(g, cx, cy)) continue;                                   // free grass only
       const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => view.screen((cx + i) * b.tile, (cy + j) * b.tile));
       const xs = c.map((p) => p[0]), ys = c.map((p) => p[1]), m = view.screen((cx + 0.5) * b.tile, (cy + 0.5) * b.tile);
       const o = { cx, cy, x: Math.round(m[0] * 10) / 10, y: Math.round(m[1] * 10) / 10, w: Math.round((Math.max(...xs) - Math.min(...xs)) * 10) / 10, h: Math.round((Math.max(...ys) - Math.min(...ys)) * 10) / 10 };
       const top = document.elementFromPoint(o.x, o.y); o.hit = !!top && (top === fx || fx.contains(top));   // true when a tap there reaches the board
+      const wx = (cx + 0.5) * b.tile, wy = (cy + 0.5) * b.tile; o.score = pathPts.reduce((n, [px, py]) => n + ((px - wx) ** 2 + (py - wy) ** 2 < 480 * 480 ? 1 : 0), 0);   // how much of the road a tower here covers
       out.cells.push(o);
     }
     const [ax, ay] = view.screen(0, 0), [bx, by] = view.screen(160, 0), tile = Math.hypot(bx - ax, by - ay);
+    // good[]: the free squares worth building on, best cover first, never two next to each other and none under the bars: pick from here, not from cells[0] (that is a corner of the field)
+    out.good = []; for (const c of out.cells.filter((q) => q.hit && q.y > 130 && q.y < innerHeight - 70).sort((p, q) => q.score - p.score)) if (out.good.length < 12 && out.good.every((d) => Math.abs(d.cx - c.cx) > 1 || Math.abs(d.cy - c.cy) > 1)) out.good.push(c);
     for (const t of g.towers) { const [x, y] = view.screen(t.x, t.y, 0.45); out.towers.push({ id: t.id, type: t.type, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w: Math.round(tile * 1.1 * 10) / 10, h: Math.round(tile * 1.1 * 10) / 10 }); }
     out.hud = { speed: domBox($('#bSpeed')), call: domBox($('#bCall')), perk: domBox($('#bPerk')), elements: domBox($('#bElems')), menu: domBox($('#bMenu')) };
     out.modal = modal ? { kind: modal.kind, cards: [...modal.wrap.querySelectorAll('.perkcard')].map((e) => Object.assign({ id: e.dataset.perk }, domBox(e))), buttons: [...modal.wrap.querySelectorAll('.btn')].map(domBox) } : null;
@@ -673,11 +702,11 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
       const cl = sh.querySelector('.close'); if (cl) sg.close = domBox(cl);
       if (sel.kind === 'cell') {
         sg.cell = [sel.cx, sel.cy]; sg.chosen = sel.type || null;
-        sg.cards = [...sh.querySelectorAll('.card[data-tower]')].map((e) => Object.assign({ id: e.dataset.tower }, domBox(e)));   // the tower cards: tap one to preview, tap again (or Build) to buy
+        sg.cards = [...sh.querySelectorAll('.card[data-tower]')].map((e) => Object.assign({ id: e.dataset.tower, beat: e.dataset.beat === '1' }, domBox(e)));   // the tower cards: tap one to preview, tap again (or Build) to buy
         const bb = $('#bBuild'); if (bb) sg.build = domBox(bb);
       } else {
         sg.towerId = sel.id;
-        sg.upgrades = [...sh.querySelectorAll('.card[data-up]')].map((e) => Object.assign({ id: e.dataset.up }, domBox(e)));      // UPGRADE cards: one tap buys
+        sg.upgrades = [...sh.querySelectorAll('.card[data-up]')].map((e) => Object.assign({ id: e.dataset.up, beat: e.dataset.beat === '1' }, domBox(e)));      // UPGRADE cards: one tap buys
         const by = (re) => [...sh.querySelectorAll('.btn')].filter((e) => re.test(e.textContent)).map(domBox)[0];
         sg.sell = by(/^Sell/); sg.target = by(/^Target/); sg.aim = by(/Hold a spot|Stop holding|Choose who|Helping/); sg.cancel = by(/^Cancel/);
       }

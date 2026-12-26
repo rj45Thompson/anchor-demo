@@ -1248,6 +1248,35 @@ function guestFrame(dt, pads) {
   }
 }
 let resSeen = null, safeCard = null;   // safeCard comes with net.js; there are no snapshots before it
+// DRAWING ONLY. A foe in the snapshot can hurt you on the host, so it must never be invisible here: while this page has not loaded that kind's model (or all its actors are busy),
+// it is drawn as a stand-in from a loaded kind at the foe's real hit radius, and swapped for the right model as soon as there is one; with nothing loaded at all, a warning-coloured ring on the floor.
+const STAND = {foe: ['grunt', 'sprinter', 'gunner', 'brute', 'drone', 'mascot'], boss: ['brute', 'mascot', 'grunt', 'sprinter', 'gunner', 'drone']}, standRings = [];
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function standIn(want, r) {
+  for (const k of STAND[want]) { const a = pools[k].find((q) => !q.used); if (a) { a.used = true; dress(k, a); a.g.visible = true; a.g.scale.setScalar(r / KINDS[k].r); return a; } }
+  let a = standRings.find((q) => !q.used);
+  if (!a) { const g = new T.Group(); mesh(new T.TorusGeometry(1, .08, 8, 36).rotateX(Math.PI / 2), lit(0xff3b1f), 0, .1, 0, g); g.visible = false; root.add(g); a = {g, used: false, h: {group: g, update() {}}}; standRings.push(a); }
+  a.used = true; a.g.visible = true; a.g.scale.setScalar(r); return a;
+}
+function newLook(kind, x, z) {
+  if (own(bosses, kind)) return {boss: bosses[kind], x, z, r: 2.8, bk: kind};
+  if (own(KINDS, kind) && own(pools, kind)) { const a = pools[kind].find((q) => !q.used); if (a) { a.used = true; dress(kind, a); return {kind, a, x, z}; } }
+  if (!own(KINDS, kind)) {   // a boss whose model is not here: a big stand-in in a wrapper that takes the boss's scale/glow/aim like the real one
+    const s = standIn('boss', 2.8), g = new T.Group(); g.visible = false; root.add(g); g.add(s.g); s.g.position.set(0, 0, 0);
+    return {boss: {g, mixer: {update: (dt) => s.h.update(dt, clock, true)}, mats: []}, stand: s, x, z, r: 2.8, bk: kind};
+  }
+  const s = standIn('foe', KINDS[kind].r); return {kind, a: s, stand: s, x, z};
+}
+function upgradeLook(f, kind) {   // the right model has arrived: swap it in at the same place
+  if (f.boss) { if (!own(bosses, kind)) return; const real = bosses[kind]; dropLook(f); f.boss = real; f.stand = null; return; }
+  if (!own(pools, kind)) return; const a = pools[kind].find((q) => !q.used); if (!a) return;
+  dropLook(f); a.used = true; dress(kind, a); f.a = a; f.stand = null;
+}
+function dropLook(f) {
+  const s = f.stand;
+  if (s) { s.used = false; s.g.visible = false; s.g.scale.setScalar(1); if (f.boss) { root.add(s.g); root.remove(f.boss.g); } }
+  else if (f.boss) f.boss.g.visible = false; else { f.a.used = false; f.a.g.visible = false; }
+}
 function applySnap(n) {
   gs = n; state = n.st === 'play' ? 'play' : 'over'; room = n.r;
   if (n.md && n.md !== mode && MODES[n.md]) { mode = n.md; ROOMS = MODES[mode].rooms(); }
@@ -1266,13 +1295,13 @@ function applySnap(n) {
     seen.add(id);
     let f = ghosts.get(id);
     if (!f) {
-      if (bosses[kind]) f = {boss: bosses[kind], x, z, r: 2.8, bk: kind};
-      else { const a = pools[kind]?.find((q) => !q.used); if (!a) continue; a.used = true; dress(kind, a); f = {kind, a, x, z}; }
+      f = newLook(kind, x, z);
       ghosts.set(id, f);
     }
+    if (f.stand) upgradeLook(f, kind);
     f.to = {x, z}; f.hp = hp; f.max = max; (f.boss || f.a).g.visible = true; foes.push(f);
   }
-  for (const [id, f] of ghosts) if (!seen.has(id)) { burst(f.x, 1, f.z, f.boss ? 220 : 14); sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : 2.6, .45, 0xff7a2f); if (f.boss) f.boss.g.visible = false; else { f.a.used = false; f.a.g.visible = false; } ghosts.delete(id); }
+  for (const [id, f] of ghosts) if (!seen.has(id)) { burst(f.x, 1, f.z, f.boss ? 220 : 14); sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : 2.6, .45, 0xff7a2f); dropLook(f); ghosts.delete(id); }
   guestBoss(n.bs || null, foes.find((q) => q.boss));
   cut.uCut.value.fromArray(n.cut);
   const all = n.s.map(([x, z, ry, i]) => [x, z, ry, boltGeo, boltMats[i]]).concat(n.e.map(([x, z]) => [x, z, 0, orbGeo, orbMat]));
@@ -1561,6 +1590,6 @@ jumbo(TITLE, 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {TITLE, get cols() { return COLS; }, get exitDoor() { return exitDoor; }, pause, get fxReady() { return !!lib; }, set fxOff(v) { if (v) lib = null; }, votes: {get vote() { return vote; }, get fastForced() { return twistFast; }, get seed() { return VOTE_SEED; }, set seed(v) { VOTE_SEED = v; }, get twist() { return twist; }, get next() { return twistNext; }, set next(v) { twistNext = v; }, begin: voteBegin, finish: voteFinish, TWISTS, get cash() { return twistCash; }}, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {TITLE, get bosses() { return bosses; }, get cols() { return COLS; }, get exitDoor() { return exitDoor; }, pause, get fxReady() { return !!lib; }, set fxOff(v) { if (v) lib = null; }, votes: {get vote() { return vote; }, get fastForced() { return twistFast; }, get seed() { return VOTE_SEED; }, set seed(v) { VOTE_SEED = v; }, get twist() { return twist; }, get next() { return twistNext; }, set next(v) { twistNext = v; }, begin: voteBegin, finish: voteFinish, TWISTS, get cash() { return twistCash; }}, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>

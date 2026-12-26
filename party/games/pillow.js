@@ -3,14 +3,14 @@
 import { rng } from '../framework.js';
 export default { kidStall: 0.58,
   hitstop: true, models: ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green', 'player-pillar', 'pillow', 'platform-plinth'], id: 'pillow', lag: .03, mood: 'sunset', name: 'PILLOW ROYALE', rule: 'RED ARROW = HIT COMING. HOLD TO GUARD!', controls: 'TAP = SWING / HOLD = GUARD', secs: 45, theme: [0x3a2a6a, 0xffb6d9, 0x6a4a9a, 0x5a3f8a], fit: { pull: 1.26, up: -.5, pup: -2.2, w: 10.4, h: 7.7, cy: 1.2 },
-  make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, hp: [5, 5, 5, 5], alive: [1, 1, 1, 1], hits: [0, 0, 0, 0], sw: [0, 0, 0, 0], tg: [-1, -1, -1, -1], stun: [0, 0, 0, 0], grd: [0, 0, 0, 0], sta: [1, 1, 1, 1], cd: [0, 0, 0, 0], order: 0, ev: [] };
+  make(seed) { const r = rng(seed), c = { hh: [0, 0, 0, 0], qb: [0, 0, 0, 0], score: [0, 0, 0, 0], done: false, t: 0, hp: [5, 5, 5, 5], alive: [1, 1, 1, 1], hits: [0, 0, 0, 0], sw: [0, 0, 0, 0], tg: [-1, -1, -1, -1], stun: [0, 0, 0, 0], grd: [0, 0, 0, 0], sta: [1, 1, 1, 1], cd: [0, 0, 0, 0], order: 0, ev: [] };
     const nxt = (from, d) => { for (let k = 1; k < 4; k++) { const j = ((from + d * k) % 4 + 4) % 4; if (c.alive[j]) return j; } return -1; };
     const sc = () => { for (let i = 0; i < 4; i++) c.score[i] = c.alive[i] ? 50 + c.hp[i] * 10 + c.hits[i] * 3 : c.order0?.[i] ?? c.score[i]; };
     c.label = (i) => (c.alive[i] ? 'HP ' + c.hp[i] : 'OUT');
     c.step = (dt, inp) => { if (c.done) return; c.t += dt;
-      for (let i = 0; i < 4; i++) { if (!c.alive[i]) continue; c.stun[i] = Math.max(0, c.stun[i] - dt); c.cd[i] = Math.max(0, c.cd[i] - dt); const want = inp[i].h && c.stun[i] <= 0 && c.sw[i] <= 0 && c.sta[i] > .05; c.grd[i] = want ? 1 : 0; c.sta[i] = Math.max(0, Math.min(1, c.sta[i] + (want ? -dt / 1.5 : dt / 2.2)));
+      for (let i = 0; i < 4; i++) { if (!c.alive[i]) continue; c.stun[i] = Math.max(0, c.stun[i] - dt); c.cd[i] = Math.max(0, c.cd[i] - dt); c.hh[i] = inp[i].h ? c.hh[i] + dt : 0; const want = inp[i].h && c.hh[i] > .12 && c.stun[i] <= 0 && c.sw[i] <= 0 && c.sta[i] > .05; c.grd[i] = want ? 1 : 0; c.sta[i] = Math.max(0, Math.min(1, c.sta[i] + (want ? -dt / 1.5 : dt / 2.2)));
         const tap = inp[i].n !== undefined ? inp[i].n > 0 : inp[i].a;
-        if (tap && c.sw[i] <= 0 && c.stun[i] <= 0 && c.cd[i] <= 0 && !c.grd[i]) { const t = nxt(i, inp[i].x < -.4 ? -1 : 1); if (t >= 0) { c.tg[i] = t; c.sw[i] = .55; c.ev.push(['step', i]); } }
+        const can = c.sw[i] <= 0 && c.stun[i] <= 0 && c.cd[i] <= 0 && !c.grd[i]; c.qb[i] = Math.max(0, c.qb[i] - dt); if (tap && !can && !c.grd[i]) c.qb[i] = .4; if ((tap || c.qb[i] > 0) && can) { c.qb[i] = 0;   /* a tap during a swing or its cooldown is kept 0.4 s and swings as soon as it can */ const t = nxt(i, inp[i].x < -.4 ? -1 : 1); if (t >= 0) { c.tg[i] = t; c.sw[i] = .55; c.ev.push(['step', i]); } }
         if (c.sw[i] > 0) { c.sw[i] -= dt; if (c.sw[i] <= 0) { const t = c.tg[i]; c.cd[i] = .5; if (t >= 0 && c.alive[t]) { if (c.grd[t]) { c.stun[i] = 1.1; c.cd[t] = 0; c.sta[t] = Math.min(1, c.sta[t] + .3); c.ev.push(['good', t]); c.ev.push(['bad', i]); } else { c.hp[t]--; c.hits[i]++; c.stun[t] = .5; c.ev.push(['pop', i]); c.ev.push(['hit', t]); if (c.hp[t] <= 0) { c.alive[t] = 0; c.score[t] = c.order * 10 + c.hits[t] * 3; c.order++; c.ev.push(['boom', t]); } } } } } }
       for (let i = 0; i < 4; i++) if (c.alive[i]) c.score[i] = 50 + c.hp[i] * 10 + c.hits[i] * 3;
       const left = [0, 1, 2, 3].filter((k) => c.alive[k]); if (left.length <= 1 || c.t >= 45) c.done = true; };

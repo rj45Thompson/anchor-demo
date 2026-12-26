@@ -1,5 +1,5 @@
 # A real song with notes running on the flat look (B), with sound: a scripted player hits the gems, the page's own audio is tapped
-# and muxed onto the screen video. py -3 jukebox/tools/clip.py <out.mp4> [portrait] [secs=10]      (browser turn)
+# and muxed onto the screen video. py -3 jukebox/tools/clip.py <out.mp4> [portrait] [secs=10] [wav=out.wav]      (browser turn)
 import base64, functools, http.server, pathlib, subprocess, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
 import imageio_ffmpeg
@@ -53,6 +53,8 @@ with sync_playwright() as p:
     data = pg.evaluate('(async () => { const b = new Blob(window.__chunks, { type: "audio/webm" }); const a = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); })()')
     (tmp / 'a.webm').write_bytes(base64.b64decode(data))
     vp = pg.video.path(); ctx.close(); b.close()
+WAV = next((a[4:] for a in sys.argv if a.startswith('wav=')), None)
+if WAV: subprocess.run([FF, '-y', '-loglevel', 'error', '-i', str(tmp / 'a.webm'), '-ar', '48000', '-c:a', 'pcm_s16le', WAV])
 r = subprocess.run([FF, '-y', '-loglevel', 'error', '-ss', f'{t_play:.2f}', '-t', f'{SECS}', '-i', vp, '-i', str(tmp / 'a.webm'), '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '24', '-c:a', 'aac', '-b:a', '128k', '-shortest', str(OUT)], capture_output=True, text=True)
 print(r.stderr[-400:]) if r.returncode else None
 print('look', look, 'out', OUT, OUT.stat().st_size // 1024, 'KB')

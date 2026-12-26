@@ -1,8 +1,8 @@
-// The camera and the rounds of Ring Roll, Rim Riot and Whomp Hollow, on the shipped pages (graphics are stand-ins). node gameui/camrounds.test.mjs [game] [off]
+// The camera and the rounds of Ring Roll, Rim Riot and Whomp Hollow, on the shipped pages (graphics are stand-ins). node gameui/camrounds.test.mjs [game] [off|pause|child]
 import { spawnSync } from 'node:child_process';
 const [, , game, what] = process.argv;
 if (!game) {
-  let bad = 0; for (const g of ['ringroll', 'rimriot', 'whomp']) for (const w of ['off']) { const r = spawnSync(process.execPath, [import.meta.filename, g, w], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { bad++; process.stdout.write(r.stderr.slice(-600)); } }
+  let bad = 0; for (const g of ['ringroll', 'rimriot', 'whomp']) for (const w of ['off', 'pause', 'child']) { const r = spawnSync(process.execPath, [import.meta.filename, g, w], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { bad++; process.stdout.write(r.stderr.slice(-600)); } }
   { const r = spawnSync(process.execPath, [import.meta.filename, 'air-hockey', 'off'], { encoding: 'utf8' }); process.stdout.write(r.stdout); if (r.status) { bad++; process.stdout.write(r.stderr.slice(-600)); } }
   console.log(bad ? `${bad} FAILED` : 'camrounds ok'); process.exit(bad ? 1 : 0);
 }
@@ -32,5 +32,24 @@ if (what === 'off') {
   end(); await run(2); await camRound(); end(); await run(30); ok(!on, 'left on the result: off by itself');
   await camRound(); ok(on && A().mode() === 'play', 'PLAY WITH CAMERA afterwards works again');
   end(); await run(2); $('cam').click(); await run(40); ok(on, 'not turned off under the camera screen');
+}
+if (what === 'pause') {
+  touch(1); await run(3); const L = A().lanes[0]; L.score = 120; $('pause').click(); await run(5);
+  const b = $('resume'); ok(b && !b.hidden && !$('menu').hidden, 'pause in a touch round shows RESUME'); b?.click(); await run(0.5);
+  ok(A().lanes[0] === L && L.score === 120 && A().mode() === 'play' && $('menu').hidden && !$('pause').hidden, 'RESUME goes on with the same round');
+  $('pause').click(); await run(0.2); touch(1); await run(0.5); ok(A().lanes[0] !== L, 'a new round can still be started from the pause');
+  end(); await run(2); ok(!$('resume') || $('resume').hidden, 'no RESUME on the result');
+}
+if (what === 'child') {
+  const { CamSetup, FakeSource } = await import(url('gameui/camsetup.js')); const kid = { x: 0.62, y: 0.42, s: 0.07 };
+  for (const [name, first] of [['the child alone', [kid]], ['a grown-up set the phone up and left', [{ x: 0.3, y: 0.5, s: 0.16 }, kid]]]) {
+    let t = 0, got = null; const up = [[kid.x - .05, .1], [kid.x + .05, .1]];
+    const src = new FakeSource(() => { if (cs.step === 'find') return t < 2 ? first : [kid]; const m = cs.tests[cs.cur]?.move?.id;
+      return [m === 'raise' ? { ...kid, lw: up[0], rw: up[1] } : m === 'left' ? { ...kid, lw: [kid.x - .25, .42] } : m === 'right' ? { ...kid, rw: [kid.x + .25, .42] } : m === 'swing' ? { ...kid, lw: Math.floor(t * 30) % 4 < 2 ? up[0] : [kid.x - .05, .7] } : kid]; });
+    const cs = new CamSetup({ players: 4, source: src, onReady: (hub, lock) => { got = { hub, lock }; } }); cs.open(); cs.press();
+    for (let i = 0; i < 600 && cs.step !== 'ready'; i++) { t += 1 / 30; cs.update(t * 1000, 1 / 30); }
+    cs.press(); const ps = got?.hub.poll(t * 1000 + 40);
+    ok(got && got.lock.n === 1 && ps[0] && got.lock.span[0] > 0, `${name}: the first lane reads the child`); cs.close();
+  }
 }
 process.exit(bad ? 1 : 0);

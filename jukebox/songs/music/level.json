@@ -1,0 +1,5 @@
+{
+ "note": "Page output level is x0.47 (js/mute.js), which puts the built-in demo song at the house median -28.0. Song Road songs are levelled in js/fileaudio.js before that and measured 3.5 dB lower (audio session, 12-26: median -33.0 with hits and crowd), so they play at this page level instead: 0.85 / 0.47 (0.70 measured -29.7 on Steel Commander, 12-26). One value per source, none per song; the audio session re-measures with real hits.",
+ "pageLevel": 0.47,
+ "songRoadPageLevel": 0.85
+}

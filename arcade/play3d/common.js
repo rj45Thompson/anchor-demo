@@ -56,6 +56,7 @@ export function stick() {
 export function button(sel, fn, code) {
   const b = document.querySelector(sel);
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('down'); fn(); });
+  b.addEventListener('click', (e) => { if (!e.detail) fn(); });   // Enter or Space on the focused button (a finger's click has a count)
   for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(k, () => b.classList.remove('down'));
   if (code) addEventListener('keydown', (e) => { if (e.code === code && !e.repeat) { e.preventDefault(); fn(); } });
   return b;

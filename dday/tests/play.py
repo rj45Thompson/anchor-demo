@@ -631,6 +631,7 @@ with sync_playwright() as p:
         st = page.evaluate('__dday.sound.stats')
         check(all(st[k] > 0 for k in ['gun', 'flak', 'boom', 'radio', 'hit', 'hurt', 'bars', 'clips']), f'guns, flak, explosions, hits on them, hits on us, the interphone and the music all sounded {st}')
         print('fps', round(page.evaluate('__dday.S.fps'), 1))
+        sys.path.insert(0, str(pathlib.Path(__file__).parent)); from tracershare import share; red, shot, hot = share(b, BASE, OUT); check(red <= 3 and shot > 5 and hot, f'at full fire, with three fighters firing at us, tracers cover at most {red:.2f} % of the screen (limit 3), {shot} of ours in the air')
         check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
         page.close()
 

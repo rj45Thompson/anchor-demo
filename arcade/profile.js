@@ -117,8 +117,9 @@ export function createProfile({save, lobby, sfx, first, onShot, onClose}) {
     else e.stopImmediatePropagation();   // the hall's own keys (walk, E, F, Esc menu) wait while the card is up
   }, true);
   // a gamepad: the stick steps (one step a push), A enters, B closes
-  const pad = {m: false, a: false, b: false};
+  const pads = [];   // each pad's own
   function gamepad(g) {
+    const pad = pads[g.index || 0] || (pads[g.index || 0] = {m: false, a: false, b: false});
     const x = g.axes[0] || 0, y = g.axes[1] || 0, moved = Math.abs(x) > 0.5 || Math.abs(y) > 0.5, A = !!(g.buttons[0] && g.buttons[0].pressed), B = !!(g.buttons[1] && g.buttons[1].pressed);
     if (moved && !pad.m) step(Math.abs(x) > Math.abs(y) ? Math.sign(x) : 0, Math.abs(y) >= Math.abs(x) ? Math.sign(y) : 0);
     if (A && !pad.a) done(); if (B && !pad.b) close(false);

@@ -3,3 +3,27 @@
 // The Send button, two lines: "SEND NOW" with a coin and the gold it pays, and under it (from wave 3, when calling early has a price) the price in red BEFORE the tap. The coin is the sheet's coin picture (View.styleCoins). No bonus: plain "Send".
 export const callButtonHtml = (bonus, pen) => (bonus > 0 ? `<b>Send now <i class="coin"></i>+${bonus}</b>` + (pen ? `<span class="price">enemies +${Math.round(pen * 100)} %</span>` : '<span class="calm">no risk yet</span>') : 'Send');
 export const bottomHintHidden = (g, ui) => g.towers.length > 0 || !!ui.sel || !!ui.modal || !!ui.armed || g.phase === 'lost' || !!ui.leakHint;
+
+// The wave sign in the top panel: at most 5 words in big type and one picture of the foe; everything else is behind a tap (see main.js hud()).
+export function waveSign(adv, n) {
+  const kinds = adv.kinds || [], lead = kinds.find((k) => k.id !== 'grunt') || kinds[0];
+  let tail, pic;
+  const boss = kinds.find((k) => k.boss);
+  if (boss) { tail = boss.name; pic = boss.id; }
+  else if (adv.twist) { tail = adv.twist.name; pic = adv.twist.pic; }
+  else if (adv.thief) { tail = adv.thief.name; pic = 'thief'; }
+  else if (lead && lead.elite) { tail = lead.name; pic = lead.id; }
+  else { tail = kinds.slice(0, 2).map((k) => k.name).join(', '); pic = lead ? lead.id : 'grunt'; }
+  let words = `Wave ${n}: ${tail}`.split(/\s+/);
+  if (words.length > 5 && !boss && !adv.twist && !adv.thief) words = `Wave ${n}: ${kinds[0].name}`.split(/\s+/);
+  words = words.slice(0, 5);
+  return { big: words.join(' '), pic, words: words.length };
+}
+
+// Gauges that have a tower or a foe behind them fade (to about 35%) so nothing disappears under them. rects: [{l,t,r,b}] of the gauges, pts: [[x,y]] on screen,
+// margin in px. Returns the indexes of the rects to fade.
+export function behindRects(rects, pts, margin = 10) {
+  const out = [];
+  rects.forEach((q, i) => { if (pts.some(([x, y]) => x > q.l - margin && x < q.r + margin && y > q.t - margin && y < q.b + margin)) out.push(i); });
+  return out;
+}

@@ -106,3 +106,9 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
   body.optsopen #join .moreopts button { flex: 1; min-height: 44px; font-size: 15px; }
 }
 @media (max-height: 460px) { body.optsopen #layersbtn, body.optsopen #soundbtn, body.optsopen #tvdelay { height: 44px; min-height: 44px; font-size: 13px; white-space: normal; line-height: 1.05; } }
+
+/* The credits sheet's Close: the framed button like OPTIONS, not the flat accent box. */
+#creditclose { border-radius: 0; box-shadow: none; border-style: solid; border-color: transparent; background-clip: padding-box; border-image-repeat: stretch;
+  border-width: 12px; border-image-source: url(ui/btn.png); border-image-slice: 32 fill; border-image-width: 12px; background-color: #10152a;
+  color: #fff; font: 700 14px/1 'Chakra Petch', sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; min-height: 44px; padding: 0 22px; }
+#creditclose:hover { border-image-source: url(ui/btn-hover.png); }

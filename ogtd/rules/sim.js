@@ -169,6 +169,7 @@ function spawnTick(g) {
       spawnCreep(g, { ...q, wave: w.info.n, bounty: q.bounty * (g.opts.rush ? 1.25 : 1), kind: 'wave' });
       w.left--; w.spawned++;
       if (q.rank !== 'wave') g.events.push({ e: 'bigspawn', n: w.info.n, type: q.type, rank: q.rank });
+      if (q.type === 'thief') g.events.push({ e: 'thiefSpawn', n: w.info.n });
       continue;
     }
     w.cool += w.gap;

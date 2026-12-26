@@ -123,8 +123,8 @@ kbd { font: 600 12px Chakra Petch,sans-serif; background: rgba(255,255,255,.1);
 .callout.star { color: #ffe27a; text-shadow: 0 0 20px rgba(255,200,60,.95), 0 0 60px rgba(255,170,40,.7); }
 .callout.lost { color: #ff7a8a; font-size: clamp(20px, 3vw, 34px); text-shadow: 0 0 16px rgba(255,60,90,.7); }
 @keyframes callout {
-  0% { opacity: 0; transform: scale(1.9); filter: blur(6px); }
-  14% { opacity: 1; transform: scale(.96); filter: blur(0); }
+  0% { opacity: 0; transform: scale(1.9); }
+  14% { opacity: 1; transform: scale(.96); }
   22% { transform: scale(1.02); }
   70% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-36px) scale(1); }
@@ -143,9 +143,10 @@ body[data-screen="play"] { touch-action: none; -webkit-user-select: none; user-s
   display: flex; flex-direction: column; gap: 6px; pointer-events: none; animation: card 3s ease-out forwards; }
 .titlecard[hidden] { display: none; }
 .titlecard b { font: 800 clamp(30px, 6vw, 72px)/1 Chakra Petch,sans-serif; letter-spacing: .04em; text-transform: uppercase;
-  background: linear-gradient(90deg, #6ad7ff, #ff4fd8, #ffd36a); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 0 18px rgba(255,79,216,.45)); }
-.titlecard span { font: 600 clamp(13px, 1.8vw, 18px)/1 Chakra Petch,sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
+  /* one solid light colour with a dark outline, no gradient and no filter (a filter on this text stalled the GPU when the count-in began) */
+  color: #fff1c2; -webkit-text-stroke: clamp(5px, .9vw, 9px) #050816; paint-order: stroke fill; }
+.titlecard span { font: 700 clamp(14px, 1.9vw, 20px)/1.1 Chakra Petch,sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #f6f8ff;
+  -webkit-text-stroke: 4px #050816; paint-order: stroke fill; }
 @keyframes card { 0% { opacity: 0; transform: translateY(14px); } 15% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
 .countdown.tick { animation: tick .5s cubic-bezier(.2,.9,.3,1); }
 @keyframes tick { 0% { transform: scale(1.7); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); } }
@@ -615,3 +616,10 @@ body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* 
 
 /* Upright, one player: the score plate sits in the upper left so it does not cover the stage's sign. */
 @media (orientation: portrait) { body:not(.split):not(.riding):not(.singing) .hudrow { justify-content: flex-start; padding: 0 0 0 10px; } }
+
+/* The big animated words are painted once on their own layer and then only moved, so a new callout does not re-raster glowing text mid-song. */
+.callout, .countdown, .titlecard { will-change: transform, opacity; }
+
+/* A callout (4X MULTIPLIER, a streak) is up for about a second: the name signs over the band step aside so the two never overlap. */
+#tags .tag { transition: opacity .12s linear; }
+body.calling #tags .tag { opacity: 0; }

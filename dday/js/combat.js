@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {uniform, color as tslColor, normalWorld, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
 import {makePlane, pickLevel, hullOf} from './planes.js';
-import {ENEMY, clockOf, drawnSize, SIDEWAYS} from './rules.js';
+import {streak, ENEMY, clockOf, drawnSize, SIDEWAYS} from './rules.js';
 import {smokeTexture, coreTexture} from './hits.js';
 import {HIDDEN} from './guns.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -190,12 +190,12 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const glintMap = blob('rgba(255,190,120,1)', 'rgba(255,80,20,0)');
   const flashMap = glintTexture();
   const geo = new THREE.BoxGeometry(0.11, 0.11, 7);
-  const tr = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 1024);
+  const tr = new THREE.InstancedMesh(Object.assign(new THREE.InstancedBufferGeometry().copy(geo), {instanceCount: 1}), new THREE.MeshBasicMaterial({color: new THREE.Color(5, 0.6, 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 1024);
   tr.frustumCulled = false; tr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(tr);
   for (let i = 0; i < 1024; i++) tr.setMatrixAt(i, HIDDEN);
   let trDrawn = 0;
   const shots = [];
-  const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
+  const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1), thin = new THREE.Vector3();
   let clock = 0, glintK = 1;
   // bombs falling from the box
   // (the bomb and the parachutist come after START: until late() has them, these two are not in the scene)
@@ -421,15 +421,16 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
       rimK.value += (((PLAIN ? 0.8 : LIT ? 0.25 : 2.2) + (PLAIN ? 1.1 : LIT ? 0.3 : 1.6) * near) * (PLAIN ? glintK : Math.max(glintK, 0.75)) - rimK.value) * Math.min(1, dt * 8 + 0.02);
-      let n = 0;
+      let n = 0; const seen2 = {eye: camP, look: this.two ? null : aimD, f: innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360)};   // two: two gunners, each with a camera of his own
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];
         s.p.addScaledVector(s.d, 820 * dt); s.life -= dt;
         if (s.life <= 0) { shots.splice(i, 1); continue; }
-        q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, one); tr.setMatrixAt(n++, m);
+        const big = one, k = streak(s.p, s.d, 3.5 * big.z, 3.5 * big.z, 0.11 * big.x, seen2); if (!k) continue;
+        q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, thin.set(big.x * k, big.y * k, big.z)); tr.setMatrixAt(n++, m);
       }
       for (let i = n; i < trDrawn; i++) tr.setMatrixAt(i, HIDDEN);
-      trDrawn = n; tr.count = Math.min(1024, n + 1); tr.instanceMatrix.needsUpdate = true;
+      trDrawn = n; tr.geometry.instanceCount = Math.min(1024, n + 1);   /* not tr.count: see js/guns.js */ tr.instanceMatrix.needsUpdate = true;
       if (falling.length) stepBombs(dt);
       if (jumpers.length || chutes.visible) stepChutes(dt);
       smoke.update(dt); cloud.update(dt); hot.update(dt); fire.update(dt);

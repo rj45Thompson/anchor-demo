@@ -12,8 +12,10 @@ function bar() { $('bar').innerHTML = Array.from({ length: n }, (_, i) => `<div 
 function toast(html, ms = 1700) { const t = $('turn'); t.innerHTML = html; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), ms); }
 const WK = 'anchor-arcade-tokens-v1', SK = 'grabnight-wallet-stash';   // a CPU turn must not spend the player's tokens: the wallet is set aside for that turn and put back after
 const stashWallet = () => { try { if (localStorage.getItem(SK) === null) localStorage.setItem(SK, localStorage.getItem(WK) ?? ''); localStorage.setItem(WK, '0'); } catch (e) {} };
-const restoreWallet = () => { try { const v = localStorage.getItem(SK); if (v !== null) { if (v === '') localStorage.removeItem(WK); else localStorage.setItem(WK, v); localStorage.removeItem(SK); } } catch (e) {} };
+const restoreWallet = () => { try { const v = localStorage.getItem(SK); if (v !== null) { const now = Math.max(0, parseInt(localStorage.getItem(WK), 10) || 0); if (v === '' && !now) localStorage.removeItem(WK); else localStorage.setItem(WK, String((parseInt(v, 10) || 0) + now)); localStorage.removeItem(SK); } } catch (e) {} };
 restoreWallet();
+// left during a rival's turn: the tokens go back at once; what was earned in between is added, not overwritten. Back again (the browser kept the page): the rival's turn goes on, set aside as before
+addEventListener('pagehide', restoreWallet); addEventListener('pageshow', (e) => { if (e.persisted && bot) stashWallet(); });
 const cin = (() => { let tm = null; return (go) => { const e = $('cin'), skip = q.has('fake') || q.has('seed') || q.has('demo'); if (skip) { e.hidden = true; clearInterval(tm); go(); return; } let k = 3; e.hidden = false; e.textContent = k; cue('ui'); clearInterval(tm); tm = setInterval(() => { k--; if (k > 0) { e.textContent = k; cue('ui'); } else if (k === 0) { e.textContent = 'GO!'; cue('gold'); go(); } else { clearInterval(tm); e.hidden = true; } }, 800); }; })();
 function holdScreen() { const e = $('cin'); if (!(q.has('fake') || q.has('seed') || q.has('demo'))) { e.hidden = false; e.textContent = ''; } }   // the machine is loading: block input, no digits yet
 // the menu stands in front of the machine itself: the same page in the frame, its plates and buttons hidden, the claw drifting over the toys
@@ -42,12 +44,12 @@ function turnEnd() {
   cue(gain ? 'gold' : 'wrong'); toast(gain ? `<span style="color:${P[cur]}">+${gain} PRIZE${gain > 1 ? 'S' : ''}</span>` : '<span style="color:#cdbf9d">EMPTY CLAW</span>', 1200);
   cur++; if (cur >= n) { cur = 0; grab++; }
   if (grab >= per) { over = true; setTimeout(finish, 1300); bar(); return; }
-  bar(); if (n > 1) setTimeout(() => toast(`<span style="color:${P[cur]}">${nameOf(cur, humans).replace('P', 'PLAYER ')}</span><small>${cur >= humans ? 'ITS GRAB' : 'YOUR GRAB'} &middot; ${per - grab} LEFT</small>`, 2000), 1300);
+  bar(); if (n > 1) setTimeout(() => toast(`<span style="color:${P[cur]}">${nameOf(cur, humans).replace(/^P/, 'PLAYER ')}</span><small>${cur >= humans ? 'ITS GRAB' : 'YOUR GRAB'} &middot; ${per - grab} LEFT</small>`, 2000), 1300);
 }
 function finish() {
   music('menu'); cue('win');
   const b = Math.max(...score), w = score.map((s, i) => (s === b ? i + 1 : 0)).filter(Boolean);
-  $('rt').textContent = n === 1 ? `${b} PRIZE${b === 1 ? '' : 'S'}` : w.length > 1 ? 'A TIE' : `${nameOf(w[0] - 1, humans).replace('P', 'PLAYER ')} WINS`;
+  $('rt').textContent = n === 1 ? `${b} PRIZE${b === 1 ? '' : 'S'}` : w.length > 1 ? 'A TIE' : `${nameOf(w[0] - 1, humans).replace(/^P/, 'PLAYER ')} WINS`;
   $('rl').innerHTML = score.map((s, i) => `<div class="row" style="color:${P[i]}">${nameOf(i, humans)}: ${s}${took[i].map((id) => `<img alt="${id}" src="../arcade/decor/${id === 'secret-prize' ? id : 'prize-' + id}.png">`).join('')}</div>`).join(''); const v = pal.over($('arow'), { score: Math.max(...score.slice(0, humans)), seed, cam: false, solo: humans === 1 }); if (v) { $('rt').textContent = v.head; $('rl').textContent = v.line; } $('res').hidden = false;
 }
 let last = performance.now();

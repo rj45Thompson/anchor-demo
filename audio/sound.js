@@ -13,7 +13,8 @@ const xyz = (p) => (Array.isArray(p) ? p : [p.x, p.y, p.z]);
 export class Sound {
   constructor(base, { manifest = 'sfx.json', volume = 0.9, reverb = 1.6, unlock = true, workers = 6, delay = 0 } = {}) {
     // silent in a background tab, back when the player returns (stays muted if muted: the master level is separate from the context state)
-    if (globalThis.document) document.addEventListener('visibilitychange', () => this.suspend(document.hidden));
+    // the tab being hidden and the GAME pausing are kept apart (12-25, review 100): coming back to the tab must not resume a sound the game itself paused
+    if (globalThis.document) document.addEventListener('visibilitychange', () => { this._hidden = document.hidden; this._applySuspend(); });
     this.workers = workers; this.delay = delay; this.trim = 1; Sound.all.add(this);
     this.base = String(base);
     this.volume = volume; this.reverbSeconds = reverb;
@@ -234,10 +235,13 @@ export class Sound {
     this.enabled = on;
     this._level();
   }
-  suspend(on) {
-    this.paused = on;
+  suspend(on) {   // the GAME's pause (menu, Esc, a game's own tab handler); the hidden tab is tracked separately
+    this.paused = on; this._gamePaused = on;
+    this._applySuspend();
+  }
+  _applySuspend() {
     if (!this.ctx) return;
-    if (on) this.ctx.suspend().catch(() => {}); else this.ctx.resume().catch(() => {});
+    if (this._gamePaused || this._hidden) this.ctx.suspend().catch(() => {}); else this.ctx.resume().catch(() => {});
   }
 
   // For tests: context state, output level right now, what is loaded and what has played.
@@ -255,3 +259,6 @@ export class Sound {
 }
 Sound.all = new Set();
 if (globalThis.addEventListener) addEventListener('storage', () => Sound.all.forEach((s) => s._level()));
+
+// 12-25: the shared switch (audio/mute.js) announces every change on the window; every Sound re-levels itself, so the speaker button / M key / any game's toggle reach the sound that is already playing
+if (typeof addEventListener === 'function') addEventListener('au-mute', () => Sound.all.forEach((s) => s._level()));

@@ -356,6 +356,7 @@ export function buy(g, p, shopId, itemId) {
   if (it.move) { for (const q of g.players) { if (!q.moves.includes(it.move)) q.moves.push(it.move); q.special = it.move; } }
   for (const [k, v] of Object.entries(it.stats || {})) p.stats[k] += v;
   if (it.heal) { p.hp = Math.min(maxHp(p), p.hp + it.heal); p.limbs = freshLimbs(p); }
+  if (it.heal && p.state === 'ko') { p.state = 'idle'; p.t = 0; p.y = 0; p.vx = p.vy = p.vz = 0; p.hold = null; p.held = null; p.move = null; p.takeoff = 0; p.landT = 0; p.inv = 1.2; p.away = false; }   // a partner who is down and is paid for gets up at once with what was bought (the meal has to show)
   g.events.push({type: 'buy', item: it.id, x: p.x, z: p.z});
   return 'ok';
 }

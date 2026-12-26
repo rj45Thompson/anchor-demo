@@ -1,7 +1,10 @@
 // Where the camera stands so the board fits the free part of the screen. Pure maths on a THREE camera (no renderer), so node can check it (tests/fit.test.mjs).
 // Upright, a tower in the outer columns is drawn wider than its square (TOWER_SCALE 1.75), so the board gets SIDE_MARGIN tiles of room on each side:
-// no tower is cut off at the left or right edge. Wide screens look at the board sideways and are unchanged.
+// no tower is cut off at the left or right edge. Wide screens look at the board sideways and get room on the left only (WIDE_LEFT).
 export const SIDE_MARGIN = 0.5;
+// Sideways (wide screens) the first row of the field is the left edge of the screen: a tall level-3 tower there (stone base about 0.9 of a square to each side of its middle, a ground ring
+// further out) must not run off the screen, so the wide view keeps WIDE_LEFT squares of room on the left. Upright is untouched.
+export const WIDE_LEFT = 0.6;
 export function fitCamera(THREE, cam, { w, h, inset, cols, rows }) {
   const aw = w - inset.left - inset.right, ah = h - inset.top - inset.bottom;
   const wide = aw > ah * 1.1;
@@ -10,7 +13,7 @@ export function fitCamera(THREE, cam, { w, h, inset, cols, rows }) {
   const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   const hx = cols / 2 + (wide ? 0 : SIDE_MARGIN), hz = rows / 2;
   const pts = [];
-  for (const x of [-hx, hx]) for (const z of wide ? [-hz - 0.35, hz + 0.55] : [-hz - 0.7, hz + 0.9]) for (const y of [0, 0.6]) pts.push(new THREE.Vector3(x, y, z));
+  for (const x of [-hx, hx]) for (const z of wide ? [-hz - 0.35 - WIDE_LEFT, hz + 0.55] : [-hz - 0.7, hz + 0.9]) for (const y of [0, 0.6]) pts.push(new THREE.Vector3(x, y, z));
   let lo = 5, hi = 150, box = null;
   for (let i = 0; i < 26; i++) {
     const d = (lo + hi) / 2;

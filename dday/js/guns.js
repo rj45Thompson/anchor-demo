@@ -1,6 +1,6 @@
 // What the gunner sees of the mount (frame, barrels, belt, muzzle flash) and the rounds in the air.
 import * as THREE from 'three';
-import {GUN} from './rules.js';
+import {streak, STREAK, oursPx, GUN} from './rules.js';
 import {mergeGroup} from './merge.js';
 
 const steel = new THREE.MeshStandardMaterial({color: 0x2b2d2c, roughness: 0.42, metalness: 0.85});
@@ -190,27 +190,29 @@ export function makeMount(camera, opts = {}) {
 export const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const AIR_DRIFT = typeof location !== 'undefined' && location.search.includes('curvedtracers') ? 42 : 0;   // ?curvedtracers: the rounds curve back with the bomber's speed (off until RJ has judged the look)
 
-// rounds in the air, in the bomber's frame. A tracer is drawn the way the eye sees one: a white-hot core inside a red-orange
-// burn, stretched along its flight, with a bright head. It widens a little with distance so it can be followed all the way out.
+// rounds in the air, in the bomber's frame. A tracer is drawn the way the eye sees one: a white-hot core inside a gold
+// burn (gold is ours, red is theirs), stretched along its flight, with a bright head. It widens a little with distance so it can be followed all the way out.
 // more than 1000 instances on purpose: at or under that, three r175 puts instance matrices in a uniform buffer and they stop updating
 export function makeRounds(scene, max = 1024) {
   const layer = (radius, length, color, opacity, blending) => {
     const geo = new THREE.CylinderGeometry(radius, radius * 0.15, length, 7, 1);
     geo.rotateX(-Math.PI / 2); geo.translate(0, 0, length / 2);
-    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color, opacity, transparent: true, blending, depthWrite: false, fog: false}), max);
+    const mesh = new THREE.InstancedMesh(Object.assign(new THREE.InstancedBufferGeometry().copy(geo), {instanceCount: 1}), new THREE.MeshBasicMaterial({color, opacity, transparent: true, blending, depthWrite: false, fog: false}), max);
     mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh);
     // every instance is drawn always, the idle ones at zero size
     for (let i = 0; i < max; i++) mesh.setMatrixAt(i, HIDDEN);
     return mesh;
   };
   const layers = [
-    layer(0.2, 46, new THREE.Color(2.4, 0.2, 0.02), 0.3, THREE.AdditiveBlending),
-    layer(0.085, 40, new THREE.Color(5, 0.95, 0.08), 0.95, THREE.AdditiveBlending),
-    layer(0.035, 24, new THREE.Color(9, 6, 2.5), 1, THREE.AdditiveBlending),
+    layer(0.2, 46, new THREE.Color(2.4, 1.25, 0.12), 0.3, THREE.AdditiveBlending),
+    layer(0.085, 40, new THREE.Color(5, 2.9, 0.35), 0.95, THREE.AdditiveBlending),
+    layer(0.035, 24, new THREE.Color(9, 7.4, 3.6), 1, THREE.AdditiveBlending),
   ];
+  const LONG = 46;   // the longest of the three
   const live = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), tail = new THREE.Vector3(), fwd = new THREE.Vector3(0, 0, -1);
   return {
     live,
+    view: null,   // {eye, look, f}: who is looking, and how many pixels a radian is
     spawn(origin, dir, tracer, owner = 0) {
       if (live.length >= max) live.shift();
       live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), v: dir.clone().multiplyScalar(GUN.speed), life: 1.6, age: 0, tracer, owner, burn: 520 + Math.random() * 330});
@@ -235,17 +237,24 @@ export function makeRounds(scene, max = 1024) {
         const flown = b.age * GUN.speed, left = (b.burn - flown) / 140;
         if (flown < 22 || left <= 0) continue;
         const gutter = left < 1 ? left * (0.65 + 0.35 * Math.sin(flown * 0.23 + b.burn)) : 1;
-        const wide = (1 + Math.min(0.8, flown / 300)) * gutter;
+        const full = 1 + Math.min(0.8, flown / 300), wide = full * gutter;
         q.setFromUnitVectors(fwd, b.d);
-        // the streak trails behind the bullet, and never reaches back past the muzzle
-        s.set(wide, wide, Math.min(1, Math.max(0.08, flown / 34)));
+        // the streak (46 m long at full size) trails behind the bullet and ends twelve metres in front of the gun: when it reached back past the gunner's eye it was a red wedge over half the glass
+        s.set(wide, wide, Math.min(1, (flown - 12) / LONG));
+        if (this.view) { const k = streak(b.p, b.d, LONG * s.z, 0, 0.4 * full, this.view, oursPx(flown)); if (!k) continue; s.x *= k; s.y *= k; }
         m.compose(tail.copy(b.p), q, s);
         for (const l of layers) l.setMatrixAt(n, m);
         n++;
+        // a fresh one still reaches back to the barrel it came from: a second piece over the last twelve metres (from half a metre behind the point it left: that is where the barrel is seen to end), tapered the way the eye sees it, so it is a line of the same few pixels there and never a wedge
+        if (this.view?.look && !b.owner && flown < 12 + LONG && n < max) {
+          const {eye, f} = this.view, real = flown * 0.985, end = tail.copy(b.p).addScaledVector(b.d, -0.5 - real).distanceTo(eye), far = tail.addScaledVector(b.d, 12.5).distanceTo(eye);
+          const w = Math.min(STREAK.ours * far, STREAK.px * end / 0.15) / f / 0.4;
+          m.compose(tail, q, s.set(w, w, 12.5 / LONG)); for (const l of layers) l.setMatrixAt(n, m); n++;
+        }
       }
       for (const l of layers) {
         for (let i = n; i < before; i++) l.setMatrixAt(i, HIDDEN);
-        l.count = Math.min(max, n + 1);   // draw only what is in the air (the buffer stays at 1024: see above)
+        l.geometry.instanceCount = Math.min(max, n + 1);   // draw only what is in the air. Never by mesh.count: three sizes the batch by it when it is first built, and with one round in it then, only the newest round was ever seen (tests/rounds.mjs)
         l.instanceMatrix.needsUpdate = true;
       }
       this.drawn = n;

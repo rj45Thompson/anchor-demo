@@ -31,9 +31,9 @@ function sample(ctx, file) {
   }).then((a) => ctx.decodeAudioData(a)));
   return m.get(file);
 }
-export function createFileAudio(ctx, buffer) {
+export function createFileAudio(ctx, buffer, trim = 1) {   // trim: the source's level against the page's (Song Road songs: songs/music/level.json)
   const master = ctx.createGain();
-  master.gain.value = 0.45 * levelGain(buffer);
+  master.gain.value = 0.45 * levelGain(buffer) * trim;
   master.connect(ctx.destination);
   // listens to the song for the light show (show.js): how much bass and treble is playing right now
   const ear = ctx.createAnalyser();

@@ -4,7 +4,10 @@
 (() => {
   // media elements (new Audio(url) music, <audio>, <video>): paused on hide, resumed on return if this file paused them
   const media = window.__hiddenMedia = new Set(), play0 = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function (...a) { media.add(this); return play0.apply(this, a); };
+  // 12-25 (review 100): remember a pause the GAME asked for, so coming back to the tab does not start it again
+  const pause0 = HTMLMediaElement.prototype.pause; let ours = false;
+  HTMLMediaElement.prototype.pause = function (...a) { if (!ours) this.__gamePaused = true; return pause0.apply(this, a); };
+  HTMLMediaElement.prototype.play = function (...a) { media.add(this); this.__gamePaused = false; return play0.apply(this, a); };
   const Base = window.AudioContext || window.webkitAudioContext;
   if (!Base || Base.__hiddenSafe) return;
   const all = new Set();
@@ -13,8 +16,8 @@
   window.AudioContext = SafeContext; if (window.webkitAudioContext) window.webkitAudioContext = SafeContext;
   document.addEventListener('visibilitychange', () => {
     for (const m of media) {
-      if (document.hidden) { if (!m.paused) { m.__hiddenByTab = true; m.pause(); } }
-      else if (m.__hiddenByTab) { m.__hiddenByTab = false; m.play().catch(() => {}); }
+      if (document.hidden) { if (!m.paused) { m.__hiddenByTab = true; ours = true; try { m.pause(); } finally { ours = false; } } }
+      else if (m.__hiddenByTab) { m.__hiddenByTab = false; if (!m.__gamePaused) m.play().catch(() => {}); }
     }
     for (const c of all) {
       if (document.hidden) { if (c.state === 'running') { c.__hiddenByTab = true; c.suspend().catch(() => {}); } }

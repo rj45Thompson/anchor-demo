@@ -2,9 +2,10 @@
 import {Sound} from '../audio/sound.js';
 
 const snd = new Sound(new URL('./sfx/', import.meta.url), {reverb: 0});
-let on = localStorage.getItem('slam.sound') !== 'off';
+let on = window.__auMute ? !window.__auMute.muted() : localStorage.getItem('slam.sound') !== 'off';   // 12-25: the shared switch is the truth
 let musicOn = localStorage.getItem('slam.music') !== 'off', tune = 'menu';
 snd.setEnabled(on);
+if (window.__auMute) window.__auMute.on((m) => { if (on === m) { on = !m; snd.setEnabled(on); } });
 
 function score() {
   snd.loop('music', musicOn ? 'music.' + tune : null);
@@ -14,7 +15,7 @@ snd.ready.then(score);
 document.addEventListener('visibilitychange', () => snd.suspend(document.hidden));
 
 export function soundOn() { return on; }
-export function setSound(v) { on = v; localStorage.setItem('slam.sound', v ? 'on' : 'off'); snd.setEnabled(v); }
+export function setSound(v) { on = v; localStorage.setItem('slam.sound', v ? 'on' : 'off'); snd.setEnabled(v); if (window.__auMute) window.__auMute.set(!v); }
 export function musicIsOn() { return musicOn; }
 export function setMusic(v) { musicOn = v; localStorage.setItem('slam.music', v ? 'on' : 'off'); score(); }
 export function setTune(name) { if (name !== tune) { tune = name; score(); } }

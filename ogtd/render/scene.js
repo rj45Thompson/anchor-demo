@@ -11,6 +11,8 @@ import { Monsters, isSprite, LOOK } from './monsters.js';
 import { BOSSES, TYPES, kindNames } from '../rules/threat.js';
 import { fitCamera } from './fit.js';
 import { addLeakLabel } from './leaklabel.js';
+import { createPlateGate } from '../app/platgate.js';
+import { levelFont } from './levelmark.js';
 import * as snd from '../app/sound.js';
 import { dressValley } from './valley.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -27,7 +29,7 @@ const MODELS = {
 // Loaded when first needed, so a phone downloads only the towers and enemies it actually sees. Until a model has
 // arrived something from MODELS stands in for it.
 const LAZY = {
-  'icon:arrow': 'arrow-projectile', 'icon:barrel': 'barrel', 'icon:heart': 'icons/heart', 'icon:coins': 'icons/coins', 'icon:magnet': 'icons/magnet', 'icon:boots': 'icons/boots', 'icon:fist': 'icons/fist',   // the pictures on the upgrade cards
+  'icon:arrow': 'arrow-projectile', 'icon:grunt': 'goblin', 'icon:barrel': 'barrel', 'icon:heart': 'icons/heart', 'icon:coins': 'icons/coins', 'icon:magnet': 'icons/magnet', 'icon:boots': 'icons/boots', 'icon:fist': 'icons/fist',   // the pictures on the upgrade cards
   hollow: 'hollow', bloated: 'bloated', flayed: 'flayed',
   troll: 'regen-troll', healer: 'healer', tinman: 'mechanical', imp: 'time-lapse-imp', giant: 'boss-crowned-giant',
   portal: 'spawn-portal', shrine: 'guardian-shrine', arrow: 'arrow-projectile', scaffold: 'building-scaffold', plinth2: 'tier-2-plinth', plinth3: 'tier-3-plinth',
@@ -94,6 +96,7 @@ export class View {
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 60 });
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
     this.scene.add(sun);
+    this.plates = createPlateGate(); this.sheetOpen = false;
     this.lib = {}; this.towers = new Map(); this.creeps = new Map(); this.shots = new Map(); this.areas = new Map();
     this.fx = []; this.fallen = []; this.board = new THREE.Group(); this.scene.add(this.board);
     this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -357,13 +360,13 @@ export class View {
   towerModel(type) {
     const def = TOWER[type], g = new THREE.Group();
     const plain = def.el === 'composite', basic = def.fam === 'ARCHER' || def.fam === 'CANNON';
-    const grow = basic ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.22, 1.38][def.tier - 1];
+    const grow = basic ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.3, 1.5][def.tier - 1];      // level 3 and up are clearly taller than level 2
     let [body, h] = def.fam === 'ARCHER' ? ['tower', 1.45] : def.fam === 'CANNON' ? ['cannon', 0.82] : def.splash ? ['cannon', 0.82] : ['tower', 1.45];
     let want = null, base = null;
     if (basic) { if (!plain) { want = [(def.fam === 'ARCHER' ? 'watch:' : 'drum:') + def.el, h]; base = 'plinth' + Math.min(3, def.tier); } }   // the level shows in the shape: a plain tower stands on the grass, an upgraded one on a stone plinth
     else if (OWN[def.fam]) {
       want = OWN[def.fam][Math.min(def.tier, OWN[def.fam].length) - 1];
-      if (OWN[def.fam].length === 1 && def.tier > 1) base = 'plinth' + Math.min(3, def.tier);
+      if (def.tier > 1) base = 'plinth' + Math.min(3, def.tier);                 // every level above the first stands on a bigger stone base
     }
     let own = false;
     if (want) {
@@ -381,12 +384,54 @@ export class View {
         lift = (hit ? hit.point.y : p.userData.height * p.scale.y * 0.75) - 0.02;
       } else g.userData.partial = true;
     }
-    const size = base ? h * (1 + (grow - 1) * 0.4) : h * grow;
-    const main = this.make(body, size, { max: base ? 0.86 : 1.0 * grow, tint: plain || own ? null : EL_COLOR[def.el], amount: 0.42 });
+    const size = base ? h * (1 + (grow - 1) * (def.tier >= 3 ? 0.85 : 0.4)) : h * grow;
+    const main = this.make(body, size, { max: base ? (def.tier >= 3 ? 0.98 : 0.86) : 1.0 * grow, tint: plain || own ? null : EL_COLOR[def.el], amount: 0.42 });
+    if (def.tier >= 3 && !plain) {            // and brighter: level 3 and pure glow a little in their own colour (own copies of the materials, the models are shared)
+      const glow = new THREE.Color(EL_COLOR[def.el]).multiplyScalar(0.55), k = def.tier >= 4 ? 0.3 : 0.18;       // only a little over the whole model: the stones and the wood keep their detail
+      main.traverse((o) => { if (o.isMesh && o.material) { const ms = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => { const c = m.clone(); if ('emissive' in c) { c.emissive = glow.clone(); c.emissiveIntensity = k; } return c; }); o.material = Array.isArray(o.material) ? ms : ms[0]; } });
+    }
     main.position.y = lift;
     main.name = 'body'; g.add(main);
     g.userData.aim = AIM[body]; g.userData.front = own && !basic && !(body in AIM); g.userData.height = lift + main.userData.height;
+    this.crest(def, g, g.userData.height);
     return g;
+  }
+
+  // What each level adds to the outline, on top of the taller model and the bigger stone base: level 2 a pole with a pennant, level 3 a crown of spikes as well,
+  // pure (level 4) the crown, a glowing gem and a second pennant. Plain primitives in the tower's colour.
+  crest(def, g, top) {
+    const tier = def.tier || 1; if (tier < 2) return;
+    const geo = this.crestGeo = this.crestGeo || { pole: new THREE.CylinderGeometry(0.017, 0.02, 0.5, 6), flag: new THREE.ConeGeometry(0.16, 0.38, 3), spike: new THREE.ConeGeometry(0.06, 0.2, 5), gem: new THREE.SphereGeometry(0.1, 12, 8) };
+    const col = new THREE.Color(def.el === 'composite' ? '#e0b860' : EL_COLOR[def.el]);
+    const mat = (c, glow) => new THREE.MeshLambertMaterial({ color: c, emissive: glow ? c : 0x000000, emissiveIntensity: glow ? 0.9 : 0 });
+    const add = (mesh, x, y, z) => { mesh.position.set(x, top + y, z); mesh.name = 'crest'; g.add(mesh); return mesh; };
+    const flag = (side) => { const m = add(new THREE.Mesh(geo.flag, mat(col, true)), side * 0.2, 0.42, 0); m.rotation.z = -side * Math.PI / 2; m.scale.z = 0.25; };
+    add(new THREE.Mesh(geo.pole, mat('#d8c8a0')), 0, 0.25, 0); flag(1);
+    if (tier >= 3) {          // the light sits in the crown: a soft halo round it (a small lamp, not a tint on the model)
+      const tex = this.haloTex = this.haloTex || (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+      const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col.clone().lerp(new THREE.Color('#fff2c0'), 0.5), transparent: true, opacity: tier >= 4 ? 0.95 : 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+      h.scale.set(tier >= 4 ? 1.0 : 0.8, tier >= 4 ? 1.0 : 0.8, 1); add(h, 0, 0.1, 0);
+    }
+    if (tier >= 3) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(new THREE.Mesh(geo.spike, mat('#ffe27a', true)), Math.cos(a) * 0.23, 0.05, Math.sin(a) * 0.23); }
+    if (tier >= 4) { add(new THREE.Mesh(geo.gem, mat('#ffffff', true)), 0, 0.6, 0); flag(-1); }
+  }
+
+  // The moment a tower is finished or upgraded: a column of light and a ring on the ground in its colour for 0.7 s (the sound is the bank's, see sound.js 'built').
+  buildFlash(obj, def) {
+    const col = new THREE.Color(def.el === 'composite' ? '#ffe9a8' : EL_COLOR[def.el]), grp = new THREE.Group();
+    const add = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.46, 2.4, 20, 1, true), add), ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.55, 28), add.clone());
+    beam.position.y = 1.2; ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; grp.add(beam, ring); grp.position.copy(obj.position);
+    this.scene.add(grp); (this.flashes = this.flashes || []).push({ grp, beam, ring, t0: performance.now(), tier: def.tier || 1 });
+  }
+  flashTick(now) {
+    if (!this.flashes) return;
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const f = this.flashes[i], a = (now - f.t0) / 700;
+      if (a >= 1) { this.scene.remove(f.grp); f.beam.geometry.dispose(); f.ring.geometry.dispose(); this.flashes.splice(i, 1); continue; }
+      f.beam.material.opacity = 0.6 * (1 - a); f.beam.scale.set(1 - a * 0.5, 0.5 + a * 0.9, 1 - a * 0.5);
+      f.ring.material.opacity = 0.8 * (1 - a); f.ring.scale.setScalar(1 + a * (1.6 + f.tier * 0.3));
+    }
   }
 
   // A flat decal under a tower so it stands out on the grass: a soft contact shadow, a plate in the tower's element colour (a ring, a faint fill and a glow ring).
@@ -398,6 +443,7 @@ export class View {
     obj.add(flat(new THREE.CircleGeometry(0.43, 36), basic({ color: col, opacity: 0.3 }), up));
     obj.add(flat(new THREE.RingGeometry(0.37, 0.45, 36), basic({ color: col, opacity: 0.95 }), up + 0.004));
     obj.add(flat(new THREE.RingGeometry(0.45, 0.62, 36), basic({ color: col, opacity: 0.2, blending: THREE.AdditiveBlending }), up + 0.006));
+    if ((def.tier || 1) >= 3) obj.add(flat(new THREE.RingGeometry(0.52, 0.72, 40), basic({ color: col, opacity: 1, blending: THREE.AdditiveBlending }), up + 0.008));      // level 3 and up: the ground ring at full strength
     const tier = Math.max(1, Math.min(4, def.tier || 1));               // level pips on the plate: one dot per level, in a row in front of the tower
     for (let k = 0; k < tier; k++) {
       const x = (k - (tier - 1) / 2) * 0.2, dot = flat(new THREE.CircleGeometry(0.075, 14), basic({ color: '#fff3c4', opacity: 1 }), up + 0.012), ring = flat(new THREE.CircleGeometry(0.105, 14), basic({ color: '#2a1a08', opacity: 0.85 }), up + 0.009);
@@ -651,6 +697,7 @@ export class View {
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
     if (ev.e === 'hint') this.leakHint(ev);
+    if (ev.e === 'thiefSpawn') this.thiefAlert();
     if (ev.e === 'bossWarn') { this.bossWarn(ev); if (snd.bossWarn && (lastBossWarn.n !== ev.n || now - lastBossWarn.t > 2000)) { lastBossWarn = { n: ev.n, t: now }; snd.bossWarn(ev); } }     // one sound even when two lanes draw it
     else if (ev.e === 'splash') this.fx.push({ k: 'ring', x: ev.x, y: ev.y, r: ev.r, c: EL_COLOR[ev.el], t: now, life: 380 });
     else if (ev.e === 'zap') this.fx.push({ k: 'bolt', x0: ev.x0, y0: ev.y0, x: ev.x, y: ev.y, c: EL_COLOR[ev.el], t: now, life: 220 });
@@ -765,6 +812,18 @@ export class View {
     if (this.b) addLeakLabel(this.fx, name, performance.now(), { x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, c: '#ffd0c0' });
   }
 
+  // The thief enters: his own short sign (one word and his golden picture, 1.6 s); the sound is the bank's (sound.js 'thiefSpawn').
+  thiefAlert() { this.plates.offer(() => this.thiefAlertNow(), performance.now(), this.sheetOpen); }
+  thiefAlertNow() {
+    const host = this.canvas.parentElement; if (!host) return;
+    const el = document.createElement('div'); el.className = 'wbanner twist thiefalert' + (host === document.body ? '' : ' inpane');
+    el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
+    el.innerHTML = '<div class="plate"><b class="wn">Thief!</b></div>';
+    this.addPort(el, 'thief');
+    host.querySelectorAll('.wbanner').forEach((x) => x.remove());
+    host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 1600);
+  }
+
   // After the first leak of a game (guided game only): one hint, a strip of words and a pulsing ring with an arrow on a free square that covers the road's last stretch.
   // Neither takes a tap: the strip is pointer-events none and the ring is drawn on the overlay. The ring goes when a tower stands there or after 25 s.
   leakHint(ev) {
@@ -775,6 +834,16 @@ export class View {
     el.innerHTML = '<div class="plate"><b class="wn">It got through</b><span class="wt">Build on the ring</span></div>';
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 8000);
+  }
+
+  // The picture of the foe on the wave sign: a sprite cell of the monster sheet (the thief is the golden Zippit), or a drawn picture of a model (grunt: the goblin).
+  styleFoe(el, id) {
+    if (!el) return; const m = this.mon, k = m && m.meta && m.meta.cols, gold = id === 'thief', cid = gold ? 'runner' : id, cell = m && m.meta && m.meta.cells && m.meta.cells[cid];
+    el.classList.toggle('gold', gold);
+    if (cell && m.img) { el.style.backgroundImage = `url(${m.url('monsters.webp')})`; el.style.backgroundSize = `${k * 100}% ${k * 100}%`; el.style.backgroundPosition = `${cell[0] / (k - 1) * 100}% ${cell[1] / (k - 1) * 100}%`; return; }
+    el.style.backgroundImage = ''; let tries = 0;
+    const fill = () => { const u = this.icon(id); if (u) el.style.backgroundImage = `url(${u})`; else if (tries++ < 40 && el.isConnected) setTimeout(fill, 150); };
+    try { fill(); } catch { /* the sign works without the picture */ }
   }
 
   // The coin picture (the monster sheet's own coin cell) on every <i class="coin"> inside el: a small coin for buttons and plates.
@@ -798,7 +867,8 @@ export class View {
   }
 
   // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
-  incoming(ev) {
+  incoming(ev) { this.plates.offer(() => this.incomingNow(ev), performance.now(), this.sheetOpen); }
+  incomingNow(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', el = document.createElement('div');
     el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
@@ -809,7 +879,8 @@ export class View {
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2400);
   }
 
-  banner(ev) {
+  banner(ev) { this.plates.offer(() => this.bannerNow(ev), performance.now(), this.sheetOpen); }
+  bannerNow(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', kinds = ev.kinds || [];
     const names = ev.kinds ? kindNames(ev.n, ev.kinds) : ev.rank === 'boss' ? ['Endless boss'] : [], tw = ev.twist || (ev.thief ? { name: ev.thief.name, text: ev.thief.text, pic: ev.thief.pic } : null);
@@ -846,7 +917,7 @@ export class View {
 
   sync(g, dt, speed) {
     this.pullTick(g);
-    this.towerPts = g.towers.map((t) => [t.x, t.y]);
+    this.towerPts = g.towers.map((t) => [t.x, t.y]); this.flashTick(performance.now()); this.plates.tick(performance.now(), this.sheetOpen);
     const fresh = this.seenVer !== this.lib.ver; // a model arrived since the last frame
     if (fresh) {
       this.seenVer = this.lib.ver;
@@ -872,10 +943,10 @@ export class View {
         e.scaffold.position.copy(e.obj.position); this.scene.add(e.scaffold);
       } else if (t.busy <= 0 && e.scaffold) { this.scene.remove(e.scaffold); e.scaffold = null; }
       const grow = t.busy > 0 ? 0.55 + 0.45 * (1 - t.busy) : 1;
-      const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6);
+      const kick = Math.max(0, 1 - (g.t - t.shotAt) * 6), def0 = TOWER[t.type];
       // cute: a tower finishing its build pops (squash and bounce, a ring of sparkles); a standing one breathes a little, each on its own beat
       const nowMs = performance.now();
-      if (e.wasBusy && t.busy <= 0) { e.pop = nowMs; this.sparkles(t.x, t.y, 8, 100, nowMs); }
+      if (e.wasBusy && t.busy <= 0) { e.pop = nowMs; this.sparkles(t.x, t.y, 8 + def0.tier * 3, 100, nowMs); this.buildFlash(e.obj, def0); snd.react({ e: 'built', tier: def0.tier }); }
       e.wasBusy = t.busy > 0;
       const pk = e.pop ? Math.max(0, 1 - (nowMs - e.pop) / 520) : 0, bounce = pk * Math.sin(pk * Math.PI * 3.2) * 0.2;
       const breath = t.busy > 0 ? 0 : Math.sin(g.t * 2.3 + t.id * 1.7) * 0.014;
@@ -972,12 +1043,12 @@ export class View {
       if (fill) { x.fillStyle = fill; x.fill(); }
       x.strokeStyle = stroke; x.lineWidth = width; x.setLineDash(dash || []); x.stroke(); x.setLineDash([]);
     };
-    const quad = (wx, wy, half, stroke, fill) => {
+    const quad = (wx, wy, half, stroke, fill, width = 2) => {
       x.beginPath();
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], i) => { const [px, py] = this.screen(wx + a * half, wy + b * half); if (i) x.lineTo(px, py); else x.moveTo(px, py); });
       x.closePath();
       if (fill) { x.fillStyle = fill; x.fill(); }
-      x.strokeStyle = stroke; x.lineWidth = 2; x.stroke();
+      x.strokeStyle = stroke; x.lineWidth = width; x.stroke();
     };
     if (ui.overlay) ui.overlay(x, { ring, quad });
     this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot && !!this.firstSpot(g);
@@ -1016,12 +1087,8 @@ export class View {
       const def = TOWER[t.type], e = this.towers.get(t.id);
       const [px, py] = this.screen(t.x, t.y + 62);
       const n = def.tier;
-      x.font = '700 12px system-ui';
-      for (let i = 0; i < n; i++) {
-        const cx = px + (i - (n - 1) / 2) * 12;
-        x.fillStyle = '#1c140a'; x.fillText('◆', cx, py + 1.5); x.fillText('◆', cx + 0.8, py + 1);
-        x.fillStyle = EL_COLOR[def.el]; x.fillText('◆', cx, py);
-      }
+      x.font = levelFont(touch); x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = '#1c140a';       // the level as a number, 17 px: readable at a glance on a phone
+      x.strokeText(String(n), px, py + 1); x.fillStyle = n >= 3 ? '#ffe27a' : '#fff3d0'; x.fillText(String(n), px, py + 1);
       if (t.busy > 0) { x.fillStyle = 'rgba(20,14,6,.75)'; x.fillRect(px - 16, py + 7, 32, 5); x.fillStyle = '#ffd34d'; x.fillRect(px - 15, py + 8, 30 * (1 - t.busy), 3); }
       if ((t.buffDmg && t.buffDmg.until > g.t) || (t.buffSpeed && t.buffSpeed.until > g.t)) ring(t.x, t.y, 85, '#b6ff7a', null, 1.5);
       if (t.weakUntil > g.t) ring(t.x, t.y, 78, '#ff5b4a', null, 1.5, [4, 4]);

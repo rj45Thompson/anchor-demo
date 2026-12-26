@@ -74,6 +74,8 @@ const app = {
   known: new Set(),                               // seats that have ever appeared
   keyboardIn: false,
   tracker: createTracker(),
+  roadTrim: 1,           // Song Road songs play louder than the page level by this (songs/music/level.json)
+  lastSeen: new Map(),   // seat -> when its pad was last in the list (review JUKEBOX-6)
   keys: new Set(),
   play: null, audio: null, vocalState: null, vocalSeat: null, demo: false, demoState: null, paused: false,
   mic: { stream: null, analyser: null, buffer: null, recent: [] },
@@ -125,6 +127,14 @@ function activeSeats() {
 
 function renderSeats() {
   const seats = [...app.known].sort((a, b) => a - b);
+  // Rebuild the list only when a seat, a role or a name changed (review JUKEBOX-11): it used to be rebuilt every 300 ms, which
+  // swallowed clicks and dropped the pad ring; the ping text is updated in place.
+  const key = seats.map((seat) => `${seat}:${seatName(seat)}:${app.roles.get(seat) || ""}`).join("|");
+  if (key === app.seatKey && els.seatlist.children.length) {
+    const rows = els.seatlist.querySelectorAll(".rtt");
+    seats.forEach((seat, i) => { const ms = app.pads && app.pads.rtt ? app.pads.rtt.get(seat) : null; if (rows[i]) rows[i].textContent = ms ? `${Math.round(ms)} ms` : ""; });
+  } else {
+  app.seatKey = key;
   els.seatlist.replaceChildren();
   if (!seats.length) {
     const li = document.createElement("li");
@@ -161,6 +171,7 @@ function renderSeats() {
     }
     li.append(who, rtt, role);
     els.seatlist.append(li);
+  }
   }
   // Nobody joined yet: Start still works, as one player on this keyboard (or the
   // touch frets), so no one ever faces a dead button.
@@ -332,11 +343,29 @@ function sizeCanvas() {
   return { w, h };
 }
 
+// The first frames of a show are the slowest (render targets at the real size, first uploads). They are drawn here, before the
+// count-in clock starts, until two frames in a row are calm, so the count-in itself does not stutter. At most 3 s.
+async function warmStage() {
+  if (!app.stage) return;
+  try {
+    let calm = 0, n = 0, last = performance.now();
+    const t0 = last;
+    while (calm < 2 && performance.now() - t0 < 3000) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const now = performance.now(), gap = now - last; last = now;
+      const { w, h } = sizeCanvas();
+      if (app.split && app.stage) drawSplit(-COUNT_IN, w, h); else drawOne(-COUNT_IN, w, h);
+      if (++n > 2) calm = gap < 28 ? calm + 1 : 0;
+    }
+  } catch (e) { console.warn("stage warm-up:", e); }
+}
+
 function frame() {
   if (!app.running) return;
   app.raf = requestAnimationFrame(frame);
   if (app.paused) return;                      // the last frame stays on screen under the menu
   const t = app.audio.now();
+  const P = globalThis.__prof, p0 = P ? performance.now() : 0; let p1 = 0, p2 = 0;
 
   if (t < 0) {
     els.countdown.hidden = false;
@@ -365,8 +394,11 @@ function frame() {
     for (const [seat, snapshot] of fromPads) {
       if (!app.play.seats.has(seat)) continue;    // joined after the song started: in from the next one
       if (app.roles.get(seat) !== "guitar") continue;
-      handle(update(app.tracker, seat, snapshot.down, snapshot), tj);
+      const edge = update(app.tracker, seat, snapshot.down, snapshot);
+      if (app.settle) edge.pressed = [];          // just resumed: what is still held (the A that resumed) is not a new press (review JUKEBOX-5)
+      handle(edge, tj);
     }
+    app.settle = false;
     // A phone that slept stops holding its lanes.
     for (const seat of [...app.tracker.seats.keys()]) {
       if (seat !== KEYBOARD_SEAT && !fromPads.has(seat)) {
@@ -382,17 +414,20 @@ function frame() {
   }
 
   // Draw.
+  if (P) p1 = performance.now();
   dropSlowStage();
   const { w, h } = sizeCanvas();
   const split = !!(app.split && app.stage);
   document.body.classList.toggle("split", split);
   if (split) drawSplit(t, w, h); else drawOne(t, w, h);
 
+  if (P) p2 = performance.now();
   if (app.effects.length > 40) app.effects = app.effects.slice(-24);
   renderHud();
   placePads();
   placeSingWords(Math.max(0, t));
   showLyric(t);
+  if (P) { const p3 = performance.now(); if (p3 - p0 > 20) P.push({ frame: +t.toFixed(2), input: Math.round(p1 - p0), draw: Math.round(p2 - p1), hud: Math.round(p3 - p2) }); }
 
   if (app.live) {
     // UC-Y: the tempo is read as the song plays; the song ends when its music stops
@@ -453,12 +488,28 @@ function feel(seat, ok) {
 // While a song is on (paused too: the pause menu has its own way out) and on the singing screen (which has its own
 // Stop and Band buttons in that corner) there is no way out to hit by accident: the arcade's Close (on its page, same
 // site) and the Back button of this page on its own are put away, and come back on the results and in the menus.
-function guardExits() {
-  const away = app.running || app.duetOpen || !!document.querySelector("details.credits[open]");
-  for (const el of [document.getElementById("fsBack"), (() => { try { return window.frameElement?.ownerDocument.getElementById("arcBar"); } catch { return null; } })()]) {
-    if (el && (el.style.visibility === "hidden") !== away) el.style.visibility = away ? "hidden" : "";
-  }
+let guardGone = false;   // the page is going away: its guard rule leaves the arcade page and is not made again (pageshow brings it back)
+function guardStyle(create) {
+  try {
+    const doc = window.frameElement?.ownerDocument;
+    if (!doc) return null;
+    let st = doc.getElementById("jbExitGuard");
+    if (!st && create) { st = doc.createElement("style"); st.id = "jbExitGuard"; st.textContent = "#arcBar{visibility:hidden!important}"; doc.head.appendChild(st); }
+    return st;
+  } catch { return null; }   // another site's page around us: nothing to guard
 }
+function guardExits() {
+  if (guardGone) return;
+  const away = app.running || app.duetOpen || !!document.querySelector("details.credits[open]");
+  const back = document.getElementById("fsBack");
+  if (back && (back.style.visibility === "hidden") !== away) back.style.visibility = away ? "hidden" : "";
+  // The arcade's bar lives in the page around this frame, which clears the bar's own inline style every 700 ms (arcade/overlay.js put()):
+  // a hidden-by-style bar showed again for up to 150 ms each time. A rule in a style element of ours is not touched by that.
+  const st = guardStyle(away);
+  if (st && st.disabled === away) st.disabled = !away;
+}
+addEventListener("pagehide", () => { guardGone = true; guardStyle(false)?.remove(); });
+addEventListener("pageshow", () => { guardGone = false; });
 setInterval(guardExits, 150);
 // the top bar wraps to a second line on some screens: the menu's columns start below it, however tall it is
 {
@@ -555,8 +606,11 @@ function drawOne(t, w, h) {
 // Which seat the highway is drawn for: the first guitar seat, since everyone reads
 // the same chart. The gems clear as that player catches them.
 function leadSeatId() {
-  for (const s of activeSeats()) if (s.role === "guitar") return s.id;
-  return activeSeats()[0]?.id ?? KEYBOARD_SEAT;
+  // Only seats that are in this song (review JUKEBOX-4): a friend who joined mid-song is in from the next one and must not take the highway.
+  const mine = app.running && app.play ? activeSeats().filter((s) => app.play.seats.has(s.id)) : activeSeats();
+  const seats = mine.length ? mine : activeSeats();
+  for (const s of seats) if (s.role === "guitar") return s.id;
+  return seats[0]?.id ?? KEYBOARD_SEAT;
 }
 
 // Early / Late: a small word over the circle when a hit was not perfect, so a player
@@ -598,10 +652,14 @@ function callout(text, kind = "", side = -1) {
     el.style.left = `${(100 * side) / n}%`;
     el.style.right = `${100 - (100 * (side + 1)) / n}%`;
   }
+  if (!els.titlecard.hidden) els.titlecard.hidden = true;   // a callout never lands on the song title: the title is cut at once
   el.textContent = text;
   el.className = `callout ${kind}${side >= 0 ? " side" : ""}`;
   void el.offsetWidth;          // restart the animation
   el.classList.add("go");
+  document.body.classList.add("calling");      // the name signs step aside while the callout is up
+  clearTimeout(app.callTimer);
+  app.callTimer = setTimeout(() => document.body.classList.remove("calling"), 1250);
 }
 
 function handle(ev, t) {
@@ -664,6 +722,7 @@ async function setPaused(on, { silent = false } = {}) {
     if (!silent) for (const seat of [...app.tracker.seats.keys()]) {
       for (const lane of dropSeat(app.tracker, seat).released) release(app.play, seat, lane, judgeTime(app.audio.now()));
     }
+    app.settle = true;
     await app.audio.resume();
   }
 }
@@ -769,7 +828,7 @@ async function startSongOnce(live, id) {
   castBand(final);
   show("play");
 
-  const audio = app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer) : createFileAudio(app.bundle.ctx, app.bundle.buffer);
+  const audio = app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer, app.roadTrim) : createFileAudio(app.bundle.ctx, app.bundle.buffer);
   // A start the player left stands down without touching anything a newer start owns (its screen, its audio).
   const standDown = () => { if (!app.booting && !app.running) show("join"); };
   if (app.vocalSeat !== null) await openMic();
@@ -777,6 +836,7 @@ async function startSongOnce(live, id) {
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
   if (audio.setBpm) audio.setBpm(app.song.bpm);
+  if (!live) await warmStage();
   if (app.startId !== id) { standDown(); return; }
   if (live) await audio.start(); else await audio.start(-COUNT_IN);
   if (app.startId !== id) { audio.stop(); standDown(); return; }
@@ -786,6 +846,7 @@ async function startSongOnce(live, id) {
   }
   els.lyric.textContent = live ? "Listening to the shared tab..." : "";
   app.running = true;
+  guardExits();                                  // the arcade's Close goes away at once, not at the next 150 ms tick
   if (document.hidden) setPaused(true);         // it finished loading after the player left
   cancelAnimationFrame(app.idleRaf);
   app.raf = requestAnimationFrame(frame);
@@ -917,6 +978,7 @@ function castBand(seats) {
   clearTags();
   for (const part of PARTS) {
     if (!cast[part]) continue;
+    if (app.demo && cast[part].name === "Autoplay") continue;   // the score plate already says AUTOPLAY; no second sign over the band
     const tag = document.createElement("div");
     tag.className = "tag";
     const [r, g, b] = PART_COLORS[part];
@@ -1067,7 +1129,8 @@ async function loadBand() {
       by.href = c.authorUrl; by.target = "_blank"; by.rel = "noopener"; by.textContent = c.author;
       const lic = document.createElement("a");
       lic.href = c.licenseUrl; lic.target = "_blank"; lic.rel = "noopener"; lic.textContent = c.license;
-      li.append(a, " by ", by, " (", lic, ")");
+      if (c.creditLine) { a.textContent = c.creditLine; li.append(a, " (", lic, ")"); }   // the credit line the author asks for, as they wrote it
+      else li.append(a, " by ", by, " (", lic, ")");
       return li;
     }));
     const { createStage } = await import("./js/stage3d.js");
@@ -1214,7 +1277,7 @@ function renderMenu() {
   els.infocard.style.setProperty("--c", item.color);
   els.maction.style.setProperty("--c", item.color);
   const seats = activeSeats().length;
-  els.maction.textContent = item.id === "party" && !seats ? "Play solo" : item.action;
+  els.maction.textContent = app.starting ? els.maction.textContent : item.id === "party" && !seats ? "Play solo" : item.action;   // while the stage sets up the button keeps saying so (review JUKEBOX-1)
   els.maction.disabled = item.id === "sing" ? !app.duet : item.id === "road" ? !app.backend : !canPlay();
   if (app.booting) els.maction.disabled = true;   // a song is starting: a second press would start a second copy (review JUKEBOX-2)
   els.mcount.textContent = `${app.menuIndex + 1} / ${MENU.length}`;
@@ -1505,6 +1568,7 @@ async function boot() {
   // The songs.
   try {
     app.music = availableSongs(await (await fetch("songs/music/credits.json")).json());
+    try { const lv = await (await fetch("songs/music/level.json")).json(); app.roadTrim = lv.songRoadPageLevel / lv.pageLevel; } catch { /* 1: the page level */ }
     els.songsel.replaceChildren(...app.music.map((m) => new Option(m.title, m.id)));
     let savedPart = null, saved = null, song = null;
     try {
@@ -1586,8 +1650,16 @@ async function boot() {
   // Seats: a phone is in as soon as it joins; a gamepad on this computer once a button on it is pressed (so one
   // left plugged in does not take a highway nobody plays).
   setInterval(() => {
-    for (const [seat, snap] of readPads(() => navigator.getGamepads())) {
+    const nowMs = performance.now(), here = readPads(() => navigator.getGamepads());
+    for (const [seat, snap] of here) {
+      app.lastSeen.set(seat, nowMs);
       if (seat < GAMEPAD_SEAT_BASE || app.known.has(seat) || snap.down.size || snap.starDown || snap.pauseDown) noticeSeat(seat);
+    }
+    // A phone or pad that has been gone for good no longer keeps a highway and a results row (review JUKEBOX-6): after a
+    // grace time (the relay holds a seat 30 s) its seat is dropped; its role stays for a return.
+    if (!app.running) for (const seat of [...app.known]) {
+      if (seat === KEYBOARD_SEAT || here.has(seat)) continue;
+      if (nowMs - (app.lastSeen.get(seat) ?? (app.lastSeen.set(seat, nowMs), nowMs)) > 35000) { app.known.delete(seat); app.lastSeen.delete(seat); renderSeats(); }
     }
     if (!els.join.hidden) renderSeats();
     if (app.wizard) app.wizard.refresh();

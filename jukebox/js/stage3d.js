@@ -252,7 +252,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
       }
       const seen = roadMode ? RIDERS.includes(part) : !(duet && (RIDERS.includes(part) || part === "keys"));
       m.holder.visible = seen;
-      m.spot.visible = seen && state.quality < 3;
+      m.spotOn = seen && state.quality < 3; // the light stays in the scene (intensity 0) so the lit shaders keep one variant
     }
     seatDrummer();
     if (portrait && !roadMode) { drums.holder.rotation.y = 0; }
@@ -302,7 +302,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     if (level >= 2) { venue.setCrowd(false); show.fx.visible = false; }
     if (level >= 3) {
       scene.environment = null;
-      for (const part of PARTS) members[part].spot.visible = false;
+      for (const part of PARTS) members[part].spotOn = false;
     }
   }
   const projected = new THREE.Vector3();
@@ -332,9 +332,20 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   }
 
   // build the shaders before the first frame, so the page does not freeze on it
-  try { venue.update(0, bpm, 0); await renderer.compileAsync(scene, camera); } catch (e) { console.warn("shaders compile on first use:", e); }
+  // Everything the show can reveal later (kit, road, partner, sky fx, mountains) is switched on for the compile and put
+  // back, so no shader is built in the middle of a song.
+  try {
+    venue.update(0, bpm, 0);
+    const was = [];
+    scene.traverse((o) => { was.push([o, o.visible]); o.visible = true; });
+    try {
+      await renderer.compileAsync(scene, camera);
+      // one whole frame, bloom and post included, so their pipelines and targets exist before the first shown frame
+      if (post) await (post.renderAsync ? post.renderAsync() : post.render()); else await renderer.renderAsync(scene, camera);
+    } finally { for (const [o, v] of was) o.visible = v; }
+  } catch (e) { console.warn("shaders compile on first use:", e); }
 
-  return {
+  const api = {
     members,
     venue,
     track,
@@ -400,7 +411,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
         m.spot.position.set(at.x * 0.9, at.y + 6, at.z + 2);
         m.spot.target.position.set(at.x, at.y + 0.8, at.z);
         m.spot.color.setRGB(r, g, b);
-        m.spot.intensity = level * 60;
+        m.spot.intensity = m.spotOn ? level * 60 : 0;
       }
       bass.update();
       if (drums.holder.visible) drummer.update(now, state.bpm);
@@ -503,4 +514,13 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     state,
     backendName,
   };
+  // Browser-test hook: with window.__prof set, a frame whose draw took over 25 ms is logged with the time spent inside renderer.render.
+  if (globalThis.__prof) {
+    let rendering = 0; const r0 = renderer.render.bind(renderer);
+    renderer.render = (...a) => { const t = performance.now(); r0(...a); rendering += performance.now() - t; };
+    try { const be = renderer.backend; const cp = be.createRenderPipeline.bind(be); let at = -9; be.createRenderPipeline = (ro, ...r) => { globalThis.__prof.push({ pipeline: ro.material && (ro.material.name || ro.material.type), obj: ro.object && (ro.object.name || ro.object.type), song: at }); return cp(ro, ...r); }; globalThis.__pipeAt = (t) => { at = t; }; } catch (e) { console.warn('pipeline hook:', e); }
+    const d0 = api.draw;
+    api.draw = (...a) => { rendering = 0; if (globalThis.__pipeAt) globalThis.__pipeAt(+a[0].toFixed(2)); const t = performance.now(); d0(...a); const dt = performance.now() - t; if (dt > 25) globalThis.__prof.push({ song: +a[0].toFixed(2), draw: Math.round(dt), render: Math.round(rendering), split: !!a[8] }); };
+  }
+  return api;
 }

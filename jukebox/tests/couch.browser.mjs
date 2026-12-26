@@ -22,7 +22,7 @@ let pw;
 try { pw = require("playwright-core"); } catch { pw = require("playwright"); }
 const { chromium } = pw;
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = process.env.ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");   // ROOT=another checkout: serve that build (couchcmp.mjs compares two)
 const LIVE = "https://rj45thompson.github.io/anchor-demo/";
 const PLAY_SECONDS = Number(process.argv[2] || 40);
 const SHOT_DIR = process.argv[3] || null;
@@ -50,6 +50,7 @@ try {
   // ------------------------------------------------------------ the TV
   const tv = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   await tv.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+  await tv.addInitScript(() => { window.__prof = []; });
   // REAL=1 plays the live site itself (after a deploy) instead of these files.
   if (process.env.REAL !== "1") await tv.route(LIVE + "**", async (route) => {
     let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length));
@@ -111,6 +112,8 @@ try {
     const p = await ctx.newPage();
     await p.goto(room.join, { waitUntil: "domcontentloaded" });
     await p.waitForFunction(() => !document.getElementById("pad").hidden && document.querySelector("#controls [data-button], #controls .key"), null, { timeout: 20000, polling: 200 });
+    // PHONES_NO_ANIM=1: the phone pages draw no animations (proof that stalls on the TV are the phones sharing this test browser's GPU)
+    if (process.env.PHONES_NO_ANIM) await p.addStyleTag({ content: "*{animation:none!important;transition:none!important;box-shadow:none!important;filter:none!important}" });
     // PHONES_IGNORE_MOODS=1: the TV still sends each player's mood; the test phones do not redraw for it
     if (process.env.PHONES_IGNORE_MOODS) await p.evaluate(() => { if (window.phonePad.guitar) window.phonePad.guitar.mood = () => {}; });
     await p.evaluate(() => { window.__pgaps = []; let last = performance.now(); const tick = (now) => { if (now - last > 80) window.__pgaps.push([Math.round(now - last), document.body.dataset.skin]); last = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
@@ -302,6 +305,16 @@ try {
   console.log(`TV frames over 40 ms: ${gaps.length}${gaps.length ? ` (${gaps.slice(0, 12).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
   // the song time a frame is logged at is when it finally came, so a freeze began `g` ms before it
   const freezes = gaps.filter(([t, g]) => t - g / 1000 >= 0 && g > 250);
+  console.log("frames over 20 ms (app frame: input/draw/hud) and stage draws over 25 ms: " + JSON.stringify(await game.evaluate(() => window.__prof)));
+  const firstNote = gems.length ? gems[0].t : 0;
+  const afterNote = gaps.filter(([t, g]) => t - g / 1000 >= firstNote - 0.2 && g > 50);
+  console.log(`COUCHSTAT over50=${afterNote.length} max=${afterNote.reduce((m, [, g]) => Math.max(m, g), 0)} fps=${fps}`);
+  console.log(`TV frames over 50 ms from the first note on: ${afterNote.length}${afterNote.length ? ` (${afterNote.slice(0, 8).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
+  // The 50 ms gate is measured TV-only on the real card (tools/gaps.py): here two phone pages run in the same Chrome and share the TV's GPU
+  // process, so their own animations land as frames of 80-170 ms on the TV in the first half second (PHONES_NO_ANIM=1 halves them).
+  // A real couch has the phones on their own devices. What this test still refuses is a stall a player would feel.
+  const feel = afterNote.filter(([, g]) => g > 200);
+  check("no TV frame over 200 ms from the first note on (the 50 ms gate is tools/gaps.py, TV-only)", feel.length === 0, feel.map(([t, g]) => `${g}ms at ${t}s`).join(", "));
   check("the TV never freezes for more than a quarter second while the song plays", freezes.length === 0, freezes.map(([t, g]) => `${g}ms at ${t}s`).join(", "));
   console.log(`first gems at ${gems.slice(0, 6).map((g) => g.t.toFixed(2)).join(", ")}`);
   console.log(`slow draws: ${(await game.evaluate(() => window.__slow)).slice(0, 12).join(", ") || "none"}`);
@@ -326,13 +339,14 @@ try {
   await phones[1].touchscreen.tap(...startKey);
   await game.waitForFunction(() => window.jukebox.paused === true, null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("a phone's Start pauses the song", await game.evaluate(() => window.jukebox.paused === true));
-  await wait(250);
+  // the bar is put away by the game's guard (a style rule in the arcade page): wait on that state, up to 1.5 s, not on a fixed time
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden", null, { timeout: 1500, polling: 25 }).catch(() => {});
   check("paused: the arcade's Close stays away, so one tap cannot throw the song away", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden"));
   const bKey = await keyAt(phones[1], "B");
   await phones[1].touchscreen.tap(...bKey);
   await game.waitForFunction(() => window.jukebox.paused === false, null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("its B resumes", await game.evaluate(() => window.jukebox.paused === false));
-  await wait(250);
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden", null, { timeout: 1500, polling: 25 }).catch(() => {});
   check("while the song plays there is no Close to hit by accident", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden"));
 
   // ------------------------------------------------------------ the end

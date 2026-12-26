@@ -11,6 +11,7 @@ export const soundLog = [];   // the last sounds that really started, for tests:
 const logged = (n) => { soundLog.push([n, Math.round(performance.now())]); if (soundLog.length > 60) soundLog.shift(); };
 export let muted = false;
 try { muted = localStorage.getItem('ogtd-muted') === '1'; } catch {}
+if (globalThis.__auMute) muted = globalThis.__auMute.muted();   // 12-25: the shared switch is the truth (audio/mute.js); the game's own M / Sound row still toggles it
 async function load(name) {
   if (name in buf) return buf[name];
   buf[name] = null;
@@ -59,6 +60,8 @@ export function react(ev) {
     case 'die': playSet(ev.rank === 'boss' ? 'bossfall' : ev.type === 'splitter' || ev.type === 'mini' ? 'squish' : 'pop'); if (ev.type === 'runner' || ev.type === 'flyer') playSet('squeak'); break;
     case 'bigspawn': if (ev.rank === 'boss') playSet('roar'); break;
     case 'wave': playSet('banner'); break;
+    case 'thiefSpawn': playSet('squeak', 2.4); setTimeout(() => playSet('coin', 1.2), 130); break;        // he is on the road: a squeal and a coin from the bank
+    case 'built': playSet('banner', 0.9); if (ev.tier >= 3) setTimeout(() => playSet('unshield', 1), 120); break;      // a tower is finished or upgraded: the bank's chime, with a glass ring on level 3 and up
     case 'mend': playSet('mend'); break;
     case 'unshield': playSet('unshield'); break;
     case 'dive': playSet('dive'); break;
@@ -122,6 +125,7 @@ export async function setMusic(name) {
   heatTick();
 }
 export function toggleMute() {
+  if (globalThis.__auMute) { globalThis.__auMute.set(!muted); muted = globalThis.__auMute.muted(); if (master) master.gain.value = muted ? 0 : 1; return muted; }
   muted = !muted;
   if (master) master.gain.value = muted ? 0 : 1;
   try { localStorage.setItem('ogtd-muted', muted ? '1' : '0'); } catch {}

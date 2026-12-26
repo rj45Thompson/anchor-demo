@@ -633,3 +633,8 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Online: BACK leaves the room, a wrong code no longer ends a later room, only the host's messages count and text from others loses its markup.
 - Small: BACK then Keep playing brings the champion screen back, a tapping controller does not skip it, resuming drops no bomb, a stuck bomb makes no kick noise, a chain stops at the crate the red tiles stop at.
 - Tests: tests/rules.mjs, flow.mjs, online-*.mjs, online2.mjs.
+
+## Setup screen (12-26)
+- Start and Back stay on the screen at every size; the match options fold behind one button that says what is picked. SOLO, Start: two taps to play. The host's room works the same way.
+- The first game shows one line over the middle of the board until your first bomb. Sideways the maps show their English names.
+- Next: sideways the fighters have no names under them.

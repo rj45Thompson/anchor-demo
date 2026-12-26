@@ -2,7 +2,7 @@
 // Written for the game and labelled so. Never give one of these lines a real man's name as its speaker.
 // Voiced where the 1944 film already has a man saying it (voice/); subtitled always.
 const L = {
-  kill: ['Nice shooting, {seat}!', 'Splash one, {seat}!', 'He’s burning. He’s going in.', 'You got that son of a bitch, {seat}!', 'That’s one kraut bastard going home in a box.'],
+  kill: ['Nice shooting, {seat}!', 'Splash one, {seat}!', 'He’s burning. He’s going in.', 'You got that son of a bitch, {seat}!', 'That’s one less to worry about.'],
   streak: ['Give those bastards hell, {seat}!', 'Jesus Christ, {seat}, leave some for the rest of us!', 'Give ’em hell! Give the fuckers hell!'],
   miss: ['He was right on top of you, {seat}! Lead the son of a bitch!', 'Goddamn it, {seat}, lead him!', 'You had him! You fucking had him!'],
   flak: ['Flak! Goddamn, that was close.', 'They’ve got our altitude.', 'Christ, you could walk on that stuff.'],
