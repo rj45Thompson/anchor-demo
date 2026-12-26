@@ -1126,7 +1126,7 @@ export class View {
         p.ring.visible = !['down', 'ko'].includes(f.state);
       }
       if (f.player >= 0 && look === 'mags' && !f.away && p.actor.bones.Head && p.root.visible !== false && !globalThis.__NOCLOTH) {   // the headband tails of Suds
-        p.root.updateMatrixWorld(true); const B = p.actor.bones, [cH, cS, cA] = this.clothV, yaw = p.root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), k = size, wind = g.area === 'oddshop' ? [0, 0] : [1.6, 0.6];
+        p.root.updateMatrixWorld(true); const B = p.actor.bones, [cH, cS, cA] = this.clothV, yaw = p.root.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw), k = size, wind = g.area === 'oddshop' ? [0, 0] : [1.6, 0.6];
         B.Head.getWorldPosition(cH); (B.Spine2 || B.Spine).getWorldPosition(cS);
         const sph = [[cH.x, cH.y + 0.1 * k, cH.z, 0.12 * k], [cS.x - fx * 0.06 * k, cS.y + 0.03 * k, cS.z - fz * 0.06 * k, 0.17 * k]], right = cA.set(Math.cos(yaw), 0, -Math.sin(yaw)).clone();
         [[0, 0.34, 0.03], [1, 0.25, -0.03]].forEach(([n, len, lat]) => clothEntries.push({key: f.id + ':' + n, anchor: new T.Vector3(cH.x - fx * 0.095 * k + right.x * lat * k, cH.y + 0.11 * k, cH.z - fz * 0.095 * k + right.z * lat * k), right, len: len * k, w: 0.05 * k, color: [0.86, 0.1, 0.16], spheres: sph, wind}));
