@@ -266,6 +266,20 @@ function animate(p, f, dt) {
   } else if (['idle', 'walk'].includes(s) || (s === 'hurt' && f.zh)) { a.reset(); p.clip = null; if (p.sm) p.sm.state = null; }
   p.was = s;
   a.update(dt);
+  calmArms(p, f, dt);
+}
+// the walk and run captures have a frame near the middle of the stride where the elbows snap 55-85 degrees in one frame: while standing, walking or blocking no arm joint turns more than ~12 degrees per frame (a real swing of the arms stays under 8), a hit or a blow is never slowed
+const ARM_BONES = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'], _qa = new T.Quaternion();
+function calmArms(p, f, dt) {
+  const B = p.actor.bones;
+  if (!['idle', 'walk', 'block'].includes(f.state) || p.actor.state === 'ragdoll' || p.was2 !== f.state) { p.armPrev = null; p.was2 = f.state; if (!['idle', 'walk', 'block'].includes(f.state)) return; }
+  const step = 12 * Math.PI / 180 * Math.max(1, dt * 60);
+  if (!p.armPrev) { p.armPrev = {}; for (const n of ARM_BONES) if (B[n]) p.armPrev[n] = B[n].quaternion.clone(); return; }
+  for (const n of ARM_BONES) {
+    const b = B[n]; if (!b) continue; const prev = p.armPrev[n] ||= b.quaternion.clone(), ang = 2 * Math.acos(Math.min(1, Math.abs(prev.dot(b.quaternion))));
+    if (ang > step) { _qa.copy(prev).slerp(b.quaternion, step / ang); b.quaternion.copy(_qa); }
+    prev.copy(b.quaternion);
+  }
 }
 
 

@@ -10,10 +10,10 @@ if BASE == 'local':
     with socket.socket() as so: so.bind(('127.0.0.1', 0)); PORT = so.getsockname()[1]
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=ROOT)).serve_forever, daemon=True).start(); BASE = f'http://127.0.0.1:{PORT}/brawler/'
 REC = """() => { window.__rec = []; window.__recOn = true; const V = __suds.view, g = __suds.g; const T = V.clothV[0].constructor; const fv = new T(), prev = {}; let last = performance.now();
-  const tick = (now) => { if (!window.__recOn) return; const f = g.players[0], pup = V.puppets.get(f.id); if (pup) { const B = pup.actor.bones, dt = (now - last) / 1000; last = now; let worst = 0, wb = '';
-      for (const [n, b] of Object.entries(B)) { const q = b.quaternion; const p = prev[n]; if (p) { const d = Math.abs(p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] * q.w); const ang = 2 * Math.acos(Math.min(1, d)) * 180 / Math.PI; if (ang > worst) { worst = ang; wb = n; } } prev[n] = [q.x, q.y, q.z, q.w]; }
+  const tick = (now) => { if (!window.__recOn) return; const f = g.players[0], pup = V.puppets.get(f.id); if (pup) { const B = pup.actor.bones, dt = (now - last) / 1000; last = now; let worst = 0, wb = '', worstA = 0;
+      for (const [n, b] of Object.entries(B)) { const q = b.quaternion; const p = prev[n]; if (p) { const d = Math.abs(p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] * q.w); const ang = 2 * Math.acos(Math.min(1, d)) * 180 / Math.PI; if (ang > worst) { worst = ang; wb = n; } if (/Arm/.test(n) && ang > worstA) worstA = ang; } prev[n] = [q.x, q.y, q.z, q.w]; }
       const feet = ['LeftFoot', 'RightFoot'].map((n) => { B[n].getWorldPosition(fv); return [fv.x, fv.y, fv.z]; });
-      window.__rec.push({t: now, dt, worst, wb, state: f.state, vx: f.vx, x: f.x, yaw: pup.root.rotation.y, feet}); }
+      window.__rec.push({t: now, dt, worst, worstA, wb, state: f.state, vx: f.vx, x: f.x, yaw: pup.root.rotation.y, feet}); }
     requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); page = b.new_page(viewport={'width': 844, 'height': 390}); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
@@ -26,6 +26,8 @@ with sync_playwright() as pw:
         norm = [r['worst'] * (1 / 60) / r['dt'] for r in rec[1:] if r['dt'] > 1e-3]   # degrees per 1/60 s
         big = [(i, round(r['worst'], 1), r['wb'], r['state'], round(r['vx'], 2)) for i, r in enumerate(rec) if i and r['worst'] > 12]
         print(f'  frames over 12 deg ({len(big)}): {big[:8]}', flush=True)
+        na = [r['worstA'] * (1 / 60) / r['dt'] for r in rec[1:] if r['dt'] > 1e-3]
+        print(f'  ARMS: largest arm/forearm change per frame (60 fps normalised) {max(na):.1f} deg', flush=True)
         print(f'{name}: {n} frames at {fps:.0f} fps; largest joint change per frame {max(r["worst"] for r in rec[1:]):.1f} deg ({mx["wb"]}), normalised to 60 fps {max(norm):.1f} deg; ' + ('' if max(norm) <= 12 else 'OVER 12'), flush=True); return rec
     def walk_start(): page.wait_for_timeout(700); kb.down('KeyD'); page.wait_for_timeout(1400)
     r1 = run_scn('guard -> walk (right)', walk_start)
