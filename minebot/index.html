@@ -187,7 +187,7 @@ const $ = (s) => document.querySelector(s), cv3 = $('#cv3'), cv = $('#cv'), g = 
 const OLD = new URLSearchParams(location.search).has('oldlook'), PROF = new URLSearchParams(location.search).has('prof');
 let view = null;
 if (!OLD) { try { const m = await import('./view3d.js'); view = m.createView(document.querySelector('#cv3'), {base: BASE, cap: CAP}); document.querySelector('#app').classList.add('nl'); } catch (e) { view = null; console.warn('minebot: the 3D look did not start, the flat one stays', e); } }
-let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) return r.filter((x) => CONDITIONS[x.c] && ACTIONS[x.a]); } catch (_) {} return STARTER.map((r) => ({...r})); })();
+let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) { const f = r.filter((x) => x && CONDITIONS[x.c] && ACTIONS[x.a]).map((x) => ({c: x.c, a: x.a})); if (f.length) return f; } } catch (_) {} return STARTER.map((r) => ({...r})); })();
 let qAvg = 0, qHold = 6000, frameNo = 0, qDown = false, qFast = 0, qWork = 0;
 let w = createWorld(Date.now() % 100000), running = false, speed = 1, log = '', last = performance.now(), acc = 0, endAt = 0, quiet = 0, offered = null, offeredAt = 0;
 const best = () => +localStorage.getItem('minebot-banked') || 0;   // the score is what a won shift leaves in the bank: every dollar counts to the end
@@ -196,18 +196,18 @@ function save() { localStorage.setItem('minebot-rules', JSON.stringify(rules)); 
 // the pictures on the rule cards and the start card are the game's own models, once they are photographed
 let icons = null;
 const ICON = {MINE: 'rock', SELL: 'base', SHOOT: 'pirate', FLEE: 'drone', REPAIR: 'base', BUILD: 'turret', UPGRADE: 'turret', IMPROVE: 'drone', IDLE: 'drone'};
-const SHORT_C = {always: 'Always', enemy_near: 'Pirate near', enemy_close: 'Pirate on me', hull_low: 'Hull low', base_hurt: 'Base hurt', cargo_full: 'Cargo full', cargo_some: 'Carrying ore', at_base: 'At base', can_build: 'Turret money', can_upgrade: 'Upgrade money'};
-const SHORT_A = {MINE: 'Mine ore', SELL: 'Sell ore', SHOOT: 'Shoot', FLEE: 'Run home', REPAIR: 'Repair', BUILD: 'Build turret', UPGRADE: 'Upgrade', IDLE: 'Do nothing'};
+const SHORT_C = {can_improve: 'Improve money', always: 'Always', enemy_near: 'Pirate near', enemy_close: 'Pirate on me', hull_low: 'Hull low', base_hurt: 'Base hurt', cargo_full: 'Cargo full', cargo_some: 'Carrying ore', at_base: 'At base', can_build: 'Turret money', can_upgrade: 'Upgrade money'};
+const SHORT_A = {IMPROVE: 'Improve robot', MINE: 'Mine ore', SELL: 'Sell ore', SHOOT: 'Shoot', FLEE: 'Run home', REPAIR: 'Repair', BUILD: 'Build turret', UPGRADE: 'Upgrade', IDLE: 'Do nothing'};
 function dress() { if (!icons) return; document.querySelectorAll('img[data-art]').forEach((im) => { const u = icons[im.dataset.art]; if (im.getAttribute('src') !== u) im.src = u; }); }
 Sprites.load().then(() => { if (view) return; const a = Sprites.ready(); icons = {rock: a.rocks[2].toDataURL(), base: a.base.toDataURL(), turret: a.turret.toDataURL(), pirate: a.pirate[0].toDataURL(), drone: a.drone[0].toDataURL()}; dress(); })
   .catch((e) => console.warn('minebot: the models did not load, the plain shapes stay', e));
 
 /* ---------------- the brain: rules as cards, choices as big plates ---------------- */
-const ONE_C = {always: 'Always', enemy_near: 'Pirate', enemy_close: 'Pirate!', hull_low: 'Hurt', base_hurt: 'Base hit', cargo_full: 'Full', cargo_some: 'Ore', at_base: 'Home', can_build: 'Money', can_upgrade: 'Money+'};
-const ONE_A = {MINE: 'Mine', SELL: 'Sell', SHOOT: 'Shoot', FLEE: 'Run', REPAIR: 'Fix', BUILD: 'Build', UPGRADE: 'Upgrade', IDLE: 'Rest'};
+const ONE_C = {can_improve: 'Saving', always: 'Always', enemy_near: 'Pirate', enemy_close: 'Pirate!', hull_low: 'Hurt', base_hurt: 'Base hit', cargo_full: 'Full', cargo_some: 'Ore', at_base: 'Home', can_build: 'Money', can_upgrade: 'Money+'};
+const ONE_A = {IMPROVE: 'Improve', MINE: 'Mine', SELL: 'Sell', SHOOT: 'Shoot', FLEE: 'Run', REPAIR: 'Fix', BUILD: 'Build', UPGRADE: 'Upgrade', IDLE: 'Rest'};
 const BADGE = {cross: ['<circle cx="32" cy="32" r="20"/><path d="M32 4V16M32 48V60M4 32H16M48 32H60"/>', '#ff5a4a'], crack: ['<path d="M8 56L26 36L20 30L40 12L34 24L56 6"/>', '#ff5a4a'], arrow: ['<path d="M4 54H54M40 40L54 54L40 64"/>', '#57f287'], coin: ['<circle cx="47" cy="47" r="12" fill="#ffd166" stroke="#7a5a10"/>', '#7a5a10'], up: ['<path d="M47 60V34M35 44L47 32L59 44"/>', '#57f287'], plus: ['<path d="M47 34V60M34 47H60"/>', '#57f287'], full: ['<path d="M6 58H58M6 46H58"/>', '#ffd166'], bang: ['<path d="M52 8V32"/><circle cx="52" cy="44" r="3" fill="#ff5a4a"/>', '#ff5a4a'], dot: ['<circle cx="32" cy="32" r="26" stroke-dasharray="7 7"/>', '#7df3ff'], zzz: ['<path d="M34 8H54L34 28H54"/>', '#9fb0ff'], drill: ['<path d="M42 30L58 38L42 46Z"/>', '#ff8a2a']};
-const SPEC = {c: {always: ['drone'], enemy_near: ['pirate'], enemy_close: ['pirate', 'bang'], hull_low: ['drone', 'crack'], base_hurt: ['base', 'crack'], cargo_full: ['rock', 'full'], cargo_some: ['rock'], at_base: ['base', 'dot'], can_build: ['turret', 'coin'], can_upgrade: ['turret', 'up']},
-  a: {MINE: ['rock', 'drill'], SELL: ['base', 'coin'], SHOOT: ['pirate', 'cross'], FLEE: ['base', 'arrow'], REPAIR: ['base', 'plus'], BUILD: ['turret', 'coin'], UPGRADE: ['turret', 'up'], IDLE: ['drone', 'zzz']}};
+const SPEC = {c: {can_improve: ['drone', 'coin'], always: ['drone'], enemy_near: ['pirate'], enemy_close: ['pirate', 'bang'], hull_low: ['drone', 'crack'], base_hurt: ['base', 'crack'], cargo_full: ['rock', 'full'], cargo_some: ['rock'], at_base: ['base', 'dot'], can_build: ['turret', 'coin'], can_upgrade: ['turret', 'up']},
+  a: {IMPROVE: ['drone', 'up'], MINE: ['rock', 'drill'], SELL: ['base', 'coin'], SHOOT: ['pirate', 'cross'], FLEE: ['base', 'arrow'], REPAIR: ['base', 'plus'], BUILD: ['turret', 'coin'], UPGRADE: ['turret', 'up'], IDLE: ['drone', 'zzz']}};
 let pics = null;
 const loadImg = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = u; });
 async function buildPics() {
@@ -370,7 +370,7 @@ let prev = null, shake = 0, repAcc = 0, repT = 0, sellAcc = 0, sellT = 0, mineT 
 function track() { prev = {p: new Map(w.pirates.map((p) => [p, {hp: p.hp, x: p.x, y: p.y, flash: 0}])), cargo: w.drone.cargo, sold: w.sold, turrets: w.turrets.length, ups: 0, base: w.base.hull, deaths: w.deaths, wave: w.wave, x: w.drone.x, y: w.drone.y, over: w.over, money: w.money}; }
 track();
 const nearestOre = () => w.ore.reduce((b, o) => (!b || Math.hypot(o.x - w.drone.x, o.y - w.drone.y) < Math.hypot(b.x - w.drone.x, b.y - w.drone.y) ? o : b), null);
-function float(text, x, y, color, size = 26) { floats.push({text, x, y, color, size, t: 0}); }
+function float(text, x, y, color, size = 26) { floats.push({text, x, y, color, size, t: 0, w: Math.min(1.3, 0.65 * floats.filter((q) => q.t < 0.6 || q.w > 0).length)}); }   // texts that arrive together come one after another, not on top of each other
 function watch(dt) {
   const d = w.drone, seen = new Map();
   for (const p of w.pirates) {
@@ -486,7 +486,7 @@ function draw(dt, now) {
   else { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(dp[0], dp[1], 9 * k, 0, 7); g.fill(); }
   g.textAlign = 'center'; g.lineJoin = 'round';
   for (let i = floats.length - 1; i >= 0; i--) {
-    const f = floats[i]; f.t += dt; if (f.t > 1.3) { floats.splice(i, 1); continue; }
+    const f = floats[i]; if (f.w > 0) { f.w -= dt; continue; } f.t += dt; if (f.t > 1.3) { floats.splice(i, 1); continue; }
     const p = view ? view.headScreen() : at(f.x, f.y); const pop = f.t < 0.15 ? 0.7 + f.t * 3 : 1.15 - Math.min(0.15, f.t - 0.15), y = p[1] - (view ? 8 : 24) - f.t * 46;
     g.globalAlpha = f.t > 0.9 ? (1.3 - f.t) / 0.4 : 1; g.font = `700 ${Math.round(f.size * pop * Math.max(0.8, Math.min(1.35, k)))}px Chakra Petch,sans-serif`;
     g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(f.text, p[0], y); g.fillStyle = f.color; g.fillText(f.text, p[0], y);

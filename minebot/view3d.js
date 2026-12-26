@@ -208,8 +208,8 @@ export function createView(canvas, opts = {}) {
   let lookFn = null, lookH = 1.5, lookHide = 0, lookWid = 2.4, lookFace = null, lookBias = 0, lookSolo = null, hidden = false, hiddenDome = false, lk = 0, lastQ = { x: 0, y: 0 }; const nTgt = new THREE.Vector3(), lkP = new THREE.Vector3(), lkT = new THREE.Vector3();
   function lookStep(dt) {
     lk += ((lookFn ? 1 : 0) - lk) * (1 - Math.exp(-7 * dt));
-    const hide = lk > 0.1 && !!lookHide; if (hide) { if (lookHide & 1) bot.root.visible = false; if ((lookHide & 2) && bot2) bot2.visible = false; if (lookHide & 16) { baseG.visible = false; hiddenDome = true; } hidden = true; } else if (hidden) { hidden = false; bot.root.visible = true; }
-    if (!hide && hiddenDome) { hiddenDome = false; baseG.visible = true; }
+    const hide = lk > 0.1 && !!lookHide, mk = hide ? lookHide : 0;   // what is hidden follows the CURRENT look's mask every frame (a queued look must not inherit the last one's)
+    bot.root.visible = !(mk & 1); if ((mk & 2) && bot2) bot2.visible = false; baseG.visible = !(mk & 16);
     lookSolo = hide ? (lookHide & 8 ? 'all' : lookHide & 4 ? lastQ : null) : null;   // the other turrets step out (read by the next frame's turret loop)   // what stands between the camera and the new thing steps out of the picture
     if (lk < 0.004) { lk = 0; frame(); return; }
     frame(); if (lookFn) lastQ = lookFn() || lastQ; const p = pos(lastQ.x, lastQ.y), h = lookH, gT = lookBias && turMap.get(lastQ); if (gT) { p.x += Math.cos(gT.yaw) * lookBias; p.z -= Math.sin(gT.yaw) * lookBias; }   // a barrel pokes out one side: aim at the middle of the whole turret
@@ -232,6 +232,7 @@ export function createView(canvas, opts = {}) {
     headScreen() { const q = bot.root.position; tmp.set(q.x, q.y + 3.0 * (BOT.SC / 0.85) * 0.95, q.z).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     setLook(fn, h, hideMask, wid, face, bias) { lookFn = fn; lookH = h || 1.5; if (fn) { lookHide = hideMask || 0; lookWid = wid || 2.4; lookFace = face || null; lookBias = bias || 0; } },
     get looking() { return lk > 0.5 && !!lookFn; },
+    lookProbe() { const q = lastQ, p = pos(q.x, q.y), v = new THREE.Vector3(p.x, lookH * 0.5, p.z).project(cam); return { k: +lk.toFixed(2), sx: +((v.x + 1) / 2).toFixed(3), sy: +((1 - v.y) / 2).toFixed(3), botShown: bot.root.visible, bot2Shown: !!(bot2 && bot2.visible), turretsShown: lookSolo === null ? 'all' : lookSolo === 'all' ? 'none' : 'target only' }; },
     parts() { return { baseG, bot: bot.root, bot2, cam }; },
     focusOf(kind) { if (kind === 'drone') return bot2 && bot2.visible ? { x: bot2.position.x, z: bot2.position.z } : null; for (const [t, g] of turMap) if (t.lvl > 1) return { x: g.x, z: g.z, yaw: g.yaw }; return null; },
     render() { if (this.camHold) this.camHold(cam); R.render(scene, cam); if (ovS && this.overlayOn) { R.autoClear = false; R.clearDepth(); R.render(ovS, ovC); R.autoClear = true; } },
