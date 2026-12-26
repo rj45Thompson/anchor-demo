@@ -301,6 +301,7 @@ function gripFor(p, kind, face = 1) {
   for (const sa of [1, -1]) for (const sn of [1, -1]) { const d = a.clone().multiplyScalar(sa * Math.cos(th)).addScaledVector(nrm, sn * Math.sin(th)).normalize(), wd = d.clone().transformDirection(hand.matrixWorld), sc = wd.y - 0.5 * (wd.x * face); if (sc > bs) { bs = sc; best = d; } }
   a.copy(best);
   const base = (PROP_SIZE[kind] || 0.9) * (GRIP_AT[kind] ?? 0.3), rs = hand.matrixWorld.getMaxScaleOnAxis() || 1, quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), pos = palm.clone().addScaledVector(a, -base / rs);
+  { const wn = nrm.clone().transformDirection(hand.matrixWorld); const sg = wn.z > 0 ? -1 : 1; pos.addScaledVector(nrm, sg * 0.014 / rs); }   // the bar lies on the far side of the fist (away from the camera), so the glove is seen closed round it
   return (p.grips[kind] = {pos, quat, a, palm, k: rs});
 }
 
