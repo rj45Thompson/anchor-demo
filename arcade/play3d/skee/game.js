@@ -21,7 +21,7 @@ const pop = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(pc), dep
 const $ = (s) => document.querySelector(s);
 const hint = flickHint('FLICK IT UP THE LANE');
 let state = 'aim', t = 0, balls = 9, score = 0, aim = 0, power = 0, shot = null, popT = 0;
-const go = button('#go', () => { go.hidden = true; balls = 9; score = 0; state = 'aim'; $('#score').textContent = '0'; $('#balls').textContent = '9'; });
+const go = button('#go', () => { if (go.hidden) return; go.hidden = true; balls = 9; score = 0; state = 'aim'; $('#score').textContent = '0'; $('#balls').textContent = '9'; }, 'Enter');
 function roll(p, a) {
   if (state !== 'aim') return;
   p = Math.max(0.05, Math.min(1.25, p)); a = Math.max(-1, Math.min(1, a));
@@ -71,7 +71,7 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
     t += dt; ball.position.y -= dt * t * 2.2; ball.position.z -= dt * 0.12;
     if (t > 1.1) {
       balls--; $('#balls').textContent = balls; aim = 0;
-      if (balls <= 0) { state = 'over'; const b = best('skee', score); say(score >= b ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); jingle(); setTimeout(() => { go.hidden = false; document.querySelector('#say').classList.remove('on'); }, 2600); }
+      if (balls <= 0) { state = 'over'; const was = best('skee', 0), b = best('skee', score); say(score > was ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); jingle(); setTimeout(() => { go.hidden = false; document.querySelector('#say').classList.remove('on'); }, 2600); }
       else state = 'aim';
     }
   }
