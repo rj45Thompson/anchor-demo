@@ -504,6 +504,11 @@ const SEND_LINES = {
 };
 const SEND_WHO = {top: 'PILOT', ball: 'WAIST', tail: 'PILOT'};
 
+// this gun is empty or jammed: which other one? One that shoots, and of those the one that reaches the most fighters; with nobody in reach the fullest. null: none of them has a round left
+export function otherGun(station, guns, enemies) {
+  const live = enemies.filter((e) => e.state !== 'down' && !e.leave), can = ORDER.filter((k) => k !== station && guns[k].ammo > 0 && !guns[k].locked).map((k) => ({k, n: live.filter((e) => canReach(k, e.p)).length}));
+  return can.sort((a, b) => b.n - a.n || guns[b.k].ammo - guns[a.k].ammo)[0]?.k || null;
+}
 export function canReach(id, p) {
   const st = STATIONS[id], d = p.map((c, k) => c - st.pivot[k]);
   const az = Math.atan2(d[0], -d[2]), el = Math.atan2(d[1], Math.hypot(d[0], d[2])), c = clampAim(st, az, el);

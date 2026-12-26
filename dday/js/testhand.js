@@ -3,10 +3,10 @@
 //   __dday.aimAt(null)                   lets go          __dday.fire(true / false)   the trigger          __dday.state()   what is going on, as plain numbers
 //   __dday.clutch(true / false)          the clutch of a jammed gun          __dday.lever('down' / 'right')   its lever: down, right, down, then the clutch out clears it
 //   __dday.unjam(true / false)           clears every jam by itself at a person's pace (aimAt switches it on; {unjam: false} leaves the jams to you); {wait: seconds before he starts, each: seconds a move} may follow
-import {STATIONS, ORDER, GUN, clampAim, wrap, D2R} from './rules.js';
+import {STATIONS, ORDER, GUN, clampAim, wrap, otherGun, D2R} from './rules.js';
 import {PATH, CLUTCH} from './jam.js';
 export function testHand(D, setStation, jam) {
-  let on = null, last = 0, wa = 0, we = 0, ta = 0, te = 0, next = 0, off = null, who = null;
+  let on = null, last = 0, wa = 0, we = 0, ta = 0, te = 0, next = 0, off = null, who = null, dry = 0;
   const old = D.aimAt, name = (i) => D.battle.squad.ships[i]?.name || 'a bomber', far = (e) => Math.hypot(...e.p), live = () => D.battle.enemies.filter((e) => e.state !== 'down' && !e.leave);
   const at = (e) => { const l = far(e), q = e.p.map((c, i) => c + e.v[i] * l / GUN.speed); return [Math.atan2(q[0], -q[2]), Math.atan2(q[1], Math.hypot(q[0], q[2]))]; };
   const miss = (s, az, el) => { const c = clampAim(STATIONS[s], az, el); return Math.hypot(wrap(c.az - az), c.el - el); };
@@ -15,7 +15,8 @@ export function testHand(D, setStation, jam) {
     if (!on || S.mode !== 'play' || D.battle.phase !== 'run') { off = who = null; return; }
     const e = live().sort((a, b) => far(a) - far(b))[0]; who = e || null; if (!e) { off = null; return; }
     const [az, el] = at(e);
-    if (miss(S.station, az, el) > 0.05 && S.moving <= 0) { const to = ORDER.find((k) => miss(k, az, el) < 0.02); if (to) { setStation(to); return; } }
+    if (miss(S.station, az, el) > 0.05 && S.moving <= 0) { const to = ORDER.find((k) => S.guns[k].ammo > 0 && miss(k, az, el) < 0.02); if (to) { setStation(to); return; } }
+    if (S.guns[S.station].ammo > 0) dry = now; else if (now - dry > 1500 && S.moving <= 0) { const to = otherGun(S.station, S.guns, D.battle.enemies); if (to) { dry = now; setStation(to); return; } }   // an empty gun: he takes the one the game points at
     if (now > next) { next = now + 500; ta = (Math.random() + Math.random() - 1) * on.error * D2R * 1.6; te = (Math.random() + Math.random() - 1) * on.error * D2R * 1.6; }
     wa += (ta - wa) * 3 * dt; we += (te - we) * 3 * dt;
     const w = S.want[S.station], x = wrap(az + wa - w.az), y = el + we - w.el, n = Math.hypot(x, y), k = n > 0 ? Math.min(1, on.speed * dt / n) : 0;

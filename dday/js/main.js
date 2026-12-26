@@ -7,7 +7,7 @@ import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {makeCutout, triangles} from './cutout.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, guardGun, WARM, formation, escorts, newBattle, saveRaid, takeUp, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, NEAR, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, guardGun, WARM, otherGun, formation, escorts, newBattle, saveRaid, takeUp, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, NEAR, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -48,6 +48,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 await renderer.init(); performance.mark('dday renderer started');
+// a piece whose shader is still being built beside the game is left out until it is ready. three (r175) draws with it anyway, which throws and loses the whole frame: whoever tapped START at once on a second visit got a row of errors
+{ const B = renderer.backend, draw = B.draw; if (B.isWebGPUBackend) B.draw = function (piece, info) { if (!this.get(piece.pipeline).pipeline) { window.__leftOut = (window.__leftOut || 0) + 1; return; } return draw.call(this, piece, info); }; }
 window.__renderer = renderer;   // the tests watch what it builds, from the warm-up on
 
 const scene = new THREE.Scene();
@@ -276,7 +278,7 @@ function results() {
   if (battle.guard && !sh) {   // the guard ship's raid is counted in ships that came home
     const end = endScreen(battle);
     $('#resTitle').textContent = end.title; $('#resLine').textContent = end.line;
-    rows.splice(0, rows.length, ...rows.filter((r) => ['Fighters shot down', 'Accuracy'].includes(r[0]))); if (coop.on) rows.splice(1, 0, ...coop.gunners.map((q, i) => [['First gunner', 'Second gunner'][i], q.kills])); rows.unshift(['Times you saved a ship', end.saves]);
+    const shots = coop.on ? coop.shots() : fired; rows.splice(0, rows.length, ...rows.filter((r) => r[0] === 'Fighters shot down')); if (coop.on) rows.splice(1, 0, ...coop.gunners.map((q, i) => [['First gunner', 'Second gunner'][i], q.kills])); rows.unshift(['Times you saved a ship', end.saves]); if (battle.hits) rows.push(['Shots that hit', battle.hits * 2 > shots ? 'More than half' : `1 in ${Math.round(shots / battle.hits)}`]);
   }
   $('#resRows').replaceChildren(...rows.flatMap(([k, x]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = x; return [a, b]; }));
 }
@@ -722,11 +724,27 @@ function step(dt) {
 
 const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
+// the guard raid: a gun that has been empty or jammed for a second and a half points at the one to take instead
+const swapTip = document.createElement('div'); swapTip.id = 'swapTip'; swapTip.hidden = true; swapTip.innerHTML = '<i></i><span>SWITCH GUN</span>'; $('#hud').append(swapTip);
+let deadAt = 0, deadGun = null, swapTo = null;
+function switchGun(g) {
+  const dead = battle.guard && !coop.on && flying() && S.moving <= 0 && (g.ammo <= 0 || g.locked);
+  if (!dead || deadGun !== S.station) { deadAt = S.t; deadGun = S.station; }
+  const to = dead && S.t - deadAt > 1.5 ? swapTo && S.guns[swapTo].ammo > 0 && swapTo !== S.station ? swapTo : otherGun(S.station, S.guns, battle.enemies) : null;   // once pointed at, it stays that one
+  if (to === swapTo) return;
+  swapTo = to; swapTip.hidden = !to; document.body.classList.toggle('swapgun', !!to);
+  for (const b of document.querySelectorAll('#stations button')) {
+    b.classList.toggle('take', b.dataset.st === to); if (b.dataset.st !== to) continue;
+    const r = b.getBoundingClientRect(), up = innerHeight > innerWidth && document.body.classList.contains('touch'); swapTip.classList.toggle('above', up);
+    swapTip.style.left = (up ? Math.max(8, r.left) : r.right + 6) + 'px'; swapTip.style.top = (up ? r.top - 4 : r.top + r.height / 2) + 'px';
+  }
+}
 let gaugeAt = 0;
 function hud(g, a) {
   const nowG = performance.now();
   if (nowG - gaugeAt >= 45) { gaugeAt = nowG; drawGauges(g, a); }   // the dials do not need 60 redraws a second
-  put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? '' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
+  switchGun(g);
+  put('#gunMsg', g.ammo <= 0 ? (battle.guard ? 'EMPTY' : 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN') : g.locked ? '' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
 }
 function drawGauges(g, a) {
   gauges({...instruments(battle.t, battle.damage, battle.eng), ...(battle.guard ? {toTarget: eta(battle)} : {}), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
@@ -840,6 +858,7 @@ function fetchLate(warm) {
     wait.then(then).catch((e) => console.error('D-Day: a late piece did not load', e)).then(() => { if (!--coming) performance.mark('dday late pieces in'); });
   }
 }
+const rank = (o) => (o.parent === camera ? 0 : 1);
 async function warmUp() {
   if (location.search.includes('nowarm')) { guncam.ready = true; fetchLate(() => {}); (async () => { while (coming || arrived.length) { arrived.shift()?.(); await nap(100); } window.__warmDone = true; })(); return; }
   const t0 = performance.now(), mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
@@ -852,12 +871,16 @@ async function warmUp() {
   await cine.ready; performance.mark('dday gunner figure in');
   for (const id of ORDER) { masked(id, {az: 0, el: 0}); await nap(4); }   // the cut-out's lists
   const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite && !puffs.includes(o)), glows = tops.filter((o) => o.isSprite);
+  // the guard raid opens from outside, above the cloud: the gunner's own mount, the rain and murk and the second gunner's guns are not to be seen on the title, so START does not wait for them.
+  // They are the first things built after it, the mount first of all. Only on a first visit, with the newsreel to build behind: later visits are in the air sooner, and waited 0.25 s longer in one piece for it.
+  const lit = (o) => o.isLight || !!o.getObjectByProperty('isLight', true), away = (o) => o.parent === camera || (o.visible === false && o.userData.tier !== 'ship');   // the ships stay: the film of a second visit opens with them
+  const hands = battle.guard && !seenFilm('reel') && !location.search.includes('oneatatime') ? solid.filter((o) => away(o) && !o.userData.keepVisible && !lit(o)).sort((a, b) => rank(a) - rank(b)) : [], first = solid.filter((o) => !hands.includes(o));
   if (!location.search.includes('oneatatime')) {
-    const built = []; for (const part of slices(solid, 12)) { built.push(buildShaders(part)); await nap(4); }
+    const built = []; for (const part of slices(first, 12)) { built.push(buildShaders(part)); await nap(4); }
     await Promise.race([Promise.all(built), nap(12000)]); performance.mark('dday shaders built');
   }
   drawing = true;
-  for (const part of slices(solid, 12)) { warmDraw(part); await nap(4); }
+  for (const part of slices(first, 12)) { warmDraw(part); await nap(4); }
   performance.mark('dday first drawing asked for');
   combat.update({...fake, enemies: []}, 0);
   await caughtUp();
@@ -869,6 +892,7 @@ async function warmUp() {
     const built = []; for (const part of slices(solid.filter((o) => o.parent === scene), 6)) { built.push(buildShaders(part, guncam.camera, guncam.target, true)); await nap(S.mode === 'play' ? 120 : 16); }
     await Promise.all(built); guncam.ready = true; performance.mark('dday gun camera built');
   })();
+  window.__later = hands.length; const own1 = new Set(), mountJobs = hands.flatMap((o) => { const ms = []; o.traverse((m) => { if (m.material && !Array.isArray(m.material) && !own1.has(m.material)) { own1.add(m.material); ms.push(m); } }); return [...ms.map((m) => () => buildShaders([m], camera, undefined, true)), () => warmDraw([o])]; });
   const film = cine.camera, glass = cine.prepare?.() || null, later = solid.filter((o) => o.parent);   // the two model fighters are gone again
   // one glow of each kind builds its shader (0.4 s), the others of the kind only follow: the kinds one by one first, then the rest in handfuls
   const kinds = new Map(); for (const o of glows) { const m = o.material, k = [m.blending, m.depthTest, m.depthWrite, m.sizeAttenuation, !!m.map, !!m.alphaMap, m.fog, m.toneMapped, m.alphaTest > 0, m.type, m.colorNode?.id, m.opacityNode?.id].join(); kinds.set(k, [...(kinds.get(k) || []), o]); }
@@ -890,7 +914,8 @@ async function warmUp() {
   }).catch((e) => console.error('D-Day: the fighters close up were not warmed', e)).then(() => { coming--; });
   const jobs = [...foes.flatMap((o) => [() => buildShaders([o]), () => warmDraw([o])]), ...puffs.map((o) => () => warmDraw([o])), ...(seenFilm('reel') && !seenFilm('intro') ? [...flyover, ...sparks] : [...sparks, ...flyover]), ...rest];
   (async () => {
-    while (jobs.length || arrived.length || coming) {
+    while (mountJobs.length || jobs.length || arrived.length || coming) {
+      if (mountJobs.length) { await nap(20); await mountJobs.shift()(); await caughtUp(); if (!mountJobs.length) performance.mark('dday mount built'); continue; }
       await nap(S.mode === 'play' ? 250 : S.mode === 'clip' ? 60 : 30);   // in the fight only now and then
       while (document.hidden) await nap(500);
       const job = arrived.shift() || jobs.shift();

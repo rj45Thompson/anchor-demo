@@ -300,3 +300,15 @@ body.touch #jamLine { left: auto; transform: none; width: 150px; right: calc(env
 body.touch #tFire.clutch { opacity: 1; color: #fff; animation: clutch-pulse .7s ease-in-out infinite alternate; }
 @keyframes clutch-pulse { from { box-shadow: 0 0 0 2px #14110a, 0 0 0 4px #d9a441, 0 0 6px 2px #ff7a1e88; } to { box-shadow: 0 0 0 2px #14110a, 0 0 0 6px #ffd27a, 0 0 30px 10px #ff7a1eee; } }
 @media (orientation: portrait) { body.touch #jamLine { bottom: calc(env(safe-area-inset-bottom) + 312px); padding: 3px 0 5px; background: #0b0c08d9; box-shadow: 0 0 0 1px #8a7640; } body.touch #jamLine i { margin: 3px 6px 0; } }
+
+/* an empty or jammed gun in the guard raid: the gun to take instead glows, with an arrow at it */
+#swapTip { position: absolute; display: flex; align-items: center; gap: 7px; transform: translateY(-50%); padding: 4px 10px 4px 6px; background: #0b0a07e0; box-shadow: 0 0 0 1px #d9a441; font: 18px var(--stencil); letter-spacing: .05em; color: #ffd27a; white-space: nowrap; pointer-events: none; z-index: 3; animation: swap-nudge .5s ease-in-out infinite alternate; }
+#swapTip[hidden] { display: none; }
+#swapTip i { width: 0; height: 0; border: 9px solid transparent; border-right: 14px solid #ffb03a; border-left: 0; }
+#swapTip.above { transform: translateY(-100%); padding: 3px 9px 3px 8px; font-size: 17px; }
+#swapTip.above i { border: 8px solid transparent; border-top: 12px solid #ffb03a; border-bottom: 0; }
+@keyframes swap-nudge { from { opacity: .82; } to { opacity: 1; } }
+#stations button.take { opacity: 1 !important; color: #fff3cf; border-image-source: url(art/btn-hover.png); box-shadow: 0 0 0 2px #ffb03a, 0 0 18px 5px #ff7a1ecc; }
+body.swapgun #chatter { visibility: hidden; }
+body.cine #swapTip, body.coop #swapTip, body.scoped #swapTip { display: none; }
+@media (orientation: portrait) { body.guard.touch #gunMsg { right: 42%; } }

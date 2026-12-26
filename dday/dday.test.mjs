@@ -1,6 +1,6 @@
 import {journey, GROUND} from './js/journey.js';
 import {newMini, leverMove, stepMini, workJam, workEasy, EASY, dirFrom, PATH, CLUTCH} from './js/jam.js';
-import {guardGun, GREEN, WARM} from './js/rules.js';
+import {guardGun, GREEN, WARM, otherGun} from './js/rules.js';
 import {RAID, saveRaid, takeUp, drawnSize, SPAN, SIDEWAYS, clearJam} from './js/rules.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
 import {stageOf, BURST, ENG_AT, restartEngine, newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
@@ -80,6 +80,11 @@ for (const fps of [30, 60, 144]) {
   check(dirFrom(3, 80, 55) === 'down' && dirFrom(70, -20, 55) === 'right' && dirFrom(20, 20, 55) === null, 'a drag becomes a lever move once it has gone far enough one way');
 }
 
+{ // an empty gun points at another
+  const g = () => ({top: newGun(0), ball: newGun(500), tail: newGun(400)}), low = {state: 'run', p: [0, -300, -300]}, back = {state: 'run', p: [0, 120, 500]};
+  check(otherGun('top', g(), [low]) === 'ball' && otherGun('top', g(), [back]) === 'tail', 'an empty gun points at the one that reaches the fighters');
+  const e = g(); e.ball.ammo = 0; check(otherGun('top', e, [low]) === 'tail', 'never at an empty one'); e.tail.locked = true; check(otherGun('top', e, [low]) === null, 'and at none when none can shoot');
+}
 { // the guard raid's jam: nine seconds of holding, never by bursts, never in the first 40 seconds, and 0.8 s to clear
   const quiet = {jam() {}}, dt = 1 / 60, till = (at) => { const g = newGun(9999); let t = 0; while (!g.locked && t < 60) { stepGun(g, true, dt, guardGun(at + t)); t += dt; } return t; };
   const s = till(100); check(s > 8 && s < 10, `guard raid: holding the trigger jams after 8 to 10 s (${s.toFixed(1)})`);
