@@ -15,7 +15,9 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         pg.evaluate("(()=>{const g=__ogtd.g;g.timer=0.2;g.lives=60;g.gold=3000;__ogtd.closeModal()})()")
         moves=lambda s:(lambda a:(pg.wait_for_timeout(int(s*1000)),round(pg.evaluate("__ogtd.g.t")-a,1))[1])(pg.evaluate("__ogtd.g.t"))
         card=lambda:pg.evaluate("(()=>{const m=document.querySelector('.modal.menu');return !!m&&m.textContent.includes('Paused')})()")
-        resume=lambda:pg.click('.modal.menu button:has-text("Resume")')
+        def resume():                                    # what a player does: tap Resume on the card; if there is no card (the old build), tap the II button first, then Resume
+            if not card(): pg.click('#bMenu');pg.wait_for_timeout(300)
+            pg.click('.modal.menu button:has-text("Resume")',timeout=5000)
         ok(f'{tag}: control, playing: the game clock moves',moves(2)>1.5)
         pg.click('#bMenu');pg.wait_for_timeout(300);m=moves(2);resume();ok(f'{tag}: control, the pause button then Resume goes on (still {m} s while paused)',m==0 and moves(2)>1.5)
         # another app and back
@@ -37,7 +39,7 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         pg.evaluate(f"({HIDE})(true)");pg.evaluate(f"({HIDE})(false)");pg.evaluate(f"({HIDE})(true)");pg.evaluate(f"({HIDE})(false)");pg.wait_for_timeout(200)
         resume();m=moves(3);ok(f'{tag}: two app switches in a row, one Resume: the game goes on ({m} s in 3 s)',m>1.5)
         # a window that is already open keeps its own rules: the choice of upgrade is not turned into a stuck pause
-        pg.evaluate("(()=>{const g=__ogtd.g;g.choice={n:1,opts:['dmg','speed']};})()");pg.click('#bPerk');pg.wait_for_timeout(300)
+        pg.evaluate("(()=>{const g=__ogtd.g;g.lives=60;__ogtd.closeModal();g.choice={n:1,opts:['dmg','speed']};})()");pg.wait_for_timeout(400);pg.evaluate("document.getElementById('bPerk').click()");pg.wait_for_timeout(300)
         pg.evaluate(f"({HIDE})(true)");pg.evaluate(f"({HIDE})(false)");pg.wait_for_timeout(200)
         pg.evaluate("__ogtd.closeModal()");m=moves(3);ok(f'{tag}: with the upgrade choice open, hide/show then closing it: the game goes on ({m} s in 3 s)',m>1.5)
         ok(f'{tag}: no page errors',not pg.errs,pg.errs[:2])
