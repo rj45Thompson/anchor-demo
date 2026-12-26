@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {uniform, color as tslColor, normalWorld, normalView, positionViewDirection, dot, saturate, pow, float as tslFloat, texture as tslTexture, uv} from 'three/tsl';
 import {makePlane, pickLevel, hullOf} from './planes.js';
-import {ENEMY, clockOf, drawnSize, SIDEWAYS} from './rules.js';
+import {streak, ENEMY, clockOf, drawnSize, SIDEWAYS} from './rules.js';
 import {smokeTexture, coreTexture} from './hits.js';
 import {HIDDEN} from './guns.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -195,7 +195,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   for (let i = 0; i < 1024; i++) tr.setMatrixAt(i, HIDDEN);
   let trDrawn = 0;
   const shots = [];
-  const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
+  const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1), thin = new THREE.Vector3();
   let clock = 0, glintK = 1;
   // bombs falling from the box
   // (the bomb and the parachutist come after START: until late() has them, these two are not in the scene)
@@ -421,12 +421,13 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       camera.getWorldDirection(aimD); camera.getWorldPosition(camP); let near = 0;
       for (const g of planes.values()) { toE.copy(g.position).sub(camP).normalize(); near = Math.max(near, 1 - Math.min(1, Math.acos(Math.min(1, aimD.dot(toE))) / 0.35)); }
       rimK.value += (((PLAIN ? 0.8 : LIT ? 0.25 : 2.2) + (PLAIN ? 1.1 : LIT ? 0.3 : 1.6) * near) * (PLAIN ? glintK : Math.max(glintK, 0.75)) - rimK.value) * Math.min(1, dt * 8 + 0.02);
-      let n = 0;
+      let n = 0; const seen2 = {eye: camP, look: this.two ? null : aimD, f: innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360)};   // two: two gunners, each with a camera of his own
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];
         s.p.addScaledVector(s.d, 820 * dt); s.life -= dt;
         if (s.life <= 0) { shots.splice(i, 1); continue; }
-        q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, one); tr.setMatrixAt(n++, m);
+        const big = one, k = streak(s.p, s.d, 3.5 * big.z, 3.5 * big.z, 0.11 * big.x, seen2); if (!k) continue;
+        q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, thin.set(big.x * k, big.y * k, big.z)); tr.setMatrixAt(n++, m);
       }
       for (let i = n; i < trDrawn; i++) tr.setMatrixAt(i, HIDDEN);
       trDrawn = n; tr.geometry.instanceCount = Math.min(1024, n + 1);   /* not tr.count: see js/guns.js */ tr.instanceMatrix.needsUpdate = true;

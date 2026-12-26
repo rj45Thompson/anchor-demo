@@ -268,7 +268,7 @@ export function makeCine(o) {
           }
         }
         mount.update(dt, firing ? 0.35 : 0.1);
-        rounds.update(dt, null);
+        rounds.view = null; rounds.update(dt, null);
         if (t < 4) {
           const u = t / 4, k = u + 0.55 * u * (1 - u);
           cam.position.copy(sweep.getPoint(k));

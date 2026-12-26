@@ -140,7 +140,7 @@ function reset() {
   rounds.live.length = 0; guncam.reset(); combat.clear(); hits.clear(); combat.update(battle, 0); setStation('top');
   own.visible = true; own.position.set(0, 0, 0); own.rotation.set(0, 0, 0);
 }
-const A = [0, 0, 0], B = [0, 0, 0], earV = new THREE.Vector3();
+const A = [0, 0, 0], B = [0, 0, 0], earV = new THREE.Vector3(), eyeV = new THREE.Vector3(), lookV = new THREE.Vector3();
 // which ear a thing at p is nearer: -1 hard left, 1 hard right
 const panOf = (p) => { earV.fromArray(p).applyMatrix4(camera.matrixWorldInverse); return earV.x / (earV.length() || 1); };
 function roundHits(r) {
@@ -566,6 +566,7 @@ function step(dt) {
   }
   shake *= Math.exp(-14 * dt); recoil *= Math.exp(-17 * dt); jolt *= Math.exp(-3.1 * dt);
   mount.update(dt, g.heat);
+  rounds.view = {eye: camera.getWorldPosition(eyeV), look: coop.on ? null : camera.getWorldDirection(lookV), f: innerHeight / 2 / Math.tan(camera.fov * D2R / 2)}; combat.two = coop.on;
   rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
   if (S.mode === 'play') {
     battle.squad.look = coop.on ? coop.gunners.map((q) => ({o: STATIONS[q.id].pivot, d: dirOf(q.aim.az, q.aim.el)})) : [{o: st.pivot, d: dirOf(S.aim[id].az, S.aim[id].el)}];

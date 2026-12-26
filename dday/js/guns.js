@@ -1,6 +1,6 @@
 // What the gunner sees of the mount (frame, barrels, belt, muzzle flash) and the rounds in the air.
 import * as THREE from 'three';
-import {GUN} from './rules.js';
+import {streak, GUN} from './rules.js';
 import {mergeGroup} from './merge.js';
 
 const steel = new THREE.MeshStandardMaterial({color: 0x2b2d2c, roughness: 0.42, metalness: 0.85});
@@ -212,6 +212,7 @@ export function makeRounds(scene, max = 1024) {
   const live = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), tail = new THREE.Vector3(), fwd = new THREE.Vector3(0, 0, -1);
   return {
     live,
+    view: null,   // {eye, look, f}: who is looking, and how many pixels a radian is
     spawn(origin, dir, tracer, owner = 0) {
       if (live.length >= max) live.shift();
       live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), v: dir.clone().multiplyScalar(GUN.speed), life: 1.6, age: 0, tracer, owner, burn: 520 + Math.random() * 330});
@@ -238,8 +239,9 @@ export function makeRounds(scene, max = 1024) {
         const gutter = left < 1 ? left * (0.65 + 0.35 * Math.sin(flown * 0.23 + b.burn)) : 1;
         const wide = (1 + Math.min(0.8, flown / 300)) * gutter;
         q.setFromUnitVectors(fwd, b.d);
-        // the streak (46 m long at full size) trails behind the bullet and ends ten metres in front of the gun: when it reached back past the gunner's eye it was a red wedge over half the glass
-        s.set(wide, wide, Math.min(1, (flown - 10) / LONG));
+        // the streak (46 m long at full size) trails behind the bullet and ends twelve metres in front of the gun: when it reached back past the gunner's eye it was a red wedge over half the glass
+        s.set(wide, wide, Math.min(1, (flown - 12) / LONG));
+        if (this.view) { const k = streak(b.p, b.d, LONG * s.z, 0, 0.4 * wide, this.view); if (!k) continue; s.x *= k; s.y *= k; }
         m.compose(tail.copy(b.p), q, s);
         for (const l of layers) l.setMatrixAt(n, m);
         n++;
