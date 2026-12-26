@@ -23,6 +23,7 @@ const CSS = `
 #ghome svg { width: 27px; height: 20px; fill: #d9cfae; filter: drop-shadow(0 1px 2px #000); }
 #ghome svg[data-s=hurt] { fill: #f0a83a; } #ghome svg[data-s=burn] { fill: #ff4a2a; } #ghome svg[data-s=lost] { fill: #3a3a40; } #ghome svg[data-s=helps] { fill: #a9d977; }
 body.cine #ghome, body.cine .gtag, body.seg #ghome { display: none; }
+body.guard.cine #tFire, body.guard.cine #tZoom { display: none; }   /* the bombs fall by themselves */
 body.guard.touch #calls { display: none; }
 body.guard #chatter { bottom: 19%; background: #0b0a07b8; padding: 3px 9px 4px; } /* never over the fight: on the dark of the gun */
 @media (orientation: portrait) { body.guard.touch #chatter { left: 114px; right: 8px; width: auto; max-width: none; transform: none; top: auto; bottom: calc(env(safe-area-inset-bottom) + 98px); font-size: 14px; } }
@@ -36,7 +37,7 @@ body.guard #chatter { bottom: 19%; background: #0b0a07b8; padding: 3px 9px 4px; 
 #fleet li.lost i { filter: grayscale(1) brightness(.38); border-color: #5a4a3a; } #fleet li.lost b { color: #97907c; text-decoration: line-through; } #fleet li.lost span { color: #ff8a6a; }
 #results.fleet .card.small { width: min(480px, 94vw); }
 @media (max-width: 480px) { #results.fleet .card { padding: 2px 0; gap: 8px; } #results.fleet h2 { font-size: 27px; } #results.fleet .date { font-size: 13px; } #results.fleet .sub { font-size: 15px; line-height: 1.3; } #fleet b { font-size: 12px; letter-spacing: 0; } #fleet span { font-size: 11px; } #fleet li.saved span, #fleet span { white-space: nowrap; } }
-@media (max-height: 560px) { #fleet { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } #fleet b { font-size: 12px; letter-spacing: 0; } #fleet span { font-size: 11px; } #results.fleet .card.small { width: min(760px, 94vw); } }
+@media (max-height: 560px) { #fleet { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } #fleet b { font-size: 12px; letter-spacing: 0; } #fleet span { font-size: 11px; } #results.fleet .card.small { width: min(760px, 94vw); gap: 5px 10px; padding: 0 10px; } #results.fleet #resRows { grid-template-columns: repeat(3, 1fr auto); padding: 4px 6px; } }
 @media (orientation: portrait) { #gsay { top: 17%; font-size: 26px; } #ghome { top: calc(env(safe-area-inset-top) + 62px); } }
 @media (orientation: landscape) and (max-height: 520px) { #gsay { top: 13%; font-size: 26px; } #ghome { top: 8px; } #ghome svg { width: 23px; height: 17px; } }`;
 
@@ -47,8 +48,8 @@ export function makeGuardHud(camera) {
   const say = document.createElement('div'); say.id = 'gsay'; say.setAttribute('role', 'status'); hud.append(say);
   const row = document.createElement('div'); row.id = 'ghome'; row.setAttribute('aria-label', 'The ships we look after'); row.innerHTML = PLANE.repeat(8); hud.append(row);
   const goal = ['long', 'short'].map((k) => document.querySelector('#goal .' + k)), words = goal.map((g) => g.textContent);
-  let left = 0;
-  const show = (big, small, kind, secs) => { say.className = kind + ' on'; say.textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; say.append(s); } left = secs; };
+  let left = 0, floor = 0;   // floor: where the headline ends; her name never slides under it
+  const show = (big, small, kind, secs) => { say.className = kind + ' on'; say.textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; say.append(s); } left = secs; floor = say.offsetTop + say.offsetHeight + 6; };
   const set = (t, k, x, f) => { if (t.was[k] !== x) { t.was[k] = x; f(x); } };
   const state = (s) => (s.state === 'falling' || s.state === 'gone' ? 'lost' : s.hp < RED_AT ? 'burn' : s.hp < HURT_AT ? 'hurt' : s.helps ? 'helps' : 'ok');
   return {
@@ -70,6 +71,7 @@ export function makeGuardHud(camera) {
       if (!on) { for (const t of tags) if (!t.d.hidden) t.d.hidden = true; }
       const W = two ? innerWidth / 2 : innerWidth, H = innerHeight, side = W > H && H < 520 ? 178 : 72, g = b.guard, called = on && (g.stage === 'call' || (g.stage === 'drop' && g.t <= 1.9)), live = called || (on && ['fight', 'drop'].includes(g.stage));   // called: she is still under the cloud, so her name waits at the edge she will be on
       b.squad.ships.forEach((s, i) => { const el = row.children[i], q = state(s); if (el.__s !== q) { el.__s = q; el.dataset.s = q; } });
+      const put = [];
       if (on) tags.forEach((t, i) => {
         const view = two ? i >> 1 : 0, cam = two ? two[view] : camera, which = two ? i % 2 : i, s = live && (two || i < 2) && which < g.targets.length ? b.squad.ships[g.targets[which]] : null, up = !!s && s.state !== 'falling' && s.state !== 'gone';
         if (t.d.hidden === up) t.d.hidden = !up;
@@ -86,6 +88,11 @@ export function makeGuardHud(camera) {
         if (edge) { const a = called ? (s.x < 0 ? Math.PI : 0) : Math.atan2(dy, dx); px = W / 2 + Math.max(-W / 2 + side, Math.min(W / 2 - side, Math.cos(a) * W)); py = H * 0.42 - Math.max(-H * 0.04, Math.min(H * 0.2, Math.sin(a) * H * 0.4)); set(t, 'a', Math.round(-a * 20) / 20, (q) => { t.arrow.style.transform = `rotate(${q}rad)`; }); }
         else { px = Math.max(side > 100 ? 158 : 66, Math.min(W - 66, (x + 1) / 2 * W)); py = Math.max(H * 0.2, (1 - y) / 2 * H - 9 / -v.z * k * H / 2 - 40); }
         if (side > 100 && px > W - 440) py = Math.min(py, H - 190);   // sideways the crew's line has the place over the dials: her name stays above it   // over her: under her are the guns
+        if (left > 0) py = Math.max(py, floor);
+        for (const o of put) if (o[2] === view && Math.abs(o[0] - px) < 132 && Math.abs(o[1] - py) < 62) {   // two names never lie on each other: side by side, or one under the other at the edge
+          const to = o[0] + (px < o[0] ? -132 : 132); if (to > side && to < W - 66) px = to; else py = o[1] + (o[1] > H * 0.4 ? -64 : 64);
+        }
+        put.push([px, py, view]);
         set(t, 'p', `translate(${Math.round(px + view * W)}px, ${Math.round(py)}px)`, (q) => { t.d.style.transform = q; });
       });
     },
