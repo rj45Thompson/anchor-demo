@@ -14,7 +14,8 @@ const aimLine = new T.Mesh(new T.PlaneGeometry(0.03, 0.9), new T.MeshBasicMateri
 aimLine.geometry.translate(0, 0.45, 0); scene.add(aimLine);
 const $ = (s) => document.querySelector(s);
 let time = 45, score = 0, streak = 0, started = false, over = false, cool = 0, aim = 0, power = 0;
-const go = button('#go', () => { go.hidden = true; time = 45; score = 0; streak = 0; started = false; over = false; $('#score').textContent = '0'; document.querySelector('#say').classList.remove('on'); });
+let done = false;   // the result is on the screen: once the clock is at 0 and no ball can still drop in
+const go = button('#go', () => { if (go.hidden) return; go.hidden = true; done = false; time = 45; score = 0; streak = 0; started = false; over = false; $('#score').textContent = '0'; document.querySelector('#say').classList.remove('on'); }, 'Enter');
 function shoot(p, a) {
   if (over || cool > 0) return;
   started = true; cool = 0.55; hint.done();
@@ -102,10 +103,11 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   cool -= dt;
   if (started && !over) {
     time -= dt;
-    if (time <= 0) { time = 0; over = true; const b = best('hoops', score); say(score >= b ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); jingle(); setTimeout(() => { go.hidden = false; }, 1500); }
+    if (time <= 0) { time = 0; over = true; }
   }
   $('#time').textContent = Math.ceil(time);
   for (let i = flying.length - 1; i >= 0; i--) { const b = flying[i]; let alive = true; for (let k = 0; k < 4 && alive; k++) alive = physics(b, dt / 4); if (!alive) { if (!b.scored) streak = 0; scene.remove(b.o); flying.splice(i, 1); } }
+  if (over && !done && !flying.some((b) => !b.scored && (b.v.y > 0 || b.p.y > RIM.y))) { done = true; const was = best('hoops', 0), b = best('hoops', score); say(score > was ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); jingle(); setTimeout(() => { go.hidden = false; }, 1500); }   // the last ball counts, for the record too
   hint.at(START, BR, cam, cam.aspect < 1); ready_.visible = !over && cool <= 0; ready_.position.copy(START);
   const a = drag ? aim : keyAim, show = ready_.visible && (drag || charging || Math.abs(keyAim) > 0.02);
   aimLine.visible = show; aimLine.position.set(START.x, START.y + 0.12, START.z); aimLine.rotation.z = -a * 0.45; aimLine.scale.y = 0.3 + Math.min(1.4, power);
