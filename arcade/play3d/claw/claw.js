@@ -308,7 +308,7 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   cam.lookAt(camLook);
   r.render(scene, cam);
 });
-window.__claw.release = () => { clockHeld = false; };
+window.__claw.release = () => { if (clockHeld) hello(); clockHeld = false; };
 window.__claw.api = {FRAME, sign, cam, claw, prizes, drop, set(x, z) { claw.x = x; claw.z = z; claw.vx = claw.vz = 0; }, get held() { return held; }, get grip() { return grip; }, act, dealSecret, get sk() { return sk; }, get skillOn() { return !SK.box.hidden; }};
 // a first-time visitor gets 3 FREE fake tokens, once (coins.js wallet, no money anywhere) so the mash and the wheel show; a returning player at 0 keeps the free grab
 const FREE_KEY = 'anchor-claw-free-v1', FREE = 3; let firstVisit = false;
@@ -316,5 +316,6 @@ try { if (!localStorage.getItem(FREE_KEY)) { localStorage.setItem(FREE_KEY, '1')
 window.__claw.firstVisit = firstVisit;
 Object.assign(document.getElementById('say').style, { whiteSpace: 'nowrap', top: '36%' });   // on the glass, not over the name of the machine
 function note(text) { const n = document.createElement('div'); n.className = 'plate'; n.id = 'note'; n.textContent = text; document.body.append(n); setTimeout(() => n.remove(), 2000); }   // a small plate under the sign
-ready(); refreshTok(); note(firstVisit ? 'FREE TOKENS: ' + FREE : balance() >= COST ? 'SKILL GRAB: 1 TOKEN' : 'GRAB A PRIZE'); rollSecret();
+const hello = () => note(firstVisit ? 'FREE TOKENS: ' + FREE : balance() >= COST ? 'SKILL GRAB: 1 TOKEN' : 'GRAB A PRIZE');
+ready(); refreshTok(); if (!GUEST) hello(); rollSecret();   // in Grab Night the note comes with GO!, not over the count-in
 if (new URLSearchParams(location.search).get('demo') === 'target') setTimeout(() => { const p = prizes.slice().sort((a, b) => b.b.position.y - a.b.position.y)[0]; if (p) window.__claw.api.set(p.b.position.x, p.b.position.z); }, 2500);   // grader hook: park the claw over the top prize so the target glow shows
