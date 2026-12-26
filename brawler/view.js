@@ -232,7 +232,7 @@ function jumpMod(f, p) {
 const LOOK_OLD = /[?&]look=old/.test(location.search);   // before/after stills of the figures' light
 const NEWLOOK = {value: LOOK_OLD ? 0 : 1}, RIMK = {value: 0};   // the cyan edge on both fighters in the zone
 const GANG = {pigeon: {jacket: [0.85, 0.18, 0.14], rim: [0.02, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
-const GANG_GLOW = 0.2;   // the gang tint is added to a foe's whole body as emissive light: at 1.0 it was a flat 0.03-0.07 on every pixel (about +24 luma, saturation 0.50 -> 0.30): the washed grey-red foe. Measured with foelight.py.
+const GANG_GLOW = 0.12;   // the gang tint is added to a foe's whole body as emissive light: at 1.0 it was a flat 0.03-0.07 on every pixel (about +24 luma, saturation 0.50 -> 0.30): the washed grey-red foe. Measured with foelight.py.
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -1147,7 +1147,7 @@ export class View {
       if (f.flash > 0.11 && !p.flashOn) { p.flashOn = true; p.flashLeft = 2 / 60; } else if (f.flash <= 0) p.flashOn = false;
       p.flashLeft = Math.max(0, (p.flashLeft || 0) - Math.max(dt, 1 / 120));   // the pale tint lasts two frames, not the whole hit-stop
       const fl = p.flashLeft > 0 ? 0.75 : 0;
-      const lift = LOOK_OLD ? (f.team === 1 ? 0.05 : 0.03) : (f.team === 1 ? 0.014 : 0.01);   // a little self-light, foes a touch lighter
+      const lift = LOOK_OLD ? (f.team === 1 ? 0.05 : 0.03) : (f.team === 1 ? 0.011 : 0.01);   // a little self-light, foes a touch lighter
       const gc = f.team === 1 && globalThis.__ZONE ? GANG[f.kind] : null;   // each gang has a jacket colour and a rim glow of it, so friend and foe read at phone size
       if (gc) p.gangU.value.set(...gc.jacket, 1.0); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 1.0);   // every foe has the thin edge light (outline contrast at least 25% on every street, foecontrast.py)   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
