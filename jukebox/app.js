@@ -885,7 +885,8 @@ function showVerdict(rows, stoppedAt = null) {
     : best ? `Best: ${best.toLocaleString()}` : "";
   els.verdict.innerHTML = `${stoppedAt !== null ? "" : `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>
     <div class="grade">${grade}</div>`}
-    <div class="big"><span class="count">0</span> <small></small></div>`;
+    <div class="big"><span class="count">0</span> <small></small></div>
+    ${rows.length < 2 ? `<p class="solodetail">${Math.round(top.accuracy * 100)}% of notes &middot; best streak ${top.bestCombo}</p>` : ""}`;
   if (rows.length < 2 && bestLine) title.textContent = bestLine;    // YOUR FIRST SCORE / NEW BEST / BEST: n, in place of "How that went"
   const lvl = LEVELS[app.song.level];
   els.verdict.querySelector("small").textContent = lvl && !app.live ? lvl.label : top.name;

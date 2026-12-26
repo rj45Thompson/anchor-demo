@@ -624,31 +624,37 @@ body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* 
 #tags .tag { transition: opacity .12s linear; }
 body.calling #tags .tag { opacity: 0; }
 
-/* ---- The end screen: ONE framed board, the bright stage stays visible (no veil). Sideways the board stands at the right (at most 40 % of the width),
-   upright it lies at the bottom over the empty fretboard, from about y 400. Rows shrink, the buttons never do. ---- */
+/* ---- The end screen: ONE framed board, the bright stage stays visible (no veil). Sideways the board stands at the right (at most 40 % of the width) over the
+   full height, upright it lies at the bottom over the empty fretboard, from about y 400 to the bottom edge. Rows never shrink below 34 / 44 px and hold their
+   text; the buttons are side by side at the bottom, whole. Alone: no row, the score stands large next to the stars. ---- */
 #results.panel { background: none; padding: 0; gap: 0; overflow: visible; justify-content: flex-start; align-items: stretch; pointer-events: none; }
 #results.panel > * { pointer-events: auto; }
-#results.panel { inset: 10px 12px auto auto; max-height: calc(100% - 20px); width: min(40vw, 340px); height: auto; box-sizing: border-box; display: flex; flex-direction: column;
-  border-style: solid; border-width: 20px; border-image: url(ui/panel.png) 40 fill / 20px; background: #0a0d1c padding-box; padding: 0 4px 4px; gap: 6px; overflow: hidden; pointer-events: auto; }
+#results.panel { inset: 6px 8px 6px auto; width: min(40vw, 340px); height: auto; box-sizing: border-box; display: flex; flex-direction: column;
+  border-style: solid; border-width: 18px; border-image: url(ui/panel.png) 40 fill / 18px; background: #0a0d1c padding-box; padding: 0 4px 4px; gap: 6px; overflow: hidden; pointer-events: auto; }
 #results[hidden] { display: none; }
 #results h1 { font-size: clamp(20px, 3.4vw, 28px); text-align: center; letter-spacing: .06em; margin: 0; text-transform: uppercase; color: #ffd36a; line-height: 1.05; flex: none; }
 #results.versus h1 { font-size: clamp(22px, 4vw, 30px); text-shadow: none; }
-#results .resultsub { font-size: 12px; text-align: center; margin: 0; flex: none; }
+#results .resultsub { font-size: 13px; text-align: center; margin: 0; flex: none; }
 #results .verdict { background: none; border: 0; border-radius: 0; padding: 0 2px; max-width: none; gap: 0 12px; flex: none; }
 #results .verdict .grade { font-size: clamp(44px, 8vw, 64px); text-shadow: none; }
 #results .verdict .stars i { font-size: clamp(22px, 4vw, 30px); }
-#results .verdict .big .count { font-size: clamp(26px, 4.4vw, 34px); }
+#results .verdict .big { display: flex; align-items: baseline; flex-wrap: wrap; }
+#results .verdict .big .count { font-size: clamp(30px, 5.2vw, 40px); }
 #results .verdict .big small { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; margin-left: 8px; }
-#results .scoreboard { width: auto; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-#results .scoreboard li { flex: 1 1 0; min-height: 30px; max-height: 58px; border-width: 8px; padding: 0 6px; font-size: 14px; display: grid; align-items: center; }
-#results .scoreboard b { font-size: 15px; }
-#results .scoreboard .detail { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
-#results .scoreboard .pts { font-size: clamp(18px, 2.4vw, 26px); }
-#results .controls { display: flex; flex-direction: row; gap: 4px; margin: 0; flex: none; }
+#results .verdict .solodetail { grid-column: 1 / -1; margin: 2px 0 0; font-size: 14px; color: #c3cdf0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#results:not(.versus) .scoreboard { display: none; }
+#results .scoreboard { width: auto; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; flex: 0 0 auto; }
+#results .scoreboard li { flex: 0 0 auto; min-height: 34px; border-width: 6px; padding: 0 8px; font-size: 14px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 8px; box-sizing: border-box; }
+#results .scoreboard li .rank { font-size: 14px; }
+#results .scoreboard b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#results .scoreboard .detail { display: none; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+#results .scoreboard .pts { font-size: 18px; white-space: nowrap; }
+#results .controls { display: flex; flex-direction: row; gap: 4px; margin: auto 0 0; flex: none; }
 #results .controls button { flex: 1 1 0; min-height: 48px; border-width: 11px; font-size: 16px; padding: 0 6px; white-space: nowrap; }
 #results .controls #again { flex: 2.2 1 0; min-height: 52px; font-size: 18px; }
 @media (max-aspect-ratio: 5/4) {
-  #results.panel { inset: 47% 8px auto 8px; max-height: calc(53% - 8px); width: auto; height: auto; }
+  #results.panel { inset: 47% 8px calc(12px + env(safe-area-inset-bottom, 0px)) 8px; width: auto; height: auto; }
   #results h1 { font-size: 26px; }
+  #results .scoreboard li { min-height: 44px; }
+  #results .scoreboard .detail { display: block; }
 }
-@media (max-height: 420px) and (min-aspect-ratio: 5/4) { #results.panel { top: 6px; bottom: auto; max-height: calc(100% - 12px); right: 8px; border-width: 16px; border-image-width: 16px; } #results h1 { font-size: 20px; } #results .verdict .grade { font-size: 44px; } #results .verdict .stars i { font-size: 22px; } #results .verdict .big .count { font-size: 24px; } #results .scoreboard li { min-height: 26px; } }

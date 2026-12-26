@@ -41,9 +41,18 @@ try {
           const bad = items.filter(([, b]) => !inside(b) || b.b > board.b - 6 || b.r > board.r - 6).map(([n, b]) => `${n}:${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.r)},${Math.round(b.b)}`);
           const heads = ["guitar", "bass", "drums", "keys", "vocals"].map((p) => { try { return [p, window.jukebox.stage.headOnScreen(p, W, H)]; } catch { return [p, null]; } }).filter(([, h]) => h);
           const under = heads.filter(([, h]) => h.x >= board.x && h.x <= board.r && h.y >= board.y && h.y <= board.b).map(([p]) => p);
-          return { vw: W, vh: H, board: [Math.round(board.x), Math.round(board.y), Math.round(board.r), Math.round(board.b)], boardW: Math.round(board.w / W * 100) + "%", bad, headsUnderBoard: under, heads: heads.map(([p, h]) => `${p}@${Math.round(h.x)},${Math.round(h.y)}`) };
+          const lis = [...document.querySelectorAll("#scoreboard li")].filter((li) => li.offsetParent), rowBad = [];
+          for (const li of lis) {
+            const lb = r(li);
+            if (li.scrollHeight > li.clientHeight + 1) rowBad.push(`scrollHeight ${li.scrollHeight}>${li.clientHeight}`);
+            if (lb.h < (W < H ? 43.5 : 33.5)) rowBad.push(`row ${Math.round(lb.h)} px high`);
+            for (const c of li.querySelectorAll("b, .pts, .rank, .detail")) { if (!c.offsetParent) continue; const cb = r(c); if (cb.y < lb.y - 0.5 || cb.b > lb.b + 0.5 || cb.x < lb.x - 0.5 || cb.r > lb.r + 0.5) rowBad.push(`${c.className || c.tagName} outside its row`); }
+          }
+          const small = [...document.querySelectorAll("#results h1, #results .resultsub, #results .verdict *, #results .scoreboard *, #results .controls button")].filter((e) => e.offsetParent && e.textContent.trim() && e.children.length === 0 && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => `${e.textContent.trim().slice(0, 12)}:${getComputedStyle(e).fontSize}`);
+          const rows = lis.length;
+          return { rows, rowBad, small, vw: W, vh: H, board: [Math.round(board.x), Math.round(board.y), Math.round(board.r), Math.round(board.b)], boardW: Math.round(board.w / W * 100) + "%", bad, headsUnderBoard: under, heads: heads.map(([p, h]) => `${p}@${Math.round(h.x)},${Math.round(h.y)}`) };
         });
-        console.log(`   layout ${fmt} ${name}: ${lay.bad.length || lay.headsUnderBoard.length ? "FAIL" : "ok"} board ${JSON.stringify(lay.board)} (${lay.boardW} wide) outside/over-edge: ${JSON.stringify(lay.bad)} heads under board: ${JSON.stringify(lay.headsUnderBoard)} heads ${JSON.stringify(lay.heads)}`);
+        console.log(`   layout ${fmt} ${name}: ${lay.bad.length || lay.headsUnderBoard.length || lay.rowBad.length || lay.small.length ? "FAIL" : "ok"} rows ${lay.rows} rowBad ${JSON.stringify(lay.rowBad)} fontsUnder13 ${JSON.stringify(lay.small)} board ${JSON.stringify(lay.board)} (${lay.boardW} wide) outside/over-edge: ${JSON.stringify(lay.bad)} heads under board: ${JSON.stringify(lay.headsUnderBoard)} heads ${JSON.stringify(lay.heads)}`);
         await page.screenshot({ path: `${OUT}-${name}-${fmt}.png` });
       } catch (e) { console.log(`${fmt} ${name}: FAILED ${e.message.split("\n")[0]}`); }
       await ctx.close();
