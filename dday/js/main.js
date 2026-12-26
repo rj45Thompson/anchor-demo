@@ -820,7 +820,7 @@ const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // START was on the screen and answered 4 to 7 s later.
 const caughtUp = () => Promise.race([Promise.resolve(renderer.backend?.device?.queue?.onSubmittedWorkDone?.()).catch(() => {}), nap(6000)]);
 // the turn for home shows copies of every aeroplane: they are made and drawn once while the bombs fall, one at a time
-async function closing() { const film = cine.camera; if (!film || !cine.ahead) return; for (const o of cine.ahead()) { await nap(450); if (battle.phase !== 'drop') return; warmDraw([o], film); } }
+async function closing() { const film = cine.camera; if (!film || !cine.ahead) return; for (const make of cine.ahead()) { await nap(250); if (battle.phase !== 'drop') return; const o = make(); await nap(200); if (battle.phase !== 'drop') return; warmDraw([o], film); } }
 // what START does not wait for: the city, the bomb, the parachutist, the gunner of the flyover. Each is warmed up as it comes in, before the pieces still in line.
 const arrived = [];
 let coming = 0;
@@ -884,7 +884,9 @@ performance.mark('dday game built');
 await warmUp(); performance.mark('dday ready');
 document.body.classList.remove('booting');
 toTitle();
+const testing = new URLSearchParams(location.search).get('test') === '1';
 window.__dday = {masked, maskedSlow, restart, drs, prof, modelSize, assistInfo: () => [assistOn, threat, battle.enemies.length], chatter, killcam, traitor, mission, panic, cine, storm, sight, combat, hits, fx, coop, guncam, sound, voice, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
+if (testing) import('./testhand.js').then((m) => m.testHand(window.__dday, setStation));

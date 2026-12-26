@@ -204,7 +204,7 @@ body.touch #stations { gap: 6px; }
 
 body.touch #tPause { right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 8px); min-height: 44px; opacity: .8; }
 body.touch #stations { left: calc(env(safe-area-inset-left) + 10px); bottom: calc(env(safe-area-inset-bottom) + 6px); }
-body.touch #gauges { right: calc(env(safe-area-inset-right) + 172px); bottom: calc(env(safe-area-inset-bottom) + 6px); width: min(250px, 31vw); }
+body.touch #gauges { right: calc(env(safe-area-inset-right) + 172px); bottom: calc(env(safe-area-inset-bottom) + 6px); width: min(268px, 33vw); }
 @media (orientation: portrait) {
   body.touch #tFire { bottom: calc(env(safe-area-inset-bottom) + 172px); }
   body.touch #gauges { right: 8px; width: 60vw; }
@@ -263,7 +263,7 @@ body.touch #stName, body.touch #skip .key { display: none; }
 body.touch #skip { top: calc(env(safe-area-inset-top) + 8px); font-size: 14px; min-height: 44px; }
 body.touch #stations button { min-width: 92px; min-height: 46px; font-size: 14px; padding: 0 4px; }
 body.touch #stations { gap: 4px; }
-body.touch #gauges { aspect-ratio: 560 / 74; width: min(330px, 36vw); }
+body.touch #gauges { aspect-ratio: 560 / 92; width: min(330px, 36vw); }
 @media (orientation: landscape) { body.touch #tZoom { left: calc(env(safe-area-inset-left) + 22px); bottom: calc(env(safe-area-inset-bottom) + 158px); width: 66px; height: 66px; } }
 @media (orientation: portrait) {
   body.touch #gauges { top: calc(env(safe-area-inset-top) + 9px); left: 8px; right: auto; transform: none; width: calc(100vw - 112px); max-width: 420px; }

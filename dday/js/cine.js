@@ -475,7 +475,7 @@ export function makeCine(o) {
     // for the warm-up: the gunner (only if the flyover is next) and the carved glass ship, so their shaders compile before the intro needs them
     ready: introNext ? loadMan() : null,
     late: () => [loadMan()],   // gives back the turret he sits in
-    ahead() { ready.clear(); for (const src of [own, ...friends.map((f) => f.g), ...fighters.map((f) => f.g)]) if (src.visible) ready.set(src, src.clone()); return [...ready.values()]; },
+    ahead() { ready.clear(); return [own, ...friends.map((f) => f.g), ...fighters.map((f) => f.g)].filter((s) => s.visible).map((s) => () => { const c = s.clone(); ready.set(s, c); return c; }); },   // one at a time: all at once was the same freeze, only earlier
     prepare() { if (!glass) glass = glassShip(own); return glass; },
     intro() {
       if (!gunnerSettled || seenFilm('intro') || filmed()) return;   // straight after the newsreel nobody waits for a second film: the flyover opens the next visit instead

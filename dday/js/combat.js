@@ -159,7 +159,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     trails.push({o, h: fx.play('smoke', {follow: o, scale, gain: 1.5}), t: 0, emit});
   }
   const hot = particles(scene, 90, coreTexture(), true), cloud = particles(scene, 110, smokeTexture(11), false);   // flak: lumps of dark smoke
-  const bank = particles(scene, 44, smokeTexture(5), false);
+  const bank = particles(scene, 30, smokeTexture(5), false), wisps = particles(scene, 16, smokeTexture(5), false);   // two lists: with one, what he dragged along took the lumps of the bank away
   const smoke = particles(scene, 420, blob('rgba(40,36,34,.95)', 'rgba(40,36,34,0)'), false);
   const fire = particles(scene, 260, blob('rgba(255,210,130,1)', 'rgba(255,90,10,0)'), true);
   // red corners round every fighter in view: at night a black aeroplane on a black sky cannot be found without them
@@ -301,10 +301,10 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     },
     // the cloud bank we fall out of, for the picture of it: great lumps in a ceiling at `at`, thinner where we come through. Nothing: it is taken away
     bank(at) {
-      if (!at) { bank.clear(); return; }
+      if (!at) { bank.clear(); wisps.clear(); return; }
       for (let i = 0; i < 30; i++) { const a = i * 2.4, r = 14 + 95 * Math.sqrt(i / 30); bank.add(p.set(at[0] + Math.cos(a) * r, at[1] + 10 + (i % 5) * 5 + r * 0.06, at[2] + Math.sin(a) * r * 0.8), v.set(0, 0, 9 + i % 4), 9, 60 + (i % 3) * 16, 100, 0.95, [0x8c9cb8, 0x74849f, 0xa6b5cd][i % 3]); }
     },
-    wisp(at) { bank.add(p.set(at[0] + (Math.random() - 0.5) * 26, at[1] + 2, at[2] + 6), v.set((Math.random() - 0.5) * 6, 5, 34), 1.1, 5, 24, 0.5, 0xa6b5cd); },
+    wisp(at) { wisps.add(p.set(at[0] + (Math.random() - 0.5) * 26, at[1] + 2, at[2] + 6), v.set((Math.random() - 0.5) * 6, 5, 34), 1.1, 5, 24, 0.5, 0xa6b5cd); },
     // a bomber's own gunners: tracer from her to him
     tracer(from, to) { for (let i = 0; i < 3 && shots.length < 240; i++) { const a = new THREE.Vector3().fromArray(from), d = new THREE.Vector3().fromArray(to).add(new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14)).sub(a).normalize(); a.addScaledVector(d, i * 30); shots.push({p: a, d, life: 0.6, fat: true, ours: true}); } },
     // a burst that lands on her: a flash, pieces of skin tumbling back, a puff
@@ -454,7 +454,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       trDrawn = n; tr.geometry.instanceCount = Math.min(1024, n + 1);   /* not tr.count: see js/guns.js */ tr.instanceMatrix.needsUpdate = true; if (n) tr.instanceColor.needsUpdate = true;
       if (falling.length) stepBombs(dt);
       if (jumpers.length || chutes.visible) stepChutes(dt);
-      smoke.update(dt); bank.update(dt); cloud.update(dt); hot.update(dt); fire.update(dt);
+      smoke.update(dt); bank.update(dt); wisps.update(dt); cloud.update(dt); hot.update(dt); fire.update(dt);
     },
     mark(b, on, range = Infinity) {
       let n = 0;

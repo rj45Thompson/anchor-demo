@@ -41,7 +41,7 @@ function drum(g, x, y, text, color) {
 
 // slim (a phone): only the row a gunner needs, rounds, time, kills, the ship and the barrels, without the four dials
 export function makeGauges(canvas, slim = false) {
-  const H = slim ? 74 : FULL, small = `${slim ? 13 : 10}px 'Special Elite', monospace`;
+  const H = slim ? 92 : FULL, small = `${slim ? 13 : 10}px 'Special Elite', monospace`;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   canvas.width = W * dpr; canvas.height = H * dpr;
   const g = canvas.getContext('2d');
@@ -55,7 +55,8 @@ export function makeGauges(canvas, slim = false) {
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
         g.drawImage(plate, xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j], dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]);
     }
-    if (slim) g.translate(0, -141); else dials(v);
+    if (slim) { row(v); return; }
+    dials(v);
     // the lower row
     g.font = small; g.fillStyle = DIM; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText('ROUNDS', 28, 162); g.fillText('TO TARGET', 138, 162); g.fillText('KILLS', 248, 162); g.fillText('AIRFRAME', 312, 162);
@@ -74,6 +75,17 @@ export function makeGauges(canvas, slim = false) {
       g.fillRect(401 + i * 8, 178, 6, 22);
     }
   };
+  // a phone: drawn at half size, so everything twice as big: the numbers 17 pixels tall and the words 12, with short words so that they fit
+  function row(v) {
+    const hull = Math.max(0, Math.round(100 - v.damage)), big = (x, text, color) => { g.font = "35px 'Black Ops One', Impact, sans-serif"; g.textAlign = 'center'; [...text].forEach((ch, i) => { const cx = x + i * 26; g.fillStyle = '#0a0a07'; g.fillRect(cx, 39, 24, 42); g.fillStyle = color; g.fillText(ch, cx + 12, 61); }); };
+    const word = (x, text, color = PAPER) => { g.font = "25px 'Special Elite', monospace"; g.textAlign = 'left'; g.fillStyle = color; g.fillText(text, x, 24); };
+    g.textBaseline = 'middle';
+    word(16, 'ROUNDS'); word(134, 'TIME'); word(246, 'KILLS'); word(338, 'SHIP'); word(432, v.locked ? 'HOT' : 'HEAT', v.locked ? RED : PAPER);
+    big(16, String(v.ammo).padStart(4, '0'), v.ammo < 150 ? RED : AMBER); big(134, v.toTarget > 0 ? mmss(v.toTarget) : '0:00', v.toTarget < 60 ? RED : AMBER);
+    big(252, String(v.kills).padStart(2, '0'), AMBER); big(334, String(hull).padStart(3, '0'), hull < 35 ? RED : AMBER);
+    g.fillStyle = '#0a0a07'; g.fillRect(428, 39, 116, 42);
+    for (let i = 0; i < 9; i++) { g.fillStyle = v.heat > i / 9 ? (v.locked || i > 6 ? RED : i > 4 ? '#f0702a' : AMBER) : '#1d1e15'; g.fillRect(433 + i * 12, 45, 9, 30); }
+  }
   function dials(v) {
     const R = 56, y = 80, UP = -Math.PI / 2, TAU = Math.PI * 2;
     // altimeter: thousands on the short needle, hundreds on the long one
