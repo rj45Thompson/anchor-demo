@@ -38,5 +38,7 @@ with sync_playwright() as pw:
             im = dec(v); px = im[sil]; lum = px.mean(); mx = px.max(axis=1); mn = px.min(axis=1); sat = ((mx - mn) / np.maximum(mx, 1)).mean()
             upper = im[sil & (np.arange(im.shape[0])[:, None] < top + (bot - top) * 0.45)]; lower = im[sil & (np.arange(im.shape[0])[:, None] >= top + (bot - top) * 0.55)]
             lines.append(f'  {k:34s} mean luma {lum:6.1f}  saturation {sat:.2f}  upper-half luma {upper.mean():6.1f}  lower-half luma {lower.mean():6.1f}')
+        info = page.evaluate("() => { const V = __suds.view, f = window.__ff, pu = V.puppets.get(f.id), hero = V.puppets.get(__suds.g.players[0].id), o = []; for (const [nm, p] of [['foe', pu], ['hero', hero]]) p.root.traverse((m) => { if (m.isMesh && m.material && m.material.emissive) o.push([nm, m.material.type, m.material.emissive.toArray().map((v) => +v.toFixed(3)), +m.material.emissiveIntensity.toFixed(2), !!m.material.emissiveMap, !!m.material.map, m.material.transparent, +m.material.opacity.toFixed(2), +(m.material.metalness || 0).toFixed(2), +(m.material.roughness || 0).toFixed(2)]); }); return o; }")
+        print('materials [who, type, emissive rgb, intensity, emissiveMap, map, transparent, opacity, metal, rough]:'); [print('   ', r) for r in info[:8]]
         print(f'z {z}: silhouette {int(sil.sum())} px'); print('\n'.join(lines), flush=True)
     print('page errors', errs[:2]); b.close()
