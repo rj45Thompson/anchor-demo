@@ -63,8 +63,8 @@ function sync(b) { const p = b.p, seen = new Set(); b.root.updateMatrixWorld(tru
   b.moodT > 0 && b.moodT--; if (!b.moodT) b.mood = 0; if (!es) { const hop0 = 0; const wideP = innerWidth / innerHeight > 1.1 && boards.length >= 2; if (wideP) { if (b.ch.parent !== scene) { scene.attach(b.ch); b.ch.rotation.set(0, 0, 0); b.h1 = Math.max(.5, new T.Box3().setFromObject(b.ch).getSize(new T.Vector3()).y / b.ch.scale.x); } } else if (b.ch.parent !== b.root) { b.root.add(b.ch); b.ch.position.set(-1.9, 12.9, -.3); b.ch.scale.setScalar(1.36); b.ch.rotation.set(0, 0, 0); } let by = 13.7;   /* upright: the fighter stands clear above the board's top row */  if (wideP) { const D = cam.position.distanceTo(boards[0].root.getWorldPosition(new T.Vector3())), pt = ndcPoint(cam, b.i === 0 ? -.72 : .72, -.12, D), sc = fitScale(cam, b.h1, .42, D); b.ch.scale.setScalar(sc); b.ch.position.x = pt.x; b.ch.position.z = pt.z; by = pt.y; b.wsc = sc; } else b.wsc = 1; const hop = b.moodT > 0 && (b.mood === 1 || b.mood === 4) ? Math.abs(Math.sin(b.moodT * .25)) * (b.mood === 4 ? 1.5 : .8) : 0; poseFighter(b.ch, !p.alive ? 3 : b.mood, t, b.i, faceMats, by + (hop * (wideP ? 1 : .35) + Math.sin(t * .0022 + b.i) * .1) * (b.wsc || 1)); }
   if (b.shake > 0) { b.shake--; b.root.position.x = b.baseX + (Math.random() - .5) * .35; } else b.root.position.x = b.baseX;
   if (p.incoming >= 6 && !b.warn) { b.warn = true; } }
-function layout() { layoutBoards(ren, cam, boards, { bw: 7.3, bh: 17.4, mini: .46, miniY: 1.9, tilt: .44, duelH: 20.8, duelCy: -.5 }); toyBg && toyBg.fit(cam); }
-const touch = matchMedia('(pointer:coarse)').matches, help = coach('fight', [{ id: 'move', text: touch ? 'Drag the pair left or right' : 'Left and right move the pair' }, { id: 'rot', text: touch ? 'Tap to turn it' : 'Up turns it' }, { id: 'hard', text: touch ? 'Swipe down to drop it' : 'Space drops it' }, { id: 'match', text: 'Match 3 gems of a colour, then crash them' }, { id: 'send', text: 'Chains send rocks at your rival' }]), HELPMAP = { left: 'move', right: 'move', rot: 'rot', hard: 'hard' };
+function layout() { layoutBoards(ren, cam, boards, { bw: 7.3, bh: 17.4, mini: .46, miniY: 1.9, tilt: .44, duelH: 20.8, duelCy: -.5 }); toyBg && toyBg.fit(cam); if (typeof padInset === 'function') { cam.zoom = 1; cam.clearViewOffset(); padInset(); } }
+const touch = matchMedia('(pointer:coarse)').matches, help = coach('fight', [{ id: 'move', text: touch ? 'Use the arrow buttons to move the pair' : 'Left and right move the pair' }, { id: 'rot', text: touch ? 'TURN turns it' : 'Up turns it' }, { id: 'hard', text: touch ? 'DROP drops it at once' : 'Space drops it' }, { id: 'match', text: 'Match 3 gems of a colour, then crash them' }, { id: 'send', text: 'Chains send rocks at your rival' }]), HELPMAP = { left: 'move', right: 'move', rot: 'rot', hard: 'hard' };
 const _in = C.input; C.input = (p, k) => { const r = _in(p, k); if (G && p === G.players[0] && humans.length === 1 && r !== false && HELPMAP[k]) help.did(HELPMAP[k]); return r; };
 // a friend's challenge link (#c=...): the same seed, a score to beat. Checked by gameui/challenge.js, shown as text only.
 const chIn = Ch.fromHash(location.hash), chal = chIn.ok && chIn.g === 'gembrawl' ? chIn : null; let lastScore = 0, gameSeed = 7, chalLabel = 'CHALLENGE A FRIEND';
@@ -85,9 +85,42 @@ function padStart() { if (!(over || (!G && !$('menu').hidden))) return; const pa
   $('quit').onclick = () => { setPB(false); $('menu').hidden = false; }; }
 addEventListener('keydown', (e) => { if (!G) return; for (let i = 0; i < (paused || over ? 0 : 2); i++) { const k = KEYMAP[i][e.code]; if (k) { const pi = cfg.hu === 1 ? 0 : i; if (humans.includes(pi)) { C.input(G.players[pi], k); k === 'hard' ? Sfx.drop() : Sfx.move(); e.preventDefault(); } } } if (e.code === 'Enter' && over) start(); });
 let drag = null; const colPx = () => { const b = boards[0], v1 = new T.Vector3(b.root.position.x - 3, 0, 0).project(cam), v2 = new T.Vector3(b.root.position.x + 3, 0, 0).project(cam); return Math.abs(v2.x - v1.x) * .5 * innerWidth / 6; };
-const cv = ren.domElement; cv.addEventListener('pointerdown', (e) => { if (over) { if (performance.now() - over.t < 1500) return; return start(); } if (!G || paused) return; drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, col: 0 }; });
+const cv = ren.domElement; cv.addEventListener('pointerdown', (e) => { if (over) { if (performance.now() - over.t < 1500) return; return start(); } if (!G || paused) return; if (touch && e.pointerType === 'touch') return; drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, col: 0 }; });
 cv.addEventListener('pointermove', (e) => { if (!drag) return; const p = G.players[0], cp = colPx(), dc = Math.round((e.clientX - drag.x) / cp); if (dc !== drag.col) { const dir = dc > drag.col ? 'right' : 'left'; for (let k = 0; k < Math.abs(dc - drag.col); k++) C.input(p, dir); drag.col = dc; drag.moved = true; } if ((e.clientY - drag.y) > cp * 1.4 && !drag.hard) { drag.hard = true; C.input(p, 'hard'); } });
 addEventListener('pointerup', () => { if (drag && !drag.moved && !drag.hard && G) C.input(G.players[0], 'rot'); drag = null; }); addEventListener('pointercancel', () => { drag = null; }); addEventListener('blur', () => { drag = null; });
+/* TOUCH: four separate buttons, no swiping. The board ignores fingers; ◀ ▶ repeat while held (170 ms, then every 60 ms), TURN and DROP act on the press. */
+var tpad = null;
+const PAD_EDGE = 20, PAD_GAP = 16, padB = () => (innerWidth < 400 || innerHeight < 400 ? 64 : 72);
+const ARROW = (d) => '<svg viewBox="0 0 24 24" width="60%" height="60%" fill="#fff6ea" stroke="#5a2d82" stroke-width="1.6" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+const PADS = { left: ARROW('M16 3 L6 12 L16 21 Z'), right: ARROW('M8 3 L18 12 L8 21 Z'), rot: ARROW('M12 4 a8 8 0 1 0 8 8 h-3 a5 5 0 1 1 -5 -5 v3 l5 -5 l-5 -5 v3 Z'), hard: ARROW('M9 3 h6 v9 h4 L12 21 L5 12 h4 Z') };
+function padBuild() {
+  if (!touch || tpad) return; tpad = document.createElement('div'); tpad.id = 'tpad'; tpad.style.cssText = 'position:fixed;inset:0;z-index:4;pointer-events:none;display:none';
+  const held = new Map();
+  const stop = (e) => { const h = held.get(e.pointerId); if (h) { clearTimeout(h.t1); clearInterval(h.t2); held.delete(e.pointerId); h.el.classList.remove('on'); } };
+  for (const k of ['left', 'right', 'rot', 'hard']) {
+    const el = document.createElement('button'); el.className = 'plate tpadbtn'; el.dataset.k = k; el.setAttribute('aria-label', { left: 'move left', right: 'move right', rot: 'turn', hard: 'drop' }[k]); el.innerHTML = PADS[k];
+    el.style.cssText = 'position:fixed;pointer-events:auto;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center;min-width:0' + (k === 'hard' ? ';filter:hue-rotate(150deg) saturate(1.3)' : '');
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!G || paused || over) return; try { el.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer has none */ } const p = G.players[0], fire = () => { C.input(p, k); k === 'hard' ? Sfx.drop() : Sfx.move(); }; fire(); el.classList.add('on');
+      if (k === 'left' || k === 'right') { const h = { el, t1: setTimeout(() => { h.t2 = setInterval(() => { if (!G || paused || over) return stop(e); fire(); }, 60); }, 170) }; held.set(e.pointerId, h); } });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, (e) => { stop(e); el.classList.remove('on'); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault()); tpad.appendChild(el);
+  }
+  document.body.appendChild(tpad);
+  const st = document.createElement('style'); st.textContent = '.tpadbtn.on{transform:scale(.94);filter:brightness(1.25)}@media (pointer:coarse){#mute{top:64px!important;bottom:auto!important;left:12px!important;right:auto!important}html,body{overscroll-behavior:none}.coach,.coach.first{left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:60vw;text-align:center}}@media (pointer:coarse) and (max-aspect-ratio:21/20){.coach,.coach.first{top:auto!important;bottom:132px!important;max-width:86vw}}@media (pointer:coarse) and (min-aspect-ratio:21/20){.coach,.coach.first{top:12px!important;bottom:auto!important}}'; document.head.appendChild(st);
+}
+function padPlace() {
+  if (!tpad) return; const B = padB(), W = innerWidth, H = innerHeight, bot = 'max(' + PAD_EDGE + 'px, env(safe-area-inset-bottom))', put = (k, side, off, size) => { const el = tpad.querySelector('[data-k=' + k + ']'); el.style.width = el.style.height = size + 'px'; el.style.bottom = bot; el.style.left = el.style.right = 'auto'; el.style[side] = off + 'px'; };
+  put('left', 'left', PAD_EDGE, B); put('right', 'left', PAD_EDGE + B + PAD_GAP, B); put('hard', 'right', PAD_EDGE, B); put('rot', 'right', PAD_EDGE + B + PAD_GAP, B + 8);
+}
+function padInset() {
+  const on = touch && tpad && tpad.style.display !== 'none'; if (!on) { cam.zoom = 1; cam.clearViewOffset(); cam.updateProjectionMatrix(); return; }
+  const W = innerWidth, H = innerHeight, B = padB();
+  if (H > W * 1.05) { const ins = B + 8 + PAD_EDGE + 16, s = (H - ins) / H; cam.zoom = s; cam.setViewOffset(W, H, 0, ins / 2, W, H); } else { const side = PAD_EDGE + B * 2 + PAD_GAP + 12, s = Math.min(1, (W - 2 * side) / W); cam.zoom = s; cam.clearViewOffset(); }
+  cam.updateProjectionMatrix();
+}
+setInterval(() => { if (!touch) return; padBuild(); const want = !!(G && !over && !paused && $('menu').hidden) ? 'block' : 'none'; if (tpad && tpad.style.display !== want) { tpad.style.display = want; padPlace(); padInset(); } }, 150);
+addEventListener('resize', () => { padPlace(); padInset(); });
+
 const edge = {}; function readPad(pads, i) { const gp = pads.find(q => q.seat === i); if (!gp) return; const b = n => !!gp.buttons[n]?.pressed, m = { left: b(14), right: b(15), rot: b(12) || b(0), hard: b(1) || b(13) }; for (const k in m) { const key = i + k; if (m[k] && !edge[key]) C.input(G.players[i], k); edge[key] = m[k]; } }
 function stepAll() { const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   G.players.forEach((p, i) => { if (i >= humans.length) { const k = C.aiAct(p, cfg.lv); if (k) C.input(p, k); } else readPad(pads, i); });
