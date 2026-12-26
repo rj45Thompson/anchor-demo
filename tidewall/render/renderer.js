@@ -513,6 +513,7 @@ class Renderer {
     const W = this.cssW, H = this.cssH, n = view.hud ? view.hud.players.filter((p) => p.present).length : 0, L = this.hud.layout(n);
     // a boss afloat puts its bar under the top bar (hud.js drawBossBar): the camera frames below it too
     const boss = Renderer.bossBarUp(view.match);
+    const prog = view.hud && view.hud.islandRounds > 1 && H >= 480 ? L.progH : 0;   /* the progress sign is HUD too: no gap square may hide under it */
     const f = { x0: 0, y0: L.barH + (boss ? L.bossH : 0) + 4, x1: W, y1: n > 0 ? L.cardsTop - 4 : H };
     const cr = this.canvas.getBoundingClientRect();
     for (const c of cover || []) {
@@ -523,6 +524,10 @@ class Renderer {
       cuts.sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0));
       Object.assign(f, cuts[0]);
     }
+    /* the progress sign is HUD too: clear it afterwards, and only while the frame stays big enough (never the cut order, never a degenerate frame) */
+    if (prog > 0 && f.y1 - (f.y0 + prog) >= Math.max(180, (f.y1 - f.y0) * 0.8) && f.y0 < L.barH + (boss ? L.bossH : 0) + prog + 4) f.y0 = L.barH + (boss ? L.bossH : 0) + prog + 4;
+    /* hard floor: controls may never squeeze the frame to a sliver (the camera then flies off the island): fall back to the bars-only frame */
+    if (f.y1 - f.y0 < H * 0.3 || f.x1 - f.x0 < W * 0.3) return { x0: 0, y0: L.barH + (boss ? L.bossH : 0) + 4, x1: W, y1: n > 0 ? L.cardsTop - 4 : H };
     return f;
   }
 

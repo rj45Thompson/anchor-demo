@@ -44,7 +44,7 @@ export class HudViewModel {
     this.mapName = ''; this.subtitle = '';   // the level's name under the round line; the banner's second line
     this.challenge = false; this.grace = false;
     /** The full rules' dreadnought is afloat (alive), and its health now and at full: the boss bar. */
-    this.bossAfloat = false; this.bossHealth = 0; this.bossMaxHealth = 0;
+    this.shipsLeft = 0; this.bossAfloat = false; this.bossHealth = 0; this.bossMaxHealth = 0;
     this.phase = Phase.Claim;
     this.banner = '';                        // the last big announcement: "PREPARE FOR BATTLE!", "ROUND LOST", "VICTORY!"
     this.bannerTick = 0;
@@ -121,6 +121,8 @@ export class HudViewModel {
     this.continues = Math.max(0, m.lives - 1); this.grace = m.inGrace; this.challenge = m.isChallenge;
     if (this.mapName.length === 0 && m.mapName !== null) this.mapName = HudViewModel.pretty(m.mapName);
     this.bossAfloat = false; this.bossHealth = 0; this.bossMaxHealth = 0;
+    this.shipsLeft = 0; for (const s of m.ships) if (s.alive && !s.allied) this.shipsLeft++;
+    for (const k of m._serpents) if (k.alive) this.shipsLeft++;
     for (const s of m.ships)
       if (s.alive && s.kind === ShipKind.Dreadnought) { this.bossAfloat = true; this.bossHealth = s.health; this.bossMaxHealth = s.maxHealth; }
     this.secondsLeft = Math.trunc((m.phaseTicksLeft + T - 1) / T);

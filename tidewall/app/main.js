@@ -402,6 +402,7 @@ class Game {
   present(e) {
     this.events.push(e);
     if (e.constructor.name === 'ThingChanged' && e.cause === core.ThingCause.Mended && !this.demo) { const nowT = this.model.tick; if (this._mendTick !== nowT) { this._mendTick = nowT; this._mendIdx = 0; } const d = (this._mendIdx++) * 250; setTimeout(() => this.mendedToast(e.at), d); }   /* one stone at a time, 0.25 s apart */   /* the player sees why a wall appeared */
+    if (e.constructor.name === 'FleetGaveUp' && !this.demo) this.fleetToast(e);
     if (e.constructor.name === 'WallsPlaced' && e.slot === this.mouseSlot && !this.demo) this.controller.pieceNext(this.mouseSlot);   /* the next piece goes straight to the next hole (or rests when closed) */
     if (this.guide && this.model === this.hintMatch && this.model.round === this.hintRound) this.guide.see([e]);   // UC-T2
     softly('sound.forEvent', () => this.sound.forEvent(e, !this.silent));
@@ -545,7 +546,7 @@ class Game {
         // CLAIM: a tap within TAP_CASTLE_PX of a castle takes the NEAREST unclaimed castle at once (a thumb is not a pixel, and the banner or a hint
         // drawn over the board never swallows the tap: they take none)
         if (this.model.phase === core.Phase.Claim) { const snap = this.castleNear(p.x, p.y, TAP_CASTLE_PX); if (snap) this.touchCell = snap; }
-        else if (this.model.phase === core.Phase.Repair && this.touchCell) { const d = this.controller.tapAtGap(this.mouseSlot, this.touchCell); this.touchCell = d.cell; this.oneTap = d.oneTap; if (d.fit) this.fitToast(p.x, p.y); }   /* rounds 1-4: a tap within 1.5 squares of a gap turns the piece into it and builds it, in ONE tap */   /* a tap at a gap puts the piece INTO the gap (turned if need be) */
+        else if (this.model.phase === core.Phase.Repair && this.touchCell) { this.controller.catchRadius = this.canvas.clientWidth > this.canvas.clientHeight ? 2.2 : 1.5; const d = this.controller.tapAtGap(this.mouseSlot, this.touchCell); this.touchCell = d.cell; this.oneTap = d.oneTap; if (d.fit) this.fitToast(p.x, p.y); }   /* rounds 1-4: a tap within 1.5 squares of a gap turns the piece into it and builds it, in ONE tap */   /* a tap at a gap puts the piece INTO the gap (turned if need be) */
         // UC-P1 (11-09): where a ghost is drawn (REPAIR's piece, CANNONS' cannon) a tap ON it places it exactly where it is drawn,
         // and a tap anywhere else only moves it there. A tap used to place at once on the tapped square, where no ghost had been
         // drawn: on a phone the piece never landed on the ghost the player saw (the probe: 116 of 116 taps)
@@ -593,6 +594,14 @@ class Game {
 
   /** The unclaimed castle nearest to a screen point, if one of its squares is within `px` CSS px of it: the square of it nearest the point; else null. */
   /** The builders mended a square nothing could cover: a hammer and one word at the square, so a wall never appears from nowhere. */
+  /** The leftover ships give up and sail off under white flags: say so, for as long as they take to leave. */
+  fleetToast(e) { setTimeout(() => this.fleetToastNow(e), 2000); }   /* after the ISLAND SAVED sign has gone: one after the other */
+  fleetToastNow(e) {
+    softly('fleet toast', () => { for (const old of document.querySelectorAll('.fleettoast')) old.remove();
+      const el = document.createElement('div'); el.className = 'fleettoast'; el.innerHTML = '<div style="font-size:22px">THE FLEET GIVES UP</div><div style="font-size:14px;color:#fff">+' + e.points + ' points</div>';
+      el.style.cssText = 'position:fixed;left:50%;top:44%;transform:translateX(-50%);z-index:9;padding:10px 22px;border-radius:14px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;color:#ffe9a8;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px';
+      document.body.appendChild(el); setTimeout(() => el.remove(), 2600); });
+  }
   mendedToast(cell) {
     const hold = location.search.includes('board=') ? 12 : 0.45;   /* the localhost hook keeps it long enough to photograph */
     softly('mend toast', () => { for (const old of document.querySelectorAll('.mendtoast')) old.remove();   /* never two at once: the new one replaces the old */
