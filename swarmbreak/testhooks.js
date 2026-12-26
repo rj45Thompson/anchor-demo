@@ -19,11 +19,11 @@ export function install(S) {
     let iW = iL; while (iW > 0 && foe(iW - 1) && foe(iW - 1).at === 'wind') iW--;
     const nW = iL - iW; if (nW < 14) return {un: true, why: 'a: wind-up only ' + (nW / 30).toFixed(2) + ' s'};
     for (let j = iW; j < iL; j++) if (!foe(j).vis) return {un: true, why: 'a: outside the picture during the wind-up'};
-    const iR = Math.min(iL, iW + 8), P0 = H(h, iR).P, F0 = foe(iL), r = F0.r;
+    const iR = Math.min(iL, iW + 8), P0 = H(h, iR).P, F0 = foe(iL), r = F0.r, LV = F0.lv || LUNGE_V, LN = F0.ln || LUNGE_N;   // a boss or the mascot charges faster and longer than a melee lunge
     for (const a of dirs) { let p = P0.slice(); for (let j = iR; j < iL; j++) p = step(h, j + 1, p, a);
-      let dx = p[0] - F0.x, dz = p[1] - F0.z; const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
+      let dx = F0.dirx !== undefined ? F0.dirx : p[0] - F0.x, dz = F0.dirz !== undefined ? F0.dirz : p[1] - F0.z; const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
       for (const b of dirs) { let q = p.slice(), ok = true;
-        for (let k = 1; k <= LUNGE_N && ok; k++) { q = step(h, iL + k, q, b); const sx = F0.x + dx * LUNGE_V * DT * k, sz = F0.z + dz * LUNGE_V * DT * k; if (Math.hypot(q[0] - sx, q[1] - sz) < r + PR || otherLunge(h, iL + k, q, id)) ok = false; }
+        for (let k = 1; k <= LN && ok; k++) { q = step(h, iL + k, q, b); const sx = F0.x + dx * LV * DT * k, sz = F0.z + dz * LV * DT * k; if (Math.hypot(q[0] - sx, q[1] - sz) < r + PR || otherLunge(h, iL + k, q, id)) ok = false; }
         if (ok) return {un: false, why: 'b: a way out existed (' + nW + ' wind frames)'}; } }
     return {un: true, why: 'b: no way out from the lane (bodies/walls/lanes)'};
   }
@@ -31,7 +31,7 @@ export function install(S) {
     const sh = (j) => (H(h, j).shots || []).find((s) => s.id === sid);
     let iS = hitIdx; while (iS > 0 && sh(iS - 1)) iS--;
     const ow = (sh(iS) || {}).ow; let gl = 0;
-    if (ow) { for (let j = iS - 1; j >= Math.max(0, iS - 12); j--) { const f = H(h, j).foes.find((q) => q.id === ow); if (f && f.aim && f.vis) gl++; else break; } }
+    if (ow) { for (let j = iS - 1; j >= Math.max(0, iS - 24); j--) { const f = H(h, j).foes.find((q) => q.id === ow); if (f && f.aim && f.vis) gl++; else break; } }
     const n = hitIdx - iS + gl; if (n < 14) return {un: true, why: 'a: shot visible only ' + (n / 30).toFixed(2) + ' s'};
     for (let j = Math.max(iS, hitIdx - 15); j <= hitIdx; j++) { const s = sh(j); if (s && !s.vis) return {un: true, why: 'a: shot outside the picture'}; }
     const iR = Math.min(hitIdx, iS - gl + 8), P0 = H(h, iR).P, last = sh(hitIdx) || sh(hitIdx - 1) || sh(iS);
@@ -41,6 +41,20 @@ export function install(S) {
       for (let k = 1; k <= T && ok; k++) { p = step(h, iR + k, p, k <= half ? a : b); const s = at(iR + k); if (Math.hypot(p[0] - s[0], p[1] - s[1]) < .6 || otherLunge(h, iR + k, p, -1)) ok = false; }
       if (ok) return {un: false, why: 'b: a way out existed (shot)'}; }
     return {un: true, why: 'b: no way out of the shot (bodies/walls/lanes)'};
+  }
+  // a boss slam or a rain of shells: the floor shows the circle(s) for the whole 'tel' stage; a way out exists if the player can be outside all of them when it lands
+  function evalArea(h, hitIdx) {
+    const atkAt = (j) => { const b = H(h, j).foes.find((f) => f.kind === 'boss'); return b && b.atk && (b.atk.type === 'slam' || b.atk.type === 'shells') ? b.atk : null; };
+    let iT1 = Math.min(hitIdx, h.length - 1); while (iT1 > 0 && !(atkAt(iT1) && atkAt(iT1).stage === 'tel')) iT1--;
+    if (!atkAt(iT1)) return {un: true, why: 'a: no boss attack found before this hit'};
+    let iT0 = iT1; while (iT0 > 0 && atkAt(iT0 - 1) && atkAt(iT0 - 1).stage === 'tel') iT0--;
+    const nT = iT1 - iT0 + 1; if (nT < 14) return {un: true, why: 'a: boss warning only ' + (nT / 30).toFixed(2) + ' s'};
+    const A = atkAt(iT1), disks = A.type === 'slam' ? [[A.cx, A.cz, A.R]] : A.spots.map((s) => [s[0], s[1], 2.1]);
+    for (let j = iT0; j <= iT1; j++) { const a = atkAt(j); if (a && !a.vis) return {un: true, why: 'a: boss warning outside the picture'}; }
+    const iR = Math.min(iT1, iT0 + 8), P0 = H(h, iR).P;
+    for (const a of dirs) { let p = P0.slice(); for (let j = iR; j < iT1; j++) p = step(h, j + 1, p, a);
+      if (disks.every((d) => Math.hypot(p[0] - d[0], p[1] - d[1]) > d[2] + PR + .05)) return {un: false, why: 'b: a way out existed (' + A.type + ', ' + nT + ' warning frames)'}; }
+    return {un: true, why: 'b: no way out of the ' + A.type + ' (bodies/walls)'};
   }
   function evalMine(h, hitIdx, mid) {
     const mn = (j) => (H(h, j).mines || []).find((m) => m.id === mid);
@@ -56,21 +70,27 @@ export function install(S) {
     return {un: true, why: 'b: no way round the mine (bodies/walls)'};
   }
   // ---- the recorder and the bot
-  let on = false, shoot = false, oldDev = null, hist = [], lastRec = -1, nid = 1, sid = 1, ph = 0, pl = 0, deaths = 0;
+  let lastSeenHit = null, on = false, shoot = false, oldDev = null, hist = [], lastRec = -1, nid = 1, sid = 1, ph = 0, pl = 0, deaths = 0;
   const hitLog = [];
   const P0 = () => S.players[0];
   const snap = () => { const P = P0(); return {P: [P.x, P.z],
-    foes: S.foes.filter((f) => !f.boss).map((f) => { f.__id ||= nid++; return {id: f.__id, x: f.x, z: f.z, r: f.r || .5, at: f.at, aim: f.aimT > 0, kind: f.kind, vis: S.onScreen(f.x, f.z, 1)}; }),
+    foes: S.foes.map((f) => { f.__id ||= nid++; const o = {id: f.__id, x: f.x, z: f.z, r: f.r || .5, at: f.at, aim: f.aimT > 0, kind: f.kind || 'boss', vis: S.onScreen(f.x, f.z, 1)};
+      if (f.kind === 'mascot') { o.at = f.cs === 'warn' ? 'wind' : f.cs === 'charge' ? 'lunge' : undefined; o.lv = 10.5; o.ln = 45; o.dirx = Math.sin(f.aim || 0); o.dirz = Math.cos(f.aim || 0); }
+      if (f.boss) { const a = f.atk; o.kind = 'boss'; if (a) { o.aim = a.type === 'volley' && a.stage === 'tel';
+          if (a.type === 'charge') { o.at = a.stage === 'tel' ? 'wind' : a.stage === 'go' ? 'lunge' : undefined; o.lv = 17; o.ln = 23; o.dirx = Math.sin(a.aim); o.dirz = Math.cos(a.aim); }
+          if (a.type === 'slam' || a.type === 'shells') o.atk = {type: a.type, stage: a.stage, R: a.R, cx: f.x, cz: f.z, spots: a.spots, vis: a.type === 'slam' ? S.onScreen(f.x, f.z, .1) : (a.spots || []).every((s) => S.onScreen(s[0], s[1], .1))}; } }
+      return o; }).concat(S.fuses.map((u) => { u.__id ||= nid++; return {id: u.__id, x: u.x, z: u.z, r: .3, at: undefined, aim: true, kind: 'orbfuse', vis: S.onScreen(u.x, u.z, .5)}; })),
     mines: S.mines.map((m) => { m.__id ||= sid++; return {id: m.__id, x: m.x, z: m.z, vis: S.onScreen(m.x, m.z, .2)}; }),
     shots: S.enemyShots.map((e) => { e.__id ||= sid++; if (e.from) e.from.__id ||= nid++; return {id: e.__id, ow: e.from && e.from.__id, x: e.m.position.x, z: e.m.position.z, vx: e.vx, vz: e.vz, vis: S.onScreen(e.m.position.x, e.m.position.z, 1)}; })}; };
   function judge(P) {
     const lh = S.lastHit, hi = hist.length - 1, hP = hist[hi - 1] || hist[hi]; if (!hP) return null;
     const cause = lh ? lh.cause : 'unknown'; let src = null, r;
-    if (cause === 'lunge' && lh.by && lh.by.__id) src = {k: 'lunge', id: lh.by.__id, kind: lh.by.kind};
+    if ((cause === 'lunge' || cause === 'charge' || cause === 'bosscharge') && lh.by && lh.by.__id) src = {k: 'lunge', id: lh.by.__id, kind: cause === 'bosscharge' ? 'boss' : lh.by.kind};
+    else if (cause === 'boss') src = {k: 'area'};
     else if (cause === 'shot') { let bd = 1e9, bid = null; for (const q of hP.shots) { const d = Math.hypot(lh.by.x - q.x, lh.by.z - q.z); if (d < bd) { bd = d; bid = q.id; } } src = bid !== null ? {k: 'shot', id: bid} : {k: 'shot?', id: 0}; }
     else if (cause === 'mine') { let bd = 1e9, bid = null; for (const q of hP.mines || []) { const d = Math.hypot(lh.by.x - q.x, lh.by.z - q.z); if (d < bd) { bd = d; bid = q.id; } } src = bid !== null ? {k: 'mine', id: bid} : {k: 'mine?', id: 0}; }
     else src = {k: cause, kind: lh && lh.by && lh.by.kind};
-    if (src.k === 'lunge') r = evalLunge(hist, hi, src.id); else if (src.k === 'shot') r = evalShot(hist, hi, src.id); else if (src.k === 'mine') r = evalMine(hist, hi, src.id);
+    if (src.k === 'lunge') r = evalLunge(hist, hi, src.id); else if (src.k === 'area') r = evalArea(hist, hi); else if (src.k === 'shot') r = evalShot(hist, hi, src.id); else if (src.k === 'mine') r = evalMine(hist, hi, src.id);
     else if (src.k === 'contact') r = {un: true, why: 'a: touched with no wind-up (' + src.kind + ')'};
     else return {src: src.k + (src.kind ? ':' + src.kind : ''), wayOut: null, why: 'not judged: ' + src.k + ' has no warning model here'};
     return {src: src.k + (src.kind ? ':' + src.kind : ''), wayOut: !r.un, why: r.why};
@@ -81,9 +101,9 @@ export function install(S) {
     if (lastRec < 0 || now - lastRec >= DT - 1e-4) { lastRec = now; hist.push(snap()); if (hist.length > 120) hist.shift(); }
     if (P.hits < ph || P.lives < pl) {   // a hit happened since the last call
       if (P.lives < pl) deaths += pl - P.lives;
-      const v = judge(P); hitLog.push({t: +now.toFixed(2), room: S.room + 1, cause: S.lastHit ? S.lastHit.cause : 'unknown', source: v ? v.src : null, wayOut: v ? v.wayOut : null, why: v ? v.why : 'no history yet', hitsLeft: P.hits, lives: P.lives});
+      const stale = !S.lastHit || S.lastHit === lastSeenHit, by = S.lastHit && S.lastHit.by, v = stale ? {src: 'STALE', wayOut: null, why: 'the hit points went down without a new damage record (hits ' + ph + '->' + P.hits + ', lives ' + pl + '->' + P.lives + ', alive ' + P.alive + ')'} : judge(P); hitLog.push({stale, t: +now.toFixed(2), room: S.room + 1, byKind: by ? (by.kind || (by.boss ? 'boss' : 'point')) : null, byAt: by && by.at ? by.at : null, byCs: by && by.cs ? by.cs : null, lastHitT: S.lastHit ? +S.lastHit.t.toFixed(2) : null, cause: S.lastHit ? S.lastHit.cause : 'unknown', source: v ? v.src : null, wayOut: v ? v.wayOut : null, why: v ? v.why : 'no history yet', hitsLeft: P.hits, lives: P.lives});
     }
-    ph = P.hits; pl = P.lives;
+    ph = P.hits; pl = P.lives; lastSeenHit = S.lastHit;
     let mx = 0, mz = 0, ax = 0, az = 0;
     const d = hist.length ? hist[Math.max(0, hist.length - 1 - REACT)] : null;
     if (d) {   // the dodge-only bot of the strict counter: it acts on what the picture showed 0.25 s ago
@@ -115,6 +135,7 @@ export function install(S) {
       else { on = false; if (P.dev === 'hook') P.dev = oldDev; }
       return on;
     },
+    reset() { hitLog.length = 0; deaths = 0; hist = []; lastRec = -1; },   // a new run: the hit log starts again
     state() { const P = P0() || {}; return {on, shoot, state: S.state, room: S.room + 1, lives: P.lives, hits: P.hits, hitsTotal: hitLog.length, deaths, cash: P.cash, foes: S.foes.length, queue: S.queue.length, t: +(S.clock || 0).toFixed(1), hitLog: hitLog.slice()}; },
     verdicts() { const j = hitLog.filter((h) => h.wayOut !== null); const w = j.filter((h) => h.wayOut).length; return {hits: hitLog.length, judged: j.length, wayOut: w, noWayOut: j.length - w, share: j.length ? +((j.length - w) / j.length).toFixed(3) : 0}; },
   };
