@@ -24,7 +24,8 @@ with sync_playwright() as pw:
     def hold_stick(dirx, until, secs=14):
         z = page.locator('#stick').bounding_box(); cx, cy, r = z['x'] + z['width'] / 2, z['y'] + z['height'] / 2, z['width'] * 0.36
         touch('touchStart', cx + dirx * 0.8 * r, cy); t0 = time.time()
-        while time.time() - t0 < secs and not page.evaluate(until): page.wait_for_timeout(60)
+        k = 0
+        while time.time() - t0 < secs and not page.evaluate(until): k += 1; touch('touchMove', cx + dirx * 0.8 * r + (k % 2), cy); page.wait_for_timeout(60)   # a finger that stays put still sends moves; without them the browser cancels the touch
         touch('touchEnd', cx, cy); page.wait_for_timeout(200)
     def snap(name): Image.open(io.BytesIO(page.screenshot())).save(os.path.join(OUT, name + '.png'))
     page.goto(BASE + '?autostart=story&intro=0&shop=1'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
