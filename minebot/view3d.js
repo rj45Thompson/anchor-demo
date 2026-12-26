@@ -149,7 +149,7 @@ export function createView(canvas, opts = {}) {
   blobs.frustumCulled = false; blobs.count = 0; blobs.visible = false; blobs.renderOrder = 1; scene.add(blobs); const blobD = new THREE.Object3D();
   const mk = (parts, size, seed) => { const g = new THREE.Group(); for (const [v, kind] of parts) { const m = kind === 'lit' ? lit(v, size, seed) : solid(v, size, seed); g.add(m); } return g; };
 
-  let bot2 = null; const st2 = { x: 0, z: 0, yaw: 0 }; let trT = 0; const trail = [], trailS = Array.from({ length: 9 }, () => { const f = glow(0, 0, 0, 0xff9a40, 1, 0.7); f.visible = false; return f; });
+  let bot2 = null, eye2 = null; const st2 = { x: 0, z: 0, yaw: 0, look: new THREE.Vector3(1, 0, 0), blinkT: 0 }; let trT = 0; const trail = [], trailS = Array.from({ length: 9 }, () => { const f = glow(0, 0, 0, 0xff9a40, 1, 0.7); f.visible = false; return f; });
   /* the bot */
   const bot = (() => {
     const { S, CX, CY, CZ, RX, SC } = BOT, root = new THREE.Group(), body = new THREE.Group(), OFF = new THREE.Vector3(-CX * S, 0, -CZ * S);
@@ -214,8 +214,7 @@ export function createView(canvas, opts = {}) {
     if (lk < 0.004) { lk = 0; frame(); return; }
     frame(); if (lookFn) lastQ = lookFn() || lastQ; const p = pos(lastQ.x, lastQ.y), h = lookH, gT = lookBias && turMap.get(lastQ); if (gT) { p.x += Math.cos(gT.yaw) * lookBias; p.z -= Math.sin(gT.yaw) * lookBias; }   // a barrel pokes out one side: aim at the middle of the whole turret
     const  tn = Math.tan(cam.fov * Math.PI / 360), d = Math.max((1.5 * h) / tn, (lookWid * 1.1) / (2 * tn * cam.aspect));   // the whole thing fits, height a third of the picture or the width with a margin, whichever needs more room
-    let fx = 0, fz = 1; if (lookFace) { bot.root.updateMatrixWorld(true); const e = bot.ball.getWorldPosition(new THREE.Vector3()), r0 = bot.root.getWorldPosition(new THREE.Vector3()), th = bot.root.rotation.y; let ex = e.x - r0.x, ez = e.z - r0.z; const lx = ex * Math.cos(th) - ez * Math.sin(th), lz = ex * Math.sin(th) + ez * Math.cos(th), yw = lookFace === 'd2' ? st2.yaw : th, n = Math.hypot(lx, lz) || 1; if (n < 0.2) { fx = Math.cos(yw); fz = -Math.sin(yw); } else { fx = (lx * Math.cos(yw) + lz * Math.sin(yw)) / n; fz = (-lx * Math.sin(yw) + lz * Math.cos(yw)) / n; } }   // robots are looked at from the front, so the eye shows
-    const sg = lookFace ? (view.faceSign || -1) : 1;   // measured: the camera that shows the eye is on the other side of the yaw vector
+    const fx = 0, fz = 1, sg = 1;   // the camera keeps the game's side; a robot is turned to face it instead (the way the player's robot turns to the camera)
     lkP.set(p.x + sg * fx * 0.92 * d, h * 0.5 + 0.4 * d, p.z + sg * fz * 0.92 * d); lkT.set(p.x, h * 0.5, p.z); cam.position.lerp(lkP, lk); nTgt.lerp(lkT, lk); cam.lookAt(nTgt); cam.updateMatrixWorld();
   }
   let fx0 = 0, fz0 = 0, dprIn = 1, ql = 1, ovS = null, ovC = null; const tmp = new THREE.Vector3(), tmpV = new THREE.Vector3();
@@ -320,11 +319,23 @@ export function createView(canvas, opts = {}) {
     if (w.drone2) {
       const d2 = w.drone2, q = pos(d2.x, d2.y);
       if (!bot2) { bot.setLids(0, 0.25, 0); bot2 = bot.root.clone(true);   // the clone keeps the lids as they were: cloned with open eyes it always looks awake
-        bot2.traverse((o) => { if (o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.setHSL(0.07, 0.95, 0.72); } }); glow(0, 0.7, 0, 0xff9a40, 2.6, 0.4, bot2); scene.add(bot2); st2.x = q.x; st2.z = q.z; }
+        bot2.traverse((o) => { if (o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.setHSL(0.07, 0.95, 0.72); } }); glow(0, 0.7, 0, 0xff9a40, 2.6, 0.4, bot2); 
+      { const pairs = new Map(); const walk = (a, b) => { pairs.set(a, b); a.children.forEach((c, i) => walk(c, b.children[i])); }; walk(bot.root, bot2); eye2 = { ball: pairs.get(bot.ball), iris: pairs.get(bot.iris), pupil: pairs.get(bot.pupil) }; eye2.ball.material.color.setHex(0xffffff); eye2.iris.material.color.setHex(0x7fd4ff); eye2.pupil.material.color.setHex(0x000000); }   // the orange tint is for the body, not the eye   // the clone gets its own iris and pupil to move
+      scene.add(bot2); st2.x = q.x; st2.z = q.z; }
       const px2 = st2.x, pz2 = st2.z; st2.x = smooth(st2.x, q.x, dt, 14); st2.z = smooth(st2.z, q.z, dt, 14);
       const mv2 = Math.hypot(st2.x - px2, st2.z - pz2) / Math.max(dt, 1e-3);
+      if (!(mv2 > 0.35) && lookFn && lookFace === 'd2' && lk > 0.05) st2.yaw += wrap(-Math.PI / 2 - st2.yaw) * (1 - Math.exp(-8 * dt));
       if (mv2 > 0.35) { const h2 = Math.atan2(-(st2.z - pz2), st2.x - px2); st2.yaw += wrap(h2 - st2.yaw) * (1 - Math.exp(-7 * dt)); }
       bot2.scale.setScalar(bot.root.scale.x * 1.1); bot2.visible = true; bot2.position.set(st2.x, 0.04 + (mv2 > 0.35 ? Math.abs(Math.sin(T * 11)) * 0.05 : Math.sin(T * 2) * 0.012), st2.z); bot2.rotation.y = st2.yaw;
+      { // the eye: straight ahead in play, at the camera during its look, big pupil, one blink (the pupil closes and opens) during the look
+        const toCam = lookFn && lookFace === 'd2' && lk > 0.3; let tx = 1, ty = 0.05, tz = 0;
+        if (toCam) { const ddx = cam.position.x - st2.x, ddz = cam.position.z - st2.z, c2 = Math.cos(-st2.yaw), s2 = Math.sin(-st2.yaw), lx = ddx * c2 + ddz * s2, lz = -ddx * s2 + ddz * c2, n = Math.hypot(lx, 1.5, lz) || 1; tx = Math.max(0.7, lx / n); ty = 1.5 / n * 0.5; tz = lz / n * 0.7; }
+        tmpV.set(tx, ty, tz).normalize(); st2.look.lerp(tmpV, 1 - Math.exp(-9 * dt)); st2.look.normalize();
+        st2.blinkT = toCam ? st2.blinkT + dt : 0; const bl = st2.blinkT > 0.35 && st2.blinkT < 0.55 ? 0.1 : 1;   // a blink 0.35 s into the look
+        const bc2 = eye2.ball.position, ER2 = bot.ER;
+        for (const m of [eye2.iris, eye2.pupil]) { m.position.copy(bc2).addScaledVector(st2.look, ER2 * m.userData.off); m.quaternion.setFromUnitVectors(Z_AXIS, st2.look); }
+        eye2.pupil.scale.setScalar((toCam ? 1.0 : 0.8) * bl);
+      }
       trT -= dt; if (trT <= 0) { trT = 0.07; trail.unshift({ x: st2.x, z: st2.z }); trail.length = Math.min(trail.length, trailS.length); }
       trailS.forEach((sp, i) => { const q2 = trail[i]; sp.visible = !!q2; if (q2) { sp.position.set(q2.x, 0.35, q2.z); sp.scale.setScalar(1.1 * (1 - i / trailS.length) + 0.15); sp.material.opacity = 0.75 * (1 - i / trailS.length); } });
     } else if (bot2) { bot2.visible = false; trailS.forEach((sp) => { sp.visible = false; }); }

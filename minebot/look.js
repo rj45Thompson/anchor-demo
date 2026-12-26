@@ -23,7 +23,7 @@ export function createLook() {
       else if (changed) d = {kind: 'up', fn: () => changed, h: 1.2, wid: 2.8, bias: 0.5, name: 'UPGRADED TURRET', line: 'Hits ' + SHOP.upDps + 'x harder, and hurts armour', mask: 1 | 2 | 4};
       else if (fresh) d = {kind: 'turret', fn: () => fresh, h: 1.2, wid: 2.8, bias: 0.5, name: 'NEW TURRET', line: 'Shoots pirates that come close', mask: 1 | 2 | 4};
       else if (s.d2 && !p.d2) d = {kind: 'drone', fn: () => w.drone2, h: 3.2, wid: 4.4, name: 'SECOND DRONE', line: IMPROVE.second.line, mask: 1 | 8 | 16, face: 'd2'};
-      else for (const k of ['drill', 'cargo', 'tracks']) if (s[k] && !p[k]) { d = {kind: k, fn: () => w.drone, h: 3.2, wid: 4.4, name: IMPROVE[k].name.toUpperCase(), line: IMPROVE[k].line, mask: 2 | 8 | 16, face: 'bot'}; break; }
+      else for (const k of ['drill', 'cargo', 'tracks']) if (s[k] && !p[k]) { d = {kind: k, fn: () => w.drone, h: 3.2, wid: 4.4, name: IMPROVE[k].name.toUpperCase(), line: IMPROVE[k].line, mask: 2 | 8 | 16, face: null}; break; }
       if (!d || seen[d.kind] === w.wave) return null;
       seen[d.kind] = w.wave; d.t = 0; cur = d; return d;
     },
