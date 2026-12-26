@@ -286,6 +286,20 @@ function calmArms(p, f, dt) {
 }
 
 
+// where a held weapon sits in the right hand (hand-bone local units): the palm centre is half way to the middle finger's first joint; the weapon's axis runs across the palm (the direction of the thumb, with the part along the fingers taken out), so the closed fingers wrap round it;
+// the grip point is a fraction of the weapon's length from its base; the long end points up in the pose the hand has when the weapon is first taken up
+const GRIP_AT = {pipe: 0.3, sign: 0.3, baguette: 0.25, bottle: 0.12, binlid: 0.12};
+const _gv = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+function gripFor(p, kind) {
+  p.grips ||= {}; if (p.grips[kind]) return p.grips[kind];
+  const fing = p.actor.fingers || [], mid = fing.find((q) => /RightHandMiddle1$/.test(q.o.name)), thu = fing.find((q) => /RightHandThumb1$/.test(q.o.name)), hand = p.actor.bones.RightHand;
+  const fv = mid ? mid.o.position.clone() : new T.Vector3(0, 0.1, 0), tv = thu ? thu.o.position.clone() : new T.Vector3(0.05, 0.03, 0.02), fl = fv.length(), fd = fv.clone().normalize();
+  const a = tv.clone().addScaledVector(fd, -tv.dot(fd)).normalize(), palm = fd.clone().multiplyScalar(fl * 0.5);
+  hand.updateWorldMatrix(true, false); const wd = a.clone().transformDirection(hand.matrixWorld); if (wd.y < 0) a.negate();
+  const base = (PROP_SIZE[kind] || 0.9) * (GRIP_AT[kind] ?? 0.3), rs = p.root.scale.x || 1, quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), pos = palm.clone().addScaledVector(a, -base / rs);
+  return (p.grips[kind] = {pos, quat, a, palm});
+}
+
 // the street's loose things, modelled: how big each is (they come one unit tall, standing on their base)
 const PROP_SIZE = {crate: 0.78, barrel: 0.95, can: 0.9, planter: 0.72, pipe: 0.95, baguette: 0.8, food: 0.34, bottle: 0.85, binlid: 0.85, sign: 1.1};
 for (const k of ['pipe', 'bottle', 'binlid', 'sign']) for (const st of [1, 2]) PROP_SIZE[k + '_' + st] = k === 'pipe' ? 0.95 : PROP_SIZE[k];   // the worn and the nearly broken models of each weapon
@@ -1196,10 +1210,16 @@ export class View {
       const id = 'hold' + f.id; seen.add(id);
       let m = this.objs.get(id);
       const wk = wornKey(f.hold.kind, f.hold.hp);
-      if (m && m.userData.kind !== wk) { this.scene.remove(m); m = null; }
+      if (m && m.userData.kind !== wk) { m.parent?.remove(m); m = null; }
       if (!m) { m = buildObject(wk); m.userData.kind = wk; this.objs.set(id, m); this.scene.add(m); }
       p.root.updateMatrixWorld(true);
       const b = p.actor.bones, size = KINDS[f.kind].size;
+      if (OBJECT_KINDS[f.hold.kind].swing && b.RightHand && props?.[wk]) {   // a swung weapon hangs on the hand bone: socket in the palm, its axis through the closed fingers (never on the forearm)
+        const sock = gripFor(p, f.hold.kind);
+        if (m.parent !== b.RightHand) { m.parent?.remove(m); b.RightHand.add(m); }
+        m.scale.setScalar(1 / (p.root.scale.x || 1)); m.position.copy(sock.pos); m.quaternion.copy(sock.quat); m.visible = p.root.visible; continue;
+      }
+      if (m.parent !== this.scene) { m.parent?.remove(m); this.scene.add(m); }
       b.RightHand.getWorldPosition(m.position);
       m.scale.setScalar(size);
       if (OBJECT_KINDS[f.hold.kind].swing) {
@@ -1220,7 +1240,7 @@ export class View {
       }
       m.visible = p.root.visible;
     }
-    for (const [id, m] of this.objs) if (!seen.has(id)) { this.scene.remove(m); this.objs.delete(id); }
+    for (const [id, m] of this.objs) if (!seen.has(id)) { m.parent?.remove(m); this.objs.delete(id); }
     seen.clear();
     if (!this.coinSpr) { this.coinSpr = coinSprites(T, {R: 0.28, max: 200, fly: 0.24}); this.scene.add(this.coinSpr.mesh); this.scene.add(this.coinSpr.stars); this.coinState = new Map(); }
     const cs = this.coinSpr; cs.begin(this.cam); let nc = 0;
