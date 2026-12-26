@@ -28,3 +28,5 @@ body.skill #stick,body.skill #view{visibility:hidden}
   #skill{gap:3px}#sk-name{display:none}#sk-say{font-size:17px}
   #sk-wheel{align-self:flex-end}
 }
+/* in Grab Night's frame: TIME and TOKENS in one row at the top, off the machine's sign */
+body.guest #left,body.guest #tok{top:8px}body.guest #tok{left:calc(max(10px,env(safe-area-inset-left)) + 110px)}
