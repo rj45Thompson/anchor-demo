@@ -15,7 +15,7 @@ const THREE = {Vector3: Vec, Matrix4: Mat, Color: class {}, Quaternion: class { 
 let bad = 0; const check = (ok, text) => { console.log(ok ? 'ok  ' : 'FAIL', text); if (!ok) bad++; };
 { // ours
   const s = src('guns.js'), a = s.indexOf('export function makeRounds'), body = s.slice(a, s.indexOf('\n}\n', a) + 3).replace('export ', ''), made = [];
-  const makeRounds = new Function('THREE', 'HIDDEN', 'GUN', 'AIR_DRIFT', 'streak', body + 'return makeRounds;')(THREE, {size: 0}, {speed: 880}, 0, streak), r = makeRounds({add: (m) => made.push(m)});
+  const makeRounds = new Function('THREE', 'HIDDEN', 'GUN', 'AIR_DRIFT', 'streak', 'STREAK', body + 'return makeRounds;')(THREE, {size: 0}, {speed: 880}, 0, streak, STREAK), r = makeRounds({add: (m) => made.push(m)});
   r.update(0, null); made.forEach((m) => m.build());
   for (let i = 0; i < 60; i++) { r.spawn(new Vec(), new Vec(0, 0, -1), true); r.update(1 / 60, null); }
   const should = r.live.filter((b) => b.tracer && b.age * 880 >= 22 && b.burn > b.age * 880).length;
@@ -36,5 +36,9 @@ let bad = 0; const check = (ok, text) => { console.log(ok ? 'ok  ' : 'FAIL', tex
   for (let i = 0; i < 1000; i++) { const p = new Vec(rnd() * 30, rnd() * 30, rnd() * 60), d = new Vec(rnd() * .3, rnd() * .3, 1).normalize(), k = streak(p, d, 3.5, 3.5, .11, {eye, look, f}); if (!k) { dropped++; continue; }
     for (let t = -3.5; t <= 3.5; t += .25) { const q = p.clone().addScaledVector(d, t), l = Math.hypot(q.x, q.y, q.z); if (l < 8 || q.z > 0) close++; widest = Math.max(widest, .11 * k / l * f); } }
   check(widest <= STREAK.px + .01 && !close && dropped > 100, `a thousand rounds past his head: widest ${widest.toFixed(1)} pixels, ${dropped} too near or behind are not drawn`);
+}
+{ // and ours can be seen all the way out
+  const f = 390 / 2 / Math.tan(Math.PI / 6), view = {eye: {x: 0, y: 0, z: 0}, look: {x: 0, y: 0, z: -1}, f}, px = [100, 200, 300, 500, 800].map((z) => .4 * 1.8 * streak(new Vec(1, 0, -z), new Vec(0, 0, -1), 46, 0, .4 * 1.8, view, STREAK.ours) / (z - 46) * f);
+  check(px.every((w) => w >= STREAK.ours - .1 && w <= STREAK.px + .1), `one of our streaks at 100, 200, 300, 500 and 800 m: ${px.map((w) => w.toFixed(1)).join(', ')} pixels wide`);
 }
 process.exit(bad ? 1 : 0);

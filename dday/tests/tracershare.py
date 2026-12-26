@@ -10,8 +10,8 @@ HIDE = '#pause, #calls, #goal, #chatter, #hurt, #skip, #officer, .bandit, .arrow
 
 def red(png):
     from PIL import Image
-    im = Image.open(io.BytesIO(png)).convert('RGB').resize((422, 195) if Image.open(io.BytesIO(png)).width > 900 else (195, 422)); px = list(im.getdata())
-    return 100 * sum(r > 165 and r - g > 55 and abs(g - b) < 50 for r, g, b in px) / len(px)
+    im = Image.open(io.BytesIO(png)).convert('RGB'); im = im.resize((422, 195) if im.width > im.height else (195, 422)); px = im.tobytes()
+    return 100 * sum(r > 165 and r - g > 55 and abs(g - b) < 50 for r, g, b in zip(px[::3], px[1::3], px[2::3])) / (len(px) // 3)
 
 
 def share(browser, base, out, form='side', name=''):
@@ -42,6 +42,7 @@ if __name__ == '__main__':
             for name, url in (('after', here), ('before', other)):   # the rounds of a real burst from this tree, then the very same ones in the other
                 c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); g.goto(url + '?noclip&nocine&fixedres&nosky&waves', wait_until='commit')
                 g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.evaluate('__dday.start()'); g.wait_for_timeout(1500); g.add_style_tag(content=HIDE); g.evaluate(SETUP); g.wait_for_timeout(2600)
+                if state is None: g.wait_for_function('__dday.rounds.live.filter((b) => b.tracer && b.age * 880 > 60 && b.age * 880 < b.burn - 60).length >= 3', timeout=20000, polling=10)
                 if state is None: state = g.evaluate('(() => { const d = __dday; clearInterval(__sweep); d.S.mode = "pause"; return {aim: {...d.S.aim[d.S.station]}, t: d.battle.t, live: d.rounds.live.map((b) => ({p: [b.p.x, b.p.y, b.p.z], d: [b.d.x, b.d.y, b.d.z], v: [b.v.x, b.v.y, b.v.z], life: b.life, age: b.age, tracer: b.tracer, owner: b.owner, burn: b.burn}))}; })()')
                 g.evaluate('(s) => { const d = __dday, V = d.camera.position.constructor, L = d.rounds.live, k = d.S.station; clearInterval(__sweep); d.S.mode = "pause"; d.battle.t = s.t; Object.assign(d.S.aim[k], s.aim); Object.assign(d.S.want[k], s.aim); L.length = 0; for (const b of s.live) L.push({...b, p: new V(...b.p), prev: new V(...b.p), d: new V(...b.d), v: new V(...b.v)}); }', state); g.wait_for_timeout(400)
                 g.screenshot(path=str(OUT / f'{form}-{name}.png')); print(form, name, len(state['live']), 'rounds,', sum(x['tracer'] for x in state['live']), 'tracers', flush=True); c.close()

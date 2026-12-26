@@ -357,12 +357,13 @@ export function waveCall(w, p) {
 
 // ---- a tracer on the glass: how wide it may be drawn, as a share of its true width; 0 = not at all. It runs from p back along d by `back` metres and on by `ahead`.
 // Nothing nearer than 8 m to the eye and nothing with an end behind it (look; null: not asked): there a hair of a line becomes a wedge over half the screen. And never more than 6 pixels wide.
-export const STREAK = {near: 8, px: 6};
-export function streak(p, d, back, ahead, wide, {eye, look, f}) {
+// min: at least so many pixels. Our own streak is a third of a pixel at 300 m: every one was drawn and none was seen.
+export const STREAK = {near: 8, px: 6, ours: 3.5};
+export function streak(p, d, back, ahead, wide, {eye, look, f}, min = 0) {
   const w = [p.x - eye.x, p.y - eye.y, p.z - eye.z], D = [d.x, d.y, d.z], L = look && [look.x, look.y, look.z], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], along = dot(w, D);
   if (L && (dot(w, L) - back * dot(D, L) < 0 || dot(w, L) + ahead * dot(D, L) < 0)) return 0;
   const t = Math.max(-back, Math.min(ahead, -along)), near = Math.hypot(w[0] + D[0] * t, w[1] + D[1] * t, w[2] + D[2] * t);
-  return near < STREAK.near ? 0 : Math.min(1, STREAK.px * near / (f * wide));
+  return near < STREAK.near ? 0 : Math.min(Math.max(1, min * near / (f * wide)), STREAK.px * near / (f * wide));
 }
 
 // ---- the instruments and the crew on the interphone
