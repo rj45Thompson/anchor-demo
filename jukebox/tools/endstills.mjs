@@ -33,8 +33,9 @@ try {
         await page.waitForFunction(() => window.jukebox.running === false && document.body.dataset.screen === "results", null, { timeout: 90000, polling: 250 });
         await page.waitForTimeout(4500);
         const st = await page.evaluate(() => window.jukebox.test.state());
+        const real = await page.evaluate(() => { const rows = [...window.jukebox.play.seats.values()]; return rows.length === 1 ? Math.round(rows[0].score).toLocaleString() : null; });
         console.log(`${fmt} ${name}: ${st.verdict.slice(0, 120)} | errors ${errors.length}${errors.length ? " " + JSON.stringify([...new Set(errors)].slice(0, 3)) : ""}`);
-        const lay = await page.evaluate(() => {
+        const lay = await page.evaluate((real) => {
           const W = innerWidth, H = innerHeight, r = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
           const board = r(document.getElementById("results")), inside = (b) => b.x >= -0.5 && b.y >= -0.5 && b.r <= W + 0.5 && b.b <= H + 0.5;
           const items = [...document.querySelectorAll("#again, #back, #scoreboard li, #resulttitle")].map((el) => [el.id || el.tagName, r(el)]);
@@ -50,9 +51,15 @@ try {
           }
           const small = [...document.querySelectorAll("#results h1, #results .resultsub, #results .verdict *, #results .scoreboard *, #results .controls button")].filter((e) => e.offsetParent && e.textContent.trim() && e.children.length === 0 && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => `${e.textContent.trim().slice(0, 12)}:${getComputedStyle(e).fontSize}`);
           const rows = lis.length;
-          return { rows, rowBad, small, vw: W, vh: H, board: [Math.round(board.x), Math.round(board.y), Math.round(board.r), Math.round(board.b)], boardW: Math.round(board.w / W * 100) + "%", bad, headsUnderBoard: under, heads: heads.map(([p, h]) => `${p}@${Math.round(h.x)},${Math.round(h.y)}`) };
-        });
-        console.log(`   layout ${fmt} ${name}: ${lay.bad.length || lay.headsUnderBoard.length || lay.rowBad.length || lay.small.length ? "FAIL" : "ok"} rows ${lay.rows} rowBad ${JSON.stringify(lay.rowBad)} fontsUnder13 ${JSON.stringify(lay.small)} board ${JSON.stringify(lay.board)} (${lay.boardW} wide) outside/over-edge: ${JSON.stringify(lay.bad)} heads under board: ${JSON.stringify(lay.headsUnderBoard)} heads ${JSON.stringify(lay.heads)}`);
+          const solo = !document.getElementById("results").classList.contains("versus");
+          const shownScore = (document.querySelector("#verdict .count") || {}).textContent, scoreVisible = !!document.querySelector("#verdict .count")?.offsetParent;
+          const ctrl = [...document.querySelectorAll("#results .controls button")].map(r), sideBySide = ctrl.length === 2 && Math.abs(ctrl[0].y - ctrl[1].y) < 4;
+          const starsPx = parseFloat(getComputedStyle(document.querySelector("#verdict .stars i") || document.body).fontSize);
+          if (solo && real !== null && shownScore !== real) rowBad.push(`score shows ${shownScore}, real ${real}`);
+          if (solo) { if (!scoreVisible) rowBad.push("solo score not visible"); if (!sideBySide) rowBad.push("buttons not side by side"); }
+          return { solo, shownScore, starsPx, rows, rowBad, small, vw: W, vh: H, board: [Math.round(board.x), Math.round(board.y), Math.round(board.r), Math.round(board.b)], boardW: Math.round(board.w / W * 100) + "%", bad, headsUnderBoard: under, heads: heads.map(([p, h]) => `${p}@${Math.round(h.x)},${Math.round(h.y)}`) };
+        }, real);
+        console.log(`   layout ${fmt} ${name}: ${lay.bad.length || lay.headsUnderBoard.length || lay.rowBad.length || lay.small.length ? "FAIL" : "ok"} solo ${lay.solo} score ${lay.shownScore} stars ${lay.starsPx}px rows ${lay.rows} rowBad ${JSON.stringify(lay.rowBad)} fontsUnder13 ${JSON.stringify(lay.small)} board ${JSON.stringify(lay.board)} (${lay.boardW} wide) outside/over-edge: ${JSON.stringify(lay.bad)} heads under board: ${JSON.stringify(lay.headsUnderBoard)} heads ${JSON.stringify(lay.heads)}`);
         await page.screenshot({ path: `${OUT}-${name}-${fmt}.png` });
       } catch (e) { console.log(`${fmt} ${name}: FAILED ${e.message.split("\n")[0]}`); }
       await ctx.close();

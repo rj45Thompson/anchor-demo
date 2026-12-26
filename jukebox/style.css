@@ -658,3 +658,19 @@ body.calling #tags .tag { opacity: 0; }
   #results .scoreboard li { min-height: 44px; }
   #results .scoreboard .detail { display: block; }
 }
+
+/* round 4 (12-27): the score count was hidden by the menu's ".count { display: none }" - show it; the solo board follows its content */
+#results .verdict .big .count { display: inline-block; }
+#results .verdict .big { flex: none; }
+#results:not(.versus) .verdict .stars i { font-size: 34px; }
+#results:not(.versus) .verdict .big .count { font-size: 40px; }
+#results:not(.versus) .verdict { gap: 2px 12px; padding: 4px 2px 2px; }
+#results:not(.versus).panel { inset: 50% 8px auto auto; transform: translateY(-50%); max-height: calc(100% - 12px); }
+@media (max-aspect-ratio: 5/4) {
+  #results:not(.versus).panel { inset: auto 8px calc(12px + env(safe-area-inset-bottom, 0px)) 8px; transform: none; max-height: calc(53% - 8px); }
+}
+@media (max-width: 720px) and (min-aspect-ratio: 5/4) {
+  #results .controls button { font-size: 13.5px; border-width: 8px; padding: 0 2px; letter-spacing: .06em; }
+  #results .controls #again { flex: 1.8 1 0; font-size: 14px; }
+  #results h1 { font-size: 19px; }
+}
