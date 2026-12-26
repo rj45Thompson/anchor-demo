@@ -196,7 +196,7 @@ export class Units {
       const body = this.models.instance('castle'); body.scale.setScalar(sc); body.position.y = -M.box.min.y * sc - 0.04; g.add(body);
       shade(body, CASTLE_LIFT);
       const top = (M.box.max.y - M.box.min.y) * sc - 0.04;           // the top of the model's middle spire, over the footprint's centre
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.75, 5), mats.vc); pole.position.set(0, top + 0.2, 0);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.25, 5), mats.vc); pole.position.set(0, top + 0.45, 0);
       pole.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pole.geometry.attributes.position.count * 3).fill(0.3), 3));
       g.add(pole);
       const flag = new THREE.Mesh(this.geo.flag, this.flagNeutral); flag.position.set(0, top + 0.56, 0); flag.castShadow = true; g.add(flag);
@@ -219,7 +219,7 @@ export class Units {
       g.add(bar);
       this.group.add(g);
       this.castles.set(k.id, { castle: k, g, body, pole, flag, ring, pad, cells: k.cells, half: (Math.max(fw, fd) + CASTLE_MARGIN) / 2,
-                               flagTop: top + 0.56, flagLow: top + 0.08, raise: 0, secured: false,
+                               flagTop: top + 1.0, flagLow: top + 0.08, raise: 0, secured: false,
                                top, stone, roof, roofSlot: -2, bar, fill, fillMat, health: -1, stage: 0, pulse: 0, smokeT: 0, flameT: 0 });
     }
   }
@@ -249,13 +249,14 @@ export class Units {
       const own = this.castleOwner(e.castle);
       e.flag.material = own.slot >= 0 ? this.flagMats[own.slot] : this.flagNeutral;
       e.flag.rotation.y = Math.sin(seconds * 2.2 + e.castle.id) * 0.35 - 0.3;
+      e.flag.rotation.x = -1.1;   /* the cloth hangs toward the camera: upright it was seen edge-on from the near top-down camera, a thin line */
       // a castle no one holds: a neutral banner as big as a home's, a pale ring and pad, so it reads as a castle to take, not a hole
       const free = own.slot < 0;
       if (own.slot !== e.roofSlot) {                                  // UC-PL23 step 1: the roofs fly the owner's colour
         e.roofSlot = own.slot;
         if (free) e.roof.color.setHex(ROOF_FREE); else e.roof.color.copy(this.colours[own.slot]);
       }
-      e.flag.scale.setScalar(own.home || free ? 1.8 : 1.3);
+      e.flag.scale.setScalar((own.home || free ? 1.8 : 1.3) + (own.home || free ? 1.0 : 0.6) * e.raise);   /* a secured castle's flag stands tall and big: on a roof of its own colour the small one was lost */
       e.ring.visible = (own.home || free || e.secured) && !ruined;
       e.ring.material = own.slot >= 0 && (own.home || e.secured) ? this.glowP[own.slot] : this.glowNeutral;
       e.ring.scale.setScalar(e.secured ? 1 + 0.05 * Math.sin(seconds * 3 + e.castle.id) : 1);
