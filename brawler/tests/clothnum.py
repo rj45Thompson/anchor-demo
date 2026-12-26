@@ -9,8 +9,6 @@ if BASE == 'local':
         def log_message(self, *a): pass
     with socket.socket() as so: so.bind(('127.0.0.1', 0)); PORT = so.getsockname()[1]
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=ROOT)).serve_forever, daemon=True).start(); BASE = f'http://127.0.0.1:{PORT}/brawler/'
-SAMPLER = """() => { window.__cn = {n: 0, bad: 0, worst: 0, turnBad: 0}; const V = __suds.view, g = __suds.g; let lastFace = g.players[0].face, turnT = 0; const T = V.cloth.state;
-  const tick = () => { const f = g.players[0], pup = V.puppets.get(f.id); if (pup && V.cloth.on) { const h = pup.actor.bones.Head.getWorldPosition(new f.constructor.prototype.constructor.constructor('return this')().THREE ? undefined : undefined) } requestAnimationFrame(tick); }; }"""
 JS = """() => { window.__cn = {n: 0, bad: 0, worst: 0}; window.__cnOn = true; const V = __suds.view, g = __suds.g; let lastFace = g.players[0].face, turnT = 0;
   const hv = V.clothV[0];
   const tick = () => { if (!window.__cnOn) return; const f = g.players[0], pup = V.puppets.get(f.id);
