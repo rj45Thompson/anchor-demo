@@ -761,7 +761,7 @@ function weather(g, wallT, W, from, span, lamps, PX, indoors) {
     for (; qi < addB.n; qi++) addB.set(qi, 0, -999, 0, 0, 0, 0, false, 0, 0, 0, 0);
     addB.commit();
     let ni = 0;
-    for (const S of steamList) { if (Math.abs(S.gx - camX) > 22) continue; const a = (t * 0.17 + S.off + S.u) % 1; norB.set(ni++, S.gx + Math.sin(a * 4 + S.k) * 0.35 + a * 0.7, a * 3.4, -0.1 + a * 0.5, 0.7 + a * 2.6, 0.7 + a * 2.6, 0, false, 0.725, 0.76, 0.81, Math.sin(a * Math.PI) * 0.3); }
+    for (const S of steamList) { if (Math.abs(S.gx - camX) > 22) continue; const a = (t * 0.17 + S.off + S.u) % 1; norB.set(ni++, S.gx + Math.sin(a * 4 + S.k) * 0.35 + a * 0.7, a * 3.4, -0.7 + a * 0.3, 0.7 + a * 2.6, 0.7 + a * 2.6, 0, false, 0.725, 0.76, 0.81, Math.sin(a * Math.PI) * 0.3); }
     for (const F of fogList) norB.set(ni++, from + ((F.base - from + t * F.speed) % span), 0.55 + Math.sin(t * 0.4 + F.k) * 0.2, F.z, 9, 2.4, 0, false, ...F.rgb, F.op);
     for (; ni < norB.n; ni++) norB.set(ni, 0, -999, 0, 0, 0, 0, false, 0, 0, 0, 0);
     norB.commit();
