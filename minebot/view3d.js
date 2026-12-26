@@ -217,6 +217,7 @@ export function createView(canvas, opts = {}) {
     tipScreen() { bot.tip.getWorldPosition(tmp); tmp.project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     setOverlay(sc, c) { ovS = sc; ovC = c; }, overlayOn: false,
     headScreen() { const q = bot.root.position; tmp.set(q.x, q.y + 3.0 * (BOT.SC / 0.85) * 0.95, q.z).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
+    parts() { return { baseG, bot: bot.root, bot2, cam }; },
     focusOf(kind) { if (kind === 'drone') return bot2 && bot2.visible ? { x: bot2.position.x, z: bot2.position.z } : null; for (const [t, g] of turMap) if (t.lvl > 1) return { x: g.x, z: g.z }; return null; },
     render() { if (this.camHold) this.camHold(cam); R.render(scene, cam); if (ovS && this.overlayOn) { R.autoClear = false; R.clearDepth(); R.render(ovS, ovC); R.autoClear = true; } },
     dispose() { R.dispose(); },
@@ -305,7 +306,7 @@ export function createView(canvas, opts = {}) {
       const px2 = st2.x, pz2 = st2.z; st2.x = smooth(st2.x, q.x, dt, 14); st2.z = smooth(st2.z, q.z, dt, 14);
       const mv2 = Math.hypot(st2.x - px2, st2.z - pz2) / Math.max(dt, 1e-3);
       if (mv2 > 0.35) { const h2 = Math.atan2(-(st2.z - pz2), st2.x - px2); st2.yaw += wrap(h2 - st2.yaw) * (1 - Math.exp(-7 * dt)); }
-      bot2.scale.setScalar(1.5); bot2.visible = true; bot2.position.set(st2.x, 0.04 + (mv2 > 0.35 ? Math.abs(Math.sin(T * 11)) * 0.05 : Math.sin(T * 2) * 0.012), st2.z); bot2.rotation.y = st2.yaw;
+      bot2.scale.setScalar(bot.root.scale.x * 1.5); bot2.visible = true; bot2.position.set(st2.x, 0.04 + (mv2 > 0.35 ? Math.abs(Math.sin(T * 11)) * 0.05 : Math.sin(T * 2) * 0.012), st2.z); bot2.rotation.y = st2.yaw;
       trT -= dt; if (trT <= 0) { trT = 0.07; trail.unshift({ x: st2.x, z: st2.z }); trail.length = Math.min(trail.length, trailS.length); }
       trailS.forEach((sp, i) => { const q2 = trail[i]; sp.visible = !!q2; if (q2) { sp.position.set(q2.x, 0.35, q2.z); sp.scale.setScalar(1.1 * (1 - i / trailS.length) + 0.15); sp.material.opacity = 0.75 * (1 - i / trailS.length); } });
     } else if (bot2) { bot2.visible = false; trailS.forEach((sp) => { sp.visible = false; }); }
