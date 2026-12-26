@@ -147,7 +147,7 @@ export function makeVoice(sound) {
         const t = c.text || '';
         // the jam's line keeps its own words on the plate; the recording under it is a real crewman shouting
         if (/jammed/i.test(t)) { jamWant = clock + 6; continue; }   // wanted for a few seconds: the recording or the audio may not be ready on the frame it is called
-        if (/son of a bitch|shooting the shit|Goddammit, \w+ o'clock|he got close|Somebody get him|Look out|the hell off us/i.test(t) && ++swears % 3 === 2) yellAt = clock + 2.6;
+        if (/^Hell, |shooting us to hell|Goddammit, \w+ o'clock|he got close|Somebody get him|Look out|the hell off us/i.test(t) && ++swears % 3 === 2) yellAt = clock + 2.6;
         const key = /^Pilot to crew\. Test your guns/.test(t) ? 'start' : /^Bombardier has the ship/.test(t) ? 'bombrun' : /^(Got him|Scratch one|You got him)|is on fire, he is finished|is out of it/.test(t) ? 'kill' : /I see a chute/.test(t) ? 'chute' : /bail out!|is (falling|going down)|There goes/i.test(t) ? 'falling' : null;
         const clip = key && clock - (spoken[key] || -99) > 5 && byKey(key);
         // the plate shows the words the man on the recording says

@@ -216,7 +216,7 @@ check(stepCrew(crew, B, [], jammed).some((s) => /jammed/i.test(s.text)), 'and ca
 B = newBattle(); crew = newCrew(); B.t = 100; crew.at = 99;
 B.enemies.push({state: 'run', firing: true, p: [0, -300, 600]});
 said = stepCrew(crew, B, [], cool);
-check(said.length === 1 && said[0].text === "Son of a bitch, six o'clock low!", 'under fire a man swears and says where from');
+check(said.length === 1 && said[0].text === "Hell, six o'clock low!", 'under fire a man swears and says where from');
 B.t += FIRED_GAP - 1;
 check(!stepCrew(crew, B, [], cool).length, 'and holds his tongue for a while');
 B.t += 2;
@@ -494,6 +494,6 @@ check(B.phase === 'run' && q.ff === 0, 'a ship already burning from flak cannot 
       const k = Object.keys(map).find((x) => x === m[1] || (x.endsWith('/') && m[1].startsWith(x))); look(k ? map[k] + m[1].slice(k.length) : new URL(m[1], u).href); } };
   for (const f of ['loading', 'images', 'main']) look(new URL(`./js/${f}.js`, import.meta.url).href);
   const missing = [...need].filter((u) => !asked.includes(u)), extra = asked.filter((u) => !need.has(u) && !u.includes('/three.core.js'));
-  check(/<template id="code">[^]*modulepreload[^]*<\/template>/.test(html) && !html.replace(/<template id="code">[^]*?<\/template>/, '').includes('modulepreload') && html.indexOf("getElementById('code')") > html.indexOf("getElementById('ageYes')"), 'and none of them before the age question is answered');
+  check(/<template id="code">[^]*modulepreload[^]*<\/template>/.test(html) && !html.replace(/<template id="code">[^]*?<\/template>/, '').includes('modulepreload') && html.indexOf('await import(') > html.indexOf("await new Promise((yes) => { document.getElementById('ageYes')") && html.indexOf("await new Promise((yes) => { document.getElementById('ageYes')") > 0, 'and none of it runs before the age question is answered (its files may be fetched)');
   check(need.size > 35 && !missing.length && !extra.length, `every code file is asked for at once (${need.size}; missing: ${missing.join(', ') || 'none'}; not needed: ${extra.join(', ') || 'none'})`); }
 process.exit(bad ? 1 : 0);
