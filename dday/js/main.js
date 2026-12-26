@@ -18,7 +18,7 @@ import {makeJam} from './jam.js';
 import {makeNewsreel} from './newsreel.js';
 import {makeMission} from './mission.js';
 import {makePanic} from './panic.js';
-import {newGuard, stepGuard, eta, beside, white, lookAt, guardSky} from './guard.js';
+import {newGuard, stepGuard, eta, beside, white, lookAt, guardSky, filmed, falling, CEIL} from './guard.js';
 import {makeGuardHud, endScreen} from './guardhud.js';
 import {makeTraitor} from './traitor.js';
 import {makeChatter} from './chatter.js';
@@ -439,7 +439,7 @@ function hurtFrom(p) {
   el.style.setProperty('--hy', (50 - Math.sin(a) * 62).toFixed(1) + '%');
   hurtT = 0.55;
 }
-const flying = () => S.mode === 'play' && battle.phase === 'run';
+const flying = () => S.mode === 'play' && battle.phase === 'run' && !filmed(battle);
 // the cut-out: the mount will not fire while its sight line runs into our own wing, tail or fuselage
 const sightLine = new THREE.Raycaster();
 sightLine.near = 1.6; sightLine.far = 45;
@@ -491,6 +491,16 @@ function aimCamera(t) {
       // then the city, as the load arrives
       camera.position.set(-260, -1100, -1300); camera.lookAt(0, -2200, 500);
     }
+    return;
+  }
+  if (own.userData.fell && !filmed(battle)) { own.userData.fell = 0; own.position.set(0, 0, 0); own.rotation.set(0, 0, 0); combat.bank(null); }
+  if (filmed(battle) && S.mode !== 'title') {   // out of the cloud and down on them, seen from ahead and below: us coming down close by, and beyond us her with the fighters behind her
+    const f = falling(battle), side = battle.guard.side, h = f.her, tall = camera.aspect < 1, w = tall ? 0.88 - 0.16 * f.u : 0.8 - 0.32 * f.u;   // held upright the picture is narrow: from further off and further round, or our own ship is cut off at the edge
+    if (!own.userData.fell) { own.userData.fell = 1; combat.bank([-14 * side, CEIL, 26]); }
+    own.position.set(...f.p); own.rotation.set(f.pitch, 0, f.roll);
+    if (S.mode === 'play' && f.p[1] < CEIL && f.p[1] > 12 && Math.random() < 0.4) combat.wisp(f.p);
+    camera.position.set((tall ? -60 : -30) * side, -9 + 5 * f.u, (tall ? -82 : -50) - 6 * f.u); camera.up.set(0, 1, 0);
+    camera.lookAt(h[0] + (f.p[0] - h[0]) * w, h[1] + (f.p[1] - h[1]) * w, h[2] + (f.p[2] - h[2]) * w);
     return;
   }
   let px, py, pz, az = a.az, el = a.el;
@@ -545,7 +555,7 @@ function step(dt) {
   if (cine.frame(dt)) return;
   S.t += dt;
   const t = S.t, padFire = gamepad(dt);
-  if (battle.guard) battle.sky = guardSky(battle);
+  if (battle.guard) { if (battle.guard.stage !== 'drop') battle.guard.film = !coop.on; battle.sky = guardSky(battle); }
   const night = world.update(t, dt, battle, S.mode, storm.flash);
   storm.update(dt, S, battle, night, sound, combat);
   sound.night(night, S.mode === 'play');
@@ -659,7 +669,7 @@ function step(dt) {
     }
     if (battle.phase === 'run' || battle.phase === 'drop') for (const f of engineFires(battle.damage, battle.eng)) combat.trail(f.x, f.fire, dt);
     $('#skip').hidden = !!battle.guard || skipTo(battle) === null;
-    document.body.classList.toggle('cine', battle.phase !== 'run' && !(battle.phase === 'shot' && battle.phaseT < SHOT_CUT));
+    document.body.classList.toggle('cine', filmed(battle) || battle.phase !== 'run' && !(battle.phase === 'shot' && battle.phaseT < SHOT_CUT));
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
     hitT -= dt; hurtT -= dt;
@@ -760,7 +770,7 @@ renderer.setAnimationLoop((now) => {
   if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
   const manned = battle.phase === 'run' || (battle.phase === 'shot' && battle.phaseT < SHOT_CUT);
-  const mountOn = S.mode !== 'title' && S.mode !== 'room' && manned && !subject;
+  const mountOn = S.mode !== 'title' && !filmed(battle) && S.mode !== 'room' && manned && !subject;
   mount.lit(mountOn && !cine.on);
   for (const c of camera.children) if (!c.userData.keepVisible) c.visible = mountOn && !(S.zoom && S.fov < camera.userData.wide * 0.75);   // through the gunsight there is only sky
   killcam.hide();

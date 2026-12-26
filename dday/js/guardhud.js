@@ -38,7 +38,7 @@ body.guard #chatter { bottom: 19%; background: #0b0a07b8; padding: 3px 9px 4px; 
 #results.fleet .card.small { width: min(480px, 94vw); }
 @media (max-width: 480px) { #results.fleet .card { padding: 2px 0; gap: 8px; } #results.fleet h2 { font-size: 27px; } #results.fleet .date { font-size: 13px; } #results.fleet .sub { font-size: 15px; line-height: 1.3; } #fleet b { font-size: 12px; letter-spacing: 0; } #fleet span { font-size: 11px; } #fleet li.saved span, #fleet span { white-space: nowrap; } }
 @media (max-height: 560px) { #fleet { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; } #fleet b { font-size: 12px; letter-spacing: 0; } #fleet span { font-size: 11px; } #results.fleet .card.small { width: min(760px, 94vw); gap: 5px 10px; padding: 0 10px; } #results.fleet #resRows { grid-template-columns: repeat(3, 1fr auto); padding: 4px 6px; } }
-@media (orientation: portrait) { #gsay { top: 17%; font-size: 26px; } #ghome { top: calc(env(safe-area-inset-top) + 62px); } }
+@media (orientation: portrait) { body.guard.touch #goal { top: calc(env(safe-area-inset-top) + 92px); } #gsay { top: 17%; font-size: 26px; } #ghome { top: calc(env(safe-area-inset-top) + 62px); } }
 @media (orientation: landscape) and (max-height: 520px) { #gsay { top: 13%; font-size: 26px; } #ghome { top: 8px; } #ghome svg { width: 23px; height: 17px; } }`;
 
 export function makeGuardHud(camera) {
@@ -56,7 +56,7 @@ export function makeGuardHud(camera) {
     event(e, b) {
       const n = (id) => b.squad.ships[id].name.toUpperCase();
       if (e.type === 'call') show(e.ids.length > 1 ? `Fighters on ${n(e.ids[0])} and ${n(e.ids[1])}!` : `Fighters on ${n(e.ids[0])}!`, e.ids.length > 1 ? 'Both sides' : b.guard.side < 0 ? 'Left side' : 'Right side', '', 3.2);
-      if (e.type === 'dive') show('Down on them!', 'Out of the clouds', '', 1.7);
+      if (e.type === 'dive') show('Down on them!', 'Out of the clouds', '', b.guard.film === false ? 1.7 : 3);
       if (e.type === 'beside') show(e.ids ? '' : `Save ${b.guard.targets.map(n).join(' and ')}!`, '', '', 1.6);
       if (e.type === 'saved') show(`${n(e.id)} is saved!`, '“You saved us! God bless you!”', 'good', 3.4);
       if (e.type === 'held') show(`${n(e.id)} is still flying`, '', '', 3);
@@ -70,7 +70,7 @@ export function makeGuardHud(camera) {
     update(b, on, dt, two = null) {
       if (left > 0 && (left -= dt) <= 0) say.classList.remove('on');
       if (!on) { for (const t of tags) if (!t.d.hidden) t.d.hidden = true; }
-      const W = two ? innerWidth / 2 : innerWidth, H = innerHeight, side = W > H && H < 520 ? 178 : 72, g = b.guard, called = on && (g.stage === 'call' || (g.stage === 'drop' && g.t <= 1.9)), live = called || (on && ['fight', 'drop'].includes(g.stage));   // called: she is still under the cloud, so her name waits at the edge she will be on
+      const W = two ? innerWidth / 2 : innerWidth, H = innerHeight, side = W > H && H < 520 ? 178 : 72, g = b.guard, called = on && (g.stage === 'call' || (g.stage === 'drop' && g.film === false && g.t <= 1.9)), live = called || (on && ['fight', 'drop'].includes(g.stage));   // called: she is still under the cloud, so her name waits at the edge she will be on
       b.squad.ships.forEach((s, i) => { const el = row.children[i], q = state(s); if (el.__s !== q) { el.__s = q; el.dataset.s = q; } });
       const put = [];
       if (on) tags.forEach((t, i) => {

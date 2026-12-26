@@ -5,7 +5,7 @@ import {newBattle, poseSquad, makeRandom, clockOf, clamp, ENEMY, BURST, HIT_P, N
 // every name here is invented
 export const SHIPS = ['Daisy', 'Peggy', 'Ruby', 'Old Goose', 'Betty Lou', 'Lucky Penny', 'Dottie', 'Sunny'];
 // seconds of each part of an attack; the fight lasts at most the attack's own `len`
-export const PART = {calm: 2, call: 3, drop: 2.6, end: 3.6, climb: 3.4};
+export const PART = {calm: 2, call: 3, drop: 4.2, end: 3.6, climb: 3.4};
 // ships: how many are attacked at once (one on each side of us). n: fighters on each. y: how high over her they come in: above 0 the top turret has them, well below it the ball.
 // more: another group that joins `after` seconds in, from far behind where he is seen coming. over: what lies under the fight.
 // safe: until then she can be all but lost, not lost: the first one is there to be saved.
@@ -18,6 +18,15 @@ export const ATTACKS = [
   {ships: 2, kind: 'fw190', n: 2, y: -24, hp: 1.80, bite: 1.48, len: 36, turn: 1},
   {ships: 2, kind: 'bf109', n: 3, y: 14, hp: 1.92, bite: 1.12, len: 40, turn: 2, more: {after: 9, kind: 'fw190', n: 1}, over: 'city'},
 ];
+// the fall out of the cloud is seen from beside the ship in trouble: from FILM[0] to FILM[1] seconds into the drop. Two gunners (g.film false) stay in their turrets and go through the white.
+export const FILM = [0.75, 3.5], CEIL = 52;
+export const filmed = (b) => !!b.guard && b.phase === 'run' && b.guard.film !== false && b.guard.stage === 'drop' && b.guard.t >= FILM[0] && b.guard.t < FILM[1];
+const dropLen = (g) => (g.film === false ? 2.6 : PART.drop);
+// where we are in that picture, in our own frame (we end at 0, 0, 0): steep out of the cloud, from behind and the far side, then level beside her
+export function falling(b) {
+  const g = b.guard, u = clamp((g.t - FILM[0]) / (FILM[1] - FILM[0]), 0, 1), k = (1 - smooth(u * 0.94 + 0.03)), a = b.squad.ships[g.targets[0]]?.pos || [76 * g.side, 0, 0];
+  return {u, p: [-24 * g.side * k, 88 * k, 44 * k], pitch: -0.55 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.12)), roll: -g.side * 0.42 * Math.sin(Math.PI * u), her: a};
+}
 export const HURT_AT = 68, BURN_AT = 36;   // her health when she starts to smoke, and to burn
 export const G = {under: -720, speed: 118, fireFrom: 320, fireTo: 45, burn: 1.2, warn: 2.4, bite: 1.5, turnAfter: 7, help: 2.4, helpP: 0.3, ease: 3, easeBite: 0.16, easeHp: 0.13, again: 35, mend: 30, hold: 2.8};
 // where the ships fly round us once we are beside them: the first two are the ones attacked, x times the side she is on. They are close, and a little over the gunsight (or under
@@ -51,15 +60,16 @@ export const attackOf = (b) => ATTACKS[Math.min(b.guard.n, ATTACKS.length - 1)];
 // how thick the cloud is round us, 0 to 1: whole in the middle of the drop and of the climb
 export function white(b) {
   const g = b.guard;
-  if (g.stage === 'drop') return smooth(g.t / 0.7) * (1 - smooth((g.t - 1.75) / (PART.drop - 1.75)));
+  if (g.stage === 'drop' && g.film !== false) return g.t < FILM[0] ? smooth(g.t / 0.7) : 1 - smooth((g.t - FILM[0]) / 0.4);
+  if (g.stage === 'drop') return smooth(g.t / 0.7) * (1 - smooth((g.t - 1.75) / 0.85));
   if (g.stage === 'climb') return smooth((g.t - 0.9) / 0.9) * (1 - smooth((g.t - 2.5) / 0.9));
   return 0;
 }
-export const beside = (b) => ['fight', 'end'].includes(b.guard.stage) || (b.guard.stage === 'drop' && b.guard.t > 1.2) || (b.guard.stage === 'climb' && b.guard.t < 1.8);
+export const beside = (b) => ['fight', 'end'].includes(b.guard.stage) || (b.guard.stage === 'drop' && b.guard.t > (b.guard.film === false ? 1.2 : FILM[0])) || (b.guard.stage === 'climb' && b.guard.t < 1.8);
 
 // the formation in our frame: far under us while we wait, beside us in the fight. It changes places only in the white.
 function place(b) {
-  const g = b.guard, k = g.stage === 'drop' ? smooth(g.t / (PART.drop - 0.25)) : g.stage === 'climb' ? 1 - smooth((g.t - 0.3) / (PART.climb - 0.6)) : ['fight', 'end'].includes(g.stage) ? 1 : 0;
+  const g = b.guard, k = g.stage === 'drop' ? (g.film === false ? smooth(g.t / 2.35) : g.t >= FILM[0] ? 1 : 0) : g.stage === 'climb' ? 1 - smooth((g.t - 0.3) / (PART.climb - 0.6)) : ['fight', 'end'].includes(g.stage) ? 1 : 0;
   g.up = k;
   for (const s of b.squad.ships) { const q = SLOTS[s.slot]; s.x = q[0] * g.side; s.y = q[1] + (s.slot < g.targets.length ? HER[gunFor(attackOf(b))] : 0) + G.under * (1 - k); s.z = q[2]; }
 }
@@ -102,7 +112,7 @@ function stepFighter(b, e, dt, ev) {
     if (d < G.fireFrom && d > G.fireTo && (us ? on > 0.93 : e.p[2] - s.pos[2] > 25 && Math.hypot(e.p[0] - s.pos[0], e.p[1] - s.pos[1]) < (e.p[2] - s.pos[2]) * 0.6) && (!us || (e.warn -= dt) <= 0)) {
       e.firing = true; e.burst = (e.burst || 0) - dt;
       if (e.burst <= 0) { e.burst += BURST; if (b.hitRnd() < HIT_P) {
-        const much = (us ? G.bite : e.bite) * (0.6 + b.hitRnd() * 0.8);
+        const much = (g.stage === 'drop' ? 0 : us ? G.bite : e.bite) * (0.6 + b.hitRnd() * 0.8);
         if (us) { b.damage += much; ev.push({type: 'hit'}); }
         else if (alive(s)) { s.hp -= much; ev.push({type: 'shiphit', id: s.id, p: [s.pos[0] + (b.hitRnd() - 0.5) * 16, s.pos[1] + 1, s.pos[2] + (b.hitRnd() - 0.5) * 14]}); }
       } }
@@ -175,8 +185,8 @@ export function stepGuard(b, dt) {
     say(ev, 'RADIO', t.length > 1 ? `Fighters on ${t[0].name} and ${t[1].name}! Both sides!` : `Fighters on ${t[0].name}, ${t[0].x < 0 ? 'left' : 'right'} side!`);
   } else if (g.stage === 'call' && g.t >= PART.call) { next('drop'); ev.push({type: 'dive'}); }
   else if (g.stage === 'drop') {
-    if (g.t > 1.2 && !g.count) { place(b); poseSquad(b.squad, 0); launch(b); }
-    if (g.t >= PART.drop) { next('fight'); ev.push({type: 'beside'}); }
+    if (g.t > (g.film === false ? 1.2 : FILM[0]) && !g.count) { place(b); poseSquad(b.squad, 0); launch(b); }
+    if (g.t >= dropLen(g)) { next('fight'); ev.push({type: 'beside'}); }
   } else if (g.stage === 'fight') {
     g.fightT += dt;
     const more = attackOf(b).more;
@@ -234,5 +244,5 @@ export function lookAt(b) { const s = b.squad.ships[b.guard.targets[0]], a = att
 export function guardSky(b) {
   const g = b.guard;
   const w = white(b), under = beside(b), city = under && !!g.over;
-  return {top: under ? 430 : -150, low: city ? -9000 : under ? -1900 : -900, bottom: -9000, white: w, murk: w, under: 0, ground: -5200, city: city ? 1 : 0, run: g.over || 0, light: under ? 1 : 0, side: b.guard.side, storm: 0, buffet: w, feet: under ? 18000 : 20500};
+  return {top: filmed(b) ? CEIL : under ? 430 : -150, low: city ? -9000 : under ? -1900 : -900, bottom: -9000, white: w, murk: w, under: 0, ground: -5200, city: city ? 1 : 0, run: g.over || 0, light: under ? 1 : 0, side: b.guard.side, storm: 0, buffet: w, feet: under ? 18000 : 20500};
 }
