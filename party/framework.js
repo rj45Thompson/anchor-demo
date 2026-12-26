@@ -99,7 +99,9 @@ export class Latch { constructor() { this.n = [0, 0, 0, 0]; } press(i) { this.n[
 export class Pads {
   constructor() { this.s = [0, 1, 2, 3].map(() => ({ a: false, h: false, x: 0, y: 0, _p: false })); this.keys = new Set(); this.humans = 1; this.seatsLive = new Set([0]);
     this.L = new Latch(); const ACT = ['Space', 'KeyF', 'KeyH', 'Numpad0']; addEventListener('keydown', (e) => { const li = ACT.indexOf(e.code); if (li >= 0 && !this.keys.has(e.code)) this.L.press(li); this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); }); addEventListener('keyup', (e) => this.keys.delete(e.code)); }
-  poll() { const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; for (const g of gps) if (g.seat !== undefined && g.seat >= 0 && g.seat < 4) this.seatsLive.add(g.seat); return this.seatsLive; }   // who is connected right now, in any screen (read() only runs during play)
+  poll() { const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [], now = performance.now(); this.seen = this.seen || {}; for (const g of gps) if (g.seat !== undefined && g.seat >= 0 && g.seat < 4) { this.seatsLive.add(g.seat); this.seen[g.seat] = now; }
+    for (const s of [...this.seatsLive]) if (s !== 0 && this.seen[s] !== undefined && now - this.seen[s] > 30000) { this.seatsLive.delete(s); delete this.seen[s]; }   // a phone gone for 30 s gives its seat back to a CPU
+    return this.seatsLive; }   // who is connected right now, in any screen (read() only runs during play)
   read() {
     const K = (c) => this.keys.has(c), maps = [['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'], ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyF'], ['KeyJ', 'KeyL', 'KeyI', 'KeyK', 'KeyH'], ['Numpad4', 'Numpad6', 'Numpad8', 'Numpad5', 'Numpad0']];
     const gps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
