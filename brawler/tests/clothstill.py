@@ -22,7 +22,6 @@ with sync_playwright() as pw:
     page.wait_for_timeout(2500); shot('1-rest'); shot('c1-rest', 120, 120, 1.7, 5); frames.pop()
     page.keyboard.down('ArrowRight'); page.wait_for_timeout(900); shot('2-run-a'); page.wait_for_timeout(300); shot('2-run-b'); page.keyboard.up('ArrowRight'); page.wait_for_timeout(120); shot('3-stop'); shot('c3-stop', 160, 160, 1.7, 4); frames.pop()
     page.wait_for_timeout(2000); page.keyboard.press('KeyK'); page.wait_for_timeout(110); shot('4-kick-a'); page.wait_for_timeout(120); shot('4-kick-b'); shot('c4-kick', 160, 160, 1.7, 4); frames.pop(); page.wait_for_timeout(1500)
-    page.evaluate("() => { const p = __suds.g.players[0]; p.hp = 1e5; p.vx = -6; p.vy = 5; p.state = 'ko'; p.t = 0; }"); page.wait_for_timeout(180); shot('5-fall-a'); page.wait_for_timeout(350); shot('5-fall-b'); shot('c5-fall', 200, 200, 1.4, 3); frames.pop(); page.wait_for_timeout(900); shot('5-fall-c')
     clip = []
     def grab(n, ms_):
         for _ in range(n):
@@ -31,6 +30,7 @@ with sync_playwright() as pw:
     page.evaluate("() => { const p = __suds.g.players[0]; p.state = 'idle'; p.hp = 1e5; p.x = 4; p.z = 1.5; p.vx = p.vy = 0; p.y = 0; }"); page.wait_for_timeout(1500)
     page.keyboard.down('KeyD'); grab(8, 40); page.keyboard.up('KeyD'); grab(6, 40); page.keyboard.press('KeyK'); grab(10, 30); page.wait_for_timeout(800)
     page.evaluate("() => { const p = __suds.g.players[0]; p.hp = 1e5; p.vx = -6; p.vy = 5; p.state = 'ko'; p.t = 0; }"); grab(14, 50)
+    for i_, k_ in ((len(clip) - 12, 'c5-fall-a'), (len(clip) - 7, 'c5-fall-b'), (len(clip) - 2, 'c5-fall-c')): clip[i_].convert('RGB').save(os.path.join(OUT, k_ + '.png'))
     clip[0].save(os.path.join(OUT, 'clip.gif'), save_all=True, append_images=clip[1:], duration=90, loop=0)
     ms = page.evaluate("() => globalThis.__clothMs"); strips = page.evaluate("() => __suds.view.cloth.on")
     print(f'CLOTH ms per frame (1 Suds, 2 tails, desktop headless): {ms:.3f}; cloth on: {strips}; page errors {errs}', flush=True)
