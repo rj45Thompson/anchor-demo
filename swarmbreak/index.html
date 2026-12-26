@@ -3,7 +3,7 @@
 <title>Smashed TV</title>
 <link rel="icon" href="data:,">
 <base href="../void-titan/">
-<script src="../arcade/again.js"></script><script src="../audio/hidden.js"></script>
+<script src="../audio/mute.js" data-game="smashed" data-own="swarmbreak-muted=1"></script><script src="../arcade/again.js"></script><script src="../audio/hidden.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
@@ -282,7 +282,7 @@ async function loadPodium() {
 const PODIUM_YAW = Math.PI / 2;
 
 /* ---- sound + announcer ---- */
-const snd = {}; let muted = localStorage.getItem('swarmbreak-muted') === '1', blastAt = 0;
+const snd = {}; let muted = window.__auMute ? __auMute.muted() : localStorage.getItem('swarmbreak-muted') === '1', blastAt = 0;   // 12-26: the shared switch is the truth
 for (const [k, f] of Object.entries({shot: 'cannonOwn', boom: 'bombBlast-1', boom2: 'bombBlast-2', boom3: 'bombBlast-3', big: 'bigBombBlast', over: 'gameOver', get: 'itemBought', music: 'musicBattle'})) snd[k] = new Audio(new URL(`../tidewall/assets/sound/${f}.ogg`, document.baseURI).href);
 snd.music.loop = true; snd.music.volume = .22;
 const lastPlay = {};
@@ -336,10 +336,11 @@ function followMusic(dt) {   // calm room < fight < boss < last stand; quieter w
 function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; sfx.play(k); }
 const hush = () => window.speechSynthesis && speechSynthesis.cancel();
 function setMuted(v) {
-  muted = v; sfx.setEnabled(!v); localStorage.setItem('swarmbreak-muted', v ? '1' : '0'); $('#mute').textContent = v ? 'SOUND OFF' : 'SOUND ON';
+  muted = v; sfx.setEnabled(!v); localStorage.setItem('swarmbreak-muted', v ? '1' : '0'); if (window.__auMute && __auMute.muted() !== v) __auMute.set(v); $('#mute').textContent = v ? 'SOUND OFF' : 'SOUND ON';
   if (v) { snd.music.pause(); hush(); } else if (state === 'play' && !paused) snd.music.play().catch(() => {});
 }
 $('#mute').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+if (window.__auMute) __auMute.on((m) => { if (m !== muted) setMuted(m); });   // the hall, another tab or the plate switch it
 $('#mute').onclick = (e) => { setMuted(!muted); e.currentTarget.blur(); };
 let sayT = 0;
 let lastSpoken = '', spokeAt = -1e9, voiceOn = localStorage.getItem('swarmbreak-voice') !== '0';
