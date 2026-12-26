@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     say(1.2 < dx < 2.8, f'one second of full stick inside the shop moved him {dx:.2f} m (full speed outside is about 4 m/s; half is about 2)')
     page.wait_for_timeout(2500); near = page.evaluate("() => { const g = __suds.g, p = g.players[0], C = __suds.core; const xs = C.AREAS.oddshop.goods.map(q => q[1] - 0.8); return Math.min(...xs.map(x => Math.abs(x - p.x))); }")
     say(near < 0.15, f'after the stick was let go he stopped by himself {near:.2f} m from a standing place beside an item')
-    goods = page.evaluate("() => __suds.core.AREAS.oddshop.goods.map(q => q[0])"); allok = True; todo = list(reversed(goods))
+    goods = page.evaluate("() => __suds.core.AREAS.oddshop.goods.map(q => q[0])"); allok = True; todo = list(reversed(goods)); steps_ = 0
     while todo:
         # only items whose picture is really on the screen can be tapped; take the rightmost one; the jacket by its price plate
         vis = []
@@ -55,8 +55,10 @@ with sync_playwright() as pw:
             if 20 < pos[0] < VW - 20 and 20 < pos[1] < VH - 20: vis.append((pos[2], gid, pos, plate))
         if not vis:   # a gap wider than the screen: a real player pushes the stick toward the next item and lets go (he then stops by himself at the nearest item)
             hxn = hx(); tx = min((a for a in page.evaluate("(ids) => ids.map(id => __suds.core.AREAS.oddshop.goods.find(q => q[0] === id)[1])", todo)), key=lambda x: abs(x - hxn)); d = 1 if tx > hxn else -1
-            print(f'note: next item is off screen ({tx:.1f} m, he is at {hxn:.1f} m): pushing the stick {"right" if d > 0 else "left"} for 1.6 s', flush=True)
-            touch('touchStart', cx_ + d * 0.9 * r_, cy_, 8); page.wait_for_timeout(1600); touch('touchEnd', cx_, cy_, 8); page.wait_for_timeout(2600); continue
+            print(f'note: next item is off screen ({tx:.1f} m, he is at {hxn:.1f} m): pushing the stick {"right" if d > 0 else "left"} for a moment', flush=True)
+            push = max(0.35, min(1.6, abs(tx - 0.8 - hxn) / 2.0 - 0.2)); touch('touchStart', cx_ + d * 0.9 * r_, cy_, 8); page.wait_for_timeout(int(push * 1000)); touch('touchEnd', cx_, cy_, 8); page.wait_for_timeout(2600); steps_ += 1
+            if steps_ > 8: print('FAIL gave up crossing the gaps', flush=True); allok = False; break
+            continue
         vis.sort(key=lambda q: -q[0]); _, gid, pos, plate = vis[0]; todo.remove(gid); px, py = pos[0], pos[1]
         touch('touchStart', px, py, 11); page.wait_for_timeout(60); touch('touchEnd', px, py, 11); page.wait_for_timeout(2800)
         got = page.evaluate("() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return pl && pl.id; }")
