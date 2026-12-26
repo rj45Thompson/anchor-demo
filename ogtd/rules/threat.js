@@ -14,7 +14,7 @@ export const TUNE = {
   pressBase: 40, pressDrop: 0.4, pressMin: 24,
   // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
   // guided game (opts.guide): waves 3-8 scaled so no wave of 1-9 is more than ~1.6x the one before (tests/guide.test.mjs GD-12)
-  firstBreak: 10, guideBreak: 24, softOpen: 0.55, guideRamp: 0.002, thiefHp: 1.0, thiefGold: 40, guideBreakMul: 2.5, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
+  firstBreak: 10, guideBreak: 24, softOpen: 0.55, guideRamp: 0.002, thiefHp: 1.0, thiefGold: 40, guideBreakMul: 2.5, guideBossHp: { 10: 1.6, 20: 2.4 }, guideBossBounty: 100, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
   // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
   seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
   capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)
@@ -62,6 +62,8 @@ export function breakFor(n, last, base) {
   return n <= 10 ? TUNE.breaks[0] : n <= 30 ? TUNE.breaks[1] : TUNE.breaks[2 + (n > 45 ? 1 : 0)];
 }
 export const rankOf = (n) => (n % 10 === 0 ? 'boss' : n % 5 === 0 && n >= TUNE.eliteFrom ? 'elite' : 'wave');
+// the guided game's bosses are tougher at waves 10 and 20 (and a boss pays a bounty when it falls: sim.js); other modes are unchanged
+export const bossHpMul = (n) => { const k = Object.keys(TUNE.guideBossHp).map(Number).filter((w) => w <= n).sort((a, b) => b - a)[0]; return k ? TUNE.guideBossHp[k] : 1; };
 export const bossFor = (n) => BOSSES[(Math.floor(n / 10) - 1) % BOSSES.length];
 
 // The kinds of monster wave n brings (for the banner and the wave preview).
@@ -100,7 +102,7 @@ function planCore(info, n, players, opts = {}) {
   }
   if (rank === 'boss') {
     const b = bossFor(n);
-    groups.push({ kind: b.id, t: { ...b, n: 0 }, c: 1, hp: baseHp * H * 30 * TUNE.bossPool * b.hp, spd: b.spd * S, ability: null, rank: 'boss', boss: true, atFrac: 0.35 });
+    groups.push({ kind: b.id, t: { ...b, n: 0 }, c: 1, hp: baseHp * H * 30 * TUNE.bossPool * b.hp * (opts.soft ? bossHpMul(n) : 1), spd: b.spd * S, ability: null, rank: 'boss', boss: true, atFrac: 0.35 });
   }
   // the thief (guided game): from wave 5, every third wave, ONE small golden creep that runs for the castle; 40 gold if he is caught, a life and 40 gold if he is not
   const thief = !!(opts.soft && !opts.noThief && thiefWave(n));

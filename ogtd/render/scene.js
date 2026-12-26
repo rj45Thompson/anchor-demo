@@ -84,7 +84,7 @@ const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bos
 export class View {
   constructor(canvas, overlay) {
     this.canvas = canvas; this.overlay = overlay; this.ctx = overlay.getContext('2d');
-    this.r = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance', stencil: true });      // stencil: the boss silhouette is drawn only where the boss itself was not
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.05;
     this.r.shadowMap.enabled = !touch; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -467,7 +467,38 @@ export class View {
     return { obj: g, mixer: null, actor: null, later: null, key, size, opts: null, fly: !!c.fly, big: c.rank !== 'wave', m3d: true, mats, dive: 0, phase: (c.id * 0.37) % 6.28, height: g.userData.height, x: null, z: null, ry: 0, off: ((c.id * 0.618) % 1 - 0.5) * 0.3 };
   }
 
+  // THE BOSS SILHOUETTE: a boss (and the gold thief) is drawn a second time after the towers in one flat warm red at 55%, only where something nearer hides her (depth test GREATER) and
+  // only where she herself was not drawn (stencil), so her outline shows through a tower. One extra draw call per mesh; the geometry and skeleton are shared, nothing is cloned.
+  silhouette(e) {
+    const SC = THREE;
+    const stencilOff = { stencilWrite: true, stencilRef: 1, stencilFunc: SC.NotEqualStencilFunc, stencilFail: SC.KeepStencilOp, stencilZFail: SC.KeepStencilOp, stencilZPass: SC.KeepStencilOp };
+    const mark = (m) => { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = SC.AlwaysStencilFunc; m.stencilZPass = SC.ReplaceStencilOp; m.needsUpdate = true; };
+    if (e.sprite) {
+      const u = e.obj.userData, sp = u.sprite; if (u.sil) return;
+      this.silSprites = this.silSprites || new Map(); let sm = this.silSprites.get(sp.material.map);
+      if (!sm) {
+        sm = new SC.SpriteMaterial({ map: sp.material.map, transparent: true, alphaTest: 0.3, opacity: 0.7, depthFunc: SC.GreaterDepth, depthWrite: false, ...stencilOff });
+        sm.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = vec3(0.96, 0.93, 0.84);'); };
+        this.silSprites.set(sp.material.map, sm);
+      }
+      mark(sp.material);
+      const ss = new SC.Sprite(sm); ss.center.copy(sp.center); ss.scale.copy(sp.scale); ss.renderOrder = 7; e.obj.add(ss); u.sil = ss; return;
+    }
+    if (!this.silMat) this.silMat = new SC.MeshBasicMaterial({ color: 0xf5eedb, transparent: true, opacity: 0.7, depthFunc: SC.GreaterDepth, depthWrite: false, ...stencilOff });
+    const meshes = []; e.obj.traverse((o) => { if (o.isMesh && !o.userData.sil) meshes.push(o); });
+    for (const o of meshes) {
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) mark(m);
+      const s = o.isSkinnedMesh ? new SC.SkinnedMesh(o.geometry, this.silMat) : new SC.Mesh(o.geometry, this.silMat);
+      if (o.isSkinnedMesh) s.bind(o.skeleton, o.bindMatrix);
+      s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale); s.renderOrder = 7; s.frustumCulled = false; s.userData.sil = true; o.parent.add(s);
+    }
+  }
   creepModel(c) {
+    const e = this.creepModel0(c);
+    if (e && (c.rank === 'boss' || c.type === 'thief')) this.silhouette(e);
+    return e;
+  }
+  creepModel0(c) {
     const m3 = this.model3d(c);
     if (m3) return m3;
     if (isSprite(c) && this.mon.ready) {
@@ -673,6 +704,18 @@ export class View {
     this.ghost = g; this.scene.add(g);
   }
 
+  // A boss fell and paid her bounty (guided game): coins burst from her, and "+100" in the game's gold type flies from her to the GOLD counter in about a second.
+  bounty(ev, now) {
+    for (let i = 0; i < 14; i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 7) * 14, t: now + i * 40, life: 900 });
+    this.sparkles(ev.x, ev.y, 16, 110, now);
+    const goal = document.getElementById('gold'), cv = this.canvas.getBoundingClientRect(); if (!goal) return;
+    const [px, py] = this.screen(ev.x, ev.y, 1.2), gr = goal.getBoundingClientRect();
+    const el = document.createElement('div'); el.className = 'bountyfly'; el.textContent = '+' + ev.gold;
+    el.style.left = (cv.left + px) + 'px'; el.style.top = (cv.top + py) + 'px';
+    el.style.setProperty('--dx', (gr.left + gr.width / 2 - (cv.left + px)) + 'px'); el.style.setProperty('--dy', (gr.top + gr.height / 2 - (cv.top + py)) + 'px');
+    document.body.append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('go'))); setTimeout(() => el.remove(), 1250);
+  }
+
   event(ev, g) {
     const now = performance.now();
     snd.react(ev);
@@ -694,6 +737,7 @@ export class View {
       if (ev.type === 'thief') { for (let i = 0; i < 9; i++) this.fx.push({ k: 'coin', x: ev.x, y: ev.y, dx: (i - 4) * 16, t: now + i * 45, life: 800 }); this.sparkles(ev.x, ev.y, 12, 90, now); }   // caught: a burst of coins
       if (ev.rank === 'boss') this.shake(16, 650); else if (ev.rank === 'elite') this.shake(6, 300);
     }
+    if (ev.e === 'bossBounty') this.bounty(ev, now);
     if (ev.e === 'bigspawn' && ev.rank === 'boss') { this.shake(10, 700); if (!this.touching) this.pull = { t0: now, off: [0, 0] }; }          // the camera drifts toward the boss for 1.2 s, never while a finger is down
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
@@ -1030,6 +1074,8 @@ export class View {
   }
 
   draw(g, ui) {
+    { const o = 0.675 + 0.125 * Math.sin(performance.now() / 1000 * Math.PI * 2);      // the boss silhouette (pale ivory: no tower is that colour) pulses between 0.8 and 0.55 once a second
+      if (this.silMat) this.silMat.opacity = o; if (this.silSprites) for (const m of this.silSprites.values()) m.opacity = o; }
     if (this.decorStale && this.b) {      // the camera moved (resize, rotation): place the props again, only those that can be seen
       this.decorStale = false;
       for (const im of this.decor) { this.board.remove(im); im.dispose(); }
@@ -1104,9 +1150,14 @@ export class View {
     for (const c of g.creeps) {
       const e = this.creeps.get(c.id); if (!e || c.down > 0) continue;
       const [px, py] = this.screen(c.x, c.y, (c.fly ? 0.9 : 0) + e.height + 0.16);
-      const big = c.kind !== 'wave' && c.kind !== 'sent', bw = big ? 38 : 22, k = Math.max(0, Math.min(1, c.hp / c.max));
+      const big = c.kind !== 'wave' && c.kind !== 'sent', isBoss = c.rank === 'boss', bw = isBoss ? 105 : big ? 38 : 22, k = Math.max(0, Math.min(1, c.hp / c.max));
+      if (isBoss) {                                                    // a name tag and a short gold-framed bar right on her (the big bar at the top stays; this one has no number)
+        const nm = (BOSSES.find((b) => b.id === c.type) || {}).name || 'Boss';
+        x.font = '900 12px Cinzel, Georgia, serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#1c140a'; x.strokeText(nm, px, py - 8); x.fillStyle = '#ffd9a0'; x.fillText(nm, px, py - 8); x.textAlign = 'center';
+        x.fillStyle = '#c9a24a'; x.fillRect(px - bw / 2 - 2, py - 2, bw + 4, 9);
+      }
       x.fillStyle = 'rgba(20,14,6,.78)'; x.fillRect(px - bw / 2 - 1, py - 1, bw + 2, big ? 7 : 5);
-      x.fillStyle = k > 0.5 ? '#76d43a' : k > 0.25 ? '#ffb020' : '#ff4a35'; x.fillRect(px - bw / 2, py, bw * k, big ? 5 : 3);
+      x.fillStyle = isBoss ? '#d8362a' : k > 0.5 ? '#76d43a' : k > 0.25 ? '#ffb020' : '#ff4a35'; x.fillRect(px - bw / 2, py, bw * k, big ? 5 : 3);
       x.font = `700 ${big ? 13 : 10}px system-ui`;
       x.fillStyle = '#1c140a'; x.fillText(EL_MARK[c.armor], px - bw / 2 - 7, py + 3);
       x.fillStyle = EL_COLOR[c.armor]; x.fillText(EL_MARK[c.armor], px - bw / 2 - 7, py + 2);

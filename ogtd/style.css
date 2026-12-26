@@ -197,6 +197,9 @@ body.wide #toast { top: 68px; }
 .demomark { position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; pointer-events: none; font: 700 14px Cinzel, Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: #ffe9a8; opacity: .6; text-shadow: 0 1px 2px #000; }
 .wbanner.bosswarn { animation-duration: 3s; }
 .wbanner.bosswarn .wn { color: #ff9a6a; letter-spacing: .08em; }
+/* a boss's bounty: "+100" flies from her to the gold counter */
+.bountyfly { position: fixed; z-index: 30; pointer-events: none; font: 900 28px Cinzel, Georgia, serif; color: #ffd34d; text-shadow: 0 2px 0 #3a2508, 0 0 10px rgba(255, 200, 60, .85); transform: translate(-50%, -50%) scale(1.4); transition: transform 1s cubic-bezier(.45, 0, .75, .35), opacity 1s ease-in; opacity: 1; }
+.bountyfly.go { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.8); opacity: .25; }
 @keyframes bpulse { 0%, 100% { filter: none; } 50% { filter: brightness(1.7) saturate(1.4); } }
 body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 

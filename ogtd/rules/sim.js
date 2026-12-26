@@ -421,6 +421,7 @@ function kill(g, c, t, overkill) {
     if (sp && sp.bounty) b *= sp.bounty(t);
   }
   if (b > 0) addGold(g, b * perkMul(g, 'gold'));
+  if (g.opts.guide && c.rank === 'boss' && TUNE.guideBossBounty > 0) { g.gold += TUNE.guideBossBounty; g.events.push({ e: 'bossBounty', x: c.x, y: c.y, gold: TUNE.guideBossBounty }); }      // a boss pays when she falls
   if (c.kind !== 'image') g.kills++;
   g.events.push({ e: 'die', id: c.id, x: c.x, y: c.y, gold: Math.floor(b), type: c.type, rank: c.rank });
   if (sp && sp.kill) sp.kill(g, t, c, overkill);

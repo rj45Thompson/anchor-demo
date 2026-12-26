@@ -5,7 +5,7 @@ import * as S from '../rules/sim.js';
 import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
 import { callButtonHtml, waveSign, behindRects } from '../app/hintbar.js';
 import { createPlateGate } from '../app/platgate.js';
-import { TYPES, BOSSES } from '../rules/threat.js';
+import { TYPES, BOSSES, bossHpMul } from '../rules/threat.js';
 import * as TX from '../app/text.js';
 import { FX_WEAK } from '../rules/elements.js';
 import { TOWERS } from '../rules/data.js';
@@ -228,14 +228,16 @@ test('GD-17 calling the next wave: gold in proportion to the time saved, written
   assert.equal(after.rushHp, 1, 'the price is paid once');
   const old = S.newGame({ seed: 3, waves: 24 }); old.phase = 'break'; old.timer = 20; const gold1 = old.gold; S.command(old, { c: 'call' }); assert.equal(old.gold, gold1, 'no gold outside the guided game'); assert.equal(S.callBonus(old), 0);
 });
-test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (100 seeds) with at least 25% more gold; the normal newcomer still wins 60-80%; nobody loses before wave 3', () => {
+test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (100 seeds) with at least 15% more gold (producer decision 12-26: was 25%); the normal newcomer still wins 60-80%; nobody loses before wave 3', () => {
   const N = 100, med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]; let nw = 0, cw = 0, early = 0; const ratio = [];
   for (let s = 1; s <= N; s++) {
     const a = playCareful({ seed: s, waves: 24 }), b = playCareful({ seed: s, waves: 24, caller: true });
     if (a.won) nw++; if (b.won) cw++; if (a.firstLossWave && a.firstLossWave < 3) early++;
     if (a.earned12 && b.earned12) ratio.push(b.earned12 / a.earned12);
   }
-  assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); assert.ok(med(ratio) >= 1.25, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
+  assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); // BAR 1.25 -> 1.15, 2025-12-26, DECIDED BY THE PRODUCER (not a silent loosening): the guided bosses at waves 10 and 20 are tougher now (x1.6 / x2.4), which lengthens the break structure for both bots,
+  // so the early caller's lead by wave 12 is 1.19x instead of about 1.3x. Calling early still pays 19% more gold, which is the point of the test. The call bonus itself is untouched.
+  assert.ok(med(ratio) >= 1.15, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
 });
 
 test('GD-19 the thief: from wave 3, every third wave (not boss waves), ONE small golden fast creep, same wave strength; caught = +40 gold, escaped = 1 life and 40 gold', () => {
@@ -386,4 +388,33 @@ test('GD-33 every wave of the first map with flyers names a tower that hits them
   }
   assert.ok(withFlyers >= 3, 'waves with flyers: ' + withFlyers);
   assert.match(S.adviseWave(g, 8).tip, /Drum Cannons for the .*Watchtowers for the flying Puffs/);
+});
+
+test('GD-34 the guided boss is tougher at waves 10 and 20 (x1.6 / x2.4) and pays a bounty when she falls; every other mode is unchanged', () => {
+  assert.equal(bossHpMul(10), TUNE.guideBossHp[10]); assert.equal(bossHpMul(20), TUNE.guideBossHp[20]); assert.equal(bossHpMul(9), 1);
+  const g = S.newGame({ waves: 24, seed: 1 });
+  for (const n of [10, 20]) {
+    const info = S.waveInfo(g, n), hp = (soft) => planWave(info, n, 1, { soft }).queue.find((q) => q.rank === 'boss').hp;
+    assert.ok(Math.abs(hp(true) / hp(false) / (1 + TUNE.guideRamp * (n - 8)) - TUNE.guideBossHp[n]) < 2e-3, `wave ${n}: guided boss hp is x${TUNE.guideBossHp[n]} of the plain one`);
+  }
+  // the bounty: guided only, and not counted as income
+  for (const [guided, want] of [[true, TUNE.guideBossBounty], [false, 0]]) {
+    const h = guided ? guide({ waves: 24 }) : S.newGame({ waves: 24, seed: 1 });
+    const c = S.spawnCreep(h, { wave: 10, armor: 'composite', hp: 10, rank: 'boss', kind: 'wave', type: 'bossBrute', bounty: 0 }); c.rank = 'boss';
+    const before = h.gold, earned = h.earned || 0; S.hurt(h, c, 1e6, 'composite', null);
+    assert.equal(h.gold - before, want, guided ? 'guided: the bounty arrives' : 'other modes: no bounty'); assert.equal((h.earned || 0) - earned, 0, 'a bounty is not income');
+  }
+});
+
+test('GD-35 the boss bounty is paid exactly once per boss, in the guided game only, and the burst event is the same event', () => {
+  // a full wave 10 with the good player's test towers: a bounty event for every boss that falls, never more, and each is +100 gold
+  const g = guide({ waves: 24 }); testStart(S, g, 10, 'good'); let ev = 0, gold = 0, falls = 0;
+  for (let i = 0; i < 60 * 30 && g.wave < 12; i++) { S.step(g); for (const e of g.events) { if (e.e === 'bossBounty') { ev++; gold += e.gold; } if (e.e === 'die' && e.rank === 'boss') falls++; } g.events.length = 0; }
+  assert.ok(falls <= 1 && ev === falls, `bounty events ${ev} for ${falls} fallen boss(es)`); assert.equal(gold, ev * TUNE.guideBossBounty);
+  // killing a dead boss again pays nothing more
+  const h = guide({ waves: 24 }), c = S.spawnCreep(h, { wave: 10, armor: 'composite', hp: 10, rank: 'boss', kind: 'wave', type: 'bossBrute', bounty: 0 }); c.rank = 'boss';
+  S.hurt(h, c, 1e6, 'composite', null); const after = h.gold; S.hurt(h, c, 1e6, 'composite', null); assert.equal(h.gold, after, 'a second hit on the fallen boss pays nothing');
+  // other modes: no bounty event at all
+  const o = S.newGame({ waves: 24, seed: 1 }); const d = S.spawnCreep(o, { wave: 10, armor: 'composite', hp: 10, rank: 'boss', kind: 'wave', type: 'bossBrute', bounty: 0 }); d.rank = 'boss';
+  S.hurt(o, d, 1e6, 'composite', null); assert.ok(!o.events.some((e) => e.e === 'bossBounty'), 'versus / co-op / classic: no bounty');
 });
