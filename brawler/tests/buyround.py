@@ -45,15 +45,20 @@ with sync_playwright() as pw:
     say(1.2 < dx < 2.8, f'one second of full stick inside the shop moved him {dx:.2f} m (full speed outside is about 4 m/s; half is about 2)')
     page.wait_for_timeout(2500); near = page.evaluate("() => { const g = __suds.g, p = g.players[0], C = __suds.core; const xs = C.AREAS.oddshop.goods.map(q => q[1] - 0.8); return Math.min(...xs.map(x => Math.abs(x - p.x))); }")
     say(near < 0.15, f'after the stick was let go he stopped by himself {near:.2f} m from a standing place beside an item')
-    goods = page.evaluate("() => __suds.core.AREAS.oddshop.goods.map(q => q[0])"); allok = True
-    for gid in reversed(goods):   # right to left: each next item is on screen from where he stands
-        pos = page.evaluate("(id) => { const a = __suds.core.AREAS.oddshop.goods.find(q => q[0] === id); const s = __suds.view.screen(a[1], 1.0, 0.2); return [s.x, s.y, a[1]]; }", gid)
-        # tap the item itself first, then (for the knuckles' second pass) the price plate
-        px, py = (pos[0], pos[1]) if gid != 'jacket' else tuple(page.evaluate("(x) => { const s = __suds.view.screen(x, 1.16, 0.34); return [s.x, s.y]; }", pos[2]))
-        touch('touchStart', px, py, 11); page.wait_for_timeout(60); touch('touchEnd', px, py, 11); page.wait_for_timeout(2600)
+    goods = page.evaluate("() => __suds.core.AREAS.oddshop.goods.map(q => q[0])"); allok = True; todo = list(reversed(goods))
+    while todo:
+        # only items whose picture is really on the screen can be tapped; take the rightmost one; the jacket by its price plate
+        vis = []
+        for gid in todo:
+            plate = gid == 'jacket'
+            pos = page.evaluate("([id, plate]) => { const a = __suds.core.AREAS.oddshop.goods.find(q => q[0] === id); const s = plate ? __suds.view.screen(a[1], 1.16, 0.34) : __suds.view.screen(a[1], 1.0, 0.2); return [s.x, s.y, a[1]]; }", [gid, plate])
+            if 20 < pos[0] < VW - 20 and 20 < pos[1] < VH - 20: vis.append((pos[2], gid, pos, plate))
+        if not vis: print('FAIL no item left that is on screen to tap: ' + ','.join(todo), flush=True); allok = False; break
+        vis.sort(reverse=True); _, gid, pos, plate = vis[0]; todo.remove(gid); px, py = pos[0], pos[1]
+        touch('touchStart', px, py, 11); page.wait_for_timeout(60); touch('touchEnd', px, py, 11); page.wait_for_timeout(2800)
         got = page.evaluate("() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return pl && pl.id; }")
-        good = got == gid; allok = allok and good; print(('ok   ' if good else 'FAIL ') + f'tapped {gid} at ({px:.0f},{py:.0f}): the hero stands at {got}', flush=True)
-    ok_all_local = allok; say(allok, 'tapping every item (and the jacket by its price plate) chose it and walked the hero there'); atk = True
+        good = got == gid; allok = allok and good; print(('ok   ' if good else 'FAIL ') + f'tapped {gid}{" (its price plate)" if plate else ""} at ({px:.0f},{py:.0f}) on the screen: the hero stands at {got}', flush=True)
+    ok_all_local = allok; page.evaluate("() => 0"); say(allok, 'tapping every item (and the jacket by its price plate) chose it and walked the hero there'); atk = True
     page.wait_for_timeout(600); snap('3-at-knuckles')
     say(atk, 'walked to the brass knuckles by finger and stopped there (the card names them)'); page.wait_for_timeout(600); snap('3-at-knuckles')
     say(page.evaluate("() => document.querySelector('#shopBuy').disabled === false"), 'BUY is active (money 36, price 30)')
