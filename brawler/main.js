@@ -225,6 +225,7 @@ function readSave() {
   return null;
 }
 let wonPending = 0, wonShownAt = 0, quickRun = false;   // QUICK FIGHT plays without touching the saved story: it neither erases it nor writes over it
+const WEAPON_HIT = {pipe: 'pipe_hit', bottle: 'bottle_hit', binlid: 'binlid_clang', sign: 'sign_thud', baguette: 'sign_thud'};
 let prevLock = false, autoSig = '', autoArea = '', shopHintT = 0, shopHintGo = false;
 const dropSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage blocked: nothing to drop */ } };
 let saveWarned = false;
@@ -906,6 +907,8 @@ function handle(events) {
     }
     if (e.type === 'phase') banner(C.KINDS[e.kind].name + ' is done playing');
     if (e.type === 'go') banner('GO  \u25B6');
+    if (e.type === 'weaponhit') A.prop(WEAPON_HIT[e.kind] || 'pipe_hit');   // each street weapon its own recorded hit (the bank sounds are cut by the audio session; a name not in the table is silent)
+    if (e.type === 'break' && WEAPON_HIT[e.kind]) A.prop(e.kind === 'bottle' ? 'bottle_smash' : 'weapon_break');
     if (e.type === 'rank') banner(`Rank ${e.rank}  \u00B7  ${e.score.toLocaleString('en-US')}`);
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1) pip = {id: e.id, t: 2.6};
     if (e.type === 'over') showOver();

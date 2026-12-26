@@ -104,10 +104,16 @@ export const OBJECT_KINDS = {
   can:      {hp: 6, dmg: 16, swing: false, fly: 13},
   pipe:     {hp: 8, dmg: 12, swing: true,  fly: 12},
   baguette: {hp: 5, dmg: 10, swing: true,  fly: 13},
+  bottle:   {hp: 3, dmg: 9,  swing: true,  fly: 14},   // glass: three blows and it shatters
+  binlid:   {hp: 7, dmg: 11, swing: true,  fly: 12},   // a bin lid: a clang, and it holds up
+  sign:     {hp: 6, dmg: 16, swing: true,  fly: 11},   // a street sign: heavy, snaps at the end
   arm:      {hp: 4, dmg: 11, swing: true,  fly: 12},   // somebody's
   leg:      {hp: 4, dmg: 14, swing: true,  fly: 11},
 };
 
+// what a swung weapon adds to the blow (the swing move's own damage times this), its wear (3 stages from what is left of it: fresh, worn, nearly broken) and the sound it makes
+export const WEAPON_MUL = {pipe: 1, baguette: 0.8, bottle: 0.7, binlid: 0.85, sign: 1.25};
+export const wearStage = (kind, hp) => { const max = OBJECT_KINDS[kind]?.hp || 1, k = hp / max; return k > 0.7 ? 0 : k > 0.34 ? 1 : 2; };
 
 // RJ's rule: no unavoidable hits. A foe's blow takes at least FOE_WIND s to land (a person answers in about 0.3 s and a guard takes a moment to come up); the hit window and the whole move shift by the same amount. Players' moves are untouched.
 const SPIN_PURSE = 30;   // the cheapest gear
@@ -158,16 +164,16 @@ export const QUIPS = {
 
 export const AREAS = {
   spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, coinMul: 4, doors: [['laundry', 25.4, 2], ['oddshop', 14.2, 2]],
-           objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
+           objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['bottle', 21, 1.6], ['crate', 27, 0.9], ['planter', 31, 0.6], ['binlid', 37, 1.5], ['can', 35, 0.6]]},
   yards:  {name: 'The Docks', length: 56, pace: 0.3, attackers: 2, dmgMul: 1.5, bossMul: 1.5, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
-           objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
+           objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['sign', 28, 1.6], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
   market: {name: 'Meat Row', length: 60, pace: 0.2, attackers: 3, dmgMul: 1.8, bossMul: 2.0, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
            shops: [['dumpling', 14], ['gym', 27], ['books', 40]],
-           objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
+           objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['bottle', 28, 1.5], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
   ledger: {name: 'Ledger Row', length: 58, breakers: true, pace: 0.08, attackers: 3, hpMul: 1.8, dmgMul: 2.2, bossMul: 2.8, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
-           objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
+           objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['binlid', 24, 1.5], ['pipe', 30, 1.5], ['sign', 37, 1.6], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
   tower:  {name: 'Stark Tower', length: 44, breakers: true, pace: 0.1, attackers: 3, hpMul: 2.0, dmgMul: 2.0, bossMul: 2.0, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
-           objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
+           objects: [['barrel', 11, 0.6], ['bottle', 13, 1.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['sign', 30, 1.5], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
   oddshop: {name: "Mick's Odd Goods", length: 15, inside: true, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 14.2]], objects: [], keeper: 8.2, goods: [['knuckles', 3.6], ['boots', 5.0], ['jacket', 6.4], ['bandage', 10.0], ['soup', 11.4], ['chicken', 12.6], ['foam', 13.8]]},
   laundry: {name: "Nana Bea's Back Room", length: 15, inside: true, rest: 9, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 25.4]], objects: [['crate', 6, 0.8], ['barrel', 12, 0.6]]},
   pit:    {name: 'The Pit', length: 20, gang: [], max: 0, total: 0,
@@ -643,11 +649,13 @@ function doHits(g, f) {
     if (f.move === 'breaker' && o.y > 0.35) continue;   // the guard breaker is a low heave: airborne at contact, it misses (a jump answers it, as a step back does)
     const dir = m.both ? (dx < 0 ? -1 : 1) : f.face;
     const floor = sweep && !KINDS[o.kind].boss;
-    const landed = damage(g, o, m.dmg * power(f, m, g) * (f.gear?.includes('foam') ? 0.45 : 1), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
+    const wm = f.move === 'swing' && f.hold && !KINDS[f.kind].weapon ? (WEAPON_MUL[f.hold.kind] || 1) * (wearStage(f.hold.kind, f.hold.hp) === 2 ? 0.9 : 1) : 1;
+    const landed = damage(g, o, m.dmg * power(f, m, g) * wm * (f.gear?.includes('foam') ? 0.45 : 1), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
     if (f.state !== 'attack') return;   // the blow was turned away and they are reeling
     if (landed) {
       f.hits.push(o.id);
       if (f.gear?.includes('chicken')) { g.events.push({type: 'squeak', x: o.x, z: o.z}); if (o.state === 'hurt') o.stun = (o.stun || 0) + 0.6; }   // the rubber chicken: they laugh, for a second
+      if (f.move === 'swing' && f.hold && !KINDS[f.kind].weapon) g.events.push({type: 'weaponhit', kind: f.hold.kind, stage: wearStage(f.hold.kind, f.hold.hp), x: o.x, z: o.z});
       if (f.move === 'swing' && f.hold && !KINDS[f.kind].weapon && --f.hold.hp <= 0) { g.events.push({type: 'break', kind: f.hold.kind, x: f.x, z: f.z}); f.hold = null; }
     }
   }

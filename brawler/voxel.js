@@ -152,12 +152,15 @@ function objectShapes(kind) {
     case 'planter': return [S([0, 0.22, 0], [0.38, 0.24, 0.32], 0x4a4a50, 6), S([0, 0.62, 0], [0.4, 0.3, 0.35], (x, y, z) => ((Math.floor(x / 0.09) + Math.floor(z / 0.09)) % 2 ? 0x22301d : 0x1a2517), 2.6)];
     case 'pipe': return [S([0, 0.08, 0], [0.63, 0.075, 0.075], (x) => x > 0.46 ? 0xd97a2b : 0xaab3bf, 8)];
     case 'baguette': return [S([-0.3, 0.09, 0], [0.4, 0.055, 0.055], (x) => x < -0.45 ? 0x111114 : 0x8a6238, 8), S([0.3, 0.09, 0], [0.38, 0.09, 0.09], 0x9a7042, 6)];
+    case 'bottle': return [S([-0.2, 0.07, 0], [0.2, 0.045, 0.045], 0x2f8a4a, 6), S([0.15, 0.09, 0], [0.26, 0.085, 0.085], (x) => x > -0.02 && x < 0.2 ? 0xe8dcb0 : 0x2f8a4a, 6)];
+    case 'binlid': return [S([0, 0.06, 0], [0.4, 0.035, 0.4], (x, y, z) => Math.hypot(x, z) > 0.33 ? 0x7d878d : 0xa9b3b8, 6), S([0, 0.12, 0], [0.09, 0.04, 0.09], 0x7d878d, 4)];
+    case 'sign': return [S([0, 0.06, 0], [0.55, 0.03, 0.03], 0x6e7480, 8), S([0.45, 0.1, 0], [0.17, 0.12, 0.02], (x, y) => Math.abs(y - 0.1) < 0.03 ? 0xeeeedd : 0x12684a, 4)];
     default: throw new Error('no voxels for ' + kind);
   }
 }
 export function objectVoxels(kind) {
   const key = 'object/' + kind;
-  if (!cache.has(key)) cache.set(key, voxelise(objectShapes(kind), kind === 'pipe' || kind === 'baguette' ? 0.045 : 0.065));
+  if (!cache.has(key)) cache.set(key, voxelise(objectShapes(kind), kind === 'pipe' || kind === 'baguette' || kind === 'bottle' || kind === 'sign' ? 0.045 : 0.065));
   return cache.get(key);
 }
 

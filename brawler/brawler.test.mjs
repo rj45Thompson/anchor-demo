@@ -105,6 +105,17 @@ const hold = (f) => { f.frozen = true; };
   p.hold = {kind: 'pipe', hp: 8};
   const ev = press(g, 'punch', 0.7);
   check(ev.some((v) => v.type === 'swing' && v.move === 'swing') && e.hp < C.KINDS.baker.hp && p.hold.hp === 7, 'a pipe is swung and wears'); }
+// street weapons: pipe, bottle, bin lid, sign (no knives, no guns): each wears in stages, breaks after its hits, hits as hard as its weight, and says so in an event
+{ check(C.wearStage('pipe', 8) === 0 && C.wearStage('pipe', 4) === 1 && C.wearStage('pipe', 2) === 2 && C.wearStage('bottle', 3) === 0 && C.wearStage('bottle', 2) === 1 && C.wearStage('bottle', 1) === 2, 'a weapon is fresh, then worn, then nearly broken (by what is left of it)');
+  check(['pipe', 'bottle', 'binlid', 'sign', 'baguette'].every((k) => C.OBJECT_KINDS[k].swing) && !Object.keys(C.OBJECT_KINDS).some((k) => /knife|gun|pistol|blade/.test(k)), 'the street weapons are swung things, and there are no knives or guns');
+  const dmg = {}, hits = {};
+  for (const kind of ['bottle', 'binlid', 'sign', 'pipe', 'baguette']) {
+    const {g, p, e} = setup('baker', 1.7); hold(e); e.hp = e.max = 1e6; p.hold = {kind, hp: C.OBJECT_KINDS[kind].hp}; let n = 0, last = null;
+    for (let k = 0; k < 14 && p.hold; k++) { const hp0 = e.hp; const ev = press(g, 'punch', 0.9); if (ev.some((v) => v.type === 'weaponhit')) { n++; last = ev.find((v) => v.type === 'weaponhit'); if (!dmg[kind]) dmg[kind] = hp0 - e.hp; } e.inv = 0; e.state = 'idle'; e.stun = 0; e.t = 9; p.inv = 0; p.state = 'idle'; p.move = null; p.x = e.x - 1.7; }
+    hits[kind] = n;
+  }
+  check(hits.bottle === 3 && hits.binlid === 7 && hits.sign === 6 && hits.pipe === 8, `each breaks after its own number of hits: bottle ${hits.bottle}, lid ${hits.binlid}, sign ${hits.sign}, pipe ${hits.pipe}`);
+  check(dmg.sign > dmg.pipe && dmg.pipe > dmg.binlid && dmg.binlid > dmg.baguette && dmg.baguette > dmg.bottle, `by weight: sign ${dmg.sign?.toFixed(1)} > pipe ${dmg.pipe?.toFixed(1)} > lid ${dmg.binlid?.toFixed(1)} > baguette ${dmg.baguette?.toFixed(1)} > bottle ${dmg.bottle?.toFixed(1)}`); }
 { const {g, p, e} = setup('baker', 9); hold(e);
   g.objects.push({id: 998, kind: 'crate', x: p.x + 1, z: p.z, hp: 2});
   press(g, 'kick', 0.6); check(g.objects.length === 1 && g.objects[0].hp === 1, 'a crate takes the first kick');

@@ -1,5 +1,5 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {KINDS, MOVES, moveOf, moveFor, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
+import {KINDS, MOVES, moveOf, moveFor, wearStage, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp, doorsOf, doorList, doorShut, DOOR_IN, DOOR_DARK} from './core.js';
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
@@ -286,7 +286,9 @@ function calmArms(p, f, dt) {
 
 
 // the street's loose things, modelled: how big each is (they come one unit tall, standing on their base)
-const PROP_SIZE = {crate: 0.78, barrel: 0.95, can: 0.9, planter: 0.72, pipe: 0.95, baguette: 0.8, food: 0.34};
+const PROP_SIZE = {crate: 0.78, barrel: 0.95, can: 0.9, planter: 0.72, pipe: 0.95, baguette: 0.8, food: 0.34, bottle: 0.5, binlid: 0.85, sign: 1.1};
+for (const k of ['pipe', 'bottle', 'binlid', 'sign']) for (const st of [1, 2]) PROP_SIZE[k + '_' + st] = k === 'pipe' ? 0.95 : PROP_SIZE[k];   // the worn and the nearly broken models of each weapon
+const wornKey = (kind, hp) => { if (!OBJECT_KINDS[kind]?.swing || hp === undefined || hp > 100) return kind; const st = wearStage(kind, hp); return st && PROP_SIZE[kind + '_' + st] ? kind + '_' + st : kind; };
 let props = null;
 async function loadProps() {
   const L = new T.GLTFLoader();
@@ -1166,7 +1168,7 @@ export class View {
       let m = this.objs.get(o.id);
       const limb = o.kind === 'arm' || o.kind === 'leg';
       if (!m) {
-        m = limb ? buildLimb(o.kind, o.of) : buildObject(o.kind);
+        m = limb ? buildLimb(o.kind, o.of) : buildObject(wornKey(o.kind, o.hp));
         if (limb && o.vx === undefined) {   // it flops down where it fell
           const d = o.dir || 1, x = o.x - d * 0.3, y = 1.05;
           m.userData.rag = new Ragdoll([[x, y, o.z, 0.11], [x, y - 0.32, o.z, 0.1], [x, y - 0.66, o.z, 0.13]], LIMB_STICKS, (i) => [d * (2.4 - i), 2.6, (i - 1) * 1.2]);
@@ -1190,8 +1192,9 @@ export class View {
       if (!p || f.away) continue;
       const id = 'hold' + f.id; seen.add(id);
       let m = this.objs.get(id);
-      if (m && m.userData.kind !== f.hold.kind) { this.scene.remove(m); m = null; }
-      if (!m) { m = buildObject(f.hold.kind); m.userData.kind = f.hold.kind; this.objs.set(id, m); this.scene.add(m); }
+      const wk = wornKey(f.hold.kind, f.hold.hp);
+      if (m && m.userData.kind !== wk) { this.scene.remove(m); m = null; }
+      if (!m) { m = buildObject(wk); m.userData.kind = wk; this.objs.set(id, m); this.scene.add(m); }
       p.root.updateMatrixWorld(true);
       const b = p.actor.bones, size = KINDS[f.kind].size;
       b.RightHand.getWorldPosition(m.position);
