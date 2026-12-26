@@ -7,6 +7,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {loadFx} from '../vfx/lib/fx.js';
 import {L, D, NET, BALL_R, whenAt} from './core.js';
+import {useGull} from '../kit/gull.js';
 
 let renderer, scene, camera, W = 1, H = 1, portrait = false, wide = false;
 let fx = null, fxFired = {}, heldAt = null;
@@ -461,7 +462,7 @@ function buildProps(frameSrc, standSrc, palmSrc, parasolSrc, coolerSrc, gullSrc,
   const cooler = meshOf(coolerSrc);
   place(cooler.geo, cooler.material, shore, -L - 1.4, 0, 3.6, 0.95, 1.2);
   const gull = meshOf(gullSrc);
-  for (let i = 0; i < 3; i++) { const o = place(gull.geo, gull.material, scene, 0, 8, -15, 1.3); o.castShadow = false; gulls.push(o); }
+  for (let i = 0; i < 3; i++) { const o = place(gull.geo, gull.material, scene, 0, 8, -15, 1.3); o.castShadow = false; gulls.push(useGull(T, o, { cx: 0, cy: 8.5 + i * 1.2, cz: -15 - i * 4, rx: 22 + i * 4, rz: 3 + i, speed: 0.12 + 0.03 * i, phase: i * 2.1, seed: 41 + i })); }
   // the night boardwalk: lamp posts whose own paint glows
   const lamp = meshOf(lampSrc), glow = lamp.material.clone();
   glow.emissive = new T.Color(0xffffff); glow.emissiveMap = glow.map; glow.emissiveIntensity = 1.1;
@@ -705,10 +706,7 @@ export function render(m, t, dt, cheer, shake, versus, plainBoard) {
   });
   dummy.rotation.set(0, 0, 0);
   clouds.forEach((c, i) => { c.position.x = ((t * (0.7 + i * 0.2) + i * 28) % 140) - 70; });
-  gulls.forEach((g, i) => {
-    g.position.set(((t * (2.5 + i) + i * 22) % 60) - 30, 8 + i * 1.2 + Math.sin(t * 1.7 + i) * 0.4, -15 - i * 4);
-    g.rotation.set(0, -Math.PI / 2, Math.sin(t * 2.2 + i * 2) * 0.18);   // they glide, banking a little
-  });
+  gulls.forEach((g) => { const dt = g.lastT === undefined ? 1 / 60 : Math.max(1 / 240, t - g.lastT); g.lastT = t; g.update(t, dt); });   // kit/gull.js: figure eight, beak on the velocity, banking, wings flap in the vertex shader
   drawBoard(plainBoard ? null : m);
 
   if (m && rigKey !== m) {
