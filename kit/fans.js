@@ -3,7 +3,8 @@
 // their heads, some sit until something happens, and a cheer runs through them person by person. All movement is in the vertex shader, nothing is uploaded per frame.
 //   const fans = makeFans(T, spots, {shadow, palette, haze});  parent.add(fans.mesh)      spots: [{x, y, z, ry, s, sit, kid}] feet at y, looking along +z at ry = 0, s = height
 //   every frame   fans.tick(t, dt, cheer 0..1, aim {x, z} or null)                         aim is in the space of the parent
-//   fans.move(i, dx, dy, dz) pushes one of them aside; fans.half(true) draws every second one
+//   a spot can also fix {mood, prop, en}: mood 9 = holds a sign up; prop 6 = a foam finger. fans.sad(0..1): they let their heads hang
+//   extra: {key, patch(shader)} for a game that wants its own light on them. fans.push(fx) pushes some of them aside; fans.half(true) draws every second one, fans.thin() keeps every second one
 export const PALETTE = { shirts: [0xe8503f, 0xf5bd3a, 0x3a9bdc, 0xf6ecd4, 0x2fa584, 0x33589c, 0xec82a4, 0xfaf6ea, 0xec8630], pants: [0x3f66a0, 0xc9a66e, 0x2f3d5e, 0xbf4a40, 0xe8e0cc, 0x4f7d66], hats: [0xd8483c, 0x2f6fae, 0xf2ead6, 0x3d8f7a, 0xe8a93a] };
 const SKIN = [0xf6cfae, 0xeab68d, 0xd29a6c, 0xa96f48, 0x7d4e33, 0xf2c39f], HAIR = [0x2a1d18, 0x4a2f20, 0x7a4b28, 0xc98f3e, 0xe3bd68, 0x8a4426, 0xb9b4ac, 0x34231b, 0x5a3a26];
 const HIP = 0.41, KNEE = 0.225, SHX = 0.165, SHY = 0.665, ELB = 0.525, NECK = 0.7;
@@ -46,12 +47,12 @@ function body(T) {
   block(0.28, 0.032, 0.255, 0, 0.922, 0, 4, 1, 2, 4); block(0.2, 0.014, 0.1, 0, 0.918, 0.165, 4, 1, 2, 4);
   // sunglasses
   for (const s of [-1, 1]) { block(0.086, 0.052, 0.014, s * 0.058, 0.852, 0.12, 5, 1, 3, 1, NC); block(0.01, 0.014, 0.12, s * 0.129, 0.86, 0.06, 5, 1, 3, 1, NC); } block(0.04, 0.014, 0.014, 0, 0.86, 0.12, 5, 1, 3, 1, NC);
-  // in the hand: 4 a phone, 5 a cup, 3 a small flag
-  const hx = SHX + 0.028; block(0.055, 0.1, 0.014, hx, 0.35, 0.04, 5, 5, 7, 4, NC); block(0.06, 0.05, 0.09, hx, 0.385, 0.06, 6, 5, 7, 5, { top: 1 }); block(0.014, 0.34, 0.014, hx, 0.36, 0.05, 8, 5, 7, 3, NC); block(0.012, 0.11, 0.17, hx, 0.24, 0.14, 4, 5, 7, 3, NC);
+  // in the hand: 4 a phone, 5 a cup, 3 a small flag, 6 a foam finger
+  const hx = SHX + 0.028; block(0.055, 0.1, 0.014, hx, 0.35, 0.04, 5, 5, 7, 4, NC); block(0.06, 0.05, 0.09, hx, 0.385, 0.06, 6, 5, 7, 5, { top: 1 }); block(0.014, 0.34, 0.014, hx, 0.36, 0.05, 8, 5, 7, 3, NC); block(0.012, 0.11, 0.17, hx, 0.24, 0.14, 4, 5, 7, 3, NC); block(0.17, 0.16, 0.07, hx, 0.33, 0, 4, 5, 7, 6); block(0.062, 0.17, 0.062, hx, 0.175, 0, 4, 5, 7, 6); block(0.05, 0.09, 0.06, hx + 0.09, 0.3, 0, 4, 5, 7, 6);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aP', new T.Float32BufferAttribute(A, 4)); return g;
 }
 
-const HEAD = `attribute vec4 aP, aI, aJ, aC1, aC2; uniform float uT, uF, uS; uniform vec3 uAim; varying vec3 vCol; varying vec3 vPat;
+const HEAD = `attribute vec4 aP, aI, aJ, aC1, aC2; uniform float uT, uF, uS, uSad; uniform vec3 uAim; varying vec3 vCol; varying vec3 vPat;
 vec3 unp(float f) { vec3 c = vec3(floor(f / 65536.0), floor(mod(f, 65536.0) / 256.0), mod(f, 256.0)) / 255.0; return pow(c, vec3(2.2)); }
 vec3 rx(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); }
 vec3 ry(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s); }
@@ -60,10 +61,10 @@ float once(float t, float ph, float len) { return smoothstep(len, len + 0.12, si
 // one person; w = 1 for a point, 0 for a normal
 vec3 pose(vec3 p, float w) {
   float limb = aP.y, ph = aJ.x * 6.2832, own = 0.75 + 0.5 * fract(aJ.x * 7.31), t = uT * own, m = aJ.y, en = aJ.z, kind = fract(aJ.x * 13.7);
-  float c = smoothstep(0.02 + 0.3 * (1.0 - en), 0.75, mix(uF, uS, fract(aJ.x * 3.17))) * (0.55 + 0.45 * en), sit = aJ.w * (1.0 - smoothstep(0.15, 0.55, c));
+  float c = smoothstep(0.02 + 0.3 * (1.0 - en), 0.75, mix(uF, uS, fract(aJ.x * 3.17))) * (0.55 + 0.45 * en), low = uSad * smoothstep(0.0, 0.5, uSad * 1.5 - fract(aJ.x * 4.3)), sit = aJ.w * (1.0 - smoothstep(0.15, 0.55, c));
   if (limb == 1.0) { p = (p - w * vec3(0.0, ${NECK}, 0.0)) * mix(1.0, aC2.w, w); vec2 f = normalize(instanceMatrix[2].xz), d = uAim.xy - instanceMatrix[3].xz; float turn = uAim.z * clamp(atan(d.x * f.y - d.y * f.x, dot(d, f)), -1.1, 1.1) * 0.8;
     float chat = m == 7.0 ? (fract(aJ.x * 5.3) < 0.5 ? 0.9 : -0.9) * once(uT * 0.31, ph, -0.2) * (1.0 - c) : 0.0; turn = mix(turn, 0.0, abs(chat) * 0.9) + chat + 0.4 * sin(t * 0.8 + ph) * sin(t * 0.47 + ph * 2.0);
-    p = rx(p, 0.07 * sin(t * 0.9 + ph) + 0.05 - 0.22 * c + (m == 7.0 ? 0.09 * sin(t * 3.1) * abs(chat) : 0.0)); p = ry(rz(p, 0.06 * sin(t * 0.6 + ph * 3.0)), turn) + w * vec3(0.0, ${NECK}, 0.0); }
+    p = rx(p, 0.07 * sin(t * 0.9 + ph) + 0.05 - 0.22 * c + (m == 7.0 ? 0.09 * sin(t * 3.1) * abs(chat) : 0.0) + 0.5 * low); p = ry(rz(p, 0.06 * sin(t * 0.6 + ph * 3.0)), turn) + w * vec3(0.0, ${NECK}, 0.0); }
   else if (limb >= 2.0 && limb <= 5.0) {
     float sd = limb < 3.5 ? -1.0 : 1.0; bool R = sd > 0.0; vec4 a = vec4(0.06 * sin(t * 0.9 + ph + sd), 0.09, -0.15, 0.0), b;   // shoulder forward, shoulder out, elbow forward, elbow in
     if (sit > 0.5) a = vec4(-0.55, 0.06, -0.7, 0.25);
@@ -75,11 +76,12 @@ vec3 pose(vec3 p, float w) {
     if (m == 6.0 && R) a = vec4(-1.75 + 0.05 * sin(t * 0.7), 0.35, -1.75, 0.75);
     if (m == 7.0) { float k = once(uT * 0.31, ph, -0.2); a = mix(a, vec4(-0.45 + 0.2 * sin(t * 3.3 + sd), 0.22, -1.05 + 0.3 * sin(t * 4.1 + sd * 2.0), 0.0), k); }
     float beat = sin(t * 7.0 + ph); if (kind < 0.42) b = vec4(-0.15, 2.55 + 0.22 * beat, -0.1, 0.25 * beat); else if (kind < 0.68) b = R ? vec4(-2.6 + 0.35 * beat, 0.25, -0.35 - 0.5 * max(beat, 0.0), 0.0) : vec4(0.1, 0.3, -1.2, 0.3); else b = vec4(-1.7, -0.1 + 0.17 * sin(t * 15.0 + ph), -0.75, 0.2);
-    a = mix(a, b, smoothstep(0.1, 0.8, c)); vec3 sh = vec3(sd * ${(SHX + 0.028).toFixed(3)}, ${SHY}, 0.0), el = vec3(sh.x, ${ELB}, 0.0);
+    if (m == 9.0) a = b = vec4(-0.12, 2.72, 0.0, 0.0);
+    a = mix(a, b, smoothstep(0.1, 0.8, c)); if (m != 9.0) a = mix(a, kind < 0.4 ? vec4(-2.35, 0.42, -1.5, 0.95) : vec4(0.1, 0.03, -0.2, 0.0), low); vec3 sh = vec3(sd * ${(SHX + 0.028).toFixed(3)}, ${SHY}, 0.0), el = vec3(sh.x, ${ELB}, 0.0);
     if (limb == 3.0 || limb == 5.0) { p = rz(rx(p - w * el, a.z), -sd * a.w) + w * el; } p = rx(rz(p - w * sh, sd * a.y), a.x) + w * sh; }
   else if (limb >= 6.0) { float sd = limb < 7.5 ? -1.0 : 1.0, kick; vec3 hp = vec3(sd * 0.072, ${HIP}, 0.0), kn = vec3(hp.x, ${KNEE}, 0.0); kick = 0.16 * sin(t * 1.7 + ph + sd) * sit * (kind < 0.5 ? 1.0 : 0.15);
     if (limb == 7.0 || limb == 9.0) p = rx(p - w * kn, 1.42 * sit + kick) + w * kn; p = rx(p - w * hp, -1.48 * sit) + w * hp; }
-  if (limb < 5.5) { float lean = (1.0 - c) * 0.075 * sin(t * 1.1 + ph) + c * 0.06 * sin(t * 3.5 + ph); vec3 o = vec3(0.0, ${HIP}, 0.0); p = rx(rz(p - w * o, lean), sit * 0.1 + 0.02 * sin(t * 1.3 + ph)) + w * o; }
+  if (limb < 5.5) { float lean = (1.0 - c) * 0.075 * sin(t * 1.1 + ph) + c * 0.06 * sin(t * 3.5 + ph); if (m == 9.0) lean = 0.0; vec3 o = vec3(0.0, ${HIP}, 0.0); p = rx(rz(p - w * o, lean), sit * 0.1 + 0.3 * low + 0.02 * sin(t * 1.3 + ph)) + w * o; }
   if (w > 0.5) { p.x *= mix(1.0, aC2.z, step(p.y, 0.72)); p.z *= mix(1.0, aC2.z, step(p.y, 0.72)); p.y -= sit * ${(HIP - 0.07).toFixed(3)}; p.y += (en > 0.45 ? 0.17 * en : 0.02) * c * abs(sin(t * 5.2 + ph)); }
   return p;
 }
@@ -98,25 +100,25 @@ export function settle(T, stands, spots) {
 }
 
 const S = 12.9898; const hash = (n) => { const v = Math.sin(n * S) * 43758.5453; return v - Math.floor(v); };
-export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2 } = {}) {
+export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = null, lift = 0.1, seed = 3, kids = 0.2, extra = null } = {}) {
   let k = seed; const rnd = () => hash(k++), n = spots.length, g = body(T), PAL = { ...PALETTE, ...palette }, arr = (z) => new Float32Array(n * z), I = arr(4), J = arr(4), C1 = arr(4), C2 = arr(4);
   // a pick that never gives two people next to each other the same thing
   const last = {}, pick = (key, list) => { let i = Math.floor(rnd() * list.length); const l = last[key] || (last[key] = []); for (let q = 0; q < 6 && l.includes(i); q++) i = Math.floor(rnd() * list.length); l.push(i); if (l.length > Math.min(3, list.length - 2)) l.shift(); return list[i]; };
   const o = new T.Object3D(), list = spots.map((q) => ({ ...q }));
-  const geo = g, u = { uT: { value: 0 }, uF: { value: 0 }, uS: { value: 0 }, uAim: { value: new T.Vector3(0, 0, 0) }, uHz: { value: new T.Vector4(0, 0, 0, 0) }, uLift: { value: lift } };
+  const geo = g, u = { uT: { value: 0 }, uF: { value: 0 }, uS: { value: 0 }, uSad: { value: 0 }, uAim: { value: new T.Vector3(0, 0, 0) }, uHz: { value: new T.Vector4(0, 0, 0, 0) }, uLift: { value: lift } };
   if (haze) { const c = new T.Color(haze[0]); u.uHz.value.set(c.r, c.g, c.b, haze[1]); }
   const mat = new T.MeshLambertMaterial({ color: 0xffffff }), patch = (sh, colour) => { Object.assign(sh.uniforms, u); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', BEGIN + (colour ? COLOUR : '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = pose(objectNormal, 0.0);');
     if (colour) sh.fragmentShader = 'uniform vec4 uHz; uniform float uLift; varying vec3 vCol; varying vec3 vPat;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   vec3 fan = vCol; if (vPat.z > 2.5) fan = mix(fan, vec3(0.78, 0.74, 0.66), step(0.60, vPat.y)); else if (vPat.z > 1.5) fan = mix(fan, vec3(0.82, 0.79, 0.72), step(0.5, fract(vPat.y * 11.0)) * 0.85); else if (vPat.z > 0.5) fan = mix(fan, fan * 0.45 + 0.02, step(abs(vPat.y - 0.56), 0.035));
-  diffuseColor.rgb *= mix(fan, uHz.rgb, uHz.a);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * uLift;'); };
-  mat.onBeforeCompile = (sh) => patch(sh, true); mat.customProgramCacheKey = () => 'kit-fans-1';
+  diffuseColor.rgb *= mix(fan, uHz.rgb, uHz.a);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * uLift;'); if (colour) extra?.patch(sh); };
+  mat.onBeforeCompile = (sh) => patch(sh, true); mat.customProgramCacheKey = () => 'kit-fans-2' + (extra?.key || '');
   const mesh = new T.InstancedMesh(geo, mat, n); mesh.frustumCulled = false; mesh.receiveShadow = true;
-  if (shadow) { mesh.castShadow = true; const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); d.onBeforeCompile = (sh) => patch(sh, false); d.customProgramCacheKey = () => 'kit-fans-d1'; mesh.customDepthMaterial = d; }
+  if (shadow) { mesh.castShadow = true; const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); d.onBeforeCompile = (sh) => patch(sh, false); d.customProgramCacheKey = () => 'kit-fans-d2'; mesh.customDepthMaterial = d; }
   const put = (i, dx = 0, dy = 0, dz = 0) => { const q = list[i]; o.position.set(q.x + dx, q.y + dy, q.z + dz); o.rotation.set(0, q.ry || 0, 0); o.scale.setScalar(q.h); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); };
-  list.forEach((q, i) => { const kid = q.kid ?? rnd() < kids, she = rnd() < 0.5, dress = she && rnd() < 0.5, hair = pick('hair', she ? [1, 2, 3, 4, 6, 1, 3] : [0, 0, 0, 6, 5, 0, 0]), hat = pick('hat', [0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 0]), mood = q.sit ? pick('mood', [0, 2, 5, 7, 6, 0, 4, 3]) : pick('mood', kid ? [0, 3, 2, 3, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7, 0]);
+  list.forEach((q, i) => { const kid = q.kid ?? rnd() < kids, she = rnd() < 0.5, dress = she && rnd() < 0.5, hair = pick('hair', she ? [1, 2, 3, 4, 6, 1, 3] : [0, 0, 0, 6, 5, 0, 0]), hat = pick('hat', [0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 0]), mood0 = q.sit ? pick('mood', [0, 2, 5, 7, 6, 0, 4, 3]) : pick('mood', kid ? [0, 3, 2, 3, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7, 0]), mood = q.mood ?? mood0;
     q.h = q.s * (kid ? 0.66 + 0.1 * rnd() : 0.92 + 0.16 * rnd()); q.kid = kid;
-    I.set([hair, hat, (rnd() < 0.17 && !kid ? 1 : 0) + (dress ? 2 : 0) + (!dress && rnd() < 0.35 ? 4 : 0), mood === 4 || mood === 5 ? mood : rnd() < 0.08 ? 3 : 0], i * 4);
-    J.set([rnd() * 0.998 + 0.001, mood, kid ? 0.7 + 0.3 * rnd() : rnd(), q.sit ? 1 : 0], i * 4);
+    I.set([hair, hat, (rnd() < 0.17 && !kid ? 1 : 0) + (dress ? 2 : 0) + (!dress && rnd() < 0.35 ? 4 : 0), q.prop ?? (mood === 4 || mood === 5 ? mood : rnd() < 0.08 ? 3 : 0)], i * 4);
+    J.set([rnd() * 0.998 + 0.001, mood, q.en ?? (kid ? 0.7 + 0.3 * rnd() : rnd()), q.sit ? 1 : 0], i * 4); q.ph = J[i * 4];
     C1.set([pick('skin', SKIN), pick('shirt', PAL.shirts), pick('pants', PAL.pants), pick('hairc', HAIR)], i * 4);
     C2.set([pick('hatc', PAL.hats), pick('pat', dress ? [0, 0, 1, 0] : [0, 0, 1, 2, 3, 0]), kid ? 0.95 : 0.9 + 0.32 * rnd() * rnd(), kid ? 1.28 : 1], i * 4); put(i); });
   for (const [nm, a] of [['aI', I], ['aJ', J], ['aC1', C1], ['aC2', C2]]) geo.setAttribute(nm, new T.InstancedBufferAttribute(a, 4));
@@ -125,6 +127,8 @@ export function makeFans(T, spots, { shadow = false, palette = PALETTE, haze = n
     tick(t, dt = 1 / 60, cheer = 0, aim = null) { const d = Math.min(0.1, dt); u.uT.value = t % 3600; const e = Math.max(0, Math.min(1, cheer)); u.uF.value += (e - u.uF.value) * (1 - Math.exp(-d * (e > u.uF.value ? 9 : 2.2))); u.uS.value += (e - u.uS.value) * (1 - Math.exp(-d * (e > u.uS.value ? 2.6 : 1.1)));
       if (aim) { const a = u.uAim.value, q = 1 - Math.exp(-d * 5); if (!aimed) { a.x = aim.x; a.y = aim.z; } aimed = 1; a.x += (aim.x - a.x) * q; a.y += (aim.z - a.y) * q; a.z = 1; } else u.uAim.value.z *= 1 - Math.min(1, d * 2); },
     // fx(spot) -> {dx, dy, dz} or null; only those who really move are written
-    push(fx) { let dirty = false; for (let i = 0; i < n; i++) { const r = fx(list[i]); if (r) { put(i, r.dx, r.dy, r.dz); moved.add(i); dirty = true; } else if (moved.has(i)) { put(i); moved.delete(i); dirty = true; } } if (dirty) mesh.instanceMatrix.needsUpdate = true; },
-    half(on) { mesh.count = on ? Math.ceil(n / 2) : n; } };
+    push(fx) { let dirty = false; for (let i = 0; i < list.length; i++) { const r = fx(list[i]); if (r) { put(i, r.dx, r.dy, r.dz); moved.add(i); dirty = true; } else if (moved.has(i)) { put(i); moved.delete(i); dirty = true; } } if (dirty) mesh.instanceMatrix.needsUpdate = true; },
+    sad(v) { u.uSad.value = v; },
+    thin() { let w = 0; for (let i = 0; i < list.length; i += 2, w++) { list[w] = list[i]; for (const a of [I, J, C1, C2]) a.copyWithin(w * 4, i * 4, i * 4 + 4); mesh.instanceMatrix.array.copyWithin(w * 16, i * 16, i * 16 + 16); } list.length = w; mesh.count = w; mesh.instanceMatrix.needsUpdate = true; for (const nm of ['aI', 'aJ', 'aC1', 'aC2']) geo.attributes[nm].needsUpdate = true; return w; },
+    half(on) { mesh.count = on ? Math.ceil(list.length / 2) : list.length; } };
 }
