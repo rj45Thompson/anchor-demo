@@ -515,6 +515,8 @@ class Renderer {
     const boss = Renderer.bossBarUp(view.match);
     const prog = view.hud && view.hud.islandRounds > 1 && H >= 480 ? L.progH : 0;   /* the progress sign is HUD too: no gap square may hide under it */
     const f = { x0: 0, y0: L.barH + (boss ? L.bossH : 0) + 4, x1: W, y1: n > 0 ? L.cardsTop - 4 : H };
+    /* sideways in REPAIR the hint strip's text and the finger above a gap hide it: the walls lie 12 px below the strip's lower edge */
+    const hb = this.hud && this.hud.hintBottom || 0; if (W > H && hb > 0 && view.match && view.match.phase === Phase.Repair) f.y0 = Math.max(f.y0, hb + 12);
     const cr = this.canvas.getBoundingClientRect();
     for (const c of cover || []) {
       const x0 = c.left - cr.left, x1 = c.right - cr.left, y0 = c.top - cr.top, y1 = c.bottom - cr.top;
