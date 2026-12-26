@@ -4,7 +4,7 @@ import {IMPROVE, SHOP} from './game.js';
 export const LOOK_SECONDS = 1.2;
 const tKey = (t) => (t.lvl || 0) * 2 + (t.up ? 1 : 0);
 // how the robot is turned for each upgrade so the new part shows (the camera sits at the game's side; -PI/2 faces it), and which part pulses
-const ROBOT_YAW = {drill: -Math.PI / 2 + 0.9, cargo: Math.PI / 2 - 0.55, tracks: 0.2}, PART = {drill: 'tip', cargo: 'box', tracks: 'legs'};
+const ROBOT_YAW = {drill: 0.3, cargo: Math.PI / 2 - 0.55, tracks: 0.2}, PART = {drill: 'tip', cargo: 'box', tracks: 'legs'}, ZOOM = {drill: 1, cargo: 1, tracks: 0.55};   // closer for the small parts: the tracks on the legs only
 const VALUE = {drone: 900, elite: 400, tracks: 160, cargo: 120, drill: 80, up: 70, turret: 60};   // the shop price: the most valuable purchase is shown first
 export const MAX_QUEUE = 3, DUR_ONE = 1.2, DUR_MANY = 0.8, WAIT_EDIT = 5;
 export function createLook() {
@@ -18,7 +18,7 @@ export function createLook() {
     if (up) out.push({kind: 'up', fn: () => up, h: 1.2, wid: 2.8, bias: 0.5, name: 'UPGRADED TURRET', line: 'Hits ' + SHOP.upDps + 'x harder, and hurts armour', mask: 1 | 2 | 4});
     if (fr) out.push({kind: 'turret', fn: () => fr, h: 1.2, wid: 2.8, bias: 0.5, name: 'NEW TURRET', line: 'Shoots pirates that come close', mask: 1 | 2 | 4});
     if (s.d2 && !p.d2) out.push({kind: 'drone', fn: () => w.drone2, h: 3.2, wid: 4.4, auto: true, name: 'SECOND DRONE', line: IMPROVE.second.line, mask: 1 | 8 | 16, face: 'd2'});
-    for (const k of ['drill', 'cargo', 'tracks']) if (s[k] && !p[k]) out.push({kind: k, fn: () => w.drone, h: 3.2, wid: 4.4, auto: true, yaw: ROBOT_YAW[k], part: PART[k], name: IMPROVE[k].name.toUpperCase(), line: IMPROVE[k].line, mask: 2 | 8 | 16, face: null});
+    for (const k of ['drill', 'cargo', 'tracks']) if (s[k] && !p[k]) out.push({kind: k, fn: () => w.drone, h: 3.2, wid: 4.4, auto: true, yaw: ROBOT_YAW[k], part: PART[k], zoom: ZOOM[k], aim: k === 'tracks', mid: k === 'drill', name: IMPROVE[k].name.toUpperCase(), line: IMPROVE[k].line, mask: 2 | 8 | 16, face: null});
     return out;
   };
   return {

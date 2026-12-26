@@ -63,10 +63,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#04050c;color:#e8edff;
 #now b.SHOOT{color:#ff6b6b}#now b.FLEE,#now b.REPAIR{color:#7df3ff}#now b.BUILD,#now b.UPGRADE,#now b.SELL{color:#57f287}
 #why{font-size:15px;color:#cfd9ff}#log{font-size:13px;color:#8fa0d6;max-height:2.4em;overflow:hidden}
 #banner{position:absolute;left:0;right:var(--bw);top:9%;text-align:center;pointer-events:none;opacity:0;font-size:clamp(38px,13cqmin,92px);font-weight:700;letter-spacing:.08em;color:#fff;text-shadow:0 4px 0 #000,0 0 26px #ff5a63}
-#banner small{display:block;font-size:.34em;letter-spacing:.2em;color:#ffd166;text-shadow:0 2px 0 #000}
+#banner small{display:block;font-size:max(.34em,14px);letter-spacing:.2em;color:#ffd166;text-shadow:0 2px 0 #000}
 #banner.show{animation:sweep 2.1s cubic-bezier(.2,.8,.2,1)}
 @keyframes sweep{0%{opacity:0;transform:translateX(-14%)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:translateX(9%)}}
 #banner.good{text-shadow:0 4px 0 #000,0 0 26px #39e75f}
+#app.away #teach,#app.away #banner{visibility:hidden}
 #brain{transition:transform .22s ease}#app.away #brain{transform:translateX(110%);pointer-events:none}@media(orientation:portrait){#app.away #brain{transform:translateY(110%)}}
 #lookLbl{position:absolute;left:50%;top:69%;transform:translateX(-50%);width:min(340px,86%);border:10px solid transparent;border-image:url(ui/panel.svg) 16 fill;text-align:center;pointer-events:none;z-index:6;animation:rise .25s}
 #lookLbl b{display:block;font-size:21px;color:#ffd166;letter-spacing:.04em}#lookLbl span{display:block;font-size:15px;line-height:1.2;color:#eaf0ff;margin-top:2px}
@@ -534,7 +535,7 @@ function lookCheck(dt) {
   if (!view) return;
   LK.check(w, running); const d = LK.take(!$('#sheet').hidden || fingerDown, dt); if (!d) return;
   view.setLook(d.fn, d.h, d.mask, d.wid, d.face, d.bias, d);
-  const L = $('#lookLbl'); L.querySelector('b').textContent = d.name; L.querySelector('span').textContent = d.line; L.hidden = false;
+  const L = $('#lookLbl'); L.querySelector('b').textContent = d.name; L.querySelector('span').textContent = d.line; L.hidden = false; { const st = $('#stage').getBoundingClientRect(), hu = $('#hud').getBoundingClientRect(), lb = L.getBoundingClientRect(); d.cy = Math.max(0.2, Math.min(0.5, ((hu.bottom + lb.top) / 2 - st.top) / st.height)); }   /* the middle of the free part between the HUD and the caption */
   awayScroll = $('#rules').scrollTop; $('#app').classList.add('away');   // the rules panel slides out of the way, exactly as it is, and comes back after
 }
 $('#app').addEventListener('pointerdown', () => { if (LK.holding()) endLook(); }, true);
