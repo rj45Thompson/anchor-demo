@@ -327,7 +327,11 @@ function cellCenter(cx, cy) {
   return b.kind === 'maze' ? [(cx + 1) * b.cell, (cy + 1) * b.cell] : [(cx + 0.5) * b.tile, (cy + 0.5) * b.tile];
 }
 function choices() {
-  return S.buildable(g).filter((d) => !RELEASE.towers || RELEASE.towers.includes(d.fam)).filter((d) => d.id === 'PRISM' ? ELS.every((e) => g.elem[e] >= 1) : S.meets(g, d));
+  const list = S.buildable(g).filter((d) => !RELEASE.towers || RELEASE.towers.includes(d.fam)).filter((d) => d.id === 'PRISM' ? ELS.every((e) => g.elem[e] >= 1) : S.meets(g, d));
+  if (!(g.opts.guide && adv)) return list;
+  // the guided game: the two plain towers, then the RIGHT element for the next wave (x3), then the wrong ones (x1/2), then the weak one (x1/3), then the rest: the card that matters is never off the edge
+  const rank = (d) => { if (d.el === 'composite') return d.id === 'PRISM' ? 9 : 0; const s = fxState(multiplier(d.el, adv.armor, true)); return s === 'good' ? 1 : s === 'half' ? 2 : s === 'weak' ? 3 : 4; };
+  return list.map((d, i) => [d, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
 }
 function setPreview(type) {
   if (!sel || sel.kind !== 'cell') return;                       // a late tap on a card of a sheet that has just closed
