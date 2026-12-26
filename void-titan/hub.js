@@ -5,7 +5,7 @@
 //
 // This file owns: the title press (UC-HUB 1), entering and leaving the hub, the reach and the prompt (3), the labels (2), the station
 // sheets and the pause sheet (5), the gamepad (3b), the online state (1a) and the Pit's hook for the bets branch.
-import {STATIONS, byId, SPAWN, stationAt, buildStations, hubLayout} from './hubstations.js';
+import {STATIONS, byId, SPAWN, stationAt, walksIn, buildStations, hubLayout} from './hubstations.js';
 import {netMode} from './records.js';
 import {createHub3d} from './hub3d.js';
 import {DETAIL} from './detail.js';
@@ -35,6 +35,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   const $ = (s) => document.querySelector(s), coarse = () => !document.body.classList.contains('desk');
   const mode = netMode(location.search, !!navigator.webdriver);
   const hooked = {};   // station id -> the function another branch registered for it (the Pit: bets; the Versus Arena: versus)
+  let armed = false, prevPos = null, dwell = 0;
   let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', labels = [];
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
@@ -101,6 +102,11 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; try { if (sessionStorage.getItem('brp-go-armory')) { sessionStorage.removeItem('brp-go-armory'); setTimeout(() => goStation('armory'), 500); } } catch (_) {} }   // TO THE ARMORY on a loss card: walk in as soon as the hero stands
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const s = stationAt(a.x, a.z);
+      dwell = s && a.m && Math.abs(a.x - s.door.x) <= s.inner.hx && a.z <= s.door.z + s.inner.zf ? dwell + dt : 0;
+      if (!s) armed = true;   // out of every doorway again: walking in opens the next one
+      else if (walksIn(s, prevPos, a, a.m, armed, dwell) && !anim && !auto) { armed = false; dwell = 0; prevPos = {x: a.x, z: a.z}; open(s.id); }
+      else if (anim) armed = false;
+      prevPos = {x: a.x, z: a.z};
       if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training' || s.id === 'workshop')) { h3d.greet(s.id); sfx.play('npc_greet'); } /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
       // UC-HUB 3a: a clicked station is entered on arrival; a key, stick or new click on the floor takes the walk back
       if (auto) { if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }
@@ -117,6 +123,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   }
   function guide(key, st, a, text) {
     const el = arrow(key, text); if (!st || !a) { el.hidden = true; return; }
+    el.onclick = () => goStation(st.id);   // tapping the arrow walks the hero there and goes in
     const cam = view.showcase.camera, O = lobby.ORG; gp.set(st.land.x + O[0], 2.2, st.land.z + O[2]).project(cam);
     if (gp.z < 1 && Math.abs(gp.x) < 1.02 && Math.abs(gp.y) < 1.02) { el.hidden = true; return; }
     const left = st.land.x < a.x; el.hidden = false; el.dataset.side = left ? 'l' : 'r';
@@ -262,6 +269,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     // at: 'gate' (after a fight), 'start', 'last' (the spot left), or a station id (outside its door, facing the plaza)
     const st = byId[at] && at !== 'gate' ? byId[at] : null;
     const pos = st ? {x: st.door.x, z: st.door.z, f: st.yaw} : at === 'gate' ? SPAWN.gate : at === 'start' ? SPAWN.start : (last || SPAWN.start);
+    armed = false; prevPos = null;   // standing in a doorway on arrival (after a fight) does not open it: walk out and in
     build(); timing.enter = performance.now(); timing.hero = 0; timing.ms = null; near = null;
     lobby.enterLocal(c, pos); show('#lobby'); prompt();
     if (msg) lobby.note(msg);

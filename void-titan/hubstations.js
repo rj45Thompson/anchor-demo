@@ -31,6 +31,8 @@ export const STATIONS = [
 STATIONS.forEach((s, i) => {
   const x = (i - STATIONS.findIndex(o => o.id === 'gate')) * GAP;
   s.reach = 2.2; s.land = {x, z: LAND_Z}; s.door = {x, z: DOOR_Z}; s.yaw = 0;
+  s.rect = {hx: s.id === 'gate' ? 3.6 : 2.7, zf: 3.4};   // the way in: half width left and right of the door, and how far in front of it (RJ 12-26: nobody has to hit a point; the gate is wide)
+  s.inner = {hx: s.id === 'gate' ? 1.9 : 1.2, zf: 1.4};   // walking into this part of it opens it by itself
   s.labelY = {armory: 2.9, pit: 4.0, training: 4.0, workshop: 3.8, gate: 5.3, theatre: 5.4}[s.id] || 4.4;   // a building's name sits over its roof
 });
 export const BET_BOOTH = {label: 'THE BET BOOTH', verb: 'ENTER THE BET BOOTH', open: 'direct'};
@@ -42,8 +44,20 @@ export const SPAWN = {start: {x: 0, z: 4, f: Math.PI}, gate: {x: 0, z: -3.4, f: 
 // UC-HUB 3: the station whose reach circle the player stands in (the nearest door), or null
 export function stationAt(x, z) {
   let best = null, bd = Infinity;
-  for (const s of STATIONS) { const d = Math.hypot(x - s.door.x, z - s.door.z); if (d <= s.reach && d < bd) { bd = d; best = s; } }
+  for (const s of STATIONS) {
+    const dx = Math.abs(x - s.door.x), d = Math.hypot(x - s.door.x, z - s.door.z);
+    const inRect = dx <= s.rect.hx && z <= s.door.z + s.rect.zf && z >= s.door.z - 1.2;   // in front of the whole opening
+    if ((d <= s.reach || inRect) && dx < bd) { bd = dx; best = s; }
+  }
   return best;
+}
+// walking INTO the opening of the station in reach opens it: moving, towards the door (the row is not opened by sliding along it), and armed (not right after leaving a sheet)
+export function walksIn(s, prev, cur, moving, armed, dwell = 0) {
+  if (!s || !armed || !moving || !prev) return false;
+  const dx = Math.abs(cur.x - s.door.x), up = prev.z - cur.z, side = Math.abs(cur.x - prev.x);
+  const inner = dx <= s.inner.hx && cur.z <= s.door.z + s.inner.zf;
+  // mostly forward into the opening: at once; arriving along the row and staying in the opening while pushing the stick: once he has stayed longer than a walk across it takes (a walk past a door opens nothing)
+  return inner && ((up > 1e-4 && up >= 1.2 * side) || dwell >= 2 * s.inner.hx / 6.5 + 0.25);   // 6.5 = the walking speed: longer than it takes to walk straight across the opening
 }
 // lobby.js hub layout: the fastest-kills pillar stands at the Notice Pillar, the mod-of-the-day sign at the Workshop
 export function hubLayout() {

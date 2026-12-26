@@ -31,3 +31,24 @@ ok(netMode('?offline', false) === 'off', '?offline keeps a real player offline')
 if (!fails) console.log('PASS hub: ' + STATIONS.length + ' stations, doors, reach, spawns, the offline rule');
 // the town is Boss Ripper's own place: the arcade's cabinets and halls are not in it
 for (const f of ['main.js', 'hub.js', 'lobby.js', 'hub3d.js', 'index.html']) ok(!/from '\.\.\/arcade\/|cabinet\.js|arcadehall|hubcabs|hubarcade/.test(readFileSync(new URL('./' + f, import.meta.url), 'utf8')), f + ': no arcade cabinets in the town');
+// RJ 12-26 (live phone): "I can't get in the gate". Walking into a doorway opens it by itself; the way in is wide; the row is not opened by sliding along it.
+{
+  const {STATIONS, byId, stationAt, walksIn, SPAWN} = await import('./hubstations.js');
+  let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } };
+  const g = byId.gate;
+  ok(stationAt(g.door.x + 2.8, g.door.z + 3) === g, 'the whole gate opening (half way to the next door) is in reach from the side and 3 units in front');
+  ok(stationAt(0, 2) === null, 'the middle of the plaza is not a doorway');
+  ok(STATIONS.every(s => stationAt(s.door.x, s.door.z) === s), 'every door stands in its own reach');
+  ok(g.rect.hx >= 3 * 1.0, 'the gate way in is at least 3 hero widths wide');
+  ok(walksIn(g, {x: 0, z: -3}, {x: 0, z: -3.3}, true, true), 'walking up into the gate opens it');
+  ok(!walksIn(g, {x: 0, z: -3.3}, {x: 0, z: -3.3}, false, true), 'standing in the gate does not');
+  ok(!walksIn(g, {x: 0, z: -3.3}, {x: 0.3, z: -3.3}, true, true, 0.1), 'sliding along the row does not');
+  ok(walksIn(g, {x: 1.2, z: -4.4}, {x: 1.0, z: -4.4}, true, true, 0.9), 'arriving along the row and staying in the opening: after he has stayed longer than a walk across it takes');
+  ok(!walksIn(byId.workshop, {x: byId.workshop.door.x + .6, z: -4}, {x: byId.workshop.door.x + .2, z: -4}, true, true, 0.45), 'walking past a shop door along the row (0.45 s in its opening) does not open it');
+  ok(!walksIn(byId.armory, {x: byId.armory.door.x + 0.9, z: -3.5}, {x: byId.armory.door.x + 0.75, z: -3.55}, true, true), 'a diagonal walk past a door to the gate does not open that door');
+  ok(!walksIn(g, {x: 0, z: -3}, {x: 0, z: -3.3}, true, false), 'not armed (just left the sheet / spawned in the doorway): no');
+  ok(!walksIn(byId.armory, {x: byId.armory.door.x, z: 0}, {x: byId.armory.door.x, z: -0.3}, true, true), 'far from the door: no');
+  ok(SPAWN.gate.z <= g.door.z + g.rect.zf, 'after a fight the hero stands in the gate way and must walk out and in again (disarmed on enter)');
+  if (bad) { console.log('hub: gate way-in FAILED'); process.exit(1); }
+  console.log('PASS hub: gate way-in: wide, walking in opens, sliding does not');
+}
