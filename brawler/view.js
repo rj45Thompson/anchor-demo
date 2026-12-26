@@ -286,7 +286,7 @@ function calmArms(p, f, dt) {
 
 
 // the street's loose things, modelled: how big each is (they come one unit tall, standing on their base)
-const PROP_SIZE = {crate: 0.78, barrel: 0.95, can: 0.9, planter: 0.72, pipe: 0.95, baguette: 0.8, food: 0.34, bottle: 0.5, binlid: 0.85, sign: 1.1};
+const PROP_SIZE = {crate: 0.78, barrel: 0.95, can: 0.9, planter: 0.72, pipe: 0.95, baguette: 0.8, food: 0.34, bottle: 0.78, binlid: 0.85, sign: 1.1};
 for (const k of ['pipe', 'bottle', 'binlid', 'sign']) for (const st of [1, 2]) PROP_SIZE[k + '_' + st] = k === 'pipe' ? 0.95 : PROP_SIZE[k];   // the worn and the nearly broken models of each weapon
 const wornKey = (kind, hp) => { if (!OBJECT_KINDS[kind]?.swing || hp === undefined || hp > 100) return kind; const st = wearStage(kind, hp); return st && PROP_SIZE[kind + '_' + st] ? kind + '_' + st : kind; };
 let props = null;
