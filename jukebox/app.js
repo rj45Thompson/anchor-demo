@@ -1349,7 +1349,7 @@ function renderMenu() {
       b.type = "button";
       b.textContent = m.title;
       b.style.setProperty("--c", m.color);
-      b.addEventListener("click", () => { selectMenu(i); if (TOUCH) pressMode(i); });   // on a phone one tap goes into the mode
+      b.addEventListener("click", () => { selectMenu(i); if (TOUCH && TAP_STARTS.has(m.id)) pressMode(i); });   // on a phone one tap on JOIN THE BAND, WATCH A DEMO or DUET MODE starts it; Band party and Song Road show their card (QR, songs) and PLAY starts them
       return b;
     }));
   }
@@ -1357,6 +1357,7 @@ function renderMenu() {
 }
 
 // A touch screen: no button does nothing. Every mode button, and PLAY, starts its mode on ONE tap; before the page is ready the tap is remembered.
+const TAP_STARTS = new Set(["play", "demo", "sing"]);
 function modeReady(item) { return item.id === "sing" ? !!app.duet : item.id === "road" ? !!app.backend : canPlay(); }
 function pressMode(i) {
   if (app.running || app.booting) return;
@@ -2112,6 +2113,19 @@ if (new URLSearchParams(location.search).get("wizard") !== "off" && !navigator.w
 
 app.pic = createStagePic(document.getElementById("pic"));   // the flat look's stage: pictures of the 3D one behind the highway canvas
 app.pic.menu();   // the picture of the stage is up at once, before the songs and the 3D stage load (a phone showed a black screen for 5-6 s)
+// While the menu stands (the song decoded), the band's model files are fetched one by one at low priority, so the full stage does not wait for the download on a cold visit.
+{
+  const files = ["fret_catcher", "band_guitar", "band_drums", "band_bass", "band_keys", "band_singer", "venue_stage", "venue_drumkit", "venue_amp", "player_guitar", "player_drums", "player_bass", "player_keys", "venue_fan1", "venue_fan2", "venue_fan3"];
+  const wait = setInterval(async () => {
+    if (!app.bundle) return;
+    clearInterval(wait);
+    for (const f of files) { if (app.running) return; try { await (await fetch(`models/${f}.glb`, { priority: "low" })).arrayBuffer(); } catch { /* the stage loads it itself */ } }
+  }, 300);
+}
+{ // the tiny blurred copy in the page head (index.html #firstpaint) stands in until the real picture has loaded
+  const first = document.querySelector("#pic img"), done = () => document.getElementById("firstpaint")?.remove();
+  if (!first) done(); else if (first.complete && first.naturalWidth) done(); else { first.addEventListener("load", done, { once: true }); first.addEventListener("error", done, { once: true }); }
+}
 window.jukebox = app;
 
 // ?test=1: a way for a grader (or a test) to see a whole song's end without playing it. NEVER active without ?test=1.
