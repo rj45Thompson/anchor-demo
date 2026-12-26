@@ -91,14 +91,14 @@ addEventListener('pointerup', () => { if (drag && !drag.moved && !drag.hard && G
 /* TOUCH: four separate buttons, no swiping. The board ignores fingers; ◀ ▶ repeat while held (170 ms, then every 60 ms), TURN and DROP act on the press. */
 var tpad = null;
 const PAD_EDGE = 20, PAD_GAP = 16, padB = () => (innerWidth < 400 || innerHeight < 400 ? 64 : 72);
-const ARROW = (d) => '<svg viewBox="0 0 24 24" width="60%" height="60%" fill="#fff6ea" stroke="#5a2d82" stroke-width="1.6" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+const ARROW = (d) => '<svg viewBox="0 0 24 24" fill="#fff6ea" stroke="#5a2d82" stroke-width="1.6" stroke-linejoin="round"><path d="' + d + '"/></svg>';
 const PADS = { left: ARROW('M16 3 L6 12 L16 21 Z'), right: ARROW('M8 3 L18 12 L8 21 Z'), rot: ARROW('M12 4 a8 8 0 1 0 8 8 h-3 a5 5 0 1 1 -5 -5 v3 l5 -5 l-5 -5 v3 Z'), hard: ARROW('M9 3 h6 v9 h4 L12 21 L5 12 h4 Z') };
 function padBuild() {
   if (!touch || tpad) return; tpad = document.createElement('div'); tpad.id = 'tpad'; tpad.style.cssText = 'position:fixed;inset:0;z-index:4;pointer-events:none;display:none';
   const held = new Map();
   const stop = (e) => { const h = held.get(e.pointerId); if (h) { clearTimeout(h.t1); clearInterval(h.t2); held.delete(e.pointerId); h.el.classList.remove('on'); } };
   for (const k of ['left', 'right', 'rot', 'hard']) {
-    const el = document.createElement('button'); el.className = 'plate tpadbtn'; el.dataset.k = k; el.setAttribute('aria-label', { left: 'move left', right: 'move right', rot: 'turn', hard: 'drop' }[k]); el.innerHTML = PADS[k];
+    const el = document.createElement('button'); el.className = 'plate tpadbtn'; el.dataset.k = k; el.setAttribute('aria-label', { left: 'move left', right: 'move right', rot: 'turn', hard: 'drop' }[k]); el.innerHTML = PADS[k] + ({ rot: '<b>TURN</b>', hard: '<b>DROP</b>' }[k] || '');
     el.style.cssText = 'position:fixed;pointer-events:auto;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center;min-width:0' + (k === 'hard' ? ';filter:hue-rotate(150deg) saturate(1.3)' : '');
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!G || paused || over) return; try { el.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer has none */ } const p = G.players[0], fire = () => { C.input(p, k); k === 'hard' ? Sfx.drop() : Sfx.move(); }; fire(); el.classList.add('on');
       if (k === 'left' || k === 'right') { const h = { el, t1: setTimeout(() => { h.t2 = setInterval(() => { if (!G || paused || over) return stop(e); fire(); }, 60); }, 170) }; held.set(e.pointerId, h); } });
@@ -106,7 +106,7 @@ function padBuild() {
     el.addEventListener('contextmenu', (e) => e.preventDefault()); tpad.appendChild(el);
   }
   document.body.appendChild(tpad);
-  const st = document.createElement('style'); st.textContent = '.tpadbtn.on{transform:scale(.94);filter:brightness(1.25)}@media (pointer:coarse){#mute{top:64px!important;bottom:auto!important;left:12px!important;right:auto!important}html,body{overscroll-behavior:none}.coach,.coach.first{left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:60vw;text-align:center}}@media (pointer:coarse) and (max-aspect-ratio:21/20){.coach,.coach.first{top:auto!important;bottom:132px!important;max-width:86vw}}@media (pointer:coarse) and (min-aspect-ratio:21/20){.coach,.coach.first{top:12px!important;bottom:auto!important}}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '.tpadbtn{flex-direction:column;gap:2px}.tpadbtn svg{position:static;width:40px;height:40px;flex:none}.tpadbtn[data-k=rot] svg,.tpadbtn[data-k=hard] svg{width:26px;height:26px}.tpadbtn b{position:static;display:block;font-size:12px;line-height:1;color:#fff6ea}.tpadbtn.on{transform:scale(.94);filter:brightness(1.25)}@media (pointer:coarse){#mute{top:78px!important;bottom:auto!important;left:12px!important;right:auto!important}html,body{overscroll-behavior:none}.coach,.coach.first{left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:60vw;text-align:center}}@media (pointer:coarse) and (max-aspect-ratio:21/20){.coach,.coach.first{top:auto!important;bottom:132px!important;max-width:86vw}}@media (pointer:coarse) and (min-aspect-ratio:21/20){.coach,.coach.first{top:12px!important;bottom:auto!important}}'; document.head.appendChild(st);
 }
 function padPlace() {
   if (!tpad) return; const B = padB(), W = innerWidth, H = innerHeight, bot = 'max(' + PAD_EDGE + 'px, env(safe-area-inset-bottom))', put = (k, side, off, size) => { const el = tpad.querySelector('[data-k=' + k + ']'); el.style.width = el.style.height = size + 'px'; el.style.bottom = bot; el.style.left = el.style.right = 'auto'; el.style[side] = off + 'px'; };
@@ -115,7 +115,7 @@ function padPlace() {
 function padInset() {
   const on = touch && tpad && tpad.style.display !== 'none'; if (!on) { cam.zoom = 1; cam.clearViewOffset(); cam.updateProjectionMatrix(); return; }
   const W = innerWidth, H = innerHeight, B = padB();
-  if (H > W * 1.05) { const ins = B + 8 + PAD_EDGE + 16, s = (H - ins) / H; cam.zoom = s; cam.setViewOffset(W, H, 0, ins / 2, W, H); } else { const side = PAD_EDGE + B * 2 + PAD_GAP + 12, s = Math.min(1, (W - 2 * side) / W); cam.zoom = s; cam.clearViewOffset(); }
+  if (H > W * 1.05) { const ins = B + 8 + PAD_EDGE + 16, s = (H - ins) / H; cam.zoom = s; cam.setViewOffset(W, H, 0, ins / 2, W, H); } else { const side = PAD_EDGE + B * 2 + PAD_GAP + 12, s = Math.min(1, (W - 2 * side) / (H * .88 * Math.max(1, (G ? G.players.length : 2) / 2))); cam.zoom = s; cam.clearViewOffset(); }
   cam.updateProjectionMatrix();
 }
 setInterval(() => { if (!touch) return; padBuild(); const want = !!(G && !over && !paused && $('menu').hidden) ? 'block' : 'none'; if (tpad && tpad.style.display !== want) { tpad.style.display = want; padPlace(); padInset(); } }, 150);
