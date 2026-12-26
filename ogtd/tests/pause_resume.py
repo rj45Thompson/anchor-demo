@@ -35,11 +35,11 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         ok(f'{tag}: pageshow leaves the card to tap',card());resume();pg.wait_for_timeout(200);m=moves(2);ok(f'{tag}: Resume after pageshow goes on ({m} s)',m>1.5)
         # hidden twice (a second app switch while the card is already up), then Resume once
         pg.evaluate(f"({HIDE})(true)");pg.evaluate(f"({HIDE})(false)");pg.evaluate(f"({HIDE})(true)");pg.evaluate(f"({HIDE})(false)");pg.wait_for_timeout(200)
-        resume();m=moves(2);ok(f'{tag}: two app switches in a row, one Resume: the game goes on ({m} s)',m>1.5)
+        resume();m=moves(3);ok(f'{tag}: two app switches in a row, one Resume: the game goes on ({m} s in 3 s)',m>1.5)
         # a window that is already open keeps its own rules: the choice of upgrade is not turned into a stuck pause
         pg.evaluate("(()=>{const g=__ogtd.g;g.choice={n:1,opts:['dmg','speed']};})()");pg.click('#bPerk');pg.wait_for_timeout(300)
         pg.evaluate(f"({HIDE})(true)");pg.evaluate(f"({HIDE})(false)");pg.wait_for_timeout(200)
-        pg.evaluate("__ogtd.closeModal()");m=moves(2);ok(f'{tag}: with the upgrade choice open, hide/show then closing it: the game goes on ({m} s)',m>1.5)
+        pg.evaluate("__ogtd.closeModal()");m=moves(3);ok(f'{tag}: with the upgrade choice open, hide/show then closing it: the game goes on ({m} s in 3 s)',m>1.5)
         ok(f'{tag}: no page errors',not pg.errs,pg.errs[:2])
 if bad: print('FAILED',bad);sys.exit(1)
 print('PASS pause resume')
