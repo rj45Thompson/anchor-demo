@@ -20,4 +20,10 @@ try { JSON.parse('{"v":1,"area":"spin","pl'); ok(false, 'truncated JSON parses?!
   g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); g.spawned = C.AREAS.market.total; if (C.AREAS.market.boss) g.beaten.push(C.AREAS.market.boss); const d3 = C.saveData(g); ok(d3.money === g.money && Number.isFinite(d3.x), `cleared street: the real purse (${d3.money}) and x ${d3.x} are saved`); }
 // 4. a shop or a street without a gang is always "cleared"
 { const g = fresh(); C.enterArea(g, 'oddshop', 2); g.money = 33; ok(C.saveData(g).money === 33, 'in the shop the purse is saved as it is'); }
+// 5. buy mid-street, reload twice: purse + gear worth the same or less, never more
+{ const g = fresh(); C.enterArea(g, 'spin'); g.money = 10; C.enterArea(g, 'market', 14); g.money = 10 + 40; g.spawned = 1; C.spawnForTest(g, 'pigeon', 18, 2); const before = g.money;
+  C.enterArea(g, 'oddshop', 2); /* the shop: the street's own purse is the purse of now */ const price = 30; C.buy(g, g.players[0], 'odd', 'knuckles'); const after = g.money; const d1 = C.saveData(g);
+  const h = fresh(); C.loadData(h, d1); const d2 = C.saveData(h); const k = fresh(); C.loadData(k, d2);
+  ok(after === before - price && h.money <= after && k.money === h.money, `buy in the shop (${before} -> ${after}), reload twice: the purse is ${h.money} then ${k.money}, never above what is left (${after})`); ok(h.players[0].gear.includes('knuckles') && k.players[0].gear.includes('knuckles'), 'the knuckles stay'); }
+{ const g = fresh(); C.enterArea(g, 'market', 14); g.money = 55; g.entryMoney = 20; g.spawned = 1; C.spawnForTest(g, 'pigeon', 18, 2); C.buy(g, g.players[0], 'odd', 'knuckles'); ok(g.entryMoney === 0 && C.saveData(g).money === 0, `bought mid-street with 55 coins (20 from before): the street's starting purse is ${g.entryMoney} afterwards, never negative, the save keeps ${C.saveData(g).money}`); }
 console.log(bad ? 'FAIL: ' + bad : 'ok   all save-safety cases pass'); process.exit(bad ? 1 : 0);

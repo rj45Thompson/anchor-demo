@@ -363,7 +363,7 @@ export function buy(g, p, shopId, itemId) {
   if (g.money < it.price) return 'poor';
   if (it.move && p.moves.includes(it.move)) return 'known';
   if (it.gear && (p.gear || []).includes(it.gear)) return 'known';
-  g.money -= it.price;
+  g.money -= it.price; if (g.entryMoney != null) g.entryMoney = Math.max(0, g.entryMoney - it.price);   // what is paid for is paid in the street's starting purse too: no free goods by reloading
   if (it.gear) (p.gear ||= []).push(it.gear);
   if (it.move) { for (const q of g.players) { if (!q.moves.includes(it.move)) q.moves.push(it.move); q.special = it.move; } }
   for (const [k, v] of Object.entries(it.stats || {})) p.stats[k] += v;
