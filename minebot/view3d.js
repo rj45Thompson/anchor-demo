@@ -63,8 +63,8 @@ function turretVox(lv) {
   L.box(5, 3, 2, 5, 3, 3, up ? 0xffd166 : 0x66ff88);
   if (elite) {   // the third step: a taller column, a double barrel, glowing orange (built from the same parts, recoloured)
     v.box(2, 4, 2, 5, 9, 5, 0x5a6a90); v.box(1, 10, 1, 6, 10, 6, 0xff7a2a); v.box(0, 0, 0, 7, 0, 0, 0xff7a2a); v.box(0, 0, 7, 7, 0, 7, 0xff7a2a);
-    h.box(6, 1, 0, 14, 2, 1, 0x2a3050); h.box(6, 1, 4, 14, 2, 5, 0x2a3050); h.box(15, 1, 0, 15, 2, 1, 0xffb347); h.box(15, 1, 4, 15, 2, 5, 0xffb347); h.box(0, 4, 0, 5, 4, 5, 0xff7a2a);
-    L.box(2, 6, 2, 5, 6, 2, 0xffe08a); L.box(2, 8, 5, 5, 8, 5, 0xffe08a); L.box(16, 1, 0, 16, 2, 1, 0xff5a1a); L.box(16, 1, 4, 16, 2, 5, 0xff5a1a); L.box(1, 5, 1, 4, 5, 1, 0xffcf70);
+    h.box(6, 0, -1, 14, 2, 1, 0xffa23a); h.box(6, 0, 4, 14, 2, 6, 0xffa23a); h.box(15, 0, -1, 16, 2, 1, 0xffe08a); h.box(15, 0, 4, 16, 2, 6, 0xffe08a); h.box(0, 4, 0, 5, 4, 5, 0xff7a2a);
+    L.box(2, 6, 2, 5, 6, 2, 0xffe08a); L.box(2, 8, 5, 5, 8, 5, 0xffe08a); L.box(17, 0, -1, 17, 2, 1, 0xff5a1a); L.box(17, 0, 4, 17, 2, 6, 0xff5a1a); L.box(1, 5, 1, 4, 5, 1, 0xffcf70);
   }
   return [v, h, L];
 }
@@ -140,6 +140,7 @@ export function createView(canvas, opts = {}) {
   const litMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false });
   const pirParts = [false, true].map((arm) => { const [v, L] = pirateVox(arm), lm = voxelMaterial(THREE); lm.fog = false; return { mS: instMesh(v.geometry(THREE, { size: 0.1, jitter: 0.04, seed: 4, center: false }), lm, true), mL: instMesh(L.geometry(THREE, { size: 0.1, jitter: 0, seed: 4, center: false }), litMat(), false) }; });
   const pirOff = new THREE.Matrix4().makeTranslation(-0.6, 0, -0.3);
+  const flashes = Array.from({ length: 16 }, () => { const f = glow(0, 0, 0, 0xffc060, 0.9, 1); f.visible = false; return f; });
   const turParts = [0, 1, 2].map((up) => { const [v, h, L] = turretVox(up), lm = voxelMaterial(THREE); lm.fog = false; return { base: instMesh(v.geometry(THREE, { size: 0.09, jitter: 0.04, seed: 31, center: false }), lm, true), head: instMesh(h.geometry(THREE, { size: 0.09, jitter: 0.04, seed: 32, center: false }), lm, true), lit: instMesh(L.geometry(THREE, { size: 0.09, jitter: 0, seed: 33, center: false }), litMat(), false) }; });
   const turBaseOff = new THREE.Matrix4().makeTranslation(-3.5 * 0.09, 0, -3.5 * 0.09), turHeadOff = new THREE.Matrix4().makeTranslation(-2.5 * 0.09, 0, -2.5 * 0.09);
   const mats = { pirate: null };
@@ -148,7 +149,7 @@ export function createView(canvas, opts = {}) {
   blobs.frustumCulled = false; blobs.count = 0; blobs.visible = false; blobs.renderOrder = 1; scene.add(blobs); const blobD = new THREE.Object3D();
   const mk = (parts, size, seed) => { const g = new THREE.Group(); for (const [v, kind] of parts) { const m = kind === 'lit' ? lit(v, size, seed) : solid(v, size, seed); g.add(m); } return g; };
 
-  let bot2 = null; const st2 = { x: 0, z: 0, yaw: 0 };
+  let bot2 = null; const st2 = { x: 0, z: 0, yaw: 0 }; let trT = 0; const trail = [], trailS = Array.from({ length: 9 }, () => { const f = glow(0, 0, 0, 0xff9a40, 1, 0.7); f.visible = false; return f; });
   /* the bot */
   const bot = (() => {
     const { S, CX, CY, CZ, RX, SC } = BOT, root = new THREE.Group(), body = new THREE.Group(), OFF = new THREE.Vector3(-CX * S, 0, -CZ * S);
@@ -216,7 +217,8 @@ export function createView(canvas, opts = {}) {
     tipScreen() { bot.tip.getWorldPosition(tmp); tmp.project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     setOverlay(sc, c) { ovS = sc; ovC = c; }, overlayOn: false,
     headScreen() { const q = bot.root.position; tmp.set(q.x, q.y + 3.0 * (BOT.SC / 0.85) * 0.95, q.z).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
-    render() { R.render(scene, cam); if (ovS && this.overlayOn) { R.autoClear = false; R.clearDepth(); R.render(ovS, ovC); R.autoClear = true; } },
+    focusOf(kind) { if (kind === 'drone') return bot2 && bot2.visible ? { x: bot2.position.x, z: bot2.position.z } : null; for (const [t, g] of turMap) if (t.lvl > 1) return { x: g.x, z: g.z }; return null; },
+    render() { if (this.camHold) this.camHold(cam); R.render(scene, cam); if (ovS && this.overlayOn) { R.autoClear = false; R.clearDepth(); R.render(ovS, ovC); R.autoClear = true; } },
     dispose() { R.dispose(); },
   };
 
@@ -263,10 +265,11 @@ export function createView(canvas, opts = {}) {
       const tg = t.fire ? t.fire : (w.pirates.length ? w.pirates.reduce((a, b) => (Math.hypot(a.x - t.x, a.y - t.y) < Math.hypot(b.x - t.x, b.y - t.y) ? a : b)) : null);
       if (tg) { const bb = pos(tg.x, tg.y), yaw = Math.atan2(-(bb.z - tpz.z), bb.x - tpz.x); g.yaw += wrap(yaw - g.yaw) * (1 - Math.exp(-10 * dt)); }
       const lvl = t.lvl > 1 ? 2 : t.up ? 1 : 0, tv = turParts[lvl], n = tv.base.count; if (n >= 8) continue;
-      instD.position.set(tpz.x, 0, tpz.z); instD.rotation.set(0, 0, 0); instD.scale.setScalar(1); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turBaseOff); tv.base.setMatrixAt(n, instM);
-      instD.position.set(tpz.x, lvl > 1 ? 0.82 : 0.3, tpz.z); instD.rotation.set(0, g.yaw, 0); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turHeadOff); tv.head.setMatrixAt(n, instM); tv.lit.setMatrixAt(n, instM);
+      const es = lvl > 1 ? 1.35 : 1; instD.position.set(tpz.x, 0, tpz.z); instD.rotation.set(0, 0, 0); instD.scale.setScalar(es); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turBaseOff); tv.base.setMatrixAt(n, instM);
+      instD.position.set(tpz.x, lvl > 1 ? 1.1 : 0.3, tpz.z); instD.rotation.set(0, g.yaw, 0); instD.scale.setScalar(es); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turHeadOff); tv.head.setMatrixAt(n, instM); tv.lit.setMatrixAt(n, instM);
       tv.base.count = tv.head.count = tv.lit.count = n + 1;
     }
+    { let fi = 0; for (const t of w.turrets) { if (t.lvl > 1 && t.fire && Math.sin(T * 34) > -0.2) { const g = turMap.get(t); if (!g) continue; const cy = Math.cos(g.yaw), sy = -Math.sin(g.yaw); for (const sd of [-1, 1]) { const f = flashes[fi++]; if (!f) break; f.visible = true; f.position.set(g.x + cy * 2.1 + sy * 0.0 + Math.sin(g.yaw) * 0.3 * sd * -1 * -1, 1.28, g.z + sy * 2.1 + Math.cos(g.yaw) * 0.3 * sd); f.scale.setScalar(0.9 + Math.random() * 0.4); } } } for (; fi < flashes.length; fi++) flashes[fi].visible = false; }
     for (const tv of turParts) if (tv.base.count) { tv.base.instanceMatrix.needsUpdate = true; tv.head.instanceMatrix.needsUpdate = true; tv.lit.instanceMatrix.needsUpdate = true; }
     for (const t of turMap.keys()) if (!ts.has(t)) turMap.delete(t);
     // -- base
@@ -302,8 +305,10 @@ export function createView(canvas, opts = {}) {
       const px2 = st2.x, pz2 = st2.z; st2.x = smooth(st2.x, q.x, dt, 14); st2.z = smooth(st2.z, q.z, dt, 14);
       const mv2 = Math.hypot(st2.x - px2, st2.z - pz2) / Math.max(dt, 1e-3);
       if (mv2 > 0.35) { const h2 = Math.atan2(-(st2.z - pz2), st2.x - px2); st2.yaw += wrap(h2 - st2.yaw) * (1 - Math.exp(-7 * dt)); }
-      bot2.visible = true; bot2.position.set(st2.x, 0.04 + (mv2 > 0.35 ? Math.abs(Math.sin(T * 11)) * 0.05 : Math.sin(T * 2) * 0.012), st2.z); bot2.rotation.y = st2.yaw;
-    } else if (bot2) bot2.visible = false;
+      bot2.scale.setScalar(1.5); bot2.visible = true; bot2.position.set(st2.x, 0.04 + (mv2 > 0.35 ? Math.abs(Math.sin(T * 11)) * 0.05 : Math.sin(T * 2) * 0.012), st2.z); bot2.rotation.y = st2.yaw;
+      trT -= dt; if (trT <= 0) { trT = 0.07; trail.unshift({ x: st2.x, z: st2.z }); trail.length = Math.min(trail.length, trailS.length); }
+      trailS.forEach((sp, i) => { const q2 = trail[i]; sp.visible = !!q2; if (q2) { sp.position.set(q2.x, 0.35, q2.z); sp.scale.setScalar(1.1 * (1 - i / trailS.length) + 0.15); sp.material.opacity = 0.75 * (1 - i / trailS.length); } });
+    } else if (bot2) { bot2.visible = false; trailS.forEach((sp) => { sp.visible = false; }); }
     bot.setOre(Math.max(0, Math.min(10, Math.round(d.cargo * 10 / ((opts.cap || 10) + (w.bot && w.bot.cargo ? 14 : 0))))));
     // the face: mood = what he is doing and how he is
     const hurt = d.hull < 40, mood = view.forceMood || (act === 'FLEE' || hurt ? 'scared' : act === 'SHOOT' ? 'fierce' : act === 'IDLE' ? 'tired' : 'happy'), M = { happy: [0, 0.25, 0, 1], fierce: [0.35, 0, 0.5, 1], scared: [0, 0, 0, 0.4], tired: [0.55, 0, 0, 1] }[mood]; view.mood = mood;
