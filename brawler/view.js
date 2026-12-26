@@ -116,7 +116,7 @@ function reflect(model) {
 }
 
 function buildPuppet(kind, cast, clips) {
-  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group(), gangU = {value: new T.Vector4(1, 1, 1, 1)};
+  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group(), gangU = {value: new T.Vector4(1, 1, 1, 1)}, gangG = {value: new T.Vector3()};
   turn.rotation.y = OWN[kind] ? 0 : Math.PI / 2;   // the game's fighters face +X: the Tripo models already do, the older ones face +Z
   turn.add(model); root.add(turn);
   const mats = [];
@@ -124,17 +124,17 @@ function buildPuppet(kind, cast, clips) {
     if (!o.isMesh) return;
     o.frustumCulled = false; o.castShadow = true;
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
-    const m = o.material, gu = gangU; m.customProgramCacheKey = () => (kind === 'pigeon' ? 'hood' : 'std'); m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
-      sh.uniforms.uGang = gu; sh.uniforms.uRimK = RIMK; sh.uniforms.uNew = NEWLOOK;
-      sh.fragmentShader = 'uniform vec4 uGang; uniform float uRimK; uniform float uNew;\n' + sh.fragmentShader
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); ' + (kind === 'pigeon' ? 'gr = max(gr, smoothstep(0.0, 0.04, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.55, 0.8, mx)));' : '') + 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uGang.xyz, gr); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + 0.3 * uNew)); }')
-        .replace('#include <dithering_fragment>', '{ vec3 nn = normalize(vNormal); float rm = pow(1.0 - clamp(dot(nn, normalize(vViewPosition)), 0.0, 1.0), mix(4.5, 6.0, uNew)); gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * (uRimK * 1.4 + uNew * 0.4) * uGang.w;   /* a narrow cool rim */  gl_FragColor.rgb += uNew * diffuseColor.rgb * pow(max(dot(nn, normalize(vec3(0.75, 0.25, 0.6))), 0.0), 2.4) * vec3(0.95, 0.25, 0.8) * 0.6; /* the pink-violet of the neon side */ }\n#include <dithering_fragment>');
+    const m = o.material, gu = gangU, gg = gangG; m.onBeforeCompile = (sh) => {   // grey cloth takes the gang colour (skin and anything with colour stays); in the zone a cyan edge
+      sh.uniforms.uGang = gu; sh.uniforms.uGlow = gg; sh.uniforms.uRimK = RIMK; sh.uniforms.uNew = NEWLOOK;
+      sh.fragmentShader = 'uniform vec4 uGang; uniform vec3 uGlow; uniform float uRimK; uniform float uNew;\n' + sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float gr = (1.0 - smoothstep(0.05, 0.12, mx - mn)) * (1.0 - smoothstep(0.78, 0.95, lum)); ' + (kind === 'pigeon' ? 'gr = max(gr, smoothstep(0.0, 0.04, diffuseColor.g - diffuseColor.r) * (1.0 - smoothstep(0.55, 0.8, mx)));' : '') + 'float dyeOn = step(0.001, length(uGang.xyz - vec3(1.0))); vec3 dyed = uGang.xyz * clamp(lum * 1.7 + 0.1, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, dyed, gr * dyeOn);   /* a dye, not a multiply: the cloth\'s light and dark (folds, highlights) stay */ diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + 0.3 * uNew)); }')
+        .replace('#include <dithering_fragment>', '{ vec3 nn = normalize(vNormal); float rm = pow(1.0 - clamp(dot(nn, normalize(vViewPosition)), 0.0, 1.0), mix(4.5, 6.0, uNew)); gl_FragColor.rgb += uGlow * rm;   /* the gang colour only in the edge light */ gl_FragColor.rgb += vec3(0.1, 0.85, 1.0) * rm * (uRimK * 1.4 + uNew * 0.4) * uGang.w;   /* a narrow cool rim */  gl_FragColor.rgb += uNew * diffuseColor.rgb * pow(max(dot(nn, normalize(vec3(0.75, 0.25, 0.6))), 0.0), 2.4) * vec3(0.95, 0.25, 0.8) * 0.6; /* the pink-violet of the neon side */ }\n#include <dithering_fragment>');
     };
-    m.customProgramCacheKey = () => 'fighter';
+    m.customProgramCacheKey = () => 'fighter-' + (kind === 'pigeon' ? 'hood' : 'std');   // one program per kind (the hood rule is compiled into the pigeon's shader only)
   });
   const actor = new Actor(T, root, clips);
   if (kind === 'mags') actor.armOut = 0.26;   // RJ 12-18: her arms went through her chest and bib
-  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0, gangU};
+  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size * (BUILD[kind] || 1), holding: null, held: null, was: null, clip: null, stateT: 0, gangU, gangG};
   p.mirror.forEach((m) => mats.push(m.material));
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(1 / p.scale); root.add(sh); p.shadow = sh;
@@ -232,7 +232,7 @@ function jumpMod(f, p) {
 const LOOK_OLD = /[?&]look=old/.test(location.search);   // before/after stills of the figures' light
 const NEWLOOK = {value: LOOK_OLD ? 0 : 1}, RIMK = {value: 0};   // the cyan edge on both fighters in the zone
 const GANG = {pigeon: {jacket: [0.85, 0.18, 0.14], rim: [0.02, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
-const GANG_GLOW = 0.12;   // the gang tint is added to a foe's whole body as emissive light: at 1.0 it was a flat 0.03-0.07 on every pixel (about +24 luma, saturation 0.50 -> 0.30): the washed grey-red foe. Measured with foelight.py.
+const GANG_GLOW = 12;   // the gang colour is added only in the fresnel edge (uGlow * rim term), never as body emissive: as emissive it was a flat 0.03-0.07 on every pixel (the washed grey foe)
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -1151,7 +1151,8 @@ export class View {
       const gc = f.team === 1 && globalThis.__ZONE ? GANG[f.kind] : null;   // each gang has a jacket colour and a rim glow of it, so friend and foe read at phone size
       if (gc) p.gangU.value.set(...gc.jacket, 1.0); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 1.0);   // every foe has the thin edge light (outline contrast at least 25% on every street, foecontrast.py)   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
-      for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc ? gc.rim[0] * GANG_GLOW : 0), lift + fl * 0.12 + (gc ? gc.rim[1] * GANG_GLOW : 0), lift * 1.2 + zg + fl * 0.1 + (gc ? gc.rim[2] * GANG_GLOW : 0));
+      for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + 0, lift + fl * 0.12, lift * 1.2 + zg + fl * 0.1);   /* emissive is the small self-light only; the gang colour lives in the edge light (uGlow) */
+      if (gc) p.gangG.value.set(gc.rim[0] * GANG_GLOW, gc.rim[1] * GANG_GLOW, gc.rim[2] * GANG_GLOW); else p.gangG.value.set(0, 0, 0);
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(g.door && f.player >= 0 && !g.door.switched && g.door.t > DOOR_IN * 0.7);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
       if (f.team === 0 && f.inv > 0 && f.state !== 'getup') { const pu = 0.18 * (0.5 + 0.5 * Math.sin(time * 22)); for (const m of p.mats) m.emissive?.setRGB(lift + pu, lift + pu, lift * 1.2 + pu); }
     }
