@@ -53,11 +53,19 @@ with sync_playwright() as pw:
             plate = gid == 'jacket'
             pos = page.evaluate("([id, plate]) => { const a = __suds.core.AREAS.oddshop.goods.find(q => q[0] === id); const s = plate ? __suds.view.screen(a[1], 1.16, 0.34) : __suds.view.screen(a[1], 1.0, 0.2); return [s.x, s.y, a[1]]; }", [gid, plate])
             if 20 < pos[0] < VW - 20 and 20 < pos[1] < VH - 20: vis.append((pos[2], gid, pos, plate))
-        if not vis: print('FAIL no item left that is on screen to tap: ' + ','.join(todo), flush=True); allok = False; break
-        vis.sort(reverse=True); _, gid, pos, plate = vis[0]; todo.remove(gid); px, py = pos[0], pos[1]
+        if not vis:   # a gap wider than the screen: a real player pushes the stick toward the next item and lets go (he then stops by himself at the nearest item)
+            hxn = hx(); tx = min((a for a in page.evaluate("(ids) => ids.map(id => __suds.core.AREAS.oddshop.goods.find(q => q[0] === id)[1])", todo)), key=lambda x: abs(x - hxn)); d = 1 if tx > hxn else -1
+            print(f'note: next item is off screen ({tx:.1f} m, he is at {hxn:.1f} m): pushing the stick {"right" if d > 0 else "left"} for 1.6 s', flush=True)
+            touch('touchStart', cx_ + d * 0.9 * r_, cy_, 8); page.wait_for_timeout(1600); touch('touchEnd', cx_, cy_, 8); page.wait_for_timeout(2600); continue
+        vis.sort(key=lambda q: -q[0]); _, gid, pos, plate = vis[0]; todo.remove(gid); px, py = pos[0], pos[1]
         touch('touchStart', px, py, 11); page.wait_for_timeout(60); touch('touchEnd', px, py, 11); page.wait_for_timeout(2800)
         got = page.evaluate("() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return pl && pl.id; }")
         good = got == gid; allok = allok and good; print(('ok   ' if good else 'FAIL ') + f'tapped {gid}{" (its price plate)" if plate else ""} at ({px:.0f},{py:.0f}) on the screen: the hero stands at {got}', flush=True)
+    for _ in range(6):   # back to the knuckles for the purchase, still only by taps and the stick
+        if page.evaluate("() => { const pl = __suds.core.placeAt(__suds.g, __suds.g.players[0]); return !!pl && pl.id === 'knuckles'; }"): break
+        kp = page.evaluate("() => { const s = __suds.view.screen(3.6, 1.0, 0.2); return [s.x, s.y]; }")
+        if 20 < kp[0] < VW - 20 and 20 < kp[1] < VH - 20: touch('touchStart', kp[0], kp[1], 11); page.wait_for_timeout(60); touch('touchEnd', kp[0], kp[1], 11); page.wait_for_timeout(3000)
+        else: touch('touchStart', cx_ - 0.9 * r_, cy_, 8); page.wait_for_timeout(1600); touch('touchEnd', cx_, cy_, 8); page.wait_for_timeout(2600)
     ok_all_local = allok; page.evaluate("() => 0"); say(allok, 'tapping every item (and the jacket by its price plate) chose it and walked the hero there'); atk = True
     page.wait_for_timeout(600); snap('3-at-knuckles')
     say(atk, 'walked to the brass knuckles by finger and stopped there (the card names them)'); page.wait_for_timeout(600); snap('3-at-knuckles')
