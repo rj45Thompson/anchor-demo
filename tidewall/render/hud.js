@@ -127,6 +127,7 @@ export class Hud {
    *  Drawn once per size and look into a sprite of its own and stamped from then on: a frame draws a dozen of them (the cards, the
    *  phase chip, the menus), and painting each from paths and gradients every frame cost the HUD ~0.1 ms a frame (11-09, perf). */
   woodPanel(x, y, w, h, r, { rim = null, fill = null, alpha = 1 } = {}) {
+    (this.plateLog || (this.plateLog = [])).push({ x, y, w, h });   /* every plate drawn this frame: the page check asks that none lies over a castle or wall */
     const dpr = this.dpr, W = Math.round(w), H = Math.round(h), key = [W, H, Math.round(r), rim, fill, dpr].join('|');
     if (!this.panels || this.panels.size > 64) this.panels = new Map();
     let sp = this.panels.get(key);
@@ -157,7 +158,7 @@ export class Hud {
   draw(view, project, tags, seconds, full) {
     const c = this.ctx, W = this.cssW, H = this.cssH;
     c.setTransform(this.dpr * this.s, 0, 0, this.dpr * this.s, 0, 0);
-    c.clearRect(0, 0, W, H);
+    c.clearRect(0, 0, W, H); this.plateLog = [];
     const real = project; project = (v) => this.inLayout(real(v));
     const menu = view.menu, m = view.match;
     if (m) for (const e of view.events) if (e instanceof ItemBought) this.notes.set(e.slot, { text: 'BOUGHT ' + ITEM_WORDS[ItemNames[e.item]], at: seconds, buy: true });
@@ -197,7 +198,7 @@ export class Hud {
     // s: TEXT SIZE (UC-ST4): W, H are the layout's (the window / s) and u the window's, so every part grows by s
     const u = Math.min(W / 100, H / 60) * s, barH = Math.max(40, u * 5.2), cardH = Math.max(64, u * 8.5);
     // bossH: the boss's bar under the top bar while a boss is afloat (BOSS_UC.md UC-B1 step 1)
-    const dotD = Math.max(9, u * 1.3), signF = Math.max(W < 640 ? 14 : 16, Math.max(14, u * 2.1) * 0.72), progH = dotD * 1.05 + signF * 1.9;   /* the island progress dots and sign under the phase chip */
+    const dotD = Math.max(9, u * 1.3), signF = Math.max(W < 640 ? 14 : 16, Math.max(14, u * 2.1) * 0.72), progH = dotD * 1.3;   /* the island progress dots and sign under the phase chip */
     return { u, barH, progH, cardH, bossH: Math.max(22, u * 3), cardW: n > 0 ? Math.min(250, (W - 30) / n - 10) : 0, cardsTop: n > 0 ? H - cardH - 12 : H };
   }
 
@@ -278,21 +279,18 @@ export class Hud {
     const narrow = W < 640;                                   // a phone held upright: the short form, so nothing runs into the phase chip
     // the round and level: the longest form that ends before the phase chip (at 150 % text the island's name ran under it, 11-10)
     const chipW0 = narrow ? Math.max(118, fs * 7.5) : Math.max(150, fs * 9), left = narrow ? 12 : 18, room = W / 2 - chipW0 / 2 - left - 12;
-    const forms = ['ROUND ' + hud.round + '  ·  LEVEL ' + hud.level + (hud.mapName ? '  ·  ' + hud.mapName : ''), 'ROUND ' + hud.round + '  ·  LEVEL ' + hud.level,
-                   'R' + hud.round + ' · L' + hud.level];
-    const said = forms.slice(narrow ? 2 : 0).find((t) => this.textWidth(t, fs) <= room) ?? forms[2];
+    const isl = hud.islandRounds > 1 && hud.islands >= 1;   /* the island's own count replaces round/level: the screen said it twice */
+    const forms = isl ? ['ISLAND ' + hud.level + ' OF ' + hud.islands + '  ·  ROUND ' + hud.islandRound + ' OF ' + hud.islandRounds, 'ISL ' + hud.level + '/' + hud.islands + ' · RND ' + hud.islandRound + '/' + hud.islandRounds, 'ISL ' + hud.level + '/' + hud.islands + ' · R' + hud.islandRound + '/' + hud.islandRounds, 'I' + hud.level + '/' + hud.islands + ' · R' + hud.islandRound + '/' + hud.islandRounds]
+      : ['ROUND ' + hud.round + '  ·  LEVEL ' + hud.level + (hud.mapName ? '  ·  ' + hud.mapName : ''), 'ROUND ' + hud.round + '  ·  LEVEL ' + hud.level, 'R' + hud.round + ' · L' + hud.level];
+    const said = forms.slice(narrow && !isl ? 2 : narrow ? 1 : 0).find((t) => this.textWidth(t, fs) <= room) ?? forms[forms.length - 1];
     this.text(said, left, barH / 2, fs, '#fff', 'left');
     // how near the island is to being won: a row of rounds under the phase chip, the ones done filled, this one lit
     if (hud.islandRounds > 1 && hud.phase !== undefined) {
       const c = this.ctx, n = hud.islandRounds, d = Math.max(9, u * 1.3), gap = d * 0.55, tw = n * d + (n - 1) * gap, y0 = barH * 1.0 + d * 0.35, x0 = W / 2 - tw / 2;
       for (let i = 0; i < n; i++) { const cx = x0 + d / 2 + i * (d + gap), done = i < hud.islandRound - 1, here = i === hud.islandRound - 1;
         c.beginPath(); c.arc(cx, y0, d / 2, 0, Math.PI * 2); c.fillStyle = done ? UI.gold : here ? '#fff' : 'rgba(0,0,0,0.35)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = UI.ink; c.stroke(); }
-      /* row 3 (4.4 list): a small wooden sign, 14 px upright and 16 px wide at least, with the ships still afloat */
-      const sf = Math.max(narrow ? 14 : 16, fs * 0.72), sh = hud.shipsLeft, tail = sh > 0 ? ' · ' + sh + (sh === 1 ? ' SHIP' : ' SHIPS') : '';
-      const full = 'ISLAND ' + hud.level + (hud.islands > 1 ? ' OF ' + hud.islands : '') + ' · ROUND ' + hud.islandRound + ' OF ' + n + tail, short = 'ISL ' + hud.level + (hud.islands > 1 ? '/' + hud.islands : '') + ' · RND ' + hud.islandRound + '/' + n + tail;
-      const rm2 = narrow ? W - 2 * 104 : W - 24, mini = 'RND ' + hud.islandRound + '/' + n + tail, said2 = this.textWidth(full, sf) <= rm2 ? full : this.textWidth(short, sf) <= rm2 ? short : mini, tw2 = this.textWidth(said2, sf) + sf * 1.6, th2 = sf * 1.9, cy2 = y0 + d * 0.7 + th2 / 2;
-      this.woodPanel(W / 2 - tw2 / 2, cy2 - th2 / 2, tw2, th2, th2 * 0.3, { rim: UI.gold });
-      this.text(said2, W / 2, cy2, sf, UI.gold, 'center', 800, false);
+      /* the ships still afloat: small, beside the dots, never a sign over the field */
+      if (hud.shipsLeft > 0) this.text(hud.shipsLeft + (hud.shipsLeft === 1 ? ' SHIP' : ' SHIPS'), W / 2 + tw / 2 + 8, y0, Math.max(11, fs * 0.62), UI.gold, 'left', 800, false);
     }
     const lives = Math.max(0, hud.lives);
     let lx = W - 18;
