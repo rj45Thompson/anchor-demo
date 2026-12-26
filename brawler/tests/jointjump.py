@@ -41,12 +41,11 @@ with sync_playwright() as pw:
     r4 = run_scn('steady walk', steady)
     slide = []
     for fi in (0, 1):
-        run = []
-        for r in r4[40:]:
-            y = r['feet'][fi][1]
-            if y < 0.075: run.append(r['feet'][fi])
+        ys = [r['feet'][fi][1] for r in r4[40:]]; lo = min(ys); run = []
+        for r in r4[40:] + [None]:
+            if r is not None and r['feet'][fi][1] < lo + 0.04: run.append(r['feet'][fi])
             else:
-                if len(run) > 4: slide.append(100 * (max(p[0] for p in run) - min(p[0] for p in run)) - 0.0)
+                if len(run) > 4: slide.append(100 * (max(p_[0] for p_ in run) - min(p_[0] for p_ in run)))
                 run = []
     print('foot slide per step while planted (cm): ' + (', '.join(f'{s:.1f}' for s in slide[:12]) if slide else 'no planted steps found') + (f'; worst {max(slide):.1f}' if slide else ''), flush=True)
     print('page errors', errs[:2]); b.close()
