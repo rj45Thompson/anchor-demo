@@ -653,7 +653,7 @@ body.calling #tags .tag { opacity: 0; }
 #results .controls button { flex: 1 1 0; min-height: 48px; border-width: 11px; font-size: 16px; padding: 0 6px; white-space: nowrap; }
 #results .controls #again { flex: 2.2 1 0; min-height: 52px; font-size: 18px; }
 @media (max-aspect-ratio: 5/4) {
-  #results.panel { inset: 47% 8px calc(12px + env(safe-area-inset-bottom, 0px)) 8px; width: auto; height: auto; }
+  #results.panel { inset: auto 8px calc(12px + env(safe-area-inset-bottom, 0px)) 8px; max-height: calc(100% - 255px); width: auto; height: auto; }   /* follows its content from the bottom edge up, never above y 255 */
   #results h1 { font-size: 26px; }
   #results .scoreboard li { min-height: 44px; }
   #results .scoreboard .detail { display: block; }
