@@ -65,7 +65,7 @@ function start() {
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => view.AC(), {once: true, capture: true});
 
   const mode = netMode(location.search, !!navigator.webdriver), timing = {enter: performance.now(), ms: null};
-  let cab = null, auto = null, muted = false, netState = 'off', leaving = false, labels = [], panels = [], helped = 0, last1 = null, others = 0;
+  let cab = null, auto = null, netState = 'off', leaving = false, labels = [], panels = [], helped = 0, last1 = null, others = 0;
   const boss = PLACED.find((s) => s.cab.id === BOSS_ID), front = ROOM === 'hall' ? PLACED.find((s) => s.cab.id === FEATURED_ID) : null;   // front: the featured cabinet a visitor arrives before
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
@@ -77,8 +77,8 @@ function start() {
       onLost: (w) => { setNet('offline', w); again(); if (others) lobby.note('The other players are out of reach right now.'); others = 0; }}});
   const game = createGameOverlay({
     // the hall stands still and silent under a game, and comes back as it was
-    onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
-    onClose() { lobby.pause(false); lobby.pushIn(null); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
+    onOpen() { lobby.pause(true); view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
+    onClose() { lobby.pause(false); lobby.pushIn(null); sound(); const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
   // arcade-profile: your name and avatar (profile.js). A first visit opens on the card; the hall goes online once it is made
   let wentOnline = false;
   // a new profile starts on the Boss Ripper hero you play, else on a random avatar (a lobby of first-timers is not a crowd of one hero)
