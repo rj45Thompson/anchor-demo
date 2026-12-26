@@ -3,6 +3,7 @@ import {KINDS, MOVES, moveOf, moveFor, AREAS, DEPTH, OBJECT_KINDS, GOODS, maxHp,
 import {shake as camShake, damp} from '../camkit/camkit.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
+import {Cloth} from './cloth.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '../anim/anim.js';
 import {Machine} from '../anim/state.js';
@@ -886,6 +887,7 @@ export class View {
     this.loose.frustumCulled = false; this.loose.castShadow = true; this.loose.receiveShadow = true;
     for (let i = 0; i < this.debris.cap; i++) { this.loose.setMatrixAt(i, tmpM.makeScale(0, 0, 0)); this.loose.setColorAt(i, tmpC.setHex(0)); }
     this.scene.add(this.loose);
+    this.cloth = new Cloth(T); this.scene.add(this.cloth.mesh); this.clothV = [new T.Vector3(), new T.Vector3(), new T.Vector3()];   // loose strips (headband tails): view only
     this.resize();
   }
   // an arm or a leg that has given out comes apart where it is; one that has been healed is whole again
@@ -1095,7 +1097,7 @@ export class View {
     if (this.areaId !== g.area) { this.setArea(g.area); this.debris.clear(); this.looseDirty = true; }
     if (this.areaId === 'oddshop') shopUpdate(this.area.group, g, dt, time);
     this.drawLoose(dt);
-    const seen = new Set();
+    const seen = new Set(), clothEntries = [];
     for (const f of g.fighters) {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
@@ -1122,6 +1124,12 @@ export class View {
         p.ring.scale.setScalar((1 + Math.sin(time * 3) * 0.04) / p.scale);
         p.ring.material.opacity = 0.75;
         p.ring.visible = !['down', 'ko'].includes(f.state);
+      }
+      if (f.player >= 0 && look === 'mags' && !f.away && p.actor.bones.Head && p.root.visible !== false && !globalThis.__NOCLOTH) {   // the headband tails of Suds
+        p.root.updateMatrixWorld(true); const B = p.actor.bones, [cH, cS, cA] = this.clothV, yaw = p.root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), k = size, wind = g.area === 'oddshop' ? [0, 0] : [1.6, 0.6];
+        B.Head.getWorldPosition(cH); (B.Spine2 || B.Spine).getWorldPosition(cS);
+        const sph = [[cH.x, cH.y + 0.1 * k, cH.z, 0.12 * k], [cS.x - fx * 0.06 * k, cS.y + 0.03 * k, cS.z - fz * 0.06 * k, 0.17 * k]], right = cA.set(Math.cos(yaw), 0, -Math.sin(yaw)).clone();
+        [[0, 0.34, 0.03], [1, 0.25, -0.03]].forEach(([n, len, lat]) => clothEntries.push({key: f.id + ':' + n, anchor: new T.Vector3(cH.x - fx * 0.095 * k + right.x * lat * k, cH.y + 0.11 * k, cH.z - fz * 0.095 * k + right.z * lat * k), right, len: len * k, w: 0.05 * k, color: [0.86, 0.1, 0.16], spheres: sph, wind}));
       }
       if (f.flash > 0.11 && !p.flashOn) { p.flashOn = true; p.flashLeft = 2 / 60; } else if (f.flash <= 0) p.flashOn = false;
       p.flashLeft = Math.max(0, (p.flashLeft || 0) - Math.max(dt, 1 / 120));   // the pale tint lasts two frames, not the whole hit-stop
@@ -1159,6 +1167,7 @@ export class View {
       if (o.vx !== undefined) m.rotation.z -= o.vx * dt * 0.9;
       else if (OBJECT_KINDS[o.kind].swing && props?.[o.kind]) { m.rotation.z = -Math.PI / 2; m.position.x -= PROP_SIZE[o.kind] / 2; m.position.y = 0.07; }
     }
+    this.cloth.update(dt, clothEntries); globalThis.__clothMs = this.cloth.ms;
     for (const f of g.fighters) {   // and what people are carrying, in their hands
       const p = f.hold && props?.[f.hold.kind] && this.puppets.get(f.id);
       if (!p || f.away) continue;
