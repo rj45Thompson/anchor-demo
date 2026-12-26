@@ -1343,6 +1343,46 @@ function botInput(p) {
   let ax = 0, az = 0; if (near && dist < 17) { ax = near.x - p.x + (rnd() - .5) * .8; az = near.z - p.z + (rnd() - .5) * .8; }
   return {mx, mz, ax, az};
 }
+// THE TURN CARD (function only; the look is the menu commit's): the card shows by CSS when a touch screen is held upright (the same media query decides here, so nothing is paused for a card nobody sees).
+// Alone (solo, couch, or a host with nobody else online): the game is paused while the card shows and, when the phone is turned back, a 3-2-1 runs with the game frozen before it goes on.
+// Online with other people: nobody else is paused; this seat only is protected (no damage) while its card shows: at most 20 s at a time, and not again within 10 s of coming back; drawn half transparent for everyone.
+const cardMQ = matchMedia('(pointer:coarse) and (orientation:portrait)');
+const cardUp = () => cardMQ.matches;
+let cardPaused = false, cardCount = 0;
+const AWAY_MAX = 20, AWAY_COOL = 10;
+function othersOnline() { return !!(net && net.host && players.some((p) => typeof p.dev === 'string' && p.dev.startsWith('net:'))); }
+function cardTick(dt) {
+  if (state !== 'play' || (net && !net.host)) { if (cardPaused && !paused) cardPaused = false; if (state !== 'play') { cardPaused = false; cardCount = 0; } return; }
+  if (cardPaused && !paused) { cardPaused = false; cardCount = 0; return; }   // someone else resumed (the Resume button): nothing of ours is left
+  if (cardUp()) {
+    cardCount = 0;
+    if (!cardPaused && !paused && !othersOnline()) { cardPaused = true; pause(); }
+  } else if (cardPaused) {
+    if (cardCount <= 0) { cardCount = 1.5; $('#cover').hidden = true; }   // turned back: the picture is visible, the game stays frozen for 3-2-1
+    const before = cardCount; cardCount -= dt;
+    for (const [n, at] of [['3', 1.5], ['2', 1], ['1', .5]]) if (before > at - 1e-6 && cardCount <= at - 1e-6) pop(n, '#ffe14d');
+    if (cardCount <= 0) { cardPaused = false; cardCount = 0; resume(); }
+  }
+}
+function awayFlag(p) {
+  if (typeof p.dev === 'string' && p.dev.startsWith('net:')) { const r = net?.peers.get(p.dev.slice(4)); return r?.input && performance.now() - r.at < 1000 && r.input.away === 1; }
+  return p.dev !== 'bot' && othersOnline() && cardUp();
+}
+function awayStep(p, dt) {   // host: the seat's protection while its card shows (real seconds, not game seconds: a slow phone must not stretch the 20 s)
+  const f = awayFlag(p); if (!f && !p.aw) return;
+  const a = p.aw ||= {t0: 0, back: -1e9, was: false, ok: false}, now = performance.now();
+  if (f) {
+    if (!a.was) { a.was = true; a.t0 = now; a.ok = now - a.back >= AWAY_COOL * 1000; }   // decided when the card comes up: not within 10 s of the last return
+    p.prot = a.ok && now - a.t0 <= AWAY_MAX * 1000;
+    if (p.prot) p.inv = Math.max(p.inv, .3);
+  } else { if (a.was) { a.was = false; a.back = now; } p.prot = false; }
+}
+function protLook() {   // a protected seat is half transparent (the same on the host and on every guest)
+  for (const p of players) {
+    const want = !!p.prot && p.dev !== null; if (!p.a || (p.protShown === want)) continue; if (p.protShown === undefined && !want) { p.protShown = false; continue; }
+    p.protShown = want; p.a.g.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { m.transparent = want; m.opacity = want ? .4 : 1; m.needsUpdate = true; } });
+  }
+}
 function readInput(p, pads) {
   let mx = 0, mz = 0, ax = 0, az = 0;
   if (typeof p.dev === 'string' && p.dev.startsWith('net:')) {
@@ -1398,7 +1438,7 @@ function bossSnap() {
 function snapshot() {
   const r2 = (v) => Math.round(v * 100) / 100;
   return {md: mode, st: state, pz: paused, r: room, x: exitDoor ? DOORS.indexOf(exitDoor) : -1, cut: cut.uCut.value.toArray(), left: queue.length,
-    ids: players.map((p) => p.dev), p: players.map((p) => [p.dev !== null, r2(p.x), r2(p.z), r2(p.f), p.alive, p.lives, p.cash, p.gun, p.hits]), d: diff,
+    ids: players.map((p) => p.dev), p: players.map((p) => [p.dev !== null, r2(p.x), r2(p.z), r2(p.f), p.alive, p.lives, p.cash, p.gun, p.hits, p.prot ? 1 : 0]), d: diff,
     f: foes.map((f) => [f.id ??= ++fid, f.kind || Object.keys(bosses).find((k) => bosses[k] === f.boss), r2(f.x), r2(f.z), f.hp, f.max || 0]),
     s: shots.map((b) => [r2(b.m.position.x), r2(b.m.position.z), r2(b.m.rotation.y), b.p.i]),
     e: enemyShots.map((b) => [r2(b.m.position.x), r2(b.m.position.z)]),
@@ -1463,11 +1503,12 @@ function guestFrame(dt, pads) {
   for (const f of foes) { const dx = f.to.x - f.x, dz = f.to.z - f.z; if (dx * dx + dz * dz > .0004) f.ang = Math.atan2(dx, dz); f.x += dx * k; f.z += dz * k;
     if (f.boss) { f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = f.ang || 0; f.boss.mixer.update(dt); f.boss.g.updateMatrixWorld(true); cut.uInv.value.copy(f.boss.g.matrixWorld).invert(); }
     else { f.a.g.position.set(f.x, KINDS[f.kind]?.hover ? KINDS[f.kind].hover + Math.sin(clock * 3 + f.id) * .25 : 0, f.z); f.a.h.group.rotation.y = f.ang || 0; f.a.h.update(dt, clock, true); } }
+  protLook();
   guestBossLook(foes.find((q) => q.boss), dt);
   if ((netT -= dt) <= 0) {
     netT = .05;
     const pad = pads.findIndex((g) => g), mine = players.find((p) => p.dev === 'me');
-    net.sendInput(readInput({dev: touchSeen ? 'touch' : pad >= 0 ? pad : 'keys', x: mine?.x || 0, z: mine?.z || 0}, pads));
+    net.sendInput({...readInput({dev: touchSeen ? 'touch' : pad >= 0 ? pad : 'keys', x: mine?.x || 0, z: mine?.z || 0}, pads), away: cardUp() ? 1 : 0});   // away: this phone shows the turn card (a number, 0 or 1)
   }
 }
 let resSeen = null, safeCard = null;   // safeCard comes with net.js; there are no snapshots before it
@@ -1510,7 +1551,7 @@ function applySnap(n) {
   if (show) { if (n.res) { if (n.res !== resSeen) { resSeen = n.res; $('#msg').replaceChildren(safeCard ? safeCard(n.res) : 'THE SHOW IS OVER'); } $('#go').textContent = 'Waiting for the host…'; $('#go').disabled = true; } else { resSeen = null; $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.'; } }
   if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); }
   if (DIFFS[n.d]) D = DIFFS[n.d];
-  n.p.forEach(([on, x, z, f, alive, lives, cash, gun, hits], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun, hits}); });
+  n.p.forEach(([on, x, z, f, alive, lives, cash, gun, hits, pr], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun, hits, prot: pr === 1}); });
   queue.length = n.left;
   const seen = new Set();
   foes.length = 0;
@@ -1560,6 +1601,7 @@ function update(dt, pads) {
   for (let i = 0; i < pads.length && i < 4; i++) { const g = pads[i]; if (g && (g.buttons.some((b) => b.pressed) || g.axes.slice(0, 4).some((v) => Math.abs(v) > .6))) join(i); }
   for (const p of players) {
     if (p.dev === null) continue;
+    awayStep(p, dt);
     if (!p.alive) { if (p.lives > 0 && (p.wait -= dt) <= 0) { respawn(p, true); shockwave(p.x, p.z); } continue; }
     const c = readInput(p, pads), sp = p.fast > 0 ? 11.5 : 7.6;
     p.x = Math.max(-AX + .5, Math.min(AX - .5, p.x + c.mx * sp * dt)); p.z = Math.max(-AZ + .5, Math.min(AZ - .5, p.z + c.mz * sp * dt));
@@ -1783,7 +1825,7 @@ function frameStep(dt, draw = true) {   // one frame of the game: the render loo
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
   if (net?.host) hostNet(dt);
   if (net && !net.host) guestFrame(dt, pads);
-  else if (state === 'play') { if (paused) { if (pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
+  else if (state === 'play') { if (paused) { if (!cardPaused && pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
   else if (!tickContinue(dt, pads)) { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
   if (state !== 'play') trans = null;
   let ox = 0, oz = 0, dark = 0;
@@ -1798,7 +1840,7 @@ function frameStep(dt, draw = true) {   // one frame of the game: the render loo
   shake *= Math.exp(-7 * realDt); juiceTick(realDt);
   cameraStep(dt, ox, oz);
   if (draw) {
-  writeBatch(); fadeBlockers(); hud(dt); sticksUI();
+  cardTick(realDt); protLook(); writeBatch(); fadeBlockers(); hud(dt); sticksUI();
   $('#pauseBtn').hidden = state !== 'play' || paused || !(touchSeen || matchMedia('(pointer:coarse)').matches) || !!(net && !net.host);
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
   V.draw();
@@ -1850,6 +1892,6 @@ jumbo(TITLE, 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {TITLE, get bosses() { return bosses; }, get boardTitleRect() { jg.font = 'italic 900 112px Chakra Petch,sans-serif'; const w = Math.min(990, jg.measureText(jumboText).width), x0 = -w / 2 / 1024 * 17, x1 = w / 2 / 1024 * 17, y1 = 4.6 + (.5 - 30 / 256) * 4.25, y0 = 4.6 + (.5 - 150 / 256) * 4.25, z = jumboScreen.position.z, W = innerWidth, Hh = innerHeight, pr = (x, y) => { const v = new T.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]; }, a = pr(x0, y1), b = pr(x1, y0); return {l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), t: Math.min(a[1], b[1]), b: Math.max(a[1], b[1])}; }, seed: (n) => { rndState = n === null ? null : ((n * 2654435761) % 2147483647) || 1; rndFxState = n === null ? null : ((n * 40503 + 7) % 2147483647) || 1; }, get cam() { return cam; }, get lastHit() { return lastHit; }, onScreen: inPicture,  DIFFS, setDifficulty: pickDiff, bboxOf: (o) => { const b = new T.Box3().setFromObject(o); return [b.min.x, b.max.x, b.min.z, b.max.z]; }, get decals() { return decals; }, get waveB() { return waveB; }, get chargerBusy() { return chargerBusy; }, get slowT() { return slowT; }, get hitArrow() { return hitArrow; }, START_LIVES, enemyShots, get cols() { return COLS; }, get exitDoor() { return exitDoor; }, pause, get fxReady() { return !!lib; }, set fxOff(v) { if (v) lib = null; }, votes: {get vote() { return vote; }, get fastForced() { return twistFast; }, get seed() { return VOTE_SEED; }, set seed(v) { VOTE_SEED = v; }, get twist() { return twist; }, get next() { return twistNext; }, set next(v) { twistNext = v; }, begin: voteBegin, finish: voteFinish, TWISTS, get cash() { return twistCash; }}, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, frame: frameStep, resetFx: () => { shake = 0; kick = 0; hitStop = 0; slowT = 0; hitArrowT = 0; clock = 0; burstN = 0; lastDoor = -1; edgeT = 0; healT = 0; combo = 0; comboT = 0; bossHitAt = 0; grabN = 0; grabT = 0; tickSec = -1; hype = 0; prizeT = 0; prizeWave = 0; humanOutT = 0; roleT = 0; bossDue = false; chargerBusy = null; waveB = null; twistShieldT = 0; vote = null; twist = null; twistNext = null; twistCash = 1; twistFast = false; clearT = 0; itemT = 3; spawnT = 0; Object.assign(rig, {x: 0, z: 1.5, punch: 0, intro: 0, boss: null, dist: undefined, dc: undefined, dd: undefined}); for (const p of players) { delete p.gapA; p.windT = 0; } }, hookOff: () => V.setHook(() => {}), hookOn: () => V.setHook((dt) => frameStep(dt, true)), pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {TITLE, snapshotBytes: (strip) => { const s = snapshot(); if (strip) s.p = s.p.map((q) => q.slice(0, 9)); return JSON.stringify(s).length; }, get cardPaused() { return cardPaused; }, get cardCount() { return cardCount; }, get musicPaused() { return snd.music.paused; }, get paused() { return paused; }, get bosses() { return bosses; }, get boardTitleRect() { jg.font = 'italic 900 112px Chakra Petch,sans-serif'; const w = Math.min(990, jg.measureText(jumboText).width), x0 = -w / 2 / 1024 * 17, x1 = w / 2 / 1024 * 17, y1 = 4.6 + (.5 - 30 / 256) * 4.25, y0 = 4.6 + (.5 - 150 / 256) * 4.25, z = jumboScreen.position.z, W = innerWidth, Hh = innerHeight, pr = (x, y) => { const v = new T.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]; }, a = pr(x0, y1), b = pr(x1, y0); return {l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), t: Math.min(a[1], b[1]), b: Math.max(a[1], b[1])}; }, seed: (n) => { rndState = n === null ? null : ((n * 2654435761) % 2147483647) || 1; rndFxState = n === null ? null : ((n * 40503 + 7) % 2147483647) || 1; }, get cam() { return cam; }, get lastHit() { return lastHit; }, onScreen: inPicture,  DIFFS, setDifficulty: pickDiff, bboxOf: (o) => { const b = new T.Box3().setFromObject(o); return [b.min.x, b.max.x, b.min.z, b.max.z]; }, get decals() { return decals; }, get waveB() { return waveB; }, get chargerBusy() { return chargerBusy; }, get slowT() { return slowT; }, get hitArrow() { return hitArrow; }, START_LIVES, enemyShots, get cols() { return COLS; }, get exitDoor() { return exitDoor; }, pause, get fxReady() { return !!lib; }, set fxOff(v) { if (v) lib = null; }, votes: {get vote() { return vote; }, get fastForced() { return twistFast; }, get seed() { return VOTE_SEED; }, set seed(v) { VOTE_SEED = v; }, get twist() { return twist; }, get next() { return twistNext; }, set next(v) { twistNext = v; }, begin: voteBegin, finish: voteFinish, TWISTS, get cash() { return twistCash; }}, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, frame: frameStep, resetFx: () => { shake = 0; kick = 0; hitStop = 0; slowT = 0; hitArrowT = 0; clock = 0; burstN = 0; lastDoor = -1; edgeT = 0; healT = 0; combo = 0; comboT = 0; bossHitAt = 0; grabN = 0; grabT = 0; tickSec = -1; hype = 0; prizeT = 0; prizeWave = 0; humanOutT = 0; roleT = 0; bossDue = false; chargerBusy = null; waveB = null; twistShieldT = 0; vote = null; twist = null; twistNext = null; twistCash = 1; twistFast = false; clearT = 0; itemT = 3; spawnT = 0; Object.assign(rig, {x: 0, z: 1.5, punch: 0, intro: 0, boss: null, dist: undefined, dc: undefined, dd: undefined}); for (const p of players) { delete p.gapA; p.windT = 0; } }, hookOff: () => V.setHook(() => {}), hookOn: () => V.setHook((dt) => frameStep(dt, true)), pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>
