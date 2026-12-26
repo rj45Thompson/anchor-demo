@@ -87,7 +87,7 @@ export function install(S) {
     const cause = lh ? lh.cause : 'unknown'; let src = null, r;
     if ((cause === 'lunge' || cause === 'charge' || cause === 'bosscharge') && lh.by && lh.by.__id) src = {k: 'lunge', id: lh.by.__id, kind: cause === 'bosscharge' ? 'boss' : lh.by.kind};
     else if (cause === 'boss') src = {k: 'area'};
-    else if (cause === 'shot') { let bd = 1e9, bid = null; for (const q of hP.shots) { const d = Math.hypot(lh.by.x - q.x, lh.by.z - q.z); if (d < bd) { bd = d; bid = q.id; } } src = bid !== null ? {k: 'shot', id: bid} : {k: 'shot?', id: 0}; }
+    else if (cause === 'shot') { let bd = 1e9, bid = null; for (const q of hP.shots) { const d = Math.hypot(lh.by.x - q.x, lh.by.z - q.z); if (d < bd) { bd = d; bid = q.id; } } let ok_ = null; if (bid !== null) { const sq = hP.shots.find((q) => q.id === bid); if (sq && sq.ow) for (let j = hist.length - 1; j >= 0 && !ok_; j--) { const f = hist[j].foes.find((q) => q.id === sq.ow); if (f) ok_ = f.kind; } } src = bid !== null ? {k: 'shot', id: bid, kind: ok_ || 'unknown'} : {k: 'shot?', id: 0}; }
     else if (cause === 'mine') { let bd = 1e9, bid = null; for (const q of hP.mines || []) { const d = Math.hypot(lh.by.x - q.x, lh.by.z - q.z); if (d < bd) { bd = d; bid = q.id; } } src = bid !== null ? {k: 'mine', id: bid} : {k: 'mine?', id: 0}; }
     else src = {k: cause, kind: lh && lh.by && lh.by.kind};
     if (src.k === 'lunge') r = evalLunge(hist, hi, src.id); else if (src.k === 'area') r = evalArea(hist, hi); else if (src.k === 'shot') r = evalShot(hist, hi, src.id); else if (src.k === 'mine') r = evalMine(hist, hi, src.id);

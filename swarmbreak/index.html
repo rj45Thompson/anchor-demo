@@ -1673,6 +1673,7 @@ function update(dt, pads) {
   for (let i = enemyShots.length - 1; i >= 0; i--) {
     const s = enemyShots[i], q = s.m.position; q.x += s.vx * dt; q.z += s.vz * dt;
     let gone = Math.abs(q.x) > AX + 1 || Math.abs(q.z) > AZ + 1;
+    s.age = (s.age || 0) + dt; if (inPicture(q.x, q.z)) s.seen = true; else if (s.seen || s.age > .25) gone = true;   // a shot nobody can see does not hurt: it ends when it leaves the picture (or if it was never in it), by the same test the gates use
     for (const p of live) if ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 < .5) { down(p, {x: q.x, z: q.z}, 'shot'); gone = true; break; }
     if (gone) { root.remove(s.m); enemyShots.splice(i, 1); }
   }
