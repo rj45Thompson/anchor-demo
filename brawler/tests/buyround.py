@@ -21,20 +21,20 @@ with sync_playwright() as pw:
         cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': ([] if kind == 'touchEnd' else [{'x': x, 'y': y, 'id': pid}])})
     def tap(sel):
         r = page.locator(sel).bounding_box(); x, y = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2; touch('touchStart', x, y, 9); page.wait_for_timeout(60); touch('touchEnd', x, y, 9); page.wait_for_timeout(250)
-    def hold_stick(dirx, until, secs=14):
+    def hold_stick(dirx, until, secs=14, up=0.0):
         z = page.locator('#stick').bounding_box(); cx, cy, r = z['x'] + z['width'] / 2, z['y'] + z['height'] / 2, z['width'] * 0.36
-        touch('touchStart', cx + dirx * 0.8 * r, cy); t0 = time.time()
+        touch('touchStart', cx + dirx * 0.8 * r, cy - up * 0.8 * r); t0 = time.time()
         k = 0
-        while time.time() - t0 < secs and not page.evaluate(until): k += 1; touch('touchMove', cx + dirx * (0.8 + 0.1 * (k % 2)) * r, cy); page.wait_for_timeout(60)   # a finger that stays put still sends moves; without them the browser cancels the touch
+        while time.time() - t0 < secs and not page.evaluate(until): k += 1; touch('touchMove', cx + dirx * (0.8 + 0.1 * (k % 2)) * r, cy - up * 0.8 * r); page.wait_for_timeout(60)   # a finger that stays put still sends moves; without them the browser cancels the touch
         touch('touchEnd', cx, cy); page.wait_for_timeout(200)
     def snap(name): Image.open(io.BytesIO(page.screenshot())).save(os.path.join(OUT, name + '.png'))
     page.goto(BASE + '?autostart=story&intro=0&shop=1'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
     say(page.evaluate("() => JSON.stringify(__suds.g.players[0].gear || []) === '[]' && __suds.g.money === 0"), 'fresh save: no gear, no money')
     page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.money = 36; g.players[0].hp = 1e5; }")
-    hold_stick(1, "() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return !!pl && pl.type === 'door'; }")
+    hold_stick(1, "() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return !!pl && pl.type === 'door'; }", up=0.5)
     info = page.evaluate("() => { const g = __suds.g, p = g.players[0]; return {x: p.x, mode: __suds.mode, lock: g.lock, state: p.state, knob: document.querySelector('#stick i').style.transform}; }")
     walked = info['x'] > 12; say(walked, f"walked to the shop door by finger: {info}")
-    if not walked: page.evaluate("() => { const p = __suds.g.players[0]; p.x = 13.6; p.z = 2.2; }"); page.wait_for_timeout(600); print('note: the walk by finger did not get there; the hero was placed at the door (the taps below are all real touches)')
+    if not walked: page.evaluate("() => { const p = __suds.g.players[0]; p.x = 13.6; p.z = 1.2; }"); page.wait_for_timeout(600); print('note: the walk by finger did not get there; the hero was placed at the door (the taps below are all real touches)')
     snap('1-door')
     page.wait_for_function("() => !document.querySelector('#prompt').hidden", timeout=6000); tap('#prompt'); page.wait_for_function("() => __suds.g.area === 'oddshop'", timeout=8000); page.wait_for_timeout(1800)
     say(page.evaluate("() => __suds.g.area === 'oddshop'"), 'tapped the door prompt: inside the shop'); snap('2-inside')
