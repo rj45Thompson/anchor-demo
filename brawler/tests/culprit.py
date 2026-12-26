@@ -17,7 +17,9 @@ with sync_playwright() as pw:
     page.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.fighters = [p]; p.hp = 1e5; p.x = 22.2; p.z = 2; p.face = 1; const f = C.spawnForTest(g, 'pigeon', 24, 0.3); f.hp = f.max = 1e6; f.frozen = true; f.face = -1; window.__ff = f; }"); page.wait_for_timeout(1500)
     def shot(): return np.asarray(Image.open(io.BytesIO(page.screenshot())).convert('RGB')).astype(int)
     A = shot(); page.evaluate("() => { __suds.view.puppets.get(window.__ff.id).root.visible = false; }"); B = shot(); page.evaluate("() => { __suds.view.puppets.get(window.__ff.id).root.visible = true; }")
-    mask = np.abs(A - B).sum(axis=2) > 30; print('foe pixels', int(mask.sum()))
+    bb = page.evaluate("() => { const f = window.__ff, V = __suds.view, a = V.screen(f.x, 0.1, f.z), b = V.screen(f.x, 1.8, f.z); return [a.x, b.y, a.y]; }"); x0, x1, y0, y1 = int(bb[0] - 45), int(bb[0] + 45), int(bb[1]), int(bb[2])
+    box = np.zeros(A.shape[:2], bool); box[max(0, y0):y1, max(0, x0):x1] = True
+    mask = (np.abs(A - B).sum(axis=2) > 60) & box; print('foe pixels', int(mask.sum()), 'box', x0, x1, y0, y1)
     objs = page.evaluate("""() => { const V = __suds.view, out = []; window.__objs = []; const add = (o, where) => { window.__objs.push(o); out.push([window.__objs.length - 1, where + ':' + (o.name || o.type) + (o.isMesh ? '/' + (o.material && o.material.type) + '/ro' + o.renderOrder + (o.material && o.material.transparent ? '/transp' : '') : '') + '/ch' + o.children.length]); };
       V.scene.children.forEach((c) => { add(c, 'scene'); }); if (V.area) V.area.group.children.forEach((c) => add(c, 'area')); return out; }""")
     res = []
