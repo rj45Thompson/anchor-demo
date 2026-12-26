@@ -288,14 +288,18 @@ function calmArms(p, f, dt) {
 
 // where a held weapon sits in the right hand (hand-bone local units): the palm centre is half way to the middle finger's first joint; the weapon's axis runs across the palm (the direction of the thumb, with the part along the fingers taken out), so the closed fingers wrap round it;
 // the grip point is a fraction of the weapon's length from its base; the long end points up in the pose the hand has when the weapon is first taken up
+const GRIP_TILT = {pipe: 55, sign: 55, baguette: 45, bottle: 35, binlid: 0};
 const GRIP_AT = {pipe: 0.3, sign: 0.3, baguette: 0.25, bottle: 0.12, binlid: 0.12};
 const _gv = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
-function gripFor(p, kind) {
+function gripFor(p, kind, face = 1) {
   p.grips ||= {}; if (p.grips[kind]) return p.grips[kind];
   const fing = p.actor.fingers || [], mid = fing.find((q) => /RightHandMiddle1$/.test(q.o.name)), thu = fing.find((q) => /RightHandThumb1$/.test(q.o.name)), hand = p.actor.bones.RightHand;
   const fv = mid ? mid.o.position.clone() : new T.Vector3(0, 0.1, 0), tv = thu ? thu.o.position.clone() : new T.Vector3(0.05, 0.03, 0.02), fl = fv.length(), fd = fv.clone().normalize();
   const a = tv.clone().addScaledVector(fd, -tv.dot(fd)).normalize(), palm = fd.clone().multiplyScalar(fl * 0.5);
-  hand.updateWorldMatrix(true, false); const wd = a.clone().transformDirection(hand.matrixWorld); if (wd.y < 0) a.negate();
+  hand.updateWorldMatrix(true, false);
+  const nrm = new T.Vector3().crossVectors(fd, a).normalize(), th = (GRIP_TILT[kind] ?? 55) * Math.PI / 180; let best = null, bs = -9;   // the weapon is tilted out of the palm plane so the long end rests up and back over the shoulder (guard), not level across the chest
+  for (const sa of [1, -1]) for (const sn of [1, -1]) { const d = a.clone().multiplyScalar(sa * Math.cos(th)).addScaledVector(nrm, sn * Math.sin(th)).normalize(), wd = d.clone().transformDirection(hand.matrixWorld), sc = wd.y - 0.5 * (wd.x * face); if (sc > bs) { bs = sc; best = d; } }
+  a.copy(best);
   const base = (PROP_SIZE[kind] || 0.9) * (GRIP_AT[kind] ?? 0.3), rs = p.root.scale.x || 1, quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), pos = palm.clone().addScaledVector(a, -base / rs);
   return (p.grips[kind] = {pos, quat, a, palm});
 }
@@ -1215,7 +1219,7 @@ export class View {
       p.root.updateMatrixWorld(true);
       const b = p.actor.bones, size = KINDS[f.kind].size;
       if (OBJECT_KINDS[f.hold.kind].swing && b.RightHand && props?.[wk]) {   // a swung weapon hangs on the hand bone: socket in the palm, its axis through the closed fingers (never on the forearm)
-        const sock = gripFor(p, f.hold.kind);
+        const sock = gripFor(p, f.hold.kind, f.face);
         if (m.parent !== b.RightHand) { m.parent?.remove(m); b.RightHand.add(m); }
         m.scale.setScalar(1 / (p.root.scale.x || 1)); m.position.copy(sock.pos); m.quaternion.copy(sock.quat); m.visible = p.root.visible; continue;
       }
