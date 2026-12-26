@@ -20,6 +20,7 @@ import { pickBackend } from "./js/backend.js";
 import { PART_COLORS, PARTS } from "./js/band.js";
 import { createLiveAudio, shareTab } from "./js/capture.js";
 import { createDemo, demoStep, DEMO } from "./js/demo.js";
+import { playEnd, prefetchEndSounds } from "./js/endsound.js";
 import { LEVELS, forLevel } from "./js/difficulty.js";
 import { DRUM_PADS, PART_LABEL, PART_LIST } from "./js/parts.js";
 import { karaokeAt, parseLrc, timeWords, wordNotes } from "./js/lyrics.js";
@@ -838,6 +839,7 @@ async function startSongOnce(live, id) {
   if (audio.setBpm) audio.setBpm(app.song.bpm);
   if (!live) await warmStage();
   if (app.startId !== id) { standDown(); return; }
+  prefetchEndSounds();                             // the end screen's recorded sounds are fetched while the song plays
   if (live) await audio.start(); else await audio.start(-COUNT_IN);
   if (app.startId !== id) { audio.stop(); standDown(); return; }
   if (app.stage) {
@@ -866,7 +868,7 @@ function showVerdict(rows, stoppedAt = null) {
   const sub = document.getElementById("resultsub");
   sub.textContent = line.sub; sub.hidden = !line.sub;
   document.getElementById("results").classList.toggle("versus", rows.length > 1);
-  if (!top) { els.verdict.hidden = true; return; }
+  if (!top) { els.verdict.hidden = true; return null; }
   const stars = starsFor(top.accuracy);
   const grade = top.accuracy >= 0.98 ? "S" : ["D", "C", "B", "A", "A"][stars - 1];
   const part = app.song.partKind && app.song.partKind !== "guitar" ? `.${app.song.partKind}` : "";   // each part has its own chart
@@ -876,10 +878,10 @@ function showVerdict(rows, stoppedAt = null) {
   const isBest = !app.demo && !app.live && top.score > best;
   if (isBest) try { localStorage.setItem(key, String(top.score)); } catch {}
   els.verdict.hidden = false;
-  const starHtml = [1, 2, 3, 4, 5].map((i) => `<i class="${i <= stars ? "on" : ""}" style="--d:${i * 0.12}s">&#9733;</i>`).join("");
+  const starHtml = [1, 2, 3, 4, 5].map((i) => `<i class="${i <= stars ? "on" : ""}" style="--d:${(0.6 + (i - 1) * 0.45).toFixed(2)}s">&#9733;</i>`).join("");
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-  const bestLine = stoppedAt !== null ? `Stopped at ${clock(stoppedAt)} of ${clock(app.song.duration)}. Play to the end for stars.` : isBest ? (best ? "New personal best!" : "First score on this machine")
-    : best ? `Personal best ${best.toLocaleString()}` : "";
+  const bestLine = stoppedAt !== null ? `Stopped at ${clock(stoppedAt)} of ${clock(app.song.duration)}. Play to the end for stars.` : isBest ? (best ? "New best" : "Your first score")
+    : best ? `Best: ${best.toLocaleString()}` : "";
   els.verdict.innerHTML = `${stoppedAt !== null ? "" : `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>
     <div class="grade">${grade}</div>`}
     <div class="big"><span class="count">0</span> <small></small></div>
@@ -895,6 +897,7 @@ function showVerdict(rows, stoppedAt = null) {
   };
   requestAnimationFrame(step);
   setTimeout(() => { el.textContent = top.score.toLocaleString(); }, 1600);
+  return { stars, isBest, grade };
 }
 
 function finishSong() {
@@ -913,8 +916,9 @@ function finishSong() {
   if (stoppedAt === null) app.resultsAt = performance.now();
   if (app.vocalSeat !== null) finishVocals(app.vocalState, app.play, app.vocalSeat);
   if (app.audio) app.audio.stop();
-  showVerdict(summary(app.play), stoppedAt);
-  if (app.audio && app.audio.sfx) app.audio.sfx("roar");
+  const verdict = showVerdict(summary(app.play), stoppedAt);
+  if (verdict && stoppedAt === null && app.audio && app.audio.context) playEnd(app.audio.context, { stars: verdict.stars, isBest: verdict.isBest, seed: (app.endCount = (app.endCount || 0) + 1) });
+  else if (app.audio && app.audio.sfx) app.audio.sfx("roar");
   if (!app.demo) markVeteran(true);
   els.scoreboard.replaceChildren();
   summary(app.play).forEach((row, i) => {

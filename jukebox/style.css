@@ -623,3 +623,32 @@ body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* 
 /* A callout (4X MULTIPLIER, a streak) is up for about a second: the name signs over the band step aside so the two never overlap. */
 #tags .tag { transition: opacity .12s linear; }
 body.calling #tags .tag { opacity: 0; }
+
+/* ---- The end screen: ONE framed board, the bright stage stays visible (no veil). Sideways the board stands at the right, upright it is at the top. ---- */
+#results.panel { background: none; padding: 0; gap: 0; overflow: visible; justify-content: flex-start; align-items: stretch; pointer-events: none; }
+#results.panel > * { pointer-events: auto; }
+#results { --board-w: min(44vw, 410px); }
+#results.panel { inset: auto; right: 12px; top: 10px; width: var(--board-w); max-height: calc(100% - 20px); height: auto; box-sizing: border-box;
+  border-style: solid; border-width: 20px; border-image: url(ui/panel.png) 40 fill / 20px; background: #0a0d1c padding-box; padding: 2px 6px 6px; gap: 6px; overflow-y: auto; pointer-events: auto; }
+#results[hidden] { display: none; }
+#results h1 { font-size: clamp(18px, 4.6vw, 26px); text-align: center; letter-spacing: .06em; margin: 0; }
+#results .resultsub { font-size: 12px; text-align: center; }
+#results .verdict { background: none; border: 0; border-radius: 0; padding: 2px 4px; max-width: none; gap: 2px 14px; }
+#results .verdict .grade { font-size: clamp(48px, 9vw, 72px); text-shadow: none; }
+#results .verdict .stars i { font-size: clamp(24px, 4.4vw, 32px); }
+#results .verdict .big .count { font-size: clamp(28px, 5vw, 38px); }
+#results .verdict .best { text-transform: uppercase; letter-spacing: .08em; font-size: 14px; }
+#results .scoreboard { width: auto; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+#results .scoreboard li { border-width: 9px; padding: 0 6px; font-size: 14px; }
+#results .scoreboard b { font-size: 16px; }
+#results .scoreboard .detail { font-size: 12px; }
+#results .scoreboard .pts { font-size: clamp(20px, 2.6vw, 28px); }
+#results .controls { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+#results .controls button { min-height: 48px; border-width: 11px; font-size: 16px; padding: 0 12px; }
+#results .controls #again { min-height: 56px; font-size: 19px; }
+@media (max-aspect-ratio: 5/4) {
+  #results.panel { left: 8px; right: 8px; top: 8px; width: auto; max-height: 64%; }
+  #results .controls { flex-direction: row; }
+  #results .controls button { flex: 1 1 0; }
+  #results .controls #again { flex: 1.6 1 0; }
+}
