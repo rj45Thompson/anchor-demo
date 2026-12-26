@@ -20,7 +20,8 @@ with sync_playwright() as p:
     pg.wait_for_function('__dday.voice.takes() >= 60', timeout=90000)   # 22 lines in three tempi
     pg.evaluate('__dday.battle.wave = 99; __dday.battle.enemies.length = 0')
     # six different lines at once, two of them the same line, all kinds mixed
-    pg.evaluate("""() => { const v = __dday.voice, ids = ['one-high', 'three', 'six-high', 'nine', 'ten', 'one-high', 'eleven', 'got-him']; for (const id of ids) v.radio(id, id === 'got-him' ? 3 : 1); }""")
+    # the battle has already said a few lines of its own while the takes loaded: only what is played from here on counts for the order
+    before = pg.evaluate("""() => { const v = __dday.voice, n = v.stats.log.length, ids = ['one-high', 'three', 'six-high', 'nine', 'ten', 'one-high', 'eleven', 'got-him']; for (const id of ids) v.radio(id, id === 'got-him' ? 3 : 1); return n; }""")
     pg.wait_for_timeout(16000)
     log = pg.evaluate('__dday.voice.stats.log')
     print('played:', [(l['id'], l['v'].split('#')[-1] if '#' in l['v'] else '1.0') for l in log], 'dropped', pg.evaluate('__dday.voice.stats.dropped'))
@@ -28,7 +29,7 @@ with sync_playwright() as p:
     check(len(log) >= 2, f'lines were played ({len(log)})')
     check(all(g > 0.3 for g in gaps), 'never two at once, with a gap after each line (smallest gap %.2f s)' % (min(gaps) if gaps else 9))
     check(len({l['id'] for l in log}) == len(log), 'the same line is not played twice inside a minute')
-    check(log and log[0]['id'] == 'got-him', 'the highest priority line goes first')
+    check(len(log) > before and log[before]['id'] == 'got-him', f'the highest priority line goes first ({before} lines were said before the test queued its own)')
     # variants: ask for one line again after forcing the clock window: three plays of different ids, then compare variants of repeats
     vs = pg.evaluate("""() => { const v = __dday.voice; return v.clips.length; }""")
     check(vs >= 22, f'the manifest has {vs} lines')
