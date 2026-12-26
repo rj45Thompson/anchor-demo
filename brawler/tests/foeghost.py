@@ -22,7 +22,6 @@ with sync_playwright() as pw:
         def shot():
             return np.asarray(Image.open(io.BytesIO(page.screenshot())).convert('RGB')).astype(int)
         full = shot()
-        page.evaluate("() => { const V = __suds.view; window.__sv = V.area.group.visible; V.area.group.visible = false; V.scene.traverse((o) => { if (o.userData && (o.userData.airFx)) o.visible = false; }); window.__bg = V.scene.background; V.scene.background = new V.cam.constructor.prototype.constructor.constructor('return 0')() ? null : null; }")
         # hide everything that is not a fighter: the street group, all quad batches (steam, fog, rays, glows), the rain, the hero
         page.evaluate("() => { const V = __suds.view, keep = new Set(); const f = window.__ff, pu = V.puppets.get(f.id); pu.root.traverse((o) => keep.add(o)); window.__hid = []; V.scene.children.forEach((c) => { if (c !== pu.root && c.visible && !c.isLight) { window.__hid.push(c); c.visible = false; } }); const hero = V.puppets.get(window.__ffp.id); }")
         alone = shot()
