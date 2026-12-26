@@ -1174,8 +1174,10 @@ export class View {
           m.userData.rag = new Ragdoll([[x, y, o.z, 0.11], [x, y - 0.32, o.z, 0.1], [x, y - 0.66, o.z, 0.13]], LIMB_STICKS, (i) => [d * (2.4 - i), 2.6, (i - 1) * 1.2]);
           m.userData.parts.forEach((part) => { part.matrixAutoUpdate = false; });
         } else if (limb) holdLimb(m);
+        if (!limb && OBJECT_KINDS[o.kind]?.swing && !o.vx) { const gl = new T.Sprite(new T.SpriteMaterial({map: puff(), color: 0xffd27a, transparent: true, depthWrite: false, blending: T.AdditiveBlending, depthTest: false, opacity: 0.5})); gl.scale.set(1.1, 1.1, 1); gl.position.set(0, (PROP_SIZE[o.kind] || 0.8) * 0.5, 0); m.add(gl); m.userData.glow = gl; }   // a weapon on the street glows so you find it
         this.objs.set(o.id, m); this.scene.add(m);
       }
+      if (m.userData.glow) m.userData.glow.material.opacity = 0.32 + 0.2 * Math.sin(time * 3.2 + o.id);
       if (m.userData.rag) {
         const rag = m.userData.rag;
         rag.step(dt);

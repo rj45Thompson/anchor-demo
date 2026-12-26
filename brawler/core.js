@@ -164,16 +164,16 @@ export const QUIPS = {
 
 export const AREAS = {
   spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3, coinMul: 4, doors: [['laundry', 25.4, 2], ['oddshop', 14.2, 2]],
-           objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['bottle', 21, 1.6], ['crate', 27, 0.9], ['planter', 31, 0.6], ['binlid', 37, 1.5], ['can', 35, 0.6]]},
+           objects: [['pipe', 11, 1.5], ['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
   yards:  {name: 'The Docks', length: 56, pace: 0.3, attackers: 2, dmgMul: 1.5, bossMul: 1.5, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
-           objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['sign', 28, 1.6], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
+           objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
   market: {name: 'Meat Row', length: 60, pace: 0.2, attackers: 3, dmgMul: 1.8, bossMul: 2.0, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
            shops: [['dumpling', 14], ['gym', 27], ['books', 40]],
-           objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['bottle', 28, 1.5], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
+           objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
   ledger: {name: 'Ledger Row', length: 58, breakers: true, pace: 0.08, attackers: 3, hpMul: 1.8, dmgMul: 2.2, bossMul: 2.8, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
-           objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['binlid', 24, 1.5], ['pipe', 30, 1.5], ['sign', 37, 1.6], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
+           objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
   tower:  {name: 'Stark Tower', length: 44, breakers: true, pace: 0.1, attackers: 3, hpMul: 2.0, dmgMul: 2.0, bossMul: 2.0, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
-           objects: [['barrel', 11, 0.6], ['bottle', 13, 1.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['sign', 30, 1.5], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
+           objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
   oddshop: {name: "Mick's Odd Goods", length: 15, inside: true, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 14.2]], objects: [], keeper: 8.2, goods: [['knuckles', 3.6], ['boots', 5.0], ['jacket', 6.4], ['bandage', 10.0], ['soup', 11.4], ['chicken', 12.6], ['foam', 13.8]]},
   laundry: {name: "Nana Bea's Back Room", length: 15, inside: true, rest: 9, gang: [], max: 0, total: 0, doors: [['spin', 1.6, 25.4]], objects: [['crate', 6, 0.8], ['barrel', 12, 0.6]]},
   pit:    {name: 'The Pit', length: 20, gang: [], max: 0, total: 0,
@@ -649,7 +649,7 @@ function doHits(g, f) {
     if (f.move === 'breaker' && o.y > 0.35) continue;   // the guard breaker is a low heave: airborne at contact, it misses (a jump answers it, as a step back does)
     const dir = m.both ? (dx < 0 ? -1 : 1) : f.face;
     const floor = sweep && !KINDS[o.kind].boss;
-    const wm = f.move === 'swing' && f.hold && !KINDS[f.kind].weapon ? (WEAPON_MUL[f.hold.kind] || 1) * (wearStage(f.hold.kind, f.hold.hp) === 2 ? 0.9 : 1) : 1;
+    const wm = f.move === 'swing' && f.hold && !KINDS[f.kind].weapon ? (WEAPON_MUL[f.hold.kind] || 1) * (wearStage(f.hold.kind, f.hold.hp) === 2 ? 0.9 : 1) * (f.hold.hp === 1 ? 1.35 : 1) : 1;   // the last blow of a weapon is its strongest
     const landed = damage(g, o, m.dmg * power(f, m, g) * wm * (f.gear?.includes('foam') ? 0.45 : 1), dir, (floor ? 5.5 : m.kb) * str, m.down || floor, f);
     if (f.state !== 'attack') return;   // the blow was turned away and they are reeling
     if (landed) {

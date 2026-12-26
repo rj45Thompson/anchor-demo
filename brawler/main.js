@@ -225,6 +225,7 @@ function readSave() {
   return null;
 }
 let wonPending = 0, wonShownAt = 0, quickRun = false;   // QUICK FIGHT plays without touching the saved story: it neither erases it nor writes over it
+const WEAPON_NAME = {pipe: 'pipe', baguette: 'baguette', bottle: 'bottle', binlid: 'bin lid', sign: 'street sign'};
 const WEAPON_HIT = {pipe: 'pipe_hit', bottle: 'bottle_hit', binlid: 'binlid_clang', sign: 'sign_thud', baguette: 'sign_thud'};
 let prevLock = false, autoSig = '', autoArea = '', shopHintT = 0, shopHintGo = false;
 const dropSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage blocked: nothing to drop */ } };
@@ -990,10 +991,12 @@ function hud(dt) {
   const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
   if (busy) place = null;
   const pr = $('#prompt');
-  const lift = !place && mode === 'play' && canTeachGrab();
+  const wp0 = g.players[net?.role === 'guest' ? 1 : 0], wNear = mode === 'play' && wp0 && !wp0.hold && wp0.held == null && ['idle', 'walk'].includes(wp0.state) ? g.objects.find((o) => C.OBJECT_KINDS[o.kind]?.swing && Math.hypot(o.x - wp0.x, (o.z - wp0.z) * 1.2) < 1.15) : null;
+  { const gp = document.querySelector('#pads [data-pad=grab]'); if (gp) gp.classList.toggle('lit', !!wNear); }   // the GRAB button lights up beside a weapon
+  const lift = !place && mode === 'play' && (canTeachGrab() || !!wNear);
   pr.hidden = !place && !lift;
   if (place || lift) {
-    const text = lift ? (touchy ? 'GRAB picks it up' : 'Pick it up  [I]') : (place.type === 'good' ? `${C.GOODS[place.id].name}  $${C.GOODS[place.id].price}` : place.type === 'door' ? (place.back ? 'Back out to the street' : 'Go in') : place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : padSeen ? '  [Back]' : '  [E]');
+    const text = lift ? (wNear ? (touchy ? `GRAB picks up the ${WEAPON_NAME[wNear.kind] || 'thing'}` : `Pick up the ${WEAPON_NAME[wNear.kind] || 'thing'}  [G]`) : (touchy ? 'GRAB picks it up' : 'Pick it up  [I]')) : (place.type === 'good' ? `${C.GOODS[place.id].name}  $${C.GOODS[place.id].price}` : place.type === 'door' ? (place.back ? 'Back out to the street' : 'Go in') : place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : padSeen ? '  [Back]' : '  [E]');
     if (pr.textContent !== text) pr.textContent = text;
   }
   $('[data-pad=special]').hidden = false;
