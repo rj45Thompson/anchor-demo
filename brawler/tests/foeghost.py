@@ -25,8 +25,9 @@ with sync_playwright() as pw:
         # hide everything that is not a fighter: the street group, all quad batches (steam, fog, rays, glows), the rain, the hero
         page.evaluate("() => { const V = __suds.view, keep = new Set(); const f = window.__ff, pu = V.puppets.get(f.id); pu.root.traverse((o) => keep.add(o)); window.__hid = []; V.scene.children.forEach((c) => { if (c !== pu.root && c.visible && !c.isLight) { window.__hid.push(c); c.visible = false; } }); const hero = V.puppets.get(window.__ffp.id); }")
         alone = shot()
-        page.evaluate("() => { window.__hid.forEach((c) => { c.visible = true; }); }")
-        bgcolor = alone[2, 2]; mask = (np.abs(alone - bgcolor).sum(axis=2) > 30)
+        page.evaluate("() => { const pu = __suds.view.puppets.get(window.__ff.id); window.__pv = pu.root.visible; pu.root.visible = false; }"); empty = shot()
+        page.evaluate("() => { __suds.view.puppets.get(window.__ff.id).root.visible = true; window.__hid.forEach((c) => { c.visible = true; }); }")
+        mask = (np.abs(alone - empty).sum(axis=2) > 30)
         diff = (np.abs(full - alone).max(axis=2) > 14) & mask; share = diff.sum() / max(1, mask.sum()); good = mask.sum() > 400 and share < 0.2; ok = ok and good
         Image.fromarray(full.astype('uint8')).save(os.path.join(OUT, f'ghost-{kind}-{x0}-{z}.png'))
         print(('ok   ' if good else 'FAIL ') + f'{kind} at x {x0}, z {z}: silhouette {mask.sum()} px, {share * 100:.1f}% of them show something other than the foe', flush=True)
