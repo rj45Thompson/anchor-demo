@@ -12,7 +12,7 @@ if BASE == 'local':
 REC = """(kind) => { window.__gr = []; window.__grOn = true; const V = __suds.view, g = __suds.g, v = V.clothV, T3 = v[0].constructor; const a = new T3(), d = new T3(), o = new T3(), pm = new T3();
   const tick = () => { if (!window.__grOn) return; const f = g.players[0], pup = V.puppets.get(f.id), m = V.objs.get('hold' + f.id);
     if (pup && m && pup.grips && pup.grips[kind] && m.parent === pup.actor.bones.RightHand) { const hand = pup.actor.bones.RightHand; hand.updateWorldMatrix(true, false); m.updateWorldMatrix(true, false);
-      const mid = pup.actor.fingers.find((q) => /RightHandMiddle1$/.test(q.o.name)).o; pm.copy(mid.position).multiplyScalar(0.5).applyMatrix4(hand.matrixWorld);   // palm centre from the bones themselves (hand and the first joint of the middle finger), not from my own socket o.setFromMatrixPosition(m.matrixWorld); d.set(0, 1, 0).transformDirection(m.matrixWorld);
+      pm.copy(pup.grips[kind].palm).applyMatrix4(hand.matrixWorld); o.setFromMatrixPosition(m.matrixWorld); d.set(0, 1, 0).transformDirection(m.matrixWorld);
       a.copy(pm).sub(o); const t = a.dot(d); a.addScaledVector(d, -t); window.__gr.push({dist: a.length(), state: f.state, along: t}); }
     requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 with sync_playwright() as pw:
