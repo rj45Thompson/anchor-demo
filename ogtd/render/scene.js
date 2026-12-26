@@ -357,7 +357,7 @@ export class View {
   towerModel(type) {
     const def = TOWER[type], g = new THREE.Group();
     const plain = def.el === 'composite', basic = def.fam === 'ARCHER' || def.fam === 'CANNON';
-    const grow = basic ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.22, 1.38][def.tier - 1];
+    const grow = basic ? (def.tier > 1 ? 1.08 : 1) : [1, 1.1, 1.3, 1.5][def.tier - 1];      // level 3 and up are clearly taller than level 2
     let [body, h] = def.fam === 'ARCHER' ? ['tower', 1.45] : def.fam === 'CANNON' ? ['cannon', 0.82] : def.splash ? ['cannon', 0.82] : ['tower', 1.45];
     let want = null, base = null;
     if (basic) { if (!plain) { want = [(def.fam === 'ARCHER' ? 'watch:' : 'drum:') + def.el, h]; base = 'plinth' + Math.min(3, def.tier); } }   // the level shows in the shape: a plain tower stands on the grass, an upgraded one on a stone plinth
@@ -381,8 +381,12 @@ export class View {
         lift = (hit ? hit.point.y : p.userData.height * p.scale.y * 0.75) - 0.02;
       } else g.userData.partial = true;
     }
-    const size = base ? h * (1 + (grow - 1) * 0.4) : h * grow;
-    const main = this.make(body, size, { max: base ? 0.86 : 1.0 * grow, tint: plain || own ? null : EL_COLOR[def.el], amount: 0.42 });
+    const size = base ? h * (1 + (grow - 1) * (def.tier >= 3 ? 0.85 : 0.4)) : h * grow;
+    const main = this.make(body, size, { max: base ? (def.tier >= 3 ? 0.98 : 0.86) : 1.0 * grow, tint: plain || own ? null : EL_COLOR[def.el], amount: 0.42 });
+    if (def.tier >= 3 && !plain) {            // and brighter: level 3 and pure glow a little in their own colour (own copies of the materials, the models are shared)
+      const glow = new THREE.Color(EL_COLOR[def.el]).multiplyScalar(0.55), k = def.tier >= 4 ? 0.75 : 0.45;
+      main.traverse((o) => { if (o.isMesh && o.material) { const ms = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => { const c = m.clone(); if ('emissive' in c) { c.emissive = glow.clone(); c.emissiveIntensity = k; } return c; }); o.material = Array.isArray(o.material) ? ms : ms[0]; } });
+    }
     main.position.y = lift;
     main.name = 'body'; g.add(main);
     g.userData.aim = AIM[body]; g.userData.front = own && !basic && !(body in AIM); g.userData.height = lift + main.userData.height;

@@ -261,3 +261,5 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 #bar.three #bElems { border-width: 9px 12px; }
 #bar.three #bElems .pip { font-size: 15px; } #bar.three #bElems .pip i.g { font-size: 32px; } #bar.three #bElems .pip b { font-size: 13px; }
 .wbanner.thiefalert { animation-duration: 1.6s; }
+.card.beat { animation: glow .9s infinite alternate; }
+.card.beat span { color: #ffe27a; }

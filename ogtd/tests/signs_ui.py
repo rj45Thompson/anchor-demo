@@ -23,6 +23,18 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         t=T();g0=t['good'][0];pg.touchscreen.tap(g0['x'],g0['y']);pg.wait_for_timeout(400)
         ok(f'{tag}: with the details open a tap on the field still reaches it',pg.evaluate("(()=>{const s=__ogtd.sel;return !!s&&s.kind==='cell'})()"))
         pg.click('#nextInfo');pg.wait_for_timeout(200)
+        # the wave's weakness stays on the details AND glows in the build menu on the matching tower
+        pg.click('#nextInfo');pg.wait_for_timeout(300);mt=pg.evaluate("document.getElementById('nextMore').textContent");pg.click('#nextInfo')
+        wk=pg.evaluate("(()=>{const g=__ogtd.g,S=__ogtd.S,a=S.adviseWave(g,1);return {beat:a.beat,tower:a.tower}})()")
+        ok(f'{tag}: the details name the weakness and the best tower ({wk})',wk['beat'] and 'Best' in mt and ('Bloom' in mt or 'Stone' in mt) and wk['tower'] in mt,mt[:120])
+        pg.evaluate("(()=>{__ogtd.closeModal();const g=__ogtd.g;g.gold=9999;const c=__ogtd.tapTargets().good[0];const t=__ogtd.S.makeTower(g,'ARCHER',c.cx,c.cy);t.busy=0;g.towers.push(t);window.__tw=t.id})()");pg.wait_for_timeout(500)
+        t=T();pg.touchscreen.tap(t['towers'][0]['x'],t['towers'][0]['y']);pg.wait_for_timeout(500);t=T()
+        ups=t['sheet'].get('upgrades',[]);bt=[u['id'] for u in ups if u.get('beat')]
+        ok(f'{tag}: in the tower menu only the card that beats the wave glows ({bt})',bt==['NATURE ARCHER'],bt)
+        pg.keyboard.press('Escape');pg.wait_for_timeout(200)
+        c2=T()['good'][1];pg.touchscreen.tap(c2['x'],c2['y']);pg.wait_for_timeout(500);cd=T()['sheet'].get('cards',[])
+        ok(f'{tag}: in the build menu the best tower glows ({[c["id"] for c in cd if c.get("beat")]})',[c['id'] for c in cd if c.get('beat')]==['ARCHER'])
+        pg.keyboard.press('Escape');pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0})()");pg.wait_for_timeout(200)
         # element icons
         ic=pg.evaluate("[...document.querySelectorAll('#bElems .pip i.g')].map(e=>Math.round(e.getBoundingClientRect().height))")
         ok(f'{tag}: the six element icons are at least 32 px high {ic}',len(ic)==6 and min(ic)>=32)

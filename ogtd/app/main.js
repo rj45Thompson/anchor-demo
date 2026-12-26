@@ -341,6 +341,7 @@ function confirmBuild() {
 function card(def, price, ok, why, onTap, extra = '') {
   const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)}<s> gold${def.essence ? ' + 1 essence' : ''}</s></i>${why ? `<em>${why}</em>` : ''}${extra}`);
   b.dataset.tower = def.id;
+  if (adv && ((adv.beat && def.el === adv.beat) || (def.tier === 1 && ((adv.tower === 'Watchtower' && def.fam === 'ARCHER') || (adv.tower === 'Drum Cannon' && def.fam === 'CANNON'))))) { b.classList.add('beat'); b.dataset.beat = '1'; }      // the wave's weakness: the card of the tower that beats it glows
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
@@ -684,11 +685,11 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
       const cl = sh.querySelector('.close'); if (cl) sg.close = domBox(cl);
       if (sel.kind === 'cell') {
         sg.cell = [sel.cx, sel.cy]; sg.chosen = sel.type || null;
-        sg.cards = [...sh.querySelectorAll('.card[data-tower]')].map((e) => Object.assign({ id: e.dataset.tower }, domBox(e)));   // the tower cards: tap one to preview, tap again (or Build) to buy
+        sg.cards = [...sh.querySelectorAll('.card[data-tower]')].map((e) => Object.assign({ id: e.dataset.tower, beat: e.dataset.beat === '1' }, domBox(e)));   // the tower cards: tap one to preview, tap again (or Build) to buy
         const bb = $('#bBuild'); if (bb) sg.build = domBox(bb);
       } else {
         sg.towerId = sel.id;
-        sg.upgrades = [...sh.querySelectorAll('.card[data-up]')].map((e) => Object.assign({ id: e.dataset.up }, domBox(e)));      // UPGRADE cards: one tap buys
+        sg.upgrades = [...sh.querySelectorAll('.card[data-up]')].map((e) => Object.assign({ id: e.dataset.up, beat: e.dataset.beat === '1' }, domBox(e)));      // UPGRADE cards: one tap buys
         const by = (re) => [...sh.querySelectorAll('.btn')].filter((e) => re.test(e.textContent)).map(domBox)[0];
         sg.sell = by(/^Sell/); sg.target = by(/^Target/); sg.aim = by(/Hold a spot|Stop holding|Choose who|Helping/); sg.cancel = by(/^Cancel/);
       }
