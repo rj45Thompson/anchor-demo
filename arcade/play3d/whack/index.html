@@ -5,12 +5,13 @@
 <link rel="icon" href="data:,"><script src="../../fit.js"></script><script src="../../quiet.js"></script><script src="../../mutebtn.js" data-mute="1" data-plate="../arcade/ui/plate.svg" data-size="48" data-top="72px" data-when="body"></script>
 <link rel="stylesheet" href="../machine.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
+<style>/* sideways the corner is the back tab's, as in Hoops and Skee Ball */@media (min-aspect-ratio:4/5){#left{left:calc(env(safe-area-inset-left) + 102px)!important}#fsTab{left:env(safe-area-inset-left)!important;top:max(18px,env(safe-area-inset-top))!important}}</style>
 </head><body>
 <canvas id="c"></canvas>
 <div class="plate hud" id="left">TIME <b id="time">40</b></div>
 <div class="plate hud" id="right">SCORE <b id="score">0</b></div>
 <div id="say"></div>
-<button class="big" id="go" type="button">START</button>
+<button class="big" id="go" type="button" hidden>AGAIN</button>
 <div id="help">Click the moles as they pop up &#183; keys: Q W E for the back row, A S D for the front &#183; Space starts</div>
 <div id="loading">Whack a Mole<u><i id="loadbar"></i></u></div>
 <script type="module" src="./game.js"></script>

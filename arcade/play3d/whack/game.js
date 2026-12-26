@@ -1,5 +1,5 @@
 // Whack a mole. START, then tap the moles as they pop up out of the Tripo cabinet's six holes. They come faster as the clock runs down.
-import {T, model, stage, button, beep, jingle, say, best, ready, loop} from '../common.js';
+import {T, model, stage, button, beep, jingle, say, best, ready, loop} from '../common.js'; import {intro} from '../../../gameui/intro.js';
 import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 40}); r.localClippingEnabled = true;
 const H = 1.6;
@@ -22,8 +22,10 @@ const stars = [], sc = document.createElement('canvas'); sc.width = sc.height = 
 const starMat = new T.SpriteMaterial({map: new T.CanvasTexture(sc), depthTest: false});
 let state = 'idle', time = 40, score = 0, combo = 0, next = 0, shake = 0;
 const $ = (s) => document.querySelector(s);
-let againT = 0;
-const go = button('#go', () => { if (state === 'play') return; clearTimeout(againT); state = 'play'; document.body.classList.add('live'); time = 40; score = 0; combo = 0; next = 0.4; $('#score').textContent = '0'; go.hidden = true; say('BONK THEM!', 1200); jingle(); }, 'Space');
+let againT = 0; const hint = intro(scene, {name: 'WHACK A MOLE', line: 'TAP THE MOLES!', best: best('whack', 0), to: '../../../whomp/index.html', toName: 'WHOMP HOLLOW\n1-4 PLAYERS OR CAMERA', board: {wood: true}}), tA = new T.Vector3(0, H, -0.2), tB = new T.Vector3(0, H * 0.5, 0.55), tC = new T.Vector3();
+const start = () => { if (state === 'play') return; clearTimeout(againT); hint.done(); for (const h of holes) { h.up = false; h.hit = 0; } state = 'play'; document.body.classList.add('live'); time = 40; score = 0; combo = 0; next = 0.4; $('#score').textContent = '0'; go.hidden = true; say('BONK THEM!', 1200); jingle(); }, go = button('#go', start, 'Space');
+// the very first tap starts the round and is the first hit: the mole of the hole you tapped is up at once
+function first(h) { start(); if (h) { h.up = true; h.k = 1; h.t = 1; bonk(h); } }
 function bonk(h) {
   if (state !== 'play') return;
   if (h && h.up && h.k > 0.25 && !h.hit) {
@@ -39,9 +41,9 @@ addEventListener('pointerdown', (e) => {
   let bestH = null, bd = Math.min(innerWidth, innerHeight) * 0.14;
   const v = new T.Vector3();
   for (const h of holes) { v.set(h.x, h.top + 0.15, h.z).project(cam); const d = Math.hypot((v.x + 1) / 2 * innerWidth - e.clientX, (1 - v.y) / 2 * innerHeight - e.clientY); if (d < bd) { bd = d; bestH = h; } }
-  bonk(bestH);
+  state === 'idle' ? first(bestH) : bonk(bestH);
 });
-addEventListener('keydown', (e) => { if (e.repeat) return; const h = holes.find((h) => h.key === e.code); if (h) bonk(h); });
+addEventListener('keydown', (e) => { if (e.repeat) return; const h = holes.find((h) => h.key === e.code); if (h) state === 'idle' ? first(h) : bonk(h); });
 const HALL = await inHall(scene, cab);
 if (HALL) { const l = new T.PointLight(0xffe0b8, 14, 5, 1.6); l.position.set(0, 2.5, 1.5); scene.add(l); HALL.dim(1.7); }   // more light on the player's own machine, and the hall round it up a little
 loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated before the loading work: never step back in time
@@ -54,6 +56,7 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
     if (time <= 0) { time = 0; state = 'over'; holes.forEach((h) => { h.up = false; }); const was = best('whack', 0), b = best('whack', score); say(score > was ? 'NEW BEST: ' + score : 'TIME! ' + score + '  (best ' + b + ')', 0); jingle(); againT = setTimeout(() => { go.textContent = 'AGAIN'; go.hidden = false; }, 1200); }
   }
   $('#time').textContent = Math.ceil(time);
+  const dn = Math.floor(now / 1.9), dc = (now / 1.9) % 1, dh = holes[[4, 1, 3, 5][dn % 4]]; if (state === 'idle') { for (const h of holes) if (h !== dh) h.up = false; if (dc < 0.5) dh.up = true; else if (dh.up) { dh.up = false; dh.hit = 0.001; } }   // the title: one mole after another comes up and a finger taps it
   for (const h of holes) {
     if (h.hit) { h.hit += dt; h.k = Math.max(0, h.k - dt * 3.2); if (h.hit > 0.55 && h.k <= 0) h.hit = 0; }
     else h.k += ((h.up ? 1 : 0) - h.k) * Math.min(1, dt * (h.up ? 16 : 11));
@@ -67,7 +70,8 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   const up = Math.max(0, Math.min(1, (1.3 - cam.aspect) / 0.8)), D = 1.75 + 1.35 * up;
   cam.position.set((Math.random() - 0.5) * shake, 1.95 + 0.55 * up + (Math.random() - 0.5) * shake, 0.3 + D);
   cam.lookAt(0, 0.95, 0.05);
+  if (hint.frame(cam, tA, tB, now * 1000)) hint.hand(cam, tC.set(dh.x, dh.top + (dc < 0.5 ? 0.24 : 0.1), dh.z), dc < 0.5 ? 34 * (1 - Math.max(0, (dc - 0.4) / 0.1)) : 0, dc >= 0.5 && dc < 0.7 ? 1 : 0, dc < 0.2 ? dc / 0.2 : dc > 0.75 ? Math.max(0, 1 - (dc - 0.75) / 0.12) : 1);
   r.render(scene, cam);
 });
-window.__game = {holes, bonk, get state() { return state; }, get score() { return score; }};
-ready(); say('WHACK A MOLE', 1500);
+window.__game = {holes, bonk, at(i) { const h = holes[i], v = new T.Vector3(h.x, h.top + 0.15, h.z).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, get state() { return state; }, get score() { return score; }};
+ready();

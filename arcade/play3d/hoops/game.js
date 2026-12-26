@@ -1,5 +1,5 @@
 // Arcade hoops. Flick the ball at the rim: the length of the drag is the power, its slant the aim. 45 seconds from your first shot; baskets count 3 in the last ten.
-import {T, model, stage, button, beep, jingle, say, best, ready, loop, flickHint} from '../common.js';
+import {T, model, stage, button, beep, jingle, say, best, ready, loop} from '../common.js'; import {intro} from '../../../gameui/intro.js';
 import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 44});
 const H = 3;
@@ -9,12 +9,12 @@ cab.traverse((n) => { if (n.isMesh) { n.receiveShadow = true; n.material.side = 
 const RIM = new T.Vector3(0, 2.268, -0.276), RR = 0.24, TUBE = 0.022, BR = 0.105, BOARD = {z: -0.585, y0: 2.12, y1: 2.86, hw: 0.58}, G = 9.8;
 const START = new T.Vector3(0, 1.35, 1.55);
 const mk = () => { const o = new T.Group(), m = ballSrc.clone(true); m.position.y = -BR; o.add(m); o.traverse((n) => { if (n.isMesh) n.castShadow = true; }); scene.add(o); return o; };
-const ready_ = mk(); const flying = [], hint = flickHint('FLICK TO SHOOT');
+const ready_ = mk(); const flying = [], hint = intro(scene, {name: 'HOOPS', line: 'SWIPE UP TO SHOOT!', best: best('hoops', 0), to: '../../../rimriot/index.html', toName: 'RIM RIOT\n1-4 PLAYERS OR CAMERA', board: {face: '#16244a', edge: '#e8641b', ink: '#fff2d0', shade: '#b8400c', bulbs: true}}), tA = new T.Vector3(0, 2.92, -0.58), tB = new T.Vector3(0, START.y - 0.12, START.z), tC = new T.Vector3(0, START.y - 0.03, START.z);
 const aimLine = new T.Mesh(new T.PlaneGeometry(0.03, 0.9), new T.MeshBasicMaterial({color: 0x22e4ff, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide}));
 aimLine.geometry.translate(0, 0.45, 0); scene.add(aimLine);
 const $ = (s) => document.querySelector(s);
 let time = 45, score = 0, streak = 0, started = false, over = false, cool = 0, aim = 0, power = 0;
-let done = false;   // the result is on the screen: once the clock is at 0 and no ball can still drop in
+let demoIn = false, done = false;   // the result is on the screen: once the clock is at 0 and no ball can still drop in
 const go = button('#go', () => { if (go.hidden) return; go.hidden = true; done = false; time = 45; score = 0; streak = 0; started = false; over = false; $('#score').textContent = '0'; document.querySelector('#say').classList.remove('on'); }, 'Enter');
 function shoot(p, a) {
   if (over || cool > 0) return;
@@ -108,7 +108,7 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   $('#time').textContent = Math.ceil(time);
   for (let i = flying.length - 1; i >= 0; i--) { const b = flying[i]; let alive = true; for (let k = 0; k < 4 && alive; k++) alive = physics(b, dt / 4); if (!alive) { if (!b.scored) streak = 0; scene.remove(b.o); flying.splice(i, 1); } }
   if (over && !done && !flying.some((b) => !b.scored && (b.v.y > 0 || b.p.y > RIM.y))) { done = true; const was = best('hoops', 0), b = best('hoops', score); say(score > was ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); jingle(); setTimeout(() => { go.hidden = false; }, 1500); }   // the last ball counts, for the record too
-  hint.at(START, BR, cam, cam.aspect < 1); ready_.visible = !over && cool <= 0; ready_.position.copy(START);
+  ready_.visible = !over && cool <= 0; ready_.position.copy(START);
   const a = drag ? aim : keyAim, show = ready_.visible && (drag || charging || Math.abs(keyAim) > 0.02);
   aimLine.visible = show; aimLine.position.set(START.x, START.y + 0.12, START.z); aimLine.rotation.z = -a * 0.45; aimLine.scale.y = 0.3 + Math.min(1.4, power);
   aimLine.material.color.set(Math.abs(power - 0.73) < 0.07 ? 0x7dff4d : power > 1.02 ? 0xff3b6b : 0x22e4ff);
@@ -116,6 +116,9 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   side(up < 0.5);
   const fov = 24 + 17 * up; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }   // low and close: the ball is big, board and rim stand over it
   cam.position.set(0, 1.15 + 0.57 * up, 3.5 + 0.2 * up); cam.lookAt(0, 1.95 - 0.19 * up, -0.3);
+  if (hint.frame(cam, tA, tB, now * 1000)) { if (drag || charging) hint.hide(); else {   // the title: a ball goes up and in, a finger pushes it. Your own finger on the picture stops it: the ball is yours
+    const c = (now / 2.6) % 1, f = Math.max(0, (c - 0.2) / 0.36), b = ready_.position; if (f > 0 && f <= 1) { b.set(0, START.y + (RIM.y - START.y) * f + 3.4 * f * (1 - f), START.z + (RIM.z - START.z) * f); demoIn = false; } else if (f > 1 && c <= 0.88) { b.set(0, RIM.y - (f - 1) * 1.6 - (f - 1) ** 2 * 3, RIM.z); if (!demoIn) { demoIn = true; netA = 1; netT = 0; cheerT = 0.8; } }
+    ready_.rotation.x = -f * 9; ready_.visible = f < 1.55 || c > 0.88; hint.hand(cam, tC, Math.max(0, Math.min(1, (c - 0.12) / 0.16)) * Math.min(110, innerHeight * 0.13), c < 0.34 ? 1 : 0, c < 0.3 ? 1 : c < 0.42 ? (0.42 - c) / 0.12 : c > 0.9 ? (c - 0.9) / 0.1 : 0); } }
   r.render(scene, cam);
 });
 window.__game = {shoot, get score() { return score; }};
