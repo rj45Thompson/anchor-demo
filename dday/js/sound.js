@@ -4,7 +4,7 @@
 export const HOUSE = 0.5;
 // a browser that shuts site storage throws at the mere mention of it
 const storage = () => { try { return globalThis.localStorage; } catch { return null; } };
-export function makeSound(store = storage()) {
+export function makeSound(after = Promise.resolve(), store = storage()) {
   let ctx = null, gate = null, master, sfx, amb, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
   // trimmed 6 dB (audio review: play peaked at -2.5 dBFS, RMS -20 dB, against a -26 dB target across the arcade)
   const STEPS = [['quiet', 0.175], ['normal', 0.45], ['loud', 0.68]];
@@ -24,7 +24,7 @@ export function makeSound(store = storage()) {
   const get = (f) => fetch(url(f)).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
   const failed = [], buffers = {}, events = {}, loops = {}, live = {}, last = {};
   let loopMan = null, total = 0, lastPan = 0, rainAt = -1;
-  const fetched = Promise.all([get('sfx.json').then((r) => r.json()), get('loops.json').then((r) => r.json())]).then(([m, l]) => {
+  const fetched = after.then(() => Promise.all([get('sfx.json').then((r) => r.json()), get('loops.json').then((r) => r.json())])).then(([m, l]) => {
     Object.assign(events, m.events); loopMan = l;
     const files = [...Object.values(m.events).flatMap((e) => e.files), ...Object.values(l.loops).map((x) => x.file)];
     total = files.length;

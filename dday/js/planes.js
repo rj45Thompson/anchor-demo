@@ -23,6 +23,8 @@ import {mergeGroup} from './merge.js';
 const LOD = {b17: 'dday-b17-lod.glb', b24: 'dday-b24-lod.glb', p47: 'dday-escort-fighter-lod.glb', spitfire: 'dday-spitfire-lod.glb', bf109: 'dday-enemy-fighter-a-lod.glb', fw190: 'dday-enemy-fighter-b-lod.glb'};
 const FAR = {b17: 'dday-b17-far.glb', b24: 'dday-b24-far.glb', p47: 'dday-escort-fighter-far.glb', spitfire: 'dday-spitfire-far.glb', bf109: 'dday-enemy-fighter-a-far.glb', fw190: 'dday-enemy-fighter-b-far.glb'};
 const models = new Map();
+// the two enemy fighters close up (1.1 MB): START does not wait for them. The first fighters come ten seconds later, and until these are in one flies on his lower detail
+export let foesIn = Promise.resolve();
 // moonlight on the friendly formation: a little of the skin's own colour back, and a cold edge along the top surfaces, so a bomber is not a black shape on the sea sky
 const moonCache = new Map();
 function moonlit(mat) {
@@ -96,7 +98,7 @@ export async function loadModels() {
   const jobs = Object.entries(MODELLED).filter(([kind]) => all || !['b24', 'p47', 'spitfire'].includes(kind)).map(([kind, m]) => [kind, m, kind === 'b17' && phone ? 'dday-b17-1k.glb' : m.file]);
   for (const [kind, file] of Object.entries(LOD)) jobs.push([kind + '#lod', MODELLED[kind], file]);
   for (const [kind, file] of Object.entries(FAR)) jobs.push([kind + '#far', MODELLED[kind], file]);
-  await Promise.all(jobs.map(async ([key, m, file]) => {
+  const one = async ([key, m, file]) => {
     const kind = key.replace('#lod', '');
     const scene = (await loader.loadAsync(new URL('../models/' + file, import.meta.url).href)).scene, t0 = performance.now();
     const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
@@ -111,7 +113,10 @@ export async function loadModels() {
     if (level && ['b17', 'b24', 'p47', 'spitfire'].includes(kind)) out.traverse((n) => { if (n.isMesh) n.material = moonlit(n.material); });
     models.set(key, out);
     performance.measure('dday work on ' + key, {start: t0});
-  }));
+  };
+  const later = (j) => !all && (j[0] === 'bf109' || j[0] === 'fw190'), first = Promise.all(jobs.filter((j) => !later(j)).map(one));
+  foesIn = first.then(async () => { for (const j of jobs.filter(later)) { await one(j); await new Promise((r) => setTimeout(r, 60)); } }); foesIn.catch((e) => console.error('D-Day: the fighters close up did not load', e));
+  await first;
 }
 
 const OLIVE = 0x555a36, BELLY = 0x8d9399, METAL = 0xaeb6bd, DARK = 0x191a1a, GLASS = 0x6f93a3,

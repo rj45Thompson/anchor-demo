@@ -26,9 +26,9 @@ import {makeKillcam} from './killcam.js';
 import {makeOfficer} from './officer.js';
 const officer = makeOfficer();
 import {makeVoice} from './voice.js';
-const sound = makeSound(), voice = makeVoice(sound);
+let partsIn; const sound = makeSound(new Promise((r) => { partsIn = r; })), voice = makeVoice(sound);
 import {makeCombat} from './combat.js';
-import {makePlane, makeOwnShip, skinMaterial, loadModels, pickLevel, modelSize} from './planes.js';
+import {foesIn, makePlane, makeOwnShip, skinMaterial, loadModels, pickLevel, modelSize} from './planes.js';
 import {makeWorld, skyEnvironment, loadCity} from './world.js';
 import {makeStorm} from './storm.js';
 import {makeMount, makeRounds} from './guns.js';
@@ -58,6 +58,8 @@ const storm = makeStorm(scene, camera);
 scene.environment = skyEnvironment(renderer);
 scene.environmentIntensity = 0.75;
 performance.mark('dday world built');
+const fxIn = loadFx(THREE, scene, ['fire', 'impact']).catch((e) => { console.error('D-Day: the effects did not load', e); return null; });   // asked for beside the aeroplanes: after them it was a second more
+modelsIn.then(() => fxIn).finally(partsIn).catch(() => {});
 await modelsIn; performance.mark('dday aeroplanes in');
 const skin = skinMaterial();
 const own = makeOwnShip(skin);
@@ -82,7 +84,7 @@ const fighters = escorts().map((e) => {
 const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 // the baked smoke, sparks and fireballs; without them the game still flies, on its own sprites, and says so
-const fx = await loadFx(THREE, scene, ['fire', 'impact']).catch((e) => { console.error('D-Day: the effects did not load', e); return null; });
+const fx = await fxIn;
 performance.mark('dday effects in');
 const sight = makeSight(camera);
 const lampBtn = $('#lamp'), lampSay = () => { lampBtn.textContent = 'Gunsight lamp: ' + lampName(); };
@@ -807,10 +809,13 @@ function buildShaders(objs, cam = camera, into = scenePass.renderTarget, alone =
   const part = [], target = renderer.getRenderTarget(), mrt = renderer.getMRT(), lost = objs.filter((o) => !o.parent); for (const o of lost) scene.add(o);
   if (into === scenePass.renderTarget) { into.samples = renderer.samples; into.texture.type = renderer.getColorBufferType(); }   // the pass sets these at its first drawing, which has not been yet
   for (const top of objs) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  const away = alone ? scene.children.filter((o) => o.visible && !objs.includes(o) && !o.getObjectByProperty('isLight', true)) : []; for (const o of away) o.visible = false;   // only these pieces, so that a slice stays short
+  // a single mesh deep inside an aeroplane: its parents are shown, everything beside it is not
+  const line = new Set(objs), roots = []; if (alone) for (const o of objs) { let a = o; while (a.parent && a.parent !== scene) { a = a.parent; if (!line.has(a)) { line.add(a); part.push([a, a.visible, a.frustumCulled]); a.visible = true; } } if (!a.parent) { roots.push(a); scene.add(a); } }
+  const beside = [...line].filter((o) => !objs.includes(o)).flatMap((a) => a.children);
+  const away = alone ? [...scene.children, ...beside].filter((o) => o.visible && !line.has(o) && !o.getObjectByProperty('isLight', true)) : []; for (const o of away) o.visible = false;   // only these pieces, so that a slice stays short
   let done = null;
   try { renderer.setRenderTarget(into); renderer.setMRT(into === scenePass.renderTarget ? scenePass.getMRT() : null); done = renderer.compileAsync(scene, cam); } catch (e) { console.warn('D-Day: shaders could not be built ahead', e); }
-  renderer.setRenderTarget(target); renderer.setMRT(mrt); for (const o of away) o.visible = true; for (const o of lost) scene.remove(o);
+  renderer.setRenderTarget(target); renderer.setMRT(mrt); for (const o of away) o.visible = true; for (const o of [...lost, ...roots]) scene.remove(o);
   for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
   return Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e));
 }
@@ -866,13 +871,23 @@ async function warmUp() {
   const each = [...[...kinds.values()].map((l) => [l[0]]), ...slices([...kinds.values()].flatMap((l) => l.slice(1)), 12)];
   window.__warmKinds = kinds.size;
   if (film) { film.aspect = camera.aspect; film.updateProjectionMatrix(); }   // ?nocine has no film camera
-  const flyover = !film ? [] : [[[], glass], ...slices(later, 8).map((l) => [l, null])].map(([l, g]) => () => warmDraw(g ? [g] : l, film, g)), sparks = each.map((l) => () => warmDraw(l)), rest = film ? each.map((l) => () => warmDraw(l, film)) : [];
-  const both = (o) => { arrived.push(() => warmDraw([o])); if (film) arrived.push(() => warmDraw([o], film)); };
+  // for the film camera: first only the shaders of these pieces, built beside the running game, then the drawing. Drawn straight away each was a pause of up to half a second, and who taps START at once is playing by then
+  // One material at a time: a whole aeroplane in one go was half a second.
+  const built2 = new Set(), forFilm = (l, g = null) => {
+    const ms = []; for (const o of g ? [g] : l) o.traverse((m) => { if (m.material && !Array.isArray(m.material) && !built2.has(m.material)) { built2.add(m.material); ms.push(m); } });
+    return [...ms.map((m) => () => buildShaders([m], film, undefined, true)), () => (g ? warmDraw([g], film, g) : warmDraw(l, film))]; };
+  const flyover = !film ? [] : [...(glass ? forFilm([], glass) : []), ...slices(later, 2).flatMap((l) => forFilm(l))], sparks = each.map((l) => () => warmDraw(l)), rest = film ? each.flatMap((l) => forFilm(l)) : [];
+  const both = (o) => { arrived.push(() => warmDraw([o])); if (film) arrived.push(...forFilm([o])); };
   fetchLate(both);
+  coming++; foesIn.then(() => {   // the fighters once more, now with their close-up models
+    const had = new Set(scene.children); combat.update({...fake, enemies: [...battle.enemies, mk(-3, 'bf109'), mk(-4, 'fw190')]}, 0);
+    const now = scene.children.filter((o) => o.userData.tier === 'enemy' && !had.has(o)); for (const o of now) scene.remove(o);
+    combat.update({...fake, enemies: battle.enemies}, 0); arrived.unshift(...now.flatMap((o) => [() => buildShaders([o]), () => warmDraw([o])]));
+  }).catch((e) => console.error('D-Day: the fighters close up were not warmed', e)).then(() => { coming--; });
   const jobs = [...foes.flatMap((o) => [() => buildShaders([o]), () => warmDraw([o])]), ...puffs.map((o) => () => warmDraw([o])), ...(seenFilm('reel') && !seenFilm('intro') ? [...flyover, ...sparks] : [...sparks, ...flyover]), ...rest];
   (async () => {
     while (jobs.length || arrived.length || coming) {
-      await nap(S.mode === 'play' ? 500 : S.mode === 'clip' ? 60 : 30);   // in the fight only now and then
+      await nap(S.mode === 'play' ? 250 : S.mode === 'clip' ? 60 : 30);   // in the fight only now and then
       while (document.hidden) await nap(500);
       const job = arrived.shift() || jobs.shift();
       if (job) { await job(); await caughtUp(); }
