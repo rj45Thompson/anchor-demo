@@ -202,7 +202,16 @@ export function createView(canvas, opts = {}) {
     const asp = sw / sh;
     if (rot) { cam.fov = 68; cam.position.set(0, 5.0, 9.0 + follow.z); cam.lookAt(0, -0.3, follow.z + 0.6); planetG.position.set(3, 11.5, -52); planetG.scale.setScalar(6.0); }
     else { cam.fov = 50; cam.position.set(follow.x, 2.8, 8.4 * Math.min(1, 2.1 / asp) + 0.3); cam.lookAt(follow.x, 1.55, 0); planetG.position.set(9, 13.2, -52); planetG.scale.setScalar(6.2); }
-    cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); nTgt.set(rot ? 0 : follow.x, rot ? -0.3 : 1.55, rot ? follow.z + 0.6 : 0);
+  }
+  // the look: after a purchase the camera eases to the new thing until it fills about a third of the picture height, then back
+  let lookFn = null, lookH = 1.5, lookHide = 0, hidden = false, lk = 0, lastQ = { x: 0, y: 0 }; const nTgt = new THREE.Vector3(), lkP = new THREE.Vector3(), lkT = new THREE.Vector3();
+  function lookStep(dt) {
+    lk += ((lookFn ? 1 : 0) - lk) * (1 - Math.exp(-7 * dt));
+    const hide = lk > 0.1 && !!lookHide; if (hide) { if (lookHide & 1) bot.root.visible = false; if ((lookHide & 2) && bot2) bot2.visible = false; hidden = true; } else if (hidden) { hidden = false; bot.root.visible = true; }   // what stands between the camera and the new thing steps out of the picture
+    if (lk < 0.004) { lk = 0; frame(); return; }
+    frame(); if (lookFn) lastQ = lookFn() || lastQ; const p = pos(lastQ.x, lastQ.y), h = lookH, d = (1.5 * h) / Math.tan(cam.fov * Math.PI / 360);
+    lkP.set(p.x, h * 0.5 + 0.4 * d, p.z + 0.92 * d); lkT.set(p.x, h * 0.5, p.z); cam.position.lerp(lkP, lk); nTgt.lerp(lkT, lk); cam.lookAt(nTgt); cam.updateMatrixWorld();
   }
   let fx0 = 0, fz0 = 0, dprIn = 1, ql = 1, ovS = null, ovC = null; const tmp = new THREE.Vector3(), tmpV = new THREE.Vector3();
   const view = {
@@ -217,6 +226,8 @@ export function createView(canvas, opts = {}) {
     tipScreen() { bot.tip.getWorldPosition(tmp); tmp.project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     setOverlay(sc, c) { ovS = sc; ovC = c; }, overlayOn: false,
     headScreen() { const q = bot.root.position; tmp.set(q.x, q.y + 3.0 * (BOT.SC / 0.85) * 0.95, q.z).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
+    setLook(fn, h, hideMask) { lookFn = fn; lookH = h || 1.5; if (fn) lookHide = hideMask || 0; },
+    get looking() { return lk > 0.5 && !!lookFn; },
     parts() { return { baseG, bot: bot.root, bot2, cam }; },
     focusOf(kind) { if (kind === 'drone') return bot2 && bot2.visible ? { x: bot2.position.x, z: bot2.position.z } : null; for (const [t, g] of turMap) if (t.lvl > 1) return { x: g.x, z: g.z }; return null; },
     render() { if (this.camHold) this.camHold(cam); R.render(scene, cam); if (ovS && this.overlayOn) { R.autoClear = false; R.clearDepth(); R.render(ovS, ovC); R.autoClear = true; } },
@@ -302,11 +313,11 @@ export function createView(canvas, opts = {}) {
     // -- the second drone: the same robot in orange, on its own route (bought for $900)
     if (w.drone2) {
       const d2 = w.drone2, q = pos(d2.x, d2.y);
-      if (!bot2) { bot2 = bot.root.clone(true); bot2.traverse((o) => { if (o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.setHSL(0.07, 0.95, 0.72); } }); scene.add(bot2); st2.x = q.x; st2.z = q.z; }
+      if (!bot2) { bot2 = bot.root.clone(true); bot2.traverse((o) => { if (o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.setHSL(0.07, 0.95, 0.72); } }); glow(0, 0.7, 0, 0xff9a40, 2.6, 0.4, bot2); scene.add(bot2); st2.x = q.x; st2.z = q.z; }
       const px2 = st2.x, pz2 = st2.z; st2.x = smooth(st2.x, q.x, dt, 14); st2.z = smooth(st2.z, q.z, dt, 14);
       const mv2 = Math.hypot(st2.x - px2, st2.z - pz2) / Math.max(dt, 1e-3);
       if (mv2 > 0.35) { const h2 = Math.atan2(-(st2.z - pz2), st2.x - px2); st2.yaw += wrap(h2 - st2.yaw) * (1 - Math.exp(-7 * dt)); }
-      bot2.scale.setScalar(bot.root.scale.x * 1.5); bot2.visible = true; bot2.position.set(st2.x, 0.04 + (mv2 > 0.35 ? Math.abs(Math.sin(T * 11)) * 0.05 : Math.sin(T * 2) * 0.012), st2.z); bot2.rotation.y = st2.yaw;
+      bot2.scale.setScalar(bot.root.scale.x * 1.1); bot2.visible = true; bot2.position.set(st2.x, 0.04 + (mv2 > 0.35 ? Math.abs(Math.sin(T * 11)) * 0.05 : Math.sin(T * 2) * 0.012), st2.z); bot2.rotation.y = st2.yaw;
       trT -= dt; if (trT <= 0) { trT = 0.07; trail.unshift({ x: st2.x, z: st2.z }); trail.length = Math.min(trail.length, trailS.length); }
       trailS.forEach((sp, i) => { const q2 = trail[i]; sp.visible = !!q2; if (q2) { sp.position.set(q2.x, 0.35, q2.z); sp.scale.setScalar(1.1 * (1 - i / trailS.length) + 0.15); sp.material.opacity = 0.75 * (1 - i / trailS.length); } });
     } else if (bot2) { bot2.visible = false; trailS.forEach((sp) => { sp.visible = false; }); }
@@ -340,7 +351,7 @@ export function createView(canvas, opts = {}) {
       for (const g of turMap.values()) put(g.x, g.z, 1.0, 1.0);
       blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
     }
-    if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
+    if (lookFn || lk > 0) lookStep(dt); else if (Math.abs(follow.x - fx0) + Math.abs(follow.z - fz0) > 0.004) { fx0 = follow.x; fz0 = follow.z; frame(); }
   };
 
   /* ---------- pictures of his own cast, for the rule cards ---------- */

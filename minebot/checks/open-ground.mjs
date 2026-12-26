@@ -16,7 +16,7 @@ for (const [W, H] of [[844, 390], [390, 844]]) {
     w.turrets.push({ x: 215, y: 120, lvl: 1, up: true }, { x: 215, y: 280, lvl: 2, up: true });
     w.drone2 = { x: 270, y: 200, hull: 100, cargo: 0, second: true, act: 'IDLE', rule: -1, fire: null };
     window.__old = false; window.__fly = false; let t0 = 0;
-    v.camHold = () => { const P = v.parts(); P.baseG.visible = false; P.bot.visible = false; if (P.bot2) { P.bot2.scale.setScalar(P.bot.scale.x * (window.__old ? 1 : 1.5)); } };
+    v.camHold = () => { const P = v.parts(); P.baseG.visible = false; P.bot.visible = false; if (P.bot2) { P.bot2.scale.setScalar(P.bot.scale.x * (window.__old ? 1 : 1.1)); } };
     setInterval(() => { const w2 = window.__minebot.w; if (window.__fly && w2.drone2) { t0 += 0.05; w2.drone2.x = 220 + Math.sin(t0 * 2.2) * 70; w2.drone2.y = 200 + Math.cos(t0 * 2.2) * 40; } }, 50); });
   await p.waitForTimeout(2200); await shot('og-idle');
   await p.evaluate(() => { const w = window.__minebot.w; w.pirates.push({ x: 330, y: 200, hp: 9999, max: 9999, armour: 0 }); w.turrets.forEach((t) => { t.fire = w.pirates[0]; }); });
