@@ -2122,9 +2122,14 @@ app.pic.menu();   // the picture of the stage is up at once, before the songs an
     for (const f of files) { if (app.running) return; try { await (await fetch(`models/${f}.glb`, { priority: "low" })).arrayBuffer(); } catch { /* the stage loads it itself */ } }
   }, 300);
 }
-{ // the tiny blurred copy in the page head (index.html #firstpaint) stands in until the real picture has loaded
-  const first = document.querySelector("#pic img"), done = () => document.getElementById("firstpaint")?.remove();
-  if (!first) done(); else if (first.complete && first.naturalWidth) done(); else { first.addEventListener("load", done, { once: true }); first.addEventListener("error", done, { once: true }); }
+{ // the tiny blurred copy in the page head (index.html #firstpaint) stands in until the real picture is on the screen (loaded AND shown), then it goes
+  const done = () => document.getElementById("firstpaint")?.remove(), t0 = performance.now();
+  const tick = () => {
+    const pic = document.getElementById("pic"), im = pic && pic.querySelector("img");
+    if (pic && !pic.hidden && im && im.complete && im.naturalWidth) requestAnimationFrame(() => requestAnimationFrame(done));
+    else if (performance.now() - t0 < 12000) setTimeout(tick, 100); else done();
+  };
+  tick();
 }
 window.jukebox = app;
 

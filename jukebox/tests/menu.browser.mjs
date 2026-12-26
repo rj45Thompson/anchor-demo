@@ -37,7 +37,11 @@ for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]])
   for (let i = 0; i < modes; i++) {
     bad.push(...await page.evaluate((i) => {
       document.querySelectorAll("#modes button")[i].click();
-      const boxes = [".topbar", "#modes", "#infocard", ".menunav"].map((q) => [q, document.querySelector(q).getBoundingClientRect()]);
+      // What a player sees: the infocard counts only when it shows something (upright on a phone it is an empty frame), the menu row by its visible buttons.
+      const union = (els) => { const rs = els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0); return rs.length ? { left: Math.min(...rs.map((r) => r.left)), top: Math.min(...rs.map((r) => r.top)), right: Math.max(...rs.map((r) => r.right)), bottom: Math.max(...rs.map((r) => r.bottom)) } : null; };
+      const boxes = [[".topbar", document.querySelector(".topbar").getBoundingClientRect()], ["#modes", document.querySelector("#modes").getBoundingClientRect()]];
+      const card = document.querySelector("#infocard"); if (card && card.innerText.trim()) boxes.push(["#infocard", card.getBoundingClientRect()]);
+      const nav = union([...document.querySelectorAll(".menunav button")].filter((b) => b.offsetParent)); if (nav) boxes.push([".menunav", nav]);
       const out = [], mode = document.getElementById("mtitle").textContent;
       for (const [q, r] of boxes) if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${mode}: ${q} off screen`);
       for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) {
