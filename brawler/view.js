@@ -319,10 +319,12 @@ async function loadProps() {
   }));
   props = out;
 }
-function wornPipe(src, stage) {   // the same pipe model, bent and dented (and a little darker) instead of another object
-  const m = src.clone(true), tint = stage === 1 ? 0.82 : 0.65, dents = stage === 1 ? [[0.38, 0.12], [0.66, 0.1]] : [[0.2, 0.15], [0.42, 0.14], [0.66, 0.13], [0.85, 0.15]], bend = stage === 1 ? 0.035 : 0.11;
-  m.traverse((o) => { if (!o.isMesh) return; o.geometry = o.geometry.clone(); o.material = o.material.clone(); o.material.color && o.material.color.multiplyScalar(tint); const pos = o.geometry.attributes.position; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, y0 = bb.min.y, L = bb.max.y - bb.min.y || 1, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
-    for (let i = 0; i < pos.count; i++) { const t = (pos.getY(i) - y0) / L; let k = 1; for (const [c, d] of dents) k *= 1 - d * Math.exp(-(((t - c) / 0.04) ** 2)); pos.setX(i, cx + (pos.getX(i) - cx) * k + bend * L * Math.sin(Math.PI * t) * 1.0 * (t > 0.45 ? 1.4 : 0.6)); pos.setZ(i, cz + (pos.getZ(i) - cz) * k); }
+function wornPipe(src, stage) {   // the same pipe model: stage 1 bent 12 degrees in the middle with two dents, stage 2 bent 30 degrees with four dents; a little darker
+  const m = src.clone(true), tint = stage === 1 ? 0.85 : 0.7, ang = (stage === 1 ? 12 : 30) * Math.PI / 180, dents = stage === 1 ? [[0.3, 0.1], [0.72, 0.08]] : [[0.2, 0.14], [0.4, 0.12], [0.62, 0.15], [0.85, 0.12]], cs = Math.cos(ang), sn = Math.sin(ang);
+  m.traverse((o) => { if (!o.isMesh) return; o.geometry = o.geometry.clone(); o.material = o.material.clone(); o.material.color && o.material.color.multiplyScalar(tint); const pos = o.geometry.attributes.position; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, y0 = bb.min.y, L = bb.max.y - bb.min.y || 1, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2, py = y0 + L / 2;
+    for (let i = 0; i < pos.count; i++) { const t = (pos.getY(i) - y0) / L; let k = 1; for (const [c, d] of dents) k *= 1 - d * Math.exp(-(((t - c) / 0.035) ** 2));
+      let x = cx + (pos.getX(i) - cx) * k, y = pos.getY(i); if (t > 0.5) { const dx = x - cx, dy = y - py; x = cx + dx * cs - dy * sn; y = py + dx * sn + dy * cs; }   // the upper half swings about the middle
+      pos.setX(i, x); pos.setY(i, y); pos.setZ(i, cz + (pos.getZ(i) - cz) * k); }
     pos.needsUpdate = true; o.geometry.computeVertexNormals(); });
   return m;
 }
