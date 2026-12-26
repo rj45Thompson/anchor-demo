@@ -26,7 +26,7 @@ await click(h, '#lGo'); ok(await until(g, () => !document.getElementById('menu')
 ok(await g.evaluate(() => window.__bb.view.dark === true), 'Lights out reaches the friend');
 await h.evaluate(() => { const q = window.__bb.g; window.__k = setInterval(() => { const w = window.__bb.g; for (let y = 1; y < 12; y++) for (let x = 1; x < 14; x++) if (w.grid[y][x] === 2) w.grid[y][x] = 0; w.players.forEach((p) => { p.shield = 1; p.hurtCool = 9; }); }, 20); });
 const at = () => h.evaluate(() => { const p = window.__bb.g.players[1]; return [p.x, p.y]; }); await h.waitForTimeout(1600); const a = await at();
-await g.keyboard.down('ArrowUp'); await g.keyboard.down('ArrowLeft'); await g.waitForTimeout(1500); await g.keyboard.up('ArrowUp'); await g.keyboard.up('ArrowLeft'); const z = await at();
+await g.keyboard.down('ArrowUp'); await g.keyboard.down('ArrowLeft'); const T0 = await h.evaluate(() => window.__bb.g.t); await until(h, (t) => window.__bb.g.t >= t + 1.5, T0, 40000);   /* 1.5 s on the game's clock: the page behind draws about one frame a second */ await g.keyboard.up('ArrowUp'); await g.keyboard.up('ArrowLeft'); const z = await at();
 ok(Math.hypot(z[0] - a[0], z[1] - a[1]) > 1, `the friend walks on the host's screen with two keys held (${a.map((v) => v.toFixed(1))} -> ${z.map((v) => v.toFixed(1))})`);
 await h.evaluate(() => { const w = window.__bb.g; w.t = Math.max(w.t, 3); w.players.forEach((p) => { p.alive = p.id === 1; }); });
 ok(await until(g, () => /takes the round/.test(document.getElementById('board').textContent)), 'the friend sees the standings');
