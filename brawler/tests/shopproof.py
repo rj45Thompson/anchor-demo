@@ -20,13 +20,13 @@ with sync_playwright() as pw:
     gx = lambda gid: page.evaluate("(id) => __suds.core.AREAS.oddshop.goods.find(g => g[0] === id)[1]", gid)
     def at(x): page.evaluate("(x) => { const p = __suds.g.players[0]; p.x = x; p.z = 1.2; p.face = 1; }", x); page.wait_for_timeout(1100)
     page.add_style_tag(content='#trail,#says,#banner,#helpline,#keyhints{display:none!important}'); page.evaluate("() => { __suds.g.money = 500; }")
-    at(gx('jacket') - 0.5); shot('proof-jacket')                     # the jacket selected: front to the camera
+    at(gx('jacket') - 0.8); shot('proof-jacket')                     # the jacket selected: front to the camera
     mk = page.evaluate("() => { const m = __suds.view.area.group.userData.mick, s = __suds.view.screen(m.position.x, 1.35, -0.4); return [s.x, s.y]; }")
     W, H = (390, 844) if UP else (844, 390); cx, cy = mk; w, h = (240, 170) if not UP else (200, 170)
     clip = {'x': max(0, min(W - w, cx - w / 2)), 'y': max(0, min(H - h, cy - h / 2 - 20)), 'width': w, 'height': h}
     shot('proof-mick', clip)                                          # Mick close-up: both hands on the counter
-    for gid in ('foam',): at(gx(gid) - 0.5); page.keyboard.press('KeyE'); page.wait_for_timeout(700)
-    at(gx('bandage') - 0.5); shot('proof-foam')                       # the foam finger held up on her back hand
+    for gid in ('foam',): at(gx(gid) - 0.8); page.keyboard.press('KeyE'); page.wait_for_timeout(700)
+    at(gx('bandage') - 0.8); shot('proof-foam')                       # the foam finger held up on her back hand
     b.close()
 for n, im in shots.items(): im.save(os.path.join(OUT, n + '.png'))
 print('shots', sorted(shots), 'errors', errs[:2])

@@ -422,3 +422,7 @@ body.shopmode #pads, body.shopmode #prompt, body.shopmode #helpline, body.shopmo
 body.shopmode #place, body.shopmode #closeBtn { display: none !important; }   /* the card names the shop; LEAVE is the way out */
 
 #goodCard { max-width: 300px; left: calc(50% + 26px); }   /* the arcade's own back arrow sits at the top left: the card keeps clear of it */
+
+/* one name at a time: while the big place name shows, the small one in the corner and the story box wait */
+body.bannering #place { visibility: hidden; }
+body.bannering #trail { opacity: 0 !important; }

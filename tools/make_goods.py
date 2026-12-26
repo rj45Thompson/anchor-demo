@@ -106,12 +106,15 @@ for s_ in (-1, 1):
 P.append(tor('collar', 0.07, 0.03, (0, 0.0, 0.52), lea, (0, 0, 0), (1.3, 1, 1)))
 P.append(box('zip', (0.012, 0.13, 0.28), (0, 0, 0.14), zip_, 0.002)); P.append(tor('hook', 0.045, 0.007, (0, 0, 0.6), zip_, (math.pi / 2, 0, 0)))
 export(join(P, 'jacket'), 'jacket')
-# 4 bandage roll with a red cross
-reset(); wh = mat('cloth', (0.93, 0.9, 0.8), 0, 0.95); red = mat('blue', (0.1, 0.3, 0.8), 0, 0.5); core = mat('core', (0.35, 0.27, 0.2), 0, 1); P = []
-P.append(cyl('roll', 0.15, 0.2, (0, 0, 0.15), wh, (math.pi / 2, 0, 0), 32, 0.01)); P.append(cyl('core', 0.05, 0.19, (0, 0, 0.15), core, (math.pi / 2, 0, 0), 16, 0))
-for y in (-0.102, 0.102):
-    P.append(box('cx', (0.12, 0.008, 0.03), (0, y, 0.15), red, 0)); P.append(box('cy', (0.03, 0.008, 0.12), (0, y, 0.15), red, 0))
-P.append(box('tail', (0.36, 0.17, 0.012), (0.3, 0, 0.006), wh, 0.003))
+# 4 bandage: a ROLL standing on its edge facing the player, wound in visible rings, a loose end falling off its lower front and lying out along the counter; no cross, no plus
+reset(); wh = mat('cloth', (0.93, 0.9, 0.8), 0, 0.95); grey = mat('ring', (0.72, 0.7, 0.62), 0, 0.95); core = mat('core', (0.35, 0.27, 0.2), 0, 1); band = mat('band', (0.55, 0.65, 0.8), 0, 0.9); P = []
+P.append(cyl('roll', 0.16, 0.2, (0, 0, 0.17), wh, (math.pi / 2, 0, 0), 36, 0.008))
+for i, r in enumerate([0.15, 0.135, 0.12, 0.105, 0.09, 0.075, 0.06]):   # the rings you see on the roll's face
+    P.append(cyl('ring%d' % i, r, 0.004, (0, -0.1 - 0.001 * i, 0.17), grey if i % 2 == 0 else wh, (math.pi / 2, 0, 0), 36, 0))
+P.append(cyl('core', 0.04, 0.206, (0, 0, 0.17), core, (math.pi / 2, 0, 0), 16, 0))
+P.append(box('fall', (0.2, 0.012, 0.15), (0.0, -0.1, 0.07), wh, 0.002, (0.1, 0, 0)))   # the loose end falling from the front of the roll
+P.append(box('lay', (0.42, 0.2, 0.012), (0.27, -0.12, 0.007), wh, 0.002))             # and lying along the counter
+for xx in (0.12, 0.2, 0.28, 0.36): P.append(box('stripe', (0.01, 0.2, 0.0125), (xx, -0.12, 0.007), band, 0))
 export(join(P, 'bandage'), 'bandage')
 # 5 soup bowl (lathe) with broth
 reset(); chi = mat('china', (0.94, 0.92, 0.86), 0, 0.25); blue = mat('blue', (0.1, 0.25, 0.55), 0, 0.4); broth = mat('broth', (0.85, 0.42, 0.08), 0, 0.15); veg = [mat('g', (0.25, 0.6, 0.15)), mat('r', (0.85, 0.2, 0.08)), mat('y', (0.9, 0.75, 0.3))]

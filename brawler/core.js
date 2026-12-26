@@ -370,7 +370,7 @@ export function rest(g) {
 export function placeAt(g, p) {
   const A = AREAS[g.area];
   if (A.rest != null && Math.abs(p.x - A.rest) < 1.3 && p.z < 1.3) return {type: 'rest'};
-  for (const [id, x] of A.goods || []) if (Math.abs(p.x + 0.5 - x) < 0.7) return {type: 'good', id, x};   // the good stands 0.5 m to the hero's right, so he does not cover it
+  for (const [id, x] of A.goods || []) if (Math.abs(p.x + 0.8 - x) < 0.7) return {type: 'good', id, x};   // the good stands 0.8 m to the hero's right, so he does not cover it
   for (const [to, x, at] of doorList(A)) if (Math.abs(p.x - x) < 1.4 && p.z < 1.6) return {type: 'door', to, at, back: !!A.inside};
   for (const [id, x] of A.shops || []) if (Math.abs(p.x - x) < 1.5 && p.z < 1.3) return {type: 'shop', id};
   return null;

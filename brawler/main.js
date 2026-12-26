@@ -792,7 +792,7 @@ const cluesFound = () => Object.keys(CLUES).filter((k) => g.beaten.includes(k)).
 let trailT = 0, told = new Set();
 function trail(text) { const t = $('#trail'); if (t.textContent === text && t.classList.contains('on')) return; t.textContent = text; t.classList.add('on'); trailT = 3; }
 let bannerT = 0;
-function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 1.5; }
+function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); document.body.classList.add('bannering'); bannerT = 1.5; }
 function say(text, id, x, z, secs = 2.1) {
   const el = document.createElement('div'); el.className = 'say'; el.textContent = text;
   $('#says').appendChild(el); says.push({el, id, x, z, t: secs});
@@ -892,7 +892,7 @@ function handle(events) {
   }
 }
 function hud(dt) {
-  if (bannerT > 0 && (bannerT -= dt) <= 0) $('#banner').classList.remove('on');
+  if (bannerT > 0 && (bannerT -= dt) <= 0) { $('#banner').classList.remove('on'); document.body.classList.remove('bannering'); }
   helpLine(dt);
   if (comboT > 0 && (comboT -= dt) <= 0) { comboN = 0; $('#combo').classList.remove('on'); }
   if (trailT > 0 && (trailT -= dt) <= 0) $('#trail').classList.remove('on');

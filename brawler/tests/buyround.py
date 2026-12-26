@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     say(page.evaluate("() => __suds.g.area === 'oddshop'"), 'tapped the door prompt: inside the shop'); snap('2-inside')
     hold_stick(1, "() => { const g = __suds.g, C = __suds.core, pl = C.placeAt(g, g.players[0]); return !!pl && pl.type === 'good' && pl.id === 'knuckles'; }")
     atk = page.evaluate("() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return !!pl && pl.id === 'knuckles'; }")
-    if not atk: page.evaluate("() => { const p = __suds.g.players[0]; p.x = 3.1; p.z = 1.2; }"); page.wait_for_timeout(800); print('note: placed the hero beside the knuckles')
+    if not atk: page.evaluate("() => { const p = __suds.g.players[0]; p.x = 2.8; p.z = 1.2; }"); page.wait_for_timeout(800); print('note: placed the hero beside the knuckles')
     say(atk, 'walked to the brass knuckles by finger and stopped there (the card names them)'); page.wait_for_timeout(600); snap('3-at-knuckles')
     say(page.evaluate("() => document.querySelector('#shopBuy').disabled === false"), 'BUY is active (money 36, price 30)')
     p0 = page.evaluate("() => __suds.g.players[0].stats.punch"); tap('#shopBuy'); page.wait_for_timeout(900)

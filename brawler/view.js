@@ -557,15 +557,15 @@ function shopUpdate(group, g, dt, time) {
   const poor = g.money;
   for (const it of st.goods) {
     const owned = it.gear && g.players.some((p) => (p.gear || []).includes(it.gear)); it.m.visible = it.t.visible = it.glow.visible = !owned; if (owned) continue;
-    const near = g.players.some((p) => Math.abs(p.x + 0.5 - it.x) < 0.7), ok = poor >= it.price;
-    it.k += ((near ? 1.45 : 1) - it.k) * Math.min(1, dt * 9); it.m.scale.setScalar(it.k); it.m.position.y = 1.03 + (it.k - 1) * 0.12;
+    const near = g.players.some((p) => Math.abs(p.x + 0.8 - it.x) < 0.7), ok = poor >= it.price;
+    it.k += ((near ? 1.45 : 1) - it.k) * Math.min(1, dt * 9); it.m.scale.setScalar(it.k); it.m.position.y = 1.03 + (it.k - 1) * 0.45;
     if (it.id === 'jacket') it.m.rotation.y = (near ? Math.sin(time * 1.5) * 0.26 : -0.2) ;   /* the jacket stays front to the camera, a gentle 15 degree swing */ else if (near) it.m.rotation.y += dt * 2.4; else it.m.rotation.y += (it.m.userData.base - it.m.rotation.y) * Math.min(1, dt * 6);
-    it.t.position.y = 1.16; it.glow.material.opacity += ((near ? 0.3 : ok ? 0.12 : 0.03) - it.glow.material.opacity) * Math.min(1, dt * 8);
+    it.t.position.y = 1.16; it.glow.material.opacity += ((near ? 0.45 : ok ? 0.12 : 0.03) - it.glow.material.opacity) * Math.min(1, dt * 8);
     if (it.t.userData.ok !== ok) { const t2 = priceTag('$' + it.price, ok), par = it.t.parent; t2.position.copy(it.t.position); par.add(t2); par.remove(it.t); it.t.material.map.dispose(); it.t = t2; }
     const dim = ok ? 1 : 0.4; for (const [mt, c0] of it.m.userData.mats) mt.color.setRGB(c0.r * dim, c0.g * dim, c0.b * dim);
   }
-  const pl = g.players[0], camC = pl.x + 0.7;   // the camera looks 0.9 m to the hero's right: the goods stand to his right, not behind him
-  if (st.mick) { st.mickX = (st.mickX ?? st.mick.position.x) + (Math.max(4.4, Math.min(13.4, pl.x + 2.4)) - (st.mickX ?? st.mick.position.x)) * Math.min(1, dt * 2.5); st.mick.position.x = st.mickX; st.mickStep.position.x = st.mickX; }
+  const pl = g.players[0], camC = pl.x + 0.9;   // the camera looks 0.9 m to the hero's right: the goods stand to his right, not behind him
+  if (st.mick) { { const gaps = [2.6, 4.3, 5.7, 8.2, 10.7, 12.0, 13.2]; let best = gaps[0], bd = 1e9; for (const x of gaps) { const d = Math.abs(x - (pl.x + 2.2)); if (d < bd) { bd = d; best = x; } } st.mickX = (st.mickX ?? st.mick.position.x) + (best - (st.mickX ?? st.mick.position.x)) * Math.min(1, dt * 2.5); } /* Mick stands in a gap between two goods, never behind one */ st.mick.position.x = st.mickX; st.mickStep.position.x = st.mickX; }
   if (st.lamps) st.lamps.forEach((l, i) => { l.position.x = camC + (i - 1) * 2.7; }); if (st.violet) st.violet.position.x = camC;
   if (st.mickP) { const a = st.mickP.actor, mode = new URLSearchParams(location.search).get('mick') || 'victory:0.3:0';
     if (!st.mickInit) { st.mickInit = true; a.reset(); if (mode !== 'reset') { const [nm, fr, sp] = mode.split(':'); a.play(nm, {fade: 0, from: +(fr || 0), speed: sp === undefined ? 1 : +sp}); } }
@@ -1311,7 +1311,7 @@ export class View {
       }
     }
     if (g.area === 'oddshop' && ps[0]) {   // shop mode: a close fixed-height camera on the goods, Mick waist-up behind the counter, the chosen good in the middle
-      this.shopX = damp(this.shopX ?? ps[0].x + 0.7, ps[0].x + 0.7, 8, dt);
+      this.shopX = damp(this.shopX ?? ps[0].x + 0.9, ps[0].x + 0.9, 8, dt);
       const dd = tall ? 7.4 : 5.8; this.cam.position.set(this.shopX, tall ? 1.95 : 1.8, dd); this.cam.lookAt(this.shopX, tall ? 1.55 : 1.4, 0);
     } else this.shopX = null;
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }
