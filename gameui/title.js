@@ -8,7 +8,7 @@ export function title(scene, { face = '#a56a3a', edge = '#4e2a12', ink = '#ffe9b
   const $ = (i) => document.getElementById?.(i), menu = root || $('menu'); h1 ||= menu.querySelector('h1'); line ||= menu.querySelector('p'); const name = h1.textContent.trim();
   const hand = document.createElement('img'); hand.id = 'thand'; hand.alt = ''; hand.src = new URL('../arcade/ui/finger.svg', import.meta.url).href; hand.hidden = true; menu.append(hand);
   const G = new T.Group(), swing = new T.Group(), D = 1.2, flat = (o) => new T.MeshBasicMaterial({ toneMapped: false, fog: false, ...o }), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(); G.add(swing); G.visible = false; scene.add(G);
-  let made = '', cam0 = null, lamps = [];
+  let made = '', cam0 = null, drawn = 0, lamps = [];
   function build(asp, sub, px) {   // px: how high the board is on the screen
     swing.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); swing.clear(); lamps = [];
     const w = 1024, h = Math.round(w / asp), pic = (draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); if (g) draw(g); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }, pad = h * 0.12;
@@ -35,7 +35,7 @@ export function title(scene, { face = '#a56a3a', edge = '#4e2a12', ink = '#ffe9b
       if (Number.isFinite(z + sx + sy)) { const k = 1 + (z - 1) * w; cam.setViewOffset(W, H, W * w * ((1 - z) / 2 + sx * z), H * w * ((1 - z) / 2 + sy * z) + base * (1 - w), W * k, H * k); cam0 = cam; }
       const said = (bestOf ? bestOf() : $('best')?.textContent || '').trim(), best = /[1-9]/.test(said) ? said : '', key = `${Math.round(R.width / R.height * 20)} ${Math.round(R.height / 8)} ${best}`; if (key !== made) { made = key; build(R.width / R.height, best, R.height); }
       const up = (1 - w) * 0.6; at(cam, R.left / W, R.top / H - up, D, a); at(cam, R.right / W, R.top / H - up, D, b); const s = b.x - a.x; a.add(b).multiplyScalar(0.5); G.position.copy(a.applyMatrix4(cam.matrixWorld)); G.quaternion.copy(cam.quaternion); G.scale.setScalar(s); G.visible = true;
-      swing.rotation.set(Math.sin(now * 0.0011) * 0.05, Math.sin(now * 0.0008) * 0.16, Math.sin(now * 0.0013) * 0.012); lamps.forEach((m, k) => m.material.color.set((Math.floor(now / 420) + k) % 2 ? 0xfff6c8 : 0xc77a2a)); return true;
+      swing.rotation.set(Math.sin(now * 0.0011) * 0.05, Math.sin(now * 0.0008) * 0.16, Math.sin(now * 0.0013) * 0.012); lamps.forEach((m, k) => m.material.color.set((Math.floor(now / 420) + k) % 2 ? 0xfff6c8 : 0xc77a2a)); if (++drawn === 3) window.__early?.gone(); return true;
     },
     hide() { hand.hidden = true; },
     // the finger on a point of the scene; up: how far it has swiped (px), down: pressed 0..1, show: 0..1
