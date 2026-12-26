@@ -74,6 +74,7 @@ const app = {
   known: new Set(),                               // seats that have ever appeared
   keyboardIn: false,
   tracker: createTracker(),
+  roadTrim: 1,           // Song Road songs play louder than the page level by this (songs/music/level.json)
   lastSeen: new Map(),   // seat -> when its pad was last in the list (review JUKEBOX-6)
   keys: new Set(),
   play: null, audio: null, vocalState: null, vocalSeat: null, demo: false, demoState: null, paused: false,
@@ -811,7 +812,7 @@ async function startSongOnce(live, id) {
   castBand(final);
   show("play");
 
-  const audio = app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer) : createFileAudio(app.bundle.ctx, app.bundle.buffer);
+  const audio = app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer, app.roadTrim) : createFileAudio(app.bundle.ctx, app.bundle.buffer);
   // A start the player left stands down without touching anything a newer start owns (its screen, its audio).
   const standDown = () => { if (!app.booting && !app.running) show("join"); };
   if (app.vocalSeat !== null) await openMic();
@@ -1550,6 +1551,7 @@ async function boot() {
   // The songs.
   try {
     app.music = availableSongs(await (await fetch("songs/music/credits.json")).json());
+    try { const lv = await (await fetch("songs/music/level.json")).json(); app.roadTrim = lv.songRoadPageLevel / lv.pageLevel; } catch { /* 1: the page level */ }
     els.songsel.replaceChildren(...app.music.map((m) => new Option(m.title, m.id)));
     let savedPart = null, saved = null, song = null;
     try {
