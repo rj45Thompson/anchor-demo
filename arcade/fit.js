@@ -194,7 +194,10 @@
       if (!canFull || d.getElementById('fsPrompt')) return;
       pill = d.createElement('div'); pill.id = 'fsPrompt'; pill.textContent = 'TAP FOR FULL SCREEN';
       pill.setAttribute('style', 'position:fixed;z-index:2147482999;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 52px);box-sizing:border-box;width:187px;height:34px;overflow:hidden;color:transparent;text-shadow:none;background:url("' + new URL('ui/fullscreen.webp', mySrc).href + '") center/contain no-repeat;font:800 12px/34px system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .6s');
-      d.body.appendChild(pill); pillShow(!d.fullscreenElement);
+      d.body.appendChild(pill);
+      // the lobby's early-build sign stands in the same place for its first seconds: the pill waits until it is gone, so the two never lie on each other
+      var signUp = function () { try { var q = parent.document.getElementById('arcSplash') || d.getElementById('arcSplash'); return !!q && !q.hidden; } catch (e) { return false; } };
+      var tries = 0; (function later() { if (signUp() && tries++ < 20) { pill.style.display = 'none'; setTimeout(later, 300); } else pillShow(!d.fullscreenElement); })();
     };
     if (d.body) mk(); else addEventListener('DOMContentLoaded', mk);
   }
