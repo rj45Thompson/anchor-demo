@@ -27,9 +27,12 @@ with sync_playwright() as pw:
     s2 = page.evaluate("() => JSON.parse(localStorage.getItem('suds.save.v1') || 'null')")
     say(bool(s2) and 'knuckles' in str(s2['players'][0]) and s2['money'] == 6, f'after the purchase the save has the knuckles and 6 coins: {s2 and s2["money"]}')
     page.goto(BASE + '?intro=0'); page.wait_for_timeout(2500)   # a plain reload, no autostart
+    if page.query_selector('#start'): page.click('#start'); page.wait_for_timeout(800)
+    try: page.wait_for_selector('#cont', timeout=8000)
+    except Exception: pass
     has = page.evaluate("() => !!document.querySelector('#cont')"); say(has, 'after the reload the title has CONTINUE')
     if has:
-        page.click('#cont'); page.wait_for_timeout(600)
+        page.tap('#cont'); page.wait_for_timeout(600)
         for sel in ('#go', '#start'):
             if page.query_selector(sel): page.click(sel); break
         page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=60000); page.wait_for_timeout(800)
