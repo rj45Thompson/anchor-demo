@@ -190,7 +190,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const glintMap = blob('rgba(255,190,120,1)', 'rgba(255,80,20,0)');
   const flashMap = glintTexture();
   const geo = new THREE.BoxGeometry(0.11, 0.11, 7);
-  const tr = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 1024);
+  const tr = new THREE.InstancedMesh(Object.assign(new THREE.InstancedBufferGeometry().copy(geo), {instanceCount: 1}), new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 1024);
   tr.frustumCulled = false; tr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(tr);
   for (let i = 0; i < 1024; i++) tr.setMatrixAt(i, HIDDEN);
   let trDrawn = 0;
@@ -429,7 +429,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, one); tr.setMatrixAt(n++, m);
       }
       for (let i = n; i < trDrawn; i++) tr.setMatrixAt(i, HIDDEN);
-      trDrawn = n; tr.count = Math.min(1024, n + 1); tr.instanceMatrix.needsUpdate = true;
+      trDrawn = n; tr.geometry.instanceCount = Math.min(1024, n + 1);   /* not tr.count: see js/guns.js */ tr.instanceMatrix.needsUpdate = true;
       if (falling.length) stepBombs(dt);
       if (jumpers.length || chutes.visible) stepChutes(dt);
       smoke.update(dt); cloud.update(dt); hot.update(dt); fire.update(dt);

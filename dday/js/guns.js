@@ -197,7 +197,7 @@ export function makeRounds(scene, max = 1024) {
   const layer = (radius, length, color, opacity, blending) => {
     const geo = new THREE.CylinderGeometry(radius, radius * 0.15, length, 7, 1);
     geo.rotateX(-Math.PI / 2); geo.translate(0, 0, length / 2);
-    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color, opacity, transparent: true, blending, depthWrite: false, fog: false}), max);
+    const mesh = new THREE.InstancedMesh(Object.assign(new THREE.InstancedBufferGeometry().copy(geo), {instanceCount: 1}), new THREE.MeshBasicMaterial({color, opacity, transparent: true, blending, depthWrite: false, fog: false}), max);
     mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh);
     // every instance is drawn always, the idle ones at zero size
     for (let i = 0; i < max; i++) mesh.setMatrixAt(i, HIDDEN);
@@ -208,6 +208,7 @@ export function makeRounds(scene, max = 1024) {
     layer(0.085, 40, new THREE.Color(5, 0.95, 0.08), 0.95, THREE.AdditiveBlending),
     layer(0.035, 24, new THREE.Color(9, 6, 2.5), 1, THREE.AdditiveBlending),
   ];
+  const LONG = 46;   // the longest of the three
   const live = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), tail = new THREE.Vector3(), fwd = new THREE.Vector3(0, 0, -1);
   return {
     live,
@@ -237,15 +238,15 @@ export function makeRounds(scene, max = 1024) {
         const gutter = left < 1 ? left * (0.65 + 0.35 * Math.sin(flown * 0.23 + b.burn)) : 1;
         const wide = (1 + Math.min(0.8, flown / 300)) * gutter;
         q.setFromUnitVectors(fwd, b.d);
-        // the streak trails behind the bullet, and never reaches back past the muzzle
-        s.set(wide, wide, Math.min(1, Math.max(0.08, flown / 34)));
+        // the streak (46 m long at full size) trails behind the bullet and ends ten metres in front of the gun: when it reached back past the gunner's eye it was a red wedge over half the glass
+        s.set(wide, wide, Math.min(1, (flown - 10) / LONG));
         m.compose(tail.copy(b.p), q, s);
         for (const l of layers) l.setMatrixAt(n, m);
         n++;
       }
       for (const l of layers) {
         for (let i = n; i < before; i++) l.setMatrixAt(i, HIDDEN);
-        l.count = Math.min(max, n + 1);   // draw only what is in the air (the buffer stays at 1024: see above)
+        l.geometry.instanceCount = Math.min(max, n + 1);   // draw only what is in the air. Never by mesh.count: three sizes the batch by it when it is first built, and with one round in it then, only the newest round was ever seen (tests/rounds.mjs)
         l.instanceMatrix.needsUpdate = true;
       }
       this.drawn = n;
