@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.money = 20; g.players[0].x = 9; g.players[0].z = 2; }"); page.wait_for_timeout(300)
         # the street's last foe: spawn all three waves' worth by hand (spawned = total), one foe alive, then he goes down
         page.evaluate("() => { const g = __suds.g, p = g.players[0]; p.x = 9; p.z = 2; g.money = 20; g.spawned = __suds.core.AREAS.spin.total; g.spawnT = 1e9; const f = __suds.core.spawnForTest(g, 'pigeon', 14, 2); f.frozen = true; window.__last = f; }"); page.wait_for_timeout(600)
-        say(page.evaluate("() => document.querySelector('#shopHint').hidden"), f'{name}: no pointer while a foe is still up'); page.evaluate("() => { window.__last.state = 'ko'; window.__last.hp = 0; }"); page.wait_for_timeout(900)
+        say(page.evaluate("() => document.querySelector('#shopHint').hidden"), f'{name}: no pointer while a foe is still up'); page.evaluate("() => { __suds.g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); }"); page.wait_for_timeout(900)
         r = page.evaluate("() => { const e = document.querySelector('#shopHint'), r = e.getBoundingClientRect(); return {hidden: e.hidden, l: r.left, t: r.top, r: r.right, b: r.bottom, pe: getComputedStyle(e).pointerEvents}; }")
         say(not r['hidden'] and r['l'] >= 12 and r['r'] <= w - 12 and r['t'] >= 12 and r['b'] <= h - 12, f'{name}: SHOP pointer shows inside the picture {r}'); say(r['pe'] == 'none', f'{name}: it never takes a touch')
         Image.open(io.BytesIO(page.screenshot())).save(os.path.join(OUT, f'hint-{name}.png'))
