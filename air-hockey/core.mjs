@@ -41,7 +41,7 @@ export const touchTarget = (s, nx, ny, R = RULES) => { const [x, y] = toWorld(s,
 export const cameraTarget = touchTarget;
 export function stickTarget(S, s, ax, ay, dt, speed = 90) {
   const R = S.R, p = S.pads[s]; const [u, v] = S.inputLocal[s] || [p.u, p.v];
-  const nu = u + ax * speed * dt, nv = v + ay * speed * dt; S.inputLocal[s] = [nu, nv];
+  const lo = p.r + R.bumper * 0.6, nu = Math.min(R.T - lo, Math.max(lo, u + ax * speed * dt)), nv = Math.min(R.zone, Math.max(p.r, v + ay * speed * dt)); S.inputLocal[s] = [nu, nv];
   const [x, y] = toWorld(s, nu, nv, R.T); return { x, y };
 }
 
