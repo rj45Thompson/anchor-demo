@@ -1,0 +1,10 @@
+// node kitgames/tower/wide.test.mjs: three perfect landings in a row make the next crate WIDE (3.0 instead of 2.0); the crate after it lands on a wider top (slip limit +0.5); no new streak counts while it glows
+import assert from 'node:assert/strict'; import { play } from '../../kit/sim.js'; import * as TR from './rules.js';
+const err = (s) => TR.craneX(s) - (s.xs[s.xs.length - 1] + TR.sway(s, s.xs.length, s.t));
+let log = [], lastBlocks = 0; const o = play(TR.rules, { seed: 5, seats: ['human'], maxSteps: 60 * 200, script: (i, s) => { if (s.blocks !== lastBlocks) { lastBlocks = s.blocks; log.push({ n: s.blocks, glow: s.glow, streak: s.streak, ws: s.ws.slice(), glows: s.glows }); } if (s.hand.fall || s.topple || s.blocks >= 14) return null; return Math.abs(err(s)) < 0.02 ? { drop: true } : null; } });
+const g = log.find((l) => l.glow === 2); assert.ok(g, 'three perfects in a row start the glow: ' + JSON.stringify(log.slice(0, 5)));
+const k = log.indexOf(g), a = log[k + 1], b = log[k + 2]; assert.equal(a.ws[a.ws.length - 1], TR.W * TR.WIDE, 'the crate after the streak is wide'); assert.equal(a.glow, 1, 'one crate of glow left'); assert.equal(b.ws[b.ws.length - 1], TR.W, 'the crate after it is a normal one'); assert.equal(b.glow, 0, 'glow over after two crates'); assert.equal(a.streak, 0, 'no streak counts while it glows'); assert.equal(b.glows, g.glows, 'no second glow started inside the first');
+// the wide crate widens the landing: a crate 1.3 off the wide one stays; 1.3 off a normal one slides off
+const st = (ws) => { const s = TR.rules.init({ seats: ['human'], rng: { range: () => 0.5 }, short: false, seed: 0 }); s.xs = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ws = [TR.W, ...Array(9).fill(TR.W)]; s.ws[9] = ws; s.blocks = 20; s.t = 0; s.amp = 0; s.gust = 0; s.cph = 0; s.hand.fall = true; s.hand.y = 0.51 + s.xs.length; s.hand.vy = -5; s.hand.x = 1.3; s.helmets = 3; return s; };
+for (const [ws, slips] of [[TR.W, 1], [TR.W * TR.WIDE, 0]]) { const s = st(ws); s.hand.x = 1.3; s.cph = Math.asin(0); TR.rules.step(s, [null], 1 / 60); assert.equal(s.slips, slips, `1.3 off a crate of width ${ws}: slips ${s.slips}`); }
+console.log('wide crate ok');
