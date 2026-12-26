@@ -12,7 +12,7 @@ export function installStyle(art = {}) {
 .menu{align-items:flex-end!important;justify-content:center;padding-bottom:max(14px,env(safe-area-inset-bottom))}
 .menu .kit-panel{border:none;border-image:none;background:rgba(10,8,18,.42);min-width:min(94vw,440px);padding:12px 32px 10px;box-sizing:border-box}
 .menu h1{font-size:clamp(40px,12.5vw,76px);line-height:.95;margin:0 0 6px;-webkit-text-stroke:5px #14100c;paint-order:stroke fill;letter-spacing:.04em}
-.menu .kit-sub{font-size:clamp(13px,3.6vw,18px);margin:0 0 14px;-webkit-text-stroke:3px #14100c;paint-order:stroke fill}
+.menu .kit-sub{font-size:clamp(15px,4.2vw,19px);margin:0 0 14px;-webkit-text-stroke:3px #14100c;paint-order:stroke fill}
 .menu .kit-play{min-height:78px;font-size:clamp(28px,8vw,44px)}
 .menu .kit-small{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.menu .kit-small .kit-btn{min-height:40px;font-size:clamp(13px,3.6vw,17px);margin:2px 0}
 .menu-land{}
