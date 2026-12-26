@@ -953,7 +953,10 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  const liveFlash=new Set();
  function drawHero(h,o,dt,clock,mine,all,ids){o.t+=dt;const r=ROSTER[h.ch];
   // safe time after a hit: the hero blinks for as long as it lasts (1 s)
-  if(!h.down&&!vsHid.has(h.id))o.g.visible=!(h.inv>0&&h.inv<=1.001&&((clock*14)|0)%2);
+  // (RJ/lobby 12-26: the hero was GONE every other few frames, ring left behind: he stays visible and glows light blue while the safe time runs out)
+  if(!h.down&&!vsHid.has(h.id)){const bl=h.inv>0&&h.inv<=1.001;o.g.visible=true;
+   if(bl!==!!o.blinkOn){o.blinkOn=bl;for(const m of o.mats||[]){if(!m.emissive)continue;if(bl)m.userData.bk=[m.emissive.getHex(),m.emissiveIntensity];else if(m.userData.bk){m.emissive.setHex(m.userData.bk[0]);m.emissiveIntensity=m.userData.bk[1];m.userData.bk=null}}}
+   if(bl){const g=.22+.2*Math.sin(clock*28);for(const m of o.mats||[])if(m.emissive&&m.userData.bk){m.emissive.setHex(0xbfe9ff);m.emissiveIntensity=g}}}
   // while someone is held, everybody else is a faint ghost (allies standing in one spot made the held hero impossible to tell apart)
   {const ghost=!!all&&all.some(x=>x.held)&&!h.held;if(ghost){o.g.visible=false;o.shadow.visible=false}}   // while someone is held the other fighters step out of the picture (ghosts at 28 % still muddied it)
   // colossus hold: a held hero is drawn on top of everything with a bright rim, so the player always sees who to free and where
