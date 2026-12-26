@@ -16,7 +16,7 @@ if BASE == 'local':
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); page = b.new_page(viewport={'width': 844, 'height': 390}); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(BASE + '?autostart=story&intro=0&cloth=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
-        for x0, z in ((24, 0.3), (24, 2.6)):
+    for x0, z in ((24, 0.3), (24, 2.6)):
         page.evaluate("""([x0, z]) => { const V = __suds.view, g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter((f) => f.team === 1).forEach((f) => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.fighters = [p]; p.hp = 1e5; p.x = x0 - 2.0; p.z = 2.0; p.face = 1; const f = C.spawnForTest(g, 'pigeon', x0, z); f.hp = f.max = 1e6; f.frozen = true; f.face = -1; window.__ff = f; }""", [x0, z]); page.wait_for_timeout(1500)
         res = page.evaluate("""() => { const V = __suds.view, f = window.__ff, pu = V.puppets.get(f.id), R = V.r, S = V.scene, cam = V.cam; const MB = pu.root.children.find((c) => c.isSkinnedMesh || c.isMesh) ? null : null;
           const orig = []; let Mat = null; V.scene.traverse((o) => { if (!Mat && o.material && o.material.constructor && o.material.constructor.name === 'MeshBasicMaterial') Mat = o.material.constructor; });
