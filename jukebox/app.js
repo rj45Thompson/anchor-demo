@@ -864,9 +864,10 @@ function starsFor(accuracy) {
 }
 function showVerdict(rows, stoppedAt = null) {
   const top = rows[0], line = headline(rows);
-  document.getElementById("resulttitle").textContent = line.title;
   const sub = document.getElementById("resultsub");
   sub.textContent = line.sub; sub.hidden = !line.sub;
+  const title = document.getElementById("resulttitle");
+  title.textContent = line.title;   // with a match: who won; alone: the best line, set below once it is known
   document.getElementById("results").classList.toggle("versus", rows.length > 1);
   if (!top) { els.verdict.hidden = true; return null; }
   const stars = starsFor(top.accuracy);
@@ -884,10 +885,10 @@ function showVerdict(rows, stoppedAt = null) {
     : best ? `Best: ${best.toLocaleString()}` : "";
   els.verdict.innerHTML = `${stoppedAt !== null ? "" : `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>
     <div class="grade">${grade}</div>`}
-    <div class="big"><span class="count">0</span> <small></small></div>
-    <p class="best">${bestLine}</p>`;
+    <div class="big"><span class="count">0</span> <small></small></div>`;
+  if (rows.length < 2 && bestLine) title.textContent = bestLine;    // YOUR FIRST SCORE / NEW BEST / BEST: n, in place of "How that went"
   const lvl = LEVELS[app.song.level];
-  els.verdict.querySelector("small").textContent = lvl && !app.live ? `${top.name} - ${lvl.label}` : top.name;
+  els.verdict.querySelector("small").textContent = lvl && !app.live ? lvl.label : top.name;
   const el = els.verdict.querySelector(".count");
   const t0 = performance.now();
   const step = () => {
@@ -1085,11 +1086,19 @@ function idleBand() {
     const t = performance.now() / 1000;
     const { w, h } = sizeCanvas();
     const cam = app.duetOpen ? duetCamera(w / h) : camera(app.song, t, { aspect: w / h });
+    const finale = document.body.dataset.screen === "results" && !app.duetOpen;   // after a song: the fretboard is gone, the band stands in the part of the picture the board leaves free
+    if (finale) {
+      const f = [cam.target[0] - cam.eye[0], cam.target[1] - cam.eye[1], cam.target[2] - cam.eye[2]], d = Math.hypot(...f), up = cam.up;
+      const r = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]], rl = Math.hypot(...r) || 1;
+      const worldH = 2 * d * Math.tan(cam.fov / 2), wide = w / h > 1.25;
+      const dx = wide ? 0.2 * worldH * (w / h) : 0, dy = wide ? 0 : -0.26 * worldH;   // sideways: the band to the left of the board; upright: up above it
+      for (let i = 0; i < 3; i++) { const m = (r[i] / rl) * dx + up[i] * dy; cam.eye[i] += m; cam.target[i] += m; }
+    }
     if (app.backend) {
       build(app.scene, { song: { ...app.song, vocals: [] }, gems: [], now: t, held: new Set(), settled: new Set(), effects: [], vocalState: null, seat: null, singOnly: true, overlay: true });
       app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h, true);
     }
-    app.stage.draw(t, null, cam, w, h, null, app.duetOpen ? null : { song: app.song, gems: [], now: t });
+    app.stage.draw(t, null, cam, w, h, null, app.duetOpen || finale ? null : { song: app.song, gems: [], now: t });
   };
   app.idleRaf = requestAnimationFrame(tick);
 }
