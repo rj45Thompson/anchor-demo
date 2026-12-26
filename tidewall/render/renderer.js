@@ -513,7 +513,8 @@ class Renderer {
     const W = this.cssW, H = this.cssH, n = view.hud ? view.hud.players.filter((p) => p.present).length : 0, L = this.hud.layout(n);
     // a boss afloat puts its bar under the top bar (hud.js drawBossBar): the camera frames below it too
     const boss = Renderer.bossBarUp(view.match);
-    const f = { x0: 0, y0: L.barH + (boss ? L.bossH : 0) + 4, x1: W, y1: n > 0 ? L.cardsTop - 4 : H };
+    const prog = view.hud && view.hud.islandRounds > 1 && H >= 480 ? L.progH : 0;   /* the progress sign is HUD too: no gap square may hide under it */
+    const f = { x0: 0, y0: L.barH + (boss ? L.bossH : 0) + prog + 4, x1: W, y1: n > 0 ? L.cardsTop - 4 : H };
     const cr = this.canvas.getBoundingClientRect();
     for (const c of cover || []) {
       const x0 = c.left - cr.left, x1 = c.right - cr.left, y0 = c.top - cr.top, y1 = c.bottom - cr.top;

@@ -306,7 +306,7 @@ export class MatchController {
    *  cell: the square the piece goes to (the snapped hole, or the tapped square); oneTap: build it NOW (rounds 1-4, a tap within 1.5 squares of a gap);
    *  fit: the tap was at a gap the piece in hand cannot fill ("Doesn't fit"). */
   tapAtGap(s, cell) {
-    const m = this.model, aimed = this.nearGap(s, cell, 1.5), hole = this.snapToHole(s, cell);
+    const m = this.model, aimed = this.nearGap(s, cell, this.catchRadius || 1.5), hole = this.snapToHole(s, cell);
     if (hole) return { cell: hole, oneTap: aimed && m.round <= m.assistRounds, fit: false };
     return { cell, oneTap: false, fit: this.nearGap(s, cell) };
   }
