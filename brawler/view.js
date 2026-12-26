@@ -300,8 +300,8 @@ function gripFor(p, kind, face = 1) {
   const nrm = new T.Vector3().crossVectors(fd, a).normalize(), th = (GRIP_TILT[kind] ?? 55) * Math.PI / 180; let best = null, bs = -9;   // the weapon is tilted out of the palm plane so the long end rests up and back over the shoulder (guard), not level across the chest
   for (const sa of [1, -1]) for (const sn of [1, -1]) { const d = a.clone().multiplyScalar(sa * Math.cos(th)).addScaledVector(nrm, sn * Math.sin(th)).normalize(), wd = d.clone().transformDirection(hand.matrixWorld), sc = wd.y - 0.5 * (wd.x * face); if (sc > bs) { bs = sc; best = d; } }
   a.copy(best);
-  const base = (PROP_SIZE[kind] || 0.9) * (GRIP_AT[kind] ?? 0.3), rs = p.root.scale.x || 1, quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), pos = palm.clone().addScaledVector(a, -base / rs);
-  return (p.grips[kind] = {pos, quat, a, palm});
+  const base = (PROP_SIZE[kind] || 0.9) * (GRIP_AT[kind] ?? 0.3), rs = hand.matrixWorld.getMaxScaleOnAxis() || 1, quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), pos = palm.clone().addScaledVector(a, -base / rs);
+  return (p.grips[kind] = {pos, quat, a, palm, k: rs});
 }
 
 // the street's loose things, modelled: how big each is (they come one unit tall, standing on their base)
@@ -318,8 +318,16 @@ async function loadProps() {
   }));
   props = out;
 }
+function wornPipe(src, stage) {   // the same pipe model, bent and dented (and a little darker) instead of another object
+  const m = src.clone(true), tint = stage === 1 ? 0.82 : 0.65, dents = stage === 1 ? [[0.38, 0.12], [0.66, 0.1]] : [[0.2, 0.15], [0.42, 0.14], [0.66, 0.13], [0.85, 0.15]], bend = stage === 1 ? 0.035 : 0.11;
+  m.traverse((o) => { if (!o.isMesh) return; o.geometry = o.geometry.clone(); o.material = o.material.clone(); o.material.color && o.material.color.multiplyScalar(tint); const pos = o.geometry.attributes.position; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, y0 = bb.min.y, L = bb.max.y - bb.min.y || 1, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+    for (let i = 0; i < pos.count; i++) { const t = (pos.getY(i) - y0) / L; let k = 1; for (const [c, d] of dents) k *= 1 - d * Math.exp(-(((t - c) / 0.04) ** 2)); pos.setX(i, cx + (pos.getX(i) - cx) * k + bend * L * Math.sin(Math.PI * t) * 1.0 * (t > 0.45 ? 1.4 : 0.6)); pos.setZ(i, cz + (pos.getZ(i) - cz) * k); }
+    pos.needsUpdate = true; o.geometry.computeVertexNormals(); });
+  return m;
+}
 function propModel(kind) {
-  const g = new T.Group(), m = props[kind].clone();
+  const base = kind.replace(/_([12])$/, ''), st = /_([12])$/.test(kind) ? +kind.slice(-1) : 0;
+  const g = new T.Group(), m = (base === 'pipe' && st ? wornPipe(props.pipe, st) : props[kind]).clone();
   m.scale.multiplyScalar(PROP_SIZE[kind]); m.position.multiplyScalar(PROP_SIZE[kind]);
   m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   g.add(m);
@@ -1221,7 +1229,7 @@ export class View {
       if (OBJECT_KINDS[f.hold.kind].swing && b.RightHand && props?.[wk]) {   // a swung weapon hangs on the hand bone: socket in the palm, its axis through the closed fingers (never on the forearm)
         const sock = gripFor(p, f.hold.kind, f.face);
         if (m.parent !== b.RightHand) { m.parent?.remove(m); b.RightHand.add(m); }
-        m.scale.setScalar(1 / (p.root.scale.x || 1)); m.position.copy(sock.pos); m.quaternion.copy(sock.quat); m.visible = p.root.visible; continue;
+        m.scale.setScalar(1 / sock.k); m.position.copy(sock.pos); m.quaternion.copy(sock.quat); m.visible = p.root.visible; continue;
       }
       if (m.parent !== this.scene) { m.parent?.remove(m); this.scene.add(m); }
       b.RightHand.getWorldPosition(m.position);
