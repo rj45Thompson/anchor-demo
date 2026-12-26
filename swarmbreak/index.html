@@ -582,7 +582,7 @@ const MODES = {
     {name: 'WARM-UP', grunt: 70, th: 0}, {name: 'THE GREEN ROOM', grunt: 100, gunner: 8, orb: 12, th: 1}, {name: 'PRIZE ROOM', prize: 30, th: 3},
     {name: 'PRIME TIME', grunt: 130, gunner: 12, brute: 3, orb: 20, sprinter: 12, drone: 5, th: 2}, {name: 'SWEEPS WEEK', grunt: 80, gunner: 8, boss: 'champion', hp: 400, th: 3},
     {name: 'BONUS ROUND', prize: 40, th: 4}, {name: 'LATE SHOW', grunt: 160, gunner: 16, brute: 5, orb: 26, sprinter: 16, drone: 8, mascot: 1, th: 6}, {name: 'RATINGS WAR', grunt: 190, gunner: 22, brute: 7, orb: 32, sprinter: 20, drone: 10, mascot: 2, th: 5},
-    {name: 'CANCELLED', grunt: 220, gunner: 26, brute: 10, orb: 40, sprinter: 24, drone: 12, mascot: 3, th: 4}, {name: 'SERIES FINALE', grunt: 140, gunner: 16, boss: 'tank', hp: 950, th: 7}]},
+    {name: 'CANCELLED', grunt: 220, gunner: 26, brute: 10, orb: 40, sprinter: 24, drone: 12, mascot: 3, th: 4}, {name: 'SERIES FINALE', grunt: 140, gunner: 16, boss: 'tank', hp: 700, th: 7}]},
   arena: {label: 'THE ARENA', rooms: () => { const r = []; for (let i = 0; i < 12; i++) {
     r.push(i === 11 ? {name: 'FINAL WAVE', grunt: 120, gunner: 14, boss: 'champion', hp: 700, th: 7} : {name: `WAVE ${i + 1}`, grunt: 60 + i * 14, gunner: 4 + i * 2, brute: i >= 2 ? Math.floor(i / 2) : 0, orb: i >= 3 ? 8 + i * 2 : 0, sprinter: i >= 1 ? 4 + i * 2 : 0, drone: i >= 2 ? 2 + i : 0, mascot: i >= 5 ? Math.floor((i - 3) / 2) : 0, th: i % 8});
     if (i === 3 || i === 7) r.push({name: 'PRIZE ROOM', prize: 34 + i * 2, th: (i + 1) % 8}); } return r; }},
@@ -626,9 +626,9 @@ function stepTrans(dt) {
 let best = +localStorage.getItem('swarmbreak-best') || 0;
 // hits: how many a player takes before losing a life. tell: seconds of warning before a boss volley. heal: seconds between health drops.
 const DIFFS = {
-  easy:   {hits: 5, crowd: .55, adds: .2,  boss: .3,  volley: .55, speed: .68, cd: 4.6, tell: 1.6, heal: 9},
-  normal: {hits: 3, crowd: 1.5,   adds: .45, boss: .55, volley: .75, speed: .82, cd: 3.7, tell: 1.25, heal: 0},
-  hard:   {hits: 1, crowd: 1,   adds: 1,   boss: 1,   volley: 1,   speed: 1,   cd: 3,   tell: .9,  heal: 0},
+  easy:   {hits: 5, crowd: .55, adds: .2,  boss: 1.17, volley: .55, speed: .68, cd: 4.6, tell: 1.6, heal: 9},
+  normal: {hits: 3, crowd: 1.5,   adds: .45, boss: 1.5, volley: .75, speed: .82, cd: 3.7, tell: 1.25, heal: 0},
+  hard:   {hits: 1, crowd: 1,   adds: 1,   boss: 2,   volley: 1,   speed: 1,   cd: 3,   tell: .9,  heal: 0},
 };
 let diff = localStorage.getItem('swarmbreak-diff');
 if (!DIFFS[diff]) diff = 'easy';   // the first game is easy everywhere; the first win offers normal
@@ -745,6 +745,19 @@ function bossGlow(f, k, hex) {
   for (const m of b.mats) { m.emissive.setHex(hex); m.emissiveIntensity = k; }
 }
 function bossHitPlayers(x, z, r) { for (const p of players) if (p.alive && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) down(p, {x, z}, 'boss'); }
+function escapeOk(p, sx, sz) {   // a shell circle (2.1 m) on this spot: can the player step out of it (2.5 m from its centre) past bodies and walls?
+  const need = 2.1 + .35 + .1;
+  for (let k = 0; k < 16; k++) {
+    const a = k * Math.PI / 8, dx = Math.sin(a), dz = Math.cos(a); let ok = true;
+    for (let s = .6; s <= 3.3 && ok; s += .6) {
+      const x = p.x + dx * s, z = p.z + dz * s;
+      if (Math.abs(x) > AX - .5 || Math.abs(z) > AZ - .5) { ok = false; break; }
+      for (const o of foes) if (Math.hypot(x - o.x, z - o.z) < (o.r || .5) + .3) { ok = false; break; }
+    }
+    if (ok && Math.hypot(p.x + dx * 3.3 - sx, p.z + dz * 3.3 - sz) > need) return true;
+  }
+  return false;
+}
 function startAtk(f, tgt, ang, live) {
   const kind = f.bk, ph = f.ph, pool = BOSS_ATK[kind].slice(0, 2 + ph).filter((t) => t !== f.last && (t !== 'summon' || foes.length < 22));
   const type = pool[Math.floor(rnd() * pool.length)], tel = type === 'volley' ? D.tell : type === 'shells' ? Math.max(1.25, D.tell * .8) : Math.max(.75, Math.min(1, D.tell * .8)), a = f.atk = {id: ++atkId, type, stage: 'tel', t: 0, tel, aim: ang, dec: []};
@@ -754,8 +767,10 @@ function startAtk(f, tgt, ang, live) {
   else if (type === 'summon') a.dec.push(decal('disc', f.x, f.z, f.r + 2.2, 0, 0, tel, 0xffc21a));
   else if (type === 'shells') {
     a.spots = []; const n = ph > 1 ? 5 : ph > 0 ? 4 : 3;
-    for (let k = 0; k < n; k++) { const p = live[k % live.length], o = k < live.length && sideFree(f, p, f.x - p.x, f.z - p.z, Math.hypot(f.x - p.x, f.z - p.z) || 1) ? 0 : 3.2, ra = rnd() * 6.283;   // a player who is boxed in is not the shell's centre (the shell lands beside him)
-    const sx = Math.max(-AX + 1, Math.min(AX - 1, p.x + Math.cos(ra) * o)), sz = Math.max(-AZ + 1, Math.min(AZ - 1, p.z + Math.sin(ra) * o)); a.spots.push([sx, sz]); a.dec.push(decal('disc', sx, sz, 2.1, 0, 0, tel)); }
+    for (let k = 0; k < n; k++) { const p = live[k % live.length]; let sx0 = p.x, sz0 = p.z;
+      if (k >= live.length || !escapeOk(p, sx0, sz0)) { for (let tr = 0; tr < 10; tr++) { const ra0 = rnd() * 6.283, o0 = 1.2 + tr * .35; sx0 = Math.max(-AX + 1, Math.min(AX - 1, p.x + Math.cos(ra0) * o0)); sz0 = Math.max(-AZ + 1, Math.min(AZ - 1, p.z + Math.sin(ra0) * o0)); if (escapeOk(p, sx0, sz0)) break; } }
+      const o = 0, ra = 0;   // a player who is boxed in is not the shell's centre (the shell lands beside him)
+    const sx = sx0 + Math.cos(ra) * o, sz = sz0 + Math.sin(ra) * o; a.spots.push([sx, sz]); a.dec.push(decal('disc', sx, sz, 2.1, 0, 0, tel)); }
   }
 }
 function execAtk(f, ang, dt) {
@@ -775,6 +790,11 @@ function execAtk(f, ang, dt) {
     a.stage = 'rec'; a.rec = .5;
   }
 }
+const GUN_DROPS = ['SPREAD', 'ROCKETS', 'RING'];
+function gunWave(f) {   // half life: small foes in from the doors, each drops a weapon when it falls (players with no special gun get one)
+  say('REINFORCEMENTS WITH GUNS!', 2.4, true); pop('GUN WAVE', '#ffe14d'); flash('#ffe14d', .25); playR('cheer', .9, .6);
+  for (let i = 0, n = 3 + joined() * 2; i < n; i++) { if (addFoe('grunt', DOORS[(i + Math.floor(rnd() * 4)) % 4])) foes[foes.length - 1].dropGun = true; }
+}
 function bossAI(f, tgt, ang, dt, live) {
   const b = f.boss; f.bk ||= Object.keys(bosses).find((k) => bosses[k] === b); f.ph ??= 0;
   const frac = f.hp / f.max, ph = frac > .66 ? 0 : frac > .33 ? 1 : 2;
@@ -782,6 +802,12 @@ function bossAI(f, tgt, ang, dt, live) {
     f.ph = ph; say(BOSS_LINES[f.bk][ph], 2.4, true); pop(PH_NAME[ph], '#' + PH_COL[ph].toString(16).padStart(6, '0')); flash('#ff2a1a', .35);
     shake = Math.max(shake, 1); stop(60); kick = Math.max(kick, .7); burst(f.x, 2, f.z, 90, PH_COL[ph]); sprite('flash', f.x, 2.5, f.z, 12, .6, PH_COL[ph]); decal('wave', f.x, f.z, 9, 0, 0, .6, PH_COL[ph]); playR('big', .8, .7);
     if (f.atk) { for (const d of f.atk.dec) killDecal(d); tell.visible = false; f.atk = null; } f.cd = Math.max(f.cd, 1.3);
+    f.flinch = .8; f.hitF = .5;   // the boss FLINCHES: he stops for 0.8 s, rocks on his feet and flashes white, then goes on with one more attack
+  }
+  if (!f.waved && frac <= .5) { f.waved = true; gunWave(f); }   // at half life a wave of small foes that each drop a weapon
+  if (f.flinch > 0) {
+    f.flinch -= dt; b.g.rotation.z = Math.sin(f.flinch * 26) * .16 * Math.max(0, f.flinch / .8); b.g.position.set(f.x, 0, f.z); b.mixer.update(0); b.g.updateMatrixWorld(true);
+    bossGlow(f, 3 * Math.max(0, f.flinch / .8), 0xffffff); if (f.flinch <= 0) b.g.rotation.z = 0; return;
   }
   f.hitF = Math.max(0, (f.hitF || 0) - dt);
   let a = f.atk;
@@ -1192,7 +1218,7 @@ function addFoe(kind, door) {
   return true;
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
-const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.95, .95, 1, 1][joined() - 1] * (twist === 'double' ? 1.4 : 1) * (ROOMS[room].boss ? D.adds : D.crowd * SEASON_FOES), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss * BOSS_HP;
+const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.95, .95, 1, 1][joined() - 1] * (twist === 'double' ? 1.4 : 1) * (ROOMS[room].boss ? D.adds : D.crowd * SEASON_FOES), bossFor = () => [1, 1.6, 2.4, 3.2][joined() - 1] * D.boss * BOSS_HP;   // a boss is a fight of 40-70 s at one seat (champion about 375 life, tank about 660 on easy); damage per second grows with the seats, so does his life
 let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, cpuN = Math.max(0, Math.min(3, +localStorage.getItem('swarmbreak-cpu-v1') || 0)); // solo = only the player; CPU players only if the player picks 1, 2 or 3
 function placeBoss() {
   const R = ROOMS[room]; let bk = R.boss, b = bossDue && bosses[bk];
@@ -1697,7 +1723,7 @@ function update(dt, pads) {
       else if (f.kind === 'brute' || f.kind === 'mascot') { stop(40); kick = Math.max(kick, .35); playR('big', 1.3, .5); }
       else if (f.kind === 'orb') { stop(30); kick = Math.max(kick, .2); }
       if (f.boss) { f.boss.g.visible = false; tell.visible = false; clearDecals(); f.boss.g.scale.setScalar(1); bossGlow(f, 0, 0); say('THE BOSS DROPS THE PRIZES!', 2); spill(f.x, Math.max(f.z, -AZ + 4), 18, 1.5, 18); }
-      else { f.a.used = false; f.a.g.visible = false; if (f.kind === 'brute') spill(f.x, f.z, 3, .6); else if (f.kind === 'mascot') spill(f.x, f.z, 6, .9); else if (f.kind === 'drone' && rnd() < .15) spill(f.x, f.z, 1); else if (f.kind === 'gunner' && rnd() < .06) spill(f.x, f.z, 1); }
+      else { f.a.used = false; f.a.g.visible = false; if (f.dropGun) { const a = rnd() * 6.283; addItem(GUN_DROPS[Math.floor(rnd() * GUN_DROPS.length)], 0, f.x, f.z, {y: 1.2, vx: Math.cos(a) * 3, vz: Math.sin(a) * 3, vy: 9, t: 16}); } if (f.kind === 'brute') spill(f.x, f.z, 3, .6); else if (f.kind === 'mascot') spill(f.x, f.z, 6, .9); else if (f.kind === 'drone' && rnd() < .15) spill(f.x, f.z, 1); else if (f.kind === 'gunner' && rnd() < .06) spill(f.x, f.z, 1); }
       foes.splice(i, 1); continue;
     }
     const t = pickTarget(f, live, dt);
