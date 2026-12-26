@@ -24,6 +24,8 @@ with sync_playwright() as pw:
         page.evaluate(REC); fn(); page.evaluate("() => { window.__recOn = false; }"); rec = page.evaluate("() => window.__rec")
         n = len(rec); fps = 1000 * n / max(1, rec[-1]['t'] - rec[0]['t']); mx = max(rec[1:], key=lambda r: r['worst'] * (1 / 60) / max(r['dt'], 1e-3) if r['dt'] > 0 else 0) if n > 2 else rec[0]
         norm = [r['worst'] * (1 / 60) / r['dt'] for r in rec[1:] if r['dt'] > 1e-3]   # degrees per 1/60 s
+        big = [(i, round(r['worst'], 1), r['wb'], r['state'], round(r['vx'], 2)) for i, r in enumerate(rec) if i and r['worst'] > 12]
+        print(f'  frames over 12 deg ({len(big)}): {big[:8]}', flush=True)
         print(f'{name}: {n} frames at {fps:.0f} fps; largest joint change per frame {max(r["worst"] for r in rec[1:]):.1f} deg ({mx["wb"]}), normalised to 60 fps {max(norm):.1f} deg; ' + ('' if max(norm) <= 12 else 'OVER 12'), flush=True); return rec
     def walk_start(): page.wait_for_timeout(700); kb.down('KeyD'); page.wait_for_timeout(1400)
     r1 = run_scn('guard -> walk (right)', walk_start)
