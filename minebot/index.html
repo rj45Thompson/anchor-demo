@@ -115,12 +115,13 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 #steps img{display:block;width:min(86px,100%);aspect-ratio:1;margin:0 auto 4px;object-fit:contain}#steps img:not([src]){visibility:hidden}
 #cover .go{width:min(340px,100%);min-height:58px;font-size:22px;margin-top:6px}
 #cEnd{margin:6px 0 10px}#cEnd img{display:block;width:min(120px,36vw);aspect-ratio:1;margin:0 auto 6px;object-fit:contain}#cEnd img:not([src]){visibility:hidden}
+#cBank{margin:2px 0 8px;font-size:34px;line-height:1.1;color:#57f287;text-shadow:0 3px 0 #000;letter-spacing:.04em}#cBank small{display:block;font-size:.5em;letter-spacing:.12em;color:#ffd166;text-shadow:0 2px 0 #000}#cBank.rec small{color:#fff;animation:recpop .9s cubic-bezier(.2,1.6,.3,1) 3}@keyframes recpop{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
 #cNums{display:flex;gap:8px;justify-content:center}#cNums div{flex:1;max-width:130px;padding:6px 4px;border:2px solid #3b4d8f;border-radius:6px;background:#0c1330;color:#cfd9ff}#cNums b{display:block;font-size:30px;line-height:1.05;color:#ffd166}#cNums i{font-style:normal;font-size:13px;letter-spacing:.06em}
 #cTip{margin:8px 0 0;font-size:16px;line-height:1.2;color:#cfd9ff}
 #cover.end .go{min-height:72px;font-size:28px}
 #best{margin:10px 0 0;font-size:14px;color:#8fa0d6}
 @media(max-height:520px) and (orientation:landscape){#banner{top:17%;right:270px;font-size:clamp(28px,9cqmin,52px)}}
-@media(max-height:520px){#cover.end h1{display:none}#cEnd{margin:2px 0 4px}#cEnd img{width:56px;margin-bottom:2px}#cEnd p{margin:2px 0}#cover.end .go{min-height:38px;font-size:16px;line-height:1.1;margin:2px 0}#cover.end #best{display:none}.card{border-width:10px}.card h2{margin:4px 0;font-size:25px}.card p{font-size:15px;margin:4px auto 8px}#steps{margin:6px 0 8px}#steps img{width:54px}#steps div{font-size:13px}#cover .go{min-height:48px;font-size:18px}#best{display:none}}
+@media(max-height:520px){#cBank{font-size:24px;margin:0 0 4px}#cEnd:has(#cBank:not([hidden])) img{display:none}#cover.end h1{display:none}#cEnd{margin:2px 0 4px}#cEnd img{width:56px;margin-bottom:2px}#cEnd p{margin:2px 0}#cover.end .go{min-height:38px;font-size:16px;line-height:1.1;margin:2px 0}#cover.end #best{display:none}.card{border-width:10px}.card h2{margin:4px 0;font-size:25px}.card p{font-size:15px;margin:4px auto 8px}#steps{margin:6px 0 8px}#steps img{width:54px}#steps div{font-size:13px}#cover .go{min-height:48px;font-size:18px}#best{display:none}}
 #sheet .card{text-align:left}#sheet .card::before{content:"SHIFT PAUSED";display:block;margin-bottom:6px;font-size:12px;letter-spacing:.2em;color:#ffd166}#sheet h3{margin:0 0 10px;font-size:20px;letter-spacing:.1em;color:#7df3ff}
 #opts{display:grid;gap:6px}#opts button{text-align:left;min-height:48px;font-size:17px;letter-spacing:.01em}
 @media(min-height:0px) and (orientation:landscape){#opts{grid-template-columns:1fr 1fr}#sheet .card{width:min(680px,100%)}}
@@ -159,7 +160,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
   <h2 id="cTitle">You can't fly it. You can only teach it.</h2>
   <div id="steps"><div><img data-art="rock" alt="">It mines and gets you paid</div><div><img data-art="pirate" alt="">Pirates come for your base</div><div><img data-art="turret" alt="">You teach it to fight back</div></div>
   <p id="cText" hidden></p>
-  <div id="cEnd" hidden><img data-art="base" alt=""><div id="cNums"></div><p id="cTip"></p></div>
+  <div id="cEnd" hidden><img data-art="base" alt=""><div id="cBank" hidden></div><div id="cNums"></div><p id="cTip"></p></div>
   <button class="go" id="fix" hidden></button> <button class="go" id="start">START THE SHIFT</button><p id="best"></p>
 </div></div>
 <div id="sheet" hidden><div class="card">
@@ -182,7 +183,7 @@ if (!OLD) { try { const m = await import('./view3d.js'); view = m.createView(doc
 let rules = (() => { try { const r = JSON.parse(localStorage.getItem('minebot-rules')); if (Array.isArray(r) && r.length) return r.filter((x) => CONDITIONS[x.c] && ACTIONS[x.a]); } catch (_) {} return STARTER.map((r) => ({...r})); })();
 let qAvg = 0, qHold = 6000, frameNo = 0, qDown = false, qFast = 0, qWork = 0;
 let w = createWorld(Date.now() % 100000), running = false, speed = 1, log = '', last = performance.now(), acc = 0, endAt = 0, quiet = 0, offered = null, offeredAt = 0;
-const best = () => +localStorage.getItem('minebot-best') || 0;
+const best = () => +localStorage.getItem('minebot-banked') || 0;   // the score is what a won shift leaves in the bank: every dollar counts to the end
 function save() { localStorage.setItem('minebot-rules', JSON.stringify(rules)); }
 
 // the pictures on the rule cards and the start card are the game's own models, once they are photographed
@@ -296,7 +297,7 @@ function begin() {
 $('#start').onclick = begin;
 function cover(title, text) {
   running = false; $('#cover').hidden = false; $('#sheet').hidden = true; $('#steps').hidden = true; $('#cTitle').textContent = title; $('#cText').hidden = false; $('#cText').textContent = text;
-  $('#start').textContent = 'ANOTHER SHIFT'; $('#best').textContent = 'Best on this device: $' + best();
+  $('#start').textContent = 'ANOTHER SHIFT'; $('#best').textContent = 'Best banked on this device: $' + best();
   $('#cover').classList.remove('end'); $('#cEnd').hidden = true;
 }
 // the end card: the base, three numbers, one tip at most, one big AGAIN
@@ -308,7 +309,15 @@ function endCard(won, tip) {
   $('#cTip').textContent = tip || ''; $('#cTip').hidden = !tip;
   $('#start').textContent = 'AGAIN';
 }
-$('#best').textContent = best() ? 'Best on this device: $' + best() : '';
+$('#best').textContent = best() ? 'Best banked on this device: $' + best() : '';
+// a won shift is scored by what is left in the bank; a new best is a moment of its own
+function bankLine(won, banked, prevBest, record) {
+  const e = $('#cBank'); e.hidden = !won; e.classList.toggle('rec', !!record); if (!won) return;
+  const m = '$' + banked.toLocaleString('en-US');
+  e.textContent = 'BANKED ' + m; const sm = document.createElement('small'); sm.textContent = record ? (prevBest ? 'NEW RECORD! was $' + prevBest.toLocaleString('en-US') : 'FIRST RECORD!') : 'best $' + prevBest.toLocaleString('en-US'); e.appendChild(sm);
+  if (record) { boom('levelup', BASE.x, BASE.y, 150); cue('win'); }
+  $('#best').textContent = 'Best banked on this device: $' + Math.max(banked, prevBest).toLocaleString('en-US');
+}
 let bannerN = 0;
 function banner(big, small, good) {
   cue(big === 'CONTRACT COMPLETE' ? 'win' : big === 'BASE LOST' ? 'lose' : 'wave');
@@ -512,10 +521,11 @@ function frame(now) {
   if (w.over && running) {
     if (!endAt) endAt = now + 1700;   // the last second plays before the card
     else if (now >= endAt) {
-      const sc = Math.floor(w.earned); if (sc > best()) localStorage.setItem('minebot-best', sc);
+      const banked = Math.floor(w.money), prevBest = best(), record = w.over === 'won' && banked > prevBest; if (record) localStorage.setItem('minebot-banked', banked);
       const l = w.over === 'won' ? null : lesson();
       endCard(w.over === 'won', w.over === 'won' ? '' : (l ? l.why : 'You had the right rules in there somewhere: try moving shooting higher up.'));
       $('#fix').hidden = !l; if (l) $('#fix').textContent = l.say;
+      bankLine(w.over === 'won', banked, prevBest, record);
     }
   }
   if (view && running && !held && dt < 0.09) {   // slow phone: drop shadows, then pixel ratio, until it runs near 45+ fps

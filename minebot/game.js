@@ -25,16 +25,19 @@ export const IMPROVE = {
   drill: {name: 'Bigger drill', line: 'Digs faster, better ore', price: 80, from: 3},
   cargo: {name: 'Second cargo box', line: 'Carries more, tougher robot', price: 120, from: 5},
   tracks: {name: 'Faster tracks', line: 'Drives faster', price: 160, from: 7},
+  second: {name: 'Second drone', line: 'A second robot mines for you', price: 900, from: 6},
 };
 export const openImprovements = (w) => Object.keys(IMPROVE).filter((k) => !w.bot[k] && w.wave >= IMPROVE[k].from);
 export const capOf = (w) => CAP + (w.bot.cargo ? 14 : 0);
 export const mineOf = (w) => 5.5 * (w.bot.drill ? 11 / 5.5 : 1);
 export const speedOf = (w) => 140 * (w.bot.tracks ? 210 / 140 : 1);
 export function save(w, k) { if (IMPROVE[k] && openImprovements(w).includes(k)) { w.saving = k; return true; } return false; }
+// the next turret step: every turret gets the first ($70) before any gets the second ($400, a double barrel). One UPGRADE rule serves both.
+export function nextStep(w) { let t = null; for (const u of w.turrets) if ((u.lvl || 0) < 2 && (!t || (u.lvl || 0) < (t.lvl || 0))) t = u; return t ? {tu: t, cost: (t.lvl || 0) ? T.elite : T.upgrade} : null; }
 const canImprove = (w) => !!w.saving && !w.bot[w.saving] && w.wave >= IMPROVE[w.saving].from && w.money >= IMPROVE[w.saving].price;
 export const STARTER = [{c: 'enemy_near', a: 'SHOOT'}, {c: 'hull_low', a: 'REPAIR'}, {c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'MINE'}];   // good enough to reach wave 5 untouched; the game teaches the rest (build, upgrade, improve)
 
-const T = {drone: {hull: 100, cap: CAP, speed: 140, range: 105, dps: 30}, mine: 5.5, sellRate: 12, orePrice: 14, repairRate: 18, repairCost: 0.4, turret: 60, turrets: 4, turretRange: 120, turretDps: 26,
+const T = {drone: {hull: 100, cap: CAP, speed: 140, range: 105, dps: 30}, mine: 5.5, sellRate: 12, orePrice: 14, repairRate: 18, repairCost: 0.4, turret: 60, turrets: 4, elite: 400, eliteDps: 1.9, eliteRange: 165, turretRange: 120, turretDps: 26,
   upgrade: 70, upDps: 1.2, armourFrom: 6, armourTo: 7, armourEvery: 4, armourHp: 1, armourTake: 0.5, armourBite: 1};   // waves 6 and 7 bring armoured pirates: a plain turret does a third of its damage to them, an upgraded one full and more
 
 export const LATE = {from: 6, more: 0.3, hp: 0};
@@ -65,7 +68,7 @@ export function holds(w, c) {
     case 'cargo_some': return d.cargo > 0;
     case 'at_base': return dist(d, BASE) < BASE.r + 6;
     case 'can_build': return w.money >= T.turret && w.turrets.length < T.turrets;
-    case 'can_upgrade': return w.money >= T.upgrade && w.turrets.some((t) => !t.up);
+    case 'can_upgrade': { const n = nextStep(w); return !!n && w.money >= n.cost; }
     case 'can_improve': return canImprove(w);
     default: return false;
   }
@@ -79,7 +82,7 @@ export function doable(w, a) {
     case 'SHOOT': return w.pirates.length > 0;
     case 'REPAIR': return d.hull < T.drone.hull || w.base.hull < 100;
     case 'BUILD': return w.money >= T.turret && w.turrets.length < T.turrets;
-    case 'UPGRADE': return w.money >= T.upgrade && w.turrets.some((t) => !t.up);
+    case 'UPGRADE': { const n = nextStep(w); return !!n && w.money >= n.cost; }
     case 'IMPROVE': return canImprove(w);
     case 'FLEE': return true;   // at home it stays (and mends) while its rule holds
     default: return true;
@@ -94,29 +97,16 @@ export function decide(w, rules) {
 }
 const go = (d, to, dt, speed = 140) => { const k = dist(d, to); if (k < 1) return true; const s = Math.min(k, speed * dt); d.x += (to.x - d.x) / k * s; d.y += (to.y - d.y) / k * s; return k - s < 1; };
 
-export function step(w, rules, dt = 0.05) {
-  if (w.over) return w;
-  w.t += dt; w.events.length = 0;
-  const d = w.drone; d.fire = null; const SPD = speedOf(w), MINE = mineOf(w), CAPW = capOf(w);
-  if (w.t >= w.nextWave && w.wave < WAVES) {
-    w.wave++; w.nextWave += WAVE_LEN;
-    const n = 1 + Math.ceil(w.wave * 0.8) + (w.wave >= LATE.from ? Math.floor((w.wave - LATE.from + 1) * LATE.more) : 0);   // the late waves are bigger once the robot has been improved
-    for (let i = 0; i < n; i++) {
-      const side = Math.floor(w.rand() * 4), u = w.rand();
-      const pos = [{x: u * W, y: -10}, {x: W + 10, y: u * H}, {x: u * W, y: H + 10}, {x: -10, y: u * H}][side];
-      pos.x = pos.x > BASE.x ? BASE.x + (pos.x - BASE.x) * PULL : pos.x;   // the far side is closer to a base that sits at the left
-      const armour = w.wave >= T.armourFrom && w.wave <= T.armourTo && i % T.armourEvery === 0, hp = (30 + w.wave * 6 + (w.wave >= LATE.from ? LATE.hp * (w.wave - LATE.from + 1) : 0)) * (armour ? T.armourHp : 1);
-      w.pirates.push({...pos, hp, max: hp, armour});
-    }
-    say(w, 'Wave ' + w.wave + ': ' + n + ' pirate' + (n > 1 ? 's' : '') + ' arrive, with a flag and bad intentions.');
-    if (w.wave === T.armourFrom) say(w, 'Some of them have bought armour. Your turrets will need an upgrade.');
-  }
-  // the drone follows its first doable rule
+// one drone follows its first doable rule (w.drone is swapped to it, so every rule reads the right one)
+function drive(w, d, rules, dt, SPD, MINE, CAPW) {
+  d.fire = null;
   const i = decide(w, rules); d.rule = i; d.act = i < 0 ? 'IDLE' : rules[i].a;
   (w.spent || (w.spent = {}))[d.act] = (w.spent[d.act] || 0) + dt;   // for the end card: what the shift was spent on
   const home = dist(d, BASE) < BASE.r + 6;
   if (d.act === 'MINE') {
-    const o = nearest(d, w.ore);
+    // two drones keep to their own ore: each skips the one the other is working on
+    const t = w.tgt || (w.tgt = {}), mine = d.second ? 'b' : 'a', other = d.second ? 'a' : 'b';
+    const o = nearest(d, w.drone2 && w.ore.length > 1 ? w.ore.filter((x) => x !== t[other]) : w.ore); t[mine] = o;
     if (o && go(d, o, dt, SPD)) { const m = Math.min(MINE * dt, o.amt, CAPW - d.cargo); o.amt -= m; d.cargo += m; if (o.amt <= 0.01) w.ore.splice(w.ore.indexOf(o), 1); }
   } else if (d.act === 'SELL') {
     if (go(d, BASE, dt, SPD) || home) { const m = Math.min(d.cargo, T.sellRate * dt); d.cargo -= m; d.selling = d.cargo > 1e-6; { const pr = T.orePrice * (w.bot.drill ? 1.2 : 1); w.money += m * pr; w.earned += m * pr; } w.sold += m; }
@@ -133,27 +123,49 @@ export function step(w, rules, dt = 0.05) {
     }
   } else if (d.act === 'UPGRADE') {
     if (go(d, BASE, dt, SPD) || home) {
-      const tu = w.turrets.find((t) => !t.up); tu.up = true; w.money -= T.upgrade;
-      say(w, 'Turret #' + (w.turrets.indexOf(tu) + 1) + ' upgraded. It now has stronger opinions.');
+      const n = nextStep(w);
+      if (n && w.money >= n.cost) { const tu = n.tu; tu.lvl = (tu.lvl || 0) + 1; tu.up = true; w.money -= n.cost;
+        say(w, 'Turret #' + (w.turrets.indexOf(tu) + 1) + (tu.lvl > 1 ? ' has a double barrel now. It has very strong opinions.' : ' upgraded. It now has stronger opinions.')); }
     }
   } else if (d.act === 'IMPROVE') {
     if (go(d, BASE, dt, SPD) || home) {
-      const k = w.saving; if (k && canImprove(w)) { w.money -= IMPROVE[k].price; w.bot[k] = true; w.saving = null; w.improved = (w.improved || 0) + 1; w.lastImprove = IMPROVE[k].name.toUpperCase(); w.events.push({t: w.t, msg: IMPROVE[k].name + ' fitted. ' + IMPROVE[k].line + '.', improve: k}); }
+      const k = w.saving; if (k && canImprove(w)) { w.money -= IMPROVE[k].price; w.bot[k] = true; if (k === 'second' && !w.drone2) w.drone2 = {x: BASE.x - 30, y: BASE.y, hull: T.drone.hull, cargo: 0, second: true, act: 'IDLE', rule: -1, fire: null}; w.saving = null; w.improved = (w.improved || 0) + 1; w.lastImprove = IMPROVE[k].name.toUpperCase(); w.events.push({t: w.t, msg: IMPROVE[k].name + ' fitted. ' + IMPROVE[k].line + '.', improve: k}); }
     }
   } else if (d.act === 'SHOOT') {
     const p = nearest(d, w.pirates);
     if (p) { if (dist(d, p) > T.drone.range * 0.9) go(d, p, dt, SPD); else { p.hp -= T.drone.dps * dt; d.fire = {x: p.x, y: p.y}; } }
   }
+}
+export function step(w, rules, dt = 0.05) {
+  if (w.over) return w;
+  w.t += dt; w.events.length = 0;
+  const SPD = speedOf(w), MINE = mineOf(w), CAPW = capOf(w);
+  if (w.t >= w.nextWave && w.wave < WAVES) {
+    w.wave++; w.nextWave += WAVE_LEN;
+    const n = 1 + Math.ceil(w.wave * 0.8) + (w.wave >= LATE.from ? Math.floor((w.wave - LATE.from + 1) * LATE.more) : 0);   // the late waves are bigger once the robot has been improved
+    for (let i = 0; i < n; i++) {
+      const side = Math.floor(w.rand() * 4), u = w.rand();
+      const pos = [{x: u * W, y: -10}, {x: W + 10, y: u * H}, {x: u * W, y: H + 10}, {x: -10, y: u * H}][side];
+      pos.x = pos.x > BASE.x ? BASE.x + (pos.x - BASE.x) * PULL : pos.x;   // the far side is closer to a base that sits at the left
+      const armour = w.wave >= T.armourFrom && w.wave <= T.armourTo && i % T.armourEvery === 0, hp = (30 + w.wave * 6 + (w.wave >= LATE.from ? LATE.hp * (w.wave - LATE.from + 1) : 0)) * (armour ? T.armourHp : 1);
+      w.pirates.push({...pos, hp, max: hp, armour});
+    }
+    say(w, 'Wave ' + w.wave + ': ' + n + ' pirate' + (n > 1 ? 's' : '') + ' arrive, with a flag and bad intentions.');
+    if (w.wave === T.armourFrom) say(w, 'Some of them have bought armour. Your turrets will need an upgrade.');
+  }
+  const main = w.drone, drones = w.drone2 ? [w.drone, w.drone2] : [w.drone];
+  for (const dr of drones) { w.drone = dr; drive(w, dr, rules, dt, SPD, MINE, CAPW); }
+  w.drone = main;
   // the turrets shoot whoever is in range
-  for (const tu of w.turrets) { const p = nearest(tu, w.pirates); if (p && dist(tu, p) < T.turretRange) { p.hp -= T.turretDps * (tu.up ? T.upDps : p.armour ? T.armourTake : 1) * dt; tu.fire = {x: p.x, y: p.y}; } else tu.fire = null; }
+  for (const tu of w.turrets) { const p = nearest(tu, w.pirates); if (p && dist(tu, p) < (tu.lvl > 1 ? T.eliteRange : T.turretRange)) { p.hp -= T.turretDps * (tu.lvl > 1 ? T.eliteDps : tu.up ? T.upDps : p.armour ? T.armourTake : 1) * dt; tu.fire = {x: p.x, y: p.y}; } else tu.fire = null; }
   // the pirates go for the drone if it is closer than the base, else the base
   for (const p of w.pirates) {
-    const sp = 38 + w.wave * 2.5, target = dist(p, d) < dist(p, BASE) - 10 ? d : BASE;
+    const sp = 38 + w.wave * 2.5, dn = drones.reduce((a, b) => (dist(p, a) <= dist(p, b) ? a : b)), target = dist(p, dn) < dist(p, BASE) - 10 ? dn : BASE;
     if (dist(p, target) > (target === BASE ? BASE.r : 9)) go(p, target, dt, sp);
-    else if (target === d) d.hull -= 9 * dt * (w.bot.cargo ? 0.7 : 1); else w.base.hull -= 2.5 * (p.armour ? T.armourBite : 1) * dt;
+    else if (target !== BASE) dn.hull -= 9 * dt * (w.bot.cargo ? 0.7 : 1); else w.base.hull -= 2.5 * (p.armour ? T.armourBite : 1) * dt;
   }
   for (let k = w.pirates.length - 1; k >= 0; k--) if (w.pirates[k].hp <= 0) { w.pirates.splice(k, 1); w.kills++; w.money += 6; w.earned += 6; }
-  if (d.hull <= 0) {
+  for (const d of drones) if (d.hull <= 0) {
     w.deaths++; const fee = Math.min(w.money, 40); w.money -= fee; d.hull = T.drone.hull; d.cargo = 0; d.x = BASE.x + 30; d.y = BASE.y;
     say(w, 'Drone destroyed. Cargo lost, $' + Math.round(fee) + ' fee. HR has been notified.');
   }

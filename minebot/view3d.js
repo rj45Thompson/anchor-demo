@@ -55,11 +55,17 @@ function pirateVox(armour) {
   if (armour) { v.box(1, 4, 0, 9, 4, 6, 0xdfe6f5); v.box(10, 4, 1, 12, 4, 5, 0xdfe6f5); v.box(2, 2, -3, 6, 3, -3, 0xdfe6f5); v.box(2, 2, 9, 6, 3, 9, 0xdfe6f5); }
   return [v, L];
 }
-function turretVox(up) {
+function turretVox(lv) {
+  const up = lv >= 1, elite = lv >= 2;
   const v = new Vox(), h = new Vox(), L = new Vox();
   v.box(0, 0, 0, 7, 2, 7, 0x6a7a9a); v.box(1, 3, 1, 6, 3, 6, 0x4a5878); v.box(0, 0, 0, 7, 0, 0, up ? 0xffd166 : 0x39e75f); v.box(0, 0, 7, 7, 0, 7, up ? 0xffd166 : 0x39e75f);
   h.box(0, 0, 0, 5, 3, 5, 0x1fb8b0); h.box(1, 4, 1, 4, 4, 4, 0x12a6a8); h.box(6, 1, 2, 12, 2, 3, 0x2a3050); h.box(13, 1, 2, 13, 2, 3, up ? 0xffd166 : 0xffffff); if (up) h.box(0, 0, 0, 5, 0, 0, 0xffd166);
   L.box(5, 3, 2, 5, 3, 3, up ? 0xffd166 : 0x66ff88);
+  if (elite) {   // the third step: a taller column, a double barrel, glowing orange (built from the same parts, recoloured)
+    v.box(2, 4, 2, 5, 9, 5, 0x5a6a90); v.box(1, 10, 1, 6, 10, 6, 0xff7a2a); v.box(0, 0, 0, 7, 0, 0, 0xff7a2a); v.box(0, 0, 7, 7, 0, 7, 0xff7a2a);
+    h.box(6, 1, 0, 14, 2, 1, 0x2a3050); h.box(6, 1, 4, 14, 2, 5, 0x2a3050); h.box(15, 1, 0, 15, 2, 1, 0xffb347); h.box(15, 1, 4, 15, 2, 5, 0xffb347); h.box(0, 4, 0, 5, 4, 5, 0xff7a2a);
+    L.box(2, 6, 2, 5, 6, 2, 0xffe08a); L.box(2, 8, 5, 5, 8, 5, 0xffe08a); L.box(16, 1, 0, 16, 2, 1, 0xff5a1a); L.box(16, 1, 4, 16, 2, 5, 0xff5a1a); L.box(1, 5, 1, 4, 5, 1, 0xffcf70);
+  }
   return [v, h, L];
 }
 function domeVox() {
@@ -134,7 +140,7 @@ export function createView(canvas, opts = {}) {
   const litMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false });
   const pirParts = [false, true].map((arm) => { const [v, L] = pirateVox(arm), lm = voxelMaterial(THREE); lm.fog = false; return { mS: instMesh(v.geometry(THREE, { size: 0.1, jitter: 0.04, seed: 4, center: false }), lm, true), mL: instMesh(L.geometry(THREE, { size: 0.1, jitter: 0, seed: 4, center: false }), litMat(), false) }; });
   const pirOff = new THREE.Matrix4().makeTranslation(-0.6, 0, -0.3);
-  const turParts = [false, true].map((up) => { const [v, h, L] = turretVox(up), lm = voxelMaterial(THREE); lm.fog = false; return { base: instMesh(v.geometry(THREE, { size: 0.09, jitter: 0.04, seed: 31, center: false }), lm, true), head: instMesh(h.geometry(THREE, { size: 0.09, jitter: 0.04, seed: 32, center: false }), lm, true), lit: instMesh(L.geometry(THREE, { size: 0.09, jitter: 0, seed: 33, center: false }), litMat(), false) }; });
+  const turParts = [0, 1, 2].map((up) => { const [v, h, L] = turretVox(up), lm = voxelMaterial(THREE); lm.fog = false; return { base: instMesh(v.geometry(THREE, { size: 0.09, jitter: 0.04, seed: 31, center: false }), lm, true), head: instMesh(h.geometry(THREE, { size: 0.09, jitter: 0.04, seed: 32, center: false }), lm, true), lit: instMesh(L.geometry(THREE, { size: 0.09, jitter: 0, seed: 33, center: false }), litMat(), false) }; });
   const turBaseOff = new THREE.Matrix4().makeTranslation(-3.5 * 0.09, 0, -3.5 * 0.09), turHeadOff = new THREE.Matrix4().makeTranslation(-2.5 * 0.09, 0, -2.5 * 0.09);
   const mats = { pirate: null };
   // soft round shadows under everything that stands on the ground: one instanced draw, used when the real shadow map is switched off on a slow phone
@@ -142,6 +148,7 @@ export function createView(canvas, opts = {}) {
   blobs.frustumCulled = false; blobs.count = 0; blobs.visible = false; blobs.renderOrder = 1; scene.add(blobs); const blobD = new THREE.Object3D();
   const mk = (parts, size, seed) => { const g = new THREE.Group(); for (const [v, kind] of parts) { const m = kind === 'lit' ? lit(v, size, seed) : solid(v, size, seed); g.add(m); } return g; };
 
+  let bot2 = null; const st2 = { x: 0, z: 0, yaw: 0 };
   /* the bot */
   const bot = (() => {
     const { S, CX, CY, CZ, RX, SC } = BOT, root = new THREE.Group(), body = new THREE.Group(), OFF = new THREE.Vector3(-CX * S, 0, -CZ * S);
@@ -255,9 +262,9 @@ export function createView(canvas, opts = {}) {
       let g = turMap.get(t); const tpz = pos(t.x, t.y); if (!g) { g = { x: tpz.x, z: tpz.z, yaw: 0 }; turMap.set(t, g); }
       const tg = t.fire ? t.fire : (w.pirates.length ? w.pirates.reduce((a, b) => (Math.hypot(a.x - t.x, a.y - t.y) < Math.hypot(b.x - t.x, b.y - t.y) ? a : b)) : null);
       if (tg) { const bb = pos(tg.x, tg.y), yaw = Math.atan2(-(bb.z - tpz.z), bb.x - tpz.x); g.yaw += wrap(yaw - g.yaw) * (1 - Math.exp(-10 * dt)); }
-      const tv = turParts[t.up ? 1 : 0], n = tv.base.count; if (n >= 8) continue;
+      const lvl = t.lvl > 1 ? 2 : t.up ? 1 : 0, tv = turParts[lvl], n = tv.base.count; if (n >= 8) continue;
       instD.position.set(tpz.x, 0, tpz.z); instD.rotation.set(0, 0, 0); instD.scale.setScalar(1); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turBaseOff); tv.base.setMatrixAt(n, instM);
-      instD.position.set(tpz.x, 0.3, tpz.z); instD.rotation.set(0, g.yaw, 0); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turHeadOff); tv.head.setMatrixAt(n, instM); tv.lit.setMatrixAt(n, instM);
+      instD.position.set(tpz.x, lvl > 1 ? 0.82 : 0.3, tpz.z); instD.rotation.set(0, g.yaw, 0); instD.updateMatrix(); instM.copy(instD.matrix).multiply(turHeadOff); tv.head.setMatrixAt(n, instM); tv.lit.setMatrixAt(n, instM);
       tv.base.count = tv.head.count = tv.lit.count = n + 1;
     }
     for (const tv of turParts) if (tv.base.count) { tv.base.instanceMatrix.needsUpdate = true; tv.head.instanceMatrix.needsUpdate = true; tv.lit.instanceMatrix.needsUpdate = true; }
@@ -288,6 +295,15 @@ export function createView(canvas, opts = {}) {
     bot.legs.forEach((l, i) => { const sgn = (i === 0 || i === 3) ? 1 : -1; l.rotation.z = moving ? Math.sin(st.ph) * 0.65 * sgn : smooth(l.rotation.z, 0, dt, 12); l.rotation.x = moving ? Math.cos(st.ph) * 0.18 * sgn : smooth(l.rotation.x, 0, dt, 12); });
     st.spin += dt * (st.mine > 0.5 ? 16 : act === 'SHOOT' ? 5 : moving ? 2 : 0.6); bot.arm.rotation.x = st.spin; bot.arm.rotation.z = -0.05 - st.mine * 0.12;
     fitParts(w.bot);
+    // -- the second drone: the same robot in orange, on its own route (bought for $900)
+    if (w.drone2) {
+      const d2 = w.drone2, q = pos(d2.x, d2.y);
+      if (!bot2) { bot2 = bot.root.clone(true); bot2.traverse((o) => { if (o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.setHSL(0.07, 0.95, 0.72); } }); scene.add(bot2); st2.x = q.x; st2.z = q.z; }
+      const px2 = st2.x, pz2 = st2.z; st2.x = smooth(st2.x, q.x, dt, 14); st2.z = smooth(st2.z, q.z, dt, 14);
+      const mv2 = Math.hypot(st2.x - px2, st2.z - pz2) / Math.max(dt, 1e-3);
+      if (mv2 > 0.35) { const h2 = Math.atan2(-(st2.z - pz2), st2.x - px2); st2.yaw += wrap(h2 - st2.yaw) * (1 - Math.exp(-7 * dt)); }
+      bot2.visible = true; bot2.position.set(st2.x, 0.04 + (mv2 > 0.35 ? Math.abs(Math.sin(T * 11)) * 0.05 : Math.sin(T * 2) * 0.012), st2.z); bot2.rotation.y = st2.yaw;
+    } else if (bot2) bot2.visible = false;
     bot.setOre(Math.max(0, Math.min(10, Math.round(d.cargo * 10 / ((opts.cap || 10) + (w.bot && w.bot.cargo ? 14 : 0))))));
     // the face: mood = what he is doing and how he is
     const hurt = d.hull < 40, mood = view.forceMood || (act === 'FLEE' || hurt ? 'scared' : act === 'SHOOT' ? 'fierce' : act === 'IDLE' ? 'tired' : 'happy'), M = { happy: [0, 0.25, 0, 1], fierce: [0.35, 0, 0.5, 1], scared: [0, 0, 0, 0.4], tired: [0.55, 0, 0, 1] }[mood]; view.mood = mood;
@@ -340,7 +356,7 @@ export function createView(canvas, opts = {}) {
   view.warm = function () {   // first use of a model or shader would otherwise cost a long frame in the middle of a wave
     const tmpObjs = []; const add = (o) => { o.position.set(0, -50, 0); scene.add(o); tmpObjs.push(o); };
     for (const arm of [false, true]) { const [v, L] = pirateVox(arm); add(mk([[v], [L, 'lit']], 0.1, 4)); }
-    for (const up of [false, true]) { const [v, h, L] = turretVox(up); const g = new THREE.Group(); g.add(solid(v, 0.09, 31), solid(h, 0.09, 32), lit(L, 0.09, 33)); add(g); }
+    for (const up of [0, 1, 2]) { const [v, h, L] = turretVox(up); const g = new THREE.Group(); g.add(solid(v, 0.09, 31), solid(h, 0.09, 32), lit(L, 0.09, 33)); add(g); }
     for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) { sg.visible = true; sg.position.set(0, -50, 0); }
     R.compile(scene, cam); R.render(scene, cam);
     for (const o of tmpObjs) scene.remove(o); for (const sg of [signsRef.zzz, signsRef.bang, signsRef.drop]) if (sg) sg.visible = false;
