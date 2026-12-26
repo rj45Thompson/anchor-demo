@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { makeFans } from '../../kit/fans.js';
 const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export function paint(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = {};
@@ -58,11 +59,10 @@ export async function buildPool(scene, camera) {
   const rip = new T.Mesh(new T.PlaneGeometry(SIZE, SIZE), new T.MeshBasicMaterial({ map: ripTex, transparent: true, opacity: .55, depthWrite: false })); rip.name = 'rip'; rip.rotation.x = -Math.PI / 2; rip.position.set(0, WATER_Y + .012, 0); g.add(rip);
   scene.add(g);
   // children around the edge, facing the pool
-  const [man, woman] = await Promise.all([model('spectator-man'), model('spectator-woman')]); const crowd = [];
   const spots = [[-3.7, -1.9], [-3.9, 0.0], [-3.7, 2.0], [3.7, -1.8], [3.9, .2], [3.7, 2.1], [-2.2, -3.7], [0, -3.9], [2.3, -3.7], [-3.1, -3.0], [3.2, -3.1]];
-  spots.forEach(([x, z], i) => { const m = i % 2 ? woman : man; if (!m) return; const c = fitTo(m, i < 6 ? 1.05 : 1.7); c.position.set(x, 0, z); c.userData = { base: [x, z], i, kneel: i < 6 }; c.rotation.y = Math.atan2(z, -x); /* the spectator model looks along +x: turn it to face the pool */ scene.add(c); crowd.push(c); });
+  const fans = makeFans(T, spots.map(([x, z], i) => ({ x, y: 0, z, ry: Math.atan2(-x, -z), s: i < 6 ? 1.5 : 1.75, kid: i < 6 })), { shadow: true, lift: .15, seed: 8 }); scene.add(fans.mesh);   // no two alike (kit/fans.js), children in front
   const scen = await scenery(scene, model);
-  return { group: g, water, rip, ripTex, sea, seaUpdate, crowd, fitCard, sun, spots, scen };
+  return { group: g, water, rip, ripTex, sea, seaUpdate, fans, fitCard, sun, spots, scen };
 }
 export let FACE = 0; export const setFace = (v) => { FACE = v; };
 
