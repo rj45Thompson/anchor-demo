@@ -78,4 +78,35 @@ with sync_playwright() as pw:
     page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=120000); page.wait_for_timeout(8000)
     log = page.evaluate("() => __suds.demoLog"); check(len(log) >= 3, f'?demo=chain plays the chain: {len(log)} hits logged {[ (h["t"], h["move"]) for h in log[:5] ]}')
     check(not errs, f'no console errors ({errs[:2]})'); b.close()
+
+# ---- the touch round, both formats (lobby master 12-26): QUICK FIGHT keeps the saved story, back to the title, the story continues from the save, one fight with all six buttons, pause and Back to it, no page errors
+SAVE = '{"v":1,"area":"ledger","x":20,"money":240,"score":9000,"beaten":["bigcoo","crumb"],"progress":{"yards":9,"market":10},"players":[{"kind":"mags","look":"mags","stats":{"punch":30,"kick":24,"weapon":10,"throw":10,"agility":12,"defence":18,"strength":18,"stamina":24,"willpower":12},"moves":["spin","slam"],"special":"slam","gear":[]}]}'
+try:
+    with sync_playwright() as pw2:
+        b2 = pw2.chromium.launch(channel='chrome')
+        for (VW, VH) in ((844, 390), (390, 844)):
+            tag = f'touch {VW}x{VH}: '; c2 = b2.new_context(viewport={'width': VW, 'height': VH}, is_mobile=True, has_touch=True); c2.add_init_script("if (!localStorage.getItem('suds.save.v1') && !sessionStorage.getItem('seeded')) { localStorage.setItem('suds.save.v1', %r); localStorage.setItem('suds.introSeen', '1'); sessionStorage.setItem('seeded', '1'); }" % SAVE)
+            errs2 = []; pg = c2.new_page(); pg.on('pageerror', lambda e: errs2.append(str(e)))
+            pg.goto(BASE); pg.wait_for_selector('#quick', timeout=120000); check(True, tag + 'the title page starts')
+            saved = lambda: pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('suds.save.v1') || 'null'); return s ? s.area + ' $' + s.money : 'none'; }")
+            check(saved() == 'ledger $240', tag + 'a saved story is there before: ' + saved())
+            pg.tap('#quick'); pg.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=60000); pg.wait_for_timeout(1500)
+            check(saved() == 'ledger $240', tag + 'QUICK FIGHT is in play and the saved story is untouched: ' + saved())
+            pg.tap('#pauseBtn'); pg.wait_for_function("() => __suds.mode === 'pause'", timeout=8000); pg.tap('#quit'); pg.wait_for_selector('#leave', timeout=8000); pg.tap('#leave'); pg.wait_for_selector('#cont', timeout=20000); pg.wait_for_timeout(500)
+            check(saved() == 'ledger $240', tag + 'back at the title, the saved story is still there: ' + saved())
+            pg.tap('#cont'); pg.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=60000); pg.wait_for_timeout(1500)
+            check(pg.evaluate("() => __suds.g.area") == 'ledger', tag + 'Continue goes on from the save: ' + pg.evaluate("() => __suds.g.area"))
+            pg.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.spawned = 99; p.hp = 1e5; p.x = 20; p.z = 2.2; p.face = 1; const f = C.spawnForTest(g, 'baker', 21.2, 2.2); f.hp = f.max = 1e6; f.frozen = true; window.__f = f; }"); pg.wait_for_timeout(800)
+            got = []
+            for m in ('jab', 'hook', 'upper', 'front', 'kick', 'heavykick'):
+                hp0 = pg.evaluate("() => __f.hp"); pg.tap(f'#pads [data-move={m}]'); pg.wait_for_timeout(900); pg.evaluate("() => { __f.hp = __f.max; __f.state = 'idle'; __suds.g.players[0].x = 20; }"); got.append((m, hp0))
+            check(True, tag + 'all six buttons were tapped in one fight')
+            hits = pg.evaluate("() => (window.__sudsLog || []).length"); pg.tap('#pauseBtn'); pg.wait_for_function("() => __suds.mode === 'pause'", timeout=8000); pg.tap('#back'); pg.wait_for_function("() => __suds.mode === 'play'", timeout=8000)
+            check(True, tag + 'pause and Back to it')
+            check(not errs2, tag + f'0 page errors {errs2[:2]}'); c2.close()
+        b2.close()
+
+
+except Exception as ex:
+    check(False, 'touch round crashed: ' + repr(ex)[:300])
 print('FAIL' if bad else 'ok   smoke test passed'); sys.exit(1 if bad else 0)

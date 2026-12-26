@@ -133,7 +133,7 @@ let zone = 0, zoneT = 0, dyn = 1, hold = 0, lastMultInt = 1, wells = 0;
 let tops = []; try { tops = JSON.parse(localStorage.getItem('undertow-top')) || []; } catch { /* private mode */ }
 let crys = [], picks = [], rapidT = 0;
 let foes = [], shots = [], bits = [], state = 'menu', score = 0, mult = 1, lives = 3, bombs = 3, t = 0, spawnT = 0, shake = 0;
-let best = +localStorage.getItem('undertow-best') || 0;
+let best = 0; try { best = +localStorage.getItem('undertow-best') || 0; } catch { /* private mode or site data blocked */ }
 const KINDS = {
   drifter: {col: '#4df3ff', r: 16, sp: 120, hp: 1, pts: 50, sides: 4, art: 'drifter', spin: 1.2},
   hunter: {col: '#ff3b6b', r: 15, sp: 230, hp: 1, pts: 100, sides: 3, art: 'hunter'},
@@ -200,7 +200,7 @@ function showPodium() {
 function hurt() {
   burst(me.x, me.y, '#fff', 220); shatter(art['player-ship'], me.x, me.y, 66, me.a + 1.5708, 10, 0, 0, 380); ripple(me.x, me.y, 2200, 800); shake = 26; foes = []; mult = 1; lastMultInt = 1; lives--; me.inv = 2; me.x = me.y = 0; hold = .08; sting('hurt'); dyn = Math.max(.55, dyn - .18); spawnT = 2.6;
   if (lives < 1) {
-    state = 'over'; play('over', .4, 0); sting('over'); best = Math.max(best, Math.round(score)); if (!Hud.test) localStorage.setItem('undertow-best', best); showPodium();
+    state = 'over'; play('over', .4, 0); sting('over'); best = Math.max(best, Math.round(score)); if (!Hud.test) try { localStorage.setItem('undertow-best', best); } catch { /* storage full or blocked */ } showPodium();
     $('#msg').textContent = `Pulled under after ${Math.round(t)} seconds. Score ${Math.round(score)}. Best ${best}.`; $('#go').textContent = 'Play again'; $('#go').classList.add('again'); $('#cover').hidden = false;
   }
 }

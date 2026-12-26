@@ -191,12 +191,12 @@ function perkPicker() {
 }
 
 function menu() {
-  const was = paused; paused = true; snd.warn('break', 99, 1, 1);        // a pause is silent: no ticks, no heartbeat
+  paused = true; snd.warn('break', 99, 1, 1);        // a pause is silent: no ticks, no heartbeat
   const m = openModal('menu');
   m.append(el('h2', '', 'Paused'));
   const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
   const row = el('div', 'go menurow');
-  row.append(btn('Resume', () => { closeModal(); paused = was; }, 'big'));
+  row.append(btn('Resume', () => { closeModal(); paused = false; }, 'big'));          // always goes on (it used to put back the pause it found, so a pause made by leaving the app stuck for good)
   row.append(btn(snd.muted ? 'Sound: off' : 'Sound: on', () => { const off = snd.toggleMute(); row.children[1].textContent = off ? 'Sound: off' : 'Sound: on'; }));
   row.append(btn('Quit to title', () => { paused = false; title(); }));
   m.append(row, help);
@@ -636,7 +636,10 @@ function layout() {
 addEventListener('resize', layout);
 addEventListener('pointerdown', () => { view.touching = true; }, true);                 // the boss camera pull never moves the view under a finger
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { view.touching = false; }, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden && g && g.phase !== 'lost' && !modal) paused = true; });
+// Leaving the app (a call, another app, a locked phone) pauses the game AND shows the Paused card, so coming back there is something to tap; Resume always goes on.
+function autoPause() { if (g && g.phase !== 'lost' && g.phase !== 'done' && !modal) menu(); }          // a window that is already open (title, choices, the menu itself) keeps the game still on its own
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+addEventListener('pagehide', autoPause);
 
 buildHud();
 layout();

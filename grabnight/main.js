@@ -66,7 +66,7 @@ function tick(now) {
 requestAnimationFrame(tick);
 rivalButton($('cnt'));
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => begin(+b.dataset.n); });
-$('again').onclick = () => begin(n); $('chg').onclick = () => { over = true; $('res').hidden = true; $('menu').hidden = false; attract(); };
+$('again').onclick = () => begin(humans); $('chg').onclick = () => { over = true; $('res').hidden = true; $('menu').hidden = false; attract(); };
 if (+q.get('n')) begin(+q.get('n')); else attract();
 let from = null; const moved = () => { const c = cw()?.api?.claw; if (!c) return false; from ||= [c.x, c.z]; return Math.hypot(c.x - from[0], c.z - from[1]) > 0.04; }, dropped = () => !!cw()?.state && cw().state !== 'aim';
 helpLine([{ text: 'MOVE THE CLAW OVER A PRIZE', done: () => moved() || dropped() }, { text: 'TAP DROP', done: dropped }], () => $('menu').hidden && $('res').hidden && $('cin').hidden && cur < humans);

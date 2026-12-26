@@ -946,7 +946,9 @@ function layMines(n) {
 function popMine(i) {
   const m = mines.splice(i, 1)[0]; root.remove(m.g); boomFx('explosion', m.x, .8, m.z, 2.2) || sprite('fire', m.x, 1, m.z, 5, .5, 0xff7a2f); shake = Math.max(shake, .35); play('boom', .35, 60); stop(30); kick = Math.max(kick, .3);
 }
+const lateFailed = new Set();   // kinds whose model never loaded (after the retries): a grunt plays them, so the queue always empties
 function addFoe(kind, door) {
+  if (lateFailed.has(kind)) kind = 'grunt';
   const k = KINDS[kind], a = pools[kind].find((x) => !x.used); if (!a) return false;
   a.used = true; a.g.visible = true; dress(kind, a);
   const s = (Math.random() - .5) * (DOOR_W - 1);
@@ -957,8 +959,10 @@ function addFoe(kind, door) {
 const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (twist === 'double' ? 1.4 : 1) * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
 let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, cpuN = Math.max(0, Math.min(3, +localStorage.getItem('swarmbreak-cpu-v1') || 0)); // solo = only the player; CPU players only if the player picks 1, 2 or 3
 function placeBoss() {
-  const R = ROOMS[room], b = bossDue && bosses[R.boss]; if (!b) return;
-  bossDue = false; b.g.visible = true; b.g.scale.setScalar(1); foes.push({bk: R.boss, ph: 0, boss: b, r: 2.8, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
+  const R = ROOMS[room]; let bk = R.boss, b = bossDue && bosses[bk];
+  if (bossDue && !b && lateFailed.has(bk)) { bk = bk === 'tank' ? 'champion' : 'tank'; b = bosses[bk]; if (!b && lateFailed.has(bk)) { bossDue = false; return; } }   // the model never came: the other boss stands in, or the room just ends
+  if (!b) return;
+  bossDue = false; b.g.visible = true; b.g.scale.setScalar(1); foes.push({bk, ph: 0, boss: b, r: 2.8, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
 }
 function startRoom() {
   const R = ROOMS[room]; queue = []; setTheme(room); twistBegin();
@@ -1070,6 +1074,7 @@ $('#go').onclick = () => paused ? resume() : cont > 0 ? carryOn() : start();
 function pickMode(k) {
   if (!MODES[k] || state === 'play') return;
   mode = k; localStorage.setItem('ratingswar-mode', k); ROOMS = MODES[k].rooms();
+  if (state === 'over' && cont) { cont = 0; room = 0; $('#go').textContent = 'Start the show'; }   // a new show on the cancelled card starts at its first room, not at the old room number
   for (const b of document.querySelectorAll('#modes button[data-m]')) b.classList.toggle('sel', b.dataset.m === k);
 }
 function pickBots() { for (const b of document.querySelectorAll('#cpu button')) b.classList.toggle('sel', +b.dataset.cpu === cpuN); }
@@ -1535,14 +1540,16 @@ jumbo(TITLE, 'live tonight');
   });
   await Promise.all([step(fillPool('grunt', KINDS.grunt)), step(fillPool('orb', KINDS.orb))]);
   // everything else arrives while they read the title card and play the first room
+  const tryLoad = async (fn, tries = 3) => { for (let i = 0; i < tries; i++) { try { return await fn(); } catch (e) { console.warn(LOG + ': load failed, try ' + (i + 1), e); await new Promise((r) => setTimeout(r, 400 * (i + 1))); } } return null; };   // one file that fails once is asked for again, and never takes the others down with it
+  const pool = (kind) => tryLoad(() => fillPool(kind, KINDS[kind])).then((r) => { if (r === null) lateFailed.add(kind); });
   (async () => {
-    await Promise.all([loadProps((k) => k !== 'gun' && k !== 'orb'), loadFrame(), loadDoors(), loadPodium(), loadCrowd().then(() => { if (!crowdModels.length) bodies.visible = heads.visible = true; }), fillPool('gunner', KINDS.gunner)]);
-    await Promise.all([fillPool('brute', KINDS.brute), fillPool('drone', KINDS.drone), fillPool('sprinter', KINDS.sprinter), fillPool('mascot', KINDS.mascot), loadBossModel('champion', 6.3).then((m) => { bosses.champion = m; })]);
-    for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await makePerson(file, 2.7, ch), pz = -AZ - 1.5, pod = x < 0 ? podium : podium && podium.clone(); a.g.visible = true; a.h.group.rotation.y = x < 0 ? .45 : -.45;
+    await Promise.all([tryLoad(() => loadProps((k) => k !== 'gun' && k !== 'orb')), tryLoad(loadFrame), tryLoad(loadDoors), tryLoad(loadPodium), tryLoad(() => loadCrowd().then(() => { if (!crowdModels.length) bodies.visible = heads.visible = true; })), pool('gunner')]);
+    await Promise.all([pool('brute'), pool('drone'), pool('sprinter'), pool('mascot'), tryLoad(() => loadBossModel('champion', 6.3)).then((m) => { if (m) bosses.champion = m; else lateFailed.add('champion'); })]);
+    for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await tryLoad(() => makePerson(file, 2.7, ch)); if (!a) continue; const pz = -AZ - 1.5, pod = x < 0 ? podium : podium && podium.clone(); a.g.visible = true; a.h.group.rotation.y = x < 0 ? .45 : -.45;
       if (pod) { pod.position.set(x, 0, pz); root.add(pod); a.g.position.set(x, .3, pz - .55); }
       else { a.g.position.set(x, 1.9, pz); mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, pz); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, pz); }
       hosts.push(a.h); }
-    bosses.tank = await loadBossModel('tank', 8);
+    { const tk = await tryLoad(() => loadBossModel('tank', 8)); if (tk) bosses.tank = tk; else lateFailed.add('tank'); }
     releaseLater();
   })().catch((e) => { console.error(LOG + ': late load', e); releaseLater(); });
   $('#go').disabled = false; $('#go').textContent = 'Start the show';

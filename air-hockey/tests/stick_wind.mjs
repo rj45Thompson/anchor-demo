@@ -1,0 +1,6 @@
+// holding a direction against the edge of your side "winds up" the target: afterwards the paddle ignores the other direction
+import { createMatch, step, stickTarget, touchTarget, DT, toLocal } from '../core.mjs';
+const seats = () => [0, 1, 2, 3].map((s) => ({ skill: 0, lat: 0, cam: false, assist: false, off: false }));
+function run(ax, ay, hold, hz = 60) { const S = createMatch({ seats: seats(), seed: 5, matchIndex: 1 }), dt = 1 / hz; let t = 0; const inp = (x, y) => { const g = stickTarget(S, 0, x, y, dt); return [{ x: g.x, y: g.y, pick: -1 }, null, null, null]; };
+  for (; t < hold; t += dt) step(S, inp(ax, ay), dt); const a = [S.pads[0].u, S.pads[0].v]; let dead = 0; while (dead < 6) { step(S, inp(-ax, -ay), dt); dead += dt; if (Math.hypot(S.pads[0].u - a[0], S.pads[0].v - a[1]) > 1) break; } return { at: a.map((v) => +v.toFixed(1)), dead: +dead.toFixed(2) }; }
+for (const [n, ax, ay, h] of [['control: right for 0.2 s, never reaching the edge', 1, 0, .2], ['right for 1 s', 1, 0, 1], ['right for 2 s', 1, 0, 2], ['forward for 1 s', 0, 1, 1], ['back for 1.5 s', 0, -1, 1.5]]) { const r = run(ax, ay, h); console.log(`${r.dead > .15 ? 'FAIL' : 'PASS'} ${n}, then the opposite way: the paddle stands still for ${r.dead} s (paddle at ${r.at})`); }

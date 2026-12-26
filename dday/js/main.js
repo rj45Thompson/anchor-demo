@@ -303,13 +303,14 @@ $('#again').onclick = start; $('#retry').onclick = again;
 $('#resQuit').onclick = () => { reset(); toTitle(); };
 $('#go').onclick = manTheGuns;
 $('#resume').onclick = start;
-$('#quit').onclick = toTitle;
+$('#quit').onclick = () => { reset(); toTitle(); };   // reset: she may be on her way down, and the title shows her whole
 $('#back').onclick = leave;
 for (const b of document.querySelectorAll('#stations button')) b.onclick = () => moveTo(b.dataset.st);
 
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && S.mode === 'play') pause(); });
 addEventListener('blur', letGo);
 addEventListener('pagehide', letGo);
+addEventListener('mousedown', () => { S.pad = false; }, true);
 canvas.addEventListener('mousedown', (e) => {
   if (S.mode !== 'play' || document.body.classList.contains('touch')) return;
   if (!document.pointerLockElement) lock();
@@ -329,7 +330,7 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tZoom.addE
   g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = rnd() * 1280, y = rnd() * 720, a = rnd() * 6.28, l = 20 + rnd() * 110; g.strokeStyle = `rgba(255,240,210,${0.05 + rnd() * 0.08})`; g.lineWidth = 0.6 + rnd() * 0.9; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l / 2 + rnd() * 6, y + Math.sin(a) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }
 // search assist (not aim assist): while hunting, not firing, the look slows down as a fighter comes within a cone of the reticle, and the view
 // drifts a touch toward the nearest one. Fast turns stay fast when nothing is near; hits still need the player's aim. H toggles it, ?noassist starts it off.
-let assistOn = !location.search.includes('noassist') && localStorage.getItem('dday-assist') !== '0';
+let assistOn = !location.search.includes('noassist') && (() => { try { return localStorage.getItem('dday-assist') !== '0'; } catch { return true; } })();
 addEventListener('keydown', (e) => { if (e.code === 'KeyH' && S.mode === 'play') { assistOn = !assistOn; try { localStorage.setItem('dday-assist', assistOn ? '1' : '0'); } catch {} } });
 const ASSIST_CONE = 0.42;
 let threat = null;
@@ -389,10 +390,13 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space') S.firing = false; });
 
 let padBtn = [];
+// the two endings with a screen of their own: A is their main button, once it can be seen
+const endButton = () => { const b = document.querySelector('#traitor .btn, #after.on [data-again]'); return b && getComputedStyle(b).visibility === 'visible' ? b : null; };
 function gamepad(dt) {
   const p = [...(navigator.getGamepads?.() || [])].find(Boolean);
   if (!p || coop.on || S.mode === 'room') return false;
   const down = (i) => p.buttons[i]?.pressed, hit = (i) => down(i) && !padBtn[i];
+  if (p.buttons.some((b) => b.pressed)) S.pad = true;   // played on a controller: no waiting for a mouse that is never clicked
   if (S.mode === 'play') {
     const ax = (i) => (Math.abs(p.axes[i] || 0) > 0.14 ? p.axes[i] : 0);
     const w = S.want[S.station];
@@ -402,7 +406,7 @@ function gamepad(dt) {
     if (hit(5)) moveTo(ORDER[(i + 1) % 3]);
     if (hit(9)) pause();
     if (hit(3)) skip();
-  } else if (hit(0) || hit(9)) (S.mode === 'clip' ? reel.skip() : manTheGuns());
+  } else if (hit(0) || hit(9)) (S.mode === 'clip' ? reel.skip() : endButton() ? endButton().click() : manTheGuns());
   const fire = S.mode === 'play' && down(7) && S.moving <= 0;
   padBtn = p.buttons.map((b) => b.pressed);
   return fire;

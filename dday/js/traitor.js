@@ -35,13 +35,15 @@ export function makeTraitor({S, sound, retry}) {
     S.mode = 'traitor'; S.firing = false;
     document.body.dataset.mode = 'traitor';
     document.exitPointerLock?.();
-    sound.mood('paused');
     box = document.createElement('div');
     box.id = 'traitor'; box.className = 'on';
     box.innerHTML = `<img src="${new URL('../art/traitor.jpg', import.meta.url).href}" alt=""><canvas></canvas><div class="dark"></div><div class="flash"></div><p>Die, traitor.</p><button class="btn" type="button">Try again</button>`;
     splatter(box.querySelector('canvas'));
     document.body.append(box);
-    setTimeout(() => { if (box) { sound.gun(); sound.boom(40); } }, 1200);
+    // the engines run on until the shot, then everything stops
+    const mine = box;
+    setTimeout(() => { if (box === mine) { sound.gun(); sound.boom(40); } }, 1200);
+    setTimeout(() => { if (box === mine) sound.mood('paused'); }, 2700);
     box.querySelector('.btn').onclick = () => { box.remove(); box = null; retry(); };
   }
   return {

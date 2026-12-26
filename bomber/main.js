@@ -411,7 +411,10 @@ const C1 = { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], b: ['Space', 'K
 const readKeys = (m) => ({ u: +m.u.some((k) => held.has(k)), d: +m.d.some((k) => held.has(k)), l: +m.l.some((k) => held.has(k)), r: +m.r.some((k) => held.has(k)), b: +m.b.some((k) => held.has(k)) });
 function readPad(i) { const p = navigator.getGamepads?.()[i]; if (!p) return null; const x = p.axes[0] || 0, y = p.axes[1] || 0; return { u: +(y < -0.4 || !!p.buttons[12]?.pressed), d: +(y > 0.4 || !!p.buttons[13]?.pressed), l: +(x < -0.4 || !!p.buttons[14]?.pressed), r: +(x > 0.4 || !!p.buttons[15]?.pressed), b: +(!!p.buttons[0]?.pressed || !!p.buttons[2]?.pressed) }; }
 const or = (a, b) => (b ? { u: a.u | b.u, d: a.d | b.d, l: a.l | b.l, r: a.r | b.r, b: a.b | b.b } : a);
-function localInput(i) {
+const calm = [false, false];   // the press that closed a menu is not a bomb: that button counts again once it has been let go
+const hush = () => { calm.fill(true); tapped.fill(false); };
+function localInput(i) { const r = rawInput(i); if (calm[i]) { if (r.b) r.b = 0; else calm[i] = false; } return r; }
+function rawInput(i) {
   if (cfg.couch) return or(readKeys(i ? C2 : C1), readPad(i));
   return or(or(readKeys(P1), { u: +vkeys.has('u'), d: +vkeys.has('d'), l: +vkeys.has('l'), r: +vkeys.has('r'), b: +vkeys.has('b') }), readPad(0));
 }
@@ -499,7 +502,8 @@ const picks = {};
 const humans = () => (cfg.online ? here : cfg.couch ? [0, 1] : [0]);
 function newRound() {
   if (round === 0) cast = castFor(picks, humans());
-  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; if (!cfg.online && !cfg.couch && cfg.rules === 'ffa' && +cfg.rivals < 3) { const n = +cfg.rivals; g.practice = n === 0; g.players.forEach((p, i) => { if (i > n) p.alive = false; }); }   // solo: 0 to 3 CPU rivals; with none you win by clearing every crate g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; if (!cfg.online && !cfg.couch && cfg.rules === 'ffa' && +cfg.rivals < 3) { const n = +cfg.rivals; g.practice = n === 0; g.players.forEach((p, i) => { if (i > n) p.alive = false; }); }   // solo: 0 to 3 CPU rivals; with none you win by clearing every crate
+  g.dark = cfg.lights === 'out'; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; readyBanner(g); howTo();
 }
@@ -527,7 +531,7 @@ function onRoundEnd() {
   sfx.win();
 }
 // Between rounds: the standings. At the end of the tournament: the champion, with rematch for whoever runs the game.
-let shownEnd = '';
+let shownEnd = '', champGuard = 0;   // champGuard: until then a controller's A (the bomb button) does not press Rematch
 function showStandings(v) {
   const over = mode === 'play' && v && v.winner !== null && v.winner !== undefined, champ = over && v.champ;
   const key = over ? `${round}:${champ}` : '';
@@ -546,6 +550,7 @@ function showStandings(v) {
   const harder = isHost && !cfg.online && cfg.cpu === 'easy' ? `<button class="b alt" id="cHard">Try Normal CPUs</button>` : '';
   const mine = isHost ? `<button class="b" id="cAgain">Rematch</button>${harder}<button class="b ghost" id="cMenu">Menu</button>` : `<div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button>`;
   menu.innerHTML = `<div class="panel board"><h2 style="color:${col}">優勝!<small>${who} wins the tournament</small></h2>${rows}${stat}<div class="btns" style="margin-top:18px">${mine}</div></div>`;
+  champGuard = performance.now() + 1000;
   const again = () => { shownEnd = ''; wins.fill(0); kos.fill(0); menu.innerHTML = ''; newRound(); };
   if ($('cAgain')) $('cAgain').onclick = again;
   if ($('cHard')) $('cHard').onclick = () => { cfg.cpu = 'normal'; again(); };
@@ -662,16 +667,16 @@ function guestLobby(d) {
   wirePick(el, (seat, f) => net?.sendPick(f));
   $('oMsg').textContent = `Joined as ${NAMES[d.c[mySlot]]}. Waiting for the host to start…`;
 }
-function start(o) { startAudio(); Object.assign(cfg, o); wins.fill(0); round = 0; mySlot = 0; menu.innerHTML = ''; mode = 'play'; isHost = true; paused = false; newRound(); }
+function start(o) { startAudio(); leaveNet(); Object.assign(cfg, o); wins.fill(0); round = 0; mySlot = 0; menu.innerHTML = ''; mode = 'play'; isHost = true; paused = false; newRound(); }
 function togglePause() {
   if (view?.champ && view.winner !== null) return;
   if (net && !isHost) {   // a guest cannot pause the host's game, but can leave it
     if (menu.innerHTML) { menu.innerHTML = ''; return; }
     menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">退出<small>LEAVE THE MATCH?</small></div><div class="btns" style="margin-top:22px"><button class="b" id="gStay">Keep playing</button><button class="b ghost" id="gLeave">Leave to menu</button></div></div>`;
-    $('gStay').onclick = () => { menu.innerHTML = ''; }; $('gLeave').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
+    $('gStay').onclick = () => { hush(); menu.innerHTML = ''; }; $('gLeave').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
     return;
   }
-  paused = !paused; if (!paused) { menu.innerHTML = ''; return; }
+  paused = !paused; if (!paused) { hush(); menu.innerHTML = ''; return; }
   menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b alt" id="pH">How to play</button><button class="b ghost" id="pM">${musicLabel()}</button><button class="b ghost" id="pS">${sfxLabel()}</button><button class="b ghost" id="pG">Can't see the level?</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
   $('pM').onclick = (e) => { toggleMusic(); e.currentTarget.textContent = musicLabel(); };
   $('pS').onclick = (e) => { toggleSfx(); e.currentTarget.textContent = sfxLabel(); };
@@ -689,21 +694,23 @@ document.addEventListener('click', (e) => {
   e.stopPropagation(); e.preventDefault();
   if (!paused && !(net && !isHost)) paused = true;
   menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">退出<small>LEAVE THE MATCH?</small></div><div class="btns" style="margin-top:22px"><button class="b" id="xStay">Keep playing</button><button class="b ghost" id="xLeave">Leave</button></div></div>`;
-  $('xStay').onclick = () => { paused = false; menu.innerHTML = ''; };
+  $('xStay').onclick = () => { hush(); paused = false; menu.innerHTML = ''; shownEnd = ''; };   // shownEnd: a champion screen this question covered is drawn again
   $('xLeave').onclick = () => { leaving = true; leaveNet(); b.click(); setTimeout(() => { leaving = false; clearDyn(); mainMenu(); }, 700); };
 }, true);
-function leaveNet() { if (cfg.online) { for (const k of Object.keys(picks)) delete picks[k]; try { Object.assign(picks, JSON.parse(localStorage.getItem('bakudan.pick')) || {}); } catch { /* storage blocked */ } } try { net?.leave(); } catch { /* already gone */ } net = null; cfg.online = false; for (const k of Object.keys(remote)) delete remote[k]; }
+function leaveNet() { if (cfg.online) { for (const k of Object.keys(picks)) delete picks[k]; try { Object.assign(picks, JSON.parse(localStorage.getItem('bakudan.pick')) || {}); } catch { /* storage blocked */ } } netTry++; try { if (net) netGone = Promise.race([net.leave(), new Promise((r) => setTimeout(r, 1500))]); } catch { /* already gone */ } net = null; cfg.online = false; for (const k of Object.keys(remote)) delete remote[k]; }
+let netTry = 0, netGone = null;   // netTry: every room we open or leave gets a new number, and an old room's late answers are ignored. netGone: the last goodbye, waited for before the next room opens
 function onlineMenu() {
   menu.innerHTML = `<div class="panel"><div class="title" style="font-size:52px">オンライン<small>ONLINE</small></div><div class="sub">No server: browsers connect directly. One person hosts and shares the 4-letter code.</div>
   <div class="btns"><button class="b" id="oHost">Host a room</button><input class="code" id="oCode" maxlength="4" placeholder="CODE"><button class="b alt" id="oJoin">Join with code</button><button class="b ghost" id="oBack">Back</button></div><div class="sub" id="oMsg"></div><div id="oPick"></div></div>`;
-  $('oBack').onclick = mainMenu; $('oHost').onclick = hostRoom; $('oJoin').onclick = () => joinRoom($('oCode').value.trim().toUpperCase());
+  $('oBack').onclick = () => { leaveNet(); mainMenu(); }; $('oHost').onclick = hostRoom; $('oJoin').onclick = () => joinRoom($('oCode').value.trim().toUpperCase());
 }
 async function hostRoom() {
-  const msg = $('oMsg'); msg.textContent = 'Opening a room…'; startAudio();
+  const msg = $('oMsg'); msg.textContent = 'Opening a room…'; startAudio(); leaveNet(); const mine = netTry, live = () => mine === netTry;
   try {
-    const { openRoom, newCode } = await import('./net.js'); const code = newCode();
+    const { openRoom, newCode } = await import('./net.js'); await netGone; if (!live()) return; const code = newCode();
     for (const k of Object.keys(picks)) if (k !== '0') delete picks[k];
-    net = await openRoom(code, true, { onRoster: (r) => { for (const k of Object.keys(picks)) if (!r.includes(+k)) delete picks[k]; here = r; lobbyChanged(); }, onPick: (seat, f) => { if (mode === 'play' || here.some((x) => x !== seat && picks[x] === f)) return; picks[seat] = f; lobbyChanged(); }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
+    const room = await openRoom(code, true, { onRoster: (r) => { if (!live()) return; for (const k of Object.keys(picks)) if (!r.includes(+k)) delete picks[k]; here = r; lobbyChanged(); }, onPick: (seat, f) => { if (mode === 'play' || here.some((x) => x !== seat && picks[x] === f)) return; picks[seat] = f; lobbyChanged(); }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
+    if (!live()) { room.leave(); return; } net = room;
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
     menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill roster" id="lobbyRoster"></div><div id="lPick"></div>
     <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b alt" id="lLink">Copy invite link</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
@@ -714,19 +721,20 @@ async function hostRoom() {
       catch (err) { if (err?.name !== 'AbortError') b.textContent = url; }
     };
     wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
-  } catch (e) { msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
+  } catch (e) { if (!live()) return; msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
 }
 function showRoster(here, c = cast) {   // who is in the room: a lit badge per person, a faded one per seat a CPU will take
   const el = $('lobbyRoster'); if (!el) return;
   el.innerHTML = `${[0, 1, 2, 3].map((i) => `<img src="ui/badge-${c[i]}.svg" alt="${NAMES[c[i]]}${here.includes(i) ? '' : ' (CPU)'}" class="${here.includes(i) ? 'in' : ''}">`).join('')}<span>${here.length} of 4 here: ${here.map((i) => (i ? NAMES[c[i]] : 'You')).join(', ')}</span>`;
 }
 async function joinRoom(code, invited = false) {
-  const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio();
+  const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio(); leaveNet(); const mine = netTry, live = () => mine === netTry;
   try {
-    const { openRoom } = await import('./net.js'); let done = false;
-    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[cast[s]]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onLobby: guestLobby, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
-    setTimeout(() => { if (!done && net) { msg.textContent = invited ? 'That game may have ended. Ask your friend for a new link, or host one yourself.' : 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
-  } catch (e) { msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
+    const { openRoom } = await import('./net.js'); await netGone; if (!live()) return; let done = false;
+    const room = await openRoom(code, false, { onWelcome: (s) => { if (!live()) return; done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[cast[s]]}. Waiting for the host to start…`; }, onFull: () => { if (live()) { done = true; msg.textContent = 'That room is full.'; } }, onSnap: (s) => { if (live()) onSnap(s); }, onLobby: (d) => { if (live()) guestLobby(d); }, onHostGone: () => { if (!live()) return; leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
+    if (!live()) { room.leave(); return; } net = room;
+    setTimeout(() => { if (!done && live()) { msg.textContent = invited ? 'That game may have ended. Ask your friend for a new link, or host one yourself.' : 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
+  } catch (e) { if (!live()) return; msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
 }
 
 /* ------------------------------------------------------------------- a controller in the menus: D-pad or stick picks, A presses, Start pauses */
@@ -740,7 +748,7 @@ function padMenu() {
     const bs = [...menu.querySelectorAll('button')].filter((b) => b.offsetParent && !b.disabled), at = bs.indexOf(document.activeElement);
     if (bs.length) {
       if (hit('down') || hit('up')) bs[(at + (hit('down') ? 1 : bs.length - (at < 0 ? 0 : 1))) % bs.length].focus();
-      else if (hit('a')) (at < 0 ? bs[0] : bs[at]).click();
+      else if (hit('a')) { const n = performance.now(); if (n < champGuard) champGuard = Math.max(champGuard, n + 500); else (at < 0 ? bs[0] : bs[at]).click(); }   // still tapping the bomb: wait until the tapping stops
     }
   }
   Object.assign(padWas, now);

@@ -7,7 +7,7 @@
     while (tries++ < 400) { const src = srcs[Math.floor(rnd() * srcs.length)], letters = src.split('');
       const subs = common.filter(w => w.length >= 3 && canMake(w, letters)); if (subs.length < 10) continue;
       const placed = layout(src, subs, rnd, maxWords); if (placed.length < Math.min(6, maxWords)) continue;
-      const cset = new Set(common), bonus = list.valid.filter(w => w.length >= 3 && canMake(w, letters) && !placed.some(p => p.w === w) && (cset.has(w) || (w.length >= 4 && /[aeiouy]/.test(w) && !/^[^aeiouy]{3}/.test(w))));
+      const cset = new Set(common), bonus = list.valid.filter(w => w.length >= 3 && canMake(w, letters) && !placed.some(p => p.w === w) && (cset.has(w) || (/[aeiouy]/.test(w) && !/^[^aeiouy]{3}/.test(w))));
       for (let i = letters.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [letters[i], letters[j]] = [letters[j], letters[i]]; }
       const W = Math.max(...placed.map(p => p.x + (p.dir === 'h' ? p.w.length : 1))), H = Math.max(...placed.map(p => p.y + (p.dir === 'v' ? p.w.length : 1)));
       return { letters, words: placed, bonus, w: W, h: H, seed }; }

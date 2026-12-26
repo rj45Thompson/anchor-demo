@@ -1095,6 +1095,7 @@ export function step(g, dt, inputs) {
     g.players.forEach((p, i) => {   // presses during the freeze are kept
       const inp = inputs[i] || NO_INPUT;
       for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (inp[k] && !p.prev[k]) p.buffer = {k, t: 0.18};
+      if (inp.move && inp.move !== p.prev.move && MOVES[inp.move]) p.buffer = {k: 'move', move: inp.move, t: 0.25, dir: sideOf(inp.x), dx: inp.x || 0};   // the six default buttons are 'move' presses: kept through the freeze too (SUDS-6)
       p.prev = {...inp};
     });
     return g;
@@ -1119,7 +1120,7 @@ export function step(g, dt, inputs) {
       const nxt = zoneFoes(g, z.held).filter((o) => o.state !== 'down' || o.y <= 0.05).sort((a2, b2) => Math.abs(a2.x - h.x) - Math.abs(b2.x - h.x))[0];
       if (nxt && z.held) { const tx = h.x - h.face * 1.5, k = 1 - Math.exp(-3 * real); nxt.x += (tx - nxt.x) * k; nxt.z += (h.z - nxt.z) * k; nxt.vx = nxt.vz = 0; nxt.goal = null; nxt.frozen = true; if (nxt.state !== 'idle' && nxt.state !== 'hurt') { set(nxt, 'idle'); } }
       // nothing pressed for 1.2 s: time comes back at once and the rest of the meter is kept
-      const inp0 = inputs[0] || NO_INPUT; z.idleP = (inp0.move || inp0.punch || inp0.kick || inp0.jump || inp0.grab || inp0.special || inp0.block) ? 0 : (z.idleP || 0) + real;
+      const inp0 = inputs[Math.max(0, g.players.findIndex((q) => q.id === z.id))] || NO_INPUT; z.idleP = (inp0.move || inp0.punch || inp0.kick || inp0.jump || inp0.grab || inp0.special || inp0.block) ? 0 : (z.idleP || 0) + real;
       if (z.idleP >= 1.2) { h.meter = Math.min(1, Math.max(0, z.left / 6)); z.keepMeter = true; z.left = 0; }
     }
   }
