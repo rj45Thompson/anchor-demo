@@ -1358,7 +1358,7 @@ function renderMenu() {
 }
 
 // A touch screen: no button does nothing. Every mode button, and PLAY, starts its mode on ONE tap; before the page is ready the tap is remembered.
-const TAP_STARTS = new Set(["play", "demo", "sing"]);
+const TAP_STARTS = /[?&]notap=1/.test(location.search) ? new Set() : new Set(["play", "demo", "sing"]);   // ?notap=1: the menu test only selects
 function modeReady(item) { return item.id === "sing" ? !!app.duet : item.id === "road" ? !!app.backend : canPlay(); }
 function pressMode(i) {
   if (app.running || app.booting) return;

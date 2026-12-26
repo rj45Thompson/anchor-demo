@@ -29,7 +29,7 @@ for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]])
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/jukebox/?backend=gl&stage=keep`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/jukebox/?backend=gl&stage=keep&notap=1`);
   await page.waitForFunction(() => window.jukebox && window.jukebox.bundle && window.jukebox.backend && window.jukebox.duet, null, { timeout: 90000, polling: 250 });
   const modes = await page.evaluate(() => document.querySelectorAll("#modes button").length);
   checks.push([`${width}x${height}: a button for every mode`, modes >= 5, `${modes}`]);

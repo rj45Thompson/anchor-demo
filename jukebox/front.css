@@ -136,3 +136,6 @@ body.touchfirst #join .modes button[aria-current="true"] { border-image-source: 
   body.touchfirst #pickbtn { flex: 1 1 100%; width: 100%; order: 1; }
   body.touchfirst #join .modes { bottom: calc(168px + env(safe-area-inset-bottom)); }   /* above both rows: the song plate lay on Watch a demo */
 }
+
+/* the Band party card (join code) and the Song Road card (songs) lie ABOVE the mode buttons, not over them: the modes now stand 168 px from the bottom and are 154 px high */
+body.touchfirst #join .infocard { bottom: calc(332px + env(safe-area-inset-bottom)); }
