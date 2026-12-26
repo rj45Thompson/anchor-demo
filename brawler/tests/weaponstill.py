@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         for st, hp in enumerate(HP[k]):
             page.evaluate("([k, hp]) => { const p = __suds.g.players[0]; p.hold = {kind: k, hp}; p.state = 'idle'; p.face = 1; }", [k, hp]); page.wait_for_timeout(500)
             im = crop(); ImageDraw.Draw(im).text((8, 6), f'{k} stage {st} (hp {hp})', fill=(255, 255, 255)); held.append(im); im.save(os.path.join(OUT, f'held-{k}-{st}.png'))
-            page.keyboard.press('KeyJ'); page.wait_for_timeout(210); im2 = crop(); ImageDraw.Draw(im2).text((8, 6), f'{k} stage {st} swing', fill=(255, 255, 255)); swing.append(im2); im2.save(os.path.join(OUT, f'swing-{k}-{st}.png')); page.wait_for_timeout(700)
+            page.keyboard.press('KeyU'); page.wait_for_timeout(210); im2 = crop(); ImageDraw.Draw(im2).text((8, 6), f'{k} stage {st} swing', fill=(255, 255, 255)); swing.append(im2); im2.save(os.path.join(OUT, f'swing-{k}-{st}.png')); page.wait_for_timeout(700)
     def sheet(ims, name):
         w, h = ims[0].size; s = Image.new('RGB', (w * 3, h * 4))
         for i, im in enumerate(ims): s.paste(im, ((i % 3) * w, (i // 3) * h))
