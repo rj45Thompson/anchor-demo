@@ -13,8 +13,10 @@ try { musicOn = localStorage.getItem('bakudan.music') !== 'off'; } catch { /* st
 const bufs = {}, last = {};
 let sfxOn = true;
 try { sfxOn = localStorage.getItem('bakudan.sfx') !== 'off'; } catch { /* storage blocked: effects start on */ }
+const AU = window.__auMute;   // 12-26: the shared sound switch (audio/mute.js) is the truth for Sounds; Music stays its own choice inside it
+if (AU) { sfxOn = !AU.muted(); AU.on((m) => { sfxOn = !m; }); }
 export const sfxLabel = () => (sfxOn ? 'Sounds: on' : 'Sounds: off');
-export const toggleSfx = () => { sfxOn = !sfxOn; try { localStorage.setItem('bakudan.sfx', sfxOn ? 'on' : 'off'); } catch { /* storage blocked */ } };
+export const toggleSfx = () => { sfxOn = !sfxOn; try { localStorage.setItem('bakudan.sfx', sfxOn ? 'on' : 'off'); } catch { /* storage blocked */ } if (AU && AU.muted() === sfxOn) AU.set(!sfxOn); };
 const ext = new Audio().canPlayType('audio/ogg; codecs="opus"') && new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
 async function fetchSound(path) {
   const url = new URL(path, import.meta.url), r = await fetch(url);
