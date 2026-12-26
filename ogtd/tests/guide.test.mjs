@@ -418,3 +418,23 @@ test('GD-35 the boss bounty is paid exactly once per boss, in the guided game on
   const o = S.newGame({ waves: 24, seed: 1 }); const d = S.spawnCreep(o, { wave: 10, armor: 'composite', hp: 10, rank: 'boss', kind: 'wave', type: 'bossBrute', bounty: 0 }); d.rank = 'boss';
   S.hurt(o, d, 1e6, 'composite', null); assert.ok(!o.events.some((e) => e.e === 'bossBounty'), 'versus / co-op / classic: no bounty');
 });
+
+test('GD-36 the element tag: first right / weak / very weak hit per wave, once per 5 s at a boss, guided game only, never for plain foes or plain towers', () => {
+  const mk = (g, armor, rank = 'wave') => { const c = S.spawnCreep(g, { wave: g.wave, armor, hp: 1e9, rank, kind: 'wave', type: rank === 'boss' ? 'bossBrute' : 'grunt', bounty: 0 }); c.rank = rank; return c; };
+  const tags = (g) => g.events.filter((e) => e.e === 'fxhit');
+  const g = guide({ waves: 24 }); g.wave = 5; g.events.length = 0;
+  const c = mk(g, 'nature');                                             // fire does x3 to nature, water does x1/3 to it... (ring: fire -> nature)
+  S.hurt(g, c, 10, 'fire', null); S.hurt(g, c, 10, 'fire', null); assert.deepEqual(tags(g).map((e) => e.state), ['good'], 'one right tag per wave');
+  S.hurt(g, c, 10, 'earth', null); S.hurt(g, c, 10, 'water', null); S.hurt(g, c, 10, 'water', null);
+  const st = tags(g).map((e) => e.state); assert.equal(st.length, 3, 'at most 3 a wave'); assert.deepEqual([...new Set(st)].sort(), ['good', 'half', 'weak3']);
+  g.wave = 6; g.events.length = 0; S.hurt(g, c, 10, 'fire', null); assert.equal(tags(g).length, 1, 'a new wave tags again');
+  const p = guide({ waves: 24 }); p.events.length = 0; S.hurt(p, mk(p, 'composite'), 10, 'fire', null); S.hurt(p, mk(p, 'nature'), 10, 'composite', null); assert.equal(tags(p).length, 0, 'plain foe or plain tower: no tag');
+  const o = S.newGame({ waves: 24, seed: 1 }); o.events.length = 0; S.hurt(o, mk(o, 'nature'), 10, 'fire', null); assert.equal(tags(o).length, 0, 'other modes: no tag');
+  const b = guide({ waves: 24 }); b.events.length = 0; const q = mk(b, 'nature', 'boss'); b.t = 100; S.hurt(b, q, 10, 'fire', null); b.t = 103; S.hurt(b, q, 10, 'fire', null); b.t = 105.5; S.hurt(b, q, 10, 'fire', null);
+  assert.equal(tags(b).length, 2, 'a boss: once per 5 s per kind');
+});
+test('GD-37 before a boss wave the countdown plate names the element that helps (and only then)', () => {
+  const g = guide({ waves: 24 });
+  for (let n = 1; n <= 24; n++) { const a = S.adviseWave(g, n), w = waveSign(a, n), boss = a.kinds.some((k) => k.boss); assert.equal(!!w.hint, boss && !!a.beat, `wave ${n}`); if (w.hint) assert.equal(w.hint.el, a.beat); }
+  assert.ok(waveSign(S.adviseWave(g, 20), 20).hint, 'wave 20 has the hint');
+});

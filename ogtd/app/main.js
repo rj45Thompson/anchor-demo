@@ -4,7 +4,7 @@ import { ELS, multiplier, CANNON_BOOST, fxState, FX_MARK, FX_TEXT, fxNum } from 
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
-import { testWave, testStart, testSet } from '../rules/testsetup.js';
+import { testWave, testStart, testSet, testElem } from '../rules/testsetup.js';
 import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
 import { bottomHintHidden, callButtonHtml, waveSign, behindRects } from './hintbar.js';
@@ -52,7 +52,9 @@ function toast(msg) {         // a message never covers a wave plate: it waits u
   showToast(msg);
 }
 function showToast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  const t = $('#toast'); t.textContent = msg;
+  t.classList.toggle('edge', !!view.wide); let slot = null; if (view.wide) { t.style.setProperty('--el', '0px'); slot = view.edgeLeft(t.offsetWidth, t.offsetHeight, t); const ap = (s) => { t.style.setProperty('--el', s.left + 'px'); t.style.setProperty('--et', s.top + 'px'); }; if (slot) { ap(slot); view.edgeFollow(t, ap, 2300); } }      // sideways a toast sits under the LIVES plate too
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
 const WHY = { gold: 'Not enough gold', element: 'You need that element first', essence: 'You need an essence', lane: 'That is the road', taken: 'Something is already there', outside: 'Outside the field', blocks: 'That would block the road', reserved: 'That spot has to stay open', creep: 'An enemy is standing there', sealed: 'That would trap enemies', range: 'Out of range', max: 'That element is already on its way', picks: 'No element picks left' };
 function cmd(c) {
@@ -128,7 +130,7 @@ function start(saved) {
   closeModal(); route = null; routeKey = ''; lastType = null;
   g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.len === 'express', waves: SHORT ? 5 : RELEASE.waves || (opts.len === 'first' && !DEMO ? FIRST_MAP : 0), guide: !SHORT && !DEMO, short: SHORT, seed: SHORT ? 7 : (Math.random() * 1e9) | 0 });
   g.events = [];
-  if (TEST_WAVE && !saved) { testStart(S, g, TEST_WAVE, testSet(location.search)); g.events = g.events.filter((e) => e.e !== 'incoming'); view.setBoard(g.board); }
+  if (TEST_WAVE && !saved) { testStart(S, g, TEST_WAVE, testSet(location.search), testElem(location.search)); g.events = g.events.filter((e) => e.e !== 'incoming'); view.setBoard(g.board); }
   speed = SHORT ? 3 : 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
   view.reset(); view.setBoard(g.board); adv = null; advKey = 0; hurrying = false;
   if (g.opts.guide) for (const p of PERKS) safeIcon(view, p.pic);       // start loading the upgrade pictures
@@ -356,14 +358,14 @@ function card(def, price, ok, why, onTap, extra = '') {
 // and two names that still do not fit become the first name and "+1". Names are never cut with dots.
 function drawSign(sign, cnt) {
   const info = $('#nextInfo');
-  info.innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign" title="${sign.big}"><span class="row1"><b class="l1">${sign.line1}</b><span class="tmr">${cnt}</span></span><b class="l2">${sign.line2}</b></span><i class="more">i</i>`;
+  info.innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign" title="${sign.big}"><span class="row1"><b class="l1">${sign.line1}</b><span class="tmr">${cnt}</span></span><b class="l2">${sign.hint ? `<span class="elmark" style="color:${T.EL_COLOR[sign.hint.el]}">${T.EL_MARK[sign.hint.el]}</span> Use ${T.EL_NAME[sign.hint.el]}` : sign.line2}</b></span><i class="more">i</i>`;
   view.styleFoe(info.querySelector('.foe'), sign.pic);
   const s = info.querySelector('.sign'), l1 = s.querySelector('.l1'), l2 = s.querySelector('.l2');
   if (!s.clientWidth) return;                                   // plate hidden: nothing to measure
   const over = (e) => e.scrollWidth > e.clientWidth + 0.5;
   const shrink = (e, min) => { let fs = parseFloat(getComputedStyle(e).fontSize); while (over(e) && fs > min) { fs -= 0.5; e.style.fontSize = fs + 'px'; } };
   shrink(l1, 10); shrink(l2, 9);
-  if (over(l2) && sign.alt) { l2.textContent = sign.alt; l2.style.fontSize = ''; shrink(l2, 9); }
+  if (over(l2) && sign.alt && !sign.hint) { l2.textContent = sign.alt; l2.style.fontSize = ''; shrink(l2, 9); }
 }
 window.__drawSign = drawSign;
 function statLine(def, t) {

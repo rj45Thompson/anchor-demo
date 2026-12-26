@@ -21,7 +21,7 @@ export function waveSign(adv, n) {
   const names = boss || adv.twist || adv.thief || (lead && lead.elite) ? [tail] : kinds.slice(0, 2).map((k) => k.name);
   let line2 = names.join(', ');
   if (names.length > 1 && line2.length > 14) line2 = `${names[0]} +${names.length - 1}`;
-  return { big: words.join(' '), pic, words: words.length, line1: `Wave ${n}`, line2, alt: names.length > 1 ? `${names[0]} +${names.length - 1}` : null };
+  return { big: words.join(' '), pic, words: words.length, line1: `Wave ${n}`, line2, alt: names.length > 1 ? `${names[0]} +${names.length - 1}` : null, hint: boss && adv.beat ? { el: adv.beat } : null };      // before a boss wave line 2 says which element helps
 }
 
 // Gauges that have a tower or a foe behind them fade (to about 35%) so nothing disappears under them. rects: [{l,t,r,b}] of the gauges, pts: [[x,y]] on screen,

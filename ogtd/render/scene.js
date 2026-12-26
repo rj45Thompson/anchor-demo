@@ -738,6 +738,7 @@ export class View {
       if (ev.rank === 'boss') this.shake(16, 650); else if (ev.rank === 'elite') this.shake(6, 300);
     }
     if (ev.e === 'bossBounty') this.bounty(ev, now);
+    if (ev.e === 'fxhit') this.fx.push({ k: 'tag', x: ev.x, y: ev.y, state: ev.state, t: now, life: 1200 });
     if (ev.e === 'bigspawn' && ev.rank === 'boss') { this.shake(10, 700); if (!this.touching) this.pull = { t0: now, off: [0, 0] }; }          // the camera drifts toward the boss for 1.2 s, never while a finger is down
     if (ev.e === 'cleared' && this.b) this.sparkles((this.b.castle[0] + 0.5) * 160, (this.b.castle[1] - 0.2) * 160, 10, 150, now);
     if (ev.e === 'wave') this.banner(ev);
@@ -816,7 +817,49 @@ export class View {
 
   // The wave banner: the game's own banner plate, the wave number and what is coming. Boss waves show the boss's portrait.
   // Where the banner strip goes: inside the free part of the screen (clear of the side panels and the bars), as high as it can be without touching the road.
+  // Sideways every message sits at the EDGE: one line right under the LIVES plate, never over the road (the field there is too crowded for a free spot). Upright keeps the scan below.
+  edgeSlot() { const lv = document.getElementById('lives'), st = lv && (lv.closest('.stat') || lv); if (!st) return null; const r = st.getBoundingClientRect(); return { left: r.left, top: r.bottom + 3 }; }
+  // the screen rectangle of every road square (viewport pixels): the same quads the edge-message test uses
+  pathRects() {
+    const b = this.b, cv = this.canvas.getBoundingClientRect(); if (!b || !b.path) return [];
+    return b.path.map((s) => { const [c, r] = s.split(',').map(Number), xs = [], ys = []; for (const [dx, dy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const [px, py] = this.screen((c + dx) * b.tile, (r + dy) * b.tile, 0); xs.push(cv.left + px); ys.push(cv.top + py); } return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }; });
+  }
+  // the x for a w x h message in the strip under the top plates: the spot nearest the LIVES plate that touches no road square (then anywhere along the strip)
+  // keeps a message off the road for as long as it is up: the camera drifts and shakes when a boss comes in, so every frame it checks its spot and steps aside if a road square comes under it
+  edgeFollow(el, apply, ms) {
+    const t0 = performance.now(); let pos = null;
+    const tick = () => {
+      if (!el.isConnected && !(el.id === 'toast')) return; if (performance.now() - t0 > ms) return;
+      const w = el.offsetWidth, h = el.offsetHeight, r = el.getBoundingClientRect();
+      if (w && (!pos || this.edgeHits(r.left, r.top, w, h, el) > 0)) { const s = this.edgeLeft(w, h, el); if (s) { pos = s; apply(s); } }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  // the boxes a message must also keep clear of: the road squares and any OTHER message that is up (a toast and a banner never share a spot)
+  edgeObstacles(except) {
+    const out = this.pathRects();
+    for (const e of document.querySelectorAll('.wbanner, #toast.show')) { if (e === except) continue; const r = e.getBoundingClientRect(); if (r.width) out.push({ l: r.left, r: r.right, t: r.top, b: r.bottom }); }
+    return out;
+  }
+  edgeHits(x, top, w, h, except) { let n = 0; for (const c of this.edgeObstacles(except)) if (x < c.r && x + w > c.l && top < c.b && top + h > c.t) n++; return n; }
+  edgeLeft(w, h, except) {
+    const slot = this.edgeSlot(); if (!slot) return null; const cells = this.edgeObstacles(except), lo = 6, hi = Math.max(lo, window.innerWidth - w - 6);
+    const hits = (x, top) => { let n = 0; for (const c of cells) if (x < c.r && x + w > c.l && top < c.b && top + h > c.t) n++; return n; };
+    let best = null;                                                        // the strip under the plates first; if the road reaches it everywhere, a little lower, still the nearest free spot
+    for (let dy = 0; dy <= 90; dy += 6) for (let d = 0; d <= hi - lo; d += 6) for (const x of [slot.left - d, slot.left + d]) {
+      if (x < lo || x > hi) continue; const n = hits(x, slot.top + dy); if (!best || n < best.n) best = { n, x, y: slot.top + dy }; if (n === 0) return { left: x, top: slot.top + dy };
+    }
+    return best ? { left: best.x, top: best.y } : { left: slot.left, top: slot.top };
+  }
+  lifeHit() { const lv = document.getElementById('lives'), st = lv && (lv.closest('.stat') || lv); if (!st) return; st.classList.remove('lifehit'); void st.offsetWidth; st.classList.add('lifehit'); setTimeout(() => st.classList.remove('lifehit'), 950); }
   placeBanner(el) {
+    if (this.wide) {
+      const host = el.parentElement, hr = host && host !== document.body ? host.getBoundingClientRect() : { left: 0, top: 0 };
+      el.classList.add('edge'); el.style.maxWidth = '330px'; el.style.left = '0px';
+      const slot = this.edgeLeft(el.offsetWidth, el.offsetHeight, el);
+      if (slot) { const ap = (s) => { el.style.left = (s.left - hr.left) + 'px'; el.style.top = (s.top - hr.top) + 'px'; }; ap(slot); this.edgeFollow(el, ap, 9000); return; }
+    }
     const inset = this.inset || { top: 0, bottom: 0, left: 0, right: 0 }, W = this.w, H = this.h, m = 6;
     const x0 = inset.left + m, x1 = W - inset.right - m;
     el.style.maxWidth = Math.min(640, x1 - x0) + 'px';
@@ -852,7 +895,7 @@ export class View {
     const host = this.canvas.parentElement; if (!host) return;
     host.querySelectorAll('.leakflash').forEach((x) => x.remove());
     const f = document.createElement('div'); f.className = 'leakflash' + (ev.cost > 1 ? ' big' : '') + (host === document.body ? '' : ' inpane');
-    host.append(f); setTimeout(() => f.remove(), 900);
+    host.append(f); setTimeout(() => f.remove(), 900); this.lifeHit();
     const name = ev.type && TYPES[ev.type] ? TYPES[ev.type].name : (BOSSES.find((b) => b.id === ev.type) || {}).name || 'An enemy';
     if (this.b && ev.stolen) this.fx.push({ k: 'text', x: (this.b.castle[0] + 0.5) * 160, y: (this.b.castle[1] - 0.2) * 160, s: '-' + ev.stolen + ' gold', c: '#ffd34d', t: performance.now(), life: 1400 });
     if (this.b) addLeakLabel(this.fx, name, performance.now(), { x: (this.b.cols || 10) * 80, y: (this.b.castle[1] - 1.1) * 160, c: '#ffd0c0' });
@@ -1181,6 +1224,11 @@ export class View {
         x.font = `700 ${Math.round(14 + Math.min(10, Math.log2(1 + f.sum / 5)) + pop * 4)}px Cinzel, serif`; x.lineWidth = 3; x.strokeStyle = '#1c140a';
         const tx = Math.max(50, Math.min(this.w - 50, px));
         x.strokeText(f.s, tx, py - rise); x.fillStyle = '#ffd34d'; x.fillText(f.s, tx, py - rise);
+      } else if (f.k === 'tag') {                                           // x3 STRONG! (green, up triangle) / WEAK (amber, bar) / VERY WEAK (red, down triangle): rises from the foe in 1.2 s
+        const T = { good: ['\u25B2 \u00d73 STRONG!', '#b6ff7a'], half: ['\u25AC WEAK', '#ffd78a'], weak3: ['\u25BC VERY WEAK', '#ff8a75'] }[f.state];
+        const [px, py] = this.screen(f.x, f.y, 0.5); x.font = '900 18px Cinzel, Georgia, serif'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = '#1c140a';
+        const tx = Math.max(70, Math.min(this.w - 70, px)), ty = py - 8 - k * 30;
+        x.strokeText(T[0], tx, ty); x.fillStyle = T[1]; x.fillText(T[0], tx, ty); f.box = [tx - 70, ty - 11, tx + 70, ty + 11];
       } else if (f.k === 'text') {
         const [px, py] = this.screen(f.x, f.y, 0.8);
         x.font = '700 14px Cinzel, serif'; x.lineWidth = 3; x.strokeStyle = '#1c140a';

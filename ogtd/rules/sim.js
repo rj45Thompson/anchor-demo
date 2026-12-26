@@ -353,12 +353,24 @@ export function inRadius(g, x, y, r) {
 }
 
 // Deal damage to one creep. DMG-03: element, then all "takes more" effects added up and applied once, then round.
+// The element tag (guided game): "x3 STRONG!" on the first right hit, "WEAK" on the first x1/2 hit, "VERY WEAK" on the first x1/3 hit; once per kind per WAVE (at most 3 a wave),
+// and at a boss once per 5 s per kind, because that is where the element decides 5-8x. Plain foes and plain towers never tag.
+export const TAG_BOSS_EVERY = 5;
+function effectTag(g, c, m) {
+  const state = m > 1 ? 'good' : m < 0.4 ? 'weak3' : m < 0.95 ? 'half' : null; if (!state) return;
+  const seen = g.fxTag || (g.fxTag = { wave: -1, at: {} });
+  if (c.rank === 'boss') { const last = seen.at['b' + state]; if (last !== undefined && g.t - last < TAG_BOSS_EVERY) return; seen.at['b' + state] = g.t; }
+  else { if (seen.wave !== g.wave) { seen.wave = g.wave; seen.w = {}; } if (seen.w[state]) return; seen.w[state] = true; }
+  g.events.push({ e: 'fxhit', state, x: c.x, y: c.y, boss: c.rank === 'boss' });
+}
 export function hurt(g, c, raw, el, t, o = {}) {
   if (!targetable(c) || g.t < c.immuneUntil || !(raw > 0)) return 0;
   let dmg = raw;
   if (t) dmg *= towerDamageMult(g, t);
   if (!o.pure) {
-    dmg *= multiplier(el, c.armor, !!g.opts.guide);
+    const fxm = multiplier(el, c.armor, !!g.opts.guide);
+    dmg *= fxm;
+    if (g.opts.guide && el !== 'composite' && c.armor !== 'composite') effectTag(g, c, fxm);
     let amp = 0;
     for (const k in c.amps) if (c.amps[k].until > g.t) amp += c.amps[k].pct;
     dmg *= 1 + amp;

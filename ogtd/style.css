@@ -219,6 +219,14 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 .perkcard i { font-size: 11px; color: #cdb884; font-style: normal; }
 .leakflash { position: fixed; inset: 0; z-index: 8; pointer-events: none; border: 10px solid rgba(255, 70, 40, .9); box-shadow: inset 0 0 46px 8px rgba(255, 40, 20, .65); animation: leakf .85s ease-out forwards; }
 .leakflash.big { border-width: 18px; }
+.wbanner.edge { width: max-content; }
+.wbanner.edge .plate { min-height: 18px; padding: 0 12px; }
+.wbanner.edge .tx { flex-direction: row; align-items: baseline; gap: 6px; padding: 0; }
+.wbanner.edge .wn { font-size: 11px; line-height: 1; letter-spacing: 0; } .wbanner.edge .wt { font-size: 10px; line-height: 1; white-space: nowrap; }
+.wbanner.edge .port { display: none; }
+.stat.lifehit, #lives.lifehit { animation: lifehit .9s ease-out; }
+@keyframes lifehit { 0%, 100% { filter: none; } 25% { filter: sepia(1) saturate(8) hue-rotate(-35deg) brightness(1.25); } }
+#toast.edge { left: var(--el); top: var(--et); transform: none; max-width: 330px; text-align: left; font-size: 10px; line-height: 1; border-width: 3px 10px; border-image-width: 3px 10px; }
 .leakflash.inpane { position: absolute; }
 @keyframes leakf { from { opacity: 1; } to { opacity: 0; } }
 .wbanner.incoming { animation-duration: 2.4s; }
@@ -264,6 +272,7 @@ body.bosspulse #hud, body.bosspulse #cstats { animation: bpulse .5s 3; }
 #nextInfo .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
 #nextInfo .row1 .l1 { min-width: 0; overflow: hidden; }
 #nextInfo .sign b.l2 { overflow: hidden; }
+#nextInfo .elmark { font-weight: 900; text-shadow: 0 1px 0 #000; }
 #nextInfo .more { flex: none; font: italic 700 20px Georgia, serif; color: #d9a93a; min-width: 14px; text-align: center; }
 #nextMore { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; pointer-events: none; padding: 8px 10px; background: rgba(20, 12, 4, .94); border: 3px solid #7a5a2a; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 13px; }
 #nextMore[hidden] { display: none; }
