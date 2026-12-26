@@ -1,0 +1,15 @@
+// Round endings (review of 12-26): Heartbeat's clock never shows 0 while the round still runs; Rock Paper Scissors always finishes a reveal that has begun.
+import { rng, SEATS } from './framework.js'; import { GAMES } from './main_games.mjs';
+let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+const heart = GAMES.find((g) => g.id === 'heart'), rps = GAMES.find((g) => g.id === 'rps');
+function run(mod, seed, onStep) { const r = rng(seed + 7), c = mod.make(seed, SEATS); c.sk = [0, 1, 2, 3]; const inp = [0, 1, 2, 3].map(() => ({})); let t = 0; while (!c.done && t < 90) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0, cell: -1 }, c.bot(i, t, r)); c.step(1 / 30, inp); onStep && onStep(c); t += 1 / 30; } return { c, t }; }
+// Heartbeat: the clock the player sees (mod.timer, else secs - t) must not be 0 while the round runs; and it must end with the last round
+{ let zero = 0, maxT = 0, rounds = []; for (let s = 1; s <= 60; s++) { const { c, t } = run(heart, s * 17 + 3, (c) => { const shown = heart.timer ? heart.timer(c) : String(Math.max(0, Math.ceil(heart.secs - c.t))); if (!c.done && shown === '0') zero++; }); maxT = Math.max(maxT, t); rounds.push(c.round); }
+  { let zero2 = 0, last = 0; const c = heart.make(5, SEATS), inp = [0, 1, 2, 3].map(() => ({ h: true })); for (let k = 0; k < 30 * 80 && !c.done; k++) { c.step(1 / 30, inp); const shown = heart.timer ? heart.timer(c) : String(Math.max(0, Math.ceil(heart.secs - c.t))); if (!c.done && shown === '0') zero2++; last = c.t; }
+    ok(zero2 === 0, `heartbeat, players who never let go (slowest case, game ran ${last.toFixed(0)} s): the clock shows 0 for ${zero2} frames while it still runs`); }
+  ok(zero === 0, `heartbeat: the clock never shows 0 while the game runs (${zero} frames); it reads like ${heart.timer ? heart.timer({ round: 2, rounds: 7 }) : '?'} (the game is 7 rounds, up to ${maxT.toFixed(0)} s)`); }
+// RPS: when the 30 s pass in the middle of a reveal the game is not done until that reveal is over
+{ let cut = 0, cases = 0; for (let s = 1; s <= 60; s++) { let sawShowAt30 = false, doneInShow = false; run(rps, s * 19 + 5, (c) => { if (c.t >= 30 && c.phase === 'show' && !c.done) sawShowAt30 = true; if (c.done && c.phase === 'show' && c.rt <= 1.1 && sawShowAt30 === false && c.t >= 30) doneInShow = c.rt < 1.0; }); if (sawShowAt30) cases++; if (doneInShow) cut++; }
+  ok(cut === 0, `rps: no reveal is cut off by the end (${cases} of 60 games passed 30 s during a reveal, ${cut} were cut)`); }
+{ const c = rps.make(3, SEATS); c.t = 29.9; c.phase = 'show'; c.rt = .2; const inp = [0, 1, 2, 3].map(() => ({})); for (let k = 0; k < 10; k++) c.step(1 / 30, inp); ok(!c.done, 'rps: 30 s passed during a reveal: still not done 0.33 s later'); for (let k = 0; k < 40; k++) c.step(1 / 30, inp); ok(c.done, 'rps: done once the reveal is over'); }
+console.log(bad ? 'ENDINGS TEST FAILED' : 'ENDINGS TEST PASSED'); process.exit(bad ? 1 : 0);
