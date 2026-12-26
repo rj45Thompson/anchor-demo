@@ -98,15 +98,16 @@ export class Gore {
         // the walls breathe; what is on them has to breathe with them
         m.onBeforeCompile = (shader) => {
           shader.uniforms.uTime = this.world.interior.time;
-          shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          shader.uniforms.uAmp = { value: amp };
+          shader.vertexShader = 'uniform float uTime;\nuniform float uAmp;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           {
             float ph = position.x * 0.83 + position.z * 0.71 + position.y * 1.37;
             float breath = 0.5 + 0.5 * sin(uTime * 1.15 + ph);
             float twitch = pow(0.5 + 0.5 * sin(uTime * 0.37 + ph * 2.3), 9.0);
-            transformed += normal * ${amp.toFixed(3)} * (breath * (0.65 + 0.35 * sin(ph * 2.9)) + twitch * 0.8);
+            transformed += normal * uAmp * (breath * (0.65 + 0.35 * sin(ph * 2.9)) + twitch * 0.8);
           }`);
         };
-        m.customProgramCacheKey = () => 'blood' + amp;
+        m.customProgramCacheKey = () => 'blood';
       }
       return m;
     };

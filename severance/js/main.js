@@ -19,10 +19,10 @@ import { isCircle, Bend } from './gesture.js';
 const warmed = new Set();
 setCompiler(() => { try { return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).catch(() => {}); } catch { return Promise.resolve(); } });
 // draw the meshes under these roots one at a time, a frame each (the first draw of a program is the slow part), then call done
-function sliceDraw(roots, done) {
+function sliceDraw(roots, done, fast) {
   const ms = []; for (const root of roots) root.traverse((o) => { if (o.isMesh) { ms.push([o, o.visible]); o.visible = false; } });
   let i = 0, held = 0;
-  const step = () => { if (i > 0 && held === 0) ms[i - 1][0].visible = false; if (held > 0) { held--; return requestAnimationFrame(step); } if (i < ms.length) { ms[i][0].visible = true; i++; held = 1; return requestAnimationFrame(step); } requestAnimationFrame(() => requestAnimationFrame(done)); };
+  const step = () => { if (i > 0 && held === 0) ms[i - 1][0].visible = false; if (held > 0) { held--; return requestAnimationFrame(step); } if (i < ms.length) { ms[i][0].visible = true; i++; held = fast ? 0 : 1; return requestAnimationFrame(step); } if (fast) return requestAnimationFrame(done); requestAnimationFrame(() => requestAnimationFrame(done)); };
   requestAnimationFrame(step);
 }
 function viewFor(m, frame, onDone) {
@@ -45,9 +45,9 @@ function viewFor(m, frame, onDone) {
     const mark = null;
     gore.warmDecals();
     // programs first (off the main thread), then two real frames with the copy in the scene so the shadow-pass programs build too
-    const finish = () => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); if (m.prewarm && cutWarm) cutWarm(); if (onDone) requestAnimationFrame(() => requestAnimationFrame(onDone)); };
+    const finish = () => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); if (m.prewarm && cutWarm) cutWarm(); if (onDone) { if (m.prewarm && prewarm.gate) requestAnimationFrame(onDone); else requestAnimationFrame(() => requestAnimationFrame(onDone)); } };
     // the first draw of each program is the slow part (up to a second or two for a creature's whole set): draw the copy one mesh per frame, so no frame carries more than one program's worth
-    const drop = () => sliceDraw(m.prewarm ? [w, v.root] : [w], finish);
+    const drop = () => sliceDraw(m.prewarm ? [w, v.root] : [w], finish, !!m.prewarm && !!prewarm.gate);
     try { (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).then(drop, drop); } catch { drop(); }
     // and one whole cut on a throw-away copy far below the floor, a moment after it appears: the mesh split, the cap, the loose
     // piece's skeleton and a batch of blood all run once here, so the first real cut finds them warm
@@ -62,7 +62,7 @@ function viewFor(m, frame, onDone) {
     };
     if (!m.prewarm) setTimeout(cutWarm, 700);
   }
-  else if (m.prewarm && onDone) sliceDraw([v.root], onDone);
+  else if (m.prewarm && onDone) sliceDraw([v.root], onDone, !!prewarm.gate);
   return v;
 }
 // every kind this floor will show is built and drawn once, out of sight, in the quiet at the start (one at a time, one mesh a frame), so the first
@@ -84,7 +84,7 @@ function gateProgress() {
   const left = wantedKinds().filter((q) => !warmed.has(q) && !prewarm.done.has(q) && have(KINDS[q].model)).length, missing = wantedKinds().filter((q) => !warmed.has(q) && !prewarm.done.has(q) && !have(KINDS[q].model)).length;
   g.bar.style.transform = `scaleX(${Math.min(1, (g.total - left - missing) / g.total)})`;
   const waited = performance.now() - g.t0;
-  if (!prewarm.cur && left === 0 && (missing === 0 || api.loaded || waited > 8000)) { g.el.remove(); prewarm.gate = null; prewarm.quietAt = performance.now() + 300; api.visibleAt = performance.now(); api.gateMs = Math.round(api.visibleAt - g.t0); }   // done, or whatever has not arrived yet is warmed later in the quiet
+  if (!prewarm.cur && left === 0 && (missing === 0 || api.loaded || waited > 8000)) { g.el.remove(); prewarm.gate = null; prewarm.quietAt = performance.now() + 300; api.visibleAt = performance.now(); api.gateMs = Math.round(api.visibleAt - g.t0); api.programsAtVisible = renderer.info.programs.length; }   // done, or whatever has not arrived yet is warmed later in the quiet
 }
 function prewarmStep(now) {
   if (!game || state !== 'play') return;
@@ -96,8 +96,8 @@ function prewarmStep(now) {
   }
   const k = wantedKinds().find((q) => !warmed.has(q) && !prewarm.done.has(q) && have(KINDS[q].model)); if (!k) return; if (k !== 'spider' || (prewarm.spiderN = (prewarm.spiderN || 0) + 1) >= 3) prewarm.done.add(k);   /* the spiders come in three models (by id): all three are drawn once */
   const fr = fightFrame || frameFor(game.s);   // the same kind of frame the fights use
-  const mon = { kind: k, id: k === 'spider' ? 9000 + ((prewarm.spiderN || 1) - 1) : -5000 - (prewarm.fake++), x: 0, z: 0, state: 'pending', prewarm: true };
-  try { const v = viewFor(mon, fr, () => { try { v.dispose(); } catch { /* gone */ } prewarm.cur = null; prewarm.quietAt = performance.now() + 250; if (prewarm.gate) gateProgress(); }); prewarm.cur = v; v.root.position.y = -300; v.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); } catch (e) { console.warn('prewarm', k, e); prewarm.cur = null; prewarm.quietAt = performance.now() + 2000; }
+  const mon = { kind: k, id: k === 'spider' ? 9000 + ((prewarm.spiderN || 1) - 1) : -5000 - (prewarm.fake++), x: 0, z: 0, state: 'pending', from: (KINDS[k].froms || ['floor'])[0], lane: 0, prewarm: true };
+  try { const v = viewFor(mon, fr, () => { try { v.dispose(); } catch { /* gone */ } prewarm.cur = null; prewarm.quietAt = performance.now() + (prewarm.gate ? 0 : 250); if (prewarm.gate) gateProgress(); }); prewarm.cur = v; v.root.position.y = -300; v.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); } catch (e) { console.warn('prewarm', k, e); prewarm.cur = null; prewarm.quietAt = performance.now() + 2000; }
 }
 import { Gore, Lens, loadBlood, warmSplats } from './fx.js';
 import { Mic } from './mic.js';

@@ -84,17 +84,19 @@ export const rimBoost = { value: 1 };
 export function rimLit(mat, k = 1, red = false) {
   if (!mat || mat.userData.rim) return mat;
   mat.userData.rim = true;
-  const col = red ? 'vec3(0.95, 0.18, 0.12)' : 'vec3(0.50, 0.60, 0.74)';
+  // the strength and the colour are uniforms (the same two-decimal numbers the shader text used to carry), so every creature shares one program
+  const a = +(0.32 * k).toFixed(2), bb = +(0.8 * k).toFixed(2), col = red ? [0.95, 0.18, 0.12] : [0.50, 0.60, 0.74];
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uRim = rimBoost;
-    sh.fragmentShader = 'uniform float uRim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+    sh.uniforms.uRimA = { value: a }; sh.uniforms.uRimB = { value: bb }; sh.uniforms.uRimCol = { value: new THREE.Vector3(...col) };
+    sh.fragmentShader = 'uniform float uRim;\nuniform float uRimA;\nuniform float uRimB;\nuniform vec3 uRimCol;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
       #ifndef FLAT_SHADED
       float rimK = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
-      outgoingLight += diffuseColor.rgb * ${(0.32 * k).toFixed(2)} * uRim + ${col} * rimK * ${(0.8 * k).toFixed(2)} * uRim;
+      outgoingLight += diffuseColor.rgb * uRimA * uRim + uRimCol * rimK * uRimB * uRim;
       #endif
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'rimlit' + k + (red ? 'r' : '');
+  mat.customProgramCacheKey = () => 'rimlit';
   return mat;
 }
 

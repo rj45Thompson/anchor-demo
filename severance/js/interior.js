@@ -61,7 +61,7 @@ function flesh(source, max, amp, shade) {
         }`);
       wetten(shader, max);
     };
-    mat.customProgramCacheKey = () => 'flesh' + amp;
+    mat.customProgramCacheKey = () => 'flesh';   // the strength is the uAmp uniform: one program for all of them
   }
   return mat;
 }
