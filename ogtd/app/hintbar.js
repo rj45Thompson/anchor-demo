@@ -19,3 +19,11 @@ export function waveSign(adv, n) {
   words = words.slice(0, 5);
   return { big: words.join(' '), pic, words: words.length };
 }
+
+// Gauges that have a tower or a foe behind them fade (to about 35%) so nothing disappears under them. rects: [{l,t,r,b}] of the gauges, pts: [[x,y]] on screen,
+// margin in px. Returns the indexes of the rects to fade.
+export function behindRects(rects, pts, margin = 10) {
+  const out = [];
+  rects.forEach((q, i) => { if (pts.some(([x, y]) => x > q.l - margin && x < q.r + margin && y > q.t - margin && y < q.b + margin)) out.push(i); });
+  return out;
+}

@@ -384,7 +384,7 @@ export class View {
     const size = base ? h * (1 + (grow - 1) * (def.tier >= 3 ? 0.85 : 0.4)) : h * grow;
     const main = this.make(body, size, { max: base ? (def.tier >= 3 ? 0.98 : 0.86) : 1.0 * grow, tint: plain || own ? null : EL_COLOR[def.el], amount: 0.42 });
     if (def.tier >= 3 && !plain) {            // and brighter: level 3 and pure glow a little in their own colour (own copies of the materials, the models are shared)
-      const glow = new THREE.Color(EL_COLOR[def.el]).multiplyScalar(0.55), k = def.tier >= 4 ? 0.75 : 0.45;
+      const glow = new THREE.Color(EL_COLOR[def.el]).multiplyScalar(0.55), k = def.tier >= 4 ? 0.3 : 0.18;       // only a little over the whole model: the stones and the wood keep their detail
       main.traverse((o) => { if (o.isMesh && o.material) { const ms = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => { const c = m.clone(); if ('emissive' in c) { c.emissive = glow.clone(); c.emissiveIntensity = k; } return c; }); o.material = Array.isArray(o.material) ? ms : ms[0]; } });
     }
     main.position.y = lift;
@@ -404,6 +404,11 @@ export class View {
     const add = (mesh, x, y, z) => { mesh.position.set(x, top + y, z); mesh.name = 'crest'; g.add(mesh); return mesh; };
     const flag = (side) => { const m = add(new THREE.Mesh(geo.flag, mat(col, true)), side * 0.2, 0.42, 0); m.rotation.z = -side * Math.PI / 2; m.scale.z = 0.25; };
     add(new THREE.Mesh(geo.pole, mat('#d8c8a0')), 0, 0.25, 0); flag(1);
+    if (tier >= 3) {          // the light sits in the crown: a soft halo round it (a small lamp, not a tint on the model)
+      const tex = this.haloTex = this.haloTex || (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+      const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col.clone().lerp(new THREE.Color('#fff2c0'), 0.5), transparent: true, opacity: tier >= 4 ? 0.95 : 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+      h.scale.set(tier >= 4 ? 1.0 : 0.8, tier >= 4 ? 1.0 : 0.8, 1); add(h, 0, 0.1, 0);
+    }
     if (tier >= 3) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(new THREE.Mesh(geo.spike, mat('#ffe27a', true)), Math.cos(a) * 0.23, 0.05, Math.sin(a) * 0.23); }
     if (tier >= 4) { add(new THREE.Mesh(geo.gem, mat('#ffffff', true)), 0, 0.6, 0); flag(-1); }
   }
@@ -435,6 +440,7 @@ export class View {
     obj.add(flat(new THREE.CircleGeometry(0.43, 36), basic({ color: col, opacity: 0.3 }), up));
     obj.add(flat(new THREE.RingGeometry(0.37, 0.45, 36), basic({ color: col, opacity: 0.95 }), up + 0.004));
     obj.add(flat(new THREE.RingGeometry(0.45, 0.62, 36), basic({ color: col, opacity: 0.2, blending: THREE.AdditiveBlending }), up + 0.006));
+    if ((def.tier || 1) >= 3) obj.add(flat(new THREE.RingGeometry(0.52, 0.72, 40), basic({ color: col, opacity: 1, blending: THREE.AdditiveBlending }), up + 0.008));      // level 3 and up: the ground ring at full strength
     const tier = Math.max(1, Math.min(4, def.tier || 1));               // level pips on the plate: one dot per level, in a row in front of the tower
     for (let k = 0; k < tier; k++) {
       const x = (k - (tier - 1) / 2) * 0.2, dot = flat(new THREE.CircleGeometry(0.075, 14), basic({ color: '#fff3c4', opacity: 1 }), up + 0.012), ring = flat(new THREE.CircleGeometry(0.105, 14), basic({ color: '#2a1a08', opacity: 0.85 }), up + 0.009);

@@ -35,6 +35,11 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         c2=T()['good'][1];pg.touchscreen.tap(c2['x'],c2['y']);pg.wait_for_timeout(500);cd=T()['sheet'].get('cards',[])
         ok(f'{tag}: in the build menu the best tower glows ({[c["id"] for c in cd if c.get("beat")]})',[c['id'] for c in cd if c.get('beat')]==['ARCHER'])
         pg.keyboard.press('Escape');pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0})()");pg.wait_for_timeout(200)
+        # a tall tower on the top row: the gauge over it fades; with nothing behind it, it is back
+        pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0;g.creeps.length=0;const S=__ogtd.S;const t=S.makeTower(g,'FIRE 3',2,0);t.busy=0;g.towers.push(t)})()");pg.wait_for_timeout(700)
+        fd=pg.evaluate("[...document.querySelectorAll('.faded')].map(e=>e.id||e.className.split(' ')[0])");ok(f'{tag}: a level-3 tower on the top row fades the gauge over it ({fd})',len(fd)>=1,fd)
+        pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0})()");pg.wait_for_timeout(600)
+        ok(f'{tag}: with nothing behind them no gauge is faded',pg.evaluate("document.querySelectorAll('.faded').length")==0)
         # element icons
         ic=pg.evaluate("[...document.querySelectorAll('#bElems .pip i.g')].map(e=>Math.round(e.getBoundingClientRect().height))")
         ok(f'{tag}: the six element icons are at least 32 px high {ic}',len(ic)==6 and min(ic)>=32)

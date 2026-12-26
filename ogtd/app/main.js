@@ -6,7 +6,7 @@ import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
 import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
-import { bottomHintHidden, callButtonHtml, waveSign } from './hintbar.js';
+import { bottomHintHidden, callButtonHtml, waveSign, behindRects } from './hintbar.js';
 import { mazeRoute } from '../rules/maze.js';
 import * as T from './text.js';
 import * as snd from './sound.js';
@@ -620,6 +620,19 @@ function portalPoint() {
   return b.kind === 'maze' ? b.points[0] : [(b.portal[0] + 0.5) * b.tile, (b.portal[1] + 0.5) * b.tile];
 }
 
+// A gauge with a tower or a foe behind it fades to 35% so nothing disappears under it (a tall tower on the top row, a creep on the road under the panel).
+let fadeAt = 0;
+function fadeGauges(now) {
+  if (now - fadeAt < 120 || !g) return; fadeAt = now;
+  const els = [...document.querySelectorAll('#top .stat, #bMenu, #nextInfo, #bCall')].filter((e) => !e.closest('[hidden]') && e.offsetParent);
+  const rects = els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+  const pts = [];
+  for (const t of g.towers) for (const y of [0, 1, 2, TOWER_H(t)]) pts.push(view.screen(t.x, t.y, y));
+  for (const c of g.creeps) if (!c.dead && !c.gone && c.hp > 0) pts.push(view.screen(c.x, c.y, 0.4));
+  const hit = new Set(behindRects(rects, pts, 8));
+  els.forEach((e, i) => e.classList.toggle('faded', hit.has(i)));
+}
+const TOWER_H = (t) => (S.TOWER[t.type].tier >= 3 ? 3.4 : 2.6);          // roughly how high a tower of that level stands (scene units)
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -631,7 +644,7 @@ function frame(now) {
     if (n >= 12) acc = 0;
     drainEvents();
   }
-  if (g) { hud(); sheet(); view.sync(g, paused ? 0 : dt, speed); }
+  if (g) { hud(); sheet(); view.sync(g, paused ? 0 : dt, speed); fadeGauges(now); }
   else view.cam.updateMatrixWorld();
   view.draw(g, { overlay });
 }

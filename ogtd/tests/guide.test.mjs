@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
 import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
-import { callButtonHtml, waveSign } from '../app/hintbar.js';
+import { callButtonHtml, waveSign, behindRects } from '../app/hintbar.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
 import { multiplier } from '../rules/elements.js';
@@ -288,4 +288,13 @@ test('GD-24 the thief comes at waves 3, 6, 9, 12, 15, 18, 21, 24: certain by wav
     for (let i = 0; i < 30 * 60 && g.wave < n + 1; i++) { S.step(g); for (const e of g.events) if (e.e === 'thiefSpawn') { seen.push(e.n); spawned = true; } g.events.length = 0; g.creeps.length = 0; if (g.wave === n && g.live[n] && g.live[n].left === 0) break; }
   }
   assert.deepEqual(seen, [3, 6, 9, 12, 15, 18, 21, 24]); assert.ok(seen[0] <= 4);
+});
+
+test('GD-25 gauges fade when a tower or a foe is behind them (and only those)', () => {
+  const rects = [{ l: 0, t: 0, r: 100, b: 60 }, { l: 110, t: 0, r: 200, b: 60 }, { l: 0, t: 300, r: 100, b: 360 }];
+  assert.deepEqual(behindRects(rects, [[50, 30]]), [0]);
+  assert.deepEqual(behindRects(rects, [[150, 65]], 10), [1], 'near the edge counts (margin)');
+  assert.deepEqual(behindRects(rects, [[150, 100]], 10), [], 'far below: nothing');
+  assert.deepEqual(behindRects(rects, [[50, 30], [150, 30], [500, 500]]), [0, 1]);
+  assert.deepEqual(behindRects(rects, []), []);
 });
