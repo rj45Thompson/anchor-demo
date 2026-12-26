@@ -14,7 +14,7 @@ const CSS = `
 @keyframes gblink { from { opacity: 1; } to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .gtag u { animation: none !important; } }
 .high::after { content: ''; position: absolute; left: 50%; top: 3px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom: 13px solid #ff4a3a; }
-.gtag s { display: none; width: 0; height: 0; margin: 5px auto 0; border: 11px solid transparent; border-left: 19px solid #ffb03a; border-right: 0; filter: drop-shadow(0 0 3px #000); }
+.gtag s { display: none; width: 34px; height: 22px; margin: 7px auto 0; background: #ffb03a; clip-path: polygon(0 0, 100% 50%, 0 100%, 26% 50%); }   /* a long dart: a triangle with three equal sides points three ways */
 .gtag.edge s { display: block; }
 #gsay { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); width: min(620px, 94vw); text-align: center; font: 400 30px/1.15 var(--stencil); letter-spacing: .06em; color: #ffdfae; text-shadow: 0 0 14px #000, 0 3px 0 #000, 0 0 3px #000; pointer-events: none; opacity: 0; transition: opacity .25s; z-index: 4; }
 #gsay.on { opacity: 1; } #gsay.good { color: #c4e69a; } #gsay.bad { color: #ff8a6a; }
@@ -83,7 +83,7 @@ export function makeGuardHud(camera) {
         const edge = called || behind || Math.abs(x) > 0.9 || y > 0.86 || y < -0.3;   // low is behind the gun and the buttons: an arrow then
         set(t, 'e', edge, (q) => t.d.classList.toggle('edge', q));
         let px, py;
-        if (edge) { const a = called ? (s.x < 0 ? Math.PI : 0) : Math.atan2(dy, dx); px = W / 2 + Math.max(-W / 2 + side, Math.min(W / 2 - side, Math.cos(a) * W)); py = H * 0.42 - Math.max(-H * 0.1, Math.min(H * 0.2, Math.sin(a) * H * 0.4)); set(t, 'a', Math.round(-a * 20) / 20, (q) => { t.arrow.style.transform = `rotate(${q}rad)`; }); }
+        if (edge) { const a = called ? (s.x < 0 ? Math.PI : 0) : Math.atan2(dy, dx); px = W / 2 + Math.max(-W / 2 + side, Math.min(W / 2 - side, Math.cos(a) * W)); py = H * 0.42 - Math.max(-H * 0.04, Math.min(H * 0.2, Math.sin(a) * H * 0.4)); set(t, 'a', Math.round(-a * 20) / 20, (q) => { t.arrow.style.transform = `rotate(${q}rad)`; }); }
         else { px = Math.max(side > 100 ? 158 : 66, Math.min(W - 66, (x + 1) / 2 * W)); py = Math.max(H * 0.2, (1 - y) / 2 * H - 9 / -v.z * k * H / 2 - 40); }
         if (side > 100 && px > W - 440) py = Math.min(py, H - 190);   // sideways the crew's line has the place over the dials: her name stays above it   // over her: under her are the guns
         set(t, 'p', `translate(${Math.round(px + view * W)}px, ${Math.round(py)}px)`, (q) => { t.d.style.transform = q; });

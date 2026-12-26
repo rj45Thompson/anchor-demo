@@ -7,7 +7,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT))); threading.Thread(target=server.serve_forever, daemon=True).start()
 # a gunner: turns to the nearest fighter no faster than a thumb, leads him, fires in bursts. window.__idle keeps his hands off
-GUNNER = '''() => { const d = __dday, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)); let last = performance.now(), who = null, seen = 0; window.__fps = []; let f0 = last; const f = (n) => { __fps.push(n - f0); if (n - f0 > 40 && d.battle.guard.t > -1) (window.__slow ||= []).push(d.battle.guard.stage + ' ' + d.battle.guard.t.toFixed(1) + ' s: ' + Math.round(n - f0) + ' ms'); f0 = n; requestAnimationFrame(f); }; requestAnimationFrame(f);
+GUNNER = '''() => { const d = __dday, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)); let last = performance.now(), who = null, seen = 0; window.__fps = []; let f0 = last; const f = (n) => { __fps.push(n - f0); if (n - f0 > 40 && d.battle.guard.t > -1 && !(performance.now() < window.__shot)) (window.__slow ||= []).push(d.battle.guard.stage + ' ' + d.battle.guard.t.toFixed(1) + ' s: ' + Math.round(n - f0) + ' ms'); f0 = n; requestAnimationFrame(f); }; requestAnimationFrame(f);
  setInterval(() => { const b = d.battle, now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; if (window.__idle || b.guard.stage !== 'fight') return d.fire(false);
   const e = b.enemies.filter((x) => x.state === 'run' && !x.leave).map((x) => [x, Math.hypot(...x.p) + 260 * Math.abs(wrap(Math.atan2(x.p[0], -x.p[2]) - d.S.aim[d.S.station].az)) - (x.id === who ? 150 : 0)]).sort((x, y) => x[1] - y[1])[0]?.[0]; if (!e) return d.fire(false); if (e.id !== who) { who = e.id; seen = 0; } seen += dt; if (seen < .8) return d.fire(false);
   const l = Math.hypot(...e.p), q = e.p.map((c, i) => c + e.v[i] * l / 880), piv = {top: [0, 2.25, -4.6], ball: [0, -3.45, 1.6], tail: [0, .6, 14.5]}[d.S.station], w = q.map((c, i) => c - piv[i]), az = Math.atan2(w[0], -w[2]), el = Math.atan2(w[1], Math.hypot(w[0], w[2])), a = d.S.aim[d.S.station], m = .75 * dt, wob = .045 * Math.sin(now / 370) + .02 * Math.sin(now / 143);
@@ -20,14 +20,17 @@ with sync_playwright() as p:
         c = b.new_context(**({'record_video_dir': str(OUT), 'record_video_size': {'width': W, 'height': H}} if FILM else {}), viewport={'width': W, 'height': H}, has_touch=touch, is_mobile=touch, device_scale_factor=2 if touch else 1); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)[:200])); g.on('console', lambda m: errs.append(m.text[:200]) if m.type == 'error' else None)
         g.goto(f'http://127.0.0.1:{server.server_address[1]}/dday/?noclip&fixedres', wait_until='commit'); g.wait_for_function('window.__dday && window.__warmDone', timeout=120000)
         g.evaluate(GUNNER); g.click('#go') if not touch else g.tap('#go')
-        def shot(n): g.screenshot(path=str(OUT / f'{form}-{n}.png'))
+        def shot(n): g.evaluate('window.__shot = 1e12'); g.screenshot(path=str(OUT / f'{form}-{n}.png')); g.evaluate('window.__shot = performance.now() + 400')   # a picture stops the page: such frames are not the game's
         if form == 'two':
             g.wait_for_timeout(800); g.evaluate('(() => { const d = __dday; d.S.mode = "title"; d.coop.start(); d.start(); })()'); g.wait_for_function('__dday.battle.guard.stage === "calm"', timeout=60000); g.evaluate('__dday.battle.guard.n = 2')
             for name, when in [('1', 'g.stage === "fight" && g.t > 1.2'), ('2', 'g.stage === "fight" && g.t > 8')]: g.wait_for_function('(() => { const g = __dday.battle.guard; return ' + when + '; })()', timeout=60000, polling=30); shot(name)
             print('two gunners on', g.evaluate('__dday.coop.gunners.map((q) => q.id).join()'), '| names on screen', g.evaluate('[...document.querySelectorAll(".gtag")].filter((x) => !x.hidden).length'), '| errors', errs or 'none', flush=True); c.close(); continue
         t0 = g.evaluate('performance.now()'); n = 0; log = []
         while g.evaluate('__dday.S.mode') != 'results' and n < 20:
-            g.wait_for_timeout(max(0, t0 + 20000 * (n + 1) - g.evaluate('performance.now()'))); n += 1; shot(f'{n * 20:03}s')
+            while g.evaluate('performance.now()') < t0 + 20000 * (n + 1):   # and one as each attack opens: who is being shot at?
+                if g.evaluate('(() => { const g = __dday.battle.guard; return g && g.stage === "fight" && g.t > .6 && g.n >= (window.__seen ?? 0) ? (window.__seen = g.n + 1) : 0; })()'): shot(f'attack{g.evaluate("window.__seen")}')
+                g.wait_for_timeout(120)
+            n += 1; shot(f'{n * 20:03}s')
             log.append(g.evaluate('(() => { const b = __dday.battle, g = b.guard; return [g.n + 1, g.stage, b.squad.ships.filter((s) => s.state !== "falling" && s.state !== "gone").length + " up", b.kills + " shot down", "ours " + Math.round(b.damage), "help " + g.ease].join(" "); })()')); print(form, n * 20, 's:', log[-1], flush=True)
         g.wait_for_timeout(1200); shot('end')
         print(form, g.inner_text('#results').encode('ascii', 'replace').decode().replace('\n', ' | '), '| fits', g.evaluate('(() => { const r = document.querySelector("#results"); return r.scrollHeight <= r.clientHeight + 1 && r.scrollWidth <= r.clientWidth; })()'))
