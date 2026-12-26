@@ -110,9 +110,9 @@ export(join(P, 'jacket'), 'jacket')
 reset(); tin = mat('tin', (0.2, 0.42, 0.78), 0.2, 0.55); lid = mat('lid', (0.28, 0.5, 0.85), 0.2, 0.5); beige = mat('beige', (0.93, 0.74, 0.55), 0, 0.85); pad = mat('pad', (0.98, 0.96, 0.92), 0, 0.95); dot = mat('dot', (0.75, 0.55, 0.4), 0, 0.9); P = []
 P.append(box('tin', (0.36, 0.2, 0.17), (0, 0, 0.085), tin, 0.015))
 P.append(box('lid', (0.37, 0.21, 0.04), (0.0, 0.0, 0.19), lid, 0.012, (0.0, -0.18, 0.0)))   # the lid a little open
-P.append(box('plaster', (0.26, 0.012, 0.085), (0, -0.104, 0.09), beige, 0.012)); P.append(box('padfront', (0.085, 0.014, 0.07), (0, -0.108, 0.09), pad, 0.008))
-for xx in (-0.1, -0.075, 0.075, 0.1):
-    for zz in (0.07, 0.11): P.append(sph('hole', 0.008, (xx, -0.112, zz), dot, (1, 0.5, 1)))
+for sy in (-1, 1): P.append(box('plaster%d' % sy, (0.3, 0.012, 0.1), (0, sy * 0.104, 0.09), beige, 0.012)); P.append(box('padfront%d' % sy, (0.1, 0.014, 0.085), (0, sy * 0.108, 0.09), pad, 0.008))
+P.append(box('toplaster', (0.34, 0.11, 0.012), (0, 0.0, 0.214), beige, 0.01)); P.append(box('toppad', (0.12, 0.09, 0.016), (0, 0.0, 0.218), pad, 0.006))
+for xx in (-0.13, -0.1, 0.1, 0.13): P.append(sph('tophole', 0.009, (xx, 0.0, 0.222), dot, (1, 1, 0.5)))
 P.append(box('loose', (0.34, 0.09, 0.012), (0.34, -0.14, 0.007), beige, 0.01, (0, 0, 0.1))); P.append(box('loosepad', (0.1, 0.075, 0.015), (0.34, -0.14, 0.012), pad, 0.006, (0, 0, 0.1)))
 for xx in (0.215, 0.255, 0.425, 0.465): P.append(sph('lhole', 0.008, (xx, -0.14, 0.013), dot, (1, 1, 0.5)))
 export(join(P, 'bandage'), 'bandage')
