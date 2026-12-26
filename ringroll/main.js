@@ -90,7 +90,9 @@ $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) {
 const cellAt = (e) => cells.findIndex((c) => e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h);
 addEventListener('pointerdown', (e) => { if (mode !== 'play' || hub || e.target.closest('button')) return; const i = cellAt(e); if (i >= 0 && i < humans && lanes[i] && !lanes[i].busy && !lanes[i].over) dragS.set(e.pointerId, { i, x: e.clientX, y: e.clientY, p: 0, a: 0 }); });
 addEventListener('pointermove', (e) => { const d = dragS.get(e.pointerId); if (!d) return; const dy = d.y - e.clientY; d.p = Math.max(0, dy / (cells[d.i].h * 0.3)); d.a = dy > 12 ? Math.max(-1, Math.min(1, (e.clientX - d.x) / dy)) : 0; });
-const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.delete(e.pointerId); if (e.type === 'pointerup' && d.p > 0.15) doShoot(d.i, d.p, d.a); };
+// a swipe on the title is the first roll: it says SWIPE UP TO ROLL, so it has to roll
+let first = null; addEventListener('pointerdown', (e) => { if (mode === 'menu' && !$('menu').hidden && !e.target.closest('input,dialog')) first = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+const lift = (e) => { if (first && first.id === e.pointerId) { const f = first, dy = f.y - e.clientY; first = null; if (e.type !== 'pointerup' || dy <= 40 || mode !== 'menu') return; start(1, null, null); ci.start(0); doShoot(0, dy / (cells[0].h * 0.3), Math.max(-1, Math.min(1, (e.clientX - f.x) / dy))); return; } const d = dragS.get(e.pointerId); if (!d) return; dragS.delete(e.pointerId); if (e.type === 'pointerup' && d.p > 0.15) doShoot(d.i, d.p, d.a); };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space' && !e.repeat) doShoot(0, 0.75, 0); });
 let acted = false, demoT = 0.8;

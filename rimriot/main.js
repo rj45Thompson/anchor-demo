@@ -119,8 +119,12 @@ const TT = title(scene, { face: '#16244a', edge: '#e8641b', ink: '#fff2d0', shad
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else pauseMenu('RIM RIOT', () => { mode = 'play'; $('pause').hidden = false; }); };
 // touch and mouse: drag up inside your lane and let go. Length is the power, slant the aim (the lobby game's flick).
+// a swipe on the title is the first throw: it says SWIPE UP TO SHOOT, so it has to shoot
+let first = null; const onTitle = (e) => mode === 'menu' && !$('menu').hidden && !e.target.closest('input,dialog');
+addEventListener('pointerdown', (e) => { if (onTitle(e)) first = { id: e.pointerId, i: 0, x: e.clientX, y: e.clientY }; });
 addEventListener('pointerdown', (e) => { if (mode !== 'play' || hub) return; const i = cells.findIndex((c) => e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h); if (i >= 0 && i < humans) dragS.set(e.pointerId, { i, x: e.clientX, y: e.clientY }); });
-const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.delete(e.pointerId); const dy = d.y - e.clientY; if (e.type === 'pointerup' && dy > 20) doShoot(d.i, dy / (cells[d.i].h * 0.3), (e.clientX - d.x) / dy); };
+const flick = (dy, c) => { const q = dy / (c.h * (c.h > c.w ? 0.27 : 0.42)); return q < 0.9 ? q : 0.9 + (q - 0.9) * 0.15; };   // a long swipe or a thumb's lean is forgiven, as on the Hoops machine: only 168-243 px used to score on a phone held upright
+const lift = (e) => { let d = dragS.get(e.pointerId); if (first && first.id === e.pointerId) { d = first; first = null; if (e.type !== 'pointerup' || d.y - e.clientY <= 40 || mode !== 'menu') return; start(1, null, null); ci.start(0); } if (!d) return; dragS.delete(e.pointerId); const dy = d.y - e.clientY; if (e.type === 'pointerup' && dy > 20) doShoot(d.i, flick(dy, cells[d.i]), (e.clientX - d.x) / dy * 0.65); };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space') doShoot(0, 0.9, 0); });
 let fxs = [];
