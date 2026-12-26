@@ -23,20 +23,22 @@ def pipe(stage):
 
 # ---------- the bottle: held by the neck (y 0..0.35), the body is the business end
 def bottle(stage):
-    reset(); glass = mat('glass', (0.16, 0.5, 0.25), 0.1, 0.18); shine = mat('shine', (0.7, 0.9, 0.75), 0.0, 0.2); lab = mat('label', (0.9, 0.85, 0.65), 0, 0.9); cork = mat('cap', (0.75, 0.62, 0.2), 0.6, 0.4); white = mat('crack', (0.92, 0.97, 0.94), 0, 0.3); P = []
-    P.append(cyl('neck', 0.052, 0.34, (0, 0, 0.17), glass, (0, 0, 0), 16, 0.004)); P.append(cyl('lip', 0.062, 0.05, (0, 0, 0.015), cork, (0, 0, 0), 16, 0.004))
-    P.append(cyl('shoulder', 0.095, 0.1, (0, 0, 0.39), glass, (0, 0, 0), 16, 0.01))
-    top = 1.0 if stage < 2 else 0.74
-    P.append(cyl('body', 0.14, top - 0.42, (0, 0, 0.42 + (top - 0.42) / 2), glass, (0, 0, 0), 20, 0.01))
-    if stage < 2: P.append(cyl('label', 0.145, 0.18, (0, 0, 0.66), lab, (0, 0, 0), 20, 0.002)); P.append(box('gleam', (0.02, 0.01, 0.42), (-0.09, -0.12, 0.7), shine, 0.004))
+    reset(); glass = mat('glass', (0.35, 0.18, 0.06), 0.1, 0.2); shine = mat('shine', (0.95, 0.8, 0.55), 0.0, 0.2); lab = mat('label', (0.92, 0.88, 0.7), 0, 0.9); cork = mat('cap', (0.8, 0.65, 0.2), 0.6, 0.4); white = mat('crack', (0.95, 0.93, 0.85), 0, 0.3); red = mat('lbl', (0.7, 0.12, 0.1), 0, 0.8); P = []
+    # a beer bottle: held by the neck, long and slim, brown glass, a label with a red band
+    P.append(cyl('neck', 0.038, 0.42, (0, 0, 0.21), glass, (0, 0, 0), 16, 0.004)); P.append(cyl('lip', 0.05, 0.05, (0, 0, 0.02), cork, (0, 0, 0), 16, 0.004))
+    P.append(cyl('shoulder', 0.075, 0.12, (0, 0, 0.45), glass, (0, 0, 0), 16, 0.01))
+    top = 1.0 if stage < 2 else 0.72
+    P.append(cyl('body', 0.105, top - 0.5, (0, 0, 0.5 + (top - 0.5) / 2), glass, (0, 0, 0), 20, 0.01))
+    if stage < 2:
+        P.append(cyl('label', 0.108, 0.2, (0, 0, 0.68), lab, (0, 0, 0), 20, 0.002)); P.append(cyl('band', 0.11, 0.05, (0, 0, 0.68), red, (0, 0, 0), 20, 0.002)); P.append(box('gleam', (0.018, 0.01, 0.36), (-0.065, -0.1, 0.76), shine, 0.004))
     if stage == 1:   # cracks: thin pale lines across the body
-        for k, (z, a) in enumerate(((0.55, 25), (0.8, -35), (0.9, 60))): P.append(box('crack%d' % k, (0.012, 0.012, 0.2), (0.05, -0.138, z), white, 0.002, rot((0, 0, a))))
-        P.append(box('crackb', (0.01, 0.01, 0.3), (-0.04, -0.14, 0.62), white, 0.002, rot((20, 0, 8))))
+        for k, (z, a_) in enumerate(((0.58, 25), (0.84, -35), (0.92, 60))): P.append(box('crack%d' % k, (0.012, 0.012, 0.18), (0.04, -0.104, z), white, 0.002, rot((0, 0, a_))))
+        P.append(box('crackb', (0.01, 0.01, 0.28), (-0.03, -0.106, 0.64), white, 0.002, rot((20, 0, 8))))
     if stage == 2:   # the broken end: a ring of glass teeth
         for k in range(9):
             a = k * 2 * math.pi / 9; h = 0.07 + 0.05 * (k % 3)
-            bpy.ops.mesh.primitive_cone_add(radius1=0.045, radius2=0.0, depth=h, vertices=4, location=(0.115 * math.cos(a), 0.115 * math.sin(a), top + h / 2 - 0.02), rotation=(0.25 * math.sin(a), -0.25 * math.cos(a), 0)); t = bpy.context.object; t.name = 'tooth%d' % k; finish(t, glass, 0.0); P.append(t)
-        P.append(box('crackc', (0.012, 0.012, 0.22), (0.06, -0.135, 0.55), white, 0.002, rot((0, 0, 15))))
+            bpy.ops.mesh.primitive_cone_add(radius1=0.035, radius2=0.0, depth=h, vertices=4, location=(0.085 * math.cos(a), 0.085 * math.sin(a), top + h / 2 - 0.02), rotation=(0.25 * math.sin(a), -0.25 * math.cos(a), 0)); t = bpy.context.object; t.name = 'tooth%d' % k; finish(t, glass, 0.0); P.append(t)
+        P.append(box('crackc', (0.012, 0.012, 0.2), (0.05, -0.102, 0.58), white, 0.002, rot((0, 0, 15))))
     export(join(P, 'bottle' if stage == 0 else 'bottle_%d' % stage), 'bottle' if stage == 0 else 'bottle_%d' % stage)
 
 # ---------- the bin lid: a handle at the grip, a round lid on edge above it
