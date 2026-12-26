@@ -19,7 +19,7 @@ export const CABINETS = [
   {id: 'breakout', prototype: true, released: '2026-08-26', title: 'RÉSUMÉ SQUADRON', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
   {id: 'bomber', released: '2026-12-15', title: 'BAKUDAN BASH', url: '../bomber/', keepEsc: true, color: 0xff5a7a, body: 0x3a1030},
   {id: 'brawler', prototype: true, released: '2026-12-16', title: 'SUDS & THUNDER', url: '../brawler/', keepEsc: true, color: 0xffc43d, body: 0x3a1418},
-  {id: 'volley', prototype: true, released: '2026-12-16', title: 'SALTWATER SLAM', url: '../volley/', keepEsc: true, color: 0x1ebecd, body: 0x0c3a4a},
+  {id: 'volley', tabUp: 150, prototype: true, released: '2026-12-16', title: 'SALTWATER SLAM', url: '../volley/', keepEsc: true, color: 0x1ebecd, body: 0x0c3a4a},
   {id: 'dday', tabLeft: true, tabUp: 150, prototype: true, released: '2026-12-16', title: 'D-DAY', url: '../dday/', keepEsc: true, about: 'free · guard the bombers as a B-17 gunner', color: 0xd9a441, body: 0x2a2416},
   {id: 'undertow', prototype: true, released: '2026-12-16', title: 'NEON UNDERTOW', url: '../undertow/', keepEsc: true, color: 0x4df3ff, body: 0x0a1038},
   {id: 'swarmbreak', released: '2026-12-16', title: 'SMASHED TV', url: '../swarmbreak/', keepEsc: true, color: 0xff5a1f, body: 0x3a1206},
