@@ -15,3 +15,17 @@
 #menu #cnt .btn,#menu.over #cnt .btn{min-height:52px;font-size:24px;padding:6px 14px}#menu.over #cam,#menu.over #rival{font-size:18px;min-width:min(66vw,266px)}#menu p{font-size:clamp(14px,3.6vw,17px)}
 #menu.scene.more .stars,#menu.scene.more .endsign small{display:none}}
 @media (max-aspect-ratio:11/10) and (max-height:700px){#menu.scene.more{gap:9px}#menu.scene.more #arow{gap:9px}}
+/* title (title.js, 12-26): no veil. The h1 only keeps the place of the board that hangs in the scene; one short line on a small plate; the buttons at the thumb. Not the screen after a round */
+#menu:not(.over){background:none!important;box-sizing:border-box;gap:10px;padding:max(74px,calc(env(safe-area-inset-top) + 66px)) 12px max(20px,calc(env(safe-area-inset-bottom) + 14px));justify-content:flex-end}
+#menu:not(.over) h1{visibility:hidden;flex:none;width:min(86vw,520px);height:clamp(100px,18.5vh,200px);margin:0 0 auto}
+#menu:not(.over)>p:not(#best),#menu:not(.over) #dare{margin:0 0 6px;padding:7px 18px;background:#1c1510;border:3px solid #e8dcc0;color:#fff2d0!important;font:400 clamp(20px,5.6vw,28px) Impact,"Haettenschweiler","Arial Narrow Bold",sans-serif;letter-spacing:.05em;text-shadow:none;max-width:none}
+#menu:not(.over) #best,#menu.tmore:not(.over)>p,#menu:not(.over):has(#resume:not([hidden]))>p{display:none}
+/* paused: RESUME is the big light one, no line and no finger */
+#menu:not(.over) #resume{min-width:min(78vw,330px);min-height:60px}#menu:not(.over):has(#resume:not([hidden])) #touch1{color:#e8dcc0;border-image-source:var(--plateq)}
+#menu:not(.over) #touch1{order:1;color:#14100c;border-image-source:var(--plate)}#menu:not(.over) #touch1:active{border-image-source:var(--platedn)}
+#menu:not(.over) #cam{order:2;color:#e8dcc0;border-image-source:var(--plateq)}#menu:not(.over) #cnt{order:3}#menu:not(.over) #rival{order:4}#menu:not(.over) #tmore{order:5}
+#menu:not(.over) #touch1,#menu:not(.over) #cam{min-height:60px}#menu:not(.over) #tmore{font-size:18px!important;min-width:112px}#menu:not(.over) #cnt span{padding:4px 12px;background:#1c1510;color:#fff2d0}
+#thand{position:fixed;left:0;top:0;width:52px;height:65px;pointer-events:none;z-index:2;transform-origin:25px 6px}#thand[hidden],#menu.over #thand,#menu.tmore #thand,#menu:has(#resume:not([hidden])) #thand{display:none}
+@media (min-aspect-ratio:11/10){#menu:not(.over){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:stretch;gap:10px;width:50vw;padding:12px 8px 12px max(16px,env(safe-area-inset-left));right:auto}#menu[hidden]{display:none!important}#menu:not(.over) #resume{min-width:0;width:min(100%,330px);min-height:52px;padding:8px}
+#menu:not(.over)>*{grid-column:1/-1;justify-self:center}#menu:not(.over) h1{width:min(94%,640px);height:clamp(96px,30vh,230px);margin:0}
+#menu:not(.over):not(.tmore) #touch1,#menu:not(.over):not(.tmore) #cam{grid-column:auto;justify-self:stretch;min-width:0;padding:8px 6px;font-size:clamp(17px,2.2vw,26px)}#menu:not(.over)>p:not(#best){font-size:clamp(18px,2.6vw,30px)}}

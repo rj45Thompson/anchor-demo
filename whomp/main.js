@@ -14,7 +14,7 @@ import { Lane, ROUND, HOLES, level, waveOf, resting } from './core.js';
 import { endStage } from '../gameui/endstage.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { title } from '../gameui/title.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true); r.debug.checkShaderErrors = false;   /* asking for the shader log stops the picture */ r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(); { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4f98d8'); gr.addColorStop(.55, '#a9d6f0'); gr.addColorStop(1, '#f6ecc8'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; scene.background = tx; }
@@ -101,6 +101,7 @@ const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSo
 window.__setup = setup;
 const fresh = setup.o.onReady; $('cam').onclick = () => { setup.o.onReady = fresh; $('menu').hidden = true; setup.open(); };   // a pause lends onReady to the round it stopped
 rivalButton($('cnt')); fewer();
+const TT = title(scene, { wood: true }), tA = new T.Vector3(), tB = new T.Vector3(), tC = new T.Vector3();   // the title: a mole comes up, a finger taps it flat
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else pauseMenu('WHOMP HOLLOW', () => { mode = 'play'; $('pause').hidden = false; }); };
 // touch / mouse: every finger is a hand. A tap or a swipe over a hole whomps it: once per mole until the finger has left the hole (a helmet takes two taps, not one that rolls a pixel).
@@ -199,8 +200,12 @@ function place(rg) {
 }
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x14100c); r.clear();
-  g.clearRect(0, 0, W, H); if (!cells.length) return;
-  if (mode === 'menu') { scene.matrixWorldAutoUpdate = true; rigs.forEach((q, k) => { q.root.visible = !k; }); placeCam(0, now); rigs[0].set3.tick(now); sun.position.set(-4.5, 8, 4.5); sun.target.position.set(0, 0, -1); r.render(scene, rigs[0].cam); return; }
+  TT.off(); g.clearRect(0, 0, W, H); if (!cells.length) return;
+  if (mode === 'menu') { scene.matrixWorldAutoUpdate = true; rigs.forEach((q, k) => { q.root.visible = !k; }); placeCam(0, now); rigs[0].set3.tick(now); sun.position.set(-4.5, 8, 4.5); sun.target.position.set(0, 0, -1); const rg = rigs[0], cam = rg.cam; for (const s of rg.moles) for (const kd of KINDS) s[kd].visible = false; rg.mallet.visible = false;
+    if (TT.on(cam, W, H, tA.set(0, 1.5, rg.wide ? -1.05 : HZ[0]), tB.set(0, 0, rg.wide ? 1.6 : HZ[1] + 0.8), now)) { const q = Math.floor(now / 2000), c = (now / 2000) % 1, k = 2 + q % 2, p = holePos(k), kd = q % 4 === 3 ? 'gold' : 'mole', m = rg.moles[k][kd], up = E(Math.min(1, c / 0.12)), hit = c > 0.5, sq = hit ? 0.32 + 0.3 * Math.min(1, Math.max(0, (c - 0.6) / 0.05)) : 1, dn = E(Math.max(0, Math.min(1, (c - 0.76) / 0.1)));
+      m.visible = c < 0.86; m.position.set(p.x, 0.12 - MOLE_H * (1 - up * (1 - dn)) * 1.1, p.z); m.scale.set(1 + (1 - sq) * 0.62, sq, 1 + (1 - sq) * 0.62); m.rotation.z = hit ? Math.sin(c * 60) * 0.1 : Math.sin(c * 18) * 0.05; m.rotation.y = 0;
+      TT.hand(cam, tC.set(p.x, MOLE_H * (hit ? 0.45 : 0.75), p.z), hit ? 0 : 34 * (1 - E(Math.max(0, (c - 0.4) / 0.1))), hit && c < 0.7 ? 1 : 0, c < 0.2 ? c / 0.2 : c > 0.75 ? Math.max(0, 1 - (c - 0.75) / 0.12) : 1); }
+    r.render(scene, cam); return; }
   scene.matrixWorldAutoUpdate = END.on;
   if (END.on) {   // the whole picture is one farm, seen from lower down so the barn and the sky stand behind the podium
     const rg = rigs[0], cam = rg.cam, wide = W / H > 1.25; rigs.forEach((q, k) => { q.root.visible = !k; }); if (wide !== rg.wide) { const keep = cells; cells = [{ x: 0, y: 0, w: W, h: H }]; placeCam(0, now); cells = keep; }

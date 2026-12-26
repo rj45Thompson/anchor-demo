@@ -15,7 +15,7 @@ import { Sound } from '../audio/sound.js';
 const rr = new Sound(new URL('../audio/rimriot/', import.meta.url));   // the net, the crowd's rise on the last two balls, its sigh on a miss; it unlocks itself on the first touch
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { title } from '../gameui/title.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x14100c);
@@ -115,6 +115,7 @@ const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeS
 window.__setup = setup;
 const fresh = setup.o.onReady; $('cam').onclick = () => { setup.o.onReady = fresh; $('menu').hidden = true; setup.open(); };   // a pause lends onReady to the round it stopped
 rivalButton($('cnt')); fewer();
+const TT = title(scene, { face: '#16244a', edge: '#e8641b', ink: '#fff2d0', shade: '#b8400c', bulbs: true }), tA = new T.Vector3(), tB = new T.Vector3(), tC = new T.Vector3();   // the title: a ball goes up and in, a finger pushes it
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else pauseMenu('RIM RIOT', () => { mode = 'play'; $('pause').hidden = false; }); };
 // touch and mouse: drag up inside your lane and let go. Length is the power, slant the aim (the lobby game's flick).
@@ -170,8 +171,12 @@ function aimCam(cam, X, asp, dx = 0, dy = 0) {
 function draw(dt, now) {
   for (const o of rods) o.visible = W > H;   // upright they would be long black bars across the crowd and the winner's head; the board's own bracket is enough there
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x23203f); r.clear();
-  g.clearRect(0, 0, W, H); if (!cells.length) return;
-  if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); aimCam(cam, rg.X, asp, sw * 0.5); rg.ready.visible = false; r.render(scene, cam); return; }
+  TT.off(); g.clearRect(0, 0, W, H); if (!cells.length) return;
+  if (mode === 'menu') { const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); aimCam(cam, rg.X, asp, sw * 0.5); for (const q of rigs) { q.ready.visible = false; for (const m of q.balls.values()) m.visible = false; } for (const m of rg.sh) m.visible = false; lanesArt[0].rest.visible = false;
+    if (TT.on(cam, W, H, tA.set(rg.X, 3.2, -0.585), tB.set(rg.X, START.y - 0.12, START.z), now)) { const c = (now / 2600) % 1, go = Math.max(0, Math.min(1, (c - 0.12) / 0.16)), f = Math.max(0, (c - 0.2) / 0.36), b = rg.ready.position; b.set(rg.X, START.y, START.z);
+      if (f > 0 && f <= 1) b.set(rg.X, START.y + (RIM.y - START.y) * f + 4 * 0.85 * f * (1 - f), START.z + (RIM.z - START.z) * f); else if (f > 1) b.set(rg.X, RIM.y - (f - 1) * 1.6 - (f - 1) ** 2 * 3, RIM.z); rg.ready.rotation.x = -f * 9; rg.ready.visible = f < 1.55 || c > 0.88; if (c > 0.88) b.set(rg.X, START.y, START.z);
+      TT.hand(cam, tC.set(rg.X, START.y - 0.03, START.z), go * Math.min(120, H * 0.13), c < 0.34 ? 1 : 0, c < 0.3 ? 1 : c < 0.42 ? (0.42 - c) / 0.12 : c > 0.9 ? (c - 0.9) / 0.1 : 0); }
+    r.render(scene, cam); return; }
   if (mode === 'over') {   // the end: the crowd on its feet in half light, so the winner is the bright one, the podium in front
     const sc = lanes.map((L) => L.score), k = sc.indexOf(Math.max(...sc)), rg = rigs[k], up = sc[k] > 0 ? 1 : 0; for (const x of rigs) { x.ready.visible = false; for (const m of x.sh) m.visible = false; } lanesArt.forEach((A) => { A.rest.visible = false; A.fl.forEach((m) => { m.visible = false; }); });
     aimCam(rg.cam, rg.X, W / H); lanesArt[k].pool.material.opacity = 0.75; lanesArt[k].tick(now, { on: up ? 0.45 : 0.25, jump: up * (0.55 + 0.35 * Math.sin(now * 0.0021)), sad: 0, slim: W < H, ring: 0 }); END.tick(rg.cam, now, g, W, H); r.render(scene, rg.cam); return;
@@ -181,7 +186,7 @@ function draw(dt, now) {
     const L = lanes[i]; let sh = 0; if (L) { for (const f of fxs) if (f.i === i && !f.miss && f.t < 0.25) sh = 0.012 * (1 - f.t / 0.25) * Math.sin(now * 0.12); }
     const restZ = aimCam(cam, X, c.w / c.h, sh, sh * 0.7); lanesArt[i].pool.material.opacity = 1 - 0.65 * liftOf(c.w / c.h);
     rg.ready.position.set(X + START.x, START.y + Math.sin(now / 400 + i) * 0.02, START.z); rg.ready.visible = !!L && !L.over && L.cool === 0; { const q2 = lanesArt[i].rest; q2.visible = rg.ready.visible; q2.position.set(X, 0.022, restZ); const k2 = (5.2 - restZ) * 0.085; q2.scale.set(k2, k2 * 1.6, 1); }
-    if (L) for (const [b, m] of rg.balls) { m.position.set(X + b.x, b.y, b.z); m.rotation.x -= Math.hypot(b.vy, b.vz) * dt * 2.2; }
+    if (L) for (const [b, m] of rg.balls) { m.visible = true; m.position.set(X + b.x, b.y, b.z); m.rotation.x -= Math.hypot(b.vy, b.vz) * dt * 2.2; }
     { const b = L && L.balls.reduce((a, q2) => (!a || q2.y > a.y ? q2 : a), null), [fl, bd] = rg.sh; fl.visible = bd.visible = false;   // the ball's shadow on the floor, and on the board as it comes near: that is what tells you how deep it is
       if (b) { fl.visible = b.y > 0; fl.position.set(X + b.x, 0.02, b.z); fl.scale.setScalar(0.5 + b.y * 0.12); fl.material.opacity = Math.max(0.15, 0.95 - b.y * 0.25); const d = b.z + 0.585; if (d > 0 && d < 1.3 && b.y > 2.3 && b.y < 3.35 && Math.abs(b.x) < 0.7) { bd.visible = true; bd.position.set(X + b.x + 0.06 + d * 0.3, Math.min(3.2, b.y - 0.05 - d * 0.16), -0.553); bd.scale.setScalar(0.36 + d * 0.22); bd.material.opacity = 0.75 * (1 - d / 1.3); } } }
     r.setViewport(c.x, H - c.y - c.h, c.w, c.h); r.setScissor(c.x, H - c.y - c.h, c.w, c.h); r.render(scene, cam);
