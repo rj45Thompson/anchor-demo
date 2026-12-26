@@ -1,7 +1,7 @@
 // OG Tower Defense rules. No rendering, no DOM, no clock: a game is a plain JSON object,
 // changed only by command(g, cmd) and step(g). That is what lets it be saved and, later, networked.
 import { TOWERS, WAVES } from './data.js';
-import { ELS, multiplier } from './elements.js';
+import { ELS, multiplier, CANNON_BOOST } from './elements.js';
 import { rand } from './rng.js';
 import { classicBoard, pointAt } from './board.js';
 import { mazeBoard, mazeInit, mazeMoveCreep, mazePlace, mazeRemove, mazeCheck, mazeFlies } from './maze.js';
@@ -358,7 +358,7 @@ export function hurt(g, c, raw, el, t, o = {}) {
   let dmg = raw;
   if (t) dmg *= towerDamageMult(g, t);
   if (!o.pure) {
-    dmg *= multiplier(el, c.armor);
+    dmg *= multiplier(el, c.armor, !!g.opts.guide);
     let amp = 0;
     for (const k in c.amps) if (c.amps[k].until > g.t) amp += c.amps[k].pct;
     dmg *= 1 + amp;
@@ -428,6 +428,7 @@ function kill(g, c, t, overkill) {
 
 export function towerDamageMult(g, t) {
   let m = perkMul(g, 'dmg');
+  if (g.opts.guide && TOWER[t.type].fam === 'CANNON') m *= CANNON_BOOST;
   if (t.buffDmg && t.buffDmg.until > g.t) m *= 1 + t.buffDmg.pct;
   if (t.weakUntil > g.t) m *= 0.9;
   const sp = SPECIALS[TOWER[t.type].fam];

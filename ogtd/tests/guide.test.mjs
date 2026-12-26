@@ -17,14 +17,14 @@ import { playIdle, playBuilder, playNewbie } from '../tools/balance_sim.mjs';
 const guide = (o = {}) => S.newGame({ guide: true, seed: 3, ...o });
 const evs = (g, e) => g.events.filter((x) => x.e === e);
 
-test('GD-01 every wave is announced: kinds with counts, the tower that deals with it, the element that does double', () => {
+test('GD-01 every wave is announced: kinds with counts, the tower that deals with it, the element that does triple (guided game)', () => {
   const g = guide({ waves: 0 });
   for (let n = 1; n <= 55; n++) {
     const a = S.adviseWave(g, n), info = S.waveInfo(g, n);
     assert.ok(a.kinds.length >= 1 && a.kinds.every((k) => k.count >= 1 && k.name), `wave ${n} has kinds`);
     assert.ok(['Watchtower', 'Drum Cannon', 'Upgraded towers'].includes(a.tower), `wave ${n} names a tower`);
     assert.ok(a.text.length > 0 && a.tip.includes(a.tower));
-    if (info.armor !== 'composite') { assert.equal(multiplier(a.beat, info.armor), 2, `wave ${n}: ${a.beat} does double to ${info.armor}`); }
+    if (info.armor !== 'composite') { assert.equal(multiplier(a.beat, info.armor, true), 3, `wave ${n}: ${a.beat} does triple to ${info.armor}`); }
   }
   assert.doesNotThrow(() => S.adviseWave(guide({ waves: 24 }), 0), 'wave 0 (game over before the first wave) does not crash the HUD');
   assert.doesNotThrow(() => S.adviseWave(guide({ waves: 24 }), 99));
@@ -325,4 +325,28 @@ test('GD-28 ?test=1&wave=N: never active without test=1; with it the game starts
     const q = g.live[n].queue; assert.ok(q.some((x) => (want === 'elite' ? x.rank === 'elite' : x.type === want)), `wave ${n} brings ${want}`);
   }
   const plain = guide({ waves: 24 }); assert.equal(plain.wave, 0); assert.equal(plain.towers.length, 0, 'a normal game is untouched');
+});
+
+test('GD-29 the guided game\'s element table: triple / a third / half, plain foes 0.9 either way, plain towers 1; every other mode keeps double / half / 1', () => {
+  assert.equal(multiplier('fire', 'nature', true), 3); assert.ok(Math.abs(multiplier('fire', 'water', true) - 1 / 3) < 1e-9); assert.equal(multiplier('fire', 'earth', true), 0.5); assert.equal(multiplier('fire', 'fire', true), 0.5);
+  assert.equal(multiplier('fire', 'composite', true), 0.9, 'a foe with no element: unchanged by the new numbers'); assert.equal(multiplier('composite', 'fire', true), 1); assert.equal(multiplier('composite', 'composite', true), 1);
+  assert.equal(multiplier('fire', 'nature'), 2); assert.equal(multiplier('fire', 'water'), 0.5); assert.equal(multiplier('fire', 'earth'), 1); assert.equal(multiplier('fire', 'composite'), 0.9);
+  // an element tower is bought as an UPGRADE of the plain one (100 + 125 gold = 225 in all). At 0.5 against a non-match it still does more than the plain tower it came from
+  // (105 against 70 damage a shot), but per gold in all it is worse (707 against 1061 damage a second per 1000 gold): recorded here so nobody calls it free.
+  const dps = (id, m) => S.TOWER[id].dmg / S.TOWER[id].interval * m;
+  assert.ok(dps('FIRE ARCHER', 0.5) > dps('ARCHER', 1), 'an element Watchtower at half still out-damages the plain one it came from');
+  assert.ok(dps('FIRE ARCHER', 1 / 3) > dps('ARCHER', 1) * 0.99 && dps('FIRE ARCHER', 3) === 3 * dps('FIRE ARCHER', 1), 'weak = about a plain tower, right element = three times the element tower');
+  assert.equal(S.TOWER['FIRE ARCHER'].total, 225);
+  const g = guide({ waves: 24 }), h = S.newGame({ waves: 24, seed: 1 });
+  assert.equal(S.towerDamageMult(g, { type: 'CANNON', id: 1 }), 1.25); assert.equal(S.towerDamageMult(g, { type: 'ARCHER', id: 2 }), 1); assert.equal(S.towerDamageMult(h, { type: 'CANNON', id: 3 }), 1, 'other modes: no cannon boost');
+});
+
+test('GD-30 a saved guided run (game state as JSON, written under the old numbers) loads and simply goes on under the new ones', () => {
+  const g = guide({ waves: 24 }); const k = testStart(S, g, 12);
+  for (let i = 0; i < 40 * 30; i++) { S.step(g); g.events.length = 0; }
+  const saved = JSON.parse(JSON.stringify(g)), back = saved;                  // what localStorage hands back at the start of the next visit
+  assert.equal(back.opts.guide, true); assert.ok(back.towers.length >= k);
+  for (let i = 0; i < 120 * 30 && back.phase !== 'lost'; i++) { S.step(back); back.events.length = 0; }
+  assert.ok(back.wave >= 12, 'it keeps playing: wave ' + back.wave); assert.ok(Number.isFinite(back.lives) && Number.isFinite(back.gold));
+  assert.ok(back.towers.every((t) => S.TOWER[t.type]), 'every saved tower type still exists');
 });

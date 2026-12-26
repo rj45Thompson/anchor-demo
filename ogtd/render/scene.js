@@ -791,6 +791,7 @@ export class View {
 
   // "BOSS INCOMING": the same thin strip as the wave banner (placed clear of the bars, the side panels and the road), the boss's small portrait, about 3 s, and a pulse on the HUD.
   bossWarn(ev) {
+    { const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show'); }      // an older small message never stays under a new plate
     const host = this.canvas.parentElement, boss = BOSSES.find((b) => b.id === ev.boss); if (!host || !boss) return;
     const el = document.createElement('div'); el.className = 'wbanner boss bosswarn' + (host === document.body ? '' : ' inpane');
     el.innerHTML = `<div class="plate"><b class="wn">Boss incoming</b><span class="wt">${boss.name}</span></div>`;
@@ -815,6 +816,7 @@ export class View {
   // The thief enters: his own short sign (one word and his golden picture, 1.6 s); the sound is the bank's (sound.js 'thiefSpawn').
   thiefAlert() { this.plates.offer(() => this.thiefAlertNow(), performance.now(), this.sheetOpen); }
   thiefAlertNow() {
+    { const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show'); }      // an older small message never stays under a new plate
     const host = this.canvas.parentElement; if (!host) return;
     const el = document.createElement('div'); el.className = 'wbanner twist thiefalert' + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
@@ -869,6 +871,7 @@ export class View {
   // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
   incoming(ev) { this.plates.offer(() => this.incomingNow(ev), performance.now(), this.sheetOpen); }
   incomingNow(ev) {
+    { const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show'); }      // an older small message never stays under a new plate
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', el = document.createElement('div');
     el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
@@ -881,6 +884,7 @@ export class View {
 
   banner(ev) { this.plates.offer(() => this.bannerNow(ev), performance.now(), this.sheetOpen); }
   bannerNow(ev) {
+    { const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show'); }      // an older small message never stays under a new plate
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', kinds = ev.kinds || [];
     const names = ev.kinds ? kindNames(ev.n, ev.kinds) : ev.rank === 'boss' ? ['Endless boss'] : [], tw = ev.twist || (ev.thief ? { name: ev.thief.name, text: ev.thief.text, pic: ev.thief.pic } : null);
@@ -1113,6 +1117,7 @@ export class View {
     const now = performance.now();
     this.fx = this.fx.filter((f) => now - f.t < f.life);
     let sc = 0; for (const f of this.fx) if (f.k === 'spark') sc++; this.sparkCount = sc;
+    let ringsDrawn = 0;                                                       // many splash rings on one boss add up to an orange wall: only the first few get a fill, and the older they are the fainter
     for (const f of this.fx) {
       const k = (now - f.t) / f.life;
       x.globalAlpha = 1 - k;
@@ -1128,7 +1133,7 @@ export class View {
         const tx = Math.max(50, Math.min(this.w - 50, px));
         const ty = py - k * 26 - (f.row || 0) * 22;
         x.strokeText(f.s, tx, ty); x.fillStyle = f.c; x.fillText(f.s, tx, ty);
-      } else if (f.k === 'ring') ring(f.x, f.y, f.r * (0.55 + 0.45 * k), f.c, f.c + '30', 2);
+      } else if (f.k === 'ring') { ringsDrawn++; x.globalAlpha = Math.max(0, 1 - k) * 0.75; ring(f.x, f.y, f.r * (0.55 + 0.45 * k), f.c, ringsDrawn <= 5 ? f.c + '1c' : null, 2); x.globalAlpha = 1; }
       else if (f.k === 'puff' || f.k === 'coin') {
         const cell = this.mon.cell(f.k), kk = Math.max(0, k);
         x.globalAlpha = Math.max(0, 1 - kk);

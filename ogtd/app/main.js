@@ -1,6 +1,6 @@
 // The page: title, HUD, build and tower sheets, input. All game changes go through command().
 import * as S from '../rules/sim.js';
-import { ELS, multiplier } from '../rules/elements.js';
+import { ELS, multiplier, CANNON_BOOST, fxState, FX_MARK, FX_TEXT, fxNum } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
@@ -135,7 +135,7 @@ function start(saved) {
   $('#hud').hidden = false; hudSig = ''; sheetSig = '';
   snd.unlock(); snd.setMusic('musicBuild');
   layout();
-  if (!saved && !g.opts.random) { S.autoPick(g, 'fire'); toast(`${T.EL_NAME.fire} is your first element. Change it any time before your first tower.`); }
+  if (!saved && !g.opts.random) { S.autoPick(g, 'fire'); if (!TEST_WAVE) toast(`${T.EL_NAME.fire} is your first element. Change it any time before your first tower.`); }
 }
 
 // ------------------------------------------------------------------ modals
@@ -198,7 +198,7 @@ function menu() {
   paused = true; snd.warn('break', 99, 1, 1);        // a pause is silent: no ticks, no heartbeat
   const m = openModal('menu');
   m.append(el('h2', '', 'Paused'));
-  const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
+  const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>${g && g.opts.guide ? 'Right element: <b>triple</b> damage. Wrong one: <b>half</b>. Weak here: <b>a third</b> (the element just before it in the chain).' : 'Each element does <b>double</b> damage to the next and <b>half</b> to the one before:'}<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
   const row = el('div', 'go menurow');
   row.append(btn('Resume', () => { closeModal(); paused = false; }, 'big'));          // always goes on (it used to put back the pause it found, so a pause made by leaving the app stuck for good)
   row.append(btn(snd.muted ? 'Sound: off' : 'Sound: on', () => { const off = snd.toggleMute(); row.children[1].textContent = off ? 'Sound: off' : 'Sound: on'; }));
@@ -208,7 +208,7 @@ function menu() {
 
 function armourTable() {
   const k = ['composite', ...ELS], mark = (e) => `<th style="color:${T.EL_COLOR[e]}" title="${T.EL_NAME[e]}">${T.EL_MARK[e]}</th>`;
-  return `<table class="armour"><caption>Damage dealt: tower (down) against armour (across)</caption><tr><th></th>${k.map(mark).join('')}</tr>${k.map((a) => `<tr>${mark(a)}${k.map((b) => { const m = multiplier(a, b); return `<td class="${m > 1 ? 'good' : m < 0.9 ? 'bad' : ''}">${m}</td>`; }).join('')}</tr>`).join('')}</table>`;
+  return `<table class="armour"><caption>Damage dealt: tower (down) against armour (across)</caption><tr><th></th>${k.map(mark).join('')}</tr>${k.map((a) => `<tr>${mark(a)}${k.map((b) => { const gd = !!(g && g.opts.guide), m = multiplier(a, b, gd), s = fxState(m); return gd ? `<td class="fx-${s}" title="${FX_TEXT[s]}">${FX_MARK[s]}${fxNum(m)}</td>` : `<td class="${m > 1 ? 'good' : m < 0.9 ? 'bad' : ''}">${m}</td>`; }).join('')}</tr>`).join('')}</table>`;
 }
 
 function endScreen(won) {
@@ -344,18 +344,20 @@ function confirmBuild() {
 function card(def, price, ok, why, onTap, extra = '') {
   const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)}<s> gold${def.essence ? ' + 1 essence' : ''}</s></i>${why ? `<em>${why}</em>` : ''}${extra}`);
   b.dataset.tower = def.id;
+  if (adv && def.el !== 'composite' && ELS.includes(def.el)) { const m = multiplier(def.el, adv.armor, true), s = fxState(m); if (s !== 'plain') { b.dataset.fx = s; b.classList.add('fx-' + s); b.title = FX_TEXT[s]; b.insertAdjacentHTML('beforeend', `<u class="fxb fx-${s}">${FX_MARK[s]} ${fxNum(m)} <small>${s === 'good' ? 'right' : s === 'half' ? 'wrong' : 'weak'}</small></u>`); } }      // the three states, each with its own shape and word
   if (adv && ((adv.beat && def.el === adv.beat) || (def.tier === 1 && ((adv.tower === 'Watchtower' && def.fam === 'ARCHER') || (adv.tower === 'Drum Cannon' && def.fam === 'CANNON'))))) { b.classList.add('beat'); b.dataset.beat = '1'; }      // the wave's weakness: the card of the tower that beats it glows
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
 function statLine(def, t) {
   const bits = [];
-  if (def.dmg) bits.push(`<b>${T.fmt(def.fam === 'PRISM' ? def.dmg * 6 : def.dmg)}</b> dmg`);
+  if (def.dmg) bits.push(`<b>${T.fmt(def.fam === 'PRISM' ? def.dmg * 6 : def.dmg * (g.opts.guide && def.fam === 'CANNON' ? CANNON_BOOST : 1))}</b> dmg`);
   bits.push(`<b>${t ? +S.intervalOf(g, t).toFixed(2) : def.interval}</b>s`);
   bits.push(`<b>${t ? S.rangeOf(g, t) : def.range}</b> range`);
   bits.push(`<span style="color:${T.EL_COLOR[def.el]}">${T.EL_MARK[def.el]} ${T.EL_NAME[def.el]}</span>`);
-  const now = S.waveInfo(g, g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave)), m = multiplier(def.el, now.armor);
-  if (m !== 1) bits.push(`<span class="mul ${m > 1 ? 'good' : 'bad'}">\u00d7${m} vs ${T.EL_NAME[now.armor]}</span>`);
+  const now = S.waveInfo(g, g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave)), gd = !!g.opts.guide, m = multiplier(def.el, now.armor, gd);
+  if (m !== 1 && !gd) bits.push(`<span class="mul ${m > 1 ? 'good' : 'bad'}">\u00d7${m} vs ${T.EL_NAME[now.armor]}</span>`);
+  else if (m !== 1) { const s = fxState(m); bits.push(`<span class="mul fx-${s}" title="${FX_TEXT[s]}">${FX_MARK[s]} ${fxNum(m)} vs ${T.EL_NAME[now.armor]}</span>`); }
   return `<div class="statline">${bits.join('<span class="dot">·</span>')}</div>`;
 }
 

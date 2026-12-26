@@ -14,7 +14,7 @@ export const TUNE = {
   pressBase: 40, pressDrop: 0.4, pressMin: 24,
   // Breaks: first, every fifth, the rest by stage of the game (the source's are 7-10 s on Normal).
   // guided game (opts.guide): waves 3-8 scaled so no wave of 1-9 is more than ~1.6x the one before (tests/guide.test.mjs GD-12)
-  firstBreak: 10, guideBreak: 24, softOpen: 0.55, guideRamp: 0.002, thiefHp: 0.9, thiefGold: 40, guideBreakMul: 2.5, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
+  firstBreak: 10, guideBreak: 24, softOpen: 0.55, guideRamp: 0.002, thiefHp: 1.0, thiefGold: 40, guideBreakMul: 2.5, callHp: 0.5, callRate: 1, callGrow: 0.25, softCurve: { 3: 0.25, 4: 0.376, 5: 0.276, 6: 0.429, 7: 0.65, 8: 0.9 }, bigBreak: 9, breaks: [4, 4, 3, 3],
   // Every extra seat in co-op: more and tougher enemies, a little more gold per kill. One seat is x1 on all of it.
   seat: { hp: 0.04, count: 0.2, bounty: 0.2 },
   capCreeps: 72,                 // most monsters one wave may bring (phones draw sprites; the rest go into more hp)

@@ -40,7 +40,7 @@ const t3 = (def, a) => a[def.tier - 1];
 const n = (x) => x.toLocaleString('en-US');
 const SPECIAL = {
   ARCHER: () => 'Fast shots at one enemy.',
-  CANNON: () => 'Shells that splash: full damage close in, half further out.',
+  CANNON: () => "Shells that splash: full damage close in, half further out. Can't hit flyers.",
   FIRE: () => 'Splash that grows with every hit on the same enemy.',
   WATER: () => 'Splash, then one bounce to a nearby enemy for 25%.',
   NATURE: () => '+15% damage for each other enemy standing near the target.',

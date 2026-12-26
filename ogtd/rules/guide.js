@@ -61,7 +61,7 @@ const COUNTER = {
   burrower: ['Watchtower', 'dives under the road: keep shooting when it pops up'],
   warden:   ['Drum Cannon', 'a ward soaks small hits: big hits break it'],
 };
-// the element that does double to an armour: the one before it in the ring
+// the element that does triple to an armour: the one before it in the ring
 export const beatenBy = (armor) => { const i = RING.indexOf(armor); return i < 0 ? null : RING[(i + 5) % 6]; };
 
 // What wave n brings, counted from the plan that will really be played. plan = planWave(...), info = waveInfo(...).
@@ -85,6 +85,6 @@ export function advise(info, plan, n) {
     twist: twist ? { id: twist.id, name: twist.name, text: twist.text, pic: twist.pic } : null,
     thief: plan && plan.thief ? { name: 'Gold thief', text: 'Catch him: +40 gold', pic: 'thief' } : null,
     text: (twist ? twist.name + ': ' : '') + kinds.slice(0, 3).map((k) => `${k.name} x${k.count}`).join(', '),
-    tip: `Use ${tower}s (${why}).` + (el ? ` ${EL_NAME[el]} towers hit ${EL_NAME[info.armor]} armour double.` : ''),
+    tip: `Use ${tower}s (${why}).` + (el ? ` Right element: ${EL_NAME[el]} towers do triple damage to ${EL_NAME[info.armor]} armour. Wrong one: half.` : '') + (tower === 'Drum Cannon' ? " Drum Cannons are great against swarms and brutes. They can't hit flyers." : ''),
   };
 }
