@@ -20,7 +20,7 @@ const pageErrors = [];
 const FORMATS = [["landscape 844x390", { width: 844, height: 390 }], ["portrait 390x844", { width: 390, height: 844 }]];
 const openPage = async (viewport, mic) => {
   const ctx = await browser.newContext({ viewport });
-  await ctx.route(LIVE + "**", async (route) => {
+  if (process.env.REAL !== "1") await ctx.route(LIVE + "**", async (route) => {   // REAL=1: the live site as it is served
     let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length)); if (!rel || rel.endsWith("/")) rel += "index.html";
     try { await route.fulfill({ status: 200, body: await readFile(join(ROOT, rel)), contentType: TYPES[extname(rel)] || "application/octet-stream" }); } catch { await route.fulfill({ status: 404, body: "not found" }); }
   });
