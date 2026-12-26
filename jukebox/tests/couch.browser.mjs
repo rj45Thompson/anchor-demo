@@ -339,13 +339,14 @@ try {
   await phones[1].touchscreen.tap(...startKey);
   await game.waitForFunction(() => window.jukebox.paused === true, null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("a phone's Start pauses the song", await game.evaluate(() => window.jukebox.paused === true));
-  await wait(250);
+  // the bar is put away by the game's guard (a style rule in the arcade page): wait on that state, up to 1.5 s, not on a fixed time
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden", null, { timeout: 1500, polling: 25 }).catch(() => {});
   check("paused: the arcade's Close stays away, so one tap cannot throw the song away", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden"));
   const bKey = await keyAt(phones[1], "B");
   await phones[1].touchscreen.tap(...bKey);
   await game.waitForFunction(() => window.jukebox.paused === false, null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("its B resumes", await game.evaluate(() => window.jukebox.paused === false));
-  await wait(250);
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden", null, { timeout: 1500, polling: 25 }).catch(() => {});
   check("while the song plays there is no Close to hit by accident", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden"));
 
   // ------------------------------------------------------------ the end
