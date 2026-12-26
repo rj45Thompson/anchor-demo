@@ -22,7 +22,7 @@ let bad = 0; const check = (ok, text) => { console.log(ok ? 'ok  ' : 'FAIL', tex
   check(should > 20 && made.length === 3 && made.every((m) => m.drawn() === should), `a second of our fire: ${should} tracers burning, drawn ${made.map((m) => m.drawn()).join(', ')}`);
   check(made.every((m) => m.tail > 5), `no streak reaches back to the gunner: the nearest ends ${made[0].tail.toFixed(0)} m in front of the gun`);
   r.live.length = 0; r.view = {eye: {x: 0, y: 0, z: 0}, look: {x: 0, y: 0, z: -1}, f: 338}; for (const x of [-.335, .335]) r.spawn(new Vec(x, -.235, -1.8), new Vec(0, 0, -1), true); for (const l of made) l.tail = 1e9;
-  r.update(.034); check(made[0].tail < 2.6 && made[0].tail > 1.8, `a fresh streak starts at the gun: ${made[0].tail.toFixed(1)} m from the eye, the barrel ends at 1.8`); r.view = null;
+  r.update(.034); check(made[0].tail < 1.6 && made[0].tail > 1, `a fresh streak starts at the gun: ${made[0].tail.toFixed(1)} m from the eye, the barrel is seen to end at 1.3`); r.view = null;
   for (let i = 0; i < 120; i++) r.update(1 / 60, null);
   check(made.every((m) => m.drawn() === 0), 'and none once they have burned out');
 }

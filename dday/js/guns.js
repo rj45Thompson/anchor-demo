@@ -245,11 +245,11 @@ export function makeRounds(scene, max = 1024) {
         m.compose(tail.copy(b.p), q, s);
         for (const l of layers) l.setMatrixAt(n, m);
         n++;
-        // a fresh one still reaches back to the barrel it came from: a second piece over the last twelve metres, tapered the way the eye sees it, so it is a line of the same few pixels there and never a wedge
+        // a fresh one still reaches back to the barrel it came from: a second piece over the last twelve metres (from half a metre behind the point it left: that is where the barrel is seen to end), tapered the way the eye sees it, so it is a line of the same few pixels there and never a wedge
         if (this.view?.look && !b.owner && flown < 12 + LONG && n < max) {
-          const {eye, f} = this.view, real = flown * 0.985, end = tail.copy(b.p).addScaledVector(b.d, 0.2 - real).distanceTo(eye), far = tail.addScaledVector(b.d, 11.8).distanceTo(eye);
+          const {eye, f} = this.view, real = flown * 0.985, end = tail.copy(b.p).addScaledVector(b.d, -0.5 - real).distanceTo(eye), far = tail.addScaledVector(b.d, 12.5).distanceTo(eye);
           const w = Math.min(STREAK.ours * far, STREAK.px * end / 0.15) / f / 0.4;
-          m.compose(tail, q, s.set(w, w, 11.8 / LONG)); for (const l of layers) l.setMatrixAt(n, m); n++;
+          m.compose(tail, q, s.set(w, w, 12.5 / LONG)); for (const l of layers) l.setMatrixAt(n, m); n++;
         }
       }
       for (const l of layers) {
