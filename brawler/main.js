@@ -63,6 +63,7 @@ const CHORD = {jab: ['front', 'grab'], front: ['jab', 'grab'], upper: ['heavykic
 const STRIKE_KEYS = ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front'];
 const ACTS = ['punch', 'kick', 'block', 'jump', 'grab', 'special'];
 
+let shopGoal = null, shopWas = false, shopOn = false;
 function readPlayer(i) {
   if (i === 1 && net?.role === 'host') {
     if (performance.now() - remoteAt > 1500) return {};
@@ -102,6 +103,14 @@ function readPlayer(i) {
       else { const m = e.lp ? 'jab' : e.mp ? 'hook' : e.hp ? 'upper' : e.lk ? 'front' : e.mk ? 'kick' : e.hk ? 'heavykick' : null; if (m) inp.move = m; }
       inp.jump ||= b(4); inp.block ||= b(6);
     } else { inp.punch ||= b(2); inp.kick ||= b(1); inp.jump ||= b(0); inp.grab ||= b(3); inp.block ||= b(5) || b(7); inp.special ||= b(4) || b(6); }
+  }
+  if (shopOn && i === 0) {   // inside the shop: half walking speed, the hero stops by himself at the nearest item when the stick is let go, and a tap on an item walks him there
+    const p = g.players[0], goods = C.AREAS.oddshop.goods, pull = Math.hypot(inp.x, inp.z) > 0.2;
+    if (pull) { inp.x *= 0.5; inp.z *= 0.5; shopGoal = null; shopWas = true; }
+    else {
+      if (shopWas) { shopWas = false; let best = null; for (const [, x] of goods) if (best === null || Math.abs(x - 0.8 - p.x) < Math.abs(best - 0.8 - p.x)) best = x; shopGoal = best - 0.8; }
+      if (shopGoal !== null) { const dx = shopGoal - p.x; if (Math.abs(dx) < 0.08) shopGoal = null; else { inp.x = Math.sign(dx) * 0.5; inp.z = 0; } }
+    }
   }
   return inp;
 }
@@ -952,7 +961,7 @@ function hud(dt) {
     });
   }
   { const bm = $('#behindMark'); if (behind && performance.now() < behind.until) { const q = g.players.find((x) => x.id === behind.id); if (q) { const sp = view.screen(q.x + behind.side * 1.0, 0.1, q.z); bm.style.left = (sp.x - 22) + 'px'; bm.style.top = (sp.y - 22) + 'px'; } } else if (bm.classList.contains('on')) { bm.classList.remove('on'); behind = null; } }   // the arrow sits at the hero's ring on the side of the threat
-  const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop);
+  const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop); shopOn = inShop; if (!inShop) { shopGoal = null; shopWas = false; }
   place = null;
   if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
   const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
@@ -1115,3 +1124,11 @@ window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() 
   get demoLog() { return demoLog; }, superFoe, get superBusy() { return superBusy; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
   start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
 { const q = new URLSearchParams(location.search), a = q.get('autostart') || (q.get('demo') ? 'story' : null); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }
+
+// in the shop a tap on an item or its price plate chooses it and walks the hero to stand half a step left of it (taps on buttons and pads are left alone)
+addEventListener('pointerdown', (e) => {
+  if (!shopOn || mode !== 'play' || e.target.closest?.('button, .pad, #pads, #strikes, #shopUI, #pause, #closeBtn')) return;
+  let best = null, bd = 1e9;
+  for (const [, x] of C.AREAS.oddshop.goods) { const a = view.screen(x, 1.0, 0.2), b = view.screen(x, 1.16, 0.34), d = Math.min(Math.hypot(a.x - e.clientX, (a.y - e.clientY) * 0.6), Math.hypot(b.x - e.clientX, b.y - e.clientY)); if (d < bd) { bd = d; best = x; } }
+  if (best !== null && bd < 80) { shopGoal = best - 0.8; shopWas = false; e.stopPropagation(); e.preventDefault(); }
+}, true);

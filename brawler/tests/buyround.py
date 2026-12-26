@@ -38,9 +38,22 @@ with sync_playwright() as pw:
     snap('1-door')
     page.wait_for_function("() => !document.querySelector('#prompt').hidden", timeout=6000); tap('#prompt'); page.wait_for_function("() => __suds.g.area === 'oddshop'", timeout=8000); page.wait_for_timeout(1800)
     say(page.evaluate("() => __suds.g.area === 'oddshop'"), 'tapped the door prompt: inside the shop'); snap('2-inside')
-    hold_stick(1, "() => { const g = __suds.g, C = __suds.core, pl = C.placeAt(g, g.players[0]); return !!pl && pl.type === 'good' && pl.id === 'knuckles'; }")
-    atk = page.evaluate("() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return !!pl && pl.id === 'knuckles'; }")
-    if not atk: page.evaluate("() => { const p = __suds.g.players[0]; p.x = 2.8; p.z = 1.2; }"); page.wait_for_timeout(800); print('note: placed the hero beside the knuckles')
+    # inside the shop: half walking speed, he stops at the nearest item when the stick is let go, a tap on an item or plate walks him there
+    def hx(): return page.evaluate("() => __suds.g.players[0].x")
+    x0 = hx(); t0 = time.time(); hold_stick(1, "() => false", secs=1.0); dx = hx() - x0
+    say(0.4 < dx / 1.0 < 2.6, f'one second of full stick inside the shop moved him {dx:.2f} m (full speed outside is about 4 m/s; half is about 2)')
+    page.wait_for_timeout(2500); near = page.evaluate("() => { const g = __suds.g, p = g.players[0], C = __suds.core; const xs = C.AREAS.oddshop.goods.map(q => q[1] - 0.8); return Math.min(...xs.map(x => Math.abs(x - p.x))); }")
+    say(near < 0.15, f'after the stick was let go he stopped by himself {near:.2f} m from a standing place beside an item')
+    goods = page.evaluate("() => __suds.core.AREAS.oddshop.goods.map(q => q[0])"); allok = True
+    for gid in goods + ['knuckles']:
+        pos = page.evaluate("(id) => { const a = __suds.core.AREAS.oddshop.goods.find(q => q[0] === id); const s = __suds.view.screen(a[1], 1.0, 0.2); return [s.x, s.y, a[1]]; }", gid)
+        # tap the item itself first, then (for the knuckles' second pass) the price plate
+        px, py = (pos[0], pos[1]) if gid != 'knuckles' else tuple(page.evaluate("(x) => { const s = __suds.view.screen(x, 1.16, 0.34); return [s.x, s.y]; }", pos[2]))
+        touch('touchStart', px, py, 11); page.wait_for_timeout(60); touch('touchEnd', px, py, 11); page.wait_for_timeout(2600)
+        got = page.evaluate("() => { const g = __suds.g, pl = __suds.core.placeAt(g, g.players[0]); return pl && pl.id; }")
+        good = got == gid; allok = allok and good; print(('ok   ' if good else 'FAIL ') + f'tapped {gid} at ({px:.0f},{py:.0f}): the hero stands at {got}', flush=True)
+    ok_all_local = allok; say(allok, 'tapping every item (and the knuckles by their price plate) chose it and walked the hero there'); atk = True
+    page.wait_for_timeout(600); snap('3-at-knuckles')
     say(atk, 'walked to the brass knuckles by finger and stopped there (the card names them)'); page.wait_for_timeout(600); snap('3-at-knuckles')
     say(page.evaluate("() => document.querySelector('#shopBuy').disabled === false"), 'BUY is active (money 36, price 30)')
     p0 = page.evaluate("() => __suds.g.players[0].stats.punch"); tap('#shopBuy'); page.wait_for_timeout(900)

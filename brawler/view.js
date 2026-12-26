@@ -558,7 +558,7 @@ function shopUpdate(group, g, dt, time) {
   for (const it of st.goods) {
     const owned = it.gear && g.players.some((p) => (p.gear || []).includes(it.gear)); it.m.visible = it.t.visible = it.glow.visible = !owned; if (owned) continue;
     const near = g.players.some((p) => Math.abs(p.x + 0.8 - it.x) < 0.7), ok = poor >= it.price;
-    it.k += ((near ? 1.45 : 1) - it.k) * Math.min(1, dt * 9); it.m.scale.setScalar(it.k); it.m.position.y = 1.03 + (it.k - 1) * 0.45;
+    const big = it.id === 'jacket'; it.k += ((near ? (big ? 1.2 : 1.45) : 1) - it.k) * Math.min(1, dt * 9); it.m.scale.setScalar(it.k); it.m.position.y = 1.03 + (it.k - 1) * (big ? 0.1 : 0.45);   // the big jacket is lifted less so its collar stays under the name card
     if (it.id === 'jacket') it.m.rotation.y = (near ? Math.sin(time * 1.5) * 0.26 : -0.2) ;   /* the jacket stays front to the camera, a gentle 15 degree swing */ else if (near) it.m.rotation.y += dt * 2.4; else it.m.rotation.y += (it.m.userData.base - it.m.rotation.y) * Math.min(1, dt * 6);
     it.t.position.y = 1.16; it.glow.material.opacity += ((near ? 0.45 : ok ? 0.12 : 0.03) - it.glow.material.opacity) * Math.min(1, dt * 8);
     if (it.t.userData.ok !== ok) { const t2 = priceTag('$' + it.price, ok), par = it.t.parent; t2.position.copy(it.t.position); par.add(t2); par.remove(it.t); it.t.material.map.dispose(); it.t = t2; }
