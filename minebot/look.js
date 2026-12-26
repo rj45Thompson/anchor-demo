@@ -3,29 +3,41 @@
 import {IMPROVE, SHOP} from './game.js';
 export const LOOK_SECONDS = 1.2;
 const tKey = (t) => (t.lvl || 0) * 2 + (t.up ? 1 : 0);
+const VALUE = {drone: 900, elite: 400, tracks: 160, cargo: 120, drill: 80, up: 70, turret: 60};   // the shop price: the most valuable purchase is shown first
+export const MAX_QUEUE = 3, DUR_ONE = 1.2, DUR_MANY = 0.8, WAIT_EDIT = 5;
 export function createLook() {
-  let prevSig = null, prevW = null, seen = {}, cur = null; const tState = new WeakMap();
+  let prevSig = null, prevW = null, seen = {}, cur = null, queue = [], waited = 0, batch = false; const tState = new WeakMap();
+  const find = (w, p, s) => {   // everything that changed since the last frame, one entry per kind
+    const out = [], changed = w.turrets.filter((t) => tState.has(t) && tState.get(t) !== tKey(t)), fresh = w.turrets.filter((t) => !tState.has(t));
+    for (const t of w.turrets) tState.set(t, tKey(t));
+    if (!p) return out;
+    const el = changed.find((t) => t.lvl > 1), up = changed.find((t) => t.lvl <= 1), fr = fresh[0];
+    if (el) out.push({kind: 'elite', fn: () => el, h: 1.9, wid: 3.4, bias: 0.75, name: 'DOUBLE TURRET', line: 'Hits ' + SHOP.eliteDps + 'x harder, reaches ' + Math.round((SHOP.eliteRange / SHOP.turretRange - 1) * 100) + '% further', mask: 1 | 2 | 4});
+    if (up) out.push({kind: 'up', fn: () => up, h: 1.2, wid: 2.8, bias: 0.5, name: 'UPGRADED TURRET', line: 'Hits ' + SHOP.upDps + 'x harder, and hurts armour', mask: 1 | 2 | 4});
+    if (fr) out.push({kind: 'turret', fn: () => fr, h: 1.2, wid: 2.8, bias: 0.5, name: 'NEW TURRET', line: 'Shoots pirates that come close', mask: 1 | 2 | 4});
+    if (s.d2 && !p.d2) out.push({kind: 'drone', fn: () => w.drone2, h: 3.2, wid: 4.4, name: 'SECOND DRONE', line: IMPROVE.second.line, mask: 1 | 8 | 16, face: 'd2'});
+    for (const k of ['drill', 'cargo', 'tracks']) if (s[k] && !p[k]) out.push({kind: k, fn: () => w.drone, h: 3.2, wid: 4.4, name: IMPROVE[k].name.toUpperCase(), line: IMPROVE[k].line, mask: 2 | 8 | 16, face: null});
+    return out;
+  };
   return {
     get current() { return cur; },
+    get queued() { return queue.length; },
     holding() { return !!cur; },
     end() { cur = null; },
-    tick(dt) { if (cur) { cur.t += dt; if (cur.t >= LOOK_SECONDS) cur = null; } return cur; },
-    // call once per frame after the sim steps; returns a new look descriptor or null
+    tick(dt) { if (cur) { cur.t += dt; if (cur.t >= cur.dur) cur = null; } return cur; },
+    // call once per frame after the sim steps: what was bought since the last frame joins the queue (most valuable first, at most three, once per wave and kind)
     check(w, running = true) {
-      if (cur || w.over || !running) { prevSig = null; return null; }
-      if (prevW !== w) { prevW = w; prevSig = null; seen = {}; }
+      if (cur || w.over || !running) { prevSig = null; return; }
+      if (prevW !== w) { prevW = w; prevSig = null; seen = {}; queue = []; }
       const s = {d2: !!w.drone2, drill: !!w.bot.drill, cargo: !!w.bot.cargo, tracks: !!w.bot.tracks}, p = prevSig; prevSig = s;
-      const changed = w.turrets.find((t) => tState.has(t) && tState.get(t) !== tKey(t)), fresh = w.turrets.find((t) => !tState.has(t));
-      for (const t of w.turrets) tState.set(t, tKey(t));
-      if (!p) return null;
-      let d = null;
-      if (changed && changed.lvl > 1) d = {kind: 'elite', fn: () => changed, h: 1.9, wid: 3.4, bias: 0.75, name: 'DOUBLE TURRET', line: 'Hits ' + SHOP.eliteDps + 'x harder, reaches ' + Math.round((SHOP.eliteRange / SHOP.turretRange - 1) * 100) + '% further', mask: 1 | 2 | 4};
-      else if (changed) d = {kind: 'up', fn: () => changed, h: 1.2, wid: 2.8, bias: 0.5, name: 'UPGRADED TURRET', line: 'Hits ' + SHOP.upDps + 'x harder, and hurts armour', mask: 1 | 2 | 4};
-      else if (fresh) d = {kind: 'turret', fn: () => fresh, h: 1.2, wid: 2.8, bias: 0.5, name: 'NEW TURRET', line: 'Shoots pirates that come close', mask: 1 | 2 | 4};
-      else if (s.d2 && !p.d2) d = {kind: 'drone', fn: () => w.drone2, h: 3.2, wid: 4.4, name: 'SECOND DRONE', line: IMPROVE.second.line, mask: 1 | 8 | 16, face: 'd2'};
-      else for (const k of ['drill', 'cargo', 'tracks']) if (s[k] && !p[k]) { d = {kind: k, fn: () => w.drone, h: 3.2, wid: 4.4, name: IMPROVE[k].name.toUpperCase(), line: IMPROVE[k].line, mask: 2 | 8 | 16, face: null}; break; }
-      if (!d || seen[d.kind] === w.wave) return null;
-      seen[d.kind] = w.wave; d.t = 0; cur = d; return d;
+      const found = find(w, p, s).filter((d) => seen[d.kind] !== w.wave).sort((a, b) => VALUE[b.kind] - VALUE[a.kind]).slice(0, Math.max(0, MAX_QUEUE - queue.length));
+      for (const d of found) { seen[d.kind] = w.wave; queue.push(d); }
+    },
+    // the next look, if one may start now: not while the player is editing a rule (it waits, at most WAIT_EDIT seconds, then is dropped)
+    take(editing, dt) {
+      if (cur || !queue.length) { if (!queue.length) waited = 0; return null; }
+      if (editing) { waited += dt; if (waited > WAIT_EDIT) { queue.length = 0; waited = 0; } return null; }
+      waited = 0; const d = queue.shift(); d.t = 0; d.dur = (queue.length || batch) ? DUR_MANY : DUR_ONE; batch = queue.length > 0; cur = d; return d;
     },
   };
 }
