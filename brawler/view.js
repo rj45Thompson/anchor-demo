@@ -178,6 +178,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // What each state and each move of the rules looks like: a motion-capture clip from anim/.
 const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', heavykick: 'kick_head', burst: 'hook_right', breaker: 'uppercut_left', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
+// seconds each strike capture stands still before the body moves (cliplead.py)
+const LEAD = {jab: 0.2, cross: 0.067, hook_left: 0.15, hook_right: 0.067, uppercut_right: 0.067, uppercut_left: 0.117, body_cross: 0.133, kick_front: 0.083, kick_roundhouse: 0.067, kick_left: 0.083, kick_head: 0.033, kick_push: 0.033, overhand: 0.067};
 const LAYERED = ['jab', 'cross', 'hook', 'upper', 'body'];   // hand blows ride on the arms while the legs keep walking
 // how far (metres) the body drives into each strike, out and back again around the moment it lands
 const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, heavykick: 0.24, front: 0.2, headbutt: 0.3, swing: 0.26};
@@ -252,14 +254,14 @@ function animate(p, f, dt) {
     if (fresh || p.was !== 'attack') {
       const m = moveFor(f);
       p.kickN = (p.kickN || 0) + (f.move === 'kick' ? 1 : 0);   // the roundhouse and the left-leg kick take turns, so a run of kicks is not one pose
-      a.play(f.move === 'kick' && p.kickN % 2 ? 'kick_left' : STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
+      { const cn = f.move === 'kick' && p.kickN % 2 ? 'kick_left' : STRIKES[f.move]; a.play(cn, {from: (LEAD[cn] || 0) * 0.85, hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.05}); }   // the capture stands still for a moment before the body moves: start after it, and blend in quickly: the blow shows within 50 ms of the press
       p.clip = null; if (p.sm) p.sm.state = null;
     }
   } else if (a.state !== 'ragdoll') {
     // the state machine (anim/state.js, graph in anim/graphs/fighter.json) owns the legs; arms ride on top as a layer (walk while punching, block while moving)
     const sp = Math.hypot(f.vx, f.vz), moving = sp > 0.4;
     const mode = (s === 'walk' || (moving && (s === 'block' || s === 'attack'))) ? 'walk' : s === 'block' ? 'block' : s === 'jump' ? 'jump' : s === 'hurt' ? 'hurt' : 'idle';
-    if (s === 'attack' && (fresh || !p.layer)) { const m = moveFor(f); p.layer = a.playLayer(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); }
+    if (s === 'attack' && (fresh || !p.layer)) { const m = moveFor(f); p.layer = a.playLayer(STRIKES[f.move], {from: (LEAD[STRIKES[f.move]] || 0) * 0.85, hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); }
     else if (s === 'block' && moving && !p.guard) p.guard = a.playLayer('block_high', {hold: true, fade: 0.1});
     if (s !== 'attack' && p.layer) { p.layer = null; }
     if (!(s === 'block' && moving) && p.guard) { a.stopLayer('block_high'); p.guard = null; }
