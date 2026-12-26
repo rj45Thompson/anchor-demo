@@ -142,6 +142,10 @@ export function createLearn({app, slots, view, $, coarse}) {
   const tutor = mk('div', 'tutor', '<small id="tuN"></small><b id="tuH"></b><span id="tuS"></span><button id="tuSkip" type="button">SKIP</button>');
   const mobEl = mk('div', 'mobhint', MOB_HINT), markEl = mk('div', 'mobmark', '');
   const trainEl = mk('div', 'train', '');
+  // RJ 12-26: the frame-data table lay over the hero. On a touch screen it starts closed: one small line (LAST HIT, COMBO) top middle and a DATA button; opened it stands on the side away from the hero. On a desk screen it stays open, also on the far side.
+  const trBtn = mk('button', 'trainBtn', 'DATA'); trBtn.type = 'button'; trBtn.hidden = true;
+  let trOpen = null, side = 0;
+  trBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); trOpen = !(trOpen ?? document.body.classList.contains('desk')); });
   const label = (slot) => (k) => {
     const L = LABELS[slot];
     if (coarse) return k.startsWith('s') ? (ROSTER[app.local[slot] ? app.local[slot].ch : 0].ab[+k[1]].n) : TOUCH[k];
@@ -235,6 +239,10 @@ export function createLearn({app, slots, view, $, coarse}) {
     }).join('');
     const hist = tr.log.slice(-9).reverse().map((e) => `<li class="${tr.open[e.k] === e ? 'on' : ''}"><b>${ICON[e.k]}</b><i>f${e.f}</i><span>${e.len}f</span></li>`).join('');
     trainEl.hidden = false;
+    const desk = document.body.classList.contains('desk'), open = trOpen ?? desk;
+    trainEl.classList.toggle('compact', !open); trBtn.textContent = open ? 'HIDE' : 'DATA'; trBtn.hidden = false;
+    if (side === 0 || Math.abs(h.x) > 1.2) side = h.x >= 0 ? -1 : 1;   // the table stands away from the hero (a little hysteresis: no flipping while he walks past the middle)
+    trainEl.dataset.side = side < 0 ? 'L' : 'R';
     trainEl.innerHTML = `<div class="trh">TRAINING ROOM <small>the dummy never attacks; specials are always ready; timings in frames</small></div>`
       + `<table><thead><tr><th>${esc(r.n)}</th><th>startup</th><th>active</th><th>recover</th><th>dmg</th><th></th></tr></thead><tbody>${fd}</tbody></table>`
       + `<div class="trs"><span>LAST HIT <b>${Math.round(tr.last)}</b></span><span>COMBO <b>${tr.f - tr.lastF <= 54 ? tr.combo : 0}</b> hits <b>${tr.f - tr.lastF <= 54 ? Math.round(tr.comboDmg) : 0}</b></span><span>DPS 5 s <b>${Math.round(sec())}</b></span></div>`
@@ -242,8 +250,8 @@ export function createLearn({app, slots, view, $, coarse}) {
   }
   let trT = 0;
   function tick(dt, snap) {
-    if (app.training) { trT -= dt; if (trT <= 0) { trT = .1; trainDraw(); } trainEl.hidden = !!app.menuOpen || !tr; tutor.hidden = true; mobEl.hidden = true; return; }
-    trainEl.hidden = true; tr = null;
+    if (app.training) { trT -= dt; if (trT <= 0) { trT = .1; trainDraw(); } trainEl.hidden = !!app.menuOpen || !tr; trBtn.hidden = trainEl.hidden; tutor.hidden = true; mobEl.hidden = true; return; }
+    trainEl.hidden = true; trBtn.hidden = true; tr = null; side = 0;
     teach(dt, snap);
   }
   return {tick, trainStart, trainStep, get train() { return tr; }, store};

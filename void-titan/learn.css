@@ -28,3 +28,12 @@ body.incard #tutor,body.incard #mobhint,body.incard #mobmark,body.incard #train{
 #mlBody table.ml th,#mlBody table.ml td{padding:2px 6px;text-align:left;vertical-align:top;border-top:1px solid #ffffff14}#mlBody table.ml thead th{color:#b8b0ca;font-size:9px;letter-spacing:.08em;border-top:0}#mlBody table.ml tbody th{white-space:nowrap;color:#fff}
 #mlBody .mlh~.mlh{margin-top:12px;border-top:2px solid #ffffff22;padding-top:8px}
 #movelist .mlist{position:sticky;bottom:0;background:#0b0718;padding:6px 0 12px;margin-bottom:-12px}
+
+/* training room panel (RJ 12-26): away from the hero; on touch: a small line top middle and a DATA button that opens the table */
+#train[data-side=L]{left:8px;right:auto}#train[data-side=R]{left:auto;right:8px}
+#train.compact{left:50%!important;right:auto!important;transform:translateX(-50%);top:46px;width:auto;max-width:min(70vw,420px);padding:3px 10px;border-radius:14px;background:#0a0618b8}
+#train.compact .trh,#train.compact table,#train.compact .trl,#train.compact ul{display:none}
+#train.compact .trs{margin:0;gap:12px;justify-content:center;font-size:11px}
+#trainBtn{position:fixed;z-index:5;top:46px;left:calc(50% + min(35vw,210px) + 6px);min-width:56px;min-height:30px;padding:3px 12px;border:1px solid #59e6ff;border-radius:14px;background:#0a0618e6;color:#59e6ff;font:800 11px var(--disp,sans-serif);letter-spacing:.12em;pointer-events:auto}
+#trainBtn[hidden]{display:none}
+#train:not(.compact)~#trainBtn{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 4px);left:50%;transform:translateX(-50%)}
