@@ -9,7 +9,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, dir
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
     c = b.new_context(viewport={'width': 915, 'height': 412}); c.add_init_script("localStorage['dday-18']='1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
-    g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); bad = 0
+    g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); bad = 0
     for gun, lo, hi in (('ball', -90, 4), ('top', -3, 85), ('tail', -32, 42)):
         r = g.evaluate("""([gun, lo, hi]) => { let n = 0, hit = 0, diff = [], a = 0, b = 0, worst = 0; const R = Math.PI / 180;
           for (let i = 0; i < 4500; i++) { const tail = i >= 2500, q = {az: (tail ? 168 + (i * 137.508 % 24) : i * 137.508 % 360) * R, el: (lo + (tail ? Math.min(25, hi - lo) : hi - lo) * ((i * .754877) % 1)) * R};   // the last 2000 close round the tail: from the top turret only the fin is in the way

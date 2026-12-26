@@ -421,7 +421,7 @@ export function makeCine(o) {
   function watch() {
     const b = o.battle();
     if (b !== battle) { battle = b; seen = new Set(); killAt = -1; }
-    if (S.mode !== 'play' || coop.on || b.phase !== 'run' || S.moving > 0) return false;
+    if (S.mode !== 'play' || coop.on || b.phase !== 'run' || S.moving > 0 || b.guard) return false;   // the guard ship's story never leaves the turret
     if (b.kills > 0 && !seen.has('kill')) {
       if (killAt < 0) killAt = S.t + 0.3;
       else if (S.t >= killAt) {

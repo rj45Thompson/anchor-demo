@@ -7,7 +7,7 @@ import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {makeCutout, triangles} from './cutout.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, saveRaid, takeUp, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, saveRaid, takeUp, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, NEAR, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -18,6 +18,8 @@ import {makeJam} from './jam.js';
 import {makeNewsreel} from './newsreel.js';
 import {makeMission} from './mission.js';
 import {makePanic} from './panic.js';
+import {newGuard, stepGuard, eta, beside, white, lookAt, guardSky} from './guard.js';
+import {makeGuardHud, endScreen} from './guardhud.js';
 import {makeTraitor} from './traitor.js';
 import {makeChatter} from './chatter.js';
 import {makeKillcam} from './killcam.js';
@@ -61,7 +63,11 @@ const skin = skinMaterial();
 const own = makeOwnShip(skin);
 scene.add(own);
 
-const friends = formation().map((f, i) => {
+// the raid is the guard ship's (js/guard.js). The real mission, and ?waves (most of the tests), fly the older one in the middle of the box: seven attacks on ourselves.
+const GUARD = !new URLSearchParams(location.search).has('waves');
+let real = () => false;
+const newRun = () => { NEAR.k = 1; return GUARD && !real() ? newGuard() : newBattle(); }, guardHud = GUARD ? makeGuardHud(camera) : null;
+const friends = formation().map((f, i) => {   // the guard ship looks after the first eight of them
   const g = makePlane(f.kind, skin, 'ship');
   g.position.set(f.x, f.y, f.z);
   scene.add(g);
@@ -85,15 +91,15 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { turnL
 lampSay();
 const combat = makeCombat(scene, camera, skin, $('#arrow'), fx);
 const hits = makeHits(camera, fx);
-let battle = newBattle();
+let battle = newRun();
 const SPAN = {b17: 31.6, b24: 33.5, p47: 12.4, spitfire: 11.2};
 // our squadmates, drawn where the rules say they are: burning, falling, gone
 function drawSquad(dt) {
   const ships = battle.squad.ships, t = battle.squad.clock;
   friends.concat(fighters).forEach((f, i) => {
-    const s = ships[i];
+    const s = ships[i]; if (!s) { f.g.visible = false; return; }
     f.g.position.fromArray(s.pos);
-    f.g.visible = s.state !== 'gone';
+    f.g.visible = s.state !== 'gone' && (!battle.guard || S.mode === 'title' || beside(battle));
     if (f.g.visible) { const d = Math.hypot(s.pos[0], s.pos[1], s.pos[2]) || 1; pickLevel(f.g, ((SPAN[f.kind] || 31.6) / d) / (2 * Math.tan(camera.fov * Math.PI / 360)) * innerHeight); }   // the nearest ships keep 12k triangles, the rest 3k
     const bank = f.ph === undefined ? -Math.cos(t * s.w + s.p) * 0.38 : Math.sin(t * 0.4 + f.ph) * 0.025;
     f.g.rotation.set(s.state === 'falling' ? -Math.min(0.75, s.t * 0.09) : 0, 0, bank - s.roll);
@@ -129,7 +135,7 @@ function call(who, text) {
   while (said.length > 3) said.shift().p.remove();
 }
 function reset() {
-  battle = newBattle(); crew = newCrew(); saved = null;
+  battle = newRun(); crew = newCrew(); if (battle.guard) crew.at = 99; guardHud?.show(!!battle.guard); saved = null;
   while (said.length) said.shift().p.remove();
   for (const id of ORDER) {
     const [az, el] = STATIONS[id].home;
@@ -224,6 +230,7 @@ const chatter = makeChatter(sound, TARGET_AT, voice);
 const killcam = makeKillcam(scene, camera, () => coop.on || !!document.querySelector('#cut.on'));
 const reel = makeNewsreel({S, sound, lock, start, pause});
 const mission = makeMission({S, start, sound, battle: () => battle, leave: () => { reset(); toTitle(); }});
+real = () => mission.on;
 const traitor = makeTraitor({S, sound, retry: () => { if (mission.on) { S.mode = 'results'; mission.again(); } else { S.mode = 'results'; start(); } }});
 const manTheGuns = () => { if (S.mode === 'brief' || S.mode === 'traitor' || (S.mode === 'results' && mission.on)) return; if (S.mode === 'title') reel.play(); else again(); };
 // whatever is held is let go: a touch or a key that ends while we are not looking never sends its release, and a lost aiming finger kept every new one from aiming
@@ -264,6 +271,11 @@ function results() {
   if (coop.on) rows.splice(1, 0, ...coop.gunners.map((g) => [{top: 'Top gunner', tail: 'Tail gunner'}[g.id], g.kills]));
   if (coop.on) rows.find((r) => r[0] === 'Rounds fired')[1] = coop.shots();
   if (coop.on) rows.find((r) => r[0] === 'Accuracy')[1] = ((n) => (n ? (battle.hits / n * 100).toFixed(1) + '%' : 'no rounds fired'))(rows.find((r) => r[0] === 'Rounds fired')[1]);
+  if (battle.guard && !sh) {   // the guard ship's raid is counted in ships that came home
+    const end = endScreen(battle);
+    $('#resTitle').textContent = end.title; $('#resLine').textContent = end.line;
+    rows.splice(0, rows.length, ...rows.filter((r) => ['Fighters shot down', 'Accuracy'].includes(r[0]))); if (coop.on) rows.splice(1, 0, ...coop.gunners.map((q, i) => [['First gunner', 'Second gunner'][i], q.kills])); rows.unshift(['Times you saved a ship', end.saves]);
+  }
   $('#resRows').replaceChildren(...rows.flatMap(([k, x]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = x; return [a, b]; }));
 }
 const muteLabel = () => { for (const b of document.querySelectorAll('#mute, #mutePause, #muteRes')) b.textContent = sound.muted ? 'Sound off' : 'Sound on'; };
@@ -432,7 +444,7 @@ const flying = () => S.mode === 'play' && battle.phase === 'run';
 const sightLine = new THREE.Raycaster();
 sightLine.near = 1.6; sightLine.far = 45;
 const cutouts = {}; let ownTris = null;   // written down at the warm-up, while she stands at the origin
-const coop = makeCoop(renderer, scene, masked, sound);
+const coop = makeCoop(renderer, scene, masked, sound, () => !!battle.guard);
 // the crew teach the clutch, and give hell to a gunner who grinds the gears: worse each time, none twice in a row
 const GRIND_HELL = ["Clutch! You need the clutch!", "You're stripping the gears! Clutch in first!", "Jesus Christ, use the clutch, you idiot!", "You're grinding it to scrap, you useless son of a bitch!", "Clutch! CLUTCH! Are you fucking deaf?", "Fuck's sake, hold the clutch down before you touch the lever, you dumb bastard!", "Wreck it then, you goddamn moron, see if I care!"];
 let grinds = 0, taught = 0, lastHell = -1;
@@ -503,6 +515,29 @@ function aimCamera(t) {
   const hy = h * (0.0036 * Math.sin(t * 1.31 + 2) + 0.0017 * Math.sin(t * 3.3) + jolt * 0.016 * Math.sin(t * 19 + 1));
   const hz = h * (0.0055 * Math.sin(t * 1.07) + recoil * 0.0022 * Math.sin(t * 61) + jolt * 0.034 * Math.sin(t * 31));
   camera.rotation.set(el + sx + jx + hx + kickUp, -az + sy + jy + hy, jr + hz, 'YXZ');
+  if (battle.guard && battle.phase === 'run') { const w = white(battle), k = battle.guard.stage === 'drop' ? 1 : -0.6; camera.rotation.z += k * battle.guard.side * 0.2 * w; camera.rotation.x -= 0.05 * k * w; }   // she leans into the dive
+}
+// the crew call out only who comes for us: the ones round her are what we came for
+let ears = null;
+const MUTE_SQUAD = {ships: []};   // how the ships are doing is told by guard.js itself: the old lines say a ship is lost when she is only hurt
+function heard() { if (!battle.guard) return battle; if (!ears || Object.getPrototypeOf(ears) !== battle) ears = Object.create(battle); ears.enemies = battle.enemies.filter((e) => e.prey === null); ears.squad = MUTE_SQUAD; return ears; }
+// what the guard ship's story does on the screen, the guns and the sound
+function guardEvents(ev) {
+  const g = battle.guard;
+  if (g.stage === 'drop' && g.t > 0.75 && !g.faced) {   // in the white the turret is turned for him to the ship in trouble, on the gun that reaches
+    g.faced = true; const at = lookAt(battle); if (at && coop.on) coop.face(at); if (at && !coop.on) { if (S.station !== at.gun) setStation(at.gun); S.firing = false; const a = clampAim(STATIONS[at.gun], at.az, at.el); S.want[at.gun] = {...a}; S.aim[at.gun] = {...a}; }
+  }
+  if (g.stage === 'end' && g.lookBack && !S.firing) S.want[S.station] = {...g.lookBack};   // she is safe: the turret turns back to her to see her wobble her wings
+  if (g.stage === 'climb') g.lookBack = null;
+  if (g.stage === 'calm') g.faced = g.faced2 = false;
+  for (const e of ev) {
+    if (e.type === 'dive') { shake = Math.max(shake, 5); jolt = Math.max(jolt, 0.5); sound.boom(260); }
+    if (e.type === 'saved' && !coop.on && !g.faced2) { g.faced2 = true; const s = battle.squad.ships[e.id], q = s.pos.map((c, k) => c - STATIONS[S.station].pivot[k]); g.lookBack = clampAim(STATIONS[S.station], Math.atan2(q[0], -q[2]), Math.atan2(q[1], Math.hypot(q[0], q[2])) - 0.2); }
+    if (e.type === 'shiphit') combat.torn(e.p);
+    if (e.type === 'assist') combat.tracer(e.from, e.to);
+    if (e.type === 'shiplost') { combat.boom(e.p, 20); sound.boom(Math.hypot(...e.p)); sound.dying(); }
+    guardHud.event(e, battle);
+  }
 }
 
 const cine = makeCine({S, scene, camera, scenePass, post, world, own, friends, fighters, combat, rounds, sound, fx, guncam, coop, setStation, pause, lock, storm, battle: () => battle});
@@ -510,11 +545,12 @@ function step(dt) {
   if (cine.frame(dt)) return;
   S.t += dt;
   const t = S.t, padFire = gamepad(dt);
+  if (battle.guard) battle.sky = guardSky(battle);
   const night = world.update(t, dt, battle, S.mode, storm.flash);
   storm.update(dt, S, battle, night, sound, combat);
   sound.night(night, S.mode === 'play');
   if (flying()) shake = Math.max(shake, night.buffet * (0.8 + 2.2 * Math.sin(t * 1.7) ** 2));
-  if (S.mode !== 'play') voice.step(battle, dt, S, coop.on, []);
+  if (S.mode !== 'play') voice.step(heard(), dt, S, coop.on, []);
   if (S.mode !== 'pause') poseSquad(battle.squad, dt);
   drawSquad(S.mode === 'play' ? dt : 0);
   for (const f of friends) for (const p of f.g.userData.spin) p.rotation.z = t * 31;
@@ -548,7 +584,7 @@ function step(dt) {
   jam.update(Math.max(dt, S.rawDt || 0), trigger || (!coop.on && S.firing));
   camera.visible = true;
   aimCamera(t);
-  combat.cut = !!killcam.frame(dt, battle, S);
+  combat.cut = !battle.guard && !!killcam.frame(dt, battle, S);
   camera.updateMatrixWorld();
   if (fired) {
     mount.fired(); sound.gun(); shake = 1; recoil = 1;
@@ -571,13 +607,14 @@ function step(dt) {
   if (S.mode === 'play') {
     battle.squad.look = coop.on ? coop.gunners.map((q) => ({o: STATIONS[q.id].pivot, d: dirOf(q.aim.az, q.aim.el)})) : [{o: st.pivot, d: dirOf(S.aim[id].az, S.aim[id].el)}];
     restart.update(dt);
-    const ev = stepBattle(battle, dt);
+    const ev = battle.guard ? stepGuard(battle, dt) : stepBattle(battle, dt);
+    if (battle.guard) guardEvents(ev);
     if (battle.phase === 'run' && ev.some((e) => e.type === 'wave')) saved = saveRaid(battle, crew);
-    stepLull(battle, dt);
-    if (FULL_SKY) stepSky(battle, dt, coop.on ? coop.gunners[S.t % 10 < 5 ? 0 : 1].aim : {...S.aim[id], half: Math.atan(Math.tan(camera.userData.wide * D2R / 2) * camera.aspect)});
-    $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
+    if (!battle.guard) stepLull(battle, dt);
+    if (FULL_SKY && !battle.guard) stepSky(battle, dt, coop.on ? coop.gunners[S.t % 10 < 5 ? 0 : 1].aim : {...S.aim[id], half: Math.atan(Math.tan(camera.userData.wide * D2R / 2) * camera.aspect)});
+    $('#goal').hidden = battle.phase !== 'run' || battle.t > (battle.guard ? 2.4 : 9);
     const crewSaid = stepCrew(crew, battle, ev, coop.on ? coop.gunners.find((q) => q.gun.locked && !q.gun.called)?.gun || {} : g);
-    for (const c of crewSaid.concat(voice.step(battle, dt, S, coop.on, crewSaid.concat(ev.filter((e) => e.type === 'say'))))) call(c.who, c.text);
+    for (const c of crewSaid.concat(voice.step(heard(), dt, S, coop.on, crewSaid.concat(ev.filter((e) => e.type === 'say'))))) call(c.who, c.text);
     for (let i = said.length - 1; i >= 0; i--) {
       said[i].t -= dt;
       said[i].p.classList.toggle('old', said[i].t < 0.5);
@@ -621,7 +658,7 @@ function step(dt) {
       if (Math.random() < dt * 9) combat.boom([own.position.x + (Math.random() - 0.5) * 18, own.position.y, own.position.z + (Math.random() - 0.5) * 12], 5);
     }
     if (battle.phase === 'run' || battle.phase === 'drop') for (const f of engineFires(battle.damage, battle.eng)) combat.trail(f.x, f.fire, dt);
-    $('#skip').hidden = skipTo(battle) === null;
+    $('#skip').hidden = !!battle.guard || skipTo(battle) === null;
     document.body.classList.toggle('cine', battle.phase !== 'run' && !(battle.phase === 'shot' && battle.phaseT < SHOT_CUT));
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
@@ -634,16 +671,18 @@ function step(dt) {
     }
     if (flying() && !coop.on) hits.watch(battle.damage, ev.find((e) => e.type === 'flak' && e.near)?.p || atUs?.p);
     sound.tick(dt, {damage: battle.damage, flak: battle.t >= FLAK.from, running: battle.phase === 'run', pan: atUs ? panOf(atUs.p) : null});
+    if (battle.guard) shooter = atUs;   // red at the edge only when it is us they hit
     if (shooter && hurtT < 0.2) { hurtFrom(shooter.p); if (coop.on) coop.buzz(110); }
     $('#hurt').style.opacity = battle.phase === 'run' ? Math.max(0, hurtT / 0.55).toFixed(2) : 0;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
   if (S.mode !== 'pause') { hits.update(dt); combat.puffs(dt); fx?.update(dt, camera); }
-  combat.point(battle, flying() && S.moving <= 0 && !coop.on);
+  combat.point(battle.guard ? {enemies: battle.enemies.filter((e) => e.prey === null)} : battle, flying() && S.moving <= 0 && !coop.on);
+  if (battle.guard) guardHud.update(battle, flying(), dt, coop.on ? coop.gunners.map((q) => q.camera) : null);
   const pm = performance.now();
   combat.mark(battle, flying() && S.moving <= 0 && !coop.on, storm.range);
   prof.mark += performance.now() - pm;
-  for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
+  for (const seat of [0, 1]) combat.point(battle.guard ? {enemies: battle.enemies.filter((e) => e.prey === null)} : battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on && !S.zoom);
   sight.update(id, battle, S.aim[id], dt, t, storm.range, flying() && S.moving <= 0 && !coop.on);
   const base = fitFov(54, camera.aspect, 44);   // held upright, 54 degrees tall was only 26 across: you could not find a fighter
@@ -657,9 +696,9 @@ function step(dt) {
     camera.updateMatrixWorld(); const put2 = (el, d) => { el.hidden = !d; if (!d) return; v.copy(d).add(camera.position).project(camera); if (v.z > 1) { el.hidden = true; return; } el.style.transform = `translate(${(v.x * innerWidth / 2).toFixed(1)}px, ${(-v.y * innerHeight / 2).toFixed(1)}px)`; };
     put2(scopeRet, dir.set(0, 0, -1).applyEuler(aimE.set(S.aim[id].el, -S.aim[id].az, 0, 'YXZ'))); put2(scopeLead, sight.lead);
   }
-  officer(battle, S.mode, dt);
+  if (!battle.guard) officer(battle, S.mode, dt);
   panic.update(dt, battle, S.mode);
-  chatter.update(dt, battle, S);
+  chatter.update(dt, heard(), S);
   traitor.update(dt, battle, S.mode, S.firing && S.masked);
   mission.update(battle, S.mode, dt);
   hud(g, S.aim[id]);
@@ -674,7 +713,7 @@ function hud(g, a) {
   put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? '' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
 }
 function drawGauges(g, a) {
-  gauges({...instruments(battle.t, battle.damage, battle.eng), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
+  gauges({...instruments(battle.t, battle.damage, battle.eng), ...(battle.guard ? {toTarget: eta(battle)} : {}), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
 }
 
 function resize() {
@@ -744,24 +783,24 @@ renderer.setAnimationLoop((now) => {
 // The slices draw the scene pass itself, off the screen. (Through post.render() the pass draws once per screen frame, and most slices drew nothing: 59 pieces were built while loading and
 // 185 after START, in freezes of 2.4 and 1.7 s.)
 function warmDraw(objs, cam = camera, extra = null) {
-  const part = [], keep = scenePass.camera, t = performance.now();
-  if (extra) scene.add(extra);
+  const part = [], keep = scenePass.camera, t = performance.now(), lost = objs.filter((o) => !o.parent);   // the example fighters: the game takes them out of the scene, there being no such enemy
+  if (extra) scene.add(extra); for (const o of lost) scene.add(o);
   for (const top of objs) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
   try { scenePass.camera = cam; scenePass.updateBefore({renderer}); } catch (e) { console.warn('D-Day: a warm-up slice failed', e); }
   scenePass.camera = keep;
   for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
-  if (extra) scene.remove(extra);
+  if (extra) scene.remove(extra); for (const o of lost) scene.remove(o);
   (window.__warmParts ||= []).push([Math.round(performance.now() - t), (cam === camera ? '' : 'film: ') + objs.map((o) => o.name || o.type).join(' ')]);
 }
 // the same pieces, only their shaders and nothing drawn: the browser builds these side by side on several cores, where a drawing waits for one after the other (7 of the 9 s before START)
 function buildShaders(objs, cam = camera, into = scenePass.renderTarget, alone = false) {
-  const part = [], target = renderer.getRenderTarget(), mrt = renderer.getMRT();
+  const part = [], target = renderer.getRenderTarget(), mrt = renderer.getMRT(), lost = objs.filter((o) => !o.parent); for (const o of lost) scene.add(o);
   if (into === scenePass.renderTarget) { into.samples = renderer.samples; into.texture.type = renderer.getColorBufferType(); }   // the pass sets these at its first drawing, which has not been yet
   for (const top of objs) top.traverse((o) => { part.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
   const away = alone ? scene.children.filter((o) => o.visible && !objs.includes(o) && !o.getObjectByProperty('isLight', true)) : []; for (const o of away) o.visible = false;   // only these pieces, so that a slice stays short
   let done = null;
   try { renderer.setRenderTarget(into); renderer.setMRT(into === scenePass.renderTarget ? scenePass.getMRT() : null); done = renderer.compileAsync(scene, cam); } catch (e) { console.warn('D-Day: shaders could not be built ahead', e); }
-  renderer.setRenderTarget(target); renderer.setMRT(mrt); for (const o of away) o.visible = true;
+  renderer.setRenderTarget(target); renderer.setMRT(mrt); for (const o of away) o.visible = true; for (const o of lost) scene.remove(o);
   for (const [o, v, f] of part) { o.visible = v; o.frustumCulled = f; }
   return Promise.resolve(done).catch((e) => console.warn('D-Day: shaders could not be built ahead', e));
 }
@@ -785,9 +824,13 @@ async function warmUp() {
   const t0 = performance.now(), mk = (id, kind) => ({id, kind, hp: 99, p: [0, 0, -400], v: [0, 0, 0.001], state: 'run', passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: 1});
   const fake = {enemies: [mk(-1, 'bf109'), mk(-2, 'fw190')], squad: battle.squad, phase: 'run', t: 0};
   combat.update(fake, 0);
+  // the enemy fighters, and the fire and smoke of the first hit: nobody meets them for ten seconds, so they are built first thing after START is there. (Among the pieces below they were gone
+  // again before their turn came, and the first fighter to come close froze the picture for a third of a second.)
+  const foes = scene.children.filter((o) => o.userData.tier === 'enemy'); for (const o of foes) scene.remove(o);
+  fx?.warm?.({compile() {}}, scene, camera); const puffs = [...(fx?.batches?.values() || [])].map((b) => b.mesh);
   await cine.ready; performance.mark('dday gunner figure in');
   for (const id of ORDER) { masked(id, {az: 0, el: 0}); await nap(4); }   // the cut-out's lists
-  const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite), glows = tops.filter((o) => o.isSprite);
+  const tops = [...scene.children, ...camera.children].filter((o) => o !== camera), solid = tops.filter((o) => !o.isSprite && !puffs.includes(o)), glows = tops.filter((o) => o.isSprite);
   if (!location.search.includes('oneatatime')) {
     const built = []; for (const part of slices(solid, 12)) { built.push(buildShaders(part)); await nap(4); }
     await Promise.race([Promise.all(built), nap(12000)]); performance.mark('dday shaders built');
@@ -814,13 +857,13 @@ async function warmUp() {
   const flyover = !film ? [] : [[[], glass], ...slices(later, 8).map((l) => [l, null])].map(([l, g]) => () => warmDraw(g ? [g] : l, film, g)), sparks = each.map((l) => () => warmDraw(l)), rest = film ? each.map((l) => () => warmDraw(l, film)) : [];
   const both = (o) => { arrived.push(() => warmDraw([o])); if (film) arrived.push(() => warmDraw([o], film)); };
   fetchLate(both);
-  const jobs = [...(seenFilm('reel') && !seenFilm('intro') ? [...flyover, ...sparks] : [...sparks, ...flyover]), ...rest];
+  const jobs = [...foes.flatMap((o) => [() => buildShaders([o]), () => warmDraw([o])]), ...puffs.map((o) => () => warmDraw([o])), ...(seenFilm('reel') && !seenFilm('intro') ? [...flyover, ...sparks] : [...sparks, ...flyover]), ...rest];
   (async () => {
     while (jobs.length || arrived.length || coming) {
       await nap(S.mode === 'play' ? 500 : S.mode === 'clip' ? 60 : 30);   // in the fight only now and then
       while (document.hidden) await nap(500);
       const job = arrived.shift() || jobs.shift();
-      if (job) { job(); await caughtUp(); }
+      if (job) { await job(); await caughtUp(); }
     }
     window.__warmDone = true; window.__warmAll = Math.round(performance.now() - t0);
   })();

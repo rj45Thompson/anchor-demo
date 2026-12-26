@@ -28,7 +28,7 @@ with sync_playwright() as p:
     for sky in ('moonlit', 'darksky'):
         for tag, W, H in (('side', 915, 412), ('upright', 412, 915)):
             c = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True, reduced_motion='reduce'); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.said = []; g.on('console', lambda m, g=g: g.said.append(m.text[:160]) if m.type in ('error', 'warning') else None); g.on('pageerror', lambda e: (errs.append(str(e)), print('PAGE ERROR', e, flush=True)))
-            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&nosky&noassist&{sky}'); ready(g); g.wait_for_timeout(800)
+            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres&nosky&noassist&{sky}'); ready(g); g.wait_for_timeout(800)
             g.tap('#go'); g.wait_for_function('__dday.S.mode === "play"', timeout=30000)
             hide = g.add_style_tag(content='#hud, #hud *, .bandit, .arrow { visibility: hidden !important; }')
             for part, t in (('open', 30), ('storm', 165), ('city', 262)):

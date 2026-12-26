@@ -15,7 +15,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
     for tag, W, H, touch in (('upright', 390, 844, True), ('side', 844, 390, True), ('pc', 1280, 720, False)):
         c = b.new_context(viewport={'width': W, 'height': H}, has_touch=touch, is_mobile=touch, device_scale_factor=2 if touch else 1); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)[:160])); press = g.tap if touch else g.click
-        g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres', wait_until='commit'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000)
+        g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres', wait_until='commit'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000)
         press('#go'); g.wait_for_function("__dday.S.mode === 'play' && __dday.battle.wave > 0"); g.wait_for_timeout(1500); g.evaluate('__dday.battle.t = 12'); g.evaluate(PIN); g.wait_for_timeout(1200); g.screenshot(path=str(OUT / f'{tag}-1-arrow.png'))
         print(tag, 'arrow:', g.evaluate("(() => { const a = [...document.querySelectorAll('[data-t]')].find(x => !x.hidden); return a ? a.innerText.trim() : 'none'; })()"))
         # shot down: the crew patches up

@@ -10,7 +10,7 @@ def run(p, root):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=root)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
     pg = b.new_page(viewport={'width': 1280, 'height': 720}); pg.add_init_script(LOG)
-    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(800)
+    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(800)
     pg.click('#go'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000); pg.wait_for_timeout(1000)
     pg.evaluate('__gaps.length = 0; __n = 0; __t0 = performance.now()'); worst = 0; late = 0
     for i in range(12):

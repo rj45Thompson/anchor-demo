@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
     ctx = b.new_context(viewport={'width': 1280, 'height': 720}); ctx.add_init_script("localStorage['dday-18']='1'")
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(BASE + '?noclip&nocine&restart'); pg.wait_for_function('window.__dday', timeout=90000); pg.wait_for_timeout(1500)
+    pg.goto(BASE + '?waves&noclip&nocine&restart'); pg.wait_for_function('window.__dday', timeout=90000); pg.wait_for_timeout(1500)
     pg.evaluate('__dday.start()'); pg.wait_for_timeout(500)
     # the first shot: a fighter is in sight a few seconds in, and the guns answer at once
     pg.wait_for_function('__dday.battle.enemies.length > 0', timeout=40000)

@@ -193,6 +193,9 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   const tr = new THREE.InstancedMesh(Object.assign(new THREE.InstancedBufferGeometry().copy(geo), {instanceCount: 1}), new THREE.MeshBasicMaterial({color: new THREE.Color(5, 0.6, 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 1024);
   tr.frustumCulled = false; tr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(tr);
   for (let i = 0; i < 1024; i++) tr.setMatrixAt(i, HIDDEN);
+  // fire between him and a bomber beside us is watched from the side: drawn thick, dense and slow enough to be followed, his red, theirs pale gold. A true round is a hair for a tenth of a second.
+  const FAT = new THREE.Vector3(2.4, 2.4, 1.9), HIS = new THREE.Color(1, 1, 1), THEIRS = new THREE.Color(1, 5, 1.2), SLOW = 230;
+  for (let i = 0; i < 1024; i++) tr.setColorAt(i, HIS);
   let trDrawn = 0;
   const shots = [];
   const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1), thin = new THREE.Vector3();
@@ -294,6 +297,14 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       falling = []; fallT = 0;
       for (const s of ships) for (let i = 0; i < 10 && falling.length < 240; i++) falling.push({x: s[0] + (i % 2 ? 0.7 : -0.7), y: s[1] - 1.2, z: s[2] + 1.5, t0: i * 0.16 + Math.random() * 0.08});
     },
+    // a bomber's own gunners: tracer from her to him
+    tracer(from, to) { for (let i = 0; i < 4 && shots.length < 240; i++) { const a = new THREE.Vector3().fromArray(from), d = new THREE.Vector3().fromArray(to).add(new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14)).sub(a).normalize(); a.addScaledVector(d, i * 30); shots.push({p: a, d, life: 0.6, fat: true, ours: true}); } },
+    // a burst that lands on her: a flash, pieces of skin tumbling back, a puff
+    torn(at) {
+      this.spark(at); p.fromArray(at);
+      for (let i = 0; i < 5; i++) { v.randomDirection().multiplyScalar(16); v.z += 60 + Math.random() * 40; hot.add(p, v, 0.5 + Math.random() * 0.5, 1.5, 0.5, 1); }
+      smoke.add(p, v.set(0, 2, 60), 1.5, 3, 15, 0.7);
+    },
     // oil smoke, and fire if it has caught, streaming back from one of our nacelles
     trail(x, alight, dt) {
       if (Math.random() < dt * 34) {
@@ -331,6 +342,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
     update(b, dt) {
       clock += dt;
       const seen = new Set();
+      const volley = b.guard ? b.enemies.filter((e) => e.firing && e.prey != null).length : 0;   // three at once: each draws fewer, or the red hid her and the box round him
       for (const e of b.enemies) {
         seen.add(e.id);
         let g = planes.get(e.id);
@@ -408,11 +420,12 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           g.userData.cloud = e.state === 'down' ? 0.16 : 0.5 - 0.25 * hurt;
           puff(e.p, e.state === 'down' ? 22 : 10 + 6 * hurt);
         }
-        if (e.firing && dt > 0 && Math.random() < dt * 22 && shots.length < 240) {
+        if (e.firing && dt > 0 && Math.random() < dt * (b.guard && e.prey != null ? 22 / (1 + volley) : 22) && shots.length < 240) {
           const from = g.position.clone(), prey = e.prey != null && b.squad.ships.find((x) => x.id === e.prey);
           const to = v.set((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 90);
           if (prey) { to.multiplyScalar(0.3); to.x += prey.pos[0]; to.y += prey.pos[1]; to.z += prey.pos[2]; }
-          shots.push({p: from, d: to.sub(from).normalize(), life: 1.3});
+          const far = to.sub(from).length(), fat = !!b.guard && !!prey;
+          shots.push({p: from, d: to.clone().normalize(), life: fat ? far / SLOW + Math.random() * 0.2 : 1.3, fat});
           fire.add(from, p.fromArray(e.v), 0.09, 4, 7, 1);
         }
       }
@@ -424,13 +437,13 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       let n = 0; const seen2 = {eye: camP, look: this.two ? null : aimD, f: innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360)};   // two: two gunners, each with a camera of his own
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i];
-        s.p.addScaledVector(s.d, 820 * dt); s.life -= dt;
+        s.p.addScaledVector(s.d, (s.fat ? SLOW : 820) * dt); s.life -= dt;
         if (s.life <= 0) { shots.splice(i, 1); continue; }
-        const big = one, k = streak(s.p, s.d, 3.5 * big.z, 3.5 * big.z, 0.11 * big.x, seen2); if (!k) continue;
-        q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, thin.set(big.x * k, big.y * k, big.z)); tr.setMatrixAt(n++, m);
+        const big = s.fat ? FAT : one, k = streak(s.p, s.d, 3.5 * big.z, 3.5 * big.z, 0.11 * big.x, seen2, s.fat ? 3 : 0); if (!k) continue;   // fat: fired at one of the bombers. Never under 3 pixels: he has to see who is being shot at
+        q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, thin.set(big.x * k, big.y * k, big.z)); tr.setColorAt(n, s.ours ? THEIRS : HIS); tr.setMatrixAt(n++, m);
       }
       for (let i = n; i < trDrawn; i++) tr.setMatrixAt(i, HIDDEN);
-      trDrawn = n; tr.geometry.instanceCount = Math.min(1024, n + 1);   /* not tr.count: see js/guns.js */ tr.instanceMatrix.needsUpdate = true;
+      trDrawn = n; tr.geometry.instanceCount = Math.min(1024, n + 1);   /* not tr.count: see js/guns.js */ tr.instanceMatrix.needsUpdate = true; if (n) tr.instanceColor.needsUpdate = true;
       if (falling.length) stepBombs(dt);
       if (jumpers.length || chutes.visible) stepChutes(dt);
       smoke.update(dt); cloud.update(dt); hot.update(dt); fire.update(dt);
@@ -455,7 +468,10 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         if (el.__sz !== sz) { el.__sz = sz; el.style.width = sz + 'px'; el.style.height = Math.round(sz * 0.7) + 'px'; }
         // a slow pulse far off, quickening as he closes; the far ones are a little fainter, the near ones solid
         if (el.__dur !== dur) { el.__dur = dur; el.style.animationDuration = dur; }
-        const tf = `translate(${Math.round((p.x + 1) / 2 * IW - sz / 2)}px, ${Math.round((1 - p.y) / 2 * IH - sz * 0.35)}px)`;
+        // the guard ship has a row of ships and dials at the top: a box never lies on it, it waits under it and points up
+        const top = b.guard ? (IH > IW ? 100 : 36) : -999, y0 = Math.round((1 - p.y) / 2 * IH - sz * 0.35), y = Math.max(top, y0), high = y0 < top - 12;
+        if (el.__high !== high) { el.__high = high; el.classList.toggle('high', high); }
+        const tf = `translate(${Math.round((p.x + 1) / 2 * IW - sz / 2)}px, ${y}px)`;
         if (el.__tf !== tf) { el.__tf = tf; el.style.transform = tf; }
         const t = Math.round(Math.hypot(...e.p) / 10) * 10 + ' m';
         if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;

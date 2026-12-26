@@ -15,7 +15,7 @@ with sync_playwright() as p:
         for who, root in ROOTS:
             srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=root)); threading.Thread(target=srv.serve_forever, daemon=True).start()
             c = b.new_context(viewport={'width': W, 'height': H}, has_touch=touch, is_mobile=touch, device_scale_factor=2 if touch else 1); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
-            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres', wait_until='commit'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000)
+            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres', wait_until='commit'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000)
             (g.tap if touch else g.click)('#go'); g.wait_for_function("__dday.S.mode === 'play'"); g.wait_for_timeout(1200); g.evaluate("document.querySelector('#stations button[data-st=top]').click()"); g.wait_for_timeout(3000); g.screenshot(path=str(OUT / f'{tag}-{who}-start.png'))
             g.evaluate("__dday.aimAt(.7, .35)"); g.wait_for_timeout(1500); g.evaluate(HOLD); g.wait_for_timeout(1500); g.screenshot(path=str(OUT / f'{tag}-{who}-held.png'))
             g.evaluate("window.__hold = false; document.querySelector('#skip').hidden = false"); g.wait_for_timeout(60); g.screenshot(path=str(OUT / f'{tag}-{who}-skip.png'))

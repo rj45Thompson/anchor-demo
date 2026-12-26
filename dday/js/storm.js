@@ -160,6 +160,7 @@ export function makeStorm(scene, camera) {
     update(dt, S, battle, night, sound, combat) {
       const run = battle && S.mode !== 'title' && S.mode !== 'room';
       const W = run ? weather(night.clock) : {rain: 0, veil: 0, storm: 0};
+      if (run && battle.sky) W.rain = battle.sky.white * 0.8;   // the wet of the cloud tears past while we drop through it
       const step = S.mode === 'pause' ? 0 : dt, playing = S.mode === 'play';
       clock += step;
       const inAir = !(battle && (battle.phase === 'drop' || battle.phase === 'won'));

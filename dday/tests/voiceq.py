@@ -15,7 +15,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
     ctx = b.new_context(viewport={'width': 1280, 'height': 720}); ctx.add_init_script("localStorage['dday-18']='1'")
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(1000)
+    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(1000)
     pg.click('#go'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000)
     pg.wait_for_function('__dday.voice.takes() >= 60', timeout=90000)   # 22 lines in three tempi
     pg.evaluate('__dday.battle.wave = 99; __dday.battle.enemies.length = 0')

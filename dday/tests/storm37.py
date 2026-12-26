@@ -17,7 +17,7 @@ JS = """() => { const d = __dday; let root = d.camera; while (root.parent) root 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
     ctx = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True); ctx.add_init_script("localStorage['dday-18']='1'")
-    pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(1500)
+    pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(1500)
     pg.evaluate('__dday.start()'); pg.wait_for_timeout(2000); pg.evaluate('__dday.battle.wave = 99; __dday.battle.enemies.length = 0')
     for t in (30, 41):
         pg.evaluate(f'__dday.battle.t = {t}'); pg.wait_for_timeout(3500)

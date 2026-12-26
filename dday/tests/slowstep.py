@@ -11,7 +11,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, dir
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
     ctx = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True); ctx.add_init_script("localStorage['dday-18']='1'")
-    g = ctx.new_page(); g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&{FLAGS}'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.wait_for_timeout(800)
+    g = ctx.new_page(); g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres&{FLAGS}'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.wait_for_timeout(800)
     g.click('#go'); g.wait_for_function('__dday.S.mode === "play"', timeout=30000); g.keyboard.press('Digit2'); g.wait_for_timeout(15000)
     c = ctx.new_cdp_session(g); c.send('Profiler.enable'); c.send('Profiler.setSamplingInterval', {'interval': 250}); c.send('Profiler.start')
     print(g.evaluate(PLAYER, SEC), flush=True); prof = c.send('Profiler.stop')['profile']; b.close()

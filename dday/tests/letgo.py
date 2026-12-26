@@ -14,7 +14,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
     c = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True); c.add_init_script("localStorage['dday-18'] = '1'")
     g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e))); cdp = c.new_cdp_session(g)
-    g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&nosky'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000)
+    g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&nosky'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000)
     g.evaluate('__dday.start()'); g.wait_for_function('__dday.S.mode === "play" && __dday.S.moving <= 0', timeout=60000); g.wait_for_timeout(500)
     touch = lambda kind, *pts: (cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]}), g.wait_for_timeout(150))
     mid = lambda s: g.evaluate("(s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }", s)

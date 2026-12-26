@@ -19,7 +19,7 @@ function jamText(m, phone) {
   return `JAMMED · ${phone ? 'stick ' + d : {down: 'S', right: 'D'}[d]}`;
 }
 
-export function makeCoop(renderer, scene, masked, sound) {
+export function makeCoop(renderer, scene, masked, sound, guard = () => false) {
   let phones = null, on = false, gunners = [], post = null, targets = null;
   const dir = new THREE.Vector3(), muzzle = new THREE.Vector3(), v = new THREE.Vector3();
   const hud = document.querySelector('#coopHud');
@@ -79,10 +79,15 @@ export function makeCoop(renderer, scene, masked, sound) {
       const g = api.mouseSeat();
       if (g) Object.assign(g.want, clampAim(STATIONS[g.id], g.want.az + dx, g.want.el - dy));
     },
+    // the guard ship carried a second turret on her back and more guns below: both gunners are put on the ship in trouble, a little apart
+    face(at) {
+      gunners.forEach((g, i) => { g.guns[at.gun] ||= newGun(STATIONS[at.gun].ammo); g.id = at.gun; g.gun = g.guns[at.gun]; g.mount.setStation(at.gun); g.aim = clampAim(STATIONS[at.gun], at.az + (i ? 0.12 : -0.12), at.el); g.want = {...g.aim}; });
+    },
     // down into the ball and back: one gunner at a time may have it
     swap(g) {
-      const next = g.id === 'ball' ? SEATS[g.seat] : gunners.some((o) => o.id === 'ball') ? null : 'ball';
+      const next = guard() ? (g.id === 'ball' ? 'top' : 'ball') : g.id === 'ball' ? SEATS[g.seat] : gunners.some((o) => o.id === 'ball') ? null : 'ball';
       if (!next) return;
+      g.guns[next] ||= newGun(STATIONS[next].ammo);
       g.id = next; g.gun = g.guns[next]; g.mount.setStation(next);
       const [az, el] = STATIONS[next].home;
       g.aim = {az, el}; g.want = {az, el};

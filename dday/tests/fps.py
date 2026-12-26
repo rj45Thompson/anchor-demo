@@ -12,7 +12,7 @@ MEASURE = """async () => { const t0 = performance.now(); let n = 0; await new Pr
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
     ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=DPR, has_touch=W < 1000, is_mobile=W < 1000); ctx.add_init_script("localStorage['dday-18']='1'")
-    pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&perf={PERF}'); pg.wait_for_function('window.__dday', timeout=120000); pg.wait_for_timeout(1500)
+    pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres&perf={PERF}'); pg.wait_for_function('window.__dday', timeout=120000); pg.wait_for_timeout(1500)
     pg.evaluate('__dday.start()'); pg.wait_for_timeout(15000)
     print(W, H, DPR, 'play:', pg.evaluate(MEASURE), 'enemies', pg.evaluate('__dday.battle.enemies.length'), 'drs', pg.evaluate('__dday.renderer.getPixelRatio()'))
     print('  then', pg.evaluate(MEASURE), pg.evaluate('__dday.renderer.getPixelRatio()'))

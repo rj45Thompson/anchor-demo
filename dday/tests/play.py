@@ -18,7 +18,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{server.server_address[1]}/dday/'
-URL = BASE + '?noclip&nocine&nosky'
+URL = BASE + '?waves&noclip&nocine&nosky'
 bad = []
 OURS_SAFE = '__dday.battle.phase === "run" && !__dday.battle.shame && __dday.battle.squad.ships.every(s => s.by !== "you")'
 # keep a mount's sight on one of our own aircraft (window.__on), with cool guns, and pull the trigger while window.__shoot is set
@@ -640,7 +640,7 @@ with sync_playwright() as p:
         sp = b.new_page(viewport={'width': 1280, 'height': 720})
         serr = []
         sp.on('pageerror', lambda e: serr.append(str(e)))
-        sp.goto(BASE + '?noclip&nosky')
+        sp.goto(BASE + '?waves&noclip&nosky')
         sp.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
         sp.wait_for_timeout(2000)
         sp.click('#go')
@@ -697,7 +697,7 @@ with sync_playwright() as p:
         ferr = []
         fp.on('pageerror', lambda e: ferr.append(str(e)))
         fp.on('console', lambda m: ferr.append(m.text) if m.type == 'error' else None)
-        fp.goto(BASE + '?nocine&film')
+        fp.goto(BASE + '?waves&nocine&film')
         seen = fp.wait_for_function('(v => v && v.currentTime > 1.6 && [v.muted, v.loop, v.paused].join())(document.querySelector("#smoke video"))', timeout=120000).json_value()
         fp.screenshot(path=str(OUT / '00-loading-smoke.png'), timeout=120000)
         check(seen == 'true,true,false', 'loading: a muted looping film of an airman smoking plays while the game loads')
@@ -748,7 +748,7 @@ with sync_playwright() as p:
         fp = b.new_page(viewport={'width': 1280, 'height': 720})
         fp.route('**/video/raid-cut.mp4', lambda r: r.abort())
         fp.route('**/video/smoke.mp4', lambda r: r.abort())
-        fp.goto(BASE + '?nocine&film')
+        fp.goto(BASE + '?waves&nocine&film')
         fp.wait_for_function('window.__dday && !document.querySelector("#smoke")', timeout=60000)
         check(fp.locator('#go').is_visible(), 'loading: with that film missing the title comes up anyway')
         fp.wait_for_timeout(1500)

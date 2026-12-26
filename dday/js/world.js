@@ -41,7 +41,7 @@ export function makeWorld(scene) {
   const uT = uniform(0), sun = uniform(MOON);
   // everything that changes along the run
   const uMurk = uniform(0), uUnder = uniform(0), uCity = uniform(0), uFlash = uniform(0), uFlak = uniform(0);
-  const uRun = uniform(0), uDrop = uniform(-1);
+  const uRun = uniform(0), uDrop = uniform(-1), uWhite = uniform(0);   // uWhite: moonlit cloud round us, bright, on the way down to a ship in trouble (js/guard.js)
 
   // the photograph's moon sits at 0.606 rad round; turn it to where ours is
   const turn = 0.606 - Math.atan2(MOON.z, MOON.x), ct = Math.cos(turn), st = Math.sin(turn);
@@ -53,7 +53,7 @@ export function makeWorld(scene) {
     if (DARK) return disc;
     return disc.add(moonHaze(d).mul(exp(abs(d.y).mul(-3.4)))).add(vec3(0.02, 0.028, 0.05)).add(vec3(0.16, 0.2, 0.3).mul(pow(s, 14)));
   });
-  const murkCol = lit3([0.016, 0.02, 0.032], [0.04, 0.05, 0.075]).add(vec3(0.5, 0.56, 0.75).mul(uFlash.mul(0.55))).add(vec3(0.5, 0.2, 0.05).mul(uFlak.mul(0.12)));
+  const murkCol = lit3([0.016, 0.02, 0.032], [0.04, 0.05, 0.075]).add(vec3(0.5, 0.56, 0.75).mul(uFlash.mul(0.55))).add(vec3(0.5, 0.2, 0.05).mul(uFlak.mul(0.12))).add(vec3(0.5, 0.57, 0.7).mul(uWhite));
 
   const skyMat = new THREE.MeshBasicNodeMaterial({side: THREE.BackSide, depthWrite: false, fog: false});
   {
@@ -153,7 +153,7 @@ export function makeWorld(scene) {
     c = c.add(vec3(0.5, 0.13, 0.02).mul(smoothstep(8, 11, uDrop).mul(exp(home.mul(-1.6)))));
     const haze = float(1).sub(exp(length(positionWorld.xz).mul(-0.000048)));
     c = mix(c.add(vec3(0.25, 0.27, 0.36).mul(uFlash.mul(0.06))), lit3([0.022, 0.015, 0.009], [0.12, 0.074, 0.038]), haze);
-    groundMat.colorNode = mix(mix(sea, DARK ? vec3(0.009, 0.013, 0.028) : moonHaze(view), haze), c, uCity);
+    groundMat.colorNode = mix(mix(mix(sea, DARK ? vec3(0.009, 0.013, 0.028) : moonHaze(view), haze), c, uCity), vec3(0.54, 0.62, 0.775), uWhite);
   }
   const ground = new THREE.Mesh(new THREE.CircleGeometry(65000, 96), groundMat);
   ground.rotation.x = -Math.PI / 2;
@@ -166,7 +166,7 @@ export function makeWorld(scene) {
     const m = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite: false, side: THREE.BackSide, fog: false});
     const d = normalize(positionLocal);
     const n = mx_fractal_noise_float(vec3(d.x, d.y.mul(1.7), d.z).mul(scale).add(vec3(0, 0, uT.mul(-speed))), 4, 2.2, 0.55, 1).mul(0.5).add(0.5);
-    m.colorNode = murkCol.add(vec3(0.03, 0.038, 0.06).mul(n));
+    m.colorNode = murkCol.add(vec3(0.03, 0.038, 0.06).mul(n)).add(vec3(0.34, 0.36, 0.38).mul(n.sub(0.45)).mul(uWhite));
     m.opacityNode = smoothstep(0.28, 0.75, n).mul(thick).mul(uMurk);
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 20), m);
     mesh.frustumCulled = false;
@@ -231,24 +231,25 @@ export function makeWorld(scene) {
       const clock = !battle || mode === 'title' || mode === 'room' ? 0 : battle.t;
       if (shown === null || clock < shown || clock - shown > 75) shown = clock;
       else shown += (clock - shown) * (1 - Math.exp(-2.2 * dt));
-      const J = journey(shown);
+      const J = battle?.sky && clock > 0 ? battle.sky : journey(shown), white = J.white || 0;   // the guard ship has a sky of its own: above the cloud, through it, under it
+      uWhite.value = white;
       const step = mode === 'pause' ? 0 : dt;
-      uRun.value = shown;
+      uRun.value = J.run || shown;
       uMurk.value = J.murk; uUnder.value = J.under; uCity.value = J.city;
       uDrop.value = battle && (battle.phase === 'drop' || battle.phase === 'won') && clock > 0 ? battle.phaseT : -1;
       uFlak.value *= Math.exp(-5 * step);
 
-      deckTop.position.y = J.top; deckLow.position.y = J.top - 600;
+      deckTop.position.y = J.top; deckLow.position.y = J.low ?? J.top - 600;
       deckTop.visible = deckLow.visible = J.under < 0.99;
       ceiling.position.y = J.bottom; ceiling.visible = J.under > 0.01;
       ground.position.y = J.ground;
       for (const s of shells) s.visible = J.murk > 0.005;
-      scene.fog.density = 0.000001 + 0.0016 * J.murk;
-      scene.fog.color.setRGB(...(DARK ? [0.016, 0.02, 0.032] : [0.04, 0.05, 0.075]));
+      scene.fog.density = 0.000001 + 0.0016 * J.murk + 0.03 * white ** 3;
+      scene.fog.color.setRGB(...(DARK ? [0.016, 0.02, 0.032] : [0.04, 0.05, 0.075]).map((c, i) => c + [0.5, 0.57, 0.7][i] * white));
 
       // lightning is the storm's (js/storm.js); this is how much of it is lighting the sky now
       uFlash.value = flash;
-      out.clock = shown;
+      out.clock = battle?.sky ? 0 : shown;
 
       let coned = 0;
       for (const b of beams) {
@@ -276,6 +277,8 @@ export function makeWorld(scene) {
       hemi.intensity = 1.25 + flash * 0.9;
       key.intensity = 2.5 * (1 - 0.82 * J.murk) * (1 - 0.8 * J.under) + flash * 0.8;
       scene.environmentIntensity = 0.75 * (1 - 0.6 * Math.max(J.murk, J.under)) + flash * 0.12;
+      hemi.groundColor.setHex(J.light ? 0x8c9abc : 0x1c2233);   // the lit cloud under us shines up on their bellies
+      if (J.light) { hemi.intensity += 1.7 * J.light; key.intensity += 3.4 * J.light; scene.environmentIntensity += 0.5 * J.light; found.position.set(-J.side * 500, 420, 380); found.intensity = 3.6 * J.light; }   // the last from over our shoulder, so the side of her we see is the lit one   // moonlight off the cloud above and below: who is who has to be seen at once
       for (const b of bursts) {
         b.t += step;
         b.l.intensity = b.t < 1.2 ? b.peak * Math.exp(-b.t * 7) : 0;

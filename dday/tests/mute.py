@@ -25,7 +25,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--autoplay-policy=no-user-gesture-required'])
     for W, H in [f for f in ((915, 412), (412, 915)) if len(sys.argv) < 3 or sys.argv[2] == ("upright" if f[1] > f[0] else "sideways")]:
         ctx = b.new_context(viewport={'width': W, 'height': H}, has_touch=True, is_mobile=True); ctx.add_init_script(HOOK)
-        pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); pg.wait_for_function('window.__dday && window.__warmDone', timeout=240000); pg.wait_for_timeout(800)
+        pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine'); pg.wait_for_function('window.__dday && window.__warmDone', timeout=240000); pg.wait_for_timeout(800)
         pg.tap('#go'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000)
         for i in range(N):
             pg.evaluate('__dday.battle.damage = 0; __dday.fire(true)'); loud, _ = listen(pg, 2.5); pg.evaluate('__dday.fire(false)')

@@ -17,7 +17,7 @@ with sync_playwright() as p:
         except Exception: n = 0
         rows.append((time.time() - t0, r.url.split('/dday/')[-1].split('?')[0], n))
     pg.on('response', done)
-    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip'); pg.wait_for_function('window.__dday', timeout=240000); ready = time.time() - t0
+    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip'); pg.wait_for_function('window.__dday', timeout=240000); ready = time.time() - t0
     pg.wait_for_timeout(3000); warm = pg.evaluate('window.__warmMs'); b.close()
 kind = lambda u: 'models' if u.endswith('.glb') else 'video' if u.endswith('.mp4') else 'audio' if u.endswith(('.mp3', '.ogg')) else 'images' if u.endswith(('.png', '.jpg', '.webp')) else 'code' if u.endswith(('.js', '.html', '.css')) else 'other'
 tot = collections.Counter(); first = {}

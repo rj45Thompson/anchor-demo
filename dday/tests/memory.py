@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--enable-precise-memory-info'])
     ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=DPR, has_touch='touch' in sys.argv, is_mobile='touch' in sys.argv); ctx.add_init_script("localStorage['dday-18']='1'")
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('crash', lambda: print('PAGE CRASHED'))
-    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres'); pg.wait_for_function('window.__dday', timeout=180000); pg.wait_for_timeout(1500)
+    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres'); pg.wait_for_function('window.__dday', timeout=180000); pg.wait_for_timeout(1500)
     print('title ', pg.evaluate(Q_))
     pg.evaluate('__dday.start()'); pg.wait_for_function('__dday.battle.enemies.length >= 3', timeout=180000); pg.wait_for_timeout(3000)
     print('fight ', pg.evaluate(Q_), errs)

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     # ---- A: a phone in play with the caption and the orders both up
     ctx = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True, device_scale_factor=2); ctx.add_init_script("localStorage['dday-18']='1'")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(BASE + '?noclip&nocine'); pg.wait_for_function('window.__dday', timeout=90000); pg.wait_for_timeout(800)
+    pg.goto(BASE + '?waves&noclip&nocine'); pg.wait_for_function('window.__dday', timeout=90000); pg.wait_for_timeout(800)
     pg.screenshot(path=str(OUT / f'{TAG}-phone-title.png'))
     pg.evaluate('__dday.start()'); pg.wait_for_timeout(600)
     for _ in range(60):
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     # ---- B: a repeat visit on a PC: age and films remembered; click START, how long to a live gun
     ctx = b.new_context(viewport={'width': 1280, 'height': 720}); ctx.add_init_script("localStorage['dday-18']='1'")
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(BASE + '?film'); pg.wait_for_function('window.__dday', timeout=90000)   # first visit with films: marks them seen
+    pg.goto(BASE + '?waves&film'); pg.wait_for_function('window.__dday', timeout=90000)   # first visit with films: marks them seen
     pg.wait_for_function('document.body.dataset.mode === "title"', timeout=30000)
     pg.click('#go'); pg.wait_for_function('__dday.S.mode === "clip"', timeout=5000); pg.wait_for_timeout(700); pg.keyboard.press('Space')
     pg.wait_for_function('__dday.S.mode === "play" || __dday.S.mode === "cine"', timeout=5000)

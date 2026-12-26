@@ -14,7 +14,7 @@ def metrics(c):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
     ctx = b.new_context(viewport={'width': 915, 'height': 412}, has_touch=touch, is_mobile=touch); ctx.add_init_script("localStorage['dday-18']='1'")
-    pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(1500)
+    pg = ctx.new_page(); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres'); pg.wait_for_function('window.__dday', timeout=240000); pg.wait_for_timeout(1500)
     pg.evaluate('__dday.start()'); pg.wait_for_function('__dday.battle.enemies.length >= 3', timeout=240000); pg.wait_for_timeout(3000)
     c = ctx.new_cdp_session(pg); c.send('Performance.enable')
     for sel in HIDE:

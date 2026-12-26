@@ -11,7 +11,7 @@ with sync_playwright() as p:
     for root in [str(pathlib.Path(__file__).resolve().parents[2])] + sys.argv[1:]:
         srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=root)); threading.Thread(target=srv.serve_forever, daemon=True).start()
         c = b.new_context(viewport={'width': 1280, 'height': 720}); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page()
-        g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine', wait_until='commit'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000)
+        g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine', wait_until='commit'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000)
         g.click('#go'); g.wait_for_function("__dday.S.mode === 'play' && __dday.voice.state === 'running' && __dday.voice.loaded() === __dday.voice.clips.length", timeout=60000)
         heard = []
         for i in range(6):

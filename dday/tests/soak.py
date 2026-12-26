@@ -14,7 +14,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
-URL = f'http://127.0.0.1:{server.server_address[1]}/dday/?noclip&nocine'
+URL = f'http://127.0.0.1:{server.server_address[1]}/dday/?waves&noclip&nocine'
 
 INIT = """
 localStorage['dday-18'] = '1';

@@ -21,7 +21,7 @@ with sync_playwright() as p:
         if ONLY and tag != ONLY: continue
         for sky in [a for i in range(PAIRS) for a in (ARMS if i % 2 == 0 else ARMS[::-1])] if PAIRS else ARMS * 2 if ONLY else ('nosky', 'full') + (() if touch else ('full&noguncam',)):
             c = b.new_context(viewport={'width': W, 'height': H}, has_touch=touch, is_mobile=touch); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page(); errs = []; g.on('pageerror', lambda e: (errs.append(str(e)), print('PAGE ERROR', e, flush=True)))
-            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&{sky}'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.wait_for_timeout(800)
+            g.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres&{sky}'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.wait_for_timeout(800)
             'noguncam' in sky and g.evaluate('__dday.guncam.render = () => {}'); g.click('#go'); g.wait_for_function('__dday.S.mode === "play"', timeout=30000); g.keyboard.press('Digit2'); g.wait_for_timeout(15000 if sky else 0)
             r = g.evaluate(PLAYER, SEC); print(tag, sky, r, errs[:2], flush=True); got.append((sky, r['fps']))
             if PAIRS and len(got) > 2: c.close(); continue   # pictures once

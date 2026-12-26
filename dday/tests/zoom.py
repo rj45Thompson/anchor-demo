@@ -21,7 +21,7 @@ with sync_playwright() as p:
     for tag, w, h, touch in (('phone', 915, 412, True), ('upright', 412, 915, True), ('pc', 1280, 720, False)):
         ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); ctx.add_init_script("localStorage['dday-18']='1'")
         pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine&fixedres&nosky'); pg.wait_for_function('window.__dday && window.__warmDone', timeout=240000); pg.wait_for_timeout(800)
+        pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine&fixedres&nosky'); pg.wait_for_function('window.__dday && window.__warmDone', timeout=240000); pg.wait_for_timeout(800)
         pg.evaluate('document.querySelector("#go").click()'); pg.wait_for_function('__dday.S.mode === "play"', timeout=30000); pg.wait_for_timeout(1500)
         pg.evaluate(PLACE); pg.wait_for_timeout(600); wide = pg.evaluate(T); pg.screenshot(path=str(OUT / f'{tag}-0-wide.png'))
         off = pg.evaluate('''async () => { const d = __dday, V = d.camera.position.constructor; let m = 0; for (let i = 0; i < 40; i++) { await new Promise(r => requestAnimationFrame(r));

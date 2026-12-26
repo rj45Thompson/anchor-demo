@@ -17,7 +17,7 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
         ctx = b.new_context(viewport={'width': 1280, 'height': 720}); ctx.add_init_script("localStorage['dday-18']='1'")
-        page = ctx.new_page(); page.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?noclip&nocine'); page.wait_for_function('window.__dday', timeout=240000); page.wait_for_timeout(1500)
+        page = ctx.new_page(); page.goto(f'http://127.0.0.1:{srv.server_address[1]}/dday/?waves&noclip&nocine'); page.wait_for_function('window.__dday', timeout=240000); page.wait_for_timeout(1500)
         page.click('#go'); page.wait_for_function('__dday.S.mode === "play"', timeout=30000); page.wait_for_timeout(1000)
         page.keyboard.press('Digit3'); page.wait_for_timeout(1500)
         for i in range(N):
