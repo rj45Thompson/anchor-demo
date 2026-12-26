@@ -488,20 +488,28 @@ function feel(seat, ok) {
 // While a song is on (paused too: the pause menu has its own way out) and on the singing screen (which has its own
 // Stop and Band buttons in that corner) there is no way out to hit by accident: the arcade's Close (on its page, same
 // site) and the Back button of this page on its own are put away, and come back on the results and in the menus.
+let guardGone = false;   // the page is going away: its guard rule leaves the arcade page and is not made again (pageshow brings it back)
+function guardStyle(create) {
+  try {
+    const doc = window.frameElement?.ownerDocument;
+    if (!doc) return null;
+    let st = doc.getElementById("jbExitGuard");
+    if (!st && create) { st = doc.createElement("style"); st.id = "jbExitGuard"; st.textContent = "#arcBar{visibility:hidden!important}"; doc.head.appendChild(st); }
+    return st;
+  } catch { return null; }   // another site's page around us: nothing to guard
+}
 function guardExits() {
+  if (guardGone) return;
   const away = app.running || app.duetOpen || !!document.querySelector("details.credits[open]");
   const back = document.getElementById("fsBack");
   if (back && (back.style.visibility === "hidden") !== away) back.style.visibility = away ? "hidden" : "";
   // The arcade's bar lives in the page around this frame, which clears the bar's own inline style every 700 ms (arcade/overlay.js put()):
-  // a hidden-by-style bar showed again for up to 150 ms each time. A rule in a style sheet of ours is not touched by that.
-  try {
-    const doc = window.frameElement?.ownerDocument;
-    if (!doc) return;
-    let st = doc.getElementById("jbExitGuard");
-    if (!st) { st = doc.createElement("style"); st.id = "jbExitGuard"; st.textContent = "#arcBar{visibility:hidden!important}"; doc.head.appendChild(st); }
-    if (st.disabled === away) st.disabled = !away;
-  } catch { /* another site's page around us: nothing to guard */ }
+  // a hidden-by-style bar showed again for up to 150 ms each time. A rule in a style element of ours is not touched by that.
+  const st = guardStyle(away);
+  if (st && st.disabled === away) st.disabled = !away;
 }
+addEventListener("pagehide", () => { guardGone = true; guardStyle(false)?.remove(); });
+addEventListener("pageshow", () => { guardGone = false; });
 setInterval(guardExits, 150);
 // the top bar wraps to a second line on some screens: the menu's columns start below it, however tall it is
 {
