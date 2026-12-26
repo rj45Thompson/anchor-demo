@@ -51,7 +51,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     const f = root.querySelector('iframe:not([data-leaving])'), t = el(away ? 'arcTab' : 'arcClose'); let doc = null, b = null;
     try { doc = f && f.contentDocument; b = f && f.getBoundingClientRect(); } catch { /* another site's game */ }
     if (!away && !(doc && doc.body && doc.body.childElementCount)) return;
-    const [x, y] = window.arcFit.spot(doc || document, doc ? b.left : 0, doc ? b.top : 0, t, away ? 44 : t.offsetWidth, cab.tabLeft && innerWidth > innerHeight ? [0, 18] : undefined);   // tabLeft (play3d/list.js): held sideways this game's own picture fills the top middle; upright its plates stand left and right and the middle is free
+    const [x, y] = window.arcFit.spot(doc || document, doc ? b.left : 0, doc ? b.top : 0, t, away ? 44 : t.offsetWidth, cab.tabLeft && innerWidth > innerHeight ? [0, 18] : undefined, true);   // tabLeft (play3d/list.js): held sideways this game's own picture fills the top middle; upright its plates stand left and right and the middle is free
     if (!away) { for (const [k, v] of [['left', x + 'px'], ['top', y + 'px'], ['transform', 'none']]) bar.style.setProperty(k, v, 'important'); return; }
     t.style.left = x + 'px'; t.style.top = y + 'px';
   }

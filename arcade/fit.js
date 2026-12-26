@@ -84,7 +84,8 @@
   var ver = 1; api.dirty = function () { ver++; };
   addEventListener('resize', api.dirty);
   try { new MutationObserver(function () { ver++; }).observe(d.documentElement, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden']}); } catch (e) {}
-  api.spot = function (doc, dx, dy, skip, bw, pref) {
+  // plates (the hall's back arrow asks for it): the small plate under a word, and a picture, count as well as the word itself
+  api.spot = function (doc, dx, dy, skip, bw, pref, plates) {
     bw = bw || 44;
     var W = innerWidth, H = innerHeight, w = doc.defaultView;
     // cheap first: every rectangle is read once, nothing is written; the costly questions (style, what is on top, text rectangles) are asked only of what lies under a place being tried, and the first free place wins
@@ -101,6 +102,15 @@
       var pr = prc.get(pe); if (!pr) { pr = pe.getBoundingClientRect(); prc.set(pe, pr); }
       txt.push({n: tn, p: pe, r: pr});
     }
+    // the plate a word stands on: the nearest small parent with a border, a picture or a plain colour (a faint gradient strip is none)
+    var plateOf = function (p) {
+      for (var q = p, n = 0; q && q !== doc.body && n < 4; q = q.parentElement, n++) {
+        var r = q.getBoundingClientRect(); if (r.height > 120 || r.width > W * 0.6) return null;
+        var s = w.getComputedStyle(q), a = /rgba\([^)]*, ([\d.]+)\)/.exec(s.backgroundColor);
+        if (s.borderImageSource !== 'none' || /url\(/.test(s.backgroundImage) || (s.backgroundColor !== 'transparent' && (!a || +a[1] > 0.2)) || (parseFloat(s.borderTopWidth) > 0 && !/, 0\)$/.test(s.borderTopColor))) return r;
+      }
+      return null;
+    }, pics = plates ? [].map.call(doc.querySelectorAll('img'), function (e) { return {e: e, r: e.getBoundingClientRect()}; }).filter(function (o) { return o.e !== skip && o.r.width > 8 && o.r.width < W * 0.6 && o.r.height > 8 && o.r.height < 120; }) : [];
     var hit = function (x, y, x2, y2, a, m) { return x < a.right + m && x2 > a.left - m && y < a.bottom + m && y2 > a.top - m; };
     var blocked = function (x, y) {
       var x2 = x + bw, y2 = y + 44, k, o, b2, c;
@@ -120,9 +130,11 @@
         var ok = okP.get(o.p);
         if (ok === undefined) { ok = !(o.p.closest && o.p.closest('#fsBack,#fsTab,#fsPrompt,script,style,noscript')); if (ok) { var pc = w.getComputedStyle(o.p); ok = !(pc.visibility === 'hidden' || pc.display === 'none' || +pc.opacity === 0); } okP.set(o.p, ok); }
         if (!ok) { o.bad = 1; continue; }
+        if (plates) { if (o.pl === undefined) o.pl = plateOf(o.p); if (o.pl && hit(x - dx, y - dy, x2 - dx, y2 - dy, o.pl, 0)) return true; }
         if (!o.rs) { var rg = doc.createRange(); rg.selectNodeContents(o.n); o.rs = rg.getClientRects(); }
         for (var q = 0; q < o.rs.length; q++) { var t = o.rs[q]; if (t.width < 2 || t.height < 2 || t.right < 0 || t.bottom < 0 || t.left > W || t.top > H) continue; if (x < t.right + dx + 4 && x2 > t.left + dx - 4 && y < t.bottom + dy + 4 && y2 > t.top + dy - 4) return true; }
       }
+      for (k = 0; k < pics.length; k++) if (hit(x - dx, y - dy, x2 - dx, y2 - dy, pics[k].r, 0) && (!pics[k].e.checkVisibility || pics[k].e.checkVisibility({opacityProperty: true, visibilityProperty: true}))) return true;
       return false;
     };
     var cs = getComputedStyle(document.documentElement), top = parseFloat(cs.getPropertyValue('--fs-sat')) || 0;
