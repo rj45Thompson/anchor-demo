@@ -1694,9 +1694,12 @@ function tickDrag(dt) {
   if (GAR) GAR.tick(r, dt);                                           // the nitrous (dragrace/garage_ui.js)
   // shift-fun: how fast the revs climb in this gear (for the time windows), and a perfect shift's kick on top of the nitrous
   { const g = v.trans.target, rpmNow = v.trans.engineRPM;
-    if (r.rpmPrev && r.rpmPrev.g === g && dt > 0 && rpmNow > r.rpmPrev.rpm) { const inst = (rpmNow - r.rpmPrev.rpm) / Math.min(dt, 0.1); r.rpmRate = r.rpmRate ? r.rpmRate * 0.7 + inst * 0.3 : inst; }
-    else if (!r.rpmPrev || r.rpmPrev.g !== g) r.rpmRate = 0;
-    r.rpmPrev = { g, rpm: rpmNow };
+    // review 104 (DRAG-4): over the PHYSICS time that ran since the revs were last read (r.now), not the picture's: at 240 Hz half the pictures run no step, and the next one saw the whole rise in 1/240 s (the rate read double, a late shift graded PERFECT)
+    const rp = r.rpmPrev;
+    if (rp && rp.g === g) {
+      const span = r.now - rp.t;
+      if (span > 1e-9) { if (rpmNow > rp.rpm) { const inst = (rpmNow - rp.rpm) / Math.min(span, 0.1); r.rpmRate = r.rpmRate ? r.rpmRate * 0.7 + inst * 0.3 : inst; } r.rpmPrev = { g, rpm: rpmNow, t: r.now }; }
+    } else { r.rpmRate = 0; r.rpmPrev = { g, rpm: rpmNow, t: r.now }; }
     if (r.tq0 === undefined) r.tq0 = r.nos ? r.nos.base : v.engine.maxTorque;
     const nosMult = r.nos && r.nos.t > 0 ? r.nos.torque : 1, k = r.shiftKick && r.shiftKick.t > 0 ? r.shiftKick.mult : 1;
     if (r.shiftKick) { r.shiftKick.t = Math.max(0, r.shiftKick.t - Math.min(dt, 0.1)); if (r.shiftKick.t === 0) r.shiftKick = null; }
