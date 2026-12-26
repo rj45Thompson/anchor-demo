@@ -112,3 +112,11 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
   border-width: 12px; border-image-source: url(ui/btn.png); border-image-slice: 32 fill; border-image-width: 12px; background-color: #10152a;
   color: #fff; font: 700 14px/1 'Chakra Petch', sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; min-height: 44px; padding: 0 22px; }
 #creditclose:hover { border-image-source: url(ui/btn-hover.png); }
+
+/* Upright (390x844, 360x640): the six modes as three rows of two, each one line, 48 px high, 16 px text (they were 46 px, 11.5 px, wrapping). */
+@media (max-width: 559px), (max-width: 759px) and (min-height: 521px) {
+  #join .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; bottom: 88px; }
+  #join .modes button { height: 48px; min-height: 48px; font-size: 16px; letter-spacing: .02em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip;
+    padding: 0 2px; border-width: 7px; border-image-width: 7px; border-bottom: 7px solid transparent; }
+  #join .infocard { bottom: 262px; }
+}
