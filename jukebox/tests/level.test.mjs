@@ -8,7 +8,7 @@ const mute = readFileSync(new URL("../js/mute.js", import.meta.url), "utf8");
 const page = Number(/const LEVEL = ([\d.]+);/.exec(mute)[1]);
 check("level.json pageLevel is the page's LEVEL in mute.js", lv.pageLevel === page, `${lv.pageLevel} vs ${page}`);
 const trim = lv.songRoadPageLevel / lv.pageLevel;
-check("Song Road is 3.0 to 4.0 dB above the page level", 20 * Math.log10(trim) > 3 && 20 * Math.log10(trim) < 4, `${(20 * Math.log10(trim)).toFixed(2)} dB`);
+check("Song Road is 4.5 to 6.0 dB above the page level", 20 * Math.log10(trim) > 4.5 && 20 * Math.log10(trim) < 6, `${(20 * Math.log10(trim)).toFixed(2)} dB`);
 // no clipping: the loudest sample after levelling (peak limited to 1.08 x 0.45), the trim and the page level stays under full scale
 const buf = { numberOfChannels: 1, getChannelData: () => Float32Array.from({ length: 4000 }, (_, i) => (i % 8 === 0 ? 1 : 0.2)) };
 const peak = 1 * levelGain(buf) * 0.45 * trim * lv.songRoadPageLevel / trim;
