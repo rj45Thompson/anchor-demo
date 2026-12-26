@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { Vox, voxelMaterial } from '../../kit/voxel.js';
+import { useGull } from '../../kit/gull.js';
 const V = new URL('../../volley/', import.meta.url).href;
 export const CW = 2, CH = 1.4;                       // crate width/depth and height in world units
 const rnd = ((s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646)(7);
@@ -119,13 +120,13 @@ export async function buildScene({ w = 390, h = 844, canvas, crateCount = 12 } =
         const o = place(names[(i + r + m) % 4], px, bb.min.y + H * (0.36 + r * 0.34), pz, 1, face, 2.0 + rnd() * 0.25); if (o) crowd.push({ o, y: o.position.y, k: rnd() * 6 }); } }
   }
   stand(13.4, 0.5, 0.2, -Math.PI / 2, 'z', 2); stand(3.0, 0.5, -9.2, 0, 'x', 3);
-  const gulls = []; for (const [x, y, z] of [[3, 24, -4], [-9, 29, -2], [12, 20, -10], [-3, 34, -12]]) { const o = place('seagull', x, y, z, 1, 0.4, 1.8); if (o) gulls.push({ o, x, y, z, k: rnd() * 6 }); }
+  const gulls = []; for (const [x, y, z] of [[3, 24, -4], [-9, 29, -2], [12, 20, -10], [-3, 34, -12]]) { const o = place('seagull', x, y, z, 1, 0.4, 1.8); if (o) gulls.push(useGull(T, o, { cx: x * 0.4, cy: y, cz: z - 2, rx: 7, rz: 3, speed: 0.28, phase: x, seed: 31 + gulls.length })); }
   // the driver: a kid in the cab with a yellow hard hat
   let driver = M['boy'] ? place('boy', CX - 0.3, CY - 1.45, CZc, 1, 0.15, 2.5) : null; if (driver) { cab.parent.worldToLocal; const b = new T.Box3().setFromObject(driver); box(world, 1.1, 0.4, 1.1, 0xf2c230, (b.min.x + b.max.x) / 2, b.max.y + 0.05, (b.min.z + b.max.z) / 2); }
   // the API
   const state = { crates: [], hand: null, climb: 0, t: 0 };
   const set = (s) => { Object.assign(state, s); if (s.crates) setCrates(s.crates); if (s.hand) { hand.clear(); const c = makeCrate(s.hand.kind); hand.add(c); hand.position.set(s.hand.x, s.hand.y, 0); trolley.position.set(s.hand.x, hookY, CZ); const len = hookY - (s.hand.y + CH / 2); cable.forEach((b, i) => { b.scale.y = len / 1.2; b.position.set(0, -len, 0); b.rotation.z = (i ? -1 : 1) * Math.atan(0.6 / len); b.updateMatrix(); }); const top = crates.length ? 0.7 + CH + (crates.length - 1) * CH : 0.7; marker.position.set(s.hand.x, top + 0.02, 0); } };
-  const frame = (t = 0) => { state.t = t; waves(t); crowd.forEach((c) => { c.o.position.y = c.y + Math.abs(Math.sin(t * 5 + c.k)) * 0.35; }); gulls.forEach((g) => { g.o.position.set(g.x + Math.sin(t * 0.4 + g.k) * 6, g.y + Math.sin(t * 1.2 + g.k) * 0.5, g.z); g.o.rotation.y = Math.cos(t * 0.4 + g.k) > 0 ? 1.5 : -1.5; }); renderer.render(scene, camera); };
+  const frame = (t = 0) => { state.t = t; waves(t); crowd.forEach((c) => { c.o.position.y = c.y + Math.abs(Math.sin(t * 5 + c.k)) * 0.35; }); gulls.forEach((g) => { const dt = g.lastT === undefined ? 1 / 60 : Math.max(1 / 240, t - g.lastT); g.lastT = t; g.update(t, dt); }); renderer.render(scene, camera); };
   const fit = (W, H, focusY = 14, halfH = 17, halfW = 12, yaw = 0.34, pitch = 0.5) => { renderer.setSize(W, H, false); camera.aspect = W / H; const tf = Math.tan(T.MathUtils.degToRad(camera.fov / 2)), dist = Math.max(halfH / tf, halfW / (tf * camera.aspect)); camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, focusY + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist); camera.lookAt(0, focusY, 0); camera.updateProjectionMatrix(); };
   return { scene, camera, renderer, set, frame, fit, world, tower, makeCrate, parts: { crane, cab, trolley, hand, crowd, gulls } };
 }

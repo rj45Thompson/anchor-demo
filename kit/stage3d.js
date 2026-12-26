@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Vox, voxelMaterial } from './voxel.js';
+import { useGull } from './gull.js';
 export const SHORE = -13;
 const V = new URL('../volley/', import.meta.url).href;
 const rnd = ((s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646)(11), pick = (a) => a[(rnd() * a.length) | 0];
@@ -90,7 +91,7 @@ export function createWorld(canvas, W, H, opts = {}) {
       const list = spots[k], aC = new T.InstancedBufferAttribute(new Float32Array(list.length * 3), 3); list.forEach((q, i) => aC.setXYZ(i, q.c.r, q.c.g, q.c.b)); g2.setAttribute('aCol', aC);
       const m = mt.clone(); m.onBeforeCompile = (sh) => { sh.vertexShader = 'attribute vec3 aCol; varying vec3 vCol;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCol = aCol;'); sh.fragmentShader = 'varying vec3 vCol;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n { vec3 c = diffuseColor.rgb; float cloth = clamp(${CLOTH[k]}, 0.0, 1.0); diffuseColor.rgb = mix(c, vCol * (0.35 + 1.1 * max(c.r, max(c.g, c.b))), cloth); }`); }; m.customProgramCacheKey = () => 'tower-fan-' + k;
       const im = new T.InstancedMesh(g2, m, list.length); im.castShadow = true; im.frustumCulled = false; world.add(im); crowd.push({ im, list }); });
-    for (const [x, y, z] of [[3, 12, -4], [-9, 15, -2], [12, 10, -10]]) { const o = place('seagull', x, y, z, 0.4, 1.8); if (o) gulls.push({ o, x, y, z, k: rnd() * 6 }); } })();
+    [[3, 12, -4], [-9, 15, -2], [12, 10, -10]].forEach(([x, y, z], i) => { const o = place('seagull', x, y, z, 0, 1.8); if (o) gulls.push(useGull(T, o, { cx: x * 0.4, cy: y, cz: z - 2, rx: 7 + i * 1.5, rz: 2.6 + i * 0.4, speed: 0.27 + 0.04 * i, phase: i * 2.2, seed: 21 + i })); }); })();
 
   // ---- frame + camera
   const cam = { shakeA: 0 }; const updates = []; const addUpdate = (fn) => updates.push(fn);
@@ -105,7 +106,7 @@ export function createWorld(canvas, W, H, opts = {}) {
     waves(t); skyAt(crates); clouds.children.forEach((c) => { c.position.x += c.userData.sp * dt; if (c.position.x > 85) c.position.x = -85; });
     dome.position.copy(camera.position); stars.position.copy(dome.position); bigStars.position.copy(dome.position); bigStars.material.opacity = (bigStars.userData.base || 0) * (0.6 + 0.4 * Math.sin(t * 3.1)); moon.position.set(camera.position.x - 84, camera.position.y - 12, camera.position.z - 235); board.position.set(camera.position.x, camera.position.y + 10, camera.position.z - 250);
     { const o3 = frame.o3 ||= new T.Object3D(); crowd.forEach((c) => { c.list.forEach((q, i) => { const fx = crowdFx ? crowdFx(q, t) : null; o3.position.set(q.x + (fx ? fx.dx : 0), q.y + (fx ? fx.dy : 0) + (halved && i % 2 ? -50 : 0) + Math.max(0, Math.sin(t * 5 - q.ph)) * (0.25 + wave * 0.8), q.z + (fx ? fx.dz : 0)); o3.rotation.set(0, q.ry, 0); o3.scale.setScalar(q.s); o3.updateMatrix(); c.im.setMatrixAt(i, o3.matrix); }); c.im.instanceMatrix.needsUpdate = true; }); }
-    wave = Math.max(0, wave - dt * 0.7); gulls.forEach((g) => { g.o.position.set(g.x + Math.sin(t * 0.4 + g.k) * 6, g.y + Math.sin(t * 1.2 + g.k) * 0.5, g.z); g.o.rotation.y = Math.cos(t * 0.4 + g.k) > 0 ? 1.5 : -1.5; });
+    wave = Math.max(0, wave - dt * 0.7); gulls.forEach((g) => g.update(t, dt));
     for (let i = 0; i < PN; i++) { const p = P[i]; if (p.life > 0) { p.life -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.75 && p.x > SHORE) { p.y = 0.75; p.vy = 0; p.vx *= 0.8; } const s2 = p.s * Math.max(0, Math.min(1, p.life / p.l0 * 1.6)); dm.compose(new T.Vector3(p.x, p.y, p.z), dq, new T.Vector3(s2, s2, s2)); pm.setMatrixAt(i, dm); pm.setColorAt(i, dc.set(p.c)); } else { dm.makeScale(0, 0, 0); pm.setMatrixAt(i, dm); } } pm.instanceMatrix.needsUpdate = true; if (pm.instanceColor) pm.instanceColor.needsUpdate = true;
     for (const h of hats) if (h.life > 0) { h.life -= dt; h.vy -= 12 * dt; h.m.position.x += h.vx * dt; h.m.position.y += h.vy * dt; h.m.position.z += h.vz * dt; h.m.rotation.x += h.w * dt; h.m.rotation.z += h.w * dt * 0.7; if (h.life <= 0) h.m.visible = false; }
     for (const fn of updates) fn(t, dt);

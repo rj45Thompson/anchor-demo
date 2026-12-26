@@ -1,10 +1,10 @@
 // Wobble Tower, 3D view for kit/game.js: mount(canvas, ctx) builds the stage (PLAY never waits for models), draw(null, state, ctx) places the tower, hand and driver from the rules state.
 import * as T from 'three';
 import { createStage, CH, CW } from './stage.js';
-import { topX, stable, HOLD_Y, danger } from '../tower/rules.js';
+import { topX, stable, HOLD_Y, danger, sway, MAGNET, craneX } from '../tower/rules.js';
 const KIND = ['wood', 'steel', 'stone', 'ice'], vr = (i, k) => (((i + 1) * 2654435761 + k * 40503) >>> 0) / 4294967296;
 const gasp = { on: false, t: -9 };
-let steadyPend = false, warnHold = false, warnSide = 1, warnT = 0, warnLv = 0, creakT = 0, dustT = 0, glowM = null, resOn = false, resT = 0, S = null, hud = null, last = null, t = 0, lever = 0, perfect = null, bodies = [], splashes = [], menuHide = false;
+let squash = 0, steadyPend = false, warnHold = false, warnSide = 1, warnT = 0, warnLv = 0, creakT = 0, dustT = 0, glowM = null, resOn = false, resT = 0, S = null, hud = null, last = null, t = 0, lever = 0, perfect = null, bodies = [], splashes = [], menuHide = false;
 const wy = (i) => 0.7 + (i + 0.5) * CH;                               // world y of the centre of crate i
 function makeHud() {
   const d = document.createElement('div'); d.id = 'hud3d'; d.innerHTML = '<div id="h-score">0</div><div id="h-cap"></div><div id="h-hats"></div><div id="h-pop"></div><div id="h-tall"></div><div id="h-warn"></div>';
@@ -20,7 +20,7 @@ export function event(ev, s, ctx) {
   if (ev.type === 'land' && warnHold && danger(s).m < 0.7) { warnHold = false; steadyPend = true; S.setMood('cheer', 0.7); }
   if (ev.type === 'topple') { warnHold = false; perfect = null; }
   if (ev.type === 'lean') S.setMood('nervous', 1.6);
-  if (ev.type === 'land') { S.shake(ev.perfect ? 0.1 : 0.2 + ev.power * 0.25); for (const d of [-1, 1]) S.burst(ev.x + d * 1.1, top - 0.2, 0.9, 7, { speed: 2.2 + ev.power * 2, up: 1.2, life: 0.8 });
+  if (ev.type === 'land') { squash = 1; S.shake(ev.perfect ? 0.1 : 0.2 + ev.power * 0.25); for (const d of [-1, 1]) S.burst(ev.x + d * 1.1, top - 0.2, 0.9, 7, { speed: 2.2 + ev.power * 2, up: 1.2, life: 0.8 });
     if (ev.perfect) { S.setMood('cheer', 0.9); S.wave(1); S.burst(ev.x, top + 0.3, 0.5, 14, { color: 0xffe27a, speed: 3.5, up: 4, grav: 6, life: 0.7, size: 0.14 }); perfect = { t: 0, combo: ev.combo, wide: !!ev.glow }; if (ev.glow) { S.shake(0.3); S.burst(ev.x, top + 0.6, 0.5, 30, { color: 0xffd23a, speed: 4.5, up: 5, grav: 5, life: 1.0, size: 0.2 }); } } else if (n > 9) S.setMood('nervous', 1.0); }
   if (ev.type === 'slip') { S.shake(0.5); S.setMood('cover', 1.1); S.burst(ev.x + ev.dir, top, 0.8, 12, { color: 0x6a4420, speed: 3, up: 3, life: 0.9 }); }
   if (ev.type === 'topple') { S.shake(1.0); S.setMood('cover', 4); S.wave(1.4); let bad = n; for (let i = 1; i < n; i++) if (!stable(s.xs.slice(0, i + 1))) { bad = i; break; } if (bad >= n) { let b = 1, m = -1; for (let i = 1; i < n; i++) { let c = 0; for (let k = i; k < n; k++) c += s.xs[k]; const v = Math.abs(c / (n - i) - s.xs[i - 1]); if (v > m) { m = v; b = i; } } bad = Math.max(1, Math.min(b, n >> 2 || 1)); }
@@ -30,25 +30,28 @@ export function event(ev, s, ctx) {
 export function draw(g, s, ctx) {
   if (!S) return; const dt = Math.min(0.05, ctx.dt || 0.016); t += dt; lever *= Math.exp(-4 * dt);
   const menu = ctx.phase === 'menu'; hud.el.style.display = menu ? 'none' : '';
-  if (s !== last) { last = s; resOn = false; hud.tall.style.display = 'none'; for (const b of bodies) { S.world.remove(b.m); b.m.visible = true; b.m.rotation.set(0, 0, 0); S.free(b.m); } bodies = []; S.setTower([]); S.setMood('work', 0); perfect = null; }
+  if (s !== last) { last = s; resOn = false; warnHold = false; steadyPend = false; hud.tall.style.display = 'none'; for (const b of bodies) { S.world.remove(b.m); b.m.visible = true; b.m.rotation.set(0, 0, 0); S.free(b.m); } bodies = []; S.setTower([]); S.setMood('work', 0); perfect = null; }
   const res = ctx.phase === 'results' && s.end; if (glowM?.parent) glowM.parent.remove(glowM); hud.score.style.display = hud.cap.style.display = hud.hats.style.display = res ? 'none' : '';
   if (res && !resOn) { resOn = true; resT = 0; for (const b of bodies) { S.world.remove(b.m); b.m.visible = true; b.m.rotation.set(0, 0, 0); S.free(b.m); } bodies = []; } if (!res) resOn = false;
   const n = s.xs.length, kinds = Array.from({ length: n }, (_, i) => KIND[i % 4]), have = bodies.length ? S.setTower(kinds.slice(0, Math.min(n, S.tower.children.length))) : S.setTower(kinds);
   const lean = s.topple || res ? 0 : topX(s) - s.xs[n - 1], sw = (i) => (i === 0 ? 0 : lean) * Math.pow(i / Math.max(1, n), 1.5);
   const dg = !s.topple && !res && !s.end && n > 3 ? danger(s) : { m: 0, side: 0 }, lv = Math.max(0, Math.min(1, (dg.m - 0.7) / 0.3));
-  S.tower.rotation.z = s.topple || res ? 0 : -(lean / Math.max(3, n)) * 0.55 - dg.side * Math.pow(lv, 0.8) * 0.09;
+  S.tower.rotation.z = s.topple || res ? 0 : - dg.side * Math.pow(lv, 0.8) * 0.09;
   if (lv > 0) { creakT -= dt; dustT -= dt; if (creakT <= 0) { creakT = 1.7 - 0.7 * lv; window.__sfx?.creak?.(0.35 + 0.5 * lv); S.shake(0.04 + 0.08 * lv); } if (dustT <= 0) { dustT = 0.22 - 0.1 * lv; const k = 1 + Math.floor(Math.random() * Math.min(n - 1, 8)); S.burst(s.xs[Math.max(0, n - k)] + (Math.random() - 0.5) * 1.4, wy(Math.max(0, n - k)), 0.9, 2, { color: 0xd9c49a, speed: 0.8, up: 0.4, grav: 5, life: 1.0, size: 0.1 }); } if (warnLv === 0) S.setMood('nervous', 1.2); } else creakT = Math.min(creakT, 0.3);
+  if (n < 4) warnHold = false;
   if (lv > 0) { warnHold = true; warnSide = dg.side; if (perfect?.msg) perfect = null; }
   if (s.topple || s.end || res) { warnHold = false; if (perfect?.msg) perfect = null; }
   if (steadyPend) { steadyPend = false; if (lv === 0 && !s.topple && !(s.pre > 0)) perfect = { t: 0, combo: 0, msg: 'STEADY!' }; }
-  warnLv = lv; hud.warn.style.opacity = lv > 0 ? 0.6 + 0.4 * Math.abs(Math.sin(t * 6)) : warnHold ? 0.7 : 0; if (lv > 0 || warnHold) hud.warn.textContent = (lv > 0 ? dg.side : warnSide) > 0 ? 'LEANING RIGHT: DROP ON THE LEFT' : 'LEANING LEFT: DROP ON THE RIGHT';
-  have.forEach((m, i) => { m.scale.x = (s.ws?.[i] ?? 2) / 2; const slope = sw(Math.min(n, i + 1)) - sw(i); m.position.set(s.xs[i] + sw(i), wy(i), (vr(i, 5) - 0.5) * 0.12); m.rotation.set(0, (vr(i, 3) - 0.5) * 0.05, -(slope * 0.2 + Math.sin(t * 5 + i * 0.7) * 0.004 * Math.min(1, n / 8)) + (vr(i, 4) - 0.5) * 0.02); });
+  warnLv = lv; hud.warn.style.opacity = n < 4 ? 0 : lv > 0 ? 0.6 + 0.4 * Math.abs(Math.sin(t * 6)) : warnHold ? 0.7 : 0; if (lv > 0 || warnHold) hud.warn.textContent = (lv > 0 ? dg.side : warnSide) > 0 ? 'LEANING RIGHT: DROP ON THE LEFT' : 'LEANING LEFT: DROP ON THE RIGHT';
+  const swv = (i) => (s.topple || res ? 0 : sway(s, i + 1, s.t));   // a crate is drawn exactly where the rules have it: x = xs[i] + sway of its own level
+  have.forEach((m, i) => { m.scale.x = (s.ws?.[i] ?? 2) / 2; m.scale.y = 1; const slope = swv(i + 1) - swv(i); m.position.set(s.xs[i] + swv(i), wy(i), (vr(i, 5) - 0.5) * 0.12); m.rotation.set(0, (vr(i, 3) - 0.5) * 0.05, -(slope * 0.2 + Math.sin(t * 5 + i * 0.7) * 0.004 * Math.min(1, n / 8)) + (vr(i, 4) - 0.5) * 0.02); });
   // the hand crate, cables, marker
-  const h = s.hand, landY = n + 0.5, gap = Math.max(0, h.y - landY), topW = 0.7 + n * CH, handW = wy(n) + gap * CH * (ctx.w > ctx.h * 1.2 ? 0.45 : 0.7);
+  const h = s.hand, landY = n + 0.5, gap = Math.max(0, h.y - landY), topW = 0.7 + n * CH, handW = wy(n) + gap * CH;
   const hm = !s.topple && !s.end ? S.setHand(KIND[n % 4]) : S.setHand(null); if (hm) { const wd = h.fall ? h.wide : s.glow === 2; hm.scale.x = wd ? 1.5 : 1; S.marker.scale.x = wd ? 1.5 : 1; hm.position.set(h.x, handW, 0); hm.rotation.set(0, 0, h.fall ? 0 : Math.sin(t * 3) * 0.03); }
   const headY = wy(n) + HOLD_Y * CH * 0.7 + 4.4; S.head.position.y = S.head.position.y || headY; S.trolley.position.x = h.x;
   const len = Math.max(0.5, (S.head.position.y - 1.1) - (handW + CH / 2)); S.cable.forEach((b, i) => { b.scale.y = len / 1.2; b.position.set(0, -len, 0); b.rotation.z = (i ? -1 : 1) * Math.atan(0.6 / len); b.visible = !!hm; });
-  S.marker.visible = !!hm && !h.fall; S.marker.position.set(h.x, topW + 0.03, 0);
+  S.marker.visible = !!hm && !h.fall; S.marker.position.set(h.x, topW + 0.03, 0); { const inZone = Math.abs(h.x - topX(s)) < MAGNET; S.marker.children[1].material.color.setHex(inZone ? 0x45e06a : 0xffd23a); }
+  squash *= Math.exp(-14 * dt); if (squash > 0.01 && have[n - 1]) { have[n - 1].scale.y = 1 - 0.14 * squash; have[n - 1].scale.x *= 1 + 0.07 * squash; }
   { const tgt = !s.topple && !s.end ? (s.glow === 2 && hm ? hm : s.glow === 1 ? have[n - 1] : null) : null; if (tgt) { if (!glowM) glowM = new T.Mesh(new T.BoxGeometry(CW * 1.12, CH * 1.12, CW * 1.12), new T.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false })); glowM.material.opacity = 0.3 + 0.15 * Math.sin(t * 7); tgt.add(glowM); } }
   // tumbling crates: gravity, bounce on the slab / sand, splash in the sea
   const slow = s.topple && s.topple < 1.6 ? 0.55 : 1;
