@@ -13,9 +13,9 @@
 @keyframes cinFlash{0%{opacity:.85}100%{opacity:0}}
 /* title flight: the card is hidden while the camera flies, then the logo slams in and the rest fades up behind it */
 body.cin-fly #title{visibility:hidden;pointer-events:none}   /* visibility, not opacity: the card's own cardin animation would override an opacity */
-body.cin-slam #title .in{animation:cinFade .5s both}
+body.cin-slam #title .in{animation:cinFade .25s both}
 body.cin-slam #title h1{animation:cinSlam .9s cubic-bezier(.2,1.4,.35,1) both}
-body.cin-slam #title .in>*:not(h1){animation:cinUp .8s .75s both}
+body.cin-slam #title .in>*:not(h1){animation:cinUp .5s .2s both}
 body.cin-slam #view{animation:cinShake .5s ease-out}
 @keyframes cinSlam{0%{transform:scale(3.4);opacity:0;filter:blur(10px)}55%{transform:scale(.94);opacity:1;filter:none}100%{transform:none;opacity:1}}
 @keyframes cinFade{0%{opacity:0}100%{opacity:1}}
