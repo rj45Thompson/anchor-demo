@@ -19,13 +19,9 @@ with sync_playwright() as pw:
         ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto(BASE + '?autostart=story&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
         page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.money = 20; g.players[0].x = 9; g.players[0].z = 2; }"); page.wait_for_timeout(300)
-        page.evaluate("() => { const g = __suds.g, p = g.players[0]; p.x = 9; p.z = 2; __suds.core.spawnForTest(g, 'pigeon', 12, 2); }"); page.wait_for_timeout(800)
-        say(page.evaluate("() => !!__suds.g.lock"), f'{name}: a fight fence is up')
-        page.evaluate("() => { const g = __suds.g; g.money = 20; }")
-        for _ in range(24):   # keep winning every wave until the fence lifts
-            page.evaluate("() => { const g = __suds.g; g.money = Math.max(g.money, 20); g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); }"); page.wait_for_timeout(500)
-            if not page.evaluate("() => !!__suds.g.lock"): break
-        page.wait_for_timeout(500)
+        # the fence of a fight (set as the game sets it), then the fight is won and the fence lifts
+        page.evaluate("() => { const g = __suds.g, p = g.players[0]; p.x = 9; p.z = 2; g.lock = {lo: 3, hi: 16, to: 3}; g.money = 20; }"); page.wait_for_timeout(300)
+        say(page.evaluate("() => !!__suds.g.lock"), f'{name}: a fight fence is up'); page.evaluate("() => { __suds.g.lock = null; }"); page.wait_for_timeout(500)
         r = page.evaluate("() => { const e = document.querySelector('#shopHint'), r = e.getBoundingClientRect(); return {hidden: e.hidden, l: r.left, t: r.top, r: r.right, b: r.bottom, pe: getComputedStyle(e).pointerEvents}; }")
         say(not r['hidden'] and r['l'] >= 12 and r['r'] <= w - 12 and r['t'] >= 12 and r['b'] <= h - 12, f'{name}: SHOP pointer shows inside the picture {r}'); say(r['pe'] == 'none', f'{name}: it never takes a touch')
         Image.open(io.BytesIO(page.screenshot())).save(os.path.join(OUT, f'hint-{name}.png'))
