@@ -19,7 +19,8 @@ for (const g of ['clash', 'maths']) for (const [w, h] of [[390, 844], [844, 390]
       for (const sel of ['#hint', '#big', '#lightband', '#card', '.qhint']) for (const e of document.querySelectorAll(sel)) { const cs = getComputedStyle(e); if (cs.display === 'none' || +cs.opacity < .05 || e.hidden) continue; if (!e.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;   /* the drawn text, not the empty full-screen box */
  seen.add(sel); plates.forEach((pl, k) => { if (r.left < pl[2] - 2 && r.right > pl[0] + 2 && r.top < pl[3] - 2 && r.bottom > pl[1] + 2) issues.push(sel + ' touches answer plate ' + k + ' at ' + Math.round((performance.now() - t0) / 100) / 10 + ' s'); }); } }
     return { issues: [...new Set(issues)].slice(0, 6), seen: [...seen] }; });
-  for (const ms of shotAt) { await p.waitForTimeout(ms === shotAt[0] ? ms : ms - shotAt[shotAt.indexOf(ms) - 1]); await p.screenshot({ path: `${OUT}/signs-${g}-${w}x${h}-${ms}.png` }); }
+  await p.waitForFunction(() => window.__party.core && window.__party.mode === 'play' && window.__party.core.t > .7, null, { timeout: 60000 }); await p.screenshot({ path: `${OUT}/signs-${g}-${w}x${h}-hint.png` });
+  await p.waitForFunction(() => window.__party.core && window.__party.core.t > 3.2, null, { timeout: 60000 }); await p.screenshot({ path: `${OUT}/signs-${g}-${w}x${h}-question.png` });
   const r = await res; const ok = !r.issues.length && !errs.length; console.log(`${g} ${w}x${h}`, ok ? 'ok' : 'FAIL', JSON.stringify(r), errs.slice(0, 2).join('|')); if (!ok) bad++; await p.context().close();
 }
 await b.close(); srv.close(); console.log(bad ? 'SIGNS CHECK FAILED' : 'SIGNS CHECK PASSED'); process.exit(bad ? 1 : 0);
