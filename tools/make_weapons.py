@@ -8,7 +8,7 @@ def rot(a): return (math.radians(a[0]), math.radians(a[1]), math.radians(a[2]))
 
 # ---------- the pipe: stage 0 is the existing pipe.glb; here the worn and the nearly broken one
 def pipe(stage):
-    reset(); steel = mat('steel', (0.62, 0.66, 0.72), 0.8, 0.4); rust = mat('rust', (0.45, 0.2, 0.08), 0.3, 0.9); dark = mat('dark', (0.2, 0.2, 0.22), 0.7, 0.6); cap = mat('cap', (0.85, 0.48, 0.17), 0.3, 0.6); P = []
+    reset(); steel = mat('steel', (0.36, 0.2, 0.09), 0.5, 0.55); rust = mat('rust', (0.28, 0.12, 0.05), 0.2, 0.9); dark = mat('dark', (0.14, 0.09, 0.06), 0.5, 0.7); cap = mat('cap', (0.78, 0.58, 0.2), 0.7, 0.45); P = []
     L = 1.0 if stage == 1 else 0.82
     if stage == 1: P.append(cyl('tube', 0.052, L, (0, 0, L / 2), steel, (0, 0, 0), 16, 0.004))
     else:   # bent in the middle: two pieces at an angle
