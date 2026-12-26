@@ -1125,7 +1125,7 @@ window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() 
   // straight into a bout, for graders and tests: __suds.start('story' | 'versus', 'mags' | 'dez' ...) or ?autostart=story&fighter=dez
   get demoLog() { return demoLog; }, superFoe, get superBusy() { return superBusy; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
   start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
-{ const q = new URLSearchParams(location.search), a = q.get('autostart') || (q.get('demo') ? 'story' : null); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }
+{ const q = new URLSearchParams(location.search), a = q.get('autostart') || (q.get('demo') ? 'story' : null); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); if (q.get('shopdemo')) setTimeout(() => { for (const f of g.fighters) if (f.team === 1) { f.state = 'ko'; f.hp = 0; } g.spawnT = 1e9; g.money = 36; const p0 = g.players[0]; p0.x = 13.6; p0.z = 1.2; }, 900); }   // ?shopdemo=1 (with autostart): in front of Mick's door with 36 coins, no foes
 
 // in the shop a tap on an item or its price plate chooses it and walks the hero to stand half a step left of it (taps on buttons and pads are left alone)
 addEventListener('pointerdown', (e) => {
