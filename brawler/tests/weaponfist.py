@@ -21,10 +21,13 @@ with sync_playwright() as pw:
     frames = []
     for k in KINDS:
         for face in (1, -1):
-            for st, hp in enumerate(HP[k]):
+            for st, hp in enumerate(HP[k][:1] if os.environ.get('STAGE0') else HP[k]):
                 page.evaluate("([k, hp, face]) => { const p = __suds.g.players[0]; p.hold = {kind: k, hp}; p.state = 'idle'; p.face = face; p.move = null; }", [k, hp, face]); page.wait_for_timeout(600)
                 frames.append(fist(f'{k} stage {st} {"right" if face > 0 else "left"} rest'))
-                page.keyboard.press('KeyU'); page.wait_for_timeout(230); frames.append(fist(f'{k} stage {st} {"right" if face > 0 else "left"} swing')); page.wait_for_timeout(900)
-    w, h = frames[0].size; cols = 6; rows = (len(frames) + cols - 1) // cols; s = Image.new('RGB', (w * cols, h * rows))
+                page.evaluate("() => __suds.press('LP')")
+                for ms in (70, 110, 150):   # wind-up, the hit, follow-through
+                    page.wait_for_timeout(ms); frames.append(fist(f'{k} stage {st} {"right" if face > 0 else "left"} swing {ms}'))
+                page.wait_for_timeout(900)
+    w, h = frames[0].size; cols = 8; rows = (len(frames) + cols - 1) // cols; s = Image.new('RGB', (w * cols, h * rows))
     for i, im in enumerate(frames): s.paste(im, ((i % cols) * w, (i // cols) * h))
     s.resize((s.width // 2, s.height // 2)).save(os.path.join(OUT, 'fists-' + '-'.join(KINDS) + '.png')); print('sheet', s.size, 'errors', errs[:2]); b.close()

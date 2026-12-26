@@ -12,7 +12,7 @@ if BASE == 'local':
 REC = """(kind) => { window.__gr = []; window.__grOn = true; const V = __suds.view, g = __suds.g, v = V.clothV, T3 = v[0].constructor; const a = new T3(), d = new T3(), o = new T3(), pm = new T3();
   const tick = () => { if (!window.__grOn) return; const f = g.players[0], pup = V.puppets.get(f.id), m = V.objs.get('hold' + f.id);
     if (pup && m && pup.grips && pup.grips[kind] && m.parent === pup.actor.bones.RightHand) { const hand = pup.actor.bones.RightHand; hand.updateWorldMatrix(true, false); m.updateWorldMatrix(true, false);
-      pm.copy(pup.grips[kind].palm).applyMatrix4(hand.matrixWorld); o.setFromMatrixPosition(m.matrixWorld); d.set(0, 1, 0).transformDirection(m.matrixWorld);
+      const mid = pup.actor.fingers.find((q) => /RightHandMiddle1$/.test(q.o.name)).o; mid.updateWorldMatrix(true, false); pm.setFromMatrixPosition(hand.matrixWorld); const mw = new T3().setFromMatrixPosition(mid.matrixWorld); pm.add(mw).multiplyScalar(0.5);   // palm centre from the bones themselves (hand and the first joint of the middle finger), not from my own socket o.setFromMatrixPosition(m.matrixWorld); d.set(0, 1, 0).transformDirection(m.matrixWorld);
       a.copy(pm).sub(o); const t = a.dot(d); a.addScaledVector(d, -t); window.__gr.push({dist: a.length(), state: f.state, along: t}); }
     requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 with sync_playwright() as pw:
@@ -23,15 +23,17 @@ with sync_playwright() as pw:
     def seg(name, fn):
         page.evaluate("() => { window.__gr.length = 0; }"); fn(); r = page.evaluate("() => window.__gr")
         global ok; mx = max((x['dist'] for x in r), default=9); good = len(r) > 20 and mx < 0.015; ok = ok and good
-        print(('ok   ' if good else 'FAIL ') + f'{name}: {len(r)} frames, palm to axis: max {mx * 100:.2f} cm, mean {sum(x["dist"] for x in r) / max(1, len(r)) * 100:.2f} cm', flush=True)
-    seg('rest', lambda: page.wait_for_timeout(1200))
-    def walk(): kb.down('KeyD'); page.wait_for_timeout(1200); kb.up('KeyD'); page.wait_for_timeout(300)
-    seg('walk', walk)
-    def swings():
-        for tag in ('LP', 'HP', 'MP'): page.evaluate("(t) => __suds.press(t)", tag); page.wait_for_timeout(900)
-    seg('swing', swings)
-    def hit():
-        page.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; p.inv = 0; const f = C.spawnForTest(g, 'baker', p.x + 1.1, p.z); f.hp = f.max = 1e6; f.face = -1; C.damage(g, p, 8, 1, 3, false, f); }"); page.wait_for_timeout(1500)
-    seg('hit and flinch', hit)
+        print(('ok   ' if good else 'FAIL ') + f'{name}: {len(r)} frames, palm to axis: min {min((x["dist"] for x in r), default=9) * 100:.2f} cm, max {mx * 100:.2f} cm, mean {sum(x["dist"] for x in r) / max(1, len(r)) * 100:.2f} cm', flush=True)
+    for face in (1, -1):
+        page.evaluate("(fc) => { __suds.g.players[0].face = fc; }", face)
+        seg(('right ' if face > 0 else 'left ') + 'rest', lambda: page.wait_for_timeout(1200))
+        def walk(): kb.down('KeyD'); page.wait_for_timeout(1200); kb.up('KeyD'); page.wait_for_timeout(300)
+        seg(('right ' if face > 0 else 'left ') + 'walk', walk)
+        def swings():
+            for tag in ('LP', 'HP', 'MP'): page.evaluate("(t) => __suds.press(t)", tag); page.wait_for_timeout(900)
+        seg(('right ' if face > 0 else 'left ') + 'swing', swings)
+        def hit():
+            page.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; p.inv = 0; const f = C.spawnForTest(g, 'baker', p.x + 1.1, p.z); f.hp = f.max = 1e6; f.face = -1; C.damage(g, p, 8, 1, 3, false, f); }"); page.wait_for_timeout(1500)
+        seg(('right ' if face > 0 else 'left ') + 'hit and flinch', hit)
     print('page errors', errs[:2]); b.close()
 import sys as _s; _s.exit(0 if ok and not errs else 1)
