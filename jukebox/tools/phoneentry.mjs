@@ -38,14 +38,14 @@ try {
       while (since() < tapAt + at) await page.waitForTimeout(50);
       const fr = game();
       if (fr && ran === null) { try { ran = (await fr.evaluate(() => window.jukebox.running)) ? since() : null; } catch { /* loading */ } }
-      const kind = fr ? await fr.evaluate(() => (window.jukebox.stage ? (window.jukebox.stage.lite ? "level4" : `full(q${window.jukebox.stage.quality})`) : "FLAT")).catch(() => "?") : "?";
+      const kind = fr ? await fr.evaluate(() => (window.jukebox.stage ? (window.jukebox.stage.lite ? "level4" : `full(q${window.jukebox.stage.quality})`) : window.jukebox.running ? "FLAT" : "waiting for the stage (SETTING UP)")).catch(() => "?") : "?";
       const f = await page.evaluate(() => window.__f).catch(() => lastF), t = since(), fps = ((f - lastF) / ((t - lastT) / 1000)).toFixed(1); lastF = f; lastT = t;
       kinds.push(`${Math.round(at / 1000)} s after the tap: ${kind}, ${fps} fps`); if (kind === "FLAT") flat = true;
       await page.screenshot({ path: `${OUT}-${fmt}-x${RATE}-${Math.round(at / 1000)}s.png` }).catch(() => {});
     }
     const fr = game();
     if (fr) { try { await fr.waitForFunction(() => window.jukebox.audio && window.jukebox.gems && window.jukebox.gems.length && window.jukebox.audio.now() >= window.jukebox.gems[0].t, null, { timeout: 1000, polling: 50 }); note = "reached"; } catch { /* checked below */ } }
-    console.log(`${flat ? "FAIL (flat look on a device with a GPU)" : "ok"} ${fmt} CPU x${RATE}: tapped ${TAP} ms after the buttons appeared; ${kinds.join(" | ")}; page errors ${errors.length} ${JSON.stringify(errors.slice(0, 2))}`);
+    console.log(`${flat ? "FAIL (flat look while playing on a device with a GPU)" : "ok"} ${fmt} CPU x${RATE}: tapped ${TAP} ms after the buttons appeared; ${kinds.join(" | ")}; page errors ${errors.length} ${JSON.stringify(errors.slice(0, 2))}`);
     await ctx.close();
   }
 } finally { await browser.close(); }
