@@ -269,14 +269,14 @@ function animate(p, f, dt) {
   calmArms(p, f, dt);
 }
 // the walk and run captures have a frame near the middle of the stride where the elbows snap 55-85 degrees in one frame: while standing, walking or blocking no arm joint turns more than ~12 degrees per frame (a real swing of the arms stays under 8) and no knee or ankle more than ~21 (a real run stays under 19); a hit or a blow is never slowed
-const ARM_BONES = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'], ARM_LIMIT = {Leg: 21, Foot: 21}, _qa = new T.Quaternion();
+const ARM_BONES = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftUpLeg', 'RightUpLeg'], ARM_LIMIT = {Leg: 21, Foot: 21}, _qa = new T.Quaternion();
 function calmArms(p, f, dt) {
   const B = p.actor.bones;
   if (!['idle', 'walk', 'block'].includes(f.state) || p.actor.state === 'ragdoll' || p.was2 !== f.state) { p.armPrev = null; p.was2 = f.state; if (!['idle', 'walk', 'block'].includes(f.state)) return; }
   const k60 = Math.max(1, dt * 60);
   if (!p.armPrev) { p.armPrev = {}; for (const n of ARM_BONES) if (B[n]) p.armPrev[n] = B[n].quaternion.clone(); return; }
   for (const n of ARM_BONES) {
-    const b = B[n]; if (!b) continue; const step = (/Leg$|Foot$/.test(n) ? 21 : 12) * Math.PI / 180 * k60, prev = p.armPrev[n] ||= b.quaternion.clone(), ang = 2 * Math.acos(Math.min(1, Math.abs(prev.dot(b.quaternion))));
+    const b = B[n]; if (!b) continue; const step = (/UpLeg$/.test(n) ? 26 : /Leg$|Foot$/.test(n) ? 21 : 12) * Math.PI / 180 * k60, prev = p.armPrev[n] ||= b.quaternion.clone(), ang = 2 * Math.acos(Math.min(1, Math.abs(prev.dot(b.quaternion))));
     if (ang > step) { _qa.copy(prev).slerp(b.quaternion, step / ang); b.quaternion.copy(_qa); }
     prev.copy(b.quaternion);
   }
