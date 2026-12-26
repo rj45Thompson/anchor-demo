@@ -73,7 +73,7 @@ function heapUp() {
 function placeCam(i, now) {
   const c = cells[i], rg = rigs[i], cam = rg.cam, asp = c.w / c.h, wide = asp > 1.25; cam.aspect = asp; cam.fov = fitFov(46, asp, 40, 78); cam.updateProjectionMatrix();
   if (wide !== rg.wide || !rg.laid) { rg.wide = wide; rg.laid = true; rg.lawn.material = lawnMat[+wide]; rg.fresh = true; rg.set3.layout(wide); for (let k = 0; k < HOLES; k++) { const p = holePos(k, i); rg.holes[k].position.copy(p); for (const kd of KINDS) rg.moles[k][kd].position.copy(p); } }
-  const el = wide ? 0.57 : 0.66, tan = Math.tan(cam.fov * Math.PI / 360), d = wide ? Math.max(distToFit(2.95, cam.fov, asp), 2.2 / tan) : Math.max(distToFit(1.8, cam.fov, asp) + 1.35, 4.6, 2.75 / tan), [sx, sy] = shake(rg.shake, 0.18, now / 1000 + i * 3);
+  const el = wide ? 0.57 : 0.66, tan = Math.tan(cam.fov * Math.PI / 360), d = wide ? Math.max(distToFit(2.95, cam.fov, asp), 2.4 / tan) : Math.max(distToFit(1.8, cam.fov, asp) + 2.1, 4.6, 2.75 / tan)   /* the front holes stand 2 m nearer than the middle: they set the distance */, [sx, sy] = shake(rg.shake, 0.18, now / 1000 + i * 3);
   cam.position.set(rg.X + sx, Math.sin(el) * d + sy, Math.cos(el) * d); cam.lookAt(rg.X + sx * 0.5, wide ? 1.12 : 0.8, wide ? -0.1 : 0); cam.updateMatrixWorld(true);
 }
 addEventListener('resize', size); size();
@@ -95,7 +95,7 @@ function start(players, h, l) {
   for (const rg of rigs) for (const h of rg.holes) h.visible = true;
   if (!thin) for (const rg of rigs) rg.set3.cast(n < 3);   // three or four small lanes: only what moves throws a shadow
   $('menu').hidden = true; $('pause').hidden = false; layout();
-  window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.slice(0, lanes.length).forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { let cast = 0; rigs[0].root.traverse((o) => { cast += o.castShadow; }); return thin && !cast; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, mode: () => mode, cur };
+  window.__whomp = { end: END, get banner() { return waveT < 1.5 ? waveOf(t) + 1 : 0; }, get hits() { return hitLog; }, finish(s) { s?.slice(0, lanes.length).forEach((v, i) => { lanes[i].score = v; }); t = 1e9; }, get thin() { let cast = 0; rigs[0].root.traverse((o) => { cast += o.castShadow; }); return thin && !cast; }, lanes, cells: () => cells, holeXY, holeUV: (i, k) => { const p = holeXY(i, k), c = cells[i]; return { x: (p.x - c.x) / c.w, y: (p.y - c.y) / c.h }; }, get t() { return t; }, get clock() { return clk; }, mode: () => mode, cur };
 }
 const setup = new CamSetup({ players: 4, source: q.get('fake') ? window.__fakeSource || (window.__fakeSource = new FakeSource((now) => (window.__pose ? window.__pose(now) : []))) : undefined, fallbackLabel: 'PLAY WITH MOUSE', onTouch: () => start(1, null, null), onReady: (h, l) => start(Math.max(1, l.n), h, l), onCancel: () => { $('menu').hidden = false; } });
 window.__setup = setup;
@@ -149,6 +149,9 @@ function botTick(dt) {   // a rival whomps like a person: it needs a moment to s
   for (let i = humans; i < n; i++) { const L = lanes[i], b = bots[i]; b.t -= dt; if (b.t > 0) continue; b.t = 0.5 + Math.random() * 0.45 + 0.08 * b.k;
     const ks = [...L.holes.keys()].filter((k) => { const h = L.holes[k]; return h && !h.hit && h.age > 0.3 + Math.random() * 0.25 && (h.kind !== 'decoy' || Math.random() < 0.1); });
     if (!ks.length || Math.random() < 0.22 + 0.04 * b.k) continue; strike(i, ks.sort((a, c) => (L.holes[c].kind === 'gold') - (L.holes[a].kind === 'gold'))[0]); } }
+let clk = null; const twin = document.createElement('div'); twin.innerHTML = '<span></span><span></span>'; twin.hidden = true; twin.setAttribute('aria-hidden', 'true'); twin.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;color:transparent;font:700 26px Impact,sans-serif;white-space:nowrap'; document.body.append(twin);   // the clock and the score are painted: these unseen words tell the lobby's back tab where they stand
+for (const s of twin.children) s.style.cssText = 'position:absolute;top:10px;left:12px';
+setInterval(() => { twin.hidden = mode !== 'play'; if (twin.hidden || !lanes[0] || !clk) return; const [a, b] = twin.children; a.textContent = `${nameOf(0, humans)}  ${lanes[0].score}000`; b.textContent = '00'; b.style.left = clk[0] + 14 + 'px'; b.style.top = clk[1] + 6 + 'px'; }, 200);
 let waveT = 9, tickAt = 0, last = performance.now(); window.__ft = [];
 let slowT = 0, thin = false;
 function frame(now) {
@@ -226,11 +229,12 @@ function draw(dt, now) {
   g.textAlign = 'center'; const rush = rem <= 10 && rem > 0, beat = rush ? 1 - (Math.ceil(rem) - rem) : 0; if (rush && mode === 'play' && Math.ceil(rem) !== tickAt) { tickAt = Math.ceil(rem); beep(tickAt <= 3 ? 1175 : 880, 0.07, 'square', 0.05); } g.font = `700 ${Math.round(34 + (rush ? 14 + 16 * beat * beat : 0))}px Impact,sans-serif`; g.lineWidth = 6; g.strokeStyle = '#14100c'; const ts = `${Math.ceil(rem)}`; g.fillStyle = rem < 10 ? '#ff7a5a' : '#e8dcc0';
   ci.draw(g, cells);
   if (rush) cells.forEach((c) => { g.save(); g.globalAlpha = 0.25 + 0.5 * beat; g.strokeStyle = '#ff5a3a'; g.lineWidth = 7; g.strokeRect(c.x + 5, c.y + 5, c.w - 10, c.h - 10); g.restore(); });
-  cells.forEach((c) => { g.strokeText(ts, c.x + c.w / 2, tY(c)); g.fillText(ts, c.x + c.w / 2, tY(c)); });
+  const fs = parseFloat(g.font.split(' ')[1]) || 34, ph = Math.max(46, fs + 8), pw = Math.max(62, fs * 1.35 + 14), ink = g.fillStyle;   // on a plate like the pause button: the sky behind it is bright
+  cells.forEach((c, i) => { const x = c.x + c.w / 2, y = Math.max(c.y + ph / 2 + 6, tY(c) - (tY(c) > c.y + 40 ? ph / 2 - 20 : 0)); g.fillStyle = '#e8dcc0'; g.fillRect(x - pw / 2, y - ph / 2, pw, ph); g.fillStyle = '#3a3026'; g.fillRect(x - pw / 2 + 3, y - ph / 2 + 3, pw - 6, ph - 6); g.fillStyle = ink; g.strokeText(ts, x, y + 2); g.fillText(ts, x, y + 2); if (!i) clk = [x - pw / 2, y - ph / 2, pw, ph]; });
   if (mode === 'play' && !ci.on && waveT < 1.5 && !(q.get('round') && +q.get('round') < 20)) { const w = waveOf(t), e = Math.min(1, waveT / 0.16), out = Math.min(1, (1.5 - waveT) / 0.25); g.save(); g.globalAlpha = out; cells.forEach((c) => { const s = Math.min(64, c.w * 0.17) * (1.5 - 0.5 * e), y = c.y + c.h * 0.3; g.font = `700 ${s}px Impact,sans-serif`; g.lineWidth = 9; g.strokeStyle = '#14100c'; g.fillStyle = '#ffe9b0'; g.strokeText(`WAVE ${w + 1}`, c.x + c.w / 2, y); g.fillText(`WAVE ${w + 1}`, c.x + c.w / 2, y); if (w) { const tx = w === 1 ? 'FASTER!' : 'LAST ONE!'; g.font = `700 ${s * 0.5}px Impact,sans-serif`; g.lineWidth = 7; g.fillStyle = '#ffb347'; g.strokeText(tx, c.x + c.w / 2, y + s * 0.8); g.fillText(tx, c.x + c.w / 2, y + s * 0.8); } }); g.restore(); }
   fx = fx.filter((f) => (f.t += dt) < 0.8);
   for (const f of fx) { if (f.st) for (const q of f.st) { const r = 5 + 7 * (1 - f.t), X = f.x + Math.cos(q.a) * q.v * f.t, Y = f.y + Math.sin(q.a) * q.v * f.t; g.globalAlpha = Math.max(0, 1 - f.t * 1.4); g.fillStyle = '#fff2a0'; g.strokeStyle = '#14100c'; g.lineWidth = 2; g.beginPath(); for (let m = 0; m < 10; m++) { const rr = m % 2 ? r * 0.45 : r, an = f.t * 6 + m * 0.628; g.lineTo(X + Math.cos(an) * rr, Y + Math.sin(an) * rr); } g.closePath(); g.fill(); g.stroke(); } g.globalAlpha = Math.min(1, 1.5 - f.t * 1.5); g.font = `700 ${f.big ? 38 : 30}px Impact,sans-serif`; g.lineWidth = 6; g.strokeStyle = '#14100c'; g.fillStyle = f.col; const y = f.y - 30 - f.t * 60; g.strokeText(f.txt, f.x, y); g.fillText(f.txt, f.x, y); g.globalAlpha = 1; }
 }
-helpLine([{ text: () => (hub ? 'SWING A HAND DOWN ON A MOLE' : 'TAP THE MOLES, NOT THE BOMBS'), done: () => acted }], () => mode === 'play', 54);
+helpLine([{ text: () => (hub ? 'SWING A HAND DOWN ON A MOLE' : 'TAP THE MOLES, NOT THE BOMBS'), done: () => acted || t > 3 }], () => mode === 'play');
 
 setTimeout(() => END.warm(4), 600);   // the podium's players come in while you read the menu, and between waves
