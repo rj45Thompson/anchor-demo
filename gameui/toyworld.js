@@ -235,7 +235,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
       { let k = 0; for (let y = wallY + 0.035; y < wallY + wallH - 0.02; y += 0.034) for (let x = -A * 1.08 + (k++ % 2) * 0.05; x < A * 1.08; x += 0.1) { const q = r(); if (q < 0.55) mid.add(BOX, hex(T, mm.stone).lerp(hex(T, mm.stoneD), 0.25 + q).getHex(), x + (r() - 0.5) * 0.012, y, 0.06, 0.062 + r() * 0.03, 0.026, 0.004); } }
       const HOUSE = [0xc2453c, 0x3f69b8, 0xe0a83c, 0x4a9a6a]; for (let i = -5; i <= 5; i++) { if (i % 2 === 0) continue; const x = i * A * 0.15, c = dim(x, HOUSE[(i + 5) % 4]); mid.add(BOX, c, x, wallY + 0.075, 0.07, 0.056, 0.115, 0.006).add(CONE, c, x, wallY + 0.08, 0.07, 0.028, 0.035, 0.003, 0, Math.PI).add(BOX, dim(x, 0xf2e2b8), x, wallY + 0.105, 0.075, 0.02, 0.055, 0.004).add(BOX, 0x5a4030, x, wallY + 0.188, 0.075, 0.07, 0.008, 0.008); }
       // the stands: stepped benches with the shared block people (kit/fans.js): no two alike, everyone with a habit of their own; api.cheer() gets them on their feet
-      const tiers = wide ? 3 : 4, cx = A * (wide ? 0.5 : 0.62), wd = A * (wide ? 0.58 : 0.62), spots = [], step = wide ? 0.082 : 0.074, PH = wide ? 0.158 : 0.142;
+      const tiers = wide ? 3 : 4, cx = A * (wide ? 0.5 : 0.62), wd = A * (wide ? 0.58 : 0.62), spots = [], step = wide ? 0.108 : 0.078, PH = wide ? 0.158 : 0.142;
       for (const s of [-1, 1]) for (let t = tiers - 1; t >= 0; t--) {
         const y = wallY - 0.09 - t * 0.105, zz = 0.02 + t * 0.05;
         mid.add(BOX, dim(s * cx, mm.wood), s * cx, y - 0.045 - 0.075, zz, wd * 1.04, 0.11, 0.06); mid.add(BOX, dim(s * cx, hex(T, mm.wood).lerp(hex(T, 0xffd9a0), 0.28).getHex()), s * cx, y - 0.022, zz + 0.012, wd * 1.05, 0.016, 0.07);
