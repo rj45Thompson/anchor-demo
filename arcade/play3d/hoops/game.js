@@ -1,5 +1,5 @@
-// Arcade hoops. Flick the ball at the rim: the length of the drag is the power, its slant the aim. 45 seconds from your first shot; baskets count 3 in the last ten.
-import {T, model, stage, button, beep, jingle, say, best, ready, loop} from '../common.js'; import {intro} from '../../../gameui/intro.js';
+// Arcade hoops. In the last ten seconds board, rim and net glide left and right. Flick the ball at the rim: the length of the drag is the power, its slant the aim. 45 seconds from your first shot; baskets count 3 in the last ten.
+import {T, model, stage, button, beep, jingle, say, best, ready, loop, loader, clip} from '../common.js'; import {intro} from '../../../gameui/intro.js'; import {roundEnd} from '../../../gameui/roundend.js';
 import {inHall} from '../arcadehall.js';
 const {r, scene, cam} = stage({fov: 44});
 const H = 3;
@@ -9,13 +9,16 @@ cab.traverse((n) => { if (n.isMesh) { n.receiveShadow = true; n.material.side = 
 const RIM = new T.Vector3(0, 2.268, -0.276), RR = 0.24, TUBE = 0.022, BR = 0.105, BOARD = {z: -0.585, y0: 2.12, y1: 2.86, hw: 0.58}, G = 9.8;
 const START = new T.Vector3(0, 1.35, 1.55);
 const mk = () => { const o = new T.Group(), m = ballSrc.clone(true); m.position.y = -BR; o.add(m); o.traverse((n) => { if (n.isMesh) n.castShadow = true; }); scene.add(o); return o; };
-const ready_ = mk(); const flying = [], hint = intro(scene, {name: 'HOOPS', line: 'SWIPE UP TO SHOOT!', best: best('hoops', 0), to: '../../../rimriot/index.html', toName: 'RIM RIOT\n1-4 PLAYERS OR CAMERA', board: {face: '#16244a', edge: '#e8641b', ink: '#fff2d0', shade: '#b8400c', bulbs: true}}), tA = new T.Vector3(0, 2.92, -0.58), tB = new T.Vector3(0, START.y - 0.12, START.z), tC = new T.Vector3(0, START.y - 0.03, START.z);
+const ready_ = mk(); const flying = [], hint = intro(scene, {name: 'HOOPS', line: 'SWIPE UP\nTO SHOOT!', best: best('hoops', 0), to: '../../../rimriot/index.html', toName: 'RIM RIOT\n1-4 PLAYERS OR CAMERA', board: {face: '#16244a', edge: '#e8641b', ink: '#fff2d0', shade: '#b8400c', bulbs: true}}), tA = new T.Vector3(0, 2.92, -0.58), tB = new T.Vector3(0, START.y - 0.12, START.z), tC = new T.Vector3(0, START.y - 0.03, START.z);
 const aimLine = new T.Mesh(new T.PlaneGeometry(0.03, 0.9), new T.MeshBasicMaterial({color: 0x22e4ff, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide}));
 aimLine.geometry.translate(0, 0.45, 0); scene.add(aimLine);
 const $ = (s) => document.querySelector(s);
 let time = 45, score = 0, streak = 0, started = false, over = false, cool = 0, aim = 0, power = 0;
+// the finale: from 10 s on the hoop glides out of the middle, 3.2 s from side to side. A ball that was already in the air goes along with it (and one in the net), so nobody loses a shot through it
+const GLIDE = 0.2, CROSS = 3.2, bell = clip('town/shop_bell-1.mp3'); let finT = -1;
+function glide(dt) { const was = RIM.x; if (started && !done && time <= 10) { if (finT < 0) { finT = 0; for (const b of flying) if (!b.scored) b.ride = true; bell(); beep(1320, 0.5, 'triangle', 0.08); say('3 POINTS! THE HOOP MOVES!', 1500); } finT += dt; const e = Math.min(1, finT / 1.2); RIM.x = GLIDE * e * e * (3 - 2 * e) * Math.sin(finT * Math.PI / CROSS); } else { finT = -1; RIM.x *= Math.exp(-dt * 4); if (Math.abs(RIM.x) < 1e-4) RIM.x = 0; } for (const b of flying) if ((b.ride && !b.scored) || (b.scored && b.p.y > RIM.y - 0.45)) b.p.x += RIM.x - was; }
 let demoIn = false, done = false;   // the result is on the screen: once the clock is at 0 and no ball can still drop in
-const go = button('#go', () => { if (go.hidden) return; go.hidden = true; done = false; time = 45; score = 0; streak = 0; started = false; over = false; $('#score').textContent = '0'; document.querySelector('#say').classList.remove('on'); }, 'Enter');
+const go = button('#go', () => { if (go.hidden) return; go.hidden = true; RE.close(); done = false; time = 45; score = 0; streak = 0; started = false; over = false; $('#score').textContent = '0'; document.querySelector('#say').classList.remove('on'); }, 'Enter');
 function shoot(p, a) {
   if (over || cool > 0) return;
   started = true; cool = 0.55; hint.done();
@@ -28,13 +31,13 @@ function shoot(p, a) {
 function basket(b) {
   b.scored = true; netA = 1; netT = 0; cheerT = 1.2; streak++; score += time <= 10 ? 3 : 2; $('#score').textContent = score;
   beep(660, 0.14, 'triangle', 0.09); beep(990, 0.22, 'triangle', 0.08, 0.1);
-  say(streak >= 5 ? 'ON FIRE!' : streak >= 3 ? streak + ' IN A ROW' : b.rim ? 'IN!' : 'SWISH!', 900);
+  if (finT < 0 || finT > 1.5) say(streak >= 5 ? 'ON FIRE!' : streak >= 3 ? streak + ' IN A ROW' : b.rim ? 'IN!' : 'SWISH!', 900);
 }
 function physics(b, dt) {
   b.t += dt; b.v.y -= G * dt;
   const y0 = b.p.y; b.p.addScaledVector(b.v, dt);
   // the backboard
-  if (b.p.z < BOARD.z + BR && b.v.z < 0 && b.p.y > 0.3 && Math.abs(b.p.x) < BOARD.hw) { b.p.z = BOARD.z + BR; b.v.z *= -0.52; b.v.x *= 0.85; b.rim = true; beep(180, 0.08, 'square', 0.04); }
+  if (b.p.z < BOARD.z + BR && b.v.z < 0 && b.p.y > 0.3 && Math.abs(b.p.x - RIM.x) < BOARD.hw) { b.p.z = BOARD.z + BR; b.v.z *= -0.52; b.v.x *= 0.85; b.rim = true; beep(180, 0.08, 'square', 0.04); }
   // the rim: a ring of steel
   const dx = b.p.x - RIM.x, dz = b.p.z - RIM.z, h = Math.hypot(dx, dz);
   if (h > 1e-6) {
@@ -66,12 +69,13 @@ if (HALL) HALL.dim(0.8);
 const canvasT = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 cab.updateMatrixWorld(true); const ray = new T.Raycaster(), hit = (o, d) => { ray.set(o, d); return ray.intersectObject(cab, true)[0]?.point; };
 // the net swings and stretches when a ball goes through: the cabinet's own points inside the net are moved in the shader
-const uNet = {value: new T.Vector3()}; let netA = 0, netT = 0;
-cab.traverse((n) => { if (n.isMesh) n.material.onBeforeCompile = (s) => { s.uniforms.uNet = uNet; s.fragmentShader = 'varying vec3 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+const uNet = {value: new T.Vector3()}, uHoop = {value: 0}; let netA = 0, netT = 0;
+cab.traverse((n) => { if (n.isMesh) n.material.onBeforeCompile = (s) => { s.uniforms.uNet = uNet; s.uniforms.uHoop = uHoop; s.fragmentShader = 'varying vec3 vW;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   { vec3 q = diffuseColor.rgb; float white = smoothstep(.3, .55, min(q.r, min(q.g, q.b))), net = step(1.72, vW.y) * (1. - step(.3, distance(vW.xz, vec2(0., -.276)))); diffuseColor.rgb = mix(q, vec3(.05, .022, .13), white * (1. - net) * (1. - smoothstep(2.02, 2.08, vW.y))); }   // the column under the board is dark, only board and net are white`);
-  s.vertexShader = 'uniform vec3 uNet; varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  s.vertexShader = 'uniform vec3 uNet; uniform float uHoop; varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   vW = (modelMatrix * vec4(transformed, 1.)).xyz;
-  { vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; float k = clamp((2.235 - w.y) / .42, 0., 1.) * step(1.7, w.y) * (1. - smoothstep(.25, .29, distance(w.xz, vec2(0., -.276)))) * smoothstep(-.55, -.5, w.z); transformed += uNet * k * k / length(modelMatrix[0].xyz); }`); }; });
+  { vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; float k = clamp((2.235 - w.y) / .42, 0., 1.) * step(1.7, w.y) * (1. - smoothstep(.25, .29, distance(w.xz, vec2(0., -.276)))) * smoothstep(-.55, -.5, w.z); transformed += uNet * k * k / length(modelMatrix[0].xyz);
+    float hoop = max(smoothstep(2.0, 2.1, w.y), step(1.7, w.y) * (1. - smoothstep(.27, .3, distance(w.xz, vec2(0., -.276)))) * smoothstep(-.55, -.5, w.z)); transformed += inverse(mat3(modelMatrix)) * vec3(uHoop * hoop, 0., 0.); }   // along the world's x: the model itself is turned`); }; });
 // a printed column behind the net and a printed ramp: the lower half is no longer plain white
 // sideways the ball lies before the printed words: there they hang as two signs beside the machine (side) and the column is plain
 let side = () => {};
@@ -95,7 +99,7 @@ let side = () => {};
 // bulbs round the board: they run on a basket
 const BU = 30, bulbs = new T.InstancedMesh(new T.SphereGeometry(.021, 8, 6), new T.MeshBasicMaterial({toneMapped: false}), BU), bc = new T.Color(); { const M = new T.Matrix4(), w = 1.2, h = .76, P = 2 * (w + h); for (let i = 0; i < BU; i++) { let d = i / BU * P, x, y; if (d < w) { x = -w / 2 + d; y = h; } else if ((d -= w) < h) { x = w / 2; y = h - d; } else if ((d -= h) < w) { x = w / 2 - d; y = 0; } else { x = -w / 2; y = d - w; } bulbs.setMatrixAt(i, M.makeTranslation(x, 2.11 + y, BOARD.z + .05)); } bulbs.frustumCulled = false; scene.add(bulbs); }
 let cheerT = 0;
-function dress(dt, now) { netA *= Math.exp(-dt * 3.2); netT += dt; cheerT = Math.max(0, cheerT - dt); uNet.value.set(Math.sin(netT * 13) * .05 * netA, Math.cos(netT * 17) * .07 * netA, Math.sin(netT * 11 + 1) * .04 * netA); for (let i = 0; i < BU; i++) bulbs.setColorAt(i, bc.set((i + Math.floor(now * (cheerT ? 16 : 3))) % 3 ? 0x7a3a14 : cheerT ? 0xffffff : 0xffc24a)); bulbs.instanceColor.needsUpdate = true; }
+function dress(dt, now) { netA *= Math.exp(-dt * 3.2); netT += dt; cheerT = Math.max(0, cheerT - dt); uHoop.value = bulbs.position.x = RIM.x; uNet.value.set(Math.sin(netT * 13) * .05 * netA, Math.cos(netT * 17) * .07 * netA, Math.sin(netT * 11 + 1) * .04 * netA); for (let i = 0; i < BU; i++) bulbs.setColorAt(i, bc.set((i + Math.floor(now * (cheerT ? 16 : 3))) % 3 ? 0x7a3a14 : cheerT ? 0xffffff : 0xffc24a)); bulbs.instanceColor.needsUpdate = true; }
 loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated before the loading work: never step back in time
   HALL?.tick(now); dress(dt, now);
   keyAim = Math.max(-1, Math.min(1, keyAim + ((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0)) * dt * 0.5));
@@ -105,9 +109,9 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
     time -= dt;
     if (time <= 0) { time = 0; over = true; }
   }
-  $('#time').textContent = Math.ceil(time);
+  glide(dt); $('#time').textContent = Math.ceil(time);
   for (let i = flying.length - 1; i >= 0; i--) { const b = flying[i]; let alive = true; for (let k = 0; k < 4 && alive; k++) alive = physics(b, dt / 4); if (!alive) { if (!b.scored) streak = 0; scene.remove(b.o); flying.splice(i, 1); } }
-  if (over && !done && !flying.some((b) => !b.scored && (b.v.y > 0 || b.p.y > RIM.y))) { done = true; const was = best('hoops', 0), b = best('hoops', score); say(score > was ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); jingle(); setTimeout(() => { go.hidden = false; }, 1500); }   // the last ball counts, for the record too
+  if (over && !done && !flying.some((b) => !b.scored && (b.v.y > 0 || b.p.y > RIM.y))) { done = true; const was = best('hoops', 0), b = best('hoops', score); say(score > was ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); RE.open(score, b, score > was); jingle(); setTimeout(() => { go.hidden = false; }, 1500); }   // the last ball counts, for the record too
   ready_.visible = !over && cool <= 0; ready_.position.copy(START);
   const a = drag ? aim : keyAim, show = ready_.visible && (drag || charging || Math.abs(keyAim) > 0.02);
   aimLine.visible = show; aimLine.position.set(START.x, START.y + 0.12, START.z); aimLine.rotation.z = -a * 0.45; aimLine.scale.y = 0.3 + Math.min(1.4, power);
@@ -119,7 +123,10 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   if (hint.frame(cam, tA, tB, now * 1000)) { if (drag || charging) hint.hide(); else {   // the title: a ball goes up and in, a finger pushes it. Your own finger on the picture stops it: the ball is yours
     const c = (now / 2.6) % 1, f = Math.max(0, (c - 0.2) / 0.36), b = ready_.position; if (f > 0 && f <= 1) { b.set(0, START.y + (RIM.y - START.y) * f + 3.4 * f * (1 - f), START.z + (RIM.z - START.z) * f); demoIn = false; } else if (f > 1 && c <= 0.88) { b.set(0, RIM.y - (f - 1) * 1.6 - (f - 1) ** 2 * 3, RIM.z); if (!demoIn) { demoIn = true; netA = 1; netT = 0; cheerT = 0.8; } }
     ready_.rotation.x = -f * 9; ready_.visible = f < 1.55 || c > 0.88; hint.hand(cam, tC, Math.max(0, Math.min(1, (c - 0.12) / 0.16)) * Math.min(110, innerHeight * 0.13), c < 0.34 ? 1 : 0, c < 0.3 ? 1 : c < 0.42 ? (0.42 - c) / 0.12 : c > 0.9 ? (c - 0.9) / 0.1 : 0); } }
-  r.render(scene, cam);
+  RE.tick(now * 1000); r.render(scene, cam);
 });
-window.__game = {shoot, get score() { return score; }};
+const RE = roundEnd(scene, loader, {r, cam, go, base: '../../../', color: '#e8641b', ball: () => { const o = new T.Group(), m = ballSrc.clone(true); m.position.y = -BR; o.add(m); o.scale.setScalar(1.6); return o; }, stars: [20, 40], to: '../../../rimriot/index.html', toName: 'RIM RIOT\n1-4 PLAYERS OR CAMERA', free: () => (!started || done || !flying.length) && !drag, tone: (f) => beep(f, 0.25, 'triangle', 0.09)});
+// ?test=1: for the graders, a whole round by hand. shoot() alone goes in
+if (/[?&]test=1/.test(globalThis.location?.search || '')) window.__cam = {state: () => ({phase: hint.open ? 'title' : done ? 'over' : over ? 'last ball' : 'play', score, time: Math.ceil(time), left: null, hoop: +(RIM.x / GLIDE).toFixed(2), ready: !over && cool <= 0}), start() { if (done) { go.hidden = false; go.dispatchEvent(new Event('pointerdown')); } hint.done(); started = true; }, shoot: (aim = 0, power = 0.73) => shoot(power, aim)};
+window.__game = {shoot, RIM, flying, get time() { return time; }, get score() { return score; }};
 ready();

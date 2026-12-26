@@ -6,7 +6,7 @@ const THREE = pathToFileURL(AD + 'party/vendor/build/three.module.min.js').href;
 registerHooks({
   resolve(s, c, n) { if (s === 'three') return {url: THREE, shortCircuit: true, format: 'module'}; if (s.startsWith('three/addons/')) return {url: 'stub:addons', shortCircuit: true, format: 'module'}; if (s.endsWith('arcadehall.js')) return {url: 'stub:hall', shortCircuit: true, format: 'module'}; return n(s, c); },
   load(u, c, n) {
-    if (u === 'stub:addons') return {format: 'module', shortCircuit: true, source: 'export class GLTFLoader{setMeshoptDecoder(){}} export const MeshoptDecoder={}; export class RoomEnvironment{}'};
+    if (u === 'stub:addons') return {format: 'module', shortCircuit: true, source: 'export class GLTFLoader{setMeshoptDecoder(){} loadAsync(){return Promise.reject(new Error("no models in node"));}} export const MeshoptDecoder={}; export class RoomEnvironment{}'};
     if (u === 'stub:hall') return {format: 'module', shortCircuit: true, source: 'export const inHall=async()=>null;'};
     if (u.endsWith('/play3d/common.js')) { let s = fs.readFileSync(new URL(u), 'utf8');
       s = s.replace('export async function model(', 'export async function model(){const g=new T.Group();g.add(new T.Mesh(new T.BoxGeometry(.01,.01,.01),new T.MeshBasicMaterial()));return g;}\nasync function model_real(').replace('export function stage(', 'export function stage(){const cam=new T.PerspectiveCamera(40,innerWidth/innerHeight,.05,60);return {r:{render(){}},scene:new T.Scene(),cam,key:{}};}\nfunction stage_real(');

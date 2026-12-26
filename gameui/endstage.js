@@ -1,6 +1,6 @@
 // The end of a round as a scene, for the camera games: a podium with one blocky player per lane in the lane's colour, the winner highest and in front with the ball,
 // and the kit's wooden sign with its falling stars (puzzle/shared/endscene.js) over the buttons. No veil: the game's own place stays in full light behind it.
-//   const end = await endStage(scene, gltfLoader, {base: '../', ball: () => mesh});      // mesh: about 0.3 high, centre at 0
+//   const end = await endStage(scene, gltfLoader, {base: '../', ball: () => mesh});      // mesh: about 0.3 high, centre at 0. dist: how far before the camera the group stands (it looks the same size at any): nearer than the machine behind it
 //   end.open($('menu'), {players: [{color, score}], stars, text, line, tone})   every frame while end.on: end.tick(cam, now, g, W, H)   end.close() when a round starts
 import * as T from 'three';
 import { endSign, clearEnd, ndcPoint, fitScale, ease } from '../puzzle/shared/endscene.js';
@@ -56,7 +56,7 @@ function poseKid(k, rank, u, sad) {
   for (const [side, s] of [['Left', 1], ['Right', -1]]) { const [a, f] = win ? [[0.72, 0.68, 0.12], [0.34 + w * s, 0.94, 0.1]] : clap ? [[0.45, -0.35, 0.82], [-0.25 - 0.62 * (1 - c), 0.2, 0.85]] : [[0.3, -0.95, 0.03], [0.12, -0.98, 0.14]]; aimBone(k, side + 'Arm', side + 'ForeArm', a[0] * s, a[1], a[2]); aimBone(k, side + 'ForeArm', side + 'Hand', f[0] * s, f[1], f[2]); }
   k.mouth.big.visible = win; k.mouth.small.visible = clap; k.mouth.flat.visible = !win && !clap;
 }
-export async function endStage(scene, loader, { base = '../', ball = null, renderer = null, cam = null, free = () => true } = {}) {
+export async function endStage(scene, loader, { base = '../', ball = null, renderer = null, cam = null, free = () => true, dist = 2.6, wide: wideFill = 0.93 } = {}) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const FOLK = await Promise.all(['man', 'woman'].map(async (n) => (await loader.loadAsync(`${base}volley/models/spectator-${n}.glb`)).scene));
   const all = new T.Group(); all.visible = false; scene.add(all); let held = false, pile = [], lift = 0, span = 0.8, solo = true, front = null, more = null, list = [], t0 = 0, on = false, el = null, sad = false; const bits = Array.from({ length: 60 }, (_, k) => ({ x: Math.random(), v: 0.16 + Math.random() * 0.2, p: Math.random(), c: ['#ffd24a', '#ff7a3d', '#fff2a0', '#5fd0ff', '#ff6fae'][k % 5], s: 5 + Math.random() * 6 }));
@@ -85,8 +85,8 @@ export async function endStage(scene, loader, { base = '../', ball = null, rende
       endSign(parent, { stars, text: text + (line ? `<small${line.split('\n').some((q) => q.length > 40) ? ' class="long"' : ''}>${line}</small>` : ''), tone });
     },
     tick(cam, now, g, W, H) {
-      if (!on) return; const u = (performance.now() - t0) / 1000, wide = W / H > 1.1, D = 2.6; cam.updateMatrixWorld();
-      const n = list.length - 1, w = span, room = wide ? 1.16 : (pile.g ? 0.98 : 0.92) * W / H, tall = 2.12 + (lift ? lift + 0.22 : 0) + (held ? 0.24 : 0), sign = wide ? null : document.getElementById('endsign'), floor = sign ? sign.getBoundingClientRect().top / H - 0.012 : 0.45, fill = Math.min(wide ? 0.93 : Math.max(0.16, (floor - 0.015) * 0.95), room / w * tall), s = fitScale(cam, tall, fill, D);   // the group fills its part of the picture: left of the sign, or above it
+      if (!on) return; const u = (performance.now() - t0) / 1000, wide = W / H > 1.1, D = dist; cam.updateMatrixWorld();
+      const n = list.length - 1, w = span, room = wide ? 1.16 : (pile.g ? 0.98 : 0.92) * W / H, tall = 2.12 + (lift ? lift + 0.22 : 0) + (held ? 0.24 : 0), sign = wide ? null : document.getElementById('endsign'), floor = sign ? sign.getBoundingClientRect().top / H - 0.012 : 0.45, fill = Math.min(wide ? wideFill : Math.max(0.16, (floor - 0.015) * 0.95), room / w * tall), s = fitScale(cam, tall, fill, D);   // the group fills its part of the picture: left of the sign, or above it
       const base = list[n].g.children[0], deep = wide ? 1.6 : 0.14; base.scale.y = deep / 1.6; base.position.y = -deep / 2; if (front) { const fd = wide ? 1.4 : 0.12; front.scale.y = fd / 1.4; front.position.y = -lift - fd / 2; }   // upright: a low step above the sign, no wall
       all.position.copy(ndcPoint(cam, wide ? -0.4 : 0, wide ? -0.92 : 1 - 2 * floor, D)); all.quaternion.copy(cam.quaternion); all.scale.setScalar(s); if (lift) all.position.addScaledVector(new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), (lift + 0.22) * s);
       for (const q of pile) { const e = ease((u - 0.5 - 0.13 * q.k) / 0.3), y = (1 - e) * 1.6; q.o.visible = u > 0.5 + 0.13 * q.k; q.t.position.y = y; q.t.rotation.z = q.lean + Math.sin(u * 5 + q.k * 2) * 0.09; q.stars.forEach((m, j) => { const a = u * 4 + j * 2.094, hx = -Math.sin(q.lean) * q.size * 0.5, hy = Math.cos(q.lean) * q.size * 0.5; m.position.set(hx + Math.cos(a) * q.size * 0.42, y + hy + q.size * 0.2, 0.06 + Math.sin(a) * q.size * 0.42); m.rotation.y = u * 5; m.visible = e > 0.98; }); if (q.tag) q.tag.visible = u > 1.2; }

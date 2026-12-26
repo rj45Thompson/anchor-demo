@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 export {T};
-const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+export const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const bar = document.querySelector('#loadbar'); let wanted = 0, got = 0;
 // a model from play3d/models/, scaled so its largest side (or, with {h}, its height) is `size`, centred on x and z, standing on y 0
 export async function model(name, size, {h = false} = {}) {
@@ -69,6 +69,9 @@ export function beep(f, dur = 0.12, type = 'square', vol = 0.05, when = 0, slide
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(f + slide, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
 }
+// a recording from audio/: const bell = clip('town/shop_bell-1.mp3'); bell(0.6). It is fetched after the first touch; not there yet: silence
+export function clip(path) { let buf = null, asked = false; const get = () => { if (asked || !ac) return; asked = true; fetch(new URL('../../audio/' + path, import.meta.url)).then((r) => r.arrayBuffer()).then((d) => ac.decodeAudioData(d)).then((d) => { buf = d; }).catch(() => {}); };
+  for (const k of ['pointerup', 'keyup']) addEventListener(k, get); return (vol = 0.6) => { if (!buf || !ac) return get(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(ac.destination); s.start(); }; }
 export const jingle = () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.22, 'triangle', 0.09, i * 0.11));
 export function say(text, ms = 1800) {
   const el = document.querySelector('#say'); el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');

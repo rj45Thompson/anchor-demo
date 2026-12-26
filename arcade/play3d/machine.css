@@ -5,7 +5,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05030f;color:#fff;fon
 .plate b{color:#ffd23f;font-size:17px;font-variant-numeric:tabular-nums}
 #left{left:max(10px,env(safe-area-inset-left));top:max(26px,calc(env(safe-area-inset-top) + 22px))}
 #right{right:max(10px,env(safe-area-inset-right));top:max(26px,calc(env(safe-area-inset-top) + 22px))}
-#say{position:fixed;z-index:3;left:50%;top:18%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;text-align:center;font-weight:900;font-size:clamp(22px,6vmin,44px);letter-spacing:.06em;color:#fff;text-shadow:0 0 12px #ff2fb3,0 0 30px #ff2fb3,0 3px 0 #3b0a2a;transition:opacity .2s,transform .25s cubic-bezier(.2,1.6,.4,1);max-width:92vw}
+#say{position:fixed;z-index:3;left:50%;top:18%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;text-align:center;font-weight:900;font-size:clamp(22px,6vmin,44px);letter-spacing:.06em;color:#fff;-webkit-text-stroke:7px #1a0b33;paint-order:stroke fill;text-shadow:0 0 18px #ff2fb3,0 3px 0 #3b0a2a;transition:opacity .2s,transform .25s cubic-bezier(.2,1.6,.4,1);max-width:92vw}
 #say.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #help{position:fixed;z-index:2;left:50%;bottom:6px;transform:translateX(-50%);font-size:12px;color:#cbbfe8;text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none}
 @media (pointer:coarse){#help{display:none}}
