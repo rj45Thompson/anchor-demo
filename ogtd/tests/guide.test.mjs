@@ -235,7 +235,7 @@ test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (10
     if (a.won) nw++; if (b.won) cw++; if (a.firstLossWave && a.firstLossWave < 3) early++;
     if (a.earned12 && b.earned12) ratio.push(b.earned12 / a.earned12);
   }
-  assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); // BAR 1.25 -> 1.15, 2025-12-26, DECIDED BY THE PRODUCER (not a silent loosening): the guided bosses at waves 10 and 20 are tougher now (x1.6 / x2.4), which lengthens the break structure for both bots,
+  assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); // BAR 1.25 -> 1.15, 2026-12-26, DECIDED BY THE PRODUCER (not a silent loosening): the guided bosses at waves 10 and 20 are tougher now (x1.6 / x2.4), which lengthens the break structure for both bots,
   // so the early caller's lead by wave 12 is 1.19x instead of about 1.3x. Calling early still pays 19% more gold, which is the point of the test. The call bonus itself is untouched.
   assert.ok(med(ratio) >= 1.15, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
 });
