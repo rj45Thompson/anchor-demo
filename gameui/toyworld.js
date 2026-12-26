@@ -7,11 +7,13 @@
 //   world.setMood(n);            // another version of the same world (rebuilds it: do it when a chapter or stage starts, not every frame)
 //   world.fit(cam);              // after the camera is placed or resized: the layers are re-sized to fill the view (cheap when nothing changed)
 //   world.update(seconds);       // every frame: clouds and snow drift, the windmill turns, torches flicker, spectators cheer
+//   world.cheer(0..1);           // arena: the stands get up and cheer for a second or two
 //   world.dispose();             // gives back the sky and every buffer
 //
 // How it is built: three layers (far, middle, near) sit at different depths behind the board and are each scaled to fill the view at their depth, so the
 // picture is the same at any camera distance. Everything that stands on a hill is placed by sampling that hill's height. The light is baked into the vertex
 // colours from one sun (bright on the sun side, cooler in the shade, shadows thrown the same way), so the games' own lights do not matter. About 10 draw calls.
+import { makeFans } from '../kit/fans.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -129,7 +131,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
     scene.background = bakedBg = rt.texture; needBake = false;
   }
   const glow = glowTexture(T);
-  let winPos = [], winPts = null, flyPts = null, mood = mood0, built = -1, builtMood = -1, glowPts = null, snowPts = null, starPts = null, clouds = [], blades = null, flames = null, fans = null, sun = null, sunGlow = null, camState = '', skyTex = null, lastCam = null;
+  let winPos = [], winPts = null, flyPts = null, mood = mood0, built = -1, builtMood = -1, glowPts = null, snowPts = null, starPts = null, clouds = [], blades = null, flames = null, folk = null, sun = null, sunGlow = null, camState = '', skyTex = null, lastCam = null;
   const L = (i) => layers[i];   // live
   const S = (i) => (baked ? statics[i] : layers[i]);   // still: baked when it can be
   const pick = (arr, r) => arr[(r() * arr.length) | 0];
@@ -166,7 +168,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
   function build(a, moodIndex) {
     for (const g of [...layers, ...(baked ? statics : [])]) { g.traverse((o) => { o.geometry?.dispose?.(); }); for (const c of [...g.children]) g.remove(c); }
     for (const d of disposables.splice(0)) d.dispose?.();
-    winPos = []; winPts = flyPts = null; clouds = []; glowPts = snowPts = starPts = blades = flames = fans = sun = sunGlow = null;
+    winPos = []; winPts = flyPts = null; clouds = []; glowPts = snowPts = starPts = blades = flames = folk = sun = sunGlow = null;
     const wide = a > 1, A = Math.max(a, 0.46) * 1.06, os = wide ? 1 : clamp(a * 1.25, 0.55, 1), r = rnd(seed + moodIndex * 31 + 5);   // os: how big the toys are (smaller on a narrow view)
     const mm = kind === 'arena' ? ARENA[ARENA_OF[((moodIndex % 4) + 4) % 4]] : HILL[((moodIndex % HILL.length) + HILL.length) % HILL.length];
     const far = new Pile(T), mid = new Pile(T), near = new Pile(T);
@@ -229,32 +231,19 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
       for (let x = -A * 1.08; x < A * 1.08; x += 0.1) mid.add(BOX, mm.stone, x, wallY + wallH, 0, 0.056, 0.05, 0.12);
       mid.add(BOX, mm.stoneD, 0, wallY + 0.01, 0.065, A * 2.2, 0.02, 0.01);
       for (const s of [-1, 1]) { const x = s * A * 0.88; mid.add(CYL, mm.stone, x, wallY - 0.1, 0, 0.1, 0.52, 0.1).add(CYL, mm.stoneD, x, wallY + 0.36, 0, 0.116, 0.04, 0.116).add(CONE, mm.roof, x, wallY + 0.4, 0, 0.135, 0.27, 0.135).add(CYL, 0x6a4a3a, x, wallY + 0.67, 0, 0.006, 0.13, 0.006).add(BOX, 0xffd166, x + 0.05, wallY + 0.75, 0, 0.1, 0.06, 0.01); mid.add(BOX, mm.night ? 0xffd070 : 0x3a2a40, x, wallY + 0.2, 0.1, 0.026, 0.05, 0.01); }
-      const tiers = 3, per = wide ? 9 : 5, cx = A * (wide ? 0.5 : 0.62), wd = A * (wide ? 0.58 : 0.5), people = [], flags = [];
-      for (const s of [-1, 1]) for (let t = 0; t < tiers; t++) {
-        const y = wallY - 0.09 - t * 0.105, zz = 0.02 + t * 0.025;
-        mid.add(BOX, dim(s * cx, mm.wood), s * cx, y - 0.045, zz, wd * 1.04, 0.05, 0.09);
-        for (let i = 0; i < per; i++) { const x = s * cx + (i / (per - 1) - 0.5) * wd * 0.94 + (r() - 0.5) * 0.015, c = [0xe2573d, 0x4a7ee0, 0xffd166, 0x5cc08a, 0xb87ae0, 0xffffff][(r() * 6) | 0]; people.push([x, y, zz + 0.04, c, r(), r()]); }
+      // the wall is laid in stones, no two courses the same, with long house banners between the towers
+      { let k = 0; for (let y = wallY + 0.035; y < wallY + wallH - 0.02; y += 0.034) for (let x = -A * 1.08 + (k++ % 2) * 0.05; x < A * 1.08; x += 0.1) { const q = r(); if (q < 0.55) mid.add(BOX, hex(T, mm.stone).lerp(hex(T, mm.stoneD), 0.25 + q).getHex(), x + (r() - 0.5) * 0.012, y, 0.06, 0.062 + r() * 0.03, 0.026, 0.004); } }
+      const HOUSE = [0xc2453c, 0x3f69b8, 0xe0a83c, 0x4a9a6a]; for (let i = -5; i <= 5; i++) { if (i % 2 === 0) continue; const x = i * A * 0.15, c = dim(x, HOUSE[(i + 5) % 4]); mid.add(BOX, c, x, wallY + 0.075, 0.07, 0.056, 0.115, 0.006).add(CONE, c, x, wallY + 0.08, 0.07, 0.028, 0.035, 0.003, 0, Math.PI).add(BOX, dim(x, 0xf2e2b8), x, wallY + 0.105, 0.075, 0.02, 0.055, 0.004).add(BOX, 0x5a4030, x, wallY + 0.188, 0.075, 0.07, 0.008, 0.008); }
+      // the stands: stepped benches with the shared block people (kit/fans.js): no two alike, everyone with a habit of their own; api.cheer() gets them on their feet
+      const tiers = wide ? 3 : 4, cx = A * (wide ? 0.5 : 0.62), wd = A * (wide ? 0.58 : 0.62), spots = [], step = wide ? 0.082 : 0.074, PH = wide ? 0.158 : 0.142;
+      for (const s of [-1, 1]) for (let t = tiers - 1; t >= 0; t--) {
+        const y = wallY - 0.09 - t * 0.105, zz = 0.02 + t * 0.05;
+        mid.add(BOX, dim(s * cx, mm.wood), s * cx, y - 0.045 - 0.075, zz, wd * 1.04, 0.11, 0.06); mid.add(BOX, dim(s * cx, hex(T, mm.wood).lerp(hex(T, 0xffd9a0), 0.28).getHex()), s * cx, y - 0.022, zz + 0.012, wd * 1.05, 0.016, 0.07);
+        for (let x = s * cx - wd * 0.48 + r() * 0.03; x < s * cx + wd * 0.48; x += step * (0.86 + r() * 0.5)) { if (r() < 0.1) continue; spots.push({ x, y: y - 0.006, z: zz + 0.02, ry: -Math.sign(x) * (0.15 + r() * 0.35), s: PH, mood: [0, 1, 2, 3, 7, 5, 6, 0, 2][(r() * 9) | 0], ...(r() < 0.1 ? { prop: 3, mood: 3 } : {}) }); }
       }
-      for (const s of [-1, 1]) mid.add(BOX, dim(s * cx, mm.wood), s * cx, wallY - 0.5, 0, wd * 1.04, 0.34, 0.1);   // the terrace the tiers stand on
-      const pp = new Pile(T);
-      for (const [x, y, z, c, h1, h2] of people) {
-        const body = dim(x, c), skin = dim(x, 0xf0c9a0);
-        pp.add(SPH, body, x, y, z, 0.034, 0.042, 0.028).add(SPH, skin, x, y + 0.062, z, 0.03, 0.03, 0.028);
-        if (h1 < 0.34) pp.add(SPH, dim(x, [0x5a3a22, 0x2a1e18, 0xd9a441, 0x8a4a2a][(h2 * 4) | 0]), x, y + 0.074, z - 0.004, 0.032, 0.02, 0.03);   // hair
-        else if (h1 < 0.68) { pp.add(CONE, dim(x, [0xe2402a, 0x4a7ee0, 0xffd166][(h2 * 3) | 0]), x, y + 0.085, z, 0.02, 0.05, 0.02); pp.add(SPH, dim(x, 0xffffff), x, y + 0.138, z, 0.008, 0.008, 0.008); }   // a party hat with a bobble
-        else { pp.add(CYL, dim(x, [0x2f49c8, 0xe2402a][(h2 * 2) | 0]), x, y + 0.078, z, 0.034, 0.016, 0.032); pp.add(BOX, dim(x, 0x222222), x, y + 0.084, z + 0.03, 0.03, 0.006, 0.03); }   // a flat cap with a peak
-        if (h2 > 0.82) flags.push([x - 0.036, y + 0.02, z]);
-        // a face (eyes, a mouth) and two arms in one of a few poses, all in the baked picture
-        pp.add(SPH, dim(x, 0x2a1e2a), x - 0.0105, y + 0.066, z + 0.025, 0.0062, 0.0075, 0.004).add(SPH, dim(x, 0x2a1e2a), x + 0.0105, y + 0.066, z + 0.025, 0.0062, 0.0075, 0.004).add(SPH, dim(x, 0xc0504a), x, y + 0.052, z + 0.027, 0.0085, 0.0035, 0.003);
-        const pose = (h2 * 997 % 1) * 4 | 0, hasFlag = h2 > 0.82, arm = (sgn, out) => { const ang = -sgn * out, bx = x + sgn * 0.034, by = y + 0.016, len = 0.05; pp.add(CYL, dim(x, c), bx, by, z + 0.004, 0.0085, len, 0.0085, 0, ang); pp.add(SPH, skin, bx - Math.sin(ang) * len, by + Math.cos(ang) * len, z + 0.004, 0.0085, 0.0085, 0.0085); };   // an arm: a sleeve and a hand; out 0 = straight up, 3.14 = straight down, away from the body
-        if (hasFlag) { arm(-1, 0.28); arm(1, 2.7); }                                   // the flag arm is up
-        else if (pose === 0) { arm(-1, 2.6); arm(1, 2.6); }                           // arms down
-        else if (pose === 1) { arm(-1, 0.45); arm(1, 0.45); }                         // cheering, both up
-        else if (pose === 2) { arm(-1, 2.7); arm(1, 0.3); }                          // one waves
-        else { arm(-1, 0.3); arm(1, 2.0); }                                            // one up, one out
-      }
-      for (const [x, y, z] of flags) { pp.add(CYL, 0x6a4a3a, x, y, z + 0.01, 0.004, 0.14, 0.004); pp.add(BOX, [0xe2402a, 0xffd166, 0x4a7ee0][(Math.abs(x * 100) | 0) % 3], x + 0.03, y + 0.1, z + 0.01, 0.06, 0.04, 0.006); }
-      mid.geos.push(...pp.geos); pp.geos = [];
+      for (const s of [-1, 1]) mid.add(BOX, dim(s * cx, mm.wood), s * cx, wallY - 0.6, 0, wd * 1.04, 0.24, 0.1);   // the terrace the benches stand on
+      folk = makeFans(T, spots, { lift: mm.night ? 0.16 : 0.3, seed: 40 + ((moodIndex % 4) + 4) % 4, palette: { shirts: [0xc4503f, 0xdcae4c, 0x4a78b4, 0xe8dcc0, 0x4c946a, 0x7c5490, 0xb86c40, 0x8fb0c4], pants: [0x5a4634, 0x3f4a66, 0x7a6448, 0x4a5a48], hats: [0xb8483c, 0x3f69a8, 0xe0c890, 0x4a7a58] }, extra: { key: 'arena' + A.toFixed(2), patch: (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `vCol *= mix(0.5, 1.0, smoothstep(${(A * 0.12).toFixed(3)}, ${(A * 0.6).toFixed(3)}, abs(instanceMatrix[3].x)));\n#include <project_vertex>`); } } });
+      folk.mesh.material.fog = false; folk.mesh.material.toneMapped = false; folk.mesh.receiveShadow = false; folk.mesh.material.color.setRGB(...mm.light.map((v) => v * (mm.night ? 0.8 : 1))); keep(folk.mesh.material); L(1).add(folk.mesh);
       S(1).add(mid.mesh(T, mm, 0.05, mm.haze));
       // torches: a bracket, an animated flame and a glow, along the wall
       const tp = new Pile(T), fl = []; for (let i = -4; i <= 4; i++) { const x = i * A * 0.2; if (Math.abs(x) > A * 0.78) continue; tp.add(CYL, 0x4a3a30, x, wallY + 0.02, 0.08, 0.009, 0.075, 0.009); fl.push([x, wallY + 0.115, 0.09]); }
@@ -272,28 +261,31 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
   }
 
   // ---------------------------------------------------------------- fit to the camera
+  // a game may zoom or shift its picture after fit() (room for buttons under the board): the baked picture and the living parts follow together
+  let seen = ''; const viewOf = (c) => c.zoom.toFixed(3) + (c.view && c.view.enabled ? '/' + c.view.offsetX.toFixed(0) + '/' + c.view.offsetY.toFixed(0) : '');
   function fit(cam) {
-    lastCam = cam;
-    const a = cam.aspect, key = [cam.position.x.toFixed(2), cam.position.y.toFixed(2), cam.position.z.toFixed(2), cam.fov, a.toFixed(3), mood, renderer ? renderer.getSize(tmpV).x + 'x' + tmpV.y + '@' + renderer.getPixelRatio() : ''].join();
+    lastCam = cam; seen = viewOf(cam);
+    const a = cam.aspect, key = [cam.position.x.toFixed(2), cam.position.y.toFixed(2), cam.position.z.toFixed(2), cam.fov, a.toFixed(3), mood, seen, renderer ? renderer.getSize(tmpV).x + 'x' + tmpV.y + '@' + renderer.getPixelRatio() : ''].join();
     if (key === camState) return; camState = key;
     initBake();
     if (baked && !ensureRT()) { disposeBake(); statics = false; built = -1; }
     if (built < 0 || builtMood !== mood || Math.abs(Math.min(a, 3) - built) > 0.25 || (a > 1) !== (built > 1)) build(Math.min(a, 3), mood);
     const hh = Math.tan(cam.fov * Math.PI / 360);
-    const scaleSet = (g, i) => { const D = cam.position.z + depth[i], h = hh * D * 1.06; g.scale.setScalar(h); g.position.set(cam.position.x, cam.position.y, -depth[i]); g.userData.scale = h; };
+    const scaleSet = (g, i) => { const D = cam.position.z + depth[i], h = hh * D * 1.06 / Math.min(1, cam.zoom); g.scale.setScalar(h); g.position.set(cam.position.x, cam.position.y, -depth[i]); g.userData.scale = h; };
     layers.forEach(scaleSet); if (baked) statics.forEach(scaleSet);
     if (glowPts) glowPts.material.size = 0.22 * layers[1].userData.scale;   // the dots are sized in world units: follow the layer's size
     if (snowPts) snowPts.material.size = 0.018 * layers[2].userData.scale;
     if (starPts) starPts.material.size = 0.016 * layers[0].userData.scale;
     if (winPts) winPts.material.size = 0.17 * layers[1].userData.scale;
     if (flyPts) flyPts.material.size = 0.03 * layers[2].userData.scale;
-    if (baked) { bakeCam.position.copy(cam.position); bakeCam.quaternion.copy(cam.quaternion); bakeCam.fov = cam.fov; bakeCam.aspect = cam.aspect; bakeCam.near = cam.near; bakeCam.far = cam.far; bakeCam.updateProjectionMatrix(); bakeCam.updateMatrixWorld(true); bake(); }
+    if (baked) { bakeCam.copy(cam, false); bakeCam.position.copy(cam.position); bakeCam.quaternion.copy(cam.quaternion); bakeCam.fov = cam.fov; bakeCam.aspect = cam.aspect; bakeCam.near = cam.near; bakeCam.far = cam.far; bakeCam.updateProjectionMatrix(); bakeCam.updateMatrixWorld(true); bake(); }
   }
 
   // ---------------------------------------------------------------- every frame
-  const M4 = new T.Matrix4(), Q = new T.Quaternion(), S3 = new T.Vector3(), V3 = new T.Vector3(), E = new T.Euler(); let armTick = 0;
+  const M4 = new T.Matrix4(), Q = new T.Quaternion(), S3 = new T.Vector3(), V3 = new T.Vector3(), E = new T.Euler(); let folkT = 0, folkJoy = 0;
   function update(t) {
     if (!enabled) return;
+    if (lastCam && viewOf(lastCam) !== seen) fit(lastCam);
     if (needBake && baked) bake();
     if (blades) blades.rotation.z = -t * 0.6;
     for (const c of clouds) { const { span, speed } = c.userData; c.position.x = -((t * speed * 2) % span); }
@@ -301,7 +293,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
     if (flyPts) { const p = flyPts.geometry.attributes.position, b = flyPts.geometry.userData.base; for (let i = 0; i < p.count; i++) p.setXY(i, b[i * 3] + Math.sin(t * 0.7 + i * 1.7) * 0.05, b[i * 3 + 1] + Math.sin(t * 0.9 + i * 2.3) * 0.035); p.needsUpdate = true; flyPts.material.opacity = 0.6 + Math.sin(t * 2.2) * 0.3; }
     if (starPts && !baked) starPts.material.opacity = 0.75 + Math.sin(t * 1.3) * 0.1;
     if (flames) { const p = flames.userData.p; for (let i = 0; i < p.length; i++) { const f = 1 + Math.sin(t * 11 + i * 2.1) * 0.2 + Math.sin(t * 17 + i) * 0.12; V3.set(p[i][0], p[i][1] - 0.01, p[i][2]); S3.set(0.02 * f, 0.065 * f, 0.02 * f); M4.compose(V3, Q.identity(), S3); flames.setMatrixAt(i, M4); } flames.instanceMatrix.needsUpdate = true; }
-    if (fans && (armTick++ & 1) === 0) { const p = fans.userData.p; S3.set(0.008, 0.045, 0.008); for (let i = 0; i < p.length; i++) { const w = Math.sin(t * 5 + p[i][3] * 9) * 0.6 - 0.3; E.set(0, 0, w + 2.4 + (Math.sin(t * 3 + p[i][3] * 20) > 0.7 ? 0.6 : 0)); Q.setFromEuler(E); V3.set(p[i][0], p[i][1], p[i][2]); M4.compose(V3, Q, S3); fans.setMatrixAt(i, M4); } fans.instanceMatrix.needsUpdate = true; }
+    if (folk) { const dt = clamp(t - folkT, 0, 0.1); folkT = t; folkJoy = Math.max(0, folkJoy - dt); folk.tick(t, dt, Math.min(1, folkJoy * 1.4), { x: 0, z: 0.7 }); }
     if (sunGlow && !baked) sunGlow.material.opacity = (kind === 'arena' ? 0.85 : 0.55) + Math.sin(t * 0.7) * 0.05;
   }
   function setMood(i) { i = Math.round(i) | 0; if (i === mood) return; mood = i; camState = ''; if (lastCam) fit(lastCam); }
@@ -309,7 +301,7 @@ export function createToyWorld(T, scene, { kind = 'hillside', mood: mood0 = 0, s
   let enabled = true;
   /** for measuring: switch the whole toy world off and on again (off: nothing drawn, no rebaking) */
   function setEnabled(on) { enabled = !!on; root.visible = enabled; if (baked) scene.background = enabled ? rt.texture : old.background; else if (skyTex) scene.background = enabled ? skyTex : old.background; if (enabled && baked) needBake = true; }
-  const api = { fit, update, setMood, setEnabled, dispose, root, layers, get baked() { return baked; }, get kind() { return kind; }, get mood() { return mood; } };
+  const api = { cheer(v = 1) { folkJoy = Math.max(folkJoy, v * 1.8); }, fit, update, setMood, setEnabled, dispose, root, layers, get baked() { return baked; }, get kind() { return kind; }, get mood() { return mood; } };
   if (typeof location !== 'undefined' && /[?&]probe=1/.test(location.search)) window.__toy = api;   // ?probe=1: the measuring script reaches the world here
   return api;
 }
