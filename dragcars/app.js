@@ -794,6 +794,7 @@ function backToShowroom() {
 
 // keys, as IMC_Vehicle_Default maps them (data: ue_out/bp/IMC_Vehicle_Default.t3d), plus Esc and G for the page
 const keys = new Set();
+let padFace = { a: false, x: false };                                 // the pad's A and X as last read in tickDrag
 let startSpace = false;
 const PAD_CLUTCH_FULL = 0.9;                                          // UC-34.1e: a pad's left trigger at 90 % or more is the clutch on the floor (tickDrag)                                               // UC-22.1b: the Space press that started the tree, until it is let go
 const touch = { throttle: false, brake: false, left: false, right: false };
@@ -1645,6 +1646,16 @@ function tickDrag(dt) {
   // the pad's shift buttons, edges only: RB up, Y down (no Unreal binding: the page's own)
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard') : null;
   if (pad) { for (const [b, dir] of [[5, 'up'], [3, 'down']]) { const d = !!(pad.buttons[b] && pad.buttons[b].pressed); if (d && !r.padPrev[b]) dragPress(dir); r.padPrev[b] = d; } }
+  // review 103 (DRAG-3): the pad's face buttons too, edges only: A = START and RACE AGAIN (the Space and Enter of the keyboard), X = the nitrous (the X key).
+  // padFace is the page's, not the race's: a button still held when a new race starts is not a new press
+  if (pad) {
+    const dA = !!(pad.buttons[0] && pad.buttons[0].pressed), dX = !!(pad.buttons[2] && pad.buttons[2].pressed), was = padFace; padFace = { a: dA, x: dX };
+    if (dX && !was.x && GAR && !coveredBy()) GAR.nosFire(r);
+    if (dA && !was.a && !coveredBy()) {
+      if (!r.armed && !r.over) armDrag();
+      else if (r.over || r.slipShown || v.stalled) { dragRerun(); return; }
+    }
+  }
   const finished = run.done;
   if (r.bot && !r.clutchMode && run.green !== null && !finished) { raw.throttle = 1; const gg = v.trans.target; if (gg >= 1 && gg < c.trans.forward.length && v.trans.current === gg && v.trans.engineRPM >= r.pts[gg - 1] && !r.presses.length) dragPress('up', true); }
   if (r.clutchMode) {                                                  // UC-34: the pedal springs up when let go; the bot drives it
