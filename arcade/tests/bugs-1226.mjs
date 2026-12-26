@@ -1,0 +1,36 @@
+// real Chrome, real taps: the bug pass of 12-26. The first frame of the camera games with slow models (picture, both PLAY buttons, an early tap is kept); Whomp's holes, help line and clock; Grab Night's count-in.   node arcade/tests/bugs-1226.mjs   sheets: tests/out/bugs-<game>.png
+import { serve, sleep } from 'file:///C:/Users/r_jay/.claude/games-polish/burndown-tools/lib.mjs'; import fs, { globSync } from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const { chromium } = await import(pathToFileURL(globSync('D:/code/*/.opus-tools/agi_proto/starfighter/node_modules/playwright-core')[0] + '/index.mjs').href);
+const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = ROOT + '/arcade/tests/out', srv = await serve([['/', ROOT + '/']]), U = `http://127.0.0.1:${srv.address().port}/`; fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] }), pics = {}; let bad = 0;
+const SZ = [[390, 780], [360, 640], [844, 390]], todo = [...['ringroll', 'rimriot', 'whomp'].flatMap((g) => [...SZ.map((s) => [g, 'touch', ...s]), [g, 'camera', 390, 780]]), ...SZ.flatMap(([w, h]) => [['grabnight', 1, w, h], ['grabnight', 3, w, h]])];
+if (process.argv[2]) todo.splice(0, 99, ...todo.filter((j) => j[0] === process.argv[2]));
+async function run(g, how, w, h) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = [], tag = `${g} ${how} ${w}x${h}`; p.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
+  const shot = async (k) => (pics[g] ||= []).push([`${how} ${k} ${w}x${h}`, (await p.screenshot()).toString('base64'), w, h]), ok = (v, k, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', tag, k, x); };
+  if (g !== 'grabnight') {
+    let free; const wait = new Promise((r) => { free = r; }); await p.route('**/*.glb', async (r) => { await wait; await r.continue(); });
+    await p.goto(U + g + '/index.html?seed=0', { waitUntil: 'commit' }); await p.waitForSelector('#cam'); await sleep(700); const s = await p.evaluate(() => { const R = (i) => { const r = document.getElementById(i)?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height].map(Math.round); }; return { t: R('touch1'), c: R('cam'), m: R('tmore'), pic: /webp/.test(document.getElementById('tpic')?.style.backgroundImage || '') }; }); await shot('first');
+    ok(s.pic && s.t?.[3] >= 48 && s.c?.[3] >= 48 && s.m?.[3] >= 48 && (s.t[1] < s.c[1] || s.t[0] < s.c[0]), 'picture and both buttons before the models', JSON.stringify(s));
+    await p.tap(how === 'touch' ? '#touch1' : '#cam'); await sleep(200); await shot('tapped early'); free();
+    if (how === 'camera') { await p.waitForFunction(() => document.querySelector('#menu').hidden, null, { timeout: 60000 }); await sleep(900); ok(await p.evaluate(() => !window.__early.pic && !!window.__setup.step), 'the early camera tap opens the camera question'); await shot('camera'); }
+    else {
+      await p.waitForFunction(() => document.querySelector('#menu').hidden && !document.querySelector('#pause').hidden && !window.__early.pic, null, { timeout: 60000 }); ok(await p.evaluate(() => !window.__setup?.step), 'the early tap starts the touch game, no camera question'); await sleep(400); await shot('started');
+      if (g === 'whomp') {
+        await p.waitForFunction(() => __whomp.t > 0.5, null, { timeout: 20000 }); const q = await p.evaluate(() => { const H = [0, 1, 2, 3, 4, 5].map((k) => __whomp.holeXY(0, k)), e = document.getElementById('helpline'), l = e.hidden ? null : e.getBoundingClientRect(), k = __whomp.clock; return { l: Math.min(...H.map((o) => o.x - o.r)), r: innerWidth - Math.max(...H.map((o) => o.x + o.r)), low: innerHeight - Math.max(...H.map((o) => o.y + o.r * 0.7)), line: l && [l.top, l.bottom].map(Math.round), free: !!l && H.every((o) => o.y + o.r * 0.7 < l.top || o.y - o.r * 0.7 - o.r * 1.4 > l.bottom), clock: k?.map(Math.round) }; }); await shot('line');
+        ok(q.l >= 2 && q.r >= 2 && q.low >= 0, 'all holes inside the picture', JSON.stringify(q)); ok(q.free, 'the line is off the holes'); ok(q.clock[1] >= 0 && q.clock[3] >= 46, 'the clock stands on its plate');
+        for (let i = 0; i < 7; i++) { await sleep(700); await shot('play ' + i); if (i === 4) ok(await p.evaluate(() => __whomp.t > 3.2 && document.getElementById('helpline').hidden), 'the line is gone after 3 s'); }
+      }
+    }
+  } else {
+    await p.goto(U + 'grabnight/index.html'); await p.waitForFunction(() => document.body.classList.contains('live'), null, { timeout: 60000 }); await sleep(500); await shot('menu'); await p.evaluate(() => { const S = window.__count = {}; setInterval(() => { const e = document.getElementById('cin'); if (e.hidden || !e.textContent || S[e.textContent]) return; const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); S[e.textContent] = [r.left, r.top, r.right, r.bottom].map(Math.round); }, 30); });
+    await p.tap(`#cnt [data-n="${how}"]`); const seen = new Set();   // read inside the page: a picture can take longer than a number stands
+    for (let i = 0; i < 300 && !seen.has('GO!'); i++) { await sleep(60); const k = await p.evaluate(() => { const e = document.getElementById('cin'); return e.hidden ? '' : e.textContent; }); if (k && !seen.has(k)) { seen.add(k); await shot('count ' + k); } }
+    const S = await p.evaluate(() => window.__count); for (const k in S) { seen.add(k); ok(S[k][0] >= 0 && S[k][1] >= 0 && S[k][2] <= w && S[k][3] <= h, 'count-in inside ' + k, S[k].join(' ')); }
+    ok(seen.has('GO!') && seen.size === 4, 'count-in shown', [...seen].join()); await sleep(2500); await shot('play'); if (w > h) ok(await p.evaluate(() => { const l = document.getElementById('helpline').getBoundingClientRect(), f = document.getElementById('fr'), F = f.getBoundingClientRect(), C = f.contentWindow.__claw.api.cam, v = C.position.clone(), at = (x, y) => { v.set(x, y, 0.45).project(C); return [F.left + (v.x + 1) / 2 * F.width, F.top + (1 - v.y) / 2 * F.height]; }, a = at(-0.35, 0.2); return a[1] < innerHeight && l.right < a[0]; }), 'the prize chute is in the picture and free');
+  }
+  ok(!errs.length, 'no page errors', [...new Set(errs)].join(' | ')); await c.close();
+}
+await Promise.all([0, 1, 2].map(async () => { while (todo.length) { const j = todo.shift(); try { await run(...j); } catch (e) { bad++; console.log('FAIL', j.join(' '), String(e).slice(0, 220)); } } }));
+for (const g in pics) { const p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); await p.setContent('<body style="margin:6px;font:13px sans-serif;background:#fff">' + pics[g].sort((a, b) => (a[2] > a[3]) - (b[2] > b[3]) || b[3] - a[3]).map(([k, d, w, h]) => `<span style="display:inline-block;margin:3px;vertical-align:top">${k}<br><img height=${w > h ? 230 : 430} src="data:image/png;base64,${d}"></span>`).join('')); await sleep(300); await p.screenshot({ path: `${OUT}/bugs-${g}.png`, fullPage: true }); }
+await b.close(); srv.close(); console.log(bad ? bad + ' FAILED' : 'bugs-1226 ok'); process.exit(bad ? 1 : 0);
