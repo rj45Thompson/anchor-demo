@@ -218,6 +218,7 @@ function readSave() {
   try { return JSON.parse(raw); } catch (e) { console.error('Suds & Thunder: the save could not be read', e); return null; }
 }
 let wonPending = 0, wonShownAt = 0, quickRun = false;   // QUICK FIGHT plays without touching the saved story: it neither erases it nor writes over it
+let autoSig = '', autoArea = '';
 function writeSave() { if (!g.versus && !quickRun) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 // ---- character select: the one you are looking at is big on the left, the roster is on the right ----
@@ -917,7 +918,8 @@ function hud(dt) {
   $('#closeBtn').hidden = true;   /* RJ 12-23: the CLOSE-UP / WIDE button and its seven word buttons are gone; the close fight is the special (the Zone) */   // the close-up button is only there when there is something to close in on
   const mine = net?.role === 'guest' ? g.players.slice(1) : g.players;
   document.body.classList.toggle('danger', mode === 'play' && mine.some((p) => p.state !== 'ko' && !p.away && p.hp < C.maxHp(p) * 0.25));
-  $('#money b').textContent = g.money;
+  if (mode === 'play' && inRun() && net?.role !== 'guest') { const sig = g.area + ':' + (g.lock ? 1 : 0) + ':' + g.money + ':' + (g.players[0]?.gear?.length || 0); if (sig !== autoSig) { const fresh = autoSig !== ''; autoSig = sig; if (fresh && (!g.lock || g.area !== autoArea)) writeSave(); autoArea = g.area; } } else autoSig = '';   // autosave: on entering a street, when a street is cleared (the lock ends), whenever the purse or the gear changes: a reload keeps the run
+    $('#money b').textContent = g.money;
   $('#place').textContent = g.versus ? `${nameOf(g.players[0])} ${g.versus.wins[0]} : ${g.versus.wins[1]} ${nameOf(g.players[1])}` : C.AREAS[g.area].name;
   $('#money').hidden = !!g.versus;
   const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
@@ -1132,3 +1134,6 @@ addEventListener('pointerdown', (e) => {
   for (const [, x] of C.AREAS.oddshop.goods) { const a = view.screen(x, 1.0, 0.2), b = view.screen(x, 1.16, 0.34), d = Math.min(Math.hypot(a.x - e.clientX, (a.y - e.clientY) * 0.6), Math.hypot(b.x - e.clientX, b.y - e.clientY)); if (d < bd) { bd = d; best = x; } }
   if (best !== null && bd < 80) { shopGoal = best - 0.8; shopWas = false; e.stopPropagation(); e.preventDefault(); }
 }, true);
+
+addEventListener('pagehide', () => { try { keepRun(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { keepRun(); } catch (e) {} } });
