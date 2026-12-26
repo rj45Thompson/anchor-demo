@@ -13,12 +13,12 @@ export const SHORT = {
 };
 // one driver to each car. reaction: s after the green, before the jitter below. {mine} is the rival's car, {yours} the player's
 export const DRIVERS = {
-  tripo_muscle: { name: 'Big Lou', reaction: 0.55, lines: {
+  tripo_muscle: { name: 'Big Lou', pron: 'his', reaction: 0.55, lines: {
     stage: ['Two and a half tonnes of {mine} says your {yours} goes home second.', 'I have raced bigger and better than a {yours}.'],
     ahead: ['Out of the way, coming through!', 'Feel that? That is a big V8.'], passed: ['Hey! Who said you could pass?', 'Not for long, pal.'],
     win: ['The {mine} never loses. Remember that.', 'Ha! Like I said.'], lose: ['Lucky. The {mine} was just warming up.', 'Okay, you got me. This time.'],
     red: ['Jumped it! Nobody wins like that.'], stall: ['Ha! Need a push?'] } },
-  tripo_hotrod: { name: 'Marge', reaction: 0.62, lines: {
+  tripo_hotrod: { name: 'Marge', pron: 'her', reaction: 0.62, lines: {
     stage: ['Dear, my {mine} has been doing this since before your {yours} was a drawing.', 'Try to keep up with an old lady.'],
     ahead: ['Toodle-oo!', 'Manners, dear. Slow down.'], passed: ['Oh my.', 'Well, aren\'t you keen.'],
     win: ['Never underestimate a {mine}, sweetheart.', 'That was lovely. For me.'], lose: ['Well done, dear. Truly.', 'My {mine} and I will be back.'],
@@ -40,14 +40,25 @@ export function pickRival(playerKey, cars, n, rnd = Math.random) {
 // Until they have won once, the rival is slow off the line by this much (AUTHORED, set by playing it: a clean run wins, a bad one loses)
 export const FIRST_WIN_EASE = 1.1;
 export function easeFirstWin(rival, wins) { return rival && wins === 0 ? { ...rival, reaction: rival.reaction + FIRST_WIN_EASE } : rival; }
-// 12-26 (the grader: a clumsy driver lost 6 of 6 to Marge; a child should win one of the first three). Until the first win the rival also leaves later than the
-// player's last clean run needed to beat it: it waits just long enough that doing the same again wins by FAIR_MARGIN s, never more than FAIR_CAP s later than it
-// already would (a rival that sits for ten seconds looks broken) and never earlier (it only ever gets easier, and only before the first win). AUTHORED, set by playing
-export const FAIR_MARGIN = 0.3, FAIR_CAP = 3.5;
-export function fairRival(rival, rivalSlip, last, wins) {
-  if (!rival || !rivalSlip || wins > 0 || !last || !Number.isFinite(last.at)) return rival;
-  const need = last.at + FAIR_MARGIN - rivalSlip.reaction_s - rivalSlip.quarter_s, want = Math.min(rival.reaction + FAIR_CAP, need);
-  return want > rival.reaction ? { ...rival, reaction: want } : rival;
+// 12-26 (the grader: a clumsy driver lost 6 of 6 to Marge; a child should win one of the first three; then: the bot won race 1, bought tyres worth 0.21 s and lost the next two).
+// From the second race on the rival leaves when the player's last clean run says it should: it waits until the SAME driving, plus whatever the parts bought since then are
+// worth (gainS, from the garage's own table), beats it by marginFor(wins, bought) s. "Last run" is a running figure (last.at: half the old figure, half the new run, both for the parts then owned), so one lucky win does not set the bar. That margin shrinks by FAIR.step with every win (0.30, 0.23, 0.16 ... down to -0.15 for a long-time winner: the same driving then no longer quite wins), and a race with a new part in it gets FAIR.buy more: a winning player
+// meets a quicker rival, never a cliff, and a purchase is never a step back. It is never easier than its own start by more than FAIR.cap s, nor sharper than it by more than FAIR.sharpen s.
+// `tuned` is set when the player won last time and its total time is quicker than the last time this rival ran by FAIR.tunedS: the page says so ("Marge tuned her car too"). AUTHORED, set by simulating
+// a clumsy, an average and a good driver (rival_sim.mjs)
+export const FAIR = { margin0: 0.30, step: 0.07, floor: -0.15, buy: 0.25, cap: 3.5, sharpen: 0.4, tunedS: 0.35, keep: 0.5 };   // keep: how much of the last time's weight goes into the running figure (a win is a good run: the next regresses)
+export const FAIR_MARGIN = FAIR.margin0, FAIR_CAP = FAIR.cap;
+export const marginFor = (wins, bought = false) => Math.max(FAIR.floor, FAIR.margin0 - FAIR.step * Math.max(0, wins | 0)) + (bought ? FAIR.buy : 0);   // a race with a new part in it gets FAIR.buy more: the money is felt
+export function fairRival(rival, rivalSlip, last, wins, gainS = 0) {
+  if (!rival || !rivalSlip) return rival;
+  const base = rival.reaction, own = rivalSlip.reaction_s + rivalSlip.quarter_s;
+  let want = base;
+  if (last && Number.isFinite(last.at)) {
+    const expect = last.at - Math.max(0, Number.isFinite(gainS) ? gainS : 0), need = expect + marginFor(wins, gainS > 0) - own;
+    want = Math.min(base + FAIR.cap, Math.max(base - FAIR.sharpen, need));
+  }
+  const total = own + want, before = last && last.rt && Number.isFinite(last.rt[rival.key]) ? last.rt[rival.key] : null;
+  return { ...rival, reaction: want, tuned: before !== null && !!last.lw && total < before - FAIR.tunedS, expect: last && Number.isFinite(last.at) ? last.at - Math.max(0, Number.isFinite(gainS) ? gainS : 0) : undefined };
 }
 // a line for a moment ('stage', 'ahead', 'passed', 'win', 'lose', 'red', 'stall'), both cars named
 export function rivalLine(rival, moment, playerKey, rnd = Math.random) {

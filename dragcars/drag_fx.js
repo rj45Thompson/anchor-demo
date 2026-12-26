@@ -266,11 +266,15 @@ export function raceResult(mine, rival) {
   const holeshot = (kind === 'win' && mine.quarter_s > rival.quarter_s) || (kind === 'lose' && rival.quarter_s > mine.quarter_s);
   return { kind, margin_s: Math.abs(d), holeshot, et: mine.quarter_s, at, theirs };
 }
+// 12-26 (the lobby: one wording every time): a holeshot said four ways, chosen by the margin's thousandths so a test knows which (AUTHORED)
+export const HOLESHOT_WON = ['A holeshot: {rival} ran the quicker ET, your start won it.', 'You won it off the line: {rival} had the quicker car, you had the quicker start.', 'Your launch beat {rival} to the first few metres and that was the race.', 'Their ET was better. Your reaction was better. The race went to the start.'];
+export const HOLESHOT_LOST = ['Your ET was the quicker one: the start lost it.', 'Quicker car, slower start: {rival} left first and held on.', 'You ran the better time. {rival} left the line sooner.', 'The race was lost on the green, not on the strip.'];
+const pick = (list, x) => list[Math.floor(x * 1000) % list.length];
 /** the verdict's words (AUTHORED): head (one or two words), and the line under it */
 export function verdictWords(res, rivalName) {
   const by = (x) => 'by ' + x.toFixed(3) + ' s';
-  if (res.kind === 'win') return { head: 'YOU WIN', line: by(res.margin_s) + (rivalName ? ' over ' + rivalName : ''), note: res.holeshot ? 'A holeshot: ' + rivalName + ' ran the quicker ET, your start won it.' : '' };
-  if (res.kind === 'lose') return { head: rivalName ? rivalName.toUpperCase() + ' WINS' : 'BEATEN', line: by(res.margin_s), note: res.holeshot ? 'Your ET was the quicker one: the start lost it.' : '' };
+  if (res.kind === 'win') return { head: 'YOU WIN', line: by(res.margin_s) + (rivalName ? ' over ' + rivalName : ''), note: res.holeshot ? pick(HOLESHOT_WON, res.margin_s).replace('{rival}', rivalName) : '' };
+  if (res.kind === 'lose') return { head: rivalName ? rivalName.toUpperCase() + ' WINS' : 'BEATEN', line: by(res.margin_s), note: res.holeshot ? pick(HOLESHOT_LOST, res.margin_s).replace('{rival}', rivalName || 'The other car') : '' };
   if (res.kind === 'tie') return { head: 'DEAD HEAT', line: 'the same thousandth', note: '' };
   if (res.kind === 'solo') return { head: res.et.toFixed(3) + ' s', line: 'the quarter mile', note: '' };
   return { head: '', line: '', note: '' };

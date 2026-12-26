@@ -29,13 +29,14 @@ import { dragOnly, pickCar, CLEAN_CARS, STORY_RIVALS } from './drag_only.js';   
 import * as Garage from '../dragrace/garage.js';
 import { addUpgradeMarks, addTyreShadows } from '../dragrace/upgrade_marks.js';                                                   // the drag race's cars, upgrades and pay (dragrace/)
 import { createGarage } from '../dragrace/garage_ui.js';
+import { gainOf } from '../dragrace/garage_gain.js';
 import { leadStep } from '../dragrace/mini_lead.js';                              // the winning strip's lead tracker
 import { initTouch } from '../dragrace/touch.js';
 import { showLoadFail, hideLoadFail, gfxNotice, hideGfx } from '../dragrace/strip.js';
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
 import { STRIP, TREE_ROW, roadsideTree, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
-import { pickRival, easeFirstWin, fairRival, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
+import { pickRival, easeFirstWin, fairRival, FAIR, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
 import { clusterSVG, bindCluster, powerReserve, compactSpec } from './gauges.js';                          // UC-36: each car's own cluster
 import { buildScenery } from './scenery.js';
 import { traction, bogRPM } from './traction.js';                                                    // UC-39: the launch read off the tyres                                                  // UC-37.4: grass, trees and hills past the walls
@@ -1195,7 +1196,7 @@ async function startDragRun(entry, o = {}) {
   const settle = (v) => Replay.settle(Chaos, v, stage, strip, STEP);  // reset at the stage, settled on its springs (drag_replay.js, shared with the check)
   const v = settle(Chaos.makeVehicle(carJson, opts)); mark('drag: vehicle settled');
   const { best, house } = await playerP; mark('drag: best and house run in'); LPs('sims', 0.7);   // the sim's own best run, for the slip (DERIVED); UC-40: the house car on the same road, UC-25.2: R.J.Thompson's run on this car's board (DERIVED) - run by the worker (strip_sims.js)
-  const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, rivalP) : null; mark('drag: rival run'); LPs('sims', 1);   // UC-42
+  const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, rivalP, entry.name) : null; mark('drag: rival run'); LPs('sims', 1);   // UC-42
   const camKey = entry.sim ? 'SportsCar' : entry.name;
   const arm = CAMS.cars[camKey].BackSpringArm, cam = CAMS.cars[camKey].BackCamera;
   audio.setVoice(carVoice(entry));                                      // UC-50.2
@@ -1928,8 +1929,8 @@ async function stageCar(key, gravity, strip) {                        // a lot c
   for (let i = 0; i < 240; i++) Chaos.stepVehicle(v, { throttle: 0, brake: 0, steering: 0, handbrake: 0, transmission: 'manual' }, STEP, strip);
   return { rJson, B, v, x0: v.pos[0] };
 }
-async function rivalRun(rival0, rivalP) {   // its sims were asked for at the start of startDragRun (the worker): here its body, once they are in
-  const { rJson, sims } = await rivalP, rival = ONLY.on && !ONLY.vs ? fairRival(rival0, sims.slip, readLastRun(), garageWins()) : rival0, key = rival.key, { B, x0, rec } = sims, run = { slip: sims.slip };
+async function rivalRun(rival0, rivalP, playerKey) {   // its sims were asked for at the start of startDragRun (the worker): here its body, once they are in
+  const { rJson, sims } = await rivalP, rival = ONLY.on && !ONLY.vs ? fairRival(rival0, sims.slip, readLastRun(), garageWins(), freshGainS(playerKey)) : rival0, key = rival.key, { B, x0, rec } = sims, run = { slip: sims.slip };
   const body = await simBody(key, rJson); body.group.matrixAutoUpdate = false; trackView.scene.add(body.group);
   addTyreShadows(THREE, body.group, rJson.bounds_cm.value, wheelInfo(key, rJson));   // 12-24
   const fin = rec.find((p) => (p.pos[0] - x0) / 100 >= Drag.MARKS.quarter);
@@ -1939,7 +1940,7 @@ async function rivalRun(rival0, rivalP) {   // its sims were asked for at the st
 // UC-38.3 the rival talks: a taunt while staged (it stays until START), a line when the lead changes after the green (3 a run at
 // most, one at a time), a word at the finish or a failure; shown in a bubble over its car
 function rivalSay(r, moment) {
-  const o = r.opp, line = rivalLine(o.rival, moment, r.entry.name);
+  const o = r.opp, line = moment === 'stage' && o.rival.tuned ? o.rival.name + ' tuned ' + o.rival.driver.pron + ' ' + SHORT[o.rival.key] + ' too.' : rivalLine(o.rival, moment, r.entry.name);   // 12-26 a quicker rival says so
   o.said.push(moment); o.say = { moment, line, until: moment === 'stage' ? performance.now() + 3500 : performance.now() + SAY_S * 1000 };   // the taunt while staged is gone after 3.5 s (12-23)
   $('dsayw').textContent = line;
   return line;
@@ -2072,8 +2073,9 @@ function fitHTML(r) {
 // UC-38.4 the rival on the slip: who crossed the quarter first on the run's clock (reaction and ET both count), its reaction and
 // its 1/4 mile, and its word; also what the sales chat is told about the run (UC-41)
 let lastDrag = null;
-const LAST_RUN = 'hoc.drag.last';   // 12-26: the time (reaction + quarter) of the last clean run on this device, for the rival's fair start (rivals.js fairRival)
-function readLastRun() { try { const v = JSON.parse(localStorage.getItem(LAST_RUN)); return v && Number.isFinite(v.at) ? v : null; } catch (e) { return null; } }
+const FAIR_KEEP = FAIR.keep, LAST_RUN = 'hoc.drag.last';   // 12-26: the time (reaction + quarter) of the last clean run on this device, for the rival's fair start (rivals.js fairRival)
+function readLastRun() { try { const v = JSON.parse(localStorage.getItem(LAST_RUN)); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
+function freshGainS(key) { try { return GAR ? Garage.freshLines(GAR.save, key, gainOf).reduce((a, f) => a + (f.dq === null ? 0 : -f.dq), 0) : 0; } catch (e) { return 0; } }   // what the parts bought since the last race are worth (the garage's own figure)
 // UC-42 race someone online (online.js, loaded only when asked: it fetches Trystero from jsDelivr, so a static import would take the
 // page down with the CDN). The other lane is the other driver's own car, its poses streamed onto race.opp.rec for placeOpponent;
 // START becomes the lobby's Ready and GO starts both trees; at the line each sends its slip and both learn who won
@@ -2270,7 +2272,10 @@ function onlineBlock(r) {
 }
 function rivalBlock(r, s) {
   const o = r.opp;
-  if (!s.foul && !r.selfDrive && !r.bot && !(r.garage && r.garage.test) && s.quarter_s !== null && s.reaction_s !== null) { try { localStorage.setItem(LAST_RUN, JSON.stringify({ at: s.reaction_s + s.quarter_s })); } catch (e) { /* not kept */ } }
+  { const prev = readLastRun() || {}, rt = { ...(prev.rt || {}) }, clean = !s.foul && !r.selfDrive && !r.bot && !(r.garage && r.garage.test) && s.quarter_s !== null && s.reaction_s !== null;
+    if (o && o.rival && !r.online) rt[o.rival.key] = o.slip.reaction_s + o.rival.reaction + o.slip.quarter_s;   // when this rival last ran: "tuned her car too" is told against it
+    const tot = clean ? s.reaction_s + s.quarter_s : null, exp = o && o.rival && o.rival.expect !== undefined ? o.rival.expect : (Number.isFinite(prev.at) ? prev.at : null);   // the running figure: half what this race was expected to take (the old figure less the parts bought since), half what it took
+    try { localStorage.setItem(LAST_RUN, JSON.stringify({ at: tot === null ? prev.at : exp === null ? tot : FAIR_KEEP * exp + (1 - FAIR_KEEP) * tot, rt, lw: !!(o && o.rival && !r.online && !s.foul && s.reaction_s !== null && s.quarter_s !== null && dragResult(r, s).kind === 'win') })); } catch (e) { /* not kept */ } }
   lastDrag = { car: r.entry.name, reaction: s.reaction_s, sixty: s.sixty_s, eighth: s.eighth_s, quarter: s.quarter_s, foul: !!s.foul, stalled: false, result: 'none', rival: null };
   if (r.online) { sendOnlineFinish(r); return onlineBlock(r); }        // UC-42.5 (a person's name never goes to the sales chat)
   if (!o || !o.rival) return '';
