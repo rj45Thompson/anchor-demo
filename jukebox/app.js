@@ -635,6 +635,7 @@ function callout(text, kind = "", side = -1) {
     el.style.left = `${(100 * side) / n}%`;
     el.style.right = `${100 - (100 * (side + 1)) / n}%`;
   }
+  if (!els.titlecard.hidden) els.titlecard.hidden = true;   // a callout never lands on the song title: the title is cut at once
   el.textContent = text;
   el.className = `callout ${kind}${side >= 0 ? " side" : ""}`;
   void el.offsetWidth;          // restart the animation
@@ -959,6 +960,7 @@ function castBand(seats) {
   clearTags();
   for (const part of PARTS) {
     if (!cast[part]) continue;
+    if (app.demo && cast[part].name === "Autoplay") continue;   // the score plate already says AUTOPLAY; no second sign over the band
     const tag = document.createElement("div");
     tag.className = "tag";
     const [r, g, b] = PART_COLORS[part];
