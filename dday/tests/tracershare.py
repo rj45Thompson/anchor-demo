@@ -1,4 +1,4 @@
-"""How much of the screen tracers may cover: ours at full fire while three fighters fire at us, 16 pictures; the most red one must stay under 3 %.  play.py runs share() too.
+"""How much of the screen tracers may cover: ours at full fire while three fighters fire at us, 12 moments, each with the tracers and without them; never more than 3 %.  play.py runs share() too.
 py -3 dday/tests/tracershare.py OUT [OTHER_TREE]   OTHER_TREE: also a before (other tree) / after (this tree) pair of the same rounds in the air   (needs a turn)"""
 import functools, http.server, io, json, pathlib, sys, threading
 FORMS = {'upright': (390, 844), 'side': (844, 390)}
@@ -8,21 +8,28 @@ SETUP = '''(() => { const d = __dday, b = d.battle; b.wave = 99; b.t = 8; b.squa
 HIDE = '#pause, #calls, #goal, #chatter, #hurt, #skip, #officer, .bandit, .arrow { display: none !important; }'
 
 
-def red(png):
-    from PIL import Image
-    im = Image.open(io.BytesIO(png)).convert('RGB'); im = im.resize((422, 195) if im.width > im.height else (195, 422)); px = im.tobytes()
-    return 100 * sum(r > 165 and r - g > 55 and abs(g - b) < 50 for r, g, b in zip(px[::3], px[1::3], px[2::3])) / (len(px) // 3)
+TRACERS = '(on) => { let n = 0; (__dday.scene || __dday.camera.parent).traverse((o) => { if (o.isInstancedMesh && o.instanceMatrix.count === 1024 && o.material.blending === 2) { o.visible = on; n++; } }); return n; }'
+
+
+def cover(with_, still, without):
+    """the share of the screen, in percent, that is there with the tracers and not without them, leaving out what moves by itself"""
+    from PIL import Image, ImageChops
+    a, b, c = (Image.open(io.BytesIO(k)).convert('RGB') for k in (with_, still, without))
+    top = lambda x, y: (lambda d: ImageChops.lighter(ImageChops.lighter(d[0], d[1]), d[2]))(ImageChops.difference(x, y).split())
+    own, move = top(a, c).point(lambda v: 255 * (v > 40)), top(a, b).point(lambda v: 255 * (v > 20)); n = a.width * a.height
+    return 100 * ImageChops.subtract(own, move).histogram()[255] / n, 100 * move.histogram()[255] / n
 
 
 def share(browser, base, out, form='side', name=''):
-    w, h = FORMS[form]; c = browser.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page()
+    w, h = FORMS[form]; c = browser.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=1); c.add_init_script("localStorage['dday-18'] = '1'"); g = c.new_page()
     g.goto(base + '?waves&noclip&nocine&fixedres&nosky', wait_until='commit'); g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.evaluate('__dday.start()'); g.wait_for_timeout(1500); g.add_style_tag(content=HIDE)
-    g.evaluate('window.__foes = true'); g.evaluate(SETUP); g.wait_for_timeout(1500); most, alive = -1, 0
-    for i in range(16):
-        s = g.screenshot(); r = red(s); alive = max(alive, g.evaluate('__dday.rounds.live.filter((b) => b.tracer).length'))
-        if r > most: most = r; (pathlib.Path(out) / f'tracers-{form}{name}.png').write_bytes(s)
-        g.wait_for_timeout(70)
-    hot = g.evaluate('__dday.battle.enemies.some((e) => e.firing)'); c.close(); return most, alive, hot
+    g.evaluate('window.__foes = true'); g.evaluate(SETUP); g.wait_for_timeout(1500); most, alive, moved = -1, 0, 0; hot = False
+    for i in range(12):   # stop the clock, look with the tracers and without them, go on
+        g.evaluate('__dday.S.mode = "pause"'); g.wait_for_timeout(60); a, still = g.screenshot(), g.screenshot(); assert g.evaluate(TRACERS, False) == 4; g.wait_for_timeout(60); r, m = cover(a, still, g.screenshot()); g.evaluate(TRACERS, True)
+        alive = max(alive, g.evaluate('__dday.rounds.live.filter((b) => b.tracer).length')); hot = hot or g.evaluate('__dday.battle.enemies.some((e) => e.firing)'); moved = max(moved, m)
+        if r > most: most = r; (pathlib.Path(out) / f'tracers-{form}{name}.png').write_bytes(a)
+        g.evaluate('__dday.S.mode = "play"'); g.wait_for_timeout(70 + 13 * i)
+    print(f'    ({form}: at most {moved:.1f} % of the screen moved by itself and was left out)', flush=True); c.close(); return most, alive, hot
 
 
 if __name__ == '__main__':
@@ -44,7 +51,7 @@ if __name__ == '__main__':
                 g.wait_for_function('window.__dday && window.__warmDone', timeout=240000); g.evaluate('__dday.start()'); g.wait_for_timeout(1500); g.add_style_tag(content=HIDE); g.evaluate(SETUP); g.wait_for_timeout(2600)
                 if state is None: g.wait_for_function('__dday.rounds.live.filter((b) => b.tracer && b.age * 880 > 60 && b.age * 880 < b.burn - 60).length >= 3', timeout=20000, polling=10)
                 if state is None: state = g.evaluate('(() => { const d = __dday; clearInterval(__sweep); d.S.mode = "pause"; return {aim: {...d.S.aim[d.S.station]}, t: d.battle.t, live: d.rounds.live.map((b) => ({p: [b.p.x, b.p.y, b.p.z], d: [b.d.x, b.d.y, b.d.z], v: [b.v.x, b.v.y, b.v.z], life: b.life, age: b.age, tracer: b.tracer, owner: b.owner, burn: b.burn}))}; })()')
-                g.evaluate('(s) => { const d = __dday, V = d.camera.position.constructor, L = d.rounds.live, k = d.S.station; clearInterval(__sweep); d.S.mode = "pause"; d.battle.t = s.t; Object.assign(d.S.aim[k], s.aim); Object.assign(d.S.want[k], s.aim); L.length = 0; for (const b of s.live) L.push({...b, p: new V(...b.p), prev: new V(...b.p), d: new V(...b.d), v: new V(...b.v)}); }', state); g.wait_for_timeout(400)
+                g.evaluate('(s) => { const d = __dday, V = d.camera.position.constructor, L = d.rounds.live, k = d.S.station; clearInterval(__sweep); d.S.mode = "pause"; d.battle.t = s.t; Object.assign(d.S.aim[k], s.aim); Object.assign(d.S.want[k], s.aim); const a = s.aim, C = Math.cos(a.el), at = (o, u, m) => [Math.sin(a.az + o) * C * m, Math.sin(a.el + u) * m + 2, -Math.cos(a.az + o) * C * m]; d.battle.enemies.length = 0; [[0, 0, 320], [-.16, .05, 420]].forEach(([o, u, m], i) => d.battle.enemies.push({id: 9100 + i, kind: "bf109", hp: 999, hp0: 999, state: "run", passes: 9, aim: [0, 0, 0], t: 0, firing: false, ph: i, v: [0, 0, 60], p: at(o, u, m)})); L.length = 0; for (const b of s.live) L.push({...b, p: new V(...b.p), prev: new V(...b.p), d: new V(...b.d), v: new V(...b.v)}); }', state); g.wait_for_timeout(400)
                 g.screenshot(path=str(OUT / f'{form}-{name}.png')); print(form, name, len(state['live']), 'rounds,', sum(x['tracer'] for x in state['live']), 'tracers', flush=True); c.close()
         b.close()
     sys.exit(1 if bad else 0)
