@@ -4,12 +4,13 @@
 // A room of 22 m x 14 m: x -11..11, z -7..7, the back wall at z -7, the open side at z +7. Everything is added with add(); live(fn) gets fn(t, dt) every frame
 // (crowd jumps, sea bobs). Returns { group, cheer(seconds), size }. Models and textures load only when this is called (volley/art + volley/models, about 0.95 MB).
 // Cost: about 150k triangles, 14 draw calls (crowd, sea and bunting are instanced), no shadow maps, no lights of its own except one hemisphere light if light !== false.
+import { makeFans, settle } from '../kit/fans.js';
 const U = (p) => new URL('../volley/' + p, import.meta.url).href;
 
 export async function dressBeach({ T, live, add, load, light = true, mood = 'day' }) {
   const rnd = (() => { let s = 21; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const tl = new T.TextureLoader(), tex = (p) => new Promise((ok) => tl.load(U(p), (t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; ok(t); }, undefined, () => ok(null)));
-  const names = ['bleachers', 'palm-tree', 'parasol', 'spectator-man', 'spectator-woman'];
+  const names = ['bleachers', 'palm-tree', 'parasol'];
   const [sand, sea, sheet, ...g] = await Promise.all([tex('art/sand.webp'), tex('art/sea.webp'), tex('art/sponsor-boards-6-on-one-sheet.webp'), ...names.map((n) => load(U('models/' + n + '.glb')).catch(() => null))]);
   const meshOf = (src) => { if (!src) return null; let m = null; src.scene.updateMatrixWorld(true); src.scene.traverse((o) => { if (o.isMesh && !m) m = o; }); if (!m) return null; const geo = m.geometry.clone(); geo.applyMatrix4(m.matrixWorld); return { geo, material: m.material }; };
   const M = {}; names.forEach((n, i) => { M[n] = meshOf(g[i]); });
@@ -24,21 +25,17 @@ export async function dressBeach({ T, live, add, load, light = true, mood = 'day
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { wd.push({ x: -11.5 + j * 1.4, z: -6.5 + i * 1, k: rnd() * 6 }); water.setColorAt(j * cols + i, c.set(j === 0 ? 0xeafffb : pal.sea[(i + j) % 3])); }
   grp.add(water);
   // bleachers without the awning, along the back wall, and the crowd standing on them
-  const crowd = [];
+  let fans = null;
   if (M.bleachers) {
     const flat = M.bleachers.geo.clone().rotateY(-Math.PI / 2).toNonIndexed(), pos = flat.attributes.position, keep = [];
     for (let t = 0; t < pos.count; t += 3) if ((pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3 < 0.745) keep.push(t, t + 1, t + 2);
-    const seats = new T.BufferGeometry(); for (const [nm, a] of Object.entries(flat.attributes)) { const out = new Float32Array(keep.length * a.itemSize); keep.forEach((v, i) => { for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a.array[v * a.itemSize + j]; }); seats.setAttribute(nm, new T.BufferAttribute(out, a.itemSize)); }
+    const seats = new T.BufferGeometry(); for (const [nm, a] of Object.entries(flat.attributes)) { const out = new Float32Array(keep.length * a.itemSize); keep.forEach((v, i) => { for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a.getComponent(v, j); }); seats.setAttribute(nm, new T.BufferAttribute(out, a.itemSize)); }
     const n = 4, w = 18 / n, sc = w / 0.9, stands = new T.Group(); grp.add(stands);
     for (let i = 0; i < n; i++) { const o = new T.Mesh(seats, M.bleachers.material); o.position.set(-9 + w * (i + 0.5), 0, -6.15); o.scale.set(sc, sc * 0.68, sc); stands.add(o); }
     stands.updateMatrixWorld(true);
-    const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0), lists = [[], []];
-    for (let row = 0; row < 2; row++) for (let j = 0; j < 26; j++) { const q = { x: -9 + j * 0.7 + (row % 2) * 0.35, y: 0.6, z: -5.2 - row * 0.9, k: rnd() * 6, hop: 0.6 + rnd() * 0.7, size: 1.3 + rnd() * 0.2, turn: (rnd() - 0.5) * 0.7 }; ray.set(new T.Vector3(q.x, 9, q.z), down); const h = ray.intersectObject(stands, true)[0]; if (h) q.y = h.point.y; lists[rnd() < 0.5 ? 0 : 1].push(q); }
-    const CLOTH = ['smoothstep(1.15, 1.5, max(c.g, c.b) / max(c.r, 0.004))', 'smoothstep(0.55, 0.65, c.g / max(c.r, 0.004)) * (1.0 - smoothstep(0.25, 0.4, c.b / max(c.g, 0.004)))'];
-    ['spectator-man', 'spectator-woman'].forEach((nm, k) => { const m = M[nm]; if (!m || !lists[k].length) return; const geo = m.geo.clone().rotateY(-Math.PI / 2), mat = m.material.clone();
-      mat.onBeforeCompile = (sh) => { sh.vertexShader = 'attribute float aHue;\nvarying float vHue;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHue = aHue;'); sh.fragmentShader = 'varying float vHue;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 c = diffuseColor.rgb; float cloth = ${CLOTH[k]}; vec3 ax = vec3(0.57735); vec3 turned = c * cos(vHue) + cross(ax, c) * sin(vHue) + ax * dot(ax, c) * (1.0 - cos(vHue)); diffuseColor.rgb = mix(c, max(turned, vec3(0.0)), cloth); }`); };
-      mat.customProgramCacheKey = () => 'dressbeach' + k; geo.setAttribute('aHue', new T.InstancedBufferAttribute(Float32Array.from(lists[k], () => rnd() * Math.PI * 2), 1));
-      const im = new T.InstancedMesh(geo, mat, lists[k].length); im.frustumCulled = false; grp.add(im); crowd.push([im, lists[k]]); });
+    const list = [];
+    for (let row = 0; row < 3; row++) for (let j = 0; j < 26; j++) { if (rnd() > [0.75, 0.45, 0.8][row]) continue; const q = { x: -9 + j * 0.7 + (row % 2) * 0.35 + (rnd() - 0.5) * 0.2, row, y: 0, z: -6.15 + [0.76, 0.32, -0.13][row], s: 1.36, ry: (rnd() - 0.5) * 0.3, sit: rnd() < 0.6 }; list.push(q); }
+    fans = makeFans(T, settle(T, stands, list), { haze: [0xf0c89a, 0.1] }); grp.add(fans.mesh);
   }
   // ad boards in front of the stands (the painted sponsor sheet)
   if (sheet) for (let i = 0; i < 4; i++) { const t = sheet.clone(); t.repeat.set(1, 1 / 6); t.offset.set(0, (5 - i) / 6); t.needsUpdate = true; const b = new T.Mesh(new T.PlaneGeometry(4.2, 0.95), new T.MeshBasicMaterial({ map: t })); b.position.set(-6.5 + i * 4.3, 0.5, -4.6); grp.add(b); }
@@ -58,7 +55,7 @@ export async function dressBeach({ T, live, add, load, light = true, mood = 'day
   live((t, dt) => {
     cheer = Math.max(0, cheer - dt);
     wd.forEach((q, i) => { dm.position.set(q.x, -0.2 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.12, q.z); dm.scale.set(1.4, 0.8, 1); dm.updateMatrix(); water.setMatrixAt(i, dm.matrix); }); water.instanceMatrix.needsUpdate = true;
-    crowd.forEach(([im, list]) => { list.forEach((q, i) => { const bob = Math.abs(Math.sin(t * (cheer > 0 ? 7 : 1.8) * q.hop + q.k)) * (cheer > 0 ? 0.5 : 0.07); dm.position.set(q.x, q.y + bob, q.z); dm.rotation.set(0, q.turn, 0); dm.scale.setScalar(q.size); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); im.instanceMatrix.needsUpdate = true; });
+    if (fans) fans.tick(t, dt, Math.min(1, cheer));
     dm.rotation.set(0, 0, 0);
   });
   return { group: grp, cheer: (s = 2) => { cheer = s; }, size: { x: [-11, 11], z: [-7, 7] } };
