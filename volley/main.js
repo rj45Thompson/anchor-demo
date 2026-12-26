@@ -720,9 +720,10 @@ function drawFx(dt) {
   g.globalAlpha = 1;
 }
 
-const HOW = () => touchy ? [
-  'DRAG ON THE LEFT TO RUN', 'RED BUOY: BUMP, SET, SPIKE', 'BLUE BUOY: JUMP, AND BLOCK AT THE NET', 'RED BUOY WHEN IT IS TOO FAR: DIVE',
-  'STICK TO AIM. RED BUOY EARLY: MINE!', 'A GLOWING SET + A SPIKE AT FULL REACH', 'IS A SUPER SLAM',
+const HOW_WIDE = ['DRAG ON THE LEFT TO RUN', 'RED BUOY: BUMP, SET, SPIKE', 'BLUE BUOY: JUMP, AND BLOCK AT THE NET', 'RED BUOY WHEN IT IS TOO FAR: DIVE', 'STICK TO AIM. RED BUOY EARLY: MINE!', 'A GLOWING SET + A SPIKE AT FULL REACH', 'IS A SUPER SLAM'];   // sideways the board is wide: the long lines fit
+const HOW = () => touchy && !portrait ? HOW_WIDE : touchy ? [
+  'DRAG ON THE LEFT TO RUN', 'RED BUOY: BUMP, SET, SPIKE', 'BLUE BUOY: JUMP,', 'AND BLOCK AT THE NET', 'RED BUOY WHEN THE BALL', 'IS TOO FAR: DIVE',
+  'STICK TO AIM.', 'RED BUOY EARLY: MINE!', 'A GLOWING SET + A SPIKE', 'AT FULL REACH', 'IS A SUPER SLAM',
 ] : [
   'WASD OR ARROWS: RUN', 'J OR SPACE: BUMP, SET, SPIKE', 'K OR X: JUMP, AND BLOCK AT THE NET', 'J WHEN THE BALL IS TOO FAR: DIVE',
   'HOLD A DIRECTION AS YOU HIT TO AIM. J EARLY: MINE!', 'GAMEPAD: X HIT, A JUMP, START PAUSE', 'A GLOWING SET + A SPIKE AT FULL REACH IS A SUPER SLAM',
@@ -791,8 +792,8 @@ function drawMenus() {
     const bw = Math.min(W * 0.97, 860), bh = H * (portrait ? 0.66 : 0.8), top = H * (portrait ? 0.1 : 0.015);
     board((W - bw) / 2, top, bw, bh);
     text('HOW TO PLAY', W / 2, top + bh * 0.13, Math.min(bh * 0.12, bw * 0.09), 'gold');
-    const L_ = HOW(), fs = Math.min(bh * 0.065, bw * 0.05);
-    L_.forEach((s, i) => text(s, W / 2, top + bh * 0.28 + i * bh * 0.095, fs, i >= (touchy ? 5 : 6) ? 'aqua' : 'white', 'center', bw * 0.88));
+    const L_ = HOW(), fs = Math.min(bh * 0.065, bw * 0.05), step = Math.min(0.095, 0.6 / (L_.length - 1)), nAqua = touchy ? (portrait ? 3 : 2) : 1;   // the wood inside the frame is narrower than the board: lines stay within 78 % of it
+    L_.forEach((s, i) => text(s, W / 2, top + bh * 0.27 + i * bh * step, Math.min(fs, bh * step * 0.8), i >= L_.length - nAqua ? 'aqua' : 'white', 'center', bw * 0.78));
   } else if (screen === 'team') drawTeam();
   else if (screen === 'ladder' && !champs()) drawLadder();
   else {
