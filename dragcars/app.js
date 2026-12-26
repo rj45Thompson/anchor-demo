@@ -35,7 +35,7 @@ import { showLoadFail, hideLoadFail, gfxNotice, hideGfx } from '../dragrace/stri
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
 import { STRIP, TREE_ROW, roadsideTree, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
-import { pickRival, easeFirstWin, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
+import { pickRival, easeFirstWin, fairRival, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
 import { clusterSVG, bindCluster, powerReserve, compactSpec } from './gauges.js';                          // UC-36: each car's own cluster
 import { buildScenery } from './scenery.js';
 import { traction, bogRPM } from './traction.js';                                                    // UC-39: the launch read off the tyres                                                  // UC-37.4: grass, trees and hills past the walls
@@ -1907,8 +1907,8 @@ async function stageCar(key, gravity, strip) {                        // a lot c
   for (let i = 0; i < 240; i++) Chaos.stepVehicle(v, { throttle: 0, brake: 0, steering: 0, handbrake: 0, transmission: 'manual' }, STEP, strip);
   return { rJson, B, v, x0: v.pos[0] };
 }
-async function rivalRun(rival, rivalP) {   // its sims were asked for at the start of startDragRun (the worker): here its body, once they are in
-  const key = rival.key, { rJson, sims } = await rivalP, { B, x0, rec } = sims, run = { slip: sims.slip };
+async function rivalRun(rival0, rivalP) {   // its sims were asked for at the start of startDragRun (the worker): here its body, once they are in
+  const { rJson, sims } = await rivalP, rival = ONLY.on && !ONLY.vs ? fairRival(rival0, sims.slip, readLastRun(), garageWins()) : rival0, key = rival.key, { B, x0, rec } = sims, run = { slip: sims.slip };
   const body = await simBody(key, rJson); body.group.matrixAutoUpdate = false; trackView.scene.add(body.group);
   addTyreShadows(THREE, body.group, rJson.bounds_cm.value, wheelInfo(key, rJson));   // 12-24
   const fin = rec.find((p) => (p.pos[0] - x0) / 100 >= Drag.MARKS.quarter);
@@ -2051,6 +2051,8 @@ function fitHTML(r) {
 // UC-38.4 the rival on the slip: who crossed the quarter first on the run's clock (reaction and ET both count), its reaction and
 // its 1/4 mile, and its word; also what the sales chat is told about the run (UC-41)
 let lastDrag = null;
+const LAST_RUN = 'hoc.drag.last';   // 12-26: the time (reaction + quarter) of the last clean run on this device, for the rival's fair start (rivals.js fairRival)
+function readLastRun() { try { const v = JSON.parse(localStorage.getItem(LAST_RUN)); return v && Number.isFinite(v.at) ? v : null; } catch (e) { return null; } }
 // UC-42 race someone online (online.js, loaded only when asked: it fetches Trystero from jsDelivr, so a static import would take the
 // page down with the CDN). The other lane is the other driver's own car, its poses streamed onto race.opp.rec for placeOpponent;
 // START becomes the lobby's Ready and GO starts both trees; at the line each sends its slip and both learn who won
@@ -2247,6 +2249,7 @@ function onlineBlock(r) {
 }
 function rivalBlock(r, s) {
   const o = r.opp;
+  if (!s.foul && !r.selfDrive && !r.bot && !(r.garage && r.garage.test) && s.quarter_s !== null && s.reaction_s !== null) { try { localStorage.setItem(LAST_RUN, JSON.stringify({ at: s.reaction_s + s.quarter_s })); } catch (e) { /* not kept */ } }
   lastDrag = { car: r.entry.name, reaction: s.reaction_s, sixty: s.sixty_s, eighth: s.eighth_s, quarter: s.quarter_s, foul: !!s.foul, stalled: false, result: 'none', rival: null };
   if (r.online) { sendOnlineFinish(r); return onlineBlock(r); }        // UC-42.5 (a person's name never goes to the sales chat)
   if (!o || !o.rival) return '';

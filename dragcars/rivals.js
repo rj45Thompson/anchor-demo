@@ -40,6 +40,15 @@ export function pickRival(playerKey, cars, n, rnd = Math.random) {
 // Until they have won once, the rival is slow off the line by this much (AUTHORED, set by playing it: a clean run wins, a bad one loses)
 export const FIRST_WIN_EASE = 1.1;
 export function easeFirstWin(rival, wins) { return rival && wins === 0 ? { ...rival, reaction: rival.reaction + FIRST_WIN_EASE } : rival; }
+// 12-26 (the grader: a clumsy driver lost 6 of 6 to Marge; a child should win one of the first three). Until the first win the rival also leaves later than the
+// player's last clean run needed to beat it: it waits just long enough that doing the same again wins by FAIR_MARGIN s, never more than FAIR_CAP s later than it
+// already would (a rival that sits for ten seconds looks broken) and never earlier (it only ever gets easier, and only before the first win). AUTHORED, set by playing
+export const FAIR_MARGIN = 0.3, FAIR_CAP = 3.5;
+export function fairRival(rival, rivalSlip, last, wins) {
+  if (!rival || !rivalSlip || wins > 0 || !last || !Number.isFinite(last.at)) return rival;
+  const need = last.at + FAIR_MARGIN - rivalSlip.reaction_s - rivalSlip.quarter_s, want = Math.min(rival.reaction + FAIR_CAP, need);
+  return want > rival.reaction ? { ...rival, reaction: want } : rival;
+}
 // a line for a moment ('stage', 'ahead', 'passed', 'win', 'lose', 'red', 'stall'), both cars named
 export function rivalLine(rival, moment, playerKey, rnd = Math.random) {
   const pool = rival && rival.driver.lines[moment];
