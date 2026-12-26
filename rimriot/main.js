@@ -118,7 +118,7 @@ rivalButton($('cnt')); fewer();
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else pauseMenu('RIM RIOT', () => { mode = 'play'; $('pause').hidden = false; }); };
 // touch and mouse: drag up inside your lane and let go. Length is the power, slant the aim (the lobby game's flick).
-addEventListener('pointerdown', (e) => { if (mode !== 'play' || hub) return; const i = cells.findIndex((c) => e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h); if (i >= 0) dragS.set(e.pointerId, { i, x: e.clientX, y: e.clientY }); });
+addEventListener('pointerdown', (e) => { if (mode !== 'play' || hub) return; const i = cells.findIndex((c) => e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h); if (i >= 0 && i < humans) dragS.set(e.pointerId, { i, x: e.clientX, y: e.clientY }); });
 const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.delete(e.pointerId); const dy = d.y - e.clientY; if (e.type === 'pointerup' && dy > 20) doShoot(d.i, dy / (cells[d.i].h * 0.3), (e.clientX - d.x) / dy); };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', (e) => { if (mode === 'play' && e.code === 'Space') doShoot(0, 0.9, 0); });
