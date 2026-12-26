@@ -87,7 +87,7 @@ document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else pauseMenu('RING ROLL', () => { mode = 'play'; $('pause').hidden = false; }); };
 // touch and mouse: press in your lane, drag up, let go. Length is the power, slant the aim. A guide line shows both while you drag.
 const cellAt = (e) => cells.findIndex((c) => e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h);
-addEventListener('pointerdown', (e) => { if (mode !== 'play' || hub || e.target.closest('button')) return; const i = cellAt(e); if (i >= 0 && lanes[i] && !lanes[i].busy && !lanes[i].over) dragS.set(e.pointerId, { i, x: e.clientX, y: e.clientY, p: 0, a: 0 }); });
+addEventListener('pointerdown', (e) => { if (mode !== 'play' || hub || e.target.closest('button')) return; const i = cellAt(e); if (i >= 0 && i < humans && lanes[i] && !lanes[i].busy && !lanes[i].over) dragS.set(e.pointerId, { i, x: e.clientX, y: e.clientY, p: 0, a: 0 }); });
 addEventListener('pointermove', (e) => { const d = dragS.get(e.pointerId); if (!d) return; const dy = d.y - e.clientY; d.p = Math.max(0, dy / (cells[d.i].h * 0.3)); d.a = dy > 12 ? Math.max(-1, Math.min(1, (e.clientX - d.x) / dy)) : 0; });
 const lift = (e) => { const d = dragS.get(e.pointerId); if (!d) return; dragS.delete(e.pointerId); if (e.type === 'pointerup' && d.p > 0.15) doShoot(d.i, d.p, d.a); };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
