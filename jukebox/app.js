@@ -490,9 +490,17 @@ function feel(seat, ok) {
 // site) and the Back button of this page on its own are put away, and come back on the results and in the menus.
 function guardExits() {
   const away = app.running || app.duetOpen || !!document.querySelector("details.credits[open]");
-  for (const el of [document.getElementById("fsBack"), (() => { try { return window.frameElement?.ownerDocument.getElementById("arcBar"); } catch { return null; } })()]) {
-    if (el && (el.style.visibility === "hidden") !== away) el.style.visibility = away ? "hidden" : "";
-  }
+  const back = document.getElementById("fsBack");
+  if (back && (back.style.visibility === "hidden") !== away) back.style.visibility = away ? "hidden" : "";
+  // The arcade's bar lives in the page around this frame, which clears the bar's own inline style every 700 ms (arcade/overlay.js put()):
+  // a hidden-by-style bar showed again for up to 150 ms each time. A rule in a style sheet of ours is not touched by that.
+  try {
+    const doc = window.frameElement?.ownerDocument;
+    if (!doc) return;
+    let st = doc.getElementById("jbExitGuard");
+    if (!st) { st = doc.createElement("style"); st.id = "jbExitGuard"; st.textContent = "#arcBar{visibility:hidden!important}"; doc.head.appendChild(st); }
+    if (st.disabled === away) st.disabled = !away;
+  } catch { /* another site's page around us: nothing to guard */ }
 }
 setInterval(guardExits, 150);
 // the top bar wraps to a second line on some screens: the menu's columns start below it, however tall it is
