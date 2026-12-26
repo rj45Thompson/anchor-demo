@@ -371,6 +371,7 @@ class Game {
     for (let s = 0; s < SEATS; s++) if (demo || joined[s]) seatOf.push(s);
     const seed = demo && !this.sw.attract ? (this.seed ^ (this.ticks & 0xffff)) : this.seed;
     const names = options.islands > 4 ? VOYAGE_ORDER.slice(0, options.islands) : campaignNames(this.menu.map.name, CAMPAIGN_ISLANDS, Campaign.mapCount(options));   // 4 islands, 6 with the full rules' Challenge rounds
+    this.voyage = { names };   /* the island pictures of the arrival card and the final card */
     const maps = this.maps.forPlayers(seatOf.length);   // UC-S1: the island's size follows the player count (1-2 small, 3 medium, 4 large)
     const levels = { names, load: (name, rules, challenge) => MapCheck.loadChecked(maps.byName(name), rules, challenge) };
     const first = GridModel.fromAscii(maps.byName(MatchModel.firstMapName(options, names)));
@@ -404,6 +405,7 @@ class Game {
     this.events.push(e);
     if (e.constructor.name === 'ThingChanged' && e.cause === core.ThingCause.Mended && !this.demo) { const nowT = this.model.tick; if (this._mendTick !== nowT) { this._mendTick = nowT; this._mendIdx = 0; } const d = (this._mendIdx++) * 250; setTimeout(() => this.mendedToast(e.at), d); }   /* one stone at a time, 0.25 s apart */   /* the player sees why a wall appeared */
     if (e.constructor.name === 'FleetGaveUp' && !this.demo) this.fleetToast(e);
+    if (e.constructor.name === 'PhaseChanged' && e.phase === core.Phase.Victory && !this.demo) this.finalCard();
     if (e.constructor.name === 'WallsPlaced' && e.slot === this.mouseSlot && !this.demo) this.controller.pieceNext(this.mouseSlot);   /* the next piece goes straight to the next hole (or rests when closed) */
     if (this.guide && this.model === this.hintMatch && this.model.round === this.hintRound) this.guide.see([e]);   // UC-T2
     softly('sound.forEvent', () => this.sound.forEvent(e, !this.silent));
@@ -596,6 +598,24 @@ class Game {
   /** The unclaimed castle nearest to a screen point, if one of its squares is within `px` CSS px of it: the square of it nearest the point; else null. */
   /** The builders mended a square nothing could cover: a hammer and one word at the square, so a wall never appears from nowhere. */
   /** The leftover ships give up and sail off under white flags: say so, for as long as they take to leave. */
+  /** One photograph per island of the voyage (art/islands/<name>.webp, taken once from the real game): saved = in colour with a gold flag, `here` = dimmed with a white rim, later = dark. `all` = every one saved. */
+  stampRow(here, all) {
+    const v = this.voyage, row = document.createElement('div'); row.style.cssText = 'display:flex;gap:5px;justify-content:center;margin-top:7px';
+    if (!v) return row; const px = innerWidth < 640 ? 40 : 52;
+    v.names.forEach((name, i) => { const saved = all || i < here, now = !all && i === here, box = document.createElement('div'); box.style.cssText = 'position:relative;width:' + px + 'px;height:' + px + 'px;border-radius:8px;overflow:hidden;border:2px solid ' + (now ? '#fff' : saved ? '#ffd24a' : '#000');
+      const img = new Image(); img.src = 'art/islands/' + name + '.webp'; img.alt = ''; img.style.cssText = 'width:100%;height:100%;display:block;filter:' + (saved ? 'none' : now ? 'brightness(.7)' : 'brightness(.12)'); box.appendChild(img);
+      if (saved) { const f = document.createElement('div'); f.style.cssText = 'position:absolute;right:4px;top:2px;width:2px;height:' + px * 0.45 + 'px;background:#5a3b1c'; const t = document.createElement('div'); t.style.cssText = 'position:absolute;left:2px;top:0;border-left:' + px * 0.3 + 'px solid #ffd24a;border-top:' + px * 0.12 + 'px solid transparent;border-bottom:' + px * 0.12 + 'px solid transparent'; f.appendChild(t); box.appendChild(f); }
+      row.appendChild(box); });
+    return row;
+  }
+  /** After the last island: all of them with their flags in one picture, the points below. */
+  finalCard() {
+    softly('final card', () => { const m = this.model; for (const old of document.querySelectorAll('.arrivalcard')) old.remove();
+      const el = document.createElement('div'); el.className = 'arrivalcard'; el.innerHTML = '<div style="font-size:' + (innerWidth < 640 ? 24 : 32) + 'px;color:#ffd24a">ALL ISLANDS SAVED</div>'; el.appendChild(this.stampRow(0, true));
+      const pts = document.createElement('div'); pts.style.cssText = 'font-size:20px;color:#fff;margin-top:10px'; pts.textContent = m.teamScore + ' POINTS'; el.appendChild(pts);
+      el.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:8;max-width:94vw;box-sizing:border-box;padding:14px 18px;border-radius:14px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px';
+      document.body.appendChild(el); setTimeout(() => el.remove(), 9000); });
+  }
   /** A new island: its name large for two seconds with one true line of what is new here (app/islandFacts.js), shown once the island is ready. */
   arrival() {
     softly('arrival', () => { const m = this.model; if (!m || !m.table) return;
@@ -604,8 +624,9 @@ class Game {
       const name = prettyIsland(cur.map), t0 = Date.now(), tryShow = () => { if (this.model !== m) return; if (this.preparing !== false && Date.now() - t0 < 6000) { setTimeout(tryShow, 150); return; }
         for (const old of document.querySelectorAll('.arrivalcard')) old.remove();
         const el = document.createElement('div'); el.className = 'arrivalcard'; el.innerHTML = '<div style="font-size:' + (innerWidth < 640 ? 24 : 34) + 'px;color:#ffd24a;white-space:nowrap">' + name + '</div>' + (line ? '<div style="font-size:' + (innerWidth < 640 ? 15 : 17) + 'px;color:#fff;margin-top:6px">' + line + '</div>' : '');
-        el.style.cssText = 'position:fixed;' + (innerWidth < 640 ? 'left:8px;top:74px;max-width:262px;' : 'left:50%;top:54px;transform:translateX(-50%);max-width:90vw;') + 'z-index:8;box-sizing:border-box;width:max-content;padding:6px 14px;border-radius:14px;background:rgba(40,24,10,.9);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px;transition:opacity .4s';
-        document.body.appendChild(el); setTimeout(() => { el.style.opacity = '0'; }, 1800); setTimeout(() => el.remove(), 2300); };
+        if (this.voyage && this.voyage.names.length > 1) el.appendChild(this.stampRow(Math.max(0, this.voyage.names.indexOf(m.mapName)), false));
+        el.style.cssText = 'position:fixed;left:50%;top:' + (Math.max(this.renderer && this.renderer.hud && this.renderer.hud.hintBottom || 0, innerWidth < 640 ? 120 : 66) + 8) + 'px;transform:translateX(-50%);max-width:' + (innerWidth - 16) + 'px;z-index:8;box-sizing:border-box;width:max-content;padding:6px 14px;border-radius:14px;background:rgba(40,24,10,.9);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px;transition:opacity .4s';
+        document.body.appendChild(el); const gone = () => { el.remove(); removeEventListener('pointerdown', gone, true); }; addEventListener('pointerdown', gone, true); setTimeout(() => { el.style.opacity = '0'; }, 1800); setTimeout(gone, 2300); };   /* gone after 2.3 s or at the first touch */
       setTimeout(tryShow, m.phase === core.Phase.Claim ? 2100 : 1200); });   /* after the phase's own banner has gone: one after the other */
   }
   fleetToast(e) { setTimeout(() => this.fleetToastNow(e), 2000); }   /* after the ISLAND SAVED sign has gone: one after the other */
