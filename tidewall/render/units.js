@@ -359,21 +359,13 @@ export class Units {
     this.group.add(g);
     return { g, hull, pips, look, pos: p.clone(), yaw: Math.atan2(this.board.w / 2 - p.x, this.board.h / 2 - p.z) - Math.PI / 2, sink: -1, hp: -1, hit: 0, model: s, ring, len: SHIP_LENGTH * s.size * (two ? LANDER_SCALE : boss ? BOSS_SCALE : 1), wake: 0, bubble: 0 };
   }
-  /** The fleet that gave up (MatchModel FleetGaveUp): turns away from the island and sails off for 2 s under white flags, then is gone; no sinking. */
-  _sailAway(id, e, s, dt) {
-    if (!e.leave) { e.leave = 0; const f = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); f.position.set(0, e.len * 0.55, 0); e.g.add(f); e.flag = f; e.pips.visible = false; if (e.ring) e.ring.visible = false; }
-    e.leave += dt; const dx = e.pos.x - this.board.w / 2, dz = e.pos.z - this.board.h / 2, l = Math.hypot(dx, dz) || 1, v = 2.6 * dt;
-    e.pos.x += dx / l * v; e.pos.z += dz / l * v; e.yaw = yawTo(e.yaw, Math.atan2(-dz / l, dx / l), Math.min(1, dt * 5));
-    if (e.flag) { e.flag.rotation.y = Math.sin(e.leave * 9) * 0.6; e.flag.scale.setScalar(Math.max(0.01, Math.min(1, (2.4 - e.leave) * 2.5))); }
-    if (e.leave >= 2.4) { this.group.remove(e.g); this.ships.delete(id); }
-  }
   shipCentre(s) { return new THREE.Vector3(s.at.x + s.size / 2, 0, s.at.y + s.size / 2); }
 
   updateShips(dt, seconds) {
     const seen = new Set();
     for (const s of this.match.ships) {
       let e = this.ships.get(s.id);
-      if (!s.alive) { if (e && s.gaveUp) this._sailAway(s.id, e, s, dt); else if (e && e.sink < 0) e.sink = 0; continue; }
+      if (!s.alive) { if (e && e.sink < 0) e.sink = 0; continue; }
       seen.add(s.id);
       if (e && e.look !== lookOf(s)) { const was = e; this.group.remove(was.g); e = this.makeShip(s); e.pos.copy(was.pos); e.yaw = was.yaw; this.ships.set(s.id, e); }   // recruited: its new sails
       if (!e) { e = this.makeShip(s); this.ships.set(s.id, e); }
@@ -386,7 +378,7 @@ export class Units {
       if (e.hp !== s.health) { this.pips(e, s); e.hp = s.health; }
     }
     for (const [id, e] of this.ships) {
-      if (!seen.has(id) && e.sink < 0 && !e.leave) e.sink = 0;
+      if (!seen.has(id) && e.sink < 0) e.sink = 0;
       const bob = Math.sin(seconds * 1.7 + id) * 0.03;
       e.g.position.set(e.pos.x, bob, e.pos.z);
       e.g.rotation.set(Math.sin(seconds * 1.3 + id) * 0.05, e.yaw, Math.sin(seconds * 1.1 + id * 2) * 0.04);

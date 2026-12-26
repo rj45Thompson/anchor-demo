@@ -35,7 +35,7 @@ import {
   IslandSaved, HomeMoved,
   PhaseChanged, CastleClaimed, RingBuilt, WallsPlaced, PlacementRejected, CommandRejected, CannonsGranted, CannonPlaced,
   PlayerReady, ShipSpawned, ShipMoved, ShotFired, ShotLanded, WallDamaged, WallBroken, BlocksThrown, CannonDamaged, CannonDestroyed,
-  ShipDamaged, ShipSunk, FleetGaveUp, GruntLanded, CannonLost, GruntMoved, GruntKilled, RubbleCleared, LoopClosed, RoundScored, LifeLost, ShoreFightStarted, ShoreFightEnded,
+  ShipDamaged, ShipSunk, GruntLanded, CannonLost, GruntMoved, GruntKilled, RubbleCleared, LoopClosed, RoundScored, LifeLost, ShoreFightStarted, ShoreFightEnded,
   MetalPlaced, PlayerLeft, PlayerRejoined, GameEnded, LevelStarted, ThingChanged, CastleRuined, CastleRestored, CastleBitten, HouseRose,
   HouseSurrounded, GruntSurrounded, WallsTrimmed, LastPieceGrace, FateAsked, FateChosen, FinalBonus, PlayerFell,
   ModeSwitched, SwordSwung, TreasureSquares, TreasureTaken, MortarPlaced, KitePlaced, ShipRecruited, ShipPartHit, SerpentRose,
@@ -513,15 +513,9 @@ export class MatchModel {
     }
     if (this._wonAtScore) { this._payFinalBonus(); this._enter(Phase.Victory, 0); this._events.push(new GameEnded(this.tick, true, this.round, this.teamScore)); return; }
     const leavingMap = this.table.isLast(this.round) || this._nextMapDiffers();
-    /* a newcomer's island takes about 4 minutes: after one replay the fleet that is left sails away (assisted rounds only; later islands still want the sea cleared) */
-    if (!this.isChallenge && leavingMap && this.enemiesAfloat() && !this.noFleetLeaves && this.round <= this.assistRounds && !this.table.isLast(this.round) && (this._fleetReplays || 0) >= 1) {
-      const gone = []; for (const sh of this._ships) if (sh.alive && !sh.allied) { sh.alive = false; sh.gaveUp = true; gone.push(sh.id); }
-      const pts = gone.length * 12; this.teamScore = add32(this.teamScore, pts); this._events.push(new FleetGaveUp(this.tick, gone, pts));
-      for (const k of this._serpents) k.alive = false;
-    }
     if (!this.isChallenge && leavingMap && this.enemiesAfloat()) {
       // a level is not left with its fleet afloat: the battle is fought again with what is left, and no new wave sails in
-      this._holdNoSpawn = true; this._fleetReplays = (this._fleetReplays || 0) + 1;
+      this._holdNoSpawn = true;
       this.grant(this.round);
       this._enter(Phase.Cannons, this.currentRound.cannonsTicks);
       return;
@@ -557,7 +551,7 @@ export class MatchModel {
     this.grid = g;
     if (!this.options.full) MatchModel.plain(this.grid);
     if (this.round > 1 && !this.noIslandRefill && !this.isChallenge && this.lives > 0) this.lives = Math.max(this.lives, this.rules.lives);   // a new island: the shields are full again (three tries on every island)
-    this.mapName = spec.map; this._fleetReplays = 0; this._islandFirst = this.round;   // the round this island began on (the HUD's "round 2 of 4")
+    this.mapName = spec.map; this._islandFirst = this.round;   // the round this island began on (the HUD's "round 2 of 4")
     this._cannons.length = 0; this._ships.length = 0; this._grunts.length = 0; this._shots.length = 0; this._clearFullState();
     if (this._bw !== null) { this._bw.newLevel(); this._shore = false; }              // a new board: nothing lit, no traps, every hero's power-ups gone
     for (const p of this._players) { p.claimedCastle = 0; p.cannonsFresh = 0; p.cannonsCarried = 0; }

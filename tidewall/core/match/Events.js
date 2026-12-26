@@ -123,11 +123,6 @@ export class ShipDamaged extends MatchEvent {
   constructor(t, id, health) { super(t); this.shipId = id; this.health = health; }
 }
 
-/** Rounds 1-5, after one replay: the fleet left afloat gives up and sails away (white flags); `ships` = their ids, `points` what the team got for it (less than sinking them). */
-export class FleetGaveUp extends MatchEvent {
-  constructor(t, ships, points) { super(t); this.ships = ships; this.points = points; }
-}
-
 export class ShipSunk extends MatchEvent {
   constructor(t, id, bySlot, at) { super(t); this.shipId = id; this.bySlot = bySlot; this.at = at; }
 }

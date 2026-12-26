@@ -197,8 +197,7 @@ export class Hud {
     // s: TEXT SIZE (UC-ST4): W, H are the layout's (the window / s) and u the window's, so every part grows by s
     const u = Math.min(W / 100, H / 60) * s, barH = Math.max(40, u * 5.2), cardH = Math.max(64, u * 8.5);
     // bossH: the boss's bar under the top bar while a boss is afloat (BOSS_UC.md UC-B1 step 1)
-    const dotD = Math.max(9, u * 1.3), signF = Math.max(W < 640 ? 14 : 16, Math.max(14, u * 2.1) * 0.72), progH = dotD * 1.05 + signF * 1.9;   /* the island progress dots and sign under the phase chip */
-    return { u, barH, progH, cardH, bossH: Math.max(22, u * 3), cardW: n > 0 ? Math.min(250, (W - 30) / n - 10) : 0, cardsTop: n > 0 ? H - cardH - 12 : H };
+    return { u, barH, cardH, bossH: Math.max(22, u * 3), cardW: n > 0 ? Math.min(250, (W - 30) / n - 10) : 0, cardsTop: n > 0 ? H - cardH - 12 : H };
   }
 
   /** A chevron at the free rect's edge for each enemy ship outside it, pointing at the ship (the private host's ShipMarks rule:
@@ -287,12 +286,7 @@ export class Hud {
       const c = this.ctx, n = hud.islandRounds, d = Math.max(9, u * 1.3), gap = d * 0.55, tw = n * d + (n - 1) * gap, y0 = barH * 1.0 + d * 0.35, x0 = W / 2 - tw / 2;
       for (let i = 0; i < n; i++) { const cx = x0 + d / 2 + i * (d + gap), done = i < hud.islandRound - 1, here = i === hud.islandRound - 1;
         c.beginPath(); c.arc(cx, y0, d / 2, 0, Math.PI * 2); c.fillStyle = done ? UI.gold : here ? '#fff' : 'rgba(0,0,0,0.35)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = UI.ink; c.stroke(); }
-      /* row 3 (4.4 list): a small wooden sign, 14 px upright and 16 px wide at least, with the ships still afloat */
-      const sf = Math.max(narrow ? 14 : 16, fs * 0.72), sh = hud.shipsLeft, tail = sh > 0 ? ' · ' + sh + (sh === 1 ? ' SHIP' : ' SHIPS') : '';
-      const full = 'ISLAND ' + hud.level + (hud.islands > 1 ? ' OF ' + hud.islands : '') + ' · ROUND ' + hud.islandRound + ' OF ' + n + tail, short = 'ISL ' + hud.level + (hud.islands > 1 ? '/' + hud.islands : '') + ' · RND ' + hud.islandRound + '/' + n + tail;
-      const said2 = this.textWidth(full, sf) <= W - 24 ? full : short, tw2 = this.textWidth(said2, sf) + sf * 1.6, th2 = sf * 1.9, cy2 = y0 + d * 0.7 + th2 / 2;
-      this.woodPanel(W / 2 - tw2 / 2, cy2 - th2 / 2, tw2, th2, th2 * 0.3, { rim: UI.gold });
-      this.text(said2, W / 2, cy2, sf, UI.gold, 'center', 800, false);
+      this.text('ISLAND ' + hud.level + (hud.islands > 1 ? ' OF ' + hud.islands : '') + ' · ROUND ' + hud.islandRound + ' OF ' + n, W / 2, y0 + d * 1.25, Math.max(12, fs * 0.6), 'rgba(255,255,255,0.85)', 'center', 800, false);
     }
     const lives = Math.max(0, hud.lives);
     let lx = W - 18;
