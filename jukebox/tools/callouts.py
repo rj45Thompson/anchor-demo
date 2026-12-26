@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.wait_for_function('window.jukebox && window.jukebox.bundle && window.jukebox.backend', timeout=120000)
     pg.keyboard.press('KeyK'); pg.wait_for_function('!document.getElementById("demo").disabled', timeout=60000)
     pg.wait_for_function('window.jukebox.bandDone === true', timeout=300000)
-    pg.click('#demo')
+    pg.evaluate('() => document.getElementById("demo").click()')   # the demo button sits behind Options on a sideways phone: press it as the game's own handler gets it
     pg.wait_for_function('!document.getElementById("titlecard").hidden', timeout=60000)
     # the title card at full strength (the state the animation holds from 0.45 s to 2.55 s), the count-in showing
     pg.evaluate('() => { const t = document.getElementById("titlecard"); t.style.animation = "none"; t.style.opacity = "1"; }')
