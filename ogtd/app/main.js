@@ -644,7 +644,7 @@ function frame(now) {
     if (n >= 12) acc = 0;
     drainEvents();
   }
-  if (g) { hud(); sheet(); view.sync(g, paused ? 0 : dt, speed); fadeGauges(now); }
+  if (g) { hud(); sheet(); view.sheetOpen = !$('#sheet').hidden; view.sync(g, paused ? 0 : dt, speed); fadeGauges(now); }
   else view.cam.updateMatrixWorld();
   view.draw(g, { overlay });
 }

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import * as S from '../rules/sim.js';
 import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
 import { callButtonHtml, waveSign, behindRects } from '../app/hintbar.js';
+import { createPlateGate } from '../app/platgate.js';
+import { LEVEL_FONT_PX, levelFont } from '../render/levelmark.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
 import { multiplier } from '../rules/elements.js';
@@ -297,4 +299,17 @@ test('GD-25 gauges fade when a tower or a foe is behind them (and only those)', 
   assert.deepEqual(behindRects(rects, [[150, 100]], 10), [], 'far below: nothing');
   assert.deepEqual(behindRects(rects, [[50, 30], [150, 30], [500, 500]]), [0, 1]);
   assert.deepEqual(behindRects(rects, []), []);
+});
+
+test('GD-26 a wave plate is held back while a sheet is open and shown after it closes if still fresh', () => {
+  const gate = createPlateGate(3500), shown = [];
+  assert.equal(gate.offer(() => shown.push('a'), 0, false), 'shown'); assert.deepEqual(shown, ['a'], 'no sheet: at once');
+  assert.equal(gate.offer(() => shown.push('b'), 100, true), 'held'); assert.deepEqual(shown, ['a'], 'a sheet is open: held');
+  assert.equal(gate.tick(500, true), null); assert.deepEqual(shown, ['a'], 'still open: still held');
+  assert.equal(gate.tick(1200, false), 'shown late'); assert.deepEqual(shown, ['a', 'b'], 'closed while fresh: shown'); assert.equal(gate.pending, false);
+  assert.equal(gate.offer(() => shown.push('c'), 2000, true), 'held'); assert.equal(gate.tick(9000, false), 'dropped'); assert.deepEqual(shown, ['a', 'b'], 'closed too late: dropped, not shown');
+  assert.equal(gate.offer(() => shown.push('d'), 10000, true), 'held'); assert.equal(gate.offer(() => shown.push('e'), 10200, true), 'held'); gate.tick(10500, false); assert.deepEqual(shown.slice(2), ['e'], 'the newest plate wins');
+});
+test('GD-27 the tower level number is at least 16 px', () => {
+  assert.ok(LEVEL_FONT_PX >= 16); assert.ok(parseInt(levelFont(true).match(/(\d+)px/)[1], 10) >= 16); assert.ok(parseInt(levelFont(false).match(/(\d+)px/)[1], 10) >= 16);
 });

@@ -23,6 +23,11 @@ for W,H,fmt in ((390,844,'upright'),(915,412,'landscape')):
         # a level-3 tower on the top row (a player can build there): the gauges over it fade
         pg.evaluate("(()=>{const S=__ogtd.S,g=__ogtd.g;g.towers.length=0;for(const [typ,cx] of [['FIRE 3',2],['FIRE 2',5],['FIRE+WATER 3',7]]){const t=S.makeTower(g,typ,cx,0);t.busy=0;g.towers.push(t)}})()");pg.wait_for_timeout(1500)
         pg.screenshot(path=OUT+f'ogtd_{TAG}_toprow_{fmt}.png')
+        # a wave plate while a sheet is open (held back) and right after it closes (shown); the level numbers are on the towers
+        pg.evaluate("(()=>{const S=__ogtd.S,g=__ogtd.g;g.towers.length=0;for(const [typ,cx,cy] of [['ARCHER',3,5],['FIRE ARCHER',5,8],['FIRE 2',2,10],['FIRE 3',6,11]]){const t=S.makeTower(g,typ,cx,cy);t.busy=0;g.towers.push(t)}g.creeps.length=0;g.live={};g.wave=6;g.phase='break';g.timer=40;g.choice=null;__ogtd.closeModal()})()");pg.wait_for_timeout(800)
+        gc=pg.evaluate("__ogtd.tapTargets().good[0]");pg.touchscreen.tap(gc['x'],gc['y']);pg.wait_for_timeout(500)
+        pg.evaluate("(()=>{__ogtd.g.timer=0.1})()");pg.wait_for_timeout(1200);pg.screenshot(path=OUT+f'ogtd_{TAG}_plate_held_{fmt}.png')
+        pg.keyboard.press('Escape');pg.wait_for_timeout(450);pg.screenshot(path=OUT+f'ogtd_{TAG}_plate_shown_{fmt}.png')
         # the wave sign: a normal wave, a twist wave, a thief wave, a boss wave
         for n,name in ((4,'runnerrush'),(6,'normal'),(9,'bossnext')):
             pg.evaluate(f"(()=>{{const g=__ogtd.g;g.towers.length=0;g.creeps.length=0;g.live={{}};g.wave={n-1};g.phase='break';g.timer=20;__ogtd.closeModal();g.choice=null}})()");pg.wait_for_timeout(1500)

@@ -41,6 +41,17 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         ok(f'{tag}: level-3 towers on the top row: a gauge over them fades where they reach it ({fd}); upright they stand clear of the gauges',(len(fd)>=1) if W>H else True,fd)
         pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0})()");pg.wait_for_timeout(600)
         ok(f'{tag}: with nothing behind them no gauge is faded',pg.evaluate("document.querySelectorAll('.faded').length")==0)
+        # a wave plate is held back while a sheet is open and shows after it closes
+        pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0;g.creeps.length=0;g.live={};g.choice=null;__ogtd.closeModal();g.wave=6;g.phase='break';g.timer=40})()");pg.wait_for_timeout(300)
+        c=T()['good'][0];pg.touchscreen.tap(c['x'],c['y']);pg.wait_for_timeout(500)
+        pg.evaluate("(()=>{const g=__ogtd.g;g.timer=0.1})()");pg.wait_for_timeout(1500)
+        held=pg.evaluate("document.querySelectorAll('.wbanner').length")
+        ok(f'{tag}: with a build sheet open the wave plate does not pop over it',held==0 and pg.evaluate("__ogtd.view.plates.pending"),held)
+        pg.keyboard.press('Escape');pg.wait_for_timeout(500)
+        ok(f'{tag}: after the sheet closes the plate shows (it is still fresh)',pg.evaluate("document.querySelectorAll('.wbanner').length")>=1)
+        lv=pg.evaluate("(async()=>{const m=await import('./render/levelmark.js');return [m.LEVEL_FONT_PX,m.levelFont(true)]})()")
+        ok(f'{tag}: the tower level number is at least 16 px ({lv})',lv[0]>=16)
+        pg.evaluate("(()=>{const g=__ogtd.g;g.creeps.length=0;g.live={};g.phase='break';g.timer=40;g.wave=0})()")
         # element icons
         ic=pg.evaluate("[...document.querySelectorAll('#bElems .pip i.g')].map(e=>Math.round(e.getBoundingClientRect().height))")
         ok(f'{tag}: the six element icons are at least 32 px high {ic}',len(ic)==6 and min(ic)>=32)

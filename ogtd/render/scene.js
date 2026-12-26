@@ -11,6 +11,8 @@ import { Monsters, isSprite, LOOK } from './monsters.js';
 import { BOSSES, TYPES, kindNames } from '../rules/threat.js';
 import { fitCamera } from './fit.js';
 import { addLeakLabel } from './leaklabel.js';
+import { createPlateGate } from '../app/platgate.js';
+import { levelFont } from './levelmark.js';
 import * as snd from '../app/sound.js';
 import { dressValley } from './valley.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -94,6 +96,7 @@ export class View {
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 60 });
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
     this.scene.add(sun);
+    this.plates = createPlateGate(); this.sheetOpen = false;
     this.lib = {}; this.towers = new Map(); this.creeps = new Map(); this.shots = new Map(); this.areas = new Map();
     this.fx = []; this.fallen = []; this.board = new THREE.Group(); this.scene.add(this.board);
     this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -810,7 +813,8 @@ export class View {
   }
 
   // The thief enters: his own short sign (one word and his golden picture, 1.6 s); the sound is the bank's (sound.js 'thiefSpawn').
-  thiefAlert() {
+  thiefAlert() { this.plates.offer(() => this.thiefAlertNow(), performance.now(), this.sheetOpen); }
+  thiefAlertNow() {
     const host = this.canvas.parentElement; if (!host) return;
     const el = document.createElement('div'); el.className = 'wbanner twist thiefalert' + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
@@ -863,7 +867,8 @@ export class View {
   }
 
   // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
-  incoming(ev) {
+  incoming(ev) { this.plates.offer(() => this.incomingNow(ev), performance.now(), this.sheetOpen); }
+  incomingNow(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', el = document.createElement('div');
     el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
@@ -874,7 +879,8 @@ export class View {
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2400);
   }
 
-  banner(ev) {
+  banner(ev) { this.plates.offer(() => this.bannerNow(ev), performance.now(), this.sheetOpen); }
+  bannerNow(ev) {
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
     const rank = ev.rank || 'wave', kinds = ev.kinds || [];
     const names = ev.kinds ? kindNames(ev.n, ev.kinds) : ev.rank === 'boss' ? ['Endless boss'] : [], tw = ev.twist || (ev.thief ? { name: ev.thief.name, text: ev.thief.text, pic: ev.thief.pic } : null);
@@ -911,7 +917,7 @@ export class View {
 
   sync(g, dt, speed) {
     this.pullTick(g);
-    this.towerPts = g.towers.map((t) => [t.x, t.y]); this.flashTick(performance.now());
+    this.towerPts = g.towers.map((t) => [t.x, t.y]); this.flashTick(performance.now()); this.plates.tick(performance.now(), this.sheetOpen);
     const fresh = this.seenVer !== this.lib.ver; // a model arrived since the last frame
     if (fresh) {
       this.seenVer = this.lib.ver;
@@ -1081,12 +1087,8 @@ export class View {
       const def = TOWER[t.type], e = this.towers.get(t.id);
       const [px, py] = this.screen(t.x, t.y + 62);
       const n = def.tier;
-      x.font = '700 12px system-ui';
-      for (let i = 0; i < n; i++) {
-        const cx = px + (i - (n - 1) / 2) * 12;
-        x.fillStyle = '#1c140a'; x.fillText('◆', cx, py + 1.5); x.fillText('◆', cx + 0.8, py + 1);
-        x.fillStyle = EL_COLOR[def.el]; x.fillText('◆', cx, py);
-      }
+      x.font = levelFont(touch); x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = '#1c140a';       // the level as a number, 17 px: readable at a glance on a phone
+      x.strokeText(String(n), px, py + 1); x.fillStyle = n >= 3 ? '#ffe27a' : '#fff3d0'; x.fillText(String(n), px, py + 1);
       if (t.busy > 0) { x.fillStyle = 'rgba(20,14,6,.75)'; x.fillRect(px - 16, py + 7, 32, 5); x.fillStyle = '#ffd34d'; x.fillRect(px - 15, py + 8, 30 * (1 - t.busy), 3); }
       if ((t.buffDmg && t.buffDmg.until > g.t) || (t.buffSpeed && t.buffSpeed.until > g.t)) ring(t.x, t.y, 85, '#b6ff7a', null, 1.5);
       if (t.weakUntil > g.t) ring(t.x, t.y, 78, '#ff5b4a', null, 1.5, [4, 4]);
