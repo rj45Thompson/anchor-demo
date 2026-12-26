@@ -4,10 +4,10 @@
 //  seats of one row must be at most 8 points apart
 import { rng, SEATS, rank, kidify } from './framework.js';
 import { GAMES } from './main_games.mjs';
-const argv = process.argv.slice(2), N = +(process.env.N || 200);
+const HUB = process.env.HUB === '1', /* HUB=1: the hero's presses come as the real input hub sends them (held on every press) */ argv = process.argv.slice(2), N = +(process.env.N || 200);
 export function run(mod, seed, h, hsk, oth, kid, stall) { const r = rng(seed + 7), core = mod.make(seed, SEATS); core.sk = [0, 1, 2, 3].map((i) => (i === h ? hsk : oth)); core.kidCpu = [0, 1, 2, 3].map((i) => (kid && i !== h ? 1 : 0));
   if (kid) core.kidStall = stall ?? mod.kidStall; kidify(core); let t = 0; const inp = [0, 1, 2, 3].map(() => ({})); const dt = 1 / 30;
-  while (!core.done && t < 90) { for (let i = 0; i < SEATS; i++) Object.assign(inp[i], { a: false, h: false, x: 0, y: 0, cell: -1 }, core.bot(i, t, r)); core.step(dt, inp); t += dt; } return core.score.slice(); }
+  while (!core.done && t < 90) { for (let i = 0; i < SEATS; i++) { const b = core.bot(i, t, r); if (HUB && i === h && b.a) { b.h = true; b.n = 1; } Object.assign(inp[i], { a: false, h: false, x: 0, y: 0, cell: -1, n: undefined }, b); } core.step(dt, inp); t += dt; } return core.score.slice(); }
 const sole = (s, h) => { const pl = rank(s); return pl[h] === 0 && pl.filter((p) => p === 0).length === 1; };
 export function rate(mod, kid, stall) { const out = []; for (let h = 0; h < 4; h++) { let w = 0; for (let s = 1; s <= N; s++) if (sole(run(mod, s * 131 + 17, h, kid ? 3 : 0, 3, kid, stall), h)) w++; out.push(Math.round(w / N * 100)); } return out; }
 if (import.meta.url === new URL(process.argv[1], 'file:///').href || process.argv[1].endsWith('skill_sim.mjs')) {
