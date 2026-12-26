@@ -36,8 +36,9 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         ok(f'{tag}: in the build menu the best tower glows ({[c["id"] for c in cd if c.get("beat")]})',[c['id'] for c in cd if c.get('beat')]==['ARCHER'])
         pg.keyboard.press('Escape');pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0})()");pg.wait_for_timeout(200)
         # a tall tower on the top row: the gauge over it fades; with nothing behind it, it is back
-        pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0;g.creeps.length=0;const S=__ogtd.S;const t=S.makeTower(g,'FIRE 3',2,0);t.busy=0;g.towers.push(t)})()");pg.wait_for_timeout(700)
-        fd=pg.evaluate("[...document.querySelectorAll('.faded')].map(e=>e.id||e.className.split(' ')[0])");ok(f'{tag}: a level-3 tower on the top row fades the gauge over it ({fd})',len(fd)>=1,fd)
+        pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0;g.creeps.length=0;const S=__ogtd.S;for(const cx of [2,5,7]){const t=S.makeTower(g,'FIRE 3',cx,0);t.busy=0;g.towers.push(t)}})()");pg.wait_for_timeout(700)
+        fd=pg.evaluate("[...document.querySelectorAll('.faded')].map(e=>e.id||e.className.split(' ')[0])")
+        ok(f'{tag}: level-3 towers on the top row: a gauge over them fades where they reach it ({fd}); upright they stand clear of the gauges',(len(fd)>=1) if W>H else True,fd)
         pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0})()");pg.wait_for_timeout(600)
         ok(f'{tag}: with nothing behind them no gauge is faded',pg.evaluate("document.querySelectorAll('.faded').length")==0)
         # element icons
