@@ -266,10 +266,10 @@ function juiceTick(dt) {
   for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; b.m.material.opacity = Math.max(0, 1 - b.t / 0.22); b.m.scale.x = b.m.scale.z = 1 + b.t * 3; if (b.t > 0.22) { scene.remove(b.m); b.m.material.dispose(); bolts.splice(i, 1); } }
   flashA = Math.max(0, flashA - dt * 4.5); $('bflash').style.opacity = flashA;
 }
-let flashA = 0, chainN = 0, chainT = 0, hitHold = 0;
+let flashA = 0, chainN = 0, chainMine = false, chainT = 0, hitHold = 0;
 const flash = (a, col = '#fff') => { flashA = Math.max(flashA, a); $('bflash').style.background = col; };
 // The name of a charm, popping up over whoever just took it.
-const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Survive one blast', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
+const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Kick bombs', '#b9adff'], shield: ['守 Shield', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
 const nameV = new THREE.Vector3();
 const pops = [], charmTex = {}, popV = new THREE.Vector3(), popV2 = new THREE.Vector3(), popR = new THREE.Vector3();
 function popCharm(id, type) {
@@ -487,10 +487,10 @@ const compactHow = () => matchMedia('(max-height:520px) and (orientation:landsca
 const howToLines = () => compactHow() && matchMedia('(orientation:landscape) and (max-width:760px)').matches ? '<p>Stick moves · Bomb drops</p><p>Red = blast · Last one wins</p>' : compactHow() ? ['<p>' + (matchMedia('(pointer:coarse)').matches ? 'Stick moves. Bomb drops one.' : 'WASD / arrows move. Space bombs.') + '</p><p>Red tiles = blast. Get clear!</p><p>Smash crates for charms. Last one standing wins.</p>'][0] : [matchMedia('(pointer:coarse)').matches ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
 const howLine = () => matchMedia('(pointer:coarse)').matches ? 'Drag to move, tap the bomb. Red tiles burn!' : cfg.couch ? 'P1 WASD + Space, P2 arrows + Enter. Red tiles burn!' : 'WASD or arrows move, Space drops a bomb. Red tiles burn!';
 const howDone = () => { clearTimeout(howTo.t); $('howto').hidden = true; };
-function howTo(asked = false) {   // the first round anyone plays here: one line over the middle of the board from GO until your first bomb. The pause menu has the longer text
+function howTo(asked = false) {   // the first round anyone plays here: one line off the board (upright above it, sideways on its lower wall) from GO until you have walked or dropped a bomb. The pause menu has the longer text
   if (!asked) try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
   const el = $('howto'); el.textContent = howLine(); el.hidden = true; clearTimeout(howTo.t);
-  howTo.t = setTimeout(() => { el.hidden = false; howTo.t = setTimeout(howDone, 12000); }, 1300);   // after the map's name has gone
+  howTo.t = setTimeout(() => { el.hidden = false; const t0 = performance.now(), d = dyn?.players[cfg.online ? mySlot : 0], p0 = d && d.root.position.clone(); const look = () => { const t = performance.now() - t0; if (t > 8000 || (t > 2500 && d && d.root.position.distanceTo(p0) > 0.6)) return howDone(); howTo.t = setTimeout(look, 200); }; howTo.t = setTimeout(look, 200); }, 1300);   // after the map's name has gone
 }
 let lastT = 0;
 function bell(v) {   // the moment the clock runs out, for the host and for guests alike
@@ -509,7 +509,7 @@ function newRound() {
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; readyBanner(g); howTo();
 }
-function showBanner(big, small, color, ms) { banner.style.setProperty('--bc', color); banner.innerHTML = `${big}<small>${small}</small>`; banner.classList.add('on'); clearTimeout(showBanner.t); if (ms) showBanner.t = setTimeout(() => banner.classList.remove('on'), ms); }
+function showBanner(big, small, color, ms, edge = false) { banner.classList.toggle('edge', edge); banner.style.setProperty('--bc', color); banner.innerHTML = `${big}<small>${small}</small>`; banner.classList.add('on'); clearTimeout(showBanner.t); if (ms) showBanner.t = setTimeout(() => banner.classList.remove('on'), ms); }
 function simStep() {
   const inp = {};
   for (const p of g.players) {
@@ -574,8 +574,8 @@ function feedLine(text, color) {
 const loudness = (e) => { const ear = view?.players[cfg.online ? mySlot : 0]; return ear?.alive ? Math.max(0.35, 1 - Math.hypot(ear.x - e.x, ear.y - e.y) / 16) : 0.7; };
 function handleEvents(evs) {
   for (const e of evs || []) {
-    if (e.e === 'drop') { sfx.drop(); sfx.fuse(); } else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); sfx.blast(loudness(e)); const n = performance.now(); chainN = n - chainT < 380 ? chainN + 1 : 1; chainT = n;
-      if (chainN >= 2) { shake = Math.min(1, shake + 0.12 * chainN); flash(Math.min(0.55, 0.18 * chainN)); ringAt(p.x, p.z, 0xfff2c0, true); if (chainN >= 3) { hitHold = Math.max(hitHold, 0.05 + 0.01 * Math.min(chainN, 6)); sfx.gong?.(0.35); } if (chainN === 3 || chainN === 5) showBanner(`連鎖 x${chainN}`, 'CHAIN REACTION', '#ffb347', 900); } }
+    if (e.e === 'drop') { sfx.drop(); sfx.fuse(); } else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e)); sfx.blast(loudness(e)); const n = performance.now(); chainN = n - chainT < 380 ? chainN + 1 : 1; chainT = n; { const own = e.by === (cfg.online ? mySlot : 0) || (cfg.couch && e.by === 1); chainMine = chainN === 1 ? own : chainMine || own; }
+      if (chainN >= 2) { shake = Math.min(1, shake + 0.12 * chainN); flash(Math.min(0.55, 0.18 * chainN)); ringAt(p.x, p.z, 0xfff2c0, true); if (chainN >= 3) { hitHold = Math.max(hitHold, 0.05 + 0.01 * Math.min(chainN, 6)); sfx.gong?.(0.35); } if (chainMine && (chainN === 3 || chainN === 5)) showBanner(`連鎖 x${chainN}`, 'CHAIN REACTION', '#ffb347', 900, true);   /* only a chain with a bomb of yours in it */ } }
     else if (e.e === 'warn') { sfx.stone?.(0.5); }
     else if (e.e === 'zap') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(loudness(e) * 0.8); shake = Math.min(1, shake + 0.3); if (e.k === 'storm') { boltAt(p.x, p.z); flash(0.5, '#cfe6ff'); } else { flash(0.15, '#ffb060'); ringAt(p.x, p.z, 0xff7a1a, true); } }
     else if (e.e === 'crate') sfx.crate(loudness(e)); else if (e.e === 'item') { sfx.item(); sfx.pickup(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) { d.showUntil = performance.now() + 1000; puff(d.root.position.x, d.root.position.z, 0xffe08a); fxAt('pickup', d.root.position.x, 0.6, d.root.position.z, 0.7); } }

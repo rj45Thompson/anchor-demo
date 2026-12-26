@@ -356,11 +356,17 @@ body:has(#board:not([hidden])) #touch *{pointer-events:none}
 .opts[hidden],.opts[hidden]+.hint{display:none}
 @media (max-height:520px){#optFold{min-height:46px;margin:4px 0;border-width:10px;border-image-width:10px}}
 
-/* the first game's one line of help, over the middle of the board */
-#howto#howto{left:50%;right:auto;top:var(--bmid,50%);bottom:auto;transform:translate(-50%,-50%);width:max-content;max-width:calc(100vw - 12px);padding:7px 12px;border:2px solid var(--gold);border-image:none;background:#1a0a24;color:#fff;font-size:clamp(12px,3.6vw,18px);line-height:1.2;white-space:nowrap;box-sizing:border-box}
+/* the first game's one line of help: above the board upright, on the lower wall sideways, never over the fighters */
+#howto#howto{left:50%;right:auto;top:calc(var(--bmid,50%) - var(--bh,300px) / 2 - 8px);bottom:auto;transform:translate(-50%,-100%);width:max-content;max-width:calc(100vw - 12px);padding:7px 12px;border:2px solid var(--gold);border-image:none;background:#1a0a24;color:#fff;font-size:clamp(12px,3.6vw,18px);line-height:1.2;white-space:nowrap;box-sizing:border-box}
 /* the host's room: the invite button sits under the code, Start and Cancel stay at the bottom */
 .room #lLink{width:100%}
 @media (max-width:640px){.dudes button span{font-size:10px}}   /* the longest name, Kitsune, fits its button */
 @media (max-height:520px){.seg[data-key=map] button{font-size:0}.seg[data-key=map] button small{display:block;font-size:12px;line-height:1.1;margin:0;opacity:1}}   /* sideways there is one line per map: the English name */
 @media (max-width:380px){.dudes{gap:4px}.dudes button{border-width:8px;border-image-width:8px}}
 @media (max-height:520px){.room .title{font-size:0 !important}.room .title small{font-size:13px;margin:0}}   /* sideways the room keeps only "share this code", so the fighters show above Start and the list is seen to go on */
+@media (orientation:landscape){#howto#howto{top:auto;bottom:calc(2px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:4px 12px;font-size:14px}}
+/* your own chain: a small sign beside the board while the bombs still go off, not a big one across it */
+#banner.edge{top:calc(var(--bmid,50%) - var(--bh,300px) / 2 - 6px);font-size:26px;border-width:14px;border-image-width:14px;padding:0 8px 2px;filter:none;transform:translate(-50%,-100%) scale(.6)}
+#banner.edge.on{transform:translate(-50%,-100%) scale(1)}
+#banner.edge small{font-size:12px;margin-top:2px}
+@media (orientation:landscape){#banner.edge{left:8px;top:184px;transform:scale(.6)}#banner.edge.on{transform:scale(1)}}

@@ -106,7 +106,7 @@ function explode(g, b, queue, broken) {   // broken: the crates this chain has h
     }
   }
   for (const [x, y] of cells) g.flames.push({ x, y, t: FLAME, owner: b.owner });
-  g.events.push({ e: 'boom', x: b.x, y: b.y, n: cells.length });
+  g.events.push({ e: 'boom', x: b.x, y: b.y, n: cells.length, by: b.owner });
 }
 
 // what stops a sliding bomb at tile (x, y): anything solid, a resting bomb, or a fighter in the way
