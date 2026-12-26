@@ -15,6 +15,7 @@ try {
   for (const [fmt, vp] of [["844x390", { width: 844, height: 390 }], ["667x375", { width: 667, height: 375 }], ["390x844", { width: 390, height: 844 }], ["360x640", { width: 360, height: 640 }]]) {
     for (const [name, q] of CASES) {
       if (only && !only.includes(name)) continue;
+      if (process.env.FMT && !process.env.FMT.split(",").includes(fmt)) continue;
       if (name === "1star" && !/^(844x390|390x844)$/.test(fmt)) continue;
       const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       await ctx.route(LIVE + "**", async (route) => {
