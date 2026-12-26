@@ -1200,7 +1200,7 @@ async function startDragRun(entry, o = {}) {
   const arm = CAMS.cars[camKey].BackSpringArm, cam = CAMS.cars[camKey].BackCamera;
   audio.setVoice(carVoice(entry));                                      // UC-50.2
   race = { kind: 'drag', entry, car, carJson, v, strip, best, house, pts: best.points, run: Drag.makeRun(), x0: v.pos[0], now: 0, rig: makeRig(arm), fov: cam.field_of_view,
-           wheelWidths: carJson.wheels.map((w) => w.setup.wheel_width.value), throttle: 0, camKey, presses: [], gradeT: 0, front: false, slipShown: false, padPrev: {},
+           wheelWidths: carJson.wheels.map((w) => w.setup.wheel_width.value), throttle: 0, camKey, presses: [], gradeT: 0, front: false, slipShown: false, padPrev: {}, autoShift: AUTO_SHIFT, cue: tipCueOn(),
            director: makeDirector(), body: carJson.bounds_cm.value };   // UC-35: the filmed run, framed on the car's own READ bounds
   race.opp = opp;                                                      // UC-38
   if (garaged) GAR.setup(race, entry.name, o); else { document.body.classList.remove('hasnos'); if (GAR) GAR.testBanner(false); }   // the upgrades and the nitrous button
@@ -1495,7 +1495,7 @@ function gradeShift(r, gear, rpm) {                                   // UC-22.3
   blip(audio, grade === 'PERFECT' || grade === 'GOOD' ? 'go' : 'gate'); if (grade === 'PERFECT') playTake(audio, 'perfect_shift');   // 12-24 a recorded ting on a perfect shift
   // shift-fun: a perfect shift kicks (more torque for a moment, a green flash); a good one a little. The house driver and the page
   // check's bot shift on the points every run, so they get no kick and their times stay what the tests know
-  if (!r.bot && !r.selfDrive && (grade === 'PERFECT' || grade === 'GOOD')) {
+  if (!r.bot && !r.selfDrive && !r.autoShift && (grade === 'PERFECT' || grade === 'GOOD')) {
     r.shiftKick = grade === 'PERFECT' ? { t: 0.6, mult: 1.25 } : { t: 0.35, mult: 1.1 };
     if (grade === 'PERFECT') { document.body.classList.remove('shiftflash'); void document.body.offsetWidth; document.body.classList.add('shiftflash'); }
   }
@@ -1638,6 +1638,10 @@ function tickDrag(dt) {
   // 12-24 the boot's bench can pick wrong on a busy device: if the first 3 s of driving ran under 45 frames a second, the page remembers the device as low for the next load (hoc.tier); ?tier=high ignores it and forgets it
   if (run.green !== null && !r.tierDone && !document.hidden) { (r.tierDt || (r.tierDt = [])).push(dt); if (run.t - run.green > 3 && r.tierDt.length > 20) { r.tierDone = true; const ds = r.tierDt.slice().sort((a, b) => a - b), med = ds[ds.length >> 1]; try { if (med > 0.0222 && !LOW_TIER && PIC === 'auto') localStorage.setItem('hoc.tier', JSON.stringify({ v: TIER_V, low: true, n: 0 })); else if (/[?&]tier=high\b/.test(location.search)) localStorage.removeItem('hoc.tier'); } catch (e) { /* not kept */ } } }
   coachTick(r);                                                       // UC-51.1
+  if (r.cue) {                                                        // 12-26 the second time the same shift tip came up: the right moment, large, at this race's first shift
+    const cue = $('dcue'), on = run.green !== null && !run.done && !r.over && v.trans.target === 1 && !run.shifts.length && !r.autoShift, now = on && v.trans.engineRPM >= r.pts[0] - 20, txt = on ? (now ? 'SHIFT NOW' : 'SHIFT AT ' + (Math.round(r.pts[0] / 10) * 10).toLocaleString('en-US') + ' RPM') : '';
+    if (r.cueTxt !== txt) { r.cueTxt = txt; cue.textContent = txt; cue.hidden = !on; cue.className = now ? 'now' : ''; }
+  }
   document.body.classList.toggle('tachbig', !COARSE.matches || (running(r) && $('dkeys').hidden));   // UC-51.3 a phone: in the run, once the controls' line is gone
   const raw = readInput();
   // 12-24 (lobby: "GAS practice while the rest loads") before START the gas only revs the engine: the sim gets no throttle (the car used to drive off backwards: the stage's gear is reverse), the tach and the sound follow a rev of their own
@@ -1658,6 +1662,7 @@ function tickDrag(dt) {
   }
   const finished = run.done;
   if (r.bot && !r.clutchMode && run.green !== null && !finished) { raw.throttle = 1; const gg = v.trans.target; if (gg >= 1 && gg < c.trans.forward.length && v.trans.current === gg && v.trans.engineRPM >= r.pts[gg - 1] && !r.presses.length) dragPress('up', true); }
+  else if (r.autoShift && !r.bot && !r.selfDrive && !r.clutchMode && run.green !== null && !finished) { const gg = v.trans.target; if (gg >= 1 && gg < c.trans.forward.length && v.trans.current === gg && v.trans.engineRPM >= r.pts[gg - 1] && !r.presses.length) dragPress('up', true); }   // 12-26 AUTO SHIFT: the gas is still yours, the car shifts on the points
   if (r.clutchMode) {                                                  // UC-34: the pedal springs up when let go; the bot drives it
     // UC-34.1e a pad's left trigger is the clutch here (a phone's left pedal, labelled "Brake / clutch" by index.html for PhonePad): a drag
     // car has no use for the brake before the line, and a manual car's left pedal is its clutch. The pad holds the pedal where it is
@@ -2028,7 +2033,7 @@ function writeDragBest(k, t) { try { const b = readDragBest(k); if (b === null |
 const DRAGY = { cars: {} };   // (the dealer cars' owner-reported quarter miles lived here; the strip's own cars have none)
 function sellHTML(r, s) {
   const key = r.entry.name, L = LISTINGS.cars.find((c) => c.key === key);
-  const isBest = !s.foul && !r.selfDrive && !(r.garage && r.garage.test) && s.quarter_s !== null && writeDragBest(key, s.quarter_s);   // UC-45.2: an AUTO run is not the visitor's best
+  const isBest = !s.foul && !r.selfDrive && !r.autoShift && !(r.garage && r.garage.test) && s.quarter_s !== null && writeDragBest(key, s.quarter_s);   // UC-45.2: an AUTO run is not the visitor's best
   const cars = [...SIMS].filter((k) => modelOf(k)).map((k) => ({ key: k, title: SHORT[k] || k }));   // the cars with a model (the strip's own)
   const board = cars.map((c) => ({ c, t: readDragBest(c.key) })).sort((a, b) => (a.t === null) - (b.t === null) || (a.t || 0) - (b.t || 0));
   const listing = L && !ONLY.on ? '<div class="sellbox"><div><p class="kick">This car is for sale</p><b>' + esc(V(L.price) !== null ? money(V(L.price), V(L.currency)) : 'Price not listed') + '</b>' +
@@ -2279,12 +2284,31 @@ function dragResult(r, s) {
 function autoWords(r, W) { return r.selfDrive && W.head === 'YOU WIN' ? Object.assign({}, W, { head: 'AUTO WINS', note: 'The car drove itself: a win, but not yours to keep.' }) : W; }
 // design review 12-16: a loss names the biggest thing that cost it
 function lossWhy(r, s) {
-  const n = (g) => (r.run.shifts || []).filter((x) => x.grade === g).length, early = n('EARLY'), late = n('LATE');
-  if (early >= 2 && early >= late) return 'You shifted too early ' + early + ' times. Wait until the lights across the top flash, then shift.';
-  if (late >= 2) return 'You shifted late ' + late + ' times. Shift the moment the lights across the top flash.';
-  if (s.reaction_s > 0.9) return 'You were slow off the line. Hit the gas the moment the light goes green.';
+  const sh = r.run.shifts || [], n = (g) => sh.filter((x) => x.grade === g).length, early = n('EARLY'), late = n('LATE');
+  const kind = early >= 2 && early >= late ? 'early' : late >= 2 ? 'late' : s.reaction_s > 0.9 ? 'slow' : 'decent', times = tipNext(r, kind);
+  if (kind === 'early' || kind === 'late') {
+    const bad = sh.filter((x) => x.grade === kind.toUpperCase()), cnt = kind === 'early' ? early : late, off = Math.round(bad.reduce((a, x) => a + Math.abs(x.best - x.rpm), 0) / bad.length / 10) * 10;
+    const first = bad[0], ord = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th'][first.from] || 'gear ' + first.from;
+    if (times === 1) return kind === 'early' ? 'You shifted too early ' + cnt + ' times. Wait until the lights across the top flash, then shift.' : 'You shifted late ' + cnt + ' times. Shift the moment the lights across the top flash.';
+    // 12-26 (the grader: the same tip in three races): the second time says how far, and the next race shows the moment large; the third offers the car's own shifting
+    return 'You shifted ' + (kind === 'early' ? 'too early' : 'late') + ' ' + cnt + ' times again, about ' + off + ' rpm ' + (kind === 'early' ? 'before' : 'after') + ' the point. In ' + ord + ' the right moment is ' + Math.round(first.best / 10) * 10 + ' rpm; the next race shows it big.';
+  }
+  if (kind === 'slow') return 'You were slow off the line. Hit the gas the moment the light goes green.';
   return 'That was a decent run: their car is quicker. Spend your winnings in the GARAGE and go again.';
 }
+// 12-26 the same advice three races running is a wall: how many in a row (this one included), kept on the device. A win or any other advice starts again
+const TIP_KEY = 'hoc.drag.tip';
+function tipNext(r, kind) {
+  if (r.tipTimes !== undefined && r.tipKind === kind) return r.tipTimes;
+  let n = 1; try { const t = JSON.parse(localStorage.getItem(TIP_KEY)); if (t && t.k === kind && t.n >= 1) n = t.n + 1; localStorage.setItem(TIP_KEY, JSON.stringify({ k: kind, n })); } catch (e) { /* not kept */ }
+  r.tipKind = kind; r.tipTimes = n; return n;
+}
+function tipReset() { try { localStorage.removeItem(TIP_KEY); } catch (e) { /* not kept */ } }
+function tipCueOn() { try { const t = JSON.parse(localStorage.getItem(TIP_KEY)); return !!t && (t.k === 'early' || t.k === 'late') && t.n >= 2; } catch (e) { return false; } }   // the race after the second time shows the moment
+const AUTO_SHIFT_KEY = 'hoc.drag.autoshift';
+let AUTO_SHIFT = (() => { try { return localStorage.getItem(AUTO_SHIFT_KEY) === '1'; } catch (e) { return false; } })();   // the car shifts for you: pay and win count, a best time does not
+function tipAutoOffer() { return ' <button type="button" class="act" id="dautosh">' + (AUTO_SHIFT ? 'AUTO SHIFT IS ON · TURN OFF' : 'TURN ON AUTO SHIFT') + '</button>'; }
+function bindAutoShift() { const b = $('dautosh'); if (b) tapOn(b, () => { AUTO_SHIFT = !AUTO_SHIFT; try { localStorage.setItem(AUTO_SHIFT_KEY, AUTO_SHIFT ? '1' : '0'); } catch (e) { /* not kept */ } b.textContent = AUTO_SHIFT ? 'AUTO SHIFT IS ON · TURN OFF' : 'TURN ON AUTO SHIFT'; }); }
 // 12-23 (the lobby: the result was a wall of small text): the shift list is one of the things behind DETAILS (showDragSlip)
 function gradesHTML(s) {
   const gr = (s.shifts || []).map((x) => '<span class="g-' + x.grade.toLowerCase() + '">' + x.from + '→' + (x.from + 1) + ' ' + x.grade.toLowerCase() + '</span>').join('');
@@ -2295,10 +2319,11 @@ function verdictHTML(r, s) {
   if (!W.head) return '';
   // design-vs-best (Trackmania's finish delta): against this car's best on this device, read before sellHTML saves this run
   const was = readDragBest(r.entry.name), d = was === null || s.quarter_s === null ? null : s.quarter_s - was;
-  const pb = s.foul || r.selfDrive || (r.garage && r.garage.test) || s.quarter_s === null ? '' : '<p class="pb ' + (d === null || d < 0 ? 'up' : 'off') + '">' +
+  const pb = s.foul || r.selfDrive || r.autoShift || (r.garage && r.garage.test) || s.quarter_s === null ? '' : '<p class="pb ' + (d === null || d < 0 ? 'up' : 'off') + '">' +
     (d === null ? 'First time on the board for this car' : d < 0 ? 'NEW BEST by ' + fmt(-d, 2) + ' s' : fmt(d, 2) + ' s off your best ' + fmt(was, 2)) + '</p>';
+  if (res.kind === 'win') tipReset();
   return '<div class="verdict v-' + res.kind + '"><b>' + esc(W.head) + '</b><span>' + esc(W.line) + '</span><p>' + fmt(s.quarter_s) + ' s @ ' + Math.round(s.quarter_kmh) + ' km/h · reaction ' +
-    (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s) + '</p>' + pb + (W.note ? '<p class="hs">' + esc(W.note) + '</p>' : '') + (res.kind === 'lose' && !r.selfDrive ? '<p class="why">' + esc(lossWhy(r, s)) + '</p>' : '') + '</div>';
+    (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s) + '</p>' + pb + (W.note ? '<p class="hs">' + esc(W.note) + '</p>' : '') + (res.kind === 'lose' && !r.selfDrive ? '<p class="why">' + esc(lossWhy(r, s)) + (r.tipTimes >= 3 && (r.tipKind === 'early' || r.tipKind === 'late') ? tipAutoOffer() : '') + '</p>' : '') + (r.autoShift && !r.selfDrive ? '<p class="hs">AUTO SHIFT was on: the car shifted for you, so this run does not set your best.</p>' : '') + '</div>';
 }
 // UC-56 a clean run (the line reached, no red light, the visitor driving): counted for this gearbox. After a clean paddle run the slip
 // offers the clutch until it is taken or put off (56.2); the clean clutch run that ends anti-stall says so (56.4). '' when nothing
@@ -2345,6 +2370,7 @@ function showDragSlip(r) {
   tapOn($('dmore'), () => { const more = $('dmoreb'), open = more.hidden; more.hidden = !open; $('dmore').textContent = open ? 'HIDE DETAILS' : 'DETAILS'; $('dmore').setAttribute('aria-expanded', String(open)); if (open) more.scrollIntoView({ block: 'nearest' }); });   // 12-23 the result is the verdict, the cash and one tip; the rest is here
   if ($('dlot')) $('dlot').onclick = () => backToShowroom();
   if (GAR) GAR.bindSlip($('dslip'));
+  bindAutoShift();
   if ($('dtryclutch')) { tapOn($('dtryclutch'), () => { if (!DRAGBOX.clutch) toggleDragBox(); }); $('dnotyet').onclick = () => { DRIVER.offer = 'off'; saveDriver(); $('dnovice').remove(); }; }
   $('dslip').querySelectorAll('button[data-dragto]').forEach((b) => { b.onclick = () => startDrag({ name: b.dataset.dragto, sim: true, drivable: true }).catch((e) => reportError(e)); });   // UC-23.3
   quarterBoard(r, s);
