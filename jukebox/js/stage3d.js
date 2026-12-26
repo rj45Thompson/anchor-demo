@@ -496,6 +496,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
       }
       if (post) post.render(); else renderer.render(scene, camera);
     },
+    drummerGrip() { return drummer.gripGaps(); },
     get quality() { return state.quality; },
     get tooSlow() { return state.tooSlow; },
     get camera() { return camera; },

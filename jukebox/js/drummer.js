@@ -93,7 +93,9 @@ export function createDrummer(member, kit) {
       kit.updateWorldMatrix(true, false);
       const quat = member.holder.getWorldQuaternion(new THREE.Quaternion());
       const right = new THREE.Vector3(-1, 0, 0).applyQuaternion(quat), forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
-      ["left", "right"].forEach((side, i) => {
+      // Two passes: first where each hand has to be, leaning the body toward it when the arm is short, then the arms, fists and sticks. (Leaning for the second
+      // hand moves the shoulders, so a stick placed before it floated off the first hand.)
+      const aims = ["left", "right"].map((side, i) => {
         const h = handAt(plan[side], now, REST[side]);
         const goal = point(h.from).lerp(point(h.to), h.k);
         goal.y += LIFT * h.lift;
@@ -108,8 +110,11 @@ export function createDrummer(member, kit) {
         const handDir = dir.clone().addScaledVector(up, 0.6).normalize();
         const fistAt = goal.clone().addScaledVector(dir, -STICK * 2 / 3);
         const wrist = fistAt.clone().addScaledVector(handDir, -FIST);
-        const pole = new THREE.Vector3(0, -0.7, 0).addScaledVector(right, i ? 0.8 : -0.8).addScaledVector(forward, -0.4);
         leanIfShort(member.model, i ? "Right" : "Left", arm, wrist, 0.5);
+        return { h, goal, arm, dir, handDir, wrist };
+      });
+      aims.forEach(({ h, goal, arm, dir, handDir, wrist }, i) => {
+        const pole = new THREE.Vector3(0, -0.7, 0).addScaledVector(right, i ? 0.8 : -0.8).addScaledVector(forward, -0.4);
         reach(arm.upper, arm.lower, arm.hand, wrist, pole);
         grips[i].orient(handDir, new THREE.Vector3(0, -1, 0));
         grips[i].curl(1.1, 0.6);
@@ -128,6 +133,12 @@ export function createDrummer(member, kit) {
       const rest = member.holder.localToWorld(state.footBase.clone());
       rest.y += 0.09 * (1 - state.kick);
       reach(leg.upper, leg.lower, leg.foot, rest, forward.clone().add(up));
+    },
+    // How far the stick's grip point (a third up from its thick end) is from the middle of the closed fist, per hand, in highway units, measured NOW from the
+    // bones as they stand (the test: under 2 cm = 0.024 units on every frame of a song).
+    gripGaps() {
+      member.model.updateMatrixWorld(true);
+      return sticks.map((st, i) => { st.updateMatrixWorld(true); return new THREE.Vector3(0, STICK / 3, 0).applyMatrix4(st.matrixWorld).distanceTo(grips[i].fist()); });
     },
     // How far each stick tip is from where it is aimed, in highway units, and how raised it is (for the test).
     check() { return state.tips.map((tip, i) => ({ miss: tip.distanceTo(state.goals[i]), lift: state.lift[i] })); },
