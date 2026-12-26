@@ -639,6 +639,9 @@ function callout(text, kind = "", side = -1) {
   el.className = `callout ${kind}${side >= 0 ? " side" : ""}`;
   void el.offsetWidth;          // restart the animation
   el.classList.add("go");
+  document.body.classList.add("calling");      // the name signs step aside while the callout is up
+  clearTimeout(app.callTimer);
+  app.callTimer = setTimeout(() => document.body.classList.remove("calling"), 1250);
 }
 
 function handle(ev, t) {
