@@ -846,6 +846,7 @@ async function startSongOnce(live, id) {
   }
   els.lyric.textContent = live ? "Listening to the shared tab..." : "";
   app.running = true;
+  guardExits();                                  // the arcade's Close goes away at once, not at the next 150 ms tick
   if (document.hidden) setPaused(true);         // it finished loading after the player left
   cancelAnimationFrame(app.idleRaf);
   app.raf = requestAnimationFrame(frame);
