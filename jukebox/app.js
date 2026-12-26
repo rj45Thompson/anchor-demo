@@ -2073,8 +2073,13 @@ if (/[?&]test=1(&|$)/.test(location.search)) {
       pumpDemo(tt);
       advance(app.play, tt);
     }
-    app.audio.stop();
-    await app.audio.start(target);
+    // a fresh audio object from the same buffer (an audio object that has been stopped cannot be started again: its pad oscillators start once)
+    const riding = !!(app.track && app.track.active && !app.live), old = app.audio;
+    const fresh = riding ? createFileAudio(app.track.ctx, app.track.buffer, app.roadTrim) : createFileAudio(app.bundle.ctx, app.bundle.buffer);
+    old.stop(); app.audio = fresh;
+    if (fresh.setBpm) fresh.setBpm(app.song.bpm);
+    await fresh.start(target);
+    if (app.stage) app.stage.setSound(fresh.levels ? () => fresh.levels() : null);
     return true;
   };
   // players(4): seats 1..4 take part, each playing itself at its own hit rate (default 0.95, 0.8, 0.6, 0.4), for a many-player end screen
