@@ -22,10 +22,12 @@ createGame({ id: 'sumo3d', title: 'FRUIT SUMO', ladder: { rungs }, rules: rules3
 if (TEST) {
   const NM = ['YOU', 'BLUE', 'GOLD', 'GREEN'], k = () => window.__kit, r1 = (v) => Math.round(v * 100) / 100;
   window.__sumoTest = {
-    state() { const s = k().state; if (!s) return { phase: k().phase }; const order = s.blobs.map((b, i) => ({ i, a: b.alive, o: b.alive ? 1e9 : b.out })).sort((x, y) => y.o - x.o), place = []; order.forEach((e, r) => { place[e.i] = r + 1; }); const w = s.warm && s.round === 1 && s.t < 6;
+    state() { if (k().phase === 'menu') return { phase: 'menu (demo)' }; const s = k().state; if (!s) return { phase: k().phase }; const order = s.blobs.map((b, i) => ({ i, a: b.alive, o: b.alive ? 1e9 : b.out })).sort((x, y) => y.o - x.o), place = []; order.forEach((e, r) => { place[e.i] = r + 1; }); const w = s.warm && s.round === 1 && s.t < 6;
       return { phase: k().phase, round: s.round, rounds: s.rounds, wins: s.wins.slice(), warmUp: !!w, secondsInRound: r1(s.t), plateRadius: r1(s.R), final: !!s.final, canFlick: s.blobs[0]?.alive && s.blobs[0].cd <= 0 && !(s.breakT > 0),
         me: s.blobs[0] ? { x: r1(s.blobs[0].x), y: r1(s.blobs[0].y), alive: s.blobs[0].alive, fromCentre: r1(Math.hypot(s.blobs[0].x, s.blobs[0].y)), place: place[0] } : null,
         rivals: s.blobs.slice(1).map((b, j) => ({ name: NM[j + 1], x: r1(b.x), y: r1(b.y), alive: b.alive, place: place[j + 1] })) }; },
+    /** start(): the same as a tap on PLAY (starts the rung that is selected); returns false when no menu is up */
+    start() { const b = document.querySelector('.kit-play') || document.querySelector('.kit-btns .kit-btn'); if (!b || k().phase !== 'menu') return false; b.click(); return true; },
     /** flick(target, power 0.1..1): target = 'BLUE' | 'GOLD' | 'GREEN' (aim at that rival), 'CENTRE', or a number of degrees turned from "towards the centre" (positive = counter-clockwise in the world's x/y plane); returns false if you cannot flick right now */
     flick(target = 'CENTRE', power = 0.8) { const s = k().state, me = s?.blobs?.[0]; if (!me || !me.alive || me.cd > 0) return false; let ang; if (typeof target === 'number') ang = Math.atan2(-me.y, -me.x) + target * Math.PI / 180; else { const t = String(target).toUpperCase(), j = NM.indexOf(t); if (j > 0 && s.blobs[j]) ang = Math.atan2(s.blobs[j].y - me.y, s.blobs[j].x - me.x); else ang = Math.atan2(-me.y, -me.x); } const pw = Math.max(0.1, Math.min(1, +power || 0.8)); pendFlick = { x: Math.cos(ang) * pw, y: Math.sin(ang) * pw }; return true; } };
 }
