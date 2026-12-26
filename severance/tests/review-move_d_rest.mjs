@@ -14,7 +14,7 @@ const zones = new Zones({}, false); zones.propsFor = ok;
 const world = { zones, loadDoor: ok, interior: { kit: null, async load() { this.kit = {}; } }, length: 1e9, cellTheme: { get: (k) => themeOf(FLOORS[floorAt], Number(k.split(',')[0])) }, frameAt: (s) => ({ pos: { x: s, z: 0 } }) };
 let floorAt = 0; const api = { loaded: false }, g = new Game({ seed: 3 }), logged = [];
 const [theRest, arrived] = new Function('world', 'need', 'needStump', 'loadBlood', 'gore', 'warmSplats', 'weapons', 'refresh', 'audio', 'torch', 'api', 'KINDS', 'THEMES', 'have', 'game',
-  T(/async function theRest\(\) \{[\s\S]*?\n\}/) + T(/const SMALL = [\s\S]*?\nfunction arrived\(\) \{[\s\S]*?\n\}/) + ';return [theRest, arrived]')
+  'const prewarm = { gate: null };' + T(/async function theRest\(\) \{[\s\S]*?\n\}/) + T(/const SMALL = [\s\S]*?\nfunction arrived\(\) \{[\s\S]*?\n\}/) + ';return [theRest, arrived]')
   (world, ok, ok, loadBlood, { ready() {} }, () => {}, { load: ok }, () => {}, { start() {} }, { load: ok }, api, KINDS, THEMES, () => true, g);
 await zones.surfacesFor('ward');                               // main.js:1000 loads the first place before Play
 theRest().catch((e) => logged.push(1));                       // main.js:1006 only logs it

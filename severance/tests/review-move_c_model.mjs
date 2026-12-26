@@ -24,7 +24,7 @@ const kinds = Object.keys(KINDS).filter((k) => KINDS[k].small);
 // the first floor as shipped, played until the first beat that brings a small one
 const g = new Game({ seed: 3 });
 const api = { loaded: true };   // theRest() has finished: need() swallows the failure
-const arrived = new Function('KINDS', 'api', 'game', 'world', 'THEMES', 'have', arrivedSrc + ';return arrived')(KINDS, api, g, { frameAt: () => ({ pos: { x: 0, z: 0 } }), length: 99, cellTheme: new Map(), interior: { kit: 1 }, zones: { surf: {} } }, {}, M.have);
+const arrived = new Function('KINDS', 'api', 'game', 'world', 'THEMES', 'have', 'prewarm', arrivedSrc + ';return arrived')(KINDS, api, g, { frameAt: () => ({ pos: { x: 0, z: 0 } }), length: 99, cellTheme: new Map(), interior: { kit: 1 }, zones: { surf: {} } }, {}, M.have, { gate: null });
 const OWN = (m) => KINDS[m.kind].rig === 'any' || KINDS[m.kind].rig === 'spider';   // the ones with a view of their own (main.js:11); the big ones have a stand-in body
 let bad = 0, frames = 0, crashed = 0, first = null, seen = new Set(), hp0 = g.hp;
 for (let i = 0; i < 60 * 240 && g.phase !== 'dead' && g.phase !== 'won'; i++) {
