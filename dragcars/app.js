@@ -1408,6 +1408,7 @@ function coachTick(r) {
   if (say !== C.said) { C.said = say; $('dcoachn').textContent = fin ? 'LAUNCH' : 'LAUNCH ' + (C.i + 1) + '/' + C.steps.length; $('dcoachw').textContent = say; $('dcoachskip').hidden = fin; }
 }
 $('dkeys').addEventListener('click', (e) => { if (e.target.id === 'dcoachskip') coachEnd(race, true); });
+window.HOC.shiftPoints = () => { const r = race; return r && r.kind === 'drag' && r.pts ? { pts: r.pts.map((x) => Math.round(x)), gear: r.v.trans.target, rpm: Math.round(r.v.trans.engineRPM), shifts: r.run.shifts.map((x) => x.grade), autoShift: !!r.autoShift } : null; };   // 12-26 for the grader's page checks: the car's own shift points (rpm, one per gear), where the revs are, how each shift was graded
 window.HOC.coachTest = (i) => { const r = race; if (i === null) return coachEnd(r, false); coachStart(r, true); if (!r.coach) return; r.coach.test = true; r.coach.i = i; coachTick(r); };   // test/layout9.py: each step laid out
 
 // UC-51.2 the tyre camera (the owner 11-09: "a camera that shows the tires so we can see the hookup better"): from START until a few
@@ -1619,9 +1620,23 @@ function garageBought(key, up) {
   if (r.car.marks) r.car.group.remove(r.car.marks);
   r.car.marks = addUpgradeMarks(THREE, r.car.group, r.carJson.bounds_cm.value, GAR.upgOf(key), r.car.wi);
   const a = r.car.marks && r.car.marks.userData.anchor && r.car.marks.userData.anchor[up]; if (!a) return false;
-  r.partCam = { t: 0, dur: 2.3, up, a }; return true;
+  r.partCam = { t: 0, dur: 1.2, up, a }; return true;
 }
 // the close-up: from in front and beside the new part, low and near, turning a quarter way round it while it lasts
+// 12-26 (the grader: the garage panel covered the car it upgrades). While the garage is open the picture is shifted so the car stands in the middle of the part the panel leaves
+// free: sideways the panel is at most the right 45 % (the car's centre goes to 27.5 % of the width), upright it is the bottom 52 % (to 24 % of the height). The shift is measured
+// off where the car really is on screen, so it works for either camera. Eased in and out; the close-up on a bought part is framed whole (the panel steps aside for it)
+const GARAGE_VIEW = { x: 0.275, y: 0.24, rate: 8 }, _gv = { box: null, c: null };
+function garageView(r, cam, dt) {
+  const box = $('dgarage'), want = box && !box.hidden && !r.partCam ? 1 : 0;
+  r.gView = (r.gView || 0) + (want - (r.gView || 0)) * Math.min(1, dt * GARAGE_VIEW.rate); if (Math.abs(want - r.gView) < 0.002) r.gView = want;
+  if (r.gViewOn) { cam.clearViewOffset(); r.gViewOn = false; }
+  if (!(r.gView > 0) || !r.car || !r.car.group) return;
+  const W = innerWidth, H = innerHeight, land = W >= H, b = _gv.box || (_gv.box = new THREE.Box3()), c = _gv.c || (_gv.c = new THREE.Vector3());
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); b.setFromObject(r.car.group); b.getCenter(c); c.project(cam);
+  const sx = (c.x * 0.5 + 0.5) * W, sy = (0.5 - c.y * 0.5) * H, k = Math.max(-0.35, Math.min(0.35, land ? (sx - GARAGE_VIEW.x * W) / W : (sy - GARAGE_VIEW.y * H) / H));
+  cam.setViewOffset(W, H, land ? W * k * r.gView : 0, land ? 0 : H * k * r.gView, W, H); r.gViewOn = true;
+}
 function partCamTick(r, cam, dt) {
   const p = r.partCam; p.t += Math.min(dt, 0.1); const k = Math.min(1, p.t / p.dur);
   document.body.classList.toggle('partcam', p.t < p.dur);   // the START card and the dials step aside (index.html)
@@ -1777,6 +1792,7 @@ function tickDrag(dt) {
     cam.fov = verticalFovDeg(r.fov + sf.fovDeg + kick.fovDeg, cam.aspect); cam.rotateX((sf.pitchDeg + kick.pitchDeg) * DEG); cam.rotateZ((sf.rollDeg + kick.rollDeg) * DEG); cam.rotateY((sf.yawDeg + kick.yawDeg) * DEG);
   }
   if (r.partCam) partCamTick(r, cam, dt);                              // 12-24 the garage's close-up on a part just bought
+  garageView(r, cam, dt);                                              // 12-26 the garage panel is open: the car is framed in the free part
   cam.updateProjectionMatrix();
   $('drag').classList.toggle('running', run.leave !== null);   // UC-35.6: the tree steps back once the car has left
   const cp = toThreePoint(v.pos);

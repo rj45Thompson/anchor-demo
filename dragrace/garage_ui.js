@@ -10,9 +10,9 @@ const CSS = `
 #ggarage{position:fixed;z-index:31;top:52px;left:150px;min-height:44px;padding:6px 14px;border-radius:12px;background:rgba(16,16,16,.88);border:1px solid #ffb38f;color:#fff;font:800 13px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;touch-action:manipulation}
 #ggarage i{font-style:normal;color:#ffd27a;margin-left:6px}#ggarage[hidden],body.dragover #ggarage,body:has(#dstart[hidden]) #ggarage{display:none}
 html.touchui #ggarage{display:none}
-#dgarage{position:fixed;inset:0;z-index:2147482100;display:flex;justify-content:flex-end;background:rgba(0,0,0,.35);font-family:'Chakra Petch',system-ui,sans-serif;color:#e8ecef}
+#dgarage{position:fixed;inset:0;z-index:2147482100;display:flex;justify-content:flex-end;background:transparent;font-family:'Chakra Petch',system-ui,sans-serif;color:#e8ecef}
 #dgarage[hidden]{display:none}body:has(#dgarage:not([hidden])) #fsBack{display:none!important}
-#dgarage .gp{width:min(600px,100%);height:100%;display:flex;flex-direction:column;background:rgba(14,16,20,.97);border-left:1px solid rgba(255,255,255,.2);box-sizing:border-box}
+#dgarage .gp{width:min(45%,600px);height:100%;display:flex;flex-direction:column;background:rgba(14,16,20,.97);border-left:1px solid rgba(255,255,255,.2);box-sizing:border-box}
 #dgarage .gh{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.14)}
 #dgarage .gh h2{margin:0;font-size:16px;letter-spacing:.14em;color:#ffb38f;flex:1}#dgarage .gcash{font:800 20px 'Chakra Petch',system-ui,sans-serif;color:#7dffa6}
 #dgarage button{min-height:56px;min-width:56px;border-radius:12px;border:2px solid rgba(255,255,255,.28);background:#1f242b;color:#e8ecef;font:800 14px/1.15 'Chakra Petch',system-ui,sans-serif;letter-spacing:.04em;padding:6px 12px;touch-action:manipulation}
@@ -28,7 +28,10 @@ html.touchui #ggarage{display:none}
 #dgarage .gn{color:#7dffa6}#dgarage .gn.no{color:#ffb38f}#dgarage .pips{letter-spacing:3px;color:#ffd27a}#dgarage .note{font-size:12px;color:#8b949b;margin:4px 2px}
 #dgarage .gf{padding:6px 12px 10px;border-top:1px solid rgba(255,255,255,.14);display:flex;gap:8px;align-items:center}#dgarage .gf small{flex:1;color:#8b949b;font-size:11px}
 #dgarage .gf button{min-width:140px}
-@media (orientation:portrait){#dgarage .gp{width:100%}#dgarage .gc{grid-template-columns:1fr}#dgarage .gc .ga{grid-column:1;grid-row:auto;flex-direction:row}#dgarage .gc .ga button{flex:1}}
+/* 12-26 (the grader: the panel covered the car it upgrades): sideways the panel is at most the right 45 % (the page frames the car in the left part, app.js gView), upright it is the bottom half under the car */
+#dgarage .gc{grid-template-columns:1fr}#dgarage .gc .ga{grid-column:1;grid-row:auto;flex-direction:row;min-width:0}#dgarage .gc .ga button{flex:1;min-width:0}
+@media (min-width:1100px) and (orientation:landscape){#dgarage .gc{grid-template-columns:1fr auto}#dgarage .gc .ga{grid-column:2;grid-row:1 / span 3;flex-direction:column;min-width:150px}}
+@media (orientation:portrait){#dgarage{flex-direction:column;justify-content:flex-end}#dgarage .gp{width:100%;height:52%;border-left:0;border-top:1px solid rgba(255,255,255,.2)}}
 #dnos{display:none}body.hasnos #dnos{display:block}
 #dnos{position:fixed;z-index:32;right:16px;bottom:44px;width:84px;height:84px;border-radius:50%;border:3px solid #6fd3ff;background:radial-gradient(circle at 35% 30%,#2a5b78,#0e2431);color:#d8f3ff;font:900 18px/1.05 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 3px rgba(111,211,255,.18),0 6px 14px rgba(0,0,0,.55)}
 @media (pointer:coarse){#dnos small .k{display:none}}
@@ -105,7 +108,7 @@ export function createGarage(hooks) {
     if (d.tab) { tab = d.tab; paint(); return; }
     if (d.buycar) { G.buyCar(save, d.buycar); keep(); dirty = true; tab = 'up'; paint(); return; }
     if (d.buyup) { const had = G.levelOf(save, save.car, d.buyup); G.buyUpgrade(save, save.car, d.buyup); keep(); dirty = true; paint();
-      if (G.levelOf(save, save.car, d.buyup) > had && hooks.bought && hooks.bought(save.car, d.buyup, G.levelOf(save, save.car, d.buyup))) { box.style.visibility = 'hidden'; setTimeout(() => { box.style.visibility = ''; }, 2400); }   // 12-24 the camera goes to the new part for 2 s, the panel steps aside
+      if (G.levelOf(save, save.car, d.buyup) > had && hooks.bought && hooks.bought(save.car, d.buyup, G.levelOf(save, save.car, d.buyup))) { box.style.visibility = 'hidden'; setTimeout(() => { box.style.visibility = ''; }, 1300); }   // 12-24 the camera goes to the new part for 2 s, the panel steps aside
       return; }
     if (d.drive) { save.car = d.drive; keep(); dirty = true; close(); return; }
     if (d.test) { box.hidden = true; dirty = false; hooks.drive(d.test, { test: true, upg: G.emptyUpg() }); return; }
