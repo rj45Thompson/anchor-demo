@@ -16,7 +16,7 @@ const $ = (s) => document.querySelector(s);
 let time = 45, score = 0, streak = 0, started = false, over = false, cool = 0, aim = 0, power = 0;
 // the finale: from 10 s on the hoop glides out of the middle, 3.2 s from side to side. A ball that was already in the air goes along with it (and one in the net), so nobody loses a shot through it
 const GLIDE = 0.2, CROSS = 3.2, bell = clip('town/shop_bell-1.mp3'); let finT = -1;
-function glide(dt) { const was = RIM.x; if (started && !done && time <= 10) { if (finT < 0) { finT = 0; for (const b of flying) if (!b.scored) b.ride = true; bell(); beep(1320, 0.5, 'triangle', 0.08); $('#say').classList.add('low'); say('THE HOOP MOVES!', 1200); } finT += dt; const e = Math.min(1, finT / 1.2); RIM.x = GLIDE * e * e * (3 - 2 * e) * Math.sin(finT * Math.PI / CROSS); } else { finT = -1; RIM.x *= Math.exp(-dt * 4); if (Math.abs(RIM.x) < 1e-4) RIM.x = 0; } for (const b of flying) if ((b.ride && !b.scored) || (b.scored && b.p.y > RIM.y - 0.45)) b.p.x += RIM.x - was; }
+function glide(dt) { const was = RIM.x; if (started && !done && time <= 10) { if (finT < 0) { finT = 0; for (const b of flying) if (!b.scored) b.ride = true; bell(); beep(1320, 0.5, 'triangle', 0.08); $('#say').classList.add('low'); say('THE HOOP MOVES!', 2200); } finT += dt; const e = Math.min(1, finT / 1.2); RIM.x = GLIDE * e * e * (3 - 2 * e) * Math.sin(finT * Math.PI / CROSS); } else { finT = -1; RIM.x *= Math.exp(-dt * 4); if (Math.abs(RIM.x) < 1e-4) RIM.x = 0; } for (const b of flying) if ((b.ride && !b.scored) || (b.scored && b.p.y > RIM.y - 0.45)) b.p.x += RIM.x - was; }
 let demoIn = false, done = false;   // the result is on the screen: once the clock is at 0 and no ball can still drop in
 const go = button('#go', () => { if (go.hidden) return; go.hidden = true; RE.close(); done = false; time = 45; score = 0; streak = 0; started = false; over = false; $('#score').textContent = '0'; document.querySelector('#say').classList.remove('on'); }, 'Enter');
 function shoot(p, a) {
@@ -31,7 +31,7 @@ function shoot(p, a) {
 function basket(b) {
   b.scored = true; netA = 1; netT = 0; cheerT = 1.2; streak++; score += time <= 10 ? 3 : 2; $('#score').textContent = score;
   beep(660, 0.14, 'triangle', 0.09); beep(990, 0.22, 'triangle', 0.08, 0.1);
-  if (finT < 0 || finT > 1.4) { $('#say').classList.remove('low'); say(streak >= 5 ? 'ON FIRE!' : streak >= 3 ? streak + ' IN A ROW' : b.rim ? 'IN!' : 'SWISH!', 900); }
+  if (finT < 0 || finT > 2.4) { $('#say').classList.remove('low'); say(streak >= 5 ? 'ON FIRE!' : streak >= 3 ? streak + ' IN A ROW' : b.rim ? 'IN!' : 'SWISH!', 900); }
 }
 function physics(b, dt) {
   b.t += dt; b.v.y -= G * dt;
