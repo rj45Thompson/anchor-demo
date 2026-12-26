@@ -103,14 +103,17 @@ const fresh = setup.o.onReady; $('cam').onclick = () => { setup.o.onReady = fres
 rivalButton($('cnt')); fewer();
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else pauseMenu('WHOMP HOLLOW', () => { mode = 'play'; $('pause').hidden = false; }); };
-// touch / mouse: every finger is a hand. A tap or a swipe over a hole whomps it.
+// touch / mouse: every finger is a hand. A tap or a swipe over a hole whomps it: once per mole until the finger has left the hole (a helmet takes two taps, not one that rolls a pixel).
+const under = new Map();
 function pointer(e) {
   if (mode !== 'play' || hub || e.target.closest('button')) return;
-  const i = cells.findIndex((c) => e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h); if (i < 0) return;
-  for (let k = 0; k < HOLES; k++) { const h = holeXY(i, k); if (Math.hypot(e.clientX - h.x, (e.clientY - h.y) * 1.2) < h.r * 1.25) strike(i, k); }
+  const i = cells.findIndex((c) => e.clientX >= c.x && e.clientX < c.x + c.w && e.clientY >= c.y && e.clientY < c.y + c.h); if (i < 0 || i >= humans) { under.delete(e.pointerId); return; }   // a rival's half is the rival's
+  const was = e.type === 'pointerdown' ? null : under.get(e.pointerId), now = new Map(); under.set(e.pointerId, now);
+  for (let k = 0; k < HOLES; k++) { const h = holeXY(i, k); if (Math.hypot(e.clientX - h.x, (e.clientY - h.y) * 1.2) < h.r * 1.25) { const mole = lanes[i].holes[k], id = i * HOLES + k; now.set(id, mole); if (!was || !was.has(id) || was.get(id) !== mole) strike(i, k); } }
   cur[i].r.x = (e.clientX - cells[i].x) / cells[i].w; cur[i].r.y = (e.clientY - cells[i].y) / cells[i].h;
 }
 addEventListener('pointerdown', pointer); addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') pointer(e); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => under.delete(e.pointerId));
 let acted = false;
 function strike(i, k) {
   if (i < humans && lanes[i]?.holes[k]) acted = true;
