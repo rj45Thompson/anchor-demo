@@ -9,9 +9,9 @@
   [['--plate', '#e8dcc0', '#14100c', '#8a7d63'], ['--platedn', '#cdbf9d', '#14100c', '#8a7d63'], ['--plateq', '#3a3026', '#e8dcc0', '#b3441f']].forEach(function (p) { d.documentElement.style.setProperty(p[0], plate(p[1], p[2], p[3])); });
   var mk = function (id, text) { var b = d.createElement('button'); b.type = 'button'; b.id = id; b.className = 'btn alt'; b.textContent = text; return b; }, touch = mk('touch1', 'PLAY ON TOUCH'), more = mk('tmore', 'MORE');
   cam.after(touch); menu.append(more); more.onclick = function () { more.textContent = menu.classList.toggle('tmore') ? 'BACK' : 'MORE'; };
-  var base = new URL(me.dataset.pic, location.href).href, side = matchMedia('(min-aspect-ratio:11/10)'), pic = d.createElement('div'), h1 = menu.querySelector('h1');
-  pic.id = 'tpic'; pic.style.cssText = 'position:fixed;inset:0;pointer-events:none;background-size:cover;background-repeat:no-repeat;transition:opacity .25s'; menu.before(pic);
-  var show = function () { if (!pic) return; var u = base + (side.matches ? '-side.webp' : '-up.webp'), im = new Image(); pic.style.backgroundPosition = side.matches ? 'left center' : 'center top'; h1.style.visibility = 'visible'; im.onload = function () { if (pic) { pic.style.backgroundImage = 'url("' + u + '")'; h1.style.visibility = ''; } }; im.src = u; };   // until the picture is here the name stands as plain letters
+  var base = new URL(me.dataset.pic, location.href).href, side = matchMedia('(min-aspect-ratio:11/10)'), pic = $('tpic') || d.createElement('div'), h1 = menu.querySelector('h1');
+  pic.id = 'tpic'; pic.style.cssText = 'position:fixed;inset:0;pointer-events:none;background-size:cover;background-repeat:no-repeat;transition:opacity .25s'; if (!pic.parentNode) menu.before(pic);   // the page brings it along with a tiny blurred picture of itself (title-tiny.py), so the first frame is never dark
+  var show = function () { if (!pic) return; var u = base + (side.matches ? '-side.webp' : '-up.webp'), im = new Image(); pic.style.backgroundPosition = side.matches ? 'left center' : 'center top'; h1.style.visibility = 'visible'; im.onload = function () { if (pic) { pic.style.backgroundImage = 'url("' + u + '")'; pic.dataset.sharp = 1; h1.style.visibility = ''; } }; im.src = u; };   // until the picture is here the name stands as plain letters
   show(); side.addEventListener('change', show);
   var isReady = false, want = null, words = '';
   addEventListener('click', function (e) {
