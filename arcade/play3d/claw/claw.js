@@ -98,7 +98,8 @@ const neonMats = [0xff4fa8, 0x4fe0ff].map((c) => new T.MeshBasicMaterial({color:
 if (!HALL) for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const tube = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 1.5 - k * 0.3, 8), neonMats[(k + (sx > 0)) % 2]); tube.position.set(sx * (0.95 + k * 0.42), 0.95 - k * 0.1, -0.5 - k * 0.15); scene.add(tube);   // side neon so a landscape screen has something beside the machine
   const gl = new T.Mesh(new T.PlaneGeometry(0.5, 1.9 - k * 0.3), new T.MeshBasicMaterial({map: glowTex, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, color: (k + (sx > 0)) % 2 ? 0x4fe0ff : 0xff4fa8})); gl.position.copy(tube.position); gl.position.z += 0.02; scene.add(gl); }
 const claw = {x: 0.12, z: 0, y: REST, vx: 0, vz: 0, sx: 0, sz: 0, svx: 0, svz: 0};
-let clockHeld = new URLSearchParams(location.search).has('hold');   // Grab Night's count-in holds the 30 s aim clock until GO (release())
+const GUEST = new URLSearchParams(location.search).has('hold');   // in Grab Night's frame: held sideways the camera stands further back, the whole machine down to the prize chute is in the picture
+let clockHeld = GUEST;   // Grab Night's count-in holds the 30 s aim clock until GO (release())
 let drops = 0, state = 'aim', st = 0, timer = 30, won = 0, held = null, grip = 0, slipAt = 1e9, side = 0, camK = 0;
 let tokenRound = false, sk = null, fate = null, skillT = null, zk = 0, shake = 0, secretLoading = false;   // the skill grab: its rules (skill.js), what the grab is decided to do, the prize it is on, the zoom 0..1, the fail rattle
 const input = stick(), camLook = new T.Vector3(), zf = new T.Vector3(), zd = new T.Vector3(), zp = new T.Vector3();
@@ -289,11 +290,11 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   document.querySelector('#time').textContent = state === 'aim' ? Math.ceil(timer) : '--';
   camK += (side - camK) * Math.min(1, dt * 5);
   const pf = 40 + 16 * Math.max(0, Math.min(1, (0.8 - cam.aspect) / 0.3)); if (Math.abs(cam.fov - pf) > 0.01) { cam.fov = pf; cam.updateProjectionMatrix(); }   // upright phone: a wider lens so the marquee fits across
-  const up = Math.max(0, Math.min(1, (1.2 - cam.aspect) / 0.7)), wide = Math.max(0, Math.min(1, (cam.aspect - 1.4) / 0.8)), D = 1.72 + 1.15 * up + 0.3 * Math.max(0, Math.min(1, (0.62 - cam.aspect) / 0.12)) + 0.62 * wide, a = camK * 1.18, cy = 1.5 + 0.1 * up + 0.12 * wide;
+  const low = GUEST ? Math.max(0, Math.min(1, (cam.aspect - 1.4) / 0.8)) : 0, up = Math.max(0, Math.min(1, (1.2 - cam.aspect) / 0.7)), wide = Math.max(0, Math.min(1, (cam.aspect - 1.4) / 0.8)), D = 1.72 + 1.15 * up + 0.3 * Math.max(0, Math.min(1, (0.62 - cam.aspect) / 0.12)) + 0.62 * wide + low * 1.05, a = camK * 1.18, cy = 1.5 + 0.1 * up + 0.12 * wide - 0.1 * low;
   // the zoom on the grab: the camera glides in toward the prize over ZOOM s (eased, no roll, no change of lens) and back out once it is lifted
   zk = Math.max(0, Math.min(1, zk + (['mash', 'wheel', 'result', 'close'].includes(state) ? dt / ZOOM : -dt / ZOOM)));
   const ze = zk * zk * (3 - 2 * zk);
-  cam.position.set(Math.sin(a) * D, cy + 0.42, Math.cos(a) * D); camLook.set(0, 1.2 - 0.25 * up + 0.2 * wide, 0);
+  cam.position.set(Math.sin(a) * D, cy + 0.42, Math.cos(a) * D); camLook.set(0, 1.2 - 0.25 * up + 0.2 * wide - 0.2 * low, 0);
   if (ze > 0) {
     const f = (held && state !== 'close') ? held.b.position : skillT ? skillT.b.position : claw, g = zf.set(f.x, (f === claw ? claw.y - HH : f.y) + 0.03, f.z);
     zd.copy(cam.position).sub(g); zd.y += 0.5 * zd.length() * 0.5; zd.normalize(); zp.copy(g).addScaledVector(zd, ZOOM_DIST + 0.45 * up);

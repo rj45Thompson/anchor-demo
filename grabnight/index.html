@@ -21,6 +21,9 @@ html,body{margin:0;height:100%;background:#14100c;overflow:hidden;font-family:"I
 .scr h1{font-weight:400;font-size:clamp(40px,12vw,84px);margin:0;letter-spacing:.05em;text-shadow:3px 3px 0 #b3441f}
 .scr p{margin:0 18px;font:600 clamp(13px,3.6vw,17px) system-ui,sans-serif;max-width:30em;color:#cdbf9d}
 #menu{background:transparent;justify-content:flex-start;padding:max(18px,env(safe-area-inset-top)) 0 max(22px,env(safe-area-inset-bottom));box-sizing:border-box}#menu h1{margin-bottom:auto}
+/* sideways: a lower bar leaves the machine its height; the count-in stands beside the machine, whole */
+@media (min-aspect-ratio:1/1) and (max-height:500px){#bar{height:36px}.pc{flex-direction:row;gap:10px}#fr{top:calc(44px + env(safe-area-inset-top));height:calc(100% - 44px - env(safe-area-inset-top))}}
+@media (min-aspect-ratio:1/1){#cin{font-size:min(30vh,15vw);align-items:center;padding:44px 0 0 44vw}#turn{left:30%;font-size:min(10vh,5vw)}#helpline{left:20%!important;right:auto!important;bottom:14px!important;width:20%;box-sizing:border-box}}
 .atmenu #bar{display:none}.atmenu #fr{top:0;height:100%}
 @media (min-aspect-ratio:1/1){.atmenu #fr{width:144%;right:auto}#menu{overflow:visible;width:46%;right:auto;justify-content:center;padding:0 0 0 max(18px,env(safe-area-inset-left))}#menu h1{margin:0;font-size:clamp(38px,8vw,76px)}#menu::after{right:-30%;background:linear-gradient(90deg,rgba(14,8,20,.92),rgba(14,8,20,.78) 62%,transparent)}}
 #res{background:rgba(20,12,28,.8)}#res .row{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px}#res .row img{width:52px;height:52px;object-fit:contain;margin:0 -4px}
