@@ -18,6 +18,7 @@ with sync_playwright() as pw:
     def shot(name, w=300, h=300, yy=1.45, big=2):
         s = page.evaluate("(yy) => { const p = __suds.g.players[0], s = __suds.view.screen(p.x, yy, p.z); return [s.x, s.y]; }", yy); im = Image.open(io.BytesIO(page.screenshot())); x, y = int(s[0] * 2), int(s[1] * 2); w, h = w * 2, h * 2
         c = im.crop((max(0, x - w // 2), max(0, y - h // 2), min(im.width, x + w // 2), min(im.height, y + h // 2))).resize((w * big // 2, h * big // 2), Image.LANCZOS); c.save(os.path.join(OUT, name + '.png')); frames.append(c)
+    page.evaluate("() => { __suds.view.cloth.force = true; }")   # the screenshots slow the page under 45 fps and the cloth would switch itself off: that is its job, not for the proof
     page.wait_for_timeout(2500); shot('1-rest'); shot('c1-rest', 120, 120, 1.7, 5); frames.pop()
     page.keyboard.down('ArrowRight'); page.wait_for_timeout(900); shot('2-run-a'); page.wait_for_timeout(300); shot('2-run-b'); page.keyboard.up('ArrowRight'); page.wait_for_timeout(120); shot('3-stop'); shot('c3-stop', 160, 160, 1.7, 4); frames.pop()
     page.wait_for_timeout(2000); page.keyboard.press('KeyK'); page.wait_for_timeout(110); shot('4-kick-a'); page.wait_for_timeout(120); shot('4-kick-b'); shot('c4-kick', 160, 160, 1.7, 4); frames.pop(); page.wait_for_timeout(1500)

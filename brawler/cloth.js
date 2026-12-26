@@ -22,7 +22,7 @@ export class Cloth {
     // frame rate watch: slow for 1.5 s -> off; fast again for 3 s -> on
     const inst = 1 / Math.max(dt, 1e-3); this.fps += (inst - this.fps) * Math.min(1, dt * 2);
     if (this.fps < 45) { this.slow += dt; this.fast = 0; } else if (this.fps > 55) { this.fast += dt; this.slow = 0; }
-    if (this.on && this.slow > 1.5) this.on = false; else if (!this.on && this.fast > 3) this.on = true;
+    if (this.force) { this.on = true; this.slow = 0; } else if (this.on && this.slow > 1.5) this.on = false; else if (!this.on && this.fast > 3) this.on = true;
     this.mesh.visible = this.on && entries.length > 0;
     if (!this.on) { this.ms = 0; return; }
     this.acc = Math.min((this.acc || 0) + dt, 3 * H); let steps = 0;
