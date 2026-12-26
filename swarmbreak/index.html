@@ -425,25 +425,37 @@ function orbActor() {
 // COLOUR BELONGS TO THE PLAYERS (blue, red, green, yellow). Enemies are dark charcoal suits with white-bone helmets and glowing magenta visors (the one hue none of the four player colours is near),
 // a good deal darker than a player in the same light (the player suit is saturated and bright), with a faint rim light so they read on the dark stage
 const HUMANOID = {grunt: 1, gunner: 1, sprinter: 1};
+// each KIND has its own hue so a crowd of 50 reads at a glance (values above 1 are fine: the map is grey and multiplies down, tone mapping brings it back):
+// grunt stays the pale bone-grey mass, sprinter strong orange, gunner violet with a bright magenta visor (the same magenta as its aim warning), brute dark blood red.
+// (the stage is bright: albedo this low reads as the full colour; first try with values above 1 washed out to cream, pastel and coral)
+// suit = body colour, hel = helmet, rim = rim light, vis = visor, glow = share of the suit hue added as light so it glows on the dark floor
+const FOE_LOOK = {
+  grunt:    {suit: [.085, .085, .1], hel: [.1, .105, .125], rim: [.7, .72, .82], vis: [1, .2, .75], glow: 0},
+  sprinter: {suit: [.5, .09, .005], hel: [.36, .06, .004], rim: [.55, .24, .03], vis: [1, .9, .55], glow: .05},
+  gunner:   {suit: [.1, .03, .4], hel: [.07, .02, .28], rim: [.3, .14, .6], vis: [1, .1, .85], glow: .05},
+  brute:    {suit: [.22, .004, .003], hel: [.22, .004, .003], rim: [.5, .06, .05], vis: [1, .2, .1], glow: .04},
+};
 function foeLook(mt, kind, height) {
-  const hum = HUMANOID[kind] ? 1 : 0;
+  const hum = HUMANOID[kind] ? 1 : 0, L = FOE_LOOK[kind] || FOE_LOOK.grunt, tinted = FOE_LOOK[kind] && kind !== 'grunt' ? 1 : 0;
   mt.onBeforeCompile = (sh) => {
-    sh.uniforms.uH = {value: height}; sh.uniforms.uHum = {value: hum};
+    sh.uniforms.uH = {value: height}; sh.uniforms.uHum = {value: hum}; sh.uniforms.uTn = {value: tinted};
+    sh.uniforms.uSuit = {value: new T.Vector3(...L.suit)}; sh.uniforms.uHel = {value: new T.Vector3(...L.hel)}; sh.uniforms.uRim = {value: new T.Vector3(...L.rim)}; sh.uniforms.uVis = {value: new T.Vector3(...L.vis)}; sh.uniforms.uGlow = {value: L.glow};
     sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uHum;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uHum; uniform float uTn; uniform vec3 uSuit; uniform vec3 uHel; uniform vec3 uRim; uniform vec3 uVis; uniform float uGlow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       float fl = dot(diffuseColor.rgb, vec3(.3, .55, .15)), fh = vWY / uH, visor = 0.;
       if (uHum > .5) {
-        diffuseColor.rgb = mix(diffuseColor.rgb * .4, vec3(.085, .085, .1) * (.6 + fl * 1.0), .9);   // charcoal suit (the stage is bright: albedo this low still reads dark grey)
-        if (fh > .82) diffuseColor.rgb = vec3(.1, .105, .125) * (.55 + fl * .9);                      // gunmetal helmet shell, like the suit
-        if (fh > .9 && fh <= .95) { diffuseColor.rgb = vec3(.9, .85, .75); visor = 1.; }               // bright visor band (bone, glowing magenta)
+        diffuseColor.rgb = mix(diffuseColor.rgb * .4, uSuit * (.6 + fl * 1.0), .9);   // the suit (grunt: charcoal; the others their own hue)
+        if (fh > .82) diffuseColor.rgb = uHel * (.55 + fl * .9);                      // helmet shell
+        if (fh > .9 && fh <= .95) { diffuseColor.rgb = vec3(.9, .85, .75); visor = 1.; }               // bright visor band
         if (fh > .965) diffuseColor.rgb = vec3(.55, .55, .6);                                           // thin light top edge
-      } else diffuseColor.rgb = mix(vec3(fl), diffuseColor.rgb, .35) * .62;                           // the rest: desaturated and darker
+      } else if (uTn > .5) diffuseColor.rgb = uSuit * (.55 + fl * 1.1);
+      else diffuseColor.rgb = mix(vec3(fl), diffuseColor.rgb, .35) * .62;                           // the rest: desaturated and darker
       `).replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-      outgoingLight += vec3(.7, .72, .82) * smoothstep(.4, .9, rim) * .8 + vec3(.05, .05, .06);   // a cool rim light and a little lift keep the dark suits readable on the dark far half of the stage
-      outgoingLight += visor * vec3(1., .2, .75) * .9;
+      outgoingLight += uRim * smoothstep(.4, .9, rim) * .8 + vec3(.05, .05, .06) + uSuit * uGlow * uTn;   // a rim light in the kind's hue, a little lift, a share of its hue as light
+      outgoingLight += visor * uVis * .9;
       #include <opaque_fragment>`);
   };
-  mt.customProgramCacheKey = () => 'foe5' + kind;
+  mt.customProgramCacheKey = () => 'foe6' + kind;
 }
 // the players: fully coloured, saturated and bright with a light rim in their own colour
 function playerLook(mt, hex) {
@@ -485,7 +497,9 @@ function dress(kind, a) {   // idempotent: props may finish loading after the po
   if (LOD_LO) return;   // phones: no props (keeps draw calls down) (keeps draw calls down)
   if (kp[6] && !(a.vi % 3 === 1)) return;   // only a third of the grunts wear the hat
   const m = PROPS[kp[0]].clone(), box = new T.Box3().setFromObject(m), e = box.getSize(new T.Vector3()), sc = kp[1] / (Math.max(e.x, e.y, e.z) || 1);
-  m.scale.multiplyScalar(sc); m.position.set(kp[2], kp[3], kp[4]); m.rotation.y = kp[5]; m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }); a.h.group.add(m);
+  m.scale.multiplyScalar(sc); m.position.set(kp[2], kp[3], kp[4]); m.rotation.y = kp[5]; m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+  if (kind === 'brute') m.traverse((o) => { if (o.isMesh) o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); if (mt.color) mt.color.multiplyScalar(.38); return mt; }).reduce((x, y, i, arr) => arr.length > 1 ? arr : y); });   // the riot shield: dark metal
+  a.h.group.add(m);
 }
 const VARIANTS = [{c: 0, s: [1, 1, 1]}, {c: 0, s: [1.14, 1.06, 1.14]}, {c: 0, s: [.9, .96, .9]}, {c: 0, s: [1.04, 1.12, .96]}];   // enemies are never tinted: colour belongs to the players
 function tintMul(o, hex) {   // multiply the colour of each material on this one clone (materials are cloned so the other variants keep theirs)
@@ -1653,7 +1667,7 @@ function update(dt, pads) {
         const aimer = f.kind === 'gunner' || f.kind === 'brute', volley = (a0) => { const n = f.kind === 'brute' ? 5 : f.kind === 'mascot' ? 7 : 1; for (let k = 0; k < n; k++) enemyFire(f, a0 + (k - (n - 1) / 2) * .28, 9 * D.speed); };
         if (aimer && f.aimT > 0) { if ((f.aimT -= dt) <= 0) { volley(f.aimAng); if (f.aimDec) killDecal(f.aimDec); f.aimDec = null; f.cd = Math.max(.3, f.k.shoot / D.speed - .3); } }   // the shot goes where the aim line pointed when the glow began
         else if (f.k.shoot && (f.cd -= dt) <= 0 && (!aimer || (d >= 4.8 && inPicture(f.x, f.z) && inPicture(t.x, t.z)))) {
-          if (aimer) { f.aimT = .3; f.aimAng = Math.atan2(dx, dz); f.aimDec = batchFx('lane', f.x, f.z, .26, 16, f.aimAng, .3, 0xff3b3b); sprite('fire', f.x + Math.sin(f.aimAng) * .7, 1.25, f.z + Math.cos(f.aimAng) * .7, 2.2, .35, 0xff3b3b); }   // 0.3 s of muzzle glow and a thin aim line, direction locked now
+          if (aimer) { f.aimT = .3; f.aimAng = Math.atan2(dx, dz); f.aimDec = batchFx('lane', f.x, f.z, .26, 16, f.aimAng, .3, f.kind === 'gunner' ? 0xff1fd0 : 0xff3b3b); sprite('fire', f.x + Math.sin(f.aimAng) * .7, 1.25, f.z + Math.cos(f.aimAng) * .7, 2.2, .35, f.kind === 'gunner' ? 0xff1fd0 : 0xff3b3b); }   // the shooter's warning wears the shooter's colour (magenta, the brute's stays red); 0.3 s of muzzle glow and a thin aim line, direction locked now
           else { volley(ang); f.cd = f.k.shoot / D.speed; }
         }
         f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = f.rot ?? ang; f.a.h.update(dt * (animState(f, d < f.r + (f.anim === 'attack' ? 2.2 : 1.4), dt) === 'attack' ? 1.5 : 1) * (f.cs === 'dizzy' || f.cs === 'warn' ? .3 : 1), clock, true);
