@@ -54,7 +54,7 @@ function fitModel(root, height) {
 }
 
 // `forceWebGL` keeps the band on WebGL 2 when the highway was asked to be (?backend=gl).
-async function startRenderer(canvas, forceWebGL) {
+export async function startRenderer(canvas, forceWebGL) {
   const make = (gl) => new THREE.WebGPURenderer({ canvas, alpha: true, antialias: true, forceWebGL: gl, powerPreference: "high-performance" });
   let renderer = make(forceWebGL);
   try {

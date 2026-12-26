@@ -588,7 +588,7 @@ function drawOne(t, w, h) {
   app.lastView = { cam, w, h };
   document.body.classList.toggle("starlit", starLit);
   { const look = app.stage ? "A" : "B"; if (app.look !== look) { app.look = look; (app.looks ||= []).push({ at: Math.round(performance.now()), song: +t.toFixed(2), look }); } }   // debug: which look was drawn, and when it changed (window.jukebox.looks)
-  const usePic = !app.stage && !roadBass && app.pic.ok;
+  const usePic = (!app.stage || app.stage.lite) && !roadBass && app.pic.ok;   // level 4 (lite stage): the picture stays behind the 3D highway
   app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h, !!app.stage || usePic);
   app.pic.show(usePic);
   if (usePic) {
@@ -906,6 +906,10 @@ function showVerdict(rows, stoppedAt = null) {
 function finishSong() {
   if (!app.running) return;
   app.running = false;
+  // a whole song at the lowest full level and still under 28 fps: the next page loads on level 4 (the lite stage) for three days
+  if (app.stage && !app.stage.lite && app.stage.quality >= 3 && app.frameN > 300 && app.frameSum / app.frameN > 1000 / 28) {
+    try { localStorage.setItem("jb-lite-until", String(Date.now() + 3 * 24 * 3600 * 1000)); } catch { /* ok */ }
+  }
   app.frameSum = app.frameN = 0;
   adoptStage();
   cancelAnimationFrame(app.raf);
@@ -1018,6 +1022,8 @@ const SLOW_CPU_MS = 190;   // probe time on a desktop is about 110 ms; 190 and o
 // A middling device (190 to this) could build the stage once, at PLAY of the first song, behind a curtain. Measured 12-23 at 2x slower CPU and 9 Mbit/s:
 // the build took 23 s (the curtain would not do) and the song then ran with 55 frames over 50 ms, under 40 fps, so there is no middle tier: the same as SLOW_CPU_MS.
 const MID_CPU_MS = SLOW_CPU_MS;
+const VERY_BAD_CPU_MS = 380;   // twice the slow mark: such a phone never builds the full stage
+const liteRecently = () => { try { return Number(localStorage.getItem("jb-lite-until")) > Date.now(); } catch { return false; } };
 // The flat look is only for a device with no graphics hardware. A device that once ran a song slowly was sent flat for good (jb-flat): that setting is cleared once here
 // (new key version), and nothing writes it any more: a slow phone gets a lower level of the 3D stage and climbs back when it runs smoothly.
 try { if (!localStorage.getItem("jb-flat-reset-2")) { localStorage.removeItem("jb-flat"); localStorage.setItem("jb-flat-reset-2", "1"); } } catch { /* storage off */ }
@@ -1045,7 +1051,7 @@ function adoptStage() {
   app.stage.setDrums(drumHits());
   els.band.hidden = false;
   els.bandnote.textContent = "";
-  app.pic.fade();
+  if (!stage.lite) app.pic.fade();
   idleBand();
 }
 
@@ -1159,7 +1165,13 @@ async function loadBand() {
     // when the page gets to them, so a slow device never builds it (the flat stage is its show).
     // (the CPU probe no longer decides for the flat look: it only picks the level the 3D stage starts at; the picture of the stage stands in until it is built)
     const startQuality = app.cpuMs > SLOW_CPU_MS ? 2 : app.cpuMs > 130 ? 1 : 0;
-    const stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep, startQuality });
+    // Level 4: the stage picture behind, only the wooden highway and the round gems in 3D (js/stagelite.js). For a phone whose probe is very bad, one whose last song
+    // stayed under 28 fps at level 3 (remembered for three days), or ?quality=4.
+    const forced = new URLSearchParams(location.search).get("quality");
+    const lite = forced === "4" || (forced === null && !keep && (app.cpuMs > VERY_BAD_CPU_MS || liteRecently()));
+    let stage;
+    if (lite) { const { createLiteStage } = await import("./js/stagelite.js"); stage = await createLiteStage(els.band, { bpm: app.song.bpm, forceWebGL }); stage.lite = true; }
+    else stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep, startQuality });
     app.stageReadyAt = Math.round(performance.now());   // debug: when the 3D stage was ready
     if (app.stageMarks) app.stageMarks.created = app.stageReadyAt;
     app.stagePending = stage;

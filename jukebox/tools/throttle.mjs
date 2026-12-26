@@ -27,12 +27,14 @@ try {
     const stageAt = await page.waitForFunction(() => !!window.jukebox.stage, null, { timeout: 150000, polling: 250 }).then(() => Date.now() - t0, () => null);
     await page.keyboard.press("KeyK").catch(() => {});
     await page.waitForFunction(() => { const b = document.getElementById("demo"); return b && !b.disabled; }, null, { timeout: 60000 }).catch(() => {});
+    const tapAt = Date.now();
     await page.evaluate(() => document.getElementById("demo").click());
     await page.waitForFunction(() => window.jukebox.running === true, null, { timeout: 120000 }).catch(() => {});
+    const firstNote = await page.waitForFunction(() => window.jukebox.audio && window.jukebox.gems && window.jukebox.gems.length && window.jukebox.audio.now() >= window.jukebox.gems[0].t, null, { timeout: 120000, polling: 50 }).then(() => Date.now() - tapAt, () => null);
     const log = []; let last = await page.evaluate(() => window.__f);
     for (let i = 0; i < 25; i++) { await page.waitForTimeout(1000); const f = await page.evaluate(() => window.__f); const q = await page.evaluate(() => window.jukebox.stage ? window.jukebox.stage.quality : "flat"); log.push([q, f - last]); last = f; }
     const tail = log.slice(-10), fps = tail.reduce((a, [, n]) => a + n, 0) / tail.length;
-    console.log(`CPU x${rate} ${FMT}: stage built at ${stageAt} ms; per second [quality, fps]: ${JSON.stringify(log)}; last 10 s ${fps.toFixed(1)} fps, quality ${tail[tail.length - 1][0]}, errors ${errors.length}`);
+    console.log(`CPU x${rate} ${FMT}: stage built at ${stageAt} ms; first note ${firstNote} ms after the demo tap; per second [quality, fps]: ${JSON.stringify(log)}; last 10 s ${fps.toFixed(1)} fps, quality ${tail[tail.length - 1][0]}, errors ${errors.length}`);
     await page.screenshot({ path: `${OUT}-x${rate}-${FMT}.png` }).catch(() => {});
     await ctx.close();
   }
