@@ -44,7 +44,7 @@ export const CABINETS = [
   {id: 'wordwheel', released: '2026-12-21', title: 'WORD WHEEL', url: '../puzzle/words/', keepEsc: true, about: 'swipe letters, fill the crossword, beat the rivals', color: 0xffc93d, body: 0x5a3a10},
   // the Party Room's cabinets (12-23): they stand in arcade/puzzleroom.js (PARTY_ROOM), not in the hall
   {id: 'partygames', released: '2026-12-23', title: 'PARTY GAMES', url: '../party/?back=../partyroom/', keepEsc: true, about: 'minigames for up to 4 players', color: 0xffc93d, body: 0x5a3a10},
-  {id: 'wobbletower', prototype: true, released: '2026-12-22', title: 'WOBBLE TOWER', url: '../kitgames/tower3d/', keepEsc: true, about: 'stack it, do not tip it', color: 0x38bdf8, body: 0x0c2a3a},
+  {id: 'wobbletower', prototype: true, released: '2026-12-22', title: 'WOBBLE TOWER', url: '../kitgames/tower3d/index-play.html', keepEsc: true, about: 'stack it, do not tip it', color: 0x38bdf8, body: 0x0c2a3a},
   // two favourite party minigames, one cabinet each (12-23): the Party menu's direct links, 1 player against bots
   {id: 'hurdle', prototype: true, released: '2026-12-23', title: 'HURDLE', url: '../party/?game=hurdle&cpu=1&back=../partyroom/', keepEsc: true, about: 'a party minigame · you against bots', color: 0xff6b3d, body: 0x2a1408},
   {id: 'coinrain', prototype: true, released: '2026-12-23', title: 'COIN RAIN', url: '../party/?game=coinrain&cpu=1&back=../partyroom/', keepEsc: true, about: 'a party minigame · you against bots', color: 0xffc93d, body: 0x3a2a08},
