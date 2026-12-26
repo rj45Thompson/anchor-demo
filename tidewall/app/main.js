@@ -612,7 +612,7 @@ class Game {
   finalCard() {
     softly('final card', () => { const m = this.model; for (const old of document.querySelectorAll('.arrivalcard')) old.remove();
       const el = document.createElement('div'); el.className = 'arrivalcard'; el.innerHTML = '<div style="font-size:' + (innerWidth < 640 ? 24 : 32) + 'px;color:#ffd24a">ALL ISLANDS SAVED</div>'; el.appendChild(this.stampRow(0, true));
-      const pts = document.createElement('div'); pts.style.cssText = 'font-size:20px;color:#fff;margin-top:10px'; pts.textContent = m.teamScore + ' POINTS'; el.appendChild(pts);
+      const pts = document.createElement('div'); pts.style.cssText = 'font-size:20px;color:#fff;margin-top:10px'; pts.textContent = m.teamScore.toLocaleString('en-US') + ' POINTS'; el.appendChild(pts);
       el.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:8;max-width:94vw;box-sizing:border-box;padding:14px 18px;border-radius:14px;background:rgba(40,24,10,.92);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px';
       document.body.appendChild(el); setTimeout(() => el.remove(), 9000); });
   }
