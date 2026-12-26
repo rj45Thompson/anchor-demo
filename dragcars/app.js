@@ -1103,9 +1103,15 @@ function storyRival(id) { const d = STORY_RIVALS[id]; return { key: d.car, drive
 // UC-DS steps 5-6: inside the story page, the finished (or failed) run is told to it
 function tellStory(r) { if (ONLY.story && window.parent !== window) window.parent.postMessage({ type: 'hoc-drag', run: Object.assign({ auto: !!r.selfDrive }, lastDrag) }, location.origin); }
 // dragrace/LOAD_FAILURE_NOTE.md 1: a load that fails (a car file that did not download) is said plainly with Try again (strip.js), never the loading screen for ever
+// 12-28 (review 1): a second tap on RACE AGAIN (or RESTART, or TRY IT) while a race is loading used to start a second load on top of the first: an extra car and rival stood on the line for the visit.
+// One load at a time; a request that comes in meanwhile is kept (the newest wins) and runs when this one is done
+let dragBusy = false, dragNext = null, dragAdded = [];   // dragAdded: every car group a load put in the scene; the next load takes them all out
 async function startDrag(entry, o = {}) {
-  hideLoadFail();
-  try { await startDragRun(entry, o); } catch (e) { console.error(e); showLoadFail(e, () => startDrag(entry, o)); }
+  if (dragBusy) { dragNext = [entry, o]; return; }
+  dragBusy = true;
+  try { hideLoadFail(); try { await startDragRun(entry, o); } catch (e) { console.error(e); showLoadFail(e, () => startDrag(entry, o)); } }
+  finally { dragBusy = false; }
+  if (dragNext) { const [e2, o2] = dragNext; dragNext = null; return startDrag(e2, o2); }
 }
 function garageHTML(r, s) { return GAR && r.garage ? GAR.finish(r, s, dragResult(r, s)).html : ''; }
 // 12-23 the strip's pre-run sims (the player's best and house run, the rival's house run) cost 3.6 s of the page's thread at CPU x4: they run in a worker
@@ -1176,11 +1182,12 @@ async function startDragRun(entry, o = {}) {
   window.HOC.dragView = dragView;                                       // UC-44.4 the page check: the smoke pool, the tree's glows
   window.HOC.track = trackView;
   if (race && race.car) { trackView.scene.remove(race.car.group); if (race.ghostCar) trackView.scene.remove(race.ghostCar); if (race.opp) trackView.scene.remove(race.opp.car.group); }
+  for (const g of dragAdded) trackView.scene.remove(g); dragAdded = [];   // a load that failed after it added its car leaves nothing behind
   mode = 'show';
   setDragScene(true);
   clearSkids(trackView.skids);
   const car = entry.sim ? await simBody(entry.name, carJson) : await buildCar(entry);
-  trackView.scene.add(car.group);
+  trackView.scene.add(car.group); dragAdded.push(car.group);
   car.group.matrixAutoUpdate = false;
   const wi = wheelInfo(entry.name, carJson);
   if (!NTK('nomarks')) addTyreShadows(THREE, car.group, carJson.bounds_cm.value, wi);   // 12-24 a dark patch under each tyre, day and night
@@ -1931,7 +1938,7 @@ async function stageCar(key, gravity, strip) {                        // a lot c
 }
 async function rivalRun(rival0, rivalP, playerKey) {   // its sims were asked for at the start of startDragRun (the worker): here its body, once they are in
   const { rJson, sims } = await rivalP, rival = ONLY.on && !ONLY.vs ? fairRival(rival0, sims.slip, readLastRun(), garageWins(), freshGainS(playerKey)) : rival0, key = rival.key, { B, x0, rec } = sims, run = { slip: sims.slip };
-  const body = await simBody(key, rJson); body.group.matrixAutoUpdate = false; trackView.scene.add(body.group);
+  const body = await simBody(key, rJson); body.group.matrixAutoUpdate = false; trackView.scene.add(body.group); dragAdded.push(body.group);
   addTyreShadows(THREE, body.group, rJson.bounds_cm.value, wheelInfo(key, rJson));   // 12-24
   const fin = rec.find((p) => (p.pos[0] - x0) / 100 >= Drag.MARKS.quarter);
   if (!fin) throw new Error('rivals: the ' + key + ' house run never reached the quarter mile in its recording');
