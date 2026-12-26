@@ -1,7 +1,7 @@
 // Suds & Thunder: recorded sound effects and music.
 let ctx = null, master = null, sfxGain = null;
 let song = null;
-let muted = localStorage.getItem('suds.muted') === '1';
+let muted = window.__auMute ? __auMute.muted() : localStorage.getItem('suds.muted') === '1';   // 12-26: the shared switch is the truth
 
 export function unlock() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -17,7 +17,7 @@ export function unlock() {
 export function context() { return ctx; }
 export function isMuted() { return muted; }
 export function toggleMute() {
-  muted = !muted; localStorage.setItem('suds.muted', muted ? '1' : '0');
+  muted = !muted; localStorage.setItem('suds.muted', muted ? '1' : '0'); if (window.__auMute && __auMute.muted() !== muted) __auMute.set(muted);
   if (master) master.gain.value = muted ? 0 : 0.8;
   play();
   return muted;
@@ -141,3 +141,4 @@ export function music(name) {
   play();
 }
 document.addEventListener('visibilitychange', play);
+if (window.__auMute) __auMute.on((m) => { if (m !== muted) { muted = m; if (master) master.gain.value = m ? 0 : 0.8; play(); } });   // the hall, another tab or the plate switch it
