@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     for w, h in ((390, 844), (360, 740), (844, 390)):
         ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); page = ctx.new_page()
         page.goto(BASE + '?autostart=story&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
-        page.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; p.face = 1; const f = C.spawnForTest(g, 'pigeon', p.x + 0.9, p.z); f.hp = f.max = 1e6; }"); page.wait_for_timeout(600)
+        page.evaluate("() => { const g = __suds.g, C = __suds.core, p = g.players[0]; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; p.x = 20; p.face = 1; p.z = 2.2; const f = C.spawnForTest(g, 'pigeon', 21.1, 2.2); f.hp = f.max = 1e6; f.frozen = true; }"); page.wait_for_timeout(600)
         for _ in range(3): page.tap('#pads [data-move=jab]'); page.wait_for_timeout(500)
         page.wait_for_timeout(300)
         r = page.evaluate("() => { const rc = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }; const foe = document.querySelector('#foe'), boss = document.querySelector('#boss'); return {foe: foe && !foe.hidden ? rc(foe) : null, boss: boss && !boss.hidden ? rc(boss) : null, bars: [...document.querySelectorAll('#bars .bar')].map(rc)}; }")
