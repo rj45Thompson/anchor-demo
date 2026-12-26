@@ -883,8 +883,7 @@ function showVerdict(rows, stoppedAt = null) {
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const bestLine = stoppedAt !== null ? `Stopped at ${clock(stoppedAt)} of ${clock(app.song.duration)}. Play to the end for stars.` : isBest ? (best ? "New best" : "Your first score")
     : best ? `Best: ${best.toLocaleString()}` : "";
-  els.verdict.innerHTML = `${stoppedAt !== null ? "" : `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>
-    <div class="grade">${grade}</div>`}
+  els.verdict.innerHTML = `${stoppedAt !== null ? "" : `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>`}
     <div class="big"><span class="count">0</span> <small></small></div>
     ${rows.length < 2 ? `<p class="solodetail">${Math.round(top.accuracy * 100)}% of notes &middot; best streak ${top.bestCombo}</p>` : ""}`;
   if (rows.length < 2 && bestLine) title.textContent = bestLine;    // YOUR FIRST SCORE / NEW BEST / BEST: n, in place of "How that went"

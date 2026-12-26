@@ -9,7 +9,7 @@ let pw; try { pw = require("playwright-core"); } catch { pw = require("playwrigh
 const ROOT = process.argv[2], OUT = process.argv[3], LIVE = "https://rj45thompson.github.io/anchor-demo/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav" };
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
-const CASES = [["5stars", "hit=1&end=1"], ["1star", "hit=0.3&end=1"], ["4players", "hit=0.9&end=1&players=4"]];
+const CASES = [["5stars", "hit=1&end=1"], ["95pct", "hit=0.96&end=1"], ["1star", "hit=0.3&end=1"], ["4players", "hit=0.9&end=1&players=4"]];
 const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
 try {
   for (const [fmt, vp] of [["844x390", { width: 844, height: 390 }], ["667x375", { width: 667, height: 375 }], ["390x844", { width: 390, height: 844 }], ["360x640", { width: 360, height: 640 }]]) {

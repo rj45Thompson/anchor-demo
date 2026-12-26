@@ -674,3 +674,7 @@ body.calling #tags .tag { opacity: 0; }
   #results .controls #again { flex: 1.8 1 0; font-size: 14px; }
   #results h1 { font-size: 19px; }
 }
+
+/* no grade letter any more: the stars and the score are the verdict (an "A" beside five lit stars read oddly) */
+#results .verdict { grid-template-columns: 1fr; }
+#results .verdict .stars, #results .verdict .big, #results .verdict .solodetail { grid-column: 1; }
