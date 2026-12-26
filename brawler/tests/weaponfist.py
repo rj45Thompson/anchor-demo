@@ -17,7 +17,8 @@ with sync_playwright() as pw:
     page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.players[0].hp = 1e5; g.players[0].x = 12; g.players[0].z = 2; g.objects = []; }"); page.wait_for_timeout(600)
     def fist(label, w=140):
         s = page.evaluate("() => { const V = __suds.view, p = __suds.g.players[0], B = V.puppets.get(p.id).actor.bones, v = V.clothV[0]; B.RightHand.getWorldPosition(v); const s = V.screen(v.x, v.y, v.z); return [s.x, s.y]; }"); im = Image.open(io.BytesIO(page.screenshot())); x, y = int(s[0] * 3), int(s[1] * 3)
-        c = im.crop((max(0, x - w * 3 // 2), max(0, y - w * 3 // 2), x + w * 3 // 2, y + w * 3 // 2)); ImageDraw.Draw(c).text((6, 4), label, fill=(255, 255, 255)); return c
+        c = im.crop((max(0, x - w * 3 // 2), max(0, y - w * 3 // 2), x + w * 3 // 2, y + w * 3 // 2)); dr = ImageDraw.Draw(c); dr.text((6, 4), label, fill=(255, 255, 255)); cx = c.width // 2; cy = c.height // 2; dr.ellipse((cx - 7, cy - 7, cx + 7, cy + 7), outline=(255, 255, 0), width=2)   # the yellow ring is the right-hand bone
+        c.save(os.path.join(OUT, label.replace(' ', '_') + '.png')); return c
     frames = []
     for k in KINDS:
         for face in (1, -1):
@@ -30,4 +31,4 @@ with sync_playwright() as pw:
                 page.wait_for_timeout(900)
     w, h = frames[0].size; cols = 8; rows = (len(frames) + cols - 1) // cols; s = Image.new('RGB', (w * cols, h * rows))
     for i, im in enumerate(frames): s.paste(im, ((i % cols) * w, (i // cols) * h))
-    s.resize((s.width // 2, s.height // 2)).save(os.path.join(OUT, 'fists-' + '-'.join(KINDS) + '.png')); print('sheet', s.size, 'errors', errs[:2]); b.close()
+    s.save(os.path.join(OUT, 'fists-' + '-'.join(KINDS) + '.png')); print('sheet', s.size, 'errors', errs[:2]); b.close()
