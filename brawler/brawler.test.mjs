@@ -114,6 +114,8 @@ const hold = (f) => { f.frozen = true; };
     for (let k = 0; k < 14 && p.hold; k++) { const hp0 = e.hp; const ev = press(g, 'punch', 0.9); if (ev.some((v) => v.type === 'weaponhit')) { n++; last = ev.find((v) => v.type === 'weaponhit'); if (!dmg[kind]) dmg[kind] = hp0 - e.hp; } e.inv = 0; e.state = 'idle'; e.stun = 0; e.t = 9; p.inv = 0; p.state = 'idle'; p.move = null; p.x = e.x - 1.7; }
     hits[kind] = n;
   }
+  { const {g, p, e} = setup('baker', 1.7); hold(e); p.hold = {kind: 'bottle', hp: 3}; const ev = [...run(g, 0.05, {move: 'hook'}), ...run(g, 0.7)]; check(ev.some((v) => v.type === 'swing' && v.move === 'swing'), 'the touch/arcade punch buttons swing what is in the hand (not only the old punch key)'); }
+  { const {g, p, e} = setup('baker', 1.7); hold(e); p.hold = {kind: 'bottle', hp: 3}; const ev = [...run(g, 0.05, {move: 'kick'}), ...run(g, 0.7)]; check(ev.some((v) => v.type === 'swing' && v.move === 'toss') || !p.hold, 'a kick button throws it'); }
   check(hits.bottle === 3 && hits.binlid === 7 && hits.sign === 6 && hits.pipe === 8, `each breaks after its own number of hits: bottle ${hits.bottle}, lid ${hits.binlid}, sign ${hits.sign}, pipe ${hits.pipe}`);
   check(dmg.sign > dmg.pipe && dmg.pipe > dmg.binlid && dmg.binlid > dmg.baguette && dmg.baguette > dmg.bottle, `by weight: sign ${dmg.sign?.toFixed(1)} > pipe ${dmg.pipe?.toFixed(1)} > lid ${dmg.binlid?.toFixed(1)} > baguette ${dmg.baguette?.toFixed(1)} > bottle ${dmg.bottle?.toFixed(1)}`); }
 { const {g, p, e} = setup('baker', 9); hold(e);

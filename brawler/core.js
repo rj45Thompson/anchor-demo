@@ -779,7 +779,10 @@ function act(g, f, inp) {
       startMove(g, f, usable(f, seq[chain]));
       f.combo = (chain + 1) % seq.length; f.comboT = 0.75; return;
     }
-    if (b.k === 'move') { startMove(g, f, usable(f, b.move)); return; }
+    if (b.k === 'move') {
+      if (f.hold && MOVES[b.move]) { startMove(g, f, MOVES[b.move].stat === 'kick' || !OBJECT_KINDS[f.hold.kind].swing ? 'toss' : 'swing'); return; }   // the six buttons (touch and arcade): a punch swings what is in the hand, a kick throws it
+      startMove(g, f, usable(f, b.move)); return;
+    }
     if (b.k === 'kick') { startMove(g, f, f.hold ? 'toss' : usable(f, 'kick')); return; }
     if (b.k === 'grab') {
       if (f.hold) { startMove(g, f, 'toss'); return; }
