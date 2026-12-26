@@ -22,7 +22,7 @@ let pw;
 try { pw = require("playwright-core"); } catch { pw = require("playwright"); }
 const { chromium } = pw;
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = process.env.ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");   // ROOT=another checkout: serve that build (couchcmp.mjs compares two)
 const LIVE = "https://rj45thompson.github.io/anchor-demo/";
 const PLAY_SECONDS = Number(process.argv[2] || 40);
 const SHOT_DIR = process.argv[3] || null;
@@ -308,6 +308,7 @@ try {
   console.log("frames over 20 ms (app frame: input/draw/hud) and stage draws over 25 ms: " + JSON.stringify(await game.evaluate(() => window.__prof)));
   const firstNote = gems.length ? gems[0].t : 0;
   const afterNote = gaps.filter(([t, g]) => t - g / 1000 >= firstNote - 0.2 && g > 50);
+  console.log(`COUCHSTAT over50=${afterNote.length} max=${afterNote.reduce((m, [, g]) => Math.max(m, g), 0)} fps=${fps}`);
   console.log(`TV frames over 50 ms from the first note on: ${afterNote.length}${afterNote.length ? ` (${afterNote.slice(0, 8).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
   // The 50 ms gate is measured TV-only on the real card (tools/gaps.py): here two phone pages run in the same Chrome and share the TV's GPU
   // process, so their own animations land as frames of 80-170 ms on the TV in the first half second (PHONES_NO_ANIM=1 halves them).
