@@ -19,7 +19,7 @@ const barBack = (page, ms) => page.waitForFunction(() => getComputedStyle(docume
 async function openGame(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
-  await ctx.route(LIVE + "**", async (route) => {
+  if (process.env.REAL !== "1") await ctx.route(LIVE + "**", async (route) => {   // REAL=1: the live site as served
     let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length)); if (!rel || rel.endsWith("/")) rel += "index.html";
     try { await route.fulfill({ status: 200, body: await readFile(join(ROOT, rel)), contentType: TYPES[extname(rel)] || "application/octet-stream" }); } catch { await route.fulfill({ status: 404, body: "not found" }); }
   });
