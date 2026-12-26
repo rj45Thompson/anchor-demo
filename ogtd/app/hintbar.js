@@ -17,7 +17,11 @@ export function waveSign(adv, n) {
   let words = `Wave ${n}: ${tail}`.split(/\s+/);
   if (words.length > 5 && !boss && !adv.twist && !adv.thief) words = `Wave ${n}: ${kinds[0].name}`.split(/\s+/);
   words = words.slice(0, 5);
-  return { big: words.join(' '), pic, words: words.length };
+  // the two lines of the countdown plate: "Wave 8" over the names (two names that are too long for the line become the first name and "+1")
+  const names = boss || adv.twist || adv.thief || (lead && lead.elite) ? [tail] : kinds.slice(0, 2).map((k) => k.name);
+  let line2 = names.join(', ');
+  if (names.length > 1 && line2.length > 14) line2 = `${names[0]} +${names.length - 1}`;
+  return { big: words.join(' '), pic, words: words.length, line1: `Wave ${n}`, line2, alt: names.length > 1 ? `${names[0]} +${names.length - 1}` : null };
 }
 
 // Gauges that have a tower or a foe behind them fade (to about 35%) so nothing disappears under them. rects: [{l,t,r,b}] of the gauges, pts: [[x,y]] on screen,

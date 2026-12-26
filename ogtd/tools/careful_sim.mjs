@@ -63,6 +63,7 @@ export function playCareful(o = {}) {
         if (caller && g.phase === 'break' && g.towers.length >= 1 && g.timer > 1.2 && g.wave >= 1) S.command(g, { c: 'call' });    // the early caller: every break, as soon as it can
     if (earned12 === null && g.completed >= 12) earned12 = g.earned || 0;
     if (S.tailHurry(g)) { tailRun += 1 / S.HZ; worstTail = Math.max(worstTail, tailRun); hurried += 1 / S.HZ; } else tailRun = 0;
+    if (o.probe) o.probe(g);
     S.step(g);
   }
   return { seed, thiefCaught, thiefEscaped, earned12, earned: Math.round(g.earned || 0), skill: +skill.toFixed(2), won: !!g.won || g.phase === 'done', lost: g.phase === 'lost', wave: g.wave, lives: g.lives, leaks, firstLossWave, towers: g.towers.length, t: Math.round(g.t), worstTail: +(worstTail / S.TAIL_SPEED).toFixed(1), perks: g.perks };

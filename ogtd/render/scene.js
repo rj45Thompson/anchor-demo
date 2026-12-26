@@ -77,6 +77,7 @@ const SCENERY = ['broadleaf', 'pine', 'bushes', 'rocks', 'stump', 'campfire', 'o
 // the far ring of props uses simplified copies (gltf-transform simplify, assets/models/low/): about 40% of the triangles, same look from there
 const LOW = { pine: 'pine_lo', bushes: 'bushes_lo', rocks: 'rocks_lo' };
 let lastBossWarn = { n: 0, t: 0 };
+export const WIDE_HEIGHT = 0.82;   // sideways the camera is low and a level-3 tower would stand over the road and the plate: towers are 18% lower there, upright is unchanged
 const TOWER_SCALE = 1.75;   // towers read bigger on the lawn (1.35 before the 12-25 pass, +30%); the tiles, ranges and rings stay as they were
 const FALLEN = touch ? 4 : 6; // ordinary enemies lying as ragdolls at once; bosses and guardians always fall
 
@@ -869,7 +870,9 @@ export class View {
   }
 
   // What is coming, shown in the break before the wave (the same thin strip as the wave banner): "Wave 7 next: Zippit x30, Bumble x6 - Drum Cannon".
-  incoming(ev) { this.plates.offer(() => this.incomingNow(ev), performance.now(), this.sheetOpen); }
+  // the countdown plate (#nextInfo with the sign) already says what the wave brings: the wave banner and the "Next" strip stay off while it is open (guided game)
+  signOpen() { const e = document.getElementById('nextInfo'); return !!(e && e.offsetParent && e.querySelector('.sign')); }
+  incoming(ev) { if (this.signOpen()) return; this.plates.offer(() => this.incomingNow(ev), performance.now(), this.sheetOpen); }
   incomingNow(ev) {
     { const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show'); }      // an older small message never stays under a new plate
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
@@ -882,7 +885,7 @@ export class View {
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2400);
   }
 
-  banner(ev) { this.plates.offer(() => this.bannerNow(ev), performance.now(), this.sheetOpen); }
+  banner(ev) { if (this.signOpen()) return; this.plates.offer(() => this.bannerNow(ev), performance.now(), this.sheetOpen); }
   bannerNow(ev) {
     { const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show'); }      // an older small message never stays under a new plate
     const host = this.canvas.parentElement; if (!host || ev.n === undefined) return;
@@ -954,7 +957,7 @@ export class View {
       e.wasBusy = t.busy > 0;
       const pk = e.pop ? Math.max(0, 1 - (nowMs - e.pop) / 520) : 0, bounce = pk * Math.sin(pk * Math.PI * 3.2) * 0.2;
       const breath = t.busy > 0 ? 0 : Math.sin(g.t * 2.3 + t.id * 1.7) * 0.014;
-      e.obj.scale.set(TOWER_SCALE * grow * (1 + kick * 0.05 + bounce * 0.6 - breath * 0.5), TOWER_SCALE * grow * (1 - kick * 0.08 - bounce + breath), TOWER_SCALE * grow * (1 + kick * 0.05 + bounce * 0.6 - breath * 0.5));
+      e.obj.scale.set(TOWER_SCALE * grow * (1 + kick * 0.05 + bounce * 0.6 - breath * 0.5), TOWER_SCALE * grow * (this.wide ? WIDE_HEIGHT : 1) * (1 - kick * 0.08 - bounce + breath), TOWER_SCALE * grow * (1 + kick * 0.05 + bounce * 0.6 - breath * 0.5));
       if (e.obj.userData.aim !== undefined) {
         const want = e.obj.userData.aim - t.face;
         let d = want - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));

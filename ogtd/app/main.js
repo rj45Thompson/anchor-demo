@@ -302,8 +302,7 @@ function hud() {
     const more = `${$('#nextInfo').innerHTML}<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${(adv.towers || [adv.tower]).join(' + ')}${be}</span><span class="inc">${adv.tip}</span>`;
     const sign = waveSign(adv, Math.max(1, nextN)), cnt = g.phase === 'break' ? `${Math.ceil(g.timer)}s` : g.phase === 'wave' ? String(left) : '';
     // the sign: at most 5 words in big type and one picture of the foe; everything else sits behind a tap on the panel
-    $('#nextInfo').innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign"><b>${sign.big}</b></span><span class="tmr">${cnt}</span><i class="more">i</i>`;
-    view.styleFoe($('#nextInfo .foe'), sign.pic);
+    drawSign(sign, cnt);
     $('#nextMore').innerHTML = more;
   }
   $('#bPerk').hidden = !g.choice; $('#bar').classList.toggle('three', !!g.choice);
@@ -353,6 +352,20 @@ function card(def, price, ok, why, onTap, extra = '') {
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
+// The countdown plate: picture, "Wave 8" over the names, the seconds and the i on the right. The text block never runs under the seconds: it shrinks (names to 9 px, "Wave N" to 10 px),
+// and two names that still do not fit become the first name and "+1". Names are never cut with dots.
+function drawSign(sign, cnt) {
+  const info = $('#nextInfo');
+  info.innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign" title="${sign.big}"><span class="row1"><b class="l1">${sign.line1}</b><span class="tmr">${cnt}</span></span><b class="l2">${sign.line2}</b></span><i class="more">i</i>`;
+  view.styleFoe(info.querySelector('.foe'), sign.pic);
+  const s = info.querySelector('.sign'), l1 = s.querySelector('.l1'), l2 = s.querySelector('.l2');
+  if (!s.clientWidth) return;                                   // plate hidden: nothing to measure
+  const over = (e) => e.scrollWidth > e.clientWidth + 0.5;
+  const shrink = (e, min) => { let fs = parseFloat(getComputedStyle(e).fontSize); while (over(e) && fs > min) { fs -= 0.5; e.style.fontSize = fs + 'px'; } };
+  shrink(l1, 10); shrink(l2, 9);
+  if (over(l2) && sign.alt) { l2.textContent = sign.alt; l2.style.fontSize = ''; shrink(l2, 9); }
+}
+window.__drawSign = drawSign;
 function statLine(def, t) {
   const bits = [];
   if (def.dmg) bits.push(`<b>${T.fmt(def.fam === 'PRISM' ? def.dmg * 6 : def.dmg * (g.opts.guide && def.fam === 'CANNON' ? CANNON_BOOST : 1))}</b> dmg`);
@@ -635,7 +648,8 @@ function portalPoint() {
 let fadeAt = 0;
 function fadeGauges(now) {
   if (now - fadeAt < 120 || !g) return; fadeAt = now;
-  const els = [...document.querySelectorAll('#top .stat, #bMenu, #nextInfo, #bCall')].filter((e) => !e.closest('[hidden]') && e.offsetParent);
+  const els = [...document.querySelectorAll('#top .stat, #bMenu, #bCall')]      // the countdown plate (#nextInfo) never fades: it is the one thing that says what is coming
+    .filter((e) => !e.closest('[hidden]') && e.offsetParent);
   const rects = els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
   const pts = [];
   for (const t of g.towers) for (const y of [0, 1, 2, TOWER_H(t)]) pts.push(view.screen(t.x, t.y, y));
@@ -720,5 +734,5 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     }
     return out;
   }
-  window.__ogtd = { tapTargets, sounds: snd.soundLog, get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
+  window.__ogtd = { tapTargets, drawSignFor: (a, n, cnt) => drawSign(waveSign(a, n), cnt), sounds: snd.soundLog, get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
 }).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });
