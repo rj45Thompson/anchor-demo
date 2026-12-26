@@ -36,4 +36,4 @@ body.incard #tutor,body.incard #mobhint,body.incard #mobmark,body.incard #train{
 #train.compact .trs{margin:0;gap:12px;justify-content:center;font-size:11px}
 #trainBtn{position:fixed;z-index:5;top:46px;left:calc(50% + min(35vw,210px) + 6px);min-width:56px;min-height:30px;padding:3px 12px;border:1px solid #59e6ff;border-radius:14px;background:#0a0618e6;color:#59e6ff;font:800 11px var(--disp,sans-serif);letter-spacing:.12em;pointer-events:auto}
 #trainBtn[hidden]{display:none}
-#train:not(.compact)~#trainBtn{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 4px);left:50%;transform:translateX(-50%)}
+@media (max-aspect-ratio:9/10){#trainBtn{left:auto;right:10px;top:62px}#train:not(.compact){top:100px}#train.compact{top:48px}}   /* upright: DATA / HIDE under the MENU button, the open table under the coin line */
