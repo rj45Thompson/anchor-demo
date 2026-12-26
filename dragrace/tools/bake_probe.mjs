@@ -1,5 +1,5 @@
 // Bakes the day strip's light probe (fx.js physicalSky's PMREM at 64 px a face) into data/sky_probe.bin.gz. Needs a real GPU browser.
-//   PW=<folder with playwright-core> URL=http://127.0.0.1:PORT/houseofcars/index.html?drag=only node houseofcars/tools/bake_probe.mjs
+//   PW=<folder with playwright-core> URL=http://127.0.0.1:PORT/dragcars/index.html?drag=only node dragcars/tools/bake_probe.mjs
 // File: u32 w, u32 h, u32 size, u32 jsonLength, json {dir, gain, ground}, then w*h*4 half floats; all gzip. app.js loads it only if dir/gain/ground match the live ones.
 import { createRequire } from 'module'; import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import path from 'path';
 const require = createRequire(process.env.PW + '/'); const { chromium } = require('playwright-core');

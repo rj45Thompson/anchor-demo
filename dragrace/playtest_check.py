@@ -34,7 +34,7 @@ with sync_playwright() as p:
         c.add_init_script("try{localStorage.setItem('hoc.ftue.strip','1');localStorage.setItem('hoc.coach.paddles','1');localStorage.setItem('dragrace.upright','1')}catch(e){}")
         c.route('https://script.google.com/**', board)
         pg = c.new_page()
-        pg.goto(BASE + '/houseofcars/index.html?drag=only')
+        pg.goto(BASE + '/dragcars/index.html?drag=only')
         pg.wait_for_function(READY, timeout=180000); time.sleep(3)
         return c, pg
     if 'red' in want:

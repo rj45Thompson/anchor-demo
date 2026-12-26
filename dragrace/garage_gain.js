@@ -3,7 +3,7 @@
 export const GAIN = {
  "tripo_muscle": {
   "stock": { "s60": 1.792, "q": 12.733 },
-  "tyres": [[-0.033, -0.1], [-0.042, -0.175], [-0.058, -0.242]],
+  "tyres": [[-0.058, -0.208], [-0.075, -0.283], [-0.075, -0.35]],
   "weight": [[-0.008, -0.183], [-0.017, -0.325], [-0.017, -0.533]],
   "engine": [[0, -0.242], [-0.017, -0.483], [-0.017, -0.717]],
   "turbo": [[-0.008, -0.158], [-0.017, -0.358]]
@@ -16,3 +16,5 @@ export const GAIN = {
   "turbo": [[0, -0.075], [-0.008, -0.167]]
  }
 };
+/** what level `lvl` (1-based) of upgrade `k` is worth over the level before it on this car: [60 ft, quarter] seconds (negative = quicker), or null (nitrous, no table). The turbo's is on top of Engine 1 */
+export const gainOf = (car, k, lvl) => { const t = GAIN[car] && GAIN[car][k]; if (!t || lvl < 1 || lvl > t.length) return null; const prev = lvl > 1 ? t[lvl - 2] : [0, 0]; return [t[lvl - 1][0] - prev[0], t[lvl - 1][1] - prev[1]]; };

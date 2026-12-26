@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CARS, CHAPTERS } from './story.js';
-import { CLEAN_CARS, STORY_RIVALS, dragOnly } from '../houseofcars/drag_only.js';
+import { CLEAN_CARS, STORY_RIVALS, dragOnly } from '../dragcars/drag_only.js';
 
-const models = JSON.parse(fs.readFileSync(new URL('../houseofcars/data/models.json', import.meta.url), 'utf8')).models;
+const models = JSON.parse(fs.readFileSync(new URL('../dragcars/data/models.json', import.meta.url), 'utf8')).models;
 
 test('step 4: each chapter has a rival the strip knows, in the car the slides show', () => {
   for (const c of CHAPTERS) {

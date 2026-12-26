@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { et } from './garage_balance.mjs';
 import * as G from './garage.js';
+const TAIL = '/** what level' + " `lvl` (1-based) of upgrade `k` is worth over the level before it on this car: [60 ft, quarter] seconds (negative = quicker), or null (nitrous, no table). The turbo's is on top of Engine 1 */\nexport const gainOf = (car, k, lvl) => { const t = GAIN[car] && GAIN[car][k]; if (!t || lvl < 1 || lvl > t.length) return null; const prev = lvl > 1 ? t[lvl - 2] : [0, 0]; return [t[lvl - 1][0] - prev[0], t[lvl - 1][1] - prev[1]]; };\n";
 export const gainTable = () => {
   const T = {};
   for (const car of G.CARS) {
@@ -25,7 +26,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
   if (process.argv.includes('--write')) {
     fs.writeFileSync(join(dirname(fileURLToPath(import.meta.url)), 'garage_gain.js'),
       '// garage_gain.js - what each upgrade level does ALONE to each strip car (seconds, against stock): [60 ft, quarter mile] per level; the turbo is measured on top of Engine 1 (it needs it).\n' +
-      '// Made by `node dragrace/garage_gain.mjs --write` from the sim itself; garage_gain.test.mjs fails when the sim or the upgrades move away from it.\nexport const GAIN = ' + text + ';\n');
+      '// Made by `node dragrace/garage_gain.mjs --write` from the sim itself; garage_gain.test.mjs fails when the sim or the upgrades move away from it.\nexport const GAIN = ' + text + ';\n' + TAIL);
     console.log('written');
   } else console.log(text);
 }

@@ -4,13 +4,13 @@ import { pathToFileURL } from 'node:url';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'));
-const R = join(root, 'houseofcars') + '/';
+const R = join(root, 'dragcars') + '/';
 const J = (f) => JSON.parse(fs.readFileSync(R + 'data/' + f, 'utf8'));
 const imp = (f) => import(pathToFileURL(f).href);
 const Chaos = await imp(R + 'chaos_vehicle.js'), Drag = await imp(R + 'drag.js'), Replay = await imp(R + 'drag_replay.js'), G = await imp(join(root, 'dragrace/garage.js'));
 const track = J('track.json'), rules = J('timetrial_rules.json'), grav = J('physics.json').gravity_z.value;
 export function et(key, upg) {
-  const carJson = G.applyUpgrades(J('sim_cars/' + key + '.json'), upg), unexported = J('sim_cars/' + key + '.unexported.json');
+  const carJson = G.applyUpgrades(J('sim_cars/' + key + '.json'), upg, key), unexported = J('sim_cars/' + key + '.unexported.json');
   const opts = { gravityZ: grav, unexported, angularDampingOnGround: rules.angular_damping.on_ground, angularDampingInAir: rules.angular_damping.in_air };
   const strip = Drag.flatStrip(track.surface_friction.road), stage = Replay.stagePoint(carJson, -600);
   const settle = (v) => Replay.settle(Chaos, v, stage, strip, 1 / 120);

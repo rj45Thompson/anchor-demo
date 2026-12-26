@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:250]))
     pg.on('console', lambda m: ('effect' in m.text or 'vfx' in m.text) and print('console:', m.text[:400], flush=True))
-    pg.goto('http://127.0.0.1:%d/houseofcars/index.html?drag=only' % s.server_address[1])
+    pg.goto('http://127.0.0.1:%d/dragcars/index.html?drag=only' % s.server_address[1])
     pg.wait_for_function("()=>!!(window.HOC&&window.HOC.state&&window.HOC.state.kind==='drag'&&getComputedStyle(document.getElementById('loading')).display==='none')", timeout=180000); time.sleep(3)
     pg.click('#dstart'); pg.wait_for_function('window.HOC.state.run.green!==null', timeout=40000)
     pg.keyboard.down('KeyW')

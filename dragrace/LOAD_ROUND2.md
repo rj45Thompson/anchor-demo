@@ -22,7 +22,7 @@ Render pipelines after the staged picture is up, day look: 49 (844x390) / 58 (39
 - night: the road's lamp / tree / crowd reflections: 44 lobes cut to 24 (10 lamps, 6 crowd, 7 bulbs as one streak each, 1 finish): the road material 4.3 s -> 1.2 s
 
 ## 3. The night look (`?night`, opt-in; `NIGHT_DEFAULT` in index.html flips it for everyone, `?day` brings the old look back)
-`houseofcars/night.js`: sky dome (horizon glow, stars, moon) + two skyline rings; a baked reflection probe; haze; the wet road made in its own shader (`nightRoad`: pools under the lamp
+`dragcars/night.js`: sky dome (horizon glow, stars, moon) + two skyline rings; a baked reflection probe; haze; the wet road made in its own shader (`nightRoad`: pools under the lamp
 heads, the lamps', the tree's bulbs' and the crowd's reflections as streaks toward the camera, the puddles come and go along the strip), no extra draws and no lights; the stands lit by the
 floodlights (`nightStands`, the crowd glows in its own colours); lamp glow (one Points draw); tyre smoke that glows (warm low, cooler as it climbs, `drag_fx.js`); the paint's lines unlit and dim.
 Loading at 9 Mbit + CPU x4 (INRUN, page seconds; the PC was shared with a dozen other sessions and the same code swung 17 - 44 s, so every window is listed):

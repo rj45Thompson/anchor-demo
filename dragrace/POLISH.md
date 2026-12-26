@@ -3,7 +3,7 @@
 ## DOING
 
 ## NEXT
-- [ ] sound-recordings - RJ 12-16: "we have a bunch of really terrible hand-generated sounds in this game, and I want them replaced with all AAA sounds". Here that is the engine, the tyre squeal and the wind (synthesised in houseofcars/audio.js; the UI and grind sounds are already recordings) - waiting for source recordings: find.py --usable has no tyre screech and no steady wind loop - done when all three play professional recordings
+- [ ] sound-recordings - RJ 12-16: "we have a bunch of really terrible hand-generated sounds in this game, and I want them replaced with all AAA sounds". Here that is the engine, the tyre squeal and the wind (synthesised in dragcars/audio.js; the UI and grind sounds are already recordings) - waiting for source recordings: find.py --usable has no tyre screech and no steady wind loop - done when all three play professional recordings
 - [x] keys-line-mid-run - "Wait for the green" stays in the key hints after the launch, in second gear - stale text while driving - done when the hint drops that part once the light is green
 - [x] slip-shift-recap - the result card pays for "1 perfect shift" but never says how each shift went - a player who wants to get better has nothing to go on - done when the card shows the run's grades in order
 - [x] slip-land-short - on a sideways phone the result card shows the winner and nothing else without scrolling, so the cash you won is hidden - done when the winnings are visible on arrival at 915x412

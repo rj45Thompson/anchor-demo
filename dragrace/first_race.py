@@ -22,7 +22,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--use-angle=d3d11', '--ignore-gpu-blocklist'])
     for who, want in (('clean', 'v-win'), ('masher', 'v-lose')):
         c = b.new_context(viewport={'width': 1280, 'height': 720}); pg = c.new_page()
-        pg.goto('http://127.0.0.1:%d/houseofcars/index.html?drag=only' % s.server_address[1])
+        pg.goto('http://127.0.0.1:%d/dragcars/index.html?drag=only' % s.server_address[1])
         pg.wait_for_function(READY, timeout=180000); time.sleep(3)
         pg.click('#dstart'); pg.wait_for_function('window.HOC.state.run.green!==null', timeout=40000); time.sleep(0.25)
         if who == 'masher':

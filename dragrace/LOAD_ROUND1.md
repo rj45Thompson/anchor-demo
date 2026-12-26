@@ -35,7 +35,7 @@ origin/main. Height along the lanes: z = 0 in both (drag.js flatStrip), not read
   a collision.bin cut to the corridor) would have shrunk files the strip does not need at all; the files are not changed, the strip does not load them.
 - At 4x the page is CPU-bound, not network-bound: the whole strip is 4.3 MB, all of it down in about 4 s once it is asked for early.
 
-## What changed (houseofcars/app.js, houseofcars/index.html; the circuit and the old lot pages are untouched)
+## What changed (dragcars/app.js, dragcars/index.html; the circuit and the old lot pages are untouched)
 1. `buildTrack(stripOnly)` / `prepareTrack`: with ?drag=only only the sky, sun, haze and skid pool are built; no ground bins, no track.glb, no collision,
    no minimap, no gate points, no racing line, no dressing models. (`window.HOC.track` keeps the same fields; the parts setDragScene switches are empty groups.)
 2. Preload hints for the strip's own models (two cars, start lights, gantry, pole, two trees) in index.html, so they are asked for with the page's scripts.

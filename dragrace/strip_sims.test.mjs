@@ -1,4 +1,4 @@
-// node dragrace/strip_sims.test.mjs   houseofcars/strip_sims.js (what the strip's worker runs) gives exactly what the page ran on its own thread before 12-23:
+// node dragrace/strip_sims.test.mjs   dragcars/strip_sims.js (what the strip's worker runs) gives exactly what the page ran on its own thread before 12-23:
 // the player's best run and house run (the slip) and a rival's staged house run with its recording, for both strip cars, with and without the clutch road.
 // Inputs and results go through structuredClone, as a worker's messages do.
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-const root = resolve(join(dirname(fileURLToPath(import.meta.url)), '..')), R = join(root, 'houseofcars') + '/';
+const root = resolve(join(dirname(fileURLToPath(import.meta.url)), '..')), R = join(root, 'dragcars') + '/';
 const J = (f) => JSON.parse(fs.readFileSync(R + 'data/' + f, 'utf8')), imp = (f) => import(pathToFileURL(f).href);
 const Chaos = await imp(R + 'chaos_vehicle.js'), Drag = await imp(R + 'drag.js'), Replay = await imp(R + 'drag_replay.js'), S = await imp(R + 'strip_sims.js');
 const track = J('track.json'), rules = J('timetrial_rules.json'), grav = J('physics.json').gravity_z.value, STEP = 1 / 120, LANE = -600;

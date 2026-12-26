@@ -12,7 +12,7 @@ s = S(('127.0.0.1', 0), functools.partial(Q, directory=ROOT)); threading.Thread(
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--use-angle=d3d11', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 1280, 'height': 720})
-    pg.goto('http://127.0.0.1:%d/houseofcars/index.html?drag=only' % s.server_address[1])
+    pg.goto('http://127.0.0.1:%d/dragcars/index.html?drag=only' % s.server_address[1])
     pg.wait_for_function("()=>!!(window.HOC&&window.HOC.state&&window.HOC.state.kind==='drag'&&getComputedStyle(document.getElementById('loading')).display==='none')", timeout=180000); time.sleep(3)
     pg.evaluate("document.querySelector('#dstart').click()"); pg.keyboard.press('Space')
     pg.wait_for_function("()=>window.HOC.state.run.green!==null", timeout=40000)

@@ -86,19 +86,36 @@ export function addUpgradeMarks(THREE, group, B, upg, wi = null) {
   if (hoodY !== null && (e || t)) {
     const s = (0.78 + 0.16 * Math.max(e, 1)) * K;
     const onBlower = e >= 3;   // with the blower the scoop sits on it, not on the hood
-    { const sc = makeScoop(THREE, s * (onBlower ? 0.62 : 1), pm); sc.traverse((o) => { o.userData.mark = true; o.castShadow = true; }); add(sc, hoodX, onBlower ? hoodY + 0.2 * K + 0.15 * K : hoodY, 0); }   // the scoop
+    // 12-25 (lobby: the blower stood above the bonnet): it is seated by the LOWEST point of the bonnet under its footprint (0.5 long across the car), so the bonnet hides its base from every side
+    let bY = null; if (onBlower) { const bTops = []; for (const dx of [-0.1, 0.1]) for (const dz of [-0.26, 0, 0.26]) { const y = top(hoodX - 0.02 + dx, dz); if (y !== null) bTops.push(y); } bY = Math.min(...bTops, hoodY) + 0.115 * K * 0.35; }
+    { const sc = makeScoop(THREE, s * (onBlower ? 0.62 : 1), pm); sc.traverse((o) => { o.userData.mark = true; o.castShadow = true; }); add(sc, hoodX - 0.02, onBlower ? bY + 0.1 * K : hoodY, 0); }   // the scoop
     if (e >= 2) for (const z of [-0.26, 0.26]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.045 * K, 0.055 * K, 0.26 * K, 12), chrome), hoodX - 0.15, hoodY + 0.12 * K, z * 1.1 * K);   // two stacks
     if (e >= 3) {
-      const blower = add(new THREE.Mesh(new THREE.CylinderGeometry(0.16 * K, 0.16 * K, 0.62 * K, 18), chrome), hoodX - 0.02, hoodY + 0.2 * K, 0); blower.rotation.x = Math.PI / 2; blower.rotation.z = Math.PI / 2;
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.46 * K, 0.05 * K, 0.3 * K), pm.body), hoodX - 0.02, hoodY + 0.37 * K, 0);   // the blower's plate the scoop is bolted to
+      // the blower lies ACROSS the car (axis z), smaller: its two ends face the sides, each a chrome lip round a dark disc with six blades; the scoop sits on top of it, the engine in front of it stays in view (12-24: a flat disc in front of the scoop hid the engine)
+      const bw = new THREE.Group(), bR = 0.115 * K, bL = 0.5 * K; bw.userData.mark = true;
+      const bcase = new THREE.Mesh(new THREE.CylinderGeometry(bR, bR, bL, 24), chrome); bcase.rotation.x = Math.PI / 2; bw.add(bcase);
+      for (const sd of [-1, 1]) {
+        const lip = new THREE.Mesh(new THREE.TorusGeometry(bR * 0.92, bR * 0.09, 8, 28), chrome); lip.position.z = sd * bL / 2; bw.add(lip);
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(bR * 0.86, 24), pm.dark); disc.position.z = sd * (bL / 2 + 0.004); disc.rotation.y = sd > 0 ? 0 : Math.PI; bw.add(disc);
+        for (let k = 0; k < 6; k++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(bR * 0.8, bR * 0.17, 0.006 * K), steel); bl.position.z = sd * (bL / 2 + 0.01); bl.rotation.z = k * Math.PI / 6; bw.add(bl); }
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(bR * 0.16, bR * 0.16, 0.02 * K, 12), chrome); hub.rotation.x = Math.PI / 2; hub.position.z = sd * (bL / 2 + 0.014); bw.add(hub);
+      }
+      bw.traverse((o) => { o.userData.mark = true; o.castShadow = true; }); add(bw, hoodX - 0.02, bY, 0);
       for (const z of [-0.3, 0.3]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), steel), hoodX - 0.02, hoodY + 0.12, z);
     }
     for (let i = 0; i < t; i++) { const r = add(new THREE.Mesh(new THREE.TorusGeometry((0.13 + 0.05 * i) * K, 0.022 * K, 10, 28), glow(0x3ab8ff, 3.2)), hoodX + 0.34 + 0.04 * i, hoodY + 0.07, 0); r.rotation.y = Math.PI / 2; r.visible = false; (M.userData.turboRings || (M.userData.turboRings = [])).push(r); }   // the turbo's blue ring: shown only while the nitrous fires (app.js) and in the turbo's own close-up, never over the scoop
   }
-  if (hoodY !== null && w) for (let i = 0; i < Math.min(w, 2); i++) {   // carbon patches either side of the scoop
-    const x = c + 0.2 * L, z = i ? 0.46 : -0.46, y = top(x, z); if (y !== null) add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.36), carbon), x, y + 0.012, z);
-  }
-  if (w >= 3 && roofY !== null) add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.012, ey * 0.9), carbon), c - 0.05 * L, roofY + 0.012, 0);
+  // 12-25 (lobby: a flat dark plate hovered over the bonnet and a loose rectangle over the roof): a carbon patch is a grid whose every point is laid on the body's own height (top), so it follows the curve; a point with no body under it joins the nearest one that has
+  const carbonMat = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0x141416), roughness: 0.28, metalness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const carbonPatch = (cx, cz, wx, wz) => {
+    const g = new THREE.PlaneGeometry(wx, wz, 10, 8), pos = g.attributes.position, ys = []; let lo = Infinity;
+    for (let i = 0; i < pos.count; i++) { const y = top(cx + pos.getX(i), cz - pos.getY(i)); ys.push(y); if (y !== null && y < lo) lo = y; }
+    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i), ys[i] !== null ? ys[i] + 0.006 : lo - 0.4, -pos.getY(i));   // a point with no body under it sinks inside the body, out of sight (not hovering past the edge)
+    g.computeVertexNormals(); return new THREE.Mesh(g, carbonMat);
+  };
+  // the Weight parts, as carbon panels laid on the body (a debug run showed the two hood patches beside the blower cut across the paint stripes and read as plates; one over the Hot Rod's open cowl read as a wall): the roof panel grows with the level (60, 100 %), the boot lid gets one from level 2 (70, 100 %)
+  if (w >= 1 && roofY !== null) { const x = c - 0.05 * L, f = w === 1 ? 0.6 : 1, p = carbonPatch(x, 0, 0.9 * f, ey * 0.9 * f); add(p, x, 0, 0); }
+  if (w >= 2 && deckY !== null) { const x = c - 0.36 * L, f = w === 2 ? 0.7 : 1, p = carbonPatch(x, 0, 0.55 * f, ey * 0.8 * f); add(p, x, 0, 0); }
   if (n && deckY !== null) for (let i = 0; i < n; i++) {
     const R = 0.075 * K, Lb = (0.5 + 0.1 * n) * K * 0.8;
     const bt = makeBottle(THREE, R, Lb, pm, labelTex); bt.traverse((o) => { o.userData.mark = true; o.castShadow = true; }); add(bt, deckX + (n === 1 ? 0 : (i ? 0.2 : -0.2)), deckY + R * 1.7, 0);   // lying across the deck (axis along the car's width)
@@ -110,19 +127,22 @@ export function addUpgradeMarks(THREE, group, B, upg, wi = null) {
     const treadTex = new THREE.CanvasTexture(tc); treadTex.wrapS = treadTex.wrapT = THREE.RepeatWrapping; treadTex.repeat.set(2, 1); treadTex.colorSpace = THREE.SRGBColorSpace;
     const slick = new THREE.MeshStandardNodeMaterial({ map: treadTex, roughness: 0.9, metalness: 0 }), wallM = std(0x0b0b0c, 0.85, 0);
     for (const [xu, yu, ru, zu] of WH.w) for (const sd of [-1, 1]) {
-      const r = ru * sc, x = wi.cx + xu * sc, y = wi.ground + (yu - WH.ymin) * sc, zo = sd * zu * sc, wide = (0.5 + 0.12 * ty) * r;
+      const rear = xu < 0;   // 12-25 (lobby: a wider coloured band is not a wider tyre): the REAR tyres get broader across (+15, +30, +45 %) and thicker rubber (+3, +5, +7 % of the radius), only a slim painted line
+      const r = ru * sc, x = wi.cx + xu * sc, y = wi.ground + (yu - WH.ymin) * sc, zo = sd * zu * sc, baseW = 0.75 * r, wide = rear ? baseW * (1 + [0.15, 0.3, 0.45][ty - 1]) : (0.5 + 0.12 * ty) * r, rr = r * (rear ? 1.01 + [0.02, 0.04, 0.06][ty - 1] : 1.01), out = rear ? 0.02 * r + 0.6 * (wide - baseW) : 0;
       const G = new THREE.Group(); G.position.set(x, y, zo); G.userData.mark = true; M.add(G);
-      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, wide, 48), [slick, wallM, wallM]); tyre.rotation.x = Math.PI / 2; tyre.position.z = -sd * wide * 0.42; tyre.userData.mark = true; G.add(tyre);   // the wider slick: stands a little proud of the baked tyre
-      const sp = new THREE.Group(); sp.position.z = sd * 0.05; sp.userData.mark = true; G.add(sp); spinners.push(sp);
+      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, wide, 48), [slick, wallM, wallM]); tyre.rotation.x = Math.PI / 2; tyre.position.z = rear ? sd * (out - wide / 2) : -sd * wide * 0.42; tyre.userData.mark = true; G.add(tyre);   // the wider slick: stands a little proud of the baked tyre
+      const sp = new THREE.Group(); sp.position.z = rear ? sd * (out + 0.006) : sd * 0.05; sp.userData.mark = true; G.add(sp); spinners.push(sp);
       const lineM = std(lineCol, 0.55, 0);   // painted: lit by the scene, no glow
-      { const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.8, r * 0.024, 8, 64), lineM); ring.userData.mark = true; sp.add(ring);   // the coloured line round the sidewall
+      { const bw = r * 0.04; lineM.side = THREE.DoubleSide;   // a slim flat painted line on the tyre's outer face
+        const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.8 - bw / 2, r * 0.8 + bw / 2, 64), lineM); ring.position.z = rear ? 0 : sd * 0.004; ring.userData.mark = true; sp.add(ring);   // the coloured band round the sidewall
         for (const a of [0, Math.PI]) { const tick = new THREE.Mesh(new THREE.BoxGeometry(r * 0.05, r * 0.14, r * 0.02), std(0xf2f2f2, 0.55, 0)); tick.position.set(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68, 0); tick.rotation.z = a + Math.PI / 2; tick.userData.mark = true; sp.add(tick); } }   // and a white tick on two sides: they show the turning
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.5, r * 0.06, 8, 32), rimMat); rim.position.z = sd * 0.03; rim.userData.mark = true; G.add(rim);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.5, r * 0.06, 8, 32), rimMat); rim.position.z = rear ? sd * (out + 0.012) : sd * 0.03; rim.userData.mark = true; G.add(rim);
+      if (rear) { const face = new THREE.Mesh(new THREE.CircleGeometry(r * 0.5, 32), std(0x2a2d33, 0.35, 0.8)); face.position.z = sd * (out + 0.006); face.rotation.y = sd > 0 ? 0 : Math.PI; face.userData.mark = true; G.add(face); }   // the wheel's face in front of the broader tyre's cap
     }
     { const [xu, yu, ru, zu] = WH.w[0]; M.userData.anchor.tyres = [wi.cx + xu * sc, wi.ground + (yu - WH.ymin) * sc, zu * sc]; }   // the rear-left... the first wheel of the table, on its outer face
     M.userData.tick = (dt, speed) => { const w = speed / (WH.w[0][2] * sc); for (const sp of spinners) sp.rotation.z -= w * dt; };   // the dashes go round at the road's speed
   }
-  M.userData.anchor.engine = M.userData.anchor.turbo = hoodY !== null ? [hoodX + (e >= 3 ? 0.3 : 0.25), hoodY + (e >= 3 ? 0.4 : 0.1) * (e >= 3 ? K : 1), 0] : null; M.userData.anchor.weight = hoodY !== null ? [c + 0.2 * L, hoodY, 0] : null; M.userData.anchor.nitrous = deckY !== null ? [deckX, deckY + 0.1, 0] : null;
+  M.userData.anchor.engine = M.userData.anchor.turbo = hoodY !== null ? [hoodX + (e >= 3 ? 0.3 : 0.25), hoodY + (e >= 3 ? 0.4 : 0.1) * (e >= 3 ? K : 1), 0] : null; M.userData.anchor.weight = roofY !== null ? [c - 0.05 * L, roofY, 0] : null; M.userData.anchor.nitrous = deckY !== null ? [deckX, deckY + 0.1, 0] : null;
   group.add(M);
   return M;
 }

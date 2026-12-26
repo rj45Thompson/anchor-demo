@@ -1,6 +1,7 @@
 // node dragrace/strip_times.test.mjs   the strip's physics must not move: the house run's 60 ft, 1/8 and 1/4 mile (and 0-100) for both strip cars, stock and
 // fully upgraded, against the values recorded 12-23 on origin/main 4f2961b7 (before the strip stopped loading the circuit's ground and collision data).
 // The strip drives on drag.js flatStrip (z = 0, the road's grip), which reads none of data/collision.bin or data/ground_*.bin; this keeps it that way.
+// 12-25: 'tripo_muscle all' re-recorded when its tyres got their own wheel-mass table (garage.js TYREMASS_BY_CAR: quarter 10.692 -> 10.617); stock and the Hot Rod did not move.
 // Each time within TOL seconds (the lobby's limit, 0.005 s); a change to the sim, the cars' files or the garage's upgrades shows here first.
 import { et } from './garage_balance.mjs';
 import { emptyUpg } from './garage.js';

@@ -61,7 +61,7 @@ html.touchui #dset[hidden]{display:none}
   html.touchui body.dragmode.clutchmode #dnos{right:calc(6px + var(--gate) + 8px + var(--pk) + 8px)}
 }
 @media (pointer:coarse) and (orientation:portrait){
-  html.touchui body.dragmode{--pk:clamp(96px,calc(26vw*var(--cs)),170px);--gate:min(calc(100vw - 16px),calc(62vw*var(--cs)),340px);--sw:calc(var(--pk)*.95);--sh:calc(var(--pk)*1.7);--nos:calc(var(--pk)*.75)}
+  html.touchui body.dragmode{--pk:clamp(96px,calc(26vw*var(--cs)),170px);--gate:min(calc(100vw - 16px),calc(62vw*var(--cs)),340px);--sw:calc(var(--pk)*.95);--sh:calc(var(--pk)*1.7);--nos:clamp(56px,calc(100vw - 10px - var(--pk)*1.3 - 16px - var(--pk)*1.5 - 10px),calc(var(--pk)*.75))}   /* 12-25 upright: the NOS button is whole, at least 56 px wide, in the gap between GAS and SHIFT (it was cut off by SHIFT) */
   html.touchui body.dragmode #dtouch{padding:0}
   html.touchui body.dragmode:not(.clutchmode) #dgas{position:fixed;left:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(var(--pk)*1.3);height:calc(var(--pk)*1.3);font-size:22px}
   html.touchui body.dragmode:not(.clutchmode) #dtouch .shiftcol{position:fixed;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(var(--pk)*1.5);gap:8px;align-items:stretch}
@@ -98,7 +98,7 @@ html.touchui body.dragover #dgear{top:auto!important;bottom:calc(8px + env(safe-
 
 // it plays held upright too (2026-12-17): the layout above has its own portrait places, and no turn-your-phone wall
 function uprightOption() { document.documentElement.classList.add('upright'); }
-const PILLS = ['mute', 'radio', 'motion', 'dcam', 'dbox', 'rain', 'look', 'pic'];   // 12-24 'look': night or day (app.js)
+const PILLS = ['mute', 'radio', 'motion', 'dcam', 'dbox', 'rain', 'look', 'pic', 'auto'];   // 12-24 'look': night or day (app.js)
 
 /** hooks: { garage(): open the garage, how(): show the controls card } */
 export function initTouch(hooks) {
@@ -115,7 +115,7 @@ export function initTouch(hooks) {
     '</div></div><div class="acts"><button type="button" data-act="garage">GARAGE</button><button type="button" data-act="how">HOW TO DRIVE</button><button type="button" class="go" data-act="close">DONE</button></div></div>';
   document.body.append(gear, set);
   const rows = set.querySelector('.rows');
-  const sync = () => { for (const b of rows.children) { const p = document.getElementById(b.dataset.pill); if (p) { b.textContent = p.textContent; b.setAttribute('aria-pressed', p.getAttribute('aria-pressed') || 'false'); } } };
+  const sync = () => { for (const b of rows.children) { const p = document.getElementById(b.dataset.pill); if (p) { b.textContent = p.dataset.menu && !/ ON$/.test(p.textContent) ? p.dataset.menu : p.textContent; b.setAttribute('aria-pressed', p.getAttribute('aria-pressed') || 'false'); } } };
   for (const id of PILLS) {
     const p = document.getElementById(id); if (!p) continue;
     const b = document.createElement('button'); b.type = 'button'; b.dataset.pill = id;

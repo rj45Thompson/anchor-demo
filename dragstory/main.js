@@ -89,7 +89,7 @@ function race() {                                        // UC-DS step 4
   strip = document.createElement('iframe');
   strip.id = 'strip'; strip.title = 'Drag strip';
   strip.allow = 'autoplay; gamepad; fullscreen';
-  strip.src = '../houseofcars/index.html?drag=only&story=1&car=' + c.car + '&vs=' + c.rival;
+  strip.src = '../dragcars/index.html?drag=only&story=1&car=' + c.car + '&vs=' + c.rival;
   document.body.appendChild(strip);
   $('stage').hidden = true;
   $('back').textContent = 'Back to the story';
