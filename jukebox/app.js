@@ -766,7 +766,7 @@ async function startSongOnce(live, id) {
   // The 3D stage loads after the menu is up. Building it takes seconds of the page's
   // time, so a song started before it is ready would freeze for those seconds mid-song
   // (and the split screen needs it): wait for it first, at most 4 s.
-  // At the tap: a fast phone (good probe) whose full stage is already building waits for it, 6 s in all, so the first song has the band; a slow one goes straight to level 4.
+  // At the tap: a fast phone (good probe) whose full stage is already building waits for it, 10 s in all, so the first song has the band; a slow one goes straight to level 4.
   // With a GPU the flat look never shows: if level 4 is not up yet the picture stays with SETTING UP THE STAGE, up to 20 s.
   const goodProbe = app.cpuMs <= 130 && !liteRecently();
   if (!live && app.liteReady && (!app.stage || (goodProbe && app.stage.lite && !app.bandDone))) {
@@ -775,7 +775,7 @@ async function startSongOnce(live, id) {
     els.maction.textContent = "Setting up the stage...";
     els.maction.disabled = true;
     const t0 = performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    if (goodProbe && !app.bandDone && app.bandReady) await Promise.race([app.bandReady, sleep(6000)]);
+    if (goodProbe && !app.bandDone && app.bandReady) await Promise.race([app.bandReady, sleep(10000)]);
     if (!app.stage) await Promise.race([app.liteReady, sleep(Math.max(0, 20000 - (performance.now() - t0)))]);
     app.starting = false;
     els.maction.textContent = label;
