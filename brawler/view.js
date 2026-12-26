@@ -1311,7 +1311,8 @@ export class View {
       }
     }
     if (g.area === 'oddshop' && ps[0]) {   // shop mode: a close fixed-height camera on the goods, Mick waist-up behind the counter, the chosen good in the middle
-      this.shopX = damp(this.shopX ?? ps[0].x + 0.9, ps[0].x + 0.9, 8, dt);
+      { const off = tall ? 0.65 : 0.9; this.shopX = damp(this.shopX ?? ps[0].x + off, ps[0].x + off, 8, dt); }   // upright: 25 cm further left so the hero's back and rear foot stay in the picture
+      
       const dd = tall ? 7.4 : 5.8; this.cam.position.set(this.shopX, tall ? 1.95 : 1.8, dd); this.cam.lookAt(this.shopX, tall ? 1.55 : 1.4, 0);
     } else this.shopX = null;
     if (!this.signsFor || this.signsFor !== this.area) { this.signsFor = this.area; this.signs = []; this.area.group.traverse((o) => { if (o.userData?.isSign) this.signs.push(o); }); }

@@ -977,7 +977,7 @@ function hud(dt) {
   if (inShop) {   // the card for the good in the middle; BUY only while you stand at one
     const gd = place?.type === 'good' ? C.GOODS[place.id] : null, card = $('#goodCard'), pl = g.players[0], own = gd?.gear && g.players.some((q) => (q.gear || []).includes(gd.gear));
     card.classList.toggle('poor', !!gd && !own && g.money < gd.price);
-    $('#gcName').textContent = gd ? gd.name : 'Mick\'s Odd Goods'; $('#gcPrice').textContent = gd ? (own ? 'yours' : '$' + gd.price) : ''; $('#gcWhat').textContent = gd ? (own ? 'You are wearing it' : gd.does + (g.money < gd.price ? ' (you have $' + g.money + ')' : '')) : 'Walk along the counter';
+    $('#gcName').textContent = gd ? gd.name : 'Mick\'s Odd Goods'; $('#gcPrice').textContent = gd ? (own ? 'yours' : '$' + gd.price) : ''; $('#gcWhat').textContent = gd ? (own ? 'Worn now' : gd.does + (g.money < gd.price ? ' (you have $' + g.money + ')' : '')) : 'Walk along the counter';
     const cant = !gd || own || g.money < gd.price; $('#shopBuy').disabled = cant; $('#shopBuy').classList.toggle('red', !cant);
   }
 }

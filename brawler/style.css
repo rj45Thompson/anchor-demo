@@ -426,3 +426,4 @@ body.shopmode #place, body.shopmode #closeBtn { display: none !important; }   /*
 /* one name at a time: while the big place name shows, the small one in the corner and the story box wait */
 body.bannering #place { visibility: hidden; }
 body.bannering #trail { opacity: 0 !important; }
+body.shopmode #trail, body.shopmode #helpline { display: none !important; }   /* in the shop only the card: no story plate behind it */
