@@ -15,11 +15,13 @@ export function makeNewsreel({S, sound, lock, start, pause}) {
   css.textContent = `#reel { position: fixed; inset: 0; z-index: 60; background: #000; display: none; }
     body[data-mode=clip] #reel { display: block; }
     #reel video { position: absolute; left: 0; top: 7vh; width: 100%; height: 82vh; object-fit: contain; }
-    #reel p { position: absolute; left: 0; right: 0; bottom: 3vh; margin: 0; text-align: center; font: 12px "Special Elite", monospace; letter-spacing: .06em; color: #8d897b; }
-    #reel .btn { position: absolute; right: 2vw; bottom: 2vh; font-size: 16px; }`;
+    #reel footer { position: absolute; left: calc(env(safe-area-inset-left) + 14px); right: calc(env(safe-area-inset-right) + 2vw); bottom: calc(env(safe-area-inset-bottom) + 1.5vh); display: flex; align-items: center; gap: 14px; }   /* side by side: the button lay on the source line on a phone */
+    #reel p { flex: 1; margin: 0; text-align: center; font: 12px "Special Elite", monospace; letter-spacing: .06em; color: #8d897b; }
+    body.touch #reel p { text-align: left; }
+    #reel .btn { flex: none; font-size: 16px; }`;
   const box = document.createElement('div');
   box.id = 'reel';
-  box.innerHTML = '<video playsinline preload="auto"></video><p>Real combat film, 1943: “The Memphis Belle: A Story of a Flying Fortress” (USAAF, 1944) · US National Archives · public domain</p><button class="btn" type="button">Skip</button>';
+  box.innerHTML = '<video playsinline preload="auto"></video><footer><p>Real combat film, 1943: “The Memphis Belle: A Story of a Flying Fortress” (USAAF, 1944) · US National Archives · public domain</p><button class="btn" type="button">Skip</button></footer>';
   document.head.append(css);
   document.body.append(box);
   const v = box.querySelector('video');
