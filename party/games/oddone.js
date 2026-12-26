@@ -5,7 +5,7 @@ import { mascots } from '../mascot.js';
 
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const dirOf = (i) => (i.x < -.5 ? 0 : i.x > .5 ? 1 : i.y < -.5 ? 2 : i.y > .5 ? 3 : -1);
-export default { kidStall: 0.45,
+export default { tally: 'gem', kidStall: 0.45,
   models: ['sprout-red', 'sprout-blue', 'sprout-yellow', 'sprout-green'], id: 'oddone', sfxmap: { pop: 'gold', good: 'pop' }, mood: 'sunset', moodP: 'day', name: 'ODD ONE OUT', rule: 'FIND THE TILE WITH THE DIFFERENT SHADE. FIRST TAP WINS!', controls: 'MOVE THE CURSOR, PRESS THE BUTTON', secs: 30, theme: [0x4a2a6a, 0xffc2a0, 0x5a3a7a, 0x4d3070], hits: (v) => v.tiles.map((m, k) => ({ mesh: m, seat: 0, cell: k })), fitP: { w: 12.8, h: 13, cy: 2.5, tilt: .95, ptilt: .95, pup: -1.5 }, fit: { pull: 1.32, up: -1.0, w: 11, h: 6.1, cy: 2.5 },
   make(seed) { const r = rng(seed), c = { score: [0, 0, 0, 0], done: false, t: 0, round: 0, rt: 0, hue: r(), diff: .45, odd: Math.floor(r() * 9), cur: [0, 2, 6, 8], pd: [-1, -1, -1, -1], stun: [0, 0, 0, 0], pause: 0, win: -1, pad: 0, hold: [0, 0, 0, 0], ev: [] };
     const nr = () => { c.round++; c.rt = 0; c.hue = r(); c.diff = Math.max(.12, .45 - c.round * .02); c.odd = Math.floor(r() * 9); c.pause = 0; c.win = -1; };
