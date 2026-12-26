@@ -1,7 +1,7 @@
 // ?test=1: autoplay at a set hit rate, jump to 10 s before the end, state readable. `node t_testmode.mjs off` = the same page without ?test=1.
 import { ready, run, until, $, click, mode, check, done, errors } from "./env.mjs";
-const off = process.argv[2] === "off";
-const app = await ready(off ? undefined : { search: "?wizard=off&relay=http://127.0.0.1:9&test=1&hit=0.9&end=1" });
+const off = process.argv[2] === "off", four = process.argv[2] === "four";
+const app = await ready(off ? undefined : { search: `?wizard=off&relay=http://127.0.0.1:9&test=1&hit=0.9&end=1${four ? "&players=4" : ""}` });
 if (off) {
   click("maction"); await until(() => app.running, 8000); await run(6000);
   check("without ?test=1 there is no test mode", app.test === undefined && !app.testAuto);
@@ -9,6 +9,16 @@ if (off) {
   done();
 }
 check("test mode is on", !!app.test && app.test.hit === 0.9);
+if (four) {
+  await run(1000);
+  mode("Band party"); await run(100); click("maction"); await until(() => app.running, 8000); await until(() => !app.running, 40000); await run(500);
+  console.log("state", JSON.stringify(app.test.state()).slice(0, 260), "children", document.getElementById("scoreboard").children.length, "html", String(document.getElementById("scoreboard").innerHTML).slice(0, 120));
+  const rows = [...document.getElementById("scoreboard").children].map((li) => li.textContent.replace(/\s+/g, " ").trim());
+  check("four players played themselves to the results", app.test.state().resultsShown && rows.length === 4, JSON.stringify(rows));
+  const scores = [...app.play.seats.values()].map((s) => s.score);
+  check("their scores differ by their hit rates (best first)", scores[0] > scores[3], scores.join(" "));
+  done();
+}
 click("maction"); await until(() => app.running, 8000);
 await run(4000);
 check("the player plays itself (hits are landing)", (app.play.seats.get(99)?.hits.perfect ?? 0) + (app.play.seats.get(99)?.hits.great ?? 0) > 0, JSON.stringify(app.play.seats.get(99)?.hits));

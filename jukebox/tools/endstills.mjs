@@ -1,0 +1,41 @@
+// Stills of the end screen, both formats: 5 stars, 1 star, and 4 players, reached with ?test=1 (autoplay at a hit rate, jump to 10 s before the end).
+//   node jukebox/tools/endstills.mjs <checkout-root> <out-prefix>      (env PW, CHROME; browser turn)
+import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import { join, extname } from "node:path";
+const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW, "x.js")).href : import.meta.url);
+let pw; try { pw = require("playwright-core"); } catch { pw = require("playwright"); }
+const ROOT = process.argv[2], OUT = process.argv[3], LIVE = "https://rj45thompson.github.io/anchor-demo/";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav" };
+const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+const CASES = [["5stars", "hit=1&end=1"], ["1star", "hit=0.3&end=1"], ["4players", "hit=0.9&end=1&players=4"]];
+const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
+try {
+  for (const [fmt, vp] of [["844x390", { width: 844, height: 390 }], ["390x844", { width: 390, height: 844 }]]) {
+    for (const [name, q] of CASES) {
+      if (only && !only.includes(name)) continue;
+      const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await ctx.route(LIVE + "**", async (route) => {
+        let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length)); if (!rel || rel.endsWith("/")) rel += "index.html";
+        try { await route.fulfill({ status: 200, body: await readFile(join(ROOT, rel)), contentType: TYPES[extname(rel)] || "application/octet-stream" }); } catch { await route.fulfill({ status: 404, body: "not found" }); }
+      });
+      const page = await ctx.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
+      try {
+        await page.goto(`${LIVE}jukebox/?wizard=off&test=1&${q}`);
+        await page.waitForFunction(() => window.jukebox?.bundle && window.jukebox.backend && window.jukebox.test, null, { timeout: 90000, polling: 250 });
+        if (name === "4players") { await page.waitForTimeout(1500); await page.evaluate(() => [...document.getElementById("modes").children].find((b) => /band party/i.test(b.textContent)).click()); await page.waitForTimeout(400); }
+        else await page.keyboard.press("KeyK");
+        await page.waitForFunction(() => { const b = document.getElementById("maction"); return b && !b.disabled; }, null, { timeout: 60000 });
+        await page.evaluate(() => document.getElementById("maction").click());
+        await page.waitForFunction(() => window.jukebox.running === true, null, { timeout: 60000 });
+        await page.waitForFunction(() => window.jukebox.running === false && document.body.dataset.screen === "results", null, { timeout: 90000, polling: 250 });
+        await page.waitForTimeout(4500);
+        const st = await page.evaluate(() => window.jukebox.test.state());
+        console.log(`${fmt} ${name}: ${st.verdict.slice(0, 120)} | errors ${errors.length}${errors.length ? " " + JSON.stringify([...new Set(errors)].slice(0, 3)) : ""}`);
+        await page.screenshot({ path: `${OUT}-${name}-${fmt}.png` });
+      } catch (e) { console.log(`${fmt} ${name}: FAILED ${e.message.split("\n")[0]}`); }
+      await ctx.close();
+    }
+  }
+} finally { await browser.close(); }

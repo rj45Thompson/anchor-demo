@@ -1682,6 +1682,19 @@ async function boot() {
 // Watch a demo: the keyboard seat plays itself (js/demo.js decides the presses).
 function pumpDemo(t) {
   if (!app.running || !(app.demo || app.testAuto)) return;
+  if (app.testRates && app.testRates.size && !app.demo) {                // ?test=1 with players: each seat plays itself at its own hit rate
+    const keep = DEMO.dropRate;
+    for (const [seatId, rate] of app.testRates) {
+      const seat = app.play.seats.get(seatId); if (!seat) continue;
+      const st = app.testStates.get(seatId) || app.testStates.set(seatId, createDemo()).get(seatId);
+      DEMO.dropRate = 1 - rate;
+      const mine = app.testGems.get(seatId) || app.testGems.set(seatId, app.gems.map((g) => ({ ...g, id: g.id + seatId * 1000 }))).get(seatId);
+      const ready = !!(starReady(seat) && seat.starUntil <= t);
+      for (const ev of demoStep(st, mine, t, ready)) handle({ seat: seatId, ...ev }, t);
+    }
+    DEMO.dropRate = keep;
+    return;
+  }
   const seat = app.play.seats.get(KEYBOARD_SEAT);
   const ready = !!(seat && starReady(seat) && seat.starUntil <= t);
   for (const ev of demoStep(app.demoState, app.gems, t, ready)) handle({ seat: KEYBOARD_SEAT, ...ev }, t);
@@ -2039,6 +2052,7 @@ window.jukebox = app;
 //   and the personal best, which state() reports.
 if (/[?&]test=1(&|$)/.test(location.search)) {
   const q = new URLSearchParams(location.search), hit = Math.min(1, Math.max(0, Number(q.get("hit") ?? 0.85)));
+  setTimeout(() => { const n = Number(q.get("players") || 0); if (n > 0 && app.test) app.test.players(Math.min(4, n)); }, 600);
   DEMO.dropRate = 1 - hit;
   const state = () => {
     let bar = null; try { const b = window.frameElement?.ownerDocument.getElementById("arcBar"); bar = b ? getComputedStyle(b).visibility !== "hidden" : null; } catch { /* another page */ }
@@ -2055,21 +2069,27 @@ if (/[?&]test=1(&|$)/.test(location.search)) {
     if (!(target > t0)) return true;
     app.testAuto = app.testAuto || !app.demo;
     app.demoState = app.demoState || createDemo();
-    const seat = app.play.seats.get(KEYBOARD_SEAT);
-    for (let tt = t0; tt < target; tt += 1 / 30) {                   // the skipped part is played at the same hit rate, so the results are an honest run
-      const ready = !!(seat && starReady(seat) && seat.starUntil <= tt);
-      for (const ev of demoStep(app.demoState, app.gems, tt, ready)) handle({ seat: KEYBOARD_SEAT, ...ev }, tt);
+    for (let tt = t0; tt < target; tt += 1 / 30) {                   // the skipped part is played at the same hit rates, so the results are an honest run
+      pumpDemo(tt);
       advance(app.play, tt);
     }
     app.audio.stop();
     await app.audio.start(target);
     return true;
   };
-  app.test = { state, jumpToEnd, hit };
+  // players(4): seats 1..4 take part, each playing itself at its own hit rate (default 0.95, 0.8, 0.6, 0.4), for a many-player end screen
+  const players = (n, rates = [0.95, 0.8, 0.6, 0.4]) => {
+    app.testRates = new Map(); app.testStates = new Map(); app.testGems = new Map();
+    app.known.delete(KEYBOARD_SEAT);
+    for (let i = 1; i <= n; i++) { app.known.add(i); app.roles.set(i, "guitar"); app.testRates.set(i, rates[(i - 1) % rates.length]); }
+    app.testAuto = true; renderSeats();
+  };
+  app.test = { state, jumpToEnd, hit, players };
   // a solo run plays itself, and ?end=1 jumps as soon as the song runs
   const arm = () => {
     if (!app.running) { setTimeout(arm, 250); return; }
-    if (!app.demo && app.roles.get(KEYBOARD_SEAT) === "guitar") { app.testAuto = true; app.demoState = createDemo(); } else app.testAuto = false;
+    if (app.testRates && app.testRates.size) { app.testStates = new Map(); app.testGems = new Map(); app.testAuto = true; }
+    else if (!app.demo && app.roles.get(KEYBOARD_SEAT) === "guitar") { app.testAuto = true; app.demoState = createDemo(); } else app.testAuto = false;
     if (q.get("end") === "1") setTimeout(() => jumpToEnd(10), 1500);
     const wait = () => { if (app.running) setTimeout(wait, 500); else setTimeout(arm, 500); };
     wait();
