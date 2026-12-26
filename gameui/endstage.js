@@ -7,7 +7,7 @@ import { endSign, clearEnd, ndcPoint, fitScale, ease } from '../puzzle/shared/en
 const CLOTH = ['smoothstep(1.15, 1.5, max(c.g, c.b) / max(c.r, 0.004))', 'smoothstep(0.55, 0.65, c.g / max(c.r, 0.004)) * (1.0 - smoothstep(0.25, 0.4, c.b / max(c.g, 0.004)))'];   // which part of the picture is shirt and trousers (the same as in stands.js)
 const CSS = `#menu.scene{background:none!important}#menu.scene h1,#menu.scene #best,#menu.scene>p{display:none}#menu.scene #cam,#menu.scene #cnt,#menu.scene #rival,#menu.scene #arow{opacity:0;visibility:hidden;animation:endshow .35s 1.5s forwards}
 @keyframes endshow{to{opacity:1;visibility:visible}}
-#menu.scene .endsign{max-width:min(86vw,430px);font-family:Impact,sans-serif;font-weight:400;font-size:28px;letter-spacing:.04em}#menu.scene .endsign small{display:block;font-size:17px;letter-spacing:.03em;color:#ffdf9a;white-space:pre-wrap;margin-top:2px}
+#menu.scene .endsign{max-width:min(86vw,430px);font-family:Impact,sans-serif;font-weight:400;font-size:28px;letter-spacing:.04em}#menu.scene .endsign .txt{animation:none;opacity:1}#menu.scene .endsign small{display:block;font-size:17px;letter-spacing:.03em;color:#ffdf9a;white-space:pre-wrap;margin-top:2px}
 #menu.scene:not(.more) #cam,#menu.scene:not(.more) #cnt,#menu.scene:not(.more) #rival,#menu.scene.more #arow{display:none}
 #menu.scene.more #cam,#menu.scene.more #cnt,#menu.scene.more #rival{opacity:1;visibility:visible;animation:none}
 #more{opacity:0;visibility:hidden;order:9;font-size:20px;min-height:48px;padding:8px 26px;animation:endshow .35s 1.5s forwards}

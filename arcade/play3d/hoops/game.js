@@ -16,7 +16,7 @@ const $ = (s) => document.querySelector(s);
 let time = 45, score = 0, streak = 0, started = false, over = false, cool = 0, aim = 0, power = 0;
 // the finale: from 10 s on the hoop glides out of the middle, 3.2 s from side to side. A ball that was already in the air goes along with it (and one in the net), so nobody loses a shot through it
 const GLIDE = 0.2, CROSS = 3.2, bell = clip('town/shop_bell-1.mp3'); let finT = -1;
-function glide(dt) { const was = RIM.x; if (started && !done && time <= 10) { if (finT < 0) { finT = 0; for (const b of flying) if (!b.scored) b.ride = true; bell(); beep(1320, 0.5, 'triangle', 0.08); say('3 POINTS! THE HOOP MOVES!', 1500); } finT += dt; const e = Math.min(1, finT / 1.2); RIM.x = GLIDE * e * e * (3 - 2 * e) * Math.sin(finT * Math.PI / CROSS); } else { finT = -1; RIM.x *= Math.exp(-dt * 4); if (Math.abs(RIM.x) < 1e-4) RIM.x = 0; } for (const b of flying) if ((b.ride && !b.scored) || (b.scored && b.p.y > RIM.y - 0.45)) b.p.x += RIM.x - was; }
+function glide(dt) { const was = RIM.x; if (started && !done && time <= 10) { if (finT < 0) { finT = 0; for (const b of flying) if (!b.scored) b.ride = true; bell(); beep(1320, 0.5, 'triangle', 0.08); $('#say').classList.add('low'); say('THE HOOP MOVES!', 1200); } finT += dt; const e = Math.min(1, finT / 1.2); RIM.x = GLIDE * e * e * (3 - 2 * e) * Math.sin(finT * Math.PI / CROSS); } else { finT = -1; RIM.x *= Math.exp(-dt * 4); if (Math.abs(RIM.x) < 1e-4) RIM.x = 0; } for (const b of flying) if ((b.ride && !b.scored) || (b.scored && b.p.y > RIM.y - 0.45)) b.p.x += RIM.x - was; }
 let demoIn = false, done = false;   // the result is on the screen: once the clock is at 0 and no ball can still drop in
 const go = button('#go', () => { if (go.hidden) return; go.hidden = true; RE.close(); done = false; time = 45; score = 0; streak = 0; started = false; over = false; $('#score').textContent = '0'; document.querySelector('#say').classList.remove('on'); }, 'Enter');
 function shoot(p, a) {
@@ -31,7 +31,7 @@ function shoot(p, a) {
 function basket(b) {
   b.scored = true; netA = 1; netT = 0; cheerT = 1.2; streak++; score += time <= 10 ? 3 : 2; $('#score').textContent = score;
   beep(660, 0.14, 'triangle', 0.09); beep(990, 0.22, 'triangle', 0.08, 0.1);
-  if (finT < 0 || finT > 1.5) say(streak >= 5 ? 'ON FIRE!' : streak >= 3 ? streak + ' IN A ROW' : b.rim ? 'IN!' : 'SWISH!', 900);
+  if (finT < 0 || finT > 1.4) { $('#say').classList.remove('low'); say(streak >= 5 ? 'ON FIRE!' : streak >= 3 ? streak + ' IN A ROW' : b.rim ? 'IN!' : 'SWISH!', 900); }
 }
 function physics(b, dt) {
   b.t += dt; b.v.y -= G * dt;
@@ -111,7 +111,7 @@ loop((dt, now) => { dt = Math.max(0, dt);   // the first frame can be dated befo
   }
   glide(dt); $('#time').textContent = Math.ceil(time);
   for (let i = flying.length - 1; i >= 0; i--) { const b = flying[i]; let alive = true; for (let k = 0; k < 4 && alive; k++) alive = physics(b, dt / 4); if (!alive) { if (!b.scored) streak = 0; scene.remove(b.o); flying.splice(i, 1); } }
-  if (over && !done && !flying.some((b) => !b.scored && (b.v.y > 0 || b.p.y > RIM.y))) { done = true; const was = best('hoops', 0), b = best('hoops', score); say(score > was ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); RE.open(score, b, score > was); jingle(); setTimeout(() => { go.hidden = false; }, 1500); }   // the last ball counts, for the record too
+  if (over && !done && !flying.some((b) => !b.scored && (b.v.y > 0 || b.p.y > RIM.y))) { done = true; $('#say').classList.remove('low'); const was = best('hoops', 0), b = best('hoops', score); say(score > was ? 'NEW BEST: ' + score : score + ' POINTS  (best ' + b + ')', 0); RE.open(score, b, score > was); jingle(); setTimeout(() => { go.hidden = false; }, 1500); }   // the last ball counts, for the record too
   ready_.visible = !over && cool <= 0; ready_.position.copy(START);
   const a = drag ? aim : keyAim, show = ready_.visible && (drag || charging || Math.abs(keyAim) > 0.02);
   aimLine.visible = show; aimLine.position.set(START.x, START.y + 0.12, START.z); aimLine.rotation.z = -a * 0.45; aimLine.scale.y = 0.3 + Math.min(1.4, power);
