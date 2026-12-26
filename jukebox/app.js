@@ -766,12 +766,12 @@ async function startSongOnce(live, id) {
   // The 3D stage loads after the menu is up. Building it takes seconds of the page's
   // time, so a song started before it is ready would freeze for those seconds mid-song
   // (and the split screen needs it): wait for it first, at most 4 s.
-  if (!app.bandDone && app.bandReady && !live) {
+  if (!app.stage && app.liteReady && !live) {
     app.starting = true;
     const label = els.maction.textContent;
     els.maction.textContent = "Setting up the stage...";
     els.maction.disabled = true;
-    await Promise.race([app.bandReady, new Promise((r) => setTimeout(r, 3000))]);   // PLAY waits up to 8 s for the stage (ready about 7 s after the page opens on a desktop); later than that it takes over after the song
+    await Promise.race([app.liteReady, new Promise((r) => setTimeout(r, 6000))]);   // level 4 is quick to build: PLAY waits for it (6 s at most), then the song starts on whatever is there   // PLAY waits up to 8 s for the stage (ready about 7 s after the page opens on a desktop); later than that it takes over after the song
     app.starting = false;
     els.maction.textContent = label;
     renderMenu();
@@ -1142,6 +1142,7 @@ async function loadRoadSong(m) {
 }
 
 async function loadBand() {
+  app.liteReady = new Promise((r) => { app.liteResolve = r; });
   app.pic.menu();
   try {
     const duetCredits = await (await fetch("songs/duet/audio/credits.json")).json();
@@ -1165,6 +1166,7 @@ async function loadBand() {
     const keep = new URLSearchParams(location.search).get("stage") === "keep";
     if (!keep && noGraphicsHardware()) {
       els.bandnote.textContent = "This device has no graphics acceleration, so the song plays on the flat highway.";
+      app.liteResolve && app.liteResolve();
       return;
     }
     // Measured 12-23: building the stage holds the page for 2.6 s on a desktop, 8 s at 2x slower and 20 s at 4x. A song's presses are judged
@@ -1186,8 +1188,12 @@ async function loadBand() {
       liteStage.lite = true; liteStage.canvas = canvas;
       app.stagePending = liteStage;
       if (!app.running) adoptStage();
-    } catch (e) { console.error("level 4 stage:", e); }
+    } catch (e) { console.error("level 4 stage:", e); app.liteResolve && app.liteResolve(); }
+    app.liteResolve && app.liteResolve();
     if (lite && liteStage) { app.stageReadyAt = Math.round(performance.now()); return; }
+    // Building the full stage holds the page for seconds (more on a slow phone): not while a song is starting or running. It waits (the first song plays on level 4 at a steady
+    // frame rate) and is built in the menu or on the results screen; ?stage=keep (the browser tests) builds at once.
+    while (!keep && (app.pendingMode != null || app.booting || app.running)) await new Promise((r) => setTimeout(r, 500));
     try {
       const { createStage } = await import("./js/stage3d.js");
       const stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep, startQuality });
@@ -1203,6 +1209,7 @@ async function loadBand() {
   } catch (e) {
     // The game plays without the band; the page says why it is missing.
     els.bandnote.textContent = `The band could not load, so the song plays without it: ${e.message}`;
+    app.liteResolve && app.liteResolve();
     console.error(e);
   }
 }
