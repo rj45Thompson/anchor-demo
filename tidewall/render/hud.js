@@ -282,8 +282,10 @@ export class Hud {
     const isl = hud.islandRounds > 1 && hud.islands >= 1;   /* the island's own count replaces round/level: the screen said it twice */
     const forms = isl ? ['ISLAND ' + hud.level + ' OF ' + hud.islands + '  ·  ROUND ' + hud.islandRound + ' OF ' + hud.islandRounds, 'ISL ' + hud.level + '/' + hud.islands + ' · RND ' + hud.islandRound + '/' + hud.islandRounds, 'ISL ' + hud.level + '/' + hud.islands + ' · R' + hud.islandRound + '/' + hud.islandRounds, 'I' + hud.level + '/' + hud.islands + ' · R' + hud.islandRound + '/' + hud.islandRounds]
       : ['ROUND ' + hud.round + '  ·  LEVEL ' + hud.level + (hud.mapName ? '  ·  ' + hud.mapName : ''), 'ROUND ' + hud.round + '  ·  LEVEL ' + hud.level, 'R' + hud.round + ' · L' + hud.level];
-    const said = forms.slice(narrow && !isl ? 2 : narrow ? 1 : 0).find((t) => this.textWidth(t, fs) <= room) ?? forms[forms.length - 1];
-    this.text(said, left, barH / 2, fs, '#fff', 'left');
+    const pool = forms.slice(narrow && !isl ? 2 : narrow ? 1 : 0); let said = null, sz = fs;
+    for (const z of isl ? [fs + 2, fs + 1, fs] : [fs]) { const f1 = pool.find((t) => this.textWidth(t, z) <= room); if (f1) { said = f1; sz = z; break; } }   /* the island line one size up when it fits */
+    if (said === null) said = forms[forms.length - 1];
+    this.text(said, left, barH / 2, sz, '#fff', 'left');
     // how near the island is to being won: a row of rounds under the phase chip, the ones done filled, this one lit
     if (hud.islandRounds > 1 && hud.phase !== undefined) {
       const c = this.ctx, n = hud.islandRounds, d = Math.max(9, u * 1.3), gap = d * 0.55, tw = n * d + (n - 1) * gap, y0 = barH * 1.0 + d * 0.35, x0 = W / 2 - tw / 2;

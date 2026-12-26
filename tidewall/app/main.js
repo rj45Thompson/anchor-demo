@@ -26,6 +26,7 @@ import { ControlsChoice, TouchPad } from './controls.js';
 import { ActionBar, ACTIONS } from './actions.js';
 const PLACE_ACTION = ACTIONS.find((a) => a.id === 'place');   // its label is the touch A button's caption too
 import { MapSource, CAMPAIGN_ISLANDS, VOYAGE_ORDER, campaignNames } from './maps.js';
+import { islandNumbers, newHere, prettyIsland } from './islandFacts.js';
 import * as core from '../core/index.js';
 import { createRenderer, NoWebGpuError, PLAYER_TEXT_CSS } from '../render/renderer.js';
 
@@ -595,6 +596,18 @@ class Game {
   /** The unclaimed castle nearest to a screen point, if one of its squares is within `px` CSS px of it: the square of it nearest the point; else null. */
   /** The builders mended a square nothing could cover: a hammer and one word at the square, so a wall never appears from nowhere. */
   /** The leftover ships give up and sail off under white flags: say so, for as long as they take to leave. */
+  /** A new island: its name large for two seconds with one true line of what is new here (app/islandFacts.js), shown once the island is ready. */
+  arrival() {
+    softly('arrival', () => { const m = this.model; if (!m || !m.table) return;
+      if (this._arrFor !== m) { this._arrFor = m; this._arrPrev = null; }
+      const cur = islandNumbers(m.table, m.round, m.grid.castles.length), line = newHere(cur, this._arrPrev); if (!cur.challenge) this._arrPrev = cur;
+      const name = prettyIsland(cur.map), t0 = Date.now(), tryShow = () => { if (this.model !== m) return; if (this.preparing !== false && Date.now() - t0 < 6000) { setTimeout(tryShow, 150); return; }
+        for (const old of document.querySelectorAll('.arrivalcard')) old.remove();
+        const el = document.createElement('div'); el.className = 'arrivalcard'; el.innerHTML = '<div style="font-size:' + (innerWidth < 640 ? 24 : 34) + 'px;color:#ffd24a;white-space:nowrap">' + name + '</div>' + (line ? '<div style="font-size:' + (innerWidth < 640 ? 15 : 17) + 'px;color:#fff;margin-top:6px">' + line + '</div>' : '');
+        el.style.cssText = 'position:fixed;' + (innerWidth < 640 ? 'left:8px;top:74px;max-width:262px;' : 'left:50%;top:54px;transform:translateX(-50%);max-width:90vw;') + 'z-index:8;box-sizing:border-box;width:max-content;padding:6px 14px;border-radius:14px;background:rgba(40,24,10,.9);border:3px solid #ffd24a;font:900 16px system-ui,sans-serif;text-align:center;pointer-events:none;letter-spacing:1px;transition:opacity .4s';
+        document.body.appendChild(el); setTimeout(() => { el.style.opacity = '0'; }, 1800); setTimeout(() => el.remove(), 2300); };
+      setTimeout(tryShow, m.phase === core.Phase.Claim ? 2100 : 1200); });   /* after the phase's own banner has gone: one after the other */
+  }
   fleetToast(e) { setTimeout(() => this.fleetToastNow(e), 2000); }   /* after the ISLAND SAVED sign has gone: one after the other */
   fleetToastNow(e) {
     softly('fleet toast', () => { for (const old of document.querySelectorAll('.fleettoast')) old.remove();
@@ -747,6 +760,7 @@ class Game {
     // kept and acts when the island is ready): say so, so a player who taps is not left wondering
     { let el = document.getElementById('prep'); if (!el) { el = document.createElement('div'); el.id = 'prep'; el.textContent = 'GETTING THE ISLAND READY...'; el.style.cssText = 'position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:7;padding:10px 20px;border-radius:12px;background:rgba(40,24,10,.88);border:3px solid #d8b24a;color:#ffe9a8;font:800 18px system-ui,sans-serif;pointer-events:none;display:none'; document.body.appendChild(el); }
       const on = this.preparing !== false && !this.demo && this.menu.screen === Screen.Playing && this.model.round > 1; if (on !== (el.style.display !== 'none')) el.style.display = on ? 'block' : 'none'; }
+    { const mm = this.model; if (mm && !this.demo && this.menu.screen === Screen.Playing && this.preparing === false && mm.mapName && (this._arrSeen !== mm || this._arrMapName !== mm.mapName)) { this._arrSeen = mm; this._arrMapName = mm.mapName; this.arrival(); } }   /* a level is on screen: say its name and what is new */
     const warming = this.preparing !== false && this.menu.holding, inPlay = this.menu.screen === Screen.Playing || warming;
     const body = document.body.classList;
     if (warming) body.add('warming'); else if (body.contains('warming')) { body.remove('warming'); body.add('warmed'); } else body.remove('warmed');

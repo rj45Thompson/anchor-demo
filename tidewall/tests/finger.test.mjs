@@ -25,14 +25,14 @@ function play(seed) {
   const levels = { names, load: (n, r, c) => MapCheck.loadChecked(src.byName(n), r, c) };
   const m = MatchModel.startOn(GridModel.fromAscii(src.byName(MatchModel.firstMapName(options, names))), options, 1, seed, (k) => new SeededRandom(k), levels), bot = new CastleBot(0), ctl = new MatchController(m, null);
   let lastIsl = '', gq = null, gi = 0, rnd = seed * 7919 + 17, lastPhase = -1, nextTap = 0, seq = 1, ghost = null; const nx = () => (rnd = (rnd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  const out = { reps: 0, closed: 0, taps: 0, placed: 0, moved: 0, fit: 0, nothing: 0, wonAt: null };
+  const out = { open: 0, openPlaced: 0, reps: 0, closed: 0, taps: 0, placed: 0, moved: 0, fit: 0, nothing: 0, wonAt: null };
   for (let t = 0; t < 30 * 60 * 40 && !m.ended; t++) {
     const cmds = [...bot.think(m, m.tick)];
     if (m.phase === Phase.Repair) {
-      cmds.length = 0;
+      if (!process.env.GOOD) cmds.length = 0;   /* GOOD=1: the bot also builds (a good player's repairs); the raid still knocks the ring */
       if (lastPhase !== Phase.Repair) { knock(m, 3 + ((seed * 3 + m.round * 5) % 6), seed + m.round); m._builderHelp(); m._clearRaidersFromGaps(); m._unfitRun = []; m._dealFittingPieces(); nextTap = m.tick + 10; ghost = null; gq = null; }
-      if (m.tick >= nextTap) {
-        nextTap = m.tick + 39;
+      if (m.tick >= nextTap && !process.env.GOOD) {
+        nextTap = m.tick + (+process.env.TAP || 39);
         const g = m.grid, home = g.castles.find((c) => c.id === m.player(0).claimedCastle), wh = home && wallHoles(g, home);
         if (home && wh.count > 0) {
           const cut = wh.cutAll && wh.cutAll.length ? wh.cutAll : wh.cut; let cell;
@@ -40,14 +40,14 @@ function play(seed) {
             if (gi >= gq.length) { nextTap = m.tick + 39; cell = new Cell(0, 0); } else { cell = new Cell(gq[gi].x, gq[gi].y); nextTap = m.tick + (gi % 2 === 0 ? 39 : 45); gi++; } }
           else if (nx() < 0.1) { const c0 = home.cells[0]; cell = new Cell(c0.x + Math.round(nx() * 8 - 4), c0.y + Math.round(nx() * 8 - 4)); }
           else { const c = cut[Math.floor(nx() * cut.length)]; cell = new Cell(c.x + Math.round(nx() * 3 - 1.5), c.y + Math.round(nx() * 3 - 1.5)); }
-          out.taps++;
+          out.taps++; const wasOpen = ctl.nearGap(0, cell, 1.5); if (wasOpen) out.open++;
           const d = ctl.tapAtGap ? ctl.tapAtGap(0, cell) : (() => { const h = ctl.snapToHole(0, cell); return h ? { cell: h, oneTap: false, fit: false } : { cell, oneTap: false, fit: ctl.nearGap(0, cell) }; })();
           const held = m.heldShapeId(0), place = (at) => m._placeWall({ slot: 0, shapeId: held, quarterTurns: ctl._turns[0] & 3, at: new Cell(at.x, at.y), seq: seq++ });
-          if (d.oneTap) { if (place(d.cell)) { out.placed++; ghost = null; } else out.nothing++; }
+          if (d.oneTap) { if (place(d.cell)) { out.placed++; if (wasOpen) out.openPlaced++; ghost = null; } else out.nothing++; }
           else if (d.fit) { out.fit++; if (process.env.DBGF && out.fit <= 6) console.log('  fit round', m.round, 'held', held, 'cut', cut.map((c) => c.x + ',' + c.y).join(' '), 'cell', cell.x + ',' + cell.y, 'many', wh.many, 'pits', wh.pits);
             if (process.env.DBGF && out.fit <= 3) { const shape = m.catalog.byId(held); let okChk = 0, okVerdict = 0; const set = new Set(cut.map((c) => c.x + ',' + c.y)); for (let q = 0; q < 4; q++) for (const c of cut) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const at = new Cell(c.x + dx, c.y + dy); const cells = PlacementRules.cellsOf(shape, q, at); if (!cells.some((z) => set.has(z.x + ',' + z.y))) continue; if (PlacementRules.check(g, shape, q, at, (x, y) => m.gruntAt(x, y)) === 0) okChk++; const vr = m.wallVerdict(0, held, q, at).result; if (vr === 0) { okVerdict++; } else if (PlacementRules.check(g, shape, q, at, (x, y) => m.gruntAt(x, y)) === 0) console.log('       rules ok but verdict', vr, 'phase', m.phase, 'sword', m._players[0].sword, 'grace', m._grace, m._graceUsed); } console.log('     dealer.current ' + m._dealers[0].current + ' heldShapeId ' + m.heldShapeId(0) + ' unfitRun ' + JSON.stringify(m._unfitRun) + ' noFitCap ' + m.noFitCap + ' placements covering the cut: by rules ' + okChk + ', by wallVerdict ' + okVerdict + ', turns ' + ctl._turns[0]); } }
           else if (d.cell === cell && !(ctl.snapToHole && false)) out.nothing++;   // a tap that is not at a gap and moves nothing useful
-          else if (ghost && ghost.x === d.cell.x && ghost.y === d.cell.y) { if (place(d.cell)) { out.placed++; ghost = null; } else out.nothing++; }
+          else if (ghost && ghost.x === d.cell.x && ghost.y === d.cell.y) { if (place(d.cell)) { out.placed++; if (wasOpen) out.openPlaced++; ghost = null; } else out.nothing++; }
           else { ghost = { x: d.cell.x, y: d.cell.y }; out.moved++; }
         }
       }
@@ -60,8 +60,9 @@ function play(seed) {
   return out;
 }
 const islCnt = [0, 0, 0, 0, 0, 0, 0, 0];
-const tot = { reps: 0, closed: 0, taps: 0, placed: 0, moved: 0, fit: 0, nothing: 0 }; let fast = 0, won = 0;
+const tot = { open: 0, openPlaced: 0, reps: 0, closed: 0, taps: 0, placed: 0, moved: 0, fit: 0, nothing: 0 }; let fast = 0, won = 0;
 for (let s = 1; s <= N; s++) { const r = play(s); for (const k of Object.keys(tot)) tot[k] += r[k]; for (let k = 0; k < (r.isl || []).length; k++) islCnt[k]++; if (r.wonAt !== null) { won++; if (r.wonAt <= 240) fast++; } }
 const pc = (a, b) => (b ? Math.round(a / b * 100) : 0) + ' %';
 console.log(`${LEVEL === Difficulty.Easy ? 'easy' : 'normal'}, ${N} games: repairs in rounds 1-4 closed ${tot.closed}/${tot.reps} (${pc(tot.closed, tot.reps)}); taps ${tot.taps}: placed ${pc(tot.placed, tot.taps)}, only moved the ghost ${pc(tot.moved, tot.taps)}, "doesn't fit" ${pc(tot.fit, tot.taps)}, did nothing ${pc(tot.nothing, tot.taps)}; island 1 won ${won}/${N}, in under 4 minutes ${fast}/${N}`);
+console.log(`taps within 1.5 squares of a gap still open: ${tot.open} of ${tot.taps}; of those ${pc(tot.openPlaced, tot.open)} closed/placed`);
 if (process.env.ISL) console.log('share of games that won island 1..' + process.env.ISL + ': ' + islCnt.slice(0, +process.env.ISL).map((c, i) => (i + 1) + ': ' + c + ' %').join(', '));
