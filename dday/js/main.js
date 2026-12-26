@@ -7,7 +7,7 @@ import {shake as camShake, fitFov} from '../../camkit/camkit.js';
 import {makeHits} from './hits.js';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {makeCutout, triangles} from './cutout.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, saveRaid, takeUp, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, NEAR, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, guardGun, WARM, formation, escorts, newBattle, saveRaid, takeUp, stepBattle, stepSky, strike, newCrew, stepCrew, instruments, NEAR, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT, FLAK} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -449,7 +449,7 @@ const cutouts = {}; let ownTris = null;   // written down at the warm-up, while 
 const coop = makeCoop(renderer, scene, masked, sound, () => !!battle.guard);
 // the crew teach the clutch, and give hell to a gunner who grinds the gears: worse each time, none twice in a row
 const GRIND_HELL = ["Clutch! You need the clutch!", "You're stripping the gears! Clutch in first!", "Use the clutch, you idiot!", "You're grinding it to scrap, you useless son of a bitch!", "Clutch! CLUTCH! Are you deaf?", "Hold the clutch down before you touch the lever, you dumb bastard!", "Wreck it then, you goddamn moron, see if I care!"];
-let grinds = 0, taught = 0, lastHell = -1;
+let grinds = 0, taught = 0, lastHell = -1, easySaid = -99;
 const jamSound = {...sound, jam(kind) {
   sound.jam(kind);
   if (kind === 'grind' && S.mode === 'play') {
@@ -458,7 +458,7 @@ const jamSound = {...sound, jam(kind) {
     lastHell = i; call('WAIST', GRIND_HELL[i]);
   }
 }};
-const jam = makeJam({S, sound: jamSound, flying, coopOn: () => coop.on, gun: () => S.guns[S.station]});
+const jam = makeJam({S, sound: jamSound, flying, coopOn: () => coop.on, gun: () => S.guns[S.station], guard: () => !!battle.guard});
 function skip() {
   const to = flying() ? skipTo(battle) : null;
   if (to !== null) battle.t = to;
@@ -588,12 +588,16 @@ function step(dt) {
   S.masked = trigger && masked();
   assistScan();
   if (threat && threat.d > 0.04 && !g.locked && !jam.active) { const w = S.want[id], pull = Math.min(1, dt * 1.2) * 0.25; Object.assign(w, clampAim(st, w.az + threat.da * pull, w.el + threat.de * pull)); }   // a gentle drift toward him while searching
-  const wasLocked = g.locked;
-  const fired = stepGun(g, trigger && !S.masked, dt);
-  if (g.locked && !wasLocked) { shake = 9; jolt = Math.max(jolt, 0.7); recoil = 1.6; sound.boom(18); grinds = 0; lastHell = -1; if (taught++ < 3) call('WAIST', document.body.classList.contains('touch') ? 'Pull the clutch in! Hold CLUTCH, then work the lever!' : 'Pull the clutch in! Hold Shift, then work the lever!'); }   // the gun seizes: a kick, a rattle, a clank
+  const wasLocked = g.locked, rule = battle.guard ? guardGun(battle.t) : GUN;
+  const fired = stepGun(g, trigger && !S.masked, dt, rule);
+  if (g.locked && !wasLocked) { shake = 9; jolt = Math.max(jolt, 0.7); recoil = 1.6; sound.boom(18); grinds = 0; lastHell = -1; if (!battle.guard && taught++ < 3) call('WAIST', document.body.classList.contains('touch') ? 'Pull the clutch in! Hold CLUTCH, then work the lever!' : 'Pull the clutch in! Hold Shift, then work the lever!'); }   // the gun seizes: a kick, a rattle, a clank
   if (g.locked && !jam.active && flying()) shake = Math.max(shake, 0.6 + 0.4 * Math.sin(t * 70));   // and it rattles while it sits there
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
-  jam.update(Math.max(dt, S.rawDt || 0), trigger || (!coop.on && S.firing));
+  if (jam.update(Math.max(dt, S.rawDt || 0), trigger || (!coop.on && (S.firing || padFire))) === 'crew') call('WAIST', 'There! She will fire again.');
+  if (battle.guard) {   // hot barrels hiss before they jam, and somebody says so
+    const hot = !flying() ? 0 : coop.on ? Math.max(...coop.gunners.map((q) => q.gun.heat)) : g.heat; sound.steam((hot - WARM) / (1 - WARM));
+    if (hot > 0.72 && S.t - easySaid > 25) { easySaid = S.t; call('WAIST', 'She is getting hot! Short bursts!'); }
+  }
   camera.visible = true;
   aimCamera(t);
   combat.cut = !battle.guard && !!killcam.frame(dt, battle, S);
@@ -904,4 +908,4 @@ window.__dday = {masked, maskedSlow, restart, drs, prof, modelSize, assistInfo: 
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
-if (testing) import('./testhand.js').then((m) => m.testHand(window.__dday, setStation));
+if (testing) import('./testhand.js').then((m) => m.testHand(window.__dday, setStation, jam));

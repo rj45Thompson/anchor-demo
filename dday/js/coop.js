@@ -3,16 +3,17 @@
 import { PHONEPAD_RELAY } from '../../gameui/relay-url.js';
 import * as THREE from 'three';
 import {texture, screenUV, vec2, vec4, select, abs} from 'three/tsl';
-import {STATIONS, clampAim, slew, dirOf, newGun, stepGun, GUN} from './rules.js';
+import {STATIONS, clampAim, slew, dirOf, newGun, stepGun, GUN, guardGun} from './rules.js';
 import {makeMount} from './guns.js';
 import {makeSight} from './sight.js';
-import {workJam, dirFrom, PATH, CLUTCH} from './jam.js';
+import {workJam, workEasy, dirFrom, PATH, CLUTCH} from './jam.js';
 
 const RELAY = PHONEPAD_RELAY;
 export const SEATS = ['top', 'tail'];
 
 // what a gunner with a jammed gun is told, in the few words his plate has room for
-function jamText(m, phone) {
+function jamText(m, phone, plain) {
+  if (plain) return `JAMMED: hold ${phone ? 'FIRE' : 'SHIFT'}`;
   if (!m || m.pedal < CLUTCH.in && m.step < PATH.length) return `JAMMED · hold ${phone ? 'FIRE' : 'SHIFT'}`;
   if (m.step >= PATH.length) return `JAMMED · let go of ${phone ? 'FIRE' : 'SHIFT'}`;
   const d = PATH[m.step].dir;
@@ -112,7 +113,7 @@ export function makeCoop(renderer, scene, masked, sound, guard = () => false) {
           let x = ax(0) || ax(2), y = ax(1) || ax(3);
           // jammed: FIRE is the clutch, and while it is down the stick is the lever
           clutch = g.gun.locked && [0, 1, 2, 5, 7].some((b) => p.buttons[b]?.pressed);
-          if (clutch) { lx = x; ly = y; x = y = 0; }
+          if (clutch && !battle.guard) { lx = x; ly = y; x = y = 0; }
           Object.assign(g.want, clampAim(st, g.want.az + x * Math.abs(x) * 2.4 * dt, g.want.el - y * Math.abs(y) * 1.7 * dt));
           trigger = [0, 1, 2, 5, 7].some((b) => p.buttons[b]?.pressed);
         } else if (g === mine) {
@@ -120,12 +121,13 @@ export function makeCoop(renderer, scene, masked, sound, guard = () => false) {
           let ky = (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) - (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0);
           if (g.gun.locked) {
             clutch = held.has('ShiftLeft') || held.has('ShiftRight');
-            lx = kx; ly = -ky; kx = ky = 0;
+            if (!battle.guard) { lx = kx; ly = -ky; kx = ky = 0; }
           }
           if (kx || ky) Object.assign(g.want, clampAim(st, g.want.az + kx * 1.9 * dt, g.want.el + ky * 1.3 * dt));
           trigger = mouseFire;
         }
         if (!g.gun.locked) g.armed = true;
+        else if (flying && battle.guard) { if (workEasy(g.gun, !p?.connected && clutch, trigger, dt, sound)) api.buzz(200, g.seat); }
         else if (flying) {
           if (Math.max(Math.abs(lx), Math.abs(ly)) < 0.3) g.armed = true;
           const dir = g.armed ? dirFrom(lx, ly, 0.6) : null;
@@ -136,7 +138,7 @@ export function makeCoop(renderer, scene, masked, sound, guard = () => false) {
         g.aim = clampAim(st, ...Object.values(slew(g.aim, g.want, st.slew, dt)));
         g.firing = trigger && flying;
         g.masked = g.firing && masked(g.id, g.aim);
-        const fired = stepGun(g.gun, g.firing && !g.masked, dt);
+        const fired = stepGun(g.gun, g.firing && !g.masked, dt, battle.guard ? guardGun(battle.t) : GUN);
         const c = g.camera, j = g.shake * 0.0022;
         c.position.fromArray(st.pivot);
         c.rotation.set(g.aim.el + (Math.random() - 0.5) * j, -g.aim.az + (Math.random() - 0.5) * j, 0, 'YXZ');
@@ -154,7 +156,7 @@ export function makeCoop(renderer, scene, masked, sound, guard = () => false) {
         g.mount.update(dt, g.gun.heat);
         g.sight.update(g.id, battle, g.aim, dt, performance.now() / 1000);
         const who = p?.connected ? 'Phone ' + (g.seat + 1) : g === mine ? 'Mouse, Q changes gun' : 'Waiting for a phone';
-        const text = g.gun.locked ? jamText(g.gun.jam, p?.connected) : `${st.name} · ${who}`, el = g.el;
+        const text = g.gun.locked ? jamText(g.gun.jam, p?.connected, !!battle.guard) : `${st.name} · ${who}`, el = g.el;
         if (el.children[0].textContent !== text) el.children[0].textContent = text;
         const count = `${String(g.gun.ammo).padStart(4, '0')} rounds · ${g.kills} down`;
         if (el.children[1].textContent !== count) el.children[1].textContent = count;

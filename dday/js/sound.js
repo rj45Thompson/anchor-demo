@@ -88,7 +88,7 @@ export function makeSound(after = Promise.resolve(), store = storage()) {
   // the jam's gearbox: recordings (CREDITS.md). [file, gain, rate]
   const JAM = {clutch: [['clutch', 0.7, 0.85]], gate: [['gate', 0.5, 0.8]], out: [['out', 0.9, 0.82]], in: [['in', 1, 0.8]],
     grind: [['grind', 1.1, 0.72]], clack: [['in', 1.25, 0.6], ['out', 0.8, 0.55]], dead: [['gate', 0.8, 0.5], ['clutch', 0.6, 0.6]]};
-  const jamBufs = {};
+  const jamBufs = {}; let steamed = null, steamAt = 0;
   function loadJam() {
     for (const n of new Set(Object.values(JAM).flat().map((x) => x[0])))
       fetch(url(`jam-${n}.mp3`)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -269,6 +269,15 @@ export function makeSound(after = Promise.resolve(), store = storage()) {
         take('flak.near', {gain: 1, pan: pan * 0.7});
         strikes(pan, 2 + Math.floor(Math.random() * 3), 0.1 + Math.random() * 0.12);
       } else take('flak.far', {gain: 0.6 / (1 + dist / 600), pan: pan * 0.6, delay: Math.min(1.2, dist / 700), lowpass: 700 + 5000 / (1 + dist / 200)});
+    },
+    // barrels too hot: steam and a sizzle, louder as they go on. k: 0 to 1, below 0 is quiet
+    steam(k) {
+      k = Math.max(0, Math.min(1, k)); if (!ready() || (!steamed && !k)) return;
+      if (!steamed) {
+        const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.playbackRate.value = 1.3;
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 0.6; steamed = ctx.createGain(); steamed.gain.value = 0; s.connect(f); f.connect(steamed); steamed.connect(sfx); s.start();
+      }
+      if (Math.abs(k - steamAt) > 0.03 || (!k && steamAt)) { steamAt = k; stats.steam = k; steamed.gain.setTargetAtTime(k ? 0.1 + 0.22 * k : 0, ctx.currentTime, 0.12); }
     },
     jam(kind) {
       stats.jam[kind] = (stats.jam[kind] || 0) + 1;

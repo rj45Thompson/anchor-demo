@@ -290,3 +290,13 @@ body:not(.touch):not(.coop) #officer { width: min(190px, 15vw); left: 146px; }
 body.touch #tFire { opacity: .86; color: #fff3cf; border-radius: 10px; box-shadow: 0 0 0 2px #14110a, 0 0 0 4px #d9a441, 0 7px 0 3px #0009; transition: transform .06s, box-shadow .06s; }
 body.touch #tFire.down { opacity: 1; color: #fff; transform: translateY(5px) scale(.98); filter: brightness(1.25); box-shadow: 0 0 0 2px #14110a, 0 0 0 5px #ffd27a, 0 0 22px 4px #ff9a2ecc; }
 body:has(#goal:not([hidden])) #skip { display: none; }   /* the aim of the mission is read first; the button lay on top of it */
+
+/* the guard raid's jam: FIRE turns into the clutch and pulses, one short line at it, nothing over the sight or the planes */
+#jamLine { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); font: 17px var(--stencil); letter-spacing: .06em; color: #ffd27a; text-shadow: 0 2px 0 #000c, 0 0 8px #000; white-space: nowrap; pointer-events: none; text-align: center; }
+#jamLine[hidden] { display: none; }
+#jamLine i { display: block; height: 5px; margin-top: 3px; background: #0b0c08; box-shadow: 0 0 0 1px #8a7640; }
+#jamLine u { display: block; height: 100%; background: var(--amber); transform: scaleX(0); transform-origin: 0 50%; }
+body.touch #jamLine { left: auto; transform: none; width: 150px; right: calc(env(safe-area-inset-right) + 14px); bottom: calc(env(safe-area-inset-bottom) + 146px); }
+body.touch #tFire.clutch { opacity: 1; color: #fff; animation: clutch-pulse .7s ease-in-out infinite alternate; }
+@keyframes clutch-pulse { from { box-shadow: 0 0 0 2px #14110a, 0 0 0 4px #d9a441, 0 0 6px 2px #ff7a1e88; } to { box-shadow: 0 0 0 2px #14110a, 0 0 0 6px #ffd27a, 0 0 30px 10px #ff7a1eee; } }
+@media (orientation: portrait) { body.touch #jamLine { bottom: calc(env(safe-area-inset-bottom) + 308px); } }

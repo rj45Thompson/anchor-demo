@@ -35,21 +35,24 @@ export function dirOf(az, el) {
 
 export const GUN = {rate: 13, speed: 880, heatShot: 0.011, cool: 0.2, coolLocked: 0.26, clearHeat: 0.55, tracerEvery: 5};
 
+// the guard raid's guns: a jam is what comes of holding the trigger down for nine seconds; bursts never do it, and in the first 40 seconds nothing does (she only gets hot). From WARM on the barrels glow and hiss.
+export const GUARD_GUN = {...GUN, heatShot: 1 / 120, cool: 0.26}, GREEN_GUN = {...GUARD_GUN, cap: 0.75}, GREEN = 40, WARM = 0.6;
+export const guardGun = (t) => (t < GREEN ? GREEN_GUN : GUARD_GUN);
 export const newGun = (ammo) => ({ammo, heat: 0, locked: false, t: 0, shots: 0});
 
 // one frame of a twin mount. Returns how many rounds (pairs) left the barrels.
-export function stepGun(g, firing, dt) {
+export function stepGun(g, firing, dt, o = GUN) {
   let n = 0;
   if (firing && !g.locked && g.ammo > 0) {
     g.t -= dt;
     while (g.t <= 0 && !g.locked && g.ammo > 0) {
       g.t += 1 / GUN.rate; n++; g.shots++;
       g.ammo = Math.max(0, g.ammo - 2);
-      g.heat = Math.min(1, g.heat + GUN.heatShot);
+      g.heat = Math.min(o.cap ?? 1, g.heat + o.heatShot);
       if (g.heat >= 1) g.locked = true;
     }
   } else g.t = Math.max(0, g.t - dt);
-  if (!firing || g.locked || g.ammo <= 0) g.heat = Math.max(0, g.heat - (g.locked ? GUN.coolLocked : GUN.cool) * dt);
+  if (!firing || g.locked || g.ammo <= 0) g.heat = Math.max(0, g.heat - (g.locked ? o.coolLocked : o.cool) * dt);
   return n;
 }
 

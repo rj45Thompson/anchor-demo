@@ -171,7 +171,16 @@
 
 <div id="boot">Warming the engines</div>
 <script type="module">
-// the age gate comes before anything is loaded; the answer is remembered on this device
+// the age gate comes before anything of the game runs or shows; the answer is remembered on this device. While the question is up the files START waits for are fetched and put aside, nothing more:
+// on a phone line that is the time the player spends reading
+const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+const code = () => { const t = document.getElementById('code'); if (t.content.childNodes.length) document.head.append(t.content); };
+const ahead = () => {
+  code();
+  const far = ['b17', 'b24', 'escort-fighter', 'spitfire', 'enemy-fighter-a', 'enemy-fighter-b'], files = [...(phone ? ['models/dday-b17-1k.glb'] : []), ...far.map((n) => `models/dday-${n}-lod.glb`), ...far.map((n) => `models/dday-${n}-far.glb`)];
+  for (const f of files) fetch(f, {priority: 'low'}).then((r) => r.arrayBuffer()).catch(() => {});   // it is asked for again, and complained about, when the game needs it
+  for (const f of ['art/sky-night.jpg', 'art/cloud-deck.webp', 'art/sea.webp']) { const i = new Image(); i.src = f; }
+};
 const adult = () => { try { return localStorage.getItem('dday-18') === '1'; } catch { return false; } };
 if (!adult()) {
   document.body.classList.remove('booting');
@@ -182,14 +191,14 @@ if (!adult()) {
     if (window.parent !== window) window.parent.postMessage({arcade: 'close'}, location.origin);
     else location.href = '../arcade/';
   };
+  setTimeout(ahead, 150);   // the question first
   await new Promise((yes) => { document.getElementById('ageYes').onclick = yes; });
   try { localStorage.setItem('dday-18', '1'); } catch (e) { console.warn('D-Day: the age answer could not be remembered', e); }
   gate.hidden = true;
   document.body.classList.add('booting');
   document.body.dataset.mode = 'boot';
 }
-document.head.append(document.getElementById('code').content);
-const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+code();
 const load = async () => {
   const {loadingClip} = await import('./js/loading.js');
   const clip = loadingClip();

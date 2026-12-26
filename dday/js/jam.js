@@ -47,6 +47,20 @@ export function workJam(g, held, dir, dt, sound) {
   return false;
 }
 
+// the guard raid's jam: no lever, nothing over the picture. Hold the clutch, or press FIRE again and hold it, for EASY.hold seconds; who does nothing gets the gun back from the waist gunner after EASY.crew seconds.
+// The finger that was on FIRE when she jammed does not count: it has to come up first. Returns 'you' or 'crew' once it is clear.
+export const EASY = {hold: 0.8, crew: 4.5, left: 0.1};
+export function workEasy(g, clutch, firing, dt, sound) {
+  const m = (g.jam ||= {hold: 0, wait: 0, up: false});
+  if (!firing) m.up = true;
+  const on = clutch || (firing && m.up);
+  if (on && !m.on) sound.jam('clutch');
+  m.on = on; m.wait += dt; m.hold = on ? m.hold + dt : Math.max(0, m.hold - dt * 2);
+  const by = m.hold >= EASY.hold ? 'you' : m.wait >= EASY.crew ? 'crew' : null;
+  if (by) { clearJam(g); g.heat = Math.min(g.heat, EASY.left); sound.jam('clack'); }
+  return by;
+}
+
 export const KEY_DIRS = {KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right'};
 const KEY_NAMES = {up: 'W', down: 'S', left: 'A', right: 'D'};
 
@@ -95,7 +109,7 @@ const SVG = `<svg viewBox="0 0 100 100" aria-label="Gear lever">
 <g class="knob"><circle cx="1.5" cy="3" r="13" fill="#000" opacity=".55"/><circle r="12.5" fill="url(#jamKnob)" stroke="#0b0a06" stroke-width=".8"/><circle r="6" fill="#0d0c07" stroke="#8a7640" stroke-width=".7"/><ellipse cx="-4" cy="-7" rx="4" ry="2" fill="#fff" opacity=".35"/></g>
 </svg>`;
 
-export function makeJam({S, sound, coopOn, flying, gun}) {
+export function makeJam({S, sound, coopOn, flying, gun, guard = () => false}) {
   const css = document.createElement('style');
   css.textContent = CSS;
   document.head.append(css);
@@ -186,14 +200,36 @@ export function makeJam({S, sound, coopOn, flying, gun}) {
   }
 
   let wasFiring = false;
+  // the guard raid: FIRE itself becomes the clutch and pulses, with one short line at it; without a touch screen the line stands alone under the sight
+  const fireBtn = document.querySelector('#tFire'), line = document.createElement('div'); line.id = 'jamLine'; line.hidden = true; line.innerHTML = '<span></span><i><u></u></i>'; document.querySelector('#hud').append(line);
+  let shownEasy = false;
+  function easy(on, g) {
+    if (on !== shownEasy) { shownEasy = on; line.hidden = !on; fireBtn.classList.toggle('clutch', on); fireBtn.textContent = on ? 'Clutch' : 'Fire'; }
+    if (!on) return;
+    const t = document.body.classList.contains('touch') ? 'JAMMED: hold' : kind === 'pad' ? 'JAMMED: hold LT' : 'JAMMED: hold SHIFT';
+    if (line.firstChild.textContent !== t) line.firstChild.textContent = t;
+    line.lastChild.firstChild.style.transform = `scaleX(${Math.min(1, (g.jam?.hold || 0) / EASY.hold).toFixed(3)})`;
+  }
   return {
     // the mount in hand is jammed: the lever has the keys and the left stick
     get active() { return active; },
+    // the clutch and the lever without a hand on them, for the test hook
+    get easy() { return shownEasy; }, foot(on) { finger = !!on; if (on) kind = 'touch'; }, lever(dir) { asked = dir; },
     // the clutch is down: the mouse moves the lever and not the guns
     get takesMouse() { return active && held(); },
     update(dt, firing) {
       const g = gun();
-      const on = S.mode === 'play' && flying() && !coopOn() && S.moving <= 0 && g.locked;
+      const on = S.mode === 'play' && flying() && !coopOn() && S.moving <= 0 && g.locked, plain = guard();
+      if (plain || shownEasy) easy(plain && on, g);
+      if (plain) {
+        active = false; asked = null; box.hidden = true; if (!film.paused) film.pause();
+        if (S.mode !== 'play') letGo();
+        if (!on) return null;
+        pad(); asked = null;
+        if (!g.jam) sound.jam('dead');
+        const by = workEasy(g, held(), firing, dt, sound); if (by) easy(false, g);
+        return by;
+      }
       if (on && !active) { asked = null; drag = {x: 0, y: 0}; badT = 0; }
       active = on;
       if (!on) {

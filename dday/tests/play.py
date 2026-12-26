@@ -228,7 +228,7 @@ with sync_playwright() as p:
         ag.wait_for_timeout(2500)
         ag.screenshot(path=str(OUT / '00-age-gate.png'))
         check(ag.locator('#age').is_visible() and '18 or over' in ag.inner_text('#age'), 'a first visit is asked whether you are 18 or over')
-        check(ag.evaluate('!window.__dday && !performance.getEntriesByType("resource").some(e => e.name.includes("main.js"))'), 'and nothing of the game loads before the answer')
+        check(ag.evaluate('!window.__dday && !performance.getEntriesByType("mark").some(m => m.name.startsWith("dday ")) && document.body.dataset.mode === "age"'), 'and nothing of the game runs or shows before the answer (its files may be fetched)')
         ag.click('#ageYes')
         ag.wait_for_function('window.__dday && window.__warmDone', timeout=180000)
         check(not ag.locator('#age').is_visible(), 'I AM 18 OR OVER loads the game')

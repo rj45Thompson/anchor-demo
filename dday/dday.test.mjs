@@ -1,5 +1,6 @@
 import {journey, GROUND} from './js/journey.js';
-import {newMini, leverMove, stepMini, workJam, dirFrom, PATH, CLUTCH} from './js/jam.js';
+import {newMini, leverMove, stepMini, workJam, workEasy, EASY, dirFrom, PATH, CLUTCH} from './js/jam.js';
+import {guardGun, GREEN, WARM} from './js/rules.js';
 import {RAID, saveRaid, takeUp, drawnSize, SPAN, SIDEWAYS, clearJam} from './js/rules.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
 import {stageOf, BURST, ENG_AT, restartEngine, newSender, stepSender, canReach, SEND, FIRED_GAP, LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
@@ -77,6 +78,18 @@ for (const fps of [30, 60, 144]) {
   check(done && !jg.locked && t > 1.5 && t < 3, `a competent gunner clears it in two to three seconds (${t.toFixed(1)})`);
   check(['clutch', 'out', 'gate', 'in', 'clack'].every((k) => sounds.includes(k)), 'and it sounds like a gearbox, ending in the clack');
   check(dirFrom(3, 80, 55) === 'down' && dirFrom(70, -20, 55) === 'right' && dirFrom(20, 20, 55) === null, 'a drag becomes a lever move once it has gone far enough one way');
+}
+
+{ // the guard raid's jam: nine seconds of holding, never by bursts, never in the first 40 seconds, and 0.8 s to clear
+  const quiet = {jam() {}}, dt = 1 / 60, till = (at) => { const g = newGun(9999); let t = 0; while (!g.locked && t < 60) { stepGun(g, true, dt, guardGun(at + t)); t += dt; } return t; };
+  const s = till(100); check(s > 8 && s < 10, `guard raid: holding the trigger jams after 8 to 10 s (${s.toFixed(1)})`);
+  check(GREEN - 0.1 < till(0) && till(0) > GREEN, 'and never in the first 40 s');
+  const g = newGun(9999); let most = 0; for (let t = 0; t < 120; t += dt) { stepGun(g, t % 3 < 2, dt, guardGun(100)); most = Math.max(most, g.heat); }
+  check(!g.locked && most < WARM, 'bursts of two seconds with one between never even make her hot');
+  const jam = () => Object.assign(newGun(100), {heat: 1, locked: true}), clear = (clutch, fire) => { const g = jam(); let t = 0, by = null; while (!by && t < 20) { by = workEasy(g, clutch(t), fire(t), dt, quiet); t += dt; } return [by, t, g]; };
+  const [a, ta] = clear(() => true, () => false); check(a === 'you' && Math.abs(ta - 0.8) < 0.05, 'the clutch held clears it in 0.8 s');
+  const [b, tb] = clear(() => false, (t) => t < 0.3 || t > 0.6); check(b === 'you' && Math.abs(tb - 1.4) < 0.05, 'so does FIRE let go and pressed again');
+  const [c, tc, gc] = clear(() => false, () => true); check(c === 'crew' && Math.abs(tc - EASY.crew) < 0.05 && !gc.locked && gc.heat <= EASY.left, 'who never lets go gets the gun back from the crew');
 }
 let g = newGun(10), n = 0;
 for (let i = 0; i < 300; i++) n += stepGun(g, true, 1 / 60);
