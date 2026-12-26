@@ -45,7 +45,7 @@ export class Cloth {
     }
     st.a[0] = A.x; st.a[1] = A.y; st.a[2] = A.z;
     p[0] = A.x; p[1] = A.y; p[2] = A.z; q[0] = A.x; q[1] = A.y; q[2] = A.z;   // the pin is exact
-    const gust = 0.5 + 0.5 * Math.sin(this.t * 0.9 + e.key.length), wx = e.wind[0] * (0.4 + gust), wz = e.wind[1] * (0.4 + gust);
+    const gust = 0.5 + 0.5 * Math.sin(this.t * 0.9 + e.key.length), wx = e.wind[0] * (0.4 + gust) + (e.pull ? e.pull[0] : 0), wz = e.wind[1] * (0.4 + gust) + (e.pull ? e.pull[1] : 0);   // wind plus a soft pull backwards (away from the face)
     for (let i = 1; i <= SEG; i++) {
       const o = i * 3, vx = (p[o] - q[o]) * 0.955, vy = (p[o + 1] - q[o + 1]) * 0.955, vz = (p[o + 2] - q[o + 2]) * 0.955;
       q[o] = p[o]; q[o + 1] = p[o + 1]; q[o + 2] = p[o + 2];
@@ -55,6 +55,12 @@ export class Cloth {
       for (let i = 0; i < SEG; i++) {   // keep every piece its length; the first point does not move
         const a = i * 3, b = a + 3, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - L) / d, ka = i === 0 ? 0 : 0.5, kb = i === 0 ? 1 : 0.5;
         p[a] += dx * k * ka; p[a + 1] += dy * k * ka; p[a + 2] += dz * k * ka; p[b] -= dx * k * kb; p[b + 1] -= dy * k * kb; p[b + 2] -= dz * k * kb;
+      }
+      for (let i = 1; i <= SEG; i++) for (const cp of e.capsules || []) {   // neck and shoulders: a capsule a-b of radius r
+        const o = i * 3, abx = cp[3] - cp[0], aby = cp[4] - cp[1], abz = cp[5] - cp[2], l2 = abx * abx + aby * aby + abz * abz || 1e-6;
+        let t = ((p[o] - cp[0]) * abx + (p[o + 1] - cp[1]) * aby + (p[o + 2] - cp[2]) * abz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const cx = cp[0] + abx * t, cy = cp[1] + aby * t, cz = cp[2] + abz * t, dx = p[o] - cx, dy = p[o + 1] - cy, dz = p[o + 2] - cz, d = Math.hypot(dx, dy, dz);
+        if (d < cp[6]) { const k = (cp[6] - d) / (d || 1e-6); p[o] += dx * k; p[o + 1] += dy * k; p[o + 2] += dz * k; }
       }
       for (let i = 1; i <= SEG; i++) for (const s of e.spheres) {   // not through the body
         const o = i * 3, dx = p[o] - s[0], dy = p[o + 1] - s[1], dz = p[o + 2] - s[2], d = Math.hypot(dx, dy, dz);
