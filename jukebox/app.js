@@ -766,12 +766,17 @@ async function startSongOnce(live, id) {
   // The 3D stage loads after the menu is up. Building it takes seconds of the page's
   // time, so a song started before it is ready would freeze for those seconds mid-song
   // (and the split screen needs it): wait for it first, at most 4 s.
-  if (!app.stage && app.liteReady && !live) {
+  // At the tap: a fast phone (good probe) whose full stage is already building waits for it, 6 s in all, so the first song has the band; a slow one goes straight to level 4.
+  // With a GPU the flat look never shows: if level 4 is not up yet the picture stays with SETTING UP THE STAGE, up to 20 s.
+  const goodProbe = app.cpuMs <= 130 && !liteRecently();
+  if (!live && app.liteReady && (!app.stage || (goodProbe && app.stage.lite && !app.bandDone))) {
     app.starting = true;
     const label = els.maction.textContent;
     els.maction.textContent = "Setting up the stage...";
     els.maction.disabled = true;
-    await Promise.race([app.liteReady, new Promise((r) => setTimeout(r, 6000))]);   // level 4 is quick to build: PLAY waits for it (6 s at most), then the song starts on whatever is there   // PLAY waits up to 8 s for the stage (ready about 7 s after the page opens on a desktop); later than that it takes over after the song
+    const t0 = performance.now(), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    if (goodProbe && !app.bandDone && app.bandReady) await Promise.race([app.bandReady, sleep(6000)]);
+    if (!app.stage) await Promise.race([app.liteReady, sleep(Math.max(0, 20000 - (performance.now() - t0)))]);
     app.starting = false;
     els.maction.textContent = label;
     renderMenu();
@@ -1193,7 +1198,7 @@ async function loadBand() {
     if (lite && liteStage) { app.stageReadyAt = Math.round(performance.now()); return; }
     // Building the full stage holds the page for seconds (more on a slow phone): not while a song is starting or running. It waits (the first song plays on level 4 at a steady
     // frame rate) and is built in the menu or on the results screen; ?stage=keep (the browser tests) builds at once.
-    while (!keep && (app.pendingMode != null || app.booting || app.running)) await new Promise((r) => setTimeout(r, 500));
+    while (!keep && app.cpuMs > 130 && (app.pendingMode != null || app.booting || app.running)) await new Promise((r) => setTimeout(r, 500));
     try {
       const { createStage } = await import("./js/stage3d.js");
       const stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep, startQuality });
