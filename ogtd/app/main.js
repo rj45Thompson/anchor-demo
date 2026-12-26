@@ -4,7 +4,7 @@ import { ELS, multiplier, CANNON_BOOST, fxState, FX_MARK, FX_TEXT, fxNum } from 
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
-import { testWave, testStart } from '../rules/testsetup.js';
+import { testWave, testStart, testSet } from '../rules/testsetup.js';
 import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
 import { bottomHintHidden, callButtonHtml, waveSign, behindRects } from './hintbar.js';
@@ -128,7 +128,7 @@ function start(saved) {
   closeModal(); route = null; routeKey = ''; lastType = null;
   g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.len === 'express', waves: SHORT ? 5 : RELEASE.waves || (opts.len === 'first' && !DEMO ? FIRST_MAP : 0), guide: !SHORT && !DEMO, short: SHORT, seed: SHORT ? 7 : (Math.random() * 1e9) | 0 });
   g.events = [];
-  if (TEST_WAVE && !saved) { testStart(S, g, TEST_WAVE); g.events = g.events.filter((e) => e.e !== 'incoming'); view.setBoard(g.board); }
+  if (TEST_WAVE && !saved) { testStart(S, g, TEST_WAVE, testSet(location.search)); g.events = g.events.filter((e) => e.e !== 'incoming'); view.setBoard(g.board); }
   speed = SHORT ? 3 : 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
   view.reset(); view.setBoard(g.board); adv = null; advKey = 0; hurrying = false;
   if (g.opts.guide) for (const p of PERKS) safeIcon(view, p.pic);       // start loading the upgrade pictures

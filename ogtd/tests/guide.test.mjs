@@ -9,7 +9,7 @@ import { TYPES, BOSSES } from '../rules/threat.js';
 import * as TX from '../app/text.js';
 import { FX_WEAK } from '../rules/elements.js';
 import { TOWERS } from '../rules/data.js';
-import { testWave, testStart } from '../rules/testsetup.js';
+import { testWave, testStart, testSet } from '../rules/testsetup.js';
 import { LEVEL_FONT_PX, levelFont } from '../render/levelmark.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
@@ -324,10 +324,13 @@ test('GD-28 ?test=1&wave=N: never active without test=1; with it the game starts
   assert.equal(testWave('?test=1&wave=10'), 10); assert.equal(testWave('?test=1&wave=1'), null); assert.equal(testWave('?test=1&wave=99'), null); assert.equal(testWave('?test=1&wave=abc'), null);
   for (const [n, want] of [[10, 'bossBrute'], [15, 'elite'], [20, 'bossQueen']]) {
     const g = guide({ waves: 24 }); const k = testStart(S, g, n);
-    assert.ok(k >= 12, `wave ${n}: ${k} towers`); assert.equal(g.wave, n - 1); assert.equal(g.phase, 'break'); assert.ok(g.lives === g.startLives);
+    assert.equal(k, { 10: 8, 15: 15, 20: 24 }[n], `wave ${n}: ${k} towers (the median newcomer)`);
+    const gg = guide({ waves: 24 }); assert.equal(testStart(S, gg, n, testSet('?test=1&wave=' + n + '&set=good')), { 10: 9, 15: 16, 20: 24 }[n], 'the good player set');
+    assert.ok(g.towers.filter((t) => S.TOWER[t.type].el !== 'composite').length <= 3 && g.towers.some((t) => S.TOWER[t.type].el !== 'composite'), 'mostly plain, 1-2 element'); assert.equal(g.wave, n - 1); assert.equal(g.phase, 'break'); assert.ok(g.lives === g.startLives);
     for (let i = 0; i < 30 * 30 && !g.live[n]; i++) { S.step(g); g.events.length = 0; }
     const q = g.live[n].queue; assert.ok(q.some((x) => (want === 'elite' ? x.rank === 'elite' : x.type === want)), `wave ${n} brings ${want}`);
   }
+  assert.equal(testSet('?test=1&wave=10'), 'median'); assert.equal(testSet('?test=1&wave=10&set=good'), 'good');
   const plain = guide({ waves: 24 }); assert.equal(plain.wave, 0); assert.equal(plain.towers.length, 0, 'a normal game is untouched');
 });
 
