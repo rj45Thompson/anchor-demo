@@ -218,7 +218,7 @@ function readSave() {
   try { return JSON.parse(raw); } catch (e) { console.error('Suds & Thunder: the save could not be read', e); return null; }
 }
 let wonPending = 0, wonShownAt = 0, quickRun = false;   // QUICK FIGHT plays without touching the saved story: it neither erases it nor writes over it
-let autoSig = '', autoArea = '';
+let autoSig = '', autoArea = '', shopHintT = 0, shopHintGo = false;
 function writeSave() { if (!g.versus && !quickRun) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 // ---- character select: the one you are looking at is big on the left, the roster is on the right ----
@@ -894,6 +894,7 @@ function handle(events) {
     }
     if (e.type === 'phase') banner(C.KINDS[e.kind].name + ' is done playing');
     if (e.type === 'go') banner('GO  \u25B6');
+    if (e.type === 'rank' && g.area === 'spin' && globalThis.__SHOP && !g.versus && mode === 'play') { shopHintT = 9; shopHintGo = true; }   // the last fight here is over and there are coins: the pointer to Mick's door
     if (e.type === 'rank') banner(`Rank ${e.rank}  \u00B7  ${e.score.toLocaleString('en-US')}`);
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1) pip = {id: e.id, t: 2.6};
     if (e.type === 'over') showOver();
@@ -919,6 +920,9 @@ function hud(dt) {
   const mine = net?.role === 'guest' ? g.players.slice(1) : g.players;
   document.body.classList.toggle('danger', mode === 'play' && mine.some((p) => p.state !== 'ko' && !p.away && p.hp < C.maxHp(p) * 0.25));
   if (mode === 'play' && inRun() && net?.role !== 'guest') { const sig = g.area + ':' + (g.lock ? 1 : 0) + ':' + g.money + ':' + (g.players[0]?.gear?.length || 0); if (sig !== autoSig) { const fresh = autoSig !== ''; autoSig = sig; if (fresh && (!g.lock || g.area !== autoArea)) writeSave(); autoArea = g.area; } } else autoSig = '';   // autosave: on entering a street, when a street is cleared (the lock ends), whenever the purse or the gear changes: a reload keeps the run
+    { const h = $('#shopHint'), p0 = g.players[0]; // after the last fight on Spin Street, with coins in the purse: a pointer to Mick's door for a few seconds (never blocks)
+    if (shopHintT > 0 && mode === 'play' && g.area === 'spin' && p0 && g.money >= 12 && Math.abs(p0.x - 14.2) > 2.2) { shopHintT -= dt; const sp = view.screen(14.2, 2.4, 0.3), left = sp.x < 40, right = sp.x > VP.w - 40; h.hidden = false; h.className = left ? 'l' : right ? 'r' : ''; h.style.left = Math.max(46, Math.min(VP.w - 46, sp.x)) + 'px'; h.style.top = Math.max(70, Math.min(VP.h - 150, sp.y)) + 'px'; shopHintGo = true; }
+    else { if (!h.hidden) h.hidden = true; if (shopHintT > 0 && (mode !== 'play' || g.area !== 'spin')) shopHintT = 0; if (shopHintGo && shopHintT <= 0 && mode === 'play') { shopHintGo = false; if (g.area === 'spin' && !g.lock) banner('GO  \u25B6'); } if (shopHintT > 0 && p0 && Math.abs(p0.x - 14.2) <= 2.2) shopHintT = 0; } }
     $('#money b').textContent = g.money;
   $('#place').textContent = g.versus ? `${nameOf(g.players[0])} ${g.versus.wins[0]} : ${g.versus.wins[1]} ${nameOf(g.players[1])}` : C.AREAS[g.area].name;
   $('#money').hidden = !!g.versus;

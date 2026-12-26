@@ -428,3 +428,9 @@ body.bannering #place { visibility: hidden; }
 body.bannering #trail { opacity: 0 !important; }
 body.shopmode #trail, body.shopmode #helpline { display: none !important; }   /* in the shop only the card: no story plate behind it */
 body.shopmode #banner { display: none !important; }   /* the 'got it' banner sat behind the card (pink plate): the card already says yours */
+#shopHint { position: fixed; z-index: 4; transform: translateX(-50%); pointer-events: none; padding: 5px 14px 6px; font: 700 15px/1 "Chakra Petch", sans-serif; letter-spacing: .12em; color: #ffd75e; background: rgba(12, 8, 20, .82); border: 2px solid #ffd75e; box-shadow: 0 0 14px rgba(255, 200, 70, .55); animation: shopPing 1.1s ease-in-out infinite; }
+#shopHint i { position: absolute; left: 50%; bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: #ffd75e; border-bottom: 0; }
+#shopHint.l i { left: 8px; bottom: 50%; margin: 0 0 -8px -14px; border: 8px solid transparent; border-right-color: #ffd75e; border-left: 0; border-top-color: transparent; }
+#shopHint.r i { left: auto; right: -14px; bottom: 50%; margin: 0 0 -8px; border: 8px solid transparent; border-left-color: #ffd75e; border-right: 0; border-top-color: transparent; }
+@keyframes shopPing { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
+@media (prefers-reduced-motion: reduce) { #shopHint { animation: none; } }
