@@ -1,0 +1,20 @@
+// node bug_stills.mjs <root> <outdir>: Party Room menu with BACK and the QR box forced on (390x780, 360x640, 844x390) and Coin Rain playing (390x780, 844x390)
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const { chromium } = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const [,, ROOT, OUT, wait, ...games] = process.argv;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+const LIVE = /^https?:/.test(ROOT);
+const srv = LIVE ? { address: () => ({ port: 0 }), close() {} } : http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); } }); }).listen(0);
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const t0 = Date.now();
+let bad = 0;
+for (const [w, h] of [[390, 780], [360, 640], [844, 390]]) { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  try { await p.goto(`http://127.0.0.1:${srv.address().port}/party/?back=../`, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__party && document.querySelector('#bbackroom') && !document.querySelector('#bbackroom').hidden, null, { timeout: 90000 }); await p.waitForTimeout(3500); await p.evaluate(() => { const q = document.getElementById('qrbox'); q.hidden = false; document.getElementById('qrcode').textContent = 'ABCD'; });
+    const r = await p.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e || e.hidden) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }; const hit = (a, b) => a && b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; const qr = R('#qrbox'), back = R('#bbackroom'), more = R('#bmore'), title = R('#menu h1'), kid = R('#bkid'); return { qrMore: hit(qr, more), qrKid: hit(qr, kid), backTitle: hit(back, title), qrBack: hit(qr, back) }; });
+    await p.screenshot({ path: `${OUT}/bug-menu-${w}x${h}.png` }); const ok = !r.qrMore && !r.qrKid && !r.backTitle && !r.qrBack && !errs.length; console.log('menu', `${w}x${h}`, ok ? 'ok' : 'FAIL', JSON.stringify(r), errs[0] || ''); if (!ok) bad++;
+  } catch (e) { console.log('menu', w, 'ERR', String(e.message).slice(0, 100)); bad++; } await ctx.close(); }
+for (const [w, h] of [[390, 780], [844, 390]]) { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); const p = await ctx.newPage();
+  try { await p.goto(`http://127.0.0.1:${srv.address().port}/party/?game=coinrain&cpu=1&oven=1`, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__party && window.__party.mode === 'card', null, { timeout: 90000 }); await p.evaluate(() => window.__party.skip()); await p.waitForFunction(() => window.__party.core && window.__party.mode === 'play' && window.__party.core.t > 3, null, { timeout: 90000 });
+    await p.screenshot({ path: `${OUT}/bug-coinrain-${w}x${h}.png` }); await p.waitForTimeout(1200); await p.screenshot({ path: `${OUT}/bug-coinrain-${w}x${h}-b.png` }); console.log('coinrain', `${w}x${h}`, 'shot');
+  } catch (e) { console.log('coinrain', w, 'ERR', String(e.message).slice(0, 100)); bad++; } await ctx.close(); }
+await b.close(); srv.close(); console.log(bad ? 'BUG STILLS FAILED' : 'BUG STILLS DONE'); process.exit(bad ? 1 : 0);
