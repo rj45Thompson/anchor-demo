@@ -205,17 +205,38 @@ export function createView(canvas, opts = {}) {
     cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); nTgt.set(rot ? 0 : follow.x, rot ? -0.3 : 1.55, rot ? follow.z + 0.6 : 0);
   }
   // the look: after a purchase the camera eases to the new thing until it fills about a third of the picture height, then back
-  let lookFn = null, lookH = 1.5, lookHide = 0, lookWid = 2.4, lookFace = null, lookBias = 0, lookSolo = null, hidden = false, hiddenDome = false, lk = 0, lastQ = { x: 0, y: 0 }; const nTgt = new THREE.Vector3(), lkP = new THREE.Vector3(), lkT = new THREE.Vector3();
+  let lookFn = null, lookH = 1.5, lookHide = 0, lookWid = 2.4, lookFace = null, lookBias = 0, lookExtra = null, lookAz = 0, lookAzSet = false, lookSolo = null, hidden = false, hiddenDome = false, lk = 0, lastQ = { x: 0, y: 0 }; const nTgt = new THREE.Vector3(), lkP = new THREE.Vector3(), lkT = new THREE.Vector3();
+  const partGlow = new Map();
+  const meshBox = (o) => { const bx = new THREE.Box3(); o.updateMatrixWorld(true); o.traverse((m) => { if (m.isMesh) bx.expandByObject(m, false); }); return bx; };   // the model's own meshes: not the glow sprites, which would inflate it
   function lookStep(dt) {
     lk += ((lookFn ? 1 : 0) - lk) * (1 - Math.exp(-7 * dt));
     const hide = lk > 0.1 && !!lookHide, mk = hide ? lookHide : 0;   // what is hidden follows the CURRENT look's mask every frame (a queued look must not inherit the last one's)
     bot.root.visible = !(mk & 1); if ((mk & 2) && bot2) bot2.visible = false; baseG.visible = !(mk & 16);
     lookSolo = hide ? (lookHide & 8 ? 'all' : lookHide & 4 ? lastQ : null) : null;   // the other turrets step out (read by the next frame's turret loop)   // what stands between the camera and the new thing steps out of the picture
+    for (const [k, s] of partGlow) s.material.opacity = (lookExtra && lookExtra.part === k && lookFn && lk > 0.4) ? 0.55 + 0.35 * Math.sin(performance.now() / 90) : 0;   // the new part pulses during its look
+    if (lookExtra && lookExtra.part && lookFn && !partGlow.has(lookExtra.part)) { const o = lookExtra.part === 'tip' ? bot.tip : lookExtra.part === 'box' ? bot.box2 : bot.legs[0]; if (o) partGlow.set(lookExtra.part, glow(0, 0, 0, 0xffe08a, 0.9, 0, o)); }
     if (lk < 0.004) { lk = 0; frame(); return; }
     frame(); if (lookFn) lastQ = lookFn() || lastQ; const p = pos(lastQ.x, lastQ.y), h = lookH, gT = lookBias && turMap.get(lastQ); if (gT) { p.x += Math.cos(gT.yaw) * lookBias; p.z -= Math.sin(gT.yaw) * lookBias; }   // a barrel pokes out one side: aim at the middle of the whole turret
-    const  tn = Math.tan(cam.fov * Math.PI / 360), d = Math.max((1.5 * h) / tn, (lookWid * 1.1) / (2 * tn * cam.aspect));   // the whole thing fits, height a third of the picture or the width with a margin, whichever needs more room
-    const fx = 0, fz = 1, sg = 1;   // the camera keeps the game's side; a robot is turned to face it instead (the way the player's robot turns to the camera)
-    lkP.set(p.x + sg * fx * 0.92 * d, h * 0.5 + 0.4 * d, p.z + sg * fz * 0.92 * d); lkT.set(p.x, h * 0.5, p.z); cam.position.lerp(lkP, lk); nTgt.lerp(lkT, lk); cam.lookAt(nTgt); cam.updateMatrixWorld();
+    let hh = h, ww = lookWid; const tn = Math.tan(cam.fov * Math.PI / 360);
+    if (lookExtra && lookExtra.auto) { const o = lookExtra.kind === 'drone' ? bot2 : bot.root; if (o) { const bx = meshBox(o); hh = Math.max(0.6, bx.max.y - bx.min.y); ww = hh * 1.25; } }
+    // height from the model; width as a round-ish body with its arm (it turns, so no box width) }   // robots are sized by the real model: it fills 40% of the picture height
+    const tall = lookExtra && lookExtra.auto ? 0.43 : 1 / 1.5, d = Math.max(hh / (2 * tn * tall), (ww * 1.1) / (2 * tn * cam.aspect));   // the whole thing fits: its height as set, or the width with a margin, whichever needs more room   // the whole thing fits, height a third of the picture or the width with a margin, whichever needs more room
+    if (!lookAzSet && lookFn) { lookAzSet = true; if (lookHide & 4) { const pk = pickSide(pos(lastQ.x, lastQ.y), h, d); lookAz = pk.az; if (pk.n < 4) lookHide |= 16; } else lookAz = 0; }   // a turret is shown from the side where it stands in front of the dome; one inside the dome's outline cannot be seen past it from any side, so then the dome steps out like the robot does
+    const fx = Math.sin(lookAz), fz = Math.cos(lookAz), sg = 1;   // robots are turned to face the camera instead (the way the player's robot turns to the camera)
+    lkP.set(p.x + sg * fx * 0.92 * d, hh * 0.5 + 0.4 * d, p.z + sg * fz * 0.92 * d); lkT.set(p.x, hh * 0.5, p.z); cam.position.lerp(lkP, lk); nTgt.lerp(lkT, lk); cam.lookAt(nTgt); cam.updateMatrixWorld();
+  }
+  // five points on the thing just bought; the camera side with the most of them free of the dome wins (ties: the nearest to the game's own side)
+  const domeR = 1.15;
+  function pickSide(p, h, d) {
+    const rc = new THREE.Raycaster(); rc.camera = cam; baseG.updateMatrixWorld(true); const bp = baseG.position, pts = [[0, 0.5], [0, 0.3], [0, 0.85], [0.7, 0.45], [0.35, 0.45]], dir = (turMap.get(lastQ) || { yaw: 0 }).yaw; let best = 0, bestN = -1;
+    const out = Math.atan2(p.x - bp.x, p.z - bp.z);   // straight out from the dome through the thing: the side from which it surely stands in front
+    const cands = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2, 3.1, out, out + 0.4, out - 0.4, out + 0.8, out - 0.8].map((q) => Math.atan2(Math.sin(q), Math.cos(q))).sort((x, y) => Math.abs(x) - Math.abs(y));
+    for (const az of cands) {
+      const cx = p.x + Math.sin(az) * 0.92 * d, cy = h * 0.5 + 0.4 * d, cz = p.z + Math.cos(az) * 0.92 * d; let n = 0;
+      for (const [off, hf] of pts) { const v = new THREE.Vector3(p.x + Math.cos(dir) * off, h * hf, p.z - Math.sin(dir) * off), dv = v.clone().sub(new THREE.Vector3(cx, cy, cz)); rc.set(new THREE.Vector3(cx, cy, cz), dv.clone().normalize()); rc.far = dv.length() - 0.05; if (!rc.intersectObject(baseG, true).filter((q) => q.object.isMesh).length) n++; }
+      if (n > bestN) { bestN = n; best = az; }
+    }
+    return { az: best, n: bestN };
   }
   let fx0 = 0, fz0 = 0, dprIn = 1, ql = 1, ovS = null, ovC = null; const tmp = new THREE.Vector3(), tmpV = new THREE.Vector3();
   const view = {
@@ -230,9 +251,20 @@ export function createView(canvas, opts = {}) {
     tipScreen() { bot.tip.getWorldPosition(tmp); tmp.project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
     setOverlay(sc, c) { ovS = sc; ovC = c; }, overlayOn: false,
     headScreen() { const q = bot.root.position; tmp.set(q.x, q.y + 3.0 * (BOT.SC / 0.85) * 0.95, q.z).project(cam); return [(tmp.x + 1) / 2 * sw, (1 - tmp.y) / 2 * sh]; },
-    setLook(fn, h, hideMask, wid, face, bias) { lookFn = fn; lookH = h || 1.5; if (fn) { lookHide = hideMask || 0; lookWid = wid || 2.4; lookFace = face || null; lookBias = bias || 0; } },
+    setLook(fn, h, hideMask, wid, face, bias, extra) { lookFn = fn; lookH = h || 1.5; if (fn) { lookHide = hideMask || 0; lookWid = wid || 2.4; lookFace = face || null; lookBias = bias || 0; lookExtra = extra || null; lookAzSet = false; lookAz = 0; } },
     get looking() { return lk > 0.5 && !!lookFn; },
     lookProbe() { const q = lastQ, p = pos(q.x, q.y), v = new THREE.Vector3(p.x, lookH * 0.5, p.z).project(cam); return { k: +lk.toFixed(2), sx: +((v.x + 1) / 2).toFixed(3), sy: +((1 - v.y) / 2).toFixed(3), botShown: bot.root.visible, bot2Shown: !!(bot2 && bot2.visible), turretsShown: lookSolo === null ? 'all' : lookSolo === 'all' ? 'none' : 'target only' }; },
+    lookFreeRays() {   // for the check: five rays from the camera to points on the thing just bought, against the real dome meshes
+      const q = lastQ, p = pos(q.x, q.y), g = turMap.get(q), dir = g ? g.yaw : 0, h = lookH, rc = new THREE.Raycaster(); rc.camera = cam; let free = 0; baseG.updateMatrixWorld(true);
+      for (const [off, hf] of [[0, 0.5], [0, 0.3], [0, 0.85], [0.7, 0.45], [0.35, 0.45]]) { const v = new THREE.Vector3(p.x + Math.cos(dir) * off, h * hf, p.z - Math.sin(dir) * off), dv = v.clone().sub(cam.position); rc.set(cam.position, dv.clone().normalize()); rc.far = dv.length() - 0.05; if (!baseG.visible || !rc.intersectObject(baseG, true).filter((q) => q.object.isMesh).length) free++; }
+      return { free, total: 5, az: +lookAz.toFixed(2) };
+    },
+    lookBoxFrac() {   // for the check: the robot (or second drone) being looked at, projected: height as a share of the picture, and whether it is all inside
+      const o = lookExtra && lookExtra.kind === 'drone' ? bot2 : bot.root; if (!o) return null; const bx = meshBox(o), c = bx.getCenter(new THREE.Vector3()); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+      for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) { const v = new THREE.Vector3(x, y, z).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      const top = new THREE.Vector3(c.x, bx.max.y, c.z).project(cam), bot_ = new THREE.Vector3(c.x, bx.min.y, c.z).project(cam);
+      return { heightFrac: +(Math.abs(top.y - bot_.y) / 2).toFixed(2), widthFrac: +((x1 - x0) / 2).toFixed(2), inside: top.y < 0.95 && bot_.y > -0.95 && Math.abs(c.x) < 99 };
+    },
     parts() { return { baseG, bot: bot.root, bot2, cam }; },
     focusOf(kind) { if (kind === 'drone') return bot2 && bot2.visible ? { x: bot2.position.x, z: bot2.position.z } : null; for (const [t, g] of turMap) if (t.lvl > 1) return { x: g.x, z: g.z, yaw: g.yaw }; return null; },
     render() { if (this.camHold) this.camHold(cam); R.render(scene, cam); if (ovS && this.overlayOn) { R.autoClear = false; R.clearDepth(); R.render(ovS, ovC); R.autoClear = true; } },
@@ -307,6 +339,7 @@ export function createView(canvas, opts = {}) {
     let heading = st.yaw; const working = target && Math.hypot(target.x - d.x, target.y - d.y) < (act === 'SHOOT' ? 120 : 34);
     if (moving) heading = Math.atan2(-(st.z - pz), st.x - px); else if (working) { const tp = pos(target.x, target.y); heading = Math.atan2(-(tp.z - st.z), tp.x - st.x); }
     const wantYaw = heading + Math.max(-1.5, Math.min(1.5, wrap(camAng - heading))) * (working ? 0.85 : 0.8);
+    if (lookExtra && lookExtra.yaw != null && lookFn && lookExtra.kind !== 'drone') st.yaw += wrap(lookExtra.yaw - st.yaw) * (1 - Math.exp(-8 * dt)); else
     st.yaw = view.forceYaw != null ? view.forceYaw : st.yaw + wrap(wantYaw - st.yaw) * (1 - Math.exp(-7 * dt));
     st.mine = smooth(st.mine, act === 'MINE' && working && !moving ? 1 : 0, dt, 8);
     const R_ = bot.root; R_.position.set(st.x, 0.04, st.z); R_.position.x -= Math.cos(st.yaw) * 0.0; R_.rotation.y = st.yaw;

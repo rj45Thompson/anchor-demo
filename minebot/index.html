@@ -56,7 +56,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#04050c;color:#e8edff;
 .stat.money.pop b{animation:pop .35s}@keyframes pop{40%{transform:scale(1.28)}}
 .bar{height:6px;margin-top:2px;background:#1a1f42;overflow:hidden}.bar u{display:block;height:100%;background:#39e75f;transform-origin:0 50%;transition:transform .15s}
 .bar.low u{background:#ff5a63}.stat.cargo .bar u{background:#ffd166}
-@media(orientation:portrait){#hud{flex-wrap:wrap;padding-top:14px;padding-left:104px;justify-content:flex-start}.stat{flex:1 1 80px}}
+@media(orientation:portrait){#hud{flex-wrap:wrap;padding-top:14px;padding-left:96px;gap:4px;justify-content:flex-start}.stat{flex:1 1 72px}.stat.money{min-width:54px}.stat.wave{min-width:52px}#hud .stat img{width:28px;height:28px}}
 #act::before{content:'';display:inline-block;width:1.05em;height:1.05em;margin-right:6px;background:var(--ai,none) center/contain no-repeat;vertical-align:-.14em}
 #now{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(var(--bh) + 8px);right:calc(var(--bw) + 10px);pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-shadow:0 2px 0 #000,0 0 12px #000}
 #now b{font-size:clamp(26px,7cqmin,46px);line-height:1;letter-spacing:.06em;color:#ffd166;font-weight:700}
@@ -533,7 +533,7 @@ function endLook() { if (LK.holding()) { $('#rules').scrollTop = awayScroll; han
 function lookCheck(dt) {
   if (!view) return;
   LK.check(w, running); const d = LK.take(!$('#sheet').hidden || fingerDown, dt); if (!d) return;
-  view.setLook(d.fn, d.h, d.mask, d.wid, d.face, d.bias);
+  view.setLook(d.fn, d.h, d.mask, d.wid, d.face, d.bias, d);
   const L = $('#lookLbl'); L.querySelector('b').textContent = d.name; L.querySelector('span').textContent = d.line; L.hidden = false;
   awayScroll = $('#rules').scrollTop; $('#app').classList.add('away');   // the rules panel slides out of the way, exactly as it is, and comes back after
 }
