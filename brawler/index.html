@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>/* storage blocked or full (private mode, a locked-down webview): the game keeps going with a store in memory, which means no save, no error */
+(function () { var ok = false; try { var k = '__t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); ok = true; } catch (e) {}
+  if (ok) { try { var real = Storage.prototype.setItem; Storage.prototype.setItem = function (a, b) { try { return real.call(this, a, b); } catch (e) { if (!window.__storeWarned) { window.__storeWarned = 1; console.warn('storage is full or blocked: not saving', e && e.name); } } }; } catch (e) {} return; }
+  var m = {}; try { Object.defineProperty(window, 'localStorage', {configurable: true, value: {getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; }, clear: function () { m = {}; }, key: function (i) { return Object.keys(m)[i] || null; }, get length() { return Object.keys(m).length; }}}); } catch (e) {} })();</script>
 <script src="../audio/mute.js" data-game="suds" data-own="suds.muted=1"></script>
 <script src="../audio/hidden.js"></script>
 <meta charset="utf-8">

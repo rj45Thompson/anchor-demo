@@ -635,7 +635,7 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   C.revive(g); d.away = false; d.inv = 0; check(C.damage(g, d, 5, 1, 0, false, null), 'back again, they are back in the fight'); }
 
 // save
-{ const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
+{ const g = C.newGame(); g.spawned = 99; g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
   check(h.money === 77 && h.beaten.join() === 'bigcoo' && h.players[0].stats.kick === 19 && h.players[0].special === 'slam', 'a save comes back as it was');
   let threw = false; try { C.loadData(h, {nope: 1}); } catch { threw = true; }
@@ -693,7 +693,9 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
 { // Continue puts you back where you were
   const g = C.newGame({area: 'ledger', x: 31}), back = (d) => { const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(d))); return h; };
   let h = back(C.saveData(g));
-  check(h.area === 'ledger' && Math.abs(h.players[0].x - 31) < 0.1, 'Continue starts on the street you left, where you stood');
+  check(h.area === 'ledger' && !Number.isFinite(C.saveData(g).x) && h.players[0].x < 8, 'a street left in the middle starts over from its beginning (no coin farming by reload)');
+  g.spawned = 99; g.beaten.push(C.AREAS.ledger.boss); h = back(C.saveData(g));
+  check(h.area === 'ledger' && Math.abs(h.players[0].x - 31) < 0.1, 'Continue starts on the street you left, where you stood (a cleared street)');
   const old = C.saveData(g); delete old.area; delete old.x;
   check(back(old).area === 'spin', 'a save from before this still opens, on the first street');
   check(back({...C.saveData(g), area: 'nowhere'}).area === 'spin', 'a street that does not exist is not loaded');

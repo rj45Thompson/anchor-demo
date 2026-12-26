@@ -214,13 +214,24 @@ function resume() {
 }
 
 function readSave() {
-  const raw = localStorage.getItem(SAVE_KEY);
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return null; }   // storage blocked (private mode): no save, no error
   if (!raw) return null;
-  try { return JSON.parse(raw); } catch (e) { console.error('Suds & Thunder: the save could not be read', e); return null; }
+  let d = null;
+  try { d = JSON.parse(raw); } catch (e) { d = null; }
+  if (C.checkSave(d)) return d;
+  try { if (localStorage.getItem(SAVE_KEY + '.bad') == null) localStorage.setItem(SAVE_KEY + '.bad', raw); dropSave(); } catch (e) { /* keep going without CONTINUE */ }   // a broken save is kept once as suds.save.v1.bad and the title shows no CONTINUE
+  console.warn('Suds & Thunder: the saved game could not be used; it was kept as ' + SAVE_KEY + '.bad');
+  return null;
 }
 let wonPending = 0, wonShownAt = 0, quickRun = false;   // QUICK FIGHT plays without touching the saved story: it neither erases it nor writes over it
 let prevLock = false, autoSig = '', autoArea = '', shopHintT = 0, shopHintGo = false;
-function writeSave() { if (!g.versus && !quickRun) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
+const dropSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage blocked: nothing to drop */ } };
+let saveWarned = false;
+function writeSave() {
+  if (g.versus || quickRun || g.over || mode === 'over' || g.players.every((p) => p.state === 'ko')) return;   // a knocked-out state is never saved: the last good save stays
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); } catch (e) { if (!saveWarned) { saveWarned = true; console.warn('Suds & Thunder: the game could not be saved', e); } }   // full or blocked storage: play on
+}
 
 // ---- character select: the one you are looking at is big on the left, the roster is on the right ----
 const ROSTER = [['mags', 'Suds'], ['dez', 'Thunder'], ['kai', 'Kai'], ['karate', 'Vex'], ['coach', 'Nok'], ['baker', 'Bear']];
@@ -413,7 +424,7 @@ function showTitle(pressed) {
   $('#options').onclick = showOptions;
 }
 // New story: the old run is only thrown away once a fighter is chosen
-function newStory(n) { showSelect(n, (picked) => { localStorage.removeItem(SAVE_KEY); begin(n, null, picked); }, [], () => couch() ? showTitle(true) : showTitle(true)); }
+function newStory(n) { showSelect(n, (picked) => { dropSave(); begin(n, null, picked); }, [], () => couch() ? showTitle(true) : showTitle(true)); }
 function showCount(save) {
   panel(`<h2>${save ? 'Continue' : 'Story'}: how many?</h2><div class="rows">
       <button class="plate lg red" id="p1">One player</button>
@@ -770,7 +781,7 @@ function showWon() {
     <p class="small">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     ${statsHtml()}
     <div class="rows">${SHORT ? '<button class="plate red" id="again2">Play again</button>' : ''}<button class="plate ${SHORT ? '' : 'red'}" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
-  if ($('#again2')) $('#again2').onclick = () => { const looks = g.players.map((p) => p.look); localStorage.removeItem(SAVE_KEY); begin(looks.length, null, looks, true); };
+  if ($('#again2')) $('#again2').onclick = () => { const looks = g.players.map((p) => p.look); dropSave(); begin(looks.length, null, looks, true); };
   $('#keep').onclick = () => { if (performance.now() - wonShownAt > 1000) resume(); };   // a mashing finger does not skip the ending
   $('#title').onclick = () => { if (performance.now() - wonShownAt > 1000) toTitle(); };
 }
@@ -1131,7 +1142,7 @@ requestAnimationFrame(frame);
 window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() { return slowT; }, core: C, view,
   // straight into a bout, for graders and tests: __suds.start('story' | 'versus', 'mags' | 'dez' ...) or ?autostart=story&fighter=dez
   get demoLog() { return demoLog; }, superFoe, get superBusy() { return superBusy; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
-  start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
+  start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { dropSave(); begin(1, null, [who]); } }};
 { const q = new URLSearchParams(location.search), a = q.get('autostart') || (q.get('demo') ? 'story' : null); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); if (q.get('shopdemo')) setTimeout(() => { for (const f of g.fighters) if (f.team === 1) { f.state = 'ko'; f.hp = 0; } g.spawnT = 1e9; g.money = 36; const p0 = g.players[0]; p0.x = 13.6; p0.z = 1.2; }, 900); }   // ?shopdemo=1 (with autostart): in front of Mick's door with 36 coins, no foes
 
 // in the shop a tap on an item or its price plate chooses it and walks the hero to stand half a step left of it (taps on buttons and pads are left alone)

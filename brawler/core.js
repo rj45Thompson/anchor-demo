@@ -281,7 +281,7 @@ export function addPlayer(g, kind) {
 }
 
 export function enterArea(g, id, x) {
-  g.area = id;
+  g.area = id; g.entryMoney = g.money;   // the purse at the street's beginning: what a mid-street save keeps (no farming one street by reloading it)
   const A = AREAS[id];
   g.fighters = [...g.players];
   g.lock = null; g.rest = 0;
@@ -328,21 +328,33 @@ function doorStep(g, dt, inputs) {
 export const doorList = (A) => (A.doors || []).filter(([to]) => to !== 'oddshop' || globalThis.__SHOP);
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
+// a street counts as cleared when its last foe is down; until then a save keeps the purse the street began with and the street's start (reloading never farms its coins, never drops the player among foes)
+export const streetCleared = (g) => { const A = AREAS[g.area]; if (!A || !(A.gang || []).length) return true; return g.spawned >= (g.short ? Math.min(3, A.total) : A.total) && !g.fighters.some((f) => f.team === 1 && f.state !== 'ko') && !(A.boss && !g.beaten.includes(A.boss)); };
 export function saveData(g) {
-  return {v: 1, area: g.area, x: Math.round((g.players[0]?.x ?? 3) * 10) / 10, money: g.money, score: g.score, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special, gear: [...(p.gear || [])]}))};
+  const cl = streetCleared(g);
+  return {v: 1, area: g.area, x: cl ? Math.round((g.players[0]?.x ?? 3) * 10) / 10 : null, money: cl ? g.money : Math.min(g.money, g.entryMoney ?? g.money), score: g.score, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special, gear: [...(p.gear || [])]}))};
 }
+const fin = (n, d = 0) => Number.isFinite(n) ? n : d;
+// can this be played at all? (v1, at least one player of a known hero kind)
+export function checkSave(d) { return !!d && typeof d === 'object' && d.v === 1 && Array.isArray(d.players) && d.players.length > 0 && d.players.length <= 4 && d.players.every((s) => s && KINDS[s.kind] && KINDS[s.kind].team === 0); }
 export function loadData(g, d) {
-  if (!d || d.v !== 1 || !Array.isArray(d.players) || !d.players.length) throw new Error('not a Suds & Thunder save');
-  g.money = d.money; g.score = d.score || 0; g.beaten = [...d.beaten]; g.progress = {...d.progress};
+  if (!checkSave(d)) throw new Error('not a Suds & Thunder save');
+  const gear = new Set(Object.values(GOODS).map((q) => q.gear).filter(Boolean)), bosses = new Set(Object.values(AREAS).map((a) => a.boss).filter(Boolean));
+  g.money = Math.max(0, Math.floor(fin(d.money))); g.score = Math.max(0, fin(d.score)); g.beaten = (Array.isArray(d.beaten) ? d.beaten : []).filter((b) => typeof b === 'string' && (bosses.has(b) || KINDS[b])); g.progress = {};
+  for (const [k, v] of Object.entries(d.progress && typeof d.progress === 'object' ? d.progress : {})) if (Number.isFinite(v)) g.progress[k] = v;
   g.players = []; g.fighters = [];
   for (const s of d.players) {
     const p = addPlayer(g, s.kind);
-    p.look = s.look; Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.gear = [...(s.gear || [])]; p.hp = maxHp(p); p.limbs = freshLimbs(p);
+    if (typeof s.look === 'string') p.look = s.look;
+    for (const [k, v] of Object.entries(s.stats && typeof s.stats === 'object' ? s.stats : {})) if (k in p.stats && Number.isFinite(v)) p.stats[k] = v;
+    const mv = (Array.isArray(s.moves) ? s.moves : []).filter((m) => typeof m === 'string' && MOVES[m]); if (mv.length) p.moves = mv;
+    p.special = typeof s.special === 'string' && MOVES[s.special] ? s.special : p.special; p.gear = (Array.isArray(s.gear) ? s.gear : []).filter((q) => gear.has(q)); p.hp = maxHp(p); p.limbs = freshLimbs(p);
   }
   g.won = g.beaten.includes('starch');
-  // back to the street they left; anything that cannot be stood in (an old save, a locked door) means home
+  // back to the street they left; anything that cannot be stood in (an old save, a locked door) means home; a street left in the middle starts over (x null)
   const at = AREAS[d.area] && d.area !== 'pit' && areaOpen(g, d.area) ? d.area : 'spin';
   enterArea(g, at, at === d.area && Number.isFinite(d.x) ? clamp(d.x, 2, AREAS[at].length - 3) : undefined);
+  for (const p of g.players) p.inv = 1.5;   // never stand in the middle of foes at once
 }
 
 export function buy(g, p, shopId, itemId) {
