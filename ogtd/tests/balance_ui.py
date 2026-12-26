@@ -26,14 +26,15 @@ for W,H,fmt in ((390,844,'upright'),(915,412,'landscape')):
                 if st['plates'] and TAG=='after':
                     if n==15: ok(f'{fmt} wave 15: no old "first tower" hint under a new plate',not st['toast'],st['toast'])
                     if n in (10,20): ok(f'{fmt} wave {n}: boss plate text never truncated {st["plates"][0]["t"]}',st['plates'][0]['ell']!='ellipsis' and st['plates'][0]['wt']<=st['plates'][0]['wc']+1)
-                if i>=30 and shots: break
+                if shots and (n==20 or i>=30): break
             if n==20:
-                for i in range(240):
-                    pg.evaluate("__ogtd.advance(0.5)")
-                    if pg.evaluate("__ogtd.g.creeps.some(c=>c.rank==='boss')"): break
-                pg.evaluate("__ogtd.advance(6)");pg.wait_for_timeout(500)
+                alive="__ogtd.g.creeps.some(c=>c.rank==='boss'&&c.hp>0)"
+                for i in range(160):
+                    if pg.evaluate(alive) or pg.evaluate("__ogtd.g.wave")>20: break
+                    pg.wait_for_timeout(250)
+                pg.wait_for_timeout(1500)
                 info=pg.evaluate("(()=>({wave:__ogtd.g.wave,boss:__ogtd.g.creeps.filter(c=>c.rank==='boss'&&c.hp>0).length}))()")
-                if TAG=='after': ok(f'{fmt} wave 20: still the fight with the Brood Queen alive {info}',info['wave']==20 and info['boss']>=1)
+                if TAG=='after': ok(f'{fmt} wave 20: still taken during the fight with the Brood Queen alive {info}',info['wave']==20 and info['boss']>=1)
                 pg.screenshot(path=OUT+f'ogtd_{TAG}_wave20_fight_{fmt}.png')
             if n==15 and TAG=='before': pass
         if TAG!='after': continue
