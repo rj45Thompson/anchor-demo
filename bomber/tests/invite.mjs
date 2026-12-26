@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core';
 const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding'] });
 const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
 const mk = async () => { const c = await b.newContext({ viewport: { width: 640, height: 600 }, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); await p.addInitScript(() => { window.__bbNoDraw = true; }); return p; };
-const URL_ = 'http://localhost:8765/bomber/index.html';
+const URL_ = process.env.BB_URL || 'http://localhost:8765/bomber/index.html';
 const host = await mk();
 await host.goto(URL_); await host.waitForFunction(() => !document.body.classList.contains('booting'), null, { timeout: 90000 });
 await host.evaluate(() => { document.getElementById('mOnline').click(); document.getElementById('oHost').click(); });
@@ -17,4 +17,13 @@ ok(await g.waitForFunction(() => /Joined as/.test(document.getElementById('oMsg'
 ok(await host.waitForFunction(() => document.querySelectorAll('#lobbyRoster img.in').length === 2 && /2 of 4 here: You, Kitsune/.test(document.getElementById('lobbyRoster').textContent), null, { timeout: 20000, polling: 300 }).then(() => true, () => false), 'host sees who joined, with their badge lit');
 await host.evaluate(() => document.getElementById('lGo').click());
 ok(await g.waitForFunction(() => document.getElementById('menu').innerHTML === '' && window.__bb.view, null, { timeout: 40000, polling: 400 }).then(() => true, () => false), 'host presses Start -> the friend is in the match');
+// a phone: the button says Send, opens the phone's own share sheet with the link, and says what happened (also when the player closes the sheet)
+const pc = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), ph = await pc.newPage(); await ph.addInitScript(() => { window.__bbNoDraw = true; navigator.share = (d) => { window.__shared = d; return new Promise((y, n) => { window.__sheet = { y, n }; }); }; });
+await ph.goto(URL_); await ph.waitForFunction(() => !document.body.classList.contains('booting'), null, { timeout: 90000 });
+await ph.evaluate(() => { document.getElementById('mOnline').click(); document.getElementById('oHost').click(); }); await ph.waitForSelector('.roomcode', { timeout: 45000 });
+const say = () => ph.textContent('#lLink'), pcode = (await ph.textContent('.roomcode')).trim();
+ok(await say() === 'Send invite link', 'phone: the button says Send invite link'); if (process.env.SHOT) await ph.screenshot({ path: process.env.SHOT });
+await ph.tap('#lLink'); await ph.waitForTimeout(300); ok((await ph.evaluate(() => window.__shared?.url)) === `${URL_}?join=${pcode}` && await say() === 'Pick who to send it to', 'phone: the share sheet gets the right link and the button says so');
+await ph.evaluate(() => window.__sheet.n(new DOMException('closed', 'AbortError'))); await ph.waitForTimeout(200); ok(await say() === 'Send invite link', 'phone: closing the sheet puts the button back');
+await ph.tap('#lLink'); await ph.waitForTimeout(300); await ph.evaluate(() => window.__sheet.y()); await ph.waitForTimeout(200); ok(await say() === 'Send it again', 'phone: after sending it says Send it again');
 await b.close();

@@ -719,13 +719,14 @@ async function hostRoom() {
     const room = await openRoom(code, true, { onRoster: (r) => { if (!live()) return; for (const k of Object.keys(picks)) if (!r.includes(+k)) delete picks[k]; here = r; lobbyChanged(); }, onPick: (seat, f) => { if (mode === 'play' || here.some((x) => x !== seat && picks[x] === f)) return; picks[seat] = f; lobbyChanged(); }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     if (!live()) { room.leave(); return; } net = room;
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
-    menu.innerHTML = `<div class="panel setup room"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><button class="b alt" id="lLink">Copy invite link</button><div class="pill roster" id="lobbyRoster"></div><div id="lPick"></div>
+    const sheet = !!navigator.share && matchMedia('(pointer:coarse)').matches;   // a phone opens its own share sheet, everything else copies the link: the button says which
+    menu.innerHTML = `<div class="panel setup room"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><button class="b alt" id="lLink">${sheet ? 'Send invite link' : 'Copy invite link'}</button><div class="pill roster" id="lobbyRoster"></div><div id="lPick"></div>
     <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
     here = [0]; lobbyChanged();
     $('lLink').onclick = async (e) => {
       const b = e.currentTarget, url = `${location.origin}${location.pathname}?join=${code}`;
-      try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Bakudan Bash', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'Link copied - send it to a friend'; }
-      catch (err) { if (err?.name !== 'AbortError') b.textContent = url; }
+      try { if (sheet) { b.textContent = 'Pick who to send it to'; await navigator.share({ title: 'Bakudan Bash', url }); b.textContent = 'Send it again'; return; } await navigator.clipboard.writeText(url); b.textContent = 'Link copied - send it to a friend'; }
+      catch (err) { b.textContent = err?.name === 'AbortError' ? 'Send invite link' : url; }
     };
     wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
   } catch (e) { if (!live()) return; msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
