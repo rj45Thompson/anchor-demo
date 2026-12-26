@@ -377,7 +377,7 @@ function tickFx(dt) {
 
 /* ---- characters: players are our Meshy heroes; thugs are the pit fighter; monsters are Boss Ripper's ---- */
 const COLS = [0x3b82ff, 0xff3b3b, 0x3bff7a, 0xffe14d], PLAYER_CH = [0, 1, 2, 3];
-const ringGeo = new T.RingGeometry(.62, .86, 40).rotateX(-Math.PI / 2);
+const ringGeo = new T.RingGeometry(.74, .86, 40).rotateX(-Math.PI / 2);
 // LOD: phones (touch, or a small screen) load the 6k-triangle, 256px "-lo" twin of each big prize model; PC loads the full one. ?lod=lo|hi forces it.
 const LOD_LO = (() => { const q = new URLSearchParams(location.search).get('lod'); return q ? q === 'lo' : (matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 700); })();
 const LOD_BIG = new Set(['orb-enemy', 'mine', 'pickup-bomb', 'pickup-buzzsaw-ring', 'pickup-riot-shield', 'pickup-rocket-launcher', 'pickup-running-shoes', 'pickup-spread-gun', 'prize-gold-bars', 'prize-cash', 'prize-new-tv', 'prize-toaster', 'projectile-rocket', 'prize-jetski', 'prize-trophy', 'prize-car', 'prize-suitcase', 'prize-golden-key', 'prize-vault', 'prize-vcr', 'prize-home-theatre']);
@@ -433,7 +433,7 @@ const HUMANOID = {grunt: 1, gunner: 1, sprinter: 1};
 // (the stage is bright: albedo this low reads as the full colour; first try with values above 1 washed out to cream, pastel and coral)
 // suit = body colour, hel = helmet, rim = rim light, vis = visor, glow = share of the suit hue added as light so it glows on the dark floor
 const FOE_LOOK = {
-  grunt:    {suit: [.085, .085, .1], hel: [.1, .105, .125], rim: [.7, .72, .82], vis: [1, .2, .75], glow: 0},
+  grunt:    {suit: [.03, .11, .12], hel: [.5, .25, .02], rim: [.2, .4, .42], vis: [1, .2, .75], glow: 0},   // dark teal overalls (not violet like the gunner, not blue or green like the players), a small muted yellow-orange helmet (sprinter = whole body red-orange)
   sprinter: {suit: [.5, .09, .005], hel: [.36, .06, .004], rim: [.55, .24, .03], vis: [1, .9, .55], glow: .05},
   gunner:   {suit: [.1, .03, .4], hel: [.07, .02, .28], rim: [.3, .14, .6], vis: [1, .1, .85], glow: .05},
   brute:    {suit: [.22, .004, .003], hel: [.22, .004, .003], rim: [.5, .06, .05], vis: [1, .2, .1], glow: .04},
@@ -445,20 +445,23 @@ function foeLook(mt, kind, height) {
     sh.uniforms.uSuit = {value: new T.Vector3(...L.suit)}; sh.uniforms.uHel = {value: new T.Vector3(...L.hel)}; sh.uniforms.uRim = {value: new T.Vector3(...L.rim)}; sh.uniforms.uVis = {value: new T.Vector3(...L.vis)}; sh.uniforms.uGlow = {value: L.glow};
     sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
     sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uHum; uniform float uTn; uniform vec3 uSuit; uniform vec3 uHel; uniform vec3 uRim; uniform vec3 uVis; uniform float uGlow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      float fl = dot(diffuseColor.rgb, vec3(.3, .55, .15)), fh = vWY / uH, visor = 0.;
+      #ifdef USE_MAP
+      diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, vMapUv, 3.).rgb, .65);   // the map smoothed per region (a blurred mip mixed in): no speckle from the painted detail
+      #endif
+      float fl = dot(diffuseColor.rgb, vec3(.3, .55, .15)), fh = vWY / uH, visor = 0., skin = smoothstep(.03, .1, diffuseColor.r - diffuseColor.b);
       if (uHum > .5) {
-        diffuseColor.rgb = mix(diffuseColor.rgb * .4, uSuit * (.6 + fl * 1.0), .9);   // the suit (grunt: charcoal; the others their own hue)
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb * .4, diffuseColor.rgb * .95, skin), uSuit * (.6 + fl * 1.0), .9 * (1. - skin));   // skin keeps its colour, the rest is the kind's suit   // the suit (grunt: charcoal; the others their own hue)
         if (fh > .82) diffuseColor.rgb = uHel * (.55 + fl * .9);                      // helmet shell
         if (fh > .9 && fh <= .95) { diffuseColor.rgb = vec3(.9, .85, .75); visor = 1.; }               // bright visor band
         if (fh > .965) diffuseColor.rgb = vec3(.55, .55, .6);                                           // thin light top edge
-      } else if (uTn > .5) diffuseColor.rgb = uSuit * (.55 + fl * 1.1);
+      } else if (uTn > .5) diffuseColor.rgb = mix(diffuseColor.rgb * .55, uSuit * (.4 + fl * .7), .9 * (1. - max(smoothstep(.05, .14, diffuseColor.r - diffuseColor.b), 1. - smoothstep(.03, .1, fl))));   // the brute: clothing in its hue; skin and the very dark parts (boots, belt) keep their own colours
       else diffuseColor.rgb = mix(vec3(fl), diffuseColor.rgb, .35) * .62;                           // the rest: desaturated and darker
       `).replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-      outgoingLight += uRim * smoothstep(.4, .9, rim) * .8 + vec3(.05, .05, .06) + uSuit * uGlow * uTn;   // a rim light in the kind's hue, a little lift, a share of its hue as light
+      outgoingLight += uRim * smoothstep(.4, .9, rim) * .5 + vec3(.03, .03, .035) + uSuit * uGlow * uTn;   // a rim light in the kind's hue, a little lift, a share of its hue as light
       outgoingLight += visor * uVis * .9;
       #include <opaque_fragment>`);
   };
-  mt.customProgramCacheKey = () => 'foe6' + kind;
+  mt.customProgramCacheKey = () => 'foe7' + kind;
 }
 // the players: fully coloured, saturated and bright with a light rim in their own colour
 function playerLook(mt, hex) {
@@ -486,7 +489,7 @@ async function fillPool(kind, k) {
     if (HUMANOID[kind]) m.traverse((o) => { if (o.isBone && /head$/i.test(o.name)) o.scale.multiplyScalar(.72); });   // heads about 30% smaller: a helmet that follows the head, not wider than the shoulders
     let mixer = null; if (clip) { mixer = new T.AnimationMixer(m); const a = mixer.clipAction(clip); a.play(); a.time = rndFx() * clip.duration; }
     // the Tripo materials come in fully metallic (metal 1 x map): a metal body only mirrors the white room, so the brute read as a pale chrome lump. Painted-looking instead: low metal, mid rough.
-    m.traverse((o) => { if (!o.isMesh) return; o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); mt.metalnessMap = null; mt.roughnessMap = null; mt.metalness = k.metal ?? .12; mt.roughness = k.rough ?? .72; mt.envMapIntensity = .6; foeLook(mt, kind, k.h); return mt; }).reduce((x, y, i, arr) => arr.length > 1 ? arr : y); });
+    m.traverse((o) => { if (!o.isMesh) return; o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); mt.metalnessMap = null; mt.roughnessMap = null; mt.metalness = k.metal ?? .12; mt.roughness = k.rough ?? .72; mt.envMapIntensity = .4; if (mt.normalScale) mt.normalScale.set(.2, .2); mt.stencilWrite = true; mt.stencilFunc = T.AlwaysStencilFunc; mt.stencilRef = 8; mt.stencilZPass = T.ReplaceStencilOp; foeLook(mt, kind, k.h); return mt; }).reduce((x, y, i, arr) => arr.length > 1 ? arr : y); });
     const v = VARIANTS[n % VARIANTS.length];   // a crowd of types, not clones: tint + build per body, from the same model
     if (v.c) tintMul(m, v.c);
     m.scale.x *= v.s[0] * (k.w || 1); m.scale.y *= v.s[1]; m.scale.z *= v.s[2] * (k.w || 1); m.position.y *= v.s[1];
@@ -1927,12 +1930,12 @@ jumbo(TITLE, 'live tonight');
     a.g.traverse((o) => { if (o.isMesh) o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); playerLook(mt, COLS[i]); mt.stencilWrite = true; mt.stencilFunc = T.AlwaysStencilFunc; mt.stencilRef = i + 1; mt.stencilZPass = T.ReplaceStencilOp; return mt; }).reduce((x, y, k, arr) => arr.length > 1 ? arr : y); });
     // the player's ring and a down-pointing marker are drawn on top of everything (no depth test), so you can always find yourself in a pile
     const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: 1, depthWrite: false, depthTest: false, stencilWrite: true, stencilFunc: T.EqualStencilFunc, stencilRef: 0, stencilZPass: T.KeepStencilOp})); ring.position.y = .04; ring.renderOrder = 20; ring.scale.setScalar(1.12); a.g.add(ring);
-    const ring2 = new T.Mesh(new T.RingGeometry(1.02, 1.14, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .85, depthWrite: false, depthTest: false, stencilWrite: true, stencilFunc: T.EqualStencilFunc, stencilRef: 0, stencilZPass: T.KeepStencilOp})); ring2.position.y = .04; ring2.renderOrder = 20; a.g.add(ring2);   // an outer ring too: two bands of the player's colour through any crowd
+    const ring2 = new T.Mesh(new T.RingGeometry(1.05, 1.11, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .85, depthWrite: false, depthTest: false, stencilWrite: true, stencilFunc: T.EqualStencilFunc, stencilRef: 0, stencilZPass: T.KeepStencilOp})); ring2.position.y = .04; ring2.renderOrder = 20; a.g.add(ring2);   // an outer ring too: two bands of the player's colour through any crowd
     const nameTag = tag('P' + (i + 1), COLS[i], 'P' + (i + 1)); nameTag.scale.set(1.5, .38, 1); nameTag.position.set(0, 3.75, 0); a.g.add(nameTag);
     const mark = new T.Mesh(new T.ConeGeometry(.3, .55, 4).rotateX(Math.PI), new T.MeshBasicMaterial({color: COLS[i], depthTest: false, depthWrite: false, transparent: true})); mark.position.y = 3.05; mark.renderOrder = 21; mark.userData.mark = 1; a.g.add(mark); a.mark = mark;
     // the player's figure drawn again, in the player's colour, ONLY where something stands in front of him (GreaterDepth plus a stencil: pixels his own body covers are skipped, so his far arm and back leg stay as they are): a second pass that shows through any pile (shares the skeleton: one more draw call per mesh, no extra bones)
     a.ghost = []; a.g.traverse((o) => { if (o.isSkinnedMesh && o.parent) { const om = new T.SkinnedMesh(o.geometry, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .3, depthTest: true, depthFunc: T.GreaterDepth, depthWrite: false, stencilWrite: true, stencilFunc: T.NotEqualStencilFunc, stencilRef: i + 1, stencilZPass: T.KeepStencilOp, stencilFail: T.KeepStencilOp, stencilZFail: T.KeepStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); om.bind(o.skeleton, o.bindMatrix); om.frustumCulled = false; om.renderOrder = 19; om.visible = false; o.parent.add(om); a.ghost.push(om); } });
-    const gunM = makeGun(COLS[i]); a.g.add(gunM);
+    const gunM = makeGun(COLS[i]); a.g.add(gunM); gunM.traverse((o) => { if (o.isMesh) for (const gm of [].concat(o.material)) { gm.stencilWrite = true; gm.stencilFunc = T.AlwaysStencilFunc; gm.stencilRef = 9; gm.stencilZPass = T.ReplaceStencilOp; } });   // the gun marks its pixels too: the floor ring skips them
     players.push({i, a, gunM, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0, rapid: 0, x2: 0, prizes: {}, pc: 0, pc0: 0});
   });
   await Promise.all([step(fillPool('grunt', KINDS.grunt)), step(fillPool('orb', KINDS.orb))]);
