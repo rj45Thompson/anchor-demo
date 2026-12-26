@@ -536,6 +536,7 @@ function buildShopInterior(group, A, GOODS, mk) {
   // (no apron or towel planes: they read as white boxes)
 }
 // two-bone arm IK in world space (any rig axes): the shoulder-elbow-wrist chain is bent so the wrist lands on `target`, the elbow towards `pole`
+const MICK_IK = new URLSearchParams(location.search).get('mickik') === '1';   // the arm solver put one hand on the counter and the other at his belt: off; the counter hides his hands instead (he stands a little lower behind it)
 const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new T.Vector3(), _q = new T.Quaternion(), _q2 = new T.Quaternion();
 function aimBone(bone, child, want) {   // rotate `bone` so that the direction to `child` becomes `want` (world)
   bone.updateWorldMatrix(true, true); bone.getWorldPosition(_a); child.getWorldPosition(_b); _c.subVectors(_b, _a).normalize(); _d.copy(want).normalize();
@@ -574,8 +575,8 @@ function shopUpdate(group, g, dt, time) {
       a.poseMod = (P) => { bendBone(P, 'Spine', 0.03 + br * 0.025, sway * 0.02, 0, 1); bendBone(P, 'Spine2', br * 0.02, 0, 0, 1); bendBone(P, 'Head', 0.05 + nod, hy, sway * 0.03, 1); bendBone(P, 'Neck', 0, hy * 0.4, 0, 1); }; }
     a.update(dt);
     { const B = a.bones, mp = st.mick.position, mx = mp.x; st.mickP.root.updateMatrixWorld(true);   // both hands lie on the counter, one each side of him
-      if (B.LeftArm && B.LeftForeArm && B.LeftHand && B.RightArm && B.RightForeArm && B.RightHand) { ikArm(B.LeftArm, B.LeftForeArm, B.LeftHand, new T.Vector3(mx + 0.25, 1.05, 0.06), new T.Vector3(0.8, -0.5, -0.5)); ikArm(B.RightArm, B.RightForeArm, B.RightHand, new T.Vector3(mx - 0.25, 1.05, 0.06), new T.Vector3(-0.8, -0.5, -0.5)); } }
-    st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.06; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = Math.sin(time * 1.8) * 0.007; }
+      if (MICK_IK && B.LeftArm && B.LeftForeArm && B.LeftHand && B.RightArm && B.RightForeArm && B.RightHand) { ikArm(B.LeftArm, B.LeftForeArm, B.LeftHand, new T.Vector3(mx + 0.25, 1.05, 0.06), new T.Vector3(0.8, -0.5, -0.5)); ikArm(B.RightArm, B.RightForeArm, B.RightHand, new T.Vector3(mx - 0.25, 1.05, 0.06), new T.Vector3(-0.8, -0.5, -0.5)); } }
+    st.nodT = Math.max(0, (st.nodT || 0) - dt); st.mick.rotation.y = Math.sin(time * 0.45) * 0.06; st.mick.rotation.x = st.nodT > 0 ? Math.sin((0.4 - st.nodT) / 0.4 * Math.PI) * 0.14 : 0; st.mick.position.y = -0.3 + Math.sin(time * 1.8) * 0.007; }
 }
 // A DOOR to the next street: set into the wall in a dark frame, a rusty dented steel shutter with stickers and rain running down it (the neighbours' light on it), a lit stairway behind it in the next street's own colour
 // when it is up, the next place's name on the lintel, a light, and an arrow beside it when it is open.
