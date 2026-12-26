@@ -121,6 +121,8 @@ check('garage: buying takes the price and the level is kept; turbo needs engine 
   check('garage: the fresh list survives storage, belongs to its car, and is said once (cleared when the slip showed it); a second level says "Tyres level 2"',
     G.loadSave(JSON.stringify(a)).fresh.length === 2 && G.freshLines(a, 'tripo_hotrod', gainOf).length === 0 && (G.clearFresh(a, G.FREE_CAR), G.freshLines(a, G.FREE_CAR, gainOf).length === 0)
     && (a.cash = 5000, G.buyUpgrade(a, G.FREE_CAR, 'tyres'), /^Tyres level 2: /.test(G.freshLines(a, G.FREE_CAR, gainOf)[0].text)));
+  { const l2 = G.freshLines(a, G.FREE_CAR, gainOf)[0], g2 = gainOf(G.FREE_CAR, 'tyres', 2);   // review of 12-26 (the grader): the garage said "0.07 s" for the NEXT level, the card "0.21 s" for the one just bought: each now names its level, one figure from one table
+    check('garage: a level-2 buy is said as "0.07 s faster than level 1" (the garage\'s "level 2 adds 0.07 s more"), the same figure from the same table, never a bare number that reads as level 1', /^Tyres level 2: \d\.\d\d s faster than level 1$/.test(l2.text) && l2.text.includes((-g2[1]).toFixed(2)) && read('dragrace/garage_ui.js').includes("'level ' + (lvl + 1) + ' adds '")); }
   const ui = read('dragrace/garage_ui.js');
   check('garage_ui: the slip puts the fresh lines before the cash, only for a finished real race (not a test drive, not AUTO), and clears them after', /G\.freshLines\(save, gz\.car, gainOf\)/.test(ui) && /!gz\.test && !r\.selfDrive && run\.finished/.test(ui) && /G\.clearFresh\(save, gz\.car\)/.test(ui) && /\(r\.freshHtml \|\| ''\) \+ setup/.test(ui)); }
 { const html = read('dragcars/index.html'), app = read('dragcars/app.js'), um = read('dragrace/upgrade_marks.js');

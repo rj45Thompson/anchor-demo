@@ -142,7 +142,7 @@ export function freshLines(save, car, gainOf) {
   for (const f of save.fresh || []) {
     if (f.car !== car) continue;
     const u = UPGRADES[f.k], name = u.name.toLowerCase(), g = gainOf(f.car, f.k, f.level), lead = f.level === 1 ? 'New ' + name : u.name + ' level ' + f.level;
-    if (g && g[1] <= -0.005) out.push({ k: f.k, level: f.level, dq: g[1], text: lead + ': ' + (-g[1]).toFixed(2) + ' s faster over the quarter' });
+    if (g && g[1] <= -0.005) out.push({ k: f.k, level: f.level, dq: g[1], text: lead + ': ' + (-g[1]).toFixed(2) + (f.level === 1 ? ' s faster over the quarter' : ' s faster than level ' + (f.level - 1)) });
     else if (f.k === 'nitrous') out.push({ k: f.k, level: f.level, dq: null, text: lead + ': a ' + NITROUS.seconds[f.level] + ' s shot once a run (X or the NOS button)' });
   }
   return out;
