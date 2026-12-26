@@ -20,11 +20,9 @@ export const SLOTS = {
   'pu-shield': { url: 'models/pu-shield.glb', low: 'models/low/pu-shield.glb', stand: 'models/stand/pu-shield.glb', fit: { w: 9 }, status: 'final', note: 'shield' },
   'pu-star': { url: 'models/pu-star.glb', low: 'models/low/pu-star.glb', stand: 'models/stand/pu-star.glb', fit: { w: 9 }, status: 'final', note: 'star' },
   'pu-heart': { url: 'models/pu-heart.glb', low: 'models/low/pu-heart.glb', stand: 'models/stand/pu-heart.glb', fit: { w: 9 }, status: 'final', note: 'heart' },
-  'room-couch': { url: 'models/room-couch.glb', low: 'models/low/room-couch.glb', stand: 'models/stand/room-couch.glb', fit: { w: 56 }, axis: 'z', status: 'final', note: 'sofa' },
-  'room-shelf': { url: 'models/room-shelf.glb', low: 'models/low/room-shelf.glb', stand: 'models/stand/room-shelf.glb', fit: { w: 46 }, axis: 'z', status: 'final', note: 'shelf with games' },
 };
 // SDXL pictures, generated locally (SDXL base 1.0 + SDXL-Lightning LoRA, tools/arena.py, tools/backdrop.py): arena panorama, pinhole airflow tile, rug
-export const IMAGES = { arena: 'art/arena.webp', pin: 'art/pinhole.webp', floor: 'art/floor.webp' };
+export const IMAGES = { arena: 'art/arena.webp', pin: 'art/pinhole.webp' };
 // icon slot per power-up type of core.mjs PU_TYPES
 export const PU_SLOT = { multi: 'pu-multi', shield: 'pu-shield', freeze: 'pu-freeze', big: 'pu-big', magnet: 'pu-magnet', heart: 'pu-heart', star: 'pu-star' };
 export const pending = () => Object.entries(SLOTS).filter(([, s]) => s.status !== 'final').map(([k]) => k);

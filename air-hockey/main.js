@@ -64,8 +64,8 @@ async function loadAll() {
   const tl = new THREE.TextureLoader(); const img = async (p) => { const t = await tl.loadAsync(new URL(p, import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const plateImg = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = new URL('ui/panel.svg', import.meta.url).href; }); try { await document.fonts.load("bold 40px AHPixel"); } catch (e) {}
   const lo = (p) => (LOW ? p.replace('.webp', '-low.webp') : p);
-  const [arena, pin, floor] = await Promise.all([img(lo(IMAGES.arena)), img(lo(IMAGES.pin)), img(IMAGES.floor)]);
-  return { arena, pin, plateImg, floor, ring: tl.load(new URL('ui/ring.svg', import.meta.url).href), mark: tl.load(new URL('ui/mark.svg', import.meta.url).href) };
+  const [arena, pin] = await Promise.all([img(lo(IMAGES.arena)), img(lo(IMAGES.pin))]);
+  return { arena, pin, plateImg, ring: tl.load(new URL('ui/ring.svg', import.meta.url).href), mark: tl.load(new URL('ui/mark.svg', import.meta.url).href) };
 }
 function thumbsFrom() { // one picture per power-up icon, rendered from its own model (the HUD uses images)
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(96, 96); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace;
