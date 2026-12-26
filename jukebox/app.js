@@ -683,7 +683,15 @@ function abortSong() {
 // ---------------------------------------------------------------- start and stop
 // Starts a song: the song file, or `live`, a song heard from a shared tab (UC-Y), which
 // brings its own song, gems and audio clock: { song, gems, audio }.
+// One start at a time (review JUKEBOX-2): every await below (stage, microphone question, audio start) used to leave a window where a second press began a second song.
 async function startSong(live = null) {
+  if (app.booting) return;
+  const id = app.booting = app.startId = (app.startId || 0) + 1;
+  try { await startSongOnce(live, id); } finally { if (app.booting === id) app.booting = 0; renderMenu(); }   // the menu button comes back however the start ended
+}
+// A start the player has left (another song picked, Back) lets go of the flag at once; when its awaits finish it stands down.
+function abandonStart() { app.startId = (app.startId || 0) + 1; app.booting = 0; }
+async function startSongOnce(live, id) {
   if (!app.backend || app.running || app.starting || (!live && !(app.track && app.track.active) && !app.bundle)) return;
   app.bundle?.ctx.resume(); // while the tap that started this still counts
   if (!activeSeats().length) return;
@@ -691,7 +699,7 @@ async function startSong(live = null) {
     app.starting = true;
     await buildStageBehindCurtain();
     app.starting = false;
-    if (app.running || app.duetOpen) return;
+    if (app.running || app.duetOpen || app.startId !== id) return;
   }
   // The 3D stage loads after the menu is up. Building it takes seconds of the page's
   // time, so a song started before it is ready would freeze for those seconds mid-song
@@ -705,7 +713,7 @@ async function startSong(live = null) {
     app.starting = false;
     els.maction.textContent = label;
     renderMenu();
-    if (app.running || app.duetOpen) return;   // Duet Night was opened while the stage loaded
+    if (app.running || app.duetOpen || app.startId !== id) return;   // Duet Night was opened while the stage loaded, or the player left
   }
   const seats = activeSeats();
   if (!seats.length) return;
@@ -728,6 +736,7 @@ async function startSong(live = null) {
     app.roles.set(singer.id, "guitar");
     renderSeats();
   }
+  if (app.startId !== id) return;   // the player went Back or picked another song while the microphone question was up
   const final = activeSeats();
   app.play = createPlay(app.song, app.gems, final);
   app.vocalSeat = final.find((s) => s.role === "vocals")?.id ?? null;
@@ -760,15 +769,20 @@ async function startSong(live = null) {
   castBand(final);
   show("play");
 
-  app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer) : createFileAudio(app.bundle.ctx, app.bundle.buffer);
+  const audio = app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer) : createFileAudio(app.bundle.ctx, app.bundle.buffer);
+  // A start the player left stands down without touching anything a newer start owns (its screen, its audio).
+  const standDown = () => { if (!app.booting && !app.running) show("join"); };
   if (app.vocalSeat !== null) await openMic();
+  if (app.startId !== id) { standDown(); return; }
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
-  if (app.audio.setBpm) app.audio.setBpm(app.song.bpm);
-  if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN);
+  if (audio.setBpm) audio.setBpm(app.song.bpm);
+  if (app.startId !== id) { standDown(); return; }
+  if (live) await audio.start(); else await audio.start(-COUNT_IN);
+  if (app.startId !== id) { audio.stop(); standDown(); return; }
   if (app.stage) {
     app.stage.setTempo(app.song.bpm);
-    app.stage.setSound(app.audio.levels ? () => app.audio.levels() : null);
+    app.stage.setSound(audio.levels ? () => audio.levels() : null);
   }
   els.lyric.textContent = live ? "Listening to the shared tab..." : "";
   app.running = true;
@@ -1202,6 +1216,7 @@ function renderMenu() {
   const seats = activeSeats().length;
   els.maction.textContent = item.id === "party" && !seats ? "Play solo" : item.action;
   els.maction.disabled = item.id === "sing" ? !app.duet : item.id === "road" ? !app.backend : !canPlay();
+  if (app.booting) els.maction.disabled = true;   // a song is starting: a second press would start a second copy (review JUKEBOX-2)
   els.mcount.textContent = `${app.menuIndex + 1} / ${MENU.length}`;
   if (els.modes.children.length !== MENU.length) {
     els.modes.replaceChildren(...MENU.map((m, i) => {
@@ -1429,6 +1444,7 @@ async function loadBundle(id) {
   const entry = app.music.find((m) => m.id === id) || app.music[0];
   const token = (app.loadToken = (app.loadToken || 0) + 1);
   document.getElementById("songfail")?.remove();
+  abandonStart();   // a start still waiting (stage, microphone question) must not play the old song
   app.bundle = null;
   renderSeats();
   els.songsel.value = entry.id;
@@ -1800,7 +1816,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && app
 els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong()));
 els.ytopen.addEventListener("click", openYouTube);
 els.ytplay.addEventListener("click", playYouTube);
-els.back.addEventListener("click", () => { app.demo = false; show("join"); renderSeats(); });
+els.back.addEventListener("click", () => { abandonStart(); app.demo = false; show("join"); renderSeats(); });
 $("creditclose").addEventListener("click", () => { document.querySelector("details.credits").open = false; });
 els.usemic.addEventListener("change", () => { if (els.usemic.checked) openMic(); });
 
