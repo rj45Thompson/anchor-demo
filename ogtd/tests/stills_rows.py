@@ -20,6 +20,9 @@ for W,H,fmt in ((390,844,'upright'),(915,412,'landscape')):
             ok=pg.evaluate(f"(()=>{{const S=__ogtd.S,g=__ogtd.g;try{{const t=S.makeTower(g,{typ!r},{c['cx']},{c['cy']});if(t){{t.busy=0;g.towers.push(t)}}return !!t}}catch(e){{return String(e)}}}})()")
             if ok is not True: print('could not place',typ,ok)
         pg.wait_for_timeout(2500);pg.screenshot(path=OUT+f'ogtd_{TAG}_towers_{fmt}.png')
+        # a level-3 tower on the top row (a player can build there): the gauges over it fade
+        pg.evaluate("(()=>{const S=__ogtd.S,g=__ogtd.g;g.towers.length=0;for(const [typ,cx] of [['FIRE 3',2],['FIRE 2',5],['FIRE+WATER 3',7]]){const t=S.makeTower(g,typ,cx,0);t.busy=0;g.towers.push(t)}})()");pg.wait_for_timeout(1500)
+        pg.screenshot(path=OUT+f'ogtd_{TAG}_toprow_{fmt}.png')
         # the wave sign: a normal wave, a twist wave, a thief wave, a boss wave
         for n,name in ((4,'runnerrush'),(6,'normal'),(9,'bossnext')):
             pg.evaluate(f"(()=>{{const g=__ogtd.g;g.towers.length=0;g.creeps.length=0;g.live={{}};g.wave={n-1};g.phase='break';g.timer=20;__ogtd.closeModal();g.choice=null}})()");pg.wait_for_timeout(1500)
