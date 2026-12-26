@@ -115,7 +115,9 @@ let releaseLater; const later = new Promise((r) => { releaseLater = r; });
 { const real = window.fetch.bind(window);
   window.fetch = (q, o) => /\/void-titan\/(props|fx)\//.test(new URL(q?.url || q, document.baseURI).pathname) ? later.then(() => real(q, o)) : real(q, o); }
 const view = createView($('#view'), {stage: false}), V = view.showcase, T = V.THREE, cam = V.camera;
-{ const C = V.composer; for (const rt of [C.renderTarget1, C.renderTarget2]) { rt.stencilBuffer = true; rt.dispose(); } }   // the scene's depth buffer gets a stencil part: the player's body marks its own pixels there, so his see-through ghost can skip them (no extra pass)
+const PHONE_AA = new URLSearchParams(location.search).get('lod') === 'lo' || matchMedia('(pointer:coarse)').matches;
+{ const C = V.composer; for (const rt of [C.renderTarget1, C.renderTarget2]) { rt.stencilBuffer = true; if (PHONE_AA) rt.samples = 2; rt.dispose(); } }   // phones had no edge smoothing at all (SMAA is desktop-only): 2x multisampled targets there. The scene's depth buffer gets a stencil part: the player's body marks its own pixels there, so his see-through ghost can skip them (no extra pass)
+if (PHONE_AA) setInterval(() => { const C = V.composer, want = C.renderer.getPixelRatio() >= 1 ? 2 : 0; for (const rt of [C.renderTarget1, C.renderTarget2]) if (rt.samples !== want) { rt.samples = want; rt.dispose(); } }, 1000);   // multisampling follows the phone's quality governor: off once it has dropped the pixel ratio below 1
 const root = new T.Group(); V.scene.add(root);
 const AX = 14, AZ = 9, DOOR_W = 3.4;   // half sizes of the arena floor, metres
 const mesh = (geo, mat, x, y, z, parent = root) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
@@ -445,23 +447,24 @@ function foeLook(mt, kind, height) {
     sh.uniforms.uSuit = {value: new T.Vector3(...L.suit)}; sh.uniforms.uHel = {value: new T.Vector3(...L.hel)}; sh.uniforms.uRim = {value: new T.Vector3(...L.rim)}; sh.uniforms.uVis = {value: new T.Vector3(...L.vis)}; sh.uniforms.uGlow = {value: L.glow};
     sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
     sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uHum; uniform float uTn; uniform vec3 uSuit; uniform vec3 uHel; uniform vec3 uRim; uniform vec3 uVis; uniform float uGlow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 c0 = diffuseColor.rgb;   // the painted map as it is: skin, gloves and boots are small patches of it, read from here
       #ifdef USE_MAP
-      diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, vMapUv, 3.).rgb, .65);   // the map smoothed per region (a blurred mip mixed in): no speckle from the painted detail
+      diffuseColor.rgb = mix(c0, texture2D(map, vMapUv, 1.5).rgb, .4);   // a little of a blurred mip mixed in: less speckle from the painted detail, patches stay
       #endif
-      float fl = dot(diffuseColor.rgb, vec3(.3, .55, .15)), fh = vWY / uH, visor = 0., skin = smoothstep(.03, .1, diffuseColor.r - diffuseColor.b);
+      float fl = dot(diffuseColor.rgb, vec3(.3, .55, .15)), fh = vWY / uH, visor = 0., skin = smoothstep(.04, .12, c0.r - c0.b), dkc = 1. - smoothstep(.02, .07, dot(c0, vec3(.3, .55, .15))), keep = max(skin, dkc);
       if (uHum > .5) {
-        diffuseColor.rgb = mix(mix(diffuseColor.rgb * .4, diffuseColor.rgb * .95, skin), uSuit * (.6 + fl * 1.0), .9 * (1. - skin));   // skin keeps its colour, the rest is the kind's suit   // the suit (grunt: charcoal; the others their own hue)
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb * .4, c0 * .95, keep), uSuit * (.6 + fl * 1.0), .9 * (1. - keep));   // skin, gloves and boots keep their colours, the rest is the kind's suit   // the suit (grunt: charcoal; the others their own hue)
         if (fh > .82) diffuseColor.rgb = uHel * (.55 + fl * .9);                      // helmet shell
         if (fh > .9 && fh <= .95) { diffuseColor.rgb = vec3(.9, .85, .75); visor = 1.; }               // bright visor band
         if (fh > .965) diffuseColor.rgb = vec3(.55, .55, .6);                                           // thin light top edge
-      } else if (uTn > .5) diffuseColor.rgb = mix(diffuseColor.rgb * .55, uSuit * (.4 + fl * .7), .9 * (1. - max(smoothstep(.05, .14, diffuseColor.r - diffuseColor.b), 1. - smoothstep(.03, .1, fl))));   // the brute: clothing in its hue; skin and the very dark parts (boots, belt) keep their own colours
+      } else if (uTn > .5) diffuseColor.rgb = mix(c0 * .55, uSuit * (.4 + fl * .7), .9 * (1. - max(smoothstep(.05, .14, c0.r - c0.b), dkc)));   // the brute: clothing in its hue; skin and the very dark parts (boots, belt) keep their own colours
       else diffuseColor.rgb = mix(vec3(fl), diffuseColor.rgb, .35) * .62;                           // the rest: desaturated and darker
       `).replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
       outgoingLight += uRim * smoothstep(.4, .9, rim) * .5 + vec3(.03, .03, .035) + uSuit * uGlow * uTn;   // a rim light in the kind's hue, a little lift, a share of its hue as light
       outgoingLight += visor * uVis * .9;
       #include <opaque_fragment>`);
   };
-  mt.customProgramCacheKey = () => 'foe7' + kind;
+  mt.customProgramCacheKey = () => 'foe8' + kind;
 }
 // the players: fully coloured, saturated and bright with a light rim in their own colour
 function playerLook(mt, hex) {
@@ -676,8 +679,8 @@ function culprit(p, by) {
 function showHit(p, by) {
   slowT = .4;
   const c = culprit(p, by); if (!c) return;
-  if (!hitArrow) { hitArrow = new T.Mesh(new T.ConeGeometry(.95, 2.5, 4).rotateX(Math.PI / 2), new T.MeshBasicMaterial({color: 0xff3b3b, transparent: true, opacity: .95, depthTest: false})); hitArrow.renderOrder = 22; root.add(hitArrow); }
-  const a = Math.atan2(c.x - p.x, c.z - p.z); hitArrow.position.set(p.x + Math.sin(a) * 2.8, .6, p.z + Math.cos(a) * 2.8); hitArrow.rotation.y = a; hitArrow.visible = true; hitArrowT = 1;
+  if (!hitArrow) { hitArrow = new T.Mesh(new T.ConeGeometry(.28, .8, 4).rotateX(Math.PI / 2), new T.MeshBasicMaterial({color: 0xff3b3b, transparent: true, opacity: .8, depthTest: false})); hitArrow.renderOrder = 22; root.add(hitArrow); }
+  const a = Math.atan2(c.x - p.x, c.z - p.z); hitArrow.position.set(p.x + Math.sin(a) * 1.9, .5, p.z + Math.cos(a) * 1.9); hitArrow.rotation.y = a; hitArrow.visible = true; hitArrowT = 1;
   burst(c.x, 1.2, c.z, 10, 0xff3b3b);
 }
 let lastHit = null;   // what hurt the player last: {cause, by, t} (read by the counters and tests)
@@ -952,7 +955,7 @@ function prizeMesh(kind, color) {
   if (prizeInfo(kind) && PROPS[kind]) { const m = PROPS[kind].clone(); m.scale.setScalar(.6); g.add(m); if (prizeInfo(kind)[2] >= 10000 && !ROOMS[room]?.prize) g.add(at(tag(kind, 0xffe14d, prizeName(kind)), 0, .85, 0)); return g; }   // half-size models; only the expensive ones carry a name, above the model
   if (prizeInfo(kind)) { const big = prizeInfo(kind)[2] >= 15000; g.add(cardSprite(kind, big ? 2.5 : 2)); if (prizeInfo(kind)[2] >= 10000 && !ROOMS[room]?.prize) g.add(at(tag(kind, 0xffe14d, prizeName(kind)), 0, -.75, 0)); return g; }
   if (POWER_ICONS[kind]) { g.add(cardSprite(kind, 2)); g.add(at(tag(kind, POWER_ICONS[kind][1], POWER_ICONS[kind][0]), 0, -1.05, 0)); return g; }
-  if (PROPS[kind]) { g.add(PROPS[kind].clone()); if (PICKS.some((q) => q[0] === kind)) g.add(tag(kind, color)); return g; }
+  if (PROPS[kind]) { g.add(PROPS[kind].clone()); if (PICKS.some((q) => q[0] === kind)) { const tg = tag(kind, color); tg.position.set(0, -.3, 1.05); tg.scale.multiplyScalar(.6); tg.userData.pickTag = 1; g.add(tg); } return g; }
   if (kind === 'GOLD') for (const [x, y] of [[-.25, 0], [.25, 0], [0, .24]]) mesh(new T.BoxGeometry(.46, .22, .8), std(0xffc21a, {metalness: 1, roughness: .2, emissive: 0x6a4a00}), x, y, 0, g);
   else if (kind === 'CASH') for (let i = 0; i < 4; i++) mesh(new T.BoxGeometry(.85, .12, .45), std(0x2fbf5a, {metalness: .1, emissive: 0x0b4a20}), 0, i * .14, 0, g);
   else { mesh(new T.IcosahedronGeometry(.48, 1), std(color, {emissive: color, emissiveIntensity: 1.3}), 0, .15, 0, g); const r = mesh(new T.TorusGeometry(.72, .06, 8, 36), lit(color), 0, .15, 0, g); r.rotation.x = Math.PI / 2.4; g.add(tag(kind, color)); }
@@ -1856,6 +1859,7 @@ function tickItems(dt) {
       if (q.y <= .7) { q.y = .7; if (it.vy < -3) { it.vy *= -.42; it.vx *= .72; it.vz *= .72; } else it.fly = false; }
     } else q.y = .7 + Math.sin(clock * 3 + i) * .15;
     it.g.visible = it.t > 2 || (clock * 8 & 1) === 1;
+    { const tg = it.g.children.find((c) => c.userData.pickTag); if (tg) { let on = true; for (const p of near) if ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 < 2.6) on = false; if (on) for (const f of foes) if ((f.x - q.x) ** 2 + (f.z - q.z) ** 2 < 2.6) { on = false; break; } tg.visible = on; } }   // the name sits under the pickup and goes away while a figure stands on it
     { let dm = 1e9; for (const p of near) dm = Math.min(dm, Math.hypot(p.x - q.x, p.z - q.z)); it.g.scale.setScalar(Math.max(.12, Math.min(1, (dm - .3) / .7))); }   // loot fades away under the player: it never covers him
     if (it.t <= 0) { root.remove(it.g); items.splice(i, 1); }
   }
