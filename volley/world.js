@@ -8,6 +8,7 @@ import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 import {loadFx} from '../vfx/lib/fx.js';
 import {L, D, NET, BALL_R, whenAt} from './core.js';
 import {useGull} from '../kit/gull.js';
+import {makeFans, settle} from '../kit/fans.js';
 
 let renderer, scene, camera, W = 1, H = 1, portrait = false, wide = false;
 let fx = null, fxFired = {}, heldAt = null;
@@ -379,40 +380,13 @@ function buildNet(src) {
   }
 }
 
-// Two spectator models, drawn a hundred times between them; each gets their own clothes by turning the hue of what they are wearing.
-const CLOTH = [
-  'smoothstep(1.15, 1.5, max(c.g, c.b) / max(c.r, 0.004))',                                 // his: the blues and greens
-  'smoothstep(0.55, 0.65, c.g / max(c.r, 0.004)) * (1.0 - smoothstep(0.25, 0.4, c.b / max(c.g, 0.004)))',   // hers: the yellows
-];
-function buildCrowd(srcs) {
-  const per = 34, rows = 3, groups = srcs.map(() => []);
+// The crowd (kit/fans.js): block people, no two alike, on the steps behind the ads; the seats are not all taken, about half of them sit until there is something to cheer.
+function buildCrowd() {
+  const per = 34, rows = 3; crowdData = [];
   for (let row = 0; row < rows; row++) for (let j = 0; j < per; j++) {
-    groups[rnd() < 0.5 ? 0 : 1].push({x: (j - per / 2) * 1.07 + (row % 2) * 0.5, y: 0.6 + row * 0.75, z: -D - 2.3 - row * 0.95,
-      k: rnd() * 6, hop: 0.6 + rnd() * 0.7, size: 1.32 + rnd() * 0.22, turn: (rnd() - 0.5) * 0.7});
+    if (rnd() > [0.88, 0.6, 0.95][row]) continue;   // an empty seat
+    crowdData.push({x: (j - per / 2) * 1.07 + (row % 2) * 0.5 + (rnd() - 0.5) * 0.36, row, y: 0, z: -D - 3.25 + [0.66, 0.28, -0.12][row], s: 1.42, ry: (rnd() - 0.5) * 0.3, sit: rnd() < [0.65, 0.6, 0.45][row]});
   }
-  crowd = srcs.map((src, n) => {
-    const {geo, material} = meshOf(src);
-    geo.rotateY(-Math.PI / 2);
-    const mat = material.clone();
-    mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = 'attribute float aHue;\nvarying float vHue;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHue = aHue;');
-      sh.fragmentShader = 'varying float vHue;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        {
-          vec3 c = diffuseColor.rgb;
-          float cloth = ${CLOTH[n]};
-          vec3 ax = vec3(0.57735);
-          vec3 turned = c * cos(vHue) + cross(ax, c) * sin(vHue) + ax * dot(ax, c) * (1.0 - cos(vHue));
-          diffuseColor.rgb = mix(c, max(turned, vec3(0.0)), cloth);
-        }`);
-    };
-    mat.customProgramCacheKey = () => 'crowd' + n;
-    geo.setAttribute('aHue', new T.InstancedBufferAttribute(Float32Array.from(groups[n], () => rnd() * Math.PI * 2), 1));
-    const mesh = new T.InstancedMesh(geo, mat, groups[n].length);
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-    return mesh;
-  });
-  crowdData = groups;
 }
 
 // the scoreboard frame, the bleachers, the palms and the parasols
@@ -447,12 +421,7 @@ function buildProps(frameSrc, standSrc, palmSrc, parasolSrc, coolerSrc, gullSrc,
   }
   scene.add(stands);
   stands.updateMatrixWorld(true);
-  const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
-  for (const group of crowdData) for (const q of group) {
-    ray.set(new T.Vector3(q.x, 9, q.z), down);
-    const hit = ray.intersectObject(stands, true)[0];
-    if (hit) q.y = hit.point.y;
-  }
+  crowd = makeFans(T, settle(T, stands, crowdData), {haze: [0xb9d8dc, 0.06], lift: 0.02}); scene.add(crowd.mesh);
 
   const palm = meshOf(palmSrc);
   for (const [x, z, h, turn] of [[-L - 3.2, -D - 0.6, 6.6, 0.4], [L + 3.2, -D - 0.9, 7.2, 2.5], [-L - 6, D - 1, 5.6, 1.4], [L + 6, D - 2, 6, 3.6]])
@@ -526,8 +495,8 @@ export async function init(canvas, onProgress = () => {}) {
       }
     }
   };
-  let ballSrc, netSrc, fanSrc, fan2Src, props;
-  [ballSrc, netSrc, fanSrc, fan2Src, ...props] = await Promise.all(['volleyball', 'net-and-posts', 'spectator-man', 'spectator-woman', 'scoreboard-frame', 'bleachers', 'palm-tree', 'parasol', 'cooler', 'seagull', 'boardwalk-lamp-post', 'rooftop-skyscraper-a', 'rooftop-skyscraper-b', ...KIDS].map(get));
+  let ballSrc, netSrc, props;
+  [ballSrc, netSrc, ...props] = await Promise.all(['volleyball', 'net-and-posts', 'scoreboard-frame', 'bleachers', 'palm-tree', 'parasol', 'cooler', 'seagull', 'boardwalk-lamp-post', 'rooftop-skyscraper-a', 'rooftop-skyscraper-b', ...KIDS].map(get));
   models = props.splice(9);
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -541,7 +510,7 @@ export async function init(canvas, onProgress = () => {}) {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, {left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 45});
   scene.add(sun);
-  buildBeach(); buildNet(netSrc); buildCrowd([fanSrc, fan2Src]); buildProps(...props); buildBall(ballSrc); setVenue(0);
+  buildBeach(); buildNet(netSrc); buildCrowd(); buildProps(...props); buildBall(ballSrc); setVenue(0);
   // the effects come in behind the title: a match is playable before they arrive
   loadFx(T, scene, ['fire', 'impact']).then((f) => { fx = f; }, (e) => console.warn('Saltwater Slam: the effects did not load', e));
 }
@@ -695,15 +664,7 @@ export function render(m, t, dt, cheer, shake, versus, plainBoard) {
     water.setMatrixAt(i, dummy.matrix);
   });
   water.instanceMatrix.needsUpdate = true;
-  crowd.forEach((mesh, n) => {
-    crowdData[n].forEach((q, i) => {
-      const bob = Math.abs(Math.sin(t * (cheer > 0 ? 7 : 1.8) * q.hop + q.k)) * (cheer > 0 ? 0.5 : 0.07);
-      dummy.position.set(q.x, q.y + bob, q.z); dummy.rotation.set(0, q.turn, 0); dummy.scale.setScalar(q.size);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  });
+  crowd.tick(t, dt, Math.min(1, cheer), ball && m ? ball.position : null);
   dummy.rotation.set(0, 0, 0);
   clouds.forEach((c, i) => { c.position.x = ((t * (0.7 + i * 0.2) + i * 28) % 140) - 70; });
   gulls.forEach((g) => { const dt = g.lastT === undefined ? 1 / 60 : Math.max(1 / 240, t - g.lastT); g.lastT = t; g.update(t, dt); });   // kit/gull.js: figure eight, beak on the velocity, banking, wings flap in the vertex shader
