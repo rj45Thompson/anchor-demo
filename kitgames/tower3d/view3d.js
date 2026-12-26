@@ -36,7 +36,7 @@ export function draw(g, s, ctx) {
   const n = s.xs.length, kinds = Array.from({ length: n }, (_, i) => KIND[i % 4]), have = bodies.length ? S.setTower(kinds.slice(0, Math.min(n, S.tower.children.length))) : S.setTower(kinds);
   const lean = s.topple || res ? 0 : topX(s) - s.xs[n - 1], sw = (i) => (i === 0 ? 0 : lean) * Math.pow(i / Math.max(1, n), 1.5);
   const dg = !s.topple && !res && !s.end && n > 3 ? danger(s) : { m: 0, side: 0 }, lv = Math.max(0, Math.min(1, (dg.m - 0.7) / 0.3));
-  S.tower.rotation.z = s.topple || res ? 0 : -(lean / Math.max(3, n)) * 0.55 - dg.side * Math.pow(lv, 0.8) * 0.105;
+  S.tower.rotation.z = s.topple || res ? 0 : -(lean / Math.max(3, n)) * 0.55 - dg.side * Math.pow(lv, 0.8) * 0.09;
   if (lv > 0) { creakT -= dt; dustT -= dt; if (creakT <= 0) { creakT = 1.7 - 0.7 * lv; window.__sfx?.creak?.(0.35 + 0.5 * lv); S.shake(0.04 + 0.08 * lv); } if (dustT <= 0) { dustT = 0.22 - 0.1 * lv; const k = 1 + Math.floor(Math.random() * Math.min(n - 1, 8)); S.burst(s.xs[Math.max(0, n - k)] + (Math.random() - 0.5) * 1.4, wy(Math.max(0, n - k)), 0.9, 2, { color: 0xd9c49a, speed: 0.8, up: 0.4, grav: 5, life: 1.0, size: 0.1 }); } if (warnLv === 0) S.setMood('nervous', 1.2); } else creakT = Math.min(creakT, 0.3);
   if (lv > 0) { warnHold = true; warnSide = dg.side; if (perfect?.msg) perfect = null; }
   if (s.topple || s.end || res) { warnHold = false; if (perfect?.msg) perfect = null; }
