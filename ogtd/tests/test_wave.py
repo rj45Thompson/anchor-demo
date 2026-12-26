@@ -16,7 +16,7 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         for n,what in ((10,'boss'),(15,'elite'),(20,'boss')):
             pg.goto(base+f'?test=1&wave={n}',wait_until='domcontentloaded',timeout=120000);pg.wait_for_function('window.__ogtd&&__ogtd.g',timeout=90000);pg.wait_for_timeout(1200)
             st=pg.evaluate("(()=>{const g=__ogtd.g;return {wave:g.wave,phase:g.phase,towers:g.towers.length,lives:g.lives,title:!!document.querySelector('.modal.title')}})()")
-            ok(f'{tag}: ?test=1&wave={n} starts in the break before wave {n} with {st["towers"]} towers and no title',st['wave']==n-1 and st['phase']=='break' and st['towers']>=12 and not st['title'],st)
+            ok(f'{tag}: ?test=1&wave={n} starts in the break before wave {n} with {st["towers"]} towers and no title',st['wave']==n-1 and st['phase']=='break' and st['towers']==({10:8,15:15,20:24}[n]) and not st['title'],st)
             seen=False
             for i in range(200):
                 pg.evaluate("__ogtd.advance(0.5)")

@@ -16,7 +16,7 @@ registerHooks({ resolve(s, c, n) {
   if (s.endsWith('gameui/familygame.js')) return { url: js('export const getFamily = () => (globalThis.__fakeFam || null);'), shortCircuit: true };
   if (s === './world.js') return { url: js('export const loadWorld = async () => null;'), shortCircuit: true };
   if (s.endsWith('/loading/loading.js')) return { url: js('export const Loading = { show(){ return { done(){}, ready(){} }; } };'), shortCircuit: true };
-  if (s.endsWith('audio/arcade/api.js')) return { url: js('export const cue = (n, o) => (globalThis.__cues = globalThis.__cues || []).push(n);'), shortCircuit: true };
+  if (s.endsWith('audio/arcade/api.js')) return { url: js('export const cue = (n, o) => { (globalThis.__cues = globalThis.__cues || []).push(n); (globalThis.__cueOpts = globalThis.__cueOpts || []).push(o); };'), shortCircuit: true };
   return n(s, c); } });
 class El { constructor(tag = 'div', id = '') { this.tag = tag; this.id = id; this.kids = []; this.L = {}; this.dataset = {}; this.hidden = false; this._t = ''; this.offsetWidth = this.offsetHeight = 50; const st = {}; this.style = new Proxy(st, { get: (o, k) => k === 'setProperty' ? (a, b) => { o[a] = b; } : o[k] ?? '', set: (o, k, v) => { o[k] = v; return true; } }); const cl = new Set(); this.cl = cl; this.classList = { add: (...a) => a.forEach((x) => cl.add(x)), remove: (...a) => a.forEach((x) => cl.delete(x)), contains: (x) => cl.has(x), toggle: (x, f) => { const on = f === undefined ? !cl.has(x) : !!f; on ? cl.add(x) : cl.delete(x); return on; } }; }
   get className() { return [...this.cl].join(' '); } set className(v) { this.cl.clear(); v.split(/\s+/).filter(Boolean).forEach((x) => this.cl.add(x)); }
@@ -29,20 +29,20 @@ class El { constructor(tag = 'div', id = '') { this.tag = tag; this.id = id; thi
   appendChild(e) { this.kids.push(e); D.added && D.added(e); return e; } remove() { this.gone = true; }
   getBoundingClientRect() { return { left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }; }
   querySelectorAll(s) { return qsa(this.kids, s); } querySelector(s) { return this.querySelectorAll(s)[0] || null; }
-  getContext() { return CTX; } toDataURL() { return 'data:,'; } get clientWidth() { return 1280; } get clientHeight() { return 720; } }
+  getContext() { return CTX; } toDataURL() { return 'data:,'; } get clientWidth() { return VP.w; } get clientHeight() { return VP.h; } }
 const CTX = new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'getImageData' ? () => ({ data: [1, 2, 3, 255] }) : k === 'measureText' ? () => ({ width: 10 }) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
 function parse(h) { const out = []; for (const m of h.matchAll(/<(\w+)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>([^<]*)/g)) { const e = new El(m[1]); for (const a of m[2].matchAll(/([\w-]+)(?:="([^"]*)")?/g)) { const [, k, v = ''] = a; if (k === 'id') e.id = v; else if (k === 'class') e.className = v; else if (k === 'hidden') e.hidden = true; else if (k.startsWith('data-')) e.dataset[k.slice(5)] = v; else if (k === 'width' || k === 'height') e[k] = +v; } e._t = m[3]; out.push(e); } return out; }
 const match = (e, s) => { const m = s.match(/^(\w+)?(?:#([\w-]+))?((?:\.[\w-]+)*)(?:\[data-(\w+)="([^"]*)"\])?$/); if (!m) return false; return (!m[1] || e.tag === m[1]) && (!m[2] || e.id === m[2]) && (m[3] || '').split('.').filter(Boolean).every((c) => e.cl.has(c)) && (!m[4] || e.dataset[m[4]] === m[5]); };
 const qsa = (list, s) => list.filter((e) => match(e, s));
-export const D = {};
+export const D = {}; export const VP = { w: 1280, h: 720 };   // the picture size of the test page
 let n = 0;
-export async function boot({ query = '', fps = 60, now = 1000, dateNow = 12345, touch = false } = {}) {
+export async function boot({ query = '', fps = 60, now = 1000, dateNow = 12345, touch = false, w: vw = 1280, h: vh = 720 } = {}) { VP.w = vw; VP.h = vh;
   const roots = parse(fs.readFileSync(AD + '/party/index.html', 'utf8').replace(/^[\s\S]*?<body>/, '')); const body = new El('body'); const added = []; D.added = (e) => added.push([w.t, e]);
   const all = () => { const o = []; const go = (l) => l.forEach((e) => { o.push(e); go(e.kids); }); go(roots); go(body.kids.slice(-60)); return o; };
   const w = { t: now, timers: [], raf: [], pads: [], added, roots, L: {}, fps };
   const doc = { body, head: new El('head'), hidden: false, L: {}, documentElement: new El('html'), getElementById: (id) => all().find((e) => e.id === id) || null, createElement: (t) => new El(t), addEventListener(k, f) { (doc.L[k] = doc.L[k] || []).push(f); }, querySelectorAll: (s) => { const p = s.split(' '); if (p.length === 1) return qsa(all(), s); const r = doc.getElementById(p[0].slice(1)); return r ? qsa(r.kids.length ? r.kids : [], p[1]) : []; }, querySelector: (s) => doc.querySelectorAll(s)[0] || null };
   let tid = 0; const def = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
-  def('document', doc); def('window', globalThis); def('location', { search: query, href: 'http://x/' + query }); def('innerWidth', 1280); def('innerHeight', 720); def('devicePixelRatio', 1);
+  def('document', doc); def('window', globalThis); def('location', { search: query, href: 'http://x/' + query }); def('innerWidth', VP.w); def('innerHeight', VP.h); def('devicePixelRatio', 1);
   def('navigator', { getGamepads: () => w.pads }); def('localStorage', { getItem: () => null, setItem() {} }); def('Image', class extends El {});
   def('addEventListener', (k, f) => { (w.L[k] = w.L[k] || []).push(f); }); def('performance', { now: () => w.t }); Date.now = () => dateNow;
   def('requestAnimationFrame', (f) => { w.raf.push(f); return ++tid; }); def('setTimeout', (f, ms = 0) => { w.timers.push({ at: w.t + ms, f, id: ++tid }); return tid; }); def('clearTimeout', (id) => { w.timers = w.timers.filter((x) => x.id !== id); });

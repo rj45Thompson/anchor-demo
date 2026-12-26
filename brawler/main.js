@@ -2,6 +2,7 @@
 import { PHONEPAD_RELAY } from '../gameui/relay-url.js';
 import * as C from './core.js';
 import {View, loadCast, upgradeCast, VP} from './view.js';
+import {createPlayLog} from './playlog.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
 import * as A from './audio.js';
 
@@ -20,10 +21,11 @@ try {
   paint(90, 'BUILDING');
 } catch (e) { window.bootFail(); throw e; }
 const view = new View($('#view'), clips, cast);
+const playLog = createPlayLog();
 window.__bootPaint?.(97, 'STARTING');
 if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => upgradeCast(view), 2500);   // a screen that big can have the big bodies
 const SHORT = new URLSearchParams(location.search).get('short') === '1';
-globalThis.__SHOP = /[?&]shop=1/.test(location.search);   // Mick's Odd Goods stays shut until its art is real (?shop=1 opens it)
+globalThis.__SHOP = !/[?&]shop=0/.test(location.search);   // Mick's Odd Goods is open (?shop=0 shuts it, for tests)
 globalThis.__ZONE = !/[?&]zone=0/.test(location.search);   // THE ZONE is on for everybody (RJ's "close mode"); ?zone=0 switches it off
 const SKIP_INTRO = new URLSearchParams(location.search).get('intro') === '0' || SHORT || !!new URLSearchParams(location.search).get('demo');   // ?intro=0, ?short=1 and ?demo=... go straight to the street   // ?short=1: one street of three foes, or a versus first to one round with a 30 s clock: an end in under a minute
 let g = C.newGame();
@@ -61,6 +63,7 @@ const CHORD = {jab: ['front', 'grab'], front: ['jab', 'grab'], upper: ['heavykic
 const STRIKE_KEYS = ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front'];
 const ACTS = ['punch', 'kick', 'block', 'jump', 'grab', 'special'];
 
+let shopGoal = null, shopWas = false, shopOn = false;
 function readPlayer(i) {
   if (i === 1 && net?.role === 'host') {
     if (performance.now() - remoteAt > 1500) return {};
@@ -100,6 +103,14 @@ function readPlayer(i) {
       else { const m = e.lp ? 'jab' : e.mp ? 'hook' : e.hp ? 'upper' : e.lk ? 'front' : e.mk ? 'kick' : e.hk ? 'heavykick' : null; if (m) inp.move = m; }
       inp.jump ||= b(4); inp.block ||= b(6);
     } else { inp.punch ||= b(2); inp.kick ||= b(1); inp.jump ||= b(0); inp.grab ||= b(3); inp.block ||= b(5) || b(7); inp.special ||= b(4) || b(6); }
+  }
+  if (shopOn && i === 0) {   // inside the shop: half walking speed, the hero stops by himself at the nearest item when the stick is let go, and a tap on an item walks him there
+    const p = g.players[0], goods = C.AREAS.oddshop.goods, pull = Math.hypot(inp.x, inp.z) > 0.2;
+    if (pull) { inp.x *= 0.5; inp.z *= 0.5; shopGoal = null; shopWas = true; }
+    else {
+      if (shopWas) { shopWas = false; let best = null; for (const [, x] of goods) if (best === null || Math.abs(x - 0.8 - p.x) < Math.abs(best - 0.8 - p.x)) best = x; shopGoal = best - 0.8; }
+      if (shopGoal !== null) { const dx = shopGoal - p.x; if (Math.abs(dx) < 0.08) shopGoal = null; else { inp.x = Math.sign(dx) * 0.5; inp.z = 0; } }
+    }
   }
   return inp;
 }
@@ -790,7 +801,7 @@ const cluesFound = () => Object.keys(CLUES).filter((k) => g.beaten.includes(k)).
 let trailT = 0, told = new Set();
 function trail(text) { const t = $('#trail'); if (t.textContent === text && t.classList.contains('on')) return; t.textContent = text; t.classList.add('on'); trailT = 3; }
 let bannerT = 0;
-function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 1.5; }
+function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); document.body.classList.add('bannering'); bannerT = 1.5; }
 function say(text, id, x, z, secs = 2.1) {
   const el = document.createElement('div'); el.className = 'say'; el.textContent = text;
   $('#says').appendChild(el); says.push({el, id, x, z, t: secs});
@@ -890,7 +901,7 @@ function handle(events) {
   }
 }
 function hud(dt) {
-  if (bannerT > 0 && (bannerT -= dt) <= 0) $('#banner').classList.remove('on');
+  if (bannerT > 0 && (bannerT -= dt) <= 0) { $('#banner').classList.remove('on'); document.body.classList.remove('bannering'); }
   helpLine(dt);
   if (comboT > 0 && (comboT -= dt) <= 0) { comboN = 0; $('#combo').classList.remove('on'); }
   if (trailT > 0 && (trailT -= dt) <= 0) $('#trail').classList.remove('on');
@@ -950,7 +961,7 @@ function hud(dt) {
     });
   }
   { const bm = $('#behindMark'); if (behind && performance.now() < behind.until) { const q = g.players.find((x) => x.id === behind.id); if (q) { const sp = view.screen(q.x + behind.side * 1.0, 0.1, q.z); bm.style.left = (sp.x - 22) + 'px'; bm.style.top = (sp.y - 22) + 'px'; } } else if (bm.classList.contains('on')) { bm.classList.remove('on'); behind = null; } }   // the arrow sits at the hero's ring on the side of the threat
-  const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop);
+  const inShop = mode === 'play' && g.area === 'oddshop' && !!globalThis.__SHOP; document.body.classList.toggle('shopmode', inShop); shopOn = inShop; if (!inShop) { shopGoal = null; shopWas = false; }
   place = null;
   if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
   const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
@@ -966,7 +977,7 @@ function hud(dt) {
   if (inShop) {   // the card for the good in the middle; BUY only while you stand at one
     const gd = place?.type === 'good' ? C.GOODS[place.id] : null, card = $('#goodCard'), pl = g.players[0], own = gd?.gear && g.players.some((q) => (q.gear || []).includes(gd.gear));
     card.classList.toggle('poor', !!gd && !own && g.money < gd.price);
-    $('#gcName').textContent = gd ? gd.name : 'Mick\'s Odd Goods'; $('#gcPrice').textContent = gd ? (own ? 'yours' : '$' + gd.price) : ''; $('#gcWhat').textContent = gd ? (own ? 'You are wearing it' : gd.does + (g.money < gd.price ? ' (you have $' + g.money + ')' : '')) : 'Walk along the counter';
+    $('#gcName').textContent = gd ? gd.name : 'Mick\'s Odd Goods'; $('#gcPrice').textContent = gd ? (own ? 'yours' : '$' + gd.price) : ''; $('#gcWhat').textContent = gd ? (own ? 'Worn now' : gd.does + (g.money < gd.price ? ' (you have $' + g.money + ')' : '')) : 'Walk along the counter';
     const cant = !gd || own || g.money < gd.price; $('#shopBuy').disabled = cant; $('#shopBuy').classList.toggle('red', !cant);
   }
 }
@@ -1075,8 +1086,9 @@ function frame(now) {
     const n = Math.ceil(sdt / (1 / 60));
     for (let i = 0; i < n; i++) {
       C.step(g, sdt / n, inputs);
-      if (g.events.length) { view.events(g); A.sfx(g.events); handle(g.events); if (net) outEvents.push(...g.events); }
+      if (g.events.length) { for (const e of g.events) playLog.event(e, g, g.area); view.events(g); A.sfx(g.events); handle(g.events); if (net) outEvents.push(...g.events); }
     }
+    if (mode === 'play') playLog.tick(g, dt, view, inputs, g.area);
     if (mode === 'play') A.lowHp(Math.min(1, ...g.players.filter((p) => p.state !== 'ko').map((p) => p.hp / C.maxHp(p))), dt);
     taps.forEach((t) => t.clear()); touch.tapped.clear();
     if (net?.role === 'host' && (sendT += dt) > 0.045) { sendT = 0; net.room.sendSnap(net.N.encode(g, outEvents, mode)); outEvents = []; }
@@ -1112,3 +1124,11 @@ window.__suds = {get g() { return g; }, get mode() { return mode; }, get slow() 
   get demoLog() { return demoLog; }, superFoe, get superBusy() { return superBusy; }, setDemo(name) { demo = name; demoT = 0; demoFoe = null; },
   start(kind = 'story', who = 'mags') { document.querySelector('#skip')?.click(); if (kind === 'versus') beginVersus([who, ROSTER.find(([k]) => k !== who)[0]]); else { localStorage.removeItem(SAVE_KEY); begin(1, null, [who]); } }};
 { const q = new URLSearchParams(location.search), a = q.get('autostart') || (q.get('demo') ? 'story' : null); if (a === 'story' || a === 'versus') window.__suds.start(a, q.get('fighter') || 'mags'); }
+
+// in the shop a tap on an item or its price plate chooses it and walks the hero to stand half a step left of it (taps on buttons and pads are left alone)
+addEventListener('pointerdown', (e) => {
+  if (!shopOn || mode !== 'play' || e.target.closest?.('button, .pad, #pads, #strikes, #shopUI, #pause, #closeBtn')) return;
+  let best = null, bd = 1e9;
+  for (const [, x] of C.AREAS.oddshop.goods) { const a = view.screen(x, 1.0, 0.2), b = view.screen(x, 1.16, 0.34), d = Math.min(Math.hypot(a.x - e.clientX, (a.y - e.clientY) * 0.6), Math.hypot(b.x - e.clientX, b.y - e.clientY)); if (d < bd) { bd = d; best = x; } }
+  if (best !== null && bd < 80) { shopGoal = best - 0.8; shopWas = false; e.stopPropagation(); e.preventDefault(); }
+}, true);

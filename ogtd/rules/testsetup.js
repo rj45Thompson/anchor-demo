@@ -7,9 +7,14 @@ export function testWave(search) {
   const n = Math.floor(Number(q.get('wave')));
   return Number.isFinite(n) && n >= 2 && n <= 55 ? n : null;
 }
-// A fair set: the kind of defence a careful player has by wave n. Squares by road cover (best first), towers alternating Watchtower and Drum Cannon in the three picked
-// elements; from wave 8 on they are upgraded to the element towers, from wave 14 on a third of them to the second level, and a few more are added each wave.
-export function testStart(S, g, n) {
+// Which set: ?set=good for the good player, anything else the median newcomer (the default).
+export function testSet(search) { return new URLSearchParams(search || '').get('set') === 'good' ? 'good' : 'median'; }
+// The measured medians of the careful bots at the start of waves 10, 15 and 20 (node, seeds 1-400): newcomer 8 / 15 / 24 towers (almost all plain, 0-8% element), good player 9 / 16 / 24 (up to 13% element).
+// Between those waves the counts are interpolated. The test start never gives more than a real player of that kind has (it once gave 3.6x to 7x and every fight was over in 15 s).
+const MEDIAN = { median: [[2, 2], [10, 8], [15, 15], [20, 24]], good: [[2, 2], [10, 9], [15, 16], [20, 24]] };
+const ELEMENT_COUNT = { median: [[10, 1], [15, 1], [20, 2]], good: [[10, 1], [15, 2], [20, 3]] };
+const curve = (pts, n) => { if (n <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (n <= pts[i][0]) { const [a, va] = pts[i - 1], [b, vb] = pts[i]; return Math.round(va + (vb - va) * (n - a) / (b - a)); } return pts[pts.length - 1][1]; };
+export function testStart(S, g, n, set = 'median') {
   const b = g.board, pts = [];
   for (const l of b.legs) for (let d = 0; d < l.len; d += 40) { const k = d / l.len; pts.push([l.ax + (l.bx - l.ax) * k, l.ay + (l.by - l.ay) * k]); }
   const tiles = [];
@@ -19,17 +24,16 @@ export function testStart(S, g, n) {
     tiles.push({ cx, cy, c });
   }
   tiles.sort((p, q) => q.c - p.c || p.cx - q.cx || p.cy - q.cy);
-  for (const e of ['fire', 'water', 'earth']) g.elem[e] = n >= 14 ? 3 : n >= 8 ? 2 : 1;
+  for (const e of ['fire', 'water', 'earth']) g.elem[e] = 1;
   g.picks = 0; g.picksUsed = 3;
-  const count = Math.min(tiles.length, 4 + Math.round(n * 0.9)), els = ['FIRE', 'WATER', 'EARTH'], fams = ['ARCHER', 'CANNON'];
+  const count = Math.min(tiles.length, curve(MEDIAN[set] || MEDIAN.median, n)), nEl = n >= 8 ? curve(ELEMENT_COUNT[set] || ELEMENT_COUNT.median, Math.max(10, n)) : 0;
+  const els = ['FIRE', 'WATER', 'EARTH'], fams = ['ARCHER', 'CANNON'];
   const spread = [];                                                          // keep towers two squares apart where the field allows it
   for (const t of tiles) if (spread.length < count && spread.every((s) => Math.max(Math.abs(s.cx - t.cx), Math.abs(s.cy - t.cy)) >= 2)) spread.push(t);
   for (const t of tiles) if (spread.length < count && !spread.includes(t)) spread.push(t);
   spread.forEach((t, i) => {
-    const fam = fams[i % 2], el = els[i % 3];
-    let type = n >= 8 ? `${el} ${fam}` : fam;
-    if (n >= 14 && i % 3 === 0) type = `${el} 2`;
-    if (n >= 19 && i % 6 === 0) type = `${el} 3`;
+    const fam = fams[i % 2]; let type = fam;
+    if (i < nEl) type = `${els[i % 3]} ${fam}`;                               // the first few (best squares) are element towers, the rest plain
     if (!S.TOWER[type]) type = fam;
     const tw = S.makeTower(g, type, t.cx, t.cy); tw.busy = 0; g.towers.push(tw);
   });

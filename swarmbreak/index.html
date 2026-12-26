@@ -3,7 +3,7 @@
 <title>Smashed TV</title>
 <link rel="icon" href="data:,">
 <base href="../void-titan/">
-<script src="../arcade/again.js"></script><script src="../audio/hidden.js"></script>
+<script src="../audio/mute.js" data-game="smashed" data-own="swarmbreak-muted=1"></script><script src="../arcade/again.js"></script><script src="../audio/hidden.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
@@ -16,6 +16,7 @@ canvas{display:block;width:100vw;height:100vh}
 #hud{position:fixed;left:8px;right:auto;max-width:calc(100vw - 190px);top:6px;display:flex;justify-content:flex-start;gap:6px;flex-wrap:wrap;pointer-events:none}
 #hud div{background:#000a;border:2px solid;border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);padding:4px 10px;min-width:120px;text-align:center;font-size:13px}
 #hud .ic{height:1.25em;width:1.25em;vertical-align:-.28em;margin:0 1px}
+#hud.intro{flex-direction:column;flex-wrap:nowrap;max-width:170px;gap:4px}#hud.intro div{min-width:0;width:150px;height:42px;padding:2px 8px;font-size:12px;box-sizing:border-box;overflow:hidden;white-space:nowrap}   /* boss announced: the seat plates stack down the left edge so the board with the boss name stays clear */
 #hud.solo div{font-size:17px;padding:6px 14px;min-width:150px}
 #room{position:fixed;right:8px;top:6px;padding:1px 10px;border:6px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font:italic 800 12px Chakra Petch,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe14d;white-space:nowrap;pointer-events:none;z-index:1}
 #room:empty{display:none}
@@ -26,7 +27,7 @@ canvas{display:block;width:100vw;height:100vh}
 #pop{position:fixed;left:0;right:0;top:40%;text-align:center;font:900 italic clamp(30px,7vw,84px) Chakra Petch,sans-serif;letter-spacing:3px;pointer-events:none;opacity:0;z-index:2;text-shadow:0 0 26px #000,4px 4px 0 #000a}
 #pop.go{animation:popin 1.05s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes popin{0%{opacity:0;transform:scale(2.6) rotate(-4deg)}14%{opacity:1;transform:scale(1) rotate(-2deg)}75%{opacity:1;transform:scale(1.04) rotate(-2deg)}100%{opacity:0;transform:scale(.9) translateY(-30px) rotate(-2deg)}}
-#say{position:fixed;left:0;right:0;top:58px;text-align:center;font-size:clamp(18px,2.8vw,34px);font-weight:900;font-style:italic;color:#ffe14d;text-shadow:0 0 24px #ff2fb3,3px 3px 0 #b0006a;pointer-events:none;opacity:0;transition:opacity .25s}
+#say{position:fixed;left:0;right:0;top:6px;text-align:center;font-size:clamp(14px,2.2vw,26px);font-weight:900;font-style:italic;color:#ffe14d;text-shadow:0 0 24px #ff2fb3,3px 3px 0 #b0006a;pointer-events:none;opacity:0;transition:opacity .25s}
 .stick{position:fixed;width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #fff5;background:#fff1;pointer-events:none;display:none}
 .stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#fff7}
 #cover{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05060ad0;text-align:center;padding:20px}
@@ -80,6 +81,7 @@ body.voting #tally{display:none}
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
 <div id="slam"><img alt=""><b></b></div><div id="vote" hidden><button class="vcard" data-i="0"></button><div id="vtime"></div><button class="vcard" data-i="1"></button></div>
+<div id="edge" hidden style="position:fixed;z-index:30;width:60px;height:60px;margin:-30px 0 0 -30px;pointer-events:none"><svg viewBox="0 0 60 60"><path d="M30 4 L54 52 L30 40 L6 52 Z" fill="#ff3b3b" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></div>
 <div id="turn"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#ffe14d" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="44" height="80" rx="7" transform="rotate(-90 60 54) translate(0 0)" opacity=".35"/><rect x="38" y="20" width="44" height="80" rx="7"/><path d="M96 28a34 34 0 0 1 8 22M104 50l-9-1M104 50l4-8"/></svg><div>TURN YOUR PHONE SIDEWAYS</div></div><div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden><i></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1 id="title"></h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
@@ -90,6 +92,12 @@ Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="vaul
 <div id="modes" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center"><button data-m="campaign">THE SEASON</button><button data-m="arena">THE ARENA</button><button data-m="rush">BOSS RUSH</button></div><div id="cpu" style="display:flex;gap:8px;margin-top:8px;align-items:center;justify-content:center;flex-wrap:wrap"><span style="font:800 14px Cinzel,serif;letter-spacing:.1em;color:#ffe9a8">CPU PLAYERS</span><button data-cpu="0">OFF</button><button data-cpu="1">1</button><button data-cpu="2">2</button><button data-cpu="3">3</button></div>
 <div id="diffs" style="display:flex;gap:8px;margin-top:10px"><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div><p style="margin:8px 0"><button id="mute">SOUND ON</button> <button id="voice"></button> <button id="online" hidden>Play online with friends</button> <button id="partyBtn" hidden></button><br><span id="link" hidden style="font-size:13px;user-select:text"></span></p><a href="../arcade/?at=swarmbreak" target="_top" style="color:#cdd5ee;font-size:14px;padding:8px 14px">&#8592; Back to the arcade</a></div>
 <script type="module">
+// the game's own random numbers (unseeded the browser's own): a test can seed them, so a rendered run and a headless run draw the same numbers (three.js also draws random ids while rendering)
+let rndState = null;
+const rnd = () => rndState === null ? Math.random() : (rndState = rndState * 16807 % 2147483647) / 2147483647;   // everything that decides the game: doors, spawns, attacks, drops, bursts
+let rndFxState = null;
+const rndFx = () => rndFxState === null ? Math.random() : (rndFxState = rndFxState * 16807 % 2147483647) / 2147483647;   // looks only: sparks, textures, audience, sound takes. A new effect can never shift a match.
+
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shake as camShake} from '../camkit/camkit.js';
@@ -117,7 +125,7 @@ const lit = (color) => new T.MeshBasicMaterial({color});
 function floorTex() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 660; const g = c.getContext('2d');
   g.fillStyle = '#12131c'; g.fillRect(0, 0, 1024, 660);
-  for (let x = 0; x < 16; x++) for (let y = 0; y < 10; y++) { const v = 26 + Math.random() * 16; g.fillStyle = `rgb(${v},${v},${v + 14})`; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 62); g.fillStyle = '#ffffff0a'; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 5); }
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 10; y++) { const v = 26 + rndFx() * 16; g.fillStyle = `rgb(${v},${v},${v + 14})`; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 62); g.fillStyle = '#ffffff0a'; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 5); }
   g.strokeStyle = '#ff2fb366'; g.lineWidth = 7; g.beginPath(); g.arc(512, 330, 190, 0, 7); g.stroke();
   g.fillStyle = '#ffe14d22'; g.font = 'italic 900 120px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.fillText(TITLE, 512, 372);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
@@ -150,7 +158,8 @@ const jc = document.createElement('canvas'); jc.width = 1024; jc.height = 256; c
 const jt = new T.CanvasTexture(jc); jt.colorSpace = T.SRGBColorSpace;
 const jumboScreen = mesh(new T.PlaneGeometry(17, 4.25), new T.MeshBasicMaterial({map: jt}), 0, 4.6, -AZ - 2.2);
 const jumboBox = mesh(new T.BoxGeometry(17.6, 4.8, .4), std(0x0d0f18), 0, 4.6, -AZ - 2.5);
-function jumbo(a, b) {
+let jumboText = '';
+function jumbo(a, b) { jumboText = a;
   const gr = jg.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#3b0050'); gr.addColorStop(1, '#00324a');
   jg.fillStyle = gr; jg.fillRect(0, 0, 1024, 256); jg.textAlign = 'center';
   jg.fillStyle = '#ffe14d'; jg.font = 'italic 900 112px Chakra Petch,sans-serif'; jg.fillText(a, 512, 140, 990);
@@ -167,11 +176,11 @@ const checker = (a, b, n) => { for (let x = 0; x * n < 1024; x++) for (let y = 0
 const THEMES = [
   {wall: 0x262a3d, a: 0xff2fb3, b: 0x22e4ff, sky: 0xb9c8ff, l: [0xff2fb3, 0x22e4ff], rough: .42, metal: .55},
   {wall: 0x1d4a2c, a: 0x8dff5a, b: 0xfff3b0, sky: 0xd8ffd0, l: [0x8dff5a, 0xfff3b0], rough: .3, metal: .2, floor() { checker('#1e6b3a', '#e9e4c9', 82); }},
-  {wall: 0x2a1218, a: 0xffc21a, b: 0xff3b3b, sky: 0xe8dcc8, l: [0xffb090, 0xffd070], rough: .95, metal: 0, floor() { fillAll('#7d0f16'); for (let i = 0; i < 9000; i++) { setG.fillStyle = Math.random() < .5 ? '#00000026' : '#ffffff12'; setG.fillRect(Math.random() * 1024, Math.random() * 660, 2, 2); } setG.strokeStyle = '#e0a526'; setG.lineWidth = 16; setG.strokeRect(34, 34, 956, 592); setG.lineWidth = 5; setG.strokeRect(66, 66, 892, 528); }},
+  {wall: 0x2a1218, a: 0xffc21a, b: 0xff3b3b, sky: 0xe8dcc8, l: [0xffb090, 0xffd070], rough: .95, metal: 0, floor() { fillAll('#7d0f16'); for (let i = 0; i < 9000; i++) { setG.fillStyle = rndFx() < .5 ? '#00000026' : '#ffffff12'; setG.fillRect(rndFx() * 1024, rndFx() * 660, 2, 2); } setG.strokeStyle = '#e0a526'; setG.lineWidth = 16; setG.strokeRect(34, 34, 956, 592); setG.lineWidth = 5; setG.strokeRect(66, 66, 892, 528); }},
   {wall: 0x0d2352, a: 0xffffff, b: 0xff3b3b, sky: 0xcfe0ff, l: [0x3b82ff, 0xff3b3b], rough: .8, metal: 0, floor() { fillAll('#1553b5'); setG.strokeStyle = '#ffffffcc'; setG.lineWidth = 9; for (const k of [40, 78, 116]) setG.strokeRect(k, k, 1024 - k * 2, 660 - k * 2); setG.fillStyle = '#ffffff30'; setG.font = 'italic 900 150px Chakra Petch,sans-serif'; setG.textAlign = 'center'; setG.fillText('SWEEPS', 512, 385); }},
-  {wall: 0x24170d, a: 0xffa640, b: 0xff6a2a, sky: 0xffcf9a, l: [0xffa640, 0x7a3bff], rough: .5, metal: .05, floor() { for (let y = 0; y < 660; y += 55) for (let x = -(y % 165); x < 1024; x += 260) { const v = 55 + Math.random() * 40; setG.fillStyle = `rgb(${v + 55},${v},${v * .45})`; setG.fillRect(x, y, 256, 51); setG.fillStyle = '#00000030'; setG.fillRect(x, y + 24, 256, 2); } }},
-  {wall: 0x071a33, a: 0x22e4ff, b: 0x3bff7a, sky: 0xa8e8ff, l: [0x22e4ff, 0x3bff7a], rough: .25, metal: .7, floor() { fillAll('#06101f'); setG.strokeStyle = '#1c6fa844'; setG.lineWidth = 2; for (let x = 0; x < 1024; x += 64) setG.strokeRect(x, 0, 64, 660); for (let i = 0; i < 16; i++) { const h = 90 + Math.random() * 420; setG.fillStyle = i % 2 ? '#22e4ff30' : '#3bff7a30'; setG.fillRect(i * 64 + 10, 630 - h, 44, h); } }},
-  {wall: 0x2b2b2b, a: 0xffe14d, b: 0xff7a2f, sky: 0xd0d0d0, l: [0xff7a2f, 0xffe14d], rough: .95, metal: .1, floor() { fillAll('#4a4a48'); for (let i = 0; i < 14000; i++) { const v = 40 + Math.random() * 70; setG.fillStyle = `rgb(${v},${v},${v})`; setG.fillRect(Math.random() * 1024, Math.random() * 660, 3, 3); } setG.save(); setG.beginPath(); setG.rect(0, 0, 1024, 660); setG.rect(48, 48, 928, 564); setG.clip('evenodd'); fillAll('#e8b800'); setG.fillStyle = '#111'; for (let x = -700; x < 1100; x += 90) { setG.beginPath(); setG.moveTo(x, 0); setG.lineTo(x + 45, 0); setG.lineTo(x + 705, 660); setG.lineTo(x + 660, 660); setG.fill(); } setG.restore(); ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].forEach((c, i) => { setG.fillStyle = c + '55'; setG.fillRect(302 + i * 60, 210, 60, 240); }); }},
+  {wall: 0x24170d, a: 0xffa640, b: 0xff6a2a, sky: 0xffcf9a, l: [0xffa640, 0x7a3bff], rough: .5, metal: .05, floor() { for (let y = 0; y < 660; y += 55) for (let x = -(y % 165); x < 1024; x += 260) { const v = 55 + rndFx() * 40; setG.fillStyle = `rgb(${v + 55},${v},${v * .45})`; setG.fillRect(x, y, 256, 51); setG.fillStyle = '#00000030'; setG.fillRect(x, y + 24, 256, 2); } }},
+  {wall: 0x071a33, a: 0x22e4ff, b: 0x3bff7a, sky: 0xa8e8ff, l: [0x22e4ff, 0x3bff7a], rough: .25, metal: .7, floor() { fillAll('#06101f'); setG.strokeStyle = '#1c6fa844'; setG.lineWidth = 2; for (let x = 0; x < 1024; x += 64) setG.strokeRect(x, 0, 64, 660); for (let i = 0; i < 16; i++) { const h = 90 + rndFx() * 420; setG.fillStyle = i % 2 ? '#22e4ff30' : '#3bff7a30'; setG.fillRect(i * 64 + 10, 630 - h, 44, h); } }},
+  {wall: 0x2b2b2b, a: 0xffe14d, b: 0xff7a2f, sky: 0xd0d0d0, l: [0xff7a2f, 0xffe14d], rough: .95, metal: .1, floor() { fillAll('#4a4a48'); for (let i = 0; i < 14000; i++) { const v = 40 + rndFx() * 70; setG.fillStyle = `rgb(${v},${v},${v})`; setG.fillRect(rndFx() * 1024, rndFx() * 660, 3, 3); } setG.save(); setG.beginPath(); setG.rect(0, 0, 1024, 660); setG.rect(48, 48, 928, 564); setG.clip('evenodd'); fillAll('#e8b800'); setG.fillStyle = '#111'; for (let x = -700; x < 1100; x += 90) { setG.beginPath(); setG.moveTo(x, 0); setG.lineTo(x + 45, 0); setG.lineTo(x + 705, 660); setG.lineTo(x + 660, 660); setG.fill(); } setG.restore(); ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].forEach((c, i) => { setG.fillStyle = c + '55'; setG.fillRect(302 + i * 60, 210, 60, 240); }); }},
   {wall: 0x0b0906, a: 0xffc21a, b: 0xfff3b0, sky: 0xffe9b0, l: [0xffc21a, 0xff3b3b], rough: .22, metal: .85, floor() { fillAll('#0d0a04'); for (let i = 0; i < 28; i++) { if (i % 2) continue; setG.fillStyle = '#8a6a0e'; setG.beginPath(); setG.moveTo(512, 330); setG.arc(512, 330, 800, i * Math.PI / 14, (i + 1) * Math.PI / 14); setG.fill(); } setG.strokeStyle = '#ffd76a'; setG.lineWidth = 10; setG.beginPath(); setG.arc(512, 330, 230, 0, 7); setG.stroke(); }},
 ];
 // every room is the same neon stage (floor art, trim, lights, audience) in its own colour: the floor art is tinted per theme (never brighter than the first room's)
@@ -194,8 +203,8 @@ for (const side of [-1, 1]) for (let row = 0; row < 4; row++) {
   (side < 0 ? trimGA : trimGB).push(new T.BoxGeometry(.06, .07, AZ * 2).translate(x - side * .57, y, 0));
   for (let k = 0; k < 17; k++) {
     const i = fans.length, c = new T.Color();
-    bodies.setColorAt(i, c.setHSL(Math.random(), .75, .5)); heads.setColorAt(i, c.setHSL(.07, .5, .3 + Math.random() * .45));
-    fans.push({x, y, z: -AZ + .6 + k * (AZ * 2 - 1.2) / 16, ph: Math.random() * 6.28});
+    bodies.setColorAt(i, c.setHSL(rndFx(), .75, .5)); heads.setColorAt(i, c.setHSL(.07, .5, .3 + rndFx() * .45));
+    fans.push({x, y, z: -AZ + .6 + k * (AZ * 2 - 1.2) / 16, ph: rndFx() * 6.28});
   }
 }
 mesh(mergeGeometries(standG), std(0x161927), 0, 0, 0); mesh(mergeGeometries(trimGA), trimA, 0, 0, 0); mesh(mergeGeometries(trimGB), trimB, 0, 0, 0);
@@ -273,7 +282,7 @@ async function loadPodium() {
 const PODIUM_YAW = Math.PI / 2;
 
 /* ---- sound + announcer ---- */
-const snd = {}; let muted = localStorage.getItem('swarmbreak-muted') === '1', blastAt = 0;
+const snd = {}; let muted = window.__auMute ? __auMute.muted() : localStorage.getItem('swarmbreak-muted') === '1', blastAt = 0;   // 12-26: the shared switch is the truth
 for (const [k, f] of Object.entries({shot: 'cannonOwn', boom: 'bombBlast-1', boom2: 'bombBlast-2', boom3: 'bombBlast-3', big: 'bigBombBlast', over: 'gameOver', get: 'itemBought', music: 'musicBattle'})) snd[k] = new Audio(new URL(`../tidewall/assets/sound/${f}.ogg`, document.baseURI).href);
 snd.music.loop = true; snd.music.volume = .22;
 const lastPlay = {};
@@ -311,7 +320,7 @@ function bossHorn() {   // a low horn that sinks, with a rising hiss under it, a
     const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(260, t); lp.frequency.linearRampToValueAtTime(900, t + 1.6);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.34, t + .9); g.gain.linearRampToValueAtTime(.34, t + 2); g.gain.exponentialRampToValueAtTime(.001, t + 3.2); lp.connect(g); g.connect(out);
     for (const [f] of [[55, 0], [55.8, 0], [82.4, 0]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.12, t); o.frequency.exponentialRampToValueAtTime(f, t + 1.4); o.connect(lp); o.start(t); o.stop(t + 3.3); }
-    const n = c.createBufferSource(), nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = c.createBufferSource(), nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rndFx() * 2 - 1;
     n.buffer = nb; const bp = c.createBiquadFilter(), ng = c.createGain(); bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.setValueAtTime(400, t); bp.frequency.exponentialRampToValueAtTime(3200, t + 2); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(.18, t + 1.8); ng.gain.linearRampToValueAtTime(0, t + 2.1); n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t); n.stop(t + 2.1);
   });
   hornAt = 3;
@@ -327,10 +336,11 @@ function followMusic(dt) {   // calm room < fight < boss < last stand; quieter w
 function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; sfx.play(k); }
 const hush = () => window.speechSynthesis && speechSynthesis.cancel();
 function setMuted(v) {
-  muted = v; sfx.setEnabled(!v); localStorage.setItem('swarmbreak-muted', v ? '1' : '0'); $('#mute').textContent = v ? 'SOUND OFF' : 'SOUND ON';
+  muted = v; sfx.setEnabled(!v); localStorage.setItem('swarmbreak-muted', v ? '1' : '0'); if (window.__auMute && __auMute.muted() !== v) __auMute.set(v); $('#mute').textContent = v ? 'SOUND OFF' : 'SOUND ON';
   if (v) { snd.music.pause(); hush(); } else if (state === 'play' && !paused) snd.music.play().catch(() => {});
 }
 $('#mute').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+if (window.__auMute) __auMute.on((m) => { if (m !== muted) setMuted(m); });   // the hall, another tab or the plate switch it
 $('#mute').onclick = (e) => { setMuted(!muted); e.currentTarget.blur(); };
 let sayT = 0;
 let lastSpoken = '', spokeAt = -1e9, voiceOn = localStorage.getItem('swarmbreak-voice') !== '0';
@@ -352,7 +362,7 @@ const VFX = {flash: [tex('Flash3'), tex('Flash18'), tex('Flash21')], fire: [tex(
 const fxs = [];
 function sprite(kind, x, y, z, size, life, color = 0xffffff) {
   if (fxs.length > 160) return;
-  const list = VFX[kind], m = new T.Sprite(new T.SpriteMaterial({map: list[Math.floor(Math.random() * list.length)], color, blending: T.AdditiveBlending, depthWrite: false, transparent: true, rotation: Math.random() * 6.28}));
+  const list = VFX[kind], m = new T.Sprite(new T.SpriteMaterial({map: list[Math.floor(rndFx() * list.length)], color, blending: T.AdditiveBlending, depthWrite: false, transparent: true, rotation: rndFx() * 6.28}));
   m.position.set(x, y, z); m.scale.setScalar(size); root.add(m); fxs.push({m, t: life, life, size});
 }
 let lib = null; const fxAt = new T.Vector3();
@@ -373,12 +383,12 @@ const lodUrl = (n) => `../swarmbreak/models/${n}${LOD_LO ? '-lo' : ''}.glb`;   /
 const KINDS = {
   grunt:  {url: lodUrl('grunt'), clip: 'running', n: 34, h: 2, w: 1, hp: 1, speed: 4.3, r: .5, pts: 100},
   gunner: {url: lodUrl('gunner'), clip: 'running', n: 8, h: 2.5, w: .88, hp: 4, speed: 2.6, r: .55, pts: 500, shoot: 2.1},
-  brute:  {url: lodUrl('brute'), clip: 'running', n: 5, h: 3.5, w: 1.05, hp: 26,   // the Suds & Thunder Butcher at 1.4x: a big man, not a lump
+  brute:  {url: lodUrl('brute'), clip: 'running', big: 1, n: 5, h: 3.5, w: 1.05, hp: 26,   // the Suds & Thunder Butcher at 1.4x: a big man, not a lump
      speed: 2.1, r: .95, pts: 2000, shoot: 3},
   orb:    {n: 12, hp: 2, speed: 3.2, r: .6, pts: 800},
   drone:  {url: lodUrl('camera-drone'), n: LOD_LO ? 5 : 8, h: 1.2, hp: 3, speed: 3.6, r: .6, pts: 700, shoot: 2.6, hover: 2.3},
   sprinter: {url: lodUrl('stagehand-sprinter'), n: LOD_LO ? 8 : 14, h: 2.35, w: .78, hp: 2, speed: 6.6, r: .5, pts: 300},
-  mascot: {url: lodUrl('mascot-tank'), n: LOD_LO ? 2 : 3, h: 3.9, w: 1.15, hp: 36, speed: 1.9, r: 1.15, pts: 4000, shoot: 3.2},
+  mascot: {url: lodUrl('mascot-tank'), clip: 'running', n: LOD_LO ? 2 : 3, h: 2.9, w: 1.0, hp: 40, speed: 1.3, r: .85, pts: 4000, big: 1},   // the file is the Enforcer now: a real body, body and collision match; it walks, warns, charges and gets dizzy (bigAI)
 };
 const pools = {grunt: [], gunner: [], brute: [], orb: [], drone: [], sprinter: [], mascot: []}, bosses = {};
 // props from models/*.glb, each scaled so its longest side is `size` metres; a prop that failed to load keeps its old built-in shape
@@ -415,25 +425,37 @@ function orbActor() {
 // COLOUR BELONGS TO THE PLAYERS (blue, red, green, yellow). Enemies are dark charcoal suits with white-bone helmets and glowing magenta visors (the one hue none of the four player colours is near),
 // a good deal darker than a player in the same light (the player suit is saturated and bright), with a faint rim light so they read on the dark stage
 const HUMANOID = {grunt: 1, gunner: 1, sprinter: 1};
+// each KIND has its own hue so a crowd of 50 reads at a glance (values above 1 are fine: the map is grey and multiplies down, tone mapping brings it back):
+// grunt stays the pale bone-grey mass, sprinter strong orange, gunner violet with a bright magenta visor (the same magenta as its aim warning), brute dark blood red.
+// (the stage is bright: albedo this low reads as the full colour; first try with values above 1 washed out to cream, pastel and coral)
+// suit = body colour, hel = helmet, rim = rim light, vis = visor, glow = share of the suit hue added as light so it glows on the dark floor
+const FOE_LOOK = {
+  grunt:    {suit: [.085, .085, .1], hel: [.1, .105, .125], rim: [.7, .72, .82], vis: [1, .2, .75], glow: 0},
+  sprinter: {suit: [.5, .09, .005], hel: [.36, .06, .004], rim: [.55, .24, .03], vis: [1, .9, .55], glow: .05},
+  gunner:   {suit: [.1, .03, .4], hel: [.07, .02, .28], rim: [.3, .14, .6], vis: [1, .1, .85], glow: .05},
+  brute:    {suit: [.22, .004, .003], hel: [.22, .004, .003], rim: [.5, .06, .05], vis: [1, .2, .1], glow: .04},
+};
 function foeLook(mt, kind, height) {
-  const hum = HUMANOID[kind] ? 1 : 0;
+  const hum = HUMANOID[kind] ? 1 : 0, L = FOE_LOOK[kind] || FOE_LOOK.grunt, tinted = FOE_LOOK[kind] && kind !== 'grunt' ? 1 : 0;
   mt.onBeforeCompile = (sh) => {
-    sh.uniforms.uH = {value: height}; sh.uniforms.uHum = {value: hum};
+    sh.uniforms.uH = {value: height}; sh.uniforms.uHum = {value: hum}; sh.uniforms.uTn = {value: tinted};
+    sh.uniforms.uSuit = {value: new T.Vector3(...L.suit)}; sh.uniforms.uHel = {value: new T.Vector3(...L.hel)}; sh.uniforms.uRim = {value: new T.Vector3(...L.rim)}; sh.uniforms.uVis = {value: new T.Vector3(...L.vis)}; sh.uniforms.uGlow = {value: L.glow};
     sh.vertexShader = 'varying float vWY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uHum;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'varying float vWY; uniform float uH; uniform float uHum; uniform float uTn; uniform vec3 uSuit; uniform vec3 uHel; uniform vec3 uRim; uniform vec3 uVis; uniform float uGlow;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       float fl = dot(diffuseColor.rgb, vec3(.3, .55, .15)), fh = vWY / uH, visor = 0.;
       if (uHum > .5) {
-        diffuseColor.rgb = mix(diffuseColor.rgb * .4, vec3(.055, .055, .065) * (.6 + fl * 1.0), .9);   // charcoal suit (the stage is bright: albedo this low still reads dark grey)
-        if (fh > .82) diffuseColor.rgb = vec3(.1, .105, .125) * (.55 + fl * .9);                      // gunmetal helmet shell, like the suit
-        if (fh > .9 && fh <= .95) { diffuseColor.rgb = vec3(.9, .85, .75); visor = 1.; }               // bright visor band (bone, glowing magenta)
+        diffuseColor.rgb = mix(diffuseColor.rgb * .4, uSuit * (.6 + fl * 1.0), .9);   // the suit (grunt: charcoal; the others their own hue)
+        if (fh > .82) diffuseColor.rgb = uHel * (.55 + fl * .9);                      // helmet shell
+        if (fh > .9 && fh <= .95) { diffuseColor.rgb = vec3(.9, .85, .75); visor = 1.; }               // bright visor band
         if (fh > .965) diffuseColor.rgb = vec3(.55, .55, .6);                                           // thin light top edge
-      } else diffuseColor.rgb = mix(vec3(fl), diffuseColor.rgb, .35) * .62;                           // the rest: desaturated and darker
+      } else if (uTn > .5) diffuseColor.rgb = uSuit * (.55 + fl * 1.1);
+      else diffuseColor.rgb = mix(vec3(fl), diffuseColor.rgb, .35) * .62;                           // the rest: desaturated and darker
       `).replace('#include <opaque_fragment>', `float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-      outgoingLight += vec3(.6, .6, .68) * smoothstep(.62, .95, rim) * .3;   // a faint cool rim light keeps the dark suits readable on the dark stage
-      outgoingLight += visor * vec3(1., .2, .75) * .9;
+      outgoingLight += uRim * smoothstep(.4, .9, rim) * .8 + vec3(.05, .05, .06) + uSuit * uGlow * uTn;   // a rim light in the kind's hue, a little lift, a share of its hue as light
+      outgoingLight += visor * uVis * .9;
       #include <opaque_fragment>`);
   };
-  mt.customProgramCacheKey = () => 'foe4' + kind;
+  mt.customProgramCacheKey = () => 'foe6' + kind;
 }
 // the players: fully coloured, saturated and bright with a light rim in their own colour
 function playerLook(mt, hex) {
@@ -458,7 +480,7 @@ async function fillPool(kind, k) {
     m.scale.multiplyScalar(sc); m.position.y = -b.min.y * sc; inner.add(m); g.add(inner); g.visible = false; root.add(g);
     m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (LOD_LO && kind !== 'brute' && kind !== 'mascot') o.castShadow = false; } });   // phones: the small swarm skips the shadow pass
     if (HUMANOID[kind]) m.traverse((o) => { if (o.isBone && /head$/i.test(o.name)) o.scale.multiplyScalar(.72); });   // heads about 30% smaller: a helmet that follows the head, not wider than the shoulders
-    let mixer = null; if (clip) { mixer = new T.AnimationMixer(m); const a = mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
+    let mixer = null; if (clip) { mixer = new T.AnimationMixer(m); const a = mixer.clipAction(clip); a.play(); a.time = rndFx() * clip.duration; }
     // the Tripo materials come in fully metallic (metal 1 x map): a metal body only mirrors the white room, so the brute read as a pale chrome lump. Painted-looking instead: low metal, mid rough.
     m.traverse((o) => { if (!o.isMesh) return; o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); mt.metalnessMap = null; mt.roughnessMap = null; mt.metalness = k.metal ?? .12; mt.roughness = k.rough ?? .72; mt.envMapIntensity = .6; foeLook(mt, kind, k.h); return mt; }).reduce((x, y, i, arr) => arr.length > 1 ? arr : y); });
     const v = VARIANTS[n % VARIANTS.length];   // a crowd of types, not clones: tint + build per body, from the same model
@@ -475,7 +497,9 @@ function dress(kind, a) {   // idempotent: props may finish loading after the po
   if (LOD_LO) return;   // phones: no props (keeps draw calls down) (keeps draw calls down)
   if (kp[6] && !(a.vi % 3 === 1)) return;   // only a third of the grunts wear the hat
   const m = PROPS[kp[0]].clone(), box = new T.Box3().setFromObject(m), e = box.getSize(new T.Vector3()), sc = kp[1] / (Math.max(e.x, e.y, e.z) || 1);
-  m.scale.multiplyScalar(sc); m.position.set(kp[2], kp[3], kp[4]); m.rotation.y = kp[5]; m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }); a.h.group.add(m);
+  m.scale.multiplyScalar(sc); m.position.set(kp[2], kp[3], kp[4]); m.rotation.y = kp[5]; m.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+  if (kind === 'brute') m.traverse((o) => { if (o.isMesh) o.material = [].concat(o.material).map((mt) => { mt = mt.clone(); if (mt.color) mt.color.multiplyScalar(.38); return mt; }).reduce((x, y, i, arr) => arr.length > 1 ? arr : y); });   // the riot shield: dark metal
+  a.h.group.add(m);
 }
 const VARIANTS = [{c: 0, s: [1, 1, 1]}, {c: 0, s: [1.14, 1.06, 1.14]}, {c: 0, s: [.9, .96, .9]}, {c: 0, s: [1.04, 1.12, .96]}];   // enemies are never tinted: colour belongs to the players
 function tintMul(o, hex) {   // multiply the colour of each material on this one clone (materials are cloned so the other variants keep theirs)
@@ -599,12 +623,12 @@ function stepTrans(dt) {
 let best = +localStorage.getItem('swarmbreak-best') || 0;
 // hits: how many a player takes before losing a life. tell: seconds of warning before a boss volley. heal: seconds between health drops.
 const DIFFS = {
-  easy:   {hits: 4, crowd: .55, adds: .2,  boss: .3,  volley: .55, speed: .68, cd: 4.6, tell: 1.6, heal: 5},
-  normal: {hits: 3, crowd: .8,  adds: .45, boss: .55, volley: .75, speed: .82, cd: 3.7, tell: 1.25, heal: 7},
+  easy:   {hits: 5, crowd: .55, adds: .2,  boss: .3,  volley: .55, speed: .68, cd: 4.6, tell: 1.6, heal: 9},
+  normal: {hits: 3, crowd: 1.5,   adds: .45, boss: .55, volley: .75, speed: .82, cd: 3.7, tell: 1.25, heal: 0},
   hard:   {hits: 1, crowd: 1,   adds: 1,   boss: 1,   volley: 1,   speed: 1,   cd: 3,   tell: .9,  heal: 0},
 };
 let diff = localStorage.getItem('swarmbreak-diff');
-if (!DIFFS[diff]) diff = matchMedia('(pointer:coarse)').matches ? 'easy' : 'normal';
+if (!DIFFS[diff]) diff = 'easy';   // the first game is easy everywhere; the first win offers normal
 let D = DIFFS[diff], healT = 0;
 function pickDiff(k) {
   diff = k; D = DIFFS[k]; localStorage.setItem('swarmbreak-diff', k);
@@ -619,16 +643,40 @@ function join(dev) {
   let p = players.find((q) => q.dev === dev); if (p) return p;
   p = players.find((q) => q.dev === null);
   if (!p) { p = players.find((q) => q.dev === 'bot'); if (!p) return null; p.dev = dev; if (!p.alive) { respawn(p); p.lives = Math.max(p.lives, 1); } say(`PLAYER ${p.i + 1} TAKES OVER`, 1.4); return p; }
-  p.dev = dev; respawn(p); p.lives = 5; p.cash = 0; p.prizes = {}; p.pc = 0; say(`PLAYER ${p.i + 1} JOINS THE SHOW`, 1.4); return p;
+  p.dev = dev; respawn(p); p.lives = START_LIVES; p.lifeAt = LIFE_CASH; p.cash = 0; p.prizes = {}; p.pc = 0; say(`PLAYER ${p.i + 1} JOINS THE SHOW`, 1.4); return p;
 }
-function respawn(p) { Object.assign(p, {hits: D.hits, x: (p.i - 1.5) * 2, z: 1.5, alive: true, inv: 2.5, wait: 0, gun: null, gunT: 0, fast: 0, rapid: 0, x2: 0, rv: 0}); if (p.ring) p.ring.visible = false; }
+function shockwave(x, z) {   // a new life clears the ground round it: small foes die, bigger ones are thrown out to 5 m
+  decal('wave', x, z, 5.5, 0, 0, .55, 0xffffff); burst(x, .5, z, 70, 0xffffff); shake = Math.max(shake, .8); playR('big', .8, .6);
+  for (const f of foes) { const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz) || .1; if (d > 5) continue;
+    if (f.boss) continue;
+    if (f.k.hp <= 4) { f.hp = 0; f.by = null; } else { f.x = x + dx / d * 5.4; f.z = z + dz / d * 5.4; f.stun = 1.2; } }
+  for (let i = mines.length - 1; i >= 0; i--) if (Math.hypot(mines[i].x - x, mines[i].z - z) < 5) { root.remove(mines[i].g); mines.splice(i, 1); }
+}
+function respawn(p, wave) { Object.assign(p, {hits: D.hits, x: (p.i - 1.5) * 2, z: 1.5, alive: true, inv: 2.5, wait: 0, gun: null, gunT: 0, fast: 0, rapid: 0, x2: 0, rv: 0}); if (p.ring) p.ring.visible = false; }
 // the screen edges go red when one of the players on this device is hit
 function hurtFlash(p) {
   if (typeof p.dev === 'string' && p.dev.startsWith('net:')) return;
   $('#hurt').animate([{opacity: .85}, {opacity: 0}], {duration: 520, easing: 'ease-out'});
 }
-function down(p) {
+function culprit(p, by) {
+  if (by) return by;
+  let best = null, bd = 9;
+  for (const f of foes) { const d = Math.hypot(f.x - p.x, f.z - p.z) - (f.r || .5); if (d < bd) { bd = d; best = f; } }
+  for (const e of enemyShots) { const q = e.m.position, d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = {x: q.x, z: q.z}; } }
+  return best;
+}
+function showHit(p, by) {
+  slowT = .4;
+  const c = culprit(p, by); if (!c) return;
+  if (!hitArrow) { hitArrow = new T.Mesh(new T.ConeGeometry(.95, 2.5, 4).rotateX(Math.PI / 2), new T.MeshBasicMaterial({color: 0xff3b3b, transparent: true, opacity: .95, depthTest: false})); hitArrow.renderOrder = 22; root.add(hitArrow); }
+  const a = Math.atan2(c.x - p.x, c.z - p.z); hitArrow.position.set(p.x + Math.sin(a) * 2.8, .6, p.z + Math.cos(a) * 2.8); hitArrow.rotation.y = a; hitArrow.visible = true; hitArrowT = 1;
+  burst(c.x, 1.2, c.z, 10, 0xff3b3b);
+}
+let lastHit = null;   // what hurt the player last: {cause, by, t} (read by the counters and tests)
+function down(p, by, cause) {
   if (p.inv > 0 || !p.alive) return;
+  lastHit = {cause: cause || 'unknown', by: by || null, t: clock};
+  showHit(p, by);
   hurtFlash(p); p.streak = 0;
   if ((p.hits = (p.hits || 1) - 1) > 0) { p.inv = 1.6; burst(p.x, 1.2, p.z, 24, COLS[p.i]); shake = Math.max(shake, .3); play('boom', .25, 120); flash('#ff2a1a', .28); stop(30); kick = Math.max(kick, .2); return; }
   p.alive = false; p.lives--; p.wait = 1.6; p.dx = p.x; p.dz = p.z; p.rv = 0; p.a.g.visible = false; burst(p.x, 1, p.z, 60, COLS[p.i]); shake = .6; play('boom', .4, 0); flash('#ff1a1a', .45); stop(50); kick = Math.max(kick, .5); playR('over', .8, .5); playR('boom', .6, .8, .05);
@@ -637,7 +685,7 @@ function down(p) {
 const spGeo = new T.BoxGeometry(.14, .14, .14), spMats = new Map();
 function burst(x, y, z, n, color = 0xff5a1f) {
   let mat = spMats.get(color); if (!mat) spMats.set(color, mat = lit(color));
-  for (let i = 0; i < n && sparks.length < 420; i++) { const m = mesh(spGeo, mat, x, y, z); sparks.push({m, vx: (Math.random() - .5) * 13, vy: Math.random() * 9, vz: (Math.random() - .5) * 13, t: .35 + Math.random() * .45}); }
+  for (let i = 0; i < n && sparks.length < 420; i++) { const m = mesh(spGeo, mat, x, y, z); sparks.push({m, vx: (rndFx() - .5) * 13, vy: rndFx() * 9, vz: (rndFx() - .5) * 13, t: .35 + rndFx() * .45}); }
 }
 const boltGeo = new T.CapsuleGeometry(.08, .55, 3, 6).rotateX(Math.PI / 2), rocketGeo = new T.ConeGeometry(.17, .8, 10).rotateX(Math.PI / 2), orbGeo = new T.SphereGeometry(.26, 14, 10);
 const boltMats = COLS.map(lit), orbMat = lit(0xff7a2f);
@@ -674,7 +722,7 @@ function decal(kind, x, z, sx, sz, ang, dur, col) {
   const em = col ? tgEdge.clone() : tgEdge, fm = col ? tgFill.clone() : tgFill; if (col) { em.color.set(col); fm.color.set(col); }
   const d = {g, kind, t: 0, dur, sx, sz, em, fm, own: !!col};
   if (kind === 'disc') { d.fill = mesh(tgDisc, fm, 0, 0, 0, g); d.fill.scale.setScalar(.01); mesh(tgRim, em, 0, .01, 0, g).scale.setScalar(sx); }
-  else if (kind === 'lane') { mesh(tgLane, fm, 0, 0, 0, g).scale.set(sx, 1, sz); d.fill = mesh(tgLane, em, 0, .01, 0, g); d.fill.scale.set(sx, 1, .01); mesh(tgLane, em, 0, .02, 0, g).scale.set(.12, 1, sz); }
+  else if (kind === 'lane') { d.m1 = mesh(tgLane, fm, 0, 0, 0, g); d.m1.scale.set(sx, 1, sz); d.fill = mesh(tgLane, em, 0, .01, 0, g); d.fill.scale.set(sx, 1, .01); d.m3 = mesh(tgLane, em, 0, .02, 0, g); d.m3.scale.set(.12, 1, sz); }
   else { d.fill = mesh(tgRim, em, 0, 0, 0, g); d.fill.scale.setScalar(.5); }
   decals.push(d); return d;
 }
@@ -693,17 +741,17 @@ function bossGlow(f, k, hex) {
   const b = f.boss; b.mats ||= (() => { const l = []; b.g.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.emissive && !l.includes(m)) l.push(m); }); return l; })();
   for (const m of b.mats) { m.emissive.setHex(hex); m.emissiveIntensity = k; }
 }
-function bossHitPlayers(x, z, r) { for (const p of players) if (p.alive && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) down(p); }
+function bossHitPlayers(x, z, r) { for (const p of players) if (p.alive && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) down(p, {x, z}, 'boss'); }
 function startAtk(f, tgt, ang, live) {
   const kind = f.bk, ph = f.ph, pool = BOSS_ATK[kind].slice(0, 2 + ph).filter((t) => t !== f.last && (t !== 'summon' || foes.length < 22));
-  const type = pool[Math.floor(Math.random() * pool.length)], tel = type === 'volley' ? D.tell : Math.max(.75, Math.min(1, D.tell * .8)), a = f.atk = {id: ++atkId, type, stage: 'tel', t: 0, tel, aim: ang, dec: []};
+  const type = pool[Math.floor(rnd() * pool.length)], tel = type === 'volley' ? D.tell : Math.max(.75, Math.min(1, D.tell * .8)), a = f.atk = {id: ++atkId, type, stage: 'tel', t: 0, tel, aim: ang, dec: []};
   if (type === 'volley') { const rage = ph > 0; a.n = Math.max(3, Math.round((rage ? 10 : 7) * D.volley)); a.gap = rage ? .3 : .24; }
   else if (type === 'charge') a.dec.push(decal('lane', f.x, f.z, f.r * 1.9, 26, ang, tel));
   else if (type === 'slam') { a.R = f.r + 3.4; a.dec.push(decal('disc', f.x, f.z, a.R, 0, 0, tel)); }
   else if (type === 'summon') a.dec.push(decal('disc', f.x, f.z, f.r + 2.2, 0, 0, tel, 0xffc21a));
   else if (type === 'shells') {
     a.spots = []; const n = ph > 1 ? 5 : ph > 0 ? 4 : 3;
-    for (let k = 0; k < n; k++) { const p = live[k % live.length], o = k < live.length ? 0 : 3.2, ra = Math.random() * 6.283; const sx = Math.max(-AX + 1, Math.min(AX - 1, p.x + Math.cos(ra) * o)), sz = Math.max(-AZ + 1, Math.min(AZ - 1, p.z + Math.sin(ra) * o)); a.spots.push([sx, sz]); a.dec.push(decal('disc', sx, sz, 2.1, 0, 0, tel)); }
+    for (let k = 0; k < n; k++) { const p = live[k % live.length], o = k < live.length ? 0 : 3.2, ra = rnd() * 6.283; const sx = Math.max(-AX + 1, Math.min(AX - 1, p.x + Math.cos(ra) * o)), sz = Math.max(-AZ + 1, Math.min(AZ - 1, p.z + Math.sin(ra) * o)); a.spots.push([sx, sz]); a.dec.push(decal('disc', sx, sz, 2.1, 0, 0, tel)); }
   }
 }
 function execAtk(f, ang, dt) {
@@ -719,7 +767,7 @@ function execAtk(f, ang, dt) {
     shake = Math.max(shake, .6); play('boom', .35, 0); a.stage = 'rec'; a.rec = .4;
   } else if (a.type === 'summon') {
     say('REINFORCEMENTS!', 1.4); sprite('flash', f.x, 2, f.z, 9, .5, 0xffc21a); burst(f.x, 1, f.z, 50, 0xffc21a); playR('cheer', .9, .6);
-    for (let i = 0, n = 3 + ph + joined(); i < n; i++) addFoe(i % 3 ? 'grunt' : 'sprinter', DOORS[(i + Math.floor(Math.random() * 4)) % 4]);
+    for (let i = 0, n = 3 + ph + joined(); i < n; i++) addFoe(i % 3 ? 'grunt' : 'sprinter', DOORS[(i + Math.floor(rnd() * 4)) % 4]);
     a.stage = 'rec'; a.rec = .5;
   }
 }
@@ -767,15 +815,52 @@ function animState(f, want, dt) {
   if (!f.anim) { f.anim = w; f.aH = HOLD_A; } else if (w !== f.anim && f.aH <= 0) { f.anim = w; f.aH = HOLD_A; f.aswitch = (f.aswitch || 0) + 1; }
   return f.anim;
 }
+const _pv = new T.Vector3(), trailGeo = new T.CylinderGeometry(.12, .01, 1.9, 6).rotateX(Math.PI / 2).translate(0, 0, -.95), trailMat = new T.MeshBasicMaterial({color: 0xffd27a, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false});
+const calmPose = {pos: new T.Vector3(0, 20, 20), look: new T.Vector3()}, calmCam = new T.PerspectiveCamera();
+// 'inside the picture' is judged on the camera's CALM resting view (no shake, no zoom punch, no kick), shrunk 6% inwards: a foe half off the picture is outside, and a player's own hits never change who may shoot
+function syncCalm() {   // the calm camera is set up once per frame (at the end of cameraStep), not once per question
+  calmCam.fov = cam.fov; calmCam.aspect = cam.aspect; calmCam.near = cam.near; calmCam.far = cam.far; calmCam.updateProjectionMatrix();
+  calmCam.position.copy(calmPose.pos); calmCam.lookAt(calmPose.look); calmCam.updateMatrixWorld(); calmCam.matrixWorldInverse.copy(calmCam.matrixWorld).invert();
+}
+function inPicture(x, z, y = 1) { _pv.set(x, y, z).project(calmCam); return Math.abs(_pv.x) < .94 && Math.abs(_pv.y) < .94 && _pv.z < 1; }
+// the warning effects (wind-up discs, aim lines, bolt trails) are drawn by five instanced meshes in total: the draw calls stay flat however many foes wind up or shoot
+const bfx = [], FXN = 48;
+// the warning effects and the enemy bolts are drawn by FOUR instanced meshes in total (floor discs, aim lines, bolts, bolt trails): the draw calls stay flat however many foes wind up or shoot, and
+// an unused mesh is taken out of the scene (visible = false), so it costs nothing to traverse or to draw
+const bfxMat = (o, vc) => new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide, vertexColors: !!vc});
+const withAlpha = (g, a) => { const n = g.attributes.position.count, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; c[i * 4 + 3] = a; } g.setAttribute('color', new T.BufferAttribute(c, 4)); return g; };
+const bfxDisc = new T.InstancedMesh(mergeGeometries([withAlpha(tgDisc.clone(), .35), withAlpha(tgRim.clone(), .85)]), bfxMat(1, true), FXN);   // fill and rim in one geometry (alpha per vertex)
+const bfxLane = new T.InstancedMesh(tgLane, bfxMat(.45), FXN);
+const bfxOrb = new T.InstancedMesh(orbGeo, orbMat.clone(), 96);
+const bfxTrail = new T.InstancedMesh(trailGeo, new T.MeshBasicMaterial({color: 0xffd27a, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false}), 96);
+const bfxAll = [bfxDisc, bfxLane, bfxOrb, bfxTrail];
+for (const m of bfxAll) { m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); root.add(m); }
+const bfxM = new T.Matrix4(), bfxQ = new T.Quaternion(), bfxP = new T.Vector3(), bfxS = new T.Vector3(), bfxY = new T.Vector3(0, 1, 0);
+function batchFx(kind, x, z, sx, sz, ang, dur, col) { const d = {kind, x, z, sx, sz, ang, t: 0, dur, col: new T.Color(col), dead: false}; bfx.push(d); return d; }
+function tickBatch(dt) { for (let i = bfx.length - 1; i >= 0; i--) { const d = bfx[i]; d.t += dt; if (d.dead || d.t >= d.dur) bfx.splice(i, 1); } }   // timing, in every frame
+function writeBatch() {   // the picture, only when drawing; nothing is written when there is nothing to show and nothing was shown
+  if (!bfx.length && !enemyShots.length && !bfxDisc.visible && !bfxLane.visible && !bfxOrb.visible) return;
+  let nd = 0, nl = 0;
+  for (const d of bfx) {
+    const k = Math.min(1, d.t / d.dur); bfxQ.setFromAxisAngle(bfxY, d.ang); bfxP.set(d.x, .07, d.z);
+    if (d.kind === 'disc' && nd < FXN) { bfxS.setScalar(Math.max(.01, d.sx * k)); bfxM.compose(bfxP, bfxQ, bfxS); bfxDisc.setMatrixAt(nd, bfxM); bfxDisc.setColorAt(nd++, d.col); }
+    else if (d.kind === 'lane' && nl < FXN) { bfxS.set(d.sx, 1, Math.max(.01, d.sz * k)); bfxM.compose(bfxP, bfxQ, bfxS); bfxLane.setMatrixAt(nl, bfxM); bfxLane.setColorAt(nl++, d.col); }   // the line grows from the muzzle over its 0.3 s
+  }
+  let nb = 0;
+  for (const e of enemyShots) { if (nb >= 96) break; bfxQ.setFromAxisAngle(bfxY, Math.atan2(e.vx, e.vz)); bfxP.set(e.m.position.x, 1.05, e.m.position.z); bfxS.setScalar(1.35); bfxM.compose(bfxP, bfxQ, bfxS); bfxOrb.setMatrixAt(nb, bfxM); bfxTrail.setMatrixAt(nb++, bfxM); }
+  bfxDisc.count = nd; bfxLane.count = nl; bfxOrb.count = bfxTrail.count = nb;
+  for (const m of bfxAll) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
+  bfxDisc.material.opacity = Math.min(1, tgFill.opacity / .3); bfxLane.material.opacity = tgEdge.opacity * .6;
+}
 function enemyFire(f, a, speed = 9) {
-  const m = mesh(orbGeo, orbMat, f.x + Math.sin(a) * f.r, 1.05, f.z + Math.cos(a) * f.r);
-  enemyShots.push({m, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed});
+  const m = new T.Object3D(); m.position.set(f.x + Math.sin(a) * f.r, 1.05, f.z + Math.cos(a) * f.r); root.add(m);   // the bolt itself is drawn by the instanced meshes above (a bright bolt with a trail: seen for its whole flight, also on a phone)
+  enemyShots.push({m, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, from: f});
 }
 
 function dropHealth() {
   const g = new T.Group(), m = std(0x2dff6a, {emissive: 0x16c24a, emissiveIntensity: 1.2, metalness: .2});
   mesh(new T.BoxGeometry(.9, .3, .3), m, 0, .15, 0, g); mesh(new T.BoxGeometry(.3, .9, .3), m, 0, .15, 0, g); g.add(tag('HEALTH', 0x2dff6a));
-  const who = players.filter((p) => p.alive)[0], a = Math.random() * 6.283;
+  const who = players.filter((p) => p.alive)[0], a = rnd() * 6.283;
   g.position.set(Math.max(-AX + 1, Math.min(AX - 1, (who?.x || 0) + Math.cos(a) * 4)), .6, Math.max(-AZ + 1, Math.min(AZ - 1, (who?.z || 0) + Math.sin(a) * 3))); root.add(g);
   items.push({g, kind: 'HEALTH', cash: 0, t: 9});
 }
@@ -818,27 +903,27 @@ function addItem(kind, cash, x, z, o = {}) {
   const it = {g, kind, cash, t: o.t ?? 9, ...o, fly: o.vx !== undefined}; items.push(it); return it;
 }
 function dropItem() {
-  const r = Math.random();
-  if (r < .34) { const pr = randomPrize(); addItem(pr[0], pr[2], (Math.random() - .5) * (AX * 1.6), (Math.random() - .5) * (AZ * 1.5)); return; }
+  const r = rnd();
+  if (r < .34) { const pr = randomPrize(0, rnd); addItem(pr[0], pr[2], (rnd() - .5) * (AX * 1.6), (rnd() - .5) * (AZ * 1.5)); return; }
   let kind, cash = 0;
-  if (r < .5) [kind, cash] = PRIZES[Math.floor(Math.random() * PRIZES.length)];
-  else { do kind = PICKS[Math.floor(Math.random() * PICKS.length)][0]; while (kind === 'LIFE' && Math.random() < .6); }
-  addItem(kind, cash, (Math.random() - .5) * (AX * 1.6), (Math.random() - .5) * (AZ * 1.5));
+  if (r < .5) [kind, cash] = PRIZES[Math.floor(rnd() * PRIZES.length)];
+  else { do kind = PICKS[Math.floor(rnd() * PICKS.length)][0]; while (kind === 'LIFE' && rnd() < .6); }
+  addItem(kind, cash, (rnd() - .5) * (AX * 1.6), (rnd() - .5) * (AZ * 1.5));
 }
 // loot that explodes out of a spot: boss drops, mini-boss drops and the prize rooms; hang time is long, you have to scramble
 function spill(x, z, n, boost = 0, t = 14) {
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * 6.283, v = 2.5 + Math.random() * 6, r = Math.random();
+    const a = rnd() * 6.283, v = 2.5 + rnd() * 6, r = rnd();
     let kind, cash = 0;
-    if (r < .78) { const pr = randomPrize(boost); kind = pr[0]; cash = pr[2]; }
-    else if (r < .88) { [kind, cash] = PRIZES[Math.floor(Math.random() * PRIZES.length)]; }
-    else kind = PICKS[Math.floor(Math.random() * (PICKS.length - 1))][0];
-    addItem(kind, cash, x, z, {y: 1.2, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 8 + Math.random() * 6, t});
+    if (r < .78) { const pr = randomPrize(boost, rnd); kind = pr[0]; cash = pr[2]; }
+    else if (r < .88) { [kind, cash] = PRIZES[Math.floor(rnd() * PRIZES.length)]; }
+    else kind = PICKS[Math.floor(rnd() * (PICKS.length - 1))][0];
+    addItem(kind, cash, x, z, {y: 1.2, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 8 + rnd() * 6, t});
   }
   play('big', .25, 0);
 }
 // ---- audience votes (?votes=1, offline only): after a regular room clears, two twist cards, an 8 s vote on the walk to the door; the winner applies to the NEXT room only ----
-const VOTES_ON = new URLSearchParams(location.search).get('votes') === '1'; let VOTE_SEED = +new URLSearchParams(location.search).get('seed') || ((Math.random() * 1e9) | 0);   // ?seed=N makes every vote repeatable; otherwise each show gets its own
+const VOTES_ON = new URLSearchParams(location.search).get('votes') === '1'; let VOTE_SEED = +new URLSearchParams(location.search).get('seed') || ((rnd() * 1e9) | 0);   // ?seed=N makes every vote repeatable; otherwise each show gets its own
 let twistShieldT = 0, vote = null, twist = null, twistNext = null, twistCash = 1, twistFast = false; const voteKeys = {};
 const votesActive = () => VOTES_ON && !net;
 function twistEnd() {   // everything a twist changed goes back: cash and crowd multipliers, run speed
@@ -886,6 +971,135 @@ function twistBegin() {   // called at the top of startRoom: the waiting twist b
 const BOOM_HURT = 3.3;
 // big foes (brutes, the mascot, bosses) that stand between the camera and a player fade to 40% so the player never disappears behind them
 function setFade(g, o) { if (g.userData.fade === o) return; g.userData.fade = o; g.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) { mt.transparent = o < 1; mt.opacity = o; mt.depthWrite = o >= 1; } }); }
+const PHONE = LOD_LO || innerHeight <= 450;
+const FOE_SLOW = .8;   // every foe about 20% slower than before this round: the player (7.6 m/s) outruns them all
+const CONTACT = new URLSearchParams(location.search).get('contact') === '1';   // ?contact=1: the old rule, any touch hurts, no wind-up
+const WIND_REST = .7;
+const SEASON_FOES = .67, BOSS_HP = .8;   // a shorter season (10-12 min for a good player): about a third fewer foes to clear per room and 20% less boss health; nothing is faster and no warning is shorter
+const LIFE_CASH = 3000000;   // one extra life per this much cash: the winnings run at thousands a second, so 100,000 would come every 10 s
+const START_LIVES = 3, ATTACKERS = {easy: 6, normal: 8, hard: 11};
+let chargerBusy = null, waveB = null, lastDoor = -1, burstN = 0, slowT = 0, roleT = 0, hitArrow = null, hitArrowT = 0;
+const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2, angD = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+// the huge one: walks slowly, stops, warns 0.9 s with a painted lane and a sound, charges straight (cannot turn), skids at the wall, then is dizzy for 1.5 s (a chance to hurt it). Only one charge at a time.
+// every melee attack has a visible wind-up: the foe stops, a red disc grows under it for 0.5 s, then it lunges in the direction it locked (2.7 m, dodgeable), then rests. Touching a foe that is not lunging does not hurt. At most two foes wind up on one player at a time.
+// a corner is no safe spot and no trap: a foe may only START a melee wind-up while the player has a free side step (a step out of the lunge's lane, 0.6 m and 1.2 m to either side, not blocked by a body or the wall);
+// if he gets boxed in during the wind-up the foe holds the raised pose (0.5 s at most) and then shoves instead: no damage, and the shove pushes the player out and opens a gap
+function sideFree(f, t, dx, dz, d) {
+  const ux = dx / d, uz = dz / d;
+  for (const sg of [1, -1]) {
+    let ok = true;
+    for (const L of [.6, 1.2]) {
+      const x = t.x - uz * sg * L, z = t.z + ux * sg * L;
+      if (Math.abs(x) > AX - .5 || Math.abs(z) > AZ - .5) { ok = false; break; }
+      for (const o of foes) if (o !== f && !o.boss && Math.hypot(x - o.x, z - o.z) < (o.r || .5) + .3) { ok = false; break; }
+      if (!ok) break;
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+function windStep(f, t, d, dx, dz, dt) {
+  if (f.at === 'shove') { f.atT -= dt; f.x += f.lx * 8.5 * dt; f.z += f.lz * 8.5 * dt; f.rot = Math.atan2(f.lx, f.lz); if (f.atT <= 0) { f.at = 'rest'; f.atT = WIND_REST; } return true; }
+  if (f.at === 'wind') {
+    f.rot = Math.atan2(dx, dz);
+    if (!sideFree(f, t, dx, dz, d)) {   // boxed in: hold the raised pose, then shove
+      f.holdT = (f.holdT || 0) + dt;
+      if (f.holdT >= .5) { f.at = 'shove'; f.atT = .25; f.lx = dx / d; f.lz = dz / d; f.holdT = 0; if (f.windDec) killDecal(f.windDec); }
+      return true;
+    }
+    f.atT -= dt;
+    if (f.atT <= 0) { f.at = 'lunge'; f.atT = .32; f.lx = dx / d; f.lz = dz / d; f.holdT = 0; if (f.windDec) killDecal(f.windDec); }
+    return true;
+  }
+  if (f.at === 'lunge') { f.atT -= dt; f.x += f.lx * 8.5 * dt; f.z += f.lz * 8.5 * dt; f.rot = Math.atan2(f.lx, f.lz); if (f.atT <= 0) { f.at = 'rest'; f.atT = WIND_REST; } return true; }
+  if (f.at === 'rest') { if ((f.atT -= dt) <= 0) f.at = undefined; else { const sp = f.role === 'circle' ? 3.6 : 2.6; f.x -= dx / d * sp * dt; f.z -= dz / d * sp * dt; f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z)); } return true; }   // recovering: steps back from the player
+  if (d < 2.4 && d > f.r + .2) {
+    let n = 0; for (const o of foes) if (o.at === 'wind' && o.tgt === t) n++;
+    if (n < 2 && (t.windT || 0) <= 0 && sideFree(f, t, dx, dz, d)) { t.windT = Math.max(.1, .9 - .03 * foes.length); f.at = 'wind'; f.atT = .5; f.windDec = batchFx('disc', f.x, f.z, .95, 0, 0, .5, 0xff3b3b); return true; }
+  }
+  return false;
+}
+function laneLen(x, z, a) { const dx = Math.sin(a), dz = Math.cos(a); return Math.max(2, Math.min(dx > 1e-4 ? (AX - .3 - x) / dx : dx < -1e-4 ? (-AX + .3 - x) / dx : 1e9, dz > 1e-4 ? (AZ - .3 - z) / dz : dz < -1e-4 ? (-AZ + .3 - z) / dz : 1e9)); }
+function bigAI(f, t, d, dt) {
+  f.cs ||= 'walk'; f.csT = (f.csT || 0) - dt;
+  const ang = Math.atan2(t.x - f.x, t.z - f.z);
+  if (f.cs === 'walk') {
+    if (d > f.r + 2) { f.x += Math.sin(ang) * f.k.speed * dt; f.z += Math.cos(ang) * f.k.speed * dt; }
+    f.rot = turnTo(f, ang, dt);
+    if ((f.walkT = (f.walkT ?? 2.2 + rnd() * 2) - dt) <= 0 && !chargerBusy && d > 4) { f.cs = 'warn'; f.csT = .9; f.aim = ang; chargerBusy = f; f.laneLen = laneLen(f.x, f.z, f.aim); f.x0 = f.x; f.z0 = f.z; f.lane = decal('lane', f.x, f.z, f.r * 2, f.laneLen, f.aim, .9); playR('big', .8, .5); say('INCOMING!', .9); }
+  } else if (f.cs === 'warn') {
+    f.rot = f.aim;
+    if (f.csT <= 0) { f.cs = 'charge'; f.csT = 1.5; f.run = 0; playR('boom', .7, .6); }
+  } else if (f.cs === 'charge') {
+    f.rot = f.aim; f.run = (f.run || 0) + 10.5 * dt; f.x = f.x0 + Math.sin(f.aim) * f.run; f.z = f.z0 + Math.cos(f.aim) * f.run; shake = Math.max(shake, .2);
+    if (f.lane) { const L = f.lane, rem = Math.max(.05, f.laneLen - Math.hypot(f.x - f.x0, f.z - f.z0)); L.g.position.set(f.x, .07, f.z); L.sz = rem; L.m1.scale.z = L.m3.scale.z = L.fill.scale.z = rem; }   // the lane stays and fades away behind him until the wall
+    if ((f.dust = (f.dust || 0) - dt) <= 0) { f.dust = .05; burst(f.x, .3, f.z, 6, 0xb59a73); }
+    if (Math.abs(f.x) >= AX - .3 || Math.abs(f.z) >= AZ - .3 || f.csT <= 0) { f.cs = 'dizzy'; f.csT = 1.5; chargerBusy = null; if (f.lane) killDecal(f.lane); shake = 1; stop(50); burst(f.x, 1, f.z, 50, 0xb59a73); playR('big', 1, .7); }
+  } else if (f.cs === 'dizzy') {
+    f.rot = (f.rot || 0) + dt * 5;   // reels on the spot
+    if ((f.sparkT = (f.sparkT || 0) - dt) <= 0) { f.sparkT = .12; burst(f.x + (rndFx() - .5), 3, f.z + (rndFx() - .5), 2, 0xffe14d); }
+    if (f.csT <= 0) { f.cs = 'walk'; f.walkT = 3 + rnd() * 2; }
+  }
+  f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z));
+}
+// who attacks now: only A (6 / 8 / 11) melee foes per player at once; the rest circle at 5 to 7 m and wait their turn; a 80 degree arc round each player is always free of attackers
+function assignRoles(dt) {
+  for (const p of players) p.windT = (p.windT || 0) - dt;
+  if ((roleT -= dt) > 0) return; roleT = .08;
+  const A = ATTACKERS[diff] || 8;
+  for (const p of players) {
+    if (!p.alive || p.dev === null) continue;
+    const mine = foes.filter((f) => !f.boss && !f.k.big && f.tgt === p && f.kind !== 'gunner' && f.kind !== 'drone');
+    if (!mine.length) continue;
+    mine.sort((a, b) => dist2(a, p) - dist2(b, p));
+    const bs = mine.slice(0, A).map((f) => Math.atan2(f.x - p.x, f.z - p.z)).sort((x, y) => x - y);   // the free arc is the widest empty stretch between the nearest attackers; it keeps its place unless another is clearly wider
+    let gapWant = p.gapA ?? 0, bestW = -1;
+    for (let i = 0; i < bs.length; i++) { const nx = i + 1 < bs.length ? bs[i + 1] : bs[0] + Math.PI * 2, w = nx - bs[i]; if (w > bestW) { bestW = w; gapWant = bs[i] + w / 2; } }
+    if (!bs.length) gapWant = p.gapA ?? 0;
+    const wallK = Math.max(0, 3.5 - Math.min(AX - Math.abs(p.x), AZ - Math.abs(p.z))) / 3.5; if (wallK > 0) gapWant = Math.atan2(Math.sin(gapWant) - p.x * wallK * .15, Math.cos(gapWant) - p.z * wallK * .15);   // near a wall the free arc turns toward the middle
+    p.gapA = p.gapA === undefined ? gapWant : p.gapA + Math.atan2(Math.sin(gapWant - p.gapA), Math.cos(gapWant - p.gapA)) * .6;
+    let n = 0, k = 0, inner = 0;
+    for (const f of mine) {
+      const b = Math.atan2(f.x - p.x, f.z - p.z), inGap = angD(b, p.gapA) < 1.05, near = dist2(f, p) < 2.6 * 2.6;
+      if (dist2(f, p) < 9 && inner >= 5) { f.role = 'circle'; f.ring = 4.6 + (k++ % 3); f.orb = (k % 2) * 2 - 1; f.hold = false; } else if (n < A && !inGap) { f.role = 'attack'; n++; f.hold = false; if (dist2(f, p) < 9) inner++; else if (inner >= 5) f.hold = true; } else if (near && f.role === 'attack' && n < A + 2 && !inGap) { f.role = 'attack'; n++; if (dist2(f, p) < 9) inner++; } else { f.role = 'circle'; f.ring = 5 + (k++ % 3); f.orb = (k % 2) * 2 - 1; }
+    }
+  }
+}
+const IDEAS = ['runners', 'wall', 'gunners', 'bomb'];
+const takeFromQueue = (type, n) => { const out = []; for (let i = 0; i < queue.length && out.length < n;) { if (queue[i] === type) out.push(queue.splice(i, 1)[0]); else i++; } return out; };
+function startBurst() {
+  const R = ROOMS[room], liveP = players.filter((q) => q.alive && q.dev !== null), far = (i) => liveP.every((q) => Math.hypot(DOORS[i].x - q.x, DOORS[i].z - q.z) >= 4);
+  let ids = DOORS.map((_, i) => i).filter((i) => i !== lastDoor && far(i)); if (!ids.length) ids = DOORS.map((_, i) => i).filter((i) => i !== lastDoor);   // rule B: never the door a player stands next to
+  let idea = room >= 1 && !R.boss && !R.prize && queue.length > 6 ? IDEAS[(room + burstN) % IDEAS.length] : 'plain'; burstN++;
+  let di = ids[Math.floor(rnd() * ids.length)];
+  let list = [];
+  if (idea === 'runners') { list = takeFromQueue('sprinter', 8); if (list.length < 4) { list = list.concat(takeFromQueue('grunt', 6)); } di = [2, 3].filter((i) => i !== lastDoor)[0]; }   // from the side
+  else if (idea === 'wall') list = takeFromQueue('grunt', 7);
+  else if (idea === 'gunners') list = takeFromQueue('grunt', 4).concat(takeFromQueue('gunner', 3));
+  else if (idea === 'bomb') list = takeFromQueue('grunt', 8);
+  if (list.length < 3) { idea = 'plain'; list = list.concat(queue.splice(0, Math.min(queue.length, 9 + Math.min(room, 6)))); }
+  if (!list.length) return;
+  lastDoor = di; waveB = {door: DOORS[di], di, lamp: 1, list, idea, t: 0};
+  const say_ = {runners: 'RUNNERS FROM THE SIDE!', wall: 'A WALL OF THEM!', gunners: 'GUNNERS BEHIND!', bomb: 'BOMB! SHOOT IT INTO THEM!'}[idea];
+  if (say_) say(say_, 1.4);
+  if (idea === 'bomb') { const p = players.find((q) => q.alive && q.dev !== null); if (p) addItem('BOMB', 0, Math.max(-AX + 2, Math.min(AX - 2, p.x * .5)), Math.max(-AZ + 2, Math.min(AZ - 2, p.z * .5)), {t: 14}); }
+}
+let edgeT = 0;
+function edgeArrow(x, z) {   // a red arrow at the screen edge that points at the door the next burst comes from
+  const v = new T.Vector3(x, 1, z).project(cam), w = innerWidth, h = innerHeight, cx = w / 2, cy = h / 2;
+  let sx = (v.x * .5 + .5) * w, sy = (-v.y * .5 + .5) * h; if (v.z > 1) { sx = w - sx; sy = h - sy; }
+  const dx = sx - cx, dy = sy - cy, k = Math.min((cx - 40) / Math.abs(dx || 1e-6), (cy - 40) / Math.abs(dy || 1e-6), 1), e = $('#edge');
+  e.style.left = (cx + dx * k) + 'px'; e.style.top = (cy + dy * k) + 'px'; e.style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`; e.hidden = false; edgeT = .25;
+}
+function tickBurst(dt) {
+  const b = waveB; b.t += dt; edgeArrow(b.door.x, b.door.z);
+  if (b.lamp > 0) { b.lamp -= dt; b.door.m.material.color.setHex((Math.floor(clock * 10) % 2) ? 0xffffff : 0xffc21a); if (b.lamp > 0) return; }
+  if (b.t < 7 && players.some((q) => q.alive && q.dev !== null && Math.hypot(b.door.x - q.x, b.door.z - q.z) < 4)) return;   // rule B: a player within 4 m of the door holds the burst back
+  b.door.m.material.color.setHex(0xff3b3b);
+  if (b.idea === 'wall') { const side = b.door.x ? 0 : 1; b.list.forEach((k, i) => { const off = (i - (b.list.length - 1) / 2) * 1.5; if (!addFoe(k, {x: b.door.x + (side ? off : 0), z: b.door.z + (side ? 0 : off)})) { queue.push(k); return; } const f = foes[foes.length - 1]; f.hp = 3; f.slow = .6; }); b.list.length = 0; }
+  else if ((b.sp = (b.sp || 0) - dt) <= 0 && b.list.length) { b.sp = .12; const k = b.list.shift(); if (!addFoe(k, b.door)) queue.push(k); else if (b.idea === 'runners') { const f = foes[foes.length - 1]; f.k = {...f.k, speed: Math.min(4.5, f.k.speed * 1.1)}; } }
+  if (!b.list.length) { waveB = null; spawnT = 4 + rnd() * 2; }   // then a quiet moment, and the next door
+}
 function fadeBlockers() {
   const me = players.filter((p) => p.alive && p.dev !== null && p.a.g.visible);
   for (const p of players) if (p.a.ghost) { let near = false; if (p.alive && p.dev !== null) for (const f of foes) if ((f.x - p.x) ** 2 + (f.z - p.z) ** 2 < 4.2 * 4.2) { near = true; break; } for (const g of p.a.ghost) g.visible = near; }   // only while enemies crowd round the player
@@ -902,9 +1116,12 @@ function fadeBlockers() {
 function boomBlast(f) {   // EVERYTHING EXPLODES: a dropped foe goes off, hurting the foes beside it (and so on down the pile); the BOMB's blast look, kill credit stays with the shooter
   boomFx('explosion-small', f.x, 1, f.z, 2.4) || sprite('fire', f.x, 1, f.z, 3, .35, 0xff7a2f);
   for (const o of foes) if (!o.boss && o !== f && o.hp > 0 && (o.x - f.x) ** 2 + (o.z - f.z) ** 2 < 2.6 * 2.6) { o.hp -= 3; o.by = o.by || f.by; }
-  for (const p of players) if (p.alive && p.inv <= 0 && (p.x - f.x) ** 2 + (p.z - f.z) ** 2 < BOOM_HURT * BOOM_HURT) down(p);   // a blast next to you stings (the twist is not free)
+  for (const p of players) if (p.alive && p.inv <= 0 && (p.x - f.x) ** 2 + (p.z - f.z) ** 2 < BOOM_HURT * BOOM_HURT) down(p, {x: f.x, z: f.z}, 'blast');   // a blast next to you stings (the twist is not free)
 }
-function addCash(p, v) { p.cash += v * (p.x2 > 0 ? 2 : 1) * twistCash; }
+function addCash(p, v) {
+  p.cash += v * (p.x2 > 0 ? 2 : 1) * twistCash;
+  if (p.cash >= (p.lifeAt ||= LIFE_CASH)) { p.lifeAt += LIFE_CASH; p.lives = Math.min(9, p.lives + 1); say('EXTRA LIFE: $' + LIFE_CASH.toLocaleString('en-US') + '!', 1.6); play('get', .4, 0); }
+}
 const vault = (() => { try { return JSON.parse(localStorage.getItem('ratingswar-vault')) || {}; } catch { return {}; } })();
 // saved vaults from before the TV-era prizes were swapped: the old ids carry over to their replacements, so nobody loses progress
 for (const [old, now] of Object.entries({'NEW TV': 'trophy', TOASTER: 'gnome', vcr: 'hoverboots'})) if (vault[old]) { vault[now] = (vault[now] || 0) + vault[old]; delete vault[old]; try { localStorage.setItem('ratingswar-vault', JSON.stringify(vault)); } catch (_) {} }
@@ -929,10 +1146,10 @@ function take(p, it) {
 
 const mines = [], mineGeo = new T.CylinderGeometry(.42, .52, .16, 20), mineMat = std(0x2b2f3a, {metalness: .95, roughness: .3}), eyeGeo = new T.SphereGeometry(.19, 14, 10), eyeMat = lit(0xff2a1a);
 const MINE_SHAPES = [
-  () => [(Math.random() * 2 - 1) * (AX - 1.5), (Math.random() * 2 - 1) * (AZ - 1.5)],
-  () => { const a = Math.random() * 6.283; return [Math.cos(a) * 9.5, Math.sin(a) * 6.2]; },
-  () => [(Math.random() < .5 ? -1 : 1) * (6.5 + Math.random() * .8), (Math.random() * 2 - 1) * (AZ - 1.5)],
-  () => [(Math.random() * 2 - 1) * (AX - 1.5), (Math.random() < .5 ? -1 : 1) * (4.6 + Math.random() * .8)],
+  () => [(rnd() * 2 - 1) * (AX - 1.5), (rnd() * 2 - 1) * (AZ - 1.5)],
+  () => { const a = rnd() * 6.283; return [Math.cos(a) * 9.5, Math.sin(a) * 6.2]; },
+  () => [(rnd() < .5 ? -1 : 1) * (6.5 + rnd() * .8), (rnd() * 2 - 1) * (AZ - 1.5)],
+  () => [(rnd() * 2 - 1) * (AX - 1.5), (rnd() < .5 ? -1 : 1) * (4.6 + rnd() * .8)],
 ];
 function layMines(n) {
   for (let i = 0; i < n; i++) {
@@ -951,12 +1168,12 @@ function addFoe(kind, door) {
   if (lateFailed.has(kind)) kind = 'grunt';
   const k = KINDS[kind], a = pools[kind].find((x) => !x.used); if (!a) return false;
   a.used = true; a.g.visible = true; dress(kind, a);
-  const s = (Math.random() - .5) * (DOOR_W - 1);
-  foes.push({kind, k, a, r: k.r, hp: k.hp, pts: k.pts, x: door.x + (door.x ? 0 : s), z: door.z + (door.z ? 0 : s), cd: 1 + Math.random() * 2, wob: Math.random() * 9});
+  const s = (rnd() - .5) * (DOOR_W - 1);
+  foes.push({kind, k, a, r: k.r, hp: k.hp, pts: k.pts, x: door.x + (door.x ? 0 : s), z: door.z + (door.z ? 0 : s), cd: 1 + rnd() * 2, wob: rnd() * 9});
   return true;
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
-const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (twist === 'double' ? 1.4 : 1) * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
+const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.95, .95, 1, 1][joined() - 1] * (twist === 'double' ? 1.4 : 1) * (ROOMS[room].boss ? D.adds : D.crowd * SEASON_FOES), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss * BOSS_HP;
 let bossDue = false, prizeT = 0, prizeWave = 0, humanOutT = 0, vaultAtStart = 0, cpuN = Math.max(0, Math.min(3, +localStorage.getItem('swarmbreak-cpu-v1') || 0)); // solo = only the player; CPU players only if the player picks 1, 2 or 3
 function placeBoss() {
   const R = ROOMS[room]; let bk = R.boss, b = bossDue && bosses[bk];
@@ -966,17 +1183,21 @@ function placeBoss() {
 }
 function startRoom() {
   const R = ROOMS[room]; queue = []; setTheme(room); twistBegin();
-  for (const p of players) if (p.dev !== null && !p.alive && p.lives <= 0) { p.lives = 2; respawn(p); if (p.dx != null) { p.x = p.dx; p.z = p.dz; } }   // the fallen are back for the next room
+  // no silent refill: a fallen player stays down until a friend revives him (the ring) or the show gives a life (prize room, $100,000)
   prizeT = R.prize ? 21 : 0; prizeWave = 0;
   for (const k of ['grunt', 'gunner', 'brute', 'orb', 'drone', 'sprinter', 'mascot']) for (let i = 0, n = Math.round((R[k] || 0) * crowdFor()); i < n; i++) queue.push(k);
-  queue.sort(() => Math.random() - .5);
+  if (room >= 4 && !R.boss && !R.prize && diff !== 'easy') queue.push('gunner');   // one more shooter per room from room 5 on (normal and hard)
+  queue.sort(() => rnd() - .5);
   bossDue = !!R.boss; placeBoss(); if (R.boss) bossHorn();
   if (testClearArmed && !R.boss && !R.prize) { testClearArmed = false; queue.length = 0; for (const f of foes) f.hp = 0; }   // ?clear=1: this room is cleared at once
   if (room > 0 && !R.boss && !R.prize) layMines(Math.ceil((3 + room * 2) / 2));   // half as many mines as before
   cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`);   // the big screen says the room's name once; no second banner over the floor
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
+  introHudT = R.boss ? 3.6 : 0; $('#hud').classList.toggle('intro', !!R.boss);   // boss announced: the seat plates are out of the board's way from the first frame (hud() keeps it for 3.6 s and while the intro runs)
 }
 function clearField() {
+  bfx.length = 0;
+  chargerBusy = null; waveB = null; edgeT = 0; $('#edge').hidden = true; if (hitArrow) hitArrow.visible = false;
   tell.visible = false; clearDecals(); for (const p of players) if (p.ring) p.ring.visible = false;
   for (const f of foes) { if (f.a) { f.a.used = false; f.a.g.visible = false; } if (f.boss) f.boss.g.visible = false; }
   for (const l of [shots, enemyShots, items]) { for (const o of l) root.remove(o.m || o.g); l.length = 0; }
@@ -985,12 +1206,13 @@ function clearField() {
 }
 let cont = 0, endT = 0;
 function tally() {
+  if (ROOMS[room].prize) for (const p of players) if (p.dev !== null && p.alive) { p.lives = Math.min(9, p.lives + 1); say('PRIZE ROOM: AN EXTRA LIFE!', 1.8); }
   const rows = players.filter((p) => p.dev !== null).map((p) => `<div style="color:#${COLS[p.i].toString(16).padStart(6, '0')}">P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  +$${(p.cash - (p.cash0 || 0)).toLocaleString('en-US')}${p.pc > p.pc0 ? ' · ' + (p.pc - p.pc0) + ' prizes' : ''}</div>`);
   $('#tally').innerHTML = '<div style="color:#ffe14d">THIS ROOM\'S WINNINGS</div>' + rows.join(''); $('#tally').hidden = false;
 }
 function carryOn() {
   cont = 0; $('#over').hidden = true; clearField(); state = 'play'; trans = null; $('#cover').hidden = true; $('#go').blur();
-  for (const p of players) if (p.dev !== null) { respawn(p); p.lives = 5; p.cash = p.cash0 || 0; }
+  for (const p of players) if (p.dev !== null) { respawn(p); p.lives = START_LIVES; p.cash = Math.floor((p.cash0 || 0) / 2); p.lifeAt = (Math.floor(p.cash / LIFE_CASH) + 1) * LIFE_CASH; }   // try the room again: half the cash from the start of the room
   startRoom();
   if (!muted) snd.music.play().catch(() => {});
 }
@@ -998,7 +1220,7 @@ function tickContinue(dt, pads) {
   if (cont <= 0) return false;
   cont -= dt;
   if ((endT += dt) > 1 && pads.some((x) => x && (x.buttons[0]?.pressed || x.buttons[9]?.pressed))) { carryOn(); return true; }
-  $('#go').textContent = ROOMS[room].boss ? 'Try the boss again' : `Try room ${room + 1} again`;
+  $('#go').textContent = ROOMS[room].boss ? 'Try the boss again' : `Try room ${room + 1} again (half the cash)`;
   return cont > 0;
 }
 // the win gets a moment before the menu comes back: confetti, the crowd, the hosts
@@ -1008,7 +1230,7 @@ function celebrate(total) {
   let n = 0;
   const pop = () => {
     if (state !== 'over') return;
-    for (const c of [0xff2fb3, 0x22e4ff, 0xffe14d, 0x3bff7a]) burst((Math.random() * 2 - 1) * AX * .8, 3 + Math.random() * 2, (Math.random() * 2 - 1) * AZ * .7, 26, c);
+    for (const c of [0xff2fb3, 0x22e4ff, 0xffe14d, 0x3bff7a]) burst((rndFx() * 2 - 1) * AX * .8, 3 + rndFx() * 2, (rndFx() * 2 - 1) * AZ * .7, 26, c);
     shake = Math.max(shake, .5);
     if (++n < 9) setTimeout(pop, 420); else $('#cover').hidden = false;
   };
@@ -1034,11 +1256,12 @@ function end(won) {
   state = 'over'; endT = 0; snd.music.pause(); play(won ? 'big' : 'over', .5, 0);
   if (won) { flash('#ffffff', .5); [1, 1.25, 1.5, 2].forEach((r, i) => playR('get', r, .9, .12 + i * .12)); playR('cheer', 1, .9, .5); } else { flash('#ff1a1a', .45); playR('over', .7, .9, .15); playR('boom', .5, 1, .1); }
   const total = players.reduce((s, p) => s + (p.dev !== null ? p.cash : 0), 0);
+  if (won && !NOSAVE && !localStorage.getItem('swarmbreak-won')) { localStorage.setItem('swarmbreak-won', '1'); if (diff === 'easy') { pickDiff('normal'); setTimeout(() => { jumbo('FIRST WIN!', 'THE NEXT SHOW STARTS ON NORMAL'); say('NORMAL IS NEXT: CHANGE IT IN DIFFICULTY', 3); }, 600); } }
   best = Math.max(best, total); if (!NOSAVE) localStorage.setItem('swarmbreak-best', best);
   $('#msg').innerHTML = resultsHtml(won, total); showVault();
   $('#go').textContent = 'Play again'; if (won) celebrate(total); else $('#cover').hidden = false;
 }
-function fillBots(n = cpuN) { let have = players.filter((p) => p.dev === 'bot').length; for (const p of players) if (p.dev === null && have < n) { have++; p.dev = 'bot'; respawn(p); p.lives = 5; p.cash = 0; p.prizes = {}; p.pc = 0; } }
+function fillBots(n = cpuN) { let have = players.filter((p) => p.dev === 'bot').length; for (const p of players) if (p.dev === null && have < n) { have++; p.dev = 'bot'; respawn(p); p.lives = START_LIVES; p.lifeAt = LIFE_CASH; p.cash = 0; p.prizes = {}; p.pc = 0; } }
 // the vault pays out: the more different prizes you have won, the better you start
 function applyPerks() {
   const n = vaultCount();
@@ -1117,8 +1340,48 @@ function botInput(p) {
   else if (near) { to(near.x, near.z); if (dist <= 9) { const sx = mz * sg, sz = -mx * sg; mx = sx * .7; mz = sz * .7; } }
   for (const m of mines) { const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz) || 1; if (d < 2.2) { mx += dx / d * 1.6; mz += dz / d * 1.6; } }
   const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-  let ax = 0, az = 0; if (near && dist < 17) { ax = near.x - p.x + (Math.random() - .5) * .8; az = near.z - p.z + (Math.random() - .5) * .8; }
+  let ax = 0, az = 0; if (near && dist < 17) { ax = near.x - p.x + (rnd() - .5) * .8; az = near.z - p.z + (rnd() - .5) * .8; }
   return {mx, mz, ax, az};
+}
+// THE TURN CARD (function only; the look is the menu commit's): the card shows by CSS when a touch screen is held upright (the same media query decides here, so nothing is paused for a card nobody sees).
+// Alone (solo, couch, or a host with nobody else online): the game is paused while the card shows and, when the phone is turned back, a 3-2-1 runs with the game frozen before it goes on.
+// Online with other people: nobody else is paused; this seat only is protected (no damage) while its card shows: at most 20 s at a time, and not again within 10 s of coming back; drawn half transparent for everyone.
+const cardMQ = matchMedia('(pointer:coarse) and (orientation:portrait)');
+const cardUp = () => cardMQ.matches;
+let cardPaused = false, cardCount = 0;
+const AWAY_MAX = 20, AWAY_COOL = 10;
+function othersOnline() { return !!(net && net.host && players.some((p) => typeof p.dev === 'string' && p.dev.startsWith('net:'))); }
+function cardTick(dt) {
+  if (state !== 'play' || (net && !net.host)) { if (cardPaused && !paused) cardPaused = false; if (state !== 'play') { cardPaused = false; cardCount = 0; } return; }
+  if (cardPaused && !paused) { cardPaused = false; cardCount = 0; return; }   // someone else resumed (the Resume button): nothing of ours is left
+  if (cardUp()) {
+    cardCount = 0;
+    if (!cardPaused && !paused && !othersOnline()) { cardPaused = true; pause(); }
+  } else if (cardPaused) {
+    if (cardCount <= 0) { cardCount = 1.5; $('#cover').hidden = true; }   // turned back: the picture is visible, the game stays frozen for 3-2-1
+    const before = cardCount; cardCount -= dt;
+    for (const [n, at] of [['3', 1.5], ['2', 1], ['1', .5]]) if (before > at - 1e-6 && cardCount <= at - 1e-6) pop(n, '#ffe14d');
+    if (cardCount <= 0) { cardPaused = false; cardCount = 0; resume(); }
+  }
+}
+function awayFlag(p) {
+  if (typeof p.dev === 'string' && p.dev.startsWith('net:')) { const r = net?.peers.get(p.dev.slice(4)); return r?.input && performance.now() - r.at < 1000 && r.input.away === 1; }
+  return p.dev !== 'bot' && othersOnline() && cardUp();
+}
+function awayStep(p, dt) {   // host: the seat's protection while its card shows (real seconds, not game seconds: a slow phone must not stretch the 20 s)
+  const f = awayFlag(p); if (!f && !p.aw) return;
+  const a = p.aw ||= {t0: 0, back: -1e9, was: false, ok: false}, now = performance.now();
+  if (f) {
+    if (!a.was) { a.was = true; a.t0 = now; a.ok = now - a.back >= AWAY_COOL * 1000; }   // decided when the card comes up: not within 10 s of the last return
+    p.prot = a.ok && now - a.t0 <= AWAY_MAX * 1000;
+    if (p.prot) p.inv = Math.max(p.inv, .3);
+  } else { if (a.was) { a.was = false; a.back = now; } p.prot = false; }
+}
+function protLook() {   // a protected seat is half transparent (the same on the host and on every guest)
+  for (const p of players) {
+    const want = !!p.prot && p.dev !== null; if (!p.a || (p.protShown === want)) continue; if (p.protShown === undefined && !want) { p.protShown = false; continue; }
+    p.protShown = want; p.a.g.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { m.transparent = want; m.opacity = want ? .4 : 1; m.needsUpdate = true; } });
+  }
 }
 function readInput(p, pads) {
   let mx = 0, mz = 0, ax = 0, az = 0;
@@ -1175,7 +1438,7 @@ function bossSnap() {
 function snapshot() {
   const r2 = (v) => Math.round(v * 100) / 100;
   return {md: mode, st: state, pz: paused, r: room, x: exitDoor ? DOORS.indexOf(exitDoor) : -1, cut: cut.uCut.value.toArray(), left: queue.length,
-    ids: players.map((p) => p.dev), p: players.map((p) => [p.dev !== null, r2(p.x), r2(p.z), r2(p.f), p.alive, p.lives, p.cash, p.gun, p.hits]), d: diff,
+    ids: players.map((p) => p.dev), p: players.map((p) => [p.dev !== null, r2(p.x), r2(p.z), r2(p.f), p.alive, p.lives, p.cash, p.gun, p.hits, p.prot ? 1 : 0]), d: diff,
     f: foes.map((f) => [f.id ??= ++fid, f.kind || Object.keys(bosses).find((k) => bosses[k] === f.boss), r2(f.x), r2(f.z), f.hp, f.max || 0]),
     s: shots.map((b) => [r2(b.m.position.x), r2(b.m.position.z), r2(b.m.rotation.y), b.p.i]),
     e: enemyShots.map((b) => [r2(b.m.position.x), r2(b.m.position.z)]),
@@ -1230,7 +1493,7 @@ function guestBossLook(f, dt) {
   if (a?.type === 'volley' && a.stage === 'tel') { f.aim = a.aim; showTell(f, gb.cone, a.tel - gb.t); } else tell.visible = false;
 }
 function guestFrame(dt, pads) {
-  clock += dt; tickDecals(dt); followMusic(dt);
+  clock += dt; tickDecals(dt); tickBatch(dt); followMusic(dt);
   const got = net.take();
   if (got?.gone) { gs = null; snd.music.pause(); $('#cover').hidden = false; $('#msg').textContent = 'The host left the show.'; $('#go').disabled = false; $('#go').textContent = 'Back to the start'; $('#go').onclick = () => { location.search = ''; }; return; }
   if (got) applySnap(got);
@@ -1240,11 +1503,12 @@ function guestFrame(dt, pads) {
   for (const f of foes) { const dx = f.to.x - f.x, dz = f.to.z - f.z; if (dx * dx + dz * dz > .0004) f.ang = Math.atan2(dx, dz); f.x += dx * k; f.z += dz * k;
     if (f.boss) { f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = f.ang || 0; f.boss.mixer.update(dt); f.boss.g.updateMatrixWorld(true); cut.uInv.value.copy(f.boss.g.matrixWorld).invert(); }
     else { f.a.g.position.set(f.x, KINDS[f.kind]?.hover ? KINDS[f.kind].hover + Math.sin(clock * 3 + f.id) * .25 : 0, f.z); f.a.h.group.rotation.y = f.ang || 0; f.a.h.update(dt, clock, true); } }
+  protLook();
   guestBossLook(foes.find((q) => q.boss), dt);
   if ((netT -= dt) <= 0) {
     netT = .05;
     const pad = pads.findIndex((g) => g), mine = players.find((p) => p.dev === 'me');
-    net.sendInput(readInput({dev: touchSeen ? 'touch' : pad >= 0 ? pad : 'keys', x: mine?.x || 0, z: mine?.z || 0}, pads));
+    net.sendInput({...readInput({dev: touchSeen ? 'touch' : pad >= 0 ? pad : 'keys', x: mine?.x || 0, z: mine?.z || 0}, pads), away: cardUp() ? 1 : 0});   // away: this phone shows the turn card (a number, 0 or 1)
   }
 }
 let resSeen = null, safeCard = null;   // safeCard comes with net.js; there are no snapshots before it
@@ -1287,7 +1551,7 @@ function applySnap(n) {
   if (show) { if (n.res) { if (n.res !== resSeen) { resSeen = n.res; $('#msg').replaceChildren(safeCard ? safeCard(n.res) : 'THE SHOW IS OVER'); } $('#go').textContent = 'Waiting for the host…'; $('#go').disabled = true; } else { resSeen = null; $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.'; } }
   if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); }
   if (DIFFS[n.d]) D = DIFFS[n.d];
-  n.p.forEach(([on, x, z, f, alive, lives, cash, gun, hits], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun, hits}); });
+  n.p.forEach(([on, x, z, f, alive, lives, cash, gun, hits, pr], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun, hits, prot: pr === 1}); });
   queue.length = n.left;
   const seen = new Set();
   foes.length = 0;
@@ -1333,11 +1597,12 @@ function update(dt, pads) {
   if (twist === 'fast') { twistFast = true; for (const p of players) if (p.dev !== null && p.fast < .5) p.fast = .5; }
   if (twist === 'shield' && twistShieldT > 0) { twistShieldT -= dt; for (const p of players) if (p.alive && p.inv < .4) p.inv = .4; }
   if (SHORT && mode === 'short' && !paused && !trans && (shortT += dt) > SHORT_T) { shortT = 0; return end(true); }
-  clock += dt; tickDecals(dt); followMusic(dt);
+  clock += dt; tickDecals(dt); tickBatch(dt); followMusic(dt);
   for (let i = 0; i < pads.length && i < 4; i++) { const g = pads[i]; if (g && (g.buttons.some((b) => b.pressed) || g.axes.slice(0, 4).some((v) => Math.abs(v) > .6))) join(i); }
   for (const p of players) {
     if (p.dev === null) continue;
-    if (!p.alive) { if (p.lives > 0 && (p.wait -= dt) <= 0) respawn(p); continue; }
+    awayStep(p, dt);
+    if (!p.alive) { if (p.lives > 0 && (p.wait -= dt) <= 0) { respawn(p, true); shockwave(p.x, p.z); } continue; }
     const c = readInput(p, pads), sp = p.fast > 0 ? 11.5 : 7.6;
     p.x = Math.max(-AX + .5, Math.min(AX - .5, p.x + c.mx * sp * dt)); p.z = Math.max(-AZ + .5, Math.min(AZ - .5, p.z + c.mz * sp * dt));
     p.cd -= dt; p.inv -= dt; p.kick = Math.max(0, (p.kick || 0) - dt * 2.5); p.gunM.rotation.y = p.f; p.gunM.children[0].position.z = .46 - p.kick; p.gunM.children[0].scale.setScalar(p.gun ? 1.75 : 1.4); p.fast -= dt; p.rapid -= dt; p.x2 -= dt; if (p.gun && (p.gunT -= dt) <= 0) p.gun = null;
@@ -1358,12 +1623,9 @@ function update(dt, pads) {
   { const humans = players.filter((p) => p.dev !== null && p.dev !== 'bot'), crew = humans.length ? humans : players.filter((p) => p.dev !== null);
     if (crew.length && crew.every((p) => !p.alive && p.lives <= 0)) { if ((humanOutT += dt) > (humans.length && players.some((p) => p.alive) ? 4 : 0)) return end(false); } else humanOutT = 0; }
 
-  if (queue.length && !foes.length) spawnT = Math.min(spawnT, .35);   // an empty floor does not wait for its next lot
-  if (queue.length && (spawnT -= dt) <= 0) {
-    const doors = DOORS.slice().sort(() => Math.random() - .5), n = queue[0] === 'grunt' ? 7 : 2;   // a lot arrives from three sides in groups, not as one lump
-    for (let i = 0; i < n && queue.length; i++) { if (!addFoe(queue[0], doors[i % 3])) { queue.push(queue.shift()); break; } queue.shift(); }
-    spawnT = Math.max(.55, 1.5 - room * .12);
-  }
+  assignRoles(dt);   // (the crowd also holds back from a player backed into a wall or corner: a two-metre breathing space, so there is always a way out)
+  if (queue.length && foes.length <= 3 && !waveB) spawnT = Math.min(spawnT, .3);   // no waiting: when three or fewer are left the next group is announced at once (its door lamp shows for 1 s first)
+  if (waveB) tickBurst(dt); else if (queue.length && (spawnT -= dt) <= 0) startBurst();   // one door per burst, its lamp flashes for 1 s first, then 4 to 6 s of quiet before the next door
   if (prizeT > 0) {   // prize room: three bursts of loot out of the middle, then the doors lock on whatever is left
     const R = ROOMS[room];
     if (prizeWave < 3 && prizeT <= 21 - prizeWave * 7) { spill(0, -1, Math.round((R.prize + (joined() - 1) * 6) / 3), 1, 40); say(prizeWave ? 'MORE PRIZES!' : 'GRAB EVERYTHING!', 1.4); shake = Math.max(shake, .5); prizeWave++; flash('#ffd24d', .4); kick = Math.max(kick, .6); pop(prizeWave === 1 ? 'PRIZE ROOM!' : 'MORE PRIZES!', '#ffe14d'); playR('cheer', 1, .8); playR('get', 1.3, .7, .15); for (const c of [0xff2fb3, 0x22e4ff, 0xffe14d]) burst(0, 3, -1, 30, c); }
@@ -1377,24 +1639,25 @@ function update(dt, pads) {
     const s = shots[i], q = s.m.position; s.t -= dt; q.x += s.vx * dt; q.z += s.vz * dt;
     let gone = s.t <= 0 || Math.abs(q.x) > AX + 1 || Math.abs(q.z) > AZ + 1;
     for (const f of foes) if (f.hp > 0 && (f.x - q.x) ** 2 + (f.z - q.z) ** 2 < (f.r + .15) ** 2) {
-      f.hp--; f.by = s.p; gone = true; if (f.boss) f.hitF = .09; if (f.boss && clock - bossHitAt > .22) { bossHitAt = clock; stop(30); kick = Math.max(kick, .12); playR('boom', 1.4, .35); } boomFx('sparks', q.x, 1.1, q.z, 1) || burst(q.x, 1, q.z, 3, 0xffe14d);
+      f.hp -= f.cs === 'dizzy' ? 3 : 1; f.by = s.p; gone = true; if (f.boss) f.hitF = .09; if (f.boss && clock - bossHitAt > .22) { bossHitAt = clock; stop(30); kick = Math.max(kick, .12); playR('boom', 1.4, .35); } boomFx('sparks', q.x, 1.1, q.z, 1) || burst(q.x, 1, q.z, 3, 0xffe14d);
       if (s.boom) { boomFx('explosion', q.x, 1.1, q.z, 2.4) || sprite('fire', q.x, 1.2, q.z, 5.5, .5, 0xff7a2f); shake = Math.max(shake, .25); for (const o of foes) if ((o.x - q.x) ** 2 + (o.z - q.z) ** 2 < 9) { o.hp -= 6; o.by = s.p; } }
       break;
     }
     if (!gone) { const mi = mines.findIndex((m) => (m.x - q.x) ** 2 + (m.z - q.z) ** 2 < .4); if (mi >= 0) { popMine(mi); addCash(s.p, 250); gone = true; } }
     if (gone) { root.remove(s.m); shots.splice(i, 1); }
   }
-  for (let i = mines.length - 1; i >= 0; i--) { const m = mines[i], p = live.find((p) => p.alive && p.inv <= 0 && (p.x - m.x) ** 2 + (p.z - m.z) ** 2 < .55); if (p) { popMine(i); down(p); } }
+  for (let i = mines.length - 1; i >= 0; i--) { const m = mines[i], p = live.find((p) => p.alive && p.inv <= 0 && (p.x - m.x) ** 2 + (p.z - m.z) ** 2 < .55); if (p) { popMine(i); down(p, {x: m.x, z: m.z}, 'mine'); } }
   eyeMat.color.setRGB(.35 + .65 * (Math.sin(clock * 6) > 0), .03, .02);
   for (let i = enemyShots.length - 1; i >= 0; i--) {
     const s = enemyShots[i], q = s.m.position; q.x += s.vx * dt; q.z += s.vz * dt;
     let gone = Math.abs(q.x) > AX + 1 || Math.abs(q.z) > AZ + 1;
-    for (const p of live) if ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 < .5) { down(p); gone = true; break; }
+    for (const p of live) if ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 < .5) { down(p, {x: q.x, z: q.z}, 'shot'); gone = true; break; }
     if (gone) { root.remove(s.m); enemyShots.splice(i, 1); }
   }
   for (let i = foes.length - 1; i >= 0; i--) {
     const f = foes[i];
     if (f.hp <= 0) {
+      if (chargerBusy === f) chargerBusy = null; if (f.lane) killDecal(f.lane); if (f.windDec) killDecal(f.windDec); if (f.aimDec) killDecal(f.aimDec);
       if (f.by) {   // ratings: every 25 kills without being hit, the winnings go up a multiple, to five
         const was = 1 + Math.min(4, Math.floor((f.by.streak || 0) / 25)), now = 1 + Math.min(4, Math.floor((f.by.streak = (f.by.streak || 0) + 1) / 25));
         addCash(f.by, f.pts * was);
@@ -1410,43 +1673,69 @@ function update(dt, pads) {
       else if (f.kind === 'brute' || f.kind === 'mascot') { stop(40); kick = Math.max(kick, .35); playR('big', 1.3, .5); }
       else if (f.kind === 'orb') { stop(30); kick = Math.max(kick, .2); }
       if (f.boss) { f.boss.g.visible = false; tell.visible = false; clearDecals(); f.boss.g.scale.setScalar(1); bossGlow(f, 0, 0); say('THE BOSS DROPS THE PRIZES!', 2); spill(f.x, Math.max(f.z, -AZ + 4), 18, 1.5, 18); }
-      else { f.a.used = false; f.a.g.visible = false; if (f.kind === 'brute') spill(f.x, f.z, 3, .6); else if (f.kind === 'mascot') spill(f.x, f.z, 6, .9); else if (f.kind === 'drone' && Math.random() < .15) spill(f.x, f.z, 1); else if (f.kind === 'gunner' && Math.random() < .06) spill(f.x, f.z, 1); }
+      else { f.a.used = false; f.a.g.visible = false; if (f.kind === 'brute') spill(f.x, f.z, 3, .6); else if (f.kind === 'mascot') spill(f.x, f.z, 6, .9); else if (f.kind === 'drone' && rnd() < .15) spill(f.x, f.z, 1); else if (f.kind === 'gunner' && rnd() < .06) spill(f.x, f.z, 1); }
       foes.splice(i, 1); continue;
     }
     const t = pickTarget(f, live, dt);
-    f.wob += dt;
+    f.wob += dt; if (f.stun > 0) f.stun -= dt;
     if (t) {
       const dx = t.x - f.x, dz = t.z - f.z, td = dx * dx + dz * dz, d = Math.sqrt(td) || 1, ang = turnTo(f, Math.atan2(dx, dz), dt);
       if (f.boss) {
         bossAI(f, t, ang, dt, live); if (f.boss === bosses.tank) breakParts(f);
+        for (const o of foes) if (!o.boss && o !== f) { const bx = o.x - f.x, bz = o.z - f.z, q = bx * bx + bz * bz, md = (f.r + o.r) * 1.05; if (q < md * md && q > 1e-6) { const dd = Math.sqrt(q); o.x = f.x + bx / dd * md; o.z = f.z + bz / dd * md; } }   // a boss is a wall: small ones are pushed out of it
       } else {
         const keep = f.kind === 'gunner' && d < 7 && (queue.length || foes.length > 5) ? -.4 : 1;   // the last few come to you: nobody chases a gunner round the set
-        if (d > f.r + .25 || keep < 0) { f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt; }   // they close to arm's length and ring the player; the touch still hurts
+        if (f.stun > 0) { if (f.at) { f.at = undefined; if (f.windDec) killDecal(f.windDec); } /* shoved by a shock wave: stands there, its attack ends cleanly */ }
+        else if (f.at && !CONTACT && windStep(f, t, d, dx, dz, dt)) { /* an attack always runs to its end, whatever the role says */ }
+        else if (f.aimT > 0) { f.rot = f.aimAng; /* aiming: stands still */ }
+        else if (f.k.big && f.kind === 'mascot') bigAI(f, t, d, dt);
+        else if (f.role === 'circle' && f.kind !== 'gunner') {   // waits its turn: circles at 5 to 7 m, facing the player
+          const rr = f.ring || 6, sp = Math.min(4.5, f.k.speed * FOE_SLOW * (1 + room * .04) * (f.slow || 1));
+          if (d > rr + .6) { f.x += dx / d * sp * .8 * dt; f.z += dz / d * sp * .8 * dt; } else if (d < rr - .6) { f.x -= dx / d * sp * 1.1 * dt; f.z -= dz / d * sp * 1.1 * dt; }
+          f.x += -dz / d * sp * .45 * (f.orb || 1) * dt; f.z += dx / d * sp * .45 * (f.orb || 1) * dt;
+        } else if ((f.kind === 'grunt' || f.kind === 'sprinter' || f.kind === 'brute' || f.kind === 'gunner') && f.role !== 'circle' && !CONTACT && windStep(f, t, d, dx, dz, dt)) { /* winding up, lunging or resting */
+        } else if ((d > f.r + .25 || keep < 0) && !(f.hold && d < 3.9) && !(Math.max(0, 3 - Math.min(AX - Math.abs(t.x), AZ - Math.abs(t.z))) > 1.2 && d < 2.4 && !f.k.big)) { const cornered = Math.max(0, 3 - Math.min(AX - Math.abs(t.x), AZ - Math.abs(t.z))) / 3, fs = Math.min(4.5, f.k.speed * FOE_SLOW * (1 + room * .04) * (f.slow || 1)) * (d < 5 ? 1 - .45 * cornered : 1); f.x += dx / d * fs * keep * dt; f.z += dz / d * fs * keep * dt; }   // never faster than 4.5 m/s: a player (7.6) can always run away from a runner   // they close to arm's length and ring the player; the touch still hurts   // mercy at the walls: a player backed into a wall or corner is closed in more slowly, so there is always a way out
         f.x = Math.max(-AX, Math.min(AX, f.x)); f.z = Math.max(-AZ, Math.min(AZ, f.z));
         // spread out: a foe is pushed from every neighbour closer than the two bodies' reach, and (near its target) drifts a little sideways, so they ring the player instead of stacking
-        for (let j = foes.length - 1; j >= 0; j--) { const o = foes[j]; if (j === i || o.boss) continue; const bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz, md = (f.r + o.r) * 1.4; if (q < md * md && q > 1e-6) { const dd = Math.sqrt(q), push = (md - dd) * .5 * Math.min(1, dt * 24); f.x += bx / dd * push; f.z += bz / dd * push; o.x -= bx / dd * push; o.z -= bz / dd * push; } }
+        for (let j = foes.length - 1; j >= 0; j--) {
+          const o = foes[j]; if (j === i) continue;
+          const bx = f.x - o.x, bz = f.z - o.z, q = bx * bx + bz * bz, bigPair = f.k.big || o.boss || o.k?.big, md = (f.r + o.r) * (bigPair ? 1.05 : PHONE ? 1.7 : 1.4);
+          if (q < md * md && q > 1e-6) {   // mass decides who gives way: a big body shoves small ones aside, a boss does not move at all
+            const dd = Math.sqrt(q), mf = f.cs === 'warn' || f.cs === 'charge' ? 1e9 : f.r * f.r * (f.k.big ? 6 : 1), mo = o.boss || o.cs === 'warn' || o.cs === 'charge' ? 1e9 : o.r * o.r * (o.k?.big ? 6 : 1), share = mo / (mf + mo), push = (md - dd) * Math.min(1, dt * 24);
+            f.x += bx / dd * push * share; f.z += bz / dd * push * share; if (!o.boss) { o.x -= bx / dd * push * (1 - share); o.z -= bz / dd * push * (1 - share); }
+          }
+        }
         if (d < 5 && d > f.r + .9) { const side = Math.floor(f.wob * 10) % 2 ? 1 : -1, sw = .35 * f.k.speed * dt * Math.min(1, (5 - d) / 3); f.x += -dz / d * sw * side; f.z += dx / d * sw * side; }
-        if (f.k.shoot && (f.cd -= dt) <= 0) { const n = f.kind === 'brute' ? 5 : f.kind === 'mascot' ? 7 : 1; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * .28, 9 * D.speed); f.cd = f.k.shoot / D.speed; }
-        f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = ang; f.a.h.update(dt * (animState(f, d < f.r + (f.anim === 'attack' ? 2.2 : 1.4), dt) === 'attack' ? 1.5 : 1), clock, true);
+        const aimer = f.kind === 'gunner' || f.kind === 'brute', volley = (a0) => { const n = f.kind === 'brute' ? 5 : f.kind === 'mascot' ? 7 : 1; for (let k = 0; k < n; k++) enemyFire(f, a0 + (k - (n - 1) / 2) * .28, 9 * D.speed); };
+        if (aimer && f.aimT > 0) { if ((f.aimT -= dt) <= 0) { volley(f.aimAng); if (f.aimDec) killDecal(f.aimDec); f.aimDec = null; f.cd = Math.max(.3, f.k.shoot / D.speed - .3); } }   // the shot goes where the aim line pointed when the glow began
+        else if (f.k.shoot && (f.cd -= dt) <= 0 && (!aimer || (d >= 4.8 && inPicture(f.x, f.z) && inPicture(t.x, t.z)))) {
+          if (aimer) { f.aimT = .3; f.aimAng = Math.atan2(dx, dz); f.aimDec = batchFx('lane', f.x, f.z, .26, 16, f.aimAng, .3, f.kind === 'gunner' ? 0xff1fd0 : 0xff3b3b); sprite('fire', f.x + Math.sin(f.aimAng) * .7, 1.25, f.z + Math.cos(f.aimAng) * .7, 2.2, .35, f.kind === 'gunner' ? 0xff1fd0 : 0xff3b3b); }   // the shooter's warning wears the shooter's colour (magenta, the brute's stays red); 0.3 s of muzzle glow and a thin aim line, direction locked now
+          else { volley(ang); f.cd = f.k.shoot / D.speed; }
+        }
+        f.a.g.position.set(f.x, f.k.hover ? f.k.hover + Math.sin(clock * 3 + f.wob) * .25 : 0, f.z); f.a.h.group.rotation.y = f.rot ?? ang; f.a.h.update(dt * (animState(f, d < f.r + (f.anim === 'attack' ? 2.2 : 1.4), dt) === 'attack' ? 1.5 : 1) * (f.cs === 'dizzy' || f.cs === 'warn' ? .3 : 1), clock, true);
       }
-      for (const p of live) if ((p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.r + .35) ** 2) down(p);
+      for (const p of live) if ((p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.r + .35) ** 2) { if (!CONTACT && (f.kind === 'grunt' || f.kind === 'sprinter' || f.kind === 'brute' || f.kind === 'gunner') && f.at !== 'lunge') { const sh = f.at === 'shove', bx0 = p.x - f.x, bz0 = p.z - f.z, dd = Math.hypot(bx0, bz0) || 1, ov = sh ? 2.4 : f.r + .35 - dd; let ux = bx0 / dd, uz = bz0 / dd; if (sh) { ux -= p.x / AX; uz -= p.z / AZ; const uu = Math.hypot(ux, uz) || 1; ux /= uu; uz /= uu; f.at = 'rest'; f.atT = WIND_REST; }   // a shove pushes away from the foe and toward the middle of the floor, so a corner opens
+          p.x = Math.max(-AX + .5, Math.min(AX - .5, p.x + ux * ov * (sh ? 1 : .6))); p.z = Math.max(-AZ + .5, Math.min(AZ - .5, p.z + uz * ov * (sh ? 1 : .6))); }   // bodies shove the player but do not hurt
+        else if (f.cs !== 'dizzy') down(p, f, f.at === 'lunge' ? 'lunge' : f.k?.big && f.cs === 'charge' ? 'charge' : 'contact'); if (f.k?.big && f.cs === 'charge') { const sx = Math.cos(f.aim), sz = -Math.sin(f.aim); p.x = Math.max(-AX + .5, Math.min(AX - .5, p.x + sx * 2.2)); p.z = Math.max(-AZ + .5, Math.min(AZ - .5, p.z + sz * 2.2)); } }
     }
   }
   if (bossDue) placeBoss();
   if (!queue.length && !foes.length && !bossDue && !(prizeT > 0)) {
-    if (!clearT) { if (room === ROOMS.length - 1) return end(true); voteBegin(); play('cheer', .4, 0); playR('get', 1.25, .8, .1); playR('get', 1.5, .7, .22); flash('#22e4ff', .18); kick = Math.max(kick, .3); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
+    if (!clearT) { if (room === ROOMS.length - 1) return end(true); voteBegin(); play('cheer', .4, 0); playR('get', 1.25, .8, .1); playR('get', 1.5, .7, .22); flash('#22e4ff', .18); kick = Math.max(kick, .3); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(rnd() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
     clearT += dt;
     if (clearT > 1.2 && exitDoor && live.some((p) => Math.hypot(p.x - exitDoor.x, p.z - exitDoor.z) < 1.7)) { voteFinish(); trans = {t: 0, d: exitDoor, swapped: false}; }   // leaving ends the vote: it never holds the door
   }
 }
 
-let hudT = 0;
+let hudT = 0, introHudT = 0;
 function hud(dt) {
+  introHudT -= dt; $('#hud').classList.toggle('intro', state === 'play' && (rig.intro > 0 || introHudT > 0));   // boss announced: the seat plates are a column out of the board's way, every frame, for the whole intro
   if ((hudT -= dt) > 0) return; hudT = .15;
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
   const slim = innerHeight <= 450 || matchMedia('(pointer:coarse)').matches;   // phones: no empty join boxes
   $('#hud').classList.toggle('solo', slim && players.filter((p) => p.dev !== null).length <= 1);
-  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || (!slim && (!touchSeen || pads.some((x) => x)))).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? `<img class="ic" alt="lives" src="../swarmbreak/ui/life.svg">×${p.lives}` + (D.hits > 1 ? ' ' + Array.from({length: D.hits}, (_, i) => `<img class="ic hp${i < (p.hits || 0) ? ' on' : ''}" alt="" src="../swarmbreak/ui/heart-${i < (p.hits || 0) ? 'on' : 'off'}.svg">`).join('') : '') + (p.gun ? ' · ' + p.gun : '') + (p.x2 > 0 ? ' · x2' : '') + (p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
+  const introHud = $('#hud').classList.contains('intro');   // boss announced: no weapon text on the plates, all four the same size
+  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || (!slim && (!touchSeen || pads.some((x) => x)))).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}${p.dev === 'bot' ? ' BOT' : ''}  $${p.cash.toLocaleString('en-US')}${p.pc && !introHud ? ' · ' + p.pc + ' prizes' : ''}<br>${p.lives > 0 ? `<img class="ic" alt="lives" src="../swarmbreak/ui/life.svg">×${p.lives}` + (D.hits > 1 ? ' ' + Array.from({length: D.hits}, (_, i) => `<img class="ic hp${i < (p.hits || 0) ? ' on' : ''}" alt="" src="../swarmbreak/ui/heart-${i < (p.hits || 0) ? 'on' : 'off'}.svg">`).join('') : '') + (!introHud && p.gun ? ' · ' + p.gun : '') + (!introHud && p.x2 > 0 ? ' · x2' : '') + (!introHud && p.rapid > 0 ? ' · RAPID' : '') : 'OUT · REVIVE ME'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
   $('#bossHp').hidden = !b || state !== 'play'; if (b) $('#bossHp').firstElementChild.style.width = Math.max(0, b.hp / b.max * 100) + '%';
   { const hb = $('#hud').getBoundingClientRect(), pb = $('#pauseBtn'); $('#hud').style.left = (pb.hidden ? 8 : 62) + 'px'; $('#say').style.top = Math.round(Math.max(hb.bottom, $('#room').getBoundingClientRect().bottom) + 8) + 'px'; }   // P1 plate top left (after the pause button on a phone), the room plate top right; popups go under both
@@ -1476,16 +1765,19 @@ function phoneCam(dt, ox, oz) {
   let dist = Math.min((tall ? 8 : 12.6) / (half * cam.aspect), 21) * (1 - .15 * rig.punch) * (bf ? 1.14 : 1) * (innerHeight <= 450 ? .85 : 1) * (joined() === 1 ? .92 : 1);   // short landscape phones and solo play: closer so fighters read
   if (who.length > 1) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of who) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } dist = Math.min(30, Math.max(dist, ((x1 - x0) / 2 + 5) / (half * cam.aspect), ((z1 - z0) / 2 + 4) / (half * .72))); }
   if (bf) dist = Math.min(32, Math.max(dist, (spanX + 4.5) / (half * cam.aspect), (spanZ + 4) / (half * .72)));
+  let dc = dist / (1 - .15 * rig.punch);   // the calm distance: the same view without the zoom punch
   rig.dist = rig.dist ? rig.dist + (dist - rig.dist) * k : dist; dist = rig.dist;
+  rig.dc = rig.dc ? rig.dc + (dc - rig.dc) * k : dc; dc = rig.dc;
   let px = rig.x, pz = rig.z, yaw = 0, el = .72, ly = .6;
   if (bf && rig.intro > 0) {
     rig.intro -= dt;
     const u = Math.max(0, rig.intro / 2.6), e = u * u * (3 - 2 * u);
-    px += (bf.x - px) * e; pz += (bf.z - pz) * e; yaw = .95 * e; el -= .3 * e; dist *= 1 - .38 * e; ly += 2.4 * e;
+    px += (bf.x - px) * e; pz += (bf.z - pz) * e; yaw = .95 * e; el -= .3 * e; dist *= 1 - .38 * e; dc *= 1 - .38 * e; ly += 2.4 * e;
   }
-  const flat = Math.cos(el) * dist, sk = camShake(shake / 2, .3);
+  const flat = Math.cos(el) * dist, sk = camShake(shake / 2, .3, clock);
   cam.position.set(px + ox + Math.sin(yaw) * flat + sk[0], Math.sin(el) * dist, pz + oz + Math.cos(yaw) * flat + sk[2]);
   cam.lookAt(px + ox, ly, pz + oz);
+  const flatC = Math.cos(el) * dc; calmPose.pos.set(px + ox + Math.sin(yaw) * flatC, Math.sin(el) * dc, pz + oz + Math.cos(yaw) * flatC); calmPose.look.set(px + ox, ly, pz + oz);
 }
 function tickItems(dt) {
   const near = players.filter((p) => p.alive && p.dev !== null);
@@ -1500,27 +1792,7 @@ function tickItems(dt) {
     if (it.t <= 0) { root.remove(it.g); items.splice(i, 1); }
   }
 }
-// headless play: run the rules without a renderer (tests, bot soaks)
-function runSim(sec, fps = 30) { const dt = 1 / fps; for (let t = 0; t < sec && state === 'play'; t += dt) { if (trans) stepTrans(dt); else update(dt, []); tickItems(dt); shake *= Math.exp(-7 * dt); } return state; }
-V.setHook((dt) => {
-  dt = Math.min(dt, .05);
-  const realDt = dt; if (hitStop > 0) { hitStop -= dt; if (!(net && !net.host)) dt *= .03; }
-  const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-  if (net?.host) hostNet(dt);
-  if (net && !net.host) guestFrame(dt, pads);
-  else if (state === 'play') { if (paused) { if (pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
-  else if (!tickContinue(dt, pads)) { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
-  if (state !== 'play') trans = null;
-  let ox = 0, oz = 0, dark = 0;
-  if (trans) { const t = trans.t, e = t < .5 ? (t * 2) ** 2 : -(((1 - t) * 2) ** 2); ox = Math.sign(trans.d.x) * e * 16; oz = Math.sign(trans.d.z) * e * 12; dark = Math.max(0, 1 - Math.abs(t - .5) * 5); }
-  $('#fade').style.opacity = dark;
-  if (arrow.visible && exitDoor) { const b = Math.sin(performance.now() / 180) * .45, k = (exitDoor.x ? AX : AZ) - 2 + b; arrow.position.set(Math.sign(exitDoor.x) * k, 1.7, Math.sign(exitDoor.z) * k); }
-  for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.t -= dt; p.vy -= 24 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; if (p.t <= 0) { root.remove(p.m); sparks.splice(i, 1); } }
-  tickItems(dt);
-  tickFx(dt); tickFans(dt); for (const h of hosts) h.update(dt, clock, false);
-  bulbs.forEach((b, i) => b.material.color.setHSL(.13, 1, ((clock * 4 + i) % 3) < 1 ? .72 : .3));
-  if (sayT > 0 && (sayT -= dt) <= 0) $('#say').style.opacity = 0;
-  shake *= Math.exp(-7 * realDt); juiceTick(realDt);
+function cameraStep(dt, ox, oz) {   // the camera for one step: in the frame loop, and in headless play so 'inside the picture' means the same there
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
   const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + (innerHeight < 500 ? 1.9 : 4.6)) / half);
   if (state === 'play' && (matchMedia('(pointer:coarse)').matches || innerHeight < 500)) phoneCam(dt, ox, oz);
@@ -1537,14 +1809,44 @@ V.setHook((dt) => {
     rig.dd = rig.dd ? rig.dd + (target - rig.dd) * kk : target;
     const lean = 1 - rig.dd / dist, reach = (AX * .9) * lean, reachZ = (AZ * .9) * lean;
     rig.x += (Math.max(-reach, Math.min(reach, cx)) - rig.x) * kk; rig.z += (Math.max(-reachZ, Math.min(reachZ, cz)) - rig.z) * kk;
-    const d2 = rig.dd, sk = camShake(shake / 2, .3); cam.position.set(ox + rig.x + sk[0], d2 * .84, oz + rig.z + d2 * .56 + sk[2]); cam.lookAt(ox + rig.x, 0, oz + rig.z - .8);
+    const d2 = rig.dd, sk = camShake(shake / 2, .3, clock); cam.position.set(ox + rig.x + sk[0], d2 * .84, oz + rig.z + d2 * .56 + sk[2]); cam.lookAt(ox + rig.x, 0, oz + rig.z - .8); calmPose.pos.set(ox + rig.x, d2 * .84, oz + rig.z + d2 * .56); calmPose.look.set(ox + rig.x, 0, oz + rig.z - .8);
   }
   if (kick > .004) { const d = cam.getWorldDirection(new T.Vector3()); cam.position.addScaledVector(d, kick * 1.8); }
-  fadeBlockers(); hud(dt); sticksUI();
+  syncCalm();
+}
+// headless play: run the rules without a renderer (tests, bot soaks)
+function runSim(sec, fps = 30) { const dt = 1 / fps, wasPaused = paused; paused = false; for (let t = 0; t < sec && state === 'play'; t += dt) frameStep(dt, false); paused = wasPaused; return state; }
+function frameStep(dt, draw = true) {   // one frame of the game: the render loop calls it with draw, headless play (tests, bot soaks) without, so both run exactly the same code
+  dt = Math.min(dt, .05);
+  const realDt = dt; if (hitStop > 0) { hitStop -= dt; if (!(net && !net.host)) dt *= .03; }
+  if (slowT > 0) { slowT -= realDt; if (!(net && !net.host)) dt *= .4; }   // 0.4 s of slow motion on a hit so you see what it was
+  if (hitArrowT > 0 && (hitArrowT -= realDt) <= 0 && hitArrow) hitArrow.visible = false;
+  if (edgeT > 0 && (edgeT -= realDt) <= 0) $('#edge').hidden = true;
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+  if (net?.host) hostNet(dt);
+  if (net && !net.host) guestFrame(dt, pads);
+  else if (state === 'play') { if (paused) { if (!cardPaused && pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
+  else if (!tickContinue(dt, pads)) { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
+  if (state !== 'play') trans = null;
+  let ox = 0, oz = 0, dark = 0;
+  if (trans) { const t = trans.t, e = t < .5 ? (t * 2) ** 2 : -(((1 - t) * 2) ** 2); ox = Math.sign(trans.d.x) * e * 16; oz = Math.sign(trans.d.z) * e * 12; dark = Math.max(0, 1 - Math.abs(t - .5) * 5); }
+  $('#fade').style.opacity = dark;
+  if (arrow.visible && exitDoor) { const b = Math.sin(performance.now() / 180) * .45, k = (exitDoor.x ? AX : AZ) - 2 + b; arrow.position.set(Math.sign(exitDoor.x) * k, 1.7, Math.sign(exitDoor.z) * k); }
+  for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.t -= dt; p.vy -= 24 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; if (p.t <= 0) { root.remove(p.m); sparks.splice(i, 1); } }
+  tickItems(dt);
+  tickFx(dt); tickFans(dt); for (const h of hosts) h.update(dt, clock, false);
+  bulbs.forEach((b, i) => b.material.color.setHSL(.13, 1, ((clock * 4 + i) % 3) < 1 ? .72 : .3));
+  if (sayT > 0 && (sayT -= dt) <= 0) $('#say').style.opacity = 0;
+  shake *= Math.exp(-7 * realDt); juiceTick(realDt);
+  cameraStep(dt, ox, oz);
+  if (draw) {
+  cardTick(realDt); protLook(); writeBatch(); fadeBlockers(); hud(dt); sticksUI();
   $('#pauseBtn').hidden = state !== 'play' || paused || !(touchSeen || matchMedia('(pointer:coarse)').matches) || !!(net && !net.host);
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
   V.draw();
-});
+  }
+}
+V.setHook((dt) => frameStep(dt, true));
 let last = performance.now();
 (function loop(now) { view.titleSpin(Math.min(.1, (now - last) / 1000)); last = now; requestAnimationFrame(loop); })(last);
 jumbo(TITLE, 'live tonight');
@@ -1590,6 +1892,6 @@ jumbo(TITLE, 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {TITLE, get bosses() { return bosses; }, get cols() { return COLS; }, get exitDoor() { return exitDoor; }, pause, get fxReady() { return !!lib; }, set fxOff(v) { if (v) lib = null; }, votes: {get vote() { return vote; }, get fastForced() { return twistFast; }, get seed() { return VOTE_SEED; }, set seed(v) { VOTE_SEED = v; }, get twist() { return twist; }, get next() { return twistNext; }, set next(v) { twistNext = v; }, begin: voteBegin, finish: voteFinish, TWISTS, get cash() { return twistCash; }}, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {TITLE, snapshotBytes: (strip) => { const s = snapshot(); if (strip) s.p = s.p.map((q) => q.slice(0, 9)); return JSON.stringify(s).length; }, get cardPaused() { return cardPaused; }, get cardCount() { return cardCount; }, get musicPaused() { return snd.music.paused; }, get paused() { return paused; }, get bosses() { return bosses; }, get boardTitleRect() { jg.font = 'italic 900 112px Chakra Petch,sans-serif'; const w = Math.min(990, jg.measureText(jumboText).width), x0 = -w / 2 / 1024 * 17, x1 = w / 2 / 1024 * 17, y1 = 4.6 + (.5 - 30 / 256) * 4.25, y0 = 4.6 + (.5 - 150 / 256) * 4.25, z = jumboScreen.position.z, W = innerWidth, Hh = innerHeight, pr = (x, y) => { const v = new T.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]; }, a = pr(x0, y1), b = pr(x1, y0); return {l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), t: Math.min(a[1], b[1]), b: Math.max(a[1], b[1])}; }, seed: (n) => { rndState = n === null ? null : ((n * 2654435761) % 2147483647) || 1; rndFxState = n === null ? null : ((n * 40503 + 7) % 2147483647) || 1; }, get cam() { return cam; }, get lastHit() { return lastHit; }, onScreen: inPicture,  DIFFS, setDifficulty: pickDiff, bboxOf: (o) => { const b = new T.Box3().setFromObject(o); return [b.min.x, b.max.x, b.min.z, b.max.z]; }, get decals() { return decals; }, get waveB() { return waveB; }, get chargerBusy() { return chargerBusy; }, get slowT() { return slowT; }, get hitArrow() { return hitArrow; }, START_LIVES, enemyShots, get cols() { return COLS; }, get exitDoor() { return exitDoor; }, pause, get fxReady() { return !!lib; }, set fxOff(v) { if (v) lib = null; }, votes: {get vote() { return vote; }, get fastForced() { return twistFast; }, get seed() { return VOTE_SEED; }, set seed(v) { VOTE_SEED = v; }, get twist() { return twist; }, get next() { return twistNext; }, set next(v) { twistNext = v; }, begin: voteBegin, finish: voteFinish, TWISTS, get cash() { return twistCash; }}, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, frame: frameStep, resetFx: () => { shake = 0; kick = 0; hitStop = 0; slowT = 0; hitArrowT = 0; clock = 0; burstN = 0; lastDoor = -1; edgeT = 0; healT = 0; combo = 0; comboT = 0; bossHitAt = 0; grabN = 0; grabT = 0; tickSec = -1; hype = 0; prizeT = 0; prizeWave = 0; humanOutT = 0; roleT = 0; bossDue = false; chargerBusy = null; waveB = null; twistShieldT = 0; vote = null; twist = null; twistNext = null; twistCash = 1; twistFast = false; clearT = 0; itemT = 3; spawnT = 0; Object.assign(rig, {x: 0, z: 1.5, punch: 0, intro: 0, boss: null, dist: undefined, dc: undefined, dd: undefined}); for (const p of players) { delete p.gapA; p.windT = 0; } }, hookOff: () => V.setHook(() => {}), hookOn: () => V.setHook((dt) => frameStep(dt, true)), pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>

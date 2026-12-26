@@ -1,7 +1,7 @@
 // OG Tower Defense rules. No rendering, no DOM, no clock: a game is a plain JSON object,
 // changed only by command(g, cmd) and step(g). That is what lets it be saved and, later, networked.
 import { TOWERS, WAVES } from './data.js';
-import { ELS, multiplier } from './elements.js';
+import { ELS, multiplier, CANNON_BOOST } from './elements.js';
 import { rand } from './rng.js';
 import { classicBoard, pointAt } from './board.js';
 import { mazeBoard, mazeInit, mazeMoveCreep, mazePlace, mazeRemove, mazeCheck, mazeFlies } from './maze.js';
@@ -358,7 +358,7 @@ export function hurt(g, c, raw, el, t, o = {}) {
   let dmg = raw;
   if (t) dmg *= towerDamageMult(g, t);
   if (!o.pure) {
-    dmg *= multiplier(el, c.armor);
+    dmg *= multiplier(el, c.armor, !!g.opts.guide);
     let amp = 0;
     for (const k in c.amps) if (c.amps[k].until > g.t) amp += c.amps[k].pct;
     dmg *= 1 + amp;
@@ -421,6 +421,7 @@ function kill(g, c, t, overkill) {
     if (sp && sp.bounty) b *= sp.bounty(t);
   }
   if (b > 0) addGold(g, b * perkMul(g, 'gold'));
+  if (g.opts.guide && c.rank === 'boss' && TUNE.guideBossBounty > 0) { g.gold += TUNE.guideBossBounty; g.events.push({ e: 'bossBounty', x: c.x, y: c.y, gold: TUNE.guideBossBounty }); }      // a boss pays when she falls
   if (c.kind !== 'image') g.kills++;
   g.events.push({ e: 'die', id: c.id, x: c.x, y: c.y, gold: Math.floor(b), type: c.type, rank: c.rank });
   if (sp && sp.kill) sp.kill(g, t, c, overkill);
@@ -428,6 +429,7 @@ function kill(g, c, t, overkill) {
 
 export function towerDamageMult(g, t) {
   let m = perkMul(g, 'dmg');
+  if (g.opts.guide && TOWER[t.type].fam === 'CANNON') m *= CANNON_BOOST;
   if (t.buffDmg && t.buffDmg.until > g.t) m *= 1 + t.buffDmg.pct;
   if (t.weakUntil > g.t) m *= 0.9;
   const sp = SPECIALS[TOWER[t.type].fam];

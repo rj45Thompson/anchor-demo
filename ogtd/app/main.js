@@ -1,10 +1,10 @@
 // The page: title, HUD, build and tower sheets, input. All game changes go through command().
 import * as S from '../rules/sim.js';
-import { ELS, multiplier } from '../rules/elements.js';
+import { ELS, multiplier, CANNON_BOOST, fxState, FX_MARK, FX_TEXT, fxNum } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
-import { testWave, testStart } from '../rules/testsetup.js';
+import { testWave, testStart, testSet } from '../rules/testsetup.js';
 import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
 import { bottomHintHidden, callButtonHtml, waveSign, behindRects } from './hintbar.js';
@@ -128,14 +128,14 @@ function start(saved) {
   closeModal(); route = null; routeKey = ''; lastType = null;
   g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.len === 'express', waves: SHORT ? 5 : RELEASE.waves || (opts.len === 'first' && !DEMO ? FIRST_MAP : 0), guide: !SHORT && !DEMO, short: SHORT, seed: SHORT ? 7 : (Math.random() * 1e9) | 0 });
   g.events = [];
-  if (TEST_WAVE && !saved) { testStart(S, g, TEST_WAVE); g.events = g.events.filter((e) => e.e !== 'incoming'); view.setBoard(g.board); }
+  if (TEST_WAVE && !saved) { testStart(S, g, TEST_WAVE, testSet(location.search)); g.events = g.events.filter((e) => e.e !== 'incoming'); view.setBoard(g.board); }
   speed = SHORT ? 3 : 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
   view.reset(); view.setBoard(g.board); adv = null; advKey = 0; hurrying = false;
   if (g.opts.guide) for (const p of PERKS) safeIcon(view, p.pic);       // start loading the upgrade pictures
   $('#hud').hidden = false; hudSig = ''; sheetSig = '';
   snd.unlock(); snd.setMusic('musicBuild');
   layout();
-  if (!saved && !g.opts.random) { S.autoPick(g, 'fire'); toast(`${T.EL_NAME.fire} is your first element. Change it any time before your first tower.`); }
+  if (!saved && !g.opts.random) { S.autoPick(g, 'fire'); if (!TEST_WAVE) toast(`${T.EL_NAME.fire} is your first element. Change it any time before your first tower.`); }
 }
 
 // ------------------------------------------------------------------ modals
@@ -198,7 +198,7 @@ function menu() {
   paused = true; snd.warn('break', 99, 1, 1);        // a pause is silent: no ticks, no heartbeat
   const m = openModal('menu');
   m.append(el('h2', '', 'Paused'));
-  const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
+  const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>${T.elementHelp(!!(g && g.opts.guide))}<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
   const row = el('div', 'go menurow');
   row.append(btn('Resume', () => { closeModal(); paused = false; }, 'big'));          // always goes on (it used to put back the pause it found, so a pause made by leaving the app stuck for good)
   row.append(btn(snd.muted ? 'Sound: off' : 'Sound: on', () => { const off = snd.toggleMute(); row.children[1].textContent = off ? 'Sound: off' : 'Sound: on'; }));
@@ -208,7 +208,7 @@ function menu() {
 
 function armourTable() {
   const k = ['composite', ...ELS], mark = (e) => `<th style="color:${T.EL_COLOR[e]}" title="${T.EL_NAME[e]}">${T.EL_MARK[e]}</th>`;
-  return `<table class="armour"><caption>Damage dealt: tower (down) against armour (across)</caption><tr><th></th>${k.map(mark).join('')}</tr>${k.map((a) => `<tr>${mark(a)}${k.map((b) => { const m = multiplier(a, b); return `<td class="${m > 1 ? 'good' : m < 0.9 ? 'bad' : ''}">${m}</td>`; }).join('')}</tr>`).join('')}</table>`;
+  return `<table class="armour"><caption>Damage dealt: tower (down) against armour (across)</caption><tr><th></th>${k.map(mark).join('')}</tr>${k.map((a) => `<tr>${mark(a)}${k.map((b) => { const gd = !!(g && g.opts.guide), m = multiplier(a, b, gd), s = fxState(m); return gd ? `<td class="fx-${s}" title="${FX_TEXT[s]}">${FX_MARK[s]}${fxNum(m)}</td>` : `<td class="${m > 1 ? 'good' : m < 0.9 ? 'bad' : ''}">${m}</td>`; }).join('')}</tr>`).join('')}</table>`;
 }
 
 function endScreen(won) {
@@ -299,11 +299,10 @@ function hud() {
   if (g.opts.guide && nextN <= g.last) {
     if (advKey !== Math.max(1, nextN)) { adv = S.adviseWave(g, Math.max(1, nextN)); advKey = Math.max(1, nextN); }
     const be = adv.beat ? ` <span class="chip" style="color:${T.EL_COLOR[adv.beat]}">${T.EL_MARK[adv.beat]} ${T.EL_NAME[adv.beat]}</span>` : '';
-    const more = `${$('#nextInfo').innerHTML}<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${adv.tower}${be}</span><span class="inc">${adv.tip}</span>`;
+    const more = `${$('#nextInfo').innerHTML}<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${(adv.towers || [adv.tower]).join(' + ')}${be}</span><span class="inc">${adv.tip}</span>`;
     const sign = waveSign(adv, Math.max(1, nextN)), cnt = g.phase === 'break' ? `${Math.ceil(g.timer)}s` : g.phase === 'wave' ? String(left) : '';
     // the sign: at most 5 words in big type and one picture of the foe; everything else sits behind a tap on the panel
-    $('#nextInfo').innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign"><b>${sign.big}</b></span><span class="tmr">${cnt}</span><i class="more">i</i>`;
-    view.styleFoe($('#nextInfo .foe'), sign.pic);
+    drawSign(sign, cnt);
     $('#nextMore').innerHTML = more;
   }
   $('#bPerk').hidden = !g.choice; $('#bar').classList.toggle('three', !!g.choice);
@@ -327,7 +326,11 @@ function cellCenter(cx, cy) {
   return b.kind === 'maze' ? [(cx + 1) * b.cell, (cy + 1) * b.cell] : [(cx + 0.5) * b.tile, (cy + 0.5) * b.tile];
 }
 function choices() {
-  return S.buildable(g).filter((d) => !RELEASE.towers || RELEASE.towers.includes(d.fam)).filter((d) => d.id === 'PRISM' ? ELS.every((e) => g.elem[e] >= 1) : S.meets(g, d));
+  const list = S.buildable(g).filter((d) => !RELEASE.towers || RELEASE.towers.includes(d.fam)).filter((d) => d.id === 'PRISM' ? ELS.every((e) => g.elem[e] >= 1) : S.meets(g, d));
+  if (!(g.opts.guide && adv)) return list;
+  // the guided game: the two plain towers, then the RIGHT element for the next wave (x3), then the wrong ones (x1/2), then the weak one (x1/3), then the rest: the card that matters is never off the edge
+  const rank = (d) => { if (d.el === 'composite') return d.id === 'PRISM' ? 9 : 0; const s = fxState(multiplier(d.el, adv.armor, true)); return s === 'good' ? 1 : s === 'half' ? 2 : s === 'weak' ? 3 : 4; };
+  return list.map((d, i) => [d, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
 }
 function setPreview(type) {
   if (!sel || sel.kind !== 'cell') return;                       // a late tap on a card of a sheet that has just closed
@@ -344,19 +347,36 @@ function confirmBuild() {
 function card(def, price, ok, why, onTap, extra = '') {
   const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)}<s> gold${def.essence ? ' + 1 essence' : ''}</s></i>${why ? `<em>${why}</em>` : ''}${extra}`);
   b.dataset.tower = def.id;
-  if (adv && ((adv.beat && def.el === adv.beat) || (def.tier === 1 && ((adv.tower === 'Watchtower' && def.fam === 'ARCHER') || (adv.tower === 'Drum Cannon' && def.fam === 'CANNON'))))) { b.classList.add('beat'); b.dataset.beat = '1'; }      // the wave's weakness: the card of the tower that beats it glows
+  if (adv && def.el !== 'composite' && ELS.includes(def.el)) { const m = multiplier(def.el, adv.armor, true), s = fxState(m); if (s !== 'plain') { b.dataset.fx = s; b.classList.add('fx-' + s); b.title = FX_TEXT[s]; b.insertAdjacentHTML('beforeend', `<u class="fxb fx-${s}">${FX_MARK[s]} ${fxNum(m)}</u>`); } }      // the three states, each with its own shape and word
+  if (adv && ((adv.beat && def.el === adv.beat) || (def.tier === 1 && (((adv.towers || [adv.tower]).includes('Watchtower') && def.fam === 'ARCHER') || ((adv.towers || [adv.tower]).includes('Drum Cannon') && def.fam === 'CANNON'))))) { b.classList.add('beat'); b.dataset.beat = '1'; }      // the wave's weakness: the card of the tower that beats it glows
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
+// The countdown plate: picture, "Wave 8" over the names, the seconds and the i on the right. The text block never runs under the seconds: it shrinks (names to 9 px, "Wave N" to 10 px),
+// and two names that still do not fit become the first name and "+1". Names are never cut with dots.
+function drawSign(sign, cnt) {
+  const info = $('#nextInfo');
+  info.innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign" title="${sign.big}"><span class="row1"><b class="l1">${sign.line1}</b><span class="tmr">${cnt}</span></span><b class="l2">${sign.line2}</b></span><i class="more">i</i>`;
+  view.styleFoe(info.querySelector('.foe'), sign.pic);
+  const s = info.querySelector('.sign'), l1 = s.querySelector('.l1'), l2 = s.querySelector('.l2');
+  if (!s.clientWidth) return;                                   // plate hidden: nothing to measure
+  const over = (e) => e.scrollWidth > e.clientWidth + 0.5;
+  const shrink = (e, min) => { let fs = parseFloat(getComputedStyle(e).fontSize); while (over(e) && fs > min) { fs -= 0.5; e.style.fontSize = fs + 'px'; } };
+  shrink(l1, 10); shrink(l2, 9);
+  if (over(l2) && sign.alt) { l2.textContent = sign.alt; l2.style.fontSize = ''; shrink(l2, 9); }
+}
+window.__drawSign = drawSign;
 function statLine(def, t) {
   const bits = [];
-  if (def.dmg) bits.push(`<b>${T.fmt(def.fam === 'PRISM' ? def.dmg * 6 : def.dmg)}</b> dmg`);
+  if (def.dmg) bits.push(`<b>${T.fmt(def.fam === 'PRISM' ? def.dmg * 6 : def.dmg * (g.opts.guide && def.fam === 'CANNON' ? CANNON_BOOST : 1))}</b> dmg`);
   bits.push(`<b>${t ? +S.intervalOf(g, t).toFixed(2) : def.interval}</b>s`);
   bits.push(`<b>${t ? S.rangeOf(g, t) : def.range}</b> range`);
   bits.push(`<span style="color:${T.EL_COLOR[def.el]}">${T.EL_MARK[def.el]} ${T.EL_NAME[def.el]}</span>`);
-  const now = S.waveInfo(g, g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave)), m = multiplier(def.el, now.armor);
-  if (m !== 1) bits.push(`<span class="mul ${m > 1 ? 'good' : 'bad'}">\u00d7${m} vs ${T.EL_NAME[now.armor]}</span>`);
-  return `<div class="statline">${bits.join('<span class="dot">·</span>')}</div>`;
+  const now = S.waveInfo(g, g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave)), gd = !!g.opts.guide, m = multiplier(def.el, now.armor, gd);
+  if (m !== 1 && !gd) bits.push(`<span class="mul ${m > 1 ? 'good' : 'bad'}">\u00d7${m} vs ${T.EL_NAME[now.armor]}</span>`);
+  else if (m !== 1) { const s = fxState(m); bits.push(`<span class="mul fx-${s}" title="${FX_TEXT[s]}">${FX_MARK[s]} ${fxNum(m)} vs ${T.EL_NAME[now.armor]}</span>`); }
+  const mulBit = bits.find((x) => x.startsWith('<span class="mul')), rest = bits.filter((x) => x !== mulBit);
+  return `<div class="statline">${rest.join('<span class="dot">·</span>')}</div>` + (mulBit ? `<div class="statline mulline">${mulBit}</div>` : '');      // the effect line has a line of its own: it is never cut at the right
 }
 
 // The build/upgrade sheet shrinks to icons and sits where it hides the least road: the corner or edge strip with the fewest road points under it,
@@ -628,7 +648,8 @@ function portalPoint() {
 let fadeAt = 0;
 function fadeGauges(now) {
   if (now - fadeAt < 120 || !g) return; fadeAt = now;
-  const els = [...document.querySelectorAll('#top .stat, #bMenu, #nextInfo, #bCall')].filter((e) => !e.closest('[hidden]') && e.offsetParent);
+  const els = [...document.querySelectorAll('#top .stat, #bMenu, #bCall')]      // the countdown plate (#nextInfo) never fades: it is the one thing that says what is coming
+    .filter((e) => !e.closest('[hidden]') && e.offsetParent);
   const rects = els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
   const pts = [];
   for (const t of g.towers) for (const y of [0, 1, 2, TOWER_H(t)]) pts.push(view.screen(t.x, t.y, y));
@@ -713,5 +734,5 @@ view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).the
     }
     return out;
   }
-  window.__ogtd = { tapTargets, sounds: snd.soundLog, get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
+  window.__ogtd = { tapTargets, drawSignFor: (a, n, cnt) => drawSign(waveSign(a, n), cnt), sounds: snd.soundLog, get g() { return g; }, get sel() { return sel; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
 }).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });

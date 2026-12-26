@@ -61,7 +61,7 @@ const COUNTER = {
   burrower: ['Watchtower', 'dives under the road: keep shooting when it pops up'],
   warden:   ['Drum Cannon', 'a ward soaks small hits: big hits break it'],
 };
-// the element that does double to an armour: the one before it in the ring
+// the element that does triple to an armour: the one before it in the ring
 export const beatenBy = (armor) => { const i = RING.indexOf(armor); return i < 0 ? null : RING[(i + 5) % 6]; };
 
 // What wave n brings, counted from the plan that will really be played. plan = planWave(...), info = waveInfo(...).
@@ -78,13 +78,18 @@ export function advise(info, plan, n) {
   kinds.sort((a, b) => (b.boss - a.boss) || (b.elite - a.elite) || b.count - a.count);
   const lead = kinds.find((k) => !k.boss || kinds.length === 1) || kinds[0];
   const [tower, why] = (lead && COUNTER[lead.id]) || (lead && lead.boss ? ['Upgraded towers', 'a boss: everything you have'] : ['Watchtower', '']);
+  // A wave with flyers needs a tower that hits them: Drum Cannons cannot, so the advice names BOTH ("Drum Cannons for the Zippits, Watchtowers for the flying Puffs").
+  const flyer = kinds.find((k) => (k.boss ? BOSSES.find((b) => b.id === k.id).fly : TYPES[k.id].fly) && (!lead || k.id !== lead.id));
+  const both = !!(flyer && tower === 'Drum Cannon' && lead);
+  const towers = both ? ['Drum Cannon', 'Watchtower'] : [tower];
+  const plural = (nm) => nm.replace(/^Elite /, '') + 's';
   const el = beatenBy(info.armor);
   const twist = plan && plan.twist ? TWISTS.find((t) => t.id === plan.twist) : null;
   return {
-    n, rank: plan ? plan.rank : 'boss', armor: info.armor, kinds, tower, why, beat: el,
+    n, rank: plan ? plan.rank : 'boss', armor: info.armor, kinds, tower, towers, why, beat: el,
     twist: twist ? { id: twist.id, name: twist.name, text: twist.text, pic: twist.pic } : null,
     thief: plan && plan.thief ? { name: 'Gold thief', text: 'Catch him: +40 gold', pic: 'thief' } : null,
     text: (twist ? twist.name + ': ' : '') + kinds.slice(0, 3).map((k) => `${k.name} x${k.count}`).join(', '),
-    tip: `Use ${tower}s (${why}).` + (el ? ` ${EL_NAME[el]} towers hit ${EL_NAME[info.armor]} armour double.` : ''),
+    tip: (both ? `Drum Cannons for the ${plural(lead.name)}, Watchtowers for the flying ${plural(flyer.name)}.` : `Use ${tower}s (${why}).`) + (el ? ` Right element: ${EL_NAME[el]} towers do triple damage to ${EL_NAME[info.armor]} armour. Wrong one: half.` : '') + (tower === 'Drum Cannon' && !both ? " Drum Cannons are great against swarms and brutes. They can't hit flyers." : ''),
   };
 }

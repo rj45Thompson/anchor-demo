@@ -370,7 +370,7 @@ export function rest(g) {
 export function placeAt(g, p) {
   const A = AREAS[g.area];
   if (A.rest != null && Math.abs(p.x - A.rest) < 1.3 && p.z < 1.3) return {type: 'rest'};
-  for (const [id, x] of A.goods || []) if (Math.abs(p.x + 1.0 - x) < 0.7) return {type: 'good', id, x};   // the good stands 1 m to the hero's right, so he does not cover it
+  for (const [id, x] of A.goods || []) if (Math.abs(p.x + 0.8 - x) < 0.7) return {type: 'good', id, x};   // the good stands 0.8 m to the hero's right, so he does not cover it
   for (const [to, x, at] of doorList(A)) if (Math.abs(p.x - x) < 1.4 && p.z < 1.6) return {type: 'door', to, at, back: !!A.inside};
   for (const [id, x] of A.shops || []) if (Math.abs(p.x - x) < 1.5 && p.z < 1.3) return {type: 'shop', id};
   return null;
@@ -845,7 +845,8 @@ function think(g, f, dt) {
     if (f.retreatT > 0) f.retreatT -= dt;
   }
   const mx = tx - f.x, mz = tz - f.z, d = Math.hypot(mx, mz);
-  f.face = dx < 0 ? -1 : 1;
+  // nobody walks backward (RJ 12-25): a foe that is only repositioning AWAY from its target turns and walks forward; it turns back to face the target when it stops, comes in, or starts a blow
+  f.face = (!goal && Math.abs(mx) > 0.35 && mx * dx < 0) ? (mx < 0 ? -1 : 1) : (dx < 0 ? -1 : 1);
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
   const sp = k.speed * walkFactor(f) * (goal ? 1 : (AI[f.kind]?.speed ?? 0.6)) * (f.enraged ? 1.2 : 1);
   f.vx = mx / d * sp; f.vz = mz / d * sp * 0.8;

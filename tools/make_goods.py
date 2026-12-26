@@ -106,12 +106,15 @@ for s_ in (-1, 1):
 P.append(tor('collar', 0.07, 0.03, (0, 0.0, 0.52), lea, (0, 0, 0), (1.3, 1, 1)))
 P.append(box('zip', (0.012, 0.13, 0.28), (0, 0, 0.14), zip_, 0.002)); P.append(tor('hook', 0.045, 0.007, (0, 0, 0.6), zip_, (math.pi / 2, 0, 0)))
 export(join(P, 'jacket'), 'jacket')
-# 4 bandage roll with a red cross
-reset(); wh = mat('cloth', (0.93, 0.9, 0.8), 0, 0.95); red = mat('blue', (0.1, 0.3, 0.8), 0, 0.5); core = mat('core', (0.35, 0.27, 0.2), 0, 1); P = []
-P.append(cyl('roll', 0.15, 0.2, (0, 0, 0.15), wh, (math.pi / 2, 0, 0), 32, 0.01)); P.append(cyl('core', 0.05, 0.19, (0, 0, 0.15), core, (math.pi / 2, 0, 0), 16, 0))
-for y in (-0.102, 0.102):
-    P.append(box('cx', (0.12, 0.008, 0.03), (0, y, 0.15), red, 0)); P.append(box('cy', (0.03, 0.008, 0.12), (0, y, 0.15), red, 0))
-P.append(box('tail', (0.36, 0.17, 0.012), (0.3, 0, 0.006), wh, 0.003))
+# 4 bandage: a tin of sticking plasters (a blue tin with a big plaster on its front, the lid ajar) and one plaster lying out on the counter: beige strip, white pad: nobody mistakes it; no cross, no plus
+reset(); tin = mat('tin', (0.2, 0.42, 0.78), 0.2, 0.55); lid = mat('lid', (0.28, 0.5, 0.85), 0.2, 0.5); beige = mat('beige', (0.93, 0.74, 0.55), 0, 0.85); pad = mat('pad', (0.98, 0.96, 0.92), 0, 0.95); dot = mat('dot', (0.75, 0.55, 0.4), 0, 0.9); P = []
+P.append(box('tin', (0.36, 0.2, 0.17), (0, 0, 0.085), tin, 0.015))
+P.append(box('lid', (0.37, 0.21, 0.04), (0.0, 0.0, 0.19), lid, 0.012, (0.0, -0.18, 0.0)))   # the lid a little open
+for sy in (-1, 1): P.append(box('plaster%d' % sy, (0.3, 0.012, 0.1), (0, sy * 0.104, 0.09), beige, 0.012)); P.append(box('padfront%d' % sy, (0.1, 0.014, 0.085), (0, sy * 0.108, 0.09), pad, 0.008))
+P.append(box('toplaster', (0.34, 0.11, 0.012), (0, 0.0, 0.214), beige, 0.01)); P.append(box('toppad', (0.12, 0.09, 0.016), (0, 0.0, 0.218), pad, 0.006))
+for xx in (-0.13, -0.1, 0.1, 0.13): P.append(sph('tophole', 0.009, (xx, 0.0, 0.222), dot, (1, 1, 0.5)))
+P.append(box('loose', (0.34, 0.09, 0.012), (0.34, -0.14, 0.007), beige, 0.01, (0, 0, 0.1))); P.append(box('loosepad', (0.1, 0.075, 0.015), (0.34, -0.14, 0.012), pad, 0.006, (0, 0, 0.1)))
+for xx in (0.215, 0.255, 0.425, 0.465): P.append(sph('lhole', 0.008, (xx, -0.14, 0.013), dot, (1, 1, 0.5)))
 export(join(P, 'bandage'), 'bandage')
 # 5 soup bowl (lathe) with broth
 reset(); chi = mat('china', (0.94, 0.92, 0.86), 0, 0.25); blue = mat('blue', (0.1, 0.25, 0.55), 0, 0.4); broth = mat('broth', (0.85, 0.42, 0.08), 0, 0.15); veg = [mat('g', (0.25, 0.6, 0.15)), mat('r', (0.85, 0.2, 0.08)), mat('y', (0.9, 0.75, 0.3))]

@@ -80,9 +80,9 @@ export function cardImage(id) {
   cache.set(id, img); return img;
 }
 /** weighted pick: cheap prizes are common, the big ones rare; boost > 0 favours the big ones (boss drops, prize rooms) */
-export function randomPrize(boost = 0) {
+export function randomPrize(boost = 0, rng = Math.random) {
   let sum = 0; const w = PRIZE_LIST.map((p) => { const x = 1 / Math.sqrt(p[2] / 1000) * (1 + boost * Math.sqrt(p[2] / 1000)); sum += x; return x; });
-  let r = Math.random() * sum; for (let i = 0; i < w.length; i++) if ((r -= w[i]) <= 0) return PRIZE_LIST[i];
+  let r = rng() * sum; for (let i = 0; i < w.length; i++) if ((r -= w[i]) <= 0) return PRIZE_LIST[i];
   return PRIZE_LIST[0];
 }
 export const prizeInfo = (id) => PRIZE_LIST.find((p) => p[0] === id);

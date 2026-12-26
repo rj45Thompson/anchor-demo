@@ -80,6 +80,7 @@ export class Monsters {
     if (dive > 0) { sy *= 1 - 0.62 * dive; sx *= 1 + 0.2 * dive; }
     sp.scale.set(u.size * sx * face, u.size * sy, 1);
     u.flash.position.copy(sp.position); u.flash.scale.copy(sp.scale);
+    if (u.sil) { u.sil.position.copy(sp.position); u.sil.scale.copy(sp.scale); }
     u.flash.material.opacity = Math.max(0, flashK) * 0.75;
     u.shadow.scale.setScalar(u.size * (0.85 + (L.air ? 0.15 : 0) - hop * 0.12));
     u.shadow.material.opacity = L.air ? 0.5 : 1;

@@ -13,7 +13,7 @@ import { CountIn } from '../gameui/countin.js';
 import { Lane, Roller, RINGS, BALLS } from './core.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), ci = new CountIn(q.has('fake') || q.has('seed') || q.has('demo'));
 for (const [k, v] of [['--plate', plate('#e8dcc0', '#14100c', '#8a7d63')], ['--platedn', plate('#cdbf9d', '#14100c', '#8a7d63')], ['--plateq', plate('#3a3026', '#e8dcc0', '#b3441f')]]) document.documentElement.style.setProperty(k, v);
-import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js';
+import { rivals, lanesFor, nameOf, wobble, rivalButton, winner } from '../gameui/cpu.js'; import { fewer } from '../gameui/fewer.js'; import { title } from '../gameui/title.js';
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true }), hud = $('h'), g = hud.getContext('2d');
 r.toneMapping = T.ACESFilmicToneMapping; r.setScissorTest(true);
 const scene = new T.Scene(); scene.background = new T.Color(0x2a1c30);
@@ -83,6 +83,7 @@ const setup = new CamSetup({ players: 4, source: q.get('fake') ? (window.__fakeS
 window.__setup = setup;
 const fresh = setup.o.onReady; $('cam').onclick = () => { setup.o.onReady = fresh; $('menu').hidden = true; setup.open(); };   // a pause lends onReady to the round it stopped
 rivalButton($('cnt')); fewer();
+const TT = title(scene, { face: '#2a1248', edge: '#e0308f', ink: '#ffe36a', shade: '#a3155f', bulbs: true }), tA = new T.Vector3(), tB = new T.Vector3(), tC = new T.Vector3(), tL = { left: 1, over: false, shot: null };   // the title: a ball rolls up the lane into the middle ring, a finger pushes it
 document.querySelectorAll('#cnt .btn').forEach((b) => { b.onclick = () => { if (mode === 'menu' || mode === 'over') start(+b.dataset.n, null, null); }; });
 $('pause').onclick = () => { mode = 'menu'; $('pause').hidden = true; if (hub) { setup.recalibrate(); setup.o.onReady = (h, l) => { hub = h; lock = l; mode = 'play'; $('pause').hidden = false; }; } else pauseMenu('RING ROLL', () => { mode = 'play'; $('pause').hidden = false; }); };
 // touch and mouse: press in your lane, drag up, let go. Length is the power, slant the aim. A guide line shows both while you drag.
@@ -161,7 +162,10 @@ function placeBall(rg, L) {
 function draw(dt, now) {
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setClearColor(0x2a1c30); r.clear();
   g.clearRect(0, 0, W, H); if (!cells.length) return;
-  HALL?.tick(now / 1000); if (HALL) HALL.signs[0].visible = HALL.signs[1].visible = mode === 'menu'; /* the signs hang where the score is */ HALL?.dim(mode === 'over' ? 1.8 : mode !== 'play' ? 1 : fxs.some((f) => f.pts) ? 1.2 : 0.34); /* your throw: the neighbours go dark; a hit lights the hall */ if (mode === 'menu') { if (HALL?.isFlat) { HALL.flat(null); flatFor = ''; } HALL?.moveTo(rigs[0].X); rigs[0].sign.set(best ? `HI ${best}` : 'PLAY'); const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.5, 1.7, Z0 + 1.7 + Math.max(0, 1 - asp) * 1.2); cam.lookAt(rg.X, 0.82, -0.55); r.render(scene, cam); return; }
+  TT.off(); HALL?.tick(now / 1000); if (HALL) HALL.signs[0].visible = HALL.signs[1].visible = mode === 'menu'; /* the signs hang where the score is */ HALL?.dim(mode === 'over' ? 1.8 : mode !== 'play' ? 1 : fxs.some((f) => f.pts) ? 1.2 : 0.34); /* your throw: the neighbours go dark; a hit lights the hall */ if (mode === 'menu') { if (HALL?.isFlat) { HALL.flat(null); flatFor = ''; } HALL?.moveTo(rigs[0].X); rigs[0].sign.set(best ? `HI ${best}` : 'PLAY'); const rg = rigs[0], cam = rg.cam, asp = W / H, sw = Math.sin(now * 0.0004); cam.aspect = asp; cam.updateProjectionMatrix(); cam.position.set(rg.X + sw * 0.5, 1.7, Z0 + 1.7 + Math.max(0, 1 - asp) * 1.2); cam.lookAt(rg.X, 0.82, -0.55);
+    if (TT.on(cam, W, H, tA.set(rg.X, C.y + C.R * 2.7, BZ), tB.set(rg.X, LANE, 0.7), now)) { const u = (now / 2600) % 1, go = Math.max(0, Math.min(1, (u - 0.12) / 0.16)); tL.shot = u > 0.13 && u < 0.79 ? { t: 0.3 + (u - 0.13) * 2.6, lx: 0, ly: 0, pts: 0 } : null; placeBall(rg, tL); if (!tL.shot) rg.ball.position.z = 0.55; else if (tL.shot.t < 0.85) rg.ball.position.z = Math.min(0.55, rg.ball.position.z); laneLights(rg, tL, 0, now);
+      TT.hand(cam, tC.set(rg.X, LANE + 0.06, 0.6), go * Math.min(64, H * 0.075), u < 0.34 ? 1 : 0, u < 0.3 ? 1 : u < 0.42 ? (0.42 - u) / 0.12 : u > 0.9 ? (u - 0.9) / 0.1 : 0); }
+    r.render(scene, cam); return; }
   if (mode === 'over') {   // the end: the winner's machine with its lights racing, the hall in full light, the podium in front
     const sc = lanes.map((L) => L.score), k = sc.indexOf(Math.max(...sc)), rg = rigs[k], asp = W / H, up = Math.max(0, Math.min(1, (1.3 - asp) / 0.8)), wide = Math.max(0, Math.min(1, (asp - 1) / 0.4)), cam = rg.cam; if (HALL?.isFlat) HALL.flat(null); flatFor = ''; HALL?.moveTo(rg.X);
     for (const x of rigs) { x.ball.visible = x.shade.visible = x.aim.visible = false; } rg.sign.set(String(sc[k])); if (sc[k] > 0 && rg.hot > 1.6) ringHit(rg, { lx: 0, ly: 0 }); hotTick(k, dt); laneLights(rg, lanes[k], dt, now); rg.shade.visible = false;

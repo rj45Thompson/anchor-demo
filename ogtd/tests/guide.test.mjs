@@ -5,7 +5,11 @@ import * as S from '../rules/sim.js';
 import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
 import { callButtonHtml, waveSign, behindRects } from '../app/hintbar.js';
 import { createPlateGate } from '../app/platgate.js';
-import { testWave, testStart } from '../rules/testsetup.js';
+import { TYPES, BOSSES, bossHpMul } from '../rules/threat.js';
+import * as TX from '../app/text.js';
+import { FX_WEAK } from '../rules/elements.js';
+import { TOWERS } from '../rules/data.js';
+import { testWave, testStart, testSet } from '../rules/testsetup.js';
 import { LEVEL_FONT_PX, levelFont } from '../render/levelmark.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
@@ -17,14 +21,14 @@ import { playIdle, playBuilder, playNewbie } from '../tools/balance_sim.mjs';
 const guide = (o = {}) => S.newGame({ guide: true, seed: 3, ...o });
 const evs = (g, e) => g.events.filter((x) => x.e === e);
 
-test('GD-01 every wave is announced: kinds with counts, the tower that deals with it, the element that does double', () => {
+test('GD-01 every wave is announced: kinds with counts, the tower that deals with it, the element that does triple (guided game)', () => {
   const g = guide({ waves: 0 });
   for (let n = 1; n <= 55; n++) {
     const a = S.adviseWave(g, n), info = S.waveInfo(g, n);
     assert.ok(a.kinds.length >= 1 && a.kinds.every((k) => k.count >= 1 && k.name), `wave ${n} has kinds`);
     assert.ok(['Watchtower', 'Drum Cannon', 'Upgraded towers'].includes(a.tower), `wave ${n} names a tower`);
     assert.ok(a.text.length > 0 && a.tip.includes(a.tower));
-    if (info.armor !== 'composite') { assert.equal(multiplier(a.beat, info.armor), 2, `wave ${n}: ${a.beat} does double to ${info.armor}`); }
+    if (info.armor !== 'composite') { assert.equal(multiplier(a.beat, info.armor, true), 3, `wave ${n}: ${a.beat} does triple to ${info.armor}`); }
   }
   assert.doesNotThrow(() => S.adviseWave(guide({ waves: 24 }), 0), 'wave 0 (game over before the first wave) does not crash the HUD');
   assert.doesNotThrow(() => S.adviseWave(guide({ waves: 24 }), 99));
@@ -224,14 +228,16 @@ test('GD-17 calling the next wave: gold in proportion to the time saved, written
   assert.equal(after.rushHp, 1, 'the price is paid once');
   const old = S.newGame({ seed: 3, waves: 24 }); old.phase = 'break'; old.timer = 20; const gold1 = old.gold; S.command(old, { c: 'call' }); assert.equal(old.gold, gold1, 'no gold outside the guided game'); assert.equal(S.callBonus(old), 0);
 });
-test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (100 seeds) with at least 25% more gold; the normal newcomer still wins 60-80%; nobody loses before wave 3', () => {
+test('GD-18 BOT: a newcomer who ALWAYS calls the wave early wins at most 55% (100 seeds) with at least 15% more gold (producer decision 12-26: was 25%); the normal newcomer still wins 60-80%; nobody loses before wave 3', () => {
   const N = 100, med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]; let nw = 0, cw = 0, early = 0; const ratio = [];
   for (let s = 1; s <= N; s++) {
     const a = playCareful({ seed: s, waves: 24 }), b = playCareful({ seed: s, waves: 24, caller: true });
     if (a.won) nw++; if (b.won) cw++; if (a.firstLossWave && a.firstLossWave < 3) early++;
     if (a.earned12 && b.earned12) ratio.push(b.earned12 / a.earned12);
   }
-  assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); assert.ok(med(ratio) >= 1.25, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
+  assert.ok(nw >= 60 && nw <= 80, `normal newcomer wins ${nw}%`); assert.ok(cw <= 55, `the early caller wins ${cw}%`); // BAR 1.25 -> 1.15, 2026-12-26, DECIDED BY THE PRODUCER (not a silent loosening): the guided bosses at waves 10 and 20 are tougher now (x1.6 / x2.4), which lengthens the break structure for both bots,
+  // so the early caller's lead by wave 12 is 1.19x instead of about 1.3x. Calling early still pays 19% more gold, which is the point of the test. The call bonus itself is untouched.
+  assert.ok(med(ratio) >= 1.15, `gold by wave 12: ${med(ratio).toFixed(2)}x`); assert.equal(early, 0, 'no life lost before wave 3');
 });
 
 test('GD-19 the thief: from wave 3, every third wave (not boss waves), ONE small golden fast creep, same wave strength; caught = +40 gold, escaped = 1 life and 40 gold', () => {
@@ -320,9 +326,95 @@ test('GD-28 ?test=1&wave=N: never active without test=1; with it the game starts
   assert.equal(testWave('?test=1&wave=10'), 10); assert.equal(testWave('?test=1&wave=1'), null); assert.equal(testWave('?test=1&wave=99'), null); assert.equal(testWave('?test=1&wave=abc'), null);
   for (const [n, want] of [[10, 'bossBrute'], [15, 'elite'], [20, 'bossQueen']]) {
     const g = guide({ waves: 24 }); const k = testStart(S, g, n);
-    assert.ok(k >= 12, `wave ${n}: ${k} towers`); assert.equal(g.wave, n - 1); assert.equal(g.phase, 'break'); assert.ok(g.lives === g.startLives);
+    assert.equal(k, { 10: 8, 15: 15, 20: 24 }[n], `wave ${n}: ${k} towers (the median newcomer)`);
+    const gg = guide({ waves: 24 }); assert.equal(testStart(S, gg, n, testSet('?test=1&wave=' + n + '&set=good')), { 10: 9, 15: 16, 20: 24 }[n], 'the good player set');
+    assert.ok(g.towers.filter((t) => S.TOWER[t.type].el !== 'composite').length <= 3 && g.towers.some((t) => S.TOWER[t.type].el !== 'composite'), 'mostly plain, 1-2 element'); assert.equal(g.wave, n - 1); assert.equal(g.phase, 'break'); assert.ok(g.lives === g.startLives);
     for (let i = 0; i < 30 * 30 && !g.live[n]; i++) { S.step(g); g.events.length = 0; }
     const q = g.live[n].queue; assert.ok(q.some((x) => (want === 'elite' ? x.rank === 'elite' : x.type === want)), `wave ${n} brings ${want}`);
   }
+  assert.equal(testSet('?test=1&wave=10'), 'median'); assert.equal(testSet('?test=1&wave=10&set=good'), 'good');
   const plain = guide({ waves: 24 }); assert.equal(plain.wave, 0); assert.equal(plain.towers.length, 0, 'a normal game is untouched');
+});
+
+test('GD-29 the guided game\'s element table: triple / a third / half, plain foes 0.9 either way, plain towers 1; every other mode keeps double / half / 1', () => {
+  assert.equal(multiplier('fire', 'nature', true), 3); assert.ok(Math.abs(multiplier('fire', 'water', true) - 1 / 3) < 1e-9); assert.equal(multiplier('fire', 'earth', true), 0.5); assert.equal(multiplier('fire', 'fire', true), 0.5);
+  assert.equal(multiplier('fire', 'composite', true), 0.9, 'a foe with no element: unchanged by the new numbers'); assert.equal(multiplier('composite', 'fire', true), 1); assert.equal(multiplier('composite', 'composite', true), 1);
+  assert.equal(multiplier('fire', 'nature'), 2); assert.equal(multiplier('fire', 'water'), 0.5); assert.equal(multiplier('fire', 'earth'), 1); assert.equal(multiplier('fire', 'composite'), 0.9);
+  // an element tower is bought as an UPGRADE of the plain one (100 + 125 gold = 225 in all). At 0.5 against a non-match it still does more than the plain tower it came from
+  // (105 against 70 damage a shot), but per gold in all it is worse (707 against 1061 damage a second per 1000 gold): recorded here so nobody calls it free.
+  const dps = (id, m) => S.TOWER[id].dmg / S.TOWER[id].interval * m;
+  assert.ok(dps('FIRE ARCHER', 0.5) > dps('ARCHER', 1), 'an element Watchtower at half still out-damages the plain one it came from');
+  assert.ok(dps('FIRE ARCHER', 1 / 3) > dps('ARCHER', 1) * 0.99 && dps('FIRE ARCHER', 3) === 3 * dps('FIRE ARCHER', 1), 'weak = about a plain tower, right element = three times the element tower');
+  assert.equal(S.TOWER['FIRE ARCHER'].total, 225);
+  const g = guide({ waves: 24 }), h = S.newGame({ waves: 24, seed: 1 });
+  assert.equal(S.towerDamageMult(g, { type: 'CANNON', id: 1 }), 1.25); assert.equal(S.towerDamageMult(g, { type: 'ARCHER', id: 2 }), 1); assert.equal(S.towerDamageMult(h, { type: 'CANNON', id: 3 }), 1, 'other modes: no cannon boost');
+});
+
+test('GD-30 a saved guided run (game state as JSON, written under the old numbers) loads and simply goes on under the new ones', () => {
+  const g = guide({ waves: 24 }); const k = testStart(S, g, 12);
+  for (let i = 0; i < 40 * 30; i++) { S.step(g); g.events.length = 0; }
+  const saved = JSON.parse(JSON.stringify(g)), back = saved;                  // what localStorage hands back at the start of the next visit
+  assert.equal(back.opts.guide, true); assert.ok(back.towers.length >= k);
+  for (let i = 0; i < 120 * 30 && back.phase !== 'lost'; i++) { S.step(back); back.events.length = 0; }
+  assert.ok(back.wave >= 12, 'it keeps playing: wave ' + back.wave); assert.ok(Number.isFinite(back.lives) && Number.isFinite(back.gold));
+  assert.ok(back.towers.every((t) => S.TOWER[t.type]), 'every saved tower type still exists');
+});
+
+test('GD-31 buying an element never lowers a tower\'s damage per second, even against the worst armour (plain -> element, every family); element -> element changes are the same as under the old rules', () => {
+  const dps = (d) => (d.dmg || 0) / d.interval * (d.fam === 'CANNON' ? 1.25 : 1), worst = (d) => (d.el === 'composite' ? 1 : FX_WEAK);
+  let plain = 0, chain = 0, lowerAlready = [];
+  for (const a of TOWERS) for (const id of a.up) {
+    const b = S.TOWER[id]; if (!a.dmg || !b.dmg) continue;
+    if (a.el === 'composite') { plain++; assert.ok(dps(b) * worst(b) >= dps(a) - 1e-9, `${a.id} -> ${b.id}: ${(dps(b) * worst(b)).toFixed(1)} against ${dps(a).toFixed(1)}`); }
+    else { chain++; if (dps(b) < dps(a) - 1e-9) lowerAlready.push(`${a.id} -> ${b.id}`); }   // both are element towers: the ratio is the same at every armour, new rules or old
+  }
+  assert.ok(plain >= 12, 'plain -> element pairs checked: ' + plain);
+  // known and unchanged by this branch: a few element -> two-element combinations show a lower raw number because they trade it for an ability (bounce, grow, aura)
+  console.log('  GD-31: element -> element upgrades with a lower raw damage per second (same as before this branch): ' + lowerAlready.length + ' of ' + chain);
+});
+test('GD-32 the help text states the numbers the mode really uses (guided: triple / half / a third; other modes: double / half)', () => {
+  const g = TX.elementRuleWords(true), o = TX.elementRuleWords(false);
+  assert.deepEqual([g.match, g.other, g.weak], ['triple', 'half', 'a third']); assert.deepEqual([o.match, o.weak], ['double', 'half']);
+  assert.ok(TX.elementHelp(true).includes('triple') && !TX.elementHelp(true).includes('double')); assert.ok(TX.elementHelp(false).includes('double') && !TX.elementHelp(false).includes('triple'));
+  assert.equal(multiplier('fire', 'nature', true), 3); assert.equal(multiplier('fire', 'nature', false), 2); assert.equal(multiplier('fire', 'water', false), 0.5);
+});
+test('GD-33 every wave of the first map with flyers names a tower that hits them (never only Drum Cannons); wave 8 names both', () => {
+  const g = guide({ waves: 24 }); let withFlyers = 0;
+  for (let n = 1; n <= 24; n++) {
+    const a = S.adviseWave(g, n), fly = a.kinds.some((k) => (k.boss ? BOSSES.find((b) => b.id === k.id).fly : TYPES[k.id].fly));
+    if (!fly) continue; withFlyers++;
+    assert.ok(a.towers.includes('Watchtower') || a.tower === 'Upgraded towers', `wave ${n}: ${a.towers.join('+')} ${a.tip}`);
+    if (a.towers.includes('Drum Cannon')) assert.ok(/Watchtowers for the flying/.test(a.tip), `wave ${n}: ${a.tip}`);
+  }
+  assert.ok(withFlyers >= 3, 'waves with flyers: ' + withFlyers);
+  assert.match(S.adviseWave(g, 8).tip, /Drum Cannons for the .*Watchtowers for the flying Puffs/);
+});
+
+test('GD-34 the guided boss is tougher at waves 10 and 20 (x1.6 / x2.4) and pays a bounty when she falls; every other mode is unchanged', () => {
+  assert.equal(bossHpMul(10), TUNE.guideBossHp[10]); assert.equal(bossHpMul(20), TUNE.guideBossHp[20]); assert.equal(bossHpMul(9), 1);
+  const g = S.newGame({ waves: 24, seed: 1 });
+  for (const n of [10, 20]) {
+    const info = S.waveInfo(g, n), hp = (soft) => planWave(info, n, 1, { soft }).queue.find((q) => q.rank === 'boss').hp;
+    assert.ok(Math.abs(hp(true) / hp(false) / (1 + TUNE.guideRamp * (n - 8)) - TUNE.guideBossHp[n]) < 2e-3, `wave ${n}: guided boss hp is x${TUNE.guideBossHp[n]} of the plain one`);
+  }
+  // the bounty: guided only, and not counted as income
+  for (const [guided, want] of [[true, TUNE.guideBossBounty], [false, 0]]) {
+    const h = guided ? guide({ waves: 24 }) : S.newGame({ waves: 24, seed: 1 });
+    const c = S.spawnCreep(h, { wave: 10, armor: 'composite', hp: 10, rank: 'boss', kind: 'wave', type: 'bossBrute', bounty: 0 }); c.rank = 'boss';
+    const before = h.gold, earned = h.earned || 0; S.hurt(h, c, 1e6, 'composite', null);
+    assert.equal(h.gold - before, want, guided ? 'guided: the bounty arrives' : 'other modes: no bounty'); assert.equal((h.earned || 0) - earned, 0, 'a bounty is not income');
+  }
+});
+
+test('GD-35 the boss bounty is paid exactly once per boss, in the guided game only, and the burst event is the same event', () => {
+  // a full wave 10 with the good player's test towers: a bounty event for every boss that falls, never more, and each is +100 gold
+  const g = guide({ waves: 24 }); testStart(S, g, 10, 'good'); let ev = 0, gold = 0, falls = 0;
+  for (let i = 0; i < 60 * 30 && g.wave < 12; i++) { S.step(g); for (const e of g.events) { if (e.e === 'bossBounty') { ev++; gold += e.gold; } if (e.e === 'die' && e.rank === 'boss') falls++; } g.events.length = 0; }
+  assert.ok(falls <= 1 && ev === falls, `bounty events ${ev} for ${falls} fallen boss(es)`); assert.equal(gold, ev * TUNE.guideBossBounty);
+  // killing a dead boss again pays nothing more
+  const h = guide({ waves: 24 }), c = S.spawnCreep(h, { wave: 10, armor: 'composite', hp: 10, rank: 'boss', kind: 'wave', type: 'bossBrute', bounty: 0 }); c.rank = 'boss';
+  S.hurt(h, c, 1e6, 'composite', null); const after = h.gold; S.hurt(h, c, 1e6, 'composite', null); assert.equal(h.gold, after, 'a second hit on the fallen boss pays nothing');
+  // other modes: no bounty event at all
+  const o = S.newGame({ waves: 24, seed: 1 }); const d = S.spawnCreep(o, { wave: 10, armor: 'composite', hp: 10, rank: 'boss', kind: 'wave', type: 'bossBrute', bounty: 0 }); d.rank = 'boss';
+  S.hurt(o, d, 1e6, 'composite', null); assert.ok(!o.events.some((e) => e.e === 'bossBounty'), 'versus / co-op / classic: no bounty');
 });
