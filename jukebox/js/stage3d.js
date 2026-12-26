@@ -68,7 +68,8 @@ async function startRenderer(canvas, forceWebGL) {
   return renderer;
 }
 
-export async function createStage(canvas, { bpm, forceWebGL = false, keep = false }) {
+export async function createStage(canvas, { bpm, forceWebGL = false, keep = false, startQuality = 0 }) {
+  let envTexture = null;
   const renderer = await startRenderer(canvas, forceWebGL);
   const backendName = renderer.backend && renderer.backend.isWebGPUBackend ? "WebGPU" : "WebGL 2";
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -82,7 +83,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   scene.fog = new THREE.Fog(0x070a1c, 34, 95);
   try {
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.45;
   } catch (e) {
     console.warn("no reflections:", e);
@@ -262,12 +263,13 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     drummer.state.footBase = null;
   }
   // Bloom: lamps, the screen, lit gems and sparks bleed light into the air around them.
-  let post = null;
+  let post = null, postFull = null;
   try {
     post = new THREE.PostProcessing(renderer);
     const color = pass(scene, camera).getTextureNode("output");
     const glow = bloom(color, 0.28, 0.3, 0.85);
     post.outputNode = vec4(color.rgb.add(glow.rgb), 1);
+    postFull = post;
   } catch (e) {
     console.warn("bloom is off:", e);
     post = null;
@@ -275,36 +277,42 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
 
   const state = { cast: null, unplaced: [], bpm, drawnAt: null, quality: 0, tooSlow: false, split: 0, halves: [] };
 
-  // A slow machine sheds the costly things, a step at a time, until the song runs smoothly: presses are judged when
-  // the page gets to them, so frame rate is timing. 1: no bloom or shadows. 2: fewer pixels, no crowd. 3: fewer still,
-  // plain lighting. It never climbs back, so the picture does not flicker between two looks.
-  let lastDraw = 0, spent = 0, frames = 0, warm = 0;
-  // Changing the look stalls a frame while shaders are rebuilt, so mid-song it only happens if the song is unplayable.
+  // A slow machine sheds the costly things a step at a time until the song runs smoothly, and takes them back when it runs smoothly again (presses are judged when
+  // the page gets to them, so frame rate is timing). 0: everything. 1: no reflections, crowd, lasers or smoke. 2: also no bloom or shadows. 3: also plain lights
+  // and 0.7 of the pixels (never lower). The wooden highway and the round gems are in every level. Frames count only after 5 s of play (loading, shader builds and the
+  // first beats say nothing about the machine); a step up needs three smooth windows in a row, and one that fails right after a climb is not tried again.
+  const FORCED = (() => { try { const q = new URLSearchParams(location.search).get("quality"); return q === null ? null : Math.max(0, Math.min(3, Number(q) || 0)); } catch { return null; } })();
+  let lastDraw = 0, spent = 0, frames = 0, warm = 0, wasPlaying = false, playStart = 0, smooth = 0, climbedAt = 0, floorLevel = 0;
   function pace(playing) {
     const now = performance.now(), gap = now - lastDraw;
     lastDraw = now;
+    if (FORCED !== null) return;
+    if (playing && !wasPlaying) playStart = now;
+    wasPlaying = playing;
     if (gap > 1000) return;   // a pause, a hidden tab or a load says nothing about the machine
     if (++warm <= 30) return; // nor do the first frames of a look, while its shaders are built
+    if (playing && now - playStart < 5000) return;   // nor the first 5 s of a song
     spent += gap;
     frames++;
     if (frames < 60) return;
     const each = spent / frames;
     spent = frames = 0;
-    // still crawling with everything shed: not worth drawing (the page falls back to the flat highway)
-    if (each > 100 && state.quality >= 3 && !keep) state.tooSlow = true;
-    if (each > (playing ? 60 : 30) && state.quality < 3) shed(state.quality + 1);
+    const bad = each > (playing ? 60 : 30);
+    if (bad && state.quality < 3) { smooth = 0; if (climbedAt && now - climbedAt < 20000) floorLevel = state.quality + 1; shed(state.quality + 1); }
+    else if (!bad && each < (playing ? 24 : 18) && state.quality > floorLevel) { if (++smooth >= 3) { smooth = 0; climbedAt = now; shed(state.quality - 1); } }
+    else smooth = 0;
   }
+  // Sets the level (up or down): every effect is derived from it, so it can come back.
   function shed(level) {
     state.quality = level;
     warm = 0;
-    post = null;
-    key.castShadow = false;
-    if (level >= 2) { venue.setCrowd(false); show.fx.visible = false; }
-    if (level >= 3) {
-      scene.environment = null;
-      for (const part of PARTS) members[part].spotOn = false;
-    }
+    post = level < 2 ? postFull : null;
+    key.castShadow = level < 2;
+    venue.setCrowd(level < 1);
+    scene.environment = level < 1 ? envTexture : null;
+    for (const part of PARTS) if (level >= 3) members[part].spotOn = false;
   }
+  { const start = FORCED !== null ? FORCED : startQuality; if (start > 0) shed(Math.min(3, start)); }   // a slow phone starts low; ?quality=N forces a level (proof stills)
   const projected = new THREE.Vector3();
   arrange();
 
@@ -322,7 +330,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   // views times narrower, so the band takes the shape a narrow screen gets.
   function place(w, h, cam, views = 1) {
     renderer.setPixelRatio(1);
-    const k = [1, 1, 0.66, 0.45][state.quality];
+    const k = [1, 1, 1, 0.7][state.quality];   // never under 0.7 of the screen's own pixels
     const bw = Math.round(w * k), bh = Math.round(h * k);
     if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
     aim(cam, w / views / h);
@@ -422,7 +430,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
       let hype = 0;
       if (play) for (const s of play.seats.values()) hype = Math.max(hype, Math.min(1, s.combo / 40), s.starUntil > now ? 1 : 0);
       venue.update(now, state.bpm, hype);
-      show.fx.visible = state.quality < 2 && !roadMode;
+      show.fx.visible = state.quality < 1 && !roadMode;
       if (show.fx.visible) {
         let star = false;
         if (play) for (const p of play.seats.values()) if (p.starUntil > now) star = true;

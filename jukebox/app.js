@@ -771,7 +771,7 @@ async function startSongOnce(live, id) {
     const label = els.maction.textContent;
     els.maction.textContent = "Setting up the stage...";
     els.maction.disabled = true;
-    await Promise.race([app.bandReady, new Promise((r) => setTimeout(r, 8000))]);   // PLAY waits up to 8 s for the stage (ready about 7 s after the page opens on a desktop); later than that it takes over after the song
+    await Promise.race([app.bandReady, new Promise((r) => setTimeout(r, 3000))]);   // PLAY waits up to 8 s for the stage (ready about 7 s after the page opens on a desktop); later than that it takes over after the song
     app.starting = false;
     els.maction.textContent = label;
     renderMenu();
@@ -906,10 +906,6 @@ function showVerdict(rows, stoppedAt = null) {
 function finishSong() {
   if (!app.running) return;
   app.running = false;
-  if (app.stage && app.frameN > 300 && app.frameSum / app.frameN > 25) {   // under 40 fps for the song: the next songs get the flat stage, remembered on this device
-    try { localStorage.setItem("jb-flat", "1"); } catch { /* ok */ }
-    app.stage = null; els.band.hidden = true; clearTags();
-  }
   app.frameSum = app.frameN = 0;
   adoptStage();
   cancelAnimationFrame(app.raf);
@@ -1022,7 +1018,9 @@ const SLOW_CPU_MS = 190;   // probe time on a desktop is about 110 ms; 190 and o
 // A middling device (190 to this) could build the stage once, at PLAY of the first song, behind a curtain. Measured 12-23 at 2x slower CPU and 9 Mbit/s:
 // the build took 23 s (the curtain would not do) and the song then ran with 55 frames over 50 ms, under 40 fps, so there is no middle tier: the same as SLOW_CPU_MS.
 const MID_CPU_MS = SLOW_CPU_MS;
-const flatForGood = () => { try { return localStorage.getItem("jb-flat") === "1"; } catch { return false; } };   // a song ran under 40 fps on this device once: flat from then on
+// The flat look is only for a device with no graphics hardware. A device that once ran a song slowly was sent flat for good (jb-flat): that setting is cleared once here
+// (new key version), and nothing writes it any more: a slow phone gets a lower level of the 3D stage and climbs back when it runs smoothly.
+try { if (!localStorage.getItem("jb-flat-reset-2")) { localStorage.removeItem("jb-flat"); localStorage.setItem("jb-flat-reset-2", "1"); } } catch { /* storage off */ }
 
 // The 3D stage, once it is built and no song is running: it takes over from the flat stage.
 // A middling device builds the stage once, when the first song is started: a curtain with a SKIP (which takes the flat stage) while it does.
@@ -1159,15 +1157,9 @@ async function loadBand() {
     }
     // Measured 12-23: building the stage holds the page for 2.6 s on a desktop, 8 s at 2x slower and 20 s at 4x. A song's presses are judged
     // when the page gets to them, so a slow device never builds it (the flat stage is its show).
-    if (!keep && (app.cpuMs > MID_CPU_MS || flatForGood())) {
-      els.bandnote.textContent = "This device is too slow for the 3D stage, so the song plays on the flat stage.";
-      return;
-    }
-    if (!keep && app.cpuMs > SLOW_CPU_MS && !app.stageAsked) {   // a middling device: not now, at PLAY, behind a curtain
-      app.stageDeferred = true;
-      return;
-    }
-    const stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep });
+    // (the CPU probe no longer decides for the flat look: it only picks the level the 3D stage starts at; the picture of the stage stands in until it is built)
+    const startQuality = app.cpuMs > SLOW_CPU_MS ? 2 : app.cpuMs > 130 ? 1 : 0;
+    const stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep, startQuality });
     app.stageReadyAt = Math.round(performance.now());   // debug: when the 3D stage was ready
     if (app.stageMarks) app.stageMarks.created = app.stageReadyAt;
     app.stagePending = stage;
