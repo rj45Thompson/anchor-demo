@@ -19,9 +19,7 @@ with sync_playwright() as pw:
         ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto(BASE + '?autostart=story&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
         page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.money = 20; g.players[0].x = 9; g.players[0].z = 2; }"); page.wait_for_timeout(300)
-        for x in (6, 8, 10, 12):   # walk the hero along until a fight starts (the fence), then win it
-            page.evaluate("(x) => { __suds.g.players[0].x = x; }", x); page.wait_for_timeout(500)
-            if page.evaluate("() => !!__suds.g.lock"): break
+        page.evaluate("() => { const g = __suds.g, p = g.players[0]; p.x = 9; p.z = 2; __suds.core.spawnForTest(g, 'pigeon', 12, 2); }"); page.wait_for_timeout(800)
         say(page.evaluate("() => !!__suds.g.lock"), f'{name}: a fight fence is up')
         page.evaluate("() => { const g = __suds.g; g.money = 20; }")
         for _ in range(24):   # keep winning every wave until the fence lifts
