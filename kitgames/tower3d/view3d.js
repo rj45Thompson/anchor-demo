@@ -28,7 +28,7 @@ export function draw(g, s, ctx) {
   if (!S) return; const dt = Math.min(0.05, ctx.dt || 0.016); t += dt; lever *= Math.exp(-4 * dt);
   const menu = ctx.phase === 'menu'; hud.el.style.display = menu ? 'none' : '';
   if (s !== last) { last = s; resOn = false; hud.tall.style.display = 'none'; for (const b of bodies) { S.world.remove(b.m); b.m.visible = true; b.m.rotation.set(0, 0, 0); S.free(b.m); } bodies = []; S.setTower([]); S.setMood('work', 0); perfect = null; }
-  const res = ctx.phase === 'results' && s.end; if (glowM?.parent) glowM.parent.remove(glowM);
+  const res = ctx.phase === 'results' && s.end; if (glowM?.parent) glowM.parent.remove(glowM); hud.score.style.display = hud.cap.style.display = hud.hats.style.display = res ? 'none' : '';
   if (res && !resOn) { resOn = true; resT = 0; for (const b of bodies) { S.world.remove(b.m); b.m.visible = true; b.m.rotation.set(0, 0, 0); S.free(b.m); } bodies = []; } if (!res) resOn = false;
   const n = s.xs.length, kinds = Array.from({ length: n }, (_, i) => KIND[i % 4]), have = bodies.length ? S.setTower(kinds.slice(0, Math.min(n, S.tower.children.length))) : S.setTower(kinds);
   const lean = s.topple || res ? 0 : topX(s) - s.xs[n - 1], sw = (i) => (i === 0 ? 0 : lean) * Math.pow(i / Math.max(1, n), 1.5);
