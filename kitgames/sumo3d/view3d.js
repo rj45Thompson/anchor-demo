@@ -9,10 +9,10 @@ import { aim, PULL_PX } from '../sumo/controls.js';
 const COL = [0xe8553a, 0x3aa8e8, 0xe8c53a, 0x6bd45a], NAMES = ['RED', 'BLUE', 'GOLD', 'GREEN'], RY = 0.5;   // RY = the height of the ring floor
 let crabs = null, youEl = null, rb = null, youRing = null, youTag = null, ff = null, pools = null, tellM = null, tellB = null, lastRound = 0, roundMsg = '', banner = null, towers = null, landings = [], tassels = [], W3 = null, T = null, hud = null, last = null, t = 0, fig = [], rim = null, ringTop = null, bitesG = null, pulseK = 0, sling = null, flights = [], koCam = null, camPull = 0;
 const SCALE = 1.0;
-function spots({ rnd, SHIRTS }) {      // the stands: one behind the ring (above in the picture), one on each side; two rows each, looking at the ring
-  const sp = [[], []], add = (x, z, y, ry, ph) => sp[(rnd() * 2) | 0].push({ x, y, z, ry: ry + (rnd() - 0.5) * 0.4, s: 2.6 + rnd() * 0.3, ph, c: SHIRTS[(rnd() * SHIRTS.length) | 0] });
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) add(-9.6 + i * 2.4 + (rnd() - 0.5) * 0.5, -(R0 + 3.1 + r * 1.7), 0.5 + r * 0.9, 0, i * 0.7 + r);
-  for (const side of [-1, 1]) for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) add(side * (R0 + 3.1 + r * 1.7), -4.2 + i * 2.3 + (rnd() - 0.5) * 0.5, 0.5 + r * 0.9, side > 0 ? -Math.PI / 2 : Math.PI / 2, i * 0.8 + r + side);
+function spots({ rnd }) {      // the stands: one behind the ring (above in the picture), one on each side; two rows each, looking at the ring
+  const sp = [], add = (x, z, y, ry) => { if (rnd() > 0.14) sp.push({ x, y, z, ry: ry + (rnd() - 0.5) * 0.35, s: 2.75 }); };   // some places stay empty
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) add(-9.6 + i * 2.4 + r * 0.9 + (rnd() - 0.5) * 0.9, r ? -11.0 : -Math.max(7.9, Math.min(9.4, R0 + 3.1)), 0.5, 0);   // both rows on the planks of the pier (its rail is at -11.7)
+  for (const side of [-1, 1]) for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) add(side * (R0 + 3.1 + r * 1.7), -4.2 + i * 2.3 + r * 0.8 + (rnd() - 0.5) * 0.9, 0.5 + r * 0.9, side > 0 ? -Math.PI / 2 : Math.PI / 2);
   return sp;
 }
 const SPR = ['red', 'blue', 'yellow', 'green'], MURL = new URL('../../party/shared/models/lo/', import.meta.url).href, HT = 3.7, TW = 3.5;
