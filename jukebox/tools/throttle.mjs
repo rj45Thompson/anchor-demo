@@ -22,7 +22,7 @@ try {
     const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate });
     await page.addInitScript(() => { window.__f = 0; const t = () => { window.__f++; requestAnimationFrame(t); }; requestAnimationFrame(t); });
     const t0 = Date.now();
-    await page.goto(LIVE + "jukebox/?wizard=off");
+    await page.goto(LIVE + "jukebox/?wizard=off" + (process.env.QUERY || ""));
     await page.waitForFunction(() => window.jukebox?.bundle && window.jukebox.backend, null, { timeout: 150000, polling: 250 });
     const stageAt = await page.waitForFunction(() => !!window.jukebox.stage, null, { timeout: 150000, polling: 250 }).then(() => Date.now() - t0, () => null);
     await page.keyboard.press("KeyK").catch(() => {});
