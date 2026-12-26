@@ -1109,7 +1109,8 @@ async function loadBand() {
       by.href = c.authorUrl; by.target = "_blank"; by.rel = "noopener"; by.textContent = c.author;
       const lic = document.createElement("a");
       lic.href = c.licenseUrl; lic.target = "_blank"; lic.rel = "noopener"; lic.textContent = c.license;
-      li.append(a, " by ", by, " (", lic, ")");
+      if (c.creditLine) { a.textContent = c.creditLine; li.append(a, " (", lic, ")"); }   // the credit line the author asks for, as they wrote it
+      else li.append(a, " by ", by, " (", lic, ")");
       return li;
     }));
     const { createStage } = await import("./js/stage3d.js");

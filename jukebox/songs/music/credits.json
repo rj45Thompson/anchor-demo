@@ -47,7 +47,8 @@
   "license": "CC0 (public domain); the author asks for credit",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
   "credit_requested": true,
-  "read_from": "RJ approved and supplied the file 2026-12-15; opengameart page itself could not be fetched (HTTP 403); author name from a search snippet of the page"
+  "read_from": "licence and credit request read on the page 2026-12-26 (file supplied by RJ 2026-12-15)",
+  "creditLine": "Electric Rock - Alex McCulloch (Pro Sensory)"
  },
  {
   "id": "steel-commander",
@@ -60,7 +61,8 @@
   "source": "https://opengameart.org/content/steel-commander",
   "license": "CC0 (public domain)",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "read_from": "search snippet of the page 2026-12-15: CC0, by vitalezzz, 2023-05-28; page itself returned HTTP 403"
+  "read_from": "licence and credit line read on the page 2026-12-26",
+  "creditLine": "Vitalezzz - Steel Commander"
  },
  {
   "id": "rock-city-ransom",
@@ -73,7 +75,8 @@
   "source": "https://opengameart.org/content/rock-music-pack",
   "license": "CC0 (public domain)",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "read_from": "licence read on the page 2026-12-26"
+  "read_from": "licence and file list read on the page 2026-12-26",
+  "creditLine": "Rock City Ransom - Rock Music Pack by Ragnar Random, OpenGameArt.org"
  },
  {
   "id": "poison-the-sultan",
@@ -86,7 +89,8 @@
   "source": "https://opengameart.org/content/rock-music-pack",
   "license": "CC0 (public domain)",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "read_from": "Rock Music Pack, search snippets 2026-12-15: CC0, credit appreciated not required; page itself returned HTTP 403"
+  "read_from": "licence and file list read on the page 2026-12-26",
+  "creditLine": "Poison the Sultan with Saltpeter - Rock Music Pack by Ragnar Random, OpenGameArt.org"
  },
  {
   "id": "hammer-of-the-berserker",
@@ -99,7 +103,8 @@
   "source": "https://opengameart.org/content/rock-music-pack",
   "license": "CC0 (public domain)",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "read_from": "Rock Music Pack, search snippets 2026-12-15: CC0, credit appreciated not required; page itself returned HTTP 403"
+  "read_from": "licence and file list read on the page 2026-12-26",
+  "creditLine": "Hammer of the Berserker - Rock Music Pack by Ragnar Random, OpenGameArt.org"
  },
  {
   "id": "artificial-devil",
@@ -112,6 +117,7 @@
   "source": "https://opengameart.org/content/rock-music-pack",
   "license": "CC0 (public domain)",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "read_from": "Rock Music Pack, search snippets 2026-12-15: CC0, credit appreciated not required; page itself returned HTTP 403"
+  "read_from": "licence and file list read on the page 2026-12-26",
+  "creditLine": "Artificial Devil - Rock Music Pack by Ragnar Random, OpenGameArt.org"
  }
 ]
