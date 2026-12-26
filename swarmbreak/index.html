@@ -159,7 +159,8 @@ const jt = new T.CanvasTexture(jc); jt.colorSpace = T.SRGBColorSpace;
 const jumboScreen = mesh(new T.PlaneGeometry(17, 4.25), new T.MeshBasicMaterial({map: jt}), 0, 4.6, -AZ - 2.2);
 const jumboBox = mesh(new T.BoxGeometry(17.6, 4.8, .4), std(0x0d0f18), 0, 4.6, -AZ - 2.5);
 let jumboText = '';
-function jumbo(a, b) { jumboText = a;
+let boardAt = 0;   // room names are shown for the first 5 REAL seconds of a room (a clock time), then the board is plain (the name only hid behind the seat plates)
+function jumbo(a, b) { jumboText = a; boardAt = 0;
   const gr = jg.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#3b0050'); gr.addColorStop(1, '#00324a');
   jg.fillStyle = gr; jg.fillRect(0, 0, 1024, 256); jg.textAlign = 'center';
   jg.fillStyle = '#ffe14d'; jg.font = 'italic 900 112px Chakra Petch,sans-serif'; jg.fillText(a, 512, 140, 990);
@@ -688,7 +689,7 @@ function burst(x, y, z, n, color = 0xff5a1f) {
   for (let i = 0; i < n && sparks.length < 420; i++) { const m = mesh(spGeo, mat, x, y, z); sparks.push({m, vx: (rndFx() - .5) * 13, vy: rndFx() * 9, vz: (rndFx() - .5) * 13, t: .35 + rndFx() * .45}); }
 }
 const boltGeo = new T.CapsuleGeometry(.08, .55, 3, 6).rotateX(Math.PI / 2), rocketGeo = new T.ConeGeometry(.17, .8, 10).rotateX(Math.PI / 2), orbGeo = new T.SphereGeometry(.26, 14, 10);
-const boltMats = COLS.map(lit), orbMat = lit(0xff7a2f);
+const boltMats = COLS.map(lit), orbMat = lit(0xff7a2f), gunShotMat = lit(0xff1fd0);
 function shoot(p, a) {
   p.cd = p.gun === 'ROCKETS' ? .28 : p.gun === 'RING' ? .34 : p.rapid > 0 ? .052 : .105; play('shot', .1, 130);
   p.kick = .16;
@@ -831,9 +832,15 @@ const bfxMat = (o, vc) => new T.MeshBasicMaterial({color: 0xffffff, transparent:
 const withAlpha = (g, a) => { const n = g.attributes.position.count, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; c[i * 4 + 3] = a; } g.setAttribute('color', new T.BufferAttribute(c, 4)); return g; };
 const bfxDisc = new T.InstancedMesh(mergeGeometries([withAlpha(tgDisc.clone(), .35), withAlpha(tgRim.clone(), .85)]), bfxMat(1, true), FXN);   // fill and rim in one geometry (alpha per vertex)
 const bfxLane = new T.InstancedMesh(tgLane, bfxMat(.45), FXN);
-const bfxOrb = new T.InstancedMesh(orbGeo, orbMat.clone(), 96);
-const bfxTrail = new T.InstancedMesh(trailGeo, new T.MeshBasicMaterial({color: 0xffd27a, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false}), 96);
-const bfxAll = [bfxDisc, bfxLane, bfxOrb, bfxTrail];
+// enemy shots: orange, except a GUNNER's shot, which wears the shooter's colour (magenta, like its visor and its aim line) with a white core: shooter, warning and shot are one colour. Base colours are white, the colour is per instance.
+const SHOT_COL = new T.Color(0xff7a2f), SHOT_TRAIL = new T.Color(0xffd27a), GUN_COL = new T.Color(0xff1fd0), GUN_TRAIL = new T.Color(0xff7ae8);
+const bfxOrbMat = orbMat.clone(); bfxOrbMat.color.set(0xffffff);
+const bfxOrb = new T.InstancedMesh(orbGeo, bfxOrbMat, 96);
+const bfxTrail = new T.InstancedMesh(trailGeo, new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false}), 96);
+const CORE_GUN = new T.Color(0xffffff), CORE_WARM = new T.Color(0xffe9a8);
+const coreGeo = new T.SphereGeometry(.2, 12, 9), coreMat = new T.MeshBasicMaterial({color: 0xffffff}), coreWarmMat = new T.MeshBasicMaterial({color: 0xffe9a8});
+const bfxCore = new T.InstancedMesh(coreGeo, coreMat, 96);   // the white core of a gunner's shot (the one extra draw call)
+const bfxAll = [bfxDisc, bfxLane, bfxOrb, bfxTrail, bfxCore];
 for (const m of bfxAll) { m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); root.add(m); }
 const bfxM = new T.Matrix4(), bfxQ = new T.Quaternion(), bfxP = new T.Vector3(), bfxS = new T.Vector3(), bfxY = new T.Vector3(0, 1, 0);
 function batchFx(kind, x, z, sx, sz, ang, dur, col) { const d = {kind, x, z, sx, sz, ang, t: 0, dur, col: new T.Color(col), dead: false}; bfx.push(d); return d; }
@@ -847,8 +854,15 @@ function writeBatch() {   // the picture, only when drawing; nothing is written 
     else if (d.kind === 'lane' && nl < FXN) { bfxS.set(d.sx, 1, Math.max(.01, d.sz * k)); bfxM.compose(bfxP, bfxQ, bfxS); bfxLane.setMatrixAt(nl, bfxM); bfxLane.setColorAt(nl++, d.col); }   // the line grows from the muzzle over its 0.3 s
   }
   let nb = 0;
-  for (const e of enemyShots) { if (nb >= 96) break; bfxQ.setFromAxisAngle(bfxY, Math.atan2(e.vx, e.vz)); bfxP.set(e.m.position.x, 1.05, e.m.position.z); bfxS.setScalar(1.35); bfxM.compose(bfxP, bfxQ, bfxS); bfxOrb.setMatrixAt(nb, bfxM); bfxTrail.setMatrixAt(nb++, bfxM); }
-  bfxDisc.count = nd; bfxLane.count = nl; bfxOrb.count = bfxTrail.count = nb;
+  let nc = 0;
+  for (const e of enemyShots) {
+    if (nb >= 96) break; const gun = e.from?.kind === 'gunner';
+    bfxQ.setFromAxisAngle(bfxY, Math.atan2(e.vx, e.vz)); bfxP.set(e.m.position.x, 1.05, e.m.position.z); bfxS.setScalar(1.35); bfxM.compose(bfxP, bfxQ, bfxS); bfxOrb.setMatrixAt(nb, bfxM); bfxOrb.setColorAt(nb, gun ? GUN_COL : SHOT_COL);   // drawn radius .26 x 1.35 = .35 m = the shot's own hit radius: not made smaller
+    if (gun) { bfxS.set(.7, .7, 1); bfxM.compose(bfxP, bfxQ, bfxS); }   // the trail has no hit box: a gunner's is 70% as thick
+    bfxTrail.setMatrixAt(nb, bfxM); bfxTrail.setColorAt(nb, gun ? GUN_TRAIL : SHOT_TRAIL); nb++;
+    bfxS.setScalar(1); bfxP.y += .3; bfxM.compose(bfxP, bfxQ, bfxS); bfxP.y -= .3; bfxCore.setMatrixAt(nc, bfxM); bfxCore.setColorAt(nc++, gun ? CORE_GUN : CORE_WARM);   // the core sits .3 m high so its top shows out of the solid ball (inside it, it would be hidden from the camera); every enemy shot has a core (a gunner's white, the others' warm yellow-white): one instanced mesh, one draw call while any enemy shot is in the air
+  }
+  bfxDisc.count = nd; bfxLane.count = nl; bfxOrb.count = bfxTrail.count = nb; bfxCore.count = nc;
   for (const m of bfxAll) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
   bfxDisc.material.opacity = Math.min(1, tgFill.opacity / .3); bfxLane.material.opacity = tgEdge.opacity * .6;
 }
@@ -1191,7 +1205,7 @@ function startRoom() {
   bossDue = !!R.boss; placeBoss(); if (R.boss) bossHorn();
   if (testClearArmed && !R.boss && !R.prize) { testClearArmed = false; queue.length = 0; for (const f of foes) f.hp = 0; }   // ?clear=1: this room is cleared at once
   if (room > 0 && !R.boss && !R.prize) layMines(Math.ceil((3 + room * 2) / 2));   // half as many mines as before
-  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`);   // the big screen says the room's name once; no second banner over the floor
+  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) { p.cash0 = p.cash; p.pc0 = p.pc; } exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); boardAt = performance.now() + 5000;   // the big screen says the room's name once; no second banner over the floor
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
   introHudT = R.boss ? 3.6 : 0; $('#hud').classList.toggle('intro', !!R.boss);   // boss announced: the seat plates are out of the board's way from the first frame (hud() keeps it for 3.6 s and while the intro runs)
 }
@@ -1441,7 +1455,7 @@ function snapshot() {
     ids: players.map((p) => p.dev), p: players.map((p) => [p.dev !== null, r2(p.x), r2(p.z), r2(p.f), p.alive, p.lives, p.cash, p.gun, p.hits, p.prot ? 1 : 0]), d: diff,
     f: foes.map((f) => [f.id ??= ++fid, f.kind || Object.keys(bosses).find((k) => bosses[k] === f.boss), r2(f.x), r2(f.z), f.hp, f.max || 0]),
     s: shots.map((b) => [r2(b.m.position.x), r2(b.m.position.z), r2(b.m.rotation.y), b.p.i]),
-    e: enemyShots.map((b) => [r2(b.m.position.x), r2(b.m.position.z)]),
+    e: enemyShots.map((b) => [r2(b.m.position.x), r2(b.m.position.z), b.from?.kind === 'gunner' ? 1 : 0]),   // the third number (a gunner's shot) is last and optional
     bs: bossSnap(),
     res: state === 'over' ? $('#msg').innerHTML : 0,
     it: items.map((i) => [i.kind, r2(i.g.position.x), r2(i.g.position.z)]), m: mines.map((m) => [r2(m.x), r2(m.z)])};
@@ -1549,7 +1563,7 @@ function applySnap(n) {
   if (!tune) snd.music.pause(); else if (snd.music.paused) snd.music.play().catch(() => {});
   $('#cover').hidden = !show;
   if (show) { if (n.res) { if (n.res !== resSeen) { resSeen = n.res; $('#msg').replaceChildren(safeCard ? safeCard(n.res) : 'THE SHOW IS OVER'); } $('#go').textContent = 'Waiting for the host…'; $('#go').disabled = true; } else { resSeen = null; $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.'; } }
-  if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); }
+  if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; setTheme(n.r); jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); boardAt = performance.now() + 5000; }
   if (DIFFS[n.d]) D = DIFFS[n.d];
   n.p.forEach(([on, x, z, f, alive, lives, cash, gun, hits, pr], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (n.ids[i] === 'net:' + net.selfId ? 'me' : 'them') : null, to: {x, z}, f, alive, lives, cash, gun, hits, prot: pr === 1}); });
   queue.length = n.left;
@@ -1568,9 +1582,9 @@ function applySnap(n) {
   for (const [id, f] of ghosts) if (!seen.has(id)) { burst(f.x, 1, f.z, f.boss ? 220 : 14); sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : 2.6, .45, 0xff7a2f); dropLook(f); ghosts.delete(id); }
   guestBoss(n.bs || null, foes.find((q) => q.boss));
   cut.uCut.value.fromArray(n.cut);
-  const all = n.s.map(([x, z, ry, i]) => [x, z, ry, boltGeo, boltMats[i]]).concat(n.e.map(([x, z]) => [x, z, 0, orbGeo, orbMat]));
+  const all = n.s.map(([x, z, ry, i]) => [x, z, ry, boltGeo, boltMats[i]]).concat(n.e.map(([x, z, g]) => [x, z, 0, orbGeo, g === 1 ? gunShotMat : orbMat, g === 1]));
   while (ghostShots.length < all.length) ghostShots.push(mesh(boltGeo, orbMat, 0, 1.05, 0));
-  ghostShots.forEach((m, i) => { m.visible = i < all.length; if (m.visible) { const [x, z, ry, geo, mat] = all[i]; m.geometry = geo; m.material = mat; m.position.set(x, 1.05, z); m.rotation.y = ry; } });
+  ghostShots.forEach((m, i) => { m.visible = i < all.length; if (m.visible) { const [x, z, ry, geo, mat, gun] = all[i]; m.geometry = geo; m.material = mat; m.position.set(x, 1.05, z); m.rotation.y = ry; m.scale.setScalar(geo === orbGeo ? 1.35 : 1); if (geo === orbGeo) { const cm = gun ? coreMat : coreWarmMat; (m.userData.core ||= mesh(coreGeo, cm, 0, .22, 0, m)).material = cm; m.userData.core.visible = true; } else if (m.userData.core) m.userData.core.visible = false; } });
   const keep = new Map(n.it.map(([kind, x, z]) => [kind + x + '/' + z, [kind, x, z]]).concat(n.m.map(([x, z]) => ['mine' + x + '/' + z, ['', x, z]])));
   for (const [key, [kind, x, z]] of keep) if (!ghostItems.has(key)) {
     let g;
@@ -1840,6 +1854,7 @@ function frameStep(dt, draw = true) {   // one frame of the game: the render loo
   shake *= Math.exp(-7 * realDt); juiceTick(realDt);
   cameraStep(dt, ox, oz);
   if (draw) {
+  if (boardAt && performance.now() >= boardAt) jumbo('', '');
   cardTick(realDt); protLook(); writeBatch(); fadeBlockers(); hud(dt); sticksUI();
   $('#pauseBtn').hidden = state !== 'play' || paused || !(touchSeen || matchMedia('(pointer:coarse)').matches) || !!(net && !net.host);
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
@@ -1892,6 +1907,6 @@ jumbo(TITLE, 'live tonight');
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch(() => { $('#link').hidden = false; $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
-  window.__swarm = {TITLE, snapshotBytes: (strip) => { const s = snapshot(); if (strip) s.p = s.p.map((q) => q.slice(0, 9)); return JSON.stringify(s).length; }, get cardPaused() { return cardPaused; }, get cardCount() { return cardCount; }, get musicPaused() { return snd.music.paused; }, get paused() { return paused; }, get bosses() { return bosses; }, get boardTitleRect() { jg.font = 'italic 900 112px Chakra Petch,sans-serif'; const w = Math.min(990, jg.measureText(jumboText).width), x0 = -w / 2 / 1024 * 17, x1 = w / 2 / 1024 * 17, y1 = 4.6 + (.5 - 30 / 256) * 4.25, y0 = 4.6 + (.5 - 150 / 256) * 4.25, z = jumboScreen.position.z, W = innerWidth, Hh = innerHeight, pr = (x, y) => { const v = new T.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]; }, a = pr(x0, y1), b = pr(x1, y0); return {l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), t: Math.min(a[1], b[1]), b: Math.max(a[1], b[1])}; }, seed: (n) => { rndState = n === null ? null : ((n * 2654435761) % 2147483647) || 1; rndFxState = n === null ? null : ((n * 40503 + 7) % 2147483647) || 1; }, get cam() { return cam; }, get lastHit() { return lastHit; }, onScreen: inPicture,  DIFFS, setDifficulty: pickDiff, bboxOf: (o) => { const b = new T.Box3().setFromObject(o); return [b.min.x, b.max.x, b.min.z, b.max.z]; }, get decals() { return decals; }, get waveB() { return waveB; }, get chargerBusy() { return chargerBusy; }, get slowT() { return slowT; }, get hitArrow() { return hitArrow; }, START_LIVES, enemyShots, get cols() { return COLS; }, get exitDoor() { return exitDoor; }, pause, get fxReady() { return !!lib; }, set fxOff(v) { if (v) lib = null; }, votes: {get vote() { return vote; }, get fastForced() { return twistFast; }, get seed() { return VOTE_SEED; }, set seed(v) { VOTE_SEED = v; }, get twist() { return twist; }, get next() { return twistNext; }, set next(v) { twistNext = v; }, begin: voteBegin, finish: voteFinish, TWISTS, get cash() { return twistCash; }}, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, frame: frameStep, resetFx: () => { shake = 0; kick = 0; hitStop = 0; slowT = 0; hitArrowT = 0; clock = 0; burstN = 0; lastDoor = -1; edgeT = 0; healT = 0; combo = 0; comboT = 0; bossHitAt = 0; grabN = 0; grabT = 0; tickSec = -1; hype = 0; prizeT = 0; prizeWave = 0; humanOutT = 0; roleT = 0; bossDue = false; chargerBusy = null; waveB = null; twistShieldT = 0; vote = null; twist = null; twistNext = null; twistCash = 1; twistFast = false; clearT = 0; itemT = 3; spawnT = 0; Object.assign(rig, {x: 0, z: 1.5, punch: 0, intro: 0, boss: null, dist: undefined, dc: undefined, dd: undefined}); for (const p of players) { delete p.gapA; p.windT = 0; } }, hookOff: () => V.setHook(() => {}), hookOn: () => V.setHook((dt) => frameStep(dt, true)), pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
+  window.__swarm = {TITLE, get enemyShots() { return enemyShots; }, get boardText() { return jumboText; }, get coreCount() { return bfxCore.count; }, get orbCount() { return bfxOrb.count; }, snapshotBytes: (strip) => { const s = snapshot(); if (strip) s.p = s.p.map((q) => q.slice(0, 9)); return JSON.stringify(s).length; }, get cardPaused() { return cardPaused; }, get cardCount() { return cardCount; }, get musicPaused() { return snd.music.paused; }, get paused() { return paused; }, get bosses() { return bosses; }, get boardTitleRect() { jg.font = 'italic 900 112px Chakra Petch,sans-serif'; const w = Math.min(990, jg.measureText(jumboText).width), x0 = -w / 2 / 1024 * 17, x1 = w / 2 / 1024 * 17, y1 = 4.6 + (.5 - 30 / 256) * 4.25, y0 = 4.6 + (.5 - 150 / 256) * 4.25, z = jumboScreen.position.z, W = innerWidth, Hh = innerHeight, pr = (x, y) => { const v = new T.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * Hh]; }, a = pr(x0, y1), b = pr(x1, y0); return {l: Math.min(a[0], b[0]), r: Math.max(a[0], b[0]), t: Math.min(a[1], b[1]), b: Math.max(a[1], b[1])}; }, seed: (n) => { rndState = n === null ? null : ((n * 2654435761) % 2147483647) || 1; rndFxState = n === null ? null : ((n * 40503 + 7) % 2147483647) || 1; }, get cam() { return cam; }, get lastHit() { return lastHit; }, onScreen: inPicture,  DIFFS, setDifficulty: pickDiff, bboxOf: (o) => { const b = new T.Box3().setFromObject(o); return [b.min.x, b.max.x, b.min.z, b.max.z]; }, get decals() { return decals; }, get waveB() { return waveB; }, get chargerBusy() { return chargerBusy; }, get slowT() { return slowT; }, get hitArrow() { return hitArrow; }, START_LIVES, enemyShots, get cols() { return COLS; }, get exitDoor() { return exitDoor; }, pause, get fxReady() { return !!lib; }, set fxOff(v) { if (v) lib = null; }, votes: {get vote() { return vote; }, get fastForced() { return twistFast; }, get seed() { return VOTE_SEED; }, set seed(v) { VOTE_SEED = v; }, get twist() { return twist; }, get next() { return twistNext; }, set next(v) { twistNext = v; }, begin: voteBegin, finish: voteFinish, TWISTS, get cash() { return twistCash; }}, LOD_LO, addFoe, DOORS, mines, players, foes, items, start, join, addItem, PROPS, get ROOMS() { return ROOMS; }, step: runSim, frame: frameStep, resetFx: () => { shake = 0; kick = 0; hitStop = 0; slowT = 0; hitArrowT = 0; clock = 0; burstN = 0; lastDoor = -1; edgeT = 0; healT = 0; combo = 0; comboT = 0; bossHitAt = 0; grabN = 0; grabT = 0; tickSec = -1; hype = 0; prizeT = 0; prizeWave = 0; humanOutT = 0; roleT = 0; bossDue = false; chargerBusy = null; waveB = null; twistShieldT = 0; vote = null; twist = null; twistNext = null; twistCash = 1; twistFast = false; clearT = 0; itemT = 3; spawnT = 0; Object.assign(rig, {x: 0, z: 1.5, punch: 0, intro: 0, boss: null, dist: undefined, dc: undefined, dd: undefined}); for (const p of players) { delete p.gapA; p.windT = 0; } }, hookOff: () => V.setHook(() => {}), hookOn: () => V.setHook((dt) => frameStep(dt, true)), pickMode, MODES, vault, tickItems, T, cam, boomTest: () => play('boom', .3, 0), get state() { return state; }, get decals() { return decals; }, say,  get gl() { return V.composer.renderer; }, get scene() { return V.scene; }, get root() { return root; }, get crowd() { return crowdModels; }, pool: (k) => pools[k], get gboss() { const f = foes.find((q) => q.boss); return {id: gb.id, ph: gb.ph, stage: gb.a?.stage, n: decals.length, glow: f?.boss.mats?.[0]?.emissiveIntensity ?? 0, tell: tell.visible}; }, bossGlow, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>
