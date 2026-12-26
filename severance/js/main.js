@@ -18,7 +18,14 @@ import { isCircle, Bend } from './gesture.js';
 // its cap, and nothing had drawn those yet. compile them off the main thread the moment the kind first appears
 const warmed = new Set();
 setCompiler(() => { try { return (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).catch(() => {}); } catch { return Promise.resolve(); } });
-function viewFor(m, frame) {
+// draw the meshes under these roots one at a time, a frame each (the first draw of a program is the slow part), then call done
+function sliceDraw(roots, done) {
+  const ms = []; for (const root of roots) root.traverse((o) => { if (o.isMesh) { ms.push([o, o.visible]); o.visible = false; } });
+  let i = 0, held = 0;
+  const step = () => { if (i > 0 && held === 0) ms[i - 1][0].visible = false; if (held > 0) { held--; return requestAnimationFrame(step); } if (i < ms.length) { ms[i][0].visible = ms[i][1]; i++; held = 1; return requestAnimationFrame(step); } requestAnimationFrame(() => requestAnimationFrame(done)); };
+  requestAnimationFrame(step);
+}
+function viewFor(m, frame, onDone) {
   const v = new (VIEW[KINDS[m.kind].rig] || MonsterView)(scene, m, frame, gore);
   if (!warmed.has(m.kind) && v.meshes?.length && !KINDS[m.kind].swarm) {
     warmed.add(m.kind);
@@ -37,7 +44,9 @@ function viewFor(m, frame) {
     const mark = null;
     gore.warmDecals();
     // programs first (off the main thread), then two real frames with the copy in the scene so the shadow-pass programs build too
-    const drop = () => requestAnimationFrame(() => requestAnimationFrame(() => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); }));
+    const finish = () => { for (const [m, par, pos] of homes) { m.visible = false; par.add(m); m.position.copy(pos); } if (mark) mark.visible = false; scene.remove(w); w.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); }); if (onDone) onDone(); };
+    // the first draw of each program is the slow part (up to a second or two for a creature's whole set): draw the copy one mesh per frame, so no frame carries more than one program's worth
+    const drop = () => sliceDraw(m.prewarm ? [w, v.root] : [w], finish);
     try { (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).then(drop, drop); } catch { drop(); }
     // and one whole cut on a throw-away copy far below the floor, a moment after it appears: the mesh split, the cap, the loose
     // piece's skeleton and a batch of blood all run once here, so the first real cut finds them warm
@@ -51,7 +60,21 @@ function viewFor(m, frame) {
       } catch (e) { console.warn('warm cut', e); }
     }, 700);
   }
+  else if (m.prewarm && onDone) sliceDraw([v.root], onDone);
   return v;
+}
+// every kind this floor will show is built and drawn once, out of sight, in the quiet at the start (one at a time, one mesh a frame), so the first
+// real appearance in a fight finds its programs ready; the late kinds follow in the walk's quiet
+const prewarm = { cur: null, quietAt: 0, fake: 0, done: new Set() };
+function prewarmStep(now) {
+  if (!game || state !== 'play' || prewarm.cur) return;
+  if (game.phase !== 'walk' || game.monsters.some((m) => m.state && m.state !== 'pending' && m.state !== 'gone')) return;
+  if (!prewarm.quietAt) prewarm.quietAt = now + 400; if (now < prewarm.quietAt) return;
+  const want = new Set(); for (const b of game.plan.beats) { for (const x of (b.fight || [])) want.add(x.kind); for (const x of [b.still, b.creep, b.scream]) if (x) want.add(x.kind); if (b.spiders) want.add('spider'); if (b.dark) SMALL.forEach((k) => want.add(k)); }
+  const k = [...want].find((q) => KINDS[q] && !KINDS[q].swarm && !warmed.has(q) && !prewarm.done.has(q) && have(KINDS[q].model)); if (!k) return; prewarm.done.add(k);
+  const fr = fightFrame || frameFor(game.s);   // the same kind of frame the fights use
+  const mon = { kind: k, id: -5000 - (prewarm.fake++), x: 0, z: 0, state: 'pending', prewarm: true };
+  try { const v = viewFor(mon, fr, () => { try { v.dispose(); } catch { /* gone */ } prewarm.cur = null; prewarm.quietAt = performance.now() + 250; }); prewarm.cur = v; v.root.position.y = -300; } catch (e) { console.warn('prewarm', k, e); prewarm.cur = null; prewarm.quietAt = performance.now() + 2000; }
 }
 import { Gore, Lens, loadBlood, warmSplats } from './fx.js';
 import { Mic } from './mic.js';
@@ -893,6 +916,7 @@ function tick(real, now) {
     }
     world.update(dt, T);
     gore.update(dt);
+    prewarmStep(performance.now());
     if (game && fightFrame) {
       for (const m of game.monsters) if (!views.has(m.id)) { views.set(m.id, viewFor(m, fightFrame)); break; }   // one body per frame: building a view (and, the first time for a kind, measuring its reach, 6-20 ms) never lands on one frame together with the others
     }
