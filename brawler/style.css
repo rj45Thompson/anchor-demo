@@ -259,7 +259,7 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px 4px; text-align: 
 #foe .meter { height: 18px; border-width: 3px; }
 #foe .meter i { background: #ff5a5f; border-bottom-color: #a3282c; }
 #foe .meter u { background: #f3d36b; }
-@media (orientation: portrait) { #foe { top: 54px; width: min(300px, 64vw); } }
+@media (orientation: portrait) { #foe { top: 54px; left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; width: calc(62vw - 30px); max-width: 300px; } }   /* the foe's bar is the right half, the hero's bars the left half: never one over the other (390 and 360 wide) */
 
 /* key art: the laundromat painting, rain over it, Suds and Thunder on one side and Stark on the other, big */
 #screen.title { background: linear-gradient(rgba(5, 3, 12, .55), rgba(5, 3, 12, .8)), url(art/intro/spin.webp) center / cover #05050a; }
