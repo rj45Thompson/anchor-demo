@@ -198,7 +198,7 @@ function menu() {
   paused = true; snd.warn('break', 99, 1, 1);        // a pause is silent: no ticks, no heartbeat
   const m = openModal('menu');
   m.append(el('h2', '', 'Paused'));
-  const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>${g && g.opts.guide ? 'Right element: <b>triple</b> damage. Wrong one: <b>half</b>. Weak here: <b>a third</b> (the element just before it in the chain).' : 'Each element does <b>double</b> damage to the next and <b>half</b> to the one before:'}<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
+  const help = (el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>${T.elementHelp(!!(g && g.opts.guide))}<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
   const row = el('div', 'go menurow');
   row.append(btn('Resume', () => { closeModal(); paused = false; }, 'big'));          // always goes on (it used to put back the pause it found, so a pause made by leaving the app stuck for good)
   row.append(btn(snd.muted ? 'Sound: off' : 'Sound: on', () => { const off = snd.toggleMute(); row.children[1].textContent = off ? 'Sound: off' : 'Sound: on'; }));
@@ -299,7 +299,7 @@ function hud() {
   if (g.opts.guide && nextN <= g.last) {
     if (advKey !== Math.max(1, nextN)) { adv = S.adviseWave(g, Math.max(1, nextN)); advKey = Math.max(1, nextN); }
     const be = adv.beat ? ` <span class="chip" style="color:${T.EL_COLOR[adv.beat]}">${T.EL_MARK[adv.beat]} ${T.EL_NAME[adv.beat]}</span>` : '';
-    const more = `${$('#nextInfo').innerHTML}<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${adv.tower}${be}</span><span class="inc">${adv.tip}</span>`;
+    const more = `${$('#nextInfo').innerHTML}<span class="inc"><b>Coming</b> ${adv.text}</span><span class="inc"><b>Best</b> ${(adv.towers || [adv.tower]).join(' + ')}${be}</span><span class="inc">${adv.tip}</span>`;
     const sign = waveSign(adv, Math.max(1, nextN)), cnt = g.phase === 'break' ? `${Math.ceil(g.timer)}s` : g.phase === 'wave' ? String(left) : '';
     // the sign: at most 5 words in big type and one picture of the foe; everything else sits behind a tap on the panel
     $('#nextInfo').innerHTML = `<span class="foe" data-pic="${sign.pic}"></span><span class="sign"><b>${sign.big}</b></span><span class="tmr">${cnt}</span><i class="more">i</i>`;
@@ -344,8 +344,8 @@ function confirmBuild() {
 function card(def, price, ok, why, onTap, extra = '') {
   const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)}<s> gold${def.essence ? ' + 1 essence' : ''}</s></i>${why ? `<em>${why}</em>` : ''}${extra}`);
   b.dataset.tower = def.id;
-  if (adv && def.el !== 'composite' && ELS.includes(def.el)) { const m = multiplier(def.el, adv.armor, true), s = fxState(m); if (s !== 'plain') { b.dataset.fx = s; b.classList.add('fx-' + s); b.title = FX_TEXT[s]; b.insertAdjacentHTML('beforeend', `<u class="fxb fx-${s}">${FX_MARK[s]} ${fxNum(m)} <small>${s === 'good' ? 'right' : s === 'half' ? 'wrong' : 'weak'}</small></u>`); } }      // the three states, each with its own shape and word
-  if (adv && ((adv.beat && def.el === adv.beat) || (def.tier === 1 && ((adv.tower === 'Watchtower' && def.fam === 'ARCHER') || (adv.tower === 'Drum Cannon' && def.fam === 'CANNON'))))) { b.classList.add('beat'); b.dataset.beat = '1'; }      // the wave's weakness: the card of the tower that beats it glows
+  if (adv && def.el !== 'composite' && ELS.includes(def.el)) { const m = multiplier(def.el, adv.armor, true), s = fxState(m); if (s !== 'plain') { b.dataset.fx = s; b.classList.add('fx-' + s); b.title = FX_TEXT[s]; b.insertAdjacentHTML('beforeend', `<u class="fxb fx-${s}">${FX_MARK[s]} ${fxNum(m)}</u>`); } }      // the three states, each with its own shape and word
+  if (adv && ((adv.beat && def.el === adv.beat) || (def.tier === 1 && (((adv.towers || [adv.tower]).includes('Watchtower') && def.fam === 'ARCHER') || ((adv.towers || [adv.tower]).includes('Drum Cannon') && def.fam === 'CANNON'))))) { b.classList.add('beat'); b.dataset.beat = '1'; }      // the wave's weakness: the card of the tower that beats it glows
   b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
   return b;
 }
@@ -358,7 +358,8 @@ function statLine(def, t) {
   const now = S.waveInfo(g, g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave)), gd = !!g.opts.guide, m = multiplier(def.el, now.armor, gd);
   if (m !== 1 && !gd) bits.push(`<span class="mul ${m > 1 ? 'good' : 'bad'}">\u00d7${m} vs ${T.EL_NAME[now.armor]}</span>`);
   else if (m !== 1) { const s = fxState(m); bits.push(`<span class="mul fx-${s}" title="${FX_TEXT[s]}">${FX_MARK[s]} ${fxNum(m)} vs ${T.EL_NAME[now.armor]}</span>`); }
-  return `<div class="statline">${bits.join('<span class="dot">·</span>')}</div>`;
+  const mulBit = bits.find((x) => x.startsWith('<span class="mul')), rest = bits.filter((x) => x !== mulBit);
+  return `<div class="statline">${rest.join('<span class="dot">·</span>')}</div>` + (mulBit ? `<div class="statline mulline">${mulBit}</div>` : '');      // the effect line has a line of its own: it is never cut at the right
 }
 
 // The build/upgrade sheet shrinks to icons and sits where it hides the least road: the corner or edge strip with the fewest road points under it,

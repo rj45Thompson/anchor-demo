@@ -794,7 +794,7 @@ export class View {
     { const tt = document.getElementById('toast'); if (tt) tt.classList.remove('show'); }      // an older small message never stays under a new plate
     const host = this.canvas.parentElement, boss = BOSSES.find((b) => b.id === ev.boss); if (!host || !boss) return;
     const el = document.createElement('div'); el.className = 'wbanner boss bosswarn' + (host === document.body ? '' : ' inpane');
-    el.innerHTML = `<div class="plate"><b class="wn">Boss incoming</b><span class="wt">${boss.name}</span></div>`;
+    el.innerHTML = `<div class="plate"><div class="tx"><b class="wn">Boss incoming</b><span class="wt">${boss.name}</span></div></div>`;
     const cell = this.mon.cell(boss.id);
     if (cell) { const p = document.createElement('i'); p.className = 'port'; const k = this.mon.meta.cols; p.style.backgroundImage = `url(${this.mon.url('monsters.webp')})`; p.style.backgroundSize = `${k * 100}% ${k * 100}%`; p.style.backgroundPosition = `${this.mon.meta.cells[boss.id][0] / (k - 1) * 100}% ${this.mon.meta.cells[boss.id][1] / (k - 1) * 100}%`; el.querySelector('.plate').prepend(p); }
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
@@ -833,7 +833,7 @@ export class View {
     this.hintSpot = { cx: ev.cx, cy: ev.cy, x: (ev.cx + 0.5) * b.tile, y: (ev.cy + 0.5) * b.tile, until: performance.now() + 25000 };
     const el = document.createElement('div'); el.className = 'wbanner hintbar' + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
-    el.innerHTML = '<div class="plate"><b class="wn">It got through</b><span class="wt">Build on the ring</span></div>';
+    el.innerHTML = '<div class="plate"><div class="tx"><b class="wn">It got through</b><span class="wt">Build on the ring</span></div></div>';
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 8000);
   }
@@ -876,7 +876,7 @@ export class View {
     const rank = ev.rank || 'wave', el = document.createElement('div');
     el.className = 'wbanner incoming ' + rank + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';
-    el.innerHTML = `<div class="plate"><b class="wn">Next: wave ${ev.n}</b><span class="wt">${ev.text}</span></div>`;
+    el.innerHTML = `<div class="plate"><div class="tx"><b class="wn">Next: wave ${ev.n}</b><span class="wt">${ev.text}</span></div></div>`;
     const tp = ev.twist || ev.thief; if (tp) { el.classList.add('twist'); this.addPort(el, tp.pic); }
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2400);
@@ -892,7 +892,7 @@ export class View {
     const el = document.createElement('div'); el.className = 'wbanner ' + rank + (tw ? ' twist' : '') + (host === document.body ? '' : ' inpane');
     el.style.top = ((this.inset ? this.inset.top : 0) + 6) + 'px';     // a thin strip BELOW the top bar: never over lives, gold, the lane or the build sheet
     const what = tw ? tw.text : (boss ? boss.name + ' leads ' : '') + names.filter((n) => !boss || n !== boss.name).slice(0, 3).join(', ');
-    el.innerHTML = `<div class="plate"><b class="wn">${tw ? `Wave ${ev.n}: ${tw.name}` : `${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'} ${ev.n}`}</b><span class="wt">${what}</span></div>`;
+    el.innerHTML = `<div class="plate"><div class="tx"><b class="wn">${tw ? `Wave ${ev.n}: ${tw.name}` : `${rank === 'boss' ? 'Boss wave' : rank === 'elite' ? 'Elite wave' : 'Wave'} ${ev.n}`}</b><span class="wt">${what}</span></div></div>`;
     this.addPort(el, boss ? boss.id : tw ? tw.pic : null);
     host.querySelectorAll('.wbanner').forEach((x) => x.remove());
     host.append(el); this.placeBanner(el); setTimeout(() => el.remove(), 2250);

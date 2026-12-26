@@ -28,10 +28,13 @@ for W,H,fmt in ((390,844,'upright'),(915,412,'landscape')):
                     if n in (10,20): ok(f'{fmt} wave {n}: boss plate text never truncated {st["plates"][0]["t"]}',st['plates'][0]['ell']!='ellipsis' and st['plates'][0]['wt']<=st['plates'][0]['wc']+1)
                 if i>=30 and shots: break
             if n==20:
-                for i in range(40):
-                    pg.wait_for_timeout(300)
+                for i in range(240):
+                    pg.evaluate("__ogtd.advance(0.5)")
                     if pg.evaluate("__ogtd.g.creeps.some(c=>c.rank==='boss')"): break
-                pg.wait_for_timeout(2500);pg.screenshot(path=OUT+f'ogtd_{TAG}_wave20_boss_{fmt}.png')
+                pg.evaluate("__ogtd.advance(6)");pg.wait_for_timeout(500)
+                info=pg.evaluate("(()=>({wave:__ogtd.g.wave,boss:__ogtd.g.creeps.filter(c=>c.rank==='boss'&&c.hp>0).length}))()")
+                if TAG=='after': ok(f'{fmt} wave 20: still the fight with the Brood Queen alive {info}',info['wave']==20 and info['boss']>=1)
+                pg.screenshot(path=OUT+f'ogtd_{TAG}_wave20_fight_{fmt}.png')
             if n==15 and TAG=='before': pass
         if TAG!='after': continue
         # the three effect states on the build cards
@@ -42,6 +45,8 @@ for W,H,fmt in ((390,844,'upright'),(915,412,'landscape')):
         kinds=sorted(set(x[1] for x in fx))
         ok(f'{fmt}: the build cards show three states apart (good / half / weak) {fx}',kinds==['good','half','weak'] and sum(1 for x in fx if x[1]=='good')==1 and sum(1 for x in fx if x[1]=='weak')==1)
         ok(f'{fmt}: each state has its own shape mark',len(set(x[2].split()[0] for x in fx))==3)
+        geo=pg.evaluate("[...document.querySelectorAll('#sheet .card[data-fx]')].map(b=>{const f=b.querySelector('.fxb').getBoundingClientRect(),i=b.querySelector('img').getBoundingClientRect(),p=b.querySelector('i').getBoundingClientRect();const ov=(a,c)=>Math.max(0,Math.min(a.right,c.right)-Math.max(a.left,c.left))*Math.max(0,Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top));return [Math.round(f.width),Math.round(f.height),Math.round(ov(f,i)),Math.round(ov(f,p))]})")
+        ok(f'{fmt}: badges are small ({geo}) and never cover the price',all(x[0]<=44 and x[1]<=18 and x[3]==0 for x in geo))
         pg.screenshot(path=OUT+f'ogtd_after_cards3_{fmt}.png')
         pg.keyboard.press('Escape');pg.wait_for_timeout(300)
         # the wave sign and the details (tip text)
@@ -53,7 +58,9 @@ for W,H,fmt in ((390,844,'upright'),(915,412,'landscape')):
         # tower sheet with the x-vs line: build a Fire Watchtower and open its sheet
         pg.evaluate("(()=>{const g=__ogtd.g,S=__ogtd.S;const t=S.makeTower(g,'FIRE ARCHER',5,8);t.busy=0;g.towers.push(t)})()");pg.wait_for_timeout(500)
         tt=T()['towers'][0];pg.touchscreen.tap(tt['x'],tt['y']);pg.wait_for_timeout(700)
-        mul=pg.evaluate("(document.querySelector('#sheet .mul')||{}).textContent||''");ok(f'{fmt}: the tower sheet shows the effect line with a shape mark ({mul})',len(mul)>2 and mul[0] in '\u25B2\u25AC\u25BC')
+        mul=pg.evaluate("(document.querySelector('#sheet .mul')||{}).textContent||''");sl=pg.evaluate("(()=>{const e=document.querySelector('#sheet .mulline');const sh=document.querySelector('#sheet').getBoundingClientRect();if(!e)return null;const r=e.getBoundingClientRect();return [Math.round(r.right),Math.round(sh.right)]})()")
+        ok(f'{fmt}: the effect line has its own line, inside the sheet {sl}',bool(sl) and sl[0]<=sl[1])
+        ok(f'{fmt}: the tower sheet shows the effect line with a shape mark ({mul})',len(mul)>2 and mul[0] in '\u25B2\u25AC\u25BC')
         pg.screenshot(path=OUT+f'ogtd_after_towersheet_{fmt}.png');pg.keyboard.press('Escape');pg.wait_for_timeout(300)
         # the paused menu: words + table
         pg.click('#bMenu');pg.wait_for_timeout(500);hp=pg.evaluate("(document.querySelector('.modal.menu .help')||{}).innerText||''")

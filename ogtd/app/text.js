@@ -1,5 +1,12 @@
 // Every name and description the player reads. All names are ours.
-import { EL_NAME } from '../rules/elements.js';
+import { EL_NAME, multiplier } from '../rules/elements.js';
+// The element rule in words, made FROM the numbers in the rules (so the help can never state a number the mode does not use). guided = the guided solo game.
+const WORD = (m) => (m === 3 ? 'triple' : m === 2 ? 'double' : m === 0.5 ? 'half' : Math.abs(m - 1 / 3) < 1e-9 ? 'a third' : m === 1 ? 'full' : String(m));
+export function elementRuleWords(guided) { return { match: WORD(multiplier('fire', 'nature', guided)), weak: WORD(multiplier('fire', 'water', guided)), other: WORD(multiplier('fire', 'earth', guided)) }; }
+export function elementHelp(guided) {
+  const w = elementRuleWords(guided);
+  return guided ? `Right element: <b>${w.match}</b> damage. Wrong one: <b>${w.other}</b>. Weak here: <b>${w.weak}</b> (the element just before it in the chain).` : `Each element does <b>${w.match}</b> damage to the next and <b>${w.weak}</b> to the one before:`;
+}
 export { EL_NAME };
 export const EL_COLOR = { composite: '#d9d2c0', fire: '#ff6a2b', water: '#35a7ff', nature: '#5fd14a', earth: '#c89045', light: '#ffe45e', dark: '#b06cff' };
 export const EL_MARK = { composite: '○', fire: '▲', water: '●', nature: '♣︎', earth: '■', light: '✦', dark: '◆' };

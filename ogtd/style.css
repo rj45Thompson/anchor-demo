@@ -145,8 +145,7 @@ body.wide .modal.title { align-items: center; }
 .armour td.bad { color: #ff8a75; background: rgba(230, 70, 50, .13); }
 .mul.fx-good { color: #b6ff7a; } .mul.fx-half { color: #ffd78a; } .mul.fx-weak { color: #ff8a75; }
 .armour td.fx-good { color: #b6ff7a; background: rgba(120, 200, 60, .14); } .armour td.fx-half { color: #ffd78a; } .armour td.fx-weak { color: #ff8a75; background: rgba(230, 70, 50, .13); }
-.card .fxb { position: absolute; right: 4px; top: 3px; text-decoration: none; font: 700 11px/1.1 system-ui; padding: 1px 4px; border-radius: 3px; background: rgba(20, 14, 6, .8); border: 1px solid currentColor; }
-.card .fxb small { font-size: 9px; font-weight: 700; }
+.card .fxb { position: absolute; right: 2px; top: 2px; text-decoration: none; font: 700 10px/1 system-ui; padding: 1px 3px; border-radius: 3px; background: rgba(20, 14, 6, .85); border: 1px solid currentColor; white-space: nowrap; pointer-events: none; }
 .card .fxb.fx-good { color: #b6ff7a; } .card .fxb.fx-half { color: #ffd78a; } .card .fxb.fx-weak { color: #ff8a75; }
 .card.fx-weak img { filter: saturate(.45) brightness(.85); }
 .stats { font: 400 15px/1.7 Georgia, serif; margin: 10px 0; }
@@ -189,6 +188,8 @@ body.wide #toast { top: 68px; }
 .wbanner.elite .plate { filter: drop-shadow(0 0 7px rgba(255, 211, 77, .75)) drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); }
 .wbanner .wn { font: 900 16px/1 Cinzel, Georgia, serif; color: #ffe9a8; white-space: nowrap; text-shadow: 0 1px 0 #3a2508; }
 .wbanner.boss .wn { color: #ffb070; } .wbanner.elite .wn { color: #fff09a; }
+.wbanner .tx { display: flex; align-items: center; gap: 10px; min-width: 0; }
+@media (max-width: 480px) { .wbanner .tx { flex-direction: column; align-items: flex-start; gap: 1px; padding: 3px 0; } .wbanner .wt { font-size: 11px; } }
 .wbanner .wt { font: 700 14px/1.1 Cinzel, Georgia, serif; color: #f6e7c1; white-space: normal; min-width: 0; text-shadow: 0 1px 2px #000; }      /* a long boss name wraps to a second line; never dots */
 @media (max-width: 480px) { .wbanner .wn { font-size: 14px; } .wbanner .wt { font-size: 12px; } .wbanner .plate { padding: 0 22px; } }
 .wbanner .port { flex: none; width: 34px; height: 34px; margin: -6px 0 -6px -14px; background-repeat: no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }

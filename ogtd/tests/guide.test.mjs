@@ -5,6 +5,10 @@ import * as S from '../rules/sim.js';
 import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
 import { callButtonHtml, waveSign, behindRects } from '../app/hintbar.js';
 import { createPlateGate } from '../app/platgate.js';
+import { TYPES, BOSSES } from '../rules/threat.js';
+import * as TX from '../app/text.js';
+import { FX_WEAK } from '../rules/elements.js';
+import { TOWERS } from '../rules/data.js';
 import { testWave, testStart } from '../rules/testsetup.js';
 import { LEVEL_FONT_PX, levelFont } from '../render/levelmark.js';
 import { leakCost } from '../rules/guide.js';
@@ -349,4 +353,34 @@ test('GD-30 a saved guided run (game state as JSON, written under the old number
   for (let i = 0; i < 120 * 30 && back.phase !== 'lost'; i++) { S.step(back); back.events.length = 0; }
   assert.ok(back.wave >= 12, 'it keeps playing: wave ' + back.wave); assert.ok(Number.isFinite(back.lives) && Number.isFinite(back.gold));
   assert.ok(back.towers.every((t) => S.TOWER[t.type]), 'every saved tower type still exists');
+});
+
+test('GD-31 buying an element never lowers a tower\'s damage per second, even against the worst armour (plain -> element, every family); element -> element changes are the same as under the old rules', () => {
+  const dps = (d) => (d.dmg || 0) / d.interval * (d.fam === 'CANNON' ? 1.25 : 1), worst = (d) => (d.el === 'composite' ? 1 : FX_WEAK);
+  let plain = 0, chain = 0, lowerAlready = [];
+  for (const a of TOWERS) for (const id of a.up) {
+    const b = S.TOWER[id]; if (!a.dmg || !b.dmg) continue;
+    if (a.el === 'composite') { plain++; assert.ok(dps(b) * worst(b) >= dps(a) - 1e-9, `${a.id} -> ${b.id}: ${(dps(b) * worst(b)).toFixed(1)} against ${dps(a).toFixed(1)}`); }
+    else { chain++; if (dps(b) < dps(a) - 1e-9) lowerAlready.push(`${a.id} -> ${b.id}`); }   // both are element towers: the ratio is the same at every armour, new rules or old
+  }
+  assert.ok(plain >= 12, 'plain -> element pairs checked: ' + plain);
+  // known and unchanged by this branch: a few element -> two-element combinations show a lower raw number because they trade it for an ability (bounce, grow, aura)
+  console.log('  GD-31: element -> element upgrades with a lower raw damage per second (same as before this branch): ' + lowerAlready.length + ' of ' + chain);
+});
+test('GD-32 the help text states the numbers the mode really uses (guided: triple / half / a third; other modes: double / half)', () => {
+  const g = TX.elementRuleWords(true), o = TX.elementRuleWords(false);
+  assert.deepEqual([g.match, g.other, g.weak], ['triple', 'half', 'a third']); assert.deepEqual([o.match, o.weak], ['double', 'half']);
+  assert.ok(TX.elementHelp(true).includes('triple') && !TX.elementHelp(true).includes('double')); assert.ok(TX.elementHelp(false).includes('double') && !TX.elementHelp(false).includes('triple'));
+  assert.equal(multiplier('fire', 'nature', true), 3); assert.equal(multiplier('fire', 'nature', false), 2); assert.equal(multiplier('fire', 'water', false), 0.5);
+});
+test('GD-33 every wave of the first map with flyers names a tower that hits them (never only Drum Cannons); wave 8 names both', () => {
+  const g = guide({ waves: 24 }); let withFlyers = 0;
+  for (let n = 1; n <= 24; n++) {
+    const a = S.adviseWave(g, n), fly = a.kinds.some((k) => (k.boss ? BOSSES.find((b) => b.id === k.id).fly : TYPES[k.id].fly));
+    if (!fly) continue; withFlyers++;
+    assert.ok(a.towers.includes('Watchtower') || a.tower === 'Upgraded towers', `wave ${n}: ${a.towers.join('+')} ${a.tip}`);
+    if (a.towers.includes('Drum Cannon')) assert.ok(/Watchtowers for the flying/.test(a.tip), `wave ${n}: ${a.tip}`);
+  }
+  assert.ok(withFlyers >= 3, 'waves with flyers: ' + withFlyers);
+  assert.match(S.adviseWave(g, 8).tip, /Drum Cannons for the .*Watchtowers for the flying Puffs/);
 });

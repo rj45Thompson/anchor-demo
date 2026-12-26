@@ -31,7 +31,7 @@ export function playCareful(o = {}) {
   const picks = ['water', 'earth', 'nature', 'light', 'dark'];
   while (g.phase !== 'lost' && !g.won && g.phase !== 'done' && g.t < maxT) {
     for (const e of g.events) {
-      if (e.e === 'incoming') want = r() < 0.5 + 0.5 * skill ? FIRST_OF[e.tower] || 'ARCHER' : (r() < 0.5 ? 'ARCHER' : 'CANNON');
+      if (e.e === 'incoming') want = r() < 0.5 + 0.5 * skill ? FIRST_OF[e.towers && e.towers.length > 1 ? e.towers[Math.floor(r() * e.towers.length)] : e.tower] || 'ARCHER' : (r() < 0.5 ? 'ARCHER' : 'CANNON');
       if (e.e === 'choice') choiceAt = r() < 0.6 + 0.4 * skill ? g.t + 2 + r() * 4 + (1 - skill) * 10 : null;
       if (e.e === 'die' && e.type === 'thief') thiefCaught++;
       if (e.e === 'leak' && e.type === 'thief') thiefEscaped++;
