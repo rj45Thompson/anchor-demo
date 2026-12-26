@@ -59,7 +59,7 @@ export class Sfx {
   // layered music bed: tempo and layers rise with p (0..1 = round progress)
   // the beach pack (audio/party): whistle on GO, cheer at the end, a small cheer for a double point, waves under the match
   get bp() { if (this._bp === undefined) { try { this._bp = new Sound(new URL('../audio/party/', import.meta.url).href); } catch { this._bp = null; } } return this._bp; }
-  beach(n) { const b = this.bp; if (b && this.on && !Sound.muted()) { try { b.play(n, { gain: this.peakK || 1 }); } catch { /* sound is optional */ } } }
+  beach(n) { const b = this.bp; if (b && this.on && !Sound.muted()) { try { b.play(n, cleanSound({ gain: this.peakK || 1 }, n)); } catch { /* sound is optional */ } } }
   // per game loudness: bed = music-bed level (1.5 = +3.5 dB), peak = every recorded cue and cheer (.89 = -1 dB)
   mix(mod) { this.bedK = (mod && mod.bed) || 1; this.peakK = (mod && mod.peak) || 1; if (this.mb && this.ctx) this.mb.gain.setTargetAtTime(this.bedK, this.ctx.currentTime, .05); }
   musicStart() { this.mus = { next: 0, step: 0 }; const b = this.bp; if (b && this.on && !Sound.muted()) try { b.loop('waves', 'waves'); } catch { /* optional */ } }
@@ -74,6 +74,7 @@ export class Sfx {
       if (p > .8) T(root * 8 * [1, 1.5][s & 1], sl * .6, 'square', .02);
       m.next += sl; m.step++; } }
   tone(f, d = 0.12, type = 'square', v = 0.08, slide = 0, at = 0, dest = null) {
+    if (![f, d, v, slide, at].every(Number.isFinite)) { cleanSound({ f, d, v, slide, at }, 'tone'); f = Number.isFinite(f) ? f : 440; d = Number.isFinite(d) ? d : .1; v = Number.isFinite(v) ? v : .05; slide = Number.isFinite(slide) ? slide : 0; at = Number.isFinite(at) ? at : 0; }
     if (!this.on || !this.ctx || Sound.muted()) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(dest || c.destination); o.start(t); o.stop(t + d + 0.02);
@@ -81,7 +82,7 @@ export class Sfx {
   play(n, o = {}) {
     if (n === 'go') this.beach('whistle'); else if (n === 'end' || n === 'win') this.beach('cheer'); else if (n === 'pop' && (this._cs || 0) < (this.ctx ? this.ctx.currentTime : 0)) { this.beach('cheerS'); this._cs = (this.ctx ? this.ctx.currentTime : 0) + 1.2; }
     if (n === 'step') { this.beach('step'); return; }
-    if (CUE[n]) { if (!this.on || Sound.muted()) return; if (n !== 'tick' && n !== 'go') this.duck(); arcadeCue(CUE[n], Object.assign({}, n === 'coin' ? { rate: 1.4 } : o, { gain: (o.gain || 1) * (this.peakK || 1) })); return; }
+    if (CUE[n]) { if (!this.on || Sound.muted()) return; if (n !== 'tick' && n !== 'go') this.duck(); arcadeCue(CUE[n], cleanSound(Object.assign({}, n === 'coin' ? { rate: 1.4 } : o, { gain: (o.gain || 1) * (this.peakK || 1) }), n)); return; }
     const J = 1 + (Math.random() - .5) * .08, T = (f, ...a) => this.tone(f * J, ...a); if (n !== 'tick' && n !== 'go') this.duck();
     ({ combo: () => [0, 4, 7, 12].forEach((s, i) => T(523 * 2 ** (s / 12), .1, 'square', .07, 0, i * .05)), tick: () => T(660, .06, 'square', .06), go: () => { T(523, .1); T(784, .25, 'square', .09, 0, .1); }, hit: () => T(300, .1, 'triangle', .1, -150), good: () => { T(660, .07); T(990, .1, 'square', .07, 0, .07); },
       bad: () => T(200, .25, 'sawtooth', .08, -120), pop: () => T(880, .08, 'sine', .1, 200), win: () => [523, 659, 784, 1046].forEach((f, i) => T(f, .2, 'square', .08, 0, i * .12)), end: () => T(440, .3, 'triangle', .1, -200), step: () => T(180, .04, 'triangle', .05), coin: () => { T(1318, .05, 'square', .06); T(1760, .12, 'sine', .09, 0, .05); }, gold: () => [784, 988, 1318, 1568].forEach((q, i) => T(q, .1, 'triangle', .09, 0, i * .05)), clunk: () => { T(110, .2, 'sawtooth', .1, -50); T(70, .25, 'square', .08, 0, .04); }, whoosh: () => T(500, .18, 'sine', .05, -380) }[n] || (() => {}))();
@@ -93,6 +94,8 @@ export const RELAY = PHONEPAD_RELAY;
 export async function startPhones(labels, fam) { if (fam) { fam.attach(window); fam.useButtons('padlite', labels); return fam.pads; }   // inside the family page: its room, not a second one
   const { PhonePad } = await import(RELAY + '/phonepad-host.js'); return PhonePad.start({ relay: RELAY, layout: 'pad', seats: SEATS, labels }); }
 
+// Sound guard: a non-finite number (a pitch, volume or time that came out NaN/Infinity) must never reach an AudioParam; it is dropped (the default is used) and warned about ONCE when the page runs with ?test=1.
+let _warned = false; export function cleanSound(o, what = 'cue') { if (!o || typeof o !== 'object') return o; const r = {}; for (const k of Object.keys(o)) { const x = o[k]; if (typeof x === 'number' && !isFinite(x)) { if (!_warned && /[?&]test=1/.test(globalThis.location ? location.search : '')) { _warned = true; console.warn('party sound: non-finite ' + k + ' in ' + what + ' dropped'); } continue; } r[k] = x; } return r; }
 // Latch: counts presses between frames, consumed once per frame, so a quick tap (or several) between two slow frames is never lost.
 export class Latch { constructor() { this.n = [0, 0, 0, 0]; } press(i) { this.n[i]++; } take(i) { const v = this.n[i]; this.n[i] = 0; return v; } }
 // Input hub: keyboard (P1 arrows/space, P2 WASD/F, P3 IJKL/H, P4 numpad), touch pad on this screen for seat 0, gamepads (phones).

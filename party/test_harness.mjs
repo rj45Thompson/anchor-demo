@@ -16,7 +16,7 @@ registerHooks({ resolve(s, c, n) {
   if (s.endsWith('gameui/familygame.js')) return { url: js('export const getFamily = () => (globalThis.__fakeFam || null);'), shortCircuit: true };
   if (s === './world.js') return { url: js('export const loadWorld = async () => null;'), shortCircuit: true };
   if (s.endsWith('/loading/loading.js')) return { url: js('export const Loading = { show(){ return { done(){}, ready(){} }; } };'), shortCircuit: true };
-  if (s.endsWith('audio/arcade/api.js')) return { url: js('export const cue = (n, o) => (globalThis.__cues = globalThis.__cues || []).push(n);'), shortCircuit: true };
+  if (s.endsWith('audio/arcade/api.js')) return { url: js('export const cue = (n, o) => { (globalThis.__cues = globalThis.__cues || []).push(n); (globalThis.__cueOpts = globalThis.__cueOpts || []).push(o); };'), shortCircuit: true };
   return n(s, c); } });
 class El { constructor(tag = 'div', id = '') { this.tag = tag; this.id = id; this.kids = []; this.L = {}; this.dataset = {}; this.hidden = false; this._t = ''; this.offsetWidth = this.offsetHeight = 50; const st = {}; this.style = new Proxy(st, { get: (o, k) => k === 'setProperty' ? (a, b) => { o[a] = b; } : o[k] ?? '', set: (o, k, v) => { o[k] = v; return true; } }); const cl = new Set(); this.cl = cl; this.classList = { add: (...a) => a.forEach((x) => cl.add(x)), remove: (...a) => a.forEach((x) => cl.delete(x)), contains: (x) => cl.has(x), toggle: (x, f) => { const on = f === undefined ? !cl.has(x) : !!f; on ? cl.add(x) : cl.delete(x); return on; } }; }
   get className() { return [...this.cl].join(' '); } set className(v) { this.cl.clear(); v.split(/\s+/).filter(Boolean).forEach((x) => this.cl.add(x)); }
