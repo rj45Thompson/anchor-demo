@@ -29,7 +29,7 @@ try {
     await page.screenshot({ path: `${OUT}-menu-${name}.png` });
     await ctx.close();
   }
-  for (const [name, vp] of [["844x390", { width: 844, height: 390 }], ["390x844", { width: 390, height: 844 }]]) {
+  for (const [name, vp] of process.argv[4] === "menu" ? [] : [["844x390", { width: 844, height: 390 }], ["390x844", { width: 390, height: 844 }]]) {
     const { ctx, page, errors } = await open(vp, "?wizard=off&test=1&hit=0.85&end=1");
     await page.keyboard.press("KeyK");
     await page.waitForFunction(() => { const b = document.getElementById("maction"); return b && !b.disabled; }, null, { timeout: 40000 });

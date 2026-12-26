@@ -12,7 +12,7 @@ const LIVE = "https://rj45thompson.github.io/anchor-demo/", OUT = process.argv[2
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav" };
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
 try {
-  for (const dsf of [1, 2, 3]) {
+  for (const dsf of (process.env.DSF || "1,2,3").split(",").map(Number)) {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: dsf, isMobile: true, hasTouch: true });
     if (process.env.REAL !== "1") await ctx.route(LIVE + "**", async (route) => {
       let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length)); if (!rel || rel.endsWith("/")) rel += "index.html";
