@@ -126,7 +126,7 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
 body.touchfirst #join .modes button[aria-current="true"] { border-image-source: url(ui/btn.png); background: #10152a padding-box; color: #fff; }
 @media (max-aspect-ratio: 5/4) { body.touchfirst #join .cta { min-width: 0; width: calc(100vw - 24px); flex: 1 1 100%; height: 64px; } }
 #join .cta { position: relative; }
-#join .cta.starting::after { content: ""; position: absolute; left: 14px; right: auto; bottom: 8px; height: 4px; background: #04160a; width: 0; animation: ctafill 6s linear forwards; }
+#join .cta.starting::after { content: ""; position: absolute; left: 14px; right: auto; bottom: 0; height: 4px; background: #04160a; width: 0; animation: ctafill 6s linear forwards; }
 @keyframes ctafill { to { width: calc(100% - 28px); } }
 
 /* Upright on a phone: the song plate and PLAY are two full-width rows (the 100vw PLAY pushed the plate off the screen) */
@@ -134,4 +134,5 @@ body.touchfirst #join .modes button[aria-current="true"] { border-image-source: 
   body.touchfirst #join .menunav { flex-wrap: wrap; }
   body.touchfirst #join .cta { width: 100%; flex: 1 1 100%; order: 2; }
   body.touchfirst #pickbtn { flex: 1 1 100%; width: 100%; order: 1; }
+  body.touchfirst #join .modes { bottom: calc(168px + env(safe-area-inset-bottom)); }   /* above both rows: the song plate lay on Watch a demo */
 }
