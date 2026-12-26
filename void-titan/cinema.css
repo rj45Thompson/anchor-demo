@@ -60,3 +60,6 @@ body.cin-intro #controls{opacity:0;pointer-events:none;transition:opacity .15s}
  #cinema .cinHint:not(:empty)::after{content:'TAP TO SKIP';display:block;font:600 11px var(--body,sans-serif);letter-spacing:.18em;color:#f5efe0;background:#0b0716e0;border:1px solid #c9a24a99;padding:5px 12px;text-shadow:none}
 }
 body.cin-intro .tag{display:none!important}
+
+/* the intro was skipped: the finished title in the first frame (buttons there and opaque), no slam, no fade from grey */
+body.cin-fast.cin-slam #title .in,body.cin-fast.cin-slam #title h1,body.cin-fast.cin-slam #title .in>*:not(h1),body.cin-fast.cin-slam #view{animation:none!important}

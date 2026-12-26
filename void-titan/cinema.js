@@ -67,7 +67,7 @@ export function createCinema(c){
   if(t>CAP_AT+n*CAP_LEN)endIntro()}
  function skip(){
   if(intro&&intro.canSkip){intro.skipped=true;endIntro()}
-  if(fl&&fl.on&&fl.t<FLIGHT){fl.t=FLIGHT}}
+  if(fl&&fl.on&&fl.t<FLIGHT){fl.t=FLIGHT;document.body.classList.add('cin-fast')}}   // skipped: the finished title at once (no slam, no fade from grey)
  addEventListener('keydown',skip);addEventListener('pointerdown',skip);
 
  /* ---------------- events from the fight ---------------- */
@@ -213,7 +213,7 @@ export function createCinema(c){
  function end(slam){if(!fl||!fl.on)return;fl.on=false;document.body.classList.remove('cin-fly');root.classList.remove('fly','showCap','showName');el.hint.textContent='';store(SEEN_TITLE,'1');if(slam)doSlam()}
  function doSlam(){fl.slammed=true;document.body.classList.add('cin-slam');root.classList.add('flash');
   try{sfx.play('slam');setTimeout(()=>sfx.play('roar'),260)}catch(e){console.error('cinema: no stinger',e)}
-  setTimeout(()=>root.classList.remove('flash'),500);setTimeout(()=>document.body.classList.remove('cin-slam'),3200)}
+  setTimeout(()=>root.classList.remove('flash'),500);setTimeout(()=>{document.body.classList.remove('cin-slam');document.body.classList.remove('cin-fast')},3200)}
  function flyText(t,bossName){const lines=story&&story.titleIntro||[];let cap='';
   for(let i=0;i<CAPS.length;i++)if(t>=CAPS[i][0]&&t<CAPS[i][1]){cap=lines[i]||'';break}
   if(cap&&el.cap.textContent!==cap)el.cap.textContent=cap;root.classList.toggle('showCap',!!cap);
