@@ -12,9 +12,10 @@ const browser = await pw.chromium.launch({ executablePath: process.env.CHROME ||
 const CASES = [["5stars", "hit=1&end=1"], ["1star", "hit=0.3&end=1"], ["4players", "hit=0.9&end=1&players=4"]];
 const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
 try {
-  for (const [fmt, vp] of [["844x390", { width: 844, height: 390 }], ["390x844", { width: 390, height: 844 }]]) {
+  for (const [fmt, vp] of [["844x390", { width: 844, height: 390 }], ["667x375", { width: 667, height: 375 }], ["390x844", { width: 390, height: 844 }], ["360x640", { width: 360, height: 640 }]]) {
     for (const [name, q] of CASES) {
       if (only && !only.includes(name)) continue;
+      if (name === "1star" && !/^(844x390|390x844)$/.test(fmt)) continue;
       const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       await ctx.route(LIVE + "**", async (route) => {
         let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length)); if (!rel || rel.endsWith("/")) rel += "index.html";
@@ -33,6 +34,16 @@ try {
         await page.waitForTimeout(4500);
         const st = await page.evaluate(() => window.jukebox.test.state());
         console.log(`${fmt} ${name}: ${st.verdict.slice(0, 120)} | errors ${errors.length}${errors.length ? " " + JSON.stringify([...new Set(errors)].slice(0, 3)) : ""}`);
+        const lay = await page.evaluate(() => {
+          const W = innerWidth, H = innerHeight, r = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+          const board = r(document.getElementById("results")), inside = (b) => b.x >= -0.5 && b.y >= -0.5 && b.r <= W + 0.5 && b.b <= H + 0.5;
+          const items = [...document.querySelectorAll("#again, #back, #scoreboard li, #resulttitle")].map((el) => [el.id || el.tagName, r(el)]);
+          const bad = items.filter(([, b]) => !inside(b) || b.b > board.b - 6 || b.r > board.r - 6).map(([n, b]) => `${n}:${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.r)},${Math.round(b.b)}`);
+          const heads = ["guitar", "bass", "drums", "keys", "vocals"].map((p) => { try { return [p, window.jukebox.stage.headOnScreen(p, W, H)]; } catch { return [p, null]; } }).filter(([, h]) => h);
+          const under = heads.filter(([, h]) => h.x >= board.x && h.x <= board.r && h.y >= board.y && h.y <= board.b).map(([p]) => p);
+          return { vw: W, vh: H, board: [Math.round(board.x), Math.round(board.y), Math.round(board.r), Math.round(board.b)], boardW: Math.round(board.w / W * 100) + "%", bad, headsUnderBoard: under, heads: heads.map(([p, h]) => `${p}@${Math.round(h.x)},${Math.round(h.y)}`) };
+        });
+        console.log(`   layout ${fmt} ${name}: ${lay.bad.length || lay.headsUnderBoard.length ? "FAIL" : "ok"} board ${JSON.stringify(lay.board)} (${lay.boardW} wide) outside/over-edge: ${JSON.stringify(lay.bad)} heads under board: ${JSON.stringify(lay.headsUnderBoard)} heads ${JSON.stringify(lay.heads)}`);
         await page.screenshot({ path: `${OUT}-${name}-${fmt}.png` });
       } catch (e) { console.log(`${fmt} ${name}: FAILED ${e.message.split("\n")[0]}`); }
       await ctx.close();
