@@ -114,7 +114,7 @@ export const WAVES = [
   {t: 98, kind: 'bf109', n: 2, az: -85, el: -34, call: 'Coming up under us, {}'},
   {t: 142, kind: 'fw190', n: 3, az: 180, el: 10, call: 'Three of the bastards on our tail, {}'},
   {t: 190, kind: 'bf109', n: 3, az: 35, el: -55, call: 'Shit. {}, climbing at us'},
-  {t: 238, kind: 'fw190', n: 4, az: -30, el: 38, call: 'Four of them, {}. Jesus Christ'},
+  {t: 238, kind: 'fw190', n: 4, az: -30, el: 38, call: 'Four of them, {}'},
   {t: 288, kind: 'bf109', n: 4, az: 165, el: -18, call: 'Here come the last of the sons of bitches, {}'},
 ];
 
@@ -441,20 +441,20 @@ const WAVE_WHO = ['TOP', 'WAIST', 'BALL', 'TAIL', 'BALL', 'PILOT', 'TAIL'];
 const HURT = [
   [25, 'WAIST', "Shit, we're taking hits back here."],
   [50, 'PILOT', 'Number three is streaming oil. Get those bastards off us!'],
-  [75, 'PILOT', "Jesus Christ. She won't take much more of this."],
+  [75, 'PILOT', "She won't take much more of this."],
 ];
 const KILLS = ['Got him! {} going down', 'Scratch one {}', '{} is on fire, he is finished', 'You got him. {} breaking up', 'That {} is out of it'];
 const NAMES = {bf109: 'one-oh-nine', fw190: 'Focke-Wulf'};
 
 // under fire they swear, and say where it is coming from
 const FIRED_ON = [['WAIST', 'Son of a bitch, {}!'], ['TAIL', "He's shooting the shit out of us, {}!"], ['RADIO', 'Goddammit, {}! Kill that bastard!'],
-  ['BALL', 'Fuck, he got close. {}!'], ['WAIST', 'Somebody get that cocksucker, {}!'], ['TOP', 'Christ almighty, {}!'], ['TAIL', 'Get him off us! {}, get him the fuck off us!']];
+  ['BALL', 'Damn, he got close. {}!'], ['WAIST', 'Somebody get him, {}!'], ['TOP', 'Look out, {}!'], ['TAIL', 'Get him off us! {}, get him the hell off us!']];
 export const FIRED_GAP = 11;
 
 export function newCrew() { return {at: 0, hurt: 0, kills: 0, lastKill: -99, swore: -99, swears: 0}; }
-export const JAMMED = "It's fucking jammed!";
+export const JAMMED = "It's jammed!";
 // a different one each time until all have been heard (no-repeat bag)
-const JAMMED_LINES = [JAMMED, "Goddamn it, the gun's jammed!", "Jammed! Fucking thing's seized up!", "Shit! Shit! She's jammed solid!", "The fucking gun's jammed! Clear it, clear it!", "Son of a bitch, it's jammed!"];
+const JAMMED_LINES = [JAMMED, "Goddamn it, the gun's jammed!", "Jammed! The damn thing's seized up!", "Shit! Shit! She's jammed solid!", "The damn gun's jammed! Clear it, clear it!", "Son of a bitch, it's jammed!"];
 export function jammedLine(c) {
   if (!c.jamBag?.length) c.jamBag = JAMMED_LINES.slice().sort(() => Math.random() - 0.5).filter((l) => l !== c.jamLast);
   return (c.jamLast = c.jamBag.pop());
@@ -581,7 +581,7 @@ const who = (s) => s.name.toUpperCase();
 const say = (ev, w, text) => ev.push({type: 'say', who: w, text});
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 const HIT_LINES = ['This is {}. We are hit! We are hit!', '{} here. They got our number two, the co-pilot is dead.', 'This is {}, we have wounded. There is blood everywhere up here.'];
-const FIRE_LINES = ['We are on fire! Jesus, the wing is on fire!', 'It is in the cockpit, I cannot see, I cannot fucking see!', 'Fire in the bomb bay. Oh shit, the bombs are still in her!'];
+const FIRE_LINES = ['We are on fire! The wing is on fire!', 'It is in the cockpit, I cannot see, I cannot see!', 'Fire in the bomb bay. Oh shit, the bombs are still in her!'];
 const FALL_LINES = ['{} is falling out of formation. Come on. Get out of there.', '{} is going down. Jump, for God\'s sake, jump!', 'There goes {}. She is in a spin, they are pinned in there.'];
 const BOOM_LINES = ['{} just blew up. There is nothing left of her.', '{} is gone. Ten men. Just gone.', 'Oh God, {}. She came apart. I knew those boys.'];
 
@@ -729,7 +729,7 @@ export function strikeFriend(b, a, c, owner = 0) {
   if (s.ffSaid < 1 && n >= F.warn) { s.ffSaid = 1; say(ev, 'PILOT', `Check your fire! Check your fire! That's ${s.name}, that's one of ours!`); }
   if (s.ffSaid < 2 && n >= F.angry) { s.ffSaid = 2; say(ev, who(s), 'You are hitting us, you stupid son of a bitch! Cease fire!'); }
   if (s.state === 'ok' && n >= F.smoke) { s.state = 'hit'; s.by = 'you'; s.t = 0; say(ev, who(s), 'We\'re on your side! You\'ve killed our waist gunner!'); }
-  if (s.state === 'hit' && n >= F.fire) { s.state = 'fire'; s.t = 0; say(ev, who(s), 'We\'re burning! For fuck\'s sake, stop shooting!'); }
+  if (s.state === 'hit' && n >= F.fire) { s.state = 'fire'; s.t = 0; say(ev, who(s), 'We\'re burning! Stop shooting!'); }
   if (n >= F.kill) {
     b.phase = 'shot'; b.phaseT = 0;
     b.shame = {id: s.id, name: s.name, escort: s.escort, owner, from: [...s.pos]};

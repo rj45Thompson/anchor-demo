@@ -3,11 +3,11 @@
 // Voiced where the 1944 film already has a man saying it (voice/); subtitled always.
 const L = {
   kill: ['Nice shooting, {seat}!', 'Splash one, {seat}!', 'He’s burning. He’s going in.', 'You got that son of a bitch, {seat}!', 'That’s one less to worry about.'],
-  streak: ['Give those bastards hell, {seat}!', 'Leave some for the rest of us, {seat}!', 'Give ’em hell! Give the fuckers hell!'],
-  miss: ['He was right on top of you, {seat}! Lead the son of a bitch!', 'Goddamn it, {seat}, lead him!', 'You had him! You fucking had him!'],
-  flak: ['Flak! Goddamn, that was close.', 'They’ve got our altitude.', 'Christ, you could walk on that stuff.'],
-  friend: ['{ship} is hit. Come on, get out of there.', 'She’s burning. Count the chutes. Somebody count the chutes.', 'They got {ship}. Oh, Christ, they got {ship}.'],
-  run: ['It’s going to get hot. We need those fighters down now, son.', 'Bomb run. Keep those fuckers off the nose.'],
+  streak: ['Give those bastards hell, {seat}!', 'Leave some for the rest of us, {seat}!', 'Give ’em hell, {seat}!'],
+  miss: ['He was right on top of you, {seat}! Lead the son of a bitch!', 'Goddamn it, {seat}, lead him!', 'You had him! You had him!'],
+  flak: ['Flak! Goddamn, that was close.', 'They’ve got our altitude.', 'You could walk on that stuff.'],
+  friend: ['{ship} is hit. Come on, get out of there.', 'She’s burning. Count the chutes. Somebody count the chutes.', 'They got {ship}. Oh no, they got {ship}.'],
+  run: ['It’s going to get hot. We need those fighters down now, son.', 'Bomb run. Keep them off the nose.'],
   low: ['She won’t take much more. Keep them off us!', 'We’re shot to hell back here. Keep firing!'],
 };
 const SEAT = {top: 'top', ball: 'ball', tail: 'tail'};

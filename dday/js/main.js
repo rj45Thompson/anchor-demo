@@ -448,7 +448,7 @@ sightLine.near = 1.6; sightLine.far = 45;
 const cutouts = {}; let ownTris = null;   // written down at the warm-up, while she stands at the origin
 const coop = makeCoop(renderer, scene, masked, sound, () => !!battle.guard);
 // the crew teach the clutch, and give hell to a gunner who grinds the gears: worse each time, none twice in a row
-const GRIND_HELL = ["Clutch! You need the clutch!", "You're stripping the gears! Clutch in first!", "Jesus Christ, use the clutch, you idiot!", "You're grinding it to scrap, you useless son of a bitch!", "Clutch! CLUTCH! Are you fucking deaf?", "Fuck's sake, hold the clutch down before you touch the lever, you dumb bastard!", "Wreck it then, you goddamn moron, see if I care!"];
+const GRIND_HELL = ["Clutch! You need the clutch!", "You're stripping the gears! Clutch in first!", "Use the clutch, you idiot!", "You're grinding it to scrap, you useless son of a bitch!", "Clutch! CLUTCH! Are you deaf?", "Hold the clutch down before you touch the lever, you dumb bastard!", "Wreck it then, you goddamn moron, see if I care!"];
 let grinds = 0, taught = 0, lastHell = -1;
 const jamSound = {...sound, jam(kind) {
   sound.jam(kind);
