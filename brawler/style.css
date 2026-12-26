@@ -427,3 +427,4 @@ body.shopmode #place, body.shopmode #closeBtn { display: none !important; }   /*
 body.bannering #place { visibility: hidden; }
 body.bannering #trail { opacity: 0 !important; }
 body.shopmode #trail, body.shopmode #helpline { display: none !important; }   /* in the shop only the card: no story plate behind it */
+body.shopmode #banner { display: none !important; }   /* the 'got it' banner sat behind the card (pink plate): the card already says yours */
