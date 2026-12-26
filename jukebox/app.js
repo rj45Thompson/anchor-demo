@@ -74,6 +74,7 @@ const app = {
   known: new Set(),                               // seats that have ever appeared
   keyboardIn: false,
   tracker: createTracker(),
+  lastSeen: new Map(),   // seat -> when its pad was last in the list (review JUKEBOX-6)
   keys: new Set(),
   play: null, audio: null, vocalState: null, vocalSeat: null, demo: false, demoState: null, paused: false,
   mic: { stream: null, analyser: null, buffer: null, recent: [] },
@@ -125,6 +126,14 @@ function activeSeats() {
 
 function renderSeats() {
   const seats = [...app.known].sort((a, b) => a - b);
+  // Rebuild the list only when a seat, a role or a name changed (review JUKEBOX-11): it used to be rebuilt every 300 ms, which
+  // swallowed clicks and dropped the pad ring; the ping text is updated in place.
+  const key = seats.map((seat) => `${seat}:${seatName(seat)}:${app.roles.get(seat) || ""}`).join("|");
+  if (key === app.seatKey && els.seatlist.children.length) {
+    const rows = els.seatlist.querySelectorAll(".rtt");
+    seats.forEach((seat, i) => { const ms = app.pads && app.pads.rtt ? app.pads.rtt.get(seat) : null; if (rows[i]) rows[i].textContent = ms ? `${Math.round(ms)} ms` : ""; });
+  } else {
+  app.seatKey = key;
   els.seatlist.replaceChildren();
   if (!seats.length) {
     const li = document.createElement("li");
@@ -161,6 +170,7 @@ function renderSeats() {
     }
     li.append(who, rtt, role);
     els.seatlist.append(li);
+  }
   }
   // Nobody joined yet: Start still works, as one player on this keyboard (or the
   // touch frets), so no one ever faces a dead button.
@@ -383,8 +393,11 @@ function frame() {
     for (const [seat, snapshot] of fromPads) {
       if (!app.play.seats.has(seat)) continue;    // joined after the song started: in from the next one
       if (app.roles.get(seat) !== "guitar") continue;
-      handle(update(app.tracker, seat, snapshot.down, snapshot), tj);
+      const edge = update(app.tracker, seat, snapshot.down, snapshot);
+      if (app.settle) edge.pressed = [];          // just resumed: what is still held (the A that resumed) is not a new press (review JUKEBOX-5)
+      handle(edge, tj);
     }
+    app.settle = false;
     // A phone that slept stops holding its lanes.
     for (const seat of [...app.tracker.seats.keys()]) {
       if (seat !== KEYBOARD_SEAT && !fromPads.has(seat)) {
@@ -576,8 +589,11 @@ function drawOne(t, w, h) {
 // Which seat the highway is drawn for: the first guitar seat, since everyone reads
 // the same chart. The gems clear as that player catches them.
 function leadSeatId() {
-  for (const s of activeSeats()) if (s.role === "guitar") return s.id;
-  return activeSeats()[0]?.id ?? KEYBOARD_SEAT;
+  // Only seats that are in this song (review JUKEBOX-4): a friend who joined mid-song is in from the next one and must not take the highway.
+  const mine = app.running && app.play ? activeSeats().filter((s) => app.play.seats.has(s.id)) : activeSeats();
+  const seats = mine.length ? mine : activeSeats();
+  for (const s of seats) if (s.role === "guitar") return s.id;
+  return seats[0]?.id ?? KEYBOARD_SEAT;
 }
 
 // Early / Late: a small word over the circle when a hit was not perfect, so a player
@@ -685,6 +701,7 @@ async function setPaused(on, { silent = false } = {}) {
     if (!silent) for (const seat of [...app.tracker.seats.keys()]) {
       for (const lane of dropSeat(app.tracker, seat).released) release(app.play, seat, lane, judgeTime(app.audio.now()));
     }
+    app.settle = true;
     await app.audio.resume();
   }
 }
@@ -1236,7 +1253,7 @@ function renderMenu() {
   els.infocard.style.setProperty("--c", item.color);
   els.maction.style.setProperty("--c", item.color);
   const seats = activeSeats().length;
-  els.maction.textContent = item.id === "party" && !seats ? "Play solo" : item.action;
+  els.maction.textContent = app.starting ? els.maction.textContent : item.id === "party" && !seats ? "Play solo" : item.action;   // while the stage sets up the button keeps saying so (review JUKEBOX-1)
   els.maction.disabled = item.id === "sing" ? !app.duet : item.id === "road" ? !app.backend : !canPlay();
   if (app.booting) els.maction.disabled = true;   // a song is starting: a second press would start a second copy (review JUKEBOX-2)
   els.mcount.textContent = `${app.menuIndex + 1} / ${MENU.length}`;
@@ -1608,8 +1625,16 @@ async function boot() {
   // Seats: a phone is in as soon as it joins; a gamepad on this computer once a button on it is pressed (so one
   // left plugged in does not take a highway nobody plays).
   setInterval(() => {
-    for (const [seat, snap] of readPads(() => navigator.getGamepads())) {
+    const nowMs = performance.now(), here = readPads(() => navigator.getGamepads());
+    for (const [seat, snap] of here) {
+      app.lastSeen.set(seat, nowMs);
       if (seat < GAMEPAD_SEAT_BASE || app.known.has(seat) || snap.down.size || snap.starDown || snap.pauseDown) noticeSeat(seat);
+    }
+    // A phone or pad that has been gone for good no longer keeps a highway and a results row (review JUKEBOX-6): after a
+    // grace time (the relay holds a seat 30 s) its seat is dropped; its role stays for a return.
+    if (!app.running) for (const seat of [...app.known]) {
+      if (seat === KEYBOARD_SEAT || here.has(seat)) continue;
+      if (nowMs - (app.lastSeen.get(seat) ?? (app.lastSeen.set(seat, nowMs), nowMs)) > 35000) { app.known.delete(seat); app.lastSeen.delete(seat); renderSeats(); }
     }
     if (!els.join.hidden) renderSeats();
     if (app.wizard) app.wizard.refresh();
