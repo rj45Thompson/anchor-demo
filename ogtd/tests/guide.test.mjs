@@ -5,6 +5,7 @@ import * as S from '../rules/sim.js';
 import { planWave, twistOf, strengthOf, thiefWave, TWISTS, TUNE } from '../rules/threat.js';
 import { callButtonHtml, waveSign, behindRects } from '../app/hintbar.js';
 import { createPlateGate } from '../app/platgate.js';
+import { testWave, testStart } from '../rules/testsetup.js';
 import { LEVEL_FONT_PX, levelFont } from '../render/levelmark.js';
 import { leakCost } from '../rules/guide.js';
 import { PERKS, beatenBy, advise } from '../rules/guide.js';
@@ -312,4 +313,16 @@ test('GD-26 a wave plate is held back while a sheet is open and shown after it c
 });
 test('GD-27 the tower level number is at least 16 px', () => {
   assert.ok(LEVEL_FONT_PX >= 16); assert.ok(parseInt(levelFont(true).match(/(\d+)px/)[1], 10) >= 16); assert.ok(parseInt(levelFont(false).match(/(\d+)px/)[1], 10) >= 16);
+});
+
+test('GD-28 ?test=1&wave=N: never active without test=1; with it the game starts before wave N with a fair set of towers and the boss / elite comes', () => {
+  assert.equal(testWave(''), null); assert.equal(testWave('?wave=10'), null, 'no test=1: nothing'); assert.equal(testWave('?test=0&wave=10'), null); assert.equal(testWave('?test=1'), null, 'no wave: nothing');
+  assert.equal(testWave('?test=1&wave=10'), 10); assert.equal(testWave('?test=1&wave=1'), null); assert.equal(testWave('?test=1&wave=99'), null); assert.equal(testWave('?test=1&wave=abc'), null);
+  for (const [n, want] of [[10, 'bossBrute'], [15, 'elite'], [20, 'bossQueen']]) {
+    const g = guide({ waves: 24 }); const k = testStart(S, g, n);
+    assert.ok(k >= 12, `wave ${n}: ${k} towers`); assert.equal(g.wave, n - 1); assert.equal(g.phase, 'break'); assert.ok(g.lives === g.startLives);
+    for (let i = 0; i < 30 * 30 && !g.live[n]; i++) { S.step(g); g.events.length = 0; }
+    const q = g.live[n].queue; assert.ok(q.some((x) => (want === 'elite' ? x.rank === 'elite' : x.type === want)), `wave ${n} brings ${want}`);
+  }
+  const plain = guide({ waves: 24 }); assert.equal(plain.wave, 0); assert.equal(plain.towers.length, 0, 'a normal game is untouched');
 });

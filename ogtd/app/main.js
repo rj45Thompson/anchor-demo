@@ -4,6 +4,7 @@ import { ELS, multiplier } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import { PERKS } from '../rules/guide.js';
+import { testWave, testStart } from '../rules/testsetup.js';
 import { BOSSES, TUNE } from '../rules/threat.js';
 import { fillCardPicture, safeIcon } from './cardpic.js';
 import { bottomHintHidden, callButtonHtml, waveSign, behindRects } from './hintbar.js';
@@ -22,6 +23,7 @@ let armed = null;        // PC: a tower type armed with a number key
 let adv = null, advKey = 0, hurrying = false;   // adv: what the next wave brings (rules/guide.js); hurrying: the last enemies are on the road and the game runs faster
 let modal = null, sheetSig = '', hudSig = '', lastType = null, route = null, routeKey = '';
 const DEMO = new URLSearchParams(location.search).get('demo') === 'newbie';   // ?demo=newbie: a scripted new player plays the first minutes at normal speed through the real taps
+const TEST_WAVE = testWave(location.search);       // ?test=1&wave=N: the grader's start at wave N with a fair set of towers (null without test=1)
 const SHORT = new URLSearchParams(location.search).get('short') === '1';   // ?short=1: no menus, a 5-wave game that ends in under a minute
 const FIRST_MAP = 24;       // the first map: 24 waves, two boss fights (10, 20) and three elite packs; a careful newcomer wins it 60-80% of the time (tools/careful_sim.mjs)
 const opts = { mode: 'classic', diff: 'normal', len: 'first', chaos: false, rush: false, random: false };
@@ -126,6 +128,7 @@ function start(saved) {
   closeModal(); route = null; routeKey = ''; lastType = null;
   g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.len === 'express', waves: SHORT ? 5 : RELEASE.waves || (opts.len === 'first' && !DEMO ? FIRST_MAP : 0), guide: !SHORT && !DEMO, short: SHORT, seed: SHORT ? 7 : (Math.random() * 1e9) | 0 });
   g.events = [];
+  if (TEST_WAVE && !saved) { testStart(S, g, TEST_WAVE); g.events = g.events.filter((e) => e.e !== 'incoming'); view.setBoard(g.board); }
   speed = SHORT ? 3 : 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
   view.reset(); view.setBoard(g.board); adv = null; advKey = 0; hurrying = false;
   if (g.opts.guide) for (const p of PERKS) safeIcon(view, p.pic);       // start loading the upgrade pictures
@@ -668,7 +671,7 @@ layout();
 view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => {
   $('#loading').remove();
   view.setBoard(S.newGame().board);
-  if (SHORT) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();
+  if (SHORT || TEST_WAVE) start(null); else if (DEMO) { start(null); demoNewbie(); } else title();
   requestAnimationFrame(frame);
   // Test hook: where to tap. Every rect is {x, y, w, h} in CSS px: x,y is the CENTRE, w,h the size. See ogtd/TEST_HOOKS.md.
   const box = (r) => ({ x: Math.round((r.left + r.width / 2) * 10) / 10, y: Math.round((r.top + r.height / 2) * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
