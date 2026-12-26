@@ -1043,12 +1043,12 @@ export class View {
       if (fill) { x.fillStyle = fill; x.fill(); }
       x.strokeStyle = stroke; x.lineWidth = width; x.setLineDash(dash || []); x.stroke(); x.setLineDash([]);
     };
-    const quad = (wx, wy, half, stroke, fill) => {
+    const quad = (wx, wy, half, stroke, fill, width = 2) => {
       x.beginPath();
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], i) => { const [px, py] = this.screen(wx + a * half, wy + b * half); if (i) x.lineTo(px, py); else x.moveTo(px, py); });
       x.closePath();
       if (fill) { x.fillStyle = fill; x.fill(); }
-      x.strokeStyle = stroke; x.lineWidth = 2; x.stroke();
+      x.strokeStyle = stroke; x.lineWidth = width; x.stroke();
     };
     if (ui.overlay) ui.overlay(x, { ring, quad });
     this.glowOn = !g.towers.length && g.phase !== 'lost' && g.wave <= 1 && !this.hintSpot && !!this.firstSpot(g);

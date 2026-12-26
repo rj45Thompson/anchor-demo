@@ -52,6 +52,15 @@ for W,H,tag in ((390,844,'upright'),(915,412,'landscape')):
         lv=pg.evaluate("(async()=>{const m=await import('./render/levelmark.js');return [m.LEVEL_FONT_PX,m.levelFont(true)]})()")
         ok(f'{tag}: the tower level number is at least 16 px ({lv})',lv[0]>=16)
         pg.evaluate("(()=>{const g=__ogtd.g;g.creeps.length=0;g.live={};g.phase='break';g.timer=40;g.wave=0})()")
+        # the chosen square is unmistakable: a see-through tower stands on it when the build sheet opens, and tapping another square moves it
+        pg.evaluate("(()=>{const g=__ogtd.g;g.towers.length=0;g.phase='break';g.timer=40;__ogtd.closeModal()})()");pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+        t=T();c1,c2=t['good'][0],t['good'][1];pg.touchscreen.tap(c1['x'],c1['y']);pg.wait_for_timeout(500)
+        gh=lambda:pg.evaluate("(()=>{const v=__ogtd.view;return v.ghost&&[Math.round(v.ghost.position.x*100)/100,Math.round(v.ghost.position.z*100)/100]})()")
+        g1=gh();s1=pg.evaluate("(()=>{const s=__ogtd.sel;return s&&[s.cx,s.cy]})()")
+        pg.touchscreen.tap(c2['x'],c2['y']);pg.wait_for_timeout(500);g2=gh();s2=pg.evaluate("(()=>{const s=__ogtd.sel;return s&&[s.cx,s.cy]})()")
+        ok(f'{tag}: the build sheet opens with a see-through tower on the square, and tapping another square moves both the choice and the tower',bool(g1) and bool(g2) and g1!=g2 and s1==[c1['cx'],c1['cy']] and s2==[c2['cx'],c2['cy']],(g1,g2,s1,s2))
+        pg.screenshot(path=os.path.join(os.environ.get('SHOTS','C:/Users/r_jay/.claude/games-polish/for-rj'),f'ogtd_after_chosen_square_{tag.split()[0]}.png'))
+        pg.keyboard.press('Escape');pg.wait_for_timeout(200)
         # element icons
         ic=pg.evaluate("[...document.querySelectorAll('#bElems .pip i.g')].map(e=>Math.round(e.getBoundingClientRect().height))")
         ok(f'{tag}: the six element icons are at least 32 px high {ic}',len(ic)==6 and min(ic)>=32)

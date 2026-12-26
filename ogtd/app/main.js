@@ -513,6 +513,7 @@ $('#fx').addEventListener('pointerdown', (e) => {
     let want = prev || (g.board.kind === 'maze' ? lastType : null) || (list.length === 1 ? list[0].id : null);
     if (!list.some((d) => d.id === want)) want = null;
     if (want) setPreview(want);
+    else if (!why && list.length) { const [gx, gy] = cellCenter(cx, cy); view.setGhost(list[0].id, gx, gy); }          // no tower chosen yet: a see-through one stands on the square so the choice is unmistakable
     if (why) toast(WHY[why]);
     else if (g.board.kind === 'maze') sel.route = mazeRoute(g.board, [cx, cy]);
     snd.play('move');
@@ -574,7 +575,7 @@ function drainEvents() {
 function overlay(x, { ring, quad }) {
   if (sel && sel.kind === 'cell') {
     const [wx, wy] = cellCenter(sel.cx, sel.cy), bad = sel.why;
-    quad(wx, wy, 80, bad ? '#ff5b4a' : '#ffe9a8', bad ? 'rgba(255,70,50,.25)' : 'rgba(255,233,168,.22)');
+    quad(wx, wy, 80, bad ? '#ff5b4a' : '#fff3c0', bad ? 'rgba(255,70,50,.25)' : 'rgba(255,233,168,.3)', 4.5 + Math.sin(performance.now() / 160) * 1.5);      // the chosen square: a thick pulsing frame
     if (sel.type) ring(wx, wy, S.TOWER[sel.type].range + S.TOWER_RADIUS, 'rgba(255,233,168,.95)', 'rgba(255,233,168,.10)', 2, [7, 5]);
   } else if (sel && sel.kind === 'tower') {
     const t = S.towerById(g, sel.id);
