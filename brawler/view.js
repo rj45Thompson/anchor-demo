@@ -759,7 +759,7 @@ function weather(g, wallT, W, from, span, lamps, PX, indoors) {
     for (const [u, h, color, power] of lamps) lampList.push({lx: x + W * (PX === 994 ? (u * 1144 / 994) % 1 : u), h, rgb: rgbOf(color), power});
   }
   const steamList = []; for (const x of copies) for (const u of name_steam(indoors)) for (let k = 0; k < (phone ? 4 : 7); k++) steamList.push({gx: x + W * u, u, k, off: k / (phone ? 4 : 7)});
-  const fogList = []; for (let k = 0; k < nFog; k++) { const front = k % 3 === 0; fogList.push({k, front, rgb: rgbOf(front ? 0x8d93a8 : 0x9a7f9c), op: front ? 0.09 : 0.16, z: front ? DEPTH + 1.2 : -0.2 + (k % 4) * 0.5, speed: 0.18 + (k % 5) * 0.05, base: from + k * span / nFog}); }
+  const fogList = []; for (let k = 0; k < nFog; k++) { const front = k % 3 === 0; fogList.push({k, front, rgb: rgbOf(front ? 0x8d93a8 : 0x9a7f9c), op: front ? 0.09 : 0.16, z: front ? DEPTH + 1.2 : -0.2 + (k % 4) * 0.1, speed: 0.18 + (k % 5) * 0.05, base: from + k * span / nFog}); }
   const rings = []; for (let k = 0; k < nRing; k++) rings.push({off: Math.random(), dx: Math.random(), dz: Math.random(), cycle: -1});
   // lightning, now and then
   const flash = new T.Mesh(new T.PlaneGeometry(span, H * 3), new T.MeshBasicMaterial({color: 0xcfe0ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending}));
