@@ -13,7 +13,7 @@ if BASE == 'local':
 frames = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2); page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
-    page.goto(BASE + '?autostart=story&intro=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
+    page.goto(BASE + '?autostart=story&intro=0&cloth=1'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
     page.evaluate("() => { const g = __suds.g; g.fighters.filter(f => f.team === 1).forEach(f => { f.state = 'ko'; f.hp = 0; }); g.spawnT = 1e9; g.players[0].hp = 1e5; }")
     def shot(name, w=300, h=300, yy=1.45, big=2):
         s = page.evaluate("(yy) => { const p = __suds.g.players[0], s = __suds.view.screen(p.x, yy, p.z); return [s.x, s.y]; }", yy); im = Image.open(io.BytesIO(page.screenshot())); x, y = int(s[0] * 2), int(s[1] * 2); w, h = w * 2, h * 2
