@@ -232,6 +232,7 @@ function jumpMod(f, p) {
 const LOOK_OLD = /[?&]look=old/.test(location.search);   // before/after stills of the figures' light
 const NEWLOOK = {value: LOOK_OLD ? 0 : 1}, RIMK = {value: 0};   // the cyan edge on both fighters in the zone
 const GANG = {pigeon: {jacket: [0.85, 0.18, 0.14], rim: [0.02, 0.03, 0.05]}, baker: {jacket: [0.9, 0.22, 0.2], rim: [0.05, 0.01, 0]}, karate: {jacket: [0.5, 0.2, 0.85], rim: [0.03, 0, 0.05]}, presser: {jacket: [0.9, 0.62, 0.1], rim: [0.05, 0.04, 0]}};   // docks teal, butchers red, suits violet, enforcers gold
+const GANG_GLOW = 0.2;   // the gang tint is added to a foe's whole body as emissive light: at 1.0 it was a flat 0.03-0.07 on every pixel (about +24 luma, saturation 0.50 -> 0.30): the washed grey-red foe. Measured with foelight.py.
 const CLIP_SPEED = {walk: 1.109, run: 3.225, advance: 0.694, retreat: 0.844};
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -1150,7 +1151,7 @@ export class View {
       const gc = f.team === 1 && globalThis.__ZONE ? GANG[f.kind] : null;   // each gang has a jacket colour and a rim glow of it, so friend and foe read at phone size
       if (gc) p.gangU.value.set(...gc.jacket, 1.0); else p.gangU.value.set(1, 1, 1, f.team === 0 ? 1.2 : 1.0);   // every foe has the thin edge light (outline contrast at least 25% on every street, foecontrast.py)   // the cyan edge is thinner on the foes: Suds is found at once
       const zg = 0;
-      for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc ? gc.rim[0] : 0), lift + fl * 0.12 + (gc ? gc.rim[1] : 0), lift * 1.2 + zg + fl * 0.1 + (gc ? gc.rim[2] : 0));
+      for (const m of p.mats) m.emissive?.setRGB(zg * 0.5 + lift + fl * 0.35 + (gc ? gc.rim[0] * GANG_GLOW : 0), lift + fl * 0.12 + (gc ? gc.rim[1] * GANG_GLOW : 0), lift * 1.2 + zg + fl * 0.1 + (gc ? gc.rim[2] * GANG_GLOW : 0));
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(g.door && f.player >= 0 && !g.door.switched && g.door.t > DOOR_IN * 0.7);   // a hero is never hidden: after a door or a getup he pulses light instead (RJ 12-23: "Suds is missing")
       if (f.team === 0 && f.inv > 0 && f.state !== 'getup') { const pu = 0.18 * (0.5 + 0.5 * Math.sin(time * 22)); for (const m of p.mats) m.emissive?.setRGB(lift + pu, lift + pu, lift * 1.2 + pu); }
     }
