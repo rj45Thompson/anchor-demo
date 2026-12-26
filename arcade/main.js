@@ -143,7 +143,7 @@ function start() {
     if (leaving) return;
     auto = null; lobby.halt();
     if (ROOM === 'hall' && !s.cab.door && !s.cab.broken) try { localStorage.setItem('arcade.last', s.cab.id); } catch (e) { /* a private window keeps nothing */ }
-    if (s.cab.broken && coarse) { lobby.note(s.cab.title + ' is out of order: PC only.'); return; }
+    if (s.cab.broken && coarse) { lobby.note(s.cab.title + ' needs a computer. Try it on a PC.'); return; }
     sfx.play('ui_confirm');
     if (s.cab.door) {   // the door to the other room
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(new URL(s.cab.href, HERE).href)), 260);
@@ -166,7 +166,7 @@ function start() {
   function prompt() {
     if (coarse && cab && $('#hubAct').dataset.st !== 'cabinet') playAt = performance.now();
     const b = $('#hubAct');
-    if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' is out of order on phones</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' needs a computer</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : cab.cab.board ? 'OPEN ' : 'PLAY ') + '<b>' + escH(cab.cab.title) + '</b></span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'hoops' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about && cab !== front ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; b.classList.toggle('long', cab.cab.title.length > 15); }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
@@ -194,7 +194,7 @@ function start() {
     if (ROOM === 'hall' && PITCH[s.cab.id]) { const d = document.createElement('small'); d.textContent = PITCH[s.cab.id]; el.appendChild(d); }
     el.onclick = () => { menu(false); goCabinet(s); };
     if (ROOM === 'hall' && s.cab.corner) { if (!$('#amBack')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBackHead">Back room</h3><div id="amBack"></div>'); $('#amBack').appendChild(el); continue; }
-    if (s.cab.broken && !$('#amBroken')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBrokenHead">Out of order, PC only</h3><div id="amBroken"></div>');
+    if (s.cab.broken && !$('#amBroken')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBrokenHead">Needs a computer</h3><div id="amBroken"></div>');
     $(s.cab.broken ? '#amBroken' : '#amList').appendChild(el);
   }
 
