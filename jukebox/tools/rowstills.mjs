@@ -37,7 +37,7 @@ try {
     await page.waitForFunction(() => window.jukebox.running === true, null, { timeout: 60000 });
     await page.waitForFunction(() => window.jukebox.running === false && document.body.dataset.screen === "results", null, { timeout: 60000, polling: 250 });
     await page.waitForTimeout(2500);
-    console.log(`end screen ${name}:`, JSON.stringify(await page.evaluate(() => window.jukebox.test.state())), "errors", errors.length);
+    console.log(`end screen ${name}:`, JSON.stringify(await page.evaluate(() => window.jukebox.test.state())), "errors", errors.length, JSON.stringify([...new Set(errors)].slice(0, 4)));
     await page.screenshot({ path: `${OUT}-endscreen-${name}.png` });
     await ctx.close();
   }

@@ -119,4 +119,5 @@ body.songopen #join .topbar .brand, body.songopen #optbtn { display: none; }
   #join .modes button { height: 48px; min-height: 48px; font-size: 16px; letter-spacing: .02em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip;
     padding: 0 2px; border-width: 7px; border-image-width: 7px; border-bottom: 7px solid transparent; }
   #join .infocard { bottom: 262px; }
+  #join .modes button:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* an odd one out (Watch a demo) takes the whole row */
 }
