@@ -33,7 +33,7 @@ export function title(scene, { face = '#a56a3a', edge = '#4e2a12', ink = '#ffe9b
       cam.updateMatrixWorld(true); const y = (p) => (1 - v.copy(p).project(cam).y) / 2, t = y(top), l = y(low), x = (v.copy(top).project(cam).x + 1) / 2;   // the scene moves and shrinks so that top..low fits the room that is left
       const y0 = wide ? 0.12 : (R.bottom + 10) / H, y1 = wide ? 0.9 : (low1 - room) / H   /* the finger hangs below its point: it must not lie on the line */, z = Math.max(0.8, Math.min(3, (l - t) / Math.max(0.1, y1 - y0))), sy = 0.5 + ((t + l) / 2 - 0.5) / z - (y0 + y1) / 2, sx = 0.5 + (x - 0.5) / z - (wide ? 0.745 : 0.5);
       if (Number.isFinite(z + sx + sy)) { cam.setViewOffset(W, H, W * ((1 - z) / 2 + sx * z), H * ((1 - z) / 2 + sy * z), W * z, H * z); cam0 = cam; }
-      const best = ($('best')?.textContent || '').trim(), key = `${Math.round(R.width / R.height * 20)} ${Math.round(R.height / 8)} ${best}`; if (key !== made) { made = key; build(R.width / R.height, best, R.height); }
+      const said = ($('best')?.textContent || '').trim(), best = /[1-9]/.test(said) ? said : '', key = `${Math.round(R.width / R.height * 20)} ${Math.round(R.height / 8)} ${best}`; if (key !== made) { made = key; build(R.width / R.height, best, R.height); }
       at(cam, R.left / W, R.top / H, D, a); at(cam, R.right / W, R.top / H, D, b); const s = b.x - a.x; a.add(b).multiplyScalar(0.5); G.position.copy(a.applyMatrix4(cam.matrixWorld)); G.quaternion.copy(cam.quaternion); G.scale.setScalar(s); G.visible = true;
       swing.rotation.set(Math.sin(now * 0.0011) * 0.05, Math.sin(now * 0.0008) * 0.16, Math.sin(now * 0.0013) * 0.012); lamps.forEach((m, k) => m.material.color.set((Math.floor(now / 420) + k) % 2 ? 0xfff6c8 : 0xc77a2a)); return true;
     },
