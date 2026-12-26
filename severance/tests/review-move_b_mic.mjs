@@ -2,7 +2,7 @@
 // Shipped camera.js, camtutor.js, pose.js, mic.js are imported; toTitle() is main.js's own text, evaluated with stubs. Only the CDN tracker is a stub.
 import { registerHooks } from 'node:module';
 import fs from 'node:fs';
-const AD = 'file:///D:/_wt_dm4/severance/js/';
+const AD = new URL('../js/', import.meta.url).href;   // the tree this file sits in
 registerHooks({
   resolve(s, c, n) { return s.startsWith('https://cdn.jsdelivr.net/') ? { url: 'stub:vision', shortCircuit: true } : n(s, c); },
   load(u, c, n) { return u === 'stub:vision' ? { format: 'module', shortCircuit: true, source: 'export const FilesetResolver={forVisionTasks:async()=>({})};export const PoseLandmarker={createFromOptions:async()=>({detectForVideo:()=>({landmarks:[]})})};' } : n(u, c); },

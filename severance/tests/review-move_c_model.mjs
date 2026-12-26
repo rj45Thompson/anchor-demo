@@ -1,7 +1,7 @@
 // MOVE-3: one creature file fails to download (weak signal). Shipped monsters.js, small.js, spiders.js run with the repo's own three.js copy;
 // viewFor(), arrived() and theRest() are main.js's own text, evaluated with stubs. fetch serves AD's files from disk, except the one that fails.
 import { registerHooks } from 'node:module'; import fs from 'node:fs'; import { pathToFileURL, fileURLToPath } from 'node:url';
-const AD = 'D:/_wt_dm4/', V = pathToFileURL(AD + 'party/vendor/').href, S = pathToFileURL(AD + 'severance/').href;
+const AD = fileURLToPath(new URL('../../', import.meta.url)).replace(/\\/g, '/'), V = pathToFileURL(AD + 'party/vendor/').href, S = pathToFileURL(AD + 'severance/').href;
 registerHooks({ resolve(s, c, n) { if (s === 'three') return { url: V + 'build/three.module.min.js', shortCircuit: true }; if (s.startsWith('three/addons/')) return { url: V + 'jsm/' + s.slice(13), shortCircuit: true }; return n(s, c); } });
 const FAIL = process.argv[2] === 'none' ? '' : process.argv[2] || 'skitterer';
 globalThis.self = globalThis; globalThis.window = globalThis;

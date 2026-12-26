@@ -1,6 +1,6 @@
 // MOVE-1: cut the creature in the opening the game offers (NOW / STRIKE) without killing it: does it still fight?
 // Imports the shipped core.js. The staring beat is played with a perfectly still player; nothing in the state is set by hand.
-const AD = 'file:///D:/_wt_dm4/severance/js/';
+const AD = new URL('../js/', import.meta.url).href;   // the tree this file sits in
 const { Game, FLOORS } = await import(AD + 'core.js');
 const DT = 1 / 60;
 let opened = 0, frozen = 0, attacksAfterCut = 0, ctlOpened = 0, ctlAttacked = 0, sample = null;

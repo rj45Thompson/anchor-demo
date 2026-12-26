@@ -1,6 +1,6 @@
 // MOVE-4: one picture of the "rest" fails to download. main.js's own theRest() and arrived() run with stubs; Zones, THEMES, themeOf and FLOORS are the shipped ones.
-import { registerHooks } from 'node:module'; import fs from 'node:fs'; import { pathToFileURL } from 'node:url';
-const AD = 'D:/_wt_dm4/', V = pathToFileURL(AD + 'party/vendor/').href, S = pathToFileURL(AD + 'severance/').href;
+import { registerHooks } from 'node:module'; import fs from 'node:fs'; import { pathToFileURL, fileURLToPath } from 'node:url';
+const AD = fileURLToPath(new URL('../../', import.meta.url)).replace(/\\/g, '/'), V = pathToFileURL(AD + 'party/vendor/').href, S = pathToFileURL(AD + 'severance/').href;
 registerHooks({
   resolve(s, c, n) { if (s === 'three') return { url: V + 'build/three.module.min.js', shortCircuit: true }; if (s.endsWith('objects/Reflector.js') || s.endsWith('geometries/DecalGeometry.js')) return { url: 'stub:' + s, shortCircuit: true }; if (s.startsWith('three/addons/')) return { url: V + 'jsm/' + s.slice(13), shortCircuit: true }; return n(s, c); },
   load(u, c, n) { return u.startsWith('stub:') ? { format: 'module', shortCircuit: true, source: 'export class Reflector{} export class DecalGeometry{}' } : n(u, c); } });
