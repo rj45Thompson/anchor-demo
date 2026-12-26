@@ -10,6 +10,8 @@ export const craneX = (s) => Math.sin(s.cph) * Math.min(3.4, 1.1 + 0.06 * s.xs.l
 /** how close the tower is to going over: 0 = dead centre, 1 = a joint is at its limit (weight above it is over the edge) */
 export const margin = (xs, ws) => { let m = 0; for (let i = 1; i < xs.length; i++) { let c = 0; for (let j = i; j < xs.length; j++) c += xs[j]; m = Math.max(m, Math.abs(c / (xs.length - i) - xs[i - 1]) / ((ws?.[i - 1] ?? W) / 2 * 0.98)); } return m; };
 export const stable = (xs, ws) => margin(xs, ws) <= 1;
+/** how near the tower is to going over, as the rules themselves see it: m 0..1+ (the collapse test is m > 1), side = which way it leans (+1 right, -1 left); the sway of the top counts the way step() counts it */
+export const danger = (s) => { const xs = s.xs, ws = s.ws, top = xs.length; let m = 0, side = 0; for (let i = 1; i < top; i++) { let c = 0; for (let j = i; j < top; j++) c += xs[j]; const d = c / (top - i) - xs[i - 1], r = Math.abs(d) / ((ws?.[i - 1] ?? W) / 2 * 0.98); if (r > m) { m = r; side = Math.sign(d); } } if (top > 5) m += K_SWAY * Math.abs(topX(s) - xs[top - 1]) * (top / 12); return { m, side }; };
 export const rules = {
   attractWarmup: 22,
   players: { min: 1, max: 4, def: 1 }, shortTime: 40,
