@@ -194,7 +194,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
   tr.frustumCulled = false; tr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(tr);
   for (let i = 0; i < 1024; i++) tr.setMatrixAt(i, HIDDEN);
   // fire between him and a bomber beside us is watched from the side: drawn thick, dense and slow enough to be followed, his red, theirs pale gold. A true round is a hair for a tenth of a second.
-  const FAT = new THREE.Vector3(2.4, 2.4, 1.9), HIS = new THREE.Color(1, 1, 1), THEIRS = new THREE.Color(1, 5, 1.2), SLOW = 230;
+  const FAT = new THREE.Vector3(2.4, 2.4, 1.1), HIS = new THREE.Color(1, 1, 1), THEIRS = new THREE.Color(1, 5, 1.2), SLOW = 230;
   for (let i = 0; i < 1024; i++) tr.setColorAt(i, HIS);
   let trDrawn = 0;
   const shots = [];
@@ -298,7 +298,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       for (const s of ships) for (let i = 0; i < 10 && falling.length < 240; i++) falling.push({x: s[0] + (i % 2 ? 0.7 : -0.7), y: s[1] - 1.2, z: s[2] + 1.5, t0: i * 0.16 + Math.random() * 0.08});
     },
     // a bomber's own gunners: tracer from her to him
-    tracer(from, to) { for (let i = 0; i < 4 && shots.length < 240; i++) { const a = new THREE.Vector3().fromArray(from), d = new THREE.Vector3().fromArray(to).add(new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14)).sub(a).normalize(); a.addScaledVector(d, i * 30); shots.push({p: a, d, life: 0.6, fat: true, ours: true}); } },
+    tracer(from, to) { for (let i = 0; i < 3 && shots.length < 240; i++) { const a = new THREE.Vector3().fromArray(from), d = new THREE.Vector3().fromArray(to).add(new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14)).sub(a).normalize(); a.addScaledVector(d, i * 30); shots.push({p: a, d, life: 0.6, fat: true, ours: true}); } },
     // a burst that lands on her: a flash, pieces of skin tumbling back, a puff
     torn(at) {
       this.spark(at); p.fromArray(at);
@@ -420,12 +420,12 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
           g.userData.cloud = e.state === 'down' ? 0.16 : 0.5 - 0.25 * hurt;
           puff(e.p, e.state === 'down' ? 22 : 10 + 6 * hurt);
         }
-        if (e.firing && dt > 0 && Math.random() < dt * (b.guard && e.prey != null ? 22 / (1 + volley) : 22) && shots.length < 240) {
+        if (e.firing && dt > 0 && Math.random() < dt * (b.guard && e.prey != null ? 22 / (1 + volley) : 22) && shots.length < 240 && (!volley || e.prey == null || shots.reduce((n, s) => n + (s.id === e.id), 0) < Math.max(2, Math.min(6, Math.floor(9 / volley))))) {
           const from = g.position.clone(), prey = e.prey != null && b.squad.ships.find((x) => x.id === e.prey);
           const to = v.set((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 90);
           if (prey) { to.multiplyScalar(0.3); to.x += prey.pos[0]; to.y += prey.pos[1]; to.z += prey.pos[2]; }
           const far = to.sub(from).length(), fat = !!b.guard && !!prey;
-          shots.push({p: from, d: to.clone().normalize(), life: fat ? far / SLOW + Math.random() * 0.2 : 1.3, fat});
+          shots.push({p: from, d: to.clone().normalize(), life: fat ? far / SLOW + Math.random() * 0.2 : 1.3, fat, id: e.id});
           fire.add(from, p.fromArray(e.v), 0.09, 4, 7, 1);
         }
       }
@@ -439,7 +439,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         const s = shots[i];
         s.p.addScaledVector(s.d, (s.fat ? SLOW : 820) * dt); s.life -= dt;
         if (s.life <= 0) { shots.splice(i, 1); continue; }
-        const big = s.fat ? FAT : one, k = streak(s.p, s.d, 3.5 * big.z, 3.5 * big.z, 0.11 * big.x, seen2, s.fat ? 3 : 0); if (!k) continue;   // fat: fired at one of the bombers. Never under 3 pixels: he has to see who is being shot at
+        const big = s.fat ? FAT : one, k = streak(s.p, s.d, 3.5 * big.z, 3.5 * big.z, 0.11 * big.x, seen2, s.fat ? 2 : 0, s.fat ? 4 : undefined); if (!k) continue;   // fat: fired at one of the bombers. 2 to 4 pixels: he has to see who is being shot at, and still see her and the fighter behind it
         q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, thin.set(big.x * k, big.y * k, big.z)); tr.setColorAt(n, s.ours ? THEIRS : HIS); tr.setMatrixAt(n++, m);
       }
       for (let i = n; i < trDrawn; i++) tr.setMatrixAt(i, HIDDEN);

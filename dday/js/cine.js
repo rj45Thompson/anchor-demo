@@ -129,12 +129,12 @@ export function makeCine(o) {
   let battle = null, seen = null, killAt = -1;
 
   // copies of aircraft, for the shots in which they bank or dive
-  let stage = null;
+  let stage = null; const ready = new Map();   // copies made ahead for the turn for home: made at the cut they were a freeze of 0.7 s
   function makeStage() {
     stage = {group: new THREE.Group(), ships: [], hid: []};
     for (const src of [own, ...friends.map((f) => f.g), ...fighters.map((f) => f.g)]) {
       if (!src.visible) continue;
-      const c = src.clone();
+      const c = ready.get(src) || src.clone(); c.position.copy(src.position); c.quaternion.copy(src.quaternion); c.visible = true;
       stage.group.add(c);
       stage.ships.push({c, p: src.position.clone(), q: src.quaternion.clone(), ph: stage.ships.length * 1.7});
       stage.hid.push(src);
@@ -475,6 +475,7 @@ export function makeCine(o) {
     // for the warm-up: the gunner (only if the flyover is next) and the carved glass ship, so their shaders compile before the intro needs them
     ready: introNext ? loadMan() : null,
     late: () => [loadMan()],   // gives back the turret he sits in
+    ahead() { ready.clear(); for (const src of [own, ...friends.map((f) => f.g), ...fighters.map((f) => f.g)]) if (src.visible) ready.set(src, src.clone()); return [...ready.values()]; },
     prepare() { if (!glass) glass = glassShip(own); return glass; },
     intro() {
       if (!gunnerSettled || seenFilm('intro') || filmed()) return;   // straight after the newsreel nobody waits for a second film: the flyover opens the next visit instead

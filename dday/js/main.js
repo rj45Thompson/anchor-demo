@@ -623,7 +623,7 @@ function step(dt) {
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
       if (e.type === 'flak') { world.flak(e.p, e.near); combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near, panOf(e.p)); if (e.near) { jolt = 1; panic.near(); chatter.flak(); shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
-      if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
+      if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; if (battle.guard && !coop.on) closing(); }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...battle.squad.ships.filter((s) => !s.escort && s.state === 'ok').map((s) => [s.x, s.y, s.z])]);
       if (e.type === 'say') { call(e.who, e.text); if (battle.squad.ships.some((s) => s.state === 'falling' && s.t < 0.2)) sound.dying(); }
@@ -809,6 +809,8 @@ const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 // until the graphics card has done everything it was given. Shaders are built over there long after our own code has moved on, and while it is behind no touch gets through:
 // START was on the screen and answered 4 to 7 s later.
 const caughtUp = () => Promise.race([Promise.resolve(renderer.backend?.device?.queue?.onSubmittedWorkDone?.()).catch(() => {}), nap(6000)]);
+// the turn for home shows copies of every aeroplane: they are made and drawn once while the bombs fall, one at a time
+async function closing() { const film = cine.camera; if (!film || !cine.ahead) return; for (const o of cine.ahead()) { await nap(450); if (battle.phase !== 'drop') return; warmDraw([o], film); } }
 // what START does not wait for: the city, the bomb, the parachutist, the gunner of the flyover. Each is warmed up as it comes in, before the pieces still in line.
 const arrived = [];
 let coming = 0;

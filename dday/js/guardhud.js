@@ -27,7 +27,7 @@ body.guard.cine #tFire, body.guard.cine #tZoom { display: none; }   /* the bombs
 body.guard.touch #calls { display: none; }
 body.guard #chatter { bottom: 19%; background: #0b0a07b8; padding: 3px 9px 4px; } /* never over the fight: on the dark of the gun */
 @media (orientation: portrait) { body.guard.touch #chatter { left: 114px; right: 8px; width: auto; max-width: none; transform: none; top: auto; bottom: calc(env(safe-area-inset-bottom) + 98px); font-size: 14px; } }
-@media (orientation: landscape) and (max-height: 520px) { body.guard.touch #chatter { top: auto; left: auto; right: 172px; transform: none; bottom: 52px; max-width: 156px; } }
+@media (orientation: landscape) and (max-height: 520px) { body.guard.touch #chatter { top: auto; right: auto; left: calc(env(safe-area-inset-left) + 112px); transform: none; bottom: 8px; max-width: 232px; } }   /* sideways: on the dark of the left gun, clear of the sight, the dials and Fire */
 #fleet { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 8px; margin: 0; padding: 0; list-style: none; }
 #fleet li { position: relative; text-align: center; }
 #fleet i { display: block; aspect-ratio: 1; border: 2px solid #8a7640; background: #3d4029 url(art/nose.webp) 0 0 / 400% 200%; box-shadow: 0 2px 4px #000a; }
@@ -56,6 +56,7 @@ export function makeGuardHud(camera) {
     event(e, b) {
       const n = (id) => b.squad.ships[id].name.toUpperCase();
       if (e.type === 'call') show(e.ids.length > 1 ? `Fighters on ${n(e.ids[0])} and ${n(e.ids[1])}!` : `Fighters on ${n(e.ids[0])}!`, e.ids.length > 1 ? 'Both sides' : b.guard.side < 0 ? 'Left side' : 'Right side', '', 3.2);
+      if (e.type === 'dive') show('Down on them!', 'Out of the clouds', '', 1.7);
       if (e.type === 'beside') show(e.ids ? '' : `Save ${b.guard.targets.map(n).join(' and ')}!`, '', '', 1.6);
       if (e.type === 'saved') show(`${n(e.id)} is saved!`, '“You saved us! God bless you!”', 'good', 3.4);
       if (e.type === 'held') show(`${n(e.id)} is still flying`, '', '', 3);
@@ -64,7 +65,7 @@ export function makeGuardHud(camera) {
       if (e.type === 'driven') show('Back into the cloud', 'Patching the holes', 'bad', 3);
     },
     // the raid is ours to show, or the real mission has the screen
-    show(on) { document.body.classList.toggle('guard', on); row.hidden = say.hidden = !on; goal.forEach((g, i) => { g.textContent = on ? 'You are the guard ship. Save the bombers.' : words[i]; }); if (!on) for (const t of tags) t.d.hidden = true; },
+    show(on) { document.body.classList.toggle('guard', on); row.hidden = say.hidden = !on; goal.forEach((g, i) => { g.textContent = on ? 'You wait above the clouds. Save the bombers below.' : words[i]; }); if (!on) for (const t of tags) t.d.hidden = true; },
     // two: the cameras of two gunners, each with half the screen
     update(b, on, dt, two = null) {
       if (left > 0 && (left -= dt) <= 0) say.classList.remove('on');

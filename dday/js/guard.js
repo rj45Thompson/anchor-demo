@@ -5,7 +5,7 @@ import {newBattle, poseSquad, makeRandom, clockOf, clamp, ENEMY, BURST, HIT_P, N
 // every name here is invented
 export const SHIPS = ['Daisy', 'Peggy', 'Ruby', 'Old Goose', 'Betty Lou', 'Lucky Penny', 'Dottie', 'Sunny'];
 // seconds of each part of an attack; the fight lasts at most the attack's own `len`
-export const PART = {calm: 2.5, call: 3, drop: 2.6, end: 3.6, climb: 3.4};
+export const PART = {calm: 2, call: 3, drop: 2.6, end: 3.6, climb: 3.4};
 // ships: how many are attacked at once (one on each side of us). n: fighters on each. y: how high over her they come in: above 0 the top turret has them, well below it the ball.
 // more: another group that joins `after` seconds in, from far behind where he is seen coming. over: what lies under the fight.
 // safe: until then she can be all but lost, not lost: the first one is there to be saved.
@@ -16,7 +16,7 @@ export const ATTACKS = [
   {ships: 2, kind: 'bf109', n: 2, y: 12, hp: 1.80, bite: 1.4, len: 34, turn: 1},
   {ships: 1, kind: 'fw190', n: 4, y: 14, hp: 1.80, bite: 1.2, len: 34, turn: 2},
   {ships: 2, kind: 'fw190', n: 2, y: -24, hp: 1.80, bite: 1.48, len: 36, turn: 1},
-  {ships: 2, kind: 'bf109', n: 3, y: 14, hp: 1.92, bite: 1.32, len: 40, turn: 2, more: {after: 9, kind: 'fw190', n: 1}, over: 'city'},
+  {ships: 2, kind: 'bf109', n: 3, y: 14, hp: 1.92, bite: 1.12, len: 40, turn: 2, more: {after: 9, kind: 'fw190', n: 1}, over: 'city'},
 ];
 export const HURT_AT = 68, BURN_AT = 36;   // her health when she starts to smoke, and to burn
 export const G = {under: -720, speed: 118, fireFrom: 320, fireTo: 45, burn: 1.2, warn: 2.4, bite: 1.5, turnAfter: 7, help: 2.4, helpP: 0.3, ease: 3, easeBite: 0.16, easeHp: 0.13, again: 35, mend: 30, hold: 2.8};
@@ -66,8 +66,8 @@ function place(b) {
 
 function choose(b) {
   const g = b.guard, a = attackOf(b), live = b.squad.ships.filter(alive);
-  // whoever has been left alone longest, and of those the least hurt: nobody is picked on, and a ship just saved gets a rest
-  const order = live.map((s) => [s, (s.was ?? -9) * 100 - s.hp + g.rnd() * 60]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
+  // first whoever has not been attacked yet; then anybody but the ones of the last attack, the least hurt rather than the most. (Longest ago first made it Daisy every time: she was lost in nine raids of ten.)
+  const order = live.map((s) => [s, s.was === undefined ? -900 + g.rnd() : (s.was === g.n - 1 ? 300 : 0) - s.hp * 2 + g.rnd() * 60]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
   g.targets = g.n === 0 ? [0] : order.slice(0, a.ships).map((s) => s.id); g.side = g.n === 0 ? -1 : -g.side;
   const rest = b.squad.ships.filter((s) => !g.targets.includes(s.id));
   g.targets.forEach((id, i) => { b.squad.ships[id].slot = i; b.squad.ships[id].was = g.n; });

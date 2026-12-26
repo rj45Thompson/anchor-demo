@@ -25,6 +25,14 @@ with sync_playwright() as p:
             g.wait_for_timeout(800); g.evaluate('(() => { const d = __dday; d.S.mode = "title"; d.coop.start(); d.start(); })()'); g.wait_for_function('__dday.battle.guard.stage === "calm"', timeout=60000); g.evaluate('__dday.battle.guard.n = 2')
             for name, when in [('1', 'g.stage === "fight" && g.t > 1.2'), ('2', 'g.stage === "fight" && g.t > 8')]: g.wait_for_function('(() => { const g = __dday.battle.guard; return ' + when + '; })()', timeout=60000, polling=30); shot(name)
             print('two gunners on', g.evaluate('__dday.coop.gunners.map((q) => q.id).join()'), '| names on screen', g.evaluate('[...document.querySelectorAll(".gtag")].filter((x) => !x.hidden).length'), '| errors', errs or 'none', flush=True); c.close(); continue
+        if 'open' in sys.argv:   # how it begins: a picture every 2 s for 16 s, and every 0.3 s of the fall out of the cloud
+            t0 = g.evaluate('performance.now()'); k = 0; last = -9; seen = 0
+            while k <= 8 or seen < 12:
+                t = (g.evaluate('performance.now()') - t0) / 1000; st, gt = g.evaluate('(() => { const g = __dday.battle.guard; return [g.stage, g.t]; })()')
+                if k <= 8 and t >= 2 * k: shot(f'open-{2 * k:02}s'); print(form, f'{2 * k} s: {st} {gt:.1f}', flush=True); k += 1
+                elif st in ('drop', 'fight') and seen < 12 and gt - last > .28 or st == 'fight' and last > gt: shot(f'drop-{seen:02}-{st}-{gt:.1f}'); seen += 1; last = gt
+                g.wait_for_timeout(15)
+            c.close(); continue
         t0 = g.evaluate('performance.now()'); n = 0; log = []
         while g.evaluate('__dday.S.mode') != 'results' and n < 20:
             while g.evaluate('performance.now()') < t0 + 20000 * (n + 1):   # and one as each attack opens: who is being shot at?
