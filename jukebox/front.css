@@ -138,4 +138,4 @@ body.touchfirst #join .modes button[aria-current="true"] { border-image-source: 
 }
 
 /* the Band party card (join code) and the Song Road card (songs) lie ABOVE the mode buttons, not over them: the modes now stand 168 px from the bottom and are 154 px high */
-body.touchfirst #join .infocard { bottom: calc(332px + env(safe-area-inset-bottom)); }
+@media (max-aspect-ratio: 5/4) { body.touchfirst #join .infocard { bottom: calc(332px + env(safe-area-inset-bottom)); } }
