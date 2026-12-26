@@ -4,6 +4,7 @@
 // Nothing here decides anything; band.js, drumplan.js and scoring.js do, and this only draws it.
 // three's WebGPU build: WebGPU where the browser has it, its own WebGL 2 backend where it does not.
 import * as THREE from "three/webgpu";
+import { startRenderer } from "./renderer.js";
 import { pass, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -51,21 +52,6 @@ function fitModel(root, height) {
   root.position.set(root.position.x - c.x, root.position.y - fitted.min.y, root.position.z - c.z);
   root.updateMatrixWorld(true);
   return fitted.getSize(new THREE.Vector3());
-}
-
-// `forceWebGL` keeps the band on WebGL 2 when the highway was asked to be (?backend=gl).
-export async function startRenderer(canvas, forceWebGL) {
-  const make = (gl) => new THREE.WebGPURenderer({ canvas, alpha: true, antialias: true, forceWebGL: gl, powerPreference: "high-performance" });
-  let renderer = make(forceWebGL);
-  try {
-    await renderer.init();
-  } catch (e) {
-    if (forceWebGL) throw e;
-    renderer.dispose();
-    renderer = make(true);
-    await renderer.init();
-  }
-  return renderer;
 }
 
 export async function createStage(canvas, { bpm, forceWebGL = false, keep = false, startQuality = 0 }) {

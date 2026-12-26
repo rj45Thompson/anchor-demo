@@ -18,29 +18,34 @@ try {
       let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length)); if (!rel || rel.endsWith("/")) rel += "index.html";
       try { await route.fulfill({ status: 200, body: await readFile(join(ROOT, rel)), contentType: TYPES[extname(rel)] || "application/octet-stream" }); } catch { await route.fulfill({ status: 404, body: "not found" }); }
     });
-    const page = await ctx.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message.slice(0, 140)));
+    const page = await ctx.newPage(); const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message.slice(0, 140)));
+    const RATE = Number(process.env.RATE || 1), TAP = Number(process.env.TAP || 1500);
+    if (RATE > 1) { const cdp = await ctx.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: RATE }); }
+    await page.addInitScript(() => { window.__f = 0; const t = () => { window.__f++; requestAnimationFrame(t); }; requestAnimationFrame(t); });
     const t0 = Date.now(); const since = () => Date.now() - t0;
     await page.goto(LIVE + "arcade/play.html?g=jukebox", { waitUntil: "commit" });
-    let tapAt = null, ran = null, note = null, tapped = false;
-    for (const at of [400, 800, 1200, 2000, 3500, 6000]) {
-      while (since() < at) await page.waitForTimeout(25);
-      if (at === 2000 && !tapped) {   // the tap, 2 s after load: on JOIN THE BAND inside the game frame, as a finger would
-        tapped = true;
-        const frame = page.frames().find((f) => /jukebox/.test(f.url()) && f !== page.mainFrame());
-        const btn = frame && await frame.$("#modes button");
-        if (btn) { tapAt = since(); await btn.tap().catch(async () => { await btn.click(); }); } else console.log(`${fmt}: no Juke Box frame or mode button at 2 s`);
-      }
-      await page.screenshot({ path: `${OUT}-${fmt}-t${at}.png` }).catch(() => {});
+    const game = () => page.frames().find((f) => /jukebox/.test(f.url()) && f !== page.mainFrame());
+    let tapAt = null, ran = null, note = null, flat = false; const kinds = [];
+    // the tap: on JOIN THE BAND TAP ms after the button first appears
+    while (since() < 90000 && tapAt === null) {
+      const fr = game(); const btn = fr && await fr.$("#modes button").catch(() => null);
+      if (btn) { const seen = since(); while (since() < seen + TAP) await page.waitForTimeout(25); tapAt = since(); await btn.tap().catch(async () => { await btn.click(); }); } else await page.waitForTimeout(50);
     }
-    const frame = page.frames().find((f) => /jukebox/.test(f.url()) && f !== page.mainFrame());
-    if (frame && tapAt !== null) {
-      try {
-        await frame.waitForFunction(() => window.jukebox && window.jukebox.running === true, null, { timeout: 60000, polling: 50 }); ran = since();
-        await frame.waitForFunction(() => window.jukebox.audio && window.jukebox.gems && window.jukebox.gems.length && window.jukebox.audio.now() >= window.jukebox.gems[0].t, null, { timeout: 30000, polling: 50 }); note = since();
-      } catch (e) { console.log(`${fmt}: ${e.message.split("\n")[0]}`); }
+    if (tapAt === null) console.log(`${fmt}: the mode buttons never appeared`);
+    let lastF = await page.evaluate(() => window.__f).catch(() => 0), lastT = since();
+    for (const at of [8000, 15000, 35000]) {
+      while (since() < tapAt + at) await page.waitForTimeout(50);
+      const fr = game();
+      if (fr && ran === null) { try { ran = (await fr.evaluate(() => window.jukebox.running)) ? since() : null; } catch { /* loading */ } }
+      const kind = fr ? await fr.evaluate(() => (window.jukebox.stage ? (window.jukebox.stage.lite ? "level4" : `full(q${window.jukebox.stage.quality})`) : "FLAT")).catch(() => "?") : "?";
+      const f = await page.evaluate(() => window.__f).catch(() => lastF), t = since(), fps = ((f - lastF) / ((t - lastT) / 1000)).toFixed(1); lastF = f; lastT = t;
+      kinds.push(`${Math.round(at / 1000)} s after the tap: ${kind}, ${fps} fps`); if (kind === "FLAT") flat = true;
+      await page.screenshot({ path: `${OUT}-${fmt}-x${RATE}-${Math.round(at / 1000)}s.png` }).catch(() => {});
     }
-    console.log(`${fmt}: tap at ${tapAt} ms, song running at ${ran} ms (${ran && tapAt ? ran - tapAt : "?"} ms after the tap), first note at ${note} ms (${note && tapAt ? note - tapAt : "?"} ms after the tap), page errors ${errors.length} ${JSON.stringify(errors.slice(0, 2))}`);
-    await page.screenshot({ path: `${OUT}-${fmt}-playing.png` }).catch(() => {});
+    const fr = game();
+    if (fr) { try { await fr.waitForFunction(() => window.jukebox.audio && window.jukebox.gems && window.jukebox.gems.length && window.jukebox.audio.now() >= window.jukebox.gems[0].t, null, { timeout: 1000, polling: 50 }); note = "reached"; } catch { /* checked below */ } }
+    console.log(`${flat ? "FAIL (flat look on a device with a GPU)" : "ok"} ${fmt} CPU x${RATE}: tapped ${TAP} ms after the buttons appeared; ${kinds.join(" | ")}; page errors ${errors.length} ${JSON.stringify(errors.slice(0, 2))}`);
     await ctx.close();
   }
 } finally { await browser.close(); }

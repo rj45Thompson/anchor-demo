@@ -5,7 +5,7 @@ import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { createTrack } from "./track3d.js";
-import { startRenderer } from "./stage3d.js";
+import { startRenderer } from "./renderer.js";
 
 export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
   const renderer = await startRenderer(canvas, forceWebGL);
@@ -59,5 +59,7 @@ export async function createLiteStage(canvas, { bpm, forceWebGL = false }) {
       renderer.render(scene, camera);
     },
     stats() { return { backend: "lite", catchers: track.catchers, parts: {} }; },
+    lite: true,
+    dispose() { try { renderer.dispose(); } catch { /* gone */ } },
   };
 }

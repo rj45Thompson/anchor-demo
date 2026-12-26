@@ -1044,14 +1044,20 @@ async function buildStageBehindCurtain() {
 
 function adoptStage() {
   const stage = app.stagePending;
-  if (!stage || app.stage) return;
+  if (!stage || stage === app.stage) return;
+  if (app.stage && !app.stage.lite) return;     // the full stage is in: nothing replaces it
   app.stagePending = null;
+  const old = app.stage;
   app.stage = stage;
   app.stage.setDuet(app.duetOpen);
   app.stage.setDrums(drumHits());
-  els.band.hidden = false;
   els.bandnote.textContent = "";
-  if (!stage.lite) app.pic.fade();
+  if (stage.lite) { els.band.hidden = true; if (stage.canvas) stage.canvas.hidden = false; }
+  else {   // the full stage takes over from level 4: its canvas shows, the picture fades, the lite renderer goes
+    els.band.hidden = false;
+    app.pic.fade();
+    if (old && old.lite) { if (old.canvas) old.canvas.hidden = true; old.dispose && old.dispose(); }
+  }
   idleBand();
 }
 
@@ -1169,13 +1175,30 @@ async function loadBand() {
     // stayed under 28 fps at level 3 (remembered for three days), or ?quality=4.
     const forced = new URLSearchParams(location.search).get("quality");
     const lite = forced === "4" || (forced === null && !keep && (app.cpuMs > VERY_BAD_CPU_MS || liteRecently()));
-    let stage;
-    if (lite) { const { createLiteStage } = await import("./js/stagelite.js"); stage = await createLiteStage(els.band, { bpm: app.song.bpm, forceWebGL }); stage.lite = true; }
-    else stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep, startQuality });
-    app.stageReadyAt = Math.round(performance.now());   // debug: when the 3D stage was ready
-    if (app.stageMarks) app.stageMarks.created = app.stageReadyAt;
-    app.stagePending = stage;
-    if (!app.running) adoptStage();   // ready while a song plays: it takes over after the song, never in it
+    // The stand-in while the full stage loads is ALWAYS level 4 (the picture with the 3D wooden highway and round gems), never the flat look: it is built first, on a canvas of its
+    // own (it takes about a second), and the full stage is built behind it and takes over between songs. The flat look is only for a device with no graphics hardware.
+    let liteStage = null;
+    try {
+      const { createLiteStage } = await import("./js/stagelite.js");
+      const canvas = document.getElementById("bandlite") || Object.assign(document.createElement("canvas"), { id: "bandlite" });
+      canvas.setAttribute("aria-hidden", "true"); els.band.before(canvas);
+      liteStage = await createLiteStage(canvas, { bpm: app.song.bpm, forceWebGL });
+      liteStage.lite = true; liteStage.canvas = canvas;
+      app.stagePending = liteStage;
+      if (!app.running) adoptStage();
+    } catch (e) { console.error("level 4 stage:", e); }
+    if (lite && liteStage) { app.stageReadyAt = Math.round(performance.now()); return; }
+    try {
+      const { createStage } = await import("./js/stage3d.js");
+      const stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep, startQuality });
+      app.stageReadyAt = Math.round(performance.now());   // debug: when the 3D stage was ready
+      if (app.stageMarks) app.stageMarks.created = app.stageReadyAt;
+      app.stagePending = stage;
+      if (!app.running) adoptStage();   // ready while a song plays: it takes over after the song, never in it
+    } catch (e) {
+      console.error("full stage (level 4 stays):", e);   // stage3d.js failed to load or threw: level 4 keeps playing, never the flat look
+      if (!liteStage) throw e;
+    }
     return;
   } catch (e) {
     // The game plays without the band; the page says why it is missing.

@@ -31,7 +31,7 @@ export function createStagePic(host) {
     show(on) { host.hidden = !on; },
     // `now` is song time, `hype` 0..1 is the streak, `w`/`h` the canvas size (a tall screen gets the tall pictures)
     update(now, bpm, hype, w, h) {
-      const k = h > w * 1.1 ? "tall" : "wide";
+      const k = innerHeight > innerWidth * 1.1 ? "tall" : "wide";   // the picture follows how the screen is held, not the canvas the highway happens to have
       if (k !== kind) {
         kind = k; failed = false;
         MOODS.forEach((m, i) => { imgs[i].onerror = () => { failed = true; host.hidden = true; }; imgs[i].src = `art/stage-${k}-${m}.webp`; });

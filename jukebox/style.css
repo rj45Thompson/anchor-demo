@@ -21,7 +21,7 @@ body { overflow: hidden; }
 #pic { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; overflow: hidden; background: #03040a; transform-origin: 50% 62%; }
 #pic[hidden] { display: none; }
 .stagepic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
-#band { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: 0; }
+#band, #bandlite { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: 0; }
 #tags { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
 #tags .tag { position: absolute; transform: translate(-50%, -100%); padding: 2px 9px; border-radius: 999px;
   font: 600 12px/1.4 Chakra Petch,sans-serif; letter-spacing: .06em; text-transform: uppercase;
