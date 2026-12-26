@@ -1,6 +1,6 @@
 import { startEnd } from './endfx.js';
 import { makeTally } from './tally.js';
-import { kidify, loadAudio, lagBots, skillPerm, SEATS, COLORS, NAMES, Match, rank, pickRandom, nightPick, rng, Sfx, Pads, startPhones } from './framework.js';
+import { cueRate, kidify, loadAudio, lagBots, skillPerm, SEATS, COLORS, NAMES, Match, rank, pickRandom, nightPick, rng, Sfx, Pads, startPhones } from './framework.js';
 import { Stage } from './stage.js';
 import { Loading } from '../core/loading/loading.js';
 const LDG = new URLSearchParams(location.search).get('clean') === '1' ? null : Loading.show({ steps: [{ id: 'files', weight: 3 }, { id: 'models', weight: 5 }, { id: 'first', weight: 2 }], look: { font: 'PartyFace', color: '#20123a', bg: '#e8c47e', fill: '#ff5a3c', plate: 'ui/plank.webp' } }); { const bt = document.getElementById('boot'); if (bt) bt.remove(); }
@@ -141,7 +141,7 @@ function loop(now) { const dt = famPause ? 0 : Math.min(.05, (now - last) / 1000
     pads.poll().forEach((s) => { if (!roundLive.has(s) && s >= humans) { Object.assign(inp[s], { a: false, h: false, n: 0, x: 0, y: 0 }); if (!lateShown.has(s)) { lateShown.add(s); lateBanner(s); } } });
     core.dt = kidAny() ? dt * .8 : dt; for (let i = 0; i < SEATS; i++) { if (!cpuOn || isHuman(i)) continue; const bt = core.bot(i, tmr, r); Object.assign(inp[i], { a: false, h: false, n: 0, x: 0, y: 0, cell: -1 }, bt); if (bt.n === undefined) inp[i].n = bt.a ? 1 : 0; } for (let i = 0; i < Math.min(h, SEATS); i++) { if (!pads.seatsLive.has(i) && i >= 1 && false) continue; }
     if (QP.get('results') === '1' && tmr > 6 && !core.done) core.done = true; hs = Math.max(0, hs - dt); hsGap -= dt; if (hs <= 0) core.step(kidAny() ? dt * .8 : dt, inp); sfx.musicTick(Math.min(1, core.t / mod.secs));
-    core.ev.forEach((e) => { pop(e); if (view && view.mas && typeof e[1] === 'number') view.mas.hit(e[1], e[0]); sfx.play((mod.sfxmap && mod.sfxmap[e[0]]) || { fin: 'win', boom: 'end', pop: 'pop' }[e[0]] || e[0], e[2] ? { rate: 1 + 0.07 * (e[2] - 1) } : undefined); const i = e[1], human = typeof i === 'number' && i >= 0 && i < h;
+    core.ev.forEach((e) => { pop(e); if (view && view.mas && typeof e[1] === 'number') view.mas.hit(e[1], e[0]); sfx.play((mod.sfxmap && mod.sfxmap[e[0]]) || { fin: 'win', boom: 'end', pop: 'pop' }[e[0]] || e[0], cueRate(e)); const i = e[1], human = typeof i === 'number' && i >= 0 && i < h;
       if (typeof i === 'number' && i >= 0) { if (e[0] === 'good' || e[0] === 'pop') { combo[i]++; if (human && [3, 5, 8, 12, 20].includes(combo[i])) comboBanner(i, combo[i]); } else if (e[0] === 'bad' || e[0] === 'boom') combo[i] = 0; }
       if ((human || mod.hitstop) && (e[0] === 'pop' || e[0] === 'bad' || e[0] === 'boom') && hsGap <= 0) { hs = .06; hsGap = .3; S.punch(e[0] === 'pop' ? .6 : 1); } else if (e[0] === 'fin') S.punch(1.2); }); setHud(); $('timer').textContent = mod.timer ? mod.timer(core) : Math.max(0, Math.ceil(mod.secs - core.t));
     if (core.done) { mode = 'over'; tmr = 0; big('TIME!'); sfx.musicStop(); try { if (view && mod.endHide) mod.endHide(view); endFx = view ? startEnd(S, view, core, rank(core.score), () => sfx.play('win'), mod) : null; } catch (e) { endFx = null; } if (endFx) { S._mx = S.mixers; S.mixers = null; } } }

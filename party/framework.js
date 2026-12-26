@@ -122,3 +122,6 @@ export class Pads {
 export function kidify(core) { if (!core.kidCpu || !core.kidCpu.some((k) => k) || core._kidified) return core; core._kidified = true; const b0 = core.bot, p = core.kidStall ?? .45, st = [{}, {}, {}, {}];
   core.bot = (i, t, r) => { if (core.kidCpu[i] && p > 0) { const q = st[i]; if (q.until === undefined || t >= q.until) { q.until = t + .3; q.dazed = (((Math.floor(t * 3.3) * 2654435761 + i * 40503 + (core.n || 0) * 977) >>> 0) % 1000) / 1000 < p; } if (q.dazed) return {}; } return b0(i, t, r); };
   return core; }
+
+// the rate of a rising-pitch cue comes from a NUMBER in the event (combo count); other games put an object there (Coin Rain's item), which gave a NaN pitch and ~50 page errors a round
+export const cueRate = (e) => (typeof e[2] === 'number' && isFinite(e[2]) && e[2] > 0 ? { rate: 1 + 0.07 * (e[2] - 1) } : undefined);
