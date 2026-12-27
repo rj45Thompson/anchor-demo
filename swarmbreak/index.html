@@ -452,6 +452,9 @@ function foeLook(mt, kind, height) {
       diffuseColor.rgb = mix(c0, texture2D(map, vMapUv, 1.5).rgb, .4);   // a little of a blurred mip mixed in: less speckle from the painted detail, patches stay
       #endif
       float fl = dot(diffuseColor.rgb, vec3(.3, .55, .15)), fh = vWY / uH, visor = 0., skin = smoothstep(.04, .12, c0.r - c0.b), dkc = 1. - smoothstep(.02, .07, dot(c0, vec3(.3, .55, .15))), keep = max(skin, dkc);
+      #ifdef GUNNER_CLOTH
+      if (uHum > .5) { fl = mix(fl, dot(texture2D(map, vMapUv, 3.).rgb, vec3(.3, .55, .15)), .8); keep = max(skin, dkc * .35); }   // the gunner: the cloth's light and dark come from a blurred mip, and the near-black folds no longer punch holes in the suit (speckle)
+      #endif
       if (uHum > .5) {
         diffuseColor.rgb = mix(mix(diffuseColor.rgb * .4, c0 * .95, keep), uSuit * (.6 + fl * 1.0), .9 * (1. - keep));   // skin, gloves and boots keep their colours, the rest is the kind's suit   // the suit (grunt: charcoal; the others their own hue)
         #ifdef GRUNT_PARTS
@@ -463,6 +466,9 @@ function foeLook(mt, kind, height) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018, .018, .024), 1. - smoothstep(.07, .1, fh));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .01, .04), visor); }
         #else
+        #ifdef GUNNER_CLOTH
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018, .014, .03), max(1. - smoothstep(.1, .13, fh), .75 * smoothstep(.5, .51, fh) * (1. - smoothstep(.54, .55, fh))));   // dark boots and a belt
+        #endif
         if (fh > .82) diffuseColor.rgb = uHel * (.55 + fl * .9);                      // helmet shell
         if (fh > .9 && fh <= .95) { diffuseColor.rgb = vec3(.9, .85, .75); visor = 1.; }               // bright visor band
         if (fh > .965) diffuseColor.rgb = vec3(.55, .55, .6);                                           // thin light top edge
@@ -478,7 +484,8 @@ function foeLook(mt, kind, height) {
       #include <opaque_fragment>`);
   };
   if (/grunt/.test(((KINDS[kind] || {}).url || '')) && mt.map) mt.defines = {...mt.defines, GRUNT_PARTS: 1};
-  mt.customProgramCacheKey = () => 'foe9' + kind;
+  if (kind === 'gunner' && mt.map) mt.defines = {...mt.defines, GUNNER_CLOTH: 1};
+  mt.customProgramCacheKey = () => 'foe10' + kind;
 }
 // the players: fully coloured, saturated and bright with a light rim in their own colour
 function playerLook(mt, hex) {
