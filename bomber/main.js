@@ -836,3 +836,8 @@ function frame(nowMs) {
   if (/^[A-Z]{4}$/.test(invite)) { history.replaceState(null, '', location.pathname); onlineMenu(); $('oCode').value = invite; joinRoom(invite, true); }   // used once: a refresh is a normal visit
 })();
 window.__bb = { get fx() { return fx; }, backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
+
+/* the start card never runs off the screen (B48): if it is taller than the room, it is zoomed down to fit; it is measured again whenever the menu changes or the screen turns */
+{ const mnu = document.getElementById('menu'), fitCard = () => { const pn = mnu.querySelector('.panel'); if (!pn) return; pn.style.zoom = ''; const h = pn.getBoundingClientRect().height, room = innerHeight - 40; if (h > room) pn.style.zoom = Math.max(0.4, room / h).toFixed(3); };
+  new MutationObserver(fitCard).observe(mnu, { childList: true }); addEventListener('resize', fitCard); addEventListener('orientationchange', () => setTimeout(fitCard, 200)); fitCard(); }
+
