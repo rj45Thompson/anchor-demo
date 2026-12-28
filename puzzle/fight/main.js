@@ -42,12 +42,17 @@ function gemMesh(b, g, x, y) { let m = b.cells.get(g); if (!m) { const gr = new 
     else if (models.gems[g.t]) { const gc = gemClone(g.t, [b.clipB, b.clipT]); gr.add(gc); mat = { model: gc, emissiveIntensity: 0 }; }
     else { const gcol = GEM_COL[g.t % 5]; mat = new T.MeshStandardMaterial({ color: gcol, roughness: .3, emissive: gcol, emissiveIntensity: .2 }); const c = new T.Mesh(standInGeo(g.t % 5), mat); c.castShadow = true; gr.userData.stand = true; const f = new T.Mesh(PLANE, faceMats[0]); f.position.z = g.t % 5 < 2 ? .36 : .44; gr.add(c, f); gr.userData.face = f; }
     if (mat.clippingPlanes !== undefined || !mat.model) mat.clippingPlanes = [b.clipB, b.clipT]; gr.position.set(x, y + 4, 0); b.root.add(gr); b.cells.set(g, gr); m = gr; gr.userData.mat = mat; } return m; }
+/** Where the pair in hand would land (a straight drop), for the dim mark on the board: the same cells the DROP button would fill. */
+function landing(p) { const pc = p.piece; if (!pc) return null; const ok = (q) => C.cells(q).every(([x, y]) => x >= 0 && x < C.COLS && y >= 0 && (y >= C.ROWS || !p.grid[y][x])); let q = { ...pc }; while (ok({ ...q, y: q.y - 1 })) q = { ...q, y: q.y - 1 }; return q; }
 function sync(b) { const p = b.p, seen = new Set(); b.root.updateMatrixWorld(true); { const n = new T.Vector3(0, 1, 0).transformDirection(b.root.matrixWorld); b.clipB.setFromNormalAndCoplanarPoint(n, b.root.localToWorld(new T.Vector3(0, .02, 0))); b.clipT.setFromNormalAndCoplanarPoint(n.clone().negate(), b.root.localToWorld(new T.Vector3(0, 12.2, 0))); } const t = performance.now();
   const put = (g, x, y, lerp) => { seen.add(g); let m = gemMesh(b, g, x - 2.5, y + .5); if (swapT && m.userData.stand && models.gems[g.t] && y < swapRow) { st.emit(m.getWorldPosition(new T.Vector3()), 0xffffff, 3, .35, 24, .5); b.root.remove(m); b.cells.delete(g); m = gemMesh(b, g, x - 2.5, y + .5); } m.position.x += (x - 2.5 - m.position.x) * .5; m.position.y += (y + .5 - m.position.y) * lerp; m.visible = true;
     if (g.k === 'counter' && m.userData.cd !== g.cd) { m.userData.cd = g.cd; m.userData.numMesh.material.map = num(g.cd); m.userData.numMesh.material.needsUpdate = true; } if (g.k === 'crash') m.userData.star.scale.setScalar(1.3 + Math.sin(t * .01) * .25);
     if (g.pw) m.visible = false; if (m.userData.face) m.userData.face.material = faceMats[0]; return m; };
   for (let y = 0; y < C.ROWS; y++) for (let x = 0; x < C.COLS; x++) { const g = p.grid[y][x]; if (g) put(g, x, y, .6); }
   if (p.piece) for (const [x, y, g] of C.cells(p.piece)) if (y < C.ROWS) put(g, x, y, .8);
+  { if (!b.land) { b.land = []; const gm = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false }); for (let i = 0; i < 2; i++) { const m = new T.Mesh(new T.PlaneGeometry(.84, .84), gm); m.renderOrder = 2; m.visible = false; b.root.add(m); b.land.push(m); } }
+    const q = b.i < humans.length && p.alive && !G.over && p.phase === 'fall' ? landing(p) : null, cs = q ? C.cells(q).filter(([, y]) => y < C.ROWS) : [], now = p.piece ? C.cells(p.piece) : [];
+    b.land.forEach((m, i) => { const k = cs[i]; m.visible = !!k && !(now[i] && now[i][0] === k[0] && now[i][1] === k[1]); if (k) m.position.set(k[0] - 2.5, k[1] + .5, .45); }); }   /* dim mark where the pair lands: DROP is no gamble */
   // power gems: one big glossy block per group
   const groups = {}; for (let y = 0; y < C.ROWS; y++) for (let x = 0; x < C.COLS; x++) { const g = p.grid[y][x]; if (g && g.pw) { const k = g.pw + ':' + g.t, o = groups[k] || (groups[k] = { x0: 9, x1: -1, y0: 99, y1: -1, t: g.t }); o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y); } }
   const pseen = new Set(); for (const k in groups) { const o = groups[k], sig = [o.x0, o.x1, o.y0, o.y1, o.t].join(); pseen.add(sig); if (!b.pws.has(sig)) { const w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1, mat = new T.MeshStandardMaterial({ color: PAL[o.t], roughness: .12, metalness: .2, emissive: PAL[o.t], emissiveIntensity: .35, clippingPlanes: [b.clipB, b.clipT] }); const cg = roundedBox(w - .06, h - .06, .96, .42, 1).toNonIndexed(); cg.computeVertexNormals(); mat.flatShading = true; mat.roughness = .08; mat.metalness = .35; mat.emissiveIntensity = .5; const m = new T.Mesh(cg, mat); { const gl = st.sprite(PAL[o.t], Math.max(w, h) * 1.7); gl.material.opacity = .12; m.add(gl); } m.castShadow = true;
@@ -115,12 +120,13 @@ function padPlace() {
 function padInset() {
   const on = touch && tpad && tpad.style.display !== 'none'; if (!on) { cam.zoom = 1; cam.clearViewOffset(); cam.updateProjectionMatrix(); return; }
   const W = innerWidth, H = innerHeight, B = padB();
-  if (H > W * 1.05) { const ins = B + 8 + PAD_EDGE + 16, s = (H - ins) / H; cam.zoom = s; cam.setViewOffset(W, H, 0, ins / 2, W, H); } else { const side = PAD_EDGE + B * 2 + PAD_GAP + 12, s = Math.min(1, (W - 2 * side) / (H * .88 * Math.max(1, (G ? G.players.length : 2) / 2))); cam.zoom = s; cam.clearViewOffset(); }
+  if (H > W * 1.05) { const ins = B + 8 + PAD_EDGE + 16, top = H < 700 ? 74 : 50, s = (H - ins - top) / H; cam.zoom = s; cam.setViewOffset(W, H, 0, (ins - top) / 2, W, H); }   /* a short phone: the RIVAL sign and the fox start below the stats row */ else { const side = PAD_EDGE + B * 2 + PAD_GAP + 12, s = Math.min(1, (W - 2 * side) / (H * .88 * Math.max(1, (G ? G.players.length : 2) / 2))); cam.zoom = s; cam.clearViewOffset(); }
   cam.updateProjectionMatrix();
 }
 setInterval(() => { if (!touch) return; padBuild(); const want = !!(G && !over && !paused && $('menu').hidden) ? 'block' : 'none'; if (tpad && tpad.style.display !== want) { tpad.style.display = want; padPlace(); padInset(); } }, 150);
 addEventListener('resize', () => { padPlace(); padInset(); });
 
+window.__view = { boards: () => boards, cam, T };   /* the page checks read the boards and the camera */
 const edge = {}; function readPad(pads, i) { const gp = pads.find(q => q.seat === i); if (!gp) return; const b = n => !!gp.buttons[n]?.pressed, m = { left: b(14), right: b(15), rot: b(12) || b(0), hard: b(1) || b(13) }; for (const k in m) { const key = i + k; if (m[k] && !edge[key]) C.input(G.players[i], k); edge[key] = m[k]; } }
 function stepAll() { const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   G.players.forEach((p, i) => { if (i >= humans.length) { const k = C.aiAct(p, cfg.lv); if (k) C.input(p, k); } else readPad(pads, i); });
