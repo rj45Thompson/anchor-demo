@@ -463,13 +463,21 @@ function drawBoard(m) {
   boardTex.needsUpdate = true;
 }
 
+// the ball's colour picture, baked once (see tools: the good front half of the original mirrored onto the back half, so no dark panel and no ragged colour border); the model's shape and fine seams are untouched
+const BAKED_BALL = new URL('./models/ball-baked.webp', import.meta.url).href;
+function bakedBallPicture(mt) {
+  if (!mt.map) return;
+  const old = mt.map, tex = new T.TextureLoader().load(BAKED_BALL, () => { mt.needsUpdate = true; });
+  tex.flipY = old.flipY; tex.colorSpace = old.colorSpace; tex.wrapS = old.wrapS; tex.wrapT = old.wrapT; tex.anisotropy = old.anisotropy; mt.map = tex;
+}
+
 function buildBall(src) {
   // the volleyball model, re-centred (its pivot is at the bottom) and sized to the ball the rules play with
   const model = src.scene, box3 = new T.Box3().setFromObject(model), size = box3.getSize(new T.Vector3());
   const k = BALL_R * 2.5 / Math.max(size.x, size.y, size.z);
   model.scale.multiplyScalar(k);
   model.position.sub(box3.getCenter(new T.Vector3()).multiplyScalar(k));
-  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; for (const mt of [].concat(o.material)) { if (mt.metalness !== undefined) { mt.metalness = 0; mt.roughness = 0.55; } if (mt.emissive) { mt.emissive.setScalar(0.42); mt.emissiveMap = mt.map || null; mt.needsUpdate = true; } } } });   // a beach volleyball in every light: no metal (it went black without a sky to reflect), and its own colours lit from inside
+  model.traverse((o) => { if (o.isMesh) { o.castShadow = true; for (const mt of [].concat(o.material)) { bakedBallPicture(mt); if (mt.metalness !== undefined) { mt.metalness = 0; mt.roughness = 0.55; } if (mt.emissive) { mt.emissive.setScalar(0.42); mt.emissiveMap = mt.map || null; mt.needsUpdate = true; } } } });   // a beach volleyball in every light: no metal (it went black without a sky to reflect), and its own colours lit from inside
   ball = new T.Group();
   ball.add(model);
   // an ink line around it, so it reads against the crowd and the scoreboard
@@ -520,6 +528,13 @@ export function effect(name, x, y, z, scale) {
   if (!fx) return;
   fx.play(name, {position: new T.Vector3(x, y, z), scale});
   fxFired[name] = (fxFired[name] || 0) + 1;
+}
+export function ballSides() {   // the ball from its six sides in one strip, on a plain background (for the test and the stills)
+  if (!ball) return null;
+  const S = 256, R = new T.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); R.setSize(S * 6, S, false); R.setClearColor(0xff00ff, 1); R.setScissorTest(true);
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.1, 100), model = ball.children[0].clone(true); sc.add(model, new T.HemisphereLight(0xffffff, 0x8899aa, 1.5)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(3, 5, 4); sc.add(dl);
+  const d = BALL_R * 6; [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach((v, i) => { cam.position.set(v[0] * d, v[1] * d, v[2] * d); cam.up.set(0, v[1] ? 0 : 1, v[1] ? 1 : 0); cam.lookAt(0, 0, 0); R.setViewport(i * S, 0, S, S); R.setScissor(i * S, 0, S, S); R.render(sc, cam); });
+  const url = R.domElement.toDataURL('image/png'); R.dispose(); return {url, S};
 }
 export function ballLook() { let r = null; ball && ball.traverse((o) => { if (o.isMesh && !r && o.material && o.material.emissive && o.material.map !== undefined && o.material !== undefined && o.material.type !== 'MeshBasicMaterial') r = {metal: o.material.metalness, emissive: o.material.emissive.r, rough: o.material.roughness, hasMap: !!o.material.map, ink: ball.children.find((c) => c.material && c.material.side === T.BackSide).scale.x}; }); return r; }
 export function fxProbe() { return {loaded: !!fx, fired: {...fxFired}}; }
