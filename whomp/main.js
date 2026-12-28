@@ -73,7 +73,7 @@ function heapUp() {
 }
 function placeCam(i, now) {
   const c = cells[i], rg = rigs[i], cam = rg.cam, asp = c.w / c.h, wide = asp > 1.25; cam.aspect = asp; cam.fov = fitFov(46, asp, 40, 78); cam.updateProjectionMatrix();
-  if (wide !== rg.wide || !rg.laid) { rg.wide = wide; rg.laid = true; rg.lawn.material = lawnMat[+wide]; rg.fresh = true; rg.set3.layout(wide); for (let k = 0; k < HOLES; k++) { const p = holePos(k, i); rg.holes[k].position.copy(p); for (const kd of KINDS) rg.moles[k][kd].position.copy(p); } }
+  if (wide !== rg.wide || !rg.laid) { rg.wide = wide; rg.laid = true; rg.lawn.material = lawnMat[+wide]; rg.fresh = true; rg.set3.layout(wide, Array.from({ length: HOLES }, (_, k) => holePos(k, i))); for (let k = 0; k < HOLES; k++) { const p = holePos(k, i); rg.holes[k].position.copy(p); for (const kd of KINDS) rg.moles[k][kd].position.copy(p); } }
   const el = wide ? 0.57 : 0.66, tan = Math.tan(cam.fov * Math.PI / 360), d = wide ? Math.max(distToFit(2.95, cam.fov, asp), 2.4 / tan) : Math.max(distToFit(1.8, cam.fov, asp) + 2.1, 4.6, 2.75 / tan)   /* the front holes stand 2 m nearer than the middle: they set the distance */, [sx, sy] = shake(rg.shake, 0.18, now / 1000 + i * 3);
   cam.position.set(rg.X + sx, Math.sin(el) * d + sy, Math.cos(el) * d); cam.lookAt(rg.X + sx * 0.5, wide ? 1.12 : 0.8, wide ? -0.1 : 0); cam.updateMatrixWorld(true);
 }
