@@ -15,13 +15,13 @@ JS = """async () => { const g = __suds.g, C = __suds.core, V = __suds.view, p = 
   while (performance.now() - t0 < 60000) { await new Promise((r) => requestAnimationFrame(r)); const now = performance.now(); last = now;
     // the hero: walk to the nearest foe and strike now and then
     let near = null, bd = 1e9; for (const f of foes) { if (f.state === 'ko') continue; const d = Math.abs(f.x - p.x); if (d < bd) { bd = d; near = f; } } if (near && bd > 1.4) { p.x += Math.sign(near.x - p.x) * 0.04; p.face = Math.sign(near.x - p.x) || 1; } else if (near && Math.floor(now / 700) % 2 === 0 && p.state === 'idle') __suds.press(['LP', 'MP', 'LK'][Math.floor(now / 1400) % 3]);
-    for (const f of foes) { if (f.state === 'ko') f.state = 'idle', f.hp = f.max; if (Math.abs(f.x - p.x) > 4 || !['idle', 'walk', 'block'].includes(f.state)) continue; const pu = V.puppets.get(f.id); if (!pu) continue; const B = pu.actor.bones; const k = (tally[f.kind] ||= {n: 0, face: 0, hands: 0}); k.n++;
-      if ((pu.yawErr || 0) > 0.785) k.face++; B.RightHand.getWorldPosition(v1); B.LeftHand.getWorldPosition(v2); B.Spine2.getWorldPosition(v3); if (v1.y < v3.y && v2.y < v3.y) k.hands++; } }
+    for (const f of foes) { if (f.state === 'ko') f.state = 'idle', f.hp = f.max; if (Math.abs(f.x - p.x) > 4 || !['idle', 'walk', 'block'].includes(f.state)) continue; const pu = V.puppets.get(f.id); if (!pu) continue; const B = pu.actor.bones; const k = (tally[f.kind] ||= {n: 0, face: 0, hands: 0, by: {}}); k.n++; const key = f.state + '/' + (pu.clip || '-') + (f.guardUp ? '/up' : '') + (f.boxing ? '/box' : ''); const bk = (k.by[key] ||= {n: 0, face: 0, hands: 0}); bk.n++;
+      if ((pu.yawErr || 0) > 0.785) { k.face++; bk.face++; } B.RightHand.getWorldPosition(v1); B.LeftHand.getWorldPosition(v2); B.Spine2.getWorldPosition(v3); if (v1.y < v3.y && v2.y < v3.y) { k.hands++; bk.hands++; } } }
   return tally; }"""
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); page = b.new_page(viewport={'width': 844, 'height': 390}); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(BASE + '?autostart=story&intro=0&cloth=0'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
     t = page.evaluate(JS); bad = 0
-    for k, v in t.items(): print(f'{k:8s} frames within 4 m {v["n"]:5d}: facing error over 45 deg {v["face"]:4d}, both hands under the chest {v["hands"]:4d}', flush=True); bad += v['face'] + v['hands']
+    for k, v in t.items(): print(f'{k:8s} frames within 4 m {v["n"]:5d}: facing error over 45 deg {v["face"]:4d}, both hands under the chest {v["hands"]:4d}', flush=True); bad += v['face'] + v['hands']; print('      by state/clip:', {k2: (b2['n'], b2['face'], b2['hands']) for k2, b2 in sorted(v['by'].items(), key=lambda kv: -(kv[1]['face'] + kv[1]['hands']))[:6]}, flush=True)
     print(('ok   0 bad frames' if bad == 0 else f'FAIL {bad} bad frames'), 'errors', errs[:1]); b.close()
 sys.exit(0 if bad == 0 else 1)
