@@ -8,6 +8,7 @@ import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact, bendBone} from '../anim/anim.js';
 import {Machine} from '../anim/state.js';
 const GRAPH = await (await fetch(new URL('../anim/graphs/fighter.json', import.meta.url))).json();
+{ const B = GRAPH.states; if (B.loco) B.loco.blend = 0.3; if (B.idle) B.idle.blend = 0.3; if (GRAPH.idle) GRAPH.idle.blend = 0.3; }   // guard <-> walk blends over 0.3 s (it turned the body ~60 degrees in 50 ms); changed in memory, the shared graph file is untouched
 import {loadFx} from '../vfx/lib/fx.js';
 export const VP = {w: window.innerWidth, h: window.innerHeight};   // reading innerWidth/innerHeight inside a frame forces a layout; the size is kept here and updated on resize
 for (const ev of ['resize', 'orientationchange']) addEventListener(ev, () => { VP.w = window.innerWidth; VP.h = window.innerHeight; });
