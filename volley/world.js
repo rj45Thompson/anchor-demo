@@ -536,6 +536,7 @@ export function ballSides() {   // the ball from its six sides in one strip, on 
   const d = BALL_R * 6; [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach((v, i) => { cam.position.set(v[0] * d, v[1] * d, v[2] * d); cam.up.set(0, v[1] ? 0 : 1, v[1] ? 1 : 0); cam.lookAt(0, 0, 0); R.setViewport(i * S, 0, S, S); R.setScissor(i * S, 0, S, S); R.render(sc, cam); });
   const url = R.domElement.toDataURL('image/png'); R.dispose(); return {url, S};
 }
+export function ballFacing() { const up = new T.Vector3(0, 1, 0).applyQuaternion(ball.quaternion), toCam = camera.position.clone().sub(ball.position).normalize(); return up.dot(toCam); }
 export function ballLook() { let r = null; ball && ball.traverse((o) => { if (o.isMesh && !r && o.material && o.material.emissive && o.material.map !== undefined && o.material !== undefined && o.material.type !== 'MeshBasicMaterial') r = {metal: o.material.metalness, emissive: o.material.emissive.r, rough: o.material.roughness, hasMap: !!o.material.map, ink: ball.children.find((c) => c.material && c.material.side === T.BackSide).scale.x}; }); return r; }
 export function fxProbe() { return {loaded: !!fx, fired: {...fxFired}}; }
 
@@ -708,6 +709,7 @@ export function render(m, t, dt, cheer, shake, versus, plainBoard) {
     const b = m.ball;
     if (heldAt) ball.position.copy(heldAt); else ball.position.set(b.x, b.y, b.z);
     if (!b.held) { ball.rotation.z += b.spin * dt * 0.5; ball.rotation.x += dt * 2; }
+    else ball.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), camera.position.clone().sub(ball.position).normalize());   /* in the server's hand the stripes side (yellow, blue, white) faces the camera */
     ballGlow.visible = b.perfect || b.sup;
     ballGlow.material.color.set(b.sup ? 0xff6a10 : 0xffcc33);
     ballGlow.material.opacity = 0.28 + 0.2 * Math.sin(t * 12);
