@@ -30,5 +30,6 @@ with sync_playwright() as pw:
                 else:
                     if len(run) >= 3: slides.append(100 * (max(run) - min(run)))
                     run = []
+        ysr = [r['feet'][0][1] for r in rec[30:]]; print(f'   {kind} left foot height: min {min(ysr):.3f} max {max(ysr):.3f} m; frames within 4 cm of min: {sum(1 for y in ysr if y < min(ysr) + 0.04)} of {len(ysr)}', flush=True)
         print(f'{kind:8s} speed {speed}: foot travel while planted per step (cm): ' + (', '.join(f'{s:.1f}' for s in slides[:10]) + f'; worst {max(slides):.1f}' if slides else 'no planted steps found'), flush=True)
     b.close()
