@@ -764,7 +764,8 @@ function usePlace() {
   g.events = []; C.rest(g); A.sfx(g.events); writeSave();
   banner('Rested and saved');
 }
-$('#prompt').addEventListener('click', () => { if (mode === 'play' && place) usePlace(); });
+let liftShown = false;   // the prompt names a thing to pick up (a weapon beside the hero): tapping the plate is the GRAB button
+$('#prompt').addEventListener('click', () => { if (mode !== 'play') return; if (place) usePlace(); else if (liftShown) touch.tapped.add('grab'); });
 $('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(); });
 
 function showOver() {
@@ -994,6 +995,7 @@ function hud(dt) {
   const wp0 = g.players[net?.role === 'guest' ? 1 : 0], wNear = mode === 'play' && wp0 && !wp0.hold && wp0.held == null && ['idle', 'walk'].includes(wp0.state) ? g.objects.find((o) => C.OBJECT_KINDS[o.kind]?.swing && Math.hypot(o.x - wp0.x, (o.z - wp0.z) * 1.2) < 1.15) : null;
   { const gp = document.querySelector('#pads [data-pad=grab]'); if (gp) gp.classList.toggle('lit', !!wNear); }   // the GRAB button lights up beside a weapon
   const lift = !place && mode === 'play' && (canTeachGrab() || !!wNear);
+  liftShown = lift;
   pr.hidden = !place && !lift;
   if (place || lift) {
     const text = lift ? (wNear ? (touchy ? `GRAB picks up the ${WEAPON_NAME[wNear.kind] || 'thing'}` : `Pick up the ${WEAPON_NAME[wNear.kind] || 'thing'}  [G]`) : (touchy ? 'GRAB picks it up' : 'Pick it up  [I]')) : (place.type === 'good' ? `${C.GOODS[place.id].name}  $${C.GOODS[place.id].price}` : place.type === 'door' ? (place.back ? 'Back out to the street' : 'Go in') : place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : padSeen ? '  [Back]' : '  [E]');
