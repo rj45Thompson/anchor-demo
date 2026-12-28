@@ -13,7 +13,7 @@ REC = """() => { window.__rec = []; window.__recOn = true; const V = __suds.view
   const tick = (now) => { if (!window.__recOn) return; const f = g.players[0], pup = V.puppets.get(f.id); if (pup) { const B = pup.actor.bones, dt = (now - last) / 1000; last = now; let worst = 0, wb = '', worstA = 0;
       for (const [n, b] of Object.entries(B)) { const q = b.quaternion; const p = prev[n]; if (p) { const d = Math.abs(p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] * q.w); const ang = 2 * Math.acos(Math.min(1, d)) * 180 / Math.PI; if (ang > worst) { worst = ang; wb = n; } if (/Arm/.test(n) && ang > worstA) worstA = ang; } prev[n] = [q.x, q.y, q.z, q.w]; }
       const feet = ['LeftFoot', 'RightFoot'].map((n) => { B[n].getWorldPosition(fv); return [fv.x, fv.y, fv.z]; });
-      const hq = new (pup.root.quaternion.constructor)(); B.Hips.getWorldQuaternion(hq); const fw = new T3(0, 0, 1).applyQuaternion(hq); window.__rec.push({hipYaw: Math.atan2(fw.x, fw.z) * 180 / Math.PI, t: now, dt, worst, worstA, wb, state: f.state, vx: f.vx, x: f.x, yaw: pup.root.rotation.y, feet}); }
+      const hq = new (pup.root.quaternion.constructor)(); B.Hips.getWorldQuaternion(hq); const fw = new T(0, 0, 1).applyQuaternion(hq); window.__rec.push({hipYaw: Math.atan2(fw.x, fw.z) * 180 / Math.PI, t: now, dt, worst, worstA, wb, state: f.state, vx: f.vx, x: f.x, yaw: pup.root.rotation.y, feet}); }
     requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel='chrome'); page = b.new_page(viewport={'width': 844, 'height': 390}); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
