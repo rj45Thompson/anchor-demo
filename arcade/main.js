@@ -141,7 +141,7 @@ function start() {
       const c = s.cab, first = c.by.split(' ')[0]; auto = null; lobby.halt(); sfx.play('ui_click');
       box.setAttribute('aria-label', c.title + ' by ' + c.by); box.querySelector('img').src = HERE + '../thumbs/' + c.id + '.jpg';
       box.querySelector('h2').textContent = c.title; box.querySelector('.who').textContent = 'A game by ' + c.by + '. It opens on ' + first + "'s own site.";
-      box.querySelector('.for').textContent = [c.mature && 'Scary and violent, for older players.', c.pcBest && 'Best on a computer.'].filter(Boolean).join('\n');
+      box.querySelector('.for').textContent = [c.mature && 'Scary and violent, for older players.', c.pcBest && 'Needs a computer with a keyboard and mouse.'].filter(Boolean).join('\n');
       box.querySelector('a').href = c.url;
     }
     box.hidden = !s; if (s) box.querySelector('a').focus({preventScroll: true}); back.sync();

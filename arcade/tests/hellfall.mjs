@@ -23,7 +23,7 @@ for (const [nm, w, h, touch] of [['upright', 390, 780, true], ['sideways', 844, 
   const open = async () => { if (touch) await a.tap('#hubAct'); else await p.keyboard.press('KeyE'); await p.waitForTimeout(900); }, shown = () => a.evaluate(() => { const c = document.querySelector('#guestCard'); return !!c && !c.hidden; });
   await open(); ok(await shown(), nm + ': PLAY opens the card');
   const t = await a.evaluate(() => document.querySelector('#guestCard .pctx').innerText.replace(/\s+/g, ' '));
-  ok(/HELLFALL A game by Petr Klika\. It opens on Petr's own site\./.test(t) && /older players/.test(t) && /Best on a computer/.test(t), nm + ': the card says whose it is, where it opens and who it is for', t);
+  ok(/HELLFALL A game by Petr Klika\. It opens on Petr's own site\./.test(t) && /older players/.test(t) && /Needs a computer with a keyboard and mouse/.test(t), nm + ': the card says whose it is, where it opens and who it is for', t);
   ok(await a.evaluate(() => { const im = document.querySelector('#guestCard img'); return im.complete && im.naturalWidth > 0 && [...document.querySelectorAll('#guestCard :is(img,h2,p,a,button)')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }) && [...document.querySelectorAll('#guestCard .pcb')].every((e) => e.getBoundingClientRect().height >= 44); }), nm + ': picture loaded, all of it on the screen, buttons at least 44 high');
   await p.screenshot({ path: `${OUT}/card-${nm}.png` });
   if (touch) await a.tap('#guestCard button'); else await p.keyboard.press('Escape');
