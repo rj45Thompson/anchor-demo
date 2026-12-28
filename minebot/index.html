@@ -110,8 +110,7 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 @media(orientation:portrait){#brain h2 small,#log{display:none}}
 /* cards over the game */
 #cover,#sheet{position:fixed;inset:0;display:grid;place-items:center;padding:14px;z-index:5}
-/* B35: on a sideways phone the arcade's TAP FOR FULL SCREEN pill (fit.js: top 52 px, 34 px high, centred) lies on the start card's headline: the cover starts below it */
-@media(max-height:520px) and (orientation:landscape) and (pointer:coarse){#cover{padding-top:calc(max(8px,env(safe-area-inset-top)) + 52px + 34px + 6px)}}
+/* B35: the arcade's TAP FOR FULL SCREEN pill (arcade/fit.js) now stands on a free spot or not at all, so the start card needs no room made for it */
 #cover{background:radial-gradient(#04050c66,#04050ccc)}#sheet{background:#04050cd9}
 .card{width:min(520px,100%);max-height:100%;overflow-y:auto;border:16px solid transparent;border-image:url(ui/panel.svg) 16 fill;text-align:center;padding:6px 8px}
 .card h1{margin:0;font-size:15px;letter-spacing:.14em;color:#7df3ff;text-transform:uppercase;font-weight:600}

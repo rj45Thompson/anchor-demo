@@ -1,4 +1,4 @@
-# B35 (sideways): the TAP FOR FULL SCREEN pill must not lie on the start card's headline, and the rule arrow and X must be touch targets of at least 44 px.
+# B35 (sideways): the TAP FOR FULL SCREEN pill (arcade/fit.js picks a free spot or hides) must not lie on the start card's headline words, and the rule arrow and X must be touch targets of at least 44 px.
 #   py -3 minebot/checks/fs-targets.py [screenshot-folder]        (prints the numbers; exit 1 if a rule is broken)
 import functools, http.server, pathlib, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
@@ -17,7 +17,7 @@ def ok(n, g, i=''):
     if not g: bad.append(n)
 RECTS = """(()=>{const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return b.width?{l:b.left,t:b.top,r:b.right,b:b.bottom}:null};
  const pill=document.getElementById('fsPrompt');const vis=pill&&getComputedStyle(pill).display!=='none'&&getComputedStyle(pill).visibility!=='hidden';
- const heads=[...document.querySelectorAll('#cover .card h1,#cover .card h2')].map(r).filter(Boolean);
+ const heads=[];for(const h of document.querySelectorAll('#cover .card h1,#cover .card h2')){const rg=document.createRange();rg.selectNodeContents(h);for(const q of rg.getClientRects())if(q.width>0)heads.push({l:q.left,t:q.top,r:q.right,b:q.bottom})}      // the words themselves, not the box
  return {pill:vis?r(pill):null,heads,card:r(document.querySelector('#cover .card'))}})()"""
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="C:/Program Files/Google/Chrome/Application/chrome.exe", args=["--use-angle=d3d11", "--ignore-gpu-blocklist"])

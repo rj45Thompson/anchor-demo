@@ -163,10 +163,76 @@
 
   // a touch screen, a page of its own (the arcade takes a game in its frame full screen itself), not already an installed app
   var pill = null;
+  // WHERE THE PILL STANDS (B35 and the pill check): it stands only on a spot with no visible text, button or input under it. Today's place first (top centre), then top right and top left
+  // below the Back tab, then bottom centre. It is decided when it shows and when the page changes (resize, a new card or view): it moves only if something now lies under it, and
+  // it never jumps otherwise. No free spot: it does not show at all (the first tap still asks for full screen).
+  var TOPY = 'calc(max(8px,env(safe-area-inset-top)) + 52px)', TOPY2 = 'calc(max(8px,env(safe-area-inset-top)) + 56px)', BOTY = 'calc(max(12px,env(safe-area-inset-bottom)))';
+  var PILL_SPOTS = [         // top centre, top right, top left (under the Back tab), bottom right, bottom left, bottom centre
+    'left:50%;right:auto;bottom:auto;transform:translateX(-50%);top:' + TOPY,
+    'left:auto;right:8px;bottom:auto;transform:none;top:' + TOPY,
+    'left:8px;right:auto;bottom:auto;transform:none;top:' + TOPY2,
+    'left:auto;right:8px;top:auto;transform:none;bottom:' + BOTY,
+    'left:8px;right:auto;top:auto;transform:none;bottom:' + BOTY,
+    'left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:' + BOTY
+  ];
+  // free = nothing visible under it that a player reads or taps (words by the box of the words, buttons, links, inputs) AND it crosses no frame edge: a card or panel with a border or
+  // a border-image counts as taken when the pill touches its frame (a pill wholly outside is free; wholly inside, over no words, is free too).
+  function pillFree(r) {
+    var ours = '#fsPrompt,#fsBack,#fsTab,#fsHint,script,style,noscript', W = window.innerWidth, H = window.innerHeight;
+    var ov = function (b) { return b.width > 0 && b.height > 0 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top; };
+    var shown = function (e) { var c = window.getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && parseFloat(c.opacity) > 0.05; };
+    var framed = function (c) {
+      if (c.borderImageSource && c.borderImageSource !== 'none') return true;
+      var sides = ['Top', 'Right', 'Bottom', 'Left'];
+      for (var q = 0; q < 4; q++) if (parseFloat(c['border' + sides[q] + 'Width']) > 0 && c['border' + sides[q] + 'Style'] !== 'none' && !/transparent|, 0\)$/.test(c['border' + sides[q] + 'Color'])) return true;
+      return false;
+    };
+    try {
+      var tw = d.createTreeWalker(d.body, 4), n;                                  // the words on the page, by the box of the words themselves
+      while ((n = tw.nextNode())) {
+        if (!/\S/.test(n.nodeValue)) continue;
+        var p = n.parentElement; if (!p || (p.closest && p.closest(ours)) || !shown(p)) continue;
+        var rg = d.createRange(); rg.selectNodeContents(n); var rs = rg.getClientRects();
+        for (var i = 0; i < rs.length; i++) if (ov(rs[i])) return false;
+      }
+      var es = d.querySelectorAll('button,a[href],input,select,textarea,[role=button]');
+      for (var j = 0; j < es.length; j++) { var e = es[j]; if ((e.closest && e.closest(ours)) || !shown(e)) continue; if (ov(e.getBoundingClientRect())) return false; }
+      var all = d.body.querySelectorAll('*');
+      if (all.length < 3000) for (var k = 0; k < all.length; k++) {
+        var f = all[k]; if (f.id === 'fsPrompt' || (f.closest && f.closest(ours))) continue;
+        var b = f.getBoundingClientRect(); if (!ov(b) || b.width < 24 || b.height < 24 || (b.width > W * 0.9 && b.height > H * 0.8)) continue;
+        var cs = window.getComputedStyle(f); if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05 || !framed(cs)) continue;
+        var m = 12, inside = r.left >= b.left + m && r.right <= b.right - m && r.top >= b.top + m && r.bottom <= b.bottom - m;
+        if (!inside) return false;                                                // it touches a frame edge
+      }
+    } catch (x) { return true; }
+    return true;
+  }
+  function pillPlace(force) {
+    if (!pill) return false;
+    if (!force && pill.dataset.spot) { pill.style.display = 'block'; if (pillFree(pill.getBoundingClientRect())) return true; }      // free where it is: no jump
+    for (var nar = 0; nar < 2; nar++) {                                           // the full pill in every spot first, then the narrower one (about 130 px)
+      pill.style.width = nar ? '130px' : '187px'; pill.style.height = nar ? '24px' : '34px';
+      for (var k = 0; k < PILL_SPOTS.length; k++) {
+        pill.style.cssText += ';' + PILL_SPOTS[k]; pill.style.display = 'block';
+        if (pillFree(pill.getBoundingClientRect())) { pill.dataset.spot = k + (nar ? 'n' : ''); return true; }
+      }
+    }
+    delete pill.dataset.spot; return false;
+  }
+  function pillWatch() {
+    clearTimeout(pillWatch.t); var again = function (ms) { if (ms && ms.every(function (m) { return m.target === pill; })) return; clearTimeout(pillWatch.q); pillWatch.q = setTimeout(function () { if (pill && pill.style.display !== 'none') { if (!pillPlace(false)) pill.style.display = 'none'; } }, 250); };
+    if (pillWatch.o) pillWatch.o.disconnect();
+    try { pillWatch.o = new MutationObserver(again); pillWatch.o.observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); } catch (x) { /* no observer: the resize event still moves it */ }
+    clearInterval(pillWatch.i); pillWatch.i = setInterval(function () { if (pill && pill.style.display !== 'none' && !pillFree(pill.getBoundingClientRect())) { if (!pillPlace(false)) pill.style.display = 'none'; } }, 400);      // a card that fades or slides in under it changes no attribute: look every 0.4 s while it is up
+    pillWatch.t = setTimeout(function () { if (pillWatch.o) pillWatch.o.disconnect(); clearInterval(pillWatch.i); }, 4200);
+  }
+  addEventListener('resize', function () { if (pill && pill.style.display !== 'none') { clearTimeout(pillWatch.q); pillWatch.q = setTimeout(function () { if (!pillPlace(false)) pill.style.display = 'none'; }, 250); } });
   function pillShow(on) {
     if (!pill) return;
-    pill.style.display = on ? 'block' : 'none';
-    if (on) { pill.style.opacity = '1'; clearTimeout(pillShow.t); pillShow.t = setTimeout(function () { pill.style.display = 'none'; }, 4000); }
+    if (!on) { pill.style.display = 'none'; return; }
+    if (!pillPlace(true)) { pill.style.display = 'none'; clearTimeout(pillShow.t); return; }      // nowhere free: not shown
+    pill.style.opacity = '1'; clearTimeout(pillShow.t); pillShow.t = setTimeout(function () { pill.style.display = 'none'; if (pillWatch.o) pillWatch.o.disconnect(); }, 4000); pillWatch();
   }
   function ask() {
     if (!canFull || d.fullscreenElement) return;
