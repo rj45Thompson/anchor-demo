@@ -292,7 +292,7 @@ const _gp = new T.Vector3(), _gq = new T.Quaternion();
 const GRIP_TILT = {pipe: 55, sign: 55, baguette: 45, bottle: 35, binlid: 0};
 const GRIP_AT = {pipe: 0.3, sign: 0.3, baguette: 0.25, bottle: 0.12, binlid: 0.12};
 const _gv = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
-function gripFor(p, kind, face = 1, run = 0) {   // run = 1: carried on the run, laid back along the shoulder so it does not cross the face
+function gripFor(p, kind, face = 1, run = 0) {   // run = 1: carried on the run, carried back and up beside the body so it does not cross the face
   p.grips ||= {}; const ck = kind + (run ? '@run' : ''); if (p.grips[ck]) return p.grips[ck];
   const fing = p.actor.fingers || [], mid = fing.find((q) => /RightHandMiddle1$/.test(q.o.name)), thu = fing.find((q) => /RightHandThumb1$/.test(q.o.name)), hand = p.actor.bones.RightHand;
   const fv = mid ? mid.o.position.clone() : new T.Vector3(0, 0.1, 0), tv = thu ? thu.o.position.clone() : new T.Vector3(0.05, 0.03, 0.02), fl = fv.length(), fd = fv.clone().normalize();
