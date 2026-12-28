@@ -26,6 +26,7 @@ export const GAMES = {
   tidewall:   {mood: ['puzzle'], solo: 1, friends: 1, phone: 1, line: 'Build a castle wall, then man the cannons.'},
   ogtd:       {mood: ['puzzle', 'any'], solo: 1, friends: 1, phone: 1, line: 'Combine six elements to hold the castle for 55 waves. Co-op for up to four.'},
   severance:  {mood: ['scary'], solo: 1, friends: 0, phone: 1, line: "Something is listening for you. Hold still. Plays alone."},
+  hellfall:   {mood: ['scary'], solo: 1, friends: 0, phone: 0, line: "A horror battle royale by Petr Klika, on Petr's own site. Violent."},
   doom:       {mood: ['scary'], solo: 1, friends: 0, phone: 0, line: 'The 1993 shooter, on keyboard. Violent.'},
   quake:      {mood: ['scary'], solo: 1, friends: 0, phone: 0, line: 'The 1996 shooter in its own stone room. Violent.'},
   ringroll:   {mood: ['funny'], solo: 1, friends: 1, phone: 1, line: 'Skee-ball with your own hands in front of the camera. Up to four players.'},

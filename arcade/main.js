@@ -124,7 +124,30 @@ function start() {
     }
     box.hidden = !open; if (open) { auto = null; lobby.halt(); sfx.play('ui_click'); }
   }
+  // a guest game's card (room.js guest): whose game it is, and a plain link to the maker's own site in a new tab. Nothing about the player goes along
+  let guestAt = null;
+  function guestCard(s) {
+    let box = $('#guestCard'); guestAt = s;
+    if (!box) {
+      box = document.createElement('div'); box.id = 'guestCard'; box.hidden = true; box.setAttribute('role', 'dialog');
+      box.innerHTML = '<div class="pcin"><img alt=""><div class="pctx"><h2></h2><p class="who"></p><p class="for"></p><a class="pcb go" id="guestGo" target="_blank" rel="noopener noreferrer"><span>PLAY</span></a><button type="button" class="pcb">BACK</button></div></div>';
+      box.querySelector('a').addEventListener('click', () => setTimeout(() => guestCard(null), 0));   // coming back from the game's tab, the hall is there again
+      box.querySelector('button').onclick = () => guestCard(null);
+      box.addEventListener('pointerdown', (e) => { if (e.target === box) guestCard(null); });
+      addEventListener('keydown', (e) => { if (box.hidden) return; e.stopImmediatePropagation(); if (e.repeat) e.preventDefault(); if (e.code === 'Escape') guestCard(null); }, true);
+      document.body.appendChild(box);
+    }
+    if (s) {
+      const c = s.cab, first = c.by.split(' ')[0]; auto = null; lobby.halt(); sfx.play('ui_click');
+      box.setAttribute('aria-label', c.title + ' by ' + c.by); box.querySelector('img').src = HERE + '../thumbs/' + c.id + '.jpg';
+      box.querySelector('h2').textContent = c.title; box.querySelector('.who').textContent = 'A game by ' + c.by + '. It opens on ' + first + "'s own site.";
+      box.querySelector('.for').textContent = [c.mature && 'Scary and violent, for older players.', c.pcBest && 'Best on a computer.'].filter(Boolean).join('\n');
+      box.querySelector('a').href = c.url;
+    }
+    box.hidden = !s; if (s) box.querySelector('a').focus({preventScroll: true}); back.sync();
+  }
   function play(s) {
+    if (s.cab.guest) { guestCard(s); return; }
     if (s.cab.poster) { poster(true); back.sync(); return; }
     if (s.cab.board) { auto = null; lobby.halt(); profile.open(); return; }
     if (s.cab.coin) { auto = null; lobby.halt(); coins.open(); back.sync(); return; }
@@ -167,7 +190,7 @@ function start() {
     if (coarse && cab && $('#hubAct').dataset.st !== 'cabinet') playAt = performance.now();
     const b = $('#hubAct');
     if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' needs a computer</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
-    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : cab.cab.board ? 'OPEN ' : 'PLAY ') + '<b>' + escH(cab.cab.title) + '</b></span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'hoops' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about && cab !== front ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; b.classList.toggle('long', cab.cab.title.length > 15); }
+    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : cab.cab.poster ? 'READ ' : cab.cab.coin ? 'FEED ' : cab.cab.board ? 'OPEN ' : 'PLAY ') + '<b>' + escH(cab.cab.title) + '</b></span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.id === 'hoops' && ROOM === 'hall' ? '1 token' : cab.cab.sub) + '</span>' : '') + (cab.cab.by ? '<span class="hc">by ' + escH(cab.cab.by) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about && cab !== front ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; b.classList.toggle('long', cab.cab.title.length > 15); }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
   $('#hubAct').onclick = () => { if (!cab) lobby.act.emote(); else if (performance.now() - playAt > 450) play(cab); };   // a tap meant for WAVE, as a machine came into reach, starts nothing
@@ -181,7 +204,7 @@ function start() {
   // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)
   const PITCH = {popstack: 'swap blocks, chain them, drop rocks on rivals', bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
     dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show, bots fill your seats', bomber: 'drop bombs, trap your friends',
-    doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', ogtd: 'build, combine elements, hold the castle', severance: 'it hears you breathe: hold still', sumo: 'flick the other fruit off the ring', airhockey: 'air hockey on a real table, up to 4 players', ringroll: 'camera skee-ball: roll underhand, up to four players', 
+    hellfall: 'horror battle royale by Petr Klika, violent (PC)', doommods: 'Doom with free mods', emberreach: 'mine rocks, buy planets, dodge rent', ogtd: 'build, combine elements, hold the castle', severance: 'it hears you breathe: hold still', sumo: 'flick the other fruit off the ring', airhockey: 'air hockey on a real table, up to 4 players', ringroll: 'camera skee-ball: roll underhand, up to four players', 
     whomp: 'whack-a-mole with your hands; uses your camera, video stays on your device', grabnight: 'claw machine night, up to four players', rimriot: 'camera basketball, up to four players side by side',
     dragrace: 'a quarter mile: launch, shift, win cash',
     jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
@@ -271,7 +294,7 @@ function start() {
   const cardUp = () => profile.isOpen();   // a guest can always go back to being a guest
   // the small cards over the hall: the token machine, hoops, the poster. One list for the gamepad and a phone's Back
   const press = (id) => () => { const b = $(id); if (b && !b.disabled && !b.hidden) b.click(); };
-  const openCard = () => coins.isOpen ? {close: () => coins.close(), act: press('#coinAgain')} : hoops.isOpen ? {close: () => hoops.close(), act: press('#hoopGo')} : $('#posterCard') && !$('#posterCard').hidden ? {close: () => poster(false)} : null;
+  const openCard = () => coins.isOpen ? {close: () => coins.close(), act: press('#coinAgain')} : hoops.isOpen ? {close: () => hoops.close(), act: press('#hoopGo')} : $('#posterCard') && !$('#posterCard').hidden ? {close: () => poster(false)} : guestAt ? {close: () => guestCard(null), act: press('#guestGo')} : null;
   const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden || cardUp() || !!openCard(), close: () => { if (!$('#arcMenu').hidden) menu(false); else if (openCard()) openCard().close(); else profile.close(false); }, hist: history});
   addEventListener('popstate', () => back.pop());
   for (const el of [$('#arcMenu'), $('#profile')]) if (el) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});

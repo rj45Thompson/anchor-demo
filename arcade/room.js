@@ -31,6 +31,9 @@ export const CABINETS = [
   {id: 'severance', prototype: true, released: '2026-12-19', title: "DON'T MOVE", url: '../severance/', keepEsc: true, about: 'horror · camera or swipe controls', color: 0xb3121a, body: 0x1a0608},
   {id: 'whomp', prototype: true, released: '2026-12-19', title: 'WHOMP HOLLOW', url: '../whomp/', keepEsc: true, about: 'whack-a-mole · uses your camera · up to 4 players', color: 0xb3441f, body: 0x1c130c},
   {id: 'ogtd', prototype: true, released: '2026-12-17', title: 'OG TOWER DEFENSE', url: '../ogtd/', keepEsc: true, about: 'combine six elements · 55 waves · 1 to 4 players, co-op', color: 0xe0a82e, body: 0x2a1c08},
+  // a guest game (RJ 12-28): made by someone else and played on the maker's own site. guest: its cabinet opens a short card with a link (main.js), never a frame.
+  // by: the maker's name, on the name board, the screen, the prompt and the card. mature: the card says who it is for. pcBest: it has no touch controls
+  {id: 'hellfall', prototype: true, guest: true, by: 'Petr Klika', mature: true, pcBest: true, released: '2026-12-28', title: 'HELLFALL', url: 'https://hellfall.online', keepEsc: true, about: 'horror battle royale · violent', color: 0xe2401b, body: 0x1c0604},
   {id: 'dragrace', prototype: true, released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', prototype: true, released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, about: 'solo, band party or Duet mode', color: 0xec4899, body: 0x3b1030},
   // classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.

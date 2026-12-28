@@ -23,7 +23,7 @@ import {GUEST_ADJ, GUEST_ANIMAL, guestName, isGuestName} from './guest.js';
   check(isGuestName('Hunter539') && !isGuestName('Tester') && !isGuestName('Rob'), 'guest names: the old Hunter123 and a made profile are told apart');
 }
 // whomp removed from the expected list: restore when whomp/ is rebuilt (re-add 'whomp' after 'doom')
-check(CABINETS.map((c) => c.id).join(' ') === 'partygames popstack gembrawl wordwheel swarmbreak bomber doommods bossripper 2048 quake tyrian omf jazz doom sumo hurdle coinrain airhockey grabnight rimriot wobbletower ringroll severance whomp ogtd brawler volley dday undertow emberreach dragrace jukebox tidewall breakout starfighter', 'every game has a cabinet: the finished games first, the prototypes last, each newest first');
+check(CABINETS.map((c) => c.id).join(' ') === 'partygames popstack gembrawl wordwheel swarmbreak bomber doommods bossripper 2048 quake tyrian omf jazz doom hellfall sumo hurdle coinrain airhockey grabnight rimriot wobbletower ringroll severance whomp ogtd brawler volley dday undertow emberreach dragrace jukebox tidewall breakout starfighter', 'every game has a cabinet: the finished games first, the prototypes last, each newest first');
 check(CABINETS.every((c) => /^\d{4}-\d\d-\d\d$/.test(c.released)) && CABINETS.every((c, i) => !i || (!!CABINETS[i - 1].prototype === !!c.prototype ? CABINETS[i - 1].released >= c.released : !c.prototype === false) && CABINETS[i - 1].x < c.x), 'every cabinet has its release date and stands newest at the left to oldest at the right, the prototypes after the finished games');
 for (const c of CABINETS) check(new RegExp(`^  (${c.id}|'${c.id}')\\(g, t\\) \\{`, 'm').test(readFileSync(new URL('./cabinet.js', import.meta.url), 'utf8').replaceAll('\r', '')), c.title + ': it has an attract picture');
 for (const c of CABINETS) if (c.url.startsWith('../')) check(existsSync(new URL(c.url.endsWith('/') ? c.url + 'index.html' : c.url, new URL('./', import.meta.url))), c.title + ': the page it opens exists');
@@ -36,6 +36,14 @@ for (const c of CABINETS) {
   check(cabinetInReach(s.x, s.z + 1) === c, c.title + ': still in reach 1 m back');
   check(cabinetInReach(s.x, s.z + 1.6) === null, c.title + ': out of reach 1.6 m back');
   check(BOUNDS.minZ - (c.z + CAB_SIZE.d / 2) >= 0.3, c.title + ': the player cannot walk into the cabinet');
+}
+// guest games (12-28): someone else's game, with the maker's name on it, opened as a plain link on the maker's own site and never in a frame
+{
+  const h = CABINETS.find((c) => c.id === 'hellfall'), main = readFileSync(new URL('./main.js', import.meta.url), 'utf8'), family = readFileSync(new URL('./puzzleroom.js', import.meta.url), 'utf8');
+  check(h?.guest && h.by === 'Petr Klika' && h.title === 'HELLFALL' && h.url === 'https://hellfall.online', "hellfall: Petr Klika's name on it, the link is the bare address of Petr's site");
+  check(h.mature && /horror/.test(h.about) && /violent/.test(h.about) && !/hellfall/i.test(family), 'hellfall: says horror and violent, and stands in none of the Party, Puzzle and Camera rooms');
+  check(CABINETS.filter((c) => c.guest).every((c) => c.by && /^https:\/\/[^/?#]+\/?$/.test(c.url)), 'guest games: each names its maker and links with nothing added to the address');
+  check(/if \(s\.cab\.guest\) \{ guestCard\(s\); return; \}/.test(main) && /id="guestGo" target="_blank" rel="noopener noreferrer"/.test(main) && /c\.guest\) back\(\)/.test(readFileSync(new URL('./play.html', import.meta.url), 'utf8')), 'guest games: the card opens a new tab without opener or referrer, and the frame page sends them back to the hall');
 }
 const spots = CABINETS.map(frontSpot);
 check(spots.every((a, i) => spots.every((b, j) => i === j || Math.hypot(a.x - b.x, a.z - b.z) > 2 * REACH)), 'no spot reaches two cabinets');

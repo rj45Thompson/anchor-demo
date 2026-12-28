@@ -290,6 +290,8 @@ export const SCREENS = {
   coinrain(g, t) { coinrainPic(g, t); },
   // the game's own title screen (thumbs/severance.jpg)
   severance(g, t) { severancePic(g, t); },
+  // Petr Klika's game: one picture of it, its name and the maker's
+  hellfall(g, t) { hellfallPic(g, t); label(g, 'HELLFALL', 128, 34, 44, '#ff7a2f', 240); label(g, 'by Petr Klika', 128, 66, 20, '#fff'); },
   bomber(g, t) {
     g.fillStyle = '#2b1840'; g.fillRect(0, 0, 256, 192);
     for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) { g.fillStyle = (x + y) % 2 ? '#b9c98a' : '#a9bb7a'; g.fillRect(24 + x * 30, 30 + y * 26, 30, 26); }
@@ -435,6 +437,7 @@ const sumoPic = pic('../thumbs/sumo.jpg');
 const coinrainPic = pic('../thumbs/party-coinrain.jpg');
 const severancePic = pic('../thumbs/severance.jpg');
 const whompPic = pic('../thumbs/whomp.jpg');
+const hellfallPic = pic('../thumbs/hellfall.jpg');
 // Pop Stack plays on its screen: 24 frames of a real round (ui/popstack-clip.webp, 6 x 4 of 256 x 192), its picture until they are in
 const popstackStill = pic('../thumbs/popstack.jpg'), popstackClip = (g, t) => {
   const im = PICS.clip || (PICS.clip = Object.assign(new Image(), {src: new URL('./ui/popstack-clip.webp', import.meta.url).href}));
@@ -458,7 +461,8 @@ export function marqueeTex(THREE, c) {
     const name = c.sign || c.title, words = name.split(' ');   // sign: a shorter name for the marquee, where the title is a sentence
     let lines = [name];
     if (name.length > 10 && words.length > 1) { const k = Math.ceil(words.length / 2); lines = [words.slice(0, k).join(' '), words.slice(k).join(' ')]; }
-    const size = lines.length > 1 ? 68 : 92;
-    lines.forEach((ln, i) => label(g, ln, w / 2, h / 2 + 4 + (i - (lines.length - 1) / 2) * 66, size, '#fff', w - 36));
+    const size = lines.length > 1 ? 68 : 92, up = c.by ? 22 : 0;   // by: a guest game's maker, under the name
+    if (c.by) label(g, 'by ' + c.by, w / 2, h - 34, 40, '#ffd166', w - 36);
+    lines.forEach((ln, i) => label(g, ln, w / 2, h / 2 + 4 - up + (i - (lines.length - 1) / 2) * 66, size, '#fff', w - 36));
   });
 }
