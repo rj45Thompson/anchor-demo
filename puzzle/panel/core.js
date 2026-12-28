@@ -77,7 +77,7 @@
     p.score += n * 10 * p.chain; p.clearing = Math.max(p.clearing, CLEAR);
     const send = []; if (n >= 4) send.push({ w: Math.min(n - 1, COLS), h: 1, why: 'combo' });
     if (p.chain >= 2) send.push({ w: COLS, h: Math.min(10, p.chain * (p.chain - 1) / 2), why: 'chain' });   // a chain pays clearly more than single pops: 1, 3, 6, 10 rows
-    p.sent += send.length; p.events.push({ type: 'match', n, chain: p.chain, cells });
+    p.sent += send.length; p.slowUntilMatch = false; p.events.push({ type: 'match', n, chain: p.chain, cells });
     for (const s of send) out.push(s);
   }
   function breakGarbage(p, id) {
@@ -98,7 +98,7 @@
     const id = p.gid++; p.garb[id] = { id, x, y, w: s.w, h };
     for (let r = y; r < y + h; r++) for (let c = x; c < x + s.w; c++) p.grid[r][c] = { t: -1, g: id, st: 0 };
   }
-  function riseSpeed(p) { return (0.004 + 0.0007 * (p.level - 1)) * (p.rise || 1) * (p.raising ? 12 : 1); }
+  function riseSpeed(p) { return (0.004 + 0.0007 * (p.level - 1)) * (p.rise || 1) * (p.raising ? 12 : 1) * (p.slowUntilMatch ? .75 : 1); }
   function stepPlayer(p, out) {
     if (!p.alive) return; p.tick++; p.events.length = 0;
     if (p.tick % (p.lvEvery || 900) === 0) p.level = Math.min(20, p.level + 1);
@@ -121,6 +121,9 @@
   function push(p) {
     /* review 12-25 (68): a rock block still falling in the top row is not "over the top": wait for it to land */
     for (let c = 0; c < COLS; c++) { const k = p.grid[ROWS - 1][c]; if (k && k.g && garbCanFall(p, p.garb[k.g])) return; }
+    if (p.safeUntil && p.tick < p.safeUntil && p.grid[ROWS - 1].some(Boolean)) {   /* the first match against KIT: no loss in the first minute, however badly it is played: the top two rows are cleared once instead */
+      for (let r = ROWS - 1; r >= ROWS - 2; r--) for (let c = 0; c < COLS; c++) { const k = p.grid[r][c]; if (k && k.g) { const id = k.g; delete p.garb[id]; for (let rr = 0; rr < ROWS; rr++) for (let cc = 0; cc < COLS; cc++) { const q = p.grid[rr][cc]; if (q && q.g === id) p.grid[rr][cc] = null; } } else p.grid[r][c] = null; }
+      p.events.push({ type: 'save' }); }
     for (let c = 0; c < COLS; c++) if (p.grid[ROWS - 1][c]) { p.alive = false; p.events.push({ type: 'dead' }); return; }
     for (let r = ROWS - 1; r >= 1; r--) p.grid[r] = p.grid[r - 1];
     p.grid[0] = new Array(COLS).fill(null); fillRow(p, 0, 1);
@@ -130,13 +133,15 @@
   // opts.rise (1 = the old speed) and opts.lvEvery (ticks between speed-ups) let a first match be gentler
   function newGame(n, seed, opts) { const g = { players: [], tick: 0, winner: -1, over: false }, o = opts || {};
     for (let i = 0; i < n; i++) { const q = newPlayer((seed || 1) * 7919 + (o.mirror ? 0 : i * 104729), i); if (o.rise) q.rise = o.rise; if (o.rr && i >= 1) q.rise = (q.rise || 1) * o.rr;  /* rr: the rival's stack climbs this many times faster (the gentle first rivals) */ if (o.lvEvery) q.lvEvery = o.lvEvery; if (i === 0 && o.rows) { for (let r = 6; r < o.rows; r++) fillRow(q, r, 1); for (let r = o.rows; r <= 5; r++) for (let c = 0; c < COLS; c++) q.grid[r][c] = null; } g.players.push(q); }
-    if (o.rain) g.rain = o.rain; if (o.rainH) g.rainH = o.rainH; return g; }
+    if (o.rain) g.rain = o.rain; if (o.rainH) g.rainH = o.rainH;
+    if (o.gentle) { g.gentle = true; g.players[0].safeUntil = 3600; g.players[0].slowUntilMatch = true; }   /* the first match against KIT: no rocks for 30 s, small ones after, a slower rise until the first match, never lost in the first minute */
+    return g; }
   function target(g, i) { const n = g.players.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (g.players[j].alive) return j; } return -1; }
   function step(g) {
     g.tick++;
-    if (g.rain && g.tick % g.rain === 0 && g.players[0].alive) g.players[0].incoming.push({ w: COLS, h: g.rainH || 1 });   // the ladder's "rock rain": a row of rocks on the player now and then
+    if (g.rain && g.tick % g.rain === 0 && g.players[0].alive && !(g.gentle && g.tick < 3600)) g.players[0].incoming.push({ w: COLS, h: g.rainH || 1 });   // the ladder's "rock rain": a row of rocks on the player now and then
     g.players.forEach((p, i) => { const out = []; stepPlayer(p, out); const t = target(g, i);
-      if (t >= 0) for (const s of out) g.players[t].incoming.push(s); });
+      if (t >= 0) for (const s0 of out) { const s = g.gentle && t === 0 ? (g.tick < 1800 ? null : { ...s0, w: Math.min(s0.w, 4), h: 1 }) : s0; if (s) g.players[t].incoming.push(s); } });
     const alive = g.players.filter(p => p.alive);
     if (g.players.length > 1 ? alive.length <= 1 : alive.length === 0) { g.over = true; g.winner = alive.length ? alive[0].id : -1; }
     return g;
