@@ -35,57 +35,126 @@ function moonlit(mat) {
   moonCache.set(mat, c);
   return c;
 }
-// The modelled propellers cannot turn, so they come off: every triangle of blade ahead of the cowling and outside the spinner is dropped.
-// Measured off each file from the front and from above (the generators do not put engines where the drawings do). x: the engines.
-// Ahead of the cowling everything outside `spinner` is blade, for `slab` metres; further back, to `back`, only what reaches past `cowl`.
+// The modelled propellers cannot turn, so they come off. x: the engines. Metal further than `tip` from the middle of an engine and no deeper than `deep` behind the point of the spinner is a blade's end: those ends
+// give the plane the propeller stands in and the line of each blade. What lies along such a line, in that plane, goes, from the hub (its radius) outwards. The engine and its cowling are behind the plane and stay whole.
 const PROPS = {
-  b17: {turn: 0.45, hub: {0: [-10.6, -1.08, -5.35]}, x: [-10.9, -7.5, -3.7, 3.6, 7.8], slabs: [1.15, 0.55, 0.55, 0.55, 0.55], spinner: 0.34, slab: 0.55, back: 1.5, cowl: 0.92},
-  b24: {x: [-11.6, -6.2, 6.2, 11.9], spinner: 1.02, slab: 0.3, back: 1.5, cowl: 1.05},
-  spitfire: {x: [0], spinner: 0.48, slab: 1.25, back: 2.3, cowl: 0.8},
-  p47: {x: [0], spinner: 0.3, slab: 0.62, back: 1.2, cowl: 0.95},
-  bf109: {x: [0], spinner: 0.3, slab: 0.7, back: 1.25, cowl: 0.66},
-  fw190: {x: [0], spinner: 0.34, slab: 0.68, back: 1.2, cowl: 0.9},
+  b17: {x: [-7.5, -3.7, 3.6, 7.8], extra: -10.6, hub: 0.26, tip: 1.3, clear: 1, deep: 0.95, turn: 0.45},
+  b24: {x: [-11.6, -6.2, 6.2, 11.9], hub: 0.22, tip: 1.55, deep: 0.95, long: 3.2, whole: 2},
+  spitfire: {x: [0], hub: 0.36, tip: 0.8, deep: 0.65, turn: 0.6},
+  p47: {x: [0], hub: 0.28, tip: 1.15, deep: 0.8},
+  bf109: {x: [0], hub: 0.42, tip: 0.85, deep: 0.6},
+  fw190: {x: [0], hub: 0.42, tip: 1.05, deep: 0.8},
 };
 const hubs = new Map();   // where the turning ones go: measured off the finest model there is
-function removeProps(kind, root, span, full) {
+// an attribute's numbers as plain floats (the files hold them packed), with room for `extra` corners more
+function floats(b, extra) {
+  const from = b.data ? b.data.array : b.array, step = b.data ? b.data.stride : b.itemSize, off = b.offset || 0, s = b.itemSize, to = new Float32Array((b.count + extra) * s);
+  const top = !b.normalized ? 1 : from instanceof Int8Array ? 127 : from instanceof Uint8Array ? 255 : from instanceof Int16Array ? 32767 : 65535;
+  for (let i = 0, k = 0; i < b.count; i++) for (let c = 0; c < s; c++) to[k++] = top === 1 ? from[i * step + off + c] : Math.max(-1, from[i * step + off + c] / top);
+  return to;
+}
+const REACH = 3.3;   // nothing of a propeller is further from its engine's middle than this
+function removeProps(kind, root, full) {
   const P = PROPS[kind];
   if (!P) return;
   root.updateMatrixWorld(true);
-  const v = new THREE.Vector3(), meshes = [];   // every corner in metres, worked out once
+  const meshes = [], xs = P.extra ? [...P.x, P.extra] : P.x;   // every corner in metres, worked out once
   root.traverse((n) => {
     if (!n.isMesh) return;
-    const a = n.geometry.attributes.position, w = new Float32Array(a.count * 3);
-    for (let i = 0; i < a.count; i++) v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld).toArray(w, i * 3);
-    meshes.push({geo: n.geometry, w, idx: n.geometry.index ? n.geometry.index.array : Uint32Array.from({length: a.count}, (_, i) => i)});
+    const a = n.geometry.attributes.position, w = floats(a, 0), m = n.matrixWorld.elements, idx = n.geometry.index ? n.geometry.index.array : Uint32Array.from({length: a.count}, (_, i) => i), used = new Uint32Array(a.count);
+    for (let i = 0; i < w.length; i += 3) { const x = w[i], y = w[i + 1], z = w[i + 2]; w[i] = m[0] * x + m[4] * y + m[8] * z + m[12]; w[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; w[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14]; }
+    for (let i = 0; i < idx.length; i++) used[idx[i]]++;
+    // by engine: the corners that can be his, and the triangles that hold one
+    const pts = xs.map((x0) => { const o = []; for (let i = 0; i < a.count; i++) if (used[i] && Math.abs(w[i * 3] - x0) < REACH + 0.7) o.push(i); return o; });
+    meshes.push({geo: n.geometry, w, idx, pts, used});
   });
-  const found = findHubs(kind, meshes, span).map((h, e) => (P.hub?.[e] ? [...P.hub[e], h[3]] : h));
-  for (const m of meshes) cutBlades(P, m, found);
-  // the hub was measured with the blades on, which pull it to one side: once more with them off, and what was missed goes too
-  const hub2 = found.map((h, e) => (P.hub?.[e] ? h : middle(meshes, P.x[e], 0.7, 0.3, true, h[3]) || h));
-  for (const m of meshes) { cutBlades(P, m, hub2); m.geo.setIndex(new THREE.BufferAttribute(m.idx, 1)); }
-  if (!hubs.has(kind) || full) hubs.set(kind, hub2.filter((h, e) => !P.hub?.[e]));
+  const find = (x0, e) => { const [x, y] = middle(meshes, e, x0, 0, 0.7); return middle(meshes, e, x, y, 0.35, y); }, every = xs.map(find), at = every.slice(0, P.x.length), blades = every.map((h, e) => bladesOf(P, meshes, e, h, every));
+  for (const m of meshes) { const off = new Uint8Array(m.idx.length / 3); let n = 0; every.forEach((h, e) => { if (blades[e]) n += cutBlades(P, m, h, blades[e], every, off); });
+    const keep = new Uint32Array(m.idx.length - n * 3); for (let t = 0, k = 0; t < off.length; t++) if (!off[t]) { keep[k++] = m.idx[t * 3]; keep[k++] = m.idx[t * 3 + 1]; keep[k++] = m.idx[t * 3 + 2]; } m.geo.setIndex(new THREE.BufferAttribute(keep, 1)); }
+  if (!hubs.has(kind) || full) hubs.set(kind, at);
+  return at;
 }
-function cutBlades(P, m, at) {
-  const {w, idx} = m, blade = new Uint8Array(w.length / 3), keep = [];
-  for (let i = 0; i < blade.length; i++) for (let e = 0; e < at.length; e++) {
-    const [x, y, z, r] = at[e], ahead = w[i * 3 + 2] - (z - 0.12); if (ahead >= P.back && ahead >= (P.slabs ? P.slabs[e] : P.slab)) continue;
-    const d = Math.hypot(w[i * 3] - x, w[i * 3 + 1] - y);
-    if (d < r + 0.6 && ((ahead < (P.slabs ? P.slabs[e] : P.slab) && d > P.spinner) || (ahead < P.back && d > P.cowl))) { blade[i] = d > P.cowl ? 2 : 1; break; }   // 2: outside the cowling too, so nothing but blade: one such corner is enough (the coarse models are all long triangles)
+// The B-17 came with a fifth engine out on the left wing. The two wings are each other's mirror to a few centimetres, so the left one is cut off square at `CUT` and the outer part of the right one put there, turned over.
+const CUT = 9.3;
+function cleanWing(root, engines) {
+  root.updateMatrixWorld(true); const v = new THREE.Vector3(), meshes = []; root.traverse((n) => { if (n.isMesh) meshes.push(n); });
+  for (const n of meshes) {
+    const g = n.geometry, ix = g.index.array, names = Object.keys(g.attributes).filter((k) => k !== 'tangent'), size = names.map((k) => g.attributes[k].itemSize), P = names.indexOf('position'), N = names.indexOf('normal'), count = g.attributes.position.count, m = n.matrixWorld.elements;
+    const base = names.map((k) => floats(g.attributes[k], 0)), more = names.map(() => []), x = new Float32Array(count), cutX = []; let total = count;   // more: the corners that are made here
+    for (let i = 0; i < count; i++) x[i] = m[0] * base[P][i * 3] + m[4] * base[P][i * 3 + 1] + m[8] * base[P][i * 3 + 2] + m[12];
+    const X = (i) => (i < count ? x[i] : cutX[i - count]), val = (j, i, c) => (i < count ? base[j][i * size[j] + c] : more[j][(i - count) * size[j] + c]);
+    // the part of a triangle inboard of (or beyond) the cut; a corner on the cut is made once for each edge
+    const made = new Map(), between = (a, b, at) => { const k = `${Math.min(a, b)},${Math.max(a, b)},${at}`; if (!made.has(k)) { const t = (at - X(a)) / (X(b) - X(a)); made.set(k, total++); cutX.push(at); more.forEach((o, j) => { for (let c = 0; c < size[j]; c++) o.push(val(j, a, c) * (1 - t) + val(j, b, c) * t); }); } return made.get(k); };
+    const clip = (tri, at, out) => { const p = []; for (let i = 0; i < 3; i++) { const a = tri[i], b = tri[(i + 1) % 3]; if (X(a) >= at) p.push(a); if ((X(a) >= at) !== (X(b) >= at)) p.push(between(a, b, at)); } for (let i = 2; i < p.length; i++) out.push(p[0], p[i - 1], p[i]); };
+    const keep = [], right = [], turned = new Map();
+    for (let i = 0; i < ix.length; i += 3) {
+      const a = ix[i], b = ix[i + 1], c = ix[i + 2], low = Math.min(x[a], x[b], x[c]), high = Math.max(x[a], x[b], x[c]);
+      if (low >= -CUT) keep.push(a, b, c); else if (high >= -CUT) clip([a, b, c], -CUT, keep);
+      if (high >= CUT) clip([a, b, c], CUT, right);
+    }
+    const flip = n.matrixWorld.clone().invert().multiply(new THREE.Matrix4().makeScale(-1, 1, 1)).multiply(n.matrixWorld), turn = new THREE.Matrix3().getNormalMatrix(flip);
+    const over = (i) => { if (!turned.has(i)) { turned.set(i, total++); cutX.push(0); more.forEach((o, j) => { const q = []; for (let c = 0; c < size[j]; c++) q.push(val(j, i, c)); if (j === P) v.fromArray(q).applyMatrix4(flip).toArray(q); if (j === N) v.fromArray(q).applyMatrix3(turn).normalize().toArray(q); o.push(...q); }); } return turned.get(i); };
+    for (let i = 0; i < right.length; i += 3) keep.push(over(right[i]), over(right[i + 2]), over(right[i + 1]));
+    // the blades' roots leave a hole about the shaft: a gear housing behind each spinner, in the spinner's own grey
+    const inv = n.matrixWorld.clone().invert(), nor = new THREE.Matrix3().getNormalMatrix(inv);
+    for (const [ex, ey, front] of engines) {
+      let tip = -1; for (let i = 0; i < count && tip < 0; i++) if (Math.abs(x[i] - ex) < 0.3) { v.fromArray(base[P], i * 3).applyMatrix4(n.matrixWorld); if (v.z < front + 0.06 && Math.hypot(v.x - ex, v.y - ey) < 0.3) tip = i; }
+      if (tip < 0) continue;
+      const ring = [[0.2, 0.22], [0.3, 0.45], [0.46, 1.05]], first = total, SIDES = 12;
+      for (const [r, back] of ring) for (let k = 0; k < SIDES; k++) { const c = Math.cos(k / SIDES * 2 * Math.PI), q = Math.sin(k / SIDES * 2 * Math.PI); total++; cutX.push(0); more.forEach((o, j) => { const e = Array.from(base[j].subarray(tip * size[j], (tip + 1) * size[j])); if (j === P) v.set(ex + c * r, ey + q * r, front + back).applyMatrix4(inv).toArray(e); if (j === N) v.set(c, q, -0.3).applyMatrix3(nor).normalize().toArray(e); o.push(...e); }); }
+      for (let l = 0; l < 2; l++) for (let k = 0; k < SIDES; k++) { const a = first + l * SIDES + k, b = first + l * SIDES + (k + 1) % SIDES; keep.push(a, a + SIDES, b, b, a + SIDES, b + SIDES); }
+    }
+    const out = new THREE.BufferGeometry(); names.forEach((k, j) => { const all = new Float32Array(total * size[j]); all.set(base[j]); all.set(more[j], base[j].length); out.setAttribute(k, new THREE.BufferAttribute(all, size[j])); }); out.setIndex(new THREE.BufferAttribute(Uint32Array.from(keep), 1)); n.geometry = out;
   }
-  for (let i = 0; i < idx.length; i += 3) if (blade[idx[i]] + blade[idx[i + 1]] + blade[idx[i + 2]] < 2) keep.push(idx[i], idx[i + 1], idx[i + 2]);
-  m.idx = Uint32Array.from(keep);
 }
-// the middle of the most forward metal (`deep` metres of it) within `reach` of x0: of its outline, or of its corners (mean)
-function middle(meshes, x0, reach, deep, mean, r) {
-  let z = Infinity, n = 0, sx = 0, sy = 0, x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity;
-  for (const {w, idx} of meshes) for (const i of idx) if (Math.abs(w[i * 3] - x0) < reach && w[i * 3 + 2] < z) z = w[i * 3 + 2];
-  for (const {w, idx} of meshes) for (const i of idx) { const x = w[i * 3], y = w[i * 3 + 1]; if (Math.abs(x - x0) >= reach || w[i * 3 + 2] >= z + deep) continue; n++; sx += x; sy += y; x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
-  return n ? [mean ? sx / n : (x1 + x2) / 2, mean ? sy / n : (y1 + y2) / 2, z + 0.12, r] : null;
+// one propeller: the plane it stands in (depth = a + b across + c up, from the hub) and the direction of each blade
+function bladesOf(P, meshes, e, [x, y, front], every) {
+  const ends = [], M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], lines = [];
+  for (const {w, pts} of meshes) for (const i of pts[e]) if (w[i * 3 + 2] < front + P.deep) { const q = [w[i * 3] - x, w[i * 3 + 1] - y, w[i * 3 + 2]], d = Math.hypot(q[0], q[1]); if (d > P.tip && d < (P.long || 2.4) && !every.some((o) => Math.hypot(w[i * 3] - o[0], w[i * 3 + 1] - o[1]) < d - 1e-6)) ends.push(q); }
+  if (ends.length < 3) return null;
+  for (const [p, q, z] of ends) [1, p, q].forEach((r, i) => [1, p, q, z].forEach((c, j) => { M[i][j] += r * c; }));
+  M[1][1] += 1e-3; M[2][2] += 1e-3;
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) if (k !== i) { const f = M[k][i] / M[i][i]; for (let j = i; j < 4; j++) M[k][j] -= f * M[i][j]; }
+  for (let left = ends; left.length;) {
+    const [p, q] = left.reduce((m, e) => (Math.hypot(e[0], e[1]) > Math.hypot(m[0], m[1]) ? e : m)), on = new Set(left.filter((e) => e[0] * p + e[1] * q > 0 && Math.abs(e[0] * q - e[1] * p) / Math.hypot(p, q) < 0.4)); let sx = 0, sy = 0; for (const e of on) { sx += e[0]; sy += e[1]; } const l = Math.hypot(sx, sy);
+    lines.push([sx / l, sy / l]); left = left.filter((e) => !on.has(e));
+  }
+  return {plane: M.map((r, i) => r[3] / r[i]), lines};
 }
-// where each propeller turns on a modelled airframe: the middle of the most forward metal near each engine
-function findHubs(kind, meshes, span) {
-  const four = kind === 'b17' || kind === 'b24', reach = four ? 1.55 : span * 0.17, r = four ? 2.3 : kind === 'bf109' ? 1.6 : 1.8;
-  return PROPS[kind].x.map((x0) => middle(meshes, x0, reach, 0.45, false, r));
+// marks in `off` the triangles of one propeller; gives back how many
+function cutBlades(P, m, [x, y], b, others, off) {
+  const {w, idx} = m, long = P.long || 2.4, [a, bx, by] = b.plane, n = w.length / 3, OUT = 1, IN = 2, kind = new Uint8Array(n), disc = new Uint8Array(n), near = [], all = [];
+  // OUT: past the cowling, so blade for certain. IN: along a blade's line inside that; there it must hang together with what is blade already, or a piece of cowling that reaches as far forward would go too
+  for (let i = 0; i < n; i++) {
+    const p = w[i * 3] - x; if (p > long || p < -long) continue;
+    const q = w[i * 3 + 1] - y, z = w[i * 3 + 2] - a - bx * p - by * q; if (z >= 0.45) continue;
+    const d = Math.hypot(p, q); if (d < P.hub || d > long) continue;
+    disc[i] = d > P.hub && d < long ? 1 : 0;
+    if (z > 0.42 || others.some((o) => o[0] !== x && Math.hypot(w[i * 3] - o[0], w[i * 3 + 1] - o[1]) < 1.25)) continue;
+    if (d > (P.clear || P.tip)) kind[i] = OUT;
+    else if (z < (d < 0.55 ? 0.1 : d < 0.7 ? 0.22 : 0.15) && b.lines.some(([s, t]) => p * s + q * t > 0 && Math.abs(p * t - q * s) < 0.32)) kind[i] = IN;
+  }
+  const spot = new Map(), same = (i) => { const k = ((Math.round(w[i * 3] * 500) + 65536) * 131072 + Math.round(w[i * 3 + 1] * 500) + 65536) * 131072 + Math.round(w[i * 3 + 2] * 500) + 65536, f = spot.get(k); if (f === undefined) { spot.set(k, i); return i; } return f; };   // the paint's seams split a corner in two
+  for (let t = 0, i = 0; i < idx.length; t++, i += 3) {
+    const p = idx[i], q = idx[i + 1], r = idx[i + 2]; if (off[t] || !(disc[p] || disc[q] || disc[r] || kind[p] || kind[q] || kind[r])) continue;
+    const c = [t, same(p), same(q), same(r)]; all.push(c); if (kind[p] || kind[q] || kind[r]) near.push(c);
+  }
+  const blade = new Uint8Array(n); let cut = 0, more = true; for (const c of near) for (let k = 1; k < 4; k++) if (kind[c[k]] === OUT) blade[c[k]] = 1;
+  while (more) { more = false; for (const c of near) if (blade[c[1]] || blade[c[2]] || blade[c[3]]) for (let k = 1; k < 4; k++) if (kind[c[k]] && !blade[c[k]]) { blade[c[k]] = 1; more = true; } }
+  for (const c of near) { let k = 0, sure = false; for (let j = 1; j < 4; j++) if (blade[c[j]]) { k++; if (kind[c[j]] === OUT) sure = true; } if (sure || k >= (P.whole || 1)) { off[c[0]] = 1; cut++; } }
+  // slivers of blade left hanging in the air: whatever is joined to nothing outside the propeller's own disc
+  const up = new Map(), root = (i) => { let j = i; while (up.has(j)) j = up.get(j); while (i !== j) { const k = up.get(i); up.set(i, j); i = k; } return j; }, held = new Set();
+  for (const c of all) if (!off[c[0]]) for (let k = 2; k < 4; k++) { const p = root(c[1]), q = root(c[k]); if (p !== q) up.set(p, q); }
+  for (const c of all) if (!off[c[0]]) for (let k = 1; k < 4; k++) if (!disc[c[k]]) held.add(root(c[k]));
+  for (const c of all) if (!off[c[0]] && !held.has(root(c[1]))) { off[c[0]] = 1; cut++; }
+  return cut;
+}
+// the point of the spinner: the middle of the most forward metal within `reach` of x0 (and of y0, when it is known), and how far forward it is
+function middle(meshes, e, x0, y0, reach, y) {
+  let z = Infinity, n = 0, sx = 0, sy = 0; const ok = (w, i) => Math.abs(w[i * 3] - x0) < reach && (y === undefined || Math.abs(w[i * 3 + 1] - y0) < reach);
+  for (const {w, pts} of meshes) for (const i of pts[e]) if (w[i * 3 + 2] < z && ok(w, i)) z = w[i * 3 + 2];
+  for (const {w, pts, used} of meshes) for (const i of pts[e]) if (w[i * 3 + 2] < z + 0.2 && ok(w, i)) { const k = used[i]; n += k; sx += w[i * 3] * k; sy += w[i * 3 + 1] * k; }   // each corner counts once for every triangle on it
+  return [sx / n, sy / n, z];
 }
 export async function loadModels() {
   const loader = new GLTFLoader();
@@ -105,7 +174,8 @@ export async function loadModels() {
     scene.rotation.y = m.yaw;
     const root = new THREE.Group();
     root.add(scene);
-    removeProps(kind, root, m.span, !key.includes('#'));
+    const at = removeProps(kind, root, !key.includes('#'));
+    if (kind === 'b17') cleanWing(root, at);
     const level = key.includes('#');
     if (!level) paintMarkings(kind, root, m.span);   // the formation is too far off to read a star: its decals are four draw items a ship
     const out = level ? mergeGroup(root) : root;
@@ -319,7 +389,7 @@ const propMat = new THREE.MeshBasicNodeMaterial({transparent: true, side: THREE.
 // the size of the real ones, in metres from the hub to the tip; back: how far behind the point of the spinner they turn
 const BLADE = {b17: 1.77, b24: 1.77, p47: 1.98, spitfire: 1.62, bf109: 1.5, fw190: 1.65}, propGeo = new Map(), propOf = new WeakMap();
 function addProps(g, kind) {
-  const at = hubs.get(kind)?.map(([x, y, z]) => [x, y, z + (PROPS[kind].turn ?? 0.3), BLADE[kind]]) || geos(kind).props;
+  const at = hubs.get(kind)?.map(([x, y, z]) => [x, y, z + 0.12 + (PROPS[kind].turn ?? 0.3), BLADE[kind]]) || geos(kind).props;
   if (!propGeo.has(kind)) propGeo.set(kind, mergeGeometries(at.map(([x, y, z, r]) => new THREE.CircleGeometry(r, 32).translate(x, y, z))));
   const m = new THREE.Mesh(propGeo.get(kind), propMat); m.name = 'propellers'; m.renderOrder = 1; g.add(m); propOf.set(g, m);
 }

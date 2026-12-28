@@ -142,6 +142,13 @@ const crackMat = new THREE.MeshBasicNodeMaterial({transparent: true, depthWrite:
 const hullMat = new THREE.MeshBasicMaterial({color: 0xeef4ff, side: THREE.BackSide, fog: false});   // opaque: the storm veil is a transparent dome drawn last, and dimmed a transparent outline
 // how many times its true size a fighter is drawn at d metres (the drawing only: the hit rules know nothing of it). Close by it is true; from about 150 m out it stops shrinking,
 // at up to 1.6 times the least size it had before, and a little less far out, so that a man coming in still grows all the way.
+// a phone: a button that lies on a marked fighter goes faint, so the fighter is seen through it
+let lids = [], lidsAt = '', lidsAge = 0;
+function seeThrough(boxes, W, H) {
+  if (!document.body.classList.contains('touch')) return;
+  if (lidsAt !== W + 'x' + H || ++lidsAge > 120) { lidsAt = W + 'x' + H; lidsAge = 0; lids = [...document.querySelectorAll('#stations button, #tZoom')].map((el) => { const r = el.getBoundingClientRect(); return {el, l: r.left, t: r.top, r: r.right, b: r.bottom}; }); }
+  for (const q of lids) { const on = q.r > q.l && boxes.some(([x, y, s]) => x + s > q.l && x - s < q.r && y + s * 0.7 + 16 > q.t && y - s * 0.7 < q.b); if (q.el.__see !== on) { q.el.__see = on; q.el.classList.toggle('see', on); } }
+}
 let held = 1; const turned = () => { held = innerWidth > innerHeight ? SIDEWAYS : 1; }; turned(); addEventListener('resize', turned);
 const planeSize = (d) => drawnSize(d, SMALL, held);
 const planeS0 = (e) => planeSize(Math.hypot(...e.p));
@@ -457,7 +464,7 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
       smoke.update(dt); bank.update(dt); wisps.update(dt); cloud.update(dt); hot.update(dt); fire.update(dt);
     },
     mark(b, on, range = Infinity) {
-      let n = 0;
+      let n = 0; const boxes = [];
       const IW = innerWidth, IH = innerHeight, tanHalf = Math.tan(camera.fov * Math.PI / 360);   // read once: each read can flush layout
       if (on) for (const e of b.enemies) {
         if (e.state === 'down' || n >= marks.length) continue;
@@ -481,10 +488,12 @@ export function makeCombat(scene, camera, skin, arrowEl, fx = null) {
         if (el.__high !== high) { el.__high = high; el.classList.toggle('high', high); }
         const tf = `translate(${Math.round((p.x + 1) / 2 * IW - sz / 2)}px, ${y}px)`;
         if (el.__tf !== tf) { el.__tf = tf; el.style.transform = tf; }
+        boxes.push([(p.x + 1) / 2 * IW, y + sz * 0.35, sz / 2]);
         const t = Math.round(Math.hypot(...e.p) / 10) * 10 + ' m';
         if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;
       }
       for (let i = n; i < marks.length; i++) marks[i].hidden = true;
+      seeThrough(boxes, IW, IH);
     },
     // an arrow round the sight toward the nearest fighter, while he is out of the gunner's view
     point(b, on, cam = camera, el = arrowEl, cx = 0.5, share = 1) {

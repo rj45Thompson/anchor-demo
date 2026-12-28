@@ -80,7 +80,10 @@ export function paintMarkings(kind, root, span) {
     if (!hit) return;
     const mat = new THREE.MeshStandardMaterial({map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.62, metalness: 0.2});
     const reach = size.length() / 2, p = hit.point, near = part([p.x - reach, p.y - reach, p.z - reach], [p.x + reach, p.y + reach, p.z + reach]);
-    out.push(new THREE.Mesh(new DecalGeometry(near, p, rot, size), mat));
+    // only on the skin that faces the brush: a star on top of the wing came out underneath as well, in pieces
+    const g = new DecalGeometry(near, p, rot, size), nor = g.attributes.normal, to = new THREE.Vector3(0, 0, 1).applyEuler(rot), keep = [];
+    for (let i = 0; i < nor.count; i += 3) if ((nor.getX(i) + nor.getX(i + 1) + nor.getX(i + 2)) * to.x + (nor.getY(i) + nor.getY(i + 1) + nor.getY(i + 2)) * to.y + (nor.getZ(i) + nor.getZ(i + 1) + nor.getZ(i + 2)) * to.z > 0.6) keep.push(i, i + 1, i + 2);
+    g.setIndex(keep); out.push(new THREE.Mesh(g, mat));
   };
   const wing = (map, frac, side, above, w, h, rot) => {
     const x = side * span * frac, among = strip(0, x), c = chord(x, among);
@@ -88,20 +91,20 @@ export function paintMarkings(kind, root, span) {
     const hit = cast(new THREE.Vector3(x, above ? box.max.y + 1 : box.min.y - 1, c.z), above ? down : up, among);
     put(map, hit, rot || (above ? TOP : BOTTOM), new THREE.Vector3(w(c), h(c), span * 0.035));
   };
-  const flank = (map, w, h) => {
+  const flank = (map, w, h, at = 0.4) => {
     const z = box.min.z + (box.max.z - box.min.z) * 0.68, ys = [], among = strip(2, z);
     for (let y = box.min.y; y <= box.max.y; y += (box.max.y - box.min.y) / 60) {
       const hit = cast(new THREE.Vector3(span, y, z), new THREE.Vector3(-1, 0, 0), among);
       if (hit && hit.point.x > 0 && hit.point.x < span * 0.09 && hit.point.x > span * 0.025) ys.push(y);
     }
     if (!ys.length) return;
-    const y = ys[Math.floor(ys.length * 0.4)];
+    const y = ys[Math.floor(ys.length * at)];
     for (const s of [1, -1]) put(map, cast(new THREE.Vector3(s * span, y, z), new THREE.Vector3(-s, 0, 0), among), SIDE[s], new THREE.Vector3(w, h, span * 0.06));
   };
   if (kind === 'bf109' || kind === 'fw190') {
     const map = cross();
     for (const side of [-1, 1]) for (const above of [true, false]) wing(map, 0.35, side, above, (c) => c.len * 0.5, (c) => c.len * 0.5);
-    flank(map, span * 0.085, span * 0.085);
+    flank(map, span * 0.06, span * 0.06, 0.52);   // whole on the side: a taller one went round under the belly and broke into a crooked figure there
   } else if (kind !== 'spitfire') {   // the Spitfire's roundels are already in its paint
     const map = star(), k = (kind === 'b17' || kind === 'b24') ? 0.5 : 0.56;
     wing(map, 0.35, -1, true, (c) => c.len * k * 2, (c) => c.len * k);

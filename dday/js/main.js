@@ -733,8 +733,8 @@ function switchGun(g) {
   swapTo = to; swapTip.hidden = !to; document.body.classList.toggle('swapgun', !!to);
   for (const b of document.querySelectorAll('#stations button')) {
     b.classList.toggle('take', b.dataset.st === to); if (b.dataset.st !== to) continue;
-    const r = b.getBoundingClientRect(), up = innerHeight > innerWidth && document.body.classList.contains('touch'); swapTip.classList.toggle('above', up);
-    swapTip.style.left = (up ? Math.max(8, r.left) : r.right + 6) + 'px'; swapTip.style.top = (up ? r.top - 4 : r.top + r.height / 2) + 'px';
+    const r = b.getBoundingClientRect(), up = document.body.classList.contains('touch'); swapTip.classList.toggle('above', up);
+    swapTip.style.left = (up ? Math.max(8, r.left, innerWidth > innerHeight ? tZoom.getBoundingClientRect().right + 6 : 0) : r.right + 6) + 'px'; swapTip.style.top = (up ? r.top - 4 : r.top + r.height / 2) + 'px';
   }
 }
 let gaugeAt = 0;

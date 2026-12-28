@@ -17,7 +17,7 @@ export function loadingClip() {
     #smoke .bar u { position: absolute; top: 0; bottom: 0; width: 34%; background: linear-gradient(90deg, #6b4a14, #e0902a, #6b4a14); animation: sweep 1.3s ease-in-out infinite alternate; }
     #smoke.ready .bar u { width: 100%; animation: none; left: 0; }
     @keyframes sweep { from { left: -4%; } to { left: 70%; } }
-    @media (max-height: 560px) { #smoke { gap: 4px; } #smoke video { width: min(88vw, 84vh); border-width: 10px; border-image-width: 10px; } #smoke b { font-size: 14px; } #smoke p { font-size: 9px; } }`;
+    @media (max-height: 560px) { #smoke { gap: 4px; } #smoke video { width: min(88vw, 84vh); border-width: 10px; border-image-width: 10px; } #smoke b { font-size: 14px; } #smoke video { width: min(88vw, 76vh); } }`;
   const box = document.createElement('div');
   box.id = 'smoke';
   box.innerHTML = '<video muted loop playsinline preload="auto"></video><b>Loading…</b><i class="bar"><u></u></i><p>Real film: a B-17 crewman has a smoke. “The Memphis Belle: A Story of a Flying Fortress” (USAAF, 1944) · US National Archives · public domain</p><button class="btn" type="button" hidden>Continue</button>';

@@ -18,6 +18,7 @@ body.booting #boot { display: grid; }
 .plate img { display: block; width: 100%; aspect-ratio: 16 / 6; object-fit: cover; object-position: 50% 38%; border: 3px solid #8a7640; filter: sepia(.3) contrast(1.08) brightness(.9); }
 .plate figcaption { font-size: 11px; letter-spacing: .05em; color: #8d897b; text-align: right; margin-top: 2px; }
 @media (max-height: 640px) { .plate { display: none; } }
+@media (min-height: 641px) and (max-height: 860px) and (min-width: 601px) { #title .card { gap: 8px; padding: 4px 14px; } #title .plate img { height: 104px; width: 100%; object-fit: cover; object-position: 50% 35%; } #title .card h1 { font-size: 84px; } #title .card .sub { font-size: 16px; line-height: 1.35; } }
 body[data-mode=title] #title, body[data-mode=pause] #pause, #pcOnly:not([hidden]) { display: flex; }
 #pause, #pcOnly { justify-content: center; }
 #pause { background: #000a; }
@@ -256,7 +257,7 @@ body.coop #tZoom { display: none; }
 #scope i[hidden] { display: none; }
 
 /* less in the way of the sky: the guns you are not at stand back until somebody calls you to one; on a phone the lit button already says where you are, and the dials are gone (js/gauges.js) */
-#stations button:not(.on):not(.call) { opacity: .4; transition: opacity .2s; }
+#stations button:not(.on):not(.call) { opacity: .45; transition: opacity .2s; }
 #stations button:hover, #stations button:focus-visible { opacity: 1; }
 body:not(.touch) #stations button { min-width: 108px; }
 body.touch #stName, body.touch #skip .key { display: none; }
@@ -312,3 +313,30 @@ body.touch #tFire.clutch { opacity: 1; color: #fff; animation: clutch-pulse .7s 
 body.swapgun #chatter { visibility: hidden; }
 body.cine #swapTip, body.coop #swapTip, body.scoped #swapTip { display: none; }
 @media (orientation: portrait) { body.guard.touch #gunMsg { right: 42%; } }
+
+/* the title on a phone held sideways, or in a low window: the words on the left, the buttons on the right, all of it on the screen */
+@media (max-height: 560px) and (min-width: 561px) {
+  #title { padding: 0 2vw; justify-content: center; }
+  #title .card { display: grid; grid-template-columns: 1.15fr 1fr; gap: 4px 14px; width: min(760px, 96vw); align-items: center; }
+  #title .card > .date { grid-area: 1 / 1; } #title .card > h1 { grid-area: 2 / 1; } #title .card > .sub { grid-area: 3 / 1 / span 2; }
+  #title .card { grid-template-rows: auto auto auto 1fr; } #title .card > .date { align-self: end; } #title .card > .sub { align-self: start; }
+  #title .card > #go { grid-area: 1 / 2 / span 2; } #title .card > #real { grid-area: 3 / 2; } #title .card > .more { grid-area: 4 / 2; }
+}
+@media (max-height: 330px) and (min-width: 561px) { #title .card { gap: 3px 12px; border-width: 12px; border-image-width: 12px; padding: 0 6px; } #title .more { gap: 4px; } #title .more .btn { min-height: 32px; font-size: 13px; } #title #go { font-size: 34px; } }
+/* upright on a phone: the name on one line, the long button on one line, the four small ones two by two */
+@media (max-width: 560px) {
+  #title .card { gap: 9px; padding: 0; width: 94vw; border-width: 20px; border-image-width: 20px; } #title .card h1 { font-size: min(76px, 18.5vw); white-space: nowrap; } #title .card .sub { font-size: 15px; line-height: 1.35; } #title .card .date { font-size: min(14px, 3.6vw); letter-spacing: .02em; }
+  #title #real { font-size: min(18px, 4.3vw); letter-spacing: .02em; padding: 3px 0; white-space: nowrap; } #title .more { display: grid; grid-template-columns: 1fr 1fr; } #title .more .btn { letter-spacing: .03em; padding: 0; white-space: nowrap; }
+  #title .plate img { height: 92px; width: 100%; aspect-ratio: auto; box-sizing: border-box; }
+}
+@media (max-width: 560px) and (max-height: 700px) { #title .plate { display: none; } }
+/* a phone held sideways: the three gun buttons in one low row, clear of the bottom edge, and the zoom small above them. As a column they lay on the sky where the fighters come */
+@media (orientation: landscape) {
+  body.touch #stations { flex-direction: row; gap: 4px; bottom: calc(env(safe-area-inset-bottom) + 12px); }
+  body.touch #stations button { min-width: 0; width: min(92px, 11.2vw); min-height: 46px; font-size: min(14px, 1.9vw); padding: 0; text-align: center; white-space: nowrap; } body.touch #stations b { margin-right: 4px; }
+  body.touch #tZoom { left: calc(env(safe-area-inset-left) + 10px); bottom: calc(env(safe-area-inset-bottom) + 66px); width: 56px; height: 56px; border-width: 4px; font-size: 12px; }
+  body.touch:not(.coop) #officer { left: calc(env(safe-area-inset-left) + 76px) !important; bottom: calc(env(safe-area-inset-bottom) + 66px); }
+}
+body.touch #stations button, body.touch #tZoom { transition: opacity .15s; }
+body.touch #stations button.see:not(.call):not(.take):not(:active) { opacity: .45; }   /* fainter reads as switched off */
+body.touch #tZoom.see:not(.on):not(:active) { opacity: .16; }
