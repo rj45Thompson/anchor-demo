@@ -68,7 +68,7 @@ export function holds(w, c) {
     case 'base_hurt': return w.base.hull < 60;
     case 'cargo_full': return d.cargo >= capOf(w);
     case 'cargo_some': return d.cargo > 0;
-    case 'at_base': return dist(d, BASE) < BASE.r + 6;
+    case 'at_base': return dist(d, BASE) < DOCK + 6;
     case 'can_build': return w.money >= T.turret && w.turrets.length < T.turrets;
     case 'can_upgrade': { const n = nextStep(w); return !!n && w.money >= n.cost; }
     case 'can_improve': return canImprove(w);
@@ -98,45 +98,51 @@ export function decide(w, rules) {
   return at;
 }
 const go = (d, to, dt, speed = 140) => { const k = dist(d, to); if (k < 1) return true; const s = Math.min(k, speed * dt); d.x += (to.x - d.x) / k * s; d.y += (to.y - d.y) / k * s; return k - s < 1; };
+const DOCK = BASE.r + 10;      // B57: the drone docks at the dome's edge, never inside it
+export const DOCKWAIT = 0.3;      // B57: docking at the dome's edge is a shorter walk than the old walk to its centre: the drone spends the saved time at the dock (it turns to the dome, work lights on) so the shift keeps its old pace
+const goHome = (d, dt, speed) => { const k = dist(d, BASE), ux = k ? (d.x - BASE.x) / k : 1, uy = k ? (d.y - BASE.y) / k : 0; return go(d, {x: BASE.x + ux * DOCK, y: BASE.y + uy * DOCK}, dt, speed); };
 
 // one drone follows its first doable rule (w.drone is swapped to it, so every rule reads the right one)
 function drive(w, d, rules, dt, SPD, MINE, CAPW) {
   d.fire = null;
   const i = decide(w, rules); d.rule = i; d.act = i < 0 ? 'IDLE' : rules[i].a;
   (w.spent || (w.spent = {}))[d.act] = (w.spent[d.act] || 0) + dt;   // for the end card: what the shift was spent on
-  const home = dist(d, BASE) < BASE.r + 6;
+  const home = dist(d, BASE) < DOCK + 6;
+  const baseAct = d.act === 'SELL' || d.act === 'REPAIR' || d.act === 'BUILD' || d.act === 'UPGRADE' || d.act === 'IMPROVE';
+  if (!(baseAct && home)) { d.dockT = null; d.dockOk = false; d.docking = false; }
+  else if (!d.dockOk) { if (d.dockT == null) d.dockT = DOCKWAIT; d.dockT -= dt; if (d.dockT > 0) { d.docking = true; goHome(d, dt, SPD); return; } d.dockOk = true; d.docking = false; }
   if (d.act === 'MINE') {
     // two drones keep to their own ore: each skips the one the other is working on
     const t = w.tgt || (w.tgt = {}), mine = d.second ? 'b' : 'a', other = d.second ? 'a' : 'b';
     const o = nearest(d, w.drone2 && w.ore.length > 1 ? w.ore.filter((x) => x !== t[other]) : w.ore); t[mine] = o;
     if (o && go(d, o, dt, SPD)) { const m = Math.min(MINE * dt, o.amt, CAPW - d.cargo); o.amt -= m; d.cargo += m; if (o.amt <= 0.01) w.ore.splice(w.ore.indexOf(o), 1); }
   } else if (d.act === 'SELL') {
-    if (go(d, BASE, dt, SPD) || home) { const m = Math.min(d.cargo, T.sellRate * dt); d.cargo -= m; d.selling = d.cargo > 1e-6; { const pr = T.orePrice * (w.bot.drill ? 1.2 : 1); w.money += m * pr; w.earned += m * pr; } w.sold += m; }
-  } else if (d.act === 'FLEE') { go(d, BASE, dt, SPD * 1.25); if (dist(d, BASE) <= BASE.r) d.hull = Math.min(T.drone.hull, d.hull + 4 * dt); }   // at home it mends slowly, so running home is never a dead end (review 12-25, MINE-2)
+    if (goHome(d, dt, SPD) || home) { const m = Math.min(d.cargo, T.sellRate * dt); d.cargo -= m; d.selling = d.cargo > 1e-6; { const pr = T.orePrice * (w.bot.drill ? 1.2 : 1); w.money += m * pr; w.earned += m * pr; } w.sold += m; }
+  } else if (d.act === 'FLEE') { goHome(d, dt, SPD * 1.25); if (dist(d, BASE) <= DOCK + 6) d.hull = Math.min(T.drone.hull, d.hull + 4 * dt); }   // at home it mends slowly, so running home is never a dead end (review 12-25, MINE-2)
   else if (d.act === 'REPAIR') {
-    if (go(d, BASE, dt, SPD) || home) {
+    if (goHome(d, dt, SPD) || home) {
       const dh = Math.min(T.repairRate * dt, T.drone.hull - d.hull); const cost = dh * T.repairCost;
       if (dh > 0 && w.money >= cost) { d.hull += dh; w.money -= cost; } else if (w.base.hull < 100) { w.base.hull = Math.min(100, w.base.hull + T.repairRate * dt * 0.5); }
     }
   } else if (d.act === 'BUILD') {
-    if (go(d, BASE, dt, SPD) || home) {
+    if (goHome(d, dt, SPD) || home) {
       const a = w.turrets.length * 1.57 + 0.8; w.money -= T.turret;
       w.turrets.push({x: BASE.x + Math.cos(a) * 46, y: BASE.y + Math.sin(a) * 46}); say(w, 'Turret #' + w.turrets.length + ' online. It has opinions about pirates.');
     }
   } else if (d.act === 'UPGRADE') {
-    if (go(d, BASE, dt, SPD) || home) {
+    if (goHome(d, dt, SPD) || home) {
       const n = nextStep(w);
       if (n && w.money >= n.cost) { const tu = n.tu; tu.lvl = (tu.lvl || 0) + 1; tu.up = true; w.money -= n.cost;
         say(w, 'Turret #' + (w.turrets.indexOf(tu) + 1) + (tu.lvl > 1 ? ' has a double barrel now. It has very strong opinions.' : ' upgraded. It now has stronger opinions.')); }
     }
   } else if (d.act === 'IMPROVE') {
-    if (go(d, BASE, dt, SPD) || home) {
+    if (goHome(d, dt, SPD) || home) {
       const k = w.saving; if (k && canImprove(w)) { w.money -= IMPROVE[k].price; w.bot[k] = true; if (k === 'second' && !w.drone2) w.drone2 = {x: BASE.x - 30, y: BASE.y, hull: T.drone.hull, cargo: 0, second: true, act: 'IDLE', rule: -1, fire: null}; w.saving = null; w.improved = (w.improved || 0) + 1; w.lastImprove = IMPROVE[k].name.toUpperCase(); w.events.push({t: w.t, msg: IMPROVE[k].name + ' fitted. ' + IMPROVE[k].line + '.', improve: k}); }
     }
   } else if (d.act === 'SHOOT') {
     const p = nearest(d, w.pirates);
     if (p) { if (dist(d, p) > T.drone.range * 0.9) go(d, p, dt, SPD); else { p.hp -= T.drone.dps * dt; d.fire = {x: p.x, y: p.y}; } }
-  }
+  }  { const k = dist(d, BASE); if (k < DOCK - 4) { const ux = k ? (d.x - BASE.x) / k : 1, uy = k ? (d.y - BASE.y) / k : 0; d.x = BASE.x + ux * (DOCK - 4); d.y = BASE.y + uy * (DOCK - 4); } }      // fighting or turning on the spot never puts it inside the dome
 }
 export function step(w, rules, dt = 0.05) {
   if (w.over) return w;

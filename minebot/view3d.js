@@ -351,7 +351,7 @@ export function createView(canvas, opts = {}) {
     else if (act === 'SHOOT') { let best = 1e9; for (const p of w.pirates) { const q = Math.hypot(p.x - d.x, p.y - d.y); if (q < best) { best = q; target = p; } } }
     else if (act === 'SELL' || act === 'REPAIR' || act === 'FLEE' || act === 'BUILD' || act === 'UPGRADE') target = { x: BASE.x, y: BASE.y };
     const camAng = Math.atan2(-(cam.position.z - st.z), cam.position.x - st.x);
-    let heading = st.yaw; const working = target && Math.hypot(target.x - d.x, target.y - d.y) < (act === 'SHOOT' ? 120 : 34);
+    let heading = st.yaw; const working = target && Math.hypot(target.x - d.x, target.y - d.y) < (act === 'SHOOT' ? 120 : 44);
     if (moving) heading = Math.atan2(-(st.z - pz), st.x - px); else if (working) { const tp = pos(target.x, target.y); heading = Math.atan2(-(tp.z - st.z), tp.x - st.x); }
     const wantYaw = heading + Math.max(-1.5, Math.min(1.5, wrap(camAng - heading))) * (working ? 0.85 : 0.8);
     if (lookExtra && lookExtra.yaw != null && lookFn && lookExtra.kind !== 'drone') st.yaw += wrap(lookExtra.yaw - st.yaw) * (1 - Math.exp(-8 * dt)); else

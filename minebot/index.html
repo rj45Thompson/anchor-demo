@@ -372,7 +372,12 @@ let prev = null, shake = 0, repAcc = 0, repT = 0, sellAcc = 0, sellT = 0, mineT 
 function track() { prev = {p: new Map(w.pirates.map((p) => [p, {hp: p.hp, x: p.x, y: p.y, flash: 0}])), cargo: w.drone.cargo, sold: w.sold, turrets: w.turrets.length, ups: 0, base: w.base.hull, deaths: w.deaths, wave: w.wave, x: w.drone.x, y: w.drone.y, over: w.over, money: w.money}; }
 track();
 const nearestOre = () => w.ore.reduce((b, o) => (!b || Math.hypot(o.x - w.drone.x, o.y - w.drone.y) < Math.hypot(b.x - w.drone.x, b.y - w.drone.y) ? o : b), null);
-function float(text, x, y, color, size = 26) { floats.push({text, x, y, color, size, t: 0, w: Math.min(1.3, 0.65 * floats.filter((q) => q.t < 0.6 || q.w > 0).length)}); }   // texts that arrive together come one after another, not on top of each other
+function float(text, x, y, color, size = 26) {
+  const same = floats.find((q) => q.text === text && q.t < 1.0);      // B57: the same words twice (two turrets in a row) are ONE label with a count, not two on top of each other
+  const money = /^\+\$(\d+)$/.exec(text), cash = money && floats.find((q) => /^\+\$\d+$/.test(q.text) && q.color === color && q.t < 1.0);      // money labels add up into one: +$8 and +$8 is +$16
+  if (cash) { cash.text = '+$' + (parseInt(cash.text.slice(2), 10) + parseInt(money[1], 10)); cash.t = Math.min(cash.t, 0.25); cash.w = 0; return; }
+  if (same) { same.n = (same.n || 1) + 1; same.t = Math.min(same.t, 0.25); same.w = 0; return; }
+  floats.push({text, x, y, color, size, t: 0, w: Math.min(1.3, 0.65 * floats.filter((q) => q.t < 0.6 || q.w > 0).length)}); }   // texts that arrive together come one after another, not on top of each other
 function watch(dt) {
   const d = w.drone, seen = new Map();
   for (const p of w.pirates) {
@@ -487,11 +492,16 @@ function draw(dt, now) {
   if (view) {} else if (art) sprite(frameOf(art.drone, Math.sin(droneYaw), Math.cos(droneYaw)), d.x, d.y + Math.sin(now / 380) * 2, 54);
   else { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(dp[0], dp[1], 9 * k, 0, 7); g.fill(); }
   g.textAlign = 'center'; g.lineJoin = 'round';
+  const drawn = [], hb = $('#hud').getBoundingClientRect(), sb = $('#stage').getBoundingClientRect(), hudLow = hb.bottom > sb.top ? hb.bottom - sb.top + 4 : 0;      // B57: in the 3D look every float is drawn at the drone's head, so they are stacked: none is drawn on another and none under the top bar
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; if (f.w > 0) { f.w -= dt; continue; } f.t += dt; if (f.t > 1.3) { floats.splice(i, 1); continue; }
-    const p = view ? view.headScreen() : at(f.x, f.y); const pop = f.t < 0.15 ? 0.7 + f.t * 3 : 1.15 - Math.min(0.15, f.t - 0.15), y = p[1] - (view ? 8 : 24) - f.t * 46;
+    const p = view ? view.headScreen() : at(f.x, f.y); const pop = f.t < 0.15 ? 0.7 + f.t * 3 : 1.15 - Math.min(0.15, f.t - 0.15); let y = p[1] - (view ? 8 : 24) - f.t * 46;
+    const hh = Math.round(f.size * Math.max(0.8, Math.min(1.35, k))) * 1.1, ww = f.text.length * hh * 0.55;
+    y = Math.max(y, hudLow + hh / 2);
+    for (let pass = 0; pass < 4; pass++) for (const o of drawn) if (Math.abs(o.x - p[0]) < (o.w + ww) / 2 && Math.abs(o.y - y) < (o.h + hh) / 2) y = o.y + (o.h + hh) / 2 + 2;      // the newer label goes below the older one
+    drawn.push({x: p[0], y, w: ww, h: hh}); f.sx = p[0]; f.sy = y; f.sw = ww; f.sh = hh;
     g.globalAlpha = f.t > 0.9 ? (1.3 - f.t) / 0.4 : 1; g.font = `700 ${Math.round(f.size * pop * Math.max(0.8, Math.min(1.35, k)))}px Chakra Petch,sans-serif`;
-    g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(f.text, p[0], y); g.fillStyle = f.color; g.fillText(f.text, p[0], y);
+    const label = f.n > 1 ? f.text + ' x' + f.n : f.text; g.lineWidth = 4; g.strokeStyle = '#000c'; g.strokeText(label, p[0], y); g.fillStyle = f.color; g.fillText(label, p[0], y);
   }
   g.globalAlpha = 1;
 }
@@ -589,7 +599,7 @@ if (view) {
 }
 new ResizeObserver(fit).observe(stage);
 fit(); drawRules(); requestAnimationFrame(frame);
-window.__minebot = {get art() { return Sprites.ready(); }, get w() { return w; }, get rules() { return rules; }, get fx() { return fx; }, get view() { return view; }, get look() { return LK.current; }, redraw() { drawRules(); }, begin};
+window.__minebot = {get art() { return Sprites.ready(); }, get w() { return w; }, get rules() { return rules; }, get fx() { return fx; }, get floats() { return floats; }, get view() { return view; }, get look() { return LK.current; }, redraw() { drawRules(); }, begin};
 </script>
 </body>
 </html>
