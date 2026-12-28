@@ -883,7 +883,7 @@ function think(g, f, dt) {
 }
 
 export const BOX_RANGE = {in: 1.9, out: 2.5};   // run until about 1.9 m: at 2.2 m the extra arrival time tipped the blocker-against-masher guard (11 against 12 finished)
-export const BOX_IN = {presser: 2.4, karate: 2.2};   // the faster runners start braking earlier so they too stand with fists up by 1.6 m
+export const BOX_IN = {pigeon: 2.3, baker: 2.2, karate: 2.6, presser: 2.4};   // the faster runners start braking earlier so they too stand with fists up by 1.6 m
 export const BOX_V = {pigeon: 1.25, baker: 1.0, karate: 1.25, presser: 1.1};
 const BOX_ON = !globalThis.__NOBOX, BOX_SAVE = 0.6;
 // two bodies never stay inside each other after a landing: the lander and whoever was under them part about half a metre
