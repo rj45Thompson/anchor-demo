@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8"><title>bake the Juke Box crowd sheet</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
+<canvas id="c" width="128" height="170"></canvas>
+<script type="module">
+// Bakes jukebox/art/crowd-sheet.webp from the real 3D people we own (arcade/play3d/models/folk, the hall people) and their recorded cheer (cheer2):
+// 12 people (6 bodies x 2 colourings) x 4 moments, seen from behind and slightly above, lit softly from the side (the stage colour is NOT baked in: crowd.js tints it),
+// clean alpha edges. The 4 moments of each person are picked from the recorded cheer so that at least 5 of 12 people have a hand above the head in every slot.
+// The light is turned down until no person has more than 3 % of their pixels brighter than 80 %. Prints the hand table crowd.js uses for the phone lights.
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+const CW = 128, CH = 170, COLS = 8, ROWS = 6, NAMES = ["dez", "wren", "nana", "drums", "bass", "prof"], SAMPLES = 24;
+const TINTS = [0xff9a8a, 0x9fe0d8, 0xffe08a, 0x9fb8e8, 0xf4f0e8, 0xff9a8a];   // the second colouring: red, teal, yellow, denim, white, red (a gentle multiply)
+window.bake = async function (opt = {}) {
+  const ROT = opt.rot === undefined ? Math.PI : opt.rot, DIST = opt.dist || 3.15;
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), base = "../../arcade/play3d/models/folk/", load = (n) => loader.loadAsync(base + n + ".glb");
+  const [moves, ...bodies] = await Promise.all([load("moves"), ...NAMES.map(load)]);
+  const r = new T.WebGLRenderer({ canvas: document.getElementById("c"), alpha: true, antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  r.setSize(CW, CH, false); r.setPixelRatio(1); r.setClearColor(0x000000, 0); r.outputColorSpace = T.SRGBColorSpace;
+  const rig = [];
+  for (let v = 0; v < 2; v++) for (let b = 0; b < 6; b++) {
+    const g = bodies[b], m = clone(g.scene), tint = v ? new T.Color(TINTS[b]) : null;
+    m.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); if (tint) n.material.color.multiply(tint); n.material.side = T.DoubleSide; } });
+    m.rotation.y = b === 5 ? ROT + Math.PI : ROT; m.updateMatrixWorld(true);
+    const box = new T.Box3().setFromObject(m), h = box.max.y - box.min.y; m.position.y -= box.min.y; m.updateMatrixWorld(true);
+    const hips = m.getObjectByName("mixamorigHips"), up = hips.position.clone(), mx = new T.AnimationMixer(m), src = moves.animations.find((a) => a.name === "cheer2").clone();
+    for (const t of src.tracks) if (t.name.endsWith(".position")) t.values = Float32Array.from(t.values, (x, q) => x * up.y + (q % 3 === 1 ? 0 : up.getComponent(q % 3)));
+    mx.clipAction(src).play();
+    const head = m.getObjectByName("mixamorigHead"), hl = m.getObjectByName("mixamorigLeftHand"), hr = m.getObjectByName("mixamorigRightHand");
+    const cam = new T.PerspectiveCamera(24, CW / CH, 0.1, 50); cam.position.set(0, h * 0.95, -h * DIST); cam.lookAt(0, h * 0.6, 0); cam.updateMatrixWorld(true);
+    // 24 samples of the recorded cheer: is a hand above the head, and where is it in the picture
+    const smp = []; const v3 = new T.Vector3();
+    for (let i = 0; i < SAMPLES; i++) { const t = src.duration * i / SAMPLES; mx.setTime(t); m.updateMatrixWorld(true);
+      const hy = (n) => n.getWorldPosition(v3).y, hY = hy(head), a = hy(hl), c = hy(hr), best = a >= c ? hl : hr, gap = Math.max(a, c) - hY; best.getWorldPosition(v3); const pr = v3.clone().project(cam);
+      smp.push({ t, gap: gap / h, up: gap > 0.03 * h, hx: (pr.x + 1) / 2, hy: (1 - pr.y) / 2 }); }
+    const person = v * 6 + b, upSlots = [person % 4, (person + 2) % 4], ups = [...smp].filter((s) => s.up).sort((x, y) => y.gap - x.gap), pick = [];
+    for (const s of ups) if (pick.length < 2 && pick.every((p) => Math.abs(p.t - s.t) > src.duration * 0.15)) pick.push(s);
+    while (pick.length < 2) pick.push([...smp].sort((x, y) => y.gap - x.gap).find((s) => !pick.includes(s)));
+    const downs = [...smp].filter((s) => !s.up).sort((x, y) => x.gap - y.gap), dpick = [];
+    for (const s of downs) if (dpick.length < 2 && dpick.every((p) => Math.abs(p.t - s.t) > src.duration * 0.15)) dpick.push(s);
+    while (dpick.length < 2) dpick.push(smp[(dpick.length * 7 + 3) % SAMPLES]);
+    const slots = [null, null, null, null]; upSlots.forEach((k, i) => { slots[k] = pick[i]; }); let di = 0; for (let k = 0; k < 4; k++) if (!slots[k]) slots[k] = dpick[di++];
+    rig.push({ m, mx, cam, h, slots, person, body: NAMES[b] });
+  }
+  const mkScene = (rg, G) => { const sc = new T.Scene(); sc.add(rg.m);
+    sc.add(new T.HemisphereLight(0xfff2e0, 0x6a5848, 0.55 * G));
+    const key = new T.DirectionalLight(0xffe2c0, 1.5 * G); key.position.set(3.5, 2.5, 1.2); sc.add(key);   // warm, from the side
+    const back = new T.DirectionalLight(0xffeedd, 0.7 * G); back.position.set(-3, 3, -4); sc.add(back);
+    return sc; };
+  const sheet = document.createElement("canvas"); sheet.width = COLS * CW; sheet.height = ROWS * CH; const sx = sheet.getContext("2d"), tmp = document.createElement("canvas"); tmp.width = CW; tmp.height = CH; const tx = tmp.getContext("2d", { willReadFrequently: true });
+  let G = opt.gain || 2.2, worst = 1, tries = 0, hands;
+  do {
+    sx.clearRect(0, 0, sheet.width, sheet.height); worst = 0; hands = [];
+    rig.forEach((rg) => { const sc = mkScene(rg, G), row = [];
+      for (let k = 0; k < 4; k++) { const s = rg.slots[k]; rg.mx.setTime(s.t); rg.m.updateMatrixWorld(true); r.clear(); r.render(sc, rg.cam);
+        const idx = rg.person * 4 + k; sx.drawImage(r.domElement, (idx % COLS) * CW, Math.floor(idx / COLS) * CH);
+        tx.clearRect(0, 0, CW, CH); tx.drawImage(r.domElement, 0, 0); const d = tx.getImageData(0, 0, CW, CH).data; let n = 0, bright = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; if ((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) > 204) bright++; } worst = Math.max(worst, bright / Math.max(1, n));
+        row.push(s.up ? [+s.hx.toFixed(3), +s.hy.toFixed(3)] : null); }
+      hands.push(row); sc.remove(rg.m); });
+    if (worst > 0.03) G *= 0.88;
+  } while (worst > 0.03 && ++tries < 14);
+  const slotUp = [0, 1, 2, 3].map((k) => hands.filter((h) => h[k]).length);
+  return { url: sheet.toDataURL("image/webp", 0.86), gain: +G.toFixed(2), worstBright: +worst.toFixed(3), slotUp, hands, tries };
+};
+</script>
