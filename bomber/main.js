@@ -277,16 +277,19 @@ function popCharm(id, type) {
   charmTex[type] ??= tex((g, w, h) => { g.font = '900 54px Chakra Petch,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0f24'; g.strokeText(c[0], w / 2, h / 2, w - 16); g.fillStyle = c[1]; g.fillText(c[0], w / 2, h / 2, w - 16); }, 512, 96);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: charmTex[type], transparent: true, depthTest: false })); s.renderOrder = 11; scene.add(s); pops.push({ s, d, t: 0 });
 }
-window.__bbTest = { popCharm: (i, t) => popCharm(i, t), dyn: () => dyn, pops, camera, THREE };   // (test hook: the checks drop a charm name at the board's edge and measure it)
+window.__bbTest = { kill0: () => { g.players[0].alive = false; }, feed: (t) => feedLine(t, '#fff'), popCharm: (i, t) => popCharm(i, t), dyn: () => dyn, pops, camera, THREE };   // (test hook: the checks drop a charm name at the board's edge and measure it)
 function popTick(dt) {
   for (let i = pops.length - 1; i >= 0; i--) {
     const q = pops[i]; q.t += dt;
     if (q.t > 1.4 || !dyn.players.includes(q.d)) { scene.remove(q.s); q.s.material.dispose(); pops.splice(i, 1); continue; }
     const k = 1 - (1 - Math.min(1, q.t / 0.25)) ** 3, p = q.d.root.position;
-    q.s.position.set(p.x, 2.5 + q.t * 0.7, p.z); q.s.scale.set(3.4 * k, 0.64 * k, 1); q.s.material.opacity = Math.min(1, (1.4 - q.t) * 2.5);
+    q.s.position.set(p.x, 2.5 + q.t * 0.7, p.z);
+    popV.copy(q.s.position).project(camera); popR.set(1, 0, 0).applyQuaternion(camera.quaternion); popV2.copy(q.s.position).add(popR).project(camera);
+    const ppu = Math.abs(popV2.x - popV.x) * innerWidth / 2 || 20, pw = Math.min(9, Math.max(3.4, 150 / ppu));   // wide enough that the name is at least about 15 px high on this screen (B10)
+    q.s.scale.set(pw * k, pw * 0.188 * k, 1); q.s.material.opacity = Math.min(1, (1.4 - q.t) * 2.5);
     { // the name never runs off the side of the screen: shift it back along the camera's right
-      popV.copy(q.s.position).project(camera); const nx = popV.x; popR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(1.7 * k); popV2.copy(q.s.position).add(popR).project(camera);
-      const hw = Math.abs(popV2.x - nx) || 0.1, over = Math.abs(nx) + hw - 0.97; if (over > 0) { const sgn = Math.sign(nx), shift = over / hw * 1.7 * k; popR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(-sgn * shift); q.s.position.add(popR); }
+      popV.copy(q.s.position).project(camera); const nx = popV.x; popR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(pw / 2 * k); popV2.copy(q.s.position).add(popR).project(camera);
+      const hw = Math.abs(popV2.x - nx) || 0.1, over = Math.abs(nx) + hw - 0.97; if (over > 0) { const sgn = Math.sign(nx), shift = over / hw * (pw / 2) * k; popR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(-sgn * shift); q.s.position.add(popR); }
     }
   }
 }
@@ -810,7 +813,7 @@ function frame(nowMs) {
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; const now = nowMs / 1000;
   if (mode === 'play' && !paused && g && isHost) {
     const out = !cfg.online && g.winner === null && !g.players[0].alive && !(cfg.couch && g.players[1].alive), speed = out ? 3 : 1;
-    $('ff').hidden = !out;
+    { const kf = $('kofeed'); let feedOn = false; if (out && kf.children.length) { const cs = getComputedStyle(kf); feedOn = cs.display !== 'none' && cs.visibility !== 'hidden'; } $('ff').hidden = !out || feedOn; }   // one place, one message at a time: the KO line waits while a feed line shows (B56)
     if (hitHold > 0) { hitHold -= dt; acc = 0; } else if (nowMs < startHold) acc = 0; else acc += dt * speed;   // nobody moves until GO
     let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } if (i.b) howDone(); const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }

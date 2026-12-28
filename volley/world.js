@@ -474,7 +474,7 @@ function buildBall(src) {
   ball.add(model);
   // an ink line around it, so it reads against the crowd and the scoreboard
   const ink = new T.Mesh(new T.SphereGeometry(BALL_R * 1.25, 24, 16), new T.MeshBasicMaterial({color: 0x26160e, side: T.BackSide}));
-  ink.scale.setScalar(1.15); ball.add(ink);
+  ink.scale.setScalar(1.075); /* half the black ring it had: on a phone it made the ball look dark from afar */ ball.add(ink);
   ballGlow = new T.Mesh(new T.SphereGeometry(BALL_R * 2.1, 16, 12), new T.MeshBasicMaterial({color: 0xffcc33, transparent: true, opacity: 0.35, depthWrite: false}));
   ball.add(ballGlow);
   ballShadow = new T.Mesh(new T.CircleGeometry(0.34, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.4, depthWrite: false}));
@@ -521,7 +521,7 @@ export function effect(name, x, y, z, scale) {
   fx.play(name, {position: new T.Vector3(x, y, z), scale});
   fxFired[name] = (fxFired[name] || 0) + 1;
 }
-export function ballLook() { let r = null; ball && ball.traverse((o) => { if (o.isMesh && !r && o.material && o.material.emissive && o.material.map !== undefined && o.material !== undefined && o.material.type !== 'MeshBasicMaterial') r = {metal: o.material.metalness, emissive: o.material.emissive.r, rough: o.material.roughness, hasMap: !!o.material.map}; }); return r; }
+export function ballLook() { let r = null; ball && ball.traverse((o) => { if (o.isMesh && !r && o.material && o.material.emissive && o.material.map !== undefined && o.material !== undefined && o.material.type !== 'MeshBasicMaterial') r = {metal: o.material.metalness, emissive: o.material.emissive.r, rough: o.material.roughness, hasMap: !!o.material.map, ink: ball.children.find((c) => c.material && c.material.side === T.BackSide).scale.x}; }); return r; }
 export function fxProbe() { return {loaded: !!fx, fired: {...fxFired}}; }
 
 export function resize(w, h, dpr, up) {
