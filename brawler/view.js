@@ -276,6 +276,7 @@ function animate(p, f, dt) {
 // the walk and run captures have a frame near the middle of the stride where the elbows snap 55-85 degrees in one frame: while standing, walking or blocking no arm joint turns more than ~12 degrees per frame (a real swing of the arms stays under 8) and no knee or ankle more than ~21 (a real run stays under 19); a hit or a blow is never slowed
 const ARM_BONES = ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftUpLeg', 'RightUpLeg'], ARM_LIMIT = {Leg: 21, Foot: 21}, _qa = new T.Quaternion();
 function calmArms(p, f, dt) {
+  if (globalThis.__NOCALM) return;   // testers: the limiter off (armswing.py compares the arm swing with and without)
   const B = p.actor.bones, calm = ['idle', 'walk', 'block'].includes(f.state) && p.actor.state !== 'ragdoll', k60 = Math.max(1, dt * 60);
   p.armPrev ||= {};
   for (const n of ARM_BONES) {
