@@ -137,7 +137,7 @@ export function createMachines(T, root, {V, hall, high}) {
   }));
   let ready = false;
   loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; dress(V, hall.group, high); standMachines(); }, (e) => console.error('arcade hall: a model failed to load', e));
-  let wait = 0, clock = 0;
+  let wait = 0, clock = 0, far = 0;
   return {
     picks, at: cabinetAt, bodies: loading,   // bodies: settles when every machine has its body (main.js keeps the loading cover up until then)
     state: {get ready() { return ready; }, models, get screens() { return screens.map((s) => ({id: s.id, dim: s.dim, name: s.name, pos: s.mesh.getWorldPosition(new T.Vector3())})); }},
@@ -147,7 +147,8 @@ export function createMachines(T, root, {V, hall, high}) {
       clock += dt; wait -= dt;
       for (const q of pucks) { const a = clock * 1.9, x = Math.cos(a), w = TABLE.w * 0.27 - 0.27; q.puck.position.set(x * w, q.y, -0.1 + Math.sin(clock * 0.7) * 0.25 * (1 - x * x)); q.pads[1].position.x = -TABLE.w * 0.27 + 0.07 * Math.max(0, -x) ** 6; q.pads[2].position.x = TABLE.w * 0.27 - 0.07 * Math.max(0, x) ** 6; }
       hall.tick(clock); if (wait > 0) return; wait = high ? 1 / 12 : 1 / 8;
-      for (const s of screens) { if (!high && me && Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z) > NEAR) continue; s.draw(s.tex.userData.g, clock); s.tex.needsUpdate = true; }
+      const turn = far++ % screens.length;   // one far screen a tick, so a picture that arrives late still gets onto its machine (B68: SMASHED TV stayed black)
+      for (const [i, s] of screens.entries()) { if (!high && i !== turn && me && Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z) > NEAR) continue; s.draw(s.tex.userData.g, clock); s.tex.needsUpdate = true; }
     },
   };
 }

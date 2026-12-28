@@ -228,7 +228,7 @@ function start() {
   const tp = new view.showcase.THREE.Vector3();
   function drawLabels() {
     const W = innerWidth, H = innerHeight, cam = view.showcase.camera, O = lobby.ORG, placed = [];
-    for (const el of panels) { if (el.hidden || !el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; const r = el.getBoundingClientRect(); if (r.width && r.height) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom}); }
+    for (const el of [...panels, document.getElementById('arcMute')]) { if (!el || el.hidden || !el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; const r = el.getBoundingClientRect(); if (r.width && r.height) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom}); }
     const hits = (r) => placed.some((p) => p.l < r.right + 2 && p.r > r.left - 2 && p.t < r.bottom + 2 && p.b > r.top - 2);
     // the one in reach first; a sign the others push well away from its own machine is left out, or a stack of them lies over the player
     const near = labels.findIndex((L) => L.s === cab), order = near > 0 ? [labels[near], ...labels.filter((L, i) => i !== near)] : labels;
