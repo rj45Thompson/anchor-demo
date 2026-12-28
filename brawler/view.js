@@ -186,7 +186,7 @@ const FOE_GRAPH = (() => { const g = JSON.parse(JSON.stringify(GRAPH)); if (g.st
 const LEG_LEN = {mags: 0.855, dez: 0.855, pigeon: 0.803, baker: 0.901, karate: 0.86, presser: 0.898};
 const REF_SCALE = {v: 1.769}, STRIDE_NORM = !/[?&]stride=0/.test(location.search);
 const BOX_STEP = !/[?&]box=0/.test(location.search);
-const FOE_FISTS_UP = false;   // (the layered guard looked like loose arms: removed in favour of the boxing step)
+const FOE_FISTS_UP = !/[?&]fists=0/.test(location.search);   // from 2.8 m the foe's arms go up: the recorded boxing step's upper body over the run (the legs still run until 1.9 m)
 const LAYERED = ['jab', 'cross', 'hook', 'upper', 'body'];   // hand blows ride on the arms while the legs keep walking
 // how far (metres) the body drives into each strike, out and back again around the moment it lands
 const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, heavykick: 0.24, front: 0.2, headbutt: 0.3, swing: 0.26};
@@ -270,9 +270,9 @@ function animate(p, f, dt) {
     const mode = (s === 'walk' || (moving && (s === 'block' || s === 'attack'))) ? 'walk' : s === 'block' ? 'block' : s === 'jump' ? 'jump' : s === 'hurt' ? 'hurt' : 'idle';
     if (s === 'attack' && (fresh || !p.layer)) { const m = moveFor(f); p.layer = a.playLayer(STRIKES[f.move], {from: (LEAD[STRIKES[f.move]] || 0) * 0.85, hitIn: Math.max(0.05, m.a - f.t), fade: 0.05}); }
     else if (s === 'block' && moving && !p.guard) { p.guard = a.playLayer('block_high', {hold: true, fade: 0.1}); p.guardName = 'block_high'; }
-    else if (FOE_FISTS_UP && f.team === 1 && f.player < 0 && s === 'walk' && moving && !p.guard) { p.guard = a.playLayer('guard_still', {hold: true, fade: 0.15}); p.guardName = 'guard_still'; }   // foes run with their fists up (the recorded boxing guard rides on the arms): the run capture's arms hang at the belt
+    else if (FOE_FISTS_UP && f.team === 1 && f.player < 0 && f.guardUp && !f.boxing && s === 'walk' && moving && !p.guard) { p.guard = a.playLayer('advance', {hold: true, fade: 0.3}); p.guardName = 'advance'; }   // foes run with their fists up (the recorded boxing guard rides on the arms): the run capture's arms hang at the belt
     if (s !== 'attack' && p.layer) { p.layer = null; }
-    if (!(s === 'block' && moving) && !(FOE_FISTS_UP && f.team === 1 && f.player < 0 && s === 'walk' && moving) && p.guard) { a.stopLayer(p.guardName); p.guard = null; }
+    if (!(s === 'block' && moving) && !(FOE_FISTS_UP && f.team === 1 && f.player < 0 && f.guardUp && !f.boxing && s === 'walk' && moving) && p.guard) { a.stopLayer(p.guardName); p.guard = null; }
     if (p.kind === 'mags' || p.kind === 'dez') REF_SCALE.v = p.root.scale.x;   // the walk and run captures are timed for the heroes' size: a taller or shorter body steps a longer or shorter way per cycle
     const boxing = BOX_STEP && f.team === 1 && f.player < 0 && f.boxing && s === 'walk' && moving && sp < 1.9 && !(f.vx * f.face < -0.2);   // a foe who has stopped running and comes in at the boxing step (core: BOX_V)
     if (boxing) {   // the recorded boxing step (fists up) at the speed that matches the ground

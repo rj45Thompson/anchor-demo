@@ -873,6 +873,7 @@ function think(g, f, dt) {
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
   const sp = k.speed * walkFactor(f) * (goal ? 1 : (AI[f.kind]?.speed ?? 0.6)) * (f.enraged ? 1.2 : 1);
   // a foe stops running when he is near, squares up and comes in at a boxing step: run until about 2.2 m, brake over 0.3 s, then BOX_V m/s; the time this adds comes off his wait before the first blow
+  f.guardUp = !!goal && Math.abs(dx) < (f.guardUp ? 3.4 : 2.8) && !f.enraged;   // the arms: the recorded boxing upper body blends in while the legs still run
   let spd = sp;
   if (goal && BOX_ON && Math.abs(dx) < (f.boxing ? (BOX_IN[f.kind] || BOX_RANGE.in) + 0.6 : (BOX_IN[f.kind] || BOX_RANGE.in)) && !f.enraged) {
     if (!f.boxing) { f.boxing = true; f.boxK = 0; f.think = Math.max(0.05, f.think - BOX_SAVE); }
@@ -883,7 +884,7 @@ function think(g, f, dt) {
 }
 
 export const BOX_RANGE = {in: 1.9, out: 2.5};   // run until about 1.9 m: at 2.2 m the extra arrival time tipped the blocker-against-masher guard (11 against 12 finished)
-export const BOX_IN = {pigeon: 2.3, baker: 2.2, karate: 2.6, presser: 2.4};   // the faster runners start braking earlier so they too stand with fists up by 1.6 m
+export const BOX_IN = {};   // (legs brake and change to the boxing step at 1.9 m for everyone; the ARMS go up earlier, f.guardUp from 2.8 m, so the arrival time is unchanged)
 export const BOX_V = {pigeon: 1.25, baker: 1.0, karate: 1.25, presser: 1.1};
 const BOX_ON = !globalThis.__NOBOX, BOX_SAVE = 0.6;
 // two bodies never stay inside each other after a landing: the lander and whoever was under them part about half a metre
