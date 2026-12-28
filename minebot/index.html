@@ -36,13 +36,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#04050c;color:#e8edff;
 #app.nl #teach span{font-size:16px;line-height:1.2;margin:0;color:#eaf0ff}
 #app.nl #teachgo{grid-column:2;min-height:38px;font-size:15px;animation:none}
 @media(orientation:portrait){#app.nl #teach{bottom:118px}}
-#app.nl .rule.pc{grid-template-columns:18px minmax(0,1fr) 12px minmax(0,1fr) 30px;gap:3px;padding:1px 0}
+#app.nl .rule.pc{grid-template-columns:18px minmax(0,1fr) 12px minmax(0,1fr) 44px;gap:3px;padding:1px 0}
 #app.nl .rule.pc .n{font-style:normal;font-size:12px;color:#8fa0d6;text-align:center}
 #app.nl .rule.pc .pick{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px;padding:2px 0;gap:1px}
 #app.nl .rule.pc .pick img{width:48px;height:48px;object-fit:contain}
 #app.nl .rule.pc .pick b{font-size:11px;font-weight:600;line-height:1;letter-spacing:.02em}
 #app.nl .rule.pc .ar{width:0;height:0;border-left:10px solid #ffd166;border-top:8px solid transparent;border-bottom:8px solid transparent}
-#app.nl .rule.pc .mv{display:flex;flex-direction:column;gap:2px}#app.nl .rule.pc .mv button{min-height:30px;border-width:5px}
+#app.nl .rule.pc .mv{display:flex;flex-direction:column;gap:2px}#app.nl .rule.pc .mv button{min-height:44px;min-width:44px;border-width:5px;font-size:18px}      /* B35: touch targets of 44 px (were 30) */
 #rbtn{min-width:70px;border-width:8px;padding:0 2px;font-size:14px}
 #fx{pointer-events:none;mix-blend-mode:screen}
 #hud{position:absolute;left:0;right:var(--bw);top:0;display:flex;gap:5px;align-items:center;justify-content:center;padding:6px 6px 0 106px;pointer-events:none}
@@ -106,10 +106,12 @@ button.go{color:#1b1230;border-image-source:url(ui/go.svg)}button.go:hover{borde
 .pick[data-k=a] b{color:#ffe08a}
 .mv{display:flex;flex-direction:column;gap:3px}.mv button{border-width:6px;padding:0;min-height:40px;font-size:15px}
 .row{display:flex;gap:6px}.row button{flex:1}
-@media(max-height:520px) and (orientation:landscape){#brain{padding-top:5px;gap:5px}#brain h2{display:none}.rule{grid-template-columns:34px minmax(0,1fr) 34px;border-width:6px;gap:3px}.rule .ico img{width:34px;height:34px}.pick{border-width:5px;min-height:38px}.pick b{font-size:15px}.mv button{min-height:38px;border-width:5px}button{min-height:40px}#brain>.row button{border-width:7px;padding:0 2px;font-size:15px;letter-spacing:.03em}#pause,#speed,#snd{min-width:58px;border-width:6px;font-size:13px}.stat{border-width:6px;min-height:40px}.stat img{width:28px;height:28px}.stat>span{min-width:28px}.stat b{font-size:17px}.stat.money{min-width:50px}.stat.wave{min-width:50px}.stat small{display:none}#why{font-size:13px}#log{display:none}#teach{bottom:48px;border-width:10px}#teach span{font-size:14px;margin-bottom:6px}#teachgo{min-height:44px;font-size:17px}}
+@media(max-height:520px) and (orientation:landscape){#brain{padding-top:5px;gap:5px}#brain h2{display:none}.rule{grid-template-columns:34px minmax(0,1fr) 44px;border-width:6px;gap:3px}.rule .ico img{width:34px;height:34px}.pick{border-width:5px;min-height:38px}.pick b{font-size:15px}.mv button{min-height:44px;min-width:44px;border-width:5px}button{min-height:40px}#brain>.row button{border-width:7px;padding:0 2px;font-size:15px;letter-spacing:.03em}#pause,#speed,#snd{min-width:58px;border-width:6px;font-size:13px}.stat{border-width:6px;min-height:40px}.stat img{width:28px;height:28px}.stat>span{min-width:28px}.stat b{font-size:17px}.stat.money{min-width:50px}.stat.wave{min-width:50px}.stat small{display:none}#why{font-size:13px}#log{display:none}#teach{bottom:48px;border-width:10px}#teach span{font-size:14px;margin-bottom:6px}#teachgo{min-height:44px;font-size:17px}}
 @media(orientation:portrait){#brain h2 small,#log{display:none}}
 /* cards over the game */
 #cover,#sheet{position:fixed;inset:0;display:grid;place-items:center;padding:14px;z-index:5}
+/* B35: on a sideways phone the arcade's TAP FOR FULL SCREEN pill (fit.js: top 52 px, 34 px high, centred) lies on the start card's headline: the cover starts below it */
+@media(max-height:520px) and (orientation:landscape) and (pointer:coarse){#cover{padding-top:calc(max(8px,env(safe-area-inset-top)) + 52px + 34px + 6px)}}
 #cover{background:radial-gradient(#04050c66,#04050ccc)}#sheet{background:#04050cd9}
 .card{width:min(520px,100%);max-height:100%;overflow-y:auto;border:16px solid transparent;border-image:url(ui/panel.svg) 16 fill;text-align:center;padding:6px 8px}
 .card h1{margin:0;font-size:15px;letter-spacing:.14em;color:#7df3ff;text-transform:uppercase;font-weight:600}
