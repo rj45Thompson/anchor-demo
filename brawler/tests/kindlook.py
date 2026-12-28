@@ -11,7 +11,7 @@ if BASE == 'local':
     with socket.socket() as so: so.bind(('127.0.0.1', 0)); PORT = so.getsockname()[1]
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Q, directory=ROOT)).serve_forever, daemon=True).start(); BASE = f'http://127.0.0.1:{PORT}/brawler/'
 with sync_playwright() as pw:
-    b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2); page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
+    b = pw.chromium.launch(channel='chrome'); ctx = b.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2); page = ctx.new_page(); errs = []; page.on('pageerror', lambda e: errs.append(str(e) + ' | ' + str(getattr(e, 'stack', ''))[:400]))
     page.goto(BASE + '?autostart=story&intro=0&cloth=1'); page.wait_for_function("() => typeof __suds !== 'undefined' && __suds.mode === 'play'", timeout=180000); page.wait_for_timeout(1500)
     def strip(name, id_expr, frames=4, gap=0.0):
         ims = []; ts = []
