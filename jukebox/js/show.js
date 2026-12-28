@@ -143,8 +143,8 @@ export function createShow() {
       }
       for (let i = 0; i < PUFFS; i++) {
         const drift = ((t * (0.35 + rand(i) * 0.5) + rand(i + 7) * 70) % 70) - 35;
-        const c = COLORS[i % 2], a = out.fog * 0.34;
-        put(fog, i, drift, 0.6 + rand(i + 3) * 2.2, -20 - rand(i + 5) * 26, 16 + rand(i + 9) * 14, 5 + rand(i + 11) * 4, 1, 0, 0, 0, (0.35 + c[0] * 0.65) * a, (0.35 + c[1] * 0.65) * a, (0.45 + c[2] * 0.55) * a);
+        const c = COLORS[i % 2], a = out.fog * 0.17;   // half the strength, and low over the crowd only (it was a bright smear above it)
+        put(fog, i, drift, 0.3 + rand(i + 3) * 1.1, -20 - rand(i + 5) * 26, 14 + rand(i + 9) * 10, 2.2 + rand(i + 11) * 1.6, 1, 0, 0, 0, (0.35 + c[0] * 0.65) * a, (0.35 + c[1] * 0.65) * a, (0.45 + c[2] * 0.55) * a);
       }
       const age = t - fireAt, burn = age >= 0 && age < 0.9 ? Math.sin(Math.min(1, age / 0.9) * Math.PI) ** 0.6 : 0;
       JETS.forEach(([x, z], k) => {
