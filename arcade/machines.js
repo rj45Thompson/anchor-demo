@@ -139,7 +139,7 @@ export function createMachines(T, root, {V, hall, high}) {
   loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; dress(V, hall.group, high); standMachines(); }, (e) => console.error('arcade hall: a model failed to load', e));
   let wait = 0, clock = 0;
   return {
-    picks, at: cabinetAt,
+    picks, at: cabinetAt, bodies: loading,   // bodies: settles when every machine has its body (main.js keeps the loading cover up until then)
     state: {get ready() { return ready; }, models, get screens() { return screens.map((s) => ({id: s.id, dim: s.dim, name: s.name, pos: s.mesh.getWorldPosition(new T.Vector3())})); }},
     // the attract pictures move
     // phone-speed: LOW repaints only the screens within NEAR metres of the player (each repaint is a texture upload), the far ones hold their picture

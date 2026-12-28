@@ -52,7 +52,9 @@ function start() {
     import('./room.js').then(({CABINETS}) => { for (const c of CABINETS) { const li = document.createElement('li'), a = document.createElement('a'); a.textContent = c.title; a.href = c.id === 'bossripper' ? new URL('../void-titan/?play', import.meta.url).href : new URL(c.url, import.meta.url).href; li.appendChild(a); $('#noGl').appendChild(li); } });
     throw e;
   }
-  view.loaded.then(() => $('#load').remove()).catch((e) => { $('#load').textContent = 'The arcade failed to load: ' + e.message; });
+  // B64: the cover stays until the machines have their bodies, or signs and black screens float in an empty hall; never longer than 4 s after the hall itself is there
+  let bodies = null; const uncover = () => { const l = $('#load'); if (l) { l.style.transition = 'opacity .25s'; l.style.opacity = 0; l.style.pointerEvents = 'none'; setTimeout(() => l.remove(), 260); } };
+  view.loaded.then(() => Promise.race([Promise.resolve(bodies).catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))])).then(uncover).catch((e) => { $('#load').textContent = 'The arcade failed to load: ' + e.message; });
   const amb = createAmbience({sfx}); let walked = 0;   // the hall's recorded bed, and a footstep every 1.15 m walked
   const usable = (i) => !ROSTER[i].lock || save.data.unlocks.heroes;
   const hero = () => { const p = save.data.picks; for (const c of [p.lobbyHero, p.hero]) if (Number.isInteger(c) && ROSTER[c] && usable(c)) return c; return ROSTER.findIndex((_, k) => usable(k)); };
@@ -102,6 +104,7 @@ function start() {
   addEventListener('resize', () => { if (profile.isOpen()) lobby.setShot(shotFor()); });
   $('#lMe').onclick = () => profile.open();
   const machines = createMachines(view.showcase.THREE, lobby.root, {V: view.showcase, hall: lobby.hall, high: DETAIL === 'high'});
+  bodies = machines.bodies;
 
   /* ---------------- playing a machine ---------------- */
   let pushing = false;
