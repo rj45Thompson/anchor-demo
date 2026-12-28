@@ -873,7 +873,7 @@ function think(g, f, dt) {
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
   const sp = k.speed * walkFactor(f) * (goal ? 1 : (AI[f.kind]?.speed ?? 0.6)) * (f.enraged ? 1.2 : 1);
   // a foe stops running when he is near, squares up and comes in at a boxing step: run until about 2.2 m, brake over 0.3 s, then BOX_V m/s; the time this adds comes off his wait before the first blow
-  f.guardUp = !!goal && Math.abs(dx) < (f.guardUp ? 4.3 : 3.7) && !f.enraged;   // the arms: the recorded boxing upper body blends in while the legs still run
+  f.guardUp = Math.abs(dx) < (f.guardUp ? 4.3 : 3.7) && !f.enraged;   // within 4 m the arms are up whether he is coming in, circling or backing off   // the arms: the recorded boxing upper body blends in while the legs still run
   let spd = sp;
   if (goal && BOX_ON && Math.abs(dx) < (f.boxing ? (BOX_IN[f.kind] || BOX_RANGE.in) + 0.6 : (BOX_IN[f.kind] || BOX_RANGE.in)) && !f.enraged) {
     if (!f.boxing) { f.boxing = true; f.boxK = 0; f.think = Math.max(0.05, f.think - BOX_SAVE); }
