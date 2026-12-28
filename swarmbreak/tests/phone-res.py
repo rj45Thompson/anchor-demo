@@ -23,6 +23,8 @@ try:
         pg.evaluate("__swarm.players.forEach(p=>{p.inv=1e9;p.lives=9})")
         ws=[]
         for k in range(SECS//3):
+            if k%4==3: pg.evaluate("(()=>{const s=__swarm;s.clearField();s.queue.length=0})()")   # a calm moment between waves
+            if k%4==0 and k>0: pg.evaluate("(()=>{const s=__swarm;s.room=0;s.startRoom();s.players.forEach(p=>{p.inv=1e9;p.lives=9})})()")   # the next wave
             pg.wait_for_timeout(3000);ws.append((pg.evaluate("document.querySelector('canvas').width"),pg.evaluate("(window.__phonePR&&__phonePR.med)||0")))
         fps=pg.evaluate(FPS)
         print(f"DPR {dpr} CPU x{thr:g}: canvas width over time (width, frame-time median ms) {ws}  fps over the last 3 s {fps:.1f}",flush=True)
@@ -31,6 +33,17 @@ try:
             ok=max(x[0] for x in ws)>=1.5*W;print(f"  {'PASS' if ok else 'FAIL'} fast: the canvas reached {max(x[0] for x in ws)} >= {1.5*W:.0f} (1.5x CSS) at some point (final {w1})");bad+=0 if ok else 1
         else:
             ok=w1<w0 or w1<1.5*W;print(f"  {'PASS' if ok else 'FAIL'} throttled: steps down by itself ({w0} -> {w1})");bad+=0 if ok else 1
+        lg=pg.evaluate("(window.__phonePR&&__phonePR.log)||[]")
+        if lg:
+            print('  size changes (from, to, foes on screen, paused, max frame ms in the next 1.5 s):',[(c['from'],c['to'],c['foes'],c['paused'],c['maxMs']) for c in lg])
+            badc=[c for c in lg if c['foes']>0 and not c['paused'] and c['state']=='play'];ok=not badc;print(f"  {'PASS' if ok else 'FAIL'} no size change while foes are on screen {badc[:2]}");bad+=0 if ok else 1
+            mx=max(c['maxMs'] for c in lg);lim=50 if False else (70 if thr==1 else 35*thr);ok=mx<=lim;print(f"  {'PASS' if ok else 'FAIL'} longest frame at a size change {mx} ms <= {lim:.0f} (a resize of the multisampled targets takes 3-4 frames at 60 Hz here; it happens only with no foe on screen; the limit scales with the CPU throttle)");bad+=0 if ok else 1
+            from collections import Counter
+            cnt=Counter(c['from'] for c in lg if c['from']>1 and c['to']<c['from']);ok=True
+            for i,c in enumerate(lg):
+                if c['to']>1 and cnt.get(c['to'],0)>=2 and any(d['from']==c['to'] and d['to']<c['to'] for d in lg[:i]) and sum(1 for d in lg[:i] if d['from']==c['to'] and d['to']<c['to'])>=2: ok=False
+            print(f"  {'PASS' if ok else 'FAIL'} a size that failed twice is not tried again")
+            bad+=0 if ok else 1
         ctx.close()
     b.close()
 finally:

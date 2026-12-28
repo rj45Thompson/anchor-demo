@@ -34,6 +34,7 @@ canvas{display:block;width:100vw;height:100vh}
 #cover[hidden]{display:none}
 #cover{overflow-y:auto}#cover #msg{margin:6px 0}
 @media (max-height:520px){#cover{justify-content:flex-start;padding:8px 14px}#cover h1{font-size:34px;letter-spacing:2px}#cover p{font-size:12px;line-height:1.3;margin:4px 0}#cover button{font-size:13px !important;padding:6px 14px !important}#cover #modes,#cover #diffs{margin-top:5px !important}#sideways{margin:0 0 4px !important}}
+@media (pointer:coarse){#cover .kb{display:none}}   /* phones have no controller or keyboard lines */
 #cover h1{font-size:clamp(36px,8vw,84px);margin:0;letter-spacing:4px;font-style:italic;color:#ffe14d;text-shadow:0 0 30px #ff2fb3,5px 5px 0 #b0006a}
 #cover p{max-width:600px;line-height:1.55;font-weight:600}
 button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999px;border:0;background:#ff2fb3;color:#fff;cursor:pointer}
@@ -49,6 +50,7 @@ button{font:800 18px Chakra Petch,sans-serif;padding:12px 30px;border-radius:999
 #cover #cpu button{min-width:44px;min-height:44px}
 #cover #go{font-size:22px!important;padding:8px 34px!important}
 @media (max-height:520px){#cover button{font-size:12px!important;padding:1px 10px!important;min-height:34px;border-width:6px!important;letter-spacing:.06em}#cover #go{font-size:16px!important;padding:2px 24px!important}#cover #modes,#cover #diffs{gap:4px!important}#cover p{margin:2px 0!important}#cover p[style]{margin:4px 0!important}}
+@media (max-height:520px) and (pointer:coarse){#cover{padding:4px 14px}#cover h1{font-size:26px}#cover .intro{display:none}#cover button,#cover #cpu button{min-height:40px!important}#cover #modes,#cover #diffs,#cover #cpu{margin-top:3px!important}#cover p{margin:2px 0}#cover #vaultline{margin:0 0 2px!important}#cover a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px!important}}   /* sideways phone: everything on screen without scrolling, buttons at least 40 px high (after the plate rules above, which set 34) */
 
 @media (pointer:coarse){#hud{gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
 @media (pointer:fine) and (min-width:1000px){#hud{flex-wrap:nowrap}}
@@ -84,9 +86,9 @@ body.voting #tally{display:none}
 <div id="edge" hidden style="position:fixed;z-index:30;width:60px;height:60px;margin:-30px 0 0 -30px;pointer-events:none"><svg viewBox="0 0 60 60"><path d="M30 4 L54 52 L30 40 L6 52 Z" fill="#ff3b3b" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></div>
 <div id="turn"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#ffe14d" stroke-width="5" stroke-linejoin="round"><rect x="38" y="14" width="44" height="80" rx="7" transform="rotate(-90 60 54) translate(0 0)" opacity=".35"/><rect x="38" y="20" width="44" height="80" rx="7"/><path d="M96 28a34 34 0 0 1 8 22M104 50l-9-1M104 50l4-8"/></svg><div>TURN YOUR PHONE SIDEWAYS</div></div><div id="flash"></div><div id="pop"></div><div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:10px 22px;text-align:center;pointer-events:none"></div><div id="bossHp" hidden><i></i></div><button id="pauseBtn" hidden aria-label="Pause" style="position:fixed;left:calc(8px + env(safe-area-inset-left));top:8px;z-index:3;width:46px;height:46px;padding:0;border-radius:0;background:none;border:8px solid transparent;border-image:url(../swarmbreak/ui/plate.svg) 12 fill;font-size:18px">&#10074;&#10074;</button><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 28px #ff1a10"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
-<div id="cover"><h1 id="title">SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
-<b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
-<b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
+<div id="cover"><h1 id="title">SMASHED TV</h1><p id="msg"><span class="intro">The deadliest game show on television. Up to 4 players.<br></span>
+<span class="kb"><b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
+<b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br></span>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
 Grab weapons and prizes. Clear the room, then follow the arrow.</p><div id="vaultline" style="margin:0 0 10px;color:#ffe14d;font-size:14px;font-weight:700"></div><div id="sideways" style="display:none;margin:0 0 12px;color:#22e4ff;font-size:14px">Turn your phone sideways for the best view</div><button id="go" disabled>Loading the studio…</button><button id="over" hidden>Start over from room 1</button>
 <div id="modes" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center"><button data-m="campaign">THE SEASON</button><button data-m="arena">THE ARENA</button><button data-m="rush">BOSS RUSH</button></div><div id="cpu" style="display:flex;gap:8px;margin-top:8px;align-items:center;justify-content:center;flex-wrap:wrap"><span style="font:800 14px Cinzel,serif;letter-spacing:.1em;color:#ffe9a8">CPU PLAYERS</span><button data-cpu="0">OFF</button><button data-cpu="1">1</button><button data-cpu="2">2</button><button data-cpu="3">3</button></div>
@@ -118,25 +120,27 @@ const view = createView($('#view'), {stage: false}), V = view.showcase, T = V.TH
 const PHONE_AA = new URLSearchParams(location.search).get('lod') === 'lo' || matchMedia('(pointer:coarse)').matches;
 { const C = V.composer; for (const rt of [C.renderTarget1, C.renderTarget2]) { rt.stencilBuffer = true; if (PHONE_AA) rt.samples = 2; rt.dispose(); } }   // phones had no edge smoothing at all (SMAA is desktop-only): 2x multisampled targets there. The scene's depth buffer gets a stencil part: the player's body marks its own pixels there, so his see-through ghost can skip them (no extra pass)
 if (PHONE_AA) setInterval(() => { const C = V.composer, want = C.renderer.getPixelRatio() >= 1 ? 2 : 0; for (const rt of [C.renderTarget1, C.renderTarget2]) if (rt.samples !== want) { rt.samples = want; rt.dispose(); } }, 1000);   // multisampling follows the phone's quality governor: off once it has dropped the pixel ratio below 1
-if (PHONE_AA) {   // a sharper picture on phones: the title screen's Low setting draws at pixel ratio 1 (void-titan/detail.js:5 + view.js:57), so the canvas was only as wide as the screen in CSS pixels. Probe UP from 1 towards the device's own ratio (cap 2) while the frame time stays calm, and step back down at once when it does not; a size that failed is not tried again. Starting low matters: void-titan's own lag shedding (perf.js, view.js:469) forces the ratio to 1 and then .75 for good when frames stay over 24 ms for 2.5 s, so a heavy first size would be thrown away
+if (PHONE_AA) {   // a sharper picture on phones: the title screen's Low setting draws at pixel ratio 1 (void-titan/detail.js:5 + view.js:57), so the canvas was only as wide as the screen in CSS pixels. Probe UP from 1 towards the device's own ratio (cap 2) while the frame time stays calm, and step back down when it does not. A size is only ever CHANGED in a calm moment (no foe on screen, or a pause), never in a fight; a size above 1 that failed twice is not tried again. Starting low matters: void-titan's own lag shedding (perf.js, view.js:469) forces the ratio to 1 and then .75 for good when frames stay over 24 ms for 2.5 s, so a heavy first size would be thrown away
   const R = V.composer.renderer, C = V.composer, LAD = [2, 1.75, 1.5, 1.25, 1, .85, .75], dpr = window.devicePixelRatio || 1;
   const setPR = (r) => { R.setPixelRatio(r); C.setPixelRatio(r); };
   let ix = LAD.findIndex((r) => r <= R.getPixelRatio()); if (ix < 0) ix = LAD.length - 1;
-  let cap = Math.max(0, LAD.findIndex((r) => r <= dpr)), win = [], sum = 0, last = performance.now(), settle = 2, good = 0, bad = 0, calm = 0;   // cap: the highest size (lowest index) still allowed
-  const cap0 = cap; if (dpr < 1) cap = ix;
-  window.__phonePR = {get pr() { return R.getPixelRatio(); }, get steps() { return ix; }, _med: 0, get med() { return this._med; }};
+  const cap0 = Math.max(0, LAD.findIndex((r) => r <= dpr)); let cap = dpr < 1 ? ix : cap0;   // cap: the highest size (lowest index) still allowed
+  let win = [], sum = 0, last = performance.now(), settle = 2, good = 0, bad = 0, pend = null, chg = null; const fails = LAD.map(() => 0), log = [];
+  window.__phonePR = {get pr() { return R.getPixelRatio(); }, get steps() { return ix; }, _med: 0, get med() { return this._med; }, log};
   const tick = (now) => {
     requestAnimationFrame(tick); const dt = now - last; last = now;
+    if (chg && chg.n < 90) { chg.maxMs = Math.max(chg.maxMs, +dt.toFixed(1)); chg.n++; }   // the longest frame in the 1.5 s after a size change
     if (dt > 250 || document.hidden) return;
-    if (state !== 'play' || paused) { win = []; sum = 0; return; }   // only fights are judged (menus and loading hitch)
+    const calmNow = foes.length === 0 || paused || state !== 'play';
+    if (pend !== null && calmNow) { const from = LAD[ix]; ix = pend; pend = null; setPR(LAD[ix]); chg = {from, to: LAD[ix], foes: foes.length, paused: !!paused, state, maxMs: 0, n: 0}; log.push(chg); settle = 2; good = 0; bad = 0; win = []; sum = 0; return; }
+    if (pend !== null || state !== 'play' || paused || foes.length === 0) { win = []; sum = 0; return; }   // only fights are judged (menus and loading hitch)
     win.push(dt); sum += dt; if (sum < 1000) return;
     win.sort((a, b) => a - b); const med = win[Math.floor(win.length * .75)]; window.__phonePR._med = +med.toFixed(1); win = []; sum = 0;   // the 75th percentile: a phone that holds 55 fps on most frames but stutters is stepped down too
     if (settle > 0) { settle--; return; }   // the window after a change is not judged: the new size has to settle
     const slow = med > 1000 / (LAD[ix] <= 1 ? 45 : 52);   // below a ratio of 1 only when really slow (under 45 fps)
     bad = slow ? bad + 1 : 0;
-    if (slow && (bad >= 2 || med > 1000 / 28) && ix < LAD.length - 1) { if (LAD[ix] > 1) cap = Math.max(cap, ix + 1); ix = Math.min(LAD.length - 1, ix + (med > 1000 / 28 ? 2 : 1)); setPR(LAD[ix]); settle = 2; good = 0; bad = 0; calm = 0; }   // slow twice in a row (or very slow once): a step down; a size above 1 that failed is not probed again
-    calm = slow ? 0 : calm + 1; if (calm > 30 && cap > cap0 && ix === cap) { cap--; calm = 0; }   // a banned size is tried once more after 30 calm seconds (one hitch must not ban it for good)
-    else if (!slow && med < 1000 / 57 && ++good >= 3 && ix > cap) { ix--; setPR(LAD[ix]); settle = 2; good = 0; }   // three calm windows in a row: probe one step up
+    if (slow && (bad >= 2 || med > 1000 / 28) && ix < LAD.length - 1) { if (LAD[ix] > 1 && ++fails[ix] >= 2) cap = Math.max(cap, ix + 1); pend = Math.min(LAD.length - 1, ix + (med > 1000 / 28 ? 2 : 1)); }   // slow twice in a row (or very slow once): a step down, applied at the next calm moment; two failures at a size above 1 ban it for the match
+    else if (!slow && med < 1000 / 57 && ++good >= 3 && ix > cap) pend = ix - 1;   // three calm windows in a row: probe one step up, at the next calm moment
   };
   requestAnimationFrame(tick);
 }
