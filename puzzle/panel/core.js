@@ -139,9 +139,9 @@
   function target(g, i) { const n = g.players.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (g.players[j].alive) return j; } return -1; }
   function step(g) {
     g.tick++;
-    if (g.rain && g.tick % g.rain === 0 && g.players[0].alive && !(g.gentle && g.tick < 3600)) g.players[0].incoming.push({ w: COLS, h: g.rainH || 1 });   // the ladder's "rock rain": a row of rocks on the player now and then
+    if (g.rain && g.tick % g.rain === 0 && g.players[0].alive && !(g.gentle && g.tick < 3600)) { g.players[0].incoming.push({ w: COLS, h: g.rainH || 1 }); g.players[0].rocksIn = (g.players[0].rocksIn || 0) + COLS * (g.rainH || 1); }   // the ladder's "rock rain": a row of rocks on the player now and then
     g.players.forEach((p, i) => { const out = []; stepPlayer(p, out); const t = target(g, i);
-      if (t >= 0) for (const s0 of out) { const s = g.gentle && t === 0 ? (g.tick < 1800 ? null : { ...s0, w: Math.min(s0.w, 4), h: 1 }) : s0; if (s) g.players[t].incoming.push(s); } });
+      if (t >= 0) for (const s0 of out) { const s = g.gentle && t === 0 ? (g.tick < 1800 ? null : { ...s0, w: Math.min(s0.w, 4), h: 1 }) : s0; if (s) { g.players[t].incoming.push(s); g.players[t].rocksIn = (g.players[t].rocksIn || 0) + s.w * s.h; } } });   /* rocksIn: the cells that really arrived (the page warns from this, not from what the rival sent) */
     const alive = g.players.filter(p => p.alive);
     if (g.players.length > 1 ? alive.length <= 1 : alive.length === 0) { g.over = true; g.winner = alive.length ? alive[0].id : -1; }
     return g;
