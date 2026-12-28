@@ -41,17 +41,16 @@ canvas{display:block}
 #pause{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#02030ab8}
 #pause[hidden]{display:none}
 #pause h2{margin:0;font-size:30px;letter-spacing:6px;color:#4df3ff;text-shadow:0 0 24px #4df3ff}
-</style><link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}</style></head><body>
+#how .tctxt{display:none}@media (pointer:coarse),(hover:none){#how .kbtxt{display:none}#how .tctxt{display:inline}}</style><link rel="preload" href="fonts/ChakraPetch-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/ChakraPetch-500.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}</style></head><body>
 <canvas id="c"></canvas>
 <button class="b sm snd" id="bSound">Sound</button>
 <button class="b sm pause" id="bPause" hidden>Pause</button>
 <button class="b bomb" id="bBomb" hidden>Bomb</button>
 <div id="pause" hidden><h2>PAUSED</h2><button class="b lg resume" id="bResume">Resume</button><button class="b lg snd" id="bSound2">Sound</button><button class="b lg arcade" id="bArcade">Arcade</button></div>
-<div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span></p><div id="podium" hidden></div><button id="go">Play</button><button class="b sm arcade" id="bHome">Arcade</button></div>
+<div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how"><span class="kbtxt">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span><span class="tctxt">Left thumb moves, right thumb fires. For a bomb, hit BOMB or tap with both thumbs at once.</span></span></p><div id="podium" hidden></div><button id="go">Play</button><button class="b sm arcade" id="bHome">Arcade</button></div>
 <script src="../arcade/again.js"></script><script src="backdrop.js"></script><script src="hud.js"></script><script>
 const $ = (s) => document.querySelector(s), c = $('#c'), g = c.getContext('2d');
 const touch = matchMedia('(pointer:coarse)').matches;
-if (touch) $('#how').textContent = 'Left thumb moves, right thumb fires. For a bomb, hit BOMB or tap with both thumbs at once.';
 let W, H, S; const AW = 1400, AH = 900;
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; c.style.width = W + 'px'; c.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0); S = Math.max(W / AW, H / AH) * (W < H ? .8 : 1.15); }
 addEventListener('resize', size); size();
