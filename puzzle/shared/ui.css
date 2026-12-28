@@ -34,6 +34,9 @@ button{font-family:"PuzzleSans",sans-serif;font-weight:700}
 .inc.mine.new{animation:incs .08s linear 8}
 .cast{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:6;pointer-events:none;font-family:"PuzzleSans",sans-serif;font-size:34px;color:#fff;background:#3a1860;border:4px solid #ffd24a;padding:6px 18px;letter-spacing:2px;text-shadow:0 3px 0 #1c0a30;white-space:nowrap;animation:castin 1.5s ease-out forwards}
 .cast.rv{top:40%;font-size:22px;border-color:#ff5a6e}
+/* the spell banner sits between the stats row and the INCOMING plate, never on it (sideways: smaller and higher; upright: higher) */
+@media (min-aspect-ratio:11/10){.cast,.cast.rv{top:20%;font-size:22px;padding:4px 14px}}
+@media (max-aspect-ratio:11/10){.cast,.cast.rv{top:13%}}
 @keyframes castin{0%{transform:translateX(-50%) scale(.4);opacity:0}15%{transform:translateX(-50%) scale(1.15);opacity:1}30%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
 .coach{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:94vw;font:600 13px/1.2 "PuzzleSans",sans-serif;color:#e4ecff;background:rgba(8,10,22,.6);border-top:1px solid rgba(160,190,255,.35);padding:4px 12px;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .4s;white-space:nowrap}
 @media (pointer:coarse){.coach{font-size:16px;padding:5px 14px;left:12px;transform:none;max-width:calc(100vw - 112px);white-space:normal;text-align:left}}
@@ -47,6 +50,17 @@ button{font-family:"PuzzleSans",sans-serif;font-weight:700}
   #menu .plate:not(.big):not(.sm){min-height:50px}
   #raise{left:auto!important;right:90px;transform:none!important;width:150px!important;min-height:44px!important}
 }
+/* a phone held sideways (844x390, 667x375): the whole menu fits without scrolling, every button at least 40 px high */
+@media (max-height:420px){
+  #menu .stack{gap:4px;padding:4px 0 6px}
+  #menu .title{font-size:22px;margin:0;line-height:1}
+  #menu .lbl{font-size:12px;line-height:1.1}
+  #menu .plate.big{min-height:44px;font-size:20px;border-width:12px;border-image-width:12px}
+  #menu .plate:not(.big):not(.sm){min-height:42px;border-width:12px;border-image-width:12px;font-size:14px}
+  #menu .plate.sm{min-height:40px;border-width:10px;border-image-width:10px}
+  #menu .plate.pc img{width:min(32px,100%)!important}
+}
+@media (max-height:340px){#menu .lbl{display:none}#menu .title{font-size:18px}}
 /* 1P..4P on one row on a phone */
 .plate.pc{border-width:12px;border-image-width:12px;min-width:0;width:calc((min(92vw,380px) - 18px) / 4 - .5px);padding:0 2px}
 .plate.pc img{width:min(56px,100%)!important}
