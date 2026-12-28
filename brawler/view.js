@@ -299,7 +299,8 @@ function gripFor(p, kind, face = 1, run = 0) {   // run = 1: carried on the run,
   const a = tv.clone().addScaledVector(fd, -tv.dot(fd)).normalize(), palm = fd.clone().multiplyScalar(fl * 0.5);
   hand.updateWorldMatrix(true, false);
   const nrm = new T.Vector3().crossVectors(fd, a).normalize(), th = (run ? 88 : (GRIP_TILT[kind] ?? 55)) * Math.PI / 180; let best = null, bs = -9;   // the weapon is tilted out of the palm plane so the long end rests up and back over the shoulder (guard), not level across the chest
-  for (const sa of [1, -1]) for (const sn of [1, -1]) { const d = a.clone().multiplyScalar(sa * Math.cos(th)).addScaledVector(nrm, sn * Math.sin(th)).normalize(), wd = d.clone().transformDirection(hand.matrixWorld), sc = run ? 0.3 * wd.y - 1.0 * (wd.x * face) : wd.y - 0.5 * (wd.x * face); if (sc > bs) { bs = sc; best = d; } }
+  if (run) { for (let deg = 40; deg <= 100; deg += 10) for (const sa of [1, -1]) for (const sn of [1, -1]) { const t2 = deg * Math.PI / 180, d = a.clone().multiplyScalar(sa * Math.cos(t2)).addScaledVector(nrm, sn * Math.sin(t2)).normalize(), wd = d.clone().transformDirection(hand.matrixWorld), sc = 0.6 * wd.y - 1.0 * (wd.x * face) - 1.5 * Math.abs(wd.z); if (sc > bs) { bs = sc; best = d; } } }   // on the run: back and up, in the picture's plane (not toward or away from the camera)
+  else for (const sa of [1, -1]) for (const sn of [1, -1]) { const d = a.clone().multiplyScalar(sa * Math.cos(th)).addScaledVector(nrm, sn * Math.sin(th)).normalize(), wd = d.clone().transformDirection(hand.matrixWorld), sc = wd.y - 0.5 * (wd.x * face); if (sc > bs) { bs = sc; best = d; } }
   a.copy(best);
   const base = (PROP_SIZE[kind] || 0.9) * (GRIP_AT[kind] ?? 0.3), rs = hand.matrixWorld.getMaxScaleOnAxis() || 1, quat = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), pos = palm.clone().addScaledVector(a, -base / rs);
   { const wn = nrm.clone().transformDirection(hand.matrixWorld); const sg = wn.z > 0 ? -1 : 1; pos.addScaledVector(nrm, sg * 0.014 / rs); }   // the bar lies on the far side of the fist (away from the camera), so the glove is seen closed round it
@@ -1232,7 +1233,7 @@ export class View {
       p.root.updateMatrixWorld(true);
       const b = p.actor.bones, size = KINDS[f.kind].size;
       if (OBJECT_KINDS[f.hold.kind].swing && b.RightHand && props?.[wk]) {   // a swung weapon hangs on the hand bone: socket in the palm, its axis through the closed fingers (never on the forearm)
-        const s0 = gripFor(p, f.hold.kind, f.face, 0), s1 = gripFor(p, f.hold.kind, f.face, 1), want = f.state === 'walk' ? 1 : 0; p.gripW = p.gripW === undefined ? want : p.gripW + (want - p.gripW) * Math.min(1, dt * 9);
+        const s0 = gripFor(p, f.hold.kind, f.face, 0), s1 = gripFor(p, f.hold.kind, f.face, 1), want = f.state === 'walk' ? 1 : 0; p.gripW = p.gripW === undefined ? want : p.gripW + (want - p.gripW) * Math.min(1, dt * (f.state === 'attack' ? 40 : 9));
         _gp.copy(s0.pos).lerp(s1.pos, p.gripW); _gq.copy(s0.quat).slerp(s1.quat, p.gripW); const sock = {pos: _gp, quat: _gq, k: s0.k};
         if (m.parent !== b.RightHand) { m.parent?.remove(m); b.RightHand.add(m); }
         m.scale.setScalar(1 / sock.k); m.position.copy(sock.pos); m.quaternion.copy(sock.quat); m.visible = p.root.visible; continue;
